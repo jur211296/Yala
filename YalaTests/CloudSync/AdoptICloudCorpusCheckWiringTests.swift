@@ -83,6 +83,7 @@ struct AdoptICloudCorpusCheckWiringTests {
         (SyncEntityType.cashFlowLine, EntityEmissionMap.cashFlowLine.table),
         (SyncEntityType.cashFlowOverride, EntityEmissionMap.cashFlowOverride.table),
         (SyncEntityType.groupBridgePreference, EntityEmissionMap.groupBridgePreference.table),
+        (SyncEntityType.savingsGoal, EntityEmissionMap.savingsGoal.table),
     ]
 
     /// La exención de la sonda (por ENTIDAD) y la de la guarda (por TABLA) son la misma, entidad a entidad. Si una cambia sin

@@ -603,6 +603,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         try addPairs(CashFlowLine.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
         try addPairs(CashFlowOverride.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
         try addPairs(GroupBridgePreference.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
+        try addPairs(SavingsGoal.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
         return pairs
     }
 
@@ -654,6 +655,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         try addReverseUploadPairs(CashFlowLine.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
         try addReverseUploadPairs(CashFlowOverride.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
         try addReverseUploadPairs(GroupBridgePreference.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
+        try addReverseUploadPairs(SavingsGoal.self, identity: { $0.id }, into: &pairs, rowsBySyncID: rowsBySyncID)
         return pairs
     }
 
@@ -1969,6 +1971,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         addLiveRows(CashFlowLine.self, into: &out, context: context, throwingOn: throwingOn)
         addLiveRows(CashFlowOverride.self, into: &out, context: context, throwingOn: throwingOn)
         addLiveRows(GroupBridgePreference.self, into: &out, context: context, throwingOn: throwingOn)
+        addLiveRows(SavingsGoal.self, into: &out, context: context, throwingOn: throwingOn)
         return out
     }
 
@@ -3289,6 +3292,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         try add(CashFlowLine.self, table: EntityEmissionMap.cashFlowLine.table, identity: { $0.id })
         try add(CashFlowOverride.self, table: EntityEmissionMap.cashFlowOverride.table, identity: { $0.id })
         try add(GroupBridgePreference.self, table: EntityEmissionMap.groupBridgePreference.table, identity: { $0.id })
+        try add(SavingsGoal.self, table: EntityEmissionMap.savingsGoal.table, identity: { $0.id })
         return out
     }
 
@@ -3461,6 +3465,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         EntityEmissionMap.cashFlowLine.table: SyncEntityType.cashFlowLine,
         EntityEmissionMap.cashFlowOverride.table: SyncEntityType.cashFlowOverride,
         EntityEmissionMap.groupBridgePreference.table: SyncEntityType.groupBridgePreference,
+        EntityEmissionMap.savingsGoal.table: SyncEntityType.savingsGoal,
     ]
 
     /// Las filas VIVAS del backend que faltan aquí, por tabla, solo en `reliefOwnIdentityTables`. En TODAS esas tablas, no
@@ -3663,6 +3668,9 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
                 case "GroupBridgePreference":
                     table = EntityEmissionMap.groupBridgePreference.table
                     identity = preserved(change, GroupBridgePreference.self) { $0.tombstone[\.id] as? UUID }
+                case "SavingsGoal":
+                    table = EntityEmissionMap.savingsGoal.table
+                    identity = preserved(change, SavingsGoal.self) { $0.tombstone[\.id] as? UUID }
                 // Opción C: las sintéticas conservan solo `syncID`; nulo si se borró antes de que llegara su identidad.
                 case "TransactionItem":
                     table = EntityEmissionMap.transactionItem.table
@@ -3870,6 +3878,15 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         try addAdoptInventory(CashFlowLine.self, emission: EntityEmissionMap.cashFlowLine, identity: { $0.id }, into: &out)
         try addAdoptInventory(CashFlowOverride.self, emission: EntityEmissionMap.cashFlowOverride, identity: { $0.id }, into: &out)
         try addAdoptInventory(GroupBridgePreference.self, emission: EntityEmissionMap.groupBridgePreference, identity: { $0.id }, into: &out)
+        // Metas 2.4: con un backend de nivel menor la tabla no existe para él. Fuera del inventario no son huérfanas y no
+        // suben; se apuntan para la reemisión de la subida de versión.
+        if EntityEmissionMap.savingsGoal.exists(at: SyncCapability.declaredLevel) {
+            try addAdoptInventory(SavingsGoal.self, emission: EntityEmissionMap.savingsGoal, identity: { $0.id }, into: &out)
+        } else {
+            for goal in try fetchInventory(SavingsGoal.self, step: "adopt-inventory") {
+                SyncCapability.noteSuppressedSavingsGoal(goal.id)
+            }
+        }
         return out
     }
 
@@ -3944,6 +3961,9 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         try addOrphanInputs(CashFlowLine.self, emission: EntityEmissionMap.cashFlowLine, className: SyncEntityType.cashFlowLine, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
         try addOrphanInputs(CashFlowOverride.self, emission: EntityEmissionMap.cashFlowOverride, className: SyncEntityType.cashFlowOverride, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
         try addOrphanInputs(GroupBridgePreference.self, emission: EntityEmissionMap.groupBridgePreference, className: SyncEntityType.groupBridgePreference, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        if EntityEmissionMap.savingsGoal.exists(at: SyncCapability.declaredLevel) {
+            try addOrphanInputs(SavingsGoal.self, emission: EntityEmissionMap.savingsGoal, className: SyncEntityType.savingsGoal, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        }
         return inputs
     }
 

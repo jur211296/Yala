@@ -783,6 +783,9 @@ final class BudgetsViewModel {
         // el neto de mi parte lo porta la pata REAL vía `budgetAmount` + adjustment.
         filtered = filtered.filter { !adjustment.isSuppressed($0) }
 
+        // Metas 2.4: un gasto que salió de una meta («Usar») ya estaba apartado y no cuenta en el presupuesto.
+        filtered = filtered.filter { !MetaRef.esUso($0.metaRef) }
+
         // Telemetry: si el budget "luce sin filtros" pero NO es default (tiene name + limitAmount),
         // dispara una vez por sesión para detectar budgets con filtros aparentemente vacíos.
         let hasAnyResolvedFilter =

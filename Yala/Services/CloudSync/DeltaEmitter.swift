@@ -122,6 +122,24 @@ enum DeltaEmitter {
             if payment.loanFirstDueDate != nil { withValue.insert("loan_first_due_date") }
             SyncCapability.noteSuppressedLoans(payment.id, columns: withValue.intersection(changedColumns))
         }
+        // Y con la TREA y el vencimiento de una cuenta de ahorro (Metas 2.4, v17): por columna, solo las que tienen valor.
+        if capabilityLevel < SyncCapability.metasSince,
+           !changedColumns.isDisjoint(with: SyncCapability.savingsYieldColumns),
+           let account = model as? Account {
+            var withValue: Set<String> = []
+            if account.annualYieldRate != nil { withValue.insert("annual_yield_rate") }
+            if account.termDepositMaturity != nil { withValue.insert("term_deposit_maturity") }
+            SyncCapability.noteSuppressedSavingsYields(account.shortcutID, columns: withValue.intersection(changedColumns))
+        }
+        // Y con la meta de la que salió un gasto (Metas 2.4, v17).
+        if capabilityLevel < SyncCapability.metasSince, changedColumns.contains("meta_ref"),
+           let item = model as? TransactionItem, item.metaRef != nil, let itemSyncID = item.syncID {
+            SyncCapability.noteSuppressedMetaRef(itemSyncID)
+        }
+        // Y la meta ENTERA (Metas 2.4, v17): la tabla no existe para el backend.
+        if !emission.exists(at: capabilityLevel), let goal = model as? SavingsGoal {
+            SyncCapability.noteSuppressedSavingsGoal(goal.id)
+        }
         // Y con lo que la Bandeja unió al llegar (v11, 2026-11-24).
         if capabilityLevel < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
            let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {

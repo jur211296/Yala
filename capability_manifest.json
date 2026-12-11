@@ -1,7 +1,7 @@
 {
-  "manifest_version": 16,
+  "manifest_version": 17,
   "canon_version": "c1",
-  "description": "SSOT of the Modo Nube cloud schema capability-set (I5). Per entity, the DOMAIN columns the iOS client understands, each declaring EXACTLY ONE of {\"safe\":true (independent field-level unit) | \"group_key\":<money|split|budget> (atomic coherence group, d.4bis)}. No silent safe-by-omission default: an unclassified column FAILS the parity build. Server-authored + identity columns are NOT listed (see server_only_columns / identity_columns). Append-only: a column never leaves nor changes its type/scale/group. A column added after launch declares \"since\": <the manifest_version that introduced it> (absent = 1); capability-set \"vN\" (header X-Yala-Capability-Set) is every column with since <= N, so a client that declares an older version never receives, writes nor hashes a newer column. The Worker advertises its manifest_version on /sync/pull and /sync/merkle and the iOS client declares the lower of both (SyncCapability.swift).",
+  "description": "SSOT of the Modo Nube cloud schema capability-set (I5). Per entity, the DOMAIN columns the iOS client understands, each declaring EXACTLY ONE of {\"safe\":true (independent field-level unit) | \"group_key\":<money|split|budget> (atomic coherence group, d.4bis)}. No silent safe-by-omission default: an unclassified column FAILS the parity build. Server-authored + identity columns are NOT listed (see server_only_columns / identity_columns). Append-only: a column never leaves nor changes its type/scale/group. A column added after launch declares \"since\": <the manifest_version that introduced it> (absent = 1); capability-set \"vN\" (header X-Yala-Capability-Set) is every column with since <= N, so a client that declares an older version never receives, writes nor hashes a newer column. The Worker advertises its manifest_version on /sync/pull and /sync/merkle and the iOS client declares the lower of both (SyncCapability.swift). An entity added after launch declares \"since\" too (savings_goals, v17): a client that declares an older version never receives nor hashes any row of it, and the Merkle root leaves it out.",
   "server_only_columns": [
     "user_id",
     "server_seq",
@@ -153,6 +153,19 @@
           "format": "decimal_fixed",
           "safe": true,
           "since": 10
+        },
+        "annual_yield_rate": {
+          "pg_type": "numeric",
+          "format": "decimal_fixed",
+          "scale": 8,
+          "safe": true,
+          "since": 17
+        },
+        "term_deposit_maturity": {
+          "pg_type": "timestamptz",
+          "format": "iso8601_ms_utc",
+          "safe": true,
+          "since": 17
         }
       }
     },
@@ -886,6 +899,99 @@
         }
       }
     },
+    "savings_goals": {
+      "table": "savings_goals",
+      "sync_id_source": "SavingsGoal.id",
+      "since": 17,
+      "columns": {
+        "name": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "target_amount": {
+          "pg_type": "numeric",
+          "format": "decimal_fixed",
+          "scale": 4,
+          "safe": true,
+          "since": 17
+        },
+        "target_date": {
+          "pg_type": "timestamptz",
+          "format": "iso8601_ms_utc",
+          "safe": true,
+          "since": 17
+        },
+        "monthly_amount": {
+          "pg_type": "numeric",
+          "format": "decimal_fixed",
+          "scale": 4,
+          "safe": true,
+          "since": 17
+        },
+        "currency_code": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "account_ids_raw": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "initial_allocations_raw": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "movements_raw": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "color_hex": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "icon_name": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
+        },
+        "sort_order": {
+          "pg_type": "integer",
+          "format": "int",
+          "safe": true,
+          "since": 17
+        },
+        "completed_at": {
+          "pg_type": "timestamptz",
+          "format": "iso8601_ms_utc",
+          "safe": true,
+          "since": 17
+        },
+        "is_archived": {
+          "pg_type": "boolean",
+          "format": "bool_tristate",
+          "safe": true,
+          "since": 17
+        },
+        "created_at": {
+          "pg_type": "timestamptz",
+          "format": "iso8601_ms_utc",
+          "safe": true,
+          "since": 17
+        }
+      }
+    },
     "scheduled_payments": {
       "table": "scheduled_payments",
       "sync_id_source": "ScheduledPayment.id",
@@ -1334,6 +1440,12 @@
           "format": "iso8601_ms_utc",
           "safe": true,
           "since": 16
+        },
+        "meta_ref": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 17
         }
       }
     }

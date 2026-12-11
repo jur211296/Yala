@@ -23,6 +23,11 @@ interface ColumnSpec {
 interface EntitySpec {
   table: string;
   sync_id_source: string;
+  /**
+   * manifest_version que estrenó la TABLA (ausente = 1). Metas 2.4 (`savings_goals`, v17) es la primera: un cliente de
+   * nivel menor no la recibe en el pull ni la hashea en el Merkle. Ver `entitiesUpTo`.
+   */
+  since?: number;
   columns: Record<string, ColumnSpec>;
 }
 interface Manifest {
@@ -215,6 +220,8 @@ export function nestFieldsByUnit(entity: string, fields: Record<string, unknown>
 export interface CapabilitySet {
   /** Columnas conocidas por entidad; null/ausente = set completo del manifest (v1). */
   columns?: Record<string, Set<string>>;
+  /** Entidades que existen para el cliente; ausente = todas. Lo que no está aquí no baja ni se hashea. */
+  entities?: Set<string>;
 }
 
 /**
@@ -230,7 +237,7 @@ export function resolveCapabilitySet(raw: string | null): CapabilitySet {
   if (version) {
     const level = Math.max(1, Number(version[1]));
     if (level >= MANIFEST_VERSION) return {};
-    return { columns: columnsUpTo(level) };
+    return { columns: columnsUpTo(level), entities: entitiesUpTo(level) };
   }
   // Formato explícito (futuro multi-cliente): JSON {entity: [col,...]}. Best-effort; inválido → completo.
   try {
@@ -241,6 +248,24 @@ export function resolveCapabilitySet(raw: string | null): CapabilitySet {
   } catch {
     return {};
   }
+}
+
+/** Entidades que existen en la versión `level` del manifest (`since` de la entidad ausente = 1). */
+export function entitiesUpTo(level: number): Set<string> {
+  return new Set(
+    Object.entries(manifest.entities)
+      .filter(([, spec]) => (spec.since ?? 1) <= level)
+      .map(([entity]) => entity),
+  );
+}
+
+/**
+ * Las entidades que el pull y el Merkle recorren para este cliente, en el orden de `SYNCABLE_ENTITIES`. Una tabla posterior
+ * a su versión no existe para él: si el Merkle la hasheara, su raíz divergiría de la de todo teléfono de nivel menor.
+ */
+export function entitiesFor(cap: CapabilitySet): readonly string[] {
+  const known = cap.entities;
+  return known ? SYNCABLE_ENTITIES.filter((entity) => known.has(entity)) : SYNCABLE_ENTITIES;
 }
 
 /** Columnas de cada entidad que existen en la versión `level` del manifest (`since` ausente = 1). */

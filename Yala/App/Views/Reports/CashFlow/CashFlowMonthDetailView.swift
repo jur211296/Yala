@@ -61,6 +61,8 @@ struct CashFlowMonthDetailView: View {
             convertedLimitsNote
 
             cardPayments
+
+            FlujoParaMetasSeccion(month: month, currencyCode: currencyCode)
         }
         // Plegar Ingresos o Gastos recoge sus filas. Implícita: el `withAnimation` del rótulo no anima dentro de una
         // pestaña (card 8atf; regla de `swiftui-ds.md`).

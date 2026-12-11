@@ -1,6 +1,6 @@
 ---
 id: 2026-12-07-maquetas-cuotas-y-ahorros-2-4
-status: backlog
+status: done
 priority: medium
 area: planning
 created: 2026-12-07
@@ -66,36 +66,36 @@ artifact, colección `decisiones`, al construir P06.
   editar el monto de una cuota, importar «cuota 3/10» desde el correo, adelanto parcial y refinanciación de préstamos,
   aviso del planificado «Pagar Visa» duplicado y «Préstamo recibido».
 
-## Ahorros (P06, recomendación A1)
+## Ahorros (P06): construido el 10-dic-2026
 
-> Primera vuelta: manda la segunda (arriba) en lo que contradiga, sobre todo «gratis y sin límite» y «una cubeta es
-> una cuenta». Se reescribe al construir P06.
+Decisiones de Jürgen del 10-dic (t2340u-1, «Todas las recomendadas»), leídas de la colección `decisiones` del artifact:
+
+| Decisión | Elección | Qué hace la app |
+|---|---|---|
+| `chips` | A | Planificación con una fila de chips que se desplaza: Presupuestos · Planificados · Cuotas · **Metas** |
+| `metas_base` | A | Una meta arranca con una parte del saldo que ya tienen sus cuentas; después se llena con lo que entra |
+| `reparto` | A | Cada meta recibe un monto fijo al mes de lo que entra en sus cuentas |
+| `reparto_cuando` | A | El reparto se hace solo al entrar el dinero, sin pasar por la Bandeja |
+| `saldo_baja` | A | Si una cuenta baja por un gasto ajeno, primero sale de lo no asignado; si no alcanza, la app pregunta de qué meta |
+| `metas_flujo` | A | El mes del Flujo de caja enseña «Para metas» y lo que queda después de tus metas |
 
 ### Qué cambia para la persona
 
-- **Chip «Metas» en Planificación.** Cada meta tiene nombre, objetivo, fecha opcional y **una cuenta**: el progreso es
-  el saldo de esa cuenta (o la parte apartada de ella). Si la cuenta sube, la meta sube; no se anota dos veces.
-- **Aporte mensual opcional** como pago planificado de transferencia: Yala avisa y el Flujo de caja lo descuenta.
-- **Cada meta es un bolsillo: Agregar, Retirar y Usar.** «Usar» registra un gasto pagado desde la meta (marcado «de la
-  meta»): la meta baja, «cuándo llegas» se recalcula y el gasto **no cuenta en el presupuesto del mes**.
-- **Tasa de ahorro del mes** arriba de la lista: qué parte de lo que entra se aparta (ya existe la regla de Insights).
-- **«Llegas en abril de 2027»** sale del Flujo de caja, con el mes marcado en su gráfica.
-- **Cuentas de ahorro y depósitos a plazo con TREA.** La ficha de la cuenta muestra el interés ganado y el proyectado.
-  El interés **se proyecta**, y un botón lo registra con el monto ya puesto cuando llega el estado de cuenta
-  (`interes: proy`).
-- **Dos metas gratis, sin límite con Pro** (`pro: dos`), como hoy presupuestos y cuentas.
-
-### Qué se toca
-
-- Modelo nuevo `Meta` (nombre, objetivo, fecha, cuenta, apartado) con su sync por iCloud y por la nube. **Tabla nueva
-  en el servidor: despliegue de Dan, antes del merge.**
-- `Yala/Models/Account.swift`: tasa (TREA) y vencimiento opcionales.
-- `Yala/App/Views/Planning/PlanningView.swift`: chip «Metas», lista, detalle y editor.
-- Ficha de cuenta en `Yala/App/Views/Accounts/`: interés ganado y proyectado, botón «Registrar interés».
-- Flujo de caja: línea «Aportes a metas» y el mes en que se llega.
-- `TransactionItem`: marca «pagado desde la meta» y su exclusión del cálculo de presupuestos (`Budget`).
-- `Yala/App/Services/FeatureGateService.swift`: `ProFeature` nuevo para metas con `freeLimit` 2.
-- Copy nuevo en los 16 idiomas.
+- **Chip «Metas» en Planificación.** Cada meta tiene nombre, objetivo, fecha opcional y una o varias cuentas que la
+  llenan. Arriba, lo que hay en tus metas y la tasa de ahorro del mes (qué parte de lo que entró fue a tus metas).
+- **Lo que ya hay y lo que entra.** Al crearla eliges cuánto apartar de cada cuenta; después cada ingreso a esas cuentas
+  le da su monto del mes. Lo que sobra queda «sin asignar» y la lista lo avisa.
+- **Agregar, Retirar y Usar.** «Usar» registra un gasto pagado desde la meta: la meta baja y el gasto no cuenta en el
+  presupuesto del mes.
+- **«Llegas en …»** con el ritmo de los últimos meses, y en el detalle la proyección por meses.
+- **TREA de la cuenta.** El interés del mes se proyecta sin tocar ningún saldo; «Registrar interés» lo anota y lo
+  reparte entre las metas de esa cuenta en proporción a lo que cada una tiene.
+- **Flujo de caja.** El mes enseña «Para metas» (lo que falta apartar ese mes) y «Después de tus metas». El saldo
+  proyectado no cambia: el dinero apartado sigue en la cuenta.
+- Gratis y sin límite de metas. Compartir una meta con un Grupo queda fuera.
+- Viaja por iCloud (`CD_SavingsGoal` y tres campos, pendientes de desplegar a Production) y por Modo Nube (manifest v17:
+  tabla `savings_goals`, `accounts.annual_yield_rate`, `term_deposit_maturity` y `tx_items.meta_ref`). Sin el
+  despliegue, la app funciona igual con iCloud y en la nube apunta las metas y las sube al llegar la v17.
 
 ## Criterios de aceptación
 
@@ -117,6 +117,7 @@ artifact, colección `decisiones`, al construir P06.
 
 - Unit: el helper de cuotas (francés, sin interés, cuota del banco, residuo), el progreso de una meta y la proyección
   de «cuándo llegas».
-- XCUITest: crear un préstamo en cuotas y ver su detalle; crear una meta atada a una cuenta; el límite de dos metas.
+- XCUITest: crear un préstamo en cuotas y ver su detalle; crear una meta atada a una cuenta (`Metas24UITests`). El
+  límite de dos metas se retiró con «gratis y sin límite».
 - Revisión de lógica cara: toca cálculos financieros, sync y migración, así que pasa por el paso 4 bis de `/gate`.
 - Device-QA en el iPhone 14: sync entre dos dispositivos y el aviso de la tarjeta con una cuota dentro.

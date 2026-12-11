@@ -146,9 +146,9 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(16)
+        SyncCapability.recordBackendManifestVersion(17)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 16, "v16: la compra en cuotas y el préstamo del banco (Cuotas 2.4); la v15 es la regla del límite de un presupuesto")
+        #expect(SyncCapability.declaredLevel == 17, "v17: las metas de ahorro (Metas 2.4); la v16 es la compra en cuotas y el préstamo del banco")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -194,16 +194,22 @@ struct AccountLineSyncTests {
         #expect(fromManifest == EntityEmissionMap.sinceCatalog)
         #expect(fromManifest == [
             "accounts": ["parent_account_id": 2, "credit_card_statement_day": 5, "credit_card_reminder_days_before": 5,
-                         "capture_rules_raw": 9, "credit_limit": 10],
+                         "capture_rules_raw": 9, "credit_limit": 10, "annual_yield_rate": 17,
+                         "term_deposit_maturity": 17],
             "cashflow_lines": ["amount_changes_raw": 3, "scheduled_payment_ids_raw": 8, "limit_extra_amount": 8,
                                "limit_currency_code": 8, "limit_foreign_amount": 8],
             "favorite_payments": ["destination_account_ref": 4],
             "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12, "installment_count": 16,
-                         "installment_annual_rate": 16, "installment_first_due_date": 16],
+                         "installment_annual_rate": 16, "installment_first_due_date": 16, "meta_ref": 17],
             "scheduled_payments": ["custom_logo_ref": 7, "brand_logo_id": 14, "loan_principal": 16,
                                    "loan_annual_rate": 16, "loan_installment_count": 16, "loan_first_due_date": 16],
             "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13],
             "budgets": ["limit_rule": 15, "limit_rule_percent": 15],
+            // v17 (Metas 2.4): la tabla entera de las metas nace en la 17.
+            "savings_goals": ["name": 17, "currency_code": 17, "movements_raw": 17, "account_ids_raw": 17,
+                              "icon_name": 17, "initial_allocations_raw": 17, "created_at": 17, "is_archived": 17,
+                              "color_hex": 17, "target_amount": 17, "completed_at": 17, "target_date": 17,
+                              "monthly_amount": 17, "sort_order": 17],
         ], "control: el test lee algo")
         #expect(manifest.manifest_version == SyncCapability.clientManifestVersion,
                 "subir el manifest sin subir lo que entiende el cliente (o al revés) deja una columna sin gate")

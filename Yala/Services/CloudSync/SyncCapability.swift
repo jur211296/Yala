@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 16
+    static let clientManifestVersion = 17
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -124,6 +124,16 @@ nonisolated enum SyncCapability {
         "loan_principal", "loan_annual_rate", "loan_installment_count", "loan_first_due_date",
     ]
 
+    /// Versión del manifest que estrena las metas de ahorro (Metas 2.4, lote P06): la TABLA `savings_goals` entera,
+    /// `accounts.annual_yield_rate` y `term_deposit_maturity` (la TREA y el vencimiento) y `tx_items.meta_ref` (el gasto
+    /// pagado con el dinero de una meta). Es la primera versión que estrena una tabla: el Worker la salta entera en el
+    /// pull y en el Merkle para un teléfono de nivel menor (`since` de la entidad en el manifest), y este teléfono no la
+    /// emite ni la hashea mientras hable un nivel menor (`EntityEmissionMap.tableSince`).
+    static let metasSince = 17
+
+    /// Las dos columnas de la cuenta de ahorro: se apuntan y se reemiten POR COLUMNA (molde de la v8).
+    static let savingsYieldColumns: Set<String> = ["annual_yield_rate", "term_deposit_maturity"]
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -143,6 +153,9 @@ nonisolated enum SyncCapability {
     static let suppressedBudgetLimitRulesKey = "cloudSync.budgetLimitRulesSuppressed"
     static let suppressedInstallmentsKey = "cloudSync.installmentsSuppressed"
     static let suppressedLoansKey = "cloudSync.loansSuppressed"
+    static let suppressedSavingsGoalsKey = "cloudSync.savingsGoalsSuppressed"
+    static let suppressedSavingsYieldsKey = "cloudSync.savingsYieldsSuppressed"
+    static let suppressedMetaRefsKey = "cloudSync.metaRefsSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -387,6 +400,57 @@ nonisolated enum SyncCapability {
 
     static func clearSuppressedLoans(_ done: [UUID: Set<String>]) {
         clearSuppressedColumns(suppressedLoansKey, done: done, allowed: loanColumns)
+    }
+
+    // MARK: - Metas de ahorro que no subieron (Metas 2.4, v17)
+
+    /// Las metas (por `id`) que este teléfono creó o cambió mientras hablaba una versión sin la tabla `savings_goals`. La
+    /// FILA entera, no columnas: con una versión menor no viaja nada de la tabla. Apuntar de más es inocuo: la reemisión
+    /// sube lo que la meta tiene en ese momento, y una meta ya borrada no sube nada.
+    static var suppressedSavingsGoals: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedSavingsGoalsKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    static func noteSuppressedSavingsGoal(_ goalID: UUID) {
+        var current = suppressedSavingsGoals
+        guard current.insert(goalID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedSavingsGoalsKey)
+    }
+
+    static func clearSuppressedSavingsGoals(_ goalIDs: Set<UUID>) {
+        let remaining = suppressedSavingsGoals.subtracting(goalIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedSavingsGoalsKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedSavingsGoalsKey) }
+    }
+
+    /// La TREA y el vencimiento de una cuenta, por cuenta (`shortcutID`) y POR COLUMNA.
+    static var suppressedSavingsYields: [UUID: Set<String>] {
+        readSuppressedColumns(suppressedSavingsYieldsKey, allowed: savingsYieldColumns)
+    }
+
+    static func noteSuppressedSavingsYields(_ accountID: UUID, columns: Set<String>) {
+        noteSuppressedColumns(suppressedSavingsYieldsKey, id: accountID, columns: columns, allowed: savingsYieldColumns)
+    }
+
+    static func clearSuppressedSavingsYields(_ done: [UUID: Set<String>]) {
+        clearSuppressedColumns(suppressedSavingsYieldsKey, done: done, allowed: savingsYieldColumns)
+    }
+
+    /// El `meta_ref` de un movimiento (`syncID`), también cuando se vacía.
+    static var suppressedMetaRefs: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedMetaRefsKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    static func noteSuppressedMetaRef(_ syncID: UUID) {
+        var current = suppressedMetaRefs
+        guard current.insert(syncID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedMetaRefsKey)
+    }
+
+    static func clearSuppressedMetaRefs(_ syncIDs: Set<UUID>) {
+        let remaining = suppressedMetaRefs.subtracting(syncIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedMetaRefsKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedMetaRefsKey) }
     }
 
     private static func readSuppressedColumns(_ key: String, allowed: Set<String>) -> [UUID: Set<String>] {

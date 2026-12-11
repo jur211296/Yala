@@ -615,6 +615,30 @@ struct CloudSyncWiredEntitiesTests {
         #expect(p1b?.bridgeOverride == nil)          // false → null pisa a nil
     }
 
+    // MARK: Metas 2.4: SavingsGoal — la meta y sus movimientos llegan a otro teléfono (criterio 11, v17)
+
+    @Test func savingsGoal_flatFields_roundTrip() throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        let engine = CloudSyncEngine()
+        let sid = UUID()
+        let cuenta = UUID()
+        let movimientos = "[{\\\"cuenta\\\":\\\"\(cuenta.uuidString)\\\",\\\"fecha\\\":0,\\\"monto\\\":38000,\\\"tipo\\\":\\\"agregar\\\"}]"
+        try applyPage(page(entity: "savings_goals", sid: sid,
+                           fields: "{\"name\":\"Viaje a Cusco\",\"target_amount\":\"3000.0000\",\"target_date\":\"\(epochTS)\",\"monthly_amount\":\"300.0000\",\"currency_code\":\"PEN\",\"account_ids_raw\":\"\(cuenta.uuidString)\",\"initial_allocations_raw\":\"\",\"movements_raw\":\"\(movimientos)\",\"color_hex\":\"#0891B2\",\"icon_name\":\"airplane\",\"sort_order\":2,\"completed_at\":null,\"is_archived\":false,\"created_at\":\"\(epochTS)\"}",
+                           fieldHlcs: "{\"name\":\"\(hlc(1))\",\"target_amount\":\"\(hlc(1))\",\"movements_raw\":\"\(hlc(1))\"}"),
+                      engine: engine, context: context)
+        let goal = try #require(try context.fetch(FetchDescriptor<SavingsGoal>()).first { $0.id == sid })
+        #expect(goal.name == "Viaje a Cusco")
+        #expect(goal.targetAmount == 3_000)
+        #expect(goal.monthlyAmount == 300)
+        #expect(goal.targetDate != nil)
+        #expect(goal.accountIDs == [cuenta])
+        #expect(goal.sortOrder == 2)
+        #expect(goal.completedAt == nil)
+        #expect(goal.movementsRaw.contains("38000"))
+    }
+
     // MARK: T14: CashFlowLine text[] (custom_months_raw) round-trip
 
     @Test func cashFlowLine_customMonthsRaw_textArrayRoundTrip() throws {

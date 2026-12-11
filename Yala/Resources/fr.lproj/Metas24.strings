@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "Objectifs";
+"metas.hero.label" = "Dans tes objectifs";
+"metas.hero.of %@" = "sur %@";
+"metas.hero.count %d" = "Objectifs : %d";
+"metas.hero.rate %@" = "Ce mois-ci, tu as mis de côté %@ de ce qui est entré";
+"metas.unassigned %1$@ %2$@" = "Tu as %1$@ non attribués sur %2$@.";
+"metas.unassigned.action" = "Répartir";
+"metas.drop.notice %1$@ %2$@" = "%2$@ a baissé de %1$@ de plus que ce qui n’était pas attribué.";
+"metas.drop.action" = "De quel objectif ça sort ?";
+"metas.section.goals" = "Objectifs";
+"metas.section.accounts" = "Comptes qui remplissent tes objectifs";
+"metas.section.done" = "Atteints";
+"metas.row.of %1$@ %2$@" = "%1$@ sur %2$@";
+"metas.row.arrives %@" = "À ton rythme, tu y arrives en %@";
+"metas.row.short %1$@ %2$@" = "Il te manque %1$@ par mois pour %2$@";
+"metas.row.onTime %@" = "Dans les temps : tu y arrives en %@";
+"metas.row.never" = "À ce rythme, tu n’y arrives pas en 20 ans";
+"metas.row.done" = "Atteint";
+"metas.account.balance %@" = "Solde %@";
+"metas.account.rate %@" = "Taux annuel %@";
+"metas.account.unassigned %@" = "%@ non attribués";
+"metas.add" = "Nouvel objectif";
+"metas.empty.title" = "Aucun objectif";
+"metas.empty.message" = "Choisis un ou plusieurs comptes et Yala remplit tes objectifs avec ce qui y entre.";
+"metas.noAccounts.title" = "Ajoute un compte";
+"metas.noAccounts.message" = "Un objectif se remplit avec ce qui entre sur tes comptes. Ajoutes-en un dans Comptes et reviens ici.";
+"metas.perMonth %@" = "%@ par mois";
+
+/* Detalle */
+"metas.detail.hero" = "Tu as";
+"metas.detail.ofFor %1$@ %2$@" = "sur %1$@ pour %2$@";
+"metas.detail.ofNoDate %@" = "sur %@ · sans date";
+"metas.action.add" = "Ajouter";
+"metas.action.withdraw" = "Retirer";
+"metas.action.use" = "Utiliser";
+"metas.detail.where" = "Où il se trouve";
+"metas.detail.projection" = "Projection";
+"metas.detail.arrives %@" = "À ce rythme, tu y arrives en %@.";
+"metas.detail.needs %1$@ %2$@" = "Pour %1$@, il te faut %2$@ par mois.";
+"metas.detail.early %@" = "Tu y arrives en %@, avant ta date.";
+"metas.detail.never" = "À ce rythme, tu n’y arrives pas en 20 ans.";
+"metas.detail.rhythm %@" = "Ton rythme : %@ par mois, la moyenne des 3 derniers mois, avec les intérêts du compte.";
+"metas.detail.monthly" = "Reçoit de ce qui entre";
+"metas.detail.explain" = "Retirer remet l’argent en non attribué. Utiliser enregistre une dépense payée avec l’objectif : l’objectif baisse et la dépense ne compte pas dans ton budget du mois.";
+"metas.detail.doneNotice" = "Tu y es ! L’argent reste dans l’objectif jusqu’à ce que tu l’utilises ou le retires.";
+"metas.detail.edit" = "Modifier";
+"metas.detail.delete" = "Supprimer l’objectif";
+"metas.delete.title" = "Supprimer cet objectif ?";
+"metas.delete.message" = "L’argent reste sur tes comptes et redevient non attribué.";
+
+/* Formulario */
+"metas.editor.newTitle" = "Nouvel objectif";
+"metas.editor.editTitle" = "Modifier l’objectif";
+"metas.editor.name" = "Nom";
+"metas.editor.namePlaceholder" = "Ex. Voyage à Cusco";
+"metas.editor.target" = "Montant visé";
+"metas.editor.hasDate" = "Avec une date";
+"metas.editor.date" = "Date";
+"metas.editor.accounts" = "Comptes qui le remplissent";
+"metas.editor.accountsFooter" = "L’objectif monte avec ce qui entre sur ces comptes.";
+"metas.editor.start" = "Pour commencer, avec ce qu’il y a déjà";
+"metas.editor.from %@" = "Depuis %@";
+"metas.editor.startsAt %@" = "Commence à %@.";
+"metas.editor.monthly" = "De ce qui entre, par mois";
+"metas.editor.monthlyFooter" = "Chaque fois que de l’argent entre sur ces comptes, l’objectif reçoit jusqu’à ce montant dans le mois. Un prêt reçu, un ajustement de solde ou l’argent qui passe entre deux comptes d’objectifs ne sont pas répartis.";
+"metas.editor.needs %1$@ %2$@" = "Il te manque %1$@ par mois pour %2$@.";
+"metas.editor.missing" = "Il manque le nom, le montant visé ou un compte";
+"metas.editor.tooMuch" = "C’est plus que ce qui est non attribué sur ce compte";
+"metas.saveError" = "Impossible d’enregistrer. Réessaie.";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "Ajouter à l’objectif";
+"metas.move.withdrawTitle" = "Retirer de l’objectif";
+"metas.move.goal" = "Objectif";
+"metas.move.account" = "Compte";
+"metas.move.amount" = "Montant";
+"metas.move.available %@" = "Tu peux déplacer jusqu’à %@";
+"metas.move.addFooter" = "L’argent est déjà sur le compte : il passe de non attribué à l’objectif.";
+"metas.move.withdrawFooter" = "Il redevient non attribué sur le compte. Pour le sortir du compte, enregistre un virement.";
+"metas.move.tooMuch" = "C’est plus que ce que tu peux déplacer";
+"metas.use.title" = "Utiliser l’argent de l’objectif";
+"metas.use.description" = "Description";
+"metas.use.descriptionPlaceholder" = "Ex. Billets d’avion";
+"metas.use.category" = "Catégorie";
+"metas.use.chooseCategory" = "Choisir";
+"metas.use.date" = "Date";
+"metas.use.footer" = "C’est enregistré comme dépense du compte. L’objectif baisse et la dépense ne compte pas dans ton budget du mois.";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "De quel objectif sortent %@ ?";
+"metas.drop.has %@" = "A %@ ici";
+"metas.drop.footer" = "Ce qui n’était pas attribué est déjà utilisé. Choisis l’objectif qui a payé le reste.";
+"metas.drop.done" = "OK";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "Intérêts du compte";
+"metas.interest.rate" = "Taux annuel (%)";
+"metas.interest.hasMaturity" = "Dépôt à terme";
+"metas.interest.maturity" = "Échéance";
+"metas.interest.projected %@" = "Intérêts prévus ce mois-ci : %@";
+"metas.interest.toMaturity %1$@ %2$@" = "Jusqu’au %2$@ : %1$@";
+"metas.interest.footer" = "C’est une projection : tes soldes ne changent pas tant que tu n’enregistres pas les intérêts.";
+"metas.interest.register" = "Enregistrer les intérêts";
+"metas.interest.amount" = "Intérêts versés par la banque";
+"metas.interest.note" = "Intérêts";
+"metas.interest.registerFooter" = "C’est enregistré comme revenu sur le compte et réparti entre ses objectifs selon ce que chacun y a.";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "Pour les objectifs";
+"metas.cashflow.arrives %@" = "Tu atteins %@.";
+"metas.cashflow.after %@" = "Après tes objectifs : %@";

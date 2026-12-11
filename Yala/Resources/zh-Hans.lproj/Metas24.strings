@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "目标";
+"metas.hero.label" = "目标中的金额";
+"metas.hero.of %@" = "共 %@";
+"metas.hero.count %d" = "目标：%d";
+"metas.hero.rate %@" = "本月你存下了收入的 %@";
+"metas.unassigned %1$@ %2$@" = "%2$@ 中有 %1$@ 未分配。";
+"metas.unassigned.action" = "分配";
+"metas.drop.notice %1$@ %2$@" = "%2$@ 减少的金额比未分配部分多 %1$@。";
+"metas.drop.action" = "从哪个目标中扣除？";
+"metas.section.goals" = "目标";
+"metas.section.accounts" = "为目标存钱的账户";
+"metas.section.done" = "已达成";
+"metas.row.of %1$@ %2$@" = "%1$@ / %2$@";
+"metas.row.arrives %@" = "按你的节奏，%@ 达成";
+"metas.row.short %1$@ %2$@" = "要在 %2$@ 达成，每月还差 %1$@";
+"metas.row.onTime %@" = "进度正常：%@ 达成";
+"metas.row.never" = "按这个节奏，20 年内无法达成";
+"metas.row.done" = "已达成";
+"metas.account.balance %@" = "余额 %@";
+"metas.account.rate %@" = "年化 %@";
+"metas.account.unassigned %@" = "未分配 %@";
+"metas.add" = "新目标";
+"metas.empty.title" = "没有目标";
+"metas.empty.message" = "选择一个或多个账户，Yala 会用转入这些账户的钱充实你的目标。";
+"metas.noAccounts.title" = "添加账户";
+"metas.noAccounts.message" = "目标靠转入账户的钱来充实。请在“账户”中添加一个，再回到这里。";
+"metas.perMonth %@" = "每月 %@";
+
+/* Detalle */
+"metas.detail.hero" = "已有";
+"metas.detail.ofFor %1$@ %2$@" = "共 %1$@，%2$@ 前";
+"metas.detail.ofNoDate %@" = "共 %@ · 无期限";
+"metas.action.add" = "存入";
+"metas.action.withdraw" = "取出";
+"metas.action.use" = "使用";
+"metas.detail.where" = "所在账户";
+"metas.detail.projection" = "预测";
+"metas.detail.arrives %@" = "按这个节奏，%@ 达成。";
+"metas.detail.needs %1$@ %2$@" = "要在 %1$@ 达成，每月需要 %2$@。";
+"metas.detail.early %@" = "%@ 达成，早于你的期限。";
+"metas.detail.never" = "按这个节奏，20 年内无法达成。";
+"metas.detail.rhythm %@" = "你的节奏：每月 %@，即最近 3 个月的平均值，含账户利息。";
+"metas.detail.monthly" = "从收入中分得";
+"metas.detail.explain" = "“取出”会把钱放回未分配。“使用”会记录一笔用目标资金支付的支出：目标金额减少，这笔支出不计入本月预算。";
+"metas.detail.doneNotice" = "达成了！在你使用或取出之前，钱会一直留在目标中。";
+"metas.detail.edit" = "编辑";
+"metas.detail.delete" = "删除目标";
+"metas.delete.title" = "删除这个目标？";
+"metas.delete.message" = "钱仍在你的账户中，并恢复为未分配。";
+
+/* Formulario */
+"metas.editor.newTitle" = "新目标";
+"metas.editor.editTitle" = "编辑目标";
+"metas.editor.name" = "名称";
+"metas.editor.namePlaceholder" = "例如：库斯科旅行";
+"metas.editor.target" = "目标金额";
+"metas.editor.hasDate" = "设定期限";
+"metas.editor.date" = "期限";
+"metas.editor.accounts" = "为它存钱的账户";
+"metas.editor.accountsFooter" = "转入这些账户的钱会让目标增长。";
+"metas.editor.start" = "先从已有的钱开始";
+"metas.editor.from %@" = "来自 %@";
+"metas.editor.startsAt %@" = "起始金额 %@。";
+"metas.editor.monthly" = "每月从收入中分得";
+"metas.editor.monthlyFooter" = "每次有钱转入这些账户，目标当月最多分得此金额。收到的借款、余额调整以及两个目标账户之间的转账都不参与分配。";
+"metas.editor.needs %1$@ %2$@" = "要在 %2$@ 达成，每月还差 %1$@。";
+"metas.editor.missing" = "缺少名称、目标金额或账户";
+"metas.editor.tooMuch" = "超出了该账户的未分配金额";
+"metas.saveError" = "无法保存，请重试。";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "存入目标";
+"metas.move.withdrawTitle" = "从目标取出";
+"metas.move.goal" = "目标";
+"metas.move.account" = "账户";
+"metas.move.amount" = "金额";
+"metas.move.available %@" = "最多可转移 %@";
+"metas.move.addFooter" = "钱已经在账户里：只是从未分配转到目标。";
+"metas.move.withdrawFooter" = "钱会回到账户的未分配部分。要把钱转出账户，请记录一笔转账。";
+"metas.move.tooMuch" = "超出了可转移的金额";
+"metas.use.title" = "使用目标中的钱";
+"metas.use.description" = "描述";
+"metas.use.descriptionPlaceholder" = "例如：机票";
+"metas.use.category" = "类别";
+"metas.use.chooseCategory" = "选择";
+"metas.use.date" = "日期";
+"metas.use.footer" = "会记录为该账户的一笔支出。目标金额减少，这笔支出不计入本月预算。";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "%@ 从哪个目标中扣除？";
+"metas.drop.has %@" = "此处有 %@";
+"metas.drop.footer" = "未分配的部分已用完。请选择支付剩余部分的目标。";
+"metas.drop.done" = "完成";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "账户利息";
+"metas.interest.rate" = "年化收益率（%）";
+"metas.interest.hasMaturity" = "定期存款";
+"metas.interest.maturity" = "到期";
+"metas.interest.projected %@" = "本月预计利息：%@";
+"metas.interest.toMaturity %1$@ %2$@" = "至 %2$@：%1$@";
+"metas.interest.footer" = "这只是预测：在你记录利息之前，余额不会变化。";
+"metas.interest.register" = "记录利息";
+"metas.interest.amount" = "银行支付的利息";
+"metas.interest.note" = "利息";
+"metas.interest.registerFooter" = "会记录为该账户的收入，并按各目标在该账户中的金额分配。";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "用于目标";
+"metas.cashflow.arrives %@" = "达成 %@。";
+"metas.cashflow.after %@" = "扣除目标后：%@";

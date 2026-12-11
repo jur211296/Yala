@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "Cele";
+"metas.hero.label" = "W twoich celach";
+"metas.hero.of %@" = "z %@";
+"metas.hero.count %d" = "Cele: %d";
+"metas.hero.rate %@" = "W tym miesiącu odłożyłeś %@ tego, co wpłynęło";
+"metas.unassigned %1$@ %2$@" = "Masz %1$@ nieprzypisane na %2$@.";
+"metas.unassigned.action" = "Rozdziel";
+"metas.drop.notice %1$@ %2$@" = "%2$@ spadło o %1$@ więcej, niż było nieprzypisane.";
+"metas.drop.action" = "Z którego celu to pochodzi?";
+"metas.section.goals" = "Cele";
+"metas.section.accounts" = "Konta, które zasilają twoje cele";
+"metas.section.done" = "Osiągnięte";
+"metas.row.of %1$@ %2$@" = "%1$@ z %2$@";
+"metas.row.arrives %@" = "W twoim tempie: %@";
+"metas.row.short %1$@ %2$@" = "Brakuje ci %1$@ miesięcznie do %2$@";
+"metas.row.onTime %@" = "Zdążysz: cel w %@";
+"metas.row.never" = "W tym tempie nie dojdziesz w 20 lat";
+"metas.row.done" = "Osiągnięty";
+"metas.account.balance %@" = "Saldo %@";
+"metas.account.rate %@" = "Oprocentowanie %@";
+"metas.account.unassigned %@" = "%@ nieprzypisane";
+"metas.add" = "Nowy cel";
+"metas.empty.title" = "Brak celów";
+"metas.empty.message" = "Wybierz jedno lub kilka kont, a Yala będzie zasilać twoje cele tym, co na nie wpływa.";
+"metas.noAccounts.title" = "Dodaj konto";
+"metas.noAccounts.message" = "Cel zasila to, co wpływa na twoje konta. Dodaj konto w Kontach i wróć tutaj.";
+"metas.perMonth %@" = "%@ miesięcznie";
+
+/* Detalle */
+"metas.detail.hero" = "Masz";
+"metas.detail.ofFor %1$@ %2$@" = "z %1$@ na %2$@";
+"metas.detail.ofNoDate %@" = "z %@ · bez daty";
+"metas.action.add" = "Dodaj";
+"metas.action.withdraw" = "Wypłać";
+"metas.action.use" = "Użyj";
+"metas.detail.where" = "Gdzie jest";
+"metas.detail.projection" = "Prognoza";
+"metas.detail.arrives %@" = "W tym tempie: %@.";
+"metas.detail.needs %1$@ %2$@" = "Na %1$@ potrzebujesz %2$@ miesięcznie.";
+"metas.detail.early %@" = "Cel w %@, przed twoją datą.";
+"metas.detail.never" = "W tym tempie nie dojdziesz w 20 lat.";
+"metas.detail.rhythm %@" = "Twoje tempo: %@ miesięcznie, średnia z ostatnich 3 miesięcy, z odsetkami konta.";
+"metas.detail.monthly" = "Dostaje z tego, co wpływa";
+"metas.detail.explain" = "Wypłać przywraca pieniądze do nieprzypisanych. Użyj zapisuje wydatek opłacony z celu: cel spada, a wydatek nie liczy się do budżetu miesiąca.";
+"metas.detail.doneNotice" = "Udało się! Pieniądze zostają w celu, dopóki ich nie użyjesz lub nie wypłacisz.";
+"metas.detail.edit" = "Edytuj";
+"metas.detail.delete" = "Usuń cel";
+"metas.delete.title" = "Usunąć ten cel?";
+"metas.delete.message" = "Pieniądze zostają na twoich kontach i znów są nieprzypisane.";
+
+/* Formulario */
+"metas.editor.newTitle" = "Nowy cel";
+"metas.editor.editTitle" = "Edytuj cel";
+"metas.editor.name" = "Nazwa";
+"metas.editor.namePlaceholder" = "Np. Podróż do Cusco";
+"metas.editor.target" = "Kwota celu";
+"metas.editor.hasDate" = "Z datą";
+"metas.editor.date" = "Data";
+"metas.editor.accounts" = "Konta, które go zasilają";
+"metas.editor.accountsFooter" = "Cel rośnie z tym, co wpływa na te konta.";
+"metas.editor.start" = "Na start, z tego, co już jest";
+"metas.editor.from %@" = "Z %@";
+"metas.editor.startsAt %@" = "Startuje od %@.";
+"metas.editor.monthly" = "Z tego, co wpłynie, miesięcznie";
+"metas.editor.monthlyFooter" = "Za każdym razem, gdy na te konta wpływają pieniądze, cel dostaje do tej kwoty w miesiącu. Nie rozdziela się otrzymanej pożyczki, korekty salda ani pieniędzy przechodzących między dwoma kontami celów.";
+"metas.editor.needs %1$@ %2$@" = "Brakuje ci %1$@ miesięcznie do %2$@.";
+"metas.editor.missing" = "Brakuje nazwy, kwoty celu lub konta";
+"metas.editor.tooMuch" = "To więcej, niż jest nieprzypisane na tym koncie";
+"metas.saveError" = "Nie udało się zapisać. Spróbuj ponownie.";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "Dodaj do celu";
+"metas.move.withdrawTitle" = "Wypłać z celu";
+"metas.move.goal" = "Cel";
+"metas.move.account" = "Konto";
+"metas.move.amount" = "Kwota";
+"metas.move.available %@" = "Możesz przenieść do %@";
+"metas.move.addFooter" = "Pieniądze są już na koncie: przechodzą z nieprzypisanych do celu.";
+"metas.move.withdrawFooter" = "Wracają do nieprzypisanych na koncie. Aby je wyjąć z konta, zapisz przelew.";
+"metas.move.tooMuch" = "To więcej, niż możesz przenieść";
+"metas.use.title" = "Użyj pieniędzy z celu";
+"metas.use.description" = "Opis";
+"metas.use.descriptionPlaceholder" = "Np. Bilety lotnicze";
+"metas.use.category" = "Kategoria";
+"metas.use.chooseCategory" = "Wybierz";
+"metas.use.date" = "Data";
+"metas.use.footer" = "Zapisuje się jako wydatek konta. Cel spada, a wydatek nie liczy się do budżetu miesiąca.";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "Z którego celu pochodzi %@?";
+"metas.drop.has %@" = "Ma tu %@";
+"metas.drop.footer" = "To, co było nieprzypisane, już zużyto. Wybierz cel, który zapłacił resztę.";
+"metas.drop.done" = "Gotowe";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "Odsetki konta";
+"metas.interest.rate" = "Oprocentowanie roczne (%)";
+"metas.interest.hasMaturity" = "Lokata terminowa";
+"metas.interest.maturity" = "Termin";
+"metas.interest.projected %@" = "Prognozowane odsetki w tym miesiącu: %@";
+"metas.interest.toMaturity %1$@ %2$@" = "Do %2$@: %1$@";
+"metas.interest.footer" = "To prognoza: twoje salda się nie zmienią, dopóki nie zapiszesz odsetek.";
+"metas.interest.register" = "Zapisz odsetki";
+"metas.interest.amount" = "Odsetki wypłacone przez bank";
+"metas.interest.note" = "Odsetki";
+"metas.interest.registerFooter" = "Zapisuje się jako przychód na koncie i rozdziela między cele według tego, ile każdy tam ma.";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "Na cele";
+"metas.cashflow.arrives %@" = "Osiągasz %@.";
+"metas.cashflow.after %@" = "Po odłożeniu na cele: %@";

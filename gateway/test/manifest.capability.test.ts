@@ -35,19 +35,45 @@
  * Desde el 2026-12-10 hay una v16: la compra en cuotas con tarjeta (`tx_items.installment_count`,
  * `installment_annual_rate`, `installment_first_due_date`) y el préstamo del banco (`scheduled_payments.loan_principal`,
  * `loan_annual_rate`, `loan_installment_count`, `loan_first_due_date`). `v14` es todo menos esas nueve columnas (las dos de la v15 y las siete de la v16).
+ * Desde el 2026-12-10 (Metas 2.4) hay una v17, y es la primera que estrena una TABLA: `savings_goals` entera (`since` de la
+ * entidad), más `accounts.annual_yield_rate`, `accounts.term_deposit_maturity` y `tx_items.meta_ref`. Un cliente v16 no
+ * recibe ni hashea ninguna fila de `savings_goals`: con la tabla en su Merkle, la raíz de cada teléfono v16 divergiría.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Env } from "../src/env";
 import { canonRowC1, merkleColumns } from "../src/sync/canon";
 import {
   MANIFEST_VERSION,
+  SYNCABLE_ENTITIES,
   columnsUpTo,
+  entitiesFor,
+  entitiesUpTo,
   manifest,
   projectRowToDelta,
   resolveCapabilitySet,
   validateUpsertShape,
 } from "../src/sync/manifest";
 
+const SUB = "11111111-2222-3333-4444-555555555555";
+const VALID = "valid-user-jwt";
+
+vi.mock("../src/sync/userauth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/sync/userauth")>();
+  return {
+    ...actual,
+    verifyUserToken: vi.fn(async (_env: Env, token: string) => (token === VALID ? { sub: SUB, token } : null)),
+  };
+});
+
+const { default: app } = await import("../src/index");
+
 const HLC = "2026-10-18T12:00:00.000Z-0001-00000000000000aa";
+
+/** Las 14 columnas de `savings_goals` (Metas 2.4, v17), todas con `since: 17`. */
+const SAVINGS_GOALS_COLUMNS = [
+  "account_ids_raw", "color_hex", "completed_at", "created_at", "currency_code", "icon_name", "initial_allocations_raw",
+  "is_archived", "monthly_amount", "movements_raw", "name", "sort_order", "target_amount", "target_date",
+];
 
 /** Las 12 columnas de `accounts` que existían antes de `parent_account_id` (I5). */
 const ACCOUNTS_V1 = [
@@ -83,8 +109,11 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 16, y ninguna columna es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(16);
+  it("el Worker anuncia la versión 17, y ninguna columna ni tabla es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(17);
+    for (const spec of Object.values(manifest.entities) as Array<{ since?: number }>) {
+      expect(spec.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
+    }
     for (const spec of Object.values(manifest.entities)) {
       for (const c of Object.values(spec.columns) as Array<{ since?: number }>) {
         expect(c.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
@@ -92,7 +121,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15) y las cuotas y los préstamos del banco (16)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15) y las cuotas y los préstamos del banco (16) y las metas (17)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -100,11 +129,13 @@ describe("capability-set por versión del manifest", () => {
       }
     }
     expect(later.sort()).toEqual([
+      "accounts.annual_yield_rate@17",
       "accounts.capture_rules_raw@9",
       "accounts.credit_card_reminder_days_before@5",
       "accounts.credit_card_statement_day@5",
       "accounts.credit_limit@10",
       "accounts.parent_account_id@2",
+      "accounts.term_deposit_maturity@17",
       "budgets.limit_rule@15",
       "budgets.limit_rule_percent@15",
       "cashflow_lines.amount_changes_raw@3",
@@ -115,6 +146,7 @@ describe("capability-set por versión del manifest", () => {
       "favorite_payments.destination_account_ref@4",
       "inbox_drafts.chosen_group_id@13",
       "inbox_drafts.join_record_raw@11",
+      ...SAVINGS_GOALS_COLUMNS.map((c) => `savings_goals.${c}@17`),
       "scheduled_payments.brand_logo_id@14",
       "scheduled_payments.custom_logo_ref@7",
       "scheduled_payments.loan_annual_rate@16",
@@ -124,6 +156,7 @@ describe("capability-set por versión del manifest", () => {
       "tx_items.installment_annual_rate@16",
       "tx_items.installment_count@16",
       "tx_items.installment_first_due_date@16",
+      "tx_items.meta_ref@17",
       "tx_items.split_lines_raw@6",
       "tx_items.subcategory_from_group_id@12",
     ]);
@@ -143,7 +176,11 @@ describe("capability-set por versión del manifest", () => {
     expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("chosen_group_id");
     expect([...(cap.columns!.budgets ?? [])]).not.toContain("limit_rule");
     expect([...(cap.columns!.budgets ?? [])]).not.toContain("limit_rule_percent");
-    const later = new Set(["accounts", "cashflow_lines", "favorite_payments", "tx_items", "scheduled_payments", "inbox_drafts", "budgets"]);
+    // La tabla de las metas (v17) no existe para un v1: ni columnas ni entidad.
+    expect([...(cap.columns!.savings_goals ?? [])]).toEqual([]);
+    expect(cap.entities?.has("savings_goals")).toBe(false);
+    const later = new Set(["accounts", "cashflow_lines", "favorite_payments", "tx_items", "scheduled_payments", "inbox_drafts",
+      "budgets", "savings_goals"]);
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       if (later.has(entity)) continue;
       expect([...(cap.columns![entity] ?? [])].sort()).toEqual(Object.keys(spec.columns).sort());
@@ -183,7 +220,8 @@ describe("capability-set por versión del manifest", () => {
     expect(accounts.sort()).toEqual(
       Object.keys(manifest.entities.accounts.columns)
         .filter((c) => c !== "credit_card_statement_day" && c !== "credit_card_reminder_days_before"
-          && c !== "capture_rules_raw" && c !== "credit_limit")
+          && c !== "capture_rules_raw" && c !== "credit_limit"
+          && c !== "annual_yield_rate" && c !== "term_deposit_maturity")
         .sort(),
     );
   });
@@ -196,7 +234,8 @@ describe("capability-set por versión del manifest", () => {
     expect(tx).not.toContain("split_lines_raw");
     expect(tx.sort()).toEqual(
       Object.keys(manifest.entities.tx_items.columns)
-        .filter((c) => c !== "split_lines_raw" && c !== "subcategory_from_group_id" && !c.startsWith("installment_")).sort(),
+        .filter((c) => c !== "split_lines_raw" && c !== "subcategory_from_group_id" && !c.startsWith("installment_")
+          && c !== "meta_ref").sort(),
     );
   });
 
@@ -295,8 +334,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v16, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v16", "v99", "full", null]) {
+  it("v17, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v17", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -573,7 +612,7 @@ describe("capability-set por versión del manifest", () => {
   });
 
   it("v0 se lee como v1 (no deja una tabla sin columnas)", () => {
-    expect(resolveCapabilitySet("v0")).toEqual({ columns: columnsUpTo(1) });
+    expect(resolveCapabilitySet("v0")).toEqual({ columns: columnsUpTo(1), entities: entitiesUpTo(1) });
   });
 
   it("el Merkle de v1 no hashea la columna nueva y su payload es el de antes (sin la key)", () => {
@@ -607,5 +646,156 @@ describe("capability-set por versión del manifest", () => {
       { parent_account_id: HLC },
     );
     expect(err).toBeNull();
+  });
+});
+
+// Metas 2.4 (v17): la primera TABLA posterior al lanzamiento. Un cliente v16 no la recibe en el pull ni la hashea en el
+// Merkle; un cliente v17 sí. Mutantes que estos casos matan: recorrer `SYNCABLE_ENTITIES` en el pull o en el Merkle (el v16
+// recibe la fila y su raíz cambia), `entitiesUpTo` que ignore el `since` de la entidad, y `resolveCapabilitySet` que no
+// devuelva `entities`.
+describe("savings_goals es una tabla de la v17", () => {
+  const GOAL = {
+    sync_id: "5a6b7c8d-1111-4222-8333-944455556666",
+    server_seq: 1,
+    hlc: HLC,
+    deleted: false,
+    deleted_hlc: null,
+    field_hlcs: Object.fromEntries(SAVINGS_GOALS_COLUMNS.map((c) => [c, HLC])),
+    name: "Viaje a Cusco",
+    target_amount: "1500.0000",
+    target_date: "2027-04-30T05:00:00.000Z",
+    monthly_amount: "300.0000",
+    currency_code: "PEN",
+    account_ids_raw: "8C1E2F0A-1111-4222-8333-944455556666",
+    initial_allocations_raw: "",
+    movements_raw: "",
+    color_hex: "#0E9F8A",
+    icon_name: "target",
+    sort_order: 0,
+    completed_at: null,
+    is_archived: false,
+    created_at: "2026-12-10T15:00:00.000Z",
+  };
+
+  function makeEnv(): Env {
+    return {
+      ENVIRONMENT: "staging",
+      ENFORCE: "observe",
+      SUPABASE_URL: "https://metas-unit.local",
+      SUPABASE_ANON_KEY: "anon-key-unit",
+      JWT_SIGNING_SECRET: "jwt-signing-secret-unit",
+    } as unknown as Env;
+  }
+  const NOOP_CTX = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+
+  /** PostgREST de mentira: `savings_goals` trae una meta viva solo si `withGoal`; el resto de tablas, vacías. */
+  function stubUpstream(withGoal: boolean) {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const url = typeof input === "string" ? input : ((input as Request).url ?? String(input));
+        const entity = url.split("/rest/v1/")[1].split("?")[0];
+        asked.push(entity);
+        const rows = entity === "savings_goals" && withGoal ? [GOAL] : [];
+        return new Response(JSON.stringify(rows), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+    return asked;
+  }
+
+  async function call(path: string, capability: string | null) {
+    const headers: Record<string, string> = { Authorization: `Bearer ${VALID}` };
+    if (capability) headers["X-Yala-Capability-Set"] = capability;
+    const res = await app.fetch(new Request(`https://gw.local${path}`, { headers }), makeEnv(), NOOP_CTX);
+    expect(res.status).toBe(200);
+    return res.json() as Promise<Record<string, unknown>>;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("la entidad declara since 17, y v16 la deja fuera; v17, full y ausente la traen", () => {
+    expect((manifest.entities.savings_goals as { since?: number }).since).toBe(17);
+    expect(entitiesUpTo(16).has("savings_goals")).toBe(false);
+    expect(entitiesUpTo(17).has("savings_goals")).toBe(true);
+    expect(entitiesFor(resolveCapabilitySet("v16"))).not.toContain("savings_goals");
+    expect(entitiesFor(resolveCapabilitySet("v16"))).toHaveLength(SYNCABLE_ENTITIES.length - 1);
+    for (const raw of ["v17", "full", null]) {
+      expect(entitiesFor(resolveCapabilitySet(raw))).toEqual(SYNCABLE_ENTITIES);
+    }
+    // Las otras 16 tablas siguen en el mismo orden para el v16.
+    expect(entitiesFor(resolveCapabilitySet("v16"))).toEqual(SYNCABLE_ENTITIES.filter((e) => e !== "savings_goals"));
+  });
+
+  it("un cliente v16 no recibe filas de savings_goals en el pull, ni se le consulta la tabla", async () => {
+    const asked = stubUpstream(true);
+    const body = (await call("/sync/pull?since=0", "v16")) as { deltas: Array<{ entity_type: string }> };
+    expect(body.deltas.map((d) => d.entity_type)).not.toContain("savings_goals");
+    expect(asked).not.toContain("savings_goals");
+  });
+
+  it("un cliente v17 sí recibe la meta en el pull, con sus columnas", async () => {
+    stubUpstream(true);
+    const body = (await call("/sync/pull?since=0", "v17")) as {
+      deltas: Array<{ entity_type: string; fields: Record<string, unknown> }>;
+    };
+    const goal = body.deltas.find((d) => d.entity_type === "savings_goals");
+    expect(goal).toBeDefined();
+    expect(goal!.fields.name).toBe("Viaje a Cusco");
+    expect(goal!.fields.monthly_amount).toBe("300.0000");
+  });
+
+  it("la raíz del Merkle de un v16 no lleva savings_goals: es la misma con la meta y sin ella", async () => {
+    stubUpstream(true);
+    const withGoal = (await call("/sync/merkle", "v16")) as { root: string; entities: Record<string, unknown> };
+    expect(Object.keys(withGoal.entities)).not.toContain("savings_goals");
+    stubUpstream(false);
+    const withoutGoal = (await call("/sync/merkle", "v16")) as { root: string };
+    expect(withGoal.root).toBe(withoutGoal.root);
+  });
+
+  it("la raíz del Merkle de un v17 sí lleva la meta: cambia con ella y la cuenta", async () => {
+    stubUpstream(true);
+    const withGoal = (await call("/sync/merkle", "v17")) as {
+      root: string;
+      entities: Record<string, { count: number }>;
+    };
+    expect(withGoal.entities.savings_goals.count).toBe(1);
+    stubUpstream(false);
+    const withoutGoal = (await call("/sync/merkle", "v17")) as { root: string };
+    expect(withGoal.root).not.toBe(withoutGoal.root);
+  });
+
+  it("v16 no baja ni hashea la TREA, el vencimiento ni la meta de un gasto; v17 sí (como null sin valor)", () => {
+    const account = { sync_id: "8d4e5f60-4444-4555-8666-c77788889999", name: "Ahorros", annual_yield_rate: "0.04500000",
+      term_deposit_maturity: "2027-06-10T05:00:00.000Z" };
+    const stored = { name: HLC, annual_yield_rate: HLC, term_deposit_maturity: HLC };
+    const v16 = projectRowToDelta("accounts", account, stored, resolveCapabilitySet("v16"));
+    for (const col of ["annual_yield_rate", "term_deposit_maturity"]) {
+      expect(v16.fields).not.toHaveProperty(col);
+      expect(v16.field_hlcs).not.toHaveProperty(col);
+      expect(merkleColumns("accounts", resolveCapabilitySet("v16"))).not.toContain(col);
+    }
+    const v17 = projectRowToDelta("accounts", account, stored, resolveCapabilitySet("v17"));
+    expect(v17.fields.annual_yield_rate).toBe("0.04500000");
+    const plain = { sync_id: account.sync_id, name: "Ahorros", annual_yield_rate: null, term_deposit_maturity: null };
+    expect(canonRowC1("accounts", plain, merkleColumns("accounts", resolveCapabilitySet("v17")))).toContain('"annual_yield_rate":null');
+
+    const tx = { sync_id: "9e5f6a70-5555-4666-8777-c88899990000", note: "Pasajes", meta_ref: "uso:5a6b7c8d-1111-4222-8333-944455556666" };
+    const v16tx = projectRowToDelta("tx_items", tx, { note: HLC, meta_ref: HLC }, resolveCapabilitySet("v16"));
+    expect(v16tx.fields).not.toHaveProperty("meta_ref");
+    expect(merkleColumns("tx_items", resolveCapabilitySet("v16"))).not.toContain("meta_ref");
+    expect(merkleColumns("tx_items", resolveCapabilitySet("v17"))).toContain("meta_ref");
+    expect(validateUpsertShape("tx_items", { meta_ref: null }, { meta_ref: HLC })).toBeNull();
+    expect(validateUpsertShape("accounts", { annual_yield_rate: "0.04500000" }, { annual_yield_rate: HLC })).toBeNull();
+  });
+
+  it("un push de una meta entera tiene forma válida (todas las columnas safe)", () => {
+    const fields = Object.fromEntries(SAVINGS_GOALS_COLUMNS.map((c) => [c, (GOAL as Record<string, unknown>)[c]]));
+    const fieldHlcs = Object.fromEntries(SAVINGS_GOALS_COLUMNS.map((c) => [c, HLC]));
+    expect(validateUpsertShape("savings_goals", fields, fieldHlcs)).toBeNull();
+    expect(validateUpsertShape("savings_goals", { target_amount: "NaN" }, { target_amount: HLC })?.type).toBe("non_finite_number");
   });
 });

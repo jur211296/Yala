@@ -52,6 +52,7 @@ struct PersonalCloudKitSchemaParityTests {
         CashFlowOverride.self,
         GroupBridgePreference.self,
         CloudMigrationMarker.self,
+        SavingsGoal.self,
     ]
 
     /// Los dos contenedores personales: `iCloud.com.jurgenschmidt.yala` (scheme Yala) y
@@ -120,6 +121,11 @@ struct PersonalCloudKitSchemaParityTests {
     /// `CD_ScheduledPayment.CD_loanPrincipal`, `CD_loanAnnualRate`, `CD_loanInstallmentCount` y `CD_loanFirstDueDate`
     /// (el préstamo del banco). Solo los esquemas de desarrollo; Production lo despliega Dan antes de subir a TestFlight
     /// un build que los escriba (`scripts/asc-preflight.sh` lo frena mientras sigan aquí).
+    ///
+    /// **Metas 2.4 (lote P06, 2026-12-10)**: el record type entero `CD_SavingsGoal` (las metas de ahorro),
+    /// `CD_Account.CD_annualYieldRate` y `CD_termDepositMaturity` (TREA y vencimiento) y `CD_TransactionItem.CD_metaRef`
+    /// (a qué meta va un registro). Solo los esquemas de desarrollo; Production lo despliega Dan antes de subir a
+    /// TestFlight un build que los escriba.
     static let pendingProductionDeploy: [String: Set<String>] = [
         "yala-production.ckdb": [
             "CD_Budget: falta CD_limitRule STRING",
@@ -131,6 +137,10 @@ struct PersonalCloudKitSchemaParityTests {
             "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
             "CD_TransactionItem: falta CD_installmentCount INT64",
             "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
+            "CD_Account: falta CD_annualYieldRate DOUBLE",
+            "CD_Account: falta CD_termDepositMaturity TIMESTAMP",
+            "CD_TransactionItem: falta CD_metaRef STRING",
+            "CD_SavingsGoal: falta el record type",
         ],
         "yala_dev-production.ckdb": [
             "CD_Budget: falta CD_limitRule STRING",
@@ -142,6 +152,10 @@ struct PersonalCloudKitSchemaParityTests {
             "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
             "CD_TransactionItem: falta CD_installmentCount INT64",
             "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
+            "CD_Account: falta CD_annualYieldRate DOUBLE",
+            "CD_Account: falta CD_termDepositMaturity TIMESTAMP",
+            "CD_TransactionItem: falta CD_metaRef STRING",
+            "CD_SavingsGoal: falta el record type",
         ],
     ]
 
@@ -228,7 +242,9 @@ struct PersonalCloudKitSchemaParityTests {
         var out: [String] = []
         for recordType in expected.keys.sorted() {
             guard let have = snapshot[recordType] else {
-                out.append("falta el record type \(recordType)")
+                // El tipo va delante, como en los campos: `scripts/asc-preflight.sh` lee las entradas que empiezan por
+                // `"CD_`, y con «falta el record type …» delante la tabla entera se le escapaba.
+                out.append("\(recordType): falta el record type")
                 continue
             }
             for (field, want) in expected[recordType, default: [:]].sorted(by: { $0.key < $1.key }) {
@@ -344,5 +360,8 @@ struct PersonalCloudKitSchemaParityTests {
             "CD_Foo: falta CD_c INT64",
         ])
         #expect(Self.gaps(expected: expected, snapshot: snapshot, knownMismatches: ["CD_Foo.CD_b": "BYTES"]).count == 2)
+        // Un record type entero que falta lleva el tipo DELANTE, como los campos: `scripts/asc-preflight.sh` solo lee las
+        // entradas de `pendingProductionDeploy` que empiezan por `"CD_`.
+        #expect(Self.gaps(expected: expected, snapshot: [:]) == ["CD_Foo: falta el record type"])
     }
 }

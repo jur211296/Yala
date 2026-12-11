@@ -26,12 +26,12 @@ import {
 } from "./userauth";
 import {
   MANIFEST_VERSION,
-  SYNCABLE_ENTITIES,
   isSyncableEntity,
   manifest,
   nestFieldsByUnit,
   projectRowToDelta,
   resolveCapabilitySet,
+  entitiesFor,
   validateUpsertShape,
 } from "./manifest";
 import { CanonError, canonRowC1, merkleColumns } from "./canon";
@@ -312,7 +312,8 @@ export async function handleSyncPull(c: Ctx): Promise<Response> {
   // primer fallo se reporta en el orden de siempre (el de `SYNCABLE_ENTITIES`).
   const q = `select=*&server_seq=gt.${since}&order=server_seq.asc&limit=${limit}`;
   const results = await Promise.all(
-    SYNCABLE_ENTITIES.map(async (entity) => ({ entity, ...(await getRows(c.env, auth.userJWT, entity, q)) })),
+    // Solo las tablas que existen en la versión del cliente (Metas 2.4: `savings_goals` no baja a un teléfono v16).
+    entitiesFor(cap).map(async (entity) => ({ entity, ...(await getRows(c.env, auth.userJWT, entity, q)) })),
   );
   const collected: Raw[] = [];
   for (const { entity, ok, status, rows } of results) {
@@ -377,7 +378,8 @@ export async function handleSyncMerkle(c: Ctx): Promise<Response> {
   // con una cuenta de 7.000 filas. Dentro de cada tabla la paginación sigue en serie (keyset). Los mapas se rellenan
   // después, en el orden de `SYNCABLE_ENTITIES`, y la raíz ordena sus claves (`merkleRoot`): el resultado es el mismo.
   try {
-    const perEntity = await Promise.all(SYNCABLE_ENTITIES.map(async (entity) => {
+    // Una tabla posterior a la versión del cliente no se hashea: su raíz no la lleva (Metas 2.4, `savings_goals`).
+    const perEntity = await Promise.all(entitiesFor(cap).map(async (entity) => {
       const columns = merkleColumns(entity, cap);
       const select = merkleSelect(entity, columns);
       const leaves1: Array<{ syncId: string; leaf: Uint8Array }> = [];

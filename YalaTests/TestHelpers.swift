@@ -116,7 +116,7 @@ func makeTestContext(fileID: String = #fileID) throws -> ModelContext {
 }
 
 /// Borra todas las instancias de cada `@Model` del schema (sin destruir el store).
-/// Mantener sincronizado con `SwiftDataConfiguration.schema` (**31 modelos**).
+/// Mantener sincronizado con `SwiftDataConfiguration.schema` (**32 modelos**).
 ///
 /// El conteo importa y por eso lo pinnea `wipeCoversEveryModelInTheSchema`: hasta el
 /// 2026-09-02 este docblock decía «22 modelos» y borraba justo esos 22, dejando fuera los
@@ -153,6 +153,7 @@ private func wipeAllModels(_ context: ModelContext) {
     wipe(CashFlowLine.self); wipe(CashFlowOverride.self); wipe(GroupBridgePreference.self)
     wipe(SplitGroup.self); wipe(SplitMember.self); wipe(SplitExpense.self)
     wipe(SplitShare.self); wipe(SplitSettlement.self); wipe(SyncIdentity.self)
+    wipe(SavingsGoal.self)
     // Los nueve de sync y migración. Van DESPUÉS de los de dominio a propósito: los de arriba
     // pueden dejar filas de outbox al borrarse si algún observador las encola, así que vaciar
     // la cola antes que su origen la volvería a llenar.

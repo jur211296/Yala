@@ -184,6 +184,10 @@ enum SyncIdentityService {
                 GroupBridgePreference.self, entityType: SyncEntityType.groupBridgePreference, id: { $0.id },
                 context: context, now: now, knownSyncIDs: &knownSyncIDs
             )
+            try backfillIdentityType(
+                SavingsGoal.self, entityType: SyncEntityType.savingsGoal, id: { $0.id },
+                context: context, now: now, knownSyncIDs: &knownSyncIDs
+            )
 
             if healedCollisions > 0 {
                 CloudSyncBreadcrumb.identityCollisionHealed(count: healedCollisions)

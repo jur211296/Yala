@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "Metas";
+"metas.hero.label" = "En tus metas";
+"metas.hero.of %@" = "de %@";
+"metas.hero.count %d" = "Metas: %d";
+"metas.hero.rate %@" = "Este mes apartaste el %@ de lo que entró";
+"metas.unassigned %1$@ %2$@" = "Tenés %1$@ sin asignar en %2$@.";
+"metas.unassigned.action" = "Repartir";
+"metas.drop.notice %1$@ %2$@" = "%2$@ bajó %1$@ más de lo que había sin asignar.";
+"metas.drop.action" = "¿De qué meta salen?";
+"metas.section.goals" = "Metas";
+"metas.section.accounts" = "Cuentas que llenan tus metas";
+"metas.section.done" = "Cumplidas";
+"metas.row.of %1$@ %2$@" = "%1$@ de %2$@";
+"metas.row.arrives %@" = "A tu ritmo llegás en %@";
+"metas.row.short %1$@ %2$@" = "Te faltan %1$@ por mes para %2$@";
+"metas.row.onTime %@" = "Vas a tiempo: llegás en %@";
+"metas.row.never" = "A este ritmo no llegás en 20 años";
+"metas.row.done" = "Cumplida";
+"metas.account.balance %@" = "Saldo %@";
+"metas.account.rate %@" = "TNA %@";
+"metas.account.unassigned %@" = "%@ sin asignar";
+"metas.add" = "Nueva meta";
+"metas.empty.title" = "Sin metas";
+"metas.empty.message" = "Elegí una o varias cuentas y Yala va llenando tus metas con lo que entra en ellas.";
+"metas.noAccounts.title" = "Agregá una cuenta";
+"metas.noAccounts.message" = "Una meta se llena con lo que entra en tus cuentas. Agregá una en Cuentas y volvé acá.";
+"metas.perMonth %@" = "%@ por mes";
+
+/* Detalle */
+"metas.detail.hero" = "Llevas";
+"metas.detail.ofFor %1$@ %2$@" = "de %1$@ para %2$@";
+"metas.detail.ofNoDate %@" = "de %@ · sin fecha";
+"metas.action.add" = "Agregar";
+"metas.action.withdraw" = "Retirar";
+"metas.action.use" = "Usar";
+"metas.detail.where" = "Dónde está";
+"metas.detail.projection" = "Proyección";
+"metas.detail.arrives %@" = "A este ritmo llegás en %@.";
+"metas.detail.needs %1$@ %2$@" = "Para %1$@ necesitás %2$@ por mes.";
+"metas.detail.early %@" = "Llegás en %@, antes de tu fecha.";
+"metas.detail.never" = "A este ritmo no llegás en 20 años.";
+"metas.detail.rhythm %@" = "Tu ritmo: %@ por mes, el promedio de los últimos 3 meses, con el interés de la cuenta.";
+"metas.detail.monthly" = "Recibe de lo que entra";
+"metas.detail.explain" = "Retirar devuelve el dinero a «sin asignar». Usar registra un gasto pagado desde la meta: la meta baja y el gasto no cuenta en tu presupuesto del mes.";
+"metas.detail.doneNotice" = "¡Llegaste! La plata sigue en la meta hasta que la uses o la retires.";
+"metas.detail.edit" = "Editar";
+"metas.detail.delete" = "Eliminar meta";
+"metas.delete.title" = "¿Eliminar esta meta?";
+"metas.delete.message" = "La plata sigue en tus cuentas y vuelve a «sin asignar».";
+
+/* Formulario */
+"metas.editor.newTitle" = "Nueva meta";
+"metas.editor.editTitle" = "Editar meta";
+"metas.editor.name" = "Nombre";
+"metas.editor.namePlaceholder" = "Ej. Viaje a Bariloche";
+"metas.editor.target" = "Objetivo";
+"metas.editor.hasDate" = "Con fecha";
+"metas.editor.date" = "Fecha";
+"metas.editor.accounts" = "Cuentas que la llenan";
+"metas.editor.accountsFooter" = "La meta sube con lo que entra en estas cuentas.";
+"metas.editor.start" = "Para empezar, de lo que ya hay";
+"metas.editor.from %@" = "De %@";
+"metas.editor.startsAt %@" = "Arranca en %@.";
+"metas.editor.monthly" = "De lo que entre, por mes";
+"metas.editor.monthlyFooter" = "Cada vez que entra plata a estas cuentas, la meta recibe hasta este monto en el mes. No se reparte un préstamo recibido, un ajuste de saldo ni la plata que pasa entre dos cuentas de metas.";
+"metas.editor.needs %1$@ %2$@" = "Te faltan %1$@ por mes para %2$@.";
+"metas.editor.missing" = "Falta el nombre, el objetivo o una cuenta";
+"metas.editor.tooMuch" = "Es más de lo que hay sin asignar en esa cuenta";
+"metas.saveError" = "No se pudo guardar. Intentá de nuevo.";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "Agregar a la meta";
+"metas.move.withdrawTitle" = "Retirar de la meta";
+"metas.move.goal" = "Meta";
+"metas.move.account" = "Cuenta";
+"metas.move.amount" = "Monto";
+"metas.move.available %@" = "Podés mover hasta %@";
+"metas.move.addFooter" = "La plata ya está en la cuenta: pasa de «sin asignar» a la meta.";
+"metas.move.withdrawFooter" = "Vuelve a «sin asignar» en la cuenta. Si querés sacarla de la cuenta, registrá una transferencia.";
+"metas.move.tooMuch" = "Es más de lo que podés mover";
+"metas.use.title" = "Usar plata de la meta";
+"metas.use.description" = "Descripción";
+"metas.use.descriptionPlaceholder" = "Ej. Pasajes";
+"metas.use.category" = "Categoría";
+"metas.use.chooseCategory" = "Elegir";
+"metas.use.date" = "Fecha";
+"metas.use.footer" = "Se registra como gasto de la cuenta. La meta baja y el gasto no cuenta en tu presupuesto del mes.";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "¿De qué meta salen %@?";
+"metas.drop.has %@" = "Tiene %@ aquí";
+"metas.drop.footer" = "Ya se usó lo que había sin asignar. Elegí la meta que pagó el resto.";
+"metas.drop.done" = "Listo";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "Interés de la cuenta";
+"metas.interest.rate" = "TNA (%)";
+"metas.interest.hasMaturity" = "Depósito a plazo";
+"metas.interest.maturity" = "Vence";
+"metas.interest.projected %@" = "Interés proyectado este mes: %@";
+"metas.interest.toMaturity %1$@ %2$@" = "Hasta el %2$@: %1$@";
+"metas.interest.footer" = "Es una proyección: no cambia tus saldos hasta que registres el interés.";
+"metas.interest.register" = "Registrar interés";
+"metas.interest.amount" = "Interés que pagó el banco";
+"metas.interest.note" = "Intereses";
+"metas.interest.registerFooter" = "Se registra como ingreso en la cuenta y se reparte entre sus metas según lo que cada una tiene ahí.";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "Para metas";
+"metas.cashflow.arrives %@" = "Llegás a %@.";
+"metas.cashflow.after %@" = "Después de tus metas: %@";

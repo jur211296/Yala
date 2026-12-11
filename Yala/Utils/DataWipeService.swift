@@ -267,6 +267,13 @@ final class DataWipeService {
         try context.save()
         context.processPendingChanges()
 
+        // 1.11 bis Eliminar las metas de ahorro (Metas 2.4): sin relación con nada, no las arrastra ninguna cascada
+        for goal in rows.savingsGoals {
+            context.delete(goal)
+        }
+        try context.save()
+        context.processPendingChanges()
+
         // ============================================================
         // PASO 1.12: Limpiar archivo de imagen de perfil
         // ============================================================
@@ -597,6 +604,8 @@ final class DataWipeService {
         var subcategories: [Subcategory]
         var categories: [Category]
         var cashFlowPlans: [CashFlowPlan]
+        /// Las metas de ahorro (Metas 2.4). Sin cascada: las cuentas las nombran por `shortcutID`, no por relación.
+        var savingsGoals: [SavingsGoal] = []
     }
 
     /// **Qué filas se van.** Sin corte, todas. Con corte, lo fechado por su fecha, lo derivado con su origen y lo que no
@@ -616,19 +625,21 @@ final class DataWipeService {
         let subcategories = try context.fetch(FetchDescriptor<Subcategory>())
         let categories = try context.fetch(FetchDescriptor<Category>())
         let cashFlowPlans = try context.fetch(FetchDescriptor<CashFlowPlan>())
+        let savingsGoals = try context.fetch(FetchDescriptor<SavingsGoal>())
 
         guard let signalCut = cut else {
             return RowsToWipe(
                 transactions: transactions, drafts: drafts, merchantMemories: merchantMemories, notifications: nil,
                 budgets: budgets, favorites: favorites, scheduled: scheduled, tags: tags, exchangeRates: exchangeRates,
-                accounts: accounts, subcategories: subcategories, categories: categories, cashFlowPlans: cashFlowPlans)
+                accounts: accounts, subcategories: subcategories, categories: categories, cashFlowPlans: cashFlowPlans,
+                savingsGoals: savingsGoals)
         }
 
         let notifications = try context.fetch(FetchDescriptor<NotificationItem>())
         let personalRowsCreatedAt: [Date] =
             transactions.filter { $0.splitExpenseID == nil && $0.splitSettlementID == nil }.map(\.createdAt)
             + budgets.map(\.createdAt) + favorites.map(\.createdAt) + scheduled.map(\.createdAt) + tags.map(\.createdAt)
-            + cashFlowPlans.map(\.createdAt) + notifications.map(\.createdAt)
+            + cashFlowPlans.map(\.createdAt) + notifications.map(\.createdAt) + savingsGoals.map(\.createdAt)
         let cut = RemoteWipeCutLogic.startedOver(signalCut, personalRowsCreatedAt: personalRowsCreatedAt)
         func taken(_ createdAt: Date) -> Bool { RemoteWipeCutLogic.takesDated(createdAt: createdAt, cut: cut) }
         let takenScheduled = scheduled.filter { taken($0.createdAt) }
@@ -702,6 +713,13 @@ final class DataWipeService {
                 use(line.subcategory?.persistentModelID, byTaken: isTaken)
             }
         }
+        // Una meta se va por su fecha, y la que se queda protege sus cuentas (las nombra por `shortcutID`).
+        var takenGoals: [SavingsGoal] = []
+        for goal in savingsGoals {
+            let isTaken = taken(goal.createdAt)
+            if isTaken { takenGoals.append(goal) }
+            for id in goal.accountIDs { use(accountByShortcut[id], byTaken: isTaken) }
+        }
         for subcategory in subcategories {
             let parent = subcategory.category?.persistentModelID
             if usedByKept.contains(subcategory.persistentModelID) { use(parent, byTaken: false) }
@@ -732,7 +750,8 @@ final class DataWipeService {
             accounts: accounts.filter { takesUndated($0.persistentModelID) },
             subcategories: takenSubcategories,
             categories: takenCategories,
-            cashFlowPlans: takenPlans)
+            cashFlowPlans: takenPlans,
+            savingsGoals: takenGoals)
     }
 
     // MARK: - Purga del dominio Grupos en «empiezo de cero» (handover de dispositivo)

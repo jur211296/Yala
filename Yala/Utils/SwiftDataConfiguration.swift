@@ -70,6 +70,7 @@ enum SwiftDataConfiguration {
             CashFlowLine.self,
             CashFlowOverride.self,
             GroupBridgePreference.self,
+            SavingsGoal.self,
             CloudMigrationMarker.self,
             SplitGroup.self,
             SplitMember.self,
@@ -88,7 +89,8 @@ enum SwiftDataConfiguration {
         ])
     }
 
-    /// Sub-schema: 16 modelos personales (CloudKit synced via private DB).
+    /// Sub-schema: 17 modelos personales más el marcador de la migración (CloudKit synced via private DB).
+    /// `SavingsGoal` (Metas 2.4) es el 17.º.
     /// `GroupBridgePreference` vive aquí porque es preferencia personal por-user
     /// (synced cross-device del mismo Apple ID, NO compartida con otros miembros
     /// del grupo). Distinto de los Split* que viven en `groupsSchema` (CKSyncEngine).
@@ -110,6 +112,7 @@ enum SwiftDataConfiguration {
             CashFlowLine.self,
             CashFlowOverride.self,
             GroupBridgePreference.self,
+            SavingsGoal.self,
             CloudMigrationMarker.self,
         ])
     }

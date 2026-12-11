@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "Sparziele";
+"metas.hero.label" = "In deinen Sparzielen";
+"metas.hero.of %@" = "von %@";
+"metas.hero.count %d" = "Sparziele: %d";
+"metas.hero.rate %@" = "Diesen Monat hast du %@ von dem zurückgelegt, was reinkam";
+"metas.unassigned %1$@ %2$@" = "Du hast %1$@ nicht zugeordnet auf %2$@.";
+"metas.unassigned.action" = "Verteilen";
+"metas.drop.notice %1$@ %2$@" = "%2$@ ist um %1$@ mehr gesunken, als nicht zugeordnet war.";
+"metas.drop.action" = "Aus welchem Ziel kommt es?";
+"metas.section.goals" = "Sparziele";
+"metas.section.accounts" = "Konten, die deine Ziele füllen";
+"metas.section.done" = "Erreicht";
+"metas.row.of %1$@ %2$@" = "%1$@ von %2$@";
+"metas.row.arrives %@" = "In deinem Tempo erreichst du es im %@";
+"metas.row.short %1$@ %2$@" = "Dir fehlen %1$@ pro Monat bis %2$@";
+"metas.row.onTime %@" = "Im Plan: du erreichst es im %@";
+"metas.row.never" = "In diesem Tempo erreichst du es nicht in 20 Jahren";
+"metas.row.done" = "Erreicht";
+"metas.account.balance %@" = "Kontostand %@";
+"metas.account.rate %@" = "Rendite p. a. %@";
+"metas.account.unassigned %@" = "%@ nicht zugeordnet";
+"metas.add" = "Neues Sparziel";
+"metas.empty.title" = "Keine Sparziele";
+"metas.empty.message" = "Wähle ein oder mehrere Konten, und Yala füllt deine Ziele mit dem, was dort eingeht.";
+"metas.noAccounts.title" = "Füge ein Konto hinzu";
+"metas.noAccounts.message" = "Ein Sparziel füllt sich mit dem, was auf deinen Konten eingeht. Füge in Konten eines hinzu und komm hierher zurück.";
+"metas.perMonth %@" = "%@ pro Monat";
+
+/* Detalle */
+"metas.detail.hero" = "Du hast";
+"metas.detail.ofFor %1$@ %2$@" = "von %1$@ bis %2$@";
+"metas.detail.ofNoDate %@" = "von %@ · ohne Datum";
+"metas.action.add" = "Hinzufügen";
+"metas.action.withdraw" = "Abziehen";
+"metas.action.use" = "Verwenden";
+"metas.detail.where" = "Wo es liegt";
+"metas.detail.projection" = "Prognose";
+"metas.detail.arrives %@" = "In diesem Tempo erreichst du es im %@.";
+"metas.detail.needs %1$@ %2$@" = "Bis %1$@ brauchst du %2$@ pro Monat.";
+"metas.detail.early %@" = "Du erreichst es im %@, vor deinem Datum.";
+"metas.detail.never" = "In diesem Tempo erreichst du es nicht in 20 Jahren.";
+"metas.detail.rhythm %@" = "Dein Tempo: %@ pro Monat, der Schnitt der letzten 3 Monate, mit den Zinsen des Kontos.";
+"metas.detail.monthly" = "Bekommt von dem, was eingeht";
+"metas.detail.explain" = "Abziehen macht das Geld wieder zu nicht zugeordnet. Verwenden erfasst eine Ausgabe, die aus dem Ziel bezahlt wurde: Das Ziel sinkt, und die Ausgabe zählt nicht zum Budget des Monats.";
+"metas.detail.doneNotice" = "Geschafft! Das Geld bleibt im Ziel, bis du es verwendest oder abziehst.";
+"metas.detail.edit" = "Bearbeiten";
+"metas.detail.delete" = "Sparziel löschen";
+"metas.delete.title" = "Dieses Sparziel löschen?";
+"metas.delete.message" = "Das Geld bleibt auf deinen Konten und ist wieder nicht zugeordnet.";
+
+/* Formulario */
+"metas.editor.newTitle" = "Neues Sparziel";
+"metas.editor.editTitle" = "Sparziel bearbeiten";
+"metas.editor.name" = "Name";
+"metas.editor.namePlaceholder" = "Z. B. Reise nach Cusco";
+"metas.editor.target" = "Zielbetrag";
+"metas.editor.hasDate" = "Mit Datum";
+"metas.editor.date" = "Datum";
+"metas.editor.accounts" = "Konten, die es füllen";
+"metas.editor.accountsFooter" = "Das Ziel wächst mit dem, was auf diesen Konten eingeht.";
+"metas.editor.start" = "Zum Start, aus dem, was schon da ist";
+"metas.editor.from %@" = "Von %@";
+"metas.editor.startsAt %@" = "Startet bei %@.";
+"metas.editor.monthly" = "Von dem, was eingeht, pro Monat";
+"metas.editor.monthlyFooter" = "Jedes Mal, wenn Geld auf diesen Konten eingeht, bekommt das Ziel bis zu diesem Betrag im Monat. Ein erhaltener Kredit, eine Saldokorrektur oder Geld zwischen zwei Zielkonten wird nicht verteilt.";
+"metas.editor.needs %1$@ %2$@" = "Dir fehlen %1$@ pro Monat bis %2$@.";
+"metas.editor.missing" = "Name, Zielbetrag oder ein Konto fehlt";
+"metas.editor.tooMuch" = "Das ist mehr, als auf diesem Konto nicht zugeordnet ist";
+"metas.saveError" = "Speichern nicht möglich. Versuch es noch mal.";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "Zum Ziel hinzufügen";
+"metas.move.withdrawTitle" = "Vom Ziel abziehen";
+"metas.move.goal" = "Sparziel";
+"metas.move.account" = "Konto";
+"metas.move.amount" = "Betrag";
+"metas.move.available %@" = "Du kannst bis zu %@ verschieben";
+"metas.move.addFooter" = "Das Geld ist schon auf dem Konto: Es geht von nicht zugeordnet ins Ziel.";
+"metas.move.withdrawFooter" = "Es ist auf dem Konto wieder nicht zugeordnet. Um es vom Konto zu nehmen, erfasse eine Überweisung.";
+"metas.move.tooMuch" = "Das ist mehr, als du verschieben kannst";
+"metas.use.title" = "Geld aus dem Ziel verwenden";
+"metas.use.description" = "Beschreibung";
+"metas.use.descriptionPlaceholder" = "Z. B. Flugtickets";
+"metas.use.category" = "Kategorie";
+"metas.use.chooseCategory" = "Wählen";
+"metas.use.date" = "Datum";
+"metas.use.footer" = "Es wird als Ausgabe des Kontos erfasst. Das Ziel sinkt, und die Ausgabe zählt nicht zum Budget des Monats.";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "Aus welchem Ziel kommen %@?";
+"metas.drop.has %@" = "Hat hier %@";
+"metas.drop.footer" = "Was nicht zugeordnet war, ist schon verbraucht. Wähle das Ziel, das den Rest bezahlt hat.";
+"metas.drop.done" = "Fertig";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "Zinsen des Kontos";
+"metas.interest.rate" = "Rendite p. a. (%)";
+"metas.interest.hasMaturity" = "Festgeld";
+"metas.interest.maturity" = "Fällig";
+"metas.interest.projected %@" = "Erwartete Zinsen diesen Monat: %@";
+"metas.interest.toMaturity %1$@ %2$@" = "Bis %2$@: %1$@";
+"metas.interest.footer" = "Das ist eine Prognose: Deine Kontostände ändern sich erst, wenn du die Zinsen erfasst.";
+"metas.interest.register" = "Zinsen erfassen";
+"metas.interest.amount" = "Von der Bank gezahlte Zinsen";
+"metas.interest.note" = "Zinsen";
+"metas.interest.registerFooter" = "Es wird als Einnahme auf dem Konto erfasst und auf seine Ziele verteilt, je nachdem, was jedes dort hat.";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "Für Sparziele";
+"metas.cashflow.arrives %@" = "Du erreichst %@.";
+"metas.cashflow.after %@" = "Nach deinen Sparzielen: %@";

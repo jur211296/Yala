@@ -471,6 +471,8 @@ extension CloudSyncEngine {
             return try applyToEntity(delta, EntityApplyMap.cashFlowOverride, guard: g, context: context)
         case EntityApplyMap.groupBridgePreference.table:
             return try applyToEntity(delta, EntityApplyMap.groupBridgePreference, guard: g, context: context)
+        case EntityApplyMap.savingsGoal.table:
+            return try applyToEntity(delta, EntityApplyMap.savingsGoal, guard: g, context: context)
         default:
             return false  // isWired ya lo filtró; inalcanzable.
         }

@@ -604,6 +604,8 @@ struct CloudSyncSchemaParityTests {
             (CashFlowLine.self, "id"),
             (CashFlowOverride.self, "id"),
             (GroupBridgePreference.self, "id"),
+            // Metas 2.4 (v17).
+            (SavingsGoal.self, "id"),
         ]
         for (type, field) in wired {
             #expect(propertyNames(type).contains(field),
