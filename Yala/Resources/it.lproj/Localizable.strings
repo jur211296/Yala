@@ -10576,3 +10576,11 @@
 "conciliador.pro.title" = "Riconciliare con la tua banca fa parte di Yala Pro";
 "conciliador.pro.example" = "Carichi l'estratto conto del mese e Yala ti dice quali movimenti mancano per far tornare i conti.";
 "conciliador.inbox.source" = "Estratto conto";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Logo della banca";
+"bancologo.elegir" = "Scegli";
+"bancologo.sugerido" = "Suggerito";
+"bancologo.otros" = "Altri esercenti";
+"bancologo.pieFoto" = "La tua banca non c'è? Usa una foto del suo logo: viene ritagliata a cerchio, come le altre.";
+"bancologo.otrosPaises" = "Altri";

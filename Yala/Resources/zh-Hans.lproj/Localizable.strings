@@ -10578,3 +10578,11 @@
 "conciliador.pro.title" = "与银行对账属于 Yala Pro";
 "conciliador.pro.example" = "上传当月对账单，Yala 告诉你还缺哪些交易才能对上。";
 "conciliador.inbox.source" = "银行对账单";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "银行标志";
+"bancologo.elegir" = "选择";
+"bancologo.sugerido" = "建议";
+"bancologo.otros" = "其他商家";
+"bancologo.pieFoto" = "找不到你的银行？使用一张它的标志照片：会像其他标志一样裁剪成圆形。";
+"bancologo.otrosPaises" = "其他";

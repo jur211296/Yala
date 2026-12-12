@@ -9826,3 +9826,11 @@
 "conciliador.pro.title" = "Conciliar con tu banco es de Yala Pro";
 "conciliador.pro.example" = "Subes el estado de cuenta del mes y Yala te dice qué movimientos faltan para cuadrar.";
 "conciliador.inbox.source" = "Estado de cuenta";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Logo del banco";
+"bancologo.elegir" = "Elegir";
+"bancologo.sugerido" = "Sugerido";
+"bancologo.otros" = "Otros comercios";
+"bancologo.pieFoto" = "¿No aparece tu banco? Usa una foto de su logo: se recorta en círculo, como los demás.";
+"bancologo.otrosPaises" = "Otros";

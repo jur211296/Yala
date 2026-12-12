@@ -639,14 +639,17 @@ struct ScheduledPaymentEditorView: View {
             showLogoPicker = true
         } label: {
             HStack(spacing: DS.Spacing.md) {
-                Image(systemName: "seal")
+                // Préstamo (YAL-395): la fila es «Logo del banco» y abre el selector de bancos.
+                Image(systemName: esPrestamo ? "building.columns" : "seal")
                     .foregroundStyle(Color(.secondaryLabel))
                     .frame(width: 24)
                     .accessibilityHidden(true)
-                Text(L10n.Scheduled.logoTitle)
+                Text(esPrestamo ? BancoLogoText.titulo : L10n.Scheduled.logoTitle)
                     .foregroundStyle(Color(.label))
                 Spacer(minLength: DS.Spacing.sm)
-                Text(logoRowValue)
+                Text(esPrestamo
+                     ? BancoLogoCatalogo.valorFila(brandLogoID: brandLogoID, tieneFoto: customLogoData != nil, nombre: name)
+                     : logoRowValue)
                     .foregroundStyle(Color(.secondaryLabel))
                     .lineLimit(1)
                 Image(systemName: "chevron.right")
@@ -660,7 +663,12 @@ struct ScheduledPaymentEditorView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("scheduled_logo_row")
         .sheet(isPresented: $showLogoPicker) {
-            MerchantLogoPickerSheet(brandLogoID: $brandLogoID, customLogoData: $customLogoData, paymentName: name)
+            if esPrestamo {
+                BancoLogoPickerSheet(brandLogoID: $brandLogoID, customLogoData: $customLogoData, paymentName: name,
+                                     accountName: selectedAccount?.name)
+            } else {
+                MerchantLogoPickerSheet(brandLogoID: $brandLogoID, customLogoData: $customLogoData, paymentName: name)
+            }
         }
     }
 

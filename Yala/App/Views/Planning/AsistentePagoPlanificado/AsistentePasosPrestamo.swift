@@ -26,6 +26,8 @@ struct AsistentePasosPrestamo: View {
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var campoEnfocado: Bool
+    /// El selector del logo del banco, abierto desde el resumen (YAL-395).
+    @State private var muestraBanco = false
 
     /// Las cuotas que más se ven en un préstamo de consumo o vehicular.
     static let cuotasHabituales = [6, 12, 18, 24, 36, 48, 60]
@@ -252,6 +254,8 @@ struct AsistentePasosPrestamo: View {
                 fila(.tipo, A.resumenTipo, T.tipo)
                 separador
                 fila(.nombre, A.resumenNombre, AsistentePagoPlanificadoLogica.nombreLimpio(estado.draft.name))
+                separador
+                filaBanco
                 if estado.tieneCuentas {
                     separador
                     fila(.cuenta, A.resumenCuenta, valorCuenta)
@@ -278,6 +282,25 @@ struct AsistentePasosPrestamo: View {
                 separador
                 fila(.prestamoDesembolso, T.resumenDesembolso, valorDesembolso)
             }
+        }
+    }
+
+    /// «Logo del banco» (YAL-395): no es un paso; se cambia desde aquí. Lo elegido viaja en `estado.extras`, que el
+    /// creador del préstamo ya guarda (`AsistentePrestamoCreador`).
+    private var filaBanco: some View {
+        let nombre = AsistentePagoPlanificadoLogica.nombreLimpio(estado.draft.name)
+        return AsistenteResumenFila(
+            etiqueta: BancoLogoText.titulo,
+            valor: BancoLogoCatalogo.valorFila(brandLogoID: estado.extras.brandLogoID,
+                                               tieneFoto: estado.extras.customLogoData != nil, nombre: nombre),
+            id: "asistente_pago_resumen_banco"
+        ) {
+            muestraBanco = true
+        }
+        .sheet(isPresented: $muestraBanco) {
+            BancoLogoPickerSheet(brandLogoID: $estado.extras.brandLogoID,
+                                 customLogoData: $estado.extras.customLogoData,
+                                 paymentName: nombre, accountName: cuentaNombre)
         }
     }
 

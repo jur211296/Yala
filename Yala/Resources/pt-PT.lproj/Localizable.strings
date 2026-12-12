@@ -9815,3 +9815,11 @@
 "conciliador.pro.title" = "Conciliar com o teu banco faz parte do Yala Pro";
 "conciliador.pro.example" = "Envias o extrato do mês e o Yala diz-te que movimentos faltam para bater certo.";
 "conciliador.inbox.source" = "Extrato bancário";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Logótipo do banco";
+"bancologo.elegir" = "Escolher";
+"bancologo.sugerido" = "Sugerido";
+"bancologo.otros" = "Outros estabelecimentos";
+"bancologo.pieFoto" = "O teu banco não está aqui? Usa uma fotografia do logótipo: é recortada em círculo, como os outros.";
+"bancologo.otrosPaises" = "Outros";

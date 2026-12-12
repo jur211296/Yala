@@ -10566,3 +10566,11 @@
 "conciliador.pro.title" = "Der Abgleich mit deiner Bank gehört zu Yala Pro";
 "conciliador.pro.example" = "Du lädst den Kontoauszug des Monats hoch und Yala sagt dir, welche Buchungen fehlen.";
 "conciliador.inbox.source" = "Kontoauszug";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Bank-Logo";
+"bancologo.elegir" = "Auswählen";
+"bancologo.sugerido" = "Vorgeschlagen";
+"bancologo.otros" = "Andere Händler";
+"bancologo.pieFoto" = "Deine Bank ist nicht dabei? Nimm ein Foto ihres Logos: Es wird kreisförmig zugeschnitten, wie die anderen.";
+"bancologo.otrosPaises" = "Andere";

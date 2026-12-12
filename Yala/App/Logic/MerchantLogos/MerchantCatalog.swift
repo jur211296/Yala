@@ -13,6 +13,12 @@
 //  Los ids de `SubscriptionBrandCatalog` existen igual aquí, así que un `ScheduledPayment.brandLogoID` guardado sigue
 //  valiendo; el banco añade ids nuevos que también se guardan en ese campo (sin esquema nuevo).
 //
+//  Bancos (préstamo con logo del banco, YAL-395, 12-dic-2026): cada banco lleva `countries` (los países donde presta con
+//  esa marca, ISO 3166-1 alfa-2) para que el selector del préstamo los agrupe por país. En el JSON, cada entrada nueva
+//  anota además `source` (la URL de la que salió su icono) y `license`: `marca-registrada-uso-nominativo` = el logo es
+//  marca de su banco y Yala lo usa solo para nombrarlo junto al préstamo de la persona, sin deformarlo ni recolorearlo
+//  (regla de uso de marca del 17-nov-2026, `scripts/merchant_logos.py`). La app no lee esos dos campos.
+//
 
 import Foundation
 import UIKit
@@ -27,16 +33,20 @@ struct Merchant: Identifiable, Equatable, Decodable {
     let aliases: [String]
     /// Nombre de la imagen en `MerchantLogos.xcassets`, o `nil` si su web no publica un icono usable.
     let logo: String?
+    /// Los países donde presta con esta marca (solo bancos): el selector del logo del préstamo agrupa por ellos.
+    let countries: [String]
 
-    private enum CodingKeys: String, CodingKey { case id, name, domain, category, aliases, logo }
+    private enum CodingKeys: String, CodingKey { case id, name, domain, category, aliases, logo, countries }
 
-    init(id: String, name: String, domain: String, category: String, aliases: [String] = [], logo: String? = nil) {
+    init(id: String, name: String, domain: String, category: String, aliases: [String] = [], logo: String? = nil,
+         countries: [String] = []) {
         self.id = id
         self.name = name
         self.domain = domain
         self.category = category
         self.aliases = aliases
         self.logo = logo
+        self.countries = countries
     }
 
     init(from decoder: Decoder) throws {
@@ -47,6 +57,7 @@ struct Merchant: Identifiable, Equatable, Decodable {
         category = try c.decode(String.self, forKey: .category)
         aliases = try c.decodeIfPresent([String].self, forKey: .aliases) ?? []
         logo = try c.decodeIfPresent(String.self, forKey: .logo)
+        countries = try c.decodeIfPresent([String].self, forKey: .countries) ?? []
     }
 }
 
