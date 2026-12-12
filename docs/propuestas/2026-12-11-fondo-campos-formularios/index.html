@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El fondo de los campos de los formularios</title>
+<meta name="claude:search" content="Propuesta de diseño para una app iOS de finanzas: de dónde sale el gris de los campos de los formularios y tres opciones para corregirlo, con maquetas de hoy y de la propuesta en tema claro, oscuro y de fábrica. Tiene capturas del simulador, tabla de contraste y una recomendación. Es una revisión de diseño tipo antes y después.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F4F6,#0E0D1C);--ink:light-dark(#14131F,#F2F1FA);--mute:light-dark(#5E5D6E,#A9A8BC);--card:light-dark(#fff,#191829);--line:light-dark(#E2E1EA,#2C2B42);--acc:light-dark(#4E4BD8,#8F8CFF);--good:light-dark(#0F7A80,#3FD3D9);--bad:light-dark(#B4235A,#FF6FA3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:19px}
+p{margin:.4em 0 0;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.band{padding:40px 0;border-top:1px solid var(--line)}
+.top{padding:44px 0 28px}
+.lede{font-size:18px;color:var(--mute)}
+.nav{display:flex;gap:16px;overflow-x:auto;padding:10px 0;font-size:14px}
+.nav a{color:var(--acc);text-decoration:none;flex:none}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+.verdict{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.box b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.box .big{font:700 22px/1.2 "Inter Tight",sans-serif;margin-top:4px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:14px;margin-top:18px}
+.shot{margin:0}.shot img{width:100%;border-radius:22px;border:1px solid var(--line);display:block}
+.shot figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;border:1px solid var(--line);margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;margin-top:20px}
+.opt.rec{border:2px solid var(--acc)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--acc);color:#fff;margin-left:8px;vertical-align:4px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin-top:16px}
+.theme{border:1px solid var(--line);border-radius:18px;padding:10px}
+.theme>b{font-size:13px;color:var(--mute)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.duo small{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+.ph{border-radius:20px;padding:14px 10px 12px;font-family:-apple-system,Inter,sans-serif;font-size:13px;overflow:hidden}
+.ph .sec{font-size:11px;font-weight:600;opacity:.6;margin:4px 6px 5px}
+.ph .grp{border-radius:14px;overflow:hidden}
+.ph .row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 10px;min-height:38px}
+.ph .row+.row{box-shadow:inset 0 1px 0 var(--sep)}
+.ph .row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.ph{font-size:11px}.ph .pill{font-size:10px!important}.big .ph{font-size:14px}}
+.ph .pill{border-radius:8px;padding:3px 7px;font-size:12px}
+.ph .fld{flex:1;border-radius:9px;padding:6px 8px}
+.ph .ph-ph{opacity:.42}
+.big .ph{font-size:17px}.big .ph .row{min-height:52px}
+.pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
+.pc ul{margin:6px 0 0;padding-left:18px}.pc li{margin:3px 0}
+.pro b{color:var(--good)}.con b{color:var(--bad)}
+.toggle{margin-top:14px;font:600 15px Inter,sans-serif;padding:11px 16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.decide{background:var(--acc);color:#fff;border-radius:24px;padding:24px;margin-top:8px}
+.decide p{max-width:none}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <h1>El fondo de los campos: el gris sale de los formularios nuevos</h1>
+  <p class="lede">Medí cinco pantallas en el simulador, en Claro, Oscuro y Liquid Glass (el tema con el que llega la app). En Claro los campos ya son blancos como el resto de Yala. En Oscuro y en Liquid Glass, ocho formularios nuevos de la 2.4 ponen sus campos sobre un gris de iOS (<span class="swatch" style="background:#2C2C2E"></span>#2C2C2E). Ese gris no es el de las tarjetas de Yala, que en esos temas son más oscuras.</p>
+  <div class="verdict">
+    <div class="box"><b>Lo que recomiendo</b><div class="big">A · Los formularios nuevos usan la tarjeta de Yala</div></div>
+    <div class="box"><b>A quién afecta</b><div class="big">Compra en cuotas, préstamos, metas, ventas en cuotas y otros 4</div></div>
+    <div class="box"><b>Lo que decides tú</b><div class="big">A, B o C · el ticket ya trae A por defecto</div></div>
+  </div>
+  <nav class="nav" aria-label="Secciones"><a href="#hoy">Hoy</a><a href="#opciones">Opciones</a><a href="#contraste">Contraste</a><a href="#decision">Decisión</a></nav>
+</header>
+
+<section class="band" id="hoy"><div class="wrap">
+  <h2>Hoy hay dos superficies distintas para lo mismo</h2>
+  <p>Pagos planificados, Cuenta, Nuevo registro y Ajustes ponen sus campos en la tarjeta de Yala. Los editores nuevos usan el formulario estándar de iOS, que pinta sus filas con su propio gris. Como se abren en una hoja, iOS usa el gris «elevado», que es aún más claro.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Pantalla</th><th>Claro</th><th>Oscuro</th><th>Liquid Glass</th></tr></thead>
+    <tbody>
+      <tr><td>Pago planificado, Cuenta, Ajustes (tarjeta de Yala)</td><td><span class="swatch" style="background:#fff"></span>#FFFFFF</td><td><span class="swatch" style="background:#1C1C1F"></span>#1C1C1F</td><td><span class="swatch" style="background:#10101B"></span>#10101B</td></tr>
+      <tr><td>Compra en cuotas, Préstamo (formulario de iOS)</td><td><span class="swatch" style="background:#fff"></span>#FFFFFF</td><td><span class="swatch" style="background:#2C2C2E"></span><b>#2C2C2E</b></td><td><span class="swatch" style="background:#2C2C2E"></span><b>#2C2C2E</b></td></tr>
+      <tr><td>Fondo de la hoja</td><td><span class="swatch" style="background:#F4F4F6"></span>#F4F4F6</td><td><span class="swatch" style="background:#000"></span>#000000</td><td><span class="swatch" style="background:#060612"></span>#060612</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Medido píxel a píxel en capturas del iPhone 17 Pro (iOS 27.2), Yala Dev, con datos de prueba. En Claro, lo único gris dentro de los campos son los controles propios de iOS: el selector Compré/Vendí, la fecha y el − + (#EEEEEF). Son iguales en toda la app y no cambian con ninguna opción.</p>
+  <div class="shots">
+    <figure class="shot"><img src="img/cuotas-liquidglass.jpg" alt="Editor de compra en cuotas en el tema Liquid Glass, con las filas en gris claro"><figcaption>Compra en cuotas · Liquid Glass</figcaption></figure>
+    <figure class="shot"><img src="img/pago-liquidglass.jpg" alt="Editor de pago planificado en Liquid Glass, con tarjetas oscuras translúcidas"><figcaption>Pago planificado · Liquid Glass</figcaption></figure>
+    <figure class="shot"><img src="img/prestamo-oscuro.jpg" alt="Editor de préstamo en tema Oscuro, filas gris #2C2C2E"><figcaption>Préstamo · Oscuro</figcaption></figure>
+    <figure class="shot"><img src="img/pago-oscuro.jpg" alt="Editor de pago planificado en tema Oscuro, tarjetas #1C1C1F"><figcaption>Pago planificado · Oscuro</figcaption></figure>
+    <figure class="shot"><img src="img/cuotas-claro.jpg" alt="Editor de compra en cuotas en tema Claro, filas blancas"><figcaption>Compra en cuotas · Claro</figcaption></figure>
+    <figure class="shot"><img src="img/ajustes-liquidglass.jpg" alt="Ajustes en Liquid Glass con la tarjeta de Yala"><figcaption>Ajustes · Liquid Glass</figcaption></figure>
+    <figure class="shot"><img src="img/cuenta-claro.jpg" alt="Formulario de nueva cuenta en Claro"><figcaption>Nueva cuenta · Claro</figcaption></figure>
+    <figure class="shot"><img src="img/registro-claro.jpg" alt="Nuevo registro en Claro, campos sin fondo y chips blancos"><figcaption>Nuevo registro · Claro</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="opciones"><div class="wrap">
+  <h2>Tres opciones</h2>
+  <p>Cada maqueta pone lado a lado la pantalla de hoy y la propuesta, con la sección «Compra» del editor de cuotas. Las maquetas son dibujos con los colores medidos, no capturas de la app.</p>
+  <button class="toggle" id="bigBtn" type="button" aria-pressed="false">Ver con letra grande</button>
+  <div id="opts"></div>
+</div></section>
+
+<section class="band" id="contraste"><div class="wrap">
+  <h2>El texto se lee bien en las tres; lo que cambia es cuánto resalta el bloque</h2>
+  <p>Contraste WCAG del texto sobre el fondo del campo y del bloque sobre el fondo de la hoja. El texto principal necesita 4,5:1. La separación entre bloque y fondo no tiene mínimo para texto: en Yala la da el borde fino de la tarjeta, como en el resto de pantallas.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Superficie</th><th>Texto</th><th>Texto secundario</th><th>Índigo (valores)</th><th>Bloque vs fondo</th></tr></thead>
+    <tbody id="crt"></tbody>
+  </table></div>
+  <p class="note">Calculado con la fórmula de WCAG 2.2 sobre los colores medidos. El texto de ejemplo («Ej. Celular») queda entre 1,7 y 2,5 en todas las superficies: es el gris de ejemplo de iOS y ninguna opción lo cambia. Con letra grande el color no varía: el contraste es el mismo y solo crecen las filas.</p>
+</div></section>
+
+<section class="band" id="decision"><div class="wrap">
+  <div class="decide">
+    <h2>Mi recomendación: A</h2>
+    <p>Es la única que deja una sola superficie para los campos en toda la app. Sigue la regla de Apple de usar el fondo agrupado que ya define la app (aquí, la tarjeta de Yala) y no mezclar dos. Además respeta tu decisión del 5-dic contra los rellenos grises. Toca ocho pantallas y no cambia nada en Claro.</p>
+    <p>El ticket de implementación ya trae A por defecto. Si prefieres B o C, basta con decirlo en la card YAL-398 y se cambia antes de construir.</p>
+  </div>
+</div></section>
+
+<script>
+{
+const T={
+ claro:{n:'Claro',bg:'#F4F4F6',ink:'#000',mute:'#8A8A8E',acc:'#4E4BD8',ctrl:'#EEEEEF',sep:'rgba(60,60,67,.18)'},
+ oscuro:{n:'Oscuro',bg:'#000000',ink:'#fff',mute:'#98989F',acc:'#8F8CFF',ctrl:'#3A3A3C',sep:'rgba(255,255,255,.12)'},
+ lg:{n:'Liquid Glass',bg:'linear-gradient(170deg,#060612 30%,#1B1C50)',ink:'#fff',mute:'#9C9CB8',acc:'#8F8CFF',ctrl:'#33334A',sep:'rgba(255,255,255,.10)'}
+};
+const S={
+ sys:{claro:{f:'#FFFFFF',b:'none'},oscuro:{f:'#2C2C2E',b:'none'},lg:{f:'#2C2C2E',b:'none'}},
+ yala:{claro:{f:'#FFFFFF',b:'0 0 0 .5px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06)'},oscuro:{f:'#1C1C1E',b:'0 0 0 1px rgba(255,255,255,.08)'},lg:{f:'rgba(255,255,255,.04)',b:'0 0 0 1px rgba(255,255,255,.10)'}}
+};
+const form=(t,s,field)=>{const th=T[t],sf=S[s][t];
+ const fl=field?`style="background:transparent;box-shadow:inset 0 0 0 1px ${t==='claro'?'#C7C7CC':'rgba(255,255,255,.22)'}"`:'style="padding:0"';
+ return `<div class="ph" style="background:${th.bg};color:${th.ink};--sep:${th.sep}">
+ <div class="sec">Compra</div>
+ <div class="grp" style="background:${sf.f};box-shadow:${sf.b}">
+  <div class="row"><span class="fld" ${fl}><span class="ph-ph">Ej. Celular</span></span></div>
+  <div class="row"><span class="fld" ${fl}><span class="ph-ph">Monto de la compra</span></span></div>
+  <div class="row"><span>Tarjeta</span><span style="color:${th.acc}">Visa QA ⌃</span></div>
+  <div class="row"><span>Fecha</span><span class="pill" style="background:${th.ctrl}">11 dic. 2026</span></div>
+ </div></div>`};
+const O=[
+ {id:'A',t:'La tarjeta de Yala también en los formularios nuevos',rec:true,
+  d:'Los ocho editores con formulario de iOS pintan sus filas con la tarjeta de Yala: blanca en Claro, #1C1C1E en Oscuro y translúcida en Liquid Glass, con su borde fino. Quedan igual que Pago planificado, Cuenta y Ajustes.',
+  hoy:'sys',prop:'yala',field:false,
+  pro:['Una sola superficie para los campos en toda la app.','En Liquid Glass el formulario deja de verse como un parche gris opaco.','En Claro no cambia nada.','Es un cambio pequeño: un fondo de fila por formulario, sin rehacer pantallas.'],
+  con:['En Oscuro y Liquid Glass el bloque resalta menos del fondo (1,23 y 1,07 frente a 1,5). Lo marca el borde, igual que hoy en Pagos planificados.','Los controles de iOS dentro (fecha, − +) siguen con su gris propio.']},
+ {id:'B',t:'El gris de iOS en todos los formularios',
+  d:'Al revés: Pagos planificados, Cuenta, Ajustes y el resto pasan al gris estándar de iOS (#2C2C2E en hoja). Todo se ve como la app Ajustes del iPhone.',
+  hoy:'yala',prop:'sys',field:false,
+  pro:['Aspecto 100 % de sistema, que la gente ya conoce.','El bloque se separa más del fondo en Oscuro (1,51).'],
+  con:['Cambia muchas más pantallas, todas las que hoy están bien.','En Liquid Glass el gris opaco rompe el estilo translúcido del tema con el que llega la app.','Va contra tu decisión del 5-dic: «demasiado gris».'],
+  note:'La maqueta compara Pago planificado hoy (tarjeta de Yala) con cómo quedaría.'},
+ {id:'C',t:'Tarjeta de Yala y cada campo de texto con su contorno',
+  d:'Como A, y además cada campo donde se escribe lleva un contorno fino, para que se vea dónde tocar sin depender del texto de ejemplo.',
+  hoy:'sys',prop:'yala',field:true,
+  pro:['Se ve al instante qué se escribe y qué se elige.','Ayuda cuando el texto de ejemplo, de poco contraste, es lo único que marca el campo.','El contorno crece con la letra grande y sigue marcando el campo.'],
+  con:['Más líneas en pantalla: el formulario se ve más cargado.','Ninguna otra pantalla de Yala lo hace: habría que llevarlo también a Nuevo registro, Cuenta y Pagos o vuelve a haber dos estilos.','El contorno queda en 1,7:1 en Claro y 2:1 en Oscuro, por debajo del 3:1 que pide WCAG para marcar un control.']}
+];
+document.getElementById('opts').innerHTML=O.map(o=>`<article class="opt${o.rec?' rec':''}">
+ <h3>${o.id} · ${o.t}${o.rec?'<span class="tag">Recomendada</span>':''}</h3><p>${o.d}</p>
+ <div class="pair">${['claro','oscuro','lg'].map(t=>`<div class="theme"><b>${T[t].n}</b><div class="duo"><div><small>Hoy</small>${form(t,o.hoy,false)}</div><div><small>Propuesta</small>${form(t,o.prop,o.field)}</div></div></div>`).join('')}</div>
+ ${o.note?`<p class="note">${o.note}</p>`:''}
+ <div class="pc"><div class="pro"><b>A favor</b><ul>${o.pro.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="con"><b>En contra</b><ul>${o.con.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+</article>`).join('');
+const R=[['Gris de iOS (hoy en los nuevos · B) — Oscuro y Liquid Glass','13,9','5,3','4,7','1,45–1,51'],['Tarjeta de Yala (A, C) — Oscuro','17,0','5,9','5,7','1,23'],['Tarjeta de Yala (A, C) — Liquid Glass','18,9','6,2','6,3','1,07'],['Blanco (todas) — Claro','21,0','3,4','5,0','1,10']];
+document.getElementById('crt').innerHTML=R.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const btn=document.getElementById('bigBtn');
+btn.addEventListener('click',()=>{const on=document.getElementById('opts').classList.toggle('big');btn.setAttribute('aria-pressed',on);btn.textContent=on?'Ver con letra normal':'Ver con letra grande'});
+}
+</script>
+</body>
+</html>
