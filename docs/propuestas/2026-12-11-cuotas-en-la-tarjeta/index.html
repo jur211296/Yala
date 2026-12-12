@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuotas dentro de la tarjeta</title>
+<meta name="claude:search" content="Maquetas de una app de finanzas personales de iPhone: cuánto de la deuda de una tarjeta de crédito es compras en cuotas, la lista de esas compras con cuántas cuotas quedan y cuándo terminan, y cómo pasar a cuotas una compra de un mes pasado. Explica por qué el monto a pagar en el corte no cuadraba con el banco, con casos de prueba, y deja elegir una opción por pregunta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;--deep:#1B1A4A;
+  --f-d:"Inter Tight",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:8px}
+.top{background:var(--deep);color:#F2F1FA}
+.top .muted,.top .lead{color:#C9C7E8}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;max-width:66ch;margin-top:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc);vertical-align:middle}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FCE4E8,#3A1520);color:var(--bad)}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hero{display:grid;gap:28px;align-items:center;margin-top:10px}
+@media(min-width:880px){.hero{grid-template-columns:1.15fr auto}}
+.sum{display:grid;gap:10px;margin-top:18px}
+.sum div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 14px}
+.sum b{font-family:var(--f-d)}
+.row3{display:grid;gap:22px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+.opt{display:grid;gap:10px;justify-items:center}
+.opt h3{font-size:16px;text-align:center}
+.opt .pc{width:100%;max-width:320px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+.opt.rec .pc{border:2px solid var(--acc)}
+.k{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+ul.t{margin:4px 0 0;padding-left:18px}ul.t li{margin:2px 0}
+.today{display:grid;gap:22px;margin-top:14px;align-items:start}
+@media(min-width:820px){.today{grid-template-columns:auto 1fr}}
+.shot{width:230px;border-radius:30px;border:6px solid #111;display:block;background:#000}
+.shots{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+figure{margin:0;display:grid;gap:6px;justify-items:center}
+figcaption{font-size:13px;color:var(--muted);max-width:290px;text-align:center}
+.note{background:var(--card);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin-top:12px;max-width:80ch}
+.note.w{border-left-color:var(--warn)}.note.g{border-left-color:var(--good)}
+.cases{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));margin-top:14px}
+.case{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.case h3{font-size:16px;margin-bottom:6px}
+.case .v{font-size:13px;font-weight:700;margin-top:6px}
+.dec{display:grid;gap:12px;margin-top:14px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dc .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dc label.r{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.dc input[type=radio]{width:18px;height:18px;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);min-height:56px;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#st{font-size:14px;color:var(--muted)}
+.cmp{display:grid;gap:8px;margin-top:10px;max-width:640px}
+.cmp .rw{display:grid;grid-template-columns:7.5em 1fr auto;gap:10px;align-items:center;font-size:14px}
+.cmp .tr{height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.cmp .tr i{display:block;height:100%;border-radius:99px;background:var(--acc)}
+.cmp .tr i.b{background:var(--bad)}
+
+/* ---------- iPhone de Yala (tema por defecto, oscuro) ---------- */
+.phone{width:290px;height:600px;border-radius:44px;background:#000;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#0A0915;color:#F2F1FA;font:13px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;padding:12px 26px 4px;font-weight:600;font-size:13px}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:34px;border-radius:30px 30px 0 0;background:#12111F;display:flex;flex-direction:column;overflow:hidden}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+.cb{width:32px;height:32px;border-radius:50%;background:#2A2940;display:grid;place-items:center;font-size:15px;color:#ddd}
+.tt{font-weight:600;font-size:14px}
+.ed{font-size:12px;font-weight:600;background:#2A2940;border-radius:99px;padding:7px 12px}
+.body{overflow:hidden;display:grid;gap:10px;padding:0 12px 12px;align-content:start}
+.vcard{height:118px;border-radius:14px;background:linear-gradient(135deg,#3D36B3,#1B1758);padding:12px;display:flex;flex-direction:column;justify-content:space-between;margin:0 18px}
+.vcard b{font-size:13px}.vcard span{font-size:11px;opacity:.8}
+.amtL{text-align:center}.amtL .l{font-size:11px;color:#8F8DAB}.amtL .a{font:700 26px/1.1 -apple-system,"SF Pro Rounded",var(--f-b)}
+.blk{background:#1C1B2E;border-radius:16px;padding:10px 12px}
+.two{display:flex;justify-content:space-between;gap:8px}
+.two div{display:grid;gap:2px}.two div:last-child{text-align:right}
+.lb{font-size:11px;font-weight:600;color:#A9A6FF}.lb.m{color:#8F8DAB}.lb.t{color:#5FD5DC}
+.fig{font-weight:600;font-size:14px}
+.tr3{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#2E2C55;margin-top:8px}
+.tr3 i{display:block;height:100%}
+.ln{font-size:11px;color:#8F8DAB;margin-top:6px}
+.hr{height:1px;background:#2B2A40;margin:9px 0}
+.pay b{display:block;font-size:13.5px}.pay span{font-size:11.5px;color:#8F8DAB}
+.hl{outline:2px solid #7C79FF;outline-offset:2px;border-radius:12px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #2B2A40;font-size:12px}
+.r:last-child{border-bottom:0}
+.r .n b{display:block;font-size:12.5px}.r .n span{font-size:10.5px;color:#8F8DAB}
+.r .v{text-align:right;font-weight:600}
+.r .v span{display:block;font-size:10.5px;color:#8F8DAB;font-weight:400}
+.pg{height:4px;border-radius:99px;background:#2E2C55;margin-top:4px;overflow:hidden}.pg i{display:block;height:100%;background:#5FD5DC}
+.sec{font-size:11px;font-weight:600;color:#8F8DAB;padding:2px 4px}
+.chipbar{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#22213A;border-radius:99px;padding:6px 10px;font-size:11px;font-weight:600}
+.chip.on{background:#6E6BFF;color:#fff}
+.btnp{background:#6E6BFF;color:#fff;border-radius:99px;padding:10px;text-align:center;font-weight:700;font-size:12.5px}
+.btns{background:#2A2940;border-radius:99px;padding:10px;text-align:center;font-weight:600;font-size:12.5px}
+.ask{background:#24233A;border-radius:16px;padding:12px;display:grid;gap:8px}
+.ask .o{border:1.5px solid #3B3970;border-radius:12px;padding:8px 10px;font-size:12px}
+.ask .o.on{border-color:#7C79FF;background:#2C2A55}
+.ask .o b{display:block;font-size:12.5px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:90px;padding:0 4px}
+.bars div{flex:1;background:#5FD5DC;border-radius:4px 4px 0 0;position:relative}
+.bars div span{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);font-size:9px;color:#8F8DAB}
+.toast{background:#2B2A40;border-radius:14px;padding:9px 11px;font-size:11.5px;display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.ax .fig{font-size:19px}.ax .lb{font-size:15px}.ax .pay b{font-size:18px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="band top">
+ <div class="wrap hero">
+  <div>
+   <span class="pill" style="background:#2C2A66;color:#C9C7FF">Card YAL-391 · 11 dic 2026</span>
+   <h1 style="margin-top:12px">El corte cuadra cuando cada compra en cuotas está marcada como cuotas</h1>
+   <p class="lead">La cuenta de Yala para «lo que pagas en el corte» da lo mismo que el banco día a día, con cuotas, pagos parciales y saldo a favor. Lo que no cuadra son compras en cuotas que en Yala están enteras. Abajo: por qué pasa, qué se arregló ya y tres preguntas para que elijas cómo se ve la parte en cuotas dentro de la tarjeta.</p>
+   <div class="sum" id="sum"></div>
+  </div>
+  <figure><div class="phone" id="ph-hero"></div><figcaption style="color:#C9C7E8">Recomendada: la tarjeta con tres partes, «Pagas en el corte», «Próximo corte» y «En cuotas».</figcaption></figure>
+ </div>
+</section>
+
+<nav class="nav" aria-label="Secciones">
+ <a href="#porque">Por qué no cuadraba</a><a href="#hoy">Hoy</a><a href="#pa">A · Cuánto es cuotas</a><a href="#pb">B · Lista de cuotas</a><a href="#pc">C · Pasar a cuotas</a><a href="#casos">Casos y accesibilidad</a><a href="#elegir">Elegir</a>
+</nav>
+
+<section class="band" id="porque">
+ <div class="wrap">
+  <h2>Por qué no cuadraba</h2>
+  <p>Se probó con un banco escrito aparte: cinco compras en cuotas sin intereses en meses distintos, compras normales cada mes, una el mismo día del corte a las 23:30 y otra a medianoche del día siguiente, y el pago del mes. Se comparó cada día durante siete meses. <b>La cuenta de Yala y la del banco coinciden todos los días</b>, también con un pago parcial, un pago de más, un corte con pago el mismo mes y una tarjeta en dos monedas.</p>
+  <p>El descuadre sale de los datos. En tu tarjeta en soles, las compras grandes de octubre y noviembre están registradas enteras, sin cuotas (lo miré solo para leer; ninguna cifra tuya está en esta página). Yala las cobra completas en el corte y el banco solo la cuota.</p>
+  <div class="cases" id="causas"></div>
+  <div class="note g"><b>Ya arreglado en este PR:</b> el «uso de línea» de la tarjeta («16 % usado · disponible de …») no contaba lo que está en cuotas por venir. El banco aparta esa parte de la línea entera, así que ahora se suma. Nada más cambia en pantalla: lo demás lo decides abajo.</div>
+  <div class="shots">
+   <figure><img class="shot" src="img/antes.jpg" alt="Hoja de la tarjeta antes del arreglo: debes S/ 1,626.50, con S/ 1,240 en 6 cuotas, y el uso de línea dice 12 % usado."><figcaption>Antes: debes S/ 1,626.50 y la línea dice 12 % usado. Los S/ 1,033 en cuotas no contaban.</figcaption></figure>
+   <figure><img class="shot" src="img/despues.jpg" alt="Hoja de la tarjeta después del arreglo: la misma deuda y el uso de línea dice 33 % usado."><figcaption>Después: 33 % usado, que es lo que debes de una línea de S/ 5,000.</figcaption></figure>
+   <figure><img class="shot" src="img/causa-pasar-a-cuotas-salta-diciembre.jpg" alt="Formulario Pasar a cuotas de una compra del 28 de noviembre: la primera cuota sale en enero de 2027."><figcaption>La causa 2 en el simulador: compra del 28 nov, corte el 1 dic y pago el 22 dic. Al pasarla hoy a cuotas, la primera sale en enero y «Facturado» queda en S/ 0.</figcaption></figure>
+  </div>
+  <h3 style="margin-top:20px">Ejemplo: la laptop de S/ 6,399 en 12 cuotas, en el corte de noviembre</h3>
+  <p class="small muted">Cifras de ejemplo, las de los tests.</p>
+  <div class="cmp" id="cmp"></div>
+ </div>
+</section>
+
+<section class="band" id="hoy">
+ <div class="wrap">
+  <h2>Hoy</h2>
+  <div class="today">
+   <figure><div class="phone" id="ph-hoy"></div><figcaption>Hoy: «Facturado» y «Por facturar» no suman lo que debes; lo que está en cuotas no aparece en la tarjeta.</figcaption></figure>
+   <div>
+    <ul class="t">
+     <li><b>La hoja de la tarjeta</b> enseña Facturado y Por facturar. Con cuotas, los dos juntos dan menos que la deuda: la parte en cuotas que no entra ni en este corte ni en el siguiente (S/ 8,865.68 en el ejemplo) no tiene ni fila ni texto, y el uso de línea no la contaba.</li>
+     <li><b>Las cuotas viven en Planificación › Cuotas</b>, agrupadas por tarjeta, con «Cuota 3 de 12» y «Quedan S/ …». Desde la tarjeta no se llega ahí.</li>
+     <li><b>«Este mes pagas en cuotas»</b> de ese chip mira el mes del calendario, no tu próximo pago. Con corte el 20 y pago el 5, el 22 de diciembre dice la cuota de diciembre (ya pagada) y la tarjeta cobra la de enero.</li>
+     <li><b>«Pasar a cuotas»</b> está en el detalle de cada gasto, bajo la tarjeta de detalles. Para una compra de octubre hay que buscarla en Registros. Y al pasarla, la primera cuota sale en el corte que viene, aunque en el banco ya vayas por la tercera.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="pa">
+ <div class="wrap">
+  <h2>A · Ver cuánto de lo que debes es cuotas</h2>
+  <p class="muted">La línea apartada que baja sola, frente a lo que pagas en el corte.</p>
+  <div class="row3" id="opts-a"></div>
+ </div>
+</section>
+
+<section class="band" id="pb">
+ <div class="wrap">
+  <h2>B · Tus compras en cuotas: cuántas quedan y cuándo terminan</h2>
+  <div class="row3" id="opts-b"></div>
+ </div>
+</section>
+
+<section class="band" id="pc">
+ <div class="wrap">
+  <h2>C · Pasar a cuotas una compra de un mes pasado</h2>
+  <p class="muted">Las tres opciones preguntan lo mismo al final: «¿desde cuándo va en cuotas en tu banco?». Es lo que hace que el corte cuadre.</p>
+  <div class="row3" id="opts-c"></div>
+ </div>
+</section>
+
+<section class="band" id="casos">
+ <div class="wrap">
+  <h2>Casos y accesibilidad</h2>
+  <div class="cases" id="cases"></div>
+  <div class="today" style="margin-top:20px">
+   <figure><div class="phone" id="ph-ax"></div><figcaption>Texto grande (AX3): cada cifra en su línea, entera; la barra se queda.</figcaption></figure>
+   <div class="note"><b>VoiceOver, opción A recomendada.</b> El bloque se lee en este orden: «Pagas en el corte, S/ 3,912.40, antes del lunes 5 de enero». «Próximo corte, S/ 2,825.60, lo que gastaste desde el 20 de diciembre». «En cuotas, S/ 10,823.76, baja sola con cada cuota». «Línea: 59 % usada, S/ 12,438 disponible de S/ 30,000». La barra no se lee: repite lo que dicen las cifras. Ninguna parte depende solo del color: cada tramo tiene su texto.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="elegir">
+ <div class="wrap">
+  <h2>Elegir</h2>
+  <p>Marca una opción por pregunta y guarda. Lo que guardes aquí manda sobre el ticket.</p>
+  <div class="dec" id="dec"></div>
+  <div class="bar"><button class="btn" id="save" type="button">Guardar mi elección</button><button class="btn ghost" id="allrec" type="button">Marcar lo recomendado</button><span id="st" role="status"></span></div>
+ </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ph=inner=>`<div class="scr"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="sheet"><div class="tb"><div class="cb">✕</div><div class="tt">Visa Oro</div><div class="ed">Editar</div></div><div class="body">${inner}</div></div></div>`;
+const card=`<div class="vcard"><b>Visa Oro</b><span>•••• 4821 · Debes S/ 17,561.76</span></div>`;
+const C1="#7C79FF",C2="#3E3B8F",C3="#5FD5DC";
+const tri=(a,b,c)=>`<div class="tr3" aria-hidden="true"><i style="width:${a}%;background:${C1}"></i><i style="width:${b}%;background:${C2}"></i><i style="width:${c}%;background:${C3}"></i></div>`;
+const pay=`<div class="hr"></div><div class="pay"><b>Paga antes del lunes 5 ene</b><span>Próximo corte: 20 ene</span></div>`;
+
+const hoy=card+`<div class="blk"><div class="two"><div><span class="lb">Facturado</span><span class="fig">S/ 3,912.40</span></div><div><span class="lb m">Por facturar</span><span class="fig">S/ 4,783.68</span></div></div><div class="tr3"><i style="width:45%;background:${C1}"></i></div><div class="ln">29 % usado · S/ 21,304 disponible de S/ 30,000</div>${pay}</div><div class="toast"><span class="dot" style="background:#F2B35A"></span>Suman S/ 8,696.08 de los S/ 17,561.76 que debes. Los S/ 8,865.68 en cuotas no salen en ningún sitio.</div>`;
+
+const aA=card+`<div class="blk hl"><div class="two"><div><span class="lb">Pagas en el corte</span><span class="fig">S/ 3,912.40</span></div><div><span class="lb m">Próximo corte</span><span class="fig">S/ 2,825.60</span></div></div><div class="two" style="margin-top:6px"><div><span class="lb t">En cuotas · baja sola</span><span class="fig">S/ 10,823.76</span></div><div><span class="lb m">5 compras</span><span class="fig" style="font-size:12px;color:#A9A6FF">Ver ›</span></div></div>${tri(22,16,62)}<div class="ln">59 % de la línea usada · S/ 12,438 disponible de S/ 30,000</div>${pay}</div>`;
+const aB=card+`<div class="blk"><div class="two"><div><span class="lb">Facturado</span><span class="fig">S/ 3,912.40</span></div><div><span class="lb m">Por facturar</span><span class="fig">S/ 4,783.68</span></div></div><div class="tr3"><i style="width:45%;background:${C1}"></i></div>${pay}</div><div class="blk hl"><div class="r" style="border:0"><div class="n"><b>En cuotas, por venir: S/ 8,865.68</b><span>5 compras · este corte bajan S/ 1,958.08</span></div><div class="v" style="color:#A9A6FF">›</div></div></div><div class="ln" style="padding:0 4px">59 % de la línea usada · S/ 12,438 disponible</div>`;
+const aC=card+`<div class="blk hl"><span class="lb m">Tu línea de S/ 30,000</span><div class="tr3" style="height:14px"><i style="width:13%;background:${C1}"></i><i style="width:9%;background:${C2}"></i><i style="width:36%;background:${C3}"></i></div><div style="display:grid;gap:4px;margin-top:8px;font-size:11.5px"><div><span class="dot" style="display:inline-block;background:${C1}"></span> Corte del 20 dic · S/ 3,912.40</div><div><span class="dot" style="display:inline-block;background:${C2}"></span> Próximo corte · S/ 2,825.60</div><div><span class="dot" style="display:inline-block;background:${C3}"></span> En cuotas · S/ 10,823.76</div><div style="color:#8F8DAB">Disponible · S/ 12,438.24</div></div>${pay}</div>`;
+
+const compras=[["Laptop","Cuota 3 de 12 · S/ 533.25","oct 2027",25,"S/ 4,799.25"],["Muebles","Cuota 1 de 10 · S/ 240","oct 2027",10,"S/ 2,160.00"],["Televisor","Cuota 5 de 12 · S/ 300","ago 2027",42,"S/ 2,100.00"],["Celular","Cuota 3 de 6 · S/ 439.83","abr 2027",50,"S/ 1,319.51"],["Regalo","Cuota 2 de 3 · S/ 445","feb 2027",67,"S/ 445.00"]];
+const lista=(n)=>compras.slice(0,n).map(c=>`<div class="r"><div class="n"><b>${c[0]}</b><span>${c[1]}</span><div class="pg"><i style="width:${c[3]}%"></i></div></div><div class="v">${c[4]}<span>queda · termina ${c[2]}</span></div></div>`).join("");
+const bA=`<div class="sec">Visa Oro › En cuotas</div><div class="blk"><div class="two"><div><span class="lb t">Quedan</span><span class="fig">S/ 10,823.76</span></div><div><span class="lb m">Este corte bajan</span><span class="fig">S/ 1,958.08</span></div></div><div class="ln">Todo termina en oct 2027</div></div><div class="blk hl">${lista(5)}</div>`;
+const bB=`<div class="sec">Planificación › Cuotas</div><div class="chipbar"><span class="chip">Planificados</span><span class="chip on">Cuotas</span></div><div class="blk"><div class="two"><div><span class="lb">Visa Oro · próximo pago 5 ene</span><span class="fig">S/ 1,958.08</span></div></div><div class="ln">En cuotas, por venir: S/ 8,865.68</div></div><div class="blk hl">${lista(4)}</div><div class="ln" style="padding:0 4px">Desde la tarjeta: «En cuotas ›» abre esta lista con la tarjeta elegida.</div>`;
+const bC=`<div class="sec">Visa Oro › En cuotas</div><div class="blk"><span class="lb m">Cuánto pagas en cuotas cada mes</span><div class="bars" style="margin:10px 0 16px">${[1958,1958,1513,1513,1513,1073,773,773,773,533].map((v,i)=>`<div style="height:${v/1958*100}%"><span>${["ene","feb","mar","abr","may","jun","jul","ago","sep","oct"][i]}</span></div>`).join("")}</div><div class="ln">En marzo termina el regalo; en mayo, el celular; en agosto, el televisor.</div></div><div class="blk hl">${lista(3)}</div>`;
+
+const cA=`<div class="sec">Visa Oro</div><div class="blk"><div class="r" style="border:0"><div class="n"><b>Pasar a cuotas una compra</b><span>Las más grandes de los últimos 12 meses</span></div><div class="v" style="color:#A9A6FF">›</div></div></div><div class="blk hl"><div class="r"><div class="n"><b>Tecnología · 25 oct</b><span>Entera en el corte del 20 nov</span></div><div class="v">S/ 6,399.00</div></div><div class="r"><div class="n"><b>Tecnología · 20 oct</b><span>Entera en el corte del 20 oct</span></div><div class="v">S/ 2,639.00</div></div><div class="r"><div class="n"><b>Regalos · 18 nov</b><span>Entera en el corte del 20 nov</span></div><div class="v">S/ 1,335.00</div></div></div><div class="ask"><b style="font-size:12.5px">¿Desde cuándo va en cuotas en tu banco?</b><div class="o on"><b>Desde la compra</b>Primera cuota el 5 dic: ya va por la 1 de 12.</div><div class="o"><b>La acabo de pasar</b>Primera cuota el 5 ene.</div></div>`;
+const cB=`<div class="sec">Detalle del gasto · 25 oct</div><div class="blk"><div class="r"><div class="n"><b>Cuenta</b></div><div class="v">Visa Oro</div></div><div class="r hl"><div class="n"><b>Cuotas</b></div><div class="v" style="color:#A9A6FF">Pasar a cuotas ›</div></div></div><div class="ask"><b style="font-size:12.5px">Pasar a cuotas</b><div style="font-size:11.5px;color:#8F8DAB">Esta compra es de un corte que ya cerró.</div><div class="o on"><b>Ya iba en cuotas en el banco</b>Primera cuota el 5 dic</div><div class="o"><b>La paso ahora</b>Primera cuota el 5 ene</div></div>`;
+const cC=`<div class="sec">Bandeja</div><div class="blk hl"><b style="font-size:12.5px">¿Estas compras van en cuotas?</b><div class="ln" style="margin-top:4px">Son grandes y están enteras en tu Visa Oro. Si en el banco van en cuotas, tu pago del corte sale de más.</div><div class="r"><div class="n"><b>Tecnología · 25 oct</b></div><div class="v">S/ 6,399.00</div></div><div class="r"><div class="n"><b>Regalos · 18 nov</b></div><div class="v">S/ 1,335.00</div></div><div style="display:flex;gap:6px;margin-top:8px"><div class="btnp" style="flex:1">Revisar</div><div class="btns" style="flex:1">No van</div></div></div><div class="ln" style="padding:0 4px">Al revisar, la misma pregunta: desde la compra o desde ahora.</div>`;
+
+const O={
+ a:[{k:"A",t:"Tres partes en la tarjeta",rec:true,ph:aA,pro:["Las tres cifras suman lo que debes: se ve de un vistazo.","«Próximo corte» queda con lo que gastaste desde el corte; todas las cuotas por venir van juntas en «En cuotas».","«En cuotas» lleva a la lista (B).","El uso de línea cuenta todo, como el banco."],con:["El bloque crece una fila.","«Facturado» pasa a llamarse «Pagas en el corte»: hay que cambiar el texto en 16 idiomas."]},
+    {k:"B",t:"Fila aparte bajo el bloque",ph:aB,pro:["El bloque de hoy no se toca.","Menos cambio de textos."],con:["Arriba sigue sin sumar lo que debes.","La barra solo reparte corte y próximo corte."]},
+    {k:"C",t:"La línea de crédito partida",ph:aC,pro:["Se ve qué parte de la línea está ocupada y por qué."],con:["Sin límite guardado no hay línea: la tarjeta no enseñaría nada.","Con dos monedas hay que convertir."]}],
+ b:[{k:"A",t:"Dentro de la tarjeta",rec:true,ph:bA,pro:["Desde «En cuotas» de la tarjeta, sin cambiar de pestaña.","Cada compra: cuota en la que vas, cuánto al mes, cuánto queda después de este corte y cuándo termina.","«Este corte bajan» es la cifra del pago de esa tarjeta, no del mes del calendario."],con:["Una pantalla nueva; la de Planificación sigue igual."]},
+    {k:"B",t:"Reusar Planificación › Cuotas",ph:bB,pro:["La pantalla ya existe.","Solo se añade «termina en …» y el pago de cada tarjeta."],con:["Desde la tarjeta hay que saltar a otra pestaña.","Hay que corregir «Este mes» para que mire el pago abierto."]},
+    {k:"C",t:"Calendario de lo que se libera",ph:bC,pro:["Se ve cuándo baja el pago de cada mes."],con:["Más alto: la lista queda abajo.","Una gráfica más que mantener."]}],
+ c:[{k:"A",t:"Desde la tarjeta, las compras grandes",rec:true,ph:cA,pro:["No hay que buscar la compra en Registros.","Ordena las compras enteras más grandes: las que más descuadran.","Pregunta desde cuándo, y la primera cuota sale bien."],con:["Una lista nueva en la tarjeta."]},
+    {k:"B",t:"Solo en el detalle del gasto",ph:cB,pro:["Se apoya en la fila «Cuotas» que ya se está construyendo.","Cambio mínimo: la pregunta en el editor."],con:["Hay que encontrar cada compra en Registros."]},
+    {k:"C",t:"Yala te lo sugiere",ph:cC,pro:["Llega solo: no tienes que acordarte."],con:["Puede preguntar por compras que no van en cuotas.","Un aviso más en la Bandeja."]}]
+};
+const opt=(o)=>`<div class="opt${o.rec?" rec":""}"><h3>${o.k} · ${esc(o.t)} ${o.rec?'<span class="pill">Recomendada</span>':""}</h3><div class="phone">${ph(o.ph)}</div><div class="pc"><div class="k">A favor</div><ul class="t">${o.pro.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">En contra</div><ul class="t">${o.con.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+$("#opts-a").innerHTML=O.a.map(opt).join("");
+$("#opts-b").innerHTML=O.b.map(opt).join("");
+$("#opts-c").innerHTML=O.c.map(opt).join("");
+$("#ph-hero").innerHTML=ph(aA);
+$("#ph-hoy").innerHTML=ph(hoy);
+$("#ph-ax").innerHTML=ph(card.replace("vcard","vcard\" style=\"height:70px")+`<div class="blk ax"><div style="display:grid;gap:8px"><div><span class="lb">Pagas en el corte</span><br><span class="fig">S/ 3,912.40</span></div><div><span class="lb m">Próximo corte</span><br><span class="fig">S/ 2,825.60</span></div><div><span class="lb t">En cuotas · baja sola</span><br><span class="fig">S/ 10,823.76</span></div></div>${tri(22,16,62)}<div class="hr"></div><div class="pay"><b>Paga antes del lunes 5 ene</b></div></div>`);
+
+$("#sum").innerHTML=[["La cuenta","da lo mismo que el banco cada día (7 meses probados)."],["El descuadre","compras en cuotas registradas enteras, o pasadas a cuotas con la primera cuota en el corte que viene."],["Ya arreglado","el uso de línea cuenta lo apartado en cuotas."],["Para ti","tres preguntas: cuánto es cuotas, la lista y cómo pasar a cuotas lo de meses pasados."]].map(r=>`<div><b>${r[0]}</b>: ${r[1]}</div>`).join("");
+
+const CAUSAS=[
+ ["Compra registrada entera","El banco la cobra en cuotas y Yala la factura completa en su corte. Es tu caso: la laptop del ejemplo hace que Yala pida S/ 5,865.75 de más.","pill b","Causa principal"],
+ ["Pasada a cuotas hoy, pero ya iba en cuotas","Al pasar a cuotas una compra de un corte cerrado, la primera cuota sale en el corte que viene. Si en el banco ya corría desde la compra, Yala deja fuera las cuotas que ya cobró (2 × S/ 533.25 en el ejemplo).","pill b","Hay que arreglarlo"],
+ ["Saldo inicial con cuotas","Si al crear la tarjeta pusiste toda la deuda como saldo inicial, la parte en cuotas se factura entera y no se puede pasar a cuotas.","pill w","Hay que arreglarlo"],
+ ["Cuotas con intereses","El banco cobra capital más interés; la deuda de Yala solo tiene el capital de la compra. Falta el interés de cada cuota (en tus compras sin intereses no pasa).","pill w","Pendiente"],
+ ["Intereses y comisiones","Si pagas una parte, el banco cobra interés sobre el resto; también hay comisiones y seguros. Yala solo los ve si los registras.","pill","Se registran a mano"],
+ ["Lo demás cuadra","Cuota del mes, compra el día del corte, a medianoche, pago parcial, pago de más, pago el mismo mes del corte y dos monedas: probado día a día.","pill g","Probado"]];
+$("#causas").innerHTML=CAUSAS.map(c=>`<div class="case"><span class="${c[2]}">${c[3]}</span><h3 style="margin-top:8px">${esc(c[0])}</h3><p class="small" style="margin:0">${esc(c[1])}</p></div>`).join("");
+
+const CMP=[["El banco",533.25,"S/ 533.25"],["Yala, entera",6399,"S/ 6,399.00"],["Yala, en cuotas",533.25,"S/ 533.25"]];
+$("#cmp").innerHTML=CMP.map((r,i)=>`<div class="rw"><span>${r[0]}</span><div class="tr"><i class="${i===1?"b":""}" style="width:${r[1]/6399*100}%"></i></div><b>${r[2]}</b></div>`).join("");
+
+const CASES=[
+ ["Tarjeta sin límite guardado","A y B enseñan las tres cifras sin la línea «% usada»; C no tiene qué dibujar y se queda en A."],
+ ["Tarjeta en dos monedas","Cada moneda con sus tres cifras, apiladas, sin barra (como hoy). La línea usada convierte lo de la otra moneda y lo dice."],
+ ["Todo pagado y nada en cuotas","«En cuotas» no sale: el bloque queda como hoy, con «Nada pendiente de este corte»."],
+ ["Compra que empieza más adelante","Con meses de gracia, la compra sale en la lista con «Empieza en ene» y su cuota no entra en «Este corte bajan»."],
+ ["Pago de más","El saldo a favor baja primero el próximo corte, luego lo apartado. Es lo que hace el banco, y los tests lo fijan."],
+ ["Saldo inicial con cuotas","En C (pasar a cuotas) el saldo inicial sale también en la lista, con «¿Cuánto de esto va en cuotas?» y cuántas quedan."]];
+$("#cases").innerHTML=CASES.map(c=>`<div class="case"><h3>${esc(c[0])}</h3><p class="small" style="margin:0">${esc(c[1])}</p></div>`).join("");
+
+const DEC=[{id:"a",t:"A · Cuánto es cuotas"},{id:"b",t:"B · Lista de cuotas"},{id:"c",t:"C · Pasar a cuotas lo pasado"}];
+const elec={};
+$("#dec").innerHTML=DEC.map(d=>`<div class="dc"><h3>${d.t}</h3><div class="ch">${O[d.id].map(o=>`<label class="r"><input type="radio" name="r-${d.id}" value="${o.k}"> ${o.k} · ${esc(o.t)}${o.rec?" (recomendada)":""}</label>`).join("")}</div><textarea id="n-${d.id}" maxlength="600" placeholder="Nota (opcional)" aria-label="Nota para ${d.t}"></textarea></div>`).join("");
+const setRadio=(id,k)=>{const r=document.querySelector(`input[name="r-${id}"][value="${k}"]`);if(r){r.checked=true;elec[id]=k;}};
+document.querySelectorAll('#dec input[type=radio]').forEach(r=>r.onchange=()=>{elec[r.name.slice(2)]=r.value;});
+let db=null;
+const stat=t=>{$("#st").textContent=t;};
+$("#allrec").onclick=()=>{DEC.forEach(d=>setRadio(d.id,O[d.id].find(o=>o.rec).k));stat("Marcado lo recomendado. Falta guardar.");};
+$("#save").onclick=async()=>{
+ if(!db){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const ids=DEC.filter(d=>elec[d.id]);if(!ids.length){stat("Elige al menos una opción.");return;}
+ stat("Guardando…");let ok=0;
+ for(const d of ids){try{await db.doc("decisiones/"+d.id).set({opcion:elec[d.id],nota:($("#n-"+d.id).value||"").slice(0,600),cuando:new Date().toISOString()});ok++;}catch(e){}}
+ stat(ok===ids.length?`Guardado: ${ok} de ${DEC.length}. Frank lo lee desde aquí.`:ok?`Se guardaron ${ok} de ${ids.length}. Vuelve a intentar.`:"No se pudo guardar. Solo el dueño puede guardar la elección.");
+};
+if(!(window.claude&&window.claude.use)){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");}
+else{
+ const tm=setTimeout(()=>stat("No se pudo leer lo guardado; puedes guardar igual."),10000);
+ window.claude.use("db").then(d=>{db=d;if(!db){clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+  db.collection("decisiones").get().then(q=>{clearTimeout(tm);let n=0;q.docs.forEach(s=>{const v=s.data();if(!DEC.some(x=>x.id===s.id))return;if(v.opcion){setRadio(s.id,String(v.opcion));n++;}const ta=$("#n-"+s.id);if(ta)ta.value=String(v.nota||"");});stat(n?`Ya hay ${n} elecciones guardadas. Puedes cambiarlas.`:"Aún no hay nada guardado.");}).catch(()=>{clearTimeout(tm);stat("No se pudo leer lo guardado; puedes guardar igual.");});
+ }).catch(()=>{clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");});
+}
+}
+</script>
+</body>
+</html>
