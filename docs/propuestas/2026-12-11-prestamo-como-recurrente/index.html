@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El préstamo como pago recurrente</title>
+<meta name="claude:search" content="Maquetas de una app de finanzas personales de iPhone: el préstamo del banco como un pago recurrente más dentro de la lista de pagos planificados, cómo se marca como préstamo al crearlo y una pantalla propia con cuánto debes, la próxima cuota y el calendario de cuotas. Capturas de hoy frente a tres opciones por punto, con pros y contras y un selector que guarda la elección.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:8px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc);vertical-align:middle}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FCE4E8,#3A1520);color:var(--bad)}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hero{display:grid;gap:28px;align-items:center;margin-top:10px}
+@media(min-width:880px){.hero{grid-template-columns:1.1fr auto}}
+.sum{display:grid;gap:10px;margin-top:18px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sum b{font-family:var(--f-d)}
+.row3{display:grid;gap:22px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+.opt{display:grid;gap:10px;justify-items:center}
+.opt h3{font-size:16px;text-align:center}
+.opt .pc{width:100%;max-width:320px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+.opt.rec .pc{border:2px solid var(--acc)}
+.k{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+ul.t{margin:4px 0 0;padding-left:18px}ul.t li{margin:2px 0}
+.today{display:grid;gap:22px;margin-top:14px;align-items:start}
+@media(min-width:820px){.today{grid-template-columns:auto 1fr}}
+.shot{width:230px;border-radius:30px;border:6px solid #111;display:block;background:#000}
+.shots{display:flex;gap:14px;flex-wrap:wrap}
+figure{margin:0;display:grid;gap:6px;justify-items:center}
+figcaption{font-size:13px;color:var(--muted);max-width:230px;text-align:center}
+.note{background:var(--card);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin-top:12px;max-width:80ch}
+.note.w{border-left-color:var(--warn)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.cases{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+.case{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.case h3{font-size:16px;margin-bottom:6px}
+.dec{display:grid;gap:12px;margin-top:14px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dc .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dc label.r{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.dc input[type=radio]{width:18px;height:18px;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);min-height:56px;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#st{font-size:14px;color:var(--muted)}
+
+/* ---------- iPhone de Yala (tema por defecto, oscuro) ---------- */
+.phone{width:290px;height:600px;border-radius:44px;background:#000;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#0A0915;color:#F2F1FA;font:13px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.scr .sb{display:flex;justify-content:space-between;padding:12px 26px 4px;font-weight:600;font-size:13px}
+.sheet{position:absolute;left:6px;right:6px;bottom:6px;top:var(--t,48px);background:#1A1928;border-radius:30px;display:flex;flex-direction:column;overflow:hidden}
+.sheet.full{left:0;right:0;bottom:0;top:34px;border-radius:30px 30px 0 0;background:#0B0A16}
+.dim{position:absolute;inset:0;background:linear-gradient(#272468,#0A0915 55%);opacity:.9}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+.cb{width:32px;height:32px;border-radius:50%;background:#2A2940;display:grid;place-items:center;font-size:15px;color:#ddd}
+.cb.ok{background:#7C79FF;color:#fff}
+.tt{font-weight:600;font-size:14px}
+.ed{font-size:12px;font-weight:600;background:#2A2940;border-radius:99px;padding:7px 12px}
+.ico{width:30px;height:30px;border-radius:50%;background:#FF0080;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.amt{font:700 30px/1 -apple-system,"SF Pro Rounded",var(--f-b);letter-spacing:-.5px}
+.amt small{font-size:13px;font-weight:600;opacity:.6}
+.amt .c{font-size:15px;opacity:.6}
+.pink{color:#FF2E93}
+.cardx{background:#24233A;border-radius:16px;margin:0 12px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2F2E46;font-size:12.5px}
+.r:last-child{border-bottom:0}
+.r .l{color:#8F8DAB;display:flex;gap:7px;align-items:center}
+.r .v{text-align:right;font-weight:500}
+.r.hl{background:#2C2A55;outline:2px solid #7C79FF;outline-offset:-2px;border-radius:10px}
+.acc{color:#A9A6FF}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E0245E;margin-right:5px}
+.foot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px 10px 14px;background:linear-gradient(transparent,#1A1928 30%)}
+.fb{flex:1;background:#2A2940;border-radius:99px;padding:9px 4px;text-align:center;font-size:11px;font-weight:600}
+.fb.del{background:#3A1A28;color:#FF5A6E}
+.fb.hl{background:#3B3880;outline:2px solid #7C79FF}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ch{display:inline-flex;align-items:center;gap:5px;background:#22213A;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.ch.yo{background:rgba(110,107,255,.22);color:#B3B0FF}
+.ch.on{background:#6E6BFF;color:#fff}
+.ch.hl{outline:2px solid #7C79FF;outline-offset:2px}
+.ch.cat{background:transparent;border:1.5px solid #7C79FF;color:#ddd}
+.save{display:flex;gap:8px;padding:0 12px}
+.sv{flex:1;border-radius:99px;padding:12px 6px;text-align:center;font-weight:700;font-size:13px;background:#2E2D45;color:#ccc}
+.sv.p{background:#6E6BFF;color:#fff}
+.sheet.full>.sv{flex:none}
+.menu{position:absolute;background:#2B2A40;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:13px;overflow:hidden;z-index:3}
+.menu div{padding:9px 14px;border-bottom:1px solid #393854;display:flex;gap:8px}
+.menu div:last-child{border-bottom:0}
+.menu .ck{width:12px;color:#A9A6FF}
+.frm{padding:0 14px;display:grid;gap:8px}
+.gh{font-size:12px;font-weight:600;color:#8F8DAB;padding:6px 4px 0}
+.gf{font-size:11px;color:#8F8DAB;padding:0 4px;line-height:1.35}
+.gf b{color:#D8D6F5;font-weight:600}
+.grp{background:#1F1E30;border-radius:14px}
+.grp .r{border-bottom-color:#2B2A40}
+.tog{width:38px;height:22px;border-radius:99px;background:#3A3955;position:relative}
+.tog::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px}
+.tog.on{background:#6E6BFF}.tog.on::after{left:18px}
+.step{display:flex;align-items:center;background:#2E2D45;border-radius:99px;font-size:13px}
+.step span{padding:3px 10px}
+.tl{display:flex;justify-content:space-between;position:relative;margin:4px 6px 2px}
+.tl::before{content:"";position:absolute;left:12%;right:12%;top:8px;height:2px;background:#4A4870}
+.tl div{position:relative;text-align:center;font-size:10.5px;color:#B9B7D6;width:33%}
+.tl i{display:block;width:12px;height:12px;border-radius:50%;background:#4A4870;margin:2px auto 5px}
+.tl .now i{background:#7C79FF;box-shadow:0 0 0 4px rgba(124,121,255,.3)}
+.tl b{display:block;color:#fff;font-size:11.5px}
+.toast{position:absolute;left:12px;right:12px;bottom:24px;background:#2B2A40;border-radius:16px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.okc{width:58px;height:58px;border-radius:50%;background:#1E8C5A;display:grid;place-items:center;font-size:28px;color:#fff;margin:0 auto}
+.drow{display:flex;gap:10px;align-items:center;background:#1C1B2C;border-radius:14px;padding:10px 12px;margin:0 12px 8px}
+.drow .n{flex:1}.drow .n b{display:block;font-size:12.5px}.drow .n span{font-size:11px;color:#8F8DAB}
+.mi{display:inline-block;width:14px;height:11px;border:1.5px solid currentColor;border-radius:2px;position:relative;top:1px}
+.ax .ch{font-size:15px;padding:9px 13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+.pg{height:5px;border-radius:99px;background:#33324D;overflow:hidden;margin-top:6px}
+.pg i{display:block;height:100%;background:#7C79FF;border-radius:99px}
+.bd{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(124,121,255,.22);color:#B3B0FF;margin-left:6px;vertical-align:1px}
+.prow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #2F2E46}
+.prow:last-child{border-bottom:0}
+.prow .n{flex:1}.prow .n b{display:block;font-size:12.5px;font-weight:600}.prow .n span{display:block;font-size:11px;color:#8F8DAB;margin-top:1px}
+.prow .a{font-weight:600;font-size:12.5px;text-align:right;white-space:nowrap}
+.lg{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;flex:none}
+.sgc{display:flex;background:#1F1E30;border-radius:99px;padding:3px;margin:8px 12px;gap:2px}
+.sgc span{flex:1;text-align:center;padding:6px 2px;border-radius:99px;font-size:11px;font-weight:600;color:#B9B7D6;white-space:nowrap}
+.sgc span.on{background:#4B48B8;color:#fff}
+.hdr{padding:4px 16px 8px}.hdr .cap{font-size:11.5px;color:#B9B7D6}.hdr .big{font:700 28px/1.1 -apple-system,"SF Pro Rounded",var(--f-b);margin-top:2px}
+.sec{font-size:12px;font-weight:600;color:#8F8DAB;padding:10px 16px 6px}
+.nav2{display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+.ttl{font-weight:700;font-size:22px;padding:2px 16px 6px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 12px}
+.tile{background:#1F1E30;border-radius:16px;padding:12px 10px;display:grid;gap:6px;justify-items:start;font-size:12px;font-weight:600;border:2px solid transparent}
+.tile.on{border-color:#7C79FF;background:#262457}
+.tile.hl{outline:2px dashed #7C79FF;outline-offset:2px}
+.q{font:700 19px/1.2 -apple-system,var(--f-b);padding:8px 16px 2px}
+.qs{font-size:11.5px;color:#8F8DAB;padding:0 16px 8px}
+.ring{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:conic-gradient(#7C79FF var(--p),#33324D 0)}
+.ring div{width:70px;height:70px;border-radius:50%;background:#0A0915;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.15}
+.ring b{font-size:17px;display:block}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px}
+.kp div{background:#1F1E30;border-radius:12px;padding:8px;font-size:10.5px;color:#8F8DAB}
+.kp b{display:block;color:#F2F1FA;font-size:12.5px;margin-top:2px}
+.nx{background:linear-gradient(135deg,#2E2B7A,#1F1E30);border-radius:16px;margin:4px 12px;padding:12px}
+.nx .t{font-size:11px;color:#B9B7D6}.nx .m{font-size:20px;font-weight:700;margin:2px 0}
+.nx .b{display:flex;gap:6px;margin-top:8px}.nx .b span{flex:1;text-align:center;border-radius:99px;padding:8px 4px;font-size:11px;font-weight:700;background:#6E6BFF}
+.nx .b span.g{background:#2A2940}
+.cal{margin:6px 12px;background:#1F1E30;border-radius:14px}
+.cal .r{font-size:11.5px;padding:8px 10px}
+.cal .r.dn{color:#77759A}
+.cal .r.nw{background:#2C2A55}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;padding:6px 14px}
+.bars div{flex:1;display:flex;flex-direction:column-reverse;border-radius:3px;overflow:hidden}
+.bars i{display:block}
+.legend{display:flex;gap:12px;font-size:10.5px;color:#B9B7D6;padding:0 14px}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+.fld{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid #2B2A40;font-size:12px}
+.fld:last-child{border-bottom:0}.fld .v{color:#B9B7D6}
+.fld.new{background:rgba(124,121,255,.10)}
+.cmp{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+.cmp .case b{font-family:var(--f-d)}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <p class="pill">Maquetas · Préstamos del banco 2.4 · para que elijas</p>
+   <h1 style="margin-top:10px">El préstamo pasa a ser un pago recurrente más, con su pantalla propia</h1>
+   <p class="lead">Propongo quitar la sección «Préstamos» de arriba de Planificados. Cada préstamo queda como una fila de la lista, con una etiqueta y su avance. Se crea desde «Nuevo pago planificado», eligiendo la tarjeta «Préstamo del banco». Al abrirlo, ves cuánto debes y cuál es tu próxima cuota. Para cada punto hay tres opciones; al final eliges tú.</p>
+   <div class="sum" id="sum"></div>
+  </div>
+  <div class="opt"><div class="phone" id="ph-hero"></div><div class="small muted" style="max-width:290px;text-align:center">Lo recomendado: el préstamo en la lista de Recurrentes, con su etiqueta y su avance.</div></div>
+ </div>
+</header>
+<nav class="nav" aria-label="Secciones"><a href="#hoy">Hoy</a><a href="#p1">1 · Dónde vive</a><a href="#p2">2 · Formulario</a><a href="#p3">3 · Pantalla</a><a href="#casos">Casos</a><a href="#personas">Préstamos con personas</a><a href="#elegir">Elegir</a></nav>
+
+<section class="band" id="hoy"><div class="wrap">
+ <h2>Hoy: el préstamo sale dos veces y se crea por otra puerta</h2>
+ <p class="muted">Un préstamo del banco ya se guarda como pago recurrente mensual, que se apaga solo al pagar la última cuota. La diferencia está en cómo se pinta. Sale arriba, en la sección «Préstamos», con «Agregar préstamo». Sale otra vez en la lista, con «Cuota 1 de 24». Para crearlo hay un formulario aparte. «Nuevo pago planificado» no lo ofrece, y el detalle es el de un recurrente con el avance añadido en medio.</p>
+ <div class="shots" id="shots-hoy"></div>
+</div></section>
+
+<section class="band" id="p1"><div class="wrap">
+ <h2>1 · Dónde vive el préstamo dentro de Planificados</h2>
+ <p class="muted">El 7 dic elegiste la sección de arriba (opción A de «Dónde viven los préstamos»). Ahora pides lo contrario: que sea un gasto recurrente más. En las tres opciones, los préstamos que ya creaste no se migran ni se tocan. Ya son pagos recurrentes con sus datos de préstamo; solo cambia dónde se ven.</p>
+ <div class="row3" id="o1"></div>
+</div></section>
+
+<section class="band" id="p2"><div class="wrap">
+ <h2>2 · Cómo se marca que es un préstamo, y qué campos aparecen</h2>
+ <p class="muted">Un pago nuevo se crea con el asistente por pasos, y arriba está «Usar formulario». Para editar, se abre el formulario. Lo que elijas tiene que funcionar en los dos. Dudabas entre el segmento de Gasto/Ingreso, que te parece poco llamativo, y una casilla «Préstamo».</p>
+ <div class="row3" id="o2"></div>
+ <div class="note"><b>Los campos del préstamo, en las tres opciones.</b> Son los del formulario de hoy, más dos cosas nuevas: el día en que se paga cada cuota y el desembolso. Marca un campo para verlo en el primer iPhone.<div class="seg" id="seg2" style="justify-content:flex-start;margin-top:8px"></div></div>
+</div></section>
+
+<section class="band" id="p3"><div class="wrap">
+ <h2>3 · La pantalla del préstamo, distinta de la de un recurrente</h2>
+ <p class="muted">Hoy el detalle es el de cualquier pago: estado, detalles, la tarjeta del préstamo en medio y las fechas próximas y pasadas debajo. Pides una pantalla «medio especial».</p>
+ <div class="row3" id="o3"></div>
+ <div class="note w"><b>«Terminar el préstamo» es nuevo.</b> Hoy ya puedes pagar la próxima cuota antes de tiempo con «Pagar ahora». Lo nuevo es pagar todo lo que debes: Yala registra un gasto por el capital pendiente, marca el préstamo como terminado y lo apaga. Pagar una parte del capital para bajar la cuota o el plazo queda fuera; si lo quieres, va en otra card.</div>
+</div></section>
+
+<section class="band" id="casos"><div class="wrap">
+ <h2>Casos que la propuesta tiene que aguantar</h2>
+ <div class="cases" id="cases"></div>
+ <div class="shots" style="margin-top:16px"><div class="opt"><div class="phone" id="ph-usd"></div><div class="small muted" style="max-width:290px;text-align:center">Préstamo en dólares que pagas desde soles: la fila dice la cuota en USD y lo aproximado en soles.</div></div><div class="opt"><div class="phone" id="ph-ax"></div><div class="small muted" style="max-width:290px;text-align:center">Texto de accesibilidad: el importe baja a su propia línea y la etiqueta va debajo del nombre.</div></div></div>
+</div></section>
+
+<section class="band" id="personas"><div class="wrap">
+ <h2>Préstamos con personas: no se mezclan</h2>
+ <div class="note"><p>Lo que prestas o te prestan con una persona vive en Compartido, con su chip «Préstamo». Es otra cosa: no tiene cuotas ni TEA, y no pasa por Planificados. Ninguna opción lo cambia. Hay un roce de nombre: si el tipo nuevo se llamara solo «Préstamo», en la app habría dos «Préstamo» distintos. Por eso la tarjeta dice <b>«Préstamo del banco»</b>, y la etiqueta de la fila, «Préstamo» solo dentro de Planificados. La opción B del punto 1 crea el segmento «Préstamos», el más cercano al nombre de Compartido.</p></div>
+</div></section>
+
+<section class="band" id="elegir"><div class="wrap">
+ <h2>Elegir</h2>
+ <p class="muted">Una opción por punto. Lo que guardes aquí lo lee Frank para ajustar el ticket antes de construir.</p>
+ <div class="dec" id="dec"></div>
+ <div class="bar"><button class="btn" id="save" type="button">Guardar mi elección</button><button class="btn ghost" id="allrec" type="button">Marcar lo recomendado</button><span id="st" aria-live="polite">Cargando…</span></div>
+ <p class="small muted" style="margin-top:18px">Datos de ejemplo: «Préstamo BCP», S/ 10,000 al 18.5 % de TEA en 24 cuotas de S/ 494.88, primera cuota el 15 may 2026. Las cifras de las maquetas salen de la misma cuenta que usa Yala (método francés). Las capturas de «Hoy» son del simulador (Yala Dev, build de 2.4) con datos de prueba.</p>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sb='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const ph=(inner,extra="")=>`<div class="scr ${extra}">${sb}${inner}</div>`;
+
+/* --- el préstamo de ejemplo, con la cuenta de Yala (método francés) --- */
+const P=10000,TEA=.185,N=24,PAG=8;
+const i=Math.pow(1+TEA,1/12)-1;
+const cuota=Math.round(P*i/(1-Math.pow(1+i,-N))*100)/100;
+const filas=[];let s=P;for(let k=1;k<=N;k++){const int=Math.round(s*i*100)/100;let cap=Math.round((cuota-int)*100)/100;if(k===N)cap=Math.round(s*100)/100;s=Math.round((s-cap)*100)/100;filas.push({k,int,cap,saldo:Math.max(s,0)});}
+const debes=filas[PAG-1].saldo;
+const intTot=filas.reduce((a,f)=>a+f.int,0);
+const intFalta=filas.slice(PAG).reduce((a,f)=>a+f.int,0);
+const pagado=cuota*PAG;
+const M=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fecha=k=>{const m=(4+k-1);return `15 ${M[m%12]} ${2026+Math.floor(m/12)}`;};
+const mes=k=>{const m=(4+k-1);return `${M[m%12]} ${2026+Math.floor(m/12)}`;};
+const n2=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const S=v=>"S/ "+n2(v);
+
+/* --- piezas --- */
+const tabs=(on,extra)=>{const t=["Recurrentes","Suscripciones","Todos"].concat(extra||[]);return `<div class="sgc">${t.map(x=>`<span class="${x===on?"on":""}">${x}</span>`).join("")}</div>`;};
+const top=(t="Planificación")=>`<div class="nav2"><span></span><div class="cb" style="background:#E9E8F5;color:#4E4BD8">●</div></div><div class="ttl">${t}</div><div class="chips" style="justify-content:flex-start;padding:0 12px 4px"><span class="ch">Presupuestos</span><span class="ch on">Planificados</span><span class="ch">Cuotas</span></div>`;
+const hero=(cap="Te falta pagar",big="S/ 1,284.88",det="Pagaste S/ 394.90 de S/ 1,679.78")=>`<div class="hdr"><div class="cap">${cap}</div><div class="big">${big}</div><div class="cap">${det}</div></div>`;
+const lg=(t,c)=>`<div class="lg" style="background:${c}">${t}</div>`;
+const pago=(l,c,n,sub,a)=>`<div class="prow">${lg(l,c)}<div class="n"><b>${n}</b><span>${sub}</span></div><div class="a">${a}</div></div>`;
+const loanRow=(o={})=>`<div class="prow"${o.hl?' style="background:#25234A"':''}>${lg("BCP","#0F4C9C")}<div class="n"><b>Préstamo BCP${o.badge===false?"":'<span class="bd">Préstamo</span>'}</b><span>15 ene · Cuota ${PAG+1} de ${N}${o.owe===false?"":" · Debes "+S(debes)}</span>${o.bar===false?"":`<div class="pg"><i style="width:${PAG/N*100}%"></i></div>`}</div><div class="a">-${S(cuota)}</div></div>`;
+const otros=()=>pago("☀","#E2A400","Luz del Sur","18 dic · Cada mes","-S/ 120.00")+pago("✆","#2E8B57","Claro","20 dic · Cada mes","-S/ 69.90")+pago("⌂","#8E44AD","Alquiler","1 ene · Cada mes","-S/ 1,200.00");
+const box=(h)=>`<div class="cardx">${h}</div>`;
+
+/* --- punto 1 --- */
+const o1A=ph(`${top()}${tabs("Recurrentes")}${hero()}<div class="sec">Por pagar · 3</div>${box(pago("☀","#E2A400","Luz del Sur","18 dic · Cada mes","-S/ 120.00")+loanRow({hl:1})+pago("✆","#2E8B57","Claro","20 dic · Cada mes","-S/ 69.90"))}`);
+const o1B=ph(`${top()}<div class="sgc"><span>Recurr.</span><span>Suscr.</span><span>Todos</span><span class="on">Préstamos</span></div>${hero("Debes en préstamos",S(debes),"1 préstamo · cuota de "+S(cuota)+" al mes")}<div class="sec">Préstamos</div>${box(loanRow({badge:false}))}<div class="sec">Terminados</div>${box(pago("✓","#555370","Préstamo auto","Terminado en ago 2025",""))}`);
+const o1C=ph(`${top()}${tabs("Recurrentes")}${hero()}<div class="sec">Por pagar · 3</div>${box(otros())}<div class="sec">Préstamos · debes ${S(debes)}</div>${box(loanRow({badge:false}))}`);
+const O={1:[
+ {k:"A",t:"Una fila más, con etiqueta y avance",rec:1,ph:o1A,d:"La sección de arriba desaparece. El préstamo sale en Todos y en Recurrentes, ordenado por fecha como cualquier pago. Lleva la etiqueta «Préstamo», «Cuota 9 de 24 · Debes S/ …» y una barra fina de avance.",p:["Es lo que pediste: un recurrente más, en un solo sitio","Ya no sale dos veces","La cuota del mes sigue en «Te falta pagar»"],c:["Con muchos pagos, el avance se ve en la fila y no arriba","Se pierde el total «debes en préstamos» de un vistazo"],x:"S"},
+ {k:"B",t:"Un cuarto segmento «Préstamos»",ph:o1B,d:"En Todos y Recurrentes el préstamo es una fila con etiqueta, como en la A. Además, un segmento «Préstamos» (solo si tienes alguno) con «Debes en préstamos» arriba y los terminados abajo.",p:["Total de lo que debes en un toque","Sitio para los préstamos terminados"],c:["Cuatro segmentos no caben enteros en un iPhone pequeño","Ya lo descartaste el 7 dic","Su nombre es el más cercano al «Préstamo» de Compartido"],x:"M"},
+ {k:"C",t:"Grupo «Préstamos» dentro de la lista",ph:o1C,d:"Dentro de Recurrentes y de Todos, los préstamos van juntos al final de «Por pagar», bajo un subtítulo que suma lo que debes. Cada uno, con su avance.",p:["Siguen dentro de la lista, sin sección aparte arriba","El total se ve sin otro segmento"],c:["Rompe el orden por fecha: la cuota del 15 sale después de la del 1 ene","Es casi la sección de hoy, movida hacia abajo"],x:"S"}]};
+
+/* --- punto 2 --- */
+const wizTop=(q,sub)=>`<div class="sheet full"><div class="tb"><div class="cb">✕</div><div class="ed">Usar formulario</div></div><div class="pg" style="margin:0 16px"><i style="width:12%"></i></div><div class="q">${q}</div><div class="qs">${sub}</div>`;
+const tile=(ic,c,t,cls="")=>`<div class="tile ${cls}">${lg(ic,c)}${t}</div>`;
+const wizA=ph(`${wizTop("¿Qué pagas cada cierto tiempo?","Elige el tipo; el nombre lo pones tú después.")}<div class="tiles">${tile("⚲","#5D5B78","Renta")+tile("ϟ","#5D5B78","Servicios")+tile("✆","#A23BEF","Comunicación")+tile("▶","#A23BEF","Suscripción de ocio")+tile("✦","#A23BEF","Fitness")+tile("BCP","#0F4C9C","Préstamo del banco","on hl")}</div><div class="qs" style="padding-top:6px">«Préstamo del banco» cambia las preguntas que siguen: monto, TEA, cuotas, día de pago.</div><div class="foot" style="background:none"><div class="fb" style="background:#6E6BFF;color:#fff;padding:12px">Siguiente</div></div></div>`);
+const formTop=(t,sel)=>`<div class="sheet full"><div class="tb"><div class="cb">✕</div><div class="tt">${t}</div><div class="cb ok">✓</div></div><div class="frm">`;
+const loanFields=(hl)=>{const F=[["Monto financiado","S/ 10,000.00","monto"],["TEA","18.5 %","tea"],["Número de cuotas","24","cuotas"],["Pagas cada cuota el","día 15 de cada mes","dia"],["Primera cuota","15 may 2026","primera"],["Ya llevo pagadas","8","pagadas"],["Pagas desde","BCP Ahorros","cuenta"],["Desembolso","10 abr 2026 · no registrar","desembolso"]];return `<div class="grp">${F.map(f=>`<div class="fld${hl===f[2]?" new":""}${(f[2]==="dia"||f[2]==="desembolso")?" new":""}" style="${hl===f[2]?"outline:2px solid #7C79FF;outline-offset:-2px;border-radius:10px":""}"><span>${f[0]}</span><span class="v">${f[1]}</span></div>`).join("")}</div><div class="gf">Cuota calculada <b>${S(cuota)}</b> · interés total <b>${S(intTot)}</b>. Terminas de pagar en <b>abr 2028</b>.</div>`;};
+const formB=(hl)=>ph(`${formTop("Nuevo pago planificado")}<div class="grp"><div class="fld"><span>Gasto · Ingreso</span><span class="v">Gasto</span></div><div class="fld" style="background:rgba(124,121,255,.14)"><span><b>Es un préstamo</b></span><span class="tog on"></span></div><div class="fld"><span>Nombre</span><span class="v">Préstamo BCP</span></div></div><div class="gh">Préstamo</div>${loanFields(hl)}</div></div>`);
+const formC=ph(`${formTop("Nuevo pago planificado")}<div class="sgc" style="margin:4px 0"><span>Gasto</span><span>Ingreso</span><span class="on">Préstamo</span></div><div class="grp"><div class="fld"><span>Nombre</span><span class="v">Préstamo BCP</span></div></div><div class="gh">Préstamo</div>${loanFields()}</div></div>`);
+O[2]=[
+ {k:"A",t:"Tarjeta «Préstamo del banco» en el primer paso",rec:1,ph:wizA,d:"En «¿Qué pagas cada cierto tiempo?» se suma una tarjeta con el logo de un banco. Al elegirla, el asistente cambia sus preguntas a las del préstamo. En el formulario (al usar el formulario o al editar), la misma elección es la fila «Es un préstamo», arriba, que cambia las secciones.",p:["Se elige donde ya eliges qué pagas: es lo más visible","Las preguntas del préstamo, una a una, se entienden mejor que un formulario largo","El formulario aparte («Agregar préstamo») desaparece"],c:["El asistente suma una rama de 6 o 7 preguntas","Hay que mantener dos entradas: la tarjeta y la fila del formulario"],x:"M"},
+ {k:"B",t:"Casilla «Es un préstamo» en el formulario",ph:formB(),d:"Lo que propusiste: un interruptor bajo Gasto/Ingreso. Al encenderlo, la frecuencia y «Cambia cada vez» se esconden, y aparecen los campos del préstamo. En el asistente, la misma casilla en el paso del monto.",p:["Directa: un toque y el formulario cambia","Poco trabajo sobre el formulario de hoy"],c:["En el asistente queda escondida en un paso intermedio","Una casilla entre muchos campos se pasa por alto"],x:"S"},
+ {k:"C",t:"Segmento Gasto · Ingreso · Préstamo",ph:formC,d:"El selector de arriba gana un tercer valor. Elegir «Préstamo» cambia el formulario igual que en la B.",p:["Un solo control, sin campos nuevos arriba"],c:["Es el segmento que te parece poco llamativo","Mezcla la dirección del dinero con el tipo: un préstamo también es un gasto","Con «Solo gastos» el segmento no existe, y el préstamo quedaría sin entrada"],x:"S"}];
+
+/* --- punto 3 --- */
+const cal=(n=5)=>`<div class="cal">${filas.slice(PAG-2,PAG-2+n).map(f=>`<div class="r ${f.k<=PAG?"dn":""} ${f.k===PAG+1?"nw":""}"><span>${f.k<=PAG?"✓ ":""}Cuota ${f.k} · ${fecha(f.k)}</span><span>${S(cuota)}</span></div>`).join("")}<div class="r" style="justify-content:center;color:#A9A6FF">Ver las 24 cuotas</div></div>`;
+const detA=ph(`<div class="nav2"><div class="cb">‹</div><div class="ed">Editar</div></div><div style="text-align:center;padding:0 0 6px">${lg("BCP","#0F4C9C").replace('class="lg"','class="lg" style="margin:0 auto;width:34px;height:34px;background:#0F4C9C"')}<div style="font-weight:600;margin-top:4px">Préstamo BCP</div><div class="cap" style="font-size:11px;color:#B9B7D6">Debes</div><div class="amt">S/ ${n2(debes)}</div></div><div style="padding:0 16px"><div class="pg" style="height:8px"><i style="width:${PAG/N*100}%"></i></div><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#B9B7D6;margin-top:4px"><span>${PAG} de ${N} cuotas pagadas</span><span>Terminas en abr 2028</span></div></div><div class="nx"><div class="t">Próxima cuota · ${PAG+1} de ${N}</div><div class="m">${S(cuota)}</div><div class="t">15 ene 2027 · desde BCP Ahorros</div><div class="b"><span>Ya lo pagué</span><span class="g">Saltar este mes</span></div></div><div class="kp"><div>Pagado<b>${S(pagado)}</b></div><div>Interés que falta<b>${S(intFalta)}</b></div><div>TEA<b>18.5 %</b></div></div><div class="sec" style="padding-top:2px">Calendario</div>${cal(2)}<div style="text-align:center;font-size:11.5px;color:#FF8A9B;padding:8px">Terminar el préstamo</div>`);
+const detB=ph(`<div class="nav2"><div class="cb">‹</div><div class="tt">Préstamo BCP</div><div class="ed">Editar</div></div><div class="cardx" style="padding:10px 12px"><div style="font-size:12.5px;font-weight:600">${PAG} de ${N} cuotas pagadas</div><div class="pg"><i style="width:${PAG/N*100}%"></i></div><div class="r" style="padding:8px 0 0;border:0"><span class="l">Debes</span><span class="v">${S(debes)}</span></div><div class="r" style="padding:6px 0 0;border:0"><span class="l">Interés que falta</span><span class="v">${S(intFalta)}</span></div></div><div class="sec">Estado</div>${box(`<div class="r"><span class="l">Próximo</span><span class="v">15 ene 2027</span></div><div class="r"><span class="l">Monto</span><span class="v">${S(cuota)}</span></div>`)}<div class="sec">Detalles</div>${box(`<div class="r"><span class="l">Cuenta</span><span class="v">BCP Ahorros</span></div><div class="r"><span class="l">Frecuencia</span><span class="v">Cada mes</span></div><div class="r"><span class="l">Categoría</span><span class="v">Préstamos</span></div>`)}<div class="sec">Próximos</div>${box(`<div class="r"><span class="l">15 ene 2027</span><span class="v">Pagar</span></div>`)}`);
+const bars=filas.map(f=>`<div style="height:100%"><i style="height:${f.cap/cuota*100}%;background:#7C79FF;opacity:${f.k<=PAG?.45:1}"></i><i style="height:${f.int/cuota*100}%;background:#FF2E93;opacity:${f.k<=PAG?.45:1}"></i></div>`).join("");
+const detC=ph(`<div class="nav2"><div class="cb">‹</div><div class="tt">Préstamo BCP</div><div class="ed">Editar</div></div><div class="sgc"><span class="on">Resumen</span><span>Calendario</span></div><div style="padding:4px 0 6px"><div class="ring" style="--p:${PAG/N*360}deg"><div><b>${PAG}/${N}</b>cuotas</div></div></div><div class="kp"><div>Debes<b>${S(debes)}</b></div><div>Próxima<b>15 ene</b></div><div>Cuota<b>${S(cuota)}</b></div></div><div class="sec">Qué pagas en cada cuota</div><div class="bars">${bars}</div><div class="legend"><span style="--c:#7C79FF">Capital</span><span style="--c:#FF2E93">Interés</span><span style="color:#77759A">Más tenue: pagadas</span></div><div class="nx" style="margin-top:10px"><div class="b" style="margin:0"><span>Pagar la cuota 9</span><span class="g">Terminar el préstamo</span></div></div>`);
+O[3]=[
+ {k:"A",t:"Cuánto debes arriba y la próxima cuota a mano",rec:1,ph:detA,d:"Cabecera con «Debes» en grande y la barra de avance. Debajo, una tarjeta con la próxima cuota y «Ya lo pagué / Saltar este mes». Siguen tres cifras (pagado, interés que falta, TEA) y el calendario con las pagadas en gris con ✓. Al pie, «Terminar el préstamo». Monto, cuenta y cuota del banco, en «Editar».",p:["Se nota que es un préstamo, no un recurrente","Lo que se mira cada mes (cuánto debo, cuándo pago) está sin desplazar","Reusa las acciones de hoy: «Ya lo pagué», «Saltar este mes» y «Pagar ahora»"],c:["Pantalla nueva: el detalle de recurrente ya no sirve para préstamos","«Terminar el préstamo» es lógica nueva"],x:"M"},
+ {k:"B",t:"El detalle de hoy, con el préstamo arriba",ph:detB,d:"Se queda la pantalla de un recurrente. Solo sube la tarjeta del préstamo (avance, debes, interés que falta) al primer lugar y se quita lo que no aplica, como la frecuencia editable.",p:["Lo más barato","Sin pantalla nueva que mantener"],c:["Se sigue pareciendo a un recurrente: es lo que no quieres","No suma «Terminar el préstamo» ni la próxima cuota destacada"],x:"S"},
+ {k:"C",t:"Resumen y Calendario en dos pestañas",ph:detC,d:"Una pantalla con dos pestañas internas. «Resumen»: anillo de avance, cifras y una gráfica de cuánto de cada cuota es capital y cuánto interés. «Calendario»: las 24 cuotas con su capital, interés y saldo.",p:["La que más enseña: se ve cómo baja el interés","El calendario completo tiene su propio sitio"],c:["La próxima cuota queda menos a mano","Más trabajo: gráfica nueva, con su lectura para VoiceOver","Pestañas dentro de una pantalla empujada: un nivel más"],x:"L"}];
+
+/* --- render opciones --- */
+const opt=o=>`<div class="opt${o.rec?" rec":""}"><h3>${o.k} · ${esc(o.t)} ${o.rec?'<span class="pill g">Recomendada</span>':""}</h3><div class="phone">${o.ph}</div><div class="pc"><p style="margin:0 0 6px">${esc(o.d)}</p><div class="k">A favor</div><ul class="t">${o.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">En contra</div><ul class="t">${o.c.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">Trabajo: ${o.x}</div></div></div>`;
+[1,2,3].forEach(n=>{$("#o"+n).innerHTML=O[n].map(opt).join("");});
+
+/* --- campos del punto 2 --- */
+const CAMPOS=[["monto","Monto financiado","Lo que te prestó el banco. Ya existe."],["tea","TEA","Con «Sin intereses» para un préstamo a 0 %. Ya existe."],["cuotas","Número de cuotas","De 1 a 360. Ya existe."],["dia","Día de pago","Nuevo como pregunta propia: «Pagas cada cuota el día 15». Hoy sale del día del primer vencimiento."],["primera","Primera cuota","El mes de la primera cuota. Si es pasado, Yala pregunta cuántas llevas pagadas."],["pagadas","Ya llevo pagadas","Para un préstamo ya empezado. Esas cuotas no se registran como gastos: no duplica tu historial."],["cuenta","Pagas desde","La cuenta de cada cuota. Su moneda propone la del préstamo."],["desembolso","Desembolso","Nuevo y opcional: la fecha en que te llegó el dinero. Por defecto no registra un ingreso, para no contarlo dos veces si ya lo tienes."]];
+let campo="dia";
+const drawCampo=()=>{$("#seg2").innerHTML=CAMPOS.map(c=>`<button type="button" aria-pressed="${c[0]===campo}" data-c="${c[0]}">${c[1]}</button>`).join("")+`<p class="small" style="flex-basis:100%;margin:6px 0 0">${esc(CAMPOS.find(c=>c[0]===campo)[2])}</p>`;document.querySelector("#o2 .opt:nth-child(2) .phone").innerHTML=formB(campo);};
+$("#seg2").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;campo=b.dataset.c;drawCampo();});
+drawCampo();
+
+/* --- hoy --- */
+const HOY=[["01-planificados-sin-prestamo","Planificados, arriba","La sección «Préstamos» con «Agregar préstamo», encima de los segmentos."],["04-planificados-con-prestamo","Con un préstamo","El préstamo arriba, con su avance."],["05-planificados-lista","Y otra vez en la lista","La misma cuota en «Por pagar», con «Cuota 1 de 24»."],["03-formulario-lleno","Formulario aparte","«Préstamo del banco», distinto de «Nuevo pago planificado»."],["11-asistente-tipo","Nuevo pago planificado","Los seis tipos del asistente: ninguno es préstamo."],["12-formulario-recurrente","«Usar formulario»","Gasto/Ingreso arriba; nada de préstamo."],["07-detalle-1","Detalle, al abrir","El de un recurrente: «Ya lo pagué», fechas y «Pausar este pago»; el préstamo, debajo."],["08-detalle-2","Detalle, más abajo","El avance y las 24 cuotas de corrido."]];
+$("#shots-hoy").innerHTML=HOY.map(h=>`<figure><img class="shot" src="img/${h[0]}.jpg" alt="Hoy: ${esc(h[1])}. ${esc(h[2])}" width="230" height="500"><figcaption><b>${esc(h[1])}</b>: ${esc(h[2])}</figcaption></figure>`).join("");
+
+/* --- portada y casos --- */
+$("#ph-hero").innerHTML=o1A;
+$("#sum").innerHTML=[["1","Dónde vive","una fila más en Recurrentes y Todos, con etiqueta y avance; sin sección arriba."],["2","Formulario","la tarjeta «Préstamo del banco» en el primer paso; en el formulario, «Es un préstamo»."],["3","Pantalla","«Debes» en grande, la próxima cuota a mano, el calendario y «Terminar el préstamo»."]].map(r=>`<div><b>${r[0]} · ${r[1]}</b>: ${r[2]}</div>`).join("");
+$("#ph-usd").innerHTML=ph(`${top()}${tabs("Recurrentes")}${hero()}<div class="sec">Por pagar</div>${box(`<div class="prow">${lg("BBVA","#004481")}<div class="n"><b>Préstamo auto<span class="bd">Préstamo</span></b><span>20 ene · Cuota 13 de 48 · Debes US$ 9,412.30</span><div class="pg"><i style="width:25%"></i></div></div><div class="a">-US$ 362.10<br><span style="font-size:10.5px;color:#8F8DAB;font-weight:500">≈ S/ 1,358</span></div></div>`+pago("☀","#E2A400","Luz del Sur","18 dic · Cada mes","-S/ 120.00"))}`);
+$("#ph-ax").innerHTML=ph(`<div class="nav2"><div class="cb">‹</div><div class="cb">+</div></div><div class="sec" style="font-size:15px">Por pagar</div>${box(`<div class="prow" style="flex-wrap:wrap">${lg("BCP","#0F4C9C")}<div class="n" style="font-size:16px"><b style="font-size:17px">Préstamo BCP</b><span class="bd" style="font-size:13px;margin:4px 0 0">Préstamo</span><span style="font-size:15px">15 ene · Cuota 9 de 24</span><span style="font-size:15px">Debes ${S(debes)}</span><div class="pg"><i style="width:33%"></i></div><div style="font-weight:700;font-size:17px;margin-top:6px">-${S(cuota)}</div></div></div>`)}`,"ax");
+const CASES=[
+ ["Préstamo en otra moneda","La moneda del préstamo se elige junto al monto, como en cualquier pago planificado. Si la cuenta es en soles y el préstamo en dólares, la fila y el detalle dicen la cuota en USD y lo aproximado en soles («≈»). La cuota se convierte al pagarla, como hoy."],
+ ["Préstamo ya empezado","Si la primera cuota es pasada, Yala pregunta «¿Cuántas cuotas llevas pagadas?» y propone las que tocan por fecha. Esas cuotas cuentan para el avance, pero no se registran como gastos, para no duplicar tu historial."],
+ ["Los que ya creaste","Ninguna migración: ya son pagos recurrentes con sus datos de préstamo. Solo cambian de sitio (punto 1) y de pantalla (punto 3)."],
+ ["Editar después","«Editar» abre el formulario con «Es un préstamo» encendido. Cambiar el monto, la TEA, las cuotas o la fecha recalcula el calendario. Un préstamo terminado no se reactiva por cambiarle el nombre, como hoy. Apagar «Es un préstamo» lo deja como recurrente normal, con su historial; antes, Yala pregunta."],
+ ["Panel y flujo de caja","Sin cambios: cada cuota sigue siendo un pago planificado mensual. Entra en «Te falta pagar», en los próximos pagos del Panel y en lo estimado del flujo de caja. Al pagar la última, el pago se apaga y deja de proyectarse."],
+ ["Solo gastos","El préstamo es un gasto, así que la tarjeta y la fila «Es un préstamo» siguen ahí aunque no exista el selector Gasto/Ingreso. Por eso la opción C del punto 2 falla."],
+ ["Texto grande y VoiceOver","La fila se lee «Préstamo BCP, préstamo, cuota 9 de 24, debes S/ 6,…, 494.88». A tamaños de accesibilidad, el importe baja a su propia línea. La barra de avance no se lee aparte: ya lo dice el texto. La tarjeta del asistente se lee «Préstamo del banco, botón»."]];
+$("#cases").innerHTML=CASES.map(c=>`<div class="case"><h3>${esc(c[0])}</h3><p class="small" style="margin:0">${esc(c[1])}</p></div>`).join("");
+
+/* --- elegir --- */
+const DEC=[{id:"p1",t:"1 · Dónde vive"},{id:"p2",t:"2 · Formulario"},{id:"p3",t:"3 · Pantalla"}];
+const elec={};
+$("#dec").innerHTML=DEC.map((d,n)=>`<div class="dc"><h3>${d.t}</h3><div class="ch">${O[n+1].map(o=>`<label class="r"><input type="radio" name="r-${d.id}" value="${o.k}"> ${o.k} · ${esc(o.t)}${o.rec?" (recomendada)":""}</label>`).join("")}</div><textarea id="n-${d.id}" maxlength="600" placeholder="Nota (opcional)" aria-label="Nota para ${d.t}"></textarea></div>`).join("");
+const setRadio=(id,k)=>{const r=document.querySelector(`input[name="r-${id}"][value="${k}"]`);if(r){r.checked=true;elec[id]=k;}};
+document.querySelectorAll('#dec input[type=radio]').forEach(r=>r.onchange=()=>{elec[r.name.slice(2)]=r.value;});
+let db=null;
+const stat=t=>{$("#st").textContent=t;};
+$("#allrec").onclick=()=>{DEC.forEach((d,n)=>setRadio(d.id,O[n+1].find(o=>o.rec).k));stat("Marcado lo recomendado. Falta guardar.");};
+$("#save").onclick=async()=>{
+ if(!db){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const ids=DEC.filter(d=>elec[d.id]);if(!ids.length){stat("Elige al menos una opción.");return;}
+ stat("Guardando…");let ok=0;
+ for(const d of ids){try{await db.doc("decisiones/"+d.id).set({opcion:elec[d.id],nota:($("#n-"+d.id).value||"").slice(0,600),cuando:new Date().toISOString()});ok++;}catch(e){}}
+ stat(ok===ids.length?`Guardado: ${ok} de ${DEC.length}. Frank lo lee desde aquí.`:ok?`Se guardaron ${ok} de ${ids.length}. Vuelve a intentar.`:"No se pudo guardar. Solo el dueño puede guardar la elección.");
+};
+if(!(window.claude&&window.claude.use)){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");}
+else{
+ const tm=setTimeout(()=>stat("No se pudo leer lo guardado; puedes guardar igual."),10000);
+ window.claude.use("db").then(d=>{db=d;if(!db){clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+  db.collection("decisiones").get().then(q=>{clearTimeout(tm);let n=0;q.docs.forEach(s=>{const v=s.data();if(!DEC.some(x=>x.id===s.id))return;if(v.opcion){setRadio(s.id,String(v.opcion));n++;}const ta=$("#n-"+s.id);if(ta)ta.value=String(v.nota||"");});stat(n?`Ya hay ${n} elecciones guardadas. Puedes cambiarlas.`:"Aún no hay nada guardado.");}).catch(()=>{clearTimeout(tm);stat("No se pudo leer lo guardado; puedes guardar igual.");});
+ }).catch(()=>{clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");});
+}
+}
+</script>
+</body>
+</html>
