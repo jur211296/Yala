@@ -1,0 +1,37 @@
+/* Compras en cuotas con intereses (card YAL-400). Tabla propia. */
+
+/* Título del selector bajo «Con intereses»: con qué dato se calcula el interés. */
+"interesCuotas.editor.desde" = "Wat heb je bij de hand?";
+
+/* Opción del selector: la tasa efectiva anual. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeTEA" = "Rente";
+
+/* Opción del selector: la cuota de cada mes que cobra el banco. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeCuota" = "Termijn van de bank";
+
+/* Rótulo del campo de la cuota de cada mes. */
+"interesCuotas.editor.cuota" = "Maandtermijn";
+
+/* Debajo del campo de la cuota: qué cuota escribir. */
+"interesCuotas.editor.cuotaFooter" = "Die op je afschrift, inclusief rente. Yala berekent de rente daaruit.";
+
+/* Debajo del campo de la cuota: la TEA que sale de esa cuota (%@ = «45.2 %»). */
+"interesCuotas.editor.cuotaEquivale" = "Dat is een jaarlijkse rente van %@.";
+
+/* La cuota escrita es la compra repartida en partes iguales: no hay intereses. */
+"interesCuotas.editor.cuotaSinIntereses" = "Deze termijn heeft geen rente: het is de aankoop in gelijke delen.";
+
+/* La cuota escrita no paga la compra en esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaNoAlcanza" = "Deze termijn is niet genoeg om de aankoop in %d termijnen te betalen.";
+
+/* La cuota escrita es demasiado alta para esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaMuyAlta" = "Deze termijn is te hoog voor %d termijnen: controleer het bedrag en de termijn.";
+
+/* Falta el monto de la compra para calcular el interés con la cuota. */
+"interesCuotas.editor.cuotaSinMonto" = "Vul het bedrag van de aankoop in om de rente te berekenen.";
+
+/* Pie del resumen con intereses: qué hace Yala con el interés de cada cuota. */
+"interesCuotas.editor.seApunta" = "Op elke afschriftdatum noteert Yala de rente van de termijn als uitgave van je kaart. Je ziet die in Boekingen.";
+
+/* Nota del gasto de interés que Yala apunta solo (%1$@ = la compra, %2$d = número de cuota, %3$d = total de cuotas). */
+"interesCuotas.nota" = "Rente · %1$@, termijn %2$d van %3$d";

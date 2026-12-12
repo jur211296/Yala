@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Pagada";
 "cuotas.detail.thisMonth" = "Este mes";
 "cuotas.detail.upcoming" = "Por venir";
-"cuotas.detail.interestNote" = "El interés de cada cuota lo cobra el banco en tu resumen: anotalo cuando llegue.";
+"cuotas.detail.interestNote" = "Cada cierre, Yala anota el interés de la cuota como un gasto de tu tarjeta: lo ves en Registros.";
 "cuotas.detail.edit" = "Editar";
 "cuotas.detail.remove" = "Quitar las cuotas";
 "cuotas.detail.removeTitle" = "¿Quitar las cuotas?";

@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Payée";
 "cuotas.detail.thisMonth" = "Ce mois-ci";
 "cuotas.detail.upcoming" = "À venir";
-"cuotas.detail.interestNote" = "La banque prélève les intérêts de chaque mensualité sur ton relevé : note-les quand ils arrivent.";
+"cuotas.detail.interestNote" = "À chaque date d'arrêté, Yala enregistre les intérêts de la mensualité comme une dépense de ta carte : tu les vois dans Enregistrements.";
 "cuotas.detail.edit" = "Modifier";
 "cuotas.detail.remove" = "Retirer les mensualités";
 "cuotas.detail.removeTitle" = "Retirer les mensualités ?";

@@ -9,6 +9,8 @@
 //    único punto por el que pasa lo gastado de un presupuesto (Planificación, Panel, alertas y widget).
 //  · «interes»: el interés que «Registrar interés» apuntó. No se reparte entre las metas como lo que entra: se reparte
 //    por lo que cada meta tiene en la cuenta (`MetasCalculo.repartoDeInteres`).
+//  · «cuotaInteres:<ms>:<k>»: no es de metas. Es el interés de la cuota k de una compra en cuotas, que Yala apunta solo
+//    el día del corte (card YAL-400); lo lee y lo escribe `InteresCuotasLogic`. Los dos de arriba no lo confunden.
 //
 
 import Foundation

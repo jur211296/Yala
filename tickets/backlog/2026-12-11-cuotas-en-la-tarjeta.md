@@ -112,6 +112,9 @@ El banco cobra capital + interés en cada cuota; la deuda de Yala solo tiene el 
 con interés, la deuda de Yala baja de más. Opciones para decidir: (a) apuntar el interés de cada cuota como un gasto de
 la tarjeta el día del corte (automático, se ve en Registros); (b) sumarlo solo a «Pagas en el corte» sin moverlo a la
 deuda (descuadra la deuda cada mes que se paga). Recomendado: (a). Jürgen no tiene compras con intereses hoy.
+- **Hecho el 12-dic-2026 (card YAL-400), con la opción a:** cada corte, el interés de la cuota se apunta solo como un
+  gasto de la tarjeta el día del corte («Interés · Laptop, cuota 3 de 12»), sin duplicarse ni apuntar cortes futuros;
+  «Con intereses» acepta la TEA o la cuota del banco. Nota de cierre: `tickets/done/2026-12-11-cuotas-con-intereses.md`.
 
 ### 6 · Fuera de alcance
 

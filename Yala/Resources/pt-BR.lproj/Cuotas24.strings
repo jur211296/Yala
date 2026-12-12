@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Paga";
 "cuotas.detail.thisMonth" = "Este mês";
 "cuotas.detail.upcoming" = "A vencer";
-"cuotas.detail.interestNote" = "O banco cobra os juros de cada parcela na sua fatura: anote quando chegar.";
+"cuotas.detail.interestNote" = "A cada fechamento, o Yala lança os juros da parcela como um gasto do seu cartão: você vê em Registros.";
 "cuotas.detail.edit" = "Editar";
 "cuotas.detail.remove" = "Remover as parcelas";
 "cuotas.detail.removeTitle" = "Remover as parcelas?";

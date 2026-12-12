@@ -87,7 +87,7 @@ enum CompraEnCuotasService {
     static func aplicar(_ item: TransactionItem, cuotas: Int, tea: Double, primerPago: Date,
                         context: ModelContext, calendar: Calendar = .current) -> Bool {
         escribir(item, cuotas: cuotas, tea: tea, primerPago: primerPago, calendar: calendar)
-        return guardar(context)
+        return guardar(context, compra: item)
     }
 
     /// Devuelve la compra a un gasto normal de la tarjeta.
@@ -96,7 +96,7 @@ enum CompraEnCuotasService {
         item.installmentCount = nil
         item.installmentAnnualRate = nil
         item.installmentFirstDueDate = nil
-        return guardar(context)
+        return guardar(context, compra: item)
     }
 
     /// Crea la compra desde el chip: un gasto de la tarjeta en la fecha de la compra, entero, con sus cuotas.
@@ -121,7 +121,7 @@ enum CompraEnCuotasService {
         item.isExchangeRateProvisional = !outcome.quality.isExact
         escribir(item, cuotas: cuotas, tea: tea, primerPago: primerPago, calendar: calendar)
         context.insert(item)
-        return guardar(context) ? item : nil
+        return guardar(context, compra: item) ? item : nil
     }
 
     // MARK: - Cuotas elegidas antes de guardar (chip del registro, 3B y 2A del 11-dic-2026)
@@ -189,7 +189,7 @@ enum CompraEnCuotasService {
             return quitar(item, context: context)
         case .poner(let elegidas):
             escribir(elegidas, en: item, yaGuardada: yaGuardada)
-            return guardar(context)
+            return guardar(context, compra: item)
         }
     }
 
@@ -200,9 +200,11 @@ enum CompraEnCuotasService {
         item.installmentFirstDueDate = calendar.startOfDay(for: primerPago)
     }
 
-    private static func guardar(_ context: ModelContext) -> Bool {
+    private static func guardar(_ context: ModelContext, compra: TransactionItem) -> Bool {
         do {
             try context.save()
+            // Los intereses de cada corte (card YAL-400): otra TEA, otras cuotas o quitarlas cambian los que tocan.
+            InteresCuotasService.reconciliar(context: context, avisa: false, recienGuardada: compra)
             WidgetDataCache.updateCache(context: context)
             SessionState.shared.incrementDataVersion()
             CreditCardReminderScheduler.shared.requestReplan()

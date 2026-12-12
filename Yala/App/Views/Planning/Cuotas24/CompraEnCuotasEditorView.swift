@@ -44,6 +44,9 @@ struct CompraEnCuotasEditorView: View {
         let onListo: (CuotasElegidas?) -> Void
     }
 
+    /// Con qué dato se calcula el interés.
+    enum InteresDesde: Hashable { case tea, cuota }
+
     let modo: Modo
     var onSaved: () -> Void = {}
     /// Ventas en cuotas 2.4: en el alta compartida («＋ Compra o venta en cuotas»), el «Compré | Vendí» de arriba.
@@ -67,6 +70,10 @@ struct CompraEnCuotasEditorView: View {
     @State private var cuotas = 6
     @State private var conIntereses = false
     @State private var teaTexto = ""
+    /// Con intereses (card YAL-400): la persona escribe la TEA o la cuota que cobra el banco; con la cuota, Yala deriva la
+    /// TEA (`InteresCuotasLogic.teaDesdeCuota`) y guarda la TEA.
+    @State private var interesDesde: InteresDesde = .tea
+    @State private var cuotaBancoTexto = ""
     @State private var mesesDeGracia = 0
     @State private var errorMessage: String?
     @State private var cargado = false
@@ -241,16 +248,38 @@ struct CompraEnCuotasEditorView: View {
             Toggle(Cuotas24Text.editorWithInterest, isOn: $conIntereses)
                 .accessibilityIdentifier("cuotas_editor_with_interest")
             if conIntereses {
+                interesDesdePicker
                 // El pie de la TEA va en su fila, no en el de la sección: ese es siempre la frase del corte (4A).
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    TextField(Cuotas24Text.editorRate, text: $teaTexto, prompt: Text(Cuotas24Text.editorRate))
-                        .amountKeyboard()
-                        .accessibilityIdentifier("cuotas_editor_rate")
-                    Text(Cuotas24Text.editorRateFooter)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(Color(uiColor: .secondaryLabel))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("cuotas_editor_rate_footer")
+                switch interesDesde {
+                case .tea:
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        TextField(Cuotas24Text.editorRate, text: $teaTexto, prompt: Text(Cuotas24Text.editorRate))
+                            .amountKeyboard()
+                            .accessibilityIdentifier("cuotas_editor_rate")
+                        Text(Cuotas24Text.editorRateFooter)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(Color(uiColor: .secondaryLabel))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("cuotas_editor_rate_footer")
+                    }
+                case .cuota:
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        TextField(InteresCuotasText.cuota, text: $cuotaBancoTexto,
+                                  prompt: Text(InteresCuotasText.cuota))
+                            .amountKeyboard()
+                            .accessibilityIdentifier("cuotas_editor_bank_installment")
+                        Text(InteresCuotasText.cuotaFooter)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(Color(uiColor: .secondaryLabel))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let frase = fraseDeLaCuota {
+                            Text(frase.texto)
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(frase.esError ? Color.hotPink : Color(uiColor: .secondaryLabel))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("cuotas_editor_bank_installment_result")
+                        }
+                    }
                 }
             }
             // El selector dice la fecha del pago («5 feb 2027»), no solo el mes (decisión 4A de Jürgen, 11-dic-2026).
@@ -296,6 +325,28 @@ struct CompraEnCuotasEditorView: View {
         .accessibilityIdentifier("cuotas_editor_first_payment")
     }
 
+    /// «TEA | Cuota del banco»: con qué dato se calcula el interés. Segmentado lleva su nombre aparte (un segmentado no
+    /// pasa su título a VoiceOver); con texto de accesibilidad, menú, que no corta las etiquetas.
+    @ViewBuilder
+    private var interesDesdePicker: some View {
+        let picker = Picker(InteresCuotasText.desde, selection: $interesDesde) {
+            Text(InteresCuotasText.desdeTEA).tag(InteresDesde.tea)
+            Text(InteresCuotasText.desdeCuota).tag(InteresDesde.cuota)
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            picker
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("cuotas_editor_interest_source")
+                .onChange(of: interesDesde) { _, nuevo in llevarElDato(a: nuevo) }
+        } else {
+            picker
+                .pickerStyle(.segmented)
+                .accessibilityLabel(InteresCuotasText.desde)
+                .accessibilityIdentifier("cuotas_editor_interest_source")
+                .onChange(of: interesDesde) { _, nuevo in llevarElDato(a: nuevo) }
+        }
+    }
+
     private var primeraCuotaFooter: some View {
         let frase = primeraCuota(gracia: mesesDeGracia).frase
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -328,6 +379,10 @@ struct CompraEnCuotasEditorView: View {
                         Text(Cuotas24Text.editorLastAbsorbs(dinero(ultima)))
                     }
                     Text(Cuotas24Text.editorCountsWhole)
+                    if plan.interesTotal > 0 {
+                        Text(InteresCuotasText.seApunta)
+                            .accessibilityIdentifier("cuotas_editor_interest_posted_note")
+                    }
                 }
             }
         }
@@ -368,8 +423,57 @@ struct CompraEnCuotasEditorView: View {
 
     private var tea: Double {
         guard conIntereses else { return 0 }
-        let pct = AmountInputHelper.parseDecimal(teaTexto)
-        return pct.isFinite && pct > 0 ? pct / 100 : 0
+        switch interesDesde {
+        case .tea:
+            let pct = AmountInputHelper.parseDecimal(teaTexto)
+            return pct.isFinite && pct > 0 ? pct / 100 : 0
+        case .cuota:
+            if case .tea(let derivada) = desdeCuota { return derivada }
+            return 0
+        }
+    }
+
+    /// Lo que da la cuota escrita: la TEA, «sin intereses» o por qué no sirve.
+    private var desdeCuota: InteresCuotasLogic.DesdeCuota {
+        InteresCuotasLogic.teaDesdeCuota(monto: monto, cuota: abs(AmountInputHelper.parseDecimal(cuotaBancoTexto)),
+                                         cuotas: cuotas)
+    }
+
+    /// Con «Cuota del banco», la cuota escrita no deja calcular el interés: no se puede guardar.
+    private var cuotaDelBancoNoSirve: Bool {
+        guard conIntereses, interesDesde == .cuota else { return false }
+        switch desdeCuota {
+        case .tea, .sinIntereses: return false
+        case .noAlcanza, .muyAlta, .faltanDatos: return true
+        }
+    }
+
+    /// La frase bajo la cuota del banco: la TEA que sale, o por qué no sale. Sin cuota escrita, nada.
+    private var fraseDeLaCuota: (texto: String, esError: Bool)? {
+        let cuota = abs(AmountInputHelper.parseDecimal(cuotaBancoTexto))
+        guard cuota.isFinite, cuota > 0 else { return nil }
+        switch desdeCuota {
+        case .tea(let derivada): return (InteresCuotasText.cuotaEquivale(Cuotas24Text.percent(derivada)), false)
+        case .sinIntereses: return (InteresCuotasText.cuotaSinIntereses, false)
+        case .noAlcanza: return (InteresCuotasText.cuotaNoAlcanza(cuotas), true)
+        case .muyAlta: return (InteresCuotasText.cuotaMuyAlta(cuotas), true)
+        case .faltanDatos: return (InteresCuotasText.cuotaSinMonto, true)
+        }
+    }
+
+    /// Al cambiar de TEA a cuota (o al revés), el dato que ya estaba se pasa al otro campo si el otro está vacío.
+    private func llevarElDato(a nuevo: InteresDesde) {
+        switch nuevo {
+        case .cuota:
+            let teaEscrita = AmountInputHelper.parseDecimal(teaTexto)
+            guard cuotaBancoTexto.trimmingCharacters(in: .whitespaces).isEmpty, teaEscrita.isFinite, teaEscrita > 0,
+                  let plan = CuotasCalculo.plan(monto: monto, tea: teaEscrita / 100, cuotas: cuotas) else { return }
+            cuotaBancoTexto = MontoEditableLocal.texto(plan.cuota)
+        case .tea:
+            guard teaTexto.trimmingCharacters(in: .whitespaces).isEmpty,
+                  case .tea(let derivada) = desdeCuota else { return }
+            teaTexto = MontoEditableLocal.texto(derivada * 100)
+        }
     }
 
     private var planActual: CuotasCalculo.Plan? {
@@ -378,6 +482,7 @@ struct CompraEnCuotasEditorView: View {
     }
 
     private var puedeGuardar: Bool {
+        if cuotaDelBancoNoSirve { return false }
         // Antes de guardar el monto puede faltar todavía: las cuotas se eligen igual y el resumen sale cuando lo haya.
         if case .previa = modo { return true }
         guard planActual != nil else { return false }
