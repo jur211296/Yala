@@ -2789,6 +2789,31 @@
 "scheduled.associate.candidatesHeader" = "Wydatki z podobnej daty";
 "scheduled.associate.already" = "Ten wydatek jest już powiązany";
 "scheduled.advance" = "Zapłać teraz";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Koniec: %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Następna rata · %1$d z %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · z %2$@";
+"prestamoPantalla.figure.paid" = "Zapłacono";
+"prestamoPantalla.figure.tea" = "RRSO";
+"prestamoPantalla.figure.principal" = "Kwota";
+"prestamoPantalla.figure.count" = "Raty";
+"prestamoPantalla.seeAll %d" = "Zobacz wszystkie raty (%d)";
+"prestamoPantalla.row.title %1$d %2$@" = "Rata %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Zapłacona";
+"prestamoPantalla.row.next" = "Następna";
+"prestamoPantalla.finish" = "Spłać pożyczkę";
+"prestamoPantalla.finish.help" = "Płacisz dziś wszystko, co jesteś winien, i pożyczka jest zakończona.";
+"prestamoPantalla.finish.alert.title" = "Spłacić pożyczkę?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala zapisuje dziś wydatek %1$@ na to, co jesteś winien, i wyłącza pożyczkę. Oszczędzasz %2$@ odsetek.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala zapisuje dziś wydatek %@ na to, co jesteś winien, i wyłącza pożyczkę.";
+"prestamoPantalla.finish.confirm" = "Spłać";
+"prestamoPantalla.finish.note %@" = "Ostatnia płatność · %@";
+"prestamoPantalla.finish.error" = "Nie udało się spłacić pożyczki. Spróbuj ponownie.";
+"prestamoPantalla.finished.title" = "Pożyczka spłacona";
+"prestamoPantalla.finished.date %@" = "Spłacona: %@";
+"prestamoPantalla.all.title" = "Wszystkie raty";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "Zapłacono %1$d z %2$d rat. Koniec: %3$@.";
 "scheduled.view.record" = "Zobacz wpis";
 
 // MARK: - Siri Shortcuts

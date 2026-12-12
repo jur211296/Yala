@@ -2787,6 +2787,31 @@
 "scheduled.associate.candidatesHeader" = "Spese vicine";
 "scheduled.associate.already" = "Questa spesa è già collegata";
 "scheduled.advance" = "Paga ora";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Finisce a %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Prossima rata · %1$d di %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · da %2$@";
+"prestamoPantalla.figure.paid" = "Pagato";
+"prestamoPantalla.figure.tea" = "TAEG";
+"prestamoPantalla.figure.principal" = "Importo";
+"prestamoPantalla.figure.count" = "Rate";
+"prestamoPantalla.seeAll %d" = "Vedi tutte le %d rate";
+"prestamoPantalla.row.title %1$d %2$@" = "Rata %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Pagata";
+"prestamoPantalla.row.next" = "Prossima";
+"prestamoPantalla.finish" = "Estingui il prestito";
+"prestamoPantalla.finish.help" = "Paghi oggi tutto quello che devi e il prestito è concluso.";
+"prestamoPantalla.finish.alert.title" = "Estinguere il prestito?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala registra oggi una spesa di %1$@ per quello che devi e disattiva il prestito. Risparmi %2$@ di interessi.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala registra oggi una spesa di %@ per quello che devi e disattiva il prestito.";
+"prestamoPantalla.finish.confirm" = "Estingui";
+"prestamoPantalla.finish.note %@" = "Pagamento finale · %@";
+"prestamoPantalla.finish.error" = "Non è stato possibile estinguere il prestito. Riprova.";
+"prestamoPantalla.finished.title" = "Prestito estinto";
+"prestamoPantalla.finished.date %@" = "Estinto a %@";
+"prestamoPantalla.all.title" = "Tutte le rate";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%1$d di %2$d rate pagate. Finisce a %3$@.";
 "scheduled.view.record" = "Vedi registrazione";
 
 // MARK: - Siri Shortcuts

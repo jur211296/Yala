@@ -2786,6 +2786,31 @@
 "scheduled.associate.candidatesHeader" = "Dépenses proches";
 "scheduled.associate.already" = "Cette dépense est déjà liée";
 "scheduled.advance" = "Payer maintenant";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Se termine en %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Prochaine échéance · %1$d sur %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · depuis %2$@";
+"prestamoPantalla.figure.paid" = "Payé";
+"prestamoPantalla.figure.tea" = "TAEG";
+"prestamoPantalla.figure.principal" = "Montant";
+"prestamoPantalla.figure.count" = "Échéances";
+"prestamoPantalla.seeAll %d" = "Voir les %d échéances";
+"prestamoPantalla.row.title %1$d %2$@" = "Échéance %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Payée";
+"prestamoPantalla.row.next" = "Prochaine";
+"prestamoPantalla.finish" = "Solder le prêt";
+"prestamoPantalla.finish.help" = "Tu paies aujourd'hui tout ce que tu dois et le prêt est terminé.";
+"prestamoPantalla.finish.alert.title" = "Solder le prêt ?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala enregistre aujourd'hui une dépense de %1$@ pour ce que tu dois et désactive le prêt. Tu économises %2$@ d'intérêts.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala enregistre aujourd'hui une dépense de %@ pour ce que tu dois et désactive le prêt.";
+"prestamoPantalla.finish.confirm" = "Solder";
+"prestamoPantalla.finish.note %@" = "Paiement final · %@";
+"prestamoPantalla.finish.error" = "Impossible de solder le prêt. Réessaie.";
+"prestamoPantalla.finished.title" = "Prêt soldé";
+"prestamoPantalla.finished.date %@" = "Soldé en %@";
+"prestamoPantalla.all.title" = "Toutes les échéances";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%1$d échéances payées sur %2$d. Se termine en %3$@.";
 "scheduled.view.record" = "Voir le registre";
 
 // MARK: - Siri Shortcuts

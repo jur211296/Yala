@@ -2488,6 +2488,31 @@
 "report.title" = "Relatórios financeiros";
 "report.uncategorized" = "Sem categoria";
 "scheduled.advance" = "Pagar agora";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Termina em %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Próxima prestação · %1$d de %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · da %2$@";
+"prestamoPantalla.figure.paid" = "Pago";
+"prestamoPantalla.figure.tea" = "TAEG";
+"prestamoPantalla.figure.principal" = "Montante";
+"prestamoPantalla.figure.count" = "Prestações";
+"prestamoPantalla.seeAll %d" = "Ver as %d prestações";
+"prestamoPantalla.row.title %1$d %2$@" = "Prestação %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Paga";
+"prestamoPantalla.row.next" = "Próxima";
+"prestamoPantalla.finish" = "Liquidar o empréstimo";
+"prestamoPantalla.finish.help" = "Pagas hoje tudo o que deves e o empréstimo fica liquidado.";
+"prestamoPantalla.finish.alert.title" = "Liquidar o empréstimo?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "O Yala regista hoje uma despesa de %1$@ pelo que deves e desliga o empréstimo. Poupas %2$@ de juros.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "O Yala regista hoje uma despesa de %@ pelo que deves e desliga o empréstimo.";
+"prestamoPantalla.finish.confirm" = "Liquidar";
+"prestamoPantalla.finish.note %@" = "Pagamento final · %@";
+"prestamoPantalla.finish.error" = "Não foi possível liquidar o empréstimo. Tenta novamente.";
+"prestamoPantalla.finished.title" = "Empréstimo liquidado";
+"prestamoPantalla.finished.date %@" = "Liquidaste em %@";
+"prestamoPantalla.all.title" = "Todas as prestações";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%1$d de %2$d prestações pagas. Termina em %3$@.";
 "scheduled.associate.already" = "Esta despesa já está vinculada";
 "scheduled.associate.candidatesHeader" = "Despesas próximas";
 "scheduled.associate.confirm" = "Vincular esta despesa ao pagamento agendado?";

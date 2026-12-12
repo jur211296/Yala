@@ -2789,6 +2789,31 @@
 "scheduled.associate.candidatesHeader" = "近期支出";
 "scheduled.associate.already" = "此支出已关联";
 "scheduled.advance" = "立即支付";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "%@还清";
+"prestamoPantalla.next.title %1$d %2$d" = "下一期 · 第%1$d/%2$d期";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · 从%2$@";
+"prestamoPantalla.figure.paid" = "已还";
+"prestamoPantalla.figure.tea" = "年利率";
+"prestamoPantalla.figure.principal" = "借款金额";
+"prestamoPantalla.figure.count" = "期数";
+"prestamoPantalla.seeAll %d" = "查看全部%d期";
+"prestamoPantalla.row.title %1$d %2$@" = "第%1$d期 · %2$@";
+"prestamoPantalla.row.paid" = "已还";
+"prestamoPantalla.row.next" = "下一期";
+"prestamoPantalla.finish" = "提前还清贷款";
+"prestamoPantalla.finish.help" = "今天一次付清所欠金额，贷款随即结束。";
+"prestamoPantalla.finish.alert.title" = "提前还清贷款？";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala 今天记录一笔 %1$@ 的支出用于还清欠款，并关闭这笔贷款。可省下 %2$@ 利息。";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala 今天记录一笔 %@ 的支出用于还清欠款，并关闭这笔贷款。";
+"prestamoPantalla.finish.confirm" = "还清";
+"prestamoPantalla.finish.note %@" = "最后一笔还款 · %@";
+"prestamoPantalla.finish.error" = "无法还清贷款，请重试。";
+"prestamoPantalla.finished.title" = "贷款已还清";
+"prestamoPantalla.finished.date %@" = "于%@还清";
+"prestamoPantalla.all.title" = "全部分期";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "已还%1$d/%2$d期。%3$@还清。";
 "scheduled.view.record" = "查看记录";
 
 // MARK: - Siri Shortcuts

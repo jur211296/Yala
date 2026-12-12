@@ -2785,6 +2785,31 @@
 "scheduled.associate.candidatesHeader" = "Zeitnahe Ausgaben";
 "scheduled.associate.already" = "Diese Ausgabe ist bereits verknüpft";
 "scheduled.advance" = "Jetzt zahlen";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Endet %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Nächste Rate · %1$d von %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · von %2$@";
+"prestamoPantalla.figure.paid" = "Bezahlt";
+"prestamoPantalla.figure.tea" = "Effektivzins";
+"prestamoPantalla.figure.principal" = "Betrag";
+"prestamoPantalla.figure.count" = "Raten";
+"prestamoPantalla.seeAll %d" = "Alle %d Raten ansehen";
+"prestamoPantalla.row.title %1$d %2$@" = "Rate %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Bezahlt";
+"prestamoPantalla.row.next" = "Nächste";
+"prestamoPantalla.finish" = "Kredit ablösen";
+"prestamoPantalla.finish.help" = "Du zahlst heute alles, was du schuldest, und der Kredit ist abgeschlossen.";
+"prestamoPantalla.finish.alert.title" = "Kredit ablösen?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala erfasst heute eine Ausgabe von %1$@ für deine Restschuld und schaltet den Kredit ab. Du sparst %2$@ Zinsen.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala erfasst heute eine Ausgabe von %@ für deine Restschuld und schaltet den Kredit ab.";
+"prestamoPantalla.finish.confirm" = "Ablösen";
+"prestamoPantalla.finish.note %@" = "Schlusszahlung · %@";
+"prestamoPantalla.finish.error" = "Der Kredit konnte nicht abgelöst werden. Versuch es noch einmal.";
+"prestamoPantalla.finished.title" = "Kredit abgelöst";
+"prestamoPantalla.finished.date %@" = "Abgelöst im %@";
+"prestamoPantalla.all.title" = "Alle Raten";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%1$d von %2$d Raten bezahlt. Endet %3$@.";
 "scheduled.view.record" = "Eintrag anzeigen";
 
 // MARK: - Siri Shortcuts

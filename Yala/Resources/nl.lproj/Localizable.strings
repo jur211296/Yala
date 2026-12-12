@@ -2789,6 +2789,31 @@
 "scheduled.associate.candidatesHeader" = "Nabije uitgaven";
 "scheduled.associate.already" = "Deze uitgave is al gekoppeld";
 "scheduled.advance" = "Nu betalen";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Eindigt in %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Volgende termijn · %1$d van %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · vanaf %2$@";
+"prestamoPantalla.figure.paid" = "Betaald";
+"prestamoPantalla.figure.tea" = "Rente";
+"prestamoPantalla.figure.principal" = "Bedrag";
+"prestamoPantalla.figure.count" = "Termijnen";
+"prestamoPantalla.seeAll %d" = "Alle %d termijnen bekijken";
+"prestamoPantalla.row.title %1$d %2$@" = "Termijn %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Betaald";
+"prestamoPantalla.row.next" = "Volgende";
+"prestamoPantalla.finish" = "Lening aflossen";
+"prestamoPantalla.finish.help" = "Je betaalt vandaag alles wat je schuldig bent en de lening is afgerond.";
+"prestamoPantalla.finish.alert.title" = "Lening aflossen?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala noteert vandaag een uitgave van %1$@ voor wat je schuldig bent en zet de lening uit. Je bespaart %2$@ aan rente.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala noteert vandaag een uitgave van %@ voor wat je schuldig bent en zet de lening uit.";
+"prestamoPantalla.finish.confirm" = "Aflossen";
+"prestamoPantalla.finish.note %@" = "Slotbetaling · %@";
+"prestamoPantalla.finish.error" = "De lening kon niet worden afgelost. Probeer het opnieuw.";
+"prestamoPantalla.finished.title" = "Lening afgelost";
+"prestamoPantalla.finished.date %@" = "Afgelost in %@";
+"prestamoPantalla.all.title" = "Alle termijnen";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%1$d van %2$d termijnen betaald. Eindigt in %3$@.";
 "scheduled.view.record" = "Boeking bekijken";
 
 // MARK: - Siri Shortcuts

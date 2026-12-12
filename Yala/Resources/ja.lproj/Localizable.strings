@@ -2789,6 +2789,31 @@
 "scheduled.associate.candidatesHeader" = "近い時期の支出";
 "scheduled.associate.already" = "この支出はすでにリンクされています";
 "scheduled.advance" = "今すぐ支払う";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "%@に完済予定";
+"prestamoPantalla.next.title %1$d %2$d" = "次回の返済 · %1$d/%2$d回";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · %2$@から";
+"prestamoPantalla.figure.paid" = "支払済み";
+"prestamoPantalla.figure.tea" = "実質年率";
+"prestamoPantalla.figure.principal" = "借入額";
+"prestamoPantalla.figure.count" = "返済回数";
+"prestamoPantalla.seeAll %d" = "全%d回を見る";
+"prestamoPantalla.row.title %1$d %2$@" = "第%1$d回 · %2$@";
+"prestamoPantalla.row.paid" = "支払済み";
+"prestamoPantalla.row.next" = "次回";
+"prestamoPantalla.finish" = "ローンを完済する";
+"prestamoPantalla.finish.help" = "残りの金額を今日まとめて支払い、ローンを終了します。";
+"prestamoPantalla.finish.alert.title" = "ローンを完済しますか？";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yalaは残りの%1$@を今日の支出として記録し、ローンをオフにします。利息%2$@が不要になります。";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yalaは残りの%@を今日の支出として記録し、ローンをオフにします。";
+"prestamoPantalla.finish.confirm" = "完済する";
+"prestamoPantalla.finish.note %@" = "最終返済 · %@";
+"prestamoPantalla.finish.error" = "ローンを完済できませんでした。もう一度お試しください。";
+"prestamoPantalla.finished.title" = "ローン完済";
+"prestamoPantalla.finished.date %@" = "%@に完済";
+"prestamoPantalla.all.title" = "すべての返済";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%2$d回中%1$d回支払済み。%3$@に完済予定。";
 "scheduled.view.record" = "記録を表示";
 
 // MARK: - Siri Shortcuts
