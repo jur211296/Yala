@@ -13,8 +13,14 @@ Card: [YAL-384](https://linear.app/yala-pe/issue/YAL-384/maquetas-cuotas-desde-e
 Maquetas con «hoy vs propuesta»: `docs/propuestas/2026-12-11-cuotas-desde-el-registro/index.html`, publicado en
 https://claude.ai/artifact/1ouYeim6YrBjXRog2MPbFH (lo que Jürgen guarde ahí manda sobre este ticket).
 
-**Jürgen elige.** Abajo van las opciones recomendadas por defecto; si en el artifact elige otra, su elección manda y
-este ticket se ajusta antes de construir.
+**Jürgen eligió (11-dic-2026, 18:27): 1A · 2A · 3B · 4A.** Manda sobre lo de abajo.
+
+| Punto | Elección | Estado |
+|---|---|---|
+| 1 · Fila «Cuotas» en el detalle | A | **Hecho** (11-dic, [YAL-385](https://linear.app/yala-pe/issue/YAL-385/cuotas-fila-en-el-detalle-y-primera-cuota-con-corte-y-dia-de-pago), `tickets/done/2026-12-11-cuotas-fila-detalle-y-primera-cuota.md`) |
+| 2 · Chip en el editor de la Bandeja | A | Pendiente |
+| 3 · Chip junto a «Yo» en Nuevo registro | **B, no la A recomendada**: el chip abre el formulario completo de cuotas **antes de guardar**. La sección 3 de abajo describe la A: ajústala a la B antes de construir | Pendiente |
+| 4 · La primera cuota dice corte y día de pago | A | **Hecho** (11-dic, YAL-385). Añade un quinto caso que la maqueta no tenía: compra pasada a cuotas con su corte ya cerrado |
 
 ## Qué pasa hoy (medido en `origin/2.4`, 11-dic-2026)
 
