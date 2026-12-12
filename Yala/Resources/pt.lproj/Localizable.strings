@@ -1554,6 +1554,8 @@
 "scheduled.detail.history" = "Histórico";
 "scheduled.detail.info.note" = "Este histórico mostra as datas de pagamento estimadas com base nas configurações de recorrência.";
 "scheduled.detail.not.found" = "Pagamento não encontrado";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "Empréstimo";
 "scheduled.next.first" = "Próximo pagamento";
 "scheduled.next.second" = "Segundo pagamento";
 "scheduled.next.third" = "Terceiro pagamento";

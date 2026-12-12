@@ -6,8 +6,8 @@
 //  - Registros: un gasto con tarjeta de crédito ofrece «Pasar a cuotas»; el formulario llega con el gasto y, al guardar,
 //    el detalle dice en qué cuota va (y no hay un segundo gasto).
 //  - Planificación › Cuotas: el chip existe junto a Presupuestos y Planificados, y su «+» abre el mismo formulario.
-//  - Planificación › Planificados: la sección de préstamos del banco va arriba de la lista y «Agregar préstamo» crea uno
-//    con su avance.
+//  - Planificación › Planificados: el préstamo del banco es una fila más de la lista (Todos y Recurrentes), una sola vez,
+//    con su etiqueta, su cuota y lo que debes; sin sección arriba (opción 1A, 11-dic-2026).
 //  Semilla `tarjeta-limite` (la «Visa QA» con «Supermercado QA» y «Restaurante QA»), idioma fijo de la suite (es-419).
 //
 
@@ -31,7 +31,10 @@ final class Cuotas24UITests: XCTestCase {
         let app = XCUIApplication()
         // Solo para sacar capturas con otro tema (`TEST_RUNNER_CUOTAS24_TEMA=1` es Claro); sin la variable, el de fábrica.
         let tema = ProcessInfo.processInfo.environment["CUOTAS24_TEMA"].map { ["-userTheme", $0] } ?? []
-        app.launchForUITest(seed: "tarjeta-limite", deeplink: deeplink, extraArguments: tema)
+        // Igual para el tamaño del texto (`TEST_RUNNER_CUOTAS24_TEXTO=UICTContentSizeCategoryAccessibilityXXXL`).
+        let texto = ProcessInfo.processInfo.environment["CUOTAS24_TEXTO"]
+            .map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
+        app.launchForUITest(seed: "tarjeta-limite", deeplink: deeplink, extraArguments: tema + texto)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         return app
     }
@@ -162,12 +165,24 @@ final class Cuotas24UITests: XCTestCase {
 
     // MARK: - Préstamo del banco
 
+    /// El préstamo del banco es una fila más de la lista (opción 1A, 11-dic-2026): sin la sección «Préstamos» de arriba,
+    /// sale UNA vez en Todos y en Recurrentes, con su etiqueta, su cuota y lo que debes; en Suscripciones, no. Se crea
+    /// con el acceso temporal del pie hasta que el asistente tenga «Préstamo del banco». El nombre del caso se queda.
     func test_planificados_prestamoArribaDeLaLista_conSuAvance() {
         let app = lanzar(deeplink: "scheduledPayments")
-        let seccion = app.descendants(matching: .any)["prestamos_section"]
-        esperar(seccion, "Planificados no tiene la sección de préstamos del banco.", timeout: 15)
+        let selector = app.segmentedControls["scheduled_tab_picker"]
+        esperar(selector, "No cargó Planificados.", timeout: 15)
+        XCTAssertFalse(app.descendants(matching: .any)["prestamos_section"].exists,
+                       "Planificados sigue con la sección de préstamos arriba.")
+
+        // El enlace está en el árbol aunque quede fuera de pantalla (pila no perezosa), y `isHittable` lanza en ese caso:
+        // se baja hasta que su marco quede por encima de la barra de pestañas.
         let agregar = app.buttons["prestamo_add_button"]
-        esperar(agregar, "La sección de préstamos no tiene «Agregar préstamo».")
+        esperar(agregar, "No está el acceso «Agregar préstamo» al pie de la lista.")
+        let barra = app.tabBars.firstMatch
+        let tope = { barra.exists ? barra.frame.minY : app.windows.firstMatch.frame.maxY }
+        for _ in 0..<6 where !(agregar.frame.minY > 0 && agregar.frame.maxY < tope()) { app.swipeUp() }
+        XCTAssertLessThan(agregar.frame.maxY, tope(), "«Agregar préstamo» sigue bajo la barra de pestañas.")
         agregar.tap()
 
         let nombre = app.textFields["prestamo_editor_name"]
@@ -188,11 +203,55 @@ final class Cuotas24UITests: XCTestCase {
         XCTAssertTrue(guardar.waitForExistence(timeout: 5))
         XCTAssertTrue(guardar.isEnabled, "«Guardar» apagado con nombre, monto, TEA y 24 cuotas.")
         guardar.tap()
+        // El toque siguiente es a un segmento: antes, la hoja y el teclado tienen que haberse ido.
+        XCTAssertTrue(nombre.waitForNonExistence(timeout: 10), "El formulario del préstamo no se cerró al guardar.")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "El teclado sigue en pantalla.")
 
-        let fila = app.buttons.matching(NSPredicate(
-            format: "identifier == 'prestamo_row' AND label CONTAINS 'Préstamo BCP'")).firstMatch
-        esperar(fila, "El préstamo no sale en la sección de arriba.")
-        XCTAssertTrue(fila.label.contains("494.88"), "La fila no dice la cuota del método francés: «\(fila.label)».")
-        adjuntar(app, "planificados-con-prestamo")
+        let filas = app.buttons.matching(NSPredicate(
+            format: "identifier == 'scheduled_payment_row' AND label CONTAINS 'Préstamo BCP'"))
+        // Recurrentes (0) y Todos (2): una sola fila, con la etiqueta, la cuota del método francés y lo que debes.
+        for indice in [0, 2] {
+            elegirSegmento(app, selector, indice)
+            esperar(filas.firstMatch, "El préstamo no sale en la lista (segmento \(indice)).")
+            XCTAssertEqual(filas.count, 1, "El préstamo sale \(filas.count) veces (segmento \(indice)).")
+            let etiqueta = filas.firstMatch.label
+            XCTAssertTrue(etiqueta.contains("494.88"), "La fila no dice la cuota del método francés: «\(etiqueta)».")
+            XCTAssertTrue(etiqueta.contains("Cuota 1 de 24"), "La fila no dice qué cuota es: «\(etiqueta)».")
+            XCTAssertTrue(etiqueta.contains("Debes") && etiqueta.contains("10,000.00"),
+                          "La fila no dice lo que debes: «\(etiqueta)».")
+            // «Préstamo BCP» y la etiqueta «Préstamo»: la palabra sale dos veces en lo que lee VoiceOver.
+            XCTAssertGreaterThanOrEqual(etiqueta.components(separatedBy: "Préstamo").count - 1, 2,
+                                        "La fila no lleva la etiqueta «Préstamo»: «\(etiqueta)».")
+            // Para la captura: la fila entera a la vista, por encima de la barra de pestañas (con texto grande, varias
+            // pantallas más abajo).
+            for _ in 0..<6 where filas.firstMatch.frame.maxY > tope() - 8 {
+                app.swipeUp()
+            }
+            adjuntar(app, "planificados-prestamo-en-la-lista-\(indice)")
+        }
+        XCTAssertFalse(app.descendants(matching: .any)["prestamos_section"].exists,
+                       "La sección de préstamos volvió a salir arriba.")
+
+        // Suscripciones (1): el préstamo no es una suscripción.
+        elegirSegmento(app, selector, 1)
+        XCTAssertTrue(filas.firstMatch.waitForNonExistence(timeout: 5), "El préstamo sale en Suscripciones.")
+    }
+
+    /// Sube la lista hasta el selector (vive dentro del scroll) y toca el segmento; comprueba que quedó elegido, para que
+    /// un toque perdido no deje mirando otra pestaña (la de fábrica es Todos).
+    private func elegirSegmento(_ app: XCUIApplication, _ selector: XCUIElement, _ indice: Int,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        // Hasta arriba del todo (hasta que el selector deja de moverse): con texto grande, una franja fija lo dejaba bajo
+        // la barra de chips de Planificación, que crece con el texto, y el toque caía en un chip.
+        var anterior = CGFloat.nan
+        for _ in 0..<12 where selector.frame.minY != anterior {
+            anterior = selector.frame.minY
+            app.swipeDown()
+        }
+        let segmento = selector.buttons.element(boundBy: indice)
+        segmento.tap()
+        let elegido = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: segmento)
+        XCTAssertEqual(XCTWaiter.wait(for: [elegido], timeout: 5), .completed,
+                       "El toque no eligió el segmento \(indice).", file: file, line: line)
     }
 }

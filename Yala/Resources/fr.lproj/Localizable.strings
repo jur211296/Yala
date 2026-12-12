@@ -1554,6 +1554,8 @@
 "scheduled.detail.history" = "Historique";
 "scheduled.detail.info.note" = "Cet historique affiche les dates de paiement estimées basées sur les paramètres de récurrence.";
 "scheduled.detail.not.found" = "Paiement introuvable";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "Prêt";
 "scheduled.next.first" = "Prochain paiement";
 "scheduled.next.second" = "Deuxième paiement";
 "scheduled.next.third" = "Troisième paiement";

@@ -1553,6 +1553,8 @@
 "scheduled.detail.history" = "履歴";
 "scheduled.detail.info.note" = "この履歴は繰り返し設定に基づく予定支払日です。";
 "scheduled.detail.not.found" = "支払いが見つかりません";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "ローン";
 "scheduled.next.first" = "次回の支払い";
 "scheduled.next.second" = "2回目の支払い";
 "scheduled.next.third" = "3回目の支払い";

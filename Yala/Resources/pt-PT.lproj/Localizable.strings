@@ -2509,6 +2509,8 @@
 "scheduled.detail.info.note" = "Este histórico mostra as datas de pagamento estimadas com base nas definições de recorrência.";
 "scheduled.detail.next.date" = "Próxima data";
 "scheduled.detail.not.found" = "Pagamento não encontrado";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "Empréstimo";
 "scheduled.detail.upcoming" = "Próximos";
 "scheduled.draftCreatedMessage" = "%d pagamentos agendados foram adicionados à tua Caixa de Entrada. Confere quando quiseres.";
 "scheduled.draftCreatedTitle" = "Tens pagamentos pendentes!";
