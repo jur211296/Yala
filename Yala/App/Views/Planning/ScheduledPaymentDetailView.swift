@@ -16,6 +16,8 @@
 //  - Card 3zva (2026-11-03): con el mes en curso ya pagado, las acciones son de la próxima fecha y lo dicen: un
 //    encabezado «Próximo: diciembre de 2026» sobre los botones, que nombran el mes («Ya pagué diciembre», «Saltar
 //    diciembre») o, si ese mes tiene varias fechas, la fecha.
+//  - YAL-394 (opción A): un préstamo del banco no enseña la ficha de un recurrente: enseña su pantalla
+//    (`PrestamoPantallaView`), con las mismas acciones de la próxima cuota, el historial y «Terminar el préstamo».
 //
 
 import SwiftData
@@ -45,6 +47,10 @@ struct ScheduledPaymentDetailView: View {
     /// «Ya no está pagado» pregunta qué hacer con el registro (decisión 24 de 2.3, D2).
     @State private var unpaidQuestion: UnpaidQuestion?
     @State private var showsUnpaidQuestion = false
+    /// «Terminar el préstamo» (YAL-394): la pregunta y su aviso de error.
+    @State private var finishQuestion: PrestamoTerminarPregunta?
+    @State private var showsFinishQuestion = false
+    @State private var showsFinishError = false
 
     /// Los registros enlazados que se ven: sin los que esperan su borrado con «Deshacer» (`RecordPendingDeletion`, que es
     /// `@Observable`), así la fecha sale sin pagar en cuanto se pide el borrado y vuelve a pagada si se deshace.
@@ -94,34 +100,25 @@ struct ScheduledPaymentDetailView: View {
         }
     }
 
+    /// Los datos del préstamo del banco, si este pago lo es y su calendario se puede calcular.
+    private var prestamoDatos: PrestamoBancoLogic.Datos? {
+        guard let datos = PrestamoBancoLogic.datos(
+            principal: payment.loanPrincipal, annualRate: payment.loanAnnualRate,
+            count: payment.loanInstallmentCount, firstDue: payment.loanFirstDueDate, amount: payment.amount),
+              datos.plan != nil
+        else { return nil }
+        return datos
+    }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: DS.Spacing.xxl) {
-                statusCard
-                detailsCard
-
-                // Cuotas 2.4: un préstamo del banco enseña su avance y su calendario.
-                PrestamoBancoDetailSection(payment: payment)
-
-                if payment.isRecurring && !upcomingOccurrences.isEmpty {
-                    occurrencesSection(
-                        title: L10n.Scheduled.Detail.upcoming,
-                        icon: "arrow.forward.circle.fill",
-                        dates: upcomingOccurrences,
-                        isPast: false
-                    )
-                }
-
-                if !pastOccurrences.isEmpty {
-                    occurrencesSection(
-                        title: L10n.Scheduled.Detail.history,
-                        icon: "clock.arrow.circlepath",
-                        dates: pastOccurrences,
-                        isPast: true
-                    )
-                }
+            if let datos = prestamoDatos {
+                prestamoContent(datos)
+                    .padding(.vertical, DS.Spacing.xxl)
+            } else {
+                paymentContent
+                    .padding(.vertical, DS.Spacing.xxl)
             }
-            .padding(.vertical, DS.Spacing.xxl)
         }
         .scrollViewGlassEdges()
         .yalaScreenBackground(.panel)
@@ -161,10 +158,103 @@ struct ScheduledPaymentDetailView: View {
             onDelete: deleteUnpaidRecords,
             onKeep: keepUnpaidRecords
         ))
+        .modifier(PrestamoTerminarAlerts(
+            isAsking: $showsFinishQuestion,
+            question: finishQuestion,
+            showsError: $showsFinishError,
+            onConfirm: finishLoan
+        ))
         .task {
             linkedTransactions = viewModel.fetchLinkedTransactions(for: payment)
         }
         .task { await openEditorIfALiveActivityAsked() }
+    }
+
+    /// Un préstamo del banco: su pantalla, con las acciones de la próxima cuota y el historial de siempre.
+    private func prestamoContent(_ datos: PrestamoBancoLogic.Datos) -> some View {
+        PrestamoPantallaView(
+            payment: payment,
+            datos: datos,
+            nextDate: nextDate,
+            onPayNow: { openPayNow(for: nextDate, kind: .payNow) },
+            onFinish: { askFinish(datos) },
+            nextActions: { actionButtons(topStatus) },
+            history: {
+                let linked = linkedByOccurrence
+                // Un pago enlazado a una fecha que aún no llega también es historial: el pago final de «Terminar» se
+                // empareja con la cuota de su mes, que puede caer días después de hoy.
+                let pagadasProximas = upcomingOccurrences.filter { linked[$0] != nil }
+                let dates = PrestamoTerminarLogic.historial(
+                    pagadasProximas.sorted(by: >) + pastOccurrences, primera: datos.primerVencimiento,
+                    conPago: { linked[$0] != nil }, calendar: .current)
+                if !dates.isEmpty {
+                    occurrencesSection(
+                        title: L10n.Scheduled.Detail.history,
+                        icon: "clock.arrow.circlepath",
+                        dates: dates,
+                        isPast: true
+                    )
+                }
+            }
+        )
+    }
+
+    /// Cualquier otro pago: la ficha de un recurrente.
+    private var paymentContent: some View {
+            VStack(spacing: DS.Spacing.xxl) {
+                statusCard
+                detailsCard
+
+                if payment.isRecurring && !upcomingOccurrences.isEmpty {
+                    occurrencesSection(
+                        title: L10n.Scheduled.Detail.upcoming,
+                        icon: "arrow.forward.circle.fill",
+                        dates: upcomingOccurrences,
+                        isPast: false
+                    )
+                }
+
+                if !pastOccurrences.isEmpty {
+                    occurrencesSection(
+                        title: L10n.Scheduled.Detail.history,
+                        icon: "clock.arrow.circlepath",
+                        dates: pastOccurrences,
+                        isPast: true
+                    )
+                }
+            }
+    }
+
+    // MARK: - Terminar el préstamo (YAL-394)
+
+    /// Copia las cifras al abrir la pregunta: si el préstamo cambia con ella abierta, dice lo que se vio.
+    private func askFinish(_ datos: PrestamoBancoLogic.Datos) {
+        guard let plan = PrestamoTerminarLogic.plan(datos, nextDueDate: payment.nextDueDate, calendar: .current)
+        else { return }
+        let interest = CuotasCalculo.cents(plan.interesQueSeAhorra) > 0 ? formatAmount(plan.interesQueSeAhorra) : nil
+        finishQuestion = PrestamoTerminarPregunta(capitalText: formatAmount(plan.capital), interestText: interest)
+        showsFinishQuestion = true
+    }
+
+    private func finishLoan() {
+        DraftService.shared.setContext(modelContext)
+        do {
+            try PrestamoTerminarService.terminar(
+                payment,
+                note: L10n.PrestamoPantalla.finishNote(payment.name),
+                draftService: DraftService.shared,
+                currencyConverter: CurrencyConverter.shared,
+                context: modelContext
+            )
+            DS.Haptic.success()
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentDetailView: Error al terminar el préstamo: \(error)")
+            #endif
+            DS.Haptic.error()
+            showsFinishError = true
+        }
+        refreshPaymentData()
     }
 
     /// «Editar» o «Elegir cuenta» de la tarjeta del pago (Live Activities 2.4): el detalle llega empujado y el editor se
