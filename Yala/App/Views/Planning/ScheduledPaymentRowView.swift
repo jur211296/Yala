@@ -17,6 +17,7 @@ struct ScheduledPaymentRowView: View {
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.yalaTheme) private var theme
 
     var body: some View {
         NavigationLink(value: summary.payment.persistentModelID) {
@@ -59,20 +60,9 @@ struct ScheduledPaymentRowView: View {
     }
 
     private func nameAndStatus(_ state: ScheduledPaymentRowState) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            Text(summary.payment.name)
-                .font(DS.Typography.label)
-                .foregroundStyle(.primary)
-                // Con el texto al máximo, dos líneas: en una salía «Recibo ven…».
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-
-            // Cuotas 2.4: un préstamo del banco dice qué cuota es la de esa fecha («Cuota 8 de 24»).
-            if let cuota = Self.loanInstallmentText(summary.payment, dueDate: summary.dueDate) {
-                Text(cuota)
-                    .font(DS.Typography.captionSmall)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("scheduled_payment_row_loan_installment")
-            }
+        let prestamo = Self.prestamoFila(summary)
+        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            nameLine(isLoan: prestamo != nil)
 
             // Con el texto al máximo, la insignia y la fecha una debajo de otra: al lado, «Pagado» salía «Paga…» (QA físico
             // 2.2, iPhone 14). A tamaño normal, la fila de siempre.
@@ -90,7 +80,52 @@ struct ScheduledPaymentRowView: View {
                         .accessibilityLabel(L10n.Scheduled.GroupExpense.sharedBadge)
                 }
             }
+
+            // Préstamo del banco (opción 1A, 11-dic-2026): qué cuota es, cuánto debes hoy y la barra de avance. La barra
+            // no se lee aparte: el texto ya lo dice.
+            if let prestamo {
+                Text(Self.prestamoLineText(prestamo, currencyCode: summary.payment.currencyCode,
+                                           appPreferences: appPreferences))
+                    .font(DS.Typography.captionSmall)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.85)
+                    .accessibilityIdentifier("scheduled_payment_row_loan_installment")
+                ProgressView(value: prestamo.fraccion)
+                    .tint(theme.accent)
+                    .accessibilityHidden(true)
+                    .accessibilityIdentifier("scheduled_payment_row_loan_progress")
+            }
         }
+    }
+
+    /// El nombre y, si es un préstamo, la etiqueta «Préstamo» a su lado. Si no caben enteros los dos (un nombre largo, o
+    /// el texto al máximo), la etiqueta baja bajo el nombre: a su lado cortaba «Préstamo BCP» en «Préstamo…» (medido en
+    /// el iPhone 17 Pro con el importe a la derecha).
+    @ViewBuilder
+    private func nameLine(isLoan: Bool) -> some View {
+        if isLoan {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.sm) {
+                    nameText.fixedSize(horizontal: true, vertical: false)
+                    PrestamoFilaBadge()
+                }
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    nameText
+                    PrestamoFilaBadge()
+                }
+            }
+        } else {
+            nameText
+        }
+    }
+
+    private var nameText: some View {
+        Text(summary.payment.name)
+            .font(DS.Typography.label)
+            .foregroundStyle(.primary)
+            // Con el texto al máximo, dos líneas: en una salía «Recibo ven…».
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
     }
 
     private var statusLineLayout: AnyLayout {
@@ -129,14 +164,23 @@ struct ScheduledPaymentRowView: View {
         .accessibilityHidden(true)
     }
 
-    /// «Cuota 8 de 24» para la cuota de un préstamo que vence en `dueDate`; `nil` si el pago no es un préstamo.
-    static func loanInstallmentText(_ payment: ScheduledPayment, dueDate: Date) -> String? {
-        guard let datos = PrestamoBancoLogic.datos(
+    /// Lo que dice la fila de un préstamo del banco; `nil` si el pago no es un préstamo.
+    static func prestamoFila(_ summary: ScheduledPaymentSummary) -> PrestamoFilaLogic.Fila? {
+        let payment = summary.payment
+        return PrestamoFilaLogic.fila(
             principal: payment.loanPrincipal, annualRate: payment.loanAnnualRate, count: payment.loanInstallmentCount,
-            firstDue: payment.loanFirstDueDate, amount: payment.amount),
-            let k = PrestamoBancoLogic.numeroDeCuota(datos, vencimiento: dueDate, calendar: .current)
-        else { return nil }
-        return Cuotas24Text.prestamoRowProgress(k, datos.cuotas)
+            firstDue: payment.loanFirstDueDate, amount: payment.amount, dueDate: summary.dueDate,
+            nextDueDate: payment.nextDueDate, calendar: .current)
+    }
+
+    /// «Cuota 9 de 24 · Debes S/ 7,035.97»; terminado, «Terminado». Lo que debes, en la moneda del préstamo.
+    static func prestamoLineText(_ fila: PrestamoFilaLogic.Fila, currencyCode: String,
+                                 appPreferences: AppPreferences) -> String {
+        if fila.terminado { return Cuotas24Text.prestamoRowFinished }
+        let debes = Cuotas24Text.prestamoRowOwe(
+            appPreferences.currency(fila.debes, currencyCode: currencyCode, forceFullPrecision: true))
+        guard let cuota = fila.cuota else { return debes }
+        return Cuotas24Text.prestamoRowProgress(cuota, fila.cuotas) + " · " + debes
     }
 
     // MARK: - Shared formatting (lista y línea de tiempo)
@@ -163,5 +207,22 @@ struct ScheduledPaymentRowView: View {
         case .overdue: return isIncome ? Color.incomeAmount : Color.hotPink
         case .dueToday, .dueTomorrow, .dueInDays: return isIncome ? Color.incomeAmount : .primary
         }
+    }
+}
+
+/// La etiqueta «Préstamo» de la fila de un préstamo del banco: rellena con el acento suave, como la de las maquetas.
+private struct PrestamoFilaBadge: View {
+    @Environment(\.yalaTheme) private var theme
+
+    var body: some View {
+        Text(PrestamoFilaText.badge)
+            .font(DS.Typography.badgeLabel)
+            .foregroundStyle(.thAccentText)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, DS.Spacing.xxs)
+            .background(Capsule().fill(theme.accent.opacity(0.18)))
+            .accessibilityIdentifier("scheduled_payment_row_loan_badge")
     }
 }

@@ -1553,6 +1553,8 @@
 "scheduled.detail.history" = "Historia";
 "scheduled.detail.info.note" = "Ta historia pokazuje szacowane daty płatności na podstawie ustawień cykliczności.";
 "scheduled.detail.not.found" = "Nie znaleziono płatności";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "Kredyt";
 "scheduled.next.first" = "Następna płatność";
 "scheduled.next.second" = "Druga płatność";
 "scheduled.next.third" = "Trzecia płatność";

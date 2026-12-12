@@ -30,7 +30,7 @@ struct ScheduledPaymentsView: View {
     @State private var newPaymentWizard = AsistentePagoPlanificadoEstado()
     /// Llegaron datos nuevos con Planificación oculta: la próxima aparición recarga (tirones 2.3.1, `PaginaOcultaEspera`).
     @State private var recargaApuntada = false
-    /// Cuotas 2.4: «Agregar préstamo» abre el formulario del préstamo del banco.
+    /// «Agregar préstamo» (acceso temporal del pie) abre el formulario del préstamo del banco.
     @State private var showsLoanEditor = false
 
     var body: some View {
@@ -49,9 +49,6 @@ struct ScheduledPaymentsView: View {
                         onUpdateAmount: { payment, amount in viewModel.updateAmount(payment, to: amount) },
                         onPause: { payment in viewModel.setPaused(payment, paused: true) }
                     )
-
-                    // Cuotas 2.4 (`prestamos_lugar: A`): los préstamos del banco, arriba de la lista, con su avance.
-                    PrestamosBancoSection(payments: viewModel.allPayments) { showsLoanEditor = true }
 
                     // Ventas en cuotas 2.4: lo que te pagan por algo que vendiste, con su detalle propio.
                     VentasPlanificadosSection()
@@ -74,6 +71,12 @@ struct ScheduledPaymentsView: View {
 
                     // Volver a encender las propuestas o recuperar lo descartado sin banner a la vista (lote S1).
                     RecurringProposalsFooterLink()
+
+                    // Acceso TEMPORAL a «Agregar préstamo» (11-dic-2026): la sección de arriba se retiró y el préstamo se
+                    // crea en el asistente cuando entre su pieza («Préstamo del banco»). Hasta entonces, aquí, discreto.
+                    if viewModel.selectedTab != .subscriptions {
+                        addLoanFooterLink
+                    }
                 }
                 // Sin «+» flotante en esta página (Jürgen, 2-dic-2026): bajo el enlace del pie, solo el aire de siempre.
                 .padding(.bottom, DS.Spacing.xxl)
@@ -174,6 +177,27 @@ struct ScheduledPaymentsView: View {
         .accessibilityIdentifier("scheduled_tab_picker")
     }
 
+
+    // MARK: - Préstamo (acceso temporal)
+
+    private var addLoanFooterLink: some View {
+        // El mismo peso que el enlace de «Pagos que se repiten» de arriba: gris, pequeño, a la altura de un dedo.
+        Button { showsLoanEditor = true } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: "plus.circle")
+                    .accessibilityHidden(true)
+                Text(Cuotas24Text.prestamoAdd)
+            }
+            .font(DS.Typography.caption)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("prestamo_add_button")
+        .padding(.horizontal, DS.Spacing.lg)
+    }
 
     // MARK: - Filtered Payments
 

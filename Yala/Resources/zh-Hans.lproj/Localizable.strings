@@ -1553,6 +1553,8 @@
 "scheduled.detail.history" = "历史";
 "scheduled.detail.info.note" = "此历史显示根据周期设置估算的付款日期。";
 "scheduled.detail.not.found" = "未找到付款";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "贷款";
 "scheduled.next.first" = "下一笔付款";
 "scheduled.next.second" = "第二笔付款";
 "scheduled.next.third" = "第三笔付款";

@@ -1553,6 +1553,8 @@
 "scheduled.detail.history" = "Geschiedenis";
 "scheduled.detail.info.note" = "Deze geschiedenis toont geschatte betaaldata op basis van de instellingen voor herhaling.";
 "scheduled.detail.not.found" = "Betaling niet gevonden";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "Lening";
 "scheduled.next.first" = "Volgende betaling";
 "scheduled.next.second" = "Tweede betaling";
 "scheduled.next.third" = "Derde betaling";

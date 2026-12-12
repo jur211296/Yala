@@ -1554,6 +1554,8 @@
 "scheduled.detail.history" = "Verlauf";
 "scheduled.detail.info.note" = "Dieser Verlauf zeigt geschätzte Zahlungsdaten basierend auf den Wiederholungseinstellungen.";
 "scheduled.detail.not.found" = "Zahlung nicht gefunden";
+/* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
+"prestamofila.badge" = "Kredit";
 "scheduled.next.first" = "Nächste Zahlung";
 "scheduled.next.second" = "Zweite Zahlung";
 "scheduled.next.third" = "Dritte Zahlung";
