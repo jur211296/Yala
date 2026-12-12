@@ -10578,3 +10578,11 @@
 "conciliador.pro.title" = "Uzgadnianie z bankiem jest częścią Yala Pro";
 "conciliador.pro.example" = "Przesyłasz wyciąg z miesiąca, a Yala mówi Ci, jakich transakcji brakuje.";
 "conciliador.inbox.source" = "Wyciąg bankowy";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Logo banku";
+"bancologo.elegir" = "Wybierz";
+"bancologo.sugerido" = "Sugerowany";
+"bancologo.otros" = "Inne firmy";
+"bancologo.pieFoto" = "Nie ma Twojego banku? Użyj zdjęcia jego logo: zostanie przycięte do koła, jak pozostałe.";
+"bancologo.otrosPaises" = "Inne";

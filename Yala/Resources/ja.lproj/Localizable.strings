@@ -10578,3 +10578,11 @@
 "conciliador.pro.title" = "銀行との照合はYala Proの機能です";
 "conciliador.pro.example" = "その月の明細書をアップロードすると、一致させるために足りない取引をYalaが教えます。";
 "conciliador.inbox.source" = "銀行明細書";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "銀行のロゴ";
+"bancologo.elegir" = "選択";
+"bancologo.sugerido" = "おすすめ";
+"bancologo.otros" = "その他のお店";
+"bancologo.pieFoto" = "銀行が見つからない場合は、ロゴの写真を使えます。ほかのロゴと同じように円形に切り抜かれます。";
+"bancologo.otrosPaises" = "その他";

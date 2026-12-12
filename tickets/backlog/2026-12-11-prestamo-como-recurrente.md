@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: planning
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-12
 source: Pedido de Jürgen (11-dic-2026, captura de Planificación › Planificados en la build 1 de 2.4). Card YAL-390 (https://linear.app/yala-pe/issue/YAL-390/maquetas-el-prestamo-como-pago-recurrente-con-formulario-y-pantalla). Maquetas en docs/propuestas/2026-12-11-prestamo-como-recurrente/. Sustituye la decisión `prestamos_lugar: A` (7-dic) de tickets/done/2026-12-07-maquetas-cuotas-y-ahorros-2-4.md.
 ---
 # El préstamo del banco como un pago recurrente más, con su formulario y su pantalla
@@ -106,3 +106,20 @@ este ticket se ajusta antes de construir.
   pendiente y lo apaga (prueba de lógica con el saldo exacto).
 - Un préstamo creado antes de este cambio se ve igual de bien sin migrar nada.
 - Revisión con la checklist de confiabilidad: toca cálculos financieros y el formulario de pagos.
+
+## Estado de las piezas (12-dic-2026)
+
+- **1 · Fila en la lista (1A): hecha.** `tickets/done/2026-12-11-prestamo-fila-en-la-lista.md` (YAL-392).
+- **2 · Asistente y formulario (2A): hecha.** `tickets/done/2026-12-11-prestamo-asistente-y-formulario.md` (YAL-393).
+- **4 · Logo del banco: hecha.** `tickets/done/2026-12-11-prestamo-logo-del-banco.md` (YAL-395). Catálogo de 196 bancos por
+  país, hoja «Logo del banco» en el resumen del asistente y en el formulario con «Es un préstamo», foto propia. Sin
+  cambio de modelo: usa `brandLogoID` y `customLogoData`.
+- **3 · Pantalla propia (3A): falta.** No estaba en `origin/2.4` cuando cerró la pieza del logo. Al construirla:
+  - la cabecera pinta el logo del préstamo con la pieza común (`PagoLogoComercio.logo(for:)`, el mismo de la fila), y
+    sin logo el icono de siempre;
+  - «Editar» sigue abriendo el formulario, donde «Logo del banco» ya cambia el banco.
+- **Pendiente de la pieza 1, sin dueño:** el enlace temporal «Agregar préstamo» al pie de Planificados
+  (`ScheduledPaymentsView.addLoanFooterLink`) sigue en `origin/2.4`, aunque la pieza 2 ya puso «Préstamo del banco» en
+  el asistente. Su nota decía retirarlo al entrar esa pieza.
+
+Este ticket se mueve a `done` cuando la pieza 3 esté hecha.

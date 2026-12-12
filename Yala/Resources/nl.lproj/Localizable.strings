@@ -10578,3 +10578,11 @@
 "conciliador.pro.title" = "Afstemmen met je bank hoort bij Yala Pro";
 "conciliador.pro.example" = "Je uploadt het afschrift van de maand en Yala zegt welke transacties ontbreken.";
 "conciliador.inbox.source" = "Bankafschrift";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Logo van de bank";
+"bancologo.elegir" = "Kiezen";
+"bancologo.sugerido" = "Voorgesteld";
+"bancologo.otros" = "Andere bedrijven";
+"bancologo.pieFoto" = "Staat je bank er niet bij? Gebruik een foto van het logo: die wordt rond bijgesneden, net als de andere.";
+"bancologo.otrosPaises" = "Overig";

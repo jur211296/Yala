@@ -10567,3 +10567,11 @@
 "conciliador.pro.title" = "Le rapprochement avec ta banque fait partie de Yala Pro";
 "conciliador.pro.example" = "Tu importes le relevé du mois et Yala te dit quelles opérations manquent pour que tout corresponde.";
 "conciliador.inbox.source" = "Relevé bancaire";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Logo de la banque";
+"bancologo.elegir" = "Choisir";
+"bancologo.sugerido" = "Suggéré";
+"bancologo.otros" = "Autres enseignes";
+"bancologo.pieFoto" = "Ta banque n'y est pas ? Utilise une photo de son logo : elle est recadrée en cercle, comme les autres.";
+"bancologo.otrosPaises" = "Autres";

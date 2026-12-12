@@ -9810,3 +9810,11 @@
 "conciliador.pro.title" = "Reconciling with your bank is part of Yala Pro";
 "conciliador.pro.example" = "You upload the month's statement and Yala tells you which transactions are missing to match.";
 "conciliador.inbox.source" = "Bank statement";
+
+/* Préstamo: logo del banco (YAL-395) */
+"bancologo.titulo" = "Bank logo";
+"bancologo.elegir" = "Choose";
+"bancologo.sugerido" = "Suggested";
+"bancologo.otros" = "Other merchants";
+"bancologo.pieFoto" = "Can't find your bank? Use a photo of its logo: it's cropped to a circle, like the others.";
+"bancologo.otrosPaises" = "Other";
