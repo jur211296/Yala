@@ -100,6 +100,15 @@ final class PrestamoAsistenteUITests: XCTestCase {
         XCTAssertEqual(boton.label, "Crear pago")
         boton.tap()
 
+        // La primera cuota va el mes que viene, y la lista de Planificados es por mes (desde que el préstamo es una fila
+        // de la lista, YAL-392): el préstamo sale en ese mes, no en este.
+        let mes = app.descendants(matching: .any)["period_navigation_label"].firstMatch
+        XCTAssertTrue(mes.waitForExistence(timeout: 10), "No volvió a la lista de Planificados.")
+        let mesAntes = mes.label
+        app.buttons["period_navigation_next"].firstMatch.tap()
+        let otroMes = expectation(for: NSPredicate(format: "label != %@", mesAntes), evaluatedWith: mes)
+        XCTAssertEqual(XCTWaiter.wait(for: [otroMes], timeout: 5), .completed, "La lista no pasó al mes siguiente.")
+
         let fila = app.buttons.matching(NSPredicate(
             format: "(identifier == 'prestamo_row' OR identifier == 'scheduled_payment_row') AND label CONTAINS 'Préstamo QA'"))
             .firstMatch
