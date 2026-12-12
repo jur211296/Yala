@@ -4,7 +4,9 @@
 //
 //  El formulario de una compra en cuotas (Cuotas 2.4, decisión `registro_cuotas: C`): el mismo desde el chip Cuotas
 //  (compra nueva: crea el gasto entero en la fecha de la compra) y desde el gasto («Pasar a cuotas» o «Editar cuotas»,
-//  donde la compra ya existe y solo se eligen las cuotas).
+//  donde la compra ya existe y solo se eligen las cuotas). Desde el 11-dic-2026 (3B y 2A), también desde el chip de
+//  cuotas de Nuevo registro y de la Bandeja, ANTES de guardar: `.previa` no escribe nada, devuelve lo elegido y el
+//  formulario lo guarda junto con el gasto.
 //
 
 import SwiftData
@@ -15,13 +17,31 @@ struct CompraEnCuotasEditorView: View {
         case nueva
         case convertir(TransactionItem)
         case editar(TransactionItem)
+        /// Desde el chip del registro, antes de guardar: el gasto aún no existe (o sus cambios no se han guardado).
+        case previa(CuotasPrevia)
 
         var item: TransactionItem? {
             switch self {
-            case .nueva: return nil
+            case .nueva, .previa: return nil
             case .convertir(let item), .editar(let item): return item
             }
         }
+    }
+
+    /// Lo que el formulario de registro sabe del gasto antes de guardarlo, y a quién devolverle lo elegido.
+    struct CuotasPrevia: Identifiable {
+        let id = UUID()
+        let monto: Double
+        let moneda: String
+        let fechaCompra: Date
+        let tarjeta: Account?
+        /// Editando un registro ya guardado: el primer pago cuenta desde hoy, como «Pasar a cuotas».
+        let yaGuardada: Bool
+        /// El registro ya tiene cuotas guardadas: el título es «Editar cuotas».
+        let tieneCuotas: Bool
+        let elegidas: CuotasElegidas?
+        /// Lo elegido al confirmar; `nil` con «Quitar las cuotas» (vuelve a 1).
+        let onListo: (CuotasElegidas?) -> Void
     }
 
     let modo: Modo
@@ -64,6 +84,16 @@ struct CompraEnCuotasEditorView: View {
                 if case .nueva = modo { compraSection }
                 cuotasSection
                 resumenSection
+                if case .previa(let previa) = modo, previa.elegidas != nil {
+                    Section {
+                        Button(Cuotas24Text.detailRemove, role: .destructive) {
+                            DS.Haptic.selection()
+                            previa.onListo(nil)
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("cuotas_editor_remove")
+                    }
+                }
                 if let errorMessage {
                     Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
@@ -99,6 +129,9 @@ struct CompraEnCuotasEditorView: View {
         case .nueva: return Cuotas24Text.editorNewTitle
         case .convertir: return Cuotas24Text.editorConvertTitle
         case .editar: return Cuotas24Text.editorEditTitle
+        case .previa(let previa):
+            if previa.tieneCuotas || previa.elegidas != nil { return Cuotas24Text.editorEditTitle }
+            return previa.yaGuardada ? Cuotas24Text.editorConvertTitle : Cuotas24Text.editorInstallments
         }
     }
 
@@ -253,7 +286,8 @@ struct CompraEnCuotasEditorView: View {
     // MARK: - Datos
 
     private var moneda: String {
-        modo.item?.currencyCode ?? tarjetaSeleccionada?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue
+        if case .previa(let previa) = modo { return previa.moneda }
+        return modo.item?.currencyCode ?? tarjetaSeleccionada?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue
     }
 
     private func dinero(_ valor: Double) -> String {
@@ -262,11 +296,13 @@ struct CompraEnCuotasEditorView: View {
 
     private var tarjetaSeleccionada: Account? {
         if let item = modo.item { return item.account }
+        if case .previa(let previa) = modo { return previa.tarjeta }
         return tarjetas.first { $0.persistentModelID == tarjetaID }
     }
 
     private var monto: Double {
         if let item = modo.item { return abs(item.amount) }
+        if case .previa(let previa) = modo { return abs(previa.monto) }
         return abs(AmountInputHelper.parseDecimal(montoTexto))
     }
 
@@ -282,6 +318,8 @@ struct CompraEnCuotasEditorView: View {
     }
 
     private var puedeGuardar: Bool {
+        // Antes de guardar el monto puede faltar todavía: las cuotas se eligen igual y el resumen sale cuando lo haya.
+        if case .previa = modo { return true }
         guard planActual != nil else { return false }
         if case .nueva = modo { return tarjetaSeleccionada != nil && subcategoria != nil }
         return true
@@ -295,12 +333,23 @@ struct CompraEnCuotasEditorView: View {
     /// La primera cuota y su frase. En una compra nueva cuenta desde la fecha de la compra; al pasar a cuotas o editar
     /// un gasto ya guardado, también desde hoy (si el corte de la compra ya cerró, el banco factura desde el siguiente).
     private func primeraCuota(gracia: Int) -> CompraEnCuotasLogic.PrimeraCuota {
-        let card = tarjetaSeleccionada
-        let hoy: Date?
-        if case .nueva = modo { hoy = nil } else { hoy = .now }
-        return CompraEnCuotasLogic.primeraCuota(
-            fechaCompra: modo.item?.date ?? fecha, hoy: hoy, statementDay: card?.creditCardStatementDay,
-            paymentDay: card?.creditCardPaymentDay, mesesDeGracia: gracia, calendar: calendar)
+        let fechaCompra: Date
+        let yaGuardada: Bool
+        switch modo {
+        case .nueva:
+            fechaCompra = fecha
+            yaGuardada = false
+        case .previa(let previa):
+            // Antes de guardar el gasto (chip de Nuevo registro y la Bandeja): un gasto nuevo factura desde la compra;
+            // editar uno guardado, también desde hoy.
+            fechaCompra = previa.fechaCompra
+            yaGuardada = previa.yaGuardada
+        case .convertir(let item), .editar(let item):
+            fechaCompra = item.date
+            yaGuardada = true
+        }
+        return CompraEnCuotasService.primeraCuota(fechaCompra: fechaCompra, tarjeta: tarjetaSeleccionada,
+                                                  mesesDeGracia: gracia, yaGuardada: yaGuardada, calendar: calendar)
     }
 
     /// Los nombres de las demás cuentas, para que el formulario de la tarjeta no deje repetir uno.
@@ -322,6 +371,13 @@ struct CompraEnCuotasEditorView: View {
         cargado = true
         tarjetas = CompraEnCuotasService.tarjetas(context: modelContext)
         if tarjetaID == nil { tarjetaID = tarjetas.first?.persistentModelID }
+        if case .previa(let previa) = modo, let elegidas = previa.elegidas {
+            cuotas = min(max(elegidas.cuotas, 2), 60)
+            conIntereses = elegidas.tea > 0
+            if elegidas.tea > 0 { teaTexto = MontoEditableLocal.texto(elegidas.tea * 100) }
+            mesesDeGracia = min(3, max(0, elegidas.mesesDeGracia))
+            return
+        }
         guard case .editar(let item) = modo,
               let terms = CreditCardReminderScheduler.installmentTerms(of: item) else { return }
         cuotas = min(max(terms.cuotas, 2), 60)
@@ -338,6 +394,11 @@ struct CompraEnCuotasEditorView: View {
         let primero = primerPago(gracia: mesesDeGracia)
         let ok: Bool
         switch modo {
+        case .previa(let previa):
+            DS.Haptic.success()
+            previa.onListo(CuotasElegidas(cuotas: cuotas, tea: tea, mesesDeGracia: mesesDeGracia))
+            dismiss()
+            return
         case .nueva:
             guard let card = tarjetaSeleccionada, let sub = subcategoria else { return }
             ok = CompraEnCuotasService.crear(

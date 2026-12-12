@@ -100,6 +100,59 @@ enum CompraEnCuotasService {
         return guardar(context) ? item : nil
     }
 
+    // MARK: - Cuotas elegidas antes de guardar (chip del registro, 3B y 2A del 11-dic-2026)
+
+    /// El primer pago de unas cuotas con `mesesDeGracia` de gracia. Un gasto nuevo factura desde el corte de la compra;
+    /// uno ya guardado que se pasa a cuotas hoy, desde el corte que aún no cerró (`primerPagoAlPasarACuotas`).
+    static func primerPago(fechaCompra: Date, tarjeta: Account?, mesesDeGracia: Int, yaGuardada: Bool,
+                           hoy: Date = .now, calendar: Calendar = .current) -> Date {
+        primeraCuota(fechaCompra: fechaCompra, tarjeta: tarjeta, mesesDeGracia: mesesDeGracia, yaGuardada: yaGuardada,
+                     hoy: hoy, calendar: calendar).pago
+    }
+
+    /// La primera cuota y su frase (decisión 4A): el mismo cálculo para el formulario y para lo que se guarda. Un gasto
+    /// que aún no está guardado cuenta desde la compra; uno guardado, también desde hoy.
+    static func primeraCuota(fechaCompra: Date, tarjeta: Account?, mesesDeGracia: Int, yaGuardada: Bool,
+                             hoy: Date = .now, calendar: Calendar = .current) -> CompraEnCuotasLogic.PrimeraCuota {
+        CompraEnCuotasLogic.primeraCuota(
+            fechaCompra: fechaCompra, hoy: yaGuardada ? hoy : nil, statementDay: tarjeta?.creditCardStatementDay,
+            paymentDay: tarjeta?.creditCardPaymentDay, mesesDeGracia: mesesDeGracia, calendar: calendar)
+    }
+
+    /// Lo que un registro guardado ya tiene, como lo enseña el chip: cuotas, TEA y meses de gracia sobre el primer pago
+    /// que tocaría hoy (los mismos que carga «Editar cuotas»).
+    static func elegidas(de item: TransactionItem, hoy: Date = .now,
+                         calendar: Calendar = .current) -> CuotasElegidas? {
+        guard let terms = CreditCardReminderScheduler.installmentTerms(of: item) else { return nil }
+        let base = primerPago(fechaCompra: item.date, tarjeta: item.account, mesesDeGracia: 0, yaGuardada: true,
+                              hoy: hoy, calendar: calendar)
+        let gracia = min(3, max(0, CuotasCalculo.meses(desde: base, hasta: terms.primerPago, calendar: calendar)))
+        return CuotasElegidas(cuotas: min(max(terms.cuotas, 2), 60), tea: terms.tea, mesesDeGracia: gracia)
+    }
+
+    /// Escribe las cuotas elegidas en el registro, SIN guardar: quien lo crea guarda después (la Bandeja al aprobar).
+    static func escribir(_ elegidas: CuotasElegidas, en item: TransactionItem, yaGuardada: Bool,
+                         hoy: Date = .now, calendar: Calendar = .current) {
+        let primero = primerPago(fechaCompra: item.date, tarjeta: item.account, mesesDeGracia: elegidas.mesesDeGracia,
+                                 yaGuardada: yaGuardada, hoy: hoy, calendar: calendar)
+        escribir(item, cuotas: elegidas.cuotas, tea: elegidas.tea, primerPago: primero, calendar: calendar)
+    }
+
+    /// Lo que pide el chip al guardar el formulario: poner, quitar o dejar las cuotas como estaban.
+    @discardableResult
+    static func aplicar(_ accion: CuotasChipLogic.AccionAlGuardar, en item: TransactionItem, yaGuardada: Bool,
+                        context: ModelContext) -> Bool {
+        switch accion {
+        case .nada:
+            return true
+        case .quitar:
+            return quitar(item, context: context)
+        case .poner(let elegidas):
+            escribir(elegidas, en: item, yaGuardada: yaGuardada)
+            return guardar(context)
+        }
+    }
+
     private static func escribir(_ item: TransactionItem, cuotas: Int, tea: Double, primerPago: Date,
                                  calendar: Calendar) {
         item.installmentCount = cuotas
@@ -121,5 +174,51 @@ enum CompraEnCuotasService {
             context.rollback()
             return false
         }
+    }
+}
+
+// MARK: - El chip de cuotas del registro
+
+/// Las cuotas elegidas en el chip antes de guardar (Nuevo registro y el editor de la Bandeja). El primer pago se calcula
+/// al guardar, con la fecha y la tarjeta que tenga entonces el registro.
+struct CuotasElegidas: Equatable {
+    var cuotas: Int
+    /// TEA en tanto por uno (0,455 = 45,5 %); 0 sin intereses.
+    var tea: Double
+    var mesesDeGracia: Int
+}
+
+/// Cuándo se ve el chip de cuotas y qué hace con el registro al guardar (3B y 2A, Jürgen, 11-dic-2026).
+enum CuotasChipLogic {
+
+    /// Solo con un gasto de tarjeta de crédito, sin grupo ni persona en «Yo», sin «Mi parte» y que no sea un ajuste de
+    /// saldo: la misma regla que decide si el detalle ofrece «Pasar a cuotas».
+    static func muestraChip(esGasto: Bool, esTransferencia: Bool, esTarjeta: Bool, tieneCompartido: Bool,
+                            usaMiParte: Bool, esAjusteDeSaldo: Bool = false) -> Bool {
+        esGasto && !esTransferencia && esTarjeta && !tieneCompartido && !usaMiParte && !esAjusteDeSaldo
+    }
+
+    /// Al cambiar de cuenta: si la nueva no es de crédito, las cuotas elegidas vuelven a 1 y sale el aviso.
+    static func alCambiarCuenta(_ elegidas: CuotasElegidas?, nuevaEsTarjeta: Bool)
+        -> (elegidas: CuotasElegidas?, avisa: Bool) {
+        guard elegidas != nil, !nuevaEsTarjeta else { return (elegidas, false) }
+        return (nil, true)
+    }
+
+    enum AccionAlGuardar: Equatable {
+        case nada
+        case poner(CuotasElegidas)
+        case quitar
+    }
+
+    /// Qué se hace con las cuotas del registro al guardar. `iniciales` son las que el registro tenía al abrirlo (nil en
+    /// uno nuevo): si nada cambió, no se reescriben, y el primer pago guardado se queda como estaba. Sin chip (ya no es un
+    /// gasto de tarjeta), un registro con cuotas las pierde.
+    static func accionAlGuardar(elegidas: CuotasElegidas?, iniciales: CuotasElegidas?, muestraChip: Bool,
+                                teniaCuotas: Bool) -> AccionAlGuardar {
+        guard muestraChip else { return teniaCuotas ? .quitar : .nada }
+        if elegidas == iniciales, teniaCuotas == (iniciales != nil) { return .nada }
+        guard let elegidas else { return teniaCuotas ? .quitar : .nada }
+        return .poner(elegidas)
     }
 }

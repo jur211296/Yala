@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "Interest";
 "prestamo.detail.capital" = "Capital";
 "prestamo.detail.editLoan" = "Edit loan";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "Instalments";
+"cuotas.registro.chip.one" = "1 instalment";
+"cuotas.registro.chip.many %d" = "%d instalments";
+"cuotas.registro.chip.hint" = "Choose how many instalments you pay it in";
+"cuotas.registro.soloCredito" = "Instalments only work with a credit card";

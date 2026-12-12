@@ -130,6 +130,9 @@ struct InboxDraftEditSheet: View {
     @State private var chosenGroupID: UUID?
     /// La hoja del botón «Compartido» (Compartido estándar, 29-nov-2026).
     @State private var showsSharedSheet = false
+    /// Chip de cuotas (2A, 11-dic-2026): las cuotas elegidas antes de aprobar y su formulario abierto.
+    @State private var cuotasElegidas: CuotasElegidas?
+    @State private var cuotasPrevia: CompraEnCuotasEditorView.CuotasPrevia?
 
     // Callbacks
     var onApproved: (() -> Void)?
@@ -303,6 +306,11 @@ struct InboxDraftEditSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbarContent }
                 .task(id: selectedAccount?.persistentModelID) { loadCardMembers() }
+                .modifier(CuotasChipPresentacion(
+                    previa: $cuotasPrevia,
+                    cuentaID: selectedAccount?.persistentModelID,
+                    alCambiarCuenta: accountChangedForInstallments
+                ))
                 .sheet(isPresented: $showAccountSelector) { accountSheet }
                 .sheet(isPresented: $showSubcategorySelector) { subcategorySheet }
                 .sheet(isPresented: $showTagSelector) { tagSheet }
@@ -603,7 +611,9 @@ struct InboxDraftEditSheet: View {
     private var centralContent: some View {
         VStack(spacing: DS.Spacing.xl) {
             // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B): «Yo» o lo elegido.
-            if showsGroupChip { groupChip }
+            if showsInstallmentsChip {
+                installmentsRow
+            } else if showsGroupChip { groupChip }
             TextField(L10n.Transaction.description, text: $note)
                 .recordDescriptionStyle()
                 .autocorrectionDisabled(false)
@@ -1123,6 +1133,65 @@ struct InboxDraftEditSheet: View {
         .accessibilityIdentifier("draft_editor_group_chip")
     }
 
+    // MARK: - Cuotas (2A, 11-dic-2026)
+
+    /// Con un gasto de tarjeta de crédito: el chip de cuotas a la derecha de «Yo», o solo si «Yo» no se ve. Las mismas
+    /// reglas que Nuevo registro.
+    @ViewBuilder
+    private var installmentsRow: some View {
+        if showsGroupChip {
+            CompartidoYCuotasRow {
+                groupChip
+            } cuotas: {
+                installmentsChip
+            }
+        } else {
+            installmentsChip
+        }
+    }
+
+    private var installmentsChip: some View {
+        CuotasChip(cuotas: cuotasElegidas?.cuotas ?? 1, action: openInstallments)
+            .accessibilityIdentifier("draft_editor_installments_chip")
+    }
+
+    /// Un gasto de tarjeta de crédito sin grupo ni persona elegidos, en un borrador que aprobar crea el registro.
+    private var showsInstallmentsChip: Bool {
+        guard initialStatus != .approved else { return false }
+        return CuotasChipLogic.muestraChip(
+            esGasto: isExpense, esTransferencia: false,
+            esTarjeta: CompraEnCuotasService.esTarjeta(selectedAccount), tieneCompartido: chosenGroup != nil,
+            usaMiParte: false)
+    }
+
+    /// El formulario de cuotas antes de aprobar: el borrador se aprueba ya con lo elegido.
+    private func openInstallments() {
+        dismissKeyboard()
+        cuotasPrevia = CompraEnCuotasEditorView.CuotasPrevia(
+            monto: amount ?? 0,
+            moneda: selectedAccount?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue,
+            fechaCompra: transactionDate,
+            tarjeta: selectedAccount,
+            yaGuardada: false,
+            tieneCuotas: false,
+            elegidas: cuotasElegidas
+        ) { elegidas in
+            cuotasElegidas = elegidas
+        }
+    }
+
+    /// Una cuenta que no es de crédito no lleva cuotas: el chip vuelve a 1 y lo dice.
+    private func accountChangedForInstallments() {
+        let result = CuotasChipLogic.alCambiarCuenta(
+            cuotasElegidas, nuevaEsTarjeta: CompraEnCuotasService.esTarjeta(selectedAccount))
+        cuotasElegidas = result.elegidas
+        if result.avisa {
+            DraftDiscardUndoNotice.show(
+                message: CuotasChipText.soloCredito, systemImage: "creditcard",
+                noticeIdentifier: "installments_credit_only_notice", onUndo: nil)
+        }
+    }
+
     /// Lo elegido en la hoja. Una persona recién creada no estaba entre los elegibles: se suma para que el botón la vea.
     private func chooseSharedTarget(_ group: SplitGroup) {
         if !eligibleGroups.contains(where: { $0.id == group.id }) { eligibleGroups.append(group) }
@@ -1282,6 +1351,8 @@ struct InboxDraftEditSheet: View {
 
     private func prefillFromDraft() {
         initialStatus = draft.status
+        // Cada borrador empieza en 1 cuota («Aprobar siguiente» reusa el editor).
+        cuotasElegidas = nil
         note = draft.note
         transactionDate = draft.effectiveDate
         selectedAccount = draft.account
@@ -1477,6 +1548,13 @@ struct InboxDraftEditSheet: View {
             transaction.needOverride = need.rawValue
         }
 
+        // Las cuotas del chip (2A): el registro nace con ellas.
+        let installmentsAction = CuotasChipLogic.accionAlGuardar(
+            elegidas: cuotasElegidas, iniciales: nil, muestraChip: showsInstallmentsChip, teniaCuotas: false)
+        if case .poner(let elegidas) = installmentsAction {
+            CompraEnCuotasService.escribir(elegidas, en: transaction, yaGuardada: false)
+        }
+
         modelContext.insert(transaction)
 
         // Update draft with current values and mark as approved
@@ -1520,6 +1598,7 @@ struct InboxDraftEditSheet: View {
             try modelContext.save()
             WidgetDataCache.updateCache(context: modelContext)
             SessionState.shared.incrementDataVersion()
+            if installmentsAction != .nada { CreditCardReminderScheduler.shared.requestReplan() }
             // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba. Este
             // «Aprobar» crea el registro aquí mismo, sin pasar por `DraftService.approveDraft`.
             if createsAnOwnRecord { NewUserMetrics.created(.firstExpense) }

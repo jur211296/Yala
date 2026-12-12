@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "Intérêts";
 "prestamo.detail.capital" = "Capital";
 "prestamo.detail.editLoan" = "Modifier le prêt";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "Mensualités";
+"cuotas.registro.chip.one" = "1 mensualité";
+"cuotas.registro.chip.many %d" = "%d mensualités";
+"cuotas.registro.chip.hint" = "Choisis en combien de mensualités tu le paies";
+"cuotas.registro.soloCredito" = "Les mensualités ne vont qu'avec une carte de crédit";

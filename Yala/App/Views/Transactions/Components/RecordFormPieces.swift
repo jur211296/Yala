@@ -10,6 +10,7 @@
 //  Propuestas y capturas: `docs/disenos/registro-unificado-2-2/`.
 //
 
+import SwiftData
 import SwiftUI
 
 // MARK: - Pastilla grande (fecha y grupo)
@@ -184,5 +185,96 @@ enum RecordSelectorRowsLogic {
             rowIndices: rowIndices,
             sizes: sizes
         )
+    }
+}
+
+// MARK: - Cuotas (chip junto a «Yo»)
+
+/// Los textos del chip de cuotas (tabla `Cuotas24`).
+enum CuotasChipText {
+    static var label: String { Cuotas24Text.string("cuotas.registro.chip.label") }
+    static var hint: String { Cuotas24Text.string("cuotas.registro.chip.hint") }
+    static var soloCredito: String { Cuotas24Text.string("cuotas.registro.soloCredito") }
+
+    /// «1 cuota» o «6 cuotas».
+    static func valor(_ cuotas: Int) -> String {
+        guard cuotas > 1 else { return Cuotas24Text.string("cuotas.registro.chip.one") }
+        return String(format: Cuotas24Text.string("cuotas.registro.chip.many %d"),
+                      locale: LanguageManager.resolved.locale, cuotas)
+    }
+}
+
+/// El chip de cuotas al lado de «Yo» (3B y 2A de Jürgen, 11-dic-2026): «1 cuota» en la cápsula neutra; con cuotas
+/// elegidas, «6 cuotas» con el relleno índigo de «Yo». Toca y abre el formulario de cuotas antes de guardar.
+struct CuotasChip: View {
+    @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let cuotas: Int
+    let action: () -> Void
+
+    private var elegidas: Bool { cuotas > 1 }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DS.Spacing.sm) {
+                Image(systemName: "creditcard.and.123")
+                    .font(DS.Typography.labelSmall)
+                    .foregroundStyle(elegidas ? AnyShapeStyle(.thAccentText) : AnyShapeStyle(.secondary))
+                    .accessibilityHidden(true)
+                Text(CuotasChipText.valor(cuotas))
+                    .font(DS.Typography.label)
+                    .foregroundStyle(elegidas ? AnyShapeStyle(.thAccentText) : AnyShapeStyle(.primary))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
+            }
+            .padding(.horizontal, DS.FormRow.paddingV)
+            .padding(.vertical, DS.Spacing.sm)
+            .background(fondo, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(CuotasChipText.label)
+        .accessibilityValue(CuotasChipText.valor(cuotas))
+        .accessibilityHint(CuotasChipText.hint)
+    }
+
+    /// Sin cuotas, la cápsula de los otros chips; con cuotas, el acento al 16 %, como «Yo».
+    private var fondo: AnyShapeStyle {
+        elegidas ? AnyShapeStyle(theme.accent.opacity(0.16)) : AnyShapeStyle(.thCard)
+    }
+}
+
+/// «Yo» y el chip de cuotas en una fila; si no caben (texto de accesibilidad), uno debajo del otro, enteros.
+struct CompartidoYCuotasRow<Compartido: View, Cuotas: View>: View {
+    @ViewBuilder let compartido: Compartido
+    @ViewBuilder let cuotas: Cuotas
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Spacing.sm) {
+                compartido
+                cuotas
+            }
+            VStack(spacing: DS.Spacing.sm) {
+                compartido
+                cuotas
+            }
+        }
+    }
+}
+
+/// El formulario de cuotas que abre el chip, y la vuelta a 1 cuando la cuenta deja de ser de crédito. Dos modificadores,
+/// fuera de la cadena larga del formulario (el CI tipa peor con muchos seguidos).
+struct CuotasChipPresentacion: ViewModifier {
+    @Binding var previa: CompraEnCuotasEditorView.CuotasPrevia?
+    let cuentaID: PersistentIdentifier?
+    let alCambiarCuenta: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $previa) { previa in CompraEnCuotasEditorView(modo: .previa(previa)) }
+            .onChange(of: cuentaID) { _, _ in alCambiarCuenta() }
     }
 }

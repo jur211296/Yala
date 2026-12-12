@@ -13,13 +13,13 @@ Card: [YAL-384](https://linear.app/yala-pe/issue/YAL-384/maquetas-cuotas-desde-e
 Maquetas con «hoy vs propuesta»: `docs/propuestas/2026-12-11-cuotas-desde-el-registro/index.html`, publicado en
 https://claude.ai/artifact/1ouYeim6YrBjXRog2MPbFH (lo que Jürgen guarde ahí manda sobre este ticket).
 
-**Jürgen eligió (11-dic-2026, 18:27): 1A · 2A · 3B · 4A.** Manda sobre lo de abajo.
+**Jürgen eligió (11-dic-2026, 18:27): 1A · 2A · 3B · 4A.** Manda sobre lo de abajo. **Los cuatro están hechos** (11-dic).
 
 | Punto | Elección | Estado |
 |---|---|---|
 | 1 · Fila «Cuotas» en el detalle | A | **Hecho** (11-dic, [YAL-385](https://linear.app/yala-pe/issue/YAL-385/cuotas-fila-en-el-detalle-y-primera-cuota-con-corte-y-dia-de-pago), `tickets/done/2026-12-11-cuotas-fila-detalle-y-primera-cuota.md`) |
-| 2 · Chip en el editor de la Bandeja | A | Pendiente |
-| 3 · Chip junto a «Yo» en Nuevo registro | **B, no la A recomendada**: el chip abre el formulario completo de cuotas **antes de guardar**. La sección 3 de abajo describe la A: ajústala a la B antes de construir | Pendiente |
+| 2 · Chip en el editor de la Bandeja | A | **Hecho** (11-dic, [YAL-386](https://linear.app/yala-pe/issue/YAL-386/cuotas-desde-el-registro-chip-junto-a-yo-en-nuevo-registro-y-bandeja), `tickets/done/2026-12-11-cuotas-chip-registro-y-bandeja.md`). Abre el mismo formulario antes de aprobar, como 3B |
+| 3 · Chip junto a «Yo» en Nuevo registro | **B, no la A recomendada**: el chip abre el formulario completo de cuotas **antes de guardar** (la sección 3 de abajo describe la A) | **Hecho** (11-dic, YAL-386) |
 | 4 · La primera cuota dice corte y día de pago | A | **Hecho** (11-dic, YAL-385). Añade un quinto caso que la maqueta no tenía: compra pasada a cuotas con su corte ya cerrado |
 
 ## Qué pasa hoy (medido en `origin/2.4`, 11-dic-2026)

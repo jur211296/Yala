@@ -146,6 +146,11 @@ struct NewTransactionView: View {
     /// La hoja del botón «Compartido» (Compartido estándar, 29-nov-2026) y, en un registro nuevo, el paso al formulario
     /// compartido con lo escrito.
     @State private var showsSharedSheet = false
+    /// Chip de cuotas (3B de Jürgen, 11-dic-2026): lo elegido antes de guardar, lo que el registro tenía al abrirlo y el
+    /// formulario de cuotas abierto.
+    @State private var cuotasElegidas: CuotasElegidas?
+    @State private var cuotasIniciales: CuotasElegidas?
+    @State private var cuotasPrevia: CompraEnCuotasEditorView.CuotasPrevia?
     @State private var newRecordSharedRequest: NuevoRegistroACompartidoRequest?
 
     // Prefill parameters
@@ -490,6 +495,8 @@ struct NewTransactionView: View {
                     formBaseline = newViewModel.formSnapshot
                     draft?.baseline = formBaseline
                     isCreatingAnother = true
+                    cuotasElegidas = nil
+                    cuotasIniciales = nil
                     successFavorited = false
                     successRecurrence = nil
                     dsWithAnimation(reduceMotion) {
@@ -822,6 +829,11 @@ struct NewTransactionView: View {
                 splitCalculatorSheetContent
             }
             .personalToGroupConversionFlow($groupConversionRequest, onFinished: afterGroupConversion)
+            .modifier(CuotasChipPresentacion(
+                previa: $cuotasPrevia,
+                cuentaID: viewModel.selectedAccount?.persistentModelID,
+                alCambiarCuenta: accountChangedForInstallments
+            ))
             .modifier(CompartidoAccesoRegistro(
                 showsSheet: $showsSharedSheet,
                 newRecordRequest: $newRecordSharedRequest,
@@ -1124,8 +1136,9 @@ struct NewTransactionView: View {
             }
 
             // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B): la fila de abajo queda como antes y la
-            // cuenta se lee entera; «Yo» mientras el gasto es solo tuyo.
-            sharedButton
+            // cuenta se lee entera; «Yo» mientras el gasto es solo tuyo. Con un gasto de tarjeta de crédito, a su derecha
+            // el chip de cuotas (3B, 11-dic-2026).
+            sharedAndInstallmentsRow
 
             descriptionBlock
                 .disabled(isBridgedReadOnly)
@@ -1487,6 +1500,59 @@ struct NewTransactionView: View {
             }
             .accessibilityIdentifier(isEditingSavedRecord ? "new_transaction_convert_to_group" : "new_transaction_shared_button")
         }
+    }
+
+    // MARK: - Cuotas (3B, 11-dic-2026)
+
+    /// «Yo» y, con un gasto de tarjeta de crédito, el chip de cuotas a su derecha.
+    @ViewBuilder
+    private var sharedAndInstallmentsRow: some View {
+        if showsInstallmentsChip {
+            CompartidoYCuotasRow {
+                sharedButton
+            } cuotas: {
+                CuotasChip(cuotas: cuotasElegidas?.cuotas ?? 1, action: openInstallments)
+                    .accessibilityIdentifier("new_transaction_installments_chip")
+            }
+        } else {
+            sharedButton
+        }
+    }
+
+    /// Gasto de tarjeta de crédito, sin «Mi parte» y que no sea un ajuste de saldo (un registro de grupo es de solo
+    /// lectura aquí). Elegir un grupo en «Yo» lleva a otro formulario, así que aquí nunca hay compartido elegido.
+    private var showsInstallmentsChip: Bool {
+        guard !isBridgedReadOnly else { return false }
+        let isAdjustment = isEditingSavedRecord && readableTransactionToEdit?.balanceAdjustmentType != nil
+        return CuotasChipLogic.muestraChip(
+            esGasto: viewModel.transactionType == .expense, esTransferencia: viewModel.isTransfer,
+            esTarjeta: CompraEnCuotasService.esTarjeta(viewModel.selectedAccount), tieneCompartido: false,
+            usaMiParte: viewModel.hasSplitData, esAjusteDeSaldo: isAdjustment)
+    }
+
+    /// El formulario de cuotas entero, antes de guardar: lo elegido vuelve al chip y se guarda con el gasto.
+    private func openInstallments() {
+        dismissKeyboard()
+        let editing = viewModel.editingTransaction.flatMap { $0.isDeleted ? nil : $0 }
+        cuotasPrevia = CompraEnCuotasEditorView.CuotasPrevia(
+            monto: viewModel.amount,
+            moneda: viewModel.amountCurrencyCode,
+            fechaCompra: viewModel.transactionDate,
+            tarjeta: viewModel.selectedAccount,
+            yaGuardada: editing != nil,
+            tieneCuotas: editing?.installmentCount != nil,
+            elegidas: cuotasElegidas
+        ) { elegidas in
+            cuotasElegidas = elegidas
+        }
+    }
+
+    /// Una cuenta que no es de crédito no lleva cuotas: el chip vuelve a 1 y lo dice.
+    private func accountChangedForInstallments() {
+        let result = CuotasChipLogic.alCambiarCuenta(
+            cuotasElegidas, nuevaEsTarjeta: CompraEnCuotasService.esTarjeta(viewModel.selectedAccount))
+        cuotasElegidas = result.elegidas
+        if result.avisa { showToast(CuotasChipText.soloCredito) }
     }
 
     /// Por qué el botón va apagado, bajo las acciones (donde iba el enlace).
@@ -2175,7 +2241,19 @@ struct NewTransactionView: View {
     private func saveTransaction(addAnother: Bool = false) {
         // Antes de guardar: después `editingTransaction` ya apunta a lo guardado.
         let wasEdit = viewModel.editingTransaction != nil || viewModel.editingTransferPair != nil
+        let installmentsAction = CuotasChipLogic.accionAlGuardar(
+            elegidas: cuotasElegidas, iniciales: wasEdit ? cuotasIniciales : nil, muestraChip: showsInstallmentsChip,
+            teniaCuotas: viewModel.editingTransaction?.installmentCount != nil)
         if let saved = viewModel.save(context: modelContext), let first = saved.first {
+            // Las cuotas del chip van con el gasto (3B): un solo guardado para la persona.
+            if saved.count == 1,
+               CompraEnCuotasService.aplicar(installmentsAction, en: first, yaGuardada: wasEdit, context: modelContext) {
+                switch installmentsAction {
+                case .poner(let elegidas): cuotasIniciales = elegidas
+                case .quitar: cuotasIniciales = nil
+                case .nada: break
+                }
+            }
             // Mark setup checklist step 2 with practice cleanup option
             if SetupChecklistManager.shared.stepCompleted[.firstExpense] != true {
                 // «¿Era de prueba?» solo si este es el ÚNICO registro: la marca del paso puede
@@ -2243,6 +2321,8 @@ struct NewTransactionView: View {
 
         let next = NewTransactionViewModel()
         next.setContext(modelContext)
+        cuotasElegidas = nil
+        cuotasIniciales = nil
         next.transactionType = type
         if type == .transfer {
             next.sourceAccount = source
@@ -2431,6 +2511,9 @@ struct NewTransactionView: View {
             // Load account
             viewModel.selectedAccount = tx.account
             viewModel.sourceAccount = tx.account
+            // Sus cuotas, en el chip (3B): se reescriben al guardar solo si cambian.
+            cuotasIniciales = CompraEnCuotasService.elegidas(de: tx)
+            cuotasElegidas = cuotasIniciales
             viewModel.currencyCode = tx.currencyCode
 
             // Load category/subcategory
