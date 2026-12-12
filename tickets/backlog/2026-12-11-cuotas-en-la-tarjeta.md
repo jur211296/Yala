@@ -100,6 +100,10 @@ con el corte en que entraron. Al elegir, el editor de cuotas con la pregunta del
   puede pasar a cuotas. Propuesta: en esta lista sale también el saldo inicial de la tarjeta con «¿Cuánto de esto va en
   cuotas?» → monto, cuotas que quedan y próxima cuota; se guarda como una compra en cuotas ficticia y el saldo inicial
   baja en ese monto. Necesita decisión de Jürgen antes de construir (toca un ajuste de saldo).
+- **Hecho el 12-dic-2026 (card YAL-399), saldo inicial con cuotas:** como la lista de esta sección quedó fuera (opción B
+  de C), se ofrece en el detalle del registro «Saldo inicial»: «Cuotas · Pasar a cuotas una parte ›». La parte es un
+  ajuste de saldo con cuotas (sin campo nuevo) y el saldo inicial baja en su monto. Nota de cierre:
+  `tickets/done/2026-12-11-cuotas-saldo-inicial.md`.
 
 ### 5 · Cuotas con intereses (pendiente de decisión)
 
