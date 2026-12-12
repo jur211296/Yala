@@ -68,6 +68,23 @@ struct ScheduledPaymentEditorView: View {
     /// arranca relleno y la X o el gesto de bajar preguntan antes de tirarlo.
     let wizardPrefill: ScheduledPaymentWizardPrefill?
     @State private var showDiscardWizard = false
+    /// Abierto como préstamo del banco («Agregar préstamo»): la fila «Es un préstamo» arranca encendida. Editar un
+    /// préstamo la enciende también, por sus datos.
+    let startsAsLoan: Bool
+
+    // MARK: - Préstamo del banco (YAL-393)
+
+    /// La fila «Es un préstamo»: esconde frecuencia y «Cambia cada vez» y enseña lo del préstamo.
+    @State private var esPrestamo = false
+    @State private var prestamo = PrestamoBorrador()
+    /// El pago ya era un préstamo al abrirlo: apagar la fila pregunta antes.
+    @State private var eraPrestamo = false
+    @State private var preguntaQuitarPrestamo = false
+    /// Se confirmó «Dejarlo como recurrente»: el apagado de la fila ya no vuelve a preguntar.
+    @State private var quitandoPrestamo = false
+    /// El calendario del préstamo tal como se abrió (`PrestamoBancoLogic.alGuardar`): sin cambios, un préstamo terminado
+    /// no se reactiva por cambiarle el nombre.
+    @State private var prestamoAlAbrir: PrestamoBancoLogic.Calendario?
 
     // Error state
     @State private var showSaveError = false
@@ -180,7 +197,8 @@ struct ScheduledPaymentEditorView: View {
         prefill: ScheduledPaymentPrefill? = nil,
         onSaved: ((UUID) -> Void)? = nil,
         hostVibratesOnSave: Bool = false,
-        wizardPrefill: ScheduledPaymentWizardPrefill? = nil
+        wizardPrefill: ScheduledPaymentWizardPrefill? = nil,
+        startsAsLoan: Bool = false
     ) {
         self.payment = payment
         self.defaultCategory = defaultCategory
@@ -189,6 +207,7 @@ struct ScheduledPaymentEditorView: View {
         self.onSaved = onSaved
         self.hostVibratesOnSave = hostVibratesOnSave
         self.wizardPrefill = wizardPrefill
+        self.startsAsLoan = startsAsLoan
     }
 
     var body: some View {
@@ -242,6 +261,13 @@ struct ScheduledPaymentEditorView: View {
                     showSaveError: $showSaveError,
                     onDismissSaveError: { viewModel.dismissSaveError() }
                 ))
+                .modifier(PrestamoQuitarPresentacion(
+                    esPrestamo: esPrestamo,
+                    pregunta: $preguntaQuitarPrestamo,
+                    cuotaTexto: prestamoCuotaTexto,
+                    alCambiar: { prestamoCambio($0) },
+                    alConfirmarQuitar: { confirmarQuitarPrestamo() }
+                ))
                 .notificationPrimerSheet(isPresented: $showNotificationPrimer, context: .scheduledPayment) {
                     dismiss()
                 }
@@ -249,7 +275,8 @@ struct ScheduledPaymentEditorView: View {
     }
 
     private var editorTitle: String {
-        payment == nil
+        if esPrestamo { return payment == nil ? Cuotas24Text.prestamoNewTitle : Cuotas24Text.prestamoEditTitle }
+        return payment == nil
             ? NSLocalizedString("scheduled.new", comment: "")
             : NSLocalizedString("scheduled.edit", comment: "")
     }
@@ -288,7 +315,8 @@ struct ScheduledPaymentEditorView: View {
         ToolbarItem(placement: .topBarTrailing) {
             // Siempre tocable (L10-4): con algo pendiente no guarda, lleva al campo que falta y lo marca. El ✓ gris no
             // hacía nada ni decía qué faltaba. VoiceOver lo sigue diciendo con el hint.
-            YalaSaveButton(action: saveOrRevealMissing, disabledHint: saveMissingHint)
+            YalaSaveButton(action: saveOrRevealMissing, disabledHint: saveMissingHint,
+                           accessibilityID: esPrestamo ? "prestamo_editor_save" : "toolbar_save_button")
                 .accessibilityHint(saveMissingHint)
         }
     }
@@ -319,12 +347,27 @@ struct ScheduledPaymentEditorView: View {
     private var editorContent: some View {
         VStack(spacing: DS.Spacing.xxl) {
             // Sin banner «¿Qué es un pago planificado?» (UX 2.2 · L5-6, opción A): Planificación ya lo explica.
+            if muestraFilaPrestamo {
+                prestamoToggleSection
+            }
             basicInfoSection
+            if esPrestamo {
+                PrestamoFormularioSecciones(
+                    borrador: $prestamo,
+                    moneda: selectedAccount?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue,
+                    cuentaNombre: selectedAccount?.name,
+                    esNuevo: payment == nil,
+                    marcaFalta: highlightMissing
+                )
+                .id(EditorField.loan)
+            }
             classificationSection
-            if showsGroupExpenseSection {
+            if showsGroupExpenseSection && !esPrestamo {
                 groupExpenseConfigSection
             }
-            recurrenceSection
+            if !esPrestamo {
+                recurrenceSection
+            }
             moreOptionsSection
             if payment != nil {
                 deleteSection
@@ -339,7 +382,7 @@ struct ScheduledPaymentEditorView: View {
         SectionBox(title: NSLocalizedString("scheduled.editor.basic.info", comment: "")) {
             VStack(spacing: DS.Spacing.none) {
                 // Transaction Type (Income/Expense) — oculto en gasto compartido (siempre gasto)
-                if !sessionState.isExpensesOnlyMode && !isGroupExpense {
+                if !sessionState.isExpensesOnlyMode && !isGroupExpense && !esPrestamo {
                     // Con nombre para VoiceOver, sin rótulo visible: los selectores de esta pantalla se leían sin
                     // nombre (lote 04 de mejoras necesarias 2.3).
                     Picker(L10n.Transaction.type, selection: $transactionType) {
@@ -372,7 +415,8 @@ struct ScheduledPaymentEditorView: View {
                     )
                     .textContentType(.name)
                     .focused($isNameFieldFocused)
-                    .accessibilityIdentifier("scheduled_name_field")
+                    // Préstamo: el id del formulario propio de antes, que siguen usando sus pruebas.
+                    .accessibilityIdentifier(esPrestamo ? "prestamo_editor_name" : "scheduled_name_field")
                     missingBadge(name.isEmpty)
                 }
                 .padding()
@@ -381,6 +425,8 @@ struct ScheduledPaymentEditorView: View {
                 SubsectionDivider()
                 logoRow
 
+                // Un préstamo no escribe su monto aquí: la cuota sale del préstamo (abajo).
+                if !esPrestamo {
                 SubsectionDivider()
 
                 // Amount Field
@@ -426,6 +472,7 @@ struct ScheduledPaymentEditorView: View {
                 }
                 .padding()
                 .id(EditorField.amount)
+                }
 
             }
         }
@@ -463,24 +510,32 @@ struct ScheduledPaymentEditorView: View {
             .accessibilityIdentifier("scheduled_more_options")
 
             if showMoreOptions {
-                SubsectionDivider()
-                variableAmountRow
+                // Préstamo: sin «Cambia cada vez», suscripción, fecha de fin (es la última cuota) ni «Activo» (lo decide
+                // el calendario: `PrestamoBancoLogic.alGuardar`).
+                if !esPrestamo {
+                    SubsectionDivider()
+                    variableAmountRow
+                }
                 SubsectionDivider()
                 noteRow
                 if !isGroupExpense {
                     SubsectionDivider()
                     tagsContent
                 }
-                SubsectionDivider()
-                subscriptionToggle
+                if !esPrestamo {
+                    SubsectionDivider()
+                    subscriptionToggle
+                }
                 SubsectionDivider()
                 notificationRows
-                if isRecurring {
+                if isRecurring && !esPrestamo {
                     SubsectionDivider()
                     endDateSection
                 }
-                SubsectionDivider()
-                activeToggle
+                if !esPrestamo {
+                    SubsectionDivider()
+                    activeToggle
+                }
             }
         }
         .solidCard()
@@ -1581,11 +1636,16 @@ struct ScheduledPaymentEditorView: View {
 
     /// Los campos a los que lleva el ✓ cuando falta algo.
     enum EditorField: Hashable {
-        case name, amount, subcategory, account, group, division
+        case name, amount, subcategory, account, group, division, loan
     }
 
     /// El primero que falta, en el orden de la pantalla.
     private var firstMissingField: EditorField? {
+        if esPrestamo {
+            if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .name }
+            if prestamoDatos == nil { return .loan }
+            return selectedAccount == nil ? .account : nil
+        }
         if name.isEmpty { return .name }
         if amount.isEmpty || AmountInputHelper.parseDecimal(amount) <= 0 { return .amount }
         if isGroupExpense {
@@ -1706,6 +1766,10 @@ struct ScheduledPaymentEditorView: View {
     // MARK: - Validation
 
     private var canSave: Bool {
+        if esPrestamo {
+            return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && prestamoDatos != nil
+                && selectedAccount != nil
+        }
         guard !name.isEmpty,
               !amount.isEmpty,
               AmountInputHelper.parseDecimal(amount) > 0 else { return false }
@@ -1721,6 +1785,7 @@ struct ScheduledPaymentEditorView: View {
     /// hubiera y faltara elegirlas, o faltara el nombre.
     private var saveMissingHint: String {
         guard !canSave else { return "" }
+        if esPrestamo { return Cuotas24Text.prestamoMissing }
         var missing: [String] = []
         if name.isEmpty { missing.append(NSLocalizedString("scheduled.editor.name.placeholder", comment: "")) }
         if amount.isEmpty || AmountInputHelper.parseDecimal(amount) <= 0 { missing.append(L10n.Common.amount) }
@@ -1741,6 +1806,9 @@ struct ScheduledPaymentEditorView: View {
         // Set default category from tab if creating new
         if payment == nil, let defaultCat = defaultCategory {
             paymentCategory = PaymentCategory(rawValue: defaultCat) ?? .recurring
+        }
+        if payment == nil && startsAsLoan {
+            esPrestamo = true
         }
 
         // Lo respondido en el asistente de «Nuevo pago planificado».
@@ -1829,6 +1897,16 @@ struct ScheduledPaymentEditorView: View {
         isVariableAmount = payment.isVariableAmount
         selectedNeed = payment.needOverride.flatMap { SubcategoryNeed(rawValue: $0) }
 
+        // Un préstamo del banco abre con la fila «Es un préstamo» encendida y su calendario tal como está.
+        if let datos = PrestamoBancoLogic.datos(
+            principal: payment.loanPrincipal, annualRate: payment.loanAnnualRate,
+            count: payment.loanInstallmentCount, firstDue: payment.loanFirstDueDate, amount: payment.amount) {
+            prestamo = .cargado(datos, nextDueDate: payment.nextDueDate, dayOfMonth: payment.dayOfMonth)
+            eraPrestamo = true
+            esPrestamo = true
+            prestamoAlAbrir = calendarioPrestamo
+        }
+
         // Group shared expense (F3): reconstruir estado desde el payment.
         if payment.isGroupPayment {
             isGroupExpense = true
@@ -1857,6 +1935,10 @@ struct ScheduledPaymentEditorView: View {
     private func savePayment() {
         // Ya guardado y esperando a la hoja de notificaciones: un segundo toque no crea otro pago.
         guard !isFinishingSave else { return }
+        if esPrestamo {
+            savePrestamo()
+            return
+        }
         let amountValue = AmountInputHelper.parseDecimal(amount)
         guard amountValue > 0 else { return }
 
@@ -1902,7 +1984,9 @@ struct ScheduledPaymentEditorView: View {
             brandLogoID: ScheduledPaymentEditorViewModel.logoEdit(
                 brandLogoID, loaded: loadedBrandLogoID, isGroupExpense: isGroupExpense),
             customLogoData: ScheduledPaymentEditorViewModel.logoEdit(
-                customLogoData, loaded: loadedCustomLogoData, isGroupExpense: isGroupExpense)
+                customLogoData, loaded: loadedCustomLogoData, isGroupExpense: isGroupExpense),
+            // Era un préstamo y se apagó «Es un préstamo»: queda como recurrente, sin sus datos de préstamo.
+            loan: payment?.loanPrincipal != nil ? .some(nil) : .none
         )
 
         if let id = savedID {
@@ -1985,6 +2069,10 @@ struct ScheduledPaymentEditorView: View {
         brandLogoID = wizard.extras.brandLogoID
         customLogoData = wizard.extras.customLogoData
         if let group = wizard.group { applyGroupPrefill(group) }
+        if let respondido = wizard.prestamo {
+            prestamo = respondido
+            esPrestamo = true
+        }
     }
 
     /// Un pago NUEVO es el momento de pedir las notificaciones (UX 2.2 · L5-14): la hoja sale sobre el editor y, al
@@ -2038,6 +2126,194 @@ struct ScheduledPaymentEditorView: View {
                 #endif
             }
         }
+    }
+}
+
+// MARK: - Préstamo del banco (YAL-393)
+
+extension ScheduledPaymentEditorView {
+    /// La fila «Es un préstamo» va arriba en un gasto que no es compartido; encendida, siempre (no hay otra forma de
+    /// apagarla).
+    fileprivate var muestraFilaPrestamo: Bool {
+        esPrestamo || (!isGroupExpense && transactionType == TransactionType.expense.rawValue)
+    }
+
+    fileprivate var prestamoToggleSection: some View {
+        Toggle(isOn: $esPrestamo) {
+            HStack(spacing: DS.Spacing.md) {
+                Image(systemName: "building.columns.fill")
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(theme.accentText)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(L10n.PrestamoAsistente.esPrestamo)
+                        .font(DS.Typography.headline)
+                    Text(L10n.PrestamoAsistente.esPrestamoDetalle)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding()
+        .solidCard()
+        .accessibilityIdentifier("scheduled_is_loan_toggle")
+    }
+
+    fileprivate var prestamoDatos: PrestamoBancoLogic.Datos? { prestamo.datos(monto: prestamo.monto) }
+
+    fileprivate var calendarioPrestamo: PrestamoBancoLogic.Calendario {
+        PrestamoBancoLogic.Calendario(pagadas: prestamo.pagadasAGuardar(), cuotas: prestamo.cuotas,
+                                      primerVencimiento: Calendar.current.startOfDay(for: prestamo.primeraCuota))
+    }
+
+    /// La cuota con la que se queda si deja de ser préstamo («Se queda con … su cuota de S/ 494.88»).
+    fileprivate var prestamoCuotaTexto: String {
+        let cuota = prestamoDatos?.cuotaPagada ?? payment?.amount ?? 0
+        let moneda = selectedAccount?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue
+        return appPreferences.currency(cuota, currencyCode: moneda, forceFullPrecision: true)
+    }
+
+    /// Se tocó «Es un préstamo». Encendida: lo que un préstamo no tiene se apaga. Apagada en un préstamo ya guardado:
+    /// vuelve a encenderse y pregunta; en uno nuevo, o tras confirmar, queda como pago mensual con la cuota.
+    fileprivate func prestamoCambio(_ encendida: Bool) {
+        if encendida {
+            prepararPrestamo()
+        } else if eraPrestamo && !quitandoPrestamo {
+            esPrestamo = true
+            preguntaQuitarPrestamo = true
+        } else {
+            quitarPrestamo()
+        }
+    }
+
+    /// Un préstamo es un gasto mensual de monto fijo, personal y no es suscripción; con «Préstamos y créditos» si aún
+    /// no tiene subcategoría. Repetirlo no cambia nada.
+    fileprivate func prepararPrestamo() {
+        transactionType = TransactionType.expense.rawValue
+        isGroupExpense = false
+        isVariableAmount = false
+        isSubscription = false
+        paymentCategory = .recurring
+        if selectedSubcategory == nil {
+            selectedSubcategory = AsistentePrestamoCreador.subcategoriaDePrestamos(in: modelContext)
+        }
+        // Lo escrito en el monto de un pago nuevo es el monto financiado, no una cuota.
+        if payment == nil && prestamo.montoTexto.isEmpty && !amount.isEmpty { prestamo.montoTexto = amount }
+    }
+
+    fileprivate func confirmarQuitarPrestamo() {
+        quitandoPrestamo = true
+        esPrestamo = false
+    }
+
+    /// Queda como pago mensual: la cuota que se pagaba, el día de pago y, si ya era préstamo, su próxima fecha y su fin
+    /// (que la persona puede quitar en «Más opciones»). El guardado borra los datos del préstamo.
+    fileprivate func quitarPrestamo() {
+        if let datos = prestamoDatos {
+            amount = AmountInputHelper.formatWithGrouping(datos.cuotaPagada)
+        }
+        isRecurring = true
+        recurrenceType = .monthly
+        recurrenceInterval = 1
+        dayOfMonth = prestamo.diaDePago
+        if eraPrestamo, let payment {
+            paymentDate = payment.nextDueDate
+            if let fin = payment.endDate {
+                hasEndDate = true
+                endDate = fin
+            }
+        }
+        quitandoPrestamo = false
+        eraPrestamo = false
+    }
+
+    /// Guarda el préstamo como el editor propio de antes: mensual, con la cuota que se paga, la última cuota como fin y
+    /// la próxima fecha según lo pagado (`PrestamoBancoLogic.alGuardar`). Al crearlo, el desembolso si se pidió.
+    fileprivate func savePrestamo() {
+        guard !isFinishingSave, let datos = prestamoDatos, let cuenta = selectedAccount else { return }
+        let calendar = Calendar.current
+        let actual = calendarioPrestamo
+        let guardado = payment.map { pago in
+            PrestamoBancoLogic.Guardado(
+                proximo: pago.nextDueDate, activo: pago.isActive,
+                pausado: ScheduledPaymentListLogic.isPaused(
+                    isActive: pago.isActive, isRecurring: pago.isRecurring, lastPaidDate: pago.lastPaidDate,
+                    nextDueDate: pago.nextDueDate, endDate: pago.endDate))
+        }
+        let (proximo, activo) = PrestamoBancoLogic.alGuardar(
+            abierto: prestamoAlAbrir, actual: actual, guardado: guardado,
+            calculado: PrestamoBancoLogic.proximoVencimiento(datos, pagadas: actual.pagadas, calendar: calendar))
+        let nombre = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let savedID = viewModel.savePayment(
+            existing: payment,
+            name: nombre,
+            amount: datos.cuotaPagada,
+            note: note,
+            currencyCode: cuenta.currencyCode,
+            transactionType: TransactionType.expense.rawValue,
+            paymentCategory: .recurring,
+            account: cuenta,
+            subcategory: selectedSubcategory,
+            selectedTags: selectedTags,
+            isRecurring: true,
+            recurrenceType: .monthly,
+            recurrenceInterval: 1,
+            paymentDate: proximo,
+            dayOfMonth: prestamo.diaDePago,
+            selectedWeekdays: [],
+            yearlyMonth: nil,
+            yearlyDay: nil,
+            endDate: PrestamoBancoLogic.ultimoVencimiento(datos, calendar: calendar),
+            notifyOnDueDate: notifyOnDueDate,
+            notifyDaysBefore: notifyDaysBefore,
+            isActive: activo,
+            needOverride: selectedNeed?.rawValue,
+            isVariableAmount: false,
+            brandLogoID: ScheduledPaymentEditorViewModel.logoEdit(
+                brandLogoID, loaded: loadedBrandLogoID, isGroupExpense: false),
+            customLogoData: ScheduledPaymentEditorViewModel.logoEdit(
+                customLogoData, loaded: loadedCustomLogoData, isGroupExpense: false),
+            loan: .some(datos)
+        )
+        guard let id = savedID else { return }
+        if payment == nil && prestamo.registrarDesembolso {
+            AsistentePrestamoCreador.registrarDesembolso(monto: datos.monto, cuenta: cuenta,
+                                                        fecha: prestamo.fechaDesembolso, nombre: nombre,
+                                                        context: modelContext)
+        }
+        if !hostVibratesOnSave { DS.Haptic.success() }
+        onSaved?(id)
+        if payment == nil {
+            Self.noteCreated(name: nombre, paymentID: id, in: modelContext)
+        } else {
+            SetupChecklistManager.shared.markCompleted(.scheduledPayment)
+        }
+        finishAfterSave(isNew: payment == nil)
+    }
+}
+
+/// «Es un préstamo» encendida o apagada, y la pregunta al apagarla en un préstamo guardado. En su propio modificador para
+/// no alargar el `body` (`swiftui-ds.md`, el compilador del CI). El texto del botón va fijo (un `.alert` no admite uno
+/// que dependa del estado).
+private struct PrestamoQuitarPresentacion: ViewModifier {
+    let esPrestamo: Bool
+    @Binding var pregunta: Bool
+    let cuotaTexto: String
+    let alCambiar: (Bool) -> Void
+    let alConfirmarQuitar: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: esPrestamo) { _, nuevo in alCambiar(nuevo) }
+            .alert(L10n.PrestamoAsistente.quitarTitulo, isPresented: $pregunta) {
+                Button(L10n.PrestamoAsistente.quitarConfirmar, action: alConfirmarQuitar)
+                    .accessibilityIdentifier("scheduled_loan_off_confirm")
+                Button(L10n.Action.cancel, role: .cancel) {}
+            } message: {
+                Text(L10n.PrestamoAsistente.quitarMensaje(cuotaTexto))
+            }
     }
 }
 
@@ -2193,6 +2469,9 @@ struct ScheduledPaymentWizardPrefill: Equatable {
     var group: ScheduledPaymentGroupPrefill? = nil
     /// «¿Algo más?».
     var extras = ScheduledPaymentWizardExtras()
+    /// Lo respondido de «Préstamo del banco» (YAL-393), con el monto financiado: el formulario abre con la fila
+    /// «Es un préstamo» encendida.
+    var prestamo: PrestamoBorrador? = nil
 }
 
 /// «¿Algo más?» del asistente: lo que el formulario guarda en «Más opciones» y en la cuenta. Por defecto, lo de un pago

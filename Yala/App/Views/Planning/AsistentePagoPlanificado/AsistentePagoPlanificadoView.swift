@@ -21,6 +21,7 @@ struct AsistentePagoPlanificadoView: View {
     private typealias P = L10n.PrimerosPasos23.Plan
     private typealias A = L10n.AsistentePagoPlanificado
     private typealias Flujo = FirstScheduledPaymentFlowView
+    private typealias Pr = L10n.PrestamoAsistente
 
     @Bindable var estado: AsistentePagoPlanificadoEstado
     /// Se guardó el pago (para el aviso «Primer pago: …» de la lista).
@@ -52,6 +53,8 @@ struct AsistentePagoPlanificadoView: View {
     @State private var cuentas: [Account] = []
     @State private var etiquetas: [Tag] = []
     @State private var cuentaPorDefecto: Account?
+    /// «Préstamos y créditos», la subcategoría con que se guarda un préstamo del banco (YAL-393), si la persona la tiene.
+    @State private var subcategoriaPrestamo: Subcategory?
     @FocusState private var nombreEnfocado: Bool
     @FocusState private var montoEnfocado: Bool
     /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
@@ -86,6 +89,7 @@ struct AsistentePagoPlanificadoView: View {
         }
         .onAppear(perform: cargar)
         .onChange(of: paso) { _, nuevo in alEntrar(en: nuevo) }
+        .modifier(PrestamoBorradorObservadores(borrador: $estado.prestamo))
         .modifier(AsistentePagoPresentaciones(
             muestraOtra: $muestraOtra, otra: $otra, alCerrarOtra: aplicarOtra,
             fallo: $fallo, muestraPermiso: $muestraPermiso, alCerrarPermiso: alCerrar
@@ -99,7 +103,14 @@ struct AsistentePagoPlanificadoView: View {
         case .tipo: return T.kindQuestion
         case .nombre: return A.nombrePregunta
         case .cuenta: return A.cuentaPregunta
-        case .monto: return A.montoPregunta
+        case .monto: return estado.esPrestamo ? Pr.montoPregunta : A.montoPregunta
+        case .prestamoTasa: return Pr.tasaPregunta
+        case .prestamoCuotas: return Pr.cuotasPregunta
+        case .prestamoDia: return Pr.diaPregunta
+        case .prestamoPrimera: return Pr.primeraPregunta
+        case .prestamoPagadas: return Pr.pagadasPregunta
+        case .prestamoCuotaBanco: return Pr.cuotaBancoPregunta
+        case .prestamoDesembolso: return Pr.desembolsoPregunta
         case .compartido: return A.compartidoPregunta
         case .reparto: return A.repartoPregunta
         case .frecuencia: return A.frecuenciaPregunta
@@ -115,7 +126,14 @@ struct AsistentePagoPlanificadoView: View {
         case .tipo: return T.kindSubtitle
         case .nombre: return A.nombreDetalle
         case .cuenta: return A.cuentaDetalle
-        case .monto: return A.montoDetalle
+        case .monto: return estado.esPrestamo ? Pr.montoDetalle : A.montoDetalle
+        case .prestamoTasa: return Pr.tasaDetalle
+        case .prestamoCuotas: return Pr.cuotasDetalle
+        case .prestamoDia: return Pr.diaDetalle
+        case .prestamoPrimera: return Pr.primeraDetalle
+        case .prestamoPagadas: return Pr.pagadasDetalle
+        case .prestamoCuotaBanco: return Pr.cuotaBancoDetalle
+        case .prestamoDesembolso: return Pr.desembolsoDetalle
         case .compartido: return A.compartidoDetalle
         case .reparto: return A.repartoDetalle
         case .frecuencia: return A.frecuenciaDetalle
@@ -146,7 +164,11 @@ struct AsistentePagoPlanificadoView: View {
         case .aviso: aviso
         case .algoMas:
             AsistentePasoAlgoMas(estado: estado, etiquetas: etiquetas)
-        case .resumen: resumen
+        case .prestamoTasa, .prestamoCuotas, .prestamoDia, .prestamoPrimera, .prestamoPagadas, .prestamoCuotaBanco,
+             .prestamoDesembolso:
+            pasosPrestamo
+        case .resumen:
+            if estado.esPrestamo { pasosPrestamo } else { resumen }
         }
     }
 
@@ -164,8 +186,17 @@ struct AsistentePagoPlanificadoView: View {
                         id: "asistente_pago_tipo_\(tipo.rawValue)"
                     ) { elegir(tipo) }
                 }
+                // «Préstamo del banco» (YAL-393): sus preguntas son otras. No «Préstamo» a secas, que es el chip de
+                // Compartido.
+                TutorialSelectableTile(
+                    icon: "building.columns.fill",
+                    color: subcategoriaPrestamo.map { color(de: $0) } ?? theme.accent,
+                    title: Pr.tipo,
+                    isOn: estado.esPrestamo,
+                    id: "asistente_pago_tipo_prestamo"
+                ) { elegirPrestamo() }
             }
-            if draft.kind == nil, let otra = subcategoriaElegida {
+            if draft.kind == nil, !estado.esPrestamo, let otra = subcategoriaElegida {
                 AsistenteOpcion(titulo: otra.name, detalle: otra.category?.name, icono: otra.iconName ?? "tag.fill",
                                 elegida: true, id: "asistente_pago_otra_elegida") { abrirOtra() }
             } else {
@@ -175,8 +206,10 @@ struct AsistentePagoPlanificadoView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityIdentifier("asistente_pago_otra")
             }
-            TutorialToggleRow(title: T.isSubscription, hint: T.isSubscriptionHint, isOn: $estado.draft.isSubscription,
-                              id: "asistente_pago_suscripcion")
+            if !estado.esPrestamo {
+                TutorialToggleRow(title: T.isSubscription, hint: T.isSubscriptionHint,
+                                  isOn: $estado.draft.isSubscription, id: "asistente_pago_suscripcion")
+            }
         }
     }
 
@@ -196,9 +229,9 @@ struct AsistentePagoPlanificadoView: View {
                     .accessibilityLabel(A.nombrePregunta)
                     .accessibilityIdentifier("asistente_pago_nombre")
             }
-            if let tipo = draft.kind {
+            if !ejemplosDeNombre.isEmpty {
                 FlowLayout(spacing: DS.Spacing.sm) {
-                    ForEach(Flujo.examples(for: tipo), id: \.self) { ejemplo in
+                    ForEach(ejemplosDeNombre, id: \.self) { ejemplo in
                         TutorialChip(title: ejemplo, isOn: draft.name == ejemplo, id: "asistente_pago_ejemplo") {
                             estado.draft.name = ejemplo
                             estado.nombreEditado = true
@@ -233,8 +266,10 @@ struct AsistentePagoPlanificadoView: View {
                 }
                 .padding(DS.Spacing.lg)
             }
-            TutorialToggleRow(title: T.detailsVariable, hint: T.detailsVariableHint,
-                              isOn: $estado.draft.isVariableAmount, id: "asistente_pago_variable")
+            if !estado.esPrestamo {
+                TutorialToggleRow(title: T.detailsVariable, hint: T.detailsVariableHint,
+                                  isOn: $estado.draft.isVariableAmount, id: "asistente_pago_variable")
+            }
         }
     }
 
@@ -327,6 +362,20 @@ struct AsistentePagoPlanificadoView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Préstamo del banco (YAL-393)
+
+    private var pasosPrestamo: some View {
+        AsistentePasosPrestamo(estado: estado, paso: paso, moneda: monedaVisible,
+                               cuentaNombre: estado.tieneCuentas ? cuentaPorDefectoActual?.name : nil,
+                               valorCuenta: valorCuenta)
+    }
+
+    /// Los nombres de ejemplo bajo «¿Cómo lo llamamos?»: los del tipo, o los de un préstamo.
+    private var ejemplosDeNombre: [String] {
+        if estado.esPrestamo { return [Pr.nombrePropuesto, L10n.Subcategory.vehicleLoan, Pr.nombreHipotecario] }
+        return draft.kind.map { Flujo.examples(for: $0) } ?? []
     }
 
     // MARK: - Resumen
@@ -552,6 +601,7 @@ struct AsistentePagoPlanificadoView: View {
         if estado.extras.accountID == nil { estado.extras.accountID = cuenta?.persistentModelID }
         etiquetas = viewModel.activeTags
         subcategoriasPorTipo = Flujo.kindSubcategories(in: modelContext)
+        subcategoriaPrestamo = AsistentePrestamoCreador.subcategoriaDePrestamos(in: modelContext)
         cargarGrupos()
     }
 
@@ -585,10 +635,24 @@ struct AsistentePagoPlanificadoView: View {
     private func elegir(_ tipo: Logica.Tipo) {
         guard let subcategoria = subcategoriasPorTipo[tipo] else { return }
         otra = nil
+        estado.esPrestamo = false
         estado.draft.kind = tipo
         estado.draft.subcategoryID = subcategoria.persistentModelID
         estado.draft.isVariableAmount = tipo.isVariableAmount
         estado.draft.isSubscription = tipo.isSubscription
+    }
+
+    /// «Préstamo del banco»: mensual, de monto fijo y no es suscripción; con «Préstamos y créditos» si la hay.
+    private func elegirPrestamo() {
+        otra = nil
+        estado.esPrestamo = true
+        // Un préstamo no es compartido: lo elegido antes en «¿Es un gasto compartido?» no se guarda ni cambia la moneda.
+        estado.reparto = AsistentePagoPlanificadoReparto()
+        estado.draft.kind = nil
+        estado.draft.subcategoryID = subcategoriaPrestamo?.persistentModelID
+        estado.draft.isVariableAmount = false
+        estado.draft.isSubscription = false
+        estado.draft.frequency = .monthly
     }
 
     private func abrirOtra() {
@@ -599,6 +663,7 @@ struct AsistentePagoPlanificadoView: View {
     /// Al cerrarse la hoja de «Otra subcategoría»: la elegida queda marcada. Cerrarla sin elegir otra no toca nada.
     private func aplicarOtra() {
         guard let elegida = otra, elegida.persistentModelID != otraAlAbrir else { return }
+        estado.esPrestamo = false
         estado.draft.kind = nil
         estado.draft.subcategoryID = elegida.persistentModelID
         estado.draft.isVariableAmount = false
@@ -606,6 +671,7 @@ struct AsistentePagoPlanificadoView: View {
 
     /// El nombre propuesto sigue al tipo hasta que la persona escribe el suyo.
     private var nombrePropuesto: String {
+        if estado.esPrestamo { return Pr.nombrePropuesto }
         if let tipo = draft.kind { return Flujo.prefilledName(tipo) }
         return subcategoriaElegida?.name ?? ""
     }
@@ -618,6 +684,7 @@ struct AsistentePagoPlanificadoView: View {
             estado.reparto = AsistenteRepartoPuente.recalcular(estado.reparto, grupos: grupos, monto: estado.monto,
                                                                in: modelContext)
         }
+        if paso == .prestamoPagadas { estado.prestamo.proponerPagadas() }
         if paso == .nombre, !estado.nombreEditado || Logica.nombreLimpio(draft.name).isEmpty {
             estado.draft.name = nombrePropuesto
             estado.nombreEditado = false
@@ -645,6 +712,10 @@ struct AsistentePagoPlanificadoView: View {
     /// elegido, la hoja del permiso de notificaciones, como el formulario al guardar un pago nuevo.
     private func crear() {
         guard !creando, let valor = estado.monto else { return }
+        if estado.esPrestamo {
+            crearPrestamo()
+            return
+        }
         creando = true
         var borrador = estado.draft
         borrador.name = Logica.nombreLimpio(borrador.name)
@@ -674,6 +745,41 @@ struct AsistentePagoPlanificadoView: View {
             alCerrar()
             return
         }
+        Task { @MainActor in
+            if await NotificationPrimerMoments.claim(.scheduledPayment) {
+                muestraPermiso = true
+            } else {
+                alCerrar()
+            }
+        }
+    }
+}
+
+extension AsistentePagoPlanificadoView {
+    /// El préstamo, por `AsistentePrestamoCreador`: el pago mensual con sus datos y, si se pidió, el ingreso del
+    /// desembolso. Lo demás, como un pago del asistente: el aviso «Primer pago: …», el paso de Primeros pasos y la hoja del
+    /// permiso de notificaciones (el préstamo lleva aviso).
+    fileprivate func crearPrestamo() {
+        guard let datos = estado.prestamoDatos else { return }
+        creando = true
+        let nombre = Logica.nombreLimpio(estado.draft.name)
+        let pago: ScheduledPayment
+        do {
+            pago = try AsistentePrestamoCreador.crear(
+                nombre: nombre, datos: datos, borrador: estado.prestamo, cuentaID: estado.extras.accountID,
+                subcategoriaID: estado.draft.subcategoryID, extras: estado.extras,
+                defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue, in: modelContext)
+        } catch {
+            #if DEBUG
+            print("AsistentePagoPlanificadoView: Error: creating the loan: \(error)")
+            #endif
+            creando = false
+            fallo = true
+            return
+        }
+        DS.Haptic.success()
+        alGuardar(pago.id)
+        ScheduledPaymentEditorView.noteCreated(name: nombre, paymentID: pago.id, in: modelContext)
         Task { @MainActor in
             if await NotificationPrimerMoments.claim(.scheduledPayment) {
                 muestraPermiso = true

@@ -41,6 +41,11 @@ final class AsistentePagoPlanificadoEstado {
     /// La persona tiene alguna cuenta activa: solo entonces se pregunta de cuál sale. Como `tieneGrupos`, lo lee la
     /// vista al cargar.
     var tieneCuentas = true
+    /// Se eligió «Préstamo del banco» en el primer paso (YAL-393): las preguntas pasan a ser las del préstamo. El monto
+    /// sigue en `montoTexto` (es el monto financiado).
+    var esPrestamo = false
+    /// Lo respondido del préstamo (tasa, cuotas, fechas, cuota del banco y desembolso).
+    var prestamo = PrestamoBorrador()
     /// Ya se preparó para esta apertura de la hoja: un contenido rehecho no vuelve a empezar.
     private(set) var preparado = false
 
@@ -55,6 +60,8 @@ final class AsistentePagoPlanificadoEstado {
         nombreEditado = false
         reparto = AsistentePagoPlanificadoReparto()
         extras = ScheduledPaymentWizardExtras()
+        esPrestamo = false
+        prestamo = PrestamoBorrador(hoy: hoy, calendar: calendar)
         preparado = true
     }
 
@@ -80,12 +87,18 @@ final class AsistentePagoPlanificadoEstado {
         Logica.Respuestas(tieneTipo: draft.subcategoryID != nil, nombre: draft.name,
                           tieneCuenta: extras.accountID != nil, monto: monto,
                           frecuencia: draft.frequency, diaDelMes: draft.dayOfMonth, fecha: draft.date,
-                          conGrupo: reparto.grupoZona != nil, repartoListo: reparto.listo, fin: extras.endDate)
+                          conGrupo: reparto.grupoZona != nil, repartoListo: reparto.listo, fin: extras.endDate,
+                          esPrestamo: esPrestamo, prestamoTasaLista: prestamo.tea != nil,
+                          prestamoCuotaBancoValida: prestamo.cuotaBancoValida, prestamoListo: prestamoDatos != nil)
     }
+
+    /// Los datos del préstamo con el monto escrito, si están completos.
+    var prestamoDatos: PrestamoBancoLogic.Datos? { prestamo.datos(monto: monto) }
 
     /// Las preguntas que tocan con lo respondido (lo compartido aparece y desaparece).
     var pasos: [Logica.Paso] {
-        Logica.pasos(tieneGrupos: tieneGrupos, conGrupo: reparto.grupoZona != nil, tieneCuentas: tieneCuentas)
+        Logica.pasos(tieneGrupos: tieneGrupos, conGrupo: reparto.grupoZona != nil, tieneCuentas: tieneCuentas,
+                     esPrestamo: esPrestamo, primeraPasada: prestamo.primeraEsPasada())
     }
 
     var puedeSeguir: Bool { Logica.puedeSeguir(en: navegador.actual, respuestas) }
@@ -95,9 +108,12 @@ final class AsistentePagoPlanificadoEstado {
 
     /// «Usar formulario»: con algo respondido pasa lo respondido; sin nada, el formulario vacío de siempre.
     func usarFormulario() {
-        let prefill = navegador.tieneRespuestas
+        var conMonto = prestamo
+        conMonto.montoTexto = montoTexto
+        let prefill = navegador.tieneRespuestas || esPrestamo
             ? Logica.alFormulario(draft, monto: monto, respondidos: navegador.respondidos,
-                                  compartido: compartido, extras: extras)
+                                  compartido: esPrestamo ? nil : compartido, extras: extras,
+                                  prestamo: esPrestamo ? conMonto : nil)
             : nil
         modo = .formulario(prefill)
     }
