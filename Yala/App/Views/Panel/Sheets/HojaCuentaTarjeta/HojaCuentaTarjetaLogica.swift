@@ -87,7 +87,20 @@ nonisolated enum HojaCuentaTarjetaLogica {
     struct LineaEnDivisa: Equatable {
         let facturado: Double
         let porFacturar: Double
+        /// «En cuotas, por venir» (Cuotas 2.4): lo que las compras en cuotas aún no facturan. No se paga en este corte,
+        /// pero ocupa la línea: el banco la aparta entera y la va soltando con cada cuota (card YAL-391).
+        let enCuotas: Double
         let divisa: String
+
+        init(facturado: Double, porFacturar: Double, enCuotas: Double = 0, divisa: String) {
+            self.facturado = facturado
+            self.porFacturar = porFacturar
+            self.enCuotas = enCuotas
+            self.divisa = divisa
+        }
+
+        /// Lo que ocupa de la línea. Una cifra negativa (un pago de más) cuenta como cero.
+        var ocupa: Double { max(facturado, 0) + max(porFacturar, 0) + max(enCuotas, 0) }
     }
 
     /// El uso de línea y las divisas que hubo que convertir a la del límite para calcularlo. Sin conversión, vacía: la
@@ -97,7 +110,8 @@ nonisolated enum HojaCuentaTarjetaLogica {
         let divisasConvertidas: [String]
     }
 
-    /// Con una sola divisa, la regla de siempre (`usoDeLinea(lineas:limite:)`), sin nota. Con varias, lo usado se mide en
+    /// Con una sola divisa, la regla de siempre (`usoDeLinea(lineas:limite:)`) con lo apartado en cuotas sumado a lo por
+    /// facturar, sin nota. Con varias, lo usado se mide en
     /// la divisa del límite (la de la principal): lo que debes en otra se convierte con `convertir`, que devuelve `nil`
     /// cuando no hay tipo de cambio para esa pareja; entonces no hay línea, como antes. Un saldo a favor en una divisa
     /// cuenta como cero y no descuenta de la otra: son dos deudas, como en el resto de la hoja. Una divisa en la que no
@@ -109,7 +123,8 @@ nonisolated enum HojaCuentaTarjetaLogica {
         convertir: (_ monto: Double, _ desde: String) -> Double?
     ) -> UsoDeLineaConvertido? {
         if lineas.count == 1, let linea = lineas.first {
-            return usoDeLinea(lineas: [(linea.facturado, linea.porFacturar)], limite: limite)
+            return usoDeLinea(lineas: [(linea.facturado, max(linea.porFacturar, 0) + max(linea.enCuotas, 0))],
+                              limite: limite)
                 .map { UsoDeLineaConvertido(uso: $0, divisasConvertidas: []) }
         }
         guard let limite, limite.isFinite, limite > 0, !lineas.isEmpty else { return nil }
@@ -117,7 +132,7 @@ nonisolated enum HojaCuentaTarjetaLogica {
         var usado = 0.0
         var convertidas: [String] = []
         for linea in lineas {
-            let debe = max(linea.facturado, 0) + max(linea.porFacturar, 0)
+            let debe = linea.ocupa
             guard debe > 0 else { continue }
             let origen = linea.divisa.uppercased()
             if origen == destino {

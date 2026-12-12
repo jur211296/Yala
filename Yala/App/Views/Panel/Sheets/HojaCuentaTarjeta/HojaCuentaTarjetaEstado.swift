@@ -121,11 +121,12 @@ struct HojaCuentaTarjetaEstado: View {
     }
 
     /// El uso de línea en la divisa del límite. Lo de otra divisa, con el último tipo de cambio guardado; si para esa
-    /// pareja solo está la tabla estática, no hay tipo de cambio de verdad y la línea no sale.
+    /// pareja solo está la tabla estática, no hay tipo de cambio de verdad y la línea no sale. Cuenta también lo apartado
+    /// en cuotas por venir: ocupa la línea aunque no se pague en este corte (card YAL-391).
     private func usoDeLineaCalculado(divisa: String) -> HojaCuentaTarjetaLogica.UsoDeLineaConvertido? {
         let lineasEnDivisa = card.lines.map {
             HojaCuentaTarjetaLogica.LineaEnDivisa(facturado: $0.statement.billed, porFacturar: $0.statement.unbilled,
-                                                  divisa: $0.currencyCode)
+                                                  enCuotas: $0.statement.upcomingInstallments, divisa: $0.currencyCode)
         }
         return HojaCuentaTarjetaLogica.usoDeLinea(lineas: lineasEnDivisa, limite: limite, divisaLimite: divisa) { monto, desde in
             let resultado = currencyConverter.convertCheckedWithLatestRate(Decimal(monto), from: desde, to: divisa)
