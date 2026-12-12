@@ -2485,6 +2485,31 @@
 "report.title" = "Reportes financieros";
 "report.uncategorized" = "Sin categoría";
 "scheduled.advance" = "Pagar ahora";
+
+/* Préstamo: pantalla propia y «Terminar el préstamo» (YAL-394) */
+"prestamoPantalla.endsIn %@" = "Terminas en %@";
+"prestamoPantalla.next.title %1$d %2$d" = "Próxima cuota · %1$d de %2$d";
+"prestamoPantalla.next.from %1$@ %2$@" = "%1$@ · desde %2$@";
+"prestamoPantalla.figure.paid" = "Pagado";
+"prestamoPantalla.figure.tea" = "TAE";
+"prestamoPantalla.figure.principal" = "Importe";
+"prestamoPantalla.figure.count" = "Cuotas";
+"prestamoPantalla.seeAll %d" = "Ver las %d cuotas";
+"prestamoPantalla.row.title %1$d %2$@" = "Cuota %1$d · %2$@";
+"prestamoPantalla.row.paid" = "Pagada";
+"prestamoPantalla.row.next" = "Próxima";
+"prestamoPantalla.finish" = "Terminar el préstamo";
+"prestamoPantalla.finish.help" = "Pagas hoy todo lo que debes y el préstamo queda terminado.";
+"prestamoPantalla.finish.alert.title" = "¿Terminar el préstamo?";
+"prestamoPantalla.finish.alert.message %1$@ %2$@" = "Yala registra hoy un gasto de %1$@ por lo que debes y apaga el préstamo. Te ahorras %2$@ de intereses.";
+"prestamoPantalla.finish.alert.messageNoInterest %@" = "Yala registra hoy un gasto de %@ por lo que debes y apaga el préstamo.";
+"prestamoPantalla.finish.confirm" = "Terminar";
+"prestamoPantalla.finish.note %@" = "Pago final · %@";
+"prestamoPantalla.finish.error" = "No se ha podido terminar el préstamo. Inténtalo de nuevo.";
+"prestamoPantalla.finished.title" = "Préstamo terminado";
+"prestamoPantalla.finished.date %@" = "Lo terminaste en %@";
+"prestamoPantalla.all.title" = "Todas las cuotas";
+"prestamoPantalla.progress.a11y %1$d %2$d %3$@" = "%1$d de %2$d cuotas pagadas. Terminas en %3$@.";
 "scheduled.associate.already" = "Este gasto ya está vinculado";
 "scheduled.associate.candidatesHeader" = "Gastos próximos";
 "scheduled.associate.confirm" = "¿Vincular este gasto al pago planificado?";

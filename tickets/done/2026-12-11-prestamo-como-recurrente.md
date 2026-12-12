@@ -1,6 +1,6 @@
 ---
 id: 2026-12-11-prestamo-como-recurrente
-status: backlog
+status: done
 priority: medium
 area: planning
 created: 2026-12-11
@@ -114,12 +114,11 @@ este ticket se ajusta antes de construir.
 - **4 · Logo del banco: hecha.** `tickets/done/2026-12-11-prestamo-logo-del-banco.md` (YAL-395). Catálogo de 196 bancos por
   país, hoja «Logo del banco» en el resumen del asistente y en el formulario con «Es un préstamo», foto propia. Sin
   cambio de modelo: usa `brandLogoID` y `customLogoData`.
-- **3 · Pantalla propia (3A): falta.** No estaba en `origin/2.4` cuando cerró la pieza del logo. Al construirla:
-  - la cabecera pinta el logo del préstamo con la pieza común (`PagoLogoComercio.logo(for:)`, el mismo de la fila), y
-    sin logo el icono de siempre;
-  - «Editar» sigue abriendo el formulario, donde «Logo del banco» ya cambia el banco.
+- **3 · Pantalla propia (3A): hecha.** `tickets/done/2026-12-11-prestamo-pantalla-propia.md` (YAL-394). La cabecera
+  pinta el logo del préstamo con `PagoLogoComercio.logo(for:)` (sin logo, el icono de siempre) y «Editar» sigue abriendo
+  el formulario.
 - **Pendiente de la pieza 1, sin dueño:** el enlace temporal «Agregar préstamo» al pie de Planificados
   (`ScheduledPaymentsView.addLoanFooterLink`) sigue en `origin/2.4`, aunque la pieza 2 ya puso «Préstamo del banco» en
   el asistente. Su nota decía retirarlo al entrar esa pieza.
 
-Este ticket se mueve a `done` cuando la pieza 3 esté hecha.
+Las cuatro piezas están hechas (12-dic-2026): el ticket pasa a `done` con la pieza 3. Queda sin dueño el enlace temporal «Agregar préstamo» de arriba.
