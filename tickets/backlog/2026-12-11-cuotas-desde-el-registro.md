@@ -13,15 +13,8 @@ Card: [YAL-384](https://linear.app/yala-pe/issue/YAL-384/maquetas-cuotas-desde-e
 Maquetas con «hoy vs propuesta»: `docs/propuestas/2026-12-11-cuotas-desde-el-registro/index.html`, publicado en
 https://claude.ai/artifact/1ouYeim6YrBjXRog2MPbFH (lo que Jürgen guarde ahí manda sobre este ticket).
 
-**Jürgen eligió (11-dic-2026, 18:27, en el chat con Frank): 1A · 2A · 3B · 4A.** Manda sobre lo de abajo:
-
-- **1A** fila «Cuotas» dentro de la tarjeta de detalles, bajo Cuenta (se retira la tarjeta suelta).
-- **2A** chip de cuotas en el editor de la Bandeja junto a «Yo»; deslizar y aprobar en lote no preguntan.
-- **3B, no la A recomendada:** el chip de cuotas junto a «Yo» en Nuevo registro abre el formulario completo de cuotas
-  **antes de guardar** (no el menú corto ni «Editar cuotas» después). La sección 3 de abajo describe la A: ajústala a
-  la B antes de construir.
-- **4A** el selector de primera cuota muestra la fecha de pago y siempre la frase del corte y el día de pago, con los
-  casos sin fechas.
+**Jürgen elige.** Abajo van las opciones recomendadas por defecto; si en el artifact elige otra, su elección manda y
+este ticket se ajusta antes de construir.
 
 ## Qué pasa hoy (medido en `origin/2.4`, 11-dic-2026)
 
