@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Z 1 miesiącem karencji płacisz ją %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Z %1$d miesiącami karencji płacisz ją %2$@.";
 "cuotas.primera.setDates" = "Wpisz daty karty";
+"cuotas.yaIba.headerCorte" = "Ten zakup jest z rozliczenia, które już się zamknęło";
+"cuotas.yaIba.headerPago" = "Ten zakup jest z terminu płatności, który już minął";
+"cuotas.yaIba.banco" = "W banku był już na raty";
+"cuotas.yaIba.ahora" = "Rozkładam go teraz";
+"cuotas.yaIba.first %@" = "Pierwsza rata %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Pierwsza rata %1$@ · już %2$d z %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Wszedł do rozliczenia z %1$@ · pierwszą ratę zapłacono %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "Pierwszą ratę zapłacono %@.";
 
 /* Szczegóły */
 "cuotas.detail.title" = "Zakup na raty";

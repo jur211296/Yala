@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Avec 1 mois de différé, tu la paies le %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Avec %1$d mois de différé, tu la paies le %2$@.";
 "cuotas.primera.setDates" = "Indiquer les dates de la carte";
+"cuotas.yaIba.headerCorte" = "Cet achat fait partie d'un relevé déjà clôturé";
+"cuotas.yaIba.headerPago" = "Cet achat date d'une échéance déjà passée";
+"cuotas.yaIba.banco" = "Il était déjà en plusieurs fois à la banque";
+"cuotas.yaIba.ahora" = "Je le passe maintenant";
+"cuotas.yaIba.first %@" = "Première mensualité le %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Première mensualité le %1$@ · déjà à la %2$d sur %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Il est entré dans ton relevé du %1$@ · la première mensualité a été payée le %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "La première mensualité a été payée le %@.";
 
 /* Détail */
 "cuotas.detail.title" = "Achat en plusieurs fois";

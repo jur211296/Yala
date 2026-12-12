@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Con 1 mese di preammortamento, la paghi il %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Con %1$d mesi di preammortamento, la paghi il %2$@.";
 "cuotas.primera.setDates" = "Inserisci le date della carta";
+"cuotas.yaIba.headerCorte" = "Questo acquisto è di un estratto conto già chiuso";
+"cuotas.yaIba.headerPago" = "Questo acquisto è di una scadenza già passata";
+"cuotas.yaIba.banco" = "Era già a rate in banca";
+"cuotas.yaIba.ahora" = "Lo trasformo adesso";
+"cuotas.yaIba.first %@" = "Prima rata il %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Prima rata il %1$@ · già alla %2$d di %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "È entrato nel tuo estratto conto del %1$@ · la prima rata è stata pagata il %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "La prima rata è stata pagata il %@.";
 
 /* Dettaglio */
 "cuotas.detail.title" = "Acquisto a rate";

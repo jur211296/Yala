@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Con 1 mes de gracia, la pagás el %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Con %1$d meses de gracia, la pagás el %2$@.";
 "cuotas.primera.setDates" = "Poner las fechas de la tarjeta";
+"cuotas.yaIba.headerCorte" = "Esta compra es de un cierre que ya pasó";
+"cuotas.yaIba.headerPago" = "Esta compra es de un pago que ya pasó";
+"cuotas.yaIba.banco" = "Ya iba en cuotas en el banco";
+"cuotas.yaIba.ahora" = "La paso ahora";
+"cuotas.yaIba.first %@" = "Primera cuota el %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Primera cuota el %1$@ · ya va por la %2$d de %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Entró en tu cierre del %1$@ · la primera cuota se pagó el %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "La primera cuota se pagó el %@.";
 
 /* Detalle */
 "cuotas.detail.title" = "Compra en cuotas";

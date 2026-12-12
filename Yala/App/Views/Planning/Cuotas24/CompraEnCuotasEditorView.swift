@@ -72,6 +72,11 @@ struct CompraEnCuotasEditorView: View {
     @State private var cargado = false
     /// «Poner las fechas de la tarjeta» (decisión 4A): el formulario de la cuenta, con la tarjeta.
     @State private var editaFechasDeLaTarjeta = false
+    /// Un gasto de un corte que ya cerró (pregunta C, opción B): la primera cuota cuenta desde la compra («Ya iba en
+    /// cuotas en el banco», por defecto) o desde hoy («La paso ahora»).
+    @State private var base: CompraEnCuotasLogic.BaseDeLaPrimeraCuota = .yaIbaEnCuotas
+    /// El «hoy» del formulario, fijo al abrirlo: la pregunta y la primera cuota no cambian si se queda abierto a medianoche.
+    @State private var hoy = Date.now
 
     private var calendar: Calendar { .current }
 
@@ -82,6 +87,7 @@ struct CompraEnCuotasEditorView: View {
                     Section { CuotasAltaTipoPicker(tipo: tipo) }
                 }
                 if case .nueva = modo { compraSection }
+                baseSection
                 cuotasSection
                 resumenSection
                 if case .previa(let previa) = modo, previa.elegidas != nil {
@@ -168,6 +174,56 @@ struct CompraEnCuotasEditorView: View {
         }
     }
 
+    /// «Esta compra es de un corte que ya cerró»: solo al pasar a cuotas o editar un gasto guardado cuyo corte ya cerró.
+    /// Dos filas con su primera cuota; la de «Ya iba» dice además por qué cuota va.
+    @ViewBuilder
+    private var baseSection: some View {
+        if preguntaLaBase {
+            Section {
+                filaBase(.yaIbaEnCuotas, titulo: Cuotas24Text.yaIbaBanco, id: "cuotas_editor_base_ya_iba")
+                filaBase(.laPasoAhora, titulo: Cuotas24Text.yaIbaAhora, id: "cuotas_editor_base_ahora")
+            } header: {
+                Text(tarjetaConCorte ? Cuotas24Text.yaIbaHeaderCorte : Cuotas24Text.yaIbaHeaderPago)
+                    .accessibilityIdentifier("cuotas_editor_base_header")
+            }
+        }
+    }
+
+    private func filaBase(_ opcion: CompraEnCuotasLogic.BaseDeLaPrimeraCuota, titulo: String, id: String) -> some View {
+        let elegida = base == opcion
+        let pago = primeraCuota(gracia: mesesDeGracia, base: opcion).pago
+        let corridas = opcion == .yaIbaEnCuotas
+            ? CompraEnCuotasLogic.cuotasQueYaCorrieron(primerPago: pago, cuotas: cuotas, hoy: hoy, calendar: calendar)
+            : 0
+        return Button {
+            guard !elegida else { return }
+            DS.Haptic.selection()
+            base = opcion
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md) {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(titulo)
+                        .foregroundStyle(.primary)
+                    Text(Cuotas24Text.yaIbaPrimera(pago, corridas: corridas, de: cuotas))
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: DS.Spacing.sm)
+                Image(systemName: "checkmark")
+                    .font(DS.Typography.body.weight(.semibold))
+                    .foregroundStyle(.thAccentText)
+                    .opacity(elegida ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(elegida ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
     private var cuotasSection: some View {
         Section {
             Stepper(value: $cuotas, in: 2...60) {
@@ -229,7 +285,7 @@ struct CompraEnCuotasEditorView: View {
     /// la tarjeta, además, el botón para ponerlas.
     private var primeraCuotaPicker: some View {
         Picker(Cuotas24Text.editorFirstPayment, selection: $mesesDeGracia) {
-            ForEach(0..<4, id: \.self) { extra in
+            ForEach(0..<opcionesDeGracia, id: \.self) { extra in
                 Text(Cuotas24Text.day(primerPago(gracia: extra))).tag(extra)
             }
         }
@@ -330,9 +386,36 @@ struct CompraEnCuotasEditorView: View {
         primeraCuota(gracia: gracia).pago
     }
 
+    /// Hoy, más de tres meses de gracia solo salen de lo guardado (una compra de hace un año): el selector los ofrece para
+    /// que guardar sin tocar no mueva la primera cuota.
+    private var opcionesDeGracia: Int { max(4, mesesDeGracia + 1) }
+
+    /// La tarjeta tiene día de corte y de pago: la pregunta habla del corte; si no, del pago.
+    private var tarjetaConCorte: Bool {
+        CreditCardStatementLogic.validDay(tarjetaSeleccionada?.creditCardStatementDay) != nil
+            && CreditCardStatementLogic.validDay(tarjetaSeleccionada?.creditCardPaymentDay) != nil
+    }
+
+    /// Se pregunta «Ya iba en cuotas / La paso ahora» solo desde el gasto («Pasar a cuotas» y «Editar cuotas») y solo
+    /// si pasarlo hoy cambia la primera cuota (el corte de la compra ya cerró). El chip del registro no pregunta.
+    private var preguntaLaBase: Bool {
+        guard let item = modo.item else { return false }
+        return CompraEnCuotasLogic.corteDeLaCompraYaCerro(
+            fechaCompra: item.date, hoy: hoy, statementDay: tarjetaSeleccionada?.creditCardStatementDay,
+            paymentDay: tarjetaSeleccionada?.creditCardPaymentDay, calendar: calendar)
+    }
+
     /// La primera cuota y su frase. En una compra nueva cuenta desde la fecha de la compra; al pasar a cuotas o editar
-    /// un gasto ya guardado, también desde hoy (si el corte de la compra ya cerró, el banco factura desde el siguiente).
-    private func primeraCuota(gracia: Int) -> CompraEnCuotasLogic.PrimeraCuota {
+    /// un gasto ya guardado, también desde hoy (si el corte de la compra ya cerró, el banco factura desde el siguiente),
+    /// salvo que ya fuera en cuotas en el banco: entonces, desde la compra.
+    private func primeraCuota(gracia: Int, base elegida: CompraEnCuotasLogic.BaseDeLaPrimeraCuota? = nil)
+        -> CompraEnCuotasLogic.PrimeraCuota {
+        if let item = modo.item, preguntaLaBase {
+            return CompraEnCuotasLogic.primeraCuota(
+                fechaCompra: item.date, hoy: hoy, base: elegida ?? base,
+                statementDay: tarjetaSeleccionada?.creditCardStatementDay,
+                paymentDay: tarjetaSeleccionada?.creditCardPaymentDay, mesesDeGracia: gracia, calendar: calendar)
+        }
         let fechaCompra: Date
         let yaGuardada: Bool
         switch modo {
@@ -349,7 +432,8 @@ struct CompraEnCuotasEditorView: View {
             yaGuardada = true
         }
         return CompraEnCuotasService.primeraCuota(fechaCompra: fechaCompra, tarjeta: tarjetaSeleccionada,
-                                                  mesesDeGracia: gracia, yaGuardada: yaGuardada, calendar: calendar)
+                                                  mesesDeGracia: gracia, yaGuardada: yaGuardada, hoy: hoy,
+                                                  calendar: calendar)
     }
 
     /// Los nombres de las demás cuentas, para que el formulario de la tarjeta no deje repetir uno.
@@ -385,8 +469,16 @@ struct CompraEnCuotasEditorView: View {
         if terms.tea > 0 {
             teaTexto = MontoEditableLocal.texto(terms.tea * 100)
         }
-        let base = primerPago(gracia: 0)
-        mesesDeGracia = min(3, max(0, CuotasCalculo.meses(desde: base, hasta: terms.primerPago, calendar: calendar)))
+        // La base y la gracia de lo guardado: antes la gracia solo miraba hacia adelante desde hoy, y una primera cuota
+        // anterior (iba en cuotas desde la compra) salía con 0 y al guardar se movía al corte siguiente a hoy.
+        let guardada = CompraEnCuotasLogic.baseGuardada(
+            primerPago: terms.primerPago, fechaCompra: item.date, hoy: hoy,
+            statementDay: tarjetaSeleccionada?.creditCardStatementDay,
+            paymentDay: tarjetaSeleccionada?.creditCardPaymentDay, calendar: calendar)
+        base = guardada.base
+        // Sin tope: el selector ofrece la gracia que traiga lo guardado (`opcionesDeGracia`), y acotarla movería la
+        // primera cuota al guardar.
+        mesesDeGracia = guardada.mesesDeGracia
     }
 
     private func guardar() {

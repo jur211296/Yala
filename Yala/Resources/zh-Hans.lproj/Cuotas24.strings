@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "宽限 1 个月，在 %@ 还款。";
 "cuotas.primera.gracia %1$d %2$@" = "宽限 %1$d 个月，在 %2$@ 还款。";
 "cuotas.primera.setDates" = "设置信用卡日期";
+"cuotas.yaIba.headerCorte" = "这笔消费所在的账单已出";
+"cuotas.yaIba.headerPago" = "这笔消费的还款日已过";
+"cuotas.yaIba.banco" = "在银行已经是分期";
+"cuotas.yaIba.ahora" = "现在转为分期";
+"cuotas.yaIba.first %@" = "首期在 %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "首期在 %1$@ · 已到第 %2$d 期，共 %3$d 期";
+"cuotas.primera.yaCorre %1$@ %2$@" = "计入你 %1$@ 的账单 · 首期已于 %2$@ 还款。";
+"cuotas.primera.yaCorreSinCorte %@" = "首期已于 %@ 还款。";
 
 /* 详情 */
 "cuotas.detail.title" = "分期购物";

@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "据置1か月で、お支払いは%@です。";
 "cuotas.primera.gracia %1$d %2$@" = "据置%1$dか月で、お支払いは%2$@です。";
 "cuotas.primera.setDates" = "カードの日付を設定";
+"cuotas.yaIba.headerCorte" = "この購入はすでに締め切られた請求のものです";
+"cuotas.yaIba.headerPago" = "この購入はすでに過ぎた支払日のものです";
+"cuotas.yaIba.banco" = "銀行ですでに分割払いにしていた";
+"cuotas.yaIba.ahora" = "今から分割にする";
+"cuotas.yaIba.first %@" = "初回は%@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "初回は%1$@・すでに%3$d回中%2$d回目";
+"cuotas.primera.yaCorre %1$@ %2$@" = "%1$@締めの請求に入りました・初回は%2$@に支払い済みです。";
+"cuotas.primera.yaCorreSinCorte %@" = "初回は%@に支払い済みです。";
 
 /* 詳細 */
 "cuotas.detail.title" = "分割払いの買い物";

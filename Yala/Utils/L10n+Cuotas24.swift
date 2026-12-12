@@ -74,6 +74,17 @@ enum Cuotas24Text {
     static var editorFirstPayment: String { s("cuotas.editor.firstPayment") }
     static var editorSetCardDates: String { s("cuotas.primera.setDates") }
 
+    // «Ya iba en cuotas en el banco / La paso ahora» (pregunta C, opción B de Jürgen, 11-dic-2026).
+    static var yaIbaHeaderCorte: String { s("cuotas.yaIba.headerCorte") }
+    static var yaIbaHeaderPago: String { s("cuotas.yaIba.headerPago") }
+    static var yaIbaBanco: String { s("cuotas.yaIba.banco") }
+    static var yaIbaAhora: String { s("cuotas.yaIba.ahora") }
+    /// «Primera cuota el 5 nov 2026», y si ya corrieron cuotas, «· ya va por la 2 de 12».
+    static func yaIbaPrimera(_ pago: Date, corridas: Int, de cuotas: Int) -> String {
+        corridas > 0 ? f("cuotas.yaIba.firstRunning %1$@ %2$d %3$d", day(pago), corridas, cuotas)
+            : f("cuotas.yaIba.first %@", day(pago))
+    }
+
     /// La frase bajo «Primera cuota» (decisión 4A de Jürgen, 11-dic-2026): en qué corte entra la compra y qué día se
     /// paga. Las fechas, cortas («10 ene»); el selector ya lleva el año.
     static func primeraCuota(_ frase: CompraEnCuotasLogic.Frase) -> String {
@@ -87,6 +98,9 @@ enum Cuotas24Text {
         case .corteYaCerrado(let compra, let corteCompra, let corte, let pago):
             return f("cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@",
                      diaCorto(compra), diaCorto(corteCompra), diaCorto(corte), diaCorto(pago))
+        case .yaCorre(let corte, let pago):
+            guard let corte else { return f("cuotas.primera.yaCorreSinCorte %@", diaCorto(pago)) }
+            return f("cuotas.primera.yaCorre %1$@ %2$@", diaCorto(corte), diaCorto(pago))
         case .soloPago(let pago, let desdeHoy, let gracia):
             guard gracia > 0 else {
                 return f(desdeHoy ? "cuotas.primera.soloPagoHoy %@" : "cuotas.primera.soloPago %@", diaCorto(pago))

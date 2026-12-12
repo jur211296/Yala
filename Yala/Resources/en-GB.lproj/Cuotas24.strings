@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "With 1 grace month, you pay it on %@.";
 "cuotas.primera.gracia %1$d %2$@" = "With %1$d grace months, you pay it on %2$@.";
 "cuotas.primera.setDates" = "Add the card's dates";
+"cuotas.yaIba.headerCorte" = "This purchase is from a statement that has already closed";
+"cuotas.yaIba.headerPago" = "This purchase is from a payment date that has already passed";
+"cuotas.yaIba.banco" = "It was already in instalments at the bank";
+"cuotas.yaIba.ahora" = "I'm splitting it now";
+"cuotas.yaIba.first %@" = "First instalment on %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "First instalment on %1$@ · already on %2$d of %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "It went into your %1$@ statement · the first instalment was paid on %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "The first instalment was paid on %@.";
 
 /* Detail */
 "cuotas.detail.title" = "Instalment purchase";
