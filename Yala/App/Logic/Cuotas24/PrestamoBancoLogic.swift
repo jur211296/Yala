@@ -152,3 +152,61 @@ extension PrestamoBancoLogic {
     }
 }
 
+
+// MARK: - Lo que se pregunta (asistente y formulario, YAL-393)
+
+extension PrestamoBancoLogic {
+    /// La TEA más alta que se acepta (1000 %): una cifra mayor es un error al escribir, no un préstamo.
+    static let teaMaxima = 10.0
+
+    /// La TEA como fracción a partir del porcentaje escrito (18.5 → 0.185), o `nil` si no vale. «Sin intereses» es 0.
+    static func tea(porcentaje: Double?, sinIntereses: Bool) -> Double? {
+        if sinIntereses { return 0 }
+        guard let porcentaje, porcentaje.isFinite, porcentaje > 0 else { return nil }
+        let fraccion = porcentaje / 100
+        return fraccion <= teaMaxima ? fraccion : nil
+    }
+
+    /// El día `dia` en el mes de `fecha` (un 31 en un mes de 30 cae el 30). Lo que cambia la primera cuota al elegir el
+    /// día de pago: el mes se queda.
+    static func conDiaDePago(_ dia: Int, enElMesDe fecha: Date, calendar: Calendar) -> Date {
+        guard let inicio = calendar.dateInterval(of: .month, for: fecha)?.start else {
+            return calendar.startOfDay(for: fecha)
+        }
+        let dias = calendar.range(of: .day, in: .month, for: inicio)?.count ?? 28
+        let elegido = min(max(dia, 1), dias)
+        return calendar.date(byAdding: .day, value: elegido - 1, to: inicio) ?? inicio
+    }
+
+    /// La primera cuota que se propone a un préstamo nuevo: dentro de un mes, el mismo día (la cuenta habitual tras el
+    /// desembolso).
+    static func primeraCuotaPropuesta(hoy: Date, calendar: Calendar) -> Date {
+        let inicio = calendar.startOfDay(for: hoy)
+        return calendar.date(byAdding: .month, value: 1, to: inicio) ?? inicio
+    }
+
+    /// La primera cuota ya pasó: solo entonces se pregunta cuántas van pagadas.
+    static func primeraEsPasada(_ primera: Date, hoy: Date, calendar: Calendar) -> Bool {
+        calendar.startOfDay(for: primera) < calendar.startOfDay(for: hoy)
+    }
+
+    /// Las cuotas que vencieron antes de hoy: lo que se propone en «¿Cuántas llevas pagadas?». Como mucho n − 1, como el
+    /// formulario: con todas pagadas no queda nada que planificar.
+    static func pagadasPorFecha(primera: Date, cuotas: Int, hoy: Date, calendar: Calendar) -> Int {
+        guard cuotas > 1 else { return 0 }
+        let inicioDeHoy = calendar.startOfDay(for: hoy)
+        var vencidas = 0
+        while vencidas < cuotas - 1,
+              CuotasCalculo.fecha(cuota: vencidas + 1, primera: primera, calendar: calendar) < inicioDeHoy {
+            vencidas += 1
+        }
+        return vencidas
+    }
+
+    /// Las pagadas que se guardan: ninguna si la primera cuota aún no llega (la pregunta ni se hace); si no, entre 0 y
+    /// n − 1.
+    static func pagadasAGuardar(_ pagadas: Int, primera: Date, cuotas: Int, hoy: Date, calendar: Calendar) -> Int {
+        guard primeraEsPasada(primera, hoy: hoy, calendar: calendar) else { return 0 }
+        return min(max(pagadas, 0), max(cuotas - 1, 0))
+    }
+}

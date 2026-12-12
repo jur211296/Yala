@@ -25,8 +25,22 @@ enum AsistentePagoPlanificadoLogica {
         /// ¿De qué cuenta sale? (encargo del 7-dic-2026): justo antes del monto, porque el monto va en su moneda. Llega
         /// con la cuenta que propone el formulario; una tarjeta con líneas elige aquí la moneda. Solo con alguna cuenta.
         case cuenta
-        /// ¿Cuánto pagas cada vez? y «Cambia cada vez».
+        /// ¿Cuánto pagas cada vez? y «Cambia cada vez». En un préstamo, «¿Cuánto te prestaron?».
         case monto
+        /// Préstamo del banco (YAL-393): ¿Qué tasa te cobran? (TEA o «Sin intereses»).
+        case prestamoTasa
+        /// Préstamo: ¿En cuántas cuotas lo pagas?
+        case prestamoCuotas
+        /// Préstamo: ¿Qué día del mes pagas?
+        case prestamoDia
+        /// Préstamo: ¿Cuándo vence la primera cuota?
+        case prestamoPrimera
+        /// Préstamo: ¿Cuántas cuotas llevas pagadas? Solo si la primera ya pasó.
+        case prestamoPagadas
+        /// Préstamo: ¿Tu banco te cobra otra cuota? (opcional).
+        case prestamoCuotaBanco
+        /// Préstamo: ¿Registramos el dinero que recibiste? (por defecto, no).
+        case prestamoDesembolso
         /// ¿Es un gasto compartido? (No, solo mío / un grupo). Solo con algún grupo activo (encargo del 21-nov).
         case compartido
         /// ¿Cómo lo dividen? (moneda y división). Solo si se eligió un grupo.
@@ -46,14 +60,33 @@ enum AsistentePagoPlanificadoLogica {
     /// Las preguntas, en orden. «¿Es un gasto compartido?» solo aparece con algún grupo activo y «¿Cómo lo dividen?»
     /// solo con un grupo elegido; «¿Qué día?» cambia de forma con la frecuencia. Lo compartido va tras el monto porque
     /// el monto es el total que se divide. «¿De qué cuenta sale?», solo si hay alguna cuenta que elegir.
-    static func pasos(tieneGrupos: Bool, conGrupo: Bool, tieneCuentas: Bool = true) -> [Paso] {
+    /// Un préstamo del banco (YAL-393) cambia las preguntas: tras el monto van las suyas, y no se pregunta si es
+    /// compartido, la frecuencia, el día genérico, el aviso ni «¿Algo más?» (es mensual, tuyo, con el aviso de siempre y
+    /// termina solo). «¿Cuántas llevas pagadas?», solo si la primera cuota ya pasó.
+    static func pasos(tieneGrupos: Bool, conGrupo: Bool, tieneCuentas: Bool = true,
+                      esPrestamo: Bool = false, primeraPasada: Bool = false) -> [Paso] {
         Paso.allCases.filter { paso in
+            if esPrestamo { return esPasoDePrestamo(paso, tieneCuentas: tieneCuentas, primeraPasada: primeraPasada) }
             switch paso {
             case .cuenta: return tieneCuentas
             case .compartido: return tieneGrupos
             case .reparto: return tieneGrupos && conGrupo
+            case .prestamoTasa, .prestamoCuotas, .prestamoDia, .prestamoPrimera, .prestamoPagadas,
+                 .prestamoCuotaBanco, .prestamoDesembolso:
+                return false
             default: return true
             }
+        }
+    }
+
+    private static func esPasoDePrestamo(_ paso: Paso, tieneCuentas: Bool, primeraPasada: Bool) -> Bool {
+        switch paso {
+        case .tipo, .nombre, .monto, .prestamoTasa, .prestamoCuotas, .prestamoDia, .prestamoPrimera,
+             .prestamoCuotaBanco, .prestamoDesembolso, .resumen:
+            return true
+        case .cuenta: return tieneCuentas
+        case .prestamoPagadas: return primeraPasada
+        case .compartido, .reparto, .frecuencia, .dia, .aviso, .algoMas: return false
         }
     }
 
@@ -76,12 +109,20 @@ enum AsistentePagoPlanificadoLogica {
         var repartoListo = false
         /// «Termina» encendido, con su fecha.
         var fin: Date?
+        /// Se eligió «Préstamo del banco» (YAL-393).
+        var esPrestamo = false
+        /// Préstamo: hay TEA escrita o «Sin intereses».
+        var prestamoTasaLista = true
+        /// Préstamo: la cuota del banco está vacía o es un importe.
+        var prestamoCuotaBancoValida = true
+        /// Préstamo: todo lo del préstamo está y da una cuota.
+        var prestamoListo = false
     }
 
     static func puedeSeguir(en paso: Paso, _ r: Respuestas, hoy: Date = .now, calendar: Calendar = .current) -> Bool {
         switch paso {
         case .tipo:
-            return r.tieneTipo
+            return r.tieneTipo || r.esPrestamo
         case .nombre:
             return !nombreLimpio(r.nombre).isEmpty
         case .cuenta:
@@ -90,12 +131,20 @@ enum AsistentePagoPlanificadoLogica {
             return montoValido(r.monto)
         case .frecuencia, .aviso, .compartido:
             return true
+        case .prestamoTasa:
+            return r.prestamoTasaLista
+        case .prestamoCuotaBanco:
+            return r.prestamoCuotaBancoValida
+        case .prestamoCuotas, .prestamoDia, .prestamoPrimera, .prestamoPagadas, .prestamoDesembolso:
+            return true
         case .reparto:
             return !r.conGrupo || r.repartoListo
         case .algoMas:
             return finValido(r, hoy: hoy, calendar: calendar)
         case .dia:
             return diaValido(r, hoy: hoy, calendar: calendar)
+        case .resumen where r.esPrestamo:
+            return !nombreLimpio(r.nombre).isEmpty && montoValido(r.monto) && r.prestamoListo
         case .resumen:
             // Todo lo obligatorio, por si algo se vació al volver atrás.
             return r.tieneTipo && !nombreLimpio(r.nombre).isEmpty && montoValido(r.monto)
@@ -165,6 +214,7 @@ enum AsistentePagoPlanificadoLogica {
         respondidos: Set<Paso>,
         compartido: ScheduledPaymentGroupPrefill? = nil,
         extras: ScheduledPaymentWizardExtras = ScheduledPaymentWizardExtras(),
+        prestamo: PrestamoBorrador? = nil,
         calendar: Calendar = .current
     ) -> ScheduledPaymentWizardPrefill {
         let aviso: Aviso? = respondidos.contains(.aviso) ? (draft.reminder ?? Aviso.none) : nil
@@ -182,7 +232,8 @@ enum AsistentePagoPlanificadoLogica {
             notifyOnDueDate: aviso?.notifyOnDueDate,
             notifyDaysBefore: aviso?.notifyDaysBefore,
             group: compartido,
-            extras: extras
+            extras: extras,
+            prestamo: prestamo
         )
     }
 

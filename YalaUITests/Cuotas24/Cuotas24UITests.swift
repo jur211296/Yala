@@ -207,6 +207,16 @@ final class Cuotas24UITests: XCTestCase {
         XCTAssertTrue(nombre.waitForNonExistence(timeout: 10), "El formulario del préstamo no se cerró al guardar.")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "El teclado sigue en pantalla.")
 
+        // El formulario propone la primera cuota dentro de un mes (YAL-393) y la lista es por mes: se mira ese mes, donde
+        // la fila es la cuota 1. Arriba del todo primero (el selector de segmentos sube la lista), luego la flecha.
+        elegirSegmento(app, selector, 0)
+        let mes = app.descendants(matching: .any)["period_navigation_label"].firstMatch
+        esperar(mes, "No está el mes de la lista.")
+        let mesAntes = mes.label
+        app.buttons["period_navigation_next"].firstMatch.tap()
+        let otroMes = expectation(for: NSPredicate(format: "label != %@", mesAntes), evaluatedWith: mes)
+        XCTAssertEqual(XCTWaiter.wait(for: [otroMes], timeout: 5), .completed, "La lista no pasó al mes siguiente.")
+
         let filas = app.buttons.matching(NSPredicate(
             format: "identifier == 'scheduled_payment_row' AND label CONTAINS 'Préstamo BCP'"))
         // Recurrentes (0) y Todos (2): una sola fila, con la etiqueta, la cuota del método francés y lo que debes.
