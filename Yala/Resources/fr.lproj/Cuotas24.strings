@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Taux annuel (%)";
 "cuotas.editor.rateFooter" = "Le taux effectif annuel que t'indique la banque. Sans intérêts, les mensualités sont égales.";
 "cuotas.editor.firstPayment" = "Première mensualité";
-"cuotas.editor.firstPaymentFooter %@" = "Elle est payée avec ta carte le %@. Si la banque t'a accordé des mois de différé, choisis un mois plus tard.";
 "cuotas.editor.summary" = "Voilà ce que ça donne";
 "cuotas.editor.summaryInstallment" = "Mensualité";
 "cuotas.editor.summaryInterest" = "Intérêts totaux";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "L'achat compte en entier dans tes dépenses le jour où tu l'as fait. Les mensualités répartissent seulement ce que la carte te prélève chaque mois.";
 "cuotas.editor.missing" = "Renseigne le montant, la carte et la catégorie.";
 "cuotas.editor.saveError" = "Enregistrement impossible. Réessaie.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Elle entre dans ton relevé du %1$@ · tu la paies le %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Elle entre dans ton relevé du %1$@ · avec 1 mois de différé, tu la paies le %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Elle entre dans ton relevé du %1$@ · avec %2$d mois de différé, tu la paies le %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "L'achat du %1$@ est entré dans ton relevé du %2$@, déjà clôturé. Les mensualités commencent avec ton relevé du %3$@ · tu la paies le %4$@.";
+"cuotas.primera.soloPago %@" = "Tu la paies le %@. Sans jour d'arrêté, on compte à partir du lendemain de l'achat.";
+"cuotas.primera.soloPagoHoy %@" = "Tu la paies le %@. Sans jour d'arrêté, on compte à partir de demain.";
+"cuotas.primera.sinCorte" = "Sans jour d'arrêté, on compte à partir du lendemain de l'achat.";
+"cuotas.primera.sinCorteHoy" = "Sans jour d'arrêté, on compte à partir de demain.";
+"cuotas.primera.sinFechas %@" = "Ta carte n'a pas de dates. On compte un mois à partir de l'achat : %@.";
+"cuotas.primera.sinFechasHoy %@" = "Ta carte n'a pas de dates. On compte un mois à partir d'aujourd'hui : %@.";
+"cuotas.primera.gracia1 %@" = "Avec 1 mois de différé, tu la paies le %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Avec %1$d mois de différé, tu la paies le %2$@.";
+"cuotas.primera.setDates" = "Indiquer les dates de la carte";
 
 /* Détail */
 "cuotas.detail.title" = "Achat en plusieurs fois";
@@ -67,6 +80,7 @@
 /* Détail d'un enregistrement */
 "cuotas.record.convert" = "Payer en plusieurs fois";
 "cuotas.record.label" = "Mensualités";
+"cuotas.record.count %d" = "%d mensualités";
 
 /* Avis de paiement de la carte */
 "cuotas.notice.includes %@" = "Inclut : %@.";

@@ -32,6 +32,7 @@ struct CompraEnCuotasEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // Compra (solo al crearla desde el chip)
     @State private var descripcion = ""
@@ -49,6 +50,8 @@ struct CompraEnCuotasEditorView: View {
     @State private var mesesDeGracia = 0
     @State private var errorMessage: String?
     @State private var cargado = false
+    /// «Poner las fechas de la tarjeta» (decisión 4A): el formulario de la cuenta, con la tarjeta.
+    @State private var editaFechasDeLaTarjeta = false
 
     private var calendar: Calendar { .current }
 
@@ -81,6 +84,11 @@ struct CompraEnCuotasEditorView: View {
             }
             .sheet(isPresented: $showsCategorias) {
                 SubcategorySelectorSheet(selectedSubcategory: $subcategoria, transactionType: .expense)
+            }
+            .sheet(isPresented: $editaFechasDeLaTarjeta) {
+                if let card = tarjetaSeleccionada {
+                    AccountFormView(existingNames: otrosNombresDeCuenta(que: card), accountToEdit: card)
+                }
             }
             .onAppear(perform: cargar)
         }
@@ -140,21 +148,73 @@ struct CompraEnCuotasEditorView: View {
             Toggle(Cuotas24Text.editorWithInterest, isOn: $conIntereses)
                 .accessibilityIdentifier("cuotas_editor_with_interest")
             if conIntereses {
-                TextField(Cuotas24Text.editorRate, text: $teaTexto, prompt: Text(Cuotas24Text.editorRate))
-                    .amountKeyboard()
-                    .accessibilityIdentifier("cuotas_editor_rate")
-            }
-            Picker(Cuotas24Text.editorFirstPayment, selection: $mesesDeGracia) {
-                ForEach(0..<4, id: \.self) { extra in
-                    Text(Cuotas24Text.month(primerPago(gracia: extra))).tag(extra)
+                // El pie de la TEA va en su fila, no en el de la sección: ese es siempre la frase del corte (4A).
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    TextField(Cuotas24Text.editorRate, text: $teaTexto, prompt: Text(Cuotas24Text.editorRate))
+                        .amountKeyboard()
+                        .accessibilityIdentifier("cuotas_editor_rate")
+                    Text(Cuotas24Text.editorRateFooter)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("cuotas_editor_rate_footer")
                 }
             }
-            .accessibilityIdentifier("cuotas_editor_first_payment")
+            // El selector dice la fecha del pago («5 feb 2027»), no solo el mes (decisión 4A de Jürgen, 11-dic-2026).
+            // Con texto de accesibilidad la fecha baja bajo el rótulo: al lado se cortaba («22 e…027» en el SE a AX5).
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    Text(Cuotas24Text.editorFirstPayment)
+                    // El rótulo de un `Picker` de menú no salta de línea; el de un `Menu` sí.
+                    Menu {
+                        primeraCuotaPicker
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+                            Text(Cuotas24Text.day(primerPago(gracia: mesesDeGracia)))
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityLabel(Cuotas24Text.editorFirstPayment)
+                    .accessibilityValue(Cuotas24Text.day(primerPago(gracia: mesesDeGracia)))
+                    .accessibilityIdentifier("cuotas_editor_first_payment")
+                }
+            } else {
+                primeraCuotaPicker
+            }
         } header: {
             Text(Cuotas24Text.editorInstallments)
         } footer: {
-            Text(conIntereses ? Cuotas24Text.editorRateFooter
-                 : Cuotas24Text.editorFirstPaymentFooter(Cuotas24Text.day(primerPago(gracia: mesesDeGracia))))
+            primeraCuotaFooter
+        }
+    }
+
+    /// Debajo de «Primera cuota», siempre (también con intereses): en qué corte entra y qué día se paga. Sin fechas en
+    /// la tarjeta, además, el botón para ponerlas.
+    private var primeraCuotaPicker: some View {
+        Picker(Cuotas24Text.editorFirstPayment, selection: $mesesDeGracia) {
+            ForEach(0..<4, id: \.self) { extra in
+                Text(Cuotas24Text.day(primerPago(gracia: extra))).tag(extra)
+            }
+        }
+        .accessibilityIdentifier("cuotas_editor_first_payment")
+    }
+
+    private var primeraCuotaFooter: some View {
+        let frase = primeraCuota(gracia: mesesDeGracia).frase
+        return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            Text(Cuotas24Text.primeraCuota(frase))
+                .accessibilityIdentifier("cuotas_editor_first_payment_footer")
+            if frase.ofrecePonerFechas, tarjetaSeleccionada != nil {
+                Button(Cuotas24Text.editorSetCardDates) { editaFechasDeLaTarjeta = true }
+                    .font(DS.Typography.caption.weight(.semibold))
+                    .foregroundStyle(.thAccentText)
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("cuotas_editor_set_card_dates")
+            }
         }
     }
 
@@ -229,19 +289,32 @@ struct CompraEnCuotasEditorView: View {
 
     /// El primer pago que toca por el corte de la tarjeta, más los meses de gracia que dio el banco.
     private func primerPago(gracia: Int) -> Date {
+        primeraCuota(gracia: gracia).pago
+    }
+
+    /// La primera cuota y su frase. En una compra nueva cuenta desde la fecha de la compra; al pasar a cuotas o editar
+    /// un gasto ya guardado, también desde hoy (si el corte de la compra ya cerró, el banco factura desde el siguiente).
+    private func primeraCuota(gracia: Int) -> CompraEnCuotasLogic.PrimeraCuota {
         let card = tarjetaSeleccionada
-        let fechaCompra = modo.item?.date ?? fecha
-        let base: Date
-        if case .nueva = modo {
-            base = CompraEnCuotasLogic.primerPagoPorDefecto(
-                fechaCompra: fechaCompra, statementDay: card?.creditCardStatementDay,
-                paymentDay: card?.creditCardPaymentDay, calendar: calendar)
-        } else {
-            base = CompraEnCuotasLogic.primerPagoAlPasarACuotas(
-                fechaCompra: fechaCompra, hoy: .now, statementDay: card?.creditCardStatementDay,
-                paymentDay: card?.creditCardPaymentDay, calendar: calendar)
+        let hoy: Date?
+        if case .nueva = modo { hoy = nil } else { hoy = .now }
+        return CompraEnCuotasLogic.primeraCuota(
+            fechaCompra: modo.item?.date ?? fecha, hoy: hoy, statementDay: card?.creditCardStatementDay,
+            paymentDay: card?.creditCardPaymentDay, mesesDeGracia: gracia, calendar: calendar)
+    }
+
+    /// Los nombres de las demás cuentas, para que el formulario de la tarjeta no deje repetir uno.
+    private func otrosNombresDeCuenta(que card: Account) -> [String] {
+        do {
+            return try modelContext.fetch(FetchDescriptor<Account>())
+                .filter { $0.persistentModelID != card.persistentModelID }
+                .map(\.name)
+        } catch {
+            #if DEBUG
+            print("CompraEnCuotasEditorView: Error: \(error)")
+            #endif
+            return []
         }
-        return calendar.date(byAdding: .month, value: gracia, to: base) ?? base
     }
 
     private func cargar() {

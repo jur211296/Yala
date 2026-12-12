@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Annual rate (%)";
 "cuotas.editor.rateFooter" = "The effective annual rate your bank gives you. Without interest, instalments are equal parts.";
 "cuotas.editor.firstPayment" = "First instalment";
-"cuotas.editor.firstPaymentFooter %@" = "It's paid with your card on %@. If the bank gave you grace months, pick a later month.";
 "cuotas.editor.summary" = "Here's how it looks";
 "cuotas.editor.summaryInstallment" = "Instalment";
 "cuotas.editor.summaryInterest" = "Total interest";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "The purchase counts in full in your expenses on the day you made it. Instalments only spread out what the card charges you each month.";
 "cuotas.editor.missing" = "Fill in the amount, the card and the category.";
 "cuotas.editor.saveError" = "Couldn't save. Try again.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "It goes into your %1$@ statement · you pay it on %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "It goes into your %1$@ statement · with 1 grace month, you pay it on %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "It goes into your %1$@ statement · with %2$d grace months, you pay it on %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "The %1$@ purchase went into your %2$@ statement, which has already closed. The instalments start on your %3$@ statement · you pay it on %4$@.";
+"cuotas.primera.soloPago %@" = "You pay it on %@. With no statement day, we count from the day after the purchase.";
+"cuotas.primera.soloPagoHoy %@" = "You pay it on %@. With no statement day, we count from tomorrow.";
+"cuotas.primera.sinCorte" = "With no statement day, we count from the day after the purchase.";
+"cuotas.primera.sinCorteHoy" = "With no statement day, we count from tomorrow.";
+"cuotas.primera.sinFechas %@" = "Your card has no dates. We count one month from the purchase: %@.";
+"cuotas.primera.sinFechasHoy %@" = "Your card has no dates. We count one month from today: %@.";
+"cuotas.primera.gracia1 %@" = "With 1 grace month, you pay it on %@.";
+"cuotas.primera.gracia %1$d %2$@" = "With %1$d grace months, you pay it on %2$@.";
+"cuotas.primera.setDates" = "Add the card's dates";
 
 /* Detail */
 "cuotas.detail.title" = "Instalment purchase";
@@ -67,6 +80,7 @@
 /* Record detail */
 "cuotas.record.convert" = "Split into instalments";
 "cuotas.record.label" = "Instalments";
+"cuotas.record.count %d" = "%d instalments";
 
 /* Card payment notice */
 "cuotas.notice.includes %@" = "Includes: %@.";

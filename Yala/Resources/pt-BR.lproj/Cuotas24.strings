@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Taxa anual (%)";
 "cuotas.editor.rateFooter" = "A taxa efetiva anual que o banco informa. Sem juros, as parcelas são iguais.";
 "cuotas.editor.firstPayment" = "Primeira parcela";
-"cuotas.editor.firstPaymentFooter %@" = "É paga com o seu cartão em %@. Se o banco deu meses de carência, escolha um mês mais adiante.";
 "cuotas.editor.summary" = "Assim fica";
 "cuotas.editor.summaryInstallment" = "Parcela";
 "cuotas.editor.summaryInterest" = "Juros totais";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "A compra conta inteira nos seus gastos no dia em que você a fez. As parcelas só distribuem o que o cartão cobra de você a cada mês.";
 "cuotas.editor.missing" = "Preencha o valor, o cartão e a categoria.";
 "cuotas.editor.saveError" = "Não foi possível salvar. Tente de novo.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Entra na sua fatura de %1$@ · você paga em %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Entra na sua fatura de %1$@ · com 1 mês de carência, você paga em %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Entra na sua fatura de %1$@ · com %2$d meses de carência, você paga em %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "A compra de %1$@ entrou na sua fatura de %2$@, que já fechou. As parcelas começam na sua fatura de %3$@ · você paga em %4$@.";
+"cuotas.primera.soloPago %@" = "Você paga em %@. Sem dia de fechamento, contamos a partir do dia seguinte à compra.";
+"cuotas.primera.soloPagoHoy %@" = "Você paga em %@. Sem dia de fechamento, contamos a partir de amanhã.";
+"cuotas.primera.sinCorte" = "Sem dia de fechamento, contamos a partir do dia seguinte à compra.";
+"cuotas.primera.sinCorteHoy" = "Sem dia de fechamento, contamos a partir de amanhã.";
+"cuotas.primera.sinFechas %@" = "Seu cartão não tem datas. Contamos um mês a partir da compra: %@.";
+"cuotas.primera.sinFechasHoy %@" = "Seu cartão não tem datas. Contamos um mês a partir de hoje: %@.";
+"cuotas.primera.gracia1 %@" = "Com 1 mês de carência, você paga em %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Com %1$d meses de carência, você paga em %2$@.";
+"cuotas.primera.setDates" = "Informar as datas do cartão";
 
 /* Detalhe */
 "cuotas.detail.title" = "Compra parcelada";
@@ -67,6 +80,7 @@
 /* Detalhe de um registro */
 "cuotas.record.convert" = "Parcelar";
 "cuotas.record.label" = "Parcelas";
+"cuotas.record.count %d" = "%d parcelas";
 
 /* Aviso de pagamento do cartão */
 "cuotas.notice.includes %@" = "Inclui: %@.";

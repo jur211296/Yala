@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "年率（%）";
 "cuotas.editor.rateFooter" = "銀行から案内された実質年率です。利息がない場合は、毎回同じ金額になります。";
 "cuotas.editor.firstPayment" = "初回の支払い";
-"cuotas.editor.firstPaymentFooter %@" = "%@にカードで支払います。銀行から据置期間があった場合は、もっと先の月を選んでください。";
 "cuotas.editor.summary" = "こうなります";
 "cuotas.editor.summaryInstallment" = "1回あたり";
 "cuotas.editor.summaryInterest" = "利息の合計";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "買い物は購入した日に全額が支出として計上されます。分割払いは、カードが毎月請求する金額を分けるだけです。";
 "cuotas.editor.missing" = "金額、カード、カテゴリを入力してください。";
 "cuotas.editor.saveError" = "保存できませんでした。もう一度お試しください。";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "%1$@締めの請求に入ります・お支払いは%2$@です。";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "%1$@締めの請求に入ります・据置1か月で、お支払いは%2$@です。";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "%1$@締めの請求に入ります・据置%2$dか月で、お支払いは%3$@です。";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "%1$@の購入は%2$@締めの請求に入り、すでに締め切られています。分割は%3$@締めの請求から始まります・お支払いは%4$@です。";
+"cuotas.primera.soloPago %@" = "お支払いは%@です。締め日がないため、購入の翌日から数えます。";
+"cuotas.primera.soloPagoHoy %@" = "お支払いは%@です。締め日がないため、明日から数えます。";
+"cuotas.primera.sinCorte" = "締め日がないため、購入の翌日から数えます。";
+"cuotas.primera.sinCorteHoy" = "締め日がないため、明日から数えます。";
+"cuotas.primera.sinFechas %@" = "カードに日付がありません。購入から1か月後で数えます：%@。";
+"cuotas.primera.sinFechasHoy %@" = "カードに日付がありません。今日から1か月後で数えます：%@。";
+"cuotas.primera.gracia1 %@" = "据置1か月で、お支払いは%@です。";
+"cuotas.primera.gracia %1$d %2$@" = "据置%1$dか月で、お支払いは%2$@です。";
+"cuotas.primera.setDates" = "カードの日付を設定";
 
 /* 詳細 */
 "cuotas.detail.title" = "分割払いの買い物";
@@ -67,6 +80,7 @@
 /* 記録の詳細 */
 "cuotas.record.convert" = "分割払いにする";
 "cuotas.record.label" = "分割払い";
+"cuotas.record.count %d" = "%d回払い";
 
 /* カード支払いのお知らせ */
 "cuotas.notice.includes %@" = "含まれるもの：%@";

@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Jahreszins (%)";
 "cuotas.editor.rateFooter" = "Der effektive Jahreszins, den dir die Bank nennt. Ohne Zinsen sind die Raten gleich hoch.";
 "cuotas.editor.firstPayment" = "Erste Rate";
-"cuotas.editor.firstPaymentFooter %@" = "Sie wird am %@ mit deiner Karte bezahlt. Wenn dir die Bank tilgungsfreie Monate gewährt hat, wähle einen späteren Monat.";
 "cuotas.editor.summary" = "So sieht es aus";
 "cuotas.editor.summaryInstallment" = "Rate";
 "cuotas.editor.summaryInterest" = "Zinsen gesamt";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "Der Kauf zählt am Tag, an dem du ihn gemacht hast, in voller Höhe zu deinen Ausgaben. Die Raten verteilen nur, was die Karte dir jeden Monat abbucht.";
 "cuotas.editor.missing" = "Fülle Betrag, Karte und Kategorie aus.";
 "cuotas.editor.saveError" = "Speichern nicht möglich. Versuch es noch einmal.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Sie kommt in deine Abrechnung vom %1$@ · du zahlst sie am %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Sie kommt in deine Abrechnung vom %1$@ · mit 1 tilgungsfreien Monat zahlst du sie am %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Sie kommt in deine Abrechnung vom %1$@ · mit %2$d tilgungsfreien Monaten zahlst du sie am %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "Der Kauf vom %1$@ kam in deine Abrechnung vom %2$@, die schon abgeschlossen ist. Die Raten beginnen mit deiner Abrechnung vom %3$@ · du zahlst sie am %4$@.";
+"cuotas.primera.soloPago %@" = "Du zahlst sie am %@. Ohne Abrechnungstag zählen wir ab dem Tag nach dem Kauf.";
+"cuotas.primera.soloPagoHoy %@" = "Du zahlst sie am %@. Ohne Abrechnungstag zählen wir ab morgen.";
+"cuotas.primera.sinCorte" = "Ohne Abrechnungstag zählen wir ab dem Tag nach dem Kauf.";
+"cuotas.primera.sinCorteHoy" = "Ohne Abrechnungstag zählen wir ab morgen.";
+"cuotas.primera.sinFechas %@" = "Deine Karte hat keine Daten. Wir zählen einen Monat ab dem Kauf: %@.";
+"cuotas.primera.sinFechasHoy %@" = "Deine Karte hat keine Daten. Wir zählen einen Monat ab heute: %@.";
+"cuotas.primera.gracia1 %@" = "Mit 1 tilgungsfreien Monat zahlst du sie am %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Mit %1$d tilgungsfreien Monaten zahlst du sie am %2$@.";
+"cuotas.primera.setDates" = "Daten der Karte eintragen";
 
 /* Detail */
 "cuotas.detail.title" = "Ratenkauf";
@@ -67,6 +80,7 @@
 /* Detail eines Eintrags */
 "cuotas.record.convert" = "In Raten umwandeln";
 "cuotas.record.label" = "Raten";
+"cuotas.record.count %d" = "%d Raten";
 
 /* Hinweis zur Kartenzahlung */
 "cuotas.notice.includes %@" = "Enthält: %@.";

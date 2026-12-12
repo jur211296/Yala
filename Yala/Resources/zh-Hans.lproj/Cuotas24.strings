@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "年利率（%）";
 "cuotas.editor.rateFooter" = "银行告诉你的实际年利率。没有利息时，每期金额相同。";
 "cuotas.editor.firstPayment" = "首期";
-"cuotas.editor.firstPaymentFooter %@" = "将在 %@ 用你的信用卡支付。如果银行给了宽限月数，请选择更晚的月份。";
 "cuotas.editor.summary" = "结果如下";
 "cuotas.editor.summaryInstallment" = "每期";
 "cuotas.editor.summaryInterest" = "利息合计";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "这笔购物会在购买当天按全额计入你的支出。分期只是把信用卡每月向你收取的金额分开。";
 "cuotas.editor.missing" = "请填写金额、信用卡和类别。";
 "cuotas.editor.saveError" = "无法保存，请再试一次。";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "计入你 %1$@ 的账单 · 在 %2$@ 还款。";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "计入你 %1$@ 的账单 · 宽限 1 个月，在 %2$@ 还款。";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "计入你 %1$@ 的账单 · 宽限 %2$d 个月，在 %3$@ 还款。";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "%1$@ 的消费已计入你 %2$@ 的账单，该账单已出。分期从你 %3$@ 的账单开始 · 在 %4$@ 还款。";
+"cuotas.primera.soloPago %@" = "在 %@ 还款。没有账单日，从消费次日开始计算。";
+"cuotas.primera.soloPagoHoy %@" = "在 %@ 还款。没有账单日，从明天开始计算。";
+"cuotas.primera.sinCorte" = "没有账单日，从消费次日开始计算。";
+"cuotas.primera.sinCorteHoy" = "没有账单日，从明天开始计算。";
+"cuotas.primera.sinFechas %@" = "你的信用卡没有设置日期。从消费日起算一个月：%@。";
+"cuotas.primera.sinFechasHoy %@" = "你的信用卡没有设置日期。从今天起算一个月：%@。";
+"cuotas.primera.gracia1 %@" = "宽限 1 个月，在 %@ 还款。";
+"cuotas.primera.gracia %1$d %2$@" = "宽限 %1$d 个月，在 %2$@ 还款。";
+"cuotas.primera.setDates" = "设置信用卡日期";
 
 /* 详情 */
 "cuotas.detail.title" = "分期购物";
@@ -67,6 +80,7 @@
 /* 记录详情 */
 "cuotas.record.convert" = "转为分期";
 "cuotas.record.label" = "分期";
+"cuotas.record.count %d" = "%d 期";
 
 /* 信用卡还款提醒 */
 "cuotas.notice.includes %@" = "包含：%@。";

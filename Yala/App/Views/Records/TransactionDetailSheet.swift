@@ -110,7 +110,6 @@ struct TransactionDetailSheet: View {
             VStack(spacing: DS.Spacing.lg) {
                 compactHero
                 detailsCard
-                installmentsCard
                 groupDeleteHint
             }
             .padding(.horizontal, DS.Spacing.xl)
@@ -161,45 +160,54 @@ struct TransactionDetailSheet: View {
             && !isGroupRecord
     }
 
-    @ViewBuilder
-    private var installmentsCard: some View {
-        if offersInstallments {
-            Button {
-                showsInstallmentsEditor = true
-            } label: {
-                HStack(spacing: DS.Spacing.md) {
-                    Image(systemName: "creditcard.and.123")
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.thAccentText)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                        Text(installmentsTitle)
-                            .font(DS.Typography.label)
-                            .foregroundStyle(.primary)
-                        if let detalle = installmentsDetail {
-                            Text(detalle)
-                                .font(DS.Typography.captionSmall)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer(minLength: DS.Spacing.sm)
+    /// «Cuotas · Pasar a cuotas ›» al contado; «Cuotas · 6 cuotas · Cuota 2 de 6 ›» con cuotas. Abre el mismo formulario
+    /// (`.convertir` / `.editar`). Es una fila más de la tarjeta de detalles (`AdaptiveRowStack`), con el toque en la fila
+    /// entera.
+    private var installmentsRow: some View {
+        Button {
+            showsInstallmentsEditor = true
+        } label: {
+            AdaptiveRowStack(spacing: DS.Spacing.md) {
+                Image(systemName: "creditcard.and.123")
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(width: Self.rowIconWidth)
+                    .accessibilityHidden(true)
+
+                Text(Cuotas24Text.recordLabel)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+            } trailing: {
+                HStack(spacing: DS.Spacing.xs) {
+                    Text(installmentsValue)
+                        .font(DS.Typography.label)
+                        .foregroundStyle(transaction.installmentCount == nil ? AnyShapeStyle(ThemeColor.thAccentText)
+                                         : AnyShapeStyle(HierarchicalShapeStyle.primary))
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     Image(systemName: "chevron.right")
                         .font(DS.Typography.caption)
                         .foregroundStyle(.tertiary)
                         .accessibilityHidden(true)
                 }
-                .padding(DS.Spacing.lg)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .solidCard()
-            .accessibilityIdentifier(transaction.installmentCount == nil
-                                     ? "transaction_detail_convert_installments" : "transaction_detail_installments")
+            .padding(.horizontal, DS.Spacing.lg)
+            .padding(.vertical, DS.FormRow.paddingV)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Cuotas24Text.recordLabel)
+        .accessibilityValue(installmentsValue)
+        .accessibilityIdentifier(transaction.installmentCount == nil
+                                 ? "transaction_detail_convert_installments" : "transaction_detail_installments")
     }
 
-    private var installmentsTitle: String {
-        transaction.installmentCount == nil ? Cuotas24Text.recordConvert : Cuotas24Text.recordLabel
+    /// Lo que dice la fila: «Pasar a cuotas» al contado; con cuotas, cuántas y en cuál va.
+    private var installmentsValue: String {
+        guard let count = transaction.installmentCount else { return Cuotas24Text.recordConvert }
+        guard count >= 2 else { return installmentsDetail ?? Cuotas24Text.recordLabel }
+        let total = Cuotas24Text.recordCount(count)
+        guard let detalle = installmentsDetail else { return total }
+        return total + " · " + detalle
     }
 
     private var installmentsDetail: String? {
@@ -565,6 +573,10 @@ struct TransactionDetailSheet: View {
                     label: L10n.Transaction.account,
                     account: account
                 )
+                // Cuotas, justo bajo la cuenta que las permite: se ve al abrir, sin desplazar (decisión 1A, 11-dic-2026).
+                if offersInstallments {
+                    installmentsRow
+                }
             }
 
             if !isTransfer, transaction.subcategory != nil || transaction.category != nil {
