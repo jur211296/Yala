@@ -70,6 +70,9 @@ lo que debes y la barra va en tres tramos. «En cuotas» con «5 compras · Ver 
   `unbilled`): `unbilled = gastado + nextInstallments`. Añadir el campo, sin cambiar `billed`.
 - Textos nuevos en los 16 idiomas (`L10n.CreditCardStatement`).
 - Con dos monedas: tres cifras por moneda, apiladas, sin barra (como hoy).
+- **Hecho el 12-dic-2026 (card YAL-397):** tres partes, barra en tres tramos y «Compras: N · Ver ›». `Statement` lleva
+  `nextInstallments`, `installmentPurchases` y las cifras `spentSinceStatement`/`inInstallments`; `billed` no cambió.
+  Textos en `Localizable.strings` (`cuotasTarjeta.*`). Nota de cierre: `tickets/done/2026-12-11-cuotas-tarjeta-tres-partes.md`.
 
 ### 3 · Pregunta B: la lista de compras en cuotas (recomendada: A, dentro de la tarjeta)
 
@@ -82,6 +85,11 @@ una barrita de progreso y «termina en <mes año>». Reusar `CuotasTarjetaLogic`
   chip dice la cuota de diciembre (ya pagada) y la tarjeta cobra la de enero. Pasar el pago abierto de cada tarjeta
   (`CreditCardStatementLogic.cycle(...).paymentDate`) en `CuotasTarjetaLogic.Compra` desde
   `CompraEnCuotasService.compra(of:)`, y usarlo en lugar de `hoy` cuando la tarjeta tiene día de corte.
+- **Hecho el 12-dic-2026 (card YAL-397), con la opción B de Jürgen:** «Ver ›» empuja `CuotasListView(tarjeta:)` dentro
+  de la hoja, con la tarjeta y sus líneas, «Este corte bajan» arriba y cada fila con «Cuota k de n · S/ x», lo que queda
+  y «termina en <mes año>». El chip y la lista usan el pago abierto. **Sigue pendiente:** el detalle de una compra
+  (`CompraEnCuotasDetailView`, «este mes / pagada / por venir») llama a `CompraEnCuotasLogic.estado` con el mes del
+  calendario.
 
 ### 4 · Pregunta C: pasar a cuotas lo de meses pasados (recomendada: A, desde la tarjeta)
 
