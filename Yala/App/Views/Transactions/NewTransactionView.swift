@@ -2241,7 +2241,10 @@ struct NewTransactionView: View {
     private func saveTransaction(addAnother: Bool = false) {
         // Antes de guardar: después `editingTransaction` ya apunta a lo guardado.
         let wasEdit = viewModel.editingTransaction != nil || viewModel.editingTransferPair != nil
-        let installmentsAction = CuotasChipLogic.accionAlGuardar(
+        // Una parte del saldo inicial en cuotas (card YAL-399) es un ajuste de saldo: sin chip, pero sus cuotas se quedan.
+        let esParteDelSaldoInicial = viewModel.editingTransaction.map(SaldoInicialEnCuotasService.esParte) ?? false
+        let installmentsAction: CuotasChipLogic.AccionAlGuardar = esParteDelSaldoInicial ? .nada
+            : CuotasChipLogic.accionAlGuardar(
             elegidas: cuotasElegidas, iniciales: wasEdit ? cuotasIniciales : nil, muestraChip: showsInstallmentsChip,
             teniaCuotas: viewModel.editingTransaction?.installmentCount != nil)
         if let saved = viewModel.save(context: modelContext), let first = saved.first {

@@ -260,6 +260,11 @@ enum ImportUndoService {
                 // del día al que lo movió la importación (ticket
                 // `import-undo-restores-initial-balance-date-without-reconverting`). El guardado de abajo lo persiste.
                 transaction.recalculatePreferredCurrency(context: context)
+                // Lo pasado a cuotas del saldo inicial (card YAL-399) vuelve con él.
+                if let account = transaction.account {
+                    SaldoInicialEnCuotasService.alinearFechas(de: account, a: date, en: account.transactions ?? [],
+                                                              context: context)
+                }
             }
         }
         if context.hasChanges { try context.save() }

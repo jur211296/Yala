@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "分割払いの初期残高";
+"saldoCuotas.row.convert" = "一部を分割払いにする";
+"saldoCuotas.title.new" = "一部を分割払いにする";
+"saldoCuotas.title.edit" = "分割払いの初期残高";
+"saldoCuotas.intro %@" = "初期残高は %@ です。その借入の一部が銀行ですでに分割払いになっている場合は、ここで移してください。借入額は変わらず、毎回の締め日に払う額だけが変わります。";
+"saldoCuotas.section.howMuch" = "このうち分割払いの分はいくらですか？";
+"saldoCuotas.amount" = "分割払いの金額";
+"saldoCuotas.amount.footer %@" = "その購入の残りの支払額（次回分を含む）。最大 %@ まで移せます。";
+"saldoCuotas.installments" = "残りの回数";
+"saldoCuotas.installment" = "1回あたりの金額";
+"saldoCuotas.installment.footer" = "自動で計算します。明細の金額と違う場合は変更すると、合計が調整されます。";
+"saldoCuotas.next" = "次回の支払い";
+"saldoCuotas.next.footer %1$@ %2$@" = "次回は %1$@、最終回は %2$@ に支払います。";
+"saldoCuotas.next.noCardDates" = "カードに支払日が設定されていません。次回の支払日を選んでください。";
+"saldoCuotas.result.title" = "変更後";
+"saldoCuotas.result.initial" = "初期残高";
+"saldoCuotas.result.installments" = "分割払い";
+"saldoCuotas.result.total" = "借入額";
+"saldoCuotas.result.footer" = "借入額は同じです。変わるのは毎回の締め日に払う額だけです。";
+"saldoCuotas.error.noAmount" = "分割払いの金額を入力してください。";
+"saldoCuotas.error.tooMuch %@" = "移せるのは %@ までです。これが初期残高の借入額です。";
+"saldoCuotas.undo" = "初期残高に戻す";
+"saldoCuotas.undo.title" = "初期残高に戻しますか？";
+"saldoCuotas.undo.message" = "分割払いが解除され、金額は初期残高に戻ります。借入額は変わりません。";

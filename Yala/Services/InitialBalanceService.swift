@@ -127,6 +127,8 @@ import SwiftData
 
         context.insert(transaction)
         transaction.recalculatePreferredCurrency(context: context)
+        // Lo pasado a cuotas del saldo inicial (card YAL-399) comparte su fecha.
+        SaldoInicialEnCuotasService.alinearFechas(de: account, a: date, en: allTransactions, context: context)
         return transaction
     }
 
@@ -256,6 +258,8 @@ import SwiftData
             // definitivas (ticket `initial-balance-date-move-leaves-converted-amount-stale`). Sin `save()`: lo hace el
             // llamador, como con la fecha. Si la tasa del día nuevo aún no está, sale provisional y el reparador la cura.
             initialBalanceTx.recalculatePreferredCurrency(context: context)
+            // Lo pasado a cuotas del saldo inicial (card YAL-399) se mueve con él.
+            SaldoInicialEnCuotasService.alinearFechas(de: account, a: newDate, en: allTransactions, context: context)
         }
     }
 }

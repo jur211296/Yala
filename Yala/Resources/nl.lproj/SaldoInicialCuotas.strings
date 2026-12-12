@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Beginsaldo in termijnen";
+"saldoCuotas.row.convert" = "Een deel in termijnen zetten";
+"saldoCuotas.title.new" = "Een deel in termijnen zetten";
+"saldoCuotas.title.edit" = "Beginsaldo in termijnen";
+"saldoCuotas.intro %@" = "Je beginsaldo is %@. Als een deel van die schuld bij de bank al in termijnen liep, zet het hier: wat je schuldig bent blijft gelijk, alleen wat je per afschrift betaalt verandert.";
+"saldoCuotas.section.howMuch" = "Hoeveel hiervan is in termijnen?";
+"saldoCuotas.amount" = "Bedrag in termijnen";
+"saldoCuotas.amount.footer %@" = "Wat je nog moet betalen voor die aankoop, inclusief de volgende termijn. Je kunt tot %@ verplaatsen.";
+"saldoCuotas.installments" = "Resterende termijnen";
+"saldoCuotas.installment" = "Bedrag per termijn";
+"saldoCuotas.installment.footer" = "Wordt vanzelf berekend. Staat er op je afschrift een ander bedrag, pas het aan en het totaal past zich aan.";
+"saldoCuotas.next" = "Volgende termijn";
+"saldoCuotas.next.footer %1$@ %2$@" = "De volgende betaal je op %1$@ en de laatste op %2$@.";
+"saldoCuotas.next.noCardDates" = "Je kaart heeft geen betaaldag: kies de datum van de volgende termijn.";
+"saldoCuotas.result.title" = "Zo wordt het";
+"saldoCuotas.result.initial" = "Beginsaldo";
+"saldoCuotas.result.installments" = "In termijnen";
+"saldoCuotas.result.total" = "Wat je schuldig bent";
+"saldoCuotas.result.footer" = "Je bent evenveel schuldig: alleen wat je per afschrift betaalt verandert.";
+"saldoCuotas.error.noAmount" = "Vul in hoeveel er in termijnen is.";
+"saldoCuotas.error.tooMuch %@" = "Je kunt tot %@ verplaatsen: zoveel is je beginsaldo schuldig.";
+"saldoCuotas.undo" = "Terug naar beginsaldo";
+"saldoCuotas.undo.title" = "Terug naar het beginsaldo?";
+"saldoCuotas.undo.message" = "De termijnen worden verwijderd en het bedrag gaat terug naar het beginsaldo. Wat je schuldig bent verandert niet.";

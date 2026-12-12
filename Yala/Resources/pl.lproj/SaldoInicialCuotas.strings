@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Saldo początkowe w ratach";
+"saldoCuotas.row.convert" = "Rozłóż część na raty";
+"saldoCuotas.title.new" = "Rozłóż część na raty";
+"saldoCuotas.title.edit" = "Saldo początkowe w ratach";
+"saldoCuotas.intro %@" = "Twoje saldo początkowe to %@. Jeśli część tego długu była już w ratach w banku, przenieś ją tutaj: to, ile jesteś winien, się nie zmienia, zmienia się tylko kwota do zapłaty po każdym wyciągu.";
+"saldoCuotas.section.howMuch" = "Ile z tego jest w ratach?";
+"saldoCuotas.amount" = "Kwota w ratach";
+"saldoCuotas.amount.footer %@" = "Ile zostało do spłaty za ten zakup, wliczając następną ratę. Możesz przenieść do %@.";
+"saldoCuotas.installments" = "Pozostałe raty";
+"saldoCuotas.installment" = "Kwota raty";
+"saldoCuotas.installment.footer" = "Liczy się samo. Jeśli na wyciągu jest inna kwota, zmień ją, a suma się dostosuje.";
+"saldoCuotas.next" = "Następna rata";
+"saldoCuotas.next.footer %1$@ %2$@" = "Następną płacisz %1$@, a ostatnią %2$@.";
+"saldoCuotas.next.noCardDates" = "Twoja karta nie ma dnia płatności: wybierz datę następnej raty.";
+"saldoCuotas.result.title" = "Tak to wygląda";
+"saldoCuotas.result.initial" = "Saldo początkowe";
+"saldoCuotas.result.installments" = "W ratach";
+"saldoCuotas.result.total" = "Ile jesteś winien";
+"saldoCuotas.result.footer" = "Jesteś winien tyle samo: zmienia się tylko kwota po każdym wyciągu.";
+"saldoCuotas.error.noAmount" = "Wpisz, ile jest w ratach.";
+"saldoCuotas.error.tooMuch %@" = "Możesz przenieść do %@: tyle wynosi dług w saldzie początkowym.";
+"saldoCuotas.undo" = "Przywróć do salda początkowego";
+"saldoCuotas.undo.title" = "Przywrócić do salda początkowego?";
+"saldoCuotas.undo.message" = "Raty zostaną usunięte, a kwota wróci do salda początkowego. To, ile jesteś winien, się nie zmienia.";

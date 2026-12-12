@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Solde initial en plusieurs fois";
+"saldoCuotas.row.convert" = "Étaler une partie";
+"saldoCuotas.title.new" = "Étaler une partie";
+"saldoCuotas.title.edit" = "Solde initial en plusieurs fois";
+"saldoCuotas.intro %@" = "Ton solde initial est de %@. Si une partie de cette dette était déjà payée en plusieurs fois à la banque, indique-la ici : ce que tu dois ne change pas, seulement ce que tu paies à chaque relevé.";
+"saldoCuotas.section.howMuch" = "Combien de cette somme est en plusieurs fois ?";
+"saldoCuotas.amount" = "Montant étalé";
+"saldoCuotas.amount.footer %@" = "Ce qu’il te reste à payer sur cet achat, prochaine échéance comprise. Tu peux étaler jusqu’à %@.";
+"saldoCuotas.installments" = "Échéances restantes";
+"saldoCuotas.installment" = "Montant de chaque échéance";
+"saldoCuotas.installment.footer" = "Calculé automatiquement. Si ton relevé indique un autre chiffre, modifie-le et le montant s’ajuste.";
+"saldoCuotas.next" = "Prochaine échéance";
+"saldoCuotas.next.footer %1$@ %2$@" = "Tu paies la prochaine le %1$@ et la dernière le %2$@.";
+"saldoCuotas.next.noCardDates" = "Ta carte n’a pas de jour de paiement : choisis la date de la prochaine échéance.";
+"saldoCuotas.result.title" = "Résultat";
+"saldoCuotas.result.initial" = "Solde initial";
+"saldoCuotas.result.installments" = "En plusieurs fois";
+"saldoCuotas.result.total" = "Ce que tu dois";
+"saldoCuotas.result.footer" = "Tu dois la même chose : seul ce que tu paies à chaque relevé change.";
+"saldoCuotas.error.noAmount" = "Indique combien est en plusieurs fois.";
+"saldoCuotas.error.tooMuch %@" = "Tu peux étaler jusqu’à %@ : c’est ce que doit ton solde initial.";
+"saldoCuotas.undo" = "Remettre dans le solde initial";
+"saldoCuotas.undo.title" = "Remettre dans le solde initial ?";
+"saldoCuotas.undo.message" = "Les échéances sont supprimées et le montant revient au solde initial. Ce que tu dois ne change pas.";
