@@ -107,6 +107,10 @@ nonisolated enum CompraEnCuotasLogic {
         /// «La compra del 5 dic entró en tu corte del 10 dic, que ya cerró. Las cuotas empiezan en tu corte del 10 ene ·
         /// la pagas el 5 feb.»
         case corteYaCerrado(compra: Date, corteDeLaCompra: Date, corte: Date, pago: Date)
+        /// «Ya iba en cuotas en el banco» y la primera cuota ya se pagó: «Entró en tu corte del 20 oct · la primera
+        /// cuota se pagó el 5 nov.» Sin día de corte, `corte` es `nil`: «La primera cuota se pagó el 5 nov.» `pago`
+        /// lleva la gracia sumada.
+        case yaCorre(corte: Date?, pago: Date)
         /// Solo día de pago: el primer día de pago a partir del día siguiente a la compra (o a hoy, si se pasó a cuotas
         /// después de un día de pago). `pago` lleva la gracia sumada.
         case soloPago(pago: Date, desdeHoy: Bool, mesesDeGracia: Int)
@@ -157,6 +161,86 @@ nonisolated enum CompraEnCuotasLogic {
         }
         return PrimeraCuota(pago: pago, frase: .sinFechas(cuenta: base, desdeHoy: desdeHoy, pago: pago,
                                                           mesesDeGracia: gracia))
+    }
+
+    // MARK: - Una compra de un corte que ya cerró (pregunta C, opción B de Jürgen, 11-dic-2026)
+
+    /// Desde cuándo cuenta la primera cuota de un gasto ya guardado que se pasa a cuotas cuando el corte de la compra ya
+    /// cerró: «Ya iba en cuotas en el banco» (desde la compra, `primerPagoPorDefecto`) o «La paso ahora» (desde hoy,
+    /// `primerPagoAlPasarACuotas`). Lo registrado antes de Cuotas 2.4 suele ser lo primero: el banco ya cobra las cuotas
+    /// desde el corte de la compra, y contarlas desde hoy deja fuera las que ya corrieron.
+    enum BaseDeLaPrimeraCuota: Equatable, Sendable {
+        case yaIbaEnCuotas
+        case laPasoAhora
+    }
+
+    /// Si pasar a cuotas hoy cambia la primera cuota respecto a la de la compra: el corte de la compra ya cerró (o, sin
+    /// corte, su día de pago ya pasó). Solo entonces hay algo que preguntar. Sin día de pago no hay banco que copiar
+    /// («un mes desde la compra» es una cuenta de Yala, no del banco): no se pregunta.
+    static func corteDeLaCompraYaCerro(fechaCompra: Date, hoy: Date, statementDay: Int?, paymentDay: Int?,
+                                       calendar: Calendar) -> Bool {
+        guard CreditCardStatementLogic.validDay(paymentDay) != nil else { return false }
+        let desdeCompra = primerPagoPorDefecto(fechaCompra: fechaCompra, statementDay: statementDay,
+                                               paymentDay: paymentDay, calendar: calendar)
+        let desdeHoy = primerPagoAlPasarACuotas(fechaCompra: fechaCompra, hoy: hoy, statementDay: statementDay,
+                                                paymentDay: paymentDay, calendar: calendar)
+        return desdeHoy > desdeCompra
+    }
+
+    /// La primera cuota sobre la base elegida, con los meses de gracia sumados. «Ya iba en cuotas» es el cálculo de una
+    /// compra nueva (desde la compra); «La paso ahora», el de siempre al pasar a cuotas (también desde hoy). Si la
+    /// primera cuota ya se pagó, la frase lo dice en pasado.
+    static func primeraCuota(fechaCompra: Date, hoy: Date, base: BaseDeLaPrimeraCuota, statementDay: Int?,
+                             paymentDay: Int?, mesesDeGracia: Int, calendar: Calendar) -> PrimeraCuota {
+        switch base {
+        case .laPasoAhora:
+            return primeraCuota(fechaCompra: fechaCompra, hoy: hoy, statementDay: statementDay, paymentDay: paymentDay,
+                                mesesDeGracia: mesesDeGracia, calendar: calendar)
+        case .yaIbaEnCuotas:
+            let p = primeraCuota(fechaCompra: fechaCompra, hoy: nil, statementDay: statementDay,
+                                 paymentDay: paymentDay, mesesDeGracia: mesesDeGracia, calendar: calendar)
+            guard p.pago < calendar.startOfDay(for: hoy) else { return p }
+            switch p.frase {
+            case .corte(let corte, let pago, _):
+                return PrimeraCuota(pago: p.pago, frase: .yaCorre(corte: corte, pago: pago))
+            case .soloPago(let pago, _, _):
+                return PrimeraCuota(pago: p.pago, frase: .yaCorre(corte: nil, pago: pago))
+            default:
+                return p
+            }
+        }
+    }
+
+    /// Cuántas cuotas ya corrieron a `hoy`: las que tienen su día de pago hoy o antes (0…n). La laptop del 25 de
+    /// septiembre (primera cuota el 5 de noviembre) va el 11 de diciembre por la 2 de 12.
+    static func cuotasQueYaCorrieron(primerPago: Date, cuotas: Int, hoy: Date, calendar: Calendar) -> Int {
+        guard cuotas > 0 else { return 0 }
+        let today = calendar.startOfDay(for: hoy)
+        var n = 0
+        for k in 1...cuotas where CuotasCalculo.fecha(cuota: k, primera: primerPago, calendar: calendar) <= today {
+            n = k
+        }
+        return n
+    }
+
+    /// La base y los meses de gracia de unas cuotas YA GUARDADAS, para que «Editar cuotas» las cargue tal cual y guardar
+    /// sin tocar nada no mueva la primera cuota. Si el corte de la compra ya cerró y la primera cuota guardada es
+    /// anterior a la que tocaría pasándola hoy, iba en cuotas desde la compra; si no, se lee sobre la de hoy. Los meses
+    /// de gracia pueden pasar de 3 (una compra de hace un año): el selector los ofrece.
+    static func baseGuardada(primerPago: Date, fechaCompra: Date, hoy: Date, statementDay: Int?, paymentDay: Int?,
+                             calendar: Calendar) -> (base: BaseDeLaPrimeraCuota, mesesDeGracia: Int) {
+        let desdeHoy = primerPagoAlPasarACuotas(fechaCompra: fechaCompra, hoy: hoy, statementDay: statementDay,
+                                                paymentDay: paymentDay, calendar: calendar)
+        let mesesDesdeHoy = CuotasCalculo.meses(desde: desdeHoy, hasta: primerPago, calendar: calendar)
+        if mesesDesdeHoy < 0,
+           corteDeLaCompraYaCerro(fechaCompra: fechaCompra, hoy: hoy, statementDay: statementDay,
+                                  paymentDay: paymentDay, calendar: calendar) {
+            let desdeCompra = primerPagoPorDefecto(fechaCompra: fechaCompra, statementDay: statementDay,
+                                                   paymentDay: paymentDay, calendar: calendar)
+            return (.yaIbaEnCuotas, max(0, CuotasCalculo.meses(desde: desdeCompra, hasta: primerPago,
+                                                                calendar: calendar)))
+        }
+        return (.laPasoAhora, max(0, mesesDesdeHoy))
     }
 
     // MARK: - Qué cuota toca

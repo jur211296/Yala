@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Mit 1 tilgungsfreien Monat zahlst du sie am %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Mit %1$d tilgungsfreien Monaten zahlst du sie am %2$@.";
 "cuotas.primera.setDates" = "Daten der Karte eintragen";
+"cuotas.yaIba.headerCorte" = "Dieser Kauf gehört zu einer bereits abgeschlossenen Abrechnung";
+"cuotas.yaIba.headerPago" = "Dieser Kauf gehört zu einem bereits vergangenen Zahltag";
+"cuotas.yaIba.banco" = "Lief bei der Bank schon in Raten";
+"cuotas.yaIba.ahora" = "Ich wandle ihn jetzt um";
+"cuotas.yaIba.first %@" = "Erste Rate am %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Erste Rate am %1$@ · schon bei %2$d von %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Er kam in deine Abrechnung vom %1$@ · die erste Rate wurde am %2$@ bezahlt.";
+"cuotas.primera.yaCorreSinCorte %@" = "Die erste Rate wurde am %@ bezahlt.";
 
 /* Detail */
 "cuotas.detail.title" = "Ratenkauf";

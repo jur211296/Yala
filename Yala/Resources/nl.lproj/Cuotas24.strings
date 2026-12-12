@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Met 1 uitstelmaand betaal je hem op %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Met %1$d uitstelmaanden betaal je hem op %2$@.";
 "cuotas.primera.setDates" = "Data van de kaart invullen";
+"cuotas.yaIba.headerCorte" = "Deze aankoop hoort bij een afschrift dat al is afgesloten";
+"cuotas.yaIba.headerPago" = "Deze aankoop hoort bij een betaaldatum die al voorbij is";
+"cuotas.yaIba.banco" = "Liep bij de bank al in termijnen";
+"cuotas.yaIba.ahora" = "Ik zet hem nu om";
+"cuotas.yaIba.first %@" = "Eerste termijn op %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Eerste termijn op %1$@ · al bij %2$d van %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Viel in je afschrift van %1$@ · de eerste termijn is betaald op %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "De eerste termijn is betaald op %@.";
 
 /* Detail */
 "cuotas.detail.title" = "Aankoop in termijnen";

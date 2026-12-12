@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Com 1 mês de carência, você paga em %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Com %1$d meses de carência, você paga em %2$@.";
 "cuotas.primera.setDates" = "Informar as datas do cartão";
+"cuotas.yaIba.headerCorte" = "Esta compra é de uma fatura que já fechou";
+"cuotas.yaIba.headerPago" = "Esta compra é de um vencimento que já passou";
+"cuotas.yaIba.banco" = "Já estava parcelada no banco";
+"cuotas.yaIba.ahora" = "Vou parcelar agora";
+"cuotas.yaIba.first %@" = "Primeira parcela em %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Primeira parcela em %1$@ · já está na %2$d de %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Entrou na sua fatura de %1$@ · a primeira parcela foi paga em %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "A primeira parcela foi paga em %@.";
 
 /* Detalhe */
 "cuotas.detail.title" = "Compra parcelada";

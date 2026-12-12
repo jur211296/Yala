@@ -61,6 +61,14 @@
 "cuotas.primera.gracia1 %@" = "Com 1 mês de carência, pagas a %@.";
 "cuotas.primera.gracia %1$d %2$@" = "Com %1$d meses de carência, pagas a %2$@.";
 "cuotas.primera.setDates" = "Indicar as datas do cartão";
+"cuotas.yaIba.headerCorte" = "Esta compra é de um extrato que já fechou";
+"cuotas.yaIba.headerPago" = "Esta compra é de um pagamento que já passou";
+"cuotas.yaIba.banco" = "Já estava em prestações no banco";
+"cuotas.yaIba.ahora" = "Passo agora a prestações";
+"cuotas.yaIba.first %@" = "Primeira prestação a %@";
+"cuotas.yaIba.firstRunning %1$@ %2$d %3$d" = "Primeira prestação a %1$@ · já vai na %2$d de %3$d";
+"cuotas.primera.yaCorre %1$@ %2$@" = "Entrou no teu extrato de %1$@ · a primeira prestação foi paga a %2$@.";
+"cuotas.primera.yaCorreSinCorte %@" = "A primeira prestação foi paga a %@.";
 
 /* Detalhe */
 "cuotas.detail.title" = "Compra a prestações";

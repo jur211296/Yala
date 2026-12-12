@@ -58,6 +58,8 @@ del 25 de septiembre, pasada a cuotas el 11 de diciembre, deja fuera 2 × S/ 533
   otra sesión a la vez (fila de cuotas en el detalle y primera cuota más clara, ticket
   `2026-12-11-cuotas-desde-el-registro.md`). Construir esto DESPUÉS de esa, sobre su editor.
 - **Test:** el caso de arriba, con la opción «Desde la compra», tiene que dar el corte del banco al céntimo.
+- **Hecho el 12-dic-2026 (card YAL-396):** con los textos de la maqueta («Ya iba en cuotas en el banco» / «La paso
+  ahora»), en «Pasar a cuotas» y «Editar cuotas». Nota de cierre: `tickets/done/2026-12-11-cuotas-ya-iba-en-cuotas.md`.
 
 ### 2 · Pregunta A: cuánto de lo que debes es cuotas (recomendada: A, tres partes en la tarjeta)
 
