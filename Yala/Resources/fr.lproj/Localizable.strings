@@ -8752,6 +8752,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "Paie %1$@ avant le %2$@.";
 "creditCardStatement.reminderDueToday %@" = "Paiement dû aujourd'hui : %@.";
 "creditCardStatement.reminderPayByNoAmount %@" = "Paie ta carte avant le %@.";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "À payer sur ce relevé";
+"cuotasTarjeta.nextStatement" = "Prochain relevé";
+"cuotasTarjeta.inInstallments" = "En plusieurs fois · baisse toute seule";
+"cuotasTarjeta.purchases %d" = "Achats : %d";
+"cuotasTarjeta.view" = "Voir";
+"cuotasTarjeta.a11y.inInstallments" = "En plusieurs fois";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "baisse à chaque mensualité";
+"cuotasTarjeta.a11y.viewPurchases" = "Voir tes achats en plusieurs fois";
+"cuotasTarjeta.list.thisStatement" = "Sur ce relevé";
+"cuotasTarjeta.row.installment" = "Mensualité %1$d sur %2$d · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "restant · se termine en %@";
+"cuotasTarjeta.row.endsIn" = "Se termine en %@";
+"cuotasTarjeta.row.a11y" = "%1$@, mensualité %2$d sur %3$d, %4$@ par mois, il reste %5$@, se termine en %6$@";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "Paiement %1$@ · %2$@";
 "cashFlowPlan.cardPaymentNote" = "Déjà compté dans les dépenses du mois de l'achat : il n'est pas déduit une deuxième fois.";
 "groups.hero.netOwedToMe" = "On te doit au total · en %@";

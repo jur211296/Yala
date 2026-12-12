@@ -58,6 +58,37 @@ nonisolated enum HojaCuentaTarjetaLogica {
         return Reparto(facturado: facturado, porFacturar: porFacturar)
     }
 
+    // MARK: - Barra en tres tramos (card YAL-397)
+
+    /// Lo que debes de UNA divisa en tres partes: lo que pagas en el corte, lo gastado desde el corte y lo que está en
+    /// cuotas (con la cuota del corte siguiente). Las tres suman lo que debes.
+    struct RepartoEnTres: Equatable {
+        let facturado: Double
+        let proximoCorte: Double
+        let enCuotas: Double
+
+        private var total: Double { facturado + proximoCorte + enCuotas }
+
+        var fraccionFacturada: Double { fraccion(facturado) }
+        var fraccionProximoCorte: Double { fraccion(proximoCorte) }
+        var fraccionEnCuotas: Double { fraccion(enCuotas) }
+
+        private func fraccion(_ parte: Double) -> Double {
+            guard total > 0 else { return 0 }
+            return min(max(parte / total, 0), 1)
+        }
+    }
+
+    /// La barra solo va con UNA divisa (`lineas == 1`) y con algo que deber. Las cifras negativas (un pago de más)
+    /// cuentan como cero.
+    static func reparto(facturado: Double, proximoCorte: Double, enCuotas: Double, lineas: Int) -> RepartoEnTres? {
+        guard lineas == 1 else { return nil }
+        let reparto = RepartoEnTres(facturado: max(facturado, 0), proximoCorte: max(proximoCorte, 0),
+                                    enCuotas: max(enCuotas, 0))
+        guard reparto.facturado + reparto.proximoCorte + reparto.enCuotas > 0 else { return nil }
+        return reparto
+    }
+
     // MARK: - Uso de línea («16 % usado · 6.752,50 disponible de 8.000,00»)
 
     /// Cuánto de la línea de crédito usas, con el límite que guarda la cuenta (`Account.creditLimit`, decisión de Jürgen

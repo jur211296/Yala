@@ -8761,6 +8761,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "Paga %1$@ entro il %2$@.";
 "creditCardStatement.reminderDueToday %@" = "Pagamento in scadenza oggi: %@.";
 "creditCardStatement.reminderPayByNoAmount %@" = "Paga la tua carta entro il %@.";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "Da pagare in questo estratto";
+"cuotasTarjeta.nextStatement" = "Prossimo estratto";
+"cuotasTarjeta.inInstallments" = "A rate · scende da sola";
+"cuotasTarjeta.purchases %d" = "Acquisti: %d";
+"cuotasTarjeta.view" = "Vedi";
+"cuotasTarjeta.a11y.inInstallments" = "A rate";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "scende con ogni rata";
+"cuotasTarjeta.a11y.viewPurchases" = "Vedi i tuoi acquisti a rate";
+"cuotasTarjeta.list.thisStatement" = "In questo estratto";
+"cuotasTarjeta.row.installment" = "Rata %1$d di %2$d · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "restano · finisce a %@";
+"cuotasTarjeta.row.endsIn" = "Finisce a %@";
+"cuotasTarjeta.row.a11y" = "%1$@, rata %2$d di %3$d, %4$@ al mese, mancano %5$@, finisce a %6$@";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "Pagamento %1$@ · %2$@";
 "cashFlowPlan.cardPaymentNote" = "È già nelle spese del mese in cui hai comprato: non viene sottratto di nuovo.";
 "groups.hero.netOwedToMe" = "Ti devono in totale · in %@";
