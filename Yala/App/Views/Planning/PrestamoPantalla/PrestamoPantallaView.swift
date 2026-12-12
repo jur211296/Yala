@@ -66,6 +66,7 @@ struct PrestamoPantallaView<NextActions: View, History: View>: View {
         let owe = money(avance.debes)
         let ends = Cuotas24Text.month(PrestamoBancoLogic.ultimoVencimiento(datos, calendar: calendar))
         return VStack(spacing: DS.Spacing.md) {
+            bankLogo
             VStack(spacing: DS.Spacing.xxs) {
                 Text(Cuotas24Text.prestamoDetailOwe)
                     .font(DS.Typography.subheadline)
@@ -104,6 +105,7 @@ struct PrestamoPantallaView<NextActions: View, History: View>: View {
     private var finishedHeader: some View {
         let finishedOn = payment.lastPaidDate ?? PrestamoBancoLogic.ultimoVencimiento(datos, calendar: calendar)
         return VStack(spacing: DS.Spacing.sm) {
+            bankLogo
             Image(systemName: "checkmark.seal.fill")
                 .font(DS.Typography.largeTitle)
                 .foregroundStyle(theme.accentText)
@@ -119,6 +121,23 @@ struct PrestamoPantallaView<NextActions: View, History: View>: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("prestamo_pantalla_finished")
+    }
+
+    /// El logo del banco del préstamo, con la pieza común de la fila (`PagoLogoComercio`); sin logo, el icono de siempre
+    /// del pago. El nombre ya va en la barra: aquí solo el distintivo, como en la maqueta.
+    private var bankLogo: some View {
+        PagoLogoDistintivo(logo: PagoLogoComercio.logo(for: payment), diameter: DS.Icon.badgeLarge) {
+            let display = ScheduledPaymentsViewModel.paymentDisplayProperties(for: payment)
+            ZStack {
+                Circle()
+                    .fill(Color(hex: display.color))
+                    .frame(width: DS.Icon.badgeLarge, height: DS.Icon.badgeLarge)
+                Image(systemName: display.icon)
+                    .font(DS.Typography.label)
+                    .foregroundStyle(.white)
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     // MARK: - Próxima cuota

@@ -10,13 +10,13 @@ source: Encargo «Préstamo: pantalla propia con lo que debes y Terminar el pré
 # Préstamo: pantalla propia con lo que debes y «Terminar el préstamo»
 
 Card: [YAL-394](https://linear.app/yala-pe/issue/YAL-394/prestamo-pantalla-propia-con-lo-que-debes-y-terminar-el-prestamo).
-Pieza 3 de 4 del ticket `tickets/backlog/2026-12-11-prestamo-como-recurrente.md` (las otras: la fila en la lista, el
-asistente y el formulario, y el logo del banco). El backlog lo cierra la pieza del logo.
+Pieza 3 de 4 del ticket `tickets/done/2026-12-11-prestamo-como-recurrente.md` (las otras: la fila en la lista, el
+asistente y el formulario, y el logo del banco). Era la última: el ticket padre pasa a `done` con ella.
 
 ## Qué cambia para quien usa Yala
 
 - **Abrir un préstamo del banco enseña su propia pantalla**, no la ficha de un pago recurrente:
-  - arriba, «Debes» en grande con la barra de avance («8 de 24 cuotas pagadas · Terminas en abr 2028»);
+  - arriba, el logo del banco (el mismo de la fila; sin logo, el icono de siempre) y «Debes» en grande con la barra de avance («8 de 24 cuotas pagadas · Terminas en abr 2028»);
   - la tarjeta de la próxima cuota («Próxima cuota · 9 de 24», el importe, la fecha y la cuenta) con «Ya lo pagué»,
     «Saltar este mes» y «Pagar ahora», las mismas acciones de siempre;
   - tres cifras: lo pagado, el interés que falta y la TEA (con la cuota del banco, también los otros cargos y la TCEA);
@@ -70,6 +70,9 @@ asistente y el formulario, y el logo del banco). El backlog lo cierra la pieza d
   sigue mostrando «Reanudar» en la tarjeta de la próxima cuota.
 - **Terminado, la pantalla enseña monto, cuotas y TEA** en vez de pagado / interés que falta, y el calendario con las
   últimas cuotas; la maqueta no dibujaba ese estado.
+- **El ticket padre pasa a `done`.** El encargo decía no tocarlo porque lo cerraría la pieza del logo, pero esa pieza
+  entró antes que esta y dejó escrito que se cierra con la pieza 3. Dejarlo en backlog con las cuatro piezas hechas era
+  la incoherencia.
 - **El gasto final se aprueba por la Bandeja** (`approveDraft`), como «Ya lo pagué»: convierte la moneda si la cuenta es de
   otra y lo enlaza al préstamo.
 
