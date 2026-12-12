@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Saldo inicial en cuotas";
+"saldoCuotas.row.convert" = "Pasar a cuotas una parte";
+"saldoCuotas.title.new" = "Pasar a cuotas una parte";
+"saldoCuotas.title.edit" = "Saldo inicial en cuotas";
+"saldoCuotas.intro %@" = "Tu saldo inicial es de %@. Si una parte de esa deuda ya iba en cuotas en el banco, pásala aquí: lo que debes no cambia, solo lo que te toca pagar en cada corte.";
+"saldoCuotas.section.howMuch" = "¿Cuánto de esto va en cuotas?";
+"saldoCuotas.amount" = "Monto en cuotas";
+"saldoCuotas.amount.footer %@" = "Lo que te falta pagar de esa compra, contando la próxima cuota. Puedes pasar hasta %@.";
+"saldoCuotas.installments" = "Cuotas que quedan";
+"saldoCuotas.installment" = "Monto de cada cuota";
+"saldoCuotas.installment.footer" = "Se calcula solo. Si tu estado de cuenta dice otra cifra, cámbiala y el monto se ajusta.";
+"saldoCuotas.next" = "Próxima cuota";
+"saldoCuotas.next.footer %1$@ %2$@" = "La próxima la pagas el %1$@ y la última, el %2$@.";
+"saldoCuotas.next.noCardDates" = "Tu tarjeta no tiene día de pago: elige la fecha de la próxima cuota.";
+"saldoCuotas.result.title" = "Así queda";
+"saldoCuotas.result.initial" = "Saldo inicial";
+"saldoCuotas.result.installments" = "En cuotas";
+"saldoCuotas.result.total" = "Lo que debes";
+"saldoCuotas.result.footer" = "Lo que debes es lo mismo: solo cambia cuánto se paga en cada corte.";
+"saldoCuotas.error.noAmount" = "Escribe cuánto va en cuotas.";
+"saldoCuotas.error.tooMuch %@" = "Puedes pasar hasta %@: es lo que debe tu saldo inicial.";
+"saldoCuotas.undo" = "Devolver al saldo inicial";
+"saldoCuotas.undo.title" = "¿Devolver al saldo inicial?";
+"saldoCuotas.undo.message" = "Se quitan las cuotas y el monto vuelve al saldo inicial. Lo que debes no cambia.";

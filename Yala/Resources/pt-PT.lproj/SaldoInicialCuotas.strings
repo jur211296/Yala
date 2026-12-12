@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Saldo inicial em prestações";
+"saldoCuotas.row.convert" = "Passar uma parte a prestações";
+"saldoCuotas.title.new" = "Passar uma parte a prestações";
+"saldoCuotas.title.edit" = "Saldo inicial em prestações";
+"saldoCuotas.intro %@" = "O teu saldo inicial é de %@. Se uma parte dessa dívida já estava em prestações no banco, coloca-a aqui: o que deves não muda, só o que pagas em cada extrato.";
+"saldoCuotas.section.howMuch" = "Quanto disto está em prestações?";
+"saldoCuotas.amount" = "Montante em prestações";
+"saldoCuotas.amount.footer %@" = "O que te falta pagar dessa compra, contando a próxima prestação. Podes passar até %@.";
+"saldoCuotas.installments" = "Prestações que faltam";
+"saldoCuotas.installment" = "Montante de cada prestação";
+"saldoCuotas.installment.footer" = "É calculado sozinho. Se o teu extrato mostrar outro valor, altera-o e o montante ajusta-se.";
+"saldoCuotas.next" = "Próxima prestação";
+"saldoCuotas.next.footer %1$@ %2$@" = "Pagas a próxima a %1$@ e a última a %2$@.";
+"saldoCuotas.next.noCardDates" = "O teu cartão não tem dia de pagamento: escolhe a data da próxima prestação.";
+"saldoCuotas.result.title" = "Como fica";
+"saldoCuotas.result.initial" = "Saldo inicial";
+"saldoCuotas.result.installments" = "Em prestações";
+"saldoCuotas.result.total" = "O que deves";
+"saldoCuotas.result.footer" = "Deves o mesmo: só muda quanto pagas em cada extrato.";
+"saldoCuotas.error.noAmount" = "Escreve quanto está em prestações.";
+"saldoCuotas.error.tooMuch %@" = "Podes passar até %@: é o que o teu saldo inicial deve.";
+"saldoCuotas.undo" = "Devolver ao saldo inicial";
+"saldoCuotas.undo.title" = "Devolver ao saldo inicial?";
+"saldoCuotas.undo.message" = "As prestações são removidas e o montante volta ao saldo inicial. O que deves não muda.";

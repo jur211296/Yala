@@ -41,14 +41,25 @@ struct CompraEnCuotasDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $showsEditor, onDismiss: cargar) {
-            if let item { CompraEnCuotasEditorView(modo: .editar(item)) }
+        .sheet(isPresented: $showsEditor, onDismiss: alCerrarElEditor) {
+            // Una parte del saldo inicial (card YAL-399) se edita con lo suyo: el editor de compras calcularía la
+            // primera cuota desde la fecha del saldo inicial.
+            // Tras «Devolver» la parte está borrada mientras la hoja se cierra: no se monta nada que la lea.
+            if let item, !item.isDeleted, item.modelContext != nil {
+                if esParte {
+                    SaldoInicialEnCuotasView(modo: .editar(item))
+                } else {
+                    CompraEnCuotasEditorView(modo: .editar(item))
+                }
+            }
         }
-        .alert(Cuotas24Text.detailRemoveTitle, isPresented: $asksRemove) {
-            Button(Cuotas24Text.detailRemoveConfirm, role: .destructive, action: quitar)
+        .alert(esParte ? SaldoInicialCuotasText.devolverTitulo : Cuotas24Text.detailRemoveTitle,
+               isPresented: $asksRemove) {
+            Button(esParte ? SaldoInicialCuotasText.devolver : Cuotas24Text.detailRemoveConfirm, role: .destructive,
+                   action: quitar)
             Button(L10n.Action.cancel, role: .cancel) {}
         } message: {
-            Text(Cuotas24Text.detailRemoveMessage)
+            Text(esParte ? SaldoInicialCuotasText.devolverMensaje : Cuotas24Text.detailRemoveMessage)
         }
         .onAppear(perform: cargar)
     }
@@ -99,7 +110,7 @@ struct CompraEnCuotasDetailView: View {
                 Button(role: .destructive) {
                     asksRemove = true
                 } label: {
-                    Text(Cuotas24Text.detailRemove)
+                    Text(esParte ? SaldoInicialCuotasText.devolver : Cuotas24Text.detailRemove)
                         .frame(maxWidth: .infinity)
                         .padding(DS.Spacing.md)
                         .contentShape(Rectangle())
@@ -154,8 +165,17 @@ struct CompraEnCuotasDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Si el editor devolvió la parte al saldo inicial, ya no hay compra que enseñar: se vuelve a la lista.
+    private func alCerrarElEditor() {
+        let habia = item != nil
+        cargar()
+        if habia, item == nil { dismiss() }
+    }
+
     private func cargar() {
-        guard let model = modelContext.registeredModel(for: record) as TransactionItem? ?? fetch() else {
+        // «Devolver al saldo inicial» desde el editor borra la parte: no se lee un modelo borrado.
+        guard let model = modelContext.registeredModel(for: record) as TransactionItem? ?? fetch(),
+              !model.isDeleted, model.modelContext != nil else {
             item = nil
             return
         }
@@ -176,9 +196,17 @@ struct CompraEnCuotasDetailView: View {
         }
     }
 
+    /// Una parte del saldo inicial pasada a cuotas, no una compra.
+    private var esParte: Bool {
+        guard let item, !item.isDeleted, item.modelContext != nil else { return false }
+        return SaldoInicialEnCuotasService.esParte(item)
+    }
+
     private func quitar() {
         guard let item else { return }
-        if CompraEnCuotasService.quitar(item, context: modelContext) {
+        let hecho = esParte ? SaldoInicialEnCuotasService.devolver(item, context: modelContext)
+                            : CompraEnCuotasService.quitar(item, context: modelContext)
+        if hecho {
             DS.Haptic.warning()
             dismiss()
         }

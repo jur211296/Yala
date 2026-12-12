@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Saldo iniziale a rate";
+"saldoCuotas.row.convert" = "Rateizza una parte";
+"saldoCuotas.title.new" = "Rateizza una parte";
+"saldoCuotas.title.edit" = "Saldo iniziale a rate";
+"saldoCuotas.intro %@" = "Il tuo saldo iniziale è di %@. Se una parte di questo debito era già a rate in banca, inseriscila qui: quello che devi non cambia, cambia solo quanto paghi a ogni estratto conto.";
+"saldoCuotas.section.howMuch" = "Quanto di questo è a rate?";
+"saldoCuotas.amount" = "Importo a rate";
+"saldoCuotas.amount.footer %@" = "Quello che ti resta da pagare per quell’acquisto, prossima rata inclusa. Puoi rateizzare fino a %@.";
+"saldoCuotas.installments" = "Rate rimanenti";
+"saldoCuotas.installment" = "Importo di ogni rata";
+"saldoCuotas.installment.footer" = "Si calcola da solo. Se il tuo estratto conto indica un’altra cifra, modificala e l’importo si adegua.";
+"saldoCuotas.next" = "Prossima rata";
+"saldoCuotas.next.footer %1$@ %2$@" = "La prossima la paghi il %1$@ e l’ultima il %2$@.";
+"saldoCuotas.next.noCardDates" = "La tua carta non ha un giorno di pagamento: scegli la data della prossima rata.";
+"saldoCuotas.result.title" = "Ecco com’è";
+"saldoCuotas.result.initial" = "Saldo iniziale";
+"saldoCuotas.result.installments" = "A rate";
+"saldoCuotas.result.total" = "Quello che devi";
+"saldoCuotas.result.footer" = "Devi la stessa cifra: cambia solo quanto paghi a ogni estratto conto.";
+"saldoCuotas.error.noAmount" = "Scrivi quanto è a rate.";
+"saldoCuotas.error.tooMuch %@" = "Puoi rateizzare fino a %@: è quanto deve il tuo saldo iniziale.";
+"saldoCuotas.undo" = "Riporta nel saldo iniziale";
+"saldoCuotas.undo.title" = "Riportare nel saldo iniziale?";
+"saldoCuotas.undo.message" = "Le rate vengono tolte e l’importo torna nel saldo iniziale. Quello che devi non cambia.";

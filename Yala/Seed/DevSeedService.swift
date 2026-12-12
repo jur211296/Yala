@@ -129,6 +129,9 @@ enum DevSeedProfile: String {
     /// `.tarjetaCorte` con límite de 5.000 S/ (uso de línea con dos monedas, 22-nov-2026): lo que debes en dólares se
     /// convierte a soles. Ver `DevSeedAccountLines.createWithStatement(creditLimit:)`.
     case tarjetaLimiteDosMonedas = "tarjeta-limite-dos-monedas"
+    /// `.tarjetaLimite` con un saldo inicial de S/ 4.000 de deuda en «Visa QA» (card YAL-399): pasar a cuotas una parte
+    /// del saldo inicial. Ver `DevSeedAccountLines.createWithStatement(initialDebt:)`.
+    case tarjetaSaldoInicial = "tarjeta-saldo-inicial"
     /// El formulario de registro tras un onboarding de una sola cuenta: categorías y «Cuenta Principal», sin registros
     /// (UX 2.2 · L2-1 y L2-6). Ver `DevSeedTransactionForm`.
     case unaCuenta = "una-cuenta"
@@ -152,7 +155,7 @@ enum DevSeedProfile: String {
              .gruposSinFlag, .gruposPendiente, .gruposConHeredero, .gruposRechazado, .soloGruposTrasAviso, .sinRegistros, .sinCategorias,
              .sinCategoriasConGrupos, .fichaMX,
              .cuentaConMovimientos, .movimientosSinCuenta, .gastoDeGrupoSinSuGrupo, .gruposRepetidos, .pataDeGrupoSinCuenta,
-             .tarjetaDosLineas, .cuentasDeGrupos, .tarjetaCorte, .tarjetaLimite, .tarjetaLimiteDosMonedas,
+             .tarjetaDosLineas, .cuentasDeGrupos, .tarjetaCorte, .tarjetaLimite, .tarjetaLimiteDosMonedas, .tarjetaSaldoInicial,
              .unaCuenta, .formulario, .cuentas24: return 7
         case .fichaMXVida: return 365
         case .realista, .ficha, .rendimiento: return 730
@@ -261,7 +264,7 @@ final class DevSeedService {
         }
         if profile == .cuentaConMovimientos || profile == .movimientosSinCuenta || profile == .pataDeGrupoSinCuenta
             || profile == .tarjetaDosLineas || profile == .tarjetaCorte || profile == .tarjetaLimite
-            || profile == .tarjetaLimiteDosMonedas
+            || profile == .tarjetaLimiteDosMonedas || profile == .tarjetaSaldoInicial
             || profile == .cuentasDeGrupos {
             defer { isSeeding = false }
             seedCategoriesIfNeeded(in: context)
@@ -283,6 +286,9 @@ final class DevSeedService {
             } else if profile == .tarjetaLimite {
                 DevSeedAccountLines.createWithStatement(subcategoryLookup: buildSubcategoryLookup(in: context),
                                                         withDollarLine: false, in: context)
+            } else if profile == .tarjetaSaldoInicial {
+                DevSeedAccountLines.createWithStatement(subcategoryLookup: buildSubcategoryLookup(in: context),
+                                                        withDollarLine: false, initialDebt: 4_000, in: context)
             } else if profile == .movimientosSinCuenta {
                 DevSeedAccountRemoval.createOrphaned(subcategoryLookup: buildSubcategoryLookup(in: context), in: context)
             } else if profile == .pataDeGrupoSinCuenta {

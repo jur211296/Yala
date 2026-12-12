@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Saldo inicial parcelado";
+"saldoCuotas.row.convert" = "Parcelar uma parte";
+"saldoCuotas.title.new" = "Parcelar uma parte";
+"saldoCuotas.title.edit" = "Saldo inicial parcelado";
+"saldoCuotas.intro %@" = "Seu saldo inicial é de %@. Se uma parte dessa dívida já estava parcelada no banco, coloque aqui: o que você deve não muda, só o que você paga em cada fatura.";
+"saldoCuotas.section.howMuch" = "Quanto disso está parcelado?";
+"saldoCuotas.amount" = "Valor parcelado";
+"saldoCuotas.amount.footer %@" = "O que falta pagar dessa compra, contando a próxima parcela. Você pode parcelar até %@.";
+"saldoCuotas.installments" = "Parcelas restantes";
+"saldoCuotas.installment" = "Valor de cada parcela";
+"saldoCuotas.installment.footer" = "É calculado sozinho. Se a sua fatura mostra outro valor, altere e o total se ajusta.";
+"saldoCuotas.next" = "Próxima parcela";
+"saldoCuotas.next.footer %1$@ %2$@" = "Você paga a próxima em %1$@ e a última em %2$@.";
+"saldoCuotas.next.noCardDates" = "Seu cartão não tem dia de vencimento: escolha a data da próxima parcela.";
+"saldoCuotas.result.title" = "Como fica";
+"saldoCuotas.result.initial" = "Saldo inicial";
+"saldoCuotas.result.installments" = "Parcelado";
+"saldoCuotas.result.total" = "O que você deve";
+"saldoCuotas.result.footer" = "Você deve o mesmo: só muda quanto paga em cada fatura.";
+"saldoCuotas.error.noAmount" = "Digite quanto está parcelado.";
+"saldoCuotas.error.tooMuch %@" = "Você pode parcelar até %@: é o que o seu saldo inicial deve.";
+"saldoCuotas.undo" = "Devolver ao saldo inicial";
+"saldoCuotas.undo.title" = "Devolver ao saldo inicial?";
+"saldoCuotas.undo.message" = "As parcelas são removidas e o valor volta ao saldo inicial. O que você deve não muda.";

@@ -95,8 +95,9 @@ enum DevSeedAccountLines {
     @MainActor
     /// `withDollarLine: false` es el perfil `tarjeta-limite`: la tarjeta solo en soles, sin el hotel en dólares.
     /// `creditLimit` es el perfil `tarjeta-limite-dos-monedas`: la misma tarjeta con límite en soles.
+    /// `initialDebt` es el perfil `tarjeta-saldo-inicial`: «Visa QA» con esa deuda como saldo inicial.
     static func createWithStatement(subcategoryLookup: [String: Subcategory], withDollarLine: Bool = true,
-                                    creditLimit: Double? = nil, in context: ModelContext) {
+                                    creditLimit: Double? = nil, initialDebt: Double? = nil, in context: ModelContext) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         func noon(_ offset: Int, from base: Date = today) -> Date {
@@ -141,6 +142,12 @@ enum DevSeedAccountLines {
             insert("Hotel QA", -StatementUITest.billedUSD, noon(-2, from: statement), line, expenseSub)
         }
         insert("Restaurante QA", -StatementUITest.unbilledPEN, noon(-1), card, expenseSub)
+        if let initialDebt,
+           let balanceSub = InitialBalanceService.ensureBalanceAdjustmentSubcategoryExists(context: context) {
+            _ = InitialBalanceService.setInitialBalance(
+                amount: -abs(initialDebt), for: card, subcategory: balanceSub,
+                allTransactions: card.transactions ?? [], context: context)
+        }
 
         // Cuatro meses de sueldo y gastos en la cuenta de ahorros: el flujo de caja necesita historial para proponer
         // líneas, y solo marca de entrada las que tienen actividad en 4 meses (`CashFlowPlanViewModel`). Con tres, el

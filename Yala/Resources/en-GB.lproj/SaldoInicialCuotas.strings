@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "Starting balance in instalments";
+"saldoCuotas.row.convert" = "Move part to instalments";
+"saldoCuotas.title.new" = "Move part to instalments";
+"saldoCuotas.title.edit" = "Starting balance in instalments";
+"saldoCuotas.intro %@" = "Your starting balance is %@. If part of that debt was already in instalments at your bank, move it here: what you owe stays the same, only what you pay each statement changes.";
+"saldoCuotas.section.howMuch" = "How much of this is in instalments?";
+"saldoCuotas.amount" = "Amount in instalments";
+"saldoCuotas.amount.footer %@" = "What you still owe on that purchase, including the next instalment. You can move up to %@.";
+"saldoCuotas.installments" = "Instalments left";
+"saldoCuotas.installment" = "Each instalment";
+"saldoCuotas.installment.footer" = "It's worked out for you. If your statement shows another figure, change it and the amount adjusts.";
+"saldoCuotas.next" = "Next instalment";
+"saldoCuotas.next.footer %1$@ %2$@" = "You pay the next one on %1$@ and the last one on %2$@.";
+"saldoCuotas.next.noCardDates" = "Your card has no payment day: pick the date of the next instalment.";
+"saldoCuotas.result.title" = "How it looks";
+"saldoCuotas.result.initial" = "Starting balance";
+"saldoCuotas.result.installments" = "In instalments";
+"saldoCuotas.result.total" = "What you owe";
+"saldoCuotas.result.footer" = "You owe the same: only how much you pay each statement changes.";
+"saldoCuotas.error.noAmount" = "Enter how much is in instalments.";
+"saldoCuotas.error.tooMuch %@" = "You can move up to %@: that's what your starting balance owes.";
+"saldoCuotas.undo" = "Return to starting balance";
+"saldoCuotas.undo.title" = "Return to the starting balance?";
+"saldoCuotas.undo.message" = "The instalments are removed and the amount goes back to the starting balance. What you owe doesn't change.";

@@ -1,0 +1,26 @@
+/* Pasar a cuotas una parte del saldo inicial de una tarjeta (card YAL-399). */
+
+"saldoCuotas.note" = "分期的初始余额";
+"saldoCuotas.row.convert" = "将一部分改为分期";
+"saldoCuotas.title.new" = "将一部分改为分期";
+"saldoCuotas.title.edit" = "分期的初始余额";
+"saldoCuotas.intro %@" = "你的初始余额为 %@。如果这笔欠款中有一部分在银行已经是分期，请在这里转入：你欠的总额不变，只改变每期账单要还的金额。";
+"saldoCuotas.section.howMuch" = "其中有多少是分期？";
+"saldoCuotas.amount" = "分期金额";
+"saldoCuotas.amount.footer %@" = "这笔消费还要还的金额，包括下一期。最多可转入 %@。";
+"saldoCuotas.installments" = "剩余期数";
+"saldoCuotas.installment" = "每期金额";
+"saldoCuotas.installment.footer" = "会自动计算。如果账单上的数字不同，修改它，总额会随之调整。";
+"saldoCuotas.next" = "下一期";
+"saldoCuotas.next.footer %1$@ %2$@" = "下一期在 %1$@ 还，最后一期在 %2$@ 还。";
+"saldoCuotas.next.noCardDates" = "你的卡没有设置还款日：请选择下一期的日期。";
+"saldoCuotas.result.title" = "调整后";
+"saldoCuotas.result.initial" = "初始余额";
+"saldoCuotas.result.installments" = "分期";
+"saldoCuotas.result.total" = "你欠的总额";
+"saldoCuotas.result.footer" = "你欠的总额不变：只改变每期账单要还的金额。";
+"saldoCuotas.error.noAmount" = "请输入分期的金额。";
+"saldoCuotas.error.tooMuch %@" = "最多可转入 %@：这是初始余额欠的金额。";
+"saldoCuotas.undo" = "退回初始余额";
+"saldoCuotas.undo.title" = "退回初始余额？";
+"saldoCuotas.undo.message" = "分期会被取消，金额退回初始余额。你欠的总额不变。";

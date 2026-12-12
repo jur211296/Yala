@@ -76,6 +76,8 @@ struct TransactionDetailSheet: View {
     @State private var showsRecurringFlow = false
     /// Cuotas 2.4: «Pasar a cuotas» / «Editar cuotas» de un gasto con tarjeta de crédito.
     @State private var showsInstallmentsEditor = false
+    /// «Pasar a cuotas una parte» del saldo inicial de una tarjeta, o la parte ya pasada (card YAL-399).
+    @State private var showsSaldoInicialEnCuotas = false
     /// Gasto de grupo (L8-5): su nombre y de dónde sale cada número. Se leen una vez al abrir.
     @State private var groupName: String?
     @State private var groupBreakdown: GroupExpenseBreakdownLogic.Breakdown?
@@ -142,6 +144,11 @@ struct TransactionDetailSheet: View {
             CompraEnCuotasEditorView(modo: transaction.installmentCount == nil
                                      ? .convertir(transaction) : .editar(transaction))
         }
+        .sheet(isPresented: $showsSaldoInicialEnCuotas) {
+            SaldoInicialEnCuotasView(modo: SaldoInicialEnCuotasService.esParte(transaction)
+                                     ? .editar(transaction) : .nueva(transaction),
+                                     permiteDevolver: false)
+        }
         .sheet(isPresented: $showsSplitLines) {
             if let expenseID = transaction.splitExpenseID {
                 GroupSplitLinesSheet(splitExpenseID: expenseID) { resolveGroup() }
@@ -165,7 +172,7 @@ struct TransactionDetailSheet: View {
     /// entera.
     private var installmentsRow: some View {
         Button {
-            showsInstallmentsEditor = true
+            if offersInstallments { showsInstallmentsEditor = true } else { showsSaldoInicialEnCuotas = true }
         } label: {
             AdaptiveRowStack(spacing: DS.Spacing.md) {
                 Image(systemName: "creditcard.and.123")
@@ -197,13 +204,22 @@ struct TransactionDetailSheet: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Cuotas24Text.recordLabel)
         .accessibilityValue(installmentsValue)
-        .accessibilityIdentifier(transaction.installmentCount == nil
+        .accessibilityIdentifier(!offersInstallments ? "transaction_detail_initial_balance_installments"
+                                 : transaction.installmentCount == nil
                                  ? "transaction_detail_convert_installments" : "transaction_detail_installments")
+    }
+
+    /// El saldo inicial de una tarjeta que debe algo, o una parte suya ya pasada a cuotas (card YAL-399): la misma fila
+    /// abre «Pasar a cuotas una parte» (o la parte).
+    private var offersSaldoInicialEnCuotas: Bool {
+        SaldoInicialEnCuotasService.ofrecePasar(transaction) || SaldoInicialEnCuotasService.esParte(transaction)
     }
 
     /// Lo que dice la fila: «Pasar a cuotas» al contado; con cuotas, cuántas y en cuál va.
     private var installmentsValue: String {
-        guard let count = transaction.installmentCount else { return Cuotas24Text.recordConvert }
+        guard let count = transaction.installmentCount else {
+            return offersInstallments ? Cuotas24Text.recordConvert : SaldoInicialCuotasText.filaPasar
+        }
         guard count >= 2 else { return installmentsDetail ?? Cuotas24Text.recordLabel }
         let total = Cuotas24Text.recordCount(count)
         guard let detalle = installmentsDetail else { return total }
@@ -574,7 +590,7 @@ struct TransactionDetailSheet: View {
                     account: account
                 )
                 // Cuotas, justo bajo la cuenta que las permite: se ve al abrir, sin desplazar (decisión 1A, 11-dic-2026).
-                if offersInstallments {
+                if offersInstallments || offersSaldoInicialEnCuotas {
                     installmentsRow
                 }
             }
