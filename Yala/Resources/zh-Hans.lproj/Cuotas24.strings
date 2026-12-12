@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "利息";
 "prestamo.detail.capital" = "本金";
 "prestamo.detail.editLoan" = "编辑贷款";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "分期";
+"cuotas.registro.chip.one" = "1期";
+"cuotas.registro.chip.many %d" = "%d期";
+"cuotas.registro.chip.hint" = "选择分几期付款";
+"cuotas.registro.soloCredito" = "分期仅适用于信用卡";

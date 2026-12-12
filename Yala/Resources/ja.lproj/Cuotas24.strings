@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "利息";
 "prestamo.detail.capital" = "元本";
 "prestamo.detail.editLoan" = "ローンを編集";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "分割払い";
+"cuotas.registro.chip.one" = "1回払い";
+"cuotas.registro.chip.many %d" = "%d回払い";
+"cuotas.registro.chip.hint" = "何回払いにするか選びます";
+"cuotas.registro.soloCredito" = "分割払いはクレジットカードでのみ使えます";

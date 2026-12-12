@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "Interés";
 "prestamo.detail.capital" = "Capital";
 "prestamo.detail.editLoan" = "Editar préstamo";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "Cuotas";
+"cuotas.registro.chip.one" = "1 cuota";
+"cuotas.registro.chip.many %d" = "%d cuotas";
+"cuotas.registro.chip.hint" = "Elige en cuántas cuotas lo pagas";
+"cuotas.registro.soloCredito" = "Las cuotas solo van con tarjeta de crédito";

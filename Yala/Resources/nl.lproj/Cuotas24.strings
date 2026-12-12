@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "Rente";
 "prestamo.detail.capital" = "Hoofdsom";
 "prestamo.detail.editLoan" = "Lening bewerken";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "Termijnen";
+"cuotas.registro.chip.one" = "1 termijn";
+"cuotas.registro.chip.many %d" = "%d termijnen";
+"cuotas.registro.chip.hint" = "Kies in hoeveel termijnen je betaalt";
+"cuotas.registro.soloCredito" = "Termijnen kan alleen met een creditcard";

@@ -123,3 +123,10 @@
 "prestamo.detail.interest" = "Interessi";
 "prestamo.detail.capital" = "Capitale";
 "prestamo.detail.editLoan" = "Modifica prestito";
+
+/* Chip de cuotas en Nuevo registro y la Bandeja (11-dic-2026) */
+"cuotas.registro.chip.label" = "Rate";
+"cuotas.registro.chip.one" = "1 rata";
+"cuotas.registro.chip.many %d" = "%d rate";
+"cuotas.registro.chip.hint" = "Scegli in quante rate lo paghi";
+"cuotas.registro.soloCredito" = "Le rate valgono solo con la carta di credito";
