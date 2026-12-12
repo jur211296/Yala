@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Live Activity de Apple Pay con cara de Yala</title>
+<meta name="claude:search" content="Maquetas de una Live Activity de iPhone para una app de finanzas personales: la tarjeta que aparece en la pantalla bloqueada tras pagar con Apple Pay y la isla dinámica en sus tres tamaños. Tres propuestas con la marca de la app, en claro y en oscuro, con sus estados, el texto del botón y las decisiones que faltan. Parecido a una revisión de diseño de producto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Lenguaje de las maquetas de 2.4: fondo gris claro, tarjetas blancas, índigo de Yala, rosa de marca, Space Grotesk + Inter. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --pink:#FF0080;--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif;
+  --sf:-apple-system,"SF Pro Text",var(--f-b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.band+.band{padding-top:8px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:19px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.scroll{position:sticky;top:0;z-index:5}}
+a:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.hero{display:grid;gap:24px;align-items:center;margin-top:18px}
+@media(min-width:900px){.hero{grid-template-columns:1.05fr 1fr}}
+.reco{display:grid;gap:10px}
+.reco b{font-family:var(--f-d)}
+/* ---- fondo de pantalla bloqueada ---- */
+.ls{border-radius:28px;padding:22px 14px;display:grid;gap:14px;justify-items:center;position:relative;overflow:hidden}
+.ls.l{background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%)}
+.ls.d{background:linear-gradient(170deg,#0C0B24 0%,#231B57 55%,#3A1240 100%)}
+.ls .tm{font:700 54px/1 -apple-system,"SF Pro Display",var(--f-d);letter-spacing:-1px;color:#1b1640}
+.ls.d .tm{color:#fff}
+/* ---- tarjeta de la Live Activity (360 = ancho aprox. en un iPhone 17 Pro) ---- */
+.la{width:min(360px,100%);border-radius:24px;padding:12px 16px;font-family:var(--sf);position:relative;
+  --ink2:#111;--mut2:#6b6b73;--fill:#EDEDF2;--warnbg:#FFF1DB;--warnfg:#7A4600;--pri:linear-gradient(160deg,#7275F3,#4E47E0);--prifg:#fff;--bgc:#fff}
+.la.dk{--ink2:#F2F2F7;--mut2:#9A9AA6;--fill:#262634;--warnbg:#3A2A10;--warnfg:#FFC46B;--bgc:#121320}
+.la{background:var(--bgc);color:var(--ink2);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.la.idg{--bgc:linear-gradient(160deg,#7275F3 0%,#4E47E0 100%);--ink2:#fff;--mut2:rgba(255,255,255,.8);--fill:rgba(255,255,255,.2);--warnbg:#FFC46B;--warnfg:#3A2400;--pri:#fff;--prifg:#3D36B3}
+.la.idg.dk{--bgc:linear-gradient(160deg,#3A35A8 0%,#211D6B 100%)}
+.la.stale{opacity:.82}
+.r1{display:flex;align-items:center;gap:10px}
+.r1 .ti{font-weight:700;font-size:16px;line-height:1.2;flex:1}
+.amt{font:700 24px/1 -apple-system,"SF Pro Rounded","SF Pro Display",var(--f-d);letter-spacing:-.3px;flex:none}
+.det{font-size:14px;color:var(--mut2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pls span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--fill)}
+.pls span.w{background:var(--warnbg);color:var(--warnfg)}
+.bts{display:flex;gap:8px;margin-top:10px}
+.bts span{flex:1;display:grid;place-items:center;min-height:44px;border-radius:12px;font-weight:600;font-size:15px;background:var(--fill)}
+.bts span.p{background:var(--pri);color:var(--prifg)}
+.ico{width:30px;height:30px;border-radius:8px;flex:none;position:relative;display:block}
+.ico img{width:100%;height:100%;border-radius:inherit;display:block}
+.ico i{position:absolute;right:-4px;bottom:-4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--bgc);display:grid;place-items:center;font-style:normal;font-size:8px;color:#fff;font-weight:800}
+.wm{height:28px;margin:-4px 0;width:auto;flex:none;color:#fff;display:block}
+.hdr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut2);font-weight:600;padding-bottom:7px;margin-bottom:7px;border-bottom:1px solid var(--fill)}
+.hdr img{width:18px;height:18px;border-radius:5px}
+.hdr b{color:var(--ink2)}
+.hdr .rt{margin-left:auto;font-weight:500}
+.la.cc .bts span{min-height:40px;font-size:14px}
+.la.cc .amt{font-size:21px}
+/* ---- isla ---- */
+.isl{background:#000;color:#fff;font-family:var(--sf);font-weight:600}
+.cmp{width:236px;height:37px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 8px}
+.cmp .lv{display:flex;align-items:center}
+.cmp img.mi{width:23px;height:23px;border-radius:6px}
+.cmp .wm{height:20px}
+.cmp .tr{font-size:14px;font-variant-numeric:tabular-nums}
+.mnr{display:flex;align-items:center;gap:6px}
+.mnr .pillI{width:126px;height:37px;border-radius:20px}
+.mnr .mn{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;overflow:hidden}
+.mnr .mn img{width:24px;height:24px;border-radius:6px}
+.exp{width:min(370px,100%);border-radius:44px;padding:16px 20px 18px;font-weight:500}
+.exp .top{display:flex;align-items:center;gap:10px}
+.exp .top img{width:44px;height:44px;border-radius:11px}
+.exp .ce{flex:1}
+.exp .ce small{display:block;color:#9A9AA6;font-size:12px;font-weight:600}
+.exp .ce b{font-size:15px}
+.exp .amt{font-size:22px;color:#fff}
+.exp .det{color:#9A9AA6}
+.exp .pls span{background:#26262E;color:#fff}
+.exp .bts span{background:#26262E;color:#fff;min-height:42px}
+.exp .bts span.p{background:linear-gradient(160deg,#7275F3,#4E47E0)}
+.exp.idg .bts span.p{background:#fff;color:#3D36B3}
+.ring{box-shadow:inset 0 0 0 2px #6063F1}
+/* ---- rejillas ---- */
+.states{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));margin-top:14px}
+.st{display:grid;gap:8px;align-content:start}
+.st h4{margin:0;font:600 14px var(--f-b);color:var(--muted)}
+.prop{display:grid;gap:22px}
+.prop.rec>.box:first-child{border:2px solid var(--acc)}
+.two{display:grid;gap:18px}
+@media(min-width:900px){.two{grid-template-columns:1fr 1fr}}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.shot{flex:none;width:230px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin:0}
+.shot img{width:100%;border-radius:12px;display:block;background:#000}
+.shot figcaption{font-size:13px;color:var(--muted);margin:8px 2px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+tr.rec td{background:var(--acc-soft)}
+.dec{display:grid;gap:12px;margin:12px 0 0;padding:0}
+.dec li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.dec li b:first-child{font-family:var(--f-d);font-size:17px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="wm" viewBox="105 180 890 620"><g transform="translate(0,1024) scale(.1,-.1)"><path fill="currentColor" d="M5780 5615 l0 -1425 383 2 382 3 3 1423 2 1422 -385 0 -385 0 0 -1425z M4109 6140 c-518 -47 -867 -521 -810 -1103 25 -256 110 -454 265 -615 190 -199 462 -295 740 -262 116 14 196 38 293 90 l72 39 3 -47 3 -47 373 -3 372 -2 -2 957 -3 958 -370 0 -370 0 -3 -47 -3 -47 -72 39 c-111 59 -189 80 -362 94 -22 2 -79 0 -126 -4z m331 -670 c162 -31 255 -147 255 -320 0 -95 -24 -165 -76 -224 -161 -182 -478 -111 -545 123 -55 187 64 390 245 421 66 11 63 11 121 0z M7620 6139 c-47 -4 -106 -12 -132 -18 -349 -82 -607 -369 -673 -750 -19 -108 -19 -334 0 -442 55 -318 247 -576 520 -700 240 -109 568 -98 778 27 32 19 60 34 63 34 2 0 4 -22 4 -50 l0 -50 370 0 370 0 0 960 0 960 -370 0 -370 0 0 -51 c0 -28 -3 -49 -7 -47 -5 2 -46 22 -93 46 -141 70 -282 95 -460 81z m382 -685 c63 -20 131 -83 165 -152 25 -50 28 -68 28 -152 -1 -112 -22 -170 -87 -237 -60 -61 -125 -87 -223 -87 -135 -1 -230 56 -287 172 -30 60 -33 75 -33 152 1 99 20 153 80 219 91 101 215 130 357 85z M1133 6093 c2 -10 165 -424 361 -921 196 -496 356 -908 356 -915 0 -7 -86 -205 -190 -440 -105 -236 -190 -433 -190 -438 0 -6 147 -8 371 -7 l371 3 130 330 c332 840 938 2389 938 2396 0 5 -180 9 -399 9 -372 0 -400 -1 -405 -17 -3 -10 -62 -232 -132 -493 -69 -261 -129 -479 -132 -484 -3 -5 -66 215 -141 490 l-136 499 -404 3 c-381 2 -403 1 -398 -15z"/><path fill="#00F3FF" d="M7845 8343 c-77 -196 -144 -361 -150 -368 -5 -6 -169 -74 -362 -150 -194 -76 -353 -141 -353 -145 0 -4 159 -69 353 -145 193 -76 357 -144 362 -150 6 -7 73 -172 150 -368 122 -312 141 -353 151 -334 6 12 71 175 145 362 73 187 136 342 140 345 5 3 168 68 363 145 196 77 356 142 356 145 0 3 -160 68 -356 145 -195 77 -358 142 -362 145 -4 3 -68 158 -141 345 -74 187 -139 350 -145 362 -10 19 -29 -23 -151 -334z"/><path fill="#FF0080" d="M4459 2737 c-138 -73 -138 -281 0 -354 l44 -23 1129 0 c1090 0 1130 1 1166 19 47 24 77 56 97 103 40 98 -1 210 -97 259 -36 18 -76 19 -1166 19 l-1129 0 -44 -23z"/></g></symbol></svg>
+
+<header class="band"><div class="wrap">
+ <span class="pill">Maquetas · todavía no está en la app</span>
+ <h1 style="margin-top:12px">La tarjeta de Apple Pay, con cara de Yala</h1>
+ <p class="lead" style="margin-top:12px">Hoy la tarjeta que sale en la pantalla bloqueada tras pagar con Apple Pay no dice «Yala» por ningún lado: un icono genérico de tarjeta, colores del sistema y, en la isla, el monto cortado. Aquí van tres formas de arreglarlo y un texto nuevo para el botón. Tú eliges.</p>
+ <div class="hero">
+  <div class="ls d" id="heroLs"></div>
+  <div class="reco box">
+   <span class="pill g" style="justify-self:start">Recomendada: B, «Tarjeta índigo»</span>
+   <p style="margin:0"><b>La tarjeta entera se pinta con el índigo del icono de Yala y lleva el logo escrito.</b> Es la única de las tres que responde de una vez a «ni colores, ni logo, ni diseño»: se reconoce de lejos, como el icono en la pantalla de inicio.</p>
+   <p style="margin:0"><b>El botón «Completar» pasa a «Aprobar en Yala».</b> Es el verbo que la Bandeja ya usa, y el «en Yala» avisa que se abre la app: no promete aprobar desde la pantalla bloqueada.</p>
+   <p style="margin:0"><b>En la isla, el monto ya no se corta:</b> el lado derecho pierde el «S/» (el logo de la izquierda ya dice de quién es) y, desde los 1 000, los decimales.</p>
+   <p class="small muted" style="margin:0">Si B te parece demasiado fuerte para la pantalla bloqueada, A cambia lo mínimo y ya enseña el icono de Yala en los cuatro sitios.</p>
+  </div>
+ </div>
+</div></header>
+
+<nav class="scroll" aria-label="Secciones">
+ <a href="#hoy">Cómo es hoy</a><a href="#a">Propuesta A</a><a href="#b">Propuesta B</a><a href="#c">Propuesta C</a><a href="#monto">El monto en la isla</a><a href="#boton">El texto del botón</a><a href="#pildoras">Las etiquetas</a><a href="#decidir">Qué decides</a>
+</nav>
+
+<section class="band" id="hoy"><div class="wrap">
+ <h2>Cómo es hoy, en un iPhone</h2>
+ <p class="muted">Capturas del simulador (iPhone 17 Pro) con el código de hoy, abiertas con los ganchos de prueba, por eso los datos dicen «PRUEBA-…». La isla no sale en las capturas del simulador (es un recorte del hardware); la de hoy es la que viste en tu iPhone, con «S/ 5…». En la pantalla bloqueada no aparece la marca: la cabecera «Yala · Apple Pay» existe, pero solo la lee VoiceOver, porque iOS recorta la tarjeta a unos 160 puntos de alto y no cabía.</p>
+ <div class="shots" id="hoyShots"></div>
+ <table class="stack" style="margin-top:14px">
+  <thead><tr><th>Dónde</th><th>Qué se ve hoy</th><th>Qué falla</th></tr></thead>
+  <tbody>
+   <tr><td>Pantalla bloqueada</td><td>Cuadro con un icono de tarjeta del sistema, título, monto, comercio, etiquetas y botones.</td><td>Ni logo ni color de Yala: podría ser de cualquier banco.</td></tr>
+   <tr><td>Isla compacta</td><td>El mismo icono de tarjeta a la izquierda y el monto a la derecha.</td><td>El lado derecho mide como mucho 64 puntos: con tres cifras o más, el monto se corta («S/ 9…»).</td></tr>
+   <tr><td>Isla mínima</td><td>El icono de tarjeta, o un ✓ al guardar.</td><td>No dice de qué app es.</td></tr>
+   <tr><td>Isla expandida</td><td>Icono suelto, título al centro, monto a la derecha; debajo, el detalle y los botones.</td><td>Sin jerarquía ni marca: el icono flota solo.</td></tr>
+   <tr><td>Borde de la isla</td><td>Un anillo del color del estado (índigo, ámbar o verde).</td><td>Es el anillo verde que viste; solo no dice nada.</td></tr>
+  </tbody>
+ </table>
+</div></section>
+
+<div id="props"></div>
+
+<section class="band" id="monto"><div class="wrap">
+ <h2>El monto en la isla, sin cortarse</h2>
+ <p class="muted">El lado derecho de la isla compacta tiene muy poco ancho y hoy la app, además, lo limita a 64 puntos. Cada propuesta acorta el monto a su manera. La tarjeta de la pantalla bloqueada y la isla expandida lo siguen mostrando entero.</p>
+ <table class="stack">
+  <thead><tr><th>Monto real</th><th>Hoy</th><th>A: sin decimales</th><th>B: sin «S/» (recomendada)</th><th>C: letra más chica</th></tr></thead>
+  <tbody id="montoT"></tbody>
+ </table>
+ <p class="small muted" style="margin-top:8px">La columna «Hoy» es lo esperable con el límite de 64 puntos; los anchos de las propuestas son estimados sobre la maqueta. Al implementar se miden en el simulador con montos de 2 a 5 cifras y en dólares («US$»), que ocupa más.</p>
+</div></section>
+
+<section class="band" id="boton"><div class="wrap">
+ <h2>El texto del botón «Completar»</h2>
+ <p><b>Qué hace de verdad:</b> abre Yala en la Bandeja, con ese gasto abierto, para que elijas la cuenta o la categoría que faltan y lo apruebes. Desde la pantalla bloqueada no guarda nada: el gasto sigue en la Bandeja hasta que lo apruebas. Sale solo cuando falta la cuenta o la categoría; si falta el monto, el botón es otro.</p>
+ <table class="stack">
+  <thead><tr><th>Texto</th><th>A favor</th><th>En contra</th></tr></thead>
+  <tbody>
+   <tr class="rec"><td><b>Aprobar en Yala</b> <span class="pill g">Recomendado</span></td><td>Es tu propuesta y el verbo que la Bandeja ya usa («lo apruebas»). «En Yala» dice que se abre la app.</td><td>Alguien podría creer que aprueba con el toque; el «en Yala» lo evita.</td></tr>
+   <tr><td>Revisar en Yala</td><td>Lo más honesto: no promete nada.</td><td>Suena a trámite y no dice que falta algo.</td></tr>
+   <tr><td>Elegir categoría / Elegir cuenta</td><td>Dice exactamente qué falta; el pago planificado ya usa «Elegir cuenta».</td><td>Si faltan las dos hace falta otro texto, y no menciona Yala.</td></tr>
+   <tr><td>Completar y aprobar</td><td>Nombra los dos pasos.</td><td>Largo para un botón y repite el «Completar» de hoy.</td></tr>
+  </tbody>
+ </table>
+ <p style="margin-top:12px"><b>Sin monto</b> (Apple Pay no mandó el monto) hoy dice «Completar en Yala». Recomiendo <b>«Poner el monto en Yala»</b>: es lo único que falta y, sin monto, no hay nada que aprobar. La alternativa es dejarlo como está.</p>
+ <p class="small muted">Los demás botones no cambian: «Editar» abre el gasto en la Bandeja, «Guardar» lo aprueba sin abrir Yala y «Deshacer» lo devuelve a la Bandeja.</p>
+</div></section>
+
+<section class="band" id="pildoras"><div class="wrap">
+ <h2>Las etiquetas «Sin cuenta» y «Sin categoría»</h2>
+ <p class="muted">Las etiquetas no son botones: tocarlas hace lo mismo que tocar la tarjeta. Un imperativo como «Elige cuenta» pide un toque propio que no tienen, así que conviene que digan qué falta.</p>
+ <table class="stack">
+  <thead><tr><th>Texto</th><th>Por qué</th></tr></thead>
+  <tbody>
+   <tr class="rec"><td><b>Falta la cuenta · Falta la categoría</b> <span class="pill g">Recomendado</span></td><td>Iguales a la etiqueta que ya existe, «Falta el monto». La etiqueta dice qué falta y el botón, qué hacer.</td></tr>
+   <tr><td>Elige cuenta · Elige categoría</td><td>Directas, pero parecen botones y no lo son.</td></tr>
+   <tr><td>Sin cuenta · Sin categoría (hoy)</td><td>Correctas, pero se leen como un dato más, no como algo pendiente.</td></tr>
+  </tbody>
+ </table>
+</div></section>
+
+<section class="band" id="decidir"><div class="wrap">
+ <h2>Qué decides</h2>
+ <ol class="dec">
+  <li><b>1. ¿Qué cara le damos a la tarjeta?</b><br>A «Sello Yala» (cambia lo mínimo), <b>B «Tarjeta índigo» (recomendada)</b> o C «Cabecera Yala». Recomiendo B porque es la única que se reconoce como Yala de un vistazo, en claro y en oscuro.</li>
+  <li><b>2. ¿El mismo diseño para las otras tres tarjetas?</b><br>El pago planificado, el presupuesto y la nota de voz usan la misma tarjeta. <b>Recomendado: sí, las cuatro a la vez</b>; si no, la de Apple Pay se vería distinta de sus hermanas.</li>
+  <li><b>3. ¿Cómo se acorta el monto en la isla?</b><br><b>Recomendado: sin «S/», y sin decimales desde los 1 000</b> (la regla de B). Alternativas: sin decimales siempre (A) o letra más chica (C).</li>
+  <li><b>4. ¿Qué dice el botón cuando falta la cuenta o la categoría?</b><br><b>Recomendado: «Aprobar en Yala».</b> Alternativas: «Revisar en Yala» o «Elegir categoría / Elegir cuenta».</li>
+  <li><b>5. ¿Y cuando falta el monto?</b><br><b>Recomendado: «Poner el monto en Yala».</b> Alternativa: dejar «Completar en Yala».</li>
+  <li><b>6. ¿Qué dicen las etiquetas de lo que falta?</b><br><b>Recomendado: «Falta la cuenta» y «Falta la categoría».</b> Alternativas: «Elige cuenta» o dejar «Sin cuenta».</li>
+ </ol>
+ <p class="small muted" style="margin-top:14px">Cuando elijas, la implementación ya está escrita en su ticket y se encola entonces. Los textos nuevos irían a los 16 idiomas.</p>
+</div></section>
+
+<script>
+{
+const IC="img/yala-icono.png";
+const WM=()=>`<svg class="wm" viewBox="0 0 890 620" role="img" aria-label="Yala"><use href="#wm" width="890" height="620"/></svg>`;
+const TONE={a:"#6063F1",s:"#F59E0B",h:"#22C55E"};
+const ICO=t=>`<span class="ico"><img src="${IC}" alt="Yala"><i style="background:${TONE[t]}">${t==="h"?"✓":""}</i></span>`;
+// Los estados reales de la tarjeta de Apple Pay. Datos de ejemplo: Tambo, Interbank.
+const ST=[
+ {n:"Todo reconocido",ti:"Registramos tu gasto",amt:"S/ 42.90",det:"Tambo · Interbank Visa",pl:[["Interbank Visa"],["Supermercado"]],bt:[["Editar"],["Guardar",1]],t:"a"},
+ {n:"Falta la categoría",ti:"Registramos tu gasto",amt:"S/ 42.90",det:"Tambo · Interbank Visa",pl:[["Interbank Visa"],["Falta la categoría",0,1]],bt:[["Aprobar en Yala",1]],t:"s"},
+ {n:"Sin monto",ti:"Registramos un pago",amt:"",det:"Apple Pay no envió el monto",pl:[["Falta el monto",0,1]],bt:[["Poner el monto en Yala",1]],t:"s"},
+ {n:"Guardado, con «Deshacer»",ti:"Guardado",amt:"",det:"S/ 42.90 · Tambo · Interbank Visa · Supermercado",pl:[],bt:[["Deshacer"]],t:"h"},
+ {n:"Vencida (ya sin botones)",ti:"Registramos tu gasto",amt:"S/ 42.90",det:"Tambo · Interbank Visa",pl:[["Interbank Visa"],["Supermercado"]],bt:[],t:"a",stale:1}
+];
+const pls=s=>s.pl.length?`<div class="pls">${s.pl.map(p=>`<span class="${p[2]?"w":""}">${p[0]}</span>`).join("")}</div>`:"";
+const bts=s=>s.bt.length?`<div class="bts">${s.bt.map(b=>`<span class="${b[1]?"p":""}">${b[0]}</span>`).join("")}</div>`:"";
+const right=s=>s.amt?`<span class="amt">${s.amt}</span>`:(s.t==="h"?`<span style="color:#22C55E;font-size:22px">✓</span>`:"");
+const cls=(b,s,dk)=>`la ${b}${dk?" dk":""}${s.stale?" stale":""}`;
+const CARD={
+ A:(s,dk)=>`<div class="${cls("",s,dk)}"><div class="r1">${ICO(s.t)}<span class="ti">${s.ti}</span>${right(s)}</div><div class="det">${s.det}</div>${pls(s)}${bts(s)}</div>`,
+ B:(s,dk)=>`<div class="${cls("idg",s,dk)}"><div class="r1">${WM()}<span style="flex:1"></span>${s.amt?`<span class="amt">${s.amt}</span>`:(s.t==="h"?`<span style="font-size:20px">✓</span>`:"")}</div><div class="det" style="margin-top:7px;color:#fff"><b>${s.ti}</b> <span style="color:var(--mut2)">· ${s.det}</span></div>${pls(s)}${bts(s)}</div>`,
+ C:(s,dk)=>`<div class="${cls("cc",s,dk)}"><div class="hdr"><img src="${IC}" alt=""><b>Yala</b> · Apple Pay<span class="rt">ahora</span></div><div class="r1"><span class="ti">${s.ti}</span>${right(s)}</div><div class="det">${s.det}</div>${pls(s)}${bts(s)}</div>`
+};
+const mi=`<span class="lv"><img class="mi" src="${IC}" alt="Yala"></span>`;
+const ISL={
+ A:{cl:mi,tr:"S/ 43",
+    ex:`<div class="exp isl ring"><div class="top"><img src="${IC}" alt="Yala"><div class="ce"><small>Yala · Apple Pay</small><b>Registramos tu gasto</b></div><span class="amt">S/ 42.90</span></div><div class="det" style="margin-top:8px">Tambo · Interbank Visa</div><div class="pls"><span>Interbank Visa</span><span>Supermercado</span></div><div class="bts"><span>Editar</span><span class="p">Guardar</span></div></div>`},
+ B:{cl:`<span class="lv">${WM()}</span>`,tr:"42.90",
+    ex:`<div class="exp isl idg ring"><div class="top">${WM()}<span style="flex:1"></span><span class="amt">S/ 42.90</span></div><div style="margin-top:10px;font-size:15px"><b>Registramos tu gasto</b></div><div class="det">Tambo · Interbank Visa</div><div class="pls"><span>Interbank Visa</span><span>Supermercado</span></div><div class="bts"><span>Editar</span><span class="p">Guardar</span></div></div>`},
+ C:{cl:mi,tr:`<span style="font-size:12px">S/42.90</span>`,
+    ex:`<div class="exp isl ring"><div class="top" style="gap:6px;font-size:13px;color:#9A9AA6"><img src="${IC}" alt="" style="width:20px;height:20px;border-radius:5px"><b style="color:#fff">Yala</b> · Apple Pay</div><div class="top" style="margin-top:8px"><b style="flex:1;font-size:16px">Registramos tu gasto</b><span class="amt">S/ 42.90</span></div><div class="det">Tambo · Interbank Visa</div><div class="bts"><span>Editar</span><span class="p">Guardar</span></div></div>`}
+};
+const PROPS=[
+ {id:"A",t:"Sello Yala",d:"La tarjeta de hoy, pero el icono genérico de tarjeta se cambia por el icono de Yala en los cuatro sitios: pantalla bloqueada, isla compacta, mínima y expandida. El estado (falta algo, guardado) pasa a un puntito de color en la esquina del icono, y el botón principal toma el degradado índigo del icono. En la isla, el monto sin decimales.",
+  act:"Usa el icono con marca que ya tiene la app (<i>YalaIconBranded</i>, el de la boleta compartida). Hay que copiarlo a los recursos del widget, que hoy no lo tiene. No pide diseñar nada nuevo.",
+  pro:["Cambio chico y de poco riesgo: el alto de la tarjeta no cambia.","El icono de Yala es lo que la gente ya reconoce en su pantalla de inicio.","La isla mínima por fin dice de qué app es."],
+  con:["El fondo sigue siendo blanco o negro: de lejos se parece a cualquier otra app.","El estado pierde su cuadro de color grande; queda un punto chico."]},
+ {id:"B",rec:1,t:"Tarjeta índigo",d:"La tarjeta entera se pinta con el degradado índigo del icono de Yala, con el logo escrito «yala» (estrella cian y raya rosa incluidas) arriba a la izquierda y el monto grande a la derecha. El título y el comercio se juntan en una línea para no pasar de los 160 puntos. En oscuro, el mismo índigo más profundo para que no encandile de noche. En la isla, el logo escrito a la izquierda y el monto sin «S/» a la derecha.",
+  act:"Usa el logo escrito que ya tiene la app (<i>YalaLogo</i>, vectorial, en blanco, cian y rosa) y el icono con marca para la isla mínima. Hay que copiar los dos a los recursos del widget y sumar dos colores de fondo a la paleta del widget. No pide diseñar nada nuevo.",
+  pro:["Se reconoce como Yala de lejos, por color, logo y forma: responde a los tres reparos.","El logo escrito ya está pensado para ir sobre índigo: es el del icono y el de la pantalla de arranque.","Mismo alto que hoy: el logo ocupa el sitio del icono."],
+  con:["Es la más llamativa en la pantalla bloqueada; a alguien le puede parecer demasiado.","Las cuatro tarjetas tendrían que cambiar juntas para no verse dispares.","El título comparte línea con el comercio: con nombres largos se corta con «…»."]},
+ {id:"C",t:"Cabecera Yala",d:"Vuelve la cabecera «Yala · Apple Pay» con el icono chico, como hacen las apps de reparto o de viajes. Para que quepa en 160 puntos, el resto se aprieta: monto más chico y botones de 40 puntos. En la isla, el icono a la izquierda y el monto entero con letra más chica.",
+  act:"Usa el icono con marca (<i>YalaIconBranded</i>), copiado a los recursos del widget. No pide diseñar nada nuevo.",
+  pro:["Es el patrón de Apple y de las apps grandes: se entiende sin pensar.","«Yala» aparece escrito con todas sus letras."],
+  con:["Es la que más se arriesga a que iOS la recorte: la cabecera ya se quitó una vez por eso.","Botones de 40 puntos, por debajo de los 44 recomendados.","Con montos de 5 cifras la isla vuelve a quedarse sin sitio."]}
+];
+const lsW=(dk,inner)=>`<div class="ls ${dk?"d":"l"}"><div class="tm">9:41</div>${inner}</div>`;
+const grid=(p,dk)=>`<div class="states">${ST.map(s=>`<div class="st"><h4>${s.n}</h4>${lsW(dk,CARD[p.id](s,dk))}</div>`).join("")}</div>`;
+document.getElementById("props").innerHTML=PROPS.map(p=>`<section class="band" id="${p.id.toLowerCase()}"><div class="wrap"><div class="prop${p.rec?" rec":""}">
+ <div class="box"><div>${p.rec?'<span class="pill g">Recomendada</span> ':""}<span class="pill">Propuesta ${p.id}</span></div><h2 style="margin-top:10px">${p.id}. ${p.t}</h2><p>${p.d}</p><p class="small"><b>Activos:</b> ${p.act}</p>
+ <div class="two"><div class="small"><b>A favor</b><ul class="tight">${p.pro.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="small"><b>En contra</b><ul class="tight">${p.con.map(x=>`<li>${x}</li>`).join("")}</ul></div></div></div>
+ <div><h3>Pantalla bloqueada, en claro</h3>${grid(p,0)}</div>
+ <div><h3>Pantalla bloqueada, en oscuro</h3>${grid(p,1)}</div>
+ <div><h3>La isla</h3><div class="states">
+  <div class="st"><h4>Compacta (gasto de S/ 42.90)</h4><div class="ls d"><div class="isl cmp">${ISL[p.id].cl}<span class="tr">${ISL[p.id].tr}</span></div></div></div>
+  <div class="st"><h4>Mínima (otra app ocupa la isla)</h4><div class="ls d"><div class="mnr"><div class="isl pillI"></div><div class="isl mn"><img src="${IC}" alt="Yala"></div></div></div></div>
+  <div class="st"><h4>Expandida (al mantenerla pulsada)</h4><div class="ls d">${ISL[p.id].ex}</div></div>
+ </div></div></div></div></section>`).join("");
+document.getElementById("heroLs").innerHTML=`<div class="tm">9:41</div><div class="isl cmp">${ISL.B.cl}<span class="tr">${ISL.B.tr}</span></div><div style="height:110px"></div>${CARD.B(ST[0],1)}`;
+const HOY=[["hoy-bloqueo-applepay-claro.jpg","Todo reconocido"],["hoy-bloqueo-applepay-sin-cuenta-oscuro.jpg","Falta la cuenta: «Completar»"],["hoy-bloqueo-applepay-sin-monto-oscuro.jpg","Sin monto"],["hoy-bloqueo-applepay-guardado-oscuro.jpg","Guardado, con «Deshacer»"]];
+const hs=document.getElementById("hoyShots");
+hs.innerHTML=HOY.map(h=>`<figure class="shot"><img src="img/${h[0]}" alt="${h[1]}" loading="lazy"><figcaption>${h[1]}</figcaption></figure>`).join("");
+for(const im of hs.querySelectorAll("img"))im.addEventListener("error",()=>im.closest("figure").remove());
+const M=[["S/ 42.90","S/ 42.90","S/ 43","42.90","S/42.90"],["S/ 954.50","S/ 9…","S/ 955","954.50","S/954.50"],["S/ 1,254.90","S/ 1…","S/ 1,255","1,255","S/1,255"],["S/ 12,480.00","S/ 1…","S/ 12 mil","12,480","S/12.5 mil"]];
+document.getElementById("montoT").innerHTML=M.map(r=>`<tr>${r.map((c,i)=>`<td>${i===1&&c.includes("…")?`<span style="color:var(--warn)">${c}</span>`:c}</td>`).join("")}</tr>`).join("");
+}
+</script>
+</body>
+</html>
