@@ -14,6 +14,20 @@ Maquetas con «hoy vs propuesta»: `docs/propuestas/2026-12-11-cuotas-en-la-tarj
 https://claude.ai/artifact/T5V9xUKzJw3Nmh15J1Ms8e. **Lo que Jürgen guarde ahí manda sobre este ticket**: abajo va lo
 recomendado por defecto.
 
+## Decisión de Jürgen (11-dic-2026, en el chat; manda sobre lo recomendado de abajo)
+
+- **21:06 · Pregunta A: opción A.** Tres partes en la hoja de la tarjeta: «Pagas en el corte», «Próximo corte» y «En
+  cuotas», que baja sola.
+- **21:06 · Pregunta B: opción B.** La lista de compras en cuotas reusa Planificación › Cuotas; «En cuotas ›» de la
+  tarjeta la abre filtrada por esa tarjeta.
+- **21:06 · Pregunta C: opción B.** Pasar a cuotas lo de meses pasados, solo desde el detalle del gasto, con la pregunta
+  «Ya iba en cuotas en el banco / La paso ahora».
+- **21:06 · Además:** revisar con maquetas el fondo gris de los campos de los formularios.
+- **22:28 · Encolar también lo que había quedado fuera, con lo recomendado:** el saldo inicial que traía cuotas (se
+  puede pasar a cuotas una parte: monto, cuotas que quedan y próxima cuota; se guarda como compra en cuotas y el saldo
+  inicial baja en ese monto) y las cuotas con intereses (opción a: el interés de cada cuota se apunta como gasto de la
+  tarjeta el día del corte). Con esto, el punto 5 deja de estar pendiente de decisión.
+
 ## Lo que ya se sabe (medido el 11-dic-2026)
 
 - **La cuenta del corte está bien.** `CreditCardStatementLogic.statement` coincide día a día con un banco escrito aparte
