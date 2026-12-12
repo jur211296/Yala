@@ -8763,6 +8763,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "Betaal %1$@ vóór %2$@.";
 "creditCardStatement.reminderDueToday %@" = "Vandaag te betalen: %@.";
 "creditCardStatement.reminderPayByNoAmount %@" = "Betaal je kaart vóór %@.";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "Te betalen dit afschrift";
+"cuotasTarjeta.nextStatement" = "Volgend afschrift";
+"cuotasTarjeta.inInstallments" = "In termijnen · daalt vanzelf";
+"cuotasTarjeta.purchases %d" = "Aankopen: %d";
+"cuotasTarjeta.view" = "Bekijk";
+"cuotasTarjeta.a11y.inInstallments" = "In termijnen";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "daalt met elke termijn";
+"cuotasTarjeta.a11y.viewPurchases" = "Bekijk je aankopen in termijnen";
+"cuotasTarjeta.list.thisStatement" = "Dit afschrift";
+"cuotasTarjeta.row.installment" = "Termijn %1$d van %2$d · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "nog · eindigt in %@";
+"cuotasTarjeta.row.endsIn" = "Eindigt in %@";
+"cuotasTarjeta.row.a11y" = "%1$@, termijn %2$d van %3$d, %4$@ per maand, nog %5$@, eindigt in %6$@";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "Betaling %1$@ · %2$@";
 "cashFlowPlan.cardPaymentNote" = "Staat al in je uitgaven van de maand waarin je kocht: wordt niet nog eens afgetrokken.";
 "groups.hero.netOwedToMe" = "Je krijgt in totaal · in %@";

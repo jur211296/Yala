@@ -8763,6 +8763,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "%2$@までに%1$@を支払ってください。";
 "creditCardStatement.reminderDueToday %@" = "本日が支払期限です：%@。";
 "creditCardStatement.reminderPayByNoAmount %@" = "%@までにカードの支払いをしてください。";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "今回の締めで支払う額";
+"cuotasTarjeta.nextStatement" = "次の締め";
+"cuotasTarjeta.inInstallments" = "分割払い · 自動で減ります";
+"cuotasTarjeta.purchases %d" = "買い物：%d件";
+"cuotasTarjeta.view" = "見る";
+"cuotasTarjeta.a11y.inInstallments" = "分割払い";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "分割ごとに減ります";
+"cuotasTarjeta.a11y.viewPurchases" = "分割払いの買い物を見る";
+"cuotasTarjeta.list.thisStatement" = "今回の締めで引き落とし";
+"cuotasTarjeta.row.installment" = "%2$d回中%1$d回目 · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "残り · %@に終了";
+"cuotasTarjeta.row.endsIn" = "%@に終了";
+"cuotasTarjeta.row.a11y" = "%1$@、%3$d回中%2$d回目、月%4$@、残り%5$@、%6$@に終了";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "%1$@の支払い · %2$@";
 "cashFlowPlan.cardPaymentNote" = "購入した月の支出にすでに含まれているため、再度差し引かれません。";
 "groups.hero.netOwedToMe" = "受け取る合計 · %@";

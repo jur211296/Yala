@@ -8757,6 +8757,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "Pay %1$@ by %2$@.";
 "creditCardStatement.reminderDueToday %@" = "Payment due today: %@.";
 "creditCardStatement.reminderPayByNoAmount %@" = "Pay your card by %@.";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "Due this statement";
+"cuotasTarjeta.nextStatement" = "Next statement";
+"cuotasTarjeta.inInstallments" = "In installments · goes down on its own";
+"cuotasTarjeta.purchases %d" = "Purchases: %d";
+"cuotasTarjeta.view" = "View";
+"cuotasTarjeta.a11y.inInstallments" = "In installments";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "goes down with each installment";
+"cuotasTarjeta.a11y.viewPurchases" = "View your installment purchases";
+"cuotasTarjeta.list.thisStatement" = "Billed this statement";
+"cuotasTarjeta.row.installment" = "Installment %1$d of %2$d · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "left · ends %@";
+"cuotasTarjeta.row.endsIn" = "Ends %@";
+"cuotasTarjeta.row.a11y" = "%1$@, installment %2$d of %3$d, %4$@ a month, %5$@ left, ends %6$@";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "%1$@ payment · %2$@";
 "cashFlowPlan.cardPaymentNote" = "Already in your expenses for the month you bought: it isn't subtracted again.";
 "groups.hero.netOwedToMe" = "You’re owed in total · in %@";

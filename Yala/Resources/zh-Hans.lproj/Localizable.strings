@@ -8763,6 +8763,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "请在 %2$@ 前还款 %1$@。";
 "creditCardStatement.reminderDueToday %@" = "今天到期：%@。";
 "creditCardStatement.reminderPayByNoAmount %@" = "请在 %@ 前还信用卡。";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "本期账单应还";
+"cuotasTarjeta.nextStatement" = "下期账单";
+"cuotasTarjeta.inInstallments" = "分期 · 自动减少";
+"cuotasTarjeta.purchases %d" = "购物：%d 笔";
+"cuotasTarjeta.view" = "查看";
+"cuotasTarjeta.a11y.inInstallments" = "分期";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "每期自动减少";
+"cuotasTarjeta.a11y.viewPurchases" = "查看你的分期购物";
+"cuotasTarjeta.list.thisStatement" = "本期账单分期";
+"cuotasTarjeta.row.installment" = "第 %1$d 期，共 %2$d 期 · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "剩余 · %@结束";
+"cuotasTarjeta.row.endsIn" = "%@结束";
+"cuotasTarjeta.row.a11y" = "%1$@，第 %2$d 期，共 %3$d 期，每月 %4$@，还剩 %5$@，%6$@结束";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "%1$@ 还款 · %2$@";
 "cashFlowPlan.cardPaymentNote" = "已计入消费当月的支出，不会再次扣除。";
 "groups.hero.netOwedToMe" = "别人共欠你 · %@";

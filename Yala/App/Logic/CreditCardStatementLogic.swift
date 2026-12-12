@@ -21,6 +21,9 @@
 //  - Días 1…28, como el día de pago de siempre: todos los meses los tienen.
 //  - Una compra en cuotas (Cuotas 2.4) se factura por partes: de «Facturado» sale lo que aún no cobra en este corte, y lo
 //    que no cobra ni en el siguiente va aparte, «En cuotas, por venir». Los tres siguen sumando la deuda de hoy.
+//  - La hoja de la tarjeta lo enseña en tres partes (card YAL-397): «Pagas en el corte» (`billed`), «Próximo corte»
+//    (`spentSinceStatement`, solo lo gastado desde el corte) y «En cuotas» (`inInstallments`: la cuota del corte
+//    siguiente, `nextInstallments`, más lo que viene después). `unbilled = spentSinceStatement + nextInstallments`.
 //
 
 import Foundation
@@ -149,15 +152,34 @@ nonisolated enum CreditCardStatementLogic {
         /// «En cuotas, por venir» (Cuotas 2.4): lo que las compras en cuotas aún no facturan, ni en este corte ni en el
         /// siguiente. `billed + unbilled + upcomingInstallments` es la deuda de hoy.
         let upcomingInstallments: Double
+        /// La cuota del corte siguiente de las compras en cuotas (card YAL-397). Va dentro de `unbilled`: lo que queda de
+        /// `unbilled` es lo gastado desde el corte.
+        let nextInstallments: Double
+        /// Las compras en cuotas que siguen vivas en el pago abierto (alguna cuota en ese pago o después): las mismas que
+        /// enseña la lista de cuotas de la tarjeta (`CuotasTarjetaLogic.resumen` con ese pago), para que «Compras: N» de
+        /// la hoja y la lista digan lo mismo. Cuenta también una compra fechada después de hoy, como la lista.
+        let installmentPurchases: Int
 
         init(debtAtStatement: Double, paidSinceStatement: Double, debtToday: Double, billed: Double, unbilled: Double,
-             upcomingInstallments: Double = 0) {
+             upcomingInstallments: Double = 0, nextInstallments: Double = 0, installmentPurchases: Int = 0) {
             self.debtAtStatement = debtAtStatement
             self.paidSinceStatement = paidSinceStatement
             self.debtToday = debtToday
             self.billed = billed
             self.unbilled = unbilled
             self.upcomingInstallments = upcomingInstallments
+            self.nextInstallments = nextInstallments
+            self.installmentPurchases = installmentPurchases
+        }
+
+        /// «Próximo corte» de la hoja: solo lo gastado desde el corte (sin la cuota del corte siguiente).
+        var spentSinceStatement: Double {
+            CreditCardStatementLogic.rounded(max(0, Decimal(unbilled) - Decimal(nextInstallments)))
+        }
+
+        /// «En cuotas · baja sola» de la hoja: lo que las cuotas aún no facturan, con la cuota del corte siguiente.
+        var inInstallments: Double {
+            CreditCardStatementLogic.rounded(Decimal(nextInstallments) + Decimal(upcomingInstallments))
         }
     }
 
@@ -171,6 +193,14 @@ nonisolated enum CreditCardStatementLogic {
         // ni en el siguiente («En cuotas, por venir»). En capital: es lo que la deuda de Yala refleja.
         var deferredAtStatement = Decimal(0)
         var upcoming = Decimal(0)
+        // La cuota del corte siguiente (card YAL-397): lo que se factura entre el pago abierto y el siguiente.
+        var nextRaw = Decimal(0)
+        // «Compras: N»: vivas en el pago abierto, con cualquier fecha (la lista no filtra por fecha).
+        let previousPayment = calendar.date(byAdding: .month, value: -1, to: cycle.paymentDate) ?? cycle.paymentDate
+        let purchases = entries.filter { entry in
+            guard let terms = entry.installments, entry.amount < 0 else { return false }
+            return CompraEnCuotasLogic.capitalPorFacturar(terms, despuesDelPagoDe: previousPayment, calendar: calendar) > 0
+        }.count
         let nextPayment = calendar.date(byAdding: .month, value: 1, to: cycle.paymentDate) ?? cycle.paymentDate
         for entry in entries where entry.date < startOfTomorrow {
             let amount = Decimal(entry.amount)
@@ -181,12 +211,15 @@ nonisolated enum CreditCardStatementLogic {
                 paid += amount
             }
             if let terms = entry.installments, entry.amount < 0 {
-                if entry.date < cycle.statementClosesAt {
-                    deferredAtStatement += Decimal(CompraEnCuotasLogic.capitalPorFacturar(
-                        terms, despuesDelPagoDe: cycle.paymentDate, calendar: calendar))
-                }
-                upcoming += Decimal(CompraEnCuotasLogic.capitalPorFacturar(
+                let afterThis = Decimal(CompraEnCuotasLogic.capitalPorFacturar(
+                    terms, despuesDelPagoDe: cycle.paymentDate, calendar: calendar))
+                let afterNext = Decimal(CompraEnCuotasLogic.capitalPorFacturar(
                     terms, despuesDelPagoDe: nextPayment, calendar: calendar))
+                if entry.date < cycle.statementClosesAt {
+                    deferredAtStatement += afterThis
+                }
+                upcoming += afterNext
+                nextRaw += max(0, afterThis - afterNext)
             }
         }
         let debtAtStatement = max(0, -atStatement)
@@ -194,12 +227,15 @@ nonisolated enum CreditCardStatementLogic {
         let billed = min(debtToday, max(0, debtAtStatement - deferredAtStatement - paid))
         let upcomingInstallments = min(max(0, debtToday - billed), upcoming)
         let unbilled = max(0, debtToday - billed - upcomingInstallments)
+        // Un pago de más baja primero lo gastado desde el corte: la cuota del corte siguiente se queda con lo que quepa.
+        let nextInstallments = min(unbilled, nextRaw)
         return Statement(
             debtAtStatement: rounded(debtAtStatement), paidSinceStatement: rounded(paid), debtToday: rounded(debtToday),
-            billed: rounded(billed), unbilled: rounded(unbilled), upcomingInstallments: rounded(upcomingInstallments))
+            billed: rounded(billed), unbilled: rounded(unbilled), upcomingInstallments: rounded(upcomingInstallments),
+            nextInstallments: rounded(nextInstallments), installmentPurchases: purchases)
     }
 
-    private static func rounded(_ value: Decimal) -> Double {
+    fileprivate static func rounded(_ value: Decimal) -> Double {
         var input = value
         var output = Decimal()
         // 3 decimales: limpia el ruido de pasar `Double` a `Decimal` sin recortar las divisas de 3 (KWD, BHD…).

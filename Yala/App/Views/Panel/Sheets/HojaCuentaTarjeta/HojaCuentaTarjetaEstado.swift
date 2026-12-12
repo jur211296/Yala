@@ -14,6 +14,11 @@
 //  22-nov-2026): lo que debes en otra divisa se convierte a la del límite con el último tipo de cambio guardado, y una
 //  nota lo dice. Sin tipo de cambio real (solo la tabla estática), no se pinta.
 //
+//  Cuotas en la tarjeta (card YAL-397, opción A de Jürgen del 11-dic-2026): lo que debes va en tres partes que suman,
+//  «Pagas en el corte», «Próximo corte» (solo lo gastado desde el corte) y «En cuotas · baja sola», con la barra en tres
+//  tramos. «Compras: N · Ver ›» abre la lista de cuotas de esta tarjeta (`CuotasListView(tarjeta:)`, opción B). Sin nada
+//  en cuotas, la fila de cuotas no sale y la barra queda en dos tramos.
+//
 
 import SwiftUI
 
@@ -29,6 +34,7 @@ struct HojaCuentaTarjetaEstado: View {
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(CurrencyConverter.self) private var currencyConverter
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var sinColor
 
     private var calendar: Calendar { .current }
 
@@ -48,25 +54,51 @@ struct HojaCuentaTarjetaEstado: View {
 
     // MARK: - Lo que debes, repartido
 
-    private var lineas: [(facturado: Double, porFacturar: Double)] {
-        card.lines.map { ($0.statement.billed, $0.statement.unbilled) }
+    /// Hay algo en cuotas en alguna divisa: sale la fila «En cuotas» y su tramo de la barra.
+    private var hayCuotas: Bool {
+        card.lines.contains { $0.statement.inInstallments > 0 || $0.statement.installmentPurchases > 0 }
+    }
+
+    private var comprasEnCuotas: Int {
+        card.lines.reduce(0) { $0 + $1.statement.installmentPurchases }
+    }
+
+    private var alineacionDerecha: HorizontalAlignment {
+        dynamicTypeSize.isAccessibilitySize ? .leading : .trailing
     }
 
     @ViewBuilder
     private var reparto: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             AdaptiveRowStack {
-                cifra(titulo: L10n.CreditCardStatement.billed, montos: card.lines.map { ($0.statement.billed, $0.currencyCode) },
-                      tinte: theme.accentText, alineacion: .leading)
+                cifra(titulo: L10n.CuotasTarjeta.pagasEnElCorte,
+                      montos: card.lines.map { ($0.statement.billed, $0.currencyCode) },
+                      tinte: theme.accentText, alineacion: .leading, detalleVoz: tituloPago)
                     // Los ids del bloque de antes: `CreditCardStatementUITests` lee ahí las cifras.
                     .accessibilityIdentifier("cc_statement_billed")
             } trailing: {
-                cifra(titulo: L10n.CreditCardStatement.unbilled,
-                      montos: card.lines.map { ($0.statement.unbilled, $0.currencyCode) },
-                      tinte: theme.secondaryText, alineacion: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+                cifra(titulo: L10n.CuotasTarjeta.proximoCorte,
+                      montos: card.lines.map { ($0.statement.spentSinceStatement, $0.currencyCode) },
+                      tinte: theme.secondaryText, alineacion: alineacionDerecha)
                     .accessibilityIdentifier("cc_statement_unbilled")
             }
-            if let reparto = HojaCuentaTarjetaLogica.reparto(lineas: lineas) {
+            if hayCuotas {
+                AdaptiveRowStack {
+                    cifra(titulo: L10n.CuotasTarjeta.enCuotas,
+                          montos: card.lines.map { ($0.statement.inInstallments, $0.currencyCode) },
+                          tinte: theme.secondaryText, alineacion: .leading,
+                          detalleVoz: L10n.CuotasTarjeta.enCuotasDetalleVoz,
+                          tituloVoz: L10n.CuotasTarjeta.enCuotasVoz)
+                        .accessibilityIdentifier("cc_statement_installments")
+                } trailing: {
+                    enlaceCuotas
+                }
+            }
+            if let reparto = HojaCuentaTarjetaLogica.reparto(
+                facturado: card.lines.first?.statement.billed ?? 0,
+                proximoCorte: card.lines.first?.statement.spentSinceStatement ?? 0,
+                enCuotas: card.lines.first?.statement.inInstallments ?? 0,
+                lineas: card.lines.count) {
                 barra(reparto)
             }
             if let divisa = divisaDelLimite, let calculo = usoDeLineaCalculado(divisa: divisa) {
@@ -80,13 +112,17 @@ struct HojaCuentaTarjetaEstado: View {
         .accessibilityIdentifier("hoja_cuenta_reparto")
     }
 
+    /// Una de las tres partes. `detalleVoz` se lee detrás de la cifra («antes del lunes 5 ene», «baja sola con cada
+    /// cuota»); sin él, VoiceOver lee el título y las cifras, como antes.
     private func cifra(titulo: String, montos: [(Double, String)], tinte: Color,
-                       alineacion: HorizontalAlignment) -> some View {
+                       alineacion: HorizontalAlignment, detalleVoz: String? = nil,
+                       tituloVoz: String? = nil) -> some View {
         VStack(alignment: alineacion, spacing: DS.Spacing.xxs) {
             Text(titulo)
                 .font(DS.Typography.caption)
                 .fontWeight(.semibold)
                 .foregroundStyle(tinte)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(Array(montos.enumerated()), id: \.offset) { _, item in
                 AmountText(
                     value: max(item.0, 0),
@@ -97,20 +133,67 @@ struct HojaCuentaTarjetaEstado: View {
                 )
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([tituloVoz ?? titulo] + montos.map { textoMonto($0.0, $0.1) } + [detalleVoz].compactMap { $0 })
+            .joined(separator: ", "))
     }
 
-    /// La barra: el carril entero es lo que debes; el relleno, lo facturado. El relleno va en el overlay del carril
-    /// (`swiftui-ds.md`, iPhone Duo: un hermano con el ancho medido no encoge).
-    private func barra(_ reparto: HojaCuentaTarjetaLogica.Reparto) -> some View {
+    private func textoMonto(_ valor: Double, _ divisa: String) -> String {
+        amountsHidden ? L10n.Panel.amountHidden : prefs.currency(max(valor, 0), currencyCode: divisa)
+    }
+
+    /// «Compras: 5 · Ver ›»: abre la lista de cuotas de esta tarjeta dentro de la hoja (que ya va en un `NavigationStack`).
+    private var enlaceCuotas: some View {
+        NavigationLink {
+            CuotasListView(tarjeta: card.accountID, nombreTarjeta: card.name)
+        } label: {
+            VStack(alignment: alineacionDerecha, spacing: DS.Spacing.xxs) {
+                Text(L10n.CuotasTarjeta.compras(comprasEnCuotas))
+                    .font(DS.Typography.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: DS.Spacing.xxs) {
+                    Text(L10n.CuotasTarjeta.ver)
+                    Image(systemName: "chevron.right")
+                        .font(DS.Typography.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(theme.accentText)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.CuotasTarjeta.verComprasVoz)
+        .accessibilityValue(L10n.CuotasTarjeta.compras(comprasEnCuotas))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("cc_statement_installments_link")
+    }
+
+    /// La barra: el carril entero es lo que debes; de izquierda a derecha, lo que pagas en el corte, lo del próximo corte
+    /// y lo que está en cuotas. Cada tramo va en el overlay del carril (`swiftui-ds.md`, iPhone Duo: un hermano con el
+    /// ancho medido no encoge). El tono no es lo único que los separa: cada uno tiene su texto arriba, y con «Diferenciar
+    /// sin color» los tramos llevan una separación.
+    private func barra(_ reparto: HojaCuentaTarjetaLogica.RepartoEnTres) -> some View {
         Capsule()
-            .fill(theme.accent.opacity(0.18))
+            .fill(theme.accent.opacity(0.12))
             .frame(height: DS.Spacing.sm)
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
-                    Capsule()
-                        .fill(theme.accent)
-                        .frame(width: proxy.size.width * reparto.fraccionFacturada)
+                    let ancho = proxy.size.width
+                    let hueco: CGFloat = sinColor ? 2 : 0
+                    HStack(spacing: hueco) {
+                        Rectangle().fill(theme.accent)
+                            .frame(width: max(0, ancho * reparto.fraccionFacturada - hueco))
+                        Rectangle().fill(theme.accent.opacity(0.45))
+                            .frame(width: max(0, ancho * reparto.fraccionProximoCorte - hueco))
+                        Rectangle().fill(theme.accentSecondary)
+                            .frame(width: max(0, ancho * reparto.fraccionEnCuotas - hueco))
+                    }
+                    .frame(width: ancho, alignment: .leading)
+                    .clipShape(Capsule())
                 }
             }
             .accessibilityHidden(true)

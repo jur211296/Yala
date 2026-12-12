@@ -8011,6 +8011,20 @@
 "creditCardStatement.reminderPayBy %1$@ %2$@" = "Paga %1$@ antes del %2$@.";
 "creditCardStatement.reminderDueToday %@" = "Hoy vence el pago: %@.";
 "creditCardStatement.reminderPayByNoAmount %@" = "Paga tu tarjeta antes del %@.";
+/* Cuotas dentro de la tarjeta (card YAL-397): las tres partes de la hoja y la lista de cuotas de una tarjeta. */
+"cuotasTarjeta.payAtStatement" = "Pagas en el corte";
+"cuotasTarjeta.nextStatement" = "Próximo corte";
+"cuotasTarjeta.inInstallments" = "En cuotas · baja sola";
+"cuotasTarjeta.purchases %d" = "Compras: %d";
+"cuotasTarjeta.view" = "Ver";
+"cuotasTarjeta.a11y.inInstallments" = "En cuotas";
+"cuotasTarjeta.a11y.inInstallmentsDetail" = "baja sola con cada cuota";
+"cuotasTarjeta.a11y.viewPurchases" = "Ver tus compras en cuotas";
+"cuotasTarjeta.list.thisStatement" = "Este corte bajan";
+"cuotasTarjeta.row.installment" = "Cuota %1$d de %2$d · %3$@";
+"cuotasTarjeta.row.leftEndsIn" = "queda · termina en %@";
+"cuotasTarjeta.row.endsIn" = "Termina en %@";
+"cuotasTarjeta.row.a11y" = "%1$@, cuota %2$d de %3$d, %4$@ al mes, quedan %5$@, termina en %6$@";
 "cashFlowPlan.cardPaymentTitle %1$@ %2$@" = "Pago de %1$@ · %2$@";
 "cashFlowPlan.cardPaymentNote" = "Ya está en tus gastos del mes en que compraste: no se resta otra vez.";
 "groups.hero.netOwedToMe" = "Te deben en total · en %@";

@@ -34,13 +34,29 @@ enum CompraEnCuotasService {
         }
     }
 
-    /// Las compras en cuotas guardadas, listas para el chip, con el registro de cada una.
-    static func compras(context: ModelContext) -> [(compra: CuotasTarjetaLogic.Compra, record: PersistentIdentifier)] {
+    /// Las compras en cuotas guardadas, listas para el chip, con el registro de cada una. Cada compra lleva la principal
+    /// de su tarjeta y su pago abierto (card YAL-397): una línea en otra divisa usa los días de corte y de pago de la
+    /// principal, que es quien los guarda (`AccountCardLogic.ownsCardSettings`).
+    static func compras(context: ModelContext, now: Date = .now,
+                        calendar: Calendar = .current) -> [(compra: CuotasTarjetaLogic.Compra, record: PersistentIdentifier)] {
         let descriptor = FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.installmentCount != nil })
         do {
+            let cuentas = try context.fetch(FetchDescriptor<Account>())
+            let roles = cuentas.lineRoles
+            let porID = Dictionary(cuentas.map { ($0.shortcutID, $0) }, uniquingKeysWith: { a, _ in a })
+            func principal(de cuenta: Account) -> Account {
+                if case .line(let principalID)? = roles[cuenta.shortcutID], let cabeza = porID[principalID] {
+                    return cabeza
+                }
+                return cuenta
+            }
             return try context.fetch(descriptor)
                 .filter { !RecordPendingDeletion.shared.hides($0.persistentModelID, transferPairID: $0.transferPairID) }
-                .compactMap { item in compra(of: item).map { ($0, item.persistentModelID) } }
+                .compactMap { item in
+                    let cabeza = item.account.map(principal(de:))
+                    return compra(of: item, principal: cabeza, now: now, calendar: calendar)
+                        .map { ($0, item.persistentModelID) }
+                }
         } catch {
             #if DEBUG
             print("CompraEnCuotasService: Error: \(error)")
@@ -49,13 +65,21 @@ enum CompraEnCuotasService {
         }
     }
 
-    static func compra(of item: TransactionItem) -> CuotasTarjetaLogic.Compra? {
+    /// La compra en cuotas de un gasto. `principal` es la principal de su tarjeta (la cuenta misma si no es una línea):
+    /// sus días dan el pago abierto con el que la lista cuenta la cuota de este pago.
+    static func compra(of item: TransactionItem, principal: Account? = nil, now: Date = .now,
+                       calendar: Calendar = .current) -> CuotasTarjetaLogic.Compra? {
         guard let account = item.account, esTarjeta(account),
               let terms = CreditCardReminderScheduler.installmentTerms(of: item)
         else { return nil }
+        let cabeza = principal ?? account
+        let pagoAbierto = CuotasTarjetaLogic.pagoAbierto(
+            statementDay: cabeza.creditCardStatementDay, paymentDay: cabeza.creditCardPaymentDay, now: now,
+            calendar: calendar)
         return CuotasTarjetaLogic.Compra(
             id: item.syncID ?? UUID(), titulo: CuotasTitulo.titulo(of: item), tarjetaID: account.shortcutID,
-            tarjeta: account.name, moneda: account.currencyCode, fecha: item.date, terminos: terms)
+            tarjeta: account.name, moneda: account.currencyCode, fecha: item.date, terminos: terms,
+            principalID: cabeza.shortcutID, pagoAbierto: pagoAbierto)
     }
 
     /// Pone las cuotas a un gasto ya guardado (o las cambia).
