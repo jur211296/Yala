@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "TEA (%)";
 "cuotas.editor.rateFooter" = "La tasa efectiva anual que te da el banco. Sin intereses, las cuotas son partes iguales.";
 "cuotas.editor.firstPayment" = "Primera cuota";
-"cuotas.editor.firstPaymentFooter %@" = "Se paga con tu tarjeta el %@. Si el banco te dio meses de gracia, elige un mes más adelante.";
 "cuotas.editor.summary" = "Así queda";
 "cuotas.editor.summaryInstallment" = "Cuota";
 "cuotas.editor.summaryInterest" = "Interés total";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "La compra cuenta entera en tus gastos el día que la hiciste. Las cuotas solo reparten lo que la tarjeta te cobra cada mes.";
 "cuotas.editor.missing" = "Completa el monto, la tarjeta y la categoría.";
 "cuotas.editor.saveError" = "No se pudo guardar. Inténtalo de nuevo.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Entra en tu corte del %1$@ · la pagas el %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Entra en tu corte del %1$@ · con 1 mes de gracia, la pagas el %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Entra en tu corte del %1$@ · con %2$d meses de gracia, la pagas el %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "La compra del %1$@ entró en tu corte del %2$@, que ya cerró. Las cuotas empiezan en tu corte del %3$@ · la pagas el %4$@.";
+"cuotas.primera.soloPago %@" = "La pagas el %@. Sin día de corte, contamos desde el día siguiente a la compra.";
+"cuotas.primera.soloPagoHoy %@" = "La pagas el %@. Sin día de corte, contamos desde mañana.";
+"cuotas.primera.sinCorte" = "Sin día de corte, contamos desde el día siguiente a la compra.";
+"cuotas.primera.sinCorteHoy" = "Sin día de corte, contamos desde mañana.";
+"cuotas.primera.sinFechas %@" = "Tu tarjeta no tiene fechas. Contamos un mes desde la compra: %@.";
+"cuotas.primera.sinFechasHoy %@" = "Tu tarjeta no tiene fechas. Contamos un mes desde hoy: %@.";
+"cuotas.primera.gracia1 %@" = "Con 1 mes de gracia, la pagas el %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Con %1$d meses de gracia, la pagas el %2$@.";
+"cuotas.primera.setDates" = "Poner las fechas de la tarjeta";
 
 /* Detalle */
 "cuotas.detail.title" = "Compra en cuotas";
@@ -67,6 +80,7 @@
 /* Detalle de un registro */
 "cuotas.record.convert" = "Pasar a cuotas";
 "cuotas.record.label" = "Cuotas";
+"cuotas.record.count %d" = "%d cuotas";
 
 /* Aviso de pago de la tarjeta */
 "cuotas.notice.includes %@" = "Incluye: %@.";

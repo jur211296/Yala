@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Roczne oprocentowanie (%)";
 "cuotas.editor.rateFooter" = "Efektywna roczna stopa, którą podaje bank. Bez odsetek raty są równe.";
 "cuotas.editor.firstPayment" = "Pierwsza rata";
-"cuotas.editor.firstPaymentFooter %@" = "Płacisz ją kartą dnia %@. Jeśli bank dał ci miesiące karencji, wybierz późniejszy miesiąc.";
 "cuotas.editor.summary" = "Tak to wygląda";
 "cuotas.editor.summaryInstallment" = "Rata";
 "cuotas.editor.summaryInterest" = "Odsetki łącznie";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "Zakup liczy się w całości w twoich wydatkach w dniu, w którym go zrobisz. Raty tylko rozkładają to, co karta pobiera od ciebie co miesiąc.";
 "cuotas.editor.missing" = "Uzupełnij kwotę, kartę i kategorię.";
 "cuotas.editor.saveError" = "Nie udało się zapisać. Spróbuj ponownie.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Wchodzi do rozliczenia z %1$@ · płacisz ją %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Wchodzi do rozliczenia z %1$@ · z 1 miesiącem karencji płacisz ją %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Wchodzi do rozliczenia z %1$@ · z %2$d miesiącami karencji płacisz ją %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "Zakup z %1$@ wszedł do rozliczenia z %2$@, które jest już zamknięte. Raty zaczynają się od rozliczenia z %3$@ · płacisz ją %4$@.";
+"cuotas.primera.soloPago %@" = "Płacisz ją %@. Bez dnia rozliczenia liczymy od dnia po zakupie.";
+"cuotas.primera.soloPagoHoy %@" = "Płacisz ją %@. Bez dnia rozliczenia liczymy od jutra.";
+"cuotas.primera.sinCorte" = "Bez dnia rozliczenia liczymy od dnia po zakupie.";
+"cuotas.primera.sinCorteHoy" = "Bez dnia rozliczenia liczymy od jutra.";
+"cuotas.primera.sinFechas %@" = "Twoja karta nie ma dat. Liczymy miesiąc od zakupu: %@.";
+"cuotas.primera.sinFechasHoy %@" = "Twoja karta nie ma dat. Liczymy miesiąc od dziś: %@.";
+"cuotas.primera.gracia1 %@" = "Z 1 miesiącem karencji płacisz ją %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Z %1$d miesiącami karencji płacisz ją %2$@.";
+"cuotas.primera.setDates" = "Wpisz daty karty";
 
 /* Szczegóły */
 "cuotas.detail.title" = "Zakup na raty";
@@ -67,6 +80,7 @@
 /* Szczegóły zapisu */
 "cuotas.record.convert" = "Rozłóż na raty";
 "cuotas.record.label" = "Raty";
+"cuotas.record.count %d" = "Raty: %d";
 
 /* Powiadomienie o płatności za kartę */
 "cuotas.notice.includes %@" = "Zawiera: %@.";

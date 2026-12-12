@@ -72,7 +72,37 @@ enum Cuotas24Text {
     static var editorRate: String { s("cuotas.editor.rate") }
     static var editorRateFooter: String { s("cuotas.editor.rateFooter") }
     static var editorFirstPayment: String { s("cuotas.editor.firstPayment") }
-    static func editorFirstPaymentFooter(_ date: String) -> String { f("cuotas.editor.firstPaymentFooter %@", date) }
+    static var editorSetCardDates: String { s("cuotas.primera.setDates") }
+
+    /// La frase bajo «Primera cuota» (decisión 4A de Jürgen, 11-dic-2026): en qué corte entra la compra y qué día se
+    /// paga. Las fechas, cortas («10 ene»); el selector ya lleva el año.
+    static func primeraCuota(_ frase: CompraEnCuotasLogic.Frase) -> String {
+        switch frase {
+        case .corte(let corte, let pago, let gracia):
+            switch gracia {
+            case ...0: return f("cuotas.primera.corte %1$@ %2$@", diaCorto(corte), diaCorto(pago))
+            case 1: return f("cuotas.primera.corteGracia1 %1$@ %2$@", diaCorto(corte), diaCorto(pago))
+            default: return f("cuotas.primera.corteGracia %1$@ %2$d %3$@", diaCorto(corte), gracia, diaCorto(pago))
+            }
+        case .corteYaCerrado(let compra, let corteCompra, let corte, let pago):
+            return f("cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@",
+                     diaCorto(compra), diaCorto(corteCompra), diaCorto(corte), diaCorto(pago))
+        case .soloPago(let pago, let desdeHoy, let gracia):
+            guard gracia > 0 else {
+                return f(desdeHoy ? "cuotas.primera.soloPagoHoy %@" : "cuotas.primera.soloPago %@", diaCorto(pago))
+            }
+            let sinCorte = s(desdeHoy ? "cuotas.primera.sinCorteHoy" : "cuotas.primera.sinCorte")
+            return sinCorte + " " + conGracia(gracia, pago)
+        case .sinFechas(let cuenta, let desdeHoy, let pago, let gracia):
+            let base = f(desdeHoy ? "cuotas.primera.sinFechasHoy %@" : "cuotas.primera.sinFechas %@", diaCorto(cuenta))
+            return gracia > 0 ? base + " " + conGracia(gracia, pago) : base
+        }
+    }
+
+    private static func conGracia(_ meses: Int, _ pago: Date) -> String {
+        meses == 1 ? f("cuotas.primera.gracia1 %@", diaCorto(pago))
+            : f("cuotas.primera.gracia %1$d %2$@", meses, diaCorto(pago))
+    }
     static var editorSummary: String { s("cuotas.editor.summary") }
     static var editorSummaryInstallment: String { s("cuotas.editor.summaryInstallment") }
     static var editorSummaryInterest: String { s("cuotas.editor.summaryInterest") }
@@ -102,6 +132,8 @@ enum Cuotas24Text {
 
     static var recordConvert: String { s("cuotas.record.convert") }
     static var recordLabel: String { s("cuotas.record.label") }
+    /// «6 cuotas». Siempre 2 o más (el formulario va de 2 a 60).
+    static func recordCount(_ n: Int) -> String { f("cuotas.record.count %d", n) }
 
     // MARK: Aviso de la tarjeta
 
@@ -170,6 +202,14 @@ enum Cuotas24Text {
         let formatter = DateFormatter()
         formatter.locale = LanguageManager.resolved.locale
         formatter.setLocalizedDateFormatFromTemplate("MMMy")
+        return formatter.string(from: date)
+    }
+
+    /// «10 ene»: el corte y el pago en la frase de la primera cuota.
+    static func diaCorto(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = LanguageManager.resolved.locale
+        formatter.setLocalizedDateFormatFromTemplate("dMMM")
         return formatter.string(from: date)
     }
 

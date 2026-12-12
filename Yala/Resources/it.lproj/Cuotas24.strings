@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Tasso annuo (%)";
 "cuotas.editor.rateFooter" = "Il tasso effettivo annuo che ti indica la banca. Senza interessi, le rate sono uguali.";
 "cuotas.editor.firstPayment" = "Prima rata";
-"cuotas.editor.firstPaymentFooter %@" = "Si paga con la tua carta il %@. Se la banca ti ha dato mesi di preammortamento, scegli un mese successivo.";
 "cuotas.editor.summary" = "Ecco come viene";
 "cuotas.editor.summaryInstallment" = "Rata";
 "cuotas.editor.summaryInterest" = "Interessi totali";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "L'acquisto conta per intero nelle tue spese il giorno in cui l'hai fatto. Le rate ripartiscono solo ciò che la carta ti addebita ogni mese.";
 "cuotas.editor.missing" = "Compila importo, carta e categoria.";
 "cuotas.editor.saveError" = "Impossibile salvare. Riprova.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Entra nel tuo estratto conto del %1$@ · la paghi il %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Entra nel tuo estratto conto del %1$@ · con 1 mese di preammortamento, la paghi il %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Entra nel tuo estratto conto del %1$@ · con %2$d mesi di preammortamento, la paghi il %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "L'acquisto del %1$@ è entrato nel tuo estratto conto del %2$@, già chiuso. Le rate iniziano con il tuo estratto conto del %3$@ · la paghi il %4$@.";
+"cuotas.primera.soloPago %@" = "La paghi il %@. Senza giorno di chiusura, contiamo dal giorno dopo l'acquisto.";
+"cuotas.primera.soloPagoHoy %@" = "La paghi il %@. Senza giorno di chiusura, contiamo da domani.";
+"cuotas.primera.sinCorte" = "Senza giorno di chiusura, contiamo dal giorno dopo l'acquisto.";
+"cuotas.primera.sinCorteHoy" = "Senza giorno di chiusura, contiamo da domani.";
+"cuotas.primera.sinFechas %@" = "La tua carta non ha date. Contiamo un mese dall'acquisto: %@.";
+"cuotas.primera.sinFechasHoy %@" = "La tua carta non ha date. Contiamo un mese da oggi: %@.";
+"cuotas.primera.gracia1 %@" = "Con 1 mese di preammortamento, la paghi il %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Con %1$d mesi di preammortamento, la paghi il %2$@.";
+"cuotas.primera.setDates" = "Inserisci le date della carta";
 
 /* Dettaglio */
 "cuotas.detail.title" = "Acquisto a rate";
@@ -67,6 +80,7 @@
 /* Dettaglio di una registrazione */
 "cuotas.record.convert" = "Trasforma in rate";
 "cuotas.record.label" = "Rate";
+"cuotas.record.count %d" = "%d rate";
 
 /* Avviso di pagamento della carta */
 "cuotas.notice.includes %@" = "Include: %@.";

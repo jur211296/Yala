@@ -50,15 +50,8 @@ nonisolated enum CompraEnCuotasLogic {
     /// primer día de pago a partir del día siguiente a la compra; sin días, el mismo día del mes siguiente.
     static func primerPagoPorDefecto(fechaCompra: Date, statementDay: Int?, paymentDay: Int?, calendar: Calendar) -> Date {
         let compra = calendar.startOfDay(for: fechaCompra)
-        if let statementDay = CreditCardStatementLogic.validDay(statementDay),
-           let paymentDay = CreditCardStatementLogic.validDay(paymentDay),
-           let cycle = CreditCardStatementLogic.cycle(statementDay: statementDay, paymentDay: paymentDay,
-                                                      now: compra, calendar: calendar) {
-            if compra < cycle.statementClosesAt { return cycle.paymentDate }
-            if let next = CreditCardStatementLogic.nextCycle(after: cycle, statementDay: statementDay,
-                                                             paymentDay: paymentDay, calendar: calendar) {
-                return next.paymentDate
-            }
+        if let cycle = cicloDeLaCompra(compra, statementDay: statementDay, paymentDay: paymentDay, calendar: calendar) {
+            return cycle.paymentDate
         }
         if let paymentDay = CreditCardStatementLogic.validDay(paymentDay) {
             let day = calendar.component(.day, from: compra)
@@ -82,6 +75,88 @@ nonisolated enum CompraEnCuotasLogic {
         let desdeHoy = primerPagoPorDefecto(fechaCompra: hoy, statementDay: statementDay,
                                             paymentDay: paymentDay, calendar: calendar)
         return max(desdeCompra, desdeHoy)
+    }
+
+    /// El corte en que entra una compra hecha en `compra` (el que cierra después de ella; una compra del mismo día de
+    /// corte entra en ese corte), o `nil` si la tarjeta no tiene día de corte y de pago válidos.
+    private static func cicloDeLaCompra(_ compra: Date, statementDay: Int?, paymentDay: Int?,
+                                        calendar: Calendar) -> CreditCardStatementLogic.Cycle? {
+        guard let statementDay = CreditCardStatementLogic.validDay(statementDay),
+              let paymentDay = CreditCardStatementLogic.validDay(paymentDay),
+              let cycle = CreditCardStatementLogic.cycle(statementDay: statementDay, paymentDay: paymentDay,
+                                                         now: compra, calendar: calendar)
+        else { return nil }
+        if compra < cycle.statementClosesAt { return cycle }
+        return CreditCardStatementLogic.nextCycle(after: cycle, statementDay: statementDay, paymentDay: paymentDay,
+                                                  calendar: calendar)
+    }
+
+    // MARK: - Qué dice la primera cuota (decisión 4A de Jürgen, 11-dic-2026)
+
+    /// La primera cuota y la frase que la explica debajo del selector: en qué corte entra la compra y qué día se paga.
+    struct PrimeraCuota: Equatable, Sendable {
+        /// Fecha de pago de la primera cuota, con los meses de gracia ya sumados.
+        let pago: Date
+        let frase: Frase
+    }
+
+    enum Frase: Equatable, Sendable {
+        /// «Entra en tu corte del 10 ene · la pagas el 5 feb.» Con gracia: «… · con 1 mes de gracia, la pagas el 5 mar.»
+        case corte(corte: Date, pago: Date, mesesDeGracia: Int)
+        /// Se pasó a cuotas después de que cerrara el corte de la compra: el banco factura desde el corte siguiente.
+        /// «La compra del 5 dic entró en tu corte del 10 dic, que ya cerró. Las cuotas empiezan en tu corte del 10 ene ·
+        /// la pagas el 5 feb.»
+        case corteYaCerrado(compra: Date, corteDeLaCompra: Date, corte: Date, pago: Date)
+        /// Solo día de pago: el primer día de pago a partir del día siguiente a la compra (o a hoy, si se pasó a cuotas
+        /// después de un día de pago). `pago` lleva la gracia sumada.
+        case soloPago(pago: Date, desdeHoy: Bool, mesesDeGracia: Int)
+        /// Sin días: un mes desde la compra (o desde hoy). `cuenta` es esa fecha; `pago`, con la gracia sumada.
+        case sinFechas(cuenta: Date, desdeHoy: Bool, pago: Date, mesesDeGracia: Int)
+
+        /// La tarjeta no tiene fechas: se ofrece ponerlas.
+        var ofrecePonerFechas: Bool {
+            if case .sinFechas = self { return true }
+            return false
+        }
+    }
+
+    /// La primera cuota de una compra y su frase. `hoy` es `nil` en una compra nueva (la primera cuota sale de la fecha
+    /// de la compra, `primerPagoPorDefecto`); con un gasto ya guardado que se pasa a cuotas o se edita, es el día de hoy
+    /// (`primerPagoAlPasarACuotas`). Es el cálculo de siempre: la frase solo lo nombra.
+    static func primeraCuota(fechaCompra: Date, hoy: Date?, statementDay: Int?, paymentDay: Int?, mesesDeGracia: Int,
+                             calendar: Calendar) -> PrimeraCuota {
+        let compra = calendar.startOfDay(for: fechaCompra)
+        let gracia = max(0, mesesDeGracia)
+        let desdeCompra = primerPagoPorDefecto(fechaCompra: compra, statementDay: statementDay,
+                                               paymentDay: paymentDay, calendar: calendar)
+        var base = desdeCompra
+        var desdeHoy = false
+        if let hoy {
+            base = primerPagoAlPasarACuotas(fechaCompra: compra, hoy: hoy, statementDay: statementDay,
+                                            paymentDay: paymentDay, calendar: calendar)
+            desdeHoy = base > desdeCompra
+        }
+        let pago = calendar.date(byAdding: .month, value: gracia, to: base) ?? base
+
+        if let cicloCompra = cicloDeLaCompra(compra, statementDay: statementDay, paymentDay: paymentDay,
+                                             calendar: calendar) {
+            var corte = cicloCompra.statementDate
+            if desdeHoy, let hoy,
+               let cicloHoy = cicloDeLaCompra(calendar.startOfDay(for: hoy), statementDay: statementDay,
+                                              paymentDay: paymentDay, calendar: calendar) {
+                corte = cicloHoy.statementDate
+            }
+            if desdeHoy && gracia == 0 {
+                return PrimeraCuota(pago: pago, frase: .corteYaCerrado(
+                    compra: compra, corteDeLaCompra: cicloCompra.statementDate, corte: corte, pago: pago))
+            }
+            return PrimeraCuota(pago: pago, frase: .corte(corte: corte, pago: pago, mesesDeGracia: gracia))
+        }
+        if CreditCardStatementLogic.validDay(paymentDay) != nil {
+            return PrimeraCuota(pago: pago, frase: .soloPago(pago: pago, desdeHoy: desdeHoy, mesesDeGracia: gracia))
+        }
+        return PrimeraCuota(pago: pago, frase: .sinFechas(cuenta: base, desdeHoy: desdeHoy, pago: pago,
+                                                          mesesDeGracia: gracia))
     }
 
     // MARK: - Qué cuota toca

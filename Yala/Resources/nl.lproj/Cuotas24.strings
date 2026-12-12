@@ -39,7 +39,6 @@
 "cuotas.editor.rate" = "Jaarlijkse rente (%)";
 "cuotas.editor.rateFooter" = "Het effectieve jaarpercentage dat je bank je geeft. Zonder rente zijn de termijnen even groot.";
 "cuotas.editor.firstPayment" = "Eerste termijn";
-"cuotas.editor.firstPaymentFooter %@" = "Wordt op %@ met je kaart betaald. Heeft de bank je uitstelmaanden gegeven, kies dan een latere maand.";
 "cuotas.editor.summary" = "Zo ziet het eruit";
 "cuotas.editor.summaryInstallment" = "Termijn";
 "cuotas.editor.summaryInterest" = "Totale rente";
@@ -48,6 +47,20 @@
 "cuotas.editor.countsWhole" = "De aankoop telt volledig mee in je uitgaven op de dag dat je hem deed. De termijnen verdelen alleen wat de kaart je elke maand in rekening brengt.";
 "cuotas.editor.missing" = "Vul het bedrag, de kaart en de categorie in.";
 "cuotas.editor.saveError" = "Opslaan is niet gelukt. Probeer het opnieuw.";
+/* Primera cuota: corte y día de pago (decisión 4A, 11-dic-2026) */
+"cuotas.primera.corte %1$@ %2$@" = "Valt in je afschrift van %1$@ · je betaalt hem op %2$@.";
+"cuotas.primera.corteGracia1 %1$@ %2$@" = "Valt in je afschrift van %1$@ · met 1 uitstelmaand betaal je hem op %2$@.";
+"cuotas.primera.corteGracia %1$@ %2$d %3$@" = "Valt in je afschrift van %1$@ · met %2$d uitstelmaanden betaal je hem op %3$@.";
+"cuotas.primera.corteCerrado %1$@ %2$@ %3$@ %4$@" = "De aankoop van %1$@ viel in je afschrift van %2$@, dat al is afgesloten. De termijnen beginnen bij je afschrift van %3$@ · je betaalt hem op %4$@.";
+"cuotas.primera.soloPago %@" = "Je betaalt hem op %@. Zonder afsluitdag tellen we vanaf de dag na de aankoop.";
+"cuotas.primera.soloPagoHoy %@" = "Je betaalt hem op %@. Zonder afsluitdag tellen we vanaf morgen.";
+"cuotas.primera.sinCorte" = "Zonder afsluitdag tellen we vanaf de dag na de aankoop.";
+"cuotas.primera.sinCorteHoy" = "Zonder afsluitdag tellen we vanaf morgen.";
+"cuotas.primera.sinFechas %@" = "Je kaart heeft geen data. We tellen een maand vanaf de aankoop: %@.";
+"cuotas.primera.sinFechasHoy %@" = "Je kaart heeft geen data. We tellen een maand vanaf vandaag: %@.";
+"cuotas.primera.gracia1 %@" = "Met 1 uitstelmaand betaal je hem op %@.";
+"cuotas.primera.gracia %1$d %2$@" = "Met %1$d uitstelmaanden betaal je hem op %2$@.";
+"cuotas.primera.setDates" = "Data van de kaart invullen";
 
 /* Detail */
 "cuotas.detail.title" = "Aankoop in termijnen";
@@ -67,6 +80,7 @@
 /* Detail van een boeking */
 "cuotas.record.convert" = "In termijnen betalen";
 "cuotas.record.label" = "Termijnen";
+"cuotas.record.count %d" = "%d termijnen";
 
 /* Melding over de kaartbetaling */
 "cuotas.notice.includes %@" = "Bevat: %@.";
