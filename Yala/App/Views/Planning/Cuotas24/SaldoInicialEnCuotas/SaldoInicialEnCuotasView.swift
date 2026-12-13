@@ -68,7 +68,7 @@ struct SaldoInicialEnCuotasView: View {
                 cuotasSection
                 asiQuedaSection
                 if case .editar = modo, permiteDevolver {
-                    Section {
+                    YalaFormSection {
                         Button(SaldoInicialCuotasText.devolver, role: .destructive) { preguntaDevolver = true }
                             .accessibilityIdentifier("saldo_cuotas_undo")
                     }
@@ -118,7 +118,7 @@ struct SaldoInicialEnCuotasView: View {
     @ViewBuilder
     private var introSection: some View {
         if case .nueva(let saldo) = modo {
-            Section {
+            YalaFormSection {
                 Text(SaldoInicialCuotasText.intro(dinero(abs(saldo.amount))))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
@@ -129,7 +129,7 @@ struct SaldoInicialEnCuotasView: View {
     }
 
     private var cuantoSection: some View {
-        Section {
+        YalaFormSection {
             TextField(SaldoInicialCuotasText.monto, text: $montoTexto, prompt: Text(SaldoInicialCuotasText.monto))
                 .amountKeyboard()
                 .focused($campo, equals: .monto)
@@ -151,7 +151,7 @@ struct SaldoInicialEnCuotasView: View {
     }
 
     private var cuotasSection: some View {
-        Section {
+        YalaFormSection {
             Stepper(value: $cuotas, in: SaldoInicialEnCuotasLogic.cuotasRange) {
                 AdaptiveRowStack {
                     Text(SaldoInicialCuotasText.cuotasQueQuedan)
@@ -210,7 +210,7 @@ struct SaldoInicialEnCuotasView: View {
     @ViewBuilder
     private var asiQuedaSection: some View {
         let reparto = repartoActual
-        Section {
+        YalaFormSection {
             fila(SaldoInicialCuotasText.asiQuedaSaldoInicial, reparto.saldoInicial, id: "saldo_cuotas_result_initial")
             fila(SaldoInicialCuotasText.asiQuedaEnCuotas, reparto.enCuotas, id: "saldo_cuotas_result_installments")
             fila(SaldoInicialCuotasText.asiQuedaDebes, reparto.debes, id: "saldo_cuotas_result_total")

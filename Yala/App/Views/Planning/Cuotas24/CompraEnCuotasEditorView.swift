@@ -88,14 +88,14 @@ struct CompraEnCuotasEditorView: View {
         NavigationStack {
             Form {
                 if let tipo, case .nueva = modo {
-                    Section { CuotasAltaTipoPicker(tipo: tipo) }
+                    YalaFormSection { CuotasAltaTipoPicker(tipo: tipo) }
                 }
                 if case .nueva = modo { compraSection }
                 baseSection
                 cuotasSection
                 resumenSection
                 if case .previa(let previa) = modo, previa.elegidas != nil {
-                    Section {
+                    YalaFormSection {
                         Button(Cuotas24Text.detailRemove, role: .destructive) {
                             DS.Haptic.selection()
                             previa.onListo(nil)
@@ -105,7 +105,7 @@ struct CompraEnCuotasEditorView: View {
                     }
                 }
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -148,7 +148,7 @@ struct CompraEnCuotasEditorView: View {
     // MARK: - Secciones
 
     private var compraSection: some View {
-        Section(Cuotas24Text.editorPurchase) {
+        YalaFormSection(Cuotas24Text.editorPurchase) {
             TextField(Cuotas24Text.editorDescription, text: $descripcion,
                       prompt: Text(Cuotas24Text.editorDescriptionPlaceholder))
                 .accessibilityIdentifier("cuotas_editor_description")
@@ -183,7 +183,7 @@ struct CompraEnCuotasEditorView: View {
     @ViewBuilder
     private var baseSection: some View {
         if preguntaLaBase {
-            Section {
+            YalaFormSection {
                 filaBase(.yaIbaEnCuotas, titulo: Cuotas24Text.yaIbaBanco, id: "cuotas_editor_base_ya_iba")
                 filaBase(.laPasoAhora, titulo: Cuotas24Text.yaIbaAhora, id: "cuotas_editor_base_ahora")
             } header: {
@@ -229,7 +229,7 @@ struct CompraEnCuotasEditorView: View {
     }
 
     private var cuotasSection: some View {
-        Section {
+        YalaFormSection {
             Stepper(value: $cuotas, in: 2...60) {
                 HStack {
                     Text(Cuotas24Text.editorCount)
@@ -314,7 +314,7 @@ struct CompraEnCuotasEditorView: View {
     @ViewBuilder
     private var resumenSection: some View {
         if let plan = planActual {
-            Section {
+            YalaFormSection {
                 fila(Cuotas24Text.editorSummaryInstallment, plan.cuota, id: "cuotas_editor_summary_installment")
                 if plan.interesTotal > 0 {
                     fila(Cuotas24Text.editorSummaryInterest, plan.interesTotal, id: "cuotas_editor_summary_interest")

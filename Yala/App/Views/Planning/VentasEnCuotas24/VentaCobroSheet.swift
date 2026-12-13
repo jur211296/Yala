@@ -35,7 +35,7 @@ struct VentaCobroSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                YalaFormSection {
                     Picker(VentasEnCuotas24Text.cobroForma, selection: $forma) {
                         Text(VentasEnCuotas24Text.cobroTodo).tag(Forma.todo)
                         Text(VentasEnCuotas24Text.cobroParte).tag(Forma.parte)
@@ -44,7 +44,7 @@ struct VentaCobroSheet: View {
                     .accessibilityLabel(VentasEnCuotas24Text.cobroForma)
                     .accessibilityIdentifier("ventas_cobro_forma")
                 }
-                Section {
+                YalaFormSection {
                     if forma == .parte {
                         TextField(VentasEnCuotas24Text.cobroMonto, text: $montoTexto,
                                   prompt: Text(VentasEnCuotas24Text.cobroMonto))

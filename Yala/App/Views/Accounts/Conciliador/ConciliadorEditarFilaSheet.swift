@@ -26,11 +26,11 @@ struct ConciliadorEditarFilaSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(ConciliadorTexto.nombre) {
+                YalaFormSection(ConciliadorTexto.nombre) {
                     TextField(ConciliadorTexto.nombre, text: $nombre)
                         .accessibilityIdentifier("conciliador_edit_name")
                 }
-                Section(ConciliadorTexto.categoria) {
+                YalaFormSection(ConciliadorTexto.categoria) {
                     Button {
                         eligeCategoria = true
                     } label: {
@@ -50,7 +50,7 @@ struct ConciliadorEditarFilaSheet: View {
                     .accessibilityIdentifier("conciliador_edit_category")
                 }
                 if let fila {
-                    Section(ConciliadorTexto.comoEnElBanco) {
+                    YalaFormSection(ConciliadorTexto.comoEnElBanco) {
                         AdaptiveRowStack {
                             Text(ConciliadorTexto.diaLargo(fila.fecha))
                                 .foregroundStyle(.thSecondaryText)

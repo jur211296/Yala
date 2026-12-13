@@ -34,7 +34,7 @@ struct MetaMoverView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                YalaFormSection {
                     Picker(Metas24Text.moveGoal, selection: $meta) {
                         ForEach(metasPosibles, id: \.id) { goal in
                             Text(goal.name).tag(Optional(goal.id))
@@ -61,7 +61,7 @@ struct MetaMoverView: View {
                     }
                 }
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -169,7 +169,7 @@ struct MetaUsarView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                YalaFormSection {
                     TextField(Metas24Text.moveAmount, text: $montoTexto, prompt: Text(Metas24Text.moveAmount))
                         .amountKeyboard()
                         .accessibilityIdentifier("metas_use_amount")
@@ -208,7 +208,7 @@ struct MetaUsarView: View {
                     }
                 }
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -286,7 +286,7 @@ struct MetaBajaView: View {
         NavigationStack {
             Form {
                 if let lectura, let baja = lectura.foto.baja, let cuenta = lectura.cuenta(baja.cuenta) {
-                    Section {
+                    YalaFormSection {
                         ForEach(baja.metas, id: \.self) { id in
                             if let goal = lectura.meta(id) {
                                 Button { responder(goal, baja: baja, lectura: lectura) } label: {
@@ -311,10 +311,10 @@ struct MetaBajaView: View {
                         Text(Metas24Text.dropFooter)
                     }
                 } else if lectura != nil {
-                    Section { Text(Metas24Text.dropDone) }
+                    YalaFormSection { Text(Metas24Text.dropDone) }
                 }
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -367,7 +367,7 @@ struct CuentaInteresView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                YalaFormSection {
                     TextField(Metas24Text.interestRate, text: $treaTexto, prompt: Text(Metas24Text.interestRate))
                         .amountKeyboard()
                         .accessibilityIdentifier("metas_interest_rate")
@@ -394,7 +394,7 @@ struct CuentaInteresView: View {
                         Text(Metas24Text.interestFooter)
                     }
                 }
-                Section {
+                YalaFormSection {
                     TextField(Metas24Text.interestAmount, text: $interesTexto, prompt: Text(Metas24Text.interestAmount))
                         .amountKeyboard()
                         .accessibilityIdentifier("metas_interest_amount")
@@ -407,7 +407,7 @@ struct CuentaInteresView: View {
                     Text(Metas24Text.interestRegisterFooter)
                 }
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
             }
             .scrollContentBackground(.hidden)
