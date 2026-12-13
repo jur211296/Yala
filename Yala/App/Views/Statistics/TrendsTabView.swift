@@ -1431,6 +1431,8 @@ struct TrendsTabView: View {
             customTitle: title,
             displayMode: mapMetricToTrendType(trendsViewModel.selectedMetric),
             previousAmount: previousTotal,
+            previousAmountIsApproximate: previousTotal != nil
+                && previousSummary?.isApproximate(showing: mapMetricToTrendType(trendsViewModel.selectedMetric)) == true,
             comparisonPeriodText: appPreferences.showVariations && trendsViewModel.detailPeriod != .allTime ? comparisonPeriodText : nil,
             headerInfoButton: AnyView(WidgetInfoButton(kind: .cashFlow))
         )
@@ -1700,6 +1702,10 @@ struct TrendsTabView: View {
         // Con menos de cuatro semanas en el período no hay «semana tipo»: la cifra es lo gastado en esos días (F2).
         let shortDays = WeekdayDataSufficiency.shortPeriodDays(weekdaySpending)
         let headline = shortDays == nil ? weeklyAverage : WeekdayDataSufficiency.periodTotal(weekdaySpending)
+        // Lote L19 (YAL-67): la cifra lleva la marca de lo que pinta, la semana tipo o el total de los días cortos.
+        let headlineIsApproximate = shortDays == nil
+            ? weekdaySpending.weeklyAverageIsApproximate
+            : WeekdayDataSufficiency.periodTotalIsApproximate(weekdaySpending)
 
         // UX 2.2 · L11-11 (variante 1, decisión de Jürgen del 2026-10-15): «En una semana gastas S/ 2,425» en vez de
         // «Promedio diario S/ 2,425 /semana»; barras con su importe en moneda y sin decimales, el día más caro en rosa,
@@ -1717,7 +1723,8 @@ struct TrendsTabView: View {
                 AmountText(
                     value: headline,
                     currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.title, secondaryFont: DS.Typography.headline
+                    font: DS.Typography.title, secondaryFont: DS.Typography.headline,
+                    isEstimate: headlineIsApproximate
                 )
             }
             .accessibilityElement(children: .combine)

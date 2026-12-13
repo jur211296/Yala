@@ -34,6 +34,8 @@ struct AccountAnalysis {
     let cashFlowGrouping: TrendGrouping
     /// Neto (o gasto, en «solo gastos») del período anterior hasta hoy. `nil` sin período anterior.
     let previousCashFlowAmount: Double?
+    /// «≈» de `previousCashFlowAmount`, con las señales del período anterior (lote L19, YAL-71).
+    var previousCashFlowIsApproximate: Bool = false
     let categories: [CategorySpendingSummary]
     /// Lo gastado en el período anterior hasta hoy. `nil` sin período anterior.
     let previousSpent: Double?
@@ -67,6 +69,7 @@ enum AccountAnalysisBuilder {
         )
 
         var previousCashFlowAmount: Double?
+        var previousCashFlowIsApproximate = false
         var previousSpent: Double?
         if let previous = previousInterval(
             period: period, customRange: customRange, current: interval, now: now, calendar: calendar
@@ -77,6 +80,7 @@ enum AccountAnalysisBuilder {
                 currencyCode: currencyCode, converter: converter
             )
             previousCashFlowAmount = isExpensesOnlyMode ? previousFlow.totalExpense : previousFlow.netFlow
+            previousCashFlowIsApproximate = previousFlow.isApproximate(showing: isExpensesOnlyMode ? .expense : .balance)
             previousSpent = TopSpendingCategoriesCalculator.calculateTopSpending(
                 transactions: inPrevious, interval: previous, currencyCode: currencyCode, converter: converter
             ).reduce(0) { $0 + $1.amount }
@@ -87,6 +91,7 @@ enum AccountAnalysisBuilder {
             cashFlow: cashFlow,
             cashFlowGrouping: grouping,
             previousCashFlowAmount: previousCashFlowAmount,
+            previousCashFlowIsApproximate: previousCashFlowIsApproximate,
             categories: categories,
             previousSpent: previousSpent,
             largestExpenses: AccountDetailCalculator.largestExpenses(entries: entries, interval: interval)

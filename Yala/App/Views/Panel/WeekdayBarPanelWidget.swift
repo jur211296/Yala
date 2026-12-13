@@ -29,7 +29,7 @@ struct WeekdayBarPanelWidget: View {
 
     /// Sum of each weekday's average — shared by both layouts.
     private var weeklyAverage: Double {
-        data.reduce(0) { $0 + $1.average }
+        data.weeklyAverage
     }
 
     @ViewBuilder
@@ -38,7 +38,8 @@ struct WeekdayBarPanelWidget: View {
             AmountText(
                 value: weeklyAverage,
                 currencyCode: currencyCode,
-                font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                isEstimate: data.weeklyAverageIsApproximate
             )
             Text(L10n.Panel.WeekdayBar.perWeekSuffix)
                 .font(DS.Typography.caption)

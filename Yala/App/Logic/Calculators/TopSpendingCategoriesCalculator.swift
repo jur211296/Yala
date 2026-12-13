@@ -58,62 +58,20 @@ struct TopSpendingCategoriesCalculator {
         // ingresos nunca baja de 0 ni el de gastos sube de 0.
         var uncategorizedIncome = 0.0
         var uncategorizedExpense = 0.0
+        // `Σ|parte dudosa|` de cada fila (lote L19, YAL-69): magnitudes, nunca netos (`ApproximateMarkThreshold`).
+        var categoryApproximates: [PersistentIdentifier: Double] = [:]
+        var uncategorizedApproximate = 0.0
 
         for transaction in filteredTransactions {
             let category = transaction.category
 
-            // Use absolute value for expense. `adjustment` proyecta un gasto de grupo Caso A a
-            // "mi parte" (neto) en vez del total que pagué.
-            let absAmount = abs(adjustment.amount(transaction))
-            let decimalAmount = Decimal(absAmount)
-
-            // Convert using the transaction's date for accurate historical rate
-            let doubleAmount: Double
-            if CashFlowCalculator.readsStoredAmount(transaction, currencyCode: currencyCode, adjustment: adjustment) {
-                doubleAmount = adjustment.amountInPreferredCurrency(transaction)
-            } else {
-                let convertedAmount = converter.convert(
-                    decimalAmount,
-                    from: transaction.currencyCode,
-                    to: currencyCode,
-                    on: transaction.date
-                )
-                // Fallback conversion usually returns positive because input decimalAmount is abs()
-                // We should flip it if transaction.amount is negative (expense)
-                // However, transaction.amount is usually negative for expense.
-                // But simplified: Use signed logic if available. If fallback, maybe we assume expense is negative?
-                // The prompt says "amountInPreferredCurrency" is the standard.
-                // If we fallback, we might have sign issues?
-                // Let's assume fallback is positive magnitude (since decimalAmount is abs), and we negate it?
-                // Or just rely on persisted amount.
-                // For safety in this specific refactor step regarding "Standardizing Amount Usage"
-                // we mainly care about the preferredCurrency path.
-
-                // Correction: The fallback uses `decimalAmount` which comes from `let absAmount = abs(transaction.amount)`.
-                // So fallback returns POSITIVE magnitude.
-                // Since this calculator is for "Expense", we should treat it as negative?
-                // Previously we were adding POSITIVE doubleAmount to total.
-                // Now we want signed. Expenses are negative.
-                // So if fallback returns 100, we should use -100.
-                // But transaction could be refund (+10).
-
-                // To support fallback correctly with signs:
-                // let sign = transaction.amount >= 0 ? 1.0 : -1.0
-                // doubleAmount = ... * sign
-
-                // However, user data is migrated, so preferredCurrencyCode should match mostly.
-                // Let's stick to what we had for fallback (positive) but maybe negate it?
-                // Actually, existing code was: `categoryTotals += doubleAmount` (positive).
-                // So previously `categoryTotals` held POSITIVE magnitude.
-                // Now we represent expense as NEGATIVE.
-                // So `categoryTotals` will be negative.
-                // So `doubleAmount` must be negative.
-
-                let magnitude = NSDecimalNumber(decimal: convertedAmount).doubleValue
-                // Restore sign from the ADJUSTED amount (no `transaction.amount`) — así el signo
-                // acompaña a la magnitud neteada aunque difieran (paridad con la rama preferida).
-                doubleAmount = (adjustment.amount(transaction) < 0) ? -magnitude : magnitude
-            }
+            // La regla de la app (`CashFlowCalculator.resolvedAmount`), con signo: `adjustment` proyecta un gasto de
+            // grupo Caso A a "mi parte" (neto) en vez del total que pagué, y con el importe viaja la parte dudosa de su
+            // conversión, que marca la FILA de su categoría (lote L19, YAL-69).
+            let resolved = CashFlowCalculator.resolvedAmount(
+                transaction, currencyCode: currencyCode, adjustment: adjustment, converter: converter
+            )
+            let doubleAmount = resolved.value
 
             guard let category else {
                 if TransactionClassificationLogic.isIncome(transaction) {
@@ -121,10 +79,12 @@ struct TopSpendingCategoriesCalculator {
                 } else {
                     uncategorizedExpense += doubleAmount
                 }
+                uncategorizedApproximate += resolved.approximateMagnitude
                 continue
             }
             let categoryID = category.persistentModelID
             categoryTotals[categoryID, default: 0] += doubleAmount
+            categoryApproximates[categoryID, default: 0] += resolved.approximateMagnitude
             categoryMap[categoryID] = category
         }
 
@@ -167,11 +127,15 @@ struct TopSpendingCategoriesCalculator {
 
             let absAmount = entry.magnitude
             let percentage = totalExpense > 0 ? (absAmount / totalExpense) * 100 : 0
+            // La marca de la FILA se mide con lo suyo contra lo que la fila enseña: una categoría exacta no se marca
+            // aunque el total del desglose sí (lote L19, YAL-69).
+            let approximate = entry.id.map { categoryApproximates[$0, default: 0] } ?? uncategorizedApproximate
 
             return CategorySpendingSummary(
                 category: category,
                 amount: absAmount,
-                percentage: percentage
+                percentage: percentage,
+                isApproximate: ApproximateMarkThreshold.marks(approximate: approximate, total: absAmount)
             )
         }
     }

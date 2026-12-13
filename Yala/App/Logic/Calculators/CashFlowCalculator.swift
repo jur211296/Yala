@@ -13,12 +13,33 @@ struct CashFlowData: Identifiable, Equatable {
     let income: Double
     let expense: Double
     let net: Double
+    /// Magnitud dudosa de ESTE bucket, por lado (lote L19, YAL-70): `Σ|parte dudosa|` de lo que entró en él. Se guarda
+    /// la magnitud y no el «≈» para que quien agrupa buckets (`CashFlowSmallBinner`) sume y vuelva a medir, en vez de
+    /// marcar la barra entera porque un día lo estaba.
+    var incomeApproximateMagnitude: Double = 0
+    var expenseApproximateMagnitude: Double = 0
+
+    /// La marca de cada número del bucket, con el umbral común: numerador en magnitudes, denominador el número que se
+    /// pinta (el neto es una resta, así que su valor absoluto).
+    var incomeIsApproximate: Bool {
+        ApproximateMarkThreshold.marks(approximate: incomeApproximateMagnitude, total: abs(income))
+    }
+    var expenseIsApproximate: Bool {
+        ApproximateMarkThreshold.marks(approximate: expenseApproximateMagnitude, total: abs(expense))
+    }
+    var netIsApproximate: Bool {
+        ApproximateMarkThreshold.marks(
+            approximate: incomeApproximateMagnitude + expenseApproximateMagnitude, total: abs(net)
+        )
+    }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.date == rhs.date
             && lhs.income == rhs.income
             && lhs.expense == rhs.expense
             && lhs.net == rhs.net
+            && lhs.incomeApproximateMagnitude == rhs.incomeApproximateMagnitude
+            && lhs.expenseApproximateMagnitude == rhs.expenseApproximateMagnitude
     }
 }
 
@@ -58,6 +79,17 @@ struct CashFlowSummary: Equatable {
     /// «≈». El neto necesita su propio cociente: la incertidumbre de los dos lados **sumada** contra
     /// el número que de verdad se muestra.
     let amountsAreApproximate: Bool
+
+    /// La marca del número que se pinta de este resumen según la métrica: ingresos, gastos o el neto (lote L19,
+    /// YAL-71). La comparten la cifra del período y la del período ANTERIOR («vs»), que es otro resumen con sus propias
+    /// señales: así el importe anterior viaja con la marca de SU período, no con la del actual.
+    func isApproximate(showing mode: TrendType?) -> Bool {
+        switch mode {
+        case .income:            return incomeAmountsAreApproximate
+        case .expense:           return expenseAmountsAreApproximate
+        case .balance, .none:    return amountsAreApproximate
+        }
+    }
 }
 
 struct CashFlowCalculator {
@@ -172,6 +204,8 @@ struct CashFlowCalculator {
 
         let calendar = Calendar.current
         var groupedData: [Date: (income: Double, expense: Double)] = [:]
+        // Magnitud dudosa de cada bucket, por lado (lote L19, YAL-70).
+        var groupedApproximate: [Date: (income: Double, expense: Double)] = [:]
 
         var totalIncome: Double = 0
         var totalExpense: Double = 0
@@ -220,6 +254,14 @@ struct CashFlowCalculator {
             let dateKey = grouping.dateKey(for: tx.date, calendar: calendar)
 
             // Accumulate in Group
+            var currentApproximate = groupedApproximate[dateKey] ?? (0.0, 0.0)
+            if isIncome {
+                currentApproximate.income += approximate
+            } else {
+                currentApproximate.expense += approximate
+            }
+            groupedApproximate[dateKey] = currentApproximate
+
             var current = groupedData[dateKey] ?? (0.0, 0.0)
             if isIncome {
                 current.income += val
@@ -246,13 +288,16 @@ struct CashFlowCalculator {
 
             let values = groupedData[keyDate] ?? (0.0, 0.0)
             let net = values.income - values.expense
+            let approximates = groupedApproximate[keyDate] ?? (0.0, 0.0)
 
             chartData.append(
                 CashFlowData(
                     date: keyDate,
                     income: values.income,
                     expense: values.expense,
-                    net: net
+                    net: net,
+                    incomeApproximateMagnitude: approximates.income,
+                    expenseApproximateMagnitude: approximates.expense
                 ))
 
             // Increment date

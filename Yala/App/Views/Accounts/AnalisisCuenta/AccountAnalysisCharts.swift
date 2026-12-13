@@ -43,6 +43,7 @@ struct AccountAnalysisCharts: View {
                         ? L10n.AsistenteCuenta.SoloGastos.gastoPor(analysis.cashFlowGrouping) : nil,
                     displayMode: isExpensesOnlyMode ? .expense : .balance,
                     previousAmount: analysis.previousCashFlowAmount,
+                    previousAmountIsApproximate: analysis.previousCashFlowIsApproximate,
                     variationDisplay: .panelCompact,
                     showInfoHint: false,
                     isExpensesOnlyMode: isExpensesOnlyMode

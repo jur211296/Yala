@@ -24,6 +24,8 @@ struct CashFlowWidget: View {
 
     // Period Comparison (optional)
     let previousAmount: Double?
+    /// «≈» del importe anterior, medido con SU período (lote L19, YAL-71): lo trae quien calcula `previousAmount`.
+    let previousAmountIsApproximate: Bool
     let comparisonPeriodText: String?
     let variationDisplay: VariationDisplayConfig
 
@@ -60,6 +62,7 @@ struct CashFlowWidget: View {
         customTitle: String? = nil,
         displayMode: TrendType? = nil,
         previousAmount: Double? = nil,
+        previousAmountIsApproximate: Bool = false,
         comparisonPeriodText: String? = nil,
         variationDisplay: VariationDisplayConfig = .full,
         selectedTransactionNatures: Set<TransactionNature> = [],
@@ -76,6 +79,7 @@ struct CashFlowWidget: View {
         self.customTitle = customTitle
         self.displayMode = displayMode
         self.previousAmount = previousAmount
+        self.previousAmountIsApproximate = previousAmountIsApproximate
         self.comparisonPeriodText = comparisonPeriodText
         self.variationDisplay = variationDisplay
         self.selectedTransactionNatures = selectedTransactionNatures
@@ -112,11 +116,7 @@ struct CashFlowWidget: View {
     /// `summary.amountsAreApproximate` a secas un gasto mal convertido le pondría «≈» al total de
     /// INGRESOS, donde no hubo esa conversión.
     private var kpiValueIsApproximate: Bool {
-        switch displayMode {
-        case .income:            return summary.incomeAmountsAreApproximate
-        case .expense:           return summary.expenseAmountsAreApproximate
-        case .balance, .none:    return summary.amountsAreApproximate
-        }
+        summary.isApproximate(showing: displayMode)
     }
 
     /// Header label. `customTitle` preserves call sites that need account/
@@ -221,12 +221,15 @@ struct CashFlowWidget: View {
     }
 
     /// Cumulative waterfall bars: each bar starts where the previous ended
-    private var waterfallBars: [(date: Date, net: Double, yStart: Double, yEnd: Double)] {
+    private var waterfallBars: [(date: Date, net: Double, yStart: Double, yEnd: Double, netIsApproximate: Bool)] {
         var cumulative = 0.0
         return waterfallChartData.map { point in
             let start = cumulative
             cumulative += point.net
-            return (date: point.date, net: point.net, yStart: start, yEnd: cumulative)
+            return (
+                date: point.date, net: point.net, yStart: start, yEnd: cumulative,
+                netIsApproximate: point.netIsApproximate
+            )
         }
     }
 
@@ -512,17 +515,16 @@ struct CashFlowWidget: View {
                                     Text(L10n.Common.vs)
                                         .font(DS.Typography.caption)
                                         .foregroundStyle(.thSecondaryText)
-                                    // SIN marca a propósito: `previousAmount` es el número del
-                                    // período ANTERIOR y lo calcula el callsite aparte. La señal que
-                                    // viaja en `summary` describe el período ACTUAL, así que
-                                    // reusarla aquí marcaría un número que no describe. Marcarlo de
-                                    // verdad pide que el callsite traiga también la señal del
-                                    // período previo: `fx-previous-period-amounts-unmarked`.
+                                    // La marca es la del período ANTERIOR, que trae el callsite con el número
+                                    // (lote L19, YAL-71); la de `summary` describe el actual. El chip de
+                                    // variación sigue sin marca: un «≈» en un porcentaje sería otro sitio de la
+                                    // marca, y lo dudoso ya se ve en las dos cifras que compara.
                                     AmountText(
                                         value: prevAmount,
                                         currencyCode: summary.currencyCode,
                                         font: DS.Typography.caption,
-                                        tint: .secondary
+                                        tint: .secondary,
+                                        isEstimate: previousAmountIsApproximate
                                     )
                                 }
                             }
@@ -618,7 +620,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: bar.net >= 0 ? .top : .bottom, spacing: DS.Spacing.xs) {
-                                Text(formatK(bar.net))
+                                Text(formatK(bar.net, isEstimate: bar.netIsApproximate))
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(.thSecondaryText)
                             }
@@ -642,7 +644,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: .top, spacing: DS.Spacing.xs) {
-                                Text(formatK(data.expense))
+                                Text(formatK(data.expense, isEstimate: data.expenseIsApproximate))
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(.thSecondaryText)
                             }
@@ -666,7 +668,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: .top, spacing: DS.Spacing.xs) {
-                                Text(formatK(data.income))
+                                Text(formatK(data.income, isEstimate: data.incomeIsApproximate))
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(.thSecondaryText)
                             }
@@ -690,7 +692,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: .top, spacing: DS.Spacing.xs) {
-                                Text(formatK(data.income))
+                                Text(formatK(data.income, isEstimate: data.incomeIsApproximate))
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(.thSecondaryText)
                             }
@@ -705,7 +707,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: .top, spacing: DS.Spacing.xs) {
-                                Text(net >= 0 ? "+\(formatK(net))" : formatK(net))
+                                Text(formatK(net, isEstimate: data.netIsApproximate, plusSign: net >= 0))
                                     .font(DS.Typography.labelTiny)
                                     .fontWeight(.semibold)
                                     .foregroundStyle(.primary)
@@ -727,7 +729,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: .bottom, spacing: DS.Spacing.xs) {
-                                Text(formatK(data.expense))
+                                Text(formatK(data.expense, isEstimate: data.expenseIsApproximate))
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(.thSecondaryText)
                             }
@@ -823,12 +825,9 @@ struct CashFlowWidget: View {
                             }),
                             let xPos = proxy.position(forX: selectedData.date)
                         {
-                            // Los importes de este tooltip van SIN marca a propósito. Son el
-                            // contenido de UN bucket (un día, una semana, un mes) y las tres señales
-                            // del summary miden el PERÍODO entero: aplicarlas aquí le pondría «≈» a
-                            // un día cuyas conversiones pudieron ser todas exactas. Marcarlos de
-                            // verdad pide señal por bucket en `CashFlowData`, que hoy no existe:
-                            // `fx-per-bucket-approximate-signal-missing`.
+                            // Los importes de este tooltip llevan la marca de SU bucket (un día, una
+                            // semana, un mes), no la del período: `CashFlowData` trae la magnitud dudosa
+                            // de cada lado (lote L19, YAL-70). La media (x̄) va sin marca: es otra cifra.
                             VStack(spacing: DS.Spacing.xs) {
                                 Text(formatTooltipDate(selectedData.date, grouping: grouping))
                                     .font(DS.Typography.captionSmall)
@@ -844,7 +843,8 @@ struct CashFlowWidget: View {
                                             value: selectedData.net,
                                             currencyCode: summary.currencyCode,
                                             font: DS.Typography.labelTiny,
-                                            forceSign: true
+                                            forceSign: true,
+                                            isEstimate: selectedData.netIsApproximate
                                         )
                                     }
                                 } else {
@@ -855,7 +855,8 @@ struct CashFlowWidget: View {
                                                 value: selectedData.income,
                                                 currencyCode: summary.currencyCode,
                                                 font: DS.Typography.labelTiny,
-                                                forceSign: true
+                                                forceSign: true,
+                                                isEstimate: selectedData.incomeIsApproximate
                                             )
                                         }
                                         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
@@ -863,7 +864,8 @@ struct CashFlowWidget: View {
                                             AmountText(
                                                 value: -selectedData.expense,
                                                 currencyCode: summary.currencyCode,
-                                                font: DS.Typography.labelTiny
+                                                font: DS.Typography.labelTiny,
+                                                isEstimate: selectedData.expenseIsApproximate
                                             )
                                         }
                                         Divider()
@@ -873,7 +875,8 @@ struct CashFlowWidget: View {
                                                 value: selectedData.net,
                                                 currencyCode: summary.currencyCode,
                                                 font: DS.Typography.labelTiny,
-                                                forceSign: true
+                                                forceSign: true,
+                                                isEstimate: selectedData.netIsApproximate
                                             )
                                         }
                                     }
@@ -1087,17 +1090,20 @@ struct CashFlowWidget: View {
     }
 
     // Helpers
-    private func formatK(_ value: Double) -> String {
+    /// Etiqueta corta de una barra. `isEstimate` antepone la misma «≈ » que `CurrencyFormattingHelper` (lote L19,
+    /// YAL-70): la marca es la del bucket de esa barra. Con los montos ocultos no hay marca: no hay número.
+    private func formatK(_ value: Double, isEstimate: Bool = false, plusSign: Bool = false) -> String {
         if amountsHidden { return AmountPrivacy.mask }
         let absValue = abs(value)
-        let sign = value < 0 ? "-" : (value > 0 ? "" : "")  // Only negative sign for Y axis usually
+        let sign = value < 0 ? "-" : (plusSign ? "+" : "")  // Only negative sign for Y axis usually
         // Note: User image had "-40K".
+        let prefix = isEstimate ? "≈ " : ""
 
         if absValue >= 1000 {
             let kValue = absValue / 1000.0
-            return String(format: "%@%.0fK", sign, kValue)
+            return String(format: "%@%@%.0fK", prefix, sign, kValue)
         } else {
-            return String(format: "%@%.0f", sign, absValue)
+            return String(format: "%@%@%.0f", prefix, sign, absValue)
         }
     }
 

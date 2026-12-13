@@ -122,6 +122,9 @@ struct WidgetCategory: Codable {
     let colorHex: String
     let amount: Double
     let percentage: Double
+    /// «≈» de ESTA fila (lote L19, YAL-69): la escribe la app (`WidgetDataCache.topCategories`). Opcional: una foto
+    /// vieja no la trae.
+    var isApproximate: Bool? = nil
 }
 
 /// Subcategory with aggregated data for widgets

@@ -2168,7 +2168,8 @@ private struct CategoryRowView: View {
                     AmountText(
                         value: summary.amount,
                         currencyCode: currencyCode,
-                        font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                        font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                        isEstimate: summary.isApproximate
                     )
                 }
 

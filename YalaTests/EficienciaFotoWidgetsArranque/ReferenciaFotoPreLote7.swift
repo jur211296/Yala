@@ -132,7 +132,15 @@ enum ReferenciaFotoPreLote7 {
             transactions: periodTransactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter
         )
         let expenseBreakdownTotal = WidgetInsightsLogic.breakdownTotal(categorySlices.map(\.amount))
-        let topCategories = WidgetDataCache.topCategories(from: categorySlices, breakdownTotal: expenseBreakdownTotal, limit: 20)
+        // Lote L19 (YAL-69): cada fila lleva su «≈», medida con lo suyo. Es una regla nueva a propósito, no un cambio
+        // del lote 7: se replica aquí con el mismo filtro y la misma clave del desglose para que la paridad siga
+        // comparando todo lo demás byte a byte.
+        let categoryApproximates = categoryExpenseApproximates(
+            transactions: periodTransactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter
+        )
+        let topCategories = WidgetDataCache.topCategories(
+            from: categorySlices, breakdownTotal: expenseBreakdownTotal, limit: 20, approximateByKey: categoryApproximates
+        )
 
         // Las subcategorías, con el total de su propio desglose (top 20 para las tartas grandes).
         let subcategoryBreakdown = subcategoryExpenseBreakdown(
@@ -192,6 +200,26 @@ enum ReferenciaFotoPreLote7 {
             expenseBreakdownTotal: expenseBreakdownTotal,
             expenseSubcategoryBreakdownTotal: subcategoryBreakdown.total
         )
+    }
+
+    /// `Σ|parte dudosa|` del gasto por categoría, con el filtro y la clave de `categoryExpenseSlices` (lote L19).
+    static func categoryExpenseApproximates(
+        transactions: [TransactionItem],
+        currencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment,
+        converter: CurrencyConverting
+    ) -> [String: Double] {
+        var approximates: [String: Double] = [:]
+        for tx in transactions {
+            guard tx.balanceAdjustmentType == nil else { continue }
+            guard !adjustment.isSuppressed(tx) else { continue }
+            guard !WidgetDataCache.isIncomeTx(tx) else { continue }
+            let key = tx.category?.name ?? WidgetDataCache.uncategorizedWidgetKey
+            approximates[key, default: 0] += CashFlowCalculator.resolvedAmount(
+                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
+            ).approximateMagnitude
+        }
+        return approximates
     }
 
     static func categoryExpenseSlices(
