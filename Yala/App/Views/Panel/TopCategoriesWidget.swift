@@ -297,7 +297,7 @@ struct TopCategoriesWidget: View {
                     }
                     .frame(height: 6)
 
-                    Text(formattedAmount(summary.amount))
+                    Text(formattedAmount(summary.amount, isEstimate: summary.isApproximate))
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -346,8 +346,10 @@ struct TopCategoriesWidget: View {
     }
 
     // Helpers (moved inside View to be accessible)
-    private func formattedAmount(_ value: Double) -> String {
-        AmountPrivacy.text(appPreferences.currency(value, currencyCode: currencyCode), hidden: amountsHidden)
+    private func formattedAmount(_ value: Double, isEstimate: Bool = false) -> String {
+        AmountPrivacy.text(
+            appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate), hidden: amountsHidden
+        )
     }
 
     private func formattedPercentage(_ value: Double) -> String {
@@ -393,7 +395,8 @@ private struct CategoryRow: View {
                     AmountText(
                         value: summary.amount,
                         currencyCode: currencyCode,
-                        font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                        font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                        isEstimate: summary.isApproximate
                     )
                 }
 

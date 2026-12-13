@@ -101,7 +101,7 @@ struct TopCategoriesWidgetView: View {
     private var items: [WidgetBreakdownItem] {
         entry.categories.map {
             WidgetBreakdownItem(id: $0.id, name: $0.name, iconName: $0.iconName, colorHex: $0.colorHex,
-                                amount: $0.amount, percentage: $0.percentage)
+                                amount: $0.amount, percentage: $0.percentage, isApproximate: $0.isApproximate ?? false)
         }
     }
 

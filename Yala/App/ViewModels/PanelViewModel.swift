@@ -69,6 +69,8 @@ struct PanelCashFlowData: Equatable {
     /// Net flow from the previous period — drives the variation chip in `.small`.
     /// `nil` when period == .allTime or when there's no data for the previous interval.
     var previousNetFlow: Double? = nil
+    /// «≈» de `previousNetFlow`, con las señales del período anterior (lote L19, YAL-71).
+    var previousNetFlowIsApproximate: Bool = false
 }
 
 struct PanelBudgetsData: Equatable {
@@ -908,6 +910,7 @@ final class PanelViewModel {
     var previousNeedAmounts: [SubcategoryNeed: Double] { needWidget.previousAmounts }
     var cashFlowSummary: CashFlowSummary? { cashFlowWidget.cashFlowSummary }
     var cashFlowPreviousNet: Double? { cashFlowWidget.previousNetFlow }
+    var cashFlowPreviousNetIsApproximate: Bool { cashFlowWidget.previousNetFlowIsApproximate }
     var latestRecords: [TransactionItem] { _latestRecords }
     var topBudgetSummaries: [BudgetSummary] { budgetsWidget.topBudgetSummaries }
     var hasBudgetsButNoFavorites: Bool { budgetsWidget.hasBudgetsButNoFavorites }
@@ -1805,10 +1808,12 @@ final class PanelViewModel {
         // Cash Flow — Tendencias
         var newCashFlowSummary = cashFlowWidget.cashFlowSummary
         var newCashFlowPreviousNet = cashFlowWidget.previousNetFlow
+        var newCashFlowPreviousNetIsApproximate = cashFlowWidget.previousNetFlowIsApproximate
         if cashFlowVisible {
             let cashFlowResult = calculateCashFlowWidget(context: calcContext)
             newCashFlowSummary = cashFlowResult.summary
             newCashFlowPreviousNet = cashFlowResult.previousNetFlow
+            newCashFlowPreviousNetIsApproximate = cashFlowResult.previousNetFlowIsApproximate
         }
 
         try await cesion.cederSiToca()
@@ -1912,7 +1917,8 @@ final class PanelViewModel {
             let newCashFlow = PanelCashFlowData(
                 cashFlowSummary: newCashFlowSummary,
                 cashFlowGrouping: calcContext.cashFlowGrouping,
-                previousNetFlow: newCashFlowPreviousNet
+                previousNetFlow: newCashFlowPreviousNet,
+                previousNetFlowIsApproximate: newCashFlowPreviousNetIsApproximate
             )
             if newCashFlow != cashFlowWidget { cashFlowWidget = newCashFlow }
         }
@@ -2577,7 +2583,9 @@ final class PanelViewModel {
     }
 
     /// Calculate cash flow summary (excludes adjustments/initial balances)
-    private func calculateCashFlowWidget(context: PanelCalculationContext) -> (summary: CashFlowSummary?, previousNetFlow: Double?) {
+    private func calculateCashFlowWidget(
+        context: PanelCalculationContext
+    ) -> (summary: CashFlowSummary?, previousNetFlow: Double?, previousNetFlowIsApproximate: Bool) {
         let summary = CashFlowCalculator.calculateCashFlow(
             transactions: context.expenseFilteredTransactions,
             interval: context.effectiveInterval,
@@ -2589,7 +2597,7 @@ final class PanelViewModel {
 
         // Skip previous period for "All Time" (no meaningful comparison).
         guard context.period != .allTime else {
-            return (summary, nil)
+            return (summary, nil, false)
         }
 
         let previousInterval = PreviousPeriodHelper.previousInterval(
@@ -2617,7 +2625,7 @@ final class PanelViewModel {
         let previousNet: Double? = (previousSummary.totalIncome == 0 && previousSummary.totalExpense == 0)
             ? nil
             : previousSummary.netFlow
-        return (summary, previousNet)
+        return (summary, previousNet, previousNet != nil && previousSummary.isApproximate(showing: .balance))
     }
 
     /// Calculate latest records (excludes adjustments/initial balances)

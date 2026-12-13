@@ -26,6 +26,9 @@ struct WidgetBreakdownItem: Identifiable {
     let percentage: Double
     /// Un color que no sale de un hex de la foto: el gris de «Otros».
     var fixedColor: Color? = nil
+    /// «≈» de ESTA fila, medida por la app con lo suyo (`WidgetCategory.isApproximate`, lote L19). «Otros» y las
+    /// subcategorías no la traen.
+    var isApproximate: Bool = false
 
     /// El mismo para la porción del aro, la insignia, la barra y el punto de la leyenda.
     var color: Color { fixedColor ?? WidgetColors.fill(hex: colorHex) }
@@ -84,15 +87,14 @@ struct WidgetRankingRow: View {
 
                     Spacer(minLength: WidgetDS.Spacing.xs)
 
-                    // Sin marca «≈» a propósito: es un SUBCONJUNTO del gasto del período y su calculador
-                    // (`buildTopCategories`) no acumula la calidad de las conversiones que lo forman. Heredar la señal del
-                    // total diría que ESTA categoría es dudosa sin haberlo medido (`fx-category-totals-unmarked`).
+                    // La marca es la de ESTA fila, medida con sus conversiones (lote L19, YAL-69); no hereda la del total.
                     WidgetAmountText(
                         value: item.amount,
                         currencyCode: currencyCode,
                         displayFormat: displayFormat,
                         font: WidgetDS.Typography.label,
-                        secondaryFont: WidgetDS.Typography.captionSmall
+                        secondaryFont: WidgetDS.Typography.captionSmall,
+                        isEstimate: item.isApproximate
                     )
                     .fixedSize()
 
@@ -250,13 +252,14 @@ struct WidgetLegendRow: View {
 
             Spacer(minLength: WidgetDS.Spacing.xs)
 
-            // Sin «≈»: como las filas del ranking, un subconjunto sin señal propia (`fx-category-totals-unmarked`).
+            // Como las filas del ranking: la marca de ESTA fila (lote L19, YAL-69).
             WidgetAmountText(
                 value: item.amount,
                 currencyCode: currencyCode,
                 displayFormat: displayFormat,
                 font: WidgetDS.Typography.labelSmall,
-                secondaryFont: WidgetDS.Typography.captionSmall
+                secondaryFont: WidgetDS.Typography.captionSmall,
+                isEstimate: item.isApproximate
             )
             .fixedSize()
 

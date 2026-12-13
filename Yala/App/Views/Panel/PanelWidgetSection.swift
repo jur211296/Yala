@@ -451,6 +451,7 @@ private struct PanelCashFlowSection: View {
                 onShowDetail: { viewModel.navigateToStatistics(.trends, in: navigation) },
                 displayMode: viewModel.trendType,
                 previousAmount: viewModel.cashFlowPreviousNet,
+                previousAmountIsApproximate: viewModel.cashFlowPreviousNetIsApproximate,
                 variationDisplay: .panelCompact,
                 selectedTransactionNatures: viewModel.selectedTransactionNatures,
                 isExpensesOnlyMode: sessionState.isExpensesOnlyMode,

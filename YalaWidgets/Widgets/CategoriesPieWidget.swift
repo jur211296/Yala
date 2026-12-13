@@ -31,8 +31,8 @@ struct CategoriesPieEntry: TimelineEntry {
     let currencyDisplayFormat: String
     let isPlaceholder: Bool
     let period: WidgetPeriodOption
-    /// Marca «≈» del TOTAL. Las tajadas del pie no la llevan: son subconjuntos del gasto y su
-    /// calculador no acumula calidad de conversión (`fx-category-totals-unmarked`).
+    /// Marca «≈» del TOTAL. Cada fila de la leyenda lleva la suya, medida con sus conversiones
+    /// (`WidgetCategory.isApproximate`, lote L19).
     var expenseIsApproximate: Bool = false
     /// Hora de la foto de la app, para el pie «Actualizado ayer» (`WidgetFreshnessNote`).
     var lastUpdated: Date? = nil
@@ -135,7 +135,7 @@ struct CategoriesPieWidgetView: View {
     private var items: [WidgetBreakdownItem] {
         entry.categories.map {
             WidgetBreakdownItem(id: $0.id, name: $0.name, iconName: $0.iconName, colorHex: $0.colorHex,
-                                amount: $0.amount, percentage: $0.percentage)
+                                amount: $0.amount, percentage: $0.percentage, isApproximate: $0.isApproximate ?? false)
         }
     }
 
