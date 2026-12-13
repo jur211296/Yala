@@ -395,8 +395,13 @@ enum LiveActivities24ApplePay {
             datos.subcategoriaNombre = resuelto.subcategoriaNombre
         }
 
+        // Pieza 2b: con el gateway a mano, el servidor la pasa a «El banco lo confirmó» o la retira al vencer.
+        let cierre = LiveActivities24PushToken.cierrePorServidor(
+            pendiente: pendiente, referencia: referencia,
+            confirmado: estadoConfirmado(datos), vencido: estadoVencido(datos))
         guard await LiveActivities24Gestor.abrirConRetiro(
-            TarjetaApplePayAtributos(referencia: referencia), estado: estado(datos, fase: .propuesta)) != nil
+            TarjetaApplePayAtributos(referencia: referencia), estado: estado(datos, fase: .propuesta),
+            cierrePorServidor: cierre) != nil
         else { return false }
         ApplePayPedidosTarjeta.guardarDatos(datos, defaults: defaults)
         return true

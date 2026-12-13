@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "Enregistré";
 "liveActivities24.applePay.devuelto.titulo" = "De retour dans la boîte de réception";
 "liveActivities24.applePay.devuelto.detalle" = "Elle t’y attend pour vérification";
+"liveActivities24.applePay.confirmado.titulo" = "Ta banque l’a confirmée";
 "liveActivities24.pago.venceHoy" = "À payer aujourd’hui";
 "liveActivities24.pago.venceHoyDesde" = "À payer aujourd’hui · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "Sans compte";

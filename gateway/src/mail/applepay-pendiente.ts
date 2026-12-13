@@ -14,13 +14,16 @@
  * `deleteMailData`).
  *
  * Las columnas de la pieza 2b (token de la Live Activity, estados JSON, `vence_en`, `cerrado_en`) se aceptan y se guardan
- * tal cual, sin interpretarlas: las usa el push que actualizará la tarjeta.
+ * tal cual, sin interpretar los estados: las usa el push que actualiza y cierra la tarjeta (`liveactivity.ts`). El token
+ * de un build de desarrollo (`activity_push_sandbox: true`) se guarda con el prefijo `sandbox:`. La respuesta dice si el
+ * servidor cerrará la tarjeta por push (`cierre_por_push`); si no, la app la da por terminada en el acto.
  */
 import type { Context } from "hono";
 import { conReintentoD1 } from "../d1-reintento";
 import type { Env } from "../env";
 import { jsonError } from "../errors";
 import { requireUserAndAttest } from "../groups/routes";
+import { cierrePorPushListo, guardarToken } from "./liveactivity";
 import { esMismoPago, normalizedLast4, strongTimeGap, type MovimientoCorreo, type PagoApplePay } from "./match";
 
 type Ctx = Context<{ Bindings: Env }>;
@@ -88,7 +91,10 @@ export function parseApplePayPendiente(raw: unknown): ApplePayPendienteBody | nu
   let activityPushToken: string | null = null;
   if (r.activity_push_token !== undefined && r.activity_push_token !== null) {
     if (typeof r.activity_push_token !== "string" || !ACTIVITY_TOKEN_RE.test(r.activity_push_token)) return null;
-    activityPushToken = r.activity_push_token.toLowerCase();
+    if (r.activity_push_sandbox !== undefined && r.activity_push_sandbox !== null && typeof r.activity_push_sandbox !== "boolean") {
+      return null;
+    }
+    activityPushToken = guardarToken(r.activity_push_token, r.activity_push_sandbox === true);
   }
   const estadoConfirmado = optionalJson(r.estado_confirmado);
   const estadoVencido = optionalJson(r.estado_vencido);
@@ -262,5 +268,17 @@ export async function handleApplePayPendiente(c: Ctx): Promise<Response> {
   const body = parseApplePayPendiente(raw);
   if (!body) return jsonError("yala_bad_request", "pago inválido", 400);
   const outcome = await registrarPagoApplePay(c.env, auth.sub, body);
-  return c.json({ registered: outcome === "registered", expired: outcome === "expired" });
+  const respuesta = { registered: outcome === "registered", expired: outcome === "expired" };
+  // Solo con un token en el cuerpo (pieza 2b): el registro de la pieza 2a no paga la lectura y su respuesta no cambia. La
+  // app lee la clave ausente como `false`.
+  if (!body.activityPushToken) return c.json(respuesta);
+  let cierrePorPush = false;
+  if (outcome === "registered") {
+    try {
+      cierrePorPush = await cierrePorPushListo(c.env, auth.sub, body.id);
+    } catch (err) {
+      console.log(`[applepay] cierre por push sin leer: ${String(err).slice(0, 80)}`);
+    }
+  }
+  return c.json({ ...respuesta, cierre_por_push: cierrePorPush });
 }

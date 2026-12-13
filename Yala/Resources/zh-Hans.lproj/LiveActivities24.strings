@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "已保存";
 "liveActivities24.applePay.devuelto.titulo" = "已回到收件箱";
 "liveActivities24.applePay.devuelto.detalle" = "可以在那里查看";
+"liveActivities24.applePay.confirmado.titulo" = "银行已确认";
 "liveActivities24.pago.venceHoy" = "今天到期";
 "liveActivities24.pago.venceHoyDesde" = "今天到期 · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "无账户";

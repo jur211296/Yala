@@ -4,6 +4,7 @@ import { codeFromRecipient, mailConfig } from "./address";
 import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmation } from "./gmail";
 import { parseMail, textForModel, type ParsedMail } from "./mime";
 import { confirmarPagoApplePay } from "./applepay-pendiente";
+import { cerrarTarjetaConfirmada } from "./liveactivity";
 import type { MovimientoCorreo } from "./match";
 import { hasRecentTwinDraft, notifyBankMailDraft } from "./notify";
 import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
@@ -74,6 +75,8 @@ export interface MailDeps {
   applePay?: (env: Env, userId: string, mov: MovimientoCorreo, now: number) => Promise<string | null>;
   /** ¿Es el segundo correo del mismo movimiento? Nunca lanza. */
   twin?: (env: Env, userId: string, draftId: string, payload: DraftPayload, now: number) => Promise<boolean>;
+  /** La tarjeta de Apple Pay del pago confirmado pasa a «el banco lo confirmó» (2.4, pieza 2b). Nunca lanza. */
+  liveActivity?: (env: Env, userId: string, pagoId: string, now: number) => Promise<unknown>;
   now?: () => number;
   /** Registro de uso de S1 (`ai/usage.ts`); por defecto el de `env`. */
   usage?: AIUsageSink;
@@ -181,8 +184,11 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
     date: payload.date,
     receivedAt: now,
   };
-  if (await (deps.applePay ?? confirmarPagoApplePay)(env, address.user_id, mov, now)) {
+  const pagoApplePay = await (deps.applePay ?? confirmarPagoApplePay)(env, address.user_id, mov, now);
+  if (pagoApplePay) {
     console.log("[mail] aviso=callado motivo=applepay");
+    // Si la tarjeta de ese pago sigue viva y la app registró su token, la misma tarjeta pasa a «el banco lo confirmó».
+    await (deps.liveActivity ?? cerrarTarjetaConfirmada)(env, address.user_id, pagoApplePay, now);
     return "draft";
   }
   if (await (deps.twin ?? hasRecentTwinDraft)(env, address.user_id, draftId, payload, now)) {

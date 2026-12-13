@@ -20,8 +20,14 @@ import { acceptedBundleIDs } from "../env";
 export interface ApnsPushRequest {
   deviceToken: string; // hex de 64 chars
   sandbox: boolean; // true → api.sandbox.push.apple.com (builds con aps-environment=development)
-  pushType?: "background" | "alert";
+  pushType?: ApnsPushType;
   payload?: Record<string, unknown>;
+  /**
+   * `apns-priority` (2.4, Live Activity por push). Solo cuenta para `liveactivity`, donde Apple admite 5 (se entrega cuando
+   * le conviene al teléfono, no gasta presupuesto) o 10 (en el acto, gasta presupuesto). `background` siempre va a 5 y
+   * `alert` a 10, como hasta ahora.
+   */
+  priority?: 5 | 10;
   /**
    * Segundos que APNs debe guardar el push si el device está inalcanzable. `0` = no reintentar
    * (se descarta al instante), que es lo correcto para un `background` cuyo único fin es
@@ -50,6 +56,53 @@ export function collapseIdHeader(collapseId: string | undefined): Record<string,
   if (new TextEncoder().encode(collapseId).length > APNS_COLLAPSE_ID_MAX_BYTES) return {};
   return { "apns-collapse-id": collapseId };
 }
+
+/** Tipos de push que manda el gateway. `liveactivity` actualiza o cierra la tarjeta de una Live Activity (2.4). */
+export type ApnsPushType = "background" | "alert" | "liveactivity";
+
+/** Sufijo del topic que Apple exige para los push de una Live Activity: `<bundle>.push-type.liveactivity`. */
+export const LIVEACTIVITY_TOPIC_SUFFIX = ".push-type.liveactivity";
+
+/** El topic de cada tipo: el bundle id a secas, o con el sufijo de Live Activity. */
+export function apnsTopic(bundleId: string, pushType: ApnsPushType): string {
+  return pushType === "liveactivity" ? `${bundleId}${LIVEACTIVITY_TOPIC_SUFFIX}` : bundleId;
+}
+
+/** `apns-priority`: `background` exige 5 (10 está prohibido), `alert` va a 10 y `liveactivity` a lo que se pida (10 por defecto). */
+export function apnsPriority(pushType: ApnsPushType, priority?: 5 | 10): "5" | "10" {
+  if (pushType === "background") return "5";
+  if (pushType === "liveactivity") return priority === 5 ? "5" : "10";
+  return "10";
+}
+
+export type LiveActivityEvent = "update" | "end";
+
+export interface LiveActivityPayloadInput {
+  event: LiveActivityEvent;
+  /** Segundos unix del cambio. iOS descarta un push con un `timestamp` más viejo que el último que aplicó. */
+  timestamp: number;
+  /** El `ContentState` de la tarjeta, ya codificado como la app lo decodifica. Sin él, `end` deja el último contenido. */
+  contentState?: unknown;
+  /** Segundos unix en que iOS retira la tarjeta terminada. Solo con `end`; en el pasado o ahora = en el acto. */
+  dismissalDate?: number;
+  /** Segundos unix en que la tarjeta pasa a «desactualizada». Opcional. */
+  staleDate?: number;
+}
+
+/**
+ * El cuerpo `aps` de un push de Live Activity (Apple, «Starting and updating Live Activities with ActivityKit push
+ * notifications»): `timestamp`, `event`, `content-state` y, al cerrar, `dismissal-date`. Nada fuera de `aps`.
+ */
+export function liveActivityPayload(input: LiveActivityPayloadInput): Record<string, unknown> {
+  const aps: Record<string, unknown> = { timestamp: Math.floor(input.timestamp), event: input.event };
+  if (input.contentState !== undefined && input.contentState !== null) aps["content-state"] = input.contentState;
+  if (input.event === "end" && input.dismissalDate !== undefined) aps["dismissal-date"] = Math.floor(input.dismissalDate);
+  if (input.staleDate !== undefined) aps["stale-date"] = Math.floor(input.staleDate);
+  return { aps };
+}
+
+/** Tope de APNs para el cuerpo de un push de Live Activity. */
+export const APNS_LIVEACTIVITY_MAX_BYTES = 4096;
 
 export interface ApnsPushResult {
   delivered: boolean; // status === 200
@@ -112,7 +165,8 @@ const ALERT_EXPIRATION_SECONDS = 24 * 60 * 60;
  * Un `0` explícito se respeta tal cual y NO se convierte en instante: es el valor sentinela de
  * APNs para «no reintentar», y calcularle un timestamp lo rompería.
  */
-function apnsExpiration(pushType: "background" | "alert", seconds?: number): number {
+function apnsExpiration(pushType: ApnsPushType, seconds?: number): number {
+  // Una Live Activity sin ventana explícita no se guarda: el cambio de una tarjeta de 5 minutos no sirve más tarde.
   const window = seconds ?? (pushType === "alert" ? ALERT_EXPIRATION_SECONDS : 0);
   if (window <= 0) return 0;
   return Math.floor(Date.now() / 1000) + window;
@@ -120,11 +174,11 @@ function apnsExpiration(pushType: "background" | "alert", seconds?: number): num
 
 export async function sendPush(env: Env, req: ApnsPushRequest): Promise<ApnsPushResult> {
   const host = req.sandbox ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
-  // Para push background el topic es el bundle id sin sufijo. Staging tiene un solo id,
-  // pero el parsing tolera lista CSV (mismo helper que attest).
-  const topic = acceptedBundleIDs(env)[0];
-  const jwt = await getApnsJwt(env);
+  // Para push background y alert el topic es el bundle id sin sufijo; para liveactivity, con `.push-type.liveactivity`.
+  // Staging tiene un solo id, pero el parsing tolera lista CSV (mismo helper que attest).
   const pushType = req.pushType ?? "background";
+  const topic = apnsTopic(acceptedBundleIDs(env)[0], pushType);
+  const jwt = await getApnsJwt(env);
 
   try {
     const res = await fetch(`${host}/3/device/${req.deviceToken}`, {
@@ -133,8 +187,8 @@ export async function sendPush(env: Env, req: ApnsPushRequest): Promise<ApnsPush
         authorization: `bearer ${jwt}`,
         "apns-topic": topic,
         "apns-push-type": pushType,
-        // background exige priority 5 (10 está prohibido).
-        "apns-priority": pushType === "background" ? "5" : "10",
+        // background exige priority 5 (10 está prohibido); liveactivity admite 5 o 10.
+        "apns-priority": apnsPriority(pushType, req.priority),
         // `apns-expiration` es un INSTANTE unix, no una duración: `0` significa «entrégalo ya o
         // deséchalo». Estuvo clavado en `0` mientras el único push era `background`, donde es lo
         // correcto. Una alerta con `0` se pierde entera si el teléfono está apagado, en avión o sin

@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "Guardado";
 "liveActivities24.applePay.devuelto.titulo" = "Ha vuelto a la Bandeja";
 "liveActivities24.applePay.devuelto.detalle" = "Lo tienes ahí para revisarlo";
+"liveActivities24.applePay.confirmado.titulo" = "El banco lo confirmó";
 "liveActivities24.pago.venceHoy" = "Vence hoy";
 "liveActivities24.pago.venceHoyDesde" = "Vence hoy · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "Sin cuenta";
