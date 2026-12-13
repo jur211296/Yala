@@ -223,22 +223,32 @@ nonisolated enum CompraEnCuotasLogic {
         return n
     }
 
-    /// La base y los meses de gracia de unas cuotas YA GUARDADAS, para que «Editar cuotas» las cargue tal cual y guardar
-    /// sin tocar nada no mueva la primera cuota. Si el corte de la compra ya cerró y la primera cuota guardada es
-    /// anterior a la que tocaría pasándola hoy, iba en cuotas desde la compra; si no, se lee sobre la de hoy. Los meses
-    /// de gracia pueden pasar de 3 (una compra de hace un año): el selector los ofrece.
+    /// La base y los meses de gracia de unas cuotas YA GUARDADAS, para que «Editar cuotas» y el chip del registro las
+    /// carguen tal cual y guardar sin tocar la primera cuota no la mueva. Si la primera cuota guardada es anterior a la
+    /// que tocaría pasándola hoy, iba en cuotas desde la compra; si no, se lee sobre la de hoy. Vale también sin días de
+    /// corte ni de pago (card YAL-389): ahí el corte nunca «cierra» y antes la gracia salía con 0 y movía la primera
+    /// cuota a un mes desde hoy. Los meses de gracia pueden pasar de 3 (una compra de hace un año): el selector los ofrece.
     static func baseGuardada(primerPago: Date, fechaCompra: Date, hoy: Date, statementDay: Int?, paymentDay: Int?,
                              calendar: Calendar) -> (base: BaseDeLaPrimeraCuota, mesesDeGracia: Int) {
         let desdeHoy = primerPagoAlPasarACuotas(fechaCompra: fechaCompra, hoy: hoy, statementDay: statementDay,
                                                 paymentDay: paymentDay, calendar: calendar)
         let mesesDesdeHoy = CuotasCalculo.meses(desde: desdeHoy, hasta: primerPago, calendar: calendar)
-        if mesesDesdeHoy < 0,
-           corteDeLaCompraYaCerro(fechaCompra: fechaCompra, hoy: hoy, statementDay: statementDay,
-                                  paymentDay: paymentDay, calendar: calendar) {
-            let desdeCompra = primerPagoPorDefecto(fechaCompra: fechaCompra, statementDay: statementDay,
-                                                   paymentDay: paymentDay, calendar: calendar)
+        let desdeCompra = primerPagoPorDefecto(fechaCompra: fechaCompra, statementDay: statementDay,
+                                               paymentDay: paymentDay, calendar: calendar)
+        if mesesDesdeHoy < 0 {
             return (.yaIbaEnCuotas, max(0, CuotasCalculo.meses(desde: desdeCompra, hasta: primerPago,
                                                                 calendar: calendar)))
+        }
+        // Sin día de pago, la base de hoy cae en el día de hoy y no en el de la compra: una primera cuota guardada desde
+        // la compra en el mes de hoy + 1 (o después) solo se reproduce al día desde la compra.
+        func graciaExacta(desde base: Date) -> Int? {
+            let gracia = CuotasCalculo.meses(desde: base, hasta: primerPago, calendar: calendar)
+            guard gracia >= 0, let fecha = calendar.date(byAdding: .month, value: gracia, to: base),
+                  calendar.isDate(fecha, inSameDayAs: primerPago) else { return nil }
+            return gracia
+        }
+        if graciaExacta(desde: desdeHoy) == nil, let gracia = graciaExacta(desde: desdeCompra) {
+            return (.yaIbaEnCuotas, gracia)
         }
         return (.laPasoAhora, max(0, mesesDesdeHoy))
     }

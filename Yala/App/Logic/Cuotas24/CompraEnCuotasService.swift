@@ -129,36 +129,52 @@ enum CompraEnCuotasService {
     /// El primer pago de unas cuotas con `mesesDeGracia` de gracia. Un gasto nuevo factura desde el corte de la compra;
     /// uno ya guardado que se pasa a cuotas hoy, desde el corte que aún no cerró (`primerPagoAlPasarACuotas`).
     static func primerPago(fechaCompra: Date, tarjeta: Account?, mesesDeGracia: Int, yaGuardada: Bool,
-                           hoy: Date = .now, calendar: Calendar = .current) -> Date {
+                           base: CompraEnCuotasLogic.BaseDeLaPrimeraCuota? = nil, hoy: Date = .now,
+                           calendar: Calendar = .current) -> Date {
         primeraCuota(fechaCompra: fechaCompra, tarjeta: tarjeta, mesesDeGracia: mesesDeGracia, yaGuardada: yaGuardada,
-                     hoy: hoy, calendar: calendar).pago
+                     base: base, hoy: hoy, calendar: calendar).pago
     }
 
     /// La primera cuota y su frase (decisión 4A): el mismo cálculo para el formulario y para lo que se guarda. Un gasto
-    /// que aún no está guardado cuenta desde la compra; uno guardado, también desde hoy.
+    /// que aún no está guardado cuenta desde la compra; uno guardado, también desde hoy, salvo que sus cuotas guardadas
+    /// ya contaran desde la compra (`base`, card YAL-389): entonces la gracia se suma sobre esa base y editar no mueve la
+    /// primera cuota.
     static func primeraCuota(fechaCompra: Date, tarjeta: Account?, mesesDeGracia: Int, yaGuardada: Bool,
-                             hoy: Date = .now, calendar: Calendar = .current) -> CompraEnCuotasLogic.PrimeraCuota {
-        CompraEnCuotasLogic.primeraCuota(
+                             base: CompraEnCuotasLogic.BaseDeLaPrimeraCuota? = nil, hoy: Date = .now,
+                             calendar: Calendar = .current) -> CompraEnCuotasLogic.PrimeraCuota {
+        if yaGuardada, let base {
+            return CompraEnCuotasLogic.primeraCuota(
+                fechaCompra: fechaCompra, hoy: hoy, base: base, statementDay: tarjeta?.creditCardStatementDay,
+                paymentDay: tarjeta?.creditCardPaymentDay, mesesDeGracia: mesesDeGracia, calendar: calendar)
+        }
+        return CompraEnCuotasLogic.primeraCuota(
             fechaCompra: fechaCompra, hoy: yaGuardada ? hoy : nil, statementDay: tarjeta?.creditCardStatementDay,
             paymentDay: tarjeta?.creditCardPaymentDay, mesesDeGracia: mesesDeGracia, calendar: calendar)
     }
 
-    /// Lo que un registro guardado ya tiene, como lo enseña el chip: cuotas, TEA y meses de gracia sobre el primer pago
-    /// que tocaría hoy (los mismos que carga «Editar cuotas»).
+    /// Lo que un registro guardado ya tiene, como lo enseña el chip: cuotas, TEA, base y meses de gracia leídos de su
+    /// primera cuota guardada (`CompraEnCuotasLogic.baseGuardada`, lo mismo que carga «Editar cuotas»). Antes la gracia
+    /// solo miraba hacia adelante desde la primera cuota que tocaría HOY y se acotaba a 3: una compra que ya iba por su
+    /// cuota 2 salía con 0 y, al cambiar solo la TEA o las cuotas, la primera cuota saltaba al corte siguiente a hoy
+    /// (card YAL-389).
     static func elegidas(de item: TransactionItem, hoy: Date = .now,
                          calendar: Calendar = .current) -> CuotasElegidas? {
         guard let terms = CreditCardReminderScheduler.installmentTerms(of: item) else { return nil }
-        let base = primerPago(fechaCompra: item.date, tarjeta: item.account, mesesDeGracia: 0, yaGuardada: true,
-                              hoy: hoy, calendar: calendar)
-        let gracia = min(3, max(0, CuotasCalculo.meses(desde: base, hasta: terms.primerPago, calendar: calendar)))
-        return CuotasElegidas(cuotas: min(max(terms.cuotas, 2), 60), tea: terms.tea, mesesDeGracia: gracia)
+        let guardada = CompraEnCuotasLogic.baseGuardada(
+            primerPago: terms.primerPago, fechaCompra: item.date, hoy: hoy,
+            statementDay: item.account?.creditCardStatementDay, paymentDay: item.account?.creditCardPaymentDay,
+            calendar: calendar)
+        // «La paso ahora» es el cálculo de siempre de un registro guardado: sin base.
+        return CuotasElegidas(cuotas: min(max(terms.cuotas, 2), 60), tea: terms.tea,
+                              mesesDeGracia: guardada.mesesDeGracia,
+                              base: guardada.base == .yaIbaEnCuotas ? .yaIbaEnCuotas : nil)
     }
 
     /// Escribe las cuotas elegidas en el registro, SIN guardar: quien lo crea guarda después (la Bandeja al aprobar).
     static func escribir(_ elegidas: CuotasElegidas, en item: TransactionItem, yaGuardada: Bool,
                          hoy: Date = .now, calendar: Calendar = .current) {
         let primero = primerPago(fechaCompra: item.date, tarjeta: item.account, mesesDeGracia: elegidas.mesesDeGracia,
-                                 yaGuardada: yaGuardada, hoy: hoy, calendar: calendar)
+                                 yaGuardada: yaGuardada, base: elegidas.base, hoy: hoy, calendar: calendar)
         escribir(item, cuotas: elegidas.cuotas, tea: elegidas.tea, primerPago: primero, calendar: calendar)
     }
 
@@ -210,6 +226,11 @@ struct CuotasElegidas: Equatable {
     /// TEA en tanto por uno (0,455 = 45,5 %); 0 sin intereses.
     var tea: Double
     var mesesDeGracia: Int
+    /// Desde dónde cuentan los meses de gracia de un registro cuyas cuotas guardadas ya contaban desde la compra
+    /// («Ya iba en cuotas en el banco», `CompraEnCuotasService.elegidas(de:)`): con ella, editar las cuotas o la TEA desde
+    /// el chip no mueve la primera cuota (card YAL-389). `nil` en un gasto nuevo, al pasarlo a cuotas y cuando lo guardado
+    /// ya contaba desde hoy: el cálculo de siempre.
+    var base: CompraEnCuotasLogic.BaseDeLaPrimeraCuota? = nil
 }
 
 /// Cuándo se ve el chip de cuotas y qué hace con el registro al guardar (3B y 2A, Jürgen, 11-dic-2026).

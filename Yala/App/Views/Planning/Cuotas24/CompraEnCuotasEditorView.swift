@@ -75,6 +75,10 @@ struct CompraEnCuotasEditorView: View {
     /// Un gasto de un corte que ya cerró (pregunta C, opción B): la primera cuota cuenta desde la compra («Ya iba en
     /// cuotas en el banco», por defecto) o desde hoy («La paso ahora»).
     @State private var base: CompraEnCuotasLogic.BaseDeLaPrimeraCuota = .yaIbaEnCuotas
+    /// La base leída de las cuotas YA GUARDADAS («Editar cuotas» y el chip de un registro que ya las tenía, card YAL-389):
+    /// sin la pregunta (tarjeta sin fechas, el chip), la primera cuota se sigue calculando sobre ella y guardar sin tocar
+    /// la primera cuota no la mueve. `nil` en una compra nueva y al pasar a cuotas.
+    @State private var baseCargada: CompraEnCuotasLogic.BaseDeLaPrimeraCuota?
     /// El «hoy» del formulario, fijo al abrirlo: la pregunta y la primera cuota no cambian si se queda abierto a medianoche.
     @State private var hoy = Date.now
 
@@ -424,7 +428,7 @@ struct CompraEnCuotasEditorView: View {
             yaGuardada = false
         case .previa(let previa):
             // Antes de guardar el gasto (chip de Nuevo registro y la Bandeja): un gasto nuevo factura desde la compra;
-            // editar uno guardado, también desde hoy.
+            // editar uno guardado, también desde hoy, salvo que sus cuotas ya contaran desde la compra (`baseCargada`).
             fechaCompra = previa.fechaCompra
             yaGuardada = previa.yaGuardada
         case .convertir(let item), .editar(let item):
@@ -432,8 +436,8 @@ struct CompraEnCuotasEditorView: View {
             yaGuardada = true
         }
         return CompraEnCuotasService.primeraCuota(fechaCompra: fechaCompra, tarjeta: tarjetaSeleccionada,
-                                                  mesesDeGracia: gracia, yaGuardada: yaGuardada, hoy: hoy,
-                                                  calendar: calendar)
+                                                  mesesDeGracia: gracia, yaGuardada: yaGuardada, base: baseCargada,
+                                                  hoy: hoy, calendar: calendar)
     }
 
     /// Los nombres de las demás cuentas, para que el formulario de la tarjeta no deje repetir uno.
@@ -459,7 +463,10 @@ struct CompraEnCuotasEditorView: View {
             cuotas = min(max(elegidas.cuotas, 2), 60)
             conIntereses = elegidas.tea > 0
             if elegidas.tea > 0 { teaTexto = MontoEditableLocal.texto(elegidas.tea * 100) }
-            mesesDeGracia = min(3, max(0, elegidas.mesesDeGracia))
+            // Sin tope (card YAL-389): lo que trae un registro guardado puede pasar de 3 meses, y acotarlo movería la
+            // primera cuota al guardar; el selector lo ofrece (`opcionesDeGracia`).
+            mesesDeGracia = max(0, elegidas.mesesDeGracia)
+            baseCargada = previa.yaGuardada ? elegidas.base : nil
             return
         }
         guard case .editar(let item) = modo,
@@ -476,6 +483,7 @@ struct CompraEnCuotasEditorView: View {
             statementDay: tarjetaSeleccionada?.creditCardStatementDay,
             paymentDay: tarjetaSeleccionada?.creditCardPaymentDay, calendar: calendar)
         base = guardada.base
+        baseCargada = guardada.base
         // Sin tope: el selector ofrece la gracia que traiga lo guardado (`opcionesDeGracia`), y acotarla movería la
         // primera cuota al guardar.
         mesesDeGracia = guardada.mesesDeGracia
@@ -488,7 +496,7 @@ struct CompraEnCuotasEditorView: View {
         switch modo {
         case .previa(let previa):
             DS.Haptic.success()
-            previa.onListo(CuotasElegidas(cuotas: cuotas, tea: tea, mesesDeGracia: mesesDeGracia))
+            previa.onListo(CuotasElegidas(cuotas: cuotas, tea: tea, mesesDeGracia: mesesDeGracia, base: baseCargada))
             dismiss()
             return
         case .nueva:
