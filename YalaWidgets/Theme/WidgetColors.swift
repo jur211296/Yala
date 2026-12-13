@@ -162,6 +162,35 @@ enum WidgetColors {
     static let pinkFill = Color(hex: "D6006B")
     static let tealFill = Color(hex: "0F7A80")
 
+    // MARK: - La tarjeta viva índigo (Live Activities, propuesta B «Tarjeta índigo», 13-dic-2026, card YAL-421)
+    //
+    // La tarjeta de la pantalla bloqueada se pinta con el degradado del icono de Yala y TODO su texto va en blanco.
+    // `WidgetDesignSystemParityTests` exige 4,5:1 al blanco en el punto más claro, en claro y en oscuro. Por eso el claro
+    // arranca en el índigo de marca y no en el #7275F3 de la maqueta, con el que el blanco daba 3,78:1.
+
+    /// Arriba a la izquierda del degradado: el punto más claro.
+    static let tarjetaVivaArriba = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(Color(hex: "3A35A8")) : UIColor(Color(hex: "6063F1"))
+    })
+
+    /// Abajo a la derecha del degradado, y el tinte de fondo que iOS pinta detrás de la tarjeta.
+    static let tarjetaVivaAbajo = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(Color(hex: "211D6B")) : UIColor(Color(hex: "4E47E0"))
+    })
+
+    /// El relleno de las etiquetas sin tono, de los botones secundarios y del carril de la barra sobre el índigo. En
+    /// oscuro, el blanco al 20 % de la maqueta; en claro hunde (negro al 18 %): el blanco al 20 % dejaba su texto en 3,27:1.
+    static let tarjetaVivaRelleno = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.2) : UIColor(white: 0, alpha: 0.18)
+    })
+
+    /// La etiqueta de lo que falta («Falta el monto»…): ámbar sólido con texto marrón oscuro (9,3:1).
+    static let tarjetaVivaAviso = Color(hex: "FFC46B")
+    static let tarjetaVivaAvisoTexto = Color(hex: "3A2400")
+
+    /// Botones secundarios, etiquetas y carril en la isla, que siempre es negra (el gris de la maqueta, 15:1 al blanco).
+    static let islaRelleno = Color(hex: "26262E")
+
     /// El carril de una barra o de un aro: el primario muy tenue, para que se vea igual en claro y en oscuro.
     static let track = Color.primary.opacity(WidgetDS.Opacity.subtle)
 

@@ -145,6 +145,63 @@ struct WidgetDesignSystemParityTests {
         }
     }
 
+    // MARK: - La tarjeta viva índigo (Live Activities, propuesta B, card YAL-421)
+
+    /// Los dos alfas (oscuro, claro) de `static let <name> = Color(uiColor: UIColor { … UIColor(white: W, alpha: A) … })`.
+    private static func adaptiveWhite(_ name: String, in source: String) throws -> (dark: (white: Double, alpha: Double),
+                                                                                   light: (white: Double, alpha: Double)) {
+        let start = try #require(source.range(of: "static let \(name) = Color(uiColor: UIColor { traits in"))
+        let tail = String(source[start.upperBound...].prefix(260))
+        let regex = /\.dark \? UIColor\(white: ([\d.]+), alpha: ([\d.]+)\) : UIColor\(white: ([\d.]+), alpha: ([\d.]+)\)/
+        let match = try #require(tail.firstMatch(of: regex), "«\(name)» no es un adaptativo de dos UIColor(white:alpha:).")
+        let n = { (texto: Substring) throws -> Double in try #require(Double(texto)) }
+        return ((try n(match.1), try n(match.2)), (try n(match.3), try n(match.4)))
+    }
+
+    /// `color` (gris `white` con opacidad `alpha`) pintado sobre `fondo`, en hex.
+    private static func mezcla(white: Double, alpha: Double, sobre fondo: String) throws -> String {
+        let valor = try #require(Int(fondo, radix: 16))
+        let canales = [(valor >> 16) & 0xFF, (valor >> 8) & 0xFF, valor & 0xFF].map { canal in
+            Int((alpha * white * 255 + (1 - alpha) * Double(canal)).rounded())
+        }
+        return canales.map { String(format: "%02X", $0) }.joined()
+    }
+
+    /// La tarjeta de la pantalla bloqueada pinta TODO su texto en blanco sobre un degradado índigo. El blanco tiene que
+    /// dar 4,5:1 en el punto más claro del degradado (arriba), en claro y en oscuro, y también encima de las etiquetas y
+    /// los botones secundarios, que llevan un relleno translúcido. La maqueta traía #7275F3 arriba y daba 3,78:1: si
+    /// alguien lo «devuelve a la maqueta», esto se pone rojo.
+    @Test func laTarjetaVivaIndigoDaAAAlTextoBlanco() throws {
+        let widget = try Self.source("YalaWidgets/Theme/WidgetColors.swift")
+        let arriba = try Self.adaptiveHex("tarjetaVivaArriba", in: widget)
+        let abajo = try Self.adaptiveHex("tarjetaVivaAbajo", in: widget)
+        // Que sea un degradado, y que el de arriba sea el punto claro (el que se mide).
+        #expect(arriba.light != abajo.light && arriba.dark != abajo.dark)
+        #expect(try Self.contrast(arriba.light, "000000") > Self.contrast(abajo.light, "000000"))
+        #expect(try Self.contrast(arriba.dark, "000000") > Self.contrast(abajo.dark, "000000"))
+
+        for (modo, fondo) in [("claro arriba", arriba.light), ("claro abajo", abajo.light),
+                              ("oscuro arriba", arriba.dark), ("oscuro abajo", abajo.dark)] {
+            let ratio = try Self.contrast("FFFFFF", fondo)
+            #expect(ratio >= 4.5, "El blanco da \(ratio):1 sobre el fondo \(modo) (#\(fondo)).")
+        }
+
+        // Etiquetas sin tono y botones secundarios: relleno translúcido sobre el punto más claro.
+        let relleno = try Self.adaptiveWhite("tarjetaVivaRelleno", in: widget)
+        for (modo, capa, fondo) in [("claro", relleno.light, arriba.light), ("oscuro", relleno.dark, arriba.dark)] {
+            let mezclado = try Self.mezcla(white: capa.white, alpha: capa.alpha, sobre: fondo)
+            let ratio = try Self.contrast("FFFFFF", mezclado)
+            #expect(ratio >= 4.5, "El blanco da \(ratio):1 sobre una etiqueta en \(modo) (#\(mezclado)).")
+        }
+
+        // Lo que falta, en ámbar sólido, y el botón principal, blanco con texto índigo.
+        #expect(try Self.contrast(try Self.hex("tarjetaVivaAvisoTexto", in: widget),
+                                  try Self.hex("tarjetaVivaAviso", in: widget)) >= 4.5)
+        #expect(try Self.contrast(try Self.hex("indigoFill", in: widget), "FFFFFF") >= 4.5)
+        // En la isla (siempre negra), los botones secundarios y las etiquetas.
+        #expect(try Self.contrast("FFFFFF", try Self.hex("islaRelleno", in: widget)) >= 4.5)
+    }
+
     /// Todos los widgets de la pantalla de inicio pintan su fondo con `WidgetCardBackground`; los de la pantalla
     /// bloqueada, transparente. Un widget nuevo copiado de una rama vieja traería el gris plano de vuelta.
     @Test func todosLosWidgetsUsanElFondoConProfundidad() throws {
