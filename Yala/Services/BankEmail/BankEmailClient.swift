@@ -9,11 +9,13 @@
 //    - `POST /mail/drafts/ack`  → la app ya los creó en la Bandeja: el gateway los borra.
 //    - `POST /mail/context`     → los nombres de subcategorías y cuentas para que la lectura proponga (2.3,
 //                                 `AvisoBancoContexto`).
+//    - `POST /mail/applepay-pendiente` → el pago de Apple Pay que acaba de llegar, para que el correo del banco del mismo
+//                                 pago no avise otra vez (2.4, `ApplePayPendienteServidor`, abajo).
 //
 //  La cola es COMÚN (decisión D9 del plan de Yala web): por `/mail/drafts` llega también lo apuntado en Yala web
 //  (`source: "web"`) y lo que apuntó la IA de la persona por el conector (`source: "ai"`, `apuntar_movimiento`).
 //
-//  Las cuatro rutas pasan por `requireUserAndAttest` (`gateway/src/mail/routes.ts`, que reusa la guard de
+//  Las cinco rutas pasan por `requireUserAndAttest` (`gateway/src/mail/routes.ts`, que reusa la guard de
 //  `groups/routes.ts`): producción pasa `AttestSessionProvider.live`; el default `{ nil }` es solo para tests
 //  (`AttestWiringTests` cuenta la construcción). Sin logging de datos: logs bajo `#if DEBUG`.
 //
@@ -129,7 +131,7 @@ final class BankEmailClient {
     private let attestProvider: @MainActor () async -> String?
     private let urlSession: SyncHTTPSession
 
-    /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: las cuatro rutas exigen attest
+    /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: las cinco rutas exigen attest
     /// (`gateway/src/mail/routes.ts`, `requireUserAndAttest`). Producción pasa `AttestSessionProvider.live`.
     init(
         baseURL: URL = ProxyConfig.baseURL,
@@ -165,6 +167,31 @@ final class BankEmailClient {
         _ = try await send(method: "POST", path: "mail/context", body: body)
     }
 
+    /// Registra en el gateway el pago de Apple Pay que acaba de llegar (2.4, apple-pay-banco-sin-doble-aviso), para que
+    /// el correo del banco del mismo pago no mande su notificación. Pasa por el mismo `send`, así que lleva el attest.
+    ///
+    /// **Nunca tarda más de `limit`**, cuente lo que cuente: el token de sesión, el attest y la red. El intent de Apple Pay
+    /// tiene poco presupuesto. Vencido el límite, la petición se cancela y el resultado es `.reintentar`. Nunca lanza.
+    func registerApplePayPending(_ registro: ApplePayPendienteRegistro, limit: Duration = ApplePayPendienteServidor.limite) async -> ApplePayPendienteEnvio {
+        let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
+        let work = Task { @MainActor () -> ApplePayPendienteEnvio in
+            do {
+                let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: registro.cuerpo, timeout: seconds)
+                struct Respuesta: Decodable { let registered: Bool?; let expired: Bool? }
+                let respuesta = try self.decode(Respuesta.self, from: data)
+                return respuesta.expired == true ? .caducado : .registrado
+            } catch let BankEmailClientError.serverRejected(status) where status >= 400 {
+                return .rechazado(status: status)
+            } catch {
+                #if DEBUG
+                print("BankEmailClient: Error: \(error)")
+                #endif
+                return .reintentar
+            }
+        }
+        return await ApplePayPendienteServidor.primero(work, limit: limit, alVencer: .reintentar)
+    }
+
 
     // MARK: - Red
 
@@ -179,10 +206,11 @@ final class BankEmailClient {
         }
     }
 
-    private func send(method: String, path: String, body: [String: Any]?) async throws -> Data {
+    private func send(method: String, path: String, body: [String: Any]?, timeout: TimeInterval? = nil) async throws -> Data {
         guard let token = await tokenProvider(), !token.isEmpty else { throw BankEmailClientError.sessionExpired }
         var request = URLRequest(url: baseURL.appendingPathComponent(path))
         request.httpMethod = method
+        if let timeout { request.timeoutInterval = timeout }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let attest = await attestProvider(), !attest.isEmpty {
             request.setValue("Bearer \(attest)", forHTTPHeaderField: "X-Yala-Attest-Session")
@@ -219,6 +247,217 @@ final class BankEmailClient {
             throw BankEmailClientError.serverRejected(status: http.statusCode)
         default:
             throw BankEmailClientError.transient(status: http.statusCode)
+        }
+    }
+}
+
+// MARK: - Apple Pay y banco sin doble aviso (2.4)
+
+/// El cuerpo de `POST /mail/applepay-pendiente` (`gateway/src/mail/applepay-pendiente.ts`). Lo mínimo para que el gateway
+/// empareje el correo del banco con la regla fuerte (`gateway/src/mail/match.ts`, espejo de `InboxMatchLogic`): importe
+/// con signo, moneda (nil si el símbolo era ambiguo), comercio recortado a 40, últimos 4 de la tarjeta (nunca su nombre),
+/// la hora del pago y el huso del teléfono, que dice en qué día cayó.
+nonisolated struct ApplePayPendienteRegistro: Codable, Equatable, Sendable {
+    /// La referencia de la entrada de la cola (`NotificacionesQueSeLimpian.referenciaApplePay`).
+    let id: String
+    /// Con signo: un pago de Apple Pay es un gasto, negativo.
+    let amount: Double
+    let currency: String?
+    let merchant: String?
+    let last4: String?
+    let paidAtMs: Double
+    let utcOffsetMin: Int
+
+    static let merchantMax = 40
+
+    /// Desde lo que ya calculó el intent. La moneda solo se manda si Apple Pay la dijo sin ambigüedad (un `$` suelto
+    /// puede ser otra), igual que el aviso de unión del intent.
+    static func make(
+        referencia: String, parsed: ApplePayAmountParser.Parsed, merchant: String, card: String, savedAt: Double,
+        timeZone: TimeZone = .current
+    ) -> ApplePayPendienteRegistro {
+        let comercio = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        let paidAt = Date(timeIntervalSince1970: savedAt)
+        return ApplePayPendienteRegistro(
+            id: referencia,
+            amount: -abs(parsed.amount),
+            currency: parsed.ambiguousSymbol == nil ? parsed.currency?.uppercased() : nil,
+            merchant: comercio.isEmpty ? nil : String(comercio.prefix(merchantMax)),
+            last4: InboxMatchLogic.normalizedLast4(card),
+            paidAtMs: (savedAt * 1000).rounded(),
+            utcOffsetMin: timeZone.secondsFromGMT(for: paidAt) / 60
+        )
+    }
+
+    /// El JSON del cuerpo. Lo que falta viaja como `null`, que el gateway lee igual que ausente.
+    var cuerpo: [String: Any] {
+        [
+            "id": id,
+            "amount": amount,
+            "currency": currency ?? NSNull(),
+            "merchant": merchant ?? NSNull(),
+            "last4": last4 ?? NSNull(),
+            "paid_at": paidAtMs,
+            "utc_offset_min": utcOffsetMin,
+        ]
+    }
+}
+
+/// Cómo acabó un envío. Solo `.reintentar` deja el registro en la cola del App Group.
+enum ApplePayPendienteEnvio: Equatable, Sendable {
+    case registrado
+    /// El pago tiene más de 6 h: ya no calla nada y no hace falta mandarlo.
+    case caducado
+    /// 4xx que no es de sesión: el gateway no lo va a aceptar nunca. No se reintenta.
+    case rechazado(status: Int)
+    /// Sin red, sin attest (el teléfono bloqueado), 5xx, la migración sin aplicar o el límite vencido.
+    case reintentar
+
+    var sigueEnCola: Bool { self == .reintentar }
+}
+
+/// La cola en el App Group de lo que no se pudo registrar a la primera. Vive en el App Group y no en `.standard` porque
+/// la escribe el intent. Cada entrada vale 6 h, como en el servidor; a partir de ahí se descarta sin mandarla.
+nonisolated enum ApplePayPendienteServidorCola {
+    static let key = "applePayPendienteServidor.cola"
+    static let maximo = 20
+    static let vida: TimeInterval = 6 * 3600
+
+    static var defaults: UserDefaults? { UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier) }
+
+    /// Lo vigente, del más nuevo al más viejo.
+    static func leer(defaults: UserDefaults?, now: Date = .now) -> [ApplePayPendienteRegistro] {
+        guard let defaults, let data = defaults.data(forKey: key) else { return [] }
+        do {
+            let todos = try JSONDecoder().decode([ApplePayPendienteRegistro].self, from: data)
+            let limite = (now.timeIntervalSince1970 - vida) * 1000
+            return todos.filter { $0.paidAtMs > limite }
+        } catch {
+            #if DEBUG
+            print("ApplePayPendienteServidorCola: Error: \(error)")
+            #endif
+            return []
+        }
+    }
+
+    static func escribir(_ registros: [ApplePayPendienteRegistro], defaults: UserDefaults?) {
+        guard let defaults else { return }
+        guard !registros.isEmpty else {
+            defaults.removeObject(forKey: key)
+            return
+        }
+        do {
+            defaults.set(try JSONEncoder().encode(Array(registros.prefix(maximo))), forKey: key)
+        } catch {
+            #if DEBUG
+            print("ApplePayPendienteServidorCola: Error: \(error)")
+            #endif
+        }
+    }
+
+    static func guardar(_ registro: ApplePayPendienteRegistro, defaults: UserDefaults?, now: Date = .now) {
+        var lista = leer(defaults: defaults, now: now).filter { $0.id != registro.id }
+        lista.insert(registro, at: 0)
+        escribir(lista, defaults: defaults)
+    }
+
+    static func quitar(id: String, defaults: UserDefaults?, now: Date = .now) {
+        escribir(leer(defaults: defaults, now: now).filter { $0.id != id }, defaults: defaults)
+    }
+}
+
+/// Registrar el pago de Apple Pay en el gateway desde el intent (2.4, apple-pay-banco-sin-doble-aviso). El gateway lo
+/// usa para no mandar la notificación del correo del banco del mismo pago (`gateway/src/mail/email.ts`, paso 8).
+///
+/// **Paso 0, medido en código (12-dic)**: la sesión de la nube se lee con el teléfono bloqueado (refresh token con
+/// `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `CloudAuthKeychainStorage`), pero el `keyId` de App Attest no
+/// (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, `KeychainService`). Con el teléfono desbloqueado o con el token de
+/// attest aún en memoria se registra en el acto. Si no, el registro queda en la cola del App Group y lo manda la
+/// siguiente ejecución del intent: en ese caso el aviso del banco de ESTE pago sale como hoy, y el respaldo de la
+/// extensión `YalaNotificacionSinDuplicar` sigue cambiando su texto.
+///
+/// Sin correo del banco configurado, sin la nube o sin sesión no se registra nada: el gateway no tiene correo que
+/// callar. Cualquier fallo deja todo como hoy.
+@MainActor
+enum ApplePayPendienteServidor {
+    /// El tope de todo el registro (sesión, attest y red). El intent no espera más que esto, y la tarjeta y el aviso de
+    /// Apple Pay no esperan nada: salen antes.
+    nonisolated static let limite: Duration = .milliseconds(2500)
+
+    /// ¿Hay a quién avisar? Pura, para las pruebas. Las mismas condiciones con que la app trae la cola del correo
+    /// (`BankEmailDraftService.shouldSync`): el reenvío configurado, la nube, una sesión y ningún cierre en marcha.
+    nonisolated static func debeRegistrar(isSetUp: Bool, storageIsCloud: Bool, hasSession: Bool, wipeArmed: Bool) -> Bool {
+        isSetUp && storageIsCloud && hasSession && !wipeArmed
+    }
+
+    static func debeRegistrarAhora() -> Bool {
+        debeRegistrar(
+            isSetUp: BankEmailSetupStore.isSetUp(),
+            storageIsCloud: CloudSyncFlags.storageMode == .cloud,
+            hasSession: CloudAuthService.shared.hasSession,
+            wipeArmed: StorageModePersistence.isSignOutWipeArmed()
+        )
+    }
+
+    /// Guarda el registro en la cola (por si el proceso del intent muere a medias), lo manda y, si sobra tiempo, manda
+    /// lo que quedó de antes. Todo dentro de `limit`. Lo que no salió se queda en la cola para la próxima.
+    @discardableResult
+    static func registrar(
+        _ registro: ApplePayPendienteRegistro,
+        client: BankEmailClient,
+        defaults: UserDefaults? = ApplePayPendienteServidorCola.defaults,
+        limit: Duration = limite,
+        now: Date = .now,
+        clock: ContinuousClock = ContinuousClock()
+    ) async -> [String: ApplePayPendienteEnvio] {
+        ApplePayPendienteServidorCola.guardar(registro, defaults: defaults, now: now)
+        let deadline = clock.now.advanced(by: limit)
+        let pendientes = [registro] + ApplePayPendienteServidorCola.leer(defaults: defaults, now: now).filter { $0.id != registro.id }
+        var resultados: [String: ApplePayPendienteEnvio] = [:]
+        for item in pendientes {
+            let resto = clock.now.duration(to: deadline)
+            guard resto > .milliseconds(50) else { break }
+            let envio = await client.registerApplePayPending(item, limit: resto)
+            resultados[item.id] = envio
+            if !envio.sigueEnCola { ApplePayPendienteServidorCola.quitar(id: item.id, defaults: defaults, now: now) }
+            // Sin red o sin attest, lo de antes tampoco va a salir ahora: no gastar el resto del tiempo.
+            if envio == .reintentar { break }
+        }
+        return resultados
+    }
+
+    /// El primero que llegue: el trabajo o el límite. Con una continuación y no con un `TaskGroup`, que al cerrarse
+    /// esperaría al hijo colgado (la misma razón que `AppAttestClient`, regla «La espera al token tiene techo»).
+    static func primero<T: Sendable>(_ work: Task<T, Never>, limit: Duration, alVencer: T) async -> T {
+        let una = UnaVez()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<T, Never>) in
+            Task { @MainActor in
+                let valor = await work.value
+                if una.tomar() { continuation.resume(returning: valor) }
+            }
+            Task { @MainActor in
+                do {
+                    try await Task.sleep(for: limit)
+                } catch {
+                    #if DEBUG
+                    print("ApplePayPendienteServidor: Error: \(error)")
+                    #endif
+                }
+                if una.tomar() {
+                    work.cancel()
+                    continuation.resume(returning: alVencer)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private final class UnaVez {
+        private var tomada = false
+        func tomar() -> Bool {
+            guard !tomada else { return false }
+            tomada = true
+            return true
         }
     }
 }

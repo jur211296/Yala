@@ -184,6 +184,19 @@ struct ApplePayTransactionIntent: AppIntent {
         // Avisos que se limpian solos (2.3): el aviso dice de qué entrada de la cola sale su borrador, y la app apunta el
         // borrador al crearlo (`ApplePayDraftService`); así se retira cuando el borrador se aprueba, se rechaza o se une.
         let reference = NotificacionesQueSeLimpian.referenciaApplePay(pendingExpense.id)
+        // Apple Pay y banco sin doble aviso (2.4): el pago se registra en el gateway para que el correo del banco del
+        // mismo pago no mande su notificación (`ApplePayPendienteServidor`). Arranca aquí y corre a la vez que la tarjeta
+        // y el aviso, que no lo esperan; el intent solo lo espera al final, con su límite (2,5 s). Sin el reenvío del
+        // banco, sin la nube o sin sesión, no se registra nada.
+        let registroServidor: Task<Void, Never>? = ApplePayPendienteServidor.debeRegistrarAhora()
+            ? Task { @MainActor in
+                await ApplePayPendienteServidor.registrar(
+                    ApplePayPendienteRegistro.make(
+                        referencia: reference, parsed: parsed, merchant: merchantText, card: cardText,
+                        savedAt: pendingExpense.savedAt),
+                    client: BankEmailDraftService.makeClient())
+            }
+            : nil
         // Notificación sin duplicar (2.3): si el mismo pago ya está en la Bandeja por el correo o el aviso del banco, el
         // aviso dice que ya está unido en vez de «por revisar».
         let joined = Self.joinedNotice(
@@ -196,6 +209,7 @@ struct ApplePayTransactionIntent: AppIntent {
            await LiveActivities24ApplePay.abrirConRespaldo(
                pendiente: pendingExpense, monto: notifAmount, titulo: notifTitle,
                cuerpo: L10n.Shortcut.Notification.applePayBody, referencia: reference) {
+            await registroServidor?.value
             return .result()
         }
         await NotificationService.shared.sendNotification(
@@ -206,6 +220,7 @@ struct ApplePayTransactionIntent: AppIntent {
             userInfo: [NotificacionesQueSeLimpian.clavePendiente: reference],
             threadIdentifier: NotificacionesQueSeLimpian.identificador(referencia: reference)
         )
+        await registroServidor?.value
 
         return .result()
     }

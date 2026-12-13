@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 import type { Env } from "../src/env";
 import type { ApnsPushRequest, ApnsPushResult } from "../src/push/apns";
+import { exportPKCS8, generateKeyPair } from "jose";
 
 vi.mock("../src/groups/routes", () => ({
   requireUserAndAttest: async () => ({ sub: "11111111-2222-3333-4444-555555555555", userJWT: "jwt-test" }),
@@ -34,6 +35,8 @@ const {
   saveMailContext,
 } = await import("../src/mail/store");
 const { handleMailContext } = await import("../src/mail/routes");
+const { bankMailCollapseId, hasRecentTwinDraft } = await import("../src/mail/notify");
+const { APNS_COLLAPSE_ID_MAX_BYTES, _resetJwtCacheForTests, collapseIdHeader, sendPush } = await import("../src/push/apns");
 const { handlePushRegister, handlePushUnregister } = await import("../src/push/register");
 const { makeMailD1 } = await import("./mail.fakeD1");
 
@@ -434,5 +437,109 @@ describe("la lista y los tokens en el KV", () => {
     await rememberMailPushToken(env, "otra-cuenta", TOKEN_B, "ios-prod");
     await deleteMailData(env, SUB);
     expect([...store.keys()]).toEqual([`pushtok:otra-cuenta:${TOKEN_B}`]);
+  });
+});
+
+describe("dos avisos iguales no llegan dos veces (2.4, apple-pay-banco-sin-doble-aviso)", () => {
+  const ok: ApnsPushResult = { delivered: true, status: 200, host: "h", topic: "t" };
+
+  it("el aviso lleva un collapse-id derivado del movimiento: igual para el mismo, distinto para otro", async () => {
+    const a = await bankMailCollapseId(DRAFT);
+    expect(a).toMatch(/^bm-[0-9a-f]{32}$/);
+    expect(new TextEncoder().encode(a).length).toBeLessThanOrEqual(APNS_COLLAPSE_ID_MAX_BYTES);
+    // El mismo movimiento con el comercio escrito de otra forma (ruido, mayúsculas): el mismo id.
+    expect(await bankMailCollapseId({ ...DRAFT, merchant: "Tambo San Isidro S.A.C." })).toBe(a);
+    for (const other of [{ amount: 26 }, { merchant: "WONG" }, { date: "2026-11-28" }, { kind: "income" as const }, { currency: "USD" }]) {
+      expect(await bankMailCollapseId({ ...DRAFT, ...other })).not.toBe(a);
+    }
+    // Sin importe ni comercio legibles en la cabecera.
+    expect(a).not.toContain("25.90");
+    expect(a.toLowerCase()).not.toContain("tambo");
+  });
+
+  it("notify manda el collapse-id a cada dispositivo", async () => {
+    const { env } = makeEnv();
+    await rememberMailPushToken(env, SUB, TOKEN_A, "ios-prod");
+    const sent: ApnsPushRequest[] = [];
+    await notifyBankMailDraft(env, SUB, "d-1", DRAFT, async (_e, req) => {
+      sent.push(req);
+      return ok;
+    });
+    expect(sent[0].collapseId).toBe(await bankMailCollapseId(DRAFT));
+  });
+
+  it("el mismo token dos veces recibe un solo aviso", async () => {
+    const { env, store } = makeEnv();
+    await rememberMailPushToken(env, SUB, TOKEN_A, "ios-prod");
+    // El KV guarda por token en minúsculas, así que no debería pasar: se siembra a mano con otra caja.
+    store.set(`pushtok:${SUB}:${TOKEN_A.toUpperCase()}`, { value: "ios-prod", metadata: { platform: "ios-prod" } });
+    expect(await listMailPushTokens(env, SUB)).toHaveLength(2);
+    const send = vi.fn(async () => ok);
+    expect(await notifyBankMailDraft(env, SUB, "d-1", DRAFT, send)).toBe(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("sendPush pone la cabecera apns-collapse-id, y la omite si pasa de 64 bytes", async () => {
+    _resetJwtCacheForTests();
+    const { privateKey } = await generateKeyPair("ES256", { extractable: true });
+    const env = {
+      ENVIRONMENT: "staging",
+      APPLE_TEAM_ID: "TEAMID1234",
+      APPLE_BUNDLE_IDS: "com.jurgenschmidt.yala.dev",
+      APNS_KEY_ID: "TESTKEYID1",
+      APNS_AUTH_KEY: await exportPKCS8(privateKey),
+    } as unknown as Env;
+    const headers: Record<string, string>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        headers.push(init.headers as Record<string, string>);
+        return new Response("", { status: 200 });
+      }),
+    );
+    await sendPush(env, { deviceToken: TOKEN_A, sandbox: true, pushType: "alert", collapseId: "bm-abc" });
+    await sendPush(env, { deviceToken: TOKEN_A, sandbox: true, pushType: "alert", collapseId: "x".repeat(65) });
+    await sendPush(env, { deviceToken: TOKEN_A, sandbox: true, pushType: "alert" });
+    expect(headers[0]["apns-collapse-id"]).toBe("bm-abc");
+    expect(headers[1]["apns-collapse-id"]).toBeUndefined();
+    expect(headers[2]["apns-collapse-id"]).toBeUndefined();
+    expect(collapseIdHeader("x".repeat(64))).toEqual({ "apns-collapse-id": "x".repeat(64) });
+    _resetJwtCacheForTests();
+  });
+
+  it("el segundo correo del banco del mismo movimiento en 10 min deja su borrador y no avisa; uno distinto sí", async () => {
+    const { env, sqlite } = makeEnv();
+    const row = await getOrCreateAddress(env, SUB);
+    const to = `auto+${row.code}@yalainbox.com`;
+    const notify = vi.fn(async () => 1);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const t0 = Date.parse("2026-11-28T02:28:00Z");
+    const recibir = (id: string, at: number, over: Record<string, unknown> = {}) => {
+      const raw = new TextEncoder().encode(
+        ["From: BCP <notificaciones@notificacionesbcp.com.pe>", `Message-ID: <${id}@example.test>`, "Subject: consumo", "", "cuerpo"].join("\r\n"),
+      ).buffer as ArrayBuffer;
+      return processIncomingMail(incoming(to, raw), env, { read: async () => reading(over), context: async () => null, notify, now: () => at });
+    };
+    await recibir("uno", t0);
+    await recibir("dos", t0 + 60_000);
+    expect(notify).toHaveBeenCalledTimes(1);
+    await recibir("otro-importe", t0 + 90_000, { amount: 70 });
+    expect(notify).toHaveBeenCalledTimes(2);
+    // Pasados 10 min desde el último gemelo, el mismo movimiento vuelve a avisar.
+    await recibir("tarde", t0 + 12 * 60_000);
+    expect(notify).toHaveBeenCalledTimes(3);
+    expect((sqlite.prepare("SELECT COUNT(*) AS n FROM mail_drafts").get() as { n: number }).n).toBe(4);
+  });
+
+  it("lo de Yala web o la IA en la cola no cuenta como gemelo", async () => {
+    const { env, sqlite } = makeEnv();
+    const now = Date.now();
+    sqlite
+      .prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
+      .run("web-1", SUB, now, JSON.stringify({ ...DRAFT, source: "web" }));
+    sqlite
+      .prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
+      .run("d-2", SUB, now, JSON.stringify(DRAFT));
+    expect(await hasRecentTwinDraft(env, SUB, "d-2", DRAFT, now)).toBe(false);
   });
 });

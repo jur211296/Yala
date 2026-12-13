@@ -14,9 +14,13 @@ export function mailMigrationSql(file: string): string {
   return readFileSync(fileURLToPath(new URL(`../migrations/${file}`, import.meta.url)), "utf8");
 }
 
-export function makeMailD1(extraSql: string[] = []): { db: D1Database; sqlite: DatabaseSync } {
+/**
+ * `extraMigrations`: migraciones del correo que no todos los tests quieren. Sin `0009_applepay_pendiente.sql` la base es
+ * la de un D1 donde esa migración aún no se aplicó, que es justo lo que los tests de siempre deben seguir viendo.
+ */
+export function makeMailD1(extraSql: string[] = [], extraMigrations: string[] = []): { db: D1Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(":memory:");
-  for (const file of ["0003_mail_forwarding.sql", "0006_mail_gmail_link.sql"]) {
+  for (const file of ["0003_mail_forwarding.sql", "0006_mail_gmail_link.sql", ...extraMigrations]) {
     sqlite.exec(mailMigrationSql(file));
   }
   sqlite.exec(

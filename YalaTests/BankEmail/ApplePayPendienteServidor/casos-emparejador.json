@@ -1,0 +1,292 @@
+{
+  "_fuente": "Tabla compartida del emparejador fuerte Apple Pay ↔ correo del banco. La corren gateway/test/applepay-pendiente.test.ts (contra gateway/src/mail/match.ts) y YalaTests/BankEmail/ApplePayPendienteServidor/ApplePayPendienteEmparejadorTests.swift (contra Yala/App/Logic/InboxMatchLogic.swift). Un caso nuevo va aquí, no en una sola de las dos.",
+  "base": {
+    "pago": {
+      "amount": -954.0,
+      "currency": "PEN",
+      "merchant": "El Pv Miraflores",
+      "last4": null,
+      "paidAt": "2026-12-12T13:05:00Z",
+      "utcOffsetMin": -300
+    },
+    "correo": {
+      "kind": "expense",
+      "amount": 954.0,
+      "currency": "PEN",
+      "merchant": "EL PV MIRAFLORES",
+      "last4": "9523",
+      "date": "2026-12-12",
+      "receivedAt": "2026-12-12T13:06:00Z"
+    }
+  },
+  "casos": [
+    {
+      "nombre": "El caso de Jürgen (12-dic): S/ 954.00 en El PV Miraflores, correo del BCP un minuto después",
+      "pago": {},
+      "correo": {},
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Un céntimo de diferencia todavía casa",
+      "pago": {},
+      "correo": {
+        "amount": 954.01
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Dos céntimos de diferencia ya no",
+      "pago": {},
+      "correo": {
+        "amount": 954.02
+      },
+      "casa": false,
+      "motivo": "importe"
+    },
+    {
+      "nombre": "Otro importe",
+      "pago": {},
+      "correo": {
+        "amount": 95.4
+      },
+      "casa": false,
+      "motivo": "importe"
+    },
+    {
+      "nombre": "Otra moneda",
+      "pago": {},
+      "correo": {
+        "currency": "USD"
+      },
+      "casa": false,
+      "motivo": "moneda"
+    },
+    {
+      "nombre": "Moneda ambigua en Apple Pay (un $ suelto): no casa solo",
+      "pago": {
+        "currency": null
+      },
+      "correo": {},
+      "casa": false,
+      "motivo": "moneda"
+    },
+    {
+      "nombre": "El correo no dice la moneda",
+      "pago": {},
+      "correo": {
+        "currency": null
+      },
+      "casa": false,
+      "motivo": "moneda"
+    },
+    {
+      "nombre": "Un correo de ingreso nunca casa con un pago",
+      "pago": {},
+      "correo": {
+        "kind": "income"
+      },
+      "casa": false,
+      "motivo": "tipo"
+    },
+    {
+      "nombre": "Un correo que no dice si es gasto o ingreso no casa",
+      "pago": {},
+      "correo": {
+        "kind": null
+      },
+      "casa": false,
+      "motivo": "tipo"
+    },
+    {
+      "nombre": "Un reembolso de Apple Pay (importe positivo) no casa con un gasto",
+      "pago": {
+        "amount": 954.0
+      },
+      "correo": {},
+      "casa": false,
+      "motivo": "tipo"
+    },
+    {
+      "nombre": "Otro comercio",
+      "pago": {},
+      "correo": {
+        "merchant": "TAMBO SAN ISIDRO"
+      },
+      "casa": false,
+      "motivo": "comercio"
+    },
+    {
+      "nombre": "Comercio vacío en el correo no resta",
+      "pago": {},
+      "correo": {
+        "merchant": null
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Comercio vacío en Apple Pay no resta",
+      "pago": {
+        "merchant": null
+      },
+      "correo": {},
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Comercio solo con palabras de ruido no resta",
+      "pago": {},
+      "correo": {
+        "merchant": "COMPRA POS LIMA PERU"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Palabra de 4+ letras contenida: Wong en WONGSUPERMERCADO",
+      "pago": {
+        "merchant": "Wong"
+      },
+      "correo": {
+        "merchant": "WONGSUPERMERCADO"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Uber en DLC*UBER RIDES",
+      "pago": {
+        "merchant": "Uber"
+      },
+      "correo": {
+        "merchant": "DLC*UBER RIDES"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Acentos y mayúsculas no importan",
+      "pago": {
+        "merchant": "Panadería Ñuñoa"
+      },
+      "correo": {
+        "merchant": "PANADERIA NUNOA"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Palabra de 3 letras contenida no basta",
+      "pago": {
+        "merchant": "Pez"
+      },
+      "correo": {
+        "merchant": "PEZCADERIA"
+      },
+      "casa": false,
+      "motivo": "comercio"
+    },
+    {
+      "nombre": "Últimos 4 iguales casan",
+      "pago": {
+        "last4": "•••• 9523"
+      },
+      "correo": {},
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Últimos 4 contradichos no casan",
+      "pago": {
+        "last4": "1234"
+      },
+      "correo": {},
+      "casa": false,
+      "motivo": "tarjeta"
+    },
+    {
+      "nombre": "Sin últimos 4 en el correo no resta",
+      "pago": {
+        "last4": "1234"
+      },
+      "correo": {
+        "last4": null
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "El correo fecha el cargo al día siguiente",
+      "pago": {},
+      "correo": {
+        "date": "2026-12-13"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Dos días después ya no",
+      "pago": {},
+      "correo": {
+        "date": "2026-12-14"
+      },
+      "casa": false,
+      "motivo": "tiempo"
+    },
+    {
+      "nombre": "El correo nunca fecha antes del pago",
+      "pago": {},
+      "correo": {
+        "date": "2026-12-11"
+      },
+      "casa": false,
+      "motivo": "tiempo"
+    },
+    {
+      "nombre": "Pago a las 23:30 de Lima (04:30 UTC del día siguiente): el correo del mismo día de Lima casa",
+      "pago": {
+        "paidAt": "2026-12-12T04:30:00Z"
+      },
+      "correo": {
+        "date": "2026-12-11",
+        "receivedAt": "2026-12-12T04:31:00Z"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Pago a las 23:30 de Lima: dos días de Lima después no casa, aunque en UTC fuera uno",
+      "pago": {
+        "paidAt": "2026-12-12T04:30:00Z"
+      },
+      "correo": {
+        "date": "2026-12-13",
+        "receivedAt": "2026-12-12T04:31:00Z"
+      },
+      "casa": false,
+      "motivo": "tiempo"
+    },
+    {
+      "nombre": "Sin fecha en el correo: llegó 5 h después, casa",
+      "pago": {},
+      "correo": {
+        "date": null,
+        "receivedAt": "2026-12-12T18:05:00Z"
+      },
+      "casa": true,
+      "motivo": null
+    },
+    {
+      "nombre": "Sin fecha en el correo: llegó 7 h después, no casa",
+      "pago": {},
+      "correo": {
+        "date": null,
+        "receivedAt": "2026-12-12T20:05:00Z"
+      },
+      "casa": false,
+      "motivo": "tiempo"
+    }
+  ]
+}
