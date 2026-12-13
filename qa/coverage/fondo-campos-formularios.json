@@ -1,0 +1,11 @@
+{
+  "area": "fondo-campos-formularios",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/FondoFilaFormulario.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Cuotas24UITests,YalaUITests/PrestamosPersonasUITests | unit:YalaTests/FondoCamposFormularios/FondoCamposFormulariosWiringTests — 2026-12-12 (card YAL-404, opción A de Jürgen): YalaFormSection / .yalaFondoFila() pinta theme.card como fondo de fila de un Form; el scan exige la pieza en todo Form de Yala/App/Views con campos (exclusiones: las dos hojas de configuración del Panel). Capturas antes y después en capturas/2026-12-12-fondo-campos-opcion-a/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-12"
+}

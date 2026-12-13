@@ -38,7 +38,7 @@ struct MetaEditorView: View {
                 if esNueva, !cuentasElegidas.isEmpty { inicialSection }
                 mensualSection
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -63,7 +63,7 @@ struct MetaEditorView: View {
     // MARK: - Secciones
 
     private var metaSection: some View {
-        Section {
+        YalaFormSection {
             TextField(Metas24Text.editorName, text: $nombre, prompt: Text(Metas24Text.editorNamePlaceholder))
                 .accessibilityIdentifier("metas_editor_name")
             TextField(Metas24Text.editorTarget, text: $objetivoTexto, prompt: Text(Metas24Text.editorTarget))
@@ -79,7 +79,7 @@ struct MetaEditorView: View {
     }
 
     private var cuentasSection: some View {
-        Section {
+        YalaFormSection {
             ForEach(lectura?.cuentas ?? [], id: \.shortcutID) { cuenta in
                 Button { alternar(cuenta.shortcutID) } label: {
                     HStack {
@@ -107,7 +107,7 @@ struct MetaEditorView: View {
     }
 
     private var inicialSection: some View {
-        Section {
+        YalaFormSection {
             ForEach($iniciales) { $item in
                 let id = item.id
                 if let cuenta = lectura?.cuenta(id) {
@@ -132,7 +132,7 @@ struct MetaEditorView: View {
     }
 
     private var mensualSection: some View {
-        Section {
+        YalaFormSection {
             TextField(Metas24Text.editorMonthly, text: $mensualTexto, prompt: Text(Metas24Text.editorMonthly))
                 .amountKeyboard()
                 .accessibilityIdentifier("metas_editor_monthly")

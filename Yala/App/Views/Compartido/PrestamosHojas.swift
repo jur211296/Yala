@@ -35,19 +35,19 @@ struct PrestamoAltaSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(PrestamosTexto.cuanto) {
+                YalaFormSection(PrestamosTexto.cuanto) {
                     TextField(PrestamosTexto.cuanto, text: $montoTexto, prompt: Text(verbatim: "0.00"))
                         .amountKeyboard()
                         .focused($montoEnFoco)
                         .font(DS.Typography.title2)
                         .accessibilityIdentifier("prestamo_alta_monto")
                 }
-                Section {
+                YalaFormSection {
                     PrestamoCuentaFila(titulo: sentido == .lePreste ? PrestamosTexto.desde : PrestamosTexto.entraA,
                                        cuenta: cuenta) { eligeCuenta = true }
                     DatePicker(PrestamosTexto.fecha, selection: $fecha, displayedComponents: [.date])
                 }
-                Section {
+                YalaFormSection {
                     Toggle(PrestamosTexto.paraCuando, isOn: $conFechaAcordada.animation())
                         .accessibilityIdentifier("prestamo_alta_para_cuando")
                     if conFechaAcordada {
@@ -62,14 +62,14 @@ struct PrestamoAltaSheet: View {
                 } footer: {
                     Text(PrestamosTexto.opcional)
                 }
-                Section {
+                YalaFormSection {
                     TextField(PrestamosTexto.nota, text: $nota)
                         .accessibilityIdentifier("prestamo_alta_nota")
                 } footer: {
                     Text(PrestamosTexto.explicaAlta(sentido, persona: persona))
                 }
                 if let error {
-                    Section { Text(error).foregroundStyle(DS.Semantic.errorForeground) }
+                    YalaFormSection { Text(error).foregroundStyle(DS.Semantic.errorForeground) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -136,7 +136,7 @@ struct PrestamoAbonoSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                YalaFormSection {
                     Text(PrestamosTexto.debe(
                         deEl: deEl, pendiente: dinero(prestamo.pendienteCentimos), total: dinero(prestamo.montoCentimos)))
                         .font(DS.Typography.subheadline)
@@ -153,14 +153,14 @@ struct PrestamoAbonoSheet: View {
                             .accessibilityIdentifier("prestamo_abono_monto")
                     }
                 }
-                Section {
+                YalaFormSection {
                     PrestamoCuentaFila(titulo: deEl ? PrestamosTexto.entraA : PrestamosTexto.saleDe, cuenta: cuenta) {
                         eligeCuenta = true
                     }
                     DatePicker(PrestamosTexto.fecha, selection: $fecha, in: prestamo.fecha..., displayedComponents: [.date])
                 }
                 if let centimos = montoCentimos {
-                    Section {
+                    YalaFormSection {
                         Text(PrestamosTexto.despues(dinero(prestamo.pendienteCentimos - centimos)))
                             .font(DS.Typography.subheadline)
                             .accessibilityIdentifier("prestamo_abono_despues")
@@ -171,7 +171,7 @@ struct PrestamoAbonoSheet: View {
                     }
                 }
                 if let error {
-                    Section { Text(error).foregroundStyle(DS.Semantic.errorForeground) }
+                    YalaFormSection { Text(error).foregroundStyle(DS.Semantic.errorForeground) }
                 }
             }
             .scrollContentBackground(.hidden)
