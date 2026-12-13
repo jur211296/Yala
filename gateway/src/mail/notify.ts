@@ -15,6 +15,7 @@
 import type { Env } from "../env";
 import { serverCanary } from "../serverCanary";
 import { sendPush, type ApnsPushRequest, type ApnsPushResult } from "../push/apns";
+import { merchantTokens } from "./match";
 import { forgetMailPushToken, listMailPushTokens, type DraftPayload } from "./store";
 
 /** Las `loc-key` que emite este módulo y cuántos `loc-args` lleva cada una: contrato con los `.lproj` de la app. */
@@ -111,6 +112,71 @@ export function bankMailPushPayload(draftId: string, payload: DraftPayload): Rec
 export type PushSender = (env: Env, req: ApnsPushRequest) => Promise<ApnsPushResult>;
 
 /**
+ * Lo que identifica a un movimiento para juntar avisos (2.4, apple-pay-banco-sin-doble-aviso): tipo, importe, moneda,
+ * comercio normalizado (las palabras de `match.ts`) y día. Dos correos del mismo pago dan la misma huella.
+ */
+export function bankMailMovementKey(payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant" | "date">): string {
+  return [
+    payload.kind ?? "",
+    Math.abs(payload.amount).toFixed(2),
+    payload.currency?.toUpperCase() ?? "",
+    merchantTokens(payload.merchant).join(" "),
+    payload.date ?? "",
+  ].join("|");
+}
+
+/**
+ * `apns-collapse-id` del aviso: `bm-` + 32 hex del SHA-256 de la huella (35 bytes, por debajo de los 64 de APNs). Sin
+ * datos legibles: el importe y el comercio no viajan en la cabecera.
+ */
+export async function bankMailCollapseId(payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant" | "date">): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bankMailMovementKey(payload)));
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `bm-${hex.slice(0, 32)}`;
+}
+
+/** Ventana en que un segundo correo del mismo movimiento ya no avisa: los bancos mandan el duplicado en segundos. */
+export const BANK_MAIL_TWIN_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * ¿Hay otro borrador de la cuenta, de los últimos 10 min, con la misma huella? Entonces este correo es el segundo aviso
+ * del mismo pago (el banco mandó dos correos) y no vuelve a avisar, tanto si el primero avisó como si se calló por
+ * Apple Pay. El borrador sí queda en la cola. Precio aceptado: dos compras idénticas en el mismo comercio en 10 min
+ * avisan una vez (las dos llegan a la Bandeja). Nunca lanza: ante un error, avisa.
+ */
+export async function hasRecentTwinDraft(
+  env: Env,
+  userId: string,
+  draftId: string,
+  payload: DraftPayload,
+  now = Date.now(),
+): Promise<boolean> {
+  try {
+    const key = bankMailMovementKey(payload);
+    const res = await env.DB.prepare(
+      "SELECT id, payload FROM mail_drafts WHERE user_id = ? AND id != ? AND created_at >= ? ORDER BY created_at DESC LIMIT 20",
+    )
+      .bind(userId, draftId, now - BANK_MAIL_TWIN_WINDOW_MS)
+      .all<{ id: string; payload: string }>();
+    for (const row of res.results ?? []) {
+      let other: DraftPayload;
+      try {
+        other = JSON.parse(row.payload) as DraftPayload;
+      } catch {
+        continue;
+      }
+      // Lo de Yala web y lo de la IA viajan por la misma cola: solo cuenta otro correo del banco.
+      if ((other as { source?: string }).source) continue;
+      if (typeof other.amount !== "number") continue;
+      if (bankMailMovementKey(other) === key) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Manda el aviso a los dispositivos de la cuenta. Nunca lanza: un aviso que no sale no puede tumbar la lectura, que ya
  * dejó el movimiento en la cola (la app lo trae al abrir, como antes). Devuelve cuántos salieron.
  */
@@ -136,12 +202,28 @@ export async function notifyBankMailDraft(
     serverCanary(env, "bankMailNoTokens");
     return 0;
   }
+  // El mismo token dos veces daría dos avisos en el mismo teléfono. En el KV la clave ya es el token en minúsculas, así
+  // que no debería pasar; se desduplica igual por valor, por si alguna vez llega por otra vía.
+  const seen = new Set<string>();
+  tokens = tokens.filter((t) => {
+    const k = t.deviceToken.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
   const body = bankMailPushPayload(draftId, payload);
+  const collapseId = await bankMailCollapseId(payload);
   let delivered = 0;
   for (const t of tokens) {
     let result: ApnsPushResult;
     try {
-      result = await send(env, { deviceToken: t.deviceToken, sandbox: t.platform === "ios-sandbox", pushType: "alert", payload: body });
+      result = await send(env, {
+        deviceToken: t.deviceToken,
+        sandbox: t.platform === "ios-sandbox",
+        pushType: "alert",
+        payload: body,
+        collapseId,
+      });
     } catch {
       continue;
     }

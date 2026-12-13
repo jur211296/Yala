@@ -3,7 +3,9 @@ import { recordUsage, usageRecord, usageSink, type AIUsageSink } from "../ai/usa
 import { codeFromRecipient, mailConfig } from "./address";
 import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmation } from "./gmail";
 import { parseMail, textForModel, type ParsedMail } from "./mime";
-import { notifyBankMailDraft } from "./notify";
+import { confirmarPagoApplePay } from "./applepay-pendiente";
+import type { MovimientoCorreo } from "./match";
+import { hasRecentTwinDraft, notifyBankMailDraft } from "./notify";
 import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
 import {
   countReceived,
@@ -31,6 +33,9 @@ import {
  *      y cuenta en la misma llamada. El borrador y su «visto» se guardan en una sola transacción (`insertDraftOnce`):
  *      con D1 saturada nunca queda un aviso visto sin borrador, y la reentrega lo crea. Lo que no es un movimiento
  *      deja su «visto» solo, para no volver a leerlo.
+ *   8. Sin doble aviso (2.4): si el movimiento es el mismo pago que el teléfono ya registró por Apple Pay
+ *      (`applepay-pendiente.ts`, regla fuerte de `match.ts`), o el segundo correo del banco del mismo movimiento en 10 min
+ *      (`hasRecentTwinDraft`), el borrador queda en la cola igual pero el aviso no sale. Cualquier error: avisa.
  *
  * Gratis y sin cupo para todos desde el 2026-11-29 (decisión de Jürgen): ni Pro ni cupo de prueba deciden si se lee.
  * Los frenos que quedan son los de arriba: dirección, tamaño, techo diario y duplicado. Hasta ese día había un cupo de
@@ -65,6 +70,10 @@ export interface MailDeps {
   context?: (env: Env, userId: string) => Promise<MailContext | null>;
   /** El aviso al iPhone (2.3); por defecto el de `notify.ts`. Nunca lanza. */
   notify?: (env: Env, userId: string, draftId: string, payload: DraftPayload) => Promise<number>;
+  /** ¿Es el mismo pago que uno de Apple Pay ya registrado? Devuelve su id (y lo confirma) o null. Nunca lanza. */
+  applePay?: (env: Env, userId: string, mov: MovimientoCorreo, now: number) => Promise<string | null>;
+  /** ¿Es el segundo correo del mismo movimiento? Nunca lanza. */
+  twin?: (env: Env, userId: string, draftId: string, payload: DraftPayload, now: number) => Promise<boolean>;
   now?: () => number;
   /** Registro de uso de S1 (`ai/usage.ts`); por defecto el de `env`. */
   usage?: AIUsageSink;
@@ -160,6 +169,26 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   const draftId = await insertDraftOnce(env, address.user_id, hash, payload, now);
   // Otro reparto del mismo aviso guardó el suyo mientras este se leía: no hay segundo borrador ni segundo aviso.
   if (draftId === null) return "duplicate";
+  // Sin doble aviso (2.4): el borrador ya está en la cola —la Bandeja lo une al de Apple Pay al abrir—, pero si Yala ya
+  // avisó de este pago por Apple Pay, o este es el segundo correo del mismo movimiento, el aviso no sale. Sin datos en
+  // el log: solo por qué se calló.
+  const mov: MovimientoCorreo = {
+    kind: payload.kind,
+    amount: payload.amount,
+    currency: payload.currency,
+    merchant: payload.merchant,
+    last4: payload.account_last4,
+    date: payload.date,
+    receivedAt: now,
+  };
+  if (await (deps.applePay ?? confirmarPagoApplePay)(env, address.user_id, mov, now)) {
+    console.log("[mail] aviso=callado motivo=applepay");
+    return "draft";
+  }
+  if (await (deps.twin ?? hasRecentTwinDraft)(env, address.user_id, draftId, payload, now)) {
+    console.log("[mail] aviso=callado motivo=gemelo");
+    return "draft";
+  }
   // El aviso va DESPUÉS de dejar el movimiento en la cola: si la app abre por él, ya lo encuentra.
   await (deps.notify ?? notifyBankMailDraft)(env, address.user_id, draftId, payload);
   return "draft";

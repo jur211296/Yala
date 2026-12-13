@@ -27,6 +27,7 @@ import { sentryOptions } from "./sentry";
 import { handlePushRegister, handlePushUnregister } from "./push/register";
 import { handleMailAddress, handleMailContext, handleMailDrafts, handleMailDraftsAck } from "./mail/routes";
 import { handleEmail } from "./mail/email";
+import { handleApplePayPendiente } from "./mail/applepay-pendiente";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
 
@@ -115,6 +116,8 @@ app.post("/mail/address", handleMailAddress);
 app.get("/mail/drafts", handleMailDrafts);
 app.post("/mail/drafts/ack", handleMailDraftsAck);
 app.post("/mail/context", handleMailContext);
+// Apple Pay y banco sin doble aviso (2.4): el intent registra el pago y el correo del mismo pago no avisa otra vez.
+app.post("/mail/applepay-pendiente", handleApplePayPendiente);
 
 // --- Comercios en común (2.3): aporte semanal anónimo «comercio → tipo» y la lista común (src/comercios-comun/) ---
 app.post("/comercios-comun/aportes", handleComerciosAportes);

@@ -33,6 +33,22 @@ export interface ApnsPushRequest {
    * accionable y encima llega descolocado.
    */
   expirationSeconds?: number;
+  /**
+   * `apns-collapse-id` (2.4, apple-pay-banco-sin-doble-aviso): dos avisos con el mismo id en un mismo teléfono se
+   * enseñan como UNO, el último reemplaza al anterior. APNs lo acota a 64 bytes: uno más largo no se manda (la cabecera
+   * se omite y el aviso sale igual, sin juntarse).
+   */
+  collapseId?: string;
+}
+
+/** Tope de APNs para `apns-collapse-id`. */
+export const APNS_COLLAPSE_ID_MAX_BYTES = 64;
+
+/** La cabecera solo si cabe: un id de más de 64 bytes haría que APNs rechazara el aviso entero. */
+export function collapseIdHeader(collapseId: string | undefined): Record<string, string> {
+  if (!collapseId) return {};
+  if (new TextEncoder().encode(collapseId).length > APNS_COLLAPSE_ID_MAX_BYTES) return {};
+  return { "apns-collapse-id": collapseId };
 }
 
 export interface ApnsPushResult {
@@ -125,6 +141,7 @@ export async function sendPush(env: Env, req: ApnsPushRequest): Promise<ApnsPush
         // cobertura — que es justo cuando más falta hace que APNs la guarde.
         "apns-expiration": String(apnsExpiration(pushType, req.expirationSeconds)),
         "content-type": "application/json",
+        ...collapseIdHeader(req.collapseId),
       },
       body: JSON.stringify(req.payload ?? defaultPayload()),
     });
