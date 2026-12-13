@@ -45,31 +45,42 @@ enum LiveActivities24Gestor {
         return LiveActivities24Logica.vidaSinUsar
     }
 
-    /// Abre una tarjeta. `nil` si iOS no la deja (apagadas, demasiadas, la app en segundo plano sin permiso).
+    /// Abre una tarjeta. `nil` si iOS no la deja (apagadas, demasiadas, la app en segundo plano sin permiso). Con
+    /// `push`, pide token para que el servidor la cambie (pieza 2b); si iOS no lo da, se abre sin él.
     @discardableResult
-    static func abrir<A: ActivityAttributes>(_ atributos: A, estado: TarjetaVivaEstado, ahora: Date = .now)
+    static func abrir<A: ActivityAttributes>(_ atributos: A, estado: TarjetaVivaEstado, ahora: Date = .now,
+                                             push: Bool = false)
         -> Activity<A>? where A.ContentState == TarjetaVivaEstado
     {
         guard habilitadas else { return nil }
         let contenido = ActivityContent(
             state: estado, staleDate: ahora.addingTimeInterval(vidaSinUsar), relevanceScore: 50)
         do {
-            return try Activity.request(attributes: atributos, content: contenido, pushType: nil)
+            return try Activity.request(attributes: atributos, content: contenido, pushType: push ? .token : nil)
         } catch {
             #if DEBUG
             print("LiveActivities24Gestor: Error abriendo la tarjeta: \(error)")
             #endif
-            return nil
+            return push ? abrir(atributos, estado: estado, ahora: ahora) : nil
         }
     }
 
     /// Abre la tarjeta de Apple Pay y la da por terminada en el acto, con su retiro a los 5 minutos: así iOS la quita
     /// sola a su hora aunque la app esté suspendida. Sigue en la pantalla bloqueada con sus botones hasta entonces.
-    static func abrirConRetiro(_ atributos: TarjetaApplePayAtributos, estado: TarjetaVivaEstado,
-                               ahora: Date = .now) async -> Activity<TarjetaApplePayAtributos>? {
-        guard let actividad = abrir(atributos, estado: estado, ahora: ahora) else { return nil }
+    ///
+    /// Con `cierrePorServidor` (pieza 2b, `LiveActivities24PushToken`) se abre con token y se le pregunta al servidor: si
+    /// contesta que la cierra él, se queda viva (vuelve la isla) y no se termina aquí. Con cualquier otra respuesta, como
+    /// siempre. Si mientras tanto un botón ya la cambió o la terminó, se respeta lo que enseña.
+    static func abrirConRetiro(_ atributos: TarjetaApplePayAtributos, estado: TarjetaVivaEstado, ahora: Date = .now,
+                               cierrePorServidor: ((Activity<TarjetaApplePayAtributos>) async -> Bool)? = nil)
+        async -> Activity<TarjetaApplePayAtributos>? {
+        guard let actividad = abrir(atributos, estado: estado, ahora: ahora, push: cierrePorServidor != nil)
+        else { return nil }
+        if let cierrePorServidor, await cierrePorServidor(actividad) { return actividad }
+        guard actividad.activityState != .ended, actividad.activityState != .dismissed else { return actividad }
         let retiro = ahora.addingTimeInterval(vidaSinUsar)
-        await actividad.end(ActivityContent(state: estado, staleDate: retiro), dismissalPolicy: .after(retiro))
+        await actividad.end(ActivityContent(state: actividad.content.state, staleDate: retiro),
+                            dismissalPolicy: .after(retiro))
         return actividad
     }
 

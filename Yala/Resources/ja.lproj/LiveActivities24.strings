@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "保存しました";
 "liveActivities24.applePay.devuelto.titulo" = "受信箱に戻しました";
 "liveActivities24.applePay.devuelto.detalle" = "そこで確認できます";
+"liveActivities24.applePay.confirmado.titulo" = "銀行が確認しました";
 "liveActivities24.pago.venceHoy" = "今日が期日";
 "liveActivities24.pago.venceHoyDesde" = "今日が期日 · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "口座なし";

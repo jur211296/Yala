@@ -67,6 +67,10 @@ WEB_GROUPS_READER = "on"
 # Yala web, lote 3 (opción A de Jürgen, 14-nov): la entrada interna `WebGroupsWriter` (src/web/groupsWriter.ts) que
 # añade gastos y pagos e invita desde la web, con el rol `yala_web` (web3_02). En producción desde el 16-nov.
 WEB_GROUPS_WRITER = "on"
+# Live Activity de Apple Pay por push (2.4, pieza 2b, src/mail/liveactivity.ts): con "on", la tarjeta pasa a «el banco lo
+# confirmó» cuando llega el correo del mismo pago y el cron de abajo la cierra a los 5 min. Se enciende JUNTO con el cron
+# (los dos van en el mismo deploy): con "off" la app retira la tarjeta sola y el cron no toca D1.
+LIVEACTIVITY_PUSH = "off"
 # Forzado de actualización (min-version): build por debajo del cual el cliente bloquea. 0 = desactivado.
 # STAGING también en 0 a propósito: un valor > 0 BLOQUEARÍA la app de dogfooding/QA (≠ percents, que
 # encienden superficie). Se sube conscientemente al probar el flujo end-to-end.
@@ -101,6 +105,11 @@ dataset = "yala_metrics_staging"
 [[analytics_engine_datasets]]
 binding = "AI_USAGE"
 dataset = "yala_ai_usage_staging"
+
+# Cron de cada minuto (2.4, pieza 2b): cierra por push las tarjetas de Apple Pay vencidas (`scheduled` en src/index.ts).
+# No hace nada mientras `LIVEACTIVITY_PUSH` siga en "off".
+[triggers]
+crons = ["* * * * *"]
 
 [[migrations]]
 tag = "v1"
@@ -221,6 +230,12 @@ MAIL_ADDRESS_DOMAIN = "yalainbox.com"
 # el resto sigue. El kill-switch de Grupos (GROUPS_BACKEND_ROLLOUT_PERCENT) también las corta.
 WEB_GROUPS_READER = "on"
 WEB_GROUPS_WRITER = "on"
+# Live Activity de Apple Pay por push (2.4, pieza 2b; ver la nota de staging). Se enciende junto con el cron de abajo.
+LIVEACTIVITY_PUSH = "off"
+
+# Cron de cada minuto (2.4, pieza 2b): cierra las tarjetas de Apple Pay vencidas. No hace nada con LIVEACTIVITY_PUSH="off".
+[env.production.triggers]
+crons = ["* * * * *"]
 
 [[env.production.d1_databases]]
 binding = "DB"

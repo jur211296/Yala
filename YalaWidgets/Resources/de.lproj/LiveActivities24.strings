@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "Gesichert";
 "liveActivities24.applePay.devuelto.titulo" = "Zurück im Posteingang";
 "liveActivities24.applePay.devuelto.detalle" = "Dort kannst du sie prüfen";
+"liveActivities24.applePay.confirmado.titulo" = "Deine Bank hat sie bestätigt";
 "liveActivities24.pago.venceHoy" = "Heute fällig";
 "liveActivities24.pago.venceHoyDesde" = "Heute fällig · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "Kein Konto";

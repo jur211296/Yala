@@ -28,6 +28,7 @@ import { handlePushRegister, handlePushUnregister } from "./push/register";
 import { handleMailAddress, handleMailContext, handleMailDrafts, handleMailDraftsAck } from "./mail/routes";
 import { handleEmail } from "./mail/email";
 import { handleApplePayPendiente } from "./mail/applepay-pendiente";
+import { cerrarTarjetasVencidas } from "./mail/liveactivity";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
 
@@ -157,8 +158,14 @@ app.onError((err, c) => {
 //
 // `email`: Email Routing entrega aquí lo que llega a `auto+<code>@yalainbox.com` (src/mail/email.ts). Va colgado de la misma
 // instancia para que `withSentry` lo instrumente y los tests sigan usando `app.request`.
+//
+// `scheduled` (2.4, pieza 2b): el cron de cada minuto de `wrangler.toml` cierra por push las tarjetas de Apple Pay que
+// vencieron sin que nadie las tocara (src/mail/liveactivity.ts). Con `LIVEACTIVITY_PUSH` apagado no hace nada.
 const worker = Object.assign(app, {
   email: (message: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext) => handleEmail(message, env),
+  scheduled: (controller: ScheduledController, env: Env, ctx: ExecutionContext) => {
+    ctx.waitUntil(cerrarTarjetasVencidas(env, controller.scheduledTime));
+  },
 });
 export default Sentry.withSentry((env: Env) => sentryOptions(env), worker);
 export { RateLimiter } from "./rate_limiter";

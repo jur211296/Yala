@@ -192,6 +192,26 @@ final class BankEmailClient {
         return await ApplePayPendienteServidor.primero(work, limit: limit, alVencer: .reintentar)
     }
 
+    /// Pieza 2b (YAL-408): manda al gateway el token de la Live Activity de Apple Pay con sus dos estados y su
+    /// vencimiento, en el mismo registro de la 2a (`cuerpo` de `LiveActivities24PushToken.cuerpo`). Devuelve si el
+    /// servidor cerrará la tarjeta por push (`cierre_por_push`); ausente, un error o el límite vencido son `false`, y la
+    /// app la termina como siempre. Mismo `send` (attest) y mismo límite que el registro. Nunca lanza.
+    func registerLiveActivityToken(_ cuerpo: [String: Any], limit: Duration = ApplePayPendienteServidor.limite) async -> Bool {
+        let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
+        let work = Task { @MainActor () -> Bool in
+            do {
+                let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: cuerpo, timeout: seconds)
+                struct Respuesta: Decodable { let cierre_por_push: Bool? }
+                return try self.decode(Respuesta.self, from: data).cierre_por_push == true
+            } catch {
+                #if DEBUG
+                print("BankEmailClient: Error: \(error)")
+                #endif
+                return false
+            }
+        }
+        return await ApplePayPendienteServidor.primero(work, limit: limit, alVencer: false)
+    }
 
     // MARK: - Red
 

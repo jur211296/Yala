@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "Salvo";
 "liveActivities24.applePay.devuelto.titulo" = "Voltou para a Caixa de Entrada";
 "liveActivities24.applePay.devuelto.detalle" = "Está lá para você revisar";
+"liveActivities24.applePay.confirmado.titulo" = "O banco confirmou";
 "liveActivities24.pago.venceHoy" = "Vence hoje";
 "liveActivities24.pago.venceHoyDesde" = "Vence hoje · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "Sem conta";

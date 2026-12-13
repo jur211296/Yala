@@ -34,6 +34,7 @@
 "liveActivities24.applePay.guardado.titulo" = "Bewaard";
 "liveActivities24.applePay.devuelto.titulo" = "Terug in de inbox";
 "liveActivities24.applePay.devuelto.detalle" = "Daar kun je hem nakijken";
+"liveActivities24.applePay.confirmado.titulo" = "Je bank heeft hem bevestigd";
 "liveActivities24.pago.venceHoy" = "Vandaag te betalen";
 "liveActivities24.pago.venceHoyDesde" = "Vandaag te betalen · %@";
 "liveActivities24.pago.sinCuenta.pildora" = "Geen rekening";
