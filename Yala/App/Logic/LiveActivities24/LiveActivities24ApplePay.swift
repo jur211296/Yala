@@ -13,6 +13,11 @@
 //  app apuntó para ese comercio y esa tarjeta (`ApplePaySugerenciasTarjeta`), y «Guardar» deja un pedido en el App Group
 //  con lo que se enseñó. Al abrir Yala, `ApplePayDraftService.processPending` crea el borrador con eso y lo aprueba.
 //
+//  Sin SwiftData, la cuenta sale de la tarjeta de Wallet (`TarjetasConocidas`, la que la app ya vio decidir sola) y la
+//  categoría de la sugerencia de ese comercio, buscada con una clave tolerante: el nombre que manda Apple Pay lleva
+//  códigos de terminal («El Pv Miraflores M095 3») que cambian de un pago a otro. Cuando la app crea el borrador, la
+//  tarjeta que sigue en pantalla se pone al día con lo que reconoció la Bandeja (`alCrearBorradores`).
+//
 
 import ActivityKit
 import Foundation
@@ -33,6 +38,30 @@ nonisolated struct ApplePayTarjetaDatos: Codable, Equatable, Sendable {
     /// `ClaveBorrador` del borrador, si ya existe.
     var clave: String?
     var creadaEn: Double
+    /// El borrador pide su formulario (`InboxDraft.requiresApprovalForm`) o «Guardar» no pudo con él: la tarjeta enseña
+    /// la cuenta reconocida pero solo ofrece «Completar». Opcional para leer lo que se guardó antes de existir.
+    var pideFormulario: Bool? = nil
+
+    /// Cuándo se abrió la tarjeta: de ahí cuenta su retiro.
+    var abierta: Date { Date(timeIntervalSince1970: creadaEn) }
+
+    /// Lo que reconoció la Bandeja en el borrador, encima de lo que la tarjeta ya enseñaba. Lo que el borrador no trae
+    /// no borra lo que había: la cuenta de la tarjeta de Wallet sigue siendo la misma.
+    func reconocido(clave: String, cuentaID: String?, cuentaNombre: String?, subcategoriaID: String?,
+                    subcategoriaNombre: String?, pideFormulario: Bool) -> ApplePayTarjetaDatos {
+        var datos = self
+        datos.clave = clave
+        if let cuentaID, let cuentaNombre {
+            datos.cuentaID = cuentaID
+            datos.cuentaNombre = cuentaNombre
+        }
+        if let subcategoriaID, let subcategoriaNombre {
+            datos.subcategoriaID = subcategoriaID
+            datos.subcategoriaNombre = subcategoriaNombre
+        }
+        datos.pideFormulario = pideFormulario ? true : nil
+        return datos
+    }
 }
 
 /// Las sugerencias por comercio y tarjeta, apuntadas por la app al crear un borrador de Apple Pay completo.
@@ -69,8 +98,34 @@ nonisolated enum ApplePaySugerenciasTarjeta {
     }
 
     static func leer(comercio: String, tarjeta: String?, defaults: UserDefaults?) -> ApplePaySugerencia? {
-        let mapa = todas(defaults: defaults)
-        return mapa[clave(comercio: comercio, tarjeta: tarjeta)] ?? (tarjeta == nil ? nil : mapa[clave(comercio: comercio, tarjeta: nil)])
+        buscar(comercio: comercio, tarjeta: tarjeta, en: todas(defaults: defaults))
+    }
+
+    /// Las palabras que identifican un comercio: las de `InboxMatchLogic.merchantTokens` sin las que llevan cifras, que
+    /// son códigos de terminal o de local («M095»). «El Pv Miraflores M095 3» y «EL PV MIRAFLORES M011 1» → «miraflores».
+    static func palabras(_ comercio: String) -> Set<String> {
+        Set(InboxMatchLogic.merchantTokens(comercio).filter { !$0.contains(where: \.isNumber) })
+    }
+
+    /// La sugerencia de ese comercio: primero el nombre exacto (con esa tarjeta, o sin tarjeta); si no, la de un comercio
+    /// con las MISMAS palabras, mejor con esa tarjeta y la más reciente. Las mismas, no algunas: «Miraflores» no es
+    /// «Wong Miraflores».
+    static func buscar(comercio: String, tarjeta: String?, en mapa: [String: ApplePaySugerencia]) -> ApplePaySugerencia? {
+        if let exacta = mapa[clave(comercio: comercio, tarjeta: tarjeta)]
+            ?? (tarjeta == nil ? nil : mapa[clave(comercio: comercio, tarjeta: nil)]) {
+            return exacta
+        }
+        let buscadas = palabras(comercio)
+        guard !buscadas.isEmpty else { return nil }
+        let tarjetaBuscada = clave(comercio: "", tarjeta: tarjeta)
+        return mapa.values
+            .filter { palabras($0.comercio) == buscadas }
+            .max { a, b in
+                let mismaA = tarjeta != nil && clave(comercio: "", tarjeta: a.tarjeta) == tarjetaBuscada
+                let mismaB = tarjeta != nil && clave(comercio: "", tarjeta: b.tarjeta) == tarjetaBuscada
+                if mismaA != mismaB { return !mismaA }
+                return a.apuntadaEn < b.apuntadaEn
+            }
     }
 
     static func escribir(_ mapa: [String: ApplePaySugerencia], defaults: UserDefaults?) {
@@ -96,6 +151,53 @@ nonisolated enum ApplePaySugerenciasTarjeta {
             mapa[clave(comercio: sugerencia.comercio, tarjeta: nil)] = sugerencia
         }
         escribir(mapa, defaults: defaults)
+    }
+}
+
+/// Los nombres de las cuentas, para enseñar la de la tarjeta de Wallet sin abrir SwiftData. Los escribe la app al arrancar
+/// y al volver a primer plano (`refrescarSugerencias`), sin las archivadas.
+nonisolated enum ApplePayNombresDeCuenta {
+    static let key = "liveActivities24.applePay.cuentas"
+
+    static func todos(defaults: UserDefaults?) -> [String: String] {
+        defaults?.dictionary(forKey: key) as? [String: String] ?? [:]
+    }
+
+    static func escribir(_ nombres: [String: String], defaults: UserDefaults?) {
+        defaults?.set(nombres, forKey: key)
+    }
+}
+
+/// Lo que enseña la tarjeta cuando la app no está arrancada: la cuenta y la categoría que se pueden deducir sin SwiftData.
+nonisolated enum ApplePaySinApp {
+    struct Resuelto: Equatable {
+        var cuentaID: String?
+        var cuentaNombre: String?
+        var subcategoriaID: String?
+        var subcategoriaNombre: String?
+    }
+
+    /// La cuenta de la tarjeta de Wallet manda, como en `processPending` (`accountFromCard` antes que la última usada);
+    /// si no se conoce, la de la sugerencia. Su nombre, del mapa de nombres o de cualquier sugerencia con esa cuenta. La
+    /// categoría, de la sugerencia del comercio con la clave tolerante.
+    static func resolver(comercio: String, tarjeta: String?, cuentaDeTarjeta: UUID?,
+                         sugerencias: [String: ApplePaySugerencia], nombres: [String: String]) -> Resuelto {
+        var resuelto = Resuelto()
+        let sugerencia = comercio.isEmpty ? nil : ApplePaySugerenciasTarjeta.buscar(
+            comercio: comercio, tarjeta: tarjeta, en: sugerencias)
+        if let id = cuentaDeTarjeta?.uuidString,
+           let nombre = nombres[id] ?? sugerencias.values.first(where: { $0.cuentaID == id })?.cuentaNombre {
+            resuelto.cuentaID = id
+            resuelto.cuentaNombre = nombre
+        } else if let sugerencia {
+            resuelto.cuentaID = sugerencia.cuentaID
+            resuelto.cuentaNombre = nombres[sugerencia.cuentaID] ?? sugerencia.cuentaNombre
+        }
+        if let sugerencia {
+            resuelto.subcategoriaID = sugerencia.subcategoriaID
+            resuelto.subcategoriaNombre = sugerencia.subcategoriaNombre
+        }
+        return resuelto
     }
 }
 
@@ -182,8 +284,10 @@ enum LiveActivities24ApplePay {
     /// El estado de la tarjeta en cada fase. Puro salvo los textos.
     static func estado(_ datos: ApplePayTarjetaDatos, fase: LiveActivities24Logica.FaseApplePay) -> TarjetaVivaEstado {
         typealias T = LiveActivities24Texto
+        // Un borrador que pide su formulario enseña su cuenta, pero se completa en la Bandeja: como si le faltara.
+        let pideFormulario = datos.pideFormulario == true
         let botones = LiveActivities24Logica.botonesApplePay(
-            tieneMonto: datos.monto != nil, tieneCuenta: datos.cuentaNombre != nil,
+            tieneMonto: datos.monto != nil, tieneCuenta: datos.cuentaNombre != nil && !pideFormulario,
             tieneCategoria: datos.subcategoriaNombre != nil, fase: fase)
         // Con el borrador ya creado, la Bandeja abre ese gasto; si aún espera en la cola, la Bandeja a secas.
         let destino = datos.clave.map { Avisos24PagoAutomaticoLogica.enlace(clave: $0) } ?? "inbox"
@@ -212,7 +316,7 @@ enum LiveActivities24ApplePay {
                     ?? TarjetaVivaPildora(texto: T.ApplePay.sinCuentaPildora, tono: .saber))
                 pildoras.append(datos.subcategoriaNombre.map { TarjetaVivaPildora(texto: $0, tono: nil) }
                     ?? TarjetaVivaPildora(texto: T.ApplePay.sinCategoriaPildora, tono: .saber))
-                if datos.cuentaNombre == nil || datos.subcategoriaNombre == nil { tono = .saber }
+                if datos.cuentaNombre == nil || datos.subcategoriaNombre == nil || pideFormulario { tono = .saber }
             }
         case .guardado:
             titulo = T.ApplePay.guardadoTitulo
@@ -261,9 +365,9 @@ enum LiveActivities24ApplePay {
 
     // MARK: Abrir
 
-    /// Abre la tarjeta del pago que el intent acaba de encolar. Devuelve si la abrió: si no, el intent manda su
-    /// notificación de siempre.
-    static func abrir(pendiente: ApplePayPendingExpense, monto: String?) -> Bool {
+    /// Abre la tarjeta del pago que el intent acaba de encolar, con su retiro a los 5 minutos (`abrirConRetiro`). Devuelve
+    /// si la abrió: si no, el intent manda su notificación de siempre.
+    static func abrir(pendiente: ApplePayPendingExpense, monto: String?) async -> Bool {
         guard LiveActivities24Gestor.habilitadas else { return false }
         let referencia = NotificacionesQueSeLimpian.referenciaApplePay(pendiente.id)
         let comercio = pendiente.merchant?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -278,43 +382,51 @@ enum LiveActivities24ApplePay {
             if let draft = borrador(referencia: referencia, context: context) {
                 completar(&datos, con: draft)
             }
-        } else if !comercio.isEmpty,
-                  let sugerencia = ApplePaySugerenciasTarjeta.leer(comercio: comercio, tarjeta: pendiente.card, defaults: defaults) {
-            datos.cuentaID = sugerencia.cuentaID
-            datos.cuentaNombre = sugerencia.cuentaNombre
-            datos.subcategoriaID = sugerencia.subcategoriaID
-            datos.subcategoriaNombre = sugerencia.subcategoriaNombre
+        } else {
+            let tarjeta = pendiente.card?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resuelto = ApplePaySinApp.resolver(
+                comercio: comercio, tarjeta: pendiente.card,
+                cuentaDeTarjeta: TarjetasConocidas.cuenta(de: (tarjeta?.isEmpty ?? true) ? nil : tarjeta),
+                sugerencias: ApplePaySugerenciasTarjeta.todas(defaults: defaults),
+                nombres: ApplePayNombresDeCuenta.todos(defaults: defaults))
+            datos.cuentaID = resuelto.cuentaID
+            datos.cuentaNombre = resuelto.cuentaNombre
+            datos.subcategoriaID = resuelto.subcategoriaID
+            datos.subcategoriaNombre = resuelto.subcategoriaNombre
         }
 
-        guard LiveActivities24Gestor.abrir(
+        guard await LiveActivities24Gestor.abrirConRetiro(
             TarjetaApplePayAtributos(referencia: referencia), estado: estado(datos, fase: .propuesta)) != nil
         else { return false }
         ApplePayPedidosTarjeta.guardarDatos(datos, defaults: defaults)
         return true
     }
 
+    /// Lo que la Bandeja reconoció en el borrador. Lo que pide el formulario no se guarda desde la tarjeta: «Completar»,
+    /// pero la cuenta reconocida se sigue enseñando (antes se borraba y la tarjeta decía «Sin cuenta»).
     private static func completar(_ datos: inout ApplePayTarjetaDatos, con draft: InboxDraft) {
-        datos.clave = ClaveBorrador.de(draft.createdAt)
-        if let cuenta = draft.account {
-            datos.cuentaID = cuenta.shortcutID.uuidString
-            datos.cuentaNombre = cuenta.name
-        }
-        if let sub = draft.subcategory {
-            datos.subcategoriaID = sub.shortcutID.uuidString
-            datos.subcategoriaNombre = sub.name
-        }
-        if draft.requiresApprovalForm {
-            // Lo que pide el formulario no se guarda desde la tarjeta: «Completar».
-            datos.cuentaNombre = nil
-        }
+        datos = datos.reconocido(
+            clave: ClaveBorrador.de(draft.createdAt),
+            cuentaID: draft.account?.shortcutID.uuidString, cuentaNombre: draft.account?.name,
+            subcategoriaID: draft.subcategory?.shortcutID.uuidString, subcategoriaNombre: draft.subcategory?.name,
+            pideFormulario: draft.requiresApprovalForm)
     }
 
     // MARK: Botones
 
+    /// La tarjeta de ese pago que sigue en pantalla. Al cambiar una terminada se abre otra con la misma referencia
+    /// (`LiveActivities24Gestor.actualizar`): la vieja puede seguir un instante en la lista, ya retirada.
+    static func tarjeta(_ referencia: String) -> Activity<TarjetaApplePayAtributos>? {
+        Activity<TarjetaApplePayAtributos>.activities.last {
+            $0.attributes.referencia.lowercased() == referencia.lowercased()
+                && ($0.activityState == .active || $0.activityState == .ended)
+        }
+    }
+
     static func guardar(referencia: String) async {
         LiveActivities24Respaldo.cancelar(identificador: NotificacionesQueSeLimpian.identificador(referencia: referencia))
         guard var datos = ApplePayPedidosTarjeta.datos(referencia, defaults: defaults) else { return }
-        let actividad = Activity<TarjetaApplePayAtributos>.activities.first { $0.attributes.referencia == referencia }
+        let actividad = tarjeta(referencia)
         if let context = LiveActivities24Contexto.actual {
             InboundCaptureDrain.drain(context: context)
             guard let draft = borrador(referencia: referencia, context: context),
@@ -322,8 +434,10 @@ enum LiveActivities24ApplePay {
             else {
                 // No se pudo guardar desde la tarjeta: se queda en la Bandeja, que es lo que ofrece «Completar».
                 if let actividad {
-                    datos.cuentaNombre = nil
-                    await LiveActivities24Gestor.actualizar(actividad, estado: estado(datos, fase: .propuesta))
+                    datos.pideFormulario = true
+                    ApplePayPedidosTarjeta.guardarDatos(datos, defaults: defaults)
+                    await LiveActivities24Gestor.actualizar(
+                        actividad, estado: estado(datos, fase: .propuesta), abierta: datos.abierta)
                 }
                 return
             }
@@ -337,7 +451,7 @@ enum LiveActivities24ApplePay {
 
     static func deshacer(referencia: String) async {
         guard let datos = ApplePayPedidosTarjeta.datos(referencia, defaults: defaults) else { return }
-        let actividad = Activity<TarjetaApplePayAtributos>.activities.first { $0.attributes.referencia == referencia }
+        let actividad = tarjeta(referencia)
         let pendienteDeCumplir = ApplePayPedidosTarjeta.retirarGuardar(referencia, defaults: defaults)
         if !pendienteDeCumplir {
             if let context = LiveActivities24Contexto.actual {
@@ -422,8 +536,9 @@ enum LiveActivities24ApplePay {
         SessionState.shared.incrementDataVersion()
     }
 
-    /// Lo que `processPending` hace con los borradores recién creados: apunta la sugerencia para la próxima vez y cumple
-    /// los «Guardar» que esperaban. Devuelve cuántos guardó.
+    /// Lo que `processPending` hace con los borradores recién creados: apunta la sugerencia para la próxima vez, cumple
+    /// los «Guardar» que esperaban y pone al día la tarjeta que sigue en pantalla con lo que reconoció la Bandeja (cuenta,
+    /// categoría y sus botones). Devuelve cuántos guardó.
     @discardableResult
     static func alCrearBorradores(_ creados: [(referencia: String, tarjeta: String?, draft: InboxDraft)],
                                   context: ModelContext, defaults: UserDefaults? = Self.defaults) -> Int {
@@ -439,6 +554,8 @@ enum LiveActivities24ApplePay {
                     defaults: defaults)
             }
             let ref = creado.referencia.lowercased()
+            if let cuenta = draft.account { apuntarNombre(cuenta, defaults: defaults) }
+            ponerAlDia(referencia: ref, draft: draft, guardarPendiente: pedidos.contains(ref), defaults: defaults)
             guard pedidos.contains(ref) else { continue }
             ApplePayPedidosTarjeta.retirarGuardar(ref, defaults: defaults)
             let datos = ApplePayPedidosTarjeta.datos(ref, defaults: defaults)
@@ -447,6 +564,61 @@ enum LiveActivities24ApplePay {
             }
         }
         return guardados
+    }
+
+    /// La tarjeta de ese pago, si sigue en pantalla y propone, pasa a lo que dice el borrador. La hora de retiro no se
+    /// mueve: la notificación de respaldo sale cuando salía.
+    private static func ponerAlDia(referencia: String, draft: InboxDraft, guardarPendiente: Bool, defaults: UserDefaults?) {
+        guard var datos = ApplePayPedidosTarjeta.datos(referencia, defaults: defaults),
+              let actividad = tarjeta(referencia),
+              LiveActivities24Logica.ponerAlDia(
+                  enPantalla: actividad.activityState == .active || actividad.activityState == .ended,
+                  guardarPendiente: guardarPendiente)
+        else { return }
+        completar(&datos, con: draft)
+        ApplePayPedidosTarjeta.guardarDatos(datos, defaults: defaults)
+        let nuevo = estado(datos, fase: .propuesta)
+        let abierta = datos.abierta
+        Task { await LiveActivities24Gestor.actualizar(actividad, estado: nuevo, abierta: abierta) }
+    }
+
+    private static func apuntarNombre(_ cuenta: Account, defaults: UserDefaults?) {
+        var nombres = ApplePayNombresDeCuenta.todos(defaults: defaults)
+        guard nombres[cuenta.shortcutID.uuidString] != cuenta.name else { return }
+        nombres[cuenta.shortcutID.uuidString] = cuenta.name
+        ApplePayNombresDeCuenta.escribir(nombres, defaults: defaults)
+    }
+
+    /// Los pagos de Apple Pay de los últimos 30 días que ya tienen cuenta y categoría apuntan su sugerencia si es más
+    /// nueva que la que había: la de un borrador que la IA completó después de crearse, o que la persona corrigió.
+    private static func sugerenciasDeBorradoresRecientes(
+        context: ModelContext, en mapa: [String: ApplePaySugerencia], ahora: Date = .now
+    ) -> [String: ApplePaySugerencia] {
+        let applePay = DraftSourceType.applePay.rawValue
+        let desde = ahora.addingTimeInterval(-30 * 24 * 3600)
+        var descriptor = FetchDescriptor<InboxDraft>(
+            predicate: #Predicate<InboxDraft> { $0.sourceTypeRaw == applePay && $0.updatedAt >= desde },
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
+        descriptor.fetchLimit = 200
+        var resultado = mapa
+        do {
+            for draft in try context.fetch(descriptor) {
+                guard let cuenta = draft.account, let sub = draft.subcategory, !draft.note.isEmpty,
+                      sub.category?.isIncome != true else { continue }
+                let clave = ApplePaySugerenciasTarjeta.clave(comercio: draft.note, tarjeta: nil)
+                let apuntada = draft.updatedAt.timeIntervalSince1970
+                guard (resultado[clave]?.apuntadaEn ?? 0) < apuntada else { continue }
+                resultado[clave] = ApplePaySugerencia(
+                    cuentaID: cuenta.shortcutID.uuidString, cuentaNombre: cuenta.name,
+                    subcategoriaID: sub.shortcutID.uuidString, subcategoriaNombre: sub.name,
+                    comercio: draft.note, tarjeta: nil, apuntadaEn: apuntada)
+            }
+        } catch {
+            #if DEBUG
+            print("LiveActivities24ApplePay: Error leyendo borradores recientes: \(error)")
+            #endif
+        }
+        return resultado
     }
 
     /// Los «Deshacer» que llegaron con la app cerrada. Lo llama `processPending` antes de mirar la cola.
@@ -459,11 +631,19 @@ enum LiveActivities24ApplePay {
 
     /// Repasa las sugerencias guardadas con las cuentas y categorías de ahora: un nombre cambiado se actualiza y una
     /// cuenta o categoría borrada se olvida. Lo llama `refreshCurrencyHint` (arranque y primer plano).
+    ///
+    /// También deja al día los nombres de las cuentas (la tarjeta enseña la de la tarjeta de Wallet sin SwiftData) y
+    /// apunta la sugerencia de los pagos de Apple Pay recientes que nacieron sin cuenta o sin categoría y ya las tienen
+    /// (las puso la IA o la persona): así la próxima tarjeta de ese comercio las enseña con la app cerrada.
     static func refrescarSugerencias(context: ModelContext) {
         var mapa = ApplePaySugerenciasTarjeta.todas(defaults: defaults)
-        guard !mapa.isEmpty else { return }
         do {
             let cuentas = try context.fetch(FetchDescriptor<Account>())
+            ApplePayNombresDeCuenta.escribir(Dictionary(
+                cuentas.filter { !$0.isArchived && !$0.isSystemAccount }.map { ($0.shortcutID.uuidString, $0.name) },
+                uniquingKeysWith: { a, _ in a }), defaults: defaults)
+            mapa = sugerenciasDeBorradoresRecientes(context: context, en: mapa)
+            guard !mapa.isEmpty else { return }
             let subs = try context.fetch(FetchDescriptor<Subcategory>())
             let cuentasPorID = Dictionary(cuentas.map { ($0.shortcutID.uuidString, $0) }, uniquingKeysWith: { a, _ in a })
             let subsPorID = Dictionary(subs.map { ($0.shortcutID.uuidString, $0) }, uniquingKeysWith: { a, _ in a })
@@ -509,7 +689,7 @@ extension LiveActivities24ApplePay {
         let identificador = NotificacionesQueSeLimpian.identificador(referencia: referencia)
         let userInfo = [NotificacionesQueSeLimpian.clavePendiente: referencia]
         let tipo = Avisos24Envio.tipo(identificador: identificador, enlace: "inbox", userInfo: userInfo, cuerpo: cuerpo)
-        guard LiveActivities24Gestor.permite(tipo), abrir(pendiente: pendiente, monto: monto) else { return false }
+        guard LiveActivities24Gestor.permite(tipo), await abrir(pendiente: pendiente, monto: monto) else { return false }
         await LiveActivities24Respaldo.programar(
             identificador: identificador, titulo: titulo, cuerpo: cuerpo, enlace: "inbox", userInfo: userInfo, tipo: tipo)
         return true

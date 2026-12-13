@@ -9,9 +9,15 @@
 //  - `-uitest-live-applepay guardar|guardar-deshacer`: encola un pago de Apple Pay de prueba («PRUEBA-Tambo»), lo
 //    convierte en borrador como lo hace Yala, pulsa «Guardar» de la tarjeta y, con `guardar-deshacer`, «Deshacer». Luego
 //    abre la Bandeja.
+//  - `-uitest-live-applepay tarjeta`: encola ese pago, lo convierte en borrador y abre su tarjeta de verdad, con su
+//    retiro (`abrirConRetiro`), para pulsar «Guardar» y «Deshacer» en la pantalla bloqueada del simulador. Con
+//    `-uitest-live-vida <segundos>` se retira antes de los 5 minutos (medida del ticket
+//    `2026-12-12-live-activity-cuenta-categoria-y-cierre`).
 //  - `-uitest-live-edit-tap <nombre>`: «Editar» de la tarjeta del pago planificado con ese nombre.
 //  - `-uitest-live-demo <estado>`: abre una tarjeta en ese estado, con datos `PRUEBA-…`, para las capturas
-//    (`capturas/2026-12-08-live-activities-2-4/`). Los estados, en `demo(_:)`.
+//    (`capturas/2026-12-08-live-activities-2-4/`). Los estados, en `demo(_:)`. `applepay-antes` y `applepay-sin-app`
+//    enseñan el mismo pago con la app cerrada, con la búsqueda exacta de antes y con la de ahora; `applepay-al-dia` abre
+//    una tarjeta sin cuenta ni categoría y a los 3 segundos la pone al día como lo hace la app al crear el borrador.
 //
 
 #if DEBUG
@@ -57,6 +63,10 @@ enum LiveActivities24PruebaUI {
             let pendiente = ApplePayPendingExpense(rawAmount: "S/ 12.50", merchant: comercio,
                                                    savedAt: Date.now.timeIntervalSince1970)
             guard ApplePayPendingStore.append(pendiente) else { return }
+            if modo == "tarjeta" {
+                await tarjetaDeVerdad(pendiente, cuenta: cuenta, sub: sub, context: context)
+                return
+            }
             // Por la puerta de siempre: nadie fuera de `InboundCaptureDrain` drena la cola (`PrivateExitInboundCaptureTests`).
             _ = InboundCaptureDrain.drain(context: context)
             let referencia = NotificacionesQueSeLimpian.referenciaApplePay(pendiente.id)
@@ -73,6 +83,45 @@ enum LiveActivities24PruebaUI {
         } catch {
             print("LiveActivities24PruebaUI: Error: \(error)")
         }
+    }
+
+    /// La tarjeta del pago con sus botones de verdad: lo que la tarjeta enseña es la cuenta y la categoría del seed, que
+    /// es lo que «Guardar» aprueba.
+    private static func tarjetaDeVerdad(_ pendiente: ApplePayPendingExpense, cuenta: Account, sub: Subcategory,
+                                        context: ModelContext) async {
+        for a in Activity<TarjetaApplePayAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        _ = InboundCaptureDrain.drain(context: context)
+        let referencia = NotificacionesQueSeLimpian.referenciaApplePay(pendiente.id)
+        let datos = ApplePayTarjetaDatos(
+            referencia: referencia, monto: "S/ 12.50", comercio: comercio, tarjeta: "PRUEBA-Visa",
+            cuentaID: cuenta.shortcutID.uuidString, cuentaNombre: cuenta.name,
+            subcategoriaID: sub.shortcutID.uuidString, subcategoriaNombre: sub.name,
+            clave: LiveActivities24ApplePay.borrador(referencia: referencia, context: context).map { ClaveBorrador.de($0.createdAt) },
+            creadaEn: Date.now.timeIntervalSince1970)
+        guard await LiveActivities24Gestor.abrirConRetiro(
+            TarjetaApplePayAtributos(referencia: referencia),
+            estado: LiveActivities24ApplePay.estado(datos, fase: .propuesta)) != nil else { return }
+        ApplePayPedidosTarjeta.guardarDatos(datos, defaults: LiveActivities24ApplePay.defaults)
+    }
+
+    /// El pago de Jürgen del 12-dic con la app cerrada: la tarjeta de Wallet ya decidió una cuenta y el comercio se
+    /// sugirió antes con otro código de terminal.
+    static func sinApp(exacta: Bool) -> ApplePaySinApp.Resuelto {
+        let cuentaID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1") ?? UUID()
+        let sugerencias = [
+            ApplePaySugerenciasTarjeta.clave(comercio: "PRUEBA-El Pv Miraflores M011 1", tarjeta: nil): ApplePaySugerencia(
+                cuentaID: cuentaID.uuidString, cuentaNombre: "PRUEBA-Interbank", subcategoriaID: UUID().uuidString,
+                subcategoriaNombre: "Restaurantes", comercio: "PRUEBA-El Pv Miraflores M011 1", tarjeta: nil, apuntadaEn: 1),
+        ]
+        let comercio = "PRUEBA-El Pv Miraflores M095 3"
+        guard !exacta else {
+            // Lo de antes: la clave exacta del comercio con ruido de terminal no está, y la cuenta no se deducía.
+            let s = sugerencias[ApplePaySugerenciasTarjeta.clave(comercio: comercio, tarjeta: "PRUEBA-Visa")]
+            return ApplePaySinApp.Resuelto(cuentaID: s?.cuentaID, cuentaNombre: s?.cuentaNombre,
+                                           subcategoriaID: s?.subcategoriaID, subcategoriaNombre: s?.subcategoriaNombre)
+        }
+        return ApplePaySinApp.resolver(comercio: comercio, tarjeta: "PRUEBA-Visa", cuentaDeTarjeta: cuentaID,
+                                       sugerencias: sugerencias, nombres: [cuentaID.uuidString: "PRUEBA-Interbank"])
     }
 
     private static func editarPago(_ nombre: String, context: ModelContext, abrir: (URL) -> Void) {
@@ -109,6 +158,30 @@ enum LiveActivities24PruebaUI {
         case "applepay-sin-cuenta": pago.cuentaNombre = nil; abrirApplePay(pago, .propuesta)
         case "applepay-sin-monto": pago.monto = nil; abrirApplePay(pago, .propuesta)
         case "applepay-guardado": abrirApplePay(pago, .guardado)
+        case "applepay-antes", "applepay-sin-app":
+            let r = sinApp(exacta: estado == "applepay-antes")
+            pago.monto = "S/ 954.00"
+            pago.comercio = "PRUEBA-El Pv Miraflores M095 3"
+            pago.tarjeta = "PRUEBA-Visa"
+            pago.cuentaID = r.cuentaID
+            pago.cuentaNombre = r.cuentaNombre
+            pago.subcategoriaID = r.subcategoriaID
+            pago.subcategoriaNombre = r.subcategoriaNombre
+            _ = await LiveActivities24Gestor.abrirConRetiro(
+                TarjetaApplePayAtributos(referencia: pago.referencia),
+                estado: LiveActivities24ApplePay.estado(pago, fase: .propuesta))
+        case "applepay-al-dia":
+            pago.cuentaNombre = nil
+            pago.subcategoriaNombre = nil
+            guard let actividad = await LiveActivities24Gestor.abrirConRetiro(
+                TarjetaApplePayAtributos(referencia: pago.referencia),
+                estado: LiveActivities24ApplePay.estado(pago, fase: .propuesta)) else { break }
+            do { try await Task.sleep(for: .seconds(3)) } catch { break }
+            let alDia = pago.reconocido(clave: "prueba", cuentaID: UUID().uuidString, cuentaNombre: "PRUEBA-Cuenta",
+                                        subcategoriaID: UUID().uuidString, subcategoriaNombre: "Supermercado",
+                                        pideFormulario: false)
+            await LiveActivities24Gestor.actualizar(
+                actividad, estado: LiveActivities24ApplePay.estado(alDia, fase: .propuesta), abierta: pago.abierta)
         case "pago": abrirPago(plan, .vence)
         case "pago-sin-cuenta": var p = plan; p.cuenta = nil; abrirPago(p, .vence)
         case "pago-pagado": abrirPago(plan, .pagado)

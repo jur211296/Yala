@@ -149,4 +149,29 @@ nonisolated enum LiveActivities24Logica {
         guard activa, let staleDate else { return false }
         return staleDate <= ahora
     }
+
+    // MARK: - Cierre al vencer (Apple Pay)
+
+    /// Cuándo se retira de la pantalla una tarjeta de Apple Pay. A los 5 minutos la app está suspendida y no puede
+    /// cerrarla, así que la tarjeta se da por terminada al abrirla y se le dice a iOS que la retire a su hora
+    /// (`dismissalPolicy: .after`). Mientras tanto sigue en la pantalla bloqueada con sus botones.
+    ///
+    /// - Sin usar: a los 5 minutos de abrirse, cuando sale la notificación de respaldo. Ponerla al día (la app reconoció
+    ///   el gasto) no le alarga la vida: la notificación no se mueve.
+    /// - Usada («Guardar», «Deshacer»): enseña su resultado 2 minutos.
+    static func retiroApplePay(abierta: Date, terminado: Bool, ahora: Date) -> Date {
+        terminado ? ahora.addingTimeInterval(vidaDelResultado) : abierta.addingTimeInterval(vidaSinUsar)
+    }
+
+    /// Una tarjeta que sigue en pantalla (activa, o terminada y esperando su hora) y ya pasó su hora: la vuelta a primer
+    /// plano la retira, por si iOS no lo hizo.
+    static func retirarAlVolver(enPantalla: Bool, staleDate: Date?, ahora: Date) -> Bool {
+        vencida(estado: enPantalla, staleDate: staleDate, ahora: ahora)
+    }
+
+    /// Si la tarjeta de un pago se pone al día con el borrador que creó la app. Solo mientras propone: un «Guardar» que
+    /// esperaba a la app ya la puso en «Guardado».
+    static func ponerAlDia(enPantalla: Bool, guardarPendiente: Bool) -> Bool {
+        enPantalla && !guardarPendiente
+    }
 }

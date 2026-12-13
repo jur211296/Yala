@@ -7,10 +7,12 @@
 //  **Con Live Activities apagadas en Ajustes de iOS todo sigue como hoy** (elección 7 de Jürgen): `abrir` devuelve `nil`
 //  y quien llama manda su notificación de siempre, en el acto.
 //
-//  **Una tarjeta que nadie toca no se puede cerrar sola a los 5 minutos**: ActivityKit no la termina sin código de la
-//  app, y la app está suspendida. Se abre con `staleDate` a 5 minutos (la tarjeta pasa a enseñar solo su título, sin
-//  botones), la notificación de respaldo sale a los 5 minutos, y la tarjeta se retira en cuanto la app vuelve a correr
-//  (`barrer`) o iOS la quita (como mucho a las 8 horas).
+//  **Una tarjeta que nadie toca no se puede cerrar a los 5 minutos con código**: la app está suspendida. Se abre con
+//  `staleDate` a 5 minutos (la tarjeta pasa a enseñar solo su título, sin botones), la notificación de respaldo sale a
+//  los 5 minutos, y la tarjeta se retira en cuanto la app vuelve a correr (`barrer`) o iOS la quita (como mucho a las 8
+//  horas). La de Apple Pay sí se va sola a su hora (`abrirConRetiro`): se da por terminada al abrirla, con
+//  `dismissalPolicy: .after` a los 5 minutos, y desde entonces se cambia con `end`, no con `update` (medido en el ticket
+//  `2026-12-12-live-activity-cuenta-categoria-y-cierre`).
 //
 
 import ActivityKit
@@ -34,6 +36,15 @@ enum LiveActivities24Gestor {
         LiveActivities24Logica.abreTarjeta(DecidirAviso24.decidir(tipo, ajustes: Ajustes24Almacen.leer(), ahora: ahora))
     }
 
+    /// Lo que vive una tarjeta sin usar. En DEBUG, `-uitest-live-vida <segundos>` lo acorta para medir el retiro.
+    static var vidaSinUsar: TimeInterval {
+        #if DEBUG
+        if let texto = UITestHooks.parseValue(after: "-uitest-live-vida", from: ProcessInfo.processInfo.arguments),
+           let segundos = TimeInterval(texto), segundos > 0 { return segundos }
+        #endif
+        return LiveActivities24Logica.vidaSinUsar
+    }
+
     /// Abre una tarjeta. `nil` si iOS no la deja (apagadas, demasiadas, la app en segundo plano sin permiso).
     @discardableResult
     static func abrir<A: ActivityAttributes>(_ atributos: A, estado: TarjetaVivaEstado, ahora: Date = .now)
@@ -41,7 +52,7 @@ enum LiveActivities24Gestor {
     {
         guard habilitadas else { return nil }
         let contenido = ActivityContent(
-            state: estado, staleDate: ahora.addingTimeInterval(LiveActivities24Logica.vidaSinUsar), relevanceScore: 50)
+            state: estado, staleDate: ahora.addingTimeInterval(vidaSinUsar), relevanceScore: 50)
         do {
             return try Activity.request(attributes: atributos, content: contenido, pushType: nil)
         } catch {
@@ -52,12 +63,43 @@ enum LiveActivities24Gestor {
         }
     }
 
+    /// Abre la tarjeta de Apple Pay y la da por terminada en el acto, con su retiro a los 5 minutos: así iOS la quita
+    /// sola a su hora aunque la app esté suspendida. Sigue en la pantalla bloqueada con sus botones hasta entonces.
+    static func abrirConRetiro(_ atributos: TarjetaApplePayAtributos, estado: TarjetaVivaEstado,
+                               ahora: Date = .now) async -> Activity<TarjetaApplePayAtributos>? {
+        guard let actividad = abrir(atributos, estado: estado, ahora: ahora) else { return nil }
+        let retiro = ahora.addingTimeInterval(vidaSinUsar)
+        await actividad.end(ActivityContent(state: estado, staleDate: retiro), dismissalPolicy: .after(retiro))
+        return actividad
+    }
+
     /// Cambia el estado. Con `terminado`, la tarjeta enseña el resultado 2 minutos y se va. Una versión por tipo de
     /// tarjeta: con un genérico, el compilador no puede saber que la conformidad a `ActivityAttributes` no está aislada.
+    ///
+    /// La de Apple Pay ya está terminada desde que se abrió (`abrirConRetiro`), y a una tarjeta terminada iOS no le cambia
+    /// el contenido: ni `update` ni otro `end` (medido el 12-dic en el simulador: «Guardar» corría y la tarjeta seguía
+    /// igual). Así que se retira y se abre otra igual con el estado nuevo, que conserva su hora de retiro (`abierta`) o,
+    /// con `terminado`, enseña el resultado sus 2 minutos. Lo pueden hacer los botones (corren en la app como
+    /// `LiveActivityIntent`) y la app delante. **Primero se abre la nueva y solo si iOS la acepta se retira la vieja**:
+    /// desde segundo plano, sin botón de por medio, iOS no deja abrirla, y retirar antes dejaba la pantalla sin tarjeta
+    /// (medido el mismo día). En ese caso la vieja se queda como estaba hasta su hora.
     static func actualizar(_ actividad: Activity<TarjetaApplePayAtributos>, estado: TarjetaVivaEstado,
-                           terminado: Bool = false, ahora: Date = .now) async {
-        await aplicar(estado, terminado: terminado, ahora: ahora,
-                      cambiar: { await actividad.update($0) }, terminar: { await actividad.end($0, dismissalPolicy: $1) })
+                           terminado: Bool = false, abierta: Date? = nil, ahora: Date = .now) async {
+        guard actividad.activityState == .ended else {
+            await aplicar(estado, terminado: terminado, ahora: ahora,
+                          cambiar: { await actividad.update($0) }, terminar: { await actividad.end($0, dismissalPolicy: $1) })
+            return
+        }
+        let retiro = terminado
+            ? LiveActivities24Logica.retiroApplePay(abierta: ahora, terminado: true, ahora: ahora)
+            : (abierta ?? ahora).addingTimeInterval(vidaSinUsar)
+        guard retiro > ahora else {
+            await actividad.end(nil, dismissalPolicy: .immediate)
+            return
+        }
+        guard let nueva = abrir(actividad.attributes, estado: estado, ahora: ahora) else { return }
+        await nueva.end(ActivityContent(state: estado, staleDate: retiro), dismissalPolicy: .after(retiro))
+        await actividad.end(nil, dismissalPolicy: .immediate)
     }
 
     static func actualizar(_ actividad: Activity<TarjetaPagoAtributos>, estado: TarjetaVivaEstado,
@@ -114,8 +156,11 @@ enum LiveActivities24Gestor {
     /// Retira las tarjetas sin usar que pasaron sus 5 minutos. Lo llama la vuelta a primer plano. La voz no entra: su
     /// tarjeta la cierra la hoja de voz.
     static func barrer(ahora: Date = .now) async {
+        // La de Apple Pay está terminada desde que se abrió y espera su retiro: si iOS no la quitó a su hora, se quita aquí.
         for actividad in Activity<TarjetaApplePayAtributos>.activities
-        where LiveActivities24Logica.vencida(estado: actividad.activityState == .active, staleDate: actividad.content.staleDate, ahora: ahora) {
+        where LiveActivities24Logica.retirarAlVolver(
+            enPantalla: actividad.activityState == .active || actividad.activityState == .ended,
+            staleDate: actividad.content.staleDate, ahora: ahora) {
             await cerrar(actividad)
         }
         for actividad in Activity<TarjetaPagoAtributos>.activities
