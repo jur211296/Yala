@@ -7,8 +7,9 @@
 //  Ticket `pie-header-total-unmarked` (2026-11-23): «Análisis del gasto» enseñaba sin marca el mismo número que el
 //  Panel, Resumen y Registros marcaban como aproximado. Las calculadoras de las tartas suman importes ya convertidos y
 //  tiran la calidad por el camino, así que la marca se mide aquí aparte, sobre LAS MISMAS transacciones, con el mismo
-//  criterio de entrada y el mismo reparto en trozos que la calculadora de cada tarta. Las tajadas y las filas del
-//  desglose siguen sin marca (`fx-category-totals-unmarked`): la incertidumbre puede estar entera en otra categoría.
+//  criterio de entrada y el mismo reparto en trozos que la calculadora de cada tarta. Las filas de CATEGORÍA llevan su
+//  propia marca desde el lote L19 (`CategorySpendingSummary.isApproximate`, medida con lo suyo: la incertidumbre puede
+//  estar entera en otra categoría); las de subcategoría y etiqueta siguen sin ella.
 //
 
 import Foundation

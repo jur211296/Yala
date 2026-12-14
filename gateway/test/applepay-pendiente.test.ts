@@ -375,7 +375,9 @@ describe("el correo del mismo pago no avisa", () => {
     const logs: string[] = [];
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => void logs.push(a.join(" ")));
     const { env, recibir } = await setup();
-    await post(env, { ...BODY, paid_at: Date.now() });
+    // El POST va con la hora real del reloj y otro id: con el mismo id, su paid_at pisaba al de PAGADO y el correo del
+    // 12-dic dejaba de casar en cuanto el reloj pasaba de ese día.
+    await post(env, { ...BODY, id: "applepay:5b1e7a6c-0000-4000-8000-000000000002", paid_at: Date.now() });
     await registrarPagoApplePay(env, SUB, parseApplePayPendiente(BODY)!, PAGADO + 5_000);
     await recibir("bcp-1", PAGADO + 60_000);
     await recibir("bcp-2", PAGADO + 60_000, { amount: 12.5, merchant: "TAMBO" });

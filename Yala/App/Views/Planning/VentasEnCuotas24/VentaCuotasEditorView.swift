@@ -68,7 +68,7 @@ struct VentaCuotasEditorView: View {
         NavigationStack {
             Form {
                 if let tipo {
-                    Section { CuotasAltaTipoPicker(tipo: tipo) }
+                    YalaFormSection { CuotasAltaTipoPicker(tipo: tipo) }
                 }
                 ventaSection
                 cuotasSection
@@ -76,9 +76,9 @@ struct VentaCuotasEditorView: View {
                 cuentaComoSection
                 avisoSection
                 if let errorMessage {
-                    Section { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
+                    YalaFormSection { Text(errorMessage).foregroundStyle(Color.hotPink).font(DS.Typography.caption) }
                 }
-                Section {
+                YalaFormSection {
                     Button(action: guardar) {
                         Text(VentasEnCuotas24Text.editorGuardar)
                             .frame(maxWidth: .infinity)
@@ -115,7 +115,7 @@ struct VentaCuotasEditorView: View {
     // MARK: - Secciones
 
     private var ventaSection: some View {
-        Section(VentasEnCuotas24Text.editorQue) {
+        YalaFormSection(VentasEnCuotas24Text.editorQue) {
             TextField(VentasEnCuotas24Text.editorQue, text: $titulo,
                       prompt: Text(VentasEnCuotas24Text.editorQuePlaceholder))
                 .accessibilityIdentifier("ventas_editor_title")
@@ -152,7 +152,7 @@ struct VentaCuotasEditorView: View {
     }
 
     private var cuotasSection: some View {
-        Section {
+        YalaFormSection {
             Stepper(value: $cuotas, in: 2...60) {
                 HStack {
                     Text(VentasEnCuotas24Text.editorCuotas)
@@ -176,7 +176,7 @@ struct VentaCuotasEditorView: View {
     }
 
     private var personaSection: some View {
-        Section {
+        YalaFormSection {
             Picker(VentasEnCuotas24Text.editorAQuien, selection: $personaZoneID) {
                 Text(VentasEnCuotas24Text.editorNadie).tag(String?.none)
                 ForEach(personas, id: \.cloudKitZoneID) { persona in
@@ -190,7 +190,7 @@ struct VentaCuotasEditorView: View {
     }
 
     private var cuentaComoSection: some View {
-        Section {
+        YalaFormSection {
             Picker(VentasEnCuotas24Text.editorCuentaComo, selection: $cuentaComo) {
                 Text(VentasEnCuotas24Text.modoIngreso).tag(VentaCuotasLogic.Modo.ingreso)
                 Text(VentasEnCuotas24Text.modoDevolucion).tag(VentaCuotasLogic.Modo.devolucion)
@@ -206,7 +206,7 @@ struct VentaCuotasEditorView: View {
     }
 
     private var avisoSection: some View {
-        Section {
+        YalaFormSection {
             Toggle(VentasEnCuotas24Text.editorAvisar, isOn: $avisar)
                 .accessibilityIdentifier("ventas_editor_remind")
         } footer: {

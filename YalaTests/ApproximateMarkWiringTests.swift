@@ -183,11 +183,17 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
             """)
         // El EMPAREJAMIENTO, no solo la presencia de los dos símbolos: con `contains` sueltos, un
         // `case .income: return summary.expenseAmountsAreApproximate` pasaba en verde.
+        // Desde el lote L19 el emparejamiento vive en `CashFlowSummary.isApproximate(showing:)`, que también usan
+        // Tendencias, el Panel y la ficha de cuenta para el importe del período anterior; el widget lo llama.
         let fn = try #require(src.range(of: "private var kpiValueIsApproximate"))
-        let scope = String(src[fn.lowerBound...].prefix(400))
-        #expect(scope.contains("case .income:            return summary.incomeAmountsAreApproximate"))
-        #expect(scope.contains("case .expense:           return summary.expenseAmountsAreApproximate"))
-        #expect(scope.contains("case .balance, .none:    return summary.amountsAreApproximate"))
+        let scope = String(src[fn.lowerBound...].prefix(200))
+        #expect(scope.contains("summary.isApproximate(showing: displayMode)"))
+        let calc = try Self.code("Yala/App/Logic/Calculators/CashFlowCalculator.swift")
+        let pairing = try #require(calc.range(of: "func isApproximate(showing mode: TrendType?) -> Bool"))
+        let pairs = String(calc[pairing.lowerBound...].prefix(400))
+        #expect(pairs.contains("case .income:            return incomeAmountsAreApproximate"))
+        #expect(pairs.contains("case .expense:           return expenseAmountsAreApproximate"))
+        #expect(pairs.contains("case .balance, .none:    return amountsAreApproximate"))
 
         let income = src.components(separatedBy: "isEstimate: summary.incomeAmountsAreApproximate").count - 1
         let expense = src.components(separatedBy: "isEstimate: summary.expenseAmountsAreApproximate").count - 1
@@ -342,8 +348,9 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
         let build = try #require(cache.range(of: "static func buildPeriodSummary("))
         let scope = String(cache[build.lowerBound...])
         let medidas = scope.components(separatedBy: "ApproximateMarkThreshold.marks(").count - 1
-        #expect(medidas == 4, """
-            Se esperaban 4 (ingreso, gasto, neto y saldo) y hay \(medidas). `buildPeriodSummary`
+        #expect(medidas == 5, """
+            Se esperaban 5 (ingreso, gasto, neto, saldo y, desde el lote L19, cada fila de categoría en
+            `topCategories`, que va después en el fichero) y hay \(medidas). `buildPeriodSummary`
             tiene que MEDIR la proporción con el umbral compartido, no comparar a mano ni hacer un OR.
             """)
         #expect(scope.contains("approximate: balanceApproximateMagnitude, total: periodBalance"), """

@@ -10,7 +10,7 @@
     "F-BUD-05"
   ],
   "classification": "agentic",
-  "coverage": "device-qa | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR.",
+  "coverage": "device-qa | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR. 2026-12-12 (lote L19, marcas ≈): la cifra de cabecera del gasto por día de la semana (semana tipo o total de los días cortos) lleva «≈»; las barras no. unit:YalaTests/MarcasAproximadasL19Tests (mutante por card en rojo).",
   "owner": "",
-  "lastVerified": "2026-12-03"
+  "lastVerified": "2026-12-12"
 }

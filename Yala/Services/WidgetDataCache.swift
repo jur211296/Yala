@@ -148,6 +148,9 @@ struct WidgetCategory: Codable {
     let colorHex: String
     let amount: Double
     let percentage: Double
+    /// «≈» de ESTA fila (lote L19, YAL-69). **Opcional y con default**, como las demás claves añadidas a la foto: una foto
+    /// escrita antes no la trae y tiene que decodificar igual. La gemela de `YalaWidgets` la declara igual.
+    var isApproximate: Bool? = nil
 }
 
 /// Subcategory with aggregated data for widgets
@@ -1776,7 +1779,10 @@ enum WidgetDataCache {
         // primeras (las tartas grandes) y el total, para que centro, «Otros» y porcentajes se midan contra lo mismo.
         let categorySlices = categoryExpenseSlices(filas: periodTransactions)
         let expenseBreakdownTotal = WidgetInsightsLogic.breakdownTotal(categorySlices.map(\.amount))
-        let topCategories = Self.topCategories(from: categorySlices, breakdownTotal: expenseBreakdownTotal, limit: 20)
+        let topCategories = Self.topCategories(
+            from: categorySlices, breakdownTotal: expenseBreakdownTotal, limit: 20,
+            approximateByKey: categoryExpenseApproximates(filas: periodTransactions)
+        )
 
         // Las subcategorías, con el total de su propio desglose (top 20 para las tartas grandes).
         let subcategoryBreakdown = subcategoryExpenseBreakdown(filas: periodTransactions, limit: 20)
@@ -1867,6 +1873,17 @@ enum WidgetDataCache {
         }
     }
 
+    /// `Σ|parte dudosa|` de cada categoría del gasto, con la MISMA clave y las mismas filas que
+    /// `categoryExpenseSlices` (lote L19, YAL-69): magnitudes, nunca netos (`ApproximateMarkThreshold`). La marca de cada
+    /// fila del widget se mide con lo suyo, no hereda la del total.
+    static func categoryExpenseApproximates(filas: [FilaFotoWidget]) -> [String: Double] {
+        var approximates: [String: Double] = [:]
+        for tx in filas where !tx.esAjusteDeSaldo && !tx.suprimida && !tx.esIngreso {
+            approximates[tx.categoriaNombre ?? uncategorizedWidgetKey, default: 0] += tx.resuelto.approximateMagnitude
+        }
+        return approximates
+    }
+
     static func buildTopCategories(
         transactions: [TransactionItem],
         totalExpense: Double,
@@ -1888,10 +1905,16 @@ enum WidgetDataCache {
     static func topCategories(
         from slices: [(category: Category?, amount: Double)],
         breakdownTotal: Double,
-        limit: Int
+        limit: Int,
+        approximateByKey: [String: Double] = [:]
     ) -> [WidgetCategory] {
         slices.prefix(limit).map { item in
             let percentage = WidgetInsightsLogic.breakdownPercentage(item.amount, of: breakdownTotal)
+            // La marca de la fila (lote L19, YAL-69), con la clave de `categoryExpenseSlices`.
+            let isApproximate = ApproximateMarkThreshold.marks(
+                approximate: approximateByKey[item.category?.name ?? uncategorizedWidgetKey, default: 0],
+                total: item.amount
+            )
             guard let category = item.category else {
                 return WidgetCategory(
                     id: uncategorizedWidgetKey,
@@ -1899,7 +1922,8 @@ enum WidgetDataCache {
                     iconName: AppConstants.uncategorizedIconName,
                     colorHex: AppConstants.uncategorizedColorHex,
                     amount: item.amount,
-                    percentage: percentage
+                    percentage: percentage,
+                    isApproximate: isApproximate
                 )
             }
             return WidgetCategory(
@@ -1908,7 +1932,8 @@ enum WidgetDataCache {
                 iconName: category.iconName ?? "folder",
                 colorHex: category.colorHex,
                 amount: item.amount,
-                percentage: percentage
+                percentage: percentage,
+                isApproximate: isApproximate
             )
         }
     }

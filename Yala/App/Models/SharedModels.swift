@@ -441,6 +441,9 @@ struct CategorySpendingSummary: Identifiable, Equatable {
     let amount: Double
     let percentage: Double
     var previousAmount: Double? = nil  // For period comparison
+    /// «≈» de ESTA fila (lote L19, YAL-69): su parte convertida con una tasa dudosa contra su propio importe
+    /// (`TopSpendingCategoriesCalculator`). No hereda la marca del total del desglose.
+    var isApproximate: Bool = false
 
     /// `nil` para «Sin categoría». Es también la clave con la que se casa el período anterior.
     var id: PersistentIdentifier? { category?.persistentModelID }
@@ -466,6 +469,7 @@ struct CategorySpendingSummary: Identifiable, Equatable {
             && lhs.amount == rhs.amount
             && lhs.percentage == rhs.percentage
             && lhs.previousAmount == rhs.previousAmount
+            && lhs.isApproximate == rhs.isApproximate
     }
 }
 

@@ -12,6 +12,10 @@ struct WeekdaySpending: Identifiable, Equatable {
     let total: Double
     let count: Int          // Number of transactions
     let dayOccurrences: Int // How many times this weekday appears in the period
+    /// `Σ|parte convertida con una tasa dudosa|` de lo que forma `total`, en la misma unidad (lote L19, YAL-67). Es el
+    /// numerador de `ApproximateMarkThreshold` para el promedio por día que pinta «Gasto promedio por día»
+    /// (`[WeekdaySpending].weeklyAverageIsApproximate`). Las barras de cada día siguen sin marca.
+    var approximateMagnitude: Double = 0
 
     var id: Int { weekday }
 
@@ -42,6 +46,20 @@ struct WeekdaySpending: Identifiable, Equatable {
     }
 }
 
+extension Array where Element == WeekdaySpending {
+    /// La suma de los promedios por día: la cifra «Gasto promedio por día» de `WeekdayBarPanelWidget`.
+    var weeklyAverage: Double { reduce(0) { $0 + $1.average } }
+
+    /// «≈» de `weeklyAverage` (lote L19, YAL-67): la parte dudosa de cada día, dividida como su promedio, contra la
+    /// cifra que se pinta. Las barras de cada día no la llevan.
+    var weeklyAverageIsApproximate: Bool {
+        let approximate = reduce(0) { partial, day in
+            partial + (day.dayOccurrences > 0 ? day.approximateMagnitude / Double(day.dayOccurrences) : 0)
+        }
+        return ApproximateMarkThreshold.marks(approximate: approximate, total: weeklyAverage)
+    }
+}
+
 struct WeekdaySpendingCalculator {
 
     /// Groups expense transactions by weekday and returns totals in preferred currency.
@@ -56,6 +74,7 @@ struct WeekdaySpendingCalculator {
         let calendar = Calendar.current
         var totals: [Int: Double] = [:]
         var counts: [Int: Int] = [:]
+        var approximates: [Int: Double] = [:]
 
         for tx in transactions {
             guard !adjustment.isSuppressed(tx) else { continue }
@@ -64,21 +83,14 @@ struct WeekdaySpendingCalculator {
 
             let weekday = calendar.component(.weekday, from: tx.date)
 
-            // `adjustment` proyecta un gasto de grupo Caso A a "mi parte" (neto).
-            let amount: Double
-            if CashFlowCalculator.readsStoredAmount(tx, currencyCode: currencyCode, adjustment: adjustment) {
-                amount = abs(adjustment.amountInPreferredCurrency(tx))
-            } else {
-                let converted = converter.convert(
-                    Decimal(abs(adjustment.amount(tx))),
-                    from: tx.currencyCode,
-                    to: currencyCode,
-                    on: tx.date
-                )
-                amount = NSDecimalNumber(decimal: converted).doubleValue
-            }
+            // `adjustment` proyecta un gasto de grupo Caso A a "mi parte" (neto). La regla de la app
+            // (`CashFlowCalculator.resolvedAmount`): con ella viaja la parte dudosa de la conversión (lote L19).
+            let resolved = CashFlowCalculator.resolvedAmount(
+                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
+            )
 
-            totals[weekday, default: 0] += amount
+            totals[weekday, default: 0] += abs(resolved.value)
+            approximates[weekday, default: 0] += resolved.approximateMagnitude
             counts[weekday, default: 0] += 1
         }
 
@@ -90,7 +102,8 @@ struct WeekdaySpendingCalculator {
                 weekday: day,
                 total: totals[day, default: 0],
                 count: counts[day, default: 0],
-                dayOccurrences: occurrences[day, default: 0]
+                dayOccurrences: occurrences[day, default: 0],
+                approximateMagnitude: approximates[day, default: 0]
             )
         }
     }
@@ -213,6 +226,13 @@ enum WeekdayDataSufficiency {
     /// El total del período corto: lo que se gastó en esos días (con un período corto no hay «semana tipo»).
     static func periodTotal(_ spending: [WeekdaySpending]) -> Double {
         spending.reduce(0) { $0 + $1.total }
+    }
+
+    /// «≈» del total del período corto (lote L19): su parte dudosa contra lo que se gastó en esos días.
+    static func periodTotalIsApproximate(_ spending: [WeekdaySpending]) -> Bool {
+        ApproximateMarkThreshold.marks(
+            approximate: spending.reduce(0) { $0 + $1.approximateMagnitude }, total: abs(periodTotal(spending))
+        )
     }
 
     /// Cómo se nombra el día que más se gastó.

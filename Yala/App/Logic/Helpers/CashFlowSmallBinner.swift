@@ -78,12 +78,18 @@ struct CashFlowSmallBinner {
         }
 
         var buckets: [Date: (income: Double, expense: Double, net: Double)] = [:]
+        // La magnitud dudosa se suma con el bucket (lote L19, YAL-70): la marca del bucket agrupado se vuelve a medir.
+        var approximates: [Date: (income: Double, expense: Double)] = [:]
         for (key, point) in keyed {
             var current = buckets[key] ?? (0, 0, 0)
             current.income += point.income
             current.expense += point.expense
             current.net += point.net
             buckets[key] = current
+            var approximate = approximates[key] ?? (0, 0)
+            approximate.income += point.incomeApproximateMagnitude
+            approximate.expense += point.expenseApproximateMagnitude
+            approximates[key] = approximate
         }
 
         // Enumerate every bucket start inside interval so empty buckets render as zeros.
@@ -91,11 +97,14 @@ struct CashFlowSmallBinner {
 
         return boundaries.map { start in
             let totals = buckets[start] ?? (0, 0, 0)
+            let approximate = approximates[start] ?? (0, 0)
             return CashFlowData(
                 date: start,
                 income: totals.income,
                 expense: totals.expense,
-                net: totals.net
+                net: totals.net,
+                incomeApproximateMagnitude: approximate.income,
+                expenseApproximateMagnitude: approximate.expense
             )
         }
     }
