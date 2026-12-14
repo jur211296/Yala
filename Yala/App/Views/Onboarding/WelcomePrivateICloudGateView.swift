@@ -778,7 +778,11 @@ struct WelcomePrivateICloudGateView: View {
     ///
     /// **Y con el teléfono medido, un borrado a medias deja de estarlo** (`unverifiedExitRetiresHalfway`): la marca antes
     /// que el arm, como en `measure()`.
-    private func continueWithoutValidating() {
+    ///
+    /// **`navigates` separa lo durable de la salida (L24b · YAL-81).** El borrado del teléfono puede terminar con la
+    /// puerta ya desmontada por una invitación; ahí se escribe todo lo de arriba —el testigo del espejo tardío sigue
+    /// teniendo UN solo escritor, este— y no se sale en nombre de una pantalla que ya no está.
+    private func continueWithoutValidating(navigates: Bool = true) {
         StorageModePersistence.markPrivateChoseWithoutICloud()
         if WelcomePrivateICloudGateLogic.unverifiedExitRetiresHalfway(halfwayWipe, measuredDevice: deviceCorpus != nil) {
             StorageModePersistence.clearICloudCorpusWipeLeftHalfway()
@@ -786,7 +790,15 @@ struct WelcomePrivateICloudGateView: View {
         } else {
             discardPendingWipe()
         }
+        guard navigates else { return }
         onProceed()
+    }
+
+    /// L24b · YAL-81: ¿sale el borrado del teléfono por el camino privado? Solo con la puerta montada. Su `.task` solo
+    /// se cancela al desmontarse (en `.wipingDevice` no hay «volver» y solo `wipeDevice` cambia la fase), así que
+    /// cancelada significa que algo —una invitación de grupo— ocupó su sitio, y esa invitación sigue su camino.
+    static func deviceWipeNavigates(cancelled: Bool) -> Bool {
+        !cancelled
     }
 
     /// **Toda salida de la puerta que no deja un borrado a medias retira el arm.**
@@ -1094,6 +1106,10 @@ struct WelcomePrivateICloudGateView: View {
             return
         }
         let failure = await deviceCorpus.wipe()
+        // L24b · YAL-81: la cancelación se lee UNA vez, justo tras el borrado, y decide la salida. Lo durable de abajo
+        // se aplica igual: un borrado consumado termina su trabajo aunque la puerta ya no esté (molde de `wipe()`).
+        let cancelled = Task.isCancelled
+        let navigates = Self.deviceWipeNavigates(cancelled: cancelled)
         guard failure == nil else {
             phase = groupsPendingPhase(for: failure, retry: .device(iCloudUnverified: iCloudUnverified))
                 ?? .deviceWipeFailed(iCloudUnverified: iCloudUnverified)
@@ -1103,8 +1119,8 @@ struct WelcomePrivateICloudGateView: View {
             OnboardingResetHelper.clearResidualPreferencesForFreshStart()
         }
         if iCloudUnverified {
-            continueWithoutValidating()
-        } else {
+            continueWithoutValidating(navigates: navigates)
+        } else if navigates {
             onProceed()
         }
     }

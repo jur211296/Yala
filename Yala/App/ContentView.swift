@@ -123,6 +123,9 @@ struct ContentView: View {
     /// momento, con el mismo blocker en la matriz.
     @State private var lateICloudNotice: LateICloudNotice?
     @State private var showSyncSettingsSheet: Bool = false
+    /// Dónde abre esa hoja de Ajustes: iCloud (el banner de sincronización) o «Dónde viven tus datos» (L24b · YAL-72,
+    /// la segunda salida del bloqueo de Grupos). Lo fija cada productor antes de abrirla.
+    @State private var syncSettingsDestination: ProfileDestination = .iCloudSync
     @State private var showProTrialOffer: Bool = false
     /// Y23-18: la oferta presentada es la del final de Primeros pasos (la apunta quien la pidió, no el estado del mazo).
     @State private var trialOfferIsSetupCompletion = false
@@ -800,7 +803,7 @@ struct ContentView: View {
             activeGroupSyncError: $activeGroupSyncError
         ))
         .sheet(isPresented: $showSyncSettingsSheet) {
-            ProfileView(initialDestination: .iCloudSync)
+            ProfileView(initialDestination: syncSettingsDestination)
                 .environment(SessionState.shared)
         }
         .sheet(isPresented: $showProTrialOffer, onDismiss: openPendingProTryNow) {
@@ -1609,6 +1612,11 @@ struct ContentView: View {
             presentRemoteWipeNoticeIfStillTrue()
         case .remoteOnboardingCompleted:
             handleRemoteOnboardingCompleted()
+        case .presentStorageSettings:
+            // L24b · YAL-72: la segunda salida del bloqueo de Grupos. Misma hoja que el banner de sincronización (ya en
+            // la matriz de readiness), abierta en «Dónde viven tus datos».
+            syncSettingsDestination = .storageMode
+            showSyncSettingsSheet = true
         case .presentFullModeActivation:
             // Card p0iu: con la sesión privada viva y «Solo grupos» elegido, el intent es la VUELTA, no la activación
             // (que repetiría la bienvenida). Lo piden Ajustes, Más, «Cómo usas Yala», el widget y el enlace.
@@ -3523,7 +3531,10 @@ struct ContentView: View {
     /// Extracted from body so the overlay isn't recreated on every ContentView
     /// body recompute (dataVersion changes, etc.).
     private var syncStatusBannerOverlay: some View {
-        SyncStatusBannerHost { showSyncSettingsSheet = true }
+        SyncStatusBannerHost {
+            syncSettingsDestination = .iCloudSync
+            showSyncSettingsSheet = true
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // Offset below the inline nav bar so the pill doesn't cover the title.
             .padding(.top, 48)
