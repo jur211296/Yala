@@ -3,7 +3,7 @@
 //  Yala
 //
 //  Los textos de la ida y vuelta del export (23-nov-2026, H8 de la auditoría del import): las columnas `kind` y
-//  `transfer_id`, sus errores y el saldo inicial que fija un import (`exportarImportarIdaVuelta.*` en
+//  `transfer_id`, sus errores, el saldo inicial que fija un import y lo que crea (H17, 13-dic-2026) (`exportarImportarIdaVuelta.*` en
 //  `ExportarImportarIdaVuelta.strings`, los 16 idiomas), leídos con el idioma de la app (variante → padre → main → la
 //  clave), como `L10n.ImportarLote1`.
 //
@@ -60,5 +60,22 @@ extension L10n {
         static func previewInitialBalances(_ count: Int) -> String { counted("preview.initialBalances", count) }
         /// En el resultado: «También fijamos el saldo inicial de 2 cuentas.»
         static func resultInitialBalances(_ count: Int) -> String { counted("result.initialBalances", count) }
+
+        // MARK: Lo que crea el import (H17, card YAL-88)
+
+        /// En la vista previa: «Categorías nuevas: Viajes, Mascotas».
+        static func previewNewCategories(_ names: [String]) -> String { listed("preview.newCategories", names) }
+        /// «Subcategorías nuevas: Comida › Sushi».
+        static func previewNewSubcategories(_ names: [String]) -> String { listed("preview.newSubcategories", names) }
+        /// «Etiquetas nuevas: viaje, trabajo».
+        static func previewNewTags(_ names: [String]) -> String { listed("preview.newTags", names) }
+
+        /// La lista con el separador del idioma de la app («, » / «、»), detrás del rótulo.
+        private static func listed(_ key: String, _ names: [String]) -> String {
+            let formatter = ListFormatter()
+            formatter.locale = LanguageManager.resolved.locale
+            let list = formatter.string(from: names) ?? names.joined(separator: ", ")
+            return String(format: s(key), locale: LanguageManager.resolved.locale, list)
+        }
     }
 }

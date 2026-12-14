@@ -434,13 +434,21 @@ enum TransactionCSVImportService {
     /// Lo ya resuelto en este import (H14): cada categoría, subcategoría de sistema y etiqueta se busca una vez, no una
     /// por fila. Con 3.000 filas eran más de 11.000 consultas en el hilo principal.
     final class ResolutionCache {
+        /// Los nombres van por su clave de comparación (`ImportNameMatching`, H16): «comida» y «Comida» comparten entrada.
         struct CategoryKey: Hashable {
             let category: String
             let subcategory: String
             let isIncome: Bool
+
+            init(category: String, subcategory: String, isIncome: Bool) {
+                self.category = ImportNameMatching.key(category)
+                self.subcategory = ImportNameMatching.key(subcategory)
+                self.isIncome = isIncome
+            }
         }
         var categories: [CategoryKey: ImportCategoryResolution] = [:]
         var systemSubcategories: [CategoryKey: Subcategory?] = [:]
+        /// Por clave de comparación (`ImportNameMatching`), no por nombre exacto (H16).
         var tagsByName: [String: Tag]?
         var usedTagColors: [String] = []
     }
@@ -1100,6 +1108,9 @@ enum TransactionCSVImportService {
 
     /// Las etiquetas de una celda («viaje; trabajo»). Las que no existen se crean. Todas las etiquetas se leen UNA vez
     /// por import (`cache`), no una consulta de todas más una por nombre en cada fila (H14).
+    ///
+    /// El nombre casa sin mayúsculas, tildes ni espacios de más, y una etiqueta archivada con ese nombre se reutiliza y
+    /// vuelve a estar activa en vez de crear otra igual (H16, card YAL-87). Con una activa y una archivada, la activa.
     private static func resolveTags(from rawTags: String?, in context: ModelContext, cache: ResolutionCache) throws -> [Tag] {
         guard let raw = rawTags, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
         let names = raw
@@ -1111,21 +1122,28 @@ enum TransactionCSVImportService {
         if cache.tagsByName == nil {
             let allTags = try context.fetch(FetchDescriptor<Tag>())
             var byName: [String: Tag] = [:]
-            for tag in allTags where tag.isActive && byName[tag.name] == nil { byName[tag.name] = tag }
+            for tag in allTags where tag.isActive && byName[ImportNameMatching.key(tag.name)] == nil {
+                byName[ImportNameMatching.key(tag.name)] = tag
+            }
+            for tag in allTags where !tag.isActive && byName[ImportNameMatching.key(tag.name)] == nil {
+                byName[ImportNameMatching.key(tag.name)] = tag
+            }
             cache.tagsByName = byName
             cache.usedTagColors = allTags.map(\.colorHex)
         }
         var resolved: [Tag] = []
         resolved.reserveCapacity(names.count)
         for name in names {
-            if let found = cache.tagsByName?[name] {
-                resolved.append(found)
+            let key = ImportNameMatching.key(name)
+            if let found = cache.tagsByName?[key] {
+                if !found.isActive { found.isActive = true }
+                if !resolved.contains(where: { $0 === found }) { resolved.append(found) }
             } else {
                 let nextColor = Tag.nextAvailableColor(excluding: cache.usedTagColors)
                 let newTag = Tag(name: name, colorHex: nextColor)
                 cache.usedTagColors.append(nextColor)
                 context.insert(newTag)
-                cache.tagsByName?[name] = newTag
+                cache.tagsByName?[key] = newTag
                 resolved.append(newTag)
             }
         }
@@ -1374,7 +1392,7 @@ extension TransactionCSVImportService {
         for role: SubcategorySystemRole, categoryName: String, isIncome: Bool, in context: ModelContext
     ) throws -> Subcategory? {
         let named = try context.fetch(FetchDescriptor<Subcategory>())
-            .filter { $0.systemRole == role && $0.category?.name == categoryName }
+            .filter { $0.systemRole == role && ImportNameMatching.matches($0.category?.name ?? "", categoryName) }
         let sameNature = named.filter { $0.category?.isIncome == isIncome }
         let currentName = role == .transfer ? L10n.Transfer.categoryName : L10n.Subcategory.balanceAdjustment
         if let match = TransferCategoryResolver.preferred(sameNature.isEmpty ? named : sameNature, currentName: currentName) {

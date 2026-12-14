@@ -163,6 +163,7 @@ struct ImportPreviewSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("import_preview_initial_balances")
                 }
+                creationLines
                 if let notice = preview.dateOrderNotice {
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                         Label(
@@ -207,6 +208,34 @@ struct ImportPreviewSheet: View {
             RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
                 .fill(Color.electricIndigo.opacity(0.12))
         )
+    }
+
+    // MARK: - Lo que se crea (H17, card YAL-88)
+
+    /// «Categorías nuevas: …», «Subcategorías nuevas: …» y «Etiquetas nuevas: …», con las filas que entran.
+    @ViewBuilder
+    private var creationLines: some View {
+        let creations = preview.creations
+        if !creations.categories.isEmpty {
+            creationLine(L10n.ExportarImportarIdaVuelta.previewNewCategories(creations.categories),
+                         icon: "square.grid.2x2", id: "import_preview_new_categories")
+        }
+        if !creations.subcategories.isEmpty {
+            creationLine(L10n.ExportarImportarIdaVuelta.previewNewSubcategories(creations.subcategories),
+                         icon: "list.bullet.indent", id: "import_preview_new_subcategories")
+        }
+        if !creations.tags.isEmpty {
+            creationLine(L10n.ExportarImportarIdaVuelta.previewNewTags(creations.tags),
+                         icon: "tag", id: "import_preview_new_tags")
+        }
+    }
+
+    private func creationLine(_ text: String, icon: String, id: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(DS.Typography.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(id)
     }
 
     // MARK: - Ya importados (H11)

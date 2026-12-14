@@ -16,3 +16,6 @@
 "exportarImportarIdaVuelta.preview.initialBalances.other" = "设置 %d 个账户的初始余额。";
 "exportarImportarIdaVuelta.result.initialBalances.one" = "我们还设置了 1 个账户的初始余额。";
 "exportarImportarIdaVuelta.result.initialBalances.other" = "我们还设置了 %d 个账户的初始余额。";
+"exportarImportarIdaVuelta.preview.newCategories" = "新类别：%@";
+"exportarImportarIdaVuelta.preview.newSubcategories" = "新子类别：%@";
+"exportarImportarIdaVuelta.preview.newTags" = "新标签：%@";

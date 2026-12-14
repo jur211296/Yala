@@ -85,8 +85,11 @@ enum ImportPreviewService {
             allowCreatingNewCategories: allowCreatingNewCategories, skippingInvalidRows: true,
             preparedTable: table, insertsTransactions: false)
 
-        // Se copia a valores ANTES de soltar el contexto: los borradores apuntan a objetos suyos.
-        let preview = ImportPreviewLogic.make(result: result, existingBillableAccounts: existingBillable)
+        // Se copia a valores ANTES de soltar el contexto: los borradores apuntan a objetos suyos. Lo que el import insertó
+        // en el contexto aparte es lo que crearía de verdad (H17): categorías, subcategorías y etiquetas nuevas.
+        let created = Set(scratch.insertedModelsArray.map { ObjectIdentifier($0 as AnyObject) })
+        let preview = ImportPreviewLogic.make(
+            result: result, existingBillableAccounts: existingBillable, createdModels: created)
         scratch.rollback()
         return (preview, table)
     }

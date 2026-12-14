@@ -114,6 +114,24 @@ enum PDFPageImport {
                 confidence: page.confidence)
         }
     }
+
+    /// Las respuestas de una tanda con la moneda heredada DENTRO de cada PDF (card YAL-85): la hoja de la foto lee cada
+    /// página por separado, y antes creaba los borradores página a página, sin la moneda que solo escribe el resumen.
+    /// `document` es el PDF del que salió la página (`ImageFileBatch.pageDocuments`); una foto suelta (`nil`) no hereda
+    /// nada, y dos PDF de la misma tanda no se mezclan. Mismo orden que la entrada.
+    static func inheritingCurrencyPerDocument(_ pages: [(document: Int?, response: VisionResponse)]) -> [VisionResponse] {
+        var byDocument: [Int: [Int]] = [:]
+        for (position, page) in pages.enumerated() {
+            guard let document = page.document else { continue }
+            byDocument[document, default: []].append(position)
+        }
+        var result = pages.map(\.response)
+        for positions in byDocument.values {
+            let inherited = inheritingDocumentCurrency(positions.map { pages[$0].response })
+            for (position, response) in zip(positions, inherited) { result[position] = response }
+        }
+        return result
+    }
 }
 
 /// Los ficheros que se eligieron en Archivo o se soltaron, en orden, convertidos en las fotos que se van a leer: cada
@@ -138,6 +156,9 @@ struct ImageFileBatch {
     private(set) var images: [UIImage] = []
     /// Las que son páginas de un PDF: una página sin movimientos (portada, condiciones) no se avisa como fallo.
     private(set) var documentPages: Set<ObjectIdentifier> = []
+    /// De qué PDF de la tanda es cada página (0, 1…): sus páginas heredan la moneda que escribe una de ellas (YAL-85).
+    private(set) var pageDocuments: [ObjectIdentifier: Int] = [:]
+    private var openedDocuments = 0
     /// Páginas de PDF que no entraron en la tanda por el tope.
     private(set) var pagesLeftOut = 0
     /// PDFs con contraseña que la persona decidió no abrir.
@@ -178,6 +199,8 @@ struct ImageFileBatch {
                     remaining.removeFirst()
                     images.append(contentsOf: pages)
                     documentPages.formUnion(pages.map(ObjectIdentifier.init))
+                    for page in pages { pageDocuments[ObjectIdentifier(page)] = openedDocuments }
+                    openedDocuments += 1
                     pagesLeftOut += totalPages - pages.count
                 }
             }

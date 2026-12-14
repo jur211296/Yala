@@ -40,8 +40,13 @@ enum XLSXWriter {
     ///   - rows: Array de filas, cada fila es un array de valores string.
     ///   - sheetName: Nombre de la pestaña. Por defecto «Registros» en el idioma de la app (lote 12.4: hasta entonces
     ///     era «Transacciones» en todos los idiomas).
+    ///   - cellKinds: el tipo de cada columna. Por defecto sale de la cabecera (`cellKinds(forHeaders:)`): los importes
+    ///     y las tasas van como número y la fecha como fecha de Excel, para que la hoja de cálculo sume y ordene sin
+    ///     convertir (H19, card YAL-89). Una celda que no se lee como su tipo se queda como texto.
     static func write(to url: URL, headers: [String], rows: [[String]],
-                      sheetName: String = L10n.UXL20D.fileStem) throws {
+                      sheetName: String = L10n.UXL20D.fileStem,
+                      cellKinds: [CellKind]? = nil) throws {
+        let kinds = cellKinds ?? Self.cellKinds(forHeaders: headers)
         // Crear archivo temporal
         let tempDir = FileManager.default.temporaryDirectory
         let workDir = tempDir.appendingPathComponent(UUID().uuidString)
@@ -68,8 +73,11 @@ enum XLSXWriter {
         try writeWorkbookRels(to: xlRelsDir.appendingPathComponent("workbook.xml.rels"))
         try writeWorkbook(to: xlDir.appendingPathComponent("workbook.xml"), sheetName: sheetName)
         try writeStyles(to: xlDir.appendingPathComponent("styles.xml"))
-        try writeSharedStrings(to: xlDir.appendingPathComponent("sharedStrings.xml"), headers: headers, rows: rows)
-        try writeWorksheet(to: worksheetsDir.appendingPathComponent("sheet1.xml"), headers: headers, rows: rows)
+        let sheet = worksheet(headers: headers, rows: rows, kinds: kinds)
+        try sharedStringsXML(sheet.strings).write(
+            to: xlDir.appendingPathComponent("sharedStrings.xml"), atomically: true, encoding: .utf8)
+        try sheet.xml.write(
+            to: worksheetsDir.appendingPathComponent("sheet1.xml"), atomically: true, encoding: .utf8)
 
         // Crear archivo ZIP
         if FileManager.default.fileExists(atPath: url.path) {
@@ -160,6 +168,9 @@ enum XLSXWriter {
         let xml = """
         <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+            <numFmts count="1">
+                <numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/>
+            </numFmts>
             <fonts count="2">
                 <font><sz val="11"/><name val="Calibri"/></font>
                 <font><b/><sz val="11"/><name val="Calibri"/></font>
@@ -174,61 +185,109 @@ enum XLSXWriter {
             <cellStyleXfs count="1">
                 <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
             </cellStyleXfs>
-            <cellXfs count="2">
+            <cellXfs count="3">
                 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
                 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+                <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
             </cellXfs>
         </styleSheet>
         """
         try xml.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    private static func writeSharedStrings(to url: URL, headers: [String], rows: [[String]]) throws {
-        var allStrings: [String] = []
-        allStrings.append(contentsOf: headers)
-        for row in rows {
-            allStrings.append(contentsOf: row)
-        }
+    // MARK: - Celdas (H19, card YAL-89)
 
-        var siElements = ""
-        for str in allStrings {
-            let escaped = escapeXML(str)
-            siElements += "<si><t>\(escaped)</t></si>"
-        }
-
-        let xml = """
-        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-        <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="\(allStrings.count)" uniqueCount="\(allStrings.count)">
-        \(siElements)
-        </sst>
-        """
-        try xml.write(to: url, atomically: true, encoding: .utf8)
+    /// Cómo se escribe una columna.
+    enum CellKind: Equatable {
+        case text
+        /// Un número (importe, tasa): `<v>` con el valor y sin texto compartido.
+        case number
+        /// Una fecha «yyyy-MM-dd»: el número de serie de Excel con el formato de fecha (estilo 2).
+        case date
     }
 
-    private static func writeWorksheet(to url: URL, headers: [String], rows: [[String]]) throws {
-        var sheetData = ""
-        var stringIndex = 0
+    /// El tipo de cada columna por su nombre en el archivo: `amount`, `split_total` y `exchange_rate` son números y
+    /// `date` es fecha. El resto, texto, como siempre. Los nombres son los del export y del import (`csvHeaderTitle`).
+    static func cellKinds(forHeaders headers: [String]) -> [CellKind] {
+        headers.map { header in
+            switch header.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            case "amount", "split_total", "exchange_rate": return .number
+            case "date": return .date
+            default: return .text
+            }
+        }
+    }
 
-        // Header row
+    /// El valor de una celda numérica, en la forma que guarda Excel («-12.5»), o `nil` si no es un número.
+    /// El texto entero tiene que ser el número (signo opcional, dígitos y como mucho un punto decimal):
+    /// `Decimal(string:)` lee solo el principio, y «1.234.567» saldría 1,234.
+    static func numberValue(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = trimmed.hasPrefix("-") ? trimmed.dropFirst() : Substring(trimmed)
+        let parts = digits.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count),
+              parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let decimal = Decimal(string: trimmed, locale: Locale(identifier: "en_US_POSIX"))
+        else { return nil }
+        return NSDecimalNumber(decimal: decimal).stringValue
+    }
+
+    /// El número de serie de Excel de una fecha «yyyy-MM-dd» (días desde el 30-dic-1899), o `nil`. Se cuenta en
+    /// calendario gregoriano y UTC: es un día, no un instante, y no debe moverse con la zona del teléfono.
+    static func excelSerial(fromISODate text: String) -> Int? {
+        let parts = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "-")
+        guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+              parts[0].count == 4 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        guard let utc = TimeZone(identifier: "UTC") else { return nil }
+        calendar.timeZone = utc
+        let epoch = DateComponents(year: 1899, month: 12, day: 30)
+        let target = DateComponents(year: year, month: month, day: day)
+        guard let from = calendar.date(from: epoch), let to = calendar.date(from: target),
+              calendar.dateComponents([.year, .month, .day], from: to) == target,
+              let days = calendar.dateComponents([.day], from: from, to: to).day
+        else { return nil }
+        return days
+    }
+
+    /// La hoja y sus textos compartidos. Cabecera en negrita; cada celda con su tipo, o texto si no se lee como tal.
+    static func worksheet(headers: [String], rows: [[String]], kinds: [CellKind]) -> (xml: String, strings: [String]) {
+        var strings: [String] = []
+        var sheetData = ""
+
+        func textCell(_ reference: String, _ value: String, style: String = "") -> String {
+            strings.append(value)
+            return "<c r=\"\(reference)\" t=\"s\"\(style)><v>\(strings.count - 1)</v></c>"
+        }
+
         sheetData += "<row r=\"1\">"
-        for (colIndex, _) in headers.enumerated() {
-            let colLetter = columnLetter(colIndex)
-            // Use style 1 (bold) for headers, type "s" for shared string
-            sheetData += "<c r=\"\(colLetter)1\" t=\"s\" s=\"1\"><v>\(stringIndex)</v></c>"
-            stringIndex += 1
+        for (colIndex, header) in headers.enumerated() {
+            sheetData += textCell("\(columnLetter(colIndex))1", header, style: " s=\"1\"")
         }
         sheetData += "</row>"
 
-        // Data rows
         for (rowIndex, row) in rows.enumerated() {
             let excelRow = rowIndex + 2 // Excel rows are 1-based, +1 for header
             sheetData += "<row r=\"\(excelRow)\">"
-            for (colIndex, _) in row.enumerated() {
-                if colIndex < headers.count {
-                    let colLetter = columnLetter(colIndex)
-                    sheetData += "<c r=\"\(colLetter)\(excelRow)\" t=\"s\"><v>\(stringIndex)</v></c>"
-                    stringIndex += 1
+            for (colIndex, value) in row.enumerated() where colIndex < headers.count {
+                let reference = "\(columnLetter(colIndex))\(excelRow)"
+                let kind = colIndex < kinds.count ? kinds[colIndex] : .text
+                switch kind {
+                case .number:
+                    if let number = numberValue(value) {
+                        sheetData += "<c r=\"\(reference)\"><v>\(number)</v></c>"
+                        continue
+                    }
+                case .date:
+                    if let serial = excelSerial(fromISODate: value) {
+                        sheetData += "<c r=\"\(reference)\" s=\"2\"><v>\(serial)</v></c>"
+                        continue
+                    }
+                case .text:
+                    break
                 }
+                // Vacía o que no se lee como su tipo: texto, como siempre.
+                sheetData += textCell(reference, value)
             }
             sheetData += "</row>"
         }
@@ -241,7 +300,17 @@ enum XLSXWriter {
             </sheetData>
         </worksheet>
         """
-        try xml.write(to: url, atomically: true, encoding: .utf8)
+        return (xml, strings)
+    }
+
+    private static func sharedStringsXML(_ strings: [String]) -> String {
+        let siElements = strings.map { "<si><t>\(escapeXML($0))</t></si>" }.joined()
+        return """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="\(strings.count)" uniqueCount="\(strings.count)">
+        \(siElements)
+        </sst>
+        """
     }
 
     // MARK: - Helpers

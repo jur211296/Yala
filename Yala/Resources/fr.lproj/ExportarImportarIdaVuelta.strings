@@ -16,3 +16,6 @@
 "exportarImportarIdaVuelta.preview.initialBalances.other" = "Définit le solde initial de %d comptes.";
 "exportarImportarIdaVuelta.result.initialBalances.one" = "Nous avons aussi défini le solde initial de 1 compte.";
 "exportarImportarIdaVuelta.result.initialBalances.other" = "Nous avons aussi défini le solde initial de %d comptes.";
+"exportarImportarIdaVuelta.preview.newCategories" = "Nouvelles catégories : %@";
+"exportarImportarIdaVuelta.preview.newSubcategories" = "Nouvelles sous-catégories : %@";
+"exportarImportarIdaVuelta.preview.newTags" = "Nouvelles étiquettes : %@";

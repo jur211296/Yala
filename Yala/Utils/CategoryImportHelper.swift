@@ -45,16 +45,12 @@ enum CategoryImportHelper {
         // Buscamos una categoría ya existente con el mismo nombre (sin filtrar por isIncome).
         // Esto permite que categorías "neutrales" como "Otros" funcionen para transferencias
         // que tienen montos positivos (entrada) y negativos (salida).
-        var descriptor = FetchDescriptor<Category>(
-            predicate: #Predicate { category in
-                category.name == trimmedName
-            }
-        )
-        descriptor.fetchLimit = 1
-
+        // El nombre casa sin mayúsculas, tildes ni espacios de más (`ImportNameMatching`, H16): se filtra en memoria
+        // porque `#Predicate` no sabe plegar tildes.
         let fetchedCategories: [Category]
         do {
-            fetchedCategories = try context.fetch(descriptor)
+            fetchedCategories = try context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))
+                .filter { ImportNameMatching.matches($0.name, trimmedName) }
         } catch {
             #if DEBUG
             print("CategoryImportHelper: Error fetching category by name: \(error)")
@@ -112,14 +108,13 @@ enum CategoryImportHelper {
         in context: ModelContext
     ) throws -> ImportCategoryResolution {
         // Ordenadas por `sortOrder`: con dos candidatas igual de buenas gana siempre la misma.
-        let categories = try context.fetch(FetchDescriptor<Category>(
-            predicate: #Predicate { category in category.name == categoryName },
-            sortBy: [SortDescriptor(\.sortOrder)]
-        ))
+        // Los nombres casan sin mayúsculas, tildes ni espacios de más (H16, card YAL-87): «comida» usa la «Comida» que
+        // ya existe, con su nombre, en vez de rechazar la fila o crear otra. En memoria: `#Predicate` no pliega tildes.
+        let categories = try context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\.sortOrder)]))
+            .filter { ImportNameMatching.matches($0.name, categoryName) }
         // Por nombre y luego por categoría en memoria: las relaciones dentro de `#Predicate` dan problemas.
-        let namedSubcategories = try context.fetch(FetchDescriptor<Subcategory>(
-            predicate: #Predicate { sub in sub.name == subcategoryName }
-        ))
+        let namedSubcategories = try context.fetch(FetchDescriptor<Subcategory>(sortBy: [SortDescriptor(\.sortOrder)]))
+            .filter { ImportNameMatching.matches($0.name, subcategoryName) }
         func subcategory(in category: Category) -> Subcategory? {
             namedSubcategories.first { $0.category === category }
         }
@@ -194,15 +189,11 @@ enum CategoryImportHelper {
         // Buscamos subcategorías con el mismo nombre y luego filtramos
         // por categoría padre en memoria para evitar problemas con el
         // uso de relaciones dentro de #Predicate.
-        let descriptor = FetchDescriptor<Subcategory>(
-            predicate: #Predicate { sub in
-                sub.name == trimmedName
-            }
-        )
-
+        // Sin mayúsculas, tildes ni espacios de más (H16), en memoria como las categorías.
         let fetched: [Subcategory]
         do {
-            fetched = try context.fetch(descriptor)
+            fetched = try context.fetch(FetchDescriptor<Subcategory>(sortBy: [SortDescriptor(\.sortOrder)]))
+                .filter { ImportNameMatching.matches($0.name, trimmedName) }
         } catch {
             #if DEBUG
             print("CategoryImportHelper: Error fetching subcategory by name: \(error)")
@@ -241,6 +232,28 @@ enum CategoryImportHelper {
         context.insert(newSubcategory)
         return newSubcategory
     }
+}
+
+/// Cómo casa un nombre del archivo con uno de la app (H16 de la auditoría del import, card YAL-87): sin distinguir
+/// mayúsculas, tildes ni espacios de más. «comida», «Comida » y «COMIDA» son la misma categoría, y «Cafe» es «Café».
+/// La «ñ» no se pliega: «Año» y «Ano» siguen siendo dos nombres.
+nonisolated enum ImportNameMatching {
+
+    private static let posix = Locale(identifier: "en_US_POSIX")
+
+    /// La clave de comparación de un nombre.
+    static func key(_ name: String) -> String {
+        let collapsed = name.precomposedStringWithCanonicalMapping
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+            .lowercased()
+        return collapsed
+            .components(separatedBy: "ñ")
+            .map { $0.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: posix) }
+            .joined(separator: "ñ")
+    }
+
+    static func matches(_ lhs: String, _ rhs: String) -> Bool { key(lhs) == key(rhs) }
 }
 
 /// Lo que resolvió `CategoryImportHelper.resolveForImport` para una fila.
