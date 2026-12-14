@@ -1857,18 +1857,52 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
     /// §h.3 `dedupHealed`: AUTO-CURA (I11-4) de copias idénticas de Account/Tag por identidad de contenido —
     /// el mismo detonante que duplicó subcategorías (regeneración masiva de `shortcutID`/`id`). Fusiona cada
     /// grupo duplicado en un ganador determinista, re-apunta las referencias del perdedor y lo borra
-    /// (`AccountTagMergeService`, autor DEFECTO → el tombstone del perdedor viaja al backend/mirror). Devuelve
+    /// (`AccountTagMergeService`). Desde el lote L21 lo firma con `CloudSyncEngine.reverseReconcileAuthor`: en una vuelta
+    /// que termina el espejo exporta sin mirar el autor; en una que sale, el drain que asienta la salida no lo sube. Devuelve
     /// el nº total de filas PERDEDORAS curadas. La quiescencia la GARANTIZÓ el runner (`dedupHealed` corre
     /// post-`awaitingQuiescence`). Idempotente: una 2ª pasada devuelve 0. I11-2 era DETECCIÓN read-only; I11-4
     /// promueve a cura (el sub-estado ya era journaled).
     func healDuplicates() -> Int {
+        // Lote L21 (decisión D3): si el ganador de una fusión era una fila que trajo el espejo, subir el borrado del perdedor
+        // en una SALIDA tumbaba en la nube la cuenta buena. Por eso la cura va firmada aparte, y con dos cierres:
+        //  · lo pendiente de ANTES se guarda primero con su autor. Si ese guardado falla, la cura corre como antes del lote
+        //    (autor por defecto): firmar como reconciliación una edición de la persona la perdería en una salida;
+        //  · lo que la cura deje SIN guardar (un guardado interno de los servicios que falló) se guarda aquí, todavía con el
+        //    autor de la reconciliación, y si tampoco entra se deshace: tras devolver el autor, otro guardado lo firmaría
+        //    como de la persona. El `rollback` solo alcanza a la cura, porque lo de antes ya está en disco.
+        var signedApart = true
+        if context.hasChanges {
+            do {
+                try context.save()
+            } catch {
+                signedApart = false
+                #if DEBUG
+                print("MigrationWorkExecutor.healDuplicates: guardar lo pendiente antes de la cura falló; cura sin firma propia: \(error)")
+                #endif
+            }
+        }
+        let previousAuthor = context.author
+        if signedApart { context.author = CloudSyncEngine.reverseReconcileAuthor }
+        defer { context.author = previousAuthor }
         // `AccountTagMergeService` EXCLUYE `isSystemAccount` (mergearlas tocaría Grupos) y no cubre
         // subcategorías → el pase de política v1 las complementa por otra vía (cuentas `Grupos [moneda]` +
-        // balanceAdjustment cross-idioma; autor DEFAULT → el tombstone viaja). Ambos son idempotentes.
+        // balanceAdjustment cross-idioma). Ambos son idempotentes.
         let system = CloudSyncReconciler.reconcileSystemEntities(context: context)
-        return AccountTagMergeService.mergeDuplicateAccounts(in: context)
+        let healed = AccountTagMergeService.mergeDuplicateAccounts(in: context)
             + AccountTagMergeService.mergeDuplicateTags(in: context)
             + system.accountsMerged + system.subcategoriesMerged
+        if signedApart, context.hasChanges {
+            do {
+                try context.save()
+            } catch {
+                context.rollback()
+                #if DEBUG
+                print("MigrationWorkExecutor.healDuplicates: la cura no se pudo guardar con su firma; deshecha: \(error)")
+                #endif
+                return 0   // deshecha: el rastro no cuenta fusiones que no quedaron
+            }
+        }
+        return healed
     }
 
     /// Techo de `reverseUpload`: por qué no drena la subida, con las tres señales del canal iCloud. Decisión en

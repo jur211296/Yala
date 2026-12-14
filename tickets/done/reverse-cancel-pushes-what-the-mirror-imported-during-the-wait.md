@@ -1,10 +1,10 @@
 ---
 id: reverse-cancel-pushes-what-the-mirror-imported-during-the-wait
-status: backlog
+status: done
 priority: low
 area: "modo-nube, sync, migración"
 created: 2026-09-16
-updated: 2026-10-08
+updated: 2026-12-14
 source: "review de `reverse-upload-has-no-ceiling-and-no-exit` (2026-09-16), decisión D12(c): residual documentado"
 ---
 
@@ -61,3 +61,21 @@ Decisión de Jürgen (2026-09-16, D17 del ticket del techo): ticket aparte.
 - Sigue sin medirse en device qué autor lleva una transacción de import del espejo (primer criterio).
 
 Triage 2026-10-08: abierto · low → low · población estrecha (zona de iCloud cambiada o re-importada durante la vuelta) y riesgo aceptado por Jürgen en D17 a la espera de medir.
+
+## Cerrado en el lote L21 (2026-12-14) · card YAL-16
+
+**Reproducido y arreglado.** La prueba `SalidaDeLaVueltaSinRestosTests.sinVentana_loDelEspejoSube` reproduce el caso con el
+motor real: con el History que deja una salida de la espera, el primer drain subía las filas ajenas que bajó el espejo, el
+valor viejo de una fila buena y el borrado de una fusión de duplicados, y nadie volvía a pedir la versión de la nube.
+
+- **Qué cambió.** La salida de `reverseUpload` enciende `SyncCursor.reverseExitWindowOpen` en el mismo save que la journalea.
+  El primer drain sin espejo no traduce lo firmado por el espejo ni por la reconciliación de la vuelta (que ahora firma con
+  `CloudSyncEngine.reverseReconcileAuthor`), saca del store lo que esas transacciones insertaron o re-identificaron, y pone el
+  cursor del pull a 0: la nube devuelve su versión de cada fila. Lo que la persona apuntó durante la espera sube como siempre.
+- **Primer criterio (autor del import, en device).** No se midió en device: el arreglo se apoya, como el cierre privado y el
+  linaje del relevo, en que el espejo firme con `NSCloudKitMirroringDelegate`. Si no firmara, lo importado subiría como antes.
+- **Segundo criterio.** Decidido: el drenaje posterior a una salida salta lo del espejo (decisión D1 del encargo del lote).
+- **Lo que no cubre.** El re-import que resucita filas en una vuelta que TERMINA bien (la quiescencia vale `true` antes del
+  primer import) sigue abierto: es otra población, sin salida a la nube.
+- Pruebas: `YalaTests/VolverAICloudSinRestos/SalidaDeLaVueltaSinRestosTests.swift` y
+  `MigrationRunnerTests.reverseUploadExit_opensTheEngineExitWindow_inTheSameSave`. Regla en `swiftdata-cloudkit.md`.

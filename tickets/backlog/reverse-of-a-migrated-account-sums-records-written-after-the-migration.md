@@ -5,7 +5,7 @@ priority: low
 area: "modo-nube, migración"
 created: 2026-10-15
 source: "hallazgo de `reverse-to-icloud-merges-prior-icloud-data-without-asking` (2026-10-15). INFERIDO: medir antes de trabajarlo"
-updated: 2026-10-15
+updated: 2026-12-14
 ---
 
 # La vuelta a iCloud de una cuenta migrada suma lo que otro dispositivo escribió en ese iCloud después de migrar
@@ -35,3 +35,20 @@ suma sin aviso. Volver a preguntar al entrar en la fase de montaje lo cerraría.
 ## Cómo se sabe que está bien
 
 La vuelta de una cuenta migrada no suma sin avisar registros que no eran de su corpus.
+
+## Medido en el lote L21 (2026-12-14) · card YAL-26 — espera decisión de producto
+
+**Reproducido, sin cambio de producto.**
+
+1. *¿Puede otro dispositivo seguir escribiendo en modo privado en esa zona tras la migración?* **Sí** (medido en código): el
+   marcador que le llega solo enciende la oferta de entrar a la nube en Almacenamiento (`markerDecision() ==
+   .secondaryDeviceCloudLogin`, `StorageSettingsView`); nada le impide seguir apuntando en su iCloud.
+2. *¿Lo ve la vuelta de una cuenta migrada?* **No pregunta**: `ReverseICloudPriorDataLogic.asksICloud(isBornCloud: false)`
+   es `false`, así que la vuelta sigue sin preguntar y el espejo suma lo que haya
+   (`VueltaAICloudCasosMedidosTests.cuentaMigrada_noPregunta`). La sonda sí distinguiría esos registros: cuenta solo lo que no
+   tiene metadatos locales del espejo, y las filas migradas los tienen.
+
+**Decisión pendiente (artifact del lote, opción recomendada marcada):** preguntar también a una cuenta migrada cuando la
+sonda encuentre registros sin metadatos locales, con un texto propio («otro dispositivo con tu Apple ID escribió…»), y
+volver a preguntar al entrar en la fase de montaje si la vuelta se retomó días después. «Empezar sin ellos» ahí borraría
+datos de otro dispositivo, y por eso no se toma sin Jürgen.

@@ -84,6 +84,15 @@ final class SyncCursor {
     /// store `.none`, sin autocreación en CloudKit).
     var lastDrainedTxAt: Date?
 
+    /// **Hay una salida de la vuelta a iCloud sin asentar en el History** (ticket
+    /// `reverse-cancel-pushes-what-the-mirror-imported-during-the-wait`, lote L21). Lo enciende el runner en el MISMO save
+    /// que journalea la salida de `reverseUpload` (`MigrationRunner.journalReverseUploadStep`), y lo apaga el primer drain
+    /// que consume la ventana con el store montado SIN espejo (`CloudSyncEngine.performDrain`), junto con
+    /// `serverSeqCursor = 0`. Mientras está encendido, lo que el espejo y la reconciliación de la vuelta escribieron después
+    /// del cursor no sube y sale del store, y el re-pull completo devuelve la versión de la nube. Additive: sin bump del
+    /// testigo A1, como `lastDrainedTxAt`; store `.none`, sin deploy de CloudKit.
+    var reverseExitWindowOpen: Bool = false
+
     /// Versión del schema bajo la que se materializó esta fila (testigo A1).
     var schemaVersion: Int = CloudSyncSchemaVersions.syncCursor
 

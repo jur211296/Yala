@@ -106,6 +106,19 @@ enum CloudSyncBreadcrumb {
         logger.notice("CloudSync historyTokenIncomparable missed=\(missed, privacy: .public) — token no-comparable cross-mount; re-procesando unión + re-anclando")
     }
 
+    /// Lote L21 (`reverse-cancel-pushes-what-the-mirror-imported-during-the-wait`): el drain encontró abierta la ventana de
+    /// una salida de la vuelta a iCloud con el espejo TODAVÍA montado en este proceso, y no consume nada hasta relanzar.
+    static func reverseExitWindowWaitsForRelaunch() {
+        logger.notice("CloudSync reverseExitWindowWaitsForRelaunch — salida de la vuelta sin asentar y espejo montado; el drain espera al relanzamiento")
+    }
+
+    /// Lote L21: el drain asentó la salida de la vuelta a iCloud. `skippedTx` = transacciones del espejo o de la reconciliación
+    /// que no se tradujeron; `removed` = filas que esas transacciones insertaron o re-identificaron y que salieron del store.
+    /// El cursor del pull vuelve a 0: la nube devuelve su versión. Sin PII (solo conteos).
+    static func reverseExitWindowSettled(skippedTx: Int, removed: Int) {
+        logger.notice("CloudSync reverseExitWindowSettled skippedTx=\(skippedTx, privacy: .public) removed=\(removed, privacy: .public) — re-pull completo")
+    }
+
     /// HALLAZGO 2: el guard re-ancló el `historyTokenData` a la última tx del mount actual tras un
     /// `historyTokenIncomparable`. Par de recuperación del canario. Sin PII.
     static func historyTokenRecovered() {
@@ -1656,6 +1669,12 @@ final class CloudSyncEngine {
     /// apply de cambios remotos (I8) escriba entidades personales bajo este autor, no se re-capturarán.
     static let outboxSaveAuthor = "CloudSyncOutbox"
 
+    /// Autor de lo que la RECONCILIACIÓN de la vuelta a iCloud escribe en el store personal con el espejo ya montado
+    /// (`MigrationWorkExecutor.healDuplicates`, sub-estado `dedupHealed`). Fuera de una salida de la vuelta no cambia nada:
+    /// el drain lo traduce como cualquier otro autor. Dentro de la ventana de una salida (`SyncCursor.reverseExitWindowOpen`)
+    /// se trata como lo del espejo: no sube y lo que insertó sale del store (lote L21, decisión D3 del encargo).
+    static let reverseReconcileAuthor = "CloudSyncReverseReconcile"
+
     /// Los 16 entity names del store PERSONAL. La captura DESCARTA todo cambio cuyo entity name NO esté
     /// aquí — anti-fuga de Grupos. El History token es por-CONTAINER (personal + grupos + sync-meta en
     /// un solo ModelContainer), así que este filtro es PERMANENTE (no una optimización): sin él, los
@@ -1933,6 +1952,18 @@ final class CloudSyncEngine {
     private var drainAdoptMirrorChanges: [PersistentIdentifier: [(index: Int, change: HistoryChange)]] = [:]
     private var drainTxIndex = 0
 
+    /// ¿Monta ESTE proceso el store personal con el espejo de CloudKit? Solo lo consulta el drain con la ventana de una salida
+    /// de la vuelta abierta (`SyncCursor.reverseExitWindowOpen`): hasta relanzar, el espejo sigue montado e importando, y
+    /// asentar la ventana entonces dejaría fuera lo que importe después. El testigo MIENTE en los hosts de test (regla de
+    /// `swiftdata-cloudkit.md`): los tests lo sustituyen.
+    var mountAttachesMirror: () -> Bool = {
+        SwiftDataConfiguration.personalStoreMountedDecision.attachesCloudKitMirror
+    }
+
+    /// Lo que asentó el último drain con la ventana de una salida abierta: transacciones saltadas y filas retiradas. Para los
+    /// tests y el rastro; `nil` si la ventana no estaba abierta.
+    private(set) var lastReverseExitSettlement: (skippedTx: Int, removed: Int)?
+
     /// La ventana del adopt para el canario de las altas que el backend no conocía (ticket
     /// `adopt-window-uploads-what-reaches-the-mirror-after-the-icloud-check`), leída una vez por vuelta: `nil` = aún no se
     /// miró; `.some(nil)` = no hay ventana que contar; `.some(camino)` = sí, y por qué camino entró el adopt.
@@ -2022,6 +2053,14 @@ final class CloudSyncEngine {
             // 1) Cursor + token persistido. D-3: cargar el reloj persistido (send parte del estado
             //    durable — necesario para el lockstep de resumibilidad tras integrar remotos vía apply).
             let cursor = try loadOrCreateCursor(context)
+            // 1-bis) La ventana de una salida de la vuelta a iCloud (lote L21). Con el espejo aún montado no se consume nada:
+            //    lo que importe hasta relanzar caería después del token nuevo, fuera de la ventana, y subiría.
+            let exitWindowOpen = cursor.reverseExitWindowOpen
+            lastReverseExitSettlement = nil
+            if exitWindowOpen, mountAttachesMirror() {
+                CloudSyncBreadcrumb.reverseExitWindowWaitsForRelaunch()
+                return false
+            }
             loadClock(from: cursor)
             let tokenState = decodeToken(cursor.historyTokenData)
             drainAdoptWindowFloor = cursor.lastDrainedTxAt
@@ -2059,6 +2098,12 @@ final class CloudSyncEngine {
             }
             if tokenGuard.validatedByCompare { historyTokenValidated = true }
             let txns = tokenGuard.txns
+
+            // 3-bis-bis) La salida de la vuelta a iCloud (lote L21): qué transacciones de la ventana NO se traducen —las del
+            //    espejo y las de la reconciliación de la vuelta— y qué filas sacan del store —las que esas transacciones
+            //    insertaron o re-identificaron—. Manda la nube: el re-pull completo del final devuelve su versión de todo lo
+            //    demás. Vacío con la ventana cerrada.
+            let exitPlan = exitWindowOpen ? Self.reverseExitWindowPlan(txns) : ReverseExitWindowPlan()
 
             // 3-ter) Índices persistentID→modelo que usa la traducción, **solo de las entidades que la ventana va a
             //    traducir** (YALA-IOS-2): cargar e indexar los 16 tipos en cada vuelta —cada 60 s, tras cada pull y en
@@ -2105,7 +2150,7 @@ final class CloudSyncEngine {
                 // Anti-auto-captura (echo suppression): los writes del propio motor NO se TRADUCEN — el
                 // apply de un pull no se re-emite al backend como si fuera una edición local. Ojo: esto
                 // decide QUÉ SE EMITE, no dónde se ancla el high-water (bloque de abajo).
-                if tx.author != Self.outboxSaveAuthor {
+                if tx.author != Self.outboxSaveAuthor, !exitPlan.foreignTxIndices.contains(txIndex) {
                     // Clasificación del reason de tombstone: UNA vez por transacción (el reason depende del
                     // CONJUNTO de deletes de la transacción, no del change individual). §c.1.
                     let tombstoneReason = Self.classifyTombstoneReason(tx)
@@ -2117,6 +2162,9 @@ final class CloudSyncEngine {
                             let entityName = change.changedPersistentIdentifier.entityName
                             // Anti-fuga de Grupos: solo entidades del store personal.
                             guard Self.personalEntityNames.contains(entityName) else { continue }
+                            // Una fila que la salida de la vuelta saca del store no sube tampoco por la edición de la
+                            // persona: era del espejo, y su cambio saldría como una fila a medias que la nube no tiene.
+                            guard !exitPlan.removals.contains(change.changedPersistentIdentifier) else { continue }
                             try translate(change, entityName: entityName, tx: tx,
                                           tombstoneReason: tombstoneReason,
                                           lookups: lookups, rows: &txRows, seen: &seen)
@@ -2185,6 +2233,25 @@ final class CloudSyncEngine {
             //    barrido borraría ediciones del usuario sin guardar. El token no avanza (el paso 7 no llegó a
             //    commitear) y el próximo drain re-traduce la misma ventana.
             do {
+                // 5-bis) La salida de la vuelta (lote L21): fuera del store lo que el espejo y la reconciliación insertaron o
+                //    re-identificaron, con el autor del motor (no sube). Va aunque la traducción se cortara: esas transacciones
+                //    no se traducen nunca, y el drain siguiente ya no las tendría en su ventana. Idempotente: lo que ya no
+                //    existe no se encuentra.
+                var exitRemoved = 0
+                if !exitPlan.removals.isEmpty {
+                    let byEntity = Dictionary(grouping: exitPlan.removals, by: \.entityName).mapValues { Set($0) }
+                    // FILTRADO por el plan, no el índice a secas: con más de `drainIndexRowsCeiling` filas pedidas de una
+                    // entidad, `indexRows` lee la tabla ENTERA, y borrar `allModels` se llevaba todos los movimientos del
+                    // store (hallazgo del revisor del lote).
+                    let doomed = try buildLookups(context, only: byEntity).allModels
+                        .filter { exitPlan.removals.contains($0.persistentModelID) }
+                    if !doomed.isEmpty {
+                        try saveWithAuthor(context, Self.outboxSaveAuthor) {
+                            for model in doomed { context.delete(model) }
+                        }
+                    }
+                    exitRemoved = doomed.count
+                }
                 if !rows.isEmpty {
                     // (0) LEER los relojes ANTES de mutar nada: si no se dejan leer, el drain se corta aquí,
                     //     sin espejo, sin filas y con el token donde estaba.
@@ -2273,6 +2340,21 @@ final class CloudSyncEngine {
                         // Outcome (b): consumir ≥1 tx externa re-ancla el token al mount actual → validado.
                         historyTokenValidated = true
                     }
+                    // 7-bis) Asentada la salida de la vuelta (lote L21): la ventana entera está consumida y lo del espejo
+                    //    fuera. El cursor del pull vuelve a 0 —el apply SIEMPRE aplica, así que la nube devuelve su versión de
+                    //    cada fila: los valores viejos que bajó el espejo, lo que borró y lo que resucitó— y la marca se apaga.
+                    //    Con la traducción cortada se queda abierta: el drain siguiente sigue la ventana desde donde quedó.
+                    if exitWindowOpen, !translationAborted {
+                        try saveWithAuthor(context, Self.outboxSaveAuthor) {
+                            cursor.serverSeqCursor = 0
+                            cursor.reverseExitWindowOpen = false
+                        }
+                        CloudSyncBreadcrumb.reverseExitWindowSettled(
+                            skippedTx: exitPlan.foreignTxIndices.count, removed: exitRemoved)
+                    }
+                }
+                if exitWindowOpen {
+                    lastReverseExitSettlement = (exitPlan.foreignTxIndices.count, exitRemoved)
                 }
             } catch {
                 context.rollback()
@@ -3053,6 +3135,110 @@ final class CloudSyncEngine {
         var cashFlowOverride: [PersistentIdentifier: CashFlowOverride] = [:]
         var groupBridgePreference: [PersistentIdentifier: GroupBridgePreference] = [:]
         var savingsGoal: [PersistentIdentifier: SavingsGoal] = [:]
+
+        /// Todas las filas indexadas, de todos los tipos (la salida de la vuelta las borra). Si añades un tipo arriba, va aquí.
+        var allModels: [any PersistentModel] {
+            var out: [any PersistentModel] = []
+            out.append(contentsOf: Array(transactionItem.values) as [any PersistentModel])
+            out.append(contentsOf: Array(inboxDraft.values) as [any PersistentModel])
+            out.append(contentsOf: Array(category.values) as [any PersistentModel])
+            out.append(contentsOf: Array(favoritePayment.values) as [any PersistentModel])
+            out.append(contentsOf: Array(merchantMemory.values) as [any PersistentModel])
+            out.append(contentsOf: Array(exchangeRate.values) as [any PersistentModel])
+            out.append(contentsOf: Array(budget.values) as [any PersistentModel])
+            out.append(contentsOf: Array(scheduledPayment.values) as [any PersistentModel])
+            out.append(contentsOf: Array(account.values) as [any PersistentModel])
+            out.append(contentsOf: Array(subcategory.values) as [any PersistentModel])
+            out.append(contentsOf: Array(tag.values) as [any PersistentModel])
+            out.append(contentsOf: Array(notificationItem.values) as [any PersistentModel])
+            out.append(contentsOf: Array(cashFlowPlan.values) as [any PersistentModel])
+            out.append(contentsOf: Array(cashFlowLine.values) as [any PersistentModel])
+            out.append(contentsOf: Array(cashFlowOverride.values) as [any PersistentModel])
+            out.append(contentsOf: Array(groupBridgePreference.values) as [any PersistentModel])
+            out.append(contentsOf: Array(savingsGoal.values) as [any PersistentModel])
+            return out
+        }
+    }
+
+    // MARK: - Salida de la vuelta a iCloud (lote L21)
+
+    /// Qué hace el drain con la ventana de una salida de la vuelta a iCloud (`SyncCursor.reverseExitWindowOpen`).
+    struct ReverseExitWindowPlan {
+        /// Posición en la ventana de las transacciones que NO se traducen: las del espejo y las de la reconciliación.
+        var foreignTxIndices: Set<Int> = []
+        /// Filas que esas transacciones INSERTARON o RE-IDENTIFICARON y que salen del store.
+        var removals: Set<PersistentIdentifier> = []
+    }
+
+    /// ¿Es de la ventana de la salida y no de la persona? El espejo firma con `PrivateSignOutExportGateLogic.mirrorAuthorPrefix`
+    /// (sin medir en device que firme TODAS sus importaciones: es la misma premisa que el cierre privado y el linaje del relevo)
+    /// y la reconciliación de la vuelta con `reverseReconcileAuthor`.
+    static func isReverseExitForeignAuthor(_ author: String?) -> Bool {
+        guard let author else { return false }
+        return author.hasPrefix(PrivateSignOutExportGateLogic.mirrorAuthorPrefix) || author == reverseReconcileAuthor
+    }
+
+    /// **La salida de la vuelta a iCloud deja el teléfono como la copia de la nube** (tickets
+    /// `reverse-cancel-pushes-what-the-mirror-imported-during-the-wait` y `reverse-mount-can-reimport-a-late-leader-identity`).
+    ///
+    /// Entre el montaje del espejo y el relanzamiento tras la salida, el espejo IMPORTA de la zona de iCloud: filas que no eran
+    /// de la cuenta, valores viejos sobre filas buenas, filas que la persona borró en la nube (un re-import las resucita) y,
+    /// si un líder desplazado exportó tarde, la identidad de ese líder sobre filas que la nube conoce con otra. Y la
+    /// reconciliación funde duplicados contra lo que el espejo trajo. Hasta el lote L21 el primer drain tras relanzar lo
+    /// traducía todo con un HLC fresco y lo subía a la nube, que era justo la copia limpia.
+    ///
+    /// Ahora: lo del espejo y lo de la reconciliación no se traduce; las filas que insertaron o re-identificaron salen del
+    /// store (una fila re-identificada, dejada, duplicaría: el re-pull crearía la de la nube al lado); y el cursor del pull
+    /// vuelve a 0 al cerrar la ventana. Lo demás —valores, borrados, referencias— lo devuelve el re-pull, porque el apply
+    /// aplica siempre la versión de la nube. Lo que la persona escribió durante la espera sube como siempre (gana por D-1).
+    static func reverseExitWindowPlan(_ txns: [DefaultHistoryTransaction]) -> ReverseExitWindowPlan {
+        var plan = ReverseExitWindowPlan()
+        for (index, tx) in txns.enumerated() where isReverseExitForeignAuthor(tx.author) {
+            plan.foreignTxIndices.insert(index)
+            for change in tx.changes {
+                let id = change.changedPersistentIdentifier
+                guard personalEntityNames.contains(id.entityName) else { continue }
+                switch change {
+                case .insert:
+                    plan.removals.insert(id)
+                case .update:
+                    if changesSyncIdentity(change) { plan.removals.insert(id) }
+                default:
+                    continue
+                }
+            }
+        }
+        return plan
+    }
+
+    /// ¿Cambia este UPDATE la identidad de sync de su fila? `syncID` en los seis tipos de identidad acuñada; `shortcutID` en
+    /// cuentas y subcategorías; `id` en el resto (los mismos keypaths que `translate` usa para su canario D4).
+    static func changesSyncIdentity(_ change: HistoryChange) -> Bool {
+        guard case .update(let update) = change else { return false }
+        func touches<T: PersistentModel>(_ keyPath: PartialKeyPath<T>) -> Bool {
+            guard let typed = update as? DefaultHistoryUpdate<T> else { return false }
+            return typed.updatedAttributes.contains(where: { ($0 as PartialKeyPath<T>) == keyPath })
+        }
+        switch change.changedPersistentIdentifier.entityName {
+        case SyncEntityType.transactionItem: return touches(\TransactionItem.syncID)
+        case SyncEntityType.inboxDraft: return touches(\InboxDraft.syncID)
+        case SyncEntityType.category: return touches(\Category.syncID)
+        case SyncEntityType.favoritePayment: return touches(\FavoritePayment.syncID)
+        case SyncEntityType.merchantMemory: return touches(\MerchantMemory.syncID)
+        case SyncEntityType.exchangeRate: return touches(\ExchangeRate.syncID)
+        case SyncEntityType.budget: return touches(\Budget.id)
+        case SyncEntityType.scheduledPayment: return touches(\ScheduledPayment.id)
+        case SyncEntityType.account: return touches(\Account.shortcutID)
+        case SyncEntityType.subcategory: return touches(\Subcategory.shortcutID)
+        case SyncEntityType.tag: return touches(\Tag.id)
+        case SyncEntityType.notificationItem: return touches(\NotificationItem.id)
+        case SyncEntityType.cashFlowPlan: return touches(\CashFlowPlan.id)
+        case SyncEntityType.cashFlowLine: return touches(\CashFlowLine.id)
+        case SyncEntityType.cashFlowOverride: return touches(\CashFlowOverride.id)
+        case SyncEntityType.groupBridgePreference: return touches(\GroupBridgePreference.id)
+        case SyncEntityType.savingsGoal: return touches(\SavingsGoal.id)
+        default: return false
+        }
     }
 
     /// Despacha el cambio al handler concreto por entity name. Los tipos personales aún NO cableados

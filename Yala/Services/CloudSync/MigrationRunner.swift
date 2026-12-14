@@ -2857,6 +2857,12 @@ final class MigrationRunner {
         hold: ReverseUploadHold?
     ) async throws -> Bool {
         var leftTheWait = false
+        // La ventana de la salida (lote L21, ticket `reverse-cancel-pushes-what-the-mirror-imported-during-the-wait`): se
+        // enciende en el MISMO save que journalea la salida, así que no hay arranque con la salida journaleada y la ventana
+        // sin marcar —el motor arranca tras relanzar con el par armado, y su primer drain subiría lo que bajó el espejo—. El
+        // cursor lo dejó el drenaje previo al montaje y vive en el store sync-meta, el mismo contexto que el journal. Sin
+        // cursor no hay ventana que asentar: nada drenó nunca en este store.
+        let exitCursor = try existingSyncCursor()
         try await handle(event) { state, next in
             guard next != .reverseUpload else {
                 if let hold {
@@ -2874,6 +2880,7 @@ final class MigrationRunner {
                 return
             }
             leftTheWait = true
+            exitCursor?.reverseExitWindowOpen = true
             state.reverseAbortReasonRaw = exitReason.rawValue
             state.clearReverseUploadCeiling()
             state.reverseOriginRaw = nil
@@ -2883,6 +2890,14 @@ final class MigrationRunner {
             self.reportReverseUploadExit(detail: exitDetail ?? exitReason.rawValue)
         }
         return leftTheWait
+    }
+
+    /// El cursor del motor, si existe, leído del contexto del journal (mismo store sync-meta). LANZA si no se deja leer: la
+    /// salida se corta retomable antes que journalearse sin su ventana.
+    private func existingSyncCursor() throws -> SyncCursor? {
+        var descriptor = FetchDescriptor<SyncCursor>()
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 
     private func reportReverseUploadExit(detail: String) {
