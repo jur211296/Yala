@@ -1,10 +1,10 @@
 ---
 name: chips-de-estadisticas-por-ref-y-captura-por-simctl
-description: 3-dic y 10-dic-2026 — axe tap (--id, --label o coordenada) no cambia de chip en Estadísticas ni en Planificación; el tap por ref de snapshot_ui sí. La captura de XcodeBuildMCP devolvió una imagen vieja
+description: 3, 10 y 14-dic-2026 — axe tap (--id, --label o coordenada) no cambia de chip en Estadísticas, Planificación ni la Bandeja; el tap por ref de snapshot_ui sí. La captura de XcodeBuildMCP devolvió una imagen vieja
 metadata:
   type: feedback
   indice: simulador-y-capturas
-  titulo: "Chips de Estadísticas y Planificación: ref y simctl"
+  titulo: "Chips de Estadísticas, Planificación y Bandeja: ref y simctl"
 ---
 
 El 2026-12-03, al sacar el «después» de Estadísticas (iPhone 17 Pro, iOS 27.2), pasaron dos cosas:
@@ -31,3 +31,6 @@ pantalla. Parecía un fallo de la app en AX5, porque el XCUITest también había
 de XcodeBuildMCP cambió de chip a la primera. `axe swipe` sí desplaza la barra, y `axe tap` sí abrió la tarjeta de
 un detalle. ⇒ antes de apuntar «en AX5 el chip no responde», prueba el ref de `snapshot_ui`.
 
+**14-dic-2026, chips de la Bandeja (SE, XXXL):** igual — `axe tap` en el chip «Avisos» no hizo nada (dos veces, por id y
+por coordenada). Funcionaron el ref de `snapshot_ui` y `axe touch -x X -y Y --down --up --delay 0.15`, que sirve en
+bucle sin pedir snapshot. El chip cambia de altura con el idioma: su centro sale de `axe describe-ui` (`inbox_filter_avisos`).

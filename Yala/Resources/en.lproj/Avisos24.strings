@@ -59,6 +59,17 @@
 "avisos24.bandeja.nivel.saber" = "For your info";
 "avisos24.bandeja.nivel.registro" = "For your records";
 
+/* Inbox Alerts chip (Dec 14, 2026). Header of the strip in Pending with payments that are due or overdue and the card
+   payment; shown in capitals. */
+"avisos24.bandeja.porVencer" = "Coming due";
+/* Headers of the Alerts chip list, by day; shown in capitals. «Esta semana»: 2 to 7 days ago. */
+"avisos24.bandeja.dia.hoy" = "Today";
+"avisos24.bandeja.dia.ayer" = "Yesterday";
+"avisos24.bandeja.dia.estaSemana" = "This week";
+"avisos24.bandeja.dia.antes" = "Earlier";
+/* Button when swiping an alert to the right: marks it as read. Short: it fits a narrow button. */
+"avisos24.bandeja.leido" = "Read";
+
 /* El aviso del pago automático. %1$@: el nombre del pago; %2$@: el monto con su moneda. */
 "avisos24.pagoAutomatico.listo" = "%1$@ · %2$@ ready to approve";
 "avisos24.pagoAutomatico.porRevisar" = "%1$@ · %2$@ to review";

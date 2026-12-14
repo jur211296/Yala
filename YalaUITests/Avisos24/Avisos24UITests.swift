@@ -3,8 +3,8 @@
 //  YalaUITests
 //
 //  Notificaciones 2.4, parte 1: Perfil › Notificaciones (interruptor general, lo que suena, horas de silencio, iOS
-//  apagado), Bandeja › Avisos (no leídos, vacío, pago vencido) y el toque del aviso del pago automático, que abre su
-//  borrador. Los datos los siembra `Avisos24Siembra` (`-uitest-avisos24 …`); todo se llama `PRUEBA-…`.
+//  apagado), el chip Avisos de la Bandeja (lista por día, leído y descartar al deslizar, vacío, el vencido en «Por
+//  vencer» de Pendientes) y el toque del aviso del pago automático, que abre su borrador. Los datos los siembra `Avisos24Siembra` (`-uitest-avisos24 …`); todo se llama `PRUEBA-…`.
 //
 
 import XCTest
@@ -110,63 +110,102 @@ final class Avisos24UITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(abrir.frame.height, 44, "«Abrir Ajustes» mide menos de 44 pt de alto.")
     }
 
-    // MARK: - Bandeja › Avisos
+    // MARK: - Bandeja › chip Avisos (variante B, 14-dic-2026)
 
-    /// Dos sin leer arriba, con «Ver los 5»; la lista entera deja marcarlo todo como leído.
-    func test_bandeja_noLeidos_enseñaDosYVerTodos() {
+    private func chipAvisos(_ app: XCUIApplication) -> XCUIElement { app.buttons["inbox_filter_avisos"].firstMatch }
+
+    private func filas(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'avisos24_fila_'"))
+    }
+
+    /// Cinco avisos (dos sin leer): Pendientes ya no los enseña arriba; el chip Avisos lleva el 2, la lista por día,
+    /// «Leído» al deslizar y «Marcar todo como leído», que deja el chip sin número.
+    func test_bandeja_chipAvisos_listaPorDiaYLeidos() {
         let app = lanzar(["-uitest-avisos24", "noLeidos"], deeplink: "inbox")
-        let encabezado = app.staticTexts["avisos24_encabezado"].firstMatch
-        XCTAssertTrue(encabezado.waitForExistence(timeout: 15), "No sale la sección Avisos en la Bandeja.")
-        XCTAssertTrue(encabezado.label.contains("2"), "El encabezado no cuenta 2 sin leer: \(encabezado.label)")
+        let chip = chipAvisos(app)
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "No sale el chip Avisos en la Bandeja.")
+        let contador = expectation(for: NSPredicate(format: "label CONTAINS '2'"), evaluatedWith: chip)
+        wait(for: [contador], timeout: 10)
 
-        let tarjetas = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'avisos24_card_'"))
-        XCTAssertEqual(tarjetas.count, 2, "La sección no enseña dos tarjetas.")
-        XCTAssertTrue(app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'PRUEBA-Martín'")).firstMatch.exists,
-                      "La primera tarjeta no es la solicitud sin leer.")
+        // Pendientes: la sección de avisos ya no empuja la lista.
+        XCTAssertFalse(app.staticTexts["avisos24_encabezado"].firstMatch.exists, "Sigue la sección «Avisos · N».")
+        XCTAssertEqual(filas(app).count, 0, "Pendientes sigue enseñando avisos que no vencen.")
+        XCTAssertFalse(app.descendants(matching: .any)["avisos24_por_vencer"].firstMatch.exists,
+                       "Sin vencimientos sale «Por vencer».")
 
-        let verTodos = app.buttons["avisos24_ver_todos"].firstMatch
-        XCTAssertTrue(verTodos.exists, "Falta «Ver los 5».")
-        XCTAssertTrue(verTodos.label.contains("5"), "«Ver los N» no dice 5: \(verTodos.label)")
-        XCTAssertGreaterThanOrEqual(verTodos.frame.height, 44, "«Ver los N» mide menos de 44 pt de alto.")
-        verTodos.tap()
+        chip.tap()
+        let solicitud = app.descendants(matching: .any)["avisos24_fila_prueba-grupoSolicitud"].firstMatch
+        XCTAssertTrue(solicitud.waitForExistence(timeout: 5), "El chip no enseña la solicitud sin leer.")
+        XCTAssertTrue(app.descendants(matching: .any)["avisos24_dia_0"].firstMatch.exists, "Falta la sección «Hoy».")
+        XCTAssertEqual(filas(app).count, 5, "El chip no enseña los cinco avisos.")
+        XCTAssertTrue(solicitud.label.hasPrefix("Sin leer"), "La fila sin leer no lo dice: \(solicitud.label)")
+        XCTAssertGreaterThanOrEqual(solicitud.frame.height, 44, "La fila mide menos de 44 pt.")
+        XCTAssertFalse(app.buttons["inbox_save_ready"].firstMatch.exists, "En Avisos sale «Guardar los N listos».")
+
+        // Deslizar a la derecha: «Leído». El chip baja a 1.
+        solicitud.swipeRight()
+        let leidoBoton = app.buttons["Leído"].firstMatch
+        if leidoBoton.waitForExistence(timeout: 2) { leidoBoton.tap() }
+        let bajaA1 = expectation(for: NSPredicate(format: "NOT (label CONTAINS '2')"), evaluatedWith: chip)
+        wait(for: [bajaA1], timeout: 5)
+        let leida = expectation(for: NSPredicate(format: "NOT (label BEGINSWITH 'Sin leer')"), evaluatedWith: solicitud)
+        wait(for: [leida], timeout: 5)
 
         let marcar = app.buttons["avisos24_marcar_leidos"].firstMatch
-        XCTAssertTrue(marcar.waitForExistence(timeout: 5), "La lista de avisos no ofrece «Marcar todo como leído».")
+        XCTAssertTrue(marcar.waitForExistence(timeout: 5), "Con uno sin leer falta «Marcar todo como leído».")
+        XCTAssertGreaterThanOrEqual(marcar.frame.height, 44)
         marcar.tap()
-        let listo = app.buttons["avisos24_listo"].firstMatch
-        if listo.waitForExistence(timeout: 3) { listo.tap() }
-
-        let sinNoLeidos = expectation(for: NSPredicate(format: "NOT (label CONTAINS '2')"), evaluatedWith: encabezado)
-        wait(for: [sinNoLeidos], timeout: 5)
-    }
-
-    /// Sin avisos, la sección no ocupa sitio: la Bandeja sigue como siempre.
-    func test_bandeja_vacia_sinSeccion() {
-        let app = lanzar(["-uitest-avisos24", "vacio"], deeplink: "inbox")
-        XCTAssertTrue(app.buttons["inbox_close"].firstMatch.waitForExistence(timeout: 15), "No abrió la Bandeja.")
-        XCTAssertFalse(app.staticTexts["avisos24_encabezado"].firstMatch.waitForExistence(timeout: 3),
-                       "Sin avisos, la sección Avisos sigue en la Bandeja.")
-    }
-
-    /// El pago vencido sale arriba con su monto y «Abrir»; «Descartar» lo quita.
-    func test_bandeja_vencido_seVeYSeDescarta() {
-        let app = lanzar(["-uitest-avisos24", "vencido"], deeplink: "inbox")
-        let tarjeta = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'S/ 44.90 venció'")).firstMatch
-        XCTAssertTrue(tarjeta.waitForExistence(timeout: 15), "No sale el pago vencido en Bandeja › Avisos.")
-
-        let abrir = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'avisos24_abrir_'")).firstMatch
-        XCTAssertTrue(abrir.exists, "El vencido no ofrece «Abrir».")
-        XCTAssertGreaterThanOrEqual(abrir.frame.height, 44)
-
-        let descartar = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'avisos24_descartar_'"))
-            .firstMatch
-        XCTAssertTrue(descartar.exists, "El vencido no ofrece «Descartar».")
-        descartar.tap()
-        let fuera = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: tarjeta)
+        let fuera = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: marcar)
         wait(for: [fuera], timeout: 5)
+        let sinNumero = expectation(for: NSPredicate(format: "NOT (label CONTAINS '1')"), evaluatedWith: chip)
+        wait(for: [sinNumero], timeout: 5)
+        XCTAssertEqual(filas(app).count, 5, "Marcar como leído quitó avisos de la lista.")
+    }
+
+    /// Deslizar del todo a la izquierda descarta el aviso del chip.
+    func test_bandeja_chipAvisos_deslizarDescarta() {
+        let app = lanzar(["-uitest-avisos24", "noLeidos"], deeplink: "inbox")
+        let chip = chipAvisos(app)
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "No sale el chip Avisos.")
+        chip.tap()
+        let informe = app.descendants(matching: .any)["avisos24_fila_prueba-informe"].firstMatch
+        XCTAssertTrue(informe.waitForExistence(timeout: 5), "No sale el informe en el chip.")
+        informe.swipeLeft()
+        let descartar = app.buttons["Descartar"].firstMatch
+        if descartar.waitForExistence(timeout: 2) { descartar.tap() }
+        let fuera = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: informe)
+        wait(for: [fuera], timeout: 5)
+        XCTAssertEqual(filas(app).count, 4, "Descartar no quitó solo ese aviso.")
+    }
+
+    /// Sin avisos, el chip dice «Todo al día» y no lleva número ni «Marcar todo como leído».
+    func test_bandeja_chipAvisos_vacio() {
+        let app = lanzar(["-uitest-avisos24", "vacio"], deeplink: "inbox")
+        let chip = chipAvisos(app)
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "No sale el chip Avisos.")
+        chip.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["avisos24_vacio"].firstMatch.waitForExistence(timeout: 5),
+                      "El chip vacío no dice «Todo al día».")
+        XCTAssertFalse(app.buttons["avisos24_marcar_leidos"].firstMatch.exists, "Vacío ofrece «Marcar todo».")
+        XCTAssertNil(chip.label.rangeOfCharacter(from: .decimalDigits), "El chip vacío lleva número: \(chip.label)")
+    }
+
+    /// El pago vencido se queda en Pendientes, en «Por vencer», y no cuenta en el chip Avisos.
+    func test_bandeja_vencido_quedaEnPendientes() {
+        let app = lanzar(["-uitest-avisos24", "vencido"], deeplink: "inbox")
+        let franja = app.descendants(matching: .any)["avisos24_por_vencer"].firstMatch
+        XCTAssertTrue(franja.waitForExistence(timeout: 15), "No sale «Por vencer» en Pendientes.")
+        let fila = app.descendants(matching: .any)["avisos24_fila_prueba-vencido"].firstMatch
+        XCTAssertTrue(fila.exists, "El vencido no sale en «Por vencer».")
+        XCTAssertTrue(fila.label.contains("S/ 44.90 venció"), "La fila no dice el monto: \(fila.label)")
+        XCTAssertGreaterThanOrEqual(fila.frame.height, 44)
+
+        let chip = chipAvisos(app)
+        XCTAssertTrue(chip.exists)
+        XCTAssertNil(chip.label.rangeOfCharacter(from: .decimalDigits), "El vencimiento cuenta en Avisos: \(chip.label)")
+        chip.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["avisos24_vacio"].firstMatch.waitForExistence(timeout: 5),
+                      "El vencimiento sale también en el chip Avisos.")
     }
 
     // MARK: - Toque del aviso del pago automático

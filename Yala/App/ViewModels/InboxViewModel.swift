@@ -16,10 +16,13 @@ enum InboxFilter: String, CaseIterable {
     case pending
     /// «De tu IA» («Conecta tu IA», decisión D9): los pendientes que apuntó una IA. Se comporta como «Pendientes».
     case fromAI
+    /// «Avisos» (chip Avisos, variante B, 14-dic-2026): lo que Yala avisó y no es un borrador. No lista borradores; su
+    /// lista la pinta `Avisos24ChipLista` y su número son los avisos sin leer.
+    case avisos
     case archived
 
     /// Pendientes y su subconjunto: deslizar, guardar los listos y las acciones de pendientes valen en los dos.
-    var isPendingList: Bool { self != .archived }
+    var isPendingList: Bool { self == .pending || self == .fromAI }
 
     var displayName: String {
         switch self {
@@ -27,6 +30,8 @@ enum InboxFilter: String, CaseIterable {
             return L10n.Inbox.pending
         case .fromAI:
             return L10n.ConectaTuIA.filterFromAI
+        case .avisos:
+            return Avisos24Text.Bandeja.titulo
         case .archived:
             return L10n.Inbox.archived
         }
@@ -38,6 +43,8 @@ enum InboxFilter: String, CaseIterable {
             return "tray.full"
         case .fromAI:
             return "sparkles"
+        case .avisos:
+            return "bell"
         case .archived:
             return "archivebox"
         }
@@ -382,6 +389,8 @@ final class InboxViewModel {
             return readableDrafts.filter { $0.status == .pending }
         case .fromAI:
             return readableDrafts.filter { $0.status == .pending && $0.sourceType == .aiConnector }
+        case .avisos:
+            return []
         case .archived:
             // Only show archived drafts that have cached values (to avoid crashes from invalid relationships),
             // plus rejected settlement drafts, which never had an account (`InboxDraft.isShownInArchive`).
@@ -415,6 +424,8 @@ final class InboxViewModel {
             return readableDrafts.count(where: { $0.status == .pending })
         case .fromAI:
             return readableDrafts.count(where: { $0.status == .pending && $0.sourceType == .aiConnector })
+        case .avisos:
+            return 0
         case .archived:
             return readableDrafts.count(where: \.isShownInArchive)
         }
@@ -482,6 +493,8 @@ final class InboxViewModel {
                 if (status == .approved || status == .rejected) && cachedName != nil {
                     result.append(i)
                 }
+            case .avisos:
+                break
             }
         }
         return result
@@ -494,6 +507,8 @@ final class InboxViewModel {
             return statuses.count(where: { $0 == .pending })
         case .archived:
             return statuses.count(where: { $0 == .approved || $0 == .rejected })
+        case .avisos:
+            return 0
         }
     }
 

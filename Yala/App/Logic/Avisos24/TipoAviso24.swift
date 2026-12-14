@@ -145,6 +145,16 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
         default: return true
         }
     }
+
+    /// Lo que vence se queda en Pendientes, en la franja «Por vencer», y no cuenta en el chip Avisos (variante B de las
+    /// maquetas del chip, 14-dic-2026). Lo demás guardado va al chip Avisos. La prueba de Pro vence, pero no hay nada que
+    /// guardar ni pagar en Yala: va a Avisos, como lo recomendado.
+    var vaEnPendientes: Bool {
+        switch self {
+        case .venceHoy, .vencido, .venceProximo, .resumenPagos, .tarjeta: return true
+        default: return false
+        }
+    }
 }
 
 /// Qué se hace con un aviso en un momento dado.
