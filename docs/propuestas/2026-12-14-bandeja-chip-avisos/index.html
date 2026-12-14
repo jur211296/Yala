@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bandeja: chip Avisos</title>
+<meta name="claude:search" content="Maquetas de una app de finanzas personales de iPhone: un tercer chip «Avisos» en la Bandeja de Entrada, entre Pendientes y Archivados, para separar los avisos de lo que hay que guardar. Capturas de hoy frente a tres variantes con contadores, leído y no leído, estado vacío y botón de guardar, una tabla que clasifica cada tipo de aviso y un selector que guarda la elección.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:8px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc);vertical-align:middle}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.n{background:light-dark(#ECECF1,#26253A);color:var(--muted)}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,.it:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hero{display:grid;gap:28px;align-items:center;margin-top:10px}
+@media(min-width:880px){.hero{grid-template-columns:1.1fr auto}}
+.sum{display:grid;gap:10px;margin-top:18px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sum b{font-family:var(--f-d)}
+.row4{display:grid;gap:20px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start;justify-items:center}
+.opt{display:grid;gap:8px;justify-items:center}
+.cap{font-size:13px;color:var(--muted);max-width:290px;text-align:center}
+.cap b{color:var(--ink)}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px;margin-top:18px}
+.pc.rec{border:2px solid var(--acc)}
+.pcg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.k{font-size:13px;font-weight:700;color:var(--muted);margin-top:4px}
+ul.t{margin:4px 0 0;padding-left:18px}ul.t li{margin:2px 0}
+.shot{width:230px;border-radius:30px;border:6px solid #111;display:block;background:#000}
+.shots{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px}
+figure{margin:0;display:grid;gap:6px;justify-items:center}
+figcaption{font-size:13px;color:var(--muted);max-width:230px;text-align:center}
+.note{background:var(--card);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin-top:14px;max-width:84ch}
+.note.w{border-left-color:var(--warn)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden;margin-top:12px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700}
+td code{font-size:12.5px;color:var(--muted)}
+tr.gp td{background:var(--acc-soft);font-weight:700;font-size:13px}
+.cases{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+.case{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.case h3{font-size:16px;margin-bottom:6px}
+.dec{display:grid;gap:12px;margin-top:14px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dc .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dc label.r{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.dc input[type=radio]{width:18px;height:18px;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);min-height:56px;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#st{font-size:14px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}.stack tr.gp td{padding-inline-start:12px}.stack tr.gp td::before{display:none}}
+
+/* ---------- iPhone de Yala: la Bandeja ---------- */
+.phone{width:290px;height:610px;border-radius:44px;background:#000;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#07060F;color:#F2F1FA;font:13px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;padding:12px 26px 2px;font-weight:600;font-size:13px}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+.cb{width:32px;height:32px;border-radius:50%;background:#26253A;display:grid;place-items:center;font-size:14px;color:#eee}
+.tt{font-weight:800;font-size:22px;padding:4px 2px 0}
+.ed{width:32px;height:32px;border-radius:50%;background:#26253A;display:grid;place-items:center;font-size:14px;color:#eee}
+.body{flex:1;overflow:hidden;padding:0 12px;display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;gap:4px;padding:4px 0 2px}
+.chip{display:inline-flex;align-items:center;gap:3px;background:#1D1C2E;border-radius:99px;padding:6px 7px;font-size:11px;font-weight:600;white-space:nowrap;color:#ECEBF7;border:1px solid #2E2D44}
+.chip i{font-style:normal;font-size:10.5px;background:#3A3955;border-radius:99px;padding:1px 6px;color:#fff}
+.chip.on{background:#6366F1;color:#fff;border-color:#6366F1}.chip.on i{background:rgba(255,255,255,.28);color:#fff}
+.chip.nw i{background:#6E6BFF;color:#fff}.chip.on.nw i{background:#fff;color:#4E4BD8}
+.gr{background:#3E38B5;color:#fff;border-radius:99px;text-align:center;font-weight:700;font-size:13px;padding:10px}
+.gr.off{background:transparent;color:#8F8DAB;border:1.5px dashed #3A3955;font-weight:600}
+.hint{font-size:10.5px;color:#8F8DAB;text-align:center}
+.sec{font-size:11px;font-weight:700;color:#8F8DAB;letter-spacing:.2px;padding:4px 4px 0;display:flex;justify-content:space-between}
+.sec a{color:#A9A6FF;text-decoration:none}
+.card{background:#15142A;border-radius:16px;padding:10px 12px}
+.dr{display:flex;gap:10px;align-items:center}
+.ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none}
+.ic.ac{background:#23224A;color:#A9A6FF}.ic.sa{background:#3A2412;color:#F08A3C}.ic.re{background:#26253A;color:#A3A1BF}
+.ic.cat{background:#22C55E;color:#fff;border-radius:50%}
+.tx{flex:1;display:grid;gap:1px}
+.tx b{font-size:12px;font-weight:700}.tx s{text-decoration:none;font-size:11px;color:#8F8DAB}
+.amt{font-weight:700;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#6E6BFF;flex:none;align-self:flex-start;margin-top:4px}
+.btns{display:flex;gap:6px;margin:8px 0 0 38px}
+.bt{font-size:11px;font-weight:600;border-radius:99px;padding:6px 12px;background:#5B5BF0;color:#fff}
+.bt.g{background:#1F1E3C;color:#A9A6FF}
+.vence{background:#15142A;border-radius:16px;padding:8px 12px;display:grid;gap:7px;border:1.5px solid #6A4416}
+.it{cursor:pointer}
+.it.read .tx b{font-weight:500;color:#B9B7D6}
+.it.read .dot{visibility:hidden}
+.list{background:#15142A;border-radius:16px;overflow:hidden}
+.list .row{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #24233A}
+.list .row:last-child{border-bottom:0}
+.list .row.un{background:#1B1A38}
+.list .row.read{background:#15142A}
+.tm{font-size:10.5px;color:#8F8DAB;white-space:nowrap;align-self:flex-start;margin-top:2px}
+.swipe{display:flex;align-items:stretch;border-radius:16px;overflow:hidden}
+.swipe .row{flex:1;border-radius:0}
+.sw{display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;width:58px}
+.sw.r{background:#5B5BF0}.sw.d{background:#FF3B30}
+.empty{flex:1;display:grid;place-items:center;text-align:center;padding:0 22px}
+.empty .big{width:56px;height:56px;border-radius:50%;background:rgba(52,199,89,.16);color:#4ADE80;display:grid;place-items:center;font-size:26px;margin:0 auto 10px}
+.empty b{display:block;font-size:15px;margin-bottom:4px}
+.empty span{font-size:12px;color:#8F8DAB}
+.lnk{font-size:11.5px;font-weight:600;color:#A9A6FF;text-align:right;padding:0 4px}
+.toast{position:absolute;left:12px;right:12px;bottom:16px;background:rgba(30,30,30,.92);color:#fff;border-radius:14px;padding:9px 12px;font-size:11.5px;text-align:center}
+@media (prefers-reduced-motion:no-preference){.it .tx b,.it .dot{transition:all .2s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <p class="pill">Maquetas · Bandeja 2.4 · para que elijas</p>
+   <h1 style="margin-top:10px">Los avisos se mudan a su propio chip</h1>
+   <p class="lead">Propongo un chip «Avisos» entre Pendientes y Archivados, con el número de avisos sin leer. Pendientes vuelve a ser solo lo que hay que guardar, más lo que vence. Hay tres formas de mostrar la lista; recomiendo la B, una lista compacta por día. Tú eliges al final.</p>
+   <div class="sum">
+    <div><b>Qué cambia.</b> «Avisos · 3 sin leer» deja de empujar los borradores hacia abajo. Los avisos se ven todos juntos en su chip, sin la hoja «Ver los N».</div>
+    <div><b>Qué se queda en Pendientes.</b> Lo que vence, como un pago planificado o el pago de la tarjeta, en una franja corta «Por vencer».</div>
+    <div><b>Qué no cambia.</b> «Guardar los N listos» sigue solo en Pendientes. Los avisos siguen 30 días y siguen sin sincronizarse entre teléfonos.</div>
+   </div>
+  </div>
+  <div class="opt"><div class="phone" id="ph-hero"></div><div class="cap">Lo recomendado (B): el chip Avisos con 3 sin leer, en el tema oscuro de hoy. Toca un aviso para verlo pasar a leído.</div></div>
+ </div>
+</header>
+<nav class="nav" aria-label="Secciones"><a href="#hoy">Hoy</a><a href="#regla">Regla</a><a href="#va">A · Tarjetas</a><a href="#vb">B · Compacta</a><a href="#vc">C · Por lo que piden</a><a href="#comparar">Comparar</a><a href="#casos">Casos</a><a href="#hallazgo">Hallazgo</a><a href="#elegir">Elegir</a></nav>
+
+<section class="band" id="hoy"><div class="wrap">
+ <h2>Hoy: los avisos van encima de lo que hay que guardar</h2>
+ <p class="muted">En Pendientes, debajo de «Guardar los N listos», sale la sección «Avisos · N sin leer» con las dos tarjetas que más importan (cada una con «Abrir» y «Descartar») y «Ver los N», que abre una hoja con todos. Los borradores quedan debajo: con dos avisos, fuera de la pantalla. Archivados no lleva número. Un aviso pasa a leído al tocarlo, al tocar su notificación o con «Marcar todo como leído» de la hoja «Ver los N». Capturas del simulador (iPhone 17 Pro, Yala Dev, datos de prueba «PRUEBA-…»).</p>
+ <div class="shots" id="hoyshots"></div>
+</div></section>
+
+<section class="band" id="regla"><div class="wrap">
+ <h2>La regla: Avisos es todo lo que no se guarda; lo que vence sigue en Pendientes</h2>
+ <p class="muted">Yala tiene hoy 28 tipos de aviso. Cinco nunca llegan a la lista de avisos: su borrador ya es el pendiente (o no se guardan). De los otros 23, cinco son de algo que vence y se quedan en Pendientes. Los 18 restantes van al chip Avisos. Medido en el código de la rama 2.4 el 14-dic.</p>
+ <div class="scroll"><table class="stack" id="tabla"><thead><tr><th>Tipo</th><th>Ejemplo de texto</th><th>Va a</th><th>Por qué</th></tr></thead><tbody></tbody></table></div>
+ <div class="note w"><b>Dos dudosos, con lo recomendado.</b> La <b>prueba de Pro que termina</b> vence, pero no hay nada que guardar ni pagar dentro de Yala: la mando a Avisos. La <b>deuda de grupo</b> trae un monto, pero se salda en Grupos y no en la Bandeja: también a Avisos. Puedes cambiar la primera en «Elegir».</div>
+</div></section>
+
+<section class="band" id="va"><div class="wrap">
+ <h2>A · Las tarjetas de hoy, dentro del chip</h2>
+ <p class="muted">El chip Avisos enseña la misma tarjeta de hoy, con «Abrir» y «Descartar», una debajo de otra. Es la hoja «Ver los N» convertida en chip.</p>
+ <div class="row4" id="oa"></div>
+ <div class="pcg"><div class="pc"><div class="k">Leído y no leído</div><p>No leído: punto índigo a la derecha y título en negrita. Pasa a leído al tocar la tarjeta o «Abrir». «Marcar todo como leído» va arriba, en el sitio donde Pendientes tiene «Guardar los N listos».</p></div>
+ <div class="pc"><div class="k">Ganas</div><ul class="t"><li>Lo conoces: es lo que ya ves hoy.</li><li>El botón «Abrir» deja claro qué hace cada aviso.</li></ul><div class="k">Cuesta</div><ul class="t"><li>Cada tarjeta ocupa mucho: caben unas tres en pantalla.</li><li>Con 20 avisos hay que bajar bastante.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="vb"><div class="wrap">
+ <h2>B · Lista compacta por día <span class="pill">recomendada</span></h2>
+ <p class="muted">Una fila por aviso, agrupadas por «Hoy», «Ayer», «Esta semana» y «Antes». El icono conserva el color de su nivel (índigo pide algo, ámbar para saber, gris para tu registro). Se parece a la lista de Registros.</p>
+ <div class="row4" id="ob"></div>
+ <div class="pcg"><div class="pc rec"><div class="k">Leído y no leído</div><p>No leído: punto índigo, título en negrita y la fila con un tinte muy suave. Pasa a leído al tocarlo (te lleva a su sitio, como hoy) o al deslizarlo a la derecha («Leído»). Deslizarlo a la izquierda lo descarta. «Marcar todo como leído» es un enlace arriba de la lista, solo cuando hay no leídos.</p></div>
+ <div class="pc rec"><div class="k">Ganas</div><ul class="t"><li>Ves de un vistazo unos seis avisos, no dos o tres.</li><li>Los días te dicen qué es nuevo sin leer la hora.</li><li>Deslizar funciona igual que en los borradores.</li></ul><div class="k">Cuesta</div><ul class="t"><li>Una fila nueva que construir (la tarjeta de hoy no sirve tal cual).</li><li>Sin botón «Abrir»: hay que saber que la fila se toca. La flecha › lo sugiere.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="vc"><div class="wrap">
+ <h2>C · Agrupada por lo que piden</h2>
+ <p class="muted">Tres grupos con los niveles que ya existen: «Pide algo», «Para saber» y «Para tu registro». Lo que pide algo va siempre arriba, aunque sea más viejo.</p>
+ <div class="row4" id="oc"></div>
+ <div class="pcg"><div class="pc"><div class="k">Leído y no leído</div><p>No leído: punto y negrita, como en B. Pasa a leído <b>al salir del chip</b>: lo que viste en pantalla queda leído cuando cambias de chip o cierras la Bandeja. Sin botón de marcar todo.</p></div>
+ <div class="pc"><div class="k">Ganas</div><ul class="t"><li>Lo urgente no se pierde entre informes.</li><li>El contador baja solo: no hay que tocar cada aviso.</li></ul><div class="k">Cuesta</div><ul class="t"><li>Un aviso que solo viste pasando queda leído sin haberlo atendido.</li><li>Hoy «te toca S/ 510» se guarda como «Para tu registro» (ver Hallazgo): caería en el grupo equivocado hasta arreglarlo.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="comparar"><div class="wrap">
+ <h2>Las tres, una al lado de otra</h2>
+ <div class="scroll"><table class="stack" id="comp"><thead><tr><th>Qué</th><th>A · Tarjetas</th><th>B · Compacta</th><th>C · Por lo que piden</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="casos"><div class="wrap">
+ <h2>Casos que la propuesta tiene que aguantar</h2>
+ <div class="cases" id="cases"></div>
+</div></section>
+
+<section class="band" id="hallazgo"><div class="wrap">
+ <h2>Hallazgo: «te toca S/ 510» se guarda como si no pidiera nada</h2>
+ <div class="note w"><p>El código declara tres tipos de aviso de grupo que piden algo: <b>te toca pagar</b>, <b>alguien quiere unirse</b> y <b>te aprobaron</b>. Ninguno se usa. Los avisos reales («Pia agregó 'sip' — te toca S/ 510.00», «Martín quiere unirse a Depa», «Te aprobaron») salen sin tipo, y Yala los guarda como <b>actividad del grupo</b>: icono gris, «Para tu registro».</p><p style="margin:0">Hoy apenas se nota. Con el chip Avisos se nota más, y en la variante C los pondría en el grupo equivocado. Lo dejé anotado en el ticket de construcción para decidirlo ahí; no cambié nada.</p></div>
+</div></section>
+
+<section class="band" id="elegir"><div class="wrap">
+ <h2>Elegir</h2>
+ <p class="muted">Lo que guardes aquí lo lee Frank para ajustar el ticket antes de construir.</p>
+ <div class="dec" id="dec"></div>
+ <div class="bar"><button class="btn" id="save" type="button">Guardar mi elección</button><button class="btn ghost" id="allrec" type="button">Marcar lo recomendado</button><span id="st" aria-live="polite">Cargando…</span></div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---- capturas de hoy ---- */
+const HOY=[["img/hoy-pendientes.jpg","Hoy, al abrir: «Guardar los 2 listos» y, debajo, «Avisos · 2 sin leer» con dos tarjetas que llenan la pantalla. Los borradores no se ven."],
+ ["img/hoy-pendientes-abajo.jpg","Hoy, bajando: los dos borradores aparecen recién después de las tarjetas de avisos."],
+ ["img/hoy-sin-avisos.jpg","Hoy, sin avisos: la sección desaparece y los borradores suben. Así queda Pendientes con el chip nuevo."]];
+$("#hoyshots").innerHTML=HOY.map(h=>`<figure><img class="shot" src="${h[0]}" alt="${esc(h[1])}" width="230" height="500" loading="lazy"><figcaption>${esc(h[1])}</figcaption></figure>`).join("");
+
+/* ---- tabla de clasificación ---- */
+const P="Pendientes",A="Avisos",N="No se guarda como aviso";
+const T=[
+ ["g","Siguen en Pendientes: su borrador ya está ahí (no cambia)"],
+ ["captura","Gasto de Apple Pay o Siri por revisar","«Starbucks · S/ 18.50 por revisar»",N,"El borrador es el pendiente. Hoy ya no se guarda como aviso."],
+ ["banco","Movimiento del correo del banco","«Cargo de S/ 120.00 en Visa BBVA»",N,"Igual: el borrador es el pendiente."],
+ ["pagoAutomatico","Pago planificado listo para aprobar","«Netflix · S/ 44.90 listo para aprobar»",N,"Su borrador está en Pendientes y se aprueba ahí."],
+ ["errorAtajo","El atajo de Apple Pay no pudo guardar","«No se pudo guardar el gasto»",N,"No se guarda hoy; no cambia."],
+ ["otro","Lo que no se reconoce","—",N,"No se guarda hoy; no cambia."],
+ ["g","Lo que vence: sigue en Pendientes, en la franja «Por vencer»"],
+ ["venceHoy","Un pago planificado vence hoy","«Netflix · S/ 44.90 vence hoy»",P,"Vence: dinero que se pierde si se pasa."],
+ ["vencido","Un pago planificado ya venció","«Netflix · S/ 44.90 venció ayer»",P,"Vence, y ya se pasó."],
+ ["venceProximo","Vence mañana o en unos días","«Vence mañana: Alquiler · S/ 1,200.00»",P,"Vence pronto."],
+ ["resumenPagos","Resumen de pagos del día","«3 pagos vencen hoy»",P,"Junta vencimientos."],
+ ["tarjeta","Pagar la tarjeta de crédito","«Hoy toca pagar tu tarjeta Visa BBVA 💳»",P,"Vence la fecha de pago."],
+ ["g","Pasan al chip Avisos"],
+ ["deuda","Deuda de grupo que espera","«Matri: te recordamos que le debes S/ 8,314.38 a Pia»",A,"Trae monto, pero se salda en Grupos, no se guarda en la Bandeja."],
+ ["grupoActividad","Actividad del grupo (aquí cae hoy «te toca»)","«Jurpi: Pia agregó 'sip' — te toca S/ 510.00»",A,"Su gasto, si te toca, llega aparte como borrador."],
+ ["grupoTeToca","Gasto de grupo donde te toca pagar","(declarado; ningún aviso lo usa hoy)",A,"Igual que la actividad: el borrador va aparte."],
+ ["grupoSolicitud","Alguien pide entrar a tu grupo","«Martín quiere unirse a Depa»",A,"Pide una respuesta, no un registro."],
+ ["grupoAprobado","Te aprobaron en un grupo","«Te aprobaron: ya puedes ver sus gastos»",A,"Informa."],
+ ["grupoTePagaron","Te pagaron en un grupo","«¡Diego te pagó S/ 30.00!»",A,"El pago ya quedó registrado en el grupo."],
+ ["grupoPresupuesto","Presupuesto de un grupo","«El grupo está a punto de agotar su presupuesto»",A,"Informa."],
+ ["presupuestoParcial","Presupuesto entre 50 y 90 %","«Vas a la mitad en ‘Comida fuera’ — S/ 250 de S/ 500 usados»",A,"Informa."],
+ ["presupuestoSuperado","Presupuesto al 100 %","«Llegaste al límite de ‘Comida fuera’»",A,"Pide atención, no un registro."],
+ ["presupuestoAPunto","La predicción pasa el límite","«Comida fuera: a este ritmo te pasas»",A,"Informa."],
+ ["presupuestoRitmoAlto","Va 25 % por encima de lo normal","«Gastas más rápido que otros meses»",A,"Informa."],
+ ["presupuestoBuenaRacha","Segundo mes dentro del límite","«Transporte: dos meses dentro del límite»",A,"Informa."],
+ ["informe","Resumen del día, semana o mes","«Hoy gastaste S/ 243.40 📊»",A,"Informa."],
+ ["recordatorio","Si hoy no anotaste nada","«¿Anotaste lo de hoy?»",A,"Recuerda, no trae monto."],
+ ["recordatorioLibre","Hora de comer y recordatorios propios","«Hora de anotar el almuerzo»",A,"Recuerda."],
+ ["pagoGuardado","«Aprobar» desde el aviso guardó el pago","«Netflix · S/ 44.90 guardado»",A,"Confirma algo ya guardado."],
+ ["pagoNoAprobado","«Aprobar» desde el aviso no pudo","«Netflix sigue en tu Bandeja»",A,"El borrador ya está en Pendientes: el aviso no lo repite ahí."],
+ ["pruebaPro","La prueba de Pro termina pronto","«Tu prueba de Pro termina en 3 días»",A,"Dudoso: vence, pero no hay nada que guardar en Yala."]];
+$("#tabla tbody").innerHTML=T.map(r=>r[0]==="g"?`<tr class="gp"><td colspan="4">${esc(r[1])}</td></tr>`:
+ `<tr><td><b>${esc(r[1])}</b><br><code>${esc(r[0])}</code></td><td>${esc(r[2])}</td><td><span class="pill ${r[3]===A?"":r[3]===P?"w":"n"}">${esc(r[3])}</span></td><td>${esc(r[4])}</td></tr>`).join("");
+
+/* ---- datos de ejemplo de las maquetas ---- */
+const AV=[
+ {id:1,n:"ac",ic:"⏳",t:"Matri: le debes S/ 8,314.38 a Pia",s:"Cuando puedas, ponte al día",tm:"10 min",d:"Hoy",un:1},
+ {id:2,n:"re",ic:"👥",t:"Jurpi: Pia agregó «sip»",s:"Te toca S/ 510.00",tm:"1 h",d:"Hoy",un:1},
+ {id:3,n:"sa",ic:"◔",t:"Comida fuera: vas a la mitad",s:"S/ 250 de S/ 500 usados",tm:"3 h",d:"Hoy",un:1},
+ {id:4,n:"sa",ic:"↓",t:"Diego te pagó S/ 30.00",s:"Depa",tm:"ayer",d:"Ayer",un:0},
+ {id:5,n:"re",ic:"▥",t:"Ayer gastaste S/ 243.40",s:"4 gastos · resumen del día",tm:"ayer",d:"Ayer",un:0},
+ {id:6,n:"re",ic:"◔",t:"Transporte: dos meses dentro del límite",s:"Buena racha",tm:"vie",d:"Esta semana",un:0}];
+const LV={ac:"Pide algo",sa:"Para saber",re:"Para tu registro"};
+
+const sbar=`<div class="sb"><span>9:41</span><span>▪▪▪ ◔</span></div><div class="tb"><div class="cb">✕</div><div class="ed">✓</div></div><div class="tt" style="padding:0 14px 4px">Bandeja de Entrada</div>`;
+const chips=(on,un,pend=2,arch=0)=>`<div class="chips">${[["P","Pendientes",pend,""],["V","Avisos",un,"nw"],["R","Archivados",0,""]].map(c=>`<span class="chip ${c[0]===on?"on":""} ${c[3]}">${c[1]}${c[2]?`<i>${c[2]}</i>`:""}</span>`).join("")}</div>`;
+const vence=`<div class="sec"><span>POR VENCER</span></div><div class="vence"><div class="dr"><span class="ic sa">🗓</span><span class="tx"><b>Netflix · S/ 44.90 vence hoy</b><s>Pago planificado · Visa BBVA</s></span><span class="tm">›</span></div><div class="dr"><span class="ic ac">💳</span><span class="tx"><b>Hoy toca pagar tu Visa BBVA</b><s>Tarjeta de crédito</s></span><span class="tm">›</span></div></div>`;
+const drafts=`<div class="card"><div class="dr"><span class="ic cat">🍴</span><span class="tx"><b>Almuerzo de equipo</b><s>Hoy · Restaurantes</s></span><span class="amt">−S/ 42.50</span></div></div><div class="card"><div class="dr"><span class="ic cat">🚕</span><span class="tx"><b>Taxi al aeropuerto</b><s>Hace 3 días · Taxis y apps</s></span><span class="amt">−S/ 18.40</span></div></div>`;
+const pendientes=(note)=>`${sbar}<div class="body">${chips("P",3)}<div class="gr">✓ Guardar los 2 listos</div><div class="hint">Toca ✓ para elegir varios a la vez</div>${vence}<div class="sec"><span>POR GUARDAR</span></div>${drafts}</div>${note?`<div class="toast">${note}</div>`:""}`;
+const archivados=`${sbar}<div class="body">${chips("R",3)}<div class="gr off">Sin «Guardar los N listos» (como hoy)</div><div class="card"><div class="dr"><span class="ic cat">🛒</span><span class="tx"><b>Supermercado</b><s>Guardado · 10 dic</s></span><span class="amt">−S/ 86.00</span></div></div></div>`;
+const vacio=(extra)=>`${sbar}<div class="body">${chips("V",0)}<div class="empty"><div><div class="big">✓</div><b>Todo al día</b><span>Lo que Yala te avise, suene o no, queda aquí 30 días.</span>${extra||""}</div></div></div>`;
+
+/* tarjeta (A) */
+const tarjeta=a=>`<div class="card it ${a.un?"":"read"}" data-id="${a.id}" tabindex="0" role="button"><div class="dr"><span class="ic ${a.n}">${a.ic}</span><span class="tx"><b>${esc(a.t)}</b><s>${esc(a.s)} · ${esc(a.tm)}</s></span><span class="dot"></span></div><div class="btns"><span class="bt">Abrir</span><span class="bt g">Descartar</span></div></div>`;
+/* fila (B y C) */
+const fila=a=>`<div class="row it ${a.un?"un":"read"}" data-id="${a.id}" tabindex="0" role="button"><span class="ic ${a.n}">${a.ic}</span><span class="tx"><b>${esc(a.t)}</b><s>${esc(a.s)}</s></span><span class="tm">${esc(a.tm)} ›</span><span class="dot"></span></div>`;
+
+function screen(v,state){
+ const un=state.filter(a=>a.un).length;
+ let h=`${sbar}<div class="body">${chips("V",un)}`;
+ if(v==="A"){
+  h+=un?`<div class="gr">Marcar todo como leído</div>`:`<div class="gr off">Todo leído</div>`;
+  h+=state.map(tarjeta).join("");
+ }else if(v==="B"){
+  h+=un?`<div class="lnk mark">Marcar todo como leído</div>`:"";
+  for(const d of ["Hoy","Ayer","Esta semana"]){const g=state.filter(a=>a.d===d);if(!g.length)continue;
+   h+=`<div class="sec"><span>${d.toUpperCase()}</span></div><div class="list">${g.map(fila).join("")}</div>`;}
+ }else{
+  for(const n of ["ac","sa","re"]){const g=state.filter(a=>a.n===n);if(!g.length)continue;
+   const u=g.filter(a=>a.un).length;
+   h+=`<div class="sec"><span>${LV[n].toUpperCase()}${u?` · ${u} SIN LEER`:""}</span></div><div class="list">${g.map(fila).join("")}</div>`;}
+ }
+ return h+`</div>`;
+}
+function live(el,v){
+ let st=AV.map(a=>({...a}));
+ const draw=()=>{el.innerHTML=`<div class="scr">${screen(v,st)}</div>`;};
+ el.addEventListener("click",e=>{
+  const it=e.target.closest(".it");
+  if(it){st=st.map(a=>a.id===+it.dataset.id?{...a,un:0}:a);draw();return;}
+  if(e.target.closest(".mark")||(v==="A"&&e.target.closest(".gr:not(.off)"))){st=st.map(a=>({...a,un:0}));draw();}
+ });
+ el.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".it")){e.preventDefault();e.target.click();}});
+ draw();
+}
+const ph=(id,html)=>`<div class="phone" id="${id}">${html?`<div class="scr">${html}</div>`:""}</div>`;
+
+/* B: fila deslizada */
+const bSwipe=`${sbar}<div class="body">${chips("V",2)}<div class="lnk">Marcar todo como leído</div><div class="sec"><span>HOY</span></div><div class="swipe"><span class="sw r">✓<br>Leído</span><div class="list" style="border-radius:0;flex:1">${fila(AV[0])}</div></div><div class="list">${fila(AV[1])}${fila({...AV[2],un:0})}</div><div class="swipe"><div class="list" style="border-radius:0;flex:1">${fila(AV[3])}</div><span class="sw d">🗑<br>Descartar</span></div></div>`;
+
+const V={
+ A:{id:"oa",extra:`${sbar}<div class="body">${chips("V",2)}<div class="gr">Marcar todo como leído</div>${tarjeta({...AV[0],un:0})}${tarjeta(AV[1])}${tarjeta(AV[2])}</div><div class="toast">Tocaste «Abrir» en la deuda: pasó a leído y el chip bajó a 2</div>`,cx:"<b>Leído al tocar</b>: «Abrir» llevó a Grupos y la tarjeta perdió el punto."},
+ B:{id:"ob",extra:bSwipe,cx:"<b>Deslizar</b>: a la derecha «Leído», a la izquierda «Descartar»."},
+ C:{id:"oc",extra:`${sbar}<div class="body">${chips("P",0)}<div class="gr">✓ Guardar los 2 listos</div><div class="hint">Toca ✓ para elegir varios a la vez</div>${vence}<div class="sec"><span>POR GUARDAR</span></div>${drafts}</div><div class="toast">Saliste de Avisos: los 3 que viste quedaron leídos</div>`,cx:"<b>Leído al salir</b>: al volver a Pendientes, el chip Avisos ya no lleva número."}};
+for(const v of ["A","B","C"]){
+ const o=V[v];
+ $("#"+o.id).innerHTML=
+  `<div class="opt">${ph("p"+v+"1")}<div class="cap"><b>Avisos, 3 sin leer.</b> Toca un aviso: pasa a leído y el número baja.</div></div>`+
+  `<div class="opt">${ph("p"+v+"2",o.extra)}<div class="cap">${o.cx}</div></div>`+
+  `<div class="opt">${ph("p"+v+"3",vacio(v==="C"?"":""))}<div class="cap"><b>Vacío</b>: el texto de hoy. Sin número en el chip y sin «Marcar todo como leído».</div></div>`+
+  `<div class="opt">${ph("p"+v+"4",pendientes())}<div class="cap"><b>Pendientes</b>: «Guardar los 2 listos» arriba, «Por vencer» y los borradores. Igual en las tres.</div></div>`+
+  `<div class="opt">${ph("p"+v+"5",archivados)}<div class="cap"><b>Archivados</b>: como hoy, sin número y sin botón de guardar.</div></div>`;
+ live($("#p"+v+"1"),v);
+}
+live($("#ph-hero"),"B");
+
+/* comparar */
+const C=[["Avisos en pantalla","~3","~6","~6"],["Pasa a leído","Al tocar o «Abrir»","Al tocar o deslizar","Al salir del chip"],["Marcar todos","Botón grande arriba","Enlace arriba","No hace falta"],["Descartar","Botón en cada tarjeta","Deslizar a la izquierda","Deslizar a la izquierda"],["Orden","Más nuevo arriba","Por día","Por lo que pide, luego por fecha"],["«Guardar los N listos» en Avisos","No; su sitio lo ocupa «Marcar todo»","No","No"],["Qué hay que construir","Poco: se reusa la tarjeta","Una fila nueva","Una fila nueva y el «leído al salir»"],["Riesgo","Lista larga","Que no se note que la fila se toca","Avisos leídos sin atender"]];
+$("#comp tbody").innerHTML=C.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+
+/* casos */
+const CASES=[["Con «De tu IA» encendido","Quedan cuatro chips: Pendientes · De tu IA · Avisos · Archivados. La fila ya se desplaza de lado con más de dos; en un iPhone pequeño Archivados queda medio fuera y se llega deslizando."],
+ ["Tocar la notificación de un aviso","La Bandeja abre en el chip que le toca: Avisos para una deuda o un informe, Pendientes para un vencimiento. El aviso queda leído, como hoy."],
+ ["Solo hay avisos, ningún borrador","Pendientes muestra su vacío de siempre (y «Por vencer» si hay algo que vence). El número de Avisos invita a mirar al lado."],
+ ["El número de la pestaña y del inicio","Siguen contando solo borradores pendientes. Los avisos sin leer solo se cuentan en su chip."],
+ ["Un vencimiento ya pagado","Sale de «Por vencer» al marcar el pago como pagado. No pasa a Avisos."],
+ ["Texto grande y VoiceOver","Cada fila se lee «Sin leer, título, detalle, Pide algo». Con texto grande, la fila crece hacia abajo y la hora pasa debajo del título."]];
+$("#cases").innerHTML=CASES.map(c=>`<div class="case"><h3>${esc(c[0])}</h3><p class="small" style="margin:0">${esc(c[1])}</p></div>`).join("");
+
+/* elegir */
+const DEC=[{id:"variante",t:"Cómo se ve el chip Avisos",o:[["A","Tarjetas de hoy"],["B","Lista compacta por día",1],["C","Agrupada por lo que piden"]]},
+ {id:"pruebaPro",t:"La prueba de Pro que termina",o:[["Avisos","Va a Avisos",1],["Pendientes","Se queda en «Por vencer»"]]}];
+const elec={};
+$("#dec").innerHTML=DEC.map(d=>`<div class="dc"><h3>${esc(d.t)}</h3><div class="ch">${d.o.map(o=>`<label class="r"><input type="radio" name="r-${d.id}" value="${o[0]}"> ${esc(o[0])} · ${esc(o[1])}${o[2]?" (recomendada)":""}</label>`).join("")}</div><textarea id="n-${d.id}" maxlength="600" placeholder="Nota (opcional)" aria-label="Nota para ${esc(d.t)}"></textarea></div>`).join("");
+const setRadio=(id,k)=>{const r=document.querySelector(`input[name="r-${id}"][value="${k}"]`);if(r){r.checked=true;elec[id]=k;}};
+document.querySelectorAll('#dec input[type=radio]').forEach(r=>r.onchange=()=>{elec[r.name.slice(2)]=r.value;});
+let db=null;
+const stat=t=>{$("#st").textContent=t;};
+$("#allrec").onclick=()=>{DEC.forEach(d=>setRadio(d.id,d.o.find(o=>o[2])[0]));stat("Marcado lo recomendado. Falta guardar.");};
+$("#save").onclick=async()=>{
+ if(!db){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const ids=DEC.filter(d=>elec[d.id]);if(!ids.length){stat("Elige al menos una opción.");return;}
+ stat("Guardando…");let ok=0;
+ for(const d of ids){try{await db.doc("decisiones/"+d.id).set({opcion:elec[d.id],nota:($("#n-"+d.id).value||"").slice(0,600),cuando:new Date().toISOString()});ok++;}catch(e){}}
+ stat(ok===ids.length?`Guardado: ${ok} de ${DEC.length}. Frank lo lee desde aquí.`:ok?`Se guardaron ${ok} de ${ids.length}. Vuelve a intentar.`:"No se pudo guardar. Solo el dueño puede guardar la elección.");
+};
+if(!(window.claude&&window.claude.use)){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");}
+else{
+ const tm=setTimeout(()=>stat("No se pudo leer lo guardado; puedes guardar igual."),10000);
+ window.claude.use("db").then(d=>{db=d;if(!db){clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+  db.collection("decisiones").get().then(q=>{clearTimeout(tm);let n=0;q.docs.forEach(s=>{const v=s.data();if(!DEC.some(x=>x.id===s.id))return;if(v.opcion){setRadio(s.id,String(v.opcion));n++;}const ta=$("#n-"+s.id);if(ta)ta.value=String(v.nota||"");});stat(n?`Ya hay ${n} elecciones guardadas. Puedes cambiarlas.`:"Aún no hay nada guardado.");}).catch(()=>{clearTimeout(tm);stat("No se pudo leer lo guardado; puedes guardar igual.");});
+ }).catch(()=>{clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");});
+}
+}
+</script>
+</body>
+</html>
