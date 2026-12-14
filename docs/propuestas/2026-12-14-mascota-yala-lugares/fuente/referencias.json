@@ -1,0 +1,200 @@
+[
+ [
+  "s01-lemonade-maya-se-presenta",
+  "Lemonade",
+  "b067f077-dccd-4037-bcbc-31283ddfb320",
+  "5fdcc920-f7f1-43b5-9e19-e3eeeb2f41e9",
+  "4bbb29f0-fbd8-491a-ad9e-ba4431b5261a",
+  "La IA tiene cara y se presenta",
+  "Maya, el asistente, saluda con su foto en cada mensaje y ofrece respuestas en botones. La cara dice quién habla sin explicarlo.",
+  "tomar",
+  "ia"
+ ],
+ [
+  "s02-alipay-personaje-del-asistente",
+  "Alipay",
+  "021bf0c8-28c8-4aea-b010-0a45e07adde5",
+  "fa1a523a-9791-4257-9d98-f318da51c2c4",
+  "64901c9e-5e7a-451c-bdac-173f69b3fe86",
+  "El personaje es la puerta al asistente",
+  "Una app de pagos enorme pone a su personaje en la entrada del asistente de IA. Personaje e IA son la misma cosa.",
+  "tomar",
+  "ia"
+ ],
+ [
+  "s03-bankr-la-ia-cuenta-lo-que-hace",
+  "Bankr",
+  "27ff00a8-2e6d-468c-a51c-c9cb178f5c9a",
+  "8acde6b7-d286-48db-aa0e-4d9d02d0fc3c",
+  "2e26e19d-62f5-4a1b-b2ad-70563bb78a59",
+  "La IA cuenta lo que está haciendo",
+  "«Pensando…», «leyendo datos del mercado…»: cada paso en una línea. Esperar se siente menos largo.",
+  "tomar",
+  "ia"
+ ],
+ [
+  "s04-noom-avisa-que-es-ia",
+  "Noom",
+  "f23c1a62-7a7e-41e9-95f4-342a15a75a06",
+  "8181d60f-d89d-4b57-a7c9-b610b4fdd59a",
+  "12aa5598-cda1-42c6-a451-42e3198a2ca5",
+  "Avisa que es IA y que puede fallar",
+  "Antes de escribir, una línea dice que las respuestas las genera una IA. Ser honesto da confianza.",
+  "tomar",
+  "ia"
+ ],
+ [
+  "s05-cleo-tres-puntos",
+  "Cleo",
+  "38773bf7-217f-4ae9-8e15-196bb30d0160",
+  "16d3880b-76a5-4af1-89a8-6b5b87680270",
+  "0faf3a52-7986-4bbf-902f-c21790b286ae",
+  "Tres puntos mientras piensa",
+  "El chat no se queda mudo: tres puntos dicen que la respuesta viene. La mascota puede ser esos tres puntos.",
+  "tomar",
+  "ia"
+ ],
+ [
+  "s06-cleo-que-no-hace-la-ia",
+  "Cleo",
+  "38773bf7-217f-4ae9-8e15-196bb30d0160",
+  "05cdb7d6-2cd1-4b85-89a4-3ec303759d6e",
+  "0faf3a52-7986-4bbf-902f-c21790b286ae",
+  "La IA explica lo que no hace",
+  "Al conectar el banco, la IA aclara que no mueve dinero ni guarda claves. Tomamos el contenido; evitamos el tono burlón.",
+  "tomar",
+  "permisos"
+ ],
+ [
+  "s07-cleo-notificaciones-con-presion",
+  "Cleo",
+  "38773bf7-217f-4ae9-8e15-196bb30d0160",
+  "13f36736-b672-43d7-8807-56608dab301d",
+  "0faf3a52-7986-4bbf-902f-c21790b286ae",
+  "Pedir avisos con miedo a perder",
+  "«Never miss a dollar»: pide el permiso con urgencia. Yala pide el permiso diciendo para qué sirve, sin asustar.",
+  "evitar",
+  "permisos"
+ ],
+ [
+  "s08-duolingo-antes-del-permiso",
+  "Duolingo",
+  "688f6e68-12be-4b63-80b7-8377c8482911",
+  "817844ed-f7df-4645-b18b-a9803879821f",
+  "2585ff78-3ef5-4b78-9923-f0ee512dbb99",
+  "La mascota explica el permiso antes",
+  "Antes del diálogo del sistema, el personaje dice para qué quiere avisarte. El permiso llega con contexto.",
+  "tomar",
+  "permisos"
+ ],
+ [
+  "s09-duolingo-te-avisa-antes-de-cobrar",
+  "Duolingo",
+  "688f6e68-12be-4b63-80b7-8377c8482911",
+  "e937c8a3-ccda-4319-a684-5107b0689fe8",
+  "2585ff78-3ef5-4b78-9923-f0ee512dbb99",
+  "Te avisa antes de cobrar",
+  "El personaje acompaña una promesa: «te avisamos tres días antes de que acabe la prueba». Pro sin trampa.",
+  "tomar",
+  "pro"
+ ],
+ [
+  "s10-duolingo-un-personaje-por-plan",
+  "Duolingo",
+  "688f6e68-12be-4b63-80b7-8377c8482911",
+  "0d649b13-815d-4d40-a054-be80711249c6",
+  "2585ff78-3ef5-4b78-9923-f0ee512dbb99",
+  "Un personaje por plan",
+  "Cada plan tiene su ilustración; el familiar lleva varios personajes juntos. El personaje explica el plan de un vistazo.",
+  "tomar",
+  "pro"
+ ],
+ [
+  "s11-duolingo-cuenta-atras-de-la-prueba",
+  "Duolingo",
+  "688f6e68-12be-4b63-80b7-8377c8482911",
+  "a3e467db-f7e3-4d4e-9eea-11c639c2e32a",
+  "2585ff78-3ef5-4b78-9923-f0ee512dbb99",
+  "Cuenta atrás gigante con la mascota",
+  "«Tu prueba termina en 4 días» a pantalla completa con el personaje. Es presión: Yala lo dice en una línea y nada más.",
+  "evitar",
+  "pro"
+ ],
+ [
+  "s12-finch-seguro-que-cancelas",
+  "Finch",
+  "62797eb5-a84b-44de-8b68-e00178a8bc60",
+  "ccd5acdc-1b85-4092-a306-dc2aa52bb3c7",
+  "74002971-2ebd-4e9e-a3cd-bd225e19e0e9",
+  "«¿Seguro?» con la mascota triste",
+  "Al cancelar, la mascota rodeada de premios pregunta si de verdad te vas. Es culpa: en Yala cancelar es un botón y punto.",
+  "evitar",
+  "pro"
+ ],
+ [
+  "s13-finch-cosmetica-con-plus",
+  "Finch",
+  "62797eb5-a84b-44de-8b68-e00178a8bc60",
+  "8d96ed66-fee8-4c32-8266-fddd6d8291ab",
+  "74002971-2ebd-4e9e-a3cd-bd225e19e0e9",
+  "La cosmética es lo que se paga",
+  "Plus desbloquea ropa para la mascota, no funciones que hagan falta. Buen modelo para los accesorios Pro.",
+  "tomar",
+  "pro"
+ ],
+ [
+  "s14-finch-se-presenta-y-pregunta",
+  "Finch",
+  "62797eb5-a84b-44de-8b68-e00178a8bc60",
+  "c23448ad-8352-480e-a283-b75872525307",
+  "74002971-2ebd-4e9e-a3cd-bd225e19e0e9",
+  "Se presenta y te pregunta tu nombre",
+  "En la bienvenida, el personaje habla primero y pide una sola cosa. Un paso, una pregunta.",
+  "tomar",
+  "onboarding"
+ ],
+ [
+  "s15-finch-cambiar-el-nombre",
+  "Finch",
+  "62797eb5-a84b-44de-8b68-e00178a8bc60",
+  "443f8f99-8522-44c1-8393-5401e772774d",
+  "74002971-2ebd-4e9e-a3cd-bd225e19e0e9",
+  "Cambiar el nombre de la mascota",
+  "En Finch la mascota es tuya y le pones nombre. Funciona porque Finch no es la marca: ahí está la diferencia con Yala IA.",
+  "referencia",
+  "nombre"
+ ],
+ [
+  "s16-splitwise-saldos-sin-culpa",
+  "Splitwise",
+  "307b3e34-5305-4a42-913e-37461bee2cdb",
+  "a65c5e3d-efa0-456e-8cf2-dc87f760e198",
+  "ddf08f93-4948-46ad-91b6-c885f661bb45",
+  "Saldos del grupo sin señalar",
+  "«Recibe», «debe», «Recordar», «Saldar»: verbos neutros, sin rojo ni caras. La mascota de Grupos habla así.",
+  "tomar",
+  "grupos"
+ ],
+ [
+  "s17-splitwise-explica-al-crear",
+  "Splitwise",
+  "307b3e34-5305-4a42-913e-37461bee2cdb",
+  "e84fc767-49d3-437b-b14e-aba50db2ed7e",
+  "ddf08f93-4948-46ad-91b6-c885f661bb45",
+  "Explica qué pasará al crear el grupo",
+  "Una tarjeta dice con cuántas personas se dividirá y qué falta antes de empezar. Es el sitio natural de la mascota.",
+  "tomar",
+  "grupos"
+ ],
+ [
+  "s18-tolan-la-mascota-pide-favores",
+  "Tolan",
+  "ca36ae86-7d58-43b4-a689-25f959071667",
+  "214f999e-05ff-4d88-8e84-301b1524ea95",
+  "3d225052-b7a1-42f5-a016-74daace70e23",
+  "La mascota te pide un favor",
+  "«Ayúdame a cuidar el planeta mientras no estás»: para vender el widget, te hace responsable del personaje. Yala no pide favores.",
+  "evitar",
+  "widget"
+ ]
+]
