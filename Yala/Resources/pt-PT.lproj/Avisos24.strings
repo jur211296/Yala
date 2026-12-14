@@ -59,6 +59,17 @@
 "avisos24.bandeja.nivel.saber" = "Para saberes";
 "avisos24.bandeja.nivel.registro" = "Para o teu registo";
 
+/* Chip Avisos de la Bandeja (14-dic-2026). Encabezado de la franja de Pendientes con los pagos que vencen o vencieron y
+   el pago de la tarjeta; va en mayúsculas. */
+"avisos24.bandeja.porVencer" = "A vencer";
+/* Encabezados de la lista del chip Avisos, por día; van en mayúsculas. «Esta semana»: de 2 a 7 días atrás. */
+"avisos24.bandeja.dia.hoy" = "Hoje";
+"avisos24.bandeja.dia.ayer" = "Ontem";
+"avisos24.bandeja.dia.estaSemana" = "Esta semana";
+"avisos24.bandeja.dia.antes" = "Antes";
+/* Botón al deslizar un aviso hacia la derecha: lo marca como leído. Corto: cabe en un botón estrecho. */
+"avisos24.bandeja.leido" = "Lido";
+
 /* El aviso del pago automático. %1$@: el nombre del pago; %2$@: el monto con su moneda. */
 "avisos24.pagoAutomatico.listo" = "%1$@ · %2$@ pronto a aprovar";
 "avisos24.pagoAutomatico.porRevisar" = "%1$@ · %2$@ por rever";
