@@ -99,6 +99,8 @@ final class InboxViewModel {
         // ver InboxRowPruneCoordinator). weak: se libera solo al cerrarse el Inbox.
         InboxRowPruneCoordinator.shared.viewModel = self
         if isNewContext {
+            // El mismo gasto de grupo con dos borradores, uno de cada dispositivo de la cuenta (card YAL-442).
+            GroupBridgeRaceCleaner.mergeTwinDraftsWhileInboxLoads(in: context)
             retireCopiesOfRecordedPayments(context: context)
             loadData()
         }
