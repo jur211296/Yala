@@ -1,0 +1,14 @@
+{
+  "area": "lote-l21-volver-a-icloud",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/CloudSyncEngine.swift",
+    "Yala/Services/CloudSync/MigrationRunner.swift",
+    "Yala/Services/CloudSync/MigrationWorkExecutor.swift",
+    "Yala/Services/CloudSync/SyncCursor.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "owner": "frank",
+  "lastVerified": "2026-12-14",
+  "coverage": "unit:YalaTests/VolverAICloudSinRestos/SalidaDeLaVueltaSinRestosTests,VueltaAICloudCasosMedidosTests + YalaTests/CloudSync/MigrationRunnerTests (reverseUploadExit_opensTheEngineExitWindow_inTheSameSave) + YalaTests/CloudSync/CloudSyncSchemaParityTests | 2026-12-14 (lote L21, volver a iCloud sin restos): la salida de la espera de la vuelta enciende la ventana del motor en el mismo save; el primer drain sin espejo no sube lo del espejo ni lo de la reconciliación, saca las filas que insertaron o re-identificaron y pone el pull a 0; con el espejo aún montado no consume nada; casos 2, 3 y 4 medidos con pruebas puras. Device-QA: el autor del import del espejo sigue sin medir en device."
+}

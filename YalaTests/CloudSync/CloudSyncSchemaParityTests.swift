@@ -106,6 +106,8 @@ struct CloudSyncSchemaParityTests {
             "clockLatestHLC",
             "quarantinePendingCount",
             "lastDrainedTxAt",
+            // Lote L21: la ventana de una salida de la vuelta a iCloud sin asentar (additive, sin bump).
+            "reverseExitWindowOpen",
             "schemaVersion",
         ]
         #expect(propertyNames(SyncCursor.self) == expected)

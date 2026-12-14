@@ -2898,6 +2898,31 @@ struct MigrationRunnerTests {
         }
     }
 
+    /// Lote L21 (`reverse-cancel-pushes-what-the-mirror-imported-during-the-wait`): la salida de la espera enciende la
+    /// ventana del motor (`SyncCursor.reverseExitWindowOpen`) en el MISMO save que la journalea. Se lee desde un contexto
+    /// nuevo: lo que cuenta es el disco. Y una observación que HOLDEA no la enciende.
+    @Test func reverseUploadExit_opensTheEngineExitWindow_inTheSameSave() async throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        context.insert(SyncCursor(serverSeqCursor: 42))
+        try context.save()
+        let fake = FakeExecutor()
+        fake.reverseUploadStatuses = [.pending(count: 40)]
+        try seedJournal(context, phase: .reverseUpload, reverseOriginRaw: "done",
+                        reverseUploadLowestPending: 40, reverseUploadProgressAt: fixedNow)
+
+        await runner(context, fake).resume()                     // holdea: bajo presupuesto
+        func windowOpen() throws -> Bool {
+            try #require(try ModelContext(context.container).fetch(FetchDescriptor<SyncCursor>()).first).reverseExitWindowOpen
+        }
+        #expect(try journal(context).readPhase().phase == .reverseUpload)
+        #expect(try windowOpen() == false, "una espera que sigue no abre la ventana")
+
+        await runner(context, fake).cancelReverse()
+        #expect(try journal(context).readPhase().phase == .done)
+        #expect(try windowOpen(), "la salida la abre, en disco")
+    }
+
     /// Un toque que llega tarde —la espera ya drenó, ya salió o todavía no empezó— no saca a nadie de ningún sitio.
     @Test func reverseUploadCancel_outsideTheWait_isNoOp() async throws {
         let phases: [Phase] = [.done, .notStarted, .icloudActive, .reverseReconcile(.dedupHealed), .reverseMountMirror]
