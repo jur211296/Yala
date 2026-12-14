@@ -37,6 +37,10 @@
   - exportar es gratis en todos los períodos;
   - sin Modo Nube ni el conector de Claude;
   - nunca «no almacenamos nada en servidores».
+- [ ] Habla de una función de peso (Jürgen, 13-dic-2026). Las funciones menores no llevan pieza propia
+  y no se usan en piezas nuevas: propina al dividir la boleta, Face ID, exportar gratis, «Si llega dos
+  veces, queda uno» (aviso de gasto duplicado), «Aparta para lo que quieres» y el cap. «Dos monedas».
+  La frase «Tu año, en claro» está descartada: un cierre dice algo concreto.
 - [ ] Pasa el checklist de `docs/planning/BRAND-VOICE.md` §10: tuteo, sin «fácil», como mucho dos emojis y ninguna «transacción».
 - [ ] Lleva una sola palabra subrayada y un pill tag ([`../marca/`](../marca/)).
 - [ ] X: ≤280 caracteres, contando el enlace como 23.
