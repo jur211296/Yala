@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Spłacona";
 "cuotas.detail.thisMonth" = "W tym miesiącu";
 "cuotas.detail.upcoming" = "Nadchodzące";
-"cuotas.detail.interestNote" = "Odsetki od każdej raty bank pobiera na twoim wyciągu: zapisz je, gdy się pojawią.";
+"cuotas.detail.interestNote" = "W każdym dniu rozliczenia Yala zapisuje odsetki od raty jako wydatek z twojej karty: zobaczysz je we Wpisach.";
 "cuotas.detail.edit" = "Edytuj";
 "cuotas.detail.remove" = "Usuń raty";
 "cuotas.detail.removeTitle" = "Usunąć raty?";

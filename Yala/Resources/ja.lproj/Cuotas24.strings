@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "支払い済み";
 "cuotas.detail.thisMonth" = "今月";
 "cuotas.detail.upcoming" = "今後";
-"cuotas.detail.interestNote" = "各回の利息は、銀行が明細で請求します。届いたら記録してください。";
+"cuotas.detail.interestNote" = "締め日ごとに、Yalaがその回の利息をカードの支出として記録します。記録で確認できます。";
 "cuotas.detail.edit" = "編集";
 "cuotas.detail.remove" = "分割払いを解除";
 "cuotas.detail.removeTitle" = "分割払いを解除しますか？";

@@ -1,0 +1,37 @@
+/* Compras en cuotas con intereses (card YAL-400). Tabla propia. */
+
+/* Título del selector bajo «Con intereses»: con qué dato se calcula el interés. */
+"interesCuotas.editor.desde" = "O que você tem à mão?";
+
+/* Opción del selector: la tasa efectiva anual. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeTEA" = "Taxa";
+
+/* Opción del selector: la cuota de cada mes que cobra el banco. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeCuota" = "Parcela do banco";
+
+/* Rótulo del campo de la cuota de cada mes. */
+"interesCuotas.editor.cuota" = "Parcela mensal";
+
+/* Debajo del campo de la cuota: qué cuota escribir. */
+"interesCuotas.editor.cuotaFooter" = "A que aparece na sua fatura, com os juros incluídos. O Yala calcula os juros com ela.";
+
+/* Debajo del campo de la cuota: la TEA que sale de esa cuota (%@ = «45.2 %»). */
+"interesCuotas.editor.cuotaEquivale" = "Equivale a uma taxa anual de %@.";
+
+/* La cuota escrita es la compra repartida en partes iguales: no hay intereses. */
+"interesCuotas.editor.cuotaSinIntereses" = "Essa parcela não tem juros: é a compra dividida em partes iguais.";
+
+/* La cuota escrita no paga la compra en esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaNoAlcanza" = "Essa parcela não basta para pagar a compra em %d parcelas.";
+
+/* La cuota escrita es demasiado alta para esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaMuyAlta" = "Essa parcela é alta demais para %d parcelas: confira o valor e a parcela.";
+
+/* Falta el monto de la compra para calcular el interés con la cuota. */
+"interesCuotas.editor.cuotaSinMonto" = "Digite o valor da compra para calcular os juros.";
+
+/* Pie del resumen con intereses: qué hace Yala con el interés de cada cuota. */
+"interesCuotas.editor.seApunta" = "A cada fechamento, o Yala lança os juros da parcela como um gasto do seu cartão. Você vê em Registros.";
+
+/* Nota del gasto de interés que Yala apunta solo (%1$@ = la compra, %2$d = número de cuota, %3$d = total de cuotas). */
+"interesCuotas.nota" = "Juros · %1$@, parcela %2$d de %3$d";

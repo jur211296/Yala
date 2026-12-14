@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Betaald";
 "cuotas.detail.thisMonth" = "Deze maand";
 "cuotas.detail.upcoming" = "Komend";
-"cuotas.detail.interestNote" = "De bank rekent de rente van elke termijn aan op je afschrift: noteer die zodra hij binnenkomt.";
+"cuotas.detail.interestNote" = "Op elke afschriftdatum noteert Yala de rente van de termijn als uitgave van je kaart: je ziet die in Boekingen.";
 "cuotas.detail.edit" = "Bewerken";
 "cuotas.detail.remove" = "Termijnen verwijderen";
 "cuotas.detail.removeTitle" = "Termijnen verwijderen?";

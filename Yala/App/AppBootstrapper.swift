@@ -3774,6 +3774,8 @@ final class AppBootstrapper {
     private func processDueScheduledPayments(context: ModelContext) {
         // Only create drafts, notification is handled by checkForPendingInboxDrafts
         _ = ScheduledPaymentDraftService.processDuePayments(context: context)
+        // El interés de las cuotas cuyo corte ya llegó (card YAL-400): con la misma espera al almacén que los pagos.
+        InteresCuotasService.reconciliar(context: context)
         lastProcessDuePaymentsDate = Date.now
     }
 

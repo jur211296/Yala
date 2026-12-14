@@ -1,0 +1,37 @@
+/* Compras en cuotas con intereses (card YAL-400). Tabla propia. */
+
+/* Título del selector bajo «Con intereses»: con qué dato se calcula el interés. */
+"interesCuotas.editor.desde" = "Cosa hai a portata di mano?";
+
+/* Opción del selector: la tasa efectiva anual. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeTEA" = "Tasso";
+
+/* Opción del selector: la cuota de cada mes que cobra el banco. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeCuota" = "Rata della banca";
+
+/* Rótulo del campo de la cuota de cada mes. */
+"interesCuotas.editor.cuota" = "Rata mensile";
+
+/* Debajo del campo de la cuota: qué cuota escribir. */
+"interesCuotas.editor.cuotaFooter" = "Quella del tuo estratto conto, interessi inclusi. Yala calcola gli interessi da lì.";
+
+/* Debajo del campo de la cuota: la TEA que sale de esa cuota (%@ = «45.2 %»). */
+"interesCuotas.editor.cuotaEquivale" = "Equivale a un tasso annuo del %@.";
+
+/* La cuota escrita es la compra repartida en partes iguales: no hay intereses. */
+"interesCuotas.editor.cuotaSinIntereses" = "Questa rata non ha interessi: è l'acquisto diviso in parti uguali.";
+
+/* La cuota escrita no paga la compra en esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaNoAlcanza" = "Questa rata non basta a pagare l'acquisto in %d rate.";
+
+/* La cuota escrita es demasiado alta para esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaMuyAlta" = "Questa rata è troppo alta per %d rate: controlla l'importo e la rata.";
+
+/* Falta el monto de la compra para calcular el interés con la cuota. */
+"interesCuotas.editor.cuotaSinMonto" = "Inserisci l'importo dell'acquisto per calcolare gli interessi.";
+
+/* Pie del resumen con intereses: qué hace Yala con el interés de cada cuota. */
+"interesCuotas.editor.seApunta" = "A ogni chiusura dell'estratto conto, Yala registra gli interessi della rata come una spesa della tua carta. Li vedi in Registri.";
+
+/* Nota del gasto de interés que Yala apunta solo (%1$@ = la compra, %2$d = número de cuota, %3$d = total de cuotas). */
+"interesCuotas.nota" = "Interessi · %1$@, rata %2$d di %3$d";

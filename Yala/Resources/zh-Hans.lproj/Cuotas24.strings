@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "已还";
 "cuotas.detail.thisMonth" = "本月";
 "cuotas.detail.upcoming" = "待还";
-"cuotas.detail.interestNote" = "每期的利息由银行在你的账单里收取：收到后请记录下来。";
+"cuotas.detail.interestNote" = "每到账单日，Yala 会把这一期的利息记为你信用卡的一笔支出：你可以在记录中看到。";
 "cuotas.detail.edit" = "编辑";
 "cuotas.detail.remove" = "取消分期";
 "cuotas.detail.removeTitle" = "取消分期？";

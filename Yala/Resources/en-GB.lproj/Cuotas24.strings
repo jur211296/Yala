@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Paid";
 "cuotas.detail.thisMonth" = "This month";
 "cuotas.detail.upcoming" = "Upcoming";
-"cuotas.detail.interestNote" = "The bank charges each instalment's interest on your statement: log it when it arrives.";
+"cuotas.detail.interestNote" = "On each statement date, Yala logs the instalment's interest as an expense on your card: you'll see it in Records.";
 "cuotas.detail.edit" = "Edit";
 "cuotas.detail.remove" = "Remove instalments";
 "cuotas.detail.removeTitle" = "Remove instalments?";

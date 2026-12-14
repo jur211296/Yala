@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Pagata";
 "cuotas.detail.thisMonth" = "Questo mese";
 "cuotas.detail.upcoming" = "In arrivo";
-"cuotas.detail.interestNote" = "La banca addebita gli interessi di ogni rata nel tuo estratto conto: annotali quando arrivano.";
+"cuotas.detail.interestNote" = "A ogni chiusura dell'estratto conto, Yala registra gli interessi della rata come una spesa della tua carta: li vedi in Registri.";
 "cuotas.detail.edit" = "Modifica";
 "cuotas.detail.remove" = "Rimuovi le rate";
 "cuotas.detail.removeTitle" = "Rimuovere le rate?";

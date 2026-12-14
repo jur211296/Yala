@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Bezahlt";
 "cuotas.detail.thisMonth" = "Diesen Monat";
 "cuotas.detail.upcoming" = "Anstehend";
-"cuotas.detail.interestNote" = "Die Bank berechnet die Zinsen jeder Rate auf deiner Abrechnung: Erfasse sie, wenn sie ankommen.";
+"cuotas.detail.interestNote" = "An jedem Abrechnungstag erfasst Yala die Zinsen der Rate als Ausgabe deiner Karte: Du siehst sie in Einträge.";
 "cuotas.detail.edit" = "Bearbeiten";
 "cuotas.detail.remove" = "Raten entfernen";
 "cuotas.detail.removeTitle" = "Raten entfernen?";

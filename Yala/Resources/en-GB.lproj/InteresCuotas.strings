@@ -1,0 +1,37 @@
+/* Compras en cuotas con intereses (card YAL-400). Tabla propia. */
+
+/* Título del selector bajo «Con intereses»: con qué dato se calcula el interés. */
+"interesCuotas.editor.desde" = "What do you have to hand?";
+
+/* Opción del selector: la tasa efectiva anual. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeTEA" = "Rate";
+
+/* Opción del selector: la cuota de cada mes que cobra el banco. Corto: va en un control segmentado. */
+"interesCuotas.editor.desdeCuota" = "Bank instalment";
+
+/* Rótulo del campo de la cuota de cada mes. */
+"interesCuotas.editor.cuota" = "Monthly instalment";
+
+/* Debajo del campo de la cuota: qué cuota escribir. */
+"interesCuotas.editor.cuotaFooter" = "The one on your statement, interest included. Yala works out the interest from it.";
+
+/* Debajo del campo de la cuota: la TEA que sale de esa cuota (%@ = «45.2 %»). */
+"interesCuotas.editor.cuotaEquivale" = "That's an annual rate of %@.";
+
+/* La cuota escrita es la compra repartida en partes iguales: no hay intereses. */
+"interesCuotas.editor.cuotaSinIntereses" = "That instalment has no interest: it's the purchase split into equal parts.";
+
+/* La cuota escrita no paga la compra en esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaNoAlcanza" = "That instalment isn't enough to pay off the purchase in %d instalments.";
+
+/* La cuota escrita es demasiado alta para esas cuotas (%d = número de cuotas). */
+"interesCuotas.editor.cuotaMuyAlta" = "That instalment is too high for %d instalments: check the amount and the instalment.";
+
+/* Falta el monto de la compra para calcular el interés con la cuota. */
+"interesCuotas.editor.cuotaSinMonto" = "Enter the purchase amount to work out the interest.";
+
+/* Pie del resumen con intereses: qué hace Yala con el interés de cada cuota. */
+"interesCuotas.editor.seApunta" = "On each statement date, Yala logs the instalment's interest as an expense on your card. You'll see it in Records.";
+
+/* Nota del gasto de interés que Yala apunta solo (%1$@ = la compra, %2$d = número de cuota, %3$d = total de cuotas). */
+"interesCuotas.nota" = "Interest · %1$@, instalment %2$d of %3$d";

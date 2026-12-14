@@ -78,7 +78,7 @@
 "cuotas.detail.paid" = "Paga";
 "cuotas.detail.thisMonth" = "Este mês";
 "cuotas.detail.upcoming" = "Por vencer";
-"cuotas.detail.interestNote" = "O banco cobra os juros de cada prestação no teu extrato: regista-os quando chegarem.";
+"cuotas.detail.interestNote" = "Em cada fecho do extrato, o Yala regista os juros da prestação como uma despesa do teu cartão: vês em Registos.";
 "cuotas.detail.edit" = "Editar";
 "cuotas.detail.remove" = "Remover as prestações";
 "cuotas.detail.removeTitle" = "Remover as prestações?";
