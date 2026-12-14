@@ -1,0 +1,23 @@
+Yala 2.4 (2). La tarjeta de Apple Pay con la cara de Yala, las cuotas completas (con intereses que se apuntan solos) y los préstamos del banco con su propia pantalla.
+
+Frente a la build 1
+- Apple Pay: la tarjeta de la pantalla de bloqueo es índigo, con el logo de Yala, tu cuenta y categoría, y el monto entero. Si falta algo, dice «Falta la cuenta» o «Falta la categoría» y el botón es «Aprobar en Yala». En la isla, el monto sin el símbolo de la moneda. Se va sola al vencer.
+- Cuotas: el interés de cada cuota se apunta solo en cada corte, y «Con intereses» acepta la TEA o la cuota que te da el banco. Puedes pasar a cuotas una compra que ya iba en cuotas en el banco, o una parte del saldo inicial de la tarjeta. La tarjeta se ve en tres partes, con la lista de sus cuotas. Editar una compra conserva su primera cuota. Chip «Cuotas» junto a «Yo» en Nuevo registro y en la Bandeja.
+- Arreglado: editar ventas y compras en cuotas en una región con punto de miles ya no multiplica el precio ni la tasa por 100.
+- Préstamos del banco: una sola fila en Planificados, el asistente cambia cuando es un préstamo, logo del banco y pantalla propia con lo que debes y «Terminar el préstamo».
+- Bandeja: los pagos que ya registraste no vuelven como pendientes.
+- Cifras en otra divisa: la marca «≈» llega al gasto por día, a cada categoría, al Flujo de caja y al período anterior.
+- Formularios nuevos con el fondo de las tarjetas de Yala en modo oscuro.
+
+Qué probar primero (unos 10 min)
+1. Con Yala cerrada, paga algo pequeño con Apple Pay. En la pantalla bloqueada: tarjeta índigo con el logo, «Registramos tu gasto», el monto arriba a la derecha y tu cuenta y categoría. Desbloquea y mira la isla: logo a la izquierda y el monto a la derecha. Toca «Guardar»: pasa a «Guardado» y el gasto ya no está pendiente en la Bandeja. Si no la tocas, se va sola a los 5 minutos y queda la notificación de siempre.
+2. Al abrir Yala por primera vez en este teléfono, revisa que tu cuenta cargue todos sus datos.
+3. Si tienes una compra en cuotas con intereses: en Registros aparece «Interés · <compra>, cuota N de M» el día de cada corte que ya pasó, y «Pagas en el corte» coincide con lo que pide el banco.
+
+Conocido, no frena
+- Todavía no se activa en el servidor que el correo del banco del mismo pago de Apple Pay no te avise dos veces, ni que la tarjeta pase sola a «El banco lo confirmó». Hasta entonces, la tarjeta se termina como hoy y puede llegarte también el aviso del correo.
+- Panel › Tendencias: la tarjeta «Saldo» no lleva «≈» aunque el saldo de arriba sí.
+- Planificación: con cuatro chips, el elegido puede quedar a medias fuera de pantalla en un iPhone pequeño.
+- La curva proyectada del Panel y de Estadísticas puede contar una venta en cuotas como un ingreso fijo de cada mes. El saldo de hoy no cambia.
+
+Si algo falla, envía una captura desde TestFlight.
