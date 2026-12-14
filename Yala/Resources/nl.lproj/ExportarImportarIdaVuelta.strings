@@ -16,3 +16,6 @@
 "exportarImportarIdaVuelta.preview.initialBalances.other" = "Stelt het beginsaldo van %d rekeningen in.";
 "exportarImportarIdaVuelta.result.initialBalances.one" = "We hebben ook het beginsaldo van 1 rekening ingesteld.";
 "exportarImportarIdaVuelta.result.initialBalances.other" = "We hebben ook het beginsaldo van %d rekeningen ingesteld.";
+"exportarImportarIdaVuelta.preview.newCategories" = "Nieuwe categorieën: %@";
+"exportarImportarIdaVuelta.preview.newSubcategories" = "Nieuwe subcategorieën: %@";
+"exportarImportarIdaVuelta.preview.newTags" = "Nieuwe labels: %@";

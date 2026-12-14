@@ -31,6 +31,21 @@ struct ImportPreview: Equatable {
         var note: String? = nil
         /// La pareja de transferencia que trae el archivo (H8), o vacía.
         var transferID: String = ""
+        /// Lo que el import crea para esta fila (H17, card YAL-88): su categoría y su subcategoría si son nuevas, y sus
+        /// etiquetas nuevas. Por fila, para que lo creado siga a las filas que entran (cuentas elegidas, duplicados).
+        var newCategoryName: String? = nil
+        var newSubcategoryName: String? = nil
+        var newTagNames: [String] = []
+    }
+
+    /// Lo que el import crea además de los registros (H17): sin repetir, en el orden en que aparecen.
+    struct Creations: Equatable {
+        var categories: [String] = []
+        /// «Categoría › Subcategoría».
+        var subcategories: [String] = []
+        var tags: [String] = []
+
+        var isEmpty: Bool { categories.isEmpty && subcategories.isEmpty && tags.isEmpty }
     }
 
     /// La suma de los importes de una moneda (los gastos van en negativo, como en el archivo).
@@ -78,6 +93,8 @@ struct ImportPreview: Equatable {
     /// Los saldos iniciales que el archivo fija (H8), con todas las cuentas nuevas; y los que entran con las elegidas.
     var allInitialBalances: [ImportInitialBalanceSummary] = []
     var initialBalances: [ImportInitialBalanceSummary] = []
+    /// Las categorías, subcategorías y etiquetas que el import crea con las filas que entran (H17).
+    var creations = Creations()
 
     struct DateOrderNotice: Equatable {
         /// La fecha tal como viene en el archivo («03/04/2026»).
@@ -114,7 +131,7 @@ enum ImportPreviewLogic {
             ImportPreview.Total(currencyCode: $0, amount: ((sums[$0] ?? 0) as NSDecimalNumber).doubleValue)
         }
         let dates = rows.map(\.date)
-        return ImportPreview(
+        var preview = ImportPreview(
             count: rows.count,
             accountNames: accountNames,
             firstDate: dates.min(),
@@ -124,10 +141,35 @@ enum ImportPreviewLogic {
             failures: failures,
             ignoredFutureCount: ignoredFutureCount
         )
+        preview.creations = creations(in: rows)
+        return preview
+    }
+
+    // MARK: - Lo que se crea (H17, card YAL-88)
+
+    /// Las categorías, subcategorías y etiquetas nuevas de estas filas, sin repetir y en el orden del archivo.
+    static func creations(in rows: [ImportPreview.Row]) -> ImportPreview.Creations {
+        var result = ImportPreview.Creations()
+        func add(_ value: String, to list: inout [String]) {
+            if !list.contains(value) { list.append(value) }
+        }
+        for row in rows {
+            if let category = row.newCategoryName { add(category, to: &result.categories) }
+            if let subcategory = row.newSubcategoryName {
+                add("\(row.categoryName) › \(subcategory)", to: &result.subcategories)
+            }
+            for tag in row.newTagNames { add(tag, to: &result.tags) }
+        }
+        return result
     }
 
     /// La vista previa con todo lo que devolvió el import (sin elegir cuentas: todas las nuevas se crean).
-    static func make(result: TransactionImportResult, existingBillableAccounts: Int) -> ImportPreview {
+    ///
+    /// - Parameter createdModels: lo que el import insertó en su contexto (`ModelContext.insertedModelsArray`), como
+    ///   identidades: con eso cada fila sabe si su categoría, su subcategoría o sus etiquetas son nuevas (H17).
+    static func make(
+        result: TransactionImportResult, existingBillableAccounts: Int, createdModels: Set<ObjectIdentifier> = []
+    ) -> ImportPreview {
         let rows = result.drafts.map {
             ImportPreview.Row(
                 date: $0.date,
@@ -141,7 +183,10 @@ enum ImportPreviewLogic {
                 isDuplicate: $0.isDuplicate,
                 isTransfer: $0.subcategory.systemRole == .transfer,
                 note: $0.note,
-                transferID: $0.transferID
+                transferID: $0.transferID,
+                newCategoryName: createdModels.contains(ObjectIdentifier($0.category)) ? $0.category.name : nil,
+                newSubcategoryName: createdModels.contains(ObjectIdentifier($0.subcategory)) ? $0.subcategory.name : nil,
+                newTagNames: $0.tags.filter { createdModels.contains(ObjectIdentifier($0)) }.map(\.name)
             )
         }
         let failures = result.failures.compactMap(\.errorDescription)

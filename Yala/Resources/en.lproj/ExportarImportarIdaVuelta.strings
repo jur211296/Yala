@@ -16,3 +16,6 @@
 "exportarImportarIdaVuelta.preview.initialBalances.other" = "Sets the opening balance of %d accounts.";
 "exportarImportarIdaVuelta.result.initialBalances.one" = "We also set the opening balance of 1 account.";
 "exportarImportarIdaVuelta.result.initialBalances.other" = "We also set the opening balance of %d accounts.";
+"exportarImportarIdaVuelta.preview.newCategories" = "New categories: %@";
+"exportarImportarIdaVuelta.preview.newSubcategories" = "New subcategories: %@";
+"exportarImportarIdaVuelta.preview.newTags" = "New tags: %@";

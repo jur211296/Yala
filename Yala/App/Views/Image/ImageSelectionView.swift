@@ -50,6 +50,8 @@ struct ImageSelectionView: View {
     @State private var failedReasons: [ImageEntryFailure] = []
     /// Las fotos que son páginas de un PDF: una sin movimientos (portada, condiciones) no se avisa como fallo.
     @State private var documentPages: Set<ObjectIdentifier> = []
+    /// De qué PDF es cada página: sus páginas heredan la moneda que escribe una de ellas (card YAL-85).
+    @State private var pageDocuments: [ObjectIdentifier: Int] = [:]
     /// Páginas de PDF que no entraron por el tope de la tanda; se avisan en lo leído.
     @State private var pagesLeftOut = 0
     /// Fotos compartidas de una vez que no entraron por el tope de la tanda (`SharedImageBatch`); se avisan en lo leído.
@@ -1398,8 +1400,8 @@ struct ImageSelectionView: View {
             return
         }
         startReading(
-            batch.images, documentPages: batch.documentPages, pagesLeftOut: batch.pagesLeftOut,
-            sharedPhotosLeftOut: sharedLeftOut)
+            batch.images, documentPages: batch.documentPages, pageDocuments: batch.pageDocuments,
+            pagesLeftOut: batch.pagesLeftOut, sharedPhotosLeftOut: sharedLeftOut)
     }
 
     /// Una foto compartida desde otra app (o soltada en el iPad) llega ya elegida: se lee directamente. Varias compartidas
@@ -1497,6 +1499,7 @@ struct ImageSelectionView: View {
     private func startReading(
         _ batch: [UIImage],
         documentPages pages: Set<ObjectIdentifier> = [],
+        pageDocuments documents: [ObjectIdentifier: Int] = [:],
         pagesLeftOut leftOut: Int = 0,
         sharedPhotosLeftOut sharedLeftOut: Int = 0
     ) {
@@ -1505,6 +1508,9 @@ struct ImageSelectionView: View {
             appendsNextRead = false
             images += batch
             documentPages.formUnion(pages)
+            // Los PDF de esta tanda se numeran detrás de los de antes: un reintento no mezcla dos documentos.
+            let offset = (pageDocuments.values.max() ?? -1) + 1
+            pageDocuments.merge(documents.mapValues { $0 + offset }) { _, new in new }
             pagesLeftOut += leftOut
             sharedPhotosLeftOut += sharedLeftOut
             saveFailed = false
@@ -1515,6 +1521,7 @@ struct ImageSelectionView: View {
         appendsNextRead = false
         images = batch
         documentPages = pages
+        pageDocuments = documents
         pagesLeftOut = leftOut
         sharedPhotosLeftOut = sharedLeftOut
         failedImages = []
@@ -1575,7 +1582,10 @@ struct ImageSelectionView: View {
         // deduplicación.
         let existingDrafts = fetchPendingDrafts()
         var outcomes: [ImageReadOutcome] = []
-        var readDrafts: [InboxDraft] = []
+        // Por posición en la tanda: las páginas de un PDF se convierten en borradores al final, todas juntas.
+        var draftsByIndex: [Int: [InboxDraft]] = [:]
+        // Las páginas de PDF leídas, a la espera de heredar la moneda de su documento (card YAL-85).
+        var documentReads: [(index: Int, document: Int, response: VisionResponse?)] = []
         var failed: [UIImage] = []
         var reasons: [ImageEntryFailure] = []
         var skipReason: ImageEntryFailure?
@@ -1595,6 +1605,12 @@ struct ImageSelectionView: View {
                 continue
             }
             do {
+                if let document = pageDocuments[ObjectIdentifier(image)], !usesUITestImageProfile {
+                    let response = try await visionResponse(for: image)
+                    guard !Task.isCancelled else { return }
+                    documentReads.append((index, document, response))
+                    continue
+                }
                 let found = try await analyze(image, index: index)
                 guard !Task.isCancelled else { return }
                 if found.isEmpty {
@@ -1606,7 +1622,7 @@ struct ImageSelectionView: View {
                     }
                 } else {
                     outcomes.append(.read)
-                    readDrafts.append(contentsOf: found)
+                    draftsByIndex[index] = found
                 }
             } catch let error as VisionError {
                 guard !Task.isCancelled else { return }
@@ -1625,6 +1641,20 @@ struct ImageSelectionView: View {
                 fail(image, ImageEntryFlowLogic.failure(forUnknownErrorWhenConnected: networkMonitor.isConnected))
             }
         }
+
+        // Las páginas de cada PDF, con la moneda que escribe una de ellas en las que volvieron sin ella: sin moneda, el
+        // borrador no casa con ninguna cuenta (card YAL-85, `PDFPageImport.inheritingCurrencyPerDocument`).
+        let readPages = documentReads.compactMap { read in read.response.map { (read.index, read.document, $0) } }
+        let inherited = PDFPageImport.inheritingCurrencyPerDocument(readPages.map { (document: $0.1, response: $0.2) })
+        for (page, response) in zip(readPages, inherited) {
+            let found = remember(VisionDraftFactory.makeDraftsWithAccountChoice(
+                from: response, rawText: nil, context: modelContext))
+            outcomes.append(found.isEmpty ? .empty : .read)
+            draftsByIndex[page.0] = found
+        }
+        // Una página sin movimientos (portada, condiciones) no es un fallo que avisar.
+        outcomes.append(contentsOf: Array(repeating: .empty, count: documentReads.count - readPages.count))
+        let readDrafts = draftsByIndex.keys.sorted().flatMap { draftsByIndex[$0] ?? [] }
 
         switch ImageEntryFlowLogic.result(for: outcomes) {
         case .failure(let failure):
@@ -1691,10 +1721,25 @@ struct ImageSelectionView: View {
             return try await uiTestDrafts(profile, index: index)
         }
         #endif
+        guard let response = try await visionResponse(for: image) else { return [] }
+        return remember(VisionDraftFactory.makeDraftsWithAccountChoice(from: response, rawText: nil, context: modelContext))
+    }
+
+    /// Lo que el servicio de imagen lee en una foto, o `nil` si no trae importes.
+    private func visionResponse(for image: UIImage) async throws -> VisionResponse? {
         let response = try await imageVisionService.analyze(
             image: image, currency: visionCurrencyContext(), accounts: accountsForVision())
-        guard !response.transactions.isEmpty, response.imageType != "unknown" else { return [] }
-        return remember(VisionDraftFactory.makeDraftsWithAccountChoice(from: response, rawText: nil, context: modelContext))
+        guard !response.transactions.isEmpty, response.imageType != "unknown" else { return nil }
+        return response
+    }
+
+    /// Con un perfil de imagen de XCUITest, las páginas se leen como siempre (borradores de prueba por foto).
+    private var usesUITestImageProfile: Bool {
+        #if DEBUG
+        return UITestHooks.imageResult != nil
+        #else
+        return false
+        #endif
     }
 
     /// Las cuentas que la IA de la foto puede proponer, con sus reglas: en la nube, o en iCloud privado con el permiso de

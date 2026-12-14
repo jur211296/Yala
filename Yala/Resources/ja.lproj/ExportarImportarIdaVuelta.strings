@@ -16,3 +16,6 @@
 "exportarImportarIdaVuelta.preview.initialBalances.other" = "%d件の口座の初期残高を設定します。";
 "exportarImportarIdaVuelta.result.initialBalances.one" = "1件の口座の初期残高も設定しました。";
 "exportarImportarIdaVuelta.result.initialBalances.other" = "%d件の口座の初期残高も設定しました。";
+"exportarImportarIdaVuelta.preview.newCategories" = "新しいカテゴリー: %@";
+"exportarImportarIdaVuelta.preview.newSubcategories" = "新しいサブカテゴリー: %@";
+"exportarImportarIdaVuelta.preview.newTags" = "新しいタグ: %@";
