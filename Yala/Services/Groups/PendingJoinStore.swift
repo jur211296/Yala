@@ -182,8 +182,27 @@ enum PendingJoinStore {
         persist(entries)
     }
 
+    /// L24b · YAL-65: ¿la persona tiene que enterarse de que esta invitación caducó? Solo si dijo «Unirme» y la unión
+    /// no llegó a completarse (fallos pasajeros durante los 7 días). Una que nadie confirmó caduca en silencio, como
+    /// siempre: no hubo unión que fallara, y «No pudimos conectar con el grupo» sería falso.
+    static func expiryWarnsThePerson(_ entry: PendingJoinEntry) -> Bool {
+        entry.isInviteConfirmed
+    }
+
+    /// El aviso de una invitación confirmada que caducó: el banner que ya existe en la pestaña Grupos
+    /// (`groups.invite.expired.banner`, «No pudimos conectar con el grupo. Pídele al admin un enlace nuevo.»), que pinta
+    /// el tracker en `.failed(.expired)`. Inyectable para tests.
+    static var onConfirmedInviteExpired: @MainActor (PendingJoinEntry) -> Void = { entry in
+        GroupJoinIntentTracker.shared.rehydrate(zoneName: entry.zoneName)
+        GroupJoinIntentTracker.shared.noteExpired(zoneName: entry.zoneName)
+    }
+
     /// Entries vigentes (purga las expiradas al leer, con telemetría por cada una).
     /// `now` inyectable para tests.
+    ///
+    /// **La purga ya no es muda (L24b · YAL-65).** Hasta este lote solo contaba el canario `groupJoinIntentExpired` y la
+    /// persona que había tocado «Unirme» se quedaba sin grupo y sin saberlo. El aviso sale una vez: la entry se va del
+    /// disco en el mismo paso, así que la siguiente lectura ya no la ve.
     static func all(now: Date = .now) -> [PendingJoinEntry] {
         var entries = load()
         let expired = entries.values.filter { now.timeIntervalSince($0.createdAt) >= ttl }
@@ -191,6 +210,9 @@ enum PendingJoinStore {
             for _ in expired { MetricsService.canary(.groupJoinIntentExpired) }
             for entry in expired { entries.removeValue(forKey: entry.zoneName) }
             persist(entries)
+            for entry in expired where expiryWarnsThePerson(entry) {
+                onConfirmedInviteExpired(entry)
+            }
         }
         return entries.values.sorted { $0.createdAt < $1.createdAt }
     }

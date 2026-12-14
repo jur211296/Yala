@@ -76,6 +76,8 @@ struct GroupsBackendInviteModifier: ViewModifier {
     /// [I] · one-shot del bloqueo: la persona pidió «usar otra cuenta». Se consume en el `onDismiss`, que
     /// es el único punto por el que pasan sus cuatro salidas (botón, «Entendido», «X» y swipe).
     @State private var blockRetriesSignIn = false
+    /// L24b · YAL-72: el bloqueo se cerró por su segunda salida, «Dónde viven tus datos».
+    @State private var blockOpensStorageSettings = false
     /// [I] · el destino que decidió la tabla, armado junto a `signInAuthenticated` y consumido con él.
     @State private var signInDestination: CloudIdentityRoutingLogic.Destination?
     /// La lectura del consentimiento de la cuenta que lanza el sign-in. El `onDismiss` la espera (con techo) antes de
@@ -257,6 +259,8 @@ struct GroupsBackendInviteModifier: ViewModifier {
                 // Presentaciones: un binding sin `onDismiss:` de respaldo pierde la dismissal interactiva.
                 let reofrecerSignIn = blockRetriesSignIn
                 blockRetriesSignIn = false
+                let abrirAjustes = blockOpensStorageSettings
+                blockOpensStorageSettings = false
                 // La zona se captura ANTES del `await`: la readiness ya se reabrió y el drain puede
                 // escribir otra, así que leerla después mandaría el sign-in a un grupo distinto.
                 let zona = pendingGroupsJoinZone
@@ -266,7 +270,14 @@ struct GroupsBackendInviteModifier: ViewModifier {
                         // Igual que un cancel: no-op para el invitado —su intent sobrevive en
                         // `PendingJoinStore`— y vuelta al Welcome para el organizador, que si no se queda
                         // mirando una pantalla muerta.
-                        return handleCancel()
+                        handleCancel()
+                        // L24b · YAL-72: la segunda salida. Por el router, como el sign-in de abajo, para que este
+                        // sheet acabe de irse antes; y con la sesión rechazada ya soltada (arriba): «Migrar a la
+                        // nube» la vuelve a pedir allí con la cuenta que la persona elija.
+                        if abrirAjustes {
+                            RouterEntryGate.shared.submit(.presentStorageSettings)
+                        }
+                        return
                     }
                     // Se re-ofrece por el router y no a pelo para que este sheet acabe de irse antes
                     // (contrato C7), y **siempre por `.presentGroupsSignIn`**, con zona o sin ella.
@@ -286,7 +297,11 @@ struct GroupsBackendInviteModifier: ViewModifier {
                         blockRetriesSignIn = true
                         showGroupsAccountIsCompleteBlock = false
                     },
-                    onDismiss: { showGroupsAccountIsCompleteBlock = false })
+                    onDismiss: { showGroupsAccountIsCompleteBlock = false },
+                    onOpenStorageSettings: GroupsAccountIsCompleteBlockView.offersStorageSettingsExit ? {
+                        blockOpensStorageSettings = true
+                        showGroupsAccountIsCompleteBlock = false
+                    } : nil)
                 .environment(SessionState.shared)
             }
     }

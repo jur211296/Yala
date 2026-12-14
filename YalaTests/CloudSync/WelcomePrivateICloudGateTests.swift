@@ -1074,7 +1074,9 @@ struct WelcomePrivateICloudGateWiringTests {
         let src = try Self.code("Yala/App/Views/Onboarding/WelcomePrivateICloudGateView.swift")
         let wipe = try Self.body(of: "private func wipeDevice(iCloudUnverified: Bool) async {", in: src)
         #expect(!wipe.contains("checkCancellation"), "un `checkCancellation()` es el mismo punto de cancelación")
-        #expect(!wipe.contains("Task.isCancelled"), """
+        // L24b · YAL-81: la cancelación SÍ se lee —una vez, para decidir solo la NAVEGACIÓN (molde de `wipe()`)—, pero
+        // nunca corta las consecuencias: ni un `guard` sobre ella ni sobre su copia.
+        #expect(!wipe.contains("guard !Task.isCancelled") && !wipe.contains("guard !cancelled"), """
             un `guard !Task.isCancelled` después del borrado deja el corpus borrado y sin sus
             consecuencias: el propio `wipeAllUserData` puede cancelar esta task al tocar los flags de
             onboarding.
@@ -1208,13 +1210,13 @@ struct WelcomePrivateICloudGateWiringTests {
         // este ticket por detrás, que es justo lo que el docblock de arriba dice que evita.
         let bifurcacion = try #require(wipe.range(of: "if iCloudUnverified {"))
         let ramaSi = String(wipe[bifurcacion.upperBound...]).prefix(while: { $0 != "}" })
-        #expect(ramaSi.contains("continueWithoutValidating()"), """
+        #expect(ramaSi.contains("continueWithoutValidating(navigates: navigates)"), """
             sin esta salida, quien borró lo suyo sin poder preguntarle a iCloud se queda sin el testigo del
             espejo tardío, y el histórico del Apple ID le cae encima el día que iCloud vuelva.
             Rama leída: \(ramaSi)
             """)
         let resto = String(wipe[bifurcacion.upperBound...])
-        let ramaNo = try #require(resto.range(of: "} else {")).upperBound
+        let ramaNo = try #require(resto.range(of: "} else if navigates {")).upperBound
         #expect(String(resto[ramaNo...]).prefix(while: { $0 != "}" }).contains("onProceed()"), """
             la rama de quien SÍ pudo preguntarle a iCloud acabó escribiendo el testigo del espejo tardío:
             un aviso sobre un iCloud que ya se midió vacío.
@@ -1475,7 +1477,7 @@ struct WelcomePrivateICloudGateWiringTests {
         let src = try Self.code("Yala/App/Views/Onboarding/WelcomePrivateICloudGateView.swift")
         let occurrences = src.components(separatedBy: "markPrivateChoseWithoutICloud()").count - 1
         #expect(occurrences == 1, "un segundo sitio que lo escriba es como diverge de su significado")
-        let helper = try Self.body(of: "private func continueWithoutValidating() {", in: src)
+        let helper = try Self.body(of: "private func continueWithoutValidating(navigates: Bool = true) {", in: src)
         #expect(helper.contains("markPrivateChoseWithoutICloud()"))
         #expect(helper.contains("onProceed()"))
         // Y sus DOS consumidores: sin cuenta y sin red. La segunda es la que impidió que `.unreachable`

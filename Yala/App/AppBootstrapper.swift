@@ -719,6 +719,8 @@ final class AppBootstrapper {
                 guard let groupID = $0.backendGroupID else { return false }
                 return GroupBackendInviteEntryHandler.isInviteTapArmed(groupID: groupID)
             })
+        // L24b · YAL-73: una unión que falló sin red se reintenta en cuanto vuelve, con la app abierta.
+        GroupJoinReconciler.startWatchingConnectivity()
         Task { @MainActor in
             let storeReady: Bool
             if routesInviteNow {

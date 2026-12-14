@@ -57,9 +57,9 @@ enum GroupBackendInviteEntryHandler {
         tapArmedGroupIDs.contains(groupID)
     }
 
-    /// Consume el tap. Lo gasta el ÚNICO sitio donde ocurre el efecto (`attemptJoin`, justo antes del
-    /// RPC), de modo que un tap valga a lo sumo un `join_group` aunque boot y foreground corran en el
-    /// mismo arranque.
+    /// Consume el tap. Lo gasta el ÚNICO sitio donde ocurre el efecto (`attemptJoin`, cuando el RPC VUELVE; desde
+    /// L24b · YAL-74, antes era justo antes del RPC). «A lo sumo un `join_group` por tap» con boot y foreground en el
+    /// mismo arranque lo sostiene ahora la guarda de unión en vuelo (`GroupJoinReconciler.isJoinInFlight`).
     static func consumeInviteTapArm(groupID: String) {
         tapArmedGroupIDs.remove(groupID)
     }
@@ -446,22 +446,31 @@ enum GroupBackendInviteEntryHandler {
             profileName: profileNameProvider(),
             defaultName: L10n.Profile.defaultName
         )
-        // CONSUMO del tap, justo antes del RPC: este es el único call-site de `join_group`, así que
-        // gastarlo aquí garantiza a lo sumo un join por tap aunque boot y foreground corran en el mismo
-        // arranque. Consumir ANTES del await obliga a la simetría de abajo: toda rama que CONSERVA el
-        // intent RE-ARMA el tap, o un fallo de red se convertiría en pérdida silenciosa (arm gastado,
-        // RPC fallido, reconciler que ya no reintenta nunca).
-        consumeInviteTapArm(groupID: groupID)
+        // L24b · YAL-74: la unión queda EN VUELO hasta que el RPC vuelve, y el reconciler no decide sobre este grupo
+        // mientras tanto (`GroupJoinReconciler.isJoinInFlight`). Es lo que mantiene «a lo sumo un join por tap» con boot
+        // y foreground corriendo en el mismo arranque.
+        GroupJoinReconciler.beginJoin(groupID: groupID)
+        defer { GroupJoinReconciler.endJoin(groupID: groupID) }
+        let outcome: Result<JoinGroupResult, Error>
         do {
-            let result = try await joinProvider(token, displayName, legacyMemberKey)
+            outcome = .success(try await joinProvider(token, displayName, legacyMemberKey))
+        } catch {
+            outcome = .failure(error)
+        }
+        // CONSUMO del tap, cuando el intento TERMINÓ y no antes (L24b · YAL-74). Gastado antes del `await`, una pasada
+        // de primer plano dentro de la llamada veía «miembro rechazado sin tap» y borraba la invitación justo antes de
+        // que un fallo de red la necesitara. Toda rama que CONSERVA el intent lo RE-ARMA abajo, como siempre.
+        consumeInviteTapArm(groupID: groupID)
+        switch outcome {
+        case .success(let result):
             // C6: canario de rebind legacy (solo si se ENVIÓ legacyMemberKey y no matcheó).
             if legacyMemberKey != nil, !result.rebound {
                 MetricsService.canary(.groupLegacyRebindFailed)
             }
             handleJoinSuccess(groupID: groupID, result: result, source: source)
-        } catch let error as GroupsRPCError {
+        case .failure(let error as GroupsRPCError):
             handleJoinError(groupID: groupID, error: error, source: source)
-        } catch {
+        case .failure(let error):
             // No-GroupsRPCError → tratar como transient (conserva el intent, reintenta el reconciler).
             // Y si conserva el intent, re-arma el tap: misma simetría que las tres ramas retryables de
             // `handleJoinError`.

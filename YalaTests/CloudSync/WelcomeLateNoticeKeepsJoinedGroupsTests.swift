@@ -391,12 +391,12 @@ struct WelcomeLateNoticeKeepsJoinedGroupsTests {
     @Test("la salida sin iCloud escribe el testigo y, con la mitad resuelta, retira la marca antes que el arm")
     func unverifiedExit_wiring() throws {
         let src = try Self.code("Yala/App/Views/Onboarding/WelcomePrivateICloudGateView.swift")
-        let exit = try Self.body(of: "private func continueWithoutValidating() {", in: src)
+        let exit = try Self.body(of: "private func continueWithoutValidating(navigates: Bool = true) {", in: src)
         #expect(Self.normalized(exit) == """
             StorageModePersistence.markPrivateChoseWithoutICloud() if \
             WelcomePrivateICloudGateLogic.unverifiedExitRetiresHalfway(halfwayWipe, measuredDevice: deviceCorpus != nil) { \
             StorageModePersistence.clearICloudCorpusWipeLeftHalfway() StorageModePersistence.clearICloudCorpusWipeArm() \
-            } else { discardPendingWipe() } onProceed()
+            } else { discardPendingWipe() } guard navigates else { return } onProceed()
             """, "Tramo leído: \(Self.normalized(exit))")
     }
 

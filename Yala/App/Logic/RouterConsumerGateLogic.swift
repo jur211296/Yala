@@ -102,6 +102,9 @@ enum RouterConsumerGateLogic {
         // esperar a que se cierre dejaría el toque sin respuesta; el paso del organizador lo encadena su propio flujo.
         case .showGroupSyncError, .presentFullModeActivation, .presentGroupsOrganizerStep:
             return false
+        // L24b · YAL-72: contesta al toque de la segunda salida del bloqueo de Grupos; esperar dejaría el toque mudo.
+        case .presentStorageSettings:
+            return false
         // No presentan una hoja de Yala: cambiar de pestaña no cierra la hoja (medido el 2026-10-11) y pedir reseña es
         // un overlay del sistema.
         case .navigate, .requestAppStoreReview:
@@ -134,7 +137,7 @@ enum RouterConsumerGateLogic {
              .presentLateICloudMirrorNotice:
             return true
         case .remoteOnboardingCompleted, .showGroupSyncError, .presentFullModeActivation, .presentGroupsOrganizerStep,
-             .showInboxAlert, .presentTrialOffer, .presentWhatsNew, .showInviteError, .showGroupArchivedNotice,
+             .presentStorageSettings, .showInboxAlert, .presentTrialOffer, .presentWhatsNew, .showInviteError, .showGroupArchivedNotice,
              .presentGroupsConsent, .presentGroupsSignIn, .presentGroupBackendInviteOnboarding,
              .presentGroupsInviteNeutralGate, .presentDowngradeResolution, .presentTrialExpired,
              .presentMilestoneUpgrade, .navigate, .requestAppStoreReview,

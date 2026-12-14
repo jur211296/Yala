@@ -106,6 +106,10 @@ enum RouterIntent: Identifiable, Equatable {
     /// reconciler en boot) y se encuentra el Welcome montado por delante — sin eso, el cover del Welcome
     /// bloquearía justo el intent que tiene que reemplazarlo.
     case presentGroupsInviteNeutralGate(pendingJoin: String)
+    /// L24b · YAL-72: abrir Ajustes en «Dónde viven tus datos». Lo pide la segunda salida del bloqueo de Grupos
+    /// (`GroupsAccountIsCompleteBlockView`): «usar esa cuenta para tus finanzas» se decide en esa fila, y hasta este
+    /// lote no había forma de llegar a ella salvo a mano. Lo drena `ContentView` con su hoja de Ajustes.
+    case presentStorageSettings
 
     // D) Tab navigation
     case navigate(DeepLinkDestination)
@@ -176,7 +180,7 @@ extension RouterIntent {
              .showGroupArchivedNotice,
              .iCloudMismatch, .remoteWipe, .remoteOnboardingCompleted,
              .appleIDChangedClosePrivate, .presentRemoteWipeNotice,
-             .presentFullModeActivation:
+             .presentFullModeActivation, .presentStorageSettings:
             return .contentView
 
         case .presentInboxSheet, .presentSharedImage, .presentNewTransaction,
@@ -228,7 +232,7 @@ extension RouterIntent {
         case .presentInboxSheet, .presentNewTransaction, .presentNewTransactionFromChatDraft,
              .presentVoiceEntry, .presentImageEntry, .presentUpgradeSheet,
              .presentMilestoneUpgrade,
-             .presentFullModeActivation, .navigate,
+             .presentFullModeActivation, .presentStorageSettings, .navigate,
              .presentGroupsConsent, .presentGroupsSignIn, .presentGroupBackendInviteOnboarding,
              .presentGroupsOrganizerStep, .presentGroupsInviteNeutralGate,
              .presentTrialOffer, .autoOpenBudgetEditor, .autoOpenScheduledEditor:
@@ -288,6 +292,8 @@ extension RouterIntent {
             return "groupArchived:\(groupID)"
         case .presentFullModeActivation:
             return "fullMode"
+        case .presentStorageSettings:
+            return "storageSettings"
         case .presentGroupsConsent(let pendingJoin):
             return "groupsConsent:\(pendingJoin)"
         case .presentGroupsSignIn(let pendingJoin):

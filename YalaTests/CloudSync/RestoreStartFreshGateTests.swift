@@ -306,7 +306,7 @@ struct RestoreStartFreshGateTests {
     func gateExits_discardThePendingWipeArm() throws {
         let gate = try Self.code("Yala/App/Views/Onboarding/WelcomePrivateICloudGateView.swift")
 
-        let continueWithout = try Self.body(of: "private func continueWithoutValidating() {", in: gate)
+        let continueWithout = try Self.body(of: "private func continueWithoutValidating(navigates: Bool = true) {", in: gate)
         #expect(continueWithout.contains("discardPendingWipe()"), """
             seguir sin poder validar deja el arm puesto: el arranque siguiente borra la zona de iCloud y
             todo lo local sin preguntar, incluido lo que la persona haya creado desde entonces.

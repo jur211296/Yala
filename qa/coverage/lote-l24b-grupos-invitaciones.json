@@ -1,0 +1,18 @@
+{
+  "area": "lote-l24b-grupos-invitaciones",
+  "codeGlobs": [
+    "Yala/Services/Groups/GroupJoinReconciler.swift",
+    "Yala/Services/Groups/PendingJoinStore.swift",
+    "Yala/App/Services/GroupBackendInviteEntryHandler.swift",
+    "Yala/App/Views/Groups/GroupsAccountIsCompleteBlockView.swift",
+    "Yala/App/Views/Shared/GroupsBackendInviteModifier.swift",
+    "Yala/App/Views/Onboarding/WelcomePrivateICloudGateView.swift",
+    "Yala/App/Models/RouterIntent.swift",
+    "Yala/App/Logic/RouterConsumerGateLogic.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/GroupsBlockStorageExitUITests | unit:YalaTests/GruposInvitacionesL24b/UnionEnVueloTests,InvitacionCaducadaAvisaTests,ReintentoAlVolverLaRedTests,BloqueoGruposLlevaAAjustesTests,BorradoDelTelefonoSinPuertaTests — 2026-12-13 (lote L24b, invitaciones a grupos): la invitación no se pierde con la unión en vuelo (el tap se gasta al volver el RPC y el reconciler no decide sobre un grupo con la unión en vuelo); la invitación confirmada que caduca avisa con el banner de la pestaña Grupos; la unión que falló sin red se reintenta al volver la red; el bloqueo de Grupos lleva a «Dónde viven tus datos» con un botón, solo si Ajustes ofrece la tarjeta; el borrado del teléfono en la bienvenida no sale por el camino privado si la puerta ya no está. Un mutante por pieza, los seis muertos.",
+  "owner": "frank",
+  "lastVerified": "2026-12-13"
+}

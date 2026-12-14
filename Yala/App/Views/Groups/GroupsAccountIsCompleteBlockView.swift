@@ -15,11 +15,11 @@
 //  historial de Grupos, ni el desarme del boot-wipe, ni el registro del consent. Los arma el closure de
 //  éxito de `GroupsBackendInviteModifier`, que corta antes de llegar a ellos.
 //
-//  LA SEGUNDA SALIDA es texto y no botón, a propósito y con su motivo medido: «usar esa cuenta como mi
-//  Yala» se decide en Ajustes → «¿Dónde viven tus datos?», y hoy no hay ningún intent de router que
-//  navegue hasta esa fila (es un `NavigationLink(value:)` dentro de `ProfileView`). Cablearlo pide un
-//  intent nuevo y tocar Ajustes, que es alcance de otro paso; tiene ticket propio. Mandar a la persona
-//  con una instrucción exacta es mejor que un botón que no lleva a donde dice.
+//  LA SEGUNDA SALIDA es un botón desde L24b · YAL-72 (antes, solo texto: no había intent de router que
+//  llegara a «Dónde viven tus datos»). Lo pide `RouterIntent.presentStorageSettings`, que drena
+//  `ContentView` con su hoja de Ajustes abierta en esa fila, y usa el mismo estilo que «Usar otra cuenta».
+//  **Solo sale si Ajustes ofrece la tarjeta de la nube** (`offersStorageSettingsExit`): sin App Attest o con
+//  el kill puesto, mandar ahí sería la misma promesa rota con otro envoltorio. Sin ella, ni botón ni frase.
 //
 
 import SwiftUI
@@ -29,6 +29,19 @@ struct GroupsAccountIsCompleteBlockView: View {
     var onUseAnotherAccount: () -> Void
     /// Cerrar sin hacer nada. El recorrido se detuvo a propósito.
     var onDismiss: () -> Void
+    /// La segunda salida: ir a «Dónde viven tus datos». `nil` cuando Ajustes no ofrece la tarjeta de la nube.
+    var onOpenStorageSettings: (() -> Void)? = nil
+
+    /// ¿Ofrece Ajustes la tarjeta de la nube en «Dónde viven tus datos»? La misma puerta y con las mismas entradas que
+    /// `StorageSettingsView.offersCloudMigrationEntry`: si allí no hay nada que decidir, aquí no se manda a nadie.
+    @MainActor static var offersStorageSettingsExit: Bool {
+        StorageRowGateLogic.offersCloudMigrationEntry(
+            remoteEnabled: CloudRemoteFlags.cloudModeEnabled,
+            isEngaged: StorageRowGateLogic.isEngaged(
+                persistedMode: StorageModePersistence.read(),
+                uiState: CloudMigrationController.shared?.uiState ?? .idle),
+            isAttestSupported: UITestHooks.fakeAttestSupport || AppAttestClient.canObtainSessionToken)
+    }
 
     var body: some View {
         NavigationStack {
@@ -69,12 +82,23 @@ struct GroupsAccountIsCompleteBlockView: View {
                     }
                     .padding(.horizontal, DS.Spacing.xl)
 
-                    // La otra salida del ADR: dónde se decide usar esa cuenta como tu Yala.
-                    Text(L10n.Groups.AccountIsComplete.settingsHint)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                    // La otra salida del ADR: dónde se decide usar esa cuenta como tu Yala. Con el mismo estilo que
+                    // «Usar otra cuenta» (L24b · YAL-72), y solo si allí hay algo que decidir.
+                    if let onOpenStorageSettings {
+                        VStack(spacing: DS.Spacing.md) {
+                            Text(L10n.Groups.AccountIsComplete.settingsHint)
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+
+                            YalaPrimaryButton(L10n.Storage.title) {
+                                DS.Haptic.selection()
+                                onOpenStorageSettings()
+                            }
+                            .accessibilityIdentifier("groups_account_complete_open_storage")
+                        }
                         .padding(.horizontal, DS.Spacing.xl)
+                    }
 
                     Spacer(minLength: DS.Spacing.xxl)
                 }

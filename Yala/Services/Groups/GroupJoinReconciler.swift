@@ -9,7 +9,8 @@
 //  Reemplaza el one-shot silencioso de `acceptShare` (`if let group { ensure }`
 //  — bug 2026-07-11: si la zona no había bajado, el member jamás nacía y el
 //  owner nunca recibía la solicitud). Triggers: acceptShare (user-tap), boot
-//  (AppBootstrapper, gated por quiescencia) y foreground (ContentView .active).
+//  (AppBootstrapper, gated por quiescencia), foreground (ContentView .active) y,
+//  desde L24b · YAL-73, networkRestored (la red vuelve con la app abierta).
 //
 //  Decisiones en `GroupJoinReconcileLogic` (pure, testeable). Logs fuera de
 //  #if DEBUG (excepción SplitSync consciente, sin PII — el displayName del
@@ -25,9 +26,71 @@ enum GroupJoinReconciler {
 
     enum Trigger: String {
         case acceptShare, boot, foreground
+        /// L24b · YAL-73: la red volvió con la app abierta. Solo reintenta lo que la persona ya confirmó
+        /// (`retriesOnNetworkRestored`): `groups.invite.slow.body` le promete que el grupo aparecerá «apenas esté listo».
+        case networkRestored
     }
 
     private static let logger = Logger(subsystem: "com.yala", category: "SplitSync")
+
+    // MARK: - Uniones en vuelo (L24b · YAL-74, la guarda de reentrada)
+
+    /// Grupos con un `join_group` en vuelo. Lo abre y lo cierra `GroupBackendInviteEntryHandler.attemptJoin`, el único
+    /// sitio que llama al RPC. Memoria del PROCESO: una unión no sobrevive a un relanzamiento.
+    ///
+    /// **Por qué una guarda POR GRUPO y no un candado de pasada entera.** La carrera del ticket es una pasada de primer
+    /// plano que decide sobre un grupo mientras su unión vuela: con el tap ya gastado y un miembro `rejected`, decidía
+    /// `.correctAndClear` y borraba la invitación justo antes de que la unión fallara por algo pasajero. Un candado de
+    /// pasada perdería, además, la zona que un `.acceptShare` concurrente trae confirmada (`userConfirmedZone`).
+    private static var joinsInFlight: Set<String> = []
+
+    static func beginJoin(groupID: String) { joinsInFlight.insert(groupID) }
+    static func endJoin(groupID: String) { joinsInFlight.remove(groupID) }
+    static func isJoinInFlight(groupID: String) -> Bool { joinsInFlight.contains(groupID) }
+
+    // MARK: - Reintento al volver la red (L24b · YAL-73)
+
+    /// Qué se reintenta al volver la red: solo una invitación backend que la persona ya confirmó. Una sin confirmar
+    /// abriría su hoja de golpe con la persona en otra parte de la app; ésa la sigue retomando el paso a primer plano.
+    static func retriesOnNetworkRestored(_ entry: PendingJoinEntry) -> Bool {
+        entry.isBackendJoin && entry.isInviteConfirmed
+    }
+
+    /// Último estado de conexión visto. `nil` hasta la primera observación, que solo fija la base.
+    private static var lastKnownConnected: Bool?
+    private static var watchingConnectivity = false
+
+    /// Un cambio de conexión. Lanza la pasada `.networkRestored` solo al pasar de sin red a con red: el monitor repite
+    /// «con red» sin que cambie nada, y eso no es una vuelta.
+    static func connectivityChanged(isConnected: Bool, now: Date = .now) async {
+        let previous = lastKnownConnected
+        lastKnownConnected = isConnected
+        guard previous == false, isConnected else { return }
+        logger.notice("JoinReconcile[networkRestored]: la red volvió → reintento de las uniones confirmadas")
+        await reconcile(trigger: .networkRestored, now: now)
+    }
+
+    /// Pone al reconciler a escuchar `NetworkMonitor`. Idempotente; lo llama el arranque junto al reconcile de boot.
+    static func startWatchingConnectivity() {
+        guard !watchingConnectivity else { return }
+        watchingConnectivity = true
+        observeConnectivity()
+    }
+
+    /// `withObservationTracking` avisa UNA vez y ANTES de que el valor cambie: se rearma en cada aviso y lee el valor
+    /// nuevo una vuelta del main actor después, cuando el setter ya terminó.
+    private static func observeConnectivity() {
+        let connected = withObservationTracking {
+            NetworkMonitor.shared.isConnected
+        } onChange: {
+            Task { @MainActor in observeConnectivity() }
+        }
+        Task { @MainActor in await connectivityChanged(isConnected: connected) }
+    }
+
+    #if DEBUG
+    static func _testResetConnectivity() { lastKnownConnected = nil }
+    #endif
 
     /// S1 (G4): `sub` de la sesión Nube para el match de members backend. Inyectable para tests.
     static var backendUserIDProvider: @MainActor () -> String? = { CloudAuthService.shared.currentUserID }
@@ -64,6 +127,14 @@ enum GroupJoinReconciler {
         }
 
         for entry in entries {
+            // L24b · YAL-73: al volver la red solo se reintenta lo que la persona ya confirmó.
+            if trigger == .networkRestored, !retriesOnNetworkRestored(entry) { continue }
+            // L24b · YAL-74: con la unión en vuelo no se decide nada sobre ese grupo. El intento que vuela gastará o
+            // re-armará el tap al volver, y la pasada siguiente decidirá con ese dato.
+            if let groupID = entry.backendGroupID, isJoinInFlight(groupID: groupID) {
+                logger.notice("JoinReconcile[\(trigger.rawValue, privacy: .public)]: \(entry.zoneName, privacy: .public) skip — join in flight")
+                continue
+            }
             // R5: discriminador backend↔CloudKit por `isBackendJoin` (token presente) con PRIORIDAD
             // sobre el flag — una entry backend JAMÁS se procesa por el camino CloudKit (mis-enqueue de
             // un grupo sin zona). El flag se re-chequea DENTRO (skipFlagOff conserva el intent).
@@ -238,6 +309,8 @@ enum GroupJoinReconciler {
             guard let userConfirmedZone else { return .userAction }
             return entryZone == userConfirmedZone ? .userAction : .foreground
         case .foreground: return .foreground
+        // La red que vuelve es la app moviéndose sola, como el primer plano: jamás confirma nada por la persona.
+        case .networkRestored: return .foreground
         case .boot: return .boot
         }
     }
