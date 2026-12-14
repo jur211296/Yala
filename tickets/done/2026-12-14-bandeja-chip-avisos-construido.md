@@ -1,10 +1,11 @@
 ---
 id: 2026-12-14-bandeja-chip-avisos
-status: backlog
+status: done
 priority: medium
 area: inbox
 created: 2026-12-14
 updated: 2026-12-14
+card: YAL-431
 source: Pedido de Jürgen (14-dic-2026, 08:38 Lima). Card YAL-431 (https://linear.app/yala-pe/issue/YAL-431/bandeja-construir-el-chip-avisos-entre-pendientes-y-archivados-espera). Maquetas en docs/propuestas/2026-12-14-bandeja-chip-avisos/ (card YAL-430, https://linear.app/yala-pe/issue/YAL-430/bandeja-chip-avisos-entre-pendientes-y-archivados-maquetas).
 ---
 # Bandeja: chip «Avisos» entre Pendientes y Archivados
@@ -13,7 +14,7 @@ Card: [YAL-431](https://linear.app/yala-pe/issue/YAL-431/bandeja-construir-el-ch
 Maquetas con «hoy vs propuesta»: `docs/propuestas/2026-12-14-bandeja-chip-avisos/index.html` publicado en
 https://claude.ai/artifact/Hf7f7LvEzkVZ74S9J1jBqA (lo que Jürgen guarde en el artifact manda sobre este ticket).
 
-**Espera la elección de Jürgen.** No se encola hasta que elija variante. Lo de abajo describe la recomendada (B).
+**Construido el 14-dic-2026 con la variante B** (decisión de Jürgen de las 09:07). Resolución al final.
 
 ## Qué pasa hoy (medido en `origin/2.4`, 14-dic-2026)
 
@@ -62,3 +63,40 @@ Tres tipos se declaran pero ningún código los manda: `grupoTeToca`, `grupoSoli
 `grupoActividad` (gris, «Para tu registro»); la solicitud de unirse, también. Con el chip nuevo pesa más: son avisos
 que piden algo y se ven como registro. Decidir en la construcción si se les pone su tipo al mandarlos
 (`GroupNotificationService`).
+
+## Resolución (2026-12-14, pieza 1 de 3)
+
+Qué cambia para quien usa la app:
+
+- La Bandeja tiene el chip **Avisos** entre Pendientes (y De tu IA) y Archivados, con el número de avisos sin leer. Los
+  vencimientos no cuentan en ese número.
+- Pendientes ya no lleva la sección «Avisos · N sin leer». Si hay un pago que vence o venció sin leer, sale arriba una
+  franja corta **«Por vencer»** con esas filas.
+- En el chip, la lista compacta por **Hoy · Ayer · Esta semana · Antes**. Sin leer: punto índigo y título en negrita.
+  Tocar una fila la abre y la deja leída. Deslizar a la derecha marca «Leído»; a la izquierda, la descarta.
+  «Marcar todo como leído» sale arriba solo con avisos sin leer. Vacío: «Todo al día».
+- La hoja «Ver los N» ya no existe. Tocar la notificación de un aviso abre la Bandeja en su chip: Avisos para una deuda,
+  un informe o un grupo; Pendientes para un borrador o un vencimiento.
+
+En código: `TipoAviso24.vaEnPendientes` (los 28 tipos contrastados con la tabla de las maquetas: 18 al chip, 5 en
+Pendientes, 5 que no se guardan), `InboxFilter.avisos`, `AvisosGuardados24Logica` (`delChip`, `noLeidosDelChip`,
+`porVencer`, `dia`, `porDia`, `chipAlTocar`), `Avisos24ChipPedido` y la vista `Avisos24ChipLista`. Se retiraron
+`Avisos24Card`, `Avisos24ListView` y `Avisos24InboxSection`. Funciona con cualquier `TipoAviso24`: cuando la pieza 2
+(YAL-432) les ponga su tipo a `grupoTeToca`, `grupoSolicitud` y `grupoAprobado`, irán al chip sin tocar nada aquí.
+
+Pruebas: `YalaTests/Avisos24/ChipAvisos/ChipAvisosLogicaTests` (12 casos) y `Avisos24UITests` reescrito (chip con su
+número, lista por día, leído y descartar al deslizar, «Marcar todo», vacío, vencido en «Por vencer» sin contar en el
+chip). Capturas antes y después en `capturas/2026-12-14-bandeja-chip-avisos-construido/`.
+
+Quedó fuera, a propósito:
+
+- **Traducciones**: 6 claves nuevas (`bandeja.porVencer`, `bandeja.leido`, `bandeja.dia.*`) solo en `es` y `en`. Los
+  otros 14 idiomas los hace la pieza 3. Las claves viejas (`bandeja.encabezado`, `bandeja.verTodos`, `bandeja.listo`)
+  quedan sin uso en los 16 idiomas, para que la pieza 3 las retire de una vez.
+- **«Por vencer» enseña los vencimientos sin leer.** Un pago ya pagado no sale solo de la franja: sale al tocarlo, al
+  descartarlo o al marcarlo leído.
+- **Una línea fuera del `toca:`**: `InboxBulkActionsSheet` necesita `case .avisos: return []` para compilar con el filtro
+  nuevo.
+- **iPhone SE con texto grande y De tu IA**: el chip Avisos queda entero fuera de la pantalla (hay que deslizar la fila
+  para verlo). A tamaño normal asoma a medias. Las maquetas aceptaban la fila deslizable; queda para que decida Jürgen
+  en `tickets/backlog/2026-12-14-chip-avisos-fuera-de-pantalla-en-se.md`.

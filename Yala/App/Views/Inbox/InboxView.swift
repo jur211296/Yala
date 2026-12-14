@@ -35,7 +35,6 @@ struct InboxView: View {
     @State private var showsConectaTuIA = false
     /// Bandeja › Avisos (2.4): lo que Yala avisó, suene o no.
     @State private var avisos24 = Avisos24BandejaModelo()
-    @State private var showsAvisos24List = false
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -249,15 +248,21 @@ struct InboxView: View {
                     }
 
                     // Content
-                    if filteredDrafts.isEmpty {
-                        if headerScrollsWithContent || showsAvisos24 {
+                    if selectedFilter == .avisos {
+                        Avisos24ChipLista(modelo: avisos24, onOpen: openAviso24) {
+                            if headerScrollsWithContent {
+                                inboxHeader
+                            }
+                        }
+                    } else if filteredDrafts.isEmpty {
+                        if headerScrollsWithContent || showsPorVencer {
                             ScrollView {
                                 VStack(spacing: DS.Spacing.none) {
                                     if headerScrollsWithContent {
                                         inboxHeader
                                     }
-                                    if showsAvisos24 {
-                                        avisos24Section
+                                    if showsPorVencer {
+                                        Avisos24PorVencerBloque(modelo: avisos24, onOpen: openAviso24)
                                             .padding(.horizontal, DS.Spacing.lg)
                                     }
                                     emptyState
@@ -308,7 +313,7 @@ struct InboxView: View {
                         }
                         .accessibilityIdentifier("inbox_close")
                     }
-                    if !filteredDrafts.isEmpty {
+                    if !filteredDrafts.isEmpty && selectedFilter != .avisos {
                         ToolbarItem(placement: .topBarTrailing) {
                             // Este botón no aprueba nada: entra en modo selección. VoiceOver decía «Aprobar todo».
                             YalaToolbarButton(systemName: "checkmark.circle", label: L10n.Common.select) {
@@ -555,6 +560,7 @@ struct InboxView: View {
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
             .task {
                 Avisos24Siembra.sembrarSiHaceFalta(context: modelContext)
+                openRequestedChip()
                 viewModel.setContext(modelContext)
                 showsAIConsentNotice = BandejaIAAvisoLogic.showsNow()
                 openRequestedBankEmailDraft()
@@ -565,10 +571,8 @@ struct InboxView: View {
                 openRequestedBankEmailDraft()
                 openRequestedAutoPaymentDraft()
             }
-            .modifier(Avisos24InboxObservers(modelo: avisos24, onRequestedDraft: openRequestedAutoPaymentDraft))
-            .sheet(isPresented: $showsAvisos24List) {
-                Avisos24ListView(modelo: avisos24, onOpen: openAviso24)
-            }
+            .modifier(Avisos24InboxObservers(modelo: avisos24, onRequestedDraft: openRequestedAutoPaymentDraft,
+                                             onRequestedChip: openRequestedChip))
             .onChange(of: AvisoBancoApertura.shared.pendiente) { _, _ in
                 openRequestedBankEmailDraft()
             }
@@ -605,13 +609,36 @@ struct InboxView: View {
 
     // MARK: - Bandeja › Avisos (2.4)
 
-    /// La sección va en «Pendientes» y fuera del modo selección, con algo que enseñar.
-    private var showsAvisos24: Bool {
-        selectedFilter == .pending && !isSelectionMode && avisos24.hayAvisos
+    /// La franja «Por vencer» (chip Avisos, variante B): en «Pendientes», fuera del modo selección y con algún
+    /// vencimiento sin leer. Los demás avisos viven en su chip.
+    private var showsPorVencer: Bool {
+        selectedFilter == .pending && !isSelectionMode && !avisos24.porVencer.isEmpty
     }
 
-    private var avisos24Section: some View {
-        Avisos24InboxSection(modelo: avisos24, onOpen: openAviso24, onSeeAll: { showsAvisos24List = true })
+    /// «Marcar todo como leído» del chip Avisos: en el sitio de «Guardar los N listos», con algo sin leer.
+    private var marcarAvisosLeidosButton: some View {
+        Button {
+            DS.Haptic.selection()
+            AvisosGuardados24Almacen.marcarLeidos(avisos24.idsSinLeerDelChip)
+        } label: {
+            Text(Avisos24Text.Bandeja.marcarLeidos)
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(.thAccentText)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("avisos24_marcar_leidos")
+    }
+
+    /// El toque de una notificación que abre la Bandeja elige su chip: un vencimiento o un borrador, Pendientes; otro
+    /// aviso, Avisos (`Avisos24ChipPedido`).
+    private func openRequestedChip() {
+        guard let chip = Avisos24ChipPedido.consumir() else { return }
+        let filtro: InboxFilter = chip == .avisos ? .avisos : .pending
+        guard filtro != selectedFilter else { return }
+        exitSelectionMode()
+        selectedFilter = filtro
     }
 
     /// Tocar un aviso lo deja leído y lleva a su sitio. Si es de la Bandeja (el borrador de un pago automático), se
@@ -619,7 +646,6 @@ struct InboxView: View {
     private func openAviso24(_ aviso: AvisoGuardado24) {
         AvisosGuardados24Almacen.marcarLeido(aviso.id)
         guard let destino = aviso.destino else { return }
-        showsAvisos24List = false
         if let clave = Avisos24PagoAutomatico.clave(fromDeepLink: destino) {
             Avisos24AperturaBorrador.shared.pedir(clave)
             openRequestedAutoPaymentDraft()
@@ -782,6 +808,12 @@ struct InboxView: View {
                     .padding(.bottom, DS.Spacing.sm)
             }
 
+            // En el chip Avisos ese sitio es de «Marcar todo como leído», solo con algo sin leer (chip Avisos, B).
+            if !isSelectionMode && selectedFilter == .avisos && avisos24.noLeidosDelChip > 0 {
+                marcarAvisosLeidosButton
+                    .padding(.horizontal, DS.Spacing.lg)
+            }
+
             // Bulk action hint (shown when 2+ pending drafts and not in selection mode).
             // Sin contador: el badge del mini-hero ya transmite la cantidad.
             if !isSelectionMode && selectedFilter.isPendingList && filteredDrafts.count >= 2 {
@@ -890,6 +922,8 @@ struct InboxView: View {
 
         return Button {
             dsWithAnimation(reduceMotion, .easeInOut(duration: 0.2)) {
+                // Avisos no tiene borradores que elegir: el modo selección se cierra al ir allí.
+                if filter == .avisos { exitSelectionMode() }
                 selectedFilter = filter
             }
         } label: {
@@ -924,8 +958,9 @@ struct InboxView: View {
         .accessibilityIdentifier("inbox_filter_\(filter.rawValue)")
     }
 
+    /// El número de cada chip. El de Avisos son sus avisos sin leer, sin los vencimientos; los de borradores, del modelo.
     private func countForFilter(_ filter: InboxFilter) -> Int {
-        viewModel.countForFilter(filter)
+        filter == .avisos ? avisos24.noLeidosDelChip : viewModel.countForFilter(filter)
     }
 
     // MARK: - Drafts List
@@ -940,14 +975,9 @@ struct InboxView: View {
                         .listRowSeparator(.hidden)
                 }
             }
-            if showsAvisos24 {
-                Section {
-                    avisos24Section
-                        .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: DS.Spacing.lg,
-                                                  bottom: DS.Spacing.sm, trailing: DS.Spacing.lg))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
+            if showsPorVencer {
+                Avisos24SeccionLista(titulo: Avisos24ChipTexto.porVencer, identificador: "avisos24_por_vencer",
+                                     avisos: avisos24.porVencer, ahora: avisos24.ahora, onOpen: openAviso24)
             }
             ForEach(listSections, id: \.date) { group in
                 Section {
@@ -1201,6 +1231,9 @@ struct InboxView: View {
                 title: L10n.Inbox.noArchived,
                 message: L10n.Inbox.noArchivedDescription
             )
+        case .avisos:
+            // El chip Avisos pinta su propio vacío («Todo al día», `Avisos24ChipLista`).
+            EmptyView()
         }
     }
 

@@ -2,8 +2,9 @@
 //  Avisos24InboxSection.swift
 //  Yala
 //
-//  Bandeja › Avisos: la sección fija arriba de la Bandeja con «AVISOS · N SIN LEER», las dos tarjetas que más importan
-//  (primero lo no leído) y «Ver los N». Lee el archivo del App Group y se repinta cuando cambia.
+//  Bandeja › Avisos: lo que la Bandeja sabe de sus avisos (el chip Avisos y la franja «Por vencer» de Pendientes, variante
+//  B del 14-dic-2026). Lee el archivo del App Group y se repinta cuando cambia. La franja tiene aquí su forma sin `List`,
+//  para la Bandeja vacía.
 //
 
 import SwiftUI
@@ -15,9 +16,16 @@ final class Avisos24BandejaModelo {
     private(set) var avisos: [AvisoGuardado24] = []
     private(set) var ahora = Date.now
 
-    var noLeidos: Int { AvisosGuardados24Logica.noLeidos(avisos) }
-    var destacados: [AvisoGuardado24] { AvisosGuardados24Logica.destacados(avisos) }
-    var hayAvisos: Bool { !avisos.isEmpty }
+    /// El número del chip Avisos: sus no leídos, sin los vencimientos.
+    var noLeidosDelChip: Int { AvisosGuardados24Logica.noLeidosDelChip(avisos) }
+    /// Los no leídos del chip, para «Marcar todo como leído».
+    var idsSinLeerDelChip: Set<String> {
+        Set(AvisosGuardados24Logica.delChip(avisos).filter { !$0.leido }.map(\.id))
+    }
+    /// La lista del chip, por día.
+    var porDia: [GrupoDiaAviso24] { AvisosGuardados24Logica.porDia(avisos, ahora: ahora) }
+    /// La franja «Por vencer» de Pendientes.
+    var porVencer: [AvisoGuardado24] { AvisosGuardados24Logica.porVencer(avisos) }
 
     func cargar() {
         ahora = .now
@@ -32,93 +40,27 @@ final class Avisos24BandejaModelo {
     }
 }
 
-struct Avisos24InboxSection: View {
+/// «Por vencer» fuera de una `List` (Pendientes sin borradores): el mismo bloque, sin deslizar.
+struct Avisos24PorVencerBloque: View {
     let modelo: Avisos24BandejaModelo
     let onOpen: (AvisoGuardado24) -> Void
-    let onSeeAll: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let avisos = modelo.porVencer
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Avisos24Text.Bandeja.encabezado(noLeidos: modelo.noLeidos).uppercased())
-                    .font(DS.Typography.subheadlineEmphasized)
-                    .foregroundStyle(Color(uiColor: .secondaryLabel))
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("avisos24_encabezado")
-                Spacer(minLength: DS.Spacing.sm)
-                if modelo.avisos.count > AvisosGuardados24Logica.enLaBandeja {
-                    // Los 44 pt dentro de la etiqueta: fuera del botón no agrandan la zona de toque.
-                    Button(action: onSeeAll) {
-                        Text(Avisos24Text.Bandeja.verTodos(modelo.avisos.count))
-                            .font(DS.Typography.subheadlineEmphasized)
-                            .foregroundStyle(.thAccentText)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("avisos24_ver_todos")
+            Avisos24EncabezadoSeccion(titulo: Avisos24ChipTexto.porVencer, identificador: "avisos24_por_vencer")
+            VStack(spacing: DS.Spacing.none) {
+                ForEach(Array(avisos.enumerated()), id: \.element.id) { indice, aviso in
+                    Avisos24Fila(aviso: aviso, ahora: modelo.ahora) { onOpen(aviso) }
+                        .background(Avisos24FondoFila(leido: aviso.leido, esPrimera: indice == 0,
+                                                      esUltima: indice == avisos.count - 1))
+                        .transition(.opacity)
                 }
             }
-            ForEach(modelo.destacados) { aviso in
-                Avisos24Card(aviso: aviso, ahora: modelo.ahora,
-                             onOpen: { onOpen(aviso) },
-                             onDiscard: { Avisos24Envio.descartar(aviso.id) })
-                    .transition(.opacity)
-            }
         }
-        .dsAnimation(DS.Animation.appear, value: modelo.destacados.map(\.id), reduceMotion: reduceMotion)
+        .dsAnimation(DS.Animation.appear, value: avisos.map(\.id), reduceMotion: reduceMotion)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("avisos24_seccion")
-    }
-}
-
-/// «Ver los N»: todos los avisos de los últimos 30 días, con «Marcar todo como leído».
-struct Avisos24ListView: View {
-    let modelo: Avisos24BandejaModelo
-    let onOpen: (AvisoGuardado24) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: DS.Spacing.md) {
-                    ForEach(modelo.avisos) { aviso in
-                        Avisos24Card(aviso: aviso, ahora: modelo.ahora,
-                                     onOpen: { onOpen(aviso) },
-                                     onDiscard: { Avisos24Envio.descartar(aviso.id) })
-                    }
-                }
-                .padding(DS.Spacing.lg)
-                .readableColumn()
-                .dsAnimation(DS.Animation.appear, value: modelo.avisos.map(\.id), reduceMotion: reduceMotion)
-            }
-            .overlay {
-                if modelo.avisos.isEmpty {
-                    YalaEmptyState(icon: "checkmark.circle", title: Avisos24Text.Bandeja.vacioTitulo,
-                                   message: Avisos24Text.Bandeja.vacioCuerpo)
-                }
-            }
-            .yalaScreenBackground(.subtle)
-            .navigationTitle(Avisos24Text.Bandeja.titulo)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    YalaToolbarTextButton(Avisos24Text.Bandeja.listo) { dismiss() }
-                        .accessibilityIdentifier("avisos24_listo")
-                }
-                if modelo.noLeidos > 0 {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        YalaToolbarTextButton(Avisos24Text.Bandeja.marcarLeidos) {
-                            AvisosGuardados24Almacen.marcarTodosLeidos()
-                        }
-                        .accessibilityIdentifier("avisos24_marcar_leidos")
-                    }
-                }
-            }
-        }
     }
 }

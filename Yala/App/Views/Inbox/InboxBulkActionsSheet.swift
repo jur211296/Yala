@@ -77,6 +77,8 @@ struct InboxBulkActionsSheet: View {
             return [.account, .subcategory, .approve, .reject, .delete]
         case .archived:
             return [.returnToPending, .delete]
+        case .avisos:
+            return []
         }
     }
 
