@@ -18,6 +18,7 @@
 //    (`capturas/2026-12-08-live-activities-2-4/`). Los estados, en `demo(_:)`. `applepay-antes` y `applepay-sin-app`
 //    enseñan el mismo pago con la app cerrada, con la búsqueda exacta de antes y con la de ahora; `applepay-al-dia` abre
 //    una tarjeta sin cuenta ni categoría y a los 3 segundos la pone al día como lo hace la app al crear el borrador.
+//    `applepay-monto-grande` abre el pago con un monto de cinco cifras (S/ 12,480.00) para medir la isla.
 //
 
 #if DEBUG
@@ -148,19 +149,27 @@ enum LiveActivities24PruebaUI {
             referencia: ref, monto: "S/ 42.90", comercio: "PRUEBA-Tambo", tarjeta: "Interbank Visa",
             cuentaID: nil, cuentaNombre: "PRUEBA-Cuenta", subcategoriaID: nil, subcategoriaNombre: "Supermercado",
             clave: nil, creadaEn: Date.now.timeIntervalSince1970)
+        pago.importe = 42.90
+        pago.moneda = "PEN"
         let plan = LiveActivities24Pago.Datos(pagoID: UUID(), vencimiento: Date.now, nombre: "PRUEBA-Netflix",
-                                              monto: "S/ 44.90", cuenta: "PRUEBA-Cuenta")
+                                              monto: "S/ 44.90", cuenta: "PRUEBA-Cuenta", importe: 44.90, moneda: "PEN")
         func presupuesto(_ umbral: Int, _ gastado: Double) -> LiveActivities24Presupuesto.Datos {
             .init(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: umbral, gastado: gastado, limite: 500, divisa: "PEN")
         }
         switch estado {
         case "applepay": abrirApplePay(pago, .propuesta)
         case "applepay-sin-cuenta": pago.cuentaNombre = nil; abrirApplePay(pago, .propuesta)
-        case "applepay-sin-monto": pago.monto = nil; abrirApplePay(pago, .propuesta)
+        case "applepay-sin-monto": pago.monto = nil; pago.importe = nil; abrirApplePay(pago, .propuesta)
+        case "applepay-monto-grande":
+            // Cinco cifras, para medir la isla y la tarjeta con un monto largo (decisión 3 de la identidad).
+            pago.monto = YalaFormatterStatic.currency(value: 12_480, currencyCode: "PEN", forceFullPrecision: true)
+            pago.importe = 12_480
+            abrirApplePay(pago, .propuesta)
         case "applepay-guardado": abrirApplePay(pago, .guardado)
         case "applepay-antes", "applepay-sin-app":
             let r = sinApp(exacta: estado == "applepay-antes")
             pago.monto = "S/ 954.00"
+            pago.importe = 954
             pago.comercio = "PRUEBA-El Pv Miraflores M095 3"
             pago.tarjeta = "PRUEBA-Visa"
             pago.cuentaID = r.cuentaID

@@ -39,8 +39,12 @@ nonisolated struct ApplePayTarjetaDatos: Codable, Equatable, Sendable {
     var clave: String?
     var creadaEn: Double
     /// El borrador pide su formulario (`InboxDraft.requiresApprovalForm`) o «Guardar» no pudo con él: la tarjeta enseña
-    /// la cuenta reconocida pero solo ofrece «Completar». Opcional para leer lo que se guardó antes de existir.
+    /// la cuenta reconocida pero solo ofrece «Aprobar en Yala». Opcional para leer lo que se guardó antes de existir.
     var pideFormulario: Bool? = nil
+    /// El importe y la moneda del pago, para el monto corto de la isla (`LiveActivities24Logica.montoCompacto`).
+    /// Opcionales para leer lo que se guardó antes de existir: sin ellos, la isla enseña el monto entero.
+    var importe: Double? = nil
+    var moneda: String? = nil
 
     /// Cuándo se abrió la tarjeta: de ahí cuenta su retiro.
     var abierta: Date { Date(timeIntervalSince1970: creadaEn) }
@@ -336,7 +340,7 @@ enum LiveActivities24ApplePay {
         switch botones {
         case .completarEnYala:
             lista = [TarjetaVivaBoton(titulo: T.Boton.completarEnYala, accion: .abrir, principal: true, enlace: enlace,
-                                      etiquetaAccesible: T.Accesible.completar)]
+                                      etiquetaAccesible: T.string("a11y.completarEnYala"))]
         case .completar:
             lista = [TarjetaVivaBoton(titulo: T.Boton.completar, accion: .abrir, principal: true, enlace: enlace,
                                       etiquetaAccesible: T.Accesible.completar)]
@@ -356,10 +360,16 @@ enum LiveActivities24ApplePay {
 
         let terminado = fase != .propuesta
         let cifra = fase == .propuesta ? (datos.monto ?? "") : ""
+        // La isla compacta, sin «S/» y sin decimales desde 1 000 (decisión 3 de la identidad); la cifra, entera.
+        let corto = datos.importe.flatMap { importe in
+            datos.moneda.map { LiveActivities24Logica.montoCompacto(importe, moneda: $0,
+                                                                    principal: CurrencyDefaults.currentPreferred) }
+        }
+        let compacto = datos.monto == nil ? "" : (corto ?? datos.monto ?? "")
         let resumen = ([titulo, cifra, detalle] + pildoras.map(\.texto)).filter { !$0.isEmpty }.joined(separator: ", ")
         return TarjetaVivaEstado(
             cabecera: T.Cabecera.applePay, icono: icono, tono: tono, titulo: titulo, cifra: cifra, detalle: detalle,
-            pildoras: pildoras, botones: lista, compacto: terminado ? "✓" : (datos.monto ?? ""), terminado: terminado,
+            pildoras: pildoras, botones: lista, compacto: terminado ? "✓" : compacto, terminado: terminado,
             progreso: nil, tramo: nil, relojDesde: nil, relojPausado: nil, enlace: enlace, resumenAccesible: resumen)
     }
 
@@ -375,6 +385,10 @@ enum LiveActivities24ApplePay {
             referencia: referencia, monto: monto, comercio: comercio, tarjeta: pendiente.card,
             cuentaID: nil, cuentaNombre: nil, subcategoriaID: nil, subcategoriaNombre: nil, clave: nil,
             creadaEn: Date.now.timeIntervalSince1970)
+        if monto != nil, let (importe, moneda) = importeYMoneda(pendiente) {
+            datos.importe = importe
+            datos.moneda = moneda
+        }
 
         if let context = LiveActivities24Contexto.actual {
             // La app ya arrancó: el borrador se crea ahora y la tarjeta enseña lo que de verdad tiene.
@@ -407,8 +421,19 @@ enum LiveActivities24ApplePay {
         return true
     }
 
-    /// Lo que la Bandeja reconoció en el borrador. Lo que pide el formulario no se guarda desde la tarjeta: «Completar»,
-    /// pero la cuenta reconocida se sigue enseñando (antes se borraba y la tarjeta decía «Sin cuenta»).
+    /// El importe y la moneda del pago crudo, con las mismas piezas con que el intent escribe el monto de la tarjeta
+    /// (`QuickExpenseIntent`): el intent solo pasa el texto ya formateado, y del texto no se sabe la moneda («$» es de
+    /// seis).
+    static func importeYMoneda(_ pendiente: ApplePayPendingExpense) -> (Double, String)? {
+        guard let parsed = ApplePayAmountParser.parse(pendiente.rawAmount) else { return nil }
+        let moneda = ApplePayCurrencyHint.notificationCurrency(
+            parsedCurrency: parsed.currency, ambiguousSymbol: parsed.ambiguousSymbol, hint: ApplePayCurrencyHint.read(),
+            lastUsedAccountID: LastUsedAccountStore.read(), defaultCurrency: SiriIntentContextCache.read()?.defaultCurrency)
+        return (abs(parsed.amount), moneda)
+    }
+
+    /// Lo que la Bandeja reconoció en el borrador. Lo que pide el formulario no se guarda desde la tarjeta: «Aprobar en
+    /// Yala», pero la cuenta reconocida se sigue enseñando (antes se borraba y la tarjeta decía «Sin cuenta»).
     private static func completar(_ datos: inout ApplePayTarjetaDatos, con draft: InboxDraft) {
         datos = datos.reconocido(
             clave: ClaveBorrador.de(draft.createdAt),
@@ -437,7 +462,7 @@ enum LiveActivities24ApplePay {
             guard let draft = borrador(referencia: referencia, context: context),
                   aprobar(draft, cuentaID: datos.cuentaID, subcategoriaID: datos.subcategoriaID, context: context)
             else {
-                // No se pudo guardar desde la tarjeta: se queda en la Bandeja, que es lo que ofrece «Completar».
+                // No se pudo guardar desde la tarjeta: se queda en la Bandeja, que es lo que ofrece «Aprobar en Yala».
                 if let actividad {
                     datos.pideFormulario = true
                     ApplePayPedidosTarjeta.guardarDatos(datos, defaults: defaults)

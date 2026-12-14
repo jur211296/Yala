@@ -47,9 +47,9 @@ nonisolated enum LiveActivities24Logica {
     }
 
     enum BotonesApplePay: Equatable {
-        /// Sin monto: un solo «Completar en Yala».
+        /// Sin monto: un solo «Poner el monto en Yala».
         case completarEnYala
-        /// Falta la cuenta o la categoría: un solo «Completar». Guardar sin ellas no deja un registro completo.
+        /// Falta la cuenta o la categoría: un solo «Aprobar en Yala». Guardar sin ellas no deja un registro completo.
         case completar
         /// Completo: «Editar» y «Guardar».
         case editarYGuardar
@@ -69,6 +69,27 @@ nonisolated enum LiveActivities24Logica {
             guard tieneCuenta, tieneCategoria else { return .completar }
             return .editarYGuardar
         }
+    }
+
+    // MARK: - Monto corto de la isla (decisión 3 de la identidad, 13-dic-2026)
+
+    /// El monto del lado derecho de la isla compacta, que tiene muy poco ancho. En la moneda principal va sin símbolo (el
+    /// logo de la izquierda ya dice de quién es): con decimales por debajo de 1 000 («42.90», «954.50») y sin ellos desde
+    /// 1 000, redondeado («1,255», «12,480»). Otra moneda lleva delante su código («USD 42.90»): su símbolo puede ser el
+    /// mismo que el de la principal («$» es de seis monedas) y, sin él, se leería como si fuera de la principal. La
+    /// pantalla bloqueada y la isla expandida siguen con el monto entero.
+    static func montoCompacto(_ valor: Double, moneda: String, principal: String, locale: Locale = .current) -> String {
+        let centimos = (abs(valor) * 100).rounded() / 100
+        let entero = centimos >= 1_000
+        let formateador = NumberFormatter()
+        formateador.locale = locale
+        formateador.numberStyle = .decimal
+        formateador.minimumFractionDigits = entero ? 0 : 2
+        formateador.maximumFractionDigits = entero ? 0 : 2
+        let cifra = entero ? centimos.rounded() : centimos
+        let numero = formateador.string(from: NSNumber(value: cifra)) ?? String(format: entero ? "%.0f" : "%.2f", cifra)
+        let codigo = moneda.uppercased()
+        return codigo == principal.uppercased() ? numero : "\(codigo) \(numero)"
     }
 
     // MARK: - Pago planificado

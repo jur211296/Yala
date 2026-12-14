@@ -31,6 +31,10 @@ enum LiveActivities24Pago {
         var nombre: String
         var monto: String
         var cuenta: String?
+        /// El importe y la moneda, para el monto corto de la isla (`LiveActivities24Logica.montoCompacto`). Sin ellos
+        /// (el «Deshacer» rehecho desde la tarjeta), la isla enseña el monto entero.
+        var importe: Double? = nil
+        var moneda: String? = nil
     }
 
     static func referencia(pagoID: UUID, vencimiento: Date) -> String {
@@ -107,10 +111,15 @@ enum LiveActivities24Pago {
             botones = []
         }
         let terminado = fase != .vence
+        // La isla compacta, sin «S/» y sin decimales desde 1 000 (decisión 3 de la identidad); la cifra, entera.
+        let corto = datos.importe.flatMap { importe in
+            datos.moneda.map { LiveActivities24Logica.montoCompacto(importe, moneda: $0,
+                                                                    principal: CurrencyDefaults.currentPreferred) }
+        } ?? datos.monto
         let resumen = ([titulo, cifra, detalle] + pildoras.map(\.texto)).filter { !$0.isEmpty }.joined(separator: ", ")
         return TarjetaVivaEstado(
             cabecera: T.Cabecera.pago, icono: icono, tono: tono, titulo: titulo, cifra: cifra, detalle: detalle,
-            pildoras: pildoras, botones: botones, compacto: terminado ? "✓" : datos.monto, terminado: terminado,
+            pildoras: pildoras, botones: botones, compacto: terminado ? "✓" : corto, terminado: terminado,
             progreso: nil, tramo: nil, relojDesde: nil, relojPausado: nil, enlace: editor, resumenAccesible: resumen)
     }
 
@@ -118,7 +127,7 @@ enum LiveActivities24Pago {
         Datos(
             pagoID: payment.id, vencimiento: vencimiento, nombre: payment.name,
             monto: YalaFormatterStatic.currency(value: payment.amount, currencyCode: payment.currencyCode, isEstimate: false),
-            cuenta: payment.account?.name)
+            cuenta: payment.account?.name, importe: payment.amount, moneda: payment.currencyCode)
     }
 
     // MARK: Abrir
