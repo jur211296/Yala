@@ -2,10 +2,13 @@
 //  LiveActivities24Tarjetas.swift
 //  YalaWidgets
 //
-//  Las cuatro tarjetas de Live Activities 2.4 (recibo A1): Apple Pay, pago planificado, presupuesto y voz. Las cuatro
-//  pintan el mismo `TarjetaVivaEstado`, que arma la app; aquí solo se decide cómo se ve en la pantalla bloqueada y en la
-//  isla. Colores de `WidgetColors`: índigo = hacer algo, ámbar = saber, verde = hecho; nada negativo en la pantalla
-//  bloqueada (el rosa solo lo pone la barra de un presupuesto pasado).
+//  Las cuatro tarjetas de Live Activities 2.4: Apple Pay, pago planificado, presupuesto y voz. Las cuatro pintan el mismo
+//  `TarjetaVivaEstado`, que arma la app; aquí solo se decide cómo se ve en la pantalla bloqueada y en la isla.
+//
+//  La cara es la de Yala (propuesta B «Tarjeta índigo», decisión de Jürgen del 13-dic-2026, card YAL-421): en la
+//  pantalla bloqueada, el degradado índigo del icono con el logo escrito «yala» y todo el texto en blanco; en la isla, el
+//  logo en la compacta y la expandida y el icono en la mínima. Lo que falta va en ámbar sólido; nada negativo en la
+//  pantalla bloqueada (el rosa solo lo pone la barra de un presupuesto pasado).
 //
 //  Una tarjeta pasada de tiempo (`isStale`) ya no ofrece botones: su aviso de respaldo ya salió y la acción vive ahí.
 //
@@ -70,25 +73,6 @@ struct TarjetaVozLiveActivity: Widget {
 // MARK: - Colores
 
 enum TarjetaVivaColor {
-    /// El color del icono y del fondo de las etiquetas: rellenos e iconos, nunca texto (regla de widgets: el texto de
-    /// color solo con los tokens AA).
-    static func tono(_ tono: TarjetaVivaTono) -> Color {
-        switch tono {
-        case .accion: WidgetColors.accentText
-        case .saber: WidgetColors.warning
-        case .hecho: WidgetColors.success
-        }
-    }
-
-    /// El color del icono en la isla, que siempre es negra.
-    static func tonoEnIsla(_ tono: TarjetaVivaTono) -> Color {
-        switch tono {
-        case .accion: WidgetColors.accentText
-        case .saber: WidgetColors.warning
-        case .hecho: WidgetColors.success
-        }
-    }
-
     /// La barra y el porcentaje del presupuesto: verde; naranja desde el 90 %; rosa al pasarse.
     static func tramo(_ tramo: TarjetaVivaTramo) -> Color {
         switch tramo {
@@ -99,81 +83,111 @@ enum TarjetaVivaColor {
     }
 }
 
+/// Dónde se pinta una pieza: sobre el índigo de la pantalla bloqueada o sobre el negro de la isla. Cambia el relleno de
+/// las etiquetas, de los botones secundarios y del carril de la barra.
+enum TarjetaVivaSuperficie {
+    case indigo
+    case isla
+
+    var relleno: Color {
+        switch self {
+        case .indigo: WidgetColors.tarjetaVivaRelleno
+        case .isla: WidgetColors.islaRelleno
+        }
+    }
+}
+
+// MARK: - La marca
+
+/// El logo escrito «yala» (`YalaLogo`, copia exacta del de la app; letras blancas, sirve sobre índigo y sobre negro).
+/// El SVG trae margen: el glifo ocupa el 32 % del ancho, centrado, y el 78 % de arriba del alto (medido con magick el
+/// 13-dic-2026). Se pinta al alto pedido y se recorta al glifo, para que se alinee con el borde como el resto.
+struct TarjetaVivaLogo: View {
+    let alto: CGFloat
+
+    /// Ancho y alto del glifo, en altos del SVG.
+    private static let anchoDelGlifo: CGFloat = 0.98
+    private static let altoDelGlifo: CGFloat = 0.8
+
+    var body: some View {
+        Image("YalaLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: alto * 3, height: alto)
+            .frame(width: alto * Self.anchoDelGlifo, height: alto * Self.altoDelGlifo, alignment: .top)
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
+
+/// El icono de Yala (`YalaIconBranded`, copia del de la app), con las esquinas del icono de la pantalla de inicio.
+struct TarjetaVivaIconoYala: View {
+    let lado: CGFloat
+
+    var body: some View {
+        Image("YalaIconBranded")
+            .resizable()
+            .scaledToFit()
+            .frame(width: lado, height: lado)
+            .clipShape(RoundedRectangle(cornerRadius: lado * 0.25, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Pantalla bloqueada
 
 /// La tarjeta en la pantalla bloqueada. iOS le da como mucho 160 pt de alto y recorta lo que sobra por arriba y por
-/// abajo (medido en el simulador: el recibo de Apple Pay perdía la cabecera y medio botón). Por eso el icono, el título
-/// y la cifra van en UNA fila, y «Yala · Apple Pay» se dice a VoiceOver en vez de pintarse.
+/// abajo (medido en el simulador: el recibo de Apple Pay perdía la cabecera y medio botón). Por eso el logo ocupa el
+/// sitio que tenía el icono, en la fila de la cifra, y el título y el detalle van en UNA línea; «Yala · Apple Pay» se
+/// dice a VoiceOver en vez de pintarse. Con texto de accesibilidad el aire de arriba y de abajo baja a `sm`: con `md`,
+/// la de Apple Pay medía 167,5 pt (medido el 13-dic-2026 en el iPhone 17 Pro; con `sm`, por debajo de 160).
 struct TarjetaVivaPantalla: View {
     let estado: TarjetaVivaEstado
     let referencia: String
     let pasada: Bool
 
+    @Environment(\.dynamicTypeSize) private var tamanoDelTexto
+
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
-            VStack(alignment: .leading, spacing: WidgetDS.Spacing.xxs) {
-                TarjetaVivaTitulo(estado: estado)
-                if !estado.detalle.isEmpty {
-                    Text(estado.detalle)
-                        .font(WidgetDS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+            VStack(alignment: .leading, spacing: WidgetDS.Spacing.xs) {
+                TarjetaVivaCabecera(estado: estado)
+                TarjetaVivaLinea(estado: estado)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(estado.cabecera). \(estado.resumenAccesible)")
-            if !estado.pildoras.isEmpty { TarjetaVivaPildoras(pildoras: estado.pildoras) }
+            if !estado.pildoras.isEmpty { TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .indigo) }
             if let progreso = estado.progreso, let tramo = estado.tramo {
-                TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo))
+                TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo), carril: .indigo)
             }
             if !pasada, !estado.botones.isEmpty {
-                TarjetaVivaBotones(botones: estado.botones, referencia: referencia)
+                TarjetaVivaBotones(botones: estado.botones, referencia: referencia, superficie: .indigo)
             }
         }
+        .foregroundStyle(.white)
         .padding(.horizontal, WidgetDS.Spacing.lg)
-        .padding(.vertical, WidgetDS.Spacing.md)
-        .activityBackgroundTint(WidgetColors.cardTop)
-        .activitySystemActionForegroundColor(WidgetColors.accentText)
+        .padding(.vertical, tamanoDelTexto.isAccessibilitySize ? WidgetDS.Spacing.sm : WidgetDS.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LinearGradient(colors: [WidgetColors.tarjetaVivaArriba, WidgetColors.tarjetaVivaAbajo],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .activityBackgroundTint(WidgetColors.tarjetaVivaAbajo)
+        .activitySystemActionForegroundColor(.white)
         .widgetURL(estado.enlace.flatMap(URL.init(string:)))
     }
 }
 
-/// El icono de nivel en su cuadro: índigo = acción, ámbar = saber, verde = hecho.
-struct TarjetaVivaIcono: View {
-    let estado: TarjetaVivaEstado
-
-    var body: some View {
-        Image(systemName: estado.icono)
-            .font(WidgetDS.Typography.labelSmall)
-            .foregroundStyle(TarjetaVivaColor.tono(estado.tono))
-            .frame(width: WidgetDS.Icon.badgeSmall, height: WidgetDS.Icon.badgeSmall)
-            .background(TarjetaVivaColor.tono(estado.tono).opacity(WidgetDS.Card.fillShade),
-                        in: RoundedRectangle(cornerRadius: WidgetDS.Radius.sm))
-            .accessibilityHidden(true)
-    }
-}
-
-/// Icono, título y, a la derecha, la cifra (monto, %), el reloj de la voz o «✓» si algo quedó hecho. El reloj corre
-/// solo, sin actualizar la tarjeta.
-struct TarjetaVivaTitulo: View {
+/// El logo a la izquierda y, a la derecha, la cifra (monto, %), el reloj de la voz o «✓» si algo quedó hecho. El reloj
+/// corre solo, sin actualizar la tarjeta.
+struct TarjetaVivaCabecera: View {
     let estado: TarjetaVivaEstado
 
     var body: some View {
         HStack(alignment: .center, spacing: WidgetDS.Spacing.sm) {
-            TarjetaVivaIcono(estado: estado)
-            Text(estado.titulo)
-                .font(WidgetDS.Typography.headline)
-                .lineLimit(2)
-                .layoutPriority(conReloj ? 1 : 0)
+            TarjetaVivaLogo(alto: WidgetDS.Icon.badgeLarge)
             Spacer(minLength: WidgetDS.Spacing.sm)
-            // La cifra manda: el título parte en dos líneas antes de cortar el % o el monto. El reloj, al revés: un
-            // contador no tiene ancho propio y, con prioridad, se comía el título («Escuchando…» desaparecía).
             derecha
-                .layoutPriority(conReloj ? 0 : 1)
         }
     }
-
-    private var conReloj: Bool { estado.relojDesde != nil || estado.relojPausado != nil }
 
     @ViewBuilder
     private var derecha: some View {
@@ -183,13 +197,31 @@ struct TarjetaVivaTitulo: View {
         } else if !estado.cifra.isEmpty {
             Text(estado.cifra)
                 .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
-                .foregroundStyle(.primary)
                 .lineLimit(1)
-                .fixedSize()
+                .minimumScaleFactor(0.7)
         } else if TarjetaVivaIsla.hecho(estado) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(WidgetColors.success)
+                .font(WidgetDS.Typography.title3)
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+/// El título y el detalle en una línea: el título en negrita manda y el detalle se corta con «…» si no cabe.
+struct TarjetaVivaLinea: View {
+    let estado: TarjetaVivaEstado
+
+    var body: some View {
+        HStack(spacing: WidgetDS.Spacing.xs) {
+            Text(estado.titulo)
+                .font(WidgetDS.Typography.subheadlineEmphasized)
+                .lineLimit(1)
+                .layoutPriority(1)
+            if !estado.detalle.isEmpty {
+                Text(verbatim: "· \(estado.detalle)")
+                    .font(WidgetDS.Typography.subheadline)
+                    .lineLimit(1)
+            }
         }
     }
 }
@@ -209,8 +241,10 @@ struct TarjetaVivaReloj: View {
     }
 }
 
+/// Las etiquetas: lo que falta («saber») en ámbar sólido; lo demás, en el relleno de la superficie con texto blanco.
 struct TarjetaVivaPildoras: View {
     let pildoras: [TarjetaVivaPildora]
+    let superficie: TarjetaVivaSuperficie
 
     var body: some View {
         // Las etiquetas pasan a la línea siguiente si no caben (idiomas largos, texto grande).
@@ -223,18 +257,15 @@ struct TarjetaVivaPildoras: View {
     @ViewBuilder
     private var etiquetas: some View {
         ForEach(Array(pildoras.enumerated()), id: \.offset) { _, pildora in
+            let aviso = pildora.tono == .saber
             Text(pildora.texto)
                 .font(WidgetDS.Typography.labelSmall)
                 .lineLimit(1)
+                .foregroundStyle(aviso ? WidgetColors.tarjetaVivaAvisoTexto : Color.white)
                 .padding(.horizontal, WidgetDS.Spacing.sm)
                 .padding(.vertical, WidgetDS.Spacing.xxs)
-                .background(fondo(pildora.tono), in: Capsule())
+                .background(aviso ? WidgetColors.tarjetaVivaAviso : superficie.relleno, in: Capsule())
         }
-    }
-
-    private func fondo(_ tono: TarjetaVivaTono?) -> Color {
-        guard let tono else { return WidgetColors.track }
-        return TarjetaVivaColor.tono(tono).opacity(WidgetDS.Card.fillShade)
     }
 }
 
@@ -243,11 +274,12 @@ struct TarjetaVivaPildoras: View {
 struct TarjetaVivaBarra: View {
     let progreso: Double
     let color: Color
+    let carril: TarjetaVivaSuperficie
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(WidgetColors.track)
+                Capsule().fill(carril.relleno)
                 Capsule().fill(color).frame(width: proxy.size.width * min(1, max(0, progreso)))
             }
         }
@@ -259,19 +291,22 @@ struct TarjetaVivaBarra: View {
 struct TarjetaVivaBotones: View {
     let botones: [TarjetaVivaBoton]
     let referencia: String
+    let superficie: TarjetaVivaSuperficie
 
     var body: some View {
         HStack(spacing: WidgetDS.Spacing.sm) {
             ForEach(Array(botones.enumerated()), id: \.offset) { _, boton in
-                TarjetaVivaBotonVista(boton: boton, referencia: referencia)
+                TarjetaVivaBotonVista(boton: boton, referencia: referencia, superficie: superficie)
             }
         }
     }
 }
 
+/// El principal, blanco con texto índigo (8,8:1); los demás, en el relleno de la superficie con texto blanco.
 struct TarjetaVivaBotonVista: View {
     let boton: TarjetaVivaBoton
     let referencia: String
+    let superficie: TarjetaVivaSuperficie
 
     var body: some View {
         accion
@@ -301,9 +336,9 @@ struct TarjetaVivaBotonVista: View {
             .font(WidgetDS.Typography.subheadlineEmphasized)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(boton.principal ? Color.white : Color.primary)
+            .foregroundStyle(boton.principal ? WidgetColors.indigoFill : Color.white)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(boton.principal ? WidgetColors.indigoFill : WidgetColors.track,
+            .background(boton.principal ? Color.white : superficie.relleno,
                         in: RoundedRectangle(cornerRadius: WidgetDS.Radius.md))
     }
 }
@@ -314,55 +349,45 @@ enum TarjetaVivaIsla {
     static func isla(estado: TarjetaVivaEstado, referencia: String, pasada: Bool) -> DynamicIsland {
         DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
-                Image(systemName: estado.icono)
-                    .foregroundStyle(TarjetaVivaColor.tonoEnIsla(estado.tono))
-                    .font(WidgetDS.Typography.title3)
-                    .accessibilityHidden(true)
+                TarjetaVivaLogo(alto: WidgetDS.Icon.badgeMedium)
             }
             DynamicIslandExpandedRegion(.trailing) {
-                derecha(estado)
-                    .font(WidgetDS.Typography.headline.monospacedDigit())
-            }
-            DynamicIslandExpandedRegion(.center) {
-                Text(estado.titulo)
-                    .font(WidgetDS.Typography.subheadlineEmphasized)
-                    .lineLimit(1)
+                derechaEntera(estado)
+                    .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
             }
             DynamicIslandExpandedRegion(.bottom) {
                 VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
-                    if !estado.detalle.isEmpty {
-                        Text(estado.detalle)
-                            .font(WidgetDS.Typography.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                    VStack(alignment: .leading, spacing: WidgetDS.Spacing.xxs) {
+                        Text(estado.titulo)
+                            .font(WidgetDS.Typography.subheadlineEmphasized)
+                            .lineLimit(1)
+                        if !estado.detalle.isEmpty {
+                            Text(estado.detalle)
+                                .font(WidgetDS.Typography.subheadline)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
+                    if !estado.pildoras.isEmpty { TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .isla) }
                     if let progreso = estado.progreso, let tramo = estado.tramo {
-                        TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo))
+                        TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo), carril: .isla)
                     }
                     if !pasada, !estado.botones.isEmpty {
-                        TarjetaVivaBotones(botones: estado.botones, referencia: referencia)
+                        TarjetaVivaBotones(botones: estado.botones, referencia: referencia, superficie: .isla)
                     }
                 }
             }
         } compactLeading: {
-            Image(systemName: estado.icono)
-                .foregroundStyle(TarjetaVivaColor.tonoEnIsla(estado.tono))
-                .accessibilityHidden(true)
+            TarjetaVivaLogo(alto: WidgetDS.Icon.badgeSmall)
         } compactTrailing: {
             derecha(estado)
                 .font(WidgetDS.Typography.labelSmall.monospacedDigit())
                 .frame(maxWidth: 64)
         } minimal: {
-            if TarjetaVivaIsla.hecho(estado) {
-                Image(systemName: "checkmark")
-                    .foregroundStyle(WidgetColors.success)
-            } else {
-                Image(systemName: estado.icono)
-                    .foregroundStyle(TarjetaVivaColor.tonoEnIsla(estado.tono))
-            }
+            TarjetaVivaIconoYala(lado: WidgetDS.Icon.badgeSmall)
         }
         .widgetURL(estado.enlace.flatMap(URL.init(string:)))
-        .keylineTint(TarjetaVivaColor.tonoEnIsla(estado.tono))
+        .keylineTint(WidgetColors.primary)
     }
 
     /// «✓» solo para lo que salió bien (verde = hecho). Un final que no lo es —la voz que no entendió, un «Deshacer»—
@@ -371,7 +396,8 @@ enum TarjetaVivaIsla {
         estado.terminado && estado.tono == .hecho
     }
 
-    /// Lo de la derecha: el reloj de la voz mientras corre, «✓» al terminar, o la cifra corta (el % en su color).
+    /// Lo de la derecha de la isla compacta: el reloj de la voz mientras corre, «✓» al terminar, o la cifra corta (el %
+    /// en su color).
     @ViewBuilder
     static func derecha(_ estado: TarjetaVivaEstado) -> some View {
         if !estado.terminado, estado.relojDesde != nil || estado.relojPausado != nil {
@@ -384,6 +410,24 @@ enum TarjetaVivaIsla {
                 .foregroundStyle(estado.tramo.map(TarjetaVivaColor.tramo) ?? .white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+        }
+    }
+
+    /// Lo de la derecha de la isla expandida, junto al logo: el reloj, la cifra ENTERA (la de la pantalla bloqueada) o
+    /// «✓» si algo quedó hecho sin cifra.
+    @ViewBuilder
+    static func derechaEntera(_ estado: TarjetaVivaEstado) -> some View {
+        if !estado.terminado, estado.relojDesde != nil || estado.relojPausado != nil {
+            TarjetaVivaReloj(estado: estado)
+        } else if !estado.cifra.isEmpty {
+            Text(estado.cifra)
+                .foregroundStyle(estado.tramo.map(TarjetaVivaColor.tramo) ?? .white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        } else if hecho(estado) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(WidgetColors.success)
+                .accessibilityHidden(true)
         }
     }
 }
