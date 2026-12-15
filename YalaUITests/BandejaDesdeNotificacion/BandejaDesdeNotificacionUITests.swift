@@ -14,6 +14,8 @@
 //  Y si no llega dentro de la búsqueda (ticket `2026-12-07-movimiento-banco-perdido-bandeja`), la Bandeja ya no quita el
 //  aviso en silencio: dice que aparecerá en cuanto llegue y ofrece «Reintentar». Ese caso lanza con 999 s de retraso.
 //
+//  Desde el 15-dic (card YAL-364) cuando llega no se abre la hoja del registro: la Bandeja lo deja a la vista y lo resalta.
+//
 
 import XCTest
 
@@ -44,26 +46,28 @@ final class BandejaDesdeNotificacionUITests: XCTestCase {
         return app
     }
 
-    /// La Bandeja dice que lo está buscando y, cuando llega, abre ESE borrador sin cerrar la app.
-    private func assertBuscaYAbre(_ app: XCUIApplication) {
+    /// La Bandeja dice que lo está buscando y, cuando llega, deja ESE borrador a la vista y resaltado, sin abrirlo.
+    private func assertBuscaYResalta(_ app: XCUIApplication) {
         let buscando = app.descendants(matching: .any)["inbox_bank_search"].firstMatch
         XCTAssertTrue(buscando.waitForExistence(timeout: 40),
                       "Con el borrador sin llegar, la Bandeja no dijo que lo está buscando (vacía en silencio).")
 
-        let note = app.textFields["draft_editor_note"]
-        XCTAssertTrue(note.waitForExistence(timeout: 30),
-                      "El borrador llegó y la Bandeja no lo abrió: había que cerrar la app.")
-        XCTAssertEqual(note.value as? String, "TAMBO SAN ISIDRO", "Abrió otro borrador.")
+        let resaltada = app.descendants(matching: .any)["inbox_fila_resaltada"].firstMatch
+        XCTAssertTrue(resaltada.waitForExistence(timeout: 30),
+                      "El borrador llegó y la Bandeja no lo resaltó: había que cerrar la app.")
+        XCTAssertTrue(app.buttons["inbox_draft_row_TAMBO SAN ISIDRO"].firstMatch.exists, "Resaltó otro borrador.")
+        XCTAssertFalse(app.textFields["draft_editor_note"].exists,
+                       "Abrió la hoja del registro suelto: desde ahí no se puede unir a otro (YAL-364).")
         XCTAssertFalse(app.descendants(matching: .any)["inbox_bank_search"].firstMatch.exists,
-                       "Con el borrador ya abierto, «Buscando…» sigue puesto.")
+                       "Con el borrador ya a la vista, «Buscando…» sigue puesto.")
     }
 
-    func test_conLaAppCerrada_buscaElMovimiento_yLoAbreCuandoLlega() {
-        assertBuscaYAbre(lanzar(.frio))
+    func test_conLaAppCerrada_buscaElMovimiento_yLoResaltaCuandoLlega() {
+        assertBuscaYResalta(lanzar(.frio))
     }
 
-    func test_conLaAppEnSegundoPlano_buscaElMovimiento_yLoAbreCuandoLlega() {
-        assertBuscaYAbre(lanzar(.segundoPlano))
+    func test_conLaAppEnSegundoPlano_buscaElMovimiento_yLoResaltaCuandoLlega() {
+        assertBuscaYResalta(lanzar(.segundoPlano))
     }
 
     /// La búsqueda se acaba sin encontrarlo: la Bandeja lo dice (sin la rueda) y «Reintentar» vuelve a buscar.

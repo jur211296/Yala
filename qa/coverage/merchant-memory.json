@@ -10,7 +10,7 @@
     "F-TX-06"
   ],
   "classification": "manual",
-  "coverage": "manual || 2026-10-25 (lote 12.6, k5jh): la sugerencia del comercio respeta el tipo del borrador en Apple Pay, la voz y la Bandeja (`suggest(for:isExpense:)`). unit:YalaTests/MerchantMemoryNatureFilterTests + YalaTests/ApplePayDraftServiceTests#merchantMemory_incomeSubcategory_isNotAssignedToAnApplePayExpense. || 2026-11-22 («Comercios en común»): `suggest(for:)` consulta la lista común cuando la memoria no propone (solo `.suggest`), y una memoria que existe aunque no llegue al umbral gana a la lista; `updateMemory(…, source:)` encola el aporte. unit:YalaTests/ComerciosEnComunOrdenTests + YalaTests/MerchantMemoryNatureFilterTests.",
+  "coverage": "manual || 2026-10-25 (lote 12.6, k5jh): la sugerencia del comercio respeta el tipo del borrador en Apple Pay, la voz y la Bandeja (`suggest(for:isExpense:)`). unit:YalaTests/MerchantMemoryNatureFilterTests + YalaTests/ApplePayDraftServiceTests#merchantMemory_incomeSubcategory_isNotAssignedToAnApplePayExpense. || 2026-11-22 («Comercios en común»): `suggest(for:)` consulta la lista común cuando la memoria no propone (solo `.suggest`), y una memoria que existe aunque no llegue al umbral gana a la lista; `updateMemory(…, source:)` encola el aporte. unit:YalaTests/ComerciosEnComunOrdenTests + YalaTests/MerchantMemoryNatureFilterTests. | 2026-12-15 (YAL-363): `prefijosPasarela` y `quitarPrefijoPasarela` (prefijo con asterisco, «POS » al inicio) son la lista única de prefijos de pasarela para el nombre que se enseña, con paridad con el gateway; `canonicalize` no cambia. unit:YalaTests/PrefijoPasarela/PrefijoPasarelaTests,PrefijoPasarelaParidadTests.",
   "owner": "",
-  "lastVerified": "2026-11-29"
+  "lastVerified": "2026-12-15"
 }

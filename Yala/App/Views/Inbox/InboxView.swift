@@ -35,6 +35,8 @@ struct InboxView: View {
     @State private var showsConectaTuIA = false
     /// Bandeja › Avisos (2.4): lo que Yala avisó, suene o no.
     @State private var avisos24 = Avisos24BandejaModelo()
+    /// El toque de una notificación de algo de la Bandeja deja su fila a la vista y resaltada (YAL-364).
+    @State private var filaALaVista = BandejaFilaALaVista()
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -587,10 +589,11 @@ struct InboxView: View {
         return nil
     }
 
-    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si aún no llegó, la petición espera: lo trae
-    /// la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube `dataVersion` y se vuelve a mirar. Se
-    /// reconoce también si lo creó otro teléfono de la cuenta (por su identidad en la nube). Si llegó y ya no está
-    /// pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
+    /// Tocar la notificación de un aviso del banco (2.3) deja ESE borrador a la vista en la Bandeja, resaltado, para poder
+    /// unirlo a otro antes de aprobar (YAL-364; hasta el 15-dic abría la hoja del registro suelto). Si aún no llegó, la
+    /// petición espera: lo trae la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube
+    /// `dataVersion` y se vuelve a mirar. Se reconoce también si lo creó otro teléfono de la cuenta (por su identidad en
+    /// la nube). Si llegó y ya no está pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
     private func openRequestedBankEmailDraft() {
         guard let mailDraftID = AvisoBancoApertura.shared.pendiente,
               let estado = BorradorDeAvisoBanco.estado(mailDraftID: mailDraftID, in: modelContext) else { return }
@@ -603,7 +606,7 @@ struct InboxView: View {
         case .pendiente(let id):
             AvisoBancoApertura.shared.consumir()
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
-            if let found: InboxDraft = modelContext.registeredModel(for: id) { openDraftAfterDelay(found) }
+            filaALaVista.pedir(id)
         }
     }
 
@@ -647,8 +650,8 @@ struct InboxView: View {
         AvisosGuardados24Almacen.marcarLeido(aviso.id)
         guard let destino = aviso.destino else { return }
         if let clave = Avisos24PagoAutomatico.clave(fromDeepLink: destino) {
-            Avisos24AperturaBorrador.shared.pedir(clave)
-            openRequestedAutoPaymentDraft()
+            // Desde el chip Avisos se abre el borrador: no es la notificación del sistema (YAL-364 habla de esa).
+            if let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: modelContext) { openDraftAfterDelay(draft) }
             return
         }
         guard destino != "inbox" else { return }
@@ -656,13 +659,14 @@ struct InboxView: View {
         NotificationService.routeTap(deepLink: destino, targetSessionID: nil)
     }
 
-    /// El aviso del pago automático (2.4) pide abrir ESE borrador. Si ya no está pendiente (se aprobó desde el aviso),
-    /// la petición se suelta y queda la Bandeja.
+    /// La notificación del pago automático (2.4) deja ESE borrador a la vista en Pendientes, resaltado (YAL-364; antes
+    /// abría la hoja del registro suelto). Si ya no está pendiente (se aprobó desde el aviso), la petición se suelta y
+    /// queda la Bandeja.
     private func openRequestedAutoPaymentDraft() {
         guard let clave = Avisos24AperturaBorrador.shared.pendiente else { return }
         Avisos24AperturaBorrador.shared.consumir()
         guard let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: modelContext) else { return }
-        openDraftAfterDelay(draft)
+        filaALaVista.pedir(draft.persistentModelID)
     }
 
     // MARK: - Selection Bar
@@ -972,6 +976,14 @@ struct InboxView: View {
     // MARK: - Drafts List
 
     private var draftsList: some View {
+        ScrollViewReader { proxy in
+            draftsListContent
+                .modifier(BandejaDesplazaALaFila(modelo: filaALaVista, items: listSections.flatMap(\.items),
+                                                 proxy: proxy, reduceMotion: reduceMotion))
+        }
+    }
+
+    private var draftsListContent: some View {
         List {
             if headerScrollsWithContent {
                 Section {
@@ -989,6 +1001,8 @@ struct InboxView: View {
                 Section {
                     ForEach(group.items) { item in
                         listItem(item)
+                            .modifier(BandejaFilaResaltada(activa: filaALaVista.resaltada == item.id,
+                                                           reduceMotion: reduceMotion))
                     }
                 } header: {
                     Text(formattedDate(group.date))

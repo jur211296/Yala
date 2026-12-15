@@ -263,7 +263,7 @@ export function parseReading(content: string, personContext: MailContext | null 
     amount,
     currency: currency && ISO_CURRENCY.test(currency) ? currency : null,
     merchant: str(raw.merchant),
-    merchantName: str(raw.merchant) ? str(raw.merchant_name, 40) : null,
+    merchantName: str(raw.merchant) ? limpiarNombre(str(raw.merchant_name, 40)) : null,
     date: date && ISO_DATE.test(date) ? date : null,
     bank: str(raw.bank, 40),
     accountLast4: last4 && LAST4.test(last4) ? last4 : null,
@@ -284,6 +284,46 @@ function pickListed(name: string | null, list: string[]): string | null {
   if (!name) return null;
   const wanted = name.trim().toLocaleLowerCase("es");
   return list.find((n) => n.trim().toLocaleLowerCase("es") === wanted) ?? null;
+}
+
+/**
+ * Prefijos de pasarela de pago que van delante del comercio en el descriptor de la tarjeta («IZI* Beik Cafe»). Solo
+ * cuentan seguidos de un asterisco (con o sin espacios alrededor), para no tocar marcas («Pago Efectivo», «Mercado Pago»,
+ * «Payless»). La MISMA lista vive en la app (`MerchantCanonicalizer.prefijosPasarela`); `PrefijoPasarelaParidadTests`
+ * comprueba que coinciden. Card YAL-363: el modelo tiene la instrucción de quitarlos y aun así «IZI* Beik Cafe» salió
+ * sin limpiar, así que se quitan aquí de forma determinista.
+ */
+export const PREFIJOS_PASARELA = [
+  "DLC", "DLO", "DL", "DP", "IZI", "IZ", "MP", "MPOS", "PAGO", "PAY", "PAYPAL", "PP", "PY", "SP", "SQ", "TSP", "TST", "WPY",
+] as const;
+
+/** Palabras de terminal que van delante del comercio SIN asterisco; solo al inicio y seguidas de un espacio. */
+export const PALABRAS_PASARELA_AL_INICIO = ["POS"] as const;
+
+const PREFIJO_CON_ASTERISCO = new RegExp(
+  `^(?:${[...PREFIJOS_PASARELA].sort((a, b) => b.length - a.length).join("|")})\\s*\\*\\s*`,
+  "i",
+);
+// En mayúsculas, como sale en el descriptor: «Pos Hostal» es un nombre, «POS WONG» una terminal.
+const PALABRA_AL_INICIO = new RegExp(`^(?:${PALABRAS_PASARELA_AL_INICIO.join("|")})\\s+`);
+
+/**
+ * El nombre sin el prefijo de pasarela: «IZI* Beik Cafe», «IZI*Beik Cafe» → «Beik Cafe». Si quitarlo lo deja sin letras,
+ * se devuelve como estaba.
+ */
+export function quitarPrefijoPasarela(nombre: string): string {
+  let texto = nombre.trim();
+  for (let vuelta = 0; vuelta < 3; vuelta++) {
+    const sin = texto.replace(PREFIJO_CON_ASTERISCO, "").replace(PALABRA_AL_INICIO, "").trim();
+    if (sin === texto) break;
+    if (!/\p{L}/u.test(sin)) return nombre.trim();
+    texto = sin;
+  }
+  return texto;
+}
+
+function limpiarNombre(nombre: string | null): string | null {
+  return nombre === null ? null : quitarPrefijoPasarela(nombre);
 }
 
 /** Un movimiento que la Bandeja puede enseñar: tiene que ser un movimiento y traer importe. */
