@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "重要的时候提醒你？";
+"mascotaAvisos.permiso.cuerpo" = "预算快到上限或有银行支出进来时，我会提醒你。不发广告。";
+"mascotaAvisos.permiso.ahoraNo" = "以后再说";
+"mascotaAvisos.permiso.activar" = "开启通知";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "我会读取你银行的邮件，把每笔支出放进收件箱。我不会转移资金，也不会保存你的密码。";
+"mascotaAvisos.cabecera.avisos" = "我会读取 iPhone 转给我的付款通知，把每笔支出放进收件箱。文字不会离开你的 iPhone。";
+"mascotaAvisos.cabecera.applePay" = "你用 Apple Pay 付款时，我会把金额和商家放进收件箱。我不会转移资金，也不会替你付款。";
+"mascotaAvisos.cabecera.ia" = "你的助手可以读取你的账户和记录，并把你让它记下的内容放进收件箱。它不能删除或修改任何内容。";
+"mascotaAvisos.cabecera.siri" = "告诉 Siri 多少钱、花在哪，我来记。我只记你说的内容。";
+"mascotaAvisos.cabecera.faceID" = "我来教你打开 Yala 时要求面容 ID。这是 iPhone 的锁：我看不到也不会保存你的面容。";
+"mascotaAvisos.cabecera.registrar" = "我来教你几秒钟记一笔支出。只有你确认的内容才会保存。";
+"mascotaAvisos.cabecera.cuentas" = "我来教你创建账户并查看余额。我不会连接你的银行，也不会转移资金。";
+"mascotaAvisos.cabecera.bandeja" = "我来教你查看收件箱里的内容。你批准之前，什么都不会保存。";
+"mascotaAvisos.cabecera.grupos" = "我来教你记下谁付了钱、怎么分摊。我不会收款，也不会在你们之间转移资金。";
+"mascotaAvisos.cabecera.presupuestos" = "我来教你给分类设上限。我会提醒你，但不会阻止任何支出。";
+"mascotaAvisos.cabecera.pagos" = "我来教你把重复的付款只记一次。我不会替你付款，只会提醒你。";
+"mascotaAvisos.cabecera.inicio" = "我来教你把 Yala 放到主屏幕。小组件不会改动你的任何数据。";
+"mascotaAvisos.cabecera.graficas" = "我来教你看懂图表。我只用你已经记下的内容。";
+"mascotaAvisos.cabecera.panel" = "我来教你选择打开 Yala 时看到什么。隐藏不会删除。";
+"mascotaAvisos.cabecera.categorias" = "我来教你用分类和标签整理支出。修改一个不会删除你的记录。";
+"mascotaAvisos.cabecera.favoritos" = "我来教你保存常用的内容，一点就能记下。不会自动记账。";
+"mascotaAvisos.cabecera.compartir" = "把照片或收据分享给 Yala，我会把支出放进收件箱。你批准之前，什么都不会保存。";

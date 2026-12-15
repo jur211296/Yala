@@ -118,11 +118,15 @@ enum TutorialPermissionMoments {
         let needsSettingsAlert: Bool
     }
 
-    /// «Sí, recuérdame»: pide el permiso de iOS si nunca se pidió; si se negó, lo dice para que el llamador enseñe la
+    /// «Sí, recuérdame»: si iOS nunca preguntó, primero la hoja de Yala IA («¿Te aviso cuando importe?», pieza 4 de la
+    /// mascota) y, solo con «Activar avisos», el permiso de iOS; si se negó, lo dice para que el llamador enseñe la
     /// alerta (`tutorialRemindMeDeniedAlert`). Bajo XCUITest no pregunta a iOS: permitido, salvo
-    /// `-uitest-notifications-denied`, que lo da por negado.
+    /// `-uitest-notifications-denied`, que lo da por negado, y `-uitest-mascota-permiso`, que saca la hoja.
     static func remindMeChosen() async -> RemindMeOutcome {
         #if DEBUG
+        if UITestHooks.isActive, MascotaPermisoAvisosPedido.seamDePrueba {
+            return RemindMeOutcome(allowed: await MascotaPermisoAvisosPedido.shared.pedir(), needsSettingsAlert: false)
+        }
         if UITestHooks.isActive {
             let denied = UITestHooks.notificationsDenied
             return RemindMeOutcome(allowed: !denied, needsSettingsAlert: denied)
@@ -131,7 +135,7 @@ enum TutorialPermissionMoments {
         let status = await NotificationService.shared.checkPermissionStatus()
         switch TutorialPermissionLogic.afterYesRemindMe(status: status) {
         case .systemPrompt:
-            return RemindMeOutcome(allowed: await NotificationService.shared.requestPermission(), needsSettingsAlert: false)
+            return RemindMeOutcome(allowed: await MascotaPermisoAvisosPedido.shared.pedir(), needsSettingsAlert: false)
         case .settingsAlert:
             return RemindMeOutcome(allowed: false, needsSettingsAlert: true)
         case .nothing, .appSheetThenSystem:
@@ -141,11 +145,14 @@ enum TutorialPermissionMoments {
         }
     }
 
-    /// Paso 4: qué enseñar al elegir el aviso del pago.
+    /// Paso 4: qué enseñar al elegir el aviso del pago. Si en esta sesión ya dijo «Ahora no» a la hoja de Yala IA, no
+    /// insiste.
     static func scheduledPaymentReminderAsk(wantsReminder: Bool) async -> TutorialPermissionLogic.NotificationAsk {
         guard wantsReminder else { return .nothing }
         let status = await NotificationService.shared.checkPermissionStatus()
-        return TutorialPermissionLogic.scheduledPaymentReminder(wantsReminder: wantsReminder, status: status)
+        return MascotaPermisoAvisosLogica.pasoDePagos(
+            TutorialPermissionLogic.scheduledPaymentReminder(wantsReminder: wantsReminder, status: status),
+            dijoAhoraNo: MascotaPermisoAvisosPedido.shared.dijoAhoraNo)
     }
 
     /// Si el respaldo del tercer registro puede salir ahora.
@@ -166,7 +173,9 @@ extension View {
     /// «Ir a Configuración». Con un valor en `pending` sale; al cerrarse (por cualquiera de sus botones) corre lo que el
     /// flujo hacía después y lo vacía. Así el paso siguiente no se presenta encima de la alerta.
     func tutorialRemindMeDeniedAlert(_ pending: Binding<TutorialRemindMeDenied?>) -> some View {
+        // El ancla de la hoja de Yala IA va aquí: los seis llamadores de «Sí, recuérdame» ya llevan este modificador.
         modifier(TutorialRemindMeDeniedModifier(pending: pending))
+            .mascotaPermisoAvisosAncla()
     }
 }
 

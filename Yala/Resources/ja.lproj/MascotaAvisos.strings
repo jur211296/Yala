@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "大事なときにお知らせしましょうか？";
+"mascotaAvisos.permiso.cuerpo" = "予算が上限に近づいたときや、銀行からの支出が届いたときにお知らせします。広告は送りません。";
+"mascotaAvisos.permiso.ahoraNo" = "今はしない";
+"mascotaAvisos.permiso.activar" = "通知をオンにする";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "銀行のメールを読んで、支出をひとつずつ受信箱に置いておきます。お金を動かしたり、パスワードを保存したりはしません。";
+"mascotaAvisos.cabecera.avisos" = "iPhoneが渡してくれる支払い通知を読んで、支出をひとつずつ受信箱に置いておきます。テキストはiPhoneの外に出ません。";
+"mascotaAvisos.cabecera.applePay" = "Apple Payで支払うと、金額とお店を受信箱に置いておきます。お金を動かしたり、代わりに支払ったりはしません。";
+"mascotaAvisos.cabecera.ia" = "アシスタントは口座と記録を読み、記録を頼んだものを受信箱に置けます。削除や変更はできません。";
+"mascotaAvisos.cabecera.siri" = "Siriに金額と内容を伝えれば、わたしが記録します。記録するのは、あなたが伝えたことだけです。";
+"mascotaAvisos.cabecera.faceID" = "Yalaを開くときにFace IDを求める方法を説明します。iPhoneのロック機能なので、わたしが顔を見たり保存したりはしません。";
+"mascotaAvisos.cabecera.registrar" = "支出を数秒で記録する方法を説明します。保存されるのは、あなたが確認したものだけです。";
+"mascotaAvisos.cabecera.cuentas" = "口座を作って残高を見る方法を説明します。銀行に接続したり、お金を動かしたりはしません。";
+"mascotaAvisos.cabecera.bandeja" = "受信箱に届いたものを確認する方法を説明します。あなたが承認するまで何も保存されません。";
+"mascotaAvisos.cabecera.grupos" = "誰が払ってどう分けるかを記録する方法を説明します。お金を請求したり、みなさんの間で動かしたりはしません。";
+"mascotaAvisos.cabecera.presupuestos" = "カテゴリに上限を決める方法を説明します。お知らせはしますが、支出を止めることはしません。";
+"mascotaAvisos.cabecera.pagos" = "繰り返す支払いを一度だけ記録する方法を説明します。代わりに支払うのではなく、思い出させるだけです。";
+"mascotaAvisos.cabecera.inicio" = "ホーム画面にYalaを置く方法を説明します。ウィジェットでデータが変わることはありません。";
+"mascotaAvisos.cabecera.graficas" = "グラフの見方を説明します。使うのは、すでに記録したものだけです。";
+"mascotaAvisos.cabecera.panel" = "Yalaを開いたときに見るものを選ぶ方法を説明します。非表示にしても削除はされません。";
+"mascotaAvisos.cabecera.categorias" = "カテゴリとタグで支出を整理する方法を説明します。ひとつ変えても記録は削除されません。";
+"mascotaAvisos.cabecera.favoritos" = "よく使うものを保存して、ワンタップで記録する方法を説明します。勝手に記録されることはありません。";
+"mascotaAvisos.cabecera.compartir" = "写真やレシートをYalaに共有すると、支出を受信箱に置いておきます。あなたが承認するまで何も保存されません。";

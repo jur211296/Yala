@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "Want me to let you know when it matters?";
+"mascotaAvisos.permiso.cuerpo" = "I’ll let you know when a budget gets close to its limit or a bank expense comes in. No ads.";
+"mascotaAvisos.permiso.ahoraNo" = "Not now";
+"mascotaAvisos.permiso.activar" = "Turn on alerts";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "I read your bank’s emails and leave each expense in your Inbox. I don’t move money or keep your passwords.";
+"mascotaAvisos.cabecera.avisos" = "I read the payment notifications your iPhone passes me and leave each expense in your Inbox. The text never leaves your iPhone.";
+"mascotaAvisos.cabecera.applePay" = "When you pay with Apple Pay, I leave the amount and the merchant in your Inbox. I don’t move money or pay anything for you.";
+"mascotaAvisos.cabecera.ia" = "Your assistant can read your accounts and records, and leave in your Inbox what you ask it to log. It can’t delete or change anything.";
+"mascotaAvisos.cabecera.siri" = "Tell Siri how much and what for, and I log it. I only log what you tell it.";
+"mascotaAvisos.cabecera.faceID" = "I’ll show you how to require Face ID to open Yala. It’s your iPhone’s lock: I don’t see or keep your face.";
+"mascotaAvisos.cabecera.registrar" = "I’ll show you how to log an expense in seconds. Only what you confirm gets saved.";
+"mascotaAvisos.cabecera.cuentas" = "I’ll show you how to set up your accounts and see their balance. I don’t connect to your bank or move money.";
+"mascotaAvisos.cabecera.bandeja" = "I’ll show you how to review what lands in your Inbox. Nothing is saved until you approve it.";
+"mascotaAvisos.cabecera.grupos" = "I’ll show you how to log who paid and how it’s split. I don’t charge anyone or move money between you.";
+"mascotaAvisos.cabecera.presupuestos" = "I’ll show you how to set a limit for a category. I’ll warn you, but I don’t block any spending.";
+"mascotaAvisos.cabecera.pagos" = "I’ll show you how to log a recurring payment just once. I don’t pay it for you: I only remind you.";
+"mascotaAvisos.cabecera.inicio" = "I’ll show you how to put Yala on your Home Screen. A widget doesn’t change any of your data.";
+"mascotaAvisos.cabecera.graficas" = "I’ll show you how to read your charts. I only use what you’ve already logged.";
+"mascotaAvisos.cabecera.panel" = "I’ll show you how to choose what you see when you open Yala. Hiding something doesn’t delete it.";
+"mascotaAvisos.cabecera.categorias" = "I’ll show you how to organize your spending with categories and tags. Changing one doesn’t delete your records.";
+"mascotaAvisos.cabecera.favoritos" = "I’ll show you how to save what you repeat so you can log it in one tap. Nothing gets logged on its own.";
+"mascotaAvisos.cabecera.compartir" = "Share a photo or a receipt with Yala and I’ll leave the expense in your Inbox. Nothing is saved until you approve it.";

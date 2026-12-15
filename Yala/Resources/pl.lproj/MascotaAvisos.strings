@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "Dać ci znać, kiedy to ważne?";
+"mascotaAvisos.permiso.cuerpo" = "Dam ci znać, gdy budżet zbliży się do limitu albo przyjdzie wydatek z banku. Bez reklam.";
+"mascotaAvisos.permiso.ahoraNo" = "Nie teraz";
+"mascotaAvisos.permiso.activar" = "Włącz powiadomienia";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "Czytam e-maile z twojego banku i zostawiam każdy wydatek w Skrzynce. Nie przesuwam pieniędzy i nie przechowuję twoich haseł.";
+"mascotaAvisos.cabecera.avisos" = "Czytam powiadomienia o płatnościach, które przekazuje mi twój iPhone, i zostawiam każdy wydatek w Skrzynce. Tekst nie opuszcza twojego iPhone’a.";
+"mascotaAvisos.cabecera.applePay" = "Gdy płacisz Apple Pay, zostawiam kwotę i sklep w Skrzynce. Nie przesuwam pieniędzy i niczego za ciebie nie płacę.";
+"mascotaAvisos.cabecera.ia" = "Twój asystent może czytać twoje konta i wpisy oraz zostawiać w Skrzynce to, o co go poprosisz. Nie może niczego usunąć ani zmienić.";
+"mascotaAvisos.cabecera.siri" = "Powiedz Siri, ile i na co, a ja to zapiszę. Zapisuję tylko to, co dyktujesz.";
+"mascotaAvisos.cabecera.faceID" = "Pokażę ci, jak wymagać Face ID przy otwieraniu Yala. To blokada twojego iPhone’a: nie widzę ani nie przechowuję twojej twarzy.";
+"mascotaAvisos.cabecera.registrar" = "Pokażę ci, jak zapisać wydatek w kilka sekund. Zapisuje się tylko to, co potwierdzisz.";
+"mascotaAvisos.cabecera.cuentas" = "Pokażę ci, jak utworzyć konta i zobaczyć ich saldo. Nie łączę się z twoim bankiem i nie przesuwam pieniędzy.";
+"mascotaAvisos.cabecera.bandeja" = "Pokażę ci, jak przejrzeć to, co trafia do Skrzynki. Nic się nie zapisze bez twojej zgody.";
+"mascotaAvisos.cabecera.grupos" = "Pokażę ci, jak zapisać, kto zapłacił i jak to podzielić. Nie pobieram opłat i nie przesuwam pieniędzy między wami.";
+"mascotaAvisos.cabecera.presupuestos" = "Pokażę ci, jak ustawić limit dla kategorii. Ostrzegę cię, ale nie zablokuję żadnego wydatku.";
+"mascotaAvisos.cabecera.pagos" = "Pokażę ci, jak raz zapisać powtarzającą się płatność. Nie płacę jej za ciebie: tylko ci o niej przypominam.";
+"mascotaAvisos.cabecera.inicio" = "Pokażę ci, jak dodać Yala do ekranu początkowego. Widżet niczego nie zmienia w twoich danych.";
+"mascotaAvisos.cabecera.graficas" = "Pokażę ci, jak czytać wykresy. Używam tylko tego, co już zapisałeś.";
+"mascotaAvisos.cabecera.panel" = "Pokażę ci, jak wybrać, co widzisz po otwarciu Yala. Ukrycie czegoś go nie usuwa.";
+"mascotaAvisos.cabecera.categorias" = "Pokażę ci, jak porządkować wydatki kategoriami i tagami. Zmiana jednej nie usuwa twoich wpisów.";
+"mascotaAvisos.cabecera.favoritos" = "Pokażę ci, jak zapisać to, co powtarzasz, by dodać to jednym dotknięciem. Nic nie zapisuje się samo.";
+"mascotaAvisos.cabecera.compartir" = "Udostępnij Yala zdjęcie lub paragon, a zostawię wydatek w Skrzynce. Nic się nie zapisze bez twojej zgody.";

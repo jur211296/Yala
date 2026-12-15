@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "¿Te aviso cuando importe?";
+"mascotaAvisos.permiso.cuerpo" = "Te aviso cuando un presupuesto se acerque al límite o llegue un gasto del banco. Nada de publicidad.";
+"mascotaAvisos.permiso.ahoraNo" = "Ahora no";
+"mascotaAvisos.permiso.activar" = "Activar avisos";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "Leo los correos de tu banco y te dejo cada gasto en la Bandeja. No muevo dinero ni guardo tus claves.";
+"mascotaAvisos.cabecera.avisos" = "Leo los avisos de pago que tu iPhone me pasa y te dejo cada gasto en la Bandeja. El texto no sale de tu iPhone.";
+"mascotaAvisos.cabecera.applePay" = "Cuando pagas con Apple Pay, te dejo el importe y el comercio en la Bandeja. No muevo dinero ni pago nada por ti.";
+"mascotaAvisos.cabecera.ia" = "Tu asistente puede leer tus cuentas y registros, y dejar en la Bandeja lo que le pidas anotar. No puede borrar ni cambiar nada.";
+"mascotaAvisos.cabecera.siri" = "Le dices a Siri cuánto y en qué, y yo lo anoto. Solo anoto lo que tú le dictas.";
+"mascotaAvisos.cabecera.faceID" = "Te enseño a pedir Face ID al abrir Yala. Es el bloqueo de tu iPhone: yo no veo ni guardo tu cara.";
+"mascotaAvisos.cabecera.registrar" = "Te enseño a anotar un gasto en segundos. Solo se guarda lo que tú confirmas.";
+"mascotaAvisos.cabecera.cuentas" = "Te enseño a crear tus cuentas y ver su saldo. No me conecto a tu banco ni muevo dinero.";
+"mascotaAvisos.cabecera.bandeja" = "Te enseño a revisar lo que llega a la Bandeja. Nada se guarda sin que lo apruebes.";
+"mascotaAvisos.cabecera.grupos" = "Te enseño a apuntar quién pagó y cómo se reparte. No cobro ni muevo dinero entre vosotros.";
+"mascotaAvisos.cabecera.presupuestos" = "Te enseño a ponerle un tope a una categoría. Te aviso, pero no bloqueo ningún gasto.";
+"mascotaAvisos.cabecera.pagos" = "Te enseño a anotar una sola vez un pago que se repite. No lo pago por ti: solo te lo recuerdo.";
+"mascotaAvisos.cabecera.inicio" = "Te enseño a poner Yala en tu pantalla de inicio. Un widget no cambia nada de tus datos.";
+"mascotaAvisos.cabecera.graficas" = "Te enseño a leer tus gráficas. Solo uso lo que ya registraste.";
+"mascotaAvisos.cabecera.panel" = "Te enseño a elegir qué ves al abrir Yala. Ocultar algo no lo borra.";
+"mascotaAvisos.cabecera.categorias" = "Te enseño a ordenar tus gastos con categorías y etiquetas. Cambiar una no borra tus registros.";
+"mascotaAvisos.cabecera.favoritos" = "Te enseño a guardar lo que repites para anotarlo con un toque. Nada se anota solo.";
+"mascotaAvisos.cabecera.compartir" = "Comparte una foto o un recibo con Yala y te dejo el gasto en la Bandeja. Nada se guarda sin que lo apruebes.";

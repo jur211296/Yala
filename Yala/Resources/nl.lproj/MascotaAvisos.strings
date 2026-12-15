@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "Zal ik je laten weten wanneer het ertoe doet?";
+"mascotaAvisos.permiso.cuerpo" = "Ik laat het je weten als een budget bijna op is of als er een bankuitgave binnenkomt. Geen reclame.";
+"mascotaAvisos.permiso.ahoraNo" = "Niet nu";
+"mascotaAvisos.permiso.activar" = "Meldingen aanzetten";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "Ik lees de e-mails van je bank en zet elke uitgave in je Inbox. Ik verplaats geen geld en bewaar je wachtwoorden niet.";
+"mascotaAvisos.cabecera.avisos" = "Ik lees de betaalmeldingen die je iPhone aan mij doorgeeft en zet elke uitgave in je Inbox. De tekst verlaat je iPhone niet.";
+"mascotaAvisos.cabecera.applePay" = "Als je met Apple Pay betaalt, zet ik het bedrag en de winkel in je Inbox. Ik verplaats geen geld en betaal niets voor je.";
+"mascotaAvisos.cabecera.ia" = "Je assistent kan je rekeningen en boekingen lezen, en in je Inbox zetten wat je hem laat noteren. Hij kan niets verwijderen of wijzigen.";
+"mascotaAvisos.cabecera.siri" = "Vertel Siri hoeveel en waarvoor, en ik noteer het. Ik noteer alleen wat jij dicteert.";
+"mascotaAvisos.cabecera.faceID" = "Ik laat je zien hoe je Face ID vereist om Yala te openen. Het is de vergrendeling van je iPhone: ik zie en bewaar je gezicht niet.";
+"mascotaAvisos.cabecera.registrar" = "Ik laat je zien hoe je een uitgave in seconden noteert. Alleen wat jij bevestigt, wordt bewaard.";
+"mascotaAvisos.cabecera.cuentas" = "Ik laat je zien hoe je je rekeningen aanmaakt en hun saldo ziet. Ik maak geen verbinding met je bank en verplaats geen geld.";
+"mascotaAvisos.cabecera.bandeja" = "Ik laat je zien hoe je controleert wat in je Inbox binnenkomt. Niets wordt bewaard zonder dat jij het goedkeurt.";
+"mascotaAvisos.cabecera.grupos" = "Ik laat je zien hoe je noteert wie betaalde en hoe het verdeeld wordt. Ik int niets en verplaats geen geld tussen jullie.";
+"mascotaAvisos.cabecera.presupuestos" = "Ik laat je zien hoe je een limiet voor een categorie instelt. Ik waarschuw je, maar ik blokkeer geen uitgaven.";
+"mascotaAvisos.cabecera.pagos" = "Ik laat je zien hoe je een terugkerende betaling één keer noteert. Ik betaal hem niet voor je: ik herinner je er alleen aan.";
+"mascotaAvisos.cabecera.inicio" = "Ik laat je zien hoe je Yala op je beginscherm zet. Een widget verandert niets aan je gegevens.";
+"mascotaAvisos.cabecera.graficas" = "Ik laat je zien hoe je je grafieken leest. Ik gebruik alleen wat je al hebt genoteerd.";
+"mascotaAvisos.cabecera.panel" = "Ik laat je zien hoe je kiest wat je ziet als je Yala opent. Iets verbergen verwijdert het niet.";
+"mascotaAvisos.cabecera.categorias" = "Ik laat je zien hoe je je uitgaven ordent met categorieën en labels. Er één wijzigen verwijdert je boekingen niet.";
+"mascotaAvisos.cabecera.favoritos" = "Ik laat je zien hoe je bewaart wat je vaak doet, om het met één tik te noteren. Niets wordt vanzelf genoteerd.";
+"mascotaAvisos.cabecera.compartir" = "Deel een foto of bon met Yala en ik zet de uitgave in je Inbox. Niets wordt bewaard zonder dat jij het goedkeurt.";

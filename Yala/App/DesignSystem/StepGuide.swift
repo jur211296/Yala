@@ -114,6 +114,10 @@ struct YalaStepGuide<Preview: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                // La cabecera de Yala IA (pieza 4 de la mascota), en las guías que tienen línea (Apple Pay, Face ID, correo).
+                if let tema = MascotaCabeceraTema.de(progresoDeGuiaPorPasos: progressID) {
+                    MascotaCabeceraTutorial(tema: tema)
+                }
                 headerView
                 stepsCard
                 if let preview {
