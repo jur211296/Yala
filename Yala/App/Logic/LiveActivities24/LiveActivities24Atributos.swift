@@ -4,7 +4,7 @@
 //
 //  Live Activities 2.4 (recomendación A1 «Recibo»): lo que viaja de la app a la tarjeta de la pantalla bloqueada y de la
 //  isla. Compila en la app y en `YalaWidgetsExtension` (exception set del pbxproj), así que aquí solo van tipos `Codable`
-//  sin dependencias de la app.
+//  sin dependencias de la app. La única de fuera es `MascotaEstado`, que la extensión también compila.
 //
 //  **Los textos llegan resueltos.** La app los escribe con su idioma (`LanguageManager`) y la tarjeta solo los pinta: el
 //  idioma de la app puede no ser el del sistema, y la extensión solo conoce el del sistema.
@@ -94,6 +94,8 @@ nonisolated struct TarjetaApplePayAtributos: ActivityAttributes, Sendable {
     typealias ContentState = TarjetaVivaEstado
     /// `applepay:<uuid>` del pago encolado (`NotificacionesQueSeLimpian.referenciaApplePay`).
     var referencia: String
+    /// Si Yala IA va junto al logo (`TarjetaVivaMascota`). Lo fija la preferencia al abrir la tarjeta.
+    var mascota: Bool? = TarjetaVivaMascota.visibleEnLaApp()
 }
 
 nonisolated struct TarjetaPagoAtributos: ActivityAttributes, Sendable {
@@ -103,6 +105,8 @@ nonisolated struct TarjetaPagoAtributos: ActivityAttributes, Sendable {
     var pagoID: String
     /// La fecha que vence hoy, en segundos desde 1970.
     var vencimiento: Double
+    /// Si Yala IA va junto al logo (`TarjetaVivaMascota`). Lo fija la preferencia al abrir la tarjeta.
+    var mascota: Bool? = TarjetaVivaMascota.visibleEnLaApp()
 }
 
 nonisolated struct TarjetaPresupuestoAtributos: ActivityAttributes, Sendable {
@@ -116,4 +120,63 @@ nonisolated struct TarjetaVozAtributos: ActivityAttributes, Sendable {
     typealias ContentState = TarjetaVivaEstado
     /// Una por nota de voz.
     var sesion: String
+    /// Si Yala IA va junto al logo (`TarjetaVivaMascota`). Lo fija la preferencia al abrir la tarjeta.
+    var mascota: Bool? = TarjetaVivaMascota.visibleEnLaApp()
+}
+
+// MARK: - Yala IA junto al logo (pieza 8 de la mascota, card YAL-454)
+
+/// Qué cara pone Yala IA junto al logo de una tarjeta. Punto 27 de la tercera vuelta: el logo se queda y la Gota va a
+/// su lado en la de voz, la de la Bandeja (Apple Pay: deja el borrador y lo guarda) y la de registros (el pago
+/// planificado que se paga). La de presupuesto queda como estaba.
+///
+/// **Mostrar o no viaja en los atributos** (`mascota`), no en el estado: la extensión no lee las preferencias de la app,
+/// y los estados que pinta el servidor (Apple Pay, pieza 2b) se codifican antes y no lo llevarían. Se lee de la
+/// preferencia maestra al abrir la tarjeta: la IA misma y los avisos solo miran esa (`MascotaReglas.muestra`). `nil` (una
+/// tarjeta abierta antes de esta versión) es sin mascota, como hoy.
+///
+/// La cara sale del estado que ya pinta la tarjeta (tono, terminado, reloj), sin tocar cómo lo arma cada caso. Lo fija
+/// `YalaTests/MascotaLiveActivity/`.
+enum TarjetaVivaMascota {
+
+    enum Caso: Sendable {
+        /// La nota de voz: escucha, se pausa, deja borradores o no entiende.
+        case voz
+        /// Apple Pay: deja el borrador en la Bandeja y lo guarda.
+        case bandeja
+        /// El pago planificado que vence hoy y se marca pagado.
+        case registros
+    }
+
+    /// La clave de la preferencia maestra (`AppPreferences.Keys.mascotaVisible`, en `UserDefaults.standard`). Copiada
+    /// porque este fichero compila también en la extensión; la paridad la fija su prueba.
+    nonisolated static let claveVisible = "mascotaVisible"
+
+    /// La maestra, encendida de fábrica. Solo tiene sentido en la app: la extensión recibe el valor en los atributos.
+    /// Se lee igual que `AppPreferences.mascotaVisible` (`bool(forKey:)`, que entiende también «NO» de un argumento de
+    /// lanzamiento): con `as? Bool` la tarjeta y la app podían discrepar.
+    nonisolated static func visibleEnLaApp(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: claveVisible) == nil ? true : defaults.bool(forKey: claveVisible)
+    }
+
+    /// La cara, o `nil` si la tarjeta va sin mascota.
+    static func cara(_ caso: Caso, estado: TarjetaVivaEstado, visible: Bool?) -> MascotaEstado? {
+        guard visible == true else { return nil }
+        return cara(caso, estado: estado)
+    }
+
+    static func cara(_ caso: Caso, estado: TarjetaVivaEstado) -> MascotaEstado {
+        let hecho = estado.terminado && estado.tono == .hecho
+        switch caso {
+        case .voz:
+            if estado.relojDesde != nil { return .escucha }
+            if !estado.terminado { return .reposo }
+            return hecho ? .loHizo : .iaNoPudo
+        case .bandeja:
+            if !estado.terminado { return .loHizo }
+            return hecho ? .primerRegistro : .reposo
+        case .registros:
+            return hecho ? .primerRegistro : .reposo
+        }
+    }
 }

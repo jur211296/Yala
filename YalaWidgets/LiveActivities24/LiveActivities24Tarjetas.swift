@@ -10,6 +10,9 @@
 //  logo en la compacta y la expandida y el icono en la mínima. Lo que falta va en ámbar sólido; nada negativo en la
 //  pantalla bloqueada (el rosa solo lo pone la barra de un presupuesto pasado).
 //
+//  Yala IA va junto al logo (punto 27 de la mascota, card YAL-454) en la de voz, la de Apple Pay y la del pago
+//  planificado, si la preferencia estaba encendida al abrirla (`TarjetaVivaMascota`). La de presupuesto, como estaba.
+//
 //  Una tarjeta pasada de tiempo (`isStale`) ya no ofrece botones: su aviso de respaldo ya salió y la acción vive ahí.
 //
 
@@ -24,11 +27,16 @@ struct TarjetaApplePayLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TarjetaApplePayAtributos.self) { contexto in
             TarjetaVivaPantalla(estado: contexto.state, referencia: contexto.attributes.referencia,
-                                pasada: contexto.isStale)
+                                pasada: contexto.isStale,
+                                mascota: Self.mascota(contexto.state, contexto.attributes))
         } dynamicIsland: { contexto in
             TarjetaVivaIsla.isla(estado: contexto.state, referencia: contexto.attributes.referencia,
-                                 pasada: contexto.isStale)
+                                 pasada: contexto.isStale, mascota: Self.mascota(contexto.state, contexto.attributes))
         }
+    }
+
+    static func mascota(_ estado: TarjetaVivaEstado, _ atributos: TarjetaApplePayAtributos) -> MascotaEstado? {
+        TarjetaVivaMascota.cara(.bandeja, estado: estado, visible: atributos.mascota)
     }
 }
 
@@ -36,11 +44,16 @@ struct TarjetaPagoLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TarjetaPagoAtributos.self) { contexto in
             TarjetaVivaPantalla(estado: contexto.state, referencia: Self.referencia(contexto.attributes),
-                                pasada: contexto.isStale)
+                                pasada: contexto.isStale,
+                                mascota: Self.mascota(contexto.state, contexto.attributes))
         } dynamicIsland: { contexto in
             TarjetaVivaIsla.isla(estado: contexto.state, referencia: Self.referencia(contexto.attributes),
-                                 pasada: contexto.isStale)
+                                 pasada: contexto.isStale, mascota: Self.mascota(contexto.state, contexto.attributes))
         }
+    }
+
+    static func mascota(_ estado: TarjetaVivaEstado, _ atributos: TarjetaPagoAtributos) -> MascotaEstado? {
+        TarjetaVivaMascota.cara(.registros, estado: estado, visible: atributos.mascota)
     }
 
     /// La app guarda en `pagoID` la referencia entera (`LiveActivities24Pago.referencia`: `<uuid>|<vencimiento>`), que
@@ -63,10 +76,16 @@ struct TarjetaPresupuestoLiveActivity: Widget {
 struct TarjetaVozLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TarjetaVozAtributos.self) { contexto in
-            TarjetaVivaPantalla(estado: contexto.state, referencia: contexto.attributes.sesion, pasada: false)
+            TarjetaVivaPantalla(estado: contexto.state, referencia: contexto.attributes.sesion, pasada: false,
+                                mascota: Self.mascota(contexto.state, contexto.attributes))
         } dynamicIsland: { contexto in
-            TarjetaVivaIsla.isla(estado: contexto.state, referencia: contexto.attributes.sesion, pasada: false)
+            TarjetaVivaIsla.isla(estado: contexto.state, referencia: contexto.attributes.sesion, pasada: false,
+                                 mascota: Self.mascota(contexto.state, contexto.attributes))
         }
+    }
+
+    static func mascota(_ estado: TarjetaVivaEstado, _ atributos: TarjetaVozAtributos) -> MascotaEstado? {
+        TarjetaVivaMascota.cara(.voz, estado: estado, visible: atributos.mascota)
     }
 }
 
@@ -134,6 +153,27 @@ struct TarjetaVivaIconoYala: View {
     }
 }
 
+/// Yala IA junto al logo (punto 27 de la mascota, card YAL-454). Quieta siempre: una Live Activity no anima, y la pose
+/// quieta es la cara del gesto, la misma que con «Reducir movimiento». Tamaño fijo: no crece con el texto, porque iOS
+/// topa la tarjeta en 160 pt. Para VoiceOver es decoración (la oculta el componente).
+struct TarjetaVivaMascotaVista: View {
+    let estado: MascotaEstado
+    let lado: CGFloat
+    var encuadre: MascotaEncuadre = .completo
+
+    /// Los lados: en la pantalla bloqueada y en la isla expandida, el lienzo entero (la Gota y el objeto del estado);
+    /// en la isla compacta, solo el cuerpo, donde el objeto no se leería.
+    static let ladoPantalla: CGFloat = 36
+    /// En la isla expandida, a la altura del glifo del logo (32 × 0,8): más alta, la fila crecía y empujaba los botones.
+    static let ladoIslaExpandida: CGFloat = 26
+    static let ladoIslaCompacta: CGFloat = 20
+
+    var body: some View {
+        MascotaGota(estado: estado, lado: lado, paleta: .maqueta, animada: false, encuadre: encuadre,
+                    creceConTexto: false)
+    }
+}
+
 // MARK: - Pantalla bloqueada
 
 /// La tarjeta en la pantalla bloqueada. iOS le da como mucho 160 pt de alto y recorta lo que sobra por arriba y por
@@ -145,13 +185,15 @@ struct TarjetaVivaPantalla: View {
     let estado: TarjetaVivaEstado
     let referencia: String
     let pasada: Bool
+    /// La cara de Yala IA junto al logo, o `nil` (presupuesto, o la mascota apagada): la tarjeta de siempre.
+    var mascota: MascotaEstado? = nil
 
     @Environment(\.dynamicTypeSize) private var tamanoDelTexto
 
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
             VStack(alignment: .leading, spacing: WidgetDS.Spacing.xs) {
-                TarjetaVivaCabecera(estado: estado)
+                TarjetaVivaCabecera(estado: estado, mascota: mascota)
                 TarjetaVivaLinea(estado: estado)
             }
             .accessibilityElement(children: .ignore)
@@ -180,10 +222,14 @@ struct TarjetaVivaPantalla: View {
 /// corre solo, sin actualizar la tarjeta.
 struct TarjetaVivaCabecera: View {
     let estado: TarjetaVivaEstado
+    var mascota: MascotaEstado? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: WidgetDS.Spacing.sm) {
             TarjetaVivaLogo(alto: WidgetDS.Icon.badgeLarge)
+            if let mascota {
+                TarjetaVivaMascotaVista(estado: mascota, lado: TarjetaVivaMascotaVista.ladoPantalla)
+            }
             Spacer(minLength: WidgetDS.Spacing.sm)
             derecha
         }
@@ -346,10 +392,16 @@ struct TarjetaVivaBotonVista: View {
 // MARK: - Isla
 
 enum TarjetaVivaIsla {
-    static func isla(estado: TarjetaVivaEstado, referencia: String, pasada: Bool) -> DynamicIsland {
+    static func isla(estado: TarjetaVivaEstado, referencia: String, pasada: Bool,
+                     mascota: MascotaEstado? = nil) -> DynamicIsland {
         DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
-                TarjetaVivaLogo(alto: WidgetDS.Icon.badgeMedium)
+                HStack(spacing: WidgetDS.Spacing.xs) {
+                    TarjetaVivaLogo(alto: WidgetDS.Icon.badgeMedium)
+                    if let mascota {
+                        TarjetaVivaMascotaVista(estado: mascota, lado: TarjetaVivaMascotaVista.ladoIslaExpandida)
+                    }
+                }
             }
             DynamicIslandExpandedRegion(.trailing) {
                 derechaEntera(estado)
@@ -357,17 +409,10 @@ enum TarjetaVivaIsla {
             }
             DynamicIslandExpandedRegion(.bottom) {
                 VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
-                    VStack(alignment: .leading, spacing: WidgetDS.Spacing.xxs) {
-                        Text(estado.titulo)
-                            .font(WidgetDS.Typography.subheadlineEmphasized)
-                            .lineLimit(1)
-                        if !estado.detalle.isEmpty {
-                            Text(estado.detalle)
-                                .font(WidgetDS.Typography.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
+                    // Título y detalle en UNA línea, como en la pantalla bloqueada: la isla expandida también topa
+                    // en 160 pt, y en dos líneas el recibo de Apple Pay cortaba los botones por abajo (medido en el
+                    // simulador el 15-dic-2026, con y sin Yala IA).
+                    TarjetaVivaLinea(estado: estado)
                     if !estado.pildoras.isEmpty { TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .isla) }
                     if let progreso = estado.progreso, let tramo = estado.tramo {
                         TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo), carril: .isla)
@@ -378,7 +423,13 @@ enum TarjetaVivaIsla {
                 }
             }
         } compactLeading: {
-            TarjetaVivaLogo(alto: WidgetDS.Icon.badgeSmall)
+            HStack(spacing: WidgetDS.Spacing.xxs) {
+                TarjetaVivaLogo(alto: WidgetDS.Icon.badgeSmall)
+                if let mascota {
+                    TarjetaVivaMascotaVista(estado: mascota, lado: TarjetaVivaMascotaVista.ladoIslaCompacta,
+                                            encuadre: .cuerpo)
+                }
+            }
         } compactTrailing: {
             derecha(estado)
                 .font(WidgetDS.Typography.labelSmall.monospacedDigit())
