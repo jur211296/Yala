@@ -1,6 +1,6 @@
 ---
 id: 2026-12-14-chip-avisos-fuera-de-pantalla-en-se
-status: backlog
+status: done
 priority: low
 area: inbox
 created: 2026-12-14
@@ -32,3 +32,18 @@ y número. Pide maqueta antes de construir.
 ## Hecho cuando
 
 Jürgen decide; si cambia algo, con capturas en el SE a tamaño normal y XXXL.
+
+## Cierre (2026-12-14, lote «Retoques de la Bandeja», card YAL-434)
+
+**Decidido sin maqueta, como pidió el encargo («elige lo más robusto»):** con avisos sin leer, la fila de chips se
+desplaza lo mínimo para que «Avisos» y su número se vean, al abrir la Bandeja o cuando el número sube. No se mueve si
+ya está elegido ni cuando el número baja. Si ya cabe, no se mueve nada. No cambia el diseño de los chips
+(`Avisos24ChipALaVista` en `Avisos24ChipLista.swift`, colgado de `InboxView.filterChips`).
+
+**El costo, a la vista en las capturas:** en el SE con texto XXXL el chip elegido (Pendientes) queda casi fuera; asoma
+su número. La alternativa, compactar los chips no elegidos a icono y número, cambia el diseño y queda propuesta en el
+artifact del lote, sin construir.
+
+**Medido en el iPhone SE (3.ª gen., iOS 27.2):** con texto XXXL, «De tu IA 2» y «Avisos 2» enteros; a tamaño normal,
+igual. Prueba: `YalaTests/BandejaRetoques1412/ChipAvisosALaVistaTests` (lógica y cableado; mutante verificado).
+Las dos pruebas de interfaz del chip (YAL-437) cuentan las filas por identificador y pasan en el SE.
