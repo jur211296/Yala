@@ -204,6 +204,7 @@ struct GroupCreateRoutingWiringTests {
             "DevSeedGroupsAccountCard.swift",        // #if DEBUG entero, y nace con isBackendGroup = true
             "DevSeedGroupBridgeLeftovers.swift",     // #if DEBUG entero, y nace con isBackendGroup = true
             "DevSeedReusarGrupo.swift",              // #if DEBUG entero, y nace con isBackendGroup = true
+            "DevSeedGastoCompartidoDoble.swift",     // #if DEBUG entero, y nace con isBackendGroup = true
             "CompartidoUITestSeed.swift"             // #if DEBUG entero (persona de XCUITest), nace con isBackendGroup = true
         ]
         // `DevSeedTransactions.swift` entra por el MISMO criterio que `DevSeedGroups.swift`: el
