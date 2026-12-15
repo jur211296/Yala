@@ -28,6 +28,8 @@ struct PersonalizationSettingsView: View {
     @State private var showingAverageLinePicker = false
     @State private var showingWeekdayPicker = false
     @State private var showingLanguagePicker = false
+    /// Ajustes › Personalización › Yala IA (punto 25 de la mascota, card YAL-452).
+    @State private var showingYalaIAMascota = false
     @State private var showingSmartInsightsSettings = false
     @State private var showingAIPersonalization = false
 
@@ -195,6 +197,14 @@ struct PersonalizationSettingsView: View {
                 Text(forcesMonochromeIcons ? L10n.Settings.colorfulIconsDisabledByTheme : L10n.UXL15.colorfulIconsFooter)
             }
 
+            // Yala IA, la mascota: dónde aparece (punto 25 de la mascota, card YAL-452).
+            YalaSettingsSection {
+                YalaSettingsValueRow(MascotaText.nombre) {
+                    showingYalaIAMascota = true
+                }
+                .accessibilityIdentifier("personalization_row_yala_ia_mascota")
+            }
+
             // El botón de Yala IA, para todos (UX 2.2 · L14-12, opción B): un Pro que no quiere IA no tenía cómo
             // quitarlo, y el comentario de aquí lo mandaba a unas «preferencias del Panel» que no existían.
             YalaSettingsSection {
@@ -278,6 +288,9 @@ struct PersonalizationSettingsView: View {
         }
         .navigationTitle(L10n.Settings.personalization)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showingYalaIAMascota) {
+            YalaIAMascotaSettingsView()
+        }
         .yalaScreenBackground(.subtle)
         .swipeBack()
         .toolbar {
