@@ -17,6 +17,8 @@ struct BudgetsFavoritesSettingsView: View {
     @Environment(SessionState.self) private var sessionState
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    /// La Gota del (i) crece con la letra, como el símbolo al que sustituye, hasta el tope de 64 pt de las pantallas de uso.
+    @ScaledMetric(relativeTo: .body) private var ladoGotaInfo: CGFloat = 20
 
     @State private var viewModel = BudgetsFavoritesSettingsViewModel()
     /// Lo gastado de cada favorito en su período actual, para que la vista previa enseñe cifras reales (UX 2.2 · L9-11).
@@ -229,11 +231,21 @@ struct BudgetsFavoritesSettingsView: View {
 
     // MARK: - Info Header
 
-    private var infoHeader: some View {
-        HStack(spacing: DS.Spacing.md) {
+    /// El (i) de la cabecera: la Gota de Yala IA en reposo con la mascota encendida (pieza 10 de la mascota: «la mascota
+    /// va dentro de todos los (i) de la app»); apagada, el (i) de siempre.
+    @ViewBuilder private var infoHeaderIcon: some View {
+        if appPreferences.muestraMascota(en: .ayuda) {
+            MascotaInfoCirculo(lado: min(ladoGotaInfo, MascotaReglas.topeEnUso), variante: .gotaSola)
+        } else {
             Image(systemName: "info.circle.fill")
                 .font(DS.Typography.body)
                 .foregroundStyle(.thAccentText)
+        }
+    }
+
+    private var infoHeader: some View {
+        HStack(spacing: DS.Spacing.md) {
+            infoHeaderIcon
 
             Text(L10n.Settings.budgetsFavoritesInfo)
                 .font(DS.Typography.subheadline)
