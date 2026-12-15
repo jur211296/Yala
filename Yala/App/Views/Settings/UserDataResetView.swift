@@ -248,7 +248,8 @@ struct UserDataResetView: View {
         // sale de este teléfono (ver el docblock de `wipeSignalsAppleIDDevices`).
         let signalsOtherDevices = DestructiveScopeLogic.wipeSignalsAppleIDDevices(
             confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(),
-            storageMode: CloudSyncFlags.storageMode)
+            storageMode: CloudSyncFlags.storageMode,
+            personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
 
         // 1. Activate wipe overlay BEFORE starting deletion
         //    This prevents @Query observers from crashing by showing a blocking overlay

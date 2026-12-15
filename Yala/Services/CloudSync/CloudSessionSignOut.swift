@@ -2949,7 +2949,8 @@ final class CloudSessionSignOut {
         GroupsConsentState.clear()
         let signalsOtherDevices = DestructiveScopeLogic.wipeSignalsAppleIDDevices(
             confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(),
-            storageMode: CloudSyncFlags.storageMode)
+            storageMode: CloudSyncFlags.storageMode,
+            personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
         let signaledAt = Date.now
         if signalsOtherDevices {
             // El reparto, VACÍO (dominio cerrado: la cuenta de grupos ya no existe). Sin él, un receptor con grupos propios

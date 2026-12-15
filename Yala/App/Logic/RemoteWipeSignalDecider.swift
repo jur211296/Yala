@@ -42,7 +42,15 @@ enum RemoteWipeSignalDecider {
     /// señal antes de preguntar (escribe `WipeKey.localWipe` incondicionalmente), así que un `false` en la
     /// DETECCIÓN la quema para siempre: `remoteWipe > localWipe` no vuelve a cumplirse y no hay intent que
     /// drenar. O sea que un eje transitoriamente equivocado en el punto de detección no se retrasa, se
-    /// pierde — lo recoge el ticket `remote-wipe-signal-is-burned-even-when-the-session-ignores-it`.
+    /// pierde — lo recogió el ticket `remote-wipe-signal-is-burned-even-when-the-session-ignores-it`.
+    ///
+    /// **Y por eso el eje tiene que estar bien en el punto de detección, no «bien al final»** (opción C de Jürgen,
+    /// 2026-12-08, cerrada el 2026-12-14). La ventana donde se equivocaba era la del cambio de modo: la ida a la nube hasta
+    /// el relanzamiento y la vuelta a iCloud tras montar el espejo, con `.cloud` persistido y el espejo VIVO. Desde ese día
+    /// el eje lee el modo O el espejo montado (`DestructiveScopeLogic.wipeSignalsAppleIDDevices`), así que en esa ventana
+    /// la sesión obedece y no hay señal que quemar. Quemar una señal que la sesión no obedece es correcto: una sesión en la
+    /// nube o solo-grupos que después pasa a privada no tenía datos del Apple ID que vaciar, y lo que baja al activar ya
+    /// viene vaciado del iCloud del Apple ID. No se añadió estado para «recordar» la señal ignorada (opción B descartada).
     /// (El `Notification.Name.remoteWipeDetected` que este fichero citaba hasta hoy **no existe como
     /// canal**: cero `post`, cero observadores. El canal real es el intent.)
     ///

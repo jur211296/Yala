@@ -1,10 +1,10 @@
 ---
 id: remote-wipe-signal-is-burned-even-when-the-session-ignores-it
-status: backlog
+status: done
 priority: low
 area: "sesiones, modo-nube"
 created: 2026-09-14
-updated: 2026-12-08
+updated: 2026-12-14
 card: tablero-si-llega-vaciar-datos-desde-otro-disposi-mymh
 source: "review adversarial de `remote-wipe-signal-honored-by-any-session`, lentes de caminos y de producto"
 ---
@@ -91,3 +91,14 @@ Sigue la pregunta del triage (A / B / C, recomendada C). Con C este ticket se ci
 ## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
 
 **C**: se arregla primero `storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal` y este ticket se cierra con él.
+
+## Resuelto (2026-12-14, card YAL-2, opción C de Jürgen)
+
+Se cerró por el eje, como decidió Jürgen: el ticket hermano `storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal`
+se resolvió en el mismo lote. El eje (`DestructiveScopeLogic.wipeSignalsAppleIDDevices`, que el receptor delega) lee ahora
+el modo **o** el espejo montado, así que en la ventana del cambio de modo —la ida a la nube hasta el relanzamiento y la
+vuelta a iCloud tras montar el espejo— la sesión privada obedece y la señal no se quema. Quemar una señal que la sesión no
+obedece queda correcto: una sesión en la nube o solo-grupos no tenía datos del Apple ID que vaciar. No se añadió estado.
+El docblock de `RemoteWipeSignalDecider.decide` dice ya por qué la segunda evaluación no necesita abrir la puerta.
+Pruebas: `YalaTests/VaciarDatosSinRestos/EjeDelVaciadoAlCambiarDeModoTests.swift` (detección real en `.cloud` con el espejo
+vivo: encola; con el eje solo por el modo, cero intents).

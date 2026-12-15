@@ -688,7 +688,8 @@ final class PreferenceSyncService {
             // (`WipeKey.localWipe`) sale incondicionalmente, así que la señal queda procesada.
             let sessionObeysWipeSignal = DestructiveScopeLogic.wipeSignalObeyedByThisSession(
                 confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(local),
-                storageMode: CloudSyncFlags.storageMode)
+                storageMode: CloudSyncFlags.storageMode,
+                personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
             let decision = RemoteWipeSignalDecider.decide(
                 hasCompletedOnboarding: hasCompletedOnboarding,
                 isWipingData: isWipingData,

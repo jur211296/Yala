@@ -1,0 +1,16 @@
+{
+  "area": "vaciar-datos-sin-restos",
+  "codeGlobs": [
+    "Yala/App/Logic/RemoteWipeSignalDecider.swift",
+    "Yala/App/Logic/RemoteWipeCutLogic.swift",
+    "Yala/App/Logic/GroupBridgeLeftoverLogic.swift",
+    "Yala/Utils/RemoteWipeResurrection.swift",
+    "Yala/Services/Groups/GroupsBridgeRestoreConvergence.swift",
+    "Yala/Services/Groups/GroupBridgeRaceCleaner.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/VaciarDatosSinRestos/EjeDelVaciadoAlCambiarDeModoLogicTests,EjeDelVaciadoAlCambiarDeModoDetectionTests,LiquidacionRepetidaLogicTests,LiquidacionEsperaAlImportLogicTests,LiquidacionRepetidaBehaviourTests,GastoSinCuentaTrasVaciarLogicTests,GastoSinCuentaTrasVaciarBehaviourTests + YalaTests/GroupsBridgeRestoreConvergenceBehaviourTests (restore_*) | 2026-12-14 (cards YAL-2, YAL-3, YAL-5, YAL-6): el eje del vaciado remoto lee el modo o el espejo montado y obedece en la ventana del cambio de modo; la petición de liquidaciones heredada por un restaurar espera al import (techo 24 h); la limpieza de cada sincronización funde la pata virtual repetida de una liquidación y retira el borrador pendiente de un pago ya registrado; aprobarlo con una pata real ya enlazada lanza groupSettlementAlreadyRegistered; el receptor tardío resucita con identidad nueva la cuenta, categoría, subcategoría o etiqueta vieja que usa un gasto apuntado después.",
+  "owner": "frank",
+  "lastVerified": "2026-12-14"
+}

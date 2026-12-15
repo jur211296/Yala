@@ -217,9 +217,18 @@ final class DraftService {
             predicate: #Predicate { $0.splitSettlementID == settlementID && $0.statusRaw == approvedRaw }
         )
         descriptor.fetchLimit = 1
-        guard try !context.fetch(descriptor).isEmpty else { return }
+        // **O una pata en cuenta real ya enlazada a la liquidación** (2026-12-14, ticket
+        // `dormant-convergence-request-from-a-groups-only-wipe`). El pago registrado desde el formulario (Caso C con cuenta)
+        // no deja marca de aprobación: deja su transacción real con `splitSettlementID`. Un borrador pendiente de la misma
+        // liquidación —el que crea un re-puente antes de que esa transacción baje por el espejo, tras restaurar— la
+        // registraría otra vez. Una pata de cuenta de sistema no cuenta: es la virtual de «Grupos».
+        let approved = try !context.fetch(descriptor).isEmpty
+        let registeredInAnAccount = try !approved && context.fetch(FetchDescriptor<TransactionItem>(
+            predicate: #Predicate { $0.splitSettlementID == settlementID }))
+            .contains { $0.account.map { !$0.isSystemAccount } ?? false }
+        guard approved || registeredInAnAccount else { return }
         Logger(subsystem: "com.yala", category: "GroupBridge").notice(
-            "groupSettlement draft for an already approved settlement; no second transaction"
+            "groupSettlement draft for an already registered settlement; no second transaction"
         )
         throw DraftServiceError.groupSettlementAlreadyRegistered
     }

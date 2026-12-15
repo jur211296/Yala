@@ -32,7 +32,8 @@ enum WipeSeamError: Error {
 ///
 /// Solo se apunta el restaurar. La retiran «Vaciar datos», el receptor tardío y el relevo de persona; los borrados de iCloud
 /// que piden su entera desde `ContentView` y `ShellDataAlertsModifier` no, y `GroupsBridgeRestoreConvergenceStore.clear`
-/// tampoco la nombra. Una marca vieja solo puede dejar la entera como estaba (el duplicado de antes del lote), nunca
+/// tampoco la nombra. Desde el 2026-12-14 la retira también la convergencia al terminar (`convergeIfPending`): la marca hace
+/// esperar al import el re-puente de liquidaciones, y una vieja se lo haría esperar a un borrado. Una marca vieja solo puede dejar la entera como estaba (el duplicado de antes del lote), nunca
 /// convertir la de un restaurar. Prefijo `fullModeActivation.*`: sobrevive al reset de preferencias del borrado, como las
 /// peticiones.
 nonisolated enum GroupsWholeConvergenceOrigin {
@@ -130,6 +131,17 @@ final class DataWipeService {
         // queda no se escribe**: cada limpieza de relaciones de abajo toca solo filas que se van, porque una escritura en
         // una superviviente viajaría por el espejo al dispositivo que la creó.
         let rows = try rowsToWipe(in: context, cut: remoteWipeCut)
+
+        // 1.0 Lo viejo que usa algo que se queda se re-crea con identidad nueva y lo que se queda pasa a la copia, ANTES de
+        // ningún `.nullify` (`RemoteWipeResurrection`). Son las únicas escrituras en filas que se quedan, y son a propósito:
+        // viajan al origen y le devuelven la cuenta, la categoría o la etiqueta que usa lo que la persona apuntó después.
+        if let remoteWipeCut, !rows.resurrection.isEmpty {
+            let outcome = RemoteWipeResurrection.apply(
+                rows.resurrection, in: context, bornAt: max(Date.now, remoteWipeCut.signaledAt.addingTimeInterval(0.001)))
+            #if DEBUG
+            print("DataWipeService: resurrected accounts=\(outcome.accounts.count) categories=\(outcome.categories) subcategories=\(outcome.subcategories.count) tags=\(outcome.tags.count)")
+            #endif
+        }
 
         // 1.1 Limpiar relaciones many-to-many de TransactionItem y Tag
         for transaction in rows.transactions {
@@ -606,6 +618,8 @@ final class DataWipeService {
         var cashFlowPlans: [CashFlowPlan]
         /// Las metas de ahorro (Metas 2.4). Sin cascada: las cuentas las nombran por `shortcutID`, no por relación.
         var savingsGoals: [SavingsGoal] = []
+        /// Lo viejo que usa algo que se queda y se re-crea antes de borrar (`RemoteWipeResurrection`). Solo con corte.
+        var resurrection = RemoteWipeResurrection.Plan()
     }
 
     /// **Qué filas se van.** Sin corte, todas. Con corte, lo fechado por su fecha, lo derivado con su origen y lo que no
@@ -730,11 +744,94 @@ final class DataWipeService {
             RemoteWipeCutLogic.takesUndated(usedByKept: usedByKept.contains(id), usedByTaken: usedByTaken.contains(id),
                                             parentTaken: parentTaken, cut: cut)
         }
-        let takenCategories = categories.filter { takesUndated($0.persistentModelID) }
+        // **Lo viejo que usa algo que se queda se resucita** (2026-12-14, `RemoteWipeResurrection`): se re-crea con
+        // identidad nueva, lo que se queda pasa a la copia y la vieja se va con el corte, porque ya solo la usa lo que se va.
+        func resurrects(_ id: PersistentIdentifier, isSystem: Bool) -> Bool {
+            RemoteWipeCutLogic.resurrectsUndated(usedByKept: usedByKept.contains(id), usedByTaken: usedByTaken.contains(id),
+                                                 isSystem: isSystem)
+        }
+        let resurrectedCategories = categories.filter { resurrects($0.persistentModelID, isSystem: $0.isSystem) }
+        let resurrectedSubcategories = subcategories.filter {
+            resurrects($0.persistentModelID, isSystem: $0.isSystem || $0.systemRoleRaw != nil)
+        }
+        var resurrectedAccounts = accounts.filter { resurrects($0.persistentModelID, isSystem: $0.isSystemAccount) }
+        let resurrectedCategoryIDs = Set(resurrectedCategories.map(\.persistentModelID))
+        let resurrectedSubcategoryIDs = Set(resurrectedSubcategories.map(\.persistentModelID))
+
+        let takenCategories = categories.filter {
+            takesUndated($0.persistentModelID) || resurrectedCategoryIDs.contains($0.persistentModelID)
+        }
         let takenCategoryIDs = Set(takenCategories.map(\.persistentModelID))
         let takenSubcategories = subcategories.filter {
-            takesUndated($0.persistentModelID,
-                         parentTaken: $0.category.map { takenCategoryIDs.contains($0.persistentModelID) } ?? false)
+            resurrectedSubcategoryIDs.contains($0.persistentModelID)
+                || takesUndated($0.persistentModelID,
+                                parentTaken: $0.category.map { takenCategoryIDs.contains($0.persistentModelID) } ?? false)
+        }
+        // La principal de una línea de tarjeta resucitada que se iría también se resucita: la línea existía al vaciar, y su
+        // principal con ella. Sin eso la copia de la línea apuntaría a una principal borrada y se vería como cuenta suelta.
+        var resurrectedAccountIDs = Set(resurrectedAccounts.map(\.persistentModelID))
+        var pending = resurrectedAccounts
+        while let line = pending.popLast() {
+            guard let parentID = line.parentAccountID,
+                  let parent = accounts.first(where: { $0.shortcutID == parentID }),
+                  !parent.isSystemAccount, !resurrectedAccountIDs.contains(parent.persistentModelID),
+                  takesUndated(parent.persistentModelID) else { continue }
+            resurrectedAccounts.append(parent)
+            resurrectedAccountIDs.insert(parent.persistentModelID)
+            pending.append(parent)
+        }
+        let takenAccounts = accounts.filter {
+            takesUndated($0.persistentModelID) || resurrectedAccountIDs.contains($0.persistentModelID)
+        }
+
+        // Las etiquetas tienen fecha. La vieja que usa algo que se queda —un movimiento, un favorito, un pago programado,
+        // un presupuesto; los borradores no protegen nada— se resucita.
+        var tagIDsUsedByKept = Set<UUID>()
+        let takenTransactionIDs = Set(takenTransactions.map(\.persistentModelID))
+        for tx in transactions where !takenTransactionIDs.contains(tx.persistentModelID) {
+            tagIDsUsedByKept.formUnion(tx.resolvedTagIDs() ?? [])
+        }
+        let takenFavoriteIDs = Set(takenFavorites.map(\.persistentModelID))
+        for favorite in favorites where !takenFavoriteIDs.contains(favorite.persistentModelID) {
+            tagIDsUsedByKept.formUnion(favorite.resolvedTagIDs() ?? [])
+        }
+        for payment in scheduled where !takenScheduledIDs.contains(payment.id.uuidString) {
+            tagIDsUsedByKept.formUnion(payment.resolvedTagIDs() ?? [])
+        }
+        let takenBudgetIDs = Set(takenBudgets.map(\.persistentModelID))
+        for budget in budgets where !takenBudgetIDs.contains(budget.persistentModelID) {
+            tagIDsUsedByKept.formUnion(budget.resolvedTagIDs() ?? [])
+        }
+        let resurrectedTags = tags.filter {
+            RemoteWipeCutLogic.resurrectsTag(createdAt: $0.createdAt, usedByKept: tagIDsUsedByKept.contains($0.id), cut: cut)
+        }
+
+        var resurrection = RemoteWipeResurrection.Plan()
+        resurrection.accounts = resurrectedAccounts
+        resurrection.categories = resurrectedCategories
+        resurrection.subcategories = resurrectedSubcategories
+        resurrection.tags = resurrectedTags
+        if !resurrection.isEmpty {
+            let takenDraftIDs = Set(takenDrafts.map(\.persistentModelID))
+            let takenMemoryIDs = Set(takenMemories.map(\.persistentModelID))
+            let takenPlanIDs = Set(takenPlans.map(\.persistentModelID))
+            let takenGoalIDs = Set(takenGoals.map(\.persistentModelID))
+            let takenAccountIDs = Set(takenAccounts.map(\.persistentModelID))
+            let takenSubcategoryIDs = Set(takenSubcategories.map(\.persistentModelID))
+            resurrection.keptTransactions = transactions.filter { !takenTransactionIDs.contains($0.persistentModelID) }
+            resurrection.keptDrafts = drafts.filter { !takenDraftIDs.contains($0.persistentModelID) }
+            resurrection.keptMemories = merchantMemories.filter { !takenMemoryIDs.contains($0.persistentModelID) }
+            resurrection.keptFavorites = favorites.filter { !takenFavoriteIDs.contains($0.persistentModelID) }
+            resurrection.keptScheduled = scheduled.filter { !takenScheduledIDs.contains($0.id.uuidString) }
+            resurrection.keptBudgets = budgets.filter { !takenBudgetIDs.contains($0.persistentModelID) }
+            resurrection.keptPlanLines = cashFlowPlans.filter { !takenPlanIDs.contains($0.persistentModelID) }
+                .flatMap { $0.lines ?? [] }
+            resurrection.keptGoals = savingsGoals.filter { !takenGoalIDs.contains($0.persistentModelID) }
+            resurrection.keptAccounts = accounts.filter { !takenAccountIDs.contains($0.persistentModelID) }
+            resurrection.keptSubcategories = subcategories.filter { !takenSubcategoryIDs.contains($0.persistentModelID) }
+            resurrection.allTags = tags
+            resurrection.allAccounts = accounts
+            resurrection.allSubcategories = subcategories
         }
 
         return RowsToWipe(
@@ -747,11 +844,12 @@ final class DataWipeService {
             scheduled: takenScheduled,
             tags: tags.filter { taken($0.createdAt) },
             exchangeRates: exchangeRates.filter { takesUndated($0.persistentModelID) },
-            accounts: accounts.filter { takesUndated($0.persistentModelID) },
+            accounts: takenAccounts,
             subcategories: takenSubcategories,
             categories: takenCategories,
             cashFlowPlans: takenPlans,
-            savingsGoals: takenGoals)
+            savingsGoals: takenGoals,
+            resurrection: resurrection)
     }
 
     // MARK: - Purga del dominio Grupos en «empiezo de cero» (handover de dispositivo)

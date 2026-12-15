@@ -60,6 +60,18 @@ nonisolated enum GroupsBridgeRestoreConvergenceStore {
         defaults.removeObject(forKey: key)
         defaults.removeObject(forKey: settlementLegsKey)
         defaults.removeObject(forKey: excludedKey)
+        defaults.removeObject(forKey: settlementWaitSinceKey)
+    }
+
+    /// Desde cuándo espera el re-puente de liquidaciones de un restaurar a ver el import
+    /// (`GroupsBridgeRestoreConvergenceLogic.settlementLegsWaitForRestoreImport`). Se sella la primera vez que espera y se
+    /// retira con la petición.
+    static let settlementWaitSinceKey = "fullModeActivation.groupsConvergenceSettlementWaitSince"
+
+    static func settlementWaitSince(_ defaults: UserDefaults = .standard, now: Date) -> Date {
+        if let stamped = defaults.object(forKey: settlementWaitSinceKey) as? Date { return stamped }
+        defaults.set(now, forKey: settlementWaitSinceKey)
+        return now
     }
 
     // MARK: - El alcance: lo que repone OTRO dispositivo (ticket `a-wipe-on-a-device-without-the-groups-loses-their-rows-everywhere`)
@@ -128,12 +140,19 @@ nonisolated enum GroupsBridgeRestoreConvergenceLogic {
         let settlementID: String
         let isSystemAccount: Bool
         let createdAt: Date
+        /// El desempate entre dispositivos (`syncID`). Vacío: decide el orden del array.
+        var tiebreak: String = ""
     }
 
     /// Los índices de las patas que se borran. Por liquidación, de las patas de cuenta de SISTEMA se queda
-    /// una —la más antigua, que es la restaurada: la de solo-grupos nació después— y el resto sobra. **Las
-    /// patas de cuenta real no se borran nunca**: son el dinero que la persona movió, y aquí no se decide nada
-    /// sobre él.
+    /// una y el resto sobra. **Las patas de cuenta real no se borran nunca**: son el dinero que la persona movió, y aquí
+    /// no se decide nada sobre él.
+    ///
+    /// **Se queda la MÁS NUEVA, empate el menor desempate** (2026-12-14; hasta ese día, la más antigua). Es la regla de la
+    /// limpieza de sobrantes de cada sincronización (`GroupBridgeLeftoverLogic.settlementPlan`), que corre en TODOS los
+    /// dispositivos: si aquí se quedara la antigua y allí la nueva, este teléfono borraría la nueva, otro la antigua, y al
+    /// cruzarse los borrados por el espejo la liquidación se quedaba sin pata virtual. La nueva es además la del importe
+    /// vigente: la restaurada es de antes de la etapa solo-grupos.
     static func settlementLegsToDelete(_ legs: [SettlementLeg]) -> [Int] {
         var bySettlement: [String: [Int]] = [:]
         for (index, leg) in legs.enumerated() where leg.isSystemAccount {
@@ -142,11 +161,32 @@ nonisolated enum GroupsBridgeRestoreConvergenceLogic {
         var toDelete: [Int] = []
         for indices in bySettlement.values where indices.count > 1 {
             let keep = indices.min { a, b in
-                legs[a].createdAt == legs[b].createdAt ? a < b : legs[a].createdAt < legs[b].createdAt
+                if legs[a].createdAt != legs[b].createdAt { return legs[a].createdAt > legs[b].createdAt }
+                if legs[a].tiebreak != legs[b].tiebreak { return legs[a].tiebreak < legs[b].tiebreak }
+                return a < b
             }
             toDelete.append(contentsOf: indices.filter { $0 != keep })
         }
         return toDelete.sorted()
+    }
+
+    /// Cuánto espera el re-puente de liquidaciones de un restaurar a ver el import (2026-12-14). Pasado, re-puentea igual:
+    /// una cuenta cuyo iCloud no tiene nada que bajar no da nunca la prueba, y sin el re-puente la cuenta de grupos contaría
+    /// lo prestado sin descontar lo cobrado.
+    static let restoreImportWaitCeiling: TimeInterval = 24 * 60 * 60
+
+    /// **¿El re-puente de liquidaciones espera al import del restaurar?** (ticket `dormant-convergence-request-from-a-groups-only-wipe`,
+    /// opción B de Jürgen). La petición de liquidaciones de un «Vaciar datos» en solo-grupos se hereda al restaurar dentro de
+    /// «Activar Yala completo», y es la única que repone las patas de esa etapa. Pero re-puentear antes de que baje lo
+    /// restaurado crea una pata virtual y un borrador de «¿a qué cuenta llegó?» para un pago que la vida anterior ya había
+    /// registrado: el borrador pregunta otra vez y, aprobado antes de que baje la marca, cuenta doble. La espera del store
+    /// listo no lo prueba: abre también por el escape del store vacío (ningún import en 60 s), que es justo un restaurar
+    /// lento. Espera mientras sea un restaurar sin el import visto en este proceso, hasta el techo.
+    static func settlementLegsWaitForRestoreImport(isFromRestore: Bool, importSeen: Bool,
+                                                   waitingSince: Date, now: Date) -> Bool {
+        guard isFromRestore, !importSeen else { return false }
+        let waited = now.timeIntervalSince(waitingSince)
+        return waited >= 0 && waited < restoreImportWaitCeiling
     }
 
     /// Las liquidaciones confirmadas que se re-puentean tras un borrado de filas: **las que se quedaron sin ninguna
@@ -204,8 +244,18 @@ enum GroupsBridgeRestoreConvergence {
     /// 2. **El bridge está abierto** (sello de «empiezo de cero» y activación a medias, fuera).
     ///
     /// Devuelve si convergió (y retiró la intención): quien converge con la app ya montada avisa a las pantallas.
+    /// ¿Se vio el import en este proceso? En iCloud, el primer import del espejo; en la nube, el primer tirón del motor.
+    /// Sustituible en los tests.
+    nonisolated(unsafe) static var restoreImportSeen: @MainActor () -> Bool = {
+        switch StorageModeSignalRouter.quiescenceSource(mode: CloudSyncFlags.storageMode) {
+        case .icloudImport: return iCloudSyncService.shared.hasCompletedFirstImport
+        case .cloudEngine: return SyncQuiescenceCoordinator.shared.hasCompletedFirstPull
+        }
+    }
+
     @discardableResult
-    static func convergeIfPending(context: ModelContext, defaults: UserDefaults = .standard) -> Bool {
+    static func convergeIfPending(context: ModelContext, defaults: UserDefaults = .standard,
+                                  now: Date = .now) -> Bool {
         guard GroupsBridgeRestoreConvergenceStore.isPending(defaults) else { return false }
         guard SessionState.shared.hasPrivateSession else { return false }
         guard GroupTransactionBridge.isDomainOpenForBridge(defaults: defaults) else { return false }
@@ -223,11 +273,30 @@ enum GroupsBridgeRestoreConvergence {
             // intentos. Canal `.backend` porque todo grupo es hoy del backend: con `.cloudKit` el retome lo
             // clasificaría como abandonado y lo soltaría sin intentarlo.
             let unattended = GroupsBridgeRestoreConvergenceLogic.unattended(requested: expenseIDs, attended: attended)
-            let unattendedSettlements = GroupsBridgeRestoreConvergenceStore.isSettlementLegsPending(defaults)
+            let settlementLegsPending = GroupsBridgeRestoreConvergenceStore.isSettlementLegsPending(defaults)
+            // La petición de liquidaciones heredada de un «Vaciar datos» en solo-grupos espera a ver el import del
+            // restaurar (opción B de Jürgen). Mientras espera, la petición se queda puesta y la vuelve a correr el arranque
+            // siguiente; lo que repita un re-puente que se cruce con lo restaurado lo concilia la limpieza de cada
+            // sincronización (`GroupBridgeRaceCleaner.convergeAfterSync`).
+            let settlementsWait = settlementLegsPending && exclusion == nil
+                && GroupsBridgeRestoreConvergenceLogic.settlementLegsWaitForRestoreImport(
+                    isFromRestore: GroupsWholeConvergenceOrigin.isFromRestore(defaults),
+                    importSeen: restoreImportSeen(),
+                    waitingSince: GroupsBridgeRestoreConvergenceStore.settlementWaitSince(defaults, now: now),
+                    now: now)
+            let unattendedSettlements = settlementLegsPending && !settlementsWait
                 ? try reBridgeSettlementLegs(context: context, excluded: exclusion?.settlementIDs ?? []) : []
             GroupsPendingBridgeIntent.arm(expenseIDs: unattended, settlementIDs: unattendedSettlements, channel: .backend)
             try dedupeSettlementVirtualLegs(context: context)
+            guard !settlementsWait else {
+                logger.notice("GroupsBridgeRestoreConvergence settlements deferred reason=restoreImportNotSeen")
+                return true
+            }
             GroupsBridgeRestoreConvergenceStore.clear(defaults)
+            // La entera del restaurar ya corrió: la marca deja de describir ninguna petición. Sin esto, un borrado posterior
+            // que pida su entera sin pasar por `markWipe` (los avisos de iCloud de `ContentView`) heredaba la espera al import
+            // (revisor con checklist del 2026-12-14). Misma operación que la de un borrado.
+            GroupsWholeConvergenceOrigin.markWipe(defaults)
             logger.notice("GroupsBridgeRestoreConvergence done unattended=\(unattended.count, privacy: .public) unattendedSettlements=\(unattendedSettlements.count, privacy: .public)")
             return true
         } catch {
@@ -270,7 +339,7 @@ enum GroupsBridgeRestoreConvergence {
             guard let settlementID = tx.splitSettlementID, let account = tx.account else { continue }
             candidates.append(tx)
             legs.append(.init(settlementID: settlementID, isSystemAccount: account.isSystemAccount,
-                              createdAt: tx.createdAt))
+                              createdAt: tx.createdAt, tiebreak: tx.syncID?.uuidString ?? ""))
         }
         let toDelete = GroupsBridgeRestoreConvergenceLogic.settlementLegsToDelete(legs)
         guard !toDelete.isEmpty else { return }

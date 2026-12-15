@@ -34,7 +34,7 @@ struct RemoteWipeGraceLogicTests {
     @Test("el eje de la sesión privada da `true`: el arreglo no se apoya en el tapón")
     func theAxisIsOnWhereTheDamageWas() {
         #expect(DestructiveScopeLogic.wipeSignalObeyedByThisSession(confirmedPrivateSession: true,
-                                                                    storageMode: .icloud), """
+                                                                    storageMode: .icloud, personalMountAttachesMirror: false), """
             el eje de una sesión privada ya no obedece la señal. Estos tests suponen que sí: con el eje en `false` el \
             aviso se calla solo y no distinguen el arreglo del tapón.
             """)
@@ -258,7 +258,7 @@ struct RemoteWipeGraceLogicTests {
     @Test("la sesión de la nube no obedece la señal: el arranque no pide el aviso")
     func coldStart_cloudSession_doesNotRequest() {
         let obeys = DestructiveScopeLogic.wipeSignalObeyedByThisSession(confirmedPrivateSession: true,
-                                                                        storageMode: .cloud)
+                                                                        storageMode: .cloud, personalMountAttachesMirror: false)
         #expect(!obeys, "el eje dejó de cerrar la celda de la nube")
         #expect(!Self.coldStart(obeys: obeys))
     }

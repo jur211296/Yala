@@ -1,10 +1,10 @@
 ---
 id: wipe-division-takeover-can-cross-a-late-origin-before-the-mirror
-status: backlog
+status: done
 priority: low
 area: "groups, sync"
 created: 2026-09-28
-updated: 2026-12-08
+updated: 2026-12-14
 card: tablero-si-el-dispositivo-que-vacio-repone-justo-38o7
 source: "review adversarial de `wipe-division-exclusion-trusts-the-origin-to-converge` (lente de sync y dinero, 2026-09-28); inferido leyendo código, NO reproducido"
 ---
@@ -66,3 +66,15 @@ Triage 2026-10-08: abierto · low → low · sigue igual; es una ventana de segu
 ## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
 
 **A**: la limpieza de sobrantes (`GroupBridgeLeftoverLogic`) funde también las patas virtuales repetidas de una liquidación. Va en un lote propio (toca el puente y su limpieza, fuera del alcance de L22).
+
+## Resuelto (2026-12-14, card YAL-6, opción A de Jürgen)
+
+- `GroupBridgeLeftoverLogic.settlementPlan` funde las patas virtuales repetidas de una liquidación (misma cuenta de
+  sistema, divisa e importe con signo; se queda la más nueva, empate el menor `syncID`) y retira el borrador pendiente
+  repetido o de una liquidación ya registrada. Corre tras cada sincronización de los dos almacenes
+  (`GroupBridgeRaceCleaner.convergeAfterSync`), solo sobre lo nacido desde su marca propia
+  (`groupBridge.settlementLeftoverAutoSince`, sellada en el arranque); medido por el superviviente.
+- La aprobación ya no cuenta doble con la marca (PR 288) ni, desde hoy, con una pata real enlazada.
+- El aviso de la Bandeja de sobrantes sigue siendo solo de gastos: ni cuenta ni quita lo de las liquidaciones (su hoja no lo
+  enseña). Un par repetido de antes del arreglo se queda como está.
+Pruebas: `YalaTests/VaciarDatosSinRestos/LiquidacionRepetidaTrasVaciarTests.swift`.

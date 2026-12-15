@@ -543,7 +543,8 @@ struct ContentView: View {
                 // Modo Nube está DARK y `.cloud` solo lo escribe el cutover— pero se enciende con él.
                 let sessionObeysWipeSignal = DestructiveScopeLogic.wipeSignalObeyedByThisSession(
                     confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(),
-                    storageMode: CloudSyncFlags.storageMode)
+                    storageMode: CloudSyncFlags.storageMode,
+                    personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
                 guard sessionObeysWipeSignal else { return }
                 // Data still gone after 5s — ask user. **Por la COLA y no encendiendo el `@State`
                 // desde aquí** (2026-09-14, `remote-wipe-alert-skips-the-router`): quien enciende
@@ -2190,7 +2191,8 @@ struct ContentView: View {
         #endif
         let sessionObeysWipeSignal = DestructiveScopeLogic.wipeSignalObeyedByThisSession(
             confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(),
-            storageMode: CloudSyncFlags.storageMode)
+            storageMode: CloudSyncFlags.storageMode,
+            personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
         let sync = iCloudSyncService.shared
         guard RemoteWipeGraceLogic.coldStartRequestsICloudNotice(
             hasPersonalData: hasPersonalData, hasCompletedOnboarding: hasCompletedOnboarding,
@@ -2258,7 +2260,8 @@ struct ContentView: View {
         guard hasCompletedOnboarding else { return }
         let sessionObeysWipeSignal = DestructiveScopeLogic.wipeSignalObeyedByThisSession(
             confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(),
-            storageMode: CloudSyncFlags.storageMode)
+            storageMode: CloudSyncFlags.storageMode,
+            personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
         guard sessionObeysWipeSignal else { return }
         let decision = currentRemoteWipeNoticeDecision()
         if fromColdStart && !RemoteWipeGraceLogic.coldStartDrainPresents(decision) { return }
@@ -2476,7 +2479,8 @@ struct ContentView: View {
         // BORRA filas, así que la marca ausente tiene que fallar cerrado (ver el docblock del predicado).
         let sessionObeysWipeSignal = DestructiveScopeLogic.wipeSignalObeyedByThisSession(
             confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(),
-            storageMode: CloudSyncFlags.storageMode)
+            storageMode: CloudSyncFlags.storageMode,
+            personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())
         let decision = RemoteWipeSignalDecider.decide(
             hasCompletedOnboarding: hasCompletedOnboarding,
             isWipingData: SessionState.shared.isWipingData,

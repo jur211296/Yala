@@ -1,10 +1,10 @@
 ---
 id: storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal
-status: backlog
+status: done
 priority: low
 area: "sesiones, modo-nube"
 created: 2026-09-14
-updated: 2026-10-08
+updated: 2026-12-14
 source: "review adversarial de `remote-wipe-signal-honored-by-any-session`, lente de caminos y alcance"
 ---
 
@@ -63,3 +63,14 @@ y se cierra con la misma decisión.
 - Por qué low: el espejo baja los borrados igual, así que no hay datos en riesgo. Lo que se pierde es el reseteo de preferencias, el aterrizaje y el aviso, y solo dentro de una ventana transitoria del cutover. El gemelo que da lo perdido por definitivo es `remote-wipe-signal-is-burned-even-when-the-session-ignores-it`, que sigue abierto.
 
 Triage 2026-10-08: abierto · medium → low · Los dos extremos de la señal siguen decidiendo con storageMode == .icloud y no con el montaje del espejo; ningún commit cambió el eje después de a64e02e76 y 21477f598 (2026-09-14), que el ticket ya describe
+
+## Resuelto (2026-12-14, card YAL-2)
+
+- **Decidido: el eje lee el modo O el mount** (`confirmedPrivateSession && (storageMode == .icloud || mount espeja)`), en
+  los dos extremos y en el aviso «Tus datos fueron eliminados de iCloud», que comparten el predicado. Un O y no un
+  sustituto: `attachesCloudKitMirror` es `false` en `.neutralNoMirror` (toda instalación fresca).
+- **Seam**: `RemoteWipeMirrorWitness.mountAttachesMirror()`, con el default en la verdad del host de test (`false`) y
+  `override` para los tests que quieran la ventana. Lo leen los siete llamadores (ContentView ×4, `PreferenceSyncService`,
+  `UserDataResetView`, `CloudSessionSignOut`).
+- **Una sesión privada en la ventana del cutover no pierde su señal**: fijado en
+  `EjeDelVaciadoAlCambiarDeModoDetectionTests.privateSessionInTheModeWindow_obeysAndEnqueues`.

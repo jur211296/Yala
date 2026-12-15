@@ -24,14 +24,16 @@ struct GroupsBridgeRestoreConvergenceLogicTests {
 
     private static let t0 = Date(timeIntervalSince1970: 1_700_000_000)
 
-    @Test("por liquidación se queda la pata de sistema más antigua; las demás de sistema sobran")
-    func keepsTheOldestSystemLeg() {
+    /// Desde el 2026-12-14 la más NUEVA, con la regla de la limpieza de cada sincronización (`GroupBridgeLeftoverLogic`):
+    /// con reglas distintas, dos dispositivos borraban cada uno la que el otro conservaba.
+    @Test("por liquidación se queda la pata de sistema más nueva; las demás de sistema sobran")
+    func keepsTheNewestSystemLeg() {
         let legs = [
             Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0.addingTimeInterval(10)),
             Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0),
             Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0.addingTimeInterval(20)),
         ]
-        #expect(Logic.settlementLegsToDelete(legs) == [0, 2])
+        #expect(Logic.settlementLegsToDelete(legs) == [0, 1])
     }
 
     /// La pata real es el dinero que la persona movió con su cuenta. Aunque sea la más nueva, o la única de su
@@ -53,11 +55,16 @@ struct GroupsBridgeRestoreConvergenceLogicTests {
             Leg(settlementID: "S2", isSystemAccount: true, createdAt: Self.t0.addingTimeInterval(30)),
             Leg(settlementID: "S2", isSystemAccount: true, createdAt: Self.t0.addingTimeInterval(1)),
         ]
-        #expect(Logic.settlementLegsToDelete(legs) == [1])
+        #expect(Logic.settlementLegsToDelete(legs) == [2])
     }
 
-    @Test("empate de fecha: se queda la primera del array, y el resultado es determinista")
+    @Test("empate de fecha: decide el menor desempate; sin desempate, la primera del array")
     func tieKeepsTheFirst() {
+        let withTiebreak = [
+            Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0, tiebreak: "b"),
+            Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0, tiebreak: "a"),
+        ]
+        #expect(Logic.settlementLegsToDelete(withTiebreak) == [0])
         let legs = [
             Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0),
             Leg(settlementID: "S1", isSystemAccount: true, createdAt: Self.t0),
@@ -333,9 +340,9 @@ struct GroupsBridgeRestoreConvergenceBehaviourTests {
     }
 
     /// Re-puentear una liquidación borraría también sus patas REALES; por eso solo se quita la pata virtual
-    /// repetida, y de las de sistema se queda la más antigua (la restaurada).
-    @Test("liquidaciones: sobra la pata virtual repetida; la real y la más antigua se quedan")
-    func settlementDuplicates_keepRealAndOldest() throws {
+    /// repetida, y de las de sistema se queda la más nueva (desde el 2026-12-14, la regla de todos los dispositivos).
+    @Test("liquidaciones: sobra la pata virtual repetida; la real y la más nueva se quedan")
+    func settlementDuplicates_keepRealAndNewest() throws {
         let dir = try freshDir()
         defer { cleanup(dir) }
         let context = try makeContext(dir)
@@ -357,7 +364,7 @@ struct GroupsBridgeRestoreConvergenceBehaviourTests {
             let groupsOnlyVirtual = leg("S1", system, 40, 10)
             let loneVirtual = leg("S2", system, 15, 20)
             try context.save()
-            let kept = Set([restoredVirtual, realPayment, loneVirtual].map(\.persistentModelID))
+            let kept = Set([groupsOnlyVirtual, realPayment, loneVirtual].map(\.persistentModelID))
 
             GroupsBridgeRestoreConvergenceStore.markPending(defaults)
             GroupsBridgeRestoreConvergence.convergeIfPending(context: context, defaults: defaults)
@@ -365,7 +372,7 @@ struct GroupsBridgeRestoreConvergenceBehaviourTests {
             let remaining = Set(try context.fetch(FetchDescriptor<TransactionItem>(
                 predicate: #Predicate { $0.splitSettlementID != nil })).map(\.persistentModelID))
             #expect(remaining == kept)
-            #expect(!remaining.contains(groupsOnlyVirtual.persistentModelID))
+            #expect(!remaining.contains(restoredVirtual.persistentModelID))
             #expect(!GroupsBridgeRestoreConvergenceStore.isPending(defaults))
         }
     }
@@ -520,6 +527,72 @@ struct GroupsBridgeRestoreConvergenceBehaviourTests {
 
             #expect(try legs(context, s.paid).isEmpty)
             #expect(try legs(context, s.received).isEmpty)
+            #expect(!GroupsBridgeRestoreConvergenceStore.isPending(defaults))
+        }
+    }
+
+    /// YAL-3 (ticket `dormant-convergence-request-from-a-groups-only-wipe`, opción B de Jürgen). La petición de
+    /// liquidaciones de un «Vaciar datos» en solo-grupos la hereda el restaurar de «Activar Yala completo». Re-puentear antes
+    /// de ver el import crea la pata y el borrador de un pago que lo restaurado ya trae: se espera al import, sin perder la
+    /// petición. Con el bug dentro (sin la espera), la primera convergencia ya re-puentea.
+    @Test("tras restaurar, las liquidaciones esperan a ver el import; visto, se re-puentean una vez")
+    func restore_settlementsWaitForTheImport() throws {
+        let dir = try freshDir()
+        defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        let f = try makeFixture(context)
+        let previousSeen = GroupsBridgeRestoreConvergence.restoreImportSeen
+        defer { GroupsBridgeRestoreConvergence.restoreImportSeen = previousSeen }
+        try withEnvironment(context) { defaults in
+            let s = try makeSettlements(context, f)
+            try bridgeThenWipe(context, s)
+            // La del «Vaciar datos» en solo-grupos, dormida, y la del restaurar encima.
+            GroupsBridgeRestoreConvergenceStore.markSettlementLegsPending(defaults)
+            GroupsWholeConvergenceOrigin.markRestore(defaults)
+            GroupsBridgeRestoreConvergenceStore.markPending(defaults)
+            SessionState.shared.hasPrivateSession = true
+            let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+            GroupsBridgeRestoreConvergence.restoreImportSeen = { false }
+            GroupsBridgeRestoreConvergence.convergeIfPending(context: context, defaults: defaults, now: t0)
+            #expect(try legs(context, s.paid).isEmpty, "re-puenteó antes de ver lo restaurado")
+            #expect(try legs(context, s.received).isEmpty)
+            #expect(GroupsBridgeRestoreConvergenceStore.isSettlementLegsPending(defaults), "perdió la petición")
+            #expect(GroupsBridgeRestoreConvergenceStore.isPending(defaults))
+
+            GroupsBridgeRestoreConvergence.restoreImportSeen = { true }
+            GroupsBridgeRestoreConvergence.convergeIfPending(context: context, defaults: defaults,
+                                                             now: t0.addingTimeInterval(60))
+            #expect(try legs(context, s.paid).count == 1)
+            #expect(try legs(context, s.received).count == 1)
+            #expect(!GroupsBridgeRestoreConvergenceStore.isPending(defaults))
+            #expect(!GroupsBridgeRestoreConvergenceStore.isSettlementLegsPending(defaults))
+        }
+    }
+
+    @Test("tras restaurar sin import en 24 h, las liquidaciones se re-puentean igual")
+    func restore_settlementsAfterTheCeiling() throws {
+        let dir = try freshDir()
+        defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        let f = try makeFixture(context)
+        let previousSeen = GroupsBridgeRestoreConvergence.restoreImportSeen
+        defer { GroupsBridgeRestoreConvergence.restoreImportSeen = previousSeen }
+        try withEnvironment(context) { defaults in
+            let s = try makeSettlements(context, f)
+            try bridgeThenWipe(context, s)
+            GroupsBridgeRestoreConvergenceStore.markSettlementLegsPending(defaults)
+            GroupsWholeConvergenceOrigin.markRestore(defaults)
+            GroupsBridgeRestoreConvergenceStore.markPending(defaults)
+            SessionState.shared.hasPrivateSession = true
+            GroupsBridgeRestoreConvergence.restoreImportSeen = { false }
+            let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+            GroupsBridgeRestoreConvergence.convergeIfPending(context: context, defaults: defaults, now: t0)
+            #expect(try legs(context, s.paid).isEmpty)
+            GroupsBridgeRestoreConvergence.convergeIfPending(context: context, defaults: defaults,
+                                                             now: t0.addingTimeInterval(24 * 3600 + 1))
+            #expect(try legs(context, s.paid).count == 1, "un iCloud sin nada que bajar dejaba la cuenta de grupos mal")
             #expect(!GroupsBridgeRestoreConvergenceStore.isPending(defaults))
         }
     }
