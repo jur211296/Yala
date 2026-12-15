@@ -335,10 +335,12 @@ struct DividirBoletaWhoStep: View {
 
     private var optionalNotice: some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-            Image(systemName: "info.circle.fill")
-                .font(DS.Typography.subheadline)
-                .foregroundStyle(Color.primary)
-                .accessibilityHidden(true)
+            InfoConMascota {
+                Image(systemName: "info.circle.fill")
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(Color.primary)
+                    .accessibilityHidden(true)
+            }
             Text(L10n.DividirBoleta.whoPhraseFooter)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(Color.primary)

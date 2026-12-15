@@ -623,9 +623,11 @@ struct CashFlowCellDetailSheet: View {
               ) else { return nil }
         return AnyView(
             HStack(alignment: .top, spacing: DS.Spacing.sm) {
-                Image(systemName: "info.circle.fill")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+                InfoConMascota {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
                 Text(L10n.FlujoDetalleLinea.anotadoEnLaMadre(
                     appPreferences.currency(amount, currencyCode: currencyCode), categoria: parentName
                 ))
@@ -649,9 +651,11 @@ struct CashFlowCellDetailSheet: View {
     /// «Se borró el pago Renta. El límite quedó fijo en S/ 1,850.00.», una vez.
     private func avisoPagoView(_ aviso: FlujoAvisoPagoQuitado.Aviso) -> some View {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
-            Image(systemName: "info.circle.fill")
-                .foregroundStyle(theme.accentText)
-                .accessibilityHidden(true)
+            InfoConMascota {
+                Image(systemName: "info.circle.fill")
+                    .foregroundStyle(theme.accentText)
+                    .accessibilityHidden(true)
+            }
             Text(L10n.FlujoDetalleLinea.avisoPagoQuitado(
                 nombre: aviso.nombre, destino: aviso.destino,
                 fijoEn: aviso.fijoEn.map { appPreferences.currency($0, currencyCode: currencyCode) }

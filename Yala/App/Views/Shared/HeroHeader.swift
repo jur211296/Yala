@@ -245,7 +245,7 @@ struct HeroInfoButton: View {
                 DS.Haptic.light()
                 action()
             } label: {
-                WidgetHelpCircleLabel()
+                InfoAyudaEtiqueta()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.HeroClaro.infoButton)

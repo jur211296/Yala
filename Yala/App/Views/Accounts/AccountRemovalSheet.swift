@@ -328,9 +328,11 @@ struct AccountRemovalSheet: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 ForEach(lines, id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                        Image(systemName: "info.circle")
-                            .font(DS.Typography.caption)
-                            .accessibilityHidden(true)
+                        InfoConMascota {
+                            Image(systemName: "info.circle")
+                                .font(DS.Typography.caption)
+                                .accessibilityHidden(true)
+                        }
                         Text(line)
                             .font(DS.Typography.caption)
                             .fixedSize(horizontal: false, vertical: true)

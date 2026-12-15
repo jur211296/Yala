@@ -410,9 +410,11 @@ struct NewTransactionView: View {
 
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 HStack(alignment: .top, spacing: DS.Spacing.sm) {
-                    Image(systemName: "info.circle.fill")
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.thAccentText)
+                    InfoConMascota {
+                        Image(systemName: "info.circle.fill")
+                            .font(DS.Typography.body)
+                            .foregroundStyle(.thAccentText)
+                    }
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                         Text(message)
                             .font(DS.Typography.body)

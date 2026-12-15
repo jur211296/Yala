@@ -9,7 +9,7 @@
 //  refactor unificado en este momento).
 //
 //  Llamado desde `PanelSectionPreferencesSheet.widgetRow` cuando el usuario
-//  toca el `info.circle` para abrir la sheet pedagógica desde la configuración
+//  toca el (i) para abrir la sheet pedagógica desde la configuración
 //  de sección.
 //
 
