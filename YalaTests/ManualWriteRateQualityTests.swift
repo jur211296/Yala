@@ -297,47 +297,45 @@ struct ManualWriteRateQualityTests {
         }
     }
 
-    /// **El barrido cuenta por FICHERO, y eso deja pasar un cruce.** En `saveTransfer` hay dos
-    /// conversiones y cuatro escrituras; escribir `inTransaction.isExchangeRateProvisional =
-    /// !outOutcome.quality.isExact` deja el conteo en 6/6 y el barrido en verde, con la pata de
-    /// entrada declarando la calidad de la de salida. Como no hay test de comportamiento de
-    /// `saveTransfer` —montar el VM arrastra `WidgetDataCache`, `RouterEntryGate` y un `Task` sin
-    /// await—, esta comprobación de fuente es lo que cubre esa clase de bug.
+    /// **El barrido cuenta por FICHERO, y eso deja pasar un cruce.** Una transferencia tiene dos conversiones y
+    /// cuatro escrituras; escribir que la pata de entrada es exacta con la conversión de la salida deja el conteo
+    /// cuadrando y el barrido en verde. Desde YAL-362 (Bandeja a transferencia) las dos patas las calcula
+    /// `TransferPairFactory` —la usan Nuevo registro y la Bandeja— y el VM solo las escribe al editar, así que la
+    /// cadena se fija en los dos ficheros: la fábrica empareja cada calidad con SU conversión, y cada escritura
+    /// (init de la fábrica y edición del VM) lee la calidad de SU pata.
     @Test("Cada pata de la transferencia declara SU propia calidad, no la de la otra")
     func transferLegsDoNotCrossTheirOutcomes() throws {
-        let src = try Self.source("Yala/App/ViewModels/NewTransactionViewModel.swift")
+        let factory = try Self.source("Yala/Services/TransferPairFactory.swift")
+        let viewModel = try Self.source("Yala/App/ViewModels/NewTransactionViewModel.swift")
 
         for (leg, outcome, wrong) in [("out", "outOutcome", "inOutcome"), ("in", "inOutcome", "outOutcome")] {
-            let correcto = "\(leg)Transaction.isExchangeRateProvisional = !\(outcome).quality.isExact"
+            let correcto = "\(leg)IsExact: \(outcome).quality.isExact"
+            #expect(factory.contains(correcto), "No aparece `\(correcto)` en la fábrica: la pata «\(leg)» debe decidir con SU conversión.")
+            let cruzado = "\(leg)IsExact: \(wrong).quality.isExact"
             #expect(
-                src.contains(correcto),
+                factory.contains(cruzado) == false,
                 """
-                No aparece `\(correcto)`. La pata «\(leg)» debe decidir con SU conversión.
+                La pata «\(leg)» usa `\(wrong)`: declara la calidad de la OTRA pata. Una transferencia entre divisas \
+                convierte dos veces, con dos filas de tasas que pueden degradar por separado.
                 """
             )
-            let cruzado = "\(leg)Transaction.isExchangeRateProvisional = !\(wrong).quality.isExact"
-            #expect(
-                src.contains(cruzado) == false,
-                """
-                La pata «\(leg)» está usando `\(wrong)`: declara la calidad de la OTRA pata.
 
-                Una transferencia entre divisas convierte dos veces, con dos filas de tasas que \
-                pueden degradar por separado. Cruzarlas sella como exacta una pata cuya tasa no lo \
-                era —o marca como aproximada una que sí lo era—, y el conteo del barrido sigue \
-                cuadrando porque cuenta por fichero.
-                """
+            let edicion = "\(leg)Transaction.isExchangeRateProvisional = !legs.\(leg)IsExact"
+            #expect(viewModel.contains(edicion), "No aparece `\(edicion)` en la edición de Nuevo registro.")
+            let otra = leg == "out" ? "in" : "out"
+            #expect(
+                viewModel.contains("\(leg)Transaction.isExchangeRateProvisional = !legs.\(otra)IsExact") == false,
+                "La edición de la pata «\(leg)» lee la calidad de la otra."
             )
         }
 
         // Y que el init de creación de cada pata lleve el suyo.
-        for (outcome, amount) in [("outOutcome", "outAmountInPreferred"), ("inOutcome", "inAmountInPreferred")] {
-            let rango = try #require(
-                src.range(of: "amountInPreferredCurrency: (\(amount) as NSDecimalNumber).doubleValue")
-            )
-            let alcance = String(src[rango.lowerBound...].prefix(260))
+        for leg in ["out", "in"] {
+            let rango = try #require(factory.range(of: "amountInPreferredCurrency: legs.\(leg)AmountInPreferred"))
+            let alcance = String(factory[rango.lowerBound...].prefix(260))
             #expect(
-                alcance.contains("isExchangeRateProvisional: !\(outcome).quality.isExact"),
-                "el init que escribe \(amount) debe declarar la calidad de \(outcome)"
+                alcance.contains("isExchangeRateProvisional: !legs.\(leg)IsExact"),
+                "el init que escribe \(leg)AmountInPreferred debe declarar la calidad de su pata"
             )
         }
     }

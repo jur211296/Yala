@@ -37,6 +37,15 @@ struct InboxDraftEditSheet: View {
     @State private var selectedSubcategory: Subcategory?
     @State private var selectedTags: [Tag] = []
     @State private var isExpense: Bool = true
+    /// Convertir en transferencia (YAL-362): el borrador se guarda como transferencia entre su cuenta y la de enfrente. La
+    /// dirección la da el signo: un cargo sale de su cuenta (origen) y un abono entra en ella (destino).
+    @State private var isTransfer = false
+    @State private var counterpartyAccount: Account?
+    @State private var showCounterpartySelector = false
+    /// La otra pierna que también llegó a la Bandeja, mientras se pregunta si es la misma transferencia.
+    @State private var transferPartnerCandidate: InboxDraft?
+    @State private var showTransferPartnerAlert = false
+    @State private var transferPartnerMessage = ""
 
     // Nature
     @State private var selectedNeed: SubcategoryNeed?
@@ -111,6 +120,8 @@ struct InboxDraftEditSheet: View {
     @State private var initialSubcategory: Subcategory?
     @State private var initialTags: [Tag] = []
     @State private var initialIsExpense: Bool = true
+    @State private var initialIsTransfer = false
+    @State private var initialCounterparty: Account?
     /// El grupo con el que se abrió el borrador (guardado por «Dejar para después», decisión A del 4-dic-2026).
     @State private var initialChosenGroupID: UUID?
 
@@ -171,12 +182,20 @@ struct InboxDraftEditSheet: View {
 
     /// «Guardar»: con grupo, solo el monto (la cuenta y la categoría se eligen en el gasto de grupo).
     private var canSave: Bool {
-        InboxDraftGroupChipLogic.canSave(
+        if isTransfer { return transferIsReady }
+        return InboxDraftGroupChipLogic.canSave(
             hasChosenGroup: chosenGroup != nil, hasAmount: amount != nil, isReadyToApprove: isReadyToApprove)
     }
 
     private var missingFieldsText: String? {
         var missing: [String] = []
+        if isTransfer {
+            if transferSource == nil { missing.append(L10n.Transaction.origin) }
+            if transferDestination == nil { missing.append(L10n.Transaction.destination) }
+            if amount == nil { missing.append(L10n.Transaction.amount) }
+            guard !missing.isEmpty else { return nil }
+            return "\(L10n.Inbox.missingLabel) \(missing.joined(separator: ", "))"
+        }
         let hasGroup = chosenGroup != nil
         if !hasGroup, selectedAccount == nil { missing.append(L10n.Transaction.account) }
         if amount == nil { missing.append(L10n.Transaction.amount) }
@@ -207,7 +226,32 @@ struct InboxDraftEditSheet: View {
     /// Antes, el gasto salía en blanco aquí y en rosa en Nuevo registro. Sin monto, el «0.00» es el ejemplo gris del campo
     /// (`prompt`): el color de un campo con foco no cambia hasta salir de él (`swiftui-ds.md`).
     private var amountColor: Color {
-        Color.recordFormAmount(isIncome: !isExpense)
+        isTransfer ? TransactionType.transfer.color : Color.recordFormAmount(isIncome: !isExpense)
+    }
+
+    // MARK: - Transferencia (YAL-362)
+
+    /// Transferencia lista para guardar: monto y dos cuentas distintas.
+    private var transferIsReady: Bool {
+        guard amount != nil, let account = selectedAccount, let other = counterpartyAccount else { return false }
+        return account.persistentModelID != other.persistentModelID
+    }
+
+    /// La cuenta detectada es el origen de un cargo y el destino de un abono; la otra es la de enfrente.
+    private var transferSource: Account? { isExpense ? selectedAccount : counterpartyAccount }
+    private var transferDestination: Account? { isExpense ? counterpartyAccount : selectedAccount }
+
+    /// «Transferencia» en el menú del tipo: un borrador personal pendiente, fuera de «solo gastos» y de «Pagar ahora».
+    private var offersTransfer: Bool {
+        initialStatus == .pending && !draft.isFromGroup && !draft.requiresApprovalForm
+    }
+
+    private var currentType: TransactionType {
+        isTransfer ? .transfer : (isExpense ? .expense : .income)
+    }
+
+    private var typeMenuOptions: [TransactionType] {
+        offersTransfer ? [.expense, .income, .transfer] : [.expense, .income]
     }
 
     /// Next pending draft (excluding current one)
@@ -401,7 +445,7 @@ struct InboxDraftEditSheet: View {
 
     /// «Editar gasto» / «Editar ingreso»; desde «Pagar ahora», el título de esa fecha.
     private var formTitle: String {
-        payNowTitle ?? NewRecordTitleLogic.title(type: isExpense ? .expense : .income, mode: .edit)
+        payNowTitle ?? NewRecordTitleLogic.title(type: currentType, mode: .edit)
     }
 
     /// El título abre el menú Gasto | Ingreso, como en Nuevo registro: no en «solo gastos» ni desde «Pagar ahora».
@@ -426,11 +470,11 @@ struct InboxDraftEditSheet: View {
         }
         if opensTypeMenu {
             Menu {
-                ForEach([TransactionType.expense, .income], id: \.self) { type in
+                ForEach(typeMenuOptions, id: \.self) { type in
                     Button {
                         chooseType(type)
                     } label: {
-                        if (type == .expense) == isExpense {
+                        if type == currentType {
                             Label(type.displayName, systemImage: "checkmark")
                         } else {
                             Label(type.displayName, systemImage: type.iconName)
@@ -458,12 +502,23 @@ struct InboxDraftEditSheet: View {
 
     /// Lo que hacía el segmentado: otro tipo vacía la subcategoría (la de un gasto no vale para un ingreso).
     private func chooseType(_ type: TransactionType) {
-        let wantsExpense = type == .expense
-        guard wantsExpense != isExpense else { return }
+        guard type != currentType else { return }
         DS.Haptic.selection()
+        // Transferencia: se queda el signo del borrador (dice qué lado es su cuenta) y se suelta lo que no lleva.
+        if type == .transfer {
+            dsWithAnimation(reduceMotion) {
+                isTransfer = true
+                chosenGroupID = nil
+                cuotasElegidas = nil
+            }
+            return
+        }
+        let wantsExpense = type == .expense
         dsWithAnimation(reduceMotion) {
+            let changesSide = wantsExpense != isExpense
+            isTransfer = false
             isExpense = wantsExpense
-            selectedSubcategory = nil
+            if changesSide { selectedSubcategory = nil }
         }
     }
 
@@ -554,7 +609,7 @@ struct InboxDraftEditSheet: View {
                 isPending: initialStatus == .pending
             ),
             hasChosenGroup: chosenGroup != nil
-        )
+        ) && !isTransfer
     }
 
     private var canDeleteForever: Bool {
@@ -562,7 +617,7 @@ struct InboxDraftEditSheet: View {
             && !draft.isSettlementAmountChangeNotice
     }
 
-    private var accountSheet: some View {
+    private var plainAccountSheet: some View {
         AccountSelectorSheet(
             selectedAccount: $selectedAccount,
             title: L10n.Transaction.account,
@@ -571,6 +626,30 @@ struct InboxDraftEditSheet: View {
             routingCurrency: selectedAccount?.currencyCode,
             // Solo las cuentas de la moneda junto al monto, y a media altura como en Nuevo registro (Jürgen, 23-nov-2026).
             currencyScope: displayCurrencyCode,
+            sizing: .mediumFirst
+        )
+    }
+
+    @ViewBuilder
+    private var accountSheet: some View {
+        if isTransfer {
+            AccountSelectorSheet(
+                selectedAccount: $selectedAccount,
+                title: isExpense ? L10n.Transaction.sourceAccount : L10n.Transaction.destinationAccount,
+                excludeAccount: counterpartyAccount,
+                sizing: .mediumFirst
+            )
+        } else {
+            plainAccountSheet
+        }
+    }
+
+    /// La cuenta de enfrente de una transferencia: la misma hoja que el otro lado en Nuevo registro.
+    private var counterpartySheet: some View {
+        AccountSelectorSheet(
+            selectedAccount: $counterpartyAccount,
+            title: isExpense ? L10n.Transaction.destinationAccount : L10n.Transaction.sourceAccount,
+            excludeAccount: selectedAccount,
             sizing: .mediumFirst
         )
     }
@@ -614,6 +693,14 @@ struct InboxDraftEditSheet: View {
             if showsInstallmentsChip {
                 installmentsRow
             } else if showsGroupChip { groupChip }
+            // En una transferencia la fecha va arriba, como en Nuevo registro: abajo van origen y destino.
+            if isTransfer {
+                RecordDateValueChip(text: dateChipText) {
+                    dismissKeyboard()
+                    showDatePicker = true
+                }
+                .accessibilityIdentifier("draft_editor_date_chip")
+            }
             TextField(L10n.Transaction.description, text: $note)
                 .recordDescriptionStyle()
                 .autocorrectionDisabled(false)
@@ -632,7 +719,7 @@ struct InboxDraftEditSheet: View {
             amountDisplay
                 .padding(.horizontal, DS.Spacing.lg)
 
-            subcategoryBlock
+            if !isTransfer { subcategoryBlock }
 
             // Source indicator
             sourceIndicator
@@ -1054,6 +1141,21 @@ struct InboxDraftEditSheet: View {
             .padding(.horizontal, DS.Spacing.lg)
         .onChange(of: isExpense) { _, _ in releaseGroupIfItNoLongerFits() }
         .modifier(sharedSheet)
+        .modifier(transferPresentations)
+    }
+
+    /// La hoja de la cuenta de enfrente y la pregunta de la otra pierna, colgadas de la fila (presupuesto del
+    /// type-checker del CI, como `sharedSheet`).
+    private var transferPresentations: InboxTransferPresentations {
+        InboxTransferPresentations(
+            showsCounterpartySelector: $showCounterpartySelector,
+            showsPartnerAlert: $showTransferPartnerAlert,
+            partnerMessage: transferPartnerMessage,
+            counterpartySheet: AnyView(counterpartySheet),
+            onSameTransfer: { commitTransfer(partner: transferPartnerCandidate) },
+            onDistinct: { commitTransfer(partner: nil) },
+            onCancel: { transferPartnerCandidate = nil }
+        )
     }
 
     /// La hoja del botón «Compartido», colgada de la fila y no de la pila (el presupuesto del type-checker del CI).
@@ -1080,7 +1182,7 @@ struct InboxDraftEditSheet: View {
     }
 
     private var showsGroupChip: Bool {
-        InboxDraftGroupChipLogic.showsChip(
+        !isTransfer && InboxDraftGroupChipLogic.showsChip(
             sourceType: draft.sourceType,
             isExpense: isExpense,
             hasEligibleGroups: !eligibleGroups.isEmpty,
@@ -1092,6 +1194,65 @@ struct InboxDraftEditSheet: View {
 
     private var bottomChipRow: some View {
         OneLineChipRow(spacing: DS.Spacing.sm) {
+            if isTransfer {
+                transferAccountChips
+            } else {
+                personalAccountChips
+            }
+
+            // «#» con su número; un punto si Yala IA creó alguna de sus etiquetas («Nueva»).
+            TagCountChip(
+                tags: selectedTags,
+                marksNew: selectedTags.contains { draft.newlyCreatedTagNames.contains($0.name) }
+            ) {
+                dismissKeyboard()
+                showTagSelector = true
+            }
+            .accessibilityIdentifier("draft_editor_tags_chip")
+        }
+    }
+
+    /// Origen y destino, con los chips de Nuevo registro. Tocar el lado de la cuenta detectada la cambia; el otro elige
+    /// la de enfrente.
+    @ViewBuilder
+    private var transferAccountChips: some View {
+        RecordValueChip(
+            icon: "arrow.up.circle",
+            iconColor: Color.hotPink,
+            text: transferSource?.name ?? L10n.Transaction.origin,
+            isSet: transferSource != nil,
+            isMissing: amount != nil && transferSource == nil
+        ) {
+            openTransferSide(isSource: true)
+        }
+        .accessibilityIdentifier("draft_editor_source_chip")
+        .shrinksInChipRow()
+
+        RecordValueChip(
+            icon: "arrow.down.circle",
+            iconColor: Color.electricIndigo,
+            text: transferDestination?.name ?? L10n.Transaction.destination,
+            isSet: transferDestination != nil,
+            isMissing: amount != nil && transferDestination == nil
+        ) {
+            openTransferSide(isSource: false)
+        }
+        .accessibilityIdentifier("draft_editor_destination_chip")
+        .shrinksInChipRow()
+    }
+
+    private func openTransferSide(isSource: Bool) {
+        dismissKeyboard()
+        if isSource == isExpense {
+            showAccountSelector = true
+        } else {
+            showCounterpartySelector = true
+        }
+    }
+
+    /// Hoy · Cuenta, la fila de siempre.
+    @ViewBuilder
+    private var personalAccountChips: some View {
             RecordDateValueChip(text: dateChipText) {
                 dismissKeyboard()
                 showDatePicker = true
@@ -1110,17 +1271,6 @@ struct InboxDraftEditSheet: View {
             }
             .accessibilityIdentifier("draft_editor_account_chip")
             .shrinksInChipRow()
-
-            // «#» con su número; un punto si Yala IA creó alguna de sus etiquetas («Nueva»).
-            TagCountChip(
-                tags: selectedTags,
-                marksNew: selectedTags.contains { draft.newlyCreatedTagNames.contains($0.name) }
-            ) {
-                dismissKeyboard()
-                showTagSelector = true
-            }
-            .accessibilityIdentifier("draft_editor_tags_chip")
-        }
     }
 
     /// El botón «Compartido» (Compartido estándar, 29-nov-2026; reemplaza al chip «Grupo» del 22-nov): abre la hoja
@@ -1157,7 +1307,7 @@ struct InboxDraftEditSheet: View {
 
     /// Un gasto de tarjeta de crédito sin grupo ni persona elegidos, en un borrador que aprobar crea el registro.
     private var showsInstallmentsChip: Bool {
-        guard initialStatus != .approved else { return false }
+        guard initialStatus != .approved, !isTransfer else { return false }
         return CuotasChipLogic.muestraChip(
             esGasto: isExpense, esTransferencia: false,
             esTarjeta: CompraEnCuotasService.esTarjeta(selectedAccount), tieneCompartido: chosenGroup != nil,
@@ -1357,6 +1507,13 @@ struct InboxDraftEditSheet: View {
         transactionDate = draft.effectiveDate
         selectedAccount = draft.account
         selectedSubcategory = draft.subcategory
+        // Marcado como transferencia (YAL-362): abre en ese modo, con la cuenta de enfrente que apuntó este teléfono. La
+        // subcategoría de transferencia no se enseña ni se elige a mano.
+        draftService.setContext(modelContext)
+        isTransfer = draft.subcategory?.systemRole == .transfer
+        counterpartyAccount = isTransfer ? draftService.transferCounterparty(of: draft) : nil
+        if isTransfer { selectedSubcategory = nil }
+        transferPartnerCandidate = nil
         // CSV-mirror SSOT via resolver + TagResolver.
         selectedTags = TagResolver.fetchOrEmpty(
             ids: draft.resolvedTagIDs(scheduleBackfill: true) ?? [],
@@ -1379,7 +1536,7 @@ struct InboxDraftEditSheet: View {
 
         // Merchant Memory: suggest subcategory if not already set
         merchantSuggestedSubcategory = nil
-        if selectedSubcategory == nil && !note.trimmingCharacters(in: .whitespaces).isEmpty {
+        if !isTransfer && selectedSubcategory == nil && !note.trimmingCharacters(in: .whitespaces).isEmpty {
             let merchantService = MerchantMemoryService(modelContext: modelContext)
             let suggestion = merchantService.suggest(for: note, isExpense: isExpense)
             switch suggestion {
@@ -1402,6 +1559,8 @@ struct InboxDraftEditSheet: View {
         initialSubcategory = selectedSubcategory
         initialTags = selectedTags
         initialIsExpense = isExpense
+        initialIsTransfer = isTransfer
+        initialCounterparty = counterpartyAccount
 
         // El grupo guardado al «Dejar para después». Se confirma contra los grupos elegibles al resolverlos
         // (`reconcileRestoredGroup`): hasta entonces el botón «Compartido» no lo pinta (`chosenGroup` es nil).
@@ -1427,6 +1586,8 @@ struct InboxDraftEditSheet: View {
         if selectedAccount?.persistentModelID != initialAccount?.persistentModelID { return true }
         if selectedSubcategory?.persistentModelID != initialSubcategory?.persistentModelID { return true }
         if isExpense != initialIsExpense { return true }
+        if isTransfer != initialIsTransfer { return true }
+        if counterpartyAccount?.persistentModelID != initialCounterparty?.persistentModelID { return true }
         if chosenGroupID != initialChosenGroupID { return true }
 
         // Compare tags by ID
@@ -1451,6 +1612,9 @@ struct InboxDraftEditSheet: View {
 
         draftService.setContext(modelContext)
         do {
+            // La marca de transferencia (YAL-362): su subcategoría y la cuenta de enfrente, o se quita la que tuviera.
+            try draftService.setTransferMark(
+                on: draft, asTransfer: isTransfer, counterparty: counterpartyAccount, isOutflow: isExpense)
             try draftService.saveDraft(draft)
         } catch {
             #if DEBUG
@@ -1462,6 +1626,11 @@ struct InboxDraftEditSheet: View {
     private func approveDraft() {
         // Dismiss keyboard to ensure all field values are committed
         dismissKeyboard()
+
+        if isTransfer {
+            approveAsTransfer()
+            return
+        }
 
         guard let account = selectedAccount else {
             approveErrorMessage = L10n.Inbox.errorNoAccount
@@ -1505,6 +1674,11 @@ struct InboxDraftEditSheet: View {
     }
 
     private func createTransactionAndApprove(skipDuplicateCheck: Bool) {
+        // «Crear de todas formas» del aviso de duplicado, sobre una transferencia.
+        if isTransfer {
+            commitTransfer(partner: nil)
+            return
+        }
         guard let account = selectedAccount,
               let amt = amount,
               let subcategory = selectedSubcategory else { return }
@@ -1643,6 +1817,114 @@ struct InboxDraftEditSheet: View {
             #if DEBUG
             print("Error approving draft: \(error)")
             #endif
+        }
+    }
+
+    /// «Guardar» de una transferencia (YAL-362): dos cuentas distintas y activas y un monto. Si la otra pierna también está
+    /// pendiente en la Bandeja, pregunta antes si es la misma; si alguna pata ya parece guardada, avisa como siempre.
+    private func approveAsTransfer() {
+        guard let account = selectedAccount, let other = counterpartyAccount else {
+            presentApproveError(L10n.Inbox.Transfer.counterpartyMissing)
+            return
+        }
+        guard !account.isArchived, !other.isArchived else {
+            presentApproveError(L10n.Inbox.errorArchivedAccount)
+            return
+        }
+        guard account.persistentModelID != other.persistentModelID else {
+            presentApproveError(L10n.UXL2.chooseTwoDifferentAccounts)
+            return
+        }
+        guard let amt = amount else {
+            presentApproveError(L10n.Inbox.errorNoAmount)
+            return
+        }
+        let leg = DraftService.TransferLegFacts(
+            account: account, amount: isExpense ? -abs(amt) : abs(amt), date: transactionDate, note: note)
+        draftService.setContext(modelContext)
+
+        if let partner = draftService.transferPartner(for: leg, of: draft, counterparty: other),
+           let partnerAmount = partner.amount {
+            transferPartnerCandidate = partner
+            transferPartnerMessage = L10n.Inbox.Transfer.partnerMessage(
+                appPreferences.currency(partnerAmount, currencyCode: other.currencyCode, forceSign: true), other.name)
+            showTransferPartnerAlert = true
+            return
+        }
+
+        // Alguna pata ya guardada: la suya en su cuenta o la de enfrente. Una lectura fallida deja guardar, como siempre.
+        var twin = findDuplicateTransaction(amount: leg.amount, date: transactionDate, account: account)
+        if twin == nil {
+            do {
+                twin = try draftService.transferCounterLegDuplicate(for: leg, counterparty: other)
+            } catch {
+                #if DEBUG
+                print("InboxDraftEditSheet: Error checking transfer duplicates: \(error)")
+                #endif
+            }
+        }
+        if let twin {
+            duplicateTransaction = twin
+            duplicateWarningMessage = InboxDuplicateCheck.warningMessage(naming: twin)
+            showDuplicateWarning = true
+            return
+        }
+        commitTransfer(partner: nil)
+    }
+
+    private func presentApproveError(_ message: String) {
+        approveErrorMessage = message
+        DS.Haptic.error()
+        showApproveError = true
+    }
+
+    /// Guarda la transferencia con la misma lógica que Nuevo registro (`DraftService.approveDraftAsTransfer`). Con
+    /// `partner`, la otra pierna sale de Pendientes con la otra pata.
+    private func commitTransfer(partner: InboxDraft?) {
+        transferPartnerCandidate = nil
+        guard let account = selectedAccount, let other = counterpartyAccount, let amt = amount else { return }
+        let finalAmount = isExpense ? -abs(amt) : abs(amt)
+        draft.note = note
+        draft.amount = finalAmount
+        draft.date = transactionDate
+        draft.account = account
+        draft.chosenGroupID = nil
+        draft.setTags(from: selectedTags)
+
+        draftService.setContext(modelContext)
+        do {
+            let transaction = try draftService.approveDraftAsTransfer(
+                draft, counterparty: other, partner: partner, currencyConverter: currencyConverter)
+            let source = isExpense ? account : other
+            let destination = isExpense ? other : account
+            approvedTransaction = transaction
+            successData = InboxApproveSuccessData(
+                date: transactionDate,
+                accountName: "\(source.name) → \(destination.name)",
+                accountColorHex: source.colorHex,
+                note: note,
+                amount: abs(amt),
+                currencyCode: account.currencyCode,
+                subcategoryName: "",
+                categoryName: "",
+                categoryColorHex: "",
+                isExpense: isExpense,
+                isTransfer: true
+            )
+            DS.Haptic.success()
+            if payNowTitle != nil || onBack != nil {
+                onApproved?()
+                close()
+                return
+            }
+            dsWithAnimation(reduceMotion) {
+                showSuccessView = true
+            }
+        } catch {
+            #if DEBUG
+            print("InboxDraftEditSheet: Error approving transfer: \(error)")
+            #endif
+            presentApproveError((error as? LocalizedError)?.errorDescription ?? L10n.Inbox.cannotApprove)
         }
     }
 
@@ -1788,4 +2070,30 @@ struct InboxDraftEditSheet: View {
     InboxDraftEditSheet(draft: InboxDraft())
         .modelContainer(for: [InboxDraft.self, Account.self, Category.self, Tag.self], inMemory: true)
         .environment(SceneNavigation())
+}
+
+/// La hoja de la cuenta de enfrente y la pregunta «¿Es la otra parte de esta transferencia?» del editor del borrador
+/// (YAL-362). Va aparte por el presupuesto del type-checker del CI: como mucho tres modificadores.
+struct InboxTransferPresentations: ViewModifier {
+    @Binding var showsCounterpartySelector: Bool
+    @Binding var showsPartnerAlert: Bool
+    let partnerMessage: String
+    let counterpartySheet: AnyView
+    let onSameTransfer: () -> Void
+    let onDistinct: () -> Void
+    let onCancel: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showsCounterpartySelector) { counterpartySheet }
+            .alert(L10n.Inbox.Transfer.partnerTitle, isPresented: $showsPartnerAlert) {
+                Button(L10n.Inbox.Transfer.partnerYes) { onSameTransfer() }
+                    .accessibilityIdentifier("inbox_transfer_partner_yes")
+                Button(L10n.Inbox.Transfer.partnerNo) { onDistinct() }
+                    .accessibilityIdentifier("inbox_transfer_partner_no")
+                Button(L10n.Common.cancel, role: .cancel) { onCancel() }
+            } message: {
+                Text(partnerMessage)
+            }
+    }
 }

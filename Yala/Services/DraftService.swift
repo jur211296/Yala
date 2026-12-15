@@ -278,6 +278,7 @@ final class DraftService {
     /// planificado). Lo que viene de un grupo no: lo apuntó quien añadió el gasto o la liquidación, y aquí solo se clasifica.
     static func approvalCreatesAnOwnRecord(_ draft: InboxDraft) -> Bool {
         !draft.sourceType.isFromGroup && !draft.isSettlementAmountChangeNotice
+            && draft.subcategory?.systemRole != .transfer
     }
 
     private func approveDraftCore(
@@ -460,6 +461,19 @@ final class DraftService {
             throw DraftServiceError.missingSubcategory
         }
 
+        // Marcado como transferencia entre cuentas (YAL-362): crea el par, no un gasto o ingreso con la categoría de
+        // transferencia. Sin la cuenta de enfrente en este teléfono no se guarda: la pide su editor.
+        if subcategory.systemRole == .transfer {
+            guard let counterparty = transferCounterparty(of: draft) else {
+                throw DraftServiceError.transferCounterpartyMissing
+            }
+            let transaction = try insertTransferApproval(
+                draft, counterparty: counterparty, partner: nil, currencyConverter: currencyConverter, context: context)
+            try context.save()
+            finishTransferApproval(approvedCount: 1, context: context)
+            return transaction
+        }
+
         // Calculate amount in preferred currency for charts/statistics
         let preferredCode = CurrencyDefaults.currentPreferred
         let outcome = currencyConverter.convertChecked(
@@ -588,7 +602,12 @@ final class DraftService {
         var transactions: [TransactionItem] = []
         var genericApprovedCount = 0
         var skippedPossibleDuplicates: [InboxDraft] = []
+        var transferApprovedCount = 0
         let preferredCode = CurrencyDefaults.currentPreferred
+        // La otra pierna de una transferencia marcada que vino en el mismo lote se guarda DENTRO de esa transferencia, no
+        // aparte: se aparta antes de recorrer, así da igual en qué orden lleguen.
+        let transferPartners = transferPartnersInBatch(drafts)
+        let absorbedPartners = Set(transferPartners.values.map(\.persistentModelID))
 
         // `.groupScheduledExpense` se excluye: solo se aprueba vía GroupExpenseFormView (crea el
         // SplitExpense). En bulk queda pendiente para finalizar con un tap individual.
@@ -614,6 +633,9 @@ final class DraftService {
                 }
                 continue
             }
+
+            // La otra pierna de una transferencia de este lote: la guarda esa transferencia.
+            guard !absorbedPartners.contains(draft.persistentModelID) else { continue }
 
             // Skip drafts with future dates (solo path genérico personal). Por día, como `approveDraft`.
             guard !DraftFutureDateLogic.isFuture(draft.effectiveDate) else { continue }
@@ -641,6 +663,39 @@ final class DraftService {
                 print("DraftService.bulkApprove: Error checking duplicates: \(error)")
                 #endif
                 skippedPossibleDuplicates.append(draft)
+                continue
+            }
+
+            // Marcado como transferencia: el par de Nuevo registro. Sin la cuenta de enfrente se queda pendiente (se abre
+            // con un toque), y si la otra pierna ya está guardada, también: guardarla de nuevo la contaría dos veces.
+            if subcategory.systemRole == .transfer {
+                guard let counterparty = transferCounterparty(of: draft) else { continue }
+                let partner = transferPartners[draft.persistentModelID]
+                if partner == nil {
+                    do {
+                        if let facts = TransferLegFacts(draft),
+                           try transferCounterLegDuplicate(for: facts, counterparty: counterparty) != nil {
+                            skippedPossibleDuplicates.append(draft)
+                            continue
+                        }
+                    } catch {
+                        #if DEBUG
+                        print("DraftService.bulkApprove: Error checking the transfer's other leg: \(error)")
+                        #endif
+                        skippedPossibleDuplicates.append(draft)
+                        continue
+                    }
+                }
+                do {
+                    transactions.append(try insertTransferApproval(
+                        draft, counterparty: counterparty, partner: partner, currencyConverter: currencyConverter,
+                        context: context))
+                    transferApprovedCount += 1
+                } catch {
+                    #if DEBUG
+                    print("DraftService.bulkApprove: transfer draft failed: \(error)")
+                    #endif
+                }
                 continue
             }
 
@@ -731,6 +786,11 @@ final class DraftService {
             // delega a `approveDraft` no cuentan, igual que allí.
             NewUserMetrics.created(.firstExpense)
         }
+        if transferApprovedCount > 0 {
+            let txCount = UserDefaults.standard.integer(forKey: "transactionsSavedCount") + transferApprovedCount
+            UserDefaults.standard.set(txCount, forKey: "transactionsSavedCount")
+            MetricsService.used(.transferencia)
+        }
 
         // Update widgets
         WidgetDataCache.updateCache(context: context)
@@ -743,6 +803,258 @@ final class DraftService {
 
         clearNoticesOfResolvedDrafts()
         return BulkApproveOutcome(transactions: transactions, skippedPossibleDuplicates: skippedPossibleDuplicates)
+    }
+
+    // MARK: - Convertir en transferencia (YAL-362)
+
+    /// La cuenta de enfrente de un borrador marcado como transferencia, si este teléfono la tiene apuntada y sigue
+    /// disponible (no archivada ni de sistema). `nil` también si el borrador no es una transferencia.
+    func transferCounterparty(of draft: InboxDraft) -> Account? {
+        guard let context = modelContext else { return nil }
+        return Self.transferCounterparty(of: draft, in: context)
+    }
+
+    /// Lo mismo con un contexto dado (la fila de la Bandeja, que no pasa por el servicio).
+    static func transferCounterparty(of draft: InboxDraft, in context: ModelContext) -> Account? {
+        guard draft.subcategory?.systemRole == .transfer,
+              let id = BandejaTransferenciaMarca.contraparte(clave: ClaveBorrador.de(draft.createdAt)) else { return nil }
+        var descriptor = FetchDescriptor<Account>(predicate: #Predicate<Account> { $0.shortcutID == id })
+        descriptor.fetchLimit = 1
+        do {
+            guard let account = try context.fetch(descriptor).first,
+                  !account.isArchived, !account.isSystemAccount else { return nil }
+            return account
+        } catch {
+            #if DEBUG
+            print("DraftService: Error: fetch de la cuenta de enfrente de una transferencia: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    /// Guarda un borrador como transferencia entre su cuenta y `counterparty`, con el par que crea Nuevo registro
+    /// (`TransferPairFactory`). El borrador queda aprobado con SU pata (la salida si es un cargo, la entrada si es un
+    /// abono); `partner`, la otra pierna que también llegó a la Bandeja, queda aprobada con la otra pata, así que no se
+    /// guarda dos veces. Lo usan el editor del borrador (que antes escribe cuenta, importe y fecha en el borrador),
+    /// deslizar y «Guardar los listos» (por `approveDraft` / `bulkApproveOutcome`).
+    @discardableResult
+    func approveDraftAsTransfer(
+        _ draft: InboxDraft,
+        counterparty: Account,
+        partner: InboxDraft? = nil,
+        currencyConverter: CurrencyConverter
+    ) throws -> TransactionItem {
+        let context = try requireContext()
+        var keys: Set<String> = [ClaveBorrador.de(draft.createdAt)]
+        if let partner { keys.insert(ClaveBorrador.de(partner.createdAt)) }
+        let transaction = try insertTransferApproval(
+            draft, counterparty: counterparty, partner: partner, currencyConverter: currencyConverter, context: context)
+        try context.save()
+        finishTransferApproval(approvedCount: 1, context: context)
+        clearNotices(ofDraftKeys: keys)
+        return transaction
+    }
+
+    /// Crea el par y aprueba el borrador (y la otra pierna) sin guardar. Lanza antes de tocar nada si falta algo.
+    private func insertTransferApproval(
+        _ draft: InboxDraft,
+        counterparty: Account,
+        partner: InboxDraft?,
+        currencyConverter: CurrencyConverter,
+        context: ModelContext
+    ) throws -> TransactionItem {
+        guard !DraftFutureDateLogic.isFuture(draft.effectiveDate) else { throw DraftServiceError.futureDateNotAllowed }
+        guard let account = draft.account else { throw DraftServiceError.missingAccount }
+        guard let amount = draft.amount, abs(amount) > 0 else { throw DraftServiceError.missingAmount }
+        guard counterparty.shortcutID != account.shortcutID else { throw DraftServiceError.transferSameAccount }
+
+        let isOutflow = BandejaATransferenciaLogic.borradorEsSalida(importe: amount)
+        let source = isOutflow ? account : counterparty
+        let destination = isOutflow ? counterparty : account
+        let sameCurrency = source.currencyCode.uppercased() == destination.currencyCode.uppercased()
+        let date = draft.effectiveDate
+
+        // Con monedas distintas, la otra cifra: la de la otra pierna si llegó, o la tasa del día.
+        let partnerAmount = partner?.amount
+        var converted: Double?
+        if !sameCurrency, partnerAmount == nil {
+            let from = account.currencyCode
+            let to = counterparty.currencyCode
+            let outcome = currencyConverter.convertChecked(Decimal(abs(amount)), from: from, to: to, on: date, context: context)
+            converted = (outcome.amount as NSDecimalNumber).doubleValue
+        }
+        guard let amounts = BandejaATransferenciaLogic.importes(
+            detectado: amount, borradorEsSalida: isOutflow, mismaMoneda: sameCurrency,
+            otraPierna: partnerAmount, convertido: converted) else {
+            throw DraftServiceError.missingAmount
+        }
+
+        var tags: [Tag] = []
+        if let tagIDs = draft.resolvedTagIDs(scheduleBackfill: true), !tagIDs.isEmpty {
+            do {
+                tags = try TagResolver.fetch(ids: tagIDs, in: context)
+            } catch {
+                #if DEBUG
+                print("DraftService: approveDraftAsTransfer tag fetch error: \(error)")
+                #endif
+            }
+        }
+
+        let legs = try TransferPairFactory.legs(
+            source: source, destination: destination, amount: amounts.origen, destinationAmount: amounts.destino,
+            date: date, converter: currencyConverter, context: context)
+        let pair = TransferPairFactory.insertNewPair(
+            legs, source: source, destination: destination, date: date, note: draft.note, tags: tags, context: context)
+        let ownLeg = isOutflow ? pair.out : pair.in
+        let otherLeg = isOutflow ? pair.in : pair.out
+
+        approveAsTransferLeg(draft, leg: ownLeg)
+        if let partner, partner.status == .pending, partner.persistentModelID != draft.persistentModelID {
+            approveAsTransferLeg(partner, leg: otherLeg)
+            BandejaTransferenciaMarca.retirar(clave: ClaveBorrador.de(partner.createdAt))
+        }
+        ScheduledPaymentDraftService.handleDraftApproved(draft: draft, context: context)
+        BandejaTransferenciaMarca.retirar(clave: ClaveBorrador.de(draft.createdAt))
+        return ownLeg
+    }
+
+    /// El borrador pasa a aprobado con su pata, como cualquier guardado: con la subcategoría de transferencia (la que
+    /// enseña en Archivados) y sin grupo. La memoria de comercios no aprende nada: una transferencia no es un comercio.
+    private func approveAsTransferLeg(_ draft: InboxDraft, leg: TransactionItem) {
+        draft.subcategory = leg.subcategory
+        draft.chosenGroupID = nil
+        cacheDisplayValues(draft)
+        draft.status = .approved
+        draft.approvedTransaction = leg
+        draft.updatedAt = Date.now
+    }
+
+    /// Lo de después de guardar, como el camino de siempre: la cuenta para la reseña, los widgets y el aviso de datos
+    /// nuevos. Sin alertas de presupuesto: una transferencia no gasta.
+    private func finishTransferApproval(approvedCount: Int, context: ModelContext) {
+        let txCount = UserDefaults.standard.integer(forKey: "transactionsSavedCount") + approvedCount
+        UserDefaults.standard.set(txCount, forKey: "transactionsSavedCount")
+        if ReviewPromptService.shouldPrompt(transactionCount: txCount) {
+            RouterEntryGate.shared.submit(.requestAppStoreReview)
+        }
+        MetricsService.used(.transferencia)
+        WidgetDataCache.updateCache(context: context)
+        SessionState.shared.incrementDataVersion()
+    }
+
+    /// Un movimiento de la Bandeja visto como pata de una transferencia: lo que la otra pierna tiene que casar.
+    struct TransferLegFacts {
+        let account: Account
+        /// Con signo, como en el borrador: negativo sale, positivo entra.
+        let amount: Double
+        let date: Date
+        let note: String
+
+        init(account: Account, amount: Double, date: Date, note: String) {
+            self.account = account
+            self.amount = amount
+            self.date = date
+            self.note = note
+        }
+
+        init?(_ draft: InboxDraft) {
+            guard let account = draft.account, let amount = draft.amount, amount != 0 else { return nil }
+            self.init(account: account, amount: amount, date: draft.effectiveDate, note: draft.note)
+        }
+
+        func pierna(id: Int) -> BandejaATransferenciaLogic.Pierna {
+            BandejaATransferenciaLogic.Pierna(
+                id: id, dia: BandejaATransferenciaLogic.dia(date), importe: amount,
+                moneda: account.currencyCode.uppercased(), cuenta: account.shortcutID.uuidString, nota: note)
+        }
+    }
+
+    /// La otra pierna de una transferencia entre los borradores PENDIENTES de este teléfono, por la regla de
+    /// `BandejaATransferenciaLogic.otraPierna` (única, o ninguna). La pregunta «¿es la otra parte?» la hace el editor; esto
+    /// solo la encuentra. Una lectura que falla no encuentra nada: el borrador se guarda solo y la otra pierna, si existe,
+    /// sigue pendiente con su aviso de posible duplicado.
+    func transferPartner(for leg: TransferLegFacts, of draft: InboxDraft, counterparty: Account) -> InboxDraft? {
+        guard let context = modelContext else { return nil }
+        let pending = DraftStatus.pending.rawValue
+        do {
+            let candidates = try context.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
+                $0.statusRaw == pending
+            }))
+            return Self.transferPartner(for: leg, of: draft, counterparty: counterparty, among: candidates)
+        } catch {
+            #if DEBUG
+            print("DraftService: Error: fetch de pendientes para la otra pierna de una transferencia: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    /// Lo mismo sobre una lista ya leída (el lote). Fuera quedan el propio borrador, lo que no está pendiente, lo de un grupo
+    /// y otra transferencia marcada.
+    private static func transferPartner(
+        for leg: TransferLegFacts, of draft: InboxDraft, counterparty: Account, among drafts: [InboxDraft]
+    ) -> InboxDraft? {
+        var byID: [Int: InboxDraft] = [:]
+        var legs: [BandejaATransferenciaLogic.Pierna] = []
+        for (index, other) in drafts.enumerated()
+        where other.persistentModelID != draft.persistentModelID && other.status == .pending && !other.isFromGroup
+            && other.subcategory?.systemRole != .transfer {
+            guard let facts = TransferLegFacts(other) else { continue }
+            byID[index] = other
+            legs.append(facts.pierna(id: index))
+        }
+        guard let id = BandejaATransferenciaLogic.otraPierna(
+            de: leg.pierna(id: -1), cuentaDeEnfrente: counterparty.shortcutID.uuidString, entre: legs) else {
+            return nil
+        }
+        return byID[id]
+    }
+
+    /// Para el lote: cada transferencia marcada con su otra pierna, si vino en el mismo lote. Una pierna no se reparte entre
+    /// dos transferencias: la segunda que la reclama se queda sin ella.
+    private func transferPartnersInBatch(_ drafts: [InboxDraft]) -> [PersistentIdentifier: InboxDraft] {
+        var result: [PersistentIdentifier: InboxDraft] = [:]
+        var taken = Set<PersistentIdentifier>()
+        for draft in drafts where draft.status == .pending && !draft.isFromGroup
+            && draft.subcategory?.systemRole == .transfer {
+            guard let facts = TransferLegFacts(draft),
+                  let counterparty = transferCounterparty(of: draft),
+                  let partner = Self.transferPartner(for: facts, of: draft, counterparty: counterparty, among: drafts),
+                  !taken.contains(partner.persistentModelID) else { continue }
+            taken.insert(partner.persistentModelID)
+            result[draft.persistentModelID] = partner
+        }
+        return result
+    }
+
+    /// La pata de enfrente ya guardada (el mismo movimiento en la otra cuenta, del día anterior al siguiente): con la
+    /// misma moneda, el criterio de siempre de la Bandeja (`InboxDuplicateCheck`) sobre el importe con el signo opuesto.
+    /// Con monedas distintas no se busca: el importe del otro lado no se conoce sin la otra pierna.
+    func transferCounterLegDuplicate(for leg: TransferLegFacts, counterparty: Account) throws -> TransactionItem? {
+        guard let context = modelContext,
+              leg.account.currencyCode.uppercased() == counterparty.currencyCode.uppercased() else { return nil }
+        return try InboxDuplicateCheck.findDuplicate(amount: -leg.amount, date: leg.date, account: counterparty, in: context)
+    }
+
+    /// La marca de transferencia de un borrador que se guarda sin aprobar: la subcategoría de transferencia de su lado
+    /// (salida o entrada) y, en este teléfono, la cuenta de enfrente. Sin `asTransfer` quita la cuenta apuntada; la
+    /// subcategoría la pone quien llama.
+    func setTransferMark(on draft: InboxDraft, asTransfer: Bool, counterparty: Account?, isOutflow: Bool) throws {
+        let key = ClaveBorrador.de(draft.createdAt)
+        guard asTransfer else {
+            BandejaTransferenciaMarca.retirar(clave: key)
+            return
+        }
+        let context = try requireContext()
+        draft.subcategory = isOutflow
+            ? try TransferCategoryResolver.outflow(context: context)
+            : try TransferCategoryResolver.inflow(context: context)
+        draft.chosenGroupID = nil
+        if let counterparty {
+            BandejaTransferenciaMarca.apuntar(clave: key, contraparte: counterparty.shortcutID)
+        } else {
+            BandejaTransferenciaMarca.retirar(clave: key)
+        }
     }
 
     // MARK: - Reject Operations
@@ -1699,6 +2011,11 @@ enum DraftServiceError: LocalizedError {
     /// Card 9o4n: el borrador de cuenta de un gasto de grupo que ya tiene su pata real. Aprobarlo lo contaría dos veces;
     /// la hoja lo retira al cerrarse.
     case groupExpenseAlreadyRegistered
+    /// YAL-362: un borrador marcado como transferencia en otro dispositivo llega sin la cuenta de enfrente (vive en el
+    /// teléfono que lo marcó). Se pide en su editor.
+    case transferCounterpartyMissing
+    /// La cuenta de enfrente es la misma del borrador.
+    case transferSameAccount
 
     var errorDescription: String? {
         switch self {
@@ -1728,6 +2045,10 @@ enum DraftServiceError: LocalizedError {
             return L10n.Groups.Errors.actionFailed
         case .groupExpenseAlreadyRegistered:
             return L10n.Inbox.GroupExpenseDraft.alreadyRegistered
+        case .transferCounterpartyMissing:
+            return L10n.Inbox.Transfer.counterpartyMissing
+        case .transferSameAccount:
+            return L10n.UXL2.chooseTwoDifferentAccounts
         }
     }
 }

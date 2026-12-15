@@ -1179,128 +1179,62 @@ final class NewTransactionViewModel {
             throw TransactionSaveError.missingRequiredFields
         }
 
-        let outflowSubcategory = try ensureTransferCategory(context: context)
-        let inflowSubcategory = try ensureIncomeTransferCategory(context: context)
-        let preferredCode = CurrencyDefaults.currentPreferred
-
-        // --- OUTFLOW (Source) ---
-        let outAmount = -amount
-        let outOutcome = CurrencyConverter.shared.convertChecked(
-            Decimal(outAmount),
-            from: source.currencyCode,
-            to: preferredCode,
-            on: transactionDate,
+        // Las dos patas las calcula `TransferPairFactory`, la misma pieza que usa la Bandeja al convertir un movimiento
+        // detectado en transferencia (YAL-362): un solo cálculo para los dos caminos.
+        let legs = try TransferPairFactory.legs(
+            source: source,
+            destination: dest,
+            amount: amount,
+            destinationAmount: needsExchangeRate ? destinationAmount : amount,
+            date: transactionDate,
+            converter: CurrencyConverter.shared,
             context: context
         )
-        let outAmountInPreferred = outOutcome.amount
-        let outRate =
-            abs(outAmount) > 0.0001
-            ? (outAmountInPreferred as NSDecimalNumber).doubleValue / outAmount : 1.0
 
-        // --- INFLOW (Dest) ---
-        let inAmount = needsExchangeRate ? destinationAmount : amount
-        // Cada pata lleva SU calidad, no la peor de las dos: son dos transacciones distintas, con
-        // divisas distintas, y cada una se repara por su cuenta. Colapsarlas marcaría como
-        // aproximada una pata cuya tasa sí era exacta.
-        let inOutcome = CurrencyConverter.shared.convertChecked(
-            Decimal(inAmount),
-            from: dest.currencyCode,
-            to: preferredCode,
-            on: transactionDate,
-            context: context
-        )
-        let inAmountInPreferred = inOutcome.amount
-        let inRate =
-            abs(inAmount) > 0.0001
-            ? (inAmountInPreferred as NSDecimalNumber).doubleValue / inAmount : 1.0
-
-        // Retrieve or Create
-        let outTransaction: TransactionItem
-        let inTransaction: TransactionItem
-
-        if let pair = editingTransferPair {
-            outTransaction = pair.out
-            inTransaction = pair.in
-
-            // Update Out (Otros/Transferencia entre cuentas)
-            outTransaction.date = transactionDate
-            outTransaction.amount = outAmount
-            outTransaction.currencyCode = source.currencyCode
-            outTransaction.note = note.isEmpty ? L10n.Transfer.transferTo(dest.name) : note
-            outTransaction.category = outflowSubcategory.safeCategory
-            outTransaction.subcategory = outflowSubcategory
-            outTransaction.account = source
-            outTransaction.setTags(from: selectedTags)
-            outTransaction.exchangeRate = abs(outRate)
-            outTransaction.amountInPreferredCurrency =
-                (outAmountInPreferred as NSDecimalNumber).doubleValue
-            outTransaction.preferredCurrencyCode = preferredCode
-            outTransaction.isExchangeRateProvisional = !outOutcome.quality.isExact
-            outTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
-
-            // Update In (Ingresos/Transferencia entre cuentas)
-            inTransaction.date = transactionDate
-            inTransaction.amount = inAmount
-            inTransaction.currencyCode = dest.currencyCode
-            inTransaction.note = note.isEmpty ? L10n.Transfer.transferFrom(source.name) : note
-            inTransaction.category = inflowSubcategory.safeCategory
-            inTransaction.subcategory = inflowSubcategory
-            inTransaction.account = dest
-            inTransaction.setTags(from: selectedTags)
-            inTransaction.exchangeRate = abs(inRate)
-            inTransaction.amountInPreferredCurrency =
-                (inAmountInPreferred as NSDecimalNumber).doubleValue
-            inTransaction.preferredCurrencyCode = preferredCode
-            inTransaction.isExchangeRateProvisional = !inOutcome.quality.isExact
-            inTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
-
-        } else {
-            // Create Out (Otros/Transferencia entre cuentas)
-            outTransaction = TransactionItem(
-                date: transactionDate,
-                amount: outAmount,
-                currencyCode: source.currencyCode,
-                note: note.isEmpty ? L10n.Transfer.transferTo(dest.name) : note,
-                category: outflowSubcategory.safeCategory,
-                subcategory: outflowSubcategory,
-                account: source,
-                tags: selectedTags,
-                exchangeRate: abs(outRate),
-                amountInPreferredCurrency: (outAmountInPreferred as NSDecimalNumber).doubleValue,
-                preferredCurrencyCode: preferredCode,
-                isExchangeRateProvisional: !outOutcome.quality.isExact
-            )
-            outTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
-
-            // Create In (Ingresos/Transferencia entre cuentas)
-            inTransaction = TransactionItem(
-                date: transactionDate,
-                amount: inAmount,
-                currencyCode: dest.currencyCode,
-                note: note.isEmpty ? L10n.Transfer.transferFrom(source.name) : note,
-                category: inflowSubcategory.safeCategory,
-                subcategory: inflowSubcategory,
-                account: dest,
-                tags: selectedTags,
-                exchangeRate: abs(inRate),
-                amountInPreferredCurrency: (inAmountInPreferred as NSDecimalNumber).doubleValue,
-                preferredCurrencyCode: preferredCode,
-                isExchangeRateProvisional: !inOutcome.quality.isExact
-            )
-            inTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
-
-            context.insert(outTransaction)
-            context.insert(inTransaction)
+        guard let pair = editingTransferPair else {
+            return TransferPairFactory.insertNewPair(
+                legs, source: source, destination: dest, date: transactionDate, note: note, tags: selectedTags,
+                context: context)
         }
+
+        let outTransaction = pair.out
+        let inTransaction = pair.in
+
+        // Update Out (Otros/Transferencia entre cuentas)
+        outTransaction.date = transactionDate
+        outTransaction.amount = legs.outAmount
+        outTransaction.currencyCode = source.currencyCode
+        outTransaction.note = note.isEmpty ? L10n.Transfer.transferTo(dest.name) : note
+        outTransaction.category = legs.outflowSubcategory.safeCategory
+        outTransaction.subcategory = legs.outflowSubcategory
+        outTransaction.account = source
+        outTransaction.setTags(from: selectedTags)
+        outTransaction.exchangeRate = abs(legs.outRate)
+        outTransaction.amountInPreferredCurrency = legs.outAmountInPreferred
+        outTransaction.preferredCurrencyCode = legs.preferredCode
+        outTransaction.isExchangeRateProvisional = !legs.outIsExact
+        outTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
+
+        // Update In (Ingresos/Transferencia entre cuentas)
+        inTransaction.date = transactionDate
+        inTransaction.amount = legs.inAmount
+        inTransaction.currencyCode = dest.currencyCode
+        inTransaction.note = note.isEmpty ? L10n.Transfer.transferFrom(source.name) : note
+        inTransaction.category = legs.inflowSubcategory.safeCategory
+        inTransaction.subcategory = legs.inflowSubcategory
+        inTransaction.account = dest
+        inTransaction.setTags(from: selectedTags)
+        inTransaction.exchangeRate = abs(legs.inRate)
+        inTransaction.amountInPreferredCurrency = legs.inAmountInPreferred
+        inTransaction.preferredCurrencyCode = legs.preferredCode
+        inTransaction.isExchangeRateProvisional = !legs.inIsExact
+        inTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
 
         // Preserve existing pairID when editing — regenerating breaks the link
         // and can produce orphan TXs if a later fetch by pairID fails.
         // Symmetric fallback: try out then in; uses `candidates` para no perder un pairID
         // válido en `in` cuando `out` es empty-string (corrupción asimétrica).
-        let pairID = Self.resolveTransferPairID(candidates: [
-            editingTransferPair?.out.transferPairID,
-            editingTransferPair?.in.transferPairID
-        ])
+        let pairID = Self.resolveTransferPairID(candidates: [pair.out.transferPairID, pair.in.transferPairID])
         outTransaction.transferPairID = pairID
         inTransaction.transferPairID = pairID
 

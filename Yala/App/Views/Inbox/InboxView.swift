@@ -1444,11 +1444,26 @@ struct InboxView: View {
             return
         }
 
+        // Marcado como transferencia (YAL-362): sin la cuenta de enfrente en este teléfono, o con la otra pierna también
+        // pendiente, se abre el borrador (ahí se elige o se pregunta); si no, se guarda directo como transferencia.
+        draftService.setContext(modelContext)
+        var transferCounterparty: Account?
+        if subcategory.systemRole == .transfer {
+            guard let other = draftService.transferCounterparty(of: draft), !other.isArchived,
+                  let facts = DraftService.TransferLegFacts(draft),
+                  draftService.transferPartner(for: facts, of: draft, counterparty: other) == nil else {
+                selectedDraft = draft
+                return
+            }
+            transferCounterparty = other
+        }
+
         // Posible duplicado: pregunta antes de guardar, como el borrador abierto (lote 03 de las necesarias 2.3). Una
         // lectura que falla guarda, como el borrador abierto: el aviso diría «ya existe» sin saberlo.
         if !skipDuplicateCheck {
             do {
-                if let twin = try InboxDuplicateCheck.possibleDuplicate(of: draft, in: modelContext) {
+                if let twin = try InboxDuplicateCheck.possibleDuplicate(of: draft, in: modelContext)
+                    ?? transferCounterLegTwin(of: draft, counterparty: transferCounterparty) {
                     swipeDuplicateMessage = InboxDuplicateCheck.warningMessage(naming: twin)
                     swipeDuplicateDraft = draft
                     showSwipeDuplicateAlert = true
@@ -1462,7 +1477,6 @@ struct InboxView: View {
         }
 
         // DB work OUTSIDE animation — only animate UI state changes
-        draftService.setContext(modelContext)
         do {
             let transaction = try draftService.approveDraft(
                 draft,
@@ -1474,18 +1488,9 @@ struct InboxView: View {
             // Animate only the UI transition
             dsWithAnimation(reduceMotion) {
                 swipeSuccess = InboxSwipeSuccess(
-                    data: InboxApproveSuccessData(
-                        date: draft.effectiveDate,
-                        accountName: account.name,
-                        accountColorHex: account.colorHex,
-                        note: draft.note,
-                        amount: amount,
-                        currencyCode: account.currencyCode,
-                        subcategoryName: subcategory.name,
-                        categoryName: subcategory.safeCategory.name,
-                        categoryColorHex: subcategory.safeCategory.colorHex,
-                        isExpense: amount < 0
-                    ),
+                    data: Self.swipeSuccessSummary(
+                        draft: draft, account: account, amount: amount, subcategory: subcategory,
+                        transferCounterparty: transferCounterparty),
                     transaction: transaction
                 )
             }
@@ -1497,6 +1502,56 @@ struct InboxView: View {
             if case DraftServiceError.groupExpenseTargetMissing = error {
                 draftService.retireStaleGroupExpenseDraftWithoutSheet(draft)
             }
+        }
+    }
+
+    /// La pantalla de éxito de deslizar: la de siempre o, en una transferencia (YAL-362), «Origen → Destino» sin categoría.
+    private static func swipeSuccessSummary(
+        draft: InboxDraft, account: Account, amount: Double, subcategory: Subcategory, transferCounterparty: Account?
+    ) -> InboxApproveSuccessData {
+        guard let other = transferCounterparty else {
+            return InboxApproveSuccessData(
+                date: draft.effectiveDate,
+                accountName: account.name,
+                accountColorHex: account.colorHex,
+                note: draft.note,
+                amount: amount,
+                currencyCode: account.currencyCode,
+                subcategoryName: subcategory.name,
+                categoryName: subcategory.safeCategory.name,
+                categoryColorHex: subcategory.safeCategory.colorHex,
+                isExpense: amount < 0
+            )
+        }
+        let isOutflow = BandejaATransferenciaLogic.borradorEsSalida(importe: amount)
+        let source = isOutflow ? account : other
+        let destination = isOutflow ? other : account
+        return InboxApproveSuccessData(
+            date: draft.effectiveDate,
+            accountName: "\(source.name) → \(destination.name)",
+            accountColorHex: source.colorHex,
+            note: draft.note,
+            amount: abs(amount),
+            currencyCode: account.currencyCode,
+            subcategoryName: "",
+            categoryName: "",
+            categoryColorHex: "",
+            isExpense: isOutflow,
+            isTransfer: true
+        )
+    }
+
+    /// La pata de enfrente de una transferencia que ya parece guardada en la otra cuenta. Una lectura fallida no encuentra
+    /// nada, como el resto de la comprobación al deslizar.
+    private func transferCounterLegTwin(of draft: InboxDraft, counterparty: Account?) -> TransactionItem? {
+        guard let counterparty, let facts = DraftService.TransferLegFacts(draft) else { return nil }
+        do {
+            return try draftService.transferCounterLegDuplicate(for: facts, counterparty: counterparty)
+        } catch {
+            #if DEBUG
+            print("InboxView: Error checking transfer duplicates: \(error)")
+            #endif
+            return nil
         }
     }
 

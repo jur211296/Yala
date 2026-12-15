@@ -4409,6 +4409,11 @@
 "inbox.groupSettlementDraft.banner" = "Do grupo “%@”.";
 "inbox.groupSettlementDraft.alreadyRegistered" = "Este pagamento já está registrado nas suas contas. Você pode descartar este rascunho.";
 "inbox.groupExpenseDraft.alreadyRegistered" = "Esta despesa já está registrada nas suas contas, então removemos este rascunho.";
+"inbox.transfer.counterpartyMissing" = "Escolha a outra conta desta transferência.";
+"inbox.transfer.partnerTitle" = "É a outra parte desta transferência?";
+"inbox.transfer.partnerMessage" = "Sua Caixa de Entrada também tem %1$@ em %2$@. Se for o mesmo movimento visto da outra conta, ele é salvo com esta transferência e não conta duas vezes.";
+"inbox.transfer.partnerYes" = "Sim, é a mesma";
+"inbox.transfer.partnerNo" = "Não, são diferentes";
 
 /* Title del sheet de finalización cuando faltan cuenta + subcategoría (Caso A match falla) */
 "inbox.groupExpenseAccountSubcategoryDraft.title" = "Escolha a conta e a categoria";

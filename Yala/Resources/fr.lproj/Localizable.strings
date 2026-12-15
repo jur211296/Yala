@@ -4410,6 +4410,11 @@
 "inbox.groupSettlementDraft.banner" = "Du groupe « %@ ».";
 "inbox.groupSettlementDraft.alreadyRegistered" = "Ce paiement est déjà enregistré dans tes comptes. Tu peux supprimer ce brouillon.";
 "inbox.groupExpenseDraft.alreadyRegistered" = "Cette dépense est déjà enregistrée dans tes comptes, nous avons donc retiré ce brouillon.";
+"inbox.transfer.counterpartyMissing" = "Choisis l’autre compte de ce virement.";
+"inbox.transfer.partnerTitle" = "Est-ce l’autre côté de ce virement ?";
+"inbox.transfer.partnerMessage" = "Ta boîte de réception contient aussi %1$@ sur %2$@. Si c’est le même mouvement vu depuis l’autre compte, il est enregistré avec ce virement et n’est pas compté deux fois.";
+"inbox.transfer.partnerYes" = "Oui, c’est la même";
+"inbox.transfer.partnerNo" = "Non, ils sont différents";
 
 /* Title del sheet de finalización cuando faltan cuenta + subcategoría (Caso A match falla) */
 "inbox.groupExpenseAccountSubcategoryDraft.title" = "Choisis le compte et la catégorie";
