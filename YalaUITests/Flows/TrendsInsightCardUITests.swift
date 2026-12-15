@@ -22,11 +22,12 @@ final class TrendsInsightCardUITests: XCTestCase {
 
     /// Entra por deeplink a Estadísticas: así vale para la barra de pestañas del iPhone y
     /// para la barra lateral del iPad.
-    private func launch(pro: Bool = false, insightsAIConsent: Bool = false, statsAIReply: Bool = false) -> XCUIApplication {
+    private func launch(pro: Bool = false, insightsAIConsent: Bool = false, statsAIReply: Bool = false,
+                        extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchForUITest(
             pro: pro, seed: "realista", deeplink: "statistics",
-            insightsAIConsent: insightsAIConsent, statsAIReply: statsAIReply
+            insightsAIConsent: insightsAIConsent, statsAIReply: statsAIReply, extraArguments: extraArguments
         )
         return app
     }
@@ -56,8 +57,13 @@ final class TrendsInsightCardUITests: XCTestCase {
     /// V2-01: con un período comparable aparece el bullet de Comparativa, en su
     /// orden, y el gate de 5 movimientos se mide en Tendencias (sin pasar por Resumen
     /// después de cambiar el período).
+    ///
+    /// La variación la pone la prueba (YAL-418): `-uitest-seed-comparativa-mes-pasado` añade un ingreso de 150.000 el
+    /// mes pasado, y el saldo cambia mucho más de un 5 % frente al mes anterior. Con la semilla sola dependía del día: el
+    /// 12-dic-2026 dio +3,7 %, la comparación salía «estable» y, con una racha de tendencia, `TrendInsightLogic.bullets`
+    /// la callaba.
     func test_free_lastMonth_addsTheComparisonBullet() {
-        let app = launch()
+        let app = launch(extraArguments: ["-uitest-seed-comparativa-mes-pasado"])
         openTrends(app)
 
         let periodMenu = app.buttons["Todo el tiempo"].firstMatch

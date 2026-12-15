@@ -42,21 +42,33 @@ final class RecordsLote8UITests: XCTestCase {
 
     // MARK: - L8-1
 
-    func test_more_recordsCardSitsRightUnderPanel() throws {
+    /// L8-1 con la vista Más 2.4 (opción B, 11-dic-2026): Panel y Registros son las dos tarjetas grandes de arriba, en la
+    /// misma fila y con Registros a la derecha, y las dos se ven sin desplazar. Antes del rediseño Registros iba debajo
+    /// de Panel, y esta prueba lo seguía pidiendo (YAL-413). Con texto de accesibilidad van una por fila: lo fija
+    /// `VistaMasUITests.test_pasadaAX5`.
+    func test_more_recordsCardSitsRightOfPanelInTheTopRow() throws {
         let app = XCUIApplication()
-        app.launchForUITest()
+        // «Arriba, en grande» de fábrica, por argumento: la elección sobrevive a `-uitest-reset`, y otra prueba que la
+        // cambie y caiga a medias no puede decidir esta.
+        app.launchForUITest(extraArguments: ["-moreTopAccesses", "panel,records"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
         try app.skipUnlessMoreTab("El orden de las tarjetas")
-        app.selectTab(.more)
+        app.selectTabExpandingCompactBar(.more)
 
-        let panel = app.buttons["more_card_panel"]
-        let records = app.buttons["more_card_records"]
-        XCTAssertTrue(records.waitForExistence(timeout: 10), "Más no trae la tarjeta de Registros.")
-        XCTAssertTrue(records.isHittable, "Registros tiene que verse sin desplazar Más.")
-        XCTAssertGreaterThan(records.frame.minY, panel.frame.minY, "Registros va debajo de Panel.")
-        let groups = app.buttons["more_card_groups"]
+        let panel = app.buttons["more_card_panel"].firstMatch
+        let records = app.buttons["more_card_records"].firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "Más no trae la tarjeta de Panel.")
+        XCTAssertTrue(records.waitForExistence(timeout: 5), "Más no trae la tarjeta de Registros.")
+        _ = app.waitForSettledLayout(of: records)
+
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(window.contains(panel.frame) && window.contains(records.frame),
+                      "Panel (\(panel.frame)) y Registros (\(records.frame)) tienen que verse sin desplazar Más.")
+        XCTAssertEqual(records.frame.minY, panel.frame.minY, accuracy: 1, "Registros va en la fila de Panel.")
+        XCTAssertGreaterThanOrEqual(records.frame.minX, panel.frame.maxX - 0.5, "Registros va a la derecha de Panel.")
+        let groups = app.buttons["more_card_groups"].firstMatch
         if groups.exists {
-            XCTAssertLessThan(records.frame.minY, groups.frame.minY, "Registros va antes que «Más herramientas».")
+            XCTAssertGreaterThan(groups.frame.minY, records.frame.maxY, "«Grupos» va en las filas, debajo de las dos tarjetas.")
         }
     }
 

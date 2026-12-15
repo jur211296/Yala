@@ -1461,6 +1461,10 @@ final class AppBootstrapper {
         if UITestHooks.seedFlujoAislados {
             DevSeedFlujoAislados.create(in: context)
         }
+        // Un ingreso grande el mes pasado: la frase de Comparativa de Tendencias sale sea el día que sea (YAL-418).
+        if DevSeedComparativaMesPasado.pedido {
+            DevSeedComparativaMesPasado.create(in: context)
+        }
         // Un «Bus» de hace un minuto: un registro conocido en «Este mes» sea el día que sea (card 30pv).
         if UITestHooks.seedTodayRecord {
             DevSeedTodayRecord.create(in: context)

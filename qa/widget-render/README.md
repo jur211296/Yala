@@ -7,7 +7,9 @@ borran al reinstalar la app.
 
 ## Qué hace
 
-1. `prepare-sources.sh` copia las fuentes del widget a `Generated/` con cinco cambios (ver su cabecera): sin `@main`, el
+1. `prepare-sources.sh` copia las fuentes del widget a `Generated/`, sin las Live Activities (`YalaWidgets/LiveActivities24/`:
+   el catálogo no las pinta y sus tipos viven en `Yala/App/Logic/`, que el banco no copia), con cinco cambios (ver su
+   cabecera): sin `@main`, el
    entorno de WidgetKit (`widgetFamily`, `widgetRenderingMode`, `showsWidgetContainerBackground`) pasa a claves que el
    banco fija, el reloj pasa a `RenderClock`, `createEntry` deja de ser privado y `AccessoryWidgetBackground` se imita.
 2. `project.yml` (xcodegen) monta una app `WidgetRender` con esas fuentes y los `.strings` del widget.
@@ -17,7 +19,8 @@ borran al reinstalar la app.
 ## Cómo se usa
 
 ```bash
-# 1. Compilar SIN simulador arrancado (pipeline de la Mini)
+# 1. Compilar SIN simulador arrancado (pipeline de la Mini). Por defecto usa un simulador iPhone 17 Pro disponible y deja
+#    el DerivedData en qa/widget-render/build/ (ignorado por git); WIDGET_RENDER_UDID y WIDGET_RENDER_DERIVED los cambian.
 qa/widget-render/render.sh build "$(pwd)"
 # 2. Arrancar el simulador y pintar
 xcrun simctl boot <udid>

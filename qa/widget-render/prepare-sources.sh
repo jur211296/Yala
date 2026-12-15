@@ -1,5 +1,6 @@
 #!/bin/bash
-# Copia las fuentes del widget (y los ficheros de `Yala/` que su target compila por membership) a `Generated/`,
+# Copia las fuentes del widget, sin el bundle ni las Live Activities (y los ficheros de `Yala/` que su target compila
+# por membership) a `Generated/`,
 # con cinco cambios para poder pintarlas fuera de WidgetKit (ver README):
 #   1. sin el `@main` del bundle (el banco es una app);
 #   2. el entorno de WidgetKit (familia, modo de pintado, fondo) pasa a claves propias que el banco fija;
@@ -15,7 +16,10 @@ OUT="$HERE/Generated"
 rm -rf "$OUT"
 mkdir -p "$OUT/Widget" "$OUT/Shared"
 
-( cd "$ROOT/YalaWidgets" && find . -name '*.swift' ! -name 'YalaWidgetsBundle.swift' -print0 ) | while IFS= read -r -d '' f; do
+# Fuera también las Live Activities (`LiveActivities24/`, 12-dic-2026): no son widgets de la pantalla de inicio, el
+# catálogo no las pinta y sus tipos (`TarjetaVivaEstado`, `TarjetaPagoAtributos`…) viven en `Yala/App/Logic/`, que el
+# banco no copia. Con la carpeta dentro, `render.sh build` no compilaba.
+( cd "$ROOT/YalaWidgets" && find . -path ./LiveActivities24 -prune -o -name '*.swift' ! -name 'YalaWidgetsBundle.swift' -print0 ) | while IFS= read -r -d '' f; do
   mkdir -p "$OUT/Widget/$(dirname "$f")"
   cp "$ROOT/YalaWidgets/$f" "$OUT/Widget/$f"
 done

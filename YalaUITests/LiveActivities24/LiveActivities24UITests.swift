@@ -59,8 +59,20 @@ final class LiveActivities24UITests: XCTestCase {
         return app
     }
 
+    /// La fila del gasto EN LA BANDEJA, por su identificador. Hasta el 14-dic-2026 se buscaba cualquier elemento con
+    /// «PRUEBA-Tambo» en la etiqueta, y el registro ya guardado sale en «Últimos registros» del Panel, que sigue en el
+    /// árbol de accesibilidad detrás de la hoja de la Bandeja: «Guardar» caía según si el Panel lo había pintado ya
+    /// (YAL-425, 1 de 3 en la Mini con la Bandeja sin la fila en el vídeo).
     private func pruebaRow(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS[c] %@", "PRUEBA-Tambo")).firstMatch
+        app.descendants(matching: .any)["inbox_draft_row_PRUEBA-Tambo"]
+    }
+
+    /// La Bandeja ya pintó su lista: la semilla deja otros pendientes. Sin esto, una ausencia se leería también con la
+    /// lista aún vacía.
+    private func waitForInboxRows(_ app: XCUIApplication) {
+        let anyRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "inbox_draft_row_")).firstMatch
+        XCTAssertTrue(anyRow.waitForExistence(timeout: 15), "La Bandeja no pintó ningún pendiente (inbox_draft_row_…).")
     }
 
     func test_applePay_undoFromTheCard_returnsTheExpenseToTheInbox() {
@@ -73,7 +85,8 @@ final class LiveActivities24UITests: XCTestCase {
     /// también si «Guardar» no guardara nada.
     func test_applePay_saveFromTheCard_takesTheExpenseOutOfTheInbox() {
         let app = launchApplePay("guardar")
-        XCTAssertFalse(pruebaRow(app).waitForExistence(timeout: 5),
+        waitForInboxRows(app)
+        XCTAssertFalse(pruebaRow(app).waitForExistence(timeout: 3),
                        "Tras «Guardar» de la tarjeta, el gasto seguía en la Bandeja.")
     }
 
