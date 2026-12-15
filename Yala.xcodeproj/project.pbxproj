@@ -146,6 +146,12 @@
 				App/Logic/Helpers/WidgetSelectionFallback.swift,
 				App/Intents/LiveActivities24/LiveActivities24Intents.swift,
 				App/Logic/LiveActivities24/LiveActivities24Atributos.swift,
+				App/DesignSystem/Mascota/MascotaDibujo.swift,
+				App/DesignSystem/Mascota/MascotaEstado.swift,
+				App/DesignSystem/Mascota/MascotaGota.swift,
+				App/DesignSystem/Mascota/MascotaPaleta.swift,
+				App/DesignSystem/Mascota/MascotaPose.swift,
+				App/DesignSystem/Mascota/MascotaReglas.swift,
 				Shared/ControlCenterIntents.swift,
 				Shared/ScheduledPaymentWidgetIntents.swift,
 			);
