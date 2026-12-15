@@ -113,14 +113,16 @@ struct CashFlowTableView: View {
         .sheet(isPresented: $viewModel.showOthersBreakdown, onDismiss: { recalculate() }) {
             CashFlowOthersSheet(
                 viewModel: viewModel,
-                currencyCode: currencyCode
+                currencyCode: currencyCode,
+                transactions: transactions
             )
         }
         .sheet(isPresented: $viewModel.showOthersIncomeBreakdown, onDismiss: { recalculate() }) {
             CashFlowOthersSheet(
                 viewModel: viewModel,
                 currencyCode: currencyCode,
-                isIncome: true
+                isIncome: true,
+                transactions: transactions
             )
         }
         .sheet(isPresented: $viewModel.showAddLine, onDismiss: { recalculate() }) {

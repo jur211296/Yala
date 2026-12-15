@@ -25,6 +25,8 @@
 "metas.add" = "Nieuw spaardoel";
 "metas.empty.title" = "Geen spaardoelen";
 "metas.empty.message" = "Kies een of meer rekeningen en Yala vult je doelen met wat erop binnenkomt.";
+"metas.loadError.title" = "We konden je spaardoelen niet laden";
+"metas.loadError.message" = "Er ging iets mis bij het lezen. Probeer het zo opnieuw.";
 "metas.noAccounts.title" = "Voeg een rekening toe";
 "metas.noAccounts.message" = "Een spaardoel vult zich met wat er op je rekeningen binnenkomt. Voeg er een toe in Rekeningen en kom hier terug.";
 "metas.perMonth %@" = "%@ per maand";

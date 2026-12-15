@@ -163,6 +163,8 @@ struct OtherSubcategoryItem: Identifiable {
     }
 
     let id: String
+    /// La partida del motor: con ella se leen sus registros del mes (`FlujoOtrosRegistros`, YAL-444).
+    let base: FlujoProyeccionInteligente.Clave.Base
     let kind: Kind
     let name: String
     /// La categoría que la agrupa en la hoja.
@@ -675,6 +677,7 @@ struct CashFlowProjectionCalculator {
         }
         return OtherSubcategoryItem(
             id: String(describing: partida.base),
+            base: partida.base,
             kind: kind,
             name: name,
             categoryName: readableCategory?.name ?? L10n.Report.uncategorized,

@@ -122,15 +122,19 @@ enum FinancialScoreAlertsLogic {
         movimientosEn: ((DateInterval) -> [TransactionItem])? = nil
     ) -> [String] {
         budgets
-            .filter { $0.isActive && $0.limitAmount > 0 }
+            .filter(\.isActive)
             .compactMap { budget -> String? in
                 let current = BudgetPeriodInterval.current(for: budget, now: now, calendar: calendar)
                 guard current.contains(now) else { return nil }
+                // El límite que se ve en Planificación: con una regla («20 % de lo que ganas») no es `limitAmount`
+                // (YAL-61, 14-dic-2026).
+                let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: current, ahora: now, calendar: calendar).limite
+                guard limit > 0 else { return nil }
                 let spent = BudgetsViewModel.calculateSpending(
                     budget: budget, transactions: movimientosEn?(current) ?? transactions, interval: current,
                     adjustment: adjustment, converter: converter
                 )
-                guard BudgetRemainingLogic.isOver(limit: budget.limitAmount, spent: spent) else { return nil }
+                guard BudgetRemainingLogic.isOver(limit: limit, spent: spent) else { return nil }
                 return budget.name
             }
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }

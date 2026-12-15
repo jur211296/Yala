@@ -1725,7 +1725,17 @@ final class UITestHooks {
         #endif
     }
 
-    /// El error que lanza la lectura fingida de `recordsLoadFails`.
+    /// `-uitest-metas-load-fails`: la lectura de las metas y sus cuentas falla siempre (`MetasServicio.tablasDelAlmacen`).
+    /// Finge un almacén que no se deja leer; la lista de Metas enseña el error con «Reintentar» (YAL-130).
+    nonisolated static var metasLoadFails: Bool {
+        #if DEBUG
+        return isActive && ProcessInfo.processInfo.arguments.contains("-uitest-metas-load-fails")
+        #else
+        return false
+        #endif
+    }
+
+    /// El error que lanza la lectura fingida de `recordsLoadFails` (y de `metasLoadFails`).
     struct SimulatedLoadFailure: Error {}
 
     /// `-uitest-skeleton-fade-seconds <N>`: alarga el fundido del esqueleto a los datos (card C1). A 0,25 s un XCUITest

@@ -26,6 +26,8 @@ struct SugerenciaPresupuestoTarjeta: View {
     @State private var resultado: Resultado?
     @State private var editorCon: LimitePropuesto?
     @State private var showUpgrade = false
+    /// El límite del mes que se ve en Planificación: con una regla no es `limitAmount` (YAL-62, 14-dic-2026).
+    @State private var limiteDelMes: Double?
 
     private enum Resultado: Equatable { case usada(String), pospuesta(String) }
 
@@ -47,7 +49,7 @@ struct SugerenciaPresupuestoTarjeta: View {
             }
         }
         .padding(.horizontal, DS.Spacing.lg)
-        .task(id: budget.limitAmount) { await cargar() }
+        .task(id: "\(budget.limitAmount)|\(budget.limitRule)|\(budget.limitRulePercent)") { await cargar() }
         .sheet(item: $editorCon, onDismiss: onCambio) { propuesto in
             BudgetEditorView(budget: budget, proposedLimit: propuesto.valor)
         }
@@ -63,7 +65,9 @@ struct SugerenciaPresupuestoTarjeta: View {
         #if DEBUG
         PresupuestosIASiembra.sembrarSiHaceFalta(context: modelContext)
         #endif
-        aPunto = AjustesAPuntoPendientes().vigente(para: budget.id, limite: budget.limitAmount)
+        let limite = LimiteDelPresupuesto.enCurso(budget).limite
+        limiteDelMes = limite
+        aPunto = AjustesAPuntoPendientes().vigente(para: budget.id, limite: limite)
         guard let lectura = PresupuestosIADatos.leer(context: modelContext) else { return }
         candidata = PresupuestosIADatos.ajuste(de: budget, en: lectura)
         guard let candidata, esPro else { return }
@@ -82,7 +86,7 @@ struct SugerenciaPresupuestoTarjeta: View {
                 .foregroundStyle(DS.FormAction.favorite)
             Text(PresupuestosIAAvisosText.Tarjeta.aPuntoCuerpo(
                 prediccion: PresupuestosIAAvisosText.monto(p.prediccion, moneda),
-                limite: PresupuestosIAAvisosText.monto(budget.limitAmount, moneda)))
+                limite: PresupuestosIAAvisosText.monto(limiteDelMes ?? budget.limitAmount, moneda)))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.primary)
             YalaSecondaryButton(PresupuestosIAAvisosText.Aviso.ajustar(PresupuestosIAAvisosText.monto(p.ajuste, moneda))) {
@@ -155,7 +159,7 @@ struct SugerenciaPresupuestoTarjeta: View {
                 .font(DS.Typography.subheadlineEmphasized)
             Text(PresupuestosIAAvisosText.Tarjeta.calculoCuerpo(
                 tipico: PresupuestosIAAvisosText.monto(tipico, c.currencyCode, isEstimate: c.esAproximado),
-                limite: PresupuestosIAAvisosText.monto(budget.limitAmount, c.currencyCode)))
+                limite: PresupuestosIAAvisosText.monto(limiteDelMes ?? budget.limitAmount, c.currencyCode)))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
             YalaSecondaryButton(PresupuestosIAAvisosText.Aviso.ajustar(PresupuestosIAAvisosText.monto(c.monto, c.currencyCode))) {
