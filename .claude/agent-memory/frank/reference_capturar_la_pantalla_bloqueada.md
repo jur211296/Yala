@@ -1,6 +1,6 @@
 ---
 name: capturar-la-pantalla-bloqueada
-description: Cómo fotografiar y medir una Live Activity en la pantalla bloqueada del simulador sin Simulator.app ni Device MCP — axe button lock, describe-ui da el alto, y qué estropea después las unitarias
+description: Cómo fotografiar una Live Activity en la pantalla bloqueada y en la isla del simulador sin Simulator.app — lock con duración, la isla solo sale en vídeo, otra app delante en vez de home, y borrar antes de las pruebas
 metadata:
   type: reference
   indice: simulador-y-capturas
@@ -24,3 +24,16 @@ que su `press_button lock` no llega al simulador. Lo que funcionó el 2026-12-13
 connection», 0 casos, 6-7 min perdidos cada una), con el simulador reiniciado y asentado. `simctl erase` lo curó a la
 primera. ⇒ tras conducir la pantalla bloqueada, borra el simulador antes de correr pruebas. Relacionado:
 [[ax-loaded-timeout-se-cura-reiniciando]], [[unitarias-no-en-el-se]].
+
+**Actualizado el 2026-12-15 (Yala IA en las Live Activities, YAL-454), Mini con Xcode 27.2:**
+- **Bloquear:** `axe button lock --duration 0.3`; sin duración no bloquea.
+- **La isla dinámica NO sale en `simctl io screenshot`**: graba 3 s con `simctl io recordVideo --codec h264` y saca el
+  último cuadro con `ffmpeg -sseof -0.5 -frames:v 1`. La grabación falla a veces sin aviso (fichero viejo o vacío):
+  bórralo antes y reintenta hasta 3 veces.
+- **`axe button home` deja de responder** a ratos (tras un `erase` interrumpido, y luego dentro de la app): para ver la
+  isla, pon otra app delante (`simctl launch … com.apple.Preferences`) y abre la expandida con una pulsación larga en
+  (201, 20) con `axe touch --down/--up`. Para desbloquear: `home --duration 0.3` (despierta) y un deslizamiento hecho
+  con `axe touch --down` encadenados de y=860 a y=300; `axe swipe` no desbloquea.
+- En la pantalla bloqueada los toques van con `axe touch --down/--up`; `axe tap` por coordenada no llega.
+- **Mira la isla expandida ENTERA, no un recorte**: un corte de los botones por abajo se escapó en el primer artifact
+  porque el recorte lo tapaba (ya pasaba sin la mascota).
