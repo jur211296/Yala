@@ -235,6 +235,14 @@ enum GroupBridgeRaceCleaner {
             print("GroupBridgeRaceCleaner: convergeAfterSync: Error: \(error)")
             #endif
         }
+        do {
+            _ = try autoMergeTwinDrafts(in: context, isQuiet: quiet,
+                                        inboxOnScreen: ScheduledPaymentDraftService.inboxIsOnScreen())
+        } catch {
+            #if DEBUG
+            print("GroupBridgeRaceCleaner: convergeAfterSync: mergeTwinDrafts: Error: \(error)")
+            #endif
+        }
     }
 
     /// El cuerpo de la limpieza automática, sin los singletons: con el almacén a medias no toca nada, y nunca quita lo
@@ -255,6 +263,78 @@ enum GroupBridgeRaceCleaner {
         return try removeLeftovers(in: context, since: since, settlementsSince: settlementsSince)
     }
 
+    // MARK: - El mismo gasto de grupo, dos borradores (card YAL-442, 14-dic-2026)
+
+    /// Si el almacén está quieto para borrar y guardar, en el modo que toque: la nube mira su motor, iCloud su import.
+    /// La misma lectura que hace `convergeAfterSync` (que la conserva escrita en su cuerpo: la fija un scan).
+    static func storeIsQuiet() -> Bool {
+        switch StorageModeSignalRouter.quiescenceSource(mode: CloudSyncFlags.storageMode) {
+        case .cloudEngine: return SyncQuiescenceCoordinator.shared.isQuiescentForEngineSaves
+        case .icloudImport: return iCloudSyncService.shared.isImportQuiescent
+        }
+    }
+
+    /// Funde los borradores PENDIENTES repetidos de un mismo gasto de grupo y guarda. Devuelve cuántos quitó.
+    ///
+    /// Los repite la cuenta con dos dispositivos: cada uno puentea el gasto que pagó otro antes de ver el borrador del
+    /// otro, y los dos bajan por la sincronización con identidad distinta. El puente no lo arregla porque solo vuelve a
+    /// pasar por un gasto cuando el gasto cambia. Qué se queda lo decide `GroupExpenseTwinDraftLogic`, igual en los dos
+    /// teléfonos. No toca el gasto, los repartos ni los registros: solo borradores. Las filas de la Bandeja se podan
+    /// antes de borrar (crash de iOS 27, `InboxRowPruneCoordinator`), y sin `rollback()` si el guardado falla: el
+    /// contexto es el compartido y se llevaría cambios ajenos.
+    @discardableResult
+    static func mergeTwinDrafts(in context: ModelContext) throws -> Int {
+        let drafts = try context.fetch(FetchDescriptor<InboxDraft>(
+            predicate: #Predicate { $0.sourceTypeRaw == "groupExpense" && $0.splitExpenseID != nil && $0.statusRaw == "pending" }))
+        guard drafts.count > 1 else { return 0 }
+        let losers = GroupExpenseTwinDraftLogic.indicesToRemove(drafts.map { draft in
+            .init(expenseID: draft.splitExpenseID, isPending: draft.status == .pending,
+                  isGroupExpense: draft.sourceType == .groupExpense, isOptIn: draft.optInPersonalOnly,
+                  settlementID: draft.splitSettlementID, reasonKey: draft.originReasonKey,
+                  needs: draft.needsUserInput, amount: draft.amount,
+                  createdAt: draft.createdAt, updatedAt: draft.updatedAt,
+                  tiebreak: draft.syncID?.uuidString ?? "")
+        })
+        guard !losers.isEmpty else { return 0 }
+        for index in losers {
+            let draft = drafts[index]
+            InboxRowPruneCoordinator.shared.pruneRow(draft.persistentModelID)
+            context.delete(draft)
+        }
+        SaveBreadcrumb.willSave("GroupBridgeRaceCleaner.mergeTwinDrafts")
+        try context.save()
+        SaveBreadcrumb.didSave("GroupBridgeRaceCleaner.mergeTwinDrafts")
+        SessionState.shared.incrementDataVersion()
+        #if DEBUG
+        print("GroupBridgeRaceCleaner: merged \(losers.count) repeated group-expense draft(s)")
+        #endif
+        return losers.count
+    }
+
+    /// La fusión tras una sincronización: solo con el almacén quieto y sin la Bandeja a la vista (la persona podría
+    /// tener abierto justo el que sobra; borrarlo debajo de su hoja la deja con un objeto muerto). Sin fecha de corte:
+    /// lo repetido de antes también se arregla, porque lo que sale es una copia sin tocar idéntica a la que queda.
+    @discardableResult
+    static func autoMergeTwinDrafts(in context: ModelContext, isQuiet: Bool, inboxOnScreen: Bool) throws -> Int {
+        guard isQuiet else {
+            SaveBreadcrumb.deferred("GroupBridgeRaceCleaner.mergeTwinDrafts", "store not quiescent")
+            return 0
+        }
+        guard !inboxOnScreen else { return 0 }
+        return try mergeTwinDrafts(in: context)
+    }
+
+    /// Al abrir la Bandeja, antes de montar sus filas: ninguna hoja de borrador puede estar abierta todavía.
+    static func mergeTwinDraftsWhileInboxLoads(in context: ModelContext) {
+        do {
+            _ = try autoMergeTwinDrafts(in: context, isQuiet: storeIsQuiet(), inboxOnScreen: false)
+        } catch {
+            #if DEBUG
+            print("GroupBridgeRaceCleaner: mergeTwinDraftsWhileInboxLoads: Error: \(error)")
+            #endif
+        }
+    }
+
     /// Pure-logic helper para tests sin contexto.
     /// Recibe colección de drafts + closure que indica si existe TX real para cada splitID.
     /// Devuelve los drafts que deberían eliminarse.
@@ -272,5 +352,72 @@ enum GroupBridgeRaceCleaner {
             else { return false }
             return realTxExistsForSplitID(splitID)
         }
+    }
+}
+
+/// Qué borradores pendientes de un mismo gasto de grupo sobran (card YAL-442). Lógica pura: la eligen igual los dos
+/// teléfonos, o entre los dos no quedaría ninguno (regla de fundir duplicados de `swiftdata-cloudkit.md`).
+///
+/// - Solo pendientes de gasto de grupo con gasto, sin liquidación y sin el «Sí, registrar» (`optInPersonalOnly`, una
+///   decisión de la persona). Se juntan por gasto y forma: motivo, lo que piden e importe al céntimo. Formas distintas no
+///   se tocan: una es más vieja y no se adivina cuál (la próxima pasada del puente por ese gasto las rehace).
+/// - Editado es `updatedAt` más de 1 s después de `createdAt` (el margen de `PagoYaRegistradoLogic`). Un editado nunca
+///   sale: si hay alguno, salen solo los sin editar; si hay dos editados, se quedan los dos.
+/// - Sin editados se queda el MÁS NUEVO por `createdAt` (el puente borra y rehace, así que es el de la última pasada;
+///   molde `GroupBridgeLeftoverLogic`), desempate el menor `tiebreak` (`syncID`).
+enum GroupExpenseTwinDraftLogic {
+    static let editedMargin: TimeInterval = 1
+
+    struct Draft {
+        let expenseID: String?
+        let isPending: Bool
+        let isGroupExpense: Bool
+        let isOptIn: Bool
+        let settlementID: String?
+        let reasonKey: String?
+        let needs: [String]
+        let amount: Double?
+        let createdAt: Date
+        let updatedAt: Date
+        let tiebreak: String
+    }
+
+    private struct Shape: Hashable {
+        let expenseID: String
+        let reasonKey: String
+        let needs: [String]
+        let cents: Int?
+    }
+
+    static func isEdited(_ draft: Draft) -> Bool {
+        draft.updatedAt.timeIntervalSince(draft.createdAt) > editedMargin
+    }
+
+    /// Índices de los que sobran, en orden ascendente. Idempotente: con uno por gasto y forma devuelve vacío.
+    static func indicesToRemove(_ drafts: [Draft]) -> [Int] {
+        var groups: [Shape: [Int]] = [:]
+        for (index, draft) in drafts.enumerated() {
+            guard draft.isPending, draft.isGroupExpense, !draft.isOptIn, draft.settlementID == nil,
+                  let expenseID = draft.expenseID, !expenseID.isEmpty else { continue }
+            let cents = draft.amount.flatMap { $0.isFinite ? Int(($0 * 100).rounded()) : nil }
+            let shape = Shape(expenseID: expenseID, reasonKey: draft.reasonKey ?? "",
+                              needs: draft.needs.sorted(), cents: cents)
+            groups[shape, default: []].append(index)
+        }
+        var losers: [Int] = []
+        for indices in groups.values where indices.count > 1 {
+            let edited = indices.filter { isEdited(drafts[$0]) }
+            if !edited.isEmpty {
+                losers += indices.filter { !isEdited(drafts[$0]) }
+                continue
+            }
+            let survivor = indices.max { lhs, rhs in
+                let l = drafts[lhs], r = drafts[rhs]
+                if l.createdAt != r.createdAt { return l.createdAt < r.createdAt }
+                return l.tiebreak > r.tiebreak
+            }
+            losers += indices.filter { $0 != survivor }
+        }
+        return losers.sorted()
     }
 }
