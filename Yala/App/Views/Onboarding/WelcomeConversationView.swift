@@ -50,6 +50,7 @@ struct WelcomeConversationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(AppPreferences.self) private var appPreferences
 
     @State private var step: Step = .name
     /// «Yala está escribiendo…» entre pregunta y pregunta (no con VoiceOver ni con Reducir movimiento).
@@ -64,6 +65,8 @@ struct WelcomeConversationView: View {
     @State private var showCurrencyPicker = false
     @State private var pickedCurrency: CurrencyCode = CurrencyDefaults.detectCurrencyFromRegion()
     @State private var hasCompleted = false
+    /// Yala IA ya saludó: se mueve un ciclo al aparecer y luego se queda quieta (mascota, punto 1).
+    @State private var saludoHecho = false
     @FocusState private var nameFieldFocused: Bool
     @AccessibilityFocusState private var questionFocused: Bool
 
@@ -113,6 +116,7 @@ struct WelcomeConversationView: View {
         .background { WelcomeF2Background().ignoresSafeArea() }
         .preferredColorScheme(.dark)
         .onAppear(perform: prefill)
+        .task { await terminarSaludo() }
         // «Otra moneda»: el selector de siempre. Cuenta como respuesta solo si la persona eligió una.
         .sheet(isPresented: $showCurrencyPicker, onDismiss: {
             guard step == .currency, currencyPickedInSheet else { return }
@@ -144,14 +148,22 @@ struct WelcomeConversationView: View {
                 .accessibilityLabel(L10n.Action.back)
                 .accessibilityIdentifier("welcome_chat_back")
             }
-            Image(systemName: "sparkles")
-                .font(DS.Typography.bodyBold)
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(Color.electricIndigo, in: Circle())
-                .accessibilityHidden(true)
+            if conMascota {
+                // Mascota, punto 1: Yala IA recibe. Su cara en el sitio de la chispa; saluda un ciclo y se queda quieta.
+                MascotaGota(estado: .bienvenida, lado: Self.ladoMascota, paleta: MascotaPaleta(cuerpo: .electricIndigo),
+                            animada: !saludoHecho, sombra: false)
+                    .mascotaContexto(.bienvenida)
+                    .accessibilityIdentifier("welcome_chat_mascota")
+            } else {
+                Image(systemName: "sparkles")
+                    .font(DS.Typography.bodyBold)
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Color.electricIndigo, in: Circle())
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: "Yala").font(DS.Typography.bodyBold).foregroundStyle(.white)
+                Text(verbatim: conMascota ? MascotaText.nombre : "Yala").font(DS.Typography.bodyBold).foregroundStyle(.white)
                 Text(L10n.Conversation.subtitle).font(DS.Typography.caption).foregroundStyle(.white.opacity(0.65))
             }
             .accessibilityElement(children: .combine)
@@ -159,6 +171,25 @@ struct WelcomeConversationView: View {
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.Spacing.sm)
+    }
+
+    // MARK: - Yala IA (mascota, punto 1)
+
+    /// El lado de la Gota en la cabecera: el del círculo de la chispa que sustituye.
+    private static let ladoMascota: CGFloat = 40
+
+    /// Con la mascota apagada (Ajustes › Personalización › Yala IA), la cabecera y el saludo de siempre.
+    private var conMascota: Bool { appPreferences.muestraMascota(en: .bienvenida) }
+
+    /// El saludo dura un ciclo de la Gota; después se queda quieta, con la cara del gesto.
+    private func terminarSaludo() async {
+        guard !saludoHecho else { return }
+        do {
+            try await Task.sleep(for: .seconds(MascotaPose.ciclo))
+        } catch {
+            return
+        }
+        saludoHecho = true
     }
 
     // MARK: - Tarjeta «Tu Yala»
@@ -275,7 +306,7 @@ struct WelcomeConversationView: View {
     private var lead: [String] {
         switch step {
         // «Prefiero otro nombre» deja solo la pregunta, como el prototipo.
-        case .name: wantsTypedName ? [] : [L10n.Conversation.hello]
+        case .name: wantsTypedName ? [] : [conMascota ? MascotaBienvenidaText.hola : L10n.Conversation.hello]
         case .currency: [L10n.Conversation.niceToMeet(name ?? "")]
         case .tracking: []
         case .done: [name.map { L10n.Conversation.readyNamed($0) } ?? L10n.Conversation.ready]

@@ -1,0 +1,28 @@
+/* Lo que dice Yala IA en la bienvenida, Primeros pasos y el primer registro (pieza 5 de la mascota, card YAL-451). Tabla propia. Sin cifras. */
+
+/* Punto 1: bienvenida, en el sitio de «¡Hola! Soy Yala.». «Yala IA» no se traduce. */
+"mascotabienvenida.hola" = "你好！我是 Yala IA。";
+
+/* Punto 7: pantalla de éxito del primer registro, en el sitio de «Gasto guardado». */
+"mascotabienvenida.primerRegistro" = "你的第一条记录已保存";
+
+/* Punto 2: Primeros pasos, paso 1 (cuenta). Habla Yala IA, en primera persona, una línea. */
+"mascotabienvenida.paso.cuenta" = "有了你的账户，我就知道每笔支出从哪里来。";
+
+/* Paso 2 (aprender a registrar). */
+"mascotabienvenida.paso.registrar" = "每条记录都帮我告诉你钱花在了哪里。";
+
+/* Paso 3 (presupuesto). */
+"mascotabienvenida.paso.presupuesto" = "设好预算，我会在你超支前提醒你。";
+
+/* Paso 4 (pagos fijos). */
+"mascotabienvenida.paso.pagos" = "有了固定付款，我会在每次到期前提醒你。";
+
+/* Paso 5 (grupos). Sin tomar partido. */
+"mascotabienvenida.paso.grupos" = "在群组里，我会记下谁付了什么。";
+
+/* Paso 6 (a dónde va tu dinero). */
+"mascotabienvenida.paso.dineroVa" = "在这里我告诉你钱都去了哪里。";
+
+/* Paso 7 (Yala en la pantalla de inicio). */
+"mascotabienvenida.paso.inicio" = "在主屏幕上，不打开 Yala 也能记账。";

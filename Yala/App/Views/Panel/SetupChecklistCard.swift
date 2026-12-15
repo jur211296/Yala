@@ -410,3 +410,54 @@ struct SetupCelebrationMask: View {
         }
     }
 }
+
+// MARK: - Yala IA en Primeros pasos (mascota, punto 2)
+
+/// Encima de «Hola» (en el paso 1) o del mazo (en los demás), Yala IA acompaña el paso en curso con una línea que cambia
+/// con cada paso. Solo mientras queda mazo: al terminarlo se va con él. Quieta: el Panel se desplaza y una sola mascota
+/// se mueve por pantalla (`MascotaReglas.animadasALaVez`). Con la mascota apagada no pinta nada.
+///
+/// Para VoiceOver la Gota es decoración y la línea se lee como texto. Con texto de accesibilidad la línea baja debajo
+/// de la Gota y crece; la Gota se topa en 64 pt y, si no cabe, se esconde (`MascotaReglas.ladoVisible`).
+struct PrimerosPasosYalaIALinea: View {
+    let manager: SetupChecklistManager
+
+    @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if !dynamicTypeSize.isAccessibilitySize, let paso = PrimerosPasosYalaIALinea.paso(
+            muestraMascota: appPreferences.muestraMascota(en: .bienvenida),
+            quedaMazo: manager.shouldShow && !manager.isAllComplete,
+            pasoActual: manager.deck?.current
+        ), let linea = MascotaBienvenidaText.linea(paso: paso) {
+            // La línea no puede bajar el mazo de media pantalla (`Finde23PulidoUITests.test_saludo_paso1_*`): gota chica,
+            // pegada a «Hola» (recorta el hueco `xl` del contenedor a `sm`) y, a tamaños de accesibilidad, no sale.
+            HStack(alignment: .center, spacing: DS.Spacing.sm) {
+                MascotaGota(estado: .ayuda, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme))
+                Text(linea)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.thPrimaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, DS.Spacing.md)
+                    .padding(.vertical, DS.Spacing.sm)
+                    .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+                    .id(paso)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("setup_deck_yala_ia_line")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, DS.Spacing.sm - DS.Spacing.xl)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("setup_deck_yala_ia")
+        }
+    }
+
+    /// El paso cuya línea se enseña, o `nil` si no sale: con la mascota apagada, sin mazo (terminado o retirado) o con
+    /// un paso que no es del mazo.
+    static func paso(muestraMascota: Bool, quedaMazo: Bool, pasoActual: SetupStepID?) -> SetupStepID? {
+        guard muestraMascota, quedaMazo, let pasoActual, pasoActual.isDeckStep else { return nil }
+        return pasoActual
+    }
+}

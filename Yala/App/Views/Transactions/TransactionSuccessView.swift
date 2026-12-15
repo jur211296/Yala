@@ -5,6 +5,7 @@
 //  Created by Yala - Success confirmation screen after transaction registration.
 //
 
+import SwiftData
 import SwiftUI
 
 // MARK: - Transaction Success Data
@@ -62,7 +63,10 @@ struct TransactionSuccessView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.modelContext) private var modelContext
     @State private var showHero = false
+    /// Mascota, punto 7: es el primer registro y Yala IA lo recibe. Se decide una vez, al aparecer.
+    @State private var esPrimerRegistro = false
     @State private var showDetails = false
     @State private var showActions = false
 
@@ -141,6 +145,7 @@ struct TransactionSuccessView: View {
         .onAppear {
             // Momento de éxito: aquí se pide la oferta de prueba armada (UX 2.2 · L1-12, `TrialOfferMomentLogic`).
             TrialOfferMoments.noteRecordSaved()
+            esPrimerRegistro = appPreferences.muestraMascota(en: .bienvenida) && midePrimerRegistro()
             if reduceMotion {
                 showHero = true
                 showDetails = true
@@ -153,17 +158,43 @@ struct TransactionSuccessView: View {
         }
     }
 
+    // MARK: - Primer registro (mascota, punto 7)
+
+    /// Cuenta lo que hace falta para `TransactionSuccessFirstRecordLogic`. Un fallo al contar deja la pantalla de siempre.
+    private func midePrimerRegistro() -> Bool {
+        let enElAlmacen: Int
+        do {
+            enElAlmacen = try modelContext.fetchCount(FetchDescriptor<TransactionItem>())
+        } catch {
+            #if DEBUG
+            print("TransactionSuccessView: Error: \(error)")
+            #endif
+            return false
+        }
+        return TransactionSuccessFirstRecordLogic.isFirstRecord(
+            savedOnThisDevice: UserDefaults.standard.integer(forKey: NotificationPrimerMoments.savedRecordsKey),
+            recordsInStore: enElAlmacen,
+            isTransfer: data.isTransfer)
+    }
+
     // MARK: - Hero
 
     private var hero: some View {
         VStack(spacing: DS.Spacing.md) {
+            // Mascota, punto 7: encima de la cifra, Yala IA recibe el registro (la boleta entra por la ranura). Solo con
+            // el primero; es la única mascota de la pantalla, así que se mueve.
+            if esPrimerRegistro {
+                MascotaGota(estado: .primerRegistro, lado: MascotaReglas.topeEnUso,
+                            paleta: MascotaPaleta(tema: theme), animada: true)
+                    .accessibilityIdentifier("transaction_success_mascota")
+            }
             HStack(spacing: DS.Spacing.sm) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(DS.Typography.headline)
                     .foregroundStyle(typeColor)
                     .symbolEffect(.bounce, value: reduceMotion ? false : showHero)
                     .accessibilityHidden(true)
-                Text(savedTitle)
+                Text(esPrimerRegistro ? MascotaBienvenidaText.primerRegistro : savedTitle)
                     .font(DS.Typography.headline)
                     .foregroundStyle(.secondary)
             }
@@ -415,4 +446,20 @@ struct TransactionSuccessView: View {
         onFavorite: {},
         onRecurring: {}
     )
+}
+
+// MARK: - Primer registro
+
+/// Cuándo la pantalla de éxito es la del primer registro (mascota, punto 7: «Una sola vez, con el primer registro»).
+enum TransactionSuccessFirstRecordLogic {
+    /// - Parameters:
+    ///   - savedOnThisDevice: los registros nuevos guardados en este dispositivo (`transactionsSavedCount`), ya contando
+    ///     este. Solo sube con un alta, nunca con una edición, y «Vaciar datos» lo pone a cero.
+    ///   - recordsInStore: los registros que hay en el almacén, ya con este.
+    ///   - isTransfer: una transferencia se guarda como dos (salida y entrada).
+    /// - Returns: `true` solo si es el primero en este dispositivo **y** no hay otros: quien reinstala y trae su
+    ///   historial de iCloud no ve «Tu primer registro» en el siguiente que guarda.
+    static func isFirstRecord(savedOnThisDevice: Int, recordsInStore: Int, isTransfer: Bool) -> Bool {
+        savedOnThisDevice == 1 && recordsInStore <= (isTransfer ? 2 : 1)
+    }
 }
