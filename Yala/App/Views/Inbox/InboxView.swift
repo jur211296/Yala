@@ -894,17 +894,23 @@ struct InboxView: View {
                 Spacer(minLength: DS.Spacing.none)
             }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.sm) {
-                    ForEach(visibleFilters, id: \.self) { filter in
-                        filterChip(for: filter)
-                            .fixedSize()
+            // YAL-436 · Con avisos sin leer, la fila se desplaza lo justo para que «Avisos» y su número se vean: en el
+            // iPhone SE con texto grande quedaba entero fuera de la pantalla.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: DS.Spacing.sm) {
+                        ForEach(visibleFilters, id: \.self) { filter in
+                            filterChip(for: filter)
+                                .fixedSize()
+                        }
                     }
                 }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .scrollClipDisabled()
+                .fadesTowardVerticalBar()
+                .modifier(Avisos24ChipALaVista(noLeidos: avisos24.noLeidosDelChip, elegido: selectedFilter == .avisos,
+                                               proxy: proxy, id: InboxFilter.avisos))
             }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .scrollClipDisabled()
-            .fadesTowardVerticalBar()
         }
     }
 
