@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yala IA sobre pantallas fieles</title>
+<meta name="claude:search" content="Tercera vuelta de la mascota de una app de finanzas personales para iPhone, Yala IA: cada lugar donde aparece, dibujado sobre la captura real de la app, con la pantalla de hoy al lado. Lo aceptado se confirma con «se ve bien» o «ajustar»; los puntos abiertos (Bandeja, chat, saldos de Grupos) traen dos o tres variantes con la recomendada marcada. Incluye un encabezado más compacto para la Bandeja con la altura medida, las animaciones de la mascota y referencias de otras apps.">
+<style>{{CSS}}</style>
+</head>
+<body>
+<nav class="top" aria-label="Secciones"><div class="wrap">
+<a href="#mapa">Mapa</a><a href="#elegir">Por elegir</a><a href="#ajustados">Ajustados</a><a href="#aceptados">Aceptados</a>
+<a href="#animaciones">Animaciones</a><a href="#decidido">Ya decidido</a><a href="#referencias">Referencias</a>
+</div></nav>
+
+<header class="band"><div class="wrap hero">
+<div>
+<h1>Yala IA, sobre la app de verdad</h1>
+<p class="lead">Cada pantalla parte de una captura real de Yala Dev, con la de hoy al lado. Nada se tapa con bloques: lo que no cambia es la captura tal cual y lo nuevo usa los botones, chips y tarjetas que ya tiene la app. Solo la Gota, como elegiste.</p>
+<p>Lo aceptado solo pide «Se ve bien» o «Ajustar». Quedan cuatro cosas por elegir, cada una con la recomendada marcada: el encabezado de la Bandeja, la mascota en la Bandeja (6), los botones del chat (9) y los saldos de Grupos (21, que arrastra al 22).</p>
+<div class="cifras">
+<div class="cifra g"><b>{{N_ACEPTADO}}</b><span>aceptados tal cual</span></div>
+<div class="cifra a"><b>{{N_AJUSTADO}}</b><span>con tu ajuste aplicado</span></div>
+<div class="cifra w"><b>{{N_PENDIENTE}}</b><span>por elegir</span></div>
+<div class="cifra d"><b>{{N_DESPUES}}</b><span>para después</span></div>
+</div>
+<p class="small">Segunda vuelta, con tus respuestas: <a href="{{ARTIFACT_2}}">{{ARTIFACT_2}}</a></p>
+</div>
+<div>{{HERO}}</div>
+</div></header>
+
+<section class="band" id="mapa"><div class="wrap">
+<h2>Los 28 lugares, con su estado final</h2>
+<p class="small">Toca uno para ir a su pantalla. Verde: aceptado tal cual. Índigo: aceptado con tu ajuste. Ámbar: por elegir. Azul: para después.</p>
+<div class="mapa">{{MAPA}}</div>
+</div></section>
+
+<section class="band" id="elegir"><div class="wrap">
+<h2>Por elegir</h2>
+<p class="small">Primero el encabezado de la Bandeja, porque las variantes del 6 se dibujan encima del recomendado.</p>
+{{BANDEJA}}
+{{PENDIENTES}}
+</div></section>
+
+<section class="band" id="ajustados"><div class="wrap">
+<h2>Aceptados con tu ajuste</h2>
+<p class="small">Arriba de cada uno, lo que pediste y lo que cambié.</p>
+{{AJUSTADOS}}
+</div></section>
+
+<section class="band" id="aceptados"><div class="wrap">
+<h2>Aceptados tal cual</h2>
+<p class="small">La opción que elegiste, ya aplicada sobre la pantalla real. Solo dime si se ve bien.</p>
+{{ACEPTADOS}}
+</div></section>
+
+<section class="band" id="animaciones"><div class="wrap">
+<h2>Cómo se mueve</h2>
+<p class="small">Los estados que usan estas pantallas, animados. En la app, con «Reducir movimiento» cambia de cara sin moverse.</p>
+<label class="rm-l"><input type="checkbox" id="chk-rm"> Ver como con «Reducir movimiento»</label>
+<div class="anis">{{ANIM}}</div>
+</div></section>
+
+<section class="band" id="decidido"><div class="wrap">
+<h2>Ya decidido en la segunda vuelta</h2>
+<div class="partes">{{PARTES}}</div>
+</div></section>
+
+<section class="band" id="referencias"><div class="wrap">
+<h2>Referencias nuevas</h2>
+<p class="small">Trece pantallas de Inspicado para los botones del chat (9) y los saldos de Grupos (21). Cada una dice qué tomamos.</p>
+<div class="refs">{{REFS}}</div>
+</div></section>
+
+<div class="final" role="region" aria-label="Guardar respuestas"><div class="wrap">
+<button type="button" id="save">Guardar respuestas</button>
+<button type="button" class="ghost" id="allrec">Todo bien y lo recomendado</button>
+<span id="cuenta"></span><span id="st" aria-live="polite"></span>
+</div></div>
+<script>{{JS}}</script>
+</body>
+</html>
