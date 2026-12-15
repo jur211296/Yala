@@ -1,0 +1,28 @@
+/* Lo que dice Yala IA en la bienvenida, Primeros pasos y el primer registro (pieza 5 de la mascota, card YAL-451). Tabla propia. Sin cifras. */
+
+/* Punto 1: bienvenida, en el sitio de «¡Hola! Soy Yala.». «Yala IA» no se traduce. */
+"mascotabienvenida.hola" = "こんにちは！Yala IA です。";
+
+/* Punto 7: pantalla de éxito del primer registro, en el sitio de «Gasto guardado». */
+"mascotabienvenida.primerRegistro" = "初めての記録を保存しました";
+
+/* Punto 2: Primeros pasos, paso 1 (cuenta). Habla Yala IA, en primera persona, una línea. */
+"mascotabienvenida.paso.cuenta" = "口座があれば、支出の出どころがわかります。";
+
+/* Paso 2 (aprender a registrar). */
+"mascotabienvenida.paso.registrar" = "記録するたびに、お金の使い道をお見せします。";
+
+/* Paso 3 (presupuesto). */
+"mascotabienvenida.paso.presupuesto" = "予算があれば、超える前にお知らせします。";
+
+/* Paso 4 (pagos fijos). */
+"mascotabienvenida.paso.pagos" = "固定の支払いは、毎回の期日前にお知らせします。";
+
+/* Paso 5 (grupos). Sin tomar partido. */
+"mascotabienvenida.paso.grupos" = "グループでは、だれが何を払ったかを記録します。";
+
+/* Paso 6 (a dónde va tu dinero). */
+"mascotabienvenida.paso.dineroVa" = "ここでお金の行き先をお見せします。";
+
+/* Paso 7 (Yala en la pantalla de inicio). */
+"mascotabienvenida.paso.inicio" = "ホーム画面から、Yala を開かずに記録できます。";

@@ -855,6 +855,8 @@ struct PanelView: View {
                                 if let desde = importar24AvisoDesde {
                                     Importar24AvisoPanel(desde: desde)
                                 }
+                                // Mascota, punto 2: Yala IA acompaña el paso en curso, encima de «Hola» o del mazo.
+                                PrimerosPasosYalaIALinea(manager: SetupChecklistManager.shared)
                                 if centersSetupDeck {
                                     setupDeckGreeting
                                         .transition(.opacity)

@@ -1,0 +1,28 @@
+/* Lo que dice Yala IA en la bienvenida, Primeros pasos y el primer registro (pieza 5 de la mascota, card YAL-451). Tabla propia. Sin cifras. */
+
+/* Punto 1: bienvenida, en el sitio de «¡Hola! Soy Yala.». «Yala IA» no se traduce. */
+"mascotabienvenida.hola" = "Bonjour ! Je suis Yala IA.";
+
+/* Punto 7: pantalla de éxito del primer registro, en el sitio de «Gasto guardado». */
+"mascotabienvenida.primerRegistro" = "Ton premier enregistrement est sauvegardé";
+
+/* Punto 2: Primeros pasos, paso 1 (cuenta). Habla Yala IA, en primera persona, una línea. */
+"mascotabienvenida.paso.cuenta" = "Avec tes comptes, je sais d'où vient chaque dépense.";
+
+/* Paso 2 (aprender a registrar). */
+"mascotabienvenida.paso.registrar" = "Chaque enregistrement m'aide à te montrer où va ton argent.";
+
+/* Paso 3 (presupuesto). */
+"mascotabienvenida.paso.presupuesto" = "Avec un budget, je te préviens avant que tu le dépasses.";
+
+/* Paso 4 (pagos fijos). */
+"mascotabienvenida.paso.pagos" = "Pour tes paiements fixes, je te le rappelle avant chaque échéance.";
+
+/* Paso 5 (grupos). Sin tomar partido. */
+"mascotabienvenida.paso.grupos" = "Dans un groupe, je note qui a payé quoi.";
+
+/* Paso 6 (a dónde va tu dinero). */
+"mascotabienvenida.paso.dineroVa" = "Ici, je te montre où va ton argent.";
+
+/* Paso 7 (Yala en la pantalla de inicio). */
+"mascotabienvenida.paso.inicio" = "Depuis ton écran d'accueil, tu enregistres sans ouvrir Yala.";
