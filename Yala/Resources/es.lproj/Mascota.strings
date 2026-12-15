@@ -1,0 +1,7 @@
+/* La mascota «Yala IA» (pieza 1 de la construcción, card YAL-447). Tabla propia. El nombre «Yala IA» no se traduce: es la marca de la función. */
+
+/* El nombre de la mascota y de la IA de Yala. No se traduce. */
+"mascota.nombre" = "Yala IA";
+
+/* Lo que lee VoiceOver en la chispa que marca lo que preparó la IA (un registro, un presupuesto, un borrador). */
+"mascota.chispa" = "Lo preparó Yala IA";

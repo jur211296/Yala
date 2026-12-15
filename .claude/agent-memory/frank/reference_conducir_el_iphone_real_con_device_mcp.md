@@ -98,3 +98,14 @@ Medido el 2026-12-01 (barrido antes de la build 15, Mini, iPhone 14 iOS 27.2.1):
   espera o toca por `ref`. Nunca escribir en la app que se abra: volver con `launch_app`.
 - **`wait_for` y `tap_text` fallan a menudo con «Text recognition failed»** cuando el texto no está en el árbol:
   `list_elements` con `since:` sirve de espera barata.
+
+Medido el 2026-12-15 (pieza 1 de la mascota, Max, iPhone 14 iOS 27.2.1 por USB):
+
+- **Device MCP gratis refleja UN aparato**: con el simulador reflejado, cualquier llamada al iPhone da «mirrors one device
+  at a time». Apaga el simulador (`simctl shutdown`) y `select_device` con el UDID del iPhone: pasa a reflejarlo sin
+  que Jürgen toque nada.
+- **`devicectl … process launch` necesita `--` antes de los argumentos de la app**: sin él, `-mascota-arnes` se lee
+  como banderas cortas de devicectl («Missing value for '-t'»). Y su `--console` trae los `print`, no los `NSLog`; para
+  una medida, mejor un texto en pantalla con id y leerlo con `list_elements` (leer el árbol sube la CPU esa lectura).
+- **Yala Dev en el iPhone de pruebas puede estar en la bienvenida, sin sesión**: una pantalla de depuración que se
+  presenta encima queda tapada. Una que sustituye a la raíz con un argumento de lanzamiento no depende del estado.

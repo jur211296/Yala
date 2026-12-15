@@ -13,6 +13,10 @@ import SwiftUI
 /// Cuando se renderiza dentro del recuadro de preview de `WidgetInfoSheet`
 /// (`Environment(\.isWidgetPreviewMode) == true`), el botón se oculta para
 /// evitar recursión visual de info-circles anidados.
+///
+/// Con la mascota «Yala IA» encendida (`muestraMascota(en: .ayuda)`), el círculo y el icono del globo llevan la Gota en
+/// reposo (pieza 1 de la mascota, `DesignSystem/Mascota/`); apagada, el «?» de siempre. La etiqueta de accesibilidad y
+/// el área táctil no cambian.
 struct InfoHintButton: View {
     let title: String
     let message: String
@@ -28,7 +32,7 @@ struct InfoHintButton: View {
                 DS.Haptic.light()
                 showTooltip.toggle()
             } label: {
-                WidgetHelpCircleLabel()
+                InfoAyudaEtiqueta()
             }
             .buttonStyle(.plain)
             .widgetHelpCircleAlignment()
@@ -38,7 +42,8 @@ struct InfoHintButton: View {
                     iconName: "info.circle.fill",
                     iconColor: theme.accent,
                     title: title,
-                    message: message
+                    message: message,
+                    conMascota: appPreferences.muestraMascota(en: .ayuda)
                 )
                 .presentationCompactAdaptation(.popover)
             }

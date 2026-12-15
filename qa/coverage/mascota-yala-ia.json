@@ -1,0 +1,16 @@
+{
+  "area": "mascota-yala-ia",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/Mascota/**",
+    "Yala/App/Views/Shared/InfoHintButton.swift",
+    "Yala/App/Views/Shared/HintPopoverContent.swift",
+    "Yala/Utils/L10n+Mascota.swift"
+  ],
+  "scenarioIDs": [
+    "2026-12-14-mascota-construir-componente-base"
+  ],
+  "classification": "agentic",
+  "coverage": "unit:YalaTests/Mascota/MascotaTests | 2026-12-15 (pieza 1 de la mascota, card YAL-447): los 18 estados se pintan quietos y en todo su ciclo y se distinguen entre sí; la pose quieta (Reducir movimiento) tiene la cara del gesto y nada fuera de sitio; MascotaGota.anima no anima con Reducir movimiento ni dentro de mascotaSinAnimar; la maestra apaga todos los sitios y cada interruptor por sitio solo el suyo (la IA no se apaga por sitio); las cuatro preferencias vienen encendidas, se guardan y «Vaciar datos» las devuelve a fábrica; en pantallas de uso nunca pasa de 64 pt y con texto de accesibilidad se esconde si no cabe; los textos en los 16 idiomas. device-qa: el (i) con la Gota (claro, oscuro, texto grande y apagada) en capturas de Yala Dev en el simulador, y el arnés (-mascota-arnes) medido en el iPhone 14; capturas y números en el ticket de la pieza 1.",
+  "owner": "",
+  "lastVerified": "2026-12-15"
+}
