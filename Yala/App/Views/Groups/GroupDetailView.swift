@@ -795,7 +795,9 @@ struct GroupDetailView: View {
                 onAddOpeningBalance: viewModel.canManageOpeningBalances
                     ? { viewModel.activeSheet = .newOpeningBalance } : nil,
                 hasExpenses: !viewModel.expenses.isEmpty,
-                hasSettlements: !viewModel.settlements.isEmpty
+                hasSettlements: !viewModel.settlements.isEmpty,
+                // Mascota Yala IA, punto 22: «Cuentas claras» una vez por saldo, con el nombre del grupo.
+                cuentasClarasGrupo: .init(id: group.cloudKitZoneID, nombre: group.name)
             )
 
         case .stats:

@@ -4,13 +4,16 @@
     "Yala/App/DesignSystem/Mascota/**",
     "Yala/App/Views/Shared/InfoHintButton.swift",
     "Yala/App/Views/Shared/HintPopoverContent.swift",
-    "Yala/Utils/L10n+Mascota.swift"
+    "Yala/Utils/L10n+Mascota.swift",
+    "Yala/App/Logic/MascotaGruposFrase.swift",
+    "Yala/Utils/L10n+MascotaGrupos.swift"
   ],
   "scenarioIDs": [
-    "2026-12-14-mascota-construir-componente-base"
+    "2026-12-14-mascota-construir-componente-base",
+    "2026-12-14-mascota-construir-grupos"
   ],
   "classification": "agentic",
-  "coverage": "unit:YalaTests/Mascota/MascotaTests | 2026-12-15 (pieza 1 de la mascota, card YAL-447): los 18 estados se pintan quietos y en todo su ciclo y se distinguen entre sí; la pose quieta (Reducir movimiento) tiene la cara del gesto y nada fuera de sitio; MascotaGota.anima no anima con Reducir movimiento ni dentro de mascotaSinAnimar; la maestra apaga todos los sitios y cada interruptor por sitio solo el suyo (la IA no se apaga por sitio); las cuatro preferencias vienen encendidas, se guardan y «Vaciar datos» las devuelve a fábrica; en pantallas de uso nunca pasa de 64 pt y con texto de accesibilidad se esconde si no cabe; los textos en los 16 idiomas. device-qa: el (i) con la Gota (claro, oscuro, texto grande y apagada) en capturas de Yala Dev en el simulador, y el arnés (-mascota-arnes) medido en el iPhone 14; capturas y números en el ticket de la pieza 1.",
+  "coverage": "unit:YalaTests/Mascota/MascotaTests | 2026-12-15 (pieza 1 de la mascota, card YAL-447): los 18 estados se pintan quietos y en todo su ciclo y se distinguen entre sí; la pose quieta (Reducir movimiento) tiene la cara del gesto y nada fuera de sitio; MascotaGota.anima no anima con Reducir movimiento ni dentro de mascotaSinAnimar; la maestra apaga todos los sitios y cada interruptor por sitio solo el suyo (la IA no se apaga por sitio); las cuatro preferencias vienen encendidas, se guardan y «Vaciar datos» las devuelve a fábrica; en pantallas de uso nunca pasa de 64 pt y con texto de accesibilidad se esconde si no cabe; los textos en los 16 idiomas. device-qa: el (i) con la Gota (claro, oscuro, texto grande y apagada) en capturas de Yala Dev en el simulador, y el arnés (-mascota-arnes) medido en el iPhone 14; capturas y números en el ticket de la pieza 1. || unit:YalaTests/MascotaGrupos/MascotaGruposFraseTests + ui:YalaUITests/MascotaGrupos/MascotaGruposCapturasUITests | 2026-12-15 (pieza 3, Grupos, card YAL-449): la frase del total de Compartido (te deben sin nombrar a una sola persona y sin montos; lo que debes con nombre y monto, varias divisas con «+», la suma a varias; tope de 3 frases con «Hay más saldos…», lo que debes siempre entra; se calla sin deudas; con «Ocultar montos» ninguna cifra), «Cuentas claras» una vez por saldo, las 11 claves en los 16 idiomas; en el simulador la Gota en la presentación de Grupos, en el grupo creado, en el total con deudas (y montos ocultos) y en el grupo saldado (primera visita sí, segunda no), claro y oscuro, y con la mascota apagada la pantalla de siempre.",
   "owner": "",
   "lastVerified": "2026-12-15"
 }

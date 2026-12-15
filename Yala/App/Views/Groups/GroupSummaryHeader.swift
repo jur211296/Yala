@@ -23,9 +23,14 @@ struct GroupSummaryHeader: View {
     let summary: GroupGlobalSummary
     /// Yala completo: la cifra grande con el neto en la moneda principal. `false` en solo grupos.
     var showsNetInMainCurrency = false
+    /// Mascota Yala IA, punto 21 (opción A de Jürgen, 14-dic): los grupos de la lista con tus deudas, para la frase que
+    /// dice quién debe en cada uno. Vacío: no hay frase.
+    var gruposMascota: [MascotaGruposFrase.Grupo] = []
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.yalaTheme) private var theme
+    @Environment(\.amountsHidden) private var amountsHidden
 
     private var mainCurrency: String { appPreferences.defaultCurrencyCode.rawValue }
 
@@ -58,6 +63,7 @@ struct GroupSummaryHeader: View {
                 }
                 bar(iOwe: iOwe, owedToMe: owedToMe)
                 sides(iOwe: iOwe, owedToMe: owedToMe)
+                mascotaFrase
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -172,6 +178,29 @@ struct GroupSummaryHeader: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: - Mascota Yala IA (punto 21)
+
+    /// La Gota quieta junto a la frase que cuenta quién debe en cada grupo, sin tomar partido. Se calla si nadie debe
+    /// nada en los grupos de la lista o si la mascota está apagada en Grupos. Sin cifras con «Ocultar montos».
+    @ViewBuilder
+    private var mascotaFrase: some View {
+        if appPreferences.muestraMascota(en: .grupos),
+           let frase = MascotaGruposFrase.frase(
+               grupos: gruposMascota,
+               montosOcultos: amountsHidden || appPreferences.panelAmountsHidden,
+               formato: { formatted($0, $1) }) {
+            HStack(alignment: .top, spacing: DS.Spacing.sm) {
+                MascotaGota(estado: .cuentaSinTomarPartido, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme))
+                Text(frase)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("groups_mascota_frase")
+            }
+        }
     }
 
     // MARK: - Datos

@@ -142,6 +142,21 @@ struct GroupsOnboardingView: View {
             GroupsOnboardingDemo()
                 .frame(maxHeight: 280)
 
+            // Mascota Yala IA, punto 19: entre la ilustración y el título, con lo que hace en Grupos.
+            if appPreferences.muestraMascota(en: .grupos) {
+                VStack(spacing: DS.Spacing.xs) {
+                    MascotaGota(estado: .cuentaSinTomarPartido, lado: MascotaLado.mediano,
+                                paleta: MascotaPaleta(tema: theme), animada: true)
+                    Text(MascotaGruposText.empezar)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.thSecondaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("groups_onboarding_mascota")
+                }
+                .padding(.horizontal, DS.Spacing.md)
+            }
+
             VStack(spacing: DS.Spacing.sm) {
                 Text(L10n.Groups.Onboarding.step1Title)
                     .font(DS.Typography.largeTitle)

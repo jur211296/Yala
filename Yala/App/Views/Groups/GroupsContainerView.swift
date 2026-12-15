@@ -185,7 +185,11 @@ struct GroupsContainerView: View {
                                         summary: summary,
                                         // El neto en tu moneda principal solo en Yala completo: en solo grupos no se
                                         // elige moneda principal.
-                                        showsNetInMainCurrency: !sessionState.isGroupsFocusedShell)
+                                        showsNetInMainCurrency: !sessionState.isGroupsFocusedShell,
+                                        // Mascota Yala IA, punto 21: quién debe en cada grupo de la lista.
+                                        gruposMascota: viewModel.listedActiveGroups.map {
+                                            MascotaGruposFrase.Grupo(nombre: $0.name, deudas: viewModel.currentUserDebts(for: $0))
+                                        })
                                     // L19-9: lo que se debe en los archivados, bajo el total, para que archivar no
                                     // parezca saldar.
                                     if let archived = viewModel.archivedSummary {

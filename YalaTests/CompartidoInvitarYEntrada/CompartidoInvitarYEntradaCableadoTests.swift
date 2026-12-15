@@ -81,7 +81,9 @@ struct CompartidoInvitarYEntradaCableadoTests {
     @Test func createdSheet_ofAPerson_usesItsOwnTexts() throws {
         let sheet = try code("Yala/App/Views/Groups/GroupCreatedInviteSheet.swift")
         #expect(sheet.contains("group.isPerson ? L10n.Compartido.addedTitle(group.name) : L10n.UXL12.createdTitle(group.name)"))
-        #expect(sheet.contains("group.isPerson ? L10n.Compartido.addedMessage(group.name) : L10n.UXL12.createdMessage"))
+        // Desde el 2026-12-15 (mascota Yala IA en Grupos, punto 20) un grupo con la mascota encendida dice su frase.
+        #expect(sheet.contains("group.isPerson ? L10n.Compartido.addedMessage(group.name) : showsMascota ? MascotaGruposText.invitar : L10n.UXL12.createdMessage"))
+        #expect(sheet.contains("!group.isPerson && appPreferences.muestraMascota(en: .grupos)"))
         #expect(sheet.contains("L10n.Compartido.shareMessage(inviter: name)"))
     }
 

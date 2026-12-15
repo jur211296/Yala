@@ -58,6 +58,14 @@ struct GroupBalancesView: View {
     /// Compartido · detalle de persona (lote 2): la cifra con el filtro de grupo en el sitio de la del grupo, y siempre a
     /// la vista (sin ella no se podría cambiar de filtro con todo a mano). `nil` en el detalle de grupo.
     var header: AnyView?
+    /// Mascota Yala IA, punto 22: el grupo cuyos saldos se ven, para decir «Cuentas claras» una vez por saldo. `nil`
+    /// (detalle de persona de Compartido): no se dice.
+    var cuentasClarasGrupo: CuentasClarasGrupo?
+
+    struct CuentasClarasGrupo: Equatable {
+        let id: String
+        let nombre: String
+    }
 
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 32 // A11Y-DT: @ScaledMetric
     @ScaledMetric(relativeTo: .body) private var largeAvatarSize: CGFloat = 40 // A11Y-DT: @ScaledMetric
@@ -76,6 +84,9 @@ struct GroupBalancesView: View {
     /// Opción B: un «Sí, lo recibí» cuyo pago ya no cabe en la deuda espera aquí la respuesta del aviso.
     @State private var settlementToConfirmOver: SplitSettlement?
     @State private var showConfirmOver = false
+    /// La huella del saldo para la que se dijo «Cuentas claras» en esta visita: sigue a la vista mientras se está aquí,
+    /// aunque ya conste como dicha.
+    @State private var cuentasClarasDichaEnEstaVisita: String?
 
     private var showsMenosPagosNote: Bool {
         GroupMenosPagosNoteLogic.showsNote(
@@ -117,13 +128,20 @@ struct GroupBalancesView: View {
         if header == nil && balances.isEmpty && debts.isEmpty && pending.isEmpty {
             let isNew = GroupBalancesPresentationLogic.emptyState(
                 hasExpenses: hasExpenses, hasSettlements: hasSettlements) == .noEntries
-            YalaEmptyState(
-                icon: isNew ? "receipt" : "checkmark.circle",
-                title: isNew ? L10n.Groups.Expense.noExpenses : L10n.Groups.Balance.noDebts,
-                actionTitle: onAddOpeningBalance == nil ? nil : L10n.Groups.OpeningBalance.addButton,
-                action: onAddOpeningBalance,
-                actionAccessibilityIdentifier: "balances_opening_balance_add"
-            )
+            VStack(spacing: DS.Spacing.lg) {
+                YalaEmptyState(
+                    icon: isNew ? "receipt" : "checkmark.circle",
+                    title: isNew ? L10n.Groups.Expense.noExpenses : L10n.Groups.Balance.noDebts,
+                    actionTitle: onAddOpeningBalance == nil ? nil : L10n.Groups.OpeningBalance.addButton,
+                    action: onAddOpeningBalance,
+                    actionAccessibilityIdentifier: "balances_opening_balance_add"
+                )
+                // Mascota Yala IA, punto 22: con movimientos y nadie debiendo, el grupo quedó en cero.
+                if !isNew {
+                    cuentasClarasLine
+                        .padding(.horizontal, DS.Spacing.lg)
+                }
+            }
         } else {
             ScrollView {
                 VStack(spacing: DS.Spacing.xxl) {
@@ -140,6 +158,11 @@ struct GroupBalancesView: View {
                        let summary = GroupBalancesPresentationLogic.summary(
                         debts: debts, currentUserMemberID: currentUserMemberID) {
                         summaryCard(summary)
+                    }
+
+                    // Mascota Yala IA, punto 22: bajo «En este grupo nadie debe nada».
+                    if header == nil, debts.isEmpty, pending.isEmpty, hasExpenses || hasSettlements {
+                        cuentasClarasLine
                     }
 
                     if !debts.isEmpty {
@@ -332,6 +355,38 @@ struct GroupBalancesView: View {
             isEstimate: debtsWereConverted,
             crossDebts: GroupBalancesPresentationLogic.crossDebts(debts: debts, currentUserMemberID: currentUserMemberID)
         )
+    }
+
+    // MARK: - Mascota Yala IA · punto 22, cuentas claras
+
+    /// La huella del saldo en cero: los pagos del grupo (`MascotaGruposFrase.huella`).
+    private var cuentasClarasHuella: String {
+        MascotaGruposFrase.huella(pagos: settlements.map(\.id))
+    }
+
+    /// «Nadie debe nada en Viaje a Cusco. Si alguien suma un gasto, te aviso.», con la Gota en «cuentas claras», una sola
+    /// vez por saldo. Se apunta como dicha al aparecer; mientras dura la visita sigue a la vista. Apagada en Grupos, ni
+    /// sale ni se apunta.
+    @ViewBuilder
+    private var cuentasClarasLine: some View {
+        let huella = cuentasClarasHuella
+        if let grupo = cuentasClarasGrupo, appPreferences.muestraMascota(en: .grupos),
+           cuentasClarasDichaEnEstaVisita == huella
+            || MascotaGruposFrase.tocaDecir(grupoID: grupo.id, huella: huella) {
+            HStack(alignment: .center, spacing: DS.Spacing.sm) {
+                MascotaGota(estado: .cuentasClaras, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme))
+                Text(MascotaGruposText.cuentasClaras(grupo: grupo.nombre))
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("group_balances_cuentas_claras")
+            }
+            .onAppear {
+                cuentasClarasDichaEnEstaVisita = huella
+                MascotaGruposFrase.marcarDicha(grupoID: grupo.id, huella: huella)
+            }
+        }
     }
 
     // MARK: - L13-1 · Para quedar a mano
