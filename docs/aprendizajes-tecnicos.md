@@ -16,9 +16,9 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (48 entradas)
+## Índice (49 entradas)
 
-> **No hace falta leer este fichero entero** — son 231 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 232 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `—` [Sync de Grupos (CKSyncEngine) NO debe arrancar/`save()` sobre el `mainContext` compartido antes](#sync-de-grupos-cksyncengine-no-debe-arrancarsave-sobre-el-maincontext-compartido-antes)
@@ -40,6 +40,7 @@
 - `—` [`accessibilityIdentifier` NO se propaga dentro de un `.alert` de SwiftUI: el botón existe en pantall](#accessibilityidentifier-no-se-propaga-dentro-de-un-alert-de-swiftui-el-botn-existe-en-pantalla-y-el-id-llega-vaco-al-rbol)
 - `—` [`xcodebuild test` REINSTALA la app del simulador: el QA que corres después del gate no mira tu](#xcodebuild-test-reinstala-la-app-del-simulador-el-qa-que-corres-despus-del-gate-no-mira-tu)
 - `—` [El árbol de accesibilidad del simulador se degrada tras muchos ciclos launch/stop y solo lo cura](#el-rbol-de-accesibilidad-del-simulador-se-degrada-tras-muchos-ciclos-launchstop-y-solo-lo-cura)
+- `2026-12-15` [Una extensión de vista de avisos que no enlaza `UserNotificationsUI` a mano se abre como un recuadro](#una-extensin-de-vista-de-avisos-que-no-enlaza-usernotificationsui-a-mano-se-abre-como-un-recuadro-vaco-2026-12-15)
 - `2026-11-29` [Vídeo: contar fotogramas de `simctl io recordVideo` cuenta el parpadeo del cursor (2026-11-29)](#vdeo-contar-fotogramas-de-simctl-io-recordvideo-cuenta-el-parpadeo-del-cursor-2026-11-29)
 - `2026-11-28` [El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pi](#el-ndice-de-analytics-engine-es-la-clave-de-muestreo-con-la-instalacin-como-ndice-una-rfaga-pierde-eventos-2026-11-28)
 - `2026-11-26` [iPhone: `devicectl device process launch` se come los argumentos de la app que empiezan por `-` (202](#iphone-devicectl-device-process-launch-se-come-los-argumentos-de-la-app-que-empiezan-por---2026-11-26)
@@ -897,3 +898,19 @@ le vas a hacer, no en la cardinalidad: si vas a preguntar «¿qué hizo esta ins
 propio índice. `ai/usage.ts` (`indexes [task]`) y `serverCanary.ts`/`serverEvent.ts` (`indexes ["gateway"]`) solo se leen
 como sumas ponderadas; si un día se leen fila a fila, tienen el mismo problema. Y **una hipótesis sobre por qué falta una
 fila en AE se comprueba mirando `_sample_interval` de las vecinas** antes de buscar en el cliente.
+
+## Extensiones de la app
+
+### Una extensión de vista de avisos que no enlaza `UserNotificationsUI` a mano se abre como un recuadro vacío (2026-12-15)
+
+**Qué se veía.** Al mantener presionado el aviso del pago automático, un recuadro negro sobre los botones. La build, las
+pruebas y la vitrina de la vista dentro de la app salían verdes.
+
+**La causa.** `import UserNotificationsUI` solo sugiere el enlace, y el enlazador descarta la biblioteca si el código no usa
+ningún símbolo suyo: adoptar `UNNotificationContentExtension` no usa ninguno. En ejecución falta la clase
+`_UNNotificationContentExtensionVendorContext` y el proceso muere en
+`+[EXConcreteExtensionContextVendor _extensionContextClass]`, antes de `viewDidLoad`.
+
+**Para no repetirlo.** Un target de extensión creado editando el `pbxproj` (sin la plantilla de Xcode) lleva su biblioteca en
+la fase Frameworks, y se comprueba con `otool -L` sobre el `.appex` (en Debug, sobre `*.debug.dylib`). Y una extensión no está
+probada hasta que iOS la abre una vez: aquí basta `simctl push` con la categoría y `axe touch --down --up --delay 1.5`.

@@ -107,6 +107,21 @@ nonisolated struct Avisos24AprobarFicha: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - Lo que enseña la vista ampliada
+
+/// La vista ampliada siempre tiene algo que enseñar: la ficha si llegó entera, y si no el texto del propio aviso
+/// (comercio, monto y cuenta). iOS esconde su texto cuando hay vista propia, así que quedarse en blanco deja un recuadro
+/// vacío.
+nonisolated enum Avisos24AprobarContenido: Equatable, Sendable {
+    case ficha(Avisos24AprobarFicha)
+    case texto(titulo: String, cuerpo: String)
+
+    static func de(userInfo: [AnyHashable: Any], titulo: String, cuerpo: String) -> Avisos24AprobarContenido {
+        if let ficha = Avisos24AprobarFicha.de(userInfo: userInfo), !ficha.monto.isEmpty { return .ficha(ficha) }
+        return .texto(titulo: titulo.isEmpty && cuerpo.isEmpty ? "Yala" : titulo, cuerpo: cuerpo)
+    }
+}
+
 // MARK: - Lo que la persona decide en la vista
 
 nonisolated struct Avisos24AprobarDecision: Codable, Equatable, Identifiable, Sendable {
