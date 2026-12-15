@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "Queres que te avise quando importar?";
+"mascotaAvisos.permiso.cuerpo" = "Aviso-te quando um orçamento estiver perto do limite ou entrar uma despesa do banco. Nada de publicidade.";
+"mascotaAvisos.permiso.ahoraNo" = "Agora não";
+"mascotaAvisos.permiso.activar" = "Ativar avisos";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "Leio os e-mails do teu banco e deixo cada despesa na Caixa de Entrada. Não movimento dinheiro nem guardo as tuas palavras-passe.";
+"mascotaAvisos.cabecera.avisos" = "Leio as notificações de pagamento que o teu iPhone me passa e deixo cada despesa na Caixa de Entrada. O texto não sai do teu iPhone.";
+"mascotaAvisos.cabecera.applePay" = "Quando pagas com Apple Pay, deixo o montante e a loja na Caixa de Entrada. Não movimento dinheiro nem pago nada por ti.";
+"mascotaAvisos.cabecera.ia" = "O teu assistente pode ler as tuas contas e registos, e deixar na Caixa de Entrada o que lhe pedires para anotar. Não pode apagar nem alterar nada.";
+"mascotaAvisos.cabecera.siri" = "Diz à Siri quanto e em quê, e eu anoto. Só anoto o que tu ditares.";
+"mascotaAvisos.cabecera.faceID" = "Mostro-te como exigir o Face ID para abrir o Yala. É o bloqueio do teu iPhone: não vejo nem guardo a tua cara.";
+"mascotaAvisos.cabecera.registrar" = "Mostro-te como anotar uma despesa em segundos. Só fica guardado o que confirmares.";
+"mascotaAvisos.cabecera.cuentas" = "Mostro-te como criar as tuas contas e ver o saldo. Não me ligo ao teu banco nem movimento dinheiro.";
+"mascotaAvisos.cabecera.bandeja" = "Mostro-te como rever o que chega à Caixa de Entrada. Nada fica guardado sem a tua aprovação.";
+"mascotaAvisos.cabecera.grupos" = "Mostro-te como anotar quem pagou e como se divide. Não cobro nem movimento dinheiro entre vocês.";
+"mascotaAvisos.cabecera.presupuestos" = "Mostro-te como pôr um limite numa categoria. Aviso-te, mas não bloqueio nenhuma despesa.";
+"mascotaAvisos.cabecera.pagos" = "Mostro-te como anotar uma só vez um pagamento que se repete. Não o pago por ti: só te lembro.";
+"mascotaAvisos.cabecera.inicio" = "Mostro-te como pôr o Yala no teu ecrã principal. Um widget não altera nada nos teus dados.";
+"mascotaAvisos.cabecera.graficas" = "Mostro-te como ler os teus gráficos. Só uso o que já registaste.";
+"mascotaAvisos.cabecera.panel" = "Mostro-te como escolher o que vês ao abrir o Yala. Ocultar algo não o apaga.";
+"mascotaAvisos.cabecera.categorias" = "Mostro-te como organizar as tuas despesas com categorias e etiquetas. Mudar uma não apaga os teus registos.";
+"mascotaAvisos.cabecera.favoritos" = "Mostro-te como guardar o que repetes para o anotar com um toque. Nada é anotado sozinho.";
+"mascotaAvisos.cabecera.compartir" = "Partilha uma foto ou um recibo com o Yala e deixo a despesa na Caixa de Entrada. Nada fica guardado sem a tua aprovação.";

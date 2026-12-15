@@ -61,8 +61,14 @@ struct Tutorial24GuiaView: View {
                 alTenerProblemas: { muestraProblemas = true })
         } else {
             ScrollView {
-                Tutorial24PasoView(paso: pasos[progreso.actual], alTenerProblemas: { muestraProblemas = true })
-                    .id(pasos[progreso.actual].id)
+                VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                    // La cabecera de Yala IA (pieza 4 de la mascota): una vez, arriba del primer paso.
+                    if progreso.esPrimero, let tema = MascotaCabeceraTema.de(tutorial: tutorial) {
+                        MascotaCabeceraTutorial(tema: tema)
+                    }
+                    Tutorial24PasoView(paso: pasos[progreso.actual], alTenerProblemas: { muestraProblemas = true })
+                        .id(pasos[progreso.actual].id)
+                }
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.vertical, DS.Spacing.lg)
                     .frame(maxWidth: DS.Adaptive.readableWidth)

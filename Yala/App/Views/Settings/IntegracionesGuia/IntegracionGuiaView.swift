@@ -91,10 +91,16 @@ struct IntegracionGuiaView: View {
                 alTenerProblemas: { muestraProblemas = true })
         } else {
             ScrollView {
-                IntegracionGuiaPasoView(
-                    guia: guia, paso: paso, eleccion: $eleccion, sistema: sistema, correo: correo,
-                    alTenerProblemas: { muestraProblemas = true })
-                    .id(paso.id)
+                VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                    // La cabecera de Yala IA (pieza 4 de la mascota): una vez, arriba del primer paso.
+                    if progreso.esPrimero {
+                        MascotaCabeceraTutorial(tema: MascotaCabeceraTema.de(guia: guia))
+                    }
+                    IntegracionGuiaPasoView(
+                        guia: guia, paso: paso, eleccion: $eleccion, sistema: sistema, correo: correo,
+                        alTenerProblemas: { muestraProblemas = true })
+                        .id(paso.id)
+                }
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.vertical, DS.Spacing.lg)
                     .frame(maxWidth: DS.Adaptive.readableWidth)

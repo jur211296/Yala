@@ -1,0 +1,27 @@
+/* La mascota «Yala IA» en los avisos y los tutoriales (pieza 4 de la construcción, card YAL-450). Tabla propia. «Yala IA» no se traduce. */
+
+/* La hoja de Yala IA antes del permiso de avisos de iOS. Dos botones uno al lado del otro: «Ahora no» y «Activar avisos». */
+"mascotaAvisos.permiso.titulo" = "Ti avviso quando conta?";
+"mascotaAvisos.permiso.cuerpo" = "Ti avviso quando un budget si avvicina al limite o arriva una spesa dalla banca. Niente pubblicità.";
+"mascotaAvisos.permiso.ahoraNo" = "Non ora";
+"mascotaAvisos.permiso.activar" = "Attiva gli avvisi";
+
+/* La línea de Yala IA arriba de cada tutorial: qué hace Yala y qué no hace. Habla Yala IA en primera persona. */
+"mascotaAvisos.cabecera.correos" = "Leggo le email della tua banca e lascio ogni spesa nella tua Posta in arrivo. Non sposto denaro e non conservo le tue password.";
+"mascotaAvisos.cabecera.avisos" = "Leggo le notifiche di pagamento che il tuo iPhone mi passa e lascio ogni spesa nella tua Posta in arrivo. Il testo non esce dal tuo iPhone.";
+"mascotaAvisos.cabecera.applePay" = "Quando paghi con Apple Pay, lascio l’importo e il negozio nella tua Posta in arrivo. Non sposto denaro e non pago nulla per te.";
+"mascotaAvisos.cabecera.ia" = "Il tuo assistente può leggere i tuoi conti e movimenti, e lasciare nella Posta in arrivo ciò che gli chiedi di annotare. Non può eliminare né modificare nulla.";
+"mascotaAvisos.cabecera.siri" = "Di’ a Siri quanto e per cosa, e lo annoto io. Annoto solo quello che gli detti.";
+"mascotaAvisos.cabecera.faceID" = "Ti mostro come richiedere Face ID per aprire Yala. È il blocco del tuo iPhone: non vedo e non conservo il tuo volto.";
+"mascotaAvisos.cabecera.registrar" = "Ti mostro come annotare una spesa in pochi secondi. Si salva solo ciò che confermi.";
+"mascotaAvisos.cabecera.cuentas" = "Ti mostro come creare i tuoi conti e vederne il saldo. Non mi collego alla tua banca e non sposto denaro.";
+"mascotaAvisos.cabecera.bandeja" = "Ti mostro come controllare ciò che arriva nella Posta in arrivo. Niente si salva senza la tua approvazione.";
+"mascotaAvisos.cabecera.grupos" = "Ti mostro come annotare chi ha pagato e come si divide. Non incasso e non sposto denaro tra di voi.";
+"mascotaAvisos.cabecera.presupuestos" = "Ti mostro come mettere un limite a una categoria. Ti avviso, ma non blocco nessuna spesa.";
+"mascotaAvisos.cabecera.pagos" = "Ti mostro come annotare una sola volta un pagamento che si ripete. Non lo pago per te: te lo ricordo e basta.";
+"mascotaAvisos.cabecera.inicio" = "Ti mostro come mettere Yala nella schermata Home. Un widget non cambia nulla dei tuoi dati.";
+"mascotaAvisos.cabecera.graficas" = "Ti mostro come leggere i tuoi grafici. Uso solo ciò che hai già registrato.";
+"mascotaAvisos.cabecera.panel" = "Ti mostro come scegliere cosa vedi quando apri Yala. Nascondere qualcosa non lo elimina.";
+"mascotaAvisos.cabecera.categorias" = "Ti mostro come ordinare le tue spese con categorie ed etichette. Cambiarne una non elimina i tuoi movimenti.";
+"mascotaAvisos.cabecera.favoritos" = "Ti mostro come salvare ciò che ripeti per annotarlo con un tocco. Niente si annota da solo.";
+"mascotaAvisos.cabecera.compartir" = "Condividi una foto o uno scontrino con Yala e lascio la spesa nella tua Posta in arrivo. Niente si salva senza la tua approvazione.";

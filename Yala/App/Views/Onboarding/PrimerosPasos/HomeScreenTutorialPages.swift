@@ -425,6 +425,8 @@ struct HomeScreenMethodPage: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                    // La cabecera de Yala IA (pieza 4 de la mascota): una vez, arriba del mini tutorial.
+                    MascotaCabeceraTutorial(tema: MascotaCabeceraTema.de(metodo: method))
                     HomeScreenMethodTile(method: method)
                     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                         Text(title)
