@@ -134,8 +134,8 @@ struct SetupCompleteTrialOfferSheet: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             // Cabecera corta (opción A): 4 pt entre piezas, para que en el SE quepan la tarjeta y los dos planes.
             VStack(spacing: DS.Spacing.xs) {
-                YalaSpark(size: .large, animated: false, solid: true)
-                    .accessibilityHidden(true)
+                // Punto 17 de la mascota (card YAL-453): Yala IA en el sitio de la estrella.
+                MascotaProEstrella()
                 Text(title)
                     .font(DS.Typography.title)
                     .multilineTextAlignment(.center)
@@ -148,6 +148,9 @@ struct SetupCompleteTrialOfferSheet: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("setup_offer_subtitle")
+                MascotaProAvisoLinea(
+                    cobro: selectedOffer?.trialDays != nil ? selectedOffer?.firstChargeDate : nil,
+                    puedeAvisar: canRemind, alignment: .center)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, DS.Spacing.xs)

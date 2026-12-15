@@ -1,0 +1,16 @@
+/* Yala IA en presupuestos, estadísticas, hitos y Yala Pro (pieza 7 de la mascota, card YAL-453). */
+
+"mascotapresupuestos.paraTi.propuesta" = "建议为%2$@设定每月%1$@。";
+"mascotapresupuestos.paraTi.propuesta.sinMonto" = "我有一个关于%@的建议。";
+"mascotapresupuestos.aviso.pasado" = "%1$@超出了%2$@。";
+"mascotapresupuestos.aviso.pasado.sinMonto" = "%@超出了计划。";
+"mascotapresupuestos.aviso.cerca" = "%1$@已用到计划的%2$@。";
+"mascotapresupuestos.aviso.cerca.sinMonto" = "%@接近计划了。";
+"mascotapresupuestos.aviso.pregunta.semana" = "本周要调整，还是保持不变？";
+"mascotapresupuestos.aviso.pregunta.mes" = "本月要调整，还是保持不变？";
+"mascotapresupuestos.aviso.pregunta.anio" = "今年要调整，还是保持不变？";
+"mascotapresupuestos.aviso.ajustar" = "调整";
+"mascotapresupuestos.aviso.dejar" = "保持不变";
+"mascotapresupuestos.hito.mensaje50" = "借助 AI 摘要，你能发现支出规律。";
+"mascotapresupuestos.hito.mensaje100" = "升级 Yala Pro，解锁完整体验。";
+"mascotapresupuestos.pro.aviso" = "试用结束前 2 天我会提醒你。";

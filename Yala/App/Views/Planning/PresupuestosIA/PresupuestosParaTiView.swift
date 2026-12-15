@@ -10,28 +10,48 @@
 import SwiftUI
 import SwiftData
 
-/// La entrada en la lista de presupuestos.
+/// La entrada en la lista de presupuestos. Con Yala IA (punto 11 de la mascota, card YAL-453): a todo el ancho, con el
+/// radio de las tarjetas de presupuesto y la Gota a la izquierda. Con Pro dice la primera propuesta («Te propongo S/ 900
+/// al mes para Comidas.»); sin Pro o sin propuesta, el texto de siempre. Apagada la mascota, la chispa de siempre.
 struct PresupuestosParaTiEntrada: View {
     let onTap: () -> Void
     /// Solo XCUITest: la semilla sembró algo y la lista tiene que recargar.
     var onSembrado: () -> Void = {}
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.yalaTheme) private var theme
+    @Environment(AppPreferences.self) private var appPreferences
+    @Environment(SessionState.self) private var sessionState
+
+    @State private var propuesta: CandidataPresupuesto?
+
+    private var conMascota: Bool { appPreferences.muestraMascota(en: .presupuestosHitos) }
+
+    private var subtitulo: String {
+        guard conMascota, let propuesta else { return PresupuestosIAAvisosText.ParaTi.entrada }
+        return MascotaParaTiPropuesta.frase(propuesta, montosOcultos: appPreferences.panelAmountsHidden)
+    }
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: DS.Spacing.md) {
-                Image(systemName: "sparkles")
-                    .font(DS.Typography.body)
-                    .foregroundStyle(.thAccentText)
-                    .accessibilityHidden(true)
+                if conMascota {
+                    MascotaGota(estado: .propone, lado: 36, paleta: MascotaPaleta(tema: theme))
+                } else {
+                    Image(systemName: "sparkles")
+                        .font(DS.Typography.body)
+                        .foregroundStyle(.thAccentText)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text(PresupuestosIAAvisosText.ParaTi.titulo)
                         .font(DS.Typography.subheadlineEmphasized)
                         .foregroundStyle(.primary)
-                    Text(PresupuestosIAAvisosText.ParaTi.entrada)
+                    Text(subtitulo)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("presupuestosIA_paraTi_entrada_texto")
                 }
                 Spacer(minLength: DS.Spacing.sm)
                 Image(systemName: "chevron.right")
@@ -44,8 +64,9 @@ struct PresupuestosParaTiEntrada: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .solidCard()
-        .padding(.horizontal, DS.Spacing.lg)
+        // Con la mascota, el ancho y el radio de las tarjetas de presupuesto (`BudgetRowView`); sin ella, como era.
+        .solidCard(radius: conMascota ? DS.Radius.md : DS.Card.radius)
+        .padding(.horizontal, conMascota ? 0 : DS.Spacing.lg)
         .accessibilityIdentifier("presupuestosIA_paraTi_entrada")
         .onAppear {
             #if DEBUG
@@ -55,6 +76,56 @@ struct PresupuestosParaTiEntrada: View {
             }
             #endif
         }
+        .task(id: sessionState.dataVersion) { await buscarPropuesta() }
+    }
+
+    /// La primera propuesta local, solo con Pro y la mascota encendida (sin Pro el asistente pide Pro: no se le promete
+    /// lo que no abre). Un cuadro después de pintar y guardada por `dataVersion`: lee meses de movimientos.
+    private func buscarPropuesta() async {
+        guard conMascota, FeatureGateService.shared.canAccess(.budgetSuggestionsAI) else {
+            propuesta = nil
+            return
+        }
+        if let guardada = MascotaParaTiPropuesta.guardada(dataVersion: sessionState.dataVersion) {
+            propuesta = guardada.propuesta
+            return
+        }
+        await Task.yield()
+        guard !Task.isCancelled, let lectura = PresupuestosIADatos.leer(context: modelContext) else { return }
+        let r = PresupuestosIADatos.paraTi(lectura, moneda: appPreferences.defaultCurrencyCode.rawValue, enLaNube: false,
+                                          incluirGrupos: appPreferences.includeGroupTransactionsInStats)
+        let primera = MascotaParaTiPropuesta.primera(r.lista)
+        MascotaParaTiPropuesta.guardar(primera, dataVersion: sessionState.dataVersion)
+        propuesta = primera
+    }
+}
+
+/// La frase de la propuesta del banner y su memoria por versión de datos (punto 11).
+enum MascotaParaTiPropuesta {
+    struct Guardada { var dataVersion: Int; var propuesta: CandidataPresupuesto? }
+    @MainActor private static var memoria: Guardada?
+
+    /// La primera candidata: un presupuesto nuevo antes que un ajuste (la maqueta propone uno nuevo).
+    static func primera(_ lista: Result<[CandidataPresupuesto], PresupuestosParaTiVacio>) -> CandidataPresupuesto? {
+        guard case .success(let candidatas) = lista else { return nil }
+        return candidatas.first { $0.clase == .nuevo } ?? candidatas.first
+    }
+
+    /// «Te propongo S/ 900.00 al mes para Comidas.»; con «Ocultar montos», «Tengo una propuesta para Comidas.».
+    static func frase(_ c: CandidataPresupuesto, montosOcultos: Bool) -> String {
+        montosOcultos
+            ? MascotaPresupuestosText.ParaTi.propuestaSinMonto(nombre: c.nombre)
+            : MascotaPresupuestosText.ParaTi.propuesta(monto: PresupuestosIAAvisosText.monto(c.monto, c.currencyCode),
+                                                       nombre: c.nombre)
+    }
+
+    @MainActor static func guardada(dataVersion: Int) -> Guardada? {
+        guard let memoria, memoria.dataVersion == dataVersion else { return nil }
+        return memoria
+    }
+
+    @MainActor static func guardar(_ c: CandidataPresupuesto?, dataVersion: Int) {
+        memoria = Guardada(dataVersion: dataVersion, propuesta: c)
     }
 }
 
