@@ -237,10 +237,10 @@ struct DestructiveScopeLogicTests {
     /// filas (y con el espejo, su iCloud). Solo una sesión PRIVADA habla por ese Apple ID: desde la nube o
     /// solo grupos, vaciaba el iPad privado del dueño de un móvil prestado.
     @Test func wipeSignal_onlyFromAPrivateSession() {
-        #expect(DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: true, storageMode: .icloud))
-        #expect(!DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: true, storageMode: .cloud))
-        #expect(!DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: false, storageMode: .icloud))
-        #expect(!DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: false, storageMode: .cloud))
+        #expect(DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: true, storageMode: .icloud, personalMountAttachesMirror: false))
+        #expect(!DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: true, storageMode: .cloud, personalMountAttachesMirror: false))
+        #expect(!DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: false, storageMode: .icloud, personalMountAttachesMirror: false))
+        #expect(!DestructiveScopeLogic.wipeSignalsAppleIDDevices(confirmedPrivateSession: false, storageMode: .cloud, personalMountAttachesMirror: false))
     }
 
     /// El otro extremo del mismo canal (ticket `remote-wipe-signal-honored-by-any-session`). El paso 9
@@ -249,16 +249,16 @@ struct DestructiveScopeLogicTests {
     @Test func wipeSignal_onlyObeyedByAPrivateSession() {
         // C · D — sesión privada, el store personal espeja a iCloud: sus datos SON los del Apple ID.
         #expect(DestructiveScopeLogic.wipeSignalObeyedByThisSession(
-            confirmedPrivateSession: true, storageMode: .icloud))
+            confirmedPrivateSession: true, storageMode: .icloud, personalMountAttachesMirror: false))
         // E — nube completa: obedecer subiría los borrados a SU cuenta.
         #expect(!DestructiveScopeLogic.wipeSignalObeyedByThisSession(
-            confirmedPrivateSession: true, storageMode: .cloud))
+            confirmedPrivateSession: true, storageMode: .cloud, personalMountAttachesMirror: false))
         // F — solo grupos (el móvil prestado): obedecer borra el perfil de quien lo está usando.
         #expect(!DestructiveScopeLogic.wipeSignalObeyedByThisSession(
-            confirmedPrivateSession: false, storageMode: .icloud))
+            confirmedPrivateSession: false, storageMode: .icloud, personalMountAttachesMirror: false))
         // Marca apagada Y cuenta en la nube: las dos razones a la vez, por si una tapara a la otra.
         #expect(!DestructiveScopeLogic.wipeSignalObeyedByThisSession(
-            confirmedPrivateSession: false, storageMode: .cloud))
+            confirmedPrivateSession: false, storageMode: .cloud, personalMountAttachesMirror: false))
     }
 
     /// **Que el receptor DELEGUE en el emisor es el mecanismo, no un detalle de estilo**, y las ocho
@@ -281,7 +281,7 @@ struct DestructiveScopeLogicTests {
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
 
         #expect(codigo.contains(
-            "wipeSignalsAppleIDDevices(confirmedPrivateSession: confirmedPrivateSession, storageMode: storageMode)"), """
+            "wipeSignalsAppleIDDevices(confirmedPrivateSession: confirmedPrivateSession, storageMode: storageMode, personalMountAttachesMirror: personalMountAttachesMirror)"), """
             `wipeSignalObeyedByThisSession` dejó de delegar en `wipeSignalsAppleIDDevices`. Si copiaste
             el cuerpo, deshazlo: son las dos mitades del mismo canal —¿los datos de este dispositivo son
             los del Apple ID?— y dos cuerpos iguales que «siempre van juntos» divergen en el commit
@@ -289,7 +289,7 @@ struct DestructiveScopeLogicTests {
             """)
 
         // Control: el predicado compartido sigue teniendo UN solo cuerpo en el fichero.
-        #expect(codigo.components(separatedBy: "confirmedPrivateSession && storageMode == .icloud").count - 1 == 1,
+        #expect(codigo.components(separatedBy: "confirmedPrivateSession && (storageMode == .icloud || personalMountAttachesMirror)").count - 1 == 1,
                 "el predicado de la señal de vaciado dejó de tener un cuerpo único")
     }
 

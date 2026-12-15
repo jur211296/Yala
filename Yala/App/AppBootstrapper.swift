@@ -1934,6 +1934,9 @@ final class AppBootstrapper {
     /// Bandeja). El sello de «desde cuándo» se pone aquí, en el arranque, y no en la primera sincronización.
     private func observeTransactionsImportedFromSync() {
         _ = GroupBridgeRaceCleaner.leftoverAutoSince()
+        // La de las liquidaciones también en el arranque (2026-12-14): la convergencia del arranque puede re-puentear una
+        // liquidación antes del primer import, y esa repetición tiene que contar como nueva.
+        _ = GroupBridgeRaceCleaner.settlementLeftoverAutoSince()
         NotificationCenter.default.addObserver(
             forName: .transactionsImportedFromSync,
             object: nil,

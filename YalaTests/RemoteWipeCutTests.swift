@@ -352,6 +352,10 @@ struct RemoteWipeCutBehaviourTests {
     /// **Lo que usa algo que se queda se queda, aunque también lo use algo que se va**, por cada camino por el que se
     /// puede usar. Cada fila sin fecha la usan a la vez un gasto viejo y una fila nueva por UNA relación distinta: si el
     /// corte olvida esa relación, solo ve el uso viejo y se la lleva.
+    ///
+    /// **Desde el 2026-12-14 se conserva RE-CREADA** (card YAL-5, opción B de Jürgen, `RemoteWipeResurrection`): la usa
+    /// algo que se va, así que existía al vaciar y el origen ya la borró; la fila nueva pasa a una copia con identidad nueva
+    /// y la vieja se va. Lo de sistema del puente (la cuenta de grupos) se queda con su identidad.
     @Test("lo que usa algo que se queda se conserva por cada relación, aunque también lo use algo que se va")
     func usedByKept_wins_throughEveryRelation() throws {
         let dir = try freshDir()
@@ -371,11 +375,11 @@ struct RemoteWipeCutBehaviourTests {
 
             let (txCategory, _) = category(context, "Solo categoría", sub: "Sin uso aquí")
             oldUse(category: txCategory)
-            _ = tx(context, -1, createdAt: after, account: nil, category: txCategory, subcategory: nil)
+            let txByCategory = tx(context, -1, createdAt: after, account: nil, category: txCategory, subcategory: nil)
             let (viaSubCategory, viaSub) = category(context, "Por la subcategoría", sub: "Usada")
             oldUse(category: viaSubCategory)
             oldUse(subcategory: viaSub)
-            _ = tx(context, -8, createdAt: after, account: nil, category: nil, subcategory: viaSub)
+            let txBySub = tx(context, -8, createdAt: after, account: nil, category: nil, subcategory: viaSub)
 
             let favoriteAccount = account(context, "Del favorito")
             let (_, favoriteSub) = category(context, "Del favorito", sub: "Del favorito")
@@ -425,11 +429,39 @@ struct RemoteWipeCutBehaviourTests {
                 ("la cuenta del presupuesto (CSV)", budgetAccount), ("la subcategoría del presupuesto (CSV)", budgetSub),
                 ("la categoría de la línea del plan", lineCategory), ("la subcategoría de la línea del plan", lineSub),
             ]
-            for (what, model) in used {
-                #expect(try exists(model, in: context), "el corte se llevó \(what), que usa una fila que se queda")
+            // La cuenta de grupos es de sistema: se queda con su identidad. Lo demás se va y vuelve en copia.
+            for (what, model) in used where model.persistentModelID != groups.persistentModelID {
+                #expect(try !exists(model, in: context), "\(what) se quedó con la identidad que el origen ya borró")
             }
+            #expect(try exists(groups, in: context))
             #expect(bridged.account?.persistentModelID == groups.persistentModelID,
                     "la reposición de grupos del origen se quedó sin su cuenta de grupos")
+            // Cada fila que se queda apunta a una copia viva, con el mismo nombre, por SU relación.
+            let live = Set(try context.fetch(FetchDescriptor<Account>()).map(\.persistentModelID)
+                           + context.fetch(FetchDescriptor<Yala.Category>()).map(\.persistentModelID)
+                           + context.fetch(FetchDescriptor<Subcategory>()).map(\.persistentModelID))
+            func alive(_ model: (any PersistentModel)?) -> Bool { model.map { live.contains($0.persistentModelID) } ?? false }
+            #expect(txByCategory.category?.name == "Solo categoría" && alive(txByCategory.category),
+                    "la categoría de una transacción")
+            #expect(txBySub.subcategory?.name == "Usada" && alive(txBySub.subcategory)
+                    && txBySub.subcategory?.category?.name == "Por la subcategoría" && alive(txBySub.subcategory?.category),
+                    "la subcategoría de una transacción y su categoría")
+            #expect(favorite.account?.name == "Del favorito" && alive(favorite.account)
+                    && favorite.subcategory?.name == "Del favorito" && alive(favorite.subcategory), "el favorito")
+            #expect(scheduled.account?.name == "Del pago" && alive(scheduled.account)
+                    && scheduled.subcategory?.name == "Del pago" && alive(scheduled.subcategory), "el pago programado")
+            #expect(budget.category?.name == "Del presupuesto" && alive(budget.category), "la categoría del presupuesto")
+            let accounts = try context.fetch(FetchDescriptor<Account>())
+            let subcategories = try context.fetch(FetchDescriptor<Subcategory>())
+            let budgetAccountNames = (budget.resolvedAccountIDs() ?? []).compactMap { id in
+                accounts.first { $0.shortcutID == id }?.name }
+            let budgetSubNames = (budget.resolvedSubcategoryIDs() ?? []).compactMap { id in
+                subcategories.first { $0.shortcutID == id }?.name }
+            #expect(budgetAccountNames == ["Del presupuesto"], "la cuenta del presupuesto (CSV)")
+            #expect(budgetSubNames == ["Del presupuesto CSV"], "la subcategoría del presupuesto (CSV)")
+            #expect(lineA.category?.name == "De la línea" && alive(lineA.category), "la categoría de la línea del plan")
+            #expect(lineB.subcategory?.name == "De la línea sub" && alive(lineB.subcategory),
+                    "la subcategoría de la línea del plan")
         }
     }
 

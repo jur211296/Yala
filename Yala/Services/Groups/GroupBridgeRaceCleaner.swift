@@ -104,9 +104,55 @@ enum GroupBridgeRaceCleaner {
         let plan: GroupBridgeLeftoverLogic.Plan
         let drafts: [InboxDraft]
         let legs: [TransactionItem]
+        /// Lo que sobra de las liquidaciones (2026-12-14). El aviso de la Bandeja no lo cuenta: es de gastos.
+        var settlementPlan = GroupBridgeLeftoverLogic.SettlementPlan()
+        var settlementDrafts: [InboxDraft] = []
+        var settlementLegs: [TransactionItem] = []
     }
 
+    /// Desde cuándo actúa la limpieza AUTOMÁTICA de lo que sobra en las LIQUIDACIONES (2026-12-14): su propia marca, sellada
+    /// en el primer arranque con este arreglo, por la misma decisión de «solo lo nuevo». Es del TELÉFONO: no viaja.
+    static let settlementLeftoverAutoSinceKey = "groupBridge.settlementLeftoverAutoSince"
+
+    static func settlementLeftoverAutoSince(defaults: UserDefaults = .standard, now: Date = .now) -> Date {
+        if let stamped = defaults.object(forKey: settlementLeftoverAutoSinceKey) as? Date { return stamped }
+        defaults.set(now, forKey: settlementLeftoverAutoSinceKey)
+        return now
+    }
+
+    /// Lo que sobra de las liquidaciones, leído del store (`GroupBridgeLeftoverLogic.settlementPlan`). LANZA si no puede leer.
+    static func settlementLeftovers(in context: ModelContext, since: Date?) throws
+        -> (plan: GroupBridgeLeftoverLogic.SettlementPlan, drafts: [InboxDraft], legs: [TransactionItem]) {
+        let legs = try context.fetch(FetchDescriptor<TransactionItem>(
+            predicate: #Predicate { $0.splitSettlementID != nil }))
+        let settlementRaw = DraftSourceType.groupSettlement.rawValue
+        let drafts = try context.fetch(FetchDescriptor<InboxDraft>(
+            predicate: #Predicate { $0.sourceTypeRaw == settlementRaw && $0.splitSettlementID != nil }))
+        let plan = GroupBridgeLeftoverLogic.settlementPlan(
+            legs: legs.map { tx in
+                .init(settlementID: tx.splitSettlementID ?? "",
+                      accountKey: tx.account?.shortcutID.uuidString,
+                      accountIsSystem: tx.account?.isSystemAccount == true,
+                      amount: tx.amount, currencyCode: tx.currencyCode, createdAt: tx.createdAt,
+                      tiebreak: tx.syncID?.uuidString ?? "")
+            },
+            drafts: drafts.map { draft in
+                .init(settlementID: draft.splitSettlementID, status: draft.status, isOptIn: draft.optInPersonalOnly,
+                      isAmountChangeNotice: draft.isSettlementAmountChangeNotice, createdAt: draft.createdAt,
+                      tiebreak: draft.syncID?.uuidString ?? "")
+            },
+            onlyCreatedSince: since)
+        return (plan, drafts, legs)
+    }
+
+    /// La lectura del aviso de la Bandeja: solo gastos. Lo que sobra de las liquidaciones no se enseña en su hoja, así que
+    /// su botón no se lo lleva (revisor con checklist del 2026-12-14: «la persona ve qué se quita»). `distantFuture` deja
+    /// el plan de liquidaciones vacío.
     static func leftovers(in context: ModelContext, since: Date?) throws -> Leftovers {
+        try leftovers(in: context, since: since, settlementsSince: .distantFuture)
+    }
+
+    static func leftovers(in context: ModelContext, since: Date?, settlementsSince: Date?) throws -> Leftovers {
         let loanIDs = try GroupBridgeSystemEntities.subcategoryIDs(roles: [.loanToGroups], context: context)[.loanToGroups] ?? []
         let legs = try context.fetch(FetchDescriptor<TransactionItem>(
             predicate: #Predicate { $0.splitExpenseID != nil && $0.splitSettlementID == nil }))
@@ -130,21 +176,35 @@ enum GroupBridgeRaceCleaner {
                       createdAt: draft.createdAt)
             },
             onlyCreatedSince: since)
-        return Leftovers(plan: plan, drafts: drafts, legs: legs)
+        let settlements = try settlementLeftovers(in: context, since: settlementsSince)
+        return Leftovers(plan: plan, drafts: drafts, legs: legs, settlementPlan: settlements.plan,
+                         settlementDrafts: settlements.drafts, settlementLegs: settlements.legs)
     }
 
     /// Quita lo que sobra y guarda. Devuelve cuántos gastos se arreglaron. Las filas de la Bandeja se podan antes de
     /// borrar (crash de iOS 27 con la fila montada, `InboxRowPruneCoordinator`).
     @discardableResult
     static func removeLeftovers(in context: ModelContext, since: Date?) throws -> Int {
-        let found = try leftovers(in: context, since: since)
-        guard !found.plan.isEmpty else { return 0 }
+        try removeLeftovers(in: context, since: since, settlementsSince: .distantFuture)
+    }
+
+    /// Devuelve cuántos gastos y liquidaciones se arreglaron.
+    @discardableResult
+    static func removeLeftovers(in context: ModelContext, since: Date?, settlementsSince: Date?) throws -> Int {
+        let found = try leftovers(in: context, since: since, settlementsSince: settlementsSince)
+        guard !found.plan.isEmpty || !found.settlementPlan.isEmpty else { return 0 }
         for index in found.plan.draftIndices {
             let draft = found.drafts[index]
             InboxRowPruneCoordinator.shared.pruneRow(draft.persistentModelID)
             context.delete(draft)
         }
         for index in found.plan.legIndices { context.delete(found.legs[index]) }
+        for index in found.settlementPlan.draftIndices {
+            let draft = found.settlementDrafts[index]
+            InboxRowPruneCoordinator.shared.pruneRow(draft.persistentModelID)
+            context.delete(draft)
+        }
+        for index in found.settlementPlan.legIndices { context.delete(found.settlementLegs[index]) }
         // Sin `rollback()` si falla: el contexto es el compartido del arranque y se llevaría cambios ajenos sin guardar
         // (regla de `swiftdata-cloudkit.md`). Lo borrado queda pendiente y lo guarda el siguiente `save()`, que es lo que
         // se quería quitar.
@@ -152,7 +212,7 @@ enum GroupBridgeRaceCleaner {
         try context.save()
         SaveBreadcrumb.didSave("GroupBridgeRaceCleaner.removeLeftovers")
         SessionState.shared.incrementDataVersion()
-        return found.plan.expenseIDs.count
+        return found.plan.expenseIDs.count + found.settlementPlan.settlementIDs.count
     }
 
     /// La limpieza AUTOMÁTICA tras una sincronización, en los dos almacenes: la nube (`.cloudSyncAppliedRemoteChanges`) e
@@ -168,7 +228,7 @@ enum GroupBridgeRaceCleaner {
         case .icloudImport: quiet = iCloudSyncService.shared.isImportQuiescent
         }
         do {
-            let fixed = try autoRemoveLeftovers(in: context, isQuiet: quiet, since: leftoverAutoSince())
+            let fixed = try autoRemoveLeftovers(in: context, isQuiet: quiet, since: leftoverAutoSince(), settlementsSince: settlementLeftoverAutoSince())
             if fixed > 0 { MetricsService.canary(.groupBridgeLeftoversRemoved, detail: "\(fixed)") }
         } catch {
             #if DEBUG
@@ -181,11 +241,18 @@ enum GroupBridgeRaceCleaner {
     /// anterior a `since`.
     @discardableResult
     static func autoRemoveLeftovers(in context: ModelContext, isQuiet: Bool, since: Date) throws -> Int {
+        try autoRemoveLeftovers(in: context, isQuiet: isQuiet, since: since, settlementsSince: .distantFuture)
+    }
+
+    /// Con las liquidaciones medidas desde su propia marca (`settlementLeftoverAutoSince`).
+    @discardableResult
+    static func autoRemoveLeftovers(in context: ModelContext, isQuiet: Bool, since: Date,
+                                    settlementsSince: Date) throws -> Int {
         guard isQuiet else {
             SaveBreadcrumb.deferred("GroupBridgeRaceCleaner.convergeAfterSync", "store not quiescent")
             return 0
         }
-        return try removeLeftovers(in: context, since: since)
+        return try removeLeftovers(in: context, since: since, settlementsSince: settlementsSince)
     }
 
     /// Pure-logic helper para tests sin contexto.

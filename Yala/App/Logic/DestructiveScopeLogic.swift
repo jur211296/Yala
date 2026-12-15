@@ -221,8 +221,20 @@ nonisolated enum DestructiveScopeLogic {
     /// `PrivateSessionMarkWiringTests`, que es donde hay que mirarlo — **el TIPO, no el fichero**: vive
     /// como segunda `@Suite` dentro de `PrivateSessionMarkTests.swift`, y `-only-testing` filtra por
     /// tipo. Una prosa que cuenta call-sites caduca sin avisar, y ésta ya caducó una vez.
-    static func wipeSignalsAppleIDDevices(confirmedPrivateSession: Bool, storageMode: StorageMode) -> Bool {
-        confirmedPrivateSession && storageMode == .icloud
+    ///
+    /// **Lee el modo O el espejo montado (2026-12-14, ticket `storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal`,
+    /// opción C de Jürgen).** Hasta ese día leía solo `storageMode == .icloud`, que es un PROXY de «¿el store de este
+    /// teléfono espeja el iCloud del Apple ID?». El proxy se rompe en las dos ventanas donde `.cloud` convive con el espejo
+    /// VIVO, que el repo declara legítimas (`StorageModePersistence.isCloudWithMirrorOn`): la ida a la nube hasta el
+    /// relanzamiento y la vuelta a iCloud tras montar el espejo. Ahí la sesión es privada y sus filas son las del Apple ID,
+    /// y el receptor dejaba de obedecer: como la detección consume la señal (`WipeKey.localWipe`), la perdía para siempre
+    /// (ticket `remote-wipe-signal-is-burned-even-when-the-session-ignores-it`). **Es un O, no un Y, y no sustituye al
+    /// modo**: `attachesCloudKitMirror` es `false` para `.neutralNoMirror`, el mount de toda instalación fresca, y como
+    /// sustituto apagaría la señal entera (regla de `swiftdata-cloudkit.md`, «`ubiquityIdentityToken` mide iCloud DRIVE»).
+    /// El testigo del mount miente en los hosts de test: los llamadores lo leen por `RemoteWipeMirrorWitness`, con su seam.
+    static func wipeSignalsAppleIDDevices(confirmedPrivateSession: Bool, storageMode: StorageMode,
+                                          personalMountAttachesMirror: Bool) -> Bool {
+        confirmedPrivateSession && (storageMode == .icloud || personalMountAttachesMirror)
     }
 
     /// ¿ESTE dispositivo OBEDECE una señal de vaciado que le llega por el iCloud KV del Apple ID?
@@ -270,8 +282,10 @@ nonisolated enum DestructiveScopeLogic {
     /// corre ANTES de `PreferenceSyncService.bootstrap()` (paso 0), el primer sitio del ARRANQUE que mira
     /// la señal. Los otros dos lectores no van por ahí —el pull-to-refresh del Panel y el observer del
     /// iCloud-KV— y para cuando pueden disparar, la marca lleva asentada desde el boot.
-    static func wipeSignalObeyedByThisSession(confirmedPrivateSession: Bool, storageMode: StorageMode) -> Bool {
-        wipeSignalsAppleIDDevices(confirmedPrivateSession: confirmedPrivateSession, storageMode: storageMode)
+    static func wipeSignalObeyedByThisSession(confirmedPrivateSession: Bool, storageMode: StorageMode,
+                                              personalMountAttachesMirror: Bool) -> Bool {
+        wipeSignalsAppleIDDevices(confirmedPrivateSession: confirmedPrivateSession, storageMode: storageMode,
+                                  personalMountAttachesMirror: personalMountAttachesMirror)
     }
 
     /// Operación de la hoja de «Cerrar sesión» para el camino que el coordinador va a recorrer.
@@ -540,5 +554,28 @@ nonisolated enum DestructiveScopeLogic {
         case .frozenICloud:    return .frozenICloud
         case .legacyFootprint: return .legacyFootprint
         }
+    }
+}
+
+/// **El testigo del espejo que leen los dos extremos de la señal de vaciado**, con su seam (2026-12-14, ticket
+/// `storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal`). En producción es el mismo testigo que
+/// `CloudSessionSignOut.personalMountAttachesMirror`: el del mount de este proceso.
+///
+/// **En los hosts de test MIENTE** (regla «El testigo del mount MIENTE en los hosts de test» de `swiftdata-cloudkit.md`):
+/// ni el host de unit ni el de XCUITest capturan la decisión de mount, y `personalStoreMountedDecision` se queda en
+/// `.iCloudMirror`. Con el eje en O, ese `true` haría obedecer la señal a toda sesión privada de la nube en cada test. Por
+/// eso el default en un host de test es su verdad (`false`, nada espeja) y el test que quiera la ventana del cutover lo
+/// enciende con `override`.
+nonisolated enum RemoteWipeMirrorWitness {
+
+    /// Lo que fija un test. `nil` = la lectura normal.
+    nonisolated(unsafe) static var override: Bool?
+
+    static func mountAttachesMirror() -> Bool {
+        if let override { return override }
+        #if DEBUG
+        if SwiftDataConfiguration.isRunningTests || SwiftDataConfiguration.isUITesting { return false }
+        #endif
+        return SwiftDataConfiguration.personalStoreMountedDecision.attachesCloudKitMirror
     }
 }

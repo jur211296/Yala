@@ -88,4 +88,23 @@ enum RemoteWipeCutLogic {
         if usedByTaken || parentTaken { return true }
         return !cut.fleetStartedOver
     }
+
+    // MARK: - Lo viejo que usa algo que se queda: se resucita (2026-12-14, opción B de Jürgen)
+
+    /// **¿Se re-crea con identidad nueva esta fila sin fecha?** (ticket
+    /// `late-remote-wipe-survivors-can-point-at-rows-the-origin-deleted`). Sí cuando la usa algo que se queda —un gasto
+    /// apuntado después del vaciado— **y** está probado que es de antes: la usa también algo que se va, o sea algo que
+    /// existía al vaciar. El origen ya la borró, ese borrado llega por el espejo, y sin la copia lo que se queda acabaría
+    /// sin cuenta o sin categoría. Lo que solo usa lo nuevo puede ser la cuenta o la semilla nueva del origen: copiarla la
+    /// duplicaría, así que se queda como está. Las filas de sistema del puente de Grupos no: el puente las encuentra por su
+    /// papel o las crea.
+    static func resurrectsUndated(usedByKept: Bool, usedByTaken: Bool, isSystem: Bool) -> Bool {
+        usedByKept && usedByTaken && !isSystem
+    }
+
+    /// **¿Se re-crea esta etiqueta?** Tiene fecha: se va si nació antes de la señal. Si además la usa algo que se queda,
+    /// se re-crea (con fecha posterior a la señal) y lo que se queda pasa a la copia; si no, se va sin más.
+    static func resurrectsTag(createdAt: Date, usedByKept: Bool, cut: Cut) -> Bool {
+        usedByKept && takesDated(createdAt: createdAt, cut: cut)
+    }
 }

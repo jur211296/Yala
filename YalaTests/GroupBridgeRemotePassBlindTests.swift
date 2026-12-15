@@ -415,7 +415,8 @@ struct GroupBridgeLeftoverWiringTests {
         let cleaner = try Self.source("Yala/Services/Groups/GroupBridgeRaceCleaner.swift")
         let converge = try #require(cleaner.components(separatedBy: "static func convergeAfterSync(in context: ModelContext) {").dropFirst().first)
         let convergeBody = converge.components(separatedBy: "\n    }\n").first ?? converge
-        #expect(convergeBody.contains("autoRemoveLeftovers(in: context, isQuiet: quiet, since: leftoverAutoSince())"))
+        #expect(convergeBody.contains(
+            "autoRemoveLeftovers(in: context, isQuiet: quiet, since: leftoverAutoSince(), settlementsSince: settlementLeftoverAutoSince())"))
         #expect(convergeBody.contains("case .cloudEngine: quiet = SyncQuiescenceCoordinator.shared.isQuiescentForEngineSaves"))
         #expect(convergeBody.contains("case .icloudImport: quiet = iCloudSyncService.shared.isImportQuiescent"))
         #expect(!convergeBody.contains("since: nil"))

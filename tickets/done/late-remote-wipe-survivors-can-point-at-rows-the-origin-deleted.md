@@ -1,10 +1,10 @@
 ---
 id: late-remote-wipe-survivors-can-point-at-rows-the-origin-deleted
-status: backlog
+status: done
 priority: low
 area: "sync, settings"
 created: 2026-09-28
-updated: 2026-12-08
+updated: 2026-12-14
 card: tablero-un-gasto-apuntado-sin-red-despues-de-vac-qq6z
 source: "review adversarial de `late-remote-wipe-signal-also-wipes-rows-created-after-it` (lentes de sync y de tests, 2026-09-28); inferido leyendo código, NO reproducido"
 ---
@@ -66,3 +66,18 @@ Triage 2026-10-08: abierto · low → low · `RemoteWipeCutLogic` sigue cortando
 ## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
 
 **B**, resucitar: el receptor re-crea con identidad nueva la cuenta, la categoría o la etiqueta vieja que usa algo apuntado después y re-apunta esos movimientos antes de que llegue el borrado. Lote propio.
+
+## Resuelto (2026-12-14, card YAL-5, opción B de Jürgen: resucitar)
+
+- El receptor tardío, en el mismo borrado y antes de ningún `.nullify`, re-crea con identidad nueva la cuenta, categoría,
+  subcategoría o etiqueta VIEJA que usa algo que se queda, re-apunta a la copia todo lo que se queda (movimientos,
+  borradores, memorias, favoritos, pagos programados, presupuestos con su CSV, líneas del plan, metas, líneas de una
+  tarjeta, subcategorías y el apunte de categoría del grupo) y deja que el corte se lleve la vieja
+  (`RemoteWipeResurrection`, plan armado en `DataWipeService.rowsToWipe`).
+- **Vieja con prueba**: lo sin fecha solo si lo usa también algo que se va (`RemoteWipeCutLogic.resurrectsUndated`); la
+  etiqueta por su fecha (`resurrectsTag`), con la copia nacida después de la señal. Las filas de sistema del puente no se
+  copian. La principal de una línea de tarjeta resucitada se resucita con ella.
+- Residuales: una cuenta vieja sin un solo uso anterior a la señal no se distingue de una nueva y se queda como estaba; y si
+  el borrado del origen baja por el espejo ANTES de que este dispositivo procese la señal, ya no hay qué copiar (lo recoge
+  el aviso de «Movimientos sin cuenta»).
+Pruebas: `YalaTests/VaciarDatosSinRestos/GastoSinCuentaTrasVaciarTests.swift`.

@@ -127,7 +127,8 @@ struct RemoteWipeSignalWiringTests {
     private static func origenEsperado(defaultsArg: String) -> String {
         "let sessionObeysWipeSignal = DestructiveScopeLogic.wipeSignalObeyedByThisSession( "
             + "confirmedPrivateSession: PrivateSessionMark.confirmedPrivateSession(\(defaultsArg)), "
-            + "storageMode: CloudSyncFlags.storageMode)"
+            + "storageMode: CloudSyncFlags.storageMode, "
+            + "personalMountAttachesMirror: RemoteWipeMirrorWitness.mountAttachesMirror())"
     }
 
     // MARK: - Los dos extremos del canal

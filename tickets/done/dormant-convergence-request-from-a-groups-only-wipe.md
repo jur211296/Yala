@@ -1,12 +1,12 @@
 ---
 id: dormant-convergence-request-from-a-groups-only-wipe
-status: backlog
+status: done
 priority: low
 area: "groups, onboarding"
 created: 2026-09-27
 card: tablero-tras-vaciar-los-datos-en-solo-grupos-y-r-841m
 source: "review adversarial de `wipe-data-keeps-groups-but-drops-their-bridged-rows` (2026-09-27, lentes de momento y de dinero); inferido por lectura, NO reproducido"
-updated: 2026-12-08
+updated: 2026-12-14
 ---
 
 # La petición de convergencia de un «Vaciar datos» en solo-grupos queda dormida y la heredan caminos que no la pidieron
@@ -70,3 +70,26 @@ Triage 2026-10-08: abierto · low → low · las dos peticiones siguen dormidas 
 ## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
 
 **B**: se conserva la petición de liquidaciones y su convergencia espera al import del restaurar (o repite la deduplicación de patas virtuales al terminarlo). Lote propio: toca `GroupsBridgeRestoreConvergence`.
+
+## Resuelto (2026-12-14, card YAL-3, opción B de Jürgen)
+
+- **La petición de liquidaciones se conserva** al restaurar (`FullModeActivationView` no cambia).
+- **Su re-puente espera al import del restaurar**: con la entera de un restaurar (`GroupsWholeConvergenceOrigin`) y sin el
+  import visto en el proceso (primer import del espejo, o primer tirón del motor), `convergeIfPending` re-puentea los
+  gastos y deja las liquidaciones pendientes, con techo de 24 h (`GroupsBridgeRestoreConvergenceLogic
+  .settlementLegsWaitForRestoreImport`). Antes la espera del store listo abría también por el escape del store vacío
+  (ningún import en 60 s), que es justo un restaurar lento.
+- **Y la conciliación se repite tras cada sincronización** (`GroupBridgeRaceCleaner.convergeAfterSync` →
+  `GroupBridgeLeftoverLogic.settlementPlan`): funde la pata virtual repetida y retira el borrador pendiente de un pago ya
+  registrado (marca de aprobación o pata en cuenta real).
+- **La red del dinero**: aprobar el borrador de una liquidación que ya tiene una pata en cuenta real enlazada lanza
+  `groupSettlementAlreadyRegistered` (`DraftService.ensureSettlementNotAlreadyApproved`). Era el doble conteo del Caso C.
+- La deduplicación de la convergencia se queda ahora la pata virtual MÁS NUEVA (antes, la más antigua): es la regla de la
+  limpieza que corre en todos los dispositivos, y con reglas distintas dos teléfonos borraban cada uno la que el otro
+  conservaba.
+- **Lo que no se hizo**: el cierre de sesión sigue sin retirar las dos keys (`removeUserPreferenceKeys` corre también dentro
+  de «Vaciar datos» y se llevaría las peticiones que el propio borrado pone; inocuo por la convergencia idempotente).
+- Residual: aprobar el borrador de un cobro (Caso D) en los segundos entre el re-puente y la llegada de la marca restaurada,
+  si el import llega por tandas tras haberse visto el primero.
+Pruebas: `YalaTests/VaciarDatosSinRestos/LiquidacionRepetidaTrasVaciarTests.swift` y
+`GroupsBridgeRestoreConvergenceBehaviourTests.restore_*`.
