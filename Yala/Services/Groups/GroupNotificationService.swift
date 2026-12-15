@@ -124,7 +124,7 @@ final class GroupNotificationService {
             #endif
             guard summary.totalCount > 0 else { continue }
 
-            if let (title, body) = buildNotification(groupID: groupID, summary: summary) {
+            if let (title, body, tipo) = buildNotification(groupID: groupID, summary: summary) {
                 let deepLink = "groups/\(groupID.uuidString)"
                 lastNotifiedDates[groupID] = Date.now
                 persistTimestamp(for: groupID)
@@ -139,7 +139,7 @@ final class GroupNotificationService {
                     groupID: groupID, zoneID: zoneID(ofGroup: groupID))
                 Task {
                     let sent = await NotificationService.shared.sendNotification(
-                        title: title, body: body, deepLink: deepLink
+                        title: title, body: body, deepLink: deepLink, tipo: tipo
                     )
                     guard sent else { return }
                     let center = UNUserNotificationCenter.current()
@@ -198,7 +198,8 @@ final class GroupNotificationService {
                 .map(\.request.identifier)
             if !generic.isEmpty { center.removeDeliveredNotifications(withIdentifiers: generic) }
             await NotificationService.shared.sendNotification(
-                title: title, body: L10n.UXD14.approvedBody, deepLink: deepLink
+                title: title, body: L10n.UXD14.approvedBody, deepLink: deepLink,
+                tipo: GroupNoticeTypeLogic.tipo(.selfApproved)
             )
         }
     }
@@ -354,7 +355,11 @@ final class GroupNotificationService {
         return Date.now.timeIntervalSince(last) < rateLimitInterval
     }
 
-    private func buildNotification(groupID: UUID, summary: GroupChangeSummary) -> (title: String, body: String)? {
+    /// El tipo de la Bandeja va con el texto (YAL-432): sin él, `ClasificadorAvisos24` guardaba los tres que piden algo como
+    /// `grupoActividad` (gris, «Para tu registro», sin sonar).
+    private func buildNotification(groupID: UUID, summary: GroupChangeSummary)
+        -> (title: String, body: String, tipo: TipoAviso24)?
+    {
         guard let modelContext else { return nil }
 
         // Resolve group name
@@ -368,25 +373,31 @@ final class GroupNotificationService {
 
         let totalChanges = summary.totalCount
 
+        func con(_ aviso: (String, String)?, _ kind: GroupNoticeTypeLogic.Kind) -> (String, String, TipoAviso24)? {
+            aviso.map { ($0.0, $0.1, GroupNoticeTypeLogic.tipo(kind)) }
+        }
+
         if totalChanges > 1 {
-            return (groupName, L10n.Notifications.Group.multipleChanges(totalChanges))
+            return con((groupName, L10n.Notifications.Group.multipleChanges(totalChanges)), .severalChanges)
         }
 
         if let first = summary.newExpenses.first {
-            return buildExpenseNotification(expense: first.expense, groupName: groupName, isNew: true, myShare: first.myShare)
+            return con(buildExpenseNotification(expense: first.expense, groupName: groupName, isNew: true, myShare: first.myShare),
+                       .expense(myShare: first.myShare))
         }
         if let first = summary.modifiedExpenses.first {
-            return buildExpenseNotification(expense: first.expense, groupName: groupName, isNew: false, myShare: first.myShare)
+            return con(buildExpenseNotification(expense: first.expense, groupName: groupName, isNew: false, myShare: first.myShare),
+                       .expense(myShare: first.myShare))
         }
         if let settlement = summary.newSettlements.first {
-            return buildSettlementNotification(settlement: settlement, groupName: groupName)
+            return con(buildSettlementNotification(settlement: settlement, groupName: groupName), .settlement)
         }
         // prioridad sobre newMember para asegurar que admin vea solicitudes antes que joins normales.
         if let memberID = summary.newPendingMemberIDs.first {
-            return buildPendingMemberNotification(memberID: memberID, groupName: groupName)
+            return con(buildPendingMemberNotification(memberID: memberID, groupName: groupName), .pendingMember)
         }
         if let memberID = summary.newMemberIDs.first {
-            return buildMemberNotification(memberID: memberID, groupName: groupName)
+            return con(buildMemberNotification(memberID: memberID, groupName: groupName), .newMember)
         }
 
         return nil
@@ -465,6 +476,39 @@ final class GroupNotificationService {
             return try modelContext.fetch(descriptor).first?.displayName ?? L10n.Notifications.Group.fallbackMember
         } catch {
             return L10n.Notifications.Group.fallbackMember
+        }
+    }
+}
+
+// MARK: - GroupNoticeTypeLogic
+
+/// YAL-432 · El tipo con el que cada aviso de grupo entra en Bandeja › Avisos. Lo dice el emisor, como el resto del lote:
+/// por el texto, `ClasificadorAvisos24` solo distingue la deuda y el presupuesto de grupo y todo lo demás cae a
+/// `grupoActividad`.
+///
+/// - «Te toca» solo con una parte tuya mayor que 0. Hoy un gasto que no te toca ni se avisa (`expenseDecision`), pero si
+///   esa regla cambia, el gasto sin deuda sigue siendo actividad.
+/// - «N cambios en el grupo» es actividad aunque dentro haya un gasto que te toca o una solicitud: el texto no lo dice, y
+///   el aviso de color prometería algo que no enseña.
+/// - «X te pagó» sale como `grupoTePagaron` (YAL-434), el mismo tipo que el recordatorio de deuda saldada
+///   (`GroupSettlementReminderService`): es un pago que te llega, no actividad del grupo.
+nonisolated enum GroupNoticeTypeLogic {
+    enum Kind: Equatable {
+        case severalChanges
+        case expense(myShare: Double)
+        case settlement
+        case pendingMember
+        case newMember
+        case selfApproved
+    }
+
+    static func tipo(_ kind: Kind) -> TipoAviso24 {
+        switch kind {
+        case .expense(let myShare): return myShare > 0 ? .grupoTeToca : .grupoActividad
+        case .pendingMember: return .grupoSolicitud
+        case .selfApproved: return .grupoAprobado
+        case .settlement: return .grupoTePagaron
+        case .severalChanges, .newMember: return .grupoActividad
         }
     }
 }

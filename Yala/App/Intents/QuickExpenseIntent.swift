@@ -67,6 +67,26 @@ struct ImageEntryIntent: AppIntent {
     }
 }
 
+// MARK: - Apple Pay: qué aviso sale tras encolar
+
+/// YAL-56 · Qué hace la acción de Apple Pay después de intentar encolar el pago. Antes avisaba «por revisar» siempre,
+/// aunque la pausa de Integraciones hubiera dejado el pago fuera de la Bandeja.
+nonisolated enum ApplePayQueuedNoticeLogic {
+    enum Outcome: Equatable {
+        /// Encoló: el aviso de siempre (o la tarjeta, o el de unión).
+        case reviewNotice
+        /// Apple Pay en pausa: no sale nada.
+        case silence
+        /// No encoló sin pausa: el pago no se registró y el aviso lo dice.
+        case failure
+    }
+
+    static func decide(enqueued: Bool, paused: Bool) -> Outcome {
+        if enqueued { return .reviewNotice }
+        return paused ? .silence : .failure
+    }
+}
+
 // MARK: - Apple Pay Transaction Intent
 
 /// `LiveActivityIntent` (Live Activities 2.4): con ella iOS deja abrir la tarjeta del pago desde la automatización de
@@ -159,7 +179,20 @@ struct ApplePayTransactionIntent: AppIntent {
             savedAt: Date.now.timeIntervalSince1970,
             card: cardText.isEmpty ? nil : cardText
         )
-        ApplePayPendingStore.append(pendingExpense)
+        let enqueued = ApplePayPendingStore.append(pendingExpense)
+        // YAL-56 · Con Apple Pay en pausa (Integraciones) el pago no entra en la Bandeja, así que tampoco sale «por
+        // revisar», ni la tarjeta, ni el registro en el gateway: la persona pausó y no hay nada que revisar. Si no encoló
+        // por otro motivo (sin App Group, no se pudo guardar), el aviso es el de error: el pago no se registró.
+        switch ApplePayQueuedNoticeLogic.decide(
+            enqueued: enqueued, paused: ApplePayPendingStore.isPaused()) {
+        case .silence:
+            return .result()
+        case .failure:
+            await notifyFailure()
+            return .result()
+        case .reviewNotice:
+            break
+        }
         IntentSignalBreadcrumb.set("applePay")
 
         // «Pago de S/ 25,90 en Tambo por revisar · Tócalo para aprobarlo.» (auditoría UX 2.2, lote 15, L15-8): es un

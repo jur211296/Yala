@@ -289,3 +289,38 @@ struct Avisos24Fila: View {
         return partes.joined(separator: ", ")
     }
 }
+
+// MARK: - El chip «Avisos» a la vista (YAL-436)
+
+/// Cuándo la fila de chips de la Bandeja se desplaza para enseñar «Avisos». En el iPhone SE con texto grande y «De tu
+/// IA» encendido, el chip empezaba fuera de la pantalla con su número de sin leer: nada decía que había avisos nuevos.
+/// Solo con sin leer, al abrir o cuando el número sube; no si ya está elegido ni si el número baja (marcar leído no
+/// mueve la fila bajo el dedo).
+nonisolated enum Avisos24ChipALaVistaLogica {
+    static func debeTraer(noLeidos: Int, antes: Int?, elegido: Bool) -> Bool {
+        guard noLeidos > 0, !elegido else { return false }
+        guard let antes else { return true }
+        return noLeidos > antes
+    }
+}
+
+/// Va en el scroll horizontal de los chips (`InboxView.filterChips`). El desplazamiento es el mínimo que deja el chip
+/// entero a la vista (`scrollTo` sin ancla): si ya cabe, la fila no se mueve.
+struct Avisos24ChipALaVista<ID: Hashable>: ViewModifier {
+    let noLeidos: Int
+    let elegido: Bool
+    let proxy: ScrollViewProxy
+    let id: ID
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { traer(antes: nil) }
+            .onChange(of: noLeidos) { antes, _ in traer(antes: antes) }
+    }
+
+    private func traer(antes: Int?) {
+        guard Avisos24ChipALaVistaLogica.debeTraer(noLeidos: noLeidos, antes: antes, elegido: elegido) else { return }
+        // Una vuelta del main actor después: en el primer `onAppear` la fila todavía no tiene su sitio.
+        Task { @MainActor in proxy.scrollTo(id, anchor: nil) }
+    }
+}

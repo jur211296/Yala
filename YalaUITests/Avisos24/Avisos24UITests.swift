@@ -118,6 +118,42 @@ final class Avisos24UITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'avisos24_fila_'"))
     }
 
+    /// Los cinco avisos que siembra `Avisos24Siembra` con `noLeidos`, del más nuevo al más viejo.
+    private static let filasSembradas = ["grupoSolicitud", "presupuestoParcial", "grupoActividad", "informe",
+                                         "grupoTePagaron"].map { "avisos24_fila_prueba-\($0)" }
+
+    /// Qué filas sembradas tiene la lista, por su identificador y bajando hasta el final (YAL-437). Contar
+    /// `filas(app)` solo ve lo que está en pantalla: la lista es perezosa y en el iPhone SE no caben las cinco. Al
+    /// terminar deja la lista arriba otra vez (arrastrar hacia abajo con la lista arriba cerraría la hoja).
+    private func filasPresentes(_ app: XCUIApplication) -> Set<String> {
+        var vistas = Set<String>()
+        func mirar() {
+            for id in Self.filasSembradas where app.descendants(matching: .any)[id].firstMatch.exists {
+                vistas.insert(id)
+            }
+        }
+        mirar()
+        var bajadas = 0
+        while bajadas < 4 {
+            let antes = vistas
+            app.swipeUp()
+            bajadas += 1
+            mirar()
+            if vistas == antes { break }
+        }
+        // Vuelta arriba sin arrastrar: ir a Pendientes y volver a Avisos monta la lista desde el principio. Cambiar de
+        // chip no marca nada como leído.
+        if bajadas > 0 {
+            app.buttons["inbox_filter_pending"].firstMatch.tap()
+            chipAvisos(app).tap()
+            if let primera = Self.filasSembradas.first(where: { vistas.contains($0) }) {
+                XCTAssertTrue(app.descendants(matching: .any)[primera].firstMatch.waitForExistence(timeout: 5),
+                              "Al volver a Avisos no sale la primera fila.")
+            }
+        }
+        return vistas
+    }
+
     /// Cinco avisos (dos sin leer): Pendientes ya no los enseña arriba; el chip Avisos lleva el 2, la lista por día,
     /// «Leído» al deslizar y «Marcar todo como leído», que deja el chip sin número.
     func test_bandeja_chipAvisos_listaPorDiaYLeidos() {
@@ -137,7 +173,7 @@ final class Avisos24UITests: XCTestCase {
         let solicitud = app.descendants(matching: .any)["avisos24_fila_prueba-grupoSolicitud"].firstMatch
         XCTAssertTrue(solicitud.waitForExistence(timeout: 5), "El chip no enseña la solicitud sin leer.")
         XCTAssertTrue(app.descendants(matching: .any)["avisos24_dia_0"].firstMatch.exists, "Falta la sección «Hoy».")
-        XCTAssertEqual(filas(app).count, 5, "El chip no enseña los cinco avisos.")
+        XCTAssertEqual(filasPresentes(app), Set(Self.filasSembradas), "El chip no enseña los cinco avisos.")
         XCTAssertTrue(solicitud.label.hasPrefix("Sin leer"), "La fila sin leer no lo dice: \(solicitud.label)")
         XCTAssertGreaterThanOrEqual(solicitud.frame.height, 44, "La fila mide menos de 44 pt.")
         XCTAssertFalse(app.buttons["inbox_save_ready"].firstMatch.exists, "En Avisos sale «Guardar los N listos».")
@@ -159,7 +195,7 @@ final class Avisos24UITests: XCTestCase {
         wait(for: [fuera], timeout: 5)
         let sinNumero = expectation(for: NSPredicate(format: "NOT (label CONTAINS '1')"), evaluatedWith: chip)
         wait(for: [sinNumero], timeout: 5)
-        XCTAssertEqual(filas(app).count, 5, "Marcar como leído quitó avisos de la lista.")
+        XCTAssertEqual(filasPresentes(app), Set(Self.filasSembradas), "Marcar como leído quitó avisos de la lista.")
     }
 
     /// Deslizar del todo a la izquierda descarta el aviso del chip.
@@ -175,7 +211,8 @@ final class Avisos24UITests: XCTestCase {
         if descartar.waitForExistence(timeout: 2) { descartar.tap() }
         let fuera = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: informe)
         wait(for: [fuera], timeout: 5)
-        XCTAssertEqual(filas(app).count, 4, "Descartar no quitó solo ese aviso.")
+        XCTAssertEqual(filasPresentes(app), Set(Self.filasSembradas).subtracting(["avisos24_fila_prueba-informe"]),
+                       "Descartar no quitó solo ese aviso.")
     }
 
     /// Sin avisos, el chip dice «Todo al día» y no lleva número ni «Marcar todo como leído».

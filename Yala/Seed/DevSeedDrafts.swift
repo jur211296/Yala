@@ -13,8 +13,9 @@ import SwiftData
 
 struct DevSeedDrafts {
 
-    // Notas fijas (no localizadas) → el accessibilityIdentifier de la fila
-    // (`inbox_draft_row_<note>`) es estable entre locales para los XCUITests.
+    // Notas localizadas (`L10n.SeedDrafts`): el accessibilityIdentifier de la fila (`inbox_draft_row_<note>`) cambia
+    // con el idioma de la app. Los XCUITests lo dan por fijo porque `launchForUITest` lanza la app en español
+    // (`-AppleLanguages (es)`): «Almuerzo equipo».
     static var draftNoteA: String { L10n.SeedDrafts.teamLunch }
     static var draftNoteB: String { L10n.SeedDrafts.airportTaxi }
 
