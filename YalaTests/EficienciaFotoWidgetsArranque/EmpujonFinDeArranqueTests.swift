@@ -71,10 +71,13 @@ struct EmpujonFinDeArranqueTests {
             tx.createdAt = tx.date
             context.insert(tx)
         }
+        let remotosAntes = StoreRemoteChangeCounter.shared.count
         try context.save()
         // El eco del guardado (`.NSPersistentStoreRemoteChange`, en otro hilo) llega a los pocos ms: que caiga antes de
-        // la firma de la primera carga, o el control parecería un cambio de la nube (regla de `testing.md`).
-        try await Task.sleep(for: .milliseconds(300))
+        // la firma de la primera carga, o el control parecería un cambio de la nube (regla de `testing.md`). Se espera
+        // al eco y no a un reloj (YAL-52): en un runner cargado tarda más de los 300 ms que se esperaban. Si no llega en
+        // el tope, `settleEnCalma` lo cubre igual: vuelve a cargar si el contador se mueve durante la carga.
+        _ = await EsperaConTope.hasta(tope: .seconds(5)) { StoreRemoteChangeCounter.shared.count > remotosAntes }
         let viewModel = PanelViewModel()
         viewModel.isApplicationInForeground = { true }
         viewModel.setContext(context, defaultCurrencyCode: "PEN", sessionState: session)
@@ -92,7 +95,15 @@ struct EmpujonFinDeArranqueTests {
         viewModel.reloadAndRecalculate()
         try await waitForCompleted(viewModel, reaching: before + 1)
         try #require(viewModel.debugCalculationRuns == before + 1)
-        try await Task.sleep(for: .milliseconds(250))
+        let asentado = await EsperaConTope.hasta { isSettled(viewModel) }
+        try #require(asentado, "la carga del Panel no se asentó")
+    }
+
+    /// Nada en vuelo: cada espera de 150 ms que se abrió acabó en un cálculo terminado y no hay carga a medias (el molde
+    /// de `PanelVueltaSinRecalcularTests`, PR de las tres familias del 7-dic). Sustituye a los 250 ms fijos de después de
+    /// cada carga (YAL-52).
+    private func isSettled(_ viewModel: PanelViewModel) -> Bool {
+        viewModel.debugCalculationRuns >= viewModel.debugRecalculationWindowsOpened && !viewModel.debugHayCargaEnCurso
     }
 
     /// Los dos contadores del PROCESO que entran en la firma del Panel (`StoreSaveCounter`, `StoreRemoteChangeCounter`).
@@ -132,12 +143,17 @@ struct EmpujonFinDeArranqueTests {
         let (viewModel, _) = try await makePanel()
         try await settleEnCalma(viewModel)
         let empezados = viewModel.debugCalculationsStarted
+        let ventanas = viewModel.debugRecalculationWindowsOpened
         let absorbidos = viewModel.debugEmpujonesAbsorbidos
 
         empujon(viewModel)
-        try await Task.sleep(for: .milliseconds(400))
+        // Sin los 400 ms fijos (YAL-52): si el empujón pidiera un cálculo, abriría su espera en el acto y aquí se aguarda
+        // a que termine; si no la abrió, no hay nada que esperar.
+        let asentado = await EsperaConTope.hasta { isSettled(viewModel) }
+        #expect(asentado, "lo que pidió el empujón no terminó")
 
         #expect(viewModel.debugEmpujonesAbsorbidos == absorbidos + 1)
+        #expect(viewModel.debugRecalculationWindowsOpened == ventanas, "el empujón sin datos abrió una espera de recálculo")
         #expect(viewModel.debugCalculationsStarted == empezados, "el empujón sin datos pidió otro cálculo completo")
         // La firma quedó al día: volver al Panel tampoco recarga.
         #expect(!viewModel.refreshIfStale())
