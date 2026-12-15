@@ -8,11 +8,17 @@
 import SwiftUI
 
 /// Reusable popover content with icon + title + message.
+///
+/// `conMascota`: el icono es la Gota de «Yala IA» en reposo en lugar del símbolo (lo pide `InfoHintButton` con la
+/// mascota encendida). Es decoración: VoiceOver lee el título y el mensaje igual que con el símbolo.
 struct HintPopoverContent: View {
     let iconName: String
     let iconColor: Color
     let title: String
     let message: String
+    var conMascota: Bool = false
+
+    @Environment(\.yalaTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -21,9 +27,13 @@ struct HintPopoverContent: View {
                     .font(DS.Typography.labelSmall)
                     .foregroundStyle(.primary)
             } icon: {
-                Image(systemName: iconName)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(iconColor)
+                if conMascota {
+                    MascotaGota(estado: .reposo, lado: 18, paleta: MascotaPaleta(tema: theme), sombra: false, encuadre: .cuerpo)
+                } else {
+                    Image(systemName: iconName)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(iconColor)
+                }
             }
 
             Text(message)

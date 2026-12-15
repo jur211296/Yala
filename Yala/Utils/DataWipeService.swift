@@ -1523,6 +1523,11 @@ final class DataWipeService {
         defaults.removeObject(forKey: "colorfulIcons")          // Default: true
         defaults.removeObject(forKey: "firstWeekday")           // Default: 2 (Monday)
         defaults.removeObject(forKey: "showWidgetHints")        // Default: true
+        // Mascota «Yala IA»: la maestra y las tres por sitio. Default: true (sin clave, `AppPreferences` las enciende).
+        defaults.removeObject(forKey: AppPreferences.Keys.mascotaVisible)
+        defaults.removeObject(forKey: AppPreferences.Keys.mascotaEnVacios)
+        defaults.removeObject(forKey: AppPreferences.Keys.mascotaEnPresupuestos)
+        defaults.removeObject(forKey: AppPreferences.Keys.mascotaEnGrupos)
         defaults.removeObject(forKey: "showsProjectedFlow")     // Default: false («Ver proyectado»)
         defaults.removeObject(forKey: AppPreferences.Keys.scheduledPaymentsViewMode)  // Default: lista (Pagos planificados)
         defaults.removeObject(forKey: "defaultCurrencyCode")    // Default: la de la región (CurrencyDefaults.preferred)

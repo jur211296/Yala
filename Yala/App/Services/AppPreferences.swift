@@ -243,6 +243,41 @@ final class AppPreferences {
         }
     }
 
+    // MARK: - Mascota Yala IA (pieza 1 de la construcción, card YAL-447)
+
+    /// «Mostrar a Yala IA»: la maestra. Apagada, la mascota no sale en ningún sitio y el (i) vuelve al de siempre. En
+    /// este dispositivo, como «Mostrar ayudas». Quién la lee: `muestraMascota(en:)` (`DesignSystem/Mascota/`).
+    var mascotaVisible: Bool = true {
+        didSet {
+            guard oldValue != mascotaVisible else { return }
+            persistBool(mascotaVisible, forKey: Keys.mascotaVisible, synced: false)
+        }
+    }
+
+    /// La mascota en pantallas vacías, carga lenta y errores.
+    var mascotaEnVacios: Bool = true {
+        didSet {
+            guard oldValue != mascotaEnVacios else { return }
+            persistBool(mascotaEnVacios, forKey: Keys.mascotaEnVacios, synced: false)
+        }
+    }
+
+    /// La mascota en presupuestos, estadísticas e hitos.
+    var mascotaEnPresupuestos: Bool = true {
+        didSet {
+            guard oldValue != mascotaEnPresupuestos else { return }
+            persistBool(mascotaEnPresupuestos, forKey: Keys.mascotaEnPresupuestos, synced: false)
+        }
+    }
+
+    /// La mascota en Grupos.
+    var mascotaEnGrupos: Bool = true {
+        didSet {
+            guard oldValue != mascotaEnGrupos else { return }
+            persistBool(mascotaEnGrupos, forKey: Keys.mascotaEnGrupos, synced: false)
+        }
+    }
+
     /// «Ver proyectado» en la gráfica de Tendencias y del Panel (card «Flujo proyectado en Tendencias y Panel»,
     /// respuesta 9A): una sola clave para las dos pantallas, recordada en este dispositivo. Apagada por defecto.
     var showsProjectedFlow: Bool = false {
@@ -1281,6 +1316,11 @@ final class AppPreferences {
         if defaults.object(forKey: Keys.showWidgetHints) != nil {
             showWidgetHints = defaults.bool(forKey: Keys.showWidgetHints)
         }
+        // Mascota: sin clave (borrada por «Vaciar datos»), encendida, que es lo de fábrica.
+        mascotaVisible = defaults.object(forKey: Keys.mascotaVisible) == nil ? true : defaults.bool(forKey: Keys.mascotaVisible)
+        mascotaEnVacios = defaults.object(forKey: Keys.mascotaEnVacios) == nil ? true : defaults.bool(forKey: Keys.mascotaEnVacios)
+        mascotaEnPresupuestos = defaults.object(forKey: Keys.mascotaEnPresupuestos) == nil ? true : defaults.bool(forKey: Keys.mascotaEnPresupuestos)
+        mascotaEnGrupos = defaults.object(forKey: Keys.mascotaEnGrupos) == nil ? true : defaults.bool(forKey: Keys.mascotaEnGrupos)
         if defaults.object(forKey: Keys.showsProjectedFlow) != nil {
             showsProjectedFlow = defaults.bool(forKey: Keys.showsProjectedFlow)
         }
@@ -1600,6 +1640,10 @@ final class AppPreferences {
         // Widget / Trend
         static let showVariations = "showVariations"
         static let showWidgetHints = "showWidgetHints"
+        static let mascotaVisible = "mascotaVisible"
+        static let mascotaEnVacios = "mascotaEnVacios"
+        static let mascotaEnPresupuestos = "mascotaEnPresupuestos"
+        static let mascotaEnGrupos = "mascotaEnGrupos"
         static let showsProjectedFlow = "showsProjectedFlow"
         static let scheduledPaymentsViewMode = "scheduledPaymentsViewMode"
         static let averageLineMode = "averageLineMode"

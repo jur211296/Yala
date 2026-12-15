@@ -179,6 +179,10 @@ struct YalaApp: App {
         ContentView()
             // Con OTRA ventana cerrando la sesión, la líder deja de operar entera, hojas del shell incluidas.
             .modifier(LeaderSignOutBusyOverlay())
+            #if DEBUG
+            // Arnés de la mascota (pieza 1, card YAL-447): solo con `-mascota-arnes`, solo en Debug.
+            .mascotaArnesSiSePide()
+            #endif
             .task {
                 // Unit tests: saltar el bootstrap del host por completo (seeding,
                 // CKSyncEngine de grupos, exchange rates, etc.). En sims sin cuenta
