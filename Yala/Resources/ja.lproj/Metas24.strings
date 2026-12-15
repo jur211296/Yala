@@ -25,6 +25,8 @@
 "metas.add" = "新しい目標";
 "metas.empty.title" = "目標がありません";
 "metas.empty.message" = "口座を1つ以上選ぶと、Yala がその口座に入ってくるお金で目標を満たしていきます。";
+"metas.loadError.title" = "目標を読み込めませんでした";
+"metas.loadError.message" = "読み込み中に問題が発生しました。少し待ってからもう一度お試しください。";
 "metas.noAccounts.title" = "口座を追加";
 "metas.noAccounts.message" = "目標は口座に入ってくるお金で満たされます。「口座」で口座を追加してから戻ってください。";
 "metas.perMonth %@" = "月 %@";

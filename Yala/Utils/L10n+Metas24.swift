@@ -56,6 +56,9 @@ enum Metas24Text {
     static var add: String { s("metas.add") }
     static var emptyTitle: String { s("metas.empty.title") }
     static var emptyMessage: String { s("metas.empty.message") }
+    /// Leer las metas falló (YAL-130): no es «Sin metas».
+    static var loadErrorTitle: String { s("metas.loadError.title") }
+    static var loadErrorMessage: String { s("metas.loadError.message") }
     static var noAccountsTitle: String { s("metas.noAccounts.title") }
     static var noAccountsMessage: String { s("metas.noAccounts.message") }
     static func perMonth(_ amount: String) -> String { f("metas.perMonth %@", amount) }

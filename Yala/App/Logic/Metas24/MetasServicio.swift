@@ -142,6 +142,9 @@ enum MetasServicio {
         let metas: [SavingsGoal]
         let cuentas: [Account]
         let foto: Foto
+        /// Leer las metas o las cuentas falló (YAL-130): la foto va vacía, pero NO es «no hay metas». La lista enseña el
+        /// error con «Reintentar» en vez de su estado vacío.
+        var leyoMal = false
 
         func meta(_ id: UUID) -> SavingsGoal? { metas.first { $0.id == id } }
         func cuenta(_ id: UUID) -> Account? { cuentas.first { $0.shortcutID == id } }
@@ -150,19 +153,36 @@ enum MetasServicio {
     /// `todasLasCuentas`: lee también los registros de las cuentas sin meta, para su saldo (el formulario). La lista y el
     /// Flujo de caja no lo necesitan y se ahorran la pasada.
     static func leer(context: ModelContext, hoy: Date = .now, todasLasCuentas: Bool = false) -> Lectura {
+        leer(context: context, hoy: hoy, todasLasCuentas: todasLasCuentas, tablas: tablasDelAlmacen)
+    }
+
+    /// Las metas y las cuentas sin archivar, tal como las lee `leer`.
+    static func tablasDelAlmacen(_ context: ModelContext) throws -> (metas: [SavingsGoal], cuentas: [Account]) {
+        #if DEBUG
+        if UITestHooks.metasLoadFails { throw UITestHooks.SimulatedLoadFailure() }
+        #endif
+        let metas = try context.fetch(FetchDescriptor<SavingsGoal>(predicate: #Predicate<SavingsGoal> { !$0.isArchived }))
+        let cuentas = try context.fetch(FetchDescriptor<Account>(predicate: #Predicate<Account> { !$0.isArchived }))
+            .filter { !$0.isSystemAccount }
+        return (metas, cuentas)
+    }
+
+    /// `tablas` es el seam de las pruebas: una lectura que lanza da una `Lectura` con `leyoMal`.
+    static func leer(
+        context: ModelContext, hoy: Date = .now, todasLasCuentas: Bool = false,
+        tablas: (ModelContext) throws -> (metas: [SavingsGoal], cuentas: [Account])
+    ) -> Lectura {
         let metas: [SavingsGoal]
         let cuentas: [Account]
         do {
-            metas = try context.fetch(FetchDescriptor<SavingsGoal>(predicate: #Predicate<SavingsGoal> { !$0.isArchived }))
-            cuentas = try context.fetch(FetchDescriptor<Account>(predicate: #Predicate<Account> { !$0.isArchived }))
-                .filter { !$0.isSystemAccount }
+            (metas, cuentas) = try tablas(context)
         } catch {
             #if DEBUG
             print("MetasServicio: Error: \(error)")
             #endif
             let vacia = Foto(filas: [], estado: MetasCalculo.Estado(), metas: [], saldos: [:], sinAsignar: [:], baja: nil,
                              tasaDeAhorro: nil)
-            return Lectura(metas: [], cuentas: [], foto: vacia)
+            return Lectura(metas: [], cuentas: [], foto: vacia, leyoMal: true)
         }
         let usadas = Set(metas.flatMap(\.accountIDs))
         let transacciones = cuentas.filter { todasLasCuentas || usadas.contains($0.shortcutID) }

@@ -25,6 +25,8 @@
 "metas.add" = "Nueva meta";
 "metas.empty.title" = "Sin metas";
 "metas.empty.message" = "Elegí una o varias cuentas y Yala va llenando tus metas con lo que entra en ellas.";
+"metas.loadError.title" = "No pudimos cargar tus metas";
+"metas.loadError.message" = "Algo salió mal al leerlas. Intentá de nuevo en un momento.";
 "metas.noAccounts.title" = "Agregá una cuenta";
 "metas.noAccounts.message" = "Una meta se llena con lo que entra en tus cuentas. Agregá una en Cuentas y volvé acá.";
 "metas.perMonth %@" = "%@ por mes";

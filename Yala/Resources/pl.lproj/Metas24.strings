@@ -25,6 +25,8 @@
 "metas.add" = "Nowy cel";
 "metas.empty.title" = "Brak celów";
 "metas.empty.message" = "Wybierz jedno lub kilka kont, a Yala będzie zasilać twoje cele tym, co na nie wpływa.";
+"metas.loadError.title" = "Nie udało się wczytać Twoich celów";
+"metas.loadError.message" = "Coś poszło nie tak przy ich odczycie. Spróbuj ponownie za chwilę.";
 "metas.noAccounts.title" = "Dodaj konto";
 "metas.noAccounts.message" = "Cel zasila to, co wpływa na twoje konta. Dodaj konto w Kontach i wróć tutaj.";
 "metas.perMonth %@" = "%@ miesięcznie";

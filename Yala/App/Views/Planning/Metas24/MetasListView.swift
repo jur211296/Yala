@@ -63,7 +63,10 @@ struct MetasListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 if let lectura {
-                    if lectura.foto.filas.isEmpty {
+                    if lectura.leyoMal {
+                        // Leer falló: no es «Sin metas» (YAL-130). Quien tiene metas creía que se habían borrado.
+                        loadErrorState
+                    } else if lectura.foto.filas.isEmpty {
                         emptyState(hayCuentas: !lectura.cuentas.isEmpty)
                     } else {
                         contenido(lectura)
@@ -87,6 +90,19 @@ struct MetasListView: View {
     }
 
     // MARK: - Partes
+
+    private var loadErrorState: some View {
+        YalaEmptyState(
+            icon: "exclamationmark.triangle",
+            title: Metas24Text.loadErrorTitle,
+            message: Metas24Text.loadErrorMessage,
+            actionTitle: L10n.Action.retry,
+            action: reload,
+            actionAccessibilityIdentifier: "metas_load_error_retry"
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.top, DS.Spacing.xxl)
+    }
 
     private func emptyState(hayCuentas: Bool) -> some View {
         YalaEmptyState(

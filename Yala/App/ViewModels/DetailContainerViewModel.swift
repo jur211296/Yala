@@ -50,6 +50,14 @@ final class DetailContainerViewModel {
     /// La última lectura de los movimientos falló (decisión 78 de 2.3). Con la lista vacía, Registros enseña el error y
     /// «Reintentar» en vez de «Sin registros»; una lectura buena lo apaga.
     private(set) var transactionsLoadFailed = false
+    /// Leer los movimientos falló y no hay ninguno en memoria: Resumen, Tendencias y Distribución enseñan el mismo error
+    /// con «Reintentar» que Registros, y no sus cifras en cero ni «Sin datos aún» (YAL-440, 14-dic-2026). Con los de la
+    /// carga anterior en memoria (el fallo fue al recargar), siguen enseñándolos, como la lista (`RecordsListStateLogic`).
+    var showsTransactionsLoadError: Bool {
+        Self.muestraErrorDeLectura(fallo: transactionsLoadFailed, hayMovimientos: !allTransactions.isEmpty)
+    }
+
+    nonisolated static func muestraErrorDeLectura(fallo: Bool, hayMovimientos: Bool) -> Bool { fallo && !hayMovimientos }
 
     /// `dataVersion` de la última recarga: lo que permite saber si la siguiente trae una mutación nueva.
     private var lastLoadedDataVersion: Int?

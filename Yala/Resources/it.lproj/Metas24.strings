@@ -25,6 +25,8 @@
 "metas.add" = "Nuovo obiettivo";
 "metas.empty.title" = "Nessun obiettivo";
 "metas.empty.message" = "Scegli uno o più conti e Yala riempie i tuoi obiettivi con quello che vi entra.";
+"metas.loadError.title" = "Non siamo riusciti a caricare i tuoi obiettivi";
+"metas.loadError.message" = "Qualcosa è andato storto nel leggerli. Riprova tra un momento.";
 "metas.noAccounts.title" = "Aggiungi un conto";
 "metas.noAccounts.message" = "Un obiettivo si riempie con quello che entra nei tuoi conti. Aggiungine uno in Conti e torna qui.";
 "metas.perMonth %@" = "%@ al mese";

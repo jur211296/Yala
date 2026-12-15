@@ -430,8 +430,25 @@ struct DetailContainerView: View {
         }
     }
 
+    /// Con la lectura de los movimientos fallida, las páginas que calculan cifras (Resumen, Tendencias y Distribución)
+    /// enseñan el error con «Reintentar» de Registros en vez de S/ 0.00 y «Sin datos aún» (YAL-440). Registros ya lo
+    /// enseña dentro de su lista, con sus chips.
     @ViewBuilder
     private func page(for tab: DetailViewTab) -> some View {
+        if tab != .records && dataViewModel.showsTransactionsLoadError {
+            ScrollView {
+                RecordsLoadErrorState(onRetry: { reloadAndRecalculate() })
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, DS.Spacing.xxxl)
+                    .padding(.horizontal, DS.Spacing.lg)
+            }
+        } else {
+            pageContent(for: tab)
+        }
+    }
+
+    @ViewBuilder
+    private func pageContent(for tab: DetailViewTab) -> some View {
         switch tab {
         case .insights:
             InsightsTabView(

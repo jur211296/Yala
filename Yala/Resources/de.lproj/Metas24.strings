@@ -25,6 +25,8 @@
 "metas.add" = "Neues Sparziel";
 "metas.empty.title" = "Keine Sparziele";
 "metas.empty.message" = "Wähle ein oder mehrere Konten, und Yala füllt deine Ziele mit dem, was dort eingeht.";
+"metas.loadError.title" = "Deine Sparziele konnten nicht geladen werden";
+"metas.loadError.message" = "Beim Lesen ist etwas schiefgelaufen. Versuch es gleich noch einmal.";
 "metas.noAccounts.title" = "Füge ein Konto hinzu";
 "metas.noAccounts.message" = "Ein Sparziel füllt sich mit dem, was auf deinen Konten eingeht. Füge in Konten eines hinzu und komm hierher zurück.";
 "metas.perMonth %@" = "%@ pro Monat";

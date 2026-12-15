@@ -25,6 +25,8 @@
 "metas.add" = "新目标";
 "metas.empty.title" = "没有目标";
 "metas.empty.message" = "选择一个或多个账户，Yala 会用转入这些账户的钱充实你的目标。";
+"metas.loadError.title" = "无法加载你的目标";
+"metas.loadError.message" = "读取时出了点问题。请稍后再试。";
 "metas.noAccounts.title" = "添加账户";
 "metas.noAccounts.message" = "目标靠转入账户的钱来充实。请在“账户”中添加一个，再回到这里。";
 "metas.perMonth %@" = "每月 %@";

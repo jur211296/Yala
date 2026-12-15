@@ -154,6 +154,10 @@ final class PresupuestosIAAvisosUITests: XCTestCase {
     /// El aviso «a punto de pasarte» en Bandeja › Avisos, con su texto.
     func test_bandeja_avisoAPunto() {
         let app = lanzar("sugerencia", deeplink: "inbox")
+        // Desde el 14-dic-2026 los avisos viven en su chip de la Bandeja, no arriba de Pendientes.
+        let chip = app.buttons["inbox_filter_avisos"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "No sale el chip Avisos en la Bandeja.")
+        chip.tap()
         let tarjeta = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'Comida fuera'")).firstMatch
         XCTAssertTrue(tarjeta.waitForExistence(timeout: 15), "No sale el aviso en Bandeja › Avisos.")

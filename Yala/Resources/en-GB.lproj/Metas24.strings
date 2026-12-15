@@ -25,6 +25,8 @@
 "metas.add" = "New goal";
 "metas.empty.title" = "No goals";
 "metas.empty.message" = "Pick one or more accounts and Yala fills your goals with what comes into them.";
+"metas.loadError.title" = "We couldn't load your goals";
+"metas.loadError.message" = "Something went wrong reading them. Try again in a moment.";
 "metas.noAccounts.title" = "Add an account";
 "metas.noAccounts.message" = "A goal fills up with what comes into your accounts. Add one in Accounts and come back here.";
 "metas.perMonth %@" = "%@ a month";

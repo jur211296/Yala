@@ -69,8 +69,11 @@ enum AvisosInteligentesMotor {
     }
 
     /// Los avisos de un presupuesto ya con su texto. Puro salvo por leer el modelo que recibe.
+    /// `limite`: el del mes que se ve en Planificación (`LimiteDelPresupuesto.delPeriodo`); con una regla no es
+    /// `limitAmount` (YAL-62, 14-dic-2026). `nil` lo calcula para el mes de `now`.
     static func envios(
         budget: Budget,
+        limite limitePedido: Double? = nil,
         gastado: Double,
         meses: [MesDelPresupuesto],
         yaAvisados: Set<String>,
@@ -80,8 +83,11 @@ enum AvisosInteligentesMotor {
     ) -> [EnvioAvisoInteligente] {
         let dia = calendar.component(.day, from: now)
         let diasDelMes = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
+        let limite = limitePedido ?? LimiteDelPresupuesto.delPeriodo(
+            budget, intervalo: BudgetPeriodInterval.current(for: budget, now: now, calendar: calendar),
+            ahora: now, calendar: calendar).limite
         let avisos = AvisosInteligentesReglas.evaluar(EntradaAvisosInteligentes(
-            limite: budget.limitAmount, gastado: gastado, diaDeHoy: dia, diasDelMes: diasDelMes, meses: meses,
+            limite: limite, gastado: gastado, diaDeHoy: dia, diasDelMes: diasDelMes, meses: meses,
             yaAvisados: yaAvisados))
         let moneda = budget.currencyCode
         return avisos.map { aviso in
@@ -92,7 +98,7 @@ enum AvisosInteligentesMotor {
                 titulo = PresupuestosIAAvisosText.Aviso.aPuntoTitulo(budget.name)
                 cuerpo = PresupuestosIAAvisosText.Aviso.aPuntoCuerpo(
                     prediccion: PresupuestosIAAvisosText.monto(prediccion, moneda),
-                    limite: PresupuestosIAAvisosText.monto(budget.limitAmount, moneda),
+                    limite: PresupuestosIAAvisosText.monto(limite, moneda),
                     dias: diasDelMes - dia)
             case let .ritmoAlto(porcentaje):
                 titulo = PresupuestosIAAvisosText.Aviso.ritmoAltoTitulo(budget.name)
@@ -120,14 +126,16 @@ enum AvisosInteligentesMotor {
     ) async {
         let calendar = calendarioPedido ?? userConfiguredCalendar()
         let enviar = enviar ?? { envio, budget in await mandar(envio, budget: budget, now: now, calendar: calendar) }
-        for budget in budgets where aplicaA(periodType: budget.periodType) && budget.limitAmount > 0 {
+        for budget in budgets where aplicaA(periodType: budget.periodType) {
             let intervalo = BudgetPeriodInterval.current(for: budget, now: now, calendar: calendar)
+            let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: intervalo, ahora: now, calendar: calendar).limite
+            guard limite > 0 else { continue }
             let gastado = BudgetsViewModel.calculateSpending(
                 budget: budget, transactions: transacciones, interval: intervalo, adjustment: ajuste)
             let meses = HistoriaDelPresupuesto.meses(
                 de: budget, transacciones: transacciones, ajuste: ajuste, now: now, calendar: calendar)
             let periodKey = tracker.periodKey(for: budget)
-            let lista = envios(budget: budget, gastado: gastado, meses: meses,
+            let lista = envios(budget: budget, limite: limite, gastado: gastado, meses: meses,
                                yaAvisados: tracker.avisosInteligentesEnviados(budgetID: budget.id, periodKey: periodKey),
                                periodKey: periodKey, now: now, calendar: calendar)
             for envio in lista where await enviar(envio, budget) {

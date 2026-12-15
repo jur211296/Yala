@@ -20,6 +20,8 @@ struct CashFlowOthersSheet: View {
     @Bindable var viewModel: CashFlowPlanViewModel
     let currencyCode: String
     var isIncome: Bool = false
+    /// Los registros que lee la fila tocada para enseñar en qué se gastó (YAL-444).
+    var transactions: [TransactionItem] = []
     @Environment(\.dismiss) private var dismiss
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -27,6 +29,11 @@ struct CashFlowOthersSheet: View {
     @State private var selectedDetent: PresentationDetent = .medium
     /// Las categorías plegadas.
     @State private var plegadas: Set<String> = []
+
+    /// Una fila tocada: abre sus registros del mes (YAL-444). El id es el de la fila (`OtherSubcategoryItem.id`).
+    private struct RegistrosDeFila: Hashable {
+        let itemID: String
+    }
 
     private var isLargeDetent: Bool { selectedDetent == .large }
 
@@ -69,6 +76,14 @@ struct CashFlowOthersSheet: View {
             .yalaScreenBackground(isLargeDetent ? .subtle : .transparent)
             .navigationTitle(isIncome ? L10n.CashFlowPlan.othersIncomeTitle : L10n.CashFlowPlan.othersTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: RegistrosDeFila.self) { ruta in
+                if let item = otherResult?.items.first(where: { $0.id == ruta.itemID }) {
+                    CashFlowOthersRecordsView(
+                        item: item, isIncome: isIncome, month: selectedMonth, currencyCode: currencyCode,
+                        transactions: transactions, viewModel: viewModel
+                    )
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
@@ -217,26 +232,39 @@ struct CashFlowOthersSheet: View {
     private func itemRow(_ item: OtherSubcategoryItem, other: CashFlowOtherResult) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             HStack(alignment: .center, spacing: DS.Spacing.md) {
-                AdaptiveRowStack(spacing: DS.Spacing.sm) {
-                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                        Text(item.name)
-                            .font(DS.Typography.body)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let detalle = detalle(item, other: other) {
-                            Text(detalle)
-                                .font(DS.Typography.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                // Tocar la fila enseña sus registros del mes (YAL-444); el + de al lado es otro botón y no lo abre.
+                NavigationLink(value: RegistrosDeFila(itemID: item.id)) {
+                    HStack(spacing: DS.Spacing.sm) {
+                        AdaptiveRowStack(spacing: DS.Spacing.sm) {
+                            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                                Text(item.name)
+                                    .font(DS.Typography.body)
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if let detalle = detalle(item, other: other) {
+                                    Text(detalle)
+                                        .font(DS.Typography.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        } trailing: {
+                            AmountText(
+                                value: item.total,
+                                currencyCode: currencyCode,
+                                font: DS.Typography.amountSmall.monospacedDigit()
+                            )
+                            .accessibilityIdentifier("cashflow_others_item_amount")
                         }
+                        Image(systemName: "chevron.right")
+                            .font(DS.Typography.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                     }
-                } trailing: {
-                    AmountText(
-                        value: item.total,
-                        currencyCode: currencyCode,
-                        font: DS.Typography.amountSmall.monospacedDigit()
-                    )
-                    .accessibilityIdentifier("cashflow_others_item_amount")
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("cashflow_others_item")
                 if item.canBecomeLine {
                     Button {
                         promote(item)

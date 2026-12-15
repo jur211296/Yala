@@ -15,7 +15,7 @@
     "PIA-06"
   ],
   "classification": "deterministic",
-  "coverage": "xcuitest:YalaUITests/PresupuestosIAAvisos/PresupuestosIAAvisosUITests (tarjeta con «Usar» y «Ahora no», sin Pro con su línea, error de la IA; «Presupuestos para ti» con «Crear 2 y ajustar 1», un mes, vacío y sin Pro; interruptor de avisos inteligentes; aviso en Bandeja › Avisos) + unit:YalaTests/PresupuestosIAAvisos (reglas de cada aviso y su tope: 7 días, +25 %, segunda racha; 0 y 1 mes de historia; umbrales al encender; bordes del silencio; nunca rojo; corte de Pro sin llamar al servidor; gateway sin la tarea; «Ahora no» hasta enero; meses pasados que no cambian al usar; «Crear 2 y ajustar 1»; privacidad). 2026-12-10, presupuestos y avisos con IA 2.4, lote 3.",
+  "coverage": "xcuitest:YalaUITests/PresupuestosIAAvisos/PresupuestosIAAvisosUITests (tarjeta con «Usar» y «Ahora no», sin Pro con su línea, error de la IA; «Presupuestos para ti» con «Crear 2 y ajustar 1», un mes, vacío y sin Pro; interruptor de avisos inteligentes; aviso en Bandeja › Avisos) + unit:YalaTests/PresupuestosIAAvisos (reglas de cada aviso y su tope: 7 días, +25 %, segunda racha; 0 y 1 mes de historia; umbrales al encender; bordes del silencio; nunca rojo; corte de Pro sin llamar al servidor; gateway sin la tarea; «Ahora no» hasta enero; meses pasados que no cambian al usar; «Crear 2 y ajustar 1»; privacidad). 2026-12-10, presupuestos y avisos con IA 2.4, lote 3. + unit:YalaTests/PantallasHonestas1412/AvisosContraTuReglaTests (2026-12-14, YAL-61/62: Salud financiera y «a punto de pasarte» miden contra el límite de la regla)",
   "owner": "",
-  "lastVerified": "2026-12-10"
+  "lastVerified": "2026-12-14"
 }
