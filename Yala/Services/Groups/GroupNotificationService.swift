@@ -490,7 +490,8 @@ final class GroupNotificationService {
 ///   esa regla cambia, el gasto sin deuda sigue siendo actividad.
 /// - «N cambios en el grupo» es actividad aunque dentro haya un gasto que te toca o una solicitud: el texto no lo dice, y
 ///   el aviso de color prometería algo que no enseña.
-/// - «X te pagó» sigue como actividad: no es uno de los tres de esta card (ver «Encontrado» del PR).
+/// - «X te pagó» sale como `grupoTePagaron` (YAL-434), el mismo tipo que el recordatorio de deuda saldada
+///   (`GroupSettlementReminderService`): es un pago que te llega, no actividad del grupo.
 nonisolated enum GroupNoticeTypeLogic {
     enum Kind: Equatable {
         case severalChanges
@@ -506,7 +507,8 @@ nonisolated enum GroupNoticeTypeLogic {
         case .expense(let myShare): return myShare > 0 ? .grupoTeToca : .grupoActividad
         case .pendingMember: return .grupoSolicitud
         case .selfApproved: return .grupoAprobado
-        case .severalChanges, .settlement, .newMember: return .grupoActividad
+        case .settlement: return .grupoTePagaron
+        case .severalChanges, .newMember: return .grupoActividad
         }
     }
 }

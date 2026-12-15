@@ -74,7 +74,7 @@ struct AvisosDeGrupoConTipoTests {
         #expect(GroupNoticeTypeLogic.tipo(.expense(myShare: -3)) == .grupoActividad)
         #expect(GroupNoticeTypeLogic.tipo(.severalChanges) == .grupoActividad)
         #expect(GroupNoticeTypeLogic.tipo(.newMember) == .grupoActividad)
-        #expect(GroupNoticeTypeLogic.tipo(.settlement) == .grupoActividad)
+        // «X te pagó» dejó de ser actividad (YAL-434): lo fija `BandejaRetoques1412/AvisoTePagoConTipoTests`.
     }
 
     /// Los tres que piden algo suenan; la actividad sigue sin sonar. Es lo que cambia para quien los recibe.
