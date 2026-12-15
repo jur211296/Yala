@@ -73,6 +73,8 @@ struct ChatSheetView: View {
                 .yalaScreenBackground(.subtle)
             }
         }
+        // La mascota es Yala IA misma: sus mensajes llevan su avatar salvo con la mascota apagada entera (punto 9).
+        .environment(\.chatMuestraAvatarYalaIA, appPreferences.muestraMascota(en: .ia))
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .onAppear {
@@ -521,9 +523,14 @@ struct ChatSheetView: View {
 
     private var unavailableState: some View {
         VStack(spacing: DS.Spacing.md) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 32)) // A11Y-DT: error icon
-                .foregroundStyle(.secondary)
+            // Punto 12 de la mascota: si el servicio falla, Yala IA pone cara de «Uy» en lugar del triángulo.
+            if appPreferences.muestraMascota(en: .ia) {
+                MascotaGota(estado: .iaNoPudo, lado: MascotaLado.mediano, paleta: MascotaPaleta(tema: theme), animada: true)
+            } else {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 32)) // A11Y-DT: error icon
+                    .foregroundStyle(.secondary)
+            }
 
             Text(L10n.Chat.unavailable)
                 .font(DS.Typography.subheadline)

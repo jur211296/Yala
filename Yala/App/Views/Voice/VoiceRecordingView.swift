@@ -375,9 +375,12 @@ struct VoiceRecordingView: View {
     private var listeningContent: some View {
         VStack(spacing: DS.Spacing.md) {
             VStack(spacing: DS.Spacing.xs) {
-                Text(pausedInBackground ? LiveActivities24Texto.Voz.pausa : L10n.Chat.listening)
-                    .font(DS.Typography.title3)
-                    .foregroundStyle(.thPrimaryText)
+                // Mascota, punto 5: Yala IA pone la oreja junto a «Escuchando…» y se mueve con la voz.
+                YalaIAEscuchaTitulo(
+                    texto: pausedInBackground ? LiveActivities24Texto.Voz.pausa : L10n.Chat.listening,
+                    font: DS.Typography.title3,
+                    nivel: pausedInBackground ? 0 : waveLevels.last ?? 0
+                )
                 Text(returnsToReview ? L10n.EstoLei.appendNoteVoice : L10n.Chat.voiceHint)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)

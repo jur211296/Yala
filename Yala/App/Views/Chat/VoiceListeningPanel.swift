@@ -7,7 +7,7 @@
 //  la caja). Al transcribir, el orbe gira y el panel recuerda que revises el texto antes de enviarlo.
 //
 //  El orbe y el tiempo son `VoiceListeningOrb`, que comparte con el registro por voz (`VoiceRecordingView`): las dos
-//  formas de hablarle a Yala se ven y se mueven igual.
+//  formas de hablarle a Yala se ven y se mueven igual. El título lleva a Yala IA poniendo la oreja (`YalaIAEscuchaTitulo`).
 //
 
 import SwiftUI
@@ -28,9 +28,12 @@ struct VoiceListeningPanel: View {
     var body: some View {
         VStack(spacing: DS.Spacing.md) {
             VStack(spacing: DS.Spacing.xs) {
-                Text(isTranscribing ? L10n.Chat.transcribing : L10n.Chat.listening)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.thPrimaryText)
+                YalaIAEscuchaTitulo(
+                    texto: isTranscribing ? L10n.Chat.transcribing : L10n.Chat.listening,
+                    font: DS.Typography.headline,
+                    nivel: isTranscribing ? 0 : level,
+                    transcribiendo: isTranscribing
+                )
                 Text(isTranscribing ? L10n.Chat.voiceTranscribingHint : L10n.Chat.voiceHint)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
