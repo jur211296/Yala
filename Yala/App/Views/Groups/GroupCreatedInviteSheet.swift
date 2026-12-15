@@ -18,6 +18,8 @@ import SwiftUI
 struct GroupCreatedInviteSheet: View {
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.yalaTheme) private var theme
     @ScaledMetric(relativeTo: .largeTitle) private var iconCircleSize: CGFloat = 72 // A11Y-DT: @ScaledMetric
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 30 // A11Y-DT: @ScaledMetric
 
@@ -32,6 +34,11 @@ struct GroupCreatedInviteSheet: View {
     @State private var errorMessage = ""
 
     /// `.sheet(item:)` y no `isPresented` + otro `@State`: la hoja de compartir saldría vacía (regla de `swiftui-ds.md`).
+    /// Mascota Yala IA (punto 20): solo al crear un grupo (no al añadir una persona) y con la mascota encendida en Grupos.
+    private var showsMascota: Bool {
+        !group.isPerson && appPreferences.muestraMascota(en: .grupos)
+    }
+
     private struct ShareItem: Identifiable {
         let id = UUID()
         let url: URL
@@ -42,7 +49,11 @@ struct GroupCreatedInviteSheet: View {
             ScrollView {
                 VStack(spacing: DS.Spacing.lg) {
                     ZStack {
-                        if group.isPerson {
+                        if showsMascota {
+                            // Mascota Yala IA, punto 20: en el sitio del avión, con el sobre de la invitación.
+                            MascotaGota(estado: .invita, lado: MascotaLado.mediano,
+                                        paleta: MascotaPaleta(tema: theme), animada: true)
+                        } else if group.isPerson {
                             Circle()
                                 .fill(Color(hex: group.colorHex))
                                 .frame(width: iconCircleSize, height: iconCircleSize)
@@ -66,7 +77,8 @@ struct GroupCreatedInviteSheet: View {
                             .multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("group_created_title")
-                        Text(group.isPerson ? L10n.Compartido.addedMessage(group.name) : L10n.UXL12.createdMessage)
+                        Text(group.isPerson ? L10n.Compartido.addedMessage(group.name)
+                             : showsMascota ? MascotaGruposText.invitar : L10n.UXL12.createdMessage)
                             .font(DS.Typography.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)

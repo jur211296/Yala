@@ -1,0 +1,34 @@
+/* Lo que dice Yala IA en Grupos (pieza 3 de la mascota, card YAL-449). Tabla propia. Sin tomar partido ni señalar a nadie. */
+
+/* Punto 19: presentación de Grupos, junto a la mascota. */
+"mascotagrupos.empezar" = "Dziel wydatki, z kim chcesz. Ja pilnuję rachunku.";
+
+/* Punto 20: hoja del grupo recién creado, junto a la mascota. */
+"mascotagrupos.invitar" = "Gotowe. Przygotuję link; kto go otworzy, dołączy do grupy.";
+
+/* Punto 21: lo que te deben en un grupo, una sola persona (no se nombra). %@ = grupo. */
+"mascotagrupos.tedeben.una" = "W grupie %@ masz pieniądze do odebrania.";
+
+/* Punto 21: %1$@ = nombres (2-3, unidos), %2$@ = grupo. */
+"mascotagrupos.tedeben.varias" = "W grupie %2$@ masz pieniądze do odebrania od: %1$@.";
+
+/* Punto 21: más de tres personas te deben. %@ = grupo. */
+"mascotagrupos.tedeben.muchas" = "W grupie %@ masz pieniądze do odebrania od kilku osób.";
+
+/* Punto 21: %1$@ = importe, %2$@ = persona, %3$@ = grupo. */
+"mascotagrupos.debes.una" = "W grupie %3$@ masz do oddania %1$@ osobie %2$@.";
+
+/* Punto 21 con «Ocultar montos»: %1$@ = persona, %2$@ = grupo. */
+"mascotagrupos.debes.una.sinmonto" = "W grupie %2$@ masz coś do oddania osobie %1$@.";
+
+/* Punto 21: debes a varias personas. %1$@ = importe total, %2$@ = grupo. */
+"mascotagrupos.debes.varias" = "W grupie %2$@ masz do oddania %1$@.";
+
+/* Punto 21 con «Ocultar montos». %@ = grupo. */
+"mascotagrupos.debes.varias.sinmonto" = "W grupie %@ masz coś do oddania.";
+
+/* Punto 21: cierre cuando hay más grupos con saldos. */
+"mascotagrupos.mas" = "W innych grupach też są salda.";
+
+/* Punto 22: el grupo quedó en cero. %@ = grupo. */
+"mascotagrupos.cuentasclaras" = "W grupie %@ nikt nic nie jest winien. Jeśli ktoś doda wydatek, dam ci znać.";

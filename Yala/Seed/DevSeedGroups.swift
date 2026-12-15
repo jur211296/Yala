@@ -165,6 +165,9 @@ enum DevSeedGroups {
         if UITestHooks.seedPersonLoans {
             seedPersonLoansGroup(in: context)
         }
+        if UITestHooks.seedGroupCuentasClaras {
+            seedCuentasClarasGroup(in: context)
+        }
 
         // ── 2º grupo "Viaje a Lima" (yo owner/activo). Habilita el chip EDITABLE del
         //    composer "Nuevo gasto" (>1 grupo elegible) y el cambio de grupo en el picker.
@@ -311,6 +314,35 @@ enum DevSeedGroups {
             role: "admin", status: .active, isGroupOwner: true, isCurrentUser: true))
         context.insert(SplitMember(
             groupZoneID: emptyZone, displayName: "Ana", cloudKitUserRecordID: "uitest-member-ana", status: .active))
+    }
+
+    /// `-uitest-seed-group-cuentas-claras` (mascota Yala IA, punto 22): «Cena saldada», un grupo en cero de verdad. Pagaste
+    /// S/ 60 a partes iguales con Ana y Beto, y los dos te pagaron sus S/ 20, ya confirmados: nadie debe nada.
+    private static func seedCuentasClarasGroup(in context: ModelContext) {
+        let group = SplitGroup(
+            name: UITestHooks.seededCuentasClarasGroupName, iconName: "fork.knife", currencyCode: "PEN", isOwner: true)
+        group.isBackendGroup = true  // C3: ver el porqué en el primer grupo de `create`.
+        context.insert(group)
+        let zone = group.cloudKitZoneID
+        let me = SplitMember(
+            groupZoneID: zone, displayName: "Tú", cloudKitUserRecordID: "uitest-current-user",
+            role: "admin", status: .active, isGroupOwner: true, isCurrentUser: true)
+        let ana = SplitMember(groupZoneID: zone, displayName: "Ana", cloudKitUserRecordID: "uitest-member-ana", status: .active)
+        let beto = SplitMember(groupZoneID: zone, displayName: "Beto", cloudKitUserRecordID: "uitest-member-beto", status: .active)
+        for m in [me, ana, beto] { context.insert(m) }
+        let cena = SplitExpense(
+            groupZoneID: zone, amount: 60, currencyCode: "PEN", expenseDescription: "Cena",
+            paidByMemberID: me.id.uuidString, splitType: "equal", subcategoryName: "Restaurantes")
+        cena.date = .now
+        context.insert(cena)
+        for m in [me, ana, beto] {
+            context.insert(SplitShare(
+                expenseID: cena.id, memberID: m.id.uuidString, amount: 20, isPaid: m.id == me.id, groupZoneID: zone))
+        }
+        for from in [ana, beto] {
+            insertSettlement(from: from.id.uuidString, to: me.id.uuidString, amount: 20, currencyCode: "PEN",
+                             zoneID: zone, in: context)
+        }
     }
 
     /// Perfil `.ficha`: los grupos de las capturas y el vídeo de la ficha, en el idioma y la divisa de la app. Es el

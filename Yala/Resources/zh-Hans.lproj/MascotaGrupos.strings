@@ -1,0 +1,34 @@
+/* Lo que dice Yala IA en Grupos (pieza 3 de la mascota, card YAL-449). Tabla propia. Sin tomar partido ni señalar a nadie. */
+
+/* Punto 19: presentación de Grupos, junto a la mascota. */
+"mascotagrupos.empezar" = "和任何人分摊费用。账由我来记。";
+
+/* Punto 20: hoja del grupo recién creado, junto a la mascota. */
+"mascotagrupos.invitar" = "好了。我来准备链接，打开的人就会加入群组。";
+
+/* Punto 21: lo que te deben en un grupo, una sola persona (no se nombra). %@ = grupo. */
+"mascotagrupos.tedeben.una" = "在“%@”中有人欠你钱。";
+
+/* Punto 21: %1$@ = nombres (2-3, unidos), %2$@ = grupo. */
+"mascotagrupos.tedeben.varias" = "在“%2$@”中，%1$@欠你钱。";
+
+/* Punto 21: más de tres personas te deben. %@ = grupo. */
+"mascotagrupos.tedeben.muchas" = "在“%@”中，有几个人欠你钱。";
+
+/* Punto 21: %1$@ = importe, %2$@ = persona, %3$@ = grupo. */
+"mascotagrupos.debes.una" = "在“%3$@”中，你欠%2$@ %1$@。";
+
+/* Punto 21 con «Ocultar montos»: %1$@ = persona, %2$@ = grupo. */
+"mascotagrupos.debes.una.sinmonto" = "在“%2$@”中，你欠%1$@钱。";
+
+/* Punto 21: debes a varias personas. %1$@ = importe total, %2$@ = grupo. */
+"mascotagrupos.debes.varias" = "在“%2$@”中，你欠 %1$@。";
+
+/* Punto 21 con «Ocultar montos». %@ = grupo. */
+"mascotagrupos.debes.varias.sinmonto" = "在“%@”中，你还有欠款。";
+
+/* Punto 21: cierre cuando hay más grupos con saldos. */
+"mascotagrupos.mas" = "你的其他群组里还有更多余额。";
+
+/* Punto 22: el grupo quedó en cero. %@ = grupo. */
+"mascotagrupos.cuentasclaras" = "“%@”里谁也不欠谁。有人添加费用时，我会告诉你。";

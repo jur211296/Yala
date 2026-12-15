@@ -1477,6 +1477,10 @@ final class UITestHooks {
     /// cada par (tú → Ana 40, Beto → Ana 40, Beto → tú 30), así que Saldos enseña la línea al pie.
     nonisolated static var seedGroupCrossDebtsSimplified: Bool { hasArg("-uitest-seed-group-cross-debts-simplified") }
     nonisolated static let seededEmptyGroupName = "Grupo sin gastos"
+    /// `-uitest-seed-group-cuentas-claras`: con el perfil `grupos`, «Cena saldada», un grupo en cero con gastos y pagos
+    /// (mascota Yala IA, punto 22: «Cuentas claras»).
+    nonisolated static var seedGroupCuentasClaras: Bool { hasArg("-uitest-seed-group-cuentas-claras") }
+    nonisolated static let seededCuentasClarasGroupName = "Cena saldada"
     /// `-uitest-seed-person-loans` (préstamos con personas, 2.4): con el perfil `grupos`, Diego como persona «sin grupo»
     /// (el grupo de dos oculto, `isPerson`) con un gasto sin grupo de S/ 85 que pagaste tú a medias: te debe S/ 42.50, el
     /// resto del desglose del criterio 3. No siembra ningún préstamo: los crea la prueba desde la ficha.

@@ -1,0 +1,34 @@
+/* Lo que dice Yala IA en Grupos (pieza 3 de la mascota, card YAL-449). Tabla propia. Sin tomar partido ni señalar a nadie. */
+
+/* Punto 19: presentación de Grupos, junto a la mascota. */
+"mascotagrupos.empezar" = "Dividí gastos con quien quieras. Yo llevo la cuenta.";
+
+/* Punto 20: hoja del grupo recién creado, junto a la mascota. */
+"mascotagrupos.invitar" = "Listo. Te preparo el enlace; quien lo abra entra al grupo.";
+
+/* Punto 21: lo que te deben en un grupo, una sola persona (no se nombra). %@ = grupo. */
+"mascotagrupos.tedeben.una" = "Te deben en %@.";
+
+/* Punto 21: %1$@ = nombres (2-3, unidos), %2$@ = grupo. */
+"mascotagrupos.tedeben.varias" = "%1$@ te deben en %2$@.";
+
+/* Punto 21: más de tres personas te deben. %@ = grupo. */
+"mascotagrupos.tedeben.muchas" = "Varias personas te deben en %@.";
+
+/* Punto 21: %1$@ = importe, %2$@ = persona, %3$@ = grupo. */
+"mascotagrupos.debes.una" = "Vos le debés %1$@ a %2$@ en %3$@.";
+
+/* Punto 21 con «Ocultar montos»: %1$@ = persona, %2$@ = grupo. */
+"mascotagrupos.debes.una.sinmonto" = "Vos le debés a %1$@ en %2$@.";
+
+/* Punto 21: debes a varias personas. %1$@ = importe total, %2$@ = grupo. */
+"mascotagrupos.debes.varias" = "Vos debés %1$@ en %2$@.";
+
+/* Punto 21 con «Ocultar montos». %@ = grupo. */
+"mascotagrupos.debes.varias.sinmonto" = "Vos debés en %@.";
+
+/* Punto 21: cierre cuando hay más grupos con saldos. */
+"mascotagrupos.mas" = "Hay más saldos en tus otros grupos.";
+
+/* Punto 22: el grupo quedó en cero. %@ = grupo. */
+"mascotagrupos.cuentasclaras" = "Nadie debe nada en %@. Si alguien suma un gasto, te aviso.";
