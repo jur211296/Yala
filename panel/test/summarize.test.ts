@@ -32,10 +32,10 @@ describe("summarize — uso de funciones y canarios", () => {
   it("use7 cuenta personas distintas por función en la ventana", () => {
     const raw = empty();
     raw.uses.push(
-      { day: "2026-11-01", install: "A", fn: "panel" },
-      { day: "2026-11-05", install: "A", fn: "panel" },
-      { day: "2026-11-05", install: "B", fn: "panel" },
-      { day: "2026-10-20", install: "C", fn: "panel" }, // fuera de la semana
+      { day: "2026-11-01", install: "A", app: "2.1", fn: "panel" },
+      { day: "2026-11-05", install: "A", app: "2.1", fn: "panel" },
+      { day: "2026-11-05", install: "B", app: "2.1", fn: "panel" },
+      { day: "2026-10-20", install: "C", app: "2.1", fn: "panel" }, // fuera de la semana
     );
     const rows = summarize(raw, ["2026-11-05"], "2026-11-05");
     expect(pick(rows, "use7", "2026-11-05", "panel")?.value).toBe(2);
@@ -45,9 +45,9 @@ describe("summarize — uso de funciones y canarios", () => {
   it("canarios: veces y aparatos, del día y de 7/30 días", () => {
     const raw = empty();
     raw.canaries.push(
-      { day: "2026-11-05", install: "A", name: "cloudkitExportFailed", n: 3 },
-      { day: "2026-11-04", install: "B", name: "cloudkitExportFailed", n: 1 },
-      { day: "2026-10-10", install: "C", name: "cloudkitExportFailed", n: 9 },
+      { day: "2026-11-05", install: "A", app: "2.1", name: "cloudkitExportFailed", n: 3 },
+      { day: "2026-11-04", install: "B", app: "2.1", name: "cloudkitExportFailed", n: 1 },
+      { day: "2026-10-10", install: "C", app: "2.1", name: "cloudkitExportFailed", n: 9 },
     );
     const rows = summarize(raw, ["2026-11-05"], "2026-11-05");
     expect(pick(rows, "canary", "2026-11-05", "cloudkitExportFailed")).toMatchObject({ value: 3, devices: 1 });
@@ -60,11 +60,11 @@ describe("summarize — altas por persona", () => {
   it("un alta en la nube (cloud|bornCloud + local|initial) cuenta UNA, como nube; migrar y activar completo no son altas", () => {
     const raw = empty();
     raw.registers.push(
-      { day: "2026-11-05", install: "N", kind: "cloud", mode: "bornCloud", n: 1 },
-      { day: "2026-11-05", install: "N", kind: "local", mode: "initial", n: 1 },
-      { day: "2026-11-05", install: "P", kind: "local", mode: "initial", n: 1 },
-      { day: "2026-11-05", install: "M", kind: "cloud", mode: "migration", n: 1 },
-      { day: "2026-11-05", install: "G", kind: "local", mode: "fullActivation", n: 1 },
+      { day: "2026-11-05", install: "N", app: "2.1", kind: "cloud", mode: "bornCloud", n: 1 },
+      { day: "2026-11-05", install: "N", app: "2.1", kind: "local", mode: "initial", n: 1 },
+      { day: "2026-11-05", install: "P", app: "2.1", kind: "local", mode: "initial", n: 1 },
+      { day: "2026-11-05", install: "M", app: "2.1", kind: "cloud", mode: "migration", n: 1 },
+      { day: "2026-11-05", install: "G", app: "2.1", kind: "local", mode: "fullActivation", n: 1 },
     );
     const rows = summarize(raw, ["2026-11-05"], "2026-11-05");
     expect(pick(rows, "alta", "2026-11-05", "cloud")?.value).toBe(1);
@@ -75,8 +75,8 @@ describe("summarize — altas por persona", () => {
   it("el alta cuenta el PRIMER día: el aviso local que llega al día siguiente no suma otra", () => {
     const raw = empty();
     raw.registers.push(
-      { day: "2026-11-04", install: "N", kind: "cloud", mode: "bornCloud", n: 1 },
-      { day: "2026-11-05", install: "N", kind: "local", mode: "initial", n: 1 },
+      { day: "2026-11-04", install: "N", app: "2.1", kind: "cloud", mode: "bornCloud", n: 1 },
+      { day: "2026-11-05", install: "N", app: "2.1", kind: "local", mode: "initial", n: 1 },
     );
     const rows = summarize(raw, ["2026-11-04", "2026-11-05"], "2026-11-05");
     expect(pick(rows, "alta", "2026-11-04", "cloud")?.value).toBe(1);
@@ -88,7 +88,7 @@ describe("summarize — cohortes de alta", () => {
   it("la tasa a 7 días solo se escribe con la ventana cerrada, y cuenta quien volvió entre C+7 y C+13", () => {
     const raw = empty();
     const C = "2026-10-20";
-    raw.registers.push({ day: C, install: "A", kind: "local", mode: "full", n: 1 }, { day: C, install: "B", kind: "cloud", mode: "bornCloud", n: 1 });
+    raw.registers.push({ day: C, install: "A", app: "2.1", kind: "local", mode: "full", n: 1 }, { day: C, install: "B", app: "2.1", kind: "cloud", mode: "bornCloud", n: 1 });
     raw.pings.push({ day: "2026-10-28", install: "A", app: "2.1" }); // C+8: vuelve
     raw.pings.push({ day: "2026-10-22", install: "B", app: "2.1" }); // C+2: no cuenta como «vuelve a la semana»
     const abierta = summarize(raw, ["2026-11-01"], "2026-11-01"); // C+12: ventana sin cerrar
@@ -119,9 +119,9 @@ describe("privacidad del resumen", () => {
   it("ninguna fila lleva un identificador de instalación", () => {
     const raw = empty();
     raw.pings.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", app: "2.1" });
-    raw.registers.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", kind: "local", mode: "full", n: 1 });
-    raw.uses.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", fn: "panel" });
-    raw.canaries.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", name: "x", n: 1 });
+    raw.registers.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", app: "2.1", kind: "local", mode: "full", n: 1 });
+    raw.uses.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", app: "2.1", fn: "panel" });
+    raw.canaries.push({ day: "2026-11-05", install: "a1b2c3d4e5f60718", app: "2.1", name: "x", n: 1 });
     expect(JSON.stringify(summarize(raw, ["2026-11-05"], "2026-11-05"))).not.toContain("a1b2c3d4e5f60718");
   });
 

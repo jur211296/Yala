@@ -1,9 +1,10 @@
 import { addDays, dayOf, dayRange } from "./days";
 import { type SqlRunner, analyticsEngineRunner, fetchRawData } from "./ae";
 import type { Env } from "./env";
-import { recordRun, hasAnyDay, replaceDays } from "./store";
+import { recordRun, hasAnyDay, hasMetric, replaceDays } from "./store";
 import { summarize, supabaseRows } from "./summarize";
 import { fetchStatsCounts } from "./supabase";
+import { fetchPublishedVersion } from "./versions";
 
 /** Días que se recalculan cada noche: los avisos que esperaban en la cola de un teléfono sin red llegan tarde. */
 export const RECOMPUTE_DAYS = 3;
@@ -14,6 +15,8 @@ export interface CronDeps {
   now: Date;
   runSql?: SqlRunner;
   fetchCounts?: () => Promise<Record<string, unknown>>;
+  /** La versión publicada en la App Store; `null` si no contestó. Por defecto, el lookup público de Apple. */
+  publishedVersion?: () => Promise<string | null>;
 }
 
 /**
@@ -23,7 +26,9 @@ export interface CronDeps {
  */
 export async function runDaily(env: Env, deps: CronDeps): Promise<{ throughDay: string; days: number; note: string | null }> {
   const lastComplete = addDays(dayOf(deps.now), -1);
-  const backfill = !(await hasAnyDay(env.PANEL_DB));
+  // Rellena con la D1 vacía y también si lo guardado es de antes de apartar las versiones de prueba (16-dic-2026): la
+  // primera corrida tras desplegarlo rehace los 85 días sin ellas, sin tocar los conteos de la base (`sb`).
+  const backfill = !(await hasAnyDay(env.PANEL_DB)) || !(await hasMetric(env.PANEL_DB, "versions_filter"));
   const n = backfill ? BACKFILL_DAYS : RECOMPUTE_DAYS;
   const days = dayRange(addDays(lastComplete, -(n - 1)), lastComplete);
   const ranAt = deps.now.getTime();
@@ -36,8 +41,11 @@ export async function runDaily(env: Env, deps: CronDeps): Promise<{ throughDay: 
       addDays(days[0], -37),
       addDays(lastComplete, 1),
     );
-    const rows = summarize(raw, days, lastComplete);
+    const published = await (deps.publishedVersion ?? (() => fetchPublishedVersion()))();
+    const rows = summarize(raw, days, lastComplete, { published });
 
+    const notes: string[] = [];
+    if (published === null) notes.push("sin versión publicada de la App Store: solo se apartaron los envíos que no son versión");
     let note: string | null = null;
     try {
       const counts = deps.fetchCounts ? await deps.fetchCounts() : await countsFor(env);
@@ -47,6 +55,8 @@ export async function runDaily(env: Env, deps: CronDeps): Promise<{ throughDay: 
       note = `sin conteos de la base: ${String(e).slice(0, 160)}`;
     }
 
+    if (note) notes.push(note);
+    note = notes.length ? notes.join("; ") : null;
     await replaceDays(env.PANEL_DB, days, rows);
     await recordRun(env.PANEL_DB, { ranAt, throughDay: lastComplete, days: days.length, ok: true, note });
     return { throughDay: lastComplete, days: days.length, note };

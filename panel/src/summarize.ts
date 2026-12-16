@@ -1,6 +1,7 @@
 import { addDays, within } from "./days";
 import type { RawData } from "./ae";
 import { PRICED_OUTSIDE_TOKENS, costUSD } from "./prices";
+import { isTestVersion } from "./versions";
 
 /**
  * Del dato fino de Analytics Engine al resumen diario que guarda D1. Función PURA: sin red, sin reloj.
@@ -59,11 +60,44 @@ function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
 const sum = <T>(rows: T[], v: (r: T) => number) => rows.reduce((a, r) => a + v(r), 0);
 
 /**
+ * Aparta las filas de versiones de PRUEBA (`versions.ts`): no entran en ningún número del panel. Devuelve lo que queda y
+ * lo apartado, que el resumen cuenta solo para decir cuántos aparatos de prueba quedaron fuera (`test7`). Las filas sin
+ * versión (canarios y eventos del gateway, IA) no se tocan: la IA no dice de qué build viene la llamada.
+ */
+export function splitTestVersions(raw: RawData, published: string | null): { prod: RawData; test: RawData } {
+  const isTest = (r: { app: string }) => isTestVersion(r.app, published);
+  const empty: RawData = { pings: [], registers: [], uses: [], canaries: [], gatewayCanaries: [], serverEvents: [], ai: [] };
+  return {
+    prod: {
+      ...raw,
+      pings: raw.pings.filter((r) => !isTest(r)),
+      registers: raw.registers.filter((r) => !isTest(r)),
+      uses: raw.uses.filter((r) => !isTest(r)),
+      canaries: raw.canaries.filter((r) => !isTest(r)),
+    },
+    test: {
+      ...empty,
+      pings: raw.pings.filter(isTest),
+      registers: raw.registers.filter(isTest),
+      uses: raw.uses.filter(isTest),
+      canaries: raw.canaries.filter(isTest),
+    },
+  };
+}
+
+/**
  * `days`: los días a (re)calcular. `lastComplete`: el último día UTC entero (ayer). `raw` tiene que cubrir desde
  * `min(days) - 30` (ventanas) y desde `min(days) - 36` (cohortes) hasta `lastComplete`.
  */
-export function summarize(raw: RawData, days: string[], lastComplete: string): MetricRow[] {
+export function summarize(
+  rawIn: RawData,
+  days: string[],
+  lastComplete: string,
+  versions?: { published: string | null },
+): MetricRow[] {
   const out: MetricRow[] = [];
+  // Sin `versions` (tests viejos, vista previa) no se aparta nada.
+  const { prod: raw, test } = versions ? splitTestVersions(rawIn, versions.published) : { prod: rawIn, test: null };
   const signups = signupsByInstall(raw);
   const push = (day: string, metric: string, dim: string, value: number, devices: number | null = null) =>
     out.push({ day, metric, dim, value, devices });
@@ -87,6 +121,18 @@ export function summarize(raw: RawData, days: string[], lastComplete: string): M
       if (!prev || r.day >= prev.day) latest.set(r.install, { day: r.day, app: r.app });
     }
     for (const [app, list] of groupBy([...latest.values()], (v) => v.app || "?")) push(D, "version7", app, list.length);
+
+    // --- Versiones de prueba apartadas: aparatos por versión en la semana (lo único que se cuenta de ellas) ---
+    if (test) {
+      const seen = [...test.pings, ...test.registers, ...test.uses, ...test.canaries].filter((r) => within(r.day, from7, D));
+      for (const [app, list] of groupBy(seen, (r) => r.app)) {
+        const n = distinct(list, (r) => r.install);
+        push(D, "test7", app, n, n);
+      }
+      // Marca de «este día ya se resumió apartando pruebas» (el cron rellena de nuevo si no la encuentra), con la
+      // versión publicada que se usó ('' si la App Store no contestó).
+      push(D, "versions_filter", versions?.published ?? "", 1);
+    }
 
     // --- Registro: los avisos tal cual y las altas por persona ---
     for (const [dim, list] of groupBy(raw.registers.filter((r) => r.day === D), (r) => `${r.kind}|${r.mode}`)) {
@@ -132,6 +178,8 @@ export function summarize(raw: RawData, days: string[], lastComplete: string): M
         cachedTokens: sum(list, (r) => r.cachedTokens),
         outputTokens: sum(list, (r) => r.outputTokens),
       };
+      push(D, "ai_tokens_in", dim, usage.inputTokens);
+      push(D, "ai_tokens_out", dim, usage.outputTokens);
       const model = list[0]?.model ?? "";
       const cost = costUSD(model, usage);
       if (cost != null) push(D, "ai_cost_usd", dim, cost);

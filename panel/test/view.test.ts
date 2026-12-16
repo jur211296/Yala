@@ -163,3 +163,45 @@ describe("renderPage — escapa lo que viene de datos", () => {
     expect(html).toContain("&lt;script&gt;");
   });
 });
+
+describe("panel a todo el ancho, gráficas grandes y costo por función (16-dic)", () => {
+  const card = (rows: MetricRow[], section: string, title: string) =>
+    buildView(rows, []).sections.find((s) => s.id === section)?.cards.find((c) => c.title === title);
+
+  it("costo por función: barras por tarea en centavos, y tabla con llamadas, tokens y costo por llamada", () => {
+    const rows = fixture();
+    rows.push(row(L, "ai_tokens_in", 18000, "photo.read|openai|gpt-6-luna|ok"), row(L, "ai_tokens_out", 900, "photo.read|openai|gpt-6-luna|ok"));
+    rows.push(row(L, "ai_calls", 2, "voice.transcribe|openai|gpt-transcribe|ok"));
+    rows.push(row(L, "ai_tokens_in", 0, "voice.transcribe|openai|gpt-transcribe|ok"), row(L, "ai_tokens_out", 0, "voice.transcribe|openai|gpt-transcribe|ok"));
+    rows.push(row(L, "ai_cost_usd", 0.0046, "photo.read|openai|gpt-6-luna|err"), row(L, "ai_calls", 1, "photo.read|openai|gpt-6-luna|err"));
+    const cost = card(rows, "ia", "Costo por función");
+    expect(cost?.bars?.[0]).toMatchObject({ label: "Leer una foto", display: "US$ 1,20" });
+    expect(cost?.bars?.[0].title).toContain("7 llamadas");
+    const table = card(rows, "ia", "Tokens y costo por función (7 días)")?.table;
+    expect(table?.rows.find((r) => r[0] === "Leer una foto")).toEqual(["Leer una foto", "gpt-6-luna", "7", "18.000", "900", "US$ 1,20", "17,21 ¢"]);
+    // La nota de voz se cobra por minuto: sin tokens ni costo inventados.
+    expect(table?.rows.find((r) => r[0] === "Transcribir una nota de voz")?.slice(3)).toEqual(["—", "—", "—", "—"]);
+  });
+
+  it("sin tokens guardados (resúmenes viejos) no hay tabla, y el costo por función lo dice", () => {
+    expect(card(fixture(), "ia", "Tokens y costo por función (7 días)")).toBeUndefined();
+  });
+
+  it("pruebas fuera del panel: aparatos por versión, «menos de 3» si son pocos, y la versión publicada usada", () => {
+    const rows = fixture();
+    rows.push(row(L, "test7", 6, "2.4", 6), row(L, "test7", 1, "lote4-prueba", 1), row(L, "versions_filter", 1, "2.3.1"));
+    const c = card(rows, "uso", "Pruebas fuera del panel");
+    expect(c?.big).toBe("7");
+    expect(c?.bars?.map((b) => b.display)).toEqual(["6", "< 3"]);
+    expect(c?.note).toContain("(2.3.1)");
+    expect(card(fixture(), "uso", "Pruebas fuera del panel")?.note).toContain("de antes de apartar las pruebas");
+  });
+
+  it("la página usa todo el ancho, cada gráfica lleva tooltip por punto y «Ver en grande»", () => {
+    const html = renderPage(buildView(fixture(), []), { throughDay: L, lastRun: "ok", generatedAt: "ahora" });
+    expect(html).not.toContain("max-width:920px");
+    expect(html).toContain('<details class="more">');
+    expect(html).toContain("<title>5 de nov: 15</title>");
+    expect(html).toMatch(/class="bar[^"]*" title="Leer una foto: /);
+  });
+});
