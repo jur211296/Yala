@@ -137,6 +137,30 @@ final class TextosGrandesPanelYRegistroUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "El teclado no se cerró.")
     }
 
+    /// Escribe `text` de una vez y comprueba que el monto lo tiene; si falta algo, lo borra y lo repite tecla a tecla.
+    /// En una ráfaga, con la app lenta, el campo reescribe el texto para poner la coma de miles y se pierden las teclas que
+    /// llegan mientras («1,249», «12,495»): es un bug de la app con su card (YAL-483), y este caso mide si la fila cabe, no
+    /// la ráfaga. De una en una solo como segunda vía: cuando XCTest deja de recibir el fin de las animaciones cada llamada
+    /// espera 60 s (ticket `2026-12-02-xcuitest-esperas-de-60s-tras-escribir-el-monto`).
+    private func writeAmount(_ field: XCUIElement, _ text: String) {
+        func digits() -> String { ((field.value as? String) ?? "").filter { $0.isNumber || $0 == "." } }
+        func lands(_ wanted: String, timeout: TimeInterval) -> Bool {
+            let landed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in digits() == wanted }, object: nil)
+            return XCTWaiter().wait(for: [landed], timeout: timeout) == .completed
+        }
+        field.typeText(text)
+        if lands(text, timeout: 3) { return }
+        for _ in 0..<(text.count + 3) where !digits().isEmpty && field.value as? String != field.placeholderValue {
+            field.typeText(XCUIKeyboardKey.delete.rawValue)
+        }
+        var expected = ""
+        for key in text {
+            expected.append(key)
+            field.typeText(String(key))
+            XCTAssertTrue(lands(expected, timeout: 10), "La tecla «\(key)» no llegó al monto: «\(digits())».")
+        }
+    }
+
     private func amountRow(size: String?, name: String) {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "minimal",
@@ -150,7 +174,7 @@ final class TextosGrandesPanelYRegistroUITests: XCTestCase {
         XCTAssertTrue(option.waitForExistence(timeout: 5), "La cápsula no ofreció CHF.")
         option.tap()
         amount.tap()
-        amount.typeText("1249.5")
+        writeAmount(amount, "1249.5")
         closeKeyboard(app)
         _ = app.waitForSettledLayout(of: amount)
         capture(app, name)

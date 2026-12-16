@@ -631,14 +631,20 @@ final class AdaptiveNavigationUITests: XCTestCase {
             let tab = app.compactTabBar.buttons[page]
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "Al estrechar con «\(page)», no hay pestaña «\(page)» abajo.")
             XCTAssertTrue(tab.isSelected, "Al estrechar con «\(page)», la pestaña seleccionada es otra.")
-            XCTAssertTrue(app.compactTabBar.buttons["Más"].waitForExistence(timeout: 5),
+            // «Más» se busca por cualquier elemento de la barra y no solo por el botón: con Registros abierto, iOS reusa el
+            // botón de Buscar para pintar «Más» y le deja la etiqueta vieja (el árbol dice `Button 'Buscar'` con la imagen
+            // `'Más'` dentro; medido el 2026-12-15, iPad Pro 13, iOS 27.2). En pantalla está bien; VoiceOver lee «Buscar»:
+            // card aparte.
+            let more = app.compactTabBar.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@", "Más")).firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 5),
                           "La barra estrecha perdió «Más». Botones: \(app.compactTabBar.buttons.allElementsBoundByIndex.map(\.label)); "
                           + "otros: \(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Más")).allElementsBoundByIndex.map { "\($0.elementType.rawValue)" })")
             XCTAssertEqual(app.state, .runningForeground, "La app se cerró al estrechar con «\(page)».")
 
             app.maximizeWindow()
             XCTAssertTrue(
-                app.compactTabBar.buttons["Más"].waitForNonExistence(timeout: 10),
+                more.waitForNonExistence(timeout: 10),
                 "Al volver a ancho con «\(page)», «Más» sigue a la vista.")
             XCTAssertTrue(
                 sidebarEntry(pages.last ?? page, in: app).waitForExistence(timeout: 10),

@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "qa, xcuitest"
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-16
 source: "gate del encargo «Fluidez del Panel y del scroll» (2-dic-2026), medido en la Max con iOS 27.2"
 ---
 # XCUITest: tras escribir el monto, la app a veces no avisa de que acabó de animar y cada paso espera 60 s
@@ -35,3 +35,10 @@ Un caso de 30 s pasa a durar 330-1.100 s. Si el caso lee el aviso de «Guardado�
    no termina? Puede ser el cursor, la barra del teclado o el aviso.
 3. Si es del sistema: la cuarentena (`qa/cuarentena.json`, con dueño) para los casos que leen el aviso, sin alargar el
    plazo del aviso. El revisor de la checklist dio esa pauta.
+
+## Medido el 16-dic-2026 (lote L26)
+
+Pasó en 1 de 10 repeticiones de `TextosGrandesPanelYRegistroUITests.test_2_montoCHF_textoGrande` (iPhone 17 Pro, iOS
+27.2), y el paso 2 del plan queda contestado. Con `sample` del proceso de la app durante una espera: hilo principal
+parado en `mach_msg` las 2.368 muestras y 0 % de CPU. La app está quieta; lo que no llega es el aviso de XCTest. La
+primera espera fue tras **tocar** el monto, antes de escribir. No es un cuelgue de Yala.

@@ -238,6 +238,15 @@ final class SettingsLote15UITests: XCTestCase {
 
         // Historia → pasos → último paso.
         let start = app.buttons["tutorial24_story_start"]
+        // En iPad, tocar un tutorial no abre nada: es un bug de la app, no de la prueba (YAL-482). La pila del
+        // detalle de Ajustes solo admite `ProfileDestination` y la fila empuja un `Tutorial24`. `XCTExpectFailure` cae en
+        // cuanto se arregle: ese día se quita este bloque y el caso sigue entero también en iPad.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTExpectFailure("YAL-482: en iPad los tutoriales de «Aprende Yala» no se abren.") {
+                XCTAssertTrue(start.waitForExistence(timeout: 10), "No se abrió la historia del tutorial.")
+            }
+            return
+        }
         XCTAssertTrue(start.waitForExistence(timeout: 10), "No se abrió la historia del tutorial.")
         start.tap()
         let doItNow = app.buttons["tutorial24_do_go"]

@@ -25,7 +25,11 @@ final class PanelHealthCompactUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10), "La nota de salud no sale en «Tus finanzas» por defecto.")
 
         // Un botón expone su contenido unido: el mensaje y la línea de lo que no ve van en su etiqueta.
-        XCTAssertTrue(card.label.contains("Crea un presupuesto para ver tu nota."), "Sin el paso breve: «\(card.label)».")
+        // Se espera la etiqueta, no solo la tarjeta: la tarjeta sale antes que su mensaje, y leerla al instante caía con un
+        // texto que un momento después ya estaba bien (runner del CI, 11 y 13-dic-2026).
+        let step = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Crea un presupuesto para ver tu nota."), object: card)
+        XCTAssertEqual(XCTWaiter().wait(for: [step], timeout: 10), .completed, "Sin el paso breve: «\(card.label)».")
         XCTAssertTrue(card.label.contains("Efectivo QA"), "No nombra la cuenta en rojo: «\(card.label)».")
 
         let shot = XCTAttachment(screenshot: app.screenshot())

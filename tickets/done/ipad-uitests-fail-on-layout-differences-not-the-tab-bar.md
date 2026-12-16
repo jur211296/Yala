@@ -1,10 +1,10 @@
 ---
 id: ipad-uitests-fail-on-layout-differences-not-the-tab-bar
-status: backlog
+status: done
 priority: low
 area: testing
 created: 2026-11-06
-updated: 2026-11-06
+updated: 2026-12-15
 source: gate del lote «XCUITest de selectores y neto del flujo», pasada en iPad
 ---
 
@@ -32,3 +32,10 @@ app no se tocó; se infiere que son anteriores, **sin correrlos contra la base**
 
 Lo mismo que la card de la barra: por caso, o la comprobación pasa a una forma que valga en los dos aparatos, o el caso
 se declara de iPhone con `XCTSkip` y su motivo. Antes, correr cada uno contra la base para confirmar que es anterior.
+
+## Cierre · 2026-12-15 (lote L26, YAL-91)
+
+Medido contra `origin/2.4` (9d0716694) en iPad Pro 13, iOS 27.2. `BulkEditUITests` y tres de los cuatro casos de
+`TopPrimaryActionUITests` ya pasaban. El resto, caso por caso, en `2026-12-15-lote-l26-pruebas-ui-estables.md`. Dos
+salieron de la app y tienen card: los tutoriales no abren en iPad (YAL-482) y VoiceOver lee «Buscar» en «Más» con la
+ventana estrecha (YAL-484).
