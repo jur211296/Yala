@@ -16,6 +16,7 @@ struct FXPnLDetailSheet: View {
     let summary: FXPnLLogic.Summary
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppPreferences.self) private var appPreferences
 
     @State private var selectedDetent: PresentationDetent = .medium
@@ -46,7 +47,7 @@ struct FXPnLDetailSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
     }
 
@@ -104,11 +105,11 @@ struct FXPnLDetailSheet: View {
     private func breakdownRow(_ row: FXPnLLogic.CurrencyRow) -> some View {
         let rowIsGain = row.pnl >= 0
         return VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+            AdaptiveRowStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm, minSpacerLength: DS.Spacing.sm) {
                 Text(row.code)
                     .font(DS.Typography.label)
                     .foregroundStyle(.thPrimaryText)
-                    .frame(width: 44, alignment: .leading)
+                    .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 44, alignment: .leading)
 
                 AmountText(
                     value: (row.nativeBalance as NSDecimalNumber).doubleValue,
@@ -116,9 +117,7 @@ struct FXPnLDetailSheet: View {
                     font: DS.Typography.label,
                     secondaryFont: DS.Typography.caption
                 )
-
-                Spacer(minLength: DS.Spacing.sm)
-
+            } trailing: {
                 AmountText(
                     value: (row.pnl as NSDecimalNumber).doubleValue,
                     currencyCode: summary.preferredCurrencyCode,

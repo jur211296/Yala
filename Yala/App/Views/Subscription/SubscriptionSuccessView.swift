@@ -42,44 +42,25 @@ struct SubscriptionSuccessView: View {
                     .ignoresSafeArea()
             }
 
-            // Content
-            VStack(spacing: DS.Spacing.xxl) {
-                Spacer()
-
-                // La estrella, sólida y sin halo ni sombra (UX 2.2 · L17-9: la bienvenida pierde el brillo).
-                YalaSpark(size: .large, animated: true, solid: true)
-                    .scaleEffect(3.0)
-                    .frame(height: 100)
-                    .scaleEffect(crownScale)
-                    .accessibilityHidden(true)
-
-                // Title
-                VStack(spacing: DS.Spacing.md) {
-                    Text(L10n.Subscription.Success.title)
-                        .font(DS.Typography.largeTitle)
-                        .foregroundStyle(.thPrimaryText)
-                        .multilineTextAlignment(.center)
-
-                    Text(subtitle)
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.thSecondaryText)
-                        .multilineTextAlignment(.center)
+            // Solo el centro se desplaza, y solo si no cabe (molde de `MinimalSuccessLayout`): «Comenzar» queda siempre a la
+            // vista, también en un iPhone SE con el texto al máximo (YAL-83).
+            VStack(spacing: DS.Spacing.none) {
+                GeometryReader { proxy in
+                    ScrollView {
+                        center
+                            .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .padding(.horizontal, DS.Spacing.xl)
-
-                // Features unlocked
-                unlockedFeaturesList
-                    .opacity(featuresOpacity)
-                    .padding(.top, DS.Spacing.lg)
-
-                Spacer()
 
                 // Continue button
                 YalaPrimaryButton(L10n.Subscription.Success.continueButton) {
                     dismiss()
                 }
                 .accessibilityIdentifier("subscription_success_continue")
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.xxl)
                 .padding(.bottom, DS.Spacing.xxl)
             }
         }
@@ -89,6 +70,40 @@ struct SubscriptionSuccessView: View {
     }
 
     // MARK: - Subviews
+
+    private var center: some View {
+        VStack(spacing: DS.Spacing.xxl) {
+            Spacer()
+
+            // La estrella, sólida y sin halo ni sombra (UX 2.2 · L17-9: la bienvenida pierde el brillo).
+            YalaSpark(size: .large, animated: true, solid: true)
+                .scaleEffect(3.0)
+                .frame(height: 100)
+                .scaleEffect(crownScale)
+                .accessibilityHidden(true)
+
+            // Title
+            VStack(spacing: DS.Spacing.md) {
+                Text(L10n.Subscription.Success.title)
+                    .font(DS.Typography.largeTitle)
+                    .foregroundStyle(.thPrimaryText)
+                    .multilineTextAlignment(.center)
+
+                Text(subtitle)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.thSecondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+
+            // Features unlocked
+            unlockedFeaturesList
+                .opacity(featuresOpacity)
+                .padding(.top, DS.Spacing.lg)
+
+            Spacer()
+        }
+    }
 
     private var subtitle: String {
         switch feature {

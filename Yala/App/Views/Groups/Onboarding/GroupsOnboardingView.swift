@@ -135,15 +135,29 @@ struct GroupsOnboardingView: View {
 
     // MARK: - Step 1: Hero animado
 
+    /// Con Yala IA, si todo cabe; si no, sin ella: en el iPhone SE recortaba el título («Comparte gasto…», y en alemán y
+    /// portugués también con el texto de fábrica). La mascota se esconde antes de quitarle sitio al contenido.
+    @ViewBuilder
     private var heroStep: some View {
+        if appPreferences.muestraMascota(en: .grupos) {
+            ViewThatFits(in: .vertical) {
+                heroContent(conMascota: true)
+                heroContent(conMascota: false)
+            }
+        } else {
+            heroContent(conMascota: false)
+        }
+    }
+
+    private func heroContent(conMascota: Bool) -> some View {
         VStack(spacing: DS.Spacing.lg) {
             Spacer(minLength: DS.Spacing.md)
 
-            GroupsOnboardingDemo()
+            GroupsOnboardingDemo(reservaElAviso: conMascota)
                 .frame(maxHeight: 280)
 
             // Mascota Yala IA, punto 19: entre la ilustración y el título, con lo que hace en Grupos.
-            if appPreferences.muestraMascota(en: .grupos) {
+            if conMascota {
                 VStack(spacing: DS.Spacing.xs) {
                     MascotaGota(estado: .cuentaSinTomarPartido, lado: MascotaLado.mediano,
                                 paleta: MascotaPaleta(tema: theme), animada: true)
@@ -162,11 +176,13 @@ struct GroupsOnboardingView: View {
                     .font(DS.Typography.largeTitle)
                     .foregroundStyle(.thPrimaryText)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: conMascota)
 
                 Text(L10n.Groups.Onboarding.step1Subtitle)
                     .font(DS.Typography.body)
                     .foregroundStyle(.thSecondaryText)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: conMascota)
             }
             .accessibilityElement(children: .combine)
             .padding(.horizontal, DS.Spacing.md)

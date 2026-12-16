@@ -612,19 +612,17 @@ struct ScheduledPaymentDetailView: View {
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
             Image(systemName: icon)
                 .font(DS.Typography.body)
                 .foregroundStyle(.secondary)
-                .frame(width: 24)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 24)
                 .accessibilityHidden(true)
 
             Text(label)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-
-            Spacer()
-
+        } trailing: {
             Text(value)
                 .font(DS.Typography.label)
                 .foregroundStyle(.primary)

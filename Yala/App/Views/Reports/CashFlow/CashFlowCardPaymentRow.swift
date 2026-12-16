@@ -14,6 +14,7 @@ struct CashFlowCardPaymentRow: View {
     let card: CreditCardStatementSummary.Card
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Spacing.md) {
@@ -25,14 +26,14 @@ struct CashFlowCardPaymentRow: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                AdaptiveRowStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm, minSpacerLength: DS.Spacing.sm) {
                     Text(L10n.CashFlowPlan.cardPaymentTitle(
                         card.name, CreditCardStatementBlock.shortDate(card.cycle.paymentDate)))
                         .font(DS.Typography.subheadlineEmphasized)
                         .foregroundStyle(theme.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: DS.Spacing.sm)
-                    VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
+                } trailing: {
+                    VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xxs) {
                         ForEach(Array(card.lines.enumerated()), id: \.offset) { _, line in
                             AmountText(
                                 value: line.statement.billed,

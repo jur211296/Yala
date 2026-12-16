@@ -419,7 +419,7 @@ struct AccountDetailSheet: View {
     }
 
     private func equationRow(sign: String?, title: String, value: Double, tint: AmountText.Tint, isTotal: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+        AdaptiveRowStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm, minSpacerLength: DS.Spacing.sm) {
             Text(verbatim: sign ?? " ")
                 .font(DS.Typography.subheadlineEmphasized)
                 .foregroundStyle(theme.secondaryText)
@@ -429,7 +429,7 @@ struct AccountDetailSheet: View {
                 .font(isTotal ? DS.Typography.subheadlineEmphasized : DS.Typography.subheadline)
                 .foregroundStyle(theme.primaryText)
                 .lineLimit(2)
-            Spacer(minLength: DS.Spacing.sm)
+        } trailing: {
             AmountText(
                 value: value,
                 currencyCode: currencyCode,

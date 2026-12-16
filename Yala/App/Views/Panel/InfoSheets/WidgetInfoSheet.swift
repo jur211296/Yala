@@ -60,8 +60,8 @@ struct WidgetInfoSheet<Preview: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             // Fuera del Panel iOS pinta su glass nativo del sheet (sin gradient
-            // propio); en el Panel se mantiene el `PanelBackgroundView`.
-            .yalaScreenBackground(isInPanel ? .subtle : .transparent)
+            // propio; plano si la ventana la agranda); en el Panel se mantiene el `PanelBackgroundView`.
+            .yalaScreenBackground(isInPanel ? .subtle : .partialSheet)
             .navigationTitle(kind.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -76,8 +76,9 @@ struct WidgetInfoSheet<Preview: View>: View {
                 }
             }
         }
-        // Panel necesita `.large` (preview). Fuera (chips + Q&A) entra en `.medium`.
-        .presentationDetents(isInPanel ? [.large] : [.medium])
+        // Panel necesita `.large` (preview). Fuera (chips + Q&A) entra en `.medium`, salvo en una ventana ancha, que la
+        // agranda (lote L27).
+        .yalaSheetDetents(isInPanel ? [.large] : [.medium])
         .presentationDragIndicator(.visible)
         .task(id: kind) {
             // La vista previa enseña el widget con el tamaño que tiene hoy en el Panel. Fuera del Panel

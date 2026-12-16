@@ -1,10 +1,10 @@
 ---
 id: records-summary-chips-hide-their-amount-from-voiceover
-status: backlog
+status: done
 priority: low
 area: accessibility
 created: 2026-09-09
-updated: 2026-10-08
+updated: 2026-12-15
 source: hallazgo de camino en fx-approximate-mark-missing-on-secondary-surfaces (2026-09-09)
 ---
 
@@ -41,3 +41,10 @@ candidatos, y hay más.
 - Candidato revisado: los chips de ingresos y gastos del hero (`HeroMonthView`) no llevan `accessibilityLabel` propio, así que el importe sí se oye; les falta lo contrario, decir si es ingreso o gasto (la flecha va con `accessibilityHidden`). Es un caso hermano para el mismo barrido.
 
 Triage 2026-10-08: abierto · low → low · accesibilidad sin barrer; los dos chips de Registros ya se arreglaron y el resto sigue sin medir.
+
+## Cierre (2026-12-15, lote L28)
+
+Barrido completo de `Yala/` y `YalaWidgets/`. Dos casos reales: «¿Cuánto recibes al mes?» del armado del Flujo de caja (leía
+solo la pregunta) y el registro descartado del chat (leía solo «Descartado»). El resto ya decía su cifra. El tercer
+criterio queda en `LoteL28VoiceOverTests`, que recorre `Yala/App`. Los chips de ingresos y gastos del hero que citaba el
+triage ya no existen. Ver [[2026-12-15-lote-l28-texto-grande-y-voiceover]].

@@ -340,6 +340,8 @@ final class DataWipeService {
         // del 2026-09-26, ticket `late-icloud-notice-exit-after-a-failed-wipe-leaves-the-blind-resume-armed`).
         // La copia en memoria de «Pagos que se repiten» vuelve a leer lo que el PASO 2 dejó: la app sigue abierta.
         RecurringProposalPreferences.shared.reloadFromDisk()
+        // «Deshacer importación» ofrecía durante 24 h deshacer unos registros que el PASO 1 ya se llevó.
+        ImportUndoService.forgetAfterWipe()
 
         StorageModePersistence.clearICloudCorpusWipeLeftHalfway()
         // Y el aviso de un borrado de iCloud cancelado en la nube que aún no se enseñó, por lo mismo: dice que algo de lo
@@ -1339,6 +1341,7 @@ final class DataWipeService {
     /// Corre PRE-UI en el arranque: solo toca UserDefaults, archivos y singletons de estado.
     static func resetForSignOutWipe() {
         ProfileImageStorage.shared.delete()
+        ImportUndoService.forgetAfterWipe()
         // Lo que la persona ya aprendió en este teléfono sobrevive al cierre de sesión (observación del iPhone 14,
         // 25-nov-2026: tras cerrar sesión y volver con la misma cuenta, «Nuevo grupo» repetía la intro de Grupos ya
         // aceptada). «Vaciar datos» y «Empezar de cero» la siguen reiniciando: van por otros barridos.

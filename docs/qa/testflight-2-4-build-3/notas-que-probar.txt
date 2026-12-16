@@ -1,0 +1,24 @@
+Yala 2.4 (3). Conoce a Yala IA, la mascota de la app. Además: los avisos tienen su propio lugar en la Bandeja, importar ya no duplica categorías y vaciar tus datos o volver a iCloud no deja restos.
+
+Frente a la build 2
+- Yala IA, la mascota: te saluda en la bienvenida, acompaña Primeros pasos y tu primer registro, y explica para qué sirven los avisos antes de pedirte permiso. También está en los tutoriales, en Grupos (al empezar, al invitar, en el total de Compartido y cuando nadie debe nada) y junto al logo en las tarjetas de voz, Apple Pay y pago planificado de la pantalla bloqueada. Todavía no está en el chat, las pantallas vacías, los presupuestos ni en toda la ayuda.
+- Bandeja: chip «Avisos» junto a «Pendientes», con la lista por día y la franja «Por vencer». Los avisos de grupo llegan con su tipo: «te toca», «solicitud», «te aprobaron» y «te pagaron». Un gasto de grupo ya no sale dos veces. Con Apple Pay en pausa no llega ningún aviso «por revisar».
+- Importar y exportar: «alimentacion» y «Alimentación» son la misma categoría, y lo mismo vale para subcategorías y etiquetas. La vista previa dice qué va a crear. Las páginas de un PDF que no dicen la divisa usan la del extracto. En Excel, los montos y las fechas se suman y se ordenan.
+- Vaciar datos y volver a iCloud: no reaparecen movimientos viejos ni repetidos, y un gasto que apuntaste sin red en otro teléfono conserva su cuenta, su categoría y su etiqueta.
+- Grupos: una invitación ya no se pierde por mala red, se reintenta sola cuando vuelve la conexión y avisa si caducó.
+- Si Yala no puede leer tus datos, Estadísticas y Metas lo dicen y ofrecen «Reintentar», en vez de «sin datos».
+- Presupuestos: «a punto de pasarte» y «excedidos» usan el límite del mes, también si sigue lo que ganas. En Flujo de caja, toca un gasto no considerado para ver sus registros.
+- Tarjetas en vivo: los botones de la isla salen enteros.
+
+Qué probar primero (unos 5 min)
+1. Con Yala cerrada, paga algo pequeño con Apple Pay. La tarjeta de la pantalla bloqueada lleva a Yala IA al lado del logo. Mantén pulsada la isla: los botones salen enteros.
+2. Abre la Bandeja: el chip «Avisos» está junto a «Pendientes», y el pago sale una sola vez.
+3. Ajustes › Integraciones › Apple Pay: activa la pausa y paga otra vez. No llega ningún aviso «por revisar». Al terminar, quita la pausa.
+
+Conocido, no frena
+- Yala IA todavía no se puede apagar: falta su interruptor en Ajustes.
+- La mascota se llama «Yala IA» en todos los idiomas, y el resto de la app dice «Yala AI» en inglés y «Yala KI» en alemán. Falta decidir el nombre.
+- Todavía no se activa en el servidor que el correo del banco del mismo pago de Apple Pay no te avise dos veces, ni que la tarjeta pase sola a «El banco lo confirmó».
+- Panel › Tendencias: la tarjeta «Saldo» no lleva «≈» aunque el saldo de arriba sí.
+
+Si algo falla, envía una captura desde TestFlight.

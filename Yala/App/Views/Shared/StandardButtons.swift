@@ -151,8 +151,7 @@ struct YalaPrimaryButton: View {
             Text(title)
                 .font(DS.Typography.label)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 50)
+        .modifier(StandardButtonHeight())
         .foregroundStyle(primaryForeground)
     }
 
@@ -182,6 +181,24 @@ struct YalaPrimaryButton: View {
     /// relleno propio, el que contraste; apagado, blanco como siempre.
     private var primaryForeground: Color {
         isDisabled ? .white : theme.onFill(enabledFill ?? theme.accent)
+    }
+}
+
+/// 50 pt de alto a los tamaños de texto normales. Con texto de accesibilidad, 50 como mínimo: el rótulo pasa a otra línea
+/// y el botón crece con él; con el alto fijo se cortaba («Ver en registros» salía sin el pie de la letra, lote L28).
+/// **Sin margen lateral propio**: con 16 pt por lado «Guardar» pasaba a dos líneas a AX5 en Nuevo registro, la barra crecía
+/// 75 pt y tapaba el chip de fecha (medido en el iPhone 17 Pro).
+private struct StandardButtonHeight: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        let grows = dynamicTypeSize.isAccessibilitySize
+        content
+            .multilineTextAlignment(.center)
+            .padding(.vertical, grows ? DS.Spacing.xs : 0)
+            .frame(maxWidth: .infinity)
+            .frame(height: grows ? nil : 50)
+            .frame(minHeight: 50)
     }
 }
 
@@ -224,8 +241,7 @@ struct YalaSecondaryButton: View {
                 Text(title)
                     .font(DS.Typography.label)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 50)
+            .modifier(StandardButtonHeight())
             .foregroundStyle(foregroundColor)
             .background(Color.clear)
             .overlay(

@@ -86,7 +86,7 @@ struct BridgeDeactivationSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(true)
         // Una `.alert` y no un diálogo: pinta siempre las dos salidas (`.claude/rules/swiftui-ds.md`).

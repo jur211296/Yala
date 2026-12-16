@@ -51,6 +51,8 @@ struct MinimalSuccessLayout<Center: View, Footer: View>: View {
                 }
 
                 footer()
+                    // El pie mide lo suyo: con texto grande se repartía el alto con el centro y cortaba su segundo botón.
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, DS.Spacing.xl)
                     .padding(.top, DS.Spacing.sm)
                     .padding(.bottom, DS.Spacing.xxxl)
@@ -128,17 +130,20 @@ struct MinimalSuccessRow<Value: View>: View {
     let identifier: String
     @ViewBuilder var value: () -> Value
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
             Image(systemName: icon)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(iconTint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
-                .frame(width: 20)
+                // Con texto grande el icono pasa de los 20 pt y pisaba el valor.
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 20)
                 .accessibilityHidden(true)
             value()
                 .font(DS.Typography.label)
                 .foregroundStyle(.primary)
-                .lineLimit(3)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                 .fixedSize(horizontal: false, vertical: true)
                 // `.combine` y no `.ignore`: el valor sigue siendo un texto para VoiceOver y para las pruebas.
                 .accessibilityElement(children: .combine)

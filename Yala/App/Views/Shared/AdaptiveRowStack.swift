@@ -25,6 +25,7 @@ struct AdaptiveRowStack<Leading: View, Trailing: View>: View {
     private let stackedAlignment: HorizontalAlignment
     private let spacing: CGFloat?
     private let stackedSpacing: CGFloat?
+    private let minSpacerLength: CGFloat?
     private let splitsIntoRow: Bool
     private let leading: Leading
     private let trailing: Trailing
@@ -33,16 +34,20 @@ struct AdaptiveRowStack<Leading: View, Trailing: View>: View {
 
     /// Fila de concepto + importe: en horizontal es `HStack { leading; Spacer(); trailing }`, la fila de siempre;
     /// apilada, `leading` queda en su propia fila (icono y texto juntos) y `trailing` debajo, al inicio.
+    /// `minSpacerLength`: el `Spacer(minLength:)` de la fila que se sustituye, si llevaba uno propio.
     init(
+        alignment: VerticalAlignment = .center,
         spacing: CGFloat? = nil,
         stackedSpacing: CGFloat? = nil,
+        minSpacerLength: CGFloat? = nil,
         @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.alignment = .center
+        self.alignment = alignment
         self.stackedAlignment = .leading
         self.spacing = spacing
         self.stackedSpacing = stackedSpacing ?? spacing
+        self.minSpacerLength = minSpacerLength
         self.splitsIntoRow = true
         self.leading = leading()
         self.trailing = trailing()
@@ -64,7 +69,7 @@ struct AdaptiveRowStack<Leading: View, Trailing: View>: View {
         } else if splitsIntoRow {
             HStack(alignment: alignment, spacing: spacing) {
                 leading
-                Spacer()
+                Spacer(minLength: minSpacerLength)
                 trailing
             }
         } else {
@@ -87,6 +92,7 @@ extension AdaptiveRowStack where Trailing == EmptyView {
         self.stackedAlignment = stackedAlignment
         self.spacing = spacing
         self.stackedSpacing = stackedSpacing ?? spacing
+        self.minSpacerLength = nil
         self.splitsIntoRow = false
         self.leading = content()
         self.trailing = EmptyView()

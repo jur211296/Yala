@@ -324,7 +324,12 @@ struct ProTrialTimeline: View {
 
 /// Lo que incluye Pro, en fichas de cristal de dos en dos (L17-2). También en la pantalla de Pro activo (L17-8).
 struct ProIncludedGrid: View {
-    private let columns = [GridItem(.flexible(), spacing: DS.Spacing.sm), GridItem(.flexible(), spacing: DS.Spacing.sm)]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Dos columnas; con texto de accesibilidad una sola, que en dos se partían las palabras («Cue-ntas sin lími-te»).
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+    }
 
     // A11Y-DM: paleta decorativa por función (colores de sistema y de marca, rellenos, sin texto encima)
     private var items: [(icon: String, text: String, color: Color)] {
@@ -352,6 +357,8 @@ struct ProIncludedGrid: View {
                             .foregroundStyle(.white)
                             .frame(width: 28, height: 28)
                             .background(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous).fill(item.color))
+                            // El icono vive en su caja de 28 pt: más grande, se salía y pisaba el texto.
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                             .accessibilityHidden(true)
                         Text(item.text)
                             .font(DS.Typography.subheadline)
