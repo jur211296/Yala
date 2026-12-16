@@ -1,21 +1,48 @@
-# Yala 2.4 (build 4) — inventario del paso 0
+# TestFlight 2.4 build 4 · inventario
 
-Medido el 16-dic-2026 a las 13:35 (Lima) sobre `origin/2.4` = `bfecb942b` (merge del PR #1515).
+Medido el 16-dic-2026 en la Mini. Archivado sobre `f8dc22dfd` (merge del PR #1501, la Bandeja) más el commit de versión
+de esta rama. Todo en solo lectura: esta sesión no desplegó nada.
 
-## Resultado: no se sube
+## Veredicto
 
-El rediseño de la Bandeja (#1501) **no está** dentro de `origin/2.4`. El encargo pide no subir en ese caso:
-no hay rama de versión, ni archivo, ni build 4 en App Store Connect. Tampoco se midieron iCloud, Supabase ni el
-Worker: sin base de build no hay nada que comparar.
+**Se subió Yala 2.4 (4)**, con el rediseño de la Bandeja dentro.
 
-### Por qué no entró
+- **Primer intento (13:35), no se subió:** la Bandeja no había entrado. La rama 2.4 estaba roja en una prueba de la web
+  (rótulo «Debés» en español de Argentina) y ese rojo frenaba el auto-merge de todos los PR de la mascota. Jürgen eligió
+  arreglarlo y subir: PR #1517 (entró a las 13:59), los PR de la mascota actualizados con 2.4 y la cola del CI
+  reordenada para que la Bandeja corriera primero. La Bandeja entró a las 16:46.
+- **Archivado y verificación previa:** `asc xcode archive` (Release, firma automática con `-allowProvisioningUpdates`) y
+  `bash scripts/asc-preflight.sh` → OK. La app y las cuatro extensiones dicen 2.4 (4) en `plutil`, van en `PlugIns/` y
+  firmadas (`codesign --verify --deep --strict`).
+- **Sentry:** el post-action subió los 5 dSYM y asoció los commits a `com.jurgenschmidt.yala@2.4+4`.
+- **App Store Connect:** `asc xcode export --wait`; procesada `VALID`, sin cifrado que declarar, en prueba interna
+  (`IN_BETA_TESTING`). El grupo «Test interno» recibe todas las builds solo (asignarlo a mano lo rechaza Apple).
+  «Qué probar» cargado en es-MX desde `notas-que-probar.txt` (2836 caracteres).
+- **Aviso del exportado, no frena:** el de siempre, los símbolos de `Sentry.framework`. Ninguno nuevo.
+- **Número:** `asc builds next-build-number` → 4. `CURRENT_PROJECT_VERSION` 4 y `MARKETING_VERSION` 2.4 en los 28 bloques.
 
-- #1501 está abierto, sin conflicto y en cola de auto-merge, pero su check requerido `tests` salió rojo
-  (corrida 49854678725): falla `webapp` y `Unit tests (tanda 1)`.
-- El fallo de `webapp` **no es del PR**: la rama 2.4 está roja en el mismo test desde sus dos últimos merges
-  (`94cac7945` y `bfecb942b`). `test/lote5.test.ts › los rótulos del lote 5 son los de la app › es-AR` espera
-  «Debés» y recibe «Debes» (voseo de es-AR).
-- Mientras ese test siga rojo en 2.4, ningún PR de la mascota entra por auto-merge: todos heredan el rojo.
+## Base
+
+- `origin/2.4` = `f8dc22dfd` a las 16:46, justo tras entrar la Bandeja. Lo que entre después va a la build 5.
+- Lo nuevo frente a la build 3 (`git log --first-parent 9d0716694..f8dc22dfd`): #1501, #1517, #1515, #1509, #1512,
+  #1505, #1497, #1508, #1507, #1499, #1506, #1504, #1503.
+
+## Despliegues, medidos en solo lectura
+
+| Pieza | Cómo | Resultado |
+|---|---|---|
+| iCloud, Producción | `xcrun cktool export-schema --environment production`, contenedores `yala` y `yala.dev` | Idénticos a `Cloudkit Schemas/yala-production.ckdb` y `yala_dev-production.ckdb` |
+| `@Model` cambiados | `git diff 8c9336bed origin/2.4` | Ninguno: los dos ficheros que nombran `@Model` solo cambian comentarios |
+| Supabase | `git diff 8c9336bed origin/2.4 -- '*.sql' qa/cloud gateway supabase` | Sin migraciones. En el gateway solo cambian un comentario y una prueba |
+| Worker del gateway | `GET /config` de producción y staging | `manifestVersion` 18 y `groupsManifestVersion` 5, igual que los dos manifiestos |
+
+## Pruebas de lo nuevo
+
+- La Bandeja pasó en CI sus pruebas unitarias (tres tandas), web, gateway y panel antes de entrar.
+- Sus dos pruebas de interfaz nuevas (`MascotaBandejaUITests`, `BandejaIAAvisoUITests`), que el CI no corre, en el
+  simulador (iPhone 17 Pro, Yala Dev): **6 de 6 en verde**. Encabezado compacto, «Seleccionar» con texto, «Guardar los
+  2 listos» abajo, Yala IA al día y en el (i) del título, y el aviso de Yala IA en la Bandeja.
+- Pase de estrés: no aplica. Esta sesión no cambia la interfaz; la Bandeja la probó su propio PR.
 
 ## PR de la mascota y de la Bandeja
 
@@ -23,13 +50,13 @@ Worker: sin base de build no hay nada que comparar.
 
 | PR | Qué es | Estado | En la base |
 |---|---|---|---|
-| #1501 | Bandeja con encabezado compacto y Yala IA en el (i) del título | abierto, auto-merge, `tests` rojo | **no** |
-| #1492 | Yala IA en el chat: avatar, píldoras bajo el saludo, oreja al dictar | abierto, auto-merge, `tests` en curso | no |
-| #1493 | Yala IA en vacíos, carga lenta, errores y Ajustes › Yala IA | abierto, auto-merge, `tests` en curso | no |
-| #1494 | Yala IA en presupuestos, estadísticas, hitos y Yala Pro | abierto, auto-merge, `tests` en curso | no |
-| #1496 | Yala IA en el (i) de Ajustes, Grupos y el resto | abierto, auto-merge, `tests` en curso | no |
+| #1501 | Bandeja con encabezado compacto y Yala IA en el (i) del título | mergeado 16:46 | **sí** |
+| #1492 | Yala IA en el chat: avatar, píldoras bajo el saludo, oreja al dictar | abierto, auto-merge, pruebas en cola | no |
+| #1493 | Yala IA en vacíos, carga lenta, errores y Ajustes › Yala IA | abierto, auto-merge, pruebas en cola | no |
+| #1494 | Yala IA en presupuestos, estadísticas, hitos y Yala Pro | abierto, auto-merge, pruebas en cola | no |
+| #1496 | Yala IA en el (i) de Ajustes, Grupos y el resto | abierto, auto-merge, pruebas en cola | no |
 | #1497 | La Gota en los íconos de ayuda de Panel, Planificación, Reportes y formularios | mergeado | **sí** |
-| #1498 | El aviso abre la Bandeja con la fila resaltada; comercio sin prefijo de pasarela | abierto, auto-merge, `tests` en curso | no |
+| #1498 | El aviso abre la Bandeja con la fila resaltada; comercio sin prefijo de pasarela | abierto, auto-merge, pruebas en cola | no |
 | #1499 | Aviso del pago automático: la vista grande enseña el pago | mergeado | **sí** |
 | #1486 | Guardar un movimiento detectado como transferencia entre cuentas | abierto, auto-merge, **en conflicto** | no |
 
@@ -59,8 +86,9 @@ Worker: sin base de build no hay nada que comparar.
 | #1514 | CI: compilar pruebas sin repetir trabajo | abierto | no |
 | #1515 | Set de prueba de /eval-builder | mergeado | sí |
 
-## Para retomar
+## Para la build 5
 
-1. 2.4 en verde en `webapp` (rótulo es-AR «Debés»).
-2. #1501 dentro de 2.4 (y, si se puede, #1492, #1493, #1494, #1496 y #1498).
-3. Relanzar este encargo: su paso 0 vuelve a medir y, con #1501 dentro, sube.
+- #1492 (chat), #1493 (vacíos, errores y el interruptor de Yala IA), #1494 (presupuestos, estadísticas, hitos, Pro),
+  #1496 (el (i) de Ajustes y Grupos), #1498 (el aviso abre la Bandeja): en cola de auto-merge, con 2.4 al día.
+- #1486 (transferencia entre cuentas): en conflicto.
+- #1510, #1511, #1513, #1514: abiertos.

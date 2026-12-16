@@ -1,0 +1,31 @@
+Yala 2.4 (4). La Bandeja se rediseña: ocupa menos arriba, «Seleccionar» va arriba a la derecha y «Guardar los listos» baja a una barra fija. Además: Yala IA en los íconos de ayuda, el aviso del pago automático enseña el pago y la app va más rápida con miles de registros.
+
+Frente a la build 3
+- Bandeja: el primer registro empieza mucho más arriba. Ya no están la indicación para elegir varios a la vez ni el chip «N pendientes». «Seleccionar» es un texto arriba a la derecha. «Guardar los N listos» sale en una barra fija abajo cuando hay dos listos o más, y se esconde al seleccionar. El texto de explicación sale las tres primeras veces; después vive en el (i) junto al título, con Yala IA dentro. Con la Bandeja al día, Yala IA en reposo reemplaza al ícono.
+- Yala IA en los íconos de ayuda del Panel, Estadísticas, Planificación, Reportes y los formularios.
+- Aviso del pago automático: al mantenerlo presionado se ve el pago (monto, comercio, cuenta y categoría) y se puede cambiar ahí mismo. Antes salía un recuadro negro vacío.
+- Miles de registros: con «Seleccionar todo», cambiar subcategoría, cuenta o etiquetas, deshacer, borrar e importar terminan en uno o dos segundos.
+- Texto muy grande: los importes ya no se cortan y los botones no quedan fuera de la pantalla. VoiceOver lee la cifra donde antes la escondía.
+- Cifras con separador de miles desde 4 cifras («S/ 1,380.00»), igual que en los campos.
+- Español de Argentina: toda la app habla de vos.
+- «Crear mi plan» propone siempre lo mismo con los mismos datos.
+- iPad: las hojas se abren grandes y la fila abierta queda marcada.
+
+Qué probar primero (unos 5 min)
+1. Abre la Bandeja con varios registros pendientes. El primero sale más arriba que antes, y «Seleccionar» está arriba a la derecha.
+2. Deja dos registros listos: abajo aparece la barra «Guardar los 2 listos». Toca «Seleccionar»: la barra se esconde.
+3. Toca el (i) junto al título «Bandeja»: Yala IA explica para qué sirve.
+4. Con Yala cerrada, paga algo pequeño con Apple Pay y mantén presionado el aviso: se ve el pago, no un recuadro vacío.
+
+Todavía no vienen en esta build
+- Yala IA en el chat, en las pantallas vacías y de error, en presupuestos, estadísticas y Yala Pro, y en el (i) de Ajustes y Grupos.
+- El interruptor para apagar Yala IA en Ajustes.
+- Que el aviso abra la Bandeja con la fila resaltada y que el comercio salga sin el nombre de la pasarela.
+- Guardar un movimiento detectado como transferencia entre cuentas.
+
+Conocido, no frena
+- Yala IA todavía no se puede apagar.
+- La mascota se llama «Yala IA» en todos los idiomas, y el resto de la app dice «Yala AI» en inglés y «Yala KI» en alemán. Falta decidir el nombre.
+- Todavía no se activa en el servidor que el correo del banco del mismo pago de Apple Pay no te avise dos veces.
+
+Si algo falla, envía una captura desde TestFlight.
