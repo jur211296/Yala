@@ -1,0 +1,41 @@
+cases:
+  - name: pr-1429
+    base: 001d7dcf62e30e6d7971c6c32b67a077af2a12c0
+    head: a590b5781a0e586248e716b00cd2efdd14c1df47
+    expected_findings:
+      - file: Yala/App/Logic/PresupuestosIA/AvisosInteligentesMotor.swift
+        line: 84
+        severity: important
+        summary: "Los avisos inteligentes evalúan el presupuesto contra `budget.limitAmount` en vez del límite del período (`LimiteDelPresupuesto.delPeriodo`). Con un límite por regla («según lo que ganas / gastas») ese campo es solo el respaldo, así que «a punto de pasarte» se calcula y se nombra contra un límite que no es el que se ve en Planificación. Lo mismo en el filtro `budget.limitAmount > 0` de `evaluarYEnviar`."
+        failure_scenario: Presupuesto con regla del 20 % de ingresos de 3000 (límite 600) y respaldo de 700. Con 590 gastados a mitad de mes el aviso dice «a punto de pasarte de 700» y no avisa a tiempo de que ya va camino de pasar los 600.
+    source: PR 1429; fix PR 1485
+  - name: pr-1431
+    base: 83960871cd47221efbe81b3c0d9628b14833ae72
+    head: 001d7dcf62e30e6d7971c6c32b67a077af2a12c0
+    expected_findings:
+      - file: Yala/App/Logic/CreditCardStatementLogic.swift
+        line: 196
+        severity: important
+        summary: "El PR saca lo que las compras en cuotas aún no facturan de `billed` y `unbilled` y lo pone en `upcomingInstallments`, pero el uso de línea de la hoja de la tarjeta (`HojaCuentaTarjetaEstado.usoDeLineaCalculado` → `HojaCuentaTarjetaLogica.usoDeLinea`) sigue sumando solo `billed + unbilled`. Lo apartado en cuotas deja de ocupar la línea y el «% usado · disponible» sale de menos."
+        failure_scenario: "Tarjeta con límite 5000 y una compra de 1200 en 12 cuotas. La hoja muestra 100 usados y 4900 disponibles, cuando el banco tiene apartados los 1200 y solo quedan 3800."
+    source: PR 1431; fix PR 1447
+  - name: pr-1217
+    base: 44962807b65dd75291a5d0f0bc5d28afbeaa13a1
+    head: 4e693d4502c939677ee920fd82f734aac4f05433
+    expected_findings:
+      - file: Yala/App/YalaAppDelegate.swift
+        line: 133
+        severity: important
+        summary: "El push del aviso del banco despierta a la app en todos los teléfonos de la cuenta, y cada uno llama en segundo plano a `syncBankEmailFromPush`, que trae la cola del gateway y la confirma con `ack`; el gateway borra lo confirmado. Si iOS suspende ese teléfono antes de que el borrador suba a la nube, los demás no lo ven nunca: ni en la cola, ya vacía, ni en la nube. Traer la cola debería quedarse en el teléfono donde se toca el aviso o se abre la app."
+        failure_scenario: "Dos iPhones en la misma cuenta. El aviso de un gasto de 25 despierta al segundo, que trae y confirma el movimiento, e iOS lo suspende antes de subirlo. Al tocar el aviso en el primero, la Bandeja busca y nunca lo encuentra."
+    source: PR 1217; fix PR 1372
+  - name: pr-908
+    base: 4d91c475ee3a8e6977e784d9ee783509cc446d3b
+    head: 26f70353f85d74d760e8be17a696f1f10fc87d70
+    expected_findings: []
+    source: PR 908
+  - name: pr-938
+    base: e544e4ca52663f19b79bfdb121894115110f3785
+    head: 97fd23aeb2eb5601b86546cbdbb560ac3addfcb9
+    expected_findings: []
+    source: PR 938
