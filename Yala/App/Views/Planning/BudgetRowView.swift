@@ -124,6 +124,8 @@ struct BudgetRowView: View {
             .solidCard(radius: DS.Radius.md)
         }
         .buttonStyle(.plain)
+        // iPad con lista y detalle a la vez: el presupuesto abierto al lado queda marcado (lote L27).
+        .marksOpenInDetailColumn(id: summary.budget.persistentModelID, cornerRadius: DS.Radius.md)
         .pointerHighlight(cornerRadius: DS.Radius.md)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabelText)

@@ -250,7 +250,7 @@ struct RecordsStandaloneView: View {
                     undoName: RecordDeleteConfirmationText.undoName(for: record, preferences: appPreferences)) },
                 deleteIsUndoable: true
             )
-            .announcesShownInDetailColumn()
+            .announcesShownInDetailColumn(id: record.persistentModelID)
             .id(record.persistentModelID)
         } else {
             ContentUnavailableView(L10n.Records.detailPlaceholder, systemImage: ConfigurableTab.records.iconName)

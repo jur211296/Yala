@@ -12,7 +12,10 @@
 //    (iPad mini en vertical) y retirarla;
 //  - al abrir algo con la lista superpuesta, la retira, para que se vea lo abierto;
 //  - en el iPhone Duo abierto en horizontal, la separación de las columnas sobre el pliegue (medido el 2026-10-24: con
-//    los 400 de siempre el pliegue caía dentro del detalle, a 455-495 pt).
+//    los 400 de siempre el pliegue caía dentro del detalle, a 455-495 pt);
+//  - con la lista flotando encima del detalle vacío (Yala IA abierto al lado), «Elige un…» se centra en lo que la
+//    lista deja a la vista (lote L27, medido el 2026-12-15 en el iPad Pro 13: salía cortado por la lista);
+//  - lo abierto en el detalle, para que la lista marque su fila (lote L27).
 //
 
 import SwiftUI
@@ -24,9 +27,57 @@ final class ListDetailSplitState {
     var columnVisibility: NavigationSplitViewVisibility = .all
     @ObservationIgnored private var splitWidth: CGFloat = 0
     @ObservationIgnored fileprivate var detailWidth: CGFloat = 0
+    @ObservationIgnored fileprivate var listWidth: CGFloat = 0
 
     /// Ventana ancha (split desplegado). La escribe `ListDetailSplit` con el size class de quien lo monta.
-    @ObservationIgnored fileprivate var isRegularWidth = false
+    @ObservationIgnored fileprivate var isRegularWidth = false {
+        didSet { marksOpenRow = isRegularWidth }
+    }
+
+    /// Lo que la lista tapa del detalle por la izquierda cuando flota encima de él (Yala IA abierto al lado: el split
+    /// superpone la lista y el detalle mide el split entero). Lado a lado, 0: el sistema ya le da al detalle su área
+    /// segura junto a la lista. Lo lee el vacío del detalle para centrarse en lo que queda a la vista.
+    private(set) var coveredLeadingWidth: CGFloat = 0
+
+    /// Lo abierto en el detalle (lo anuncia `announcesShownInDetailColumn(id:)`), para que la lista marque su fila.
+    private(set) var shownDetailID: AnyHashable?
+
+    /// La lista marca lo abierto solo con las dos columnas a la vez: plegado, lo abierto tapa la lista.
+    private(set) var marksOpenRow = false
+
+    fileprivate func refreshCoveredWidth() {
+        let covered = ListDetailEmptyInsetLogic.coveredLeadingWidth(
+            splitWidth: splitWidth,
+            detailWidth: detailWidth,
+            listWidth: listWidth,
+            listIsShown: columnVisibility != .detailOnly)
+        if abs(covered - coveredLeadingWidth) > 0.5 { coveredLeadingWidth = covered }
+    }
+
+    fileprivate func columnVisibilityChanged() {
+        keepListWhileDetailIsEmpty()
+        refreshCoveredWidth()
+    }
+
+    fileprivate func listWidthChanged(to width: CGFloat) {
+        listWidth = width
+        refreshCoveredWidth()
+    }
+
+    fileprivate func detailWidthChanged(to width: CGFloat) {
+        detailWidth = width
+        refreshCoveredWidth()
+    }
+
+    func showDetail(id: AnyHashable?) {
+        guard let id, shownDetailID != id else { return }
+        shownDetailID = id
+    }
+
+    func hideDetail(id: AnyHashable?) {
+        guard let id, shownDetailID == id else { return }
+        shownDetailID = nil
+    }
 
     /// Ancho mínimo legible de la columna de lista: crece con el texto de accesibilidad. Lo escribe `ListDetailSplit`.
     @ObservationIgnored fileprivate var minimumColumnWidth = DS.Adaptive.listColumnMinWidth
@@ -37,6 +88,7 @@ final class ListDetailSplitState {
         let changed = splitWidth > 0 && abs(newWidth - splitWidth) > 1
         splitWidth = newWidth
         if changed { columnVisibility = listYields ? .detailOnly : .all }
+        refreshCoveredWidth()
     }
 
     private var listYields: Bool {
@@ -52,6 +104,7 @@ final class ListDetailSplitState {
 
     fileprivate func emptyDetailAppeared() {
         detailIsEmpty = true
+        shownDetailID = nil
         keepListWhileDetailIsEmpty()
     }
 
@@ -76,6 +129,21 @@ final class ListDetailSplitState {
     }
 }
 
+/// Cuánto del detalle tapa la lista cuando flota encima. Lógica pura para poder fijarla con tests.
+enum ListDetailEmptyInsetLogic {
+    /// La lista flota encima (el detalle mide el split entero con la lista a la vista): tapa su propio ancho, sin
+    /// pasar del detalle. Lado a lado o con la lista retirada, nada.
+    static func coveredLeadingWidth(
+        splitWidth: CGFloat, detailWidth: CGFloat, listWidth: CGFloat, listIsShown: Bool
+    ) -> CGFloat {
+        guard listWidth > 0,
+              ListDetailOverlayLogic.listCoversDetail(
+                  splitWidth: splitWidth, detailWidth: detailWidth, listIsShown: listIsShown)
+        else { return 0 }
+        return min(listWidth, detailWidth)
+    }
+}
+
 extension EnvironmentValues {
     /// El split que contiene esta vista. Fuera de un `ListDetailSplit` es `nil`.
     @Entry var listDetailSplit: ListDetailSplitState? = nil
@@ -97,17 +165,55 @@ extension View {
     }
 
     /// Marca una vista como «lo abierto» de la columna de detalle: al aparecer, si la lista la estaba tapando, el
-    /// split la retira. En iPhone (split plegado) no hay lista encima y no pasa nada.
-    func announcesShownInDetailColumn() -> some View {
-        modifier(AnnouncesShownInDetailColumn())
+    /// split la retira. En iPhone (split plegado) no hay lista encima y no pasa nada. Con `id`, la fila de la lista que
+    /// lleve `marksOpenInDetailColumn(id:)` con ese mismo valor se marca mientras esté abierta.
+    func announcesShownInDetailColumn(id: AnyHashable? = nil) -> some View {
+        modifier(AnnouncesShownInDetailColumn(id: id))
+    }
+
+    /// La fila de la lista cuyo detalle está abierto al lado: el contorno de acento de las tarjetas elegidas
+    /// (`selectableCard`) y el rasgo «seleccionado» para VoiceOver. Solo con lista y detalle a la vez; en iPhone y
+    /// fuera de un `ListDetailSplit`, nada.
+    func marksOpenInDetailColumn(id: AnyHashable, cornerRadius: CGFloat) -> some View {
+        modifier(MarksOpenInDetailColumn(id: id, cornerRadius: cornerRadius))
     }
 }
 
 private struct AnnouncesShownInDetailColumn: ViewModifier {
     @Environment(\.listDetailSplit) private var split
+    let id: AnyHashable?
 
     func body(content: Content) -> some View {
-        content.onAppear { split?.didShowDetail() }
+        content
+            .onAppear {
+                split?.didShowDetail()
+                split?.showDetail(id: id)
+            }
+            .onDisappear { split?.hideDetail(id: id) }
+    }
+}
+
+private struct MarksOpenInDetailColumn: ViewModifier {
+    @Environment(\.listDetailSplit) private var split
+    @Environment(\.yalaTheme) private var theme
+    let id: AnyHashable
+    let cornerRadius: CGFloat
+
+    private var isOpen: Bool {
+        guard let split, split.marksOpenRow else { return false }
+        return split.shownDetailID == id
+    }
+
+    func body(content: Content) -> some View {
+        let open = isOpen
+        content
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(theme.accent, lineWidth: 2)
+                    .opacity(open ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityAddTraits(open ? .isSelected : [])
     }
 }
 
@@ -137,6 +243,9 @@ private struct MarksEmptyDetailColumn: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Con la lista flotando encima (Yala IA al lado), el vacío se centra en lo que queda a la vista. Un valor,
+            // no un `if`: cambiar la estructura rehace la vista.
+            .safeAreaPadding(.leading, split?.coveredLeadingWidth ?? 0)
             .onAppear { split?.emptyDetailAppeared() }
             .onDisappear { split?.emptyDetailDisappeared() }
     }
@@ -175,7 +284,7 @@ struct ListDetailSplit<ListColumn: View, DetailColumn: View>: View {
         split
             .navigationSplitViewStyle(.balanced)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { state.splitWidthChanged(to: $0) }
-            .onChange(of: state.columnVisibility) { _, _ in state.keepListWhileDetailIsEmpty() }
+            .onChange(of: state.columnVisibility) { _, _ in state.columnVisibilityChanged() }
             .onChange(of: horizontalSizeClass, initial: true) { _, newClass in
                 state.isRegularWidth = newClass == .regular
             }
@@ -206,13 +315,15 @@ struct ListDetailSplit<ListColumn: View, DetailColumn: View>: View {
     private var listColumn: some View {
         let widths = columnWidths
         let ideal = DS.Adaptive.listColumnIdealWidth(widths, fold: fold)
-        return list.navigationSplitViewColumnWidth(min: widths.min, ideal: ideal, max: widths.max)
+        return list
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { state.listWidthChanged(to: $0) }
+            .navigationSplitViewColumnWidth(min: widths.min, ideal: ideal, max: widths.max)
     }
 
     private var detailColumn: some View {
         detail
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { state.detailWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { state.detailWidthChanged(to: $0) }
     }
 
 }

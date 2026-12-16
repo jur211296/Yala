@@ -1,10 +1,10 @@
 ---
 id: ipad-records-empty-detail-half-hidden-with-chat-open
-status: backlog
+status: done
 priority: low
 area: "ipad, records, chat, adaptativo"
 created: 2026-10-03
-updated: 2026-10-08
+updated: 2026-12-15
 source: "encargo cola-b-redesigns-must-hold-up-at-ipad-width, capturas del 2026-10-03"
 ---
 
@@ -36,3 +36,7 @@ No cambia nada en iPhone.
 - Decisión pendiente. A) centrar el vacío en lo que la lista deja a la vista (`ListDetailSplitState` ya conoce `splitWidth` y `detailWidth`); B) no pintarlo mientras la lista lo tapa. Recomendada: A, porque conserva la pista de dónde aparecerá lo que elijas. Con A sigue en `low`.
 
 Triage 2026-10-08: abierto · low → low · El vacío de `RecordsStandaloneView` sigue siendo un `ContentUnavailableView` centrado en todo el detalle, y `ListDetailSplit` no ha cambiado desde el 2026-10-02; falta la decisión de qué hacer con él.
+
+## Cierre (2026-12-15, lote L27 · iPad)
+
+«Elige un registro…» (y cualquier vacío de `ListDetailSplit`) se centra en lo que la lista deja a la vista cuando la lista flota encima: el modificador común le da un margen a la izquierda del ancho que tapa la lista. Medido en el iPad Pro 13 con Yala IA abierto: el icono queda a 13-15 pt del centro de lo visible en vertical y en horizontal (antes, en el centro de la columna entera, debajo de la lista). Pruebas: `LoteL27EmptyDetailInsetTests` y `LoteL27iPadUITests.test_emptyRecordDetail_withYalaAIOpen_isNotUnderTheList_portrait/_landscape`.

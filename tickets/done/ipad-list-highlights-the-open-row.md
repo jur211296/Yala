@@ -1,9 +1,9 @@
 ---
 id: ipad-list-highlights-the-open-row
-status: backlog
+status: done
 priority: low
 area: "ipad, records, planning, adaptativo"
-updated: 2026-10-08
+updated: 2026-12-15
 created: 2026-09-29
 source: "fase 1 del carril adaptativo (ipad-sidebar-and-list-detail-for-records-and-planning), 2026-09-29"
 ---
@@ -38,3 +38,7 @@ Apple (Mail, Notas) la dejan resaltada.
 - `openRecordID` solo se lee en `RecordsStandaloneView` y `DetailContainerView` para montar o cerrar el detalle; ninguna vista de fila lo consulta. Ningún commit posterior al 2026-09-29 añade un resaltado de la fila abierta.
 
 Triage 2026-10-08: abierto · low → low · Ninguna fila de Registros mira `RecordsViewModel.openRecordID` (solo lo usan `RecordsStandaloneView` y `DetailContainerView` para el detalle); Planificación sigue sin estado del presupuesto abierto.
+
+## Cierre (2026-12-15, lote L27 · iPad)
+
+En ancho regular, la fila del registro o del presupuesto abierto al lado lleva el contorno de acento de 2 pt (el de `SelectableCardModifier`) y el rasgo `.isSelected` para VoiceOver. En iPhone no cambia nada. Fuera: Pagos, Metas, Cuotas, Grupos y Estadísticas › Registros no marcan aún su fila. Pruebas: `LoteL27ShownDetailTests` y `LoteL27iPadUITests.test_openRecord_marksItsRowInTheList` / `test_openBudget_marksItsRowInTheList`.
