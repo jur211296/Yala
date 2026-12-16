@@ -141,7 +141,7 @@ struct OrphanedRecordsSheet: View {
     }
 
     private func recordRow(_ record: OrphanedRecordsViewModel.Record) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md) {
+        AdaptiveRowStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs, minSpacerLength: DS.Spacing.sm) {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text(record.title)
                     .font(DS.Typography.body)
@@ -150,7 +150,7 @@ struct OrphanedRecordsSheet: View {
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: DS.Spacing.sm)
+        } trailing: {
             AmountText(value: shownAmount(of: record), currencyCode: record.currencyCode)
         }
         .accessibilityElement(children: .combine)

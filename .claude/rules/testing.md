@@ -8,67 +8,68 @@ paths:
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice de reglas (52)
+## Índice de reglas (53)
 
-> Este fichero son **65 KB en 52 reglas largas**. No lo leas entero: localiza la regla
+> Este fichero son **66 KB en 53 reglas largas**. No lo leas entero: localiza la regla
 > aquí y lee **solo su tramo** con `sed -n '<linea>,<linea+N>p'`.
 > Los números de línea se desplazan al editar — regenera con
 > `python3 scripts/indexar_doc.py <fichero> --apply`.
 
 | Línea | Regla | Peso |
 |---|---|---|
-| `L78` | TODO `ModelConfiguration` de un test lleva `cloudKitDatabase: .none` EXPLÍCITO — el default es `.automatic` y en el simu | 2.9 KB |
-| `L80` | El directorio de un store en disco se retira con `discardTestStoreDirectory(dir)`, nunca con `removeItem` (2026-11-04). | 1.7 KB |
-| `L91` | NUNCA aserjar el valor EN MEMORIA de un `@Model` ya persistido justo después de un `context.rollback()` — es dependiente | 1019 B |
-| `L92` | `.serialized` ordena DENTRO de una suite, no entre suites hermanas del mismo archivo. | 3.5 KB |
-| `L126` | Un test que afirma que algo SIGUE lleno no escucha `NotificationCenter.default` (2026-11-17). | 1.3 KB |
-| `L136` | Y en el fixture tampoco: el «ahora» del test es una fecha fija, no el reloj (card tyzh, 2026-11-01). | 845 B |
-| `L141` | Pruebas filtradas: `qa/scripts/pruebas-rapidas.sh compilar` una vez y `probar -only-testing:…` las veces que haga falta; | 549 B |
-| `L145` | Qué clases corre el gate lo elige `qa/scripts/interfaz-de-lo-tocado.py` leyendo tu prueba (2026-11-17). | 797 B |
-| `L153` | La app corre en la zona horaria del TEST (2026-11-05). | 600 B |
-| `L158` | Un texto que depende de CUÁNTOS registros salen se espera en su forma común. | 1.7 KB |
-| `L168` | En QA MANUAL, `-uitest` a secas es OBLIGATORIO y su ausencia no da ningún error (2026-09-08). | 707 B |
-| `L170` | `-uitest-seed <perfil>` ya NO duplica el corpus al relanzar sin `-uitest-reset` (desde el 2026-11-05, lote T4). | 770 B |
-| `L172` | `-uitest-reset` NO limpia `UserDefaults` entero, así que un one-shot de arranque sobrevive al wipe (2026-09-09). | 1.0 KB |
-| `L174` | Un argumento de lanzamiento que fija una preferencia (`-clave valor`) se lee como plist: un valor que empieza por `{` o  | 602 B |
-| `L176` | Un fixture de QA tiene que ser DISCRIMINANTE, no solo sembrar el escenario (2026-09-09). | 1.2 KB |
-| `L178` | Seed `minimal` por default | 372 B |
-| `L182` | Tocar algo justo después de `typeText` pierde el toque en iOS 27.0: el teclado sigue entrando y la pantalla se mueve deb | 1.2 KB |
-| `L184` | Un XCUITest no cabe en los 5 s del aviso con «Deshacer» si encadena dos gestos (medido el 2026-10-25, iOS 27.0, lote 12. | 981 B |
-| `L194` | `XCUIApplication.open(_:)` RELANZA la app: es un arranque en frío, no un enlace en caliente (medido el 2026-10-10). | 633 B |
-| `L196` | Un `accessibilityIdentifier` aplicado a un CONTENEDOR pisa el de sus hijos, así que el id declarado en el componente pue | 783 B |
-| `L198` | Una fila `.accessibilityElement(children: .combine)` con texto sale como `StaticText`, no como `Other` (medido el 2026-1 | 513 B |
-| `L200` | `isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27). | 3.0 KB |
-| `L227` | `exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y l | 396 B |
-| `L229` | El manejador de interrupciones de XCTest CONTESTA los alerts de la app por ti, y puede ejecutar justo el gesto que el te | 853 B |
-| `L231` | Una segunda hoja pedida en el MISMO anchor ESPERA turno en iOS 26.5: aparece al cerrarse la que estaba arriba (2026-09-1 | 730 B |
-| `L233` | Un seam de QA que FUERZA el resultado de un predicado deja CIEGOS a todos los tests que lo usan: cubren el flujo, no la  | 1.5 KB |
-| `L235` | El tercero de la familia, y el más barato de cometer: cuando el HELPER que construye el fixture omite el campo que decid | 1.7 KB |
-| `L237` | El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target (2026-08-05). | 1.5 KB |
-| `L242` | Se finge la sesión, no se relajan las aserciones | 485 B |
-| `L244` | Crear grupo necesita ADEMÁS `-uitest-groups-consent` | 551 B |
-| `L246` | `-uitest-fake-cloud-session` ≠ `-uitest-fake-backend-session` | 508 B |
-| `L248` | Con la sesión fingida, un cierre de sesión que sube grupos NO llega a `signOut()` (medido el 2026-09-26). | 897 B |
-| `L256` | `-uitest-fake-icloud` no sirve para esto | 245 B |
-| `L260` | DOS corridas de XCUITest sobre el MISMO simulador se derriban entre sí, y el síntoma NO se parece a un fallo de test (me | 1.5 KB |
-| `L262` | Corolario, y es el que ahorra el diagnóstico entero: la presencia o ausencia de la línea de fallo CLASIFICA el rojo. | 931 B |
-| `L264` | La otra mitad del corolario, y la que costó un ticket `high` falso (2026-09-11): «tiene línea de fallo» NO prueba que el | 1.9 KB |
-| `L268` | Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va | 3.8 KB |
-| `L275` | El lock NO jubila al centinela, y confundirlos deja el agujero abierto. | 3.7 KB |
-| `L277` | El device DEBE casar con el runtime del SDK contra el que se compila. | 1.6 KB |
-| `L279` | Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra u | 1.5 KB |
-| `L281` | NO apagar el simulador entre corridas. | 386 B |
-| `L283` | La PRIMERA corrida tras bootear un simulador no cuenta — y en iOS 27.0 falla de verdad. | 991 B |
-| `L285` | iOS 27.0 (beta) es ~2× más lento que 26.4.1 para todo el ciclo de vida de UI, y cuelga el teardown de `xcodebuild` ~600  | 412 B |
-| `L287` | En iOS 27.0 NINGÚN swipe sintético materializa una celda de `LazyVGrid` que no esté ya en pantalla ⇒ no navegues por ahí | 2.4 KB |
-| `L289` | Clasificar la corrida por su exit code ANTES de leer el output | 619 B |
-| `L291` | Con Swift Testing, «cero casos» tiene un tercer modo y NO da 70: da exit 0, `TEST SUCCEEDED` y `Executed 0 tests` (2026- | 1.1 KB |
-| `L293` | NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07). | 1.6 KB |
-| `L295` | `-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03 | 1.2 KB |
-| `L297` | Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026- | 1.5 KB |
-| `L299` | Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0). | 1.1 KB |
-| `L301` | Un worktree aislado necesita `Secrets.xcconfig` copiado a mano | 341 B |
-| `L303` | Cuando el source-scan es la ÚNICA red posible —el código vive en un target que la suite no compila—, grepear dos literal | 2.5 KB |
+| `L79` | TODO `ModelConfiguration` de un test lleva `cloudKitDatabase: .none` EXPLÍCITO — el default es `.automatic` y en el simu | 2.9 KB |
+| `L81` | El directorio de un store en disco se retira con `discardTestStoreDirectory(dir)`, nunca con `removeItem` (2026-11-04). | 1.7 KB |
+| `L92` | NUNCA aserjar el valor EN MEMORIA de un `@Model` ya persistido justo después de un `context.rollback()` — es dependiente | 1019 B |
+| `L93` | `.serialized` ordena DENTRO de una suite, no entre suites hermanas del mismo archivo. | 3.5 KB |
+| `L127` | Un test que afirma que algo SIGUE lleno no escucha `NotificationCenter.default` (2026-11-17). | 1.3 KB |
+| `L137` | Y en el fixture tampoco: el «ahora» del test es una fecha fija, no el reloj (card tyzh, 2026-11-01). | 845 B |
+| `L142` | Pruebas filtradas: `qa/scripts/pruebas-rapidas.sh compilar` una vez y `probar -only-testing:…` las veces que haga falta; | 549 B |
+| `L146` | Qué clases corre el gate lo elige `qa/scripts/interfaz-de-lo-tocado.py` leyendo tu prueba (2026-11-17). | 797 B |
+| `L154` | La app corre en la zona horaria del TEST (2026-11-05). | 600 B |
+| `L159` | Un texto que depende de CUÁNTOS registros salen se espera en su forma común. | 1.7 KB |
+| `L169` | En QA MANUAL, `-uitest` a secas es OBLIGATORIO y su ausencia no da ningún error (2026-09-08). | 707 B |
+| `L171` | `-uitest-seed <perfil>` ya NO duplica el corpus al relanzar sin `-uitest-reset` (desde el 2026-11-05, lote T4). | 770 B |
+| `L173` | `-uitest-reset` NO limpia `UserDefaults` entero, así que un one-shot de arranque sobrevive al wipe (2026-09-09). | 1.0 KB |
+| `L175` | Un argumento de lanzamiento que fija una preferencia (`-clave valor`) se lee como plist: un valor que empieza por `{` o  | 602 B |
+| `L177` | Un fixture de QA tiene que ser DISCRIMINANTE, no solo sembrar el escenario (2026-09-09). | 1.2 KB |
+| `L179` | Seed `minimal` por default | 372 B |
+| `L183` | Tocar algo justo después de `typeText` pierde el toque en iOS 27.0: el teclado sigue entrando y la pantalla se mueve deb | 1.2 KB |
+| `L185` | Un XCUITest no cabe en los 5 s del aviso con «Deshacer» si encadena dos gestos (medido el 2026-10-25, iOS 27.0, lote 12. | 981 B |
+| `L195` | `XCUIApplication.open(_:)` RELANZA la app: es un arranque en frío, no un enlace en caliente (medido el 2026-10-10). | 633 B |
+| `L197` | Un `accessibilityIdentifier` aplicado a un CONTENEDOR pisa el de sus hijos, así que el id declarado en el componente pue | 783 B |
+| `L199` | Una fila `.accessibilityElement(children: .combine)` con texto sale como `StaticText`, no como `Other` (medido el 2026-1 | 513 B |
+| `L201` | El texto de un vacío con id (`ContentUnavailableView`, «Elige un…») sale en el árbol con el marco del vacío ENTERO, no c | 606 B |
+| `L203` | `isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27). | 3.0 KB |
+| `L230` | `exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y l | 396 B |
+| `L232` | El manejador de interrupciones de XCTest CONTESTA los alerts de la app por ti, y puede ejecutar justo el gesto que el te | 853 B |
+| `L234` | Una segunda hoja pedida en el MISMO anchor ESPERA turno en iOS 26.5: aparece al cerrarse la que estaba arriba (2026-09-1 | 730 B |
+| `L236` | Un seam de QA que FUERZA el resultado de un predicado deja CIEGOS a todos los tests que lo usan: cubren el flujo, no la  | 1.5 KB |
+| `L238` | El tercero de la familia, y el más barato de cometer: cuando el HELPER que construye el fixture omite el campo que decid | 1.7 KB |
+| `L240` | El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target (2026-08-05). | 1.5 KB |
+| `L245` | Se finge la sesión, no se relajan las aserciones | 485 B |
+| `L247` | Crear grupo necesita ADEMÁS `-uitest-groups-consent` | 551 B |
+| `L249` | `-uitest-fake-cloud-session` ≠ `-uitest-fake-backend-session` | 508 B |
+| `L251` | Con la sesión fingida, un cierre de sesión que sube grupos NO llega a `signOut()` (medido el 2026-09-26). | 897 B |
+| `L259` | `-uitest-fake-icloud` no sirve para esto | 245 B |
+| `L263` | DOS corridas de XCUITest sobre el MISMO simulador se derriban entre sí, y el síntoma NO se parece a un fallo de test (me | 1.5 KB |
+| `L265` | Corolario, y es el que ahorra el diagnóstico entero: la presencia o ausencia de la línea de fallo CLASIFICA el rojo. | 931 B |
+| `L267` | La otra mitad del corolario, y la que costó un ticket `high` falso (2026-09-11): «tiene línea de fallo» NO prueba que el | 1.9 KB |
+| `L271` | Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va | 3.8 KB |
+| `L278` | El lock NO jubila al centinela, y confundirlos deja el agujero abierto. | 3.7 KB |
+| `L280` | El device DEBE casar con el runtime del SDK contra el que se compila. | 1.6 KB |
+| `L282` | Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra u | 1.5 KB |
+| `L284` | NO apagar el simulador entre corridas. | 386 B |
+| `L286` | La PRIMERA corrida tras bootear un simulador no cuenta — y en iOS 27.0 falla de verdad. | 991 B |
+| `L288` | iOS 27.0 (beta) es ~2× más lento que 26.4.1 para todo el ciclo de vida de UI, y cuelga el teardown de `xcodebuild` ~600  | 412 B |
+| `L290` | En iOS 27.0 NINGÚN swipe sintético materializa una celda de `LazyVGrid` que no esté ya en pantalla ⇒ no navegues por ahí | 2.4 KB |
+| `L292` | Clasificar la corrida por su exit code ANTES de leer el output | 619 B |
+| `L294` | Con Swift Testing, «cero casos» tiene un tercer modo y NO da 70: da exit 0, `TEST SUCCEEDED` y `Executed 0 tests` (2026- | 1.1 KB |
+| `L296` | NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07). | 1.6 KB |
+| `L298` | `-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03 | 1.2 KB |
+| `L300` | Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026- | 1.5 KB |
+| `L302` | Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0). | 1.5 KB |
+| `L304` | Un worktree aislado necesita `Secrets.xcconfig` copiado a mano | 341 B |
+| `L306` | Cuando el source-scan es la ÚNICA red posible —el código vive en un target que la suite no compila—, grepear dos literal | 2.5 KB |
 
 <!-- INDICE:fin -->
 
@@ -197,6 +198,8 @@ Reglas mínimas. (Hasta el 2026-11-17 aquí se citaba `TESTING-STRATEGY.md` y su
 
 - **Una fila `.accessibilityElement(children: .combine)` con texto sale como `StaticText`, no como `Other` (medido el 2026-10-11).** El aviso de fotos que no entraron (`image_shared_left_out`, un `HStack` de icono + texto) no lo encontraba `app.otherElements[id]`, y sí `app.staticTexts[id]`; el árbol (`axe describe-ui`) dice `"type" : "StaticText"`. La aserción NEGATIVA con el tipo equivocado pasa siempre: busca el id en el árbol antes de elegir la consulta, o usa `app.descendants(matching: .any)[id]`.
 
+- **El texto de un vacío con id (`ContentUnavailableView`, «Elige un…») sale en el árbol con el marco del vacío ENTERO, no con el del texto (medido el 2026-12-15, iPad Pro 13, iOS 27.2, lote L27).** Y en iOS 26 la columna de detalle se extiende por debajo de la de lista, así que ese marco empieza en el borde de la ventana aunque vaya al lado: medir «¿queda debajo de la lista?» con él da rojo siempre. El id lo llevan dos elementos, el vacío y su icono: se mide el icono (el de menor ancho) contra el centro de lo visible. Molde: `LoteL27iPadUITests.assertEmptyDetailCentredBesideTheList`.
+
 - **`isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27).**
   Medido en iOS 27.0, en el vídeo del `.xcresult`. El `scrollTo` de `UXAudit22Lote11DecididasUITests`
   subía la píldora «Detalle | Observaciones» hasta debajo de los chips y el toque abría «Registros»: el caso que pedía un
@@ -296,7 +299,7 @@ Desde el flip compilado `5490544d`, `CloudSyncFlags.groupsBackendEnabled` está 
 
 - **Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026-09-11).** `StorageRowGateLogic.isVisible` exige `remoteEnabled || isEngaged`; `CloudRemoteConfig.decide` corta en `isUITestHost` y devuelve `absentDefault`, que **sin `DEV_BUILD` es `false`** (fail-closed en producción, `CloudRemoteConfig.swift:125-131`). Con seed `minimal` el modo persistido es `.icloud`, así que `isEngaged` también es `false` ⇒ la fila de Ajustes nunca se monta y los cuatro casos de `GroupsAssociationRowUITests` mueren en `scrollTo("storage_settings_row")` tras 14 swipes. **El rojo no menciona el scheme y se parece mucho al del disco lleno** —tarda 70 s por caso, falla en un helper compartido y cae también en los tests que no tocaste—, así que el diagnóstico se va al sitio equivocado: costó tres corridas y dos limpiezas de disco. El paso 3 del gate y el CI ya usan `Yala Dev`; el que se equivoca es quien corre `-only-testing` a mano con el scheme por defecto. **Antes de culpar al entorno de un rojo de XCUITest, comprueba con qué scheme lo lanzaste.** **Y el corolario útil, medido el 2026-09-12 tropezando otra vez con esta misma regla:** ese rojo con el scheme `Yala` no es solo ruido — es el kill-switch de la nube REPRODUCIDO, que es justo lo que no se puede montar con `Yala Dev`. Sirve para ver el bug con los ojos, pero **no** para escribir un test: un caso cuyo veredicto cambie de signo según el scheme rompe el CI, que corre `Yala Dev`.
 
-- **Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0).** ⌘N, ⌘F, ⌘4, ⌘E y ↓ sin modificador disparan su `.commands`; ⌫ no, ni con `XCUIKeyboardKey.delete`, ni con `"\u{8}"`, ni con ⌘⌫, mientras «Eliminar» del menú contextual —el mismo flag— sí presenta la confirmación. Con la tecla física simulada (HID 42, `key_press` de XcodeBuildMCP) llega y la confirmación sale. ⇒ **⌫ no se asierta en XCUITest**: se prueba la acción por su otra entrada y la tecla con HID. **Tampoco ⌘Z de un `CommandGroup` que aparece y desaparece** (el del aviso de borrado, `YalaCommands`): `typeKey("z", .command)` no lo dispara y la tecla HID (`axe key-combo --modifiers 227 --key 29`) sí (medido el 2026-10-20, iPad Pro 11). Y dos cosas que confunden la lectura: `XCUIElement.perform(withKeyModifiers:)` es de CLASE, y **tras ⌘número el foco de teclado se queda en la barra lateral**, así que ↑↓ mueven la página seleccionada y no el registro; tocar una fila devuelve las flechas a la lista. Molde: `KeyboardShortcutsUITests`.
+- **Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0).** ⌘N, ⌘F, ⌘4, ⌘E y ↓ sin modificador disparan su `.commands`; ⌫ no, ni con `XCUIKeyboardKey.delete`, ni con `"\u{8}"`, ni con ⌘⌫, mientras «Eliminar» del menú contextual —el mismo flag— sí presenta la confirmación. Con la tecla física simulada (HID 42, `key_press` de XcodeBuildMCP) llega y la confirmación sale. ⇒ **⌫ no se asierta en XCUITest**: se prueba la acción por su otra entrada y la tecla con HID. **Tampoco ⌘Z de un `CommandGroup` que aparece y desaparece** (el del aviso de borrado, `YalaCommands`): `typeKey("z", .command)` no lo dispara y la tecla HID (`axe key-combo --modifiers 227 --key 29`) sí (medido el 2026-10-20, iPad Pro 11). Y dos cosas que confunden la lectura: `XCUIElement.perform(withKeyModifiers:)` es de CLASE, y **tras ⌘número el foco de teclado se queda en la barra lateral**, así que ↑↓ mueven la página seleccionada y no el registro; tocar una fila devuelve las flechas a la lista. Molde: `KeyboardShortcutsUITests`. **Y ⌘F como PRIMERA tecla tras lanzar falla con `typeKey` 2 de cada 3 (medido el 2026-12-15, iPad Pro 13, iOS 27.2, lote L27), también sin el grupo de edición de texto del sistema; con la tecla física (`axe key-combo --modifiers 227 --key 9`) abre Buscar 4 de 4.** Es de la tecla sintética, no de Yala: por eso `KeyboardShortcutsUITests` pulsa Escape antes. Un «el primer ⌘F se pierde» se mide con HID, nunca con `typeKey`.
 
 - **Un worktree aislado necesita `Secrets.xcconfig` copiado a mano**: no está en git, y sin él `xcodebuild` muere antes de compilar con `error: Unable to open base configuration reference file` (fallo de INFRAESTRUCTURA, no de test). Es el primer paso de «validar en worktree limpio desde HEAD» para decidir si un rojo es preexistente.
 

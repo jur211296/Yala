@@ -814,10 +814,30 @@ private struct YalaSheetDetentsModifier: ViewModifier {
     func body(content: Content) -> some View {
         let resolved = DS.Adaptive.sheetDetents(detents, usesLargeSheets: usesLargeSheets)
         if let selection {
-            content.presentationDetents(resolved, selection: selection)
+            content
+                .presentationDetents(resolved, selection: selection)
+                // La ventana fuerza `.large`: la selección la sigue, para que el fondo y el contenido que se derivan de
+                // ella (`isLargeDetent ? .subtle : .transparent`) vayan con el tamaño real y no con el pedido (lote L27).
+                .onChange(of: usesLargeSheets, initial: true) { _, _ in reconcile(selection, with: resolved) }
         } else {
             content.presentationDetents(resolved)
         }
+    }
+
+    private func reconcile(_ selection: Binding<PresentationDetent>, with resolved: Set<PresentationDetent>) {
+        guard let detent = YalaSheetDetentSelection.reconciled(current: selection.wrappedValue, offered: resolved)
+        else { return }
+        selection.wrappedValue = detent
+    }
+}
+
+/// La selección de una hoja con detents que decide la ventana. Lógica pura, fijada en `YalaTests/LoteL27iPad/`.
+enum YalaSheetDetentSelection {
+    /// Si la selección ya no está entre los detents ofrecidos (la ventana los redujo a `.large`), el que toca; si sigue
+    /// ofrecida, `nil`: no se toca lo que eligió la persona.
+    static func reconciled(current: PresentationDetent, offered: Set<PresentationDetent>) -> PresentationDetent? {
+        guard !offered.contains(current) else { return nil }
+        return offered.contains(.large) ? .large : offered.first
     }
 }
 

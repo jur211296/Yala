@@ -1,9 +1,9 @@
 ---
 id: ipad-reports-and-search-get-a-readable-width
-status: backlog
+status: done
 priority: low
 area: "ipad, reports, search, adaptativo"
-updated: 2026-11-10
+updated: 2026-12-15
 created: 2026-09-29
 source: "fase 1 del carril adaptativo (ipad-sidebar-and-list-detail-for-records-and-planning), 2026-09-29"
 ---
@@ -46,3 +46,7 @@ La decisión 7 de la revisión 2.3 (opción C, Jürgen, 9-nov) llevó Reportes a
 del plan y el mes del flujo de caja van a 700 pt centrados (`readableColumn()`), medido en el iPad Pro 13 por
 `ReadableWidthIPadUITests` (1.001 pt en la base, ≤ 700 con el arreglo). **Queda Buscar**, que esa decisión no cubre:
 `GlobalSearchView.swift` sigue sin tope. Este ticket sigue abierto solo por Buscar.
+
+## Cierre (2026-12-15, lote L27 · iPad)
+
+Reportes ya iba a ancho legible desde la decisión 7 de la revisión 2.3 (medido: la Comparativa sale a 700 pt); no se tocó. Buscar pasa sus resultados por `readableColumn()`; la barra de chips sigue a todo lo ancho. En iPhone vertical no cambia; un iPhone grande girado (más de 700 pt) también topa a 700, como Reportes. Prueba: `LoteL27WiringTests`.

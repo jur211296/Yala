@@ -145,8 +145,28 @@ private enum CoachMarkLayout {
     static let dimOpacity: Double = 0.65
     static let darkDimOpacity: Double = 0.75
     static let tooltipGap: CGFloat = 80
+    /// Lo mínimo entre la tarjeta y el borde del área segura.
+    static let screenMargin: CGFloat = DS.Spacing.md
     static let visibilityMargin: CGFloat = 100
     static let spotlightBorderWidth: CGFloat = 2.5
+}
+
+/// Dónde va el centro de la tarjeta de la guía.
+enum CoachMarkTooltipLogic {
+    /// Los tours de siempre, a la distancia fija de siempre. Un paso de acción (la guía del formulario, Y23-08), o
+    /// cualquiera con el texto más grande que el de fábrica, deja la tarjeta entera junto al foco, con su alto medido: más
+    /// alta, a la distancia fija tapaba lo que señala. Y siempre entre las barras: la tarjeta no puede dejar «Omitir guía»
+    /// ni «Siguiente» fuera de alcance (YAL-83). Si no cabe ni así, centrada entre ellas.
+    static func centerY(target: CGRect, isAbove: Bool, tooltipHeight: CGFloat, safeTop: CGFloat, safeBottom: CGFloat,
+                        hugsTarget: Bool, fixedGap: CGFloat, hugGap: CGFloat, screenMargin: CGFloat) -> CGFloat {
+        let fixed = isAbove ? target.minY - fixedGap : target.maxY + fixedGap
+        guard tooltipHeight > 0 else { return fixed }
+        let hugged = isAbove ? target.minY - hugGap - tooltipHeight / 2 : target.maxY + hugGap + tooltipHeight / 2
+        let lowest = safeTop + screenMargin + tooltipHeight / 2
+        let highest = safeBottom - screenMargin - tooltipHeight / 2
+        guard lowest <= highest else { return (safeTop + safeBottom) / 2 }
+        return min(max(hugsTarget ? hugged : fixed, lowest), highest)
+    }
 }
 
 // MARK: - Coach Mark Overlay
@@ -155,6 +175,8 @@ struct CoachMarkOverlay: View {
     let steps: [CoachMarkStep]
     let anchors: [String: Anchor<CGRect>]
     let proxy: GeometryProxy
+    /// Lo que tapan las barras: la tarjeta se queda entre ellas.
+    let safeArea: EdgeInsets
     let scrollProxy: ScrollViewProxy?
     @Binding var currentIndex: Int
     @Binding var isPresented: Bool
@@ -167,6 +189,7 @@ struct CoachMarkOverlay: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isVisible = false
     @State private var showTooltip = false
     /// Prevents interaction during transitions and initial appearance
@@ -386,19 +409,17 @@ struct CoachMarkOverlay: View {
                     .accessibilityIdentifier("coach_mark_progress")
             }
 
-            Text(step.title)
-                .font(DS.Typography.headline)
-                .foregroundStyle(.primary)
-
-            Text(step.message)
-                .font(DS.Typography.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Con el texto al máximo en un iPhone pequeño la tarjeta no cabe en la pantalla: se desplaza su texto y los
+            // botones quedan a la vista (YAL-83).
+            ViewThatFits(in: .vertical) {
+                tooltipText(step)
+                ScrollView { tooltipText(step) }
+            }
 
             // Navigation buttons. En un paso de acción con dos botones y texto grande no caben en una fila: debajo uno de
             // otro (ficha de Primeros pasos: el texto grande no corta). Los tours de siempre, en su fila de siempre.
             Group {
-                if step.advancesByAction {
+                if step.advancesByAction || dynamicTypeSize.isAccessibilitySize {
                     ViewThatFits(in: .horizontal) {
                         HStack { skipButton; Spacer(); actionButtons(step) }
                         VStack(alignment: .leading, spacing: DS.Spacing.sm) { actionButtons(step); skipButton }
@@ -426,24 +447,36 @@ struct CoachMarkOverlay: View {
         )
         .padding(.horizontal, DS.Spacing.xl)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { tooltipHeight = $0 }
+        // El hueco que puede ocupar, sin fondo: la tarjeta mide lo suyo, centrada en él.
+        .frame(maxHeight: max(0, proxy.size.height - safeArea.top - safeArea.bottom - CoachMarkLayout.screenMargin * 2))
         .position(
             x: proxy.size.width / 2,
             y: tooltipCenterY(step: step, targetFrame: targetFrame, isAbove: isAbove)
         )
     }
 
-    /// Los tours de siempre, a la distancia fija de siempre. Un paso de acción (la guía del formulario, Y23-08) deja la
-    /// tarjeta entera junto al foco, con su alto medido: con dos botones es más alta y a la distancia fija tapaba lo que
-    /// señala.
-    private func tooltipCenterY(step: CoachMarkStep, targetFrame: CGRect, isAbove: Bool) -> CGFloat {
-        guard step.advancesByAction, tooltipHeight > 0 else {
-            return isAbove ? targetFrame.minY - CoachMarkLayout.tooltipGap : targetFrame.maxY + CoachMarkLayout.tooltipGap
+    private func tooltipText(_ step: CoachMarkStep) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            Text(step.title)
+                .font(DS.Typography.headline)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(step.message)
+                .font(DS.Typography.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        let gap = step.spotlightPadding + DS.Spacing.md
-        let wanted = isAbove ? targetFrame.minY - gap - tooltipHeight / 2 : targetFrame.maxY + gap + tooltipHeight / 2
-        // Dentro de la pantalla: con texto grande la tarjeta crece y no puede dejar «Omitir guía» fuera de alcance.
-        let half = tooltipHeight / 2 + DS.Spacing.xl
-        return min(max(wanted, half), max(half, proxy.size.height - half))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func tooltipCenterY(step: CoachMarkStep, targetFrame: CGRect, isAbove: Bool) -> CGFloat {
+        CoachMarkTooltipLogic.centerY(
+            target: targetFrame, isAbove: isAbove, tooltipHeight: tooltipHeight,
+            safeTop: safeArea.top, safeBottom: proxy.size.height - safeArea.bottom,
+            hugsTarget: step.advancesByAction || dynamicTypeSize > .large,
+            fixedGap: CoachMarkLayout.tooltipGap, hugGap: step.spotlightPadding + DS.Spacing.md,
+            screenMargin: step.advancesByAction ? DS.Spacing.xl : CoachMarkLayout.screenMargin)
     }
 
     private var skipButton: some View {
@@ -550,20 +583,25 @@ extension View {
         self.overlayPreferenceValue(CoachMarkAnchorKey.self) { anchors in
             if isPresented.wrappedValue,
                partOfPrimerosPasos || !SetupChecklistManager.shared.isPrimerosPasosShown {
-                GeometryReader { proxy in
-                    CoachMarkOverlay(
-                        steps: steps,
-                        anchors: anchors,
-                        proxy: proxy,
-                        scrollProxy: scrollProxy,
-                        currentIndex: currentIndex,
-                        isPresented: isPresented,
-                        onSkip: onSkip,
-                        onComplete: onComplete,
-                        onSecondary: onSecondary
-                    )
+                // El lienzo ignora el área segura (el oscurecido va a pantalla entera); la tarjeta no: sus márgenes —barra de
+                // arriba y de pestañas incluidas— se leen fuera, porque dentro ya no existen.
+                GeometryReader { outer in
+                    GeometryReader { proxy in
+                        CoachMarkOverlay(
+                            steps: steps,
+                            anchors: anchors,
+                            proxy: proxy,
+                            safeArea: outer.safeAreaInsets,
+                            scrollProxy: scrollProxy,
+                            currentIndex: currentIndex,
+                            isPresented: isPresented,
+                            onSkip: onSkip,
+                            onComplete: onComplete,
+                            onSecondary: onSecondary
+                        )
+                    }
+                    .ignoresSafeArea()
                 }
-                .ignoresSafeArea()
             }
         }
     }

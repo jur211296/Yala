@@ -62,6 +62,7 @@ struct TransactionSuccessView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.modelContext) private var modelContext
     @State private var showHero = false
@@ -120,11 +121,12 @@ struct TransactionSuccessView: View {
                     .scrollIndicators(.hidden)
                 }
 
-                // Lado a lado, nunca uno debajo del otro (B1).
-                HStack(spacing: DS.Spacing.sm) {
+                // Lado a lado, nunca uno debajo del otro (B1); con texto de accesibilidad no caben y se cortaban, así que
+                // ahí sí se apilan, como el pie de Grupos y la Bandeja (`MinimalSuccessFooter`).
+                AdaptiveRowStack(spacing: DS.Spacing.sm) {
                     Button(action: onCreateAnother) {
                         Text(L10n.Transaction.createAnother)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
                     }
@@ -136,6 +138,7 @@ struct TransactionSuccessView: View {
                     YalaPrimaryButton(L10n.Common.accept, action: onAccept)
                         .accessibilityIdentifier("transaction_success_accept")
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, DS.Spacing.xl)
                 .padding(.bottom, DS.Spacing.xxxl)
                 .opacity(showActions ? 1.0 : 0.0)
@@ -342,12 +345,12 @@ struct TransactionSuccessView: View {
             Image(systemName: icon)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: 20)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 20)
                 .accessibilityHidden(true)
             value()
                 .font(DS.Typography.label)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 // `.combine` y no `.ignore`: así el valor sigue siendo un texto para VoiceOver y para las pruebas.
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(label)
@@ -363,7 +366,7 @@ struct TransactionSuccessView: View {
 
     /// Dos botones iguales en una fila: abren las hojas de siempre. En una transferencia, solo «Favorito».
     private var offersRow: some View {
-        HStack(spacing: DS.Spacing.sm) {
+        AdaptiveRowStack(spacing: DS.Spacing.sm) {
             if let onFavorite {
                 offerButton(
                     title: NuevoRegistroB1Text.string(isFavorited ? "success.favorited" : "success.favorite"),
@@ -402,7 +405,7 @@ struct TransactionSuccessView: View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .font(DS.Typography.label)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(isDone ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
                 .frame(maxWidth: .infinity, minHeight: 44)

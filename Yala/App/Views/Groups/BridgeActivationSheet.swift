@@ -80,7 +80,7 @@ struct BridgeActivationSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(true)
         .onAppear {

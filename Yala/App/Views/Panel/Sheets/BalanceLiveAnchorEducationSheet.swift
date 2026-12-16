@@ -26,6 +26,7 @@ struct BalanceLiveAnchorEducationSheet: View {
     let preferredCurrencyCode: String
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(CurrencyConverter.self) private var currencyConverter
     /// El ojo del Panel. Esta hoja cuelga de la gráfica, dentro del scroll del Panel, y lo hereda: sus `AmountText` ya
@@ -66,7 +67,7 @@ struct BalanceLiveAnchorEducationSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
     }
 
@@ -128,7 +129,7 @@ struct BalanceLiveAnchorEducationSheet: View {
     }
 
     private var totalRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+        AdaptiveRowStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
             Text(verbatim: "=")
                 .font(DS.Typography.label)
                 .foregroundStyle(.thSecondaryText)
@@ -137,7 +138,7 @@ struct BalanceLiveAnchorEducationSheet: View {
             Text(L10n.Panel.LiveAnchorEducation.title)
                 .font(DS.Typography.label)
                 .foregroundStyle(.thPrimaryText)
-            Spacer()
+        } trailing: {
             AmountText(
                 value: liveAnchorValue,
                 currencyCode: preferredCurrencyCode,
@@ -151,7 +152,7 @@ struct BalanceLiveAnchorEducationSheet: View {
     }
 
     private func breakdownRow(_ row: BreakdownRow, sign: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+        AdaptiveRowStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
             Text(verbatim: sign ?? " ")
                 .font(DS.Typography.label)
                 .foregroundStyle(.thSecondaryText)
@@ -160,7 +161,7 @@ struct BalanceLiveAnchorEducationSheet: View {
             Text(row.code)
                 .font(DS.Typography.label)
                 .foregroundStyle(.thPrimaryText)
-                .frame(width: 44, alignment: .leading)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 44, alignment: .leading)
 
             // El saldo en su PROPIA divisa nunca lleva marca: no hubo conversión que juzgar. La
             // marca, si toca, va en la traducción a la divisa preferida de la derecha.
@@ -171,9 +172,7 @@ struct BalanceLiveAnchorEducationSheet: View {
                 secondaryFont: DS.Typography.caption,
                 forceFullPrecision: false
             )
-
-            Spacer()
-
+        } trailing: {
             // El «≈» de esta fila significa SOLO «tasa de otro día», como en el resto de la app: lo
             // antepone el formateador con `isEstimate:`. El formato del copy
             // (`breakdownRowConvertedFormat`, «%@ hoy») ya no trae glifo propio — lo llevó hasta el

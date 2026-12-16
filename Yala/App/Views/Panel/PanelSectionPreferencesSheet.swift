@@ -89,7 +89,7 @@ struct PanelSectionPreferencesSheet: View {
                 Text(L10n.Panel.SectionPrefs.resetMessage)
             }
         }
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showingReorderSheet) {
             reorderSheet
@@ -184,7 +184,7 @@ struct PanelSectionPreferencesSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .yalaSheetDetents([.medium])
         .presentationDragIndicator(.visible)
     }
 

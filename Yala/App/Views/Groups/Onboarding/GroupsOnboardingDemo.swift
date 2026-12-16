@@ -27,6 +27,10 @@ struct GroupsOnboardingDemo: View {
     nonisolated static let memberCount = 2
     nonisolated static var share: Double { expense / Double(memberCount) }
 
+    /// Reserva desde el principio el sitio del aviso, que entra y sale: quien decide por la altura si algo más cabe (la
+    /// mascota en la presentación de Grupos) no cambia de idea en cada vuelta de la animación.
+    var reservaElAviso = false
+
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -71,6 +75,36 @@ struct GroupsOnboardingDemo: View {
     }
 
     var body: some View {
+        ZStack(alignment: .top) {
+            if reservaElAviso { sitioReservado }
+            escena
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(a11yLabel)
+        .task {
+            startAnimation()
+        }
+        .onDisappear {
+            animationTask?.cancel()
+            animationTask = nil
+        }
+    }
+
+    /// El aviso y la tarjeta con su cifra más alta, sin pintar.
+    private var sitioReservado: some View {
+        VStack(spacing: DS.Spacing.md) {
+            OnboardingDemoNotificationBubble(
+                memberName: memberName, formattedAmount: formattedFifty, groupName: groupName)
+            ZStack {
+                OnboardingDemoGroupCard(balance: 0, currencyCode: currencyCode, state: .initial)
+                OnboardingDemoGroupCard(balance: Self.share, currencyCode: currencyCode, state: .debt)
+            }
+        }
+        .hidden()
+    }
+
+    private var escena: some View {
         VStack(spacing: DS.Spacing.md) {
             if showsNotif {
                 OnboardingDemoNotificationBubble(
@@ -90,16 +124,6 @@ struct GroupsOnboardingDemo: View {
             Spacer(minLength: 0)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.35) : .smooth(duration: 0.45), value: stage)
-        .frame(maxWidth: .infinity, alignment: .top)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(a11yLabel)
-        .task {
-            startAnimation()
-        }
-        .onDisappear {
-            animationTask?.cancel()
-            animationTask = nil
-        }
     }
 
     private var notifTransition: AnyTransition {

@@ -1,10 +1,10 @@
 ---
 id: large-text-leftovers-outside-the-main-iphone-screens
-status: backlog
+status: done
 priority: low
 area: "a11y, design-system, iphone, adaptativo"
 created: 2026-09-28
-updated: 2026-11-05
+updated: 2026-12-15
 source: "iphone-large-text-sizes-break-layouts (carril adaptativo, paso 2), capturas a AX5 del 2026-09-28"
 ---
 
@@ -78,3 +78,13 @@ Aquí, lo cosmético:
     cifras de alrededor; el Panel ya se arregló (card eb9i, PR #779) y estos no. Visto en iPad, iPhone 17e y Duo cerrado.
 15. **iPad, tamaño normal, tema claro**: en la hoja de la oferta Pro, «Restaurar compras» queda cortado por el borde
     inferior de la hoja. Visto: `/Users/max-jur/Claude/worktrees/_capturas/barrido-qa-2-2-final/ipad13/claro-normal/17-oferta-pro.png`.
+
+## Cierre (2026-12-15, lote L28)
+
+- **1** (filas etiqueta-valor): arreglado con `AdaptiveRowStack` en el detalle de pago, de gasto de grupo, de saldo inicial,
+  de cuenta, del estado de tarjeta, del Flujo de caja, de presupuesto y de ganancia por tipo de cambio.
+- **2** y **6**: esos chips y esa píldora ya no existen. **3**: Nuevo registro ya no lleva ese selector ni esa fila (captura
+  a AX5). **4**: hecho en el lote 12.3. **9**: el código muerto ya se borró.
+- **11** (Planificación): arreglado. **12**: «Qué incluye Pro» va en una columna.
+- **5**, **7**, **8**, **10**, **13**, **14**, **15** y la etiqueta de ahorro del **12**: piden una decisión de diseño, son de iPad o Duo, o no se midieron.
+  Van a [[large-text-leftovers-that-need-a-design-decision]].

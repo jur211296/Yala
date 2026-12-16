@@ -341,14 +341,17 @@ struct ChatTransactionDraftCard: View {
     private var discardedRow: some View {
         compactRow(isDiscarded: true)
             .opacity(0.55)
-            .accessibilityLabel(L10n.Chat.Draft.discardedBadge)
+            // Una sola parada que lee nombre, importe y «Descartado» (la insignia ya es texto de la fila). Con la etiqueta
+            // «Descartado» encima, VoiceOver no decía ni qué era ni cuánto (YAL-82).
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("chat_draft_discarded")
     }
 
     /// Layout compartido entre `.saved` y `.discarded`. La rama `.discarded` aplica
     /// strikethrough + dim externos y cambia el badge — el resto es idéntico para
     /// que el card transicione visualmente sin reflow inesperado.
     private func compactRow(isDiscarded: Bool) -> some View {
-        HStack(spacing: DS.ListRow.spacing) {
+        AdaptiveRowStack(spacing: DS.ListRow.spacing, stackedSpacing: DS.Spacing.xs) {
             subcategoryIcon
 
             VStack(alignment: .leading, spacing: 3) {
@@ -381,9 +384,8 @@ struct ChatTransactionDraftCard: View {
                 }
             }
 
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
+        } trailing: {
+            VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xs) {
                 Text(savedFormattedAmount)
                     .font(DS.Typography.headline)
                     .strikethrough(isDiscarded)

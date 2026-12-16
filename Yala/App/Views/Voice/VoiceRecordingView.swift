@@ -177,7 +177,35 @@ struct VoiceRecordingView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
+            // Los botones de la fase no se desplazan: en un iPhone SE a media altura «Cancelar» y «Listo» quedaban
+            // cortados por el borde de abajo (YAL-103).
+            .safeAreaBar(edge: .bottom, spacing: DS.Spacing.none) {
+                phaseButtons
+                    .padding(.horizontal, DS.Spacing.xl)
+                    .padding(.top, DS.Spacing.sm)
+                    .padding(.bottom, DS.Spacing.lg)
+            }
         }
+    }
+
+    /// Los botones de escuchar, procesar y fallar, fijos al pie. Lo entendido lleva los suyos bajo su propio scroll.
+    @ViewBuilder
+    private var phaseButtons: some View {
+        switch phase {
+        case .starting, .listening:
+            listeningButtons
+        case .processing:
+            cancelProcessingButton
+        case .failure(let failure):
+            buttonsRow { failureActions(failure) }
+        case .review:
+            EmptyView()
+        }
+    }
+
+    /// Dos botones a la par; con texto de accesibilidad, uno debajo del otro para que ninguno parta su texto.
+    private func buttonsRow<Buttons: View>(@ViewBuilder _ buttons: () -> Buttons) -> some View {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.sm, content: buttons)
     }
 
     private var column: some View {
@@ -186,7 +214,8 @@ struct VoiceRecordingView: View {
             content
         }
         .padding(.horizontal, DS.Spacing.xl)
-        .padding(.bottom, DS.Spacing.lg)
+        // Fuera de lo entendido, el margen de abajo lo pone la barra de los botones.
+        .padding(.bottom, phase == .review ? DS.Spacing.lg : DS.Spacing.none)
     }
 
     private var isBusy: Bool {
@@ -363,26 +392,26 @@ struct VoiceRecordingView: View {
             .padding(.top, DS.Spacing.sm)
 
             VoiceLiveTranscriptText(text: liveText)
-
-            Spacer(minLength: DS.Spacing.lg)
-
-            HStack(spacing: DS.Spacing.md) {
-                secondaryButton(L10n.Action.cancel, identifier: "voice_cancel", action: cancelListening)
-                    .accessibilityLabel(L10n.Accessibility.discardRecording)
-                if pausedInBackground {
-                    primaryButton(LiveActivities24Texto.Boton.seguir, isEnabled: true, identifier: "voice_resume") {
-                        resumeAfterPause()
-                    }
-                } else {
-                    primaryButton(L10n.Action.done, isEnabled: phase == .listening, identifier: "voice_done") {
-                        Task { await finishListening() }
-                    }
-                }
-            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voice_listening_panel")
         .onChange(of: recorder.recordingDuration) { _, _ in recordWaveLevel() }
+    }
+
+    private var listeningButtons: some View {
+        buttonsRow {
+            secondaryButton(L10n.Action.cancel, identifier: "voice_cancel", action: cancelListening)
+                .accessibilityLabel(L10n.Accessibility.discardRecording)
+            if pausedInBackground {
+                primaryButton(LiveActivities24Texto.Boton.seguir, isEnabled: true, identifier: "voice_resume") {
+                    resumeAfterPause()
+                }
+            } else {
+                primaryButton(L10n.Action.done, isEnabled: phase == .listening, identifier: "voice_done") {
+                    Task { await finishListening() }
+                }
+            }
+        }
     }
 
     private var listeningDuration: TimeInterval {
@@ -450,18 +479,18 @@ struct VoiceRecordingView: View {
                 reduceMotion: reduceMotion
             )
             .padding(.top, DS.Spacing.sm)
-
-            Spacer(minLength: DS.Spacing.lg)
-
-            Button(L10n.Action.cancel, action: cancelProcessing)
-                .font(DS.Typography.body)
-                .foregroundStyle(.secondary)
-                .frame(minHeight: buttonHeight)
-                .accessibilityLabel(L10n.Accessibility.cancelProcessing)
-                .accessibilityIdentifier("voice_cancel_processing")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voice_processing")
+    }
+
+    private var cancelProcessingButton: some View {
+        Button(L10n.Action.cancel, action: cancelProcessing)
+            .font(DS.Typography.body)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: buttonHeight)
+            .accessibilityLabel(L10n.Accessibility.cancelProcessing)
+            .accessibilityIdentifier("voice_cancel_processing")
     }
 
     private var processingTitle: String {
@@ -639,12 +668,6 @@ struct VoiceRecordingView: View {
                     .multilineTextAlignment(.center)
             }
             .accessibilityElement(children: .combine)
-
-            Spacer(minLength: DS.Spacing.lg)
-
-            HStack(spacing: DS.Spacing.md) {
-                failureActions(failure)
-            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voice_failure")
