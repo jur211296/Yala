@@ -7,7 +7,7 @@
 > **No hace falta leer este fichero entero** — son 381 KB. Localiza la entrada
 > aquí y salta a ella.
 
-- `2026-12-16` [Lote del 16-dic (09:34-13:25): invitar por correo a un grupo, la mascota y el build 4 primero, y /ev](#2026-12-16-lote-del-16-dic-0934-1325-invitar-por-correo-a-un-grupo-la-mascota-y-el-build-4-primero-y-eval-builder-sin-gasto)
+- `2026-12-16` [Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las tr](#2026-12-16-lote-del-16-dic-0934-1818-invitar-por-correo-a-un-grupo-eval-builder-sin-gasto-extra-y-las-trabas-de-los-pr)
 - `2026-12-15` [TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota](#2026-12-15-testflight-24-4-sale-cuando-entren-la-bandeja-con-la-mascota-y-el-resto-de-la-mascota)
 - `2026-12-08` [Lote del 8-dic (06:31-07:17): avisos de grupos sin resolver, cuarentena una semana más y cuatro maqu](#2026-12-08-lote-del-8-dic-0631-0717-avisos-de-grupos-sin-resolver-cuarentena-una-semana-ms-y-cuatro-maquetas-de-24-aprobadas)
 - `2026-12-05` [Lote del 5-dic (06:17-09:29): vocabulario de la web, build 2 de 2.3.1 y botones del Panel sin vidrio](#2026-12-05-lote-del-5-dic-0617-0929-vocabulario-de-la-web-build-2-de-231-y-botones-del-panel-sin-vidrio)
@@ -185,11 +185,11 @@ Cada decisión sigue esta estructura:
 
 ## Decisiones Activas
 
-### [2026-12-16] Lote del 16-dic (09:34-13:25): invitar por correo a un grupo, la mascota y el build 4 primero, y /eval-builder sin gasto
-**Contexto:** Decisiones de Jürgen en el chat del 16-dic (09:34 a 13:25, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los bugs del monto y de iPad, que no ejecuta ninguna.
-**Decisión:** (1) **Invitar a un grupo por correo:** opción B, Yala manda el correo desde el servidor, con tope de unos 20 al día y plantilla en 16 idiomas; lo despliega Dan. (2) **El aviso dentro de Yala si ese correo ya tiene cuenta** (opción C) va en una card aparte, en Backlog. (3) **Al frente de la cola** los arreglos de conflicto de la mascota (PR 1501, 1498, 1496, 1494, 1493 y 1492) y la subida del build 4 de 2.4. (4) **No se gasta dinero en /eval-builder:** ninguna corrida con costo (plan, créditos de uso o API) sin un sí explícito de Jürgen y la fuente del gasto.
+### [2026-12-16] Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las trabas de los PR
+**Contexto:** Decisiones de Jürgen en el chat y en Linear el 16-dic (09:34 a 18:18, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los bugs del monto y de iPad, que no ejecuta ninguna.
+**Decisión:** (1) **Invitar a un grupo por correo:** opción B, Yala manda el correo desde el servidor, con tope de unos 20 al día y plantilla en 16 idiomas; lo despliega Dan. (2) **El aviso dentro de Yala si ese correo ya tiene cuenta** (opción C) va en una card aparte, en Backlog. (3) **Al frente de la cola** los arreglos de conflicto de la mascota (PR 1501, 1498, 1496, 1494, 1493 y 1492) y la subida del build 4 de 2.4. (4) **Gasto en /eval-builder y en el resto:** usar lo incluido en la suscripción de Claude está bien; lo que no se usa es gasto extra, ni API de pago ni créditos de uso aparte del plan (14:35; corrige la de las 13:25, que vetaba también el plan). (5) **Se encola todo lo de 2.4 que pueda salir ya** (17:58), incluido adelantar el arreglo de la prueba de deshacer importación que deja rojo el CI, sin esperar al destrabe de las 21:00. (6) **Hay demasiadas trabas en los PR de Yala** (18:17): averiguar por qué y encolar la solución, autorizado.
 **Razones:** (3) Que el build 4 salga ese mismo día. Las demás no las dio.
-**Consecuencias:** (1) y (2) son cards de Grupos. (3) vale para ese día. (4) La sesión de /eval-builder cerró sin correr, con el set guardado.
+**Consecuencias:** (1) y (2) son cards de Grupos. (3) y (5) valen para ese día. (4) La sesión de /eval-builder cerró sin correr, con el set guardado.
 **Estado:** Activa
 
 ### [2026-12-15] TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota
