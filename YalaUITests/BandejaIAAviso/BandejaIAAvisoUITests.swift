@@ -31,7 +31,7 @@ final class BandejaIAAvisoUITests: XCTestCase {
         let inboxButton = app.buttons["panel_inbox_button"]
         XCTAssertTrue(inboxButton.waitForExistence(timeout: 10), "No apareció el botón de la Bandeja en el Panel.")
         inboxButton.tap()
-        XCTAssertTrue(app.staticTexts["inbox_explainer"].waitForExistence(timeout: 10), "No se abrió la Bandeja.")
+        XCTAssertTrue(app.buttons["inbox_filter_pending"].waitForExistence(timeout: 10), "No se abrió la Bandeja.")
     }
 
     private func notice(_ app: XCUIApplication) -> XCUIElement {
@@ -54,7 +54,7 @@ final class BandejaIAAvisoUITests: XCTestCase {
         app.terminate()
         app.launchForUITest(reset: false, extraArguments: ["-uitest-bandeja-ia"])
         openInbox(app)
-        XCTAssertTrue(app.staticTexts["inbox_explainer"].exists, "control: la Bandeja está a la vista")
+        XCTAssertTrue(app.buttons["inbox_filter_pending"].exists, "control: la Bandeja está a la vista")
         XCTAssertFalse(notice(app).waitForExistence(timeout: 3), "El aviso volvió antes de 30 días.")
     }
 
@@ -75,7 +75,7 @@ final class BandejaIAAvisoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(aiConsent: true, extraArguments: freshNotice)
         openInbox(app)
-        XCTAssertTrue(app.staticTexts["inbox_explainer"].exists, "control: la Bandeja está a la vista")
+        XCTAssertTrue(app.buttons["inbox_filter_pending"].exists, "control: la Bandeja está a la vista")
         XCTAssertFalse(notice(app).waitForExistence(timeout: 3), "Con el permiso vigente no debe salir el aviso.")
         attachScreenshot("aviso-ia-con-permiso", of: app)
     }
