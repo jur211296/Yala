@@ -1,10 +1,10 @@
 ---
 id: 2026-11-29-dos-borrados-rapidos-en-el-monto-dejan-uno-sin-efecto
-status: backlog
+status: done
 priority: medium
 area: "nuevo-registro, monto"
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-16
 source: "punto 1 de «Robustez de avisos y correo» (29-nov-2026); viene del PR del pulido 2.3 (cursor del monto en miles)"
 ---
 
@@ -115,3 +115,10 @@ final class RobustezAvisosYCorreoUITests: XCTestCase {
     }
 }
 ```
+
+## Resolución (2026-12-16, lote `2026-12-16-bugs-teclas-del-monto-y-ipad`)
+
+La causa inferida arriba no era el cursor atrasado: UIKit ejecutaba el segundo ⌫ dentro del reformateo y lo pisaba. El arreglo
+vacía esa cola antes de reformatear (`AmountLiveField`, en `AmountInputHelper.swift`). Con la app trabada, de 3 de 10 bien a
+10 de 10. La prueba de arriba vive en `YalaUITests/BugsMontoEiPad/`; la carrera, en `YalaTests/BugsMontoEiPad/`. El punto 2 de la
+propuesta no se hizo: con teclado físico se confunde con suprimir hacia delante.

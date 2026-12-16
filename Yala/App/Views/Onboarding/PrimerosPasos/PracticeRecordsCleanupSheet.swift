@@ -71,7 +71,7 @@ struct PracticeRecordsCleanupSheet: View {
         }
         .padding(DS.Spacing.lg)
         .padding(.top, DS.Spacing.sm)
-        .presentationDetents([.medium, .large], selection: $detent)
+        .yalaSheetDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
         // A media altura, el cristal del sistema; estirada, el fondo de siempre (regla «Ninguna hoja con fondo gris»).
         .yalaScreenBackground(detent == .large ? .subtle : .transparent)

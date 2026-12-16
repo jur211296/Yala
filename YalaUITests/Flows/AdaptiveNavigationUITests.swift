@@ -631,12 +631,9 @@ final class AdaptiveNavigationUITests: XCTestCase {
             let tab = app.compactTabBar.buttons[page]
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "Al estrechar con «\(page)», no hay pestaña «\(page)» abajo.")
             XCTAssertTrue(tab.isSelected, "Al estrechar con «\(page)», la pestaña seleccionada es otra.")
-            // «Más» se busca por cualquier elemento de la barra y no solo por el botón: con Registros abierto, iOS reusa el
-            // botón de Buscar para pintar «Más» y le deja la etiqueta vieja (el árbol dice `Button 'Buscar'` con la imagen
-            // `'Más'` dentro; medido el 2026-12-15, iPad Pro 13, iOS 27.2). En pantalla está bien; VoiceOver lee «Buscar»:
-            // card aparte.
-            let more = app.compactTabBar.descendants(matching: .any)
-                .matching(NSPredicate(format: "label == %@", "Más")).firstMatch
+            // El BOTÓN, no cualquier elemento: con Registros abierto, iOS reciclaba el de Buscar para pintar «Más» y
+            // VoiceOver leía «Buscar» (YAL-484, `RootTabLayoutLogic.mountsMoreTab`).
+            let more = app.compactTabBar.buttons["Más"]
             XCTAssertTrue(more.waitForExistence(timeout: 5),
                           "La barra estrecha perdió «Más». Botones: \(app.compactTabBar.buttons.allElementsBoundByIndex.map(\.label)); "
                           + "otros: \(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Más")).allElementsBoundByIndex.map { "\($0.elementType.rawValue)" })")

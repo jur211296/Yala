@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 
 enum AmountInputHelper {
 
@@ -98,15 +99,27 @@ enum AmountInputHelper {
 
     /// La pieza común de los campos de monto (encargo del 29-nov-2026): filtra lo escrito con `filterAmountInput` y
     /// devuelve el texto nuevo y el cursor recolocado con `caretOffset(afterReformatting:…)`, para que la coma de miles
-    /// no lo haga retroceder. `nil` si el filtro no cambia nada: así no se toca la selección del sistema. El campo asigna
-    /// el texto y, si sigue con el foco, la selección.
+    /// no lo haga retroceder. `nil` si el filtro no cambia nada: así no se toca la selección del sistema. El campo con foco ya
+    /// queda con el texto y el cursor puestos (`AmountLiveField.show`); quien llama guarda el texto.
+    ///
+    /// **Antes de reescribir se vacían las teclas en cola y se parte del texto VIVO del campo, no de `newValue`** (card
+    /// YAL-483, 16-dic-2026). Con la app trabada un momento, las teclas esperan en la cola del teclado; cuando SwiftUI
+    /// escribía el texto con la coma, UIKit las procesaba DENTRO de ese cambio y después ponía el texto viejo encima:
+    /// «1249.5» quedaba en «12,495» y de dos ⌫ seguidos se perdía uno. Ver `AmountLiveField`.
     static func reformatKeepingCaret(
-        _ newValue: String, selection: TextSelection?
+        _ newValue: String,
+        selection: TextSelection?,
+        live: ((String) -> AmountLiveField?)? = nil
     ) -> (text: String, selection: TextSelection)? {
-        let filtered = filterAmountInput(newValue)
-        guard filtered != newValue else { return nil }
-        let caret = caretOffset(
-            afterReformatting: newValue, caretOffset: caretOffset(of: selection, in: newValue), into: filtered)
+        // Solo si se va a reescribir: sin reescritura no hay nada que pise las teclas en cola.
+        guard filterAmountInput(newValue) != newValue else { return nil }
+        // `live` solo lo cambian las pruebas.
+        let field = if let live { live(newValue) } else { AmountLiveField.settled(showing: newValue) }
+        let typed = AmountLiveText(text: newValue, caret: caretOffset(of: selection, in: newValue))
+        let settled = field?.content ?? typed
+        let filtered = filterAmountInput(settled.text)
+        let caret = caretOffset(afterReformatting: settled.text, caretOffset: settled.caret, into: filtered)
+        field?.show(AmountLiveText(text: filtered, caret: caret))
         return (filtered, TextSelection(insertionPoint: filtered.index(filtered.startIndex, offsetBy: caret)))
     }
 
@@ -179,4 +192,86 @@ enum AmountInputHelper {
 
         return result
     }
+}
+
+/// Lo escrito en un campo de monto y su cursor, en caracteres.
+struct AmountLiveText: Equatable {
+    var text: String
+    var caret: Int
+}
+
+/// El campo de texto que se está editando, leído de UIKit con sus teclas pendientes ya aplicadas.
+///
+/// Medido con la pila el 16-dic-2026 (iOS 27.2): `-[UITextField setAttributedText:]` —por donde SwiftUI reescribe el
+/// campo— avisa a su `inputDelegate` de que la selección va a cambiar, y el teclado responde ejecutando todas las teclas
+/// en cola (`prepareForSelectionChange` → `waitUntilAllTasksAreFinished`) antes de que el setter ponga SU texto. Aquí se
+/// da ese mismo aviso primero, con API pública, y se lee el resultado: cuando SwiftUI escribe, la cola ya está vacía.
+struct AmountLiveField {
+    private let field: UITextField
+    /// Lo escrito de verdad, con las teclas que estaban en cola.
+    let content: AmountLiveText
+
+    /// El campo con foco tras vaciar sus teclas en cola. `nil` si lo que tiene el foco no es el campo que enseña `newValue`
+    /// (un monto puesto por código mientras se escribe en otro sitio): ahí se reformatea `newValue`, como antes.
+    static func settled(showing newValue: String) -> AmountLiveField? {
+        FirstResponderProbe.found = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.yalaReportFirstResponder), to: nil, from: nil, for: nil)
+        defer { FirstResponderProbe.found = nil }
+        guard let field = FirstResponderProbe.found as? UITextField else { return nil }
+        return AmountLiveField(settling: field, showing: newValue)
+    }
+
+    init?(settling field: UITextField, showing newValue: String) {
+        // Con un texto a medio componer (marcado), avisar lo confirmaría: se deja el camino de antes.
+        guard field.text == newValue, field.markedTextRange == nil else { return nil }
+        field.inputDelegate?.selectionWillChange(field)
+        field.inputDelegate?.selectionDidChange(field)
+        let text = field.text ?? ""
+        let caret = field.selectedTextRange.map { field.offset(from: field.beginningOfDocument, to: $0.end) }
+        self.field = field
+        content = AmountLiveText(
+            text: text,
+            caret: caret.map { AmountInputHelper.characterOffset(utf16Offset: $0, in: text) } ?? text.count)
+    }
+
+    /// Pone el resultado en el campo, texto y cursor, sin esperar a SwiftUI: con la cola recién vaciada nada se cuela, y
+    /// SwiftUI encuentra el texto ya puesto. Además, SwiftUI no repinta un campo cuyo texto cambió mientras atendía el
+    /// `onChange` (medido: el valor quedaba en «10,495» y el campo seguía en «1,049,5»).
+    func show(_ result: AmountLiveText) {
+        guard field.text != result.text else { return }
+        // Con el estilo que ya tenía: `text` a secas lo devolvería a los atributos de serie del campo.
+        let style = field.attributedText.flatMap { $0.length > 0 ? $0.attributes(at: 0, effectiveRange: nil) : nil }
+        field.attributedText = NSAttributedString(string: result.text, attributes: style ?? field.defaultTextAttributes)
+        let utf16Caret = String(result.text.prefix(result.caret)).utf16.count
+        guard let position = field.position(from: field.beginningOfDocument, offset: utf16Caret) else { return }
+        field.selectedTextRange = field.textRange(from: position, to: position)
+    }
+}
+
+extension Binding where Value == TextSelection? {
+    /// La selección de un campo de monto que SwiftUI solo escribe cuando la app la pide (seleccionar todo el importe de un
+    /// favorito), y no en cada repintado.
+    ///
+    /// Con `selection: $seleccion` a secas, SwiftUI guarda ahí el cursor en cada tecla y lo vuelve a escribir en el campo
+    /// cada vez que repinta. Escribir la selección también ejecuta las teclas en cola, pero en mitad del repintado, y SwiftUI
+    /// descarta el cambio: con la app trabada, «1249.5» en otra moneda quedaba en «12,495» o «124.5» (medido con la pila, 6
+    /// de 6; card YAL-483). Aquí, en cuanto la persona mueve el cursor o escribe, lo guardado vuelve a `nil`: no hay nada
+    /// que reescribir. El cursor se lee del campo (`AmountLiveField`).
+    var onlyWhenRequested: Binding<TextSelection?> {
+        Binding(
+            get: { wrappedValue },
+            set: { _ in
+                guard wrappedValue != nil else { return }
+                wrappedValue = nil
+            })
+    }
+}
+
+/// Quién tiene el foco: una acción sin destino llega al primer respondedor, y él se apunta.
+private enum FirstResponderProbe {
+    static weak var found: UIResponder?
+}
+
+private extension UIResponder {
+    @objc func yalaReportFirstResponder() { FirstResponderProbe.found = self }
 }
