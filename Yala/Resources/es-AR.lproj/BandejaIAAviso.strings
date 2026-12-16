@@ -1,7 +1,7 @@
 /* Aviso de la Bandeja para aceptar el permiso de IA (opción A de Jürgen del 4-dic-2026). Tabla propia. */
 
 /* Título del aviso, arriba de la Bandeja, con la capa de IA encendida y sin el permiso de IA. */
-"bandejaIAAviso.title" = "La IA puede ordenar estos cargos por ti";
+"bandejaIAAviso.title" = "La IA puede ordenar estos cargos por vos";
 
 /* Texto del aviso: qué hace la IA con los cargos que llegan. */
 "bandejaIAAviso.message" = "Con el permiso de IA, Yala completa lo que falta en los cargos que llegan y reconoce tus pagos planificados.";

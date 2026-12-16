@@ -9,11 +9,11 @@
 
 "comerciosComun.linea.texto" = "Así suele categorizarse %@ en Yala.";
 "comerciosComun.linea.cambiar" = "Cambiar";
-"comerciosComun.aviso.mensaje" = "Yala aprende de los comercios que apruebas: comparte solo el nombre y su tipo, nunca montos ni fechas.";
+"comerciosComun.aviso.mensaje" = "Yala aprende de los comercios que aprobás: comparte solo el nombre y su tipo, nunca montos ni fechas.";
 "comerciosComun.aviso.noAportar" = "No aportar";
 "comerciosComun.titulo" = "Comercios en común";
 "comerciosComun.ajustes.aportar" = "Aportar comercios";
-"comerciosComun.ajustes.aportarPie" = "Cuando apruebas un gasto, Yala envía solo el nombre del comercio y su tipo (por ejemplo, «Tambo → supermercado»). Si lo apagas, sigues recibiendo sugerencias.";
+"comerciosComun.ajustes.aportarPie" = "Cuando aprobás un gasto, Yala envía solo el nombre del comercio y su tipo (por ejemplo, «Tambo → supermercado»). Si lo apagás, seguís recibiendo sugerencias.";
 "comerciosComun.ajustes.queSeEnvia.titulo" = "Qué se envía";
 "comerciosComun.ajustes.queSeEnvia.nombre" = "El nombre del comercio, sin sucursal, calle ni números.";
 "comerciosComun.ajustes.queSeEnvia.tipo" = "Su tipo, de una lista fija: supermercado, farmacia, restaurante…";
@@ -22,4 +22,4 @@
 "comerciosComun.ajustes.comoFunciona.semana" = "Los envíos salen una vez por semana, todos juntos y sin la hora.";
 "comerciosComun.ajustes.comoFunciona.varios" = "Un comercio entra en la lista común cuando varios teléfonos distintos coinciden.";
 "comerciosComun.ajustes.comoFunciona.local" = "Tu teléfono descarga la lista entera y busca dentro: no le pregunta al servidor por tus compras.";
-"comerciosComun.ajustes.comoFunciona.manda" = "Lo que tú corriges siempre manda en tu app.";
+"comerciosComun.ajustes.comoFunciona.manda" = "Lo que vos corregís siempre manda en tu app.";

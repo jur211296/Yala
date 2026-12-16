@@ -22,14 +22,25 @@ enum CurrencyFormattingHelper {
     private nonisolated static let formatters: [Int: NumberFormatter] = {
         var dict: [Int: NumberFormatter] = [:]
         for decimals in 0...2 {
-            let f = NumberFormatter()
-            f.numberStyle = .decimal
-            f.minimumFractionDigits = decimals
-            f.maximumFractionDigits = decimals
-            dict[decimals] = f
+            dict[decimals] = makeFormatter(decimals: decimals)
         }
         return dict
     }()
+
+    /// Un formateador de `decimals` decimales configurado como los de la app. Sin `locale`, el del teléfono (el de los
+    /// cacheados); las pruebas piden otros idiomas.
+    nonisolated static func makeFormatter(decimals: Int, locale: Locale? = nil) -> NumberFormatter {
+        let f = NumberFormatter()
+        if let locale { f.locale = locale }
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = decimals
+        f.maximumFractionDigits = decimals
+        // Miles desde 4 cifras en todos los idiomas, como los campos de monto (decisión de Jürgen, 1-dic-2026, lote
+        // L29). El español de España no agrupa hasta 5 cifras en CLDR: con idioma español y región Perú
+        // (`es_ES@rg=pezzzz`) la app escribía «1049.50» y el campo «1,049.50».
+        f.minimumGroupingDigits = 1
+        return f
+    }
 
     private nonisolated static func formatter(for decimals: Int) -> NumberFormatter {
         formatters[decimals] ?? formatters[2]!

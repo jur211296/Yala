@@ -275,12 +275,8 @@ final class CashFlowPlanViewModel {
             ))
         }
 
-        suggestions.sort { a, b in
-            if a.isIncome != b.isIncome { return a.isIncome }
-            return a.suggestedAmount > b.suggestedAmount
-        }
-
-        suggestedLines = suggestions
+        // Orden estable con montos iguales: `activity` es un diccionario y su orden cambia en cada proceso (lote L29).
+        suggestedLines = FlujoCrearPlanLogica.ordenDeLaPropuesta(suggestions)
     }
 
     // MARK: - Select All

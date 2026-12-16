@@ -76,7 +76,7 @@
 "presupuestosIA.pro.boton" = "Conocer Yala Pro";
 
 /* Título de la pantalla y de su entrada en Presupuestos. */
-"presupuestosIA.paraTi.titulo" = "Presupuestos para ti";
+"presupuestosIA.paraTi.titulo" = "Presupuestos para vos";
 
 /* Subtítulo de la entrada en Presupuestos. */
 "presupuestosIA.paraTi.entrada" = "Ajustes y presupuestos nuevos que te propone tu IA";
@@ -109,7 +109,7 @@
 "presupuestosIA.paraTi.nada.titulo" = "Nada que proponer";
 
 /* Vacío: nada que proponer. */
-"presupuestosIA.paraTi.nada.cuerpo" = "Tus presupuestos van de acuerdo con lo que gastas.";
+"presupuestosIA.paraTi.nada.cuerpo" = "Tus presupuestos van de acuerdo con lo que gastás.";
 
 /* Nota con un solo mes de registros. */
 "presupuestosIA.paraTi.unMes" = "Con un mes de registros, tu IA solo te propone presupuestos nuevos.";

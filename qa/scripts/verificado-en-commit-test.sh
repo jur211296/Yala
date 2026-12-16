@@ -147,6 +147,21 @@ REV="$(V sellar --build 2 --unit 14 --interfaz 6 --indice si --revisor 1 --halla
 [ "$REV" = "$COMPLETA · revisor 1 ítem, 0 hallazgos, 0 aceptados" ] && ok "sellar con revisor: singular" \
   || mal "sellar con revisor: singular" "$REV"
 
+# 17. Rojos de interfaz arreglados antes de sellar (paso 6 del gate, lote L29): van en la interfaz, con singular y plural;
+#     con 0 la línea no cambia.
+ROJ="$(V sellar --build 2 --unit 14 --interfaz 6 --indice si --rojos-interfaz 2)"
+[ "$ROJ" = "Verificado: build 2/2 · unit 14 suites · interfaz 6 clases (2 rojos arreglados) · índice ✓" ] \
+  && ok "sellar con rojos de interfaz: plural" || mal "sellar con rojos de interfaz: plural" "$ROJ"
+ROJ="$(V sellar --build 2 --unit 14 --interfaz 6 --indice si --rojos-interfaz 1)"
+[ "$ROJ" = "Verificado: build 2/2 · unit 14 suites · interfaz 6 clases (1 rojo arreglado) · índice ✓" ] \
+  && ok "sellar con rojos de interfaz: singular" || mal "sellar con rojos de interfaz: singular" "$ROJ"
+ROJ="$(V sellar --build 2 --unit 14 --interfaz 6 --indice si --rojos-interfaz 0)"
+[ "$ROJ" = "$COMPLETA" ] && ok "sellar con 0 rojos: la línea no cambia" || mal "sellar con 0 rojos: la línea no cambia" "$ROJ"
+cp .claude/sessions/tests-passed "$T/antes"
+V sellar --build 2 --unit 14 --interfaz 6 --indice si --rojos-interfaz dos 2>/dev/null; ex=$?
+if [ "$ex" = 2 ] && cmp -s .claude/sessions/tests-passed "$T/antes"; then ok "sellar rechaza rojos no numéricos"
+else mal "sellar rechaza rojos no numéricos" "exit $ex"; fi
+
 if [ "$fallos" -eq 0 ]; then
   echo "── verificado-en-commit: todos los casos en verde."
 else

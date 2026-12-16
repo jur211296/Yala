@@ -32,7 +32,7 @@
 "metas.perMonth %@" = "%@ por mes";
 
 /* Detalle */
-"metas.detail.hero" = "Llevas";
+"metas.detail.hero" = "Llevás";
 "metas.detail.ofFor %1$@ %2$@" = "de %1$@ para %2$@";
 "metas.detail.ofNoDate %@" = "de %@ · sin fecha";
 "metas.action.add" = "Agregar";

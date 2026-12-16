@@ -445,9 +445,9 @@
 "groups.activate.accountStep" = "¿Cuál es tu cuenta principal?";
 "groups.activate.done" = "Empezar";
 "groups.activate.enableNotifications" = "Activar notificaciones";
-"groups.activate.notificationMessage" = "Recibe recordatorios de gastos y alertas de presupuesto";
+"groups.activate.notificationMessage" = "Recibí recordatorios de gastos y alertas de presupuesto";
 "groups.activate.skipNotifications" = "Ahora no";
-"groups.activate.subtitle" = "Registra gastos, presupuestos y más";
+"groups.activate.subtitle" = "Registrá gastos, presupuestos y más";
 "groups.activate.title" = "Activar Yala completo";
 "groups.balance.confirmed" = "Confirmado";
 "groups.balance.noDebts" = "¡Están al día!";
@@ -467,7 +467,7 @@
 "groups.bridge.optoutAlertNo" = "Solo en el grupo";
 "groups.bridge.optoutAlertTitle" = "¿Reflejar en tus cuentas?";
 "groups.bridge.optoutAlertYes" = "Sí, reflejar";
-"groups.card.leaveGroupAlertBody" = "Tu solicitud fue rechazada. Si sales del grupo, se eliminará de tu lista. Tus registros personales se mantienen.";
+"groups.card.leaveGroupAlertBody" = "Tu solicitud fue rechazada. Si salís del grupo, se eliminará de tu lista. Tus registros personales se mantienen.";
 "groups.card.leaveGroupAlertTitle" = "¿Salir del grupo?";
 "groups.card.pendingApprovalChip" = "Esperando aprobación";
 "groups.card.rejectedChip" = "Solicitud rechazada";
@@ -477,7 +477,7 @@
 "groups.detail.stats" = "Estadísticas";
 "groups.edit" = "Editar grupo";
 "groups.empty.action" = "Crear grupo";
-"groups.empty.message" = "Crea un grupo para dividir gastos con otras personas";
+"groups.empty.message" = "Creá un grupo para dividir gastos con otras personas";
 "groups.empty.title" = "Sin grupos";
 "groups.expense.balanced" = "Balanceado";
 "groups.expense.category" = "Categoría";
@@ -508,7 +508,7 @@
 "groups.form.defaultSplitType" = "División predeterminada";
 "groups.form.icon" = "Icono";
 "groups.form.membersCanInvite" = "Miembros pueden invitar";
-"groups.form.membersCanInviteHint" = "Permite que cualquier miembro agregue personas al grupo";
+"groups.form.membersCanInviteHint" = "Permití que cualquier miembro agregue personas al grupo";
 "groups.form.name" = "Nombre";
 "groups.form.namePlaceholder" = "Nombre del grupo";
 "groups.form.showDebtsInSingleCurrency" = "Moneda única para deudas";
@@ -520,14 +520,14 @@
 "groups.globalSettings.bridgeToggleLabel" = "Reflejar en tus cuentas";
 "groups.globalSettings.includeGroupTransactionsInFeedLabel" = "Incluir registros de grupos en Registros";
 "groups.globalSettings.title" = "Ajustes de Grupos";
-"groups.globalSettings.visibilityCaption" = "Elige si los registros de grupos aparecen en tu Panel, Estadísticas y Registros.";
+"groups.globalSettings.visibilityCaption" = "Elegí si los registros de grupos aparecen en tu Panel, Estadísticas y Registros.";
 "groups.globalSettings.visibilitySectionTitle" = "Visibilidad";
 "groups.invite.goToGroup" = "Ir al grupo";
 "groups.invite.joinButton" = "Unirme al grupo";
 "groups.invite.linkInvalidTitle" = "Enlace no válido";
 "groups.invite.namePlaceholder" = "Tu nombre";
 "groups.invite.ready" = "¡Todo listo!";
-"groups.invite.subtitle" = "Yala te ayuda a dividir gastos y saber cuánto debes o te deben";
+"groups.invite.subtitle" = "Yala te ayuda a dividir gastos y saber cuánto debés o te deben";
 "groups.invite.welcome" = "Te invitaron a un grupo";
 "groups.invite.welcomeWithGroup" = "Te invitaron al grupo %@";
 "groups.member.actions" = "Acciones de miembro";
@@ -538,23 +538,23 @@
 "groups.member.remove" = "Eliminar miembro";
 "groups.member.removeConfirm" = "¿Eliminar a este miembro del grupo?";
 "groups.member.removed" = "Removido";
-"groups.member.you" = "(Tú)";
+"groups.member.you" = "(Vos)";
 "groups.new" = "Nuevo grupo";
 "groups.notifications.prompt.enable" = "Activar";
-"groups.notifications.prompt.message" = "Recibe avisos cuando alguien agregue un gasto o te pague";
+"groups.notifications.prompt.message" = "Recibí avisos cuando alguien agregue un gasto o te pague";
 "groups.notifications.prompt.title" = "Notificaciones de grupo";
 "groups.nudge.dormantGroupsAsMain.cta" = "Ver grupos";
 "groups.nudge.dormantGroupsAsMain.title" = "Tus grupos te esperan";
 "groups.nudge.dormantNewExpenses.cta" = "Ver gastos";
 "groups.nudge.dormantNewExpenses.title" = "Hay novedades";
 "groups.nudge.dormantQuickEntry.cta" = "Registrar";
-"groups.nudge.dormantQuickEntry.message" = "Registra un gasto personal en 5 segundos.";
+"groups.nudge.dormantQuickEntry.message" = "Registrá un gasto personal en 5 segundos.";
 "groups.nudge.dormantQuickEntry.title" = "Registro rápido";
 "groups.nudge.dormantSpendingGap.cta" = "Registrar un gasto";
-"groups.nudge.dormantSpendingGap.message" = "Llevas varios gastos compartidos pero tus otros gastos no están registrados.";
+"groups.nudge.dormantSpendingGap.message" = "Llevás varios gastos compartidos pero tus otros gastos no están registrados.";
 "groups.nudge.dormantSpendingGap.title" = "Gastos sin registrar";
 "groups.nudge.invitedMonthTwo.cta" = "Ver todo";
-"groups.nudge.invitedMonthTwo.message" = "Tus grupos representan el %d%% de lo que gastas. El resto no lo estás viendo.";
+"groups.nudge.invitedMonthTwo.message" = "Tus grupos representan el %d%% de lo que gastás. El resto no lo estás viendo.";
 "groups.nudge.invitedMonthTwo.title" = "Solo ves una parte";
 "groups.nudge.invitedPostSettlement.cta" = "Activar Yala completo";
 "groups.nudge.invitedPostSettlement.title" = "Pago registrado";
@@ -564,7 +564,7 @@
 "groups.nudge.invitedSpendingInsight.cta" = "Explorar Yala";
 "groups.nudge.invitedSpendingInsight.title" = "Tus gastos compartidos crecen";
 "groups.nudge.sporadicBudgetSuggestion.cta" = "Entendido";
-"groups.nudge.sporadicBudgetSuggestion.message" = "Llevas muchos gastos compartidos este mes. Un presupuesto te ayudaría a controlarlos.";
+"groups.nudge.sporadicBudgetSuggestion.message" = "Llevás muchos gastos compartidos este mes. Un presupuesto te ayudaría a controlarlos.";
 "groups.nudge.sporadicBudgetSuggestion.title" = "¿Presupuesto para compartidos?";
 "groups.nudge.sporadicImbalance.cta" = "Entendido";
 "groups.nudge.sporadicImbalance.message" = "Registraste %d gastos compartidos pero solo %d personales esta semana.";
@@ -577,10 +577,10 @@
 "groups.onboarding.step1.demoGroupName" = "Amigos";
 "groups.onboarding.step1.demoMemberName" = "Sofía";
 "groups.onboarding.step1.demoNotifTemplate" = "%1$@ agregó %2$@ al grupo %3$@";
-"groups.onboarding.step1.title" = "Comparte gastos sin perderles el rastro";
+"groups.onboarding.step1.title" = "Compartí gastos sin perderles el rastro";
 "groups.onboarding.step2.bridgeAwareness" = "Cuando pagues un gasto, también lo registramos en tu cuenta personal automáticamente — para que tu saldo siempre refleje la realidad.";
-"groups.onboarding.step2.card1.title" = "Crea grupos con tu círculo";
-"groups.onboarding.step2.card2.title" = "Registra gastos y Yala los divide";
+"groups.onboarding.step2.card1.title" = "Creá grupos con tu círculo";
+"groups.onboarding.step2.card2.title" = "Registrá gastos y Yala los divide";
 "groups.onboarding.step2.card3.title" = "Saldá deudas con un par de toques";
 "groups.onboarding.step2.subtitle" = "Yala divide, registra y salda por vos.";
 "groups.onboarding.step2.title" = "Tres pasos, cero hojas de cálculo";
@@ -607,7 +607,7 @@
 "groups.settings.leaveGroup" = "Salir del grupo";
 "groups.settings.members" = "Miembros";
 "groups.settings.options" = "Opciones";
-"groups.settings.personalIntegrationHintBlockedByGlobal" = "Para activar esta opción aquí, primero actívala en Ajustes de Grupos.";
+"groups.settings.personalIntegrationHintBlockedByGlobal" = "Para activar esta opción aquí, primero activala en Ajustes de Grupos.";
 "groups.settings.personalIntegrationHintInheritOn" = "Heredas tu ajuste general (Activado).";
 "groups.settings.personalIntegrationHintLocalOff" = "Solo en este grupo: desactivado.";
 "groups.settings.personalIntegrationSectionTitle" = "Reflejar en tus cuentas";
@@ -637,7 +637,7 @@
 "groups.stats.totalSpent" = "Total gastado";
 "groups.stats.uncategorized" = "Sin categoría";
 "groups.summary.allSettled" = "¡Están al día!";
-"groups.summary.iOwe" = "Debes";
+"groups.summary.iOwe" = "Debés";
 "groups.summary.owedToMe" = "Te deben";
 "groups.summary.pendingSettlements" = "%d liquidaciones pendientes";
 "groups.title" = "Compartido";
@@ -687,10 +687,10 @@
 "accessibility.close" = "Cerrar";
 "accessibility.closeMenu" = "Cerrar menú";
 "accessibility.colorOption %@" = "Color %@";
-"accessibility.completeCalculation" = "Completa los valores para calcular el resultado";
-"accessibility.completeFormHint" = "Para guardar, completa monto, cuenta y categoría";
-"accessibility.completeSelectionHint" = "Completa la selección requerida";
-"accessibility.createAccountFirst" = "Crea al menos una cuenta y una categoría";
+"accessibility.completeCalculation" = "Completá los valores para calcular el resultado";
+"accessibility.completeFormHint" = "Para guardar, completá monto, cuenta y categoría";
+"accessibility.completeSelectionHint" = "Completá la selección requerida";
+"accessibility.createAccountFirst" = "Creá al menos una cuenta y una categoría";
 "accessibility.currenciesCount %d" = "%d monedas";
 "accessibility.dataPoints %d" = "%d puntos";
 "accessibility.deleteCategory" = "Eliminar categoría";
@@ -704,14 +704,14 @@
 "accessibility.exchangeRate" = "Tipo de cambio";
 "accessibility.exchangeRateChart" = "Gráfica de tipo de cambio";
 "accessibility.favoriteTemplates" = "Plantillas favoritas";
-"accessibility.fillRequiredFields" = "Completa todos los campos obligatorios";
+"accessibility.fillRequiredFields" = "Completá todos los campos obligatorios";
 "accessibility.filterScheduledAll" = "Todos los pagos";
 "accessibility.filterScheduledRecurring" = "Filtro: recurrentes";
 "accessibility.filterScheduledSubscriptions" = "Filtro: suscripciones";
 "accessibility.filters" = "Filtros";
 "accessibility.importingHint" = "Importación en progreso";
 "accessibility.inbox" = "Bandeja";
-"accessibility.invalidThreshold" = "Ingresa un valor de umbral válido";
+"accessibility.invalidThreshold" = "Ingresá un valor de umbral válido";
 "accessibility.maxCurrenciesSelected" = "Cantidad máxima de monedas seleccionada";
 "accessibility.metricBalance" = "Saldo";
 "accessibility.metricExpense" = "Gasto";
@@ -736,15 +736,15 @@
 "accessibility.processAudio" = "Procesar audio";
 "accessibility.profile" = "Perfil";
 "accessibility.recentRecord %@ %@ %@" = "%@, %@, %@";
-"accessibility.regeneratingInsights" = "Generando perspectivas, espera un momento";
+"accessibility.regeneratingInsights" = "Generando perspectivas, esperá un momento";
 "accessibility.remove" = "Eliminar";
 "accessibility.removeFilter" = "Quitar filtro";
 "accessibility.searchResultRow %@ %@ %@" = "%@, %@, %@";
 "accessibility.sectionPrefsButton %@" = "Preferencias de %@";
 "accessibility.sectionsConfig" = "Configurar Panel";
-"accessibility.selectAtLeastOneDraft" = "Selecciona al menos un borrador";
+"accessibility.selectAtLeastOneDraft" = "Seleccioná al menos un borrador";
 "accessibility.selectColor" = "Seleccionar color";
-"accessibility.selectDraftsFirst" = "Selecciona al menos un borrador primero";
+"accessibility.selectDraftsFirst" = "Seleccioná al menos un borrador primero";
 "accessibility.showMoreSubcategories" = "Ver más subcategorías";
 "accessibility.skipSync" = "Omitir espera y continuar configuración";
 "accessibility.sourceAmount" = "Monto origen";
@@ -769,7 +769,7 @@
 "account.accountNumber" = "Número de cuenta";
 "account.addAccount" = "Agregar cuenta";
 "account.adjustByEntry" = "Ajustar por registro";
-"account.adjustByEntryDesc" = "Escribe el saldo correcto y crearemos un registro de corrección. Úsalo si se te olvidó registrar algunos gastos.";
+"account.adjustByEntryDesc" = "Escribí el saldo correcto y crearemos un registro de corrección. Usalo si se te olvidó registrar algunos gastos.";
 "account.adjustment" = "Ajuste";
 "account.adjustmentDate" = "Fecha del ajuste";
 "account.adjustmentNote" = "Ajuste de saldo";
@@ -857,7 +857,7 @@
 "aiConsent.insightsTitle" = "Resumen con IA";
 "aiConsent.privacyPolicy" = "Política de privacidad";
 "aiConsent.processingMessage" = "Escribís, dictás o elegís una foto del recibo y Yala anota el gasto. Para eso envía lo que escribiste, el audio o la foto a un servicio de IA, solo en ese momento. Para elegir la cuenta, con la foto también envía los nombres de tus cuentas y tus reglas de captura, nunca saldos ni números de cuenta. Con tus datos en tu cuenta de Yala, la IA puede leer además todos tus datos que hagan falta para ser precisa y detallada. No se usan para entrenar a la IA.";
-"aiConsent.processingTitle" = "Yala lo apunta por ti";
+"aiConsent.processingTitle" = "Yala lo apunta por vos";
 "aiPrivacy.chatRow" = "Yala IA";
 "aiPrivacy.footerHint" = "Tus datos solo se envían cuando usás una de estas funciones, y llegan a un servicio de IA a través de nuestro servidor. Con tus datos en tu cuenta de Yala, la IA puede leer además todos tus datos que hagan falta para ser precisa y detallada. No los vendemos ni los usamos para publicidad.";
 "aiPrivacy.insightsRow" = "Resumen con IA";
@@ -888,7 +888,7 @@
 "budgets.alerts.globalDisabledHint" = "Activá las alertas de presupuesto en Ajustes > Notificaciones para recibirlas";
 "budgets.alerts.message.100" = "Llegaste al límite de \"%1$@\" — %2$@ de %3$@";
 "budgets.alerts.message.50" = "Vas a la mitad en \"%1$@\" — %2$@ de %3$@ usados";
-"budgets.alerts.message.75" = "Ya llevas el 75%% de \"%1$@\" — %2$@ de %3$@";
+"budgets.alerts.message.75" = "Ya llevás el 75%% de \"%1$@\" — %2$@ de %3$@";
 "budgets.alerts.message.90" = "Queda poco en \"%1$@\" — %2$@ de %3$@ usados";
 "budgets.alerts.thresholds" = "Notificar al alcanzar:";
 "budgets.alerts.title" = "Alertas";
@@ -924,7 +924,7 @@
 "budgets.editor.name.placeholder" = "Nombre del presupuesto";
 "budgets.editor.period.type" = "Período";
 "budgets.editor.start.date" = "Fecha inicial";
-"budgets.empty.message" = "Crea presupuestos para controlar mejor tus gastos.";
+"budgets.empty.message" = "Creá presupuestos para controlar mejor tus gastos.";
 "budgets.exceeded.overByAdjust %@" = "Te pasaste por %@. ¿Ajustamos el límite?";
 "budgets.exceeded.adjustLimit" = "Ajustar límite";
 "budgets.favorites.previewEmpty" = "Seleccioná favoritos para ver la vista previa";
@@ -940,9 +940,9 @@
 "budgets.period.goToToday" = "Ir a hoy";
 "budgets.period.monthly" = "Mensual";
 "budgets.period.past" = "Cerrado";
-"budgets.period.selector.title.monthly" = "Elige un mes";
-"budgets.period.selector.title.weekly" = "Elige una semana";
-"budgets.period.selector.title.yearly" = "Elige un año";
+"budgets.period.selector.title.monthly" = "Elegí un mes";
+"budgets.period.selector.title.weekly" = "Elegí una semana";
+"budgets.period.selector.title.yearly" = "Elegí un año";
 "budgets.period.unique" = "Único";
 "budgets.period.week.of" = "Semana del %@";
 "budgets.period.weekly" = "Semanal";
@@ -952,7 +952,7 @@
 "budgets.status.exceeded" = "Excedidos";
 "budgets.status.inactive" = "Inactivos";
 "budgets.title" = "Presupuestos";
-"budgets.widget.noFavorites.message" = "Marca presupuestos como favoritos en Configurar Panel > Presupuestos en el Panel para verlos aquí.";
+"budgets.widget.noFavorites.message" = "Marcá presupuestos como favoritos en Configurar Panel > Presupuestos en el Panel para verlos aquí.";
 "budgets.widget.noFavorites.title" = "Sin presupuestos favoritos";
 "budgets.widget.selectFavorites" = "Seleccionar favoritos";
 "bulkEdit.availableTags" = "Disponibles para añadir";
@@ -975,9 +975,9 @@
 "cashFlowPlan.addCustomLineDesc" = "Nombre y monto libre";
 "cashFlowPlan.addFromExpenses" = "Desde mis gastos";
 "cashFlowPlan.addFromIncome" = "Desde mis ingresos";
-"cashFlowPlan.addFromExpensesDesc" = "Elige una subcategoría con historial";
+"cashFlowPlan.addFromExpensesDesc" = "Elegí una subcategoría con historial";
 "cashFlowPlan.addFromScheduled" = "Desde pago planificado";
-"cashFlowPlan.addFromScheduledDesc" = "Usa un pago activo como línea fija";
+"cashFlowPlan.addFromScheduledDesc" = "Usá un pago activo como línea fija";
 "cashFlowPlan.addLine" = "Agregar línea";
 "cashFlowPlan.addOverride" = "Agregar ajuste";
 "cashFlowPlan.adjustAmount" = "Ajustar monto";
@@ -1014,18 +1014,18 @@
 "cashFlowPlan.chartDeviationOver" = "Por encima";
 "cashFlowPlan.chartDeviationSubtitle" = "Subcategorías donde gastaste más de lo planeado";
 "cashFlowPlan.chartDeviationUnder" = "Ahorraste";
-"cashFlowPlan.chartNeedMoreData" = "Necesitas al menos 2 meses de datos";
+"cashFlowPlan.chartNeedMoreData" = "Necesitás al menos 2 meses de datos";
 "cashFlowPlan.chartPlanned" = "Planeado";
 "cashFlowPlan.chartProjection" = "Saldo estimado";
 "cashFlowPlan.chartProjectionSubtitle" = "Saldo acumulado en el tiempo";
 "cashFlowPlan.chartRollingAvg" = "Promedio móvil";
 "cashFlowPlan.chartSavings" = "Ahorro mensual";
-"cashFlowPlan.chartSavingsSubtitle" = "Cuánto guardas cada mes vs tu plan";
+"cashFlowPlan.chartSavingsSubtitle" = "Cuánto guardás cada mes vs tu plan";
 "cashFlowPlan.chartsSectionTitle" = "Tu flujo de caja";
 "cashFlowPlan.chartsTitle" = "Gráficas";
 "cashFlowPlan.commentDefault" = "Tu proyección cubre %d meses hacia adelante";
 "cashFlowPlan.commentHealthy" = "Tu plan se ve saludable — al final del período tendrías %@ acumulado";
-"cashFlowPlan.commentHealthyWithSavings" = "Tu plan se ve bien — ahorras unos %@/mes y terminarías con %@";
+"cashFlowPlan.commentHealthyWithSavings" = "Tu plan se ve bien — ahorrás unos %@/mes y terminarías con %@";
 "cashFlowPlan.commentSavingsAbove" = "Vas %@ por encima de tu plan de ahorro — tu saldo llegaría a %@";
 "cashFlowPlan.commentTight" = "Este mes viene ajustado — te quedan %@ de margen";
 "cashFlowPlan.composition" = "Composición de gastos";
@@ -1035,12 +1035,12 @@
 "cashFlowPlan.contextHistory" = "Contexto histórico";
 "cashFlowPlan.createButton" = "Crear mi plan";
 "cashFlowPlan.custom" = "Personalizado";
-"cashFlowPlan.customDesc" = "Selecciona meses específicos para promediar";
+"cashFlowPlan.customDesc" = "Seleccioná meses específicos para promediar";
 "cashFlowPlan.deleteLineConfirmation" = "¿Eliminar esta línea de tu plan? Esta acción no se puede deshacer.";
 "cashFlowPlan.deleteLine" = "Eliminar línea";
 "cashFlowPlan.densityFull" = "Completo";
 "cashFlowPlan.densityIcons" = "Íconos";
-"cashFlowPlan.description" = "Analizamos tus últimos 6 meses para armar tu plan. Revisa y ajusta lo que necesites.";
+"cashFlowPlan.description" = "Analizamos tus últimos 6 meses para armar tu plan. Revisá y ajustá lo que necesites.";
 "cashFlowPlan.deviationAverageSingle" = "En promedio, últimos %1$d meses: en %2$@ te pasaste por %3$@ al mes.";
 "cashFlowPlan.deviationAverageMultiple" = "En promedio, últimos %1$d meses: donde más te pasaste es %2$@, por %3$@ al mes; entre todas, %4$@ al mes.";
 "cashFlowPlan.deviationThisMonthSingle" = "Este mes: en %1$@ te pasaste por %2$@.";
@@ -1049,7 +1049,7 @@
 "cashFlowPlan.editStartingBalance" = "Editar saldo inicial";
 "cashFlowPlan.editStartingBalanceSave" = "Guardar";
 "cashFlowPlan.emptyState" = "Aún no hay datos";
-"cashFlowPlan.emptyStateMessage" = "Registra tus gastos e ingresos por al menos un mes y te armamos tu plan.";
+"cashFlowPlan.emptyStateMessage" = "Registrá tus gastos e ingresos por al menos un mes y te armamos tu plan.";
 "cashFlowPlan.enableAIObservations" = "Usar IA para observaciones";
 "cashFlowPlan.estimationMethod" = "¿Cómo calculamos este monto?";
 "cashFlowPlan.executionPercent" = "%d%% ejecutado";
@@ -1062,9 +1062,9 @@
 "cashFlowPlan.lastMonthDesc" = "El monto del mes pasado";
 "cashFlowPlan.lineNameLabel" = "Nombre de la línea";
 "cashFlowPlan.manual" = "Monto fijo";
-"cashFlowPlan.monthSummaryOnTrack" = "Llevas el %d%% de tus gastos estimados este mes";
+"cashFlowPlan.monthSummaryOnTrack" = "Llevás el %d%% de tus gastos estimados este mes";
 "cashFlowPlan.monthSummaryOver" = "Vas %d%% por encima de lo estimado este mes";
-"cashFlowPlan.monthSummaryUnder" = "Llevas solo el %d%% — vas bien este mes";
+"cashFlowPlan.monthSummaryUnder" = "Llevás solo el %d%% — vas bien este mes";
 "cashFlowPlan.monthlyAverage" = "Prom. mensual";
 "cashFlowPlan.monthsActive" = "meses";
 "cashFlowPlan.monthsAhead" = "Meses hacia adelante";
@@ -1097,8 +1097,8 @@
 "cashFlowPlan.scheduledDesc" = "Usa el monto de tu pago planificado";
 "cashFlowPlan.selectAll" = "Seleccionar todo";
 "cashFlowPlan.showAccumulatedBalance" = "Mostrar acumulado";
-"cashFlowPlan.startingBalance" = "¿Con cuánto empiezas? (opcional)";
-"cashFlowPlan.startingBalanceDateHelper" = "¿Cuándo tenías este saldo? Si no eliges fecha, se asume que es hoy.";
+"cashFlowPlan.startingBalance" = "¿Con cuánto empezás? (opcional)";
+"cashFlowPlan.startingBalanceDateHelper" = "¿Cuándo tenías este saldo? Si no elegís fecha, se asume que es hoy.";
 "cashFlowPlan.startingBalanceDateLabel" = "Fecha del saldo";
 "cashFlowPlan.suggestPayment" = "Nuevo pago: %@. ¿Agregar al plan?";
 "cashFlowPlan.suggestedSource" = "Basado en %d meses de actividad";
@@ -1117,7 +1117,7 @@
 "categories.title" = "Categorías";
 "categories.topSpending" = "Top Categorías";
 "category.activeSubcategories" = "Subcategorías activas";
-"category.addOneSubcategory" = "Añade al menos una subcategoría";
+"category.addOneSubcategory" = "Añadí al menos una subcategoría";
 "category.addSubcategory" = "Añadir subcategoría";
 "category.cannotDeleteTitle" = "No se puede eliminar";
 "category.delete" = "Eliminar categoría";
@@ -1144,7 +1144,7 @@
 "category.others" = "Otros";
 "category.personal" = "Personal";
 "category.pets" = "Mascotas y animales";
-"category.requiresSubcategory" = "Para crear una nueva categoría, debes añadir al menos una subcategoría.";
+"category.requiresSubcategory" = "Para crear una nueva categoría, debés añadir al menos una subcategoría.";
 "category.shopping" = "Compras";
 "category.show" = "Mostrar";
 "category.subcategories" = "Subcategorías";
@@ -1152,7 +1152,7 @@
 "category.vehicle" = "Vehículo";
 "chat.assistantName" = "Yala IA";
 "chat.contextHint" = "Puedo recordar tu última pregunta para darte seguimiento";
-"chat.dailyLimitReached" = "Has usado tus preguntas de hoy. ¡Vuelve mañana!";
+"chat.dailyLimitReached" = "Has usado tus preguntas de hoy. ¡Volvé mañana!";
 "chat.dailyResetSubtitle" = "Esta conversación se borra al cambiar de día.";
 "chat.daySeparatorToday" = "HOY";
 "chat.disclaimer" = "Yala IA puede cometer errores.";
@@ -1166,35 +1166,35 @@
 "chat.draft.discardButton" = "Descartar";
 "chat.draft.discardedBadge" = "Descartado";
 "chat.draft.failedSavingLine" = "No se pudo guardar.";
-"chat.draft.noAccountsBlocking" = "Antes de registrar, crea una cuenta desde el perfil.";
+"chat.draft.noAccountsBlocking" = "Antes de registrar, creá una cuenta desde el perfil.";
 "chat.draft.noteLabel" = "Nota";
-"chat.draft.overflowFormat" = "Detecté %d registros. Guardo los primeros %d; manda el resto en otro mensaje.";
+"chat.draft.overflowFormat" = "Detecté %d registros. Guardo los primeros %d; mandá el resto en otro mensaje.";
 "chat.draft.retryButton" = "Reintentar";
 "chat.draft.saveButton" = "Guardar";
-"chat.draft.saveFailedAccount" = "No se pudo guardar: la cuenta ya no existe. Edita el registro.";
+"chat.draft.saveFailedAccount" = "No se pudo guardar: la cuenta ya no existe. Editá el registro.";
 "chat.draft.saveFailedAmount" = "No se pudo guardar: el monto no es válido.";
-"chat.draft.saveFailedGeneric" = "No se pudo guardar. Inténtalo de nuevo.";
+"chat.draft.saveFailedGeneric" = "No se pudo guardar. Intentalo de nuevo.";
 "chat.draft.saveFailedSubcategory" = "No se pudo guardar: la categoría ya no existe. Editá el registro.";
 "chat.draft.savedBadge" = "Guardado";
-"chat.draft.selectAccount" = "Selecciona cuenta";
+"chat.draft.selectAccount" = "Seleccioná cuenta";
 "chat.draft.selectSubcategory" = "Elegí categoría";
 "chat.draft.subcategoryLabel" = "Categoría";
 "chat.draft.tagsLabel" = "Etiquetas";
 "chat.draft.tagsNone" = "Ninguna";
 "chat.draft.viewRecordsButton" = "Ver registros creados";
-"chat.emptySubtitle" = "Explora tus finanzas con preguntas";
-"chat.errorGeneric" = "Algo salió mal. Intenta de nuevo.";
+"chat.emptySubtitle" = "Explorá tus finanzas con preguntas";
+"chat.errorGeneric" = "Algo salió mal. Intentá de nuevo.";
 "chat.errorMicPermission" = "Necesito permiso para usar el micrófono.";
-"chat.errorOffline" = "Necesitas conexión para usar Yala IA.";
+"chat.errorOffline" = "Necesitás conexión para usar Yala IA.";
 "chat.offline.body" = "Yala IA vuelve cuando tengas internet. Mientras, podés anotar a mano.";
-"chat.errorTimeout" = "La respuesta tardó demasiado. Intenta de nuevo.";
-"chat.errorTranscription" = "No pude transcribir el audio. Inténtalo de nuevo.";
-"chat.inputPlaceholder" = "Escribe tu pregunta...";
+"chat.errorTimeout" = "La respuesta tardó demasiado. Intentá de nuevo.";
+"chat.errorTranscription" = "No pude transcribir el audio. Intentalo de nuevo.";
+"chat.inputPlaceholder" = "Escribí tu pregunta...";
 "chat.listening" = "Escuchando…";
 "chat.loading" = "Consultando...";
-"chat.noVoiceDetected" = "No detecté audio. Inténtalo de nuevo.";
+"chat.noVoiceDetected" = "No detecté audio. Intentalo de nuevo.";
 "chat.preparingAI" = "Preparando la IA…";
-"chat.questionTooLong" = "Tu pregunta es muy larga. Intenta ser más conciso.";
+"chat.questionTooLong" = "Tu pregunta es muy larga. Intentá ser más conciso.";
 "chat.questionsRemaining" = "Preguntas que te quedan hoy: %d";
 "chat.resetContext" = "Nueva conversación";
 "chat.retry" = "Reintentar";
@@ -1202,7 +1202,7 @@
 "chat.topics.title" = "Temas de conversación";
 "chat.topicsButton" = "Temas";
 "chat.transcribing" = "Transcribiendo…";
-"chat.unavailable" = "Yala IA no está disponible. Inténtalo en unos minutos.";
+"chat.unavailable" = "Yala IA no está disponible. Intentalo en unos minutos.";
 "common.accept" = "Aceptar";
 "common.actions" = "Acciones";
 "common.active" = "Activas";
@@ -1217,7 +1217,7 @@
 "common.comingSoon" = "Próximamente";
 "common.dataPrivacy" = "Dónde viven tus datos";
 "common.date" = "Fecha";
-"common.deleteError" = "No se pudo eliminar. Intenta una vez más.";
+"common.deleteError" = "No se pudo eliminar. Intentá una vez más.";
 "common.details" = "Detalles";
 "common.disabled" = "Desactivado";
 "common.error" = "Error";
@@ -1237,11 +1237,11 @@
 "common.recalculatingConversions" = "Recalculando conversiones históricas";
 "common.recent" = "Recientes";
 "common.remaining" = "Restante";
-"common.saveError" = "Los cambios no se guardaron. Intenta de nuevo.";
+"common.saveError" = "Los cambios no se guardaron. Intentá de nuevo.";
 "common.search" = "Buscar";
 "common.seeAll" = "Ver todas";
 "common.select" = "Seleccionar";
-"common.selectColor" = "Selecciona un color";
+"common.selectColor" = "Seleccioná un color";
 "common.selected" = "seleccionados";
 "common.selectedDate" = "Fecha seleccionada";
 "common.selectedValue" = "Valor seleccionado";
@@ -1262,17 +1262,17 @@
 "continent.middleEast" = "Medio Oriente";
 "continent.northAmerica" = "Norteamérica";
 "continent.oceania" = "Oceanía";
-"control.imageEntry.description" = "Registra con una foto o un archivo";
+"control.imageEntry.description" = "Registrá con una foto o un archivo";
 "control.imageEntry.displayName" = "Foto o archivo";
 "control.imageEntry.intentDescription" = "Abre Yala en modo de cámara para registrar";
 "control.imageEntry.intentTitle" = "Abrir registro con foto o archivo";
 "control.imageEntry.label" = "Foto o archivo";
-"control.quickExpense.description" = "Registra un gasto rápidamente";
+"control.quickExpense.description" = "Registrá un gasto rápidamente";
 "control.quickExpense.displayName" = "Gasto rápido";
 "control.quickExpense.intentDescription" = "Abre Yala para registrar un gasto";
 "control.quickExpense.intentTitle" = "Abrir Yala";
 "control.quickExpense.label" = "Gasto rápido";
-"control.voiceEntry.description" = "Dicta tu registro con la voz";
+"control.voiceEntry.description" = "Dictá tu registro con la voz";
 "control.voiceEntry.displayName" = "Registro por voz";
 "control.voiceEntry.intentDescription" = "Abre Yala en modo de grabación de voz";
 "control.voiceEntry.intentTitle" = "Abrir registro por voz";
@@ -1451,7 +1451,7 @@
 /* Seed DEBUG de las capturas de la ficha (perfil ficha) */
 "devseed.ficha.groupTrip" = "Viaje a Cusco";
 "devseed.ficha.groupWeekend" = "Viaje a Lima";
-"devseed.ficha.memberYou" = "Tú";
+"devseed.ficha.memberYou" = "Vos";
 "devseed.ficha.memberA" = "Ana";
 "devseed.ficha.memberB" = "Beto";
 "devseed.ficha.memberC" = "Caro";
@@ -1507,12 +1507,12 @@
 "devseed.tagUrgent" = "Urgente";
 "devseed.tagVacation" = "Vacaciones";
 "devseed.tagWork" = "Trabajo";
-"empty.accountsDescription" = "Crea cuentas para organizar tus finanzas por banco, efectivo u otros.";
-"empty.categoriesDescription" = "Crea categorías para clasificar tus ingresos y gastos.";
+"empty.accountsDescription" = "Creá cuentas para organizar tus finanzas por banco, efectivo u otros.";
+"empty.categoriesDescription" = "Creá categorías para clasificar tus ingresos y gastos.";
 "empty.noData" = "Aquí aparecerán tus datos";
 "empty.noTransactions" = "Aquí aparecerán tus registros";
-"empty.tagsDescription" = "Crea etiquetas para organizar tus registros de forma flexible.";
-"exchangeRate.loadError" = "No pudimos obtener el tipo de cambio. Intenta de nuevo en un momento.";
+"empty.tagsDescription" = "Creá etiquetas para organizar tus registros de forma flexible.";
+"exchangeRate.loadError" = "No pudimos obtener el tipo de cambio. Intentá de nuevo en un momento.";
 "exchangeRate.noSecondaryCurrenciesPath" = "Ajustes > Moneda y tipo de cambio";
 "exchangeRate.title" = "Tipo de cambio";
 "exchangeRate.updated" = "Actualizado";
@@ -1560,7 +1560,7 @@
 "export.noneSelected" = "Ninguna";
 "export.period" = "Período";
 "export.selectAll" = "Seleccionar todo";
-"export.selectSingleCurrency" = "Selecciona una única moneda para filtrar por monto.";
+"export.selectSingleCurrency" = "Seleccioná una única moneda para filtrar por monto.";
 "export.summary" = "Resumen";
 "export.title" = "Exportar";
 "faq.cancelSub.q" = "¿Cómo cancelo mi suscripción?";
@@ -1594,17 +1594,17 @@
 "featureGate.chatAssistant" = "Yala IA";
 "featureGate.imageInput" = "Registro con foto o archivo";
 "featureGate.limitInfo" = "%d de %d";
-"featureGate.limitReachedMessage" = "Has alcanzado el límite de %@ en el plan gratuito. Actualiza a Pro para crear más.";
+"featureGate.limitReachedMessage" = "Has alcanzado el límite de %@ en el plan gratuito. Actualizá a Pro para crear más.";
 "featureGate.limitReachedTitle" = "Límite alcanzado";
 "featureGate.premiumIcons" = "Iconos premium";
 "featureGate.proFeatureMessage" = "%@ es una función exclusiva de Yala Pro.";
 "featureGate.proFeatureTitle" = "Función Pro";
 "featureGate.proThemes" = "Temas Pro";
 "featureGate.smartInsightsAI" = "Resumen con IA";
-"featureGate.trialExpiredMessage" = "Tu período de prueba ha terminado. Suscríbete para seguir disfrutando de todas las funciones.";
+"featureGate.trialExpiredMessage" = "Tu período de prueba ha terminado. Suscribite para seguir disfrutando de todas las funciones.";
 "featureGate.trialExpiredTitle" = "Prueba terminada";
 "featureGate.upgrade" = "Actualizar";
-"featureGate.upgradeForMore" = "Actualiza a Pro para crear más";
+"featureGate.upgradeForMore" = "Actualizá a Pro para crear más";
 "featureGate.upgradeToPro" = "Actualizar a Pro";
 "featureGate.voiceInput" = "Registro por voz";
 "filters.all" = "Todos";
@@ -1642,10 +1642,10 @@
 "grouping.day" = "Día";
 "grouping.month" = "Mes";
 "grouping.week" = "Semana";
-"guide.accountForm.messageCash" = "El dinero que llevas en efectivo. Te ayuda a saber cuánto te queda sin revisar la billetera.";
+"guide.accountForm.messageCash" = "El dinero que llevás en efectivo. Te ayuda a saber cuánto te queda sin revisar la billetera.";
 "guide.accountForm.messageChecking" = "Tu cuenta bancaria del día a día. El saldo debe coincidir con lo que ves en tu app del banco.";
-"guide.accountForm.messageCreditCard" = "Lo que debes en tu tarjeta. Yala resta este monto de tu patrimonio total.";
-"guide.accountForm.messageGeneral" = "Tu cuenta principal donde registras todos los gastos. Puede ser tu tarjeta, tu billetera o lo que prefieras.";
+"guide.accountForm.messageCreditCard" = "Lo que debés en tu tarjeta. Yala resta este monto de tu patrimonio total.";
+"guide.accountForm.messageGeneral" = "Tu cuenta principal donde registrás todos los gastos. Puede ser tu tarjeta, tu billetera o lo que prefieras.";
 "guide.accountForm.title" = "Sobre esta cuenta";
 "guide.accounts.title" = "Tu dinero organizado";
 "guide.budgetFilter.account" = "de la cuenta %@";
@@ -1660,29 +1660,29 @@
 "guide.budgetFilter.tag" = "con la etiqueta %@";
 "guide.budgetFilter.tags" = "con las etiquetas %@";
 "guide.budgetFilter.title" = "¿Qué cubre este presupuesto?";
-"guide.budgets.title" = "Ponle límite a tus gastos";
-"guide.categories.message" = "Aquí ves cuánto gastas en cada cosa: comida, transporte, etc. El pedazo más grande del gráfico es donde más gastas.";
+"guide.budgets.title" = "Ponele límite a tus gastos";
+"guide.categories.message" = "Aquí ves cuánto gastás en cada cosa: comida, transporte, etc. El pedazo más grande del gráfico es donde más gastás.";
 "guide.categories.title" = "¿En qué se va tu dinero?";
-"guide.categoriesSettings.title" = "Organiza tus categorías";
+"guide.categoriesSettings.title" = "Organizá tus categorías";
 "guide.comparative.message" = "Mirá si este mes gastaste más o menos que el anterior. Rosa = gastaste más, morado = gastaste menos.";
 "guide.comparative.title" = "Compara períodos";
 "guide.favoritesManage.title" = "Tus pagos más frecuentes";
 "guide.inbox.title" = "Por revisar y guardar";
 "guide.insights.message" = "Basado en tus gastos, Yala te dice cosas útiles: tu día más caro, si estás gastando más de lo normal, etc.";
-"guide.insights.title" = "Yala analiza por ti";
+"guide.insights.title" = "Yala analiza por vos";
 "guide.panel.message" = "Acá ves de un vistazo tu saldo y tu dinero de hoy. Tocá Nuevo registro para anotar un gasto.";
 "guide.panel.title" = "Este es tu resumen";
 "guide.records.message" = "Acá están tus ingresos y gastos del período, ordenados por fecha. Tocá uno para ver los detalles.";
 "guide.records.title" = "Todos tus registros";
-"guide.scheduled.message" = "¿Pagas Netflix todos los meses? ¿El alquiler? Agrégalos aquí y Yala te avisa antes de que se venzan.";
+"guide.scheduled.message" = "¿Pagás Netflix todos los meses? ¿El alquiler? Agregalos aquí y Yala te avisa antes de que se venzan.";
 "guide.scheduled.title" = "Gastos que se repiten";
 "guide.tagsSettings.title" = "Etiquetas para todo";
 "guide.transaction.message" = "Poné el monto, la cuenta y en qué fue. Lo demás es opcional.";
-"guide.transaction.title" = "Registra un gasto o ingreso";
+"guide.transaction.title" = "Registrá un gasto o ingreso";
 "guide.trends.message" = "Esta gráfica sigue tu saldo, tus ingresos o tus gastos a lo largo del tiempo. Si la línea sube, ese número creció.";
 "guide.trends.title" = "¿Cómo va tu dinero?";
 "icloud.dataFoundAction" = "Continuar";
-"icloud.dataFoundMessage" = "Encontramos tus datos en iCloud. No necesitas configurar de nuevo.";
+"icloud.dataFoundMessage" = "Encontramos tus datos en iCloud. No necesitás configurar de nuevo.";
 "icloud.dataFoundTitle" = "Datos encontrados";
 "icloud.description" = "Tus datos se sincronizan automáticamente con iCloud y están disponibles en todos tus dispositivos Apple con la misma cuenta.";
 "icloud.detail.cta.diagnose" = "Revisar y reparar";
@@ -1694,10 +1694,10 @@
 "icloud.detail.technicalCode" = "Detalle técnico: %@";
 "icloud.detail.upToDate" = "Todo al día — última sincronización %@";
 "icloud.forceSync.button" = "Forzar sincronización";
-"icloud.forceSync.description" = "Busca datos pendientes en iCloud. Usa esto si tus datos no aparecen en este dispositivo.";
+"icloud.forceSync.description" = "Busca datos pendientes en iCloud. Usá esto si tus datos no aparecen en este dispositivo.";
 "icloud.lastSync" = "Última sincronización: %@";
 "icloud.mismatch.action" = "Entendido";
-"icloud.mismatch.message" = "Yala se abrió antes de que iCloud estuviera listo. Cierra y vuelve a abrir la app para sincronizar tus datos.";
+"icloud.mismatch.message" = "Yala se abrió antes de que iCloud estuviera listo. Cerrá y volvé a abrir la app para sincronizar tus datos.";
 "icloud.mismatch.title" = "iCloud ya disponible";
 "icloud.noAccountWarning" = "Para guardar tus datos en iCloud, iniciá sesión con tu cuenta de Apple arriba de todo en Ajustes.";
 "icloud.privacyNote" = "Tus datos se almacenan de forma privada en tu cuenta personal de iCloud. Yala no tiene acceso a ellos.";
@@ -1710,7 +1710,7 @@
 "icloud.statusSynced" = "Sincronizado";
 "icloud.statusSyncing" = "Sincronizando...";
 "icloud.syncIndicator.failed" = "Hay un detalle con iCloud";
-"icloud.syncIndicator.hint" = "Toca para ver qué pasó";
+"icloud.syncIndicator.hint" = "Tocá para ver qué pasó";
 "icloud.syncing.skip" = "Configurar como nuevo";
 "icloud.syncingData" = "Sincronizando tus datos...";
 "icloud.syncingDescription" = "Estamos recuperando tu información de iCloud.";
@@ -1740,14 +1740,14 @@
 "iconPicker.travel" = "Viajes";
 "iconPicker.work" = "Trabajo";
 "image.analyzingIn" = "Analizando en %d...";
-"image.errorCorrupted" = "La imagen no se pudo procesar. Intenta con otra imagen.";
+"image.errorCorrupted" = "La imagen no se pudo procesar. Intentá con otra imagen.";
 "image.errorGeneric" = "Error al procesar la imagen";
 "image.errorLoad" = "No se pudo cargar la imagen";
-"image.errorNoApiKey" = "No se pudo conectar con el servicio de imagen. Intenta más tarde.";
-"image.errorNoConnection" = "Sin conexión a internet. Necesitas conexión para analizar imágenes.";
+"image.errorNoApiKey" = "No se pudo conectar con el servicio de imagen. Intentá más tarde.";
+"image.errorNoConnection" = "Sin conexión a internet. Necesitás conexión para analizar imágenes.";
 "image.errorNoData" = "No encontramos registros en la imagen";
-"image.errorPhotoPermission" = "Permiso de fotos denegado. Habilítalo en Configuración.";
-"image.errorSaveFailed" = "No se pudo guardar el borrador. Intenta de nuevo.";
+"image.errorPhotoPermission" = "Permiso de fotos denegado. Habilitalo en Configuración.";
+"image.errorSaveFailed" = "No se pudo guardar el borrador. Intentá de nuevo.";
 "image.errorTitle" = "Error";
 "image.errorUnrecognized" = "Tipo de imagen no reconocido";
 "image.example1" = "Foto de un recibo del supermercado";
@@ -1767,30 +1767,30 @@
 "image.processingSubtitle" = "Extrayendo datos de la imagen";
 "image.reviewDraft" = "Revisar";
 "image.selectButton" = "Seleccionar imagen";
-"image.selectSubtitle" = "Escanea capturas de pantalla bancarias o recibos para crear registros automáticamente.";
-"image.selectTitle" = "Selecciona una imagen";
+"image.selectSubtitle" = "Escaneá capturas de pantalla bancarias o recibos para crear registros automáticamente.";
+"image.selectTitle" = "Seleccioná una imagen";
 "image.title" = "Imagen";
 "image.transactionDetected" = "registro detectado";
 "image.transactionsDetected" = "Registros detectados";
 "image.transactionsDetectedCount" = "registros detectados";
-"import.assignAccountPerCurrency" = "Asigna una cuenta para cada moneda encontrada en el archivo.";
+"import.assignAccountPerCurrency" = "Asigná una cuenta para cada moneda encontrada en el archivo.";
 "import.categoriesDescription" = "Si el archivo incluye categorías que no existen, se crearán automáticamente.";
 "import.continue" = "Continuar";
-"import.createAccountBeforeImport" = "Crea al menos una cuenta antes de importar registros.";
-"import.createAccountFirst" = "Crea al menos una cuenta antes de importar registros.";
+"import.createAccountBeforeImport" = "Creá al menos una cuenta antes de importar registros.";
+"import.createAccountFirst" = "Creá al menos una cuenta antes de importar registros.";
 "import.createCategories" = "Crear categorías nuevas";
 "import.currenciesDetected" = "%d monedas detectadas";
 "import.downloadTemplate" = "Descargar plantilla";
-"import.fileUrlError" = "No pudimos leer ese archivo. Intenta seleccionarlo de nuevo.";
+"import.fileUrlError" = "No pudimos leer ese archivo. Intentá seleccionarlo de nuevo.";
 "import.importAction" = "Importar";
 "import.importing" = "Importando...";
 "import.introDescription" = "Traé tus registros desde un archivo CSV o Excel, por ejemplo la planilla donde ya llevás tus gastos.";
 "import.multiCurrencyDetected" = "Múltiples monedas detectadas";
 "import.noAccountsAvailable" = "No hay cuentas disponibles";
-"import.noAccountsForCurrency" = "No hay cuentas en %@. Crea una cuenta en esta moneda primero.";
+"import.noAccountsForCurrency" = "No hay cuentas en %@. Creá una cuenta en esta moneda primero.";
 "import.noCurrenciesDetected" = "No se detectaron monedas válidas en el archivo.";
 "import.recordsImportedMultiCurrency" = "%d registros importados en %d monedas.";
-"import.selectAccount" = "Selecciona una cuenta";
+"import.selectAccount" = "Seleccioná una cuenta";
 "import.selectAccountForCurrency" = "Seleccionar cuenta";
 "import.selectFile" = "Seleccionar archivo";
 "import.templateDescription" = "La plantilla trae una fila de ejemplo por cada subcategoría: cambialas por las tuyas antes de importar.";
@@ -1823,8 +1823,8 @@
 "inbox.editDraft" = "Editar borrador";
 "inbox.errorArchivedAccount" = "Esta cuenta está archivada. Editá el borrador y elegí otra cuenta para guardarlo.";
 "inbox.errorFutureDate" = "No se pueden guardar registros con fecha futura";
-"inbox.errorNoAccount" = "Debes seleccionar una cuenta";
-"inbox.errorNoAmount" = "Debes especificar un monto";
+"inbox.errorNoAccount" = "Debés seleccionar una cuenta";
+"inbox.errorNoAmount" = "Debés especificar un monto";
 "inbox.errorNoSubcategory" = "Tenés que elegir una categoría";
 "inbox.keepEditing" = "Seguir editando";
 "inbox.missingLabel" = "Falta:";
@@ -1890,7 +1890,7 @@
 "insights.focusLabel" = "Enfoque";
 "insights.funFact" = "Dato curioso";
 "insights.generateAI" = "Generar observaciones inteligentes";
-"insights.generateAIHint" = "Toca el botón de arriba para generar observaciones con IA";
+"insights.generateAIHint" = "Tocá el botón de arriba para generar observaciones con IA";
 "insights.goToSettings" = "Ir a ajustes";
 "insights.highestAvgWeekday" = "Día de más gasto";
 "insights.highestExpense" = "Mayor gasto";
@@ -1928,8 +1928,8 @@
 "insights.ruleOptionalHigh.normal" = "Los gastos opcionales representan el %d%% de tu gasto total.";
 "insights.ruleOptionalHigh.sarcastic" = "Lo opcional va en %d%% del total. Sin drama, pero ahí está el dato.";
 "insights.ruleSavingsNegative" = "Tus gastos superan tus ingresos en el período.";
-"insights.ruleSavingsPositive %d" = "Ahorras un %d%% de tus ingresos.";
-"insights.ruleSharedMoM.considerate" = "El gasto compartido subió %@ — revisa si hubo gastos extra";
+"insights.ruleSavingsPositive %d" = "Ahorrás un %d%% de tus ingresos.";
+"insights.ruleSharedMoM.considerate" = "El gasto compartido subió %@ — revisá si hubo gastos extra";
 "insights.ruleSharedMoM.normal" = "Tu gasto compartido subió %@ vs el período anterior";
 "insights.ruleSharedMoM.sarcastic" = "Gasto compartido +%@. ¿Qué celebraron?";
 "insights.ruleSharedRatio.considerate" = "El %d%% de tu gasto fue compartido — está bien repartir";
@@ -1939,10 +1939,10 @@
 "insights.ruleTopCategory.normal" = "%@ representa el %d%% de tus gastos este período.";
 "insights.ruleTopCategory.sarcastic" = "%@ se lleva el %d%% de tus gastos. Ojo con eso.";
 "insights.subscriptions" = "Suscripciones";
-"insights.tipBudgetRisk" = "Aún quedan días — intenta frenar gastos en %@ lo que resta";
+"insights.tipBudgetRisk" = "Aún quedan días — intentá frenar gastos en %@ lo que resta";
 "insights.tipExpenseUp" = "Compara con el mes que menos gastaste para ver qué cambió";
-"insights.tipOptionalHigh" = "Revisa tus gastos opcionales y ve cuáles podrías posponer";
-"insights.tipTopCategory" = "Revisa si algún gasto de %@ fue puntual o si es un patrón";
+"insights.tipOptionalHigh" = "Revisá tus gastos opcionales y ve cuáles podrías posponer";
+"insights.tipTopCategory" = "Revisá si algún gasto de %@ fue puntual o si es un patrón";
 "insights.title" = "Resumen";
 "insights.tone.considerate" = "Cuidadoso";
 "insights.tone.considerate.preview" = "Restaurantes subió 32%, aunque podría ser esperable si hubo eventos este mes";
@@ -1989,7 +1989,7 @@
 "notifications.active" = "Activa";
 "notifications.addNew" = "Nueva notificación";
 "notifications.allDays" = "Todos los días";
-"notifications.budgetAlerts.hint" = "Recibe avisos cuando te acerques a los límites de tus presupuestos";
+"notifications.budgetAlerts.hint" = "Recibí avisos cuando te acerques a los límites de tus presupuestos";
 "notifications.budgetAlerts.title" = "Alertas de presupuesto";
 "notifications.dailyReport.hint" = "A las %@ recibirás un resumen de %@ del día";
 "notifications.dailyReport.name" = "Resumen del día";
@@ -2003,7 +2003,7 @@
 "notifications.day.sunday" = "domingo";
 "notifications.delete" = "Eliminar";
 "notifications.edit" = "Editar";
-"notifications.empty.message" = "Configura recordatorios para mantener tus finanzas al día";
+"notifications.empty.message" = "Configurá recordatorios para mantener tus finanzas al día";
 "notifications.empty.title" = "Sin notificaciones";
 "notifications.endOfDay.name" = "Cierre del día";
 "notifications.endOfDay.text" = "¿Cómo te fue hoy? 👋 Anota tus gastos antes de que se te olviden";
@@ -2034,14 +2034,14 @@
 "notifications.groups.newMember" = "🙌 %@ se unió al grupo";
 "notifications.groups.settlement" = "💸 ¡%@ te pagó %@!";
 "notifications.lunchTime.name" = "Hora de comer";
-"notifications.lunchTime.text" = "¿Qué comiste? 🍽️ Anótalo mientras lo recuerdas";
+"notifications.lunchTime.text" = "¿Qué comiste? 🍽️ Anotalo mientras lo recordás";
 "notifications.monthlyReport.hint" = "El %2$@ recibirás un resumen de %1$@ del mes";
 "notifications.monthlyReport.name" = "Resumen mensual";
 "notifications.name" = "Nombre";
 "notifications.namePlaceholder" = "Ej: Mi recordatorio";
 "notifications.openSettings" = "Ir a Configuración";
 "notifications.permissionMessage" = "Para enviarte recordatorios, necesitamos que actives las notificaciones en Configuración.";
-"notifications.permissionRequired" = "Activa las notificaciones";
+"notifications.permissionRequired" = "Activá las notificaciones";
 "notifications.report.balance.daily" = "Así cierra tu saldo hoy: %@ 💰";
 "notifications.report.balance.monthly" = "Así quedó tu saldo este mes: %@ 💰";
 "notifications.report.balance.weekly" = "Así quedó tu saldo esta semana: %@ 💰";
@@ -2088,11 +2088,11 @@
 "onboarding.accountCurrencyLabel" = "Moneda de la cuenta";
 "onboarding.accountNameLabel" = "Nombre de la cuenta";
 "onboarding.accountNamePlaceholder" = "Ej: Mi cuenta principal";
-"onboarding.accountSubtitle" = "Una cuenta representa donde guardas tu dinero. Cada cuenta tiene una sola moneda.";
+"onboarding.accountSubtitle" = "Una cuenta representa donde guardás tu dinero. Cada cuenta tiene una sola moneda.";
 "onboarding.accountTitle" = "Tu primera cuenta";
 "onboarding.accountType.checkingHint" = "Tu cuenta de banco del día a día";
 "onboarding.accountType.creditHint" = "Lo que comprás con ella y aún debés al banco";
-"onboarding.accountType.savingsHint" = "Donde guardas lo que ahorras";
+"onboarding.accountType.savingsHint" = "Donde guardás lo que ahorrás";
 "onboarding.accountType.title" = "¿Dónde está tu dinero?";
 "onboarding.accountTypeLabel" = "Tipo de cuenta";
 "onboarding.accounts.single" = "Todo junto en una sola cuenta";
@@ -2102,7 +2102,7 @@
 "onboarding.budgetCategoryLabel" = "¿En qué categoría?";
 "onboarding.budgetNo" = "Ahora no, gracias";
 "onboarding.budgetPreviewLabel" = "Así se verá tu presupuesto";
-"onboarding.budgetSubtitle" = "Un presupuesto te avisa cuando te acercas al monto que definiste. Elige una categoría y un monto mensual de referencia.";
+"onboarding.budgetSubtitle" = "Un presupuesto te avisa cuando te acercás al monto que definiste. Elegí una categoría y un monto mensual de referencia.";
 "onboarding.budgetTitle" = "¿Cuánto esperas gastar?";
 "onboarding.budgetYes" = "Quiero darle seguimiento";
 "onboarding.calc.available" = "Tu disponible →";
@@ -2113,27 +2113,27 @@
 "onboarding.calc.balanceLabelSavings" = "Monto ahorrado";
 "onboarding.calc.bankAccounts" = "Cuentas de banco";
 "onboarding.calc.cash" = "Efectivo";
-"onboarding.calc.cashExplanation" = "Revisa tu billetera y donde guardes efectivo. Suma todo — un aproximado está bien.";
-"onboarding.calc.checkingExplanation" = "Consulta el saldo disponible en tu app bancaria o cajero. Pon el número que ves hoy.";
+"onboarding.calc.cashExplanation" = "Revisá tu billetera y donde guardes efectivo. Sumá todo — un aproximado está bien.";
+"onboarding.calc.checkingExplanation" = "Consultá el saldo disponible en tu app bancaria o cajero. Poné el número que ves hoy.";
 "onboarding.calc.creditCard.tip" = "En Yala tu tarjeta se ve en negativo: es lo que todavía debés. Cuando la pagás, vuelve a 0.";
 "onboarding.calc.creditCard.title" = "Tu tarjeta de crédito";
 "onboarding.calc.creditCardSpending" = "Consumo en tarjetas";
-"onboarding.calc.creditCardSpendingHint" = "Lo que llevas gastado con tus tarjetas este mes";
+"onboarding.calc.creditCardSpendingHint" = "Lo que llevás gastado con tus tarjetas este mes";
 "onboarding.calc.creditLine" = "Línea de crédito";
 "onboarding.calc.creditLineHint" = "El límite total que te dio tu banco";
 "onboarding.calc.currentSpending" = "Consumo actual →";
-"onboarding.calc.directSpending" = "¿Cuánto llevas gastado?";
-"onboarding.calc.directSpendingHint" = "El total gastado con esta tarjeta en esta moneda. Si gastas en otras monedas, pon solo lo de esta.";
-"onboarding.calc.iOwe" = "Debes";
+"onboarding.calc.directSpending" = "¿Cuánto llevás gastado?";
+"onboarding.calc.directSpendingHint" = "El total gastado con esta tarjeta en esta moneda. Si gastás en otras monedas, pon solo lo de esta.";
+"onboarding.calc.iOwe" = "Debés";
 "onboarding.calc.instruction" = "Llena solo donde tengas dinero. Nosotros calculamos el resto.";
-"onboarding.calc.intro" = "No necesitas ser exacto — un aproximado está bien.";
+"onboarding.calc.intro" = "No necesitás ser exacto — un aproximado está bien.";
 "onboarding.calc.optional" = "(opcional)";
 "onboarding.calc.othersOweMe" = "Te deben";
 "onboarding.calc.savings" = "Ahorros";
 "onboarding.calc.sharedExpenses" = "Gastos compartidos";
 "onboarding.calc.switchToDetailed" = "Prefiero usar línea y disponible";
 "onboarding.calc.switchToDirect" = "Prefiero poner cuánto he gastado";
-"onboarding.calc.tipPatrimonial" = "Si compartes gastos con otras personas, incluye lo que te deben y lo que debes para un saldo más preciso.";
+"onboarding.calc.tipPatrimonial" = "Si compartís gastos con otras personas, incluye lo que te deben y lo que debés para un saldo más preciso.";
 "onboarding.calc.title" = "Te ayudamos a calcular tu saldo";
 "onboarding.calc.useBalance" = "Usar este saldo";
 "onboarding.calc.yourBalance" = "Tu saldo →";
@@ -2154,39 +2154,39 @@
 "onboarding.confirm.motivationExpenses" = "¡Listo para entender tus gastos!";
 "onboarding.confirm.motivationFullControl" = "¡Todo bajo control desde hoy!";
 "onboarding.confirm.title" = "Así queda tu Yala";
-"onboarding.currencyName.subtitleSeparate" = "Ponle un nombre y elige la moneda que usa.";
-"onboarding.currencyName.subtitleSingle" = "Enfoquémonos en tu moneda más importante. Esta será la cuenta donde llevas el control de tu dinero.";
+"onboarding.currencyName.subtitleSeparate" = "Ponele un nombre y elegí la moneda que usa.";
+"onboarding.currencyName.subtitleSingle" = "Enfoquémonos en tu moneda más importante. Esta será la cuenta donde llevás el control de tu dinero.";
 "onboarding.currencyName.titleSeparate" = "Dale identidad a tu cuenta";
 "onboarding.currencyName.titleSingle" = "Creemos tu cuenta principal";
-"onboarding.currencySubtitle" = "Selecciona la moneda que usas con más frecuencia.";
+"onboarding.currencySubtitle" = "Seleccioná la moneda que usás con más frecuencia.";
 "onboarding.currencyTitle" = "Tu moneda principal";
 "onboarding.expensesOnlyDescAll" = "Gastos, ingresos, transferencias y saldos de tus cuentas";
-"onboarding.expensesOnlyDescExpenses" = "Registra solo lo que gastas, sin complicaciones";
+"onboarding.expensesOnlyDescExpenses" = "Registrá solo lo que gastás, sin complicaciones";
 "onboarding.expensesOnlyOptionAll" = "Control total";
 "onboarding.expensesOnlyOptionExpenses" = "Solo gastos";
 "onboarding.finish" = "Empezar";
 "onboarding.languageSubtitle" = "Yala aún no está en el idioma de tu dispositivo. Elegí uno: podés cambiarlo cuando quieras en Ajustes > Personalización.";
-"onboarding.languageTitle" = "Elige tu idioma";
+"onboarding.languageTitle" = "Elegí tu idioma";
 "onboarding.nameHint" = "Puede ser tu nombre, apodo o como prefieras";
 "onboarding.namePlaceholder" = "Tu nombre";
 "onboarding.notificationsDeselectAll" = "Desactivar todo";
 "onboarding.notificationsSelectAll" = "Activar todo";
 "onboarding.notificationsSkip" = "Ahora no, gracias";
-"onboarding.notificationsSubtitle" = "Activa los recordatorios que te sean útiles. Podrás cambiarlos cuando quieras.";
+"onboarding.notificationsSubtitle" = "Activá los recordatorios que te sean útiles. Podrás cambiarlos cuando quieras.";
 "onboarding.notificationsTitle" = "¿Te avisamos?";
-"onboarding.periodSubtitle" = "¿Qué rango de tiempo prefieres ver al abrir la app?";
+"onboarding.periodSubtitle" = "¿Qué rango de tiempo preferís ver al abrir la app?";
 "onboarding.periodTitle" = "Período predeterminado";
 "onboarding.privacyLocal" = "Tus datos financieros se guardan en tu cuenta";
 "onboarding.privacyNoTracking" = "Sin rastreo ni anuncios";
 "onboarding.privacyTitle" = "Tu privacidad";
-"onboarding.privacyTutorialsHint" = "Descubre los tutoriales y consejos de Yala";
+"onboarding.privacyTutorialsHint" = "Descubrí los tutoriales y consejos de Yala";
 "onboarding.purpose.control" = "Llevar el control de mi dinero";
 "onboarding.purpose.expenses" = "Solo anotar mis gastos";
-"onboarding.purpose.expensesDesc" = "Registra lo que gastas y listo";
+"onboarding.purpose.expensesDesc" = "Registrá lo que gastás y listo";
 "onboarding.purpose.title" = "¿Qué te gustaría hacer con Yala?";
 "onboarding.recommended" = "Recomendada";
 "onboarding.secondaryHint" = "%d de %d seleccionadas";
-"onboarding.secondarySubtitle" = "¿Usas otras monedas? Selecciona hasta 2 para ver tipos de cambio.";
+"onboarding.secondarySubtitle" = "¿Usás otras monedas? Seleccioná hasta 2 para ver tipos de cambio.";
 "onboarding.secondaryTitle" = "Monedas secundarias";
 "onboarding.tutorialsExplore" = "Explorar tutoriales";
 "onboarding.tutorialsSubtitle" = "Guías cortas para aprovechar al máximo tus finanzas";
@@ -2195,7 +2195,7 @@
 "onboarding.usageMode.dayToDay.desc" = "Gastos, ingresos y el saldo de tus cuentas. Rápido y práctico.";
 "onboarding.usageMode.dayToDay.quote" = "\"Quiero saber cuánto tengo disponible para gastar\"";
 "onboarding.usageMode.expensesOnly" = "Solo gastos";
-"onboarding.usageMode.expensesOnly.desc" = "Registra tus gastos y ya. Sin saldos, sin complicaciones.";
+"onboarding.usageMode.expensesOnly.desc" = "Registrá tus gastos y ya. Sin saldos, sin complicaciones.";
 "onboarding.usageMode.expensesOnly.quote" = "\"Solo me interesa saber en qué se va mi dinero\"";
 "onboarding.usageMode.fullControl" = "Saldo real";
 "onboarding.usageMode.fullControl.desc" = "Incluyes todo en tu saldo — cuentas, tarjetas y lo que va y viene con otras personas. El número que ves es el que realmente es tuyo.";
@@ -2203,7 +2203,7 @@
 "onboarding.welcomeSubtitle" = "Solo unos pasos para personalizar Yala a tu medida.";
 "onboarding.welcomeTitle" = "Empecemos a organizar tu dinero";
 "panel.accounts" = "Cuentas";
-"panel.aiConsentRequired" = "Activa IA en Ajustes → Observaciones con IA";
+"panel.aiConsentRequired" = "Activá IA en Ajustes → Observaciones con IA";
 "panel.aiInsightsDescription" = "Comentarios inteligentes sobre tus finanzas";
 "panel.aiInsightsTitle" = "Observaciones con IA";
 "panel.dismissInsight" = "Cerrar observación";
@@ -2220,14 +2220,14 @@
 "panel.health.budget.cta.view" = "Ver mis presupuestos";
 "panel.health.budget.headline.empty" = "Los presupuestos te ayudan a ir tranquilo";
 "panel.health.budget.headline.high" = "¡Tus presupuestos respiran tranquilos!";
-"panel.health.budget.headline.low" = "Un ajustito y quedas redondo";
+"panel.health.budget.headline.low" = "Un ajustito y quedás redondo";
 "panel.health.budget.headline.mid" = "Vas cuidando bien tus límites";
 "panel.health.budget.sheet.explanation" = "Miramos cómo vas con tus presupuestos. Pasarte un poco casi no resta; solo baja de verdad cuando lo gastado se acerca al doble del límite.";
 "panel.health.budget.sheet.title" = "Tu presupuesto";
 "panel.health.cardTitle" = "Tu salud financiera";
 "panel.health.emptyBadge" = "—";
 "panel.health.subScore.budget" = "Presupuestos";
-"panel.health.total.headline.empty" = "Empieza con tu primer registro";
+"panel.health.total.headline.empty" = "Empezá con tu primer registro";
 "panel.health.total.headline.high" = "¡Vas increíble!";
 "panel.health.total.headline.low" = "Pequeños pasos, grandes cambios";
 "panel.health.total.headline.mid" = "Vas con buen ritmo";
@@ -2256,7 +2256,7 @@
 "panel.fxPnL.openDetail" = "Ver el detalle por moneda";
 "panel.fxPnL.sheetTitle" = "Efecto del tipo de cambio";
 "panel.fxPnL.totalLabel" = "En total";
-"panel.fxPnL.sheetIntroFormat" = "Comparamos lo que tu dinero en otras monedas vale hoy en %@ con lo que valía cuando entró a tus cuentas. La diferencia es lo que el tipo de cambio te dio o te quitó, sin que tú hicieras nada.";
+"panel.fxPnL.sheetIntroFormat" = "Comparamos lo que tu dinero en otras monedas vale hoy en %@ con lo que valía cuando entró a tus cuentas. La diferencia es lo que el tipo de cambio te dio o te quitó, sin que vos hicieras nada.";
 "panel.fxPnL.rowRatesFormat" = "Entró a %1$@ · hoy a %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
 "panel.fxPnL.averageNote" = "El tipo de cambio de entrada es un promedio de todos tus registros en esa moneda, no el de cada compra por separado.";
@@ -2267,7 +2267,7 @@
 "panel.panorama.expand" = "Expandir tus finanzas";
 "panel.panorama.expandedValue" = "Expandido";
 "panel.panorama.title" = "Tus finanzas";
-"panel.periodComparison.requiresPeriod" = "Elige un mes o período para comparar";
+"panel.periodComparison.requiresPeriod" = "Elegí un mes o período para comparar";
 "panel.periodComparison.vs %@" = "vs %@";
 "panel.periodComparison.vsWithYear %@ %@" = "vs %@ %@";
 "panel.preparingInsight" = "Preparando observación...";
@@ -2302,7 +2302,7 @@
 "panel.widgetInfo.budgets.chip1" = "Favoritos";
 "panel.widgetInfo.budgets.chip2" = "Período actual";
 "panel.widgetInfo.budgets.chip3" = "Podés tocarla";
-"panel.widgetInfo.budgets.howA" = "Toca un presupuesto para filtrar el resto del Panel por los registros de su categoría o etiqueta. Vuelve a tocarlo para quitar el filtro.";
+"panel.widgetInfo.budgets.howA" = "Tocá un presupuesto para filtrar el resto del Panel por los registros de su categoría o etiqueta. Volvé a tocarlo para quitar el filtro.";
 "panel.widgetInfo.budgets.howQ" = "¿Cómo interactúo?";
 "panel.widgetInfo.budgets.regularWhatA" = "Tus presupuestos favoritos con el progreso del período: cuánto llevás gastado, cuánto queda del límite y el estado (al día, ajustado o excedido). La estrella de arriba abre la pantalla donde elegís cuáles marcar como favoritos.";
 "panel.widgetInfo.budgets.regularWhatQ" = "¿Qué estás viendo?";
@@ -2313,7 +2313,7 @@
 "panel.widgetInfo.cashFlow.chip2" = "Gastos";
 "panel.widgetInfo.cashFlow.chip3" = "Sigue el período elegido";
 "panel.widgetInfo.cashFlow.chip4" = "Podés tocarla";
-"panel.widgetInfo.cashFlow.largeHowA" = "Mantén el dedo sobre las barras para ver el detalle exacto de un punto concreto.";
+"panel.widgetInfo.cashFlow.largeHowA" = "Mantené el dedo sobre las barras para ver el detalle exacto de un punto concreto.";
 "panel.widgetInfo.cashFlow.largeHowQ" = "¿Cómo interactúo con la gráfica?";
 "panel.widgetInfo.cashFlow.largeWhatA" = "La evolución de tus ingresos y gastos a lo largo del período, agrupados por día, semana o mes según el intervalo seleccionado.";
 "panel.widgetInfo.cashFlow.largeWhatQ" = "¿Qué estás viendo?";
@@ -2329,7 +2329,7 @@
 "panel.widgetInfo.categoriesPie.largeHowQ" = "¿Cómo interactúo con la gráfica?";
 "panel.widgetInfo.categoriesPie.largeWhatA" = "El donut muestra el reparto del gasto por categoría en el período activo. La leyenda de la derecha lista cada categoría con su porcentaje, de mayor a menor.";
 "panel.widgetInfo.categoriesPie.largeWhatQ" = "¿Qué estás viendo?";
-"panel.widgetInfo.categoriesPie.smallHowA" = "En el Panel, tocá una burbuja para ver solo esa categoría; tocala otra vez para volver a verlo todo. En Distribución, abre el detalle de la categoría. Mantené pulsada una burbuja para ver el nombre completo.";
+"panel.widgetInfo.categoriesPie.smallHowA" = "En el Panel, tocá una burbuja para ver solo esa categoría; tocala otra vez para volver a verlo todo. En Distribución, abrí el detalle de la categoría. Mantené pulsada una burbuja para ver el nombre completo.";
 "panel.widgetInfo.categoriesPie.smallHowQ" = "¿Cómo interactúo?";
 "panel.widgetInfo.categoriesPie.smallWhatA" = "Cómo se reparte tu gasto entre categorías en el período activo. Las burbujas marcan las categorías con más peso.";
 "panel.widgetInfo.categoriesPie.smallWhatQ" = "¿Qué estás viendo?";
@@ -2337,7 +2337,7 @@
 "panel.widgetInfo.exchangeRate.chip1" = "Varias monedas";
 "panel.widgetInfo.exchangeRate.chip2" = "Tasas actuales";
 "panel.widgetInfo.exchangeRate.chip3" = "Podés tocarla";
-"panel.widgetInfo.exchangeRate.howA" = "Desliza el dedo sobre las líneas para ver las tasas exactas en una fecha concreta, con un tooltip por moneda. Toca un chip de la leyenda inferior para aislar una sola moneda; tócalo otra vez para volver a verlas todas.";
+"panel.widgetInfo.exchangeRate.howA" = "Deslizá el dedo sobre las líneas para ver las tasas exactas en una fecha concreta, con un tooltip por moneda. Tocá un chip de la leyenda inferior para aislar una sola moneda; tocalo otra vez para volver a verlas todas.";
 "panel.widgetInfo.exchangeRate.howQ" = "¿Cómo interactúo con la gráfica?";
 "panel.widgetInfo.exchangeRate.title" = "Tipo de cambio";
 "panel.widgetInfo.exchangeRate.whatA" = "La evolución del tipo de cambio entre tu moneda preferida y hasta dos monedas secundarias que hayas elegido para comparar. Cada línea es una moneda, y bajo el título ves la última tasa de cada una junto al momento de la actualización.";
@@ -2345,17 +2345,17 @@
 "panel.widgetInfo.expensesByNeed.chip1" = "Necesidades";
 "panel.widgetInfo.expensesByNeed.chip2" = "Período actual";
 "panel.widgetInfo.expensesByNeed.chip3" = "Podés tocarla";
-"panel.widgetInfo.expensesByNeed.largeHowA" = "Desliza el dedo sobre las barras para ver el desglose de un punto en el tiempo —cuánto fue esencial, prioritario, etc., con el total. Toca un chip de la leyenda para mostrar solo ese tipo de necesidad y filtrar el Panel.";
+"panel.widgetInfo.expensesByNeed.largeHowA" = "Deslizá el dedo sobre las barras para ver el desglose de un punto en el tiempo —cuánto fue esencial, prioritario, etc., con el total. Tocá un chip de la leyenda para mostrar solo ese tipo de necesidad y filtrar el Panel.";
 "panel.widgetInfo.expensesByNeed.largeHowQ" = "¿Cómo interactúo con la gráfica?";
 "panel.widgetInfo.expensesByNeed.largeWhatA" = "El gasto del período activo apilado por tipo de necesidad: esencial, prioritario, opcional y sin clasificar. Cada barra del eje horizontal es un día, semana o mes según el agrupamiento, y la leyenda de abajo muestra el peso global de cada tipo.";
 "panel.widgetInfo.expensesByNeed.largeWhatQ" = "¿Qué estás viendo?";
-"panel.widgetInfo.expensesByNeed.mediumHowA" = "Toca una barra para filtrar el resto del Panel por ese tipo de necesidad. Vuelve a tocarla para quitar el filtro.";
+"panel.widgetInfo.expensesByNeed.mediumHowA" = "Tocá una barra para filtrar el resto del Panel por ese tipo de necesidad. Volvé a tocarla para quitar el filtro.";
 "panel.widgetInfo.expensesByNeed.mediumHowQ" = "¿Cómo interactúo?";
 "panel.widgetInfo.expensesByNeed.mediumWhatA" = "Una barra por cada tipo de necesidad. La longitud muestra el peso relativo respecto al gasto más alto del período activo, así ves de un vistazo cuál pesa más.";
 "panel.widgetInfo.expensesByNeed.mediumWhatQ" = "¿Qué estás viendo?";
-"panel.widgetInfo.expensesByNeed.smallHowA" = "Toca una fila para filtrar el resto del Panel por ese tipo de necesidad. Vuelve a tocarla para quitar el filtro.";
+"panel.widgetInfo.expensesByNeed.smallHowA" = "Tocá una fila para filtrar el resto del Panel por ese tipo de necesidad. Volvé a tocarla para quitar el filtro.";
 "panel.widgetInfo.expensesByNeed.smallHowQ" = "¿Cómo interactúo?";
-"panel.widgetInfo.expensesByNeed.smallWhatA" = "El reparto de tus gastos del período activo entre tipos de necesidad: esenciales (lo imprescindible), prioritarios (lo importante) y opcionales (lo superfluo). «Sin clasificar» aparece solo si tienes gastos sin categorizar.";
+"panel.widgetInfo.expensesByNeed.smallWhatA" = "El reparto de tus gastos del período activo entre tipos de necesidad: esenciales (lo imprescindible), prioritarios (lo importante) y opcionales (lo superfluo). «Sin clasificar» aparece solo si tenés gastos sin categorizar.";
 "panel.widgetInfo.expensesByNeed.smallWhatQ" = "¿Qué estás viendo?";
 "panel.widgetInfo.expensesByNeed.title" = "Distribución por necesidad";
 "panel.widgetInfo.recentRecords.chip1" = "Registros";
@@ -2374,9 +2374,9 @@
 "panel.widgetInfo.scheduledPayments.chip2" = "Mes en curso";
 "panel.widgetInfo.scheduledPayments.chip3" = "Podés tocarla";
 "panel.widgetInfo.scheduledPayments.howQ" = "¿Cómo interactúo?";
-"panel.widgetInfo.scheduledPayments.mediumHowA" = "Toca uno de los iconos del filtro arriba del widget para alternar entre todos, recurrentes o suscripciones.";
+"panel.widgetInfo.scheduledPayments.mediumHowA" = "Tocá uno de los iconos del filtro arriba del widget para alternar entre todos, recurrentes o suscripciones.";
 "panel.widgetInfo.scheduledPayments.mediumWhatA" = "La lista de tus próximos pagos del mes, cada uno con su fecha, monto y estado: pendiente, pagado u omitido. El filtro de la derecha del título acota a todos, recurrentes o suscripciones.";
-"panel.widgetInfo.scheduledPayments.smallHowA" = "Toca uno de los iconos del filtro inferior para acotar a todos los pagos, solo recurrentes o solo suscripciones.";
+"panel.widgetInfo.scheduledPayments.smallHowA" = "Tocá uno de los iconos del filtro inferior para acotar a todos los pagos, solo recurrentes o solo suscripciones.";
 "panel.widgetInfo.scheduledPayments.smallWhatA" = "Lo que te falta por pagar este mes en pagos planificados, con un anillo de progreso del porcentaje ya pagado y los conteos de pagos activos y pendientes. El filtro de abajo alterna entre todos, recurrentes y suscripciones.";
 "panel.widgetInfo.scheduledPayments.title" = "Pagos planificados";
 "panel.widgetInfo.scheduledPayments.whatQ" = "¿Qué estás viendo?";
@@ -2389,7 +2389,7 @@
 "panel.widgetInfo.subcategoriesPie.largeWhatQ" = "¿Qué estás viendo?";
 "panel.widgetInfo.subcategoriesPie.smallHowA" = "Tocá una burbuja para ver solo esa subcategoría; tocala otra vez para volver a verlo todo. Mantené pulsada una burbuja para ver el nombre completo.";
 "panel.widgetInfo.subcategoriesPie.smallHowQ" = "¿Cómo interactúo?";
-"panel.widgetInfo.subcategoriesPie.smallWhatA" = "Cómo se reparte tu gasto entre subcategorías en el período activo. Si tienes una categoría filtrada arriba, solo verás las suyas.";
+"panel.widgetInfo.subcategoriesPie.smallWhatA" = "Cómo se reparte tu gasto entre subcategorías en el período activo. Si tenés una categoría filtrada arriba, solo verás las suyas.";
 "panel.widgetInfo.subcategoriesPie.smallWhatQ" = "¿Qué estás viendo?";
 "panel.widgetInfo.subcategoriesPie.title" = "Distribución por subcategoría";
 "panel.widgetInfo.tagsPie.chip1" = "Etiquetas";
@@ -2407,7 +2407,7 @@
 "panel.widgetInfo.topCategories.chip1" = "Categorías";
 "panel.widgetInfo.topCategories.chip2" = "Período actual";
 "panel.widgetInfo.topCategories.chip3" = "Podés tocarla";
-"panel.widgetInfo.topCategories.howA" = "Toca una fila para filtrar el resto del Panel por esa categoría. Vuelve a tocarla para quitar el filtro.";
+"panel.widgetInfo.topCategories.howA" = "Tocá una fila para filtrar el resto del Panel por esa categoría. Volvé a tocarla para quitar el filtro.";
 "panel.widgetInfo.topCategories.howQ" = "¿Cómo interactúo?";
 "panel.widgetInfo.topCategories.regularWhatA" = "Tus categorías con más gasto en el período activo, ordenadas de mayor a menor. Cada fila muestra el monto, el porcentaje del total y una barra que la compara con la categoría que más gastó.";
 "panel.widgetInfo.topCategories.regularWhatQ" = "¿Qué estás viendo?";
@@ -2418,11 +2418,11 @@
 "panel.widgetInfo.topSubcategories.chip2" = "Período actual";
 "panel.widgetInfo.topSubcategories.chip3" = "Podés tocarla";
 "panel.widgetInfo.topSubcategories.howQ" = "¿Cómo interactúo?";
-"panel.widgetInfo.topSubcategories.regularHowA" = "Toca una fila para filtrar el resto del Panel por esa subcategoría. Usa los chips de arriba para acotar la lista a una categoría — o, si ya tienes una categoría filtrada en otro widget, el selector queda bloqueado en esa.";
+"panel.widgetInfo.topSubcategories.regularHowA" = "Tocá una fila para filtrar el resto del Panel por esa subcategoría. Usá los chips de arriba para acotar la lista a una categoría — o, si ya tenés una categoría filtrada en otro widget, el selector queda bloqueado en esa.";
 "panel.widgetInfo.topSubcategories.regularWhatA" = "Tus subcategorías con más gasto en el período activo, ordenadas de mayor a menor. Cada fila muestra el monto, el porcentaje sobre su categoría y sobre el total, y una barra que la compara con la primera.";
 "panel.widgetInfo.topSubcategories.regularWhatQ" = "¿Qué estás viendo?";
-"panel.widgetInfo.topSubcategories.smallHowA" = "Toca una fila para filtrar el resto del Panel por esa subcategoría.";
-"panel.widgetInfo.topSubcategories.smallWhatA" = "Las dos subcategorías donde más gastaste en el período activo. Si tienes una categoría filtrada en otro widget, solo verás las suyas.";
+"panel.widgetInfo.topSubcategories.smallHowA" = "Tocá una fila para filtrar el resto del Panel por esa subcategoría.";
+"panel.widgetInfo.topSubcategories.smallWhatA" = "Las dos subcategorías donde más gastaste en el período activo. Si tenés una categoría filtrada en otro widget, solo verás las suyas.";
 "panel.widgetInfo.topSubcategories.smallWhatQ" = "¿Qué estás viendo?";
 "panel.widgetInfo.topSubcategories.title" = "Subcategorías principales";
 "panel.widgetInfo.trend.chip1" = "Podés tocarla";
@@ -2436,8 +2436,8 @@
 "panel.widgetInfo.trend.title" = "Tendencia de saldo";
 "panel.widgetInfo.weekdayBar.chip1" = "Días de la semana";
 "panel.widgetInfo.weekdayBar.chip2" = "Período actual";
-"panel.widgetInfo.weekdayBar.largeWhatA" = "Cuánto gastas en promedio cada día de la semana en el período activo. Sobre cada barra con gasto se ve el monto exacto.";
-"panel.widgetInfo.weekdayBar.smallWhatA" = "Cuánto gastas en promedio por semana en el período activo, junto a un mini gráfico de barras —una por día de la semana— donde las dos más altas llevan el monto encima.";
+"panel.widgetInfo.weekdayBar.largeWhatA" = "Cuánto gastás en promedio cada día de la semana en el período activo. Sobre cada barra con gasto se ve el monto exacto.";
+"panel.widgetInfo.weekdayBar.smallWhatA" = "Cuánto gastás en promedio por semana en el período activo, junto a un mini gráfico de barras —una por día de la semana— donde las dos más altas llevan el monto encima.";
 "panel.widgetInfo.weekdayBar.title" = "Gasto por día de la semana";
 "panel.widgetInfo.weekdayBar.whatQ" = "¿Qué estás viendo?";
 "panel.widgetSize.large" = "Grande";
@@ -2459,7 +2459,7 @@
 "period.thisMonth" = "Este mes";
 "period.thisWeek" = "Esta semana";
 "period.thisYear" = "Este año";
-"planning.budgetCharts.byCategoryHint" = "Toca una categoría para ver subcategorías.";
+"planning.budgetCharts.byCategoryHint" = "Tocá una categoría para ver subcategorías.";
 "planning.budgetCharts.byCategoryTitle" = "Por categoría";
 "planning.budgetCharts.historyHint" = "Los últimos 6 períodos. En rosa, los que pasaron tu límite; la línea discontinua es el límite.";
 "planning.budgetCharts.historyTitle" = "Historial";
@@ -2473,7 +2473,7 @@
 "planning.scheduledPayments" = "Pagos planificados";
 "planning.title" = "Planificación";
 "proBanner.subtitle" = "Desbloquea voz, resumen con IA y cuentas ilimitadas.";
-"proBanner.title" = "Lleva tus finanzas al siguiente nivel";
+"proBanner.title" = "Llevá tus finanzas al siguiente nivel";
 "profile.addPhoto" = "Añadir foto";
 "profile.aliasFutureNote" = "Nota: La validación de unicidad del alias estará disponible cuando se implemente la funcionalidad de gastos compartidos.";
 "profile.aliasHelper" = "3-20 caracteres. Solo letras, números y guiones bajos.";
@@ -2574,7 +2574,7 @@
 /* Préstamo del banco en Planificados: la etiqueta de su fila (ticket 2026-12-11-prestamo-como-recurrente) */
 "prestamofila.badge" = "Préstamo";
 "scheduled.detail.upcoming" = "Próximos";
-"scheduled.draftCreatedMessage" = "Se añadieron %d pagos planificados a tu bandeja. Revísalos cuando quieras.";
+"scheduled.draftCreatedMessage" = "Se añadieron %d pagos planificados a tu bandeja. Revisalos cuando quieras.";
 "scheduled.due.today" = "Hoy";
 "scheduled.due.tomorrow" = "Mañana";
 "scheduled.due.yesterday" = "Ayer";
@@ -2594,15 +2594,15 @@
 "scheduled.editor.recurrence" = "Recurrencia";
 "scheduled.editor.subcategory" = "Categoría";
 "scheduled.editor.type" = "Tipo de registro";
-"scheduled.empty.message" = "Crea recordatorios para tus pagos recurrentes y suscripciones";
-"scheduled.empty.settings.hint" = "Crea pagos recurrentes para recordar tus gastos e ingresos regulares.";
+"scheduled.empty.message" = "Creá recordatorios para tus pagos recurrentes y suscripciones";
+"scheduled.empty.settings.hint" = "Creá pagos recurrentes para recordar tus gastos e ingresos regulares.";
 "scheduled.end.date" = "Fecha de fin";
 "scheduled.every" = "Cada";
 "scheduled.filter.all" = "Todos";
 "scheduled.filter.paid" = "Pagados";
 "scheduled.filter.pending" = "Pendientes";
 "scheduled.has.end.date" = "Tiene fecha de fin";
-"scheduled.help.message" = "Registra pagos que se repiten, como suscripciones, alquiler o servicios. Yala te avisa cuando toca pagar y lleva el historial de lo pagado.";
+"scheduled.help.message" = "Registrá pagos que se repiten, como suscripciones, alquiler o servicios. Yala te avisa cuando toca pagar y lleva el historial de lo pagado.";
 "scheduled.help.title" = "¿Qué es un pago planificado?";
 "scheduled.inactive" = "Inactivo";
 "scheduled.is.subscription" = "¿Es una suscripción?";
@@ -2631,7 +2631,7 @@
 "scheduled.recurrence.year" = "Año";
 "scheduled.recurrence.yearly" = "Anual";
 "scheduled.recurrence.years" = "Años";
-"scheduled.saveDescription" = "Crea un pago planificado para recordarte de este gasto o ingreso recurrente. Lo encontrarás en la sección de Pagos Planificados desde tu perfil, donde podrás editarlo, activarlo o desactivarlo cuando quieras.";
+"scheduled.saveDescription" = "Creá un pago planificado para recordarte de este gasto o ingreso recurrente. Lo encontrarás en la sección de Pagos Planificados desde tu perfil, donde podrás editarlo, activarlo o desactivarlo cuando quieras.";
 "scheduled.select.subcategory" = "Seleccionar categoría";
 "scheduled.skip" = "Saltar";
 "scheduled.skip.undo" = "No saltar";
@@ -2674,12 +2674,12 @@
 "search.filter.subcategory" = "Subcategoría";
 "search.filter.tag" = "Etiqueta";
 "search.noResults" = "No encontramos resultados";
-"search.tryAnotherTerm" = "Prueba con otro término de búsqueda";
+"search.tryAnotherTerm" = "Probá con otro término de búsqueda";
 "settings.accounts" = "Cuentas";
 "settings.aiFeatures" = "Funcionalidades con IA";
 "settings.aiPrivacy" = "Privacidad y datos IA";
 "settings.appIcon" = "Icono de aplicación";
-"settings.appIconDescription" = "Elige el icono que mejor se adapte a tu estilo.";
+"settings.appIconDescription" = "Elegí el icono que mejor se adapte a tu estilo.";
 "settings.appIconTitle" = "Icono de aplicación";
 "settings.appLanguage" = "Idioma de la app";
 "settings.autoFocusAmount" = "Monto";
@@ -2694,30 +2694,30 @@
 "settings.averageLine.segmentedDescription" = "Una línea por tramo, con cuánto subió o bajó frente al anterior.";
 "settings.averageLine.total" = "Una";
 "settings.averageLine.totalDescription" = "Una línea con el promedio de todo el período.";
-"settings.averageLineDescription" = "Muestra una línea de promedio en las gráficas de barras.";
+"settings.averageLineDescription" = "Mostrá una línea de promedio en las gráficas de barras.";
 "settings.budgets" = "Presupuestos";
 "settings.budgetsFavorites" = "Presupuestos favoritos";
-"settings.budgetsFavoritesEmptyHint" = "Crea presupuestos en la pestaña Planificación.";
+"settings.budgetsFavoritesEmptyHint" = "Creá presupuestos en la pestaña Planificación.";
 "settings.budgetsFavoritesInfo" = "Los presupuestos favoritos aparecen en la tarjeta de Presupuestos del Panel (3 en la mediana, 5 en la grande).";
 "settings.budgetsFavoritesReorder" = "Ordenar favoritos";
 "settings.cancel" = "Cancelar";
 "settings.categories" = "Categorías";
 "settings.categoryHidden" = "(oculta)";
-"settings.chatAssistant" = "Pregúntale a Yala";
+"settings.chatAssistant" = "Preguntale a Yala";
 "settings.colorfulIcons" = "Iconos coloridos";
-"settings.colorfulIconsDescription" = "Muestra iconos con colores en la sección de perfil, al estilo de los Ajustes de iOS.";
+"settings.colorfulIconsDescription" = "Mostrá iconos con colores en la sección de perfil, al estilo de los Ajustes de iOS.";
 "settings.colorfulIconsDisabledByTheme" = "Desactivado automáticamente por el tema actual.";
 "settings.contact" = "Contacta con nosotros";
 "settings.currency" = "Moneda";
 "settings.currencyAndExchange" = "Moneda y tipo de cambio";
 "settings.currencyCode" = "Código (PEN, USD)";
-"settings.currencyDescription" = "Elige tu moneda principal y consulta los tipos de cambio actualizados.";
+"settings.currencyDescription" = "Elegí tu moneda principal y consultá los tipos de cambio actualizados.";
 "settings.currencyFormat" = "Formato de moneda";
-"settings.currencyFormatDescription" = "Elige si mostrar el código de moneda (PEN) o el símbolo (S/).";
+"settings.currencyFormatDescription" = "Elegí si mostrar el código de moneda (PEN) o el símbolo (S/).";
 "settings.currencySymbol" = "Símbolo (S/, $)";
 "settings.currentIcon" = "Ícono actual";
 "settings.customizeAISummary" = "Qué sale en el resumen";
-"settings.customizeAISummaryHint" = "Elige qué métricas y gráficos aparecen en tu resumen inteligente.";
+"settings.customizeAISummaryHint" = "Elegí qué métricas y gráficos aparecen en tu resumen inteligente.";
 "settings.dark" = "Oscuro";
 "settings.data" = "Datos";
 "settings.decimalPlaces" = "Decimales";
@@ -2732,7 +2732,7 @@
 "settings.deleteAllDataAction" = "Vaciar definitivamente";
 "settings.deleteDataConfirmation" = "¿Vaciar tus datos?";
 "settings.deleteDataError" = "Hubo un problema al eliminar los datos";
-"settings.deleteDataUnknownError" = "Algo salió mal al eliminar los datos. Intenta de nuevo.";
+"settings.deleteDataUnknownError" = "Algo salió mal al eliminar los datos. Intentá de nuevo.";
 "settings.deletingData" = "Eliminando datos...";
 "settings.exchangeRate" = "Tipo de cambio";
 "settings.expensesOnlyActivateConfirm" = "Activar";
@@ -2748,8 +2748,8 @@
 "settings.faq" = "Preguntas frecuentes";
 "settings.favorites" = "Favoritos";
 "settings.firstWeekday" = "Primer día de la semana";
-"settings.firstWeekdayDescription" = "Define qué día considerar como inicio de semana para filtros como 'Esta semana'.";
-"settings.help" = "¿Necesitas ayuda?";
+"settings.firstWeekdayDescription" = "Definí qué día considerar como inicio de semana para filtros como 'Esta semana'.";
+"settings.help" = "¿Necesitás ayuda?";
 "settings.iconChangeFailed" = "No pudimos cambiar el icono: %@";
 "settings.iconDark" = "Oscuro";
 "settings.iconLight" = "Claro";
@@ -2765,7 +2765,7 @@
 "settings.organization" = "Organización";
 "settings.permissions" = "Permisos";
 "settings.personalization" = "Personalización";
-"settings.personalizationDescription" = "Ajusta cómo funciona Yala según tus preferencias.";
+"settings.personalizationDescription" = "Ajustá cómo funciona Yala según tus preferencias.";
 "settings.plannedPayments" = "Pagos planificados";
 "settings.preferences" = "Preferencias";
 "settings.preferredCurrency" = "Moneda principal";
@@ -2775,7 +2775,7 @@
 "settings.resetData" = "Vaciar datos";
 "settings.scheduled.payments" = "Pagos recurrentes";
 "settings.secondaryCurrencies" = "Monedas secundarias";
-"settings.secondaryCurrenciesHint" = "Selecciona hasta 2 monedas para comparar con tu moneda principal en el widget de tipos de cambio.";
+"settings.secondaryCurrenciesHint" = "Seleccioná hasta 2 monedas para comparar con tu moneda principal en el widget de tipos de cambio.";
 "settings.sectionCalendar" = "Calendario";
 "settings.sectionFormat" = "Formato de cantidades";
 "settings.sectionIndicators" = "Indicadores";
@@ -2794,8 +2794,8 @@
 "settings.tabBarConfigAvailable" = "Disponibles";
 "settings.tabBarConfigInfo" = "Elegí qué pestañas ves abajo y en qué orden.";
 "settings.tabBarConfigMaxWarning" = "Máximo 3 secciones";
-"settings.tabBarConfigMinWarning" = "Debes tener al menos una sección";
-"settings.tabBarConfigReorderHint" = "Mantén presionado para reordenar";
+"settings.tabBarConfigMinWarning" = "Debés tener al menos una sección";
+"settings.tabBarConfigReorderHint" = "Mantené presionado para reordenar";
 "settings.tags" = "Etiquetas";
 "settings.terms" = "Términos de uso";
 "settings.theme" = "Temas";
@@ -2815,13 +2815,13 @@
 "settings.widgetHintsDescription" = "Muestra el botón «?» junto a las gráficas, con lo que explica cada una. Lo ves en el Panel, en Estadísticas y en Planificación.";
 "settings.wipeData" = "Vaciar datos";
 "setup.collapse" = "Minimizar";
-"setup.complete.subtitle" = "Completaste todos los pasos. Yala está lista para ti.";
+"setup.complete.subtitle" = "Completaste todos los pasos. Yala está lista para vos.";
 "setup.continue" = "Continuar";
 "setup.imageTrial.exampleBank" = "Alerta bancaria";
 "setup.imageTrial.exampleList" = "Movimientos";
 "setup.imageTrial.exampleReceipt" = "Recibo";
-"setup.imageTrial.orPickOwn" = "o elige una tuya";
-"setup.imageTrial.pickExample" = "Elige una imagen de ejemplo";
+"setup.imageTrial.orPickOwn" = "o elegí una tuya";
+"setup.imageTrial.pickExample" = "Elegí una imagen de ejemplo";
 "setup.imageTrial.useThisImage" = "Usar esta imagen";
 "setup.nextStep" = "Siguiente paso: %@";
 "setup.practice.delete" = "Borrarlo, era de prueba";
@@ -2835,51 +2835,51 @@
 "setup.progress" = "%d de %d completados";
 "setup.skipStep" = "Ahora no";
 "setup.step.completed" = "Completado";
-"setup.step.tapToStart" = "Toca para comenzar";
-"setup.step2.title" = "Registra tu primer gasto";
-"setup.step3.title" = "Pon tu primer presupuesto";
-"setup.step4.title" = "Agrega un pago que se repite";
-"setup.step6.title" = "Prueba el registro por voz";
-"setup.step7.title" = "Prueba el registro con foto";
-"setup.subtitle" = "Configura Yala paso a paso";
+"setup.step.tapToStart" = "Tocá para comenzar";
+"setup.step2.title" = "Registrá tu primer gasto";
+"setup.step3.title" = "Poné tu primer presupuesto";
+"setup.step4.title" = "Agregá un pago que se repite";
+"setup.step6.title" = "Probá el registro por voz";
+"setup.step7.title" = "Probá el registro con foto";
+"setup.subtitle" = "Configurá Yala paso a paso";
 "setup.title" = "Primeros pasos";
-"shortcut.applePay.description" = "Crea un borrador en tu bandeja desde un pago con Apple Pay. Úsalo después del trigger 'Cuando uso Apple Pay' y conecta Cantidad → monto y Comercio → comercio.";
+"shortcut.applePay.description" = "Crea un borrador en tu bandeja desde un pago con Apple Pay. Usalo después del trigger 'Cuando uso Apple Pay' y conectá Cantidad → monto y Comercio → comercio.";
 "shortcut.applePay.param.amount" = "Cantidad";
 "shortcut.applePay.param.amount.description" = "La cantidad de la transacción (de Wallet)";
 "shortcut.applePay.param.merchant" = "Comercio";
 "shortcut.applePay.param.merchant.description" = "El nombre del comercio";
 "shortcut.applePay.shortTitle" = "Registrar pago de Apple Pay";
 "shortcut.applePay.title" = "Registrar pago de Apple Pay";
-"shortcut.error.consentRequired" = "Acepta el consentimiento de IA en la app antes de usar este atajo.";
+"shortcut.error.consentRequired" = "Aceptá el consentimiento de IA en la app antes de usar este atajo.";
 "shortcut.error.database" = "No se pudo acceder a la base de datos";
-"shortcut.error.noAccount" = "No hay cuentas disponibles. Crea una cuenta primero.";
+"shortcut.error.noAccount" = "No hay cuentas disponibles. Creá una cuenta primero.";
 "shortcut.error.save" = "No se pudo guardar el registro";
-"shortcut.imageEntry.description" = "Registra gastos desde una foto o un archivo, como un PDF";
+"shortcut.imageEntry.description" = "Registrá gastos desde una foto o un archivo, como un PDF";
 "shortcut.imageEntry.opening" = "Abriendo registro con foto o archivo...";
 "shortcut.imageEntry.shortTitle" = "Foto o archivo";
 "shortcut.imageEntry.title" = "Registrar con foto o archivo";
-"shortcut.quickExpense.description" = "Crea un nuevo registro en Yala con monto, cuenta, categoría y etiqueta.";
+"shortcut.quickExpense.description" = "Creá un nuevo registro en Yala con monto, cuenta, categoría y etiqueta.";
 "shortcut.quickExpense.shortTitle" = "Nuevo registro";
 "shortcut.quickExpense.title" = "Nuevo registro";
-"shortcut.siriNatural.description" = "Registra gastos con lenguaje natural usando Siri";
+"shortcut.siriNatural.description" = "Registrá gastos con lenguaje natural usando Siri";
 "shortcut.siriNatural.error.noText" = "No se proporcionó texto para registrar.";
-"shortcut.siriNatural.error.parsingFailed" = "No pude entender el texto. Intenta con algo como: 50 en café.";
-"shortcut.siriNatural.error.parsingFailedHelp" = "No entendí. Prueba con: 'Anota 50 soles en café' o 'Registra gasto de 25 dólares en almuerzo'";
-"shortcut.siriNatural.error.proRequired" = "Activa Yala Pro para usar registro con Siri.";
-"shortcut.siriNatural.notification.body %@" = "Se creó un borrador para: %@. Revísalo en tu bandeja.";
-"shortcut.siriNatural.notification.bodyOffline" = "Se creó un borrador básico (sin conexión). Completa los detalles.";
+"shortcut.siriNatural.error.parsingFailed" = "No pude entender el texto. Intentá con algo como: 50 en café.";
+"shortcut.siriNatural.error.parsingFailedHelp" = "No entendí. Probá con: 'Anota 50 soles en café' o 'Registra gasto de 25 dólares en almuerzo'";
+"shortcut.siriNatural.error.proRequired" = "Activá Yala Pro para usar registro con Siri.";
+"shortcut.siriNatural.notification.body %@" = "Se creó un borrador para: %@. Revisalo en tu bandeja.";
+"shortcut.siriNatural.notification.bodyOffline" = "Se creó un borrador básico (sin conexión). Completá los detalles.";
 "shortcut.siriNatural.notification.title" = "Nuevo borrador desde Siri";
 "shortcut.siriNatural.param.text" = "Texto";
 "shortcut.siriNatural.shortTitle" = "Anotar con Siri";
-"shortcut.siriNatural.success.multiple %lld" = "%lld borradores creados. Revísalos en tu bandeja.";
-"shortcut.siriNatural.success.offline %@" = "Borrador básico creado: %@. Completa los detalles en tu bandeja.";
-"shortcut.siriNatural.success.partial" = "Registré %1$lld de %2$lld (algunos no se entendieron). Revisa tu bandeja.";
-"shortcut.siriNatural.success.single %@" = "Borrador creado: %@. Revísalo en tu bandeja.";
+"shortcut.siriNatural.success.multiple %lld" = "%lld borradores creados. Revisalos en tu bandeja.";
+"shortcut.siriNatural.success.offline %@" = "Borrador básico creado: %@. Completá los detalles en tu bandeja.";
+"shortcut.siriNatural.success.partial" = "Registré %1$lld de %2$lld (algunos no se entendieron). Revisá tu bandeja.";
+"shortcut.siriNatural.success.single %@" = "Borrador creado: %@. Revisalo en tu bandeja.";
 "shortcut.siriNatural.title" = "Anotar con Siri";
 "shortcut.snippet.account" = "Cuenta";
 "shortcut.snippet.category" = "Categoría";
 "shortcut.snippet.date" = "Fecha";
-"shortcut.snippet.draftBadge" = "Borrador — Revisa en tu bandeja";
+"shortcut.snippet.draftBadge" = "Borrador — Revisá en tu bandeja";
 "shortcut.voiceEntry.description" = "Abre la grabación de voz para registrar gastos dictando";
 "shortcut.voiceEntry.opening" = "Abriendo registro por voz...";
 "shortcut.voiceEntry.shortTitle" = "Registrar por voz";
@@ -2907,10 +2907,10 @@
 "siriShortcuts.phrase.quick" = "Registra en Yala";
 "siriShortcuts.phrase.voice" = "Registra con voz en Yala";
 "siriShortcuts.siri.alt2" = "Registra con Siri en Yala";
-"siriShortcuts.siri.description" = "Dicta tu gasto y se creará un borrador en tu bandeja de entrada.";
+"siriShortcuts.siri.description" = "Dictá tu gasto y se creará un borrador en tu bandeja de entrada.";
 "siriShortcuts.siri.phrase" = "Anota un gasto en Yala";
 "siriShortcuts.siri.proNote" = "Requiere Yala Pro";
-"siriShortcuts.subtitle" = "Usa tu voz o atajos rápidos para registrar gastos al instante.";
+"siriShortcuts.subtitle" = "Usá tu voz o atajos rápidos para registrar gastos al instante.";
 "siriShortcuts.title" = "Siri y Atajos";
 "split.descEqual %d" = "÷ %d personas";
 "split.descExact %@" = "%@ exacto";
@@ -2924,11 +2924,11 @@
 "split.sharesParts" = "partes";
 "split.sharesPart" = "parte";
 "split.sharesSuffix %d %d" = "(%d/%d partes)";
-"split.sharesYouPay" = "Pagas";
-"split.tipEqual" = "Divide el total entre el número de personas. Cada uno paga lo mismo.";
-"split.tipExact" = "Ingresa directamente el monto exacto que te corresponde.";
-"split.tipPercentage" = "Ingresa el porcentaje que te corresponde del total. Ideal para gastos del hogar compartidos.";
-"split.tipShares" = "Divide por proporciones. Por ejemplo, si pagas 2 de 5 partes del total.";
+"split.sharesYouPay" = "Pagás";
+"split.tipEqual" = "Dividí el total entre el número de personas. Cada uno paga lo mismo.";
+"split.tipExact" = "Ingresá directamente el monto exacto que te corresponde.";
+"split.tipPercentage" = "Ingresá el porcentaje que te corresponde del total. Ideal para gastos del hogar compartidos.";
+"split.tipShares" = "Dividí por proporciones. Por ejemplo, si pagás 2 de 5 partes del total.";
 "split.title" = "Calcular mi parte";
 "split.totalAmount" = "Monto total";
 "split.totalLabel" = "Total";
@@ -3015,7 +3015,7 @@
 "stats.trends.insight.stableExpense" = "Tu gasto se mantiene estable.";
 "stats.trends.insight.stableIncome" = "Tus ingresos se mantienen estables.";
 "stats.trends.insight.varDownBalance %d %@" = "Tu saldo bajó %d%% desde %@.";
-"stats.trends.insight.varDownExpense %d %@" = "Bajaste tu gasto %d%% vs %@. Mantén el ritmo.";
+"stats.trends.insight.varDownExpense %d %@" = "Bajaste tu gasto %d%% vs %@. Mantené el ritmo.";
 "stats.trends.insight.varDownIncome %d %@" = "Tus ingresos bajaron %d%% vs %@.";
 "stats.trends.insight.varUpBalance %d %@" = "Tu saldo creció %d%% desde %@.";
 "stats.trends.insight.varUpExpense %d %@" = "Subiste tu gasto %d%% vs %@. Ajustemos juntos.";
@@ -3141,7 +3141,7 @@
 "subcategory.transferHeader" = "Esta subcategoría tiene registros";
 "subcategory.transferTitle" = "Mover registros";
 "subcategory.transferToSpecific" = "Transferir a otra subcategoría";
-"subcategory.transferToSpecificDesc" = "Elige la subcategoría a la que pasan los registros";
+"subcategory.transferToSpecificDesc" = "Elegí la subcategoría a la que pasan los registros";
 "subcategory.transferToUnassigned" = "Mover a Sin asignar";
 "subcategory.transferToUnassignedDesc" = "Los registros pasarán a la subcategoría \"Sin asignar\" en Otros";
 "subcategory.travel" = "Viajes y vacaciones";
@@ -3155,7 +3155,7 @@
 "subscription.currentPlan" = "Plan actual";
 "subscription.downgrade.confirm" = "Confirmar selección";
 "subscription.downgrade.reactivate" = "Reactivar Pro";
-"subscription.downgrade.subtitle" = "Elige qué cuentas y presupuestos conservar";
+"subscription.downgrade.subtitle" = "Elegí qué cuentas y presupuestos conservar";
 "subscription.downgrade.title" = "Tu suscripción terminó";
 "subscription.errorTitle" = "Error de compra";
 "subscription.feature.aiAssistant" = "Yala IA";
@@ -3170,7 +3170,7 @@
 "subscription.feature.voice" = "Registro por voz ilimitado";
 "subscription.legalFooter" = "El pago se carga a tu cuenta de Apple. La suscripción se renueva automáticamente a menos que la canceles al menos 24 horas antes del final del período actual.";
 "subscription.manageInAppStore" = "Administrar en App Store";
-"subscription.paywallSubtitle" = "Lleva tus finanzas al siguiente nivel con herramientas avanzadas";
+"subscription.paywallSubtitle" = "Llevá tus finanzas al siguiente nivel con herramientas avanzadas";
 "subscription.paywallTitle" = "Desbloquea todo el potencial de Yala";
 "subscription.perMonth" = "%@ / mes";
 "subscription.perYear" = "/ año";
@@ -3180,8 +3180,8 @@
 "subscription.processing" = "Procesando...";
 "subscription.renewsOn" = "Se renueva el";
 "subscription.restore" = "Restaurar compras";
-"subscription.saveBadge" = "Ahorra %d%%";
-"subscription.startFreeTrial" = "Empieza tu prueba gratis";
+"subscription.saveBadge" = "Ahorrá %d%%";
+"subscription.startFreeTrial" = "Empezá tu prueba gratis";
 "subscription.subscribe" = "Suscribirse";
 "subscription.success.continue" = "Comenzar";
 "subscription.success.title" = "¡Bienvenido a Yala Pro!";
@@ -3195,17 +3195,17 @@
 "subscription.trialOffer.maybeLater" = "Quizás después";
 "subscription.trialOffer.pricesUnavailable" = "No pudimos cargar los precios. Revisá tu conexión.";
 "subscription.trialOffer.startTrial" = "Empezar prueba gratis";
-"subscription.trialOffer.subtitle" = "30 días con todas las funciones. Sin compromiso, cancela cuando quieras.";
-"subscription.trialOffer.title" = "Prueba Yala Pro gratis";
+"subscription.trialOffer.subtitle" = "30 días con todas las funciones. Sin compromiso, cancelá cuando quieras.";
+"subscription.trialOffer.title" = "Probá Yala Pro gratis";
 "subscription.trialThenPrice" = "Gratis %@ días, luego %@";
 "subscriptions.calendar.empty" = "Sin suscripciones este mes";
 "subscriptions.count" = "%d suscripciones activas";
 "subscriptions.day.empty" = "Sin suscripciones este día";
-"subscriptions.empty.message" = "Agrega servicios como Netflix, Spotify y más";
+"subscriptions.empty.message" = "Agregá servicios como Netflix, Spotify y más";
 "subscriptions.show.all" = "Ver todo";
 "subscriptions.title" = "Suscripciones";
 "support.message" = "Describe tu consulta";
-"support.messagePlaceholder" = "Cuéntanos con detalle...";
+"support.messagePlaceholder" = "Contanos con detalle...";
 "support.send" = "Enviar";
 "support.title" = "Contacta con nosotros";
 "support.type" = "Tipo de consulta";
@@ -3222,7 +3222,7 @@
 "tab.statistics" = "Estadísticas";
 "tag.color" = "Color";
 "tag.colorSelected" = "Seleccionado: %@";
-"tag.createFirstDescription" = "Crea tu primera etiqueta para organizar tus registros";
+"tag.createFirstDescription" = "Creá tu primera etiqueta para organizar tus registros";
 "tag.delete" = "Eliminar etiqueta";
 "tag.deleteConfirmation" = "¿Eliminar etiqueta?";
 "tag.edit" = "Editar etiqueta";
@@ -3230,24 +3230,24 @@
 "tag.namePlaceholder" = "Nombre (máx. 20)";
 "tag.new" = "Nueva etiqueta";
 "tag.newTag" = "Nueva etiqueta";
-"tipkit.aiCharts.free.message" = "Hazte Pro para obtener análisis con IA sobre tus finanzas.";
+"tipkit.aiCharts.free.message" = "Hacete Pro para obtener análisis con IA sobre tus finanzas.";
 "tipkit.aiCharts.free.title" = "Observaciones inteligentes";
-"tipkit.aiCharts.pro.message" = "Toca aquí para obtener observaciones inteligentes sobre tu flujo de caja.";
+"tipkit.aiCharts.pro.message" = "Tocá aquí para obtener observaciones inteligentes sobre tu flujo de caja.";
 "tipkit.aiCharts.pro.title" = "Observaciones con IA";
 "tipkit.cfSetup.banner.message" = "Te proponemos un plan con lo que ya anotaste. Ajustá lo que quieras.";
 "tipkit.cfSetup.banner.title" = "Tu plan a medida";
-"tipkit.cfSetup.create.message" = "Cuando todo se vea bien, toca aquí para activar tu plan.";
+"tipkit.cfSetup.create.message" = "Cuando todo se vea bien, tocá aquí para activar tu plan.";
 "tipkit.cfSetup.create.title" = "Crear plan";
-"tipkit.cfSetup.line.message" = "Cada línea es algo que ganas o pagas cada mes. Toca ✓ para incluirlo en tu plan.";
+"tipkit.cfSetup.line.message" = "Cada línea es algo que ganás o pagás cada mes. Tocá ✓ para incluirlo en tu plan.";
 "tipkit.cfSetup.line.title" = "Tus ingresos y gastos";
-"tipkit.cfSetup.starting.message" = "Si ya cuentas con dinero ahorrado, ponlo aquí para que el plan sea más preciso.";
+"tipkit.cfSetup.starting.message" = "Si ya cuentas con dinero ahorrado, ponelo aquí para que el plan sea más preciso.";
 "tipkit.cfSetup.starting.title" = "Saldo inicial";
-"tipkit.cfTable.add.message" = "Si te falta un ingreso o gasto, agrégalo aquí.";
-"tipkit.cfTable.add.title" = "Agrega líneas";
+"tipkit.cfTable.add.message" = "Si te falta un ingreso o gasto, agregalo aquí.";
+"tipkit.cfTable.add.title" = "Agregá líneas";
 "tipkit.cfTable.available.message" = "Aquí ves cuánto dinero te sobra (o falta) cada mes.";
 "tipkit.cfTable.available.title" = "Lo que te queda";
-"tipkit.cfTable.cell.message" = "Toca cualquier monto para ver de dónde viene y cómo se calculó.";
-"tipkit.cfTable.cell.title" = "Toca para ver más";
+"tipkit.cfTable.cell.message" = "Tocá cualquier monto para ver de dónde viene y cómo se calculó.";
+"tipkit.cfTable.cell.title" = "Tocá para ver más";
 "tipkit.comparison.message" = "Elegí con qué comparar tus cifras: con el período anterior o con el mismo período del año pasado.";
 "tipkit.comparison.title" = "Compara y aprende";
 "tipkit.done" = "Listo";
@@ -3257,40 +3257,40 @@
 "tipkit.pro.chatFab.title" = "Yala IA";
 "tipkit.pro.imageInput.message" = "Adjuntá una foto de cualquier comprobante y Yala saca uno o más registros por vos.";
 "tipkit.pro.imageInput.title" = "Registro con foto o archivo";
-"tipkit.pro.premiumIcons.message" = "Elige entre iconos premium para personalizar tu app.";
+"tipkit.pro.premiumIcons.message" = "Elegí entre iconos premium para personalizar tu app.";
 "tipkit.pro.premiumIcons.title" = "Iconos exclusivos";
-"tipkit.pro.proThemes.message" = "Descubre temas de color exclusivos que le dan tu toque personal a Yala.";
+"tipkit.pro.proThemes.message" = "Descubrí temas de color exclusivos que le dan tu toque personal a Yala.";
 "tipkit.pro.proThemes.title" = "Temas premium";
-"tipkit.pro.smartInsights.message" = "Activa esto para que Yala genere observaciones con IA sobre tus finanzas.";
+"tipkit.pro.smartInsights.message" = "Activá esto para que Yala genere observaciones con IA sobre tus finanzas.";
 "tipkit.pro.smartInsights.title" = "Resumen con IA";
 "tipkit.pro.voiceInput.title" = "Registro por voz";
 "tipkit.settings.accounts.message" = "Agregá tus cuentas y corregí su saldo si no cuadra.";
 "tipkit.settings.accounts.title" = "Tus cuentas";
-"tipkit.settings.personalization.message" = "Ajusta el idioma, moneda y apariencia para que Yala se sienta tuya.";
+"tipkit.settings.personalization.message" = "Ajustá el idioma, moneda y apariencia para que Yala se sienta tuya.";
 "tipkit.settings.personalization.title" = "Personalización";
 "tipkit.settings.tutorials.message" = "Guías paso a paso para sacarle el máximo provecho a Yala.";
 "tipkit.settings.tutorials.title" = "Tutoriales";
 "tipkit.skip" = "Omitir guía";
-"tips.budgets.title" = "Crea presupuestos";
-"tips.camera.detail" = "Toma foto de tu recibo o captura del banco. Yala extrae los montos y crea borradores automáticamente.";
-"tips.camera.title" = "Escanea recibos y capturas";
-"tips.export.detail" = "Descarga tus gastos en CSV o Excel desde Ajustes > Exportar. Ideal para análisis en hojas de cálculo o para tus archivos.";
-"tips.export.title" = "Exporta tus datos";
+"tips.budgets.title" = "Creá presupuestos";
+"tips.camera.detail" = "Tomá foto de tu recibo o captura del banco. Yala extrae los montos y crea borradores automáticamente.";
+"tips.camera.title" = "Escaneá recibos y capturas";
+"tips.export.detail" = "Descargá tus gastos en CSV o Excel desde Ajustes > Exportar. Ideal para análisis en hojas de cálculo o para tus archivos.";
+"tips.export.title" = "Exportá tus datos";
 "tips.favorites.detail" = "¿Pagás lo mismo seguido? Guardá un gasto como favorito: la próxima vez, elegilo al registrar y guardá.";
-"tips.favorites.title" = "Guarda pagos frecuentes";
-"tips.filters.detail" = "Usa filtros para ver solo lo que importa: por categoría, etiqueta, cuenta o período. Compara mes a mes para detectar cambios.";
+"tips.favorites.title" = "Guardá pagos frecuentes";
+"tips.filters.detail" = "Usá filtros para ver solo lo que importa: por categoría, etiqueta, cuenta o período. Compará mes a mes para detectar cambios.";
 "tips.filters.title" = "Filtra y compara períodos";
 "tips.section.advanced" = "Trucos avanzados";
-"tips.section.organize" = "Organiza tu dinero";
+"tips.section.organize" = "Organizá tu dinero";
 "tips.section.quickEntry" = "Registro rápido";
 "tips.siri.close" = "Cerrar sugerencia de Siri";
-"tips.siri.detail" = "Di: \"Anota un gasto en Yala\" y dicta el detalle";
-"tips.siri.title" = "Anota gastos por voz";
+"tips.siri.detail" = "Decí: \"Anota un gasto en Yala\" y dictá el detalle";
+"tips.siri.title" = "Anotá gastos por voz";
 "tips.subtitle" = "Aprovecha Yala al máximo";
-"tips.tags.detail" = "Usa etiquetas como \"Vacaciones\" o \"Proyecto casa\" para agrupar gastos de distintas categorías y ver cuánto llevas.";
+"tips.tags.detail" = "Usá etiquetas como \"Vacaciones\" o \"Proyecto casa\" para agrupar gastos de distintas categorías y ver cuánto llevás.";
 "tips.tags.title" = "Etiqueta gastos especiales";
-"tips.voice.detail" = "Activa la entrada por voz y di algo como \"Almuerzo 35 soles\". Yala entiende montos, fechas y notas de forma natural.";
-"tips.voice.title" = "Dicta tus gastos";
+"tips.voice.detail" = "Activá la entrada por voz y di algo como \"Almuerzo 35 soles\". Yala entiende montos, fechas y notas de forma natural.";
+"tips.voice.title" = "Dictá tus gastos";
 "transaction.account" = "Cuenta";
 "transaction.addTags" = "Añadir etiquetas";
 "transaction.amount" = "Monto";
@@ -3298,7 +3298,7 @@
 "transaction.createAnother" = "Registrar otro";
 "transaction.date" = "Fecha";
 "transaction.description" = "Descripción";
-"transaction.descriptionHint" = "Usa @ cuenta, ! categoría, # etiqueta";
+"transaction.descriptionHint" = "Usá @ cuenta, ! categoría, # etiqueta";
 "transaction.destination" = "Destino";
 "transaction.destinationAccount" = "Cuenta destino";
 "transaction.edit" = "Editar registro";
@@ -3310,7 +3310,7 @@
 "transaction.new" = "Nuevo registro";
 "transaction.newTransaction" = "Nuevo registro";
 "transaction.note" = "Nota";
-"transaction.notePlaceholder" = "Escribe una nota";
+"transaction.notePlaceholder" = "Escribí una nota";
 "transaction.origin" = "Origen";
 "transaction.recents" = "Recientes";
 "transaction.select" = "Seleccionar";
@@ -3339,16 +3339,16 @@
 "trendType.income" = "Ingresos";
 "tutorials.applePay.completion.desc" = "Con esto ya tendrás registros automáticos cada vez que uses Apple Pay con las tarjetas seleccionadas. Cada pago creará un borrador en tu bandeja de entrada.";
 "tutorials.applePay.completion.title" = "¡Apple Pay conectado!";
-"tutorials.applePay.intro.desc" = "Configura el registro automático de gastos cada vez que pagues con Apple Pay.";
+"tutorials.applePay.intro.desc" = "Configurá el registro automático de gastos cada vez que pagues con Apple Pay.";
 "tutorials.applePay.intro.title" = "Apple Pay + Yala";
 "tutorials.applePay.step0.desc" = "Abrí la app Atajos y entrá en Automatización. Si no la ves abajo, está en Biblioteca.";
-"tutorials.applePay.step0.title" = "Abre Atajos";
+"tutorials.applePay.step0.title" = "Abrí Atajos";
 "tutorials.applePay.step1.desc" = "Tocá +, elegí Wallet y marcá las tarjetas que usás. Si te lo ofrece, elegí Ejecutar de inmediato.";
-"tutorials.applePay.step1.title" = "Crea la automatización";
+"tutorials.applePay.step1.title" = "Creá la automatización";
 "tutorials.applePay.step2.desc" = "Si te lo pide, tocá Crear nuevo atajo. Buscá Yala y elegí el atajo «Registrar pago de Apple Pay».";
-"tutorials.applePay.step2.title" = "Selecciona el atajo de Yala";
+"tutorials.applePay.step2.title" = "Seleccioná el atajo de Yala";
 "tutorials.applePay.step3.desc" = "En Cantidad seleccioná Entrada de atajo y luego Cantidad. En Comercio seleccioná Entrada de atajo y luego Comercio. Si aparece «Mostrar al ejecutar», desactivalo.";
-"tutorials.applePay.step3.title" = "Configura los parámetros";
+"tutorials.applePay.step3.title" = "Configurá los parámetros";
 "tutorials.applePay.title" = "Registrar con Apple Pay";
 "tutorials.category.advanced" = "Avanzado";
 "tutorials.category.dailyUse" = "Uso diario";
@@ -3356,33 +3356,33 @@
 "tutorials.category.personalization" = "Personalización";
 "tutorials.category.powerUser" = "Usuario experto";
 "tutorials.createAccount.completion.title" = "Ya sabés cómo crear una cuenta";
-"tutorials.createAccount.intro.desc" = "Configura tu banco, billetera o tarjeta para saber dónde está tu dinero.";
+"tutorials.createAccount.intro.desc" = "Configurá tu banco, billetera o tarjeta para saber dónde está tu dinero.";
 "tutorials.createAccount.intro.title" = "¿Qué es una cuenta?";
 "tutorials.createAccount.step0.desc" = "En Ajustes, entrá en Cuentas y tocá + para crear una nueva.";
-"tutorials.createAccount.step0.title" = "Crea una nueva cuenta";
+"tutorials.createAccount.step0.title" = "Creá una nueva cuenta";
 "tutorials.createAccount.step1.title" = "O creala desde el Panel";
 "tutorials.createAccount.step2.desc" = "Completá los datos de tu nueva cuenta y tocá «Crear cuenta».";
-"tutorials.createAccount.step2.title" = "Completa los datos";
+"tutorials.createAccount.step2.title" = "Completá los datos";
 "tutorials.createAccount.title" = "Crear una cuenta";
 "tutorials.createBudgets.completion.desc" = "Con un presupuesto ves al momento cuánto te queda para gastar, y Yala te avisa si te acercás al límite.";
 "tutorials.createBudgets.completion.title" = "Ya sabés cómo crear un presupuesto";
-"tutorials.createBudgets.intro.desc" = "Pon límites de gasto y recibe alertas cuando estés cerca.";
+"tutorials.createBudgets.intro.desc" = "Poné límites de gasto y recibí alertas cuando estés cerca.";
 "tutorials.createBudgets.intro.title" = "¿Qué es un presupuesto?";
-"tutorials.createBudgets.step0.desc" = "En el menú selecciona Planificación y asegúrate de estar en la pestaña de Presupuestos. Usa el botón + para crear uno nuevo.";
-"tutorials.createBudgets.step0.title" = "Abre Planificación";
-"tutorials.createBudgets.step1.title" = "Configura tu presupuesto";
+"tutorials.createBudgets.step0.desc" = "En el menú selecciona Planificación y asegurate de estar en la pestaña de Presupuestos. Usá el botón + para crear uno nuevo.";
+"tutorials.createBudgets.step0.title" = "Abrí Planificación";
+"tutorials.createBudgets.step1.title" = "Configurá tu presupuesto";
 "tutorials.createBudgets.step2.title" = "Mostralo en el Panel";
-"tutorials.createBudgets.step3.desc" = "Recuerda que siempre podrás volver para editar tu presupuesto tocándolo.";
-"tutorials.createBudgets.step3.title" = "Edítalo cuando quieras";
+"tutorials.createBudgets.step3.desc" = "Recordá que siempre podrás volver para editar tu presupuesto tocándolo.";
+"tutorials.createBudgets.step3.title" = "Editalo cuando quieras";
 "tutorials.createBudgets.title" = "Crear presupuestos";
 "tutorials.createCategories.completion.title" = "Ya sabés cómo crear categorías";
-"tutorials.createCategories.intro.desc" = "Organiza tus gastos por tipo para ver a dónde va tu dinero.";
+"tutorials.createCategories.intro.desc" = "Organizá tus gastos por tipo para ver a dónde va tu dinero.";
 "tutorials.createCategories.intro.title" = "¿Qué son las categorías?";
 "tutorials.createCategories.step0.desc" = "En Ajustes, entrá en Categorías y tocá + para crear una nueva.";
-"tutorials.createCategories.step0.title" = "Ve a Categorías";
-"tutorials.createCategories.step1.desc" = "Recuerda que siempre debe haber subcategorías asociadas a una categoría para poder crearla.";
-"tutorials.createCategories.step1.title" = "Agrega subcategorías";
-"tutorials.createCategories.step2.title" = "Crea subcategorías";
+"tutorials.createCategories.step0.title" = "Andá a Categorías";
+"tutorials.createCategories.step1.desc" = "Recordá que siempre debe haber subcategorías asociadas a una categoría para poder crearla.";
+"tutorials.createCategories.step1.title" = "Agregá subcategorías";
+"tutorials.createCategories.step2.title" = "Creá subcategorías";
 "tutorials.createCategories.step3.desc" = "Personaliza a tu gusto el icono y color de tu categoría cuando quieras.";
 "tutorials.createCategories.step3.title" = "Personaliza tu categoría";
 "tutorials.createCategories.title" = "Crear categorías";
@@ -3390,31 +3390,31 @@
 "tutorials.createFavorites.intro.desc" = "Guardá gastos frecuentes como atajos: al elegirlos, el formulario se completa solo.";
 "tutorials.createFavorites.intro.title" = "¿Qué son los favoritos?";
 "tutorials.createFavorites.step0.desc" = "En Nuevo registro, tocá «···» y elegí «Guardar como favorito» para guardar lo que llevás escrito.";
-"tutorials.createFavorites.step0.title" = "Crea un favorito";
+"tutorials.createFavorites.step0.title" = "Creá un favorito";
 "tutorials.createFavorites.step1.desc" = "La próxima vez, tocá el favorito en la fila de arriba del formulario: los campos que guardaste se completan solos.";
-"tutorials.createFavorites.step1.title" = "Úsalo rápidamente";
+"tutorials.createFavorites.step1.title" = "Usalo rápidamente";
 "tutorials.createFavorites.title" = "Favoritos";
 "tutorials.createRecord.completion.desc" = "Cuanto antes anotes cada gasto, más claro vas a ver en qué se va tu dinero.";
 "tutorials.createRecord.completion.title" = "Ya sabés cómo registrar un gasto";
-"tutorials.createRecord.intro.desc" = "Cada gasto que registras te ayuda a entender mejor tus finanzas.";
+"tutorials.createRecord.intro.desc" = "Cada gasto que registrás te ayuda a entender mejor tus finanzas.";
 "tutorials.createRecord.intro.title" = "Registro manual";
 "tutorials.createRecord.step0.title" = "Tocá Nuevo registro";
-"tutorials.createRecord.step1.title" = "Elige el tipo de registro";
-"tutorials.createRecord.step2.title" = "Completa los campos";
-"tutorials.createRecord.step3.desc" = "Usa los atajos rápidos: @ para cuenta, ! para categoría y # para etiqueta. Empieza a escribir para afinar la búsqueda dentro de cada atajo.";
-"tutorials.createRecord.step3.title" = "Usa atajos rápidos";
+"tutorials.createRecord.step1.title" = "Elegí el tipo de registro";
+"tutorials.createRecord.step2.title" = "Completá los campos";
+"tutorials.createRecord.step3.desc" = "Usá los atajos rápidos: @ para cuenta, ! para categoría y # para etiqueta. Empezá a escribir para afinar la búsqueda dentro de cada atajo.";
+"tutorials.createRecord.step3.title" = "Usá atajos rápidos";
 "tutorials.createRecord.title" = "Registrar un gasto";
 "tutorials.createScheduledPayments.completion.desc" = "El día que toca, Yala deja cada pago en la Bandeja, listo para que lo apruebes.";
 "tutorials.createScheduledPayments.completion.title" = "Ya sabés cómo planificar un pago";
 "tutorials.createScheduledPayments.intro.desc" = "Anotá una vez el alquiler, los servicios y las suscripciones: cada vez que toca, Yala te deja el pago en la Bandeja para aprobarlo.";
 "tutorials.createScheduledPayments.intro.title" = "¿Qué son los pagos planificados?";
-"tutorials.createScheduledPayments.step0.desc" = "En el menú selecciona Planificación y asegúrate de estar en la pestaña de Pagos Planificados. Usa el botón + para crear uno nuevo.";
-"tutorials.createScheduledPayments.step0.title" = "Abre Planificación";
-"tutorials.createScheduledPayments.step1.desc" = "Completa el nombre de tu pago, monto, nota (opcional), cuenta, subcategoría y etiquetas (opcional).";
-"tutorials.createScheduledPayments.step1.title" = "Completa los datos";
-"tutorials.createScheduledPayments.step2.title" = "Define la recurrencia";
+"tutorials.createScheduledPayments.step0.desc" = "En el menú selecciona Planificación y asegurate de estar en la pestaña de Pagos Planificados. Usá el botón + para crear uno nuevo.";
+"tutorials.createScheduledPayments.step0.title" = "Abrí Planificación";
+"tutorials.createScheduledPayments.step1.desc" = "Completá el nombre de tu pago, monto, nota (opcional), cuenta, subcategoría y etiquetas (opcional).";
+"tutorials.createScheduledPayments.step1.title" = "Completá los datos";
+"tutorials.createScheduledPayments.step2.title" = "Definí la recurrencia";
 "tutorials.createScheduledPayments.step3.desc" = "En la primera pregunta, la del tipo de pago, activá «Es una suscripción» si lo es.";
-"tutorials.createScheduledPayments.step3.title" = "Marca si es suscripción";
+"tutorials.createScheduledPayments.step3.title" = "Marcá si es suscripción";
 "tutorials.createScheduledPayments.step4.desc" = "Al tocar un pago planificado podrás ver los futuros pagos, los ya realizados y editarlo cuando quieras.";
 "tutorials.createScheduledPayments.step4.title" = "Gestiona tus pagos";
 "tutorials.createScheduledPayments.title" = "Pagos planificados";
@@ -3423,33 +3423,33 @@
 "tutorials.createTags.intro.desc" = "Agrupa gastos de distintas categorías — como \"Vacaciones\" para comida, transporte y hotel.";
 "tutorials.createTags.intro.title" = "¿Qué son las etiquetas?";
 "tutorials.createTags.step0.desc" = "En Ajustes, entrá en Etiquetas y tocá + para crear una nueva.";
-"tutorials.createTags.step0.title" = "Ve a Etiquetas";
-"tutorials.createTags.step1.desc" = "Personaliza a tu gusto la etiqueta: ponle nombre, icono y color.";
+"tutorials.createTags.step0.title" = "Andá a Etiquetas";
+"tutorials.createTags.step1.desc" = "Personaliza a tu gusto la etiqueta: ponele nombre, icono y color.";
 "tutorials.createTags.step1.title" = "Personaliza tu etiqueta";
 "tutorials.createTags.title" = "Crear etiquetas";
 "tutorials.done" = "Listo";
 "tutorials.editPanel.completion.title" = "Ya sabés cómo personalizar el Panel";
 "tutorials.editPanel.intro.desc" = "Personaliza qué widgets aparecen en tu Panel.";
 "tutorials.editPanel.intro.title" = "Tu Panel, a tu manera";
-"tutorials.editPanel.step0.desc" = "Ve a la pantalla principal donde ves tu resumen de gastos con todos los widgets disponibles.";
-"tutorials.editPanel.step0.title" = "Abre el Panel";
+"tutorials.editPanel.step0.desc" = "Andá a la pantalla principal donde ves tu resumen de gastos con todos los widgets disponibles.";
+"tutorials.editPanel.step0.title" = "Abrí el Panel";
 "tutorials.editPanel.step1.title" = "Personaliza los widgets";
 "tutorials.editPanel.title" = "Personalizar el Panel";
 "tutorials.importData.completion.desc" = "Al importar, Yala te dice qué entró y qué no. Revisá tus registros después para confirmarlo.";
 "tutorials.importData.completion.title" = "Ya sabés cómo importar tus datos";
-"tutorials.importData.intro.desc" = "Trae tus gastos de una hoja de cálculo u otra app en segundos.";
-"tutorials.importData.intro.title" = "Importa tus datos";
+"tutorials.importData.intro.desc" = "Traé tus gastos de una hoja de cálculo u otra app en segundos.";
+"tutorials.importData.intro.title" = "Importá tus datos";
 "tutorials.importData.step0.desc" = "En Ajustes, dentro de Datos, tocá Importar archivo.";
 "tutorials.importData.step0.title" = "Tocá Importar archivo";
-"tutorials.importData.step1.title" = "Importa tu archivo";
+"tutorials.importData.step1.title" = "Importá tu archivo";
 "tutorials.importData.title" = "Importar datos";
 "tutorials.inboxApproval.completion.desc" = "Lo que está en la Bandeja no cuenta en tus totales hasta que lo aprobás, y no caduca.";
 "tutorials.inboxApproval.completion.title" = "Ya sabés cómo usar la Bandeja";
 "tutorials.inboxApproval.intro.desc" = "Revisá y guardá lo que Yala anotó por vos: lo que dictás o fotografiás, los pagos de Apple Pay y los pagos que vencen.";
 "tutorials.inboxApproval.intro.title" = "Tu bandeja inteligente";
 "tutorials.inboxApproval.step0.title" = "Lo que llega a la Bandeja";
-"tutorials.inboxApproval.step1.desc" = "Simplemente completa los campos obligatorios y aprueba. Se creará el registro con normalidad.";
-"tutorials.inboxApproval.step1.title" = "Completa y aprueba";
+"tutorials.inboxApproval.step1.desc" = "Simplemente completá los campos obligatorios y aprobá. Se creará el registro con normalidad.";
+"tutorials.inboxApproval.step1.title" = "Completá y aprobá";
 "tutorials.inboxApproval.step2.title" = "Guardá varios a la vez";
 "tutorials.inboxApproval.step3.desc" = "Deslizá un borrador para descartarlo, o abrilo para completarlo y aprobarlo cuando quieras.";
 "tutorials.inboxApproval.step3.title" = "Gestiona tu bandeja";
@@ -3461,12 +3461,12 @@
 "tutorials.panelFiltering.intro.desc" = "Filtra por cuenta, categoría, etiqueta o período para análisis detallado.";
 "tutorials.panelFiltering.intro.title" = "Filtra para encontrar";
 "tutorials.panelFiltering.step0.desc" = "Sacale el máximo provecho a los gráficos interactivos de Yala. Casi todos se pueden filtrar por subcategoría, necesidad o etiqueta, entre otros. Jugá con ellos y encontrá lo que más te sirva.";
-"tutorials.panelFiltering.step0.title" = "Toca los gráficos para filtrar";
-"tutorials.panelFiltering.step1.title" = "Revisa la barra de filtros";
+"tutorials.panelFiltering.step0.title" = "Tocá los gráficos para filtrar";
+"tutorials.panelFiltering.step1.title" = "Revisá la barra de filtros";
 "tutorials.panelFiltering.step2.title" = "Filtra en cada vista";
-"tutorials.panelFiltering.step3.title" = "Ve filtros en todas las vistas";
+"tutorials.panelFiltering.step3.title" = "Mirá filtros en todas las vistas";
 "tutorials.panelFiltering.step4.desc" = "En algunas vistas también contarás con una sección de filtros en la parte superior para que filtres a tu gusto o remuevas todos con un solo botón.";
-"tutorials.panelFiltering.step4.title" = "Usa los filtros rápidos";
+"tutorials.panelFiltering.step4.title" = "Usá los filtros rápidos";
 "tutorials.panelFiltering.title" = "Filtros del Panel";
 "tutorials.previous" = "Anterior";
 "tutorials.start" = "Empezar";
@@ -3474,19 +3474,19 @@
 "tutorials.subtitle" = "Aprende a sacarle el máximo provecho a Yala";
 "tutorials.understood" = "Entendido";
 "validation.accountsMustBeDifferent" = "Las cuentas deben ser diferentes";
-"validation.completeFieldsFirst" = "Completa monto, cuenta y categoría primero";
-"validation.enterAmountGreaterThanZero" = "Ingresa un monto mayor a 0";
+"validation.completeFieldsFirst" = "Completá monto, cuenta y categoría primero";
+"validation.enterAmountGreaterThanZero" = "Ingresá un monto mayor a 0";
 "validation.futureDateTitle" = "Fecha futura no permitida";
-"validation.selectAccount" = "Selecciona una cuenta";
-"validation.selectDestinationAccount" = "Selecciona una cuenta destino";
-"validation.selectSourceAccount" = "Selecciona una cuenta origen";
+"validation.selectAccount" = "Seleccioná una cuenta";
+"validation.selectDestinationAccount" = "Seleccioná una cuenta destino";
+"validation.selectSourceAccount" = "Seleccioná una cuenta origen";
 "validation.selectSubcategory" = "Elegí una categoría";
 "voice.analyzing" = "Analizando...";
-"voice.errorMicPermission" = "Permiso de micrófono denegado. Habilítalo en Configuración.";
-"voice.errorNoAmount" = "No se pudo detectar el monto. Intenta de nuevo.";
-"voice.errorNoApiKey" = "No se pudo conectar con el servicio de voz. Intenta más tarde.";
-"voice.errorNoConnection" = "Sin conexión a internet. Necesitas conexión para usar esta función.";
-"voice.errorSaveFailed" = "No se pudo guardar el borrador. Intenta de nuevo.";
+"voice.errorMicPermission" = "Permiso de micrófono denegado. Habilitalo en Configuración.";
+"voice.errorNoAmount" = "No se pudo detectar el monto. Intentá de nuevo.";
+"voice.errorNoApiKey" = "No se pudo conectar con el servicio de voz. Intentá más tarde.";
+"voice.errorNoConnection" = "Sin conexión a internet. Necesitás conexión para usar esta función.";
+"voice.errorSaveFailed" = "No se pudo guardar el borrador. Intentá de nuevo.";
 "voice.example1" = "Gasto de 50 %@ en Starbucks para café";
 "voice.example2" = "Ingreso de 1000 %@ por trabajo freelance";
 "voice.example3" = "Transferencia de 200 %@ a cuenta de ahorros";
@@ -3504,7 +3504,7 @@
 "voice.recorded" = "Grabado";
 "voice.recording" = "Grabando...";
 "voice.saving" = "Guardando...";
-"voice.tapToRecord" = "Toca para grabar";
+"voice.tapToRecord" = "Tocá para grabar";
 "voice.title" = "Nota de Voz";
 "voice.tryImage" = "Usar imagen";
 "voiceLanguage.appLanguage" = "Idioma de la app";
@@ -3524,8 +3524,8 @@
 "weekday.wednesday" = "Miércoles";
 "whatsNew.continue" = "Continuar";
 "whatsNew.subtitle" = "Versión %@";
-"whatsNew.title" = "Mira lo nuevo en Yala";
-"whatsNew.v11.budgetDetail.description" = "Explora cómo se distribuye cada presupuesto por subcategorías.";
+"whatsNew.title" = "Mirá lo nuevo en Yala";
+"whatsNew.v11.budgetDetail.description" = "Explorá cómo se distribuye cada presupuesto por subcategorías.";
 "whatsNew.v11.budgetDetail.title" = "Detalle de presupuestos";
 "whatsNew.v11.exclude.title" = "Modo excluir en filtros";
 "whatsNew.v11.resumen.description" = "Un vistazo rápido a tus finanzas: promedios, tendencias y distribución de gastos.";
@@ -3535,7 +3535,7 @@
 "whatsNew.v12.comparative.description" = "Compara ingresos y gastos entre períodos con tablas dinámicas y filtros avanzados.";
 "whatsNew.v12.comparative.title" = "Reporte comparativo";
 "whatsNew.v12.moreForYou.description" = "Ahora con 4 cuentas gratis y 30 días de prueba.";
-"whatsNew.v12.moreForYou.title" = "Más para ti";
+"whatsNew.v12.moreForYou.title" = "Más para vos";
 "whatsNew.v12.scheduled.description" = "Ahora con montos variables y la opción de omitir ocurrencias.";
 "whatsNew.v12.scheduled.title" = "Pagos planificados";
 "whatsNew.v12.themes.description" = "Personaliza la app con los nuevos temas Minimalista y Translúcido.";
@@ -3546,7 +3546,7 @@
 "widget.calendar" = "Calendario";
 "widget.categories" = "Categorías";
 "widget.categoryAbbr" = "Categ.";
-"widget.chatFab.description" = "Muestra el botón del asistente financiero con IA.";
+"widget.chatFab.description" = "Mostrá el botón del asistente financiero con IA.";
 "widget.chatFab.hint" = "Muestra el botón de Yala IA en las pantallas principales.";
 "widget.chatFab.toggle" = "Yala IA";
 "widget.currenciesToCompare" = "Monedas a comparar";
@@ -3582,7 +3582,7 @@
 "widget.ofTotal" = "del total";
 "widget.recordsWillAppear" = "Cuando tengas registros, aparecerán aquí";
 "widget.resetLayout" = "Restablecer disposición original";
-"widget.selectCurrencies" = "Selecciona hasta 2 monedas para comparar con %@";
+"widget.selectCurrencies" = "Seleccioná hasta 2 monedas para comparar con %@";
 "widget.sizeLabel" = "Tamaño";
 "widget.subcategories" = "Subcategorías";
 "widget.summary" = "Resumen";
@@ -3634,7 +3634,7 @@
 "shortcut.notification.errorTitle" = "No se pudo registrar el pago";
 
 /* Apple Pay automation: failure notification body */
-"shortcut.notification.errorBody" = "No pudimos guardar tu pago de Apple Pay. Abre Yala para registrarlo manualmente.";
+"shortcut.notification.errorBody" = "No pudimos guardar tu pago de Apple Pay. Abrí Yala para registrarlo manualmente.";
 
 /* Card del grupo: otro miembro le debe al usuario actual (perspectiva theyOweMe) */
 "groups.card.theyOweYou" = "%@ te debe";
@@ -3749,7 +3749,7 @@
 "groups.splitLines.splitAction" = "Partir";
 "groups.splitLines.splitYourShare" = "Partir tu parte";
 "groups.splitLines.yourShareTitle" = "Tu parte";
-"groups.splitLines.summaryOwe %@ %@" = "Debes %1$@ a %2$@";
+"groups.splitLines.summaryOwe %@ %@" = "Debés %1$@ a %2$@";
 "groups.splitLines.summaryRaises %@ %@" = "%1$@ sube %2$@";
 
 /* Título sheet división por porcentaje */
@@ -3800,7 +3800,7 @@
 "groups.openingBalance.approvalPromptTitle" = "¿%@ ya tenía cuentas pendientes con el grupo?";
 "groups.openingBalance.approvalPromptBody" = "Si antes de unirse ya debía algo, o le debían, apuntalo para que los saldos cuadren.";
 "groups.openingBalance.approvalPromptAdd" = "Sí, apuntarlo";
-"groups.openingBalance.approvalPromptSkip" = "No, empieza en cero";
+"groups.openingBalance.approvalPromptSkip" = "No, empezá en cero";
 "groups.openingBalance.errorNotAdmin" = "Solo un administrador del grupo puede gestionar los saldos iniciales.";
 "groups.openingBalance.errorSameMember" = "Elegí dos miembros distintos.";
 "groups.openingBalance.replaceTitle" = "Ya hay un saldo inicial entre %1$@ y %2$@";
@@ -3872,12 +3872,12 @@
 /* Face ID protection guide (settings) */
 "settings.faceIDProtection" = "Proteger con Face ID";
 "faceIDGuide.title" = "Protege Yala con Face ID";
-"faceIDGuide.subtitle" = "Usa el bloqueo de iOS para que solo tú entres a la app";
-"faceIDGuide.step1Title" = "Mantén presionado el ícono de Yala";
+"faceIDGuide.subtitle" = "Usá el bloqueo de iOS para que solo vos entres a la app";
+"faceIDGuide.step1Title" = "Mantené presionado el ícono de Yala";
 "faceIDGuide.step1Detail" = "En tu pantalla de inicio";
-"faceIDGuide.step2Title" = "Toca Requerir Face ID";
+"faceIDGuide.step2Title" = "Tocá Requerir Face ID";
 "faceIDGuide.step2Detail" = "En el menú que aparece";
-"faceIDGuide.step3Title" = "Confirma con tu rostro";
+"faceIDGuide.step3Title" = "Confirmá con tu rostro";
 "faceIDGuide.step3Detail" = "Listo, tu app queda protegida";
 
 /* Success screen title after creating a group expense */
@@ -3906,7 +3906,7 @@
 "storage.status.cloudTitle" = "En tu cuenta de Yala";
 "storage.status.cloudBody" = "Tus datos se guardan en tu cuenta de Yala y se sincronizan en todos tus dispositivos.";
 "storage.migrate.title" = "Pasar a tu cuenta de Yala";
-"storage.migrate.body" = "Crea una cuenta con Apple o Google y accede a tus datos desde cualquier dispositivo, incluso sin iCloud.";
+"storage.migrate.body" = "Creá una cuenta con Apple o Google y accedé a tus datos desde cualquier dispositivo, incluso sin iCloud.";
 "storage.migrate.button" = "Pasar a tu cuenta de Yala";
 "storage.migrate.previewButton" = "Ver qué pasaría";
 "storage.migrate.previewResult" = "%1$d registros · %2$d categorías · %3$d cuentas · %4$d presupuestos";
@@ -3925,7 +3925,7 @@
 "storage.progress.resume" = "Retomar";
 "storage.progress.retry" = "Reintentar";
 "storage.relaunch.title" = "Ya casi está — reinicia Yala";
-"storage.relaunch.body" = "Cierra Yala del todo (deslízala fuera del selector de apps) y vuelve a abrirla para terminar.";
+"storage.relaunch.body" = "Cerrá Yala del todo (deslizala fuera del selector de apps) y volvé a abrirla para terminar.";
 "storage.failed.migration" = "No pudimos pasar tus datos a tu cuenta de Yala. Tus datos están a salvo en tu dispositivo; podés reintentar.";
 "storage.failed.reverse" = "No pudimos completar la vuelta a tu iCloud. Tus datos están a salvo; podés reintentar.";
 "storage.confirm.migrateTitle" = "¿Pasar a tu cuenta de Yala?";
@@ -3938,14 +3938,14 @@
 "storage.confirm.revert2Title" = "¿Seguro?";
 "storage.confirm.revert2Body" = "Tus datos volverán a tu iCloud en este dispositivo.";
 "storage.errors.title" = "Algo salió mal";
-"storage.errors.generic" = "Algo no salió bien. Inténtalo de nuevo.";
+"storage.errors.generic" = "Algo no salió bien. Intentalo de nuevo.";
 "storage.errors.adoptOtherAccount" = "Esa no es la cuenta que estabas activando en este dispositivo. Volvé a intentarlo con la misma cuenta.";
 "storage.errors.adoptICloudNotSettled" = "No pudimos empezar a pasar tus datos a tu cuenta de Yala: iCloud sigue trayendo datos a este dispositivo. Volvé a intentarlo en unos minutos.";
-"storage.errors.signIn" = "No pudimos iniciar sesión. Inténtalo de nuevo.";
+"storage.errors.signIn" = "No pudimos iniciar sesión. Intentalo de nuevo.";
 "storage.consent.title" = "Tus datos en tu cuenta de Yala";
 "storage.consent.pointServers" = "Nuestro equipo puede verlos para darte soporte y funciones inteligentes. No usamos cifrado de extremo a extremo.";
 "storage.consent.pointPhotos" = "No se guardan en tu cuenta de Yala ni se ven en otros dispositivos. Si querés conservarlas, guardalas antes de cambiar de dispositivo.";
-"storage.consent.pointAccess" = "Sin depender de iCloud. No hay contraseña de Yala ni recuperación por correo: si pierdes ese acceso, exporta antes tus datos (Ajustes → Exportar registros).";
+"storage.consent.pointAccess" = "Sin depender de iCloud. No hay contraseña de Yala ni recuperación por correo: si perdés ese acceso, exportá antes tus datos (Ajustes → Exportar registros).";
 "storage.consent.footer" = "Podés volver a tu iCloud cuando quieras, sin perder nada.";
 "storage.consent.privacyLink" = "Ver la política de privacidad";
 
@@ -3959,7 +3959,7 @@
 "groups.invite.slow.title" = "Está tardando un poco más de lo normal";
 
 /* Invite onboarding: soft-timeout body, honest copy */
-"groups.invite.slow.body" = "Seguimos conectando con tu grupo en segundo plano. Puedes usar Yala mientras tanto: el grupo aparecerá en la pestaña Compartido apenas esté listo.";
+"groups.invite.slow.body" = "Seguimos conectando con tu grupo en segundo plano. Podés usar Yala mientras tanto: el grupo aparecerá en la pestaña Compartido apenas esté listo.";
 
 /* Invite onboarding: exit CTA from soft-timeout state */
 "groups.invite.slow.continueButton" = "Seguir a la app";
@@ -3968,7 +3968,7 @@
 "groups.invite.error.title" = "No pudimos unirte al grupo";
 
 /* Invite onboarding: join failure body */
-"groups.invite.error.body" = "Revisa tu conexión a internet e inténtalo de nuevo.";
+"groups.invite.error.body" = "Revisá tu conexión a internet e intentalo de nuevo.";
 
 /* Invite onboarding: secondary exit from failure state */
 "groups.invite.error.exitButton" = "Salir por ahora";
@@ -3977,7 +3977,7 @@
 "groups.invite.syncBanner" = "Conectando con tu grupo…";
 
 /* Groups tab banner when join intent TTL expired */
-"groups.invite.expired.banner" = "No pudimos conectar con el grupo. Pídele al admin un enlace nuevo.";
+"groups.invite.expired.banner" = "No pudimos conectar con el grupo. Pedile al admin un enlace nuevo.";
 
 /* Row label in Settings > Security to sign out of the account session */
 "settings.signOut" = "Cerrar sesión";
@@ -4631,7 +4631,7 @@
 "welcome.bornCloud.readyTitle" = "¡Tu cuenta está lista!";
 
 /* Welcome · cuerpo del alta born-cloud sin relanzamiento (R2) */
-"welcome.bornCloud.readyBody" = "Ya puedes empezar. Todo lo que registres se guardará en tu cuenta.";
+"welcome.bornCloud.readyBody" = "Ya podés empezar. Todo lo que registres se guardará en tu cuenta.";
 
 /* Welcome · CTA del alta born-cloud sin relanzamiento (R2) */
 "welcome.bornCloud.readyCta" = "Empezar";
@@ -4677,11 +4677,11 @@
 
 /* C2 · empty state cuando aún no vio el educativo */
 "groups.empty.needsEducational.title" = "¿Cómo funcionan los grupos?";
-"groups.empty.needsEducational.message" = "Te lo contamos en un minuto: qué puedes hacer y dónde se guarda cada gasto.";
+"groups.empty.needsEducational.message" = "Te lo contamos en un minuto: qué podés hacer y dónde se guarda cada gasto.";
 "groups.empty.needsEducational.action" = "Ver cómo funciona";
 
 /* C2 · empty state de quien NUNCA tuvo cuenta (no «vuelve a la tuya») */
-"groups.empty.createAccount.title" = "Crea tu cuenta de Yala";
+"groups.empty.createAccount.title" = "Creá tu cuenta de Yala";
 "groups.empty.createAccount.message" = "Los gastos de un grupo se guardan en tu cuenta, para que todos los vean al día.";
 "groups.empty.createAccount.action" = "Crear mi cuenta";
 
@@ -4698,7 +4698,7 @@
 "welcome.freshStart.failedTitle" = "No pudimos borrar tus datos";
 
 /* Body of the alert shown when the fresh-start wipe throws */
-"welcome.freshStart.failedMessage" = "Tus datos siguen aquí, así que no seguimos adelante. Cierra Yala y vuelve a abrirla; si vuelve a pasar, escríbenos.";
+"welcome.freshStart.failedMessage" = "Tus datos siguen aquí, así que no seguimos adelante. Cerrá Yala y volvé a abrirla; si vuelve a pasar, escribinos.";
 "groups.freshStartPending.title" = "Faltan cambios de tus grupos por subir";
 "groups.freshStartPending.lead" = "No borramos nada: hay cambios de tus grupos que aún no llegaron al servidor (%d) y empezar de cero se los llevaría.";
 "groups.freshStartPending.leadUnknown" = "No borramos nada: hay cambios de tus grupos que aún no llegaron al servidor y empezar de cero se los llevaría.";
@@ -4715,10 +4715,10 @@
 "subscription.restoreEmptyTitle" = "No hay suscripción";
 
 /* Cuerpo del aviso cuando Restaurar no encuentra una suscripción */
-"subscription.restoreEmpty" = "No encontramos Yala Pro en esta cuenta de Apple. Si acabas de comprar, espera un momento e inténtalo de nuevo.";
+"subscription.restoreEmpty" = "No encontramos Yala Pro en esta cuenta de Apple. Si acabás de comprar, esperá un momento e intentalo de nuevo.";
 
 /* Apple confirmó la compra pero el derecho Pro no quedó activo */
-"subscription.purchaseNotActivated" = "El pago se confirmó, pero Yala Pro aún no está activo. Prueba Restaurar compras.";
+"subscription.purchaseNotActivated" = "El pago se confirmó, pero Yala Pro aún no está activo. Probá Restaurar compras.";
 
 /* Periodo mensual detrás del precio, como subscription.perYear (lote 17) */
 "subscription.perMonthUnit" = "/ mes";
@@ -4753,31 +4753,31 @@
 /* Leave group failed for a transient/kill-switch reason: retry later, not the user's fault */
 "groups.errors.leaveUnavailable" = "No pudimos completar tu salida del grupo. Volvé a intentarlo en un momento.";
 /* Groups RPC rejected because the session token expired or is missing */
-"groups.errors.sessionExpired" = "Tu sesión caducó. Vuelve a iniciar sesión e inténtalo de nuevo.";
+"groups.errors.sessionExpired" = "Tu sesión caducó. Volvé a iniciar sesión e intentalo de nuevo.";
 
 /* Botón: el dueño cede el grupo y sale */
 "groups.settings.transferAndLeave" = "Transferir y salir";
 
 /* Hint bajo el botón Transferir y salir */
-"groups.settings.transferAndLeaveHint" = "El grupo sigue activo con sus saldos. Tú dejas de ser miembro.";
+"groups.settings.transferAndLeaveHint" = "El grupo sigue activo con sus saldos. Vos dejás de ser miembro.";
 
 /* Confirmación con el nombre de quien hereda el grupo */
-"groups.settings.transferAndLeaveConfirm" = "%@ pasa a quedarse al frente del grupo y tú sales. Los saldos pendientes siguen como están.";
+"groups.settings.transferAndLeaveConfirm" = "%@ pasa a quedarse al frente del grupo y vos salís. Los saldos pendientes siguen como están.";
 
 /* Confirmación cuando no se pudo resolver el nombre de quien hereda */
-"groups.settings.transferAndLeaveConfirmUnknownHeir" = "El grupo pasa a otra persona y tú sales. Los saldos pendientes siguen como están.";
+"groups.settings.transferAndLeaveConfirmUnknownHeir" = "El grupo pasa a otra persona y vos salís. Los saldos pendientes siguen como están.";
 
 /* Hint del borrado bloqueado cuando SÍ se puede transferir */
-"groups.settings.deleteGroupDisabledHintTransfer" = "Hay saldos pendientes en el grupo. Si quieres irte, transfiérelo y sal.";
+"groups.settings.deleteGroupDisabledHintTransfer" = "Hay saldos pendientes en el grupo. Si querés irte, transfiérelo y sal.";
 
 /* El último miembro elegible salió durante la confirmación */
 "groups.errors.transferNoHeir" = "Ya no queda nadie a quien pasarle el grupo.";
 
 /* Aviso al transferir cuando el usuario tiene saldo propio */
-"groups.settings.transferAndLeaveDebtWarning" = "Ojo: sales con un saldo pendiente. La otra parte seguirá viendo esa deuda.";
+"groups.settings.transferAndLeaveDebtWarning" = "Ojo: salís con un saldo pendiente. La otra parte seguirá viendo esa deuda.";
 
 /* Variante del rechazo por ser dueño cuando SÍ hay a quién transferir */
-"groups.errors.ownerCannotLeaveCanTransfer" = "Este grupo es tuyo, así que no puedes salir sin más: alguien tiene que quedarse al frente. Puedes transferirlo y salir.";
+"groups.errors.ownerCannotLeaveCanTransfer" = "Este grupo es tuyo, así que no podés salir sin más: alguien tiene que quedarse al frente. Podés transferirlo y salir.";
 
 /* Título del aviso al tocar la tarjeta de un grupo en el que sigo pendiente de aprobación */
 "groups.card.pendingNotice.title" = "Esperando aprobación";
@@ -4927,7 +4927,7 @@
 "prestamos.aviso.titulo" = "%@: hoy era la fecha acordada";
 "prestamos.aviso.cuerpo" = "Te debe %1$@ de los %2$@ del %3$@.";
 "prestamos.bandeja.titulo" = "%1$@ te debe %2$@";
-"prestamos.bandeja.cuerpo" = "Hoy era la fecha acordada. Solo te avisamos a ti.";
+"prestamos.bandeja.cuerpo" = "Hoy era la fecha acordada. Solo te avisamos a vos.";
 "prestamos.imagen.titulo" = "%1$@ te prestó %2$@";
 "prestamos.imagen.faltan" = "Faltan %@";
 "prestamos.imagen.abonaste" = "Abonaste %1$@ el %2$@";
@@ -4948,7 +4948,7 @@
 "groups.budget.alertBody100" = "El grupo llegó a su presupuesto.";
 
 /* G14: el texto tecleado no era un importe valido */
-"groups.budget.invalidAmount" = "Escribe un importe mayor que cero.";
+"groups.budget.invalidAmount" = "Escribí un importe mayor que cero.";
 
 /* G14: confirmacion de quitar el presupuesto */
 "groups.budget.removeConfirm" = "¿Quitar el presupuesto del grupo? Dejará de verse para todos.";
@@ -4992,7 +4992,7 @@
 "account.currencyChange.ratesUnavailableTitle" = "No se pudo convertir";
 
 /* Body of the rates-unavailable alert */
-"account.currencyChange.ratesUnavailableMessage" = "Faltan tipos de cambio de algunas fechas de esta cuenta. No se cambió nada: revisa tu conexión e inténtalo otra vez.";
+"account.currencyChange.ratesUnavailableMessage" = "Faltan tipos de cambio de algunas fechas de esta cuenta. No se cambió nada: revisá tu conexión e intentalo otra vez.";
 
 /* Bloque [I]: bloqueo al asociar una cuenta que ya lleva finanzas personales */
 "groups.accountIsComplete.title" = "Esa cuenta ya tiene Yala completo";
@@ -5004,7 +5004,7 @@
 "groups.accountIsComplete.useAnotherAccount" = "Usar otra cuenta";
 
 /* Bloque [I]: la otra salida del ADR */
-"groups.accountIsComplete.settingsHint" = "¿Quieres que esa cuenta lleve tus finanzas? Se decide en Ajustes, en «Dónde viven tus datos».";
+"groups.accountIsComplete.settingsHint" = "¿Querés que esa cuenta lleve tus finanzas? Se decide en Ajustes, en «Dónde viven tus datos».";
 
 /* Private branch iCloud gate: spinner while probing CloudKit */
 "welcome.privateICloud.checking" = "Revisando qué hay en tu iCloud…";
@@ -5013,10 +5013,10 @@
 "welcome.privateICloud.wiping" = "Borrando lo que había en iCloud…";
 
 /* Private branch iCloud gate: title when previous data is found in iCloud */
-"welcome.privateICloud.foundTitle" = "Ya tienes datos en tu iCloud";
+"welcome.privateICloud.foundTitle" = "Ya tenés datos en tu iCloud";
 
 /* Private branch iCloud gate: body explaining the two ways out */
-"welcome.privateICloud.foundBody" = "Los guardaste con esta misma cuenta de Apple. Puedes traerlos de vuelta, o empezar de cero — pero empezar de cero los borra también de iCloud, no solo de este dispositivo, y eso no se puede deshacer.";
+"welcome.privateICloud.foundBody" = "Los guardaste con esta misma cuenta de Apple. Podés traerlos de vuelta, o empezar de cero — pero empezar de cero los borra también de iCloud, no solo de este dispositivo, y eso no se puede deshacer.";
 
 /* Private branch iCloud gate: 'since <month year>' fragment in the counts line */
 "welcome.privateICloud.foundSince" = "desde %@";
@@ -5040,7 +5040,7 @@
 "welcome.privateICloud.wipeFailedTitle" = "No pudimos borrar todo";
 
 /* Private branch iCloud gate: body when deleting failed */
-"welcome.privateICloud.wipeFailedBody" = "Tus datos siguen en iCloud, intactos. Revisa tu conexión y vuelve a intentarlo.";
+"welcome.privateICloud.wipeFailedBody" = "Tus datos siguen en iCloud, intactos. Revisá tu conexión y volvé a intentarlo.";
 
 /* Private branch iCloud gate: title when the device has no iCloud account */
 "welcome.privateICloud.noAccountTitle" = "No pudimos revisar tu iCloud";
@@ -5055,7 +5055,7 @@
 "welcome.privateICloud.errorTitle" = "No pudimos conectarnos a iCloud";
 
 /* Private branch iCloud gate: body when the CloudKit probe failed */
-"welcome.privateICloud.errorBody" = "Puede ser la conexión. Inténtalo otra vez antes de seguir — así no te aparecen datos viejos sin avisarte.";
+"welcome.privateICloud.errorBody" = "Puede ser la conexión. Intentalo otra vez antes de seguir — así no te aparecen datos viejos sin avisarte.";
 
 /* Private branch iCloud gate: title when the iCloud check took too long (not a connection error) */
 "welcome.privateICloud.stalledTitle" = "iCloud tardó demasiado en responder";
@@ -5070,10 +5070,10 @@
 "welcome.privateICloud.lateTitle" = "Encontramos datos tuyos en iCloud";
 
 /* Late mirror notice: body with the counts of the previous corpus */
-"welcome.privateICloud.lateBody" = "Al activar iCloud aparecieron datos que guardaste antes con esta cuenta de Apple: %@. Se van a mezclar con lo que tienes ahora. Puedes dejarlo así, o empezar de cero y borrarlos de iCloud.";
+"welcome.privateICloud.lateBody" = "Al activar iCloud aparecieron datos que guardaste antes con esta cuenta de Apple: %@. Se van a mezclar con lo que tenés ahora. Podés dejarlo así, o empezar de cero y borrarlos de iCloud.";
 
 /* Late mirror notice: safe button, both corpora coexist */
-"welcome.privateICloud.lateKeep" = "Déjalo así";
+"welcome.privateICloud.lateKeep" = "Dejalo así";
 
 /* Private branch iCloud gate: counts line fragment for user categories */
 
@@ -5112,7 +5112,7 @@
 "welcome.groups.neutralNoBackupTitle" = "No encontramos una copia en iCloud";
 
 /* Vuelta al neutro sin copia: cuerpo del segundo gesto */
-"welcome.groups.neutralNoBackupBody" = "Para empezar tu grupo, este dispositivo tiene que quedar en blanco. Lo que hay guardado aquí no está en iCloud, así que si continúas se pierde.";
+"welcome.groups.neutralNoBackupBody" = "Para empezar tu grupo, este dispositivo tiene que quedar en blanco. Lo que hay guardado aquí no está en iCloud, así que si continuás se pierde.";
 
 /* Vuelta al neutro sin copia: boton destructivo del segundo gesto */
 "welcome.groups.neutralNoBackupCta" = "Continuar y borrar";
@@ -5121,10 +5121,10 @@
 "welcome.groups.neutralStalledTitle" = "Aún faltan cambios por subir a iCloud";
 
 /* Vuelta al neutro: cuantos cambios quedan sin subir (%d = numero) */
-"welcome.groups.neutralStalledBody" = "Cambios de este dispositivo que aún no llegaron a iCloud: %d. Si continúas ahora, se perderán.";
+"welcome.groups.neutralStalledBody" = "Cambios de este dispositivo que aún no llegaron a iCloud: %d. Si continuás ahora, se perderán.";
 
 /* Vuelta al neutro: la espera se agoto sin poder contar */
-"welcome.groups.neutralStalledBodyUnknown" = "No pudimos confirmar que tus últimos cambios llegaron a iCloud. Si continúas ahora, podrían perderse.";
+"welcome.groups.neutralStalledBodyUnknown" = "No pudimos confirmar que tus últimos cambios llegaron a iCloud. Si continuás ahora, podrían perderse.";
 
 /* Vuelta al neutro: salida de emergencia tras la espera agotada */
 "welcome.groups.neutralStalledContinue" = "Continuar igualmente";
@@ -5136,13 +5136,13 @@
 "welcome.groups.neutralBlockedTitle" = "Faltan cambios de tus grupos por subir";
 
 /* Vuelta al neutro bloqueada: como desbloquearlo */
-"welcome.groups.neutralBlockedBody" = "Este dispositivo tiene cambios de un grupo que todavía no llegaron al servidor. Vuelve a entrar con esa cuenta para que suban y después podrás empezar tu grupo aquí.";
+"welcome.groups.neutralBlockedBody" = "Este dispositivo tiene cambios de un grupo que todavía no llegaron al servidor. Volvé a entrar con esa cuenta para que suban y después podrás empezar tu grupo aquí.";
 
 /* Vuelta al neutro imposible en esta celda: titulo */
 "welcome.groups.neutralUnavailableTitle" = "Ahora mismo no podemos preparar este dispositivo";
 
 /* Vuelta al neutro imposible en esta celda: cuerpo */
-"welcome.groups.neutralUnavailableBody" = "Este dispositivo tiene una sesión abierta que hay que cerrar desde Ajustes antes de empezar un grupo aquí. Vuelve atrás: no se ha tocado nada.";
+"welcome.groups.neutralUnavailableBody" = "Este dispositivo tiene una sesión abierta que hay que cerrar desde Ajustes antes de empezar un grupo aquí. Volvé atrás: no se ha tocado nada.";
 
 /* Vuelta al neutro parada: el paso de los datos entre iCloud y la nube no está en reposo */
 "welcome.groups.neutralMigrationBody" = "Todavía no podemos confirmar que el paso de tus datos entre tu iCloud y tu cuenta de Yala haya terminado, y preparar este dispositivo ahora podría borrar lo que falta por subir. Volvé atrás: no se tocó nada.";
@@ -5160,7 +5160,7 @@
 "storage.groups.associatedUnnamedBody" = "Tus grupos usan una cuenta de Yala.";
 
 /* Cuerpo en un segundo dispositivo, sin nombre de cuenta */
-"storage.groups.needsSignInUnnamedBody" = "Tus grupos están en tu cuenta de Yala. Entra para verlos en este dispositivo.";
+"storage.groups.needsSignInUnnamedBody" = "Tus grupos están en tu cuenta de Yala. Entrá para verlos en este dispositivo.";
 
 /* Botón para entrar con la cuenta de grupos ya asociada */
 "storage.groups.signInButton" = "Entrar con esa cuenta";
@@ -5190,22 +5190,22 @@
 "storage.groups.associatedBody" = "Tus grupos usan %@.";
 
 /* Cuerpo en un segundo dispositivo, con el nombre de la cuenta */
-"storage.groups.needsSignInBody" = "Tus grupos están en %@. Entra para verlos en este dispositivo.";
+"storage.groups.needsSignInBody" = "Tus grupos están en %@. Entrá para verlos en este dispositivo.";
 
 /* Mensaje de la confirmación de desasociar */
-"storage.groups.detachBody" = "Tus grupos salen de este dispositivo y siguen en tu cuenta: si la vuelves a asociar, estarán ahí. Los apuntes de lo que te deben o debes desaparecen en los dos casos; lo que eliges es qué pasa con los gastos que pagaste tú.";
+"storage.groups.detachBody" = "Tus grupos salen de este dispositivo y siguen en tu cuenta: si la volvés a asociar, estarán ahí. Los apuntes de lo que te deben o debés desaparecen en los dos casos; lo que elegís es qué pasa con los gastos que pagaste vos.";
 
 /* Título del aviso cuando el desasociar se bloquea */
 "storage.groups.detachBlockedTitle" = "No pudimos soltar la cuenta";
 
 /* Aviso: bloqueo temporal al desasociar */
-"storage.groups.detachBlockedTransient" = "Quedan cambios de tus grupos sin subir. Inténtalo de nuevo en un momento.";
+"storage.groups.detachBlockedTransient" = "Quedan cambios de tus grupos sin subir. Intentalo de nuevo en un momento.";
 
 /* Aviso: bloqueo permanente al desasociar */
-"storage.groups.detachBlockedPermanent" = "Quedan cambios de tus grupos sin subir y no pudimos conectar. Revisa tu conexión y vuelve a intentarlo.";
+"storage.groups.detachBlockedPermanent" = "Quedan cambios de tus grupos sin subir y no pudimos conectar. Revisá tu conexión y volvé a intentarlo.";
 
 /* Aviso: sesión caducada al desasociar */
-"storage.groups.detachBlockedSession" = "Tu sesión de grupos caducó. Entra otra vez y vuelve a intentarlo.";
+"storage.groups.detachBlockedSession" = "Tu sesión de grupos caducó. Entrá otra vez y volvé a intentarlo.";
 "storage.groups.detachBlockedSessionAndCaptureUnfinished" = "Tu sesión de grupos caducó y algunos de los últimos cambios de tus grupos no se pudieron preparar para subirlos. No se pierden. Entrá otra vez, cerrá y volvé a abrir Yala (si sigue pasando, actualizala) y volvé a intentarlo.";
 "storage.groups.detachBlockedAttestAndCaptureUnfinished" = "Este dispositivo no puede enviar cambios a tus grupos desde hace un día, y algunos de los últimos no se pudieron preparar para subirlos. No se pierden. Para que se preparen, cerrá y volvé a abrir Yala (si sigue pasando, actualizala).";
 "storage.groups.detachBlockedOtherAccountAndCaptureUnfinished" = "Hay cambios de grupos que se anotaron en este dispositivo con otra cuenta, y solo se pueden subir con ella. Además, algunos cambios de grupos no se pudieron preparar para subirlos. No se pierden. Cerrá y volvé a abrir Yala (si sigue pasando, actualizala) y volvé a intentarlo; los de esa cuenta solo suben si entrás con ella.";
@@ -5226,10 +5226,10 @@
 "storage.groups.detachPurgeFailedTitle" = "No pudimos soltar la cuenta";
 
 /* Aviso: cuerpo del fallo del borrado al desasociar */
-"storage.groups.detachPurgeFailedBody" = "Tus grupos siguen en este dispositivo y la cuenta no se soltó. Lo que elegiste para los registros del Panel ya se aplicó, y cerramos la sesión de esa cuenta. Vuelve a intentarlo para terminar.";
+"storage.groups.detachPurgeFailedBody" = "Tus grupos siguen en este dispositivo y la cuenta no se soltó. Lo que elegiste para los registros del Panel ya se aplicó, y cerramos la sesión de esa cuenta. Volvé a intentarlo para terminar.";
 
 /* Aviso: el desasociar abortó porque no se pudo leer el puente */
-"storage.groups.detachBlockedBridge" = "No pudimos revisar los registros de tus grupos en este dispositivo. No se soltó nada. Vuelve a intentarlo.";
+"storage.groups.detachBlockedBridge" = "No pudimos revisar los registros de tus grupos en este dispositivo. No se soltó nada. Volvé a intentarlo.";
 "storage.groups.detachBlockedSessionNotClosed" = "No pudimos cerrar la sesión de tu cuenta de grupos en este dispositivo. No se soltó nada. Volvé a intentarlo.";
 
 /* Botón cuando quedó un desasociar a medias */
@@ -5239,7 +5239,7 @@
 "storage.groups.detachPendingBody" = "Quedó a medias: tus grupos siguen en este dispositivo y la sesión de esa cuenta ya está cerrada.";
 
 /* Aviso: el desasociar no puede correr con otro cierre de sesión en curso */
-"storage.groups.detachBusy" = "Estás cerrando sesión en este momento. Termina eso primero y vuelve a intentarlo.";
+"storage.groups.detachBusy" = "Estás cerrando sesión en este momento. Terminá eso primero y volvé a intentarlo.";
 
 /* Blocked sign-out/detach when the groups channel kill-switch is on (403 yala_groups_disabled): the channel is paused on purpose, nothing is lost */
 "groups.errors.channelPaused" = "Es algo de nuestro lado: los grupos están en pausa. Tus cambios siguen en este dispositivo y no se pierden; volvé a intentarlo en un rato.";
@@ -5499,13 +5499,13 @@
 "welcome.privateICloud.leftHalfwayTitle" = "El borrado quedó a medias";
 
 /* Body: iCloud already deleted, phone not; the person chooses to finish or keep */
-"welcome.privateICloud.leftHalfwayBody" = "Ya borramos lo que había en iCloud, pero no pudimos terminar en este dispositivo: aquí puede quedar todo o parte de lo que tenías. Puedes quedarte con lo que haya, o terminar de borrarlo y empezar de cero.";
+"welcome.privateICloud.leftHalfwayBody" = "Ya borramos lo que había en iCloud, pero no pudimos terminar en este dispositivo: aquí puede quedar todo o parte de lo que tenías. Podés quedarte con lo que haya, o terminar de borrarlo y empezar de cero.";
 
 /* Button: finish the deletion that was left halfway */
 "welcome.privateICloud.leftHalfwayFinish" = "Terminar de borrar";
 
 /* Confirm body before finishing a deletion that was left halfway */
-"welcome.privateICloud.leftHalfwayConfirmBody" = "Se borra lo que queda en este dispositivo, también lo que hayas creado desde entonces, y vuelves a empezar. No queda copia.";
+"welcome.privateICloud.leftHalfwayConfirmBody" = "Se borra lo que queda en este dispositivo, también lo que hayas creado desde entonces, y volvés a empezar. No queda copia.";
 
 /* Cierre de sesión bloqueado: quedan cambios de grupos de otra cuenta, sin salida que los pierda */
 "groups.errors.groupsChangesFromAnotherAccount" = "Hay cambios de grupos que se anotaron en este dispositivo con otra cuenta, y solo se pueden subir con ella. No se pierden: siguen guardados acá hasta que entres con esa cuenta.";
@@ -5678,10 +5678,10 @@
 "chat.draft.addTag" = "Etiqueta";
 
 /* Example shown while dictating to Yala AI */
-"chat.voice.hint" = "Prueba: «Gasté 25 en el almuerzo con la tarjeta»";
+"chat.voice.hint" = "Probá: «Gasté 25 en el almuerzo con la tarjeta»";
 
 /* Shown while the dictation is transcribed */
-"chat.voice.transcribingHint" = "Revisa tu texto antes de enviarlo.";
+"chat.voice.transcribingHint" = "Revisá tu texto antes de enviarlo.";
 
 /* Recorded duration while transcribing, e.g. 0:07 recorded */
 "chat.voice.recorded" = "%@ grabados";
@@ -5796,7 +5796,7 @@
 "image.entry.failure.trialUsedUp.title" = "Ya usaste tus fotos de prueba";
 "image.entry.failure.trialUsedUp.message" = "Con Yala Pro registrás tus recibos por foto sin límite.";
 /* Current user's name, no parentheses */
-"groups.member.youName" = "Tú";
+"groups.member.youName" = "Vos";
 
 /* Header: how much each person puts in a group expense */
 "groups.expense.breakdownTitle" = "Reparto";
@@ -5930,16 +5930,16 @@
 "budgets.days.remaining.one" = "1 día restante";
 
 /* Insights/Trends AI card: the analysis failed because the device is offline */
-"insights.aiError.offline" = "Necesitas conexión para generar el análisis con IA.";
+"insights.aiError.offline" = "Necesitás conexión para generar el análisis con IA.";
 
 /* Insights/Trends AI card: the daily AI quota is used up (gateway 429 yala_quota_daily) */
-"insights.aiError.dailyLimit" = "Agotaste tu cupo de análisis con IA de hoy. Vuelve mañana.";
+"insights.aiError.dailyLimit" = "Agotaste tu cupo de análisis con IA de hoy. Volvé mañana.";
 
 /* Insights/Trends AI card: too many requests in a short time (burst limit) */
-"insights.aiError.tooManyRequests" = "Pediste varios análisis seguidos. Espera un momento e intenta de nuevo.";
+"insights.aiError.tooManyRequests" = "Pediste varios análisis seguidos. Esperá un momento e intentá de nuevo.";
 
 /* Insights/Trends AI card: the server could not confirm the Pro subscription (gateway 403 yala_pro_required) */
-"insights.aiError.proRequired" = "No pudimos confirmar tu Yala Pro. Intenta de nuevo en un momento.";
+"insights.aiError.proRequired" = "No pudimos confirmar tu Yala Pro. Intentá de nuevo en un momento.";
 
 /* Resumen con IA escrito con cifras viejas: la hora y «Actualizar» (opción B, 2026-11-17) */
 "insights.aiStale.writtenAt" = "Escrito con tus datos de las %@";
@@ -6105,14 +6105,14 @@
 "storage.revert.prior.merge" = "Sumarlos a mis datos";
 "storage.revert.prior.discard" = "Empezar sin ellos";
 "storage.revert.prior.checkFailedTitle" = "No pudimos revisar tu iCloud";
-"storage.revert.prior.checkFailedBody" = "Antes de volver miramos si tu iCloud ya tiene datos de Yala, para no mezclarlos sin avisarte. Puede ser la conexión: inténtalo otra vez.";
+"storage.revert.prior.checkFailedBody" = "Antes de volver miramos si tu iCloud ya tiene datos de Yala, para no mezclarlos sin avisarte. Puede ser la conexión: intentalo otra vez.";
 "storage.revert.prior.stalledTitle" = "iCloud tardó demasiado en responder";
 "storage.revert.prior.stalledBody" = "Antes de volver miramos si tu iCloud ya tiene datos de Yala, para no mezclarlos sin avisarte. La revisión no avanzó: volvé a intentarlo.";
 "storage.revert.prior.wipeFailed" = "No pudimos terminar de borrar los datos de antes de tu iCloud, así que no empezamos la vuelta: seguís en tu cuenta de Yala. Revisá tu conexión y volvé a intentarlo.";
 "storage.revert.prior.wipeStopped" = "No pudimos terminar de borrar los datos de antes de tu iCloud, así que no empezamos la vuelta: seguís en tu cuenta de Yala. Lo que ya se borró queda borrado: volvé a intentarlo y seguiremos con lo que falta.";
 "storage.revert.prior.wiping" = "Borrando los datos de antes… %d hasta ahora";
-"storage.revert.prior.noAccountTitle" = "Abre iCloud en este dispositivo";
-"storage.revert.prior.noAccountBody" = "Antes de volver miramos qué hay en tu iCloud, y este dispositivo no tiene iCloud abierto. Ábrelo en Ajustes y vuelve a intentarlo.";
+"storage.revert.prior.noAccountTitle" = "Abrí iCloud en este dispositivo";
+"storage.revert.prior.noAccountBody" = "Antes de volver miramos qué hay en tu iCloud, y este dispositivo no tiene iCloud abierto. Abrilo en Ajustes y volvé a intentarlo.";
 "storage.revert.sheet.title" = "Volver a tu iCloud";
 "storage.revert.sheet.dataTitle" = "Tus datos";
 "storage.revert.sheet.dataDetail" = "Bajan a este dispositivo y suben a tu iCloud.";
@@ -6222,7 +6222,7 @@
 "panel.widgetInfo.yourData.cashFlow" = "En este período entró %1$@ y salió %2$@.";
 
 /* Widget help, spending breakdown: where the user spends most. %1$@ = category, %2$@ = amount */
-"panel.widgetInfo.yourData.topSpending" = "Donde más gastas: %1$@, con %2$@.";
+"panel.widgetInfo.yourData.topSpending" = "Donde más gastás: %1$@, con %2$@.";
 
 /* Widget help, tags: tag with most spending. %1$@ = tag, %2$@ = amount */
 "panel.widgetInfo.yourData.topTag" = "La etiqueta con más gasto: %1$@, con %2$@.";
@@ -6234,7 +6234,7 @@
 "panel.widgetInfo.yourData.scheduledNext" = "Próximo pago: %1$@, el %2$@.";
 
 /* Widget help, weekday chart: the day with the highest average spending. %@ = weekday name */
-"panel.widgetInfo.yourData.weekday" = "El día que más gastas en promedio: %@.";
+"panel.widgetInfo.yourData.weekday" = "El día que más gastás en promedio: %@.";
 
 /* Panel notices pager: which notice of how many. %1$d = position, %2$d = total */
 "panel.notices.position" = "Aviso %1$d de %2$d";
@@ -6264,7 +6264,7 @@
 "panel.health.part.activity" = "Cuántos días seguidos pasás sin registrar, hasta hoy. Hasta 3 está bien.";
 
 /* Health breakdown: what the commitments part measures */
-"panel.health.part.bills" = "Si tu saldo cubre los pagos que vienen, y cuánto de lo que ganas se va en ellos.";
+"panel.health.part.bills" = "Si tu saldo cubre los pagos que vienen, y cuánto de lo que ganás se va en ellos.";
 
 /* Health breakdown: a part without data, so it does not count */
 "panel.health.part.notCounting" = "Aún no cuenta";
@@ -6385,7 +6385,7 @@
 "storage.consent.lead" = "Antes de seguir, tres cosas que conviene saber:";
 "storage.consent.serversTitle" = "Tus datos viven en los servidores de Yala";
 "storage.consent.photosTitle" = "Las fotos de tus recibos se quedan en este dispositivo";
-"storage.consent.accessTitle" = "Entras con Apple o Google, desde cualquier dispositivo";
+"storage.consent.accessTitle" = "Entrás con Apple o Google, desde cualquier dispositivo";
 "storage.consent.acceptEnter" = "Entendido, entrar a mi cuenta";
 "storage.consent.acceptCreate" = "Entendido, crear mi cuenta";
 "storage.consent.acceptMove" = "Entendido, pasar mis datos a mi cuenta de Yala";
@@ -6437,7 +6437,7 @@
 "category.move.confirmMessage" = "Todo lo de «%1$@» pasa a %2$@: %3$@, sus pagos planificados y favoritos, y los presupuestos que la contaban pasan a contar %2$@. Después se elimina la categoría. No se puede deshacer.";
 "category.move.confirmAction" = "Mover y eliminar";
 "category.move.failed" = "No pudimos terminar de mover los registros. Volvé a intentarlo.";
-"need.explainer" = "Sirve para ver en Estadísticas cuánto gastas en lo esencial y cuánto en gustos.";
+"need.explainer" = "Sirve para ver en Estadísticas cuánto gastás en lo esencial y cuánto en gustos.";
 "tag.deleteConfirm.messageNone" = "Ningún registro la lleva. No se puede deshacer.";
 "favorites.createAction" = "Crear favorito";
 "favorites.delete" = "Eliminar favorito";
@@ -6500,7 +6500,7 @@
 "records.l8.yourShare" = "Tu parte";
 "records.l8.owedToYou" = "Te deben";
 "records.l8.duplicateTitle" = "Duplicar registro";
-"records.l8.duplicateReady" = "Copia lista, con fecha de hoy. Revisá y guardá.";
+"records.l8.duplicateReady" = "Copiá lista, con fecha de hoy. Revisá y guardá.";
 "records.l8.changeSubcategoryTitle" = "Cambiar categoría";
 "records.l8.current" = "Actual";
 "records.l8.changedTo" = "Ahora es %@";
@@ -6734,32 +6734,32 @@
 
 /* Auditoría UX 2.2 · lotes 12 y 13 (Grupos) */
 "groups.l12.steps.title" = "Tu primer grupo, en tres pasos";
-"groups.l12.steps.account" = "Crea tu cuenta de Yala";
-"groups.l12.steps.consent" = "Acepta cómo se guardan tus grupos";
-"groups.l12.steps.create" = "Ponle nombre al grupo e invita";
-"groups.l12.steps.tellMe" = "Toca aquí y te lo contamos";
+"groups.l12.steps.account" = "Creá tu cuenta de Yala";
+"groups.l12.steps.consent" = "Aceptá cómo se guardan tus grupos";
+"groups.l12.steps.create" = "Ponele nombre al grupo e invitá";
+"groups.l12.steps.tellMe" = "Tocá aquí y te lo contamos";
 "groups.l12.steps.footnote" = "Te lleva un minuto. Tus finanzas personales no se mueven de donde están.";
 "groups.l12.steps.a11yDone" = "Hecho: %@";
 "groups.l12.steps.a11yCurrent" = "Ahora: %@";
 "groups.l12.steps.a11yNext" = "Después: %@";
 "groups.l12.created.title" = "«%@» está listo";
-"groups.l12.created.message" = "Ahora invita a quienes comparten los gastos contigo. Les llega un enlace y entran con un toque.";
+"groups.l12.created.message" = "Ahora invita a quienes comparten los gastos con vos. Les llega un enlace y entran con un toque.";
 "groups.l12.created.invite" = "Invitar por WhatsApp u otra app";
 "groups.l12.created.later" = "Más tarde";
 "groups.l12.invite.title" = "¿Falta alguien?";
-"groups.l12.invite.message" = "Mándale un enlace: entra con un toque. Solo a gente de confianza.";
+"groups.l12.invite.message" = "Mandale un enlace: entra con un toque. Solo a gente de confianza.";
 "groups.l12.invite.share" = "Compartir enlace";
 "groups.l13.summary.owedToMe" = "En este grupo te deben";
-"groups.l13.summary.iOwe" = "En este grupo debes";
+"groups.l13.summary.iOwe" = "En este grupo debés";
 "groups.l13.summary.settled" = "Estás a mano en este grupo";
-"groups.l13.summary.owedToMeDetail" = "Tú no le debes nada a nadie.";
+"groups.l13.summary.owedToMeDetail" = "Vos no le debés nada a nadie.";
 "groups.l13.summary.iOweDetail" = "Nadie te debe nada.";
-"groups.l13.summary.alsoOwe" = "Y tú debes %@.";
-"groups.l13.summary.settledDetail" = "Nadie te debe y tú no debes nada.";
+"groups.l13.summary.alsoOwe" = "Y vos debés %@.";
+"groups.l13.summary.settledDetail" = "Nadie te debe y vos no debés nada.";
 "groups.hero.allOwedToMe" = "En tus grupos te deben";
 "groups.hero.allIOwe" = "En tus grupos debés";
 "groups.l13.settleUp.title" = "Para quedar a mano";
-"groups.l13.you" = "Tú";
+"groups.l13.you" = "Vos";
 "groups.l13.settle" = "Saldar";
 "groups.l13.debtA11y" = "%1$@ paga a %2$@: %3$@";
 "groups.l13.pending.title" = "%1$@ dice que te pagó %2$@";
@@ -6771,19 +6771,19 @@
 "groups.l13.pending.waitingFor" = "Falta que %@ lo confirme";
 "groups.l13.success.owedTitle" = "Te deben %@";
 "groups.l13.success.owedEach" = "%1$@, %2$@ cada uno";
-"groups.l13.success.iOweTitle" = "Debes %@";
-"groups.l13.success.iOweTo" = "Se lo debes a %@";
+"groups.l13.success.iOweTitle" = "Debés %@";
+"groups.l13.success.iOweTo" = "Se lo debés a %@";
 "groups.l13.success.settledTitle" = "Nada pendiente por este gasto";
 "groups.l13.success.accountTitle" = "−%1$@ en %2$@";
-"groups.l13.success.accountDetail" = "Lo apuntamos en tus finanzas porque lo pagaste tú.";
+"groups.l13.success.accountDetail" = "Lo apuntamos en tus finanzas porque lo pagaste vos.";
 "groups.l13.success.inboxTitle" = "Te espera en la Bandeja";
-"groups.l13.success.inboxDetail" = "Elige de qué cuenta salieron %@ y lo apuntamos en tus finanzas.";
+"groups.l13.success.inboxDetail" = "Elegí de qué cuenta salieron %@ y lo apuntamos en tus finanzas.";
 "groups.l13.success.shareTitle" = "Tu parte, %@, en tus finanzas";
 "groups.l13.success.shareDetail" = "La apuntamos como gasto de grupo, sin tocar tus cuentas.";
-"groups.l13.youPayTo" = "Tú pagas a";
-"groups.l13.debtA11yMe" = "Pagas a %1$@: %2$@";
-"groups.n23l06.summaryBoth" = "Te deben %1$@ y tú debes %2$@.";
-"groups.n23l06.summaryEvenCaption" = "En este grupo te deben lo mismo que debes";
+"groups.l13.youPayTo" = "Vos pagás a";
+"groups.l13.debtA11yMe" = "Pagás a %1$@: %2$@";
+"groups.n23l06.summaryBoth" = "Te deben %1$@ y vos debés %2$@.";
+"groups.n23l06.summaryEvenCaption" = "En este grupo te deben lo mismo que debés";
 "groups.n23l06.paysYou" = "te paga";
 "groups.n23l06.debtA11yToMe" = "%1$@ te paga: %2$@";
 "groups.n23l06.expenseAmountA11y" = "Importe del gasto";
@@ -6899,7 +6899,7 @@
 "account.lines.archiveTitle" = "¿Archivar también sus líneas?";
 
 /* Message of the alert shown when archiving a card with lines; %@ = card name */
-"account.lines.archiveMessage %@" = "«%@» tiene líneas en otras divisas. Si no las archivás, se van a ver como cuentas sueltas.";
+"account.lines.archiveMessage %@" = "«%@» tiene líneas en otras divisas. Si no las archivás, se van a ver como cuentas soltás.";
 
 /* Alert button: archive the card and its lines */
 "account.lines.archiveAll" = "Archivar también las líneas";
@@ -6915,10 +6915,10 @@
 "export.column.card.description" = "La tarjeta, si la cuenta es parte de una con varias monedas.";
 /* Siri: preguntas sin abrir la app y abrir una cuenta (iOS 27, docs/siri-ios-27-2026-10.md) */
 "shortcut.spending.title" = "Consultar gastos";
-"shortcut.spending.description" = "Te dice cuánto llevas gastado en un período, sin abrir Yala";
+"shortcut.spending.description" = "Te dice cuánto llevás gastado en un período, sin abrir Yala";
 "shortcut.spending.shortTitle" = "Cuánto gasté";
 "shortcut.balance.title" = "Consultar saldo";
-"shortcut.balance.description" = "Te dice cuánto tienes en total o en una cuenta, sin abrir Yala";
+"shortcut.balance.description" = "Te dice cuánto tenés en total o en una cuenta, sin abrir Yala";
 "shortcut.balance.shortTitle" = "Mi saldo";
 "shortcut.openAccount.title" = "Abrir cuenta";
 "shortcut.openAccount.description" = "Abre la ficha de una cuenta en Yala";
@@ -6930,16 +6930,16 @@
 "siri.query.period.lastMonth" = "el mes pasado";
 "siri.query.period.thisYear" = "este año";
 "siri.entity.account" = "Cuenta";
-"siri.query.noData" = "Abre Yala una vez y vuelve a preguntarme.";
+"siri.query.noData" = "Abrí Yala una vez y volvé a preguntarme.";
 "siri.query.groupsOnly" = "En este dispositivo, Yala solo tiene tus grupos.";
-"siri.query.stale" = "No tengo al día tus números de ese período. Abre Yala y vuelve a preguntarme.";
-"siri.query.spending.thisWeek" = "Esta semana llevas gastado %@.";
-"siri.query.spending.thisMonth" = "Este mes llevas gastado %@.";
+"siri.query.stale" = "No tengo al día tus números de ese período. Abrí Yala y volvé a preguntarme.";
+"siri.query.spending.thisWeek" = "Esta semana llevás gastado %@.";
+"siri.query.spending.thisMonth" = "Este mes llevás gastado %@.";
 "siri.query.spending.lastMonth" = "El mes pasado gastaste %@.";
-"siri.query.spending.thisYear" = "Este año llevas gastado %@.";
-"siri.query.balance.total" = "Tienes %@ en total.";
+"siri.query.spending.thisYear" = "Este año llevás gastado %@.";
+"siri.query.balance.total" = "Tenés %@ en total.";
 "siri.query.balance.account" = "Saldo de %1$@: %2$@.";
-"siri.query.balance.expensesOnly" = "Yala está en modo Solo gastos, sin saldos. Este mes llevas gastado %@.";
+"siri.query.balance.expensesOnly" = "Yala está en modo Solo gastos, sin saldos. Este mes llevás gastado %@.";
 "siri.query.accountNotFound" = "No encuentro esa cuenta en Yala.";
 "siri.query.approximate" = "Es aproximado: falta confirmar algún tipo de cambio.";
 "siri.query.asOf" = "Según tus datos del %@.";
@@ -7592,25 +7592,25 @@
 "image.entry.failure.busy.title" = "Un momento";
 
 /* card vv0k */
-"image.entry.failure.busy.message" = "Llegaron muchas peticiones seguidas desde este dispositivo. Espera un minuto y vuelve a intentarlo: la foto está bien.";
+"image.entry.failure.busy.message" = "Llegaron muchas peticiones seguidas desde este dispositivo. Esperá un minuto y volvé a intentarlo: la foto está bien.";
 
 /* card vv0k */
 "image.entry.failure.dailyLimit.title" = "Llegaste al límite de hoy";
 
 /* card vv0k */
-"image.entry.failure.dailyLimit.message" = "Por hoy no quedan más lecturas de fotos. Se renuevan cada día; mientras tanto, puedes registrarlo a mano.";
+"image.entry.failure.dailyLimit.message" = "Por hoy no quedan más lecturas de fotos. Se renuevan cada día; mientras tanto, podés registrarlo a mano.";
 
 /* card vv0k */
 "voice.failure.busy.title" = "Un momento";
 
 /* card vv0k */
-"voice.failure.busy.message" = "Llegaron muchas peticiones seguidas desde este dispositivo. Espera un minuto y vuelve a intentarlo con la misma nota.";
+"voice.failure.busy.message" = "Llegaron muchas peticiones seguidas desde este dispositivo. Esperá un minuto y volvé a intentarlo con la misma nota.";
 
 /* card vv0k */
 "voice.failure.dailyLimit.title" = "Llegaste al límite de hoy";
 
 /* card vv0k */
-"voice.failure.dailyLimit.message" = "Por hoy no quedan más lecturas por voz. Se renuevan cada día; mientras tanto, puedes registrarlo a mano.";
+"voice.failure.dailyLimit.message" = "Por hoy no quedan más lecturas por voz. Se renuevan cada día; mientras tanto, podés registrarlo a mano.";
 
 /* card vv0k: fotos de la tanda que no se leyeron por el cupo del día */
 "image.entry.dailyLimitLeftOutOne" = "Llegaste al límite de hoy: quedó 1 sin leer.";
@@ -7891,7 +7891,7 @@
 /* Pendientes de Jürgen 2.2 (2026-10-23): idioma híbrido (L16-5) y Face ID en Permisos (L16-14) */
 "pj22.language.inIOSFooter" = "Te lleva a Ajustes, donde también cambian «Buscar» y las fechas.";
 "pj22.permissions.faceID" = "Face ID";
-"pj22.permissions.faceIDDetail" = "Lo activa iOS para que solo tú abras Yala.";
+"pj22.permissions.faceIDDetail" = "Lo activa iOS para que solo vos abras Yala.";
 "pj22.permissions.faceIDSeeHow" = "Ver cómo";
 
 /* Botón de la hoja «Ya usas otra cuenta para tus grupos» cuando esa asociación llegó del iCloud de otra instalación: suelta la cuenta asociada y vuelve a pedir la cuenta */
@@ -8059,12 +8059,12 @@
 "bankEmail.intro" = "Reenvía a Yala los avisos que te manda tu banco y cada movimiento llega a tu Bandeja para que lo confirmes.";
 "bankEmail.addressCaption" = "Tu dirección de Yala";
 "bankEmail.addressLoading" = "Preparando tu dirección…";
-"bankEmail.addressError" = "No pudimos traer tu dirección. Revisa tu conexión e inténtalo otra vez.";
+"bankEmail.addressError" = "No pudimos traer tu dirección. Revisá tu conexión e intentalo otra vez.";
 "bankEmail.retry" = "Reintentar";
 "bankEmail.copyAddress" = "Copiar dirección";
 "bankEmail.copied" = "Dirección copiada";
 "bankEmail.seePro" = "Ver Yala Pro";
-"bankEmail.guidesCaption" = "Configura el reenvío en tu correo";
+"bankEmail.guidesCaption" = "Configurá el reenvío en tu correo";
 "bankEmail.privacyFooter" = "Reenvía solo los avisos de tu banco. Yala lee cada correo para sacar el movimiento y no lo guarda.";
 "bankEmail.proLine" = "Con Yala Pro se leen todos tus avisos.";
 "bankEmail.trialExhausted" = "Ya usaste tus correos de prueba. Con Yala Pro se leen todos.";
@@ -8083,7 +8083,7 @@
 "bankEmail.gmailGaveUpOffline" = "No pudimos conectar con Yala en 2 minutos. Revisá tu conexión y tocá «Buscar ahora».";
 
 /* Account form: the save failed after some changes were already applied in the app, so it must not say nothing was saved. */
-"account.saveErrorPartial" = "No se pudo guardar del todo. Puede que parte de los cambios ya se vea; revisa la cuenta y vuelve a guardar.";
+"account.saveErrorPartial" = "No se pudo guardar del todo. Puede que parte de los cambios ya se vea; revisá la cuenta y volvé a guardar.";
 
 /* Groups: «From a receipt» in a new group expense (2.3) */
 "receiptSplit.entry.hint" = "Lee un recibo con foto o voz y lo reparte por líneas";
@@ -8495,13 +8495,13 @@
 "bienvenida23.showcase.groupsTitleAccent" = "con tus amigos.";
 "bienvenida23.showcase.receipt.name" = "Lee tus tickets";
 "bienvenida23.showcase.receipt.caption" = "Yala lee tu ticket y lo anota.";
-"bienvenida23.showcase.voice.name" = "Anota con tu voz";
+"bienvenida23.showcase.voice.name" = "Anotá con tu voz";
 "bienvenida23.showcase.voice.caption" = "Decile a Yala lo que gastaste.";
 "bienvenida23.showcase.organize.name" = "Ordena tus gastos";
 "bienvenida23.showcase.organize.caption" = "Mirá a dónde se va tu dinero.";
-"bienvenida23.showcase.split.name" = "Divide cualquier gasto";
+"bienvenida23.showcase.split.name" = "Dividí cualquier gasto";
 "bienvenida23.showcase.split.caption" = "Yala reparte y lleva la cuenta.";
-"bienvenida23.showcase.budget.name" = "Cuida un presupuesto";
+"bienvenida23.showcase.budget.name" = "Cuidá un presupuesto";
 "bienvenida23.showcase.budget.caption" = "Ponete un límite y mirá cuánto queda.";
 "bienvenida23.showcase.whoOwes.name" = "Quién le debe a quién";
 "bienvenida23.showcase.whoOwes.caption" = "Cada uno ve lo que le toca.";
@@ -8658,7 +8658,7 @@
 "pasos23.account.helper.cash.title" = "Contá tu efectivo";
 "pasos23.account.helper.cash.intro" = "Mirá tu billetera y lo que guardás en casa.";
 "pasos23.account.helper.cash.row" = "Efectivo que tenés";
-"pasos23.account.helper.checking.title" = "Mirálo en la app de tu banco";
+"pasos23.account.helper.checking.title" = "Miralo en la app de tu banco";
 "pasos23.account.helper.checking.intro" = "Es el número grande que ves al abrir tu cuenta.";
 "pasos23.account.helper.checking.row" = "Lo que ves en tu cuenta";
 "pasos23.account.helper.savings.title" = "¿Cuánto tenés guardado?";
@@ -9032,7 +9032,7 @@
 "a11y.selectores.customColor" = "Color personalizado";
 
 /* Primeros pasos 2.3 · paso 7 y final (Y23-16, Y23-18) */
-"pasos23.home.eyebrow" = "Anota sin abrir Yala";
+"pasos23.home.eyebrow" = "Anotá sin abrir Yala";
 "pasos23.home.start" = "Empezar";
 "pasos23.home.methodEyebrow" = "%1$d de %2$d · %3$@";
 "pasos23.home.progress" = "¡Van %1$d de %2$d!";
@@ -9072,7 +9072,7 @@
 "pasos23.home.siri.subtitle" = "Empezá con «Oye Siri» y decí cualquiera de estas. Funcionan sin configurar nada.";
 "pasos23.home.siri.newRecordPhrase" = "Nuevo registro en Yala";
 "pasos23.home.applePay.next" = "Cada pago con Apple Pay llega a tu Bandeja.";
-"pasos23.home.share.next" = "Compártele un recibo desde cualquier app.";
+"pasos23.home.share.next" = "Compartile un recibo desde cualquier app.";
 "pasos23.home.siri.next" = "Todo lo que le podés pedir a Siri.";
 "pasos23.home.applePay.nextAction" = "Configurar Apple Pay";
 "pasos23.home.share.nextAction" = "Ver cómo compartir";
@@ -9108,7 +9108,7 @@
 "pasos23.final.offer.keepFree" = "Seguir con la versión gratis";
 "pasos23.final.feature.voice" = "Dictá el gasto y Yala lo anota.";
 "pasos23.final.feature.photo" = "Un recibo, una captura o un PDF.";
-"pasos23.final.feature.ai" = "Cómo vas, en qué gastas, qué viene.";
+"pasos23.final.feature.ai" = "Cómo vas, en qué gastás, qué viene.";
 "pasos23.final.feature.accounts" = "Todas tus tarjetas y bancos.";
 "pasos23.final.feature.budgets" = "Un tope para cada cosa.";
 "pasos23.final.feature.looks" = "Yala a tu gusto.";
@@ -9333,7 +9333,7 @@
 /* Hero claro de Estadísticas, Registros y Flujo de caja (2026-11-16): el «?» y su hoja. */
 "heroClaro.infoButton" = "Qué significa esta cifra";
 "heroClaro.notCountedTitle" = "Qué no cuenta";
-"heroClaro.notCountedBody" = "Las transferencias entre tus cuentas y los ajustes de saldo: mueven dinero de un lado a otro, pero no lo ganas ni lo gastas.";
+"heroClaro.notCountedBody" = "Las transferencias entre tus cuentas y los ajustes de saldo: mueven dinero de un lado a otro, pero no lo ganás ni lo gastás.";
 "heroClaro.filtersNote" = "Si tenés filtros puestos, la cifra cuenta solo lo que ves.";
 "heroClaro.incomeBody" = "Todo lo que registraste como ingreso: sueldo, ventas, cobros.";
 "heroClaro.expenseBody" = "Todo lo que registraste como gasto. Una devolución resta de tus gastos.";
@@ -9487,15 +9487,15 @@
 "iaGuided.category.header" = "Nueva categoría";
 "iaGuided.subcategories.header" = "Nuevas subcategorías";
 "iaGuided.favorite.header" = "Nuevo favorito";
-"iaGuided.account.limitReached" = "Ya tienes el máximo de cuentas del plan gratis. Archiva una o pásate a Yala Pro para crear otra.";
-"iaGuided.account.nameTaken" = "Ya tienes una cuenta con ese nombre. Elige otro.";
-"iaGuided.category.nameTaken" = "Ya tienes una categoría con ese nombre. Elige otro.";
+"iaGuided.account.limitReached" = "Ya tenés el máximo de cuentas del plan gratis. Archivá una o pasate a Yala Pro para crear otra.";
+"iaGuided.account.nameTaken" = "Ya tenés una cuenta con ese nombre. Elegí otro.";
+"iaGuided.category.nameTaken" = "Ya tenés una categoría con ese nombre. Elegí otro.";
 "iaGuided.subcategory.taken" = "«%@» ya está en esta categoría.";
-"iaGuided.account.number.question" = "¿Quieres anotar los últimos 4 números?";
+"iaGuided.account.number.question" = "¿Querés anotar los últimos 4 números?";
 "iaGuided.account.number.subtitle" = "Te ayuda a reconocerla. Si no hace falta, tocá «Saltar».";
 "iaGuided.account.stats.question" = "¿Lo que pasa en esta cuenta cuenta en tus reportes?";
 "iaGuided.account.stats.yes" = "Sí, que cuente";
-"iaGuided.account.stats.no" = "No, déjala fuera de los reportes";
+"iaGuided.account.stats.no" = "No, dejala fuera de los reportes";
 "iaGuided.confirm.createAccount" = "Crear cuenta";
 "iaGuided.confirm.createCategory" = "Crear categoría";
 "iaGuided.confirm.createSubcategories" = "Crear subcategorías";
@@ -9507,7 +9507,7 @@
 "iaGuided.row.paymentDay" = "Se paga hasta";
 "iaGuided.row.number" = "Últimos números";
 "iaGuided.row.reports" = "En tus reportes";
-"iaGuided.row.create" = "Qué creas";
+"iaGuided.row.create" = "Qué creás";
 "iaGuided.row.icon" = "Ícono y color";
 "iaGuided.row.needs" = "Necesidad";
 "iaGuided.row.type" = "Qué es";
@@ -9519,17 +9519,17 @@
 "iaGuided.value.subcategoriesIn" = "Subcategorías en «%@»";
 "iaGuided.value.unclassified" = "Sin clasificar";
 "iaGuided.value.variable" = "Cambia cada vez";
-"iaGuided.category.mode.question" = "¿Qué quieres crear?";
+"iaGuided.category.mode.question" = "¿Qué querés crear?";
 "iaGuided.category.mode.new" = "Una categoría nueva";
 "iaGuided.category.mode.newHint" = "Con sus propias subcategorías";
-"iaGuided.category.mode.sub" = "Subcategorías en una que ya tienes";
+"iaGuided.category.mode.sub" = "Subcategorías en una que ya tenés";
 "iaGuided.category.mode.subHint" = "Por ejemplo, «Veterinario» dentro de «Mascotas»";
 "iaGuided.category.parent.question" = "¿En qué categoría van?";
 "iaGuided.category.name.question" = "¿Cómo se llama la categoría?";
 "iaGuided.category.name.subtitle" = "Un nombre corto, como «Mascotas» o «Viajes».";
 "iaGuided.category.name.placeholder" = "Mascotas";
-"iaGuided.category.look.question" = "¿Con qué ícono y color la reconoces?";
-"iaGuided.category.look.subtitle" = "Te propongo uno por el nombre. Toca otro si prefieres.";
+"iaGuided.category.look.question" = "¿Con qué ícono y color la reconocés?";
+"iaGuided.category.look.subtitle" = "Te propongo uno por el nombre. Tocá otro si preferís.";
 "iaGuided.category.look.other" = "Otro ícono o color";
 "iaGuided.category.subcategories.question" = "¿Qué entra en «%@»?";
 "iaGuided.category.subcategories.subtitle" = "Escribí al menos una y tocá «+». Así tus gastos quedan ordenados.";
@@ -9538,7 +9538,7 @@
 "iaGuided.subcategory.remove" = "Quitar %@";
 "iaGuided.category.needs.question" = "¿Qué tan necesario es cada uno?";
 "iaGuided.category.needs.subtitle" = "Así Yala te dice cuánto va a lo esencial. Lo que no toques queda sin clasificar.";
-"iaGuided.favorite.type.question" = "¿Qué registras seguido?";
+"iaGuided.favorite.type.question" = "¿Qué registrás seguido?";
 "iaGuided.favorite.type.expense" = "Un gasto";
 "iaGuided.favorite.type.expenseHint" = "Como el café de la mañana";
 "iaGuided.favorite.type.income" = "Un ingreso";
@@ -9546,25 +9546,25 @@
 "iaGuided.favorite.type.transfer" = "Una transferencia";
 "iaGuided.favorite.type.transferHint" = "Entre tus cuentas, como pasar a tus ahorros";
 "iaGuided.favorite.subcategory.question" = "¿De qué es?";
-"iaGuided.favorite.subcategory.subtitle" = "Tus más usadas primero. ¿No está? Busca otra.";
-"iaGuided.favorite.account.question" = "¿Con qué lo pagas casi siempre?";
+"iaGuided.favorite.subcategory.subtitle" = "Tus más usadas primero. ¿No está? Buscá otra.";
+"iaGuided.favorite.account.question" = "¿Con qué lo pagás casi siempre?";
 "iaGuided.favorite.account.incomeQuestion" = "¿A qué cuenta entra?";
 "iaGuided.favorite.account.fromQuestion" = "¿Desde qué cuenta?";
 "iaGuided.favorite.destination.question" = "¿A qué cuenta va?";
 "iaGuided.favorite.amount.question" = "¿Es siempre el mismo monto?";
-"iaGuided.favorite.amount.variableHint" = "Lo escribes al usarlo";
+"iaGuided.favorite.amount.variableHint" = "Lo escribís al usarlo";
 "iaGuided.favorite.name.question" = "¿Cómo lo llamamos?";
 "iaGuided.favorite.name.subtitle" = "Es lo que verás al tocarlo en Favoritos.";
 "iaGuided.favorite.need.question" = "¿Qué tan necesario es este gasto?";
-"iaGuided.favorite.tags.question" = "¿Le pones alguna etiqueta?";
-"iaGuided.favorite.note.question" = "¿Quieres que lleve una nota?";
+"iaGuided.favorite.tags.question" = "¿Le ponés alguna etiqueta?";
+"iaGuided.favorite.note.question" = "¿Querés que lleve una nota?";
 "iaGuided.done.account" = "Tu cuenta está lista";
 "iaGuided.done.category" = "Tu categoría está lista";
 "iaGuided.done.subcategories" = "Tus subcategorías están listas";
 "iaGuided.done.favorite" = "Tu favorito está guardado";
 "iaGuided.done.accountMessage" = "«%@» ya está en tu Panel.";
-"iaGuided.done.categoryMessage" = "Ya puedes usar «%@» al registrar.";
-"iaGuided.done.favoriteMessage" = "Tócalo en Favoritos para registrarlo en un toque.";
+"iaGuided.done.categoryMessage" = "Ya podés usar «%@» al registrar.";
+"iaGuided.done.favoriteMessage" = "Tocalo en Favoritos para registrarlo en un toque.";
 "iaGuided.done.seeAccount" = "Ver la cuenta";
 "iaGuided.done.seeCategories" = "Ver tus categorías";
 "iaGuided.done.seeFavorites" = "Ver tus favoritos";
@@ -9576,9 +9576,9 @@
 "iaGuided.group.header" = "Nuevo grupo";
 "iaGuided.debt.header" = "Deuda de antes";
 "iaGuided.expense.header" = "Gasto de grupo";
-"iaGuided.group.needsAccount" = "Para crear un grupo, primero conecta tu cuenta de Yala en la pestaña Compartido.";
-"iaGuided.debt.noGroup" = "Para anotar una deuda de antes necesitas un grupo de dos personas o más donde seas administrador.";
-"iaGuided.expense.noGroup" = "Todavía no tienes un grupo donde anotar este gasto. Crea uno o únete con una invitación.";
+"iaGuided.group.needsAccount" = "Para crear un grupo, primero conectá tu cuenta de Yala en la pestaña Compartido.";
+"iaGuided.debt.noGroup" = "Para anotar una deuda de antes necesitás un grupo de dos personas o más donde seas administrador.";
+"iaGuided.expense.noGroup" = "Todavía no tenés un grupo donde anotar este gasto. Creá uno o unite con una invitación.";
 "iaGuided.group.purpose.question" = "¿Para qué es el grupo?";
 "iaGuided.group.purpose.subtitle" = "Así le ponemos ícono y color. Se cambian cuando quieras.";
 "iaGuided.group.purpose.trip" = "Un viaje";
@@ -9592,7 +9592,7 @@
 "iaGuided.group.name.exampleCouple" = "Ej.: Nosotros";
 "iaGuided.group.name.exampleFriends" = "Ej.: Los del cole";
 "iaGuided.group.name.exampleOther" = "Ej.: Mi grupo";
-"iaGuided.group.yourName.question" = "¿Cómo te llamas?";
+"iaGuided.group.yourName.question" = "¿Cómo te llamás?";
 "iaGuided.group.yourName.subtitle" = "Así te verán en el grupo.";
 "iaGuided.group.yourName.placeholder" = "Tu nombre";
 "iaGuided.group.currencyMode.question" = "¿Cómo llevamos las monedas?";
@@ -9608,18 +9608,18 @@
 "iaGuided.group.split.exactHint" = "Cada uno dice cuánto le toca.";
 "iaGuided.group.split.sharesHint" = "Alguien cuenta doble, por ejemplo.";
 "iaGuided.group.simplify.question" = "¿Juntamos las deudas para que haya menos pagos?";
-"iaGuided.group.simplify.subtitle" = "Si Ana le debe a Luis y Luis te debe a ti, Ana te paga directo.";
+"iaGuided.group.simplify.subtitle" = "Si Ana le debe a Luis y Luis te debe a vos, Ana te paga directo.";
 "iaGuided.group.simplify.yes" = "Sí, menos pagos";
 "iaGuided.group.simplify.no" = "No, cada deuda por separado";
 "iaGuided.group.pick.question" = "¿En qué grupo?";
-"iaGuided.group.you" = "Tú";
+"iaGuided.group.you" = "Vos";
 "iaGuided.debt.debtor.question" = "¿Quién debía dinero antes de usar Yala?";
 "iaGuided.debt.debtor.subtitle" = "Lo que ya se debían antes de empezar a anotar aquí.";
 "iaGuided.debt.creditor.question" = "¿A quién le debe %@?";
 "iaGuided.debt.amount.question" = "¿Cuánto le debe?";
 "iaGuided.debt.date.question" = "¿Desde cuándo?";
 "iaGuided.debt.sentence" = "%1$@ le debe %2$@ a %3$@";
-"iaGuided.debt.sentenceYouOwe" = "Le debes %1$@ a %2$@";
+"iaGuided.debt.sentenceYouOwe" = "Le debés %1$@ a %2$@";
 "iaGuided.debt.sentenceOwesYou" = "%1$@ te debe %2$@";
 "iaGuided.debt.replaces" = "Ya tenían una deuda de antes en esta moneda (%@): esta la reemplaza.";
 "iaGuided.debt.replacesChanged" = "Mientras confirmabas, cambió lo que esta deuda reemplaza. Revisá el aviso de arriba y volvé a confirmar.";
@@ -9639,7 +9639,7 @@
 "iaGuided.expense.split.balanced" = "Cuadra con el total";
 "iaGuided.expense.account.question" = "¿Con qué cuenta pagaste?";
 "iaGuided.expense.account.subtitle" = "Lo que pagaste sale de tu cuenta, como en el formulario.";
-"iaGuided.expense.account.none" = "No tienes una cuenta en %@. Usa otra moneda o crea una cuenta.";
+"iaGuided.expense.account.none" = "No tenés una cuenta en %@. Usá otra moneda o creá una cuenta.";
 "iaGuided.expense.account.otherCurrency" = "Usar otra moneda";
 "iaGuided.expense.category.question" = "¿De qué categoría?";
 "iaGuided.expense.category.pick" = "Elegir categoría";
@@ -9650,7 +9650,7 @@
 "iaGuided.confirm.saveExpense" = "Guardar gasto";
 "iaGuided.row.group" = "Grupo";
 "iaGuided.row.purpose" = "Para";
-"iaGuided.row.yourName" = "Tú en el grupo";
+"iaGuided.row.yourName" = "Vos en el grupo";
 "iaGuided.row.splitDefault" = "Reparto";
 "iaGuided.row.simplify" = "Menos pagos";
 "iaGuided.row.debtor" = "Debe";
@@ -9663,7 +9663,7 @@
 "iaGuided.value.noCategory" = "Sin categoría";
 "iaGuided.value.oneCurrency" = "Todo en %@";
 "iaGuided.done.group" = "Tu grupo está listo";
-"iaGuided.done.groupMessage" = "Invita a tu gente con el enlace: así entran al grupo.";
+"iaGuided.done.groupMessage" = "Invitá a tu gente con el enlace: así entran al grupo.";
 "iaGuided.done.invite" = "Invitar a tu gente";
 "iaGuided.done.seeGroup" = "Ver el grupo";
 "iaGuided.done.debt" = "Deuda anotada";
@@ -9672,10 +9672,10 @@
 "iaGuided.done.expenseMessage" = "%1$@ · %2$@, repartido en el grupo.";
 
 /* Yala IA: guiados de cuenta, categoría y favorito */
-"iaGuided.account.kind.question" = "¿Qué cuenta quieres crear?";
-"iaGuided.account.kind.subtitle" = "Elige la que más se parece.";
-"iaGuided.account.balance.each" = "¿Cuánto tienes hoy en cada moneda?";
-"iaGuided.account.balance.eachCard" = "¿Cuánto debes hoy en cada moneda?";
+"iaGuided.account.kind.question" = "¿Qué cuenta querés crear?";
+"iaGuided.account.kind.subtitle" = "Elegí la que más se parece.";
+"iaGuided.account.balance.each" = "¿Cuánto tenés hoy en cada moneda?";
+"iaGuided.account.balance.eachCard" = "¿Cuánto debés hoy en cada moneda?";
 /* Nube 2.3 · bugs media (encargo 2026-11-16): la hoja de «Cerrar sesión» en modo iCloud nombra el botón de la bienvenida (%@ = ese botón) */
 "nube23media.signOutICloud.conservation" = "Para recuperarlos, elegí «%@» cuando vuelvas a abrir Yala.";
 "nube23media.signOutICloud.conservationWithGroups" = "Para volver, elegí «%@» y entrá de nuevo en Grupos con tu cuenta.";
@@ -9685,7 +9685,7 @@
 /* «Esto leí» con la tarjeta B1 (opción A, 2026-11-22) */
 "estoLei.seeAll" = "Ver todo";
 "estoLei.seeAllA11y" = "Ver el registro completo";
-"estoLei.chooseCategory" = "Elige categoría";
+"estoLei.chooseCategory" = "Elegí categoría";
 "estoLei.toComplete" = "%d por completar";
 "estoLei.savedIn" = "Guardado en %@";
 "estoLei.again" = "Otra vez";
