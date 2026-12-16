@@ -1,9 +1,9 @@
 ---
 id: ipad-settings-sheet-size-depends-on-where-it-opens
-status: backlog
+status: done
 priority: low
 area: "ipad, settings, adaptativo"
-updated: 2026-10-08
+updated: 2026-12-15
 created: 2026-09-29
 source: "fase 2 del carril adaptativo (ipad-list-detail-for-groups-and-settings-and-chat-inspector), 2026-09-29"
 ---
@@ -50,3 +50,7 @@ siete puertas, sin cambiar nada en iPhone.
 - Ningún commit posterior al 2026-10-03 cambió la presentación de `ProfileView` (sigue `.presentationSizing(.page)`); los tres que lo tocan son del cierre de sesión con el drain atascado. Lo pendiente sigue siendo medir Registros, Estadísticas, Reportes, Más y el resto de puertas en iPad, y cerrar si salen lado a lado.
 
 Triage 2026-10-08: abierto · low → low · `ProfileView` sigue con `.presentationSizing(.page)` sin cambios de tamaño desde la medida del 2026-10-03, que ya vio lado a lado desde el Panel; faltan medir las otras cinco puertas antes de cerrarlo.
+
+## Cierre (2026-12-15, lote L27 · iPad)
+
+Ya no pasa: medido el 2026-12-15 en el iPad Pro 13, Ajustes abre con lista y ajuste lado a lado desde las seis páginas (Panel, Estadísticas, Planificación, Registros, Reportes, Compartido), en vertical y en horizontal. No se tocó el código. Lo fijan `LoteL27iPadUITests.test_settings_opensSideBySide_fromEveryPage_portrait/_landscape`.

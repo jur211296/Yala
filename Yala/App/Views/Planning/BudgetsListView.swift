@@ -105,7 +105,7 @@ struct BudgetsListView: View {
         .yalaScreenBackground(.panel)
         .navigationDestination(for: BudgetNavigationID.self) { navID in
             BudgetDetailDestination(budgetID: navID.id, viewModel: viewModel)
-                .announcesShownInDetailColumn()
+                .announcesShownInDetailColumn(id: navID.id)
                 // En la columna de detalle SwiftUI reutiliza el destino al abrir otro presupuesto, y el resumen
                 // (`@State`, calculado en `onAppear`) se quedaba con el gastado del anterior (medido en el iPad el
                 // 2026-10-12). Con la identidad del presupuesto, cada uno es una vista nueva.
@@ -461,7 +461,7 @@ private struct BudgetAlertOpening: ViewModifier {
         content
             .navigationDestination(item: $openedBudget) { navID in
                 BudgetDetailDestination(budgetID: navID.id, viewModel: viewModel)
-                    .announcesShownInDetailColumn()
+                    .announcesShownInDetailColumn(id: navID.id)
                     .id(navID.id)
             }
             .onAppear { openPendingIfAny() }

@@ -362,6 +362,9 @@ struct SearchContentView: View {
                         .padding(.top, DS.Spacing.xxxl)
                 }
             }
+            // Ancho legible en una ventana ancha (iPad), como Reportes (decisión 7 de 2.3): el scroll sigue a todo lo
+            // ancho y la barra de chips no cambia. En el iPhone en vertical no cambia nada (mide menos de 700).
+            .readableColumn()
             .padding(.bottom, DS.Spacing.xl)
         }
         .scrollDismissesKeyboard(.immediately)

@@ -964,6 +964,7 @@ struct ProfileView: View {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
                         dismiss()
                     }
+                    .accessibilityIdentifier("profile_close")
                 }
             }
             .alert(

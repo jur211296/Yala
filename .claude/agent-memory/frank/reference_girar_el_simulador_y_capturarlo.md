@@ -16,4 +16,8 @@ Medido el 2026-11-17 en la Max (iOS 27.2, Device MCP gratis):
   girado). El PNG exportado lleva la orientación en metadatos: `magick … -auto-orient` antes de usarlo.
 - Las capturas se sacan del `.xcresult` con `xcrun xcresulttool export attachments`.
 
+- **En la Mini, igual** (2026-12-15, lote L27): tampoco hay app Simulator. Para el «antes» girado con el MISMO conductor,
+  se cambia `Yala.app` de `Build/Products/Debug-Dev-iphonesimulator/` por la copia de la base y se corre
+  `pruebas-rapidas.sh probar` (sin compilar); después se devuelve la nueva. Molde: `LoteL27iPadCapturasUITests`.
+
 Ver [[conducir-el-iphone-real-con-device-mcp]].

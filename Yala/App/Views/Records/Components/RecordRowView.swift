@@ -144,6 +144,8 @@ struct RecordRowView: View {
             .listRowCard()
         }
         .buttonStyle(.plain)
+        // iPad con lista y detalle a la vez: la fila del registro abierto al lado queda marcada (lote L27).
+        .marksOpenInDetailColumn(id: record.persistentModelID, cornerRadius: DS.Radius.card)
         .pointerHighlight(cornerRadius: DS.Radius.card)
         // La etiqueta lleva siempre la fecha (decisión 60 de 2.3), también en el modo duplicados: ahí ya no se le suma
         // `dateCaption`, que diría la misma fecha dos veces.
