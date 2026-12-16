@@ -71,6 +71,7 @@ export const ES_AR: TextsPatch = {
     debes: (s: string) => `Debés ${s}`,
     leDebes: (nombre: string) => `Le debés a ${nombre}`,
     netoDebes: (d: string) => `Debés en total · en ${d}`,
+    rotDebes: "Debés",
     totalExplica: "Lo que te deben menos lo que debés, sumando todos tus grupos en esa divisa. Los grupos archivados no cuentan.",
     sinGruposNota: "Creá un grupo o unite con una invitación desde tu iPhone, y lo vas a ver acá.",
     incompleto: "Tenés más grupos de los que la web muestra de una vez: acá salen los primeros 50.",
