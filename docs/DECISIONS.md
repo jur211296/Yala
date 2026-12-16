@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (156 entradas)
+## Índice (157 entradas)
 
-> **No hace falta leer este fichero entero** — son 378 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 380 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-15` [TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota](#2026-12-15-testflight-24-4-sale-cuando-entren-la-bandeja-con-la-mascota-y-el-resto-de-la-mascota)
 - `2026-12-08` [Lote del 8-dic (06:31-07:17): avisos de grupos sin resolver, cuarentena una semana más y cuatro maqu](#2026-12-08-lote-del-8-dic-0631-0717-avisos-de-grupos-sin-resolver-cuarentena-una-semana-ms-y-cuatro-maquetas-de-24-aprobadas)
 - `2026-12-05` [Lote del 5-dic (06:17-09:29): vocabulario de la web, build 2 de 2.3.1 y botones del Panel sin vidrio](#2026-12-05-lote-del-5-dic-0617-0929-vocabulario-de-la-web-build-2-de-231-y-botones-del-panel-sin-vidrio)
 - `2026-12-04` [Lote del 4-dic (22:17-23:08): cierre sin esperar el merge, Bandeja y «Solo gastos», despliegues con ](#2026-12-04-lote-del-4-dic-2217-2308-cierre-sin-esperar-el-merge-bandeja-y-solo-gastos-despliegues-con-dan-y-la-cuenta-real-en-el-iphone-14)
@@ -46,8 +47,8 @@
 - `2026-11-17` [Verificación: se aplica todo lo recomendado de la propuesta del 17-nov](#2026-11-17-verificacin-se-aplica-todo-lo-recomendado-de-la-propuesta-del-17-nov)
 - `2026-11-17` [Lote del 17-nov (madrugada): chips en horizontal, nota de salud, historial purgado, Resumen con hora](#2026-11-17-lote-del-17-nov-madrugada-chips-en-horizontal-nota-de-salud-historial-purgado-resumen-con-hora-cachs-y-el-video-de-gmail)
 - `2026-11-17` [Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la ho](#2026-11-17-lote-del-17-nov-tarde-desde-un-registro-yala-web-nuevo-registro-una-vista-por-sesin-y-la-hoja-esto-le)
-- `2026-11-16` [Yala web en producción: Grupos se enciende quitando la condición del gateway](#2026-11-16-yala-web-en-produccin-grupos-se-enciende-quitando-la-condicin-del-gateway)
 - `2026-11-16` [La sesión que arregla los rojos del CI mergea a mano y deja 2.3 en verde](#2026-11-16-la-sesin-que-arregla-los-rojos-del-ci-mergea-a-mano-y-deja-23-en-verde)
+- `2026-11-16` [Yala web en producción: Grupos se enciende quitando la condición del gateway](#2026-11-16-yala-web-en-produccin-grupos-se-enciende-quitando-la-condicin-del-gateway)
 - `2026-11-16` [Yala web como la app: todo lo recomendado de la maqueta, en seis lotes](#2026-11-16-yala-web-como-la-app-todo-lo-recomendado-de-la-maqueta-en-seis-lotes)
 - `2026-11-16` [Yala web se parece lo más posible a Yala en el iPhone](#2026-11-16-yala-web-se-parece-lo-ms-posible-a-yala-en-el-iphone)
 - `2026-11-16` [Lote del 16-nov (tarde): el hero del Panel es el estándar, y los guiados de Yala IA van por subcateg](#2026-11-16-lote-del-16-nov-tarde-el-hero-del-panel-es-el-estndar-y-los-guiados-de-yala-ia-van-por-subcategoras-con-opciones-avanzadas-al-final)
@@ -79,8 +80,8 @@
 - `2026-09-30` [El estado de Yala se lee de donde se escribe solo: se retira `docs/ESTADO.md`](#2026-09-30-el-estado-de-yala-se-lee-de-donde-se-escribe-solo-se-retira-docsestadomd)
 - `2026-09-27` [Yala se adapta por espacio, no por dispositivo](#2026-09-27-yala-se-adapta-por-espacio-no-por-dispositivo)
 - `2026-09-26` [El conector de Claude emite sus propios tokens](#2026-09-26-el-conector-de-claude-emite-sus-propios-tokens)
-- `2026-09-09` [Sesiones — dos ejes (privada × nube), un verbo por sesión, y Grupos como mini-app](#2026-09-09-sesiones--dos-ejes-privada--nube-un-verbo-por-sesin-y-grupos-como-mini-app)
 - `2026-09-09` [CI — el aviso de rojos advisory es un check propio, y no calla aunque su canal caiga](#2026-09-09-ci--el-aviso-de-rojos-advisory-es-un-check-propio-y-no-calla-aunque-su-canal-caiga)
+- `2026-09-09` [Sesiones — dos ejes (privada × nube), un verbo por sesión, y Grupos como mini-app](#2026-09-09-sesiones--dos-ejes-privada--nube-un-verbo-por-sesin-y-grupos-como-mini-app)
 - `2026-09-02` [Panel — la jerarquía manda, el color informa y las tarjetas se quedan](#2026-09-02-panel--la-jerarqua-manda-el-color-informa-y-las-tarjetas-se-quedan)
 - `2026-08-31` [El repo recibe /abrir, /higiene y reorg_docs; lo demás del estándar de casa no aplica](#2026-08-31-el-repo-recibe-abrir-higiene-y-reorgdocs-lo-dems-del-estndar-de-casa-no-aplica)
 - `2026-08-30` [Frank es el agente de Yala; el gate pasa a hook de git](#2026-08-30-frank-es-el-agente-de-yala-el-gate-pasa-a-hook-de-git)
@@ -182,6 +183,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-15] TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota
+**Contexto:** El 15-dic a las 22:08, en el chat de Frank, con la build 3 de 2.4 ya subida y los PR de la mascota en cola.
+**Decisión:** Se encola una subida a TestFlight de 2.4 (4). Sale cuando entren a `2.4` el rediseño de la Bandeja con la mascota y las piezas pendientes de la mascota: chat, vacíos y errores, íconos (i), y presupuestos y estadísticas.
+**Razones:** Que la build lleve la mascota completa y no a medias (inferido: Jürgen no dio el motivo).
+**Consecuencias:** La subida espera a esos PR. La encola Frank; el lote L26, que la registra, no sube nada.
+**Estado:** Activa
 
 ### [2026-12-08] Lote del 8-dic (06:31-07:17): avisos de grupos sin resolver, cuarentena una semana más y cuatro maquetas de 2.4 aprobadas
 **Contexto:** Decisiones de Jürgen en el chat del 8-dic (06:31 a 07:17, Lima), capturadas por el bot dueño (ADR-082 de casa), más (9), que dio en la sesión del lote L22 de 2.4 («Vaciar datos» sin duplicar gastos de grupo). Esa sesión las registra y no ejecuta ninguna.

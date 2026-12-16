@@ -98,16 +98,25 @@ final class AccountCardReportsUITests: XCTestCase {
 
     /// Deja `element` en la franja central: arriba lo tapa la barra de chips flotante de Estadísticas (un toque ahí
     /// cambia de pestaña) y abajo, la barra de pestañas. Arrastres cortos y lentos, sin inercia.
+    ///
+    /// En el iPad en vertical Tendencias va a dos columnas y cabe entera: no hay nada que desplazar y el selector se queda
+    /// en el cuarto de arriba (y=378 de 1366), a la vista y lejos de los chips. Por eso la franja empieza bajo la barra de
+    /// chips y no en un porcentaje de la pantalla.
     private func bringToMiddle(_ app: XCUIApplication, _ element: XCUIElement) {
         let height = app.frame.height
+        func top() -> CGFloat {
+            let chips = app.buttons["detail_chip_tendencias"]
+            return chips.exists ? min(height * 0.35, chips.frame.maxY + element.frame.height + 24) : height * 0.35
+        }
+        func isFree() -> Bool { element.frame.midY > top() && element.frame.midY < height * 0.6 }
         for _ in 0..<8 {
+            if isFree() { return }
             let midY = element.frame.midY
-            if midY > height * 0.35 && midY < height * 0.6 { return }
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: midY > height * 0.6 ? 0.65 : 0.45))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: midY > height * 0.6 ? 0.45 : 0.65))
             from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
-        XCTAssertTrue(element.frame.midY > height * 0.35 && element.frame.midY < height * 0.6,
+        XCTAssertTrue(isFree(),
                       "No se pudo dejar el selector a media pantalla (y=\(element.frame.midY)).")
     }
 

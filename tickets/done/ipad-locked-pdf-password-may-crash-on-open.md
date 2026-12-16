@@ -1,10 +1,10 @@
 ---
 id: ipad-locked-pdf-password-may-crash-on-open
-status: backlog
+status: done
 priority: medium
 area: "image-entry, pdf, ipad"
 created: 2026-10-12
-updated: 2026-10-15
+updated: 2026-12-15
 source: tablero tablero-receiptdropuitests-test-lockedpdf-falla-pbwh (hallazgo del PR #464)
 ---
 
@@ -43,3 +43,9 @@ contraseña, y pásalo al iPad por AirDrop a Archivos.
 ## Barrido de QA · 2026-10-15
 
 Barrido de QA 2026-10-15 · pasa a backlog: sale de la tanda y vuelve a backlog con la card `tablero-receiptdropuitests-test-lockedpdf-falla-pbwh` (Frank). Es un caso raro (iPad + PDF con contraseña + «Abrir» con el teclado arriba) que no pierde datos: el PDF sigue en Archivos y uno soltado se recupera de `PendingImages/`. El cierre visto en el simulador es un `NSAssertion` de `UIFocusSystem` con teclado físico conectado; averiguar si es del simulador es trabajo de Frank (10 corridas, soltar el foco antes de cambiar de fase), no una prueba de Jürgen. En iPhone el PDF con contraseña pasó en este barrido.
+
+## Cierre · 2026-12-15 (lote L26, YAL-22)
+
+10 de 10 verdes en iPad Pro 13, iOS 27.2, sobre `origin/2.4` (9d0716694): 5 con el teclado en pantalla y 5 con el
+simulador en modo teclado físico, que es como se vio el cierre en iOS 27.0. Ni cierre ni soltar perdido. No se sabe cuál
+de los dos cambios lo curó (iOS o la app); no se probó en un iPad real.

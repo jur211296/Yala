@@ -89,7 +89,8 @@ final class TopPrimaryActionUITests: XCTestCase {
         assertRecordsPageKeepsTheFloating(app, capturePrefix: "registros-desde-mas")
     }
 
-    /// Registros como pestaña de la barra personalizada: la misma página, el mismo comportamiento.
+    /// Registros como pestaña de la barra personalizada: la misma página, el mismo comportamiento. En iPad no hay barra de
+    /// abajo que personalizar: se entra por su página (pestañas de arriba o barra lateral) y se mide lo mismo.
     func test_recordsTab_fromTheCustomTabBar_floatingNewAlwaysShown() {
         let app = XCUIApplication()
         // Entre comillas de plist: sin ellas `{…}` llega como diccionario y `@AppStorage` lo ignora (testing.md).
@@ -97,9 +98,8 @@ final class TopPrimaryActionUITests: XCTestCase {
             "-tabBarConfiguration", #""{\"activeTabs\":[\"panel\",\"records\",\"planning\"]}""#,
         ])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        let recordsTab = app.tabBars.buttons["Registros"].firstMatch
-        XCTAssertTrue(recordsTab.waitForExistence(timeout: 15), "La barra personalizada no lleva la pestaña Registros.")
-        recordsTab.tap()
+        // Con barra de abajo, `selectTab` busca «Registros» DENTRO de ella: sigue fallando si la personalizada no la lleva.
+        app.selectTab(.records, timeout: 15)
         assertRecordsPageKeepsTheFloating(app, capturePrefix: "registros-pestana")
     }
 

@@ -40,6 +40,15 @@ final class RecordsLote8UITests: XCTestCase {
             .firstMatch
     }
 
+    /// Un botón del pie del detalle. En iPad el registro se abre en la columna de al lado, y el id de esa columna
+    /// (`transaction_detail_column`) pisa el de sus botones: ahí se busca por la etiqueta dentro de la columna (medido el
+    /// 2026-12-15 en el árbol del iPad Pro 13, iOS 27.2).
+    private func detailFooterButton(_ app: XCUIApplication, _ id: String, label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR (identifier == 'transaction_detail_column' AND label == %@)", id, label))
+            .firstMatch
+    }
+
     // MARK: - L8-1
 
     /// L8-1 con la vista Más 2.4 (opción B, 11-dic-2026): Panel y Registros son las dos tarjetas grandes de arriba, en la
@@ -79,9 +88,10 @@ final class RecordsLote8UITests: XCTestCase {
         let label = firstRow(app).label
         firstRow(app).tap()
 
-        let delete = app.buttons["transaction_detail_delete"]
+        let delete = detailFooterButton(app, "transaction_detail_delete", label: "Eliminar")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "El detalle no ofrece Eliminar al pie.")
-        XCTAssertTrue(app.buttons["transaction_detail_duplicate"].exists, "El detalle no ofrece Duplicar al pie.")
+        XCTAssertTrue(detailFooterButton(app, "transaction_detail_duplicate", label: "Duplicar").exists,
+                      "El detalle no ofrece Duplicar al pie.")
         delete.tap()
 
         let alert = app.alerts.firstMatch
@@ -111,7 +121,7 @@ final class RecordsLote8UITests: XCTestCase {
         let app = launchInRecords()
         firstRow(app).tap()
 
-        let duplicate = app.buttons["transaction_detail_duplicate"]
+        let duplicate = detailFooterButton(app, "transaction_detail_duplicate", label: "Duplicar")
         XCTAssertTrue(duplicate.waitForExistence(timeout: 5), "El detalle no ofrece Duplicar al pie.")
         duplicate.tap()
 
