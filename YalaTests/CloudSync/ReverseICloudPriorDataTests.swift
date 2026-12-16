@@ -33,9 +33,10 @@ struct ReverseICloudPriorDataLogicTests {
                             budgets: budgets, otherRecords: other, truncated: truncated, fieldsUnread: false)
     }
 
-    @Test func onlyABornCloudPhoneAsksICloud() {
-        #expect(ReverseICloudPriorDataLogic.asksICloud(isBornCloud: true))
-        #expect(!ReverseICloudPriorDataLogic.asksICloud(isBornCloud: false))
+    /// Desde YAL-26 preguntan las dos; el origen solo elige el texto.
+    @Test func bothOriginsAsk_theOriginOnlyPicksTheText() {
+        #expect(ReverseICloudPriorDataLogic.Origin(isBornCloud: true) == .bornCloud)
+        #expect(ReverseICloudPriorDataLogic.Origin(isBornCloud: false) == .migrated)
     }
 
     @Test func nothingForeign_proceedsWithTheUsualConfirmations() {
@@ -412,8 +413,8 @@ struct ReverseICloudPriorDataWiringTests {
         let card = try Self.body(of: "private func revertCard(_ controller: CloudMigrationController) -> some View {",
                                  in: view)
         #expect(card.contains("Task { await beginRevert() }"))
-        #expect(Self.codeOnly(view).components(separatedBy: "returnRequest = ReturnToICloudRequest(").count - 1 == 2,
-                "la hoja de volver se abre solo desde la pregunta")
+        #expect(Self.codeOnly(view).components(separatedBy: "returnRequest = ReturnToICloudRequest(").count - 1 == 3,
+                "la hoja de volver se abre solo desde la pregunta y desde la de antes del montaje")
         let begin = try Self.body(of: "private func beginRevert() async {", in: view)
         #expect(begin == [
             "guard let controller else { return }",
@@ -426,7 +427,7 @@ struct ReverseICloudPriorDataWiringTests {
             "case .proceed:",
             "returnRequest = ReturnToICloudRequest(priorData: nil)",
             "case .ask(let corpus):",
-            "returnRequest = ReturnToICloudRequest(priorData: corpus)",
+            "returnRequest = ReturnToICloudRequest(priorData: corpus, origin: controller.priorDataOrigin)",
             "case .cannotCheck, .needsICloud:",
             "revertCheckFailedNotice = gate.flatMap(ReverseICloudPriorDataLogic.checkFailedNotice) ?? .cannotCheck",
             "showRevertCheckFailed = true",
@@ -466,17 +467,17 @@ struct ReverseICloudPriorDataWiringTests {
         #expect(discardNext.contains("go(to: .confirm(.discardPrior))"))
     }
 
-    /// Solo pregunta un teléfono nacido en la nube, y la sonda que produce el veredicto es la de lo ajeno.
-    @Test func theCheck_isGatedByBornCloud_andUsesTheForeignProbe() throws {
+    /// Pregunta todo teléfono (YAL-26: también la cuenta migrada), y la sonda que produce el veredicto es la de lo ajeno.
+    @Test func theCheck_asksEveryOrigin_andUsesTheForeignProbe() throws {
         let body = try Self.body(
             of: "func checkICloudBeforeReverse() async -> ReverseICloudPriorDataLogic.Gate? {",
             in: try Self.source(Self.controllerPath))
-        #expect(body.first
-                == "guard ReverseICloudPriorDataLogic.asksICloud(isBornCloud: Self.readIsBornCloud()) else { return .proceed }")
-        #expect(body[1] == "guard !isCheckingICloudBeforeReverse else { return nil }")
+        #expect(!body.contains { $0.contains("readIsBornCloud") }, "la cuenta migrada también pregunta")
+        #expect(body.first == "guard !isCheckingICloudBeforeReverse else { return nil }")
         // Dos veces: la rama DEBUG (tras el seam) y la de release. Con una sola, la otra rama podría preguntar a otra cosa.
         #expect(body.filter { $0 == "check = await ICloudPersonalCorpusProbe.foreignCorpusForReverse()" }.count == 2)
-        #expect(body.last == "return ReverseICloudPriorDataLogic.gate(check)")
+        #expect(body.contains("let gate = ReverseICloudPriorDataLogic.gate(check)"))
+        #expect(body.last == "return gate")
     }
 
     /// «Empezar sin ellos» no empieza la vuelta con el borrado a medias: el espejo sumaría lo que quedó.

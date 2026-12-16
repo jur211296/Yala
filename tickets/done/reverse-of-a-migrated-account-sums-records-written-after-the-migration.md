@@ -1,11 +1,11 @@
 ---
 id: reverse-of-a-migrated-account-sums-records-written-after-the-migration
-status: backlog
+status: done
 priority: low
 area: "modo-nube, migración"
 created: 2026-10-15
 source: "hallazgo de `reverse-to-icloud-merges-prior-icloud-data-without-asking` (2026-10-15). INFERIDO: medir antes de trabajarlo"
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # La vuelta a iCloud de una cuenta migrada suma lo que otro dispositivo escribió en ese iCloud después de migrar
@@ -52,3 +52,17 @@ La vuelta de una cuenta migrada no suma sin avisar registros que no eran de su c
 sonda encuentre registros sin metadatos locales, con un texto propio («otro dispositivo con tu Apple ID escribió…»), y
 volver a preguntar al entrar en la fase de montaje si la vuelta se retomó días después. «Empezar sin ellos» ahí borraría
 datos de otro dispositivo, y por eso no se toma sin Jürgen.
+
+## Hecho el 2026-12-16 (encargo bugs-cierre-privado-y-vuelta-icloud-migrada, opción A de Jürgen del 14-dic)
+
+- La vuelta de una cuenta migrada **pregunta solo si iCloud tiene registros que este teléfono no conoce**, con texto
+  propio («Otro dispositivo escribió en tu iCloud», tabla `VueltaCuentaMigrada.strings` en 16 idiomas). Sin registros
+  ajenos, empieza como antes.
+- **Vuelve a preguntar justo antes de montar el espejo** si la respuesta tiene más de 24 h o si lo ajeno creció; la nota
+  «No estaba cuando elegiste volver. Tu vuelta espera a que decidas.» lo explica. Mientras espera, la vuelta no monta.
+- «Empezar sin ellos» sigue siendo una elección explícita con su advertencia; nada se borra sin tocarla.
+- Pruebas: `VueltaCuentaMigradaTests` (nueva), `ReverseICloudPriorDataTests`, `VueltaAICloudCasosMedidosTests.cuentaMigrada_pregunta`
+  (antes `cuentaMigrada_noPregunta`). 60 casos en 8 suites, verdes.
+- Capturas es-419 y en, claro y oscuro: `/Users/jur/Claude/entregas/Yala--bugs-cierre-privado-y-vuelta-icloud-migrada/evidencia/`.
+- Device-QA pendiente (no bloquea): con dos iPhone con el mismo Apple ID, migrar en uno, escribir en el otro y volver a
+  iCloud en el primero; debe salir la pregunta nueva.

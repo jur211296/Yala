@@ -1,0 +1,11 @@
+/* Pregunta de «Volver a tu iCloud» en una cuenta migrada (YAL-26). */
+"vueltaCuentaMigrada.title" = "Another device wrote to your iCloud";
+"vueltaCuentaMigrada.body" = "Another device with your Apple ID wrote to your iCloud after you moved to the cloud: %@. This iPhone doesn’t have it.";
+"vueltaCuentaMigrada.bodyNoCount" = "Another device with your Apple ID wrote Yala data to your iCloud after you moved to the cloud. This iPhone doesn’t have it.";
+"vueltaCuentaMigrada.reaskNote" = "It wasn’t there when you chose to go back. Your return waits for your decision.";
+"vueltaCuentaMigrada.discardDetail" = "Deletes it from your iCloud and from the other device too. No copy is kept.";
+"vueltaCuentaMigrada.confirmDiscard" = "What the other device wrote is deleted from your iCloud: %@. No copy is kept and we can’t recover it.";
+"vueltaCuentaMigrada.confirmDiscardNoCount" = "What the other device wrote is deleted from your iCloud. No copy is kept and we can’t recover it.";
+"vueltaCuentaMigrada.reaskConfirmTitle" = "Keep going back to your iCloud?";
+"vueltaCuentaMigrada.reaskMergeButton" = "Add it and continue";
+"vueltaCuentaMigrada.reaskDiscardButton" = "Delete and continue";

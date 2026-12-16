@@ -97,16 +97,18 @@ struct VueltaAICloudCasosMedidosTests {
         }
     }
 
-    // MARK: - Caso 4 · la cuenta migrada no pregunta
+    // MARK: - Caso 4 · la cuenta migrada pregunta (YAL-26)
 
-    @Test("caso 4 · REPRODUCIDO: con registros ajenos en la zona, una cuenta migrada no pregunta y el espejo los suma")
-    func cuentaMigrada_noPregunta() {
+    /// Medido el 14-dic: con registros ajenos en la zona, la cuenta migrada no preguntaba y el espejo los sumaba. Desde la
+    /// opción A de Jürgen pregunta, con el texto del otro dispositivo, y solo si la sonda encuentra algo.
+    @Test("caso 4 · ARREGLADO: con registros ajenos en la zona, una cuenta migrada pregunta con su texto")
+    func cuentaMigrada_pregunta() {
         let deOtroDispositivo = ICloudForeignCorpus(transactions: 3, groupTransactions: 0, accounts: 0, budgets: 0,
                                                     otherRecords: 0, truncated: false, fieldsUnread: false)
-        // Si se le preguntara a iCloud, la puerta pediría decidir…
         #expect(ReverseICloudPriorDataLogic.gate(.measured(deOtroDispositivo)) == .ask(deOtroDispositivo))
-        // …pero a una cuenta migrada no se le pregunta: la vuelta sigue y el espejo baja esos registros sin aviso.
-        #expect(ReverseICloudPriorDataLogic.asksICloud(isBornCloud: false) == false)
-        #expect(ReverseICloudPriorDataLogic.asksICloud(isBornCloud: true))
+        #expect(ReverseICloudPriorDataLogic.gate(.measured(.empty)) == .proceed)
+        #expect(ReverseICloudPriorDataLogic.Origin(isBornCloud: false) == .migrated)
+        #expect(ReturnToICloudSheetLogic.priorTitle(.migrated) == VueltaCuentaMigradaText.title)
+        #expect(ReturnToICloudSheetLogic.priorTitle(.migrated) != ReturnToICloudSheetLogic.priorTitle(.bornCloud))
     }
 }

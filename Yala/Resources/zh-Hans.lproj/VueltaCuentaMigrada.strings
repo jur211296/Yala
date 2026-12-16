@@ -1,0 +1,11 @@
+/* Pregunta de «Volver a tu iCloud» en una cuenta migrada (YAL-26). */
+"vueltaCuentaMigrada.title" = "另一台设备写入了你的 iCloud";
+"vueltaCuentaMigrada.body" = "使用你 Apple ID 的另一台设备在你切换到云端后写入了你的 iCloud：%@。这台 iPhone 上没有这些内容。";
+"vueltaCuentaMigrada.bodyNoCount" = "使用你 Apple ID 的另一台设备在你切换到云端后向你的 iCloud 写入了 Yala 数据。这台 iPhone 上没有这些数据。";
+"vueltaCuentaMigrada.reaskNote" = "你选择返回时这些内容还不存在。返回操作正在等你决定。";
+"vueltaCuentaMigrada.discardDetail" = "从你的 iCloud 中删除，另一台设备上也会删除。不会保留副本。";
+"vueltaCuentaMigrada.confirmDiscard" = "另一台设备写入的内容将从你的 iCloud 中删除：%@。不会保留副本，我们也无法恢复。";
+"vueltaCuentaMigrada.confirmDiscardNoCount" = "另一台设备写入的内容将从你的 iCloud 中删除。不会保留副本，我们也无法恢复。";
+"vueltaCuentaMigrada.reaskConfirmTitle" = "继续返回你的 iCloud？";
+"vueltaCuentaMigrada.reaskMergeButton" = "添加并继续";
+"vueltaCuentaMigrada.reaskDiscardButton" = "删除并继续";
