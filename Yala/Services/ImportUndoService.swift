@@ -217,7 +217,11 @@ enum ImportUndoService {
     ) async throws -> ImportUndoOutcome {
         var done = 0
         for start in stride(from: 0, to: transactions.count, by: batchSize) {
-            for transaction in transactions[start..<min(start + batchSize, transactions.count)] {
+            let batch = Array(transactions[start..<min(start + batchSize, transactions.count)])
+            // Soltarlos antes de sus listas (cuenta, categoría, subcategoría, etiquetas): sin esto cada tanda buscaba cada
+            // registro en la lista entera de su cuenta y deshacer 10.000 tardaba 39 s (lote L30).
+            RelacionesEnLote.soltarAntesDeBorrar(batch)
+            for transaction in batch {
                 context.delete(transaction)
             }
             try context.save()
