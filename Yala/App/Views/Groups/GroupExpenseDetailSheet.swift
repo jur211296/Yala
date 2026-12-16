@@ -54,6 +54,7 @@ struct GroupExpenseDetailSheet: View {
     @Environment(AppPreferences.self) private var appPreferences
 
     @Environment(\.usesLargeSheets) private var usesLargeSheets
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 28 // A11Y-DT: @ScaledMetric
 
@@ -326,7 +327,7 @@ struct GroupExpenseDetailSheet: View {
     }
 
     private func yourPartContent(sentence: String, amount: Double?) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs, minSpacerLength: DS.Spacing.sm) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(L10n.Split.yourPortion)
                     .font(DS.Typography.caption)
@@ -336,7 +337,7 @@ struct GroupExpenseDetailSheet: View {
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: DS.Spacing.sm)
+        } trailing: {
             if let amount {
                 AmountText(
                     value: amount,
@@ -357,11 +358,11 @@ struct GroupExpenseDetailSheet: View {
         let colors = memberColors
         let kind = splitKind
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            HStack(spacing: DS.Spacing.sm) {
+            AdaptiveRowStack(spacing: DS.Spacing.sm, minSpacerLength: DS.Spacing.sm) {
                 Text(L10n.Groups.Expense.breakdownTitle)
                     .font(DS.Typography.subheadlineEmphasized)
                     .foregroundStyle(.primary)
-                Spacer(minLength: DS.Spacing.sm)
+            } trailing: {
                 splitKindChip
             }
 
@@ -392,7 +393,7 @@ struct GroupExpenseDetailSheet: View {
             Image(systemName: splitTypeIcon)
                 .accessibilityHidden(true)
             Text(splitTypeLabel)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
         .font(DS.Typography.caption)
         .foregroundStyle(.secondary)
@@ -404,7 +405,7 @@ struct GroupExpenseDetailSheet: View {
     }
 
     private func breakdownRow(_ entry: BreakdownEntry, color: Color) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs, minSpacerLength: DS.Spacing.sm) {
             ZStack {
                 Circle()
                     .fill(color)
@@ -419,7 +420,7 @@ struct GroupExpenseDetailSheet: View {
                 Text(entry.name)
                     .font(DS.Typography.body)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 if entry.isPayer {
                     Text(payerCaption)
                         .font(DS.Typography.caption)
@@ -427,8 +428,7 @@ struct GroupExpenseDetailSheet: View {
                 }
             }
 
-            Spacer(minLength: DS.Spacing.sm)
-
+        } trailing: {
             AmountText(
                 value: entry.amount,
                 currencyCode: expense.currencyCode,
@@ -490,23 +490,21 @@ struct GroupExpenseDetailSheet: View {
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
             Image(systemName: icon)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: Self.rowIconWidth)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : Self.rowIconWidth)
                 .accessibilityHidden(true)
 
             Text(label)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-
-            Spacer()
-
+        } trailing: {
             Text(value)
                 .font(DS.Typography.label)
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.FormRow.paddingV)
@@ -514,20 +512,19 @@ struct GroupExpenseDetailSheet: View {
 
     /// Dónde quedó el gasto en tu registro personal: la cuenta y el monto que se apuntó.
     private func financesRow(account: Account, transaction: TransactionItem) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
             Image(systemName: "creditcard")
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: Self.rowIconWidth)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : Self.rowIconWidth)
                 .accessibilityHidden(true)
 
             Text(L10n.Groups.Expense.inYourFinances)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
 
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
+        } trailing: {
+            VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xxs) {
                 AmountText(
                     value: abs(transaction.amount),
                     currencyCode: transaction.currencyCode,
@@ -539,7 +536,7 @@ struct GroupExpenseDetailSheet: View {
                 Text(account.name)
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
         }
         .padding(.horizontal, DS.Spacing.lg)
@@ -549,20 +546,19 @@ struct GroupExpenseDetailSheet: View {
     }
 
     private func categoryRow(name: String, parentName: String?) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
             Image(systemName: "tag")
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: Self.rowIconWidth)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : Self.rowIconWidth)
                 .accessibilityHidden(true)
 
             Text(L10n.Groups.Expense.category)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
 
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
+        } trailing: {
+            VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xxs) {
                 Text(name)
                     .font(DS.Typography.label)
                     .foregroundStyle(.primary)

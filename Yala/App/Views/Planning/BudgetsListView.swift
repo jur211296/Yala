@@ -60,16 +60,15 @@ struct BudgetsListView: View {
                     // La acción principal arriba, bajo el hero, y sin «+» flotante al bajar: la fila es la única entrada (Jürgen,
                     // 2-dic-2026, encargo de fluidez). A su derecha y en la misma fila, el selector de tipo (Semanal / Mensual / Anual / Único) con la píldora de calendario de las
                     // demás pantallas, en vez del segmento a lo ancho (Jürgen, 2026-10-28, card ca00).
-                    HStack(spacing: DS.Spacing.sm) {
+                    // Con texto de accesibilidad no caben en una fila y los dos rótulos se partían: uno debajo del otro.
+                    AdaptiveRowStack(spacing: DS.Spacing.sm, minSpacerLength: 0) {
                         TopPrimaryActionPill(
                             title: L10n.Accessibility.newBudget,
                             systemImage: "plus",
                             accessibilityIdentifier: "budgets_create_button",
                             action: createBudget
                         )
-
-                        Spacer(minLength: 0)
-
+                    } trailing: {
                         periodTypeMenu
                     }
                     .frame(maxWidth: .infinity)

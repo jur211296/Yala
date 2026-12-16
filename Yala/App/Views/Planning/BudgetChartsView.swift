@@ -606,13 +606,11 @@ struct BudgetChartsView: View {
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 // Name and Amount
-                HStack {
+                AdaptiveRowStack {
                     Text(name)
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
-
-                    Spacer()
-
+                } trailing: {
                     AmountText(
                         value: amount,
                         currencyCode: budget.currencyCode,

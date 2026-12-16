@@ -43,6 +43,13 @@ struct AmountText: View {
     @Environment(AppPreferences.self) private var prefs
     /// «Ocultar montos» del Panel: símbolo + `•••••`, sin cifra ni decimales (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Cuánto puede encoger antes de cortarse. Con texto de accesibilidad, mucho más: una cifra con «…» en medio no se
+    /// lee, y una pequeña sí (lote L28). A los tamaños de siempre no cambia nada.
+    static func minimumScale(isAccessibilitySize: Bool) -> CGFloat {
+        isAccessibilitySize ? 0.3 : 0.7
+    }
 
     /// Color hierarchy del monto. El símbolo y los decimales viven
     /// "un tono menos" que el integer principal.
@@ -99,7 +106,7 @@ struct AmountText: View {
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(Self.minimumScale(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize))
         .modifier(AmountRollModifier(isEnabled: animatesValue, value: value))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(amountsHidden ? L10n.Panel.amountHidden : formatted)

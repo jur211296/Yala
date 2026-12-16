@@ -495,11 +495,11 @@ struct CashFlowAddFromExpensesView: View {
     private var previewCard: some View {
         let amount = computePreview()
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            HStack {
+            AdaptiveRowStack {
                 Text(L10n.FlujoCrearPlan.limiteAlMes(esIngreso: isIncome))
                     .font(DS.Typography.body)
                     .foregroundStyle(.secondary)
-                Spacer()
+            } trailing: {
                 AmountText(
                     value: amount,
                     currencyCode: currencyCode,
@@ -706,11 +706,11 @@ struct CashFlowAddFromScheduledView: View {
         let converted = selectedPayment.map {
             ScheduledPaymentAmountConversion.magnitude(of: $0, in: currencyCode, converter: CurrencyConverter.shared)
         }
-        return HStack {
+        return AdaptiveRowStack {
             Text(L10n.CashFlowPlan.plan)
                 .font(DS.Typography.body)
                 .foregroundStyle(.secondary)
-            Spacer()
+        } trailing: {
             AmountText(
                 value: converted?.amount ?? 0,
                 currencyCode: currencyCode,
