@@ -130,6 +130,27 @@ struct RecordBulkEditUndo {
     @discardableResult
     func restore(context: ModelContext) -> Int {
         var restored = 0
+        // Cuenta, categoría y subcategoría se devuelven de una vez al final (`RelacionesEnLote`): fila a fila, deshacer
+        // 10.000 registros tardaba 62 s con la pantalla parada (lote L30). El resto de campos no las lee.
+        var accounts: [(registro: TransactionItem, a: Account?)] = []
+        var categories: [(registro: TransactionItem, a: Category?)] = []
+        var subcategories: [(registro: TransactionItem, a: Subcategory?)] = []
+        // Las etiquetas también, y con una sola búsqueda: si falla, se saltan los registros que cambiaron de etiquetas,
+        // como cuando se buscaban fila a fila.
+        var tagChanges: [(registro: TransactionItem, etiquetas: [Tag])] = []
+        let tagsByID: [UUID: [Tag]]?
+        do {
+            let neededTagIDs = entries.reduce(into: Set<UUID>()) { ids, entry in
+                guard let after = entry.after, after.tagIDs != entry.before.tagIDs else { return }
+                ids.formUnion(entry.before.tagIDs)
+            }
+            tagsByID = try RelacionesEnLote.etiquetasPorID(neededTagIDs, in: context)
+        } catch {
+            #if DEBUG
+            print("RecordBulkEditUndo: Error fetching tags to restore: \(error)")
+            #endif
+            tagsByID = nil
+        }
         for entry in entries {
             guard let after = entry.after, after != entry.before else { continue }
             let tx = entry.record
@@ -142,19 +163,13 @@ struct RecordBulkEditUndo {
                 continue
             }
             let before = entry.before
-            do {
-                if after.tagIDs != before.tagIDs {
-                    tx.setTags(from: try TagResolver.fetch(ids: before.tagIDs, in: context))
-                }
-            } catch {
-                #if DEBUG
-                print("RecordBulkEditUndo: Error fetching tags to restore: \(error)")
-                #endif
-                continue
+            if after.tagIDs != before.tagIDs {
+                guard let tagsByID else { continue }
+                tagChanges.append((tx, before.tagIDs.flatMap { tagsByID[$0] ?? [] }))
             }
-            if after.accountID != before.accountID { tx.account = entry.account }
-            if after.categoryID != before.categoryID { tx.category = entry.category }
-            if after.subcategoryID != before.subcategoryID { tx.subcategory = entry.subcategory }
+            if after.accountID != before.accountID { accounts.append((tx, entry.account)) }
+            if after.categoryID != before.categoryID { categories.append((tx, entry.category)) }
+            if after.subcategoryID != before.subcategoryID { subcategories.append((tx, entry.subcategory)) }
             if after.currencyCode != before.currencyCode { tx.currencyCode = before.currencyCode }
             if after.amount != before.amount { tx.amount = before.amount }
             if current.sameDerived(as: after) {
@@ -178,6 +193,10 @@ struct RecordBulkEditUndo {
             restored += 1
         }
         guard restored > 0 else { return 0 }
+        RelacionesEnLote.reasignar(accounts, uno: \.account, muchos: \.transactions)
+        RelacionesEnLote.reasignar(categories, uno: \.category, muchos: \.transactions)
+        RelacionesEnLote.reasignar(subcategories, uno: \.subcategory, muchos: \.transactions)
+        RelacionesEnLote.ponerEtiquetas(tagChanges)
         do {
             try context.save()
         } catch {

@@ -917,7 +917,7 @@ final class RecordsViewModel: Filterable {
                 do {
                     let pairs = try context.fetch(descriptor)
                     for pair in pairs where !ids.contains(pair.persistentModelID) {
-                        context.delete(pair)
+                        recordsToDelete.append(pair)
                     }
                 } catch {
                     #if DEBUG
@@ -927,7 +927,9 @@ final class RecordsViewModel: Filterable {
             }
         }
 
-        // Delete selected records
+        // Se sueltan de sus listas antes de borrar: sin esto, el guardado busca cada registro en la lista de su cuenta,
+        // categoría y subcategoría, y borrar 10.000 tardaba 95 s con la pantalla parada (lote L30).
+        RelacionesEnLote.soltarAntesDeBorrar(recordsToDelete)
         for record in recordsToDelete {
             context.delete(record)
         }
@@ -1197,8 +1199,10 @@ final class RecordsViewModel: Filterable {
         let destination = normalizeCurrencyCode(account.currencyCode)
         let mismatched = transactions.filter { normalizeCurrencyCode($0.currencyCode) != destination }
         AccountCurrencyMigrationService.convertHistory(rows: mismatched, to: account.currencyCode, context: context)
+        // La cuenta se cambia de una vez (`RelacionesEnLote`): fila a fila, SwiftData busca cada registro en la lista de
+        // su cuenta anterior y con miles tarda minutos (lote L30).
+        RelacionesEnLote.reasignar(transactions, a: account, uno: \.account, muchos: \.transactions)
         for transaction in transactions {
-            transaction.account = account
             transaction.currencyCode = account.currencyCode
             transaction.recalculatePreferredCurrency(context: context)
         }
@@ -1225,10 +1229,9 @@ final class RecordsViewModel: Filterable {
             bulkUpdateError = blocker
             return
         }
-        for transaction in transactions {
-            transaction.subcategory = subcategory
-            transaction.category = subcategory.safeCategory
-        }
+        // De una vez, no fila a fila: con «Seleccionar todo» sobre 10.000 registros, fila a fila tardaba 58 s (lote L30).
+        RelacionesEnLote.reasignar(transactions, a: subcategory, uno: \.subcategory, muchos: \.transactions)
+        RelacionesEnLote.reasignar(transactions, a: subcategory.safeCategory, uno: \.category, muchos: \.transactions)
         do {
             try commitBulkStep(context)
         } catch {
@@ -1250,27 +1253,9 @@ final class RecordsViewModel: Filterable {
             return
         }
         let toAddIDs = Set(tags.map(\.id))
-        var processedPairIDs: Set<String> = []
-
         // Si el fetch lanza, abortamos toda la operación (no clobber con `setTags(from: [])`).
-        // El old code asignaba un currentTags-derived array sin fetch — no perdía tags ante errors.
-        func applyAdd(to tx: TransactionItem) throws {
-            let currentIDs = tx.resolvedTagIDs(scheduleBackfill: true) ?? []
-            let newIDs = currentIDs.union(toAddIDs)
-            guard newIDs != currentIDs else { return }   // idempotent
-            let resolved = try TagResolver.fetch(ids: newIDs, in: context)
-            tx.setTags(from: resolved)
-        }
-
         do {
-            for transaction in transactions {
-                try applyAdd(to: transaction)
-                if let pairID = transaction.transferPairID, !processedPairIDs.contains(pairID),
-                   let partner = TransferPartnerLookup.partnerSkipIfAmbiguous(of: transaction, in: context) {
-                    processedPairIDs.insert(pairID)
-                    try applyAdd(to: partner)
-                }
-            }
+            try applyBulkTagChange(transactions, context: context) { $0.union(toAddIDs) }
             try commitBulkStep(context)
         } catch {
             bulkBatchFailed = true
@@ -1278,6 +1263,36 @@ final class RecordsViewModel: Filterable {
             print("RecordsViewModel: Error saving bulk tags update: \(error)")
             #endif
         }
+    }
+
+    /// Las etiquetas nuevas de cada registro elegido y de la pareja de cada transferencia (`partnerSkipIfAmbiguous`), con
+    /// una sola búsqueda de etiquetas y puestas de una vez (`RelacionesEnLote.ponerEtiquetas`). Lee el espejo CSV primero
+    /// (`resolvedTagIDs`). Si la búsqueda lanza, no toca nada.
+    private func applyBulkTagChange(
+        _ transactions: [TransactionItem], context: ModelContext, wanted: (Set<UUID>) -> Set<UUID>
+    ) throws {
+        var processedPairIDs: Set<String> = []
+        var targets: [(record: TransactionItem, ids: Set<UUID>)] = []
+        func plan(_ tx: TransactionItem) {
+            let currentIDs = tx.resolvedTagIDs(scheduleBackfill: true) ?? []
+            let newIDs = wanted(currentIDs)
+            guard newIDs != currentIDs else { return }   // idempotent
+            targets.append((tx, newIDs))
+        }
+        for transaction in transactions {
+            plan(transaction)
+            if let pairID = transaction.transferPairID, !processedPairIDs.contains(pairID),
+               let partner = TransferPartnerLookup.partnerSkipIfAmbiguous(of: transaction, in: context) {
+                processedPairIDs.insert(pairID)
+                plan(partner)
+            }
+        }
+        guard !targets.isEmpty else { return }
+        let byID = try RelacionesEnLote.etiquetasPorID(
+            targets.reduce(into: Set<UUID>()) { $0.formUnion($1.ids) }, in: context)
+        RelacionesEnLote.ponerEtiquetas(targets.map { target in
+            (registro: target.record, etiquetas: target.ids.flatMap { byID[$0] ?? [] })
+        })
     }
 
     /// Remove tags from all selected transactions.
@@ -1290,25 +1305,8 @@ final class RecordsViewModel: Filterable {
             return
         }
         let toRemoveIDs = Set(tags.map(\.id))
-        var processedPairIDs: Set<String> = []
-
-        func applyRemove(from tx: TransactionItem) throws {
-            let currentIDs = tx.resolvedTagIDs(scheduleBackfill: true) ?? []
-            let newIDs = currentIDs.subtracting(toRemoveIDs)
-            guard newIDs != currentIDs else { return }   // idempotent
-            let resolved = try TagResolver.fetch(ids: newIDs, in: context)
-            tx.setTags(from: resolved)
-        }
-
         do {
-            for transaction in transactions {
-                try applyRemove(from: transaction)
-                if let pairID = transaction.transferPairID, !processedPairIDs.contains(pairID),
-                   let partner = TransferPartnerLookup.partnerSkipIfAmbiguous(of: transaction, in: context) {
-                    processedPairIDs.insert(pairID)
-                    try applyRemove(from: partner)
-                }
-            }
+            try applyBulkTagChange(transactions, context: context) { $0.subtracting(toRemoveIDs) }
         } catch {
             bulkBatchFailed = true
             #if DEBUG
@@ -1398,22 +1396,29 @@ final class RecordsViewModel: Filterable {
     /// CSV-mirror SSOT: lee UUIDs vía `resolvedTagIDs(scheduleBackfill: true)` y los
     /// resuelve a Tag objects via `TagResolver.fetch(ids:in:)`. Sobrevive lazy
     /// hydration de la M2M `tx.tags`.
+    /// Las etiquetas de cada registro seleccionado. Con miles seleccionados (lote L30) se busca cada registro en un
+    /// diccionario y las etiquetas en UNA búsqueda: buscar cada registro en la lista entera y pedir sus etiquetas una a
+    /// una dejaba la hoja de etiquetas en lote ~30 s quieta con 2.332 registros.
     func getSelectedTransactionTags(context: ModelContext) -> [[Tag]] {
-        let flatTransactions = groupedRecords.flatMap { $0.records }
-        return selectedRecordIDs.compactMap { id -> [Tag]? in
-            guard let tx = flatTransactions.first(where: { $0.persistentModelID == id }) else {
-                return nil
-            }
-            let ids = tx.resolvedTagIDs(scheduleBackfill: true) ?? []
-            do {
-                return try TagResolver.fetch(ids: ids, in: context)
-            } catch {
-                #if DEBUG
-                print("RecordsViewModel: getSelectedTransactionTags fetch error: \(error)")
-                #endif
-                return []
-            }
+        var byID: [PersistentIdentifier: TransactionItem] = [:]
+        for tx in groupedRecords.flatMap(\.records) where byID[tx.persistentModelID] == nil {
+            byID[tx.persistentModelID] = tx
         }
+        let tagIDsPerRecord = selectedRecordIDs.compactMap { id -> Set<UUID>? in
+            guard let tx = byID[id] else { return nil }
+            return tx.resolvedTagIDs(scheduleBackfill: true) ?? []
+        }
+        let tagsByID: [UUID: [Tag]]
+        do {
+            tagsByID = try RelacionesEnLote.etiquetasPorID(
+                tagIDsPerRecord.reduce(into: Set<UUID>()) { $0.formUnion($1) }, in: context)
+        } catch {
+            #if DEBUG
+            print("RecordsViewModel: getSelectedTransactionTags fetch error: \(error)")
+            #endif
+            return tagIDsPerRecord.map { _ in [] }
+        }
+        return tagIDsPerRecord.map { ids in ids.flatMap { tagsByID[$0] ?? [] } }
     }
 
     /// Detect the transaction type of selected records for bulk edit filtering

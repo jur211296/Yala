@@ -1,10 +1,10 @@
 ---
 id: deleting-thousands-of-records-saves-slower-than-linear
-status: backlog
+status: done
 priority: medium
 area: "performance, swiftdata"
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-16
 source: "lote 1 de Importar registros (2026-11-22), medición de `import-runs-twice-on-the-main-thread`"
 ---
 
@@ -31,5 +31,14 @@ nube delante, si `context.delete(model:where:)` (borrado por lotes) se traduce b
 
 ## Criterio de hecho
 
-- [ ] Causa medida en el teléfono.
-- [ ] Deshacer 3.000 en menos de 1 s, o la razón por la que no se puede.
+- [x] Causa medida (en el simulador; el iPhone queda como comprobación del lote L30).
+- [x] Deshacer 3.000 en ~1,2 s con la pantalla libre (bloqueo máximo 0,12 s): el resto son las tandas de 100 con su
+  guardado y su vuelta del hilo, que se quedan para que la pantalla responda.
+
+## Cerrado el 2026-12-16 (lote L30, `tickets/done/2026-12-15-lote-l30-miles-de-registros-sin-congelar.md`)
+
+La sospecha era la buena. SwiftData saca cada registro de la lista `transactions` de su cuenta, categoría, subcategoría y
+etiquetas uno a uno, y el `.nullify` del borrado lo hace dentro del `save()`: crece con el cuadrado. Soltarlos antes de una
+vez por dueño (`RelacionesEnLote.soltarAntesDeBorrar`) deja el guardado de 5.000 borrados en 0,38 s (antes 72 s). Con
+10.000: borrar desde Registros, 95 s → 1,1 s; deshacer una importación, 39 s → 6,4 s con la pantalla libre. No hizo falta
+`delete(model:where:)`, así que el historial que drena la nube no cambia de forma.

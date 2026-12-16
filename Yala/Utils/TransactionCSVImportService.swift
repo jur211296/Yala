@@ -607,14 +607,32 @@ enum TransactionCSVImportService {
                     return created
                 }
             }
+            // La cuenta, la categoría, la subcategoría y las etiquetas se ponen de una vez al final (`RelacionesEnLote`):
+            // puestas fila a fila, SwiftData mantiene la lista de cada dueño con un coste que crece más que lineal, e
+            // importar 10.000 filas paraba la pantalla 10 s (lote L30).
+            var owners: [(transaction: TransactionItem, account: Account, draft: ParsedTransactionDraft)] = []
+            owners.reserveCapacity(valid.count)
             for (draft, target) in valid {
                 guard let account = account(for: target) else {
                     inserted.append(nil)
                     continue
                 }
                 remember(account)
-                inserted.append(insertTransaction(for: draft, into: account, preferredCode: preferredCode, in: context))
+                let transaction = insertTransaction(for: draft, preferredCode: preferredCode, in: context)
+                owners.append((transaction, account, draft))
+                inserted.append(transaction)
             }
+            RelacionesEnLote.reasignar(
+                owners.map { (registro: $0.transaction, a: $0.account as Account?) },
+                uno: \.account, muchos: \.transactions)
+            RelacionesEnLote.reasignar(
+                owners.map { (registro: $0.transaction, a: $0.draft.category as Category?) },
+                uno: \.category, muchos: \.transactions)
+            RelacionesEnLote.reasignar(
+                owners.map { (registro: $0.transaction, a: $0.draft.subcategory as Subcategory?) },
+                uno: \.subcategory, muchos: \.transactions)
+            RelacionesEnLote.ponerEtiquetas(
+                owners.filter { !$0.draft.tags.isEmpty }.map { (registro: $0.transaction, etiquetas: $0.draft.tags) })
 
             // H8: el saldo inicial que trae el archivo, en su fecha y sin crear un movimiento más. Solo llega aquí si la
             // cuenta no tenía ninguno (arriba): `setInitialBalance` no tiene nada que borrar.
@@ -1046,7 +1064,7 @@ enum TransactionCSVImportService {
     @MainActor
     @discardableResult
     private static func insertTransaction(
-        for draft: ParsedTransactionDraft, into account: Account, preferredCode: String, in context: ModelContext
+        for draft: ParsedTransactionDraft, preferredCode: String, in context: ModelContext
     ) -> TransactionItem {
         let amountDouble = (draft.amount as NSDecimalNumber).doubleValue
 
@@ -1085,10 +1103,7 @@ enum TransactionCSVImportService {
             amount: amountDouble,
             currencyCode: draft.normalizedCurrencyCode,
             note: draft.note,
-            category: draft.category,
-            subcategory: draft.subcategory,
-            account: account,
-            tags: draft.tags,
+            // Cuenta, categoría, subcategoría y etiquetas: las pone el llamador de una vez para todas las filas.
             exchangeRate: abs(effectiveRate),
             amountInPreferredCurrency: (amountInPreferred as NSDecimalNumber).doubleValue,
             preferredCurrencyCode: preferredCode,

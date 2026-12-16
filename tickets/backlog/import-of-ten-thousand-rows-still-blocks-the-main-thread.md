@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: "import, performance"
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-16
 source: "lote 1 de Importar registros (2026-11-22), medición de `import-runs-twice-on-the-main-thread`"
 ---
 
@@ -31,3 +31,12 @@ dejaría medio import guardado. Partirlo exige un contexto propio para el import
 
 - [ ] Medido en el iPhone 14 con 10.000 filas.
 - [ ] Decidido si el caso lo justifica (el caso real de la auditoría tenía 2.749 filas).
+
+## Medido el 2026-12-16 (lote L30)
+
+La causa era la de borrar miles: la cuenta, la categoría, la subcategoría y las etiquetas se ponían fila a fila, y SwiftData
+mantiene la lista de cada dueño con un coste que crece con el cuadrado. Ahora se ponen de una vez para todas las filas
+(`RelacionesEnLote`). Con 10.000 filas «Importar» deja la pantalla quieta 2,6 s (antes 10,5 s); con 3.000, 0,9 s. Lo que
+queda es la lectura y validación de las filas y el guardado único (~1 s), que sigue en el hilo principal por lo de arriba:
+partirlo exige un contexto propio para el import. Queda abierto para decidir si 2,6 s con 10.000 lo justifican.
+

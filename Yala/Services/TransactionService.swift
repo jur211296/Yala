@@ -296,3 +296,108 @@ enum TransactionServiceError: LocalizedError {
         }
     }
 }
+
+// MARK: - Relaciones en lote (lote L30)
+
+/// Cambia o suelta la cuenta, la categoría, la subcategoría y las etiquetas de muchos registros a la vez sin el coste
+/// cuadrático de hacerlo fila a fila.
+///
+/// Medido el 16-dic-2026 en el simulador (`LoteL30MedicionTests.sonda`): al asignar `tx.subcategory = otra` o al borrar
+/// un registro, SwiftData lo saca de la lista `transactions` de su dueño anterior buscándolo uno a uno, y eso crece con el
+/// cuadrado. Cambiar la subcategoría de 10.000 registros tardaba 58 s; guardar el borrado de 5.000, 72 s. Quitar de una
+/// vez de la lista del dueño todos los que se van (una asignación por dueño) cuesta 0,04 s, y el guardado de después,
+/// 0,4 s. El resultado en la base es el mismo: cada registro acaba con el mismo dueño que fila a fila.
+@MainActor
+enum RelacionesEnLote {
+
+    /// Lleva cada registro a su dueño nuevo (o a ninguno, con `nil`). Los que ya lo tienen no se tocan.
+    static func reasignar<Dueno: PersistentModel>(
+        _ cambios: [(registro: TransactionItem, a: Dueno?)],
+        uno: ReferenceWritableKeyPath<TransactionItem, Dueno?>,
+        muchos: ReferenceWritableKeyPath<Dueno, [TransactionItem]?>
+    ) {
+        var vistos: Set<PersistentIdentifier> = []
+        var quienesSeVan: [PersistentIdentifier: (dueno: Dueno, ids: Set<PersistentIdentifier>)] = [:]
+        var quienesLlegan: [PersistentIdentifier: (dueno: Dueno, registros: [TransactionItem])] = [:]
+        for (registro, destino) in cambios {
+            guard vistos.insert(registro.persistentModelID).inserted else { continue }
+            let actual = registro[keyPath: uno]
+            guard actual?.persistentModelID != destino?.persistentModelID else { continue }
+            if let actual {
+                quienesSeVan[actual.persistentModelID, default: (actual, [])].ids.insert(registro.persistentModelID)
+            }
+            if let destino {
+                quienesLlegan[destino.persistentModelID, default: (destino, [])].registros.append(registro)
+            }
+        }
+        // Primero se sueltan: así quien llega ya no está en la lista de nadie y entrar en la nueva no busca nada.
+        for (dueno, ids) in quienesSeVan.values {
+            dueno[keyPath: muchos] = dueno[keyPath: muchos]?.filter { !ids.contains($0.persistentModelID) }
+        }
+        for (dueno, registros) in quienesLlegan.values {
+            dueno[keyPath: muchos] = (dueno[keyPath: muchos] ?? []) + registros
+        }
+    }
+
+    /// Lleva todos los registros al mismo dueño.
+    static func reasignar<Dueno: PersistentModel>(
+        _ registros: [TransactionItem], a destino: Dueno?,
+        uno: ReferenceWritableKeyPath<TransactionItem, Dueno?>,
+        muchos: ReferenceWritableKeyPath<Dueno, [TransactionItem]?>
+    ) {
+        reasignar(registros.map { (registro: $0, a: destino) }, uno: uno, muchos: muchos)
+    }
+
+    /// Suelta los registros de la cuenta, la categoría, la subcategoría y las etiquetas antes de borrarlos. Sin esto, el
+    /// guardado del borrado los busca uno a uno en esas listas.
+    static func soltarAntesDeBorrar(_ registros: [TransactionItem]) {
+        guard !registros.isEmpty else { return }
+        reasignar(registros, a: nil as Account?, uno: \.account, muchos: \.transactions)
+        reasignar(registros, a: nil as Category?, uno: \.category, muchos: \.transactions)
+        reasignar(registros, a: nil as Subcategory?, uno: \.subcategory, muchos: \.transactions)
+        var porEtiqueta: [PersistentIdentifier: (etiqueta: Tag, ids: Set<PersistentIdentifier>)] = [:]
+        for registro in registros {
+            for etiqueta in registro.tags ?? [] {
+                porEtiqueta[etiqueta.persistentModelID, default: (etiqueta, [])].ids.insert(registro.persistentModelID)
+            }
+        }
+        for (etiqueta, ids) in porEtiqueta.values {
+            etiqueta.transactions = etiqueta.transactions?.filter { !ids.contains($0.persistentModelID) }
+        }
+    }
+
+    /// Deja a cada registro con estas etiquetas, como `setTags(from:)` (relación y espejo `tagIDs`), pero cambiando la
+    /// lista de cada etiqueta una sola vez. Fila a fila, añadir una etiqueta a 10.000 registros tardaba 53 s (lote L30).
+    static func ponerEtiquetas(_ cambios: [(registro: TransactionItem, etiquetas: [Tag])]) {
+        var vistos: Set<PersistentIdentifier> = []
+        var pierden: [PersistentIdentifier: (etiqueta: Tag, ids: Set<PersistentIdentifier>)] = [:]
+        var ganan: [PersistentIdentifier: (etiqueta: Tag, registros: [TransactionItem])] = [:]
+        for (registro, etiquetas) in cambios {
+            guard vistos.insert(registro.persistentModelID).inserted else { continue }
+            let actuales = registro.tags ?? []
+            let idsActuales = Set(actuales.map(\.persistentModelID))
+            let idsNuevas = Set(etiquetas.map(\.persistentModelID))
+            for etiqueta in actuales where !idsNuevas.contains(etiqueta.persistentModelID) {
+                pierden[etiqueta.persistentModelID, default: (etiqueta, [])].ids.insert(registro.persistentModelID)
+            }
+            var añadidas: Set<PersistentIdentifier> = []
+            for etiqueta in etiquetas
+            where !idsActuales.contains(etiqueta.persistentModelID) && añadidas.insert(etiqueta.persistentModelID).inserted {
+                ganan[etiqueta.persistentModelID, default: (etiqueta, [])].registros.append(registro)
+            }
+            registro.tagIDs = CSVMirrorCodec.encode(etiquetas.map(\.id))
+        }
+        for (etiqueta, ids) in pierden.values {
+            etiqueta.transactions = etiqueta.transactions?.filter { !ids.contains($0.persistentModelID) }
+        }
+        for (etiqueta, registros) in ganan.values {
+            etiqueta.transactions = (etiqueta.transactions ?? []) + registros
+        }
+    }
+
+    /// Las etiquetas de estos ids, en una sola búsqueda. Un id puede traer más de una etiqueta (identidades colapsadas):
+    /// van todas, como en `TagResolver.fetch`.
+    static func etiquetasPorID(_ ids: Set<UUID>, in context: ModelContext) throws -> [UUID: [Tag]] {
+        Dictionary(grouping: try TagResolver.fetch(ids: ids, in: context), by: \.id)
+    }
+}

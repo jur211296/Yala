@@ -161,7 +161,8 @@ struct BulkEditSheet: View {
             }
             .sheet(isPresented: $showTagEditor) {
                 BulkTagEditorSheet(
-                    viewModel: viewModel,
+                    selectedTagIDs: viewModel.getSelectedTransactionTags(context: modelContext)
+                        .map { Set($0.map(\.persistentModelID)) },
                     allTags: bulkEditViewModel.activeTags,
                     onApply: { tagsToAdd, tagsToRemove in
                         bulkEditViewModel.changes.tagsToAdd = tagsToAdd
@@ -461,11 +462,31 @@ private struct BulkEditOptionRow: View {
 
 struct BulkTagEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
 
-    let viewModel: RecordsViewModel
     let allTags: [Tag]
     let onApply: ([Tag], [Tag]) -> Void
+
+    /// Las etiquetas que tienen TODOS los seleccionados y las que tienen solo ALGUNOS. Se calculan una vez al crear la
+    /// hoja: calcularlas en cada pintado y por cada fila recorría todos los seleccionados decenas de veces, y con miles
+    /// la hoja se quedaba quieta al abrirla y en cada toque (lote L30).
+    let commonIDs: Set<PersistentIdentifier>
+    let partialIDs: Set<PersistentIdentifier>
+
+    init(
+        selectedTagIDs: [Set<PersistentIdentifier>],
+        allTags: [Tag],
+        onApply: @escaping ([Tag], [Tag]) -> Void
+    ) {
+        self.allTags = allTags
+        self.onApply = onApply
+        let common = selectedTagIDs.first.map { first in
+            selectedTagIDs.dropFirst().reduce(first) { $0.intersection($1) }
+        } ?? []
+        commonIDs = common
+        partialIDs = selectedTagIDs.count > 1
+            ? selectedTagIDs.reduce(into: Set<PersistentIdentifier>()) { $0.formUnion($1) }.subtracting(common)
+            : []
+    }
 
     @State private var tagsToAdd: Set<PersistentIdentifier> = []
     @State private var tagsToRemove: Set<PersistentIdentifier> = []
@@ -566,25 +587,12 @@ struct BulkTagEditorSheet: View {
 
     // MARK: - Tag Analysis
 
-    private var selectedTransactionTags: [[Tag]] {
-        viewModel.getSelectedTransactionTags(context: modelContext)
-    }
-
     private var commonTags: [Tag] {
-        guard !selectedTransactionTags.isEmpty else { return [] }
-        let allTagSets = selectedTransactionTags.map { Set($0.map { $0.persistentModelID }) }
-        guard let first = allTagSets.first else { return [] }
-        let commonIDs = allTagSets.dropFirst().reduce(first) { $0.intersection($1) }
-        return allTags.filter { commonIDs.contains($0.persistentModelID) }
+        allTags.filter { commonIDs.contains($0.persistentModelID) }
     }
 
     private var partialTags: [Tag] {
-        guard selectedTransactionTags.count > 1 else { return [] }
-        let allTagSets = selectedTransactionTags.map { Set($0.map { $0.persistentModelID }) }
-        let allUsedIDs = allTagSets.reduce(Set<PersistentIdentifier>()) { $0.union($1) }
-        let commonIDs = Set(commonTags.map { $0.persistentModelID })
-        let partialIDs = allUsedIDs.subtracting(commonIDs)
-        return allTags.filter { partialIDs.contains($0.persistentModelID) }
+        allTags.filter { partialIDs.contains($0.persistentModelID) }
     }
 
     private var availableTags: [Tag] {
@@ -607,15 +615,15 @@ struct BulkTagEditorSheet: View {
         let id = tag.persistentModelID
         if tagsToAdd.contains(id) { return .toAdd }
         if tagsToRemove.contains(id) { return .toRemove }
-        if commonTags.contains(where: { $0.persistentModelID == id }) { return .common }
-        if partialTags.contains(where: { $0.persistentModelID == id }) { return .partial }
+        if commonIDs.contains(id) { return .common }
+        if partialIDs.contains(id) { return .partial }
         return .available
     }
 
     private func toggleTag(_ tag: Tag) {
         let id = tag.persistentModelID
-        let isCommon = commonTags.contains(where: { $0.persistentModelID == id })
-        let isPartial = partialTags.contains(where: { $0.persistentModelID == id })
+        let isCommon = commonIDs.contains(id)
+        let isPartial = partialIDs.contains(id)
 
         if tagsToAdd.contains(id) {
             // Was marked to add → mark for removal (or back to original if common)
