@@ -603,6 +603,17 @@ paths:
   `if`, va FUERA del contenedor de lo editable**, nunca entre el campo y la raíz. Moldes: `ImageSelectionView` (capa
   sólida) y `EstoLeiDeslizableModifier`. Va junto a la del contenido de una hoja que se rehace sin cerrarse (arriba, «Estado»).
 
+- **`AmountText` encoge hasta 0,3 con texto de accesibilidad (0,7 a tamaño normal) y `YalaPrimaryButton` crece desde 50 pt
+  (lote L28, 2026-12-15).** En el reparto de un gasto de grupo la cifra salía «S/….00», y «Ver en registros» sin el pie de
+  las letras. No pongas un `.frame(height:)` alrededor de un botón estándar, ni un `.frame(width:)` fijo a un icono SF que
+  siga el texto: a AX5 el icono pasa de la caja y pisa el rótulo (`.frame(width: isAccessibilitySize ? nil : 20)`). Y un pie
+  con dos botones bajo un `GeometryReader` lleva `.fixedSize(horizontal: false, vertical: true)`: sin eso el `VStack` le
+  reparte el alto y corta el segundo. Molde: `MinimalSuccessLayout`. El botón estándar no lleva margen lateral propio: con él
+  «Guardar» pasaba a dos líneas y su barra tapaba el chip de fecha.
+- **Una etiqueta de VoiceOver en un contenedor tapa la cifra de dentro.** `AmountText` se etiqueta solo, pero la
+  `accessibilityLabel` del `Button` o de la fila la sustituye: «¿Cuánto recibes al mes?» y nada más. ⇒ la etiqueta dice qué
+  es y `.accessibilityValue` lleva la cifra con su divisa. Lo fija `LoteL28VoiceOverTests` (barrido de `Yala/App`).
+
 - **Cambiar el `foregroundStyle` de un `TextField` mientras tiene el foco no se ve hasta que lo pierde (medido el
   2026-11-01, iOS 27.0).** Un monto que pasaba de gris a rosa al escribir el primer dígito se quedó gris con «240»
   escrito. ⇒ el gris de «sin monto» va en el `prompt` (`Text(verbatim: "0.00").foregroundStyle(.tertiary)`) y el texto

@@ -27,6 +27,7 @@ struct GroupOpeningBalanceDetailSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.usesLargeSheets) private var usesLargeSheets
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showDeleteConfirm = false
     /// Lo que la hoja pinta del saldo inicial, copiado al crearla. «Eliminar» lo borra del todo (`onDelete`) y la hoja
     /// sigue presentada mientras baja: en iOS 27.x leer un modelo borrado aborta (card 1w89).
@@ -213,23 +214,21 @@ struct GroupOpeningBalanceDetailSheet: View {
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
             Image(systemName: icon)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: Self.rowIconWidth)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : Self.rowIconWidth)
                 .accessibilityHidden(true)
 
             Text(label)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-
-            Spacer()
-
+        } trailing: {
             Text(value)
                 .font(DS.Typography.label)
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.FormRow.paddingV)

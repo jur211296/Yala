@@ -1,11 +1,11 @@
 ---
 id: small-screen-leftovers-after-the-iphone-se-audit
-status: backlog
+status: done
 priority: low
 area: "design-system, iphone, adaptativo"
 created: 2026-09-28
 source: "iphone-small-screens-and-safe-areas-audit (carril adaptativo, paso 3), capturas del 2026-09-28"
-updated: 2026-10-08
+updated: 2026-12-15
 ---
 
 # En el iPhone más pequeño, lo que la auditoría vio y no arregló
@@ -58,3 +58,12 @@ del borde.
 - De los enlazados, `floating-buttons-cover-row-amounts-on-ipad-landscape` ya está en `done`; los otros tres siguen en backlog.
 
 Triage 2026-10-08: abierto · low → low · los cinco puntos siguen sin tocar, pero ninguno impide usar la app: son textos cortados a AX5 y dos pantallas por medir.
+
+## Cierre (2026-12-15, lote L28)
+
+1. Tarjeta de la guía: confirmado (con AX5 perdía el avance y el título, o desaparecía; con XXL se metía bajo la barra). Arreglado.
+2. Éxito de la suscripción: confirmado, «Comenzar» no salía. Arreglado. Éxito de la Bandeja: ya se desplazaba desde el
+   24-nov; se corrigen el icono que pisaba el texto y el botón cortado.
+3. Texto bajo los botones en el detalle de registro, y 5. títulos del sistema: van a
+   [[large-text-leftovers-that-need-a-design-decision]].
+4. Cabecera de Tendencias del Panel: arreglada el 5-nov ([[amounts-cut-or-split-at-the-largest-text-size]]).

@@ -111,11 +111,11 @@ struct CashFlowOthersSheet: View {
 
     /// «Total en diciembre  S/ 1,200»: la misma cifra que la fila del mes, y la suma de la lista de abajo.
     private func totalHeader(_ other: CashFlowOtherResult) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        AdaptiveRowStack(alignment: .firstTextBaseline, minSpacerLength: DS.Spacing.sm) {
             Text(L10n.FlujoDetalleLinea.otrosTotal(monthName))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
-            Spacer(minLength: DS.Spacing.sm)
+        } trailing: {
             AmountText(
                 value: other.plannedAmount,
                 currencyCode: currencyCode,
@@ -325,11 +325,11 @@ struct CashFlowOthersSheet: View {
 
     /// «Lo variable que falta este mes»: la mediana menos lo que el mes ya tiene (solo el mes en curso, o sin plan).
     private func variableRow(_ amount: Double) -> some View {
-        HStack(spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs, minSpacerLength: DS.Spacing.sm) {
             Text(L10n.FlujoDetalleLinea.otrosVariable)
                 .font(DS.Typography.body)
                 .foregroundStyle(.secondary)
-            Spacer(minLength: DS.Spacing.sm)
+        } trailing: {
             AmountText(value: amount, currencyCode: currencyCode, font: DS.Typography.amountSmall.monospacedDigit())
         }
         .padding(.horizontal, DS.Spacing.lg)

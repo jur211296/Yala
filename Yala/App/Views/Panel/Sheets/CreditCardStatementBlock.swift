@@ -14,6 +14,7 @@ struct CreditCardStatementBlock: View {
     let card: CreditCardStatementSummary.Card
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var calendar: Calendar { .current }
 
@@ -70,7 +71,7 @@ struct CreditCardStatementBlock: View {
 
     private func row(title: String, caption: String, captionTint: Color, amounts: [(Double, String)],
                      emphasized: Bool) -> some View {
-        HStack(alignment: .center, spacing: DS.Spacing.md) {
+        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs, minSpacerLength: DS.Spacing.sm) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(title)
                     .font(emphasized ? DS.Typography.headline : DS.Typography.body)
@@ -80,8 +81,8 @@ struct CreditCardStatementBlock: View {
                     .foregroundStyle(captionTint)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: DS.Spacing.sm)
-            VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
+        } trailing: {
+            VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xxs) {
                 ForEach(Array(amounts.enumerated()), id: \.offset) { _, item in
                     AmountText(
                         value: item.0,

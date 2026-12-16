@@ -113,12 +113,20 @@ struct LateICloudMirrorNoticeView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: DS.Spacing.xl) {
-                Spacer(minLength: DS.Spacing.lg)
-                content
-                Spacer()
+            // Si cabe, se ve como siempre; si no (texto muy grande, iPhone pequeño, alemán), se desplaza y los dos botones
+            // se alcanzan. Sin el scroll quedaban fuera de la pantalla y la persona no podía decidir (YAL-79).
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: DS.Spacing.xl) {
+                        Spacer(minLength: DS.Spacing.lg)
+                        content
+                        Spacer()
+                    }
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(.horizontal, DS.Spacing.lg)
             .yalaScreenBackground(.subtle)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -405,6 +413,7 @@ struct LateICloudMirrorNoticeView: View {
                     Text(title)
                         .font(DS.Typography.title2)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(body)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.secondary)
@@ -421,6 +430,7 @@ struct LateICloudMirrorNoticeView: View {
                     Button(role: .destructive, action: destructiveAction) {
                         Text(destructive)
                             .font(DS.Typography.label)
+                            .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, minHeight: DS.Button.actionSize)
                             .contentShape(Rectangle())
                     }
