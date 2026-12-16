@@ -101,17 +101,31 @@ struct PrivacyCopyForbiddenPhrasesTests {
         return false
     }
 
+    /// Las frases de `phrases` que aparecen en algún sitio de `content`, en minúsculas. Compara bytes tras normalizar los
+    /// acentos en los dos lados, como hace `String.contains`.
+    private static func phrasesPresent(_ phrases: [String], in content: Data) -> [String] {
+        phrases.filter { content.range(of: Data($0.precomposedStringWithCanonicalMapping.utf8)) != nil }
+    }
+
     /// Devuelve `(fichero, clave, frase)` por cada valor que contiene una frase prohibida.
+    ///
+    /// Primero mira qué frases están en el fichero entero y solo esas las busca valor a valor (2026-12-16, YAL-100): buscar
+    /// las ~90 en cada una de las 125.000 líneas costaba 7,5 s en la Max y hasta 31 s en el CI. Una frase que no está en el
+    /// fichero no puede estar en ninguno de sus valores, así que no se deja de mirar nada.
     static func violations(in content: String, file: String) -> [(String, String, String)] {
         let linePattern = #/^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;/#
+        let bytes = Data(content.lowercased().precomposedStringWithCanonicalMapping.utf8)
+        let phrases = phrasesPresent(forbiddenPhrases, in: bytes)
+        let wholePhrases = phrasesPresent(forbiddenWholePhrases, in: bytes)
+        guard !phrases.isEmpty || !wholePhrases.isEmpty else { return [] }
         var found: [(String, String, String)] = []
         for line in content.split(separator: "\n") {
             guard let match = line.firstMatch(of: linePattern) else { continue }
             let value = String(match.2).lowercased()
-            for phrase in forbiddenPhrases where value.contains(phrase) {
+            for phrase in phrases where value.contains(phrase) {
                 found.append((file, String(match.1), phrase))
             }
-            for phrase in forbiddenWholePhrases where containsWholePhrase(value, phrase) {
+            for phrase in wholePhrases where containsWholePhrase(value, phrase) {
                 found.append((file, String(match.1), phrase))
             }
         }

@@ -91,8 +91,9 @@ struct AttestWiringTests {
             .deletingLastPathComponent()  // repo root
     }
 
-    /// Todos los `.swift` bajo los directorios de producción, como (ruta relativa, contenido).
-    private static func productionSources() -> [(path: String, text: String)] {
+    /// Todos los `.swift` bajo los directorios de producción, como (ruta relativa, contenido). Se leen una vez para los
+    /// cuatro casos.
+    private static let productionSources: [(path: String, text: String)] = {
         var out: [(String, String)] = []
         for root in productionRoots {
             let base = repoRoot.appendingPathComponent(root)
@@ -105,7 +106,20 @@ struct AttestWiringTests {
             }
         }
         return out
+    }()
+
+    /// Los ficheros cuyo texto crudo contiene `Type(`: los únicos que pueden construirlo. Recorrer carácter a carácter los
+    /// más de 2.000 ficheros por cada uno de los nueve clientes costaba 28 s por caso en la Max y hasta 122 s en el CI
+    /// (2026-12-16, YAL-96, YAL-97 y YAL-98); así `constructions(of:in:)` solo entra donde hay algo que mirar. El filtro no
+    /// puede esconder nada: quitar comentarios no crea texto nuevo, y los conteos esperados siguen siendo los mismos.
+    private static func sourcesMentioning(_ type: String) -> [(path: String, text: String)] {
+        let needle = Data("\(type)(".utf8)
+        return productionSourceBytes.indices
+            .filter { productionSourceBytes[$0].range(of: needle) != nil }
+            .map { productionSources[$0] }
     }
+
+    private static let productionSourceBytes: [Data] = productionSources.map { Data($0.text.utf8) }
 
     /// Quita las líneas que son COMENTARIO ENTERO (`//` tras el indent). Los docblocks de este repo
     /// nombran clases constantemente y sin esto un `GroupsSyncClient(` citado en prosa contaría como
@@ -156,12 +170,11 @@ struct AttestWiringTests {
     /// llevar un `attestProvider:` explícito. Es lo único que impide que la construcción número diez
     /// nazca con el default `{ nil }` y reviva el 401 — el compilador no dice nada, staging tampoco.
     @Test func everyProductionConstruction_passesAnAttestProvider() {
-        let sources = Self.productionSources()
-        #expect(!sources.isEmpty, "El barrido no leyó NINGÚN fuente: el test no está comprobando nada.")
+        #expect(!Self.productionSources.isEmpty, "El barrido no leyó NINGÚN fuente: el test no está comprobando nada.")
 
         for (type, expected) in Self.scanned {
             var total = 0
-            for (path, text) in sources {
+            for (path, text) in Self.sourcesMentioning(type) {
                 for site in Self.constructions(of: type, in: text) {
                     total += 1
                     #expect(
@@ -190,7 +203,7 @@ struct AttestWiringTests {
     /// pasaría el escáner por la letra y fallaría por el fondo.
     @Test func productionConstructions_injectTheLiveProvider_neverAnExplicitNil() {
         for (type, _) in Self.scanned {
-            for (path, text) in Self.productionSources() {
+            for (path, text) in Self.sourcesMentioning(type) {
                 for site in Self.constructions(of: type, in: text) where site.contains("attestProvider:") {
                     #expect(
                         !site.contains("attestProvider: { nil }"),
@@ -218,11 +231,10 @@ struct AttestWiringTests {
             ("SyncPushClient", 2), ("SyncPullClient", 2), ("PrefsSyncClient", 1), ("SyncMerkleClient", 2),
         ]
         let definicion = "let canRenew: @MainActor () -> Bool = { session.canRenewSession }"
-        let sources = Self.productionSources()
-        #expect(!sources.isEmpty, "El barrido no leyó NINGÚN fuente: el test no está comprobando nada.")
+        #expect(!Self.productionSources.isEmpty, "El barrido no leyó NINGÚN fuente: el test no está comprobando nada.")
         for (type, expected) in personal {
             var total = 0
-            for (path, text) in sources {
+            for (path, text) in Self.sourcesMentioning(type) {
                 for site in Self.constructions(of: type, in: text) {
                     total += 1
                     #expect(site.contains("canRenewSession: canRenew)") || site.contains("canRenewSession: canRenew,"),
@@ -250,7 +262,7 @@ struct AttestWiringTests {
     /// pantalla sin un rojo: los tests de comportamiento inyectan el testigo. Lo pidió la review adversarial.
     @Test func groupsMembershipConstructions_inheritTheLiveSessionWitness() throws {
         var total = 0
-        for (path, text) in Self.productionSources() {
+        for (path, text) in Self.sourcesMentioning("GroupsMembershipClient") {
             for site in Self.constructions(of: "GroupsMembershipClient", in: text) {
                 total += 1
                 #expect(!site.contains("canRenewSession"),
