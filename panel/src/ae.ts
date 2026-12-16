@@ -29,9 +29,9 @@ export function analyticsEngineRunner(accountId: string, token: string): SqlRunn
 }
 
 export interface PingRow { day: string; install: string; app: string }
-export interface RegisterRow { day: string; install: string; kind: string; mode: string; n: number }
-export interface UseRow { day: string; install: string; fn: string }
-export interface CanaryRow { day: string; install: string; name: string; n: number }
+export interface RegisterRow { day: string; install: string; app: string; kind: string; mode: string; n: number }
+export interface UseRow { day: string; install: string; app: string; fn: string }
+export interface CanaryRow { day: string; install: string; app: string; name: string; n: number }
 export interface GatewayCanaryRow { day: string; name: string; x: number }
 export interface ServerEventRow { day: string; name: string; detail: string; n: number }
 export interface AIRow {
@@ -75,9 +75,9 @@ export async function fetchRawData(
   const L = `LIMIT ${ROW_LIMIT}`;
   const [pings, registers, uses, canaries, gatewayCanaries, serverEvents, ai] = await Promise.all([
     run(`SELECT ${DAY}, blob5 AS install, blob4 AS app FROM ${m} WHERE blob1 = 'ping' AND ${span} GROUP BY day, install, app ${L}`),
-    run(`SELECT ${DAY}, blob5 AS install, blob2 AS kind, blob3 AS mode, sum(_sample_interval) AS n FROM ${m} WHERE blob1 = 'register' AND ${span} GROUP BY day, install, kind, mode ${L}`),
-    run(`SELECT ${DAY}, blob5 AS install, blob2 AS fn FROM ${m} WHERE blob1 = 'use' AND ${span} GROUP BY day, install, fn ${L}`),
-    run(`SELECT ${DAY}, blob5 AS install, blob2 AS name, sum(_sample_interval) AS n FROM ${m} WHERE blob1 = 'canary' AND blob4 != 'gateway' AND ${span} GROUP BY day, install, name ${L}`),
+    run(`SELECT ${DAY}, blob5 AS install, blob4 AS app, blob2 AS kind, blob3 AS mode, sum(_sample_interval) AS n FROM ${m} WHERE blob1 = 'register' AND ${span} GROUP BY day, install, app, kind, mode ${L}`),
+    run(`SELECT ${DAY}, blob5 AS install, blob4 AS app, blob2 AS fn FROM ${m} WHERE blob1 = 'use' AND ${span} GROUP BY day, install, app, fn ${L}`),
+    run(`SELECT ${DAY}, blob5 AS install, blob4 AS app, blob2 AS name, sum(_sample_interval) AS n FROM ${m} WHERE blob1 = 'canary' AND blob4 != 'gateway' AND ${span} GROUP BY day, install, app, name ${L}`),
     run(`SELECT ${DAY}, blob2 AS name, sum(_sample_interval * double1) AS x FROM ${m} WHERE blob1 = 'canary' AND blob4 = 'gateway' AND ${span} GROUP BY day, name ${L}`),
     run(`SELECT ${DAY}, blob2 AS name, blob3 AS detail, sum(_sample_interval) AS n FROM ${m} WHERE blob1 = 'server' AND ${span} GROUP BY day, name, detail ${L}`),
     run(
@@ -88,9 +88,9 @@ export async function fetchRawData(
   ]);
   return {
     pings: pings.map((r) => ({ day: str(r.day), install: str(r.install), app: str(r.app) })),
-    registers: registers.map((r) => ({ day: str(r.day), install: str(r.install), kind: str(r.kind), mode: str(r.mode), n: num(r.n) })),
-    uses: uses.map((r) => ({ day: str(r.day), install: str(r.install), fn: str(r.fn) })),
-    canaries: canaries.map((r) => ({ day: str(r.day), install: str(r.install), name: str(r.name), n: num(r.n) })),
+    registers: registers.map((r) => ({ day: str(r.day), install: str(r.install), app: str(r.app), kind: str(r.kind), mode: str(r.mode), n: num(r.n) })),
+    uses: uses.map((r) => ({ day: str(r.day), install: str(r.install), app: str(r.app), fn: str(r.fn) })),
+    canaries: canaries.map((r) => ({ day: str(r.day), install: str(r.install), app: str(r.app), name: str(r.name), n: num(r.n) })),
     gatewayCanaries: gatewayCanaries.map((r) => ({ day: str(r.day), name: str(r.name), x: num(r.x) })),
     serverEvents: serverEvents.map((r) => ({ day: str(r.day), name: str(r.name), detail: str(r.detail), n: num(r.n) })),
     ai: ai.map((r) => ({

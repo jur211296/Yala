@@ -29,6 +29,17 @@ App ──POST /metrics──▶ gateway ──▶ Analytics Engine (90 días)
 | `src/access.ts` | Verifica el JWT de Cloudflare Access. Sin configurar, 503 |
 | `src/health.ts` | Umbrales de Salud (ámbar desde 1 aparato, rojo desde 5; ajustables) |
 | `src/prices.ts` | Precio por modelo de IA. Un modelo nuevo del gateway sin precio pone rojo `test/prices.test.ts` |
+| `src/versions.ts` | Qué es una versión de PRUEBA: no es un número de versión, o es mayor que la publicada en la App Store (lookup público, cada noche). Sus aparatos no entran en ningún número; el panel solo dice cuántos quedaron fuera |
+| `scripts/demo-data.ts` | Datos de prueba fijos para `npm run preview -- <html> --demo` (capturas de antes y después) |
+
+## Producción, staging y pruebas (16-dic-2026)
+
+- **Staging no entra**: su gateway escribe en `yala_metrics_staging` y `yala_ai_usage_staging`, que el panel no lee.
+- **Las pruebas contra producción se apartan** en el resumen (`src/versions.ts`): builds de Debug del scheme `Yala` o de
+  TestFlight con una versión aún sin publicar, y envíos a mano (`lote4-prueba`). Cada día guarda `versions_filter` con
+  la versión publicada que usó; un día sin esa marca es de antes del filtro, y el cron rehace los 85 días una vez.
+- **La IA no se puede separar**: el registro de cada llamada no dice de qué build viene. El costo por función incluye
+  las pruebas contra producción, y la tabla lo dice.
 
 ## Privacidad
 
@@ -43,6 +54,7 @@ App ──POST /metrics──▶ gateway ──▶ Analytics Engine (90 días)
 npm ci
 npm run preview -- /tmp/panel.html          # datos reales de Analytics Engine (token de solo lectura en ~/Secrets)
 npm run preview -- /tmp/panel.html --vacio  # la página sin ningún día resumido
+npm run preview -- /tmp/panel.html --demo   # datos de prueba fijos (scripts/demo-data.ts)
 ```
 
 ## Desplegar (Dan o Jürgen — la sesión no despliega)

@@ -33,6 +33,12 @@ export async function recordRun(db: D1Database, run: { ranAt: number; throughDay
     .run();
 }
 
+/** `true` si algún día guarda la métrica `metric`. */
+export async function hasMetric(db: D1Database, metric: string): Promise<boolean> {
+  const row = await db.prepare("SELECT 1 AS x FROM daily WHERE metric = ? LIMIT 1").bind(metric).first<{ x: number }>();
+  return row != null;
+}
+
 export async function hasAnyDay(db: D1Database): Promise<boolean> {
   const row = await db.prepare("SELECT 1 AS x FROM daily LIMIT 1").first<{ x: number }>();
   return row != null;

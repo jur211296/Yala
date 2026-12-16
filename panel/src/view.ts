@@ -1,7 +1,8 @@
 import { addDays, dayRange, within } from "./days";
-import { dec, int, longDay, outOfTen, pct, people, peopleNum, peopleText, usd, vsLastWeek, weekLabel } from "./format";
+import { dec, int, longDay, outOfTen, pct, people, peopleNum, peopleText, shortDay, usd, vsLastWeek, weekLabel } from "./format";
 import { levelFor, type Level } from "./health";
 import { CANARY_LABELS, FEATURE_LABELS, PRO_FEATURES, SIGNUP_PATHS, SIGNUP_STEPS, TASK_LABELS, label } from "./labels";
+import { PRICED_OUTSIDE_TOKENS } from "./prices";
 import type { MetricRow } from "./summarize";
 
 /**
@@ -14,7 +15,9 @@ import type { MetricRow } from "./summarize";
 
 export type Seg = { t: string; b?: boolean };
 export type Tag = "medido" | "servidor" | "sin datos";
-export interface Bar { label: string; value: number; display: string; level?: Level }
+export interface Bar { label: string; value: number; display: string; level?: Level; /** Tooltip; por defecto, «etiqueta: cifra». */ title?: string }
+/** Un punto de una gráfica diaria o semanal: su etiqueta de eje («15 de dic») y la cifra ya escrita. */
+export interface Point { label: string; value: number; display: string }
 export interface Card {
   title: string;
   tag: Tag;
@@ -22,7 +25,9 @@ export interface Card {
   bigSmall?: string;
   delta?: { text: string; dir: "up" | "down" | "flat" };
   bars?: Bar[];
-  spark?: number[];
+  spark?: Point[];
+  /** Tabla de detalle (cabecera y filas ya escritas). La tarjeta que la lleva ocupa todo el ancho. */
+  table?: { head: string[]; rows: string[][] };
   say: string;
   note?: string;
 }
@@ -80,6 +85,13 @@ function bars(entries: [string, number][], fmt: (n: number) => string = peopleNu
   return entries
     .sort((a, b) => b[1] - a[1])
     .map(([k, v]) => ({ label: k, value: v, display: fmt(v), ...(level ? { level: level(k) } : {}) }));
+}
+
+function points(days: string[], value: (d: string) => number, fmt: (n: number) => string = int): Point[] {
+  return days.map((d) => {
+    const v = value(d);
+    return { label: shortDay(d), value: v, display: fmt(v) };
+  });
 }
 
 export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; value: number }[]): PanelView {
@@ -153,10 +165,32 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
         }
       : { title: "Vuelven a la semana", tag: "sin datos", say: "Aún no hay altas con la semana siguiente cumplida." };
 
-  const weekly: number[] = [];
+  const weekly: Point[] = [];
   for (let i = 0; i + 7 <= activeHistory.length; i += 7) {
-    weekly.push(activeHistory.slice(i, i + 7).reduce((a, r) => a + r.value, 0) / 7);
+    const v = activeHistory.slice(i, i + 7).reduce((a, r) => a + r.value, 0) / 7;
+    weekly.push({ label: shortDay(activeHistory[i].day), value: v, display: dec(v) });
   }
+
+  // Versiones de prueba: apartadas de todo el panel en el resumen (`versions.ts`); aquí solo se dice cuántas.
+  const tests = rows.on("test7", L);
+  const published = rows.on("versions_filter", L)[0];
+  const testsTotal = tests.reduce((a, r) => a + r.value, 0);
+  const testsCard: Card = {
+    title: "Pruebas fuera del panel",
+    tag: "medido",
+    big: peopleNum(testsTotal),
+    bigSmall: "aparatos · 7 días",
+    bars: bars(tests.map((r) => [r.dim, r.value])),
+    say:
+      testsTotal === 0
+        ? "Ningún aparato con una versión de prueba esta semana."
+        : `${people(testsTotal, "aparato con una versión de prueba no cuenta", "aparatos con versiones de prueba no cuentan")} en ningún número de este panel.`,
+    note: !published
+      ? "Este resumen es de antes de apartar las pruebas: puede incluirlas."
+      : published.dim
+        ? `Prueba es toda versión mayor que la publicada en la App Store (${published.dim}) o que no sea un número de versión. Staging no entra: tiene sus propios datos.`
+        : "La App Store no contestó: esta vez solo se apartaron los envíos que no son un número de versión.",
+  };
 
   const uso: Section = {
     id: "uso",
@@ -173,7 +207,7 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
         big: dec(avgW),
         bigSmall: "/ día",
         delta: deltaOf(avgW, avgP),
-        spark: dayRange(M0, L).map((d) => rows.one("active", d)?.value ?? 0),
+        spark: points(dayRange(M0, L), (d) => rows.one("active", d)?.value ?? 0),
         say: best.v > 0 ? `El mejor día fue el ${longDay(best.d)}, con ${people(best.v, "persona", "personas")}.` : "Ningún día con aperturas esta semana.",
         note: "Últimos 30 días.",
       },
@@ -198,6 +232,7 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
             : "La historia empieza a crecer con cada día que resume el panel.",
         note: "Analytics Engine guarda 90 días; el resumen diario se queda para siempre.",
       },
+      testsCard,
     ],
   };
 
@@ -260,7 +295,7 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
         big: peopleNum(regW),
         bigSmall: "en 7 días",
         delta: deltaOf(regW, regP),
-        spark: dayRange(M0, L).map((d) => rows.sum("alta", d, d)),
+        spark: points(dayRange(M0, L), (d) => rows.sum("alta", d, d)),
         say: `Fueron ${people(regW, "alta", "altas")}, ${vsLastWeek(regW, regP)}.`,
         note: "Últimos 30 días, alta por alta.",
       },
@@ -453,6 +488,31 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
     byTask.set(task, (byTask.get(task) ?? 0) + r.value);
   }
   const cost = rows.sum("ai_cost_usd", W0, L);
+  // Costo por función: llamadas, tokens y costo de la semana por tarea (el dim es `tarea|proveedor|modelo|ok`).
+  const perTask = new Map<string, { calls: number; inT: number; outT: number; cost: number; models: Set<string> }>();
+  const taskOf = (dim: string) => dim.split("|")[0];
+  const acc = (dim: string) => {
+    const k = taskOf(dim);
+    const e = perTask.get(k) ?? { calls: 0, inT: 0, outT: 0, cost: 0, models: new Set<string>() };
+    perTask.set(k, e);
+    return e;
+  };
+  for (const r of rows.all("ai_calls").filter((r) => within(r.day, W0, L))) {
+    const e = acc(r.dim);
+    e.calls += r.value;
+    e.models.add(r.dim.split("|")[2] ?? "");
+  }
+  for (const r of rows.all("ai_tokens_in").filter((r) => within(r.day, W0, L))) acc(r.dim).inT += r.value;
+  for (const r of rows.all("ai_tokens_out").filter((r) => within(r.day, W0, L))) acc(r.dim).outT += r.value;
+  for (const r of rows.all("ai_cost_usd").filter((r) => within(r.day, W0, L))) acc(r.dim).cost += r.value;
+  const taskRows = [...perTask.entries()].sort((a, b) => b[1].cost - a[1].cost || b[1].calls - a[1].calls);
+  const perCall = (e: { calls: number; cost: number }) => (e.calls > 0 ? e.cost / e.calls : 0);
+  const centsPerCall = (e: { calls: number; cost: number }) => `${dec(perCall(e) * 100, 2)} ¢`;
+  // Con el tráfico de hoy casi todo cuesta centavos: «US$ 0,00» no dice nada, «0,46 ¢» sí.
+  const money = (n: number) => (n >= 1 ? usd(n) : `${dec(n * 100, n * 100 < 1 ? 2 : 1)} ¢`);
+  const byTokens = (e: { models: Set<string> }) => ![...e.models].every((m) => PRICED_OUTSIDE_TOKENS.has(m));
+  const hasTokens = rows.all("ai_tokens_in").length > 0;
+  const priced = taskRows.filter(([, e]) => e.cost > 0);
   const unpriced = rows.sum("ai_unpriced", W0, L);
   const exhausted = rows.sum("server", W0, L, (d) => d.startsWith("aiQuotaExhausted|"));
   const exhaustedFree = rows.sum("server", W0, L, (d) => d.startsWith("aiQuotaExhausted|free|"));
@@ -487,6 +547,20 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
             ? `${int(unpriced)} llamadas de un modelo sin precio en panel/src/prices.ts no están sumadas.`
             : "Sale de los tokens de cada llamada y el precio de cada modelo. Las notas de voz se cobran por minuto y no entran.",
       },
+      priced.length > 0
+        ? {
+            title: "Costo por función",
+            tag: "servidor",
+            bars: priced.map(([k, e]) => ({
+              label: label(TASK_LABELS, k),
+              value: e.cost,
+              display: money(e.cost),
+              title: `${label(TASK_LABELS, k)}: ${money(e.cost)} en ${int(e.calls)} ${e.calls === 1 ? "llamada" : "llamadas"} (${centsPerCall(e)} por llamada)`,
+            })),
+            say: `${label(TASK_LABELS, priced[0][0])} es lo que más cuesta: ${money(priced[0][1].cost)} en la semana, ${centsPerCall(priced[0][1])} por llamada.`,
+            note: "Notas de voz: se cobran por minuto de audio y no salen aquí.",
+          }
+        : { title: "Costo por función", tag: "sin datos", say: hasTokens ? "Ninguna llamada con precio esta semana." : "Aún no hay tokens por función guardados." },
       {
         title: "Llegaron al límite",
         tag: "servidor",
@@ -498,6 +572,28 @@ export function buildView(rowsIn: MetricRow[], activeHistory: { day: string; val
             : `${people(exhausted, "vez", "veces")} alguien gastó su último uso del cupo; ${people(exhaustedFree, "fue", "fueron")} del plan gratis (su prueba de voz o foto).`,
         note: "Una por persona y cupo: quien lo agota tres días cuenta tres.",
       },
+      ...(taskRows.length > 0 && hasTokens
+        ? [
+            {
+              title: "Tokens y costo por función (7 días)",
+              tag: "servidor",
+              table: {
+                head: ["Función", "Modelo", "Llamadas", "Tokens de entrada", "Tokens de salida", "Costo", "Por llamada"],
+                rows: taskRows.map(([k, e]) => [
+                  label(TASK_LABELS, k),
+                  [...e.models].filter(Boolean).join(", "),
+                  int(e.calls),
+                  byTokens(e) ? int(e.inT) : "—",
+                  byTokens(e) ? int(e.outT) : "—",
+                  e.cost > 0 ? money(e.cost) : "—",
+                  e.cost > 0 ? centsPerCall(e) : "—",
+                ]),
+              },
+              say: "Cada llamada guarda su función, su modelo y sus tokens; nunca lo que se preguntó ni quién.",
+              note: "Las llamadas no dicen de qué versión de la app vienen: aquí cuentan también las pruebas contra producción. «—»: sin precio por tokens (las notas de voz se cobran por minuto).",
+            } satisfies Card,
+          ]
+        : []),
     ],
   };
 

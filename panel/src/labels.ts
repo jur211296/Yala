@@ -100,7 +100,11 @@ export const TASK_LABELS: Record<string, string> = {
   "text.parse": "Entender una frase",
   "trends.summary": "Resumen de tendencias",
   "voice.transcribe": "Transcribir una nota de voz",
+  "receipt.transcribe": "Repartir un recibo (transcribir la voz)",
   "mail.read": "Leer un correo del banco",
+  "inbox.enrich": "Ordenar un cargo de la Bandeja",
+  "insights.ants": "Gastos hormiga",
+  "budgets.suggest": "Sugerir presupuestos",
 };
 
 /** Los canarios que más suenan (medido el 2026-11-06). El resto sale con su slug. */

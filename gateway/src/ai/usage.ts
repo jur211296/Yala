@@ -6,8 +6,9 @@ import type { Usage } from "./providers/types";
  *
  * Una fila por petición que salió hacia el proveedor: qué función (`task`), con qué proveedor y modelo, cuántos tokens
  * de entrada (y de ellos, de caché), de salida (y de ellos, de razonamiento), por qué terminó (`finish_reason`) y el
- * estado. **Nada del contenido ni del usuario**: ni mensajes, ni respuesta, ni keyId, ni JWT. Lo fija
- * `test/ai.usage.test.ts`.
+ * estado. **Nada del contenido ni del usuario**: ni mensajes, ni respuesta, ni keyId, ni JWT. Lo fijan
+ * `test/ai.caps-and-usage.test.ts` y, tarea por tarea, `test/costeIA/registro-por-funcion.test.ts`, que exige además que
+ * el panel sepa nombrar cada tarea (el costo por función, `panel/src/view.ts`).
  *
  * Dónde se guarda vive detrás de `AIUsageSink`: el registro no depende del sitio. Hoy, Analytics Engine (`usageSink`).
  */
