@@ -66,8 +66,43 @@ python3 "$SCRIPT" --raiz "$T/ci" --clave "ddp-v2-x-p-$PR" >/dev/null
 reciente "11 cambio sin commit, con la fecha de ahora" "$T/ci/g.swift"
 git -C "$T/ci" checkout -q -- g.swift
 
-# 12. Fuera de un repo git: sale con 1.
-mkdir -p "$T/nogit"; python3 "$SCRIPT" --raiz "$T/nogit" >/dev/null 2>&1; es "12 sin git sale con 1" "$?" "1"
+# 12-19. El registro (2026-12-16): lo que cambió en el build que guardó la caché conserva SU fecha en el
+# run siguiente. Con la fija a secas volvía a 1980 y el compilador re-emitía los dos módulos (~10 min).
+R="$T/ci/.ddp/fechas.json"
+python3 "$SCRIPT" --raiz "$T/ci" --clave "ddp-v2-x-p-$CACHE" --registro .ddp/fechas.json Secrets.xcconfig >/dev/null
+es "12 escribe el registro" "$(test -s "$R" && echo si)" "si"
+# Como si ese build fuera de hace una hora: registro y ficheros.
+python3 - "$R" <<'P'
+import json, sys
+d = json.load(open(sys.argv[1])); f = d["ficheros"]; f["d/f.swift"][1] -= 3600; f["nuevo.swift"][1] -= 3600
+json.dump(d, open(sys.argv[1], "w"))
+P
+VIEJA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ficheros"]["d/f.swift"][1])' "$R"); cp "$R" "$T/registro-bueno"
+echo dos-bis > "$T/ci/g.swift"
+python3 "$SCRIPT" --raiz "$T/ci" --clave "ddp-v2-x-p-$PR" --registro .ddp/fechas.json Secrets.xcconfig > "$T/sal"
+es "13 lo que no cambió conserva la fecha de su build, no la fija" "$(mt "$T/ci/d/f.swift")" "$VIEJA"
+reciente "14 lo que cambió, con la de ahora" "$T/ci/g.swift"
+es "15 el extra, con la fija" "$(mt "$T/ci/Secrets.xcconfig")" "$FIJA"
+es "16 dice que usó el registro" "$(grep -c "registro de la caché · 1 con la fecha de ahora" "$T/sal")" "1"
+es "17 el cambio sin commit no entra en el registro" "$(grep -c '"g.swift"' "$R")" "0"
+git -C "$T/ci" checkout -q -- g.swift
+# Un fichero que volvió a un contenido que no es el del registro nunca hereda su fecha.
+python3 - "$T/registro-bueno" "$R" <<'P'
+import json, sys
+d = json.load(open(sys.argv[1])); d["ficheros"]["g.swift"] = ["0" * 40, 4000000000]; json.dump(d, open(sys.argv[2], "w"))
+P
+python3 "$SCRIPT" --raiz "$T/ci" --clave "ddp-v2-x-p-$PR" --registro .ddp/fechas.json >/dev/null
+es "18 blob distinto: más nueva que todo el registro, aunque su reloj vaya adelantado" "$(mt "$T/ci/g.swift")" "4000000001"
+echo '{"roto' > "$R"
+python3 "$SCRIPT" --raiz "$T/ci" --clave "ddp-v2-x-p-$CACHE" --registro .ddp/fechas.json > "$T/sal"; es "19 registro roto: sale con 0" "$?" "0"
+reciente "20 registro roto: cae a comparar con el commit" "$T/ci/d/f.swift"
+es "21 registro roto: el que no cambió, con la fija" "$(mt "$T/ci/g.swift")" "$FIJA"
+cp "$T/registro-bueno" "$R"
+python3 "$SCRIPT" --raiz "$T/ci" --clave "" --registro .ddp/fechas.json >/dev/null
+es "22 sin caché restaurada no se fía de un registro" "$(mt "$T/ci/d/f.swift")" "$FIJA"
+
+# 23. Fuera de un repo git: sale con 1.
+mkdir -p "$T/nogit"; python3 "$SCRIPT" --raiz "$T/nogit" >/dev/null 2>&1; es "23 sin git sale con 1" "$?" "1"
 
 echo
 if [ "$fallos" -eq 0 ]; then echo "ci-fechas-desde-cache-test: todo ok"; exit 0; fi
