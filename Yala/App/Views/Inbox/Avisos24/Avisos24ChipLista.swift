@@ -196,13 +196,14 @@ struct Avisos24Fila: View {
         return formatter.localizedString(for: min(aviso.fecha, ahora), relativeTo: ahora)
     }
 
-    private var usaAnchoEntero: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// Desde XXL: ahí, en el iPhone SE, las dos líneas junto a la hora ya cortaban el dato («Netflix · S/ 44.90 venció…»).
+    private var usaAnchoEntero: Bool { dynamicTypeSize >= .xxLarge }
 
     var body: some View {
         Button(action: onOpen) {
             Group {
                 if usaAnchoEntero {
-                    // Con texto de accesibilidad la hora baja debajo del título y el texto toma el ancho entero.
+                    // Con texto grande la hora baja debajo del título y el texto toma el ancho entero.
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                         HStack(alignment: .center) { icono; Spacer(minLength: DS.Spacing.sm); puntoSinLeer }
                         textos

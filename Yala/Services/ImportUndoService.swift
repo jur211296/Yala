@@ -115,10 +115,16 @@ enum ImportUndoService {
         }
     }
 
-    static func forget() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+    /// Lo que se importó ya no está en el teléfono (vaciar datos, eliminar la cuenta, cerrar sesión): no hay nada que
+    /// deshacer, y el registro guarda importes, fechas y categorías de quien estaba antes. Siempre el de la app, aunque una
+    /// prueba apunte `fileURL` a su carpeta.
+    static func forgetAfterWipe() { forget(at: defaultURL) }
+
+    static func forget(at url: URL? = nil) {
+        let url = url ?? fileURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
         do {
-            try FileManager.default.removeItem(at: fileURL)
+            try FileManager.default.removeItem(at: url)
         } catch {
             #if DEBUG
             print("ImportUndoService: Error: \(error)")
