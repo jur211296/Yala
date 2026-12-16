@@ -1,0 +1,6 @@
+/* Grupos: buscar dentro del grupo (lote P09, card YAL-13). */
+
+"gruposBuscar.placeholder" = "在群组中搜索";
+"gruposBuscar.clear" = "清除搜索";
+"gruposBuscar.noResults.title" = "无结果";
+"gruposBuscar.noResults.message" = "群组中没有与“%@”匹配的支出。";
