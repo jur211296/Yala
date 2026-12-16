@@ -26,3 +26,7 @@ paso espera 60 s con «App animations complete notification not received, will a
 hoja tardaron 1.007 s y 700 s y se comieron el presupuesto de 30 min de interfaz de un encargo nocturno. `shutdown` +
 `boot` y los mismos casos bajaron a 40-55 s. ⇒ si el primer caso pasa de ~3 min, cuenta esa línea en el log
 (`grep -c "animations complete notification not received"`) y reinicia antes de seguir: no esperes a que acabe.
+
+**2026-12-15 (Max):** capturar en el SE mientras el 17 Pro corre XCUITest trae los 60 s por paso otra vez (5 pasos, 10
+min perdidos). En la primera tanda no pasó, así que parece gratis y no lo es: con una corrida de interfaz viva, un solo
+simulador encendido.

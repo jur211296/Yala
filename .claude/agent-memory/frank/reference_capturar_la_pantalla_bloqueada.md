@@ -37,3 +37,7 @@ primera. ⇒ tras conducir la pantalla bloqueada, borra el simulador antes de co
 - En la pantalla bloqueada los toques van con `axe touch --down/--up`; `axe tap` por coordenada no llega.
 - **Mira la isla expandida ENTERA, no un recorte**: un corte de los botones por abajo se escapó en el primer artifact
   porque el recorte lo tapaba (ya pasaba sin la mascota).
+
+**2026-12-15, Max (Xcode 27.3, iOS 27.2), al revés que en la Mini:** `axe button lock` **sin** duración bloquea; con 0,3
+no hizo nada y con 1 s abrió Siri. Comprueba siempre el bloqueo con `axe describe-ui | grep "para desbloquear"` y repite
+hasta que salga. `axe button home` una o dos veces desbloqueó.
