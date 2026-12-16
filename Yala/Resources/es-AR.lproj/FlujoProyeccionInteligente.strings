@@ -16,6 +16,6 @@
 "flujoProyeccion.fixed.done.expense" = "Ya se pagó este mes";
 "flujoProyeccion.isolated.title" = "Fuera de la proyección";
 "flujoProyeccion.isolated.desc" = "Montos grandes que no se repiten. Cuentan en el mes en que ocurrieron, pero no en los meses que vienen.";
-"flujoProyeccion.variable.expense" = "El resto de tus gastos se proyecta por lo que gastas en un mes normal: %@.";
+"flujoProyeccion.variable.expense" = "El resto de tus gastos se proyecta por lo que gastás en un mes normal: %@.";
 "flujoProyeccion.variable.income" = "Los ingresos que cambian de un mes a otro no se proyectan.";
-"flujoProyeccion.shortHistory" = "Con menos de %d meses de registros todavía no se distingue lo fijo de lo aislado. Por ahora no se proyectan ingresos sin un pago planificado, y los gastos van por lo que gastas en un mes normal.";
+"flujoProyeccion.shortHistory" = "Con menos de %d meses de registros todavía no se distingue lo fijo de lo aislado. Por ahora no se proyectan ingresos sin un pago planificado, y los gastos van por lo que gastás en un mes normal.";

@@ -87,7 +87,7 @@
 "tutoriales24.story.pagos.2.title" = "Yala te lo recuerda";
 "tutoriales24.story.pagos.2.body" = "Antes del día de pago te llega un aviso.";
 "tutoriales24.story.pagos.3.title" = "Llega solo a la Bandeja";
-"tutoriales24.story.pagos.3.body" = "El día del pago lo encuentras listo para guardar.";
+"tutoriales24.story.pagos.3.body" = "El día del pago lo encontrás listo para guardar.";
 
 "tutoriales24.story.inicio.1.title" = "Yala, sin abrir Yala";
 "tutoriales24.story.inicio.1.body" = "Poné un widget en tu pantalla de inicio y mirá tus cifras de un vistazo.";
@@ -117,7 +117,7 @@
 "tutoriales24.story.categorias.3.title" = "A tu manera";
 "tutoriales24.story.categorias.3.body" = "Creá, cambiá o escondé las que quieras.";
 
-"tutoriales24.story.favoritos.1.title" = "Lo que repites, en un toque";
+"tutoriales24.story.favoritos.1.title" = "Lo que repetís, en un toque";
 "tutoriales24.story.favoritos.1.body" = "Tu café, el taxi, el menú: guardalo como favorito.";
 "tutoriales24.story.favoritos.2.title" = "Anotalo sin escribir";
 "tutoriales24.story.favoritos.2.body" = "Elegí el favorito y guardá. El monto y la categoría ya están puestos.";
@@ -184,14 +184,14 @@
 "tutoriales24.step.categorias.ajustes.title" = "Abrí %@";
 "tutoriales24.step.categorias.ajustes.body" = "Tocá tu foto, arriba a la derecha del Panel.";
 "tutoriales24.step.categorias.entrar.title" = "Entrá en «%@»";
-"tutoriales24.step.categorias.entrar.body" = "Para las etiquetas, entra en «%@».";
+"tutoriales24.step.categorias.entrar.body" = "Para las etiquetas, entrá en «%@».";
 "tutoriales24.step.categorias.nueva.title" = "Tocá «+»";
 "tutoriales24.step.categorias.nueva.body" = "Ponele nombre, color e ícono, y tocá «%@».";
 
 "tutoriales24.step.favoritos.ajustes.title" = "Abrí %@";
 "tutoriales24.step.favoritos.ajustes.body" = "Tocá tu foto, arriba a la derecha del Panel.";
 "tutoriales24.step.favoritos.entrar.title" = "Entrá en «%@»";
-"tutoriales24.step.favoritos.entrar.body" = "Ahí están los gastos que repites.";
+"tutoriales24.step.favoritos.entrar.body" = "Ahí están los gastos que repetís.";
 "tutoriales24.step.favoritos.nuevo.title" = "Tocá «+»";
 "tutoriales24.step.favoritos.nuevo.body" = "Poné el monto, la categoría y la cuenta, y tocá «%@».";
 
@@ -203,7 +203,7 @@
 "tutoriales24.step.inicio.yala.body" = "Tocá «Agregar widget» y ponelo donde quieras.";
 
 /* Hazlo en tu app */
-"tutoriales24.do.title" = "Ahora, hazlo en tu app";
+"tutoriales24.do.title" = "Ahora, hacelo en tu app";
 "tutoriales24.do.body" = "Te llevamos a la pantalla y te señalamos dónde tocar. Cuando lo hagas, este tutorial queda hecho.";
 "tutoriales24.do.body.homeScreen" = "Salí de Yala y poné el widget. Cuando esté en tu pantalla de inicio, este tutorial queda hecho.";
 "tutoriales24.do.go" = "Llevame ahí";

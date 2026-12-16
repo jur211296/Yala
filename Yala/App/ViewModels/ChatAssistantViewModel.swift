@@ -333,7 +333,10 @@ final class ChatAssistantViewModel {
         suggestionsFailed = false
         defer { suggestionsLoading = false }
 
-        let llmResults = await ChatSuggestionsLLMService.shared.fetchOrGenerate(modelContext: context)
+        // Dos reintentos cortos antes de «no está disponible»: un primer fallo suelto apagaba el chat (lote L29).
+        let llmResults = await ChatAvailabilityLogic.suggestionsWithRetries(isConnected: { isConnected() }) {
+            await ChatSuggestionsLLMService.shared.fetchOrGenerate(modelContext: context)
+        }
 
         if llmResults.isEmpty {
             suggestionsFailed = true

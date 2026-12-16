@@ -780,15 +780,30 @@ final class DevSeedService {
         self.progress = progress
     }
 
+    /// Subcategorías por nombre, para que la semilla las pida por su texto. Hay nombres repetidos («Otros» de Compras y de
+    /// Hogar, «Transferencia entre cuentas» de Ingresos y de Otros), y la lectura del almacén no promete orden: el último
+    /// leído ganaba, y las compras «Otros» caían unas veces en Hogar y otras en Compras. Con eso «Crear mi plan»
+    /// proponía distinto con la misma semilla (lote L29). Gana siempre la de la categoría que va antes, y dentro de ella
+    /// la subcategoría que va antes.
+    static func subcategoryLookup(from subcategories: [Subcategory]) -> [String: Subcategory] {
+        let ordered = subcategories.sorted { a, b in
+            let ca = a.category?.sortOrder ?? Int.max
+            let cb = b.category?.sortOrder ?? Int.max
+            if ca != cb { return ca < cb }
+            if a.sortOrder != b.sortOrder { return a.sortOrder < b.sortOrder }
+            return (a.category?.name ?? "") < (b.category?.name ?? "")
+        }
+        var lookup: [String: Subcategory] = [:]
+        for sub in ordered where lookup[sub.name] == nil {
+            lookup[sub.name] = sub
+        }
+        return lookup
+    }
+
     private func buildSubcategoryLookup(in context: ModelContext) -> [String: Subcategory] {
         let descriptor = FetchDescriptor<Subcategory>()
         do {
-            let subcategories = try context.fetch(descriptor)
-            var lookup: [String: Subcategory] = [:]
-            for sub in subcategories {
-                lookup[sub.name] = sub
-            }
-            return lookup
+            return Self.subcategoryLookup(from: try context.fetch(descriptor))
         } catch {
             print("DevSeedService: Error fetching subcategories: \(error)")
             return [:]

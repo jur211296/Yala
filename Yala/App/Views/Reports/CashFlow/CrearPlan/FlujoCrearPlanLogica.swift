@@ -36,6 +36,30 @@ enum FlujoCrearPlanLogica {
         }
     }
 
+    // MARK: - Orden de la propuesta
+
+    /// El orden de las sugerencias: ingresos primero y, dentro, de mayor a menor monto. Con montos iguales decide algo
+    /// que no cambia entre arranques (nombre, categoría, pago y el orden de categoría y subcategoría): las sugerencias
+    /// salen de un diccionario cuyo orden cambia en cada proceso, y ordenar solo por monto dejaba los empates en ese
+    /// orden (lote L29).
+    static func ordenDeLaPropuesta(_ lineas: [SuggestedLine]) -> [SuggestedLine] {
+        lineas.sorted { a, b in
+            if a.isIncome != b.isIncome { return a.isIncome }
+            if a.suggestedAmount != b.suggestedAmount { return a.suggestedAmount > b.suggestedAmount }
+            if a.name != b.name { return a.name < b.name }
+            let catA = a.category ?? a.subcategory?.category
+            let catB = b.category ?? b.subcategory?.category
+            if (catA?.sortOrder ?? Int.max) != (catB?.sortOrder ?? Int.max) {
+                return (catA?.sortOrder ?? Int.max) < (catB?.sortOrder ?? Int.max)
+            }
+            if (catA?.name ?? "") != (catB?.name ?? "") { return (catA?.name ?? "") < (catB?.name ?? "") }
+            if (a.subcategory?.sortOrder ?? Int.max) != (b.subcategory?.sortOrder ?? Int.max) {
+                return (a.subcategory?.sortOrder ?? Int.max) < (b.subcategory?.sortOrder ?? Int.max)
+            }
+            return (a.scheduledPayment?.name ?? "") < (b.scheduledPayment?.name ?? "")
+        }
+    }
+
     // MARK: - Agrupado por categoría
 
     struct Grupo: Identifiable {

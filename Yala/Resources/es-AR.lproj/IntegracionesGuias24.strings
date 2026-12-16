@@ -62,7 +62,7 @@
 "integracionesGuia.paso.correos.direccion.titulo" = "Copiá tu dirección de Yala";
 "integracionesGuia.paso.correos.direccion.cuerpo" = "Es solo tuya. Copiala: la vas a pegar en %@.";
 "integracionesGuia.paso.correos.gmail.escritorio.titulo" = "Abrí Gmail en versión de escritorio";
-"integracionesGuia.paso.correos.gmail.escritorio.cuerpo" = "Solo la primera vez: en Safari abrí mail.google.com, tocá el botón de menú de la barra de direcciones, «Ajustes del sitio web…» y activa «Usar versión de escritorio». También podés hacerlo en la computadora.";
+"integracionesGuia.paso.correos.gmail.escritorio.cuerpo" = "Solo la primera vez: en Safari abrí mail.google.com, tocá el botón de menú de la barra de direcciones, «Ajustes del sitio web…» y activá «Usar versión de escritorio». También podés hacerlo en la computadora.";
 "integracionesGuia.paso.correos.gmail.reenvio.titulo" = "Agregá tu dirección de Yala";
 "integracionesGuia.paso.correos.gmail.reenvio.cuerpo" = "Escribí tu Gmail y tocá «Abrir Gmail»: se abre en «Reenvío y correo POP/IMAP». Tocá «Agregar una dirección de reenvío», pegá tu dirección y tocá «Siguiente», «Continuar» y «Aceptar».";
 "integracionesGuia.paso.correos.gmail.confirmar.titulo" = "Confirmá el reenvío";
@@ -122,7 +122,7 @@
 "integracionesGuia.address.loading" = "Preparando tu dirección…";
 "integracionesGuia.address.failed" = "No pudimos traer tu dirección. Revisá tu conexión y volvé a intentarlo.";
 "integracionesGuia.address.retry" = "Volver a intentar";
-"integracionesGuia.address.needsAccount" = "Para esto, tus datos tienen que estar en tu cuenta de Yala y no solo en tu iCloud. Pasalos desde Ajustes › Integraciones y vuelve aquí.";
+"integracionesGuia.address.needsAccount" = "Para esto, tus datos tienen que estar en tu cuenta de Yala y no solo en tu iCloud. Pasalos desde Ajustes › Integraciones y volvé aquí.";
 
 "integracionesGuia.listen.title" = "Esperando tu primer gasto";
 "integracionesGuia.listen.test.avisos" = "Hacé un pago pequeño con %@. También podés tocar «Probar con un aviso de ejemplo».";
@@ -135,7 +135,7 @@
 "integracionesGuia.listen.sample.notUnderstood" = "Yala no entendió este ejemplo. Un aviso de verdad queda en tu Bandeja para que lo completes.";
 "integracionesGuia.listen.later" = "Lo pruebo después";
 "integracionesGuia.arrived.title" = "¡Tu primer gasto llegó solo!";
-"integracionesGuia.arrived.body" = "Está en tu Bandeja, donde esperan los gastos por revisar. Guárdalo y ya cuenta.";
+"integracionesGuia.arrived.body" = "Está en tu Bandeja, donde esperan los gastos por revisar. Guardalo y ya cuenta.";
 "integracionesGuia.arrived.inbox" = "Bandeja";
 "integracionesGuia.arrived.see" = "Verlo en la Bandeja";
 "integracionesGuia.arrived.finish" = "Terminar";

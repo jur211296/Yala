@@ -83,7 +83,8 @@ enum PanelTrendSummaryLogic {
     }
 
     /// Una fecha corta de la gráfica: «20 oct»; con el año si no es el de hoy («20 nov 2025»), para que la comparación
-    /// con el año anterior no se lea como de este año.
+    /// con el año anterior no se lea como de este año. En inglés el mes va con mayúscula («Oct 20»), como en el eje y el
+    /// globo: la misma regla, `SmartAxisHelper.chartDateCased` (lote L29).
     static func shortDate(_ date: Date, today: Date, calendar: Calendar, locale: Locale) -> String {
         let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: today)
         let formatter = DateFormatter()
@@ -91,6 +92,6 @@ enum PanelTrendSummaryLogic {
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.setLocalizedDateFormatFromTemplate(sameYear ? "dMMM" : "dMMMyyyy")
-        return formatter.string(from: date).lowercased().replacing(".", with: "")
+        return SmartAxisHelper.chartDateCased(formatter.string(from: date), locale: locale)
     }
 }

@@ -274,9 +274,14 @@ struct ConectaTuIATextosTests {
     }
 
     @Test func elEspanol_esNeutro_yNoUsaNombresRetirados() throws {
+        // es-AR va en voseo como el resto de su idioma (BRAND-VOICE §9.4, lote L29): ahí solo se prohíben «vosotros» y
+        // los nombres retirados.
+        let voseo = ["tenés", "querés", "pegá", "tocá"]
         for locale in ["es", "es-419", "es-ES", "es-AR"] {
+            let prohibidas = ["vosotros", "la nube de Yala", "Activar la nube", "iCloud privado"]
+                + (locale == "es-AR" ? [] : voseo)
             for value in try Self.strings(locale).values {
-                for palabra in ["vosotros", "tenés", "querés", "pegá", "tocá", "la nube de Yala", "Activar la nube", "iCloud privado"] {
+                for palabra in prohibidas {
                     #expect(!value.contains(palabra), "\(locale): \(value)")
                 }
             }

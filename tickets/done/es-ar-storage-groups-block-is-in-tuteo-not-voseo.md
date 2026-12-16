@@ -1,11 +1,12 @@
 ---
 id: es-ar-storage-groups-block-is-in-tuteo-not-voseo
-status: backlog
+status: done
 priority: low
 area: "l10n"
 created: 2026-09-11
 source: "review adversarial de `detach-failure-looks-like-success` (lente de producto y copy)"
-updated: 2026-10-08
+updated: 2026-12-16
+card: YAL-68
 ---
 
 # El bloque `storage.groups.*` de es-AR está en tuteo y el resto del idioma está en voseo
@@ -48,3 +49,10 @@ de tuteo (`tú `, `Vuelve`, `Inténtalo`, `tienes`) en `es-AR.lproj` daría la l
   según el motivo.
 
 Triage 2026-10-08: abierto · low → low · el tuteo sigue en `storage.groups.*` y en ~148 líneas más de es-AR; incoherencia de registro sin efecto sobre los datos.
+
+## Resolución (2026-12-16, lote L29)
+
+Barrido del idioma entero, no solo del bloque: 21 tablas de `es-AR.lproj` con cambios, 230 formas de tú en `origin/2.4`
+y 0 ahora. `YalaTests/LoteL29Textos/LoteL29VoseoTests` recorre todas las tablas y cae si vuelve una forma de tú, así que
+lo que copie `add-l10n-key.sh` desde es-419 sale rojo en la siguiente corrida (el script no se tocó). Las frases de Siri
+siguen en tú a propósito. Detalle: `tickets/done/2026-12-15-lote-l29-textos-y-formato-de-cifras.md`.

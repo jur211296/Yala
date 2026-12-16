@@ -92,10 +92,10 @@
 "flujoDetalleLinea.pay.next" = "%1$@ · próximo: %2$@";
 "flujoDetalleLinea.extra.toggle" = "Sumar un monto extra";
 "flujoDetalleLinea.extra.field" = "Extra cada mes";
-"flujoDetalleLinea.calc.sum.one" = "Suma de 1 pago.";
-"flujoDetalleLinea.calc.sum.other" = "Suma de %d pagos.";
-"flujoDetalleLinea.calc.sumExtra.one" = "Suma de 1 pago + %@ extra.";
-"flujoDetalleLinea.calc.sumExtra.other" = "Suma de %1$d pagos + %2$@ extra.";
+"flujoDetalleLinea.calc.sum.one" = "Sumá de 1 pago.";
+"flujoDetalleLinea.calc.sum.other" = "Sumá de %d pagos.";
+"flujoDetalleLinea.calc.sumExtra.one" = "Sumá de 1 pago + %@ extra.";
+"flujoDetalleLinea.calc.sumExtra.other" = "Sumá de %1$d pagos + %2$@ extra.";
 "flujoDetalleLinea.calc.onlyExtra" = "Solo el monto extra: %@.";
 "flujoDetalleLinea.calc.updates" = "Se actualiza solo cuando cambiás un pago.";
 "flujoDetalleLinea.calc.empty" = "Elegí al menos un pago o sumá un monto extra.";

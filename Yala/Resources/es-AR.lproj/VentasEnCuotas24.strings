@@ -1,7 +1,7 @@
 /* Ventas en cuotas 2.4: lo que te pagan en cuotas por algo que vendiste. */
 
 "ventas.segment.label" = "Compras o ventas";
-"ventas.segment.compras" = "Compras · pagas";
+"ventas.segment.compras" = "Compras · pagás";
 "ventas.segment.ventas" = "Ventas · te pagan";
 "ventas.add.both" = "Compra o venta en cuotas";
 "ventas.alta.tipo" = "Qué hiciste";

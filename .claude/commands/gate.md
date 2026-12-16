@@ -199,8 +199,12 @@ Solo si **todo lo bloqueante está verde**, con lo que **de verdad corrió** en 
 ```bash
 bash qa/scripts/verificado-en-commit.sh sellar --build <schemes compiladas, 0-2> \
   --unit <suites del paso 2> --interfaz <clases del paso 3> --indice si \
-  [--revisor <ítems del paso 4 bis> --hallazgos <H> --aceptados <K>]
+  [--rojos-interfaz <R>] [--revisor <ítems del paso 4 bis> --hallazgos <H> --aceptados <K>]
 ```
+
+`--rojos-interfaz R`: cuántos rojos dio el paso 3 en esta pasada y se arreglaron antes de sellar (cuenta cada clase que
+cayó y luego pasó, no las corridas). La línea lo dice: `interfaz 6 clases (2 rojos arreglados)`. Sin rojos, no se pasa
+(o con 0): la línea no cambia. Un rojo que se queda rojo no se sella: ver «Si algo bloqueante falla».
 
 Escribe el sello (línea 1, la huella; línea 2, el resumen) y enseña la línea que llevará el commit:
 `Verificado: build 2/2 · unit 14 suites · interfaz 6 clases · índice ✓`. El hook

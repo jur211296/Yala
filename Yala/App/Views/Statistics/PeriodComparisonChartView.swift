@@ -401,7 +401,8 @@ struct PeriodComparisonChartView: View {
         case .month: formatter = Self.periodMonthFormatter
         case .year: return TrendGrouping.yearLabel(for: date)
         }
-        return formatter.string(from: date).lowercased().replacing(".", with: "")
+        // La regla del eje y del globo: mayúscula en inglés, minúscula en los demás (lote L29).
+        return SmartAxisHelper.chartDateCased(formatter.string(from: date), locale: formatter.locale ?? AppLocale.current)
     }
 
     /// Format amount for tooltip

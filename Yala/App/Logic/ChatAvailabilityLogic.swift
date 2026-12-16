@@ -30,6 +30,36 @@ enum ChatAvailabilityLogic {
     static func reloadsSuggestionsOnReconnect(isConnected: Bool, hasSuggestions: Bool) -> Bool {
         isConnected && !hasSuggestions
     }
+
+    /// Las esperas entre intentos de las sugerencias del día antes de decir «no está disponible» (lote L29). En el
+    /// iPhone 14 la primera petición tras la presentación y el consentimiento falló una vez y «Reintentar» lo arregló al
+    /// instante: un fallo así no puede apagar el chat entero.
+    nonisolated static let suggestionRetryDelays: [Duration] = [.milliseconds(1_500), .seconds(3)]
+
+    /// Pide las sugerencias y, si no llegan y sigue habiendo red, lo vuelve a intentar tras cada espera. Sin red no
+    /// reintenta (el chat dice «sin conexión», no «no disponible»), y una espera cancelada corta.
+    @MainActor
+    static func suggestionsWithRetries<T>(
+        delays: [Duration] = suggestionRetryDelays,
+        isConnected: () -> Bool,
+        sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        attempt: () async -> [T]
+    ) async -> [T] {
+        var result = await attempt()
+        for delay in delays {
+            guard result.isEmpty, isConnected() else { break }
+            do {
+                try await sleep(delay)
+            } catch {
+                #if DEBUG
+                print("ChatAvailabilityLogic: reintento cancelado: \(error)")
+                #endif
+                break
+            }
+            result = await attempt()
+        }
+        return result
+    }
 }
 
 /// El muro de Yala IA sin conexión (F3): sin precios no hay compra posible, así que no queda un botón apagado. Dice

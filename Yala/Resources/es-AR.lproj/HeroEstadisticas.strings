@@ -9,7 +9,7 @@
 
 "heroEstadisticas.moneyAtClose" = "Tu dinero al cierre";
 "heroEstadisticas.info.title" = "Tu dinero";
-"heroEstadisticas.info.body" = "Es el dinero que tienes para usar: lo que hay en tus cuentas, sin las tarjetas de crédito. Es la misma cifra que «Tu dinero hoy» del Panel.";
+"heroEstadisticas.info.body" = "Es el dinero que tenés para usar: lo que hay en tus cuentas, sin las tarjetas de crédito. Es la misma cifra que «Tu dinero hoy» del Panel.";
 "heroEstadisticas.info.closedNote" = "Con un período que ya terminó, es lo que tenías al cierre.";
 "heroEstadisticas.example.cash" = "En efectivo";
 "heroEstadisticas.flow.difference" = "Diferencia";
