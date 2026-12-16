@@ -14,6 +14,10 @@
 //    guardar» y «Abrir Yala para terminar».
 //  - «Otra…» deja lo elegido y abre Yala en el borrador.
 //
+//  `UserNotificationsUI.framework` va enlazado A MANO en el target. De él solo se usa un protocolo, sin símbolos, y el
+//  enlazador lo descarta si solo lo pide el `import`: iOS no encuentra entonces la clase con la que abre la extensión, la
+//  cierra antes de `viewDidLoad` y el aviso queda en un recuadro vacío (YAL-465). Lo vigila `NotificacionAprobarVistaTests`.
+//
 
 import SwiftUI
 import UIKit
@@ -28,14 +32,22 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
+        NotificationCenter.default.addObserver(self, selector: #selector(tecladoOculto),
+                                               name: UIResponder.keyboardDidHideNotification, object: nil)
     }
 
     func didReceive(_ notification: UNNotification) {
         let contenido = notification.request.content
-        guard let ficha = Avisos24AprobarFicha.de(userInfo: contenido.userInfo) else {
-            // Un aviso sin ficha (de una versión anterior): su texto, tal cual, sin botones nuevos.
-            montar(AnyView(Avisos24AvisoSinFicha(titulo: contenido.title, cuerpo: contenido.body)))
+        let ficha: Avisos24AprobarFicha
+        switch Avisos24AprobarContenido.de(userInfo: contenido.userInfo, titulo: contenido.title,
+                                           cuerpo: contenido.body) {
+        case .texto(let titulo, let cuerpo):
+            // Un aviso sin ficha, o con la ficha a medias: su texto, tal cual, sin botones nuevos.
+            modelo = nil
+            montar(AnyView(Avisos24AvisoSinFicha(titulo: titulo, cuerpo: cuerpo)))
             return
+        case .ficha(let recibida):
+            ficha = recibida
         }
         let modelo = Avisos24AprobarModelo(ficha: ficha, resueltos: Avisos24AprobarAlmacen.resueltos())
         modelo.alPedirOtra = { [weak self] decision in self?.abrirYala(con: decision) }
@@ -100,6 +112,14 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
         preferredContentSize = CGSize(width: ancho, height: ceil(alto))
     }
 
+    /// Al abrir el aviso iOS puede asomar el teclado un instante: recorta la vista a lo que queda libre, la baja hasta el
+    /// final y, al irse el teclado, no la vuelve a medir (el monto quedaba cortado arriba). Pedir otro alto la re-mide.
+    @objc private func tecladoOculto() {
+        guard let anfitrion else { return }
+        preferredContentSize.height += 1
+        DispatchQueue.main.async { [weak self] in self?.ajustarAlto(anfitrion) }
+    }
+
     private func actualizarBotones() {
         guard let modelo else { return }
         extensionContext?.notificationActions = modelo.botones.map { boton in
@@ -128,8 +148,8 @@ private struct Avisos24AvisoSinFicha: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            Text(titulo).font(DS.Typography.subheadlineEmphasized)
-            Text(cuerpo).font(DS.Typography.subheadline).foregroundStyle(.secondary)
+            if !titulo.isEmpty { Text(titulo).font(DS.Typography.subheadlineEmphasized) }
+            if !cuerpo.isEmpty { Text(cuerpo).font(DS.Typography.subheadline).foregroundStyle(.secondary) }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(DS.Spacing.lg)

@@ -18,6 +18,7 @@
 		CFB1B6C02F30EC940083BC08 /* YalaWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CFB1B6AC2F30EC930083BC08 /* YalaWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D76D5B0FEBD120F6644FDC67 /* YalaNotificacionSinDuplicar.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9AE0AD3E24037D0ED57FA71A /* YalaNotificacionSinDuplicar.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CC61D3A299899552858DC35F /* YalaNotificacionAprobar.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2317CDDC3C86EB2C9FB3DEC9 /* YalaNotificacionAprobar.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C4650A1F2EF0A46500465001 /* UserNotificationsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C4650A1F2EF0A46500465002 /* UserNotificationsUI.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +94,7 @@
 		CFB1B6B02F30EC930083BC08 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9AE0AD3E24037D0ED57FA71A /* YalaNotificacionSinDuplicar.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YalaNotificacionSinDuplicar.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2317CDDC3C86EB2C9FB3DEC9 /* YalaNotificacionAprobar.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YalaNotificacionAprobar.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C4650A1F2EF0A46500465002 /* UserNotificationsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotificationsUI.framework; path = System/Library/Frameworks/UserNotificationsUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -269,6 +271,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C4650A1F2EF0A46500465001 /* UserNotificationsUI.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -359,6 +362,7 @@
 			children = (
 				CFB1B6AE2F30EC930083BC08 /* WidgetKit.framework */,
 				CFB1B6B02F30EC930083BC08 /* SwiftUI.framework */,
+				C4650A1F2EF0A46500465002 /* UserNotificationsUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
