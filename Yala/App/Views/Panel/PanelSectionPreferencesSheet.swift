@@ -211,9 +211,11 @@ struct PanelSectionPreferencesSheet: View {
                             Button {
                                 infoSheetWidget = type
                             } label: {
-                                Image(systemName: "info.circle")
-                                    .font(DS.Typography.labelSmall)
-                                    .foregroundStyle(.secondary)
+                                InfoConMascota {
+                                    Image(systemName: "info.circle")
+                                        .font(DS.Typography.labelSmall)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(infoKind.title)

@@ -1,0 +1,14 @@
+{
+  "area": "mascota-iconos-info",
+  "codeGlobs": [
+    "Yala/App/Views/Mascota/InfoConMascota.swift",
+    "Yala/App/Views/Panel/InfoSheets/WidgetInfoButton.swift"
+  ],
+  "scenarioIDs": [
+    "2026-12-14-mascota-construir-iconos-info-panel-planificacion"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa | 2026-12-15 (pieza 9 de la mascota, los (i) de Panel, Planificación, Reportes y formularios, card YAL-455): InfoConMascota pinta la Gota o el (i) propio de la pantalla si está apagada; los «?» de las tarjetas y del número grande usan InfoAyudaEtiqueta. Capturas de Yala Dev en el simulador de ocho pantallas en claro, oscuro, texto grande y apagada; la lista por archivo, en el ticket.",
+  "owner": "",
+  "lastVerified": "2026-12-15"
+}

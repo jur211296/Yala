@@ -287,9 +287,11 @@ struct BudgetDetailView: View {
     private var infoSection: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             HStack(spacing: DS.Spacing.sm) {
-                Image(systemName: "info.circle.fill")
-                    .foregroundStyle(.thAccentText)
-                    .accessibilityHidden(true)
+                InfoConMascota {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundStyle(.thAccentText)
+                        .accessibilityHidden(true)
+                }
                 Text(L10n.BudgetDetail.infoTitle)
                     .font(DS.Typography.subheadlineEmphasized)
                     .foregroundStyle(.primary)

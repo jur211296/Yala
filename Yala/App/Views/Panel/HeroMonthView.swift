@@ -151,7 +151,7 @@ struct HeroMonthView: View {
                 DS.Haptic.light()
                 isShowingSaldoInfo = true
             } label: {
-                WidgetHelpCircleLabel()
+                InfoAyudaEtiqueta()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.SaldoPanel.infoButton)

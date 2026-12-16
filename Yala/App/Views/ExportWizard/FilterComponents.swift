@@ -166,8 +166,10 @@ struct AmountFilterView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             if currencyCode == nil {
                 HStack(spacing: DS.Spacing.md) {
-                    Image(systemName: "info.circle")
-                        .foregroundStyle(.secondary)
+                    InfoConMascota {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(.secondary)
+                    }
                     Text(noCurrencyMessage ?? L10n.Export.selectSingleCurrency)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.secondary)

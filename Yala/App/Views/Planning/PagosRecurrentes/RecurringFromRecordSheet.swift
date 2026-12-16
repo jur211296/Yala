@@ -322,7 +322,11 @@ struct RecurringRecordPickerSheet: View {
                 )
                 .disabled(true)
                 .opacity(0.45)
-                Label(unavailable, systemImage: "info.circle")
+                Label {
+                    Text(unavailable)
+                } icon: {
+                    InfoConMascota { Image(systemName: "info.circle") }
+                }
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, DS.Spacing.md)

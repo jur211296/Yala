@@ -227,7 +227,11 @@ struct ExportRecordsView: View {
             // y el archivo no cambia. Se lee del singleton porque las tres hojas que abren esta pantalla no garantizan
             // `SessionState` en el entorno.
             if SessionState.shared.isExpensesOnlyMode {
-                Label(L10n.UXL20D.exportExpensesOnlyNote, systemImage: "info.circle")
+                Label {
+                    Text(L10n.UXL20D.exportExpensesOnlyNote)
+                } icon: {
+                    InfoConMascota { Image(systemName: "info.circle") }
+                }
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
                     .padding(.top, DS.Spacing.xs)

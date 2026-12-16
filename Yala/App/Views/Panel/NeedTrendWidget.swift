@@ -298,10 +298,12 @@ struct NeedTrendWidget: View {
                 // Show centered message without KPI (header already hidden via conditional)
                 Spacer()
                 VStack(spacing: DS.Spacing.sm) {
-                    Image(systemName: "info.circle")
-                        .font(DS.Typography.title)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                    InfoConMascota {
+                        Image(systemName: "info.circle")
+                            .font(DS.Typography.title)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
                     Text(L10n.Need.incomeNotApplicable)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)

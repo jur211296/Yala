@@ -31,7 +31,7 @@ struct WidgetInfoButton<Preview: View>: View {
                 DS.Haptic.light()
                 showSheet = true
             } label: {
-                WidgetHelpCircleLabel()
+                InfoAyudaEtiqueta()
             }
             .buttonStyle(.plain)
             .widgetHelpCircleAlignment()
