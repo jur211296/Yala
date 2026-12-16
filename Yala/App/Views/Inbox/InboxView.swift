@@ -35,6 +35,10 @@ struct InboxView: View {
     @State private var showsConectaTuIA = false
     /// Bandeja › Avisos (2.4): lo que Yala avisó, suene o no.
     @State private var avisos24 = Avisos24BandejaModelo()
+    /// El texto que explica la Bandeja sale las tres primeras aperturas (encabezado B, card YAL-457); se decide una vez
+    /// por apertura, al aparecer, y después vive detrás del (i) del título.
+    @State private var muestraTextoExplicativo = false
+    @State private var textoExplicativoDecidido = false
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -282,8 +286,15 @@ struct InboxView: View {
             }
             .yalaScreenBackground(.subtle)
             .navigationTitle(L10n.Inbox.title)
-            .navigationBarTitleDisplayMode(.large)
+            // El título grande con su (i) al lado va en la primera fila del encabezado (encabezado B y punto 6, card
+            // YAL-457), no en el sitio del título grande de la barra: lo que se pone ahí (`ToolbarItem(placement:
+            // .largeTitle)`) no llega a VoiceOver ni a las pruebas (medido el 15-dic-2026, iOS 27.2). La barra va
+            // compacta y sin título a la vista; el `navigationTitle` sigue nombrándola.
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                }
                 if isSelectionMode {
                     // Selection mode: Cancel left, Select All right
                     ToolbarItem(placement: .topBarLeading) {
@@ -313,14 +324,17 @@ struct InboxView: View {
                         }
                         .accessibilityIdentifier("inbox_close")
                     }
-                    if !filteredDrafts.isEmpty && selectedFilter != .avisos {
+                    if BandejaEncabezadoLogica.muestraSeleccionar(hayBorradores: !filteredDrafts.isEmpty,
+                                                                  enAvisos: selectedFilter == .avisos) {
                         ToolbarItem(placement: .topBarTrailing) {
-                            // Este botón no aprueba nada: entra en modo selección. VoiceOver decía «Aprobar todo».
-                            YalaToolbarButton(systemName: "checkmark.circle", label: L10n.Common.select) {
+                            // «Seleccionar» con texto, en Primary, en lugar del ✓ (encabezado B, card YAL-457): entra
+                            // en modo selección, no aprueba nada.
+                            YalaToolbarTextButton(L10n.Common.select) {
                                 dsWithAnimation(reduceMotion) {
                                     isSelectionMode = true
                                 }
                             }
+                            .accessibilityIdentifier("inbox_select")
                         }
                     }
                 }
@@ -555,6 +569,9 @@ struct InboxView: View {
                     selectionBar
                 }
             }
+            // «Guardar los N listos» en una barra fija abajo, solo con listos (encabezado B, card YAL-457).
+            .modifier(BandejaBarraGuardarListos(muestra: showsSaveReadyBar) { saveReadyButton })
+            .onAppear { decideExplanatoryText() }
             // Note: NO .appliesPendingRemoteChanges here — InboxView is always
             // presented as a sheet, and mutating @Observable during sheet transition
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
@@ -615,7 +632,8 @@ struct InboxView: View {
         selectedFilter == .pending && !isSelectionMode && !avisos24.porVencer.isEmpty
     }
 
-    /// «Marcar todo como leído» del chip Avisos: en el sitio de «Guardar los N listos», con algo sin leer.
+    /// «Marcar todo como leído» del chip Avisos: bajo las pestañas, con algo sin leer. «Guardar los N listos» ya no
+    /// comparte ese sitio: vive en la barra de abajo (encabezado B, card YAL-457).
     private var marcarAvisosLeidosButton: some View {
         Button {
             DS.Haptic.selection()
@@ -764,12 +782,17 @@ struct InboxView: View {
         dynamicTypeSize.isAccessibilitySize
     }
 
-    /// Resumen, filtros, «guardar lo listo», la pista de selección y la guía: lo que va encima de los borradores.
+    /// El texto de las primeras veces, los filtros, los avisos y la guía: lo que va encima de los borradores. Encabezado
+    /// compacto B (card YAL-457): sin el chip «N pendientes» (la cuenta va en la pestaña), sin «Toca ✓ para elegir
+    /// varios» y sin «Guardar los N listos», que pasó a la barra de abajo.
     @ViewBuilder
     private var inboxHeader: some View {
         VStack(spacing: DS.Spacing.none) {
-            // Mini-hero (panel-aligned). Pending-global; oculto en selection mode.
-            miniHero
+            BandejaTituloConInfo()
+                .padding(.horizontal, DS.Spacing.lg)
+
+            // Qué es la Bandeja: las tres primeras aperturas, aquí; después, tras el (i) del título.
+            explanatoryText
 
             // Filter chips
             filterChips
@@ -800,32 +823,10 @@ struct InboxView: View {
                     .padding(.bottom, viewModel.groupLeftoverCount > 0 ? DS.Spacing.sm : DS.Spacing.none)
             }
 
-            // Lo común —guardar lo que ya está listo— a un toque (UX 2.2 · L4-7). Antes eran cuatro: ✓,
-            // Seleccionar todo, Editar y Aprobar.
-            if !isSelectionMode && selectedFilter.isPendingList && readyDrafts.count >= 2 {
-                saveReadyButton
-                    .padding(.horizontal, DS.Spacing.lg)
-                    .padding(.bottom, DS.Spacing.sm)
-            }
-
-            // En el chip Avisos ese sitio es de «Marcar todo como leído», solo con algo sin leer (chip Avisos, B).
+            // En el chip Avisos, «Marcar todo como leído» bajo las pestañas, solo con algo sin leer (chip Avisos, B).
             if !isSelectionMode && selectedFilter == .avisos && avisos24.noLeidosDelChip > 0 {
                 marcarAvisosLeidosButton
                     .padding(.horizontal, DS.Spacing.lg)
-            }
-
-            // Bulk action hint (shown when 2+ pending drafts and not in selection mode).
-            // Sin contador: el badge del mini-hero ya transmite la cantidad.
-            if !isSelectionMode && selectedFilter.isPendingList && filteredDrafts.count >= 2 {
-                HStack(spacing: DS.Spacing.xs) {
-                    Image(systemName: "hand.tap")
-                        .font(DS.Typography.captionSmall)
-                        .accessibilityHidden(true)
-                    Text(L10n.Inbox.bulkHint)
-                        .font(DS.Typography.caption)
-                }
-                .foregroundStyle(.secondary)
-                .padding(.bottom, DS.Spacing.sm)
             }
 
             // Contextual guide for new users
@@ -834,45 +835,36 @@ struct InboxView: View {
         }
     }
 
-    // MARK: - Mini-hero (panel-aligned)
+    // MARK: - Texto explicativo (las tres primeras veces)
 
+    /// «Aquí llega lo que Yala apuntó por ti…» las tres primeras aperturas (encabezado B, card YAL-457); después, el (i)
+    /// del título lo abre. Oculto en modo selección, como el resumen de antes.
     @ViewBuilder
-    private var miniHero: some View {
-        if !isSelectionMode {
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                if pendingCount > 0 {
-                    Text(L10n.Inbox.pendingBadge(pendingCount))
-                        .font(DS.Typography.labelSmall)
-                        .foregroundStyle(theme.accentText)
-                        .padding(.horizontal, DS.Chip.paddingH)
-                        .padding(.vertical, DS.Spacing.xxs)
-                        .background(Capsule().fill(theme.accent.opacity(0.15)))
-                }
-                // Qué es la Bandeja, siempre (UX 2.2 · L4-8): antes «2 transacciones esperando, paso a paso».
-                Text(L10n.Inbox.explainer)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("inbox_explainer")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, DS.Spacing.lg)
-            .padding(.top, DS.Spacing.md)
-            .padding(.bottom, DS.Spacing.sm)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(heroAccessibilityLabel)
+    private var explanatoryText: some View {
+        if muestraTextoExplicativo && !isSelectionMode {
+            Text(L10n.Inbox.explainer)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.xs)
+                .padding(.bottom, DS.Spacing.xs)
+                .accessibilityIdentifier("inbox_explainer")
         }
     }
 
-    private var pendingCount: Int {
-        viewModel.countForFilter(.pending)
+    /// Una vez por apertura: cuenta la visita y decide si el texto sale. La respuesta se guarda para toda la visita.
+    private func decideExplanatoryText() {
+        guard !textoExplicativoDecidido else { return }
+        textoExplicativoDecidido = true
+        muestraTextoExplicativo = BandejaEncabezadoLogica.registrarApertura()
     }
 
-    private var heroAccessibilityLabel: String {
-        if pendingCount > 0 {
-            return "\(L10n.Inbox.pendingBadge(pendingCount)). \(L10n.Inbox.explainer)"
-        }
-        return L10n.Inbox.explainer
+    /// La barra de abajo con «Guardar los N listos».
+    private var showsSaveReadyBar: Bool {
+        BandejaEncabezadoLogica.muestraBarraGuardar(esListaDePendientes: selectedFilter.isPendingList,
+                                                    enSeleccion: isSelectionMode, listos: readyDrafts.count)
     }
 
     // MARK: - Filter Chips
@@ -1212,11 +1204,8 @@ struct InboxView: View {
                 if let estadoAviso = estadoAvisoBanco {
                     BuscandoAvisoBancoView(forma: .vacio, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
                 } else {
-                    YalaEmptyState(
-                        icon: "tray",
-                        title: L10n.Inbox.noPending,
-                        message: L10n.Inbox.noPendingDescription
-                    )
+                    // Bandeja al día: Yala IA en reposo en el sitio del icono (punto 8, card YAL-457).
+                    BandejaVaciaConMascota(title: L10n.Inbox.noPending, message: L10n.Inbox.noPendingDescription)
                 }
                 // «Conecta tu IA» (decisión D8): la puerta en la Bandeja vacía, hasta que una IA apunte algo.
                 if ConectaTuIALogic.showsInboxDoor(isPendingFilter: selectedFilter == .pending,
