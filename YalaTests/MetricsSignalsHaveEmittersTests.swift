@@ -42,10 +42,9 @@ struct MetricsSignalsHaveEmittersTests {
             .map { String($0.prefix { $0.isLetter || $0.isNumber }) }
         #expect(cases.count > 50, "el escáner no leyó el enum: \(cases.count) casos")
 
-        let code = try Self.codeLines(excluding: decl)
-        let orphans = cases.filter { name in
-            !code.contains { $0.range(of: "\\.\(name)\\b", options: .regularExpression) != nil }
-        }
+        let used = try Self.namesUsedInCode(
+            matching: "\\.(\(cases.joined(separator: "|")))\\b", excluding: decl)
+        let orphans = cases.filter { !used.contains($0) }
         #expect(orphans.isEmpty, "canarios sin emisor: \(orphans)")
     }
 
@@ -59,11 +58,8 @@ struct MetricsSignalsHaveEmittersTests {
         }
         #expect(names.count > 20, "el escáner no leyó el fichero: \(names.count) funciones")
 
-        let code = try Self.codeLines(excluding: decl)
-        let orphans = names.filter { name in
-            !Self.documentedDeadBreadcrumbs.contains(name)
-                && !code.contains { $0.contains("GroupsSyncBreadcrumb.\(name)(") }
-        }
+        let used = try Self.namesUsedInCode(matching: "GroupsSyncBreadcrumb\\.(\\w+)\\(", excluding: decl)
+        let orphans = names.filter { !Self.documentedDeadBreadcrumbs.contains($0) && !used.contains($0) }
         #expect(orphans.isEmpty, "rastros sin llamador: \(orphans)")
         // Los documentados siguen existiendo; si se borran, se quitan también de la lista.
         for name in Self.documentedDeadBreadcrumbs { #expect(names.contains(name), "\(name)") }
@@ -79,22 +75,35 @@ struct MetricsSignalsHaveEmittersTests {
         try String(contentsOf: root().appendingPathComponent(path), encoding: .utf8)
     }
 
-    /// Líneas de código (sin comentarios de línea) de los tres targets que se publican, salvo `excluding`.
-    private static func codeLines(excluding: String) throws -> [String] {
-        var lines: [String] = []
+    /// El código de los tres targets que se publican. Se lee del disco una vez para los dos casos.
+    private static let sources: Result<[(path: String, text: String)], any Error> = Result {
+        var out: [(path: String, text: String)] = []
         for dir in ["Yala", "YalaWidgets", "YalaShare"] {
             guard let it = FileManager.default.enumerator(at: root().appendingPathComponent(dir),
                                                           includingPropertiesForKeys: nil) else { continue }
             for case let url as URL in it where url.pathExtension == "swift" {
-                guard !url.path.hasSuffix(excluding) else { continue }
-                let text = try String(contentsOf: url, encoding: .utf8)
-                for line in text.split(separator: "\n") {
-                    let t = line.trimmingCharacters(in: .whitespaces)
-                    if t.hasPrefix("//") || t.hasPrefix("*") { continue }
-                    lines.append(String(line))
-                }
+                out.append((url.path, try String(contentsOf: url, encoding: .utf8)))
             }
         }
-        return lines
+        return out
+    }
+
+    /// Los nombres que `pattern` captura (su primer grupo) en líneas de código, no de comentario, fuera de `excluding`.
+    ///
+    /// **Una pasada por fichero con todos los nombres a la vez** (2026-12-16, YAL-94 y YAL-99): buscar cada nombre línea a
+    /// línea eran ~130 expresiones sobre medio millón de líneas, 32 s en la Max y hasta 120 s en el CI. La línea solo se mira
+    /// donde hubo coincidencia, para descartar los comentarios.
+    private static func namesUsedInCode(matching pattern: String, excluding: String) throws -> Set<String> {
+        let regex = try NSRegularExpression(pattern: pattern)
+        var used: Set<String> = []
+        for (path, text) in try sources.get() where !path.hasSuffix(excluding) {
+            let whole = text as NSString
+            for match in regex.matches(in: text, range: NSRange(location: 0, length: whole.length)) {
+                let line = whole.substring(with: whole.lineRange(for: match.range)).trimmingCharacters(in: .whitespaces)
+                if line.hasPrefix("//") || line.hasPrefix("*") { continue }
+                used.insert(whole.substring(with: match.range(at: 1)))
+            }
+        }
+        return used
     }
 }

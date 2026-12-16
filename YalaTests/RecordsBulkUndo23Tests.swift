@@ -304,24 +304,31 @@ struct RecordsBulkUndo23Tests {
 
     // MARK: - El «antes» de miles (medido)
 
-    /// La decisión pedía medir cuánto cuesta guardar el «antes» de miles de registros. 3.000 registros (más que los
-    /// 2.334 de la semilla realista): foto + lote + deshacer, y el borrado en lote (pedirlo y vencer). Imprime las cifras
-    /// y pone un techo holgado para que un cambio que lo dispare (un fetch por registro, un guardado por registro) se vea.
+    /// La decisión pedía medir cuánto cuesta guardar el «antes» de miles de registros: foto + lote + deshacer, y el borrado
+    /// en lote (pedirlo y vencer). Imprime las cifras y pone un techo holgado para que un cambio que lo dispare (un fetch
+    /// por registro, un guardado por registro) se vea.
     ///
-    /// El deshacer no lleva techo en segundos sino RELATIVO al lote que deshace, medido en la misma corrida: los dos
-    /// gastan casi todo en lo mismo (SwiftData manteniendo la inversa al asignar `subcategory`: 4,6 de 4,9 s medidos en
-    /// local, el guardado 0,25 s), y la máquina del CI es ~3,4× más lenta (lote 5,7 s en local, 16-19 s en el CI), así
-    /// que un techo fijo de 10 s se rompía sin regresión. Deshacer cuesta lo mismo que el lote (0,86-1,06× medido en los
-    /// dos sitios); a más de 1,5× es que hace trabajo de más. Y el guardado por registro se cuenta, que no depende de la
-    /// máquina: un deshacer guarda una vez.
+    /// **600 registros de verdad y 3.000 identificadores sueltos (2026-12-16, YAL-95).** Con 3.000 registros el caso tardaba
+    /// 17 s en la Max y 48-67 s en el CI, y 15 de los 17 eran SwiftData manteniendo la inversa de `subcategory`, que crece
+    /// más que lineal y no es lo que se prueba. Lo único que pide miles es «deshacer el borrado» (era cuadrático), y eso
+    /// solo maneja identificadores: se prueba con 3.000 sin base, y su techo es relativo a pedir ese mismo borrado. El de
+    /// antes, 1 s, no lo veía: con el defecto puesto tarda 0,33 s en la Max, 130 veces más que sin él. Los techos en
+    /// segundos que quedan son los de antes por registro.
+    ///
+    /// El deshacer no lleva techo en segundos sino RELATIVO al lote que deshace, medido en la misma corrida: los dos gastan
+    /// casi todo en lo mismo y la máquina del CI es varias veces más lenta. Deshacer cuesta lo mismo que el lote
+    /// (0,86-1,06× medido en los dos sitios); a más de 1,5× es que hace trabajo de más. Se queda la mejor de tres vueltas:
+    /// con lotes de décimas de segundo, una pausa de la máquina en una sola no es una regresión. Y el guardado por registro
+    /// se cuenta, que no depende de la máquina: un deshacer guarda una vez.
     @Test func thousandsOfRecords_captureAndUndoStayCheap() async throws {
+        let count = 600
         let context = try makeTestContext()
         let account = makeTestAccount(context: context, name: "Diaria")
         let category = makeTestCategory(context: context, name: "Transporte")
         let taxis = makeTestSubcategory(context: context, name: "Taxis y apps", category: category)
         let publicTransport = makeTestSubcategory(context: context, name: "Transporte público", category: category)
         var records: [TransactionItem] = []
-        for index in 0..<3_000 {
+        for index in 0..<count {
             let tx = TransactionItem(
                 date: Date(timeIntervalSince1970: 1_731_024_000 + Double(index) * 20_000),
                 amount: -Double(index % 90 + 1), currencyCode: account.currencyCode, note: "Taxi \(index)",
@@ -333,36 +340,50 @@ struct RecordsBulkUndo23Tests {
         let clock = ContinuousClock()
 
         let vm = RecordsViewModel()
-        vm.selectedRecordIDs = Set(records.map(\.persistentModelID))
         var changes = BulkEditChanges()
         changes.subcategory = publicTransport
-        var applied = false
-        let applyTime = clock.measure { applied = vm.applyBulkEdit(changes, context: context) }
-        #expect(applied)
         let captureOnly = clock.measure {
             _ = RecordBulkEditUndo.capture(records, context: context)
         }
-        var restored = 0
-        let undoSaves = Mutex(0)
-        let saveObserver = NotificationCenter.default.addObserver(
-            forName: ModelContext.didSave, object: context, queue: nil) { _ in undoSaves.withLock { $0 += 1 } }
-        let undoTime = clock.measure { restored = vm.undoLastBulkEdit(context: context) }
-        NotificationCenter.default.removeObserver(saveObserver)
-        #expect(undoSaves.withLock { $0 } == 1, "deshacer guarda una vez, no una por registro")
-        #expect(restored == 3_000)
-        #expect(records.allSatisfy { $0.subcategory?.name == "Taxis y apps" })
+        var rounds: [(apply: Duration, undo: Duration)] = []
+        for _ in 0..<3 {
+            vm.selectedRecordIDs = Set(records.map(\.persistentModelID))
+            var applied = false
+            let applyTime = clock.measure { applied = vm.applyBulkEdit(changes, context: context) }
+            #expect(applied)
+            #expect(records.allSatisfy { $0.subcategory?.name == "Transporte público" })
+            var restored = 0
+            let undoSaves = Mutex(0)
+            let saveObserver = NotificationCenter.default.addObserver(
+                forName: ModelContext.didSave, object: context, queue: nil) { _ in undoSaves.withLock { $0 += 1 } }
+            let undoTime = clock.measure { restored = vm.undoLastBulkEdit(context: context) }
+            NotificationCenter.default.removeObserver(saveObserver)
+            #expect(undoSaves.withLock { $0 } == 1, "deshacer guarda una vez, no una por registro")
+            #expect(restored == count)
+            #expect(records.allSatisfy { $0.subcategory?.name == "Taxis y apps" })
+            rounds.append((applyTime, undoTime))
+        }
 
         let pending = RecordPendingDeletion.shared
         let timer = manualTimer(pending)
         defer { restoreTimer(pending) }
+        // «Deshacer» con 3.000 esperando (review del lote: era cuadrático y congelaba la pantalla).
+        let waiting = (0..<3_000).map { index in
+            TransactionItem(date: .distantPast, amount: -1, currencyCode: account.currencyCode, note: "Taxi \(index)")
+        }
+        let entries = waiting.map { (id: $0.persistentModelID, transferPairID: String?.none, name: "") }
+        var undoDeletes: [(request: Duration, undo: Duration)] = []
+        for _ in 0..<3 {
+            let batchTime = clock.measure { _ = pending.requestBatch(entries) { _ in } }
+            #expect(pending.pendingIDs.count == 3_000)
+            let undoTime = clock.measure { pending.undoAll() }
+            #expect(pending.pendingIDs.isEmpty)
+            undoDeletes.append((batchTime, undoTime))
+        }
+
         vm.selectedRecordIDs = Set(records.map(\.persistentModelID))
         let requestTime = clock.measure { vm.deleteSelected(context: context) }
-        #expect(pending.pendingIDs.count == 3_000)
-        // «Deshacer» con los 3.000 esperando (review del lote: era cuadrático y congelaba la pantalla).
-        let undoDeleteTime = clock.measure { pending.undoAll() }
-        #expect(pending.pendingIDs.isEmpty)
-        vm.selectedRecordIDs = Set(records.map(\.persistentModelID))
-        vm.deleteSelected(context: context)
+        #expect(pending.pendingIDs.count == count)
         #expect(await timer.settle { timer.pendingCount == 1 })
         let commitStart = clock.now
         timer.fireAll()
@@ -370,11 +391,11 @@ struct RecordsBulkUndo23Tests {
         let commitTime = clock.now - commitStart
         #expect(try context.fetchCount(FetchDescriptor<TransactionItem>()) == 0)
 
-        print("RecordsBulkUndo23 · 3.000 registros: foto del antes \(captureOnly), lote con foto \(applyTime), deshacer \(undoTime), pedir el borrado \(requestTime), deshacer el borrado \(undoDeleteTime), borrar al vencer \(commitTime)")
-        #expect(captureOnly < .seconds(3))
-        #expect(undoTime < applyTime * 1.5, "deshacer \(undoTime) frente al lote \(applyTime)")
-        #expect(requestTime < .seconds(5))
-        #expect(undoDeleteTime < .seconds(1))
+        print("RecordsBulkUndo23 · \(count) registros: foto del antes \(captureOnly), lote y deshacer \(rounds), pedir el borrado \(requestTime), pedir y deshacer el borrado de 3.000 \(undoDeletes), borrar al vencer \(commitTime)")
+        #expect(captureOnly < .milliseconds(600))
+        #expect(rounds.contains { $0.undo < $0.apply * 1.5 }, "deshacer frente al lote, en las tres vueltas: \(rounds)")
+        #expect(requestTime < .seconds(1))
+        #expect(undoDeletes.contains { $0.undo < $0.request * 10 }, "deshacer 3.000 frente a pedirlos: \(undoDeletes)")
     }
 
     // MARK: - Lo que cazó la review adversarial
