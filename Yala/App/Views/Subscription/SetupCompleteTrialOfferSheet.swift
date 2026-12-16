@@ -224,7 +224,9 @@ struct SetupCompleteTrialOfferSheet: View {
 
     /// La duración que da la App Store; sin prueba en el plan elegido, no se promete ninguna.
     private var title: String {
-        guard let offer = selectedOffer, let days = offer.trialDays else { return L10n.Subscription.title }
+        guard let offer = selectedOffer, let days = offer.trialDays else {
+            return store.showsComeBack ? VolverAProText.headerTitle : L10n.Subscription.title
+        }
         if SetupCompleteTrialOfferLogic.headlineMethod(triedMethods) != nil {
             return offer.trialIsOneMonth ? P.triedTitleOneMonth : P.triedTitleDays(days)
         }
@@ -233,7 +235,7 @@ struct SetupCompleteTrialOfferSheet: View {
 
     private var ctaTitle: String {
         if store.isPurchasing { return L10n.Subscription.processing }
-        guard let offer = selectedOffer, let days = offer.trialDays else { return L10n.Subscription.subscribe }
+        guard let offer = selectedOffer, let days = offer.trialDays else { return ProPresentation.subscribeButtonTitle }
         return offer.trialIsOneMonth ? T.ctaOneMonth : T.ctaDays(days)
     }
 

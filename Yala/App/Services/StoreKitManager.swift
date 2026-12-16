@@ -104,6 +104,35 @@ final class StoreKitManager {
         planOffers.compactMap(\.trialDays).first
     }
 
+    /// Lo que se sabe de esta persona y Pro sin contar el de hoy (lote P15): si ya estuvo, las hojas de compra dicen
+    /// «Vuelve a Yala Pro» y «Volver a Pro». Se mide al cargar los precios, desde `Transaction.all`.
+    private(set) var proHistory: ProPlanStatusLogic.ProHistory = .never
+
+    /// «Volver a Pro» en vez de «Suscribirse»: ya estuvo, no tiene Pro hoy y no hay prueba que prometerle.
+    var showsComeBack: Bool {
+        ProPlanStatusLogic.showsComeBack(isPro: isProUser, history: currentProHistory, trialOffered: offeredTrialDays != nil)
+    }
+
+    /// El historial, con el que fingen las pruebas de interfaz (`-uitest-pro-history`) por delante. Bajo `-uitest` sin
+    /// ese argumento es `.never`: `wasProUser` sobrevive a `-uitest-reset` y haría depender cada prueba de la anterior.
+    var currentProHistory: ProPlanStatusLogic.ProHistory {
+        #if DEBUG
+        if UITestHooks.isActive { return UITestHooks.proHistory ?? .never }
+        #endif
+        return proHistory
+    }
+
+    /// Recorre las suscripciones Pro pasadas de este Apple ID (verificadas) y decide si ya estuvo (lote P15).
+    func refreshProHistory() async {
+        var past: [ProPlanStatusLogic.PastProTransaction] = []
+        for await result in StoreKit.Transaction.all {
+            guard case .verified(let transaction) = result,
+                  transaction.productID == Self.proMonthlyID || transaction.productID == Self.proYearlyID else { continue }
+            past.append(.init(isRevoked: transaction.revocationDate != nil))
+        }
+        proHistory = ProPlanStatusLogic.proHistory(pastTransactions: past, deviceSawPro: wasProUser)
+    }
+
     /// Si la prueba que se le puede prometer es de un mes (la del primer plan que la tiene): «1 mes», no «30 días».
     var offeredTrialIsOneMonth: Bool {
         planOffers.first { $0.trialDays != nil }?.trialIsOneMonth ?? false
@@ -214,6 +243,8 @@ final class StoreKitManager {
             if let subscription = storeProducts.first?.subscription {
                 isIntroOfferEligible = await subscription.isEligibleForIntroOffer
             }
+            // P15: antes de publicar los productos, como el derecho a la prueba, para que «Volver a Pro» no parpadee.
+            await refreshProHistory()
             // Sort: yearly first (better value), then monthly
             products = storeProducts.sorted { p1, _ in
                 p1.id == Self.proYearlyID
