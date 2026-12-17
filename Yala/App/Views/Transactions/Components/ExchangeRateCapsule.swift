@@ -66,7 +66,7 @@ struct ExchangeRateCapsule: View {
                     if isEditing {
                         Text("1 \(appPreferences.currencyIdentifier(for: leftCode)) = \(appPreferences.currencyIdentifier(for: rightCode))")
                             .foregroundStyle(.secondary)
-                        TextField("", text: $text, selection: $selection)
+                        TextField("", text: $text, selection: $selection.onlyWhenRequested)
                             .amountKeyboard()
                             .focused($isFocused)
                             .fixedSize()
@@ -103,7 +103,6 @@ struct ExchangeRateCapsule: View {
             // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
             if let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: selection) {
                 text = reformatted.text
-                if isFocused { selection = reformatted.selection }
                 return
             }
             let typed = AmountInputHelper.parseDecimal(newValue)

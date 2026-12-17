@@ -798,7 +798,7 @@ struct InboxDraftEditSheet: View {
                 onChoose: chooseAmountCurrency
             )
 
-            TextField("", text: $amountString, selection: $amountSelection,
+            TextField("", text: $amountString, selection: $amountSelection.onlyWhenRequested,
                       prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(amountColor)
@@ -826,7 +826,6 @@ struct InboxDraftEditSheet: View {
                     guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
                     else { return }
                     amountString = reformatted.text
-                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
