@@ -1,5 +1,5 @@
 /**
- * La app con sesión (lotes 1 a 3 y 2b): Panel, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados
+ * La app con sesión (lotes 1 a 3 y 2b): Panel, Cuentas, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados
  * y Cuotas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
  * Una cuenta «solo Grupos» (lote 3, decisión D3) abre en Grupos, no ve «Nuevo registro», y las secciones de la nube
  * completa le explican por qué no tienen nada.
@@ -10,7 +10,8 @@
  * contenido. Qué dirección abre qué, en `navegacion.ts`. Yala IA sale como «Pronto», sin abrir nada.
  *
  * Lote 5: la Bandeja de Entrada se abre ENCIMA de la sección en la que estabas (panel lateral en escritorio, hoja en el
- * celular), como la hoja de la app. `/bandeja` sigue siendo su dirección; abierta de entrada, debajo va la de inicio.
+ * celular), como la hoja de la app. `/bandeja` sigue siendo su dirección; abierta de entrada, debajo va la de inicio. Igual una
+ * cuenta que se toca en el Panel (`/cuentas/<id>`); abierta de entrada, debajo va la lista de Cuentas.
  *
  * La página pregunta `/api/me` cada 30 s y al volver a primer plano: si la sesión se cerró desde el iPhone o desde otra
  * pestaña, vuelve a la pantalla de entrar en menos de un minuto (lo que promete la maqueta).
@@ -23,6 +24,8 @@
  * capas. Aquí no hay otro estado que lo repita. El título de la pestaña es el de la sección, sin nombres ni importes.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { WalletCards } from "lucide-react";
+import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
 import { getJson, type Categoria, type Enviado, type Panel as PanelData } from "./api";
@@ -31,6 +34,8 @@ import { Panel } from "./Panel";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { Configurar } from "./Configurar";
+import { HojaCuenta } from "./CuentaDetalle";
+import { Cuentas, PorQueEsteMonto } from "./Cuentas";
 import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
 import { Pagos } from "./Pagos";
@@ -41,6 +46,7 @@ import { Busqueda, type Destino } from "./Busqueda";
 import { urlRegistros, type FiltroInicial } from "./Registros";
 import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, pathOf, segmentOf, shortcutLabel, sideOf, tabOf, usePaso, type Sec } from "./navegacion";
 import { tNavegacion } from "../i18n/areas/navegacion";
+import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
 
 const t = texts();
@@ -145,12 +151,13 @@ export interface Me {
 
 /** Las secciones con entrada propia (todas menos «Más»), con su ícono. */
 type Nav = Exclude<Sec, "mas">;
-/** El nombre de una sección. El de Cuotas vive en su área. */
-const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : t.app[s]);
+/** El nombre de una sección. Los de Cuotas y Cuentas viven en su área. */
+const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : s === "cuentas" ? tCuentas.cuentas : t.app[s]);
 const ICON: Record<Nav, ReactNode> = {
   panel: Icons.panel,
   bandeja: Icons.bandeja,
   registros: Icons.registros,
+  cuentas: <WalletCards aria-hidden={true} focusable={false} />,
   estadisticas: Icons.estadisticas,
   planificacion: Icons.planificacion,
   presupuestos: Icons.presupuestos,
@@ -194,13 +201,17 @@ export function Shell({ me }: { me: Me }) {
   const home: Sec = solo ? "grupos" : "panel";
   const full = !solo;
   const paso = usePaso();
-  const { sec } = leerDireccion(paso.url, home);
+  const direccion = leerDireccion(paso.url, home);
+  const { sec } = direccion;
   /** La Bandeja abierta encima (solo en la nube completa; una cuenta «solo Grupos» ve su aviso, como antes). */
   const bandejaEncima = full && sec === "bandeja";
   /** Lo que se pinta en el contenido: la dirección, o la de debajo si lo que dice la dirección está abierto encima. */
   const urlVista = full ? (paso.debajo ?? (bandejaEncima ? pathOf(home, home) : paso.url)) : paso.url;
   const dir = leerDireccion(urlVista, home);
   const vista = dir.sec;
+  /** La cuenta abierta encima del Panel. */
+  const cuentaEncima = full && sec === "cuentas" && paso.debajo !== null && direccion.id !== null ? { ...direccion, id: direccion.id } : null;
+  const porQue = full && capaDe(paso, "saldo") !== undefined;
   const buscar = capaDe(paso, "buscar") !== undefined;
   const apuntar = full && capaDe(paso, "nuevo") !== undefined;
   const idEditado = full ? capaDe(paso, "editar")?.id : undefined;
@@ -208,6 +219,8 @@ export function Shell({ me }: { me: Me }) {
   const [toast, setToast] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelData | null>(null);
   const [panelError, setPanelError] = useState(false);
+  const [cuentas, setCuentas] = useState<CuentasData | null>(null);
+  const [cuentasError, setCuentasError] = useState(false);
   const [cats, setCats] = useState<Categoria[] | null>(null);
   const [catsError, setCatsError] = useState(false);
   const [bandeja, setBandeja] = useState<BandejaConTope | null>(null);
@@ -216,6 +229,7 @@ export function Shell({ me }: { me: Me }) {
   const [refresco, setRefresco] = useState(0);
   const ultimoRefresco = useRef(Date.now());
   const [pedirPanel] = useState(ultimoPedido);
+  const [pedirCuentas] = useState(ultimoPedido);
   const [pedirBandeja] = useState(ultimoPedido);
   const contenido = useRef<HTMLElement>(null);
   /** El borrador que se edita, como estaba al abrirlo: si el iPhone lo recoge a mitad, la hoja sigue y lo dice al guardar. */
@@ -239,6 +253,11 @@ export function Shell({ me }: { me: Me }) {
     setPanelError(false);
     pedirPanel(getJson<PanelData>("/api/panel"), setPanel, () => setPanelError(true));
   }, [pedirPanel]);
+  /** Las cuentas agrupadas: las pintan el Panel, Cuentas y «¿Por qué este monto?». */
+  const loadCuentas = useCallback(() => {
+    setCuentasError(false);
+    pedirCuentas(getJson<CuentasData>("/api/cuentas"), setCuentas, () => setCuentasError(true));
+  }, [pedirCuentas]);
   const loadBandeja = useCallback(() => {
     setBandejaError(false);
     pedirBandeja(getJson<BandejaConTope>("/api/bandeja"), setBandeja, () => setBandejaError(true));
@@ -248,8 +267,9 @@ export function Shell({ me }: { me: Me }) {
   useEffect(() => {
     if (solo) return;
     loadPanel();
+    loadCuentas();
     loadBandeja();
-  }, [loadPanel, loadBandeja, solo, refresco]);
+  }, [loadPanel, loadCuentas, loadBandeja, solo, refresco]);
 
   // ¿Sigue viva la sesión? Cada 30 s y al volver a la pestaña. `getJson` lleva a la pantalla de entrar con un 401.
   useEffect(() => {
@@ -380,19 +400,15 @@ export function Shell({ me }: { me: Me }) {
     tituloAntes.current = titulo;
   }, [titulo]);
 
-  // Las cuentas del Panel se deslizan de lado en el celular: con el teclado solo se llega si son enfocables. Se hace desde
-  // aquí porque `Panel.tsx` es de otro lote; cuando ese la rehaga, que ponga ella `tabIndex={0}` y esto sobra.
-  useEffect(() => {
-    contenido.current?.querySelector(".cuentas")?.setAttribute("tabindex", "0");
-  }, [vista, panel, refresco]);
-
   // Al entrar en el Panel desde otra sección, otra vez sus datos (sus bloques de abajo ya se piden al montarse).
   const vistaAntes = useRef(vista);
   useEffect(() => {
     const entra = vista === "panel" && vistaAntes.current !== "panel";
     vistaAntes.current = vista;
-    if (entra && full) loadPanel();
-  }, [vista, full, loadPanel]);
+    if (!entra || !full) return;
+    loadPanel();
+    loadCuentas();
+  }, [vista, full, loadPanel, loadCuentas]);
 
   /** Un enlace de verdad (abre en otra pestaña con ⌘-clic), que navega dentro de la página con el clic normal. */
   const link = (s: Sec, className: string, current: boolean, children: ReactNode, label?: string) => (
@@ -535,13 +551,14 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
-              <Panel key={refresco} data={panel} error={panelError && !panel} retry={loadPanel} onGo={go} accion={actsMob} />
+              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} accion={actsMob} />
               {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
             </>
           ) : null}
           {full && vista === "registros" ? (
             <Registros dir={dir} texto={paso.texto} cuentas={panel?.cuentas.cuentas ?? []} onToast={setToast} accion={actsMob} refresco={refresco} />
           ) : null}
+          {full && vista === "cuentas" ? <Cuentas dir={dir} data={cuentas} error={cuentasError} reintentar={loadCuentas} refresco={refresco} /> : null}
           {full && isPlan(vista) ? (
             <>
               <div className="psegs" role="group" aria-label={t.app.planificacion}>
@@ -604,6 +621,8 @@ export function Shell({ me }: { me: Me }) {
       {bandejaEncima ? (
         <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={cerrar} />
       ) : null}
+      {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
+      {porQue ? <PorQueEsteMonto data={cuentas} error={cuentasError} reintentar={loadCuentas} aproximado={panel?.mes.aproximado === true} /> : null}
       {apuntar ? (
         <Apuntar
           {...hoja}

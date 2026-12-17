@@ -1,0 +1,433 @@
+/* Cuentas: la lista, el detalle, el estado de cuenta de la tarjeta y «¿Por qué este monto?». Los colores, los de
+   `styles.css`. */
+
+/* ─── La lista ─── */
+.cta-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+.cta-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 22px;
+  align-items: start;
+}
+.cta-h2 {
+  margin: 0 4px 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.cta-h2p {
+  margin: -4px 4px 10px;
+}
+a.fila {
+  text-decoration: none;
+}
+.cta-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: #fff;
+}
+.cta-fuera .cta-ic {
+  opacity: 0.55;
+}
+/* El `:not` gana al gris de `.fila-t > span`: sobre este fondo no llega a AA. */
+.fila-t > .cta-marca:not(.fila-tags),
+.cta-marca {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink2) 16%, transparent);
+  color: color-mix(in srgb, var(--ink2) 60%, var(--ink));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: normal;
+}
+.cta-top .cta-marca {
+  align-self: center;
+}
+.cta-no {
+  display: grid;
+  flex: 0 0 auto;
+}
+/* Con las divisas o «Termina en», el texto pasa a otra línea antes que cortarse. */
+.cta-lista .fila-t > span,
+.cta-sec a.fila .fila-t > span {
+  white-space: normal;
+}
+.cta-pie {
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+
+/* La tarjeta con varias divisas, en el Panel: debajo del total, lo de cada una. */
+.cta-li {
+  display: contents;
+}
+a.cuenta {
+  text-decoration: none;
+}
+a.cuenta:focus-visible,
+.cta-dinero:focus-visible,
+.cta-ver:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.cta-divisas {
+  display: block;
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .cta-divisas {
+    display: none;
+  }
+}
+/* «Tu dinero hoy», en chico debajo del saldo. */
+.saldo .cta-dinero {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 600;
+}
+.cta-dinero b {
+  color: var(--ink);
+}
+
+/* ─── El detalle ─── */
+.sheet.cta-hoja {
+  width: min(600px, 100%);
+  gap: 18px;
+}
+.cta-split .reg-det {
+  gap: 18px;
+}
+.cta-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.cta-top .cta-ic {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+}
+.cta-saldo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cta-saldo .cap {
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cta-saldo .det-amt {
+  font-size: 34px;
+}
+.cta-saldo .cta-linea-s .det-amt {
+  font-size: 26px;
+}
+.cta-saldo .m-c,
+.cta-saldo .m-d {
+  font-size: 0.6em;
+}
+.cta-saldo small {
+  margin-left: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cta-seg {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+/* Qué divisa está puesta se tiene que ver también en oscuro. */
+.cta-seg button[aria-pressed="true"] {
+  background: var(--fill);
+  color: #fff;
+}
+.cta-periodo {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.cta-periodo[aria-busy="true"] {
+  opacity: 0.5;
+}
+.cta-sec h3,
+.cta-caja h3,
+.cta-cifra h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.cta-h {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.cta-h > span {
+  color: var(--ink2);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.cta-h .amt {
+  color: var(--ink);
+}
+.cta-h .m-c,
+.cta-h .m-d,
+.cta-suma .m-c,
+.cta-suma .m-d,
+.cta-partes .m-c,
+.cta-partes .m-d {
+  font-size: 0.8em;
+}
+.cta-periodo .slice-h,
+.cta-periodo .slice-h .amt {
+  font-size: 14.5px;
+}
+.cta-periodo .slice .sub {
+  font-size: 12.5px;
+}
+.cta-ver {
+  align-self: flex-start;
+  text-decoration: none;
+}
+.cta-periodo + .cta-ver {
+  margin-top: -8px;
+}
+
+/* El saldo por día. */
+.cta-graf {
+  position: relative;
+  height: 130px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.cta-graf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cta-linea {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.cta-area {
+  fill: color-mix(in srgb, var(--fill) 12%, transparent);
+}
+.cta-cero {
+  stroke: color-mix(in srgb, var(--ink2) 60%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+.cta-punto {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--acc);
+  pointer-events: none;
+}
+.cta-ejes {
+  margin: 6px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cta-ejes b {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+/* «Saldo al 1 ene + Entró − Salió = Saldo hoy». */
+.cta-suma {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+}
+.cta-suma > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 15px;
+}
+.cta-suma dd {
+  margin: 0;
+  font-weight: 600;
+}
+.cta-suma i {
+  display: inline-block;
+  width: 18px;
+  color: var(--ink2);
+  font-style: normal;
+  font-weight: 700;
+}
+.cta-suma .fin {
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+
+/* ─── La tarjeta de crédito y el ahorro ─── */
+.cta-caja {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.cta-caja > p {
+  margin: 0;
+  text-align: left;
+  font-size: 14px;
+}
+.cta-partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.cta-parte {
+  flex: 1 1 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+}
+.cta-parte > span:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cta-parte > span:first-child::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--tono);
+}
+.cta-parte.a,
+.cta-barra .a {
+  --tono: var(--fill);
+}
+.cta-parte.b,
+.cta-barra .b {
+  --tono: color-mix(in srgb, var(--fill) 45%, var(--card));
+}
+.cta-parte.c,
+.cta-barra .c {
+  --tono: var(--rosa);
+}
+.cta-barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.cta-barra i {
+  flex: 0 1 0;
+  background: var(--tono);
+}
+.cta-caja > .cta-pago {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.cta-pago b {
+  font-size: 16px;
+}
+.cta-pago.tarde b {
+  color: var(--owe);
+}
+.cta-pago span,
+.cta-uso {
+  color: var(--ink2);
+}
+.cta-caja > .cta-uso {
+  margin-top: 8px;
+}
+.cta-uso small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+.cta-caja.cta-ahorro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 15px;
+}
+
+/* ─── «¿Por qué este monto?» ─── */
+.cta-cifra {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.cta-cifra h3 {
+  margin: 0;
+}
+.cta-cifra .amt {
+  font-size: 18px;
+}
+.cta-cifra .m-c,
+.cta-cifra .m-d {
+  font-size: 0.7em;
+}
+.cta-cifra p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cta-hoja .det-row > span:first-child {
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cta-hoja .det-row small {
+  display: block;
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.cta-total span {
+  font-weight: 700;
+}

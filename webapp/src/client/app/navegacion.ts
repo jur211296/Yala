@@ -22,6 +22,7 @@ export type Sec =
   | "panel"
   | "bandeja"
   | "registros"
+  | "cuentas"
   | "planificacion"
   | "presupuestos"
   | "pagos"
@@ -35,6 +36,7 @@ export const SECTIONS: readonly Sec[] = [
   "panel",
   "bandeja",
   "registros",
+  "cuentas",
   "planificacion",
   "presupuestos",
   "pagos",
@@ -46,7 +48,7 @@ export const SECTIONS: readonly Sec[] = [
 ];
 
 /** Lo que vive en la nube completa: una cuenta «solo Grupos» no tiene nada que ver ahí. */
-export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "planificacion", "presupuestos", "pagos", "cuotas", "estadisticas"];
+export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "estadisticas"];
 
 /** Las direcciones que abren Planificación. */
 const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas"];
@@ -54,7 +56,7 @@ const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas"
 export type Segmento = "presupuestos" | "pagos" | "cuotas";
 
 /** Las secciones que abren un detalle: `/registros/<id>`. El de Presupuestos y el de Pagos llegan con sus lotes. */
-const CON_DETALLE: readonly Sec[] = ["registros", "grupos", "presupuestos", "pagos", "cuotas"];
+const CON_DETALLE: readonly Sec[] = ["registros", "cuentas", "grupos", "presupuestos", "pagos", "cuotas"];
 const ID = /^[\w.-]{1,80}$/;
 
 /** Los datos que cada sección lleva en su dirección, detrás de «?». */
@@ -62,6 +64,8 @@ const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   registros: ["periodo", "cuenta", "categoria"],
   grupos: ["pestana"],
   cuotas: ["pestana"],
+  // `linea`: la divisa que se mira de una tarjeta con varias, por el identificador de su cuenta.
+  cuentas: ["periodo", "linea"],
 };
 
 export interface Direccion {
@@ -117,18 +121,19 @@ export function segmentOf(s: Sec): Segmento {
   return s === "pagos" || s === "cuotas" ? s : "presupuestos";
 }
 
-/** La entrada de la barra lateral que se marca: Presupuestos, Pagos y Cuotas marcan Planificación. */
+/** La entrada de la barra lateral que se marca: Presupuestos, Pagos y Cuotas marcan Planificación; Cuentas, el Panel. */
 export function sideOf(s: Sec): Sec {
-  return isPlan(s) ? "planificacion" : s;
+  return isPlan(s) ? "planificacion" : s === "cuentas" ? "panel" : s;
 }
 
 /**
- * La pestaña del celular que se marca. Panel, Registros y Grupos son la suya; la Bandeja tiene su botón arriba y no
+ * La pestaña del celular que se marca. Panel, Registros y Grupos son la suya; Cuentas cuelga del Panel; la Bandeja tiene su botón arriba y no
  * marca ninguna; el resto vive en «Más». Una cuenta «solo Grupos» tiene dos pestañas: Grupos y Configurar.
  */
 export function tabOf(s: Sec, solo: boolean): Sec | null {
   if (solo) return s === "configurar" || s === "grupos" ? s : null;
   if (s === "panel" || s === "registros" || s === "grupos") return s;
+  if (s === "cuentas") return "panel";
   if (s === "bandeja") return null;
   return "mas";
 }

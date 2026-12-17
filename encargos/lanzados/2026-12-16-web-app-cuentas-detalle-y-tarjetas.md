@@ -1,0 +1,68 @@
+Yala
+# Yala web: abrir una cuenta y ver su detalle, tarjetas y archivadas
+---
+card: YAL-533
+toca: webapp/src/client/app/Cuentas.tsx, webapp/src/client/app/CuentaDetalle.tsx, webapp/src/client/app/cuentas.css, webapp/src/client/app/Panel.tsx, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/lecturas/cuentas.ts, webapp/src/worker/lecturas/tarjeta.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/cuentas.ts, webapp/test/cuentas.test.ts, webapp/test/navegacion.test.ts, tickets/backlog/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md, tickets/done/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md
+cierre: cierra-sola
+esfuerzo: high
+depende: Yala/web-app-direcciones-foco-y-contraste, Yala/web-app-registros-filtros-y-busqueda
+escrito: 2026-12-16
+pruebas-ui: no
+---
+
+Escrito: 2026-12-16 21:03 Lima, en el chat de Frank. Si lees esto más de 7 días después, o si la sesión arranca mucho más tarde, verifica primero contra origin/2.4 que lo descrito siga igual (y que el lote no esté ya hecho, en parte o entero, por otro PR) antes de tocar nada.
+
+Jürgen autorizó el 16-dic (en chat) encolar todo lo pendiente de Yala web, de forma autónoma, en un segundo carril en paralelo al barrido y al build 5 de iOS. Este es el lote 6 de 23 de la auditoría del 16-dic (PR #1522; lista completa en docs/web-app/auditoria-2026-12-16/brechas-para-encolar.md, mapa visual en docs/web-app/auditoria-2026-12-16/index.html). Unas 2 h. Esta sesión SOLO toca webapp/ y su ticket: nunca código de iOS.
+
+## Contexto
+Las cuentas del Panel no se pueden tocar. No se ve el detalle, ni el pago de una tarjeta, ni las archivadas, y la suma de lo que se ve puede no cuadrar con «Tu saldo hoy» sin explicación.
+
+Dependencias: Yala/web-app-direcciones-foco-y-contraste, Yala/web-app-registros-filtros-y-busqueda. Antes de tocar nada, comprueba en origin/2.4 que sus PR ya entraron (PR en auto-merge); si alguno aún no entró, espera a que entre (revisa cada pocos minutos con git fetch y gh pr list) y rebasa sobre 2.4.
+**Despliegue:** Sí, del Worker (Dan). **SQL:** No. Este lote no lleva SQL. Ninguna sesión despliega: Dan despliega el Worker.
+
+**Referencia en iOS (solo lectura):** `Yala/App/Views/Panel/Sheets/AccountDetailSheet.swift`, `Yala/App/Views/Panel/Sheets/HojaCuentaTarjeta`, `Yala/App/Logic/Calculators/AccountDetailCalculator.swift`, `Yala/App/Logic/CreditCardStatementLogic.swift`, `Yala/App/Views/Panel/InfoSheets/PanelSaldoInfoSheet.swift`
+
+### Reglas comunes a todos los lotes de la web
+- Base `origin/2.4`, rama y PR en auto-merge. Cada lote nace cuando su dependencia ya entró en `2.4`.
+- **Solo lectura.** Ningún lote escribe en la sincronización ni añade operaciones de escritura. Crear y editar sigue en el iPhone, y la pantalla lo dice.
+- `shared-core/`, `gateway/`, `mcp/`, `Yala/`, `YalaTests/` y `qa/` se leen y se importan; no se cambian. Un cálculo que falte se porta en `webapp/src/worker/lecturas/`. El núcleo ya exporta casi todo: `loadLookup`, `loadTxInRange`, `loadRates`, `summarize`, `distribution`, `statsPeriods`, `budgetPeriod`, `paymentDatesInMonth`, `convertOn`.
+- **Paridad:** los casos salen de los tests de Swift que se citan, con los mismos números. Si una cifra no se puede igualar, se dice en el PR.
+- Textos en los 16 idiomas, en el archivo de área que crea el lote 1. El vocabulario es el de la app: buscar la clave en `Yala/**/*.lproj` antes de inventar un texto.
+- Sin dependencias nuevas. Gráficas en SVG propio, con tabla equivalente para lectores de pantalla.
+- Cada pantalla nueva trae vacío, carga y error con «Reintentar», y se mira en claro y oscuro a 390, 820 y 1280 px.
+- Importes y textos buscados nunca van en la dirección ni en el título de la pestaña.
+- Si falta una columna o un permiso en la nube, el resto de la pantalla carga.
+- Verificar con `npm run typecheck`, `npm test` y `npx vite build` en `webapp/`. El trabajo `webapp` del CI no es requisito para mergear: si no se corre en local, un rojo entra.
+- Capturas con el servidor de ejemplo de `docs/web-app/parecida-a-la-app/herramientas/`, copiado al scratchpad. Está fuera del `toca:`: no se commitea ahí.
+- Sin simulador, sin cuentas reales y sin desplegar.
+
+## Qué se pide
+- Tocar una cuenta abre su detalle: saldo, línea de saldo por día, lo gastado y lo recibido en el período, mayores gastos, categorías y sus registros.
+- Tarjeta de crédito: límite, disponible, corte, fecha y monto del pago, y sus compras en cuotas si las hay.
+- Cuenta de ahorros: TREA y vencimiento del plazo fijo.
+- Cuentas con varias divisas (línea principal y sus líneas) agrupadas como en la app.
+- Pantalla «Cuentas» con todas, incluidas las archivadas (la web hoy ni las pide) y las que no suman, marcadas.
+- «Tu dinero hoy» y «¿Por qué este monto?» con el desglose de qué suma y qué no.
+
+## Qué NO hay que tocar
+- Solo se cambia lo declarado en toca:. Nunca webapp/ ni tickets/ enteros; nunca Yala/, YalaTests/, YalaUITests/, qa/, shared-core/, gateway/, mcp/, panel/, Web/ ni marketing/ (solo lectura e import).
+- Nada de producción, despliegues (Worker, gateway, Supabase), SQL aplicado ni App Store Connect. Nada de escribir en la sincronización: la web sigue en solo lectura.
+- Datos reales de Jürgen: no se tocan. Sin cuentas reales; nada de cerrar ni abrir sesiones reales. Contraseñas y códigos nunca van a un chat ni a un archivo.
+- Sin gasto extra: nada de API de pago ni créditos de uso fuera del plan de Claude.
+- No agregues dependencias nuevas.
+
+## Cómo se sabe que está bien
+- El saldo del último día de la línea es el de la tarjeta de la cuenta.
+- Las que suman, sumadas y convertidas, dan «Tu saldo hoy».
+- Casos de `CreditCardStatementLogicTests` pasados a vitest.
+
+Verificación sola, antes de abrir el PR, en webapp/: npm run typecheck, npm test y npx vite build, los tres en verde. Si no corres alguno, dilo en el PR.
+
+## Pruebas y dispositivos
+Sin simulador ni iPhone (pruebas-ui: no). Capturas con el servidor de ejemplo, claro y oscuro a 390, 820 y 1280 px.
+
+## Entrega
+- Al empezar, crea tickets/backlog/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md; al cerrar, muévelo a tickets/done/.
+- PR contra 2.4 con el ticket, en auto-merge, sin esperar CI ni otros PR. Sin firma de IA en commits ni PR.
+- Artifact visual de Claude como entregable (no Markdown ni PDF), con capturas de antes y después; el cierre lo enlaza.
+- cierra-sola: termina con /cerrar-total.

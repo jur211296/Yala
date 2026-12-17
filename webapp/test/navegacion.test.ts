@@ -31,6 +31,7 @@ describe("las direcciones de antes siguen funcionando", () => {
     ["/presupuestos", "presupuestos"],
     ["/pagos", "pagos"],
     ["/cuotas", "cuotas"],
+    ["/cuentas", "cuentas"],
     ["/estadisticas", "estadisticas"],
     ["/grupos", "grupos"],
     ["/configurar", "configurar"],
@@ -62,6 +63,11 @@ describe("Planificación reúne Presupuestos, Pagos planificados y Cuotas", () =
   it("las cuatro marcan Planificación en la barra lateral", () => {
     for (const s of ["planificacion", "presupuestos", "pagos", "cuotas"] as Sec[]) expect(sideOf(s)).toBe("planificacion");
     expect(sideOf("registros")).toBe("registros");
+  });
+
+  it("Cuentas cuelga del Panel: marca Panel en la barra y en las pestañas, y es de la nube completa", () => {
+    expect([sideOf("cuentas"), tabOf("cuentas", false)]).toEqual(["panel", "panel"]);
+    expect(FULL_CLOUD).toContain("cuentas");
   });
 
   it("es de la nube completa: una cuenta «solo Grupos» no la ve", () => {
@@ -104,7 +110,7 @@ describe("/planificacion la sirve el Worker sin configuración nueva", () => {
 });
 
 describe("cada detalle tiene su dirección", () => {
-  it.each(["/registros/8F1C-a", "/grupos/8F1C-a", "/presupuestos/8F1C-a", "/pagos/8F1C-a", "/cuotas/8F1C-a"])("%s", (url) => {
+  it.each(["/registros/8F1C-a", "/grupos/8F1C-a", "/presupuestos/8F1C-a", "/pagos/8F1C-a", "/cuotas/8F1C-a", "/cuentas/8F1C-a"])("%s", (url) => {
     const d = leerDireccion(url, "panel");
     expect(d).toEqual({ sec: url.split("/")[1], id: "8F1C-a", q: {} });
     expect(escribirDireccion(d, "panel")).toBe(url);
@@ -122,6 +128,7 @@ describe("cada detalle tiene su dirección", () => {
     expect(leerDireccion(url, "panel")).toEqual({ sec: "registros", id: "m1", q: { periodo: "todo", cuenta: "Niños & casa" } });
     expect(leerDireccion("/grupos/g1?pestana=gastos", "panel").q).toEqual({ pestana: "gastos" });
     expect(leerDireccion("/cuotas/v1?pestana=ventas&monto=300", "panel")).toEqual({ sec: "cuotas", id: "v1", q: { pestana: "ventas" } });
+    expect(leerDireccion("/cuentas/c1?periodo=pasado&linea=c2&saldo=300", "panel")).toEqual({ sec: "cuentas", id: "c1", q: { periodo: "pasado", linea: "c2" } });
   });
 
   it("un texto buscado, un importe o lo que no esté en la lista no se escribe ni se lee", () => {

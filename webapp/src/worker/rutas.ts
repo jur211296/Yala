@@ -13,6 +13,7 @@ import type { ToolContext } from "../../../shared-core/src/toolCore";
 import { bandeja, categorias, pagos, panel, presupuestos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
+import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuotas } from "./lecturas/cuotas";
 import { estadisticas } from "./lecturas/estadisticas";
 import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
@@ -66,6 +67,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
   ["/api/cuotas", completa((l) => cuotas(l.lector))],
+  ["/api/cuentas", completa((l) => cuentas(l.lector))],
+  ["/api/cuentas/detalle", completa((l) => detalleDeCuenta(l.lector, l.q))],
 ]);
 
 export function rutaDeLectura(path: string): RutaDeLectura | undefined {

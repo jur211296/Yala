@@ -1,0 +1,471 @@
+/**
+ * El detalle de una cuenta, como la hoja que abre su tarjeta en el Panel de la app (`AccountDetailSheet`): el saldo, el estado
+ * de cuenta si es una tarjeta de crédito, lo que rinde si es un ahorro y, en un período, el saldo por día, lo que entró y
+ * salió, en qué se fue, los gastos más grandes y los últimos registros (lote 6 de la auditoría del 16-dic-2026).
+ *
+ * Va a la derecha de la lista en una ventana ancha y en una hoja en el resto, también encima del Panel (`Shell.tsx`). La
+ * dirección dice cuál es, en qué período y, en una tarjeta con varias divisas, cuál se mira.
+ *
+ * Todo lo calcula el servidor (`worker/lecturas/cuentas.ts`). Las cifras de antes se quedan mientras llega otro período.
+ */
+import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { locale, texts } from "../i18n";
+import { tCuentas as tc } from "../i18n/areas/cuentas";
+import { tCuotas } from "../i18n/areas/cuotas";
+import { tEstadisticas } from "../i18n/areas/estadisticas";
+import type { DetalleDeCuenta, GrupoDeCuentas, MiembroDeCuenta, PuntoDeSaldo } from "../../worker/lecturas/cuentas";
+import type { Tarjeta } from "../../worker/lecturas/tarjeta";
+import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
+import { getJson, type Movimiento } from "./api";
+import { Trozos } from "./estadisticas/Distribucion";
+import { FilaRegistro } from "./FilaRegistro";
+import { money, named } from "./format";
+import { Hoja } from "./Hoja";
+import { Monto } from "./Monto";
+import { escribirDireccion, nav, type Direccion } from "./navegacion";
+import { recordar, urlRegistros } from "./Registros";
+import { SelectorPeriodo } from "./RegistrosFiltros";
+import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
+import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import "./cuentas.css";
+
+const t = texts();
+
+const TIPOS: Record<string, string> = { General: tc.general, Efectivo: tc.efectivo, "Cuenta corriente": tc.corriente, "Cuenta de ahorros": tc.ahorros, "Tarjeta de crédito": tc.tarjeta };
+const esTarjeta = (c: { tipo: string | null }) => c.tipo === "Tarjeta de crédito";
+
+// ─── Lo que comparten la lista y el detalle ────────────────────────────────────────────────────────────────────
+
+/** «Tarjeta de crédito · PEN · USD». Un tipo que no se conoce no se dice. */
+export const subtituloDe = (c: GrupoDeCuentas) => [TIPOS[c.tipo ?? ""], c.divisa, ...c.lineas.map((l) => l.divisa)].filter(Boolean).join(" · ");
+
+export function IconoCuenta({ c, tam = 20 }: { c: { icono: string; color: string | null }; tam?: number }) {
+  const Icono = iconoLucide(c.icono, "building.columns.fill");
+  return (
+    <span className="cta-ic" style={{ background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
+      <Icono size={tam} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+    </span>
+  );
+}
+
+/** Lo que se debe en una tarjeta va en positivo con «Por pagar», como en la app; lo demás es su saldo. */
+export const debe = (c: { tipo: string | null }, saldo: number) => esTarjeta(c) && saldo <= -0.005;
+
+/** Lo mismo con varias divisas: «Por pagar» solo si lo dicen todas las que tienen saldo. */
+export const debeTodo = (c: GrupoDeCuentas) => {
+  const conSaldo = [c, ...c.lineas].filter((l) => Math.abs(l.saldo) >= 0.005);
+  return conSaldo.length > 0 && conSaldo.every((l) => debe(c, l.saldo));
+};
+
+/** Por qué una cuenta no suma, o que una archivada por Yala sí suma. */
+export function Marca({ c }: { c: GrupoDeCuentas }) {
+  const texto = c.fuera === "excluida" ? tc.excluida : c.archivada ? (c.fuera ? tc.archivada : `${tc.archivada} · ${tc.sumaIgual}`) : null;
+  return texto ? <span className="cta-marca">{texto}</span> : null;
+}
+
+/** La dirección de una cuenta. Este mes es lo de siempre y no se escribe. */
+export function urlCuenta(id: string | null, q: { periodo?: string; linea?: string } = {}): string {
+  return escribirDireccion({ sec: "cuentas", id, q: { periodo: q.periodo === "mes" ? undefined : q.periodo, linea: q.linea } }, "panel");
+}
+
+// ─── Días ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const conFormato = (o: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat(locale(), o);
+  return (d: string) => f.format(new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))));
+};
+const corto = conFormato({ day: "numeric", month: "short" });
+const conAnio = conFormato({ day: "numeric", month: "short", year: "numeric" });
+const conSemana = conFormato({ weekday: "long", day: "numeric", month: "short" });
+const mesAnio = conFormato({ month: "short", year: "numeric" });
+/** Sin el año si es el de hoy. */
+const fecha = (d: string, hoy: string) => (d.slice(0, 4) === hoy.slice(0, 4) ? corto(d) : conAnio(d));
+const porcentaje = (v: number, decimales: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: decimales }).format(v);
+const numeroDeDia = (d: string) => Date.parse(d) / 86_400_000;
+
+// ─── El saldo por día ──────────────────────────────────────────────────────────────────────────────────────────
+
+/** Las filas de la tabla: los días en que cambia o, si son muchos, el cierre de cada mes. */
+function paraLaTabla(serie: PuntoDeSaldo[]): PuntoDeSaldo[] {
+  const cambios = serie.filter((p, i) => i === 0 || i === serie.length - 1 || serie[i - 1]!.saldo !== p.saldo);
+  if (cambios.length <= 40) return cambios;
+  return serie.filter((p, i) => p.dia.slice(0, 7) !== serie[i + 1]?.dia.slice(0, 7));
+}
+
+const [ANCHO, ALTO] = [100, 40];
+
+function SaldoPorDia({ serie, divisa, hoy }: { serie: PuntoDeSaldo[]; divisa: string; hoy: string }) {
+  const [mirado, setMirado] = useState<string | null>(null);
+  const [primero, ultimo] = [serie[0]!, serie[serie.length - 1]!];
+  const [d0, d1] = [numeroDeDia(primero.dia), numeroDeDia(ultimo.dia)];
+  const saldos = serie.map((p) => p.saldo);
+  const [min, max] = [Math.min(...saldos), Math.max(...saldos)];
+  // Sin cambios, la línea va por el medio.
+  const x = (dia: string) => (d1 > d0 ? ((numeroDeDia(dia) - d0) / (d1 - d0)) * ANCHO : ANCHO);
+  const y = (v: number) => (max > min ? 2 + ((max - v) / (max - min)) * (ALTO - 4) : ALTO / 2);
+  // Un día solo es una raya de lado a lado.
+  const linea = `M${[...(d1 > d0 ? [] : [`0,${y(primero.saldo)}`]), ...serie.map((p) => `${x(p.dia)},${y(p.saldo)}`)].join(" L")}`;
+  // Entre dos puntos el saldo no cambia hasta el segundo.
+  const enElDia = (dia: string) => serie.filter((p) => p.dia <= dia).pop() ?? primero;
+  const mover = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const n = Math.round(d0 + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (d1 - d0));
+    setMirado(new Date(n * 86_400_000).toISOString().slice(0, 10));
+  };
+  return (
+    <section className="cta-sec">
+      <h3>{tc.saldoPorDia}</h3>
+      <div className="cta-graf" onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setMirado(null)}>
+        <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path className="cta-area" d={`${linea} L${ANCHO},${ALTO} L0,${ALTO} Z`} />
+          {min < 0 && max > 0 ? <line className="cta-cero" x1={0} x2={ANCHO} y1={y(0)} y2={y(0)} /> : null}
+          <path className="cta-linea" d={linea} />
+        </svg>
+        {mirado ? <i className="cta-punto" style={{ left: `${x(mirado)}%`, top: `${(y(enElDia(mirado).saldo) / ALTO) * 100}%` }} aria-hidden="true" /> : null}
+      </div>
+      <p className="cta-ejes" aria-hidden="true">
+        {mirado ? (
+          <span>
+            {fecha(mirado, hoy)} <b className="amt">{money(enElDia(mirado).saldo, divisa)}</b>
+          </span>
+        ) : (
+          [primero, ...(ultimo === primero ? [] : [ultimo])].map((p) => (
+            <span key={p.dia}>
+              {fecha(p.dia, hoy)} <b className="amt">{money(p.saldo, divisa)}</b>
+            </span>
+          ))
+        )}
+      </p>
+      <table className="solo-lectores">
+        <caption>{tc.saldoPorDia}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t.app.fecha}</th>
+            <th scope="col">{tc.saldo}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {paraLaTabla(serie).map((p) => (
+            <tr key={p.dia}>
+              <th scope="row">{conAnio(p.dia)}</th>
+              <td>{money(p.saldo, divisa)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+// ─── La tarjeta de crédito ─────────────────────────────────────────────────────────────────────────────────────
+
+function Parte({ titulo, tono, lineas }: { titulo: string; tono: string; lineas: { divisa: string; importe: number }[] }) {
+  return (
+    <div className={`cta-parte ${tono}`}>
+      <span>{titulo}</span>
+      {lineas.map((l) => (
+        <Monto key={l.divisa} importe={l.importe} divisa={l.divisa} className="amt" />
+      ))}
+    </div>
+  );
+}
+
+function EstadoDeCuenta({ t: tarjeta, hoy, onReintentar }: { t: Tarjeta; hoy: string; onReintentar: () => void }) {
+  if (tarjeta.tipo === "fallo") return <NoCargo onRetry={onReintentar} />;
+  const { uso } = tarjeta;
+  const linea = uso ? (
+    <p className="cta-uso">
+      <span className="amt-s">{tc.uso(porcentaje(uso.usado / uso.limite, 0), money(uso.disponible, uso.divisa), money(uso.limite, uso.divisa))}</span>
+      {uso.convertidas.length > 0 ? <small>{tc.conversion(new Intl.ListFormat(locale(), { type: "conjunction" }).format(uso.convertidas))}</small> : null}
+    </p>
+  ) : null;
+  if (tarjeta.tipo === "sin_fechas") {
+    return (
+      <section className="cta-caja">
+        <h3>{tc.sinFechasTitulo}</h3>
+        <p className="fade">
+          {tc.enTuIphone} {tc.sinFechas}
+        </p>
+        {linea}
+      </section>
+    );
+  }
+  const { ciclo, lineas, pago, cuotas } = tarjeta;
+  const de = (k: "facturado" | "proximo_corte" | "en_cuotas") => lineas.map((l) => ({ divisa: l.divisa, importe: l[k] }));
+  const hayCuotas = cuotas.length > 0 || lineas.some((l) => l.en_cuotas > 0);
+  // Entre divisas no se suma: con más de una no hay barra.
+  const una = lineas.length === 1 && lineas[0]!.deuda > 0 ? lineas[0]! : null;
+  return (
+    <>
+      <section className="cta-caja">
+        <h3>{tc.estadoDeCuenta(fecha(ciclo.corte, hoy))}</h3>
+        <div className="cta-partes">
+          <Parte titulo={tc.pagasEnElCorte} tono="a" lineas={de("facturado")} />
+          <Parte titulo={tc.proximoCorte} tono="b" lineas={de("proximo_corte")} />
+          {hayCuotas ? <Parte titulo={tc.enCuotas} tono="c" lineas={de("en_cuotas")} /> : null}
+        </div>
+        {una ? (
+          <div className="cta-barra" aria-hidden="true">
+            <i className="a" style={{ flexGrow: una.facturado }} />
+            <i className="b" style={{ flexGrow: una.proximo_corte }} />
+            <i className="c" style={{ flexGrow: una.en_cuotas }} />
+          </div>
+        ) : null}
+        <p className={`cta-pago${pago === "vencido" ? " tarde" : ""}`}>
+          <b>{pago === "nada" ? tc.nadaPendiente : pago === "vencido" ? tc.vencio(fecha(ciclo.pago, hoy)) : tc.pagaAntes(conSemana(ciclo.pago))}</b>
+          <span>{tc.proximoCorteEl(fecha(ciclo.siguiente, hoy))}</span>
+        </p>
+        {linea}
+      </section>
+      {cuotas.length > 0 ? (
+        <section className="cta-sec">
+          <h3>{tCuotas.cuantas(cuotas.length)}</h3>
+          <div className="filas">
+            {cuotas.map((c) => {
+              const url = escribirDireccion({ sec: "cuotas", id: c.id }, "panel");
+              const e = c.estado;
+              return (
+                <a className="fila fila-btn" key={c.id} href={url} onClick={alNavegar(url)}>
+                  <span className="fila-t">
+                    <b>{c.titulo ?? tCuotas.compra}</b>
+                    <span className="amt-s">{e.tipo === "en_curso" ? tCuotas.cuotaDeMonto(e.numero, c.cuotas, money(e.cuota, c.divisa)) : tCuotas.empieza(mesAnio(c.calendario[0]!.fecha))}</span>
+                    <span>{tCuotas.termina(mesAnio(c.termina))}</span>
+                  </span>
+                  <span className="fila-a">
+                    <Monto importe={e.tipo === "en_curso" ? e.quedan : c.total} divisa={c.divisa} className="amt" />
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+// ─── El detalle ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Un enlace de verdad, que con el clic normal navega dentro de la página. */
+export const alNavegar = (url: string, abrir: () => void = () => nav().ir(url)) => (e: React.MouseEvent) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  abrir();
+};
+
+function EnElPeriodo({ m, d, onRegistro }: { m: MiembroDeCuenta; d: DetalleDeCuenta; onRegistro: (x: Movimiento) => void }) {
+  const { hoy } = d.calendario;
+  const filas = (lista: Movimiento[]) => (
+    <div className="filas">
+      {lista.map((x) => (
+        <FilaRegistro key={x.id} m={x} onOpen={onRegistro} />
+      ))}
+    </div>
+  );
+  const inicio = m.serie[0]?.dia ?? d.limites.desde;
+  const alFinal = d.limites.hasta >= hoy ? tc.saldoHoy : tc.saldoAl(fecha(d.limites.hasta, hoy));
+  return (
+    <>
+      {m.serie.length > 0 ? <SaldoPorDia serie={m.serie} divisa={m.divisa} hoy={hoy} /> : null}
+      <section className="cta-sec">
+        <h3>{tc.asiSeForma}</h3>
+        <dl className="cta-suma">
+          {(
+            [
+              ["", tc.saldoAl(fecha(inicio, hoy)), m.empezo, ""],
+              ["+", tc.entro, m.entro, "in"],
+              ["−", tc.salio, m.salio, ""],
+              ["=", alFinal, m.termino, "fin"],
+            ] as const
+          ).map(([signo, rotulo, importe, clase]) => (
+            <div key={rotulo + signo} className={clase === "fin" ? "fin" : undefined}>
+              <dt>
+                <i>{signo}</i>
+                {rotulo}
+              </dt>
+              <dd>
+                <Monto importe={importe} divisa={m.divisa} className={`amt${clase === "in" ? " in" : ""}`} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {m.categorias.length > 0 ? (
+        <section className="cta-sec">
+          <h3 className="cta-h">
+            {tc.enQueSeFue}
+            <span>
+              {tEstadisticas.gastado} <Monto importe={m.gastado} divisa={m.divisa} className="amt" />
+            </span>
+          </h3>
+          <Trozos lista={m.categorias} divisa={m.divisa} subir="peor" />
+        </section>
+      ) : null}
+      {m.mayores.length > 0 ? (
+        <section className="cta-sec">
+          <h3>{tc.mayores}</h3>
+          {filas(m.mayores)}
+        </section>
+      ) : null}
+      <section className="cta-sec">
+        <h3>{t.app.ultimos}</h3>
+        {m.ultimos.length > 0 ? filas(m.ultimos) : <p className="empty">{tc.sinRegistros}</p>}
+      </section>
+    </>
+  );
+}
+
+/** El saldo de la cuenta; en una tarjeta con varias divisas, el de cada una y el total en la principal. */
+function Saldo({ c, principal }: { c: GrupoDeCuentas; principal: string }) {
+  const partes = [c, ...c.lineas];
+  // La divisa que no diga lo mismo que las demás lleva su rótulo.
+  const rotulo = (saldo: number) => (debe(c, saldo) ? tc.porPagar : tc.saldo);
+  const comun = debeTodo(c) ? tc.porPagar : tc.saldo;
+  return (
+    <div className="cta-saldo">
+      <span className="cap">{comun}</span>
+      {partes.map((p) => (
+        <span key={p.id} className={c.lineas.length > 0 ? "cta-linea-s" : undefined}>
+          <Monto importe={debe(c, p.saldo) ? -p.saldo : p.saldo} divisa={p.divisa} className="amt det-amt" />
+          {p.saldo !== 0 && rotulo(p.saldo) !== comun ? <small>{rotulo(p.saldo)}</small> : null}
+        </span>
+      ))}
+      {c.total !== null ? (
+        <small>
+          {tc.total} <span className="amt-s">≈ {money(comun === tc.porPagar ? -c.total : c.total, principal)}</span>
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+/** El detalle de la cuenta `dir.id`. `acciones`: la ✕ de la hoja. */
+export function CuentaDetalle({ dir, id, refresco, acciones }: { dir: Direccion; id: string; refresco: number; acciones?: ReactNode }) {
+  const periodo = leerPeriodo(dir.q.periodo) ?? ({ tipo: "mes" } as Periodo);
+  const enDireccion = escribirPeriodo(periodo);
+  const [d, setD] = useState<DetalleDeCuenta | null>(null);
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [pedir] = useState(ultimoPedido);
+  const reintentar = () => setIntento((n) => n + 1);
+  useEffect(() => {
+    setError(false);
+    return pedir(getJson<DetalleDeCuenta>(`/api/cuentas/detalle?${new URLSearchParams({ id, periodo: enDireccion })}`), setD, () => setError(true));
+  }, [id, enDireccion, intento, refresco, pedir]);
+
+  /** Otro período u otra divisa: el mismo paso, sin soltar lo que hay debajo. */
+  const cambiar = (q: { periodo?: string; linea?: string }) => {
+    const { debajo, texto } = nav().paso();
+    nav().ir(urlCuenta(id, { periodo: enDireccion, linea: dir.q.linea, ...q }), { reemplazar: true, debajo, texto });
+  };
+
+  const cabecera = (titulo: string) => (
+    <div className="det-h">
+      <h2>{titulo}</h2>
+      {acciones}
+    </div>
+  );
+  if (!d || (d.cuenta && ![d.cuenta, ...d.cuenta.lineas].some((m) => m.id === id))) {
+    return (
+      <>
+        {cabecera(tc.cuentas)}
+        {error ? (
+          <NoCargo onRetry={reintentar} />
+        ) : (
+          <div aria-busy="true">
+            <div className="skel" style={{ width: "40%" }} />
+            <div className="skel" style={{ width: "60%", height: 30 }} />
+            <div className="skel" />
+          </div>
+        )}
+      </>
+    );
+  }
+  const c = d.cuenta;
+  if (!c) {
+    return (
+      <>
+        {cabecera(tc.cuentas)}
+        <p className="empty" role="status">
+          {tc.noEsta}
+        </p>
+      </>
+    );
+  }
+  // La divisa elegida; con el enlace a una línea, la suya.
+  const m = d.miembros.find((x) => x.id === (dir.q.linea ?? id)) ?? d.miembros[0]!;
+  // Registros no enseña los de una cuenta excluida: se abre el registro sin ese filtro.
+  const filtro = c.fuera === "excluida" ? {} : { periodo: enDireccion, cuenta: c.id };
+  const aRegistros = urlRegistros(filtro);
+  return (
+    <>
+      {cabecera(named(c.nombre))}
+      {error ? <Desactualizado onRetry={reintentar} /> : null}
+      <div className="cta-top">
+        <IconoCuenta c={c} tam={28} />
+        <span className="fade">{subtituloDe(c)}</span>
+        <Saldo c={c} principal={d.divisa} />
+        <Marca c={c} />
+      </div>
+      {d.tarjeta ? <EstadoDeCuenta t={d.tarjeta} hoy={d.calendario.hoy} onReintentar={reintentar} /> : null}
+      {d.ahorro ? (
+        <p className="cta-caja cta-ahorro">
+          {d.ahorro.trea !== null ? <b>{tc.trea(porcentaje(d.ahorro.trea, 2))}</b> : null}
+          {d.ahorro.vence ? (
+            <span>
+              {tc.plazo} · {tc.vence}: {conAnio(d.ahorro.vence)}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {d.miembros.length > 1 ? (
+        <div className="seg cta-seg" role="group" aria-label={tc.divisaDeLaTarjeta}>
+          {d.miembros.map((x) => (
+            <button key={x.id} type="button" aria-pressed={x === m} onClick={() => cambiar({ linea: x.id === c.id ? (id === c.id ? undefined : c.id) : x.id })}>
+              {x.divisa}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <SelectorPeriodo periodo={periodo} cal={d.calendario} onChange={(p) => cambiar({ periodo: escribirPeriodo(p) })} />
+      <div className="cta-periodo" aria-busy={d.periodo !== enDireccion && !error}>
+        <EnElPeriodo
+          key={m.id}
+          m={m}
+          d={d}
+          onRegistro={(x) => {
+            recordar(x);
+            nav().ir(urlRegistros(filtro, x.id));
+          }}
+        />
+      </div>
+      {c.fuera !== "excluida" && m.ultimos.length > 0 ? (
+        <a className="btn-s cta-ver" href={aRegistros} onClick={alNavegar(aRegistros)}>
+          {tc.verRegistros}
+        </a>
+      ) : null}
+      {d.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
+      <p className="fade small">{tc.nota}</p>
+    </>
+  );
+}
+
+/** El detalle en una hoja: en una ventana estrecha y encima del Panel. */
+export function HojaCuenta({ dir, refresco }: { dir: Direccion & { id: string }; refresco: number }) {
+  const cerrar = () => nav().cerrar(urlCuenta(null));
+  return (
+    <Hoja className="det-sheet cta-hoja" etiqueta={tc.cuentas} onClose={cerrar}>
+      <CuentaDetalle
+        dir={dir}
+        id={dir.id}
+        refresco={refresco}
+        acciones={
+          <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
+            <X aria-hidden={true} focusable={false} />
+          </button>
+        }
+      />
+    </Hoja>
+  );
+}
