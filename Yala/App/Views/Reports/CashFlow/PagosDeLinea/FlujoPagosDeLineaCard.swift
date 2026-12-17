@@ -210,7 +210,7 @@ struct FlujoPagosDeLineaCard: View {
                 .font(DS.Typography.body)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField(L10n.FlujoDetalleLinea.extraCampo, text: $extraTexto, selection: $extraSeleccion,
+            TextField(L10n.FlujoDetalleLinea.extraCampo, text: $extraTexto, selection: $extraSeleccion.onlyWhenRequested,
                       prompt: Text(verbatim: "0").foregroundStyle(.tertiary))
                 .amountKeyboard()
                 .font(DS.Typography.body.weight(.semibold))
@@ -223,7 +223,6 @@ struct FlujoPagosDeLineaCard: View {
                     guard let reformateado = AmountInputHelper.reformatKeepingCaret(
                         nuevo, selection: extraSeleccion) else { return }
                     extraTexto = reformateado.text
-                    if extraEnfocado { extraSeleccion = reformateado.selection }
                 }
                 .onChange(of: extraEnfocado) { _, enfocado in if !enfocado { extraSeleccion = nil } }
                 .accessibilityIdentifier("cashflow_line_extra_amount")

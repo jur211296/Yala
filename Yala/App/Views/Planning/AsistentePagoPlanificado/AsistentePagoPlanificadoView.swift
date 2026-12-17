@@ -253,7 +253,7 @@ struct AsistentePagoPlanificadoView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(monedaVisible)
                         .accessibilityIdentifier("asistente_pago_monto_moneda")
-                    TextField("", text: $estado.montoTexto, selection: $montoSeleccion,
+                    TextField("", text: $estado.montoTexto, selection: $montoSeleccion.onlyWhenRequested,
                               prompt: Text(verbatim: "0").yalaFieldPrompt())
                         .font(DS.Typography.largeTitle.weight(.bold))
                         .yalaFieldText()
@@ -695,7 +695,6 @@ struct AsistentePagoPlanificadoView: View {
         // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
         guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: montoSeleccion) else { return }
         estado.montoTexto = reformateado.text
-        if montoEnfocado { montoSeleccion = reformateado.selection }
     }
 
     private func seguir() {
