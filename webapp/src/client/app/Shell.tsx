@@ -270,8 +270,10 @@ export function Shell({ me }: { me: Me }) {
   const cuentaEncima = full && sec === "cuentas" && paso.debajo !== null && direccion.id !== null ? { ...direccion, id: direccion.id } : null;
   const porQue = full && capaDe(paso, "saldo") !== undefined;
   const buscar = capaDe(paso, "buscar") !== undefined;
-  const apuntar = full && capaDe(paso, "nuevo") !== undefined;
-  const idEditado = full ? capaDe(paso, "editar")?.id : undefined;
+  const hojaNuevo = full ? capaDe(paso, "nuevo") : undefined;
+  const hojaEditar = full ? capaDe(paso, "editar") : undefined;
+  const apuntar = hojaNuevo !== undefined;
+  const idEditado = hojaEditar?.id;
   const [hide, setHide] = useState(readHidePref);
   const [toast, setToast] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelData | null>(null);
@@ -468,8 +470,8 @@ export function Shell({ me }: { me: Me }) {
   useEffect(() => {
     if (idEditado === undefined || borrador?.id === idEditado || !bandeja) return;
     if (editando) setBorrador(editando);
-    else nav().quitar();
-  }, [idEditado, editando, borrador, bandeja]);
+    else nav().cerrarSuya(hojaEditar);
+  }, [idEditado, editando, borrador, bandeja, hojaEditar]);
   const hoja = {
     cuentas: panel?.cuentas.cuentas ?? null,
     divisaPreferida: panel?.cuentas.total.divisa ?? "PEN",
@@ -762,7 +764,7 @@ export function Shell({ me }: { me: Me }) {
           onClose={cerrar}
           onSent={(otro) => {
             // «Enviar y registrar otro» deja la hoja abierta, vacía, para el siguiente.
-            if (!otro) cerrar();
+            if (!otro) nav().cerrarSuya(hojaNuevo);
             setToast(t.app.enviadoToast);
             loadBandeja();
           }}
@@ -774,7 +776,7 @@ export function Shell({ me }: { me: Me }) {
           editar={editando}
           onClose={cerrar}
           onSent={() => {
-            cerrar();
+            nav().cerrarSuya(hojaEditar);
             setToast(t.app.guardadoToast);
             loadBandeja();
           }}

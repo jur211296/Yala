@@ -10,6 +10,8 @@
  * (`InboxSameExpensePairing`), que se contestan en el iPhone.
  */
 import { readFileSync } from "node:fs";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   COLUMNAS_WEB5,
@@ -303,6 +305,125 @@ describe("/api/bandeja/archivados (`isShownInArchive`)", () => {
     const a = await pedir<Archivados>(w, "/api/bandeja/archivados");
     expect(a.parcial).toBe(true);
     expect(a.archivados.map((x) => x.sync_id)).toEqual(["guardado", "liquidacion"]);
+  });
+});
+
+// ─── Pulido 2 de la auditoría del 17-dic-2026 ──────────────────────────────────────────────────────────────────
+
+describe("la moneda, la cuenta y el ícono, como `InboxDraft.swift`", () => {
+  const USD = "00000000-0000-4000-8000-00000000c002";
+  const borrador = (sync_id: string, extra: Record<string, unknown>) => ({
+    sync_id, note: "Amazon", amount: -12.5, date: "2026-12-15T15:00:00Z", created_at: "2026-12-15T15:00:00Z", status_raw: "pending", source_type_raw: "applePay", needs_user_input: [], ...extra,
+  });
+
+  async function conCuentas(conWeb5 = true) {
+    const w = await world();
+    const u = w.supabase.addUser({ email: "ana@yala.test" });
+    const s = w.supabase;
+    s.seed("user_preferences", u, [{ key: "timeZoneIdentifier", value: "America/Lima" }, { key: "defaultCurrencyCode", value: "PEN" }]);
+    s.seed("accounts", u, [
+      { sync_id: C1, name: "BCP Soles", currency_code: "PEN", is_archived: false },
+      { sync_id: USD, name: "BCP Dólares", currency_code: "USD", is_archived: false },
+    ]);
+    s.seed("categories", u, [{ sync_id: CAT, name: "Comida", icon_name: "fork.knife", color_hex: "#F59E0B" }]);
+    s.seed("subcategories", u, [
+      { sync_id: S1, name: "Supermercado", category_ref: CAT, icon_name: "cart.fill", color_hex: "#123456" },
+      { sync_id: T1, name: "Sin ícono", category_ref: CAT, icon_name: null },
+    ]);
+    s.seed("inbox_drafts", u, [
+      borrador("enDolares", { account_ref: USD, subcategory_ref: S1 }),
+      borrador("cuentaManda", { account_ref: USD, cached_currency_code: "PEN", cached_account_name: "Vieja" }),
+      borrador("avisoEnEuros", { source_type_raw: "automation", evidence: "BCP", cached_currency_code: "EUR" }),
+      borrador("sinNada", { source_type_raw: "voice", subcategory_ref: T1 }),
+      borrador("deGrupo", { source_type_raw: "groupExpense" }),
+      borrador("archivado", { status_raw: "approved", account_ref: USD, subcategory_ref: S1, cached_account_name: "Mi Visa", cached_subcategory_name: "Mercado", cached_currency_code: "EUR", cached_subcategory_icon: "bag.fill", cached_category_color_hex: "#FF0080" }),
+      borrador("archivadoAMedias", { status_raw: "approved", account_ref: USD, subcategory_ref: S1, cached_account_name: "Mi Visa" }),
+    ]);
+    if (conWeb5) s.readerTables.add("inbox_draft_joins");
+    else s.deniedColumns.set("inbox_drafts", new Set(COLUMNAS_WEB5.split(",")));
+    await w.socialLogin(u);
+    w.clock.now = Date.UTC(2026, 11, 16, 15) / 1000;
+    return w;
+  }
+  const porId = (xs: Borrador[]) => new Map(xs.map((x) => [x.sync_id, x]));
+
+  it("Apple Pay en una cuenta en dólares sale en dólares, con su cuenta y el ícono de su subcategoría", async () => {
+    const w = await conCuentas();
+    const p = porId((await pedir<Bandeja>(w, "/api/bandeja")).pendientes);
+    // El color es el de la categoría (`displayCategoryColorHex`), no el de la subcategoría.
+    expect(p.get("enDolares")).toMatchObject({ divisa: "USD", cuenta: "BCP Dólares", categoria: "Supermercado", icono: "cart.fill", color: "#F59E0B" });
+    expect(p.get("cuentaManda")).toMatchObject({ divisa: "USD", cuenta: "BCP Dólares" });
+  });
+
+  it("sin cuenta: la guardada; sin ninguna, la principal; uno de grupo, sin símbolo", async () => {
+    const w = await conCuentas();
+    const p = porId((await pedir<Bandeja>(w, "/api/bandeja")).pendientes);
+    expect(p.get("avisoEnEuros")!.divisa).toBe("EUR");
+    expect(p.get("sinNada")).toMatchObject({ divisa: "PEN", icono: "fork.knife" });
+    expect(p.get("deGrupo")!.divisa).toBeNull();
+  });
+
+  it("un archivado enseña lo que guardó, y lo que le falte sale de su cuenta y su subcategoría", async () => {
+    const w = await conCuentas();
+    const a = porId((await pedir<Archivados>(w, "/api/bandeja/archivados")).archivados);
+    expect(a.get("archivado")).toMatchObject({ divisa: "EUR", cuenta: "Mi Visa", categoria: "Mercado", icono: "bag.fill", color: "#FF0080" });
+    expect(a.get("archivadoAMedias")).toMatchObject({ divisa: "USD", cuenta: "Mi Visa", categoria: "Supermercado", icono: "cart.fill" });
+  });
+
+  it("si la nube no deja saber la cuenta, no se inventa la moneda", async () => {
+    const sinPermiso = porId((await pedir<Bandeja>(await conCuentas(false), "/api/bandeja")).pendientes);
+    expect(sinPermiso.get("enDolares")!.divisa).toBeNull();
+    expect(sinPermiso.get("avisoEnEuros")!.divisa).toBe("EUR");
+    const w = await conCuentas();
+    w.supabase.readerTables.delete("accounts");
+    const sinCuentas = porId((await pedir<Bandeja>(w, "/api/bandeja")).pendientes);
+    expect(sinCuentas.get("enDolares")!.divisa).toBeNull();
+  });
+});
+
+describe("la fecha en el detalle", () => {
+  it("sin fecha no se enseña la de llegada como «Fecha»; con fecha, sí", async () => {
+    // Como `Shell.tsx` en `arreglos.test.ts`: esta suite se compila sin JSX y la pantalla se carga por su dirección.
+    (globalThis as { React?: unknown }).React = await import("react");
+    const url = new URL("../src/client/app/BandejaDetalle.tsx", import.meta.url).href;
+    const { BandejaDetalle } = (await import(/* @vite-ignore */ url)) as { BandejaDetalle: (p: Record<string, unknown>) => ReactNode };
+    const base = { sync_id: "x", note: "Taxi", amount: -9, dia: "2026-12-10", falta: [], origen: { tipo: "voice" }, etiquetas: [], confianza: {}, grupo: null, estado: null, unidoCon: null, yaRegistrado: null, cuenta: null, categoria: null, divisa: "USD", icono: null, color: null, evidence: null };
+    const pintar = (b: object) => renderToStaticMarkup(createElement(BandejaDetalle, { b: { ...base, ...b }, cats: null, onBack: () => undefined }));
+    const etiqueta = (html: string) => [...html.matchAll(/<dt>([^<]*)<\/dt>/g)].map((m) => m[1]);
+    const con = pintar({ date: "2026-12-10T12:00:00Z" });
+    const sin = pintar({ date: null });
+    expect(etiqueta(con)).toHaveLength(etiqueta(sin).length + 1);
+    const fechas = Object.values(TEXTOS).map((x) => x.fecha);
+    expect(etiqueta(con).some((e) => fechas.includes(e!))).toBe(true);
+    expect(etiqueta(sin).some((e) => fechas.includes(e!))).toBe(false);
+    expect(con).toContain("$");
+  });
+});
+
+describe("el permiso de «Unido con…» (`web5_01`)", () => {
+  const FUNCION = "public.yala_web_fuentes_unidas(text)";
+  const sql = leer("webapp/supabase/web5_01_bandeja_columnas.sql");
+  const sinComentarios = (s: string) => s.replace(/--.*$/gm, "");
+
+  it("da el EXECUTE al rol de la web, y a nadie más", () => {
+    const codigo = sinComentarios(sql);
+    expect([...codigo.matchAll(/grant execute on function ([^;]+);/g)].map((m) => m[1])).toEqual([`${FUNCION} to yala_mcp_reader`]);
+    expect(codigo).toContain(`revoke execute on function ${FUNCION} from public, anon, authenticated;`);
+    expect(codigo.indexOf("revoke execute on function")).toBeLessThan(codigo.indexOf("grant execute on function"));
+  });
+
+  it("si el rol no puede ejecutarla, o si anon o authenticated pueden, aborta antes del commit", () => {
+    const final = sinComentarios(sql).slice(sinComentarios(sql).lastIndexOf("do $$"));
+    expect(final).toMatch(new RegExp(`if not has_function_privilege\\('yala_mcp_reader', '${FUNCION.replace(/[.()]/g, "\\$&")}', 'EXECUTE'\\) then\\s+raise exception`));
+    for (const rol of ["anon", "authenticated"]) expect(final).toContain(`has_function_privilege('${rol}', '${FUNCION}', 'EXECUTE')`);
+    expect(final.trimEnd().endsWith("commit;")).toBe(true);
+  });
+
+  it("la marcha atrás quita el permiso antes que la función, y aguanta que no exista", () => {
+    const atras = sinComentarios(leer("webapp/supabase/web5_01_rollback.sql"));
+    const revoke = atras.indexOf(`revoke execute on function ${FUNCION} from yala_mcp_reader;`);
+    expect(revoke).toBeGreaterThan(atras.indexOf(`if to_regprocedure('${FUNCION}') is not null`));
+    expect(atras.indexOf(`drop function if exists ${FUNCION};`)).toBeGreaterThan(revoke);
   });
 });
 

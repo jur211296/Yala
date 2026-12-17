@@ -8,7 +8,8 @@
 --   2. La vista `inbox_draft_joins`: de cada pendiente UNIDO, solo de dónde llegó cada fuente absorbida (su tipo, su
 --      evidencia y si traía importe). La columna `join_record_raw` NO se concede: dentro guarda, por cada fuente, el texto
 --      crudo que dictó o fotografió la persona, que este rol no lee nunca (lo comparte el conector de IA). La vista lo
---      deja fuera construyendo un objeto nuevo con esos tres campos.
+--      deja fuera construyendo un objeto nuevo con esos tres campos. El lector puede ejecutar la función de la vista
+--      (`yala_web_fuentes_unidas`), que solo transforma el texto que se le pasa: no lee ninguna tabla.
 --
 -- SIN ESTO la web no se rompe: la Bandeja pide las columnas nuevas, recibe 42501 y vuelve a pedir las de web1_01
 -- (`webapp/src/worker/lecturas/bandeja.ts`). Sale como antes: sin etiquetas, confianza, grupo, unidos ni «Ya registrado».
@@ -96,7 +97,10 @@ begin
 end;
 $$;
 
+-- Postgres comprueba el EXECUTE de una función de la vista contra quien consulta, no contra el dueño de la vista: sin este
+-- permiso, leer `inbox_draft_joins` da 42501 y «Unido con…» no sale nunca. `yala_web` lo hereda de `yala_mcp_reader`.
 revoke execute on function public.yala_web_fuentes_unidas(text) from public, anon, authenticated;
+grant execute on function public.yala_web_fuentes_unidas(text) to yala_mcp_reader;
 
 -- La vista corre con los permisos de su dueño (no `security_invoker`): así el lector no necesita `join_record_raw`.
 -- Por eso filtra ella misma las filas de quien pregunta (`auth.uid()`), y `security_barrier` impide que un filtro de
@@ -135,6 +139,13 @@ begin
   end if;
   if has_table_privilege('anon', 'public.inbox_draft_joins', 'SELECT') then
     raise exception 'web5_01: anon lee inbox_draft_joins';
+  end if;
+  if not has_function_privilege('yala_mcp_reader', 'public.yala_web_fuentes_unidas(text)', 'EXECUTE') then
+    raise exception 'web5_01: yala_mcp_reader no puede ejecutar yala_web_fuentes_unidas; la vista le daría 42501';
+  end if;
+  if has_function_privilege('anon', 'public.yala_web_fuentes_unidas(text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.yala_web_fuentes_unidas(text)', 'EXECUTE') then
+    raise exception 'web5_01: anon o authenticated pueden ejecutar yala_web_fuentes_unidas';
   end if;
   raise notice 'web5_01 OK · la Bandeja lee 13 columnas más y las fuentes unidas, sin texto crudo';
 end;

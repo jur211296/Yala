@@ -14,6 +14,10 @@
  *   persona, el más nuevo arriba y, dentro del día, por fecha y luego por llegada.
  * - Qué falta: `needs_user_input` (`DraftInputRequirement`: account, subcategory, amount) más «Monto» si no hay importe
  *   y «Fecha» si no hay fecha.
+ * - Moneda, cuenta, categoría e ícono: los `display…` de `InboxDraft.swift`. Un pendiente, los de su cuenta y su
+ *   subcategoría (`account_ref`, `subcategory_ref`); un archivado, los que guardó al aprobarse. Lo que falte, del otro sitio.
+ *   Sin ninguna moneda, la principal (`InboxDraftDisplayCurrencyLogic`), salvo en uno de grupo: la app lee la del gasto y la
+ *   web no tiene ese enlace, así que sale sin símbolo antes que con uno que puede ser falso.
  * - «Ya registrado»: `InboxDuplicateCheck.findDuplicate` (día anterior al siguiente, mismo signo, misma moneda que la
  *   cuenta, ±0,01, la misma cuenta o ninguna, el más cercano). Solo para pendientes personales con cuenta e importe.
  *
@@ -24,7 +28,7 @@
  */
 import { NOT_DELETED, UpstreamError } from "../../../../shared-core/src/data";
 import { addDays, dayInZone, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
-import { loadLookup, loadPrefs, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { hexColor, loadLookup, loadPrefs, resolvePreferredCurrency, sfSymbol, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 
 /** Cuántos pendientes y cuántos archivados se leen, como mucho (los más recientes). */
@@ -135,6 +139,11 @@ export interface Borrador extends FilaBorrador {
   esDeGrupo: boolean;
   cuenta: string | null;
   categoria: string | null;
+  /** La moneda del importe; `null`: no se sabe. */
+  divisa: string | null;
+  /** El ícono de la subcategoría y el color de su categoría; `null`: no se saben y la página los busca por el nombre. */
+  icono: string | null;
+  color: string | null;
   etiquetas: string[];
   confianza: { monto: number | null; fecha: number | null; comercio: number | null; categoria: number | null };
   grupo: { nombre: string | null; quien: string | null; motivo: string | null } | null;
@@ -329,7 +338,11 @@ function soloPedidas(f: FilaBorrador): FilaBorrador {
   return out as unknown as FilaBorrador;
 }
 
-function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string): Omit<Borrador, "unidoCon" | "yaRegistrado"> {
+/** El ícono y el color que guardó la app; los tipos de `Lookup` no los nombran, pero la web los pide (`apariencia`). */
+type Apariencia = { icon_name?: string | null; color_hex?: string | null };
+
+/** `principal`: tu divisa, para un pendiente que no tiene ninguna. `null` si no se pudo leer. */
+function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "unidoCon" | "yaRegistrado"> {
   const f = soloPedidas(fila);
   const importe = numero(f.amount);
   const ef = efectiva(f);
@@ -338,14 +351,22 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string): Omit
   const grupoNombre = f.origin_group_name?.trim() || null;
   const quien = f.origin_actor_name?.trim() || null;
   const pendiente = !f.status_raw || f.status_raw === "pending";
+  const cuenta = porId(lookup?.accounts, f.account_ref);
+  const sub = porId(lookup?.subcategories, f.subcategory_ref);
+  const cat = porId(lookup?.categories, sub?.category_ref) as Apariencia | undefined;
+  /** Un pendiente manda lo vivo; un archivado, lo que guardó: su cuenta o su categoría pueden ya no ser las mismas. */
+  const elegir = (vivo: string | null | undefined, guardado: string | null | undefined) => (pendiente ? vivo || guardado : guardado || vivo) || null;
   return {
     ...f,
     origen: origenDe(f.source_type_raw, f.evidence, importe != null),
     dia: Number.isFinite(ef) ? dayInZone(new Date(ef), tz) : null,
     falta: pendiente ? faltaDe(f.needs_user_input, importe != null, !!f.date) : [],
     esDeGrupo,
-    cuenta: porId(lookup?.accounts, f.account_ref)?.name ?? f.cached_account_name,
-    categoria: porId(lookup?.subcategories, f.subcategory_ref)?.name ?? f.cached_subcategory_name,
+    cuenta: elegir(cuenta?.name, f.cached_account_name),
+    categoria: elegir(sub?.name, f.cached_subcategory_name),
+    divisa: elegir(cuenta?.currency_code, f.cached_currency_code) ?? (esDeGrupo ? null : principal),
+    icono: elegir(sfSymbol((sub as Apariencia | undefined)?.icon_name) ?? sfSymbol(cat?.icon_name), sfSymbol(f.cached_subcategory_icon)),
+    color: elegir(hexColor(cat?.color_hex), hexColor(f.cached_category_color_hex)),
     etiquetas,
     confianza: {
       monto: numero(f.confidence_amount),
@@ -358,21 +379,28 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string): Omit
   };
 }
 
-async function zona(ctx: ToolContext): Promise<string> {
+/** La zona de la persona y sus preferencias (`null`: no llegaron). */
+async function zona(ctx: ToolContext): Promise<{ tz: string; prefs: Map<string, string> | null }> {
   const prefsP = loadPrefs(ctx);
-  prefsP.catch(() => undefined);
+  const prefs = prefsP.catch(() => null);
   try {
-    return (await zoneOf(ctx, {}, prefsP)).tz;
+    return { tz: (await zoneOf(ctx, {}, prefsP)).tz, prefs: await prefs };
   } catch {
-    return "UTC";
+    return { tz: "UTC", prefs: await prefs };
   }
+}
+
+/** Tu divisa, la del total de tus cuentas. Solo si las cuentas llegaron: sin ellas, un pendiente en dólares saldría en soles. */
+function divisaPrincipal(lookup: Lookup | null, prefs: Map<string, string> | null): string | null {
+  return lookup && prefs ? resolvePreferredCurrency(prefs, [...lookup.accounts.values()].map((a) => a.currency_code)).code : null;
 }
 
 /** Los pendientes de la Bandeja del iPhone, como los enseña el iPhone. */
 export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
-  const [{ filas, parcial }, tz] = await Promise.all([leerBorradores(ctx, [["status_raw", "eq.pending"]], [], TOPE), zona(ctx)]);
+  const [{ filas, parcial }, { tz, prefs }] = await Promise.all([leerBorradores(ctx, [["status_raw", "eq.pending"]], [], TOPE), zona(ctx)]);
   const lookup = parcial || filas.length === 0 ? null : await opcional(loadLookup(ctx), null as Lookup | null);
-  const base = ordenar(filas).map((f) => enriquecer(f, lookup, tz));
+  const principal = divisaPrincipal(lookup, prefs);
+  const base = ordenar(filas).map((f) => enriquecer(f, lookup, tz, principal));
 
   // Unidos: la vista de `web5_01`. Sin ella, ninguno.
   const ids = base.map((b) => b.sync_id);
@@ -437,13 +465,14 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
 
 /** Archivados: lo guardado o descartado, los más recientes (`isShownInArchive`). */
 export async function archivados(ctx: ToolContext): Promise<Archivados> {
-  const [{ filas, parcial }, tz] = await Promise.all([leerBorradores(ctx, ARCHIVADOS, ["status_raw"], TOPE + 1), zona(ctx)]);
+  const [{ filas, parcial }, { tz, prefs }] = await Promise.all([leerBorradores(ctx, ARCHIVADOS, ["status_raw"], TOPE + 1), zona(ctx)]);
   const hayMas = filas.length > TOPE;
   const lista = filas.slice(0, TOPE);
   const lookup = parcial || lista.length === 0 ? null : await opcional(loadLookup(ctx), null as Lookup | null);
+  const principal = divisaPrincipal(lookup, prefs);
   return {
     parcial,
     hayMas,
-    archivados: ordenar(lista).map((f) => ({ ...enriquecer(f, lookup, tz), unidoCon: null, yaRegistrado: null })),
+    archivados: ordenar(lista).map((f) => ({ ...enriquecer(f, lookup, tz, principal), unidoCon: null, yaRegistrado: null })),
   };
 }

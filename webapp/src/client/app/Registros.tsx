@@ -361,6 +361,7 @@ export function Registros({
   const exportar = async (formato: "xlsx" | "csv", cols: readonly Columna[]) => {
     if (exportando !== null) return;
     setExportando(0);
+    // `hojaExportar` es la de este clic: si se cierra a mitad, el archivo se descarga igual y no se sale de Registros.
     const rows: Movimiento[] = [];
     const extra: NonNullable<PaginaRegistros["columnas"]> = {};
     let next: string | null = null;
@@ -393,7 +394,7 @@ export function Registros({
         download(nombreDelArchivo(td.archivo, cal.hoy, locale(), "csv"), buildCsv(filas, cols));
       }
       onToast?.(cut ? t.csv.cortado(Math.min(rows.length, CSV_MAX_ROWS)) : t.csv.listo(rows.length));
-      nav().cerrar();
+      nav().cerrarSuya(hojaExportar);
     } catch {
       onToast?.(t.csv.error);
     } finally {
