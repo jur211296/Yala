@@ -119,6 +119,16 @@ export class MemoryD1 {
   readonly db = new DatabaseSync(":memory:");
   constructor() {
     this.db.exec(readFileSync(new URL("../../gateway/migrations/0003_mail_forwarding.sql", import.meta.url), "utf8"));
+    // Los derechos Pro por cuenta (lote 17: Yala Pro en Ajustes), con la tabla real del gateway.
+    this.db.exec(readFileSync(new URL("../../gateway/migrations/0002_account_entitlements.sql", import.meta.url), "utf8"));
+  }
+  /** Una fila de `account_entitlements`, como la escribe el gateway al vincular una suscripción. */
+  derecho(userId: string, product: string | null, expiresAt: number | null, originalTransactionId = "2000000123456789"): void {
+    this.db
+      .prepare(
+        "INSERT INTO account_entitlements (user_id, entitlement_product, entitlement_expires_at, original_transaction_id, bound_via, created_at, updated_at) VALUES (?, ?, ?, ?, 'jwt', 0, 0)",
+      )
+      .run(userId, product, expiresAt, originalTransactionId);
   }
   prepare(sql: string) {
     const stmt = this.db.prepare(sql);

@@ -15,9 +15,11 @@ import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
 import { archivados } from "./lecturas/bandeja";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
+import { catalogos } from "./lecturas/catalogos";
 import { cuotas } from "./lecturas/cuotas";
 import { metas } from "./lecturas/metas";
 import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
+import { plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
@@ -84,6 +86,9 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
   ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
+  ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
+  // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
+  ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],
 ]);
 
 export function rutaDeLectura(path: string): RutaDeLectura | undefined {
