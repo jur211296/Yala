@@ -1,8 +1,8 @@
 /**
  * Qué sección abre cada dirección y qué entrada de la navegación se marca (lote 3 de «Yala web como la app»).
  *
- * Planificación reúne Presupuestos y Pagos planificados, como la pestaña de la app. Las direcciones de antes siguen
- * valiendo: `/presupuestos` y `/pagos` abren Planificación en su segmento, y `/planificacion` en Presupuestos.
+ * Planificación reúne Presupuestos, Pagos planificados y Cuotas, como la pestaña de la app. Cada uno tiene su dirección
+ * (`/presupuestos`, `/pagos`, `/cuotas`), y `/planificacion` abre Presupuestos.
  *
  * La dirección manda (lote 2 de la auditoría del 16-dic-2026): sección, detalle abierto (`/grupos/<id>`), filtros y pestaña
  * (`?pestana=gastos`) salen de ella, así que Atrás, Adelante, recargar y compartir el enlace funcionan solos. Para añadir
@@ -25,6 +25,7 @@ export type Sec =
   | "planificacion"
   | "presupuestos"
   | "pagos"
+  | "cuotas"
   | "estadisticas"
   | "grupos"
   | "configurar"
@@ -37,6 +38,7 @@ export const SECTIONS: readonly Sec[] = [
   "planificacion",
   "presupuestos",
   "pagos",
+  "cuotas",
   "estadisticas",
   "grupos",
   "configurar",
@@ -44,21 +46,22 @@ export const SECTIONS: readonly Sec[] = [
 ];
 
 /** Lo que vive en la nube completa: una cuenta «solo Grupos» no tiene nada que ver ahí. */
-export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "planificacion", "presupuestos", "pagos", "estadisticas"];
+export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "planificacion", "presupuestos", "pagos", "cuotas", "estadisticas"];
 
 /** Las direcciones que abren Planificación. */
-const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos"];
+const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas"];
 
-export type Segmento = "presupuestos" | "pagos";
+export type Segmento = "presupuestos" | "pagos" | "cuotas";
 
 /** Las secciones que abren un detalle: `/registros/<id>`. El de Presupuestos y el de Pagos llegan con sus lotes. */
-const CON_DETALLE: readonly Sec[] = ["registros", "grupos", "presupuestos", "pagos"];
+const CON_DETALLE: readonly Sec[] = ["registros", "grupos", "presupuestos", "pagos", "cuotas"];
 const ID = /^[\w.-]{1,80}$/;
 
 /** Los datos que cada sección lleva en su dirección, detrás de «?». */
 const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   registros: ["periodo", "cuenta", "categoria"],
   grupos: ["pestana"],
+  cuotas: ["pestana"],
 };
 
 export interface Direccion {
@@ -109,12 +112,12 @@ export function isPlan(s: Sec): boolean {
   return PLAN.includes(s);
 }
 
-/** El segmento de Planificación que abre una dirección: Pagos solo con `/pagos`. */
+/** El segmento de Planificación que abre una dirección: el suyo o, con `/planificacion`, Presupuestos. */
 export function segmentOf(s: Sec): Segmento {
-  return s === "pagos" ? "pagos" : "presupuestos";
+  return s === "pagos" || s === "cuotas" ? s : "presupuestos";
 }
 
-/** La entrada de la barra lateral que se marca: Presupuestos y Pagos marcan Planificación. */
+/** La entrada de la barra lateral que se marca: Presupuestos, Pagos y Cuotas marcan Planificación. */
 export function sideOf(s: Sec): Sec {
   return isPlan(s) ? "planificacion" : s;
 }

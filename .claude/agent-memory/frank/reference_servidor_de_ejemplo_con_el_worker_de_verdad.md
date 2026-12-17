@@ -12,6 +12,8 @@ una cifra que cambia. El del lote 3 monta `world()` de `webapp/test/fakes.ts` (W
 los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
 `~/Claude/entregas/2026-12-16-web-app-registros-filtros-y-busqueda/herramientas/` (`server.mts` y el recorrido `rec.mjs`).
 
+- La más completa, con grupos, tarjetas, préstamos y ventas, y con axe en el recorrido: la de
+  `~/Claude/entregas/2026-12-16-web-app-cuotas-prestamos-y-ventas/herramientas/`.
 - Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest).
 - El reloj de `world()` es fijo (15-ene-2027): en Playwright, `page.clock.setFixedTime` con esa fecha, o «Hoy» no cuadra.
 - El «antes»: `git archive HEAD webapp shared-core gateway mcp` a otra carpeta y otro puerto.
