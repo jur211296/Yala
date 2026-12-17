@@ -132,6 +132,15 @@ struct InboxDraftRowView: View {
         return "\(base), \(detail)"
     }
 
+    /// Un borrador marcado como transferencia (YAL-362) dice entre qué cuentas va: «BCP → Ahorros». Sin la cuenta de
+    /// enfrente en este teléfono, la cuenta de siempre.
+    private var transferAccountsText: String? {
+        guard draft.status == .pending, draft.subcategory?.systemRole == .transfer, let account = draft.account,
+              let other = DraftService.transferCounterparty(of: draft, in: modelContext) else { return nil }
+        let isOutflow = BandejaATransferenciaLogic.borradorEsSalida(importe: draft.amount ?? -1)
+        return isOutflow ? "\(account.name) → \(other.name)" : "\(other.name) → \(account.name)"
+    }
+
     // MARK: - Complete Content View (like RecordRowView)
 
     @ViewBuilder
@@ -143,7 +152,7 @@ struct InboxDraftRowView: View {
             ?? L10n.Common.uncategorized
         let accountName = (draft.isSettlementAmountChangeNotice
             ? draft.settlementAmountChangeTarget(in: modelContext)?.transaction.account?.name
-            : draft.displayAccountName) ?? ""
+            : transferAccountsText ?? draft.displayAccountName) ?? ""
 
         // Line 1: Note (primary text) OR Subcategory (if no note)
         if !draft.note.isEmpty {

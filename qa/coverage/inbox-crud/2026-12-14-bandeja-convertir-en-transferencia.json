@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-14-bandeja-convertir-en-transferencia"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/BandejaATransferencia/**"
+  ],
+  "coverage": "2026-12-14 (YAL-362): un borrador personal pendiente se guarda como transferencia entre dos cuentas desde el editor (menú del tipo, chips Origen/Destino), deslizando y en lote; con la otra pierna pendiente y única pregunta si es la misma y sale con ella. Mismo par que Nuevo registro (`TransferPairFactory`). unit:YalaTests/BandejaATransferencia/BandejaATransferenciaTests (lógica y guardado, incluido gasto e ingreso sin regresión); recorrido en el simulador con capturas en el artifact del encargo.",
+  "lastVerified": "2026-12-14"
+}

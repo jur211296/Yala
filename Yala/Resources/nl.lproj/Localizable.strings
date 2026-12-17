@@ -4421,6 +4421,11 @@
 "inbox.groupSettlementDraft.banner" = "Uit de groep ‘%@’.";
 "inbox.groupSettlementDraft.alreadyRegistered" = "Deze betaling staat al in je rekeningen. Je kunt dit concept verwijderen.";
 "inbox.groupExpenseDraft.alreadyRegistered" = "Deze uitgave staat al in je rekeningen, dus we hebben dit concept verwijderd.";
+"inbox.transfer.counterpartyMissing" = "Kies de andere rekening van deze overboeking.";
+"inbox.transfer.partnerTitle" = "Is dit de andere kant van deze overboeking?";
+"inbox.transfer.partnerMessage" = "In je inbox staat ook %1$@ op %2$@. Als het dezelfde beweging is vanaf de andere rekening, wordt die met deze overboeking bewaard en niet dubbel geteld.";
+"inbox.transfer.partnerYes" = "Ja, dezelfde";
+"inbox.transfer.partnerNo" = "Nee, verschillend";
 
 /* Title del sheet de finalización cuando faltan cuenta + subcategoría (Caso A match falla) */
 "inbox.groupExpenseAccountSubcategoryDraft.title" = "Kies de rekening en categorie";

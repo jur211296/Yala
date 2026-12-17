@@ -4421,6 +4421,11 @@
 "inbox.groupSettlementDraft.banner" = "来自群组「%@」。";
 "inbox.groupSettlementDraft.alreadyRegistered" = "这笔付款已记录在你的账户中。你可以放弃此草稿。";
 "inbox.groupExpenseDraft.alreadyRegistered" = "这笔支出已记录在你的账户中，所以我们移除了此草稿。";
+"inbox.transfer.counterpartyMissing" = "请选择这笔转账的另一个账户。";
+"inbox.transfer.partnerTitle" = "这是这笔转账的另一边吗？";
+"inbox.transfer.partnerMessage" = "你的收件箱里还有%2$@的%1$@。如果它是从另一个账户看到的同一笔流水，会和这笔转账一起保存，不会重复计算。";
+"inbox.transfer.partnerYes" = "是，同一笔";
+"inbox.transfer.partnerNo" = "不是，是不同的";
 
 /* Title del sheet de finalización cuando faltan cuenta + subcategoría (Caso A match falla) */
 "inbox.groupExpenseAccountSubcategoryDraft.title" = "选择账户和类别";

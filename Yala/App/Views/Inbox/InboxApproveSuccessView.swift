@@ -22,6 +22,8 @@ struct InboxApproveSuccessData {
     let categoryName: String
     let categoryColorHex: String
     let isExpense: Bool
+    /// Guardado como transferencia entre dos cuentas (YAL-362): `accountName` dice «Origen → Destino» y no hay categoría.
+    var isTransfer: Bool = false
 }
 
 /// Lo que decide el éxito de la Bandeja sin vista (encargo del 2026-11-24).
@@ -68,10 +70,11 @@ struct InboxApproveSuccessView: View {
     @State private var showDetails = false
     @State private var showActions = false
 
-    private var type: TransactionType { data.isExpense ? .expense : .income }
+    private var type: TransactionType { data.isTransfer ? .transfer : (data.isExpense ? .expense : .income) }
 
     private var savedTitle: String {
-        NuevoRegistroB1Text.string(data.isExpense ? "success.saved.expense" : "success.saved.income")
+        if data.isTransfer { return NuevoRegistroB1Text.string("success.saved.transfer") }
+        return NuevoRegistroB1Text.string(data.isExpense ? "success.saved.expense" : "success.saved.income")
     }
 
     var body: some View {

@@ -4409,6 +4409,11 @@
 "inbox.groupSettlementDraft.banner" = "Aus der Gruppe „%@“.";
 "inbox.groupSettlementDraft.alreadyRegistered" = "Diese Zahlung ist bereits in deinen Konten erfasst. Du kannst diesen Entwurf verwerfen.";
 "inbox.groupExpenseDraft.alreadyRegistered" = "Diese Ausgabe ist bereits in deinen Konten erfasst, daher haben wir diesen Entwurf entfernt.";
+"inbox.transfer.counterpartyMissing" = "Wähle das andere Konto dieser Überweisung.";
+"inbox.transfer.partnerTitle" = "Ist das die andere Seite dieser Überweisung?";
+"inbox.transfer.partnerMessage" = "In deinem Posteingang steht auch %1$@ auf %2$@. Wenn es dieselbe Bewegung aus Sicht des anderen Kontos ist, wird sie mit dieser Überweisung gesichert und nicht doppelt gezählt.";
+"inbox.transfer.partnerYes" = "Ja, dieselbe";
+"inbox.transfer.partnerNo" = "Nein, verschieden";
 
 /* Title del sheet de finalización cuando faltan cuenta + subcategoría (Caso A match falla) */
 "inbox.groupExpenseAccountSubcategoryDraft.title" = "Konto und Kategorie wählen";
