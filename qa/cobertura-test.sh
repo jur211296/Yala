@@ -62,6 +62,14 @@ class A(m.Arbol):
 a = A(m.Disco('$1')); print(sorted(x['area'] for x in a._indice()))"; }
 caso "interfaz-de-lo-tocado: mismas áreas en los dos formatos" "$(sel "$T/n")" "$(sel "$T/v")"
 
+# …y ve lo que aporta un fragmento: sus globs deciden qué pruebas de interfaz corren.
+mkdir "$T/n/qa/coverage/zeta"; echo '{"scenarioIDs": ["f"], "codeGlobs": ["Yala/Nuevo.swift"], "coverage": "xcuitest:YalaUITests/Nueva"}' > "$T/n/qa/coverage/zeta/f.json"
+caso "interfaz-de-lo-tocado: ve los globs de un fragmento" "$(python3 -c "
+import importlib.util
+s = importlib.util.spec_from_file_location('i', '$T/n/qa/scripts/interfaz-de-lo-tocado.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+a = object.__new__(m.Arbol); a.lector = m.Disco('$T/n'); print([x['codeGlobs'] for x in a._indice() if x['area'] == 'zeta'])")" "[['Yala/A.swift', 'Yala/Nuevo.swift']]"
+rm -r "$T/n/qa/coverage/zeta"
+
 # Un PR viejo (archivo único) se porta al nuevo con `importar`, a tres vías.
 python3 - "$T/v/qa/coverage-index.json" "$T/suyo.json" <<'PY'
 import json, sys
@@ -76,6 +84,9 @@ caso "…aplica lo que la rama tocó" "$(py "$T/n" 'v={a["area"]:a for a in c.ca
 caso "…y no pisa lo que cambió otro PR" "$(py "$T/n" 'v={a["area"]:a for a in c.cargar("'"$T/n"'")["areas"]}; print(v["alfa"]["lastVerified"])')" 2026-12-05
 python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['lastVerified']='2026-12-07'; json.dump(d, open(p,'w'))" "$T/n/qa/coverage/zeta.json"
 (cd "$T/n" && python3 qa/cobertura.py importar "$T/suyo.json" --base "$T/v/qa/coverage-index.json" >/dev/null); caso "importar: la misma área cambiada a los dos lados → choque" "$?" 1
+
+# Los fragmentos por escenario y su freno tienen banco propio; se llama desde aquí para que /gate lo corra.
+bash "$QA/cobertura-fragmentos/banco.sh"; caso "banco de los fragmentos (cobertura-fragmentos/banco.sh)" "$?" 0
 
 [ "$fallos" = 0 ] && echo "✅ cobertura: todo en verde" || echo "❌ cobertura: $fallos caso(s) en rojo"
 exit $((fallos > 0))

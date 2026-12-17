@@ -5,7 +5,7 @@ Desde el 2026-12-04 ningún PR edita un índice compartido: se generan desde sus
 
     índice        fuente                                   archivo                          en git
     tickets       tickets/<estado>/<id>.md                 docs/TICKETS-INDEX.md            ignorado
-    cobertura     qa/coverage/<area>.json + _meta.json     (ninguno: se carga en memoria)   —
+    cobertura     qa/coverage/<area>.json + <area>/*.json  (ninguno: se carga en memoria)   —
     memoria       .claude/agent-memory/frank/*.md          MEMORY.md + indice_*.md          commiteado
 
 Lo llama `~/.claude/scripts/indices_al_dia.py` (al abrir sesión, en `/gate`, tras pull/merge/checkout/rebase y
