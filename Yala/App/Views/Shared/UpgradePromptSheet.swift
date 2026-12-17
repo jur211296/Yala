@@ -218,9 +218,14 @@ struct UpgradePromptSheet: View {
             } else if context.showsFeatureHighlight {
                 // Con su nombre para VoiceOver, y visible en el árbol: oculto, se perdía también su identificador
                 // (lo cazó `ProConversionUpsellsUITests` B6).
-                tile(systemName: feature.icon, hidden: false)
-                    .accessibilityLabel(feature.localizedName)
-                    .accessibilityIdentifier("upgrade_prompt_feature_row")
+                // Punto 18 de la mascota (card YAL-453): Yala IA junto al icono presenta la función; lo que hace lo dice
+                // el ejemplo de debajo.
+                HStack(alignment: .bottom, spacing: DS.Spacing.sm) {
+                    tile(systemName: feature.icon, hidden: false)
+                        .accessibilityLabel(feature.localizedName)
+                        .accessibilityIdentifier("upgrade_prompt_feature_row")
+                    if context == .proFeature { MascotaProFuncion() }
+                }
             } else {
                 tile(systemName: "hourglass", circular: true)
             }

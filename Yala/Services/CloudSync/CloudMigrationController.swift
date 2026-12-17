@@ -358,6 +358,22 @@ final class CloudMigrationController {
     /// «Empezar sin ellos» está borrando lo ajeno de iCloud: cuántos registros lleva. `nil` fuera del borrado. La tarjeta
     /// lo pinta en el botón, para que un iCloud grande no parezca colgado.
     private(set) var priorICloudWipeDeleted: Int?
+    /// La vuelta a iCloud se retomó días después y, antes de montar el espejo, encontró en iCloud registros de otro
+    /// dispositivo que la persona no vio (YAL-26). Mientras no sea `nil` la vuelta espera sin congelar ni montar, y la
+    /// pantalla de Almacenamiento vuelve a preguntar. Solo en memoria: tras relanzar, la vuelta vuelve a mirar.
+    ///
+    /// **Vale solo mientras la vuelta siga parada ahí.** Cancelada o salida por su techo, la pregunta ya no existe: hasta el
+    /// 17-dic se quedaba puesta, y «Empezar sin ellos» borraba de iCloud lo del otro dispositivo sin ninguna vuelta en curso.
+    var reverseReaskCorpus: ICloudForeignCorpus? {
+        #if DEBUG
+        if UITestHooks.fakeReverseReask { return pendingReaskCorpus }   // sin CloudKit no hay vuelta que la sostenga
+        #endif
+        return ReverseICloudPriorDataLogic.liveReask(pendingReaskCorpus, phase: journaledPhase)
+    }
+    private var pendingReaskCorpus: ICloudForeignCorpus?
+    /// Lo que encontró la última pregunta de «Volver a iCloud»: si la persona elige sumarlo, es lo que ya aceptó, y la
+    /// re-pregunta de antes del montaje solo salta si iCloud tiene MÁS que eso.
+    private var lastAskedPriorCorpus: ICloudForeignCorpus?
     /// Mensaje de error localizado (para el `.alert` de la vista). `nil` = sin error.
     var lastError: String?
 
@@ -771,6 +787,10 @@ final class CloudMigrationController {
                 MetricsService.cloudMigrationImportWaited(
                     stage: "runner", outcome: settled ? "settled" : "cap", seconds: seconds.rounded())
             })
+        r.reversePriorDataBeforeMount = { [weak self] in
+            guard let self else { return true }
+            return await self.reverseMayMountWithoutAsking()
+        }
         _runner = r
         return r
     }
@@ -1450,13 +1470,14 @@ final class CloudMigrationController {
 
     /// ¿Qué sumaría la vuelta a iCloud de lo que ya hay en el iCloud de este Apple ID? Lo pregunta el botón «Volver a
     /// iCloud» ANTES de sus confirmaciones (ticket `reverse-to-icloud-merges-prior-icloud-data-without-asking`, decisión A
-    /// de Jürgen). Solo en un teléfono nacido en la nube: en una cuenta migrada la zona es su propio corpus.
+    /// de Jürgen). **También en una cuenta migrada desde el 2026-12-16** (YAL-26): su zona es su corpus, pero otro
+    /// dispositivo con el mismo Apple ID pudo seguir escribiendo en ella, y la sonda solo cuenta lo que este teléfono no
+    /// conoce. El texto lo elige `priorDataOrigin`.
     ///
     /// No escribe nada: con `.ask` la persona elige, con `.cannotCheck` o `.needsICloud` la vuelta no empieza, con
     /// `.proceed` siguen las confirmaciones de siempre. `nil` = ya hay una pregunta en vuelo (un doble toque): quien llama
     /// no abre nada, y la primera contesta.
     func checkICloudBeforeReverse() async -> ReverseICloudPriorDataLogic.Gate? {
-        guard ReverseICloudPriorDataLogic.asksICloud(isBornCloud: Self.readIsBornCloud()) else { return .proceed }
         guard !isCheckingICloudBeforeReverse else { return nil }
         isCheckingICloudBeforeReverse = true
         defer { isCheckingICloudBeforeReverse = false }
@@ -1471,14 +1492,133 @@ final class CloudMigrationController {
         check = await ICloudPersonalCorpusProbe.foreignCorpusForReverse()
         #endif
         MetricsService.cloudReverseICloudPriorDataChecked(outcome: check.canaryDetail)
-        return ReverseICloudPriorDataLogic.gate(check)
+        let gate = ReverseICloudPriorDataLogic.gate(check)
+        if case .ask(let corpus) = gate { lastAskedPriorCorpus = corpus } else { lastAskedPriorCorpus = nil }
+        if case .proceed = gate { recordReverseAnswer(foreignTotal: 0) }
+        return gate
     }
 
-    /// «Sumarlos a mis datos»: la vuelta de siempre, con lo ajeno dentro. Solo deja el canario de la elección.
+    /// De dónde viene lo que encontró la pregunta, para el texto de la hoja: nacida en la nube o migrada.
+    var priorDataOrigin: ReverseICloudPriorDataLogic.Origin {
+        ReverseICloudPriorDataLogic.Origin(isBornCloud: Self.readIsBornCloud())
+    }
+
+    /// «Sumarlos a mis datos»: la vuelta de siempre, con lo ajeno dentro. Deja el canario de la elección y apunta cuánto
+    /// aceptó sumar, para no volver a preguntar por lo mismo antes de montar.
     func startReverseMergingICloudPriorData() async {
         MetricsService.cloudReverseICloudPriorDataChoice("merge")
+        recordReverseAnswer(
+            foreignTotal: lastAskedPriorCorpus.map(ReverseICloudPriorDataLogic.foreignTotal) ?? 0)
         await startReverse()
     }
+
+    /// La respuesta de la persona a «Volver a iCloud», para que la vuelta sepa al montar si iCloud tiene algo que ella no
+    /// vio (YAL-26): la escriben la pregunta sin nada ajeno, «Sumarlos» y «Empezar sin ellos» tras borrar, siempre ANTES
+    /// de `startReverse()`. Fuera de `startReverse()` a propósito: su cuerpo está fijado entero por las pruebas del journal.
+    private func recordReverseAnswer(foreignTotal: Int) {
+        ReverseICloudPriorAnswerStore().write(.init(answeredAt: .now, foreignTotal: foreignTotal))
+        pendingReaskCorpus = nil
+    }
+
+    /// Lo consulta el runner justo antes de congelar la cuenta y montar el espejo (`reversePriorDataBeforeMount`). Si la
+    /// persona contestó hace menos de un día, sigue. Si no, vuelve a mirar iCloud: sin nada nuevo apunta la revisión y
+    /// sigue; con más registros de otro dispositivo que los que aceptó, para y pregunta (`reverseReaskCorpus`); sin
+    /// respuesta de iCloud, espera. **Nunca borra nada**: borrar es una elección de la persona en la hoja.
+    func reverseMayMountWithoutAsking() async -> Bool {
+        if pendingReaskCorpus != nil { return false }          // ya preguntando: no se vuelve a recorrer la zona
+        let store = ReverseICloudPriorAnswerStore()
+        let answer = store.read()
+        guard ReverseICloudPriorDataLogic.probesAgainBeforeMount(answer: answer, now: .now) else { return true }
+        let check: ICloudForeignCorpusCheck
+        #if DEBUG
+        if let fake = UITestHooks.fakeReverseForeignCorpus {
+            check = fake
+        } else {
+            check = await ICloudPersonalCorpusProbe.foreignCorpusForReverse()
+        }
+        #else
+        check = await ICloudPersonalCorpusProbe.foreignCorpusForReverse()
+        #endif
+        MetricsService.cloudReverseICloudPriorDataChecked(outcome: "beforeMount:" + check.canaryDetail)
+        switch ReverseICloudPriorDataLogic.beforeMount(check, answer: answer) {
+        case .proceed(let accepted):
+            store.write(.init(answeredAt: .now, foreignTotal: accepted))
+            return true
+        case .ask(let corpus):
+            pendingReaskCorpus = corpus
+            return false
+        case .wait:
+            return false
+        }
+    }
+
+    /// La respuesta a la pregunta de antes del montaje. «Sumarlos»: apunta lo aceptado y retoma la vuelta. «Empezar sin
+    /// ellos»: borra lo ajeno de iCloud y **solo si el borrado terminó** apunta y retoma; un borrado a medias deja la
+    /// vuelta esperando con la pregunta puesta. «Ahora no» no llama aquí: la vuelta sigue esperando.
+    func answerReverseReask(_ choice: ReturnToICloudChoice) async {
+        guard let corpus = reverseReaskCorpus, !isWorking else { return }
+        // Se relee el journal antes de borrar, que no tiene vuelta: la pantalla puede ir por detrás de la fase real.
+        guard reverseStillAwaitsReask() else {
+            refresh()
+            lastError = L10n.Storage.Revert.ineligible
+            return
+        }
+        let store = ReverseICloudPriorAnswerStore()
+        switch choice {
+        case .plain:
+            return
+        case .mergePrior:
+            MetricsService.cloudReverseICloudPriorDataChoice("reaskMerge")
+            store.write(.init(answeredAt: .now, foreignTotal: ReverseICloudPriorDataLogic.foreignTotal(corpus)))
+        case .discardPrior:
+            isWorking = true
+            lastError = nil
+            priorICloudWipeDeleted = 0
+            let onProgress: @MainActor (Int) -> Void = { [weak self] deleted in self?.priorICloudWipeDeleted = deleted }
+            let outcome: ForeignWipeOutcome
+            #if DEBUG
+            if let fake = UITestHooks.fakeReverseForeignWipe {
+                outcome = await fake.run(onProgress)
+            } else {
+                outcome = await ICloudPersonalCorpusProbe.wipeForeignCorpusForReverse(onProgress)
+            }
+            #else
+            outcome = await ICloudPersonalCorpusProbe.wipeForeignCorpusForReverse(onProgress)
+            #endif
+            isWorking = false
+            priorICloudWipeDeleted = nil
+            if let failure = outcome.canaryReason {
+                MetricsService.cloudReverseICloudPriorDataChoice("reaskDiscardFailed:\(failure)")
+                lastError = ReverseICloudPriorDataLogic.wipeFailureMessage(outcome)
+                return
+            }
+            MetricsService.cloudReverseICloudPriorDataChoice("reaskDiscard")
+            store.write(.init(answeredAt: .now, foreignTotal: 0))
+        }
+        pendingReaskCorpus = nil
+        await resume()
+    }
+
+    /// ¿La vuelta sigue parada en la pregunta, según el journal de AHORA? Ilegible = no.
+    private func reverseStillAwaitsReask() -> Bool {
+        #if DEBUG
+        if UITestHooks.fakeReverseReask { return true }
+        #endif
+        guard let journal = readJournalDecisionInputs() else { return false }
+        return ReverseICloudPriorDataLogic.reaskApplies(in: journal.phase)
+    }
+
+    #if DEBUG
+    /// `-uitest-reverse-reask`: la pantalla enseña la pregunta de antes del montaje sin conducir la vuelta (el simulador no
+    /// tiene CloudKit). La pone una vez por proceso, con lo que conteste `-uitest-reverse-prior-icloud`.
+    private var uitestReaskShown = false
+    func applyUITestReaskIfNeeded() {
+        guard UITestHooks.fakeReverseReask, !uitestReaskShown,
+              case .measured(let corpus)? = UITestHooks.fakeReverseForeignCorpus, corpus.hasAnyData else { return }
+        uitestReaskShown = true
+        pendingReaskCorpus = corpus
+    }
+    #endif
 
     /// «Empezar sin ellos»: borra de iCloud lo ajeno y **solo si el borrado terminó** empieza la vuelta. Un borrado a medias
     /// deja la persona en la nube con su cuenta intacta y el resto de lo ajeno todavía en iCloud: la vuelta montaría el
@@ -1524,6 +1664,7 @@ final class CloudMigrationController {
             return
         }
         MetricsService.cloudReverseICloudPriorDataChoice("discard")
+        recordReverseAnswer(foreignTotal: 0)
         await startReverse()
     }
 

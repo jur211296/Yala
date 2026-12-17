@@ -770,7 +770,8 @@ struct GroupDetailView: View {
                 onRefresh: { await viewModel.refreshFromCloud(force: true) },
                 budgetProgress: viewModel.budgetProgress,
                 budgetColorHex: group.colorHex,
-                showsFloatingNew: $showFloatingNew
+                showsFloatingNew: $showFloatingNew,
+                offersSearch: true
             )
 
         case .balances:

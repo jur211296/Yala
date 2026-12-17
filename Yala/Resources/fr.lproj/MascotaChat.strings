@@ -1,0 +1,4 @@
+/* La mascota «Yala IA» en el chat (pieza 2 de la construcción, card YAL-448). Tabla propia. «Yala IA» no se traduce. */
+
+/* Lo que lee VoiceOver mientras Yala IA prepara su respuesta en el chat (la mascota pensando junto a los puntos). */
+"mascotaChat.pensando" = "Yala IA prépare la réponse";

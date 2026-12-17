@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "CLD-REASK-STALE"
+  ],
+  "coverage": "«¿Seguir volviendo a tu iCloud?» (YAL-26) solo vive mientras la vuelta espera a montar: cancelada o salida por su techo, la pregunta desaparece, la hoja se cierra y contestar relee el journal ANTES de borrar de iCloud. Antes, «Empezar sin ellos» borraba lo del otro dispositivo sin ninguna vuelta en curso. VueltaCuentaMigradaTests: rePregunta_soloConLaVueltaParadaAhi y cableado_noBorraSinVuelta; el paso real con CloudKit no se monta en el simulador.",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Logic/ReverseICloudPriorDataLogic.swift"
+  ]
+}

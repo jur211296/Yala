@@ -7039,6 +7039,19 @@ enum L10n {
             static var failed: String { ls("inbox.groupLeftovers.failed", comment: "") }
         }
 
+        /// Convertir un borrador en transferencia entre cuentas (YAL-362).
+        enum Transfer {
+            /// El borrador marcado no tiene la cuenta de enfrente en este teléfono.
+            static var counterpartyMissing: String { ls("inbox.transfer.counterpartyMissing", comment: "") }
+            static var partnerTitle: String { ls("inbox.transfer.partnerTitle", comment: "") }
+            /// %1$@ = importe de la otra pierna, %2$@ = su cuenta.
+            static func partnerMessage(_ amount: String, _ account: String) -> String {
+                String(format: ls("inbox.transfer.partnerMessage", comment: ""), amount, account)
+            }
+            static var partnerYes: String { ls("inbox.transfer.partnerYes", comment: "") }
+            static var partnerNo: String { ls("inbox.transfer.partnerNo", comment: "") }
+        }
+
         // A0-Bridge V2.0 (P1-4): sheets finalización drafts especializados
         enum GroupExpenseDraft {
             static var title: String { ls("inbox.groupExpenseDraft.title", comment: "") }

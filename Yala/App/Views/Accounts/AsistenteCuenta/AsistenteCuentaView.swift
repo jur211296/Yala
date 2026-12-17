@@ -219,7 +219,7 @@ struct AsistenteCuentaView: View {
                     .font(DS.Typography.title2)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("", text: $estado.saldoTexto, selection: $saldoSeleccion,
+                TextField("", text: $estado.saldoTexto, selection: $saldoSeleccion.onlyWhenRequested,
                           prompt: Text(verbatim: "0").yalaFieldPrompt())
                     .font(DS.Typography.largeTitle.weight(.bold))
                     .yalaFieldText()
@@ -360,7 +360,6 @@ struct AsistenteCuentaView: View {
         // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
         guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: saldoSeleccion) else { return }
         estado.saldoTexto = reformateado.text
-        if campo == .saldo { saldoSeleccion = reformateado.selection }
     }
 
     private func seguir() {

@@ -11,8 +11,11 @@
 //  grupo de otra, y el aviso decía «No perderás nada». Desde aquí, antes de las confirmaciones se pregunta a iCloud y,
 //  si hay algo ajeno, la persona elige: sumarlo o empezar sin ello.
 //
-//  Solo la vuelta de un teléfono NACIDO EN LA NUBE pregunta. En una cuenta migrada la zona es su propio corpus, y la
-//  vuelta está construida sobre él (el mapa de coordenadas y la reconciliación: `ReverseEligibility`).
+//  **Desde el 2026-12-16 pregunta también la cuenta MIGRADA** (card YAL-26, opción A de Jürgen del 14-dic). Su zona es su
+//  propio corpus, pero otro dispositivo con el mismo Apple ID puede haber seguido apuntando en su iCloud después de la
+//  migración, y el espejo lo sumaría. La sonda solo cuenta lo que no tiene metadatos locales del espejo, y las filas
+//  migradas los tienen: a una cuenta migrada solo le pregunta lo de otro dispositivo, con su texto propio (`Origin`).
+//  Y una vuelta que se retoma días después vuelve a preguntar antes de montar el espejo (`beforeMount`).
 //
 
 import Foundation
@@ -43,10 +46,18 @@ enum ReverseICloudPriorDataLogic {
         }
     }
 
-    /// ¿Pregunta esta vuelta a iCloud? Solo la de un teléfono nacido en la nube (`StorageModePersistence.isBornCloud`, una
-    /// afirmación POSITIVA: su ausencia no lo es, y entonces la vuelta exige el mapa de una cuenta migrada).
-    static func asksICloud(isBornCloud: Bool) -> Bool {
-        isBornCloud
+    /// De dónde viene lo que la pregunta encontró, para elegir el texto. **Las dos preguntan** (YAL-26): hasta el 16-dic
+    /// solo la nacida en la nube, y una cuenta migrada sumaba sin avisar lo que otro dispositivo escribió en su iCloud.
+    enum Origin: Equatable {
+        /// Nacida en la nube: lo de iCloud puede ser de otra cuenta de Yala o de otro dispositivo.
+        case bornCloud
+        /// Migrada desde iCloud: lo que el espejo no conoce lo escribió otro dispositivo con el mismo Apple ID.
+        case migrated
+
+        /// `StorageModePersistence.isBornCloud` es una afirmación POSITIVA: su ausencia no lo es, y entonces es migrada.
+        init(isBornCloud: Bool) {
+            self = isBornCloud ? .bornCloud : .migrated
+        }
     }
 
     /// La respuesta de iCloud → qué hace el botón.
@@ -124,5 +135,96 @@ enum ReverseICloudPriorDataLogic {
             parts.append(L10n.Welcome.PrivateICloud.foundUnknownAmount)
         }
         return parts
+    }
+
+    // MARK: - Volver a preguntar antes de montar el espejo (YAL-26)
+
+    /// La respuesta de la persona: cuándo contestó y cuántos registros ajenos había entonces en lo que eligió conservar
+    /// (los sumados; 0 si no había nada o si los borró). Se guarda al empezar la vuelta y al contestar otra vez.
+    struct Answer: Codable, Equatable {
+        let answeredAt: Date
+        let foreignTotal: Int
+    }
+
+    /// Pasado este rato desde la respuesta, la vuelta vuelve a mirar iCloud antes de montar el espejo. Un día: una vuelta
+    /// seguida (minutos) no paga otra revisión de la zona, y una que se retoma días después sí la paga.
+    static let reaskAfter: TimeInterval = 24 * 60 * 60
+
+    /// ¿Hay que volver a mirar iCloud antes de montar? Sin respuesta guardada, sí: la vuelta la empezó un build que no
+    /// preguntaba a una cuenta migrada, o se perdió el apunte.
+    static func probesAgainBeforeMount(answer: Answer?, now: Date) -> Bool {
+        guard let answer else { return true }
+        return now.timeIntervalSince(answer.answeredAt) >= reaskAfter
+    }
+
+    /// Cuántos registros ajenos hay, sumando las casillas. Con el tope, «al menos» esos.
+    static func foreignTotal(_ corpus: ICloudForeignCorpus) -> Int {
+        corpus.transactions + corpus.groupTransactions + corpus.accounts + corpus.budgets + corpus.otherRecords
+    }
+
+    /// Qué hace la vuelta al llegar al montaje del espejo.
+    enum BeforeMount: Equatable {
+        /// Nada nuevo: monta, y apunta esta revisión como la última respuesta (con el total que ya estaba aceptado).
+        case proceed(foreignTotal: Int)
+        /// Hay más registros ajenos que los que la persona aceptó: no monta hasta que conteste.
+        case ask(ICloudForeignCorpus)
+        /// No se pudo mirar: no monta todavía. Montar sería sumar sin avisar; la espera tiene el techo de la etapa.
+        case wait
+    }
+
+    /// **Solo pregunta si creció lo ajeno.** En una cuenta nacida en la nube que eligió sumar, lo sumado sigue sin
+    /// metadatos del espejo hasta montar y la sonda lo vuelve a contar: preguntar por eso otra vez sería repetir la
+    /// pregunta que ya contestó. **Con el tope de la búsqueda, el crecimiento no se puede medir**: el total dice dónde
+    /// paró el recorrido, no cuánto hay, así que pregunta siempre (contestar apunta la hora y el día siguiente no vuelve
+    /// a mirar).
+    static func beforeMount(_ check: ICloudForeignCorpusCheck, answer: Answer?) -> BeforeMount {
+        switch check {
+        case .noAccount, .failed:
+            return .wait
+        case .measured(let corpus):
+            let accepted = answer?.foreignTotal ?? 0
+            let total = foreignTotal(corpus)
+            guard corpus.hasAnyData, total > accepted || corpus.truncated else {
+                return .proceed(foreignTotal: accepted)
+            }
+            return .ask(corpus)
+        }
+    }
+
+    /// La única fase en la que la vuelta se para a preguntar: antes de congelar la cuenta y montar el espejo.
+    static func reaskApplies(in phase: MigrationPhase) -> Bool { phase == .reverseFreezeBackend }
+
+    /// La pregunta que la pantalla puede enseñar: la pendiente, solo si la vuelta sigue parada en ella.
+    static func liveReask(_ pending: ICloudForeignCorpus?, phase: MigrationPhase) -> ICloudForeignCorpus? {
+        reaskApplies(in: phase) ? pending : nil
+    }
+}
+
+/// Dónde se guarda la última respuesta a la pregunta de la vuelta. En el `UserDefaults` del teléfono: describe la vuelta
+/// en curso de ESTE teléfono, no se sincroniza.
+struct ReverseICloudPriorAnswerStore {
+    static let key = "cloud.reverse.icloudPriorAnswer"
+    var defaults: UserDefaults = .standard
+
+    func read() -> ReverseICloudPriorDataLogic.Answer? {
+        guard let data = defaults.data(forKey: Self.key) else { return nil }
+        do {
+            return try JSONDecoder().decode(ReverseICloudPriorDataLogic.Answer.self, from: data)
+        } catch {
+            #if DEBUG
+            print("ReverseICloudPriorAnswerStore: Error: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    func write(_ answer: ReverseICloudPriorDataLogic.Answer) {
+        do {
+            defaults.set(try JSONEncoder().encode(answer), forKey: Self.key)
+        } catch {
+            #if DEBUG
+            print("ReverseICloudPriorAnswerStore: Error: \(error)")
+            #endif
+        }
     }
 }

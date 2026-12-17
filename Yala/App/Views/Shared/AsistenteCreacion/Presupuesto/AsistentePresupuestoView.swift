@@ -239,7 +239,7 @@ struct AsistentePresupuestoView: View {
                         .font(DS.Typography.title2)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
-                    TextField("", text: $estado.topeTexto, selection: $topeSeleccion,
+                    TextField("", text: $estado.topeTexto, selection: $topeSeleccion.onlyWhenRequested,
                               prompt: Text(verbatim: "0").yalaFieldPrompt())
                         .font(DS.Typography.largeTitle.weight(.bold))
                         .yalaFieldText()
@@ -542,7 +542,6 @@ struct AsistentePresupuestoView: View {
         // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
         guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: topeSeleccion) else { return }
         estado.topeTexto = reformateado.text
-        if topeEnfocado { topeSeleccion = reformateado.selection }
     }
 
     private func seguir() {

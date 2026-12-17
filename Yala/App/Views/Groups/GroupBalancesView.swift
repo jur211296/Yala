@@ -134,7 +134,9 @@ struct GroupBalancesView: View {
                     title: isNew ? L10n.Groups.Expense.noExpenses : L10n.Groups.Balance.noDebts,
                     actionTitle: onAddOpeningBalance == nil ? nil : L10n.Groups.OpeningBalance.addButton,
                     action: onAddOpeningBalance,
-                    actionAccessibilityIdentifier: "balances_opening_balance_add"
+                    actionAccessibilityIdentifier: "balances_opening_balance_add",
+                    // Con el grupo en cero la Gota es la de «Cuentas claras» (debajo): el vacío no pone otra.
+                    mascota: isNew ? .segunIcono : .ninguna
                 )
                 // Mascota Yala IA, punto 22: con movimientos y nadie debiendo, el grupo quedó en cero.
                 if !isNew {

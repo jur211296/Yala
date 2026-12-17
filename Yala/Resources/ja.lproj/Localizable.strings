@@ -4421,6 +4421,11 @@
 "inbox.groupSettlementDraft.banner" = "グループ「%@」から。";
 "inbox.groupSettlementDraft.alreadyRegistered" = "この支払いはすでに口座に記録されています。この下書きは破棄できます。";
 "inbox.groupExpenseDraft.alreadyRegistered" = "この支出はすでに口座に記録されているため、この下書きを削除しました。";
+"inbox.transfer.counterpartyMissing" = "この振替のもう一方の口座を選んでください。";
+"inbox.transfer.partnerTitle" = "これはこの振替のもう一方ですか？";
+"inbox.transfer.partnerMessage" = "受信箱には%2$@の%1$@もあります。もう一方の口座から見た同じ取引なら、この振替と一緒に保存され、二重に数えられません。";
+"inbox.transfer.partnerYes" = "はい、同じです";
+"inbox.transfer.partnerNo" = "いいえ、別です";
 
 /* Title del sheet de finalización cuando faltan cuenta + subcategoría (Caso A match falla) */
 "inbox.groupExpenseAccountSubcategoryDraft.title" = "口座とカテゴリーを選ぶ";

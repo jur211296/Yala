@@ -88,7 +88,7 @@ struct AccountLineBalanceEditor: View {
                         .foregroundStyle(DS.Semantic.disabledForeground.opacity(DS.Opacity.overlay))
                         .accessibilityHidden(true)
                 }
-                TextField("", text: $draft.text, selection: $selection)
+                TextField("", text: $draft.text, selection: $selection.onlyWhenRequested)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(DS.Typography.largeTitle)
@@ -107,7 +107,6 @@ struct AccountLineBalanceEditor: View {
             // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
             guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: selection) else { return }
             draft.text = reformatted.text
-            if isFocused { selection = reformatted.selection }
         }
     }
 }

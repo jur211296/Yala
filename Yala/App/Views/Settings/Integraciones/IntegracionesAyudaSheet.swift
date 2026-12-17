@@ -51,7 +51,7 @@ struct IntegracionesAyudaSheet: View {
             }
             .yalaScreenBackground(.subtle)
         }
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
         .accessibilityIdentifier("integraciones_help_sheet")
     }
 

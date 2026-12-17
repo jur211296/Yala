@@ -14,6 +14,7 @@ struct MilestoneUpgradeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppPreferences.self) private var appPreferences
 
     // MARK: - Properties
 
@@ -23,13 +24,15 @@ struct MilestoneUpgradeSheet: View {
 
     @State private var showSubscription = false
     @State private var animateNumber = false
+    /// En un iPhone SE la hoja no da para los huecos de siempre y la frase entera: se aprietan los huecos.
+    @State private var hojaBaja = false
 
     // MARK: - Body
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: DS.Spacing.xxl) {
-                Spacer()
+            VStack(spacing: hojaBaja ? DS.Spacing.lg : DS.Spacing.xxl) {
+                Spacer(minLength: hojaBaja ? DS.Spacing.none : nil)
 
                 // Hero: anillo de progreso hacia el siguiente hito (UX 2.2 · L5-13, variante 3). Sin degradado ni
                 // halo: el número va sólido y el anillo dice qué viene después.
@@ -48,7 +51,15 @@ struct MilestoneUpgradeSheet: View {
                             .scaleEffect(animateNumber ? 1.0 : 0.5)
                             .opacity(animateNumber ? 1.0 : 0)
                     }
-                    .frame(width: 140, height: 140)
+                    .frame(width: hojaBaja ? 112 : 140, height: hojaBaja ? 112 : 140)
+                    // Yala IA celebra asomada al anillo (punto 14 de la mascota, card YAL-453). Arriba a la derecha,
+                    // fuera de la cifra. Es la única de la hoja: puede moverse.
+                    .overlay(alignment: .topTrailing) {
+                        if conMascota {
+                            MascotaGota(estado: .hito, lado: 48, paleta: MascotaPaleta(tema: theme), animada: true)
+                                .offset(x: 26, y: -18)
+                        }
+                    }
                     .accessibilityHidden(true)
 
                     if let next = progress.nextMilestone {
@@ -75,6 +86,8 @@ struct MilestoneUpgradeSheet: View {
                     .font(DS.Typography.body)
                     .foregroundStyle(.thSecondaryText)
                     .multilineTextAlignment(.center)
+                    // En el iPhone SE la frase se cortaba con «…» aunque hubiera sitio (los espaciadores ceden antes).
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, DS.Spacing.xl)
 
                 // Features highlight
@@ -93,7 +106,7 @@ struct MilestoneUpgradeSheet: View {
                 )
                 .padding(.horizontal, DS.Spacing.lg)
 
-                Spacer()
+                Spacer(minLength: hojaBaja ? DS.Spacing.none : nil)
 
                 // Buttons
                 VStack(spacing: DS.Spacing.md) {
@@ -110,8 +123,9 @@ struct MilestoneUpgradeSheet: View {
                     .foregroundStyle(.thSecondaryText)
                 }
                 .padding(.horizontal, DS.Spacing.lg)
-                .padding(.bottom, DS.Spacing.xxl)
+                .padding(.bottom, hojaBaja ? DS.Spacing.sm : DS.Spacing.xxl)
             }
+            .onGeometryChange(for: Bool.self) { $0.size.height < 700 } action: { hojaBaja = $0 }
             .yalaScreenBackground(.subtle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -167,7 +181,12 @@ struct MilestoneUpgradeSheet: View {
 
     private var progress: MilestoneProgress { MilestoneProgress(milestone: milestone) }
 
+    private var conMascota: Bool { appPreferences.muestraMascota(en: .presupuestosHitos) }
+
     private var milestoneMessage: String {
+        // Con Yala IA, sin «¡Impresionante!» ni «Eres un experto» (punto 14): el de 10 ya no compara y se queda.
+        if conMascota, milestone == 50 { return MascotaPresupuestosText.Hito.mensaje50 }
+        if conMascota, milestone >= 100 { return MascotaPresupuestosText.Hito.mensaje100 }
         switch milestone {
         case 10:
             return L10n.Milestone.message10

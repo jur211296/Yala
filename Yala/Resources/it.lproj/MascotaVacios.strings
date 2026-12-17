@@ -1,0 +1,34 @@
+/* La mascota «Yala IA» en vacíos, carga lenta, errores y Ajustes (pieza 6 de la construcción, card YAL-452). Tabla propia. «Yala IA» no se traduce. */
+
+/* La tarjeta de Saldo del Panel sin ningún registro. */
+"mascotavacios.vacio.saldo" = "Qui vedrai come va il tuo saldo quando registrerai la tua prima spesa.";
+
+/* Botón que abre el formulario de un registro nuevo. */
+"mascotavacios.vacio.registrarGasto" = "Registra una spesa";
+
+/* Lo que dice Yala IA cuando la carga del Panel pasa de 10 segundos. */
+"mascotavacios.carga.lenta" = "Sto recuperando i tuoi dati da iCloud; potrebbe volerci un po'.";
+
+/* Cabecera de Ajustes › Personalización › Yala IA. Habla la mascota. */
+"mascotavacios.ajustes.saludo" = "Sono Yala IA. Scegli dove compaio.";
+
+/* Interruptor maestro de la mascota. */
+"mascotavacios.ajustes.mostrar" = "Mostra Yala IA";
+
+/* Fila que enseña el nombre de la mascota (no se edita). */
+"mascotavacios.ajustes.nombre" = "Nome";
+
+/* Cabecera de la sección con los interruptores por sitio. */
+"mascotavacios.ajustes.dondeAparece" = "Dove compare";
+
+/* Interruptor: pantallas vacías, carga lenta y errores. */
+"mascotavacios.ajustes.vacios" = "Schermate vuote, errori e caricamento";
+
+/* Interruptor: presupuestos, estadísticas e hitos. */
+"mascotavacios.ajustes.presupuestos" = "Budget e traguardi";
+
+/* Interruptor: la mascota en Grupos. */
+"mascotavacios.ajustes.grupos" = "Gruppi";
+
+/* Pie: la IA misma no se apaga aquí. */
+"mascotavacios.ajustes.pie" = "Nella chat, nella voce e in tutto ciò che fa l'IA c'è sempre: è Yala IA.";

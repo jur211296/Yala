@@ -143,15 +143,7 @@ final class SessionExitsPerCellUITests: XCTestCase {
 
         // Se espera el TEXTO del motivo, no «un alert»: `alerts.firstMatch` casaba al instante con otra cosa (medido).
         let survived = app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sigue abierta")).firstMatch
-        // En la celda sin cuenta de Yala el botón habla de quitar los datos (decisión A de Jürgen, 2026-10-19).
-        let exportPending = app.alerts.buttons.matching(NSPredicate(
-            format: "label IN %@", ["Cerrar sesión igualmente", "Quitar mis datos igualmente"])).firstMatch
-        let deadline = Date().addingTimeInterval(120)
-        while !survived.exists && Date() < deadline {
-            if exportPending.exists { exportPending.tap() }
-            _ = survived.waitForExistence(timeout: 2)
-        }
-        XCTAssertTrue(survived.exists, """
+        XCTAssertTrue(app.waitForPrivateSignOutNotice(survived), """
             No salió el aviso de que la sesión sigue abierta: el cierre se paró en silencio, armó el borrado o enseñó el \
             texto de otro bloqueo.
             """)
@@ -283,14 +275,7 @@ final class SessionExitsPerCellUITests: XCTestCase {
         let migration = app.alerts.staticTexts
             .matching(NSPredicate(format: "label CONTAINS %@", "todavía no terminó")).firstMatch
         let survived = app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sigue abierta")).firstMatch
-        // En la celda sin cuenta de Yala el botón habla de quitar los datos (decisión A de Jürgen, 2026-10-19).
-        let exportPending = app.alerts.buttons.matching(NSPredicate(
-            format: "label IN %@", ["Cerrar sesión igualmente", "Quitar mis datos igualmente"])).firstMatch
-        let deadline = Date().addingTimeInterval(120)
-        while !survived.exists && !migration.exists && Date() < deadline {
-            if exportPending.exists { exportPending.tap() }
-            _ = survived.waitForExistence(timeout: 2)
-        }
+        _ = app.waitForPrivateSignOutNotice(survived, migration)
         XCTAssertFalse(migration.exists, """
             El cierre se paró por la migración con una ida fallida y sin nada pendiente: es el comportamiento de antes del \
             ticket.

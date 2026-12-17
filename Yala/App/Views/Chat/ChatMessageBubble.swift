@@ -3,7 +3,9 @@
 //  Yala
 //
 //  Burbuja de un mensaje del chat, como en una app de mensajería: el color dice quién habla (la del usuario en el
-//  acento, a la derecha; la de Yala IA en blanco, a la izquierda) y no hay nombres ni iconos por mensaje.
+//  acento, a la derecha; la de Yala IA en blanco, a la izquierda). Los de Yala IA llevan a su izquierda el avatar de la
+//  mascota (punto 9 de la mascota, card YAL-448) cuando el chat lo pide (`chatMuestraAvatarYalaIA`): lo pide el chat de
+//  Yala IA, no el de Grupos ni la vista previa de la bienvenida.
 //
 
 import SwiftUI
@@ -34,19 +36,21 @@ struct ChatMessageBubble: View {
             HStack {
                 if isUser { Spacer(minLength: DS.Spacing.xxxl) }
 
-                VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Spacing.sm) {
-                    bubbleText
-                        .padding(.horizontal, DS.Spacing.lg)
-                        .padding(.vertical, DS.Spacing.md)
-                        .background(isUser ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.thCard))
-                        .clipShape(ChatBubbleShape())
+                ChatYalaIARow(isUser: isUser) {
+                    VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Spacing.sm) {
+                        bubbleText
+                            .padding(.horizontal, DS.Spacing.lg)
+                            .padding(.vertical, DS.Spacing.md)
+                            .background(isUser ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.thCard))
+                            .clipShape(ChatBubbleShape())
 
-                    if !columnAttachments.isEmpty, let viewModel {
-                        ChatAttachmentsView(
-                            messageID: message.id,
-                            attachments: columnAttachments,
-                            viewModel: viewModel
-                        )
+                        if !columnAttachments.isEmpty, let viewModel {
+                            ChatAttachmentsView(
+                                messageID: message.id,
+                                attachments: columnAttachments,
+                                viewModel: viewModel
+                            )
+                        }
                     }
                 }
 
@@ -71,6 +75,87 @@ struct ChatMessageBubble: View {
         }
         .font(DS.Typography.body.monospacedDigit())
         .foregroundStyle(isUser ? AnyShapeStyle(theme.onAccent) : AnyShapeStyle(.thPrimaryText))
+    }
+}
+
+// MARK: - Avatar de Yala IA (mascota, punto 9)
+
+extension EnvironmentValues {
+    /// `true` en el chat de Yala IA con la mascota encendida (`AppPreferences.muestraMascota(en: .ia)`): sus mensajes
+    /// llevan el avatar. Por defecto `false`: el chat de Grupos y la vista previa de la bienvenida siguen como estaban.
+    @Entry var chatMuestraAvatarYalaIA: Bool = false
+}
+
+/// El avatar de Yala IA: la Gota chica, del color del tema. Para VoiceOver es decoración (lo dice `MascotaGota`).
+struct ChatYalaIAAvatar: View {
+    var estado: MascotaEstado = .reposo
+    var animada: Bool = false
+    @Environment(\.yalaTheme) private var theme
+
+    var body: some View {
+        MascotaGota(estado: estado, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme), animada: animada)
+    }
+}
+
+/// Lo que dice Yala IA con su avatar a la izquierda, como la foto de un contacto. Sin avatar (mascota apagada, mensaje
+/// de la persona o un chat que no lo pide) pinta el contenido solo, como antes. Con texto de accesibilidad el avatar va
+/// encima y la burbuja baja a su línea, con todo el ancho; si el avatar no cabe, `MascotaGota` se esconde sola.
+struct ChatYalaIARow<Content: View>: View {
+    var isUser: Bool = false
+    var estado: MascotaEstado = .reposo
+    var animada: Bool = false
+    @ViewBuilder let content: Content
+
+    @Environment(\.chatMuestraAvatarYalaIA) private var muestraAvatar
+    @Environment(\.dynamicTypeSize) private var tipoDeLetra
+
+    var body: some View {
+        if muestraAvatar, !isUser {
+            let pila = ChatYalaIALayout.apila(tipoDeLetra)
+            let layout = pila
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.sm))
+            layout {
+                ChatYalaIAAvatar(estado: estado, animada: animada)
+                    // Junto a la burbuja, a la altura de su primera línea.
+                    .padding(.top, pila ? DS.Spacing.none : DS.Spacing.xs)
+                content
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Dónde va el avatar y cuánto se corre lo que cuelga de un mensaje de Yala IA (sus opciones), para alinearse con la
+/// burbuja. Lógica pura.
+enum ChatYalaIALayout {
+    /// Con un tamaño de accesibilidad el avatar va encima y la burbuja baja a su línea.
+    static func apila(_ tipoDeLetra: DynamicTypeSize) -> Bool { tipoDeLetra.isAccessibilitySize }
+
+    /// Lo que se corre a la derecha lo que va bajo una burbuja de Yala IA: el lado del avatar y su separación. Cero sin
+    /// avatar o cuando la burbuja baja a su línea.
+    static func sangria(muestraAvatar: Bool, tipoDeLetra: DynamicTypeSize) -> CGFloat {
+        guard muestraAvatar, !apila(tipoDeLetra),
+              let lado = MascotaReglas.ladoVisible(base: MascotaLado.chico, contexto: .uso, tipoDeLetra: tipoDeLetra)
+        else { return 0 }
+        return lado + DS.Spacing.sm
+    }
+}
+
+extension View {
+    /// Alinea lo que cuelga de un mensaje de Yala IA (las opciones del inicio, las píldoras del saludo) con su burbuja.
+    func alineadoConBurbujaDeYalaIA() -> some View {
+        modifier(AlineadoConBurbujaDeYalaIA())
+    }
+}
+
+private struct AlineadoConBurbujaDeYalaIA: ViewModifier {
+    @Environment(\.chatMuestraAvatarYalaIA) private var muestraAvatar
+    @Environment(\.dynamicTypeSize) private var tipoDeLetra
+
+    func body(content: Content) -> some View {
+        content.padding(.leading, ChatYalaIALayout.sangria(muestraAvatar: muestraAvatar, tipoDeLetra: tipoDeLetra))
     }
 }
 

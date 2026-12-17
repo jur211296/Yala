@@ -39,6 +39,8 @@ struct InboxView: View {
     /// por apertura, al aparecer, y después vive detrás del (i) del título.
     @State private var muestraTextoExplicativo = false
     @State private var textoExplicativoDecidido = false
+    /// El toque de una notificación de algo de la Bandeja deja su fila a la vista y resaltada (YAL-364).
+    @State private var filaALaVista = BandejaFilaALaVista()
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -604,10 +606,11 @@ struct InboxView: View {
         return nil
     }
 
-    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si aún no llegó, la petición espera: lo trae
-    /// la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube `dataVersion` y se vuelve a mirar. Se
-    /// reconoce también si lo creó otro teléfono de la cuenta (por su identidad en la nube). Si llegó y ya no está
-    /// pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
+    /// Tocar la notificación de un aviso del banco (2.3) deja ESE borrador a la vista en la Bandeja, resaltado, para poder
+    /// unirlo a otro antes de aprobar (YAL-364; hasta el 15-dic abría la hoja del registro suelto). Si aún no llegó, la
+    /// petición espera: lo trae la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube
+    /// `dataVersion` y se vuelve a mirar. Se reconoce también si lo creó otro teléfono de la cuenta (por su identidad en
+    /// la nube). Si llegó y ya no está pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
     private func openRequestedBankEmailDraft() {
         guard let mailDraftID = AvisoBancoApertura.shared.pendiente,
               let estado = BorradorDeAvisoBanco.estado(mailDraftID: mailDraftID, in: modelContext) else { return }
@@ -620,7 +623,7 @@ struct InboxView: View {
         case .pendiente(let id):
             AvisoBancoApertura.shared.consumir()
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
-            if let found: InboxDraft = modelContext.registeredModel(for: id) { openDraftAfterDelay(found) }
+            filaALaVista.pedir(id)
         }
     }
 
@@ -665,8 +668,8 @@ struct InboxView: View {
         AvisosGuardados24Almacen.marcarLeido(aviso.id)
         guard let destino = aviso.destino else { return }
         if let clave = Avisos24PagoAutomatico.clave(fromDeepLink: destino) {
-            Avisos24AperturaBorrador.shared.pedir(clave)
-            openRequestedAutoPaymentDraft()
+            // Desde el chip Avisos se abre el borrador: no es la notificación del sistema (YAL-364 habla de esa).
+            if let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: modelContext) { openDraftAfterDelay(draft) }
             return
         }
         guard destino != "inbox" else { return }
@@ -674,13 +677,14 @@ struct InboxView: View {
         NotificationService.routeTap(deepLink: destino, targetSessionID: nil)
     }
 
-    /// El aviso del pago automático (2.4) pide abrir ESE borrador. Si ya no está pendiente (se aprobó desde el aviso),
-    /// la petición se suelta y queda la Bandeja.
+    /// La notificación del pago automático (2.4) deja ESE borrador a la vista en Pendientes, resaltado (YAL-364; antes
+    /// abría la hoja del registro suelto). Si ya no está pendiente (se aprobó desde el aviso), la petición se suelta y
+    /// queda la Bandeja.
     private func openRequestedAutoPaymentDraft() {
         guard let clave = Avisos24AperturaBorrador.shared.pendiente else { return }
         Avisos24AperturaBorrador.shared.consumir()
         guard let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: modelContext) else { return }
-        openDraftAfterDelay(draft)
+        filaALaVista.pedir(draft.persistentModelID)
     }
 
     // MARK: - Selection Bar
@@ -964,6 +968,14 @@ struct InboxView: View {
     // MARK: - Drafts List
 
     private var draftsList: some View {
+        ScrollViewReader { proxy in
+            draftsListContent
+                .modifier(BandejaDesplazaALaFila(modelo: filaALaVista, items: listSections.flatMap(\.items),
+                                                 proxy: proxy, reduceMotion: reduceMotion))
+        }
+    }
+
+    private var draftsListContent: some View {
         List {
             if headerScrollsWithContent {
                 Section {
@@ -981,6 +993,8 @@ struct InboxView: View {
                 Section {
                     ForEach(group.items) { item in
                         listItem(item)
+                            .modifier(BandejaFilaResaltada(activa: filaALaVista.resaltada == item.id,
+                                                           reduceMotion: reduceMotion))
                     }
                 } header: {
                     Text(formattedDate(group.date))
@@ -1433,11 +1447,26 @@ struct InboxView: View {
             return
         }
 
+        // Marcado como transferencia (YAL-362): sin la cuenta de enfrente en este teléfono, o con la otra pierna también
+        // pendiente, se abre el borrador (ahí se elige o se pregunta); si no, se guarda directo como transferencia.
+        draftService.setContext(modelContext)
+        var transferCounterparty: Account?
+        if subcategory.systemRole == .transfer {
+            guard let other = draftService.transferCounterparty(of: draft), !other.isArchived,
+                  let facts = DraftService.TransferLegFacts(draft),
+                  draftService.transferPartner(for: facts, of: draft, counterparty: other) == nil else {
+                selectedDraft = draft
+                return
+            }
+            transferCounterparty = other
+        }
+
         // Posible duplicado: pregunta antes de guardar, como el borrador abierto (lote 03 de las necesarias 2.3). Una
         // lectura que falla guarda, como el borrador abierto: el aviso diría «ya existe» sin saberlo.
         if !skipDuplicateCheck {
             do {
-                if let twin = try InboxDuplicateCheck.possibleDuplicate(of: draft, in: modelContext) {
+                if let twin = try InboxDuplicateCheck.possibleDuplicate(of: draft, in: modelContext)
+                    ?? transferCounterLegTwin(of: draft, counterparty: transferCounterparty) {
                     swipeDuplicateMessage = InboxDuplicateCheck.warningMessage(naming: twin)
                     swipeDuplicateDraft = draft
                     showSwipeDuplicateAlert = true
@@ -1451,7 +1480,6 @@ struct InboxView: View {
         }
 
         // DB work OUTSIDE animation — only animate UI state changes
-        draftService.setContext(modelContext)
         do {
             let transaction = try draftService.approveDraft(
                 draft,
@@ -1463,18 +1491,9 @@ struct InboxView: View {
             // Animate only the UI transition
             dsWithAnimation(reduceMotion) {
                 swipeSuccess = InboxSwipeSuccess(
-                    data: InboxApproveSuccessData(
-                        date: draft.effectiveDate,
-                        accountName: account.name,
-                        accountColorHex: account.colorHex,
-                        note: draft.note,
-                        amount: amount,
-                        currencyCode: account.currencyCode,
-                        subcategoryName: subcategory.name,
-                        categoryName: subcategory.safeCategory.name,
-                        categoryColorHex: subcategory.safeCategory.colorHex,
-                        isExpense: amount < 0
-                    ),
+                    data: Self.swipeSuccessSummary(
+                        draft: draft, account: account, amount: amount, subcategory: subcategory,
+                        transferCounterparty: transferCounterparty),
                     transaction: transaction
                 )
             }
@@ -1486,6 +1505,56 @@ struct InboxView: View {
             if case DraftServiceError.groupExpenseTargetMissing = error {
                 draftService.retireStaleGroupExpenseDraftWithoutSheet(draft)
             }
+        }
+    }
+
+    /// La pantalla de éxito de deslizar: la de siempre o, en una transferencia (YAL-362), «Origen → Destino» sin categoría.
+    private static func swipeSuccessSummary(
+        draft: InboxDraft, account: Account, amount: Double, subcategory: Subcategory, transferCounterparty: Account?
+    ) -> InboxApproveSuccessData {
+        guard let other = transferCounterparty else {
+            return InboxApproveSuccessData(
+                date: draft.effectiveDate,
+                accountName: account.name,
+                accountColorHex: account.colorHex,
+                note: draft.note,
+                amount: amount,
+                currencyCode: account.currencyCode,
+                subcategoryName: subcategory.name,
+                categoryName: subcategory.safeCategory.name,
+                categoryColorHex: subcategory.safeCategory.colorHex,
+                isExpense: amount < 0
+            )
+        }
+        let isOutflow = BandejaATransferenciaLogic.borradorEsSalida(importe: amount)
+        let source = isOutflow ? account : other
+        let destination = isOutflow ? other : account
+        return InboxApproveSuccessData(
+            date: draft.effectiveDate,
+            accountName: "\(source.name) → \(destination.name)",
+            accountColorHex: source.colorHex,
+            note: draft.note,
+            amount: abs(amount),
+            currencyCode: account.currencyCode,
+            subcategoryName: "",
+            categoryName: "",
+            categoryColorHex: "",
+            isExpense: isOutflow,
+            isTransfer: true
+        )
+    }
+
+    /// La pata de enfrente de una transferencia que ya parece guardada en la otra cuenta. Una lectura fallida no encuentra
+    /// nada, como el resto de la comprobación al deslizar.
+    private func transferCounterLegTwin(of draft: InboxDraft, counterparty: Account?) -> TransactionItem? {
+        guard let counterparty, let facts = DraftService.TransferLegFacts(draft) else { return nil }
+        do {
+            return try draftService.transferCounterLegDuplicate(for: facts, counterparty: counterparty)
+        } catch {
+            #if DEBUG
+            print("InboxView: Error checking transfer duplicates: \(error)")
+            #endif
+            return nil
         }
     }
 

@@ -1,0 +1,6 @@
+/* Grupos: buscar dentro del grupo (lote P09, card YAL-13). */
+
+"gruposBuscar.placeholder" = "グループ内を検索";
+"gruposBuscar.clear" = "検索をクリア";
+"gruposBuscar.noResults.title" = "結果なし";
+"gruposBuscar.noResults.message" = "「%@」に一致するグループの支出はありません。";

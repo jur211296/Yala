@@ -259,7 +259,7 @@ struct InsightsTabView: View {
                         text: AIInsightCardComponents.markdownAttributed(aiHero),
                         sentiment: .neutral,
                         isProOnly: true
-                    ))
+                    ), firmaYalaIA: true)
                     // Escrito con cifras que ya no son las de ahora: se dice, con su hora y «Actualizar» (opción B de
                     // Jürgen, 2026-11-17). Con las mismas cifras no sale.
                     if let writtenAt = viewModel.aiWrittenWithOlderDataAt {

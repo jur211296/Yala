@@ -105,7 +105,7 @@ struct TransferAmountInputView: View {
                 .accessibilityHidden(true)
 
             TextField(
-                "", text: $viewModel.amountString, selection: $amountSelection,
+                "", text: $viewModel.amountString, selection: $amountSelection.onlyWhenRequested,
                 prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
             )
                 .accessibilityLabel(amountAccessibilityLabel(.source))
@@ -136,11 +136,10 @@ struct TransferAmountInputView: View {
                     }
                 }
                 .onChange(of: viewModel.amountString) { _, newValue in
-                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    // Con la coma de miles el cursor quedaba un espacio atrás: la pieza común lo recoloca en el campo.
                     guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
                     else { return }
                     viewModel.amountString = reformatted.text
-                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
@@ -169,7 +168,7 @@ struct TransferAmountInputView: View {
                 .accessibilityHidden(true)
 
             TextField(
-                "", text: $destinationAmountString, selection: $destinationSelection,
+                "", text: $destinationAmountString, selection: $destinationSelection.onlyWhenRequested,
                 prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
             )
                 .accessibilityLabel(amountAccessibilityLabel(.destination))
@@ -214,7 +213,6 @@ struct TransferAmountInputView: View {
                             newValue, selection: destinationSelection) {
                             filtered = reformatted.text
                             destinationAmountString = reformatted.text
-                            destinationSelection = reformatted.selection
                         }
 
                         let amount = AmountInputHelper.parseDecimal(filtered)

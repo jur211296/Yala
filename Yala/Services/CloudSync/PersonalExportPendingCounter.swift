@@ -49,6 +49,7 @@
 //
 
 import Foundation
+import os
 import SwiftData
 
 @MainActor
@@ -351,10 +352,38 @@ enum PersonalExportPendingCounter {
     }
 
     /// El nombre de la propiedad de un keypath de historial: `\Account.inboxDrafts` → `inboxDrafts`.
-    nonisolated static func attributeName(_ keyPath: AnyKeyPath) -> String {
-        let text = String(describing: keyPath)
-        return text.split(separator: ".").last.map(String.init) ?? text
+    nonisolated static func attributeName(_ keyPath: AnyKeyPath) -> String { attributeLabel(keyPath).name }
+
+    /// El texto de un keypath y el nombre de su propiedad, **recordados**: describir un keypath busca su símbolo recorriendo
+    /// la tabla del binario (`dladdr`), y hacerlo en cada atributo de cada cambio era casi todo el coste del recuento
+    /// (perfilado el 2026-12-16, YAL-488). Con 60.000 cambios de historial el cierre se quedaba 70 s en «Quitando tus
+    /// datos…» antes de empezar su espera de 45 s. Los atributos del esquema son unos cientos: no crece.
+    nonisolated private static func attributeLabel(_ keyPath: AnyKeyPath) -> AttributeLabel {
+        attributeLabels.withLockUnchecked { cache in
+            if let known = cache.labels[keyPath] { return known }
+            let text = String(describing: keyPath)
+            let label = AttributeLabel(text: text, name: text.split(separator: ".").last.map(String.init) ?? text)
+            cache.labels[keyPath] = label
+            cache.described += 1
+            return label
+        }
     }
+
+    nonisolated private struct AttributeLabel {
+        let text: String
+        let name: String
+    }
+
+    nonisolated private struct AttributeLabelCache {
+        var labels: [AnyKeyPath: AttributeLabel] = [:]
+        /// Cuántos keypaths se han descrito de verdad. Lo lee el test que fija que no se repite por cambio.
+        var described = 0
+    }
+
+    nonisolated private static let attributeLabels =
+        OSAllocatedUnfairLock<AttributeLabelCache>(uncheckedState: AttributeLabelCache())
+
+    nonisolated static var _testDescribedAttributeCount: Int { attributeLabels.withLockUnchecked { $0.described } }
 
     /// Abre el existencial del update para contar sus atributos (el tipo del modelo es su `associatedtype`), sin los que
     /// solo escribe la app (`appMaintainedAttributes`).
@@ -371,7 +400,7 @@ enum PersonalExportPendingCounter {
     /// Los atributos que cuentan, para el desglose de la consola.
     nonisolated fileprivate static func personUpdatedAttributeNames<U: HistoryUpdate>(_ update: U, ignoringNames: Set<String>) -> String {
         personAttributes(update.updatedAttributes.map { $0 as AnyKeyPath }, ignoringNames: ignoringNames)
-            .map { String(describing: $0) }.sorted().joined(separator: ",")
+            .map { attributeLabel($0).text }.sorted().joined(separator: ",")
     }
     #endif
 }

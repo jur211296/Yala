@@ -1,0 +1,6 @@
+/* Grupos: buscar dentro del grupo (lote P09, card YAL-13). */
+
+"gruposBuscar.placeholder" = "Search this group";
+"gruposBuscar.clear" = "Clear search";
+"gruposBuscar.noResults.title" = "No results";
+"gruposBuscar.noResults.message" = "No expense in this group matches ‘%@’.";

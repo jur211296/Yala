@@ -248,7 +248,7 @@ struct Importar24NoLoTengoSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .yalaScreenBackground(detent == .large ? .subtle : .transparent)
-        .presentationDetents([.medium, .large], selection: $detent)
+        .yalaSheetDetents([.medium, .large], selection: $detent)
     }
 }
 
@@ -291,7 +291,7 @@ struct Importar24ProblemasSheet: View {
             }
             .yalaScreenBackground(.subtle)
         }
-        .presentationDetents([.medium, .large])
+        .yalaSheetDetents([.medium, .large])
         .sheet(isPresented: $muestraFormulario) {
             SupportFormSheet()
         }

@@ -66,12 +66,19 @@ struct GroupRecordsView: View {
     var currentMemberIDForExpense: ((SplitExpense) -> String?)?
     /// Compartido · detalle de persona: el grupo de cada fila («Viaje a Cusco», «Sin grupo»), por id de gasto o de pago.
     var rowTag: ((UUID) -> GroupRecordRowTag?)?
+    /// Buscar dentro del grupo (lote P09, card YAL-13): el campo que asoma al tirar de la lista. Lo enciende el detalle
+    /// de grupo; Compartido › persona no lo enseña.
+    var offersSearch: Bool = false
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expenseToDelete: SplitExpense?
+    @State private var searchText = ""
+    @State private var isSearchRevealed = false
 
     var body: some View {
         let items = feedItems
@@ -143,12 +150,26 @@ struct GroupRecordsView: View {
         }
     }
 
+    private var showsSearchField: Bool {
+        offersSearch && BuscarEnGrupoLogic.seVe(
+            asomado: isSearchRevealed, hayTexto: !searchText.isEmpty, voiceOver: voiceOver)
+    }
+
     @ViewBuilder
     private var recordsScroll: some View {
         let days = groupedByDate
         ScrollView {
             // Separación de filas y cabecera de día de Registros (lienzo «Una sola Yala»): antes, el doble de aire.
             LazyVStack(spacing: DS.Spacing.sm, pinnedViews: .sectionHeaders) {
+                // Buscar en el grupo (P09): asoma al tirar, arriba de todo, como el de Registros.
+                if showsSearchField {
+                    BuscarEnGrupoCampo(texto: $searchText) {
+                        searchText = ""
+                        isSearchRevealed = false
+                    }
+                    .padding(.bottom, DS.Spacing.sm)
+                    .transition(.opacity)
+                }
                 // La cifra grande del grupo (3A), la misma que en Saldos: primer elemento del scroll, se va con
                 // los registros (no fija). Tocarla lleva a Saldos.
                 if let header {
@@ -184,6 +205,9 @@ struct GroupRecordsView: View {
                     budgetCard(budgetProgress)
                         .padding(.bottom, DS.Spacing.sm)
                         .transaction { $0.animation = nil }
+                }
+                if days.isEmpty && !searchText.isEmpty {
+                    BuscarEnGrupoSinResultados(texto: searchText.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
                 ForEach(days, id: \.key) { day, dayItems in
                     Section {
@@ -245,6 +269,8 @@ struct GroupRecordsView: View {
             .readableColumn()
         }
         .scrollViewGlassEdges()
+        .asomaBuscarEnGrupoAlTirar(activo: offersSearch, asomado: $isSearchRevealed)
+        .dsAnimation(DS.Animation.appear, value: showsSearchField, reduceMotion: reduceMotion)
         .refreshable { await onRefresh?() }
         .confirmationDialog(
             L10n.Groups.Expense.deleteTitle(expenseToDelete?.expenseDescription ?? ""),
@@ -542,9 +568,40 @@ struct GroupRecordsView: View {
         GroupFeedItem.feedItems(expenses: expenses, settlements: settlements)
     }
 
+    /// Lo que la búsqueda deja ver: sin texto, todo el feed. Sin red: busca en lo que ya está cargado.
+    private var searchedFeedItems: [GroupFeedItem] {
+        guard offersSearch else { return feedItems }
+        return BuscarEnGrupoLogic.filtrar(feedItems, texto: searchText) { searchFields(for: $0) }
+    }
+
+    /// Los textos de una fila que entran en la búsqueda, los mismos que la fila enseña.
+    private func searchFields(for item: GroupFeedItem) -> BuscarEnGrupoLogic.Campos {
+        switch item {
+        case .expense(let expense):
+            if expense.isOpeningBalance {
+                let debtorID = shares.first { $0.expenseID == expense.id }?.memberID
+                return BuscarEnGrupoLogic.Campos(
+                    descripcion: L10n.Groups.OpeningBalance.entryDescription,
+                    nombres: [memberNameLookup[expense.paidByMemberID], debtorID.flatMap { memberNameLookup[$0] }]
+                        .compactMap { $0 },
+                    importe: expense.amount)
+            }
+            return BuscarEnGrupoLogic.Campos(
+                descripcion: expense.expenseDescription,
+                nombres: [memberNameLookup[expense.paidByMemberID]].compactMap { $0 },
+                importe: expense.amount)
+        case .settlement(let settlement):
+            return BuscarEnGrupoLogic.Campos(
+                descripcion: settlement.isLoan ? PrestamosTexto.chip : L10n.Groups.Settlement.entryDescription,
+                nombres: [memberNameLookup[settlement.fromMemberID], memberNameLookup[settlement.toMemberID]]
+                    .compactMap { $0 },
+                importe: settlement.amount)
+        }
+    }
+
     private var groupedByDate: [(key: Date, value: [GroupFeedItem])] {
         let calendar = Calendar.current
-        let grouped = Dictionary(grouping: feedItems) { item in
+        let grouped = Dictionary(grouping: searchedFeedItems) { item in
             calendar.startOfDay(for: item.date)
         }
 

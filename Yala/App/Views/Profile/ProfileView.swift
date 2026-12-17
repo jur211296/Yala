@@ -41,7 +41,11 @@ struct ProfileView: View {
     @State private var navigationPath = NavigationPath()
     /// Ventana ancha: la pila de la columna de detalle. El ajuste abierto se empuja sobre «Elige un ajuste», así que
     /// su «Atrás» vuelve ahí y lo que el ajuste empuje dentro (el «+» de Categorías) tiene una pila de verdad.
-    @State private var detailPath: [ProfileDestination] = []
+    /// `NavigationPath`, como la de la compacta, y no `[ProfileDestination]`: una pila de un solo tipo no admite lo que un
+    /// ajuste empuja con otro valor, y en iPad los tutoriales (`Tutorial24`) no se abrían (card YAL-482).
+    @State private var detailPath = NavigationPath()
+    /// El ajuste en la raíz de esa pila: `NavigationPath` no deja leerlo. Se lee con `openDetailDestination`.
+    @State private var detailRoot: ProfileDestination?
     /// Size class de la hoja: decide si Ajustes es la pila de siempre (compacta) o lista y ajuste a la vez.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var activeSheet: ProfileSheet?
@@ -829,7 +833,7 @@ struct ProfileView: View {
         switch TutorialDoItNowLogic.target(for: tutorial) {
         case .settings(let destination):
             if isWide {
-                detailPath = [destination]
+                openInDetailColumn(destination)
             } else {
                 var path = NavigationPath()
                 path.append(destination)
@@ -874,9 +878,9 @@ struct ProfileView: View {
         @ViewBuilder label: () -> Label
     ) -> AnyView {
         if horizontalSizeClass == .regular {
-            let isOpen = detailPath.first == destination
+            let isOpen = openDetailDestination == destination
             return AnyView(
-                Button { detailPath = [destination] } label: {
+                Button { openInDetailColumn(destination) } label: {
                     label()
                         .selectedOptionFill(isOpen, radius: DS.Radius.md)
                 }
@@ -889,7 +893,20 @@ struct ProfileView: View {
 
     /// ¿Es el ajuste abierto directamente desde la lista, con la lista al lado?
     private func isRootOfDetailColumn(_ destination: ProfileDestination) -> Bool {
-        horizontalSizeClass == .regular && detailPath.count == 1 && detailPath.first == destination
+        horizontalSizeClass == .regular && detailPath.count == 1 && openDetailDestination == destination
+    }
+
+    /// Pone un ajuste en la columna de detalle, en el sitio del que hubiera.
+    private func openInDetailColumn(_ destination: ProfileDestination) {
+        var path = NavigationPath()
+        path.append(destination)
+        detailPath = path
+        detailRoot = destination
+    }
+
+    /// El ajuste abierto desde la lista, o `nil` con «Elige un ajuste» («Atrás» vacía la pila sin tocar `detailRoot`).
+    private var openDetailDestination: ProfileDestination? {
+        detailPath.isEmpty ? nil : detailRoot
     }
 
     /// La lista de Ajustes: la columna de lista del split en ancha, la raíz de la pila en compacta.
@@ -1001,7 +1018,7 @@ struct ProfileView: View {
                 // Auto-navigate to destination passed by caller (e.g. sync settings sheet).
                 if let dest = initialDestination {
                     navigationPath.append(dest)
-                    detailPath = [dest]
+                    openInDetailColumn(dest)
                 }
             }
             // .routerConsumer(.profile) removed in F7 — was dead code (drained
@@ -2038,7 +2055,7 @@ struct ProfileView: View {
             Spacer()
         }
         .interactiveDismissDisabled()
-        .presentationDetents([.medium])
+        .yalaSheetDetents([.medium])
     }
     #endif
 

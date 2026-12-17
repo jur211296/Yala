@@ -91,6 +91,13 @@ struct BudgetsListView: View {
                         .padding(.horizontal, DS.Spacing.lg)
                     }
 
+                    // Mascota Yala IA, punto 16: un presupuesto cerca o pasado, una vez por período, arriba de la lista.
+                    MascotaPresupuestoAvisoHueco(
+                        summaries: viewModel.groupedBudgets.flatMap(\.budgets),
+                        intervalo: { viewModel.getBudgetDateInterval(budget: $0) },
+                        paginaVisible: isRootPageShown,
+                        onAjustar: ajustarDesdeLaMascota)
+
                     // Presupuestos y avisos con IA 2.4, lote 3: ajustes y presupuestos nuevos que propone la IA.
                     PresupuestosParaTiEntrada(onTap: { showParaTi = true }, onSembrado: refreshData)
 
@@ -365,6 +372,13 @@ struct BudgetsListView: View {
     }
 
     /// El asistente de cero, en el tipo de la pestaña que se miraba (UX 2.2 · L9-3).
+    /// «Ajustar» de la tarjeta de Yala IA (punto 16): el editor de ese presupuesto.
+    private func ajustarDesdeLaMascota(_ id: UUID) {
+        guard let budget = viewModel.allBudgets.first(where: { $0.id == id && !$0.isDeleted }) else { return }
+        viewModel.editingBudget = budget
+        viewModel.showBudgetEditor = true
+    }
+
     private func openNewBudget() {
         newBudgetWizard.empezar(periodo: viewModel.selectedPeriodType)
         viewModel.editingBudget = nil

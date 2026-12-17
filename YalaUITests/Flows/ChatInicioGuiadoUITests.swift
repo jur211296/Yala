@@ -39,6 +39,13 @@ final class ChatInicioGuiadoUITests: XCTestCase {
         add(attachment)
     }
 
+    /// `a` se lee antes que `b`: en una línea de más arriba, o en la misma y a su izquierda.
+    private func readsBefore(_ a: XCUIElement, _ b: XCUIElement) -> Bool {
+        let fa = a.frame, fb = b.frame
+        if fa.maxY <= fb.minY { return true }
+        return abs(fa.midY - fb.midY) < fa.height / 2 && fa.maxX <= fb.minX
+    }
+
     /// Los tres botones se van al tocar uno, y entra el mensaje de la persona.
     private func assertStartButtonsGone(_ app: XCUIApplication, said message: String) {
         XCTAssertTrue(app.buttons["chat_start_ask"].waitForNonExistence(timeout: 5), "Los botones del inicio siguen ahí.")
@@ -55,8 +62,9 @@ final class ChatInicioGuiadoUITests: XCTestCase {
         let ask = app.buttons["chat_start_ask"]
         let create = app.buttons["chat_start_create"]
         XCTAssertTrue(ask.exists && create.exists, "Faltan botones del inicio.")
-        XCTAssertLessThan(log.frame.maxY, ask.frame.minY, "Rosa, índigo y turquesa, en ese orden.")
-        XCTAssertLessThan(ask.frame.maxY, create.frame.minY)
+        // Desde la mascota (punto 9, opción A) son píldoras que fluyen en líneas: el orden es el de lectura.
+        XCTAssertTrue(readsBefore(log, ask), "Apunta, pregunta y crea, en ese orden.")
+        XCTAssertTrue(readsBefore(ask, create))
         XCTAssertFalse(app.buttons.matching(identifier: "chat_suggestion").firstMatch.exists,
                        "Sin listas debajo de los botones.")
         XCTAssertFalse(app.buttons["chat_create_budget"].exists, "Sin atajos de crear en el inicio.")

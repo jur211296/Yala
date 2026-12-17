@@ -1,0 +1,11 @@
+/* Pregunta de «Volver a tu iCloud» en una cuenta migrada (YAL-26). */
+"vueltaCuentaMigrada.title" = "別のデバイスがあなたのiCloudに書き込みました";
+"vueltaCuentaMigrada.body" = "同じApple IDの別のデバイスが、クラウドに移行した後であなたのiCloudに書き込みました：%@。このiPhoneにはありません。";
+"vueltaCuentaMigrada.bodyNoCount" = "同じApple IDの別のデバイスが、クラウドに移行した後であなたのiCloudにYalaのデータを書き込みました。このiPhoneにはありません。";
+"vueltaCuentaMigrada.reaskNote" = "戻ることを選んだときにはありませんでした。戻る処理はあなたの判断を待っています。";
+"vueltaCuentaMigrada.discardDetail" = "iCloudと別のデバイスからも削除します。コピーは残りません。";
+"vueltaCuentaMigrada.confirmDiscard" = "別のデバイスが書き込んだものをiCloudから削除します：%@。コピーは残らず、復元できません。";
+"vueltaCuentaMigrada.confirmDiscardNoCount" = "別のデバイスが書き込んだものをiCloudから削除します。コピーは残らず、復元できません。";
+"vueltaCuentaMigrada.reaskConfirmTitle" = "iCloudへの切り替えを続けますか？";
+"vueltaCuentaMigrada.reaskMergeButton" = "追加して続ける";
+"vueltaCuentaMigrada.reaskDiscardButton" = "削除して続ける";

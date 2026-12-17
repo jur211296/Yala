@@ -443,7 +443,7 @@ struct ScheduledPaymentEditorView: View {
                                 .font(DS.Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        TextField("0.00", text: $amount, selection: $amountSelection)
+                        TextField("0.00", text: $amount, selection: $amountSelection.onlyWhenRequested)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(.system(size: scaledAmountSize, weight: .bold))
@@ -465,7 +465,6 @@ struct ScheduledPaymentEditorView: View {
                                 guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                                     newValue, selection: amountSelection) else { return }
                                 amount = reformatted.text
-                                if isAmountFieldFocused { amountSelection = reformatted.selection }
                             }
                         missingBadge(amount.isEmpty || AmountInputHelper.parseDecimal(amount) <= 0)
                     }

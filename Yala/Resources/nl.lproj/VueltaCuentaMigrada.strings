@@ -1,0 +1,11 @@
+/* Pregunta de «Volver a tu iCloud» en una cuenta migrada (YAL-26). */
+"vueltaCuentaMigrada.title" = "Een ander apparaat heeft in je iCloud geschreven";
+"vueltaCuentaMigrada.body" = "Een ander apparaat met je Apple ID heeft na je overstap naar de cloud in je iCloud geschreven: %@. Deze iPhone heeft het niet.";
+"vueltaCuentaMigrada.bodyNoCount" = "Een ander apparaat met je Apple ID heeft na je overstap naar de cloud Yala-gegevens in je iCloud geschreven. Deze iPhone heeft ze niet.";
+"vueltaCuentaMigrada.reaskNote" = "Het was er nog niet toen je koos om terug te gaan. Je terugkeer wacht op je beslissing.";
+"vueltaCuentaMigrada.discardDetail" = "Verwijdert ze uit je iCloud en ook van het andere apparaat. Er blijft geen kopie over.";
+"vueltaCuentaMigrada.confirmDiscard" = "Wat het andere apparaat schreef, wordt uit je iCloud verwijderd: %@. Er blijft geen kopie over en we kunnen het niet herstellen.";
+"vueltaCuentaMigrada.confirmDiscardNoCount" = "Wat het andere apparaat schreef, wordt uit je iCloud verwijderd. Er blijft geen kopie over en we kunnen het niet herstellen.";
+"vueltaCuentaMigrada.reaskConfirmTitle" = "Doorgaan met terug naar je iCloud?";
+"vueltaCuentaMigrada.reaskMergeButton" = "Toevoegen en doorgaan";
+"vueltaCuentaMigrada.reaskDiscardButton" = "Verwijderen en doorgaan";

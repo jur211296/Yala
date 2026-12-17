@@ -1551,11 +1551,17 @@ struct ContentView: View {
             // A quien ya usó la prueba no se le enseña la oferta (UX 2.2 · L17-5). Se re-mide aquí, al drenar: es lo
             // último que se sabe. Sin precios no se sabe, y la oferta se queda armada para el arranque siguiente.
             let store = StoreKitManager.shared
-            switch ProPlanStatusLogic.trialOfferDecision(
+            let decision = ProPlanStatusLogic.trialOfferDecision(
                 eligibilityKnown: store.isIntroOfferEligibilityKnown,
-                isEligible: store.offeredTrialDays != nil
-            ) {
+                isEligible: store.offeredTrialDays != nil,
+                isReturning: store.currentProHistory == .returning
+            )
+            switch decision {
             case .present:
+                showProTrialOffer = true
+            case .presentComeBack:
+                // Lote P15: quien ya estuvo en Pro ve la invitación a volver en vez del silencio (la hoja de siempre,
+                // que dice «Vuelve a Yala Pro» y «Volver a Pro» por sí sola).
                 showProTrialOffer = true
             case .dropForever:
                 // Corte silencioso 4 del ticket `oferta-de-un-mes-se-cae-en-silencio`: Apple dice que no tiene derecho.
@@ -1577,6 +1583,8 @@ struct ContentView: View {
             // Y23-18: qué oferta se pidió se consume aquí, con la presentación o con la que ya no saldrá.
             trialOfferIsSetupCompletion = SetupCompleteTrialOfferLogic.takePendingOffer()
             trialOfferTriedMethods = SetupCompleteTrialOfferLogic.takeTriedMethods()
+            // La oferta del final de Primeros pasos vende el mes gratis; la invitación a volver va en la de siempre (P15).
+            if decision == .presentComeBack { trialOfferIsSetupCompletion = false }
         case .presentWhatsNew(let features, let version):
             whatsNewData = (features: features, version: version)
             showWhatsNew = true
@@ -4799,6 +4807,13 @@ struct MainTabView: View {
             reduceToGroupsOnly: reduceToGroupsOnly)
     }
 
+    /// La forma que la barra ya tiene puesta: va un instante por detrás de `layout` al estrechar la ventana.
+    @State private var settledLayout: RootTabLayoutLogic.Layout?
+
+    private var mountsMoreTab: Bool {
+        RootTabLayoutLogic.mountsMoreTab(layout: layout, settled: settledLayout)
+    }
+
     /// Las páginas que se VEN: todas en la barra lateral; las de siempre (más la seleccionada) en la barra de
     /// pestañas. Incluye siempre la seleccionada: una pestaña oculta y seleccionada tumba la app (medido, ver
     /// `RootTabLayoutLogic`).
@@ -4831,7 +4846,7 @@ struct MainTabView: View {
         RootTabLayoutLogic.displayedTab(
             selected: navigation.selectedMainTab,
             mounted: mountedTabs,
-            showsMore: RootTabLayoutLogic.showsMoreTab(layout: layout),
+            showsMore: mountsMoreTab,
             showsSearch: showsSearchTab)
     }
 
@@ -4891,7 +4906,8 @@ struct MainTabView: View {
                 }
 
                 // Más solo en la barra de pestañas: en la lateral ya está todo a la vista.
-                if RootTabLayoutLogic.showsMoreTab(layout: layout) {
+                // Al estrechar la ventana entra un instante después que las demás (`mountsMoreTab`, card YAL-484).
+                if mountsMoreTab {
                     Tab(L10n.Tab.more, systemImage: "ellipsis", value: .more) {
                         MoreView()
                             .environment(\.isRootPageShown, displayedTab == .more)
@@ -4975,6 +4991,16 @@ struct MainTabView: View {
             // revision — mismo racional que el gate del ChatSheet en PanelShell).
             .onChange(of: navigation.shellModalBlocker) { _, newBlocker in
                 if newBlocker == nil { drainMainTabIntents() }
+            }
+            .task(id: layout) {
+                if layout == .tabBar, settledLayout == .sidebar {
+                    do {
+                        try await Task.sleep(for: RootTabLayoutLogic.moreTabMountDelay)
+                    } catch {
+                        return  // La ventana volvió a cambiar de forma.
+                    }
+                }
+                settledLayout = layout
             }
             // Más no existe en la barra lateral: si la ventana se ensancha con Más elegida, se vuelve al
             // Panel en vez de dejar la selección en una pestaña oculta.

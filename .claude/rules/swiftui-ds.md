@@ -619,15 +619,18 @@ paths:
   escrito. ⇒ el gris de «sin monto» va en el `prompt` (`Text(verbatim: "0.00").foregroundStyle(.tertiary)`) y el texto
   lleva su color fijo, como Nuevo registro.
 
-- **Un `TextField` de SwiftUI que se reformatea mientras se escribe (miles, máscara) pierde la tecla que llega durante el
-  reformateo, y desde SwiftUI no hay arreglo (medido el 2026-11-29, iOS 27.2, monto de Nuevo registro).** El `onChange`
-  reescribe el texto y SwiftUI lo empuja al campo una vuelta después (14 ms medidos); una tecla que cae en ese hueco no
-  llega al binding: dos ⌫ seguidos sobre «1,049,500» dejaban «104,950» 1 de cada 3 ráfagas en el 17 Pro (en el SE,
-  20/20 bien). Dos salidas probadas que NO sirven: reformatear en el setter del binding (el campo no recibe el texto
-  transformado y se queda con el crudo: «1049500» acababa en «049») y no fijar el cursor cuando queda al final (el campo
-  conserva la posición vieja y los dígitos caen en medio: «1,045,009»). ⇒ el arreglo de raíz es un `UITextField` con el
-  formato en `textField(_:shouldChangeCharactersIn:replacementString:)`, que formatea en el mismo toque. Repro y sus
-  medidas: ticket `2026-11-29-repintado-se-estadisticas-y-moneda-bandeja` (punto 2).
+- **Un `TextField` de SwiftUI que se reformatea mientras se escribe perdía teclas con la app trabada, por dos vías (medido con
+  la pila el 2026-12-16, iOS 27.2, card YAL-483; corrige la nota del 29-nov, que decía que desde SwiftUI no había arreglo).**
+  Escribir el texto o la selección de un `UITextField` avisa a su `inputDelegate`, y el teclado ejecuta ahí mismo las teclas
+  en cola (`prepareForSelectionChange` → `waitUntilAllTasksAreFinished`). (1) **El texto:** al poner la coma, las teclas
+  entraban dentro del setter y el texto viejo caía encima. Lo cierra `AmountInputHelper.reformatKeepingCaret`: vacía la cola
+  con ese mismo aviso (API pública), lee el texto vivo del campo y lo escribe él (`AmountLiveField`). Lo heredan todos sus
+  llamadores. (2) **La selección:** con `selection: $cursor` a secas, SwiftUI la reescribe en cada repintado, también sin
+  reformateo, y descarta la tecla que entra a mitad. ⇒ **un campo de monto pasa `selection: $cursor.onlyWhenRequested` y no
+  vuelve a guardar `reformatted.selection`.** Lo hacen Nuevo registro, los dos importes de transferencia y las veinte pantallas
+  con monto (YAL-517 y YAL-522, 16-dic); un campo nuevo, igual, y se suma a `SeleccionDelMontoSoloPedidaTests`. Una selección
+  por fila (el reparto de grupos) pasa su binding también por `.onlyWhenRequested`. Siguen sin servir: reformatear en el setter del binding y no
+  recolocar el cursor cuando queda al final. Tests: `YalaTests/BugsMontoEiPad/`.
 
 - **`.fixedSize()` en un control ensancha la columna ENTERA cuando el control no cabe (medido 2026-09-28).** La píldora del período (`PeriodSelectorLabel`) con ancho fijo mide más que un iPhone SE a AX5, y su `VStack` padre crece con ella: el Panel y Registros perdían los márgenes y todo el contenido se cortaba contra los dos bordes, no solo la píldora. ⇒ **a tamaños de accesibilidad, `.fixedSize(horizontal: false, vertical: true)`**, para que el texto pase a dos líneas. El síntoma engaña: parece un problema de cada fila, y es de una sola pieza de arriba.
 
@@ -973,7 +976,7 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   - `.subtle` — `theme.background` plano. CUALQUIER sheet desde el bottom (sin detents o `[.large]`); TODO el stack del sheet de Profile (los ~20 Settings + sub-navegación); y success/celebración.
   - `.transparent` — sin fondo (DESNUDO, muestra el fondo de sistema del sheet — decisión owner, NO glassSheet). Sheets con detent PARCIAL fijo (`.medium`/`.height`/`.fraction`) que NO pasan por `.yalaSheetDetents`.
   - `.partialSheet` — sheets cuyo detent sale de `.yalaSheetDetents(_:)`: `.transparent` en ventana compacta, `.subtle` cuando la ventana lo fuerza a `.large`. Dual-detent `[.medium,.large]` con `selection: $selectedDetent` → `isLargeDetent ? .subtle : .transparent`.
-- **El tamaño de una hoja lo decide la VENTANA, no el aparato (2026-09-28).** Una hoja con detent parcial que en ventana ancha deba ser grande usa `.yalaSheetDetents(_:)` (o `(_:selection:)`) en vez de `.presentationDetents`: en ventana de ancho regular (iPad a pantalla completa, iPhone Duo abierto) o en Mac fuerza `.large`; en compacta (iPhone, iPad en ventana estrecha o Split View) deja los detents. Las 19 del ticket `partial-sheets-that-never-adapted-to-the-window` ya pasan por él (8 en 2.3, 10 en el lote L27 del 15-dic-2026; la hoja DEBUG de semillas de Ajustes se queda); otras nueve hojas parciales llegadas después siguen con `.presentationDetents` a secas (Integraciones, «Cómo pedir», Préstamos, Importar, Primeros pasos…) y salen iguales en todas partes. **Con `selection:`, el modificador pone la selección en `.large` cuando la ventana la fuerza**, así que un fondo `isLargeDetent ? .subtle : .transparent` sigue al tamaño real sin `|| usesLargeSheets`. Una vista que necesite el booleano lee `@Environment(\.usesLargeSheets)`. **Nunca** `UIDevice.current.userInterfaceIdiom` para layout, y **nunca** el `horizontalSizeClass` leído dentro de la hoja: ahí lo fija la presentación y no tiene por qué ser el de la ventana que la presenta. Por eso `\.usesLargeSheets` se calcula UNA vez, en la raíz (`YalaApp.rootView` → `.sizesSheetsByWindow()`), y los valores propios del entorno sí llegan intactos a las hojas. Una escena nueva sin ese modificador deja todas sus hojas con los detents de iPhone. Test: `YalaTests/AdaptiveSheetSizingTests.swift`.
+- **El tamaño de una hoja lo decide la VENTANA, no el aparato (2026-09-28).** Una hoja con detent parcial que en ventana ancha deba ser grande usa `.yalaSheetDetents(_:)` (o `(_:selection:)`) en vez de `.presentationDetents`: en ventana de ancho regular (iPad a pantalla completa, iPhone Duo abierto) o en Mac fuerza `.large`; en compacta (iPhone, iPad en ventana estrecha o Split View) deja los detents. Desde el 16-dic-2026 todas las hojas parciales de `Yala/App` deciden por la ventana, el «+» y la DEBUG de semillas incluidos; las dos fichas de registro (`TransactionDetailSheet`, `GroupOpeningBalanceDetailSheet`) lo hacen leyendo `usesLargeSheets` a mano. `.presentationDetents([.large])` a secas sigue valiendo: ya es grande en todas partes. **Con `selection:`, el modificador pone la selección en `.large` cuando la ventana la fuerza**, así que un fondo `isLargeDetent ? .subtle : .transparent` sigue al tamaño real sin `|| usesLargeSheets`. Una vista que necesite el booleano lee `@Environment(\.usesLargeSheets)`. **Nunca** `UIDevice.current.userInterfaceIdiom` para layout, y **nunca** el `horizontalSizeClass` leído dentro de la hoja: ahí lo fija la presentación y no tiene por qué ser el de la ventana que la presenta. Por eso `\.usesLargeSheets` se calcula UNA vez, en la raíz (`YalaApp.rootView` → `.sizesSheetsByWindow()`), y los valores propios del entorno sí llegan intactos a las hojas. Una escena nueva sin ese modificador deja todas sus hojas con los detents de iPhone. Test: `YalaTests/AdaptiveSheetSizingTests.swift`.
 - Param `ignoredEdges: Edge.Set?`: si `nil`, default `.all`. Para vistas con `safeAreaInset` pasar edges específicos (`[.top]`, `[.bottom]`).
 - OUT: WelcomeFlow/onboarding (`DS.Gradients.heroIndigoBlack` especializado), InboxAlertModal (custom modal Color.black backdrop), popovers (iOS nativo).
 - **Ninguna hoja con fondo gris: el patrón es el de «Configurar panel» (Jürgen, 2026-10-30, card g1uw).** A media
@@ -1153,6 +1156,11 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   en el iPad Pro 13 unas veces ocupa la pantalla con lista y ajuste lado a lado y otras mide 810 pt y la lista flota
   sobre el ajuste; un `PresentationSizing` propio que pide `.infinity` no pasa de 810 (ticket
   `ipad-settings-sheet-size-depends-on-where-it-opens`).
+- **Más se monta 50 ms después de que la barra se arme al estrechar (`RootTabLayoutLogic.mountsMoreTab`, 2026-12-16, card
+  YAL-484).** Si entra en el mismo paso, UIKit recicla el botón de Buscar y VoiceOver sigue leyendo «Buscar» en «Más»;
+  `.accessibilityLabel` en las pestañas solo lo tapaba la primera vez. No lo devuelvas a `showsMoreTab` a secas.
+- **La pila del detalle de Ajustes es `NavigationPath`, no `[ProfileDestination]`** (card YAL-482): una pila de un solo tipo
+  ignora lo que un ajuste empuje con otro valor, y en iPad los tutoriales no se abrían. SwiftUI solo lo dice en el log.
 - **Estrechar y ensanchar la ventana se prueba en XCUITest** (`XCUIApplication+Window`): con los marcos de SpringBoard
   (`card:<bundle>`, `window-controls:<bundle>`), que van en coordenadas de pantalla; `app.frame` es local a la ventana.
   Necesita «Apps en ventanas» en el iPad; sin eso el caso se salta diciéndolo.

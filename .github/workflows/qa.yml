@@ -184,6 +184,10 @@ jobs:
         run: bash qa/scripts/ci-ui-veredicto-test.sh
       - name: Fechas desde la caché (ci-fechas-desde-cache-test.sh)
         run: bash qa/scripts/ci-fechas-desde-cache-test.sh
+      # El envoltorio que deja vacío el módulo de `YalaTests` en el job `build`. Si tocara otra cosa, las
+      # pruebas podrían desaparecer del binario con el build en verde.
+      - name: Módulo vacío de YalaTests (ci-swift-frontend-test.sh)
+        run: bash qa/scripts/ci-swift-frontend-test.sh
       # La línea `Verificado:` que el hook `prepare-commit-msg` añade a cada commit a partir del
       # sello del `/gate` (2026-11-17, P3). Añade y no bloquea, así que si se rompe no da error:
       # los commits dejarían de decir cómo se probaron sin que nadie lo notara.
@@ -790,6 +794,11 @@ jobs:
             echo "prefijo=ddp-v2-$xcode-"
             echo "paquetes=ddp-v2-$xcode-$PAQUETES-"
             echo "clave=ddp-v2-$xcode-$PAQUETES-$GITHUB_SHA"
+            # El primer padre es la base exacta (el commit de merge del PR, o la punta anterior en un push).
+            # Va antes que «la más reciente» (2026-12-16): tras horas de cola la más reciente puede traer
+            # ficheros que este árbol aún no tiene, y con un fichero de menos el compilador de Swift apaga
+            # lo incremental y recompila el target entero (medido en el runner: 25,9 min sin ningún cambio).
+            echo "base=ddp-v2-$xcode-$PAQUETES-$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)"
           } >> "$GITHUB_OUTPUT"
       - name: Restaurar la caché de compilación
         id: cache
@@ -802,6 +811,7 @@ jobs:
             !.ddp/Logs
           key: ${{ steps.clave.outputs.clave }}
           restore-keys: |
+            ${{ steps.clave.outputs.base }}
             ${{ steps.clave.outputs.paquetes }}
             ${{ steps.clave.outputs.prefijo }}
       # FECHAS DESDE LA CACHÉ (2026-11-25, encargo «UI nocturna y CI»). `actions/checkout` deja todos
@@ -812,10 +822,14 @@ jobs:
       # revés: el build compara «más nuevo que», y un fichero cambiado con fecha vieja salía sin
       # recompilar (medido; ver la cabecera del script). Va en TODOS los runs del job, también en los
       # que guardan la caché. Si no puede comparar, todo con la fecha de ahora: build completo.
+      #
+      # CON REGISTRO DESDE EL 2026-12-16 (lote L25): lo que no cambió conserva la fecha con la que se
+      # compiló en la caché, no 1980. Volver a 1980 lo que cambió en el push anterior hacía emitir otra vez
+      # los dos módulos: ~11 min de build sin un solo fichero de Swift tocado. Vive en `.ddp`.
       - name: Fechas de los ficheros desde la caché
         env:
           CLAVE: ${{ steps.cache.outputs.cache-matched-key }}
-        run: python3 qa/scripts/ci-fechas-desde-cache.py --clave "$CLAVE" Secrets.xcconfig
+        run: python3 qa/scripts/ci-fechas-desde-cache.py --clave "$CLAVE" --registro .ddp/fechas-fuentes.json Secrets.xcconfig
       # Tope de 25, el mismo que tenía el paso cuando corría en primer plano.
       - name: Simulador del runner
         id: sim
@@ -832,11 +846,16 @@ jobs:
         # caché de compilación encendida, cambiar UNA línea dentro de una función recompilaba casi todo
         # (~220-240 s, como el build entero), dieran igual las fechas de los ficheros; apagada y con las
         # fechas del paso «Fechas de los ficheros desde la caché», ~1 min. Solo ganaba con el contenido
-        # idéntico al de la caché, que en un PR no pasa. Límite medido: un PR que cambia declaraciones
-        # del módulo de la app (tipos o pruebas nuevas) recompila YalaTests entero igual (518 s, como
-        # un build completo); el recorte es para los cambios internos. Ver «CACHÉ DE COMPILACIÓN» y
+        # idéntico al de la caché, que en un PR no pasa. Límite medido: un PR que añade un tipo, una
+        # extensión o un fichero a la app recompila YalaTests entero igual. Ver «CACHÉ DE COMPILACIÓN» y
         # «FECHAS DESDE LA CACHÉ».
+        # EL MÓDULO DE `YalaTests` SALE VACÍO (2026-12-16, lote L25). Emitirlo eran 6,1 min del runner en
+        # cualquier PR que tocara una prueba, y nadie lo importa. El envoltorio solo cambia ese paso; los objetos
+        # (y con ellos cada prueba) se compilan igual. Si un Xcode nuevo lo rompiera, basta quitar el `export`.
+        # Medido y explicado en `docs/ci/compilacion-de-las-pruebas.md`.
         run: |
+          SWIFT_DRIVER_SWIFT_FRONTEND_EXEC=$(bash qa/scripts/ci-swift-frontend.sh --espejo "$RUNNER_TEMP/toolchain-espejo")
+          export SWIFT_DRIVER_SWIFT_FRONTEND_EXEC
           xcodebuild build-for-testing \
             -scheme "Yala Dev" \
             -project Yala.xcodeproj \

@@ -20,3 +20,10 @@ fallo de la app que una persona ve cuando Yala se traba.
 
 Y antes de creer una tasa de fallo del CI, mira en qué paso cae: `PanelHealthCompactUITests` es la prueba con la que
 `qa.yml` calienta el simulador en cada tanda, y sus 16 rojos de siete corridas eran de ese calentamiento.
+
+**Lo que no funcionó (Mini, 16-dic, YAL-517 parte 1):** tras varias tandas de STOP/CONT, la entrada del simulador muere:
+`axe tap` responde «completed» pero ni el foco ni las teclas llegan, y el árbol de accesibilidad queda viejo; el hilo
+principal de la app está en reposo (`sample`), así que no es la app. `simctl shutdown`/`boot` lo devolvió dos veces y una
+no (en el formulario de cuenta); tras `simctl erase` + reinstalar, la Bandeja y la calculadora midieron bien (la cuenta
+no se volvió a probar). Presupuesta un reinicio cada 2-3 pantallas medidas, y
+verifica el foco tecleando ⌫ y un dígito: un «1» solo no entra en un campo con dos decimales.

@@ -47,14 +47,18 @@ struct BandejaInfoTitulo: View {
 
 /// «Bandeja de Entrada» y su (i): la primera fila del encabezado de la Bandeja, con la letra del título grande.
 struct BandejaTituloConInfo: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(alignment: .center, spacing: DS.Spacing.xs) {
             Text(L10n.Inbox.title)
                 .font(DS.Typography.largeTitle)
                 .fontWeight(.bold)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                // Una línea: con dos permitidas y el encogido, en el iPhone SE unas veces partía y otras no. A tamaños de
+                // accesibilidad sí parte, que encogerlo tanto no se lee.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.8 : 0.7)
                 .accessibilityAddTraits(.isHeader)
             BandejaInfoTitulo()
             Spacer(minLength: DS.Spacing.none)

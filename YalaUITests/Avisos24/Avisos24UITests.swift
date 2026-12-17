@@ -247,16 +247,18 @@ final class Avisos24UITests: XCTestCase {
 
     // MARK: - Toque del aviso del pago automático
 
-    /// Tocar el aviso «Netflix · S/ 44.90 listo para aprobar» abre ESE borrador en la Bandeja.
-    func test_toqueDelPagoAutomatico_abreSuBorrador() {
+    /// Tocar el aviso «Netflix · S/ 44.90 listo para aprobar» deja ESE borrador a la vista en la Bandeja, resaltado y
+    /// sin abrirlo (YAL-364, 15-dic; antes abría la hoja del registro suelto).
+    func test_toqueDelPagoAutomatico_resaltaSuBorrador() {
         let clave = String((820_000_000.0 as Double).bitPattern, radix: 16)
         let app = lanzar([
             "-uitest-avisos24", "pagoAutomatico",
             "-uitest-inbox-notification-tap", "cold",
             "-uitest-notification-tap-link", "inbox/draft/\(clave)",
         ])
-        let note = app.textFields["draft_editor_note"]
-        XCTAssertTrue(note.waitForExistence(timeout: 30), "El toque del aviso no abrió el borrador del pago.")
-        XCTAssertEqual(note.value as? String, "PRUEBA-Netflix", "Abrió otro borrador.")
+        let resaltada = app.descendants(matching: .any)["inbox_fila_resaltada"].firstMatch
+        XCTAssertTrue(resaltada.waitForExistence(timeout: 30), "El toque del aviso no dejó a la vista el borrador del pago.")
+        XCTAssertTrue(app.buttons["inbox_draft_row_PRUEBA-Netflix"].firstMatch.exists, "Resaltó otro borrador.")
+        XCTAssertFalse(app.textFields["draft_editor_note"].exists, "El toque abrió la hoja del registro suelto.")
     }
 }

@@ -1,0 +1,6 @@
+/* Grupos: buscar dentro del grupo (lote P09, card YAL-13). */
+
+"gruposBuscar.placeholder" = "In der Gruppe suchen";
+"gruposBuscar.clear" = "Suche löschen";
+"gruposBuscar.noResults.title" = "Keine Ergebnisse";
+"gruposBuscar.noResults.message" = "Keine Ausgabe der Gruppe passt zu „%@“.";

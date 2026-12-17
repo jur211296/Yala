@@ -35,7 +35,8 @@ struct RecordsLoadingIndicator: View {
     }
 }
 
-/// Error de carga: dice que algo falló y ofrece volver a leer, sin parecerse a «Sin registros».
+/// Error de carga: dice que algo falló y ofrece volver a leer, sin parecerse a «Sin registros». Con la mascota encendida,
+/// Yala IA con cara de «Uy» en el sitio del triángulo y el texto de hoy (punto 24, card YAL-452): no culpa a nadie.
 struct RecordsLoadErrorState: View {
     let onRetry: () -> Void
 
@@ -47,7 +48,8 @@ struct RecordsLoadErrorState: View {
             actionTitle: L10n.Action.retry,
             action: onRetry,
             // Sin id en el contenedor: pisaría el del botón (regla de `testing.md`).
-            actionAccessibilityIdentifier: "records_load_error_retry"
+            actionAccessibilityIdentifier: "records_load_error_retry",
+            mascota: .estado(.error)
         )
     }
 }

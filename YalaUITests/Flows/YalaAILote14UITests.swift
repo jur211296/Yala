@@ -65,7 +65,10 @@ final class YalaAILote14UITests: XCTestCase {
         XCTAssertTrue(logExpense.waitForExistence(timeout: 5), "El saludo debe ofrecer «Apunta un gasto».")
         let ask = app.buttons["chat_start_ask"]
         XCTAssertTrue(ask.exists, "El saludo debe ofrecer «Pregunta por tus finanzas».")
-        XCTAssertLessThan(logExpense.frame.maxY, ask.frame.minY, "Apuntar va antes que preguntar.")
+        // Desde la mascota (punto 9, opción A) son píldoras en líneas: antes es más arriba o, en la misma, a la izquierda.
+        let antes = logExpense.frame.maxY <= ask.frame.minY
+            || (abs(logExpense.frame.midY - ask.frame.midY) < logExpense.frame.height / 2 && logExpense.frame.maxX <= ask.frame.minX)
+        XCTAssertTrue(antes, "Apuntar va antes que preguntar.")
 
         // Inicio del 17-nov: «Apunta un gasto» ya no abre el teclado; Yala contesta con tres ejemplos.
         logExpense.tap()

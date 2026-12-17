@@ -1,0 +1,8 @@
+/* Lote P15 · «Volver a Pro»: lo que ve quien ya tuvo Yala Pro y hoy no lo tiene (opción A: con el precio, sin prueba). */
+
+/* Título de la página de Pro y de la invitación a volver. */
+"volverAPro.header.title" = "Komm zurück zu Yala Pro";
+/* Línea bajo el título. */
+"volverAPro.header.subtitle" = "Alles, was du genutzt hast, wieder ohne Grenzen";
+/* El botón que compra (sustituye a «Suscribirse») y el de los avisos que llevan a Pro (sustituye a «Pasarme a Pro»). */
+"volverAPro.cta" = "Zurück zu Pro";

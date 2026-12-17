@@ -797,7 +797,7 @@ struct BulkAmountEditorSheet: View {
                             .foregroundStyle(.secondary)
                             .padding(.leading, DS.Spacing.lg)
                             .accessibilityHidden(true)
-                        TextField(appPreferences.number(0), text: $amountText, selection: $amountSelection)
+                        TextField(appPreferences.number(0), text: $amountText, selection: $amountSelection.onlyWhenRequested)
                             .accessibilityLabel(L10n.Transaction.amount)
                             .accessibilityIdentifier("bulk_amount_field")
                             .keyboardType(.decimalPad)
@@ -817,7 +817,6 @@ struct BulkAmountEditorSheet: View {
                                 guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                                     newValue, selection: amountSelection) else { return }
                                 amountText = reformatted.text
-                                if isFocused { amountSelection = reformatted.selection }
                             }
                     }
                 }

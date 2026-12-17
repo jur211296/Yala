@@ -367,7 +367,7 @@ struct SplitCalculatorSheet: View {
                             .foregroundStyle(DS.Semantic.disabledForeground.opacity(DS.Opacity.overlay))
                     }
                     TextField("", text: text,
-                              selection: isAmount && focusedField == field ? $amountSelection : .constant(nil))
+                              selection: isAmount && focusedField == field ? $amountSelection.onlyWhenRequested : .constant(nil))
                         .font(DS.Typography.largeTitle)
                         .keyboardType(isAmount ? .decimalPad : .numberPad)
                         .multilineTextAlignment(.trailing)
@@ -385,7 +385,6 @@ struct SplitCalculatorSheet: View {
                             guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                                 newValue, selection: focusedField == field ? amountSelection : nil) else { return }
                             text.wrappedValue = reformatted.text
-                            if focusedField == field { amountSelection = reformatted.selection }
                         }
                 }
 

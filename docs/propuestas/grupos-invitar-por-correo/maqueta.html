@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grupos · invitar por correo — opciones</title>
+<style>
+  :root { --bg:#F4F4F6; --card:#fff; --ink:#111; --muted:#6b6b73; --accent:#5B5EE4; --pink:#E0177A; --line:#e4e4ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, "SF Pro Text", system-ui, sans-serif; background:#ececf0; color:var(--ink); }
+  header { max-width:1100px; margin:0 auto; padding:32px 20px 8px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  header p { color:var(--muted); margin:0; max-width:760px; }
+  .opts { max-width:1100px; margin:0 auto; padding:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:28px; }
+  .opt h2 { font-size:18px; margin:0 0 4px; }
+  .opt .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:#fff; color:var(--muted); margin-right:4px; }
+  .opt .tag.rec { background:var(--accent); color:#fff; }
+  .opt p { color:var(--muted); font-size:14px; margin:8px 0 14px; }
+  .phone { width:320px; height:640px; border-radius:44px; background:var(--bg); border:10px solid #1b1b1f; overflow:hidden; position:relative; margin:0 auto; }
+  .bar { height:40px; }
+  .nav { display:flex; align-items:center; justify-content:space-between; padding:6px 16px; font-weight:600; }
+  .nav .x { width:30px; height:30px; border-radius:50%; background:#fff; display:grid; place-items:center; color:var(--muted); }
+  .title { font-size:28px; font-weight:700; padding:4px 16px 10px; }
+  .card { background:var(--card); border-radius:18px; margin:0 12px 10px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .invite { background:rgba(91,94,228,.14); }
+  .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .av { width:34px; height:34px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:600; font-size:13px; }
+  .av.g { background:#c9c9d2; }
+  .small { font-size:12px; color:var(--muted); }
+  .btn { display:block; text-align:center; background:var(--accent); color:#fff; border-radius:99px; padding:12px; font-weight:600; margin-top:10px; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .field { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; color:var(--muted); margin-top:8px; }
+  .field b { color:var(--ink); font-weight:500; }
+  .chip { display:inline-block; background:#fff; border:1px solid var(--line); border-radius:99px; padding:4px 10px; font-size:13px; margin:6px 4px 0 0; }
+  .mail { background:#fff; margin:0; height:100%; padding:14px; font-size:13px; }
+  .mail .hdr { border-bottom:1px solid var(--line); padding:6px 0; color:var(--muted); }
+  .mail .hdr b { color:var(--ink); font-weight:500; }
+  .mail .body { padding-top:10px; }
+  .mail a { color:var(--accent); }
+  .pill { display:inline-block; font-size:11px; background:#E8F7EF; color:#0F7A40; border-radius:99px; padding:2px 8px; }
+  .notice { position:absolute; left:12px; right:12px; bottom:20px; background:#1b1b1f; color:#fff; border-radius:16px; padding:12px 14px; font-size:13px; }
+  .decide { max-width:1100px; margin:0 auto 40px; padding:0 20px; }
+  .decide div { background:#fff; border-radius:18px; padding:18px 20px; }
+  .decide li { margin:4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grupos · invitar por correo</h1>
+  <p>Hoy se invita con «Compartir enlace»; la hoja de compartir ya ofrece Mail. La card pide que sea Yala quien mande el
+  correo. Tres formas de hacerlo, de menos a más servidor. Recomendada: <b>B</b>.</p>
+</header>
+
+<section class="opts">
+  <!-- A -->
+  <div class="opt">
+    <h2>A · El teléfono arma el correo</h2>
+    <span class="tag">Sin servidor</span><span class="tag">S</span>
+    <p>«Invitar por correo» pide el correo y abre Mail con todo escrito. Lo envía la persona desde su cuenta.</p>
+    <div class="phone">
+      <div class="mail">
+        <div class="hdr">Para: <b>ana.lopez@gmail.com</b></div>
+        <div class="hdr">Asunto: <b>Te invito a «Viaje a Cusco» en Yala</b></div>
+        <div class="body">
+          <p>¡Hola! Te invito a mi grupo <b>Viaje a Cusco</b> en Yala para llevar las cuentas juntos.</p>
+          <p>Entra con este enlace:<br><a>yala.app/i/7Kq2…</a></p>
+          <p>Jürgen</p>
+          <p class="small">Enviado desde mi iPhone</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="opt">
+    <h2>B · Yala manda el correo</h2>
+    <span class="tag rec">Recomendada</span><span class="tag">Gateway</span><span class="tag">M-L</span>
+    <p>Escribe uno o varios correos y toca «Enviar». Llega un correo de Yala con el enlace de siempre. Con límite diario.</p>
+    <div class="phone">
+      <div class="bar"></div>
+      <div class="nav"><span class="x">✕</span><span>Miembros</span><span style="width:30px"></span></div>
+      <div class="card invite">
+        <b>Invitar por correo</b>
+        <div class="small">Le llega un correo de Yala con el enlace para entrar.</div>
+        <div class="field"><b>ana.lopez@gmail.com</b>, luis…</div>
+        <span class="chip">ana.lopez@gmail.com ✕</span>
+        <span class="btn">Enviar invitación</span>
+        <div class="small" style="margin-top:8px">O <u>compartir el enlace</u></div>
+      </div>
+      <div class="card">
+        <div class="row"><span class="av">J</span><div><b>Jürgen</b><div class="small">Tú · administrador</div></div></div>
+        <div class="row"><span class="av">M</span><div><b>María</b></div></div>
+        <div class="row"><span class="av g">@</span><div><b>a…@gmail.com</b><div class="small">Invitación enviada hoy · <u>Reenviar</u></div></div></div>
+      </div>
+      <div class="notice">Invitación enviada a ana.lopez@gmail.com</div>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div class="opt">
+    <h2>C · B + aviso dentro de Yala</h2>
+    <span class="tag">Gateway + pantalla nueva</span><span class="tag">L</span>
+    <p>Como B. Si el correo ya tiene cuenta, la invitación también aparece en su Grupos. Quien invita no sabe si tenía cuenta.</p>
+    <div class="phone">
+      <div class="bar"></div>
+      <div class="title">Grupos</div>
+      <div class="card">
+        <span class="pill">Invitación nueva</span>
+        <div class="row" style="border:0"><span class="av">V</span>
+          <div><b>Viaje a Cusco</b><div class="small">Jürgen te invitó · 4 personas</div></div></div>
+        <span class="btn">Unirme</span>
+        <span class="btn ghost">Ahora no</span>
+      </div>
+      <div class="card">
+        <div class="row"><span class="av" style="background:#00C2CB">C</span><div><b>Casa</b><div class="small">Te deben S/ 45.90</div></div></div>
+        <div class="row"><span class="av" style="background:#E0177A">O</span><div><b>Oficina</b><div class="small">Saldado</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="decide"><div>
+  <b>Qué hace falta decidir</b>
+  <ol>
+    <li>¿A, B o C?</li>
+    <li>Si B o C: el límite de envíos por día (propuesta: 20 por cuenta) y si un correo que rebota se marca en la lista.</li>
+    <li>Si B o C: el remitente (invitaciones@… o el de la bienvenida). El despliegue del gateway lo hace Dan.</li>
+  </ol>
+</div></section>
+</body>
+</html>

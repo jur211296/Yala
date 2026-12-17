@@ -1,0 +1,16 @@
+/* Yala IA en presupuestos, estadísticas, hitos y Yala Pro (pieza 7 de la mascota, card YAL-453). */
+
+"mascotapresupuestos.paraTi.propuesta" = "Proponuję %1$@ miesięcznie na %2$@.";
+"mascotapresupuestos.paraTi.propuesta.sinMonto" = "Mam propozycję dla: %@.";
+"mascotapresupuestos.aviso.pasado" = "%1$@: przekroczono o %2$@.";
+"mascotapresupuestos.aviso.pasado.sinMonto" = "%@: przekroczono plan.";
+"mascotapresupuestos.aviso.cerca" = "%1$@: wykorzystano %2$@ planu.";
+"mascotapresupuestos.aviso.cerca.sinMonto" = "%@: blisko planu.";
+"mascotapresupuestos.aviso.pregunta.semana" = "Dostosujemy to, czy zostawisz tak w tym tygodniu?";
+"mascotapresupuestos.aviso.pregunta.mes" = "Dostosujemy to, czy zostawisz tak w tym miesiącu?";
+"mascotapresupuestos.aviso.pregunta.anio" = "Dostosujemy to, czy zostawisz tak w tym roku?";
+"mascotapresupuestos.aviso.ajustar" = "Dostosuj";
+"mascotapresupuestos.aviso.dejar" = "Zostaw tak";
+"mascotapresupuestos.hito.mensaje50" = "Dzięki podsumowaniu AI odkrywasz wzorce w swoich wydatkach.";
+"mascotapresupuestos.hito.mensaje100" = "Odblokuj pełne możliwości z Yala Pro.";
+"mascotapresupuestos.pro.aviso" = "Przypomnę ci 2 dni przed końcem okresu próbnego.";

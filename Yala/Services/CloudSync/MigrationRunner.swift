@@ -1136,6 +1136,12 @@ final class MigrationRunner {
     /// aviso: el journal ya está en `notStarted`.
     private(set) var lastForwardClaimRefusal: ForwardClaimRefusal?
 
+    /// ¿Puede la vuelta a iCloud seguir hacia el montaje del espejo sin volver a preguntar? (YAL-26, opción A de Jürgen
+    /// del 14-dic). La pone `CloudMigrationController`: si la vuelta se retomó días después y otro dispositivo escribió
+    /// en ese iCloud, el espejo lo sumaría sin avisar. `false` = no congelar ni montar todavía; la etapa espera con su
+    /// techo. `nil` (tests, panel DEBUG) = sin pregunta, como antes.
+    var reversePriorDataBeforeMount: (@MainActor () async -> Bool)?
+
     init(
         context: ModelContext,
         executor: MigrationWorkExecuting,
@@ -1890,6 +1896,12 @@ final class MigrationRunner {
                     _ = try await leaveReversePreMount(
                         .reversePreMountCancelled(returnTo: try originFromJournal()),
                         phase: .freeze, exitReason: .cancelled, hold: nil)
+                    return
+                }
+                // Antes de congelar: si la vuelta se retomó días después, iCloud puede tener registros de otro
+                // dispositivo que la persona no vio (YAL-26). Sin respuesta no se congela ni se monta; espera con el techo.
+                if let mayMount = reversePriorDataBeforeMount, !(await mayMount()) {
+                    try await observeReversePreMountStall(.freeze, blocker: nil)
                     return
                 }
                 // `reverse_freeze` server-side (I11-3): la red corta retomable SIN evento; la sesión caducada corta

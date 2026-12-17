@@ -178,7 +178,7 @@ nonisolated enum PrivateSignOutExportGateLogic {
     /// en el barrido, el XCUITest consultando la pantalla a la vez) las 45 vueltas pasaban de 150 s y el aviso con
     /// «Cerrar sesión igualmente» no llegaba. Ahora vale el MAYOR de los dos: lo dormido (un test con siestas falsas lo
     /// recorre entero sin esperar) y lo que marcó el reloj monotónico desde que empezó la espera. La lectura gruesa del
-    /// historial que la precede no entra: la mide su propio ticket (`recuento-del-cierre-tarda-en-clasificar-cada-cambio`).
+    /// historial que la precede no entra; desde el 16-dic-2026 cuesta milisegundos (`PersonalExportPendingCounter.attributeLabel`).
     ///
     /// Una CANCELACIÓN devuelve `.stalled(pendingCount: nil)`: el sesgo seguro es no borrar sobre una
     /// espera que nadie terminó de mirar.

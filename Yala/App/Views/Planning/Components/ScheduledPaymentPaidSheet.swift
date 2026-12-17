@@ -138,7 +138,7 @@ struct ScheduledPaymentPaidSheet: View {
                     Text(appPreferences.currencyIdentifier(for: payment.currencyCode))
                         .font(DS.Typography.title3)
                         .foregroundStyle(.secondary)
-                    TextField("0.00", text: $amountString, selection: $amountSelection)
+                    TextField("0.00", text: $amountString, selection: $amountSelection.onlyWhenRequested)
                         .keyboardType(.decimalPad)
                         .font(DS.Typography.title3.weight(.bold))
                         .focused($isAmountFocused)
@@ -148,7 +148,6 @@ struct ScheduledPaymentPaidSheet: View {
                             guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                                 newValue, selection: amountSelection) else { return }
                             amountString = reformatted.text
-                            if isAmountFocused { amountSelection = reformatted.selection }
                         }
                         .onChange(of: isAmountFocused) { _, focused in if !focused { amountSelection = nil } }
                 }

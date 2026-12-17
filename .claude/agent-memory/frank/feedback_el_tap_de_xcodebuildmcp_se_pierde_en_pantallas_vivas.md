@@ -33,3 +33,8 @@ con el mismo guion es lo que separa un fallo del conductor de uno de la app.
 **Corroborado el 2026-12-03 (lote A de «Solo gastos», asistente de Nueva cuenta):** justo tras lanzar Yala y dentro de
 las hojas, `tap` de XcodeBuildMCP y `axe tap` se perdían a ratos. Entró siempre con `tap` + `preDelay: 0.5` +
 `postDelay: 1.5` sobre el `elementRef` de un `snapshot_ui` recién hecho (la referencia caduca: `SNAPSHOT_EXPIRED`).
+
+**14-dic-2026 (Bandeja → transferencia):** con axe, un toque en «Guardar» lanzado mientras la hoja aún se animaba
+no llegó, y lo tomé por un bug («Guardar no hace nada»). Al repetirlo salió la pantalla de éxito, y el log ya mostraba
+la cadena «Transferencia guardada». Antes de dar algo por roto al conducir a mano: repite el toque con la pantalla
+quieta y lee el log de la app.

@@ -7,7 +7,8 @@
 //  - «Preguntaré por mis finanzas»: las tres preguntas de hoy. Tocar una la envía.
 //  - «Quiero crear algo»: lo que se crea conversando. Tocar una abre su guiado.
 //  Las pinta `ChatSheetView` mientras la respuesta sea lo último del hilo (`ChatInicioLogic.showsOptions`); en cuanto
-//  entra otro mensaje se van y queda un chat normal.
+//  entra otro mensaje se van y queda un chat normal. Con el avatar de Yala IA (mascota, punto 9) la ficha se corre a la
+//  derecha para alinearse con la burbuja de la respuesta de la que cuelga.
 //
 
 import SwiftUI
@@ -46,6 +47,7 @@ struct ChatInicioOptionsView: View {
         // «Preparando…» → las preguntas, fundiéndose (card C7). Detrás del fondo y el recorte: así la ficha crece con
         // ellas en vez de saltar a su alto final.
         .animation(reduceMotion ? nil : DS.Animation.appear, value: isPreparing)
+        .alineadoConBurbujaDeYalaIA()
     }
 
     /// Filas con un separador entre una y otra.

@@ -1347,7 +1347,7 @@ struct NewTransactionView: View {
 
             // «0.00» gris de ejemplo, no un monto escrito; al escribir toma el color del tipo (L2-16).
             TextField(
-                "", text: $viewModel.amountString, selection: $amountSelection,
+                "", text: $viewModel.amountString, selection: $amountSelection.onlyWhenRequested,
                 prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
             )
                 .font(.system(size: fittedAmountFontSize, weight: .bold, design: .rounded))
@@ -1391,12 +1391,11 @@ struct NewTransactionView: View {
 
     /// Solo dígitos y un separador decimal, con los de miles puestos. Con la coma de miles el cursor quedaba un espacio
     /// atrás (Jürgen, 28-nov-2026): se recoloca con lo mismo detrás que tenía antes de reformatear. Va por la pieza
-    /// común, que lee el cursor con guarda: un índice del texto de antes, más largo, cerraba la app.
+    /// común, que lee el cursor con guarda: un índice del texto de antes, más largo, cerraba la app. El cursor lo pone
+    /// ella en el campo: pasarlo por `amountSelection` hacía perder teclas (`onlyWhenRequested`, card YAL-483).
     private func reformatAmountKeepingCaret(_ newValue: String) {
         guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection) else { return }
         viewModel.amountString = reformatted.text
-        guard isAmountFieldFocused else { return }
-        amountSelection = reformatted.selection
     }
 
     /// La divisa del monto, siempre (L2-16): la de la cuenta, o la principal si aún no hay. Símbolo o código según la

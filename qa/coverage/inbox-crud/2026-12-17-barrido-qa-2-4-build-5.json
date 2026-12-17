@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "INB-TRANSFER-CURRENCY"
+  ],
+  "coverage": "En una transferencia, ni la cápsula de moneda ni la cuenta recordada ofrecen la cuenta de enfrente: ponían la misma cuenta a los dos lados y «Guardar» se apagaba sin decir por qué. Conducido en el simulador: S/ 42.50 de Cuenta Principal a Ahorros USD, par guardado y saldos cuadrados.",
+  "lastVerified": "2026-12-17"
+}
