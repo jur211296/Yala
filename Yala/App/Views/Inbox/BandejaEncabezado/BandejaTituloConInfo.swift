@@ -1,0 +1,63 @@
+//
+//  BandejaTituloConInfo.swift
+//  Yala
+//
+//  El título grande de la Bandeja con su (i) al lado (encabezado B y punto 6 de la mascota «Yala IA», card YAL-457).
+//  El (i) lleva la Gota dentro (`InfoAyudaEtiqueta`); con la mascota apagada, el círculo de ayuda de siempre. Abre el
+//  texto que explica la Bandeja, que tras las tres primeras aperturas ya no sale debajo del título.
+//
+//  No pasa por `InfoHintButton` a propósito: ese botón se esconde con «Mostrar ayudas» apagado, y aquí el (i) es el
+//  único sitio del texto.
+//
+
+import SwiftUI
+
+/// El (i) del título: siempre a la vista, con o sin «Mostrar ayudas».
+struct BandejaInfoTitulo: View {
+    @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.yalaTheme) private var theme
+    @State private var muestraGlobo = false
+
+    var body: some View {
+        Button {
+            DS.Haptic.light()
+            muestraGlobo.toggle()
+        } label: {
+            InfoAyudaEtiqueta()
+                // El círculo se ve de 22 pt, como los demás (i); el dedo tiene 44.
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(MascotaBandejaText.infoEtiqueta)
+        .accessibilityIdentifier("inbox_title_info")
+        .popover(isPresented: $muestraGlobo, arrowEdge: .top) {
+            HintPopoverContent(
+                iconName: "info.circle.fill",
+                iconColor: theme.accent,
+                title: MascotaBandejaText.infoEtiqueta,
+                message: L10n.Inbox.explainer,
+                conMascota: appPreferences.muestraMascota(en: .ayuda)
+            )
+            .accessibilityIdentifier("inbox_title_info_popover")
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+}
+
+/// «Bandeja de Entrada» y su (i): la primera fila del encabezado de la Bandeja, con la letra del título grande.
+struct BandejaTituloConInfo: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: DS.Spacing.xs) {
+            Text(L10n.Inbox.title)
+                .font(DS.Typography.largeTitle)
+                .fontWeight(.bold)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
+            BandejaInfoTitulo()
+            Spacer(minLength: DS.Spacing.none)
+        }
+    }
+}

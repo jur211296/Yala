@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "2026-12-14-mascota-construir-iconos-info-ajustes-resto"
+  ],
+  "coverage": "device-qa | 2026-12-15 (pieza 10, el (i) en Ajustes, Grupos y el resto, card YAL-456): el (i) de ayuda pasa a la Gota en el aviso del plan gratis de Presupuestos, «Presupuestos en el Panel», «Pestañas de abajo», la nota de ChatGPT de Conecta tu IA y los avisos de conversión y de cambio de grupo del formulario de gasto de grupo; crece con la letra hasta 64 pt y con la mascota apagada vuelve el (i) de siempre. Los (i) de estado, advertencia o decoración no se tocan (lista en el ticket). Capturas de Yala Dev en el simulador de los seis sitios: claro, oscuro y AX5, con y sin mascota.",
+  "lastVerified": "2026-12-15"
+}
