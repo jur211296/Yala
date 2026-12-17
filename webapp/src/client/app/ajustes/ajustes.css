@@ -1,0 +1,107 @@
+/* Lo que el lote 17 suma a Ajustes: filas que abren algo, la hoja de Categorías y Etiquetas. */
+
+/* Una fila de Ajustes que es botón o enlace: ocupa la fila entera, como las de la app. */
+.aj-ir {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.aj-ir:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.aj-ir:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.aj-chev {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--ink2);
+}
+.aj-skel {
+  width: 120px;
+  margin: 4px 0 0;
+}
+
+/* La hoja de Categorías o Etiquetas. */
+.cat-sheet {
+  gap: 12px;
+}
+.cat-nota {
+  margin: 0;
+}
+.cat-bloque {
+  display: flex;
+  flex-direction: column;
+}
+.cat-bloque .aj-h {
+  margin: 4px 16px 6px;
+}
+.cat-lista,
+.cat-subs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cat-lista > li + li {
+  border-top: 1px solid var(--line);
+}
+.cat-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cat-fila.sub {
+  min-height: 42px;
+  padding-left: 34px;
+  font-size: 15px;
+}
+.cat-fila:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.cat-fila:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.cat-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: #fff;
+}
+.cat-fila.sub .cat-ic {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.cat-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.cat-fila.sub .cat-ic svg {
+  width: 13px;
+  height: 13px;
+}
+.cat-n {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cat-x {
+  color: var(--ink2);
+  font-size: 13px;
+}

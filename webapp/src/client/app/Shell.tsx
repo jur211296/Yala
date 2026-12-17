@@ -37,6 +37,7 @@ import { Panel } from "./Panel";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { Configurar } from "./Configurar";
+import { tAjustes } from "../i18n/areas/ajustes";
 import { HojaCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
 import { Apuntar } from "./Apuntar";
@@ -179,6 +180,9 @@ const ICON: Record<Nav, ReactNode> = {
 const SIDE: Nav[] = ["panel", "registros", "estadisticas", "planificacion", "grupos"];
 /** Los colores de las tarjetas de «Más», los de la app. */
 const TILE: Partial<Record<Nav, string>> = {
+  panel: "#5856d6",
+  registros: "#ff9500",
+  grupos: "#30b0c7",
   bandeja: "#ff0080",
   estadisticas: "#0a84ff",
   presupuestos: "#d946ef",
@@ -665,8 +669,14 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} /> : null}
           {vista === "mas" ? (
+            // El orden de Más en la app 2.4 (`VistaMasArmado`): arriba Panel y Registros en grande; después Estadísticas,
+            // Planificación y «Más herramientas». Reportes llega con sus lotes (Comparativa y Flujo de caja).
             <div className="tiles">
-              {full ? tile("bandeja", true) : null}
+              <div className="tgrid">
+                {tile("panel")}
+                {tile("registros")}
+              </div>
+              <div className="navh">{t.app.estadisticas}</div>
               {tile("estadisticas", true)}
               <div className="navh">{t.app.planificacion}</div>
               <div className="tgrid">
@@ -677,6 +687,9 @@ export function Shell({ me }: { me: Me }) {
                 {tile("cuotas")}
                 {tile("metas")}
               </div>
+              <div className="navh">{tAjustes.masHerramientas}</div>
+              {full ? tile("bandeja", true) : null}
+              {tile("grupos", true)}
               {tile("configurar", true)}
               <div className="tile wide later" aria-disabled="true">
                 <span className="tic">{Icons.ia}</span>
