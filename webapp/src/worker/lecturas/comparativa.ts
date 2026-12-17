@@ -30,7 +30,7 @@ import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 import { onScreen, variationPct, type StatsContext } from "../../../../shared-core/src/logic/stats";
 import { eligibleForStats, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { round2, type AccountRow, type CategoryRow, type SubcategoryRow } from "../../../../shared-core/src/logic/types";
-import { hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { effectiveNeed, hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { anteriorA, filasDe, filtroDe } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
 import { calendarioDe } from "./registros";
@@ -288,14 +288,6 @@ export function eligeContra(p: Periodo): boolean {
 
 // ─── Del movimiento guardado a `Mov` ───────────────────────────────────────────────────────────────────────────
 
-const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
-
-/** La de su subcategoría, como Estadísticas (`necesidadDe`); sin categoría no hay necesidad. */
-function necesidadDe(cat: CategoryRow | null, sub: SubcategoryRow | null): string {
-  const n = cat ? sub?.nature_raw_value : null;
-  return n && NECESIDADES.includes(n) ? n : "sin_clasificacion";
-}
-
 type ConLook = { name: string | null; icon_name?: unknown; color_hex?: unknown };
 const ref = (id: string, r: ConLook): Ref => ({ id, nombre: r.name ?? "(sin nombre)", icono: sfSymbol(r.icon_name), color: hexColor(r.color_hex) });
 
@@ -336,7 +328,8 @@ export function movDe(f: Fila, lookup: Lookup, groups: GroupAdjustment, tarjetas
       const tag = lookup.tags.get(id);
       return tag ? [{ ...ref(id, tag), icono: "tag.fill" }] : [];
     }),
-    necesidad: necesidadDe(f.cat, f.sub),
+    // La puesta a mano manda sobre la de la subcategoría (`PivotTableCalculator`, `effectiveNeed`).
+    necesidad: effectiveNeed(f.tx.need_override, f.sub ?? undefined),
   };
 }
 

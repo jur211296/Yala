@@ -277,6 +277,20 @@ describe("la lectura", () => {
     expect(c.anterior).toEqual(e.resumen.anterior);
   });
 
+  it("por necesidad: la puesta a mano manda sobre la de la subcategoría (`effectiveNeed`)", async () => {
+    const otro = await world();
+    const eva = otro.supabase.addUser({ email: "eva@yala.test" });
+    sembrar(otro, eva);
+    const gasto = (nota: string, need_override: string | null, over: object = {}) => ({
+      sync_id: id(`tx ${nota}`), date: "2027-01-10T17:00:00Z", local_day: "2027-01-10", amount: -10, currency_code: "PEN", note: nota, category_ref: id("Comida"), subcategory_ref: id("Restaurantes"), account_ref: id("BCP"), tag_refs: null,
+      amount_in_preferred_currency: -10, preferred_currency_code: "PEN", is_exchange_rate_provisional: false, need_override, scheduled_payment_ref: null, balance_adjustment_type: null, transfer_pair_id: null, split_expense_id: null, split_lines_raw: null, ...over,
+    });
+    otro.supabase.seed("tx_items", eva, [gasto("Cena con el médico", "esencial"), gasto("Sin subcategoría", "prioritaria", { subcategory_ref: null }), gasto("Rara", "otra")]);
+    await otro.socialLogin(eva);
+    const c = (await (await otro.browser.request("/api/reportes/comparativa?periodo=2027-01-10_2027-01-10&niveles=tipo,necesidad")).json()) as Comparativa;
+    expect(Object.fromEntries(raiz(c, "gasto")!.hijos.map((h) => [h.clave, h.importe]))).toEqual({ esencial: -10, prioritaria: -10, sin_clasificacion: -10 });
+  });
+
   it.each<[string, () => Record<string, string>]>([
     ["una cuenta", () => ({ cuenta: id("BCP") })],
     ["una tarjeta con su línea en dólares", () => ({ cuenta: id("Visa") })],

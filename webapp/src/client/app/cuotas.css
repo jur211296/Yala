@@ -1,11 +1,14 @@
 /* Cuotas: las filas con su barra, los chips de las ventas y los calendarios. Los colores, los de `styles.css`. */
 
-/* Tres chips no caben a 390 px con sus íconos: se quitan, y en un idioma largo pasan a otra línea. */
+/* Planificación: sus chips no caben a 390 px con sus íconos; se quitan, y en un idioma largo pasan a otra línea. Solo allí sus
+   chips son enlaces y más de dos: en Estadísticas el ícono es lo único que enseñan las pestañas no elegidas. Los de Grupos,
+   sin íconos, también pasan a otra línea. */
 @media (max-width: 480px) {
-  .psegs:has(> :nth-child(3)) {
+  .psegs:has(> a.pseg:nth-child(3)),
+  .psegs:is(.gtabs, .gest-per, .gest-div) {
     flex-wrap: wrap;
   }
-  .psegs:has(> :nth-child(3)) .pseg svg {
+  .psegs:has(> a.pseg:nth-child(3)) .pseg svg {
     display: none;
   }
 }

@@ -214,7 +214,8 @@ function capsula(m: Salud["hoja"]["secciones"][number]["motivo"]): string {
 }
 
 /** Fecha corta del día (`2026-12-22` → «22 dic»), sin que la zona horaria del navegador la mueva. */
-const dia = (d: string) => shortDate(`${d}T12:00:00`);
+/** «22 dic», sin el punto de la abreviatura: varias frases acaban en la fecha y ponen el suyo. */
+export const dia = (d: string) => shortDate(`${d}T12:00:00`).replace(/\.$/, "");
 
 function consejo(s: Salud): string {
   const c = s.hoja.consejo;
@@ -376,7 +377,8 @@ function Detalle({ s, seccion }: { s: Salud; seccion: Salud["hoja"]["secciones"]
     case "commitments": {
       const c = h.compromisos;
       if (!c.hay_pagos) return <p className="sf-texto">{s.solo_gastos ? ts.cEmptyLeadSinDinero : ts.cEmptyLead(money(c.saldo, s.divisa))}</p>;
-      const falta = c.pendiente - c.saldo;
+      // Lo apuntado con fecha futura también cuenta para saber si alcanza (`Comparacion.diferencia`).
+      const falta = c.pendiente - (c.saldo + c.diferencia_futura);
       return (
         <>
           {c.pendiente > 0 ? (

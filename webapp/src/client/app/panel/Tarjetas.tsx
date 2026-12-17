@@ -308,14 +308,14 @@ export function SeccionTendencias({ periodo, filtros, filtrosEst, titulo }: { pe
             <Segun l={l}>
               {(d) => (
                 <>
-                  <b className={`amt pt-cifra${d.total.neto > 0 ? " in" : ""}`}>
-                    {d.total.aproximado ? "≈ " : ""}
-                    {money(d.total.neto, d.divisa, { sign: true })}
+                  <b className="amt pt-cifra">
+                    {d.saldo.aproximado ? "≈ " : ""}
+                    {money(d.saldo.final, d.divisa)}
                   </b>
-                  {vacio(d) ? (
+                  {d.saldo.valores.every((v) => v === null) ? (
                     <p className="empty">{tp.sinDatos}</p>
                   ) : (
-                    <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.total.tramos.map((x) => x.saldo), clase: "saldo" }]} formato={(v) => money(v, d.divisa, { sign: true })} alto={120} />
+                    <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.saldo.valores, clase: "saldo" }]} formato={(v) => money(v, d.divisa)} alto={120} ajustada />
                   )}
                 </>
               )}

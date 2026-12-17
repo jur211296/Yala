@@ -32,6 +32,19 @@ interface Props {
   alto?: number;
   /** El tramo que se resalta (el día más caro). */
   destacado?: number | null;
+  /** Líneas: se ajusta a lo que suben y bajan los valores en vez de partir de cero. Para el saldo: si no, sale plana. */
+  ajustada?: boolean;
+}
+
+/**
+ * Entre qué valores se dibuja. Desde cero o, si es `ajustada`, lo de la app para el saldo
+ * (`TrendProcessingHelper.calculateYDomain`): del mínimo al máximo, con un margen del 10 % y de 100 como poco.
+ */
+export function dominio(valores: readonly number[], ajustada = false): { min: number; max: number } {
+  if (!ajustada || valores.length === 0) return { min: Math.min(0, ...valores), max: Math.max(0, ...valores) };
+  const [min, max] = [Math.min(...valores), Math.max(...valores)];
+  const margen = Math.max((max - min) * 0.1, 100);
+  return { min: min - margen, max: max + margen };
 }
 
 const MARGEN = { arriba: 12, abajo: 22, izq: 6, der: 6 };
@@ -144,12 +157,15 @@ function Cifra({ props, activo, x, ancho }: { props: Props; activo: number; x: n
 
 /** Líneas: una serie por línea, con el cero marcado si los valores lo cruzan. */
 export function Lineas(props: Props) {
-  const { titulo, ejes, series, alto = 170 } = props;
+  const { titulo, ejes, series, alto = 170, ajustada = false } = props;
   const [ref, ancho] = useAncho();
   const n = Math.max(1, ...series.map((s) => s.valores.length));
   const todos = series.flatMap((s) => s.valores.filter((v): v is number => v !== null));
-  const max = Math.max(0, ...todos);
-  const min = Math.min(0, ...todos);
+  const { min, max } = dominio(todos, ajustada);
+  const conCero = min <= 0 && max >= 0;
+  // El mínimo se escribe abajo, en el lado donde la línea va más alta, para no pisarla.
+  const deLaLinea = (series[0]?.valores ?? []).filter((v): v is number => v !== null);
+  const minAIzquierda = ajustada && (deLaLinea[0] ?? 0) > (deLaLinea.at(-1) ?? 0);
   const rango = max - min || 1;
   const w = Math.max(0, ancho - MARGEN.izq - MARGEN.der);
   const h = alto - MARGEN.arriba - MARGEN.abajo;
@@ -164,12 +180,12 @@ export function Lineas(props: Props) {
       <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={titulo} aria-describedby={vivo} {...manejadores}>
         {ancho > 0 ? (
           <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
-            <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={y(0)} y2={y(0)} />
+            <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={y(conCero ? 0 : min)} y2={y(conCero ? 0 : min)} />
             <text className="tg-y" x={ancho - MARGEN.der} y={MARGEN.arriba - 2} textAnchor="end">
               {compacto(max)}
             </text>
-            {min < 0 ? (
-              <text className="tg-y" x={ancho - MARGEN.der} y={alto - MARGEN.abajo - 3} textAnchor="end">
+            {min < 0 || ajustada ? (
+              <text className="tg-y" x={minAIzquierda ? MARGEN.izq : ancho - MARGEN.der} y={alto - MARGEN.abajo - 3} textAnchor={minAIzquierda ? "start" : "end"}>
                 {compacto(min)}
               </text>
             ) : null}

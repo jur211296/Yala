@@ -1,11 +1,14 @@
 /* Metas: las filas con su círculo y su barra, las cuentas, la proyección y los movimientos. Los colores, los de `app.css`. */
 
-/* Con el cuarto chip, a 390 px caben los cuatro en una línea si se aprietan; en un idioma largo siguen pasando a otra. */
+/* Con el cuarto chip, a 390 px caben los cuatro en una línea si se aprietan; en un idioma largo siguen pasando a otra. Solo en
+   Planificación (la única con más de dos enlaces) y en Grupos: no en las pestañas de Estadísticas. */
 @media (max-width: 480px) {
-  .psegs:has(> :nth-child(4)) {
+  .psegs:has(> a.pseg:nth-child(4)),
+  .psegs:is(.gtabs, .gest-per, .gest-div):has(> :nth-child(4)) {
     gap: 6px;
   }
-  .psegs:has(> :nth-child(4)) .pseg {
+  .psegs:has(> a.pseg:nth-child(4)) .pseg,
+  .psegs:is(.gtabs, .gest-per, .gest-div):has(> :nth-child(4)) .pseg {
     padding: 0 8px;
   }
 }
