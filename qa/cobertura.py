@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
-"""Cargador común del índice de cobertura de QA: un archivo por área en `qa/coverage/`.
+"""Cargador común del índice de cobertura de QA: un archivo por área en `qa/coverage/`, más sus fragmentos.
+
+CÓMO SE AGREGA COBERTURA (2026-12-16, YAL-523). Un PR no edita `qa/coverage/<area>.json`: agrega un archivo
+suyo, `qa/coverage/<area>/<id-del-escenario>.json`:
+
+    {"scenarioIDs": ["2026-12-16-mi-ticket"],            obligatorio, no vacío
+     "codeGlobs": ["Yala/App/Logic/Nuevo.swift"],        opcional: se suman a los del área
+     "quitaCodeGlobs": ["Yala/App/Viejo.swift"],         opcional: se quitan del área (código movido o borrado)
+     "coverage": "unit:YalaTests/… | qué cubre",         obligatorio (puede ir vacío)
+     "lastVerified": "2026-12-16"}
+
+Al cargar, el área recibe sus fragmentos en orden de nombre: las listas se unen sin repetidos, los textos de
+`coverage` se juntan con « || » y `lastVerified` es la fecha más nueva. Un área sin fragmentos sale igual que
+antes. Motivo: el área guarda toda su cobertura en una sola línea, y dos PR de la misma área chocaban siempre
+ahí. El 16-dic, cinco de los seis PR en conflicto chocaban solo por eso. `freno()` impide que vuelva. El vigía
+de PR escribe este mismo formato cuando saca a un PR de un choque (`~/.claude/scripts/indices_merge.py`).
 
 POR QUÉ (2026-12-04). `qa/coverage-index.json` era un solo archivo de 1,8 MB que editaban casi todos los
 PR: cada merge dejaba a los demás en conflicto, GitHub no corre nuestros merge drivers, y cada empujón de
@@ -28,11 +43,13 @@ Un PR abierto antes del 2026-12-04 choca una vez aquí (modify/delete). Para res
     git show MERGE_HEAD:qa/coverage-index.json > /tmp/suyo.json
     python3 qa/cobertura.py importar /tmp/suyo.json --base /tmp/base.json && git rm -q qa/coverage-index.json
 
-Banco: bash qa/cobertura-test.sh
+Banco: bash qa/cobertura-test.sh (que corre también qa/cobertura-fragmentos/banco.sh)
 """
+import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -41,6 +58,12 @@ RAIZ = os.path.dirname(QA_DIR)
 CARPETA = "qa/coverage"
 META = CARPETA + "/_meta.json"
 VIEJO = "qa/coverage-index.json"
+UNION = " || "
+CAMPOS_FRAGMENTO = ("scenarioIDs", "codeGlobs", "quitaCodeGlobs", "coverage", "lastVerified")
+# El freno solo para lo escrito desde esta hora (19-dic-2026, 00:00 de Lima); lo anterior sale como aviso.
+# El 16-dic había ocho PR abiertos que editaban su área con la instrucción vieja: ponerlos en rojo habría
+# trabado justo lo que esto destraba.
+FRENO_DESDE = datetime.datetime(2026, 12, 19, 5, tzinfo=datetime.timezone.utc)
 
 
 class Disco:
@@ -126,11 +149,85 @@ def rutas_de_areas(lector):
                   if r.endswith(".json") and r != META and "/" not in r[len(CARPETA) + 1:])
 
 
-def cargar(raiz=None, lector=None):
-    """La vista fusionada `{"_schema", "_meta", "areas"}`.
+def rutas_de_fragmentos(lector):
+    """Lo que cuelga de una subcarpeta de `qa/coverage/`, sin los archivos ocultos (.DS_Store)."""
+    return sorted(r for r in lector.listar(CARPETA)
+                  if "/" in r[len(CARPETA) + 1:] and not os.path.basename(r).startswith("."))
 
-    Lanza FileNotFoundError si no hay índice y ValueError si un archivo no es JSON válido o su `area` no
-    coincide con su nombre (así un área copiada a mano con otro nombre no se cuela duplicada).
+
+def leer_fragmentos(lector, nombres):
+    """({área: [(ruta, fragmento)]} en orden de nombre, [errores]). `nombres`: las áreas que existen."""
+    rels = rutas_de_fragmentos(lector)
+    if hasattr(lector, "precargar"):
+        lector.precargar(rels)
+    por_area, errores = {}, []
+    for rel in rels:
+        area, _, resto = rel[len(CARPETA) + 1:].partition("/")
+        if "/" in resto or not resto.endswith(".json"):
+            errores.append(f"{rel}: un fragmento va en {CARPETA}/<area>/<id-del-escenario>.json")
+            continue
+        if area not in nombres:
+            errores.append(f"{rel}: el área {area!r} no existe (falta {CARPETA}/{area}.json)")
+            continue
+        try:
+            frag = _json(lector.leer(rel), rel)
+        except ValueError as e:
+            errores.append(str(e))
+            continue
+        malos = _fallos_del_fragmento(frag)
+        if malos:
+            errores.append(f"{rel}: " + "; ".join(malos))
+        else:
+            por_area.setdefault(area, []).append((rel, frag))
+    return por_area, errores
+
+
+def _fallos_del_fragmento(frag):
+    if not isinstance(frag, dict):
+        return ["no es un objeto JSON"]
+    malos = [f"campo desconocido {k!r} (vale: {', '.join(CAMPOS_FRAGMENTO)})" for k in frag if k not in CAMPOS_FRAGMENTO]
+    for k in ("scenarioIDs", "codeGlobs", "quitaCodeGlobs"):
+        v = frag.get(k, [])
+        if not isinstance(v, list) or not all(isinstance(x, str) and x for x in v):
+            malos.append(f"{k} tiene que ser una lista de textos")
+    if not frag.get("scenarioIDs"):
+        malos.append("falta scenarioIDs")
+    if not isinstance(frag.get("coverage"), str):
+        malos.append("falta coverage (un texto)")
+    fecha = frag.get("lastVerified")
+    if fecha is not None and not (isinstance(fecha, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha)):
+        malos.append(f"lastVerified {fecha!r} no es AAAA-MM-DD")
+    return malos
+
+
+def fundir(area, frags):
+    """El área con sus fragmentos sumados. Sin fragmentos devuelve el área tal cual."""
+    if not frags:
+        return area
+    res = dict(area)
+    quitar = {g for f in frags for g in f.get("quitaCodeGlobs", [])}
+    for k in ("scenarioIDs", "codeGlobs"):
+        todos = list(area.get(k) or [])
+        for f in frags:
+            todos += f.get(k, [])
+        todos = [x for x in dict.fromkeys(todos) if k != "codeGlobs" or x not in quitar]
+        if todos or k in area:
+            res[k] = todos
+    # «none» es «sin cobertura»: con un fragmento que sí la trae ya no es verdad, y delante taparía su `xcuitest:`.
+    textos = [t for t in [area.get("coverage", "")] + [f["coverage"] for f in frags] if t.strip()]
+    res["coverage"] = UNION.join([t for t in textos if t.strip() != "none"] or textos[:1])
+    fechas = [x for x in [area.get("lastVerified")] + [f.get("lastVerified") for f in frags] if x]
+    if fechas:
+        res["lastVerified"] = max(fechas)
+    return res
+
+
+def cargar(raiz=None, lector=None, fragmentos=True):
+    """La vista fusionada `{"_schema", "_meta", "areas"}`, con los fragmentos sumados a su área.
+
+    Lanza FileNotFoundError si no hay índice y ValueError si un archivo no es JSON válido, si su `area` no
+    coincide con su nombre (así un área copiada a mano con otro nombre no se cuela duplicada) o si un
+    fragmento está mal. `fragmentos=False`: solo los archivos de área.
     """
     lector = lector or Disco(raiz or RAIZ)
     fmt = formato(lector)
@@ -150,6 +247,11 @@ def cargar(raiz=None, lector=None):
             got = area.get("area") if isinstance(area, dict) else type(area).__name__
             raise ValueError(f"{rel}: el campo area ({got!r}) no coincide con el nombre del archivo")
         areas.append(area)
+    if fragmentos:
+        por_area, errores = leer_fragmentos(lector, {a["area"] for a in areas})
+        if errores:
+            raise ValueError("\n      ".join(errores))
+        areas = [fundir(a, [f for _, f in por_area.get(a["area"], [])]) for a in areas]
     meta = dict(cab.get("_meta", {}))
     meta["counts"] = contar(areas)
     vista = {}
@@ -215,7 +317,7 @@ def importar(suyo, base, raiz=RAIZ):
         s = json.load(fh)
     with open(base, encoding="utf-8") as fh:
         b = json.load(fh)
-    actual = cargar(raiz)
+    actual = cargar(raiz, fragmentos=False)
     por = lambda d: {a["area"]: a for a in d.get("areas", [])}
     s_a, b_a, c_a = por(s), por(b), por(actual)
     escritas, choques = [], []
@@ -249,6 +351,134 @@ def importar(suyo, base, raiz=RAIZ):
     return escritas, choques
 
 
+# ── El freno: un PR no edita la cobertura de un área que ya existe ─────────────────────────────────────────
+def areas_editadas(antes, ahora, rels=None):
+    """[(ruta, qué cambió)] de las áreas que ya existían y a las que se les cambió la cobertura a mano.
+
+    No cuenta un área nueva, ni un cambio de `classification`: pasar un área a `deterministic` exige que su
+    texto EMPIECE por `xcuitest:`, y eso no se puede decir desde un fragmento. `rels`: mirar solo esas rutas.
+    """
+    viejas = set(rutas_de_areas(antes))
+    rels = [r for r in rutas_de_areas(ahora) if r in viejas and (rels is None or r in rels)]
+    for lector in (antes, ahora):
+        if hasattr(lector, "precargar"):
+            lector.precargar(rels)
+    res = []
+    for rel in rels:
+        ta, tb = antes.leer(rel), ahora.leer(rel)
+        if ta == tb:
+            continue
+        if ta is None:  # un clon parcial que no pudo bajar el contenido
+            raise ValueError(f"no pude leer {rel} en la rama base")
+        a, b = _json(ta, rel), _json(tb, rel)
+        if a.get("classification") != b.get("classification"):
+            continue
+        que = []
+        if [x for x in b.get("scenarioIDs") or [] if x not in (a.get("scenarioIDs") or [])]:
+            que.append("agrega scenarioIDs")
+        if a.get("coverage") != b.get("coverage"):
+            que.append("cambia el texto coverage")
+        if que:
+            res.append((rel, " y ".join(que)))
+    return res
+
+
+def _git(raiz, *args):
+    """La salida de git, o None si falla."""
+    r = subprocess.run(["git", "-C", raiz, *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _editadas_desde(raiz, base):
+    """`areas_editadas` del árbol de trabajo contra el commit `base`, leyendo solo lo que cambió."""
+    rels = _git(raiz, "diff", "--name-only", "--no-renames", base, "--", CARPETA)
+    if rels is None:
+        raise ValueError(f"no pude comparar con {base[:9]}")
+    return areas_editadas(DeRef(base, raiz), Disco(raiz), set(rels.split("\n")))
+
+
+def _mensaje(rel, que):
+    area = os.path.basename(rel)[:-5]
+    return (f"FRENO: {rel} {que}. Agrega un fragmento en {CARPETA}/{area}/ en vez de editar {area}.json: "
+            f"{CARPETA}/{area}/<id-del-escenario>.json con scenarioIDs, coverage, lastVerified y, si hace falta, "
+            f"codeGlobs (o quitaCodeGlobs para un glob que ya no existe). Deja {area}.json como está en la rama "
+            f"base. Dos PR que editan la misma área chocan siempre; con fragmentos, nunca.")
+
+
+def freno(raiz=RAIZ):
+    """(errores, avisos). En un PR compara lo que el PR aporta a su rama base; en local, lo que aporta el árbol."""
+    evento = os.environ.get("GITHUB_EVENT_NAME")
+    if evento == "pull_request":
+        return _freno_pr(raiz)
+    return ([], []) if evento else _freno_local(raiz)
+
+
+def _freno_pr(raiz):
+    rama, cabeza = os.environ.get("GITHUB_BASE_REF", ""), os.environ.get("GITHUB_HEAD_REF", "")
+    # Publicar (2.4 → 1.0) y traer 1.0 de vuelta mueven áreas enteras que ya pasaron por aquí.
+    if rama == "1.0" or cabeza.startswith("cierre/") or re.fullmatch(r"\d+(\.\d+)+", cabeza):
+        return [], []
+    # GitHub prueba el merge del PR con su base: el primer padre es la base. El checkout es superficial, pero el
+    # commit dice sus padres igual.
+    padres = re.findall(r"^parent (\w+)$", (_git(raiz, "cat-file", "commit", "HEAD") or "").split("\n\n")[0], re.M)
+    base = padres[0] if len(padres) == 2 else _git(raiz, "merge-base", f"origin/{rama}", "HEAD")
+    if base and _git(raiz, "cat-file", "-e", base + "^{tree}") is None:
+        # Sin contenidos (`blob:none`): git baja después solo los de las áreas que cambiaron. Medido el
+        # 2026-12-16 con un PR real: 50 s trayendo la base entera.
+        poco = ["--depth=1"] if _git(raiz, "rev-parse", "--is-shallow-repository") == "true" else []
+        _git(raiz, "fetch", "-q", "--no-tags", "--filter=blob:none", *poco, "origin", base)
+    if not base or _git(raiz, "cat-file", "-e", base + "^{tree}") is None:
+        return [], ["FRENO sin medir: no pude leer la rama base del PR"]
+    creado = _creado_el_pr()
+    try:
+        msgs = [_mensaje(*x) for x in _editadas_desde(raiz, base)]
+    except ValueError as e:
+        return [], [f"FRENO sin medir: {e}"]
+    if creado and creado < FRENO_DESDE:
+        return [], msgs
+    return msgs, []
+
+
+def _creado_el_pr():
+    try:
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
+            return _fecha(json.load(fh)["pull_request"]["created_at"])
+    except (KeyError, OSError, TypeError, ValueError):
+        return None
+
+
+def _fecha(iso):
+    return datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def _freno_local(raiz):
+    """Lo mismo antes de subir: una sesión cierra sin esperar el CI, así que tiene que enterarse aquí.
+
+    En un worktree (que entrega por PR) es un error; en el árbol principal, que commitea directo, un aviso.
+    """
+    script = os.path.join(raiz, "qa", "scripts", "base-de-la-rama.sh")
+    if not os.path.isfile(script) or _git(raiz, "rev-parse", "HEAD") is None:
+        return [], []
+    r = subprocess.run(["bash", script], cwd=raiz, capture_output=True, text=True)
+    base = _git(raiz, "merge-base", r.stdout.strip(), "HEAD") if r.returncode == 0 else None
+    if not base:
+        return [], []
+    errores, avisos = [], []
+    por_pr = _git(raiz, "rev-parse", "--absolute-git-dir") != _git(
+        raiz, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    for rel, que in _editadas_desde(raiz, base):
+        ultimo = _git(raiz, "log", "-1", "--no-merges", "--format=%aI", f"{base}..HEAD", "--", rel)
+        sin_commit = _git(raiz, "status", "--porcelain", "--", rel)
+        cuando = _ahora() if sin_commit or not ultimo else _fecha(ultimo)
+        (errores if por_pr and cuando >= FRENO_DESDE else avisos).append(_mensaje(rel, que))
+    return errores, avisos
+
+
+def _ahora():
+    fijo = os.environ.get("COBERTURA_AHORA")  # el banco, que prueba antes y después de FRENO_DESDE
+    return _fecha(fijo) if fijo else datetime.datetime.now(datetime.timezone.utc)
+
+
 def main(argv):
     if argv and argv[0] == "importar":
         if len(argv) != 4 or argv[2] != "--base":
@@ -257,7 +487,7 @@ def main(argv):
         escritas, choques = importar(argv[1], argv[3])
         print(f"cobertura: {len(escritas)} cambio(s) aplicados ({', '.join(escritas) or 'ninguno'})")
         if choques:
-            print(f"cobertura: CHOQUE en {', '.join(choques)}: cambió en la rama y en 2.3.1; resuélvelo a mano")
+            print(f"cobertura: CHOQUE en {', '.join(choques)}: cambió en la rama y en la base; resuélvelo a mano")
             return 1
         return 0
     if not argv or argv[0] not in ("vista", "huella", "partir"):

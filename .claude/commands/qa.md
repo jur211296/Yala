@@ -75,7 +75,7 @@ cp <screenshot> "tickets/qa/qa-<feature>-$(date +%Y%m%d-%H%M%S).png"
 
 Añade o actualiza la sección `## QA Visual` del ticket con fecha, veredicto, pasos y las capturas enlazadas. Mover el archivo basta: el índice se regenera solo.
 
-Si el área tiene archivo en `qa/coverage/<area>.json`, actualiza su `lastVerified` y corre `bash qa/validate-coverage.sh`.
+Si el área tiene archivo en `qa/coverage/<area>.json`, agrega un fragmento `qa/coverage/<area>/<id-del-ticket>.json` con lo verificado (`scenarioIDs`, `coverage`, `lastVerified`; si ya existe el de ese ticket, actualízalo) y corre `bash qa/validate-coverage.sh`.
 
 ## Cierre del lote
 

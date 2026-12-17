@@ -75,7 +75,7 @@ No declares PASS ni cierres un ticket por inferencia. El índice se regenera sol
 
 Añade a `## Implementación` la fecha, el hash, los archivos con qué cambió en cada uno, y **las decisiones técnicas con su porqué** — eso es lo único que el código no puede contar solo.
 
-**b) `qa/coverage/<area>.json`** si el commit tocó código bajo `Yala/`: `lastVerified` en el archivo de cada área afectada, y `bash qa/validate-coverage.sh`.
+**b) `qa/coverage/<area>/<id-del-escenario>.json`** si el commit tocó código bajo `Yala/`: un fragmento por área afectada (`scenarioIDs`, `coverage`, `lastVerified`), sin editar `<area>.json`, y `bash qa/validate-coverage.sh`.
 
 **Una regla nueva y duradera** (un gotcha que costaría caro repetir) va a `.claude/rules/` del área correspondiente. Pasa raras veces. No inventes una para tener algo que escribir.
 
