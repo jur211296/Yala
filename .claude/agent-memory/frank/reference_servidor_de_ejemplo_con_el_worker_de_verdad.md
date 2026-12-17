@@ -1,0 +1,21 @@
+---
+name: servidor-de-ejemplo-con-el-worker-de-verdad
+description: Para capturas y recorridos de Yala web, un servidor local con el Worker de verdad contra la nube falsa de las pruebas filtra y suma como producción; el servidor-maqueta.mjs da respuestas fijas.
+metadata:
+  type: reference
+  indice: simulador-y-capturas
+  titulo: "Yala web: servidor de ejemplo con el Worker de verdad"
+---
+
+`servidor-maqueta.mjs` (docs/web-app/…/herramientas) contesta siempre lo mismo: no sirve para ver un filtro, un período o
+una cifra que cambia. El del lote 3 monta `world()` de `webapp/test/fakes.ts` (Worker real + PostgREST falso que ejecuta
+los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
+`~/Claude/entregas/2026-12-16-web-app-registros-filtros-y-busqueda/herramientas/` (`server.mts` y el recorrido `rec.mjs`).
+
+- Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest).
+- El reloj de `world()` es fijo (15-ene-2027): en Playwright, `page.clock.setFixedTime` con esa fecha, o «Hoy» no cuadra.
+- El «antes»: `git archive HEAD webapp shared-core gateway mcp` a otra carpeta y otro puerto.
+- La sintaxis de una consulta nueva se comprueba contra staging con la clave pública y sin sesión: responde `[]` si la
+  acepta y 400 con el motivo si no. No prueba resultados, solo sintaxis y tipos.
+
+Medido el 2026-12-16. Ver también [[verificar-html-y-pdf-con-chromium-de-playwright]].

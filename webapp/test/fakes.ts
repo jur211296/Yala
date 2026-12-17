@@ -331,13 +331,9 @@ export class FakeSupabase {
       const s = this.sessionOf(headers.get("Authorization"));
       if (!s) return Response.json({ code: "PGRST301" }, { status: 401 });
       if (s.clientId && !this.readerTables.has(table)) return Response.json({ code: "42501" }, { status: 403 });
-      // RLS: solo las filas propias. Los filtros de PostgREST no se simulan (salvo `deleted` y el estado de la Bandeja):
-      // las pruebas siembran lo que la consulta debe devolver. Una sola página.
-      if (Number(url.searchParams.get("offset") ?? "0") > 0) return Response.json([]);
-      let rows = (this.tables.get(table) ?? []).filter((r) => r.user_id === s.userId && r.deleted !== true);
-      if (url.searchParams.get("status_raw") === "eq.pending") rows = rows.filter((r) => r.status_raw === "pending");
-      const limit = Number(url.searchParams.get("limit") ?? "1000");
-      return Response.json(rows.slice(0, limit));
+      // RLS: solo las filas propias. Los filtros y el orden, con `postgrest`: uno que no se conozca hace fallar la prueba.
+      const rows = (this.tables.get(table) ?? []).filter((r) => r.user_id === s.userId);
+      return Response.json(postgrest(rows, url.searchParams));
     }
 
     if (method === "POST" && path === "/auth/v1/token" && url.searchParams.get("grant_type") === "pkce") {
@@ -557,4 +553,115 @@ export async function world(overrides: Partial<Env> = {}): Promise<World> {
       return b.request(back.toString());
     },
   };
+}
+
+// ─── Los filtros de PostgREST ──────────────────────────────────────────────────────────────────────────────────
+
+type Fila = Record<string, unknown>;
+type Pasa = (r: Fila) => boolean;
+
+/** Parte por las comas que no están entre paréntesis, llaves ni comillas. */
+function partir(s: string): string[] {
+  const out: string[] = [];
+  let hondo = 0;
+  let comillas = false;
+  let ini = 0;
+  [...s].forEach((c, i, todo) => {
+    if (c === '"') comillas = !comillas;
+    else if (comillas) return;
+    else if (c === "(" || c === "{") hondo += 1;
+    else if (c === ")" || c === "}") hondo -= 1;
+    else if (c === "," && hondo === 0) {
+      out.push(todo.slice(ini, i).join(""));
+      ini = i + 1;
+    }
+  });
+  out.push([...s].slice(ini).join(""));
+  return out;
+}
+
+/** Menor, igual o mayor, como SQL: con un nulo no hay respuesta. Las fechas se comparan como instantes. */
+function comparar(v: unknown, con: string): number | null {
+  if (v === null || v === undefined) return null;
+  const [a, b] = typeof v === "number" ? [v, Number(con)] : /^\d{4}-\d{2}-\d{2}T/.test(String(v)) ? [Date.parse(String(v)), Date.parse(con)] : [String(v), con];
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** «gte.5», «not.in.(a,b)»… sobre una columna. `null`: ni sí ni no, como SQL. */
+function operador(col: string, expr: string): (r: Fila) => boolean | null {
+  if (expr.startsWith("not.")) {
+    const f = operador(col, expr.slice(4));
+    return (r) => {
+      const v = f(r);
+      return v === null ? null : !v;
+    };
+  }
+  const punto = expr.indexOf(".");
+  const op = expr.slice(0, punto);
+  const crudo = expr.slice(punto + 1);
+  const valor = crudo.replace(/^"(.*)"$/s, "$1");
+  const lista = () => partir(crudo.slice(1, -1)).map((x) => x.replace(/^"(.*)"$/s, "$1"));
+  const con = (f: (n: number) => boolean) => (r: Fila) => {
+    const n = comparar(r[col], valor);
+    return n === null ? null : f(n);
+  };
+  switch (op) {
+    case "is":
+      return (r) => (valor === "null" ? r[col] == null : String(r[col] ?? false) === valor);
+    case "eq":
+      return con((n) => n === 0);
+    case "gt":
+      return con((n) => n > 0);
+    case "gte":
+      return con((n) => n >= 0);
+    case "lt":
+      return con((n) => n < 0);
+    case "lte":
+      return con((n) => n <= 0);
+    case "in": {
+      const l = lista();
+      return (r) => (r[col] == null ? null : l.includes(String(r[col])));
+    }
+    case "ov": {
+      const l = lista();
+      return (r) => (r[col] == null ? null : (r[col] as string[]).some((x) => l.includes(x)));
+    }
+    case "imatch":
+      return (r) => (r[col] == null ? null : new RegExp(valor, "iu").test(String(r[col])));
+    default:
+      throw new Error(`PostgREST falso: no conozco «${col}=${expr}»`);
+  }
+}
+
+/** Una condición suelta («amount.gt.5») o un «and(…)», «or(…)» con otras dentro. */
+function condicion(s: string): Pasa {
+  const grupo = /^(and|or)\((.*)\)$/s.exec(s);
+  if (grupo) {
+    const partes = partir(grupo[2]!).map(condicion);
+    return grupo[1] === "and" ? (r) => partes.every((f) => f(r)) : (r) => partes.some((f) => f(r));
+  }
+  const punto = s.indexOf(".");
+  const f = operador(s.slice(0, punto), s.slice(punto + 1));
+  return (r) => f(r) === true;
+}
+
+/** Lo que PostgREST devolvería de estas filas: filtros, orden y página. `select` no recorta columnas. */
+export function postgrest(filas: Fila[], q: URLSearchParams): Fila[] {
+  const pasan: Pasa[] = [];
+  for (const [k, v] of q) {
+    if (["select", "order", "limit", "offset"].includes(k)) continue;
+    pasan.push(k === "and" || k === "or" ? condicion(`${k}${v}`) : condicion(`${k}.${v}`));
+  }
+  const orden = (q.get("order") ?? "").split(",").filter(Boolean).map((o) => o.split("."));
+  const ini = Number(q.get("offset") ?? "0");
+  return filas
+    .filter((r) => pasan.every((f) => f(r)))
+    .sort((a, b) => {
+      for (const [col, dir] of orden) {
+        const n = comparar(a[col!], String(b[col!])) ?? 0;
+        if (n !== 0) return dir === "desc" ? -n : n;
+      }
+      return 0;
+    })
+    .slice(ini, ini + Number(q.get("limit") ?? "1000"));
 }

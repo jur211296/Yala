@@ -4,10 +4,13 @@
  * la app»). Al cerrarla, el foco vuelve a donde estaba (`Hoja`). Busca en:
  *
  * - las secciones (ir a), Planificación y sus dos segmentos incluidos;
- * - las cuentas y las categorías (abren Registros con ese filtro, en el mes);
+ * - las cuentas y las categorías, también las archivadas (abren Registros con ese filtro, en el mes);
  * - los presupuestos (abren Presupuestos);
- * - las notas de los registros, en el servidor (`/api/registros?texto=`, la misma búsqueda que Registros); uno abre su
- *   detalle encima, y al cerrarlo siguen los resultados. La última fila abre Registros con ese texto en todo el tiempo.
+ * - los registros, en el servidor (`/api/registros?texto=`, la misma búsqueda que Registros: nota, categoría, cuenta,
+ *   etiqueta e importe); uno abre su detalle encima, y al cerrarlo siguen los resultados. La última fila abre Registros
+ *   con ese texto en todo el tiempo.
+ *
+ * Con el campo vacío, primero salen las búsquedas recientes (solo en este navegador; se borran al cerrar sesión).
  *
  * Lo de la propia página (secciones, cuentas) se filtra aquí, sin tildes ni mayúsculas. Una cuenta «solo Grupos» solo
  * busca secciones: lo demás vive en la nube completa.
@@ -16,7 +19,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { texts } from "../i18n";
-import { getJson, type Categoria, type Cuenta, type Movimiento, type PaginaRegistros, type Presupuestos } from "./api";
+import { tRegistros as tr } from "../i18n/areas/registros";
+import { anotarReciente, borrarRecientes, getJson, recientes, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
 import { dayLabel, money, named } from "./format";
 import { Icons } from "./icons";
 import { Hoja } from "./Hoja";
@@ -50,6 +54,13 @@ export function matches(name: string, q: string): boolean {
   return n.length > 0 && fold(name).includes(n);
 }
 
+// Al cerrar sesión no queda escrito qué se buscó.
+if (typeof document !== "undefined") {
+  document.addEventListener("submit", (e) => {
+    if (e.target instanceof HTMLFormElement && e.target.action.endsWith("/auth/logout")) borrarRecientes();
+  });
+}
+
 const MAX_PER_GROUP = 5;
 const NINGUNO: readonly Movimiento[] = [];
 
@@ -76,7 +87,8 @@ export function Busqueda({
 }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const [cats, setCats] = useState<Categoria[]>([]);
+  const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
+  const [ultimas, setUltimas] = useState<string[]>([]);
   const [budgets, setBudgets] = useState<{ id: string; nombre: string }[]>([]);
   const [records, setRecords] = useState<Movimiento[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -87,11 +99,12 @@ export function Busqueda({
   // Lo que no trae el Panel se pide al abrir, una vez.
   useEffect(() => {
     if (solo) return;
-    getJson<{ categorias: Categoria[] }>("/api/categorias").then((r) => setCats(r.categorias), () => undefined);
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(setOpciones, () => undefined);
+    recientes().then((r) => setUltimas(r.lista), () => undefined);
     getJson<Presupuestos>("/api/presupuestos").then((r) => setBudgets(r.presupuestos.map((b) => ({ id: b.id, nombre: named(b.nombre) }))), () => undefined);
   }, [solo]);
 
-  // Las notas se buscan en el servidor al dejar de escribir.
+  // Los registros se buscan en el servidor al dejar de escribir.
   useEffect(() => {
     const text = q.trim();
     const mine = ++seq.current;
@@ -102,7 +115,7 @@ export function Busqueda({
     }
     setSearching(true);
     const id = window.setTimeout(() => {
-      getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ texto: text })}`).then(
+      getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ periodo: "todo", texto: text })}`).then(
         (p) => mine === seq.current && setRecords(p.movimientos),
         () => mine === seq.current && setRecords([]),
       ).finally(() => mine === seq.current && setSearching(false));
@@ -113,30 +126,53 @@ export function Busqueda({
   const items = useMemo<Item[]>(() => {
     const text = q.trim();
     const out: Item[] = [];
+    if (!text) {
+      for (const u of ultimas) out.push({ id: `u-${u}`, group: tr.recientes, label: u, icon: Icons.search, run: () => setQ(u) });
+      if (ultimas.length > 0) {
+        out.push({
+          id: "u-limpiar",
+          group: tr.recientes,
+          label: tr.limpiar,
+          run: () => {
+            borrarRecientes();
+            setUltimas([]);
+          },
+        });
+      }
+    }
     const shownDest = text ? destinos.filter((d) => matches(d.label, text)) : destinos;
     for (const d of shownDest) out.push({ id: `s-${d.key}`, group: t.bus.secciones, label: d.label, icon: d.icon, run: () => onGo(d.key) });
     if (!text || solo) return out;
 
-    const names = new Set<string>();
-    for (const c of cuentas) {
-      if (c.archivada || names.has(c.nombre) || !matches(c.nombre, text)) continue;
-      names.add(c.nombre);
-      if (names.size > MAX_PER_GROUP) break;
-      out.push({ id: `c-${c.id}`, group: t.bus.cuentas, label: c.nombre, run: () => onRegistros({ cuenta: c.nombre }) });
+    // Lo elegido desde aquí cuenta como búsqueda usada.
+    const conTexto = (run: () => void) => () => {
+      anotarReciente(text);
+      run();
+    };
+    const deCuentas = opciones?.cuentas ?? cuentas.filter((c) => !c.archivada);
+    for (const c of deCuentas.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
+      const repetida = deCuentas.filter((x) => x.nombre === c.nombre).length > 1;
+      out.push({
+        id: `c-${c.id}`,
+        group: t.bus.cuentas,
+        label: c.nombre,
+        hint: [repetida ? c.divisa : null, c.archivada ? tr.archivada : null].filter(Boolean).join(" · ") || undefined,
+        run: conTexto(() => onRegistros({ cuenta: c.id })),
+      });
     }
     let n = 0;
-    for (const c of cats) {
+    for (const c of opciones?.categorias ?? []) {
       if (c.oculta || n >= MAX_PER_GROUP) continue;
-      if (matches(c.nombre, text)) {
-        out.push({ id: `k-${c.id}`, group: t.bus.categorias, label: c.nombre, run: () => onRegistros({ categoria: c.nombre }) });
-        n += 1;
-        continue;
-      }
-      const sub = c.subcategorias.find((s) => !s.oculta && matches(s.nombre, text));
-      if (sub) {
-        out.push({ id: `k-${sub.id}`, group: t.bus.categorias, label: sub.nombre, hint: c.nombre, run: () => onRegistros({ categoria: sub.nombre }) });
-        n += 1;
-      }
+      const sub = matches(c.nombre, text) ? null : c.subcategorias.find((s) => !s.oculta && matches(s.nombre, text));
+      if (sub === undefined) continue;
+      out.push({
+        id: `k-${(sub ?? c).id}`,
+        group: t.bus.categorias,
+        label: (sub ?? c).nombre,
+        hint: sub ? c.nombre : undefined,
+        run: conTexto(() => onRegistros({ categoria: (sub ?? c).id })),
+      });
+      n += 1;
     }
     for (const b of budgets.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
       out.push({ id: `p-${b.id}`, group: t.bus.presupuestos, label: b.nombre, run: () => onGo("presupuestos") });
@@ -148,17 +184,17 @@ export function Busqueda({
         label: m.nota || t.app.detalle,
         hint: [dayLabel(m.fecha), m.categoria].filter(Boolean).join(" · "),
         amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{money(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
-        run: () => {
+        run: conTexto(() => {
           recordar(m);
           onDetalle(m.id);
-        },
+        }),
       });
     }
     if (text.length >= 2) {
-      out.push({ id: "r-all", group: t.bus.registros, label: t.bus.verTodos(text), icon: Icons.registros, run: () => onRegistros({ texto: text }) });
+      out.push({ id: "r-all", group: t.bus.registros, label: t.bus.verTodos(text), icon: Icons.registros, run: conTexto(() => onRegistros({ texto: text })) });
     }
     return out;
-  }, [q, destinos, cuentas, cats, budgets, records, solo, onGo, onRegistros, onDetalle]);
+  }, [q, destinos, cuentas, opciones, ultimas, budgets, records, solo, onGo, onRegistros, onDetalle]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
