@@ -1,7 +1,8 @@
 /**
  * Estadísticas › Tendencias (lote 12 de la auditoría del 16-dic-2026), con el período y los filtros de la pantalla:
  *
- * 1. El saldo (o lo que entró, o lo que salió) acumulado en el período, con el anterior superpuesto en punteado.
+ * 1. El saldo de las cuentas en el tiempo, hasta «Tu saldo hoy» (o lo que entró, o lo que salió, acumulado en el período),
+ *    con el anterior superpuesto en punteado.
  * 2. Entradas y salidas de cada día, semana, mes o año: en total, por cuenta y por moneda.
  * 3. Los mismos tramos en lista, el más reciente arriba; en el celular cada cifra se parte en su línea, no se corta.
  * 4. El gasto por día de la semana, con la espera de cuatro semanas y el día más caro de la app.
@@ -13,7 +14,7 @@ import { locale, texts } from "../../i18n";
 import { deArea, TEXTOS } from "../../i18n/areas/comun";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
 import { tTendencias as tt } from "../../i18n/areas/tendencias";
-import type { Agrupacion, SerieDe, Tendencias as Data, Tramo } from "../../../worker/lecturas/tendencias";
+import type { Agrupacion, Saldo, Serie as SerieTotal, SerieDe, Tendencias as Data, Tramo } from "../../../worker/lecturas/tendencias";
 import type { TipoPeriodo } from "../../../worker/lecturas/periodos";
 import { getJson } from "../api";
 import { money } from "../format";
@@ -77,10 +78,19 @@ function verAnterior(tipo: TipoPeriodo): string {
 }
 
 /** Lo acumulado de una métrica hasta el final de cada tramo. */
-function acumulado(tramos: readonly Tramo[], m: Metrica): number[] {
+function acumulado(tramos: readonly Tramo[], m: "ingresos" | "gastos"): number[] {
   let s = 0;
-  return tramos.map((x) => (m === "saldo" ? x.saldo : (s = Math.round((s + x[m]) * 100) / 100)));
+  return tramos.map((x) => (s = Math.round((s + x[m]) * 100) / 100));
 }
+
+/** La línea de una métrica, su cifra y si va con «≈». El saldo es lo que hay en las cuentas; lo demás, lo del período. */
+function curva(s: SerieTotal, saldo: Saldo, m: Metrica): { valores: (number | null)[]; final: number; aprox: boolean; vacio: boolean } {
+  return m === "saldo"
+    ? { valores: saldo.valores, final: saldo.final, aprox: saldo.aproximado, vacio: saldo.valores.every((v) => v === null) }
+    : { valores: acumulado(s.tramos, m), final: s[m], aprox: s.aproximado, vacio: sinMovimientos(s) };
+}
+
+const sinMovimientos = (s: SerieTotal) => s.ingresos === 0 && s.gastos === 0 && s.tramos.every((x) => x.ingresos === 0 && x.gastos === 0);
 
 function Skeleton() {
   return (
@@ -139,22 +149,25 @@ function Vista({ d, tipo }: { d: Data; tipo: TipoPeriodo }) {
   const conAnio = d.limites.desde.slice(0, 4) !== d.limites.hasta.slice(0, 4);
   const tramos = d.total.tramos;
   const n = tramos.map((x) => nombres(x, d.agrupacion, conAnio));
-  const vacio = d.total.ingresos === 0 && d.total.gastos === 0 && tramos.every((x) => x.ingresos === 0 && x.gastos === 0);
+  const vacio = sinMovimientos(d.total);
 
   const nombreMetrica: Record<Metrica, string> = { saldo: tt.saldo, ingresos: t.est.entradas, gastos: t.est.salidas };
-  const final = m === "saldo" ? d.total.neto : d.total[m];
+  const ahora = curva(d.total, d.saldo, m);
+  const { final } = ahora;
   const antes = d.total_anterior;
-  const finalAntes = antes && (m === "saldo" ? antes.neto : antes[m]);
-  const series: Serie[] = [{ nombre: d.anterior && conAnterior ? rango(d.limites, hoy) : nombreMetrica[m], valores: acumulado(tramos, m), clase: m === "saldo" ? "saldo" : m === "ingresos" ? "in" : "out" }];
-  if (antes && d.anterior && conAnterior) {
-    const previo = acumulado(antes.tramos, m);
+  const previa = antes && d.saldo_anterior && curva(antes, d.saldo_anterior, m);
+  const comparable = previa && !previa.vacio ? previa : null;
+  const series: Serie[] = [{ nombre: d.anterior && conAnterior ? rango(d.limites, hoy) : nombreMetrica[m], valores: ahora.valores, clase: m === "saldo" ? "saldo" : m === "ingresos" ? "in" : "out" }];
+  if (previa && d.anterior && conAnterior) {
+    const previo = previa.valores;
     const largo = Math.max(tramos.length, previo.length);
     series[0] = { ...series[0]!, valores: [...series[0]!.valores, ...Array<null>(largo - tramos.length).fill(null)] };
     series.push({ nombre: rango(d.anterior, hoy), valores: Array.from({ length: largo }, (_, i) => previo[i] ?? null), clase: "antes", punteada: true });
   }
   const etiquetasLinea = series[0]!.valores.map((_, i) => n[i]?.largo ?? (antes ? nombres(antes.tramos[i]!, d.agrupacion, true).largo : ""));
   const ejesLinea = series[0]!.valores.map((_, i) => n[i]?.corto ?? "");
-  const aprox = d.total.aproximado;
+  const aprox = ahora.aprox || d.total.aproximado;
+  const sinConvertir = m === "saldo" ? Math.max(d.sin_convertir, d.saldo.sin_convertir) : d.sin_convertir;
 
   return (
     <>
@@ -165,16 +178,16 @@ function Vista({ d, tipo }: { d: Data; tipo: TipoPeriodo }) {
           <Seg<Metrica> valor={m} etiqueta={tt.saldo} onChange={setMetrica} opciones={[["saldo", tt.saldo], ["ingresos", t.est.entradas], ["gastos", t.est.salidas]]} />
         )}
         <div className="tnd-cifra">
-          <b className={`amt${m === "ingresos" || (m === "saldo" && final > 0) ? " in" : ""}`}>
-            {aprox ? "≈ " : ""}
-            {money(final, d.divisa, { sign: m === "saldo" })}
+          <b className={`amt${m === "ingresos" ? " in" : ""}`}>
+            {ahora.aprox ? "≈ " : ""}
+            {money(final, d.divisa)}
           </b>
-          {variaciones && finalAntes !== null ? <Variacion valor={variacion(final, finalAntes)} subir={m === "gastos" ? "peor" : "mejor"} /> : null}
+          {variaciones && comparable && !ahora.vacio ? <Variacion valor={variacion(final, comparable.final)} subir={m === "gastos" ? "peor" : "mejor"} /> : null}
         </div>
-        {vacio ? (
+        {ahora.vacio ? (
           <p className="empty">{te.vacio}</p>
         ) : (
-          <Lineas titulo={nombreMetrica[m]} columna={tt.periodo} etiquetas={etiquetasLinea} ejes={ejesLinea} series={series} formato={(v) => money(v, d.divisa, { sign: m === "saldo" })} />
+          <Lineas titulo={nombreMetrica[m]} columna={tt.periodo} etiquetas={etiquetasLinea} ejes={ejesLinea} series={series} formato={(v) => money(v, d.divisa)} ajustada={m === "saldo"} />
         )}
         {d.anterior && antes ? (
           <div className="tnd-pie">
@@ -219,7 +232,7 @@ function Vista({ d, tipo }: { d: Data; tipo: TipoPeriodo }) {
       <Semana d={d} />
 
       {aprox || d.semana.cifra_aproximada ? <p className="note-y">{t.est.aproximado}</p> : null}
-      {d.sin_convertir > 0 ? <p className="note-y">{tc.movSinConvertir(d.sin_convertir)}</p> : null}
+      {sinConvertir > 0 ? <p className="note-y">{tc.movSinConvertir(sinConvertir)}</p> : null}
       {d.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
     </>
   );
