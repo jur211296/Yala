@@ -8,24 +8,46 @@
  * que Estadísticas (`distribucion`, con «Sin categoría»); Planificación, lo que muestran Pagos planificados y
  * Presupuestos (`/api/pagos`, `/api/presupuestos`). Si una de esas llamadas falla, su bloque no sale: el Panel no se cae.
  *
+ * Desde el lote 16 (auditoría del 16-dic-2026) lleva el período y los filtros de la app (cuenta, necesidad, etiqueta y
+ * moneda) y las tarjetas de Tendencias, Distribución y Planificación (`panel/Tarjetas.tsx`), que se piden al acercarse y
+ * llevan a su pantalla con el mismo período. El saldo sale primero, con `/api/panel`; las tarjetas, después y cada una por su
+ * lado. Una cuenta sin registros ve un Panel corto que explica por qué no hay tarjetas.
+ *
  * Desde el lote 11 sigue cómo está configurado el Panel en la app (`preferencias.ts`): las secciones ocultas no salen y
  * las otras van en su orden (en escritorio, «Últimos registros» a la izquierda y lo demás a la derecha, en ese orden). Y en
  * «Solo gastos» abre con lo gastado del mes, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista.
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRight, CircleHelp, CircleSlash2 } from "lucide-react";
-import { locale, texts } from "../i18n";
+import { texts } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
 import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
-import { getJson, type Pagos, type Panel as PanelData, type Presupuesto, type Presupuestos } from "./api";
+import { getJson, type OpcionesRegistros, type Panel as PanelData } from "./api";
 import { alNavegar, urlCuenta } from "./CuentaDetalle";
-import { money, named } from "./format";
-import { CirculoTrozo, colorTrozo, nombreTrozo } from "./estadisticas/Distribucion";
+import { money, named, todayKey } from "./format";
 import type { DistribucionPanel } from "./estadisticas/tipos";
 import { FilaRegistro } from "./FilaRegistro";
 import { Monto } from "./Monto";
-import { nav } from "./navegacion";
-import { mesEnFrase, prefs, seccionesDelPanel, type SeccionWeb } from "./preferencias";
+import { capaDe, nav, usePaso } from "./navegacion";
+import { mesEnFrase, periodoInicial, prefs, seccionesDelPanel, type SeccionWeb } from "./preferencias";
+import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
+import { tPanel } from "../i18n/areas/panel";
+import { SECCIONES_ORDENABLES } from "../../worker/lecturas/preferencias";
+import {
+  aEstadisticas,
+  BotonFiltros,
+  calendarioDelPanel,
+  filtrosParaEstadisticas,
+  guardarEstadoPanel,
+  HojaFiltrosPanel,
+  leerEstadoPanel,
+  SeccionDistribucion,
+  SeccionPlanificacion,
+  SeccionTendencias,
+  seVenTendencias,
+  tarjetasDeDistribucion,
+  type EstadoPanel,
+} from "./panel/Tarjetas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
@@ -67,28 +89,28 @@ function Seccion({ titulo, href, onGo }: { titulo: string; href?: string; onGo?:
   );
 }
 
-/** Una llamada que, si falla, deja su bloque fuera (`null`) en vez de tumbar el Panel. */
-function useOpcional<T>(path: string): T | null {
-  const [data, setData] = useState<T | null>(null);
+/** Una llamada que, si falla, lo dice; `null` no pide nada. */
+function useOpcional<T>(path: string | null): { d: T | null; fallo: boolean; retry: () => void } {
+  const [d, setD] = useState<T | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const [vez, setVez] = useState(0);
   useEffect(() => {
+    if (!path) return;
     let vivo = true;
+    setFallo(false);
     getJson<T>(path).then(
-      (d) => vivo && setData(d),
-      () => undefined,
+      (x) => vivo && setD(x),
+      () => vivo && setFallo(true),
     );
     return () => {
       vivo = false;
     };
-  }, [path]);
-  return data;
+  }, [path, vez]);
+  return { d, fallo, retry: () => setVez((v) => v + 1) };
 }
 
-/** El color de una barra de presupuesto, como `BudgetProgressBar`: el de la categoría; ámbar en riesgo, rosa al pasarse. */
-function colorPresupuesto(p: Presupuesto): string {
-  if (p.estado === "excedido") return "var(--owe)";
-  if (p.estado === "en_riesgo") return "var(--risk-fill)";
-  return "var(--fill)";
-}
+/** Las secciones con tarjetas en el orden de la app; `tendencias` va donde la app la tenga. */
+type Bloque = SeccionWeb | "tendencias";
 
 /**
  * Una cuenta: abre su detalle encima del Panel. Con líneas en otra divisa, el total en la principal y, debajo, lo de cada una.
@@ -150,8 +172,10 @@ export function Panel({
   /** «+ Nuevo registro» del celular: va debajo del saldo, como en la app. */
   accion?: ReactNode;
 }) {
-  const pagos = useOpcional<Pagos>("/api/pagos");
-  const presupuestos = useOpcional<Presupuestos>("/api/presupuestos");
+  const paso = usePaso();
+  const estado = leerEstadoPanel(paso.texto, periodoInicial());
+  const sinDatos = !!data && data.ultimos.movimientos.length === 0;
+  const opciones = useOpcional<OpcionesRegistros>(data && !sinDatos ? "/api/registros/filtros" : null);
 
   if (error) {
     return (
@@ -170,18 +194,18 @@ export function Panel({
   const { total, cuentas } = data.cuentas;
   const visibles = (agrupadas?.cuentas ?? cuentas.map((c) => ({ ...c, divisa: c.divisa ?? "", total: null, fuera: c.excluida_de_estadisticas ? ("excluida" as const) : null }))).filter((c) => !c.archivada);
   const mes = data.mes;
-  const top = data.distribucion;
-  const max = Math.max(1, ...(top ?? []).map((x) => Math.abs(x.importe)));
-  const activos = (presupuestos?.presupuestos ?? [])
-    .filter((p) => p.activo && p.porcentaje !== null)
-    .sort((a, b) => (b.porcentaje ?? 0) - (a.porcentaje ?? 0))
-    .slice(0, 2);
   const ultimos = soloGastos ? data.ultimos.movimientos.filter((m) => m.tipo !== "ingreso") : data.ultimos.movimientos;
-  const verPagos = !!pagos && secciones.planificacion.includes("scheduledPayments");
-  const verPresupuestos = activos.length > 0 && secciones.planificacion.includes("budgets");
-  const presupuestosPrimero = secciones.planificacion[0] === "budgets";
+  const p = prefs().panel;
+  const verTendencias = seVenTendencias(p?.ocultas ?? null);
+  /** Las secciones visibles con su orden: el de la app con preferencias; sin ellas, Tendencias abre el lado derecho. */
+  const bloques: Bloque[] = !secciones.ordenada
+    ? (["latestRecords", ...(verTendencias ? (["tendencias"] as const) : []), "distribucion", "planificacion"] as Bloque[]).filter((k) => k === "tendencias" || secciones.orden.includes(k))
+    : [...new Set([...(p?.orden ?? []), ...SECCIONES_ORDENABLES])].filter((k): k is Bloque => (k === "tendencias" ? verTendencias : (secciones.orden as string[]).includes(k)));
+  const cal = calendarioDelPanel(todayKey());
+  const filtrosEst = filtrosParaEstadisticas(estado.filtros, opciones.d?.cuentas ?? null);
+  const cambiar = (c: Partial<EstadoPanel>) => nav().anotarTexto(guardarEstadoPanel({ ...estado, ...c }));
   /** En el celular, cada sección en su puesto del orden de la app (en escritorio no cambia nada). */
-  const orden = (k: SeccionWeb) => (secciones.ordenada ? ({ "--orden": secciones.orden.indexOf(k) } as CSSProperties) : undefined);
+  const orden = (k: Bloque) => (secciones.ordenada ? ({ "--orden": bloques.indexOf(k) } as CSSProperties) : undefined);
 
   return (
     <div className="panel">
@@ -246,8 +270,38 @@ export function Panel({
       </section>
       ) : null}
 
+      {sinDatos ? null : (
+        <div className="pt-barra">
+          <div className="filtros" role="group" aria-label={tPanel.filtros}>
+            <SelectorPeriodo periodo={estado.periodo} cal={cal} onChange={(periodo) => cambiar({ periodo })} />
+            <BotonFiltros filtros={estado.filtros} onClick={() => nav().abrir({ tipo: "panel-filtros" })} />
+          </div>
+          <ChipsFiltros filtros={estado.filtros} opciones={opciones.d} cuentas={[]} onChange={(filtros) => cambiar({ filtros })} onLimpiar={() => cambiar({ filtros: {} })} />
+        </div>
+      )}
+      {capaDe(paso, "panel-filtros") ? (
+        <HojaFiltrosPanel
+          filtros={estado.filtros}
+          opciones={opciones.d}
+          fallo={opciones.fallo}
+          onRetry={opciones.retry}
+          onAplicar={(filtros) => nav().ir(paso.url, { reemplazar: true, texto: guardarEstadoPanel({ ...estado, filtros }) })}
+          onClose={() => nav().cerrar()}
+        />
+      ) : null}
+
       {(() => {
-        const bloques: Record<SeccionWeb, ReactNode> = {
+        const tituloEst = (titulo: string, tab: "tendencias" | "distribucion") => {
+          const ir = aEstadisticas({ periodo: estado.periodo, filtros: filtrosEst ?? {}, tab });
+          return <Seccion titulo={titulo} href={ir.href} onGo={ir.ir} />;
+        };
+        const corto = (
+          <section key="corto" className="cd pt-corto" aria-label={tPanel.vacioTitulo}>
+            <b>{tPanel.vacioTitulo}</b>
+            <span>{tPanel.vacioCuerpo}</span>
+          </section>
+        );
+        const porBloque: Record<Bloque, ReactNode> = {
           latestRecords: (
             <section key="latestRecords" className="panel-ult" aria-label={t.app.ultimos} style={orden("latestRecords")}>
               <Seccion titulo={t.app.ultimos} href="/registros" onGo={() => onGo("registros")} />
@@ -259,82 +313,24 @@ export function Panel({
               </div>
             </section>
           ),
-          distribucion: (
-            <section key="distribucion" aria-label={t.est.distribucion} style={orden("distribucion")}>
-              <Seccion titulo={t.est.distribucion} href="/estadisticas" onGo={() => onGo("estadisticas")} />
-              <div className="cd dist-p">
-                {!top ? <p className="empty">{t.app.noCargo}</p> : top.length === 0 ? <p className="empty">{t.app.sinGastos}</p> : null}
-                {top?.map((c) => {
-                  const color = colorTrozo(c);
-                  return (
-                    <div key={c.id} className="dist-f">
-                      <div className="dist-h">
-                        <span className="dist-n">
-                          <CirculoTrozo s={c} color={color} className="dist-ic" tam={14} />
-                          {nombreTrozo(c)}
-                        </span>
-                        <span className="amt">{money(c.importe, mes.divisa)}</span>
-                      </div>
-                      <div className="bar">
-                        <i style={{ width: c.importe > 0 ? `${Math.max(3, (c.importe / max) * 100)}%` : 0, background: color }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+          tendencias: sinDatos ? null : (
+            <div key="tendencias" className="pt-orden" style={orden("tendencias")}>
+              <SeccionTendencias periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} titulo={tituloEst(tPanel.tendencias, "tendencias")} />
+            </div>
           ),
-          planificacion:
-            verPagos || verPresupuestos ? (
-              <section key="planificacion" aria-label={t.app.planificacion} style={orden("planificacion")}>
-                <Seccion titulo={t.app.planificacion} href="/planificacion" onGo={() => onGo("presupuestos")} />
-                <div className="plan-p">
-                  {verPagos ? (
-                    <a
-                      className="cd plan-c"
-                      href="/pagos"
-                      style={presupuestosPrimero ? { order: 1 } : undefined}
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        onGo("pagos");
-                      }}
-                    >
-                      <span className="cap">{t.app.pagos}</span>
-                      <Monto importe={pagos.total_gastos} divisa={pagos.divisa} className="amt plan-amt" />
-                      <span className="sub">{t.pag.porPagar}</span>
-                    </a>
-                  ) : null}
-                  {verPresupuestos ? (
-                    <a
-                      className="cd plan-c"
-                      href="/presupuestos"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        onGo("presupuestos");
-                      }}
-                    >
-                      <span className="cap">{t.app.presupuestos}</span>
-                      {activos.map((p) => (
-                        <span key={p.id} className="plan-b">
-                          <span className="plan-bn">
-                            <b>{named(p.nombre)}</b>
-                            <span className="amt-s">{t.pre.gastado(`${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(p.porcentaje ?? 0)} %`)}</span>
-                          </span>
-                          <span className="bar">
-                            <i style={{ width: `${Math.min(100, Math.max(3, p.porcentaje ?? 0))}%`, background: colorPresupuesto(p) }} />
-                          </span>
-                        </span>
-                      ))}
-                    </a>
-                  ) : null}
-                </div>
-              </section>
-            ) : null,
+          distribucion: sinDatos ? null : (
+            <div key="distribucion" className="pt-orden" style={orden("distribucion")}>
+              <SeccionDistribucion periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} tarjetas={tarjetasDeDistribucion(p?.distribucion ?? null)} titulo={tituloEst(t.est.distribucion, "distribucion")} />
+            </div>
+          ),
+          planificacion: (
+            <div key="planificacion" className="pt-orden" style={orden("planificacion")}>
+              <SeccionPlanificacion widgets={secciones.planificacion} titulo={<Seccion titulo={t.app.planificacion} href="/planificacion" onGo={() => onGo("presupuestos")} />} onGo={onGo} />
+            </div>
+          ),
         };
-        const izquierda = secciones.orden.includes("latestRecords") ? bloques.latestRecords : null;
-        const lado = secciones.orden.filter((k) => k !== "latestRecords").map((k) => bloques[k]).filter(Boolean);
+        const izquierda = bloques.includes("latestRecords") ? porBloque.latestRecords : null;
+        const lado = [...(sinDatos ? [corto] : []), ...bloques.filter((k) => k !== "latestRecords").map((k) => porBloque[k])].filter(Boolean);
         if (!izquierda && lado.length === 0) return null;
         if (!izquierda) return <div className="panel-lado">{lado}</div>;
         if (lado.length === 0) return izquierda;

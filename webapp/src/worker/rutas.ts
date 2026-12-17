@@ -20,6 +20,7 @@ import { metas } from "./lecturas/metas";
 import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
 import { estadisticas } from "./lecturas/estadisticas";
 import { preferencias } from "./lecturas/preferencias";
+import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
 import { tendencias } from "./lecturas/tendencias";
 import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
@@ -82,6 +83,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/preferencias", completa((l) => preferencias(l.lector))],
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
   ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],
+  ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
 ]);
 
 export function rutaDeLectura(path: string): RutaDeLectura | undefined {
