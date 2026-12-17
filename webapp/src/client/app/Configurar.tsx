@@ -20,6 +20,7 @@ import { ago } from "./format";
 import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
 import { Ayuda, Organizacion } from "./ajustes/Listas";
 import { aspectoTarjeta, prefs } from "./preferencias";
+import { SeccionMonedas } from "./Divisas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import type { TipoPeriodo } from "../../worker/lecturas/periodos";
@@ -228,11 +229,12 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
             <Fila color="#FF2D55" icono={<CalendarRange {...I} />} titulo={tp.primerDia} valor={p.primerDia === 1 ? tp.domingo : tp.lunes} />
             <Fila color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} valor={p.soloGastos ? tp.si : tp.no} />
             <Fila color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor ? tp.si : tp.no} />
-            <Fila color="#30B0C7" icono={<Coins {...I} />} titulo={tp.divisasSecundarias} valor={p.divisasSecundarias.length > 0 ? p.divisasSecundarias.join(", ") : tp.ninguna} />
           </div>
           <p className="aj-pie">{tp.nota}</p>
         </section>
       )}
+      {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}
+      {me.soloGrupos ? null : <SeccionMonedas />}
 
       <section aria-labelledby="aj-web">
         <h2 className="aj-h" id="aj-web">
