@@ -8,13 +8,17 @@
  * ícono de los Ajustes de iOS, en una columna de 700 px (el ancho legible de la app).
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Cloud, EyeOff, Globe, Languages, LogOut, Mail, Monitor, Palette, UserRound } from "lucide-react";
+import { ArrowDownRight, CalendarDays, CalendarRange, Cloud, Coins, EyeOff, Globe, Hash, Languages, LogOut, Mail, Monitor, Palette, Sparkles, TrendingUp, UserRound } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
 import { getJson, postJson, type Sesion } from "./api";
 import { ago } from "./format";
-import { readHidePref, writeHidePref, type Me } from "./Shell";
+import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
+import { aspectoTarjeta, prefs } from "./preferencias";
+import { tPreferencias as tp } from "../i18n/areas/preferencias";
+import { tRegistros as tr } from "../i18n/areas/registros";
+import type { TipoPeriodo } from "../../worker/lecturas/periodos";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -28,6 +32,22 @@ function Cuadro({ color, children }: { color: string; children: ReactNode }) {
   );
 }
 const I = { "aria-hidden": true, focusable: false } as const;
+
+/** El nombre de cada período, como en el selector de Registros. */
+const PERIODO_NOMBRE: Partial<Record<TipoPeriodo, string>> = {
+  semana: tr.semana, "7dias": tr.d7, "30dias": tr.d30, mes: tr.mes, pasado: tr.pasado, anio: tr.anio, anio_pasado: tr.anioPasado, todo: tr.todo,
+};
+
+/** Una fila de solo lectura de «Personalización»: lo que eligió en la app. */
+function Fila({ color, icono, titulo, valor }: { color: string; icono: ReactNode; titulo: string; valor: string }) {
+  return (
+    <div className="aj-fila">
+      <Cuadro color={color}>{icono}</Cuadro>
+      <span className="aj-t">{titulo}</span>
+      <span className="aj-v">{valor}</span>
+    </div>
+  );
+}
 
 const TEMA_NOMBRE: Record<Tema, string> = { sistema: t.app.temaValor, claro: t.app.temaClaro, oscuro: t.app.temaOscuro, liquid: t.app.temaLiquid };
 
@@ -72,16 +92,26 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const mine = (sesiones ?? []).find((s) => s.esta);
   // Sin nombre de Apple o Google, el servidor manda el correo como nombre: se enseña una sola vez, como correo.
   const nombre = me.nombre && me.nombre !== me.correo ? me.nombre : null;
+  /** Lo que la persona configuró en la app: solo se lee (lote 11). */
+  const p = prefs();
+  const tarjeta = aspectoTarjeta(p.perfil);
 
   return (
     <div className="ajustes">
-      <section className="aj-perfil" aria-label={t.app.tuCuenta}>
-        <span className="av grande">
-          <UserRound {...I} />
-        </span>
-        {nombre ? <b>{nombre}</b> : null}
-        {me.correo ? <span>{me.correo}</span> : null}
-      </section>
+      {p.guardadas ? (
+        // La tarjeta de perfil de la app: su plantilla (sin los dibujos) o «Tu color», con el texto que se lee encima.
+        <section className="aj-perfil" aria-label={t.app.tuCuenta} style={{ background: tarjeta.fondo, color: tarjeta.texto, borderRadius: 22, padding: "22px 16px 18px" }}>
+          <Avatar nombre={me.nombre} grande />
+          {nombre ? <b>{nombre}</b> : null}
+          {me.correo ? <span style={{ color: "inherit", opacity: 0.8 }}>{me.correo}</span> : null}
+        </section>
+      ) : (
+        <section className="aj-perfil" aria-label={t.app.tuCuenta}>
+          <Avatar nombre={me.nombre} grande />
+          {nombre ? <b>{nombre}</b> : null}
+          {me.correo ? <span>{me.correo}</span> : null}
+        </section>
+      )}
 
       <section aria-labelledby="aj-cuenta">
         <h2 className="aj-h" id="aj-cuenta">
@@ -178,6 +208,25 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
         </div>
         <p className="aj-pie">{t.app.sesionesNota}</p>
       </section>
+
+      {me.soloGrupos ? null : (
+        <section aria-labelledby="aj-app">
+          <h2 className="aj-h" id="aj-app">
+            {tp.seccion}
+          </h2>
+          <div className="aj-grupo">
+            <Fila color="#5856D6" icono={<Hash {...I} />} titulo={tp.decimales} valor={[tp.sinDecimales, tp.unDecimal, tp.dosDecimales][p.decimales]!} />
+            <Fila color="#34C759" icono={<Coins {...I} />} titulo={tp.formato} valor={p.formato === "codigo" ? tp.codigo : tp.simbolo} />
+            <Fila color="#FF9500" icono={<TrendingUp {...I} />} titulo={tp.variaciones} valor={p.variaciones ? tp.si : tp.no} />
+            <Fila color="#FF3B30" icono={<CalendarDays {...I} />} titulo={tp.periodo} valor={PERIODO_NOMBRE[p.periodo ?? "mes"] ?? tr.mes} />
+            <Fila color="#FF2D55" icono={<CalendarRange {...I} />} titulo={tp.primerDia} valor={p.primerDia === 1 ? tp.domingo : tp.lunes} />
+            <Fila color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} valor={p.soloGastos ? tp.si : tp.no} />
+            <Fila color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor ? tp.si : tp.no} />
+            <Fila color="#30B0C7" icono={<Coins {...I} />} titulo={tp.divisasSecundarias} valor={p.divisasSecundarias.length > 0 ? p.divisasSecundarias.join(", ") : tp.ninguna} />
+          </div>
+          <p className="aj-pie">{tp.nota}</p>
+        </section>
+      )}
 
       <section aria-labelledby="aj-web">
         <h2 className="aj-h" id="aj-web">

@@ -46,6 +46,8 @@ import { Monto } from "./Monto";
 import { ChipsFiltros, HojaFiltros, SelectorPeriodo, type SeccionFiltros } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
+import { tPreferencias as tp } from "../i18n/areas/preferencias";
+import { periodoInicial, prefs } from "./preferencias";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -60,10 +62,10 @@ export interface FiltroInicial {
   texto?: string;
 }
 
-/** La dirección de Registros. Este mes es lo de siempre y no se escribe. */
+/** La dirección de Registros. El período con que abre (el de la app; si no, este mes) es lo de siempre y no se escribe. */
 export function urlRegistros(q: { periodo?: string; cuenta?: string; categoria?: string }, id?: string): string {
   const { periodo, cuenta, categoria } = q;
-  return escribirDireccion({ sec: "registros", id, q: { periodo: periodo === "mes" ? undefined : periodo, cuenta, categoria } }, "panel");
+  return escribirDireccion({ sec: "registros", id, q: { periodo: periodo === periodoInicial().tipo ? undefined : periodo, cuenta, categoria } }, "panel");
 }
 
 /** Los registros que ya se abrieron en esta visita: al volver a uno no hay que buscarlo. */
@@ -164,7 +166,9 @@ export function Registros({
   refresco: number;
 }) {
   const guardado = useMemo(() => desempaquetar(buscar, dir.q), [buscar, dir.q.cuenta, dir.q.categoria]);
-  const estado = { ...guardado, periodo: leerPeriodo(dir.q.periodo) ?? ({ tipo: "mes" } as Periodo) };
+  const estado = { ...guardado, periodo: leerPeriodo(dir.q.periodo) ?? periodoInicial() };
+  /** «Solo gastos» de la app: la lista, el resumen y el CSV, solo con gastos (como Registros en la app). */
+  const { soloGastos } = prefs();
   const { filtros, periodo } = estado;
   const urlDe = (e: typeof estado, id?: string) => urlRegistros({ ...e.filtros, periodo: escribirPeriodo(e.periodo) }, id);
   /** Otro filtro: la lista es otra, así que el registro abierto se suelta. */
@@ -222,8 +226,8 @@ export function Registros({
 
   const enDireccion = escribirPeriodo(periodo);
   const query = useMemo(
-    () => new URLSearchParams({ periodo: enDireccion, ...filtros, ...(guardado.texto ? { texto: guardado.texto } : {}) }).toString(),
-    [enDireccion, filtros, guardado.texto],
+    () => new URLSearchParams({ periodo: enDireccion, ...filtros, ...(soloGastos ? { tipo: "gasto" } : {}), ...(guardado.texto ? { texto: guardado.texto } : {}) }).toString(),
+    [enDireccion, filtros, guardado.texto, soloGastos],
   );
 
   useEffect(() => {
@@ -389,7 +393,18 @@ export function Registros({
   return (
     <>
       {(error && items) || (resumenFallo && resumen) ? <Desactualizado onRetry={reintentar} /> : null}
-      {resumen ? (
+      {resumen && soloGastos ? (
+        <section className="resumen" aria-label={tp.gastosDelPeriodo}>
+          <span className="cap">{tp.gastosDelPeriodo}</span>
+          <span className="big">
+            {resumen.aproximado.gastos ? "≈ " : ""}
+            <Monto importe={resumen.gastos} divisa={resumen.divisa} tam="hero" />
+          </span>
+          <span className="inout">
+            <span>{t.est.movimientos(resumen.registros)}</span>
+          </span>
+        </section>
+      ) : resumen ? (
         <section className="resumen" aria-label={enCurso ? t.app.teQueda : t.app.teQuedo}>
           <span className="cap">{enCurso ? t.app.teQueda : t.app.teQuedo}</span>
           <span className="big">

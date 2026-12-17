@@ -1,5 +1,6 @@
 /** Importes, días y tiempos en el idioma de la página. */
 import { lang, locale, texts } from "../i18n";
+import { prefs } from "./preferencias";
 
 const t = texts();
 
@@ -19,30 +20,40 @@ export interface MoneyParts {
   despues: string;
 }
 
+/**
+ * Con los decimales y el formato que la persona eligió en la app (`prefs()`; de fábrica, dos y el símbolo) y los miles
+ * desde cuatro cifras en todos los idiomas, como `CurrencyFormattingHelper` (`minimumGroupingDigits = 1`). Lo que se pinta
+ * como cero no lleva signo. El CSV no pasa por aquí: sigue con dos (`csv.ts`).
+ */
 export function moneyParts(amount: number | null | undefined, currency: string | null | undefined, opts: { sign?: boolean } = {}): MoneyParts | null {
   if (amount == null || !Number.isFinite(amount)) return null;
+  const { decimales, formato } = prefs();
   const code = currency && /^[A-Z]{3}$/.test(currency) ? currency : null;
   const abs = Math.abs(amount);
-  const signo = amount < 0 ? "−" : opts.sign && amount > 0 ? "+" : "";
+  const cero = Number(abs.toFixed(decimales)) === 0;
+  const signo = cero ? "" : amount < 0 ? "−" : opts.sign && amount > 0 ? "+" : "";
   const out: MoneyParts = { signo, antes: "", entero: "", decimales: "", despues: "" };
+  // «always»: miles también en «1.000» en español de España o polaco, donde `Intl` agrupa desde cinco cifras. La versión de
+  // TypeScript del proyecto aún tipa `useGrouping` como booleano.
+  const cifras: Intl.NumberFormatOptions = { minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: "always" as unknown as boolean };
   try {
     const parts = code
-      ? new Intl.NumberFormat(locale(), { style: "currency", currency: code, currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(abs)
-      : new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(abs);
+      ? new Intl.NumberFormat(locale(), { style: "currency", currency: code, currencyDisplay: formato === "codigo" ? "code" : "narrowSymbol", ...cifras }).formatToParts(abs)
+      : new Intl.NumberFormat(locale(), cifras).formatToParts(abs);
     for (const p of parts) {
-      // Como en la app: los soles con «S/» en todos los idiomas (en inglés `Intl` escribe «PEN»).
-      const value = p.type === "currency" && code === "PEN" ? "S/" : p.value;
+      // Como en la app: los soles con «S/» en todos los idiomas (en inglés `Intl` escribe «PEN»); con el código, «PEN».
+      const value = p.type === "currency" && code === "PEN" && formato !== "codigo" ? "S/" : p.value;
       if (p.type === "integer" || p.type === "group") out.entero += value;
       else if (p.type === "decimal" || p.type === "fraction") out.decimales += value;
       else if (out.entero === "") out.antes += value;
       else out.despues += value;
     }
-    // «S/» pegado a la cifra lleva un espacio, como en la app.
-    if (out.antes === "S/") out.antes = "S/ ";
+    // «S/» o el código pegados a la cifra llevan un espacio, como en la app.
+    if (out.antes === "S/" || /^[A-Z]{3}$/.test(out.antes)) out.antes += " ";
   } catch {
-    const [entero, decimales] = abs.toFixed(2).split(".");
+    const [entero, fraccion] = abs.toFixed(decimales).split(".");
     out.entero = entero ?? "";
-    out.decimales = decimales ? `.${decimales}` : "";
+    out.decimales = fraccion ? `.${fraccion}` : "";
     out.despues = code ? ` ${code}` : "";
   }
   return out;

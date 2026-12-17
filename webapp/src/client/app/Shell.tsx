@@ -24,13 +24,15 @@
  * Qué se ve lo dice el historial (`navegacion.ts`): la sección y el detalle, la dirección; las hojas y la búsqueda, sus
  * capas. Aquí no hay otro estado que lo repita. El título de la pestaña es el de la sección, sin nombres ni importes.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
 import { getJson, type Categoria, type Enviado, type Panel as PanelData } from "./api";
 import { Icons } from "./icons";
+import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, prefs, textoSobre, type Preferencias } from "./preferencias";
+import { iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
@@ -200,6 +202,43 @@ export function writeHidePref(v: boolean): void {
   }
 }
 
+/** Lo de dentro del avatar de la app (`ProfileAvatarView`): su símbolo, su emoji o sus iniciales; `null` si es el de siempre. */
+function interiorAvatar(nombre: string, grande: boolean): ReactNode | null {
+  const perfil = prefs().perfil;
+  const c = contenidoAvatar(perfil, nombre);
+  if (c.tipo === "emoji") return <span style={{ fontSize: grande ? 44 : 20, lineHeight: 1 }}>{c.emoji}</span>;
+  if (c.tipo === "iniciales") return <span style={{ fontSize: grande ? 32 : 14, fontWeight: 700 }}>{c.letras}</span>;
+  if (c.simbolo === "person.fill" && !perfil.color) return null;
+  const Icono = iconoLucide(c.simbolo, "person.fill");
+  return <Icono size={grande ? 42 : 20} strokeWidth={1.8} aria-hidden="true" />;
+}
+
+/** El relleno del avatar en el color elegido en la app, con su texto en blanco o tinta. */
+function rellenoAvatar(): CSSProperties | undefined {
+  const color = prefs().perfil.color;
+  return color ? { background: color, color: textoSobre(color), borderColor: "transparent" } : undefined;
+}
+
+/** El avatar de la app, en la barra lateral y en Ajustes (`grande`). Sin nada elegido, el de siempre de la web. */
+export function Avatar({ nombre, grande = false }: { nombre: string; grande?: boolean }) {
+  const cls = `av${grande ? " grande" : ""}`;
+  return (
+    <span className={cls} style={rellenoAvatar()} aria-hidden="true">
+      {interiorAvatar(nombre, grande) ?? Icons.avatar}
+    </span>
+  );
+}
+
+/** El avatar dentro del botón redondo de la barra de arriba (celular): el botón ya es el círculo. */
+function AvatarDeBarra({ nombre }: { nombre: string }) {
+  const interior = interiorAvatar(nombre, false);
+  const relleno = rellenoAvatar();
+  if (!interior && !relleno) return Icons.avatar;
+  return (
+    <span style={{ ...relleno, width: "100%", height: "100%", borderRadius: "50%", display: "grid", placeItems: "center" }}>{interior ?? Icons.avatar}</span>
+  );
+}
+
 export function Shell({ me }: { me: Me }) {
   const solo = me.soloGrupos === true;
   const home: Sec = solo ? "grupos" : "panel";
@@ -231,6 +270,11 @@ export function Shell({ me }: { me: Me }) {
   const [bandejaError, setBandejaError] = useState(false);
   /** Sube cada vez que hay que volver a pedir los datos de lo que está en pantalla. */
   const [refresco, setRefresco] = useState(0);
+  /**
+   * Las preferencias de la app (`/api/preferencias`). El contenido espera a la primera respuesta, o a su fallo, para no
+   * pintar dos decimales y cambiarlos un instante después. Una cuenta «solo Grupos» no tiene la nube completa: no las pide.
+   */
+  const [preferencias, setPreferencias] = useState<Preferencias | null>(() => (solo ? prefs() : null));
   const ultimoRefresco = useRef(Date.now());
   const [pedirPanel] = useState(ultimoPedido);
   const [pedirCuentas] = useState(ultimoPedido);
@@ -268,6 +312,24 @@ export function Shell({ me }: { me: Me }) {
     setBandejaError(false);
     pedirBandeja(getJson<BandejaConTope>("/api/bandeja"), setBandeja, () => setBandejaError(true));
   }, [pedirBandeja]);
+
+  // Las preferencias, al abrir y en cada refresco. Si fallan, quedan las de fábrica: la web de siempre.
+  useEffect(() => {
+    if (solo) return;
+    let vivo = true;
+    getJson<Preferencias>("/api/preferencias").then(
+      (p) => {
+        fijarPreferencias(p);
+        if (vivo) setPreferencias(prefs());
+      },
+      () => {
+        if (vivo) setPreferencias(prefs());
+      },
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [solo, refresco]);
 
   // Al abrir y en cada refresco.
   useEffect(() => {
@@ -513,7 +575,7 @@ export function Shell({ me }: { me: Me }) {
           "sfoot",
           sec === "configurar",
           <>
-            <span className="av">{Icons.avatar}</span>
+            <Avatar nombre={me.nombre} />
             <span className="who">
               <b>{me.nombre}</b>
               <span>{t.app.configurar}</span>
@@ -548,10 +610,13 @@ export function Shell({ me }: { me: Me }) {
             {Icons.eye}
           </button>
           {full ? newRecord("add desk") : null}
-          {link("configurar", "ib mob av", sec === "configurar", Icons.avatar, `${me.nombre} · ${t.app.configurar}`)}
+          {link("configurar", "ib mob av", sec === "configurar", <AvatarDeBarra nombre={me.nombre} />, `${me.nombre} · ${t.app.configurar}`)}
         </header>
 
         <main className="content" id="contenido" tabIndex={-1} ref={contenido}>
+          {preferencias ? <style>{estiloDePreferencias(preferencias)}</style> : null}
+          {preferencias === null ? <p className="fade" role="status" aria-busy="true" /> : (
+          <>
           {solo && FULL_CLOUD.includes(vista) ? <SoloGrupos onGroups={() => go("grupos")} /> : null}
           {enGrupos ? (
             <>
@@ -610,6 +675,8 @@ export function Shell({ me }: { me: Me }) {
               </div>
             </div>
           ) : null}
+          </>
+          )}
         </main>
       </div>
 

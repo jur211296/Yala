@@ -29,7 +29,10 @@ afterEach(() => {
   delete g.document;
 });
 
-/** El `money()` de antes del lote, copiado tal cual. */
+/**
+ * El `money()` de antes del lote, copiado tal cual, con los dos cambios del lote 11 de la auditoría (preferencias): miles
+ * desde cuatro cifras en todos los idiomas (`useGrouping: "always"`) y sin signo en lo que se pinta como cero.
+ */
 function moneyAntes(amount: number | null | undefined, currency: string | null | undefined, opts: { sign?: boolean } = {}): string {
   if (amount == null || !Number.isFinite(amount)) return "—";
   const code = currency && /^[A-Z]{3}$/.test(currency) ? currency : null;
@@ -37,17 +40,18 @@ function moneyAntes(amount: number | null | undefined, currency: string | null |
   let s: string;
   try {
     if (code) {
-      const parts = new Intl.NumberFormat(locale(), { style: "currency", currency: code, currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(abs);
+      const parts = new Intl.NumberFormat(locale(), { style: "currency", currency: code, currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" as unknown as boolean }).formatToParts(abs);
       s = parts
         .map((p) => (p.type === "currency" && code === "PEN" ? "S/" : p.value))
         .join("")
         .replace(/^S\/(?=\d)/, "S/ ");
     } else {
-      s = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(abs);
+      s = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" as unknown as boolean }).format(abs);
     }
   } catch {
     s = `${abs.toFixed(2)} ${code ?? ""}`.trim();
   }
+  if (Number(abs.toFixed(2)) === 0) return s;
   if (amount < 0) return `−${s}`;
   return opts.sign && amount > 0 ? `+${s}` : s;
 }
