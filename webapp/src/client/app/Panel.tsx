@@ -4,15 +4,17 @@
  * el celular, tarjetas en escritorio); «Últimos registros» con la fila de la app; y, como en la app, Distribución y
  * Planificación (decisión «panel-widgets» de la maqueta aprobada).
  *
- * Las cifras vienen calculadas por el núcleo compartido: aquí solo se pintan. Distribución usa las categorías de gasto del
- * mes de `/api/panel` con su ícono y color de `/api/categorias`; Planificación, lo que muestran Pagos planificados y
+ * Las cifras vienen calculadas por el núcleo compartido: aquí solo se pintan. Distribución son las primeras de la misma lista
+ * que Estadísticas (`distribucion`, con «Sin categoría»); Planificación, lo que muestran Pagos planificados y
  * Presupuestos (`/api/pagos`, `/api/presupuestos`). Si una de esas llamadas falla, su bloque no sale: el Panel no se cae.
  */
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronRight, CircleHelp } from "lucide-react";
 import { locale, texts } from "../i18n";
-import { getJson, type Categoria, type Pagos, type Panel as PanelData, type Presupuesto, type Presupuestos } from "./api";
+import { getJson, type Pagos, type Panel as PanelData, type Presupuesto, type Presupuestos } from "./api";
 import { money, named } from "./format";
+import { CirculoTrozo, colorTrozo, nombreTrozo } from "./estadisticas/Distribucion";
+import type { DistribucionPanel } from "./estadisticas/tipos";
 import { FilaRegistro } from "./FilaRegistro";
 import { Monto } from "./Monto";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
@@ -85,7 +87,8 @@ export function Panel({
   onGo,
   accion,
 }: {
-  data: PanelData | null;
+  /** `distribucion`: `null` si esa cuenta falló; el resto del Panel sale igual. */
+  data: (PanelData & { distribucion?: DistribucionPanel | null }) | null;
   error: boolean;
   retry: () => void;
   onGo: (s: DestinoPanel) => void;
@@ -94,7 +97,6 @@ export function Panel({
 }) {
   const [ayuda, setAyuda] = useState(false);
   const ayudaId = useId();
-  const cats = useOpcional<{ categorias: Categoria[] }>("/api/categorias");
   const pagos = useOpcional<Pagos>("/api/pagos");
   const presupuestos = useOpcional<Presupuestos>("/api/presupuestos");
 
@@ -113,9 +115,8 @@ export function Panel({
   const { total, cuentas } = data.cuentas;
   const visibles = cuentas.filter((c) => !c.archivada);
   const mes = data.mes;
-  const top = mes.top_categorias_gasto;
-  const max = Math.max(1, ...top.map((x) => x.importe));
-  const porNombre = new Map((cats?.categorias ?? []).filter((c) => !c.es_ingreso).map((c) => [c.nombre, c]));
+  const top = data.distribucion;
+  const max = Math.max(1, ...(top ?? []).map((x) => Math.abs(x.importe)));
   const aproximado = total.aproximado || mes.aproximado;
   const activos = (presupuestos?.presupuestos ?? [])
     .filter((p) => p.activo && p.porcentaje !== null)
@@ -204,24 +205,20 @@ export function Panel({
           <section aria-label={t.est.distribucion}>
             <Seccion titulo={t.est.distribucion} href="/estadisticas" onGo={() => onGo("estadisticas")} />
             <div className="cd dist-p">
-              {top.length === 0 ? <p className="empty">{t.app.sinGastos}</p> : null}
-              {top.map((c) => {
-                const cat = porNombre.get(c.categoria);
-                const color = colorSeguro(cat?.color, COLOR_POR_DEFECTO);
-                const Icono = iconoLucide(cat?.icono);
+              {!top ? <p className="empty">{t.app.noCargo}</p> : top.length === 0 ? <p className="empty">{t.app.sinGastos}</p> : null}
+              {top?.map((c) => {
+                const color = colorTrozo(c);
                 return (
-                  <div key={c.categoria} className="dist-f">
+                  <div key={c.id} className="dist-f">
                     <div className="dist-h">
                       <span className="dist-n">
-                        <span className="dist-ic" style={{ background: color }} aria-hidden="true">
-                          <Icono size={14} strokeWidth={2.4} aria-hidden={true} focusable={false} />
-                        </span>
-                        {c.categoria}
+                        <CirculoTrozo s={c} color={color} className="dist-ic" tam={14} />
+                        {nombreTrozo(c)}
                       </span>
                       <span className="amt">{money(c.importe, mes.divisa)}</span>
                     </div>
                     <div className="bar">
-                      <i style={{ width: `${Math.max(3, (c.importe / max) * 100)}%`, background: color }} />
+                      <i style={{ width: c.importe > 0 ? `${Math.max(3, (c.importe / max) * 100)}%` : 0, background: color }} />
                     </div>
                   </div>
                 );

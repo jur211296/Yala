@@ -1,0 +1,136 @@
+/* Estadísticas: lo que se toca en Distribución y el detalle de una categoría. Los colores, los de `styles.css`. */
+
+.est-lados {
+  display: flex;
+}
+.est-lados .seg {
+  flex: 1;
+}
+/* Qué lado está puesto se tiene que ver también en oscuro, como en la hoja de filtros. */
+.est-lados .seg button[aria-pressed="true"] {
+  background: var(--fill);
+  color: #fff;
+}
+.est-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.slice .sub,
+.slice .bar {
+  display: block;
+}
+.slice .sub {
+  margin-top: 4px;
+}
+.slice-h .amt {
+  white-space: nowrap;
+}
+/* En una cifra de este tamaño, el símbolo a la mitad no se lee. */
+.slice .monto .m-c,
+.slice .monto .m-d,
+.kpi-c .monto .m-c,
+.kpi-c .monto .m-d {
+  font-size: 0.7em;
+}
+.est-abre {
+  width: 100%;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.est-abre:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+@media (hover: hover) {
+  .est-abre:hover b {
+    color: var(--acc);
+  }
+}
+
+/* Con sitio, las categorías y los gastos hormiga van lado a lado. */
+.est-dos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.est-dos > section {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.est-hor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.est-hor .sub {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.sheet.est-det {
+  width: min(560px, 100%);
+  gap: 16px;
+}
+.est-det-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.est-det-c .cap {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.est-det-c .big {
+  display: block;
+  font: 700 32px/1.2 var(--round);
+}
+.est-det-c p {
+  margin: 4px 0 0;
+}
+.est-det-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.est-det-b .cap-btn {
+  max-width: 100%;
+}
+.est-det-b .cap-btn span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.est-det h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.est-det-r {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.est-det-r h3 {
+  margin: 0;
+}
+.est-det-r .fil-limpiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
