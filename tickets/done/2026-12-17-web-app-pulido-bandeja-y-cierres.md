@@ -18,7 +18,7 @@ Lote de pulido 2 de `docs/web-app/auditoria-post-lotes-2026-12-17/veredicto-y-hu
 - Bandeja: moneda, cuenta e ícono por la cuenta y la subcategoría del pendiente, como `InboxDraft.swift`.
 - Bandeja: Atrás y Esc vuelven del detalle a la lista. Sin fecha, no se enseña la de llegada como «Fecha».
 
-## Paso 0 — decisiones (resueltas en autónomo, modo semi)
+## Decidido sin consultar (Paso 0, modo semi)
 
 1. Cada hoja abierta lleva una marca propia en el historial (`clave`). Lo que tarda cierra con `nav().cerrarSuya(capa)`:
    si esa hoja es la de arriba, vuelve atrás; si ya no está, no hace nada; si tiene otra encima (la búsqueda), la de
