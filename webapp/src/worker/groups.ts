@@ -24,6 +24,7 @@
  * (`SplitMember.resolvedDisplayName` en la app).
  */
 import {
+  calculateBalances,
   globalSummary,
   headerBalance,
   shownBalances,
@@ -51,6 +52,7 @@ import {
   type PagoConElla,
   type Persona,
 } from "./lecturas/personas";
+import { presupuestoDeGrupo, resumenDeGrupo } from "./lecturas/grupoEstadisticas";
 
 type Row = Record<string, unknown>;
 
@@ -468,7 +470,8 @@ function repartoDe(g: WebGroupRows, e: Row, filas: Row[]) {
 }
 
 function gastoDe(g: WebGroupRows, e: Row, partes: Map<string, Row[]>) {
-  const mine = (partes.get(str(e.sync_id)) ?? []).find((s) => str(s.member_key) === g.me);
+  const mias = (partes.get(str(e.sync_id)) ?? []).filter((s) => str(s.member_key) === g.me);
+  const mine = mias[0];
   return {
     ...repartoDe(g, e, partes.get(str(e.sync_id)) ?? []),
     id: str(e.sync_id),
@@ -483,6 +486,9 @@ function gastoDe(g: WebGroupRows, e: Row, partes: Map<string, Row[]>) {
     categoria: str(e.subcategory_name).trim() || null,
     saldoInicial: bool(e.is_opening_balance),
     saldado: bool(e.is_settled),
+    /** Lote 20 (Estadísticas y CSV): quién pagó, por su clave (los nombres se repiten), y la suma de todas mis partes. */
+    pagadoPorClave: str(e.paid_by_member_key),
+    miParte: mias.length > 0 ? mias.reduce((n, s) => n + amount(s.amount), 0) : null,
   };
 }
 
@@ -522,6 +528,7 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
   const partes = partesPorGasto(g);
   const gastos = g.expenses.map((e) => gastoDe(g, e, partes)).sort(recientes);
   const pagos = g.settlements.map((s) => pagoDe(g, s)).sort(recientes);
+  const divisa = code(meta.currency_code);
   const saldos = shownBalances(source, convert).map((b) => ({
     nombre: name(b.member),
     esTu: b.member === g.me,
@@ -557,5 +564,58 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
     saldos,
     gastos,
     pagos,
+    ...estadisticasDe(g, source, divisa, convert),
+  };
+}
+
+/** Un tope ilegible o ausente (un grupo sin la columna, o sin presupuesto) es no tener presupuesto. */
+function limiteDe(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(str(v));
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Lote 20 de la auditoría del 16-dic-2026: lo que necesitan la pestaña Estadísticas, el presupuesto y el resumen para
+ * compartir (`lecturas/grupoEstadisticas.ts`). Las estadísticas se calculan en la página, porque el período depende de su
+ * «hoy»; para ellas van `yo` y las `tasas` a la divisa del grupo (las de hoy, las mismas de «una sola moneda»).
+ */
+function estadisticasDe(g: WebGroupRows, source: GroupSource, divisa: string, convert: LatestConverter) {
+  const meta = g.group ?? {};
+  const tasas: Record<string, number> = {};
+  if (divisa) {
+    for (const d of new Set([...source.expenses.map((e) => e.currency), ...source.settlements.map((s) => s.currency)])) {
+      if (d && d !== divisa) tasas[d] = convert(1, d, divisa);
+    }
+  }
+  const gastos = g.expenses.map((e) => ({
+    id: str(e.sync_id),
+    importe: amount(e.amount),
+    divisa: code(e.currency_code),
+    pagadoPor: str(e.paid_by_member_key),
+    saldoInicial: bool(e.is_opening_balance),
+    saldado: bool(e.is_settled),
+  }));
+  const nombres = new Map(g.members.map((m) => [str(m.member_key), str(m.display_name).trim()] as const));
+  return {
+    yo: g.me,
+    tasas,
+    presupuesto: divisa ? presupuestoDeGrupo(limiteDe(meta.budget_limit_amount), divisa, gastos, convert) : null,
+    resumen: resumenDeGrupo(
+      {
+        divisa,
+        simplificar: source.simplifyDebts,
+        unaSolaMoneda: bool(meta.show_debts_in_single_currency),
+        gastos,
+        partes: g.shares.map((s, i) => ({ id: str(s.sync_id) || `#${i}`, gasto: str(s.expense_id), miembro: str(s.member_key), importe: amount(s.amount) })),
+        pagos: g.settlements.map((s) => ({ de: str(s.from_member_key), a: str(s.to_member_key), importe: amount(s.amount), divisa: code(s.currency_code), confirmado: bool(s.is_confirmed) })),
+        nombre: (k) => (nombres.has(k) ? (nombres.get(k) ?? "") : null),
+      },
+      convert,
+    ),
+    /** «Mi balance» del CSV: sin consolidar, por divisa (`GroupsExportBuilder`). */
+    miBalance: calculateBalances(source.expenses, source.shares, source.settlements)
+      .filter((b) => b.member === g.me)
+      .map((b) => ({ divisa: b.currency, neto: b.net })),
   };
 }

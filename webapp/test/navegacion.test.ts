@@ -257,3 +257,20 @@ describe("Atrás y Adelante", () => {
     expect(crearNavegacion(b.w).paso()).toEqual({ url: "/pagos", capas: [], debajo: null, texto: "", desde: null });
   });
 });
+
+describe("Reportes (lote 19 de la auditoría del 16-dic)", () => {
+  it("/reportes abre la Comparativa, va en la barra lateral y en el celular cuelga de «Más»", () => {
+    expect(secFromPath("/reportes", "panel")).toBe("reportes");
+    expect(SECTIONS).toContain("reportes");
+    expect(FULL_CLOUD).toContain("reportes");
+    expect(sideOf("reportes")).toBe("reportes");
+    expect(tabOf("reportes", false)).toBe("mas");
+  });
+
+  it("el período, con qué se compara y los niveles van y vuelven; un importe no se escribe", () => {
+    const url = escribirDireccion({ sec: "reportes", q: { periodo: "pasado", contra: "anio", niveles: "tipo,cuenta,categoria", importe: "38.50" } }, "panel");
+    expect(url).not.toMatch(/importe|38/);
+    expect(leerDireccion(url, "panel")).toEqual({ sec: "reportes", id: null, q: { periodo: "pasado", contra: "anio", niveles: "tipo,cuenta,categoria" } });
+    expect(leerDireccion("/reportes/x", "panel").sec).toBe("panel");
+  });
+});

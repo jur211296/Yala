@@ -57,6 +57,19 @@
 # `-derivedDataPath` es el mismo que el del build: la resolución de paquetes que pide el esquema se
 # paga una vez y el build la reutiliza.
 #
+# UN RUNTIME QUE ARRANCA Y LUEGO ATASCA LA MÁQUINA (2026-12-17, YAL-556). Con la imagen `xcode-27-arm64`
+# 20261216.0451.1 el iOS 27.0 se crea, arranca y `xcodebuild` lo ve, pero al correr los unit el núcleo
+# se come el 88 % de la CPU y pasan hasta 38 min sin ejecutar ninguna prueba: de 10 tandas con
+# registro acabó 1. Dejar reposar el simulador 4,5 min no lo arregla. El 27.2 de la misma imagen corre la
+# tanda en 17 min. GitHub lo
+# reconoce y recomienda el 27.2 (actions/runner-images#15374). Por eso:
+#   - `SIM_RUNTIMES_ATASCADOS` lista parejas `versión-de-imagen=runtime`. En esa imagen, ese runtime
+#     se descarta, salvo en modo estricto (job `ui`): ahí el 27.2 no carga el paquete de UI, y el
+#     27.0 sí corre casi siempre. En una imagen que no esté en la lista no cambia nada;
+#   - `SIM_EXCLUIR` descarta runtimes a mano. Lo usa `ci-simulador-fondo.sh otro` cuando una tanda se
+#     corta sin pruebas en una imagen que aún no está en la lista.
+# Si lo descartado deja sin ningún runtime, falla como siempre: no hay verde sin simulador.
+#
 # Al acabar imprime el ENTORNO (preflight): imagen, Xcode, SDK y runtime elegido con su build, y lo
 # deja en $GITHUB_OUTPUT (`runtime=…`) y en el resumen del paso.
 #
@@ -67,6 +80,8 @@
 #   SIM_DESCARGA_TRAS  vuelta vacía tras la que se descarga la plataforma (3)
 #   SIM_ESPERA      segundos entre vueltas         (20)
 #   SIM_HASTA_SDK   si = descartar runtimes más nuevos que el SDK  (no)
+#   SIM_RUNTIMES_ATASCADOS  parejas imagen=runtime que no se usan en modo tolerante (ver arriba)
+#   SIM_EXCLUIR     identificadores de runtime que no se usan, separados por espacios  (vacío)
 #   SIM_VALIDAR     no = no preguntar a xcodebuild por el destino  (si)
 #   SIM_SCHEME      esquema con el que se valida   (Yala Dev)
 #   SIM_PROJECT     proyecto con el que se valida  (Yala.xcodeproj; si no existe, no se valida)
@@ -93,6 +108,7 @@ SIM_VALIDAR="${SIM_VALIDAR:-si}"
 SIM_SCHEME="${SIM_SCHEME:-Yala Dev}"
 SIM_PROJECT="${SIM_PROJECT:-Yala.xcodeproj}"
 SIM_DERIVED="${SIM_DERIVED:-.ddp}"
+SIM_RUNTIMES_ATASCADOS="${SIM_RUNTIMES_ATASCADOS-20261216.0451.1=com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
 
 SDK="$("$XCRUN" --sdk iphonesimulator --show-sdk-version 2>/dev/null || true)"
 echo "SDK de simulador: ${SDK:-desconocido}"
@@ -100,7 +116,15 @@ echo "SDK de simulador: ${SDK:-desconocido}"
 # Lee `simctl list -j` y contesta una línea: `device <udid> <runtime> <versión> <build>`,
 # `runtime <identifier> <versión> <build>`, `incompatible <identifiers>` (hay runtimes iOS pero
 # ninguno sirve) o nada.
-EXCLUIDOS=""
+EXCLUIDOS="${SIM_EXCLUIR:-}"
+[ -z "$EXCLUIDOS" ] || echo "Runtimes excluidos a petición: $EXCLUIDOS"
+if [ "$SIM_HASTA_SDK" != si ]; then
+  for par in $SIM_RUNTIMES_ATASCADOS; do
+    [ "${par%%=*}" = "${ImageVersion:-}" ] || continue
+    EXCLUIDOS="$EXCLUIDOS ${par#*=}"
+    echo "La imagen $ImageVersion atasca la máquina con ${par#*=}: se usa otro runtime (YAL-556)."
+  done
+fi
 elegir() {
   SIM_NAME="$SIM_NAME" SIM_TYPE="$SIM_TYPE" SDK="$SDK" EXCLUIDOS="$EXCLUIDOS" SIM_HASTA_SDK="$SIM_HASTA_SDK" python3 -c '
 import json, os, sys
@@ -129,7 +153,7 @@ ios = [r for r in data.get("runtimes", [])
        if r.get("platform") == "iOS" and r.get("isAvailable")]
 def motivo(r):
     if r["identifier"] in excluidos:
-        return "excluido tras un create incompatible"
+        return "excluido"
     if not admite(r):
         return "no admite " + tipo
     if hasta_sdk and nivel(r) == 0:
@@ -276,7 +300,7 @@ elif [ "$RT_VERSION" != "$SDK" ] && [ "${RT_VERSION#"$SDK".}" = "${RT_VERSION:-}
   mayor="$(printf '%s\n%s\n' "$SDK" "$RT_VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)"
   if [ "$mayor" = "$RT_VERSION" ]; then
     compat="MÁS NUEVO que el SDK $SDK"
-    echo "::warning title=Simulador::el runtime iOS $RT_VERSION es más nuevo que el SDK $SDK del Xcode activo y no había otro. Los unit suelen correr; el paquete de UI no carga (2026-11-05)."
+    echo "::warning title=Simulador::el runtime iOS $RT_VERSION es más nuevo que el SDK $SDK del Xcode activo y no había otro utilizable. Los unit suelen correr; el paquete de UI no carga (2026-11-05)."
   else
     compat="anterior al SDK $SDK (compatible)"
   fi
@@ -288,5 +312,6 @@ echo "Entorno: $entorno"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   echo "udid=$UDID" >> "$GITHUB_OUTPUT"
   echo "runtime=iOS ${RT_VERSION:-?} (${RT_BUILD:-?})" >> "$GITHUB_OUTPUT"
+  echo "runtime_id=$RT" >> "$GITHUB_OUTPUT"
 fi
 "$XCRUN" simctl list devices 2>/dev/null | grep "$UDID" || true

@@ -1,0 +1,415 @@
+/**
+ * `GET /api/salud-financiera?periodo=…`: la nota de salud financiera y lo que dice su hoja (lote 21 de la auditoría del
+ * 16-dic-2026). Aquí solo se lee y se mapea; las reglas están en `saludCalculo.ts`.
+ *
+ * De dónde sale cada cifra, la misma pieza que la pantalla de al lado:
+ * - Lo gastado de un presupuesto en cada ciclo, `budgetStatuses` del núcleo con ese presupuesto solo (como el historial de
+ *   Presupuestos). El límite es el monto escrito: la regla «Según lo que ganas / gastas» no está portada (`regla_del_limite`
+ *   lo avisa, como la pantalla de Presupuestos).
+ * - Lo que falta pagar, `paymentDatesInMonth` sin saltadas y descontando lo pagado con un movimiento enlazado del período.
+ * - «Tu dinero hoy», las cuentas que suman y son dinero para usar (`esDinero`, sin tarjetas de crédito por defecto), con lo
+ *   apuntado a futuro, como la cobertura de la app.
+ * - «Lo que te queda», las filas de Estadísticas (`filasDe`): la regla del hero, hasta hoy.
+ *
+ * La fecha de creación de los presupuestos y su regla se leen aparte: si el rol no ve esas columnas, la nota sale igual
+ * (cuentan todos los ciclos).
+ */
+import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
+import { computeBalances, sumsInBalance, type BalanceTx } from "../../../../shared-core/src/logic/balances";
+import { budgetStatuses, isBudgetActive } from "../../../../shared-core/src/logic/budgets";
+import { addDays, dayInZone, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
+import { buildRateBook, convertOn, utcDateKey } from "../../../../shared-core/src/logic/fx";
+import { categoryOf } from "../../../../shared-core/src/logic/lookup";
+import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
+import type { StatsContext } from "../../../../shared-core/src/logic/stats";
+import { isIncomeOf, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
+import { num, round2, type AccountRow, type BudgetRow, type TxRow } from "../../../../shared-core/src/logic/types";
+import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { esDinero, leerElegidas } from "./cuentas";
+import { filasDe } from "./estadisticas";
+import { limites, leerPeriodo, type Periodo, type TipoPeriodo } from "./periodos";
+import { leerExtras, reglaDe } from "./presupuestos";
+import { calendarioDe } from "./registros";
+import {
+  alertasDe,
+  ciclosDelPresupuesto,
+  consejoDe,
+  cuentaVigilada,
+  enNegativo,
+  esPeriodoCorto,
+  estadoDe,
+  faltan,
+  hayAlertas,
+  intervaloDeCompromisos,
+  mensajeDeLaTarjeta,
+  mesesDe,
+  motivoSinNota,
+  notaCompromisos,
+  notaPresupuestos,
+  notaRitmo,
+  notaTotal,
+  noVe,
+  partesSinDatos,
+  pendientesDelPago,
+  pesoVisible,
+  racha,
+  savingsScore,
+  seccionesDe,
+  tira,
+  titular,
+  type Alertas,
+  type Consejo,
+  type DatosDeLaHoja,
+  type Estado,
+  type Intervalo,
+  type Mensaje,
+  type Motivo,
+  type Parte,
+  type Partes,
+  type PresupuestoDeLaNota,
+  type Seccion,
+  type Titular,
+} from "./saludCalculo";
+
+// ─── Lo que viaja ────────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface PresupuestoDeLaHoja {
+  id: string;
+  nombre: string;
+  gastado: number;
+  limite: number;
+  divisa: string;
+}
+
+export interface PagoDeLaHoja {
+  nombre: string;
+  dia: Day;
+  importe: number;
+  divisa: string;
+}
+
+export interface SaludFinanciera {
+  hoy: Day;
+  periodo: { tipo: TipoPeriodo } & Intervalo;
+  divisa: string;
+  solo_gastos: boolean;
+  /** `null`: aún no hay datos suficientes y no se enseña ningún número. */
+  total: number | null;
+  partes: Partes;
+  /** El peso visible de cada parte, en % («Pesa N % de tu nota»). */
+  pesos: Record<Parte, number>;
+  sin_datos: Parte[];
+  titular: Titular;
+  faltan: ReturnType<typeof faltan>;
+  mensaje: Mensaje;
+  /** Lo que la nota no ve: cuentas en negativo hoy. Vacío en «Solo gastos». */
+  no_ve: string[];
+  alertas: Alertas;
+  hoja: {
+    secciones: { seccion: Seccion; estado: Estado; motivo: Motivo }[];
+    consejo: Consejo;
+    presupuestos: PresupuestoDeLaHoja[];
+    compromisos: {
+      hay_pagos: boolean;
+      /** Lo que falta pagar este mes, en la divisa principal, y cuántas fechas son. */
+      pendiente: number;
+      fechas_pendientes: number;
+      fin_de_mes: Day;
+      /** «Tu dinero hoy» con lo apuntado a futuro; `diferencia_futura` es lo apuntado con fecha posterior a hoy. */
+      saldo: number;
+      diferencia_futura: number;
+      vencidos: PagoDeLaHoja[];
+      proximo: PagoDeLaHoja | null;
+    };
+    ritmo: { racha: number; hoy: boolean; tira: { dia: Day; registro: boolean }[] };
+    te_queda: { ingresos: number; gastos: number } | null;
+  };
+  /** Algún presupuesto mensual con «Según lo que ganas / gastas»: el iPhone puede usar otro límite. */
+  regla_del_limite: boolean;
+  aproximado: boolean;
+  incompleto: boolean;
+}
+
+// ─── El cálculo con los datos ya leídos ──────────────────────────────────────────────────────────────────────────
+
+export interface Leido {
+  hoy: Day;
+  hoyUtc: string;
+  tz: string;
+  primerDia: 1 | 2;
+  divisa: string;
+  soloGastos: boolean;
+  periodo: Periodo;
+  lookup: Parameters<typeof filasDe>[1];
+  /** Movimientos de todos los días que pide la nota (período, ciclos, mes de compromisos y racha). */
+  txs: TxRow[];
+  /** El último día con un registro real hasta el fin del período y hasta hoy, en todo el historial. */
+  ultimoRegistro: Day | null;
+  presupuestos: (BudgetRow & { creado: Day | null; conRegla: boolean })[];
+  pagos: ScheduleRow[];
+  /** Movimientos enlazados a un pago (`scheduled_payment_ref`). */
+  enlazados: Pick<TxRow, "scheduled_payment_ref" | "date" | "local_day">[];
+  cuentas: AccountRow[];
+  saldos: BalanceTx[];
+  elegidas: ReadonlyMap<string, boolean>;
+  sctx: StatsContext;
+}
+
+const TARJETA = "Tarjeta de crédito";
+
+/** La nota y la hoja con los datos ya leídos. Pura: se prueba sin nube. */
+export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
+  const { hoy, tz, primerDia, divisa } = l;
+  const tipo = l.periodo.tipo;
+  const periodo = limites(l.periodo, { hoy, primerDia });
+  const enCurso = periodo.desde <= hoy && hoy <= periodo.hasta;
+  let aproximado = false;
+  const aPrincipal = (importe: number, de: string): number => {
+    const v = convertOn(importe, de.toUpperCase(), divisa, l.hoyUtc, l.sctx.rates);
+    if (!v) {
+      aproximado = true;
+      return 0;
+    }
+    if (v.quality !== "exact") aproximado = true;
+    return v.value;
+  };
+
+  // Presupuestos: los activos, ciclo a ciclo.
+  const activos = l.presupuestos.filter(isBudgetActive);
+  const estado = (b: BudgetRow, dia: Day) =>
+    budgetStatuses([b], l.txs, l.lookup, { today: dia, todayUtc: l.hoyUtc, tz, rates: l.sctx.rates, firstWeekday: primerDia, soloActivos: false, groups: l.sctx.groups }).presupuestos[0]!;
+  const deLaNota: PresupuestoDeLaNota[] = activos.map((b) => ({
+    tipo: b.period_type ?? "monthly",
+    creado: b.creado,
+    desde: b.start_date ? dayInZone(b.start_date, tz) : null,
+    hasta: b.end_date ? dayInZone(b.end_date, tz) : null,
+  }));
+  const budget = notaPresupuestos(
+    deLaNota,
+    periodo,
+    hoy,
+    primerDia,
+    (i) => num(activos[i]!.limit_amount ?? null) ?? 0,
+    (i, c) => estado(activos[i]!, c.desde).gastado,
+  );
+
+  // Ritmo: los días con un registro real (sin ajustes ni transferencias).
+  const reales = l.txs.filter((t) => !t.balance_adjustment_type);
+  const diasReales = new Set(reales.map((t) => txDay(t, tz)).filter((d): d is Day => d !== null));
+  const delPeriodo = [...diasReales].filter((d) => d >= periodo.desde && d <= periodo.hasta);
+  const activity = notaRitmo(delPeriodo, l.ultimoRegistro, tipo, periodo, hoy);
+
+  // Compromisos.
+  const deGasto = l.pagos.filter((p) => p.is_active !== false && p.transaction_type !== "income");
+  const pendientesEn = (iv: Intervalo) => {
+    const out: { p: ScheduleRow; dia: Day }[] = [];
+    for (const p of deGasto) {
+      const id = p.sync_id.toLowerCase();
+      const pagadas = l.enlazados.filter((t) => {
+        if (t.scheduled_payment_ref?.trim().toLowerCase() !== id) return false;
+        const d = txDay(t, tz);
+        return d !== null && d >= periodo.desde && d <= periodo.hasta;
+      }).length;
+      const fechas = mesesDe(iv)
+        .flatMap((m) => paymentDatesInMonth(p, m, tz, primerDia, hoy))
+        .filter((d) => d >= iv.desde && d <= iv.hasta)
+        .sort();
+      const saltadas = skippedKeys(p);
+      for (const dia of pendientesDelPago(fechas, (d) => saltadas.has(skipKey(d, tz)), pagadas)) out.push({ p, dia });
+    }
+    return out;
+  };
+  const sumar = (l: { p: ScheduleRow }[]) => l.reduce((s, { p }) => s + aPrincipal(Math.abs(num(p.amount ?? null) ?? 0), p.currency_code ?? "USD"), 0);
+  // «Tu dinero hoy»: las cuentas que suman y son dinero para usar, con todo lo apuntado (también a futuro).
+  const usables = l.cuentas.filter((a) => sumsInBalance(a) && esDinero(a, l.cuentas, l.elegidas));
+  const saldoEn = (dia: Day) => {
+    const r = computeBalances(usables, l.saldos, divisa, l.sctx.rates, { incluirArchivadas: true, todayUtc: l.hoyUtc, today: dia, tz });
+    if (r.total.aproximado || r.total.sin_convertir.length > 0) aproximado = true;
+    return r.total.importe;
+  };
+  const saldo = saldoEn("9999-12-31");
+  const intervaloCmt = intervaloDeCompromisos(tipo, periodo, hoy);
+  let bills: number | null = null;
+  if (!esPeriodoCorto(tipo) && deGasto.length > 0) {
+    const ingresos = l.txs.reduce((s, t) => {
+      const d = txDay(t, tz);
+      if (!d || d < intervaloCmt.desde || d > intervaloCmt.hasta || t.balance_adjustment_type) return s;
+      if (!isIncomeOf(categoryOf(l.lookup, t), t) || l.sctx.groups?.isSuppressed(t)) return s;
+      const v = preferredAmount(t, divisa, l.sctx.rates, l.sctx.groups);
+      return v ? s + Math.abs(v.value) : s;
+    }, 0);
+    bills = notaCompromisos(sumar(pendientesEn(intervaloCmt)), saldo, ingresos);
+  }
+
+  // Lo que te queda: la regla del hero, hasta hoy; no en «Solo gastos».
+  let teQueda: { ingresos: number; gastos: number } | null = null;
+  if (!l.soloGastos && periodo.desde <= hoy) {
+    const filas = filasDe(l.txs, l.lookup, { desde: periodo.desde, hasta: periodo.hasta < hoy ? periodo.hasta : hoy }, l.sctx);
+    const ingresos = filas.filter((f) => f.ingreso).reduce((s, f) => s + f.valor, 0);
+    const gastos = filas.filter((f) => !f.ingreso).reduce((s, f) => s + f.valor, 0);
+    if (filas.some((f) => f.aprox > 0)) aproximado = true;
+    if (ingresos > 0) teQueda = { ingresos: round2(ingresos), gastos: round2(gastos) };
+  }
+  const savings = teQueda ? savingsScore((teQueda.ingresos - teQueda.gastos) / teQueda.ingresos) : null;
+
+  const partes: Partes = { budget, activity, bills, savings };
+  const total = notaTotal(partes);
+
+  // Alertas: el período en curso de cada presupuesto y el saldo de hoy de cada cuenta vigilada.
+  const ahora = activos.map((b) => ({ b, e: estado(b, hoy) }));
+  const pasados = ahora.filter(({ e }) => e.limite > 0 && e.gastado > e.limite);
+  const deHoy = computeBalances(l.cuentas, l.saldos, divisa, l.sctx.rates, { incluirArchivadas: true, todayUtc: l.hoyUtc, today: hoy, tz }).cuentas;
+  const negativas = l.cuentas
+    .filter((a) => cuentaVigilada({ suma: sumsInBalance(a), sistema: a.is_system_account === true, linea: !!a.parent_account_id, tarjeta: a.type === TARJETA }))
+    .filter((a) => enNegativo(deHoy.find((c) => c.id === a.sync_id)?.saldo ?? 0))
+    .map((a) => a.name?.trim() || "—");
+  const alertas = alertasDe(enCurso, pasados.map(({ b }) => b.name?.trim() || "—"), negativas);
+  const conAlertas = hayAlertas(alertas, l.soloGastos);
+  const sinDatos = partesSinDatos(partes);
+
+  // La hoja: compromisos de este mes natural, como la de la app.
+  const mes = { desde: monthStart(hoy), hasta: monthEnd(hoy) };
+  const delMes = pendientesEn(mes).sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
+  const pago = ({ p, dia }: { p: ScheduleRow; dia: Day }): PagoDeLaHoja => ({ nombre: p.name?.trim() || "—", dia, importe: round2(Math.abs(num(p.amount ?? null) ?? 0)), divisa: (p.currency_code ?? "USD").toUpperCase() });
+  const vencidos = delMes.filter((x) => x.dia < hoy).map(pago);
+  const proximo = delMes.find((x) => x.dia >= hoy);
+  const pendienteMes = round2(sumar(delMes));
+  const saldoHoy = saldoEn(hoy);
+  const datos: DatosDeLaHoja = {
+    partes,
+    soloGastos: l.soloGastos,
+    hayPresupuestos: activos.length > 0,
+    presupuestosAlLimite: ahora.filter(({ e }) => e.limite > 0 && e.gastado >= e.limite).length,
+    presupuestosPasados: alertas.presupuestosPasados,
+    hayPagos: deGasto.length > 0,
+    pendiente: pendienteMes,
+    saldo,
+    vencidos,
+  };
+
+  return {
+    hoy,
+    periodo: { tipo, ...periodo },
+    divisa,
+    solo_gastos: l.soloGastos,
+    total,
+    partes,
+    pesos: { budget: pesoVisible("budget", l.soloGastos), activity: pesoVisible("activity", l.soloGastos), bills: pesoVisible("bills", l.soloGastos), savings: pesoVisible("savings", false) },
+    sin_datos: sinDatos,
+    titular: titular(total, sinDatos.length, conAlertas),
+    faltan: faltan(total, sinDatos),
+    mensaje: mensajeDeLaTarjeta(partes, total, conAlertas),
+    no_ve: noVe(alertas, l.soloGastos),
+    alertas,
+    hoja: {
+      secciones: seccionesDe(l.soloGastos).map((s) => ({ seccion: s, estado: estadoDe(s, datos), motivo: motivoSinNota(s, datos) })),
+      consejo: consejoDe(datos),
+      presupuestos: ahora
+        .map(({ b, e }) => ({ id: b.sync_id, nombre: b.name?.trim() || "—", gastado: e.gastado, limite: e.limite, divisa: e.divisa }))
+        .sort((a, z) => z.gastado / (z.limite || 1) - a.gastado / (a.limite || 1) || a.nombre.localeCompare(z.nombre, "es")),
+      compromisos: {
+        hay_pagos: deGasto.length > 0,
+        pendiente: pendienteMes,
+        fechas_pendientes: delMes.length,
+        fin_de_mes: mes.hasta,
+        saldo: round2(saldo),
+        diferencia_futura: round2(saldo - saldoHoy),
+        vencidos,
+        proximo: proximo ? pago(proximo) : null,
+      },
+      ritmo: { racha: racha(diasReales, hoy), hoy: diasReales.has(hoy), tira: tira(diasReales, hoy) },
+      te_queda: teQueda,
+    },
+    regla_del_limite: activos.some((b) => b.conRegla),
+    aproximado,
+  };
+}
+
+// ─── La lectura ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Los días de la racha que se miran hacia atrás (la tira enseña 14). */
+const DIAS_DE_RACHA = 120;
+
+const masTemprano = (a: Day, b: Day) => (a < b ? a : b);
+const masTarde = (a: Day, b: Day) => (a > b ? a : b);
+
+export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Promise<SaludFinanciera> {
+  const cal = await calendarioDe(ctx);
+  const { hoy, tz, primerDia } = cal;
+  const periodo = leerPeriodo(q.get("periodo")) ?? { tipo: "mes" as const };
+  const lim = limites(periodo, cal);
+  const hoyUtc = todayUtcKey(ctx);
+  const soloGastos = cal.prefs.get("expensesOnlyMode") === "true";
+
+  const ignorar = <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => [] as T[]);
+  const finDelRitmo = masTemprano(lim.hasta, hoy);
+  const [lookup, budgets, creados, extras, pagos, cuentas, saldos, elegidas, ultimo] = await Promise.all([
+    loadLookup(ctx),
+    ctx.reader.all<BudgetRow>("budgets", [["select", COLUMNS.budgets], NOT_DELETED, ["order", "sync_id.asc"]]),
+    ignorar(ctx.reader.all<{ sync_id: string; created_at: string | null }>("budgets", [["select", "sync_id,created_at"], NOT_DELETED, ["order", "sync_id.asc"]]).then((r) => r.rows)),
+    leerExtras(ctx),
+    ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["order", "sync_id.asc"]]),
+    ctx.reader.all<AccountRow>("accounts", [["select", COLUMNS.accounts], NOT_DELETED, ["order", "sync_id.asc"]]),
+    ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
+    ignorar(ctx.reader.one<{ value: string | null }>("user_preferences", [["select", "value"], ["key", "eq.panelMoneyAccountOverrides"]], 1)),
+    ctx.reader.one<Pick<TxRow, "date" | "local_day">>(
+      "tx_items",
+      [["select", "date,local_day"], NOT_DELETED, ["balance_adjustment_type", "is.null"], ["date", `lt.${zonedDayStartUtc(addDays(finDelRitmo, 1), tz).toISOString()}`], ["order", "date.desc,sync_id.desc"]],
+      1,
+    ),
+  ]);
+
+  const creadoDe = new Map(creados.map((c) => [c.sync_id.toLowerCase(), c.created_at ? dayInZone(c.created_at, tz) : null]));
+  const presupuestos = budgets.rows.map((b) => {
+    const r = extras.regla.get(b.sync_id.toLowerCase());
+    return { ...b, creado: creadoDe.get(b.sync_id.toLowerCase()) ?? null, conRegla: reglaDe(r?.limit_rule, r?.limit_rule_percent, b.period_type) !== null };
+  });
+
+  // Los días que hay que leer: el período, el mes o el año de compromisos, los ciclos de los presupuestos y la racha.
+  let desde = masTemprano(lim.desde, addDays(hoy, -DIAS_DE_RACHA));
+  let hasta = masTarde(lim.hasta, hoy);
+  const cmt = intervaloDeCompromisos(periodo.tipo, lim, hoy);
+  desde = masTemprano(desde, masTemprano(cmt.desde, monthStart(hoy)));
+  hasta = masTarde(hasta, masTarde(cmt.hasta, monthEnd(hoy)));
+  for (const b of presupuestos.filter(isBudgetActive)) {
+    const p = { tipo: b.period_type ?? "monthly", creado: b.creado, desde: b.start_date ? dayInZone(b.start_date, tz) : null, hasta: b.end_date ? dayInZone(b.end_date, tz) : null };
+    for (const c of [...ciclosDelPresupuesto(p, lim, primerDia), ...ciclosDelPresupuesto(p, { desde: hoy, hasta: hoy }, primerDia)]) {
+      desde = masTemprano(desde, c.desde);
+      hasta = masTarde(hasta, c.hasta);
+    }
+  }
+  const txs = await loadTxInRange(ctx, desde, hasta, tz);
+
+  const divisa = resolvePreferredCurrency(cal.prefs, txs.rows.map((t) => t.preferred_currency_code)).code;
+  // Tasas de los días que hay que convertir (como `panel.ts`) y de hoy (presupuestos, pagos y saldos van a la tasa de hoy).
+  const claves = txs.rows
+    .filter((t) => t.split_expense_id !== null || storedConversionMissing(t) || (t.preferred_currency_code ?? "PEN").toUpperCase() !== divisa)
+    .map((t) => (t.date ? utcDateKey(t.date) : null) ?? t.local_day)
+    .filter((d): d is string => !!d)
+    .concat(hoyUtc)
+    .sort();
+  const rates = claves.length > 0 ? await loadRates(ctx, addDays(claves[0]!, -2), addDays(claves[claves.length - 1]!, 2)) : buildRateBook([]);
+  const groups = await loadGroupAdjustment(ctx, txs.rows, lookup, rates);
+  const sctx: StatsContext = { today: hoy, tz, preferredCurrency: divisa, rates, groups };
+
+  const r = calcularSalud({
+    hoy,
+    hoyUtc,
+    tz,
+    primerDia,
+    divisa,
+    soloGastos,
+    periodo,
+    lookup,
+    txs: txs.rows,
+    ultimoRegistro: ultimo[0] ? txDay(ultimo[0], tz) : null,
+    presupuestos,
+    pagos: pagos.rows,
+    enlazados: txs.rows.filter((t) => t.scheduled_payment_ref),
+    cuentas: cuentas.rows,
+    saldos: saldos.rows,
+    elegidas: leerElegidas(elegidas[0]?.value ?? null),
+    sctx,
+  });
+  return { ...r, incompleto: txs.truncated || budgets.truncated || pagos.truncated || saldos.truncated };
+}

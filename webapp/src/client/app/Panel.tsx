@@ -27,6 +27,8 @@ import { alNavegar, urlCuenta } from "./CuentaDetalle";
 import { money, named, todayKey } from "./format";
 import type { DistribucionPanel } from "./estadisticas/tipos";
 import { FilaRegistro } from "./FilaRegistro";
+import { TarjetaSalud } from "./SaludFinanciera";
+import { TarjetaCambiaria, TarjetaTipoCambio } from "./Divisas";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { mesEnFrase, periodoInicial, prefs, seccionesDelPanel, type SeccionWeb } from "./preferencias";
@@ -252,6 +254,8 @@ export function Panel({
         )}
       </section>
       {accion}
+      {/* Ganancia o pérdida por tipo de cambio: tras el saldo y antes de «Tus finanzas», como en la app. */}
+      {soloGastos ? null : <TarjetaCambiaria />}
 
       {secciones.cuentas ? (
       <section className="finanzas" aria-label={t.app.tusFinanzas}>
@@ -269,6 +273,8 @@ export function Panel({
         )}
       </section>
       ) : null}
+      {/* La nota de salud, debajo de «Tus finanzas» como en la app; se oculta con «health» en Configurar Panel. */}
+      {p?.ocultas.includes("health") ? null : <TarjetaSalud periodo={estado.periodo} variante="panel" />}
 
       {sinDatos ? null : (
         <div className="pt-barra">
@@ -316,6 +322,8 @@ export function Panel({
           tendencias: sinDatos ? null : (
             <div key="tendencias" className="pt-orden" style={orden("tendencias")}>
               <SeccionTendencias periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} titulo={tituloEst(tPanel.tendencias, "tendencias")} />
+              {/* «Tipo de cambio» es una tarjeta de Tendencias en la app; con una sola divisa no sale. */}
+              <TarjetaTipoCambio periodo={estado.periodo} />
             </div>
           ),
           distribucion: sinDatos ? null : (

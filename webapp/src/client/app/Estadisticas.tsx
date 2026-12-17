@@ -28,6 +28,7 @@ import { Tendencias } from "./estadisticas/Tendencias";
 import { Distribucion, Trozos, Variacion } from "./estadisticas/Distribucion";
 import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { Hoja } from "./Hoja";
+import { TarjetaSalud } from "./SaludFinanciera";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
@@ -93,7 +94,7 @@ function GastosHormiga({ h, divisa }: { h: Hormiga; divisa: string }) {
   );
 }
 
-function Resumen({ d, enCurso, contra, onAbrir }: { d: Data; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void }) {
+function Resumen({ d, enCurso, contra, onAbrir, salud }: { d: Data; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; salud?: ReactNode }) {
   const r = d.resumen;
   const approx = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
   const sinVariacion = r.variacion.ingresos === null && r.variacion.gastos === null;
@@ -163,6 +164,8 @@ function Resumen({ d, enCurso, contra, onAbrir }: { d: Data; enCurso: boolean; c
           )}
         </section>
       </div>
+      {/* La franja de salud va bajo la cifra, como en el Resumen de la app. */}
+      {salud}
       <div className="est-dos">
         <section aria-label={t.est.topCategorias}>
           <h2 className="sec">{t.est.topCategorias}</h2>
@@ -350,7 +353,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           ) : !data ? (
             <Skeleton />
           ) : tab === "resumen" ? (
-            <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} />
+            <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} salud={<TarjetaSalud periodo={periodo} variante="resumen" />} />
           ) : (
             <Distribucion d={data} lado={lado} dim={dim} contra={contra} onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })} onDim={(x) => cambiar({ dim: x })} onAbrir={abrir} />
           )}

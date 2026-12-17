@@ -3,6 +3,9 @@
  * tema (Como el sistema, Claro, Oscuro o Liquid Glass; lote 1 de «Yala web como la app»), el idioma (los 16 de la app,
  * lote 2b) y salir. Lo demás (categorías, cuentas, divisas, avisos, Pro) se cambia en el iPhone.
  *
+ * Lote 17 de la auditoría del 16-dic-2026 (`ajustes/Listas.tsx`): «Organización» arriba, como en la app (Yala Pro,
+ * Categorías y Etiquetas en lectura, Exportar datos), y «¿Necesitas ayuda?» y «Legal» antes de salir.
+ *
  * Lote 5 de «Yala web como la app» (decisión D8): se llama «Ajustes», como en la app, y su dirección sigue siendo
  * `/configurar`. Arriba el avatar grande con el nombre y el correo; debajo, grupos de filas con el cuadrito de color e
  * ícono de los Ajustes de iOS, en una columna de 700 px (el ancho legible de la app).
@@ -15,7 +18,9 @@ import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema
 import { getJson, postJson, type Sesion } from "./api";
 import { ago } from "./format";
 import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
+import { Ayuda, Organizacion } from "./ajustes/Listas";
 import { aspectoTarjeta, prefs } from "./preferencias";
+import { SeccionMonedas } from "./Divisas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import type { TipoPeriodo } from "../../worker/lecturas/periodos";
@@ -112,6 +117,8 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
           {me.correo ? <span>{me.correo}</span> : null}
         </section>
       )}
+
+      <Organizacion soloGrupos={me.soloGrupos === true} refresco={refresco} />
 
       <section aria-labelledby="aj-cuenta">
         <h2 className="aj-h" id="aj-cuenta">
@@ -222,11 +229,12 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
             <Fila color="#FF2D55" icono={<CalendarRange {...I} />} titulo={tp.primerDia} valor={p.primerDia === 1 ? tp.domingo : tp.lunes} />
             <Fila color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} valor={p.soloGastos ? tp.si : tp.no} />
             <Fila color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor ? tp.si : tp.no} />
-            <Fila color="#30B0C7" icono={<Coins {...I} />} titulo={tp.divisasSecundarias} valor={p.divisasSecundarias.length > 0 ? p.divisasSecundarias.join(", ") : tp.ninguna} />
           </div>
           <p className="aj-pie">{tp.nota}</p>
         </section>
       )}
+      {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}
+      {me.soloGrupos ? null : <SeccionMonedas />}
 
       <section aria-labelledby="aj-web">
         <h2 className="aj-h" id="aj-web">
@@ -295,6 +303,8 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
         </div>
         <p className="aj-pie">{t.app.configurarNota}</p>
       </section>
+
+      <Ayuda />
 
       <form method="post" action="/auth/logout" className="aj-grupo">
         <button className="aj-fila aj-salir" type="submit">

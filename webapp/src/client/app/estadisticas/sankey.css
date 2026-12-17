@@ -1,0 +1,114 @@
+/* Distribución › «Flujo de dinero». Los nodos y las bandas llevan el color de su categoría (el de la app); el texto, los
+   de `styles.css` (`--ink`, `--ink2`), así se lee en claro y en oscuro. */
+
+.snk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.snk-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.snk-cab h2 {
+  margin: 0;
+}
+.snk-cab p {
+  margin: 2px 0 0;
+}
+.snk-total {
+  font-size: 20px;
+  font-weight: 700;
+  font-family: var(--round);
+  white-space: nowrap;
+}
+
+/* Cuando las columnas no caben, se desplaza a lo ancho, sin barra de página. */
+.snk-marco {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.snk-marco:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.snk-lienzo {
+  position: relative;
+}
+.snk-lienzo svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.snk-banda {
+  opacity: 0.28;
+  transition: opacity 0.15s;
+}
+.snk-banda.toca {
+  cursor: pointer;
+}
+.snk-banda.toca:hover {
+  opacity: 0.5;
+}
+
+/* La etiqueta de un nodo: nombre e importe en una línea; en tres columnas (el celular), la cifra baja. */
+.snk-et {
+  position: absolute;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+.snk-et.apila {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.snk-et.toca {
+  cursor: pointer;
+  border-radius: 6px;
+}
+.snk-et.toca:hover .snk-nombre {
+  text-decoration: underline;
+}
+.snk-et.toca:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.snk-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.snk-et.apila .snk-nombre {
+  max-width: 100%;
+}
+.snk-cifra {
+  flex-shrink: 0;
+  color: var(--ink2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.snk-ver {
+  align-self: flex-start;
+}

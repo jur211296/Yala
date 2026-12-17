@@ -15,10 +15,17 @@ import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
 import { archivados } from "./lecturas/bandeja";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
+import { catalogos } from "./lecturas/catalogos";
+import { comparativa } from "./lecturas/comparativa";
 import { cuotas } from "./lecturas/cuotas";
+import { cambio } from "./lecturas/cambio";
+import { divisas, serieDivisas } from "./lecturas/divisas";
 import { metas } from "./lecturas/metas";
 import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
+import { plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
+import { saludFinanciera } from "./lecturas/saludFinanciera";
+import { flujo } from "./lecturas/sankey";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
@@ -82,8 +89,17 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/cuentas/detalle", completa((l) => detalleDeCuenta(l.lector, l.q))],
   ["/api/preferencias", completa((l) => preferencias(l.lector))],
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
+  ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],
   ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
+  ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
+  ["/api/reportes/comparativa", completa((l) => comparativa(l.lector, l.q))],
+  ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
+  ["/api/divisas", completa((l) => divisas(l.lector))],
+  ["/api/divisas/serie", completa((l) => serieDivisas(l.lector, l.q))],
+  ["/api/divisas/cambio", completa((l) => cambio(l.lector))],
+  // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
+  ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],
 ]);
 
 export function rutaDeLectura(path: string): RutaDeLectura | undefined {

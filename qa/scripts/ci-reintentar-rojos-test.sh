@@ -25,6 +25,10 @@ rb=""; prev=""
 for a in "$@"; do [ "$prev" = "-resultBundlePath" ] && rb="$a"; prev="$a"; done
 [ -n "$rb" ] || { echo "falso: sin -resultBundlePath" >&2; exit 9; }
 [ -e "$rb" ] && { echo "falso: el bundle ya existe" >&2; exit 9; }
+# `cuelga.N`: esa vuelta no ejecuta nada y no termina (la máquina atascada). `lenta.N`: la primera
+# prueba sale enseguida y la vuelta tarda más que el corte (una prueba lenta, que no se toca).
+if [ -f "$D/cuelga.$n" ]; then echo "◇ Test run started."; exec sleep 60; fi
+if [ -f "$D/lenta.$n" ]; then echo "◇ Test a() started."; sleep 4; fi
 mkdir -p "$rb"
 c="$D/casos.$n"
 if [ -f "$c" ] && [ "$(cat "$c")" = "ILEGIBLE" ]; then :
@@ -328,6 +332,42 @@ vuelta 1 0 "Passed${TAB}A/a()"
 caso cuar_verde 0 1 "" "" --cuarentena "$E/c.json"
 afirma "verde: no avisa de una cuarentena que no necesitó" bash -c '! grep -q "Cuarentena" "$0"' "$T/cuar_verde/log"
 unset HOY
+
+# 29-33. Corte sin primera prueba (2026-12-17, YAL-556).
+export ESPERA_MIRA=1 ESPERA_KILL=0
+prepara corte_rescatado
+touch "$E/cuelga.1"; vuelta 2 0 "Passed${TAB}A/a()"
+caso corte_rescatado 0 2 "" "(arranque fallido x1)" --primera-prueba 2 --tras-corte "echo reinicio > '$E/reinicio'"
+afirma "corte: dice el motivo y los segundos" grep -q "::warning title=Vuelta cortada sin pruebas::La vuelta 1 llevaba [0-9]* s" "$T/corte_rescatado/log"
+afirma "corte: reinicia entre vueltas" test -s "$T/corte_rescatado/reinicio"
+afirma "corte: la vuelta 2 es la selección entera" grep -qx -- "-only-testing:YalaTests" "$T/corte_rescatado/args.2"
+# Nunca verde sin pruebas: si todas las vueltas se cortan, rojo de infraestructura.
+prepara corte_siempre
+touch "$E/cuelga.1" "$E/cuelga.2"
+caso corte_siempre 124 2 "(fallo de infraestructura: 2 vuelta(s) sin correr ningún test)" "" --vueltas 2 --primera-prueba 2
+# Una prueba lenta después de la primera no se corta.
+prepara corte_lenta
+touch "$E/lenta.1"; vuelta 1 0 "Passed${TAB}A/a()"
+caso corte_lenta 0 1 "" "" --primera-prueba 2
+# Con el corte puesto, un rojo real conserva su código y se repite solo.
+prepara corte_rojo
+touch "$E/lenta.1" "$E/cuelga.2"; vuelta 1 65 "Failed${TAB}A/x()"; vuelta 3 0 "Passed${TAB}A/x()"
+caso corte_rojo 0 3 "" "YalaTests/A/x()" --primera-prueba 2
+afirma "corte: una repetición cortada no rescata nada" grep -q "::warning title=Repetición sin tests::" "$T/corte_rojo/log"
+# Tras el corte, la vuelta siguiente va al simulador que imprima --tras-corte; la primera, al de siempre.
+prepara corte_otro_sim
+touch "$E/cuelga.1"; vuelta 2 0 "Passed${TAB}A/a()"
+: > "$E/out"
+ESCENARIO="$E" XCODEBUILD="$T/xcodebuild" XCRUN="$T/xcrun" GITHUB_OUTPUT="$E/out" bash "$SCRIPT" --dir "$E/rb" \
+  --primera-prueba 2 --al-cortar "echo FOTO" --tras-corte "echo udid=NUEVO" -- test-without-building \
+  -destination "platform=iOS Simulator,id=VIEJO" --- -only-testing:YalaTests > "$E/log" 2>&1
+afirma "corte: sale en verde en el otro simulador" test $? = 0
+afirma "corte: la vuelta 1 iba al viejo y la 2 va al nuevo" \
+  bash -c 'grep -qx "platform=iOS Simulator,id=VIEJO" "$0.1" && grep -qx "platform=iOS Simulator,id=NUEVO" "$0.2"' "$E/args"
+afirma "corte: la foto de la máquina queda en el log" grep -qx FOTO "$E/log"
+prepara corte_mal
+caso corte_mal 2 0 "" "" --primera-prueba x
+unset ESPERA_MIRA ESPERA_KILL
 
 # 13. Llamada mal formada.
 prepara mal
