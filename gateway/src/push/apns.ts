@@ -57,7 +57,7 @@ export function collapseIdHeader(collapseId: string | undefined): Record<string,
   return { "apns-collapse-id": collapseId };
 }
 
-/** Tipos de push que manda el gateway. `liveactivity` actualiza o cierra la tarjeta de una Live Activity (2.4). */
+/** Tipos de push que manda el gateway. `liveactivity` abre, actualiza o cierra la tarjeta de una Live Activity (2.4). */
 export type ApnsPushType = "background" | "alert" | "liveactivity";
 
 /** Sufijo del topic que Apple exige para los push de una Live Activity: `<bundle>.push-type.liveactivity`. */
@@ -75,7 +75,7 @@ export function apnsPriority(pushType: ApnsPushType, priority?: 5 | 10): "5" | "
   return "10";
 }
 
-export type LiveActivityEvent = "update" | "end";
+export type LiveActivityEvent = "start" | "update" | "end";
 
 export interface LiveActivityPayloadInput {
   event: LiveActivityEvent;
@@ -87,17 +87,33 @@ export interface LiveActivityPayloadInput {
   dismissalDate?: number;
   /** Segundos unix en que la tarjeta pasa a «desactualizada». Opcional. */
   staleDate?: number;
+  // --- Solo con `start` (push-to-start). Apple exige `attributes-type`, `attributes` y `alert`. ---
+  /** El nombre del tipo `ActivityAttributes` de la app. */
+  attributesType?: string;
+  /** Los atributos fijos de la tarjeta, codificados como la app los decodifica. */
+  attributes?: Record<string, unknown>;
+  /** `input-push-token: 1` (iOS 18): iOS da a la app un token para cambiar o cerrar la tarjeta que abre este push. */
+  inputPushToken?: boolean;
+  /** El aviso con que iOS anuncia la tarjeta. Textos ya resueltos. */
+  alert?: { title: string; body: string; sound?: string };
 }
 
 /**
  * El cuerpo `aps` de un push de Live Activity (Apple, «Starting and updating Live Activities with ActivityKit push
- * notifications»): `timestamp`, `event`, `content-state` y, al cerrar, `dismissal-date`. Nada fuera de `aps`.
+ * notifications»): `timestamp`, `event`, `content-state`, al cerrar `dismissal-date` y, al abrir, el tipo, los atributos, el
+ * aviso y `input-push-token`. Nada fuera de `aps`.
  */
 export function liveActivityPayload(input: LiveActivityPayloadInput): Record<string, unknown> {
   const aps: Record<string, unknown> = { timestamp: Math.floor(input.timestamp), event: input.event };
   if (input.contentState !== undefined && input.contentState !== null) aps["content-state"] = input.contentState;
   if (input.event === "end" && input.dismissalDate !== undefined) aps["dismissal-date"] = Math.floor(input.dismissalDate);
   if (input.staleDate !== undefined) aps["stale-date"] = Math.floor(input.staleDate);
+  if (input.event === "start") {
+    if (input.attributesType !== undefined) aps["attributes-type"] = input.attributesType;
+    if (input.attributes !== undefined) aps.attributes = input.attributes;
+    if (input.inputPushToken) aps["input-push-token"] = 1;
+    if (input.alert !== undefined) aps.alert = input.alert;
+  }
   return { aps };
 }
 

@@ -5,6 +5,7 @@ import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmati
 import { parseMail, textForModel, type ParsedMail } from "./mime";
 import { confirmarPagoApplePay } from "./applepay-pendiente";
 import { cerrarTarjetaConfirmada } from "./liveactivity";
+import { abrirTarjetaCorreo } from "./liveactivityCorreo/tarjeta";
 import type { MovimientoCorreo } from "./match";
 import { hasRecentTwinDraft, notifyBankMailDraft } from "./notify";
 import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
@@ -37,6 +38,8 @@ import {
  *   8. Sin doble aviso (2.4): si el movimiento es el mismo pago que el teléfono ya registró por Apple Pay
  *      (`applepay-pendiente.ts`, regla fuerte de `match.ts`), o el segundo correo del banco del mismo movimiento en 10 min
  *      (`hasRecentTwinDraft`), el borrador queda en la cola igual pero el aviso no sale. Cualquier error: avisa.
+ *   9. Un gasto que sí avisa abre primero su tarjeta (Live Activity) si la persona tiene un teléfono que la admite
+ *      (2.4, `liveactivityCorreo/tarjeta.ts`): entonces el aviso espera 5 minutos. Si no se abre, el aviso va ahora.
  *
  * Gratis y sin cupo para todos desde el 2026-11-29 (decisión de Jürgen): ni Pro ni cupo de prueba deciden si se lee.
  * Los frenos que quedan son los de arriba: dirección, tamaño, techo diario y duplicado. Hasta ese día había un cupo de
@@ -77,6 +80,8 @@ export interface MailDeps {
   twin?: (env: Env, userId: string, draftId: string, payload: DraftPayload, now: number) => Promise<boolean>;
   /** La tarjeta de Apple Pay del pago confirmado pasa a «el banco lo confirmó» (2.4, pieza 2b). Nunca lanza. */
   liveActivity?: (env: Env, userId: string, pagoId: string, now: number) => Promise<unknown>;
+  /** La tarjeta (Live Activity) del gasto (2.4). `true` si se abrió: el aviso lo manda el cron si nadie la usa. Nunca lanza. */
+  tarjeta?: (env: Env, userId: string, draftId: string, payload: DraftPayload, now: number) => Promise<boolean>;
   now?: () => number;
   /** Registro de uso de S1 (`ai/usage.ts`); por defecto el de `env`. */
   usage?: AIUsageSink;
@@ -193,6 +198,11 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   }
   if (await (deps.twin ?? hasRecentTwinDraft)(env, address.user_id, draftId, payload, now)) {
     console.log("[mail] aviso=callado motivo=gemelo");
+    return "draft";
+  }
+  // La hora se toma de nuevo: leer el correo tarda segundos y los 5 minutos cuentan desde que la tarjeta sale.
+  if (await (deps.tarjeta ?? abrirTarjetaCorreo)(env, address.user_id, draftId, payload, deps.now?.() ?? Date.now())) {
+    console.log("[mail] aviso=aplazado motivo=tarjeta");
     return "draft";
   }
   // El aviso va DESPUÉS de dejar el movimiento en la cola: si la app abre por él, ya lo encuentra.

@@ -29,6 +29,8 @@ import { handleMailAddress, handleMailContext, handleMailDrafts, handleMailDraft
 import { handleEmail } from "./mail/email";
 import { handleApplePayPendiente } from "./mail/applepay-pendiente";
 import { cerrarTarjetasVencidas } from "./mail/liveactivity";
+import { handleActividadToken, handleInicioToken, handleTarjetaUsada } from "./mail/liveactivityCorreo/rutas";
+import { cerrarTarjetasCorreoVencidas } from "./mail/liveactivityCorreo/tarjeta";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
 
@@ -119,6 +121,10 @@ app.post("/mail/drafts/ack", handleMailDraftsAck);
 app.post("/mail/context", handleMailContext);
 // Apple Pay y banco sin doble aviso (2.4): el intent registra el pago y el correo del mismo pago no avisa otra vez.
 app.post("/mail/applepay-pendiente", handleApplePayPendiente);
+// La tarjeta (Live Activity) de un gasto del correo del banco (2.4, src/mail/liveactivityCorreo/).
+app.post("/mail/liveactivity/inicio-token", handleInicioToken);
+app.post("/mail/liveactivity/actividad-token", handleActividadToken);
+app.post("/mail/liveactivity/usada", handleTarjetaUsada);
 
 // --- Comercios en común (2.3): aporte semanal anónimo «comercio → tipo» y la lista común (src/comercios-comun/) ---
 app.post("/comercios-comun/aportes", handleComerciosAportes);
@@ -160,11 +166,13 @@ app.onError((err, c) => {
 // instancia para que `withSentry` lo instrumente y los tests sigan usando `app.request`.
 //
 // `scheduled` (2.4, pieza 2b): el cron de cada minuto de `wrangler.toml` cierra por push las tarjetas de Apple Pay que
-// vencieron sin que nadie las tocara (src/mail/liveactivity.ts). Con `LIVEACTIVITY_PUSH` apagado no hace nada.
+// vencieron sin que nadie las tocara (src/mail/liveactivity.ts). Con `LIVEACTIVITY_PUSH` apagado no hace nada. También
+// retira las del correo del banco y manda su aviso (src/mail/liveactivityCorreo/tarjeta.ts), con `LIVEACTIVITY_CORREO`.
 const worker = Object.assign(app, {
   email: (message: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext) => handleEmail(message, env),
   scheduled: (controller: ScheduledController, env: Env, ctx: ExecutionContext) => {
     ctx.waitUntil(cerrarTarjetasVencidas(env, controller.scheduledTime));
+    ctx.waitUntil(cerrarTarjetasCorreoVencidas(env, controller.scheduledTime));
   },
 });
 export default Sentry.withSentry((env: Env) => sentryOptions(env), worker);

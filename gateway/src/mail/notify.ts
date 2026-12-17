@@ -15,6 +15,7 @@
 import type { Env } from "../env";
 import { serverCanary } from "../serverCanary";
 import { sendPush, type ApnsPushRequest, type ApnsPushResult } from "../push/apns";
+import { clasificarRespuesta } from "./liveactivity";
 import { merchantTokens } from "./match";
 import { forgetMailPushToken, listMailPushTokens, type DraftPayload } from "./store";
 
@@ -30,6 +31,13 @@ export const BANK_MAIL_LOC_KEYS: Record<string, number> = {
 /** Agrupa los avisos del banco en una sola pila del Centro de Notificaciones. */
 export const BANK_MAIL_THREAD_ID = "bank-mail";
 export const BANK_MAIL_PUSH_KIND = "bank-mail";
+/**
+ * La categoría del aviso de un GASTO (2.4, YAL-560): al mantenerlo pulsado, la app deja aprobarlo ahí mismo. Un build que no
+ * la conoce enseña el aviso como siempre. Los ingresos van sin ella.
+ */
+export const BANK_MAIL_EXPENSE_CATEGORY = "yala.avisos24.correoBanco";
+/** La confianza mínima de la lectura para enseñar su cuenta o su categoría: `AvisoBancoIALogica.confianzaMinima` de la app. */
+export const BANK_MAIL_SUGGESTION_MIN_CONFIDENCE = 0.5;
 
 const MERCHANT_MAX = 40;
 
@@ -49,13 +57,32 @@ export interface BankMailAlert {
   "loc-args": string[];
 }
 
+/** El comercio que se enseña: el nombre limpio si la lectura lo dio (2.3.1), «Apple» en vez de «APPLE.COM/BILL». */
+export function noticeMerchant(payload: Pick<DraftPayload, "merchant" | "merchant_name">): string {
+  const shown = payload.merchant_name?.trim() ? payload.merchant_name : payload.merchant;
+  return shown?.replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX) ?? "";
+}
+
+/** ¿Es un gasto? Sin `kind`, sí: lo mismo que entiende la app (`BankEmailDraftLogic`) y que ya decía el texto del aviso. */
+export function isBankMailExpense(payload: Pick<DraftPayload, "kind">): boolean {
+  return payload.kind !== "income";
+}
+
+/** La cuenta y la categoría que propuso la lectura, solo si se fía lo bastante. */
+export function bankMailSuggestion(payload: DraftPayload): { cuenta: string | null; categoria: string | null } {
+  const fiable = (nombre: string | null | undefined, confianza: number | undefined) =>
+    nombre?.trim() && (confianza ?? 0) >= BANK_MAIL_SUGGESTION_MIN_CONFIDENCE ? nombre.trim() : null;
+  return {
+    cuenta: fiable(payload.suggested_account, payload.suggested_account_confidence),
+    categoria: fiable(payload.suggested_subcategory, payload.suggested_subcategory_confidence),
+  };
+}
+
 export function composeBankMailAlert(
   payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant" | "merchant_name">,
 ): BankMailAlert {
   const amount = formatNoticeAmount(payload.amount, payload.currency);
-  // El nombre limpio si la lectura lo dio (2.3.1): «Apple» en vez de «APPLE.COM/BILL».
-  const shown = payload.merchant_name?.trim() ? payload.merchant_name : payload.merchant;
-  const merchant = shown?.replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX) ?? "";
+  const merchant = noticeMerchant(payload);
   const income = payload.kind === "income";
   const base = income ? "notifications.bankMail.income" : "notifications.bankMail.expense";
   return merchant.length > 0
@@ -94,6 +121,7 @@ export function bankMailMatch(payload: DraftPayload): BankMailMatch {
 }
 
 export function bankMailPushPayload(draftId: string, payload: DraftPayload): Record<string, unknown> {
+  const gasto = isBankMailExpense(payload);
   return {
     aps: {
       alert: composeBankMailAlert(payload),
@@ -103,8 +131,15 @@ export function bankMailPushPayload(draftId: string, payload: DraftPayload): Rec
       // La extensión del iPhone puede cambiar el texto antes de enseñarlo: «ya está unido» si el gasto ya llegó por otra
       // fuente. Sin la extensión (o si falla), iOS enseña el aviso tal cual.
       "mutable-content": 1,
+      ...(gasto ? { category: BANK_MAIL_EXPENSE_CATEGORY } : {}),
     },
-    yala: { kind: BANK_MAIL_PUSH_KIND, mailDraftId: draftId, match: bankMailMatch(payload) },
+    yala: {
+      kind: BANK_MAIL_PUSH_KIND,
+      mailDraftId: draftId,
+      match: bankMailMatch(payload),
+      // Lo que la ficha del aviso marca elegido al mantenerlo pulsado (YAL-561). Solo en gastos, como la categoría.
+      ...(gasto ? { sugerencia: bankMailSuggestion(payload) } : {}),
+    },
     deepLink: bankMailDeepLink(draftId),
   };
 }
@@ -176,10 +211,13 @@ export async function hasRecentTwinDraft(
   }
 }
 
-/**
- * Manda el aviso a los dispositivos de la cuenta. Nunca lanza: un aviso que no sale no puede tumbar la lectura, que ya
- * dejó el movimiento en la cola (la app lo trae al abrir, como antes). Devuelve cuántos salieron.
- */
+/** Cuántos avisos salieron y si alguno falló por algo pasajero (la red, APNs saturado), que reintentar puede arreglar. */
+export interface BankMailNoticeResult {
+  delivered: number;
+  transient: boolean;
+}
+
+/** Manda el aviso a los dispositivos de la cuenta y devuelve cuántos salieron. Nunca lanza (`sendBankMailNotice`). */
 export async function notifyBankMailDraft(
   env: Env,
   userId: string,
@@ -187,20 +225,34 @@ export async function notifyBankMailDraft(
   payload: DraftPayload,
   send: PushSender = sendPush,
 ): Promise<number> {
+  return (await sendBankMailNotice(env, userId, draftId, payload, send)).delivered;
+}
+
+/**
+ * Manda el aviso a los dispositivos de la cuenta. Nunca lanza: un aviso que no sale no puede tumbar la lectura, que ya
+ * dejó el movimiento en la cola (la app lo trae al abrir, como antes).
+ */
+export async function sendBankMailNotice(
+  env: Env,
+  userId: string,
+  draftId: string,
+  payload: DraftPayload,
+  send: PushSender = sendPush,
+): Promise<BankMailNoticeResult> {
   if (!env.APNS_AUTH_KEY || !env.APNS_KEY_ID) {
     serverCanary(env, "bankMailApnsNotConfigured");
-    return 0;
+    return { delivered: 0, transient: false };
   }
   let tokens: { deviceToken: string; platform: string }[];
   try {
     tokens = await listMailPushTokens(env, userId);
   } catch {
     serverCanary(env, "bankMailTokensUnreadable");
-    return 0;
+    return { delivered: 0, transient: true };
   }
   if (tokens.length === 0) {
     serverCanary(env, "bankMailNoTokens");
-    return 0;
+    return { delivered: 0, transient: false };
   }
   // El mismo token dos veces daría dos avisos en el mismo teléfono. En el KV la clave ya es el token en minúsculas, así
   // que no debería pasar; se desduplica igual por valor, por si alguna vez llega por otra vía.
@@ -214,6 +266,7 @@ export async function notifyBankMailDraft(
   const body = bankMailPushPayload(draftId, payload);
   const collapseId = await bankMailCollapseId(payload);
   let delivered = 0;
+  let transient = false;
   for (const t of tokens) {
     let result: ApnsPushResult;
     try {
@@ -225,12 +278,14 @@ export async function notifyBankMailDraft(
         collapseId,
       });
     } catch {
+      transient = true;
       continue;
     }
     if (result.delivered) {
       delivered++;
       continue;
     }
+    if (clasificarRespuesta(result) === "reintentar") transient = true;
     const reason = apnsReason(result.body);
     if (reason === "BadDeviceToken" || reason === "Unregistered") {
       await forgetMailPushToken(env, userId, t.deviceToken).catch(() => undefined);
@@ -242,7 +297,7 @@ export async function notifyBankMailDraft(
     }
   }
   serverCanary(env, "bankMailPushDelivered", "", delivered);
-  return delivered;
+  return { delivered, transient };
 }
 
 function apnsReason(body: string | undefined): string | undefined {

@@ -1,0 +1,682 @@
+/**
+ * La tarjeta (Live Activity) de un gasto del correo del banco, desde el servidor (2.4, YAL-560). Por gravedad si se rompiera:
+ *  - nadie se queda sin aviso: si la tarjeta no se abre (apagada, sin token, no cabe, APNs la rechaza), el aviso va en el acto;
+ *    si se abre y nadie la usa, a los 5 minutos se retira y el aviso sale UNA vez; si se usa, no sale;
+ *  - el push de inicio es exactamente el del contrato con la app: un campo de menos y iOS no puede leerlo;
+ *  - los ingresos, lo que ya avisó Apple Pay y el segundo correo del mismo pago siguen igual que antes;
+ *  - cada cuenta solo toca lo suyo, y nada de importes, comercios ni tokens en los logs.
+ */
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Env } from "../src/env";
+import type { ApnsPushRequest, ApnsPushResult } from "../src/push/apns";
+import type { DraftPayload } from "../src/mail/store";
+
+const SUB = "11111111-2222-3333-4444-555555555555";
+const OTRO = "99999999-2222-3333-4444-555555555555";
+const guard = { sub: SUB };
+
+vi.mock("../src/groups/routes", async (orig) => ({
+  ...(await orig<typeof import("../src/groups/routes")>()),
+  requireUserAndAttest: async () => ({ sub: guard.sub, userJWT: "jwt-test" }),
+}));
+
+const { default: worker } = await import("../src/index");
+const contrato = await import("../src/mail/liveactivityCorreo/contrato");
+const guardado = await import("../src/mail/liveactivityCorreo/guardado");
+const tarjeta = await import("../src/mail/liveactivityCorreo/tarjeta");
+const { processIncomingMail } = await import("../src/mail/email");
+const { BANK_MAIL_EXPENSE_CATEGORY, bankMailPushPayload } = await import("../src/mail/notify");
+const { deleteMailData, getOrCreateAddress, rememberMailPushToken } = await import("../src/mail/store");
+const { makeMailD1 } = await import("./mail.fakeD1");
+
+const DRAFT_ID = "5b1e7a6c-0000-4000-8000-000000000001";
+const AHORA = Date.parse("2026-12-17T20:00:00Z");
+const MIN = 60 * 1000;
+const INICIO_A = "aa".repeat(40);
+const INICIO_B = "bb".repeat(40);
+const ACTIVIDAD = "cd".repeat(40);
+const ACTIVIDAD_2 = "ce".repeat(40);
+const AVISO_TOKEN = "ef".repeat(32);
+
+const PLANTILLA = {
+  cabecera: "Yala · Correo del banco",
+  titulo: "Registramos tu gasto",
+  guardar: "Guardar",
+  guardarAccesible: "Guardar el gasto",
+  editar: "Editar",
+  editarAccesible: "Editar, abre el gasto en la Bandeja",
+  aprobarEnYala: "Aprobar en Yala",
+  elegirEnYala: "Elige en Yala",
+  resumenAccesible: "Registramos tu gasto de {monto} en {comercio}",
+  avisoTitulo: "Nuevo gasto",
+  avisoCuerpo: "{monto} en {comercio}",
+  mascota: true,
+};
+
+const GASTO: DraftPayload = {
+  kind: "expense",
+  amount: 25.9,
+  currency: "PEN",
+  merchant: "PRUEBA TIENDA 123",
+  merchant_name: "PRUEBA Tienda",
+  date: "2026-12-17",
+  bank: "BCP",
+  account_last4: "9523",
+  suggested_account: "PRUEBA Cuenta",
+  suggested_account_confidence: 0.9,
+  suggested_subcategory: "PRUEBA Comida",
+  suggested_subcategory_confidence: 0.5,
+};
+
+function makeKV() {
+  const store = new Map<string, { value: string; metadata: unknown; ttl?: number }>();
+  const kv = {
+    get: vi.fn(async (k: string) => store.get(k)?.value ?? null),
+    put: vi.fn(async (k: string, value: string, o?: { metadata?: unknown; expirationTtl?: number }) => {
+      store.set(k, { value, metadata: o?.metadata, ttl: o?.expirationTtl });
+    }),
+    delete: vi.fn(async (k: string) => {
+      store.delete(k);
+    }),
+    list: vi.fn(async ({ prefix, limit }: { prefix: string; limit?: number }) => ({
+      keys: [...store.keys()]
+        .filter((k) => k.startsWith(prefix))
+        .sort()
+        .slice(0, limit ?? 1000)
+        .map((name) => ({ name, metadata: store.get(name)!.metadata })),
+    })),
+  };
+  return { kv, store };
+}
+
+function makeEnv(opts: { encendida?: boolean; migrada?: boolean; llave?: boolean } = {}) {
+  const { encendida = true, migrada = true, llave = true } = opts;
+  const { db, sqlite } = makeMailD1([], ["0009_applepay_pendiente.sql", ...(migrada ? ["0010_correo_tarjeta.sql"] : [])]);
+  const { kv, store } = makeKV();
+  const env = {
+    DB: db,
+    KV: kv,
+    ENFORCE: "observe",
+    OPENAI_API_KEY: "sk-test",
+    APNS_AUTH_KEY: llave ? "pem" : undefined,
+    APNS_KEY_ID: "7H6BUZWKKS",
+    APPLE_TEAM_ID: "3WKFFVD66J",
+    APPLE_BUNDLE_IDS: "com.jurgenschmidt.yala.dev",
+    LIVEACTIVITY_CORREO: encendida ? "on" : "off",
+  } as unknown as Env;
+  return { env, sqlite, store, kv };
+}
+
+function respuesta(status: number, reason?: string): ApnsPushResult {
+  return { delivered: status === 200, status, body: reason ? JSON.stringify({ reason }) : undefined, host: "h", topic: "t" };
+}
+
+/** Un APNs de mentira: contesta por token (o 200) y apunta lo que se mandó. */
+function apnsFalso(porToken: Record<string, ApnsPushResult | (() => ApnsPushResult)> = {}) {
+  const enviados: ApnsPushRequest[] = [];
+  const send = vi.fn(async (_env: Env, req: ApnsPushRequest) => {
+    enviados.push(req);
+    const r = porToken[req.deviceToken] ?? respuesta(200);
+    return typeof r === "function" ? r() : r;
+  });
+  const aps = (i: number) => (enviados[i].payload as { aps: Record<string, unknown> }).aps;
+  const evento = (r: ApnsPushRequest) => (r.pushType === "alert" ? "aviso" : (r.payload as { aps: { event: string } }).aps.event);
+  return { send, enviados, aps, eventos: () => enviados.map(evento) };
+}
+
+async function post(env: Env, ruta: string, body: unknown) {
+  const res = await (worker as unknown as { request: (p: string, i: RequestInit, e: Env) => Promise<Response> }).request(
+    `/mail/liveactivity/${ruta}`,
+    { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) },
+    env,
+  );
+  return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+}
+
+const registrarInicio = (env: Env, token = INICIO_A, sub = SUB, plantilla = PLANTILLA) =>
+  guardado.guardarTokenInicio(env, sub, token, false, plantilla, AHORA);
+
+async function conTarjetaAbierta(opts?: Parameters<typeof makeEnv>[0]) {
+  const m = makeEnv(opts);
+  await registrarInicio(m.env);
+  await rememberMailPushToken(m.env, SUB, AVISO_TOKEN, "ios-prod");
+  expect(await tarjeta.abrirTarjetaCorreo(m.env, SUB, DRAFT_ID, GASTO, AHORA, apnsFalso().send)).toBe(true);
+  return m;
+}
+
+const fila = (sqlite: ReturnType<typeof makeEnv>["sqlite"]) =>
+  sqlite.prepare("SELECT * FROM correo_tarjeta").get() as Record<string, unknown> | undefined;
+const tokensActividad = (sqlite: ReturnType<typeof makeEnv>["sqlite"]) =>
+  sqlite.prepare("SELECT token FROM correo_tarjeta_actividad ORDER BY token").all().map((r) => (r as { token: string }).token);
+
+let logs: string[] = [];
+beforeEach(() => {
+  guard.sub = SUB;
+  logs = [];
+  vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => {
+    logs.push(a.map(String).join(" "));
+  });
+});
+afterEach(() => {
+  // En CADA prueba: ni el importe, ni el comercio, ni la cuenta, ni un token (el aviso de siempre ya apuntaba los 8 primeros caracteres del suyo: más, no).
+  for (const l of logs) expect(l).not.toMatch(/25\.90|PRUEBA|aaaaaaaa|bbbbbbbb|cdcdcdcd|cececece|(?:ef){5}/);
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("el push que abre la tarjeta", () => {
+  it("es exactamente el del contrato", () => {
+    const req = contrato.pushDeInicio(DRAFT_ID, GASTO, { token: INICIO_A, sandbox: true, plantilla: PLANTILLA }, AHORA)!;
+    const enlace = `yala://inbox/mail/${DRAFT_ID}`;
+    expect(req).toEqual({
+      deviceToken: INICIO_A,
+      sandbox: true,
+      pushType: "liveactivity",
+      priority: 10,
+      expirationSeconds: 300,
+      payload: {
+        aps: {
+          timestamp: AHORA / 1000,
+          event: "start",
+          "stale-date": AHORA / 1000 + 300,
+          "attributes-type": "TarjetaBancoCorreoAtributos",
+          attributes: { referencia: `mail:${DRAFT_ID}`, mascota: true },
+          "input-push-token": 1,
+          alert: { title: "Nuevo gasto", body: "S/ 25.90 en PRUEBA Tienda", sound: "default" },
+          "content-state": {
+            cabecera: "Yala · Correo del banco",
+            icono: "creditcard.fill",
+            tono: "accion",
+            titulo: "Registramos tu gasto",
+            cifra: "S/ 25.90",
+            detalle: "PRUEBA Tienda",
+            pildoras: [{ texto: "PRUEBA Cuenta" }, { texto: "PRUEBA Comida" }],
+            botones: [
+              { titulo: "Editar", accion: "abrir", principal: false, enlace, etiquetaAccesible: "Editar, abre el gasto en la Bandeja" },
+              { titulo: "Guardar", accion: "guardarCorreo", principal: true, enlace: `mail:${DRAFT_ID}`, etiquetaAccesible: "Guardar el gasto" },
+            ],
+            compacto: "PEN 25.90",
+            terminado: false,
+            enlace,
+            resumenAccesible: "Registramos tu gasto de S/ 25.90 en PRUEBA Tienda",
+          },
+        },
+      },
+    });
+  });
+
+  it("trae todos los campos obligatorios de TarjetaVivaEstado y ningún nombre que la app no tenga", () => {
+    const swift = readFileSync(new URL("../../Yala/App/Logic/LiveActivities24/LiveActivities24Atributos.swift", import.meta.url), "utf8");
+    const campos = (tipo: string) => {
+      const bloque = swift.split(`nonisolated struct ${tipo}:`)[1].split("\n}")[0];
+      const todos = [...bloque.matchAll(/^ {4}var (\w+): ([\w[\]]+\??)/gm)].map((m) => ({ nombre: m[1], opcional: m[2].endsWith("?") }));
+      expect(todos.length).toBeGreaterThan(1);
+      return todos;
+    };
+    const revisar = (tipo: string, valor: object) => {
+      const def = campos(tipo);
+      for (const c of def.filter((x) => !x.opcional)) expect(valor, `${tipo}.${c.nombre}`).toHaveProperty(c.nombre);
+      for (const k of Object.keys(valor)) expect(def.map((c) => c.nombre), tipo).toContain(k);
+    };
+    for (const p of [GASTO, { ...GASTO, suggested_account: null }]) {
+      const estado = contrato.estadoTarjetaCorreo(DRAFT_ID, p, PLANTILLA);
+      revisar("TarjetaVivaEstado", estado);
+      estado.botones.forEach((b) => revisar("TarjetaVivaBoton", b));
+      estado.pildoras.forEach((x) => revisar("TarjetaVivaPildora", x));
+    }
+  });
+
+  it("sin cuenta de fiar solo ofrece «Aprobar en Yala», con una sola píldora «Elige en Yala»", () => {
+    const enlace = `yala://inbox/mail/${DRAFT_ID}`;
+    const soloAprobar = [{ titulo: "Aprobar en Yala", accion: "abrir", principal: true, enlace, etiquetaAccesible: "Aprobar en Yala" }];
+    const elige = { texto: "Elige en Yala", tono: "saber" };
+    const dudosa = contrato.estadoTarjetaCorreo(DRAFT_ID, { ...GASTO, suggested_account_confidence: 0.49 }, PLANTILLA);
+    expect(dudosa.botones).toEqual(soloAprobar);
+    expect(dudosa.pildoras).toEqual([{ texto: "PRUEBA Comida" }, elige]);
+    const nada = contrato.estadoTarjetaCorreo(DRAFT_ID, { ...GASTO, suggested_account: null, suggested_subcategory: undefined }, PLANTILLA);
+    expect(nada.botones).toEqual(soloAprobar);
+    expect(nada.pildoras).toEqual([elige]);
+    // Con cuenta y sin categoría: se puede guardar, y la píldora dice que falta elegir.
+    const sinCategoria = contrato.estadoTarjetaCorreo(DRAFT_ID, { ...GASTO, suggested_subcategory: null }, PLANTILLA);
+    expect(sinCategoria.botones.map((b) => b.accion)).toEqual(["abrir", "guardarCorreo"]);
+    expect(sinCategoria.pildoras).toEqual([{ texto: "PRUEBA Cuenta" }, elige]);
+  });
+
+  it("llena los huecos tal cual, y sin comercio deja solo el monto", () => {
+    expect(contrato.llenar("{monto} · {comercio} · {monto}", "US$ 5.00", "A$&B {monto}")).toBe("US$ 5.00 · A$&B {monto} · US$ 5.00");
+    expect(contrato.llenar("{monto} en {comercio}", "S/ 5.00", "")).toBe("S/ 5.00");
+    expect(contrato.llenar("Gasto de {monto}", "S/ 5.00", "")).toBe("Gasto de S/ 5.00");
+  });
+
+  it("el monto corto sigue la regla de la isla", () => {
+    expect(contrato.montoCompacto(42.9, "PEN", "PEN")).toBe("42.90");
+    expect(contrato.montoCompacto(-1254.5, "PEN", "PEN")).toBe("1,255");
+    expect(contrato.montoCompacto(999.995, "USD", "PEN")).toBe("USD 1,000");
+    expect(contrato.montoCompacto(42.9, "USD")).toBe("USD 42.90");
+    expect(contrato.montoCompacto(42.9, null, "PEN")).toBe("42.90");
+  });
+});
+
+describe("abrir", () => {
+  it("manda el start a cada teléfono, con sus textos, y deja la fila con su vencimiento", async () => {
+    const { env, sqlite } = makeEnv();
+    await registrarInicio(env, INICIO_A);
+    await guardado.guardarTokenInicio(env, SUB, INICIO_B, true, { ...PLANTILLA, guardar: "Save", mascota: false }, AHORA);
+    const a = apnsFalso();
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(true);
+    expect(a.enviados.map((r) => [r.deviceToken, r.sandbox])).toEqual([[INICIO_A, false], [INICIO_B, true]]);
+    expect(a.aps(1).attributes).toEqual({ referencia: `mail:${DRAFT_ID}`, mascota: false });
+    expect(JSON.stringify(a.aps(1))).toContain('"titulo":"Save"');
+    expect(fila(sqlite)).toMatchObject({ user_id: SUB, draft_id: DRAFT_ID, abierta_en: AHORA, vence_en: AHORA + 5 * MIN, usada_en: null });
+  });
+
+  it("la fila ya existe cuando sale el push: el token de la tarjeta puede llegar al instante", async () => {
+    const { env } = makeEnv();
+    await registrarInicio(env);
+    let guardada: boolean | undefined;
+    await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, async () => {
+      guardada = await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+      return respuesta(200);
+    });
+    expect(guardada).toBe(true);
+  });
+
+  it("apagada o sin la llave de APNs no toca ni KV ni D1", async () => {
+    for (const opts of [{ encendida: false }, { llave: false }]) {
+      const { env, kv } = makeEnv(opts);
+      const prepare = vi.spyOn(env.DB, "prepare");
+      const a = apnsFalso();
+      expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(false);
+      expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA, a.send)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0 });
+      expect(prepare).not.toHaveBeenCalled();
+      expect(kv.list).not.toHaveBeenCalled();
+      expect(a.send).not.toHaveBeenCalled();
+    }
+  });
+
+  it("un token muerto se borra; si otro teléfono la abrió, vale", async () => {
+    for (const muerta of [respuesta(410, "Unregistered"), respuesta(400, "BadDeviceToken"), respuesta(410)]) {
+      const { env } = makeEnv();
+      await registrarInicio(env, INICIO_A);
+      await registrarInicio(env, INICIO_B);
+      expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, apnsFalso({ [INICIO_A]: muerta }).send)).toBe(true);
+      expect((await guardado.listarTokensInicio(env, SUB)).map((t) => t.token)).toEqual([INICIO_B]);
+    }
+  });
+
+  it("si ninguno sale, no queda fila (el aviso va ahora y no se repite) y un fallo pasajero no borra el token", async () => {
+    const { env, sqlite } = makeEnv();
+    await registrarInicio(env);
+    for (const r of [respuesta(503), respuesta(429), respuesta(400, "BadMessageId")]) {
+      expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, apnsFalso({ [INICIO_A]: r }).send)).toBe(false);
+      expect(fila(sqlite)).toBeUndefined();
+    }
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, () => Promise.reject(new Error("red")))).toBe(false);
+    expect(fila(sqlite)).toBeUndefined();
+    expect(await guardado.listarTokensInicio(env, SUB)).toHaveLength(1);
+  });
+
+  it("sin token, con un ingreso, sin la migración o si no cabe en 4 KB: no abre", async () => {
+    const a = apnsFalso();
+    const { env } = makeEnv();
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(false);
+    await registrarInicio(env);
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, { ...GASTO, kind: "income" }, AHORA, a.send)).toBe(false);
+    const sinMigrar = makeEnv({ migrada: false });
+    await registrarInicio(sinMigrar.env);
+    expect(await tarjeta.abrirTarjetaCorreo(sinMigrar.env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(false);
+
+    const enorme = Object.fromEntries(Object.entries(PLANTILLA).map(([k, v]) => [k, typeof v === "string" ? "語".repeat(300) : v]));
+    expect(contrato.parsePlantilla(enorme)).not.toBeNull();
+    const grande = makeEnv();
+    await registrarInicio(grande.env, INICIO_A, SUB, enorme as typeof PLANTILLA);
+    expect(await tarjeta.abrirTarjetaCorreo(grande.env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(false);
+    expect(fila(grande.sqlite)).toBeUndefined();
+    expect(a.send).not.toHaveBeenCalled();
+  });
+
+  it("limpia lo de más de un día al abrir otra", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    const otro = DRAFT_ID.replace(/1$/, "2");
+    await tarjeta.abrirTarjetaCorreo(env, SUB, otro, GASTO, AHORA + 25 * 60 * MIN, apnsFalso().send);
+    expect(sqlite.prepare("SELECT draft_id FROM correo_tarjeta").all()).toEqual([{ draft_id: otro }]);
+    expect(tokensActividad(sqlite)).toEqual([]);
+  });
+});
+
+describe("a los 5 minutos", () => {
+  it("se retira y sale el aviso de siempre con su categoría, una sola vez", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD_2, AHORA, apnsFalso().send);
+    const a = apnsFalso();
+    expect((await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN - 1, a.send)).avisos).toBe(0);
+    expect(a.send).not.toHaveBeenCalled();
+
+    const t = AHORA + 5 * MIN;
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0 });
+    expect(a.eventos()).toEqual(["end", "end", "aviso"]);
+    expect(a.enviados.slice(0, 2).map((r) => r.deviceToken).sort()).toEqual([ACTIVIDAD, ACTIVIDAD_2]);
+    expect(a.aps(0)).toEqual({ timestamp: t / 1000, event: "end", "dismissal-date": t / 1000 });
+    expect(a.enviados[2]).toMatchObject({ deviceToken: AVISO_TOKEN, sandbox: false, payload: bankMailPushPayload(DRAFT_ID, GASTO) });
+    expect(a.aps(2)).toMatchObject({ category: "yala.avisos24.correoBanco", "mutable-content": 1, "thread-id": "bank-mail" });
+
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, t + MIN, a.send);
+    expect(a.send).toHaveBeenCalledTimes(3);
+    // Con el aviso fuera, el servidor ya no guarda el importe ni el comercio de la tarjeta.
+    expect(fila(sqlite)).toMatchObject({ aviso: null, cerrada_en: t, aviso_en: t });
+    expect(tokensActividad(sqlite)).toEqual([]);
+  });
+
+  it("dos crons a la vez mandan un solo aviso", async () => {
+    const { env } = await conTarjetaAbierta();
+    const a = apnsFalso();
+    const t = AHORA + 5 * MIN;
+    await Promise.all([tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send), tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send)]);
+    expect(a.eventos()).toEqual(["aviso"]);
+  });
+
+  it("el aviso sale aunque la app ya se haya llevado el borrador de la cola y aunque nunca llegara el token", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    sqlite.exec("DELETE FROM mail_drafts");
+    const a = apnsFalso();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 6 * MIN, a.send);
+    expect(a.eventos()).toEqual(["aviso"]);
+  });
+
+  it("usada: ni cierre ni aviso", async () => {
+    vi.useFakeTimers({ now: AHORA + MIN });
+    for (const resultado of ["guardado", "editado"]) {
+      const { env, sqlite } = await conTarjetaAbierta();
+      await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+      expect(await post(env, "usada", { draftId: DRAFT_ID.toUpperCase(), resultado })).toEqual({ status: 200, json: { ok: true } });
+      expect(fila(sqlite)).toMatchObject({ usada_en: AHORA + MIN, resultado, aviso: null });
+      expect(tokensActividad(sqlite)).toEqual([]);
+      const a = apnsFalso();
+      await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 6 * MIN, a.send);
+      expect(a.send).not.toHaveBeenCalled();
+      // Repetirlo no cambia nada.
+      expect((await post(env, "usada", { draftId: DRAFT_ID, resultado: "editado" })).json).toEqual({ ok: false });
+      expect(fila(sqlite)).toMatchObject({ resultado });
+    }
+  });
+
+  it("tocarla mientras se retira también evita el aviso", async () => {
+    const { env } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    const a = apnsFalso();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, async (e, req) => {
+      await guardado.marcarUsada(env, SUB, DRAFT_ID, "guardado", AHORA + 5 * MIN);
+      return a.send(e, req);
+    });
+    expect(a.eventos()).toEqual(["end"]);
+  });
+
+  it("usada después del aviso: no hace nada", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, apnsFalso().send);
+    expect((await post(env, "usada", { draftId: DRAFT_ID, resultado: "guardado" })).json).toEqual({ ok: false });
+    expect(fila(sqlite)).toMatchObject({ usada_en: null });
+  });
+
+  it("lo pasajero se reintenta cada uno por su lado, hasta 30 minutos", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    let caido = respuesta(503);
+    const a = apnsFalso({ [ACTIVIDAD]: () => caido, [AVISO_TOKEN]: () => respuesta(200) });
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, a.send)).toEqual({ cerradas: 0, avisos: 1, reintentar: 1 });
+    caido = respuesta(200);
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 6 * MIN, a.send)).toEqual({ cerradas: 1, avisos: 0, reintentar: 0 });
+    expect(a.eventos()).toEqual(["end", "aviso", "end"]);
+    expect(tokensActividad(sqlite)).toEqual([]);
+
+    const b = await conTarjetaAbierta();
+    const roto = apnsFalso({ [AVISO_TOKEN]: respuesta(503) });
+    expect((await tarjeta.cerrarTarjetasCorreoVencidas(b.env, AHORA + 5 * MIN, roto.send)).reintentar).toBe(1);
+    expect(fila(b.sqlite)).toMatchObject({ aviso_en: null });
+    expect((await tarjeta.cerrarTarjetasCorreoVencidas(b.env, AHORA + 35 * MIN, roto.send)).reintentar).toBe(0);
+    await tarjeta.cerrarTarjetasCorreoVencidas(b.env, AHORA + 36 * MIN, roto.send);
+    expect(roto.send).toHaveBeenCalledTimes(2);
+    expect(fila(b.sqlite)).toMatchObject({ aviso: null });
+  });
+
+  it("sin ningún teléfono a quien avisar no reintenta", async () => {
+    const { env } = await conTarjetaAbierta();
+    await env.KV.delete(`pushtok:${SUB}:${AVISO_TOKEN}`);
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, apnsFalso().send)).toEqual({ cerradas: 1, avisos: 0, reintentar: 0 });
+  });
+
+  it("una fila rota no deja sin aviso a las demás", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    sqlite.exec(`INSERT INTO correo_tarjeta (user_id, draft_id, abierta_en, vence_en, aviso) VALUES ('x', 'y', 0, 1, '{roto')`);
+    const a = apnsFalso();
+    expect((await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, a.send)).avisos).toBe(1);
+  });
+
+  it("el cron del Worker la lleva, junto a la de Apple Pay", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    await env.KV.delete(`pushtok:${SUB}:${AVISO_TOKEN}`);
+    const espera: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => espera.push(p), passThroughOnException: () => undefined };
+    await (worker as unknown as { scheduled: (c: unknown, e: Env, x: unknown) => unknown }).scheduled(
+      { scheduledTime: AHORA + 5 * MIN, cron: "* * * * *", noRetry: () => undefined },
+      env,
+      ctx,
+    );
+    await Promise.all(espera);
+    expect(fila(sqlite)).toMatchObject({ cerrada_en: AHORA + 5 * MIN, aviso_en: AHORA + 5 * MIN });
+  });
+});
+
+describe("el token de la tarjeta", () => {
+  it("si llega cuando ya se cerró, la retira en el acto; si ya se usó, nada", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, apnsFalso().send);
+    const a = apnsFalso();
+    expect(await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA + 6 * MIN, a.send)).toBe(true);
+    expect(a.eventos()).toEqual(["end"]);
+    expect(tokensActividad(sqlite)).toEqual([]);
+
+    // Si ese cierre falla por algo pasajero, lo termina el cron sin repetir el aviso.
+    expect(await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA + 6 * MIN, apnsFalso({ [ACTIVIDAD]: respuesta(503) }).send)).toBe(true);
+    const b = apnsFalso();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 7 * MIN, b.send);
+    expect(b.eventos()).toEqual(["end"]);
+
+    const c = await conTarjetaAbierta();
+    await guardado.marcarUsada(c.env, SUB, DRAFT_ID, "guardado", AHORA);
+    const d = apnsFalso();
+    expect(await tarjeta.registrarActividad(c.env, SUB, DRAFT_ID, ACTIVIDAD, AHORA + MIN, d.send)).toBe(false);
+    expect(d.send).not.toHaveBeenCalled();
+    expect(tokensActividad(c.sqlite)).toEqual([]);
+  });
+
+  it("una cuenta no toca la tarjeta de otra", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    guard.sub = OTRO;
+    expect((await post(env, "actividad-token", { draftId: DRAFT_ID, token: ACTIVIDAD, sandbox: false })).json).toEqual({ ok: false });
+    expect((await post(env, "usada", { draftId: DRAFT_ID, resultado: "guardado" })).json).toEqual({ ok: false });
+    expect(fila(sqlite)).toMatchObject({ usada_en: null });
+    expect(tokensActividad(sqlite)).toEqual([]);
+  });
+
+  it("se guarda en minúsculas y, si es de un build de desarrollo, con su prefijo", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    expect((await post(env, "actividad-token", { draftId: DRAFT_ID, token: ACTIVIDAD.toUpperCase(), sandbox: true })).json).toEqual({ ok: true });
+    expect(tokensActividad(sqlite)).toEqual([`sandbox:${ACTIVIDAD}`]);
+  });
+});
+
+describe("las rutas", () => {
+  it("inicio-token guarda el token con su plantilla 60 días y dice si está encendida", async () => {
+    const { env, store } = makeEnv();
+    const body = { token: INICIO_A.toUpperCase(), sandbox: true, plantilla: { ...PLANTILLA, sobra: "x", monedaPrincipal: "pen" } };
+    expect(await post(env, "inicio-token", body)).toEqual({ status: 200, json: { ok: true, encendido: true } });
+    expect([...store.entries()].map(([k, v]) => [k, v.ttl])).toEqual([[`latinicio:${SUB}:${INICIO_A}`, 60 * 24 * 3600]]);
+    expect(await guardado.listarTokensInicio(env, SUB)).toEqual([
+      { token: INICIO_A, sandbox: true, plantilla: { ...PLANTILLA, monedaPrincipal: "PEN" } },
+    ]);
+    const apagada = makeEnv({ encendida: false });
+    expect((await post(apagada.env, "inicio-token", body)).json).toEqual({ ok: true, encendido: false });
+    expect(apagada.store.size).toBe(1);
+  });
+
+  it("como mucho 10 tokens por cuenta: se van los más viejos, no los de otra", async () => {
+    const { env } = makeEnv();
+    await registrarInicio(env, INICIO_B, OTRO);
+    // El primero va el último en orden alfabético: lo que manda es la fecha.
+    for (let i = 0; i < 12; i++) await guardado.guardarTokenInicio(env, SUB, `${(99 - i).toString()}`.repeat(10), false, PLANTILLA, AHORA + i);
+    const quedan = (await guardado.listarTokensInicio(env, SUB)).map((t) => t.token.slice(0, 2));
+    expect(quedan).toEqual(["88", "89", "90", "91", "92", "93", "94", "95", "96", "97"]);
+    expect(await guardado.listarTokensInicio(env, OTRO)).toHaveLength(1);
+  });
+
+  it("rechaza cuerpos inválidos o enormes", async () => {
+    const { env, store } = makeEnv();
+    const bien = { token: INICIO_A, sandbox: false, plantilla: PLANTILLA };
+    const malos: [string, unknown, number][] = [
+      ["inicio-token", "{", 400],
+      ["inicio-token", [], 400],
+      ["inicio-token", { ...bien, token: "zz" }, 400],
+      ["inicio-token", { ...bien, sandbox: "no" }, 400],
+      ["inicio-token", { ...bien, plantilla: undefined }, 400],
+      ["inicio-token", { ...bien, plantilla: { ...PLANTILLA, titulo: "" } }, 400],
+      ["inicio-token", { ...bien, plantilla: { ...PLANTILLA, titulo: "x".repeat(301) } }, 400],
+      ["inicio-token", { ...bien, plantilla: { ...PLANTILLA, mascota: 1 } }, 400],
+      ["inicio-token", { ...bien, relleno: "x".repeat(17_000) }, 413],
+      ["actividad-token", { draftId: "x", token: ACTIVIDAD, sandbox: false }, 400],
+      ["actividad-token", { draftId: DRAFT_ID, token: ACTIVIDAD }, 400],
+      ["usada", { draftId: DRAFT_ID, resultado: "otro" }, 400],
+      ["usada", { resultado: "guardado" }, 400],
+    ];
+    for (const [ruta, body, status] of malos) expect((await post(env, ruta, body)).status, JSON.stringify(body).slice(0, 60)).toBe(status);
+    expect(store.size).toBe(0);
+  });
+
+  it("con la bandera apagada, las otras dos no tocan D1 (la migración puede no estar)", async () => {
+    const { env } = makeEnv({ encendida: false, migrada: false });
+    expect(await post(env, "actividad-token", { draftId: DRAFT_ID, token: ACTIVIDAD, sandbox: false })).toEqual({ status: 200, json: { ok: false } });
+    expect(await post(env, "usada", { draftId: DRAFT_ID, resultado: "guardado" })).toEqual({ status: 200, json: { ok: false } });
+  });
+
+  it("borrar la cuenta se lleva las tarjetas y los tokens, y sin la migración no se cae", async () => {
+    const { env, sqlite, store } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    await registrarInicio(env, INICIO_B, OTRO);
+    await deleteMailData(env, SUB);
+    expect(fila(sqlite)).toBeUndefined();
+    expect(tokensActividad(sqlite)).toEqual([]);
+    expect([...store.keys()]).toEqual([`latinicio:${OTRO}:${INICIO_B}`]);
+    const viejo = makeEnv({ migrada: false });
+    await registrarInicio(viejo.env);
+    await deleteMailData(viejo.env, SUB);
+    expect(viejo.store.size).toBe(0);
+  });
+});
+
+describe("el correo del banco de punta a punta", () => {
+  const LECTURA = {
+    isTransaction: true,
+    kind: "expense" as "expense" | "income",
+    amount: 25.9,
+    currency: "PEN",
+    merchant: "PRUEBA TIENDA 123",
+    merchantName: "PRUEBA Tienda",
+    date: "2026-12-17",
+    bank: "BCP",
+    accountLast4: "9523",
+    accountKind: null,
+    subcategory: "PRUEBA Comida",
+    subcategoryConfidence: 0.9,
+    account: "PRUEBA Cuenta",
+    accountConfidence: 0.9,
+  };
+
+  async function llega(env: Env, a: ReturnType<typeof apnsFalso>, o: { kind?: "expense" | "income"; id?: string; applePay?: string } = {}) {
+    const { sendBankMailNotice } = await import("../src/mail/notify");
+    const { address } = { address: await getOrCreateAddress(env, SUB) };
+    const texto = `From: banco@example.com\r\nMessage-ID: <${o.id ?? "1"}@example.com>\r\nSubject: Aviso\r\n\r\nConsumo`;
+    const raw = new TextEncoder().encode(texto);
+    return processIncomingMail(
+      { to: `auto+${address.code}@yalainbox.com`, rawSize: raw.length, raw: async () => raw.buffer as ArrayBuffer, setReject: () => undefined },
+      env,
+      {
+        now: () => AHORA,
+        context: async () => null,
+        read: async () => ({ ok: true, reading: { ...LECTURA, kind: o.kind ?? "expense" } }) as never,
+        ...(o.applePay ? { applePay: async () => o.applePay!, liveActivity: async () => undefined } : {}),
+        tarjeta: (e, u, d, p, n) => tarjeta.abrirTarjetaCorreo(e, u, d, p, n, a.send),
+        notify: async (e, u, d, p) => (await sendBankMailNotice(e, u, d, p, a.send)).delivered,
+      },
+    );
+  }
+
+  async function montar(opts?: Parameters<typeof makeEnv>[0]) {
+    const m = makeEnv(opts);
+    await registrarInicio(m.env);
+    await rememberMailPushToken(m.env, SUB, AVISO_TOKEN, "ios-prod");
+    return { ...m, a: apnsFalso() };
+  }
+
+  it("gasto: la tarjeta ahora, el aviso solo a los 5 minutos", async () => {
+    const { env, a, sqlite } = await montar();
+    expect(await llega(env, a)).toBe("draft");
+    expect(a.eventos()).toEqual(["start"]);
+    expect(sqlite.prepare("SELECT id FROM mail_drafts").get()).toEqual({ id: fila(sqlite)!.draft_id });
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, a.send);
+    expect(a.eventos()).toEqual(["start", "aviso"]);
+  });
+
+  it("bandera apagada: el aviso de hoy en el acto, con la categoría", async () => {
+    const { env, a } = await montar({ encendida: false, migrada: false });
+    await llega(env, a);
+    expect(a.eventos()).toEqual(["aviso"]);
+    expect(a.aps(0)).toMatchObject({ category: BANK_MAIL_EXPENSE_CATEGORY, "mutable-content": 1 });
+  });
+
+  it("APNs rechaza el start: el aviso en el acto y ninguno más tarde", async () => {
+    const { env } = await montar();
+    const a = apnsFalso({ [INICIO_A]: respuesta(410, "Unregistered") });
+    await llega(env, a);
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, a.send);
+    expect(a.eventos()).toEqual(["start", "aviso"]);
+  });
+
+  it("ingreso: el aviso de hoy, sin categoría ni sugerencia", async () => {
+    const { env, a } = await montar();
+    await llega(env, a, { kind: "income" });
+    expect(a.eventos()).toEqual(["aviso"]);
+    expect(a.aps(0)).not.toHaveProperty("category");
+    expect((a.enviados[0].payload as { yala: object }).yala).not.toHaveProperty("sugerencia");
+  });
+
+  it("ya avisado por Apple Pay, o segundo correo del mismo pago: ni tarjeta ni aviso", async () => {
+    const { env, a } = await montar();
+    await llega(env, a, { applePay: "applepay:x" });
+    expect(a.eventos()).toEqual([]);
+    const otro = await montar();
+    await llega(otro.env, otro.a, { id: "1" });
+    await llega(otro.env, otro.a, { id: "2" });
+    expect(otro.a.eventos()).toEqual(["start"]);
+  });
+});
+
+describe("el aviso del gasto", () => {
+  it("lleva la cuenta y la categoría de fiar para la ficha, y el resto igual que antes", () => {
+    const p = bankMailPushPayload(DRAFT_ID, { ...GASTO, suggested_subcategory_confidence: 0.4 }) as { aps: object; yala: Record<string, unknown> };
+    expect(p.yala.sugerencia).toEqual({ cuenta: "PRUEBA Cuenta", categoria: null });
+    expect(Object.keys(p.aps).sort()).toEqual(["alert", "category", "content-available", "mutable-content", "sound", "thread-id"]);
+    expect(Object.keys(p.yala).sort()).toEqual(["kind", "mailDraftId", "match", "sugerencia"]);
+  });
+});
+
+describe("wrangler.toml", () => {
+  it("nace apagada en los dos entornos, y los dos tienen el cron de cada minuto", () => {
+    const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+    const seccion = (nombre: string) => toml.split(`\n[${nombre}]\n`)[1].split(/\n\[/)[0];
+    for (const s of ["vars", "env.production.vars"]) expect(seccion(s)).toMatch(/^LIVEACTIVITY_CORREO = "off"$/m);
+    for (const s of ["triggers", "env.production.triggers"]) expect(seccion(s)).toContain('crons = ["* * * * *"]');
+  });
+});
