@@ -50,7 +50,7 @@ export async function forgetAccountQuota(env: Env, sub: string): Promise<void> {
   });
 }
 
-const NON_AI_CATEGORIES: ReadonlySet<Category> = new Set<Category>(["rates", "sync", "web_groups_write"]);
+const NON_AI_CATEGORIES: ReadonlySet<Category> = new Set<Category>(["rates", "sync", "web_groups_write", "groups_invite_email"]);
 
 export async function gateAIRequest(
   env: Env,

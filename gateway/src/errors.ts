@@ -22,6 +22,8 @@ export type YalaErrorType =
   /// Capa de IA liviana de la Bandeja apagada (`BANDEJA_IA` distinto de "on"): 403 sin cuota ni modelo. Apagado
   /// deliberado: el cliente no reintenta, sigue con las reglas.
   | "yala_feature_off"
+  /// Invitar por correo: no eres miembro activo del grupo, o el grupo no te deja invitar. 403.
+  | "yala_invite_not_allowed"
   | "yala_bad_request"
   | "yala_bad_input"
   | "yala_account_reverting"

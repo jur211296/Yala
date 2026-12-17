@@ -21,6 +21,7 @@ import { handleEntitlementBind, handleEntitlementGet } from "./sync/entitlement"
 import { handleSiwaExchange, handleSiwaRevoke } from "./sync/siwa";
 import { handleGroupsMerkle, handleGroupsPull, handleGroupsPush } from "./groups/routes";
 import { handleGroupsRpc } from "./groups/rpc";
+import { handleInvitarPorCorreo } from "./groups/invitarPorCorreo/ruta";
 import { handleDebugPush } from "./push/routes";
 import { handleDebugSentry } from "./debugSentry";
 import { sentryOptions } from "./sentry";
@@ -113,6 +114,8 @@ app.get("/groups/merkle", handleGroupsMerkle);
 
 // --- Grupos->backend (G3): RPCs de membresía (allowlist de 9; params filtrados por fn; RLS arbitra) ---
 app.post("/groups/rpc/:fn", handleGroupsRpc);
+// Invitar por correo (YAL-40): Yala manda el enlace de invitación. Apagado sin `INVITE_EMAIL_MODE` (envio.ts).
+app.post("/groups/invite-email", handleInvitarPorCorreo);
 
 // --- Correo del banco por reenvío (2.3): dirección auto+<code>@, cola de movimientos leídos (src/mail/) ---
 app.post("/mail/address", handleMailAddress);

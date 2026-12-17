@@ -84,6 +84,10 @@ MIN_SUPPORTED_BUILD = "0"
 # mande `auto-staging@` a este Worker y `auto@` al de producción. Lo fija test/mail.wrangler.test.ts.
 MAIL_ADDRESS_LOCAL = "auto-staging"
 MAIL_ADDRESS_DOMAIN = "yalainbox.com"
+# Invitar por correo a un grupo (YAL-40, src/groups/invitarPorCorreo/). "simulado" recorre todo el camino y NO manda ningún
+# correo. Para mandar de verdad: "cloudflare", más INVITE_EMAIL_FROM y el binding [[send_email]] name = "INVITE_EMAIL" (pasos
+# en docs/propuestas/grupos-invitar-por-correo/README.md). Producción NO la declara: apagado.
+INVITE_EMAIL_MODE = "simulado"
 
 [[d1_databases]]
 binding = "DB"

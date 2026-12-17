@@ -2,7 +2,7 @@
 //  L10n+GruposBuscarInvitar.swift
 //  Yala
 //
-//  Textos del lote P09 (Grupos: buscar dentro del grupo), en su propia tabla `GruposBuscarInvitar.strings` (16 idiomas),
+//  Textos de Grupos: buscar dentro del grupo (lote P09) e invitar por correo (YAL-40), en su propia tabla `GruposBuscarInvitar.strings` (16 idiomas),
 //  leídos con el idioma de la app (variante → padre → main → la clave), como `L10n.Compartido`.
 //
 
@@ -34,5 +34,37 @@ extension L10n {
         static func sinResultadosMensaje(_ texto: String) -> String {
             String(format: string("gruposBuscar.noResults.message"), locale: LanguageManager.resolved.locale, texto)
         }
+    }
+
+    /// Grupos: invitar por correo (YAL-40). Misma tabla.
+    enum InvitarPorCorreo {
+        private static func t(_ key: String) -> String { BuscarEnGrupo.string("gruposInvitarCorreo.\(key)") }
+        private static func t(_ key: String, _ args: CVarArg...) -> String {
+            String(format: t(key), locale: LanguageManager.resolved.locale, arguments: args)
+        }
+
+        static var titulo: String { t("title") }
+        static var mensaje: String { t("message") }
+        static var campo: String { t("field") }
+        static var anadir: String { t("add") }
+        /// VoiceOver: quitar un correo de la lista.
+        static func quitar(_ correo: String) -> String { t("remove", correo) }
+        static var enviar: String { t("send") }
+        static var compartirEnlace: String { t("shareLink") }
+        /// «Invitación enviada a a…@gmail.com».
+        static func fila(_ correo: String) -> String { t("row", correo) }
+        static var reenviar: String { t("resend") }
+        static var reenviada: String { t("resent") }
+        static var sinRed: String { t("offline") }
+        static var invalido: String { t("invalid") }
+        static var repetido: String { t("duplicate") }
+        static func demasiados(_ maximo: Int) -> String { t("tooMany", maximo) }
+        /// Tope del día agotado.
+        static var limite: String { t("limit") }
+        /// Tope del día: aún caben algunos, pero no todos los de la lista.
+        static func quedan(_ cuantos: Int) -> String { t("left", cuantos) }
+        static var sinPermiso: String { t("notAllowed") }
+        static var fallo: String { t("failed") }
+        static func algunosNo(_ correos: String) -> String { t("someFailed", correos) }
     }
 }

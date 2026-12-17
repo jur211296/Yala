@@ -1,3 +1,5 @@
+import type { BindingDeCorreo } from "./groups/invitarPorCorreo/envio";
+
 /** Bindings y configuración del Worker. Ver wrangler.toml (vars/bindings) y README (secrets). */
 export interface Env {
   // --- Bindings (wrangler.toml) ---
@@ -42,6 +44,11 @@ export interface Env {
   // --- Correo del banco por reenvío (src/mail/): la dirección es `<local>+<code>@<domain>`. Ausentes → auto / yalainbox.com.
   MAIL_ADDRESS_LOCAL?: string;
   MAIL_ADDRESS_DOMAIN?: string;
+
+  // --- Invitar por correo a un grupo (YAL-40, src/groups/invitarPorCorreo/envio.ts). Ausente → apagado.
+  INVITE_EMAIL_MODE?: string; // "simulado" (solo staging) | "cloudflare"; otro valor = apagado
+  INVITE_EMAIL_FROM?: string; // remitente; su dominio tiene que estar dado de alta en Email Service
+  INVITE_EMAIL?: BindingDeCorreo; // binding [[send_email]]
 
   // --- APNs (spike G0 Grupos→backend) — ausentes hasta configurar; /v1/debug/push responde 503 ---
   APNS_KEY_ID?: string; // Var (wrangler.toml): Key ID de 10 chars. NO es secreto (viaja en el header kid del JWT).

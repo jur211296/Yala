@@ -45,6 +45,13 @@ struct GroupMembersView: View {
         let url: URL
     }
     @State private var showShareError = false
+
+    // Invitar por correo (YAL-40). El modelo vive aquí y no en la hoja; `correoItem` la presenta.
+    @State private var correoModel: InvitarPorCorreoModel?
+    @State private var correoItem: InvitarPorCorreoModel?
+    @State private var compartirAlCerrarCorreo = false
+    @State private var invitacionesPorCorreo: [InvitacionPorCorreo] = []
+    @State private var correosReenviados: Set<String> = []
     @State private var shareErrorMessage: String = ""
 
     // Remove member. Dos diálogos y no uno con un botón condicional: los botones de una presentación no admiten
@@ -138,6 +145,13 @@ struct GroupMembersView: View {
                     groupName: group.name,
                     url: item.url)])
             }
+            .sheet(item: $correoItem, onDismiss: correoCerrado) { model in
+                InvitarPorCorreoView(model: model) {
+                    compartirAlCerrarCorreo = true
+                    correoItem = nil
+                }
+            }
+            .onAppear { cargarInvitacionesPorCorreo() }
             .sheet(item: $openingBalanceRequest, onDismiss: { viewModel.loadData() }) { request in
                 GroupOpeningBalanceFormView(
                     group: group,
@@ -315,6 +329,16 @@ struct GroupMembersView: View {
                     } : nil
                 )
             }
+            if ofreceInvitarPorCorreo {
+                ForEach(invitacionesPorCorreo) { invitacion in
+                    InvitacionPorCorreoRow(
+                        invitacion: invitacion,
+                        reenviada: correosReenviados.contains(invitacion.correo),
+                        ocupada: correoModel?.enviando == true,
+                        onReenviar: { reenviarPorCorreo(invitacion.correo) }
+                    )
+                }
+            }
         }
     }
 
@@ -404,10 +428,66 @@ struct GroupMembersView: View {
                 Task { await createShareLink() }
             }
             .accessibilityIdentifier("group_members_invite_share")
+            if ofreceInvitarPorCorreo {
+                YalaSecondaryButton(L10n.InvitarPorCorreo.titulo, icon: "envelope") {
+                    DS.Haptic.light()
+                    abrirInvitarPorCorreo()
+                }
+                .accessibilityIdentifier("group_members_invite_email")
+            }
         }
         .padding(DS.Spacing.lg)
         .background(Color.electricIndigo.opacity(0.16), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+    }
+
+    // MARK: - Invitar por correo (YAL-40)
+
+    /// Donde hoy se comparte el enlace, y solo si el servidor puede enviar correos.
+    private var ofreceInvitarPorCorreo: Bool {
+        group.isOwner && canActAsAdmin && group.isBackendGroup && InvitarPorCorreo.encendido
+    }
+
+    private var modeloDeCorreo: InvitarPorCorreoModel {
+        if let correoModel { return correoModel }
+        let nuevo = InvitarPorCorreoModel(
+            grupo: group.cloudKitZoneID, cuenta: CloudAuthService.shared.currentUserID ?? "")
+        correoModel = nuevo
+        return nuevo
+    }
+
+    private func abrirInvitarPorCorreo() {
+        correoItem = modeloDeCorreo
+    }
+
+    private func correoCerrado() {
+        correoModel?.avisoVisto()
+        cargarInvitacionesPorCorreo()
+        guard compartirAlCerrarCorreo else { return }
+        compartirAlCerrarCorreo = false
+        Task { await createShareLink() }
+    }
+
+    private func cargarInvitacionesPorCorreo() {
+        guard ofreceInvitarPorCorreo else { return }
+        invitacionesPorCorreo = InvitacionesPorCorreoStore.vigentes(
+            cuenta: CloudAuthService.shared.currentUserID ?? "", grupo: group.cloudKitZoneID)
+    }
+
+    private func reenviarPorCorreo(_ correo: String) {
+        let model = modeloDeCorreo
+        Task {
+            if await model.reenviar(correo) {
+                DS.Haptic.success()
+                correosReenviados.insert(correo)
+                cargarInvitacionesPorCorreo()
+            } else if let aviso = model.aviso {
+                DS.Haptic.error()
+                model.avisoVisto()
+                shareErrorMessage = aviso
+                showShareError = true
+            }
+        }
     }
 
     // MARK: - A3: Pending Approval Actions
