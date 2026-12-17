@@ -3,6 +3,7 @@ import type { Env } from "../env";
 import { generateCode } from "./address";
 import { borrarPagosApplePay } from "./applepay-pendiente";
 import type { GmailConfirmationParts } from "./gmail";
+import { borrarTarjetasCorreo } from "./liveactivityCorreo/guardado";
 import type { MailContext } from "./read";
 
 /** D1 del correo del banco (`migrations/0003_mail_forwarding.sql`). */
@@ -224,7 +225,7 @@ export async function ackDrafts(env: Env, userId: string, ids: string[]): Promis
   return results.reduce((n, r) => n + (r.meta?.changes ?? 0), 0);
 }
 
-/** Borrado de cuenta: dirección, cola, vistos, pagos de Apple Pay, la lista para la IA y los tokens de aviso. Lo llama `/account/delete`. */
+/** Borrado de cuenta: dirección, cola, vistos, pagos de Apple Pay, tarjetas, la lista para la IA y los tokens de aviso. Lo llama `/account/delete`. */
 export async function deleteMailData(env: Env, userId: string): Promise<void> {
   await d1("delete-account", () =>
     env.DB.batch([
@@ -236,6 +237,8 @@ export async function deleteMailData(env: Env, userId: string): Promise<void> {
   // Los pagos de Apple Pay que esperan al correo (2.4). Aparte y sin lanzar: con la migración 0009 sin aplicar, el
   // batch de arriba no puede caer por esa tabla.
   await borrarPagosApplePay(env, userId);
+  // Las tarjetas del correo y sus tokens (2.4, migración 0010), con la misma precaución.
+  await borrarTarjetasCorreo(env, userId);
   // Sin binding de KV (algunos tests) no hay nada que borrar; en los dos entornos desplegados siempre está. Lo que
   // quedara caduca solo (90 y 60 días).
   if (!env.KV) return;

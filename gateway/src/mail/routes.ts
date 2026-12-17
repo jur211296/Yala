@@ -22,6 +22,8 @@ import {
  *   POST /mail/drafts/ack     → {ids:[…]} la app ya los creó en su Bandeja: se borran del servidor.
  *   POST /mail/context        → los nombres de subcategorías y cuentas para que la lectura proponga (2.3). Solo nombres,
  *                               clase y divisa; caduca a los 90 días si la app no lo renueva.
+ *
+ * Las de la tarjeta del gasto (`POST /mail/liveactivity/*`, 2.4) están en `liveactivityCorreo/rutas.ts`.
  */
 type Ctx = Context<{ Bindings: Env }>;
 

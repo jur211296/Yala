@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "F-MAIL-LA-SERVIDOR"
+  ],
+  "coverage": "gateway:test/liveactivity-correo.test.ts — 2026-12-17 (YAL-560): un gasto del correo del banco abre su tarjeta por push-to-start con la app cerrada; a los 5 minutos sin usarla se retira y sale el aviso de siempre con la categoría yala.avisos24.correoBanco, una sola vez; usada, ni cierre ni aviso; sin tarjeta posible, el aviso va en el acto; ingresos, Apple Pay y el segundo correo, como antes. El push de inicio se compara campo a campo con TarjetaVivaEstado. Apagado con LIVEACTIVITY_CORREO. La llegada real al iPhone, con la parte 2 (YAL-561).",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "gateway/src/mail/liveactivityCorreo/**"
+  ]
+}

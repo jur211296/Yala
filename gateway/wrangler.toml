@@ -71,6 +71,10 @@ WEB_GROUPS_WRITER = "on"
 # confirmó» cuando llega el correo del mismo pago y el cron de abajo la cierra a los 5 min. Se enciende JUNTO con el cron
 # (los dos van en el mismo deploy): con "off" la app retira la tarjeta sola y el cron no toca D1.
 LIVEACTIVITY_PUSH = "off"
+# Live Activity de un gasto del correo del banco (2.4, YAL-560, src/mail/liveactivityCorreo/): con "on", el gasto abre su
+# tarjeta con la app cerrada y, a los 5 min sin usarla, el cron de abajo la retira y manda el aviso. Pide la migración 0010
+# aplicada ANTES. En producción, además, un build de TestFlight con YAL-561. Con "off", el aviso de siempre en el acto.
+LIVEACTIVITY_CORREO = "off"
 # Forzado de actualización (min-version): build por debajo del cual el cliente bloquea. 0 = desactivado.
 # STAGING también en 0 a propósito: un valor > 0 BLOQUEARÍA la app de dogfooding/QA (≠ percents, que
 # encienden superficie). Se sube conscientemente al probar el flujo end-to-end.
@@ -107,7 +111,7 @@ binding = "AI_USAGE"
 dataset = "yala_ai_usage_staging"
 
 # Cron de cada minuto (2.4, pieza 2b): cierra por push las tarjetas de Apple Pay vencidas (`scheduled` en src/index.ts).
-# No hace nada mientras `LIVEACTIVITY_PUSH` siga en "off".
+# No hace nada mientras `LIVEACTIVITY_PUSH` siga en "off". El mismo cron lleva las del correo (`LIVEACTIVITY_CORREO`).
 [triggers]
 crons = ["* * * * *"]
 
@@ -232,6 +236,8 @@ WEB_GROUPS_READER = "on"
 WEB_GROUPS_WRITER = "on"
 # Live Activity de Apple Pay por push (2.4, pieza 2b; ver la nota de staging). Se enciende junto con el cron de abajo.
 LIVEACTIVITY_PUSH = "off"
+# Live Activity de un gasto del correo del banco (2.4, YAL-560; ver la nota de staging).
+LIVEACTIVITY_CORREO = "off"
 
 # Cron de cada minuto (2.4, pieza 2b): cierra las tarjetas de Apple Pay vencidas. No hace nada con LIVEACTIVITY_PUSH="off".
 [env.production.triggers]

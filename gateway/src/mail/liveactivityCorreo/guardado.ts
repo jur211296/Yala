@@ -1,0 +1,222 @@
+/**
+ * Lo que el servidor recuerda de la tarjeta del correo del banco: los tokens de push-to-start de cada cuenta (KV, con su
+ * plantilla) y las tarjetas abiertas (D1, `migrations/0010_correo_tarjeta.sql`).
+ */
+import { conReintentoD1 } from "../../d1-reintento";
+import type { Env } from "../../env";
+import type { DraftPayload } from "../store";
+import { parsePlantilla, type Plantilla, type TokenInicio } from "./contrato";
+
+function d1<T>(etiqueta: string, fn: () => Promise<T>): Promise<T> {
+  return conReintentoD1(fn, { etiqueta: `correo-tarjeta-${etiqueta}` });
+}
+
+// --- Tokens de push-to-start (KV) ---------------------------------------------------------------------------------------
+
+export const TOKEN_INICIO_TTL_SECONDS = 60 * 24 * 3600;
+export const TOKEN_INICIO_MAX = 10;
+
+function prefijo(userId: string): string {
+  return `latinicio:${userId}:`;
+}
+
+interface MetaToken {
+  sandbox?: boolean;
+  en?: number;
+}
+
+/**
+ * Guarda el token con su plantilla y deja como mucho `TOKEN_INICIO_MAX` por cuenta, los más recientes: iOS rota el token
+ * y uno viejo no puede dejar fuera al que vale.
+ */
+export async function guardarTokenInicio(
+  env: Env,
+  userId: string,
+  token: string,
+  sandbox: boolean,
+  plantilla: Plantilla,
+  now = Date.now(),
+): Promise<void> {
+  const clave = `${prefijo(userId)}${token.toLowerCase()}`;
+  await env.KV.put(clave, JSON.stringify(plantilla), {
+    expirationTtl: TOKEN_INICIO_TTL_SECONDS,
+    metadata: { sandbox, en: now } satisfies MetaToken,
+  });
+  const otros = (await env.KV.list<MetaToken>({ prefix: prefijo(userId) })).keys.filter((k) => k.name !== clave);
+  const sobran = otros.sort((a, b) => (b.metadata?.en ?? 0) - (a.metadata?.en ?? 0)).slice(TOKEN_INICIO_MAX - 1);
+  for (const k of sobran) await env.KV.delete(k.name);
+}
+
+export async function olvidarTokenInicio(env: Env, userId: string, token: string): Promise<void> {
+  await env.KV.delete(`${prefijo(userId)}${token.toLowerCase()}`);
+}
+
+export async function listarTokensInicio(env: Env, userId: string): Promise<TokenInicio[]> {
+  const listado = await env.KV.list<MetaToken>({ prefix: prefijo(userId), limit: TOKEN_INICIO_MAX });
+  const out: TokenInicio[] = [];
+  for (const k of listado.keys) {
+    const guardada = await env.KV.get(k.name);
+    if (!guardada) continue;
+    let plantilla: Plantilla | null = null;
+    try {
+      plantilla = parsePlantilla(JSON.parse(guardada));
+    } catch {
+      // Ilegible: ese teléfono no abre tarjeta y la entrada se va con su TTL.
+    }
+    if (plantilla) out.push({ token: k.name.slice(prefijo(userId).length), sandbox: k.metadata?.sandbox === true, plantilla });
+  }
+  return out;
+}
+
+// --- Las tarjetas abiertas (D1) ------------------------------------------------------------------------------------------
+
+/** Una fila ya no sirve pasado un día: su tarjeta venció a los 5 minutos y los reintentos duran 30. */
+export const FILA_TTL_MS = 24 * 3600 * 1000;
+
+export async function crearFila(env: Env, userId: string, draftId: string, payload: DraftPayload, now: number, venceEn: number): Promise<void> {
+  await d1("crear", () =>
+    env.DB.batch([
+      env.DB.prepare("DELETE FROM correo_tarjeta_actividad WHERE creada_en < ?").bind(now - FILA_TTL_MS),
+      env.DB.prepare("DELETE FROM correo_tarjeta WHERE vence_en < ?").bind(now - FILA_TTL_MS),
+      env.DB
+        .prepare("INSERT OR IGNORE INTO correo_tarjeta (user_id, draft_id, abierta_en, vence_en, aviso) VALUES (?, ?, ?, ?, ?)")
+        .bind(userId, draftId, now, venceEn, JSON.stringify(payload)),
+    ]),
+  );
+}
+
+export async function borrarFila(env: Env, userId: string, draftId: string): Promise<void> {
+  await d1("borrar", () =>
+    env.DB.prepare("DELETE FROM correo_tarjeta WHERE user_id = ? AND draft_id = ?").bind(userId, draftId).run(),
+  );
+}
+
+export interface FilaVencida {
+  user_id: string;
+  draft_id: string;
+  vence_en: number;
+  aviso: string | null;
+  cerrada_en: number | null;
+  aviso_en: number | null;
+}
+
+/** Las vencidas sin usar a las que les falta el cierre o el aviso. */
+export async function filasVencidas(env: Env, now: number, limite: number): Promise<FilaVencida[]> {
+  const res = await d1("vencidas", () =>
+    env.DB.prepare(
+      `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en FROM correo_tarjeta
+        WHERE vence_en <= ? AND usada_en IS NULL AND (cerrada_en IS NULL OR aviso_en IS NULL)
+        ORDER BY vence_en LIMIT ?`,
+    )
+      .bind(now, limite)
+      .all<FilaVencida>(),
+  );
+  return res.results ?? [];
+}
+
+/** Las dos cosas que se mandan una sola vez por tarjeta. */
+export type Paso = "cerrada_en" | "aviso_en";
+
+/** Reclama un paso de la fila: solo uno lo consigue, y nadie si la tarjeta ya se usó. */
+export async function reclamar(env: Env, userId: string, draftId: string, paso: Paso, now: number): Promise<boolean> {
+  const r = await d1("reclamar", () =>
+    env.DB.prepare(`UPDATE correo_tarjeta SET ${paso} = ? WHERE user_id = ? AND draft_id = ? AND ${paso} IS NULL AND usada_en IS NULL`)
+      .bind(now, userId, draftId)
+      .run(),
+  );
+  return (r.meta?.changes ?? 0) > 0;
+}
+
+/** Suelta un paso que falló por algo pasajero: el minuto siguiente lo reintenta. */
+export async function soltar(env: Env, userId: string, draftId: string, paso: Paso): Promise<void> {
+  await d1("soltar", () =>
+    env.DB.prepare(`UPDATE correo_tarjeta SET ${paso} = NULL WHERE user_id = ? AND draft_id = ?`).bind(userId, draftId).run(),
+  );
+}
+
+/** El aviso ya salió (o ya no saldrá): el importe y el comercio dejan de hacer falta. */
+export async function olvidarAviso(env: Env, userId: string, draftId: string): Promise<void> {
+  await d1("olvidar-aviso", () =>
+    env.DB.prepare("UPDATE correo_tarjeta SET aviso = NULL WHERE user_id = ? AND draft_id = ?").bind(userId, draftId).run(),
+  );
+}
+
+/** Marca la tarjeta como usada, salvo que ya lo estuviera o que el aviso ya hubiera salido. */
+export async function marcarUsada(env: Env, userId: string, draftId: string, resultado: string, now: number): Promise<boolean> {
+  const [upd] = await d1("usada", () =>
+    env.DB.batch([
+      env.DB
+        .prepare(
+          `UPDATE correo_tarjeta SET usada_en = ?, resultado = ?, aviso = NULL
+            WHERE user_id = ? AND draft_id = ? AND usada_en IS NULL AND aviso_en IS NULL`,
+        )
+        .bind(now, resultado, userId, draftId),
+      env.DB
+        .prepare(
+          `DELETE FROM correo_tarjeta_actividad WHERE user_id = ?1 AND draft_id = ?2
+            AND EXISTS (SELECT 1 FROM correo_tarjeta WHERE user_id = ?1 AND draft_id = ?2 AND usada_en IS NOT NULL)`,
+        )
+        .bind(userId, draftId),
+    ]),
+  );
+  return (upd?.meta?.changes ?? 0) > 0;
+}
+
+/** Guarda el token de una tarjeta abierta. `sin_tarjeta`: no es de esta cuenta, no existe o ya se usó. */
+export async function guardarActividad(
+  env: Env,
+  userId: string,
+  draftId: string,
+  guardado: string,
+  now: number,
+): Promise<"guardada" | "cerrada" | "sin_tarjeta"> {
+  await d1("actividad", () =>
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO correo_tarjeta_actividad (user_id, draft_id, token, creada_en)
+       SELECT ?1, ?2, ?3, ?4
+        WHERE EXISTS (SELECT 1 FROM correo_tarjeta WHERE user_id = ?1 AND draft_id = ?2 AND usada_en IS NULL)
+          AND (SELECT COUNT(*) FROM correo_tarjeta_actividad WHERE user_id = ?1 AND draft_id = ?2) < ?5`,
+    )
+      .bind(userId, draftId, guardado, now, TOKEN_INICIO_MAX)
+      .run(),
+  );
+  // Se lee DESPUÉS de guardar: si el cron cerró entre medias, o ya había cerrado, esta tarjeta la retira quien llama.
+  const fila = await d1("actividad-fila", () =>
+    env.DB.prepare("SELECT usada_en, cerrada_en FROM correo_tarjeta WHERE user_id = ? AND draft_id = ?")
+      .bind(userId, draftId)
+      .first<{ usada_en: number | null; cerrada_en: number | null }>(),
+  );
+  if (!fila || fila.usada_en !== null) return "sin_tarjeta";
+  return fila.cerrada_en !== null ? "cerrada" : "guardada";
+}
+
+export async function actividadesDe(env: Env, userId: string, draftId: string): Promise<string[]> {
+  const res = await d1("actividades", () =>
+    env.DB.prepare("SELECT token FROM correo_tarjeta_actividad WHERE user_id = ? AND draft_id = ?").bind(userId, draftId).all<{ token: string }>(),
+  );
+  return (res.results ?? []).map((r) => r.token);
+}
+
+export async function olvidarActividad(env: Env, userId: string, draftId: string, guardado: string): Promise<void> {
+  await d1("olvidar-actividad", () =>
+    env.DB.prepare("DELETE FROM correo_tarjeta_actividad WHERE user_id = ? AND draft_id = ? AND token = ?")
+      .bind(userId, draftId, guardado)
+      .run(),
+  );
+}
+
+/** Borrado de cuenta. Nunca lanza: la migración puede no estar aplicada. */
+export async function borrarTarjetasCorreo(env: Env, userId: string): Promise<void> {
+  try {
+    await d1("borrar-cuenta", () =>
+      env.DB.batch([
+        env.DB.prepare("DELETE FROM correo_tarjeta_actividad WHERE user_id = ?").bind(userId),
+        env.DB.prepare("DELETE FROM correo_tarjeta WHERE user_id = ?").bind(userId),
+      ]),
+    );
+  } catch (err) {
+    console.log(`[correo-tarjeta] borrado fallo: ${String(err).slice(0, 80)}`);
+  }
+  if (!env.KV) return;
+  for (const k of (await env.KV.list({ prefix: prefijo(userId) })).keys) await env.KV.delete(k.name);
+}
