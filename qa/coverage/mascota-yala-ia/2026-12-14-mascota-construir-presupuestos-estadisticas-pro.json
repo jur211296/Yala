@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "2026-12-14-mascota-construir-presupuestos-estadisticas-pro"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/MascotaPresupuestos/**",
+    "Yala/App/Views/Planning/MascotaPresupuestos/**",
+    "Yala/App/Views/Subscription/MascotaPro/**",
+    "Yala/Utils/L10n+MascotaPresupuestos.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaPresupuestos/MascotaPresupuestosTests | 2026-12-15 (pieza 7, presupuestos, estadísticas, hitos y Pro, card YAL-453): la tarjeta de presupuesto cerca (desde 90 %) o pasado (más de 100 %) sale una vez por presupuesto, período y nivel, primero el que más se pasó, nunca en un «Único», inactivo ni con el período cerrado; su frase sin cifras con «Ocultar montos»; la propuesta del banner prefiere un presupuesto nuevo y sin montos no lleva cifra; «Te aviso 2 días antes…» solo con permiso, prueba, mascota y el aviso aún por llegar; las 14 claves en los 16 idiomas y sin «¡…!» ni «experto» en los hitos; cableado de cada sitio con su interruptor, la tarjeta arriba de la lista, sin rojo ni vidrio, y sin decidir con la página oculta. device-qa: capturas de Yala Dev en el simulador (presupuestos con la tarjeta pasada y cerca y el banner, resumen con IA, hito de 10 y 50, oferta Pro y la hoja de la voz), antes (mascota apagada) y después, claro y oscuro; la tarjeta salió una sola vez por presupuesto en cuatro lanzamientos seguidos.",
+  "lastVerified": "2026-12-15"
+}
