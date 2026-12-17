@@ -434,6 +434,25 @@ export function Shell({ me }: { me: Me }) {
     // Solo al abrirla: si falla, lo vuelve a pedir su botón.
   }, [hojaAbierta]);
   const openApuntar = () => nav().abrir({ tipo: "nuevo" });
+  // N abre «Nuevo registro» desde cualquier sección, como la app con el teclado del iPad: sin modificadores, sin otra hoja
+  // abierta y sin el foco en un campo (ahí la N se escribe).
+  const abrirConN = useRef(openApuntar);
+  abrirConN.current = openApuntar;
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "n" && e.key !== "N") return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.isComposing) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el && (el.isContentEditable || el.closest("input, textarea, select, [contenteditable]"))) return;
+      // Toda hoja (`Hoja.tsx`) pinta su fondo `.modal`: con una abierta, la N no abre otra encima.
+      if (document.querySelector(".modal")) return;
+      e.preventDefault();
+      abrirConN.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full]);
   const openEdit = (d: Enviado) => {
     setBorrador(d);
     nav().abrir({ tipo: "editar", id: d.id });
@@ -525,7 +544,7 @@ export function Shell({ me }: { me: Me }) {
   );
 
   const newRecord = (className: string) => (
-    <button className={className} type="button" onClick={openApuntar}>
+    <button className={className} type="button" onClick={openApuntar} aria-keyshortcuts="N" title={`${t.app.nuevoRegistro} (N)`}>
       {Icons.plus}
       {t.app.nuevoRegistro}
     </button>
@@ -732,8 +751,9 @@ export function Shell({ me }: { me: Me }) {
           {...hoja}
           recientes={panel?.ultimos.movimientos}
           onClose={cerrar}
-          onSent={() => {
-            cerrar();
+          onSent={(otro) => {
+            // «Enviar y registrar otro» deja la hoja abierta, vacía, para el siguiente.
+            if (!otro) cerrar();
             setToast(t.app.enviadoToast);
             loadBandeja();
           }}
