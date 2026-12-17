@@ -1,0 +1,175 @@
+/* Las tarjetas del Panel con período (lote 16): la barra de período y filtros, las tarjetas de cada sección y el Panel corto
+   de una cuenta sin registros. Las listas con barra (`dist-*`, `plan-*`) y las gráficas (`tg-*`, `tnd-*`) ya existían. */
+
+.pt-barra {
+  margin-top: -4px;
+}
+.pt-sec {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* Una columna en la del lado del escritorio y en el celular; dos o tres cuando la sección ocupa todo el ancho (tableta). */
+.pt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.pt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pt-card.ancha {
+  grid-column: 1 / -1;
+}
+.pt-t {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pt-ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: none;
+}
+.pt-ir svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+  flex: 0 0 auto;
+}
+.pt-ir:hover span {
+  text-decoration: underline;
+}
+.pt-ir:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.pt-sub {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.pt-cifra {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.pt-linea {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pt-linea .sub {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.pt-nom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-cif {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 0 0 auto;
+}
+.pt-cif .amt-s {
+  font-size: 12px;
+  color: var(--ink2);
+}
+.pt-seg {
+  grid-template-columns: 1fr 1fr;
+}
+.pt-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pt-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.pt-lista li > .amt {
+  flex: 0 0 auto;
+}
+.pt-lista .pt-nom {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.pt-lista .pt-nom:has(.pt-punto) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.pt-lista .pt-nom b {
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-lista .amt-s {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.pt-resto {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.pt-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.pt-pres {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pt-vacio,
+.pt-corto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.pt-vacio span,
+.pt-corto span {
+  color: var(--ink2);
+  font-size: 14px;
+}
+.pt-corto b {
+  font-size: 16px;
+}
+/* En el celular, con el orden de la app, cada sección va en su puesto (la regla de `preferencias.ts` mira las `section`). */
+@media (max-width: 960px) {
+  .panel-grid.ordenada .pt-orden {
+    order: var(--orden);
+  }
+}
