@@ -321,8 +321,12 @@ export interface GrupoDetalle {
     categoria: string | null;
     saldoInicial: boolean;
     saldado: boolean;
+    /** Lote 10: cuánto le toca a cada persona (primero quien pagó) y el tipo del reparto, como el detalle de la app. */
+    partes: { nombre: string; esTu: boolean; importe: number; pago: boolean }[];
+    reparto: { tipo: "equal" | "allForMe" | "allFor" | "exact" | "percentage" | "shares" | "custom"; nombre: string | null; esTu: boolean };
   }[];
-  pagos: { id: string; de: string; a: string; deTi: boolean; aTi: boolean; importe: number; divisa: string; fecha: string | null; confirmado: boolean; nota: string | null }[];
+  /** `prestamo` (lote 10): un préstamo entre personas, no un pago de deuda. */
+  pagos: { id: string; de: string; a: string; deTi: boolean; aTi: boolean; importe: number; divisa: string; fecha: string | null; confirmado: boolean; nota: string | null; prestamo: boolean }[];
 }
 
 // ─── Lote 2b: Presupuestos (`estado_presupuestos` del núcleo) ──────────────────────────────────────────────────
@@ -504,4 +508,62 @@ export async function recientes(): Promise<{ lista: string[]; guardar: (lista: s
 export function anotarReciente(texto: string): void {
   if (texto.trim().length < 2) return;
   recientes().then(({ lista, guardar }) => guardar(conReciente(lista, texto)), () => undefined);
+}
+
+// ─── Grupos: buscar dentro del grupo, los gastos por día y «Tu parte» (lote 10 de la auditoría del 16-dic-2026) ───
+
+type GastoDeGrupo = GrupoDetalle["gastos"][number];
+
+/** Un texto en minúsculas y sin tildes, para que «hotel» encuentre «Hotel» u «hôtel». */
+export function plano(s: string): string {
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+}
+
+/** Los gastos que casan con lo buscado: cada palabra, en la descripción, la nota, la categoría o quien pagó. Vacío: todos. */
+export function buscarGastos<T extends Pick<GastoDeGrupo, "descripcion" | "nota" | "categoria" | "pagadoPor">>(gastos: readonly T[], q: string): T[] {
+  const palabras = plano(q).split(/\s+/).filter(Boolean);
+  if (palabras.length === 0) return [...gastos];
+  return gastos.filter((g) => {
+    const texto = plano([g.descripcion, g.nota ?? "", g.categoria ?? "", g.pagadoPor].join(" "));
+    return palabras.every((p) => texto.includes(p));
+  });
+}
+
+/** El día local (`YYYY-MM-DD`) de un instante; `null` sin fecha. */
+export function diaDe(fecha: string | null): string | null {
+  if (!fecha) return null;
+  const d = new Date(fecha);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Los gastos, que llegan del más reciente al más viejo, agrupados por día y en el mismo orden. */
+export function porDia<T extends { fecha: string | null }>(gastos: readonly T[]): { dia: string | null; gastos: T[] }[] {
+  const out: { dia: string | null; gastos: T[] }[] = [];
+  for (const g of gastos) {
+    const dia = diaDe(g.fecha);
+    const ultimo = out[out.length - 1];
+    if (ultimo && ultimo.dia === dia) ultimo.gastos.push(g);
+    else out.push({ dia, gastos: [g] });
+  }
+  return out;
+}
+
+/** «Tu parte» de un gasto: el caso, a quién nombra y el importe. La frase la pone la hoja. */
+export type TuParte =
+  | { caso: "teDebe"; quien: string; importe: number }
+  | { caso: "teDeben"; importe: number }
+  | { caso: "leDebes"; quien: string; importe: number }
+  | { caso: "noParticipaste"; importe: null };
+
+/** Como `GroupExpenseAmountResolver`: si pagaste, te deben el total menos tu parte (con un solo deudor, se le nombra);
+ *  si pagó otra persona, le debes tu parte; sin parte, no participaste. */
+export function tuParteDe(g: Pick<GastoDeGrupo, "importe" | "tuParte" | "pagasteTu" | "pagadoPor" | "partes">): TuParte {
+  if (g.pagasteTu) {
+    const importe = g.importe - (g.tuParte ?? 0);
+    const deudores = g.partes.filter((p) => !p.esTu && p.importe > 0.004);
+    return deudores.length === 1 ? { caso: "teDebe", quien: deudores[0]!.nombre, importe } : { caso: "teDeben", importe };
+  }
+  if (g.tuParte === null) return { caso: "noParticipaste", importe: null };
+  return { caso: "leDebes", quien: g.pagadoPor, importe: g.tuParte };
 }

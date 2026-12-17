@@ -418,9 +418,59 @@ function partesPorGasto(g: WebGroupRows): Map<string, Row[]> {
   return out;
 }
 
+// ─── El reparto de un gasto (lote 10 de la auditoría del 16-dic-2026) ─────────────────────────────────────────────
+
+/** El tipo del reparto que enseña la app junto a «Reparto» (`GroupSplitLabelLogic.Kind`). */
+export type TipoReparto = "equal" | "allForMe" | "allFor" | "exact" | "percentage" | "shares" | "custom";
+
+/** Menos de esto no es parte (`zeroTolerance`), y partes que difieren en esto o menos son iguales (`equalTolerance`). */
+const SIN_PARTE = 0.004;
+const IGUALES = 0.015;
+
+/**
+ * `GroupSplitLabelLogic.kind`, con sus mismos casos (`GroupSplitLabelLogicTests`): una sola persona con parte es «Todo
+ * tuyo» o «Todo de X» sea cual sea el tipo guardado; partes iguales al céntimo son «Partes iguales»; si no, el tipo
+ * guardado, o «Personalizado» si no lo explica. `porMiembro` ya suma las partes de un mismo miembro. `yo`: `null` si no
+ * se sabe quién eres, y entonces nunca dice «tuyo».
+ */
+export function tipoDeReparto(guardado: string | null, porMiembro: ReadonlyMap<string, number>, yo: string | null): { tipo: TipoReparto; miembro: string | null } {
+  const conParte = [...porMiembro].filter(([, v]) => Number.isFinite(v) && v > SIN_PARTE);
+  const tipo = (guardado ?? "").trim().toLowerCase();
+  const delTipo = (siNo: TipoReparto): TipoReparto => (tipo === "percentage" || tipo === "exact" || tipo === "shares" ? tipo : siNo);
+  if (conParte.length === 1) {
+    const [miembro] = conParte[0]!;
+    return yo !== null && miembro === yo ? { tipo: "allForMe", miembro: null } : { tipo: "allFor", miembro };
+  }
+  if (conParte.length === 0) return { tipo: delTipo("equal"), miembro: null };
+  const importes = conParte.map(([, v]) => v);
+  if (Math.max(...importes) - Math.min(...importes) <= IGUALES) return { tipo: "equal", miembro: null };
+  return { tipo: delTipo("custom"), miembro: null };
+}
+
+/**
+ * Las partes de un gasto como las enseña el detalle de la app (`GroupExpenseDetailSheet.breakdownEntries`): una por
+ * miembro, con sus partes sumadas; quien pagó sin parte sale con 0; primero quien pagó y después por nombre.
+ */
+function repartoDe(g: WebGroupRows, e: Row, filas: Row[]) {
+  const porMiembro = new Map<string, number>();
+  for (const s of filas) {
+    const v = amount(s.amount);
+    if (Number.isFinite(v)) porMiembro.set(str(s.member_key), (porMiembro.get(str(s.member_key)) ?? 0) + v);
+  }
+  const paga = str(e.paid_by_member_key);
+  const conPagador = new Map(porMiembro);
+  if (paga && !conPagador.has(paga)) conPagador.set(paga, 0);
+  const partes = [...conPagador]
+    .map(([k, importe]) => ({ nombre: memberName(g, k), esTu: k === g.me, importe, pago: k === paga }))
+    .sort((a, b) => Number(b.pago) - Number(a.pago) || a.nombre.localeCompare(b.nombre, "es"));
+  const { tipo, miembro } = tipoDeReparto(str(e.split_type) || null, porMiembro, g.me || null);
+  return { partes, reparto: { tipo, nombre: miembro === null ? null : memberName(g, miembro), esTu: miembro !== null && miembro === g.me } };
+}
+
 function gastoDe(g: WebGroupRows, e: Row, partes: Map<string, Row[]>) {
   const mine = (partes.get(str(e.sync_id)) ?? []).find((s) => str(s.member_key) === g.me);
   return {
+    ...repartoDe(g, e, partes.get(str(e.sync_id)) ?? []),
     id: str(e.sync_id),
     descripcion: str(e.expense_description).trim(),
     nota: str(e.note).trim() || null,
@@ -448,6 +498,8 @@ function pagoDe(g: WebGroupRows, s: Row) {
     fecha: str(s.date) || null,
     confirmado: bool(s.is_confirmed),
     nota: str(s.note).trim() || null,
+    /** Un préstamo entre personas (2.4), no un pago de deuda. */
+    prestamo: bool(s.is_loan),
   };
 }
 
