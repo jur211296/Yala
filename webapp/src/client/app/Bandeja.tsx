@@ -14,8 +14,11 @@
  * del gasto (no por llegada), el origen de verdad (tu IA con su nombre, estado de cuenta, aviso del banco), qué falta
  * exactamente, los unidos, «Ya registrado» y el detalle de cada uno en lectura (`BandejaDetalle`). Archivados se pide
  * solo al elegirlo (`/api/bandeja/archivados`).
+ *
+ * El detalle es un paso más del historial (la capa `pendiente`): Atrás, Esc y tocar fuera vuelven a la lista. La ✕ cierra la
+ * Bandeja entera.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
@@ -25,6 +28,7 @@ import { ApiError, getJson, postJson, type Categoria, type Enviado } from "./api
 import { ago, dayLabel } from "./format";
 import { Hoja } from "./Hoja";
 import { Monto } from "./Monto";
+import { capaDe, nav, usePaso } from "./navegacion";
 import { Pildora } from "./FilaRegistro";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide, SIMBOLO_POR_DEFECTO } from "./simbolos";
@@ -90,7 +94,10 @@ export function Bandeja({
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [filtro, setFiltro] = useState<Filtro>("pendientes");
+  const capa = capaDe(usePaso(), "pendiente");
+  const enArchivo = capa?.lista === "archivados";
+  const [filtro, setFiltro] = useState<Filtro>(enArchivo ? "archivados" : "pendientes");
+  /** El que se abrió, como estaba: si el iPhone lo resuelve a mitad, se sigue leyendo. */
   const [abierto, setAbierto] = useState<Borrador | null>(null);
   const [archivo, setArchivo] = useState<Archivados | null>(null);
   const [archivoError, setArchivoError] = useState(false);
@@ -104,8 +111,32 @@ export function Bandeja({
     getJson<Archivados>("/api/bandeja/archivados").then(setArchivo, () => setArchivoError(true));
   }, []);
   useEffect(() => {
-    if (filtro === "archivados" && !archivo) cargarArchivados();
-  }, [filtro, archivo, cargarArchivados]);
+    if ((filtro === "archivados" || enArchivo) && !archivo) cargarArchivados();
+  }, [filtro, enArchivo, archivo, cargarArchivados]);
+
+  const abrir = (b: Borrador) => {
+    setAbierto(b);
+    nav().abrir({ tipo: "pendiente", id: b.sync_id, lista: filtro === "archivados" ? "archivados" : "pendientes" });
+  };
+  const lista = enArchivo ? archivo?.archivados : data?.pendientes;
+  const visto = capa ? (lista?.find((b) => b.sync_id === capa.id) ?? (abierto?.sync_id === capa.id ? abierto : null)) : null;
+  // Tras recargar la página sale de la lista; si ya no está en ella, no hay nada que enseñar.
+  const yaNoEsta = capa !== undefined && lista !== undefined && !visto;
+  useEffect(() => {
+    if (yaNoEsta) nav().cerrarSuya(capa);
+  }, [yaNoEsta, capa]);
+
+  /** La ✕ con un detalle abierto: primero se vuelve a la lista y, ya en ella, se cierra la Bandeja. */
+  const saliendo = useRef(false);
+  const salir = () => {
+    saliendo.current = capa !== undefined;
+    onClose();
+  };
+  useEffect(() => {
+    if (capa || !saliendo.current) return;
+    saliendo.current = false;
+    onClose();
+  }, [capa, onClose]);
 
   const discard = async (id: string) => {
     setBusy(id);
@@ -139,14 +170,14 @@ export function Bandeja({
           {t.app.bandejaTitulo}
           {total > 0 ? <span className="badge">{`${total}${data?.hayMas ? "+" : ""}`}</span> : null}
         </h2>
-        <button className="ib cerrar" type="button" aria-label={t.app.cerrar} title={t.app.cerrar} onClick={onClose}>
+        <button className="ib cerrar" type="button" aria-label={t.app.cerrar} title={t.app.cerrar} onClick={salir}>
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
       <p className="band-nota">{t.app.bandejaNota}</p>
 
-      {abierto ? (
-        <BandejaDetalle b={abierto} cats={cats} onBack={() => setAbierto(null)} />
+      {visto ? (
+        <BandejaDetalle b={visto} cats={cats} onBack={() => nav().cerrar()} />
       ) : (
         <>
           <div className="chips band-filtros" role="group" aria-label={tb.filtrar}>
@@ -158,7 +189,7 @@ export function Bandeja({
           </div>
 
           {filtro === "archivados" ? (
-            <ListaArchivados data={archivo} error={archivoError} reload={cargarArchivados} cats={cats} onOpen={setAbierto} />
+            <ListaArchivados data={archivo} error={archivoError} reload={cargarArchivados} cats={cats} onOpen={abrir} />
           ) : (
             <>
               {data && error ? <Desactualizado onRetry={reload} /> : null}
@@ -233,7 +264,7 @@ export function Bandeja({
                     {(filtro === "ia" ? deIA : pendientes).length === 0 ? (
                       <p className="empty">{filtro === "ia" ? tb.sinPendientes : t.app.nadaPendiente}</p>
                     ) : null}
-                    <Secciones lista={filtro === "ia" ? deIA : pendientes} cats={cats} onOpen={setAbierto} />
+                    <Secciones lista={filtro === "ia" ? deIA : pendientes} cats={cats} onOpen={abrir} />
                   </section>
                 </>
               )}
@@ -290,7 +321,7 @@ function FilaBorrador({ b, cats, onOpen }: { b: Borrador; cats: readonly Categor
         {b.estado ? <span className="band-estado">{b.estado === "guardado" ? tb.guardado : tb.descartado}</span> : null}
       </span>
       <span className="fila-a">
-        {n == null ? <span className="band-sinmonto">{tb.sinMonto}</span> : <Monto importe={n} divisa={b.cached_currency_code} signo className={`amt${n > 0 ? " in" : ""}`} />}
+        {n == null ? <span className="band-sinmonto">{tb.sinMonto}</span> : <Monto importe={n} divisa={b.divisa} signo className={`amt${n > 0 ? " in" : ""}`} />}
         <Pildora color="var(--acc)">{nombreDeOrigen(b.origen)}</Pildora>
       </span>
     </button>

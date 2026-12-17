@@ -1,6 +1,6 @@
 /**
  * Un pendiente (o un archivado) de la Bandeja, en lectura (lote 14 de la auditoría del 16-dic-2026). Se abre dentro de la
- * propia hoja de la Bandeja, con «Atrás», y enseña lo que el iPhone sabe de él: de dónde llegó (y, si se unió, por dónde
+ * propia hoja de la Bandeja como un paso del historial («Atrás», el del navegador y Esc vuelven a la lista), y enseña lo que el iPhone sabe de él: de dónde llegó (y, si se unió, por dónde
  * más), qué le falta, lo que llegó tal cual (la evidencia), la confianza de lo que se leyó, sus etiquetas y, si es de un
  * grupo, el grupo y quién lo registró. Completarlo, guardarlo o descartarlo sigue en el iPhone, y lo dice.
  *
@@ -54,15 +54,15 @@ export function textoUnido(b: Borrador): string | null {
   return b.unidoCon ? tb.llegoPor(b.unidoCon.map((f) => nombreDeOrigen(f.origen)).join(", ")) : null;
 }
 
-/** El ícono y el color de la fila: los que guardó el iPhone si la nube deja leerlos; si no, por el nombre. */
+/** El ícono y el color de la fila: los de su subcategoría si la nube deja leerlos; si no, por el nombre. */
 export function simboloDe(b: Borrador, cats: readonly Categoria[] | null): Simbolo {
-  const porNombre = simboloPorNombre(cats, b.cached_subcategory_name, { primero: "subcategoria" });
-  if (!b.cached_subcategory_icon && !b.cached_category_color_hex) return porNombre;
-  const sf = b.cached_subcategory_icon ?? porNombre.sf;
+  const porNombre = simboloPorNombre(cats, b.categoria, { primero: "subcategoria" });
+  if (!b.icono && !b.color) return porNombre;
+  const sf = b.icono ?? porNombre.sf;
   return {
     sf,
-    Icono: b.cached_subcategory_icon ? iconoLucide(sf) : porNombre.Icono,
-    color: colorSeguro(b.cached_category_color_hex ?? null, porNombre.color ?? COLOR_POR_DEFECTO),
+    Icono: b.icono ? iconoLucide(sf) : porNombre.Icono,
+    color: colorSeguro(b.color, porNombre.color ?? COLOR_POR_DEFECTO),
   };
 }
 
@@ -143,7 +143,7 @@ export function BandejaDetalle({ b, cats, onBack }: { b: Borrador; cats: readonl
         {n == null ? (
           <span className="bd-sinmonto">{tb.sinMonto}</span>
         ) : (
-          <Monto importe={n} divisa={b.cached_currency_code} signo className={`amt bd-monto${n > 0 ? " in" : ""}`} />
+          <Monto importe={n} divisa={b.divisa} signo className={`amt bd-monto${n > 0 ? " in" : ""}`} />
         )}
       </div>
 
@@ -159,7 +159,8 @@ export function BandejaDetalle({ b, cats, onBack }: { b: Borrador; cats: readonl
         <Dato etiqueta={tb.origenLabel}>{nombreDeOrigen(b.origen)}</Dato>
         {b.cuenta ? <Dato etiqueta={tb.cuenta}>{b.cuenta}</Dato> : null}
         {b.categoria ? <Dato etiqueta={tb.categoria}>{b.categoria}</Dato> : null}
-        {b.dia ? <Dato etiqueta={tb.fecha}>{dayLabel(b.dia)}</Dato> : null}
+        {/* Sin fecha, `dia` es el de llegada: sirve para ordenar la lista, pero no es la fecha del gasto. */}
+        {b.date && b.dia ? <Dato etiqueta={tb.fecha}>{dayLabel(b.dia)}</Dato> : null}
         {b.etiquetas.length ? <Dato etiqueta={tb.etiquetas}>{b.etiquetas.join(", ")}</Dato> : null}
         {lineaGrupo ? <Dato etiqueta={tb.grupo}>{lineaGrupo}</Dato> : null}
       </dl>
