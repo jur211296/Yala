@@ -1,12 +1,16 @@
 /**
- * Exportar a CSV (lote 2b). El archivo es el del iPhone (`TransactionsExportService.makeCSVData`), para que se lea igual
- * y vuelva a entrar en Yala por «Importar»: cabeceras fijas en inglés y en el orden de la app (`ExportColumn.allCases`),
- * coma como separador, BOM UTF-8 delante (Excel lee bien las tildes), fechas `AAAA-MM-DD`, importes con punto y dos
- * decimales sin separador de miles, etiquetas unidas por «;» y saltos de línea `\n`. Las comillas, como `csvEscaped`.
+ * Exportar (lote 2b; columnas y Excel en el lote 15). El archivo es el del iPhone (`TransactionsExportService`), para
+ * que se lea igual y vuelva a entrar en Yala por «Importar»: cabeceras fijas en inglés y en el orden de la app
+ * (`ExportColumn.allCases`), fechas `AAAA-MM-DD`, importes con punto y dos decimales sin separador de miles, etiquetas
+ * unidas por «;». En CSV: coma como separador, BOM UTF-8 delante (Excel lee bien las tildes), saltos `\n` y las comillas
+ * como `csvEscaped`. El Excel (`xlsx.ts`) usa las mismas celdas.
  *
- * La web no tiene la hora, la tarjeta, el reparto, la tasa ni la necesidad de cada registro: van las ocho columnas que sí
- * tiene, que son las que la app trae encendidas casi siempre.
+ * Las columnas son las de la app menos «Tarjeta», que la app solo ofrece con una tarjeta de varias divisas. La hora, la
+ * tasa, el reparto, la necesidad cambiada a mano, el tipo y la pareja de una transferencia los manda el servidor con
+ * `exportar=1` (`columnasDelArchivo`, en `worker/lecturas/registros.ts`).
  */
+import type { ColumnasDelArchivo } from "../../worker/lecturas/registros";
+
 /** Lo que el archivo necesita de un registro (`Movimiento` de `api.ts` lo cumple). */
 export interface CsvRow {
   fecha: string | null;
@@ -17,6 +21,8 @@ export interface CsvRow {
   subcategoria: string | null;
   etiquetas: string[];
   nota: string | null;
+  /** Lo que solo sabe el servidor; sin ello, esas celdas van vacías. */
+  columnas?: ColumnasDelArchivo;
 }
 
 export const CSV_HEADERS = ["date", "amount", "currency", "account", "category", "subcategory", "tags", "note"] as const;
@@ -34,22 +40,67 @@ function amount(v: number | null): string {
   return s === "-0.00" ? "0.00" : s;
 }
 
-export function buildCsv(rows: CsvRow[]): string {
-  const lines = [CSV_HEADERS.join(",")];
-  for (const m of rows) {
-    const cells = [
-      m.fecha ?? "",
-      amount(m.importe),
-      (m.divisa ?? "").toUpperCase(),
-      m.cuenta ?? "",
-      m.categoria ?? "",
-      m.subcategoria ?? "",
-      m.etiquetas.join(";"),
-      m.nota ?? "",
-    ];
-    lines.push(cells.map(csvEscaped).join(","));
+/** Las columnas de la app, en su orden (`ExportColumn.allCases` sin `card`). `exchange_rate` escribe dos. */
+export const COLUMNAS = [
+  "date",
+  "amount",
+  "currency",
+  "account",
+  "category",
+  "subcategory",
+  "tags",
+  "note",
+  "split_total",
+  "split_portion",
+  "time",
+  "exchange_rate",
+  "need",
+  "kind",
+  "transfer_id",
+] as const;
+export type Columna = (typeof COLUMNAS)[number];
+
+/** Las cabeceras del archivo: la tasa va con la moneda a la que es (`fileHeaderTitles`). */
+export function cabeceras(cols: readonly Columna[]): string[] {
+  const elegidas = new Set(cols);
+  return COLUMNAS.filter((c) => elegidas.has(c)).flatMap((c) => (c === "exchange_rate" ? ["exchange_rate", "rate_currency"] : [c]));
+}
+
+function celda(m: CsvRow, c: string): string {
+  const x = m.columnas;
+  switch (c) {
+    case "date":
+      return m.fecha ?? "";
+    case "amount":
+      return amount(m.importe);
+    case "currency":
+      return (m.divisa ?? "").toUpperCase();
+    case "account":
+      return m.cuenta ?? "";
+    case "category":
+      return m.categoria ?? "";
+    case "subcategory":
+      return m.subcategoria ?? "";
+    case "tags":
+      return m.etiquetas.join(";");
+    case "note":
+      return m.nota ?? "";
+    default:
+      return x ? (x[c as keyof ColumnasDelArchivo] ?? "") : "";
   }
-  return `﻿${lines.join("\n")}`;
+}
+
+/** Las filas del archivo, sin escapar: cada celda en el orden de `cabeceras`. */
+export function celdas(rows: readonly CsvRow[], cols: readonly Columna[]): string[][] {
+  const heads = cabeceras(cols);
+  return rows.map((m) => heads.map((h) => celda(m, h)));
+}
+
+/** El CSV. Sin columnas elegidas, las ocho de siempre. */
+export function buildCsv(rows: CsvRow[], cols: readonly Columna[] = CSV_HEADERS): string {
+  const heads = cabeceras(cols);
+  const lines = [heads.join(","), ...celdas(rows, cols).map((r) => r.map(csvEscaped).join(","))];
+  return `\uFEFF${lines.join("\n")}`;
 }
 
 /** Tope de registros por exportación: 25 páginas de 200, dentro del límite de 120 peticiones por minuto. */

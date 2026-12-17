@@ -10,11 +10,15 @@
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
 import type { ReactNode } from "react";
-import { texts } from "../i18n";
+import { locale, texts } from "../i18n";
+import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
+import { tRegistros as tr0 } from "../i18n/areas/registros";
+import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import type { Movimiento } from "./api";
-import { dayLabel } from "./format";
+import { dayLabel, money } from "./format";
 import { Monto } from "./Monto";
-import { muestraNecesidad, subtituloDe, tituloDe } from "./registro";
+import { etiquetasVisibles, formatoTasa, muestraNecesidad, subtituloDe, tituloDe } from "./registro";
+import "./calendario.css";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
 const t = texts();
@@ -54,6 +58,26 @@ function CifraRegistro({ m }: { m: Movimiento }) {
   return <Monto importe={m.importe} divisa={m.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />;
 }
 
+/** Hasta tres etiquetas y «+N», como la fila de la app; el lector de pantalla oye también las que no se ven. */
+export function Etiquetas({ etiquetas }: { etiquetas: readonly string[] }) {
+  const { vistas, mas } = etiquetasVisibles(etiquetas);
+  return (
+    <span className="fila-tags">
+      {vistas.map((e) => (
+        <Pildora key={e} color="var(--acc)">
+          {e}
+        </Pildora>
+      ))}
+      {mas > 0 ? (
+        <span className="fila-mas">
+          +{mas}
+          <span className="solo-lectores">: {etiquetas.slice(3).join(", ")}</span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function FilaRegistro({ m, onOpen, abierta }: { m: Movimiento; onOpen?: (m: Movimiento) => void; abierta?: boolean }) {
   const inner = (
     <>
@@ -61,15 +85,7 @@ export function FilaRegistro({ m, onOpen, abierta }: { m: Movimiento; onOpen?: (
       <span className="fila-t">
         <b>{tituloDe(m)}</b>
         <span>{subtituloDe(m)}</span>
-        {m.etiquetas.length > 0 ? (
-          <span className="fila-tags">
-            {m.etiquetas.map((e) => (
-              <Pildora key={e} color="var(--acc)">
-                {e}
-              </Pildora>
-            ))}
-          </span>
-        ) : null}
+        {m.etiquetas.length > 0 ? <Etiquetas etiquetas={m.etiquetas} /> : null}
       </span>
       <span className="fila-a">
         <CifraRegistro m={m} />
@@ -94,17 +110,83 @@ export function DiaRegistros({ dia, gastado, divisa }: { dia: string | null; gas
   );
 }
 
-/** El detalle de un registro: el círculo grande, el título, la cifra, la necesidad y sus datos. */
-export function DetalleRegistro({ m, acciones }: { m: Movimiento; acciones?: ReactNode }) {
-  const rows: [string, string][] = [
-    [t.app.categoria, m.categoria ?? t.app.sinCategoria],
-    [t.app.cuenta, m.cuenta ?? t.app.sinCuenta],
-    [t.app.fecha, dayLabel(m.fecha)],
-    [t.app.tipo, t.app.tipos[m.tipo] ?? m.tipo],
-  ];
-  if (m.subcategoria) rows.splice(1, 0, [t.app.subcategoria, m.subcategoria]);
-  if (m.nota) rows.push([t.app.nota, m.nota]);
-  if (m.etiquetas.length) rows.push([t.app.etiquetas, m.etiquetas.join(", ")]);
+/** El mes de una cuota, «enero de 2027». */
+function mesLargo(dia: string): string {
+  const [y, m] = dia.split("-").map(Number) as [number, number];
+  return new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
+}
+
+/** La fila «Cuotas» de la app: «12 cuotas · Cuota 3 de 12», «· Empieza en enero de 2027» o «· Pagada». */
+export function textoCuotas(c: NonNullable<Extra["cuotas"]>): string {
+  const e = c.estado;
+  const detalle = e.tipo === "en_curso" ? td.cuotaDe(e.numero, c.cuotas) : e.tipo === "por_empezar" ? td.empieza(mesLargo(e.fecha)) : td.pagada;
+  return `${td.nCuotas(c.cuotas)} · ${detalle}`;
+}
+
+type Fila = { k: string; v: ReactNode; id?: string };
+
+/**
+ * Las filas del detalle, en el orden de la app (`TransactionDetailSheet.detailsCard`): tipo; origen y destino de una
+ * transferencia o la cuenta y sus cuotas; categoría; necesidad; etiquetas; tipo de cambio; «Pagaste · Tu parte · Te
+ * deben» o «Monto total»; pago planificado. Delante, la fecha con su hora; detrás, las metas y la nota.
+ */
+export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
+  const rows: Fila[] = [];
+  const fecha = dayLabel(m.fecha);
+  rows.push({ k: t.app.fecha, v: extra?.hora ? `${fecha} · ${extra.hora.slice(0, 5)}` : fecha, id: "fecha" });
+  rows.push({ k: t.app.tipo, v: t.app.tipos[m.tipo] ?? m.tipo, id: "tipo" });
+  const tr = extra?.transferencia;
+  if (tr) {
+    if (tr.origen) rows.push({ k: td.origen, v: tr.origen, id: "origen" });
+    if (tr.destino) rows.push({ k: td.destino, v: tr.destino, id: "destino" });
+    if (!tr.origen && !tr.destino) rows.push({ k: t.app.cuenta, v: m.cuenta ?? t.app.sinCuenta });
+  } else {
+    rows.push({ k: t.app.cuenta, v: m.cuenta ?? t.app.sinCuenta, id: "cuenta" });
+    if (extra?.cuotas) rows.push({ k: td.cuotas, v: textoCuotas(extra.cuotas), id: "cuotas" });
+  }
+  if (!tr && (m.subcategoria || m.categoria)) {
+    rows.push({ k: t.app.categoria, v: m.subcategoria && m.categoria ? `${m.subcategoria} · ${m.categoria}` : (m.subcategoria ?? m.categoria ?? ""), id: "categoria" });
+  } else if (!tr) {
+    rows.push({ k: t.app.categoria, v: t.app.sinCategoria, id: "categoria" });
+  }
+  if (muestraNecesidad(m)) rows.push({ k: tr0.necesidad, v: t.app.necesidades[m.necesidad] ?? m.necesidad, id: "necesidad" });
+  if (m.etiquetas.length) rows.push({ k: t.app.etiquetas, v: <Etiquetas etiquetas={m.etiquetas} />, id: "etiquetas" });
+  const c = extra?.conversion;
+  if (c) {
+    rows.push({
+      k: td.tipoDeCambio,
+      id: "conversion",
+      v:
+        "sin_tasa" in c ? (
+          <small className="det-sub">{td.sinTasaDelDia}</small>
+        ) : (
+          <span className="det-doble">
+            <b>≈ {money(c.importe, c.divisa)}</b>
+            {c.tasa > 0 ? <small className="det-sub">{td.tc(formatoTasa(c.tasa, locale()))}</small> : null}
+          </span>
+        ),
+    });
+  }
+  const r = extra?.reparto;
+  if (r) {
+    if (r.pagaste !== null) rows.push({ k: td.pagaste, v: money(r.pagaste, m.divisa), id: "pagaste" });
+    rows.push({ k: td.tuParte, v: money(r.tu_parte, m.divisa), id: "tu-parte" });
+    if (r.te_deben !== null) rows.push({ k: td.teDeben, v: money(r.te_deben, m.divisa), id: "te-deben" });
+  } else if (extra?.monto_total != null) {
+    rows.push({ k: td.montoTotal, v: money(extra.monto_total, m.divisa), id: "monto-total" });
+  }
+  if (extra?.pago_planificado) rows.push({ k: td.pagosPlanificados, v: extra.pago_planificado, id: "pago" });
+  if (extra?.metas.length) rows.push({ k: td.metas, v: extra.metas.join(", "), id: "metas" });
+  if (m.nota) rows.push({ k: t.app.nota, v: m.nota, id: "nota" });
+  return rows;
+}
+
+/**
+ * El detalle de un registro: el círculo grande, el título, la cifra, la necesidad y sus datos. `extra` llega aparte
+ * (`/api/registros?id=…&detalle=1`): mientras tanto se ven los datos de la fila, y si no llega, se quedan esos.
+ */
+export function DetalleRegistro({ m, acciones, extra = null }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null }) {
+  const rows = filasDelDetalle(m, extra);
   return (
     <>
       <div className="det-h">
@@ -118,10 +200,10 @@ export function DetalleRegistro({ m, acciones }: { m: Movimiento; acciones?: Rea
         {muestraNecesidad(m) ? <Pildora color={COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!}>{t.app.necesidades[m.necesidad] ?? m.necesidad}</Pildora> : null}
       </div>
       <div className="det-list">
-        {rows.map(([k, v]) => (
-          <div className="det-row" key={k}>
-            <span>{k}</span>
-            <span>{v}</span>
+        {rows.map((r, i) => (
+          <div className="det-row" key={r.id ?? i} data-fila={r.id}>
+            <span>{r.k}</span>
+            <span>{r.v}</span>
           </div>
         ))}
       </div>

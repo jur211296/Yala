@@ -19,9 +19,10 @@ import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
 import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
-import { buildRateBook, utcDateKey } from "../../../../shared-core/src/logic/fx";
+import { buildRateBook, convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
+import { isCollectedLeg } from "../../../../shared-core/src/logic/groups";
 import { onScreen } from "../../../../shared-core/src/logic/stats";
-import { round2, type TxRow } from "../../../../shared-core/src/logic/types";
+import { num, round2, type TxRow } from "../../../../shared-core/src/logic/types";
 import {
   firstWeekday,
   hexColor,
@@ -34,6 +35,9 @@ import {
   zoneOf,
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
+import { estadoDeCompra, terminos, type EstadoCompra } from "./cuotasCalculo";
+import { cuentasDe } from "./metas";
+import { metaDeUso } from "./metasCalculo";
 import { leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
 
 // ─── El calendario de la persona ───────────────────────────────────────────────────────────────────────────────
@@ -273,7 +277,7 @@ const buscarMovimientos = TOOL_CORES.find((t) => t.name === "buscar_movimientos"
  * `buscar_movimientos`, con su paginación, y los filtros se añaden sin tocar el núcleo. Las otras tablas se leen una vez
  * aunque las pidan dos.
  */
-function conCondiciones(ctx: ToolContext, extra: () => string[]): ToolContext {
+function conCondiciones(ctx: ToolContext, extra: () => string[], captura?: Map<string, FilaDelArchivo>): ToolContext {
   const leidas = new Map<string, Promise<unknown>>();
   const reader = Object.create(ctx.reader) as YalaReader;
   reader.all = ((tabla: string, params: [string, string][], max?: number) => {
@@ -282,8 +286,21 @@ function conCondiciones(ctx: ToolContext, extra: () => string[]): ToolContext {
     leidas.set(clave, p);
     return p;
   }) as YalaReader["all"];
-  reader.one = ((tabla: string, params: [string, string][], limit: number) =>
-    ctx.reader.one(tabla, tabla === "tx_items" ? conY(params, extra()) : params, limit)) as YalaReader["one"];
+  reader.one = (async (tabla: string, params: [string, string][], limit: number) => {
+    if (tabla !== "tx_items") return ctx.reader.one(tabla, params, limit);
+    const con = conY(params, extra());
+    if (!captura) return ctx.reader.one(tabla, con, limit);
+    // Para el archivo: las mismas filas con las columnas que la fila de la web no trae. Sin ellas en la nube, sin ellas.
+    const ampliadas: [string, string][] = con.map(([k, v]) => (k === "select" ? [k, `${v},${COLUMNAS_DEL_ARCHIVO}`] : [k, v]));
+    let filas: FilaDelArchivo[];
+    try {
+      filas = await ctx.reader.one<FilaDelArchivo>(tabla, ampliadas, limit);
+    } catch {
+      filas = await ctx.reader.one<FilaDelArchivo>(tabla, con, limit);
+    }
+    for (const f of filas) captura.set(f.sync_id, f);
+    return filas;
+  }) as YalaReader["one"];
   return { ...ctx, reader };
 }
 
@@ -300,7 +317,8 @@ function conY(params: [string, string][], extra: string[]): [string, string][] {
  */
 export async function registros(ctx: ToolContext, q: URLSearchParams) {
   let extra: string[] = [];
-  const lector = conCondiciones(ctx, () => extra);
+  const captura = q.get("exportar") === "1" ? new Map<string, FilaDelArchivo>() : undefined;
+  const lector = conCondiciones(ctx, () => extra, captura);
   const [cal, lookup] = await Promise.all([calendarioDe(lector), loadLookup(lector)]);
   const id = q.get("id")?.toLowerCase();
   if (id && !UUID.test(id)) throw new InvalidInputError("id no es válido");
@@ -308,8 +326,20 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
   extra = id ? [`sync_id.eq.${id}`] : condiciones(q, lookup, lim, cal.tz);
   const args: Record<string, unknown> = { limite: q.get("limite") === "200" ? 200 : 50 };
   for (const k of ["desde", "hasta", "cursor"]) if (q.get(k)) args[k] = q.get(k);
-  const r = (await buscarMovimientos.run(lector, args)) as Record<string, unknown>;
-  return { ...r, calendario: { hoy: cal.hoy, primerDia: cal.primerDia } };
+  const r = (await buscarMovimientos.run(lector, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
+  const out: Record<string, unknown> = { ...r, calendario: { hoy: cal.hoy, primerDia: cal.primerDia } };
+  if (captura) {
+    const columnas: Record<string, ColumnasDelArchivo> = {};
+    for (const m of r.movimientos) {
+      const f = captura.get(m.id);
+      if (f) columnas[m.id] = columnasDelArchivo(f, lookup, cal.tz);
+    }
+    out.columnas = columnas;
+  }
+  if (id && q.get("detalle") === "1" && r.movimientos.length > 0) {
+    out.detalle = await detalleDe(ctx, id, lookup, cal);
+  }
+  return out;
 }
 
 // ─── «Te queda» y lo gastado de cada día ───────────────────────────────────────────────────────────────────────
@@ -336,15 +366,20 @@ export async function resumenRegistros(ctx: ToolContext, q: URLSearchParams) {
   const suman = onScreen(txs.rows, lookup);
   const s = summarize(suman, lookup, { ...lim, etiqueta: "" }, { today, tz, preferredCurrency: code, rates, groups, top: 0 });
 
-  // Lo gastado de cada día: la misma regla, por días (`DailySpendingCalculator.dayTotals`).
+  // Lo gastado y lo que entró cada día: la misma regla, por días (`DailySpendingCalculator.dayTotals`), con tu parte de
+  // un gasto de grupo y la acumulación con signo (una devolución resta). El calendario pinta las dos.
   const gastado: Record<string, number> = {};
+  const entro: Record<string, number> = {};
   for (const tx of suman) {
     const dia = eligibleForStats(tx, lookup, today, tz);
-    if (!dia || groups.isSuppressed(tx) || isIncomeOf(categoryOf(lookup, tx), tx)) continue;
+    if (!dia || groups.isSuppressed(tx)) continue;
     const v = preferredAmount(tx, code, rates, groups);
-    if (v) gastado[dia] = (gastado[dia] ?? 0) - v.value;
+    if (!v) continue;
+    if (isIncomeOf(categoryOf(lookup, tx), tx)) entro[dia] = (entro[dia] ?? 0) + v.value;
+    else gastado[dia] = (gastado[dia] ?? 0) - v.value;
   }
   for (const d of Object.keys(gastado)) gastado[d] = round2(gastado[d]!);
+  for (const d of Object.keys(entro)) entro[d] = round2(entro[d]!);
 
   return {
     divisa: s.divisa,
@@ -355,6 +390,8 @@ export async function resumenRegistros(ctx: ToolContext, q: URLSearchParams) {
     /** Los que se ven en la lista, también los que no suman (transferencias, ajustes y lo que no tiene cuenta). */
     registros: txs.rows.length,
     dias: gastado,
+    /** Lo que entró cada día, con la misma regla (los puntos del calendario). */
+    entradas: entro,
     /** Los de una divisa que la app no reconoce no están sumados. */
     sin_convertir: s.avisos.some((a) => a.includes("no están sumados")),
     incompleto: txs.truncated,
@@ -390,5 +427,273 @@ export async function opcionesRegistros(ctx: ToolContext) {
     categorias: cats.categorias,
     etiquetas: [...lookup.tags.values()].map((t) => ({ id: t.sync_id, nombre: t.name ?? "" })).sort(porNombre),
     divisas: [...new Set([...deCuentas, ...otras])].sort(),
+  };
+}
+
+// ─── Las columnas del archivo (`exportar=1`) ───────────────────────────────────────────────────────────────────
+
+/** Lo que el archivo de la app escribe y la fila de la web no trae (`TransactionsExportService.makeCSVData`). */
+const COLUMNAS_DEL_ARCHIVO = "exchange_rate,split_total_amount,split_type,split_my_value,split_divisor";
+
+type FilaDelArchivo = TxRow & {
+  exchange_rate?: number | string | null;
+  split_total_amount?: number | string | null;
+  split_type?: string | null;
+  split_my_value?: number | string | null;
+  split_divisor?: number | string | null;
+};
+
+/** Las celdas de una fila que la página no puede armar sola. Vacías como en la app cuando no aplican. */
+export interface ColumnasDelArchivo {
+  time: string;
+  exchange_rate: string;
+  rate_currency: string;
+  split_total: string;
+  split_portion: string;
+  need: string;
+  kind: string;
+  transfer_id: string;
+}
+
+const RELOJ = new Map<string, Intl.DateTimeFormat>();
+/** «HH:mm:ss» del instante en la zona de la persona; vacío sin fecha. */
+export function horaEn(iso: string | null, tz: string): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const f = RELOJ.get(tz) ?? new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  RELOJ.set(tz, f);
+  return f.format(new Date(ms));
+}
+
+/** Hasta 15 cifras significativas, sin separador de miles ni notación científica (`exchangeRateCells`). */
+export function numeroSinExponente(v: number): string {
+  const f = new Intl.NumberFormat("en-US", { useGrouping: false, maximumSignificantDigits: 15 });
+  return f.format(v);
+}
+
+const NECESIDAD_DEL_ARCHIVO: Record<string, string> = { esencial: "essential", prioritaria: "priority", opcional: "optional", sin_clasificacion: "unclassified" };
+const CLASE_DEL_ARCHIVO: Record<string, string> = { initial_balance: "initial_balance", adjustment: "adjustment", transfer: "transfer", receivable: "receivable" };
+
+/** `splitPortionDescription`: «50%», «1/3», «2/5» o «12.50». */
+export function porcionDelReparto(tipo: string | null | undefined, mia: number | null, divisor: number | null): string {
+  if (!tipo || mia === null) return "";
+  if (tipo === "percentage") return `${mia === Math.round(mia) ? String(Math.trunc(mia)) : mia.toFixed(1)}%`;
+  if (tipo === "equal") return `1/${Math.trunc(mia)}`;
+  if (tipo === "shares") return divisor === null ? "" : `${Math.trunc(mia)}/${Math.trunc(divisor)}`;
+  if (tipo === "exact") return mia.toFixed(2);
+  return "";
+}
+
+export function columnasDelArchivo(f: FilaDelArchivo, lookup: Lookup, tz: string): ColumnasDelArchivo {
+  const moneda = normalizeCode(f.currency_code ?? "USD") ?? "";
+  const destino = normalizeCode(f.preferred_currency_code ?? "PEN") ?? "";
+  const tasa = Math.abs(num(f.exchange_rate) ?? 0);
+  const conTasa = moneda !== destino && f.is_exchange_rate_provisional !== true && Number.isFinite(tasa) && tasa > 0;
+  const total = num(f.split_total_amount);
+  const ajuste = f.balance_adjustment_type;
+  const clase = ajuste && CLASE_DEL_ARCHIVO[ajuste] ? CLASE_DEL_ARCHIVO[ajuste]! : isIncomeOf(categoryOf(lookup, f), f) ? "income" : "expense";
+  return {
+    time: horaEn(f.date, tz),
+    exchange_rate: conTasa ? numeroSinExponente(tasa) : "",
+    rate_currency: conTasa ? destino : "",
+    split_total: total === null ? "" : total.toFixed(2),
+    split_portion: porcionDelReparto(f.split_type, num(f.split_my_value), num(f.split_divisor)),
+    // Solo si la persona cambió la necesidad de ESE registro (`exportNeedCode`).
+    need: f.need_override ? (NECESIDAD_DEL_ARCHIVO[f.need_override] ?? "unclassified") : "",
+    kind: clase,
+    transfer_id: ajuste === "transfer" ? (f.transfer_pair_id ?? "") : "",
+  };
+}
+
+// ─── El detalle de un registro (`id=…&detalle=1`) ──────────────────────────────────────────────────────────────
+
+/**
+ * Lo que el detalle de la app (`TransactionDetailSheet`) enseña y la fila no trae. Cada parte se lee aparte: si a la nube
+ * le falta una columna de 2.4 o un permiso, esa parte sale `null` y el resto llega.
+ */
+export interface DetalleRegistro {
+  /** «HH:mm:ss» en tu zona; `null` sin fecha o a medianoche exacta (un registro de solo fecha). */
+  hora: string | null;
+  /** Origen y destino de una transferencia. Una pareja que no está o no se distingue: solo el lado propio. */
+  transferencia: { origen: string | null; destino: string | null } | null;
+  /** «Tipo de cambio»: el importe en tu divisa y la tasa, o que no hay tasa de ese día. */
+  conversion: { importe: number; divisa: string; tasa: number } | { sin_tasa: true; divisa: string } | null;
+  /** «Pagaste · Tu parte · Te deben», en la divisa del registro (`GroupExpenseBreakdownLogic`). */
+  reparto: { pagaste: number | null; tu_parte: number; te_deben: number | null } | null;
+  /** «Monto total» de un reparto sin las patas a la vista. */
+  monto_total: number | null;
+  cuotas: { cuotas: number; estado: EstadoCompra } | null;
+  pago_planificado: string | null;
+  metas: string[];
+}
+
+type FilaDelDetalle = TxRow & {
+  exchange_rate?: number | string | null;
+  split_total_amount?: number | string | null;
+  installment_count?: number | null;
+  installment_annual_rate?: number | string | null;
+  installment_first_due_date?: string | null;
+  meta_ref?: string | null;
+};
+
+const NUEVAS = "installment_count,installment_annual_rate,installment_first_due_date,meta_ref";
+
+async function filaDelDetalle(ctx: ToolContext, id: string): Promise<FilaDelDetalle | null> {
+  const leer = async (select: string) =>
+    (await ctx.reader.one<FilaDelDetalle>("tx_items", [["select", select], NOT_DELETED, ["sync_id", `eq.${id}`]], 1))[0] ?? null;
+  for (const extra of [`,exchange_rate,split_total_amount,${NUEVAS}`, ",exchange_rate,split_total_amount", ""]) {
+    try {
+      return await leer(`${COLUMNS.tx}${extra}`);
+    } catch (e) {
+      if (extra === "") throw e;
+    }
+  }
+  return null;
+}
+
+/** Una marca de línea de tu parte (`GroupSplitLinesBridgeLogic.isDerivedMarker`): `{"v":1,"of":"<id>"}` sin `k` ni `l`. */
+export function esLineaDeTuParte(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const o = JSON.parse(raw) as { v?: unknown; of?: unknown; k?: unknown; l?: unknown };
+    if (typeof o.v !== "number" || o.v < 1 || typeof o.of !== "string" || o.l !== undefined) return false;
+    return o.v > 1 || o.k === undefined;
+  } catch {
+    return false;
+  }
+}
+
+/** Una pata de un gasto de grupo: su importe y si vive en una cuenta de sistema. */
+export interface Pata {
+  importe: number;
+  sistema: boolean;
+  linea: boolean;
+}
+
+/** `GroupExpenseBreakdownLogic.breakdown`, sin cambios de regla. `null` si las patas no explican nada sin inventar. */
+export function repartoDe(patas: readonly Pata[]): DetalleRegistro["reparto"] {
+  const real = patas.filter((p) => !p.sistema && !p.linea);
+  const prestamos = patas.filter((p) => p.sistema && p.importe > 0);
+  const costo = patas.filter((p) => p.sistema && p.importe <= 0 && !p.linea);
+  const lineas = patas.filter((p) => p.linea && p.sistema).reduce((s, p) => s + p.importe, 0);
+  const r2 = (v: number) => round2(v);
+  if (real[0]) {
+    const debe = prestamos.reduce((s, p) => s + p.importe, 0) + lineas;
+    return { pagaste: r2(Math.abs(real[0].importe)), tu_parte: r2(Math.abs(real[0].importe + debe)), te_deben: debe > 0 ? r2(debe) : null };
+  }
+  if (costo[0]) return { pagaste: null, tu_parte: r2(Math.abs(costo[0].importe + lineas)), te_deben: null };
+  return null;
+}
+
+/** «Tipo de cambio» (`TransactionDetailSheetLogic.conversionDisplay`). `null` si el registro ya está en tu divisa. */
+export function conversionDe(tx: FilaDelDetalle, rates: RateBook): DetalleRegistro["conversion"] {
+  const moneda = normalizeCode(tx.currency_code ?? "USD");
+  const destino = normalizeCode(tx.preferred_currency_code ?? "PEN");
+  if (!moneda || !destino || moneda === destino) return null;
+  if (!storedConversionMissing(tx)) {
+    return { importe: round2(num(tx.amount_in_preferred_currency) ?? 0), divisa: destino, tasa: Math.abs(num(tx.exchange_rate) ?? 0) };
+  }
+  // Sin la conversión escrita, solo vale la tasa EXACTA del día del registro: otra cualquiera no es «la de ese día».
+  const nativo = num(tx.amount) ?? 0;
+  const dia = (tx.date ? utcDateKey(tx.date) : null) ?? tx.local_day;
+  const out = dia ? convertOn(Math.abs(nativo), moneda, destino, dia, rates) : null;
+  if (!out || out.quality !== "exact" || out.value === 0 || !Number.isFinite(out.value)) return { sin_tasa: true, divisa: destino };
+  const valor = nativo < 0 ? -out.value : out.value;
+  return { importe: round2(valor), divisa: destino, tasa: Math.abs(out.value / nativo) };
+}
+
+async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { hoy: string; tz: string }): Promise<DetalleRegistro | null> {
+  const tx = await filaDelDetalle(ctx, id);
+  if (!tx) return null;
+  const { tz } = cal;
+  const cuenta = (ref: string | null | undefined) => (ref ? (lookup.accounts.get(ref)?.name ?? null) : null);
+  const callar = <T>(p: Promise<T>, si: T): Promise<T> => p.catch(() => si);
+
+  // La hora: medianoche exacta es la de un registro de solo fecha (`DatePicker` de solo fecha), no una hora.
+  const reloj = horaEn(tx.date, tz);
+  const hora = reloj && reloj !== "00:00:00" ? reloj : null;
+
+  const pareja = tx.transfer_pair_id
+    ? callar(
+        ctx.reader
+          .one<{ sync_id: string; account_ref: string | null }>("tx_items", [["select", "sync_id,account_ref"], NOT_DELETED, ["transfer_pair_id", `eq.${tx.transfer_pair_id}`]], 5)
+          .then((rows) => rows.filter((r) => r.sync_id !== tx.sync_id)),
+        [],
+      )
+    : Promise.resolve([]);
+  const patas = tx.split_expense_id
+    ? callar(
+        ctx.reader
+          .one<Pick<TxRow, "sync_id" | "amount" | "account_ref" | "balance_adjustment_type" | "split_lines_raw">>(
+            "tx_items",
+            [["select", "sync_id,amount,account_ref,balance_adjustment_type,split_lines_raw"], NOT_DELETED, ["split_expense_id", `eq.${tx.split_expense_id}`]],
+            50,
+          )
+          .then((r) => r as typeof r | null),
+        null,
+      )
+    : Promise.resolve(null);
+  const pago = tx.scheduled_payment_ref
+    ? callar(
+        ctx.reader
+          .one<{ name: string | null }>("scheduled_payments", [["select", "name"], NOT_DELETED, ["sync_id", `eq.${tx.scheduled_payment_ref}`]], 1)
+          .then((r) => r[0]?.name?.trim() || null),
+        null,
+      )
+    : Promise.resolve(null);
+  const metas = callar(
+    ctx.reader
+      .one<{ sync_id: string; name: string | null; account_ids_raw: string | null; is_archived: boolean | null }>(
+        "savings_goals",
+        [["select", "sync_id,name,account_ids_raw,is_archived"], NOT_DELETED],
+        200,
+      )
+      .then((rows) => {
+        const uso = metaDeUso(tx.meta_ref);
+        const deUso = uso ? rows.filter((m) => m.sync_id.toLowerCase() === uso.toLowerCase()) : [];
+        const elegidas = deUso.length > 0 ? deUso : rows.filter((m) => m.is_archived !== true && !!tx.account_ref && cuentasDe(m.account_ids_raw).includes(tx.account_ref.toLowerCase()));
+        return elegidas.map((m) => m.name?.trim() ?? "").filter(Boolean);
+      }),
+    [] as string[],
+  );
+  const dia = (tx.date ? utcDateKey(tx.date) : null) ?? tx.local_day ?? cal.hoy;
+  const tasas = storedConversionMissing(tx) ? callar(loadRates(ctx, addDays(dia, -2), addDays(dia, 2)), buildRateBook([])) : Promise.resolve(buildRateBook([]));
+
+  const [otras, legs, nombreDelPago, deMetas, rates] = await Promise.all([pareja, patas, pago, metas, tasas]);
+
+  let transferencia: DetalleRegistro["transferencia"] = null;
+  if (tx.transfer_pair_id || tx.balance_adjustment_type === "transfer") {
+    const otra = otras.length === 1 ? cuenta(otras[0]!.account_ref) : null;
+    const propia = cuenta(tx.account_ref);
+    transferencia = (num(tx.amount) ?? 0) < 0 ? { origen: propia, destino: otra } : { origen: otra, destino: propia };
+  }
+
+  let reparto: DetalleRegistro["reparto"] = null;
+  if (legs && legs.length > 0) {
+    reparto = repartoDe(
+      legs
+        // La recarga de una línea (una transferencia) y lo cobrado de una venta no son patas del gasto.
+        .filter((l) => !l.balance_adjustment_type && !isCollectedLeg(l.split_lines_raw))
+        .map((l) => ({
+          importe: num(l.amount) ?? 0,
+          sistema: (l.account_ref ? lookup.accounts.get(l.account_ref)?.is_system_account : false) === true,
+          linea: esLineaDeTuParte(l.split_lines_raw),
+        })),
+    );
+  }
+  const total = num(tx.split_total_amount);
+
+  const t = terminos(num(tx.amount), tx.installment_count ?? null, num(tx.installment_annual_rate), tx.installment_first_due_date ? dayInZone(tx.installment_first_due_date, tz) : null);
+
+  return {
+    hora,
+    transferencia,
+    conversion: conversionDe(tx, rates),
+    reparto,
+    monto_total: reparto === null && total !== null ? round2(total) : null,
+    cuotas: t ? { cuotas: t.cuotas, estado: estadoDeCompra(t, cal.hoy) } : null,
+    pago_planificado: nombreDelPago,
+    metas: deMetas,
   };
 }
