@@ -1,28 +1,32 @@
 /**
  * El Panel, como la pestaña Panel de la app (lote 4 de «Yala web como la app»): «Tu saldo hoy» en grande sobre el fondo,
- * con el «?» que explica la cifra y las entradas y salidas del mes; «Tus finanzas» con las cuentas (cápsulas de cristal en
- * el celular, tarjetas en escritorio); «Últimos registros» con la fila de la app; y, como en la app, Distribución y
+ * con el «?» que abre el desglose de la cifra (`Cuentas.tsx`), «Tu dinero hoy» y las entradas y salidas del mes; «Tus
+ * finanzas» con las cuentas (cápsulas de cristal en el celular, tarjetas en escritorio), que abren su detalle encima; «Últimos registros» con la fila de la app; y, como en la app, Distribución y
  * Planificación (decisión «panel-widgets» de la maqueta aprobada).
  *
  * Las cifras vienen calculadas por el núcleo compartido: aquí solo se pintan. Distribución son las primeras de la misma lista
  * que Estadísticas (`distribucion`, con «Sin categoría»); Planificación, lo que muestran Pagos planificados y
  * Presupuestos (`/api/pagos`, `/api/presupuestos`). Si una de esas llamadas falla, su bloque no sale: el Panel no se cae.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { ChevronRight, CircleHelp } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronRight, CircleHelp, CircleSlash2 } from "lucide-react";
 import { locale, texts } from "../i18n";
+import { tCuentas } from "../i18n/areas/cuentas";
+import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
 import { getJson, type Pagos, type Panel as PanelData, type Presupuesto, type Presupuestos } from "./api";
+import { alNavegar, urlCuenta } from "./CuentaDetalle";
 import { money, named } from "./format";
 import { CirculoTrozo, colorTrozo, nombreTrozo } from "./estadisticas/Distribucion";
 import type { DistribucionPanel } from "./estadisticas/tipos";
 import { FilaRegistro } from "./FilaRegistro";
 import { Monto } from "./Monto";
+import { nav } from "./navegacion";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
 const t = texts();
 
 /** A dónde llevan los títulos de sección del Panel. */
-export type DestinoPanel = "registros" | "estadisticas" | "presupuestos" | "pagos";
+export type DestinoPanel = "registros" | "cuentas" | "estadisticas" | "presupuestos" | "pagos";
 
 function Skeleton() {
   return (
@@ -80,8 +84,50 @@ function colorPresupuesto(p: Presupuesto): string {
   return "var(--fill)";
 }
 
+/**
+ * Una cuenta: abre su detalle encima del Panel. Con líneas en otra divisa, el total en la principal y, debajo, lo de cada una.
+ * Una que no suma en «Tu saldo hoy» lleva su marca.
+ */
+function TarjetaCuenta({ c, divisa, fuera }: { c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total"> & { lineas?: GrupoDeCuentas["lineas"] }; divisa: string; fuera: boolean }) {
+  // El ícono de la cuenta en las listas de la app (`displayIconName`) y su color, oscurecido en la tarjeta para que el texto
+  // blanco se lea con cualquier color guardado.
+  const Icono = iconoLucide(c.icono, "building.columns.fill");
+  const url = urlCuenta(c.id);
+  const { url: aqui, texto } = nav().paso();
+  return (
+    <div className="cta-li" role="listitem">
+      <a className="cuenta" href={url} style={{ ["--c" as string]: colorSeguro(c.color, COLOR_POR_DEFECTO) }} onClick={alNavegar(url, () => nav().ir(url, { debajo: aqui, texto }))}>
+        <span className="cuenta-n">
+          <span className="cuenta-ic" aria-hidden="true">
+            <Icono size={16} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+          </span>
+          <b>{named(c.nombre)}</b>
+          {fuera ? (
+            <span className="cta-no" title={tCuentas.excluida}>
+              <CircleSlash2 size={15} aria-hidden={true} focusable={false} />
+              <span className="solo-lectores">{tCuentas.excluida}</span>
+            </span>
+          ) : null}
+        </span>
+        <span>
+          {c.total !== null ? (
+            <span className="amt cuenta-amt">
+              ≈ <Monto importe={c.total} divisa={divisa} />
+            </span>
+          ) : (
+            <Monto importe={c.saldo} divisa={c.divisa} className="amt cuenta-amt" />
+          )}
+          {c.lineas && c.lineas.length > 0 ? <span className="cta-divisas amt-s">{[c, ...c.lineas].map((l) => money(l.saldo, l.divisa)).join(" · ")}</span> : null}
+        </span>
+      </a>
+    </div>
+  );
+}
+
 export function Panel({
   data,
+  cuentas: agrupadas,
+  cuentasFallo,
   error,
   retry,
   onGo,
@@ -89,14 +135,15 @@ export function Panel({
 }: {
   /** `distribucion`: `null` si esa cuenta falló; el resto del Panel sale igual. */
   data: (PanelData & { distribucion?: DistribucionPanel | null }) | null;
+  /** Las cuentas agrupadas y «Tu dinero hoy». Si fallan, salen las de `data`, sin agrupar. */
+  cuentas: Cuentas | null;
+  cuentasFallo: boolean;
   error: boolean;
   retry: () => void;
   onGo: (s: DestinoPanel) => void;
   /** «+ Nuevo registro» del celular: va debajo del saldo, como en la app. */
   accion?: ReactNode;
 }) {
-  const [ayuda, setAyuda] = useState(false);
-  const ayudaId = useId();
   const pagos = useOpcional<Pagos>("/api/pagos");
   const presupuestos = useOpcional<Presupuestos>("/api/presupuestos");
 
@@ -113,11 +160,10 @@ export function Panel({
   if (!data) return <Skeleton />;
 
   const { total, cuentas } = data.cuentas;
-  const visibles = cuentas.filter((c) => !c.archivada);
+  const visibles = (agrupadas?.cuentas ?? cuentas.map((c) => ({ ...c, divisa: c.divisa ?? "", total: null, fuera: c.excluida_de_estadisticas ? ("excluida" as const) : null }))).filter((c) => !c.archivada);
   const mes = data.mes;
   const top = data.distribucion;
   const max = Math.max(1, ...(top ?? []).map((x) => Math.abs(x.importe)));
-  const aproximado = total.aproximado || mes.aproximado;
   const activos = (presupuestos?.presupuestos ?? [])
     .filter((p) => p.activo && p.porcentaje !== null)
     .sort((a, b) => (b.porcentaje ?? 0) - (a.porcentaje ?? 0))
@@ -125,20 +171,12 @@ export function Panel({
 
   return (
     <div className="panel">
-      <section className="saldo" aria-labelledby={`${ayudaId}-t`}>
+      <section className="saldo" aria-labelledby="saldo-hoy">
         <div className="saldo-l">
-          <span className="cap" id={`${ayudaId}-t`}>
+          <span className="cap" id="saldo-hoy">
             {t.app.saldoHoy}
           </span>
-          <button
-            type="button"
-            className="ayuda"
-            aria-expanded={ayuda}
-            aria-controls={ayudaId}
-            aria-label={t.app.porQueMonto}
-            title={t.app.porQueMonto}
-            onClick={() => setAyuda((v) => !v)}
-          >
+          <button type="button" className="ayuda" aria-haspopup="dialog" aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => nav().abrir({ tipo: "saldo" })}>
             <CircleHelp aria-hidden={true} focusable={false} />
           </button>
         </div>
@@ -146,11 +184,14 @@ export function Panel({
           {total.aproximado ? "≈ " : ""}
           <Monto importe={total.importe} divisa={total.divisa} tam="hero" />
         </span>
-        {ayuda ? (
-          <div className="ayuda-t" id={ayudaId} role="note">
-            <p>{t.app.saldoExplica}</p>
-            {aproximado ? <p>{t.app.aproximado}</p> : null}
-          </div>
+        {agrupadas?.dinero ? (
+          <p className="cta-dinero">
+            {tCuentas.dineroHoy}{" "}
+            <b className="amt">
+              {agrupadas.dinero.aproximado ? "≈ " : ""}
+              {money(agrupadas.dinero.importe, agrupadas.divisa)}
+            </b>
+          </p>
         ) : null}
         <div className="inout">
           <span>
@@ -164,26 +205,14 @@ export function Panel({
       {accion}
 
       <section className="finanzas" aria-label={t.app.tusFinanzas}>
-        <Seccion titulo={t.app.tusFinanzas} />
-        {visibles.length > 0 ? (
+        <Seccion titulo={t.app.tusFinanzas} href="/cuentas" onGo={() => onGo("cuentas")} />
+        {!agrupadas && !cuentasFallo ? (
+          <div className="skel" style={{ width: "60%", height: 30 }} aria-busy="true" />
+        ) : visibles.length > 0 ? (
           <div className="cuentas" role="list">
-            {visibles.map((c) => {
-              // El ícono de la cuenta en las listas de la app (`displayIconName`) y su color, oscurecido en la tarjeta
-              // para que el texto blanco se lea con cualquier color guardado.
-              const Icono = iconoLucide(c.icono, "building.columns.fill");
-              const color = colorSeguro(c.color, COLOR_POR_DEFECTO);
-              return (
-                <div className="cuenta" role="listitem" key={c.id} style={{ ["--c" as string]: color }}>
-                  <span className="cuenta-n">
-                    <span className="cuenta-ic" aria-hidden="true">
-                      <Icono size={16} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-                    </span>
-                    <b>{c.nombre}</b>
-                  </span>
-                  <Monto importe={c.saldo} divisa={c.divisa} className="amt cuenta-amt" />
-                </div>
-              );
-            })}
+            {visibles.map((c) => (
+              <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} />
+            ))}
           </div>
         ) : (
           <p className="note-y">{t.app.sinCuentas}</p>
