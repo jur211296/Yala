@@ -155,7 +155,19 @@ struct CategoriesPieSkeleton: View {
 /// mientras carga si la última carga terminó con cuentas o registros (`PanelSkeletonMemory`): el esqueleto redactado del
 /// Panel vacío enseñaba el bloque rosado de «Crea tu primera cuenta» a quien ya usa Yala a diario (Jürgen, 28-nov-2026).
 /// No lleva ningún dato: solo bloques grises.
+///
+/// Si la carga pasa de 10 s, Yala IA aparece dentro de la tarjeta grande y dice «Traigo tus datos de iCloud; puede tardar
+/// un poco.» (punto 23 de la mascota, card YAL-452). Antes, nada. Con la mascota apagada en «Vacíos, errores y carga»,
+/// el esqueleto de siempre.
 struct PanelDataShapeSkeleton: View {
+    @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.yalaTheme) private var theme
+    @State private var cargaLenta = false
+
+    private var diceCargaLenta: Bool {
+        cargaLenta && appPreferences.muestraMascota(en: .vaciosErroresCarga)
+    }
+
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
@@ -187,6 +199,11 @@ struct PanelDataShapeSkeleton: View {
                         .frame(width: 60, height: 120)
                 }
                 TrendWidgetSkeleton()
+                    .overlay(alignment: .bottom) {
+                        if diceCargaLenta {
+                            cargaLentaAviso
+                        }
+                    }
                 LatestRecordsSkeleton()
             }
             .padding(.horizontal, DS.Spacing.lg)
@@ -194,9 +211,28 @@ struct PanelDataShapeSkeleton: View {
             .shimmer()
         }
         .scrollDisabled(true)
-        // Un solo elemento «Cargando…» para VoiceOver, en vez de bloques sin nombre.
+        // Un solo elemento para VoiceOver, en vez de bloques sin nombre: «Cargando…», o la frase de Yala IA.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.Common.loading)
+        .accessibilityLabel(diceCargaLenta ? MascotaVaciosText.cargaLenta : L10n.Common.loading)
+        .task {
+            do { try await Task.sleep(for: MascotaVaciosReglas.esperaCargaLenta) } catch { return }
+            cargaLenta = true
+        }
+    }
+
+    /// La Gota sincronizando y la frase, centradas en el bloque de la gráfica del esqueleto.
+    private var cargaLentaAviso: some View {
+        VStack(spacing: DS.Spacing.md) {
+            MascotaGota(estado: .sincronizando, lado: MascotaLado.mediano, paleta: MascotaPaleta(tema: theme), animada: true)
+            Text(MascotaVaciosText.cargaLenta)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, DS.Spacing.xl)
+        .padding(.bottom, DS.Card.padding + DS.Spacing.xl)
+        .accessibilityIdentifier("panel_skeleton_slow_load")
+        .transition(.opacity)
     }
 }
 

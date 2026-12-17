@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-14-mascota-construir-vacios-errores-ajustes"
+  ],
+  "codeGlobs": [
+    "Yala/Utils/L10n+MascotaVacios.swift",
+    "Yala/App/Views/Settings/YalaIAMascota/**",
+    "Yala/App/Views/Shared/YalaEmptyState.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaVacios/MascotaVaciosTests + ui:YalaUITests/MascotaVacios/MascotaVaciosCapturasUITests | 2026-12-15 (pieza 6, card YAL-452): la Gota sale en el sitio del icono de todo vacío (cara «Ayuda») y de los errores de carga (cara «Uy», por icono de aviso o pedida en Registros), gobernada por «Vacíos, errores y carga»; la tarjeta de Saldo del Panel sin ningún registro dice «Aquí verás cómo va tu saldo…» con «Registrar un gasto», que abre el formulario; el esqueleto del Panel dice a los 10 s «Traigo tus datos de iCloud…» con la Gota; Ajustes › Personalización › Yala IA con la maestra (apagada desactiva los sitios), el nombre que no se edita y los tres sitios; las 11 claves en los 16 idiomas; en el simulador antes (interruptor apagado = pantalla de siempre) y después, claro y oscuro.",
+  "lastVerified": "2026-12-15"
+}

@@ -51,6 +51,33 @@ struct TrendsCarouselWidget: View {
         viewModel.processedTrendPoints.isEmpty
     }
 
+    /// Sin datos que pintar. Con Yala IA encendida, la tarjeta de Saldo sin ningún registro dice qué verás y lleva al
+    /// formulario (punto 15 de la mascota, card YAL-452); con el primer registro, se va. Si no, el vacío de siempre (la
+    /// Gota sale igual en el sitio del icono, por `YalaEmptyState`).
+    @ViewBuilder
+    private var trendEmptyState: some View {
+        if MascotaVaciosReglas.invitaAlPrimerGasto(
+            esSaldo: viewModel.trendType == .balance,
+            sinRegistros: viewModel.transactions.isEmpty,
+            mascotaVisible: appPreferences.muestraMascota(en: .vaciosErroresCarga)
+        ) {
+            YalaEmptyState(
+                icon: "chart.line.uptrend.xyaxis",
+                title: MascotaVaciosText.vacioSaldo,
+                actionTitle: MascotaVaciosText.registrarGasto,
+                action: { RouterEntryGate.shared.submit(.presentNewTransaction) },
+                actionAccessibilityIdentifier: "trend_empty_register_expense",
+                style: .widget
+            )
+        } else {
+            YalaEmptyState(
+                icon: "chart.line.uptrend.xyaxis",
+                title: L10n.Empty.noData,
+                style: .widget
+            )
+        }
+    }
+
     /// «Ver proyectado» encendido (preferencia compartida con Tendencias) y con algo que enseñar.
     private var isShowingProjection: Bool {
         size != .small && appPreferences.showsProjectedFlow && viewModel.trendProjection != nil
@@ -115,12 +142,8 @@ struct TrendsCarouselWidget: View {
             )
 
             if hasNoTrendData {
-                YalaEmptyState(
-                    icon: "chart.line.uptrend.xyaxis",
-                    title: L10n.Empty.noData,
-                    style: .widget
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                trendEmptyState
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 AmountText(
                     value: trendTotalForCurrentMetric,
@@ -371,12 +394,8 @@ struct TrendsCarouselWidget: View {
     @ViewBuilder
     private func trendPage(chartHeight: CGFloat) -> some View {
         if hasNoTrendData {
-            YalaEmptyState(
-                icon: "chart.line.uptrend.xyaxis",
-                title: L10n.Empty.noData,
-                style: .widget
-            )
-            .frame(maxWidth: .infinity)
+            trendEmptyState
+                .frame(maxWidth: .infinity)
         } else {
             TrendChartView(
                 trendPoints: displayedTrendPoints,
