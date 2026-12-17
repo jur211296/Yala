@@ -29,6 +29,7 @@ export type Sec =
   | "cuotas"
   | "metas"
   | "estadisticas"
+  | "reportes"
   | "grupos"
   | "personas"
   | "configurar"
@@ -45,6 +46,7 @@ export const SECTIONS: readonly Sec[] = [
   "cuotas",
   "metas",
   "estadisticas",
+  "reportes",
   "grupos",
   "personas",
   "configurar",
@@ -52,7 +54,7 @@ export const SECTIONS: readonly Sec[] = [
 ];
 
 /** Lo que vive en la nube completa: una cuenta «solo Grupos» no tiene nada que ver ahí. */
-export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas"];
+export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas", "reportes"];
 
 /** Las direcciones que abren Planificación. */
 const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas", "metas"];
@@ -72,6 +74,8 @@ const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   cuotas: ["pestana"],
   // `linea`: la divisa que se mira de una tarjeta con varias, por el identificador de su cuenta.
   cuentas: ["periodo", "linea"],
+  // La Comparativa: el período, con qué se compara (`anio`) y los niveles en su orden.
+  reportes: ["periodo", "contra", "niveles"],
 };
 
 export interface Direccion {
