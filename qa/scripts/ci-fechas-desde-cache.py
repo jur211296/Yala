@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fechas de los ficheros para que el build de CI recompile solo lo que cambió desde la caché.
 
-    python3 qa/scripts/ci-fechas-desde-cache.py [--raiz DIR] [--clave CLAVE] [EXTRA ...]
+    python3 qa/scripts/ci-fechas-desde-cache.py [--raiz DIR] [--clave CLAVE] [--registro FICHERO] [EXTRA ...]
 
 **Por qué existe (2026-11-25, encargo «UI nocturna y CI»).** El job `build` de `qa.yml` restaura el
 DerivedData del último build de 2.3 y, aun así, el `Build for testing` de un PR con código tardaba
@@ -26,6 +26,16 @@ guarde ya lleva las fechas que leerá el siguiente. Si hay clave pero no termina
 commit no se puede bajar, TODO recibe la fecha de ahora: el build es completo, como antes de este
 script, y correcto.
 
+**El registro (2026-12-16, lote L25).** Con la fecha fija a secas, lo que cambió en el push que guardó la
+caché se compiló con la fecha de ESE día y en el run siguiente volvía a 1980. El compilador de Swift
+compara la fecha por igualdad, no por «más nuevo»: lo daba por tocado y volvía a emitir el módulo de la
+app y el de las pruebas. Medido en el runner: ~11 min de build sin un solo fichero cambiado (6 s en la Max
+con las fechas intactas). Con `--registro` (vive dentro de `.ddp`, así que viaja con la caché) se guarda la
+fecha y el blob de cada fichero del build; en el run siguiente, mismo blob ⇒ la MISMA fecha con la que se
+compiló, y blob distinto o fichero nuevo ⇒ ahora, siempre más nueva que todas las del registro. Es más
+estricto que comparar commits: no hay fecha reusada sin contenido idéntico. Sin registro legible (una caché
+de antes), vale la regla de arriba.
+
 EXTRA: ficheros sin seguimiento que el job crea antes del build (`Secrets.xcconfig`, que sale
 siempre igual de su plantilla): reciben la fecha fija.
 
@@ -34,6 +44,7 @@ stdout cuántos ficheros recibieron cada fecha. Banco: `ci-fechas-desde-cache-te
 """
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -66,23 +77,55 @@ def cambiados(sha: str):
     return {os.fsdecode(r) for r in sal.split(b"\0") if r}
 
 
+def leer_registro(ruta: str):
+    """{ruta: [blob, fecha]} del build de la caché, o None si no hay uno que se pueda usar."""
+    if not ruta or not os.path.isfile(ruta):
+        return None
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)["ficheros"]
+        return {r: (str(b), int(t)) for r, (b, t) in datos.items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print(f"ci-fechas-desde-cache: registro ilegible ({e}); comparo con el commit de la caché.")
+        return None
+
+
+def blobs():
+    """{ruta: blob} de lo seguido por git; None en lo que el árbol de trabajo tiene distinto del índice."""
+    sal = {}
+    for linea in git("ls-files", "-s", "-z").stdout.split(b"\0"):
+        if linea:
+            meta, ruta = linea.split(b"\t", 1)
+            sal[os.fsdecode(ruta)] = meta.split()[1].decode()
+    for ruta in git("diff", "--name-only", "--no-renames", "-z").stdout.split(b"\0"):
+        if ruta:
+            sal[os.fsdecode(ruta)] = None
+    return sal
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--raiz", default=".")
     ap.add_argument("--clave", default="")
+    ap.add_argument("--registro", default="")
     ap.add_argument("extra", nargs="*")
     a = ap.parse_args()
     os.chdir(a.raiz)
     try:
-        sal = git("ls-files", "-z").stdout
+        blob = blobs()
     except (OSError, subprocess.CalledProcessError) as e:
         print(f"ci-fechas-desde-cache: git ls-files falló: {e}", file=sys.stderr)
         return 1
-    rutas = [os.fsdecode(r) for r in sal.split(b"\0") if r]
+    rutas = list(blob)
     ahora = int(time.time())
 
     sha = sha_de_clave(a.clave)
-    if not a.clave:
+    # Sin clave no se restauró nada: un registro que hubiera ahí no es el de este DerivedData.
+    previo = leer_registro(a.registro) if a.clave else None
+    if previo is not None:
+        ahora = max([ahora, *(t + 1 for _, t in previo.values())])
+        nuevos = set()
+    elif not a.clave:
         nuevos = set()  # sin caché: nada que comparar, todo fijo (build completo igual)
         print("ci-fechas-desde-cache: sin caché restaurada; todo con la fecha fija.")
     elif not sha:
@@ -91,16 +134,34 @@ def main() -> int:
     else:
         nuevos = cambiados(sha)
 
-    n_fija = n_ahora = 0
+    n_fija = n_ahora = n_previa = 0
+    registro = {}
     for r in rutas + list(a.extra):
         if not os.path.lexists(r) or (r in a.extra and not os.path.isfile(r)):
             continue
-        t = ahora if (nuevos is None or (r in nuevos and r not in a.extra)) else FIJA
+        if previo is not None and r not in a.extra:
+            b, fecha = previo.get(r, (None, 0))
+            t = fecha if b is not None and b == blob[r] else ahora
+        else:
+            t = ahora if (nuevos is None or (r in nuevos and r not in a.extra)) else FIJA
         os.utime(r, (t, t), follow_symlinks=False)
+        if blob.get(r):
+            registro[r] = [blob[r], t]
         if t == FIJA:
             n_fija += 1
-        else:
+        elif t == ahora:
             n_ahora += 1
+        else:
+            n_previa += 1
+    if a.registro:
+        # Antes del build y dentro de `.ddp`: si el build sale bien, la caché se guarda con él.
+        os.makedirs(os.path.dirname(a.registro) or ".", exist_ok=True)
+        with open(a.registro, "w", encoding="utf-8") as f:
+            json.dump({"ficheros": registro}, f)
+    if previo is not None:
+        print(f"ci-fechas-desde-cache: registro de la caché · {n_ahora} con la fecha de ahora · "
+              f"{n_previa + n_fija} con la de su build.")
+        return 0
     base = f"caché de {sha[:12]}" if sha and nuevos is not None else ("sin caché" if not a.clave else "sin base")
     print(f"ci-fechas-desde-cache: {base} · {n_ahora} con la fecha de ahora · {n_fija} con la fija (1980).")
     return 0

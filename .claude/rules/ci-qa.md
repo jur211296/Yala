@@ -48,11 +48,16 @@ Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR
   (`qa/scripts/ci-fechas-desde-cache.py`) da una fecha fija vieja a lo que no cambió desde el commit de la
   caché y la de ahora a lo que sí, y la caché de compilación de Xcode va apagada (con ella encendida, una
   línea cambiada recompilaba casi todo). **Nunca des a un fichero cambiado una fecha más vieja que la del
-  build anterior**: el build compara «más nuevo que» y lo da por al día; medido, el binario salió con el
-  código de antes y el build en verde. Por eso no valen fechas derivadas del contenido. Límite: un PR que
-  cambia declaraciones del módulo de la app recompila `YalaTests` entero igual (medido, 518 s como un build
-  completo); el recorte es para los cambios internos (~1 min frente a ~4-8). Lo que queda, en la card
-  «el build recompila todas las pruebas unitarias».
+  build anterior**, ni reuses una fecha sin el mismo contenido: medido el 25-nov, el binario salió con el código de
+  antes y el build en verde.
+  **Desde el 2026-12-16 (lote L25)** el registro `.ddp/fechas-fuentes.json` guarda fecha y blob de cada fuente, y lo que no
+  cambió conserva **la fecha con la que se compiló**: volver a 1980 lo que cambió en el push anterior re-emitía los dos
+  módulos (~11 min de build sin tocar Swift). La caché se pide primero por el commit base: con un fichero de menos, el
+  compilador apaga lo incremental y recompila el target.
+  **El módulo de `YalaTests` sale vacío en el CI** (`ci-swift-frontend.sh --espejo`, en `Build for testing`): emitirlo
+  costaba 6 min por tocar una prueba y nadie lo importa. Todo cambio ahí se prueba con un DerivedData vacío. Si algún día un target importa `YalaTests`, quítalo.
+  Un PR que añade un tipo, una extensión o un fichero a la app recompila `YalaTests` entero igual (37 min, sin mejora); uno que añade un miembro
+  a un tipo, solo las pruebas que lo usan. Mediciones y lo que no sirvió: `docs/ci/compilacion-de-las-pruebas.md`.
   **Nada escribe en `.ddp` mientras se restaura**: el simulador en segundo plano valida con su propio
   DerivedData (`SIM_DERIVED`). Con `.ddp`, su `-showdestinations` resolvía paquetes en
   `.ddp/SourcePackages` a la vez que `tar` extraía ahí, y la caché salía «no encontrada» (run 44924790889).
