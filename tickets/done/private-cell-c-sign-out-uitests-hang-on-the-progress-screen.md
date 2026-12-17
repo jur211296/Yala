@@ -1,6 +1,6 @@
 ---
 id: private-cell-c-sign-out-uitests-hang-on-the-progress-screen
-status: backlog
+status: done
 priority: medium
 area: "session-sign-out, qa"
 owner: frank
@@ -66,3 +66,27 @@ Rojos:
    bucle (p. ej. un `sleep` corto entre lecturas, o esperar primero a que desaparezca `signout_progress_screen`).
 2. Si no sale, añadir rastro (`CloudSyncBreadcrumb`) a cada paso entre `signOutStarted` y `finalizeSessionExit` y
    bisecar con eso.
+
+## Resuelto el 2026-12-16 (YAL-488)
+
+**Era del producto, no de la prueba.** Antes de empezar su espera de 45 s, el cierre cuenta los cambios sin subir leyendo
+el historial. Averiguaba el nombre de cada atributo describiendo su keypath (`String(describing:)`, que busca el símbolo
+en el binario: ~1 ms) una vez por atributo y por cambio. Ese tramo no tiene techo y la pantalla solo dice «Quitando tus
+datos…». Sin ancla de export —el simulador, o un teléfono cuyo espejo nunca terminó uno— se lee el historial entero.
+
+Medido en la Max (iPhone 17 Pro, iOS 27.2, Debug), **sin XCUITest**, desde `CloudSignOut started` hasta
+`PrivateSignOutExportGate: vueltas=`:
+
+| Historial del almacén | Antes | Con el arreglo |
+|---|---|---|
+| recién instalado | 45,8 s | — |
+| 60.000 cambios | 115,2 s | 46,0 s |
+
+- El almacén de pruebas (`YalaModel-UITest`) no se borra entre arranques: `-uitest-reset` quita las filas y deja el
+  historial, que crece ~500 cambios por arranque. Por eso caía al final de una tanda larga y no en un simulador nuevo.
+  Que la Mini tuviera ese historial el 8 y el 16-dic es **inferido**: su simulador se borró antes de poder mirarlo.
+- La hipótesis del 16-dic (las consultas del bucle ahogan la espera) explica solo una parte: con la app frenada igual, la
+  espera da 40 vueltas sin XCUITest, 26 con la espera nueva y 15 con el bucle. La espera de las tres pruebas vive ahora en
+  `XCUIApplication.waitForPrivateSignOutNotice`.
+- El arreglo: `PersonalExportPendingCounter.attributeLabel` recuerda cada nombre. 9.000 cambios: de ~12 s a 27 ms.
+- Las dos pruebas pasan 3 de 3 con 61.000 cambios de historial y salen de la cuarentena.
