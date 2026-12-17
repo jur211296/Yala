@@ -18,6 +18,8 @@ import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { catalogos } from "./lecturas/catalogos";
 import { comparativa } from "./lecturas/comparativa";
 import { cuotas } from "./lecturas/cuotas";
+import { cambio } from "./lecturas/cambio";
+import { divisas, serieDivisas } from "./lecturas/divisas";
 import { metas } from "./lecturas/metas";
 import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
 import { plan } from "./lecturas/plan";
@@ -93,6 +95,9 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
   ["/api/reportes/comparativa", completa((l) => comparativa(l.lector, l.q))],
   ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
+  ["/api/divisas", completa((l) => divisas(l.lector))],
+  ["/api/divisas/serie", completa((l) => serieDivisas(l.lector, l.q))],
+  ["/api/divisas/cambio", completa((l) => cambio(l.lector))],
   // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
   ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],
 ]);

@@ -1,0 +1,217 @@
+/* Tus divisas y el tipo de cambio (lote 23): la fila y la hoja de tasas de Ajustes, la tarjeta «Tipo de cambio» del
+   Panel y la de ganancia o pérdida con su hoja. Las filas reusan `aj-*` de Ajustes; las tarjetas, `cd` y `pt-t`. */
+
+/* ── Ajustes ── */
+button.aj-fila.dv-abrir {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+button.aj-fila.dv-abrir:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.dv-chev {
+  width: 18px;
+  height: 18px;
+  color: var(--ink2);
+  flex: 0 0 auto;
+}
+
+/* ── Hojas ── */
+.dv-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dv-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dv-cab h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.dv-buscar {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cristal-borde);
+  background: var(--cristal);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.dv-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dv-grupo .aj-h {
+  margin-top: 0;
+}
+.dv-lista {
+  list-style: none;
+  padding: 0;
+}
+.dv-fila .aj-v {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.dv-cod {
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.dv-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.dv-pie p {
+  margin: 0;
+}
+.dv-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dv-total b {
+  font-size: 24px;
+}
+.dv-intro {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+/* ── Panel › Tipo de cambio ── */
+.dv-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.dv-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.dv-pills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dv-p {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.dv-p.dv-a {
+  background: var(--acc);
+}
+.dv-p.dv-b {
+  background: var(--in);
+}
+.dv-plot {
+  width: 100%;
+  min-height: 150px;
+}
+.dv-plot svg {
+  display: block;
+}
+.dv-linea {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dv-linea.dv-a {
+  stroke: var(--acc);
+}
+.dv-linea.dv-b {
+  stroke: var(--in);
+}
+.dv-punto {
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.dv-punto.dv-a {
+  fill: var(--acc);
+}
+.dv-punto.dv-b {
+  fill: var(--in);
+}
+.dv-x {
+  fill: var(--ink2);
+  font-size: 11px;
+}
+.dv-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+
+/* ── Panel › Ganancia o pérdida ── */
+.dv-cambio {
+  padding: 0;
+}
+.dv-cambio-b {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dv-cambio-b:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+.dv-cambio-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dv-cambio-t b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.dv-cifra {
+  font-size: 22px;
+  font-weight: 600;
+}
+.dv-frase {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
