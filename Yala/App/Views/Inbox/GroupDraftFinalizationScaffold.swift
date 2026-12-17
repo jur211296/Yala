@@ -44,6 +44,9 @@ struct GroupDraftFinalizationScaffold<Selector: View>: View {
     /// Selector interactivo de la pieza que falta (un `SelectionChip`).
     @ViewBuilder let selector: () -> Selector
 
+    /// La mascota «Yala IA» en el (i) del banner (pieza 11, card YAL-457).
+    @Environment(AppPreferences.self) private var appPreferences
+
     // MARK: - Scaled metrics
 
     @ScaledMetric(relativeTo: .largeTitle) private var baseAmountSize: CGFloat = 64 // A11Y-DT: @ScaledMetric
@@ -133,9 +136,16 @@ struct GroupDraftFinalizationScaffold<Selector: View>: View {
 
     private var banner: some View {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
-            Image(systemName: "info.circle.fill")
-                .font(DS.Typography.body)
-                .foregroundStyle(.thAccentText)
+            // El (i) lleva a Yala IA dentro, como todos los (i) de la app (pieza 11 de la mascota, card YAL-457); con la
+            // mascota apagada, el de siempre.
+            if appPreferences.muestraMascota(en: .ayuda) {
+                MascotaInfoCirculo()
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: "info.circle.fill")
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.thAccentText)
+            }
             Text(bannerMessage)
                 .font(DS.Typography.body)
                 .foregroundStyle(.primary)

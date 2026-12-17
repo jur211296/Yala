@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-14-mascota-construir-chat"
+  ],
+  "codeGlobs": [
+    "Yala/Utils/L10n+MascotaChat.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaChat/MascotaChatTests | 2026-12-14 (pieza 2 de la mascota, card YAL-448): en el chat de Yala IA cada mensaje suyo lleva el avatar de la Gota a la izquierda (saluda una vez al abrir, piensa mientras responde, quieta en lo demás); las tres opciones del saludo son píldoras grises con el color en el icono; las opciones de una rama y las tarjetas de borrador se alinean con la burbuja; si el servicio falla, cara de «Uy» en vez del triángulo; al dictar, Yala IA pone la oreja junto a «Escuchando…». Con la mascota apagada, como antes; con texto de accesibilidad la burbuja baja a su línea. unit:YalaTests/MascotaChat/MascotaChatTests. device-qa: capturas de Yala Dev en el simulador en el ticket de la pieza 2.",
+  "lastVerified": "2026-12-15"
+}
