@@ -27,6 +27,7 @@ import {
 import { UPCOMING_DAYS } from "../../../shared-core/src/webCore";
 import { distribucionDelMes } from "./lecturas/estadisticas";
 import { proximoCobro } from "./lecturas/pagos";
+import { listaDePresupuestos } from "./lecturas/presupuestos";
 import { chargeKey, paidCharges, type LinkedTx } from "./paid";
 import type { Env } from "./env";
 import type { Fetcher } from "./egress";
@@ -152,9 +153,13 @@ export async function pagos(ctx: ToolContext) {
   };
 }
 
-/** Presupuestos (lote 2b): todos, activos e inactivos, en su período actual, con `estado_presupuestos` tal cual. */
+/**
+ * Presupuestos (lote 2b): todos, activos e inactivos, en su período actual, con `estado_presupuestos` tal cual. Lote 9 de la
+ * auditoría del 16-dic-2026: además `hoy` en la zona guardada, favoritos y regla del límite, en el orden de la app
+ * (`lecturas/presupuestos.ts`).
+ */
 export async function presupuestos(ctx: ToolContext) {
-  return core("estado_presupuestos").run(ctx, { solo_activos: false });
+  return listaDePresupuestos(ctx);
 }
 
 export async function categorias(ctx: ToolContext) {

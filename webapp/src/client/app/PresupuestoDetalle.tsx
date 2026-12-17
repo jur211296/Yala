@@ -1,0 +1,476 @@
+/**
+ * El detalle de un presupuesto (lote 9 de la auditoría del 16-dic-2026), en una hoja encima de Presupuestos, como
+ * `BudgetDetailView` y `BudgetChartsView` de la app: lo que queda en grande, «Gastado S/ X de S/ Y», la barra y su estado,
+ * el porcentaje y los días, el cupo del día, el gasto acumulado del período, el historial de 6 períodos, el desglose por
+ * subcategoría con sus registros y qué cuenta en el presupuesto. Los períodos anteriores se eligen con ‹ ›, como en la app.
+ *
+ * Se abre en `/presupuestos/<id>`: Atrás la cierra. El período no va en la dirección. Las reglas, en
+ * `worker/lecturas/presupuestos.ts`. En lectura: crear y cambiar sigue en el iPhone.
+ */
+import "./presupuestos.css";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { locale, texts } from "../i18n";
+import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
+import type { DetalleDePresupuesto, PeriodoDelHistorial } from "../../worker/lecturas/presupuestos";
+import { getJson } from "./api";
+import { simboloPorNombre, useCategorias } from "./categorias";
+import { money, named } from "./format";
+import { Hoja } from "./Hoja";
+import { Monto } from "./Monto";
+import { colorBarra } from "./pantallas";
+import { NoCargo, ultimoPedido } from "./Shell";
+
+const t = texts();
+
+/** Hasta dónde llega ‹ ›: los mismos topes que `DESPLAZAMIENTO_MIN` / `MAX` del servidor (una prueba lo vigila). Se copian
+ * para no meter el núcleo en el código del navegador, que solo importa tipos del worker. */
+export const DESPLAZAMIENTO_MIN = -60;
+export const DESPLAZAMIENTO_MAX = 12;
+
+type Respuesta = { presupuesto: DetalleDePresupuesto | null; incompleto: boolean; avisos: string[] };
+
+const utc = (dia: string) => {
+  const [y, m, d] = dia.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d));
+};
+const fmt = (dia: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: "UTC" }).format(utc(dia));
+
+function pct(v: number): string {
+  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(v)} %`;
+}
+
+/**
+ * «Cerrado», «Último día», «Aún no empieza» o «15 días», con el `hoy` que manda el servidor en la zona guardada de la
+ * persona: nunca con el reloj del navegador (`BudgetPeriodInterval.summaryDaysRemaining` en la app).
+ */
+export function etiquetaDias(periodo: { desde: string; hasta: string }, hoy: string, dias: number): string {
+  if (periodo.hasta < hoy) return t.pre.cerrado;
+  if (periodo.desde > hoy) return tb.aunNoEmpieza;
+  if (periodo.hasta === hoy) return t.pre.ultimoDia;
+  return t.pre.dias(dias);
+}
+
+/** El nombre del período: «Este mes», «Mes pasado»… cerca de hoy; si no, «octubre de 2026», «13 – 19 oct» o «2026». */
+export function nombreDelPeriodo(tipo: DetalleDePresupuesto["tipo_periodo"], periodo: { desde: string; hasta: string }, n: number, hoy: string): string {
+  const cerca: Record<string, [string, string, string]> = {
+    semanal: [tb.semanaPasada, tb.estaSemana, tb.proximaSemana],
+    mensual: [tb.mesPasado, tb.esteMes, tb.proximoMes],
+    anual: [tb.anioPasado, tb.esteAnio, tb.proximoAnio],
+  };
+  if (tipo !== "unico" && n >= -1 && n <= 1) return cerca[tipo]![n + 1]!;
+  if (tipo === "mensual") return fmt(periodo.desde, { month: "long", year: "numeric" });
+  if (tipo === "anual") return periodo.desde.slice(0, 4);
+  return rango(periodo, hoy);
+}
+
+function rango(periodo: { desde: string; hasta: string }, hoy: string): string {
+  const otroAnio = periodo.desde.slice(0, 4) !== hoy.slice(0, 4) || periodo.hasta.slice(0, 4) !== hoy.slice(0, 4);
+  const o: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", ...(otroAnio ? { year: "numeric" } : {}) };
+  return `${fmt(periodo.desde, o)} – ${fmt(periodo.hasta, o)}`;
+}
+
+/** La línea del cupo del día, como `L10n.DailyAllowance.guide`. */
+function textoDelCupo(c: NonNullable<DetalleDePresupuesto["cupo"]>, divisa: string): string {
+  const m = (v: number) => money(v, divisa);
+  const conHoy = c.gastado_hoy > 0;
+  const frases = [
+    c.dias <= 1
+      ? conHoy
+        ? tb.cupoUltimoDiaDesdeHoy(m(c.al_empezar_el_dia))
+        : tb.cupoUltimoDia(m(c.al_empezar_el_dia))
+      : conHoy
+        ? tb.cupoPlanDesdeHoy(t.pre.dias(c.dias), m(c.al_empezar_el_dia), m(c.por_dia))
+        : tb.cupoPlan(t.pre.dias(c.dias), m(c.al_empezar_el_dia), m(c.por_dia)),
+  ];
+  if (conHoy) frases.push(c.por_encima > 0 ? tb.hoyLlevasEncima(m(c.gastado_hoy), m(c.por_encima)) : tb.hoyLlevas(m(c.gastado_hoy)));
+  return frases.join(" ");
+}
+
+const NECESIDADES: Record<string, string> = { esencial: tb.esencial, prioritaria: tb.prioritaria, opcional: tb.opcional, sin_clasificacion: tb.sinClasificacion };
+
+// ─── Las gráficas ─────────────────────────────────────────────────────────────────────────────────────────────
+
+const ANCHO = 600;
+const ALTO = 200;
+
+/** El gasto acumulado día a día, con el límite en discontinua (`dailySpendingChartContent`). */
+function LineaAcumulada({ d, tono }: { d: DetalleDePresupuesto; tono: string }) {
+  const total = Math.max(1, Math.round((utc(d.periodo.hasta).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000) + 1);
+  const max = Math.max(d.limite, ...d.acumulado.map((p) => p.importe), 1) * 1.08;
+  const x = (dia: string) => ((utc(dia).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000 / Math.max(1, total - 1)) * ANCHO;
+  const y = (v: number) => ALTO - (v / max) * ALTO;
+  const puntos = d.acumulado.map((p) => `${x(p.dia).toFixed(1)},${y(p.importe).toFixed(1)}`);
+  const linea = puntos.length > 0 ? `M${puntos.join(" L")}` : "";
+  const ultimo = d.acumulado[d.acumulado.length - 1];
+  const color = colorBarra(d, tono);
+  return (
+    <figure className="bdet-fig">
+      <div className="bdet-plot">
+        <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          {ultimo ? <path className="bdet-area" d={`${linea} L${x(ultimo.dia).toFixed(1)},${ALTO} L0,${ALTO} Z`} style={{ fill: color }} /> : null}
+          {d.limite > 0 ? <line className="bdet-lim" x1={0} x2={ANCHO} y1={y(d.limite)} y2={y(d.limite)} /> : null}
+          <path className="bdet-linea" d={linea} style={{ stroke: color }} />
+        </svg>
+        {d.limite > 0 ? (
+          <span className="bdet-lim-t" style={{ top: `${(y(d.limite) / ALTO) * 100}%` }} aria-hidden="true">
+            {tb.limiteA11y(money(d.limite, d.divisa))}
+          </span>
+        ) : null}
+      </div>
+      <p className="bdet-ejes" aria-hidden="true">
+        <span>{fmt(d.periodo.desde, { day: "numeric", month: "short" })}</span>
+        <span>{fmt(d.periodo.hasta, { day: "numeric", month: "short" })}</span>
+      </p>
+      <table className="solo-lectores">
+        <caption>{tb.gastoDelPeriodo}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{tb.dia}</th>
+            <th scope="col">{tb.acumulado}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {d.acumulado
+            .filter((p, i, a) => i === a.length - 1 || p.importe !== a[i + 1]!.importe)
+            .map((p) => (
+              <tr key={p.dia}>
+                <th scope="row">{fmt(p.dia, { day: "numeric", month: "long", year: "numeric" })}</th>
+                <td>{money(p.importe, d.divisa)}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
+/** Color de la barra de un período, con el estado del núcleo: rosa al pasarse, naranja en riesgo (`historyBarColor`). */
+function colorHistorial(h: PeriodoDelHistorial): string {
+  if (h.limite <= 0) return "var(--fill)";
+  const p = (h.gastado / h.limite) * 100;
+  return p >= 100 ? "var(--owe)" : p >= 75 ? "var(--risk-fill)" : "var(--fill)";
+}
+
+/** «1.5K», «12K», «850»: la cifra corta de cada barra (`BudgetChartsView.shortK`). */
+export function corta(v: number): string {
+  const a = Math.abs(v);
+  if (a < 1000) return String(Math.round(a));
+  const k = a / 1000;
+  if (k >= 10) return `${Math.round(k)}K`;
+  return `${k.toFixed(1).replace(/\.0$/, "")}K`;
+}
+
+function Historial({ d, onElegir }: { d: DetalleDePresupuesto; onElegir: (n: number) => void }) {
+  const max = Math.max(d.limite, ...d.historial.map((h) => h.gastado), 1) * 1.1;
+  const nombre = (h: PeriodoDelHistorial) => nombreDelPeriodo(d.tipo_periodo, h, h.desplazamiento, d.hoy);
+  const corto = (h: PeriodoDelHistorial) =>
+    d.tipo_periodo === "mensual" ? fmt(h.desde, { month: "short" }) : d.tipo_periodo === "anual" ? h.desde.slice(0, 4) : fmt(h.desde, { day: "numeric", month: "short" });
+  return (
+    <figure className="bdet-fig">
+      <div className="bdet-barras" aria-hidden="true">
+        {d.limite > 0 ? <i className="bdet-barras-lim" style={{ bottom: `${(d.limite / max) * 100}%` }} /> : null}
+        {d.historial.map((h) => {
+          const alto = Math.max(1, (h.gastado / max) * 100);
+          return (
+            <button
+              key={h.desplazamiento}
+              type="button"
+              tabIndex={-1}
+              className={`bdet-barra${h.desplazamiento === d.desplazamiento ? " sel" : ""}`}
+              onClick={() => onElegir(h.desplazamiento)}
+            >
+              <i style={{ height: `${alto}%`, background: colorHistorial(h) }} />
+              <span className="bdet-barra-v" style={{ bottom: `${alto}%` }}>
+                {corta(h.gastado)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="bdet-barras-t" aria-hidden="true">
+        {d.historial.map((h) => (
+          <span key={h.desplazamiento} className={h.desplazamiento === d.desplazamiento ? "sel" : ""}>
+            {corto(h)}
+          </span>
+        ))}
+      </div>
+      <table className="solo-lectores">
+        <caption>{tb.historial}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{tb.periodoCol}</th>
+            <th scope="col">{tb.gastado}</th>
+            <th scope="col">{tb.limite}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {d.historial.map((h) => (
+            <tr key={h.desplazamiento}>
+              <th scope="row">{nombre(h)}</th>
+              <td>{money(h.gastado, d.divisa)}</td>
+              <td>{money(h.limite, d.divisa)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
+// ─── La hoja ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+function Fila({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div className="det-row">
+      <span>{k}</span>
+      <span>{v}</span>
+    </div>
+  );
+}
+
+export function PresupuestoDetalle({ id, onClose }: { id: string; onClose: () => void }) {
+  const [n, setN] = useState(0);
+  const [data, setData] = useState<Respuesta | null>(null);
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [sub, setSub] = useState<string | null | undefined>(undefined);
+  const [pedir] = useState(ultimoPedido);
+  const cats = useCategorias();
+
+  useEffect(() => {
+    setError(false);
+    return pedir(
+      getJson<Respuesta>(`/api/presupuestos/detalle?id=${encodeURIComponent(id)}&desplazamiento=${n}`),
+      (r) => {
+        setData(r);
+        setSub(undefined);
+      },
+      () => setError(true),
+    );
+  }, [id, n, intento, pedir]);
+
+  const d = data?.presupuesto ?? null;
+  // Mientras llega el período nuevo se queda el anterior, atenuado: así el selector no salta.
+  const cargando = !!d && d.desplazamiento !== n && d.movible;
+  const titulo = d ? named(d.nombre) : tb.detalles;
+  const cerrar = (
+    <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+      <X aria-hidden={true} focusable={false} />
+    </button>
+  );
+
+  return (
+    <Hoja className="det-sheet bdet" etiqueta={titulo} onClose={onClose}>
+      <div className="det-h">
+        <h2>
+          {d ? named(d.nombre) : "\u00a0"}
+          {d?.favorito ? <Star className="bdet-fav" aria-label={tb.favorito} role="img" focusable={false} /> : null}
+        </h2>
+        {cerrar}
+      </div>
+      {error && !data ? <NoCargo onRetry={() => setIntento((x) => x + 1)} /> : null}
+      {!data && !error ? (
+        <div aria-busy="true">
+          <div className="skel" style={{ width: "40%", height: 30, margin: "18px auto" }} />
+          <div className="skel" />
+          <div className="skel" />
+        </div>
+      ) : null}
+      {data && !d ? <p className="empty">{tb.noEncontrado}</p> : null}
+      {d ? <Cuerpo d={d} n={n} setN={setN} cargando={cargando} error={error} reintentar={() => setIntento((x) => x + 1)} sub={sub} setSub={setSub} cats={cats} incompleto={data!.incompleto} /> : null}
+    </Hoja>
+  );
+}
+
+function Cuerpo({
+  d,
+  n,
+  setN,
+  cargando,
+  error,
+  reintentar,
+  sub,
+  setSub,
+  cats,
+  incompleto,
+}: {
+  d: DetalleDePresupuesto;
+  n: number;
+  setN: (n: number) => void;
+  cargando: boolean;
+  error: boolean;
+  reintentar: () => void;
+  sub: string | null | undefined;
+  setSub: (s: string | null | undefined) => void;
+  cats: ReturnType<typeof useCategorias>;
+  incompleto: boolean;
+}) {
+  const sim = simboloPorNombre(cats, d.nombre, { sf: "chart.pie.fill", color: "var(--fill)" });
+  const over = d.restante < 0;
+  const ancho = d.porcentaje === null ? 0 : Math.min(100, Math.max(0, d.porcentaje));
+  const estado = d.estado === "excedido" ? t.pre.tePasasteEstado : d.estado === "en_riesgo" ? t.pre.enElLimite : null;
+  const periodo = nombreDelPeriodo(d.tipo_periodo, d.periodo, d.desplazamiento, d.hoy);
+  const registros = sub === undefined ? d.registros : d.registros.filter((r) => r.subcategoria_id === sub);
+  const maxSub = Math.max(1, ...d.desglose.map((g) => g.importe));
+  const regla = d.regla ? (d.regla.tipo === "segun_ingresos" ? `${tb.reglaIngresos} · ${pct(d.regla.porcentaje ?? 0)}` : tb.reglaGasto) : null;
+  const necesidades = d.cuenta.naturalezas.map((x) => NECESIDADES[x] ?? x).join(", ");
+
+  return (
+    <div className={`bdet-cuerpo${cargando ? " cargando" : ""}`} aria-busy={cargando || undefined}>
+      {d.movible ? (
+        <div className="bdet-sel" role="group" aria-label={tb.periodo}>
+          <button className="ib" type="button" onClick={() => setN(n - 1)} disabled={n <= DESPLAZAMIENTO_MIN} aria-label={tb.periodoAnterior}>
+            <ChevronLeft aria-hidden={true} focusable={false} />
+          </button>
+          <p className="bdet-sel-t" aria-live="polite">
+            {periodo}
+            <small>{rango(d.periodo, d.hoy)}</small>
+          </p>
+          <button className="ib" type="button" onClick={() => setN(n + 1)} disabled={n >= DESPLAZAMIENTO_MAX} aria-label={tb.periodoSiguiente}>
+            <ChevronRight aria-hidden={true} focusable={false} />
+          </button>
+        </div>
+      ) : (
+        <p className="bdet-sel-t solo">{rango(d.periodo, d.hoy)}</p>
+      )}
+      {error ? <NoCargo onRetry={reintentar} /> : null}
+
+      <section className="bdet-res" aria-label={periodo}>
+        <span className="circ bdet-circ" style={{ background: sim.color }} aria-hidden="true">
+          <sim.Icono size={26} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+        </span>
+        {d.limite > 0 ? (
+          <div className={`bdet-queda${over ? " over" : ""}`}>
+            <span>{over ? t.pre.tePasastePor : t.pre.teQuedan}</span>
+            <Monto importe={Math.abs(d.restante)} divisa={d.divisa} className="amt det-amt" />
+          </div>
+        ) : (
+          <Monto importe={d.gastado} divisa={d.divisa} className="amt det-amt" />
+        )}
+        <p className="bdet-gastado">
+          {d.aproximado ? "≈ " : ""}
+          {d.limite > 0 ? tb.gastadoDe(money(d.gastado, d.divisa), money(d.limite, d.divisa)) : money(d.gastado, d.divisa)}
+        </p>
+        {d.limite > 0 ? (
+          <div
+            className="bar"
+            role="meter"
+            aria-label={named(d.nombre)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(d.porcentaje ?? 0)}
+            aria-valuetext={t.pre.gastado(pct(d.porcentaje ?? 0))}
+          >
+            <i style={{ width: `${ancho}%`, background: colorBarra(d, sim.color) }} />
+          </div>
+        ) : null}
+        {estado ? <span className={`bud-st st-${d.estado}`}>{estado}</span> : null}
+        <p className="bdet-pd">
+          {d.limite > 0 ? <span className={over ? "over" : ""}>{t.pre.gastado(pct(d.porcentaje ?? 0))}</span> : <span />}
+          <span>{d.activo ? etiquetaDias(d.periodo, d.hoy, d.dias_restantes) : t.pre.estados.inactivo}</span>
+        </p>
+        {d.cupo ? <p className="bdet-cupo">{textoDelCupo(d.cupo, d.divisa)}</p> : null}
+        {regla ? (
+          <p className="bdet-regla">
+            <b>{regla}</b> {tb.reglaNota}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="bdet-sec" aria-label={tb.gastoDelPeriodo}>
+        <h3>{tb.gastoDelPeriodo}</h3>
+        <p className="fade small">{tb.gastoDelPeriodoAyuda}</p>
+        <div className="bdet-card">{d.acumulado.some((p) => p.importe > 0) ? <LineaAcumulada d={d} tono={sim.color} /> : <p className="empty">{tb.sinDatos}</p>}</div>
+      </section>
+
+      {d.historial.length > 0 ? (
+        <section className="bdet-sec" aria-label={tb.historial}>
+          <h3>{tb.historial}</h3>
+          <div className="bdet-card">
+            <Historial d={d} onElegir={setN} />
+          </div>
+        </section>
+      ) : null}
+
+      <section className="bdet-sec" aria-label={tb.porSubcategoria}>
+        <h3>{tb.porSubcategoria}</h3>
+        {d.desglose.length === 0 ? (
+          <p className="fade small">{tb.sinRegistros}</p>
+        ) : (
+          <>
+            <p className="fade small">{tb.filtrarAyuda}</p>
+            <div className="bdet-subs">
+              {d.desglose.map((g) => {
+                const s = simboloPorNombre(cats, g.nombre ?? "", { sf: g.icono ?? "tag.fill", color: g.color ?? "var(--fill)" });
+                const elegida = sub !== undefined && sub === g.id;
+                return (
+                  <button key={g.id ?? "-"} type="button" className={`bdet-sub${elegida ? " sel" : ""}`} aria-pressed={elegida} onClick={() => setSub(elegida ? undefined : g.id)}>
+                    <span className="circ" style={{ background: s.color }} aria-hidden="true">
+                      <s.Icono size={16} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+                    </span>
+                    <span className="bdet-sub-t">
+                      <b>{g.nombre ?? tb.sinSubcategoria}</b>
+                      {g.categoria ? <small>{g.categoria}</small> : null}
+                      <i className="bdet-sub-bar" style={{ width: `${(g.importe / maxSub) * 100}%`, background: s.color }} aria-hidden="true" />
+                    </span>
+                    <span className="amt">{money(g.importe, d.divisa)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="bdet-sec" aria-label={tb.registros}>
+        <h3>
+          {tb.registros}
+          {sub !== undefined ? (
+            <button type="button" className="btn-s" onClick={() => setSub(undefined)}>
+              {tb.verTodos}
+            </button>
+          ) : null}
+        </h3>
+        {registros.length === 0 ? (
+          <p className="fade small">{tb.sinRegistros}</p>
+        ) : (
+          <div className="det-list">
+            {registros.map((r) => (
+              <div className="det-row bdet-reg" key={r.id}>
+                <span>
+                  <b>{r.nota ?? r.subcategoria ?? tb.sinSubcategoria}</b>
+                  <small>{[fmt(r.dia, { day: "numeric", month: "short" }), r.nota ? r.subcategoria : null, r.cuenta ? named(r.cuenta) : null].filter(Boolean).join(" · ")}</small>
+                </span>
+                <span>
+                  <span className="amt">{money(-r.importe, d.divisa)}</span>
+                  {r.divisa_original !== d.divisa || Math.abs(Math.abs(r.original) - r.importe) > 0.005 ? <small className="amt">{money(r.original, r.divisa_original)}</small> : null}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        {sub === undefined && d.registros_de_mas > 0 ? <p className="fade small">{tb.deMas(d.registros_de_mas)}</p> : null}
+      </section>
+
+      <section className="bdet-sec" aria-label={tb.queCuenta}>
+        <h3>{tb.queCuenta}</h3>
+        <div className="det-list">
+          <Fila k={tb.periodo} v={d.cuenta.fechas ? rango(d.cuenta.fechas, d.hoy) : t.pre.periodos[d.tipo_periodo]} />
+          <Fila k={tb.limite} v={regla ?? tb.reglaFija} />
+          <Fila k={tb.cuentas} v={d.cuenta.cuentas.length > 0 ? d.cuenta.cuentas.map(named).join(", ") : tb.todasLasCuentas} />
+          <Fila k={tb.categorias} v={d.cuenta.categorias.length > 0 ? d.cuenta.categorias.join(", ") : tb.todasLasCategorias} />
+          <Fila k={tb.subcategorias} v={d.cuenta.subcategorias.length > 0 ? d.cuenta.subcategorias.join(", ") : tb.todasLasSubcategorias} />
+          {d.cuenta.etiquetas.length > 0 ? <Fila k={tb.etiquetas} v={d.cuenta.etiquetas.join(", ")} /> : null}
+          {necesidades ? <Fila k={tb.necesidades} v={necesidades} /> : null}
+          <Fila k={tb.cuentaGrupos} v={d.cuenta.incluye_compartidos ? tb.si : tb.no} />
+          <Fila k={tb.estado} v={d.activo ? t.pre.estados[d.estado] ?? "" : t.pre.estados.inactivo} />
+        </div>
+      </section>
+
+      {d.aproximado ? <p className="note-y">{t.pre.aproximado}</p> : null}
+      {incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
+      <p className="fade small">{t.pre.nota}</p>
+    </div>
+  );
+}
