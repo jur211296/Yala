@@ -1,0 +1,16 @@
+/* Yala IA en presupuestos, estadísticas, hitos y Yala Pro (pieza 7 de la mascota, card YAL-453). */
+
+"mascotapresupuestos.paraTi.propuesta" = "%2$@に月%1$@を提案します。";
+"mascotapresupuestos.paraTi.propuesta.sinMonto" = "%@について提案があります。";
+"mascotapresupuestos.aviso.pasado" = "%1$@は%2$@超えました。";
+"mascotapresupuestos.aviso.pasado.sinMonto" = "%@は予定を超えました。";
+"mascotapresupuestos.aviso.cerca" = "%1$@は予定の%2$@です。";
+"mascotapresupuestos.aviso.cerca.sinMonto" = "%@は予定に近づいています。";
+"mascotapresupuestos.aviso.pregunta.semana" = "今週は調整しますか？それともこのままにしますか？";
+"mascotapresupuestos.aviso.pregunta.mes" = "今月は調整しますか？それともこのままにしますか？";
+"mascotapresupuestos.aviso.pregunta.anio" = "今年は調整しますか？それともこのままにしますか？";
+"mascotapresupuestos.aviso.ajustar" = "調整する";
+"mascotapresupuestos.aviso.dejar" = "このままにする";
+"mascotapresupuestos.hito.mensaje50" = "AIサマリーで支出のパターンが見つかります。";
+"mascotapresupuestos.hito.mensaje100" = "Yala Proですべての機能を使えます。";
+"mascotapresupuestos.pro.aviso" = "お試し期間が終わる2日前にお知らせします。";

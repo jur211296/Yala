@@ -432,7 +432,7 @@ struct ProPaywallBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            ProPaywallHeader()
+            ProPaywallHeader(cobroDeLaPrueba: selectedOffer?.trialDays != nil ? selectedOffer?.firstChargeDate : nil)
 
             if !offers.isEmpty {
                 ProPlanPicker(offers: offers, selectedID: $selectedID)
@@ -472,11 +472,17 @@ struct ProPaywallBody: View {
 }
 
 /// «Yala Pro · Apunta en segundos, sin límites», con la estrella pequeña y sin halo (L17-2: sin degradado).
+///
+/// Con Yala IA (punto 17 de la mascota, card YAL-453), la Gota en el sitio de la estrella y, si el aviso antes del cobro
+/// se puede agendar, «Te aviso 2 días antes de que termine la prueba.».
 struct ProPaywallHeader: View {
+    /// El primer cobro del plan elegido si trae prueba; `nil` sin prueba.
+    var cobroDeLaPrueba: Date? = nil
+    @State private var puedeAvisar = false
+
     var body: some View {
         HStack(alignment: .center, spacing: DS.Spacing.md) {
-            YalaSpark(size: .large, animated: false, solid: true)
-                .accessibilityHidden(true)
+            MascotaProEstrella()
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(L10n.Subscription.title)
                     .font(DS.Typography.title)
@@ -485,8 +491,10 @@ struct ProPaywallHeader: View {
                 Text(L10n.UXPro.paywallSubtitle)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
+                MascotaProAvisoLinea(cobro: cobroDeLaPrueba, puedeAvisar: puedeAvisar)
             }
         }
+        .midePermisoDeAvisos($puedeAvisar)
         .padding(.top, DS.Spacing.md)
     }
 }
