@@ -1,6 +1,6 @@
 /**
- * La app con sesión (lotes 1 a 3 y 2b): Panel, Bandeja, Registros, Planificación (Presupuestos y Pagos planificados),
- * Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
+ * La app con sesión (lotes 1 a 3 y 2b): Panel, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados
+ * y Cuotas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
  * Una cuenta «solo Grupos» (lote 3, decisión D3) abre en Grupos, no ve «Nuevo registro», y las secciones de la nube
  * completa le explican por qué no tienen nada.
  *
@@ -34,12 +34,14 @@ import { Configurar } from "./Configurar";
 import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
 import { Pagos } from "./Pagos";
+import { Cuotas } from "./Cuotas";
 import { Grupos, SoloGrupos } from "./Grupos";
 import { Presupuestos } from "./Presupuestos";
 import { Busqueda, type Destino } from "./Busqueda";
 import { urlRegistros, type FiltroInicial } from "./Registros";
 import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, pathOf, segmentOf, shortcutLabel, sideOf, tabOf, usePaso, type Sec } from "./navegacion";
 import { tNavegacion } from "../i18n/areas/navegacion";
+import { tCuotas } from "../i18n/areas/cuotas";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -143,6 +145,8 @@ export interface Me {
 
 /** Las secciones con entrada propia (todas menos «Más»), con su ícono. */
 type Nav = Exclude<Sec, "mas">;
+/** El nombre de una sección. El de Cuotas vive en su área. */
+const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : t.app[s]);
 const ICON: Record<Nav, ReactNode> = {
   panel: Icons.panel,
   bandeja: Icons.bandeja,
@@ -151,6 +155,7 @@ const ICON: Record<Nav, ReactNode> = {
   planificacion: Icons.planificacion,
   presupuestos: Icons.presupuestos,
   pagos: Icons.pagos,
+  cuotas: Icons.cuotas,
   grupos: Icons.grupos,
   configurar: Icons.configurar,
 };
@@ -162,6 +167,7 @@ const TILE: Partial<Record<Nav, string>> = {
   estadisticas: "#0a84ff",
   presupuestos: "#d946ef",
   pagos: "#14b8a6",
+  cuotas: "#6366f1",
   configurar: "#8e8e93",
 };
 const HIDE_KEY = "yala-web-ocultar";
@@ -354,18 +360,18 @@ export function Shell({ me }: { me: Me }) {
   // Las secciones a las que lleva la búsqueda: las que esta cuenta puede abrir.
   const destinos: Destino[] = (Object.keys(ICON) as Nav[])
     .filter((k) => !solo || !FULL_CLOUD.includes(k))
-    .map((k) => ({ key: k, label: t.app[k], icon: ICON[k] }));
+    .map((k) => ({ key: k, label: nombreDe(k), icon: ICON[k] }));
 
   const pendingCount = bandeja ? bandeja.pendientes.length + bandeja.enviados.length : 0;
   const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
-  const title = isPlan(vista) ? t.app.planificacion : t.app[vista];
+  const title = isPlan(vista) ? t.app.planificacion : nombreDe(vista);
   const side = sideOf(bandejaEncima ? sec : vista);
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
 
   // El título de la pestaña del navegador, y el aviso a los lectores de pantalla de que la sección cambió.
-  const titulo = t.app[sec];
+  const titulo = nombreDe(sec);
   const [aviso, setAviso] = useState("");
   const tituloAntes = useRef(titulo);
   useEffect(() => {
@@ -413,7 +419,7 @@ export function Shell({ me }: { me: Me }) {
       side === s,
       <>
         {ICON[s]}
-        <span className="sp">{t.app[s]}</span>
+        <span className="sp">{nombreDe(s)}</span>
         {s === "bandeja" ? badge : null}
       </>,
     );
@@ -445,7 +451,7 @@ export function Shell({ me }: { me: Me }) {
         <span className="tic" style={{ background: TILE[s] }}>
           {ICON[s]}
         </span>
-        <b>{t.app[s]}</b>
+        <b>{nombreDe(s)}</b>
         {s === "bandeja" ? badge : null}
       </>,
     );
@@ -540,10 +546,17 @@ export function Shell({ me }: { me: Me }) {
             <>
               <div className="psegs" role="group" aria-label={t.app.planificacion}>
                 {link("presupuestos", "pseg", segment === "presupuestos", <>{Icons.presupuestos}{t.app.presupuestos}</>)}
-                {link("pagos", "pseg", segment === "pagos", <>{Icons.pagos}{t.app.pagos}</>)}
+                {link("pagos", "pseg", segment === "pagos", <>{Icons.pagos}{tCuotas.planificados}</>)}
+                {link("cuotas", "pseg", segment === "cuotas", <>{Icons.cuotas}{tCuotas.chip}</>)}
               </div>
-              {segment === "pagos" ? <Pagos key={refresco} /> : <Presupuestos key={refresco} />}
-              <AvisosDe key={segment} ruta={segment === "pagos" ? "/api/pagos" : "/api/presupuestos"} refresco={refresco} />
+              {segment === "cuotas" ? (
+                <Cuotas dir={dir} refresco={refresco} />
+              ) : (
+                <>
+                  {segment === "pagos" ? <Pagos key={refresco} /> : <Presupuestos key={refresco} />}
+                  <AvisosDe key={segment} ruta={segment === "pagos" ? "/api/pagos" : "/api/presupuestos"} refresco={refresco} />
+                </>
+              )}
             </>
           ) : null}
           {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
@@ -557,6 +570,7 @@ export function Shell({ me }: { me: Me }) {
                 {tile("presupuestos")}
                 {tile("pagos")}
               </div>
+              {tile("cuotas", true)}
               {tile("configurar", true)}
               <div className="tile wide later" aria-disabled="true">
                 <span className="tic">{Icons.ia}</span>

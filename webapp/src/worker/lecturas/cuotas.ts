@@ -1,0 +1,300 @@
+/**
+ * Cuotas de Planificación: las compras con tarjeta, los préstamos del banco y las ventas (lote 5 de la auditoría del
+ * 16-dic-2026). Aquí se lee; los números son de `cuotasCalculo.ts` y `ventasCuotas.ts`.
+ *
+ * Una compra en cuotas es un gasto de una tarjeta con `installment_*`. Un préstamo y una venta son pagos planificados, con
+ * `loan_*` y `sale_*`; lo cobrado de una venta son los registros enlazados a ella.
+ *
+ * Cada parte se lee aparte y la que falla llega en `null`: si a la nube le falta una columna o un permiso, las demás salen.
+ * Solo si fallan las tres se contesta un error.
+ */
+import { COLUMNS, NOT_DELETED, type YalaReader } from "../../../../shared-core/src/data";
+import { resolveLines, lineNode } from "../../../../shared-core/src/logic/accountLines";
+import { addMonths, dayInZone, monthStart, txDay, type Day } from "../../../../shared-core/src/logic/dates";
+import type { Lookup } from "../../../../shared-core/src/logic/lookup";
+import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
+import { num } from "../../../../shared-core/src/logic/types";
+import { firstWeekday, loadLookup, loadPrefs, zoneNotice, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { chargeKey, paidCharges, type LinkedTx } from "../paid";
+import {
+  avanceDePrestamo,
+  calendarioDePrestamo,
+  datosDePrestamo,
+  fechaDeCuota,
+  numeroDeCuota,
+  otrosCargos,
+  pagoAbierto,
+  resumenDeCompras,
+  sumar,
+  tcea,
+  terminos,
+  type CompraLeida,
+  type Compras,
+  type Prestamo,
+} from "./cuotasCalculo";
+import { modoDe, resumenDeVentas, type VentaLeida, type Ventas } from "./ventasCuotas";
+
+export interface Cuotas {
+  hoy: Day;
+  /** `null`: esa parte no se pudo leer. */
+  compras: Compras | null;
+  prestamos: Prestamo[] | null;
+  ventas: Ventas | null;
+  avisos: string[];
+  incompleto: boolean;
+}
+
+type Numero = number | string | null;
+
+interface CompraRow {
+  sync_id: string;
+  date: string | null;
+  local_day: string | null;
+  amount: Numero;
+  note: string | null;
+  category_ref: string | null;
+  subcategory_ref: string | null;
+  account_ref: string | null;
+  installment_count: number | null;
+  installment_annual_rate: Numero;
+  installment_first_due_date: string | null;
+}
+
+interface PrestamoRow extends ScheduleRow {
+  loan_principal: Numero;
+  loan_annual_rate: Numero;
+  loan_installment_count: number | null;
+  loan_first_due_date: string | null;
+}
+
+interface VentaRow {
+  sync_id: string;
+  name: string | null;
+  currency_code: string | null;
+  account_ref: string | null;
+  created_at: string | null;
+  sale_total: Numero;
+  sale_installment_count: number | null;
+  sale_first_due_date: string | null;
+  sale_counts_as: string | null;
+  sale_person_zone_id: string | null;
+}
+
+interface Enlazado extends LinkedTx {
+  amount: Numero;
+}
+
+/** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
+const TARJETA = "Tarjeta de crédito";
+const POR_ID: [string, string] = ["order", "sync_id.asc"];
+
+interface Contexto {
+  reader: YalaReader;
+  lookup: Lookup;
+  hoy: Day;
+  tz: string;
+  primerDia: 1 | 2;
+}
+
+interface Parte<T> {
+  valor: T;
+  cortado: boolean;
+}
+
+const diaDe = (v: string | null, tz: string): Day | null => (v ? dayInZone(v, tz) : null);
+const nombreDe = (filas: Map<string, { name: string | null }>, id: string | null) => (id ? filas.get(id)?.name?.trim() || null : null);
+
+// ─── Compras ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** El pago abierto de cada tarjeta. Una línea en otra divisa usa los días de su principal, que es quien los guarda. */
+async function pagosAbiertos({ reader, lookup, hoy }: Contexto): Promise<(cuenta: string) => Day | null> {
+  // Sin estos días las compras salen igual, contadas por el mes de hoy, como una tarjeta sin día de corte.
+  const { rows } = await reader
+    .all<{ sync_id: string; credit_card_statement_day: number | null; credit_card_payment_day: number | null }>("accounts", [
+      ["select", "sync_id,credit_card_statement_day,credit_card_payment_day"],
+      NOT_DELETED,
+      ["credit_card_statement_day", "not.is.null"],
+      POR_ID,
+    ])
+    .catch(() => ({ rows: [] }));
+  const dias = new Map(rows.map((r) => [r.sync_id.toLowerCase(), r]));
+  const roles = resolveLines([...lookup.accounts.values()].map(lineNode));
+  return (cuenta) => {
+    const id = cuenta.toLowerCase();
+    const rol = roles.get(id);
+    const d = dias.get(rol?.kind === "line" ? rol.principalId : id);
+    return pagoAbierto(d?.credit_card_statement_day ?? null, d?.credit_card_payment_day ?? null, hoy);
+  };
+}
+
+async function leerCompras(c: Contexto): Promise<Parte<Compras>> {
+  const { reader, lookup, tz, hoy } = c;
+  const [{ rows, truncated }, abierto] = await Promise.all([
+    reader.all<CompraRow>("tx_items", [
+      ["select", "sync_id,date,local_day,amount,note,category_ref,subcategory_ref,account_ref,installment_count,installment_annual_rate,installment_first_due_date"],
+      NOT_DELETED,
+      ["installment_count", "not.is.null"],
+      POR_ID,
+    ]),
+    pagosAbiertos(c),
+  ]);
+  const compras = rows.flatMap((r): CompraLeida[] => {
+    const cuenta = r.account_ref ? lookup.accounts.get(r.account_ref) : undefined;
+    const t = terminos(num(r.amount), r.installment_count, num(r.installment_annual_rate), diaDe(r.installment_first_due_date, tz));
+    if (cuenta?.type !== TARJETA || !t) return [];
+    return [{
+      id: r.sync_id,
+      titulo: r.note?.trim() || nombreDe(lookup.subcategories, r.subcategory_ref) || nombreDe(lookup.categories, r.category_ref),
+      tarjetaId: cuenta.sync_id,
+      tarjeta: cuenta.name?.trim() ?? "",
+      divisa: cuenta.currency_code ?? "",
+      fecha: txDay(r, tz) ?? hoy,
+      orden: r.date ?? "",
+      terminos: t,
+      pagoAbierto: abierto(cuenta.sync_id),
+    }];
+  });
+  return { valor: resumenDeCompras(compras, hoy), cortado: truncated };
+}
+
+// ─── Los registros enlazados a un pago ─────────────────────────────────────────────────────────────────────────
+
+/** De cuántos en cuántos se piden: un identificador ocupa 37 letras de la dirección. */
+const IDS_POR_LECTURA = 100;
+
+async function enlazados(reader: YalaReader, pagos: readonly { sync_id: string }[]): Promise<{ rows: Enlazado[]; truncated: boolean }> {
+  const lotes: string[] = [];
+  for (let i = 0; i < pagos.length; i += IDS_POR_LECTURA) lotes.push(pagos.slice(i, i + IDS_POR_LECTURA).map((p) => p.sync_id).join(","));
+  const leidos = await Promise.all(
+    lotes.map((ids) =>
+      reader.all<Enlazado>("tx_items", [["select", "scheduled_payment_ref,date,local_day,amount"], NOT_DELETED, ["scheduled_payment_ref", `in.(${ids})`], POR_ID]),
+    ),
+  );
+  return { rows: leidos.flatMap((l) => l.rows), truncated: leidos.some((l) => l.truncated) };
+}
+
+// ─── Préstamos ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Cuántos meses se miran desde la próxima fecha (`ScheduledPaymentDetailLogic.nextDate`). */
+const MESES_POR_DELANTE = 13;
+
+/** La próxima fecha que toca de verdad: la primera desde la guardada que no se saltó ni se pagó. */
+function proximaFecha(p: PrestamoRow, guardada: Day, pagos: LinkedTx[], { tz, primerDia, hoy }: Contexto): Day {
+  const meses = Array.from({ length: MESES_POR_DELANTE + 1 }, (_, i) => addMonths(monthStart(guardada), i));
+  const pagadas = paidCharges([p], pagos, meses, tz, primerDia);
+  const saltadas = skippedKeys(p);
+  const libre = meses
+    .flatMap((m) => paymentDatesInMonth(p, m, tz, primerDia, hoy))
+    .find((d) => d >= guardada && !saltadas.has(skipKey(d, tz)) && !pagadas.has(chargeKey(p.sync_id, d)));
+  return libre ?? guardada;
+}
+
+function prestamo(p: PrestamoRow, pagos: LinkedTx[], c: Contexto): Prestamo | null {
+  const { tz, lookup } = c;
+  const d = datosDePrestamo(num(p.loan_principal), num(p.loan_annual_rate), p.loan_installment_count, diaDe(p.loan_first_due_date, tz), num(p.amount) ?? 0);
+  const guardada = diaDe(p.next_due_date, tz);
+  const avance = d && guardada ? avanceDePrestamo(d, guardada) : null;
+  if (!d || !guardada || !avance) return null;
+  const calendario = calendarioDePrestamo(d);
+  const termina = fechaDeCuota(d.cuotas, d.primerVencimiento);
+  const fin = diaDe(p.end_date, tz);
+  const terminado = avance.actual === null || (p.is_active === false && fin !== null && guardada > fin);
+  const fecha = terminado ? null : proximaFecha(p, guardada, pagos, c);
+  const cargos = otrosCargos(d);
+  return {
+    ...avance,
+    id: p.sync_id,
+    nombre: p.name?.trim() ?? "",
+    divisa: p.currency_code ?? "",
+    monto: d.monto,
+    cuotas: d.cuotas,
+    tea: d.tea,
+    cuota: d.cuotaPagada,
+    otros_cargos: cargos,
+    tcea: cargos !== 0 ? tcea(d.monto, d.cuotaPagada, d.cuotas) : null,
+    cuenta: nombreDe(lookup.accounts, p.account_ref),
+    estado: terminado ? "terminado" : p.is_active === false ? "pausado" : "activo",
+    proxima: fecha ? { fecha, numero: numeroDeCuota({ primerPago: d.primerVencimiento, cuotas: d.cuotas }, fecha) ?? avance.actual ?? d.cuotas } : null,
+    pagado: sumar(calendario.slice(0, avance.pagadas).map((f) => f.pago)),
+    termina,
+    terminado: terminado ? (diaDe(p.last_paid_date, tz) ?? termina) : null,
+    calendario,
+  };
+}
+
+async function leerPrestamos(c: Contexto): Promise<Parte<Prestamo[]>> {
+  const { rows, truncated } = await c.reader.all<PrestamoRow>("scheduled_payments", [
+    ["select", `${COLUMNS.scheduledCalendar},loan_principal,loan_annual_rate,loan_installment_count,loan_first_due_date`],
+    NOT_DELETED,
+    ["loan_principal", "not.is.null"],
+    POR_ID,
+  ]);
+  // Sin los registros enlazados, la próxima cuota es la que guardó la app.
+  const pagos = await enlazados(c.reader, rows).catch(() => ({ rows: [] as Enlazado[], truncated: false }));
+  const prestamos = rows.map((p) => prestamo(p, pagos.rows, c)).filter((p) => p !== null);
+  // Los que siguen, por su próxima cuota; los terminados, al final, el más reciente primero.
+  prestamos.sort((a, b) => {
+    if (a.proxima && b.proxima) return a.proxima.fecha.localeCompare(b.proxima.fecha) || a.id.localeCompare(b.id);
+    if (!a.proxima && !b.proxima) return (b.terminado ?? "").localeCompare(a.terminado ?? "") || a.id.localeCompare(b.id);
+    return a.proxima ? -1 : 1;
+  });
+  return { valor: prestamos, cortado: truncated || pagos.truncated };
+}
+
+// ─── Ventas ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+async function leerVentas({ reader, lookup, tz, hoy }: Contexto): Promise<Parte<Ventas>> {
+  const { rows, truncated } = await reader.all<VentaRow>("scheduled_payments", [
+    ["select", "sync_id,name,currency_code,account_ref,created_at,sale_total,sale_installment_count,sale_first_due_date,sale_counts_as,sale_person_zone_id"],
+    NOT_DELETED,
+    ["sale_total", "not.is.null"],
+    ["order", "created_at.asc,sync_id.asc"],
+  ]);
+  const cobros = await enlazados(reader, rows);
+  const cobrado = new Map<string, number[]>();
+  for (const r of cobros.rows) {
+    const id = r.scheduled_payment_ref!.toLowerCase();
+    cobrado.set(id, [...(cobrado.get(id) ?? []), Math.max(0, num(r.amount) ?? 0)]);
+  }
+  const ventas = rows.flatMap((r): VentaLeida[] => {
+    const total = num(r.sale_total) ?? 0;
+    const cuotas = r.sale_installment_count ?? 0;
+    const primera = diaDe(r.sale_first_due_date, tz);
+    if (total <= 0 || cuotas <= 0 || !primera) return [];
+    return [{
+      id: r.sync_id,
+      titulo: r.name?.trim() ?? "",
+      divisa: r.currency_code ?? "",
+      total,
+      cuotas,
+      primera,
+      cobrado: sumar(cobrado.get(r.sync_id.toLowerCase()) ?? []),
+      modo: modoDe(r.sale_counts_as),
+      persona: r.sale_person_zone_id,
+      cuenta: nombreDe(lookup.accounts, r.account_ref),
+      vendida: diaDe(r.created_at, tz),
+    }];
+  });
+  return { valor: resumenDeVentas(ventas, hoy), cortado: truncated || cobros.truncated };
+}
+
+// ─── Todo junto ────────────────────────────────────────────────────────────────────────────────────────────────
+
+export async function cuotas(ctx: ToolContext): Promise<Cuotas> {
+  const prefsP = loadPrefs(ctx);
+  prefsP.catch(() => undefined);
+  const [zona, prefs, lookup] = await Promise.all([zoneOf(ctx, {}, prefsP), prefsP, loadLookup(ctx)]);
+  const c: Contexto = { reader: ctx.reader, lookup, hoy: dayInZone(ctx.now, zona.tz), tz: zona.tz, primerDia: firstWeekday(prefs, {}) };
+  const partes = await Promise.allSettled([leerCompras(c), leerPrestamos(c), leerVentas(c)] as const);
+  const [compras, prestamos, ventas] = partes;
+  if (compras.status === "rejected" && prestamos.status === "rejected" && ventas.status === "rejected") throw compras.reason;
+  for (const p of partes) if (p.status === "rejected") console.error(JSON.stringify({ evento: "web_cuotas_parte", error: String(p.reason).slice(0, 120) }));
+  return {
+    hoy: c.hoy,
+    compras: compras.status === "fulfilled" ? compras.value.valor : null,
+    prestamos: prestamos.status === "fulfilled" ? prestamos.value.valor : null,
+    ventas: ventas.status === "fulfilled" ? ventas.value.valor : null,
+    avisos: zoneNotice(zona),
+    incompleto: partes.some((p) => p.status === "fulfilled" && p.value.cortado),
+  };
+}

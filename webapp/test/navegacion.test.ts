@@ -30,6 +30,7 @@ describe("las direcciones de antes siguen funcionando", () => {
     ["/bandeja", "bandeja"],
     ["/presupuestos", "presupuestos"],
     ["/pagos", "pagos"],
+    ["/cuotas", "cuotas"],
     ["/estadisticas", "estadisticas"],
     ["/grupos", "grupos"],
     ["/configurar", "configurar"],
@@ -50,20 +51,21 @@ describe("las direcciones de antes siguen funcionando", () => {
   });
 });
 
-describe("Planificación reúne Presupuestos y Pagos planificados", () => {
-  it("/presupuestos y /planificacion abren Presupuestos; /pagos, Pagos", () => {
+describe("Planificación reúne Presupuestos, Pagos planificados y Cuotas", () => {
+  it("/presupuestos y /planificacion abren Presupuestos; /pagos y /cuotas, el suyo", () => {
     expect(segmentOf("presupuestos")).toBe("presupuestos");
     expect(segmentOf("planificacion")).toBe("presupuestos");
     expect(segmentOf("pagos")).toBe("pagos");
+    expect(segmentOf("cuotas")).toBe("cuotas");
   });
 
-  it("las tres marcan Planificación en la barra lateral", () => {
-    for (const s of ["planificacion", "presupuestos", "pagos"] as Sec[]) expect(sideOf(s)).toBe("planificacion");
+  it("las cuatro marcan Planificación en la barra lateral", () => {
+    for (const s of ["planificacion", "presupuestos", "pagos", "cuotas"] as Sec[]) expect(sideOf(s)).toBe("planificacion");
     expect(sideOf("registros")).toBe("registros");
   });
 
   it("es de la nube completa: una cuenta «solo Grupos» no la ve", () => {
-    for (const s of ["planificacion", "presupuestos", "pagos"] as Sec[]) expect(FULL_CLOUD).toContain(s);
+    for (const s of ["planificacion", "presupuestos", "pagos", "cuotas"] as Sec[]) expect(FULL_CLOUD).toContain(s);
   });
 });
 
@@ -73,7 +75,7 @@ describe("las pestañas del celular, como la app", () => {
     expect(tabOf("registros", false)).toBe("registros");
     expect(tabOf("grupos", false)).toBe("grupos");
     expect(tabOf("bandeja", false)).toBeNull();
-    for (const s of ["planificacion", "presupuestos", "pagos", "estadisticas", "configurar", "mas"] as Sec[]) expect(tabOf(s, false)).toBe("mas");
+    for (const s of ["planificacion", "presupuestos", "pagos", "cuotas", "estadisticas", "configurar", "mas"] as Sec[]) expect(tabOf(s, false)).toBe("mas");
   });
 
   it("una cuenta «solo Grupos» tiene Grupos y Configurar", () => {
@@ -102,7 +104,7 @@ describe("/planificacion la sirve el Worker sin configuración nueva", () => {
 });
 
 describe("cada detalle tiene su dirección", () => {
-  it.each(["/registros/8F1C-a", "/grupos/8F1C-a", "/presupuestos/8F1C-a", "/pagos/8F1C-a"])("%s", (url) => {
+  it.each(["/registros/8F1C-a", "/grupos/8F1C-a", "/presupuestos/8F1C-a", "/pagos/8F1C-a", "/cuotas/8F1C-a"])("%s", (url) => {
     const d = leerDireccion(url, "panel");
     expect(d).toEqual({ sec: url.split("/")[1], id: "8F1C-a", q: {} });
     expect(escribirDireccion(d, "panel")).toBe(url);
@@ -119,6 +121,7 @@ describe("cada detalle tiene su dirección", () => {
     expect(url).not.toMatch(/[ ñ]/);
     expect(leerDireccion(url, "panel")).toEqual({ sec: "registros", id: "m1", q: { periodo: "todo", cuenta: "Niños & casa" } });
     expect(leerDireccion("/grupos/g1?pestana=gastos", "panel").q).toEqual({ pestana: "gastos" });
+    expect(leerDireccion("/cuotas/v1?pestana=ventas&monto=300", "panel")).toEqual({ sec: "cuotas", id: "v1", q: { pestana: "ventas" } });
   });
 
   it("un texto buscado, un importe o lo que no esté en la lista no se escribe ni se lee", () => {

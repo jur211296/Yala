@@ -1,0 +1,211 @@
+/* Cuotas: las filas con su barra, los chips de las ventas y los calendarios. Los colores, los de `styles.css`. */
+
+/* Tres chips no caben a 390 px con sus íconos: se quitan, y en un idioma largo pasan a otra línea. */
+@media (max-width: 480px) {
+  .psegs:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+  }
+  .psegs:has(> :nth-child(3)) .pseg svg {
+    display: none;
+  }
+}
+
+.cuo-seg {
+  max-width: 460px;
+}
+/* Qué lado está puesto se tiene que ver también en oscuro. */
+.cuo-seg button[aria-pressed="true"] {
+  background: var(--fill);
+  color: #fff;
+}
+.cuo-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+.cuo-cifra {
+  display: block;
+}
+.cuo-cifra small {
+  display: block;
+  margin: 2px 0 6px;
+  font: 500 14px/1.35 var(--letra);
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+
+/* El nombre de la tarjeta y lo que suma este mes. */
+.cuo-h {
+  margin: 0 4px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.cuo-h > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cuo-h .monto .m-c,
+.cuo-h .monto .m-d,
+.cuo-prox .monto .m-c,
+.cuo-prox .monto .m-d {
+  font-size: 0.7em;
+}
+
+.cuo-fila {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.cuo-a {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+/* El nombre ocupa hasta dos líneas, como en la app, y el detalle, que dice por qué cuota va, las que necesite. */
+.cuo-fila .fila-t > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+.cuo-fila .fila-t > .cuo-d {
+  white-space: normal;
+}
+.cuo-fila .fila-a {
+  gap: 2px;
+  max-width: 55%;
+}
+.cuo-fila .fila-a b.amt {
+  font-size: 15px;
+  text-align: right;
+}
+.cuo-pie {
+  color: var(--ink2);
+  font-size: 12.5px;
+  text-align: right;
+}
+.cuo-fin {
+  color: var(--ink2);
+  font-weight: 600;
+}
+.cuo-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin: 0;
+}
+.cuo-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+  color: color-mix(in srgb, var(--ink2) 70%, var(--ink));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cuo-chip.va {
+  background: color-mix(in srgb, var(--in) 14%, transparent);
+  color: var(--ink);
+}
+.cuo-chip.tarde {
+  background: color-mix(in srgb, var(--owe) 12%, transparent);
+  color: color-mix(in srgb, var(--owe) 88%, var(--ink));
+}
+
+/* El detalle. */
+.det-top .cuo-bar {
+  height: 8px;
+}
+.cuo-prox {
+  gap: 2px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
+}
+.cuo-prox .monto {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cuo-h3 {
+  margin: 4px 0 -4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.cuo-cal {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  /* Una columna flexible encoge a sus hijos: la lista larga es la que se desplaza, no la que se aplasta. */
+  flex-shrink: 0;
+}
+.cuo-cal li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.cuo-cal li:first-child {
+  border-top: 0;
+}
+.cuo-cal li.toca {
+  background: color-mix(in srgb, var(--fill) 12%, transparent);
+}
+.cuo-c {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cuo-c > b {
+  font-weight: 550;
+}
+.cuo-cal li.toca .cuo-c > b {
+  font-weight: 700;
+}
+.cuo-c > span,
+.cuo-m > small {
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
+  font-size: 12.5px;
+}
+.cuo-m {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 1px;
+  flex: 0 0 auto;
+}
+.cuo-m > .cuo-si {
+  color: color-mix(in srgb, var(--in) 85%, var(--ink));
+}
+.cuo-m > .cuo-no {
+  color: color-mix(in srgb, var(--owe) 88%, var(--ink));
+}
+.cuo-i {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex: 0 0 auto;
+  color: var(--ink2);
+}
+.cuo-i.proxima {
+  color: var(--acc);
+}
+.cuo-todas {
+  align-self: center;
+}
+.hideamt .cuo-m .amt {
+  filter: blur(7px);
+}
