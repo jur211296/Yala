@@ -27,6 +27,7 @@ import { alNavegar, urlCuenta } from "./CuentaDetalle";
 import { money, named, todayKey } from "./format";
 import type { DistribucionPanel } from "./estadisticas/tipos";
 import { FilaRegistro } from "./FilaRegistro";
+import { TarjetaSalud } from "./SaludFinanciera";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { mesEnFrase, periodoInicial, prefs, seccionesDelPanel, type SeccionWeb } from "./preferencias";
@@ -269,6 +270,8 @@ export function Panel({
         )}
       </section>
       ) : null}
+      {/* La nota de salud, debajo de «Tus finanzas» como en la app; se oculta con «health» en Configurar Panel. */}
+      {p?.ocultas.includes("health") ? null : <TarjetaSalud periodo={estado.periodo} variante="panel" />}
 
       {sinDatos ? null : (
         <div className="pt-barra">
