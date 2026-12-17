@@ -210,6 +210,11 @@ export class FakeSupabase {
   readonly readerTables = new Set([
     "accounts", "tx_items", "categories", "subcategories", "tags", "budgets", "scheduled_payments", "user_preferences", "exchange_rates", "inbox_drafts",
   ]);
+  /**
+   * Columnas que el rol de solo lectura NO puede leer, por tabla (un `GRANT SELECT (…)` por columnas, como `web1_01`).
+   * Pedir una en `select` da 42501, como PostgREST. Vacío: todo lo de `readerTables` se lee entero.
+   */
+  readonly deniedColumns = new Map<string, Set<string>>();
   now = () => Math.floor(Date.now() / 1000);
 
   private constructor(
@@ -331,6 +336,18 @@ export class FakeSupabase {
       const s = this.sessionOf(headers.get("Authorization"));
       if (!s) return Response.json({ code: "PGRST301" }, { status: 401 });
       if (s.clientId && !this.readerTables.has(table)) return Response.json({ code: "42501" }, { status: 403 });
+      const prohibidas = s.clientId ? this.deniedColumns.get(table) : undefined;
+      const pedidas = (url.searchParams.get("select") ?? "").split(",");
+      if (prohibidas && pedidas.some((c) => prohibidas.has(c.trim()))) {
+        return Response.json({ code: "42501", message: `permission denied for table ${table}` }, { status: 403 });
+      }
+      if (table === "inbox_draft_joins") {
+        // La vista de `web5_01`: las fuentes de cada pendiente unido, sin el texto crudo del registro de unión.
+        const filas = (this.tables.get("inbox_drafts") ?? [])
+          .filter((r) => r.user_id === s.userId && r.deleted === false && r.status_raw === "pending" && r.join_record_raw)
+          .map((r) => ({ sync_id: r.sync_id, fuentes: fuentesUnidas(String(r.join_record_raw)) }));
+        return Response.json(postgrest(filas, url.searchParams));
+      }
       // RLS: solo las filas propias. Los filtros y el orden, con `postgrest`: uno que no se conozca hace fallar la prueba.
       const rows = (this.tables.get(table) ?? []).filter((r) => r.user_id === s.userId);
       return Response.json(postgrest(rows, url.searchParams));
@@ -643,6 +660,27 @@ function condicion(s: string): Pasa {
   const punto = s.indexOf(".");
   const f = operador(s.slice(0, punto), s.slice(punto + 1));
   return (r) => f(r) === true;
+}
+
+/** `yala_web_fuentes_unidas` de `web5_01`, en TypeScript: lo que la vista de unidos devuelve de un registro de unión. */
+export function fuentesUnidas(raw: string): { source_type_raw: string | null; evidence: string | null; has_amount: boolean }[] | null {
+  let j: unknown;
+  try {
+    j = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+  const { version, members } = j as { version?: unknown; members?: unknown };
+  if (typeof version !== "number" || version > 1 || !Array.isArray(members)) return null;
+  const fuentes = members
+    .filter((m): m is Record<string, unknown> => !!m && typeof m === "object" && !Array.isArray(m))
+    .map((m) => ({
+      source_type_raw: typeof m.sourceTypeRaw === "string" ? m.sourceTypeRaw : null,
+      evidence: typeof m.evidence === "string" ? m.evidence : null,
+      has_amount: typeof (m.fields as { amount?: unknown } | undefined)?.amount === "number",
+    }));
+  return fuentes.length ? fuentes : null;
 }
 
 /** Lo que PostgREST devolvería de estas filas: filtros, orden y página. `select` no recorta columnas. */
