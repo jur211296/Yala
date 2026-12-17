@@ -1,10 +1,10 @@
 ---
 id: 2026-12-10-solo-gastos-cambio-de-moneda-uitest-elige-cuenta-bloqueada
-status: backlog
+status: done
 priority: low
 area: "tests, accounts, solo-gastos"
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: "gate de la sesión «Cuentas 2.4: cambio de divisa» (2026-12-10); el mismo rojo lo anotó la sesión «Cuentas 2.4: lista, formulario y widget» en su gate"
 ---
 # La prueba del aviso de cambio de moneda con «Solo gastos» elige una cuenta cuya moneda está bloqueada
@@ -23,3 +23,8 @@ fila abre la hoja de la cuenta y el formulario se abre con «Editar» (`account_
 
 **Hecha cuando:** el caso pasa en el simulador con la semilla nueva y su aserción sobre «gastos de esta cuenta» se
 comprueba de verdad (no sale por el aviso de bloqueo).
+
+## Cierre (2026-12-17)
+
+La prueba usa «PRUEBA-Cambio de divisa» (`-uitest-seed-cambio-divisa`). Pasa en el iPhone 17 Pro y comprueba el aviso
+«Los gastos de esta cuenta se verán en USD», no el de bloqueo.

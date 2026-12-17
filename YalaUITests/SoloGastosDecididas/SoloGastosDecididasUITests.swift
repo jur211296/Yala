@@ -97,17 +97,23 @@ final class SoloGastosDecididasUITests: XCTestCase {
         XCTAssertTrue(confirmar.isEnabled, "Con la divisa elegida basta para añadir la línea.")
         attach(app, "editar-cuenta-solo-gastos-linea-sin-saldo")
     }
+
     /// El aviso al cambiar la moneda de una cuenta con «Solo gastos»: abre con dónde se verán los gastos, no con el saldo.
-    /// Si la semilla trae algo que bloquea el cambio (transferencias, gastos de grupo), sale el aviso de bloqueo, que no
-    /// cambia con el modo: la captura queda igual y el caso lo dice.
+    /// Sobre «PRUEBA-Cambio de divisa» (`-uitest-seed-cambio-divisa`), sin transferencias ni gastos de grupo: la «Cuenta
+    /// Principal» de la semilla `minimal` tiene transferencias, su moneda sale bloqueada y no hay fila que tocar (YAL-129).
     func test_cambioDeMoneda_conSoloGastos_hablaDeLosGastos() {
         let app = XCUIApplication()
-        app.launchForUITest(pro: true, extraArguments: ["-uitest-expenses-only"])
+        app.launchForUITest(pro: true, extraArguments: ["-uitest-expenses-only", "-uitest-seed-cambio-divisa"])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         app.openProfile()
         app.openSettingsSection("profile_accounts")
-        let fila = app.buttons["accounts_row_Cuenta Principal"]
-        XCTAssertTrue(fila.waitForExistence(timeout: 15), "Falta «Cuenta Principal» en Cuentas.")
+        let fila = app.buttons["accounts_row_PRUEBA-Cambio de divisa"]
+        var swipes = 0
+        while !fila.exists && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(fila.waitForExistence(timeout: 15), "Falta la cuenta sembrada en Cuentas.")
         app.openAccountForm(fromRow: fila)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(app.textFields["account_name_field"].waitForExistence(timeout: 8), "No abrió Editar cuenta.")
 

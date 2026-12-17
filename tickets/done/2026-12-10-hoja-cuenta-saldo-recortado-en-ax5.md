@@ -1,10 +1,10 @@
 ---
 id: 2026-12-10-hoja-cuenta-saldo-recortado-en-ax5
-status: backlog
+status: done
 priority: low
 area: accounts
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 source: Visto en las capturas AX5 del conciliador (encargo 2026-12-09-conciliador-2-4-construir). Ya pasaba antes de ese cambio.
 ---
 # Hoja de la cuenta: «Así se forma tu saldo» recorta fechas e importes con el texto más grande
@@ -28,3 +28,10 @@ etiqueta e importe lado a lado; con texto de accesibilidad el importe debería b
 
 En AX5 se leen enteras las cuatro filas (saldo inicial, entró, salió, saldo hoy) y, a tamaño normal, la hoja queda
 igual píxel a píxel.
+
+## Cierre (2026-12-17)
+
+Las etiquetas y los importes ya se leían enteros desde el 15-dic (lote de texto grande, commit `b148d567d4`, que apiló las
+filas con `AdaptiveRowStack`). Quedaba un resto: la columna del signo medía siempre 12 pt y a AX5 el «+» de «Entró» se
+recortaba y se leía «−». Ahora crece con el texto, solo en los tamaños de accesibilidad. El mismo ancho fijo estaba en la
+hoja «Tu saldo hoy» (`BalanceLiveAnchorEducationSheet`) y se arregló igual. Lo cubre `PulidoChico24UITests`.
