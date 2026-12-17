@@ -15,9 +15,14 @@
  *
  * El grupo abierto y su pestaña salen de la dirección (`/grupos/<id>?pestana=gastos`), y cada hoja es un paso del historial
  * (`navegacion.ts`): Atrás cierra la hoja, luego el grupo, y vuelve a la lista.
+ *
+ * Personas (`Personas.tsx`, lote 7 de la auditoría del 16-dic-2026) es la otra mitad de la sección: lee la misma respuesta de
+ * `/api/grupos`, que guarda `Shell.tsx` con `useListaGrupos`, y reusa de aquí la lista con su detalle, las filas y la hoja de
+ * pago. Una persona no es un grupo: no sale en esta lista.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftRight, ChevronLeft, Pencil, UserPlus } from "lucide-react";
+import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, getJson, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
 import { money, moneyParts, shortDate, todayKey } from "./format";
@@ -35,7 +40,29 @@ import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 const t = texts();
 
 /** La respuesta de `/api/grupos`. `puedeEscribir`: si esta web puede añadir gastos. */
-type ListaGrupos = GruposLista & { puedeEscribir?: boolean };
+export type ListaGrupos = GruposLista & {
+  puedeEscribir?: boolean;
+  personas: { activas: PersonaTarjeta[]; liquidadas: PersonaTarjeta[]; conArchivados: boolean };
+};
+
+export interface Pedido<T> {
+  data: T | null;
+  error: boolean;
+  load: () => void;
+}
+
+/** Los grupos y las personas. `activo`: si se está en alguna de las dos; pasar de una a otra no los vuelve a pedir. */
+export function useListaGrupos(activo: boolean, refresco: number): Pedido<ListaGrupos> {
+  const [data, setData] = useState<ListaGrupos | null>(null);
+  const [error, setError] = useState(false);
+  const [pedir] = useState(ultimoPedido);
+  const load = useCallback(() => {
+    setError(false);
+    return pedir(getJson<ListaGrupos>("/api/grupos"), setData, () => setError(true));
+  }, [pedir]);
+  useEffect(() => (activo ? load() : undefined), [activo, load, refresco]);
+  return { data, error, load };
+}
 
 /** El nombre que se enseña: el de quien borró su cuenta llega como marca y se traduce, como `resolvedDisplayName`. */
 export function who(n: string): string {
@@ -43,11 +70,11 @@ export function who(n: string): string {
   return n || t.grp.sinNombre;
 }
 
-function joinMoney(list: Dinero[]): string {
+export function joinMoney(list: Dinero[]): string {
   return list.map((d) => money(d.importe, d.divisa)).join(" · ");
 }
 
-function Skeleton() {
+export function Skeleton() {
   return (
     <div className="cd" aria-busy="true">
       <div className="skel" style={{ width: "40%" }} />
@@ -57,7 +84,7 @@ function Skeleton() {
   );
 }
 
-function Failed({ message, retry }: { message: string; retry?: () => void }) {
+export function Failed({ message, retry }: { message: string; retry?: () => void }) {
   return (
     <div className="cd">
       <p className="empty">{message}</p>
@@ -116,7 +143,7 @@ function GroupCard({ g, onOpen, abierto }: { g: GrupoTarjeta; onOpen: () => void
   );
 }
 
-function Cabecera({ resumen }: { resumen: GruposLista["resumen"] }) {
+export function Cabecera({ resumen }: { resumen: GruposLista["resumen"] }) {
   const n = resumenNeto(resumen);
   const confirmar = resumen.pagosPorConfirmar > 0 ? <span className="inout">{t.grp.pagosPorConfirmar(resumen.pagosPorConfirmar)}</span> : null;
   if (!n) {
@@ -354,6 +381,10 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
   );
 }
 
+type QuienPaga = Pick<Miembro, "clave" | "nombre" | "esTu">;
+/** Lo que la hoja de pago necesita de un grupo. */
+export type DatosDePago = Pick<GrupoDetalle, "id" | "divisa" | "divisas"> & { miembros: QuienPaga[] };
+
 export interface PagoInicial {
   de: string;
   a: string;
@@ -361,7 +392,7 @@ export interface PagoInicial {
   divisa: string;
 }
 
-function SettleSheet({ data, inicial, onClose, onDone }: { data: GrupoDetalle; inicial: PagoInicial | null; onClose: () => void; onDone: (msg: string) => void }) {
+export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDePago; inicial: PagoInicial | null; onClose: () => void; onDone: (msg: string) => void }) {
   const id = useOnceId();
   const me = data.miembros.find((m) => m.esTu);
   const other = data.miembros.find((m) => !m.esTu);
@@ -375,7 +406,7 @@ function SettleSheet({ data, inicial, onClose, onDone }: { data: GrupoDetalle; i
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => amountRef.current?.focus(), []);
-  const label = (m: Miembro) => (m.esTu ? t.grp.tu : who(m.nombre));
+  const label = (m: QuienPaga) => (m.esTu ? t.grp.tu : who(m.nombre));
   const nameOf = (k: string) => {
     const m = data.miembros.find((x) => x.clave === k);
     return m ? label(m) : "";
@@ -488,8 +519,116 @@ function InviteSheet({ data, onClose }: { data: GrupoDetalle; onClose: () => voi
   );
 }
 
-const TABS = ["saldos", "gastos", "pagos"] as const;
-type Tab = (typeof TABS)[number];
+export const TABS = ["saldos", "gastos", "pagos"] as const;
+export type Tab = (typeof TABS)[number];
+
+type Fallo = "no_existe" | "otro" | null;
+
+/** Lo abierto (un grupo o una persona), que se vuelve a pedir con cada refresco y tras guardar. */
+export function useAbierto<T>(id: string, refresco: number) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<Fallo>(null);
+  const [pedir] = useState(ultimoPedido);
+  const load = useCallback(() => {
+    setError(null);
+    return pedir(getJson<T>(`/api/grupos/detalle?id=${encodeURIComponent(id)}`), setData, (err) =>
+      setError(err instanceof ApiError && err.status === 404 ? "no_existe" : "otro"),
+    );
+  }, [id, pedir]);
+  useEffect(() => load(), [load, refresco]);
+  return { data: error === "no_existe" ? null : data, error, load };
+}
+
+/** El marco de lo abierto: «‹ Grupos» en el celular, la carga y los fallos. Sin `children`, aún no hay datos. */
+export function Abierto({ titulo, volver, noExiste, error, load, onBack, children }: {
+  titulo: string;
+  volver: string;
+  noExiste: string;
+  error: Fallo;
+  load: () => void;
+  onBack?: () => void;
+  children?: ReactNode;
+}) {
+  const caja = useRef<HTMLDivElement>(null);
+  // En el celular lo abierto ocupa el sitio de la lista: el foco pasa a él, o se quedaría en un botón que ya no está.
+  useEffect(() => {
+    if (onBack) caja.current?.focus({ preventScroll: true });
+    // Solo al abrirlo.
+  }, []);
+  return (
+    <div className="gdet" ref={caja} tabIndex={-1} role="group" aria-label={titulo} aria-busy={!children && !error ? true : undefined}>
+      {/* En escritorio ancho la lista está al lado y no hace falta. */}
+      {onBack ? (
+        <button className="cap-btn back" type="button" onClick={onBack}>
+          <ChevronLeft aria-hidden={true} focusable={false} />
+          {volver}
+        </button>
+      ) : null}
+      {children ? (
+        <>
+          {error ? <Desactualizado onRetry={load} /> : null}
+          {children}
+        </>
+      ) : error ? (
+        <Failed message={error === "no_existe" ? noExiste : t.grp.noDisponible} retry={error === "otro" ? load : undefined} />
+      ) : (
+        <Skeleton />
+      )}
+    </div>
+  );
+}
+
+/** Las pestañas de lo abierto. */
+export function Pestanas({ tab, url, etiqueta }: { tab: Tab; url: (tab: Tab) => string; etiqueta: string }) {
+  return (
+    <div className="psegs gtabs" role="tablist" aria-label={etiqueta}>
+      {TABS.map((x) => (
+        <button key={x} type="button" role="tab" className="pseg" aria-selected={tab === x} onClick={() => nav().ir(url(x), { reemplazar: true })}>
+          {t.grp[x]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const tuO = (n: string, esTu: boolean) => (esTu ? t.grp.tu : who(n));
+
+/** `donde`: el grupo, cuando la lista junta varios. */
+export function FilaGasto({ g, donde }: { g: GrupoDetalle["gastos"][number]; donde?: string }) {
+  const sim = simboloPorNombre(useCategorias(), g.categoria, { primero: "subcategoria" });
+  const extra = [g.saldoInicial ? t.grp.saldoInicial : null, g.saldado ? t.grp.saldado : null];
+  return (
+    <div className="row">
+      <span className="circ chico" style={{ background: sim.color }} aria-hidden="true">
+        <sim.Icono size={16} strokeWidth={2.4} aria-hidden={true} focusable={false} />
+      </span>
+      <span className="t">
+        <b>{g.descripcion || g.categoria || t.app.gasto}</b>
+        <span>{[g.pagasteTu ? t.grp.pagasteTu : t.grp.pagadoPor(who(g.pagadoPor)), shortDate(g.fecha), ...extra].filter(Boolean).join(" · ")}</span>
+        {donde ? <span>{donde}</span> : null}
+      </span>
+      <span className="amt-col">
+        <span className="amt">{money(g.importe, g.divisa)}</span>
+        <small className="amt-s">{g.tuParte !== null ? t.grp.tuParte(money(g.tuParte, g.divisa)) : t.grp.noParticipas}</small>
+      </span>
+    </div>
+  );
+}
+
+export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]; donde?: string; marca?: string }) {
+  return (
+    <div className="row">
+      <span className="t">
+        <b>
+          {tuO(p.de, p.deTi)} → {tuO(p.a, p.aTi)}
+        </b>
+        <span>{[marca, shortDate(p.fecha), p.nota, p.confirmado ? null : t.grp.porConfirmar].filter(Boolean).join(" · ")}</span>
+        {donde ? <span>{donde}</span> : null}
+      </span>
+      <span className={`amt${p.deTi ? " owe" : p.aTi ? " owed" : ""}`}>{money(p.importe, p.divisa)}</span>
+    </div>
+  );
+}
 
 function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   id: string;
@@ -502,47 +641,12 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   onSaved: () => void;
   onBack?: () => void;
 }) {
-  const [data, setData] = useState<GrupoDetalle | null>(null);
-  const [error, setError] = useState<"no_existe" | "otro" | null>(null);
+  const { data, error, load } = useAbierto<GrupoDetalle>(id, refresco);
   const paso = usePaso();
-  const caja = useRef<HTMLDivElement>(null);
-  // En el celular el grupo ocupa el sitio de la lista: el foco pasa a él, o se quedaría en un botón que ya no está.
-  useEffect(() => {
-    if (onBack) caja.current?.focus({ preventScroll: true });
-    // Solo al abrirlo.
-  }, []);
   const [hecho, setHecho] = useState<string | null>(null);
-  const [pedir] = useState(ultimoPedido);
-  const cats = useCategorias();
-  const load = useCallback(() => {
-    setError(null);
-    return pedir(getJson<GrupoDetalle>(`/api/grupos/detalle?id=${encodeURIComponent(id)}`), setData, (err) =>
-      setError(err instanceof ApiError && err.status === 404 ? "no_existe" : "otro"),
-    );
-  }, [id, pedir]);
-  useEffect(() => load(), [load, refresco]);
-
-  // En el celular, «‹ Grupos» vuelve a la lista; en escritorio ancho la lista está al lado y no hace falta.
-  const marco = { className: "gdet", ref: caja, tabIndex: -1, role: "group", "aria-label": data?.nombre || tarjeta?.nombre || t.app.grupos } as const;
-  const back = onBack ? (
-    <button className="cap-btn back" type="button" onClick={onBack}>
-      <ChevronLeft aria-hidden={true} focusable={false} />
-      {t.grp.volver}
-    </button>
-  ) : null;
-  if (error === "no_existe" || (error && !data)) return (
-    <div {...marco}>
-      {back}
-      <Failed message={error === "no_existe" ? t.grp.noExiste : t.grp.noDisponible} retry={error === "otro" ? load : undefined} />
-    </div>
-  );
-  if (!data) return (
-    <div {...marco} aria-busy="true">
-      {back}
-      <Skeleton />
-    </div>
-  );
-  const name = (n: string, esTu: boolean) => (esTu ? t.grp.tu : who(n));
+  const marco = { titulo: data?.nombre || tarjeta?.nombre || t.app.grupos, volver: t.grp.volver, noExiste: t.grp.noExiste, error, load, onBack };
+  if (!data) return <Abierto {...marco} />;
+  const name = tuO;
   const cerrar = () => nav().cerrar();
   /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
   const abrir = (capa: { tipo: "gasto" | "invitar" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
@@ -560,9 +664,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   };
   const opts = [data.menosPagos ? t.grp.menosPagos : null, data.unaSolaMoneda ? t.grp.todoEn(data.unaSolaMoneda) : null].filter(Boolean).join(" · ");
   return (
-    <div {...marco}>
-      {back}
-      {error ? <Desactualizado onRetry={load} /> : null}
+    <Abierto {...marco}>
       <section className="gdet-h" aria-label={data.nombre || t.grp.sinNombre}>
         <div className="gdet-t">
           <GrupoIcono icono={tarjeta?.icono ?? null} color={tarjeta?.color ?? null} grande />
@@ -604,13 +706,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
         </p>
       ) : null}
 
-      <div className="psegs gtabs" role="tablist" aria-label={data.nombre}>
-        {TABS.map((x) => (
-          <button key={x} type="button" role="tab" className="pseg" aria-selected={tab === x} onClick={() => nav().ir(url(x), { reemplazar: true })}>
-            {t.grp[x]}
-          </button>
-        ))}
-      </div>
+      <Pestanas tab={tab} url={url} etiqueta={data.nombre} />
 
       {tab === "saldos" ? (
         <>
@@ -674,25 +770,9 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
       {tab === "gastos" ? (
         <section className="cd">
           {data.gastos.length === 0 ? <p className="empty">{t.grp.sinGastos}</p> : null}
-          {data.gastos.map((g) => {
-            const sim = simboloPorNombre(cats, g.categoria, { primero: "subcategoria" });
-            const extra = [g.saldoInicial ? t.grp.saldoInicial : null, g.saldado ? t.grp.saldado : null].filter(Boolean);
-            return (
-              <div className="row" key={g.id}>
-                <span className="circ chico" style={{ background: sim.color }} aria-hidden="true">
-                  <sim.Icono size={16} strokeWidth={2.4} aria-hidden={true} focusable={false} />
-                </span>
-                <span className="t">
-                  <b>{g.descripcion || g.categoria || t.app.gasto}</b>
-                  <span>{[g.pagasteTu ? t.grp.pagasteTu : t.grp.pagadoPor(who(g.pagadoPor)), shortDate(g.fecha), ...extra].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className="amt-col">
-                  <span className="amt">{money(g.importe, g.divisa)}</span>
-                  <small>{g.tuParte !== null ? t.grp.tuParte(money(g.tuParte, g.divisa)) : t.grp.noParticipas}</small>
-                </span>
-              </div>
-            );
-          })}
+          {data.gastos.map((g) => (
+            <FilaGasto key={g.id} g={g} />
+          ))}
         </section>
       ) : null}
 
@@ -700,15 +780,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
         <section className="cd">
           {data.pagos.length === 0 ? <p className="empty">{t.grp.sinPagos}</p> : null}
           {data.pagos.map((p) => (
-            <div className="row" key={p.id}>
-              <span className="t">
-                <b>
-                  {name(p.de, p.deTi)} → {name(p.a, p.aTi)}
-                </b>
-                <span>{[shortDate(p.fecha), p.nota, p.confirmado ? null : t.grp.porConfirmar].filter(Boolean).join(" · ")}</span>
-              </span>
-              <span className={`amt${p.deTi ? " owe" : p.aTi ? " owed" : ""}`}>{money(p.importe, p.divisa)}</span>
-            </div>
+            <FilaPago key={p.id} p={p} />
           ))}
         </section>
       ) : null}
@@ -726,7 +798,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
         />
       ) : null}
       {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}
-    </div>
+    </Abierto>
   );
 }
 
@@ -743,21 +815,21 @@ function useAncho(): boolean {
   return ancho;
 }
 
-export function Grupos({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
-  const [data, setData] = useState<ListaGrupos | null>(null);
-  const [error, setError] = useState(false);
-  const [pedir] = useState(ultimoPedido);
+/**
+ * Una lista y lo que se abre de ella: al lado desde 1100 px y en su sitio por debajo. Las tarjetas llevan `data-grupo` con su id.
+ */
+export function ListaYDetalle({ dir, ids, url, lista, detalle }: {
+  dir: Direccion;
+  ids: string[];
+  /** La dirección de la lista o de algo abierto. */
+  url: (id?: string) => string;
+  lista: (abierto: string | null, abrir: (id: string) => void) => ReactNode;
+  detalle: (id: string, onBack?: () => void) => ReactNode;
+}) {
   const ancho = useAncho();
-  const url = (id?: string, pestana?: Tab) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
-  const tab = TABS.find((x) => x === dir.q.pestana) ?? "saldos";
   const primero = useRef<string | null>(null);
-  const load = useCallback(() => {
-    setError(false);
-    return pedir(getJson<ListaGrupos>("/api/grupos"), setData, () => setError(true));
-  }, [pedir]);
-  useEffect(() => load(), [load, refresco]);
 
-  // En el celular, al salir de un grupo la lista vuelve a donde estaba y el foco a su tarjeta.
+  // En el celular, al salir de lo abierto la lista vuelve a donde estaba y el foco a su tarjeta.
   const deDonde = useRef<{ id: string; y: number } | null>(null);
   useLayoutEffect(() => {
     if (dir.id !== null || !deDonde.current) return;
@@ -768,34 +840,42 @@ export function Grupos({ dir, home, refresco }: { dir: Direccion; home: Sec; ref
     document.querySelector<HTMLElement>(`[data-grupo="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }, [dir.id, ancho]);
 
-  if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
-  if (!data) return <Skeleton />;
   // En escritorio ancho se abre el primero, como el detalle de Registros: la columna de la derecha nunca queda vacía.
   // Ese primero se queda fijo: si una recarga cambia el orden, no se cierra lo que se estaba escribiendo en él.
-  if (!data.grupos.some((g) => g.id === primero.current)) primero.current = data.grupos[0]?.id ?? null;
+  if (primero.current === null || !ids.includes(primero.current)) primero.current = ids[0] ?? null;
   const abierto = dir.id ?? (ancho ? primero.current : null);
-  const tarjeta = data.grupos.find((g) => g.id === abierto);
-  const detalle = abierto ? { id: abierto, tab, url: (x: Tab) => url(abierto, x), tarjeta, refresco, onSaved: load } : null;
-  if (!ancho && detalle) return <Detail key={detalle.id} {...detalle} onBack={() => nav().cerrar(url())} />;
-  const lista = (
-    <List
-      data={data}
-      viejo={error ? load : null}
-      open={ancho ? abierto : null}
-      onOpen={(id) => {
-        deDonde.current = { id, y: window.scrollY };
-        // Con uno ya abierto al lado, el siguiente ocupa su paso: Atrás vuelve a la lista, no por todos los que se miraron.
-        nav().ir(url(id), { reemplazar: dir.id !== null });
-        if (!ancho) window.scrollTo(0, 0);
-      }}
-    />
-  );
-  if (!ancho || !detalle) return lista;
+  if (!ancho && abierto) return detalle(abierto, () => nav().cerrar(url()));
+  const laLista = lista(abierto, (id) => {
+    deDonde.current = { id, y: window.scrollY };
+    // Con uno ya abierto al lado, el siguiente ocupa su paso: Atrás vuelve a la lista, no por todos los que se miraron.
+    nav().ir(url(id), { reemplazar: dir.id !== null });
+    if (!ancho) window.scrollTo(0, 0);
+  });
+  if (!abierto) return laLista;
   return (
     <div className="gsplit">
-      {lista}
-      <Detail key={detalle.id} {...detalle} />
+      {laLista}
+      {detalle(abierto)}
     </div>
+  );
+}
+
+export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: Sec; refresco: number; lista: Pedido<ListaGrupos> }) {
+  const { data, error, load } = lista;
+  const url = (id?: string, pestana?: Tab) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
+  const tab = TABS.find((x) => x === dir.q.pestana) ?? "saldos";
+  if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
+  if (!data) return <Skeleton />;
+  return (
+    <ListaYDetalle
+      dir={dir}
+      ids={data.grupos.map((g) => g.id)}
+      url={(id) => url(id)}
+      lista={(abierto, abrir) => <List data={data} viejo={error ? load : null} open={abierto} onOpen={abrir} />}
+      detalle={(id, onBack) => (
+        <Detail key={id} id={id} tab={tab} url={(x) => url(id, x)} tarjeta={data.grupos.find((g) => g.id === id)} refresco={refresco} onSaved={load} onBack={onBack} />
+      )}
+    />
   );
 }
 

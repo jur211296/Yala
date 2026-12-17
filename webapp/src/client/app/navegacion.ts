@@ -29,6 +29,7 @@ export type Sec =
   | "cuotas"
   | "estadisticas"
   | "grupos"
+  | "personas"
   | "configurar"
   | "mas";
 
@@ -43,6 +44,7 @@ export const SECTIONS: readonly Sec[] = [
   "cuotas",
   "estadisticas",
   "grupos",
+  "personas",
   "configurar",
   "mas",
 ];
@@ -56,13 +58,15 @@ const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas"
 export type Segmento = "presupuestos" | "pagos" | "cuotas";
 
 /** Las secciones que abren un detalle: `/registros/<id>`. El de Presupuestos y el de Pagos llegan con sus lotes. */
-const CON_DETALLE: readonly Sec[] = ["registros", "cuentas", "grupos", "presupuestos", "pagos", "cuotas"];
+const CON_DETALLE: readonly Sec[] = ["registros", "cuentas", "grupos", "personas", "presupuestos", "pagos", "cuotas"];
 const ID = /^[\w.-]{1,80}$/;
 
 /** Los datos que cada sección lleva en su dirección, detrás de «?». */
 const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   registros: ["periodo", "cuenta", "categoria"],
   grupos: ["pestana"],
+  // `grupo`: qué parte de lo compartido con la persona se mira. Su id en la dirección es un resumen, no su cuenta.
+  personas: ["pestana", "grupo"],
   cuotas: ["pestana"],
   // `linea`: la divisa que se mira de una tarjeta con varias, por el identificador de su cuenta.
   cuentas: ["periodo", "linea"],
@@ -121,16 +125,17 @@ export function segmentOf(s: Sec): Segmento {
   return s === "pagos" || s === "cuotas" ? s : "presupuestos";
 }
 
-/** La entrada de la barra lateral que se marca: Presupuestos, Pagos y Cuotas marcan Planificación; Cuentas, el Panel. */
+/** La entrada de la barra lateral que se marca: Presupuestos, Pagos y Cuotas marcan Planificación; Cuentas, el Panel; Personas, Grupos. */
 export function sideOf(s: Sec): Sec {
-  return isPlan(s) ? "planificacion" : s === "cuentas" ? "panel" : s;
+  return isPlan(s) ? "planificacion" : s === "cuentas" ? "panel" : s === "personas" ? "grupos" : s;
 }
 
 /**
- * La pestaña del celular que se marca. Panel, Registros y Grupos son la suya; Cuentas cuelga del Panel; la Bandeja tiene su botón arriba y no
+ * La pestaña del celular que se marca. Panel, Registros y Grupos son la suya; Cuentas cuelga del Panel y Personas, de Grupos; la Bandeja tiene su botón arriba y no
  * marca ninguna; el resto vive en «Más». Una cuenta «solo Grupos» tiene dos pestañas: Grupos y Configurar.
  */
 export function tabOf(s: Sec, solo: boolean): Sec | null {
+  if (s === "personas") return "grupos";
   if (solo) return s === "configurar" || s === "grupos" ? s : null;
   if (s === "panel" || s === "registros" || s === "grupos") return s;
   if (s === "cuentas") return "panel";

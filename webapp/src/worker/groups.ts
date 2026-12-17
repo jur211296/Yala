@@ -16,6 +16,10 @@
  * marca, al final, porque pueden seguir teniendo deudas, pero NO suman al resumen de arriba ni a los pagos por confirmar
  * (como `GroupsViewModel.recalculate`, que los lleva aparte).
  *
+ * Personas (lote 7 de la auditoría del 16-dic-2026): un grupo `is_person` es lo compartido con alguien fuera de un grupo. No
+ * sale en la lista de grupos, pero suma al resumen, como en la app. La misma lectura reparte todos los grupos por persona
+ * (`lecturas/personas.ts`), y el detalle de una se pide con su id en `/api/grupos/detalle`.
+ *
  * Nombres: se devuelven tal cual. El de quien borró su cuenta llega como `__deleted_user__` y lo traduce la página
  * (`SplitMember.resolvedDisplayName` en la app).
  */
@@ -25,12 +29,28 @@ import {
   shownBalances,
   shownDebts,
   sortDebts,
+  type Debt,
   type GroupSource,
   type HeaderBalance,
   type LatestConverter,
 } from "../../../shared-core/src/logic/groupBalances";
 import { convertOn, type RateBook } from "../../../shared-core/src/logic/fx";
 import { memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
+import {
+  cuentaDe,
+  deudasDelPar,
+  esGastoConElla,
+  esPagoConElla,
+  filasDe,
+  personas,
+  prestamos,
+  tratadosDe,
+  type Corte,
+  type GrupoConPersonas,
+  type Miembro,
+  type PagoConElla,
+  type Persona,
+} from "./lecturas/personas";
 
 type Row = Record<string, unknown>;
 
@@ -153,15 +173,182 @@ async function snapshot(binding: GroupsReaderBinding | undefined, token: string,
   return { groups: await Promise.all(r.groups.filter(visible).map(withMemberKeys)), truncated: r.truncated };
 }
 
-/** La lista: el resumen de arriba (lo que te deben y lo que debes, por divisa) y una tarjeta por grupo. */
+// ─── Personas ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** La clave de miembro de la era de iCloud que es una cuenta de verdad: el `recordName` de la persona. */
+const ICLOUD_RE = /^_[0-9a-f]{32}$/;
+const PERSONA_RE = /^persona-[0-9a-f]{32}$/;
+
+/**
+ * El id de una persona en la web: un resumen de su clave. La clave lleva el identificador de la cuenta de otra persona, y
+ * lo que se abre va en la dirección.
+ */
+async function idDePersona(clave: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clave)));
+  return `persona-${[...d.slice(0, 16)].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** El color de su círculo: la suma de los bytes de su clave, como `CompartidoPersonAvatar.index`. */
+function tonoDe(clave: string): number {
+  return new TextEncoder().encode(clave).reduce((n, b) => (n + b) & 0xffff, 0);
+}
+
+interface Contada {
+  g: WebGroupRows;
+  debts: Debt[];
+  /** «Una sola moneda» cambió de divisa alguna deuda. */
+  convertido: boolean;
+}
+
+function contar(g: WebGroupRows, convert: LatestConverter): Contada {
+  const source = toSource(g);
+  const target = source.singleCurrency;
+  return {
+    g,
+    debts: sortDebts(shownDebts(source, convert)),
+    convertido: target !== null && shownDebts({ ...source, singleCurrency: null }, convert).some((d) => d.currency !== target),
+  };
+}
+
+function miembroDe(m: Row): Miembro {
+  const id = str(m.member_key);
+  const nombre = str(m.display_name).trim();
+  return { id, nombre, cuenta: cuentaDe(str(m.user_id) || null, ICLOUD_RE.test(id) ? id : null, nombre) };
+}
+
+/** Todos los grupos repartidos por persona: los activos primero, luego los archivados (archivar no salda). */
+function repartir(contadas: readonly Contada[]) {
+  const entrada = ({ g, debts }: Contada): GrupoConPersonas => {
+    const mios = new Set([g.me]);
+    return {
+      id: g.group_id,
+      nombre: str(g.group?.name).trim(),
+      esPersona: bool(g.group?.is_person),
+      miembros: g.members.map(miembroDe),
+      mios,
+      deudas: debts,
+      tratados: tratadosDe(
+        mios,
+        g.expenses.map((e) => ({ id: str(e.sync_id), pago: str(e.paid_by_member_key) })),
+        g.shares.map((s) => ({ gasto: str(s.expense_id), miembro: str(s.member_key) })),
+        g.settlements.map((s) => ({ de: str(s.from_member_key), a: str(s.to_member_key) })),
+      ),
+    };
+  };
+  const archivado = (c: Contada) => bool(c.g.group?.is_archived);
+  return personas([...contadas.filter((c) => !archivado(c)), ...contadas.filter(archivado)].map(entrada));
+}
+
+/** Las claves de la persona en un grupo. */
+function suyosEn(p: Persona, grupo: string): string[] {
+  return p.membresias.filter((m) => m.grupo === grupo).map((m) => m.miembro);
+}
+
+/** Los pagos confirmados entre tú y la persona en lo suyo sin grupo, de donde salen los préstamos. */
+function pagosSinGrupo(p: Persona, contadas: readonly Contada[]): PagoConElla[] {
+  return contadas.filter(({ g }) => bool(g.group?.is_person)).flatMap(({ g }) => {
+    const suyos = suyosEn(p, g.group_id);
+    return g.settlements
+      .filter((s) => bool(s.is_confirmed) && esPagoConElla(str(s.from_member_key), str(s.to_member_key), g.me, suyos))
+      .map((s) => ({
+        id: str(s.sync_id),
+        deMi: str(s.from_member_key) === g.me,
+        importe: amount(s.amount),
+        divisa: code(s.currency_code),
+        fecha: str(s.date),
+        esPrestamo: bool(s.is_loan),
+        fechaAcordada: str(s.loan_due_date) || null,
+        nota: str(s.note).trim() || null,
+      }));
+  });
+}
+
+async function tarjetaDePersona(p: Persona, contadas: readonly Contada[]) {
+  return {
+    id: await idDePersona(p.clave),
+    nombre: p.nombre,
+    tono: tonoDe(p.clave),
+    grupos: p.grupos,
+    filas: filasDe(p),
+    prestamo: prestamos(pagosSinGrupo(p, contadas)).some((x) => x.pendiente > 0),
+  };
+}
+export type PersonaTarjeta = Awaited<ReturnType<typeof tarjetaDePersona>>;
+
+/** Un grupo de la persona: sus deudas contigo, y lo que hace falta para saldarlas. */
+function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: boolean) {
+  const corte: Corte = {
+    grupo: g.group_id,
+    nombre: str(g.group?.name).trim(),
+    esPersona: bool(g.group?.is_person),
+    yo: g.me || null,
+    suyos,
+    deudas: debts,
+    convertido,
+  };
+  const { puedeEscribir, divisas } = writeFlags(g, canWrite);
+  return {
+    ...corte,
+    // Lo que se deben otros dos no es de esta pantalla.
+    deudas: deudasDelPar(corte),
+    archivado: bool(g.group?.is_archived),
+    puedeEscribir,
+    divisa: code(g.group?.currency_code) || null,
+    divisas,
+    /** Solo ustedes dos, y solo si siguen en el grupo: el gateway no apunta pagos de quien salió. */
+    miembros: g.members
+      .filter((m) => str(m.status) === "active" && (str(m.member_key) === g.me || suyos.includes(str(m.member_key))))
+      .map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name).trim(), esTu: str(m.member_key) === g.me })),
+  };
+}
+export type CorteDePersona = ReturnType<typeof corteDe>;
+
+/** El detalle de una persona. `null` si ya no compartes nada con ella. */
+async function detalleDePersona(groups: WebGroupRows[], truncated: boolean, id: string, convert: LatestConverter, canWrite: boolean) {
+  const contadas = groups.map((g) => contar(g, convert));
+  const { activas, liquidadas } = repartir(contadas);
+  for (const p of [...activas, ...liquidadas]) {
+    if ((await idDePersona(p.clave)) !== id) continue;
+    const suyas = [...new Set(p.membresias.map((m) => m.grupo))].flatMap((gid) => contadas.filter(({ g }) => g.group_id === gid));
+    const conGrupo = suyas.map((c) => ({ c, suyos: suyosEn(p, c.g.group_id) }));
+    return {
+      ...(await tarjetaDePersona(p, contadas)),
+      incompleto: truncated,
+      cortes: conGrupo.map(({ c, suyos }) => corteDe(c, suyos, canWrite)),
+      prestamos: prestamos(pagosSinGrupo(p, contadas)),
+      gastos: conGrupo
+        .flatMap(({ c: { g }, suyos }) => {
+          const partes = partesPorGasto(g);
+          return g.expenses
+            .filter((e) => esGastoConElla(str(e.paid_by_member_key), (partes.get(str(e.sync_id)) ?? []).map((s) => str(s.member_key)), g.me, suyos))
+            .map((e) => ({ ...gastoDe(g, e, partes), grupo: g.group_id }));
+        })
+        .sort(recientes),
+      pagos: conGrupo
+        .flatMap(({ c: { g }, suyos }) =>
+          g.settlements
+            .filter((s) => esPagoConElla(str(s.from_member_key), str(s.to_member_key), g.me, suyos))
+            .map((s) => ({ ...pagoDe(g, s), grupo: g.group_id, prestamo: bool(s.is_loan) })),
+        )
+        .sort(recientes),
+    };
+  }
+  return null;
+}
+export type PersonaDetalle = NonNullable<Awaited<ReturnType<typeof detalleDePersona>>>;
+
+// ─── Los grupos ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** La lista: el resumen de arriba (lo que te deben y lo que debes, por divisa), una tarjeta por grupo y las personas. */
 export async function groupsList(binding: GroupsReaderBinding | undefined, token: string, convert: LatestConverter) {
   const { groups, truncated } = await snapshot(binding, token);
-  const all = groups.map((g) => ({ g, source: toSource(g) }));
+  const all = groups.map((g) => ({ ...contar(g, convert), source: toSource(g) }));
+  const { activas, liquidadas } = repartir(all);
   const active = all.filter(({ g }) => !bool(g.group?.is_archived));
   const summary = globalSummary(active.map(({ g, source }) => ({ source, me: new Set([g.me]) })), convert);
   const grupos = all
-    .map(({ g, source }) => {
-      const debts = sortDebts(shownDebts(source, convert));
+    .filter(({ g }) => !bool(g.group?.is_person))
+    .map(({ g, debts }) => {
       const meta = g.group ?? {};
       const personas = debts
         .filter((d) => d.from === g.me || d.to === g.me)
@@ -191,11 +378,16 @@ export async function groupsList(binding: GroupsReaderBinding | undefined, token
   return {
     resumen: { teDeben: moneyList(summary.owedToMe), debes: moneyList(summary.iOwe), pagosPorConfirmar: summary.pendingSettlements },
     grupos,
+    personas: {
+      activas: await Promise.all(activas.map((p) => tarjetaDePersona(p, all))),
+      liquidadas: await Promise.all(liquidadas.map((p) => tarjetaDePersona(p, all))),
+      /** Un grupo archivado tiene deuda contigo: cuenta en las personas y no en el resumen. */
+      conArchivados: all.some(({ g, debts }) => bool(g.group?.is_archived) && debts.some((d) => d.from === g.me || d.to === g.me)),
+    },
     incompleto: truncated,
   };
 }
 
-/** El detalle de un grupo: banda, quién le debe a quién, saldos por persona, gastos y pagos. `null` si no es suyo. */
 /**
  * Qué deja hacer la web en este grupo (lote 3, opción A). `divisas`: las que el grupo ya usa; la web no estrena divisas.
  * Invitar: admin, o «miembros pueden invitar» (lo decide de verdad `create_group_invite`). Un grupo archivado no se toca.
@@ -214,7 +406,60 @@ function writeFlags(g: WebGroupRows, canWrite: boolean) {
   };
 }
 
+type Recencia = { fecha: string | null; id: string };
+const recientes = (a: Recencia, b: Recencia) => str(b.fecha).localeCompare(str(a.fecha)) || a.id.localeCompare(b.id);
+
+function partesPorGasto(g: WebGroupRows): Map<string, Row[]> {
+  const out = new Map<string, Row[]>();
+  for (const s of g.shares) {
+    const k = str(s.expense_id);
+    out.set(k, [...(out.get(k) ?? []), s]);
+  }
+  return out;
+}
+
+function gastoDe(g: WebGroupRows, e: Row, partes: Map<string, Row[]>) {
+  const mine = (partes.get(str(e.sync_id)) ?? []).find((s) => str(s.member_key) === g.me);
+  return {
+    id: str(e.sync_id),
+    descripcion: str(e.expense_description).trim(),
+    nota: str(e.note).trim() || null,
+    importe: amount(e.amount),
+    divisa: code(e.currency_code),
+    fecha: str(e.date) || null,
+    pagadoPor: memberName(g, str(e.paid_by_member_key)),
+    pagasteTu: str(e.paid_by_member_key) === g.me,
+    tuParte: mine ? amount(mine.amount) : null,
+    categoria: str(e.subcategory_name).trim() || null,
+    saldoInicial: bool(e.is_opening_balance),
+    saldado: bool(e.is_settled),
+  };
+}
+
+function pagoDe(g: WebGroupRows, s: Row) {
+  return {
+    id: str(s.sync_id),
+    de: memberName(g, str(s.from_member_key)),
+    a: memberName(g, str(s.to_member_key)),
+    deTi: str(s.from_member_key) === g.me,
+    aTi: str(s.to_member_key) === g.me,
+    importe: amount(s.amount),
+    divisa: code(s.currency_code),
+    fecha: str(s.date) || null,
+    confirmado: bool(s.is_confirmed),
+    nota: str(s.note).trim() || null,
+  };
+}
+
+/**
+ * El detalle de un grupo: banda, quién le debe a quién, saldos por persona, gastos y pagos. `null` si no es suyo. Con el id
+ * de una persona (los de `/api/grupos`), el suyo.
+ */
 export async function groupDetail(binding: GroupsReaderBinding | undefined, token: string, id: string, convert: LatestConverter, canWrite = false) {
+  if (PERSONA_RE.test(id)) {
+    const { groups, truncated } = await snapshot(binding, token);
+    return detalleDePersona(groups, truncated, id, convert, canWrite);
+  }
   const { groups, truncated } = await snapshot(binding, token, id);
   const g = groups.find((x) => x.group_id === id);
   if (!g) return null;
@@ -222,44 +467,9 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
   const source = toSource(g);
   const debts = sortDebts(shownDebts(source, convert));
   const name = (k: string) => memberName(g, k);
-  const sharesByExpense = new Map<string, Row[]>();
-  for (const s of g.shares) {
-    const k = str(s.expense_id);
-    sharesByExpense.set(k, [...(sharesByExpense.get(k) ?? []), s]);
-  }
-  const gastos = g.expenses
-    .map((e) => {
-      const mine = (sharesByExpense.get(str(e.sync_id)) ?? []).find((s) => str(s.member_key) === g.me);
-      return {
-        id: str(e.sync_id),
-        descripcion: str(e.expense_description).trim(),
-        nota: str(e.note).trim() || null,
-        importe: amount(e.amount),
-        divisa: code(e.currency_code),
-        fecha: str(e.date) || null,
-        pagadoPor: name(str(e.paid_by_member_key)),
-        pagasteTu: str(e.paid_by_member_key) === g.me,
-        tuParte: mine ? amount(mine.amount) : null,
-        categoria: str(e.subcategory_name).trim() || null,
-        saldoInicial: bool(e.is_opening_balance),
-        saldado: bool(e.is_settled),
-      };
-    })
-    .sort((a, b) => str(b.fecha).localeCompare(str(a.fecha)) || a.id.localeCompare(b.id));
-  const pagos = g.settlements
-    .map((s) => ({
-      id: str(s.sync_id),
-      de: name(str(s.from_member_key)),
-      a: name(str(s.to_member_key)),
-      deTi: str(s.from_member_key) === g.me,
-      aTi: str(s.to_member_key) === g.me,
-      importe: amount(s.amount),
-      divisa: code(s.currency_code),
-      fecha: str(s.date) || null,
-      confirmado: bool(s.is_confirmed),
-      nota: str(s.note).trim() || null,
-    }))
-    .sort((a, b) => str(b.fecha).localeCompare(str(a.fecha)) || a.id.localeCompare(b.id));
+  const partes = partesPorGasto(g);
+  const gastos = g.expenses.map((e) => gastoDe(g, e, partes)).sort(recientes);
+  const pagos = g.settlements.map((s) => pagoDe(g, s)).sort(recientes);
   const saldos = shownBalances(source, convert).map((b) => ({
     nombre: name(b.member),
     esTu: b.member === g.me,
