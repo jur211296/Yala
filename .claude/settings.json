@@ -71,7 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"[$(date -Iseconds)] Sesion terminada\" >> .claude/sessions/activity.log"
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-.}/.claude/sessions\"; mkdir -p \"$d\" && echo \"[$(date -Iseconds)] Sesion terminada\" >> \"$d/activity.log\""
           },
           {
             "type": "command",
