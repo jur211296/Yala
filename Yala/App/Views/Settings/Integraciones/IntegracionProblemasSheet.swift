@@ -51,7 +51,7 @@ struct IntegracionProblemasSheet: View {
             }
             .yalaScreenBackground(.subtle)
         }
-        .presentationDetents([.medium, .large])
+        .yalaSheetDetents([.medium, .large])
         .sheet(isPresented: $muestraFormulario) {
             SupportFormSheet()
         }

@@ -258,7 +258,7 @@ struct PrestamoFechaSheet: View {
             }
             .yalaScreenBackground(detent == .large ? .subtle : .transparent)
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .yalaSheetDetents([.medium, .large], selection: $detent)
     }
 
     private func guardar() {

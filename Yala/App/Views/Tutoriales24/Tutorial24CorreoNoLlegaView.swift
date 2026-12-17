@@ -167,7 +167,7 @@ struct Tutorial24ProblemasSheet: View {
             }
             .yalaScreenBackground(detent == .large ? .subtle : .transparent)
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .yalaSheetDetents([.medium, .large], selection: $detent)
         .sheet(isPresented: $muestraFormulario) {
             SupportFormSheet()
         }

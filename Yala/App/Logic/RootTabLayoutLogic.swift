@@ -112,6 +112,20 @@ enum RootTabLayoutLogic {
         layout == .tabBar
     }
 
+    /// Si Más se monta ya. Al pasar de barra lateral a pestañas, un instante después que el resto (`moreTabMountDelay`).
+    ///
+    /// Medido el 2026-12-16 (iPad Pro 13, iOS 27.2, card YAL-484): con una página fuera de la barra abierta (Registros),
+    /// Más ocupa al estrechar el quinto sitio, que antes fue de Buscar. Si entra en el mismo paso en que UIKit arma la
+    /// barra, UIKit recicla el botón de Buscar y solo le cambia el dibujo: en el árbol sigue llamándose «Buscar», y
+    /// VoiceOver lo lee así. Ni `.accessibilityLabel` en las pestañas ni en el `UITabBarItem` lo corrigen al repetir el
+    /// gesto; montándolo después, el botón nace nuevo (10 de 10). `settled` es `nil` en el primer montaje: en iPhone, y en
+    /// una ventana que nace estrecha, Más está desde el primer fotograma.
+    static func mountsMoreTab(layout: Layout, settled: Layout?) -> Bool {
+        showsMoreTab(layout: layout) && settled != .sidebar
+    }
+
+    static let moreTabMountDelay: Duration = .milliseconds(50)
+
     /// Buscar: en la barra de pestañas se retira cuando la pestaña temporal llevaría la barra a seis
     /// elementos (el iPhone pinta cinco y el resto cae al «Más» nativo). En la lateral no hay tope.
     static func showsSearchTab(layout: Layout, tabBarTabCount: Int) -> Bool {

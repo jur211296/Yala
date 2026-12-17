@@ -317,9 +317,9 @@ struct BotonMasHoja: View {
             .padding(.top, DS.Spacing.xxl)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(250)])
+        .yalaSheetDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(250)])
         .presentationDragIndicator(.visible)
-        .yalaScreenBackground(.transparent)
+        .yalaScreenBackground(.partialSheet)
     }
 
     /// Las cuatro en fila; con el texto de accesibilidad, una debajo de otra con el nombre al lado.
