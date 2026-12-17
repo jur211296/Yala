@@ -361,7 +361,16 @@ final class CloudMigrationController {
     /// La vuelta a iCloud se retomó días después y, antes de montar el espejo, encontró en iCloud registros de otro
     /// dispositivo que la persona no vio (YAL-26). Mientras no sea `nil` la vuelta espera sin congelar ni montar, y la
     /// pantalla de Almacenamiento vuelve a preguntar. Solo en memoria: tras relanzar, la vuelta vuelve a mirar.
-    private(set) var reverseReaskCorpus: ICloudForeignCorpus?
+    ///
+    /// **Vale solo mientras la vuelta siga parada ahí.** Cancelada o salida por su techo, la pregunta ya no existe: hasta el
+    /// 17-dic se quedaba puesta, y «Empezar sin ellos» borraba de iCloud lo del otro dispositivo sin ninguna vuelta en curso.
+    var reverseReaskCorpus: ICloudForeignCorpus? {
+        #if DEBUG
+        if UITestHooks.fakeReverseReask { return pendingReaskCorpus }   // sin CloudKit no hay vuelta que la sostenga
+        #endif
+        return ReverseICloudPriorDataLogic.liveReask(pendingReaskCorpus, phase: journaledPhase)
+    }
+    private var pendingReaskCorpus: ICloudForeignCorpus?
     /// Lo que encontró la última pregunta de «Volver a iCloud»: si la persona elige sumarlo, es lo que ya aceptó, y la
     /// re-pregunta de antes del montaje solo salta si iCloud tiene MÁS que eso.
     private var lastAskedPriorCorpus: ICloudForeignCorpus?
@@ -1508,7 +1517,7 @@ final class CloudMigrationController {
     /// de `startReverse()`. Fuera de `startReverse()` a propósito: su cuerpo está fijado entero por las pruebas del journal.
     private func recordReverseAnswer(foreignTotal: Int) {
         ReverseICloudPriorAnswerStore().write(.init(answeredAt: .now, foreignTotal: foreignTotal))
-        reverseReaskCorpus = nil
+        pendingReaskCorpus = nil
     }
 
     /// Lo consulta el runner justo antes de congelar la cuenta y montar el espejo (`reversePriorDataBeforeMount`). Si la
@@ -1516,7 +1525,7 @@ final class CloudMigrationController {
     /// sigue; con más registros de otro dispositivo que los que aceptó, para y pregunta (`reverseReaskCorpus`); sin
     /// respuesta de iCloud, espera. **Nunca borra nada**: borrar es una elección de la persona en la hoja.
     func reverseMayMountWithoutAsking() async -> Bool {
-        if reverseReaskCorpus != nil { return false }          // ya preguntando: no se vuelve a recorrer la zona
+        if pendingReaskCorpus != nil { return false }          // ya preguntando: no se vuelve a recorrer la zona
         let store = ReverseICloudPriorAnswerStore()
         let answer = store.read()
         guard ReverseICloudPriorDataLogic.probesAgainBeforeMount(answer: answer, now: .now) else { return true }
@@ -1536,7 +1545,7 @@ final class CloudMigrationController {
             store.write(.init(answeredAt: .now, foreignTotal: accepted))
             return true
         case .ask(let corpus):
-            reverseReaskCorpus = corpus
+            pendingReaskCorpus = corpus
             return false
         case .wait:
             return false
@@ -1548,6 +1557,12 @@ final class CloudMigrationController {
     /// vuelta esperando con la pregunta puesta. «Ahora no» no llama aquí: la vuelta sigue esperando.
     func answerReverseReask(_ choice: ReturnToICloudChoice) async {
         guard let corpus = reverseReaskCorpus, !isWorking else { return }
+        // Se relee el journal antes de borrar, que no tiene vuelta: la pantalla puede ir por detrás de la fase real.
+        guard reverseStillAwaitsReask() else {
+            refresh()
+            lastError = L10n.Storage.Revert.ineligible
+            return
+        }
         let store = ReverseICloudPriorAnswerStore()
         switch choice {
         case .plain:
@@ -1580,8 +1595,17 @@ final class CloudMigrationController {
             MetricsService.cloudReverseICloudPriorDataChoice("reaskDiscard")
             store.write(.init(answeredAt: .now, foreignTotal: 0))
         }
-        reverseReaskCorpus = nil
+        pendingReaskCorpus = nil
         await resume()
+    }
+
+    /// ¿La vuelta sigue parada en la pregunta, según el journal de AHORA? Ilegible = no.
+    private func reverseStillAwaitsReask() -> Bool {
+        #if DEBUG
+        if UITestHooks.fakeReverseReask { return true }
+        #endif
+        guard let journal = readJournalDecisionInputs() else { return false }
+        return ReverseICloudPriorDataLogic.reaskApplies(in: journal.phase)
     }
 
     #if DEBUG
@@ -1592,7 +1616,7 @@ final class CloudMigrationController {
         guard UITestHooks.fakeReverseReask, !uitestReaskShown,
               case .measured(let corpus)? = UITestHooks.fakeReverseForeignCorpus, corpus.hasAnyData else { return }
         uitestReaskShown = true
-        reverseReaskCorpus = corpus
+        pendingReaskCorpus = corpus
     }
     #endif
 

@@ -823,14 +823,19 @@ struct InboxDraftEditSheet: View {
 
     /// Las cuentas que tiene en cuenta la cápsula de moneda: activas y de la persona, con su tarjeta.
     private var currencyMenuAccounts: [AmountCurrencyAccount<PersistentIdentifier>] {
-        let nodes = currencyAccounts.map { AccountLineNode($0) }
-        return currencyAccounts.map { account in
+        // En una transferencia, la cuenta de enfrente no entra: elegir su moneda ponía la misma cuenta a los dos lados y
+        // «Guardar» se apagaba sin decir por qué.
+        let offered = currencyAccounts.filter {
+            !isTransfer || $0.persistentModelID != counterpartyAccount?.persistentModelID
+        }
+        let nodes = offered.map { AccountLineNode($0) }
+        return offered.map { account in
             let members = AccountCardLogic.liveMembers(of: account.shortcutID, nodes: nodes)
             return AmountCurrencyAccount(
                 id: account.persistentModelID,
                 currencyCode: account.currencyCode.uppercased(),
                 cardMembers: members.count > 1
-                    ? members.compactMap { node in currencyAccounts.first { $0.shortcutID == node.id }?.persistentModelID }
+                    ? members.compactMap { node in offered.first { $0.shortcutID == node.id }?.persistentModelID }
                     : []
             )
         }
@@ -1113,6 +1118,7 @@ struct InboxDraftEditSheet: View {
         if let id = InboxLiveSuggestionLogic.accountToApply(
             suggested: remembered, current: selectedAccount?.persistentModelID,
             currentCameFromSuggestion: accountCameFromSuggestion, chosenByHand: accountChosenByHand),
+           !(isTransfer && id == counterpartyAccount?.persistentModelID),   // nunca la misma cuenta a los dos lados
            let account = currencyAccounts.first(where: { $0.persistentModelID == id }) {
             selectedAccount = account
             accountCameFromSuggestion = true

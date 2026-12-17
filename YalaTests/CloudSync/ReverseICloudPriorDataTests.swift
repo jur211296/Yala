@@ -448,7 +448,8 @@ struct ReverseICloudPriorDataWiringTests {
         #expect(view.contains("onDismissed: onReturnSheetDismissed,"))
         #expect(view.contains("onRetryCheck: retryRevertCheck))"))
         let choose = try Self.body(of: "private func chooseReturn(_ choice: ReturnToICloudChoice) {", in: raw)
-        #expect(choose == ["returnChoice = choice", "returnRequest = nil"],
+        #expect(choose == ["returnChoice = choice", "returnChoiceAnswersReask = returnRequest?.isReask == true",
+                           "returnRequest = nil"],
                 "confirmar quema el one-shot y baja la hoja; no empieza nada")
         let dismissed = try Self.body(of: "private func onReturnSheetDismissed() {", in: raw)
         #expect(Array(dismissed.prefix(2)) == ["guard let choice = returnChoice else { return }", "returnChoice = nil"])

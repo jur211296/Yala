@@ -163,6 +163,8 @@ struct PanelDataShapeSkeleton: View {
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.yalaTheme) private var theme
     @State private var cargaLenta = false
+    /// En un iPhone bajo (SE) la mitad inferior de la tarjeta queda bajo la barra de pestañas: ahí el aviso va arriba.
+    @State private var pantallaBaja = false
 
     private var diceCargaLenta: Bool {
         cargaLenta && appPreferences.muestraMascota(en: .vaciosErroresCarga)
@@ -199,7 +201,7 @@ struct PanelDataShapeSkeleton: View {
                         .frame(width: 60, height: 120)
                 }
                 TrendWidgetSkeleton()
-                    .overlay(alignment: .bottom) {
+                    .overlay(alignment: pantallaBaja ? .top : .bottom) {
                         if diceCargaLenta {
                             cargaLentaAviso
                         }
@@ -211,6 +213,7 @@ struct PanelDataShapeSkeleton: View {
             .shimmer()
         }
         .scrollDisabled(true)
+        .onGeometryChange(for: Bool.self) { $0.size.height < 700 } action: { pantallaBaja = $0 }
         // Un solo elemento para VoiceOver, en vez de bloques sin nombre: «Cargando…», o la frase de Yala IA.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(diceCargaLenta ? MascotaVaciosText.cargaLenta : L10n.Common.loading)
@@ -230,7 +233,7 @@ struct PanelDataShapeSkeleton: View {
                 .multilineTextAlignment(.center)
         }
         .padding(.horizontal, DS.Spacing.xl)
-        .padding(.bottom, DS.Card.padding + DS.Spacing.xl)
+        .padding(.vertical, pantallaBaja ? DS.Card.padding : DS.Card.padding + DS.Spacing.xl)
         .accessibilityIdentifier("panel_skeleton_slow_load")
         .transition(.opacity)
     }

@@ -190,6 +190,14 @@ enum ReverseICloudPriorDataLogic {
             return .ask(corpus)
         }
     }
+
+    /// La única fase en la que la vuelta se para a preguntar: antes de congelar la cuenta y montar el espejo.
+    static func reaskApplies(in phase: MigrationPhase) -> Bool { phase == .reverseFreezeBackend }
+
+    /// La pregunta que la pantalla puede enseñar: la pendiente, solo si la vuelta sigue parada en ella.
+    static func liveReask(_ pending: ICloudForeignCorpus?, phase: MigrationPhase) -> ICloudForeignCorpus? {
+        reaskApplies(in: phase) ? pending : nil
+    }
 }
 
 /// Dónde se guarda la última respuesta a la pregunta de la vuelta. En el `UserDefaults` del teléfono: describe la vuelta

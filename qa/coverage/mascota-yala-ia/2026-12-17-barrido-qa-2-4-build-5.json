@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "MASCOTA-SE-CORTES"
+  ],
+  "coverage": "Barrido de la build 5 en el iPhone SE: la frase del hito y la de la Bandeja vacía ya no se cortan con «…», el aviso de carga lenta queda por encima de la barra, el vacío de Saldo sale entero con texto XXL y el título de la Bandeja va siempre en una línea. Capturas en docs/qa/barrido-2-4-build-5/capturas.",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/MilestoneUpgradeSheet.swift",
+    "Yala/App/Views/Shared/SkeletonView.swift",
+    "Yala/App/Views/Shared/YalaEmptyState.swift",
+    "Yala/App/Views/Inbox/BandejaEncabezado/**"
+  ]
+}

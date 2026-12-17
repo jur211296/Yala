@@ -10,6 +10,7 @@ struct YalaEmptyState: View {
     @ScaledMetric(relativeTo: .largeTitle) private var heroIconSize: CGFloat = 48 // A11Y-DT: @ScaledMetric
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     enum Style { case standard, widget }
 
@@ -63,6 +64,9 @@ struct YalaEmptyState: View {
                     .foregroundStyle(.primary)
                     // En una línea no cambia nada; una frase larga (la de Yala IA en la tarjeta de Saldo) va centrada.
                     .multilineTextAlignment(.center)
+                    // En la tarjeta del Panel (alto fijo) la frase se cortaba con «…» con letra grande aunque hubiera sitio. A
+                    // tamaños de accesibilidad no cabe entera: ahí se corta, como antes.
+                    .fixedSize(horizontal: false, vertical: style == .widget && !dynamicTypeSize.isAccessibilitySize)
 
                 if let message {
                     Text(message)

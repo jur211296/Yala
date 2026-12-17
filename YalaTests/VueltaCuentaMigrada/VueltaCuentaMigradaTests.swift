@@ -117,6 +117,33 @@ struct VueltaCuentaMigradaTests {
         #expect(ReverseICloudPriorDataLogic.beforeMount(.noAccount, answer: respuesta) == .wait)
     }
 
+    // MARK: - La pregunta caduca con la vuelta (barrido de la build 5)
+
+    @Test("la pregunta solo vive mientras la vuelta espera a montar: cancelada o salida, desaparece")
+    func rePregunta_soloConLaVueltaParadaAhi() {
+        let corpus = ajenos(4)
+        #expect(ReverseICloudPriorDataLogic.liveReask(corpus, phase: .reverseFreezeBackend) == corpus)
+        for phase in [MigrationPhase.done, .notStarted, .reverseClaimLeader, .reverseDrainAll, .reverseVerify,
+                      .reverseUpload] {
+            #expect(ReverseICloudPriorDataLogic.liveReask(corpus, phase: phase) == nil, "\(phase)")
+        }
+        #expect(ReverseICloudPriorDataLogic.liveReask(nil, phase: .reverseFreezeBackend) == nil)
+    }
+
+    @Test("contestar relee el journal ANTES de borrar de iCloud, y la pantalla cierra la hoja si la vuelta salió")
+    func cableado_noBorraSinVuelta() throws {
+        let controller = try Self.source("Yala/Services/CloudSync/CloudMigrationController.swift")
+        let inicio = try #require(controller.range(of: "func answerReverseReask(_ choice: ReturnToICloudChoice) async {"))
+        let cuerpo = String(controller[inicio.upperBound...].prefix(2_400))
+        let relee = try #require(cuerpo.range(of: "guard reverseStillAwaitsReask() else {"))
+        let borra = try #require(cuerpo.range(of: "wipeForeignCorpusForReverse"))
+        #expect(relee.lowerBound < borra.lowerBound, "se borra de iCloud sin comprobar que la vuelta siga en curso")
+        #expect(controller.contains("return ReverseICloudPriorDataLogic.liveReask(pendingReaskCorpus, phase: journaledPhase)"))
+        let view = try Self.source("Yala/App/Views/Settings/StorageSettingsView.swift")
+        #expect(view.contains("if returnRequest?.isReask == true { returnRequest = nil }"))
+        #expect(view.contains("if returnChoiceAnswersReask {"), "una respuesta a la re-pregunta no puede empezar otra vuelta")
+    }
+
     // MARK: - El apunte de la respuesta
 
     @Test("la respuesta se guarda y se relee igual")

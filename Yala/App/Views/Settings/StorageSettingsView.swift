@@ -78,6 +78,8 @@ struct StorageSettingsView: View {
     /// One-shot de la hoja: lo quema su botón de confirmar y lo CONSUME el `onDismiss`, que es quien empieza la vuelta
     /// (regla 4 de presentaciones). «Ahora no», «Cancelar» y deslizar no lo queman → no-op.
     @State private var returnChoice: ReturnToICloudChoice?
+    /// La elección viene de la pregunta de antes del montaje: contesta esa, y nunca empieza una vuelta nueva.
+    @State private var returnChoiceAnswersReask = false
     /// La pregunta a iCloud no contestó, o no hay iCloud al que preguntar: la vuelta no empieza y se ofrece reintentar.
     /// `revertCheckFailedNotice` elige el texto (`ReverseICloudPriorDataLogic.checkFailedNotice`).
     @State private var showRevertCheckFailed = false
@@ -722,14 +724,20 @@ struct StorageSettingsView: View {
     }
 
     /// La pregunta de antes del montaje (YAL-26), solo si no hay otra hoja de la vuelta abierta.
+    /// Si la vuelta sale mientras la hoja está abierta, la hoja se va con ella: sus botones ya no contestan nada.
     private func presentReverseReask(_ corpus: ICloudForeignCorpus?) {
-        guard let corpus, let controller, returnRequest == nil else { return }
+        guard let corpus else {
+            if returnRequest?.isReask == true { returnRequest = nil }
+            return
+        }
+        guard let controller, returnRequest == nil else { return }
         returnRequest = ReturnToICloudRequest(priorData: corpus, origin: controller.priorDataOrigin, isReask: true)
     }
 
     /// La confirmación de la hoja: quema el one-shot y baja la hoja. La vuelta empieza en su `onDismiss`.
     private func chooseReturn(_ choice: ReturnToICloudChoice) {
         returnChoice = choice
+        returnChoiceAnswersReask = returnRequest?.isReask == true
         returnRequest = nil
     }
 
@@ -740,8 +748,8 @@ struct StorageSettingsView: View {
         returnChoice = nil
         // Con la vuelta ya en curso y la pregunta de antes del montaje puesta, la elección contesta esa pregunta y retoma
         // la vuelta; no empieza otra (YAL-26).
-        if let controller, controller.reverseReaskCorpus != nil {
-            Task { await controller.answerReverseReask(choice) }
+        if returnChoiceAnswersReask {
+            if let controller { Task { await controller.answerReverseReask(choice) } }
             return
         }
         // La hoja pudo quedarse abierta mientras la pantalla cambiaba de estado: la vuelta solo empieza si la tarjeta que

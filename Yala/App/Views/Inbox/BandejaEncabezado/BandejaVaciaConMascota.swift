@@ -36,6 +36,8 @@ struct BandejaVaciaConMascota: View {
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        // Con el texto explicativo arriba, en el iPhone SE la frase se quedaba en una línea con «…».
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(DS.Spacing.xxxl)
