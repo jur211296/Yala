@@ -627,8 +627,8 @@ paths:
   con ese mismo aviso (API pública), lee el texto vivo del campo y lo escribe él (`AmountLiveField`). Lo heredan todos sus
   llamadores. (2) **La selección:** con `selection: $cursor` a secas, SwiftUI la reescribe en cada repintado, también sin
   reformateo, y descarta la tecla que entra a mitad. ⇒ **un campo de monto pasa `selection: $cursor.onlyWhenRequested` y no
-  vuelve a guardar `reformatted.selection`.** Lo hacen Nuevo registro y los dos importes de transferencia; los demás
-  llamadores siguen con la vía 2 abierta (card YAL-517). Siguen sin servir: reformatear en el setter del binding y no
+  vuelve a guardar `reformatted.selection`.** Lo hacen Nuevo registro, los dos importes de transferencia y diez pantallas más
+  (YAL-517, 16-dic); siguen con la vía 2 abierta grupos, planificación y flujo de caja (YAL-522). Siguen sin servir: reformatear en el setter del binding y no
   recolocar el cursor cuando queda al final. Tests: `YalaTests/BugsMontoEiPad/`.
 
 - **`.fixedSize()` en un control ensancha la columna ENTERA cuando el control no cabe (medido 2026-09-28).** La píldora del período (`PeriodSelectorLabel`) con ancho fijo mide más que un iPhone SE a AX5, y su `VStack` padre crece con ella: el Panel y Registros perdían los márgenes y todo el contenido se cortaba contra los dos bordes, no solo la píldora. ⇒ **a tamaños de accesibilidad, `.fixedSize(horizontal: false, vertical: true)`**, para que el texto pase a dos líneas. El síntoma engaña: parece un problema de cada fila, y es de una sola pieza de arriba.

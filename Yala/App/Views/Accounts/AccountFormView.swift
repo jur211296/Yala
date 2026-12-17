@@ -1083,7 +1083,7 @@ struct AccountFormView: View {
                             .accessibilityHidden(true)
                     }
 
-                    TextField("", text: $viewModel.balanceText, selection: $balanceSelection)
+                    TextField("", text: $viewModel.balanceText, selection: $balanceSelection.onlyWhenRequested)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(DS.Typography.largeTitle)
@@ -1110,7 +1110,6 @@ struct AccountFormView: View {
                     guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                         newValue, selection: balanceSelection) else { return }
                     viewModel.balanceText = reformatted.text
-                    if focusedField == .balance { balanceSelection = reformatted.selection }
                 }
             }
         }
@@ -1535,7 +1534,7 @@ struct AccountFormView: View {
                     .foregroundStyle(.primary)
             } trailing: {
                 HStack(spacing: DS.Spacing.xs) {
-                    TextField(L10n.LimiteTarjeta.opcional, text: $viewModel.creditLimitText, selection: $creditLimitSelection)
+                    TextField(L10n.LimiteTarjeta.opcional, text: $viewModel.creditLimitText, selection: $creditLimitSelection.onlyWhenRequested)
                         .amountKeyboard()
                         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
                         .focused($focusedField, equals: .creditLimit)
@@ -1558,7 +1557,6 @@ struct AccountFormView: View {
             guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                 newValue, selection: creditLimitSelection) else { return }
             viewModel.creditLimitText = reformatted.text
-            if focusedField == .creditLimit { creditLimitSelection = reformatted.selection }
         }
         .onChange(of: focusedField) { old, new in
             if new != .creditLimit { creditLimitSelection = nil }

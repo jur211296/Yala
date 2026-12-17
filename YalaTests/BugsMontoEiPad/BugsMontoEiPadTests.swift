@@ -194,16 +194,31 @@ struct SeleccionDelMontoSoloPedidaTests {
         #expect(guardada == nil)
     }
 
-    @Test("El monto de Nuevo registro y los dos de transferencia pasan su selección así", arguments: [
+    /// Parte 1 de YAL-517 (16-dic): cuentas, favoritos, Bandeja, edición masiva, presupuesto, calculadora y tipo de cambio.
+    @Test("Los campos de monto pasan su selección así", arguments: [
         ("Yala/App/Views/Transactions/NewTransactionView.swift", 1),
         ("Yala/App/Views/Transactions/Components/TransferAmountInputView.swift", 2),
+        ("Yala/App/Views/Accounts/AccountFormView.swift", 2),
+        ("Yala/App/Views/Accounts/AccountLineBalanceEditor.swift", 1),
+        ("Yala/App/Views/Accounts/AsistenteCuenta/AsistenteCuentaView.swift", 1),
+        ("Yala/App/Views/Favorites/AsistenteFavorito/AsistenteFavoritoView.swift", 1),
+        ("Yala/App/Views/Favorites/FavoriteEditorView.swift", 1),
+        ("Yala/App/Views/Inbox/InboxDraftEditSheet.swift", 1),
+        ("Yala/App/Views/Records/BulkEditSheet.swift", 1),
+        ("Yala/App/Views/Shared/AsistenteCreacion/Presupuesto/AsistentePresupuestoView.swift", 1),
+        ("Yala/App/Views/Shared/SplitCalculatorSheet.swift", 1),
+        ("Yala/App/Views/Transactions/Components/ExchangeRateCapsule.swift", 1),
     ])
     func cableado(_ path: String, _ campos: Int) throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let code = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-        #expect(code.components(separatedBy: "Selection.onlyWhenRequested,").count - 1 == campos)
-        #expect(!code.contains("Selection = reformatted.selection"), "volver a guardar el cursor reabre la pérdida de teclas")
+        // `$cursor.onlyWhenRequested`, se llame como se llame la selección (`amountSelection`, `saldoSeleccion`…).
+        #expect(code.matches(of: /selection: [^\n]*\$\w+\.onlyWhenRequested/).count == campos)
+        // Ningún `TextField` con la selección a secas.
+        #expect(code.matches(of: /TextField\([^\n]*selection: \$\w+[,)]/).isEmpty, "\(path) pasa la selección a secas")
+        #expect(code.matches(of: /\w+ = reforma\w*\.selection/).isEmpty,
+                "volver a guardar el cursor reabre la pérdida de teclas")
     }
 }
 
