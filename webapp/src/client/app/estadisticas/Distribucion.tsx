@@ -2,6 +2,8 @@
  * La pestaña Distribución: el total de los gastos, de los ingresos o de los dos, y su reparto por categoría, subcategoría,
  * etiqueta o necesidad, con un donut y la lista. La lista dice lo mismo que el donut, así que este no se lee.
  *
+ * Debajo, el «Flujo de dinero» (`Sankey.tsx`): de dónde viene y a dónde va el dinero del período, como en la app.
+ *
  * `Trozos` y `CirculoTrozo` son también las categorías del Resumen, las subcategorías del detalle y las filas del Panel.
  */
 import type { CSSProperties } from "react";
@@ -12,6 +14,7 @@ import { CifraPrincipal } from "../Cifra";
 import { COLOR_NECESIDAD } from "../FilaRegistro";
 import { Monto } from "../Monto";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "../simbolos";
+import { FlujoDeDinero } from "./Sankey";
 import { DIMENSIONES, dimensionDe, LADOS, repartoDe, type Dimension, type Estadisticas, type Lado, type Trozo } from "./tipos";
 
 const t = texts();
@@ -201,6 +204,7 @@ export function Distribucion({
         )}
         {dim === "etiquetas" && lista.length > 0 ? <p className="fade small">{te.variasEtiquetas}</p> : null}
       </section>
+      <FlujoDeDinero d={d} onAbrir={onAbrir} />
     </>
   );
 }
