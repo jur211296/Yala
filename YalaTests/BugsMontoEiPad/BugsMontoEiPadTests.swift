@@ -208,16 +208,29 @@ struct SeleccionDelMontoSoloPedidaTests {
         ("Yala/App/Views/Shared/AsistenteCreacion/Presupuesto/AsistentePresupuestoView.swift", 1),
         ("Yala/App/Views/Shared/SplitCalculatorSheet.swift", 1),
         ("Yala/App/Views/Transactions/Components/ExchangeRateCapsule.swift", 1),
+        // Parte 2 de YAL-522 (16-dic): grupos, planificación y flujo de caja.
+        ("Yala/App/Views/Groups/GroupExpenseFormView.swift", 1),
+        ("Yala/App/Views/Groups/GroupSplitEditorCard.swift", 1),
+        ("Yala/App/Views/Groups/SettlementFormView.swift", 1),
+        ("Yala/App/Views/Groups/SplitLines/GroupSplitLineSheet.swift", 1),
+        ("Yala/App/Views/Planning/AsistentePagoPlanificado/AsistentePagoPlanificadoView.swift", 1),
+        ("Yala/App/Views/Planning/BudgetEditorView.swift", 1),
+        ("Yala/App/Views/Planning/Components/ScheduledPaymentPaidSheet.swift", 1),
+        ("Yala/App/Views/Planning/ScheduledPaymentEditorView.swift", 1),
+        ("Yala/App/Views/Reports/CashFlow/CalculoMonto/FlujoCalculoMontoSheet.swift", 1),
+        ("Yala/App/Views/Reports/CashFlow/PagosDeLinea/FlujoPagosDeLineaCard.swift", 1),
     ])
     func cableado(_ path: String, _ campos: Int) throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let code = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-        // `$cursor.onlyWhenRequested`, se llame como se llame la selección (`amountSelection`, `saldoSeleccion`…).
-        #expect(code.matches(of: /selection: [^\n]*\$\w+\.onlyWhenRequested/).count == campos)
-        // Ningún `TextField` con la selección a secas.
+        // `.onlyWhenRequested` sobre la selección, se llame como se llame (`$amountSelection`, `$saldoSeleccion`, o el
+        // binding por persona del reparto de grupos, `selectionBinding(for: id)`).
+        #expect(code.matches(of: /selection: [^\n]*\.onlyWhenRequested/).count == campos)
+        // Ningún `TextField` con la selección a secas: ni `$cursor` ni el binding propio sin `.onlyWhenRequested`.
         #expect(code.matches(of: /TextField\([^\n]*selection: \$\w+[,)]/).isEmpty, "\(path) pasa la selección a secas")
-        #expect(code.matches(of: /\w+ = reforma\w*\.selection/).isEmpty,
+        #expect(code.matches(of: /selection: selectionBinding\(for: \w+\)[,)\n]/).isEmpty, "\(path) pasa la selección a secas")
+        #expect(code.matches(of: /= [^\n]*reforma\w*\.selection/).isEmpty,
                 "volver a guardar el cursor reabre la pérdida de teclas")
     }
 }

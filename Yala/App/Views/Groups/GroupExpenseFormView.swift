@@ -652,7 +652,7 @@ struct GroupExpenseFormView: View {
             // El rosa del gasto de los tres formularios de registro (registro unificado); antes, el acento del tema. Sin
             // monto, el «0.00» es el ejemplo gris de Nuevo registro, no una cifra escrita. (Cambiar el color de un campo
             // mientras se escribe no se aplica hasta salir de él: por eso el gris va en el ejemplo y no en el texto.)
-            TextField("", text: $viewModel.amountString, selection: $amountSelection,
+            TextField("", text: $viewModel.amountString, selection: $amountSelection.onlyWhenRequested,
                       prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.recordFormAmount(isIncome: false))
@@ -687,7 +687,6 @@ struct GroupExpenseFormView: View {
                     guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
                     else { return }
                     viewModel.amountString = reformatted.text
-                    if focusedField == .amount { amountSelection = reformatted.selection }
                 }
         }
         .padding(.bottom, DS.Spacing.xs)

@@ -260,7 +260,7 @@ struct BudgetEditorView: View {
                         Text("\(followsLimitRule ? L10n.PresupuestosIALimite.montoRespaldo : L10n.UXL9.limitLabel) · \(currencyCode)")
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
-                        TextField("0.00", text: $limitAmount, selection: $amountSelection)
+                        TextField("0.00", text: $limitAmount, selection: $amountSelection.onlyWhenRequested)
                             .accessibilityIdentifier("budget_amount_field")
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -281,7 +281,6 @@ struct BudgetEditorView: View {
                                 guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                                     newValue, selection: amountSelection) else { return }
                                 limitAmount = reformatted.text
-                                if isAmountFieldFocused { amountSelection = reformatted.selection }
                             }
                     }
                 }

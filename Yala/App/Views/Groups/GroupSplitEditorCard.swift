@@ -344,7 +344,7 @@ struct GroupSplitMemberList: View {
                     .font(DS.Typography.title3)
                     .foregroundStyle(DS.Semantic.disabledForeground.opacity(DS.Opacity.overlay))
             }
-            TextField("", text: binding(for: id, in: keyPath), selection: selectionBinding(for: id))
+            TextField("", text: binding(for: id, in: keyPath), selection: selectionBinding(for: id).onlyWhenRequested)
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.trailing)
                 .font(DS.Typography.title3)
@@ -368,7 +368,6 @@ struct GroupSplitMemberList: View {
                     let filtered = reformatted?.text ?? newValue
                     if let reformatted {
                         viewModel[keyPath: keyPath][id] = reformatted.text
-                        splitSelections[id] = focusedMember == id ? reformatted.selection : nil
                     }
                     // Inclusión implícita: con valor participa, vacío se excluye.
                     viewModel.setParticipation(id, included: !filtered.trimmingCharacters(in: .whitespaces).isEmpty)

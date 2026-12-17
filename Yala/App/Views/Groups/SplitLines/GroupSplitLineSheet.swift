@@ -171,7 +171,7 @@ struct GroupSplitLineSheet: View {
             Text(appPreferences.currencyIdentifier(for: currencyCode))
                 .font(.system(size: amountSize * 0.5, weight: .medium, design: .rounded))
                 .foregroundStyle(.secondary)
-            TextField("0", text: $draft.amountText, selection: $amountSelection)
+            TextField("0", text: $draft.amountText, selection: $amountSelection.onlyWhenRequested)
                 .keyboardType(.decimalPad)
                 .font(.system(size: amountSize, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
@@ -182,7 +182,6 @@ struct GroupSplitLineSheet: View {
                     guard let reformatted = AmountInputHelper.reformatKeepingCaret(
                         new, selection: amountSelection) else { return }
                     draft.amountText = reformatted.text
-                    if amountFocused { amountSelection = reformatted.selection }
                 }
                 .onChange(of: amountFocused) { _, focused in if !focused { amountSelection = nil } }
                 .accessibilityLabel(L10n.Transaction.amount)

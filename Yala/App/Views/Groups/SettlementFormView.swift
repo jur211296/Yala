@@ -412,7 +412,7 @@ struct SettlementFormView: View {
                     onChoose: { _ in }
                 )
 
-                TextField("", text: $amountString, selection: $amountSelection,
+                TextField("", text: $amountString, selection: $amountSelection.onlyWhenRequested,
                           prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                     .font(.system(size: baseAmountSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.primary)
@@ -430,7 +430,6 @@ struct SettlementFormView: View {
                         // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
                         if let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection) {
                             amountString = reformatted.text
-                            if amountFocused { amountSelection = reformatted.selection }
                         }
                         followTypedAmount(from: oldValue)
                     }

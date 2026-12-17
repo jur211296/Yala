@@ -461,7 +461,7 @@ struct FlujoCalculoMontoSheet: View {
                 TextField(
                     L10n.FlujoDetalleLinea.calculoCampoFijo,
                     text: $texto,
-                    selection: $montoSeleccion,
+                    selection: $montoSeleccion.onlyWhenRequested,
                     prompt: Text(verbatim: "0").foregroundStyle(.tertiary)
                 )
                 .amountKeyboard()
@@ -473,7 +473,6 @@ struct FlujoCalculoMontoSheet: View {
                     guard let reformateado = AmountInputHelper.reformatKeepingCaret(
                         nuevo, selection: montoSeleccion) else { return }
                     texto = reformateado.text
-                    if campoConFoco { montoSeleccion = reformateado.selection }
                 }
                 .onChange(of: campoConFoco) { _, enfocado in if !enfocado { montoSeleccion = nil } }
                 .accessibilityIdentifier("cashflow_method_manual_amount")
