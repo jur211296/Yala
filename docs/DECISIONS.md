@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (158 entradas)
+## Índice (159 entradas)
 
-> **No hace falta leer este fichero entero** — son 381 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 383 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-17` [Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los ](#2026-12-17-lote-del-17-dic-1057-1418-el-ci-primero-en-la-cola-la-web-a-staging-y-aprobar-desde-fuera-los-gastos-del-correo)
 - `2026-12-16` [Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las tr](#2026-12-16-lote-del-16-dic-0934-1818-invitar-por-correo-a-un-grupo-eval-builder-sin-gasto-extra-y-las-trabas-de-los-pr)
 - `2026-12-15` [TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota](#2026-12-15-testflight-24-4-sale-cuando-entren-la-bandeja-con-la-mascota-y-el-resto-de-la-mascota)
 - `2026-12-08` [Lote del 8-dic (06:31-07:17): avisos de grupos sin resolver, cuarentena una semana más y cuatro maqu](#2026-12-08-lote-del-8-dic-0631-0717-avisos-de-grupos-sin-resolver-cuarentena-una-semana-ms-y-cuatro-maquetas-de-24-aprobadas)
@@ -184,6 +185,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-17] Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los gastos del correo
+**Contexto:** Decisiones de Jürgen en el chat del 17-dic (10:57 a 14:18, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del arreglo del CI, que solo ejecuta esa parte de (1).
+**Decisión:** (1) **Cola:** el arreglo del CI de la app va primero; se reencola la corrida mínima de revisión de código con IA (PR 1518), se encola invitar por correo en Grupos (opción B) y se relanza el pulido chico de 2.4. En claude.ai el uso extra está apagado, sin créditos ni autocompra. (2) **Yala web:** tras la auditoría (PR 1552), Dan la despliega a staging ya, sin aplicar `web5_01`; se encolan los dos lotes de pulido previos a producción, con el arreglo del permiso de `web5_01`. (3) **La prueba mínima de revisión de código con IA corre solo en la Max**, que tiene la cuenta de Yala. (4) **Los gastos que llegan a la Bandeja desde el correo del banco generan una Live Activity para aprobarlos rápido**, como Apple Pay; pasados unos minutos se cambia por la notificación con pulsación larga, que también deja aprobar.
+**Razones:** (3) La Mini usa otra cuenta. Las demás no las dio.
+**Consecuencias:** (1)-(3) valen para la cola de ese día. (4) es un lote propio de la Bandeja, sin implementar.
+**Estado:** Activa
 
 ### [2026-12-16] Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las trabas de los PR
 **Contexto:** Decisiones de Jürgen en el chat y en Linear el 16-dic (09:34 a 18:18, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los bugs del monto y de iPad, que no ejecuta ninguna.
