@@ -1,51 +1,53 @@
 /**
- * Estadísticas (lote 2): Resumen, Distribución y Tendencias, con las cifras que calcula el núcleo compartido con las
- * reglas del iPhone (`shared-core/src/logic/stats.ts`, paridad en `mcp/test/golden.test.ts`). Aquí solo se pintan.
+ * Estadísticas: Resumen, Tendencias y Distribución, con los nueve períodos de la app y filtros por cuenta, etiqueta,
+ * necesidad y categoría. Las cifras las calcula el servidor (`worker/lecturas/estadisticas.ts`) con las reglas del iPhone.
  *
- * Lote 5 de «Yala web como la app»: segmentos con ícono y texto en el orden de la app (Resumen, Tendencias,
- * Distribución) y el período en una cápsula; «Te queda» (o «Te quedó») es la cifra principal sobre el fondo, con el «?» y
- * las entradas y salidas debajo; Gasto medio diario y Gasto más alto en tarjetas, en la misma fila en escritorio; y cada
- * categoría con su ícono y su color (`categorias.ts`). «Sin categoría» va en el gris de la app.
+ * Aquí viven la barra (pestañas, período, filtros), el Resumen y Tendencias. Distribución y el detalle de una categoría
+ * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`).
  *
- * Cada respuesta se guarda con su período: la de uno que ya no es el elegido no se pinta (`ultimoPedido`, en `Shell.tsx`).
+ * «Te queda» (o «Te quedó») es la cifra principal sobre el fondo, con el «?» y las entradas y salidas debajo. Las flechas del
+ * período y los chips son los de Registros (`RegistrosFiltros.tsx`).
+ *
+ * Cada respuesta se guarda con su consulta: la de una que ya no es la elegida no se pinta (`ultimoPedido`, en `Shell.tsx`).
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Calendar, ChartLine, ChartPie, ChevronDown, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { ChartLine, ChartPie, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { locale, texts } from "../i18n";
-import { getJson, type Estadisticas as Data, type PeriodoEst, type Trozo } from "./api";
-import { dayLabel, money } from "./format";
-import { Monto } from "./Monto";
+import { deArea, TEXTOS } from "../i18n/areas/comun";
+import { tEstadisticas as te } from "../i18n/areas/estadisticas";
+import { tRegistros as tr } from "../i18n/areas/registros";
+import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
+import { empaquetar, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros } from "./api";
+import { dayLabel, money, todayKey } from "./format";
 import { CifraPrincipal } from "./Cifra";
-import { simboloPorNombre, useCategorias } from "./categorias";
+import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
+import { Distribucion, Trozos, Variacion } from "./estadisticas/Distribucion";
+import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
+import { Hoja } from "./Hoja";
+import { Monto } from "./Monto";
+import { capaDe, nav, usePaso } from "./navegacion";
+import { recordar, urlRegistros } from "./Registros";
+import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
+import "./registros-filtros.css";
+import "./estadisticas/estadisticas.css";
 
 const t = texts();
-const PERIODS: PeriodoEst[] = ["mes_actual", "mes_pasado", "anio_actual"];
-type Tab = "resumen" | "distribucion" | "tendencias";
-/** El orden de la app: Resumen, Tendencias, Distribución. */
-const TABS: Tab[] = ["resumen", "tendencias", "distribucion"];
+const tc = deArea(TEXTOS);
 const TAB_ICON: Record<Tab, ReactNode> = {
   resumen: <Sparkles aria-hidden={true} focusable={false} />,
   tendencias: <ChartLine aria-hidden={true} focusable={false} />,
   distribucion: <ChartPie aria-hidden={true} focusable={false} />,
 };
-/** El gris con que la app pinta «Sin categoría» (`AppConstants.uncategorizedColorHex`). */
-const GRIS_SIN_CATEGORIA = "#9CA3AF";
-type Cats = ReturnType<typeof useCategorias>;
 
-function pct(v: number): string {
-  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(v)} %`;
-}
+const fecha = (day: string) => new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
 
-function Variation({ value, worseUp }: { value: number | null; worseUp?: boolean }) {
-  if (value === null) return null;
-  const up = value > 0;
-  const tone = value === 0 ? "" : up === !!worseUp ? " bad" : " good";
-  return (
-    <span className={`var${tone}`}>
-      {value > 0 ? "▲" : value < 0 ? "▼" : "="} {pct(Math.abs(value))}
-    </span>
-  );
+/** «frente a 1–15 nov»: con qué días se compara. El año, solo si no es el de hoy. */
+function contraDe({ anterior }: Data["resumen"], hoy: string): string | null {
+  if (!anterior) return null;
+  const conAnio = anterior.desde.slice(0, 4) !== hoy.slice(0, 4);
+  const f = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", ...(conAnio ? { year: "numeric" } : {}) });
+  return te.frente(f.formatRange(fecha(anterior.desde), fecha(anterior.hasta)));
 }
 
 function Skeleton() {
@@ -58,64 +60,56 @@ function Skeleton() {
   );
 }
 
-function sliceName(s: Trozo): string {
-  return s.categoria ?? t.app.sinCategoria;
-}
+/** Cuántos gastos hormiga se enseñan; del resto se dice cuántos son. */
+const HORMIGAS = 5;
 
-function Slices({ list, divisa, cats }: { list: Trozo[]; divisa: string; cats: Cats }) {
-  const max = Math.max(1, ...list.map((x) => x.importe));
+function GastosHormiga({ h, divisa }: { h: Hormiga; divisa: string }) {
   return (
-    <>
-      {list.map((c) => {
-        const sim = c.categoria === null ? null : simboloPorNombre(cats, c.categoria);
-        const color = sim?.color ?? GRIS_SIN_CATEGORIA;
-        return (
-          <div className="slice" key={c.id ?? "sin"}>
-            <span className="circ chico" style={{ background: color }} aria-hidden="true">
-              {sim ? <sim.Icono size={16} strokeWidth={2.4} aria-hidden={true} focusable={false} /> : "?"}
-            </span>
+    <section aria-label={te.hormiga}>
+      <h2 className="sec">{te.hormiga}</h2>
+      <div className="cd est-hor">
+        <b>{te.hormigaSuma(`${h.aproximado ? "≈ " : ""}${money(h.total, divisa)}`, h.compras)}</b>
+        {h.al_mes !== null ? <span className="sub">{te.hormigaMes(money(h.al_mes, divisa))}</span> : null}
+        {h.grupos.slice(0, HORMIGAS).map((g) => (
+          <div className="row" key={g.nombre}>
             <div className="t">
-              <div className="slice-h">
-                <b>{sliceName(c)}</b>
-                <Monto importe={c.importe} divisa={divisa} className="amt" />
-              </div>
-              <div className="bar" aria-hidden="true">
-                <i style={{ width: `${Math.max(2, (c.importe / max) * 100)}%`, background: color }} />
-              </div>
-              <span className="sub">
-                {pct(c.porcentaje)} · {t.est.movimientos(c.movimientos)}
-              </span>
+              <b>{g.nombre}</b>
+              <span>{te.hormigaVeces(g.veces)}</span>
             </div>
+            <span className="amt">
+              {g.aproximado ? "≈ " : ""}
+              {money(g.total, divisa)}
+            </span>
           </div>
-        );
-      })}
-    </>
+        ))}
+        {h.grupos.length > HORMIGAS ? <span className="sub">{te.yMas(h.grupos.length - HORMIGAS)}</span> : null}
+        <p className="fade small">{te.hormigaRegla(money(h.tope, divisa), 3)}</p>
+      </div>
+    </section>
   );
 }
 
-function Resumen({ d, periodo, cats }: { d: Data; periodo: PeriodoEst; cats: Cats }) {
+function Resumen({ d, enCurso, contra, onAbrir }: { d: Data; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void }) {
   const r = d.resumen;
-  const contra = t.est.contra[periodo];
   const approx = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
+  const sinVariacion = r.variacion.ingresos === null && r.variacion.gastos === null;
   return (
     <>
       <div className="est-top">
         <CifraPrincipal
-          rotulo={periodo === "mes_pasado" ? t.app.teQuedo : t.app.teQueda}
+          rotulo={enCurso ? t.app.teQueda : t.app.teQuedo}
           explica={[t.est.netoExplica, ...(approx ? [t.est.aproximado] : [])]}
           debajo={
             <>
               <div className="inout">
                 <span>
-                  ↗ {t.est.entradas} <b className="amt in">{money(r.ingresos, r.divisa)}</b> <Variation value={r.variacion.ingresos} />
+                  ↗ {t.est.entradas} <b className="amt in">{money(r.ingresos, r.divisa)}</b> <Variacion valor={r.variacion.ingresos} subir="mejor" />
                 </span>
                 <span>
-                  ↘ {t.est.salidas} <b>{money(r.gastos, r.divisa)}</b> <Variation value={r.variacion.gastos} worseUp />
+                  ↘ {t.est.salidas} <b>{money(r.gastos, r.divisa)}</b> <Variacion valor={r.variacion.gastos} subir="peor" />
                 </span>
               </div>
-              <p className="fade small">
-                {[t.est.movimientos(r.movimientos), r.variacion.ingresos === null && r.variacion.gastos === null ? t.est.sinVariacion : contra].join(" · ")}
-              </p>
+              <p className="fade small">{[r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos), sinVariacion || !contra ? t.est.sinVariacion : contra].join(" · ")}</p>
             </>
           }
         >
@@ -126,7 +120,7 @@ function Resumen({ d, periodo, cats }: { d: Data; periodo: PeriodoEst; cats: Cat
           <span className="cap">{t.est.gastoMedio}</span>
           <Monto importe={r.gasto_medio_diario} divisa={r.divisa} className="amt kpi" />
           <span className="sub">
-            {t.est.dias(r.dias)} <Variation value={r.variacion.gasto_medio_diario} worseUp />
+            {t.est.dias(r.dias)} <Variacion valor={r.variacion.gasto_medio_diario} subir="peor" />
           </span>
         </section>
         <section className="cd kpi-c" aria-label={t.est.gastoMasAlto}>
@@ -141,49 +135,16 @@ function Resumen({ d, periodo, cats }: { d: Data; periodo: PeriodoEst; cats: Cat
           )}
         </section>
       </div>
-      <section aria-label={t.est.topCategorias}>
-        <h2 className="sec">{t.est.topCategorias}</h2>
-        <div className="cd">
-          {r.top_categorias.length === 0 ? <p className="empty">{t.est.sinGastosPeriodo}</p> : <Slices list={r.top_categorias} divisa={r.divisa} cats={cats} />}
-        </div>
-      </section>
-      {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
-    </>
-  );
-}
-
-function Donut({ list, cats }: { list: Trozo[]; cats: Cats }) {
-  let acc = 0;
-  const stops = list.map((c) => {
-    const from = acc;
-    acc += c.porcentaje;
-    const color = c.categoria === null ? GRIS_SIN_CATEGORIA : simboloPorNombre(cats, c.categoria).color;
-    return `${color} ${from}% ${Math.min(100, acc)}%`;
-  });
-  const bg = stops.length ? `conic-gradient(${stops.join(", ")})` : "color-mix(in srgb, var(--ink2) 18%, transparent)";
-  return <div className="donut" style={{ background: bg }} aria-hidden="true" />;
-}
-
-function Distribucion({ d, periodo, cats }: { d: Data; periodo: PeriodoEst; cats: Cats }) {
-  const dist = d.distribucion;
-  return (
-    <>
-      <CifraPrincipal rotulo={t.est.gastadoEn[periodo] ?? t.est.distribucion} debajo={<p className="fade small">{t.est.nCategorias(dist.categorias.length)}</p>}>
-        <Monto importe={dist.total} divisa={dist.divisa} tam="hero" />
-      </CifraPrincipal>
-      <section className="cd">
-        <h2>{t.est.porCategoria}</h2>
-        {dist.categorias.length === 0 ? (
-          <p className="empty">{t.est.sinGastosPeriodo}</p>
-        ) : (
-          <div className="dist">
-            <Donut list={dist.categorias} cats={cats} />
-            <div className="dist-list">
-              <Slices list={dist.categorias} divisa={dist.divisa} cats={cats} />
-            </div>
+      <div className="est-dos">
+        <section aria-label={t.est.topCategorias}>
+          <h2 className="sec">{t.est.topCategorias}</h2>
+          <div className="cd">
+            {r.top_categorias.length === 0 ? <p className="empty">{t.est.sinGastosPeriodo}</p> : <Trozos lista={r.top_categorias} divisa={r.divisa} subir="peor" onAbrir={onAbrir} />}
           </div>
-        )}
-      </section>
+        </section>
+        {r.hormiga ? <GastosHormiga h={r.hormiga} divisa={r.divisa} /> : null}
+      </div>
+      {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
     </>
   );
 }
@@ -241,68 +202,199 @@ function Tendencias({ d }: { d: Data }) {
   );
 }
 
-export function Estadisticas({ refresco }: { refresco: number }) {
-  const [periodo, setPeriodo] = useState<PeriodoEst>("mes_actual");
-  const [tab, setTab] = useState<Tab>("resumen");
-  const [leido, setLeido] = useState<{ periodo: PeriodoEst; d: Data } | null>(null);
-  const [error, setError] = useState(false);
-  const [pedir] = useState(ultimoPedido);
-  const cats = useCategorias();
+/** Los filtros de esta pantalla: cuentas, etiquetas y necesidad, para ver solo eso o para ocultarlo. Se eligen en borrador. */
+function HojaFiltros({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: { filtros: Filtros; opciones: OpcionesRegistros | null; fallo: boolean; onRetry: () => void; onAplicar: (f: Filtros) => void; onClose: () => void }) {
+  const [f, setF] = useState(filtros);
+  const [ocultar, setOcultar] = useState(false);
+  const titulo = useId();
 
-  const load = useCallback(
-    (p: PeriodoEst) => {
-      setError(false);
-      return pedir(getJson<Data>(`/api/estadisticas?periodo=${p}`), (d) => setLeido({ periodo: p, d }), () => setError(true));
-    },
-    [pedir],
+  const seccion = (clave: "cuenta" | "etiqueta" | "necesidad", nombre: string, lista: readonly { id: string; nombre: string }[]) => {
+    const puestas = valores(f, ocultar ? `no_${clave}` : clave);
+    const enElOtro = valores(f, ocultar ? clave : `no_${clave}`);
+    return lista.length === 0 ? null : (
+      <section className="fil-s" role="group" aria-label={nombre}>
+        <h3>{nombre}</h3>
+        <div className="fil-ops">
+          {lista.map((x) => {
+            const marcada = puestas.includes(x.id);
+            const otro = enElOtro.includes(x.id);
+            return (
+              <button key={x.id} type="button" className={`fil-op${otro ? " otro" : ""}`} aria-pressed={marcada} onClick={() => setF(marcar(f, clave, ocultar, [x.id], !marcada))}>
+                <span>{!otro ? x.nombre : ocultar ? tr.solo(x.nombre) : tr.sin(x.nombre)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+  // Dos cuentas con el mismo nombre se distinguen por su divisa.
+  const nombreCuenta = (c: OpcionesRegistros["cuentas"][number], todas: OpcionesRegistros["cuentas"]) =>
+    [c.nombre, ...(c.divisa && todas.filter((x) => x.nombre === c.nombre).length > 1 ? [c.divisa] : []), ...(c.archivada ? [tr.archivada] : [])].join(" · ");
+
+  return (
+    <Hoja className="fil" etiquetadaPor={titulo} onClose={onClose} onSubmit={() => onAplicar(f)}>
+      <div className="det-h">
+        <h2 id={titulo}>{tr.filtros}</h2>
+        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      <div className="seg" role="group" aria-label={tr.filtros}>
+        <button type="button" aria-pressed={!ocultar} onClick={() => setOcultar(false)}>
+          {tr.mostrarSolo}
+        </button>
+        <button type="button" aria-pressed={ocultar} onClick={() => setOcultar(true)}>
+          {tr.ocultar}
+        </button>
+      </div>
+      <p className="fil-nota" aria-live="polite">
+        {ocultar ? tr.ocultarExplica : tr.soloExplica} {tr.combinan}
+      </p>
+      {opciones ? (
+        <div className="fil-cuerpo">
+          {seccion("cuenta", tr.cuentas, opciones.cuentas.map((c) => ({ id: c.id, nombre: nombreCuenta(c, opciones.cuentas) })))}
+          {seccion("etiqueta", tr.etiquetas, opciones.etiquetas)}
+          {seccion("necesidad", tr.necesidad, Object.entries(t.app.necesidades).map(([id, nombre]) => ({ id, nombre })))}
+        </div>
+      ) : fallo ? (
+        <NoCargo onRetry={onRetry} />
+      ) : (
+        <div aria-busy="true">
+          <div className="skel" style={{ width: "40%" }} />
+          <div className="skel" />
+        </div>
+      )}
+      <div className="fil-pie">
+        {/* Las categorías que se ven solas o se ocultan se quitan en sus chips: aquí no están. */}
+        <button className="btn-s" type="button" onClick={() => setF(poner(poner({}, "categoria", filtros.categoria ?? ""), "no_categoria", filtros.no_categoria ?? ""))}>
+          {tr.limpiar}
+        </button>
+        <button className="btn-p" type="submit" disabled={!opciones}>
+          {tr.aplicar}
+        </button>
+      </div>
+    </Hoja>
   );
+}
 
-  useEffect(() => load(periodo), [periodo, refresco, load]);
+export function Estadisticas({ refresco }: { refresco: number }) {
+  const paso = usePaso();
+  const estado = useMemo(() => leerEstado(paso.texto), [paso.texto]);
+  const { periodo, tab, lado, dim, filtros } = estado;
+  const [leido, setLeido] = useState<{ query: string; d: Data } | null>(null);
+  const [cal, setCal] = useState<Calendario>({ hoy: todayKey(), primerDia: 2 });
+  const [error, setError] = useState(false);
+  const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
+  const [opcionesFallo, setOpcionesFallo] = useState(false);
+  const [pedir] = useState(ultimoPedido);
 
-  const data = leido?.periodo === periodo ? leido.d : null;
+  const query = new URLSearchParams({ periodo: escribirPeriodo(periodo), ...filtros }).toString();
+  const load = useCallback(() => {
+    setError(false);
+    return pedir(
+      getJson<Data>(`/api/estadisticas?${query}`),
+      (d) => {
+        setLeido({ query, d });
+        setCal(d.calendario);
+      },
+      () => setError(true),
+    );
+  }, [pedir, query]);
+  useEffect(() => load(), [refresco, load]);
 
-  const approx = data && (data.resumen.aproximado.ingresos || data.resumen.aproximado.gastos || data.resumen.aproximado.neto);
+  // Los nombres de las cuentas y las etiquetas: para la hoja y para los chips.
+  const cargarOpciones = () => {
+    setOpcionesFallo(false);
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(setOpciones, () => setOpcionesFallo(true));
+  };
+  useEffect(cargarOpciones, []);
+
+  const data = leido?.query === query ? leido.d : null;
+  const contra = data && contraDe(data.resumen, cal.hoy);
+
+  const cambiar = (c: Partial<EstadoEst>) => nav().anotarTexto(guardarEstado({ ...estado, ...c }));
+  /** Desde una hoja: la pantalla ocupa su paso con el filtro puesto, y Atrás vuelve a lo que se veía antes de abrirla. */
+  const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
+
+  const capa = capaDe(paso, "est-categoria");
+  const deCategoria = (id: string) => data && [...data.distribucion.categorias, ...data.distribucion_ingreso.categorias].find((c) => c.id === id);
+  const abierta = capa?.id ? deCategoria(capa.id) : null;
+  const abrir = (id: string) => nav().abrir({ tipo: "est-categoria", id });
+  // Al volver a ella, la categoría puede no tener ya nada en el período.
+  const sobra = capa !== undefined && data !== null && !abierta;
+  useEffect(() => {
+    if (sobra) nav().quitar();
+  }, [sobra]);
 
   return (
     <>
       <div className="est-bar">
         <div className="psegs" role="tablist" aria-label={t.app.estadisticas}>
           {TABS.map((x) => (
-            <button key={x} type="button" role="tab" aria-selected={tab === x} aria-label={t.est[x]} className="pseg" onClick={() => setTab(x)}>
+            <button key={x} type="button" role="tab" aria-selected={tab === x} aria-label={t.est[x]} className="pseg" onClick={() => cambiar({ tab: x })}>
               {TAB_ICON[x]}
               <span className="pseg-l">{t.est[x]}</span>
             </button>
           ))}
         </div>
-        {tab !== "tendencias" ? (
-          <label className="cap-sel on est-per">
-            <Calendar aria-hidden={true} focusable={false} />
-            <select aria-label={t.app.fecha} value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoEst)}>
-              {PERIODS.map((p) => (
-                <option key={p} value={p}>
-                  {t.est.periodos[p]}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden={true} focusable={false} />
-          </label>
-        ) : null}
       </div>
-      {error && data ? <Desactualizado onRetry={() => load(periodo)} /> : null}
+      <div className="filtros est-filtros" role="group" aria-label={tr.filtros}>
+        {/* Tendencias son siempre los últimos seis meses. */}
+        {tab !== "tendencias" ? <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} /> : null}
+        <button className={`cap-btn${cuantosFiltros(filtros) ? " on" : ""}`} type="button" onClick={() => nav().abrir({ tipo: "est-filtros" })}>
+          <SlidersHorizontal aria-hidden={true} focusable={false} />
+          {tr.filtros}
+          {cuantosFiltros(filtros) ? <span className="fil-n">{cuantosFiltros(filtros)}</span> : null}
+        </button>
+      </div>
+      <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: f })} onLimpiar={() => cambiar({ filtros: {} })} />
+
+      {error && data ? <Desactualizado onRetry={load} /> : null}
       {error && !data ? (
-        <NoCargo onRetry={() => load(periodo)} />
+        <NoCargo onRetry={load} />
       ) : !data ? (
         <Skeleton />
       ) : tab === "resumen" ? (
-        <Resumen d={data} periodo={periodo} cats={cats} />
+        <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} />
       ) : tab === "distribucion" ? (
-        <Distribucion d={data} periodo={periodo} cats={cats} />
+        <Distribucion d={data} lado={lado} dim={dim} contra={contra} onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })} onDim={(x) => cambiar({ dim: x })} onAbrir={abrir} />
       ) : (
         <Tendencias d={data} />
       )}
-      {approx && tab !== "resumen" ? <p className="note-y">{t.est.aproximado}</p> : null}
+      {data && tab === "tendencias" && data.tendencias_aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
+      {data && tab === "distribucion" && (data.resumen.aproximado.gastos || data.resumen.aproximado.ingresos) ? <p className="note-y">{t.est.aproximado}</p> : null}
+      {data && data.sin_convertir > 0 && tab !== "tendencias" ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
       {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
-      <p className="fade small">{t.est.nota}</p>
+      <p className="fade small">{te.nota}</p>
+
+      {data && abierta?.id ? (
+        <DetalleCategoria
+          key={abierta.id}
+          c={abierta}
+          d={data}
+          contra={contra}
+          filtros={filtros}
+          refresco={refresco}
+          onRegistro={(m: Movimiento) => {
+            recordar(m);
+            irARegistros(data.periodo, filtrosDe(abierta, filtros), m.id);
+          }}
+          onRegistros={() => irARegistros(data.periodo, filtrosDe(abierta, filtros))}
+          // Con una sola categoría, lo que interesa es qué hay dentro.
+          onSolo={() => filtrar(poner(marcar(filtros, "categoria", false, [abierta.id!], true), "categoria", abierta.id!), { dim: dim === "categorias" ? "subcategorias" : dim })}
+          onOcultar={() => filtrar(marcar(filtros, "categoria", true, [abierta.id!], true))}
+          onClose={() => nav().cerrar()}
+        />
+      ) : null}
+      {capaDe(paso, "est-filtros") ? (
+        <HojaFiltros filtros={filtros} opciones={opciones} fallo={opcionesFallo} onRetry={cargarOpciones} onAplicar={(f) => filtrar(f)} onClose={() => nav().cerrar()} />
+      ) : null}
     </>
   );
+}
+
+/** Registros con el mismo período y los mismos filtros; con `id`, ese registro abierto. Atrás vuelve a la categoría. */
+function irARegistros(periodo: string, filtros: Filtros, id?: string): void {
+  nav().ir(urlRegistros({ ...filtros, periodo }, id), { texto: empaquetar({ texto: "", filtros }) });
 }

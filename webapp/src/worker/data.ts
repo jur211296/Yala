@@ -24,7 +24,8 @@ import {
   type ToolContext,
   type ToolCore,
 } from "../../../shared-core/src/toolCore";
-import { estadisticas as statsCore, UPCOMING_DAYS } from "../../../shared-core/src/webCore";
+import { UPCOMING_DAYS } from "../../../shared-core/src/webCore";
+import { distribucionDelMes } from "./lecturas/estadisticas";
 import { chargeKey, paidCharges, type LinkedTx } from "./paid";
 import type { Env } from "./env";
 import type { Fetcher } from "./egress";
@@ -49,19 +50,32 @@ export function toolContext(env: Env, fetcher: Fetcher, access: string, now: Dat
   return { reader, env, now, apariencia: true };
 }
 
-/** El Panel: saldos de hoy, entradas y salidas del mes y los últimos cinco registros. */
-export async function panel(ctx: ToolContext) {
-  const [cuentas, mes, ultimos] = await Promise.all([
-    core("listar_cuentas").run(ctx, {}),
-    core("resumen_periodo").run(ctx, { periodo: "mes_actual", top: 5 }),
-    core("buscar_movimientos").run(ctx, { limite: 5 }),
-  ]);
-  return { cuentas, mes, ultimos };
+/** El mismo lector, pero lo que se pide igual dos veces se lee una: las piezas del Panel comparten casi todo. */
+function sinRepetir(ctx: ToolContext): ToolContext {
+  const leidas = new Map<string, Promise<unknown>>();
+  const reader = Object.create(ctx.reader) as YalaReader;
+  reader.all = ((...args: Parameters<YalaReader["all"]>) => {
+    const clave = JSON.stringify(args);
+    const p = leidas.get(clave) ?? ctx.reader.all(...args);
+    leidas.set(clave, p);
+    return p;
+  }) as YalaReader["all"];
+  return { ...ctx, reader };
 }
 
-/** Estadísticas (lote 2): Resumen, Distribución y Tendencias de un período (`mes_actual`, `mes_pasado`, `anio_actual`). */
-export async function estadisticas(ctx: ToolContext, q: URLSearchParams) {
-  return statsCore(ctx, { periodo: q.get("periodo") ?? undefined });
+/**
+ * El Panel: saldos de hoy, entradas y salidas del mes, los últimos cinco registros y las primeras categorías de Distribución,
+ * con la misma cuenta que Estadísticas. Si esa última falla, el resto sale igual (`null`).
+ */
+export async function panel(ctx: ToolContext) {
+  const c = sinRepetir(ctx);
+  const [cuentas, mes, ultimos, distribucion] = await Promise.all([
+    core("listar_cuentas").run(c, {}),
+    core("resumen_periodo").run(c, { periodo: "mes_actual", top: 5 }),
+    core("buscar_movimientos").run(c, { limite: 5 }),
+    distribucionDelMes(c).catch(() => null),
+  ]);
+  return { cuentas, mes, ultimos, distribucion };
 }
 
 /**

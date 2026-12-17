@@ -10,9 +10,10 @@
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import type { ToolContext } from "../../../shared-core/src/toolCore";
-import { bandeja, categorias, estadisticas, pagos, panel, presupuestos } from "./data";
+import { bandeja, categorias, pagos, panel, presupuestos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
+import { estadisticas } from "./lecturas/estadisticas";
 import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
 
 /** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */

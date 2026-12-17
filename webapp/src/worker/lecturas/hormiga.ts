@@ -1,0 +1,85 @@
+/**
+ * «Gastos hormiga»: compras pequeñas que se repiten y que, sumadas, pesan. Port de `AntExpensesCalculator`
+ * (`Yala/App/Logic/Calculators/AntExpensesCalculator.swift`), la regla sin IA; los casos de sus tests están en
+ * `test/estadisticas-categorias.test.ts` con los mismos números.
+ *
+ * - Entra un gasto de verdad: ni ingresos, ni ajustes de saldo o transferencias, ni devoluciones, ni pagos planificados.
+ * - «Pequeño» es hasta la MEDIANA de los gastos del período: un importe fijo no sirve para todas las divisas.
+ * - Se agrupa por la nota normalizada; sin nota, por la subcategoría. Sin ninguna de las dos no hay qué nombrar.
+ * - Cuenta lo que se repite tres veces o más.
+ */
+import { marksApproximate } from "../../../../shared-core/src/logic/approx";
+import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
+import { num, round2, type TxRow } from "../../../../shared-core/src/logic/types";
+import type { Hormiga } from "../../client/app/estadisticas/tipos";
+
+/** Veces que una compra tiene que repetirse. */
+export const MIN_VECES = 3;
+/** Gastos mínimos para que la mediana diga algo. */
+const MIN_GASTOS = 6;
+/** Con más días, el total va también llevado a un mes de 30. */
+const DIAS_DE_UN_MES = 31;
+
+export interface GastoHormiga {
+  tx: Pick<TxRow, "amount" | "note" | "scheduled_payment_ref" | "balance_adjustment_type">;
+  ingreso: boolean;
+  subcategoria: string | null;
+  /** Su magnitud en la divisa de la pantalla, y cuánto de ella salió de una tasa aproximada. */
+  importe: number;
+  aprox: number;
+}
+
+function grupoDe({ tx, subcategoria }: GastoHormiga): { clave: string; nombre: string } | null {
+  const nota = tx.note?.trim();
+  const comercio = canonicalMerchant(nota);
+  if (nota && comercio) return { clave: `nota:${comercio}`, nombre: nota };
+  return subcategoria ? { clave: `sub:${subcategoria.toUpperCase()}`, nombre: subcategoria } : null;
+}
+
+/** La grafía que más se usó; a igualdad, la primera por orden alfabético. */
+function masUsada(veces: Map<string, number>): string {
+  return [...veces].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))[0]![0];
+}
+
+function mediana(v: number[]): number {
+  const o = [...v].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 === 0 ? (o[m - 1]! + o[m]!) / 2 : o[m]!;
+}
+
+/** `dias`: los del período, los mismos del gasto medio diario. */
+export function gastosHormiga(gastos: readonly GastoHormiga[], dias: number): Hormiga | null {
+  const compras = gastos.flatMap((g) => {
+    const { tx } = g;
+    if (g.ingreso || tx.balance_adjustment_type || tx.scheduled_payment_ref || (num(tx.amount) ?? 0) >= 0 || g.importe <= 0) return [];
+    const grupo = grupoDe(g);
+    return grupo ? [{ ...grupo, importe: g.importe, aprox: g.aprox }] : [];
+  });
+  if (compras.length < MIN_GASTOS) return null;
+  const tope = mediana(compras.map((c) => c.importe));
+
+  const grupos = new Map<string, { nombres: Map<string, number>; veces: number; total: number; aprox: number }>();
+  for (const c of compras) {
+    if (c.importe > tope) continue;
+    const g = grupos.get(c.clave) ?? { nombres: new Map(), veces: 0, total: 0, aprox: 0 };
+    g.nombres.set(c.nombre, (g.nombres.get(c.nombre) ?? 0) + 1);
+    g.veces += 1;
+    g.total += c.importe;
+    g.aprox += c.aprox;
+    grupos.set(c.clave, g);
+  }
+  const repetidos = [...grupos].filter(([, g]) => g.veces >= MIN_VECES).sort(([a, x], [b, y]) => y.total - x.total || y.veces - x.veces || (a < b ? -1 : 1));
+  if (repetidos.length === 0) return null;
+
+  const suma = (f: "total" | "veces" | "aprox") => repetidos.reduce((s, [, g]) => s + g[f], 0);
+  const total = suma("total");
+  const d = Math.max(1, dias);
+  return {
+    total: round2(total),
+    compras: suma("veces"),
+    aproximado: marksApproximate(suma("aprox"), total),
+    tope: round2(tope),
+    al_mes: d > DIAS_DE_UN_MES ? round2((total / d) * 30) : null,
+    grupos: repetidos.map(([, g]) => ({ nombre: masUsada(g.nombres), veces: g.veces, total: round2(g.total), aproximado: marksApproximate(g.aprox, g.total) })),
+  };
+}
