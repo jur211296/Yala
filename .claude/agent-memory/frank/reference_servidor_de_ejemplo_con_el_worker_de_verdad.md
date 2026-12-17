@@ -17,6 +17,9 @@ los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
   tarda unos 4 min: va en segundo plano.
 - Para Grupos y Personas, con préstamos, un archivado y saldar de verdad (acepta POST): la de
   `~/Claude/entregas/2026-12-17-web-app-grupos-personas/herramientas/`. Recorrido de 2 min.
+- Para Metas (tres metas, TREA, un uso, cumplida), con `SIN_PERMISO=1` para el estado sin lectura de `savings_goals`:
+  `~/Claude/entregas/Yala--web-app-metas/herramientas/server.mts`. En la Mini, capturas con el Chromium headless de la
+  caché de Playwright (`--lang=es-419 --accept-lang=es-419`; oscuro con `--blink-settings=preferredColorScheme=0`).
 - Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest).
 - El reloj de `world()` es fijo (15-ene-2027): en Playwright, `page.clock.setFixedTime` con esa fecha, o «Hoy» no cuadra.
 - El «antes»: `git archive HEAD webapp shared-core gateway mcp` a otra carpeta y otro puerto.

@@ -5,7 +5,7 @@
  *
  * Los de categoría, subcategoría y cuenta no van aquí: salen de lo que guardó la persona, con `simbolos.ts`.
  */
-import { Calendar, CalendarClock, ChartColumn, ChartPie, CreditCard, Ellipsis, Eye, Inbox, LayoutGrid, List, Plus, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
+import { Calendar, CalendarClock, ChartColumn, ChartPie, CreditCard, Ellipsis, Eye, Inbox, LayoutGrid, List, Plus, Search, Settings, Sparkles, Target, UserRound, Users } from "lucide-react";
 
 const P = { "aria-hidden": true, focusable: false } as const;
 
@@ -16,7 +16,7 @@ export const Icons = {
   bandeja: <Inbox {...P} />,
   /** list.bullet.rectangle */
   registros: <List {...P} />,
-  /** calendar: la pestaña Planificación, que reúne Presupuestos, Pagos planificados y Cuotas */
+  /** calendar: la pestaña Planificación, que reúne Presupuestos, Pagos planificados, Cuotas y Metas */
   planificacion: <Calendar {...P} />,
   /** chart.pie.fill */
   presupuestos: <ChartPie {...P} />,
@@ -24,6 +24,8 @@ export const Icons = {
   pagos: <CalendarClock {...P} />,
   /** creditcard.fill */
   cuotas: <CreditCard {...P} />,
+  /** target */
+  metas: <Target {...P} />,
   /** chart.bar.fill */
   estadisticas: <ChartColumn {...P} />,
   /** person.2.fill */

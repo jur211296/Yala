@@ -1,6 +1,6 @@
 /**
- * La app con sesión (lotes 1 a 3 y 2b): Panel, Cuentas, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados
- * y Cuotas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
+ * La app con sesión (lotes 1 a 3 y 2b): Panel, Cuentas, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados,
+ * Cuotas y Metas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
  * Grupos tiene dos mitades, «Grupos | Personas», como Compartido en la app.
  * Una cuenta «solo Grupos» (lote 3, decisión D3) abre en Grupos, no ve «Nuevo registro», y las secciones de la nube
  * completa le explican por qué no tienen nada.
@@ -43,6 +43,7 @@ import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
 import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
+import { Metas } from "./Metas";
 import { Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
 import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
@@ -52,6 +53,7 @@ import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, path
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
+import { tMetas } from "../i18n/areas/metas";
 import { tPersonas } from "../i18n/areas/personas";
 
 const t = texts();
@@ -156,8 +158,8 @@ export interface Me {
 
 /** Las secciones con entrada propia (todas menos «Más»), con su ícono. */
 type Nav = Exclude<Sec, "mas">;
-/** El nombre de una sección. Los de Cuotas, Cuentas y Personas viven en su área. */
-const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : t.app[s]);
+/** El nombre de una sección. Los de Cuotas, Metas, Cuentas y Personas viven en su área. */
+const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : s === "metas" ? tMetas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : t.app[s]);
 const ICON: Record<Nav, ReactNode> = {
   panel: Icons.panel,
   bandeja: Icons.bandeja,
@@ -168,6 +170,7 @@ const ICON: Record<Nav, ReactNode> = {
   presupuestos: Icons.presupuestos,
   pagos: Icons.pagos,
   cuotas: Icons.cuotas,
+  metas: Icons.metas,
   grupos: Icons.grupos,
   personas: <UserRound aria-hidden={true} focusable={false} />,
   configurar: Icons.configurar,
@@ -181,6 +184,7 @@ const TILE: Partial<Record<Nav, string>> = {
   presupuestos: "#d946ef",
   pagos: "#14b8a6",
   cuotas: "#6366f1",
+  metas: "#0e9f8a",
   configurar: "#8e8e93",
 };
 const HIDE_KEY = "yala-web-ocultar";
@@ -644,9 +648,12 @@ export function Shell({ me }: { me: Me }) {
                 {link("presupuestos", "pseg", segment === "presupuestos", <>{Icons.presupuestos}{t.app.presupuestos}</>)}
                 {link("pagos", "pseg", segment === "pagos", <>{Icons.pagos}{tCuotas.planificados}</>)}
                 {link("cuotas", "pseg", segment === "cuotas", <>{Icons.cuotas}{tCuotas.chip}</>)}
+                {link("metas", "pseg", segment === "metas", <>{Icons.metas}{tMetas.chip}</>)}
               </div>
               {segment === "cuotas" ? (
                 <Cuotas dir={dir} refresco={refresco} />
+              ) : segment === "metas" ? (
+                <Metas dir={dir} refresco={refresco} />
               ) : (
                 <>
                   {segment === "pagos" ? <Pagos key={refresco} /> : <Presupuestos key={refresco} />}
@@ -666,7 +673,10 @@ export function Shell({ me }: { me: Me }) {
                 {tile("presupuestos")}
                 {tile("pagos")}
               </div>
-              {tile("cuotas", true)}
+              <div className="tgrid">
+                {tile("cuotas")}
+                {tile("metas")}
+              </div>
               {tile("configurar", true)}
               <div className="tile wide later" aria-disabled="true">
                 <span className="tic">{Icons.ia}</span>
