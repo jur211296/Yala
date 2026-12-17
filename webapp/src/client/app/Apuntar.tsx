@@ -19,6 +19,7 @@ import { texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { ApiError, postJson, type Categoria, type Cuenta, type Enviado, type Movimiento } from "./api";
 import { dayLabel, moneyParts, todayKey } from "./format";
+import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
@@ -67,13 +68,6 @@ export function Apuntar({
     if (!editar && !eligio.current) setCuenta((c) => c || primera);
   }, [primera, editar]);
   const faltanCuentas = !editar && cuentas === null;
-
-  useEffect(() => {
-    amountRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const divisa = visibles.find((c) => c.id === cuenta)?.divisa ?? (editar?.divisa || divisaPreferida);
   const titulo = editar ? t.app.editarTitulo : t.app.nuevoRegistro;
@@ -138,163 +132,152 @@ export function Apuntar({
   const nombreSub = grupos.flatMap((c) => c.subcategorias).find((x) => x.id === subcategoria)?.nombre;
 
   return (
-    <div className="modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form
-        className="sheet nr"
-        role="dialog"
-        aria-modal="true"
-        aria-label={titulo}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <div className="nr-h">
-          <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
-            <X aria-hidden={true} focusable={false} />
-          </button>
-          <h2>{titulo}</h2>
-          <span aria-hidden="true" />
-        </div>
-
-        <label className="nr-dia">
-          <Calendar aria-hidden={true} focusable={false} />
-          <span aria-hidden="true">{dayLabel(fecha)}</span>
-          <input
-            ref={dateRef}
-            type="date"
-            aria-label={t.app.fecha}
-            value={fecha}
-            max={todayKey()}
-            onChange={(e) => setFecha(e.target.value || todayKey())}
-            onClick={abrirCalendario}
-            required
-          />
-        </label>
-
-        <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
-          {(["gasto", "ingreso"] as const).map((x) => (
-            <button
-              key={x}
-              type="button"
-              aria-pressed={tipo === x}
-              onClick={() => {
-                setTipo(x);
-                setSubcategoria("");
-              }}
-            >
-              {x === "gasto" ? t.app.gasto : t.app.ingreso}
-            </button>
-          ))}
-        </div>
-
-        <input
-          className="nr-desc"
-          aria-label={t.app.descripcion}
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          placeholder={t.app.descripcionEj}
-          maxLength={120}
-        />
-
-        <label className={`nr-amt${tipo === "ingreso" ? " in" : ""}`}>
-          <span className="nr-q">{tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}</span>
-          <span className="nr-cifra">
-            <span className="nr-cur" aria-hidden="true">
-              {simbolo}
-            </span>
-            <input
-              ref={amountRef}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-label={t.app.importe}
-              placeholder="0.00"
-              value={importe}
-              onChange={(e) => setImporte(e.target.value)}
-              maxLength={16}
-              // El ancho sigue a lo escrito, para que la cifra quede centrada con su divisa (como en la app).
-              style={{ width: `${Math.max(4, importe.length) + 0.4}ch` }}
-            />
-          </span>
-        </label>
-
-        {sugeridas.length > 0 ? (
-          <div className="nr-sug" role="group" aria-label={t.app.categoria}>
-            {sugeridas.map((sc) => {
-              const Icono = iconoLucide(sc.icono);
-              return (
-                <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => setSubcategoria(subcategoria === sc.id ? "" : sc.id)}>
-                  <span className="nr-chip-ic" style={{ background: colorSeguro(sc.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
-                    <Icono size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
-                  </span>
-                  {sc.nombre}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        <div className="nr-sel">
-          <label className={`cap-sel${cuenta ? " on" : ""}`}>
-            <CreditCard aria-hidden={true} focusable={false} />
-            <select
-              aria-label={t.app.cuenta}
-              value={cuenta}
-              disabled={cuentas === null}
-              title={nombreCuenta}
-              onChange={(e) => {
-                eligio.current = true;
-                setCuenta(e.target.value);
-              }}
-            >
-              <option value="">{cuentas === null && !fallo ? t.cargando : t.app.cuenta}</option>
-              {visibles.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre} · {c.divisa}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden={true} focusable={false} />
-          </label>
-          <label className={`cap-sel${subcategoria ? " on" : ""}`}>
-            <Tag aria-hidden={true} focusable={false} />
-            <select aria-label={t.app.categoria} value={subcategoria} onChange={(e) => setSubcategoria(e.target.value)} disabled={categorias === null} title={nombreSub}>
-              <option value="">{t.app.categoria}</option>
-              {grupos.map((c) => (
-                <optgroup key={c.id} label={c.nombre}>
-                  {c.subcategorias
-                    .filter((x) => !x.oculta)
-                    .map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.nombre}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <ChevronDown aria-hidden={true} focusable={false} />
-          </label>
-        </div>
-
-        {fallo ? (
-          <p className="err" role="alert">
-            {tc.sinCuentas}{" "}
-            <button className="btn-s" type="button" onClick={onReintentar}>
-              {t.app.reintentar}
-            </button>
-          </p>
-        ) : null}
-        <p className="nr-nota">{t.app.apuntarNota}</p>
-        {error ? (
-          <p className="err" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
-          <Send aria-hidden={true} focusable={false} />
-          {sending ? t.app.enviando : editar ? t.app.guardar : t.app.enviar}
+    <Hoja className="nr" etiqueta={titulo} onClose={onClose} onSubmit={() => void send()} inicial={amountRef}>
+      <div className="nr-h">
+        <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
+          <X aria-hidden={true} focusable={false} />
         </button>
-      </form>
-    </div>
+        <h2>{titulo}</h2>
+        <span aria-hidden="true" />
+      </div>
+
+      <label className="nr-dia">
+        <Calendar aria-hidden={true} focusable={false} />
+        <span aria-hidden="true">{dayLabel(fecha)}</span>
+        <input
+          ref={dateRef}
+          type="date"
+          aria-label={t.app.fecha}
+          value={fecha}
+          max={todayKey()}
+          onChange={(e) => setFecha(e.target.value || todayKey())}
+          onClick={abrirCalendario}
+          required
+        />
+      </label>
+
+      <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
+        {(["gasto", "ingreso"] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={tipo === x}
+            onClick={() => {
+              setTipo(x);
+              setSubcategoria("");
+            }}
+          >
+            {x === "gasto" ? t.app.gasto : t.app.ingreso}
+          </button>
+        ))}
+      </div>
+
+      <input
+        className="nr-desc"
+        aria-label={t.app.descripcion}
+        value={descripcion}
+        onChange={(e) => setDescripcion(e.target.value)}
+        placeholder={t.app.descripcionEj}
+        maxLength={120}
+      />
+
+      <label className={`nr-amt${tipo === "ingreso" ? " in" : ""}`}>
+        <span className="nr-q">{tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}</span>
+        <span className="nr-cifra">
+          <span className="nr-cur" aria-hidden="true">
+            {simbolo}
+          </span>
+          <input
+            ref={amountRef}
+            inputMode="decimal"
+            autoComplete="off"
+            aria-label={t.app.importe}
+            placeholder="0.00"
+            value={importe}
+            onChange={(e) => setImporte(e.target.value)}
+            maxLength={16}
+            // El ancho sigue a lo escrito, para que la cifra quede centrada con su divisa (como en la app).
+            style={{ width: `${Math.max(4, importe.length) + 0.4}ch` }}
+          />
+        </span>
+      </label>
+
+      {sugeridas.length > 0 ? (
+        <div className="nr-sug" role="group" aria-label={t.app.categoria}>
+          {sugeridas.map((sc) => {
+            const Icono = iconoLucide(sc.icono);
+            return (
+              <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => setSubcategoria(subcategoria === sc.id ? "" : sc.id)}>
+                <span className="nr-chip-ic" style={{ background: colorSeguro(sc.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
+                  <Icono size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
+                </span>
+                {sc.nombre}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <div className="nr-sel">
+        <label className={`cap-sel${cuenta ? " on" : ""}`}>
+          <CreditCard aria-hidden={true} focusable={false} />
+          <select
+            aria-label={t.app.cuenta}
+            value={cuenta}
+            disabled={cuentas === null}
+            title={nombreCuenta}
+            onChange={(e) => {
+              eligio.current = true;
+              setCuenta(e.target.value);
+            }}
+          >
+            <option value="">{cuentas === null && !fallo ? t.cargando : t.app.cuenta}</option>
+            {visibles.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre} · {c.divisa}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden={true} focusable={false} />
+        </label>
+        <label className={`cap-sel${subcategoria ? " on" : ""}`}>
+          <Tag aria-hidden={true} focusable={false} />
+          <select aria-label={t.app.categoria} value={subcategoria} onChange={(e) => setSubcategoria(e.target.value)} disabled={categorias === null} title={nombreSub}>
+            <option value="">{t.app.categoria}</option>
+            {grupos.map((c) => (
+              <optgroup key={c.id} label={c.nombre}>
+                {c.subcategorias
+                  .filter((x) => !x.oculta)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.nombre}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+          <ChevronDown aria-hidden={true} focusable={false} />
+        </label>
+      </div>
+
+      {fallo ? (
+        <p className="err" role="alert">
+          {tc.sinCuentas}{" "}
+          <button className="btn-s" type="button" onClick={onReintentar}>
+            {t.app.reintentar}
+          </button>
+        </p>
+      ) : null}
+      <p className="nr-nota">{t.app.apuntarNota}</p>
+      {error ? (
+        <p className="err" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
+        <Send aria-hidden={true} focusable={false} />
+        {sending ? t.app.enviando : editar ? t.app.guardar : t.app.enviar}
+      </button>
+    </Hoja>
   );
 }

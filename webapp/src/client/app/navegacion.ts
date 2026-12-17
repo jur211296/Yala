@@ -4,8 +4,19 @@
  * Planificación reúne Presupuestos y Pagos planificados, como la pestaña de la app. Las direcciones de antes siguen
  * valiendo: `/presupuestos` y `/pagos` abren Planificación en su segmento, y `/planificacion` en Presupuestos.
  *
- * Puro, sin React ni textos, para poder probarlo sin navegador (`test/navegacion.test.ts`).
+ * La dirección manda (lote 2 de la auditoría del 16-dic-2026): sección, detalle abierto (`/grupos/<id>`), filtros y pestaña
+ * (`?pestana=gastos`) salen de ella, así que Atrás, Adelante, recargar y compartir el enlace funcionan solos. Para añadir
+ * un dato a la dirección de una sección, va en `EN_LA_DIRECCION`; lo que no esté ahí no se escribe ni se lee. NUNCA un
+ * importe ni un texto buscado.
+ *
+ * Lo que se abre encima (una hoja, la búsqueda) es una `Capa`: un paso más del historial con la misma dirección, guardada
+ * en `history.state`. Una hoja nueva se abre con `nav().abrir({ tipo: "…" })`, se pinta si `capaDe(paso, "…")` y se cierra con
+ * `nav().cerrar()`. Los importes tampoco van en la capa.
+ *
+ * Sin textos ni JSX, para poder probarlo sin navegador (`test/navegacion.test.ts`).
  */
+import { useSyncExternalStore } from "react";
+
 
 export type Sec =
   | "panel"
@@ -40,10 +51,53 @@ const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos"];
 
 export type Segmento = "presupuestos" | "pagos";
 
+/** Las secciones que abren un detalle: `/registros/<id>`. El de Presupuestos y el de Pagos llegan con sus lotes. */
+const CON_DETALLE: readonly Sec[] = ["registros", "grupos", "presupuestos", "pagos"];
+const ID = /^[\w.-]{1,80}$/;
+
+/** Los datos que cada sección lleva en su dirección, detrás de «?». */
+const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
+  registros: ["periodo", "cuenta", "categoria"],
+  grupos: ["pestana"],
+};
+
+export interface Direccion {
+  sec: Sec;
+  /** El detalle abierto. */
+  id: string | null;
+  /** Filtros y pestaña. */
+  q: Readonly<Record<string, string>>;
+}
+
+/** Lo que dice una dirección (`/registros/<id>?periodo=todo`); una que no existe abre la sección de inicio. */
+export function leerDireccion(url: string, home: Sec): Direccion {
+  const [path = "", search = ""] = url.split("#")[0]!.split("?", 2);
+  const [p = "", id, ...resto] = path.replace(/^\/+|\/+$/g, "").split("/");
+  const existe = (SECTIONS as readonly string[]).includes(p) && resto.length === 0;
+  const s = p as Sec;
+  if (p && (!existe || (id !== undefined && !(CON_DETALLE.includes(s) && ID.test(id))))) return { sec: home, id: null, q: {} };
+  const sec = p ? s : home;
+  return { sec, id: id ?? null, q: permitidos(sec, Object.fromEntries(new URLSearchParams(search))) };
+}
+
+function permitidos(sec: Sec, q: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of EN_LA_DIRECCION[sec] ?? []) {
+    const v = q[k];
+    if (v && v.length <= 200) out[k] = v;
+  }
+  return out;
+}
+
+/** La dirección de una sección con su detalle, sus filtros y su pestaña. */
+export function escribirDireccion(d: { sec: Sec; id?: string | null; q?: Readonly<Record<string, string | undefined>> }, home: Sec): string {
+  const q = new URLSearchParams(permitidos(d.sec, d.q ?? {})).toString();
+  return `${d.id ? `/${d.sec}/${d.id}` : pathOf(d.sec, home)}${q ? `?${q}` : ""}`;
+}
+
 /** La sección de una dirección; una que no existe abre la de inicio. */
 export function secFromPath(pathname: string, home: Sec): Sec {
-  const p = pathname.replace(/^\/+|\/+$/g, "");
-  return (SECTIONS as readonly string[]).includes(p) ? (p as Sec) : home;
+  return leerDireccion(pathname, home).sec;
 }
 
 /** La dirección de una sección: la de inicio es `/`. */
@@ -79,4 +133,128 @@ export function tabOf(s: Sec, solo: boolean): Sec | null {
 /** El atajo de la búsqueda como lo escribe cada sistema: ⌘K en Apple, Ctrl K en el resto. */
 export function shortcutLabel(platform: string): string {
   return /mac|iphone|ipad|ipod/i.test(platform) ? "⌘K" : "Ctrl K";
+}
+
+// ─── El historial del navegador ────────────────────────────────────────────────────────────────────────────────
+
+/** Algo abierto encima de la sección: una hoja o la búsqueda. `id` y los demás datos son identificadores, nunca importes. */
+export interface Capa {
+  readonly tipo: string;
+  readonly [dato: string]: string | undefined;
+}
+
+/** Un paso del historial: la dirección y lo que no se ve en ella. */
+export interface Paso {
+  url: string;
+  /** Lo abierto encima, de abajo arriba. */
+  capas: readonly Capa[];
+  /** La dirección de la sección que se ve debajo, cuando esta se abre encima (la Bandeja, un registro desde la búsqueda). */
+  debajo: string | null;
+  /** Lo escrito en el buscador de la sección. Aquí y no en la dirección. */
+  texto: string;
+  /** La dirección del paso anterior, si lo puso la web: entonces cerrar es volver atrás. `null`: se entró por aquí. */
+  desde: string | null;
+}
+
+/** Lo que se usa de `window`. A mano, porque las pruebas se compilan sin los tipos del navegador. */
+export interface Ventana {
+  location: { pathname: string; search: string };
+  history: {
+    readonly state: unknown;
+    pushState(estado: unknown, _: string, url: string): void;
+    replaceState(estado: unknown, _: string, url: string): void;
+    back(): void;
+  };
+  addEventListener(tipo: "popstate", f: () => void): void;
+}
+
+function leerPaso(w: Ventana): Paso {
+  const s = (w.history.state ?? {}) as Partial<Record<keyof Paso, unknown>>;
+  const texto = (v: unknown) => (typeof v === "string" ? v : null);
+  return {
+    url: w.location.pathname + w.location.search,
+    capas: Array.isArray(s.capas) ? (s.capas as Capa[]).filter((c) => typeof c?.tipo === "string") : [],
+    debajo: texto(s.debajo),
+    texto: texto(s.texto) ?? "",
+    desde: texto(s.desde),
+  };
+}
+
+/** Cuánto se espera a que el navegador vuelva atrás antes de aceptar otro cierre. */
+const ESPERA_MS = 500;
+
+export function crearNavegacion(w: Ventana) {
+  let paso = leerPaso(w);
+  /** Ya se pidió volver atrás y el navegador aún no contestó: un segundo Esc o clic no retrocede dos pasos. */
+  let volviendo = 0;
+  const oyentes = new Set<() => void>();
+  const avisar = () => oyentes.forEach((f) => f());
+  w.addEventListener("popstate", () => {
+    volviendo = 0;
+    paso = leerPaso(w);
+    avisar();
+  });
+  const poner = (nuevo: Paso, reemplazar: boolean) => {
+    paso = nuevo;
+    const { url, ...estado } = nuevo;
+    if (reemplazar) w.history.replaceState(estado, "", url);
+    else w.history.pushState(estado, "", url);
+    avisar();
+  };
+
+  /** Quita lo de arriba sin volver atrás: lo que había que enseñar ya no existe. */
+  const quitar = () => poner({ ...paso, capas: paso.capas.slice(0, -1) }, true);
+
+  return {
+    paso: () => paso,
+    suscribir(f: () => void) {
+      oyentes.add(f);
+      return () => void oyentes.delete(f);
+    },
+    /** Va a una dirección. `reemplazar`: sin paso nuevo (un filtro, una pestaña, lo elegido en la búsqueda). */
+    ir(url: string, o: { reemplazar?: boolean; debajo?: string | null; texto?: string; capas?: readonly Capa[] } = {}) {
+      const reemplazar = o.reemplazar === true;
+      poner({ url, capas: o.capas ?? [], debajo: o.debajo ?? null, texto: o.texto ?? "", desde: reemplazar ? paso.desde : paso.url }, reemplazar);
+    },
+    /** Abre una hoja encima de lo que se ve. */
+    abrir(capa: Capa) {
+      poner({ ...paso, capas: [...paso.capas, capa], desde: paso.url }, false);
+    },
+    /** Guarda lo escrito en el buscador de la sección, sin paso nuevo. */
+    anotarTexto(texto: string) {
+      if (texto !== paso.texto) poner({ ...paso, texto }, true);
+    },
+    quitar,
+    /**
+     * Cierra lo de arriba: una hoja, la búsqueda o un detalle (`padre`: la dirección de su lista). Si se abrió desde la web,
+     * es volver atrás, y Adelante lo abre otra vez. Si se entró por su enlace, deja la dirección de lo que hay debajo.
+     */
+    cerrar(padre = "/") {
+      const encima = paso.capas.length > 0 || paso.debajo !== null;
+      if (paso.desde !== null && (encima || ruta(paso.desde) === ruta(padre))) {
+        if (Date.now() - volviendo < ESPERA_MS) return;
+        volviendo = Date.now();
+        w.history.back();
+      } else if (paso.capas.length > 0) quitar();
+      else poner({ ...paso, url: paso.debajo ?? padre, debajo: null }, true);
+    },
+  };
+}
+
+const ruta = (url: string) => url.split("?")[0];
+
+let unica: ReturnType<typeof crearNavegacion> | undefined;
+/** La navegación de la página. Se crea al usarla: después de que `App.tsx` limpie el aviso de la dirección. */
+export function nav() {
+  return (unica ??= crearNavegacion(globalThis as unknown as Ventana));
+}
+
+/** El paso en el que se está; la pantalla se vuelve a pintar cuando cambia. */
+export function usePaso(): Paso {
+  return useSyncExternalStore(nav().suscribir, nav().paso);
+}
+
+/** La hoja abierta de ese tipo, si la hay. */
+export function capaDe(paso: Paso, tipo: string): Capa | undefined {
+  return paso.capas.find((c) => c.tipo === tipo);
 }

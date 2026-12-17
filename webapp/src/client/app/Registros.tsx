@@ -3,7 +3,7 @@
  * cada uno. En la beta solo se mira: editar llega cuando la web sea un aparato más.
  *
  * Lote 2b: «Exportar CSV» baja lo que se está viendo (mismos filtros) con el formato del iPhone (`csv.ts`), y la búsqueda
- * ⌘K abre Registros ya filtrado (`inicial`).
+ * ⌘K abre Registros ya filtrado.
  *
  * Lote 4 de «Yala web como la app»: arriba, lo que te queda en el período («Te queda», con entradas y salidas), las mismas
  * cifras que Estadísticas (decisión D3: solo sin filtro de cuenta, categoría ni texto). Los filtros son cápsulas de
@@ -12,6 +12,9 @@
  *
  * Al volver a la pestaña (`refresco`) se piden otra vez tantos registros como había en pantalla, sin vaciarla. Si falla la
  * carga o «Cargar más», se ofrece «Reintentar» y lo ya cargado se queda.
+ *
+ * El período, la cuenta, la categoría y el registro abierto salen de la dirección (`dir`, ver `navegacion.ts`); el texto
+ * buscado, no: va en el historial. Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, CreditCard, Download, Search, Tag, X } from "lucide-react";
@@ -21,6 +24,9 @@ import { buildCsv, CSV_MAX_ROWS } from "./csv";
 import { money, todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia } from "./registro";
+import { Hoja } from "./Hoja";
+import { escribirDireccion, nav, type Direccion } from "./navegacion";
+import { tNavegacion } from "../i18n/areas/navegacion";
 import { Monto } from "./Monto";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 
@@ -42,6 +48,51 @@ export interface FiltroInicial {
   cuenta?: string;
   categoria?: string;
   texto?: string;
+}
+
+/** La dirección de Registros. Este mes es lo de siempre y no se escribe. */
+export function urlRegistros(q: { periodo?: string; cuenta?: string; categoria?: string }, id?: string): string {
+  return escribirDireccion({ sec: "registros", id, q: { ...q, periodo: q.periodo === "mes" ? undefined : q.periodo } }, "panel");
+}
+
+/** Los registros que ya se abrieron en esta visita: al volver a uno no hay que buscarlo. */
+const vistos = new Map<string, Movimiento>();
+export function recordar(m: Movimiento): void {
+  vistos.set(m.id, m);
+}
+
+/** El registro de un enlace: él, todavía buscándolo, o por qué no sale. */
+export type Hallado = Movimiento | "buscando" | "no" | "fallo";
+
+/** Hasta cuántas páginas de 200 se busca el registro de un enlace, del más reciente al más antiguo. */
+const PAGINAS = 10;
+async function buscarRegistro(id: string): Promise<Movimiento | "no"> {
+  let cursor: string | null = null;
+  for (let i = 0; i < PAGINAS; i++) {
+    const q = new URLSearchParams({ limite: "200" });
+    if (cursor) q.set("cursor", cursor);
+    const p: PaginaRegistros = await getJson<PaginaRegistros>(`/api/registros?${q}`);
+    const m = p.movimientos.find((x) => x.id === id);
+    if (m) return m;
+    cursor = p.siguiente_cursor;
+    if (!cursor) break;
+  }
+  return "no";
+}
+
+/** El registro que dice la dirección. `lista`: los que ya están en pantalla (`null`: aún no llegaron). */
+export function useRegistro(id: string | null, lista: readonly Movimiento[] | null): { hallado: Hallado | null; reintentar: () => void } {
+  const [otro, setOtro] = useState<{ id: string; r: Movimiento | "no" | "fallo" } | null>(null);
+  const [intento, setIntento] = useState(0);
+  const [pedir] = useState(ultimoPedido);
+  const aMano = id === null ? undefined : (lista?.find((m) => m.id === id) ?? vistos.get(id));
+  const falta = id !== null && !aMano && lista !== null;
+  useEffect(() => {
+    if (!falta) return;
+    setOtro(null);
+    return pedir(buscarRegistro(id), (r) => setOtro({ id, r }), () => setOtro({ id, r: "fallo" }));
+  }, [falta, id, intento, pedir]);
+  return { hallado: id === null ? null : (aMano ?? (otro?.id === id ? otro.r : "buscando")), reintentar: () => setIntento((n) => n + 1) };
 }
 
 /** Descarga un texto como archivo, sin pasar por el servidor. */
@@ -89,25 +140,31 @@ function useAncho(query: string): boolean {
 }
 
 export function Registros({
+  dir,
+  texto: buscar,
   cuentas,
-  inicial,
   onToast,
   accion,
   refresco,
 }: {
+  /** Los filtros y el registro abierto. */
+  dir: Direccion;
+  /** El texto buscado. */
+  texto: string;
   cuentas: Cuenta[];
-  inicial?: FiltroInicial;
   onToast?: (s: string) => void;
   /** «+ Nuevo registro» del celular: va debajo del resumen, como en la app. */
   accion?: ReactNode;
   /** Sube al volver a la pestaña: hay que volver a pedir lo que se ve. */
   refresco: number;
 }) {
-  const [periodo, setPeriodo] = useState<Periodo>(inicial?.texto ? "todo" : "mes");
-  const [cuenta, setCuenta] = useState(inicial?.cuenta ?? "");
-  const [categoria, setCategoria] = useState(inicial?.categoria ?? "");
-  const [texto, setTexto] = useState(inicial?.texto ?? "");
-  const [buscar, setBuscar] = useState(inicial?.texto?.trim() ?? "");
+  const periodo: Periodo = dir.q.periodo === "pasado" || dir.q.periodo === "todo" ? dir.q.periodo : "mes";
+  const cuenta = dir.q.cuenta ?? "";
+  const categoria = dir.q.categoria ?? "";
+  const filtros = { periodo, cuenta, categoria };
+  /** Otro filtro: la lista es otra, así que el registro abierto se suelta. */
+  const filtrar = (cambio: Partial<typeof filtros>) => nav().ir(urlRegistros({ ...filtros, ...cambio }), { reemplazar: true, texto: buscar });
+  const [texto, setTexto] = useState(buscar);
   const [exportando, setExportando] = useState<number | null>(null);
   const [cats, setCats] = useState<Categoria[]>([]);
   const [items, setItems] = useState<Movimiento[] | null>(null);
@@ -116,7 +173,6 @@ export function Registros({
   const [loadingMore, setLoadingMore] = useState(false);
   const [masError, setMasError] = useState(false);
   const [intento, setIntento] = useState(0);
-  const [open, setOpen] = useState<Movimiento | null>(null);
   const [divisaDia, setDivisaDia] = useState<string | null>(null);
   const [resumen, setResumen] = useState<Estadisticas["resumen"] | null>(null);
   const [resumenFallo, setResumenFallo] = useState(false);
@@ -132,10 +188,21 @@ export function Registros({
   }, []);
 
   // El texto se busca al dejar de escribir.
+  const anotado = useRef(buscar);
   useEffect(() => {
-    const id = window.setTimeout(() => setBuscar(texto.trim()), 350);
+    if (texto.trim() === anotado.current) return;
+    const id = window.setTimeout(() => {
+      anotado.current = texto.trim();
+      nav().anotarTexto(anotado.current);
+    }, 350);
     return () => window.clearTimeout(id);
   }, [texto]);
+  // Y si cambia por otro lado (Atrás, la búsqueda ⌘K), el campo lo enseña.
+  useEffect(() => {
+    if (buscar === anotado.current) return;
+    anotado.current = buscar;
+    setTexto(buscar);
+  }, [buscar]);
 
   const query = useMemo(() => {
     const q = new URLSearchParams();
@@ -254,9 +321,15 @@ export function Registros({
   }, [items]);
 
   const accountNames = [...new Set(cuentas.filter((c) => !c.archivada).map((c) => c.nombre))];
+  const { hallado, reintentar: buscarOtraVez } = useRegistro(dir.id, items ?? (error ? [] : null));
   // En escritorio ancho siempre hay un registro abierto a la derecha: el elegido o, si no, el primero.
-  const elegido = open ? items?.find((m) => m.id === open.id) : undefined;
-  const abierto = ancho ? (elegido ?? items?.[0] ?? null) : null;
+  const abierto = ancho ? (hallado ?? items?.[0] ?? null) : null;
+  const abiertoId = typeof abierto === "object" ? abierto?.id : undefined;
+  const abrir = (m: Movimiento) => {
+    recordar(m);
+    // Con uno ya abierto al lado, el siguiente ocupa su paso: Atrás vuelve a la lista, no por todos los que se miraron.
+    nav().ir(urlRegistros(filtros, m.id), { reemplazar: dir.id !== null, texto: buscar });
+  };
   const reintentar = () => setIntento((n) => n + 1);
 
   const lista = (
@@ -276,7 +349,7 @@ export function Registros({
           <DiaRegistros dia={g.day} gastado={cursor && i === groups.length - 1 ? null : gastadoDelDia(g.rows)} divisa={divisaDia} />
           <div className="filas">
             {g.rows.map((m) => (
-              <FilaRegistro key={m.id} m={m} onOpen={setOpen} abierta={abierto?.id === m.id} />
+              <FilaRegistro key={m.id} m={m} onOpen={abrir} abierta={abiertoId === m.id} />
             ))}
           </div>
         </div>
@@ -328,7 +401,7 @@ export function Registros({
       <div className="filtros" role="group" aria-label={t.app.registros}>
         <label className="cap-sel on">
           <Calendar aria-hidden={true} focusable={false} />
-          <select aria-label={t.app.fecha} value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
+          <select aria-label={t.app.fecha} value={periodo} onChange={(e) => filtrar({ periodo: e.target.value as Periodo })}>
             <option value="mes">{t.app.esteMes}</option>
             <option value="pasado">{t.app.mesPasado}</option>
             <option value="todo">{t.app.todo}</option>
@@ -337,8 +410,9 @@ export function Registros({
         </label>
         <label className={`cap-sel${cuenta ? " on" : ""}`}>
           <CreditCard aria-hidden={true} focusable={false} />
-          <select aria-label={t.app.cuenta} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
+          <select aria-label={t.app.cuenta} value={cuenta} onChange={(e) => filtrar({ cuenta: e.target.value })}>
             <option value="">{t.app.todasLasCuentas}</option>
+            {cuenta && !accountNames.includes(cuenta) ? <option value={cuenta}>{cuenta}</option> : null}
             {accountNames.map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -349,8 +423,10 @@ export function Registros({
         </label>
         <label className={`cap-sel${categoria ? " on" : ""}`}>
           <Tag aria-hidden={true} focusable={false} />
-          <select aria-label={t.app.categoria} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+          <select aria-label={t.app.categoria} value={categoria} onChange={(e) => filtrar({ categoria: e.target.value })}>
             <option value="">{t.app.todasLasCategorias}</option>
+            {/* La búsqueda también filtra por subcategoría, que no está en esta lista. */}
+            {categoria && !cats.some((c) => !c.oculta && c.nombre === categoria) ? <option value={categoria}>{categoria}</option> : null}
             {cats
               .filter((c) => !c.oculta)
               .map((c) => (
@@ -376,7 +452,7 @@ export function Registros({
           {lista}
           {abierto ? (
             <aside className="reg-det" aria-label={t.app.detalle}>
-              <DetalleRegistro m={abierto} />
+              <Ficha r={abierto} onRetry={buscarOtraVez} />
             </aside>
           ) : null}
         </div>
@@ -384,30 +460,50 @@ export function Registros({
         lista
       )}
 
-      {!ancho && open ? <Detalle m={elegido ?? open} onClose={() => setOpen(null)} /> : null}
+      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlRegistros(filtros))} /> : null}
+    </>
+  );
+}
+
+/** Un registro, o lo que se sabe de él mientras no está. */
+function Ficha({ r, onRetry, acciones }: { r: Hallado; onRetry: () => void; acciones?: ReactNode }) {
+  if (typeof r === "object") return <DetalleRegistro m={r} acciones={acciones} />;
+  return (
+    <>
+      <div className="det-h">
+        <h2>{t.app.detalle}</h2>
+        {acciones}
+      </div>
+      {r === "fallo" ? (
+        <NoCargo onRetry={onRetry} />
+      ) : r === "no" ? (
+        <p className="empty" role="status">
+          {tNavegacion.registroNoEsta}
+        </p>
+      ) : (
+        <div aria-busy="true">
+          <div className="skel" style={{ width: "40%" }} />
+          <div className="skel" />
+          <div className="skel" style={{ width: "70%" }} />
+        </div>
+      )}
     </>
   );
 }
 
 /** El detalle en una hoja: en el celular, en una ventana estrecha y desde la búsqueda ⌘K. */
-export function Detalle({ m, onClose }: { m: Movimiento; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+export function Detalle({ r, onRetry, onClose }: { r: Hallado; onRetry: () => void; onClose: () => void }) {
   return (
-    <div className="modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet det-sheet" role="dialog" aria-modal="true" aria-label={t.app.detalle}>
-        <DetalleRegistro
-          m={m}
-          acciones={
-            <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar} autoFocus>
-              <X aria-hidden={true} focusable={false} />
-            </button>
-          }
-        />
-      </div>
-    </div>
+    <Hoja className="det-sheet" etiqueta={t.app.detalle} onClose={onClose}>
+      <Ficha
+        r={r}
+        onRetry={onRetry}
+        acciones={
+          <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+            <X aria-hidden={true} focusable={false} />
+          </button>
+        }
+      />
+    </Hoja>
   );
 }

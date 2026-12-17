@@ -1,13 +1,13 @@
 /**
  * Buscar en todo (⌘K, lote 2b): una paleta que abre ⌘K o Ctrl+K desde cualquier sección, el campo «Buscar» de la barra
  * lateral en escritorio o la lupa redonda junto a las pestañas en el celular, como en la app (lote 3 de «Yala web como
- * la app»). Al cerrarla, el foco vuelve a donde estaba. Busca en:
+ * la app»). Al cerrarla, el foco vuelve a donde estaba (`Hoja`). Busca en:
  *
  * - las secciones (ir a), Planificación y sus dos segmentos incluidos;
  * - las cuentas y las categorías (abren Registros con ese filtro, en el mes);
  * - los presupuestos (abren Presupuestos);
  * - las notas de los registros, en el servidor (`/api/registros?texto=`, la misma búsqueda que Registros); uno abre su
- *   detalle, y la última fila abre Registros con ese texto en todo el tiempo.
+ *   detalle encima, y al cerrarlo siguen los resultados. La última fila abre Registros con ese texto en todo el tiempo.
  *
  * Lo de la propia página (secciones, cuentas) se filtra aquí, sin tildes ni mayúsculas. Una cuenta «solo Grupos» solo
  * busca secciones: lo demás vive en la nube completa.
@@ -19,7 +19,8 @@ import { texts } from "../i18n";
 import { getJson, type Categoria, type Cuenta, type Movimiento, type PaginaRegistros, type Presupuestos } from "./api";
 import { dayLabel, money, named } from "./format";
 import { Icons } from "./icons";
-import { Detalle, type FiltroInicial } from "./Registros";
+import { Hoja } from "./Hoja";
+import { Detalle, recordar, useRegistro, type FiltroInicial } from "./Registros";
 
 const t = texts();
 
@@ -50,21 +51,28 @@ export function matches(name: string, q: string): boolean {
 }
 
 const MAX_PER_GROUP = 5;
+const NINGUNO: readonly Movimiento[] = [];
 
 export function Busqueda({
   solo,
   destinos,
   cuentas,
+  detalle,
   onClose,
   onGo,
   onRegistros,
+  onDetalle,
 }: {
   solo: boolean;
   destinos: Destino[];
   cuentas: Cuenta[];
+  /** El registro abierto encima de los resultados. */
+  detalle: string | null;
+  /** Cierra lo de arriba: el registro si está abierto; si no, la búsqueda. */
   onClose: () => void;
   onGo: (key: string) => void;
   onRegistros: (f: FiltroInicial) => void;
+  onDetalle: (id: string) => void;
 }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -72,7 +80,7 @@ export function Busqueda({
   const [budgets, setBudgets] = useState<{ id: string; nombre: string }[]>([]);
   const [records, setRecords] = useState<Movimiento[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [detail, setDetail] = useState<Movimiento | null>(null);
+  const { hallado, reintentar } = useRegistro(detalle, NINGUNO);
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
@@ -140,28 +148,25 @@ export function Busqueda({
         label: m.nota || t.app.detalle,
         hint: [dayLabel(m.fecha), m.categoria].filter(Boolean).join(" · "),
         amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{money(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
-        run: () => setDetail(m),
+        run: () => {
+          recordar(m);
+          onDetalle(m.id);
+        },
       });
     }
     if (text.length >= 2) {
       out.push({ id: "r-all", group: t.bus.registros, label: t.bus.verTodos(text), icon: Icons.registros, run: () => onRegistros({ texto: text }) });
     }
     return out;
-  }, [q, destinos, cuentas, cats, budgets, records, solo, onGo, onRegistros]);
+  }, [q, destinos, cuentas, cats, budgets, records, solo, onGo, onRegistros, onDetalle]);
 
   useEffect(() => setActive(0), [q]);
-  useEffect(() => input.current?.focus(), []);
   useEffect(() => {
     document.getElementById(`kopt-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
-  if (detail) return <Detalle m={detail} onClose={onClose} />;
-
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((a) => (items.length ? (a + 1) % items.length : 0));
     } else if (e.key === "ArrowUp") {
@@ -175,8 +180,8 @@ export function Busqueda({
 
   let lastGroup = "";
   return (
-    <div className="modal kmodal" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet kpal" role="dialog" aria-modal="true" aria-label={t.bus.abrir}>
+    <>
+      <Hoja fondo={hallado ? "kmodal tapada" : "kmodal"} className="kpal" etiqueta={t.bus.abrir} onClose={onClose} inicial={input}>
         <div className="kin">
           {Icons.search}
           <input
@@ -196,7 +201,8 @@ export function Busqueda({
           />
           <kbd>Esc</kbd>
         </div>
-        <div className="klist" id="klist" role="listbox" aria-label={t.bus.abrir}>
+        {/* Pulsar un resultado no le quita el foco al campo: al volver del detalle se sigue escribiendo. */}
+        <div className="klist" id="klist" role="listbox" aria-label={t.bus.abrir} onMouseDown={(e) => e.preventDefault()}>
           {items.map((it, i) => {
             const head = it.group !== lastGroup ? it.group : null;
             lastGroup = it.group;
@@ -229,7 +235,8 @@ export function Busqueda({
           {q.trim() && !searching && items.length === 0 ? <p className="kstate">{t.bus.sinResultados(q.trim())}</p> : null}
         </div>
         <p className="khelp">{t.bus.ayuda}</p>
-      </div>
-    </div>
+      </Hoja>
+      {hallado ? <Detalle r={hallado} onRetry={reintentar} onClose={onClose} /> : null}
+    </>
   );
 }
