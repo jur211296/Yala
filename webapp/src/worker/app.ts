@@ -8,6 +8,7 @@
  *   GET  /api/registros         movimientos de 50 en 50, con filtros (`buscar_movimientos`)
  *   GET  /api/categorias        categorías y subcategorías, para filtrar y para apuntar
  *   GET  /api/bandeja           lo pendiente en la Bandeja del iPhone y lo enviado que aún no recogió
+ *   GET  /api/bandeja/archivados  lo guardado o descartado de la Bandeja (lote 14)
  *   GET  /api/estadisticas      Resumen, Distribución y Tendencias de un período (`?periodo=`, lote 2)
  *   GET  /api/pagos             próximos cobros de 30 días y suscripciones (lote 2)
  *   POST /api/borradores        apuntar un gasto: a la cola común de borradores (decisión D9)

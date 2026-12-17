@@ -5,7 +5,7 @@
  * de Claude y Yala IA, con paridad contra Swift (decisión R1). La web no suma filas por su cuenta: si lo hiciera, sus
  * cifras acabarían sin cuadrar con las del iPhone (divisas, reembolsos, ajustes de grupos).
  *
- * Lecturas propias: la Bandeja (`inbox_drafts`), que no tiene cálculo (se enseña lo que hay), y los movimientos
+ * Lecturas propias: la Bandeja (`inbox_drafts`, en `lecturas/bandeja.ts`), y los movimientos
  * enlazados a un pago, para marcar «Ya pagado» con la regla del iPhone (`paid.ts`).
  */
 import { NOT_DELETED, YalaReader } from "../../../shared-core/src/data";
@@ -28,6 +28,7 @@ import { UPCOMING_DAYS } from "../../../shared-core/src/webCore";
 import { distribucionDelMes } from "./lecturas/estadisticas";
 import { proximoCobro } from "./lecturas/pagos";
 import { listaDePresupuestos } from "./lecturas/presupuestos";
+import { pendientes, type Borrador } from "./lecturas/bandeja";
 import { chargeKey, paidCharges, type LinkedTx } from "./paid";
 import type { Env } from "./env";
 import type { Fetcher } from "./egress";
@@ -166,28 +167,11 @@ export async function categorias(ctx: ToolContext) {
   return core("listar_categorias").run(ctx, {});
 }
 
-export interface InboxRow {
-  sync_id: string;
-  note: string | null;
-  amount: number | string | null;
-  date: string | null;
-  cached_currency_code: string | null;
-  cached_account_name: string | null;
-  cached_subcategory_name: string | null;
-  source_type_raw: string | null;
-  evidence: string | null;
-  created_at: string | null;
-  needs_user_input: string[] | null;
-}
-
-const INBOX_COLUMNS =
-  "sync_id,note,amount,date,cached_currency_code,cached_account_name,cached_subcategory_name,source_type_raw,evidence,created_at,needs_user_input";
-
-/** Los borradores pendientes de la Bandeja del iPhone (los que ya recogió y aún no confirmó ni descartó). */
-export async function bandeja(ctx: ToolContext): Promise<InboxRow[]> {
-  return ctx.reader.one<InboxRow>(
-    "inbox_drafts",
-    [["select", INBOX_COLUMNS], NOT_DELETED, ["status_raw", "eq.pending"], ["order", "created_at.desc,sync_id.asc"]],
-    200,
-  );
+/**
+ * Los borradores pendientes de la Bandeja del iPhone (los que ya recogió y aún no confirmó ni descartó), con su origen,
+ * lo que les falta, unidos y «Ya registrado» (lote 14: `lecturas/bandeja.ts`). Sin el permiso de `web5_01`, con las
+ * columnas de siempre.
+ */
+export async function bandeja(ctx: ToolContext): Promise<Borrador[]> {
+  return (await pendientes(ctx)).pendientes;
 }
