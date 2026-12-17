@@ -13,14 +13,22 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { texts } from "../i18n";
+import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { ApiError, postJson, type Bandeja as BandejaData, type Categoria, type Enviado, type Pendiente } from "./api";
 import { ago, shortDate } from "./format";
 import { Monto } from "./Monto";
 import { Pildora } from "./FilaRegistro";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide, SIMBOLO_POR_DEFECTO } from "./simbolos";
+import { Desactualizado, NoCargo } from "./Shell";
 
 const t = texts();
+const tc = deArea(TEXTOS);
+
+/** La respuesta de `/api/bandeja`. `hayMas`: hay más pendientes de los que manda (200, los más recientes). */
+export interface BandejaConTope extends BandejaData {
+  hayMas?: boolean;
+}
 
 function sourceLabel(p: Pendiente): string {
   // Lo de la web entra en el iPhone como «automatización» con la evidencia «Yala web» (lote 1, decisión P4).
@@ -55,13 +63,16 @@ function Circulo({ sim }: { sim: Simbolo }) {
 
 export function Bandeja({
   data,
+  error,
   reload,
   onEdit,
   onToast,
   onClose,
   tapada,
 }: {
-  data: BandejaData | null;
+  data: BandejaConTope | null;
+  /** La última vez que se pidió no llegó. */
+  error: boolean;
   reload: () => void;
   onEdit: (d: Enviado) => void;
   onToast: (msg: string) => void;
@@ -94,7 +105,7 @@ export function Bandeja({
       await postJson("/api/borradores/descartar", { id });
       onToast(t.app.descartadoToast);
     } catch (err) {
-      onToast(err instanceof ApiError && err.status === 409 ? t.app.recogidoToast : t.app.noCargo);
+      onToast(err instanceof ApiError && err.status === 409 ? t.app.recogidoToast : tc.noSeDescarto);
     } finally {
       setBusy(null);
       setConfirming(null);
@@ -103,6 +114,7 @@ export function Bandeja({
   };
 
   const total = data ? data.pendientes.length + data.enviados.length : 0;
+  const porRevisar = !data || data.pendientes.length === 0 ? t.app.todoRevisado : data.hayMas ? tc.masDePorRevisar(data.pendientes.length) : t.app.porRevisar(data.pendientes.length);
 
   return (
     <div className="modal band-m" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -110,7 +122,7 @@ export function Bandeja({
         <div className="band-h">
           <h2 id="band-titulo">
             {t.app.bandejaTitulo}
-            {total > 0 ? <span className="badge">{total}</span> : null}
+            {total > 0 ? <span className="badge">{`${total}${data?.hayMas ? "+" : ""}`}</span> : null}
           </h2>
           <button ref={cerrar} className="ib cerrar" type="button" aria-label={t.app.cerrar} title={t.app.cerrar} onClick={onClose}>
             <X aria-hidden={true} focusable={false} />
@@ -118,7 +130,10 @@ export function Bandeja({
         </div>
         <p className="band-nota">{t.app.bandejaNota}</p>
 
-        {!data ? (
+        {data && error ? <Desactualizado onRetry={reload} /> : null}
+        {!data && error ? (
+          <NoCargo onRetry={reload} />
+        ) : !data ? (
           <div aria-busy="true">
             <div className="skel" style={{ width: "40%" }} />
             <div className="skel" />
@@ -177,10 +192,11 @@ export function Bandeja({
               </section>
             ) : null}
 
-            <section aria-label={data.pendientes.length > 0 ? t.app.porRevisar(data.pendientes.length) : t.app.todoRevisado}>
+            <section aria-label={porRevisar}>
               <div className="dia">
-                <span>{data.pendientes.length > 0 ? t.app.porRevisar(data.pendientes.length) : t.app.todoRevisado}</span>
+                <span>{porRevisar}</span>
               </div>
+              {data.hayMas ? <p className="empty">{tc.soloRecientes(data.pendientes.length)}</p> : null}
               {data.pendientes.length === 0 ? <p className="empty">{t.app.nadaPendiente}</p> : null}
               <div className="filas">
                 {data.pendientes.map((p) => {

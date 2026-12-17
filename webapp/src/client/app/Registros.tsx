@@ -9,6 +9,9 @@
  * cifras que Estadísticas (decisión D3: solo sin filtro de cuenta, categoría ni texto). Los filtros son cápsulas de
  * cristal; cada registro, una tarjeta (`FilaRegistro`); cada día, su cabecera con lo gastado. En escritorio ancho el
  * detalle se abre a la derecha, sin tapar la lista; en el celular, en una hoja.
+ *
+ * Al volver a la pestaña (`refresco`) se piden otra vez tantos registros como había en pantalla, sin vaciarla. Si falla la
+ * carga o «Cargar más», se ofrece «Reintentar» y lo ya cargado se queda.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, CreditCard, Download, Search, Tag, X } from "lucide-react";
@@ -19,6 +22,7 @@ import { money, todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia } from "./registro";
 import { Monto } from "./Monto";
+import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
 type Periodo = "mes" | "pasado" | "todo";
@@ -52,6 +56,21 @@ function download(name: string, content: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
+/** Los registros de unos filtros: la primera página, o las que hagan falta para volver a tener `cuantos`. */
+async function leerRegistros(query: string, cuantos: number): Promise<PaginaRegistros> {
+  const movimientos: Movimiento[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const q = new URLSearchParams(query);
+    if (cuantos > 50) q.set("limite", "200");
+    if (cursor) q.set("cursor", cursor);
+    const p: PaginaRegistros = await getJson<PaginaRegistros>(`/api/registros?${q}`);
+    movimientos.push(...p.movimientos);
+    cursor = p.siguiente_cursor;
+    if (!cursor || movimientos.length >= cuantos) return { ...p, movimientos };
+  }
+}
+
 /** Desde qué ancho de ventana el detalle va a la derecha de la lista (decisión D5). */
 const ANCHO_DETALLE = "(min-width: 1100px)";
 
@@ -74,12 +93,15 @@ export function Registros({
   inicial,
   onToast,
   accion,
+  refresco,
 }: {
   cuentas: Cuenta[];
   inicial?: FiltroInicial;
   onToast?: (s: string) => void;
   /** «+ Nuevo registro» del celular: va debajo del resumen, como en la app. */
   accion?: ReactNode;
+  /** Sube al volver a la pestaña: hay que volver a pedir lo que se ve. */
+  refresco: number;
 }) {
   const [periodo, setPeriodo] = useState<Periodo>(inicial?.texto ? "todo" : "mes");
   const [cuenta, setCuenta] = useState(inicial?.cuenta ?? "");
@@ -92,12 +114,18 @@ export function Registros({
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [masError, setMasError] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [open, setOpen] = useState<Movimiento | null>(null);
   const [divisaDia, setDivisaDia] = useState<string | null>(null);
   const [resumen, setResumen] = useState<Estadisticas["resumen"] | null>(null);
   const [resumenFallo, setResumenFallo] = useState(false);
   const ancho = useAncho(ANCHO_DETALLE);
   const seq = useRef(0);
+  /** Los filtros de los registros que están en pantalla (`null`: ninguno). */
+  const enPantalla = useRef<string | null>(null);
+  const [pedirResumen] = useState(ultimoPedido);
+  const resumenDe = useRef<Periodo | null>(null);
 
   useEffect(() => {
     getJson<{ categorias: Categoria[] }>("/api/categorias").then((r) => setCats(r.categorias), () => undefined);
@@ -117,44 +145,61 @@ export function Registros({
     if (cuenta) q.set("cuenta", cuenta);
     if (categoria) q.set("categoria", categoria);
     if (buscar) q.set("texto", buscar);
-    return q;
-  }, [periodo, cuenta, categoria, buscar]);
+    return q.toString();
+    // `refresco`: si cambió el mes con la pestaña abierta, «Este mes» es otro.
+  }, [periodo, cuenta, categoria, buscar, refresco]);
 
   useEffect(() => {
+    // Los mismos filtros que ya se ven: se recargan por detrás. Con «Cargar más» a medias, se deja para la próxima.
+    const porDetras = enPantalla.current === query;
+    if (porDetras && loadingMore) return;
     const mine = ++seq.current;
-    setItems(null);
+    if (!porDetras) {
+      enPantalla.current = null;
+      setItems(null);
+      setCursor(null);
+    }
     setError(false);
-    getJson<PaginaRegistros>(`/api/registros?${query}`).then(
+    setMasError(false);
+    leerRegistros(query, porDetras ? (items?.length ?? 0) : 0).then(
       (p) => {
         if (mine !== seq.current) return;
+        enPantalla.current = query;
         setItems(p.movimientos);
         setCursor(p.siguiente_cursor);
         setDivisaDia(p.divisa_preferida ?? null);
       },
       () => mine === seq.current && setError(true),
     );
-  }, [query]);
+    // `items` y `loadingMore` se leen como están al recargar: que cambien no vuelve a pedir nada.
+  }, [query, intento, refresco]);
 
   // El resumen del período: el de Estadísticas, que cuenta como la app. Solo sin filtros que la cifra no recogería.
   const conResumen = periodo !== "todo" && !cuenta && !categoria && !buscar;
   useEffect(() => {
-    setResumen(null);
+    const de = conResumen ? periodo : null;
+    if (resumenDe.current !== de) {
+      resumenDe.current = null;
+      setResumen(null);
+    }
     setResumenFallo(false);
-    if (!conResumen) return;
-    let vivo = true;
-    getJson<Estadisticas>(`/api/estadisticas?periodo=${periodo === "mes" ? "mes_actual" : "mes_pasado"}`).then(
-      (e) => vivo && setResumen(e.resumen),
-      () => vivo && setResumenFallo(true),
+    if (!de) return;
+    return pedirResumen(
+      getJson<Estadisticas>(`/api/estadisticas?periodo=${de === "mes" ? "mes_actual" : "mes_pasado"}`),
+      (e) => {
+        resumenDe.current = de;
+        setResumen(e.resumen);
+      },
+      () => setResumenFallo(true),
     );
-    return () => {
-      vivo = false;
-    };
-  }, [conResumen, periodo]);
+  }, [conResumen, periodo, intento, refresco, pedirResumen]);
 
   const more = () => {
     if (!cursor) return;
-    const mine = seq.current;
+    // Pedido nuevo: si había una recarga por detrás, se descarta (su página acabaría en otro sitio que este cursor).
+    const mine = ++seq.current;
     setLoadingMore(true);
+    setMasError(false);
     const q = new URLSearchParams(query);
     q.set("cursor", cursor);
     getJson<PaginaRegistros>(`/api/registros?${q}`)
@@ -162,7 +207,7 @@ export function Registros({
         if (mine !== seq.current) return;
         setItems((prev) => [...(prev ?? []), ...p.movimientos]);
         setCursor(p.siguiente_cursor);
-      }, () => setError(true))
+      }, () => mine === seq.current && setMasError(true))
       .finally(() => setLoadingMore(false));
   };
 
@@ -210,11 +255,13 @@ export function Registros({
 
   const accountNames = [...new Set(cuentas.filter((c) => !c.archivada).map((c) => c.nombre))];
   // En escritorio ancho siempre hay un registro abierto a la derecha: el elegido o, si no, el primero.
-  const abierto = ancho ? (open && items?.some((m) => m.id === open.id) ? open : (items?.[0] ?? null)) : null;
+  const elegido = open ? items?.find((m) => m.id === open.id) : undefined;
+  const abierto = ancho ? (elegido ?? items?.[0] ?? null) : null;
+  const reintentar = () => setIntento((n) => n + 1);
 
   const lista = (
-    <section className="reg-lista" aria-busy={items === null} aria-label={t.app.registros}>
-      {error ? <p className="empty">{t.app.noCargo}</p> : null}
+    <section className="reg-lista" aria-busy={items === null && !error} aria-label={t.app.registros}>
+      {error && items === null ? <NoCargo onRetry={reintentar} /> : null}
       {items === null && !error ? (
         <div className="cd">
           <div className="skel" style={{ width: "40%" }} />
@@ -234,9 +281,14 @@ export function Registros({
           </div>
         </div>
       ))}
+      {masError ? (
+        <p className="empty" role="alert">
+          {t.app.noCargo}
+        </p>
+      ) : null}
       {cursor ? (
         <button className="more" type="button" onClick={more} disabled={loadingMore}>
-          {t.app.cargarMas}
+          {masError ? t.app.reintentar : t.app.cargarMas}
         </button>
       ) : null}
       <p className="note-y">{t.app.registrosNota}</p>
@@ -245,6 +297,7 @@ export function Registros({
 
   return (
     <>
+      {(error && items) || (resumenFallo && resumen) ? <Desactualizado onRetry={reintentar} /> : null}
       {resumen ? (
         <section className="resumen" aria-label={periodo === "mes" ? t.app.teQueda : t.app.teQuedo}>
           <span className="cap">{periodo === "mes" ? t.app.teQueda : t.app.teQuedo}</span>
@@ -331,7 +384,7 @@ export function Registros({
         lista
       )}
 
-      {!ancho && open ? <Detalle m={open} onClose={() => setOpen(null)} /> : null}
+      {!ancho && open ? <Detalle m={elegido ?? open} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }

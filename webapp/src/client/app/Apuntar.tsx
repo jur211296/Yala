@@ -9,45 +9,47 @@
  * en cápsula («Hoy»), Gasto o Ingreso y la descripción; al medio «¿Cuánto gastaste?» y el monto grande; debajo, hasta tres
  * categorías sugeridas (las subcategorías de tus últimos registros) y Cuenta y Categoría en cápsulas. Sin Mi parte,
  * Favorito, Recurrente ni Etiquetas: el borrador de la web no los guarda. El foco abre en el monto e Intro envía.
+ *
+ * Las cuentas vienen con el Panel. Si aún no llegaron (`cuentas` en `null`) no se puede enviar uno nuevo: la divisa sale
+ * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles. El importe se lee con `importe.ts`.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, ChevronDown, CreditCard, Send, Tag, X } from "lucide-react";
 import { texts } from "../i18n";
+import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { ApiError, postJson, type Categoria, type Cuenta, type Enviado, type Movimiento } from "./api";
 import { dayLabel, moneyParts, todayKey } from "./format";
+import { importeValido } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
 const t = texts();
-
-export function parseAmount(raw: string): number | null {
-  const clean = raw.replace(/\s/g, "").replace(/[^\d.,]/g, "");
-  if (!clean) return null;
-  // «1.234,50» y «1,234.50»: el último separador es el decimal.
-  const lastSep = Math.max(clean.lastIndexOf(","), clean.lastIndexOf("."));
-  const normalized = lastSep >= 0 && clean.length - lastSep - 1 <= 2 ? `${clean.slice(0, lastSep).replace(/[.,]/g, "")}.${clean.slice(lastSep + 1)}` : clean.replace(/[.,]/g, "");
-  const n = Number(normalized);
-  return Number.isFinite(n) ? n : null;
-}
+const tc = deArea(TEXTOS);
 
 export function Apuntar({
   cuentas,
   divisaPreferida,
   categorias,
+  fallo,
+  onReintentar,
   onClose,
   onSent,
   editar,
   recientes,
 }: {
-  cuentas: Cuenta[];
+  /** `null`: todavía no llegaron. */
+  cuentas: Cuenta[] | null;
   divisaPreferida: string;
   categorias: Categoria[] | null;
+  /** No llegaron las cuentas o las categorías. */
+  fallo: boolean;
+  onReintentar: () => void;
   onClose: () => void;
   onSent: () => void;
   editar?: Enviado;
   /** Los últimos registros (los del Panel): de ellos salen las categorías sugeridas. */
   recientes?: Movimiento[];
 }) {
-  const visibles = cuentas.filter((c) => !c.archivada);
+  const visibles = (cuentas ?? []).filter((c) => !c.archivada);
   const [tipo, setTipo] = useState<"gasto" | "ingreso">(editar?.tipo ?? "gasto");
   const [importe, setImporte] = useState(editar ? editar.importe.toFixed(2) : "");
   const [descripcion, setDescripcion] = useState(editar?.descripcion ?? "");
@@ -58,6 +60,13 @@ export function Apuntar({
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
+  /** La persona ya eligió cuenta (o «Cuenta», ninguna): no se le cambia al llegar la lista. */
+  const eligio = useRef(false);
+  const primera = visibles[0]?.id ?? "";
+  useEffect(() => {
+    if (!editar && !eligio.current) setCuenta((c) => c || primera);
+  }, [primera, editar]);
+  const faltanCuentas = !editar && cuentas === null;
 
   useEffect(() => {
     amountRef.current?.focus();
@@ -102,9 +111,10 @@ export function Apuntar({
   };
 
   const send = async () => {
-    const n = parseAmount(importe);
-    if (n === null || n <= 0) {
-      setError(t.app.errores.importe!);
+    const n = importeValido(importe);
+    if (n === null) {
+      // El de Grupos dice lo mismo y además lo de los dos decimales.
+      setError(t.grp.errores.importe!);
       amountRef.current?.focus();
       return;
     }
@@ -227,8 +237,17 @@ export function Apuntar({
         <div className="nr-sel">
           <label className={`cap-sel${cuenta ? " on" : ""}`}>
             <CreditCard aria-hidden={true} focusable={false} />
-            <select aria-label={t.app.cuenta} value={cuenta} onChange={(e) => setCuenta(e.target.value)} title={nombreCuenta}>
-              <option value="">{t.app.cuenta}</option>
+            <select
+              aria-label={t.app.cuenta}
+              value={cuenta}
+              disabled={cuentas === null}
+              title={nombreCuenta}
+              onChange={(e) => {
+                eligio.current = true;
+                setCuenta(e.target.value);
+              }}
+            >
+              <option value="">{cuentas === null && !fallo ? t.cargando : t.app.cuenta}</option>
               {visibles.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre} · {c.divisa}
@@ -257,13 +276,21 @@ export function Apuntar({
           </label>
         </div>
 
+        {fallo ? (
+          <p className="err" role="alert">
+            {tc.sinCuentas}{" "}
+            <button className="btn-s" type="button" onClick={onReintentar}>
+              {t.app.reintentar}
+            </button>
+          </p>
+        ) : null}
         <p className="nr-nota">{t.app.apuntarNota}</p>
         {error ? (
           <p className="err" role="alert">
             {error}
           </p>
         ) : null}
-        <button className="btn-p nr-enviar" type="submit" disabled={sending}>
+        <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
           <Send aria-hidden={true} focusable={false} />
           {sending ? t.app.enviando : editar ? t.app.guardar : t.app.enviar}
         </button>

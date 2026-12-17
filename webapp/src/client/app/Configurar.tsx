@@ -10,12 +10,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Cloud, EyeOff, Globe, Languages, LogOut, Mail, Monitor, Palette, UserRound } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
+import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
 import { getJson, postJson, type Sesion } from "./api";
 import { ago } from "./format";
 import { readHidePref, writeHidePref, type Me } from "./Shell";
 
 const t = texts();
+const tc = deArea(TEXTOS);
 
 /** El cuadrito de color con su ícono, como las filas de Ajustes de la app. */
 function Cuadro({ color, children }: { color: string; children: ReactNode }) {
@@ -37,29 +39,30 @@ function sessionLine(s: Sesion): string {
   return [s.ciudad, ago(s.ultimoUso), s.equipoCompartido ? t.app.equipoCompartidoCorto : null].filter(Boolean).join(" · ");
 }
 
-export function Configurar({ me, onToast }: { me: Me; onToast: (msg: string) => void }) {
+export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: string) => void; refresco: number }) {
   const [sesiones, setSesiones] = useState<Sesion[] | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"carga" | "cierre" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [hideOnOpen, setHideOnOpen] = useState(readHidePref);
   const [idioma, setIdioma] = useState<Lang | "">(chosenLang() ?? "");
   const [tema, setTema] = useState<Tema>(temaElegido);
 
   const load = useCallback(() => {
-    setError(false);
-    getJson<{ sesiones: Sesion[] }>("/api/sesiones").then((r) => setSesiones(r.sesiones), () => setError(true));
+    setError(null);
+    getJson<{ sesiones: Sesion[] }>("/api/sesiones").then((r) => setSesiones(r.sesiones), () => setError("carga"));
   }, []);
-  useEffect(load, [load]);
+  useEffect(load, [load, refresco]);
 
   const close = async (id: string | null) => {
     setBusy(id ?? "todas");
+    setError(null);
     try {
       if (id) await postJson("/api/sesiones/cerrar", { id });
       else await postJson("/api/sesiones/cerrar-otras", {});
       onToast(t.app.cerradaToast);
       load();
     } catch {
-      setError(true);
+      setError("cierre");
     } finally {
       setBusy(null);
     }
@@ -67,6 +70,8 @@ export function Configurar({ me, onToast }: { me: Me; onToast: (msg: string) => 
 
   const others = (sesiones ?? []).filter((s) => !s.esta);
   const mine = (sesiones ?? []).find((s) => s.esta);
+  // Sin nombre de Apple o Google, el servidor manda el correo como nombre: se enseña una sola vez, como correo.
+  const nombre = me.nombre && me.nombre !== me.correo ? me.nombre : null;
 
   return (
     <div className="ajustes">
@@ -74,7 +79,7 @@ export function Configurar({ me, onToast }: { me: Me; onToast: (msg: string) => 
         <span className="av grande">
           <UserRound {...I} />
         </span>
-        {me.nombre ? <b>{me.nombre}</b> : null}
+        {nombre ? <b>{nombre}</b> : null}
         {me.correo ? <span>{me.correo}</span> : null}
       </section>
 
@@ -83,13 +88,13 @@ export function Configurar({ me, onToast }: { me: Me; onToast: (msg: string) => 
           {t.app.tuCuenta}
         </h2>
         <div className="aj-grupo">
-          {me.nombre ? (
+          {nombre ? (
             <div className="aj-fila">
               <Cuadro color="#0A84FF">
                 <UserRound {...I} />
               </Cuadro>
               <span className="aj-t">{t.app.nombre}</span>
-              <span className="aj-v">{me.nombre}</span>
+              <span className="aj-v">{nombre}</span>
             </div>
           ) : null}
           {me.correo ? (
@@ -117,7 +122,19 @@ export function Configurar({ me, onToast }: { me: Me; onToast: (msg: string) => 
           {t.app.sesiones}
         </h2>
         <div className="aj-grupo">
-          {error ? <p className="err aj-fila">{t.app.noCargo}</p> : null}
+          {error === "cierre" ? (
+            <p className="err aj-fila" role="alert">
+              {tc.noSeCerro}
+            </p>
+          ) : null}
+          {error === "carga" ? (
+            <div className="aj-fila" role="alert">
+              <span className="aj-t err">{t.app.noCargo}</span>
+              <button className="btn-s" type="button" onClick={load}>
+                {t.app.reintentar}
+              </button>
+            </div>
+          ) : null}
           {sesiones === null && !error ? (
             <div className="aj-fila">
               <div className="skel" />
