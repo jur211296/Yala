@@ -1,4 +1,5 @@
 import type { Calendario } from "../../worker/lecturas/periodos";
+import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 
 /**
  * Lo que la página le pide al Worker. Todo va con la cookie (que la página no puede leer) y sin caché. Un 401 en
@@ -109,6 +110,10 @@ export interface PaginaRegistros {
   divisa_preferida?: string;
   /** Hoy y el primer día de la semana de la persona: con ellos se calculan los períodos (`periodos.ts`). */
   calendario?: Calendario;
+  /** Con `exportar=1`: las celdas del archivo que la fila no trae (hora, tasa, reparto…), por registro. */
+  columnas?: Record<string, ColumnasDelArchivo>;
+  /** Con `id` y `detalle=1`: lo que el detalle de la app enseña y la fila no trae. */
+  detalle?: DetalleRegistro | null;
 }
 
 /** «Te queda» con los filtros puestos, y lo gastado de cada día (`/api/registros/resumen`). */
@@ -120,6 +125,8 @@ export interface ResumenRegistros {
   aproximado: { ingresos: boolean; gastos: boolean; neto: boolean };
   registros: number;
   dias: Record<string, number>;
+  /** Lo que entró cada día, con la misma regla. Falta en un Worker de antes de este lote. */
+  entradas?: Record<string, number>;
   sin_convertir: boolean;
   incompleto: boolean;
 }
