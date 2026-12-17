@@ -7,10 +7,11 @@
 //  del cierre privado: la app dejaba de responder segundos (más de 30 en el CI). Ahora el grueso lo lee
 //  `PersonalExportPendingCounter.scanHistory` en otro hilo, y en el principal solo se lee lo que llegó después.
 //
-//  Dos cosas que se fijan aquí, sobre HISTORIAL REAL (andamio on-disk de `PersonalExportPendingCounterTests`):
+//  Tres cosas que se fijan aquí, sobre HISTORIAL REAL (andamio on-disk de `PersonalExportPendingCounterTests`):
 //   1. el recuento con la lectura de fondo da EXACTAMENTE lo mismo que la lectura entera, también con escrituras que
 //      llegan después de la lectura de fondo y con un ancla que cambia;
-//   2. con un historial grande, el hilo principal queda libre mientras se lee, y lo que queda en él es corto.
+//   2. con un historial grande, contar es corto y el hilo principal queda libre (YAL-488, 16-dic-2026);
+//   3. el nombre de cada atributo se averigua una vez, no una por cambio: era lo que hacía crecer la lectura.
 //
 
 import Foundation
@@ -191,7 +192,7 @@ struct RecuentoSinCongelarTests {
         try context.save()
         let anchor = Date.distantPast
 
-        // Control: lo que costaba antes, todo en el hilo principal.
+        // La lectura entera en el hilo principal: es lo que corre si la de fondo no sirve.
         let fullStart = ContinuousClock.now
         let full = fullCount(context, anchor: anchor)
         let fullBlock = ContinuousClock.now - fullStart
@@ -219,10 +220,41 @@ struct RecuentoSinCongelarTests {
               + "tramo en el hilo principal \(deltaBlock)")
         #expect(counted == full)
         #expect(base != nil)
-        #expect(fullBlock > .milliseconds(100), "el control: sin esto el historial no es lo bastante grande para medir nada")
-        #expect(beat.beats > 3, "el latido tiene que haber corrido durante la lectura de fondo")
-        #expect(beat.maxGap < fullBlock / 3, "el hilo principal siguió bloqueado durante la lectura de fondo")
-        #expect(deltaBlock < fullBlock / 3, "lo que queda en el hilo principal tiene que ser corto")
+        // Hasta el 16-dic-2026 esto comparaba contra la lectura entera (~12 s con estos 9.000 cambios) y exigía un tercio.
+        // Desde que los nombres de atributo se recuerdan (YAL-488) la lectura entera cuesta ~30 ms y ya no hay contra qué
+        // comparar: el criterio es absoluto, menos de un segundo por cualquiera de los dos caminos.
+        #expect(fullBlock < .seconds(1), "contar 9.000 cambios vuelve a costar segundos")
+        #expect(beat.maxGap < .seconds(1), "el hilo principal se quedó bloqueado durante la lectura de fondo")
+        #expect(deltaBlock < .seconds(1), "lo que queda en el hilo principal tiene que ser corto")
+    }
+
+    // MARK: - 3 · La lectura no crece con cada cambio (YAL-488)
+
+    /// Describir un keypath cuesta ~1 ms (busca su símbolo en el binario). Hecho en cada atributo de cada cambio, un
+    /// historial largo dejaba el cierre mudo más de un minuto antes de empezar a esperar a iCloud.
+    ///
+    /// Se cuentan las descripciones y no los segundos: un umbral de tiempo depende de la máquina.
+    @Test("MUTACIÓN: cada atributo se describe una vez, no una por cambio del historial")
+    func attributeNames_areDescribedOnce_notPerChange() async throws {
+        let dir = try freshDir(); defer { discardTestStoreDirectory(dir) }
+        let context = try makeContext(dir)
+        let items = try insertTxs(context, count: 400)
+        for round in 1...3 {
+            for item in items { item.amount -= Double(round); item.note = "vuelta \(round)" }
+            try context.save()
+        }
+        let fetched = try PersonalExportPendingCounter.fetchTransactions(context: context, after: nil)
+        let updates = fetched.flatMap(\.changes).filter { if case .update = $0 { true } else { false } }.count
+        #expect(updates >= 1_200, "el control: sin cientos de cambios, la cuenta no distingue una vez de una por cambio")
+
+        let before = PersonalExportPendingCounter._testDescribedAttributeCount
+        let first = try #require(await scan(context, anchor: .distantPast))
+        let described = PersonalExportPendingCounter._testDescribedAttributeCount - before
+        #expect(described < 40, "se describieron \(described) keypaths para \(updates) cambios de las mismas propiedades")
+        _ = await scan(context, anchor: .distantPast)
+        #expect(PersonalExportPendingCounter._testDescribedAttributeCount - before == described,
+                "la segunda lectura volvió a describir lo que ya se sabía")
+        #expect(countSince(context, anchor: .distantPast, first) == 400, "recordar los nombres no cambia qué cuenta")
     }
 
     /// Late cada 5 ms en el hilo principal y guarda el mayor hueco entre dos latidos.

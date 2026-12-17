@@ -1,10 +1,10 @@
 ---
 id: 2026-12-07-recuento-del-cierre-tarda-en-clasificar-cada-cambio
-status: backlog
+status: done
 priority: low
 area: "cloud-sync, sign-out, performance"
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-16
 owner: frank
 card: tablero-cerrar-sesion-tarda-en-ensenar-subiendo-gvbi
 source: "lote «cierre de sesión y pruebas» de 2.3.1 (7-dic-2026), medido en YalaTests/CierreSesion231/RecuentoSinCongelarTests"
@@ -38,3 +38,10 @@ comparación con `appMaintainedAttributes` hashea `AnyKeyPath`. Ninguna de las d
 Con 9.000 cambios la lectura de fondo tarda menos de 1 s, sin cambiar qué cuenta como pendiente: los tests del contador
 (`PersonalExportPendingCounterTests`, `CerrarSesionCuentaVaciaTests`, `InstalacionNuevaSinCambiosFalsosTests`,
 `YalaTests/CierreSesion231/`) en verde.
+
+## Resuelto el 2026-12-16 (YAL-488)
+
+La causa probable era la buena: perfilado dentro de la app, casi todo el tiempo estaba en `String(describing: keyPath)`.
+`PersonalExportPendingCounter.attributeLabel` recuerda el nombre de cada atributo. Con los mismos 9.000 cambios, el recuento
+entero pasa de ~12 s a 27 ms y cuenta lo mismo. Los 33 casos de las suites del contador, en verde. Lo fija
+`RecuentoSinCongelarTests.attributeNames_areDescribedOnce_notPerChange` (cae sin el recuerdo).
