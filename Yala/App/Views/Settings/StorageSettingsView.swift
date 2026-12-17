@@ -145,6 +145,9 @@ struct StorageSettingsView: View {
             // Refresca el journal vivo cada 1s mientras la pantalla está abierta (molde del panel DEBUG).
             var tick = 0
             while !Task.isCancelled {
+                #if DEBUG
+                controller?.applyUITestReaskIfNeeded()   // `-uitest-reverse-reask` (YAL-26): fuera de `refresh()`, fijado
+                #endif
                 controller?.refresh()
                 refreshTick.toggle()
                 // C-1 (watchdog): el poll de 1 s solo LEE, y la cadencia del runner es boot/foreground/tap —
@@ -259,6 +262,11 @@ struct StorageSettingsView: View {
         // de `.idle` o se cierra la entrada—, no puede reaparecer solo cuando vuelva.
         .onChange(of: showsMigrateCard) { _, shown in
             if !shown { pendingWipeRequest = nil }
+        }
+        // La vuelta retomada días después encontró registros de otro dispositivo antes de montar (YAL-26): se vuelve a
+        // preguntar con la misma hoja, empezando en la elección. «Ahora no» la deja esperando hasta volver a la pantalla.
+        .onChange(of: controller?.reverseReaskCorpus, initial: true) { _, corpus in
+            presentReverseReask(corpus)
         }
     }
 
@@ -691,7 +699,7 @@ struct StorageSettingsView: View {
         case .proceed:
             returnRequest = ReturnToICloudRequest(priorData: nil)
         case .ask(let corpus):
-            returnRequest = ReturnToICloudRequest(priorData: corpus)
+            returnRequest = ReturnToICloudRequest(priorData: corpus, origin: controller.priorDataOrigin)
         case .cannotCheck, .needsICloud:
             // El texto lo elige el motivo: el plazo de la revisión no culpa a la conexión (card dfja).
             revertCheckFailedNotice = gate.flatMap(ReverseICloudPriorDataLogic.checkFailedNotice) ?? .cannotCheck
@@ -713,6 +721,12 @@ struct StorageSettingsView: View {
         }
     }
 
+    /// La pregunta de antes del montaje (YAL-26), solo si no hay otra hoja de la vuelta abierta.
+    private func presentReverseReask(_ corpus: ICloudForeignCorpus?) {
+        guard let corpus, let controller, returnRequest == nil else { return }
+        returnRequest = ReturnToICloudRequest(priorData: corpus, origin: controller.priorDataOrigin, isReask: true)
+    }
+
     /// La confirmación de la hoja: quema el one-shot y baja la hoja. La vuelta empieza en su `onDismiss`.
     private func chooseReturn(_ choice: ReturnToICloudChoice) {
         returnChoice = choice
@@ -724,6 +738,12 @@ struct StorageSettingsView: View {
     private func onReturnSheetDismissed() {
         guard let choice = returnChoice else { return }
         returnChoice = nil
+        // Con la vuelta ya en curso y la pregunta de antes del montaje puesta, la elección contesta esa pregunta y retoma
+        // la vuelta; no empieza otra (YAL-26).
+        if let controller, controller.reverseReaskCorpus != nil {
+            Task { await controller.answerReverseReask(choice) }
+            return
+        }
         // La hoja pudo quedarse abierta mientras la pantalla cambiaba de estado: la vuelta solo empieza si la tarjeta que
         // la ofrecía sigue ofreciéndola (`.discardPrior` lo vuelve a mirar dentro; las otras dos, no).
         guard let controller, controller.uiState == .cloudActive, !controller.isWorking,

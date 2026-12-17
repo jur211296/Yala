@@ -565,6 +565,12 @@ final class UITestHooks {
         #endif
     }
 
+    /// `-uitest-reverse-reask` (YAL-26): `CloudMigrationController` enseña la pregunta de antes de montar el espejo (una vuelta
+    /// retomada días después que encontró registros de otro dispositivo) con lo que conteste `-uitest-reverse-prior-icloud`.
+    /// Sin esto la pregunta es inalcanzable en el simulador: no hay CloudKit ni vuelta en curso. Finge la ENTRADA; la hoja,
+    /// el texto y las elecciones son los reales. Solo DEBUG.
+    nonisolated static var fakeReverseReask: Bool { hasArg("-uitest-reverse-reask") }
+
     /// `-uitest-reverse-prior-icloud-wipe <network|stalled|progress>`: el borrado de «Empezar sin ellos» fingido. Sin
     /// red, parado sin avanzar, o borrando sin terminar (para ver el progreso). Nunca termina bien: un borrado que
     /// termina empieza la vuelta de verdad, y eso no se conduce en el simulador. Un valor desconocido se ignora. Solo

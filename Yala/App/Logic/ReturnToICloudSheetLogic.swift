@@ -42,12 +42,36 @@ enum ReturnToICloudSheetLogic {
         priorData == nil ? .confirm(.plain) : .choosePrior
     }
 
-    /// La línea de la fase de elegir, con la cifra. Sin cifras que decir, la versión que no promete números.
-    static func priorBody(_ corpus: ICloudForeignCorpus) -> String {
+    /// La línea de la fase de elegir, con la cifra. Sin cifras que decir, la versión que no promete números. En una cuenta
+    /// migrada lo encontrado lo escribió otro dispositivo con el mismo Apple ID, y el texto lo dice (YAL-26).
+    static func priorBody(_ corpus: ICloudForeignCorpus,
+                          origin: ReverseICloudPriorDataLogic.Origin = .bornCloud) -> String {
         let parts = ReverseICloudPriorDataLogic.summaryParts(corpus)
-        return parts.isEmpty
-            ? L10n.Storage.Revert.Sheet.priorBodyNoCount
-            : L10n.Storage.Revert.Sheet.priorBody(parts.joined(separator: ", "))
+        switch origin {
+        case .bornCloud:
+            return parts.isEmpty
+                ? L10n.Storage.Revert.Sheet.priorBodyNoCount
+                : L10n.Storage.Revert.Sheet.priorBody(parts.joined(separator: ", "))
+        case .migrated:
+            return parts.isEmpty
+                ? VueltaCuentaMigradaText.bodyNoCount
+                : VueltaCuentaMigradaText.body(parts.joined(separator: ", "))
+        }
+    }
+
+    /// El título de la fase de elegir.
+    static func priorTitle(_ origin: ReverseICloudPriorDataLogic.Origin) -> String {
+        origin == .migrated ? VueltaCuentaMigradaText.title : L10n.Storage.Revert.Prior.title
+    }
+
+    /// Lo que se dice bajo «Empezar sin ellos». En una cuenta migrada nombra al otro dispositivo, que también los pierde.
+    static func discardDetail(_ origin: ReverseICloudPriorDataLogic.Origin) -> String {
+        origin == .migrated ? VueltaCuentaMigradaText.discardDetail : L10n.Storage.Revert.Sheet.discardDetail
+    }
+
+    /// El título de la confirmación: con la vuelta ya en curso, «¿Seguir volviendo…?».
+    static func confirmTitle(isReask: Bool) -> String {
+        isReask ? VueltaCuentaMigradaText.reaskConfirmTitle : L10n.Storage.Revert.Sheet.confirmTitle
     }
 
     /// Lo que se dice bajo «Sumarlos a mis datos». **Los registros de grupos se nombran aparte**: llegan sin su grupo si
@@ -60,7 +84,8 @@ enum ReturnToICloudSheetLogic {
 
     /// La línea de la confirmación que repite lo elegido, con su cifra. `nil` en la vuelta de siempre: no hay elección
     /// que repetir.
-    static func confirmLine(_ choice: ReturnToICloudChoice, priorData: ICloudForeignCorpus?) -> String? {
+    static func confirmLine(_ choice: ReturnToICloudChoice, priorData: ICloudForeignCorpus?,
+                            origin: ReverseICloudPriorDataLogic.Origin = .bornCloud) -> String? {
         let parts = priorData.map { ReverseICloudPriorDataLogic.summaryParts($0) } ?? []
         let summary = parts.joined(separator: ", ")
         switch choice {
@@ -70,6 +95,10 @@ enum ReturnToICloudSheetLogic {
             return parts.isEmpty
                 ? L10n.Storage.Revert.Sheet.confirmMergeNoCount
                 : L10n.Storage.Revert.Sheet.confirmMerge(summary)
+        case .discardPrior where origin == .migrated:
+            return parts.isEmpty
+                ? VueltaCuentaMigradaText.confirmDiscardNoCount
+                : VueltaCuentaMigradaText.confirmDiscard(summary)
         case .discardPrior:
             return parts.isEmpty
                 ? L10n.Storage.Revert.Sheet.confirmDiscardNoCount
@@ -78,7 +107,12 @@ enum ReturnToICloudSheetLogic {
     }
 
     /// El botón que empieza la vuelta. El de «Empezar sin ellos» dice que borra, y va en rojo.
-    static func confirmButton(_ choice: ReturnToICloudChoice) -> String {
-        choice == .discardPrior ? L10n.Storage.Revert.Sheet.confirmDiscardButton : L10n.Storage.Revert.button
+    static func confirmButton(_ choice: ReturnToICloudChoice, isReask: Bool = false) -> String {
+        switch (choice, isReask) {
+        case (.discardPrior, true): return VueltaCuentaMigradaText.reaskDiscardButton
+        case (.discardPrior, false): return L10n.Storage.Revert.Sheet.confirmDiscardButton
+        case (_, true): return VueltaCuentaMigradaText.reaskMergeButton
+        case (_, false): return L10n.Storage.Revert.button
+        }
     }
 }

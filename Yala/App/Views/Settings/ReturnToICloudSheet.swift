@@ -22,6 +22,10 @@ import SwiftUI
 struct ReturnToICloudRequest: Identifiable {
     let id = UUID()
     let priorData: ICloudForeignCorpus?
+    /// De quién es lo encontrado: decide el texto (YAL-26). La cuenta migrada habla del otro dispositivo.
+    var origin: ReverseICloudPriorDataLogic.Origin = .bornCloud
+    /// La pregunta que vuelve a salir con la vuelta ya en curso (retomada días después): empieza en la elección.
+    var isReask = false
 }
 
 struct ReturnToICloudSheet: View {
@@ -34,7 +38,13 @@ struct ReturnToICloudSheet: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var phase: ReturnToICloudPhase = .whatHappens
+    @State private var phase: ReturnToICloudPhase
+
+    init(request: ReturnToICloudRequest, onConfirm: @escaping (ReturnToICloudChoice) -> Void) {
+        self.request = request
+        self.onConfirm = onConfirm
+        _phase = State(initialValue: request.isReask && request.priorData != nil ? .choosePrior : .whatHappens)
+    }
     @State private var contentHeight: CGFloat = 0
     @State private var footerHeight: CGFloat = 0
 
@@ -120,19 +130,26 @@ struct ReturnToICloudSheet: View {
     private var choosePrior: some View {
         if let corpus = request.priorData {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                title(L10n.Storage.Revert.Prior.title, identifier: "storage_revert_prior_title")
-                Text(ReturnToICloudSheetLogic.priorBody(corpus))
+                title(ReturnToICloudSheetLogic.priorTitle(request.origin), identifier: "storage_revert_prior_title")
+                Text(ReturnToICloudSheetLogic.priorBody(corpus, origin: request.origin))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("storage_revert_prior_body")
+                if request.isReask {
+                    Text(VueltaCuentaMigradaText.reaskNote)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("storage_revert_reask_note")
+                }
                 StorageChoiceCard(title: L10n.Storage.Revert.Prior.merge,
                                   detail: ReturnToICloudSheetLogic.mergeDetail(corpus),
                                   destructive: false, identifier: "storage_revert_prior_merge") {
                     go(to: .confirm(.mergePrior))
                 }
                 StorageChoiceCard(title: L10n.Storage.Revert.Prior.discard,
-                                  detail: L10n.Storage.Revert.Sheet.discardDetail,
+                                  detail: ReturnToICloudSheetLogic.discardDetail(request.origin),
                                   destructive: true, identifier: "storage_revert_prior_discard") {
                     go(to: .confirm(.discardPrior))
                 }
@@ -143,8 +160,9 @@ struct ReturnToICloudSheet: View {
     /// Fase 3: confirmar. Repite lo elegido y lo que pasa con tus datos.
     private func confirm(_ choice: ReturnToICloudChoice) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            title(L10n.Storage.Revert.Sheet.confirmTitle, identifier: "storage_revert_confirm_title")
-            if let line = ReturnToICloudSheetLogic.confirmLine(choice, priorData: request.priorData) {
+            title(ReturnToICloudSheetLogic.confirmTitle(isReask: request.isReask), identifier: "storage_revert_confirm_title")
+            if let line = ReturnToICloudSheetLogic.confirmLine(choice, priorData: request.priorData,
+                                                               origin: request.origin) {
                 Text(line)
                     .font(DS.Typography.bodyBold)
                     .foregroundStyle(choice == .discardPrior ? DS.Semantic.errorForeground : .primary)
@@ -176,14 +194,16 @@ struct ReturnToICloudSheet: View {
             case .confirm(let choice):
                 if choice == .discardPrior {
                     Button(role: .destructive) { confirmChoice(choice) } label: {
-                        Text(ReturnToICloudSheetLogic.confirmButton(choice))
+                        Text(ReturnToICloudSheetLogic.confirmButton(choice, isReask: request.isReask))
                             .font(DS.Typography.label)
                             .frame(maxWidth: .infinity, minHeight: DS.Button.actionSize)
                             .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("storage_revert_prior_discard_confirm")
                 } else {
-                    YalaPrimaryButton(ReturnToICloudSheetLogic.confirmButton(choice)) { confirmChoice(choice) }
+                    YalaPrimaryButton(ReturnToICloudSheetLogic.confirmButton(choice, isReask: request.isReask)) {
+                        confirmChoice(choice)
+                    }
                         .accessibilityIdentifier("storage_revert_confirm")
                 }
                 exitButton(L10n.Common.cancel, identifier: "storage_revert_cancel")

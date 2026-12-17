@@ -80,6 +80,20 @@
       "ticket": "groups-sync-client-loop-that-dies-late-test-rescued-in-ci",
       "entrada": "2026-12-03",
       "motivo": "3 rescates el 23, 27 y 30-nov; los del 27 y 30 son este caso. Solo el caso, no la suite: tiene 112. Sale el 2026-12-17, o antes si su arreglo mergea y una semana de CI no la rescata."
+    },
+    {
+      "prueba": "YalaUITests/SessionExitsPerCellUITests/test_privateCell_C_signOutWithASurvivingSession_stopsAndSaysSo()",
+      "dueno": "frank",
+      "ticket": "private-cell-c-sign-out-uitests-hang-on-the-progress-screen",
+      "entrada": "2026-12-16",
+      "motivo": "Medido el 16-dic en la Mini (iOS 27.2): rojo a los 150 s. El log de la app (com.yala) se corta en «CloudSignOut started path=private»: ni el fin de la espera del export de iCloud (NSLog de PrivateSignOutExportGate) ni el aviso llegan en 120 s. En esos 2,5 min XCTest pidió unos 88.000 elementos de accesibilidad a la app (1,5 millones de líneas de log) por el bucle de espera del aviso, que ahoga el hilo principal donde corre la espera. Sin aislar si el producto también se queda sin XCUITest encima: ticket de seguimiento. Sale el 2026-12-30, o antes si su arreglo mergea."
+    },
+    {
+      "prueba": "YalaUITests/SessionExitsPerCellUITests/test_privateCell_C_signOutAfterAFailedMigrationWithNothingPending_isNoLongerStoppedByIt()",
+      "dueno": "frank",
+      "ticket": "private-cell-c-sign-out-uitests-hang-on-the-progress-screen",
+      "entrada": "2026-12-16",
+      "motivo": "Medido el 16-dic en la Mini (iOS 27.2): rojo a los 150 s. El log de la app (com.yala) se corta en «CloudSignOut started path=private»: ni el fin de la espera del export de iCloud (NSLog de PrivateSignOutExportGate) ni el aviso llegan en 120 s. En esos 2,5 min XCTest pidió unos 88.000 elementos de accesibilidad a la app (1,5 millones de líneas de log) por el bucle de espera del aviso, que ahoga el hilo principal donde corre la espera. Sin aislar si el producto también se queda sin XCUITest encima: ticket de seguimiento. Sale el 2026-12-30, o antes si su arreglo mergea."
     }
   ]
 }
