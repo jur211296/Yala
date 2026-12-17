@@ -1,0 +1,248 @@
+/* Estadísticas de un grupo, su presupuesto y el resumen para compartir (lote 20 de la auditoría del 16-dic-2026). Los
+   colores, los de `styles.css`: rosa al pasarse, naranja al llegar justo al tope, el acento para lo demás. */
+
+.gest {
+  display: grid;
+  gap: 12px;
+}
+.gest .cd h2 {
+  margin-bottom: 8px;
+}
+.pseg[aria-pressed="true"] {
+  background: var(--fill);
+  border-color: var(--fill);
+  color: #fff;
+}
+
+/* Acciones: compartir el resumen y exportar. */
+.gest-acc,
+.gres-acc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gest-acc .btn-s,
+.gres-acc .btn-s,
+.gres-acc .btn-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.gest-acc svg,
+.gres-acc svg {
+  width: 16px;
+  height: 16px;
+}
+.gest-acc .ok-line {
+  margin: 0;
+}
+
+/* Período y divisa: chips compactos que bajan de línea si no caben, sin cortar ninguno. */
+.psegs.gest-per,
+.psegs.gest-div {
+  gap: 6px;
+}
+.gest-per .pseg,
+.gest-div .pseg {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* Total y Mi parte, lado a lado. */
+.gest-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.gest-kpi {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.gest-kpi > span {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.gest-kpi b {
+  font-size: 22px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.gest-kpi small {
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* ¿Quién puso más? */
+.gest-quien ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.gest-quien li {
+  display: grid;
+  gap: 6px;
+}
+.gest-quien .bar {
+  display: block;
+  margin-top: 0;
+}
+.gest-quien-t {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.gest-quien-t b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Categorías: la dona y su tabla, que se lee igual con o sin lector de pantalla. */
+.gest-cat-c {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.gest-dona {
+  flex: 0 0 auto;
+}
+.gest-dona circle {
+  fill: none;
+  stroke-width: 18;
+}
+.gest-dona .gest-dona-fondo {
+  stroke: color-mix(in srgb, var(--ink2) 14%, transparent);
+}
+.gest-cat-t {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.gest-cat-t th {
+  text-align: left;
+  font-weight: 600;
+  padding: 6px 8px 6px 0;
+  overflow-wrap: anywhere;
+}
+.gest-cat-t th i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: 0;
+}
+.gest-cat-t td {
+  padding: 6px 0 6px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+.gest-pct {
+  color: var(--ink2);
+}
+.gest-pag {
+  display: grid;
+  gap: 12px;
+}
+.gest-nota {
+  color: var(--ink2);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+@media (max-width: 520px) {
+  .gest-cat-c {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gest-dona {
+    align-self: center;
+  }
+}
+
+/* Presupuesto del grupo (`GroupRecordsView.budgetCard`). */
+.gest-bud {
+  display: grid;
+  gap: 6px;
+}
+.gest-bud-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gest-bud-h > span:last-child {
+  color: var(--ink2);
+  text-align: right;
+}
+.gest-bud-h .gest-pasado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--owe);
+}
+.gest-pasado svg {
+  width: 14px;
+  height: 14px;
+}
+.gest-bud-c {
+  font-size: 18px;
+  font-weight: 700;
+}
+.gest-bar.lleno i {
+  background: var(--risk-fill);
+}
+.gest-bar.over i {
+  background: var(--owe);
+}
+
+/* La hoja del resumen. */
+.gres-img {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  border-radius: 16px;
+  padding: 12px;
+  min-height: 200px;
+}
+.gres-img img {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+}
+.gres-sk {
+  width: min(100%, 320px);
+  height: 360px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+}
+.gres-fallo {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.gres-texto {
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16vh;
+  overflow: auto;
+}

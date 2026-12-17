@@ -38,6 +38,9 @@ import { Desactualizado, ultimoPedido } from "./Shell";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import { tGrupos as tg } from "../i18n/areas/grupos";
 import { GastoGrupoHoja } from "./GastoGrupo";
+import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
+import { ResumenHoja } from "./GrupoResumen";
+import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
 
 const t = texts();
 
@@ -549,6 +552,10 @@ function InviteSheet({ data, onClose }: { data: GrupoDetalle; onClose: () => voi
 
 export const TABS = ["saldos", "gastos", "pagos"] as const;
 export type Tab = (typeof TABS)[number];
+/** Las de un grupo: las de una persona más «Estadísticas» (lote 20), que solo tiene sentido dentro de un grupo. */
+export const TABS_GRUPO = [...TABS, "estadisticas"] as const;
+export type TabGrupo = (typeof TABS_GRUPO)[number];
+const NOMBRE_TAB: Record<TabGrupo, string> = { saldos: t.grp.saldos, gastos: t.grp.gastos, pagos: t.grp.pagos, estadisticas: tGrupoEst.pestana };
 
 type Fallo = "no_existe" | "otro" | null;
 
@@ -607,12 +614,17 @@ export function Abierto({ titulo, volver, noExiste, error, load, onBack, childre
 }
 
 /** Las pestañas de lo abierto. */
-export function Pestanas({ tab, url, etiqueta }: { tab: Tab; url: (tab: Tab) => string; etiqueta: string }) {
+export function Pestanas<T extends TabGrupo = Tab>({ tab, url, etiqueta, tabs = TABS as readonly TabGrupo[] as readonly T[] }: {
+  tab: T;
+  url: (tab: T) => string;
+  etiqueta: string;
+  tabs?: readonly T[];
+}) {
   return (
     <div className="psegs gtabs" role="tablist" aria-label={etiqueta}>
-      {TABS.map((x) => (
+      {tabs.map((x) => (
         <button key={x} type="button" role="tab" className="pseg" aria-selected={tab === x} onClick={() => nav().ir(url(x), { reemplazar: true })}>
-          {t.grp[x]}
+          {NOMBRE_TAB[x]}
         </button>
       ))}
     </div>
@@ -669,9 +681,9 @@ export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]
 
 function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   id: string;
-  tab: Tab;
+  tab: TabGrupo;
   /** La dirección de este grupo en una pestaña. */
-  url: (tab: Tab) => string;
+  url: (tab: TabGrupo) => string;
   tarjeta: GrupoTarjeta | undefined;
   refresco: number;
   /** Se guardó un gasto o un pago: la lista y la cabecera también cambian. */
@@ -686,7 +698,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   const name = tuO;
   const cerrar = () => nav().cerrar();
   /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
-  const abrir = (capa: { tipo: "gasto" | "invitar" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
+  const abrir = (capa: { tipo: "gasto" | "invitar" | "resumenGrupo" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir(capa);
   };
@@ -769,7 +781,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
         </div>
       ) : null}
 
-      <Pestanas tab={tab} url={url} etiqueta={data.nombre} />
+      <Pestanas tab={tab} url={url} etiqueta={data.nombre} tabs={TABS_GRUPO} />
 
       {tab === "saldos" ? (
         <>
@@ -845,7 +857,15 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
         </>
       ) : null}
 
-      {tab === "gastos" ? <GastosDelGrupo gastos={data.gastos} onOpen={abrirGasto} /> : null}
+      {tab === "gastos" ? (
+        <>
+          {/* El presupuesto va arriba de los gastos, como en la app (`GroupRecordsView.budgetCard`). */}
+          {data.presupuesto ? <PresupuestoDelGrupo p={data.presupuesto} /> : null}
+          <GastosDelGrupo gastos={data.gastos} onOpen={abrirGasto} />
+        </>
+      ) : null}
+
+      {tab === "estadisticas" ? <EstadisticasDelGrupo data={data} onResumen={() => abrir({ tipo: "resumenGrupo" })} /> : null}
 
       {tab === "pagos" ? (
         <section className="cd">
@@ -870,6 +890,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
       ) : null}
       {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}
       {gastoAbierto ? <GastoGrupoHoja g={gastoAbierto} onClose={cerrar} /> : null}
+      {capaDe(paso, "resumenGrupo") && !data.resumen.vacio ? <ResumenHoja nombre={data.nombre || t.grp.sinNombre} color={tarjeta?.color ?? null} resumen={data.resumen} onClose={cerrar} /> : null}
     </Abierto>
   );
 }
@@ -966,8 +987,8 @@ export function ListaYDetalle({ dir, ids, url, lista, detalle }: {
 
 export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: Sec; refresco: number; lista: Pedido<ListaGrupos> }) {
   const { data, error, load } = lista;
-  const url = (id?: string, pestana?: Tab) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
-  const tab = TABS.find((x) => x === dir.q.pestana) ?? "saldos";
+  const url = (id?: string, pestana?: TabGrupo) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
+  const tab = TABS_GRUPO.find((x) => x === dir.q.pestana) ?? "saldos";
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   return (
