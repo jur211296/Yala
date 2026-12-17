@@ -59,28 +59,6 @@ export async function panel(ctx: ToolContext) {
   return { cuentas, mes, ultimos };
 }
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * Registros, del más reciente al más antiguo, de 50 en 50. Los filtros los entiende `buscar_movimientos`. Exportar a CSV
- * (lote 2b) pide páginas de 200 (`limite=200`), el tope del núcleo; cualquier otro valor se queda en 50.
- */
-export async function registros(ctx: ToolContext, q: URLSearchParams) {
-  const args: Record<string, unknown> = { limite: q.get("limite") === "200" ? 200 : 50 };
-  for (const k of ["desde", "hasta"] as const) {
-    const v = q.get(k);
-    if (v) {
-      if (!DAY_RE.test(v)) throw new InvalidInputError(`${k} no es una fecha`);
-      args[k] = v;
-    }
-  }
-  for (const k of ["cuenta", "categoria", "texto", "cursor"] as const) {
-    const v = q.get(k);
-    if (v && v.length <= 200) args[k] = v;
-  }
-  return core("buscar_movimientos").run(ctx, args);
-}
-
 /** Estadísticas (lote 2): Resumen, Distribución y Tendencias de un período (`mes_actual`, `mes_pasado`, `anio_actual`). */
 export async function estadisticas(ctx: ToolContext, q: URLSearchParams) {
   return statsCore(ctx, { periodo: q.get("periodo") ?? undefined });

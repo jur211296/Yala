@@ -10,9 +10,10 @@
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import type { ToolContext } from "../../../shared-core/src/toolCore";
-import { bandeja, categorias, estadisticas, pagos, panel, presupuestos, registros } from "./data";
+import { bandeja, categorias, estadisticas, pagos, panel, presupuestos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
+import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
 
 /** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */
 export interface Lectura {
@@ -60,6 +61,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/estadisticas", completa((l) => estadisticas(l.lector, l.q))],
   ["/api/pagos", completa((l) => pagos(l.lector))],
   ["/api/presupuestos", completa((l) => presupuestos(l.lector))],
+  ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
+  ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
 ]);
 
 export function rutaDeLectura(path: string): RutaDeLectura | undefined {

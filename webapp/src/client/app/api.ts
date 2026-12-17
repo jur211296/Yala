@@ -1,3 +1,5 @@
+import type { Calendario } from "../../worker/lecturas/periodos";
+
 /**
  * Lo que la página le pide al Worker. Todo va con la cookie (que la página no puede leer) y sin caché. Un 401 en
  * cualquier llamada significa que la sesión se cerró (desde el iPhone, desde otra pestaña o porque caducó): la página
@@ -12,8 +14,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Lo que se usa de `window`. A mano, porque las pruebas se compilan sin los tipos del navegador. */
+const w = globalThis as unknown as {
+  location: { replace(url: string): void };
+  localStorage: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
+};
+
 function signedOut(): never {
-  window.location.replace("/?aviso=cerrada");
+  w.location.replace("/?aviso=cerrada");
   throw new ApiError(401, {});
 }
 
@@ -99,6 +107,29 @@ export interface PaginaRegistros {
   avisos: string[];
   /** La divisa de `importe_en_divisa_preferida` (lote 4: el total de cada día). */
   divisa_preferida?: string;
+  /** Hoy y el primer día de la semana de la persona: con ellos se calculan los períodos (`periodos.ts`). */
+  calendario?: Calendario;
+}
+
+/** «Te queda» con los filtros puestos, y lo gastado de cada día (`/api/registros/resumen`). */
+export interface ResumenRegistros {
+  divisa: string;
+  ingresos: number;
+  gastos: number;
+  neto: number;
+  aproximado: { ingresos: boolean; gastos: boolean; neto: boolean };
+  registros: number;
+  dias: Record<string, number>;
+  sin_convertir: boolean;
+  incompleto: boolean;
+}
+
+/** Lo que se puede elegir en los filtros (`/api/registros/filtros`): también lo archivado y lo oculto. */
+export interface OpcionesRegistros {
+  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null }[];
+  categorias: Categoria[];
+  etiquetas: { id: string; nombre: string }[];
+  divisas: string[];
 }
 
 export interface Categoria {
@@ -315,4 +346,162 @@ export interface Presupuesto {
 export interface Presupuestos {
   presupuestos: Presupuesto[];
   avisos: string[];
+}
+
+// ─── Los filtros de Registros ──────────────────────────────────────────────────────────────────────────────────
+
+/** Los filtros que se incluyen («Solo …») o se excluyen («Sin …»). La categoría mezcla categorías y subcategorías. */
+export const CON_LADOS = ["cuenta", "categoria", "etiqueta", "necesidad", "divisa"] as const;
+export type ConLados = (typeof CON_LADOS)[number];
+type ClaveFiltro = ConLados | `no_${ConLados}` | "tipo" | "monto" | "nota";
+
+/**
+ * Los filtros puestos, tal como van en la consulta: cada clave con sus valores separados por comas (identificadores, nunca
+ * nombres). Una clave sin valores no está. `monto`: «mayor:100», «menor:50» o «entre:10:20».
+ */
+export type Filtros = Readonly<Partial<Record<ClaveFiltro, string>>>;
+
+export function valores(f: Filtros, clave: ClaveFiltro): string[] {
+  return (f[clave] ?? "").split(",").filter(Boolean);
+}
+
+/** El filtro con esos valores en esa clave; sin ninguno, sin la clave. */
+export function poner(f: Filtros, clave: ClaveFiltro, v: readonly string[] | string): Filtros {
+  const { [clave]: _, ...resto } = f;
+  const texto = typeof v === "string" ? v : v.join(",");
+  return texto ? { ...resto, [clave]: texto } : resto;
+}
+
+/** Pone o quita valores en un lado. Uno no puede estar en los dos: gana el último (`SessionState` de la app). */
+export function marcar(f: Filtros, clave: ConLados, ocultar: boolean, ids: readonly string[], puesto: boolean): Filtros {
+  const aqui: ClaveFiltro = ocultar ? `no_${clave}` : clave;
+  const alli: ClaveFiltro = ocultar ? clave : `no_${clave}`;
+  const resto = valores(f, aqui).filter((x) => !ids.includes(x));
+  const con = poner(f, aqui, puesto ? [...resto, ...ids] : resto);
+  return poner(con, alli, valores(con, alli).filter((x) => !ids.includes(x)));
+}
+
+/**
+ * Marca o desmarca una subcategoría. Con todas las de su categoría marcadas queda la categoría entera, y al quitar una de una
+ * entera quedan las demás: así la dirección no crece y el chip dice «Solo Comida».
+ */
+export function marcarSubcategoria(f: Filtros, ocultar: boolean, categoria: string, hermanas: readonly string[], sub: string): Filtros {
+  const puestas = valores(f, ocultar ? "no_categoria" : "categoria");
+  const entera = puestas.includes(categoria);
+  const antes = entera ? hermanas : hermanas.filter((h) => puestas.includes(h));
+  const ahora = antes.includes(sub) ? antes.filter((h) => h !== sub) : [...antes, sub];
+  const limpio = marcar(f, "categoria", ocultar, [categoria, ...hermanas], false);
+  return marcar(limpio, "categoria", ocultar, ahora.length === hermanas.length ? [categoria] : ahora, true);
+}
+
+/**
+ * La moneda del filtro de importe: la única que queda a la vista. Con varias no hay: 100 soles y 100 dólares no se comparan.
+ * Port de `RecordsAmountFilterCurrencyLogic`.
+ */
+export function monedaDelMonto(f: Filtros, disponibles: readonly string[]): string | null {
+  const si = valores(f, "divisa");
+  const no = valores(f, "no_divisa");
+  const visibles = (si.length > 0 ? si : disponibles).filter((c) => !no.includes(c));
+  return visibles.length === 1 ? visibles[0]! : null;
+}
+
+/** Con varias monedas a la vista, el filtro de importe se quita solo, como en la app. */
+export function sinMontoSuelto(f: Filtros, disponibles: readonly string[]): Filtros {
+  return f.monto && monedaDelMonto(f, disponibles) === null ? poner(f, "monto", "") : f;
+}
+
+/** De lo escrito a «entre:10:20», o `null` si falta un número. Admite coma o punto decimal. */
+export function montoDe(op: string, a: string, b: string): string | null {
+  const n = (s: string) => (/^\d{1,12}([.,]\d{1,2})?$/.test(s.trim()) ? s.trim().replace(",", ".") : null);
+  const [x, y] = [n(a), n(b)];
+  if (op !== "entre") return x && `${op}:${x}`;
+  if (!x || !y) return null;
+  return Number(x) <= Number(y) ? `entre:${x}:${y}` : `entre:${y}:${x}`;
+}
+
+/**
+ * La dirección solo lleva el período, las cuentas y las categorías (`navegacion.ts`), y hasta 200 letras. Lo escrito, los
+ * importes y el resto de filtros van en el historial, en el mismo hueco que el texto buscado: así Atrás los devuelve.
+ */
+export interface Estado {
+  texto: string;
+  filtros: Filtros;
+}
+
+const EMPAQUETADO = '{"filtros":';
+
+export function empaquetar({ texto, filtros }: Estado): string {
+  return Object.keys(filtros).length > 0 ? JSON.stringify({ filtros, texto }) : texto;
+}
+
+/** Lo guardado en el historial; sin nada guardado (un enlace, la búsqueda ⌘K), lo que diga la dirección. */
+export function desempaquetar(guardado: string, dir: Readonly<Record<string, string>>): Estado {
+  if (guardado.startsWith(EMPAQUETADO)) {
+    try {
+      return JSON.parse(guardado) as Estado;
+    } catch {
+      // Alguien buscó justo ese texto.
+    }
+  }
+  const ids = (v = "") => v.split(",").filter((x) => /^[\w.-]{1,80}$/.test(x));
+  return { texto: guardado, filtros: poner(poner({}, "cuenta", ids(dir.cuenta)), "categoria", ids(dir.categoria)) };
+}
+
+// ─── Búsquedas recientes ───────────────────────────────────────────────────────────────────────────────────────
+
+const RECIENTES = "yala-web-busquedas";
+const MAX_RECIENTES = 6;
+
+/** La última primero, sin repetir. */
+export function conReciente(lista: readonly string[], texto: string): string[] {
+  const t = texto.trim();
+  if (t.length < 2) return [...lista];
+  return [t, ...lista.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, MAX_RECIENTES);
+}
+
+export function borrarRecientes(): void {
+  try {
+    w.localStorage.removeItem(RECIENTES);
+  } catch {
+    // Sin almacenamiento no hay nada guardado.
+  }
+}
+
+/**
+ * Las búsquedas recientes, guardadas solo en este navegador y solo de esta cuenta: con otra, se borran. En un equipo
+ * compartido no se guardan.
+ */
+export async function recientes(): Promise<{ lista: string[]; guardar: (lista: string[]) => void }> {
+  const yo = await getJson<{ correo: string | null; equipoCompartido: boolean }>("/api/me");
+  // De quién son, sin dejar el correo escrito.
+  const de = [...(yo.correo ?? "")].reduce((h, c) => (h * 31 + c.codePointAt(0)!) >>> 0, 7);
+  if (yo.equipoCompartido) {
+    borrarRecientes();
+    return { lista: [], guardar: () => undefined };
+  }
+  let lista: string[] = [];
+  try {
+    const g = JSON.parse(w.localStorage.getItem(RECIENTES) ?? "{}") as { de?: number; lista?: unknown };
+    if (g.de === de && Array.isArray(g.lista)) lista = g.lista.filter((x): x is string => typeof x === "string");
+    else borrarRecientes();
+  } catch {
+    // Sin almacenamiento (ventana privada), no hay recientes.
+  }
+  return {
+    lista,
+    guardar: (l) => {
+      try {
+        if (l.length > 0) w.localStorage.setItem(RECIENTES, JSON.stringify({ de, lista: l }));
+        else borrarRecientes();
+      } catch {
+        // Ídem.
+      }
+    },
+  };
+}
+
+/** Guarda una búsqueda que se usó. Si algo falla, no pasa nada: es una comodidad. */
+export function anotarReciente(texto: string): void {
+  if (texto.trim().length < 2) return;
+  recientes().then(({ lista, guardar }) => guardar(conReciente(lista, texto)), () => undefined);
 }
