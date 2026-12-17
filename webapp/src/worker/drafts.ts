@@ -16,8 +16,21 @@
  */
 import type { Env } from "./env";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
+import { dayInZone } from "../../../shared-core/src/logic/dates";
 
 export const WEB_DRAFTS_PER_DAY = 30;
+
+/**
+ * El día del cupo, «AAAA-MM-DD» en la zona de la persona: el cupo se reinicia a SU medianoche, no a la de UTC (en Lima,
+ * las 7 p. m.). Con una zona que no existe, el día de UTC: mejor un cupo que se reinicia a otra hora que ninguno.
+ */
+export function diaDelCupo(nowMs: number, tz: string): string {
+  try {
+    return dayInZone(new Date(nowMs), tz);
+  } catch {
+    return new Date(nowMs).toISOString().slice(0, 10);
+  }
+}
 const DAY_MS = 86_400_000;
 /** Lo que la cola guarda (`DRAFT_TTL_MS` del gateway): más viejo, el iPhone ya no lo recibe. */
 const QUEUE_TTL_MS = 30 * DAY_MS;

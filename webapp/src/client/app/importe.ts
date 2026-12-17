@@ -60,3 +60,40 @@ export function importeValido(raw: string): number | null {
   if (n === null || n <= 0 || Math.abs(Math.round(n * 100) - n * 100) > 1e-6) return null;
   return n;
 }
+
+/**
+ * Sumar y restar en el monto de «Nuevo registro» («12+8,50», «100-15»), como la calculadora del teclado de la app. Cada
+ * término se lee con `parseAmount`, así que «1.234,50+10» vale y «5+-3» no. Solo `+` y `-` (también el signo menos «−»):
+ * sin multiplicar ni dividir. El primer término no lleva signo, y un signo al final («12+») aún no es una cuenta: se lee
+ * lo que ya hay delante, para que el resultado no salte mientras se escribe.
+ *
+ * Devuelve `null` si algún término no se entiende; si no, el resultado redondeado al céntimo y si había cuenta.
+ */
+export function evaluarImporte(raw: string): { valor: number; cuenta: boolean } | null {
+  const s = raw.normalize("NFKC").replace(/[−–]/g, "-").trim();
+  if (!s) return null;
+  const sinColgante = s.replace(/[+-]\s*$/, "");
+  const partes = sinColgante.split(/\s*([+-])\s*/);
+  if (partes.length === 1) {
+    const n = parseAmount(s === sinColgante ? s : sinColgante);
+    return n === null ? null : { valor: n, cuenta: s !== sinColgante };
+  }
+  let total = 0;
+  for (let i = 0; i < partes.length; i += 2) {
+    const n = parseAmount(partes[i]!);
+    if (n === null) return null;
+    total += i === 0 || partes[i - 1] === "+" ? n : -n;
+  }
+  return { valor: Math.round(total * 100) / 100, cuenta: true };
+}
+
+/** El importe de «Nuevo registro», con o sin cuenta: mayor que cero y con dos decimales como mucho en cada término. */
+export function importeDeLaCuenta(raw: string): number | null {
+  const r = evaluarImporte(raw);
+  if (r === null) return null;
+  if (!r.cuenta) return importeValido(raw);
+  // Cada término con dos decimales como mucho: «0,125+1» no se redondea a escondidas.
+  const terminos = raw.normalize("NFKC").replace(/[−–]/g, "-").replace(/[+-]\s*$/, "").split(/[+-]/);
+  if (terminos.some((x) => x.trim() === "" || importeValido(x) === null)) return null;
+  return r.valor > 0 ? r.valor : null;
+}

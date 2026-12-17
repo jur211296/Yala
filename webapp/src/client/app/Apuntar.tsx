@@ -1,30 +1,69 @@
 /**
  * Apuntar un gasto (o un ingreso) desde la web: va a la Bandeja del iPhone, que lo confirma con un toque. La cuenta y la
- * subcategoría son opcionales: lo que falte se elige en el iPhone. La divisa es la de la cuenta elegida, o la preferida.
+ * subcategoría son opcionales: lo que falte se elige en el iPhone.
  *
  * Con `editar` (lote 3) cambia un borrador que la web dejó y el iPhone aún no recogió: llega con sus datos y guarda en
  * `/api/borradores/editar`. Si el iPhone ya lo recogió, lo dice.
  *
- * Lote 4 de «Yala web como la app»: la hoja «Nuevo registro» de la app, centrada en el monto (decisión D7). Arriba el día
- * en cápsula («Hoy»), Gasto o Ingreso y la descripción; al medio «¿Cuánto gastaste?» y el monto grande; debajo, hasta tres
- * categorías sugeridas (las subcategorías de tus últimos registros) y Cuenta y Categoría en cápsulas. Sin Mi parte,
- * Favorito, Recurrente ni Etiquetas: el borrador de la web no los guarda. El foco abre en el monto e Intro envía.
+ * Lote 4 de «Yala web como la app»: la hoja «Nuevo registro» de la app, centrada en el monto (decisión D7). Arriba el día,
+ * Gasto o Ingreso y la descripción; al medio «¿Cuánto gastaste?» y el monto grande; debajo, hasta tres categorías
+ * sugeridas (las subcategorías de tus últimos registros) y Cuenta y Categoría en cápsulas. Sin Mi parte, Favorito,
+ * Recurrente ni Etiquetas: el borrador de la web no los guarda. El foco abre en el monto e Intro envía.
+ *
+ * Lote 18 de la auditoría del 16-dic-2026, para apuntar más rápido:
+ * - Hoy, Ayer y Anteayer a un toque; el calendario, para otro día.
+ * - La divisa se elige entre las 54 de la app. Sigue a la cuenta hasta que la persona la cambia a mano.
+ * - Descripciones que ya usaste (`apuntar/sugerencias.ts`, el orden de la app), con su categoría y su cuenta.
+ * - Sumar y restar en el monto («12+8,50»), con el resultado debajo (`evaluarImporte`).
+ * - La categoría se elige con un buscador con íconos y colores (`apuntar/SelectorCategoria.tsx`).
+ * - «Enviar y registrar otro» (también ⌘/Ctrl+Intro) deja la hoja abierta para el siguiente.
+ * - Un borrador con una cuenta que después se archivó la conserva y la enseña como archivada.
  *
  * Las cuentas vienen con el Panel. Si aún no llegaron (`cuentas` en `null`) no se puede enviar uno nuevo: la divisa sale
- * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles. El importe se lee con `importe.ts`.
+ * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, ChevronDown, CreditCard, Send, Tag, X } from "lucide-react";
-import { texts } from "../i18n";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Calendar, ChevronDown, CreditCard, ListPlus, Send, X } from "lucide-react";
+import { lang, texts } from "../i18n";
+import { tApuntar } from "../i18n/areas/apuntar";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
-import { ApiError, postJson, type Categoria, type Cuenta, type Enviado, type Movimiento } from "./api";
-import { dayLabel, moneyParts, todayKey } from "./format";
+import { tCuentas } from "../i18n/areas/cuentas";
+import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { ApiError, getJson, postJson, type Categoria, type Cuenta, type Enviado, type Movimiento } from "./api";
+import { dayLabel, money, moneyParts, todayKey } from "./format";
 import { Hoja } from "./Hoja";
-import { importeValido } from "./importe";
+import { evaluarImporte, importeDeLaCuenta } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { SelectorCategoria } from "./apuntar/SelectorCategoria";
+import { indice, normalizar, sugerir, MIN_LETRAS, type FilaParaSugerir, type Sugerencia } from "./apuntar/sugerencias";
+import "./apuntar/apuntar.css";
 
 const t = texts();
 const tc = deArea(TEXTOS);
+
+/** Las 54 divisas de la app, en su orden (`CurrencyCode`, espejadas en el núcleo). */
+export const DIVISAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
+
+/** El nombre de una divisa en el idioma de la página («Sol peruano»); sin él, nada. */
+function nombreDivisa(codigo: string): string {
+  try {
+    const n = new Intl.DisplayNames([lang()], { type: "currency" }).of(codigo);
+    return n && n !== codigo ? n : "";
+  } catch {
+    // Un navegador sin `DisplayNames` enseña solo el código.
+    return "";
+  }
+}
+
+/** El día de hace `n` días en el calendario del navegador, «AAAA-MM-DD» (con `setDate`, que no se salta el cambio de hora). */
+export function haceDias(n: number, desde = new Date()): string {
+  const d = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Cuánto se espera entre teclas antes de buscar descripciones, y cuántos registros se leen. */
+const ESPERA_MS = 250;
+const LIMITE_FILAS = 200;
 
 export function Apuntar({
   cuentas,
@@ -45,41 +84,55 @@ export function Apuntar({
   fallo: boolean;
   onReintentar: () => void;
   onClose: () => void;
-  onSent: () => void;
+  /** `otro`: se envió con «Enviar y registrar otro» y la hoja sigue abierta. */
+  onSent: (otro?: boolean) => void;
   editar?: Enviado;
   /** Los últimos registros (los del Panel): de ellos salen las categorías sugeridas. */
   recientes?: Movimiento[];
 }) {
-  const visibles = (cuentas ?? []).filter((c) => !c.archivada);
+  const todas = cuentas ?? [];
+  const visibles = todas.filter((c) => !c.archivada);
   const [tipo, setTipo] = useState<"gasto" | "ingreso">(editar?.tipo ?? "gasto");
   const [importe, setImporte] = useState(editar ? editar.importe.toFixed(2) : "");
   const [descripcion, setDescripcion] = useState(editar?.descripcion ?? "");
   const [subcategoria, setSubcategoria] = useState(editar?.subcategoria ?? "");
   const [cuenta, setCuenta] = useState(editar ? (editar.cuenta ?? "") : (visibles[0]?.id ?? ""));
   const [fecha, setFecha] = useState(editar?.fecha ?? todayKey());
+  /** La divisa elegida a mano (o la del borrador que se edita); `null`: la de la cuenta. */
+  const [divisaElegida, setDivisaElegida] = useState<string | null>(editar?.divisa || null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   /** La persona ya eligió cuenta (o «Cuenta», ninguna): no se le cambia al llegar la lista. */
   const eligio = useRef(false);
+  /** La persona cambió la divisa a mano en esta hoja: elegir otra cuenta ya no se la cambia. */
+  const eligioDivisa = useRef(false);
   const primera = visibles[0]?.id ?? "";
   useEffect(() => {
     if (!editar && !eligio.current) setCuenta((c) => c || primera);
   }, [primera, editar]);
   const faltanCuentas = !editar && cuentas === null;
 
-  const divisa = visibles.find((c) => c.id === cuenta)?.divisa ?? (editar?.divisa || divisaPreferida);
+  // La cuenta de un borrador puede haberse archivado después: sigue en la lista (solo ella) y se conserva.
+  const opcionesCuenta = todas.filter((c) => !c.archivada || (editar && c.id === cuenta));
+  const laCuenta = todas.find((c) => c.id === cuenta);
+  const divisa = divisaElegida ?? laCuenta?.divisa ?? (editar?.divisa || divisaPreferida);
   const titulo = editar ? t.app.editarTitulo : t.app.nuevoRegistro;
   // El símbolo de la divisa, como lo escribe la app junto al monto («S/», «$», «€»); sin símbolo conocido, el código.
   const simbolo = useMemo(() => {
     const p = moneyParts(1, divisa);
     return (p?.antes || p?.despues || divisa).trim();
   }, [divisa]);
+  const divisas = useMemo(() => {
+    const lista = DIVISAS.includes(divisa) ? DIVISAS : [divisa, ...DIVISAS];
+    return lista.map((c) => ({ codigo: c, nombre: nombreDivisa(c) }));
+  }, [divisa]);
   const grupos = useMemo(
     () => (categorias ?? []).filter((c) => !c.oculta && c.es_ingreso === (tipo === "ingreso") && c.subcategorias.some((s) => !s.oculta)),
     [categorias, tipo],
   );
+  const subVisibles = useMemo(() => new Set(grupos.flatMap((c) => c.subcategorias.filter((s) => !s.oculta).map((s) => s.id))), [grupos]);
 
   // Hasta tres subcategorías sugeridas: las de tus últimos registros del mismo tipo, sin repetir y que sigan visibles.
   const sugeridas = useMemo(() => {
@@ -94,6 +147,58 @@ export function Apuntar({
     return out;
   }, [grupos, recientes, tipo]);
 
+  // ─── Descripciones que ya usaste ─────────────────────────────────────────────────────────────────────────────
+  /** Lo último leído: con menos de 200 filas es TODO lo que contiene ese texto, y sirve para lo que se siga escribiendo. */
+  const leido = useRef<{ q: string; filas: FilaParaSugerir[]; completo: boolean } | null>(null);
+  const [base, setBase] = useState<Sugerencia[]>([]);
+  /** Tras elegir una sugerencia no se vuelve a proponer nada hasta que se escriba otra cosa. */
+  const [elegidaDesc, setElegidaDesc] = useState<string | null>(null);
+  useEffect(() => {
+    const q = normalizar(descripcion);
+    if ([...q].length < MIN_LETRAS) return;
+    const previo = leido.current;
+    if (previo && previo.completo && q.includes(previo.q)) {
+      setBase(indice(previo.filas));
+      return;
+    }
+    let vigente = true;
+    const id = window.setTimeout(() => {
+      getJson<{ movimientos: Movimiento[] }>(`/api/registros?nota=${encodeURIComponent(descripcion.trim())}&limite=${LIMITE_FILAS}`).then(
+        (r) => {
+          if (!vigente) return;
+          leido.current = { q, filas: r.movimientos, completo: r.movimientos.length < LIMITE_FILAS };
+          setBase(indice(r.movimientos));
+        },
+        () => {
+          // Las sugerencias son una ayuda: si no llegan, se escribe a mano como siempre.
+        },
+      );
+    }, ESPERA_MS);
+    return () => {
+      vigente = false;
+      window.clearTimeout(id);
+    };
+  }, [descripcion]);
+  const descSugeridas = elegidaDesc === descripcion ? [] : sugerir(descripcion, tipo === "ingreso", base);
+
+  const elegirDescripcion = (s: Sugerencia) => {
+    setDescripcion(s.texto);
+    setElegidaDesc(s.texto);
+    if (s.subcategoria && subVisibles.has(s.subcategoria)) setSubcategoria(s.subcategoria);
+    if (s.cuenta && visibles.some((c) => c.id === s.cuenta)) cambiarCuenta(s.cuenta);
+    amountRef.current?.focus();
+  };
+
+  const cambiarCuenta = (id: string) => {
+    eligio.current = true;
+    setCuenta(id);
+    if (!eligioDivisa.current) setDivisaElegida(null);
+  };
+
+  // ─── El monto ────────────────────────────────────────────────────────────────────────────────────────────────
+  const cuentaEscrita = evaluarImporte(importe);
+  const resultado = cuentaEscrita?.cuenta && cuentaEscrita.valor > 0 ? money(cuentaEscrita.valor, divisa) : null;
+
   const abrirCalendario = () => {
     const el = dateRef.current;
     if (!el) return;
@@ -104,8 +209,9 @@ export function Apuntar({
     }
   };
 
-  const send = async () => {
-    const n = importeValido(importe);
+  const send = async (otro: boolean) => {
+    if (sending || faltanCuentas) return;
+    const n = importeDeLaCuenta(importe);
     if (n === null) {
       // El de Grupos dice lo mismo y además lo de los dos decimales.
       setError(t.grp.errores.importe!);
@@ -117,7 +223,15 @@ export function Apuntar({
     try {
       const datos = { tipo, importe: n, divisa, descripcion: descripcion.trim(), fecha, cuenta: cuenta || null, subcategoria: subcategoria || null };
       await postJson(editar ? "/api/borradores/editar" : "/api/borradores", editar ? { id: editar.id, ...datos } : datos);
-      onSent();
+      if (otro) {
+        // El siguiente, con el mismo tipo, día, cuenta y divisa: lo que suele repetirse al apuntar varios seguidos.
+        setImporte("");
+        setDescripcion("");
+        setElegidaDesc(null);
+        setSubcategoria("");
+        amountRef.current?.focus();
+      }
+      onSent(otro);
     } catch (err) {
       const body = err instanceof ApiError ? err.body : {};
       const key =
@@ -128,11 +242,19 @@ export function Apuntar({
     }
   };
 
-  const nombreCuenta = visibles.find((c) => c.id === cuenta)?.nombre;
-  const nombreSub = grupos.flatMap((c) => c.subcategorias).find((x) => x.id === subcategoria)?.nombre;
+  /** ⌘/Ctrl+Intro: «Enviar y registrar otro». */
+  const alTeclear = (e: KeyboardEvent<HTMLElement>) => {
+    if (!editar && e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      void send(true);
+    }
+  };
+
+  const dias = [haceDias(0), haceDias(1), haceDias(2)];
+  const otroDia = !dias.includes(fecha);
 
   return (
-    <Hoja className="nr" etiqueta={titulo} onClose={onClose} onSubmit={() => void send()} inicial={amountRef}>
+    <Hoja className="nr" etiqueta={titulo} onClose={onClose} onSubmit={() => void send(false)} inicial={amountRef}>
       <div className="nr-h">
         <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
           <X aria-hidden={true} focusable={false} />
@@ -141,20 +263,27 @@ export function Apuntar({
         <span aria-hidden="true" />
       </div>
 
-      <label className="nr-dia">
-        <Calendar aria-hidden={true} focusable={false} />
-        <span aria-hidden="true">{dayLabel(fecha)}</span>
-        <input
-          ref={dateRef}
-          type="date"
-          aria-label={t.app.fecha}
-          value={fecha}
-          max={todayKey()}
-          onChange={(e) => setFecha(e.target.value || todayKey())}
-          onClick={abrirCalendario}
-          required
-        />
-      </label>
+      <div className="nr-dias" role="group" aria-label={t.app.fecha} onKeyDown={alTeclear}>
+        {[tApuntar.hoy, tApuntar.ayer, tApuntar.anteayer].map((nombre, i) => (
+          <button key={nombre} type="button" className="nr-dia-b" aria-pressed={fecha === dias[i]} onClick={() => setFecha(dias[i]!)}>
+            {nombre}
+          </button>
+        ))}
+        <label className={`nr-dia${otroDia ? " on" : ""}`}>
+          <Calendar aria-hidden={true} focusable={false} />
+          {otroDia ? <span aria-hidden="true">{dayLabel(fecha)}</span> : null}
+          <input
+            ref={dateRef}
+            type="date"
+            aria-label={t.app.fecha}
+            value={fecha}
+            max={todayKey()}
+            onChange={(e) => setFecha(e.target.value || todayKey())}
+            onClick={abrirCalendario}
+            required
+          />
+        </label>
+      </div>
 
       <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
         {(["gasto", "ingreso"] as const).map((x) => (
@@ -177,30 +306,67 @@ export function Apuntar({
         aria-label={t.app.descripcion}
         value={descripcion}
         onChange={(e) => setDescripcion(e.target.value)}
+        onKeyDown={alTeclear}
         placeholder={t.app.descripcionEj}
         maxLength={120}
+        autoComplete="off"
       />
+      {descSugeridas.length > 0 ? (
+        <div className="nr-desc-sug" role="group" aria-label={tApuntar.sugerencias}>
+          {descSugeridas.map((s) => (
+            <button key={s.normalizado} type="button" className="nr-chip nr-chip-txt" onClick={() => elegirDescripcion(s)}>
+              {s.texto}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-      <label className={`nr-amt${tipo === "ingreso" ? " in" : ""}`}>
-        <span className="nr-q">{tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}</span>
+      <div className={`nr-amt${tipo === "ingreso" ? " in" : ""}`}>
+        <label className="nr-q" htmlFor="nr-importe">
+          {tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}
+        </label>
         <span className="nr-cifra">
-          <span className="nr-cur" aria-hidden="true">
-            {simbolo}
-          </span>
+          <label className="nr-cur" title={tApuntar.divisa}>
+            <span aria-hidden="true">{simbolo}</span>
+            <ChevronDown aria-hidden={true} focusable={false} />
+            <select
+              aria-label={`${tApuntar.divisa}: ${divisa}`}
+              value={divisa}
+              onChange={(e) => {
+                eligioDivisa.current = true;
+                setDivisaElegida(e.target.value);
+              }}
+              onKeyDown={alTeclear}
+            >
+              {divisas.map((d) => (
+                <option key={d.codigo} value={d.codigo}>
+                  {d.nombre ? `${d.codigo} · ${d.nombre}` : d.codigo}
+                </option>
+              ))}
+            </select>
+          </label>
           <input
+            id="nr-importe"
             ref={amountRef}
             inputMode="decimal"
             autoComplete="off"
             aria-label={t.app.importe}
+            aria-describedby={resultado ? "nr-resultado" : undefined}
             placeholder="0.00"
             value={importe}
             onChange={(e) => setImporte(e.target.value)}
-            maxLength={16}
+            onKeyDown={alTeclear}
+            maxLength={40}
             // El ancho sigue a lo escrito, para que la cifra quede centrada con su divisa (como en la app).
             style={{ width: `${Math.max(4, importe.length) + 0.4}ch` }}
           />
         </span>
-      </label>
+        {resultado ? (
+          <span className="nr-resultado" id="nr-resultado">
+            = {resultado}
+          </span>
+        ) : null}
+      </div>
 
       {sugeridas.length > 0 ? (
         <div className="nr-sug" role="group" aria-label={t.app.categoria}>
@@ -225,39 +391,21 @@ export function Apuntar({
             aria-label={t.app.cuenta}
             value={cuenta}
             disabled={cuentas === null}
-            title={nombreCuenta}
-            onChange={(e) => {
-              eligio.current = true;
-              setCuenta(e.target.value);
-            }}
+            title={laCuenta?.nombre}
+            onChange={(e) => cambiarCuenta(e.target.value)}
+            onKeyDown={alTeclear}
           >
             <option value="">{cuentas === null && !fallo ? t.cargando : t.app.cuenta}</option>
-            {visibles.map((c) => (
+            {opcionesCuenta.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nombre} · {c.divisa}
+                {c.archivada ? ` · ${tCuentas.archivada}` : ""}
               </option>
             ))}
           </select>
           <ChevronDown aria-hidden={true} focusable={false} />
         </label>
-        <label className={`cap-sel${subcategoria ? " on" : ""}`}>
-          <Tag aria-hidden={true} focusable={false} />
-          <select aria-label={t.app.categoria} value={subcategoria} onChange={(e) => setSubcategoria(e.target.value)} disabled={categorias === null} title={nombreSub}>
-            <option value="">{t.app.categoria}</option>
-            {grupos.map((c) => (
-              <optgroup key={c.id} label={c.nombre}>
-                {c.subcategorias
-                  .filter((x) => !x.oculta)
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.nombre}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-          <ChevronDown aria-hidden={true} focusable={false} />
-        </label>
+        <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
       </div>
 
       {fallo ? (
@@ -274,10 +422,18 @@ export function Apuntar({
           {error}
         </p>
       ) : null}
-      <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
-        <Send aria-hidden={true} focusable={false} />
-        {sending ? t.app.enviando : editar ? t.app.guardar : t.app.enviar}
-      </button>
+      <div className="nr-botones">
+        <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
+          <Send aria-hidden={true} focusable={false} />
+          {sending ? t.app.enviando : editar ? t.app.guardar : t.app.enviar}
+        </button>
+        {editar ? null : (
+          <button className="btn-s nr-otro" type="button" disabled={sending || faltanCuentas} onClick={() => void send(true)} aria-keyshortcuts="Control+Enter Meta+Enter">
+            <ListPlus aria-hidden={true} focusable={false} />
+            {tApuntar.enviarYOtro}
+          </button>
+        )}
+      </div>
     </Hoja>
   );
 }

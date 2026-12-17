@@ -73,10 +73,10 @@ import {
 } from "./pairing";
 import { InvalidInputError, toolContext } from "./data";
 import { rutaDeLectura } from "./rutas";
-import { discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
+import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
 import { parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
-import { loadRates } from "../../../shared-core/src/toolCore";
+import { loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
 import { isPid, sessionIndex, toPublic, type SessionEntry } from "./sessions";
 import {
   LOGIN_COOKIE,
@@ -610,7 +610,7 @@ async function newDraft(request: Request, ctx: Ctx, live: Live): Promise<Respons
   const nowMs = ctx.now * 1000;
   const parsed = parseWebDraft(body, nowMs);
   if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
-  const day = new Date(nowMs).toISOString().slice(0, 10);
+  const day = await cupoDeHoy(ctx, live, nowMs);
   if (!(await sessionIndex(ctx.env, live.session.sub).takeDraftSlot(day, WEB_DRAFTS_PER_DAY))) {
     log("web_borrador_tope");
     return json({ error: "tope_diario", tope: WEB_DRAFTS_PER_DAY }, 429);
@@ -618,6 +618,22 @@ async function newDraft(request: Request, ctx: Ctx, live: Live): Promise<Respons
   const id = await insertWebDraft(ctx.env, live.session.sub, parsed.value, nowMs);
   log("web_borrador");
   return json({ id }, 201);
+}
+
+/**
+ * El día del cupo, en la zona de la persona (la que subió su iPhone, como el resto de la web): con UTC, en Lima el cupo
+ * se reiniciaba a las 7 p. m. Si la zona no se puede leer, la de por defecto del Worker; el cupo no se queda sin día.
+ */
+async function cupoDeHoy(ctx: Ctx, live: Live, nowMs: number): Promise<string> {
+  const lector = readCtx(ctx, live);
+  let tz = ctx.env.DEFAULT_TIMEZONE;
+  try {
+    const prefs = loadPrefs(lector);
+    tz = (await zoneOf(lector, {}, prefs)).tz;
+  } catch (err) {
+    log("web_borrador_zona_no_leida", { motivo: String(err).slice(0, 80) });
+  }
+  return diaDelCupo(nowMs, tz);
 }
 
 /** Cambia un borrador que la web dejó y el iPhone aún no recogió. Mismas reglas que al apuntarlo. */
