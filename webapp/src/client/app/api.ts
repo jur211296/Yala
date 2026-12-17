@@ -1,4 +1,5 @@
 import type { Calendario } from "../../worker/lecturas/periodos";
+import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 
 /**
@@ -331,9 +332,20 @@ export interface GrupoDetalle {
     /** Lote 10: cuánto le toca a cada persona (primero quien pagó) y el tipo del reparto, como el detalle de la app. */
     partes: { nombre: string; esTu: boolean; importe: number; pago: boolean }[];
     reparto: { tipo: "equal" | "allForMe" | "allFor" | "exact" | "percentage" | "shares" | "custom"; nombre: string | null; esTu: boolean };
+    /** Lote 20: la clave de quien pagó y la suma de todas mis partes (`null` sin ninguna). Opcionales: una respuesta
+     *  anterior al lote no los trae, y la pestaña se arregla sin ellos. */
+    pagadoPorClave?: string;
+    miParte?: number | null;
   }[];
   /** `prestamo` (lote 10): un préstamo entre personas, no un pago de deuda. */
   pagos: { id: string; de: string; a: string; deTi: boolean; aTi: boolean; importe: number; divisa: string; fecha: string | null; confirmado: boolean; nota: string | null; prestamo: boolean }[];
+  /** Lote 20 de la auditoría del 16-dic-2026 (`worker/lecturas/grupoEstadisticas.ts`): Estadísticas, presupuesto y resumen. */
+  yo: string;
+  /** Lo que vale 1 de cada divisa en la del grupo, con la tasa de hoy. */
+  tasas: Record<string, number>;
+  presupuesto: PresupuestoDeGrupo | null;
+  resumen: ResumenDeGrupo;
+  miBalance: { divisa: string; neto: number }[];
 }
 
 // ─── Lote 2b: Presupuestos (`estado_presupuestos` del núcleo) ──────────────────────────────────────────────────
