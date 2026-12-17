@@ -1,0 +1,213 @@
+/* Metas: las filas con su círculo y su barra, las cuentas, la proyección y los movimientos. Los colores, los de `app.css`. */
+
+/* Con el cuarto chip, a 390 px caben los cuatro en una línea si se aprietan; en un idioma largo siguen pasando a otra. */
+@media (max-width: 480px) {
+  .psegs:has(> :nth-child(4)) {
+    gap: 6px;
+  }
+  .psegs:has(> :nth-child(4)) .pseg {
+    padding: 0 8px;
+  }
+}
+
+.met-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+.met-cifra {
+  display: block;
+}
+.met-cifra small {
+  display: block;
+  margin: 2px 0 6px;
+  font: 500 14px/1.35 var(--letra);
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+.met-cifra .met-bar {
+  max-width: 320px;
+}
+.met-h {
+  margin: 0 4px 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.met-h3 {
+  margin: 4px 0 -4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* «Tienes S/ 1,300 sin asignar en Ahorros.» Va sin botón: repartir se hace en el iPhone. */
+.met-aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-fila);
+  background: var(--card);
+  box-shadow: var(--sombra);
+  font-size: 14px;
+}
+
+.met-fila {
+  align-items: flex-start;
+}
+.met-ini {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.met-c {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* El nombre hasta dos líneas, como en la app; el subtítulo, las que necesite. */
+.met-c > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 600;
+}
+.met-c > span:not(.bar) {
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
+  font-size: 13px;
+}
+.met-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin: 3px 0 1px;
+}
+.det-top .met-bar {
+  height: 8px;
+}
+.met-cuentas {
+  overflow-wrap: anywhere;
+}
+
+.met-cuenta .fila-t > span {
+  white-space: normal;
+}
+.met-libre {
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
+  font-size: 13px;
+  text-align: right;
+  max-width: 45%;
+}
+
+/* La proyección: 3 meses de historia y 5 a tu ritmo. */
+.met-fig {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-fila);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.met-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 130px;
+}
+.met-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.met-col svg {
+  width: 100%;
+  height: 90px;
+}
+.met-col small {
+  color: var(--ink2);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.met-hist {
+  fill: color-mix(in srgb, var(--ink2) 35%, transparent);
+}
+.met-proy {
+  fill: color-mix(in srgb, var(--acc) 55%, transparent);
+}
+.met-llega {
+  width: 14px;
+  height: 14px;
+  color: var(--acc);
+}
+.met-fig figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.met-fig figcaption small {
+  font-size: 12.5px;
+}
+
+.met-mensual {
+  margin: 0;
+  padding: 12px 14px;
+  font-weight: 600;
+}
+
+.met-movs {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  flex-shrink: 0;
+}
+.met-movs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.met-movs li:first-child {
+  border-top: 0;
+}
+.met-mc {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.met-mc > b {
+  font-weight: 550;
+}
+.met-mc > span {
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
+  font-size: 12.5px;
+}
+.hideamt .met-movs .amt,
+.hideamt .met-fig .met-barras {
+  filter: blur(7px);
+}
