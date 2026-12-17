@@ -17,6 +17,7 @@ import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuotas } from "./lecturas/cuotas";
 import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
 import { estadisticas } from "./lecturas/estadisticas";
+import { detalleDePresupuesto } from "./lecturas/presupuestos";
 import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
 
 /** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */
@@ -67,6 +68,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/pagos/mes", completa((l) => pagosDelMes(l.lector, l.q))],
   ["/api/pagos/detalle", completa((l) => detalleDePago(l.lector, l.q))],
   ["/api/presupuestos", completa((l) => presupuestos(l.lector))],
+  ["/api/presupuestos/detalle", completa((l) => detalleDePresupuesto(l.lector, l.q))],
   ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
   ["/api/cuotas", completa((l) => cuotas(l.lector))],

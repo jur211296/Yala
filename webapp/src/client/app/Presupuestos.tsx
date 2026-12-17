@@ -8,15 +8,25 @@
  * en rosa), y la barra del color de la categoría, ámbar en riesgo y rosa al pasarse, con «En el límite» o «Te pasaste»
  * debajo. Las secciones (Excedidos, Activos, Inactivos) son títulos sueltos, y en escritorio las tarjetas van de dos en
  * dos. El ícono y el color se buscan por el nombre del presupuesto (`categorias.ts`, decisión D1).
+ *
+ * Lote 9 de la auditoría del 16-dic-2026: cada tarjeta abre su detalle (`PresupuestoDetalle`, en `/presupuestos/<id>`),
+ * lleva la estrella si es favorito y dentro de cada sección van por nombre, como en la app. «Último día» y «Cerrado» salen
+ * del `hoy` que manda el servidor en la zona guardada, no del reloj del navegador.
  */
+import "./presupuestos.css";
 import { useCallback, useEffect, useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { Star, TriangleAlert } from "lucide-react";
 import { locale, texts } from "../i18n";
-import { getJson, type Presupuesto, type Presupuestos as Data } from "./api";
-import { money, named, todayKey } from "./format";
+import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
+import type { ListaDePresupuestos as Data, PresupuestoDeLaLista as Presupuesto } from "../../worker/lecturas/presupuestos";
+import { getJson } from "./api";
+import { alNavegar } from "./CuentaDetalle";
+import { money, named } from "./format";
 import { Monto } from "./Monto";
 import { simboloPorNombre, useCategorias } from "./categorias";
+import { leerDireccion, nav, usePaso } from "./navegacion";
 import { colorBarra } from "./pantallas";
+import { etiquetaDias, PresupuestoDetalle } from "./PresupuestoDetalle";
 
 const t = texts();
 
@@ -24,31 +34,27 @@ function pct(v: number): string {
   return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(v)} %`;
 }
 
-/** «Cerrado», «Último día» o «15 días», como la línea gris de la app. */
-function daysLabel(p: Presupuesto): string {
-  const today = todayKey();
-  if (p.periodo.hasta < today) return t.pre.cerrado;
-  if (p.periodo.hasta === today) return t.pre.ultimoDia;
-  return t.pre.dias(p.dias_restantes);
-}
-
-export function BudgetCard({ p, cats }: { p: Presupuesto; cats: ReturnType<typeof useCategorias> }) {
+export function BudgetCard({ p, cats, hoy }: { p: Presupuesto; cats: ReturnType<typeof useCategorias>; hoy: string }) {
   const width = p.porcentaje === null ? 0 : Math.min(100, Math.max(0, p.porcentaje));
   const over = p.restante < 0;
   const sim = simboloPorNombre(cats, p.nombre, { sf: "chart.pie.fill", color: "var(--fill)" });
   const linea = [
     p.limite > 0 ? t.pre.deLimite(money(p.gastado, p.divisa), money(p.limite, p.divisa)) : money(p.gastado, p.divisa),
-    p.activo ? daysLabel(p) : t.pre.estados.inactivo,
+    p.activo ? etiquetaDias(p.periodo, hoy, p.dias_restantes) : t.pre.estados.inactivo,
   ].join(" · ");
   const estado = p.estado === "excedido" ? t.pre.tePasasteEstado : p.estado === "en_riesgo" ? t.pre.enElLimite : null;
+  const url = `/presupuestos/${encodeURIComponent(p.id)}`;
   return (
-    <div className="bud" data-estado={p.estado}>
+    <a className="bud bud-a" data-estado={p.estado} href={url} onClick={alNavegar(url)}>
       <div className="bud-h">
         <span className="circ" style={{ background: sim.color }} aria-hidden="true">
           <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
         </span>
         <span className="bud-t">
-          <b>{named(p.nombre)}</b>
+          <b>
+            {named(p.nombre)}
+            {p.favorito ? <Star className="bud-fav" aria-label={tb.favorito} role="img" focusable={false} /> : null}
+          </b>
           <span className="bud-l">
             {p.aproximado ? "≈ " : ""}
             {linea}
@@ -78,7 +84,7 @@ export function BudgetCard({ p, cats }: { p: Presupuesto; cats: ReturnType<typeo
         </div>
       ) : null}
       {estado ? <span className={`bud-st st-${p.estado}`}>{estado}</span> : null}
-    </div>
+    </a>
   );
 }
 
@@ -86,6 +92,10 @@ export function Presupuestos() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const cats = useCategorias();
+  const paso = usePaso();
+  const { sec, id } = leerDireccion(paso.url, "presupuestos");
+  const abierto = sec === "presupuestos" ? id : null;
+  const detalle = abierto ? <PresupuestoDetalle key={abierto} id={abierto} onClose={() => nav().cerrar("/presupuestos")} /> : null;
 
   const load = useCallback(() => {
     setError(false);
@@ -93,31 +103,41 @@ export function Presupuestos() {
   }, []);
   useEffect(load, [load]);
 
+  // El detalle se abre aunque la lista falle o no haya llegado: la dirección `/presupuestos/<id>` vale sola.
   if (error) {
     return (
-      <div className="cd">
-        <p className="empty">{t.app.noCargo}</p>
-        <button className="btn-s" type="button" onClick={load}>
-          {t.app.reintentar}
-        </button>
-      </div>
+      <>
+        <div className="cd">
+          <p className="empty">{t.app.noCargo}</p>
+          <button className="btn-s" type="button" onClick={load}>
+            {t.app.reintentar}
+          </button>
+        </div>
+        {detalle}
+      </>
     );
   }
   if (!data) {
     return (
-      <div className="cd" aria-busy="true">
-        <div className="skel" style={{ width: "30%" }} />
-        <div className="skel" />
-        <div className="skel" />
-      </div>
+      <>
+        <div className="cd" aria-busy="true">
+          <div className="skel" style={{ width: "30%" }} />
+          <div className="skel" />
+          <div className="skel" />
+        </div>
+        {detalle}
+      </>
     );
   }
   if (data.presupuestos.length === 0) {
     return (
-      <div className="cd">
-        <h2>{t.pre.vacio}</h2>
-        <p className="empty">{t.pre.vacioCuerpo}</p>
-      </div>
+      <>
+        <div className="cd">
+          <h2>{t.pre.vacio}</h2>
+          <p className="empty">{t.pre.vacioCuerpo}</p>
+        </div>
+        {detalle}
+      </>
     );
   }
 
@@ -135,13 +155,14 @@ export function Presupuestos() {
           <h2 className="bud-sh">{s.title}</h2>
           <div className="buds">
             {s.items.map((p) => (
-              <BudgetCard key={p.id} p={p} cats={cats} />
+              <BudgetCard key={p.id} p={p} cats={cats} hoy={data.hoy} />
             ))}
           </div>
         </section>
       ))}
       {data.presupuestos.some((p) => p.aproximado) ? <p className="note-y">{t.pre.aproximado}</p> : null}
       <p className="fade small">{t.pre.nota}</p>
+      {detalle}
     </>
   );
 }
