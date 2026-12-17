@@ -36,9 +36,26 @@ export function chargeKey(id: string, day: Day): string {
  * `months`: primeros días de mes (`YYYY-MM-01`).
  */
 export function paidCharges(payments: ScheduleRow[], linked: LinkedTx[], months: Day[], tz: string, firstWeekday: 1 | 2): Set<string> {
+  return new Set(paidChargeTxs(payments, linked, months, tz, firstWeekday).keys());
+}
+
+/**
+ * Lo mismo que `paidCharges`, pero diciendo QUÉ movimiento paga cada fecha (lote 8 de la auditoría del 16-dic-2026). La
+ * lista del iPhone ordena las piezas del mes por fecha (`ScheduledPaymentPaidStatusHelper.loadPaidAmounts`) y la primera
+ * fecha no saltada se lleva la primera: su importe real es el que suma en «Pagado» (`ScheduledPaymentSummary.displayAmount`).
+ * A igual fecha, el orden de llegada.
+ */
+export function paidChargeTxs<T extends LinkedTx>(
+  payments: ScheduleRow[],
+  linked: T[],
+  months: Day[],
+  tz: string,
+  firstWeekday: 1 | 2,
+  today?: Day,
+): Map<string, T> {
   // Piezas de pago por (pago, mes). Sin borradores no hay nada que deduplicar: cada movimiento es una pieza.
   const wanted = new Set(months);
-  const pieces = new Map<string, number>();
+  const pieces = new Map<string, T[]>();
   for (const tx of linked) {
     const id = tx.scheduled_payment_ref?.trim().toLowerCase();
     if (!id) continue;
@@ -47,21 +64,21 @@ export function paidCharges(payments: ScheduleRow[], linked: LinkedTx[], months:
     const month = monthStart(day);
     if (!wanted.has(month)) continue;
     const key = `${id}|${month}`;
-    pieces.set(key, (pieces.get(key) ?? 0) + 1);
+    pieces.set(key, [...(pieces.get(key) ?? []), tx]);
   }
+  for (const list of pieces.values()) list.sort((a, b) => (Date.parse(a.date ?? "") || 0) - (Date.parse(b.date ?? "") || 0));
 
-  const paid = new Set<string>();
+  const paid = new Map<string, T>();
   for (const p of payments) {
     const id = p.sync_id.toLowerCase();
     const skipped = skippedKeys(p);
     for (const month of months) {
-      let left = pieces.get(`${id}|${month}`) ?? 0;
-      if (left === 0) continue;
-      for (const d of [...paymentDatesInMonth(p, month, tz, firstWeekday)].sort()) {
-        if (left === 0) break;
+      const queue = [...(pieces.get(`${id}|${month}`) ?? [])];
+      if (queue.length === 0) continue;
+      for (const d of [...paymentDatesInMonth(p, month, tz, firstWeekday, today)].sort()) {
+        if (queue.length === 0) break;
         if (skipped.has(skipKey(d, tz))) continue;
-        paid.add(chargeKey(id, d));
-        left -= 1;
+        paid.set(chargeKey(id, d), queue.shift()!);
       }
     }
   }

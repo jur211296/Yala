@@ -1,0 +1,255 @@
+/* Pagos planificados mes a mes (lote 8): el selector de mes, el calendario con sus marcas, las píldoras de estado y el
+   detalle. Los colores, los de `styles.css`: pagado en el acento, vencido en rosa, hoy en rosa suave, pendiente en el acento
+   suave, saltado y pausado en gris (como `ScheduledPaymentRowState` de la app). */
+
+.pmes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 12px;
+}
+.pmes-t {
+  margin: 0;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 750;
+  text-align: center;
+  flex: 0 1 auto;
+  padding: 0 4px;
+}
+.pmes .btn-s {
+  margin-left: auto;
+}
+.pfiltros {
+  margin-bottom: 16px;
+}
+.pag-mes.cargando {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.pizq {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.plista {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.plista .sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pvenc-h {
+  color: var(--pink);
+}
+.ptot-v b {
+  color: var(--pink);
+}
+
+/* El calendario. */
+.pcal {
+  background: var(--card);
+  border: 1px solid var(--card-borde);
+  box-shadow: var(--sombra);
+  border-radius: 20px;
+  padding: 12px 12px 10px;
+  margin: 12px 0 4px;
+}
+.pcal-sem,
+.pcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.pcal-sem span {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink2);
+  padding: 2px 0 6px;
+  text-transform: uppercase;
+}
+.pcal-d {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+  min-height: 46px;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+button.pcal-d {
+  cursor: pointer;
+}
+button.pcal-d:hover {
+  background: color-mix(in srgb, var(--ink2) 10%, transparent);
+}
+button.pcal-d:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.pcal-n {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+span.pcal-d .pcal-n {
+  color: var(--ink2);
+  font-weight: 500;
+}
+.pcal-d.hoy .pcal-n {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pink) 16%, transparent);
+  color: var(--owe);
+  font-weight: 750;
+}
+.pcal-d.on {
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+}
+.pcal-m {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.pcal-m.m-pagado {
+  background: var(--fill);
+  color: #fff;
+}
+.pcal-m.m-vencido {
+  background: var(--pink);
+  color: #fff;
+}
+.pcal-m.m-pendiente {
+  color: var(--acc);
+  font-size: 14px;
+}
+.pcal-m.m-saltado {
+  color: var(--ink2);
+  font-size: 14px;
+}
+.pcal-ley {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.pcal-ley li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* La píldora de estado de cada fecha. Con `:is(…)` delante: en el detalle, `.det-row span:first-child` le ponía el gris. */
+:is(.plista, .pdet) .pest {
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  border-radius: 99px;
+  padding: 2px 8px;
+  color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 13%, transparent);
+}
+:is(.plista, .pdet) .pest.e-pagado {
+  background: var(--fill);
+  color: #fff;
+}
+:is(.plista, .pdet) .pest.e-vencido {
+  background: var(--pink);
+  color: #fff;
+}
+:is(.plista, .pdet) .pest.e-hoy {
+  background: color-mix(in srgb, var(--pink) 15%, transparent);
+  color: var(--owe);
+}
+:is(.plista, .pdet) .pest.e-saltado,
+:is(.plista, .pdet) .pest.e-pausado {
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+  color: var(--ink2);
+}
+.pfila .fila-a {
+  gap: 4px;
+}
+.pfila.saltada .amt {
+  text-decoration: line-through;
+}
+.pag-vacio {
+  text-align: center;
+}
+
+/* El detalle. */
+.pdet .det-top {
+  padding-bottom: 14px;
+}
+.pdet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.pdet-v {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pdet .det-row > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pdet .det-row small {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.pdet-sec {
+  margin-top: 18px;
+}
+.pdet-sec h3 {
+  margin: 0 4px 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pdet-nota,
+.pdet-saltadas {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pdet-saltadas {
+  color: var(--ink2);
+}
