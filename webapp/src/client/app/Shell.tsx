@@ -42,6 +42,7 @@ import { HojaCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
 import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
+import { Reportes } from "./Reportes";
 import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
 import { Metas } from "./Metas";
@@ -56,6 +57,7 @@ import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
 import { tMetas } from "../i18n/areas/metas";
 import { tPersonas } from "../i18n/areas/personas";
+import { tReportes } from "../i18n/areas/reportes";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -159,14 +161,16 @@ export interface Me {
 
 /** Las secciones con entrada propia (todas menos «Más»), con su ícono. */
 type Nav = Exclude<Sec, "mas">;
-/** El nombre de una sección. Los de Cuotas, Metas, Cuentas y Personas viven en su área. */
-const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : s === "metas" ? tMetas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : t.app[s]);
+/** El nombre de una sección. Los de Cuotas, Metas, Cuentas, Personas y Reportes viven en su área. */
+const nombreDe = (s: Sec): string =>
+  s === "cuotas" ? tCuotas.chip : s === "metas" ? tMetas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : s === "reportes" ? tReportes.reportes : t.app[s];
 const ICON: Record<Nav, ReactNode> = {
   panel: Icons.panel,
   bandeja: Icons.bandeja,
   registros: Icons.registros,
   cuentas: <WalletCards aria-hidden={true} focusable={false} />,
   estadisticas: Icons.estadisticas,
+  reportes: Icons.reportes,
   planificacion: Icons.planificacion,
   presupuestos: Icons.presupuestos,
   pagos: Icons.pagos,
@@ -176,8 +180,8 @@ const ICON: Record<Nav, ReactNode> = {
   personas: <UserRound aria-hidden={true} focusable={false} />,
   configurar: Icons.configurar,
 };
-/** La barra lateral de escritorio, en el orden de la app en iPad. */
-const SIDE: Nav[] = ["panel", "registros", "estadisticas", "planificacion", "grupos"];
+/** La barra lateral de escritorio, en el orden de la app en iPad; Reportes, detrás de Planificación como en «Más». */
+const SIDE: Nav[] = ["panel", "registros", "estadisticas", "planificacion", "reportes", "grupos"];
 /** Los colores de las tarjetas de «Más», los de la app. */
 const TILE: Partial<Record<Nav, string>> = {
   panel: "#5856d6",
@@ -185,6 +189,8 @@ const TILE: Partial<Record<Nav, string>> = {
   grupos: "#30b0c7",
   bandeja: "#ff0080",
   estadisticas: "#0a84ff",
+  // `.brown` de la Comparativa en «Más» de la app.
+  reportes: "#a2845e",
   presupuestos: "#d946ef",
   pagos: "#14b8a6",
   cuotas: "#6366f1",
@@ -553,7 +559,7 @@ export function Shell({ me }: { me: Me }) {
   // En el celular «+ Nuevo registro» va dentro del contenido, debajo de la cifra principal, como en la app (lote 4).
   const actsMob = <div className="acts mob">{newRecord("add")}</div>;
 
-  const tile = (s: Nav, wide = false) =>
+  const tile = (s: Nav, wide = false, nombre = nombreDe(s)) =>
     link(
       s,
       `tile${wide ? " wide" : ""}`,
@@ -562,7 +568,7 @@ export function Shell({ me }: { me: Me }) {
         <span className="tic" style={{ background: TILE[s] }}>
           {ICON[s]}
         </span>
-        <b>{nombreDe(s)}</b>
+        <b>{nombre}</b>
         {s === "bandeja" ? badge : null}
       </>,
     );
@@ -686,10 +692,11 @@ export function Shell({ me }: { me: Me }) {
             </>
           ) : null}
           {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
+          {full && vista === "reportes" ? <Reportes dir={dir} home={home} refresco={refresco} /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} /> : null}
           {vista === "mas" ? (
             // El orden de Más en la app 2.4 (`VistaMasArmado`): arriba Panel y Registros en grande; después Estadísticas,
-            // Planificación y «Más herramientas». Reportes llega con sus lotes (Comparativa y Flujo de caja).
+            // Planificación, Reportes y «Más herramientas». En Reportes, la Comparativa; Flujo de caja llega con su lote.
             <div className="tiles">
               <div className="tgrid">
                 {tile("panel")}
@@ -706,6 +713,8 @@ export function Shell({ me }: { me: Me }) {
                 {tile("cuotas")}
                 {tile("metas")}
               </div>
+              <div className="navh">{tReportes.reportes}</div>
+              {tile("reportes", true, tReportes.comparativa)}
               <div className="navh">{tAjustes.masHerramientas}</div>
               {full ? tile("bandeja", true) : null}
               {tile("grupos", true)}

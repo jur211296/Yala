@@ -5,7 +5,7 @@
  *
  * Los de categoría, subcategoría y cuenta no van aquí: salen de lo que guardó la persona, con `simbolos.ts`.
  */
-import { Calendar, CalendarClock, ChartColumn, ChartPie, CreditCard, Ellipsis, Eye, Inbox, LayoutGrid, List, Plus, Search, Settings, Sparkles, Target, UserRound, Users } from "lucide-react";
+import { Calendar, CalendarClock, ChartColumn, ChartPie, CreditCard, Ellipsis, Eye, Inbox, LayoutGrid, List, Plus, Search, Settings, Sparkles, Table, Target, UserRound, Users } from "lucide-react";
 
 const P = { "aria-hidden": true, focusable: false } as const;
 
@@ -28,6 +28,8 @@ export const Icons = {
   metas: <Target {...P} />,
   /** chart.bar.fill */
   estadisticas: <ChartColumn {...P} />,
+  /** tablecells: Reportes, como la Comparativa en la app */
+  reportes: <Table {...P} />,
   /** person.2.fill */
   grupos: <Users {...P} />,
   /** sparkles */

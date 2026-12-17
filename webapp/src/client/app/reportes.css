@@ -1,0 +1,249 @@
+/* Reportes › Comparativa (lote 19). La barra de período y «Exportar a CSV» es la de Registros (`registros-filtros.css`). */
+
+.rep-sub {
+  margin: -6px 0 0;
+  text-align: start;
+  font-size: 14px;
+}
+
+.rep-contra {
+  max-width: 520px;
+}
+
+/* Los niveles: chips en una línea que se parte, con «›» entre ellos. */
+.rep-niveles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
+}
+.rep-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rep-sep {
+  color: var(--ink2);
+}
+.rep-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--cristal-borde);
+  border-radius: 99px;
+  background: var(--cristal);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rep-chip > span {
+  margin-right: 4px;
+}
+.rep-nivel:first-child .rep-chip {
+  padding-right: 12px;
+}
+.rep-mini {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.rep-mini svg {
+  width: 15px;
+  height: 15px;
+}
+.rep-mini:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+  color: var(--ink);
+}
+.rep-mini:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rep-mas {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px dashed color-mix(in srgb, var(--acc) 60%, transparent);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--acc);
+  font: 600 14px inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* El neto. */
+.rep-neto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rep-neto-v {
+  font-family: var(--round);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.rep-vacio b {
+  font-size: 16px;
+}
+
+/* La tabla. En escritorio la cabecera se queda pegada bajo la barra de arriba al bajar. */
+.rep-caja {
+  padding: 0;
+}
+.rep-tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.rep-tabla thead th {
+  position: sticky;
+  top: 68px;
+  z-index: 1;
+  padding: 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.rep-tabla thead th:first-child {
+  border-top-left-radius: var(--radio-tarjeta);
+}
+.rep-tabla thead th:last-child {
+  border-top-right-radius: var(--radio-tarjeta);
+}
+.rep-tabla .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rep-tabla tbody th,
+.rep-tabla tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.rep-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.rep-tabla tbody th {
+  font-weight: 500;
+  text-align: left;
+  width: 100%;
+}
+.rep-tabla tr.n0 > * {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--ink2) 6%, transparent);
+}
+.rep-tabla tr.n0.in th {
+  color: var(--in);
+}
+.rep-tabla tr.n0.out th {
+  color: var(--owe);
+}
+.rep-tabla tr.n2 > *,
+.rep-tabla tr.n3 > * {
+  font-size: 13px;
+}
+.rep-tabla tr.n3 th {
+  color: var(--ink2);
+}
+.rep-pl,
+.rep-hoja {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  max-width: 100%;
+  text-align: left;
+}
+.rep-pl {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rep-hoja {
+  padding-left: 22px;
+}
+.rep-flecha {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+  transition: transform 0.15s ease;
+}
+.rep-pl[aria-expanded="true"] .rep-flecha {
+  transform: rotate(90deg);
+}
+.rep-ic {
+  flex: 0 0 auto;
+}
+.rep-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.rep-c.good {
+  color: var(--in);
+}
+.rep-c.bad {
+  color: var(--owe);
+}
+
+/* Con la barra lateral y poco ancho (una tableta) no caben las cinco columnas: se va el cambio en dinero, que el % ya
+   cuenta, y si aun así no cabe, la tabla se desliza de lado en vez de cortarse. */
+@media (max-width: 960px) {
+  .rep-tabla .rep-cam {
+    display: none;
+  }
+  .rep-caja {
+    overflow-x: auto;
+  }
+  .rep-tabla thead th {
+    position: static;
+  }
+}
+
+/* En el celular: sin la columna del período anterior ni la del cambio en dinero; queda el %. La barra de arriba no es
+   pegajosa, así que la cabecera tampoco. */
+@media (max-width: 760px) {
+  .rep-tabla .rep-ant,
+  .rep-tabla .rep-cam {
+    display: none;
+  }
+  .rep-tabla thead th {
+    position: static;
+  }
+  .rep-tabla tbody th,
+  .rep-tabla tbody td {
+    padding: 10px 8px;
+  }
+  .rep-tabla tbody th {
+    white-space: normal;
+  }
+  .rep-neto-v {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rep-flecha {
+    transition: none;
+  }
+}
