@@ -45,12 +45,47 @@ enum ProPlanStatusLogic {
 
     // MARK: - L17-4 · El botón que lleva a Pro
 
-    enum UpgradeLabel: Equatable { case tryFree, switchToPro }
+    enum UpgradeLabel: Equatable { case tryFree, switchToPro, comeBack }
 
     /// «Probar Pro gratis» solo si se MIDIÓ que la cuenta aún tiene la prueba; sin medir, «Pasarme a Pro»: no se
-    /// promete lo que no se sabe (la elegibilidad solo existe tras cargar los precios).
-    static func upgradeLabel(eligibilityKnown: Bool, isEligible: Bool) -> UpgradeLabel {
-        eligibilityKnown && isEligible ? .tryFree : .switchToPro
+    /// promete lo que no se sabe (la elegibilidad solo existe tras cargar los precios). Quien ya estuvo en Pro y no tiene
+    /// la prueba ve «Volver a Pro» (lote P15, opción A de Jürgen).
+    static func upgradeLabel(eligibilityKnown: Bool, isEligible: Bool, isReturning: Bool = false) -> UpgradeLabel {
+        if eligibilityKnown && isEligible { return .tryFree }
+        return isReturning ? .comeBack : .switchToPro
+    }
+
+    // MARK: - P15 · «Volver a Pro» para quien ya estuvo
+
+    /// Lo que se sabe de esta persona y Pro, sin contar el Pro de hoy.
+    nonisolated enum ProHistory: Equatable, Sendable {
+        /// Nunca tuvo Pro (ni prueba ni pago) que se sepa.
+        case never
+        /// Tuvo Pro (prueba o pago) y se le acabó.
+        case returning
+        /// Todo el Pro que tuvo se lo devolvió Apple (reembolso): no se le dice «vuelve».
+        case refunded
+    }
+
+    /// Una suscripción Pro pasada de este Apple ID, tal como la cuenta `Transaction.all`.
+    nonisolated struct PastProTransaction: Equatable, Sendable {
+        /// Apple la reembolsó o la revocó (`revocationDate`).
+        let isRevoked: Bool
+    }
+
+    /// Manda el historial de la App Store: una sola compra no reembolsada basta para «ya estuvo», y si todas se
+    /// reembolsaron, no. Sin historial en este Apple ID decide lo que vio este dispositivo (Pro de la cuenta de Yala, u
+    /// otro Apple ID): `wasProUser`.
+    static func proHistory(pastTransactions: [PastProTransaction], deviceSawPro: Bool) -> ProHistory {
+        if pastTransactions.contains(where: { !$0.isRevoked }) { return .returning }
+        if !pastTransactions.isEmpty { return .refunded }
+        return deviceSawPro ? .returning : .never
+    }
+
+    /// «Volver a Pro» (opción A: con el precio y sin prueba) solo para quien ya estuvo, no lo tiene hoy y no tiene
+    /// prueba que prometerle. Si la App Store aún le da la prueba, la prueba manda: es lo que Apple le cobrará.
+    static func showsComeBack(isPro: Bool, history: ProHistory, trialOffered: Bool) -> Bool {
+        !isPro && history == .returning && !trialOffered
     }
 
     // MARK: - L17-1 · La fila «Yala Pro» de Ajustes
@@ -148,15 +183,18 @@ enum ProPlanStatusLogic {
 
     enum TrialOfferDecision: Equatable {
         case present
+        /// Ya estuvo en Pro y no tiene la prueba: en vez de callar, la invitación a volver (lote P15).
+        case presentComeBack
         /// Ya usó la prueba: la oferta no es para esta persona y se desarma.
         case dropForever
         /// Sin precios no se sabe: no se enseña y se queda armada para el arranque siguiente.
         case holdForLater
     }
 
-    static func trialOfferDecision(eligibilityKnown: Bool, isEligible: Bool) -> TrialOfferDecision {
+    static func trialOfferDecision(eligibilityKnown: Bool, isEligible: Bool, isReturning: Bool = false) -> TrialOfferDecision {
         guard eligibilityKnown else { return .holdForLater }
-        return isEligible ? .present : .dropForever
+        if isEligible { return .present }
+        return isReturning ? .presentComeBack : .dropForever
     }
 
     // MARK: - L17-6 · Elegir qué se conserva

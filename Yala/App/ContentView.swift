@@ -1551,11 +1551,17 @@ struct ContentView: View {
             // A quien ya usó la prueba no se le enseña la oferta (UX 2.2 · L17-5). Se re-mide aquí, al drenar: es lo
             // último que se sabe. Sin precios no se sabe, y la oferta se queda armada para el arranque siguiente.
             let store = StoreKitManager.shared
-            switch ProPlanStatusLogic.trialOfferDecision(
+            let decision = ProPlanStatusLogic.trialOfferDecision(
                 eligibilityKnown: store.isIntroOfferEligibilityKnown,
-                isEligible: store.offeredTrialDays != nil
-            ) {
+                isEligible: store.offeredTrialDays != nil,
+                isReturning: store.currentProHistory == .returning
+            )
+            switch decision {
             case .present:
+                showProTrialOffer = true
+            case .presentComeBack:
+                // Lote P15: quien ya estuvo en Pro ve la invitación a volver en vez del silencio (la hoja de siempre,
+                // que dice «Vuelve a Yala Pro» y «Volver a Pro» por sí sola).
                 showProTrialOffer = true
             case .dropForever:
                 // Corte silencioso 4 del ticket `oferta-de-un-mes-se-cae-en-silencio`: Apple dice que no tiene derecho.
@@ -1577,6 +1583,8 @@ struct ContentView: View {
             // Y23-18: qué oferta se pidió se consume aquí, con la presentación o con la que ya no saldrá.
             trialOfferIsSetupCompletion = SetupCompleteTrialOfferLogic.takePendingOffer()
             trialOfferTriedMethods = SetupCompleteTrialOfferLogic.takeTriedMethods()
+            // La oferta del final de Primeros pasos vende el mes gratis; la invitación a volver va en la de siempre (P15).
+            if decision == .presentComeBack { trialOfferIsSetupCompletion = false }
         case .presentWhatsNew(let features, let version):
             whatsNewData = (features: features, version: version)
             showWhatsNew = true

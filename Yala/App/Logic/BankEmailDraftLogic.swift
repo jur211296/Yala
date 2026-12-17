@@ -44,7 +44,8 @@ enum BankEmailDraftLogic {
         let evidenceParts = [bank, last4.isEmpty ? "" : "****\(last4)"].filter { !$0.isEmpty }
 
         return DraftFields(
-            note: merchant.isEmpty ? "" : (clean ?? merchant),
+            // Sin nombre limpio del modelo, el comercio que llegó, sin el prefijo de la pasarela (YAL-363).
+            note: merchant.isEmpty ? "" : (clean ?? MerchantCanonicalizer.quitarPrefijoPasarela(merchant)),
             rawMerchant: merchant,
             amount: signed,
             date: date(from: dto.date, receivedAtMs: dto.receivedAtMs, calendar: calendar),

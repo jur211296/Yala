@@ -80,6 +80,22 @@ final class UITestHooks {
         #endif
     }
 
+    /// `-uitest-pro-history <returning|refunded>`: finge el historial de Pro de la cuenta (lote P15, «Volver a Pro»).
+    /// Sin él manda `Transaction.all`.
+    nonisolated static var proHistory: ProPlanStatusLogic.ProHistory? {
+        #if DEBUG
+        guard isActive else { return nil }
+        switch parseValue(after: "-uitest-pro-history", from: ProcessInfo.processInfo.arguments) {
+        case "returning": return .returning
+        case "refunded": return .refunded
+        case "never": return .never
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+
     /// `-uitest-fake-purchase`: comprar «sale bien» sin StoreKit y enciende Pro en este proceso (L17-9).
     nonisolated static var fakePurchase: Bool { hasArg("-uitest-fake-purchase") }
 

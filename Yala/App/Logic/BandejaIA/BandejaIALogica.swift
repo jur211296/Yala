@@ -239,10 +239,13 @@ nonisolated enum BandejaIALogica {
         return out
     }
 
-    /// Un nombre limpio usable: con alguna letra, sin saltos de línea y con el largo de un nombre de comercio.
+    /// Un nombre limpio usable: con alguna letra, sin saltos de línea, con el largo de un nombre de comercio y sin el
+    /// prefijo de la pasarela («IZI* Beik Cafe» → «Beik Cafe», card YAL-363: no basta con pedírselo al modelo).
     static func nombreValido(_ raw: String?) -> String? {
-        guard let text = raw?.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, text.count <= maxNombre,
+        guard let raw else { return nil }
+        let text = MerchantCanonicalizer.quitarPrefijoPasarela(
+            raw.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression))
+        guard !text.isEmpty, text.count <= maxNombre,
               text.contains(where: \.isLetter) else { return nil }
         return text
     }

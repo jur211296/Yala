@@ -32,16 +32,24 @@ enum ProPresentation {
         yearly ? L10n.UXPro.priceYearly(price) : L10n.UXPro.priceMonthly(price)
     }
 
-    /// El texto de los botones que llevan a Pro (L17-4): «Probar Pro gratis» o «Pasarme a Pro».
+    /// El texto de los botones que llevan a Pro (L17-4): «Probar Pro gratis», «Pasarme a Pro» o, para quien ya estuvo,
+    /// «Volver a Pro» (lote P15).
     static var upgradeButtonTitle: String {
         let store = StoreKitManager.shared
         switch ProPlanStatusLogic.upgradeLabel(
             eligibilityKnown: store.isIntroOfferEligibilityKnown,
-            isEligible: store.offeredTrialDays != nil
+            isEligible: store.offeredTrialDays != nil,
+            isReturning: store.currentProHistory == .returning
         ) {
         case .tryFree: return L10n.UXPro.tryProFree
         case .switchToPro: return L10n.UXPro.switchToPro
+        case .comeBack: return VolverAProText.cta
         }
+    }
+
+    /// El botón de compra sin prueba: «Volver a Pro» para quien ya estuvo, «Suscribirse» para el resto (lote P15).
+    static var subscribeButtonTitle: String {
+        StoreKitManager.shared.showsComeBack ? VolverAProText.cta : L10n.Subscription.subscribe
     }
 
     /// Si lo que se acabó era la prueba o una suscripción pagada (L17-6): lo dicen la hoja de fin de Pro y
@@ -427,7 +435,7 @@ struct ProPaywallBody: View {
         if isPurchasing { return L10n.Subscription.processing }
         if selectedOffer?.trialDays != nil, selectedOffer?.trialIsOneMonth == true { return L10n.UXL15.startTrialOneMonth }
         if let days = selectedOffer?.trialDays { return L10n.UXPro.startTrialDays(days) }
-        return L10n.Subscription.subscribe
+        return ProPresentation.subscribeButtonTitle
     }
 
     var body: some View {
@@ -471,7 +479,8 @@ struct ProPaywallBody: View {
     }
 }
 
-/// «Yala Pro · Apunta en segundos, sin límites», con la estrella pequeña y sin halo (L17-2: sin degradado).
+/// «Yala Pro · Apunta en segundos, sin límites», con la estrella pequeña y sin halo (L17-2: sin degradado). Para quien ya
+/// estuvo en Pro y no tiene prueba, «Vuelve a Yala Pro» (lote P15, opción A).
 ///
 /// Con Yala IA (punto 17 de la mascota, card YAL-453), la Gota en el sitio de la estrella y, si el aviso antes del cobro
 /// se puede agendar, «Te aviso 2 días antes de que termine la prueba.».
@@ -479,16 +488,18 @@ struct ProPaywallHeader: View {
     /// El primer cobro del plan elegido si trae prueba; `nil` sin prueba.
     var cobroDeLaPrueba: Date? = nil
     @State private var puedeAvisar = false
+    private var comesBack: Bool { StoreKitManager.shared.showsComeBack }
 
     var body: some View {
         HStack(alignment: .center, spacing: DS.Spacing.md) {
             MascotaProEstrella()
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(L10n.Subscription.title)
+                Text(comesBack ? VolverAProText.headerTitle : L10n.Subscription.title)
                     .font(DS.Typography.title)
                     .foregroundStyle(.thPrimaryText)
                     .accessibilityAddTraits(.isHeader)
-                Text(L10n.UXPro.paywallSubtitle)
+                    .accessibilityIdentifier(comesBack ? "pro_paywall_title_come_back" : "pro_paywall_title")
+                Text(comesBack ? VolverAProText.headerSubtitle : L10n.UXPro.paywallSubtitle)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
                 MascotaProAvisoLinea(cobro: cobroDeLaPrueba, puedeAvisar: puedeAvisar)

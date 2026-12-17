@@ -25,7 +25,7 @@ final class AvisoBancoPushUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func test_tocarLaNotificacion_abreEseBorrador_conLaMarcaYLaOfertaDeLosDigitos() {
+    func test_tocarLaNotificacion_resaltaEseBorrador_yAlAbrirloOfreceLosDigitos() {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: [
             "-uitest-bank-mail-draft",
@@ -33,9 +33,15 @@ final class AvisoBancoPushUITests: XCTestCase {
             "-uitest-notification-tap-link", "inbox/mail/\(mailDraftID)",
         ])
 
-        // Abre la hoja del borrador, no solo la Bandeja.
+        // Desde el 15-dic (YAL-364) el toque deja la fila del borrador a la vista y resaltada, sin abrirla; se abre a mano.
+        let resaltada = app.descendants(matching: .any)["inbox_fila_resaltada"].firstMatch
+        XCTAssertTrue(resaltada.waitForExistence(timeout: 40), "El toque no dejó a la vista el borrador del aviso.")
+        XCTAssertFalse(app.textFields["draft_editor_note"].exists, "El toque abrió la hoja del registro suelto.")
+        let fila = app.buttons["inbox_draft_row_TAMBO SAN ISIDRO"].firstMatch
+        XCTAssertTrue(fila.waitForExistence(timeout: 5), "La fila resaltada no es la del aviso.")
+        fila.tap()
         let note = app.textFields["draft_editor_note"]
-        XCTAssertTrue(note.waitForExistence(timeout: 40), "El toque no abrió el borrador del aviso.")
+        XCTAssertTrue(note.waitForExistence(timeout: 15), "Tocar la fila resaltada no abrió el borrador.")
         XCTAssertEqual(note.value as? String, "TAMBO SAN ISIDRO", "Abrió otro borrador.")
 
         // La cuenta sin los 4 dígitos: se ofrece guardarlos.

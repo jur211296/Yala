@@ -1,0 +1,13 @@
+{
+  "area": "grupos-buscar-en-grupo",
+  "codeGlobs": [
+    "Yala/App/Logic/BuscarEnGrupo/*.swift",
+    "Yala/App/Views/Groups/BuscarEnGrupo/*.swift",
+    "Yala/Utils/L10n+GruposBuscarInvitar.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/BuscarEnGrupoUITests | unit:YalaTests/GruposBuscarInvitar/BuscarEnGrupoTests — 2026-12-16 (lote P09, card YAL-13): en el detalle de un grupo, al tirar de la lista asoma un buscador (siempre a la vista con VoiceOver) que filtra por descripción, quién pagó e importe (con o sin separadores, en la divisa de la fila), sin red; sin coincidencias enseña «Sin resultados». Compartido › persona no lo lleva.",
+  "owner": "frank",
+  "lastVerified": "2026-12-16"
+}

@@ -1,10 +1,10 @@
 ---
 id: groups-in-group-search
-status: backlog
+status: done
 priority: medium
 area: groups
 created: 2026-07-01
-updated: 2026-10-08
+updated: 2026-12-16
 source: YalaWiki/Backlog/groups-busqueda-interna.md
 ---
 
@@ -90,3 +90,6 @@ migrated from YalaWiki Backlog/groups-busqueda-interna.md @ 1934e8ad
 - `GroupRecordsView.swift` sigue sin filtro: `groupedByDate` en `:408`.
 
 Triage 2026-10-08: abierto · medium → medium · La búsqueda de Grupos sigue siendo solo por nombre de grupo; GroupRecordsView no tiene .searchable ni filtro.
+
+
+Hecho el 2026-12-16 en el lote P09 (`tickets/done/2026-12-15-lote-p09-grupos-buscar-e-invitar-por-correo.md`): descripción, quién pagó e importe. Categoría queda fuera; con un campo dentro del scroll en vez de `.searchable`.
