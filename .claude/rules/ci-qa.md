@@ -306,3 +306,26 @@ completo; con el Xcode 27.1 del CI, `ci-simulador.sh` lo elegía por ser «el m�
   nada del código.
 - Subir el CI a Xcode 27.2 (o al que traiga el runtime nuevo) va con la release, no con un
   incidente: cambia el compilador de los unit que bloquean el merge.
+
+## Una imagen del runner puede atascar la máquina con un runtime que arranca bien (2026-12-17)
+
+La imagen `xcode-27-arm64` 20261216.0451.1 trae el mismo Xcode 27.1 y el mismo iOS 27.0 que la anterior, y el
+simulador arranca en 80-90 s. Después, al correr los unit, el núcleo del sistema se come el 88 % de la CPU
+(36-46 % cuando va bien) y pasan hasta 38 min sin ejecutar una prueba. De 10 tandas con registro acabó 1; en la
+imagen anterior, todas. Con el runtime 27.2 de la misma imagen la tanda corre en 17 min. GitHub lo reconoce:
+actions/runner-images#15374. Dejar reposar el simulador no lo arregla, y el runtime no se desmonta.
+
+- **La lista de imágenes con un runtime que atasca vive en `ci-simulador.sh`** (`SIM_RUNTIMES_ATASCADOS`,
+  parejas `imagen=runtime`). Solo vale en modo tolerante (los unit). El job `ui` sigue en el 27.0: en el 27.2
+  su paquete no carga, y en el 27.0 de esa imagen casi siempre corre. Una imagen nueva no hereda la lista: si
+  también se atasca, se añade su versión; cuando GitHub retire la mala, la línea se borra.
+- **Una tanda sin pruebas se corta a los 6 min** (`ci-reintentar-rojos.sh --primera-prueba 360`), imprime qué
+  ocupa la máquina y sigue en otro runtime (`ci-simulador-fondo.sh otro`). En 56 tandas sanas la primera prueba
+  salió entre 65 y 211 s. Solo vigila hasta la primera prueba: a mitad de la suite hay huecos sanos de 11 min.
+  Nunca da verde sin pruebas: si se cortan todas las vueltas, la tanda sale en rojo por infraestructura.
+- **El aviso «Vuelta cortada sin pruebas» en un PR dice que la imagen de turno no está en la lista.** Mira su
+  línea `Entorno:` y apúntala.
+- **«Test run started» no es una prueba**: sale antes de la primera, y ahí también se queda atascada.
+- **Leer el registro de un job**: `gh api --allow-escape-sequences repos/jur211296/Yala/actions/jobs/<id>/logs`.
+  Sin esa opción `gh` no imprime nada y parece un registro perdido. El 404 de verdad es el de un job cancelado
+  al agotar su tope; por eso «Tiempos por suite» tiene tope de 5 min (leer el `.xcresult` tardaba 22).

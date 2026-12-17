@@ -34,6 +34,8 @@ esac
 echo "::warning title=Runtime::aviso de prueba"
 echo "udid=AAAA-1111" >> "$GITHUB_OUTPUT"
 echo "runtime=iOS 27.0 (24A0)" >> "$GITHUB_OUTPUT"
+echo "runtime_id=RT-${SIM_EXCLUIR:+otro}" >> "$GITHUB_OUTPUT"
+[ -z "${SIM_EXCLUIR:-}" ] || { echo "excluye:$SIM_EXCLUIR"; echo "udid=BBBB-2222" >> "$GITHUB_OUTPUT"; }
 echo "**Entorno de test:** de prueba" >> "$GITHUB_STEP_SUMMARY"
 FAKE
 # xcrun de mentira: apunta lo que le piden; FALLA_BOOT=si hace fallar el boot.
@@ -87,6 +89,22 @@ MODO_SIM=lento bash "$SCRIPT" lanzar > /dev/null 2>&1
 t0=$(date +%s); paso --tope 2; rc=$?; dt=$(( $(date +%s) - t0 ))
 [ "$rc" = 1 ] && [ "$dt" -lt 10 ] && ok "pasar del tope sale 1 a tiempo ($dt s)" || mal "tope: rc $rc, $dt s"
 grep -q "pasó del tope" "$T/log" && ok "dice que fue el tope" || mal "no dice el tope"
+
+echo "6. otro: cambia de runtime tras un corte (2026-12-17)"
+rm -rf "$SIM_FONDO_DIR"; bash "$SCRIPT" otro > "$T/log" 2>&1; rc=$?
+[ "$rc" = 1 ] && ok "sin simulador previo sale 1" || mal "salió $rc"
+bash "$SCRIPT" lanzar --arrancar > /dev/null 2>&1; paso; rm -f "$T/xcrun.log"
+[ "$(bash "$SCRIPT" udid)" = AAAA-1111 ] && ok "udid da el de ahora" || mal "udid: $(bash "$SCRIPT" udid)"
+bash "$SCRIPT" otro > "$T/log" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ "$(tail -1 "$T/log")" = "udid=BBBB-2222" ] && ok "la última línea es el nuevo udid" || mal "rc $rc: $(cat "$T/log")"
+grep -q "excluye:.*RT-" "$T/log" && ok "excluye el runtime que había" || mal "no lo excluyó: $(cat "$T/log")"
+grep -qx "simctl shutdown AAAA-1111" "$T/xcrun.log" && grep -qx "simctl boot BBBB-2222" "$T/xcrun.log" \
+  && ok "apaga el viejo y arranca el nuevo" || mal "xcrun recibió: $(cat "$T/xcrun.log")"
+[ "$(bash "$SCRIPT" udid)" = BBBB-2222 ] && ok "udid da el nuevo" || mal "udid: $(bash "$SCRIPT" udid)"
+MODO_SIM=rojo bash "$SCRIPT" otro > "$T/log" 2>&1; rc=$?
+[ "$rc" = 0 ] && ! grep -q '^udid=' "$T/log" && grep -q "no hay otro runtime" "$T/log" \
+  && ok "sin otro runtime reinicia el mismo y lo dice" || mal "rc $rc: $(cat "$T/log")"
+grep -q "excluye:" "$T/log" && mal "no debía elegir" || ok "no inventa un udid"
 
 echo
 if [ "$fallos" -eq 0 ]; then echo "ci-simulador-fondo: todo en orden"; else echo "ci-simulador-fondo: $fallos caso(s) MAL"; exit 1; fi
