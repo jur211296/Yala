@@ -51,7 +51,7 @@
   margin-bottom: 8px;
   border: 1px solid var(--cristal-borde);
   background: color-mix(in srgb, var(--ink2) 12%, transparent);
-  color: var(--ink2);
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
   font: inherit;
   font-size: 15px;
   text-align: left;
@@ -63,7 +63,7 @@
 .sfield kbd {
   font: 600 12px/1 inherit;
   font-family: inherit;
-  color: var(--ink2);
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
 .nv {
   display: flex;
@@ -179,7 +179,7 @@
   border-radius: 99px;
   padding: 1px 7px;
   background: color-mix(in srgb, var(--ink2) 16%, transparent);
-  color: var(--ink2);
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
 /* El avatar del pie de la barra lateral: tu nombre, y abre Configurar. */
 .sfoot {
@@ -219,7 +219,7 @@
 }
 .sfoot .who span {
   font-size: 12px;
-  color: var(--ink2);
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
 .main {
   min-width: 0;
@@ -579,12 +579,13 @@
   border-radius: 99px;
   padding: 2px 8px;
   background: color-mix(in srgb, var(--fill) 14%, transparent);
-  color: var(--acc);
+  /* Sobre su propio tinte, el índigo a secas se queda en 3,7:1. */
+  color: color-mix(in srgb, var(--acc) 70%, var(--ink));
   white-space: nowrap;
 }
 .note-y {
   font-size: 13px;
-  color: var(--ink2);
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
   background: color-mix(in srgb, var(--fill) 7%, transparent);
   border-radius: 10px;
   padding: 9px 12px;
@@ -684,7 +685,7 @@
 .danger {
   border: 0;
   background: transparent;
-  color: #e0245e;
+  color: var(--bad);
   font: 650 13px inherit;
   font-family: inherit;
   cursor: pointer;
@@ -706,19 +707,21 @@
   align-self: center;
 }
 
-/* Hojas: apuntar y detalle de un registro. */
+/* Hojas (`Hoja.tsx`): todo lo que se abre encima de la pantalla. */
 .modal {
   position: fixed;
   inset: 0;
   z-index: 20;
   background: rgba(10, 10, 20, 0.36);
   display: grid;
+  /* La fila es lo que se ve, ni más: con el teclado abierto `Hoja.tsx` encoge el fondo y la hoja cabe dentro. */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
 }
 .sheet {
   width: min(420px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: min(100%, calc(100dvh - 32px));
   overflow: auto;
   background: var(--sheet);
   border: 1px solid var(--card-borde);
@@ -728,6 +731,10 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* Si no cabe, la hoja se desplaza; lo de dentro no se aplasta. En la búsqueda, solo se encoge la lista. */
+.sheet > :not(.klist) {
+  flex-shrink: 0;
 }
 .sheet h2 {
   margin: 0;
@@ -969,7 +976,7 @@
     height: 22px;
   }
   .mt[aria-current="page"] {
-    color: var(--acc);
+    color: color-mix(in srgb, var(--acc) 70%, var(--ink));
     background: color-mix(in srgb, var(--ink2) 16%, transparent);
   }
   .msearch {
@@ -1034,7 +1041,7 @@
   color: var(--in);
 }
 .var.bad {
-  color: #d1336b;
+  color: var(--owe);
 }
 .slice {
   display: flex;
@@ -1288,7 +1295,7 @@
   font-size: 12.5px;
 }
 .row-acts .danger {
-  color: #e0245e;
+  color: var(--bad);
 }
 .confirm-q {
   font-size: 12px;
@@ -1483,8 +1490,9 @@
 .bud-st.st-excedido {
   color: var(--owe);
 }
-.bud[data-estado="inactivo"] {
-  opacity: 0.72;
+/* Se atenúan el ícono y la barra, no el texto: a media opacidad dejaba de leerse (3:1). */
+.bud[data-estado="inactivo"] :is(.circ, .bar) {
+  opacity: 0.6;
 }
 @media (max-width: 960px) {
   .buds {
@@ -1522,6 +1530,10 @@
 .kmodal {
   place-items: start center;
   padding-top: 12vh;
+}
+/* Con un registro abierto encima, los resultados esperan debajo sin verse. */
+.kmodal.tapada {
+  visibility: hidden;
 }
 .kpal {
   width: min(600px, 100%);
@@ -1740,7 +1752,7 @@
 }
 .ayuda-t p + p {
   margin-top: 6px;
-  color: var(--ink2);
+  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
   font-size: 13px;
 }
 
@@ -2031,7 +2043,8 @@
   padding: 2px 8px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--dot) 13%, transparent);
-  color: var(--ink2);
+  /* Sobre el tinte, el gris de siempre no llega a 4,5:1. */
+  color: color-mix(in srgb, var(--ink2) 75%, var(--ink));
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -2246,8 +2259,15 @@
   padding: 18px 22px 22px;
   text-align: center;
 }
+/* Pegada arriba: con el teclado abierto la hoja se desplaza, y la ✕ tiene que seguir a la vista. */
 .nr-h {
-  width: 100%;
+  position: sticky;
+  top: -18px;
+  z-index: 1;
+  width: calc(100% + 44px);
+  margin: -18px -22px 0;
+  padding: 18px 22px 6px;
+  background: var(--sheet);
   display: grid;
   grid-template-columns: 44px 1fr 44px;
   align-items: center;
@@ -2501,8 +2521,14 @@
   }
   .sheet.nr {
     width: 100%;
-    max-height: calc(100dvh - 12px);
+    max-height: min(100%, calc(100dvh - 12px));
     padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+  }
+  .nr-h {
+    top: -14px;
+    width: calc(100% + 32px);
+    margin: -14px -16px 0;
+    padding: 14px 16px 6px;
   }
   .nr-cifra input {
     font-size: 56px;
@@ -2617,7 +2643,6 @@ button.pseg {
 .monto.owe .m-c,
 .monto.owe .m-d {
   color: inherit;
-  opacity: 0.75;
 }
 .gbar {
   display: flex;
@@ -2968,7 +2993,7 @@ button.pseg {
   }
   .sheet.band {
     height: auto;
-    max-height: 88dvh;
+    max-height: min(100%, 88dvh);
     width: 100%;
     padding: 16px 16px max(18px, env(safe-area-inset-bottom));
   }

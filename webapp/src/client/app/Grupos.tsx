@@ -12,13 +12,18 @@
  * barra rosa y verde y «Debes» / «Te deben» a los lados (`groups.hero.net*` de la app); con varias, las líneas de antes.
  * Las tarjetas llevan el ícono y el color del grupo. Desde 1100 px de ventana, la lista a la izquierda y el grupo abierto
  * a la derecha, con «Nuevo gasto», «Saldar» e «Invitar» como cápsulas en su cabecera; por debajo, se entra al grupo.
+ *
+ * El grupo abierto y su pestaña salen de la dirección (`/grupos/<id>?pestana=gastos`), y cada hoja es un paso del historial
+ * (`navegacion.ts`): Atrás cierra la hoja, luego el grupo, y vuelve a la lista.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, ChevronLeft, Pencil, UserPlus } from "lucide-react";
 import { texts } from "../i18n";
 import { ApiError, getJson, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
 import { money, moneyParts, shortDate, todayKey } from "./format";
+import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
+import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
 import { Monto } from "./Monto";
 import { CifraPrincipal } from "./Cifra";
 import { simboloPorNombre, useCategorias } from "./categorias";
@@ -84,7 +89,7 @@ function GroupCard({ g, onOpen, abierto }: { g: GrupoTarjeta; onOpen: () => void
   const shown = g.personas.slice(0, 3);
   const rest = g.personas.length - shown.length;
   return (
-    <button className="cd gcard" type="button" onClick={onOpen} aria-label={g.nombre || t.grp.sinNombre} aria-current={abierto ? "true" : undefined}>
+    <button className="cd gcard" type="button" data-grupo={g.id} onClick={onOpen} aria-current={abierto ? "true" : undefined}>
       <span className="gcard-h">
         <GrupoIcono icono={g.icono} color={g.color} />
         <span className="fila-t">
@@ -212,33 +217,23 @@ function errorText(err: unknown): string {
   return t.grp.errores[key] ?? t.grp.errores.otro!;
 }
 
-function Sheet({ title, onClose, onSubmit, children }: { title: string; onClose: () => void; onSubmit?: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+function Sheet({ title, onClose, onSubmit, inicial, children }: {
+  title: string;
+  onClose: () => void;
+  onSubmit?: () => void;
+  inicial?: React.RefObject<HTMLElement | null>;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form
-        className="sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit?.();
-        }}
-      >
-        <h2>
-          {title}
-          <button className="btn-s" type="button" onClick={onClose}>
-            {onSubmit ? t.app.cancelar : t.grp.cerrar}
-          </button>
-        </h2>
-        {children}
-      </form>
-    </div>
+    <Hoja etiqueta={title} onClose={onClose} onSubmit={onSubmit} inicial={inicial}>
+      <h2>
+        {title}
+        <button className="btn-s" type="button" onClick={onClose}>
+          {onSubmit ? t.app.cancelar : t.grp.cerrar}
+        </button>
+      </h2>
+      {children}
+    </Hoja>
   );
 }
 
@@ -312,7 +307,7 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
   };
 
   return (
-    <Sheet title={t.grp.nuevoGasto} onClose={onClose} onSubmit={() => void send()}>
+    <Sheet title={t.grp.nuevoGasto} onClose={onClose} onSubmit={() => void send()} inicial={amountRef}>
       <AmountField divisa={divisa} divisas={data.divisas} setDivisa={setDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
       <label className="fld">
         <span>{t.app.descripcion}</span>
@@ -407,7 +402,7 @@ function SettleSheet({ data, inicial, onClose, onDone }: { data: GrupoDetalle; i
   };
 
   return (
-    <Sheet title={t.grp.saldar} onClose={onClose} onSubmit={() => void send()}>
+    <Sheet title={t.grp.saldar} onClose={onClose} onSubmit={() => void send()} inicial={amountRef}>
       <label className="fld">
         <span>{t.grp.quienPaga}</span>
         <select value={de} onChange={(e) => setDe(e.target.value)}>
@@ -493,12 +488,14 @@ function InviteSheet({ data, onClose }: { data: GrupoDetalle; onClose: () => voi
   );
 }
 
-type Abierto = { tipo: "gasto" } | { tipo: "pago"; inicial: PagoInicial | null } | { tipo: "invitar" } | null;
+const TABS = ["saldos", "gastos", "pagos"] as const;
+type Tab = (typeof TABS)[number];
 
-type Tab = "saldos" | "gastos" | "pagos";
-
-function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
+function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   id: string;
+  tab: Tab;
+  /** La dirección de este grupo en una pestaña. */
+  url: (tab: Tab) => string;
   tarjeta: GrupoTarjeta | undefined;
   refresco: number;
   /** Se guardó un gasto o un pago: la lista y la cabecera también cambian. */
@@ -507,8 +504,13 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
 }) {
   const [data, setData] = useState<GrupoDetalle | null>(null);
   const [error, setError] = useState<"no_existe" | "otro" | null>(null);
-  const [tab, setTab] = useState<Tab>("saldos");
-  const [abierto, setAbierto] = useState<Abierto>(null);
+  const paso = usePaso();
+  const caja = useRef<HTMLDivElement>(null);
+  // En el celular el grupo ocupa el sitio de la lista: el foco pasa a él, o se quedaría en un botón que ya no está.
+  useEffect(() => {
+    if (onBack) caja.current?.focus({ preventScroll: true });
+    // Solo al abrirlo.
+  }, []);
   const [hecho, setHecho] = useState<string | null>(null);
   const [pedir] = useState(ultimoPedido);
   const cats = useCategorias();
@@ -521,6 +523,7 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
   useEffect(() => load(), [load, refresco]);
 
   // En el celular, «‹ Grupos» vuelve a la lista; en escritorio ancho la lista está al lado y no hace falta.
+  const marco = { className: "gdet", ref: caja, tabIndex: -1, role: "group", "aria-label": data?.nombre || tarjeta?.nombre || t.app.grupos } as const;
   const back = onBack ? (
     <button className="cap-btn back" type="button" onClick={onBack}>
       <ChevronLeft aria-hidden={true} focusable={false} />
@@ -528,27 +531,36 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
     </button>
   ) : null;
   if (error === "no_existe" || (error && !data)) return (
-    <div className="gdet">
+    <div {...marco}>
       {back}
       <Failed message={error === "no_existe" ? t.grp.noExiste : t.grp.noDisponible} retry={error === "otro" ? load : undefined} />
     </div>
   );
   if (!data) return (
-    <div className="gdet" aria-busy="true">
+    <div {...marco} aria-busy="true">
       {back}
       <Skeleton />
     </div>
   );
   const name = (n: string, esTu: boolean) => (esTu ? t.grp.tu : who(n));
+  const cerrar = () => nav().cerrar();
+  /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
+  const abrir = (capa: { tipo: "gasto" | "invitar" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
+    nav().ir(url(tab), { reemplazar: true });
+    nav().abrir(capa);
+  };
+  const pago = capaDe(paso, "pago");
+  // El importe no viaja en el historial: es el de la deuda que se está saldando.
+  const deuda = pago?.de ? data.deudas.find((d) => d.deClave === pago.de && d.aClave === pago.a && d.divisa === pago.divisa) : undefined;
   const done = (msg: string) => {
-    setAbierto(null);
+    cerrar();
     setHecho(msg);
     load();
     onSaved();
   };
   const opts = [data.menosPagos ? t.grp.menosPagos : null, data.unaSolaMoneda ? t.grp.todoEn(data.unaSolaMoneda) : null].filter(Boolean).join(" · ");
   return (
-    <div className="gdet">
+    <div {...marco}>
       {back}
       {error ? <Desactualizado onRetry={load} /> : null}
       <section className="gdet-h" aria-label={data.nombre || t.grp.sinNombre}>
@@ -569,16 +581,16 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
         </div>
         {data.puedeEscribir ? (
           <div className="psegs gacts">
-            <button className="pseg prim" type="button" onClick={() => setAbierto({ tipo: "gasto" })}>
+            <button className="pseg prim" type="button" onClick={() => abrir({ tipo: "gasto" })}>
               <Pencil aria-hidden={true} focusable={false} />
               {t.grp.nuevoGasto}
             </button>
-            <button className="pseg" type="button" onClick={() => setAbierto({ tipo: "pago", inicial: null })}>
+            <button className="pseg" type="button" onClick={() => abrir({ tipo: "pago" })}>
               <ArrowLeftRight aria-hidden={true} focusable={false} />
               {t.grp.saldar}
             </button>
             {data.puedeInvitar ? (
-              <button className="pseg" type="button" onClick={() => setAbierto({ tipo: "invitar" })}>
+              <button className="pseg" type="button" onClick={() => abrir({ tipo: "invitar" })}>
                 <UserPlus aria-hidden={true} focusable={false} />
                 {t.grp.invitar}
               </button>
@@ -593,8 +605,8 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
       ) : null}
 
       <div className="psegs gtabs" role="tablist" aria-label={data.nombre}>
-        {(["saldos", "gastos", "pagos"] as const).map((x) => (
-          <button key={x} type="button" role="tab" className="pseg" aria-selected={tab === x} onClick={() => setTab(x)}>
+        {TABS.map((x) => (
+          <button key={x} type="button" role="tab" className="pseg" aria-selected={tab === x} onClick={() => nav().ir(url(x), { reemplazar: true })}>
             {t.grp[x]}
           </button>
         ))}
@@ -618,7 +630,7 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
                     className="btn-s btn-xs"
                     type="button"
                     aria-label={`${t.grp.saldar}: ${name(d.de, d.deTi)} → ${name(d.a, d.aTi)}`}
-                    onClick={() => setAbierto({ tipo: "pago", inicial: { de: d.deClave, a: d.aClave, importe: d.importe, divisa: d.divisa } })}
+                    onClick={() => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa })}
                   >
                     {t.grp.saldar}
                   </button>
@@ -704,9 +716,16 @@ function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
       {data.incompleto ? <p className="note-y">{t.grp.grupoIncompleto}</p> : null}
       <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
 
-      {abierto?.tipo === "gasto" ? <ExpenseSheet data={data} onClose={() => setAbierto(null)} onDone={done} /> : null}
-      {abierto?.tipo === "pago" ? <SettleSheet data={data} inicial={abierto.inicial} onClose={() => setAbierto(null)} onDone={done} /> : null}
-      {abierto?.tipo === "invitar" ? <InviteSheet data={data} onClose={() => setAbierto(null)} /> : null}
+      {data.puedeEscribir && capaDe(paso, "gasto") ? <ExpenseSheet data={data} onClose={cerrar} onDone={done} /> : null}
+      {data.puedeEscribir && pago ? (
+        <SettleSheet
+          data={data}
+          inicial={deuda ? { de: deuda.deClave, a: deuda.aClave, importe: deuda.importe, divisa: deuda.divisa } : null}
+          onClose={cerrar}
+          onDone={done}
+        />
+      ) : null}
+      {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}
     </div>
   );
 }
@@ -724,12 +743,13 @@ function useAncho(): boolean {
   return ancho;
 }
 
-export function Grupos({ refresco }: { refresco: number }) {
+export function Grupos({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
   const [data, setData] = useState<ListaGrupos | null>(null);
   const [error, setError] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
   const [pedir] = useState(ultimoPedido);
   const ancho = useAncho();
+  const url = (id?: string, pestana?: Tab) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
+  const tab = TABS.find((x) => x === dir.q.pestana) ?? "saldos";
   const primero = useRef<string | null>(null);
   const load = useCallback(() => {
     setError(false);
@@ -737,30 +757,44 @@ export function Grupos({ refresco }: { refresco: number }) {
   }, [pedir]);
   useEffect(() => load(), [load, refresco]);
 
+  // En el celular, al salir de un grupo la lista vuelve a donde estaba y el foco a su tarjeta.
+  const deDonde = useRef<{ id: string; y: number } | null>(null);
+  useLayoutEffect(() => {
+    if (dir.id !== null || !deDonde.current) return;
+    const { id, y } = deDonde.current;
+    deDonde.current = null;
+    if (ancho) return;
+    window.scrollTo(0, y);
+    document.querySelector<HTMLElement>(`[data-grupo="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  }, [dir.id, ancho]);
+
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   // En escritorio ancho se abre el primero, como el detalle de Registros: la columna de la derecha nunca queda vacía.
   // Ese primero se queda fijo: si una recarga cambia el orden, no se cierra lo que se estaba escribiendo en él.
   if (!data.grupos.some((g) => g.id === primero.current)) primero.current = data.grupos[0]?.id ?? null;
-  const abierto = open ?? (ancho ? primero.current : null);
+  const abierto = dir.id ?? (ancho ? primero.current : null);
   const tarjeta = data.grupos.find((g) => g.id === abierto);
-  if (!ancho && abierto) return <Detail key={abierto} id={abierto} tarjeta={tarjeta} refresco={refresco} onSaved={load} onBack={() => setOpen(null)} />;
+  const detalle = abierto ? { id: abierto, tab, url: (x: Tab) => url(abierto, x), tarjeta, refresco, onSaved: load } : null;
+  if (!ancho && detalle) return <Detail key={detalle.id} {...detalle} onBack={() => nav().cerrar(url())} />;
   const lista = (
     <List
       data={data}
       viejo={error ? load : null}
       open={ancho ? abierto : null}
       onOpen={(id) => {
-        setOpen(id);
+        deDonde.current = { id, y: window.scrollY };
+        // Con uno ya abierto al lado, el siguiente ocupa su paso: Atrás vuelve a la lista, no por todos los que se miraron.
+        nav().ir(url(id), { reemplazar: dir.id !== null });
         if (!ancho) window.scrollTo(0, 0);
       }}
     />
   );
-  if (!ancho || !abierto) return lista;
+  if (!ancho || !detalle) return lista;
   return (
     <div className="gsplit">
       {lista}
-      <Detail key={abierto} id={abierto} tarjeta={tarjeta} refresco={refresco} onSaved={load} />
+      <Detail key={detalle.id} {...detalle} />
     </div>
   );
 }

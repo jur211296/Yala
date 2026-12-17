@@ -18,6 +18,9 @@
  * Datos al día (lote 1 de la auditoría del 16-dic-2026): al volver a la pestaña del navegador se vuelven a pedir el Panel,
  * la Bandeja y la sección abierta, una vez por minuto como mucho (`refresco`), y el Panel, además, cada vez que se entra
  * en él. Lo que ya estaba en pantalla se queda hasta que llega lo nuevo; si no llega, lo dice `Desactualizado`.
+ *
+ * Qué se ve lo dice el historial (`navegacion.ts`): la sección y el detalle, la dirección; las hojas y la búsqueda, sus
+ * capas. Aquí no hay otro estado que lo repita. El título de la pestaña es el de la sección, sin nombres ni importes.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { texts } from "../i18n";
@@ -34,8 +37,9 @@ import { Pagos } from "./Pagos";
 import { Grupos, SoloGrupos } from "./Grupos";
 import { Presupuestos } from "./Presupuestos";
 import { Busqueda, type Destino } from "./Busqueda";
-import type { FiltroInicial } from "./Registros";
-import { FULL_CLOUD, isPlan, pathOf, secFromPath, segmentOf, shortcutLabel, sideOf, tabOf, type Sec } from "./navegacion";
+import { urlRegistros, type FiltroInicial } from "./Registros";
+import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, pathOf, segmentOf, shortcutLabel, sideOf, tabOf, usePaso, type Sec } from "./navegacion";
+import { tNavegacion } from "../i18n/areas/navegacion";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -182,15 +186,19 @@ export function writeHidePref(v: boolean): void {
 export function Shell({ me }: { me: Me }) {
   const solo = me.soloGrupos === true;
   const home: Sec = solo ? "grupos" : "panel";
-  const [sec, setSec] = useState<Sec>(() => secFromPath(window.location.pathname, home));
-  /** La sección que queda debajo de la Bandeja (lote 5): la última que no era la Bandeja. */
-  const [debajo, setDebajo] = useState<Sec>(() => {
-    const s = secFromPath(window.location.pathname, home);
-    return s === "bandeja" ? home : s;
-  });
-  const [editando, setEditando] = useState<Enviado | null>(null);
+  const full = !solo;
+  const paso = usePaso();
+  const { sec } = leerDireccion(paso.url, home);
+  /** La Bandeja abierta encima (solo en la nube completa; una cuenta «solo Grupos» ve su aviso, como antes). */
+  const bandejaEncima = full && sec === "bandeja";
+  /** Lo que se pinta en el contenido: la dirección, o la de debajo si lo que dice la dirección está abierto encima. */
+  const urlVista = full ? (paso.debajo ?? (bandejaEncima ? pathOf(home, home) : paso.url)) : paso.url;
+  const dir = leerDireccion(urlVista, home);
+  const vista = dir.sec;
+  const buscar = capaDe(paso, "buscar") !== undefined;
+  const apuntar = full && capaDe(paso, "nuevo") !== undefined;
+  const idEditado = full ? capaDe(paso, "editar")?.id : undefined;
   const [hide, setHide] = useState(readHidePref);
-  const [apuntar, setApuntar] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelData | null>(null);
   const [panelError, setPanelError] = useState(false);
@@ -204,20 +212,22 @@ export function Shell({ me }: { me: Me }) {
   const [pedirPanel] = useState(ultimoPedido);
   const [pedirBandeja] = useState(ultimoPedido);
   const contenido = useRef<HTMLElement>(null);
-  const [buscar, setBuscar] = useState(false);
-  /** Lo que tenía el foco al abrir la búsqueda: vuelve ahí al cerrarla, para seguir con el teclado donde estabas. */
-  const prevFocus = useRef<HTMLElement | null>(null);
-  /** El filtro con el que la búsqueda abrió Registros; `n` lo vuelve a montar aunque el filtro se repita. */
-  const [regFiltro, setRegFiltro] = useState<{ f: FiltroInicial; n: number } | null>(null);
+  /** El borrador que se edita, como estaba al abrirlo: si el iPhone lo recoge a mitad, la hoja sigue y lo dice al guardar. */
+  const [borrador, setBorrador] = useState<Enviado | null>(null);
 
-  /** `arriba`: subir al principio. Abrir la Bandeja (y cerrarla) no mueve la pantalla de debajo. */
-  const go = useCallback((s: Sec, arriba = s !== "bandeja") => {
-    setSec(s);
-    if (s !== "bandeja") setDebajo(s);
-    const path = pathOf(s, home);
-    if (window.location.pathname !== path) window.history.pushState(null, "", path);
-    if (arriba) window.scrollTo(0, 0);
-  }, [home]);
+  /** Abrir la Bandeja no mueve la pantalla de debajo; lo demás sube al principio. */
+  const go = useCallback((s: Sec) => {
+    const n = nav();
+    if (s === "bandeja") {
+      if (!bandejaEncima) n.ir(pathOf(s, home), { debajo: full ? urlVista : null, texto: n.paso().texto });
+      return;
+    }
+    // La sección en la que ya se está: sale del detalle y deja los filtros como estaban.
+    if (s !== vista) n.ir(pathOf(s, home));
+    else if (dir.id) n.ir(escribirDireccion({ sec: s, q: dir.q }, home), { texto: n.paso().texto });
+    window.scrollTo(0, 0);
+  }, [home, full, vista, urlVista, bandejaEncima]);
+  const cerrar = useCallback(() => nav().cerrar(), []);
 
   const loadPanel = useCallback(() => {
     setPanelError(false);
@@ -234,16 +244,6 @@ export function Shell({ me }: { me: Me }) {
     loadPanel();
     loadBandeja();
   }, [loadPanel, loadBandeja, solo, refresco]);
-
-  useEffect(() => {
-    const onPop = () => {
-      const s = secFromPath(window.location.pathname, home);
-      setSec(s);
-      if (s !== "bandeja") setDebajo(s);
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [home]);
 
   // ¿Sigue viva la sesión? Cada 30 s y al volver a la pestaña. `getJson` lleva a la pantalla de entrar con un 401.
   useEffect(() => {
@@ -272,29 +272,43 @@ export function Shell({ me }: { me: Me }) {
     };
   }, []);
 
-  const openSearch = useCallback(() => {
-    if (document.activeElement instanceof HTMLElement) prevFocus.current = document.activeElement;
-    setBuscar(true);
-  }, []);
-  const closeSearch = useCallback(() => {
-    setBuscar(false);
-    const el = prevFocus.current;
-    prevFocus.current = null;
-    if (el?.isConnected) window.setTimeout(() => el.focus(), 0);
-  }, []);
+  const openSearch = useCallback(() => nav().abrir({ tipo: "buscar" }), []);
 
   // ⌘K / Ctrl+K abre y cierra la búsqueda desde cualquier sección (también con el foco en un campo).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (buscar) closeSearch();
+        if (e.repeat) return;
+        if (buscar) cerrar();
         else openSearch();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [buscar, openSearch, closeSearch]);
+  }, [buscar, openSearch, cerrar]);
+
+  /** La búsqueda llevó a otro sitio: el foco entra en el contenido, porque lo que la abrió ya no es lo que se mira. */
+  const alContenido = useRef(false);
+  useEffect(() => {
+    if (!alContenido.current) return;
+    alContenido.current = false;
+    contenido.current?.focus({ preventScroll: true });
+  }, [paso]);
+  /** Lo elegido en la búsqueda ocupa su paso: Atrás vuelve a donde se buscó. Si ya se estaba ahí, solo se cierra. */
+  const desdeBusqueda = (url: string, texto = "") => {
+    if (!bandejaEncima && paso.capas.length === 1 && url === urlVista && texto === paso.texto) return cerrar();
+    alContenido.current = true;
+    nav().ir(url, { reemplazar: true, texto });
+    window.scrollTo(0, 0);
+  };
+  const irDesdeBusqueda = (s: Sec) => {
+    if (s === "bandeja" && full) {
+      if (bandejaEncima) cerrar();
+      else nav().ir("/bandeja", { reemplazar: true, debajo: urlVista, texto: paso.texto });
+    } else if (s === vista) desdeBusqueda(escribirDireccion({ sec: s, q: dir.q }, home), paso.texto);
+    else desdeBusqueda(pathOf(s, home));
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -312,14 +326,23 @@ export function Shell({ me }: { me: Me }) {
     if (!panel && panelError) loadPanel();
     loadCats();
   };
-  const openApuntar = () => {
-    setApuntar(true);
-    loadHoja();
-  };
+  const hojaAbierta = apuntar || idEditado !== undefined;
+  useEffect(() => {
+    if (hojaAbierta) loadHoja();
+    // Solo al abrirla: si falla, lo vuelve a pedir su botón.
+  }, [hojaAbierta]);
+  const openApuntar = () => nav().abrir({ tipo: "nuevo" });
   const openEdit = (d: Enviado) => {
-    setEditando(d);
-    loadHoja();
+    setBorrador(d);
+    nav().abrir({ tipo: "editar", id: d.id });
   };
+  const editando = idEditado === undefined ? undefined : borrador?.id === idEditado ? borrador : bandeja?.enviados.find((d) => d.id === idEditado);
+  // Tras recargar la página, el borrador se toma de la Bandeja; si el iPhone ya lo recogió, no hay nada que editar.
+  useEffect(() => {
+    if (idEditado === undefined || borrador?.id === idEditado || !bandeja) return;
+    if (editando) setBorrador(editando);
+    else nav().quitar();
+  }, [idEditado, editando, borrador, bandeja]);
   const hoja = {
     cuentas: panel?.cuentas.cuentas ?? null,
     divisaPreferida: panel?.cuentas.total.divisa ?? "PEN",
@@ -333,18 +356,29 @@ export function Shell({ me }: { me: Me }) {
     .filter((k) => !solo || !FULL_CLOUD.includes(k))
     .map((k) => ({ key: k, label: t.app[k], icon: ICON[k] }));
 
-  const full = !solo;
-  /** La Bandeja abierta encima (solo en la nube completa; una cuenta «solo Grupos» ve su aviso, como antes). */
-  const bandejaEncima = full && sec === "bandeja";
-  /** Lo que se pinta en el contenido: la sección, o la de debajo con la Bandeja abierta. */
-  const vista: Sec = bandejaEncima ? debajo : sec;
   const pendingCount = bandeja ? bandeja.pendientes.length + bandeja.enviados.length : 0;
   const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
-  const title = vista === "mas" ? t.app.mas : isPlan(vista) ? t.app.planificacion : t.app[vista];
-  const side = sideOf(sec);
+  const title = isPlan(vista) ? t.app.planificacion : t.app[vista];
+  const side = sideOf(bandejaEncima ? sec : vista);
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
+
+  // El título de la pestaña del navegador, y el aviso a los lectores de pantalla de que la sección cambió.
+  const titulo = t.app[sec];
+  const [aviso, setAviso] = useState("");
+  const tituloAntes = useRef(titulo);
+  useEffect(() => {
+    document.title = `${titulo} · Yala`;
+    if (tituloAntes.current !== titulo) setAviso(titulo);
+    tituloAntes.current = titulo;
+  }, [titulo]);
+
+  // Las cuentas del Panel se deslizan de lado en el celular: con el teclado solo se llega si son enfocables. Se hace desde
+  // aquí porque `Panel.tsx` es de otro lote; cuando ese la rehaga, que ponga ella `tabIndex={0}` y esto sobra.
+  useEffect(() => {
+    contenido.current?.querySelector(".cuentas")?.setAttribute("tabindex", "0");
+  }, [vista, panel, refresco]);
 
   // Al entrar en el Panel desde otra sección, otra vez sus datos (sus bloques de abajo ya se piden al montarse).
   const vistaAntes = useRef(vista);
@@ -420,6 +454,16 @@ export function Shell({ me }: { me: Me }) {
 
   return (
     <div className={`app${hide ? " hideamt" : ""}`}>
+      <a
+        className="saltar"
+        href="#contenido"
+        onClick={(e) => {
+          e.preventDefault();
+          contenido.current?.focus();
+        }}
+      >
+        {tNavegacion.saltar}
+      </a>
       <aside className="side" aria-label="Yala">
         <div className="brand">
           <i role="img" aria-label="Yala" />
@@ -461,7 +505,7 @@ export function Shell({ me }: { me: Me }) {
                   {Icons.bandeja}
                   {badge}
                 </>,
-                pendingCount > 0 ? `${t.app.bandeja} (${pendingText})` : t.app.bandeja,
+                pendingCount > 0 ? `${t.app.bandeja}: ${pendingText}` : t.app.bandeja,
               )
             : null}
           <h1>{title}</h1>
@@ -479,9 +523,9 @@ export function Shell({ me }: { me: Me }) {
           {link("configurar", "ib mob av", sec === "configurar", Icons.avatar, `${me.nombre} · ${t.app.configurar}`)}
         </header>
 
-        <main className="content" ref={contenido}>
+        <main className="content" id="contenido" tabIndex={-1} ref={contenido}>
           {solo && FULL_CLOUD.includes(vista) ? <SoloGrupos onGroups={() => go("grupos")} /> : null}
-          {vista === "grupos" ? <Grupos refresco={refresco} /> : null}
+          {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} /> : null}
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
@@ -490,7 +534,7 @@ export function Shell({ me }: { me: Me }) {
             </>
           ) : null}
           {full && vista === "registros" ? (
-            <Registros key={regFiltro?.n ?? 0} cuentas={panel?.cuentas.cuentas ?? []} inicial={regFiltro?.f} onToast={setToast} accion={actsMob} refresco={refresco} />
+            <Registros dir={dir} texto={paso.texto} cuentas={panel?.cuentas.cuentas ?? []} onToast={setToast} accion={actsMob} refresco={refresco} />
           ) : null}
           {full && isPlan(vista) ? (
             <>
@@ -544,15 +588,15 @@ export function Shell({ me }: { me: Me }) {
       </div>
 
       {bandejaEncima ? (
-        <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={() => go(debajo, false)} tapada={editando !== null} />
+        <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={cerrar} />
       ) : null}
       {apuntar ? (
         <Apuntar
           {...hoja}
           recientes={panel?.ultimos.movimientos}
-          onClose={() => setApuntar(false)}
+          onClose={cerrar}
           onSent={() => {
-            setApuntar(false);
+            cerrar();
             setToast(t.app.enviadoToast);
             loadBandeja();
           }}
@@ -562,9 +606,9 @@ export function Shell({ me }: { me: Me }) {
         <Apuntar
           {...hoja}
           editar={editando}
-          onClose={() => setEditando(null)}
+          onClose={cerrar}
           onSent={() => {
-            setEditando(null);
+            cerrar();
             setToast(t.app.guardadoToast);
             loadBandeja();
           }}
@@ -575,20 +619,16 @@ export function Shell({ me }: { me: Me }) {
           solo={solo}
           destinos={destinos}
           cuentas={panel?.cuentas.cuentas ?? []}
-          onClose={closeSearch}
-          onGo={(k) => {
-            setBuscar(false);
-            prevFocus.current = null;
-            go(k as Sec);
-          }}
-          onRegistros={(f) => {
-            setBuscar(false);
-            prevFocus.current = null;
-            setRegFiltro((r) => ({ f, n: (r?.n ?? 0) + 1 }));
-            go("registros");
-          }}
+          detalle={capaDe(paso, "registro")?.id ?? null}
+          onClose={cerrar}
+          onGo={(k) => irDesdeBusqueda(k as Sec)}
+          onRegistros={({ texto, ...q }) => desdeBusqueda(urlRegistros(texto ? { ...q, periodo: "todo" } : q), texto)}
+          onDetalle={(id) => nav().ir(urlRegistros({}, id), { debajo: urlVista, texto: paso.texto, capas: [...paso.capas, { tipo: "registro", id }] })}
         />
       ) : null}
+      <p className="solo-lectores" role="status">
+        {aviso}
+      </p>
       {toast ? (
         <div className="toast" role="status">
           {toast}

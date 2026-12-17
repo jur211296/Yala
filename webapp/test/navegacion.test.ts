@@ -5,7 +5,22 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FULL_CLOUD, SECTIONS, pathOf, secFromPath, segmentOf, shortcutLabel, sideOf, tabOf, type Sec } from "../src/client/app/navegacion";
+import {
+  capaDe,
+  crearNavegacion,
+  escribirDireccion,
+  FULL_CLOUD,
+  leerDireccion,
+  pathOf,
+  secFromPath,
+  SECTIONS,
+  segmentOf,
+  shortcutLabel,
+  sideOf,
+  tabOf,
+  type Sec,
+  type Ventana,
+} from "../src/client/app/navegacion";
 
 describe("las direcciones de antes siguen funcionando", () => {
   it.each([
@@ -83,5 +98,152 @@ describe("/planificacion la sirve el Worker sin configuración nueva", () => {
     const blocks = [...toml.matchAll(/\[(?:env\.production\.)?assets\]([\s\S]*?)(?=\n\[)/g)].map((m) => m[1]!);
     expect(blocks).toHaveLength(2);
     for (const b of blocks) expect(b).toMatch(/not_found_handling\s*=\s*"single-page-application"/);
+  });
+});
+
+describe("cada detalle tiene su dirección", () => {
+  it.each(["/registros/8F1C-a", "/grupos/8F1C-a", "/presupuestos/8F1C-a", "/pagos/8F1C-a"])("%s", (url) => {
+    const d = leerDireccion(url, "panel");
+    expect(d).toEqual({ sec: url.split("/")[1], id: "8F1C-a", q: {} });
+    expect(escribirDireccion(d, "panel")).toBe(url);
+  });
+
+  it("una sección sin detalle, un id raro o de más abre la de inicio, como cualquier dirección que no existe", () => {
+    for (const url of ["/estadisticas/x", "/panel/x", "/grupos/a/b", "/grupos/%3Cb%3E", "/registros/a b", `/registros/${"a".repeat(81)}`]) {
+      expect(leerDireccion(url, "panel"), url).toEqual({ sec: "panel", id: null, q: {} });
+    }
+  });
+
+  it("los filtros y la pestaña van y vuelven, con tildes y signos", () => {
+    const url = escribirDireccion({ sec: "registros", id: "m1", q: { periodo: "todo", cuenta: "Niños & casa", categoria: undefined } }, "panel");
+    expect(url).not.toMatch(/[ ñ]/);
+    expect(leerDireccion(url, "panel")).toEqual({ sec: "registros", id: "m1", q: { periodo: "todo", cuenta: "Niños & casa" } });
+    expect(leerDireccion("/grupos/g1?pestana=gastos", "panel").q).toEqual({ pestana: "gastos" });
+  });
+
+  it("un texto buscado, un importe o lo que no esté en la lista no se escribe ni se lee", () => {
+    expect(escribirDireccion({ sec: "registros", q: { texto: "farmacia", importe: "38.50" } }, "panel")).toBe("/registros");
+    expect(leerDireccion("/registros?texto=farmacia&importe=38.50", "panel").q).toEqual({});
+  });
+
+  it("en una cuenta «solo Grupos» la lista es «/» y un grupo, su dirección", () => {
+    expect(escribirDireccion({ sec: "grupos" }, "grupos")).toBe("/");
+    expect(escribirDireccion({ sec: "grupos", id: "g1" }, "grupos")).toBe("/grupos/g1");
+  });
+});
+
+/** Un navegador de mentira: solo el historial, y `back()` avisa más tarde, como el de verdad. */
+function navegador(url: string) {
+  const pasos: { url: string; estado: unknown }[] = [{ url, estado: null }];
+  let i = 0;
+  const oyentes: (() => void)[] = [];
+  const mover = async (n: number) => {
+    i = Math.min(pasos.length - 1, Math.max(0, i + n));
+    await Promise.resolve();
+    oyentes.forEach((f) => f());
+  };
+  const w: Ventana = {
+    location: {
+      get pathname() {
+        return pasos[i]!.url.split("?")[0]!;
+      },
+      get search() {
+        const s = pasos[i]!.url.split("?")[1];
+        return s ? `?${s}` : "";
+      },
+    },
+    history: {
+      get state() {
+        return structuredClone(pasos[i]!.estado);
+      },
+      pushState: (estado, _, u) => {
+        pasos.splice(i + 1, pasos.length, { url: u, estado: structuredClone(estado) });
+        i++;
+      },
+      replaceState: (estado, _, u) => {
+        pasos[i] = { url: u, estado: structuredClone(estado) };
+      },
+      back: () => void mover(-1),
+    },
+    addEventListener: (_, f) => void oyentes.push(f),
+  };
+  return { w, mover, pasos, aqui: () => i };
+}
+const espera = () => new Promise((r) => setTimeout(r, 0));
+
+describe("Atrás y Adelante", () => {
+  it("Panel → Grupos → un grupo → su hoja: Atrás cierra la hoja, luego el grupo, y vuelve a la lista", async () => {
+    const b = navegador("/");
+    const n = crearNavegacion(b.w);
+    n.ir("/grupos");
+    n.ir("/grupos/g1");
+    n.abrir({ tipo: "gasto" });
+    expect(capaDe(n.paso(), "gasto")).toBeDefined();
+    await b.mover(-1);
+    expect(n.paso()).toMatchObject({ url: "/grupos/g1", capas: [] });
+    await b.mover(-1);
+    expect(n.paso().url).toBe("/grupos");
+    await b.mover(2);
+    expect(n.paso()).toMatchObject({ url: "/grupos/g1", capas: [{ tipo: "gasto" }] });
+  });
+
+  it("cerrar lo que se abrió desde la web es volver atrás, y dos cierres seguidos no retroceden dos pasos", async () => {
+    const b = navegador("/");
+    const n = crearNavegacion(b.w);
+    n.ir("/registros");
+    n.ir("/registros/m1");
+    n.cerrar("/registros");
+    n.cerrar("/registros");
+    await espera();
+    expect(n.paso().url).toBe("/registros");
+    expect(b.aqui()).toBe(1);
+  });
+
+  it("cerrar lo que se abrió por un enlace deja su lista, sin salir de la web", () => {
+    const b = navegador("/grupos/g1?pestana=pagos");
+    const n = crearNavegacion(b.w);
+    n.cerrar("/grupos");
+    expect(n.paso().url).toBe("/grupos");
+    expect(b.pasos).toHaveLength(1);
+  });
+
+  it("si el paso anterior no es su lista, cerrar va a la lista y no a donde se estaba", () => {
+    const b = navegador("/");
+    const n = crearNavegacion(b.w);
+    n.ir("/grupos/g1");
+    n.cerrar("/grupos");
+    expect(n.paso().url).toBe("/grupos");
+    expect(b.aqui()).toBe(1);
+  });
+
+  it("desde la búsqueda, cerrar un registro vuelve a los resultados, y cerrarlos, a la pantalla de antes", async () => {
+    const b = navegador("/estadisticas");
+    const n = crearNavegacion(b.w);
+    n.abrir({ tipo: "buscar" });
+    n.ir("/registros/m1", { debajo: "/estadisticas", capas: [{ tipo: "buscar" }, { tipo: "registro", id: "m1" }] });
+    n.cerrar();
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/estadisticas", capas: [{ tipo: "buscar" }], debajo: null });
+    n.cerrar();
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/estadisticas", capas: [] });
+  });
+
+  it("un filtro no añade pasos, y recargar conserva lo abierto y el texto buscado", () => {
+    const b = navegador("/registros");
+    const n = crearNavegacion(b.w);
+    n.ir("/registros?periodo=todo", { reemplazar: true });
+    n.anotarTexto("farmacia");
+    n.abrir({ tipo: "nuevo" });
+    expect(b.pasos).toHaveLength(2);
+    expect(b.pasos.map((p) => p.url).join()).not.toContain("farmacia");
+    expect(crearNavegacion(b.w).paso()).toEqual(n.paso());
+    expect(n.paso()).toMatchObject({ url: "/registros?periodo=todo", texto: "farmacia", capas: [{ tipo: "nuevo" }], desde: "/registros?periodo=todo" });
+  });
+
+  it("un estado ajeno o roto en el historial no rompe la página", () => {
+    const b = navegador("/pagos");
+    b.pasos[0]!.estado = { capas: [null, 3, { tipo: 1 }], debajo: 4, texto: {}, desde: [] };
+    expect(crearNavegacion(b.w).paso()).toEqual({ url: "/pagos", capas: [], debajo: null, texto: "", desde: null });
   });
 });
