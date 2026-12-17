@@ -22,6 +22,7 @@ import { metas } from "./lecturas/metas";
 import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
 import { plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
+import { saludFinanciera } from "./lecturas/saludFinanciera";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
@@ -89,6 +90,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
   ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
   ["/api/reportes/comparativa", completa((l) => comparativa(l.lector, l.q))],
+  ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
   // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
   ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],
 ]);

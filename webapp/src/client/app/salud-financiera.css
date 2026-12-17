@@ -1,0 +1,295 @@
+/* La nota de salud financiera: la tarjeta del Panel y de Estadísticas › Resumen y su hoja. Los colores, los de `styles.css`;
+   el anillo va del índigo al rosa del sistema, como `FinancialScoreTint` de la app. */
+:root {
+  --sf-indigo: #5856d6;
+  --sf-rosa: #ff2d55;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sf-indigo: #5e5ce6;
+    --sf-rosa: #ff375f;
+  }
+}
+
+.sf-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sf-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sf-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.sf-abrir {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sf-abrir:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.sf-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.sf-textos b {
+  font-size: 15px;
+}
+.sf-msg,
+.sf-linea {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+.sf-linea {
+  margin: 0;
+}
+.sf-linea:not(.fade) {
+  color: var(--ink);
+}
+.sf-chev {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink2);
+}
+.sf-skel-anillo {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.sf-anillo {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.sf-anillo svg {
+  position: absolute;
+  inset: 0;
+}
+.sf-carril {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 5;
+}
+.sf-arco {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.sf-anillo b {
+  position: relative;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.sf-hero .sf-anillo b {
+  font-size: 30px;
+}
+.sf-vacia {
+  color: var(--ink2);
+}
+
+/* Las partes en barras cortas, dos por fila (una si no caben). */
+.sf-barras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-barra-t {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.sf-barra-t b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sf-barra {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.sf-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--sf-indigo);
+}
+.sf-barra > .sf-pasado {
+  background: var(--sf-rosa);
+}
+
+/* La hoja. */
+.sf-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sf-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sf-cab h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.sf-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sf-hero p {
+  margin: 0;
+}
+.sf-titular {
+  font-size: 17px;
+  font-weight: 700;
+}
+.sf-consejo {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--sf-indigo) 10%, transparent);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sf-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.sf-sec-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sf-sec-cab > div {
+  flex: 1;
+  min-width: 0;
+}
+.sf-sec-cab h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.sf-sec-cab .sf-anillo b {
+  font-size: 14px;
+}
+.sf-estado {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--line);
+  color: var(--ink2);
+}
+.sf-estado.sf-good {
+  background: var(--okb);
+  color: var(--ok);
+}
+.sf-estado.sf-review {
+  background: color-mix(in oklab, var(--risk-fill) 18%, transparent);
+  color: var(--risk);
+}
+.sf-texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sf-vencido {
+  color: var(--risk);
+}
+.sf-presupuestos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-racha {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.sf-tira {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-tira li {
+  flex: 1;
+  height: 18px;
+  max-width: 22px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.sf-tira li.si {
+  background: var(--sf-indigo);
+}
+.sf-como summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sf-como p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.sf-como b {
+  color: var(--ink);
+}
+.sf-pro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 14px;
+}
+.sf-pro .btn-s {
+  flex: none;
+  text-decoration: none;
+}
