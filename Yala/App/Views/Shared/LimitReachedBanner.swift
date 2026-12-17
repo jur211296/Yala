@@ -13,6 +13,9 @@ struct LimitReachedBanner: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(AppPreferences.self) private var appPreferences
+    /// La Gota del (i) crece con la letra, como el símbolo al que sustituye, hasta el tope de 64 pt de las pantallas de uso.
+    @ScaledMetric(relativeTo: .body) private var ladoGotaInfo: CGFloat = 20
 
     // MARK: - Properties
 
@@ -61,11 +64,17 @@ struct LimitReachedBanner: View {
         .accessibilityIdentifier("budgets_free_plan_banner")
     }
 
-    private var budgetsInfoIcon: some View {
-        Image(systemName: "info.circle")
-            .font(DS.Typography.body)
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
+    /// El (i) del aviso del plan gratuito: la Gota de Yala IA en reposo con la mascota encendida (pieza 10 de la mascota);
+    /// apagada, el (i) de siempre. No es una hoja de cobro ni de cancelación, ni lleva cuenta atrás: el aviso solo informa.
+    @ViewBuilder private var budgetsInfoIcon: some View {
+        if appPreferences.muestraMascota(en: .ayuda) {
+            MascotaInfoCirculo(lado: min(ladoGotaInfo, MascotaReglas.topeEnUso), variante: .gotaSola)
+        } else {
+            Image(systemName: "info.circle")
+                .font(DS.Typography.body)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
     }
 
     private func budgetsBannerText(limit: Int) -> some View {
@@ -145,4 +154,5 @@ struct LimitReachedBanner: View {
         ) {}
     }
     .padding()
+    .previewAppPreferences()
 }

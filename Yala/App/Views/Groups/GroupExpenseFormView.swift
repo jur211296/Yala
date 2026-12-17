@@ -61,6 +61,8 @@ struct GroupExpenseFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    /// La Gota del (i) crece con la letra, como el símbolo al que sustituye, hasta el tope de 64 pt de las pantallas de uso.
+    @ScaledMetric(relativeTo: .subheadline) private var ladoGotaInfo: CGFloat = 20
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Input
@@ -246,9 +248,7 @@ struct GroupExpenseFormView: View {
     /// Al pasar un registro: qué pasa con él. Se queda en su cuenta y desde ahora es este gasto del grupo.
     private var conversionNotice: some View {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
-            Image(systemName: "info.circle.fill")
-                .foregroundStyle(.thAccentText)
-                .accessibilityHidden(true)
+            noticeInfoIcon
             Text(L10n.Groups.Convert.notice(viewModel.selectedAccount?.name ?? ""))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.thPrimaryText)
@@ -523,12 +523,22 @@ struct GroupExpenseFormView: View {
         }
     }
 
-    /// Tras cambiar de grupo con algo escrito (F3): lo escrito se quedó; quién pagó y el reparto, no.
-    private var groupChangedNotice: some View {
-        HStack(alignment: .top, spacing: DS.Spacing.sm) {
+    /// El (i) de los dos avisos del formulario: la Gota de Yala IA en reposo con la mascota encendida (pieza 10 de la
+    /// mascota: «la mascota va dentro de todos los (i) de la app»); apagada, el (i) de siempre. Decoración en los dos.
+    @ViewBuilder private var noticeInfoIcon: some View {
+        if appPreferences.muestraMascota(en: .ayuda) {
+            MascotaInfoCirculo(lado: min(ladoGotaInfo, MascotaReglas.topeEnUso), variante: .gotaSola)
+        } else {
             Image(systemName: "info.circle.fill")
                 .foregroundStyle(.thAccentText)
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// Tras cambiar de grupo con algo escrito (F3): lo escrito se quedó; quién pagó y el reparto, no.
+    private var groupChangedNotice: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.sm) {
+            noticeInfoIcon
             Text(L10n.GroupsDiscard.groupChangedNotice)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.thPrimaryText)

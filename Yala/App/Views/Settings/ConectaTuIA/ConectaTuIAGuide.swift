@@ -17,6 +17,9 @@ struct ConectaTuIAGuide: View {
     var stepsOnCards = false
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(AppPreferences.self) private var appPreferences
+    /// La Gota del (i) crece con la letra, como el símbolo al que sustituye, hasta el tope de 64 pt de las pantallas de uso.
+    @ScaledMetric(relativeTo: .subheadline) private var ladoGotaInfo: CGFloat = 20
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -33,7 +36,12 @@ struct ConectaTuIAGuide: View {
                 Label {
                     Text(L10n.ConectaTuIA.chatGPTNote).fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: "info.circle").foregroundStyle(.secondary)
+                    // Pieza 10 de la mascota: la Gota de Yala IA en reposo dentro del (i); apagada, el de siempre.
+                    if appPreferences.muestraMascota(en: .ayuda) {
+                        MascotaInfoCirculo(lado: min(ladoGotaInfo, MascotaReglas.topeEnUso), variante: .gotaSola)
+                    } else {
+                        Image(systemName: "info.circle").foregroundStyle(.secondary)
+                    }
                 }
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
