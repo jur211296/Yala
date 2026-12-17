@@ -15,6 +15,7 @@ import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuotas } from "./lecturas/cuotas";
+import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
 import { estadisticas } from "./lecturas/estadisticas";
 import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
 
@@ -63,6 +64,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/bandeja", completa(bandejaConTope)],
   ["/api/estadisticas", completa((l) => estadisticas(l.lector, l.q))],
   ["/api/pagos", completa((l) => pagos(l.lector))],
+  ["/api/pagos/mes", completa((l) => pagosDelMes(l.lector, l.q))],
+  ["/api/pagos/detalle", completa((l) => detalleDePago(l.lector, l.q))],
   ["/api/presupuestos", completa((l) => presupuestos(l.lector))],
   ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],

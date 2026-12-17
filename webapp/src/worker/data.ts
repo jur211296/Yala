@@ -26,6 +26,7 @@ import {
 } from "../../../shared-core/src/toolCore";
 import { UPCOMING_DAYS } from "../../../shared-core/src/webCore";
 import { distribucionDelMes } from "./lecturas/estadisticas";
+import { proximoCobro } from "./lecturas/pagos";
 import { chargeKey, paidCharges, type LinkedTx } from "./paid";
 import type { Env } from "./env";
 import type { Fetcher } from "./egress";
@@ -133,10 +134,18 @@ export async function pagos(ctx: ToolContext) {
   const pending = upcomingPayments(pendingRows, lookup, sctx);
 
   const proximos = base.proximos.map((c) => ({ ...c, pagado: paid.has(chargeKey(c.id, c.dia)) }));
+  // «Próximo» de una suscripción: la primera fecha desde hoy sin saltar ni pagar. El núcleo, sin ninguna en 30 días, caía en
+  // `next_due_date`, que puede ser una fecha pasada (una saltada, por ejemplo): lote 8 de la auditoría del 16-dic-2026.
+  const porId = new Map(payments.rows.map((p) => [p.sync_id.toLowerCase(), p]));
+  const suscripciones = base.suscripciones.map((s) => {
+    const p = porId.get(s.id.toLowerCase());
+    return p ? { ...s, proximo_cobro: proximoCobro(p, today, tz, fw, paid) } : s;
+  });
   return {
     zona_horaria: tz,
     ...base,
     proximos,
+    suscripciones,
     total_gastos: pending.total_gastos,
     pagados: proximos.filter((c) => c.pagado).length,
     incompleto: payments.truncated || linked.truncated,
