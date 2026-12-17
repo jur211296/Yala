@@ -20,6 +20,8 @@ import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../w
 import { empaquetar, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros } from "./api";
 import { dayLabel, money, todayKey } from "./format";
 import { CifraPrincipal } from "./Cifra";
+import { periodoInicial, prefs } from "./preferencias";
+import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
 import { Distribucion, Trozos, Variacion } from "./estadisticas/Distribucion";
 import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
@@ -93,29 +95,53 @@ function Resumen({ d, enCurso, contra, onAbrir }: { d: Data; enCurso: boolean; c
   const r = d.resumen;
   const approx = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
   const sinVariacion = r.variacion.ingresos === null && r.variacion.gastos === null;
+  const { soloGastos, variaciones } = prefs();
+  /** Cuántos movimientos y, si la app compara con el período anterior, con cuál. */
+  const pie = [r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos), ...(variaciones ? [sinVariacion || !contra ? t.est.sinVariacion : contra] : [])].join(" · ");
   return (
     <>
       <div className="est-top">
-        <CifraPrincipal
-          rotulo={enCurso ? t.app.teQueda : t.app.teQuedo}
-          explica={[t.est.netoExplica, ...(approx ? [t.est.aproximado] : [])]}
-          debajo={
-            <>
-              <div className="inout">
-                <span>
-                  ↗ {t.est.entradas} <b className="amt in">{money(r.ingresos, r.divisa)}</b> <Variacion valor={r.variacion.ingresos} subir="mejor" />
-                </span>
-                <span>
-                  ↘ {t.est.salidas} <b>{money(r.gastos, r.divisa)}</b> <Variacion valor={r.variacion.gastos} subir="peor" />
-                </span>
-              </div>
-              <p className="fade small">{[r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos), sinVariacion || !contra ? t.est.sinVariacion : contra].join(" · ")}</p>
-            </>
-          }
-        >
-          {r.aproximado.neto ? "≈ " : ""}
-          <Monto importe={r.neto} divisa={r.divisa} tam="hero" />
-        </CifraPrincipal>
+        {soloGastos ? (
+          // «Solo gastos» de la app: la cifra es lo gastado y no hay entradas ni «Te queda».
+          <CifraPrincipal
+            rotulo={tp.gastosDelPeriodo}
+            explica={r.aproximado.gastos ? [t.est.aproximado] : undefined}
+            debajo={
+              <>
+                <div className="inout">
+                  <span>
+                    <Variacion valor={r.variacion.gastos} subir="peor" />
+                  </span>
+                </div>
+                <p className="fade small">{pie}</p>
+              </>
+            }
+          >
+            {r.aproximado.gastos ? "≈ " : ""}
+            <Monto importe={r.gastos} divisa={r.divisa} tam="hero" />
+          </CifraPrincipal>
+        ) : (
+          <CifraPrincipal
+            rotulo={enCurso ? t.app.teQueda : t.app.teQuedo}
+            explica={[t.est.netoExplica, ...(approx ? [t.est.aproximado] : [])]}
+            debajo={
+              <>
+                <div className="inout">
+                  <span>
+                    ↗ {t.est.entradas} <b className="amt in">{money(r.ingresos, r.divisa)}</b> <Variacion valor={r.variacion.ingresos} subir="mejor" />
+                  </span>
+                  <span>
+                    ↘ {t.est.salidas} <b>{money(r.gastos, r.divisa)}</b> <Variacion valor={r.variacion.gastos} subir="peor" />
+                  </span>
+                </div>
+                <p className="fade small">{pie}</p>
+              </>
+            }
+          >
+            {r.aproximado.neto ? "≈ " : ""}
+            <Monto importe={r.neto} divisa={r.divisa} tam="hero" />
+          </CifraPrincipal>
+        )}
         <section className="cd kpi-c" aria-label={t.est.gastoMedio}>
           <span className="cap">{t.est.gastoMedio}</span>
           <Monto importe={r.gasto_medio_diario} divisa={r.divisa} className="amt kpi" />
@@ -157,7 +183,9 @@ function monthName(ym: string): string {
 function Tendencias({ d }: { d: Data }) {
   const months = d.tendencias;
   const divisa = d.resumen.divisa;
-  const max = Math.max(1, ...months.flatMap((m) => [Math.abs(m.ingresos), Math.abs(m.gastos)]));
+  /** «Solo gastos»: sin la barra de entradas ni lo que queda de cada mes. */
+  const { soloGastos } = prefs();
+  const max = Math.max(1, ...months.flatMap((m) => (soloGastos ? [Math.abs(m.gastos)] : [Math.abs(m.ingresos), Math.abs(m.gastos)])));
   return (
     <>
       <section className="cd">
@@ -166,7 +194,7 @@ function Tendencias({ d }: { d: Data }) {
           {months.map((m) => (
             <div className="tcol" key={m.mes}>
               <div className="tbars">
-                <i className="in" style={{ height: `${Math.max(1, (Math.max(0, m.ingresos) / max) * 100)}%` }} />
+                {soloGastos ? null : <i className="in" style={{ height: `${Math.max(1, (Math.max(0, m.ingresos) / max) * 100)}%` }} />}
                 <i className="out" style={{ height: `${Math.max(1, (Math.max(0, m.gastos) / max) * 100)}%` }} />
               </div>
               <span>{monthName(m.mes)}</span>
@@ -174,9 +202,11 @@ function Tendencias({ d }: { d: Data }) {
           ))}
         </div>
         <div className="legend">
-          <span>
-            <i className="in" /> {t.est.entradas}
-          </span>
+          {soloGastos ? null : (
+            <span>
+              <i className="in" /> {t.est.entradas}
+            </span>
+          )}
           <span>
             <i className="out" /> {t.est.salidas}
           </span>
@@ -190,11 +220,15 @@ function Tendencias({ d }: { d: Data }) {
                 {new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(new Date(Number(m.mes.slice(0, 4)), Number(m.mes.slice(5, 7)) - 1, 1))}
               </b>
               <span>
-                {t.est.entradas} {money(m.ingresos, divisa)} · {t.est.salidas} {money(m.gastos, divisa)}
+                {soloGastos ? `${t.est.salidas} ${money(m.gastos, divisa)}` : `${t.est.entradas} ${money(m.ingresos, divisa)} · ${t.est.salidas} ${money(m.gastos, divisa)}`}
                 {i === 0 ? ` · ${t.est.mesEnCurso}` : ""}
               </span>
             </div>
-            <span className={`amt${m.neto > 0 ? " in" : ""}`}>{money(m.neto, divisa, { sign: true })}</span>
+            {soloGastos ? (
+              <span className="amt">{money(m.gastos, divisa)}</span>
+            ) : (
+              <span className={`amt${m.neto > 0 ? " in" : ""}`}>{money(m.neto, divisa, { sign: true })}</span>
+            )}
           </div>
         ))}
       </section>
@@ -278,9 +312,24 @@ function HojaFiltros({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: 
   );
 }
 
+/** ¿El estado guardado en el historial trae un período? Si no, se entra con el de la app. */
+function periodoElegido(texto: string): boolean {
+  try {
+    const g: unknown = JSON.parse(texto);
+    return typeof g === "object" && g !== null && typeof (g as { periodo?: unknown }).periodo === "string";
+  } catch {
+    return false;
+  }
+}
+
 export function Estadisticas({ refresco }: { refresco: number }) {
   const paso = usePaso();
-  const estado = useMemo(() => leerEstado(paso.texto), [paso.texto]);
+  const estado = useMemo(() => {
+    const e = leerEstado(paso.texto);
+    // Sin período elegido, el que la app usa por defecto; en «Solo gastos», Distribución reparte solo gastos.
+    const conPeriodo = periodoElegido(paso.texto) ? e : { ...e, periodo: periodoInicial() };
+    return prefs().soloGastos ? { ...conPeriodo, lado: "gasto" as const, dim: dimensionDe("gasto", conPeriodo.dim) } : conPeriodo;
+  }, [paso.texto]);
   const { periodo, tab, lado, dim, filtros } = estado;
   const [leido, setLeido] = useState<{ query: string; d: Data } | null>(null);
   const [cal, setCal] = useState<Calendario>({ hoy: todayKey(), primerDia: 2 });
