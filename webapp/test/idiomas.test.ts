@@ -7,8 +7,11 @@
  *    cambia sus listas, cámbialas aquí también.
  * 3. Un idioma que no es español no deja frases en español sin traducir (una palabra suelta puede coincidir; los textos
  *    que no cambian entre idiomas se nombran).
+ *    Lo mismo vale para los textos por área (`src/client/i18n/areas/*.ts`, desde el 16-dic-2026): la carpeta se recorre
+ *    entera, así que un área nueva no tiene que apuntarse aquí.
  * 4. El navegador elige bien: `es-PE` → es, `pt` → pt-BR, `en-AU` → en-GB, `zh-TW` → zh-Hans, `ko` → nada.
  */
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LANGS, loadLang, matchLang, type Lang, type Texts } from "../src/client/i18n";
 import { ES } from "../src/client/i18n/es";
@@ -85,6 +88,26 @@ const SAME_AS_SPANISH = new Set([
 
 const ALL: Lang[] = LANGS.map((l) => l.code);
 
+/** Las frases que un idioma dejó iguales que el español. Una palabra suelta puede coincidir de verdad («Nota», «Saldo»). */
+function sinTraducir(tx: unknown, base: unknown): [string, string][] {
+  const es = new Map(strings(base));
+  return strings(tx).filter(([k, v]) => !SAME_AS_SPANISH.has(k.replace(/\(.*\)$/, "")) && es.get(k) === v && /[a-záéíóúñ]{4,}/i.test(v) && /\s/.test(v.trim()));
+}
+
+/** Los textos retirados que usa un diccionario (decisión 51). */
+function retirados(l: Lang, tx: unknown): [string, string][] {
+  const old = retiredListOf(l).map((s) => s.toLocaleLowerCase());
+  return strings(tx).filter(([, v]) => old.some((o) => v.toLocaleLowerCase().includes(o)) || (l.startsWith("es") && SPANISH_FORBIDDEN.test(v)));
+}
+
+const CARPETA = new URL("../src/client/i18n/areas/", import.meta.url);
+const AREAS = readdirSync(CARPETA).filter((f) => f.endsWith(".ts"));
+async function area(f: string): Promise<Record<Lang, unknown>> {
+  const m = (await import(/* @vite-ignore */ new URL(f, CARPETA).href)) as { TEXTOS?: Record<Lang, unknown> };
+  if (!m.TEXTOS) throw new Error(`${f}: un área exporta sus 16 idiomas como TEXTOS`);
+  return m.TEXTOS;
+}
+
 describe("los 16 idiomas de Yala web", () => {
   it("son los 16 de la app", () => {
     expect(ALL.sort()).toEqual(["de", "en", "en-GB", "es", "es-419", "es-AR", "es-ES", "fr", "it", "ja", "nl", "pl", "pt", "pt-BR", "pt-PT", "zh-Hans"]);
@@ -99,21 +122,12 @@ describe("los 16 idiomas de Yala web", () => {
 
   it.each(ALL)("%s no usa los nombres de sitio retirados por la decisión 51", async (l) => {
     const tx = await loadLang(l);
-    const old = retiredListOf(l).map((s) => s.toLocaleLowerCase());
-    const offenders = strings(tx).filter(([, v]) => old.some((o) => v.toLocaleLowerCase().includes(o)));
-    expect(offenders).toEqual([]);
-    if (l.startsWith("es")) expect(strings(tx).filter(([, v]) => SPANISH_FORBIDDEN.test(v))).toEqual([]);
+    expect(retirados(l, tx)).toEqual([]);
   });
 
   it.each(ALL.filter((l) => !l.startsWith("es")))("%s no deja textos en español sin traducir", async (l) => {
     const tx = await loadLang(l);
-    const es = new Map(strings(ES));
-    const same = strings(tx).filter(([k, v]) => {
-      const base = k.replace(/\(.*\)$/, "");
-      // Una palabra suelta puede coincidir de verdad («Nota», «Saldo», «Total»): solo se marcan frases.
-      return !SAME_AS_SPANISH.has(base) && es.get(k) === v && /[a-záéíóúñ]{4,}/i.test(v) && /\s/.test(v.trim());
-    });
-    expect(same).toEqual([]);
+    expect(sinTraducir(tx, ES)).toEqual([]);
   });
 
   it("el navegador elige el idioma como iOS", () => {
@@ -142,5 +156,22 @@ describe("los 16 idiomas de Yala web", () => {
     expect(diff(ar, es)).toBeGreaterThan(10);
     expect(diff(esp, es)).toBeGreaterThan(5);
     expect(diff(gb, en)).toBeGreaterThan(0);
+  });
+});
+
+describe("los textos por área", () => {
+  it("hay al menos el común", () => {
+    expect(AREAS).toContain("comun.ts");
+  });
+
+  it.each(AREAS)("%s: los 16 idiomas, con las mismas claves, sin vacíos, sin nombres retirados y sin español suelto", async (f) => {
+    const textos = await area(f);
+    expect(Object.keys(textos).sort()).toEqual([...ALL].sort());
+    for (const l of ALL) {
+      expect(keys(textos[l]).sort(), l).toEqual(keys(textos.es).sort());
+      expect(strings(textos[l]).filter(([, v]) => v.trim() === ""), l).toEqual([]);
+      expect(retirados(l, textos[l]), l).toEqual([]);
+      if (!l.startsWith("es")) expect(sinTraducir(textos[l], textos.es), l).toEqual([]);
+    }
   });
 });

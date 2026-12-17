@@ -14,14 +14,19 @@
  *
  * La página pregunta `/api/me` cada 30 s y al volver a primer plano: si la sesión se cerró desde el iPhone o desde otra
  * pestaña, vuelve a la pantalla de entrar en menos de un minuto (lo que promete la maqueta).
+ *
+ * Datos al día (lote 1 de la auditoría del 16-dic-2026): al volver a la pestaña del navegador se vuelven a pedir el Panel,
+ * la Bandeja y la sección abierta, una vez por minuto como mucho (`refresco`), y el Panel, además, cada vez que se entra
+ * en él. Lo que ya estaba en pantalla se queda hasta que llega lo nuevo; si no llega, lo dice `Desactualizado`.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { texts } from "../i18n";
-import { getJson, type Bandeja as BandejaData, type Categoria, type Enviado, type Panel as PanelData } from "./api";
+import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
+import { getJson, type Categoria, type Enviado, type Panel as PanelData } from "./api";
 import { Icons } from "./icons";
 import { Panel } from "./Panel";
 import { Registros } from "./Registros";
-import { Bandeja } from "./Bandeja";
+import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { Configurar } from "./Configurar";
 import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
@@ -33,6 +38,97 @@ import type { FiltroInicial } from "./Registros";
 import { FULL_CLOUD, isPlan, pathOf, secFromPath, segmentOf, shortcutLabel, sideOf, tabOf, type Sec } from "./navegacion";
 
 const t = texts();
+const tc = deArea(TEXTOS);
+
+// ─── Lo que comparten las pantallas: pedir, reintentar y avisar ────────────────────────────────────────────────
+
+/**
+ * Manda el último pedido: si sale otro antes de que llegue la respuesta, la primera se descarta. Sin esto, cambiar rápido
+ * de período podía dejar la cifra del anterior con el rótulo del nuevo. Uso: `const [pedir] = useState(ultimoPedido)`.
+ * Devuelve cómo cancelarlo, para el `return` de un efecto.
+ */
+export function ultimoPedido() {
+  let n = 0;
+  return function pedir<T>(promesa: Promise<T>, llego: (v: T) => void, fallo: (err: unknown) => void): () => void {
+    const mio = ++n;
+    promesa.then(
+      (v) => {
+        if (mio === n) llego(v);
+      },
+      (err: unknown) => {
+        if (mio === n) fallo(err);
+      },
+    );
+    return () => {
+      if (mio === n) n++;
+    };
+  };
+}
+
+/** Cada cuánto, como mucho, se vuelven a pedir los datos al volver a la pestaña. */
+export const REFRESCO_MS = 60_000;
+export function tocaRefrescar(ultimo: number, ahora: number): boolean {
+  return ahora - ultimo >= REFRESCO_MS;
+}
+
+/** No se pudo cargar y no hay nada que enseñar: se dice y se ofrece volver a intentarlo. */
+export function NoCargo({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="cd" role="alert">
+      <p className="empty">{t.app.noCargo}</p>
+      <button className="btn-s" type="button" onClick={onRetry}>
+        {t.app.reintentar}
+      </button>
+    </div>
+  );
+}
+
+/** Hay datos en pantalla, pero la última vez que se pidieron no llegaron. */
+export function Desactualizado({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p className="note-y" role="status">
+      {tc.puedeNoEstarAlDia}{" "}
+      <button className="btn-s" type="button" onClick={onRetry}>
+        {t.app.reintentar}
+      </button>
+    </p>
+  );
+}
+
+/** Los avisos del servidor, en una línea al pie. */
+function AlPie({ lineas }: { lineas: string[] }) {
+  return lineas.length > 0 ? <p className="note-y">{lineas.join(" ")}</p> : null;
+}
+
+interface ConAvisos {
+  avisos?: string[];
+  incompleto?: boolean;
+}
+
+/**
+ * Los avisos de Presupuestos y de Pagos. Piden su ruta aparte porque esas pantallas se quedan con la respuesta: cuando
+ * un lote las rehaga, que enseñen ellas `avisosAlPie(data.avisos, data.incompleto)` y esto sobra.
+ */
+function AvisosDe({ ruta, refresco }: { ruta: string; refresco: number }) {
+  const [lineas, setLineas] = useState<string[]>([]);
+  const [pedir] = useState(ultimoPedido);
+  useEffect(
+    () =>
+      pedir(
+        getJson<ConAvisos>(ruta),
+        (r) => setLineas(avisosAlPie(r.avisos ?? [], r.incompleto === true)),
+        // Si falla, la pantalla ya lo dice.
+        () => setLineas([]),
+      ),
+    [ruta, refresco, pedir],
+  );
+  return <AlPie lineas={lineas} />;
+}
+
+function avisosDelPanel(p: PanelData): string[] {
+  const { cuentas, mes, ultimos } = p as { cuentas: ConAvisos; mes: ConAvisos; ultimos: ConAvisos };
+  return avisosAlPie([cuentas, mes, ultimos].flatMap((x) => x.avisos ?? []));
+}
 
 export interface Me {
   nombre: string;
@@ -99,7 +195,15 @@ export function Shell({ me }: { me: Me }) {
   const [panel, setPanel] = useState<PanelData | null>(null);
   const [panelError, setPanelError] = useState(false);
   const [cats, setCats] = useState<Categoria[] | null>(null);
-  const [bandeja, setBandeja] = useState<BandejaData | null>(null);
+  const [catsError, setCatsError] = useState(false);
+  const [bandeja, setBandeja] = useState<BandejaConTope | null>(null);
+  const [bandejaError, setBandejaError] = useState(false);
+  /** Sube cada vez que hay que volver a pedir los datos de lo que está en pantalla. */
+  const [refresco, setRefresco] = useState(0);
+  const ultimoRefresco = useRef(Date.now());
+  const [pedirPanel] = useState(ultimoPedido);
+  const [pedirBandeja] = useState(ultimoPedido);
+  const contenido = useRef<HTMLElement>(null);
   const [buscar, setBuscar] = useState(false);
   /** Lo que tenía el foco al abrir la búsqueda: vuelve ahí al cerrarla, para seguir con el teclado donde estabas. */
   const prevFocus = useRef<HTMLElement | null>(null);
@@ -117,17 +221,21 @@ export function Shell({ me }: { me: Me }) {
 
   const loadPanel = useCallback(() => {
     setPanelError(false);
-    getJson<PanelData>("/api/panel").then(setPanel, () => setPanelError(true));
-  }, []);
+    pedirPanel(getJson<PanelData>("/api/panel"), setPanel, () => setPanelError(true));
+  }, [pedirPanel]);
   const loadBandeja = useCallback(() => {
-    getJson<BandejaData>("/api/bandeja").then(setBandeja, () => undefined);
-  }, []);
+    setBandejaError(false);
+    pedirBandeja(getJson<BandejaConTope>("/api/bandeja"), setBandeja, () => setBandejaError(true));
+  }, [pedirBandeja]);
+
+  // Al abrir y en cada refresco.
+  useEffect(() => {
+    if (solo) return;
+    loadPanel();
+    loadBandeja();
+  }, [loadPanel, loadBandeja, solo, refresco]);
 
   useEffect(() => {
-    if (!solo) {
-      loadPanel();
-      loadBandeja();
-    }
     const onPop = () => {
       const s = secFromPath(window.location.pathname, home);
       setSec(s);
@@ -135,18 +243,31 @@ export function Shell({ me }: { me: Me }) {
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [loadPanel, loadBandeja, solo, home]);
+  }, [home]);
 
   // ¿Sigue viva la sesión? Cada 30 s y al volver a la pestaña. `getJson` lleva a la pantalla de entrar con un 401.
   useEffect(() => {
     const check = () => void getJson("/api/me").catch(() => undefined);
     const timer = window.setInterval(check, 30_000);
+    let soltar = 0;
     const onVisible = () => {
-      if (document.visibilityState === "visible") check();
+      if (document.visibilityState !== "visible") return;
+      check();
+      if (!tocaRefrescar(ultimoRefresco.current, Date.now())) return;
+      ultimoRefresco.current = Date.now();
+      // Pagos y Presupuestos se vacían un momento mientras recargan: se guarda el alto para no perder el sitio.
+      const el = contenido.current;
+      if (el) {
+        el.style.minHeight = `${el.offsetHeight}px`;
+        window.clearTimeout(soltar);
+        soltar = window.setTimeout(() => (el.style.minHeight = ""), 8_000);
+      }
+      setRefresco((n) => n + 1);
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(soltar);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
@@ -182,15 +303,29 @@ export function Shell({ me }: { me: Me }) {
   }, [toast]);
 
   const loadCats = () => {
-    if (!cats) getJson<{ categorias: Categoria[] }>("/api/categorias").then((r) => setCats(r.categorias), () => setCats([]));
+    if (cats) return;
+    setCatsError(false);
+    getJson<{ categorias: Categoria[] }>("/api/categorias").then((r) => setCats(r.categorias), () => setCatsError(true));
+  };
+  /** Lo que necesita la hoja de un registro: las cuentas (vienen con el Panel) y las categorías. */
+  const loadHoja = () => {
+    if (!panel && panelError) loadPanel();
+    loadCats();
   };
   const openApuntar = () => {
     setApuntar(true);
-    loadCats();
+    loadHoja();
   };
   const openEdit = (d: Enviado) => {
     setEditando(d);
-    loadCats();
+    loadHoja();
+  };
+  const hoja = {
+    cuentas: panel?.cuentas.cuentas ?? null,
+    divisaPreferida: panel?.cuentas.total.divisa ?? "PEN",
+    categorias: cats,
+    fallo: (panelError && !panel) || catsError,
+    onReintentar: loadHoja,
   };
 
   // Las secciones a las que lleva la búsqueda: las que esta cuenta puede abrir.
@@ -204,11 +339,20 @@ export function Shell({ me }: { me: Me }) {
   /** Lo que se pinta en el contenido: la sección, o la de debajo con la Bandeja abierta. */
   const vista: Sec = bandejaEncima ? debajo : sec;
   const pendingCount = bandeja ? bandeja.pendientes.length + bandeja.enviados.length : 0;
-  const badge = pendingCount > 0 ? <span className="badge">{pendingCount}</span> : null;
+  const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
+  const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
   const title = vista === "mas" ? t.app.mas : isPlan(vista) ? t.app.planificacion : t.app[vista];
   const side = sideOf(sec);
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
+
+  // Al entrar en el Panel desde otra sección, otra vez sus datos (sus bloques de abajo ya se piden al montarse).
+  const vistaAntes = useRef(vista);
+  useEffect(() => {
+    const entra = vista === "panel" && vistaAntes.current !== "panel";
+    vistaAntes.current = vista;
+    if (entra && full) loadPanel();
+  }, [vista, full, loadPanel]);
 
   /** Un enlace de verdad (abre en otra pestaña con ⌘-clic), que navega dentro de la página con el clic normal. */
   const link = (s: Sec, className: string, current: boolean, children: ReactNode, label?: string) => (
@@ -317,7 +461,7 @@ export function Shell({ me }: { me: Me }) {
                   {Icons.bandeja}
                   {badge}
                 </>,
-                pendingCount > 0 ? `${t.app.bandeja} (${pendingCount})` : t.app.bandeja,
+                pendingCount > 0 ? `${t.app.bandeja} (${pendingText})` : t.app.bandeja,
               )
             : null}
           <h1>{title}</h1>
@@ -335,12 +479,18 @@ export function Shell({ me }: { me: Me }) {
           {link("configurar", "ib mob av", sec === "configurar", Icons.avatar, `${me.nombre} · ${t.app.configurar}`)}
         </header>
 
-        <main className="content">
+        <main className="content" ref={contenido}>
           {solo && FULL_CLOUD.includes(vista) ? <SoloGrupos onGroups={() => go("grupos")} /> : null}
-          {vista === "grupos" ? <Grupos /> : null}
-          {full && vista === "panel" ? <Panel data={panel} error={panelError} retry={loadPanel} onGo={go} accion={actsMob} /> : null}
+          {vista === "grupos" ? <Grupos refresco={refresco} /> : null}
+          {full && vista === "panel" ? (
+            <>
+              {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
+              <Panel key={refresco} data={panel} error={panelError && !panel} retry={loadPanel} onGo={go} accion={actsMob} />
+              {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
+            </>
+          ) : null}
           {full && vista === "registros" ? (
-            <Registros key={regFiltro?.n ?? 0} cuentas={panel?.cuentas.cuentas ?? []} inicial={regFiltro?.f} onToast={setToast} accion={actsMob} />
+            <Registros key={regFiltro?.n ?? 0} cuentas={panel?.cuentas.cuentas ?? []} inicial={regFiltro?.f} onToast={setToast} accion={actsMob} refresco={refresco} />
           ) : null}
           {full && isPlan(vista) ? (
             <>
@@ -348,11 +498,12 @@ export function Shell({ me }: { me: Me }) {
                 {link("presupuestos", "pseg", segment === "presupuestos", <>{Icons.presupuestos}{t.app.presupuestos}</>)}
                 {link("pagos", "pseg", segment === "pagos", <>{Icons.pagos}{t.app.pagos}</>)}
               </div>
-              {segment === "pagos" ? <Pagos /> : <Presupuestos />}
+              {segment === "pagos" ? <Pagos key={refresco} /> : <Presupuestos key={refresco} />}
+              <AvisosDe key={segment} ruta={segment === "pagos" ? "/api/pagos" : "/api/presupuestos"} refresco={refresco} />
             </>
           ) : null}
-          {full && vista === "estadisticas" ? <Estadisticas /> : null}
-          {vista === "configurar" ? <Configurar me={me} onToast={setToast} /> : null}
+          {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
+          {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} /> : null}
           {vista === "mas" ? (
             <div className="tiles">
               {full ? tile("bandeja", true) : null}
@@ -393,13 +544,11 @@ export function Shell({ me }: { me: Me }) {
       </div>
 
       {bandejaEncima ? (
-        <Bandeja data={bandeja} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={() => go(debajo, false)} tapada={editando !== null} />
+        <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={() => go(debajo, false)} tapada={editando !== null} />
       ) : null}
       {apuntar ? (
         <Apuntar
-          cuentas={panel?.cuentas.cuentas ?? []}
-          divisaPreferida={panel?.cuentas.total.divisa ?? "PEN"}
-          categorias={cats}
+          {...hoja}
           recientes={panel?.ultimos.movimientos}
           onClose={() => setApuntar(false)}
           onSent={() => {
@@ -411,9 +560,7 @@ export function Shell({ me }: { me: Me }) {
       ) : null}
       {editando ? (
         <Apuntar
-          cuentas={panel?.cuentas.cuentas ?? []}
-          divisaPreferida={panel?.cuentas.total.divisa ?? "PEN"}
-          categorias={cats}
+          {...hoja}
           editar={editando}
           onClose={() => setEditando(null)}
           onSent={() => {

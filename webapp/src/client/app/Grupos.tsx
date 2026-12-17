@@ -18,15 +18,19 @@ import { ArrowLeftRight, ChevronLeft, Pencil, UserPlus } from "lucide-react";
 import { texts } from "../i18n";
 import { ApiError, getJson, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
 import { money, moneyParts, shortDate, todayKey } from "./format";
-import { parseAmount } from "./Apuntar";
+import { importeValido } from "./importe";
 import { Monto } from "./Monto";
 import { CifraPrincipal } from "./Cifra";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { resumenNeto } from "./pantallas";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { Desactualizado, ultimoPedido } from "./Shell";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 
 const t = texts();
+
+/** La respuesta de `/api/grupos`. `puedeEscribir`: si esta web puede añadir gastos. */
+type ListaGrupos = GruposLista & { puedeEscribir?: boolean };
 
 /** El nombre que se enseña: el de quien borró su cuenta llega como marca y se traduce, como `resolvedDisplayName`. */
 export function who(n: string): string {
@@ -162,10 +166,11 @@ function Cabecera({ resumen }: { resumen: GruposLista["resumen"] }) {
   );
 }
 
-function List({ data, open, onOpen }: { data: GruposLista; open: string | null; onOpen: (id: string) => void }) {
+function List({ data, viejo, open, onOpen }: { data: ListaGrupos; viejo: (() => void) | null; open: string | null; onOpen: (id: string) => void }) {
   const { resumen, grupos } = data;
   return (
     <div className="glista">
+      {viejo ? <Desactualizado onRetry={viejo} /> : null}
       <Cabecera resumen={resumen} />
       {grupos.length === 0 ? (
         <section className="cd">
@@ -180,7 +185,7 @@ function List({ data, open, onOpen }: { data: GruposLista; open: string | null; 
         </div>
       )}
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
-      <p className="note-y">{t.grp.nota}</p>
+      <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
     </div>
   );
 }
@@ -276,13 +281,13 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => amountRef.current?.focus(), []);
-  const n = parseAmount(importe);
+  const n = importeValido(importe);
   const ordered = data.miembros.filter((m) => entre.includes(m.clave)).map((m) => m.clave);
-  const parts = useMemo(() => new Map((n && n > 0 ? equalSplit(n, ordered) ?? [] : []).map((p) => [p.member, p.amount])), [n, ordered.join("|")]);
+  const parts = useMemo(() => new Map((n ? equalSplit(n, ordered) ?? [] : []).map((p) => [p.member, p.amount])), [n, ordered.join("|")]);
   const label = (m: Miembro) => (m.esTu ? t.grp.tu : who(m.nombre));
 
   const send = async () => {
-    if (n === null || n <= 0 || Math.abs(Math.round(n * 100) - n * 100) > 1e-6) return setError(t.grp.errores.importe!);
+    if (n === null) return setError(t.grp.errores.importe!);
     if (!descripcion.trim()) return setError(t.grp.errores.descripcion!);
     if (ordered.length === 0) return setError(t.grp.errores.participantes!);
     setSending(true);
@@ -386,8 +391,8 @@ function SettleSheet({ data, inicial, onClose, onDone }: { data: GrupoDetalle; i
   const divisas = data.divisas.includes(divisa) ? data.divisas : [...data.divisas, divisa];
 
   const send = async () => {
-    const n = parseAmount(importe);
-    if (n === null || n <= 0 || Math.abs(Math.round(n * 100) - n * 100) > 1e-6) return setError(t.grp.errores.importe!);
+    const n = importeValido(importe);
+    if (n === null) return setError(t.grp.errores.importe!);
     if (!de || !a || de === a) return setError(t.grp.errores.personas!);
     setSending(true);
     setError(null);
@@ -492,20 +497,28 @@ type Abierto = { tipo: "gasto" } | { tipo: "pago"; inicial: PagoInicial | null }
 
 type Tab = "saldos" | "gastos" | "pagos";
 
-function Detail({ id, tarjeta, onBack }: { id: string; tarjeta: GrupoTarjeta | undefined; onBack?: () => void }) {
+function Detail({ id, tarjeta, refresco, onSaved, onBack }: {
+  id: string;
+  tarjeta: GrupoTarjeta | undefined;
+  refresco: number;
+  /** Se guardó un gasto o un pago: la lista y la cabecera también cambian. */
+  onSaved: () => void;
+  onBack?: () => void;
+}) {
   const [data, setData] = useState<GrupoDetalle | null>(null);
   const [error, setError] = useState<"no_existe" | "otro" | null>(null);
   const [tab, setTab] = useState<Tab>("saldos");
   const [abierto, setAbierto] = useState<Abierto>(null);
   const [hecho, setHecho] = useState<string | null>(null);
+  const [pedir] = useState(ultimoPedido);
   const cats = useCategorias();
   const load = useCallback(() => {
     setError(null);
-    getJson<GrupoDetalle>(`/api/grupos/detalle?id=${encodeURIComponent(id)}`).then(setData, (err) =>
+    return pedir(getJson<GrupoDetalle>(`/api/grupos/detalle?id=${encodeURIComponent(id)}`), setData, (err) =>
       setError(err instanceof ApiError && err.status === 404 ? "no_existe" : "otro"),
     );
-  }, [id]);
-  useEffect(load, [load]);
+  }, [id, pedir]);
+  useEffect(() => load(), [load, refresco]);
 
   // En el celular, «‹ Grupos» vuelve a la lista; en escritorio ancho la lista está al lado y no hace falta.
   const back = onBack ? (
@@ -514,7 +527,7 @@ function Detail({ id, tarjeta, onBack }: { id: string; tarjeta: GrupoTarjeta | u
       {t.grp.volver}
     </button>
   ) : null;
-  if (error) return (
+  if (error === "no_existe" || (error && !data)) return (
     <div className="gdet">
       {back}
       <Failed message={error === "no_existe" ? t.grp.noExiste : t.grp.noDisponible} retry={error === "otro" ? load : undefined} />
@@ -531,11 +544,13 @@ function Detail({ id, tarjeta, onBack }: { id: string; tarjeta: GrupoTarjeta | u
     setAbierto(null);
     setHecho(msg);
     load();
+    onSaved();
   };
   const opts = [data.menosPagos ? t.grp.menosPagos : null, data.unaSolaMoneda ? t.grp.todoEn(data.unaSolaMoneda) : null].filter(Boolean).join(" · ");
   return (
     <div className="gdet">
       {back}
+      {error ? <Desactualizado onRetry={load} /> : null}
       <section className="gdet-h" aria-label={data.nombre || t.grp.sinNombre}>
         <div className="gdet-t">
           <GrupoIcono icono={tarjeta?.icono ?? null} color={tarjeta?.color ?? null} grande />
@@ -709,26 +724,31 @@ function useAncho(): boolean {
   return ancho;
 }
 
-export function Grupos() {
-  const [data, setData] = useState<GruposLista | null>(null);
+export function Grupos({ refresco }: { refresco: number }) {
+  const [data, setData] = useState<ListaGrupos | null>(null);
   const [error, setError] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [pedir] = useState(ultimoPedido);
   const ancho = useAncho();
+  const primero = useRef<string | null>(null);
   const load = useCallback(() => {
     setError(false);
-    getJson<GruposLista>("/api/grupos").then(setData, () => setError(true));
-  }, []);
-  useEffect(load, [load]);
+    return pedir(getJson<ListaGrupos>("/api/grupos"), setData, () => setError(true));
+  }, [pedir]);
+  useEffect(() => load(), [load, refresco]);
 
-  if (error) return <Failed message={t.grp.noDisponible} retry={load} />;
+  if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   // En escritorio ancho se abre el primero, como el detalle de Registros: la columna de la derecha nunca queda vacía.
-  const abierto = open ?? (ancho ? data.grupos[0]?.id ?? null : null);
+  // Ese primero se queda fijo: si una recarga cambia el orden, no se cierra lo que se estaba escribiendo en él.
+  if (!data.grupos.some((g) => g.id === primero.current)) primero.current = data.grupos[0]?.id ?? null;
+  const abierto = open ?? (ancho ? primero.current : null);
   const tarjeta = data.grupos.find((g) => g.id === abierto);
-  if (!ancho && abierto) return <Detail key={abierto} id={abierto} tarjeta={tarjeta} onBack={() => setOpen(null)} />;
+  if (!ancho && abierto) return <Detail key={abierto} id={abierto} tarjeta={tarjeta} refresco={refresco} onSaved={load} onBack={() => setOpen(null)} />;
   const lista = (
     <List
       data={data}
+      viejo={error ? load : null}
       open={ancho ? abierto : null}
       onOpen={(id) => {
         setOpen(id);
@@ -740,7 +760,7 @@ export function Grupos() {
   return (
     <div className="gsplit">
       {lista}
-      <Detail key={abierto} id={abierto} tarjeta={tarjeta} />
+      <Detail key={abierto} id={abierto} tarjeta={tarjeta} refresco={refresco} onSaved={load} />
     </div>
   );
 }

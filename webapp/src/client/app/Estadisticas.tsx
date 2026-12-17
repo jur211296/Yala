@@ -6,6 +6,8 @@
  * Distribución) y el período en una cápsula; «Te queda» (o «Te quedó») es la cifra principal sobre el fondo, con el «?» y
  * las entradas y salidas debajo; Gasto medio diario y Gasto más alto en tarjetas, en la misma fila en escritorio; y cada
  * categoría con su ícono y su color (`categorias.ts`). «Sin categoría» va en el gris de la app.
+ *
+ * Cada respuesta se guarda con su período: la de uno que ya no es el elegido no se pinta (`ultimoPedido`, en `Shell.tsx`).
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Calendar, ChartLine, ChartPie, ChevronDown, Sparkles } from "lucide-react";
@@ -15,6 +17,7 @@ import { dayLabel, money } from "./format";
 import { Monto } from "./Monto";
 import { CifraPrincipal } from "./Cifra";
 import { simboloPorNombre, useCategorias } from "./categorias";
+import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
 const PERIODS: PeriodoEst[] = ["mes_actual", "mes_pasado", "anio_actual"];
@@ -238,20 +241,25 @@ function Tendencias({ d }: { d: Data }) {
   );
 }
 
-export function Estadisticas() {
+export function Estadisticas({ refresco }: { refresco: number }) {
   const [periodo, setPeriodo] = useState<PeriodoEst>("mes_actual");
   const [tab, setTab] = useState<Tab>("resumen");
-  const [data, setData] = useState<Data | null>(null);
+  const [leido, setLeido] = useState<{ periodo: PeriodoEst; d: Data } | null>(null);
   const [error, setError] = useState(false);
+  const [pedir] = useState(ultimoPedido);
   const cats = useCategorias();
 
-  const load = useCallback((p: PeriodoEst) => {
-    setError(false);
-    setData(null);
-    getJson<Data>(`/api/estadisticas?periodo=${p}`).then(setData, () => setError(true));
-  }, []);
+  const load = useCallback(
+    (p: PeriodoEst) => {
+      setError(false);
+      return pedir(getJson<Data>(`/api/estadisticas?periodo=${p}`), (d) => setLeido({ periodo: p, d }), () => setError(true));
+    },
+    [pedir],
+  );
 
-  useEffect(() => load(periodo), [periodo, load]);
+  useEffect(() => load(periodo), [periodo, refresco, load]);
+
+  const data = leido?.periodo === periodo ? leido.d : null;
 
   const approx = data && (data.resumen.aproximado.ingresos || data.resumen.aproximado.gastos || data.resumen.aproximado.neto);
 
@@ -280,13 +288,9 @@ export function Estadisticas() {
           </label>
         ) : null}
       </div>
-      {error ? (
-        <div className="cd">
-          <p className="empty">{t.app.noCargo}</p>
-          <button className="btn-s" type="button" onClick={() => load(periodo)}>
-            {t.app.reintentar}
-          </button>
-        </div>
+      {error && data ? <Desactualizado onRetry={() => load(periodo)} /> : null}
+      {error && !data ? (
+        <NoCargo onRetry={() => load(periodo)} />
       ) : !data ? (
         <Skeleton />
       ) : tab === "resumen" ? (

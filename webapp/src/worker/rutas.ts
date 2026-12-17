@@ -1,0 +1,67 @@
+/**
+ * Las rutas de LECTURA de la web (`GET /api/*`), en un solo sitio. `app.ts` mira aquí después de las suyas.
+ *
+ * Para añadir una lectura: escribe el cálculo en `lecturas/<área>.ts` y añade UNA línea al final de `RUTAS`. No hay que
+ * tocar `app.ts`: la sesión, el límite de peticiones, el 401, el 409 de «solo Grupos», los errores y las cabeceras ya
+ * están puestos para todas. Lo que escribe (`POST`) y Grupos, que va por el gateway, siguen en `app.ts`.
+ *
+ * `completa`: solo para cuentas con la nube completa; una cuenta «solo Grupos» recibe 409 `solo_grupos`.
+ * `viva`: cualquier cuenta con la sesión abierta.
+ */
+import { NOT_DELETED } from "../../../shared-core/src/data";
+import type { ToolContext } from "../../../shared-core/src/toolCore";
+import { bandeja, categorias, estadisticas, pagos, panel, presupuestos, registros } from "./data";
+import { queuedWebDrafts } from "./drafts";
+import type { Env } from "./env";
+
+/** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */
+export interface Lectura {
+  /** El lector de la nube, con el token de solo lectura. */
+  lector: ToolContext;
+  /** Los parámetros de la dirección, sin validar. Uno malo se contesta con `InvalidInputError` (400). */
+  q: URLSearchParams;
+  env: Env;
+  /** El id de la persona. */
+  sub: string;
+  nowMs: number;
+}
+
+export interface RutaDeLectura {
+  alcance: "completa" | "viva";
+  leer: (l: Lectura) => Promise<unknown>;
+}
+
+const completa = (leer: RutaDeLectura["leer"]): RutaDeLectura => ({ alcance: "completa", leer });
+
+/** Cuántos pendientes enseña la Bandeja (el tope de `data.bandeja`). */
+export const BANDEJA_TOPE = 200;
+
+/** Lo pendiente en la Bandeja del iPhone y lo enviado que aún no recogió. `hayMas`: hay más pendientes que el tope. */
+async function bandejaConTope({ lector, env, sub, nowMs }: Lectura) {
+  const [pendientes, enviados] = await Promise.all([bandeja(lector), queuedWebDrafts(env, sub, nowMs)]);
+  let hayMas = false;
+  if (pendientes.length >= BANDEJA_TOPE) {
+    // Si esta segunda lectura falla, la Bandeja sale igual: con el tope lleno, lo prudente es decir que puede haber más.
+    hayMas = await lector.reader
+      .one<{ sync_id: string }>("inbox_drafts", [["select", "sync_id"], NOT_DELETED, ["status_raw", "eq.pending"]], BANDEJA_TOPE + 1)
+      .then(
+        (r) => r.length > BANDEJA_TOPE,
+        () => true,
+      );
+  }
+  return { pendientes, enviados, hayMas };
+}
+
+const RUTAS = new Map<string, RutaDeLectura>([
+  ["/api/panel", completa((l) => panel(l.lector))],
+  ["/api/registros", completa((l) => registros(l.lector, l.q))],
+  ["/api/categorias", completa((l) => categorias(l.lector))],
+  ["/api/bandeja", completa(bandejaConTope)],
+  ["/api/estadisticas", completa((l) => estadisticas(l.lector, l.q))],
+  ["/api/pagos", completa((l) => pagos(l.lector))],
+  ["/api/presupuestos", completa((l) => presupuestos(l.lector))],
+]);
+
+export function rutaDeLectura(path: string): RutaDeLectura | undefined {
+  return RUTAS.get(path);
+}

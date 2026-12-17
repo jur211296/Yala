@@ -3,6 +3,7 @@
  *
  *   GET  /api/config            clave pública de Turnstile y entorno (sin sesión)
  *   GET  /api/me                con sesión: el nombre de la cuenta y si es «solo Grupos». Sin ella, 401
+ *   (las lecturas sin Grupos —de /api/panel a /api/pagos— están en `rutas.ts`)
  *   GET  /api/panel             saldos, entradas y salidas del mes y últimos registros (núcleo compartido)
  *   GET  /api/registros         movimientos de 50 en 50, con filtros (`buscar_movimientos`)
  *   GET  /api/categorias        categorías y subcategorías, para filtrar y para apuntar
@@ -69,8 +70,9 @@ import {
   qrVerifier,
   type PairingRecord,
 } from "./pairing";
-import { InvalidInputError, bandeja, categorias, estadisticas, pagos, panel, presupuestos, registros, toolContext } from "./data";
-import { discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, queuedWebDrafts, WEB_DRAFTS_PER_DAY } from "./drafts";
+import { InvalidInputError, toolContext } from "./data";
+import { rutaDeLectura } from "./rutas";
+import { discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
 import { parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
 import { loadRates } from "../../../shared-core/src/toolCore";
@@ -214,16 +216,15 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
         return withLive(request, ctx, async (live) =>
           json({ nombre: live.account.nombre, correo: live.account.correo, equipoCompartido: live.session.shared, soloGrupos: live.session.soloGrupos }),
         );
-      if (path === "/api/panel") return withFull(request, ctx, async (live) => json(await panel(readCtx(ctx, live))));
-      if (path === "/api/registros") return withFull(request, ctx, async (live) => json(await registros(readCtx(ctx, live), url.searchParams)));
-      if (path === "/api/categorias") return withFull(request, ctx, async (live) => json(await categorias(readCtx(ctx, live))));
-      if (path === "/api/bandeja") return withFull(request, ctx, (live) => inbox(ctx, live));
-      if (path === "/api/estadisticas") return withFull(request, ctx, async (live) => json(await estadisticas(readCtx(ctx, live), url.searchParams)));
-      if (path === "/api/pagos") return withFull(request, ctx, async (live) => json(await pagos(readCtx(ctx, live))));
-      if (path === "/api/presupuestos") return withFull(request, ctx, async (live) => json(await presupuestos(readCtx(ctx, live))));
       if (path === "/api/grupos") return withLive(request, ctx, (live) => listGroups(ctx, live));
       if (path === "/api/grupos/detalle") return withLive(request, ctx, (live) => oneGroup(ctx, live, url.searchParams.get("id")));
       if (path === "/api/sesiones") return withLive(request, ctx, async (live) => json({ sesiones: await liveEntries(ctx, live.session.sub, live.session.pid) }));
+      // El resto de lecturas (Panel, Registros, Estadísticas…) están en `rutas.ts`.
+      const ruta = rutaDeLectura(path);
+      if (ruta)
+        return (ruta.alcance === "viva" ? withLive : withFull)(request, ctx, async (live) =>
+          json(await ruta.leer({ lector: readCtx(ctx, live), q: url.searchParams, env, sub: live.session.sub, nowMs: ctx.now * 1000 })),
+        );
       return json({ error: "no_existe" }, 404);
     }
     if (method !== "POST") return json({ error: "metodo" }, 405);
@@ -534,7 +535,10 @@ async function groupsGuard(run: () => Promise<Response>): Promise<Response> {
 }
 
 async function listGroups(ctx: Ctx, live: Live): Promise<Response> {
-  return groupsGuard(async () => json(await groupsList(ctx.env.GATEWAY_GROUPS, live.session.access, await groupsConverter(ctx, live))));
+  // `puedeEscribir`: si esta web puede añadir gastos, para que la nota de la lista no mande al iPhone.
+  return groupsGuard(async () =>
+    json({ ...(await groupsList(ctx.env.GATEWAY_GROUPS, live.session.access, await groupsConverter(ctx, live))), puedeEscribir: !!ctx.env.GATEWAY_GROUPS_WRITER }),
+  );
 }
 
 async function oneGroup(ctx: Ctx, live: Live, id: string | null): Promise<Response> {
@@ -597,12 +601,7 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
   return json({ estado: r.status === "already" ? "ya_estaba" : "hecho" }, r.status === "already" ? 200 : 201);
 }
 
-// ─── Bandeja y apuntar ─────────────────────────────────────────────────────────────────────────────────────────
-
-async function inbox(ctx: Ctx, live: Live): Promise<Response> {
-  const [pendientes, enviados] = await Promise.all([bandeja(readCtx(ctx, live)), queuedWebDrafts(ctx.env, live.session.sub, ctx.now * 1000)]);
-  return json({ pendientes, enviados });
-}
+// ─── Apuntar ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 async function newDraft(request: Request, ctx: Ctx, live: Live): Promise<Response> {
   const body = await readJson(request);
