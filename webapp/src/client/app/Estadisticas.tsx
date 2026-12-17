@@ -2,8 +2,9 @@
  * Estadísticas: Resumen, Tendencias y Distribución, con los nueve períodos de la app y filtros por cuenta, etiqueta,
  * necesidad y categoría. Las cifras las calcula el servidor (`worker/lecturas/estadisticas.ts`) con las reglas del iPhone.
  *
- * Aquí viven la barra (pestañas, período, filtros), el Resumen y Tendencias. Distribución y el detalle de una categoría
- * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`).
+ * Aquí viven la barra (pestañas, período, filtros) y el Resumen. Tendencias, Distribución y el detalle de una categoría
+ * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`). Tendencias pide
+ * sus cifras aparte (`/api/estadisticas/tendencias`), con el mismo período y los mismos filtros.
  *
  * «Te queda» (o «Te quedó») es la cifra principal sobre el fondo, con el «?» y las entradas y salidas debajo. Las flechas del
  * período y los chips son los de Registros (`RegistrosFiltros.tsx`).
@@ -23,6 +24,7 @@ import { CifraPrincipal } from "./Cifra";
 import { periodoInicial, prefs } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
+import { Tendencias } from "./estadisticas/Tendencias";
 import { Distribucion, Trozos, Variacion } from "./estadisticas/Distribucion";
 import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { Hoja } from "./Hoja";
@@ -171,67 +173,6 @@ function Resumen({ d, enCurso, contra, onAbrir }: { d: Data; enCurso: boolean; c
         {r.hormiga ? <GastosHormiga h={r.hormiga} divisa={r.divisa} /> : null}
       </div>
       {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
-    </>
-  );
-}
-
-function monthName(ym: string): string {
-  const [y, m] = ym.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale(), { month: "short" }).format(new Date(y!, (m ?? 1) - 1, 1)).replace(".", "");
-}
-
-function Tendencias({ d }: { d: Data }) {
-  const months = d.tendencias;
-  const divisa = d.resumen.divisa;
-  /** «Solo gastos»: sin la barra de entradas ni lo que queda de cada mes. */
-  const { soloGastos } = prefs();
-  const max = Math.max(1, ...months.flatMap((m) => (soloGastos ? [Math.abs(m.gastos)] : [Math.abs(m.ingresos), Math.abs(m.gastos)])));
-  return (
-    <>
-      <section className="cd">
-        <h2>{t.est.ultimosSeisMeses}</h2>
-        <div className="trend" role="img" aria-label={t.est.ultimosSeisMeses}>
-          {months.map((m) => (
-            <div className="tcol" key={m.mes}>
-              <div className="tbars">
-                {soloGastos ? null : <i className="in" style={{ height: `${Math.max(1, (Math.max(0, m.ingresos) / max) * 100)}%` }} />}
-                <i className="out" style={{ height: `${Math.max(1, (Math.max(0, m.gastos) / max) * 100)}%` }} />
-              </div>
-              <span>{monthName(m.mes)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="legend">
-          {soloGastos ? null : (
-            <span>
-              <i className="in" /> {t.est.entradas}
-            </span>
-          )}
-          <span>
-            <i className="out" /> {t.est.salidas}
-          </span>
-        </div>
-      </section>
-      <section className="cd">
-        {[...months].reverse().map((m, i) => (
-          <div className="row" key={m.mes}>
-            <div className="t">
-              <b>
-                {new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(new Date(Number(m.mes.slice(0, 4)), Number(m.mes.slice(5, 7)) - 1, 1))}
-              </b>
-              <span>
-                {soloGastos ? `${t.est.salidas} ${money(m.gastos, divisa)}` : `${t.est.entradas} ${money(m.ingresos, divisa)} · ${t.est.salidas} ${money(m.gastos, divisa)}`}
-                {i === 0 ? ` · ${t.est.mesEnCurso}` : ""}
-              </span>
-            </div>
-            {soloGastos ? (
-              <span className="amt">{money(m.gastos, divisa)}</span>
-            ) : (
-              <span className={`amt${m.neto > 0 ? " in" : ""}`}>{money(m.neto, divisa, { sign: true })}</span>
-            )}
-          </div>
-        ))}
-      </section>
     </>
   );
 }
@@ -389,8 +330,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
         </div>
       </div>
       <div className="filtros est-filtros" role="group" aria-label={tr.filtros}>
-        {/* Tendencias son siempre los últimos seis meses. */}
-        {tab !== "tendencias" ? <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} /> : null}
+        <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} />
         <button className={`cap-btn${cuantosFiltros(filtros) ? " on" : ""}`} type="button" onClick={() => nav().abrir({ tipo: "est-filtros" })}>
           <SlidersHorizontal aria-hidden={true} focusable={false} />
           {tr.filtros}
@@ -399,22 +339,26 @@ export function Estadisticas({ refresco }: { refresco: number }) {
       </div>
       <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: f })} onLimpiar={() => cambiar({ filtros: {} })} />
 
-      {error && data ? <Desactualizado onRetry={load} /> : null}
-      {error && !data ? (
-        <NoCargo onRetry={load} />
-      ) : !data ? (
-        <Skeleton />
-      ) : tab === "resumen" ? (
-        <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} />
-      ) : tab === "distribucion" ? (
-        <Distribucion d={data} lado={lado} dim={dim} contra={contra} onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })} onDim={(x) => cambiar({ dim: x })} onAbrir={abrir} />
+      {tab === "tendencias" ? (
+        // Sus cifras, sus avisos y su «Reintentar» van aparte.
+        <Tendencias query={query} tipo={periodo.tipo} refresco={refresco} />
       ) : (
-        <Tendencias d={data} />
+        <>
+          {error && data ? <Desactualizado onRetry={load} /> : null}
+          {error && !data ? (
+            <NoCargo onRetry={load} />
+          ) : !data ? (
+            <Skeleton />
+          ) : tab === "resumen" ? (
+            <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} />
+          ) : (
+            <Distribucion d={data} lado={lado} dim={dim} contra={contra} onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })} onDim={(x) => cambiar({ dim: x })} onAbrir={abrir} />
+          )}
+        </>
       )}
-      {data && tab === "tendencias" && data.tendencias_aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data && tab === "distribucion" && (data.resumen.aproximado.gastos || data.resumen.aproximado.ingresos) ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data && data.sin_convertir > 0 && tab !== "tendencias" ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
-      {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
+      {data?.incompleto && tab !== "tendencias" ? <p className="note-y">{t.est.incompleto}</p> : null}
       <p className="fade small">{te.nota}</p>
 
       {data && abierta?.id ? (
