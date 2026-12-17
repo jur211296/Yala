@@ -1,0 +1,92 @@
+/* Personas: los segmentos «Grupos | Personas», el círculo con las iniciales, la cifra de una persona y sus préstamos. La lista
+   y las filas son las de Grupos (`app.css`). */
+
+/* En el celular, lo abierto ocupa el sitio de la lista: los segmentos se van con ella. */
+@media (max-width: 1099px) {
+  .gseg.abierto {
+    display: none;
+  }
+}
+.per-av {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.per-av.medio {
+  font-size: 18px;
+}
+.gcard-h > .lk.arch,
+.gdet-t > .lk.arch {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.per-liq {
+  align-self: flex-start;
+}
+
+.per-cifra {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.per-cifra .cap {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.per-cifra .big {
+  font: 700 34px/1.1 var(--round);
+}
+.amt.per-frase {
+  color: var(--ink2);
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: normal;
+}
+.per-filtro {
+  justify-self: start;
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* El nombre del grupo es lo que distingue una fila de otra: pasa a otra línea antes que cortarse. */
+.per-grupos .row .t b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.per-pres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.per-pre {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.per-pre:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.per-pre-l {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.per-sub,
+.amt.per-sub {
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 500;
+}

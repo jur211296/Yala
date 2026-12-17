@@ -15,6 +15,8 @@ los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
 - La más completa, con saldos iniciales, transferencias, tipo de cambio, grupos, tarjetas, préstamos y ventas, y con axe en
   el recorrido: la de `~/Claude/entregas/2026-12-16-web-app-cuentas-detalle-y-tarjetas/herramientas/`. El recorrido entero
   tarda unos 4 min: va en segundo plano.
+- Para Grupos y Personas, con préstamos, un archivado y saldar de verdad (acepta POST): la de
+  `~/Claude/entregas/2026-12-17-web-app-grupos-personas/herramientas/`. Recorrido de 2 min.
 - Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest).
 - El reloj de `world()` es fijo (15-ene-2027): en Playwright, `page.clock.setFixedTime` con esa fecha, o «Hoy» no cuadra.
 - El «antes»: `git archive HEAD webapp shared-core gateway mcp` a otra carpeta y otro puerto.

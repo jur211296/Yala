@@ -1,6 +1,7 @@
 /**
  * La app con sesión (lotes 1 a 3 y 2b): Panel, Cuentas, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados
  * y Cuotas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
+ * Grupos tiene dos mitades, «Grupos | Personas», como Compartido en la app.
  * Una cuenta «solo Grupos» (lote 3, decisión D3) abre en Grupos, no ve «Nuevo registro», y las secciones de la nube
  * completa le explican por qué no tienen nada.
  *
@@ -24,7 +25,7 @@
  * capas. Aquí no hay otro estado que lo repita. El título de la pestaña es el de la sección, sin nombres ni importes.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { WalletCards } from "lucide-react";
+import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
@@ -40,7 +41,8 @@ import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
 import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
-import { Grupos, SoloGrupos } from "./Grupos";
+import { Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
+import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
 import { Busqueda, type Destino } from "./Busqueda";
 import { urlRegistros, type FiltroInicial } from "./Registros";
@@ -48,6 +50,7 @@ import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, path
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
+import { tPersonas } from "../i18n/areas/personas";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -151,8 +154,8 @@ export interface Me {
 
 /** Las secciones con entrada propia (todas menos «Más»), con su ícono. */
 type Nav = Exclude<Sec, "mas">;
-/** El nombre de una sección. Los de Cuotas y Cuentas viven en su área. */
-const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : s === "cuentas" ? tCuentas.cuentas : t.app[s]);
+/** El nombre de una sección. Los de Cuotas, Cuentas y Personas viven en su área. */
+const nombreDe = (s: Sec): string => (s === "cuotas" ? tCuotas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : t.app[s]);
 const ICON: Record<Nav, ReactNode> = {
   panel: Icons.panel,
   bandeja: Icons.bandeja,
@@ -164,6 +167,7 @@ const ICON: Record<Nav, ReactNode> = {
   pagos: Icons.pagos,
   cuotas: Icons.cuotas,
   grupos: Icons.grupos,
+  personas: <UserRound aria-hidden={true} focusable={false} />,
   configurar: Icons.configurar,
 };
 /** La barra lateral de escritorio, en el orden de la app en iPad. */
@@ -231,6 +235,8 @@ export function Shell({ me }: { me: Me }) {
   const [pedirPanel] = useState(ultimoPedido);
   const [pedirCuentas] = useState(ultimoPedido);
   const [pedirBandeja] = useState(ultimoPedido);
+  const enGrupos = vista === "grupos" || vista === "personas";
+  const listaGrupos = useListaGrupos(enGrupos, refresco);
   const contenido = useRef<HTMLElement>(null);
   /** El borrador que se edita, como estaba al abrirlo: si el iPhone lo recoge a mitad, la hoja sigue y lo dice al guardar. */
   const [borrador, setBorrador] = useState<Enviado | null>(null);
@@ -385,7 +391,7 @@ export function Shell({ me }: { me: Me }) {
   const pendingCount = bandeja ? bandeja.pendientes.length + bandeja.enviados.length : 0;
   const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
-  const title = isPlan(vista) ? t.app.planificacion : nombreDe(vista);
+  const title = isPlan(vista) ? t.app.planificacion : enGrupos ? t.app.grupos : nombreDe(vista);
   const side = sideOf(bandejaEncima ? sec : vista);
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
@@ -547,7 +553,15 @@ export function Shell({ me }: { me: Me }) {
 
         <main className="content" id="contenido" tabIndex={-1} ref={contenido}>
           {solo && FULL_CLOUD.includes(vista) ? <SoloGrupos onGroups={() => go("grupos")} /> : null}
-          {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} /> : null}
+          {enGrupos ? (
+            <>
+              <div className={`psegs gseg${dir.id ? " abierto" : ""}`} role="group" aria-label={t.app.grupos}>
+                {link("grupos", "pseg", vista === "grupos", <>{ICON.grupos}{t.app.grupos}</>)}
+                {link("personas", "pseg", vista === "personas", <>{ICON.personas}{tPersonas.personas}</>)}
+              </div>
+              {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} lista={listaGrupos} /> : <Personas dir={dir} home={home} refresco={refresco} lista={listaGrupos} />}
+            </>
+          ) : null}
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
