@@ -48,6 +48,70 @@ export async function postJson<T>(path: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+// ─── Escribir registros directo en la nube (escritura directa, parte 2) ───────────────────────────────────────
+
+/**
+ * Lo que la hoja manda para crear o editar un registro. El importe va SIEMPRE en positivo: el signo lo pone el Worker.
+ * En una transferencia, `cuenta` es la de origen; `importe_destino`, lo que llegó si las divisas difieren (vacío: se
+ * convierte); `nota_salida` y `nota_entrada`, las notas por defecto de cada pata en el idioma de la página.
+ */
+export interface DatosRegistro {
+  tipo: "gasto" | "ingreso" | "transferencia";
+  importe: number;
+  divisa?: string | null;
+  cuenta: string;
+  cuenta_destino?: string | null;
+  importe_destino?: number | null;
+  subcategoria?: string | null;
+  /** Al editar, sin `nota` la nota no se toca. */
+  nota?: string;
+  nota_salida?: string;
+  nota_entrada?: string;
+  /** «AAAA-MM-DD». */
+  fecha: string;
+}
+
+export function crearMovimiento(datos: DatosRegistro): Promise<{ id: string }> {
+  return postJson("/api/movimientos/crear", datos);
+}
+
+export function editarMovimiento(id: string, datos: DatosRegistro): Promise<{ id: string; sin_cambios?: boolean }> {
+  return postJson("/api/movimientos/editar", { id, ...datos });
+}
+
+/** Borra el registro (y la otra pata, si es una transferencia). */
+export function borrarMovimiento(id: string): Promise<{ id: string; borrados: number }> {
+  return postJson("/api/movimientos/borrar", { id });
+}
+
+/**
+ * Por qué no se guardó, en una palabra que la página traduce (`tApuntar.noGuardado`):
+ * - `campo:<nombre>`: un dato no vale (400 `entrada`);
+ * - `reversa`: la cuenta está volviendo a iCloud y no admite cambios (409 `cuenta_en_reversa`);
+ * - `apagada`: la escritura desde la web aún no está encendida (409 `escritura_apagada`);
+ * - `solo_grupos`: una cuenta solo de Grupos (409);
+ * - `no_existe`: ya no está (lo borró otro aparato);
+ * - `no_permitido`: la nube no deja ese cambio (un gasto de grupo, el importe de una transferencia);
+ * - `permiso`: la sesión no tiene permiso de escritura (403 `sin_permiso_de_escritura`): volver a entrar;
+ * - `conflicto`, `limite`, `otro`.
+ */
+export function motivoDeEscritura(err: unknown): string {
+  if (!(err instanceof ApiError)) return "otro";
+  const e = err.body.error;
+  if (e === "entrada" && typeof err.body.campo === "string") return `campo:${err.body.campo}`;
+  const mapa: Record<string, string> = {
+    cuenta_en_reversa: "reversa",
+    escritura_apagada: "apagada",
+    solo_grupos: "solo_grupos",
+    no_existe: "no_existe",
+    no_permitido: "no_permitido",
+    sin_permiso_de_escritura: "permiso",
+    conflicto: "conflicto",
+    limite: "limite",
+  };
+  return (typeof e === "string" && mapa[e]) || "otro";
+}
+
 // ─── Formas de las respuestas (las del núcleo compartido, `shared-core/src/toolCore.ts`) ──────────────────────
 
 export interface Cuenta {

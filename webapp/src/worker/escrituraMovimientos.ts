@@ -1,0 +1,499 @@
+/**
+ * Escritura directa, parte 2: crear, editar y borrar registros (gasto, ingreso y transferencia) en la nube personal.
+ * Lo que la web guarda aquí entra en los saldos al momento, sin pasar por la Bandeja del iPhone.
+ *
+ * El cuerpo llega en el idioma de la página (`tipo: gasto | ingreso | transferencia`, también `expense | income |
+ * transfer`) con el importe SIEMPRE positivo: el signo lo pone el Worker, como la app (gasto negativo, ingreso positivo).
+ *
+ * Lo que la app guarda junto al importe, y la web también (grupo de coherencia `money`: va entero o no va):
+ * - `amount_in_preferred_currency`: el importe en tu divisa principal, con la tasa del día UTC de la fecha.
+ * - `exchange_rate`: |importe en tu divisa / importe| (1 si el importe es 0).
+ * - `preferred_currency_code`: tu divisa principal.
+ * - `is_exchange_rate_provisional`: la tasa no es la exacta de ese día (la de un día anterior o la tabla estática).
+ *
+ * La fecha: hoy, con la hora de ahora; otro día, a mediodía de tu zona, lejos de los bordes del día. `local_day` es el
+ * día elegido.
+ *
+ * Transferencias (`TransferPairFactory` de la app): dos patas en un solo paso (`web_create_transfer`), la de salida
+ * en negativo en la divisa de la cuenta de origen y la de entrada en positivo en la de la cuenta de destino. Si las
+ * divisas difieren y no se dice cuánto llegó, se convierte con la tasa del día. Cada pata lleva la subcategoría de
+ * transferencia que ya exista (la de gasto en la salida, la de ingreso en la entrada); si no hay, ninguna: la web no la
+ * crea. De una transferencia ya hecha solo se cambian la nota (de esa pata) y la fecha (de las dos); el importe y las
+ * cuentas, borrándola y volviendo a crearla (la base lo rechaza: 403 `no_permitido`).
+ *
+ * Fuera: los gastos de grupo (se editan y se borran desde el grupo; la base los protege) y editar un ajuste de saldo
+ * (borrarlo sí se puede).
+ */
+import { NOT_DELETED } from "../../../shared-core/src/data";
+import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
+import { convertOn, utcDateKey, type RateBook } from "../../../shared-core/src/logic/fx";
+import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
+import { num } from "../../../shared-core/src/logic/types";
+import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
+import { empaquetar } from "./escrituraPersonal";
+import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
+/** Controles y marcas de dirección: no entran en una nota (lo mismo que en los borradores de la web). */
+const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+export const NOTA_MAX = 120;
+const IMPORTE_MAX = 1_000_000_000;
+const ETIQUETAS_MAX = 20;
+
+/**
+ * Los nombres de la subcategoría de transferencia (`Subcategory.transferNames` y `seededTransferNames` de la app). La
+ * nube no guarda el papel de sistema: se reconoce por el nombre entre las sembradas por Yala o marcadas de sistema.
+ */
+export const NOMBRES_TRANSFERENCIA: ReadonlySet<string> = new Set([
+  "Transferencia entre cuentas",
+  "Transfer between accounts",
+  "Überweisung zwischen Konten",
+  "Virement entre comptes",
+  "Trasferimento tra conti",
+  "Transferência entre contas",
+  "Transferencia entre contas",
+  "Overschrijving tussen rekeningen",
+  "Transfer między kontami",
+  "口座間振替",
+  "账户间转账",
+  "Account transfer",
+  "Kontoüberweisung",
+  "Rekeningoverdracht",
+  "口座振替",
+  "账户转账",
+]);
+
+type Tipo = "gasto" | "ingreso" | "transferencia";
+type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed"; campo?: string };
+const entrada = (campo: string): Fallo => ({ ok: false, error: "invalid", campo });
+
+export interface DatosMovimiento {
+  tipo: Tipo;
+  importe: number;
+  /** `null`: la de la cuenta (o la que ya tenía el registro). */
+  divisa: string | null;
+  cuenta: string;
+  cuentaDestino: string | null;
+  /** Solo transferencias entre divisas distintas: lo que llegó. `null`: se convierte. */
+  importeDestino: number | null;
+  /** `undefined`: no se toca; `null`: sin subcategoría. */
+  subcategoria: string | null | undefined;
+  /** Al editar, `undefined`: la nota no se toca. */
+  nota: string | undefined;
+  /** Las notas por defecto de cada pata de una transferencia, en el idioma de la página («Transferencia a X»). */
+  notaSalida: string;
+  notaEntrada: string;
+  fecha: string;
+  /** `undefined`: no se tocan. */
+  etiquetas: string[] | undefined;
+}
+
+const limpiar = (v: string) => v.replace(UNSAFE_CHARS, "").replace(/\s+/g, " ").trim();
+
+function texto(v: unknown, campo: string): string | Fallo {
+  if (v === undefined || v === null) return "";
+  if (typeof v !== "string") return entrada(campo);
+  const limpio = limpiar(v);
+  return limpio.length > NOTA_MAX ? entrada(campo) : limpio;
+}
+
+function uuid(v: unknown): string | null {
+  return typeof v === "string" && UUID_RE.test(v) ? v.toLowerCase() : null;
+}
+
+function importeDe(v: unknown): number | null {
+  // Se valida ya redondeado: 0,001 no es un importe.
+  const n = typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : Number.NaN;
+  return Number.isFinite(n) && n > 0 && n <= IMPORTE_MAX ? n : null;
+}
+
+function tipoDe(v: unknown): Tipo | null {
+  if (v === "gasto" || v === "expense") return "gasto";
+  if (v === "ingreso" || v === "income") return "ingreso";
+  if (v === "transferencia" || v === "transfer") return "transferencia";
+  return null;
+}
+
+/**
+ * Valida el cuerpo de crear y de editar. Devuelve el primer campo que no vale, para que la página lo marque. Al editar
+ * una transferencia no hace falta la cuenta de destino: de una pata solo cambian la nota y la fecha.
+ */
+export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: DatosMovimiento } | Fallo {
+  if (!cuerpo || typeof cuerpo !== "object" || Array.isArray(cuerpo)) return entrada("cuerpo");
+  const b = cuerpo as Record<string, unknown>;
+  const tipo = tipoDe(b.tipo);
+  if (!tipo) return entrada("tipo");
+  const importe = importeDe(b.importe);
+  if (importe === null) return entrada("importe");
+  let divisa: string | null = null;
+  if (b.divisa !== undefined && b.divisa !== null && b.divisa !== "") {
+    divisa = typeof b.divisa === "string" ? b.divisa.trim().toUpperCase() : "";
+    if (!KNOWN_CURRENCIES.has(divisa)) return entrada("divisa");
+  }
+  const cuenta = uuid(b.cuenta);
+  if (!cuenta) return entrada("cuenta");
+  let cuentaDestino: string | null = null;
+  let importeDestino: number | null = null;
+  if (tipo === "transferencia" && !edicion) {
+    cuentaDestino = uuid(b.cuenta_destino);
+    if (!cuentaDestino || cuentaDestino === cuenta) return entrada("cuenta_destino");
+    if (b.importe_destino !== undefined && b.importe_destino !== null && b.importe_destino !== "") {
+      importeDestino = importeDe(b.importe_destino);
+      if (importeDestino === null) return entrada("importe_destino");
+    }
+  }
+  let subcategoria: string | null | undefined;
+  if (b.subcategoria === undefined) subcategoria = undefined;
+  else if (b.subcategoria === null || b.subcategoria === "") subcategoria = null;
+  else {
+    subcategoria = uuid(b.subcategoria);
+    if (!subcategoria) return entrada("subcategoria");
+  }
+  if (tipo === "transferencia" && subcategoria) return entrada("subcategoria");
+  // Al editar sin nota, la nota no se toca: una nota escrita en el iPhone (saltos de línea, más de 120) se conserva.
+  const sinNota = edicion && b.nota === undefined && b.descripcion === undefined;
+  const nota = sinNota ? undefined : texto(b.nota ?? b.descripcion, "nota");
+  if (nota !== undefined && typeof nota !== "string") return nota;
+  const notaSalida = texto(b.nota_salida, "nota");
+  if (typeof notaSalida !== "string") return notaSalida;
+  const notaEntrada = texto(b.nota_entrada, "nota");
+  if (typeof notaEntrada !== "string") return notaEntrada;
+  const fecha = typeof b.fecha === "string" ? b.fecha : "";
+  const m = DAY_RE.exec(fecha);
+  const t = m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : Number.NaN;
+  if (!m || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== fecha) return entrada("fecha");
+  let etiquetas: string[] | undefined;
+  if (b.etiquetas !== undefined) {
+    if (!Array.isArray(b.etiquetas) || b.etiquetas.length > ETIQUETAS_MAX) return entrada("etiquetas");
+    const ids = b.etiquetas.map(uuid);
+    if (ids.some((x) => x === null)) return entrada("etiquetas");
+    etiquetas = [...new Set(ids as string[])];
+  }
+  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas } };
+}
+
+// ─── Lo que hay que leer antes de escribir ────────────────────────────────────────────────────────────────────
+
+interface CuentaFila {
+  sync_id: string;
+  name: string | null;
+  currency_code: string | null;
+  is_archived: boolean | null;
+}
+interface SubFila {
+  sync_id: string;
+  name: string | null;
+  category_ref: string | null;
+  is_system: boolean | null;
+  is_default_seed: boolean | null;
+}
+interface CatFila {
+  sync_id: string;
+  is_income: boolean | null;
+}
+/** Lo que se lee de un registro antes de editarlo. */
+interface TxExistente {
+  sync_id: string;
+  date: string | null;
+  local_day: string | null;
+  amount: number | string | null;
+  currency_code: string | null;
+  note: string | null;
+  subcategory_ref: string | null;
+  account_ref: string | null;
+  transfer_pair_id: string | null;
+  balance_adjustment_type: string | null;
+  split_expense_id: string | null;
+  split_settlement_id: string | null;
+  split_group_zone_id: string | null;
+}
+const COLS_TX =
+  "sync_id,date,local_day,amount,currency_code,note,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id";
+const COLS_SUB = "sync_id,name,category_ref,is_system,is_default_seed";
+
+async function leerCuentas(ctx: ToolContext, ids: string[]): Promise<Map<string, CuentaFila>> {
+  const filas = await ctx.reader.one<CuentaFila>(
+    "accounts",
+    [["select", "sync_id,name,currency_code,is_archived"], NOT_DELETED, ["sync_id", `in.(${ids.join(",")})`]],
+    ids.length,
+  );
+  return new Map(filas.map((f) => [f.sync_id.toLowerCase(), f]));
+}
+
+/** La subcategoría y si su categoría es de ingresos. `null`: no está. */
+async function leerSubcategoria(ctx: ToolContext, id: string): Promise<{ categoria: string; esIngreso: boolean } | null> {
+  const [sub] = await ctx.reader.one<SubFila>("subcategories", [["select", COLS_SUB], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
+  if (!sub?.category_ref) return null;
+  const [cat] = await ctx.reader.one<CatFila>("categories", [["select", "sync_id,is_income"], NOT_DELETED, ["sync_id", `eq.${sub.category_ref}`]], 1);
+  return cat ? { categoria: sub.category_ref.toLowerCase(), esIngreso: cat.is_income === true } : null;
+}
+
+/** Las subcategorías de transferencia que ya existen: la de gasto (salida) y la de ingreso (entrada). */
+async function subcategoriasDeTransferencia(ctx: ToolContext): Promise<{ salida: SubFila | null; entrada: SubFila | null }> {
+  const [{ rows: subs }, { rows: cats }] = await Promise.all([
+    ctx.reader.all<SubFila>("subcategories", [["select", COLS_SUB], NOT_DELETED, ["order", "sync_id.asc"]]),
+    ctx.reader.all<CatFila>("categories", [["select", "sync_id,is_income"], NOT_DELETED, ["order", "sync_id.asc"]]),
+  ]);
+  const ingreso = new Map(cats.map((c) => [c.sync_id.toLowerCase(), c.is_income === true]));
+  const candidatas = subs
+    .filter((s) => s.name && s.category_ref && NOMBRES_TRANSFERENCIA.has(s.name) && (s.is_system === true || s.is_default_seed === true))
+    // La de sistema antes que la solo sembrada: una sembrada en inglés puede ser de antes del papel y normal.
+    .sort((a, b) => Number(b.is_system === true) - Number(a.is_system === true));
+  const de = (esIngreso: boolean) => candidatas.find((s) => ingreso.get(s.category_ref!.toLowerCase()) === esIngreso) ?? null;
+  return { salida: de(false), entrada: de(true) };
+}
+
+async function leerRegistro(ctx: ToolContext, id: string): Promise<TxExistente | null> {
+  const [fila] = await ctx.reader.one<TxExistente>("tx_items", [["select", COLS_TX], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
+  return fila ?? null;
+}
+
+// ─── El dinero y la fecha ───────────────────────────────────────────────────────────────────────────────────
+
+interface Contexto {
+  tz: string;
+  preferida: string;
+  hoy: Day;
+}
+
+async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | null)[]): Promise<Contexto> {
+  const prefs = loadPrefs(ctx);
+  const { tz } = await zoneOf(ctx, {}, prefs);
+  const preferida = resolvePreferredCurrency(await prefs, candidatas).code;
+  return { tz, preferida, hoy: dayInZone(new Date(nowMs), tz) };
+}
+
+/** Como la app: hasta mañana en tu zona, y nada de hace más de 10 años. */
+function fechaPermitida(fecha: string, c: Contexto): boolean {
+  return fecha <= addDays(c.hoy, 1) && fecha >= addDays(c.hoy, -3650);
+}
+
+/** El instante que se guarda: hoy, ahora; otro día, a mediodía de tu zona. */
+function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
+  if (fecha === c.hoy) return new Date(nowMs).toISOString();
+  return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
+}
+
+const claveDe = (instante: string) => utcDateKey(instante) ?? instante.slice(0, 10);
+
+/** El grupo `money` entero, con la tasa del día UTC del instante. */
+export function grupoMoney(amount: number, divisa: string, preferida: string, instante: string, book: RateBook): Record<string, unknown> {
+  const c = convertOn(amount, divisa, preferida, claveDe(instante), book);
+  const enPreferida = c ? Math.round(c.value * 10_000) / 10_000 : amount;
+  const tasa = Math.abs(amount) < 1e-9 ? 1 : Math.abs(enPreferida / amount);
+  return {
+    amount,
+    amount_in_preferred_currency: enPreferida,
+    preferred_currency_code: preferida,
+    exchange_rate: Math.round(tasa * 1e8) / 1e8,
+    is_exchange_rate_provisional: !c || c.quality !== "exact",
+  };
+}
+
+function convertir(importe: number, de: string, a: string, instante: string, book: RateBook): number {
+  const c = convertOn(importe, de, a, claveDe(instante), book);
+  return c ? Math.max(0.01, Math.round(c.value * 100) / 100) : importe;
+}
+
+// ─── Las tres rutas ─────────────────────────────────────────────────────────────────────────────────────────
+
+async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const leido = leerDatos(p.cuerpo);
+  if (!leido.ok) return leido;
+  const d = leido.value;
+  const ctx = p.lector;
+  const cuentas = await leerCuentas(ctx, d.cuentaDestino ? [d.cuenta, d.cuentaDestino] : [d.cuenta]);
+  const origen = cuentas.get(d.cuenta);
+  if (!origen || origen.is_archived === true) return entrada("cuenta");
+  const c = await contexto(ctx, p.nowMs, [...cuentas.values()].map((x) => x.currency_code));
+  if (!fechaPermitida(d.fecha, c)) return entrada("fecha");
+  const instante = instanteDe(d.fecha, c, p.nowMs);
+  const creado = new Date(p.nowMs).toISOString();
+  const divOrigen = (origen.currency_code ?? c.preferida).toUpperCase();
+  // Una cuenta en una divisa que no conocemos no se convierte a ojo (sería 1:1): mejor no guardar.
+  if (!KNOWN_CURRENCIES.has(divOrigen)) return entrada("divisa");
+
+  if (d.tipo === "transferencia") {
+    const destino = cuentas.get(d.cuentaDestino!);
+    if (!destino || destino.is_archived === true) return entrada("cuenta_destino");
+    const divDestino = (destino.currency_code ?? c.preferida).toUpperCase();
+    if (!KNOWN_CURRENCIES.has(divDestino)) return entrada("divisa");
+    if (d.divisa && d.divisa !== divOrigen) return entrada("divisa");
+    const [book, subs] = await Promise.all([loadRates(ctx, claveDe(instante)), subcategoriasDeTransferencia(ctx)]);
+    const llega = divOrigen === divDestino ? d.importe : (d.importeDestino ?? convertir(d.importe, divOrigen, divDestino, instante, book));
+    const pata = (importe: number, divisa: string, cuenta: string, sub: SubFila | null, nota: string) =>
+      empaquetar("tx_items", {
+        date: instante,
+        local_day: d.fecha,
+        ...grupoMoney(importe, divisa, c.preferida, instante, book),
+        currency_code: divisa,
+        note: nota || null,
+        category_ref: sub?.category_ref?.toLowerCase() ?? null,
+        subcategory_ref: sub?.sync_id.toLowerCase() ?? null,
+        account_ref: cuenta,
+        ...(d.etiquetas ? { tag_refs: d.etiquetas } : {}),
+        created_at: creado,
+      });
+    const salida = pata(-d.importe, divOrigen, d.cuenta, subs.salida, d.nota || d.notaSalida);
+    const llegada = pata(llega, divDestino, d.cuentaDestino!, subs.entrada, d.nota || d.notaEntrada);
+    if (!salida.ok) return entrada(salida.campo);
+    if (!llegada.ok) return entrada(llegada.campo);
+    // El id de la pareja, en mayúsculas como lo escribe la app (`UUID().uuidString`); la base lo guarda así también.
+    const par = crypto.randomUUID().toUpperCase();
+    const idSalida = crypto.randomUUID();
+    const idEntrada = crypto.randomUUID();
+    const r = await p.rpc("web_create_transfer", {
+      p_pair_id: par,
+      p_out_id: idSalida,
+      p_out_fields: salida.campos,
+      p_in_id: idEntrada,
+      p_in_fields: llegada.campos,
+      p_row_hlc: p.reloj.siguiente(),
+    });
+    if (!r.ok) return r;
+    return { ok: true, status: 201, body: { id: idSalida, ids: [idSalida, idEntrada], transferencia: par } };
+  }
+
+  const divisa = d.divisa ?? divOrigen;
+  let categoria: string | null = null;
+  if (d.subcategoria) {
+    const s = await leerSubcategoria(ctx, d.subcategoria);
+    if (!s || s.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
+    categoria = s.categoria;
+  }
+  const book = await loadRates(ctx, claveDe(instante));
+  const amount = d.tipo === "gasto" ? -d.importe : d.importe;
+  const paquete = empaquetar("tx_items", {
+    date: instante,
+    local_day: d.fecha,
+    ...grupoMoney(amount, divisa, c.preferida, instante, book),
+    currency_code: divisa,
+    note: d.nota || null,
+    category_ref: categoria,
+    subcategory_ref: d.subcategoria ?? null,
+    account_ref: d.cuenta,
+    ...(d.etiquetas ? { tag_refs: d.etiquetas } : {}),
+    created_at: creado,
+  });
+  if (!paquete.ok) return entrada(paquete.campo);
+  const id = crypto.randomUUID();
+  const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  if (!r.ok) return r;
+  return { ok: true, status: 201, body: { id } };
+}
+
+function mismoImporte(a: number | string | null, b: number): boolean {
+  const n = num(a);
+  return n !== null && Math.abs(n - b) < 0.005;
+}
+
+async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
+  if (!id) return entrada("id");
+  const leido = leerDatos(p.cuerpo, true);
+  if (!leido.ok) return leido;
+  const d = leido.value;
+  const ctx = p.lector;
+  const tx = await leerRegistro(ctx, id);
+  if (!tx) return { ok: false, error: "not_found" };
+  if (tx.split_expense_id || tx.split_settlement_id || tx.split_group_zone_id) return { ok: false, error: "not_allowed" };
+  const esTransferencia = !!tx.transfer_pair_id || tx.balance_adjustment_type === "transfer";
+  if (!esTransferencia && tx.balance_adjustment_type) return { ok: false, error: "not_allowed" };
+  if (esTransferencia !== (d.tipo === "transferencia")) return entrada("tipo");
+
+  const cuentas = await leerCuentas(ctx, [d.cuenta]);
+  const c = await contexto(ctx, p.nowMs, [...cuentas.values()].map((x) => x.currency_code));
+  const diaAntes = tx.local_day?.slice(0, 10) ?? (tx.date ? dayInZone(new Date(tx.date), c.tz) : null);
+  const cambiaFecha = d.fecha !== diaAntes;
+  if (cambiaFecha && !fechaPermitida(d.fecha, c)) return entrada("fecha");
+  const instante = cambiaFecha || !tx.date ? instanteDe(d.fecha, c, p.nowMs) : tx.date;
+  const plano: Record<string, unknown> = {};
+  if (cambiaFecha) Object.assign(plano, { date: instante, local_day: d.fecha });
+  const notaAntes = tx.note ?? "";
+  if (d.nota !== undefined && d.nota !== notaAntes && d.nota !== limpiar(notaAntes)) plano.note = d.nota || null;
+
+  if (esTransferencia) {
+    // Importe y cuenta no se tocan en una pata: la base lo rechaza y la página no deja cambiarlos.
+    const amount = num(tx.amount);
+    if ((tx.account_ref ?? "").toLowerCase() !== d.cuenta || amount === null || !mismoImporte(Math.abs(amount), d.importe)) {
+      return { ok: false, error: "not_allowed" };
+    }
+    if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
+    // La otra pata sigue a la fecha; la nota es de cada una.
+    let otra: { sync_id: string; currency_code: string | null } | undefined;
+    if (cambiaFecha) {
+      if (!tx.transfer_pair_id) return { ok: false, error: "not_allowed" };
+      [otra] = await ctx.reader.one<{ sync_id: string; currency_code: string | null }>(
+        "tx_items",
+        [["select", "sync_id,currency_code"], NOT_DELETED, ["transfer_pair_id", `eq.${tx.transfer_pair_id}`], ["sync_id", `not.eq.${id}`]],
+        1,
+      );
+      if (!otra) return { ok: false, error: "not_found" };
+      // Mover de día una pata en otra divisa cambiaría su conversión, y la base no deja reescribir el grupo
+      // `money` de una pata: esas se borran y se crean de nuevo. En tu divisa la conversión no depende del día.
+      const enTuDivisa = (x: string | null) => (x ?? c.preferida).toUpperCase() === c.preferida;
+      if (!enTuDivisa(tx.currency_code) || !enTuDivisa(otra.currency_code)) return { ok: false, error: "not_allowed" };
+    }
+    const paquete = empaquetar("tx_items", plano);
+    if (!paquete.ok) return entrada(paquete.campo);
+    const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+    if (!r.ok) return r;
+    if (otra) {
+      const fecha = empaquetar("tx_items", { date: instante, local_day: d.fecha });
+      if (!fecha.ok) return entrada(fecha.campo);
+      const r2 = await p.rpc("web_upsert_tx_item", { p_sync_id: otra.sync_id, p_fields: fecha.campos, p_row_hlc: p.reloj.siguiente() });
+      if (!r2.ok) return r2;
+    }
+    return { ok: true, status: 200, body: { id } };
+  }
+
+  const cuenta = cuentas.get(d.cuenta);
+  const cambiaCuenta = d.cuenta !== (tx.account_ref ?? "").toLowerCase();
+  // La cuenta archivada se conserva si ya era la del registro; a otra archivada no se mueve.
+  if (!cuenta || (cambiaCuenta && cuenta.is_archived === true)) return entrada("cuenta");
+  const divisaAntes = (tx.currency_code ?? "").toUpperCase();
+  const divisa = d.divisa ?? (divisaAntes || (cuenta.currency_code ?? c.preferida).toUpperCase());
+  const amount = d.tipo === "gasto" ? -d.importe : d.importe;
+  if (!mismoImporte(tx.amount, amount) || divisa !== divisaAntes || cambiaFecha) {
+    // Otro importe, otra divisa u otro día: el grupo `money` entero, con la tasa del día nuevo.
+    if (!KNOWN_CURRENCIES.has(divisa)) return entrada("divisa");
+    Object.assign(plano, grupoMoney(amount, divisa, c.preferida, instante, await loadRates(ctx, claveDe(instante))));
+    if (divisa !== divisaAntes) plano.currency_code = divisa;
+  }
+  if (cambiaCuenta) plano.account_ref = d.cuenta;
+  const subAntes = tx.subcategory_ref?.toLowerCase() ?? null;
+  const cambiaSub = d.subcategoria !== undefined && d.subcategoria !== subAntes;
+  const cambiaSigno = Math.sign(num(tx.amount) ?? 0) !== Math.sign(amount);
+  if (cambiaSub && d.subcategoria) {
+    const s = await leerSubcategoria(ctx, d.subcategoria);
+    if (!s || s.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
+    Object.assign(plano, { subcategory_ref: d.subcategoria, category_ref: s.categoria });
+  } else if (cambiaSub) Object.assign(plano, { subcategory_ref: null, category_ref: null });
+  else if (cambiaSigno && subAntes) {
+    // Pasa de gasto a ingreso (o al revés) con la misma categoría: la categoría tiene que ser del lado nuevo.
+    const s = await leerSubcategoria(ctx, subAntes);
+    if (s && s.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
+  }
+  if (d.etiquetas !== undefined) plano.tag_refs = d.etiquetas;
+  if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
+  const paquete = empaquetar("tx_items", plano);
+  if (!paquete.ok) return entrada(paquete.campo);
+  const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  if (!r.ok) return r;
+  return { ok: true, status: 200, body: { id } };
+}
+
+async function borrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
+  if (!id) return entrada("id");
+  // Una transferencia se va entera: la base borra también la otra pata. Un gasto de grupo, no (403).
+  const r = await p.rpc("web_delete_tx_item", { p_sync_id: id, p_row_hlc: p.reloj.siguiente() });
+  if (!r.ok) return r;
+  return { ok: true, status: 200, body: { id, borrados: typeof r.value.deleted === "number" ? r.value.deleted : 1 } };
+}
+
+export const CREAR_MOVIMIENTO: RutaDeEscritura = { escribir: crear };
+export const EDITAR_MOVIMIENTO: RutaDeEscritura = { escribir: editar };
+export const BORRAR_MOVIMIENTO: RutaDeEscritura = { escribir: borrar };

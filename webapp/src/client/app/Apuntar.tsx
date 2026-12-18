@@ -1,7 +1,15 @@
 /**
- * Apuntar un gasto (o un ingreso) desde la web: va a la Bandeja del iPhone, que lo confirma con un toque. La cuenta y la
- * subcategoría son opcionales: lo que falte se elige en el iPhone.
+ * Apuntar un gasto, un ingreso o una transferencia desde la web. Desde la escritura directa (parte 2, 17-dic-2026) se
+ * guarda en la nube al momento (`/api/movimientos/crear`) y entra en los saldos sin pasar por el iPhone; la cuenta es
+ * obligatoria. Con `registro` edita uno que ya existe (`/api/movimientos/editar`): de una transferencia solo cambian la
+ * nota y la fecha, el resto se ve pero no se toca. Un error de la nube (409 cuenta volviendo a iCloud, escritura aún
+ * apagada…) se dice con su texto (`tApuntar.noGuardado`).
  *
+ * Transferencia: «De la cuenta» y «A la cuenta»; el monto va en la divisa de la de origen y, si la de destino tiene
+ * otra, «Llegan» deja escribir lo que llegó (vacío: lo convierte el Worker con la tasa del día). La nota por defecto de
+ * cada pata («Transferencia a X», «Transferencia de X») va en el idioma de la página.
+ *
+ * Antes de la parte 2, lo apuntado iba a la Bandeja del iPhone:
  * Con `editar` (lote 3) cambia un borrador que la web dejó y el iPhone aún no recogió: llega con sus datos y guarda en
  * `/api/borradores/editar`. Si el iPhone ya lo recogió, lo dice.
  *
@@ -23,13 +31,25 @@
  * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Calendar, ChevronDown, CreditCard, ListPlus, Send, X } from "lucide-react";
+import { Calendar, Check, ChevronDown, CreditCard, ListPlus, Send, X } from "lucide-react";
 import { lang, texts } from "../i18n";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
-import { ApiError, getJson, postJson, type Categoria, type Cuenta, type Enviado, type Movimiento } from "./api";
+import {
+  ApiError,
+  crearMovimiento,
+  editarMovimiento,
+  getJson,
+  motivoDeEscritura,
+  postJson,
+  type Categoria,
+  type Cuenta,
+  type DatosRegistro,
+  type Enviado,
+  type Movimiento,
+} from "./api";
 import { dayLabel, money, moneyParts, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { evaluarImporte, importeDeLaCuenta } from "./importe";
@@ -74,6 +94,7 @@ export function Apuntar({
   onClose,
   onSent,
   editar,
+  registro,
   recientes,
 }: {
   /** `null`: todavía no llegaron. */
@@ -87,19 +108,40 @@ export function Apuntar({
   /** `otro`: se envió con «Enviar y registrar otro» y la hoja sigue abierta. */
   onSent: (otro?: boolean) => void;
   editar?: Enviado;
+  /** Un registro que ya existe: la hoja lo edita en la nube. */
+  registro?: Movimiento;
   /** Los últimos registros (los del Panel): de ellos salen las categorías sugeridas. */
   recientes?: Movimiento[];
 }) {
   const todas = cuentas ?? [];
   const visibles = todas.filter((c) => !c.archivada);
-  const [tipo, setTipo] = useState<"gasto" | "ingreso">(editar?.tipo ?? "gasto");
-  const [importe, setImporte] = useState(editar ? editar.importe.toFixed(2) : "");
-  const [descripcion, setDescripcion] = useState(editar?.descripcion ?? "");
-  const [subcategoria, setSubcategoria] = useState(editar?.subcategoria ?? "");
-  const [cuenta, setCuenta] = useState(editar ? (editar.cuenta ?? "") : (visibles[0]?.id ?? ""));
-  const [fecha, setFecha] = useState(editar?.fecha ?? todayKey());
-  /** La divisa elegida a mano (o la del borrador que se edita); `null`: la de la cuenta. */
-  const [divisaElegida, setDivisaElegida] = useState<string | null>(editar?.divisa || null);
+  /** Lo que la hoja trae para editar: un borrador de la Bandeja (`editar`) o un registro de la nube (`registro`). */
+  const previo = registro
+    ? {
+        tipo: registro.tipo === "ingreso" || registro.tipo === "transferencia" ? registro.tipo : ("gasto" as const),
+        importe: Math.abs(registro.importe ?? 0),
+        descripcion: registro.nota ?? "",
+        subcategoria: registro.subcategoria_id ?? "",
+        cuenta: registro.cuenta_id ?? "",
+        fecha: registro.fecha ?? todayKey(),
+        divisa: registro.divisa,
+      }
+    : editar
+      ? { ...editar, subcategoria: editar.subcategoria ?? "", cuenta: editar.cuenta ?? "" }
+      : null;
+  const enLaNube = !editar;
+  /** Una pata de transferencia que ya existe: solo cambian la nota y la fecha. */
+  const pataFija = registro?.tipo === "transferencia";
+  const [tipo, setTipo] = useState<"gasto" | "ingreso" | "transferencia">(previo?.tipo ?? "gasto");
+  const [importe, setImporte] = useState(previo ? previo.importe.toFixed(2) : "");
+  const [descripcion, setDescripcion] = useState(previo?.descripcion ?? "");
+  const [subcategoria, setSubcategoria] = useState(previo?.subcategoria ?? "");
+  const [cuenta, setCuenta] = useState(previo ? previo.cuenta : (visibles[0]?.id ?? ""));
+  const [destino, setDestino] = useState("");
+  const [llegan, setLlegan] = useState("");
+  const [fecha, setFecha] = useState(previo?.fecha ?? todayKey());
+  /** La divisa elegida a mano (o la del borrador o registro que se edita); `null`: la de la cuenta. */
+  const [divisaElegida, setDivisaElegida] = useState<string | null>(previo?.divisa || null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -110,15 +152,20 @@ export function Apuntar({
   const eligioDivisa = useRef(false);
   const primera = visibles[0]?.id ?? "";
   useEffect(() => {
-    if (!editar && !eligio.current) setCuenta((c) => c || primera);
-  }, [primera, editar]);
+    if (!previo && !eligio.current) setCuenta((c) => c || primera);
+  }, [primera, previo === null]);
   const faltanCuentas = !editar && cuentas === null;
+  const esTransferencia = tipo === "transferencia";
 
-  // La cuenta de un borrador puede haberse archivado después: sigue en la lista (solo ella) y se conserva.
-  const opcionesCuenta = todas.filter((c) => !c.archivada || (editar && c.id === cuenta));
+  // La cuenta de un borrador o de un registro puede haberse archivado después: sigue en la lista (solo ella) y se conserva.
+  const opcionesCuenta = todas.filter((c) => !c.archivada || (previo && c.id === previo.cuenta));
   const laCuenta = todas.find((c) => c.id === cuenta);
-  const divisa = divisaElegida ?? laCuenta?.divisa ?? (editar?.divisa || divisaPreferida);
-  const titulo = editar ? t.app.editarTitulo : t.app.nuevoRegistro;
+  const elDestino = todas.find((c) => c.id === destino);
+  // En una transferencia nueva, el monto va en la divisa de la cuenta de origen.
+  const divisa = esTransferencia && !pataFija ? (laCuenta?.divisa ?? divisaPreferida) : (divisaElegida ?? laCuenta?.divisa ?? (previo?.divisa || divisaPreferida));
+  const divisaDestino = elDestino?.divisa ?? divisa;
+  const otraDivisa = esTransferencia && !pataFija && !!elDestino && divisaDestino !== divisa;
+  const titulo = registro ? tApuntar.editarTitulo : editar ? t.app.editarTitulo : t.app.nuevoRegistro;
   // El símbolo de la divisa, como lo escribe la app junto al monto («S/», «$», «€»); sin símbolo conocido, el código.
   const simbolo = useMemo(() => {
     const p = moneyParts(1, divisa);
@@ -209,6 +256,14 @@ export function Apuntar({
     }
   };
 
+  /** El texto de por qué no se guardó en la nube. */
+  const textoDeError = (err: unknown): string => {
+    const motivo = motivoDeEscritura(err);
+    const campo = motivo.startsWith("campo:") ? motivo.slice(6) : null;
+    if (campo === "importe") return t.grp.errores.importe!;
+    return tApuntar.noGuardado[(campo ?? motivo) as keyof typeof tApuntar.noGuardado] ?? tApuntar.noGuardado.otro;
+  };
+
   const send = async (otro: boolean) => {
     if (sending || faltanCuentas) return;
     const n = importeDeLaCuenta(importe);
@@ -218,11 +273,65 @@ export function Apuntar({
       amountRef.current?.focus();
       return;
     }
+    if (enLaNube && !cuenta) {
+      setError(tApuntar.noGuardado.cuenta);
+      return;
+    }
+    let destinoLlega: number | null = null;
+    if (esTransferencia && !pataFija) {
+      if (!destino || destino === cuenta) {
+        setError(tApuntar.noGuardado.cuenta_destino);
+        return;
+      }
+      if (otraDivisa && llegan.trim()) {
+        destinoLlega = importeDeLaCuenta(llegan);
+        if (destinoLlega === null) {
+          setError(tApuntar.noGuardado.importe_destino);
+          return;
+        }
+      }
+    }
     setSending(true);
     setError(null);
     try {
+      if (enLaNube) {
+        const nombre = (id: string) => todas.find((c) => c.id === id)?.nombre ?? "";
+        const datos: DatosRegistro = esTransferencia
+          ? {
+              tipo,
+              importe: n,
+              cuenta,
+              nota: descripcion.trim(),
+              fecha,
+              ...(pataFija
+                ? {}
+                : {
+                    cuenta_destino: destino,
+                    importe_destino: destinoLlega,
+                    nota_salida: tApuntar.transferenciaA(nombre(destino)),
+                    nota_entrada: tApuntar.transferenciaDe(nombre(cuenta)),
+                  }),
+            }
+          : { tipo, importe: n, divisa, cuenta, subcategoria: subcategoria || null, nota: descripcion.trim(), fecha };
+        // Al editar, la nota solo viaja si cambió: una nota del iPhone con saltos de línea o más larga que el
+        // campo no se reescribe por cambiar el importe.
+        if (registro && descripcion.trim() === (registro.nota ?? "").trim()) delete datos.nota;
+        if (registro) await editarMovimiento(registro.id, datos);
+        else await crearMovimiento(datos);
+        if (otro) {
+          // El siguiente, con el mismo tipo, día, cuenta y divisa: lo que suele repetirse al apuntar varios seguidos.
+          setImporte("");
+          setLlegan("");
+          setDescripcion("");
+          setElegidaDesc(null);
+          setSubcategoria("");
+          amountRef.current?.focus();
+        }
+        onSent(otro);
+        return;
+      }
       const datos = { tipo, importe: n, divisa, descripcion: descripcion.trim(), fecha, cuenta: cuenta || null, subcategoria: subcategoria || null };
-      await postJson(editar ? "/api/borradores/editar" : "/api/borradores", editar ? { id: editar.id, ...datos } : datos);
+      await postJson("/api/borradores/editar", { id: editar!.id, ...datos });
       if (otro) {
         // El siguiente, con el mismo tipo, día, cuenta y divisa: lo que suele repetirse al apuntar varios seguidos.
         setImporte("");
@@ -233,6 +342,10 @@ export function Apuntar({
       }
       onSent(otro);
     } catch (err) {
+      if (enLaNube) {
+        setError(textoDeError(err));
+        return;
+      }
       const body = err instanceof ApiError ? err.body : {};
       const key =
         body.error === "tope_diario" || body.error === "recogido" ? String(body.error) : typeof body.campo === "string" ? body.campo : "otro";
@@ -244,7 +357,7 @@ export function Apuntar({
 
   /** ⌘/Ctrl+Intro: «Enviar y registrar otro». */
   const alTeclear = (e: KeyboardEvent<HTMLElement>) => {
-    if (!editar && e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+    if (!editar && !registro && e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
       e.preventDefault();
       void send(true);
     }
@@ -285,21 +398,25 @@ export function Apuntar({
         </label>
       </div>
 
-      <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
-        {(["gasto", "ingreso"] as const).map((x) => (
-          <button
-            key={x}
-            type="button"
-            aria-pressed={tipo === x}
-            onClick={() => {
-              setTipo(x);
-              setSubcategoria("");
-            }}
-          >
-            {x === "gasto" ? t.app.gasto : t.app.ingreso}
-          </button>
-        ))}
-      </div>
+      {pataFija ? null : (
+        <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
+          {/* Un borrador de la Bandeja no puede ser transferencia; un registro no cambia a transferencia ni deja de serlo. */}
+          {(editar || registro ? (["gasto", "ingreso"] as const) : (["gasto", "ingreso", "transferencia"] as const)).map((x) => (
+            <button
+              key={x}
+              type="button"
+              aria-pressed={tipo === x}
+              onClick={() => {
+                setTipo(x);
+                setSubcategoria("");
+                setError(null);
+              }}
+            >
+              {x === "gasto" ? t.app.gasto : x === "ingreso" ? t.app.ingreso : tApuntar.transferencia}
+            </button>
+          ))}
+        </div>
+      )}
 
       <input
         className="nr-desc"
@@ -311,7 +428,7 @@ export function Apuntar({
         maxLength={120}
         autoComplete="off"
       />
-      {descSugeridas.length > 0 ? (
+      {descSugeridas.length > 0 && !esTransferencia ? (
         <div className="nr-desc-sug" role="group" aria-label={tApuntar.sugerencias}>
           {descSugeridas.map((s) => (
             <button key={s.normalizado} type="button" className="nr-chip nr-chip-txt" onClick={() => elegirDescripcion(s)}>
@@ -321,9 +438,9 @@ export function Apuntar({
         </div>
       ) : null}
 
-      <div className={`nr-amt${tipo === "ingreso" ? " in" : ""}`}>
+      <div className={`nr-amt${tipo === "ingreso" ? " in" : ""}${esTransferencia ? " tr" : ""}`}>
         <label className="nr-q" htmlFor="nr-importe">
-          {tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}
+          {esTransferencia ? tApuntar.cuantoTransferiste : tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}
         </label>
         <span className="nr-cifra">
           <label className="nr-cur" title={tApuntar.divisa}>
@@ -332,6 +449,7 @@ export function Apuntar({
             <select
               aria-label={`${tApuntar.divisa}: ${divisa}`}
               value={divisa}
+              disabled={esTransferencia}
               onChange={(e) => {
                 eligioDivisa.current = true;
                 setDivisaElegida(e.target.value);
@@ -356,6 +474,7 @@ export function Apuntar({
             value={importe}
             onChange={(e) => setImporte(e.target.value)}
             onKeyDown={alTeclear}
+            readOnly={pataFija}
             maxLength={40}
             // El ancho sigue a lo escrito, para que la cifra quede centrada con su divisa (como en la app).
             style={{ width: `${Math.max(4, importe.length) + 0.4}ch` }}
@@ -368,7 +487,24 @@ export function Apuntar({
         ) : null}
       </div>
 
-      {sugeridas.length > 0 ? (
+      {otraDivisa ? (
+        <label className="nr-llegan">
+          <span>{tApuntar.llegan(divisaDestino)}</span>
+          <input
+            inputMode="decimal"
+            autoComplete="off"
+            value={llegan}
+            onChange={(e) => setLlegan(e.target.value)}
+            onKeyDown={alTeclear}
+            placeholder="0.00"
+            maxLength={40}
+            aria-describedby="nr-llegan-pista"
+          />
+          <small id="nr-llegan-pista">{tApuntar.llegaPista}</small>
+        </label>
+      ) : null}
+
+      {sugeridas.length > 0 && !esTransferencia ? (
         <div className="nr-sug" role="group" aria-label={t.app.categoria}>
           {sugeridas.map((sc) => {
             const Icono = iconoLucide(sc.icono);
@@ -388,14 +524,14 @@ export function Apuntar({
         <label className={`cap-sel${cuenta ? " on" : ""}`}>
           <CreditCard aria-hidden={true} focusable={false} />
           <select
-            aria-label={t.app.cuenta}
+            aria-label={esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}
             value={cuenta}
-            disabled={cuentas === null}
+            disabled={cuentas === null || pataFija}
             title={laCuenta?.nombre}
             onChange={(e) => cambiarCuenta(e.target.value)}
             onKeyDown={alTeclear}
           >
-            <option value="">{cuentas === null && !fallo ? t.cargando : t.app.cuenta}</option>
+            <option value="">{cuentas === null && !fallo ? t.cargando : esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}</option>
             {opcionesCuenta.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nombre} · {c.divisa}
@@ -405,7 +541,26 @@ export function Apuntar({
           </select>
           <ChevronDown aria-hidden={true} focusable={false} />
         </label>
-        <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
+        {esTransferencia ? (
+          pataFija ? null : (
+            <label className={`cap-sel${destino ? " on" : ""}`}>
+              <CreditCard aria-hidden={true} focusable={false} />
+              <select aria-label={tApuntar.hacia} value={destino} disabled={cuentas === null} title={elDestino?.nombre} onChange={(e) => setDestino(e.target.value)} onKeyDown={alTeclear}>
+                <option value="">{tApuntar.hacia}</option>
+                {visibles
+                  .filter((c) => c.id !== cuenta)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre} · {c.divisa}
+                    </option>
+                  ))}
+              </select>
+              <ChevronDown aria-hidden={true} focusable={false} />
+            </label>
+          )
+        ) : (
+          <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
+        )}
       </div>
 
       {fallo ? (
@@ -416,7 +571,7 @@ export function Apuntar({
           </button>
         </p>
       ) : null}
-      <p className="nr-nota">{t.app.apuntarNota}</p>
+      <p className="nr-nota">{pataFija ? tApuntar.soloNotaYFecha : enLaNube ? tApuntar.nota : t.app.apuntarNota}</p>
       {error ? (
         <p className="err" role="alert">
           {error}
@@ -424,13 +579,13 @@ export function Apuntar({
       ) : null}
       <div className="nr-botones">
         <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
-          <Send aria-hidden={true} focusable={false} />
-          {sending ? t.app.enviando : editar ? t.app.guardar : t.app.enviar}
+          {enLaNube ? <Check aria-hidden={true} focusable={false} /> : <Send aria-hidden={true} focusable={false} />}
+          {sending ? (enLaNube ? tApuntar.guardando : t.app.enviando) : registro ? tApuntar.guardar : editar ? t.app.guardar : tApuntar.guardar}
         </button>
-        {editar ? null : (
+        {editar || registro ? null : (
           <button className="btn-s nr-otro" type="button" disabled={sending || faltanCuentas} onClick={() => void send(true)} aria-keyshortcuts="Control+Enter Meta+Enter">
             <ListPlus aria-hidden={true} focusable={false} />
-            {tApuntar.enviarYOtro}
+            {tApuntar.guardarYOtro}
           </button>
         )}
       </div>

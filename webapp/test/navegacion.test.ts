@@ -337,7 +337,7 @@ describe("un cierre que llega tarde (pulido 2 de la auditoría del 17-dic)", () 
     const tramo = (src: string, desde: string, hasta: string) => src.slice(src.indexOf(desde), src.indexOf(hasta, src.indexOf(desde)));
     const tarde: [string, string, string, number][] = [
       ["Registros.tsx", "const exportar = async", "const groups = useMemo", 1],
-      ["Shell.tsx", "{apuntar ? (", "{buscar ? (", 2],
+      ["Shell.tsx", "{apuntar ? (", "{buscar ? (", 3],
       ["Grupos.tsx", "const done = ", "const opts = ", 1],
       ["Personas.tsx", "onDone={(msg)", "</Abierto>", 1],
     ];

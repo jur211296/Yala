@@ -185,7 +185,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
  * El detalle de un registro: el círculo grande, el título, la cifra, la necesidad y sus datos. `extra` llega aparte
  * (`/api/registros?id=…&detalle=1`): mientras tanto se ven los datos de la fila, y si no llega, se quedan esos.
  */
-export function DetalleRegistro({ m, acciones, extra = null }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null }) {
+export function DetalleRegistro({ m, acciones, extra = null, pie }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode }) {
   const rows = filasDelDetalle(m, extra);
   return (
     <>
@@ -208,7 +208,8 @@ export function DetalleRegistro({ m, acciones, extra = null }: { m: Movimiento; 
         ))}
       </div>
       {m.gasto_de_grupo ? <p className="note-y">{t.app.gastoDeGrupo}</p> : null}
-      <p className="note-y">{t.app.registrosNota}</p>
+      {/* `pie`: Editar y Eliminar (Registros, escritura directa parte 2). Sin él, el detalle solo se mira (la búsqueda ⌘K). */}
+      {pie ?? <p className="note-y">{t.app.registrosNota}</p>}
     </>
   );
 }
