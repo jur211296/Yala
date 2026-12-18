@@ -1393,3 +1393,82 @@ export interface ResultadoDeConciliacion {
 export function aplicarConciliacion(lote: import("./conciliadorMotor").LoteDeAplicar): Promise<ResultadoDeConciliacion> {
   return postJson("/api/conciliador/aplicar", lote);
 }
+
+// ─── Compras en cuotas (paridad 6/9) ──────────────────────────────────────────────────────────────────────────
+
+/**
+ * Lo que la hoja manda para crear (`id` vacío) o editar una compra en cuotas. Al crear van la compra y sus cuotas; al
+ * editar, solo las cuotas, la TEA y la gracia («Editar cuotas» de la app). La TEA, en fracción (0,455 = 45,5 %); 0 sin
+ * intereses.
+ */
+export interface DatosCuotas {
+  nota?: string;
+  monto?: number;
+  tarjeta?: string;
+  /** «AAAA-MM-DD». */
+  fecha?: string;
+  subcategoria?: string;
+  cuotas: number;
+  tea: number;
+  gracia: number;
+}
+
+export interface CuotasGuardadas {
+  id: string;
+  creada?: boolean;
+  sin_cambios?: boolean;
+  /** El día de pago de la tarjeta con la primera cuota, como quedó. */
+  primer_pago: string;
+}
+
+export function guardarCuotas(id: string | null, datos: DatosCuotas): Promise<CuotasGuardadas> {
+  return postJson("/api/cuotas/guardar", id ? { id, cuotas: datos.cuotas, tea: datos.tea, gracia: datos.gracia } : datos);
+}
+
+/** «Quitar las cuotas»: la compra vuelve a ser un gasto normal de la tarjeta. */
+export function quitarCuotas(id: string): Promise<{ id: string; quitada: true }> {
+  return postJson("/api/cuotas/cerrar", { id });
+}
+
+/** La TEA escrita en % («45,5») a fracción (0,455). `null` si no es un número entre 0 y 1000. */
+export function teaDeTexto(texto: string): number | null {
+  const limpio = texto.trim().replace(/\s|%/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{0,4})?$/.test(limpio)) return null;
+  const pct = Number(limpio);
+  return Number.isFinite(pct) && pct >= 0 && pct <= 1000 ? Math.round(pct * 1e6) / 1e8 : null;
+}
+
+/** Lo que se escribe en la hoja de una compra en cuotas, tal cual. */
+export interface BorradorCuotas {
+  nota: string;
+  monto: string;
+  tarjeta: string;
+  fecha: string;
+  subcategoria: string;
+  cuotas: number;
+  conIntereses: boolean;
+  /** En %, como se escribe («45,5»). */
+  tea: string;
+  gracia: number;
+}
+
+/**
+ * Lo que la hoja manda, o qué falta: `faltan` (monto, tarjeta o categoría al crear), `cuotas`, `tea` o `fecha` (una
+ * fecha futura). `hoy`: el día de hoy de la cuenta («AAAA-MM-DD»).
+ */
+export function datosDeCuotas(b: BorradorCuotas, nueva: boolean, hoy: string): DatosCuotas | "faltan" | "cuotas" | "tea" | "fecha" {
+  if (!Number.isInteger(b.cuotas) || b.cuotas < 2 || b.cuotas > 60) return "cuotas";
+  let tea = 0;
+  if (b.conIntereses) {
+    const t = teaDeTexto(b.tea);
+    if (t === null || t <= 0) return "tea";
+    tea = t;
+  }
+  const elegidas = { cuotas: b.cuotas, tea, gracia: Math.max(0, Math.trunc(b.gracia)) };
+  if (!nueva) return elegidas;
+  const limpio = b.monto.trim().replace(/\s/g, "").replace(",", ".");
+  const monto = /^\d+(\.\d{0,2})?$/.test(limpio) ? Number(limpio) : 0;
+  if (!(monto > 0) || !b.tarjeta || !b.subcategoria) return "faltan";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha) || b.fecha > hoy) return "fecha";
+  return { ...elegidas, nota: b.nota.trim(), monto, tarjeta: b.tarjeta, fecha: b.fecha, subcategoria: b.subcategoria };
+}

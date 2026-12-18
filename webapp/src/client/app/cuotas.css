@@ -212,3 +212,45 @@
 .hideamt .cuo-m .amt {
   filter: blur(7px);
 }
+
+/* ─── Crear, editar y quitar las cuotas (paridad 6/9) ─── */
+.cuo-nueva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+.cuo-nueva .btn-p,
+.cuo-acc .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cuo-nueva svg,
+.cuo-acc svg {
+  width: 16px;
+  height: 16px;
+}
+.cuo-nueva p {
+  margin: 0;
+}
+.cuo-acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.cuo-quitar {
+  color: var(--bad);
+}
+.btn-p.cuo-peligro {
+  background: var(--bad);
+}
+.cuo-impacto {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.cuo-aviso {
+  margin-bottom: 12px;
+}
