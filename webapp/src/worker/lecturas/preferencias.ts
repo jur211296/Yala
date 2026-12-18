@@ -8,12 +8,14 @@
  *
  * `leerPreferencias` es pura: la usan la ruta y las pruebas.
  */
+import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import type { PreferenceRow } from "../../../../shared-core/src/logic/types";
 import type { ToolContext } from "../../../../shared-core/src/toolCore";
 import type { TipoPeriodo } from "./periodos";
 
 /** Las claves que se leen. Las del Panel guardan una lista separada por comas, y «""» también es un valor. */
 const CLAVES = [
+  "defaultCurrencyCode",
   "decimalPlaces",
   "currencyDisplayFormat",
   "showVariations",
@@ -80,6 +82,8 @@ export interface Preferencias {
   /** `null`: la app no guardó nada del Panel, y la web lo pinta como siempre. */
   panel: PreferenciasDelPanel | null;
   divisasSecundarias: string[];
+  /** La moneda principal de la app (`defaultCurrencyCode`); `null` si no hay o no es de la lista de la app. */
+  divisa: string | null;
   perfil: Perfil;
   /** Hay al menos una preferencia guardada. */
   guardadas: boolean;
@@ -94,7 +98,7 @@ export const PLANTILLAS = [
   "mosaic", "polkadot",
 ] as const;
 
-const PERIODO_DE_LA_APP: Record<string, TipoPeriodo> = {
+export const PERIODO_DE_LA_APP: Record<string, TipoPeriodo> = {
   thisWeek: "semana",
   last7Days: "7dias",
   last30Days: "30dias",
@@ -117,6 +121,7 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   iconosDeColor: true,
   panel: null,
   divisasSecundarias: [],
+  divisa: null,
   perfil: PERFIL_DE_FABRICA,
   guardadas: false,
   incompleto: false,
@@ -160,6 +165,9 @@ function perfilDe(m: Map<string, string>): Perfil {
   return { ...base, tipo, emoji: emojiSeguro(s.e), color: color(s.a), tarjeta: t };
 }
 
+const divisaConocida = (v: string | undefined): string | null =>
+  v && Object.prototype.hasOwnProperty.call(STATIC_RATES_PER_USD, v) ? v : null;
+
 /** Las filas de `user_preferences` → lo que la web respeta. Sin filas, los valores de fábrica. */
 export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
   const m = new Map<string, string>();
@@ -191,6 +199,7 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
     divisasSecundarias: lista(m.get("secondaryCurrencies"))
       .map((c) => c.toUpperCase())
       .filter((c) => /^[A-Z]{3}$/.test(c)),
+    divisa: divisaConocida(m.get("defaultCurrencyCode")),
     perfil: perfilDe(m),
     guardadas: true,
     incompleto: false,
@@ -209,4 +218,119 @@ export async function preferencias(ctx: ToolContext): Promise<Preferencias> {
   } catch {
     return { ...PREFERENCIAS_DE_FABRICA, incompleto: true };
   }
+}
+
+// ─── Guardar (paridad 7/9) ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Las claves que la web puede escribir: la misma lista blanca que `web_pref_keys()` de
+ * `webapp/supabase/web7_03_preferencias_escritura.sql`. La base la vuelve a comprobar; aquí se rechaza antes de gastar
+ * una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
+ */
+export const CLAVES_ESCRIBIBLES = [
+  "panelSectionsHidden",
+  "panelSectionsOrder",
+  "panelPlanificacionOrder",
+  "panelPlanificacionHidden",
+  "defaultCurrencyCode",
+  "currencyDisplayFormat",
+  "decimalPlaces",
+  "defaultPeriod",
+  "firstWeekday",
+  "showVariations",
+  "expensesOnlyMode",
+  "colorfulIcons",
+  "userName",
+  "userProfileIcon",
+  "userProfileStyle",
+] as const;
+export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number];
+
+const SECCIONES_RE = "(accounts|health|tendencias|distribucion|planificacion|latestRecords|tools)";
+const MOVIBLES_RE = "(tendencias|distribucion|planificacion|latestRecords|tools)";
+const PLANIFICACION_RE = "(scheduledPayments|budgets)";
+const listaDe = (x: string) => new RegExp(`^(${x}(,${x})*)?$`);
+const esBool = (v: string) => v === "true" || v === "false";
+const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
+  panelSectionsHidden: (v) => listaDe(SECCIONES_RE).test(v),
+  panelSectionsOrder: (v) => listaDe(MOVIBLES_RE).test(v),
+  panelPlanificacionOrder: (v) => listaDe(PLANIFICACION_RE).test(v),
+  panelPlanificacionHidden: (v) => listaDe(PLANIFICACION_RE).test(v),
+  defaultCurrencyCode: (v) => /^[A-Z]{3}$/.test(v) && divisaConocida(v) !== null,
+  currencyDisplayFormat: (v) => v === "symbol" || v === "code",
+  decimalPlaces: (v) => v === "0" || v === "1" || v === "2",
+  defaultPeriod: (v) => Object.prototype.hasOwnProperty.call(PERIODO_DE_LA_APP, v),
+  firstWeekday: (v) => v === "1" || v === "2",
+  showVariations: esBool,
+  expensesOnlyMode: esBool,
+  colorfulIcons: esBool,
+  userName: (v) => v.trim() !== "" && v.trim() === v && [...v].length <= 60 && !/\p{Cc}/u.test(v),
+  userProfileIcon: (v) => /^[a-z0-9]+(\.[a-z0-9]+){0,4}$/.test(v) && v.length <= 60,
+  userProfileStyle: estiloValido,
+};
+
+/** El JSON corto de `ProfileStyle` (claves `k`, `e`, `a`, `t`), o "" (el de siempre). */
+function estiloValido(v: string): boolean {
+  if (v === "") return true;
+  let s: unknown;
+  try {
+    s = JSON.parse(v);
+  } catch {
+    return false;
+  }
+  if (!s || typeof s !== "object" || Array.isArray(s)) return false;
+  const o = s as Record<string, unknown>;
+  if (Object.keys(o).some((k) => !["k", "e", "a", "t"].includes(k))) return false;
+  if (o.k !== "symbol" && o.k !== "emoji" && o.k !== "initials") return false;
+  if ("e" in o && (typeof o.e !== "string" || o.e.length < 1 || o.e.length > 16)) return false;
+  if ("a" in o && (typeof o.a !== "string" || !/^#[0-9A-Fa-f]{6}$/.test(o.a))) return false;
+  if ("t" in o && (typeof o.t !== "string" || !/^[A-Za-z0-9]{1,24}$/.test(o.t))) return false;
+  return true;
+}
+
+/** ¿Es `valor` un texto que la app sabe leer para `clave`? Una clave fuera de la lista blanca, nunca. */
+export function preferenciaValida(clave: string, valor: unknown): valor is string {
+  if (!(CLAVES_ESCRIBIBLES as readonly string[]).includes(clave)) return false;
+  return typeof valor === "string" && valor.length <= 400 && VALOR[clave as ClaveEscribible](valor);
+}
+
+/**
+ * `POST /api/preferencias/guardar` `{prefs: {clave: texto, …}}`: una o varias claves de la lista blanca, cada una con
+ * el texto de `PrefValueCodec` («true», «2», «latestRecords,tendencias»…). Cada clave lleva su HLC c1 de la sesión, en
+ * el orden en que llegan, y va por `web_apply_pref` (web7_03) → `apply_pref`: el mismo LWW que usa el iPhone.
+ *
+ * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
+ * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
+ * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`.
+ */
+/**
+ * Lo que la ruta usa de `PeticionDeEscritura` (`rutasEscritura.ts`), escrito aquí de forma estructural: este fichero lo
+ * importa también la página (`client/app/preferencias.ts`) y no puede arrastrar los tipos del Worker.
+ */
+export interface PeticionDePreferencias<E extends string> {
+  cuerpo: unknown;
+  reloj: { siguiente(): string };
+  rpc: (fn: "web_apply_pref", args: Record<string, unknown>) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: E }>;
+}
+
+export type RespuestaDePreferencias<E extends string> =
+  | { ok: true; body: { guardadas: string[]; aplicadas: string[] } }
+  | { ok: false; error: E | "invalid"; campo?: string };
+
+export async function guardarPreferencias<E extends string>(p: PeticionDePreferencias<E>): Promise<RespuestaDePreferencias<E>> {
+  const cuerpo = p.cuerpo && typeof p.cuerpo === "object" && !Array.isArray(p.cuerpo) ? (p.cuerpo as Record<string, unknown>) : null;
+  const prefs = cuerpo?.prefs && typeof cuerpo.prefs === "object" && !Array.isArray(cuerpo.prefs) ? (cuerpo.prefs as Record<string, unknown>) : null;
+  if (!prefs) return { ok: false, error: "invalid", campo: "prefs" };
+  const pares = Object.entries(prefs);
+  if (pares.length === 0 || pares.length > CLAVES_ESCRIBIBLES.length) return { ok: false, error: "invalid", campo: "prefs" };
+  for (const [clave, valor] of pares) {
+    if (!preferenciaValida(clave, valor)) return { ok: false, error: "invalid", campo: clave };
+  }
+  const aplicadas: string[] = [];
+  for (const [clave, valor] of pares) {
+    const r = await p.rpc("web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
+    if (!r.ok) return { ok: false, error: r.error };
+    if (r.value.applied === true) aplicadas.push(clave);
+  }
+  return { ok: true, body: { guardadas: pares.map(([k]) => k), aplicadas } };
 }

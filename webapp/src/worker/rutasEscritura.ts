@@ -24,6 +24,7 @@ import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION } from "./conciliador";
 import { CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
+import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
@@ -36,7 +37,7 @@ export interface PeticionDeEscritura {
   env: Env;
   /** El reloj de esta sesión: un HLC c1 nuevo por cada `siguiente()`. */
   reloj: RelojHlc;
-  /** Llama a una de las funciones de web6_01 o web7_01 con el token de la sesión (renovado una vez si hace falta). */
+  /** Llama a una de las funciones de web6_01, web7_01 o web7_03 con el token de la sesión (renovado una vez si hace falta). */
   rpc: (fn: WebRpc, args: Record<string, unknown>) => Promise<EscrituraResult>;
   /** El lector de la nube, por si la ruta necesita leer antes de escribir. */
   lector: ToolContext;
@@ -60,6 +61,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`).
+ * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
+ * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -88,6 +91,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/favoritos/borrar", BORRAR_FAVORITO],
   ["/api/cuotas/guardar", GUARDAR_CUOTAS],
   ["/api/cuotas/cerrar", CERRAR_CUOTAS],
+  ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
 ]);
 
 export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {

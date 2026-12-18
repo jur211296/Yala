@@ -494,6 +494,16 @@ export function leerEditable<T>(tipo: "presupuesto" | "meta" | "pago", id: strin
   return getJson<T>(`/api/planificacion/editable?${new URLSearchParams({ tipo, id })}`);
 }
 
+// ─── Preferencias sincronizadas con el iPhone (paridad 7/9) ──────────────────────────────────────────────────
+
+/**
+ * Guarda una o varias preferencias de la lista blanca (`CLAVES_ESCRIBIBLES`), cada una con el texto que la app sabe leer.
+ * El iPhone las baja en su siguiente sincronización. Los errores, con `motivoDeEscritura`.
+ */
+export function guardarPreferencias(prefs: Record<string, string>): Promise<{ guardadas: string[]; aplicadas: string[] }> {
+  return postJson("/api/preferencias/guardar", { prefs });
+}
+
 /**
  * Por qué no se guardó, en una palabra que la página traduce (`tApuntar.noGuardado`):
  * - `campo:<nombre>`: un dato no vale (400 `entrada`);

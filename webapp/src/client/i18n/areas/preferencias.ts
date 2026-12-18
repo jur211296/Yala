@@ -7,6 +7,23 @@ import type { PorIdioma } from "./comun";
 import { deArea } from "./comun";
 
 const ES = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Se guarda en tu cuenta y tu iPhone lo recibe en su próxima sincronización.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Editar perfil",
+  nombre: "Nombre",
+  tarjetaPerfil: "Tu tarjeta de perfil",
+  tuAvatar: "Tu avatar",
+  queLleva: "Qué lleva tu avatar",
+  tipoSimbolo: "Símbolo",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Iniciales",
+  necesitaNombre: "Escribe tu nombre arriba para ver tus iniciales.",
+  colorAvatar: "Color del avatar",
+  delTema: "Del tema",
+  fondoTarjeta: "Fondo de la tarjeta",
+  tuColor: "Tu color",
+  perfilDeSiempre: "Volver al perfil de siempre",
   /** `panel.hero.expensesOfMonth`. */
   gastosDe: (mes: string) => `Gastos de ${mes}`,
   /** `stats.hero.captionExpensePeriod`. */
@@ -46,6 +63,23 @@ const ES = {
 type Textos = typeof ES;
 
 const EN: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Saved to your account. Your iPhone gets it the next time it syncs.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Edit Profile",
+  nombre: "Name",
+  tarjetaPerfil: "Your profile card",
+  tuAvatar: "Your avatar",
+  queLleva: "What your avatar shows",
+  tipoSimbolo: "Symbol",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Initials",
+  necesitaNombre: "Type your name above to see your initials.",
+  colorAvatar: "Avatar color",
+  delTema: "From theme",
+  fondoTarjeta: "Card background",
+  tuColor: "Your color",
+  perfilDeSiempre: "Back to the usual profile",
   gastosDe: (mes) => `${mes} expenses`,
   gastosDelPeriodo: "Expenses for the period",
   seccion: "Personalization",
@@ -72,12 +106,46 @@ const EN: Textos = {
 
 const EN_GB: Textos = {
   ...EN,
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Saved to your account. Your iPhone gets it the next time it syncs.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Edit Profile",
+  nombre: "Name",
+  tarjetaPerfil: "Your profile card",
+  tuAvatar: "Your avatar",
+  queLleva: "What your avatar shows",
+  tipoSimbolo: "Symbol",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Initials",
+  necesitaNombre: "Type your name above to see your initials.",
+  colorAvatar: "Avatar colour",
+  delTema: "From theme",
+  fondoTarjeta: "Card background",
+  tuColor: "Your colour",
+  perfilDeSiempre: "Back to the usual profile",
   seccion: "Personalisation",
   nota: "This is what you chose in the app. You change it on your iPhone, in Settings › Personalisation.",
   iconos: "Colourful Icons",
 };
 
 const PT_BR: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Fica salvo na sua conta, e o seu iPhone recebe na próxima sincronização.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Editar perfil",
+  nombre: "Nome",
+  tarjetaPerfil: "Seu cartão de perfil",
+  tuAvatar: "Seu avatar",
+  queLleva: "O que seu avatar mostra",
+  tipoSimbolo: "Símbolo",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Iniciais",
+  necesitaNombre: "Escreva seu nome acima para ver suas iniciais.",
+  colorAvatar: "Cor do avatar",
+  delTema: "Do tema",
+  fondoTarjeta: "Fundo do cartão",
+  tuColor: "Sua cor",
+  perfilDeSiempre: "Voltar ao perfil de sempre",
   gastosDe: (mes) => `Despesas de ${mes}`,
   gastosDelPeriodo: "Despesas do período",
   seccion: "Personalização",
@@ -104,11 +172,45 @@ const PT_BR: Textos = {
 
 const PT_PT: Textos = {
   ...PT_BR,
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Fica guardado na sua conta, e o seu iPhone recebe-o na próxima sincronização.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Editar perfil",
+  nombre: "Nome",
+  tarjetaPerfil: "O teu cartão de perfil",
+  tuAvatar: "O teu avatar",
+  queLleva: "O que o teu avatar mostra",
+  tipoSimbolo: "Símbolo",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Iniciais",
+  necesitaNombre: "Escreve o teu nome acima para veres as tuas iniciais.",
+  colorAvatar: "Cor do avatar",
+  delTema: "Do tema",
+  fondoTarjeta: "Fundo do cartão",
+  tuColor: "A tua cor",
+  perfilDeSiempre: "Voltar ao perfil de sempre",
   nota: "É o que escolheste na app. Muda-se no iPhone, em Definições › Personalização.",
   periodo: "Período predefinido",
 };
 
 const FR: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "C’est enregistré dans votre compte, et votre iPhone le reçoit à sa prochaine synchronisation.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Modifier le profil",
+  nombre: "Nom",
+  tarjetaPerfil: "Ta carte de profil",
+  tuAvatar: "Ton avatar",
+  queLleva: "Ce que montre ton avatar",
+  tipoSimbolo: "Symbole",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Initiales",
+  necesitaNombre: "Écris ton nom plus haut pour voir tes initiales.",
+  colorAvatar: "Couleur de l’avatar",
+  delTema: "Du thème",
+  fondoTarjeta: "Fond de la carte",
+  tuColor: "Ta couleur",
+  perfilDeSiempre: "Revenir au profil habituel",
   gastosDe: (mes) => `Dépenses de ${mes}`,
   gastosDelPeriodo: "Dépenses de la période",
   seccion: "Personnalisation",
@@ -134,6 +236,23 @@ const FR: Textos = {
 };
 
 const DE: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Wird in deinem Konto gespeichert. Dein iPhone erhält es bei der nächsten Synchronisierung.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Profil bearbeiten",
+  nombre: "Name",
+  tarjetaPerfil: "Deine Profilkarte",
+  tuAvatar: "Dein Avatar",
+  queLleva: "Was dein Avatar zeigt",
+  tipoSimbolo: "Symbol",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Initialen",
+  necesitaNombre: "Gib oben deinen Namen ein, um deine Initialen zu sehen.",
+  colorAvatar: "Avatarfarbe",
+  delTema: "Vom Design",
+  fondoTarjeta: "Kartenhintergrund",
+  tuColor: "Deine Farbe",
+  perfilDeSiempre: "Zurück zum gewohnten Profil",
   gastosDe: (mes) => `Ausgaben ${mes}`,
   gastosDelPeriodo: "Ausgaben im Zeitraum",
   seccion: "Personalisierung",
@@ -159,6 +278,23 @@ const DE: Textos = {
 };
 
 const IT: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Viene salvato nel tuo account e il tuo iPhone lo riceve alla prossima sincronizzazione.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Modifica profilo",
+  nombre: "Nome",
+  tarjetaPerfil: "La tua scheda profilo",
+  tuAvatar: "Il tuo avatar",
+  queLleva: "Cosa mostra il tuo avatar",
+  tipoSimbolo: "Simbolo",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Iniziali",
+  necesitaNombre: "Scrivi il tuo nome qui sopra per vedere le iniziali.",
+  colorAvatar: "Colore dell’avatar",
+  delTema: "Dal tema",
+  fondoTarjeta: "Sfondo della scheda",
+  tuColor: "Il tuo colore",
+  perfilDeSiempre: "Torna al profilo di sempre",
   gastosDe: (mes) => `Spese di ${mes}`,
   gastosDelPeriodo: "Spese del periodo",
   seccion: "Personalizzazione",
@@ -184,6 +320,23 @@ const IT: Textos = {
 };
 
 const NL: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Wordt in je account bewaard; je iPhone krijgt het bij de volgende synchronisatie.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Profiel bewerken",
+  nombre: "Naam",
+  tarjetaPerfil: "Je profielkaart",
+  tuAvatar: "Je avatar",
+  queLleva: "Wat je avatar toont",
+  tipoSimbolo: "Symbool",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Initialen",
+  necesitaNombre: "Typ hierboven je naam om je initialen te zien.",
+  colorAvatar: "Avatarkleur",
+  delTema: "Van het thema",
+  fondoTarjeta: "Achtergrond van de kaart",
+  tuColor: "Jouw kleur",
+  perfilDeSiempre: "Terug naar het gewone profiel",
   gastosDe: (mes) => `Uitgaven ${mes}`,
   gastosDelPeriodo: "Uitgaven in de periode",
   seccion: "Personalisatie",
@@ -209,6 +362,23 @@ const NL: Textos = {
 };
 
 const PL: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "Zapisuje się na Twoim koncie, a iPhone dostanie to przy następnej synchronizacji.",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "Edytuj profil",
+  nombre: "Nazwa",
+  tarjetaPerfil: "Twoja karta profilu",
+  tuAvatar: "Twój awatar",
+  queLleva: "Co pokazuje twój awatar",
+  tipoSimbolo: "Symbol",
+  tipoEmoji: "Emoji",
+  tipoIniciales: "Inicjały",
+  necesitaNombre: "Wpisz imię powyżej, aby zobaczyć inicjały.",
+  colorAvatar: "Kolor awatara",
+  delTema: "Z motywu",
+  fondoTarjeta: "Tło karty",
+  tuColor: "Twój kolor",
+  perfilDeSiempre: "Wróć do zwykłego profilu",
   gastosDe: (mes) => `Wydatki: ${mes}`,
   gastosDelPeriodo: "Wydatki w okresie",
   seccion: "Personalizacja",
@@ -234,6 +404,23 @@ const PL: Textos = {
 };
 
 const JA: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "アカウントに保存され、iPhone には次回の同期で反映されます。",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "プロフィールを編集",
+  nombre: "名前",
+  tarjetaPerfil: "プロフィールカード",
+  tuAvatar: "アバター",
+  queLleva: "アバターに表示するもの",
+  tipoSimbolo: "シンボル",
+  tipoEmoji: "絵文字",
+  tipoIniciales: "イニシャル",
+  necesitaNombre: "上で名前を入力するとイニシャルが表示されます。",
+  colorAvatar: "アバターの色",
+  delTema: "テーマの色",
+  fondoTarjeta: "カードの背景",
+  tuColor: "あなたの色",
+  perfilDeSiempre: "いつものプロフィールに戻す",
   gastosDe: (mes) => `${mes}の支出`,
   gastosDelPeriodo: "期間の支出",
   seccion: "パーソナライズ",
@@ -259,6 +446,23 @@ const JA: Textos = {
 };
 
 const ZH: Textos = {
+  /** Solo en la web (paridad 7/9): lo que se cambia aquí viaja al iPhone. */
+  notaSincronizada: "已保存到你的账户，iPhone 会在下次同步时收到。",
+  /** `profile.edit`, `common.name`, `cardDesign.template.account` y la tabla `PerfilPersonalizacion` de la app. */
+  editarPerfil: "编辑个人资料",
+  nombre: "名称",
+  tarjetaPerfil: "你的资料卡",
+  tuAvatar: "你的头像",
+  queLleva: "头像显示的内容",
+  tipoSimbolo: "符号",
+  tipoEmoji: "表情",
+  tipoIniciales: "首字母",
+  necesitaNombre: "在上方输入名字即可看到首字母。",
+  colorAvatar: "头像颜色",
+  delTema: "跟随主题",
+  fondoTarjeta: "卡片背景",
+  tuColor: "你的颜色",
+  perfilDeSiempre: "恢复默认资料",
   gastosDe: (mes) => `${mes}支出`,
   gastosDelPeriodo: "期间支出",
   seccion: "个性化",

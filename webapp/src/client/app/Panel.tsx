@@ -17,8 +17,8 @@
  * las otras van en su orden (en escritorio, «Últimos registros» a la izquierda y lo demás a la derecha, en ese orden). Y en
  * «Solo gastos» abre con lo gastado del mes, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista.
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronRight, CircleHelp, CircleSlash2 } from "lucide-react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronRight, CircleHelp, CircleSlash2, SlidersHorizontal, X } from "lucide-react";
 import { texts } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
 import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
@@ -31,7 +31,25 @@ import { TarjetaSalud } from "./SaludFinanciera";
 import { TarjetaCambiaria, TarjetaTipoCambio } from "./Divisas";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
-import { mesEnFrase, periodoInicial, prefs, seccionesDelPanel, type SeccionWeb } from "./preferencias";
+import {
+  edicionDelPanel,
+  guardarYRecargar,
+  mesEnFrase,
+  mover,
+  periodoInicial,
+  prefs,
+  seccionesDelPanel,
+  textosDelPanel,
+  usePreferencias,
+  type EdicionPanel,
+  type SeccionMovible,
+  type SeccionWeb,
+  type Visible,
+  type WidgetPlanificacion,
+} from "./preferencias";
+import { Hoja } from "./Hoja";
+import { textoDeFallo } from "./formulario";
+import { tAjustes } from "../i18n/areas/ajustes";
 import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { tPanel } from "../i18n/areas/panel";
 import { SECCIONES_ORDENABLES } from "../../worker/lecturas/preferencias";
@@ -177,6 +195,8 @@ export function Panel({
   accion?: ReactNode;
 }) {
   const paso = usePaso();
+  // Paridad 7/9: al guardar «Configurar Panel» las preferencias cambian y el Panel se vuelve a pintar con ellas.
+  usePreferencias();
   const estado = leerEstadoPanel(paso.texto, periodoInicial());
   const sinDatos = !!data && data.ultimos.movimientos.length === 0;
   const opciones = useOpcional<OpcionesRegistros>(data && !sinDatos ? "/api/registros/filtros" : null);
@@ -353,6 +373,163 @@ export function Panel({
           </div>
         );
       })()}
+      {/* Paridad 7/9: «Configurar Panel», como al final del Panel de la app. Se guarda en la cuenta y llega al iPhone. */}
+      <div className="panel-config" style={{ display: "flex", justifyContent: "center", marginTop: 8 }}>
+        <button className="btn-s" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "configurar-panel" })} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <SlidersHorizontal size={16} aria-hidden={true} focusable={false} />
+          {tPanel.configurar}
+        </button>
+      </div>
+      {capaDe(paso, "configurar-panel") ? <HojaConfigurarPanel onCerrar={() => nav().cerrar()} /> : null}
     </div>
+  );
+}
+
+const ed = tAjustes.edicion;
+const IC = { "aria-hidden": true, focusable: false } as const;
+
+/** Una fila de «Configurar Panel»: nombre y descripción, el interruptor y, si se mueve, subir y bajar. */
+function FilaConfig({ nombre, desc, visible, onVisible, i, total, onMover }: {
+  nombre: string;
+  desc?: string;
+  visible: boolean;
+  onVisible: (v: boolean) => void;
+  i?: number;
+  total?: number;
+  onMover?: (paso: -1 | 1) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="aj-fila" style={{ alignItems: "center", gap: 10 }}>
+      <label htmlFor={id} className="aj-t" style={{ flex: 1, minWidth: 0 }}>
+        <b>{nombre}</b>
+        {desc ? <span>{desc}</span> : null}
+      </label>
+      {onMover && i !== undefined && total !== undefined ? (
+        <span style={{ display: "inline-flex", gap: 4 }}>
+          <button className="ib cat-ed" type="button" disabled={i === 0} onClick={() => onMover(-1)} aria-label={`${ed.subir}: ${nombre}`}>
+            <ArrowUp {...IC} />
+          </button>
+          <button className="ib cat-ed" type="button" disabled={i === total - 1} onClick={() => onMover(1)} aria-label={`${ed.bajar}: ${nombre}`}>
+            <ArrowDown {...IC} />
+          </button>
+        </span>
+      ) : null}
+      <input id={id} className="sw" type="checkbox" role="switch" checked={visible} onChange={(e) => onVisible(e.target.checked)} />
+    </div>
+  );
+}
+
+const NOMBRE_SECCION: Record<SeccionMovible, () => string> = {
+  tendencias: () => tPanel.tendencias,
+  distribucion: () => tPanel.distribucion,
+  planificacion: () => t.app.planificacion,
+  latestRecords: () => t.app.ultimos,
+};
+const NOMBRE_WIDGET: Record<WidgetPlanificacion, () => string> = {
+  scheduledPayments: () => tPanel.pagos,
+  budgets: () => tPanel.presupuestos,
+};
+
+/**
+ * «Configurar Panel» de la app (`PanelSectionsConfigView`), en la web: qué secciones se ven y en qué orden, y las dos
+ * tarjetas de Planificación. «Tus finanzas» y la nota de salud van siempre arriba: solo se ocultan. Guarda las cuatro
+ * preferencias del Panel en la cuenta (`/api/preferencias/guardar`) y el iPhone las baja en su siguiente sincronización.
+ */
+function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
+  const p = usePreferencias();
+  const uid = useId();
+  const [e, setE] = useState<EdicionPanel>(() => edicionDelPanel(p));
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cambiar = <K extends keyof EdicionPanel>(k: K, v: EdicionPanel[K]) => setE((x) => ({ ...x, [k]: v }));
+  const fila = <T extends string>(lista: Visible<T>[], i: number, visible: boolean) => lista.map((x, j) => (j === i ? { ...x, visible } : x));
+
+  const guardar = async () => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await guardarYRecargar(textosDelPanel(e, p));
+      onCerrar();
+    } catch (err) {
+      setError(textoDeFallo(err, {}));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const restablecer = () => {
+    const fabrica = edicionDelPanel({ ...p, panel: null });
+    const visible = new Map<string, boolean>([...e.secciones, ...e.planificacion].map((x) => [x.id, x.visible]));
+    setE({
+      ...e,
+      secciones: fabrica.secciones.map((x) => ({ ...x, visible: visible.get(x.id) ?? true })),
+      planificacion: fabrica.planificacion.map((x) => ({ ...x, visible: visible.get(x.id) ?? true })),
+    });
+  };
+
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void guardar()}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{tPanel.configurar}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X {...IC} />
+        </button>
+      </div>
+      <div className="fm-form">
+        <div className="aj-grupo">
+          <FilaConfig nombre={t.app.tusFinanzas} desc={tPanel.desc.accounts} visible={e.cuentas} onVisible={(v) => cambiar("cuentas", v)} />
+          <FilaConfig nombre={tPanel.salud} desc={tPanel.desc.health} visible={e.salud} onVisible={(v) => cambiar("salud", v)} />
+        </div>
+        <div className="aj-grupo">
+          {e.secciones.map((x, i) => (
+            <FilaConfig
+              key={x.id}
+              nombre={NOMBRE_SECCION[x.id]()}
+              desc={tPanel.desc[x.id]}
+              visible={x.visible}
+              onVisible={(v) => cambiar("secciones", fila(e.secciones, i, v))}
+              i={i}
+              total={e.secciones.length}
+              onMover={(paso) => cambiar("secciones", mover(e.secciones, i, paso))}
+            />
+          ))}
+        </div>
+        <h3 className="aj-h">{t.app.planificacion}</h3>
+        <div className="aj-grupo">
+          {e.planificacion.map((x, i) => (
+            <FilaConfig
+              key={x.id}
+              nombre={NOMBRE_WIDGET[x.id]()}
+              visible={x.visible}
+              onVisible={(v) => cambiar("planificacion", fila(e.planificacion, i, v))}
+              i={i}
+              total={e.planificacion.length}
+              onMover={(paso) => cambiar("planificacion", mover(e.planificacion, i, paso))}
+            />
+          ))}
+        </div>
+        <p className="aj-pie">
+          {tPanel.configurarPie} {tp.notaSincronizada}
+        </p>
+        {error ? (
+          <p className="fm-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="fm-acciones">
+          <span className="fm-izq">
+            <button className="btn-s" type="button" onClick={restablecer}>
+              {tPanel.restablecerOrden}
+            </button>
+          </span>
+          <button className="btn-s" type="button" onClick={onCerrar}>
+            {ed.cancelar}
+          </button>
+          <button className="btn-p" type="submit" disabled={ocupado} aria-busy={ocupado}>
+            {ocupado ? ed.guardando : ed.guardar}
+          </button>
+        </div>
+      </div>
+    </Hoja>
   );
 }
