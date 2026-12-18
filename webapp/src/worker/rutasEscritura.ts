@@ -17,6 +17,7 @@
 import type { ToolContext } from "../../../shared-core/src/toolCore";
 import type { Env } from "./env";
 import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
+import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
 export interface PeticionDeEscritura {
@@ -43,10 +44,14 @@ export interface RutaDeEscritura {
 export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
 
 /**
- * Las rutas, por dirección exacta. Vacío en la parte 1: aquí entran las de registros, Bandeja, cuentas, categorías,
- * presupuestos, metas y pagos programados.
+ * Las rutas, por dirección exacta: aquí entran las de registros, Bandeja, cuentas, categorías, presupuestos, metas y
+ * pagos programados. Parte 2: crear, editar y borrar registros (`escrituraMovimientos.ts`).
  */
-export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([]);
+export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
+  ["/api/movimientos/crear", CREAR_MOVIMIENTO],
+  ["/api/movimientos/editar", EDITAR_MOVIMIENTO],
+  ["/api/movimientos/borrar", BORRAR_MOVIMIENTO],
+]);
 
 export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {
   return rutas.get(path);
