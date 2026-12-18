@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "F-FIL-01"
+  ],
+  "coverage": "unit:YalaTests/RevisionIAHallazgos/RevisionIAAllRecordsSelectedTests — 2026-12-18 (YAL-607, hallazgo de la revisión con IA): «Seleccionar todo / Deseleccionar todo» de Registros mira que cada registro del período filtrado esté elegido, no cuántos hay; una selección hecha con otro filtro con el mismo número de ids ya no cuenta como «todo».",
+  "lastVerified": "2026-12-18",
+  "codeGlobs": [
+    "Yala/App/ViewModels/RecordsViewModel.swift"
+  ]
+}
