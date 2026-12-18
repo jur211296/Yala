@@ -6,8 +6,8 @@
  *    quiénes: en un grupo, sus miembros; desde Personas, «Yo» y los nombres que se escriban (tengan Yala o no).
  * 2. **Revisar**: cada línea con quién la consumió (sin nadie, «entre todos») y los extras (propina, servicio, impuestos,
  *    descuentos) con cómo entran. Las cifras las calcula `repartoDeBoleta` (`worker/groupsWrite.ts`) en céntimos.
- * 3. **Reparto**: cuánto le toca a cada quien y quién pagó. En un grupo se guarda como gasto con cuotas exactas
- *    (`/api/grupos/gasto-exacto`); desde Personas, tu parte va a la Bandeja (`/api/borradores`), como en la app, y lo
+ * 3. **Reparto**: cuánto le toca a cada quien y quién pagó. En un grupo se guarda como UN gasto con cuotas exactas,
+ *    igual que en el iPhone (`/api/grupos/gasto-exacto`, YAL-597); desde Personas, tu parte va a la Bandeja (`/api/borradores`), como en la app, y lo
  *    de los demás no entra en tus registros.
  *
  * La IA solo lee líneas y NOMBRES; quién es quién lo decide la página (`personasDeLinea`), como `ReceiptPeopleMatcher`: la
@@ -18,12 +18,10 @@ import "./dividir-boleta.css";
 import { Camera, Mic, PencilLine, Plus, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
-import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import {
   centimos,
   consumoDeBoleta,
   esExtra,
-  gruposDeCuotas,
   lineasDeBoleta,
   plegarNombre as plegar,
   recargo,
@@ -288,12 +286,6 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const parteDe = (clave: string) => (reparto ?? []).find((x) => x.persona === clave)?.centimos ?? 0;
   const miParte = yo ? parteDe(yo.clave) : 0;
   const deudores = personas.filter((p) => !p.esTu && parteDe(p.clave) > 0);
-  const gastos = reparto
-    ? gruposDeCuotas(
-        reparto.map((x) => ({ member: x.persona, cents: x.centimos })),
-        equalSplit,
-      ).length
-    : 0;
 
   const guardarEnGrupo = async () => {
     if (!grupo || !reparto || ocupado) return;
@@ -675,7 +667,6 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                 <span>{t.app.fecha}</span>
                 <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
               </label>
-              {gastos > 1 ? <p className="note-y">{tb.variosGastos(gastos)}</p> : null}
             </>
           ) : (
             <>

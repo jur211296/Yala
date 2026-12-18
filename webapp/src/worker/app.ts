@@ -86,7 +86,7 @@ import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, t
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
 import {
-  gastosDeCuotas,
+  escribirGastoExacto,
   parseExactExpense,
   parseExpense,
   parseExpenseEdit,
@@ -658,20 +658,11 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
     if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
     call = (token) => writer.addExpense(token, parsed.value);
   } else if (op === "exacto") {
-    // Cuotas exactas con la entrada de reparto igual: varios gastos, en orden y sin perder un céntimo (`gastosDeCuotas`).
-    // Se para en el primero que falle; un reenvío con el mismo id es «ya estaba» en los que entraron.
+    // UN gasto con reparto exacto, como en el iPhone (YAL-597). Si el gateway aún no lo acepta, varios de reparto igual
+    // sin perder un céntimo (`escribirGastoExacto`), para que el orden de despliegue no rompa nada.
     const parsed = parseExactExpense(body);
     if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
-    const gastos = await gastosDeCuotas(parsed.value, equalSplit);
-    call = async (token) => {
-      let nuevo = false;
-      for (const g of gastos) {
-        const r = await writer.addExpense(token, g);
-        if (!r.ok) return r;
-        if (r.status === "applied") nuevo = true;
-      }
-      return { ok: true, status: nuevo ? "applied" : "already" };
-    };
+    call = (token) => escribirGastoExacto((t, i) => writer.addExpense(t, i), token, parsed.value, equalSplit);
   } else if (op === "pago") {
     const parsed = parseSettlement(body);
     if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
