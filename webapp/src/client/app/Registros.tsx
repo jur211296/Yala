@@ -23,7 +23,7 @@
  * buscado y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CreditCard, Download, List, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
+import { CalendarDays, CreditCard, Download, List, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import {
   anotarReciente,
@@ -52,6 +52,8 @@ import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia, mesesDe, resumenDelDia, tituloDe } from "./registro";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { Hoja } from "./Hoja";
+import { HojaImportar } from "./Importar";
+import { tImportar as ti } from "../i18n/areas/importar";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tNavegacion } from "../i18n/areas/navegacion";
@@ -255,6 +257,7 @@ export function Registros({
   const [dia, setDia] = useState<string | null>(null);
   const [mesCal, setMesCal] = useState<string | null>(null);
   const hojaExportar = capaDe(usePaso(), "exportar");
+  const hojaImportar = capaDe(usePaso(), "importar");
 
   const cargarOpciones = () => {
     setOpcionesFallo(false);
@@ -618,6 +621,10 @@ export function Registros({
             <CalendarDays aria-hidden={true} focusable={false} />
           </button>
         </div>
+        <button className="cap-btn imp" type="button" onClick={() => nav().abrir({ tipo: "importar" })}>
+          <Upload aria-hidden={true} focusable={false} />
+          {ti.boton}
+        </button>
         <button className="cap-btn exp" type="button" onClick={() => nav().abrir({ tipo: "exportar" })} disabled={exportando !== null} aria-live="polite">
           <Download aria-hidden={true} focusable={false} />
           {exportando === null ? td.exportar : t.csv.exportando(exportando)}
@@ -639,6 +646,18 @@ export function Registros({
       )}
 
       {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe(hallado)} /> : null}
+      {hojaImportar ? (
+        <HojaImportar
+          cuentas={cuentas}
+          onClose={() => nav().cerrar()}
+          onHecho={() => {
+            nav().cerrarSuya(hojaImportar);
+            // Lo importado ya está en la nube: la lista, el resumen y los saldos se vuelven a pedir.
+            if (onCambio) onCambio();
+            else setIntento((n) => n + 1);
+          }}
+        />
+      ) : null}
       {hojaExportar ? <HojaExportar ocupado={exportando} onExportar={(f, c) => void exportar(f, c)} onClose={() => nav().cerrar()} /> : null}
       {hojaFiltros ? (
         <HojaFiltros

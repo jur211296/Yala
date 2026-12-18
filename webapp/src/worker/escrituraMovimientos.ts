@@ -35,7 +35,7 @@ import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from 
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
+export const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
 /** Controles y marcas de dirección: no entran en una nota (lo mismo que en los borradores de la web). */
 const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 export const NOTA_MAX = 120;
@@ -252,13 +252,13 @@ async function leerRegistro(ctx: ToolContext, id: string): Promise<TxExistente |
 
 // ─── El dinero y la fecha ───────────────────────────────────────────────────────────────────────────────────
 
-interface Contexto {
+export interface Contexto {
   tz: string;
   preferida: string;
   hoy: Day;
 }
 
-async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | null)[]): Promise<Contexto> {
+export async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | null)[]): Promise<Contexto> {
   const prefs = loadPrefs(ctx);
   const { tz } = await zoneOf(ctx, {}, prefs);
   const preferida = resolvePreferredCurrency(await prefs, candidatas).code;
@@ -266,17 +266,17 @@ async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | n
 }
 
 /** Como la app: hasta mañana en tu zona, y nada de hace más de 10 años. */
-function fechaPermitida(fecha: string, c: Contexto): boolean {
+export function fechaPermitida(fecha: string, c: Contexto): boolean {
   return fecha <= addDays(c.hoy, 1) && fecha >= addDays(c.hoy, -3650);
 }
 
 /** El instante que se guarda: hoy, ahora; otro día, a mediodía de tu zona. */
-function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
+export function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
   if (fecha === c.hoy) return new Date(nowMs).toISOString();
   return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
 }
 
-const claveDe = (instante: string) => utcDateKey(instante) ?? instante.slice(0, 10);
+export const claveDe = (instante: string) => utcDateKey(instante) ?? instante.slice(0, 10);
 
 /** El grupo `money` entero, con la tasa del día UTC del instante. */
 export function grupoMoney(amount: number, divisa: string, preferida: string, instante: string, book: RateBook): Record<string, unknown> {

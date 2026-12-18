@@ -1142,3 +1142,31 @@ export function datosDeSugerencia(s: SugerenciaDePresupuesto): { id: string | nu
   if (!s.subcategoria) return null;
   return { id: null, datos: { nombre: s.nombre, limite: s.monto, divisa: s.divisa, periodo: "monthly", subcategorias: [s.subcategoria] } };
 }
+
+// ─── Importar un archivo CSV o Excel (paridad web 1/9) ────────────────────────────────────────────────────────
+
+/** Lo que devuelve `/api/importar/previsualizar`: la columna de cada dato y, con rango, las huellas de lo que ya hay. */
+export interface Previsualizacion {
+  sugerencia: import("./importarArchivo").Mapeo;
+  huellas?: string[];
+  truncado?: boolean;
+}
+
+/** Sugiere columnas con las cabeceras y la muestra; con `desde` y `hasta`, trae también las huellas de ese rango. */
+export function previsualizarImportacion(datos: { cabeceras: string[]; muestra: string[][]; desde?: string; hasta?: string }): Promise<Previsualizacion> {
+  return postJson("/api/importar/previsualizar", datos);
+}
+
+export interface ResultadoDeLote {
+  resultados: { id: string; estado: "creado" | "ya_estaba" | "error"; campo?: string }[];
+  creados: number;
+  ya_estaban: number;
+  errores: number;
+  /** El lote se cortó a la mitad por algo de la cuenta o de la nube (`cuenta_en_reversa`, `limite`…). */
+  detenido?: string;
+}
+
+/** Guarda un lote de `armarLotes`. Reintentarlo no duplica: lo ya guardado sale como `ya_estaba`. */
+export function confirmarLoteDeImportacion(lote: import("./importarArchivo").Lote): Promise<ResultadoDeLote> {
+  return postJson("/api/importar/confirmar", lote);
+}
