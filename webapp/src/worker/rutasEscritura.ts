@@ -27,6 +27,7 @@ import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escritura
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
+import { ACTIVAR_ALTA, COMPLETAR_ALTA } from "./onboarding";
 import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
@@ -39,7 +40,7 @@ export interface PeticionDeEscritura {
   env: Env;
   /** El reloj de esta sesión: un HLC c1 nuevo por cada `siguiente()`. */
   reloj: RelojHlc;
-  /** Llama a una de las funciones de web6_01, web7_01, web7_03 o web7_04 con el token de la sesión (renovado una vez si hace falta). */
+  /** Llama a una de las funciones de web6_01, web7_01, web7_03, web7_04 o web7_05 con el token de la sesión (renovado una vez si hace falta). */
   rpc: (fn: WebRpc, args: Record<string, unknown>) => Promise<EscrituraResult>;
   /** El lector de la nube, por si la ruta necesita leer antes de escribir. */
   lector: ToolContext;
@@ -48,6 +49,11 @@ export interface PeticionDeEscritura {
    * `GATEWAY_WEB_MAIL`, `undefined`: las rutas del correo lo dicen y las reglas de captura siguen.
    */
   correo?: ClienteCorreo;
+  /**
+   * Solo en las rutas del alta (`RUTAS_DE_ALTA`, paridad 9/9): con qué entró la persona y el dispositivo con el que la
+   * web activa la cuenta (`web:<id de la sesión>`).
+   */
+  alta?: { proveedor: string; dispositivo: string };
 }
 
 export type RespuestaDeEscritura = { ok: true; status?: number; body: unknown } | { ok: false; error: EscrituraError; campo?: string };
@@ -108,6 +114,15 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/alertas/listar", LISTAR_ALERTAS],
   ["/api/alertas/guardar", GUARDAR_ALERTA],
   ["/api/alertas/borrar", BORRAR_ALERTA],
+]);
+
+/**
+ * Paridad 9/9: el alta desde la web (`onboarding.ts`). No van en `RUTAS_DE_ESCRITURA` porque piden lo contrario que las
+ * demás: una sesión CON la marca de alta, que aún no ve nada personal. `app.ts` las corre con la misma maquinaria.
+ */
+export const RUTAS_DE_ALTA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
+  ["/api/onboarding/activar", ACTIVAR_ALTA],
+  ["/api/onboarding/completar", COMPLETAR_ALTA],
 ]);
 
 export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {

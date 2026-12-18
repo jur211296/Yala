@@ -56,8 +56,11 @@ export const WEB_RPCS_PREFERENCIAS = ["web_apply_pref"] as const;
 /** Las tres de web7_04 (alertas y recordatorios, paridad 8/9): listar, crear o editar, y borrar los propios. */
 export const WEB_RPCS_ALERTAS = ["web_list_notification_items", "web_upsert_notification_item", "web_delete_notification_item"] as const;
 
+/** Las tres de web7_05 (el alta desde la web, paridad 9/9): activar la cuenta, su estado y la semilla. */
+export const WEB_RPCS_ALTA = ["web_activate_cloud_account", "web_onboarding_state", "web_onboarding_seed"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

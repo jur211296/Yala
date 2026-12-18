@@ -40,6 +40,9 @@ interface StoredSession {
   /** Cuenta «solo Grupos» (lote 3, decisión D3): la web le enseña Grupos y Configurar. No es un secreto ni un permiso:
    *  su token es el mismo de solo lectura, y una cuenta así no tiene datos personales que leer. */
   soloGrupos?: true;
+  /** Alta pendiente (paridad 9/9): la cuenta aún no termina de crearse desde la web. Guarda el proveedor del login
+   *  (`apple`, `google` o `email`) para activarla. Hasta terminar, solo ve el alta; nada personal. */
+  alta?: string;
   iv: string;
   ct: string;
 }
@@ -50,6 +53,8 @@ export interface Session extends SessionSecrets {
   shared: boolean;
   pid: string | null;
   soloGrupos: boolean;
+  /** El proveedor del login si el alta está pendiente; `null` si no. */
+  alta: string | null;
 }
 
 // ─── bytes ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -150,9 +155,16 @@ export async function createSession(
   nowSec: number,
   pid?: string,
   soloGrupos = false,
+  alta: string | null = null,
 ): Promise<string> {
   const token = randomToken();
-  await write(kv, token, { createdAt: nowSec, lastSeen: nowSec, shared, ...(pid ? { pid } : {}), ...(soloGrupos ? { soloGrupos: true as const } : {}) }, secrets, nowSec);
+  await write(
+    kv,
+    token,
+    { createdAt: nowSec, lastSeen: nowSec, shared, ...(pid ? { pid } : {}), ...(soloGrupos ? { soloGrupos: true as const } : {}), ...(alta ? { alta } : {}) },
+    secrets,
+    nowSec,
+  );
   return token;
 }
 
@@ -186,7 +198,7 @@ export async function loadSession(kv: KVNamespace, token: string | null, nowSec:
     await kv.delete(key);
     return null;
   }
-  return { ...secrets, createdAt: stored.createdAt, lastSeen: stored.lastSeen, shared: stored.shared, pid: typeof stored.pid === "string" ? stored.pid : null, soloGrupos: stored.soloGrupos === true };
+  return { ...secrets, createdAt: stored.createdAt, lastSeen: stored.lastSeen, shared: stored.shared, pid: typeof stored.pid === "string" ? stored.pid : null, soloGrupos: stored.soloGrupos === true, alta: typeof stored.alta === "string" ? stored.alta : null };
 }
 
 /**
@@ -195,12 +207,12 @@ export async function loadSession(kv: KVNamespace, token: string | null, nowSec:
  */
 export async function saveSession(kv: KVNamespace, token: string, session: Session, nowSec: number, tokensChanged: boolean): Promise<boolean> {
   if (!tokensChanged && nowSec - session.lastSeen < TOUCH_EVERY_SECONDS) return false;
-  const { createdAt, shared, pid, soloGrupos, sub, sid, access, accessExp, refresh } = session;
+  const { createdAt, shared, pid, soloGrupos, alta, sub, sid, access, accessExp, refresh } = session;
   try {
     await write(
       kv,
       token,
-      { createdAt, lastSeen: nowSec, shared, ...(pid ? { pid } : {}), ...(soloGrupos ? { soloGrupos: true as const } : {}) },
+      { createdAt, lastSeen: nowSec, shared, ...(pid ? { pid } : {}), ...(soloGrupos ? { soloGrupos: true as const } : {}), ...(alta ? { alta } : {}) },
       { sub, sid, access, accessExp, refresh },
       nowSec,
     );
@@ -237,6 +249,8 @@ export const LOGIN_TTL_SECONDS = 600;
 export interface PendingLogin {
   verifier: string;
   shared: boolean;
+  /** Con qué se entra (`apple` o `google`): una cuenta nueva se activa con él (paridad 9/9). */
+  provider?: string;
 }
 
 export function loginCookie(nonce: string, maxAge: number): string {
@@ -261,7 +275,7 @@ export async function takePendingLogin(kv: KVNamespace, nonce: string | null): P
   try {
     const p = JSON.parse(raw) as Partial<PendingLogin>;
     if (typeof p.verifier !== "string" || typeof p.shared !== "boolean") return null;
-    return { verifier: p.verifier, shared: p.shared };
+    return { verifier: p.verifier, shared: p.shared, ...(p.provider === "apple" || p.provider === "google" ? { provider: p.provider } : {}) };
   } catch {
     return null;
   }

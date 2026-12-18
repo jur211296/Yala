@@ -2,7 +2,9 @@
  * El Worker «yala-web»: sirve la página y hace de servidor de la web. Rutas:
  *
  *   GET  /api/config            clave pública de Turnstile y entorno (sin sesión)
- *   GET  /api/me                con sesión: el nombre de la cuenta y si es «solo Grupos». Sin ella, 401
+ *   GET  /api/me                con sesión: el nombre de la cuenta, si es «solo Grupos» y si tiene el alta pendiente. Sin ella, 401
+ *   POST /api/onboarding/activar    el alta desde la web (paridad 9/9): activa la cuenta en la nube (`onboarding.ts`)
+ *   POST /api/onboarding/completar  la termina: semilla, cuentas con su saldo inicial y divisa principal
  *   (las lecturas sin Grupos —de /api/panel a /api/pagos— están en `rutas.ts`)
  *   GET  /api/panel             saldos, entradas y salidas del mes y últimos registros (núcleo compartido)
  *   GET  /api/registros         movimientos de 50 en 50, con filtros (`buscar_movimientos`)
@@ -76,7 +78,8 @@ import {
 } from "./pairing";
 import { InvalidInputError, toolContext } from "./data";
 import { rutaDeLectura } from "./rutas";
-import { rutaDeEscritura, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
+import { rutaDeEscritura, RUTAS_DE_ALTA, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type PeticionDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
+import { estadoDelAlta } from "./onboarding";
 import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
 import { clienteCorreo } from "./correoBanco";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
@@ -250,7 +253,13 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
       if (path === "/api/config") return json({ turnstileSiteKey: env.TURNSTILE_SITE_KEY, entorno: env.ENVIRONMENT });
       if (path === "/api/me")
         return withLive(request, ctx, async (live) =>
-          json({ nombre: live.account.nombre, correo: live.account.correo, equipoCompartido: live.session.shared, soloGrupos: live.session.soloGrupos }),
+          json({
+            nombre: live.account.nombre,
+            correo: live.account.correo,
+            equipoCompartido: live.session.shared,
+            soloGrupos: live.session.soloGrupos,
+            ...(live.session.alta ? { alta: true } : {}),
+          }),
         );
       if (path === "/api/grupos") return withLive(request, ctx, (live) => listGroups(ctx, live));
       if (path === "/api/grupos/detalle") return withLive(request, ctx, (live) => oneGroup(ctx, live, url.searchParams.get("id")));
@@ -276,6 +285,9 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     const gestion = GESTION_DE_GRUPOS[path];
     if (gestion) return withLive(request, ctx, (live) => groupManage(request, ctx, live, gestion));
     if (path === "/api/sesiones/cerrar") return withLive(request, ctx, (live) => closeOne(request, ctx, live.session.sub, live.session.access, live.session.pid));
+    // El alta desde la web (paridad 9/9): solo con la marca de alta en la sesión.
+    const alta = rutaDeEscritura(path, RUTAS_DE_ALTA);
+    if (alta) return withLive(request, ctx, (live) => altaWrite(request, ctx, live, alta, path));
     if (path === "/api/sesiones/cerrar-otras") return withLive(request, ctx, (live) => closeAll(ctx, live.session.sub, live.session.access, live.session.pid));
     // Escritura directa en la nube personal (`rutasEscritura.ts`): solo con la nube completa.
     const escritura = rutaDeEscritura(path, ctx.escritura);
@@ -330,7 +342,7 @@ async function start(request: Request, ctx: Ctx): Promise<Response> {
     return aviso("verificacion");
   }
   const verifier = randomToken();
-  const nonce = await savePendingLogin(env.WEB_KV, { verifier, shared });
+  const nonce = await savePendingLogin(env.WEB_KV, { verifier, shared, provider });
   const location = socialAuthorizeUrl(env, provider, loginReturnUrl(env), await s256(verifier));
   return goTo(location, [loginCookie(nonce, LOGIN_TTL_SECONDS)]);
 }
@@ -345,7 +357,7 @@ async function callback(request: Request, url: URL, ctx: Ctx): Promise<Response>
   if (!code || code.length > 512) return aviso("error", [clear]);
   const normal = await pkceLogin(env, fetcher, code, pending.verifier);
   if (!normal) return aviso("caducada", [clear]);
-  return finishLogin(ctx, request, normal, pending.shared, [clear]);
+  return finishLogin(ctx, request, normal, pending.shared, [clear], pending.provider ?? null);
 }
 
 async function passwordEntry(request: Request, ctx: Ctx): Promise<Response> {
@@ -355,20 +367,32 @@ async function passwordEntry(request: Request, ctx: Ctx): Promise<Response> {
   if (typeof email !== "string" || typeof password !== "string" || email.length > 200 || password.length > 200) return aviso("error");
   const normal = await passwordLogin(ctx.env, ctx.fetcher, email, password);
   if (!normal) return aviso("error");
-  return finishLogin(ctx, request, normal, form?.get("compartido") === "1");
+  return finishLogin(ctx, request, normal, form?.get("compartido") === "1", [], "email");
 }
 
 /**
  * Con la sesión NORMAL recién abierta: comprueba la nube, consigue la de solo lectura y cierra la normal. Pase lo que
  * pase, la normal no sale de esta función abierta.
+ *
+ * Paridad 9/9, el alta desde la web: una cuenta sin nube (`none`) entra con la marca de alta y la página le enseña el
+ * alta en vez del Panel; una completa que activó la web y no terminó el alta (cerró el navegador a medias: la marca
+ * `alta:<sub>` del KV), también. Si web7_05 no está aplicada (`estadoDelAlta` no disponible) o no se sabe el proveedor,
+ * todo sigue como antes: «sin nube» no entra. Una cuenta completa de siempre no hace ninguna llamada de más.
  */
-async function finishLogin(ctx: Ctx, request: Request, normal: NormalSession, shared: boolean, cookies: string[] = []): Promise<Response> {
+async function finishLogin(
+  ctx: Ctx,
+  request: Request,
+  normal: NormalSession,
+  shared: boolean,
+  cookies: string[] = [],
+  provider: string | null = null,
+): Promise<Response> {
   const { env, fetcher } = ctx;
   try {
     const kind = await cloudKind(env, fetcher, normal.access);
-    // Lote 3 (decisión D3): «solo Grupos» entra, y la web le enseña Grupos y Configurar. Sin nube, sigue sin entrar.
-    if (kind === "none") {
-      log("web_entrada_sin_nube", { tipo: kind });
+    // Lote 3 (decisión D3): «solo Grupos» entra, y la web le enseña Grupos y Configurar.
+    if (kind === "none" && !provider) {
+      log("web_entrada_sin_nube", { tipo: kind, motivo: "sin_proveedor" });
       return aviso("sin-nube", cookies);
     }
     const verifier = randomToken();
@@ -377,9 +401,21 @@ async function finishLogin(ctx: Ctx, request: Request, normal: NormalSession, sh
       log("web_permiso_fallido", { paso: grant.step, estado: grant.status ?? null });
       return aviso("error", cookies);
     }
-    const opened = await openReaderSession(ctx, request, grant.tokens, normal.userId, shared, kind === "groups_only");
+    let alta: string | null = null;
+    if (kind === "none") {
+      const estado = await estadoDelAlta((fn, args) => llamarRpc(env, fetcher, grant.tokens.access, fn, args));
+      if (!estado.disponible) {
+        await logout(env, fetcher, grant.tokens.access);
+        log("web_entrada_sin_nube", { tipo: kind, motivo: "alta_no_disponible" });
+        return aviso("sin-nube", cookies);
+      }
+      alta = provider;
+    } else if (kind === "complete") {
+      alta = await env.WEB_KV.get(altaKey(normal.userId));
+    }
+    const opened = await openReaderSession(ctx, request, grant.tokens, normal.userId, shared, kind === "groups_only", alta);
     if (!opened) return aviso("error", cookies);
-    log("web_entrada", { compartido: shared, soloGrupos: kind === "groups_only" });
+    log("web_entrada", { compartido: shared, soloGrupos: kind === "groups_only", alta: alta !== null });
     return goTo("/", [...cookies, opened.cookie]);
   } finally {
     await logout(env, fetcher, normal.access);
@@ -398,6 +434,7 @@ async function openReaderSession(
   expectedSub: string,
   shared: boolean,
   soloGrupos = false,
+  alta: string | null = null,
 ): Promise<{ cookie: string } | null> {
   const { env, fetcher, verify, now } = ctx;
   const check = await verify(tokens.access, expectedSub);
@@ -417,6 +454,7 @@ async function openReaderSession(
       now,
       pid,
       soloGrupos,
+      alta,
     );
     const browser = describeBrowser(request.headers.get("User-Agent"));
     await sessionIndex(env, check.claims.sub).put(
@@ -549,7 +587,12 @@ function readCtx(ctx: Ctx, live: Live) {
  * cuenta «solo Grupos» recibe 409 `solo_grupos` y la página le explica por qué (lote 3, decisión D3).
  */
 async function withFull(request: Request, ctx: Ctx, handler: (live: Live) => Promise<Response>): Promise<Response> {
-  return withLive(request, ctx, (live) => (live.session.soloGrupos ? Promise.resolve(json({ error: "solo_grupos" }, 409)) : handler(live)));
+  return withLive(request, ctx, (live) => {
+    if (live.session.soloGrupos) return Promise.resolve(json({ error: "solo_grupos" }, 409));
+    // Paridad 9/9: con el alta a medias no hay nada personal que leer ni escribir; la página enseña el alta.
+    if (live.session.alta) return Promise.resolve(json({ error: "alta_pendiente" }, 409));
+    return handler(live);
+  });
 }
 
 // ─── Grupos (lote 3, lectura) ──────────────────────────────────────────────────────────────────────────────────
@@ -732,7 +775,7 @@ async function groupInvites(ctx: Ctx, live: Live, id: string | null): Promise<Re
  * llama a las funciones de web6_01 con el token de la sesión. Si un token de antes de web3_02 responde `role`, se
  * renueva UNA vez (por petición, no por llamada) y se marca en `live` para que `withLive` lo guarde.
  */
-async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEscritura): Promise<Response> {
+async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEscritura, extra: Partial<PeticionDeEscritura> = {}): Promise<Response> {
   const cuerpo = await readJson(request);
   if (cuerpo === null) return json({ error: "entrada" }, 400);
   const reloj = new RelojHlc(await nodoWeb(live.session.pid ?? live.session.sub), ctx.nowMs);
@@ -751,7 +794,7 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
   try {
     // El correo del banco (paridad 8/9) va por la entrada `WebMailSettings` del gateway, con el mismo token y su renovación.
     const correo = ctx.env.GATEWAY_WEB_MAIL ? clienteCorreo(ctx.env.GATEWAY_WEB_MAIL, () => live.session.access, renovar) : undefined;
-    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo });
+    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo, ...extra });
   } catch (err) {
     // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
     if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);
@@ -766,6 +809,33 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
   log("web_escritura", { ruta: new URL(request.url).pathname });
   return json(r.body, r.status ?? 200);
 }
+
+/**
+ * El alta desde la web (paridad 9/9): `RUTAS_DE_ALTA` con la maquinaria de la escritura directa, solo con la marca de
+ * alta en la sesión (sin ella, 409 `sin_alta`). Al completar, la marca se quita y `withLive` guarda la sesión: la
+ * siguiente `/api/me` ya entra al Panel.
+ */
+async function altaWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEscritura, path: string): Promise<Response> {
+  const proveedor = live.session.alta;
+  if (!proveedor || !live.session.pid) return json({ error: "sin_alta" }, 409);
+  const res = await personalWrite(request, ctx, live, ruta, { alta: { proveedor, dispositivo: `web:${live.session.pid}` } });
+  if (!res.ok) return res;
+  if (path === "/api/onboarding/activar") {
+    // Activada y aún vacía: si cierra el navegador ahora, la próxima entrada la devuelve al alta y no a un Panel vacío.
+    await ctx.env.WEB_KV.put(altaKey(live.session.sub), proveedor, { expirationTtl: ALTA_TTL_SECONDS });
+  } else if (path === "/api/onboarding/completar") {
+    await ctx.env.WEB_KV.delete(altaKey(live.session.sub));
+    live.session.alta = null;
+    live.refreshed = true;
+    log("web_alta_completada");
+  }
+  return res;
+}
+
+/** La marca de «activó la cuenta desde la web y no terminó el alta». Vale 30 días; la base además se niega a sembrar
+ *  encima de una cuenta con datos (`web_onboarding_seed`), así que una marca vieja no puede hacer daño. */
+const altaKey = (sub: string) => `alta:${sub}`;
+const ALTA_TTL_SECONDS = 30 * 24 * 3600;
 
 // ─── IA (partes 6 a 9) ──────────────────────────────────────────────────────────────────────────────────────────
 

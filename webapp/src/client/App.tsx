@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Smartphone } from "lucide-react";
 import { lang, texts, privacyUrl, turnstileLang } from "./i18n";
 import { Shell } from "./app/Shell";
+import { Onboarding } from "./app/Onboarding";
 import { QrLogin } from "./QrLogin";
 import { temaEsOscuro } from "./tema";
 
@@ -14,6 +15,8 @@ interface Me {
   correo: string | null;
   equipoCompartido: boolean;
   soloGrupos?: boolean;
+  /** Paridad 9/9: la cuenta aún no termina de crearse desde la web. La página enseña el alta, no la app. */
+  alta?: boolean;
 }
 
 type State =
@@ -68,6 +71,13 @@ export function App() {
     void load().then(setState);
   }, []);
 
+  // Una cuenta nueva (o a medio crear) ve el alta en la tarjeta de la entrada; la que ya estaba completa, la app.
+  if (state.kind === "dentro" && state.me.alta)
+    return (
+      <Entrada>
+        <Onboarding />
+      </Entrada>
+    );
   if (state.kind === "dentro" && !aviso) return <Shell me={state.me} />;
   // Quien escanea el QR con la cámara del iPhone (y no desde Yala) llega aquí: se le explica dónde leerlo.
   if (window.location.pathname.startsWith("/v/")) {
