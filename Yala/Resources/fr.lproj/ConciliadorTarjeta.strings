@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "Cycle";
+"conciliadorTarjeta.setup.body" = "Importe le relevé d'un cycle. Yala le compare avec ce que tu as et te dit ce qui manque.";
+"conciliadorTarjeta.setup.photos.sub" = "Du cycle entier";
+"conciliadorTarjeta.result.skipped.one" = "1 opération dans une autre devise ou hors du cycle n'a pas été comparée.";
+"conciliadorTarjeta.result.skipped.other" = "%d opérations dans une autre devise ou hors du cycle n'ont pas été comparées.";
+"conciliadorTarjeta.reading.step.compare" = "Comparaison avec tes opérations du %1$@ au %2$@";
+"conciliadorTarjeta.state.ok.title" = "Ton cycle du %1$@ au %2$@ concorde";
+"conciliadorTarjeta.state.empty.title" = "Tu n'as aucune opération du %1$@ au %2$@ sur cette carte";
+"conciliadorTarjeta.done.ok" = "Ton cycle du %1$@ au %2$@ concorde avec ta banque";
+"conciliadorTarjeta.result.balance.debt" = "Ta dette finirait à";
+"conciliadorTarjeta.currency.title" = "Devise";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · Concorde";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@, %2$d manquants";
+"conciliadorTarjeta.currency.a11y.ok" = "%@, concorde";
+"conciliadorTarjeta.installments.section" = "Déjà enregistrées en échéances · %d";
+"conciliadorTarjeta.installments.mark" = "Échéance %1$d sur %2$d · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "Une échéance sur %1$d · %2$@";
+"conciliadorTarjeta.installments.warning" = "Déjà enregistrée en échéances : la cocher compterait la dépense deux fois";
+"conciliadorTarjeta.installments.a11y" = "%@. Déjà enregistrée en échéances";
+"conciliadorTarjeta.done.multi.off" = "Il reste un écart avec la banque";
+"conciliadorTarjeta.done.line.ok" = "%@ : concorde avec ta banque";
+"conciliadorTarjeta.done.line.off" = "%1$@ : écart de %2$@ avec la banque";

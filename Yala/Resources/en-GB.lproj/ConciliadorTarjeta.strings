@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "Cycle";
+"conciliadorTarjeta.setup.body" = "Upload one cycle's statement. Yala compares it with what you have and tells you what's missing.";
+"conciliadorTarjeta.setup.photos.sub" = "Of the whole cycle";
+"conciliadorTarjeta.result.skipped.one" = "1 transaction in another currency or from outside the cycle wasn't compared.";
+"conciliadorTarjeta.result.skipped.other" = "%d transactions in another currency or from outside the cycle weren't compared.";
+"conciliadorTarjeta.reading.step.compare" = "Comparing with your records from %1$@ to %2$@";
+"conciliadorTarjeta.state.ok.title" = "Your cycle from %1$@ to %2$@ matches";
+"conciliadorTarjeta.state.empty.title" = "You have no records from %1$@ to %2$@ on this card";
+"conciliadorTarjeta.done.ok" = "Your cycle from %1$@ to %2$@ matches your bank";
+"conciliadorTarjeta.result.balance.debt" = "Your debt would end at";
+"conciliadorTarjeta.currency.title" = "Currency";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · Matches";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@, %2$d missing";
+"conciliadorTarjeta.currency.a11y.ok" = "%@, matches";
+"conciliadorTarjeta.installments.section" = "Already recorded in instalments · %d";
+"conciliadorTarjeta.installments.mark" = "Instalment %1$d of %2$d · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "One of %1$d instalments · %2$@";
+"conciliadorTarjeta.installments.warning" = "Already recorded in instalments: checking it would count the expense twice";
+"conciliadorTarjeta.installments.a11y" = "%@. Already recorded in instalments";
+"conciliadorTarjeta.done.multi.off" = "There's still a difference with the bank";
+"conciliadorTarjeta.done.line.ok" = "%@: matches your bank";
+"conciliadorTarjeta.done.line.off" = "%1$@: %2$@ off from the bank";

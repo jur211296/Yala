@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-17-conciliador-tarjetas-de-credito-pantallas"
+  ],
+  "coverage": "xcuitest:YalaUITests/ConciliadorTarjeta (ConciliadorTarjetaUITests) — 2026-12-17 (YAL-566, parte 2: pantallas): la fila sale en la hoja de «PRUEBA Visa» (semilla -uitest-conciliador tarjeta); el selector dice «Ciclo» y no «Mes»; resultado con segmentos Soles/Dólares, el restaurante solo en soles y Spotify solo en dólares, barra presente; la CUOTA 02/06 en «Ya registradas en cuotas», plegada y desmarcada; «Registrar» guarda lo de las dos monedas y el cierre trae una línea por moneda; conciliar el mismo ciclo otra vez ya no muestra lo registrado en ninguna línea. test_capturas (solo con TEST_RUNNER_CAPTURA_DIR) saca la evidencia en claro, oscuro y AX5. unit:YalaTests/ConciliadorTarjeta (ConciliadorTarjetaPantallasTests): ofreceConciliar con tarjeta activa sí, archivada y de sistema no; un ciclo no es un mes (también el que empieza el día 1, corte el 28 en febrero); rango del ciclo «21 … – 20 …» sin año; la tabla ConciliadorTarjeta.strings en los 16 idiomas con las mismas claves y huecos que es; la hoja abre con periodoPorDefecto; las pantallas usan lo de cada línea. ConciliadorLogicaTests.quienVeLaFila sin el parámetro de tarjeta. La tarjeta archivada sin fila queda en unit (ninguna semilla siembra una tarjeta archivada).",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Views/Accounts/Conciliador/*.swift",
+    "Yala/Utils/L10n+ConciliadorTarjeta.swift",
+    "Yala/App/Views/Panel/Sheets/AccountDetailSheet.swift"
+  ]
+}

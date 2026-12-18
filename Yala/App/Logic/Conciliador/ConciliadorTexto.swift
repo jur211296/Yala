@@ -6,6 +6,10 @@
 //  la app como `L10n.Importar24`. Lo que el conciliador comparte con «Empieza con tu último mes» (la página que no se
 //  lee, el archivo que no abre, sin conexión) sale de `L10n.Importar24`: es el mismo lector.
 //
+//  En una tarjeta con día de corte el período es un ciclo, no un mes (card YAL-566): los textos que nombran el período
+//  lo detectan solos (`ConciliadorLogica.esMesCalendario`) y dicen «21 nov – 20 dic» o «del 21 nov al 20 dic», con los
+//  textos de `L10n.ConciliadorTarjeta`. Así cambian también las pantallas que no saben de tarjetas.
+//
 
 import Foundation
 
@@ -35,10 +39,38 @@ enum ConciliadorTexto {
         count == 1 ? s("\(key).one") : format("\(key).other", count)
     }
 
-    // MARK: - El mes
+    // MARK: - El mes (o el ciclo)
 
-    /// «noviembre de 2026», con el idioma de la app.
+    /// Si el período es un ciclo de tarjeta y no un mes.
+    static func esCiclo(_ periodo: DateInterval) -> Bool { !ConciliadorLogica.esMesCalendario(periodo) }
+
+    /// «21 nov» y «20 dic»: el primer y el último día del ciclo (el último es el día de corte).
+    static func extremos(_ periodo: DateInterval, locale: Locale = LanguageManager.resolved.locale,
+                         calendar: Calendar = .current) -> (desde: String, hasta: String) {
+        let formato = DateFormatter()
+        formato.locale = locale
+        formato.calendar = calendar
+        formato.timeZone = calendar.timeZone
+        formato.setLocalizedDateFormatFromTemplate("dMMM")
+        return (formato.string(from: periodo.start), formato.string(from: periodo.end))
+    }
+
+    /// «21 nov – 20 dic», con el idioma de la app. Un ciclo que cierra en otro año lleva el año («21 nov – 20 dic
+    /// 2025»): el selector ofrece el ciclo en curso y los 12 cerrados, y el primero y el último caen en las mismas fechas.
+    static func rango(_ periodo: DateInterval, locale: Locale = LanguageManager.resolved.locale,
+                      calendar: Calendar = .current, ahora: Date = .now) -> String {
+        let formato = DateIntervalFormatter()
+        formato.locale = locale
+        formato.calendar = calendar
+        formato.timeZone = calendar.timeZone
+        let otroAnio = calendar.component(.year, from: periodo.end) != calendar.component(.year, from: ahora)
+        formato.dateTemplate = otroAnio ? "dMMMy" : "dMMM"
+        return formato.string(from: periodo.start, to: periodo.end)
+    }
+
+    /// «noviembre de 2026», con el idioma de la app; en un ciclo, «21 nov – 20 dic».
     static func mesConAnio(_ mes: DateInterval) -> String {
+        if esCiclo(mes) { return rango(mes) }
         let formato = DateFormatter()
         formato.locale = LanguageManager.resolved.locale
         formato.setLocalizedDateFormatFromTemplate("MMMMyyyy")
@@ -53,9 +85,10 @@ enum ConciliadorTexto {
         return formato.string(from: mes.start)
     }
 
-    /// «Noviembre»: el título de las pantallas del resultado.
+    /// «Noviembre»: el título de las pantallas del resultado; en un ciclo, «21 nov – 20 dic».
     static func mesTitulo(_ mes: DateInterval) -> String {
-        mesSolo(mes).capitalized(with: LanguageManager.resolved.locale)
+        if esCiclo(mes) { return rango(mes) }
+        return mesSolo(mes).capitalized(with: LanguageManager.resolved.locale)
     }
 
     /// «sáb 8», el día de una fila.
@@ -85,23 +118,40 @@ enum ConciliadorTexto {
 
     static var titulo: String { s("setup.title") }
     static var explicacion: String { s("setup.body") }
+    /// La explicación de Ajustes; en un ciclo de tarjeta habla del ciclo, no del mes.
+    static func explicacion(_ periodo: DateInterval) -> String {
+        esCiclo(periodo) ? L10n.ConciliadorTarjeta.explicacion : explicacion
+    }
     static var regaloEtiqueta: String { s("setup.gift.tag") }
     static var regaloTexto: String { s("setup.gift.body") }
     static var cuenta: String { s("setup.account") }
     static var mes: String { s("setup.month") }
+    /// «Mes», o «Ciclo» en una tarjeta con día de corte.
+    static func rotuloPeriodo(_ periodo: DateInterval) -> String {
+        esCiclo(periodo) ? L10n.ConciliadorTarjeta.ciclo : mes
+    }
     static var cambiar: String { s("setup.change") }
     static var pdf: String { s("setup.pdf") }
     static func pdfDetalle(_ paginas: Int) -> String { format("setup.pdf.sub", paginas) }
     static var fotos: String { s("setup.photos") }
     static var fotosDetalle: String { s("setup.photos.sub") }
+    static func fotosDetalle(_ periodo: DateInterval) -> String {
+        esCiclo(periodo) ? L10n.ConciliadorTarjeta.fotosDetalle : fotosDetalle
+    }
     static var privacidad: String { s("setup.privacy") }
 
     // MARK: - Leyendo
 
-    static func comparando(_ mes: DateInterval) -> String { format("reading.title", mesSolo(mes)) }
+    static func comparando(_ mes: DateInterval) -> String {
+        format("reading.title", esCiclo(mes) ? rango(mes) : mesSolo(mes))
+    }
     static var pasoLeer: String { s("reading.step.read") }
     static func pasoLeido(_ registros: Int) -> String { plural("reading.step.done", registros) }
-    static func pasoComparar(_ mes: DateInterval) -> String { format("reading.step.compare", mesSolo(mes)) }
+    static func pasoComparar(_ mes: DateInterval) -> String {
+        guard esCiclo(mes) else { return format("reading.step.compare", mesSolo(mes)) }
+        let e = extremos(mes)
+        return L10n.ConciliadorTarjeta.pasoComparar(desde: e.desde, hasta: e.hasta)
+    }
     static var pasoNombres: String { s("reading.step.names") }
     static var notaLectura: String { s("reading.note") }
 
@@ -132,6 +182,9 @@ enum ConciliadorTexto {
     static var eligeCategoria: String { s("result.chooseCategory") }
     static var faltaCategoria: String { s("result.needCategory") }
     static func noComparados(_ n: Int) -> String { plural("result.skipped", n) }
+    static func noComparados(_ n: Int, periodo: DateInterval) -> String {
+        esCiclo(periodo) ? L10n.ConciliadorTarjeta.noComparados(n) : noComparados(n)
+    }
     static var saldoTerminaria: String { s("result.balance.label") }
     static func bancoDice(_ monto: String) -> String { format("result.balance.bank", monto) }
     static var cuadra: String { s("result.balance.ok") }
@@ -153,9 +206,17 @@ enum ConciliadorTexto {
 
     // MARK: - Los estados raros
 
-    static func cuadraTitulo(_ mes: DateInterval) -> String { format("state.ok.title", mesTitulo(mes)) }
+    static func cuadraTitulo(_ mes: DateInterval) -> String {
+        guard esCiclo(mes) else { return format("state.ok.title", mesTitulo(mes)) }
+        let e = extremos(mes)
+        return L10n.ConciliadorTarjeta.cuadraTitulo(desde: e.desde, hasta: e.hasta)
+    }
     static func cuadraTexto(_ n: Int) -> String { plural("state.ok.body", n) }
-    static func vacioTitulo(_ mes: DateInterval) -> String { format("state.empty.title", mesSolo(mes)) }
+    static func vacioTitulo(_ mes: DateInterval) -> String {
+        guard esCiclo(mes) else { return format("state.empty.title", mesSolo(mes)) }
+        let e = extremos(mes)
+        return L10n.ConciliadorTarjeta.vacioTitulo(desde: e.desde, hasta: e.hasta)
+    }
     static func vacioTexto(_ n: Int) -> String { plural("state.empty.body", n) }
     static var elegirCategorias: String { s("state.empty.pickCategories") }
     static var paginasTitulo: String { s("state.pages.title") }
@@ -171,7 +232,19 @@ enum ConciliadorTexto {
     // MARK: - Listo
 
     static var listo: String { s("done.title") }
-    static func listoCuadra(_ mes: DateInterval) -> String { format("done.ok", mesTitulo(mes)) }
+    static func listoCuadra(_ mes: DateInterval) -> String {
+        guard esCiclo(mes) else { return format("done.ok", mesTitulo(mes)) }
+        let e = extremos(mes)
+        return L10n.ConciliadorTarjeta.listoCuadra(desde: e.desde, hasta: e.hasta)
+    }
+
+    // MARK: - Tarjetas con dos monedas (card YAL-566)
+
+    /// «Soles», «Dólares»: el nombre corto de la moneda de una línea; el código si la moneda no está en el catálogo.
+    static func nombreDeMoneda(_ codigo: String) -> String {
+        guard let moneda = CurrencyCode(rawValue: normalizeCurrencyCode(codigo)) else { return codigo }
+        return moneda.shortPluralName.capitalized(with: LanguageManager.resolved.locale)
+    }
     static func listoA(_ monto: String) -> String { format("done.off", monto) }
     static func listoBandeja(_ n: Int) -> String { plural("done.inbox", n) }
     static func listoRegistre(_ n: Int, cuenta: String) -> String {

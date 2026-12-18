@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "締め期間";
+"conciliadorTarjeta.setup.body" = "締め期間1回分の明細書をアップロードしてください。Yalaが記録と照らし合わせ、足りないものを教えます。";
+"conciliadorTarjeta.setup.photos.sub" = "締め期間すべて";
+"conciliadorTarjeta.result.skipped.one" = "別の通貨または締め期間外の取引1件は照合していません。";
+"conciliadorTarjeta.result.skipped.other" = "別の通貨または締め期間外の取引%d件は照合していません。";
+"conciliadorTarjeta.reading.step.compare" = "%1$@〜%2$@の記録と照合しています";
+"conciliadorTarjeta.state.ok.title" = "%1$@〜%2$@の締め期間は一致しています";
+"conciliadorTarjeta.state.empty.title" = "このカードには%1$@〜%2$@の記録がありません";
+"conciliadorTarjeta.done.ok" = "%1$@〜%2$@の締め期間は銀行と一致しています";
+"conciliadorTarjeta.result.balance.debt" = "最終的な負債額";
+"conciliadorTarjeta.currency.title" = "通貨";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · 一致";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@、不足%2$d件";
+"conciliadorTarjeta.currency.a11y.ok" = "%@、一致";
+"conciliadorTarjeta.installments.section" = "分割で記録済み · %d";
+"conciliadorTarjeta.installments.mark" = "%2$d回中%1$d回目 · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "%1$d回払いのうち1回 · %2$@";
+"conciliadorTarjeta.installments.warning" = "分割で記録済み：選ぶと支出が二重になります";
+"conciliadorTarjeta.installments.a11y" = "%@。分割で記録済み";
+"conciliadorTarjeta.done.multi.off" = "銀行との差額が残っています";
+"conciliadorTarjeta.done.line.ok" = "%@：銀行と一致";
+"conciliadorTarjeta.done.line.off" = "%1$@：銀行と%2$@の差";

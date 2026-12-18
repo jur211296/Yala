@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "Cyclus";
+"conciliadorTarjeta.setup.body" = "Upload het afschrift van een cyclus. Yala vergelijkt het met wat je hebt en zegt wat er ontbreekt.";
+"conciliadorTarjeta.setup.photos.sub" = "Van de hele cyclus";
+"conciliadorTarjeta.result.skipped.one" = "1 transactie in een andere valuta of buiten de cyclus is niet vergeleken.";
+"conciliadorTarjeta.result.skipped.other" = "%d transacties in een andere valuta of buiten de cyclus zijn niet vergeleken.";
+"conciliadorTarjeta.reading.step.compare" = "Vergelijken met je boekingen van %1$@ tot %2$@";
+"conciliadorTarjeta.state.ok.title" = "Je cyclus van %1$@ tot %2$@ klopt";
+"conciliadorTarjeta.state.empty.title" = "Je hebt geen boekingen van %1$@ tot %2$@ op deze kaart";
+"conciliadorTarjeta.done.ok" = "Je cyclus van %1$@ tot %2$@ klopt met je bank";
+"conciliadorTarjeta.result.balance.debt" = "Je schuld zou eindigen op";
+"conciliadorTarjeta.currency.title" = "Valuta";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · Klopt";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@, %2$d ontbreken";
+"conciliadorTarjeta.currency.a11y.ok" = "%@, klopt";
+"conciliadorTarjeta.installments.section" = "Al in termijnen geboekt · %d";
+"conciliadorTarjeta.installments.mark" = "Termijn %1$d van %2$d · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "Een van %1$d termijnen · %2$@";
+"conciliadorTarjeta.installments.warning" = "Al in termijnen geboekt: aanvinken telt de uitgave dubbel";
+"conciliadorTarjeta.installments.a11y" = "%@. Al in termijnen geboekt";
+"conciliadorTarjeta.done.multi.off" = "Er blijft een verschil met de bank";
+"conciliadorTarjeta.done.line.ok" = "%@: klopt met je bank";
+"conciliadorTarjeta.done.line.off" = "%1$@: %2$@ verschil met de bank";
