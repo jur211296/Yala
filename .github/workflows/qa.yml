@@ -763,6 +763,9 @@ jobs:
       - name: Simulador del runner, en segundo plano
         env:
           SIM_DERIVED: ${{ runner.temp }}/dd-simulador
+          # Compilar no se atasca en el 27.0 de ninguna imagen: aquí no se evita (YAL-556), y la caché
+          # no ve cambiar el destino según la máquina que toque.
+          SIM_RUNTIMES_ATASCADOS: ""
         run: bash qa/scripts/ci-simulador-fondo.sh lanzar
       # CACHÉ DE COMPILACIÓN (2026-11-21). Hasta ese día cada run compilaba desde cero (~27 min en el
       # p50). Se guarda el DerivedData de CI (`.ddp`) menos el índice y los logs, con la caché de
@@ -1050,9 +1053,15 @@ jobs:
           set -euo pipefail
           seleccion=$(cat "$RUNNER_TEMP/seleccion-pure.txt")
           [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de esta tanda llegó vacía."; exit 1; }
+          # `--primera-prueba 360` (2026-12-17, YAL-556): si en 6 min no ha corrido ninguna prueba, la
+          # vuelta se corta con su motivo y se relanza en otro runtime. En 56 tandas sanas la primera
+          # prueba salió entre 65 y 211 s; con la imagen 20261216 se agotaban aquí los 40 min sin
+          # ninguna. Todas las vueltas cortadas = rojo, nunca verde.
           # Un argumento por línea y sin espacios (nombres de tipo): el troceo es el buscado.
           # shellcheck disable=SC2086
-          bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 \
+          bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 --primera-prueba 360 \
+            --al-cortar "bash qa/scripts/ci-simulador-fondo.sh foto" \
+            --tras-corte "bash qa/scripts/ci-simulador-fondo.sh otro" \
             --cuarentena "$RUNNER_TEMP/cuarentena-2.3.json" -- \
             test-without-building \
             -scheme "Yala Dev" \
@@ -1082,6 +1091,8 @@ jobs:
           set -euo pipefail
           seleccion=$(cat "$RUNNER_TEMP/seleccion-contexto.txt")
           [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de context-based llegó vacía."; exit 1; }
+          # El simulador en uso: pure-logic puede haber cambiado de runtime tras un corte.
+          udid=$(bash qa/scripts/ci-simulador-fondo.sh udid)
           # shellcheck disable=SC2086
           bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 \
             --dir "$RUNNER_TEMP/reintentar-rojos-context" \
@@ -1089,7 +1100,7 @@ jobs:
             test-without-building \
             -scheme "Yala Dev" \
             -project Yala.xcodeproj \
-            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -destination "platform=iOS Simulator,id=$udid" \
             -derivedDataPath .ddp \
             -parallel-testing-enabled NO \
             -collect-test-diagnostics never \
@@ -1098,9 +1109,13 @@ jobs:
       # Lo que tardó cada suite de esta tanda, sacado del `.xcresult` de la primera vuelta. Con estos
       # ficheros se regenera la tabla del reparto (`ci-unit-tiempos.py generar <run>`). Advisory: si
       # falla, la tanda no se entera.
+      #
+      # Tope de 5 min (2026-12-17): con la máquina atascada, leer el `.xcresult` tardó 18-22 min, el job
+      # agotaba sus 75 y GitHub lo cancelaba SIN registro (404): no quedaba ni la imagen en que corrió.
       - name: Tiempos por suite
         if: ${{ !cancelled() && steps.unit_pure.outcome != 'skipped' }}
         continue-on-error: true
+        timeout-minutes: 5
         env:
           TANDA: ${{ matrix.tanda }}
         run: python3 qa/scripts/ci-unit-tiempos.py extraer "$RUNNER_TEMP/reintentar-rojos/vuelta-1.xcresult" "unit-tiempos-$TANDA.json"
@@ -1377,6 +1392,8 @@ jobs:
       - name: Simulador del runner
         id: sim
         timeout-minutes: 25
+        env:
+          SIM_RUNTIMES_ATASCADOS: ""   # como en `build`: solo compila
         run: bash qa/scripts/ci-simulador.sh
       # 50, como el build del job `tests`, que compila lo mismo (maximo verde medido 33,4 el 19-nov; el job
       # sube de 60 a 75 con el: simulador hasta 25 + build 50).

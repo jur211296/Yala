@@ -127,6 +127,9 @@ nonisolated enum Avisos24Categorias {
     /// «Aprobar» no pudo guardar (parte 2): solo «Abrir Yala para terminar».
     static let pagoNoGuardado = Avisos24AprobarBotones.categoriaNoGuardado
 
+    /// Un gasto del correo del banco, que manda el servidor: «Aprobar» y «Cambiar en Yala».
+    static let correoBanco = Avisos24AprobarBotones.categoriaCorreoBanco
+
     // Los mismos identificadores que rehace la vista ampliada (`Avisos24AprobarBotones`, compartido con la extensión).
     static let aprobar = Avisos24AprobarBotones.aprobar
     static let recordar = Avisos24AprobarBotones.recordar
@@ -208,6 +211,8 @@ nonisolated enum Avisos24Categorias {
             UNNotificationCategory(identifier: pagoIncompleto, actions: [completarAccion],
                                    intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: pagoNoGuardado, actions: [terminarAccion],
+                                   intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: correoBanco, actions: [aprobarAccion, cambiarAccion],
                                    intentIdentifiers: [], options: []),
         ])
     }

@@ -58,6 +58,8 @@ nonisolated struct RemoteFlagsSnapshot: Codable, Equatable {
     /// Capa de IA liviana de la Bandeja (2.3.1, interruptor `BANDEJA_IA` del gateway). Optional con default: snapshots
     /// viejos decodifican a nil, y nil es APAGADA (`BandejaIAInterruptor`).
     var bandejaIA: Bool? = nil
+    /// Grupos: invitar por correo (YAL-40). Ausente = apagado: la entrada no sale hasta que el servidor puede enviar.
+    var inviteByEmail: Bool? = nil
     var fetchedAt: Date
 }
 
@@ -80,10 +82,15 @@ nonisolated struct RemoteConfigWireResponse: Codable {
         var bandejaIA: Bool?
     }
 
+    struct Groups: Codable {
+        var inviteByEmail: Bool?
+    }
+
     var v: Int?
     var flags: Flags?
     var forceUpdate: ForceUpdate?
     var ai: AI?
+    var groups: Groups?
 }
 
 // MARK: - Store (UserDefaults.standard, prefijo `cloudSync.`)
@@ -408,6 +415,7 @@ final class RemoteConfigClient {
                 aiCloudExploreRolloutPercent: wire.flags?.aiCloudExploreRolloutPercent,
                 appleWebSignInRolloutPercent: wire.flags?.appleWebSignInRolloutPercent,
                 bandejaIA: wire.ai?.bandejaIA,
+                inviteByEmail: wire.groups?.inviteByEmail,
                 fetchedAt: now
             )
             CloudRemoteConfigStore.writeSnapshot(snapshot, defaults: defaults)

@@ -44,7 +44,7 @@ Para cada construcción, la pregunta es **a qué ruta llama y qué guard usa ESE
 
 | Guard del handler | Bajo `enforce` | Rutas |
 |---|---|---|
-| `requireUserAndAttest` | **401 sin header** | `/groups/rpc/:fn` · `/groups/push` · `/groups/pull` · `/groups/merkle` · `/push/register` · `/push/unregister` · `/account/delete` · `/account/siwa/revoke` · `/sync/*` · `/prefs/*` · `/attest/bind` · `/mail/address` · `/mail/drafts` · `/mail/drafts/ack` · `/mail/context` (2.3, `BankEmailClient`; la última sube los nombres de subcategorías y cuentas para la IA de la lectura; por la misma cola llega lo de Yala web y lo que apuntó la IA por el conector, `source: "ai"`) |
+| `requireUserAndAttest` | **401 sin header** | `/groups/rpc/:fn` · `/groups/push` · `/groups/pull` · `/groups/merkle` · `/groups/invite-email` (YAL-40, `InvitarPorCorreoClient`) · `/push/register` · `/push/unregister` · `/account/delete` · `/account/siwa/revoke` · `/sync/*` · `/prefs/*` · `/attest/bind` · `/mail/address` · `/mail/drafts` · `/mail/drafts/ack` · `/mail/context` (2.3, `BankEmailClient`; la última sube los nombres de subcategorías y cuentas para la IA de la lectura; por la misma cola llega lo de Yala web y lo que apuntó la IA por el conector, `source: "ai"`) · `/mail/liveactivity/inicio-token` · `/mail/liveactivity/actividad-token` · `/mail/liveactivity/usada` (2.4, la tarjeta del gasto del correo; las llama la app de YAL-561) |
 | `requireUser` | pasa sin header | `/account/claim` · `/account/exists` · `/account/migration` · `/account/siwa/exchange` · `/account/entitlement` |
 | Entrada interna `WebGroupsReader` (service binding, sin ruta pública; `gateway/src/web/groupsReader.ts`) | no aplica: solo acepta tokens `yala_web` o `yala_mcp_reader`, y uno `authenticated` se rechaza | lectura de Grupos de Yala web (lote 3). Solo con `WEB_GROUPS_READER = "on"` (staging); en producción responde `disabled`. **No admitas ahí un token `authenticated`**: sería una puerta a Grupos sin App Attest |
 | Entrada interna `WebGroupsWriter` (service binding, sin ruta pública; `gateway/src/web/groupsWriter.ts`) | no aplica: solo acepta tokens `yala_web` (ni `yala_mcp_reader`, el del conector, ni `authenticated`) | escritura de Grupos de Yala web (lote 3, opción A de Jürgen del 14-nov): añadir gasto, apuntar pago, invitar. Solo con `WEB_GROUPS_WRITER = "on"` (staging). Lo que sustituye a App Attest —rol propio, `web_add_group_expense`/`web_add_group_settlement` con lista cerrada en la base (id nuevo en TODOS los grupos, una transacción por operación), límite por cuenta que se aplica también en `observe`— está en `webapp/README.md` § «Lote 3: escribir en Grupos». **No le añadas una operación sin su comprobación en la base**: dentro de una función SECURITY DEFINER la RLS no actúa |
@@ -459,8 +459,8 @@ sin reabrirlo:
   espera a la tarea colgada no responde a la cancelación. `clearRefresh` suelta el single-flight solo si sigue siendo
   esa tarea: una abandonada que vuelve tarde no suelta la nueva.
 - **Un 401 `yala_attest_required` hace olvidar el token que viajó** (`AttestSessionProvider.reportRejected(sentIn:)`, en
-  la primera línea de la rama, en los ocho sitios que lo leen). Solo si es el guardado: uno distinto ya es más nuevo. El
+  la primera línea de la rama, en los diez sitios que lo leen). Solo si es el guardado: uno distinto ya es más nuevo. El
   reintento no va ahí: lo pone la cadencia de cada llamador. **Un cliente nuevo que lea ese 401 llama a lo mismo**, y
-  `AttestSessionTokenWiringTests` cuenta los ocho.
+  `AttestSessionTokenWiringTests` cuenta los diez.
 - **Precio aceptado**: si la tarea abandonada vuelve a la vez que la nueva, pueden cruzarse dos assertions con la misma key
   y el gateway rechaza la de contador menor. Un error más, con su backoff.

@@ -1,6 +1,9 @@
 /**
- * Registros: lista por días, de 50 en 50, con los períodos, los filtros y la búsqueda de la app, y el detalle de cada uno. En
- * la beta solo se mira: editar llega cuando la web sea un aparato más.
+ * Registros: lista por días, de 50 en 50, con los períodos, los filtros y la búsqueda de la app, y el detalle de cada uno.
+ * Desde la escritura directa (parte 2, 17-dic-2026) el detalle trae «Editar» (abre la hoja de Nuevo registro con sus
+ * datos, la monta el Shell: `onEditar`) y «Eliminar», que pide confirmación en el propio detalle antes de borrar. Un gasto
+ * de grupo no se toca (se hace desde el grupo) y un ajuste de saldo solo se elimina. Tras guardar o borrar, `onCambio`
+ * hace que el Shell vuelva a pedir lo que se ve (saldos, Panel y esta lista).
  *
  * Arriba, lo que te queda en el período («Te queda», con entradas y salidas) CON los filtros puestos, y en cada día lo
  * gastado: las dos cifras las da el servidor (`/api/registros/resumen`) con los mismos filtros que la lista. «Exportar CSV»
@@ -20,11 +23,13 @@
  * buscado y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CreditCard, Download, List, Search, SlidersHorizontal, Tag, X } from "lucide-react";
+import { CalendarDays, CreditCard, Download, List, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import {
   anotarReciente,
   ApiError,
+  borrarMovimiento,
+  motivoDeEscritura,
   desempaquetar,
   empaquetar,
   getJson,
@@ -44,7 +49,8 @@ import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import { money, todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
-import { gastadoDelDia, mesesDe, resumenDelDia } from "./registro";
+import { gastadoDelDia, mesesDe, resumenDelDia, tituloDe } from "./registro";
+import { tApuntar } from "../i18n/areas/apuntar";
 import { Hoja } from "./Hoja";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
@@ -194,6 +200,8 @@ export function Registros({
   onToast,
   accion,
   refresco,
+  onEditar,
+  onCambio,
 }: {
   /** Los filtros y el registro abierto. */
   dir: Direccion;
@@ -205,6 +213,10 @@ export function Registros({
   accion?: ReactNode;
   /** Sube al volver a la pestaña: hay que volver a pedir lo que se ve. */
   refresco: number;
+  /** «Editar» del detalle: el Shell abre la hoja con el registro. Sin ella, el detalle solo se mira. */
+  onEditar?: (m: Movimiento) => void;
+  /** Se guardó o se borró algo: hay que volver a pedir lo que se ve. */
+  onCambio?: () => void;
 }) {
   const guardado = useMemo(() => desempaquetar(buscar, dir.q), [buscar, dir.q.cuenta, dir.q.categoria]);
   const estado = { ...guardado, periodo: leerPeriodo(dir.q.periodo) ?? periodoInicial() };
@@ -361,6 +373,7 @@ export function Registros({
   const exportar = async (formato: "xlsx" | "csv", cols: readonly Columna[]) => {
     if (exportando !== null) return;
     setExportando(0);
+    // `hojaExportar` es la de este clic: si se cierra a mitad, el archivo se descarga igual y no se sale de Registros.
     const rows: Movimiento[] = [];
     const extra: NonNullable<PaginaRegistros["columnas"]> = {};
     let next: string | null = null;
@@ -393,7 +406,7 @@ export function Registros({
         download(nombreDelArchivo(td.archivo, cal.hoy, locale(), "csv"), buildCsv(filas, cols));
       }
       onToast?.(cut ? t.csv.cortado(Math.min(rows.length, CSV_MAX_ROWS)) : t.csv.listo(rows.length));
-      nav().cerrar();
+      nav().cerrarSuya(hojaExportar);
     } catch {
       onToast?.(t.csv.error);
     } finally {
@@ -502,9 +515,32 @@ export function Registros({
         </button>
       ) : null}
       {resumen && (resumen.incompleto || resumen.sin_convertir) ? <p className="note-y">{resumen.incompleto ? t.est.incompleto : tc.otroAviso}</p> : null}
-      <p className="note-y">{t.app.registrosNota}</p>
+      <p className="note-y">{onEditar ? td.notaLista : t.app.registrosNota}</p>
     </section>
   );
+
+  /** Editar y Eliminar bajo el detalle de un registro ya cargado. */
+  const pieDe = (r: Hallado | null) =>
+    onCambio && r && typeof r === "object" ? (
+      <AccionesRegistro
+        m={r}
+        onEditar={
+          onEditar &&
+          ((m) => {
+            olvidar(m.id);
+            onEditar(m);
+          })
+        }
+        onBorrado={() => {
+          olvidar(r.id);
+          onToast?.(td.borrado);
+          // El registro ya no está: se cierra su detalle (al lado, se suelta y queda el primero) y se vuelve a pedir la lista.
+          if (!ancho) nav().cerrar(urlDe(estado));
+          else if (dir.id !== null) nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
+          onCambio();
+        }}
+      />
+    ) : undefined;
 
   return (
     <>
@@ -594,7 +630,7 @@ export function Registros({
           {lista}
           {abierto ? (
             <aside className="reg-det" aria-label={t.app.detalle}>
-              <Ficha r={abierto} onRetry={buscarOtraVez} />
+              <Ficha r={abierto} onRetry={buscarOtraVez} pie={pieDe(abierto)} />
             </aside>
           ) : null}
         </div>
@@ -602,7 +638,7 @@ export function Registros({
         lista
       )}
 
-      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} /> : null}
+      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe(hallado)} /> : null}
       {hojaExportar ? <HojaExportar ocupado={exportando} onExportar={(f, c) => void exportar(f, c)} onClose={() => nav().cerrar()} /> : null}
       {hojaFiltros ? (
         <HojaFiltros
@@ -620,9 +656,85 @@ export function Registros({
   );
 }
 
+/** Lo que se recuerda de un registro que se va a editar o se borró: al volver, se pide de nuevo. */
+function olvidar(id: string): void {
+  vistos.delete(id);
+  detalles.delete(id);
+}
+
+/**
+ * «Editar» y «Eliminar» bajo el detalle. Eliminar pide confirmación ahí mismo, con los textos de la app (`records.l8`):
+ * el nombre del registro, que una transferencia se va entera y que no se puede deshacer.
+ */
+function AccionesRegistro({ m, onEditar, onBorrado }: { m: Movimiento; onEditar?: (m: Movimiento) => void; onBorrado: () => void }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setConfirmar(false);
+    setError(null);
+  }, [m.id]);
+  if (m.gasto_de_grupo) return <p className="note-y">{td.deGrupo}</p>;
+  const ajuste = m.tipo === "ajuste_de_saldo";
+  const borrar = async () => {
+    if (borrando) return;
+    setBorrando(true);
+    setError(null);
+    try {
+      await borrarMovimiento(m.id);
+      onBorrado();
+    } catch (err) {
+      const motivo = motivoDeEscritura(err) as keyof typeof tApuntar.noGuardado;
+      setError(tApuntar.noGuardado[motivo] ?? tApuntar.noGuardado.otro);
+      setBorrando(false);
+    }
+  };
+  if (confirmar) {
+    return (
+      <div className="reg-borrar" role="group" aria-labelledby="reg-borrar-t">
+        <p className="reg-borrar-t" id="reg-borrar-t">
+          {td.borrarTitulo(tituloDe(m) || td.esteRegistro)}
+        </p>
+        <p className="reg-borrar-s">{m.tipo === "transferencia" ? `${td.borrarTransferencia} ${td.borrarNoSeDeshace}` : td.borrarNoSeDeshace}</p>
+        {error ? (
+          <p className="err" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="reg-acc">
+          <button className="btn-s" type="button" onClick={() => setConfirmar(false)} disabled={borrando} autoFocus>
+            {t.app.cancelar}
+          </button>
+          <button className="btn-s reg-peligro" type="button" onClick={() => void borrar()} disabled={borrando} aria-live="polite">
+            <Trash2 aria-hidden={true} focusable={false} />
+            {borrando ? td.borrando : td.borrar}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      {ajuste ? <p className="note-y">{td.ajusteSoloBorrar}</p> : null}
+      <div className="reg-acc">
+        {!ajuste && onEditar ? (
+          <button className="btn-s" type="button" onClick={() => onEditar(m)}>
+            <Pencil aria-hidden={true} focusable={false} />
+            {td.editar}
+          </button>
+        ) : null}
+        <button className="btn-s reg-peligro" type="button" onClick={() => setConfirmar(true)}>
+          <Trash2 aria-hidden={true} focusable={false} />
+          {td.borrar}
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** Un registro, o lo que se sabe de él mientras no está. */
-function Ficha({ r, onRetry, acciones }: { r: Hallado; onRetry: () => void; acciones?: ReactNode }) {
-  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} />;
+function Ficha({ r, onRetry, acciones, pie }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: ReactNode }) {
+  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} pie={pie} />;
   return (
     <>
       <div className="det-h">
@@ -646,9 +758,9 @@ function Ficha({ r, onRetry, acciones }: { r: Hallado; onRetry: () => void; acci
   );
 }
 
-function DetalleCompleto({ m, acciones }: { m: Movimiento; acciones?: ReactNode }) {
+function DetalleCompleto({ m, acciones, pie }: { m: Movimiento; acciones?: ReactNode; pie?: ReactNode }) {
   const extra = useDetalle(m.id);
-  return <DetalleRegistro m={m} acciones={acciones} extra={extra} />;
+  return <DetalleRegistro m={m} acciones={acciones} extra={extra} pie={pie} />;
 }
 
 const NOMBRE_COLUMNA: Record<Columna, () => string> = {
@@ -725,12 +837,13 @@ function HojaExportar({ ocupado, onExportar, onClose }: { ocupado: number | null
 }
 
 /** El detalle en una hoja: en el celular, en una ventana estrecha y desde la búsqueda ⌘K. */
-export function Detalle({ r, onRetry, onClose }: { r: Hallado; onRetry: () => void; onClose: () => void }) {
+export function Detalle({ r, onRetry, onClose, pie }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: ReactNode }) {
   return (
     <Hoja className="det-sheet" etiqueta={t.app.detalle} onClose={onClose}>
       <Ficha
         r={r}
         onRetry={onRetry}
+        pie={pie}
         acciones={
           <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
             <X aria-hidden={true} focusable={false} />

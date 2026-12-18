@@ -1,0 +1,30 @@
+Yala 2.4 (5). Yala IA, la mascota, ya está en sus 11 lugares y se puede apagar. Además: el aviso abre la Bandeja en su fila, un traspaso se guarda como transferencia, el monto no pierde teclas y puedes buscar dentro de un grupo.
+
+Frente a la build 4
+- Yala IA completa: se suman el chat y el dictado por voz, las pantallas vacías, la carga lenta y los errores, los presupuestos, las estadísticas, los hitos y Yala Pro, y los íconos de ayuda de Ajustes y Grupos. Ya estaba en la bienvenida, los avisos y tutoriales, Grupos, las tarjetas en vivo, la Bandeja y los íconos de ayuda del Panel y los formularios.
+- Ajustes › Personalización › Yala IA: ahí la apagas entera o solo en algunos lugares.
+- Avisos: tocar el aviso de un pago abre la Bandeja con esa fila marcada. El comercio sale sin el nombre de la pasarela («Beik Cafe», no «IZI* Beik Cafe»).
+- Bandeja: un traspaso entre tus cuentas o el pago de tu tarjeta se puede guardar como transferencia. Ya no infla tus gastos ni tus ingresos.
+- Monto: si Yala se traba mientras escribes, no se pierde ninguna tecla, en todas las pantallas con importe.
+- Grupos: dentro de un grupo, desliza la lista hacia abajo para buscar por descripción, por quién pagó o por importe.
+- Yala Pro: quien ya tuvo Pro ve «Volver a Pro» en vez de «Suscribirse».
+- Volver a iCloud: si otro dispositivo siguió anotando ahí, Yala te lo dice y tú eliges qué hacer.
+- Cerrar sesión con un historial largo: el aviso con tus opciones sale en menos de un minuto.
+- iPad: los tutoriales se abren al tocarlos y nueve hojas más salen grandes.
+
+Qué probar primero (unos 8 min)
+1. Recorre a Yala IA: abre el chat, Planificación › Presupuestos y Estadísticas › Resumen. Luego apágala en Ajustes › Personalización › Yala IA: vuelven los íconos de siempre. Enciéndela otra vez.
+2. Toca el aviso de un movimiento del banco: se abre la Bandeja con esa fila marcada, sin abrir el registro.
+3. Abre en la Bandeja un traspaso tuyo, toca «Editar gasto» arriba y elige «Transferencia». Elige la otra cuenta y guarda: los dos saldos se mueven y no cuenta como gasto.
+4. Escribe un monto rápido, con decimales, y borra dos cifras seguidas: queda justo lo que escribiste.
+5. Entra a un grupo, desliza hacia abajo y busca «240» o el nombre de quien pagó.
+
+Todavía no viene
+- Invitar a un grupo por correo: falta construir el envío desde el servidor. Por ahora se invita con el enlace.
+
+Conocido, no frena
+- Una transferencia a una cuenta en otra moneda no dice cuánto llega a esa cuenta.
+- En el iPhone SE sin cuentas, el botón «Crea tu primera cuenta» tapa una frase del Panel hasta que deslizas.
+- La mascota se llama «Yala IA» en todos los idiomas, y el resto de la app dice «Yala AI» en inglés y «Yala KI» en alemán.
+
+Si algo falla, envía una captura desde TestFlight.

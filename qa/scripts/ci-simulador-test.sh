@@ -103,7 +103,7 @@ caso() {
   printf '%s\n' ${NO_VE:-} > "$d/no-ve"; [ -z "${DESTINOS_FALLA:-}" ] || : > "$d/destinos-falla"
   ESCENARIO="$d" XCRUN="$T/xcrun" KILLALL="$T/killall" XCODEBUILD="$T/xcodebuild" GITHUB_OUTPUT="$d/out" \
     SIM_INTENTOS=4 SIM_DESCARGA_TRAS=2 SIM_ESPERA=0 SIM_HASTA_SDK="${HASTA_SDK:-no}" \
-    SIM_PROJECT="$T" SIM_DERIVED="$d/ddp" LC_ALL=en_US.UTF-8 /bin/bash "$SCRIPT" > "$d/log" 2>&1
+    ImageVersion="${IMAGEN:-}" SIM_EXCLUIR="${EXCLUIR:-}" SIM_PROJECT="$T" SIM_DERIVED="$d/ddp" LC_ALL=en_US.UTF-8 /bin/bash "$SCRIPT" > "$d/log" 2>&1
   local ex=$? udid; udid="$(sed -n 's/^udid=//p' "$d/out")"; [ -n "$udid" ] || udid="-"
   local rein crea; rein=$(wc -l < "$d/reinicios" 2>/dev/null || echo 0); rein=$((rein+0))
   crea=$(wc -l < "$d/creados" 2>/dev/null || echo 0); crea=$((crea+0)); local desc; desc=$(wc -l < "$d/descargas"); desc=$((desc+0))
@@ -214,6 +214,20 @@ caso nada-visible 27.1 1 - 1 2 0 \
 DESTINOS_FALLA=si LOG_TIENE="no contestó; se sigue con CREADO-iOS-27-0 sin validar" \
 caso destinos-sin-respuesta 27.1 0 CREADO-iOS-27-0 0 1 0 \
   "{\"runtimes\":[$RT27_2_17PRO,$RT27_0_B],\"devices\":{}}"
+# 23-26. La imagen 20261216.0451.1 (2026-12-17, YAL-556): el 27.0 arranca y atasca la máquina.
+IMG1216="{\"runtimes\":[$RT27_1_DUO,$RT27_2_17PRO,$RT27_2_DUO,$RT27_0_B],\"devices\":{}}"
+IMAGEN=20261216.0451.1 LOG_TIENE="atasca la máquina con com.apple.CoreSimulator.SimRuntime.iOS-27-0" \
+SALIDA_TIENE="runtime_id=com.apple.CoreSimulator.SimRuntime.iOS-27-2" \
+caso imagen-1216-va-al-27-2 27.1 0 CREADO-iOS-27-2 0 1 0 "$IMG1216"
+# En modo estricto (job `ui`) se queda en el 27.0: en el 27.2 el paquete de UI no carga.
+IMAGEN=20261216.0451.1 HASTA_SDK=si \
+caso imagen-1216-ui-sigue-en-27-0 27.1 0 CREADO-iOS-27-0 0 1 0 "$IMG1216"
+# Otra imagen, anterior o posterior, no cambia.
+IMAGEN=20261123.0387.2 \
+caso otra-imagen-sigue-en-27-0 27.1 0 CREADO-iOS-27-0 0 1 0 "$IMG1216"
+# SIM_EXCLUIR: lo que usa `ci-simulador-fondo.sh otro` tras un corte en una imagen sin apuntar.
+IMAGEN=20270101.0001.1 EXCLUIR=com.apple.CoreSimulator.SimRuntime.iOS-27-0 \
+caso excluir-a-mano 27.1 0 CREADO-iOS-27-2 0 1 0 "$IMG1216"
 
 echo
-if [ "$fallos" -eq 0 ]; then echo "ci-simulador: 22/22 verdes"; else echo "ci-simulador: $fallos en rojo"; exit 1; fi
+if [ "$fallos" -eq 0 ]; then echo "ci-simulador: 26/26 verdes"; else echo "ci-simulador: $fallos en rojo"; exit 1; fi

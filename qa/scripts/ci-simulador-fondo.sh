@@ -5,6 +5,9 @@
 #
 #   bash qa/scripts/ci-simulador-fondo.sh lanzar [--arrancar]
 #   bash qa/scripts/ci-simulador-fondo.sh esperar [--tope SEGUNDOS]
+#   bash qa/scripts/ci-simulador-fondo.sh otro     # tras un corte sin pruebas: otro runtime (2026-12-17)
+#   bash qa/scripts/ci-simulador-fondo.sh udid     # el simulador en uso (cambia tras `otro`)
+#   bash qa/scripts/ci-simulador-fondo.sh foto     # qué ocupa la máquina ahora
 #
 # POR QUÉ (2026-11-21, auditoría de tiempos del CI). El paso «Simulador del runner» tardaba de
 # segundos a más de 2 min (89-139 s en las tandas de UI del 20-nov: CoreSimulator cargando), y
@@ -28,7 +31,7 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="${CI_SIMULADOR:-$AQUI/ci-simulador.sh}"
 DIR="${SIM_FONDO_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/sim-fondo}"
 
-uso() { echo "uso: bash qa/scripts/ci-simulador-fondo.sh lanzar [--arrancar] | esperar [--tope S]" >&2; exit 2; }
+uso() { echo "uso: bash qa/scripts/ci-simulador-fondo.sh lanzar [--arrancar] | esperar [--tope S] | otro | udid | foto" >&2; exit 2; }
 
 lanzar() {
   local arrancar=no
@@ -80,7 +83,42 @@ esperar() {
   exit "$rc"
 }
 
+# `otro` cambia de simulador tras una vuelta cortada sin pruebas: apaga el que había, prepara uno en
+# OTRO runtime y lo arranca. Imprime `udid=…` en la última línea (lo lee `ci-reintentar-rojos.sh
+# --tras-corte`). Si no hay otro runtime, reinicia el mismo device y no imprime nada: se reintenta ahí.
+otro() {
+  local viejo rt udid sal
+  viejo=$(sed -n 's/^udid=//p' "$DIR/salidas" 2>/dev/null | tail -1)
+  # Todos los que ya se usaron: un segundo corte no vuelve al primero.
+  rt=$(sed -n 's/^runtime_id=//p' "$DIR/salidas" 2>/dev/null | sort -u | paste -sd ' ' -)
+  [ -n "$viejo" ] && [ -n "$rt" ] || { echo "ci-simulador-fondo: no sé qué simulador había (falta $DIR/salidas)"; exit 1; }
+  xcrun simctl shutdown "$viejo" 2>&1
+  sal=$(mktemp)
+  if SIM_INTENTOS="${SIM_INTENTOS:-2}" SIM_DESCARGA_TRAS=99 SIM_EXCLUIR="${SIM_EXCLUIR:-} $rt" \
+       GITHUB_OUTPUT="$sal" GITHUB_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}" bash "$SCRIPT" < /dev/null 2>&1; then
+    udid=$(sed -n 's/^udid=//p' "$sal" | tail -1)
+    cat "$sal" >> "$DIR/salidas"
+  else
+    echo "ci-simulador-fondo: no hay otro runtime que sirva; se reinicia $viejo"
+  fi
+  rm -f "$sal"
+  xcrun simctl boot "${udid:-$viejo}" 2>&1 && xcrun simctl bootstatus "${udid:-$viejo}" > /dev/null 2>&1
+  [ -z "${udid:-}" ] || echo "udid=$udid"
+}
+
+# Una foto de la máquina: carga, memoria y quién ocupa la CPU. Va al log cuando una vuelta se corta,
+# que es lo que faltó el 17-dic para ver que se la comía el núcleo. `top -l 2` porque su primera
+# muestra trae la media desde el arranque.
+foto() {
+  echo "── la máquina a las $(date -u +%H:%M:%SZ) · carga $(sysctl -n vm.loadavg) · $(sysctl -n vm.swapusage)"
+  top -l 2 -s 2 -n 12 -o cpu -stats pid,command,cpu,mem,state 2>/dev/null \
+    | awk '/^Processes:/ {v++} v == 2 && /^(CPU usage|PhysMem|Disks|[0-9]+[*+-]? )/'
+}
+
 case "${1:-}" in
+  foto)    foto ;;
+  otro)    otro ;;
+  udid)    sed -n 's/^udid=//p' "$DIR/salidas" | tail -1 | grep . ;;
   lanzar)  shift; lanzar "$@" ;;
   esperar) shift; esperar "$@" ;;
   *) uso ;;

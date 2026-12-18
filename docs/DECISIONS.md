@@ -2,11 +2,13 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (158 entradas)
+## Índice (160 entradas)
 
-> **No hace falta leer este fichero entero** — son 381 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 384 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-17` [Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los ](#2026-12-17-lote-del-17-dic-1057-1418-el-ci-primero-en-la-cola-la-web-a-staging-y-aprobar-desde-fuera-los-gastos-del-correo)
+- `2026-12-17` [Lote del 17-dic (16:16-16:32): el diseño del correo de invitación y el conciliador en tarjetas de cr](#2026-12-17-lote-del-17-dic-1616-1632-el-diseo-del-correo-de-invitacin-y-el-conciliador-en-tarjetas-de-crdito)
 - `2026-12-16` [Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las tr](#2026-12-16-lote-del-16-dic-0934-1818-invitar-por-correo-a-un-grupo-eval-builder-sin-gasto-extra-y-las-trabas-de-los-pr)
 - `2026-12-15` [TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota](#2026-12-15-testflight-24-4-sale-cuando-entren-la-bandeja-con-la-mascota-y-el-resto-de-la-mascota)
 - `2026-12-08` [Lote del 8-dic (06:31-07:17): avisos de grupos sin resolver, cuarentena una semana más y cuatro maqu](#2026-12-08-lote-del-8-dic-0631-0717-avisos-de-grupos-sin-resolver-cuarentena-una-semana-ms-y-cuatro-maquetas-de-24-aprobadas)
@@ -26,11 +28,11 @@
 - `2026-11-23` [«Conecta tu IA»: opción C, gratis, listar y desconectar desde la app, y desconectar como al reconect](#2026-11-23-conecta-tu-ia-opcin-c-gratis-listar-y-desconectar-desde-la-app-y-desconectar-como-al-reconectar)
 - `2026-11-23` [Lote del 23-nov (07:30-09:59): Salud financiera como el Panel, semana 7 de marketing, esquemas de Cl](#2026-11-23-lote-del-23-nov-0730-0959-salud-financiera-como-el-panel-semana-7-de-marketing-esquemas-de-cloudkit-con-dan-e-importar-de-splitwise-ya-hecho)
 - `2026-11-22` [Lote del 22-nov (10:01-10:03): conector completo, campo de reglas de captura antes de la build, «Est](#2026-11-22-lote-del-22-nov-1001-1003-conector-completo-campo-de-reglas-de-captura-antes-de-la-build-esto-le-opcin-a-correos-de-seguridad-apagados-y-la-causa-de-las-tandas-5-y-6)
+- `2026-11-22` [Lote del 21 y 22-nov: consolas confirmadas, la sesión de las reglas de captura pausada y retomada, u](#2026-11-22-lote-del-21-y-22-nov-consolas-confirmadas-la-sesin-de-las-reglas-de-captura-pausada-y-retomada-uso-de-lnea-con-campo-propio-editor-de-la-bandeja-botones-del-toolbar-en-primary-y-la-hoja-esto-le)
 - `2026-11-22` [Lote del 22-nov (15:05): despliegue del límite de tarjeta a producción, comercios en común con lo re](#2026-11-22-lote-del-22-nov-1505-despliegue-del-lmite-de-tarjeta-a-produccin-comercios-en-comn-con-lo-recomendado-y-uso-de-lnea-en-tarjetas-con-dos-monedas)
 - `2026-11-22` [El conector de Claude sale a producción con Dan, y su SQL cambia solo el id del conector en el hook ](#2026-11-22-el-conector-de-claude-sale-a-produccin-con-dan-y-su-sql-cambia-solo-el-id-del-conector-en-el-hook-de-yala-web)
 - `2026-11-22` [Yala IA ampliada al 100 % en producción, conector de pruebas en mcp-staging.yala-app.pe y Face ID en](#2026-11-22-yala-ia-ampliada-al-100--en-produccin-conector-de-pruebas-en-mcp-stagingyala-apppe-y-face-id-en-la-app-publicada)
 - `2026-11-22` [Límite de la tarjeta como campo sincronizado: «uso de línea» en la hoja de cuenta](#2026-11-22-lmite-de-la-tarjeta-como-campo-sincronizado-uso-de-lnea-en-la-hoja-de-cuenta)
-- `2026-11-22` [Lote del 21 y 22-nov: consolas confirmadas, la sesión de las reglas de captura pausada y retomada, u](#2026-11-22-lote-del-21-y-22-nov-consolas-confirmadas-la-sesin-de-las-reglas-de-captura-pausada-y-retomada-uso-de-lnea-con-campo-propio-editor-de-la-bandeja-botones-del-toolbar-en-primary-y-la-hoja-esto-le)
 - `2026-11-21` [Lote del 21-nov (mañana): CI más rápido, logos en «Elige los pagos», «Reusar» con gastos de grupo, a](#2026-11-21-lote-del-21-nov-maana-ci-ms-rpido-logos-en-elige-los-pagos-reusar-con-gastos-de-grupo-asistente-de-pago-planificado-completo-auditora-de-decisiones-y-consolas-resueltas)
 - `2026-11-21` [Pago planificado compartido: quién paga se elige al registrar, no se guarda](#2026-11-21-pago-planificado-compartido-quin-paga-se-elige-al-registrar-no-se-guarda)
 - `2026-11-21` [Lote del 21-nov (madrugada): favoritos de Nuevo registro, auditoría de decisiones, iCloud del flujo ](#2026-11-21-lote-del-21-nov-madrugada-favoritos-de-nuevo-registro-auditora-de-decisiones-icloud-del-flujo-de-caja-privacidad-web-con-sentry-github-en-sentry-nombres-de-cuentas-a-yala-ia-y-salud-financiera)
@@ -44,10 +46,10 @@
 - `2026-11-18` [Verificación de Google: no se paga la evaluación CASA de `gmail.readonly`](#2026-11-18-verificacin-de-google-no-se-paga-la-evaluacin-casa-de-gmailreadonly)
 - `2026-11-18` [Lote del 18-nov (mañana): flujo de caja por subcategoría, logo del comercio solo en Pagos planificad](#2026-11-18-lote-del-18-nov-maana-flujo-de-caja-por-subcategora-logo-del-comercio-solo-en-pagos-planificados-y-yala-web-a-produccin)
 - `2026-11-17` [Verificación: se aplica lo recomendado, pero sin pruebas de interfaz en el CI del PR](#2026-11-17-verificacin-se-aplica-lo-recomendado-pero-sin-pruebas-de-interfaz-en-el-ci-del-pr)
+- `2026-11-17` [Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la ho](#2026-11-17-lote-del-17-nov-tarde-desde-un-registro-yala-web-nuevo-registro-una-vista-por-sesin-y-la-hoja-esto-le)
 - `2026-11-17` [Lote del 17-nov (noche): flujo de caja, Comparativa, crear por pasos, Salud financiera, perfil, hoja](#2026-11-17-lote-del-17-nov-noche-flujo-de-caja-comparativa-crear-por-pasos-salud-financiera-perfil-hoja-de-cuenta-y-iphone-duo)
 - `2026-11-17` [Verificación: se aplica todo lo recomendado de la propuesta del 17-nov](#2026-11-17-verificacin-se-aplica-todo-lo-recomendado-de-la-propuesta-del-17-nov)
 - `2026-11-17` [Lote del 17-nov (madrugada): chips en horizontal, nota de salud, historial purgado, Resumen con hora](#2026-11-17-lote-del-17-nov-madrugada-chips-en-horizontal-nota-de-salud-historial-purgado-resumen-con-hora-cachs-y-el-video-de-gmail)
-- `2026-11-17` [Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la ho](#2026-11-17-lote-del-17-nov-tarde-desde-un-registro-yala-web-nuevo-registro-una-vista-por-sesin-y-la-hoja-esto-le)
 - `2026-11-16` [La sesión que arregla los rojos del CI mergea a mano y deja 2.3 en verde](#2026-11-16-la-sesin-que-arregla-los-rojos-del-ci-mergea-a-mano-y-deja-23-en-verde)
 - `2026-11-16` [Yala web en producción: Grupos se enciende quitando la condición del gateway](#2026-11-16-yala-web-en-produccin-grupos-se-enciende-quitando-la-condicin-del-gateway)
 - `2026-11-16` [Yala web como la app: todo lo recomendado de la maqueta, en seis lotes](#2026-11-16-yala-web-como-la-app-todo-lo-recomendado-de-la-maqueta-en-seis-lotes)
@@ -102,8 +104,8 @@
 - `2026-07-01` [Groups — pagos planificados de grupo (gasto compartido recurrente)](#2026-07-01-groups--pagos-planificados-de-grupo-gasto-compartido-recurrente)
 - `2026-07-01` [Groups — notificaciones filtradas por participación + copy con voz de marca](#2026-07-01-groups--notificaciones-filtradas-por-participacin--copy-con-voz-de-marca)
 - `2026-06-30` [Personalización — toggle "Iconos coloridos" gobierna también "Más"](#2026-06-30-personalizacin--toggle-iconos-coloridos-gobierna-tambin-ms)
-- `2026-06-28` [..06-30] Groups — sync de "Solo Grupos" no bajaba cambios de otros miembros](#2026-06-2806-30-groups--sync-de-solo-grupos-no-bajaba-cambios-de-otros-miembros)
 - `2026-06-28` [Groups — rediseño del split de gastos estilo Splitwise](#2026-06-28-groups--rediseo-del-split-de-gastos-estilo-splitwise)
+- `2026-06-28` [..06-30] Groups — sync de "Solo Grupos" no bajaba cambios de otros miembros](#2026-06-2806-30-groups--sync-de-solo-grupos-no-bajaba-cambios-de-otros-miembros)
 - `2026-06-24` [Rediseño Welcome → Restore → Onboarding + invitaciones (6 commits)](#2026-06-24-rediseo-welcome--restore--onboarding--invitaciones-6-commits)
 - `2026-06-19` [..06-22] Groups — saga del crash-loop de sync en restore de iCloud (5 intentos, CERRADA en build 32)](#2026-06-1906-22-groups--saga-del-crash-loop-de-sync-en-restore-de-icloud-5-intentos-cerrada-en-build-32)
 - `2026-06-19` [Fix identity UUIDs colapsados tras restore lento de iCloud (Tag.id/Account.shortcutID/Subcategory.sh](#2026-06-19-fix-identity-uuids-colapsados-tras-restore-lento-de-icloud-tagidaccountshortcutidsubcategoryshortcutid)
@@ -128,16 +130,16 @@
 - `2026-05-10` [..05-11] Onboarding restyle — 5 iteraciones de QA visual (iter1-iter5)](#2026-05-1005-11-onboarding-restyle--5-iteraciones-de-qa-visual-iter1-iter5)
 - `2026-05-09` [Onboarding completo restyling — Welcome Hero/Chooser + Yala AI + 8 steps](#2026-05-09-onboarding-completo-restyling--welcome-herochooser--yala-ai--8-steps)
 - `2026-05-09` [Fix bug deeplinks a tabs ocultos en "Más" — centralizar `selectMainTab`](#2026-05-09-fix-bug-deeplinks-a-tabs-ocultos-en-ms--centralizar-selectmaintab)
+- `2026-05-08` [Fix subcategorías vacías en Grupos + FullModeActivation rediseñado](#2026-05-08-fix-subcategoras-vacas-en-grupos--fullmodeactivation-rediseado)
 - `2026-05-08` [Yala AI Onboarding — tutorial de 4 pasos post-consent](#2026-05-08-yala-ai-onboarding--tutorial-de-4-pasos-post-consent)
 - `2026-05-08` [Groups Pulido — Sprint Pulido 2 (9 bugs UX) + Sprint Pulido 3 (cierre diferidos)](#2026-05-08-groups-pulido--sprint-pulido-2-9-bugs-ux--sprint-pulido-3-cierre-diferidos)
-- `2026-05-08` [Fix subcategorías vacías en Grupos + FullModeActivation rediseñado](#2026-05-08-fix-subcategoras-vacas-en-grupos--fullmodeactivation-rediseado)
 - `2026-05-07` [A4 v3.2 — Fix P0 #2 (nudge dormant sin grupos) + #6 (Welcome Hero residual tras reinstall)](#2026-05-07-a4-v32--fix-p0-2-nudge-dormant-sin-grupos--6-welcome-hero-residual-tras-reinstall)
 - `2026-05-07` [A4 v3.2 — Welcome Hero + Chooser fix unificado (Sprint 2/2.1 polish visual)](#2026-05-07-a4-v32--welcome-hero--chooser-fix-unificado-sprint-221-polish-visual)
 - `2026-05-07` [Cleanup sistémico de duplicados CloudKit (TODO #10)](#2026-05-07-cleanup-sistmico-de-duplicados-cloudkit-todo-10)
 - `2026-05-06` [A4 — Landing + AASA + Welcome Chooser (cierra Fase A del épico Grupos)](#2026-05-06-a4--landing--aasa--welcome-chooser-cierra-fase-a-del-pico-grupos)
+- `2026-05-05` [A0-Bridge — rediseño completo del bridge SplitExpense ↔ TransactionItem (modelo M5)](#2026-05-05-a0-bridge--rediseo-completo-del-bridge-splitexpense--transactionitem-modelo-m5)
 - `2026-05-05` [A0-Bridge V2.0 — completa items P0+P1 diferidos](#2026-05-05-a0-bridge-v20--completa-items-p0p1-diferidos)
 - `2026-05-05` [Groups Pulido Final — Subset 3 (A6/A7/A8)](#2026-05-05-groups-pulido-final--subset-3-a6a7a8)
-- `2026-05-05` [A0-Bridge — rediseño completo del bridge SplitExpense ↔ TransactionItem (modelo M5)](#2026-05-05-a0-bridge--rediseo-completo-del-bridge-splitexpense--transactionitem-modelo-m5)
 - `2026-05-04` [Groups Pulido Final — Subset 2 (A9/A10/A12/A13)](#2026-05-04-groups-pulido-final--subset-2-a9a10a12a13)
 - `2026-04-28` [3 fixes runtime post-QA chat-registrar-transacciones](#2026-04-28-3-fixes-runtime-post-qa-chat-registrar-transacciones)
 - `2026-04-28` [Traducciones reales — 4 locales completos (nl, pl, zh-Hans, ja)](#2026-04-28-traducciones-reales--4-locales-completos-nl-pl-zh-hans-ja)
@@ -145,17 +147,17 @@
 - `2026-04-27` [Chat → Registrar transacciones (Opción C híbrida)](#2026-04-27-chat--registrar-transacciones-opcin-c-hbrida)
 - `2026-04-26` [Yala IA — pivot a context-rich (Opción B)](#2026-04-26-yala-ia--pivot-a-context-rich-opcin-b)
 - `2026-04-25` [AI toggles removal completo](#2026-04-25-ai-toggles-removal-completo)
-- `2026-04-24` [PP2-06d densidad CashFlow + Needs `.small`](#2026-04-24-pp2-06d-densidad-cashflow--needs-small)
 - `2026-04-24` [PP2-06c widgets `.small` chart-based](#2026-04-24-pp2-06c-widgets-small-chart-based)
 - `2026-04-24` [PP2-07 polish + Hero rediseñado (cierre épico Panel Polish #2)](#2026-04-24-pp2-07-polish--hero-rediseado-cierre-pico-panel-polish-2)
+- `2026-04-24` [PP2-06d densidad CashFlow + Needs `.small`](#2026-04-24-pp2-06d-densidad-cashflow--needs-small)
+- `2026-04-22` [PP2-03 Chrome Compacto de Widgets](#2026-04-22-pp2-03-chrome-compacto-de-widgets)
 - `2026-04-22` [PP2-01 Hero Compacto](#2026-04-22-pp2-01-hero-compacto)
 - `2026-04-22` [PP2-05 tamaño `.small` + pilotos](#2026-04-22-pp2-05-tamao-small--pilotos)
-- `2026-04-22` [PP2-03 Chrome Compacto de Widgets](#2026-04-22-pp2-03-chrome-compacto-de-widgets)
 - `2026-04-22` [Refactor consent/feature AI Insights](#2026-04-22-refactor-consentfeature-ai-insights)
 - `2026-04-21` [Sync Status: Banner Global vs Toolbar Indicator](#2026-04-21-sync-status-banner-global-vs-toolbar-indicator)
 - `2026-04-21` [Sync silencioso por defecto + banner pill global](#2026-04-21-sync-silencioso-por-defecto--banner-pill-global)
-- `2026-04-16` [..04-20] Épico Panel 2.0 (P20-01..P20-11)](#2026-04-1604-20-pico-panel-20-p20-01p20-11)
 - `2026-04-16` [containerRelativeFrame deadlock en ScrollView vertical](#2026-04-16-containerrelativeframe-deadlock-en-scrollview-vertical)
+- `2026-04-16` [..04-20] Épico Panel 2.0 (P20-01..P20-11)](#2026-04-1604-20-pico-panel-20-p20-01p20-11)
 - `2026-04-09` [GC-12: Permisos de grupo y flujo de invitación (2026-04-09)](#gc-12-permisos-de-grupo-y-flujo-de-invitacin-2026-04-09)
 - `2026-03-25` [Mindset onboarding: cuenta única = patrimonial, separadas = cashFlow](#2026-03-25-mindset-onboarding-cuenta-nica--patrimonial-separadas--cashflow)
 - `2026-03-05` [Filtros Excluir: Income/Expense siempre usa semántica de inclusión](#2026-03-05-filtros-excluir-incomeexpense-siempre-usa-semntica-de-inclusin)
@@ -184,6 +186,20 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-17] Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los gastos del correo
+**Contexto:** Decisiones de Jürgen en el chat del 17-dic (10:57 a 14:18, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del arreglo del CI, que solo ejecuta esa parte de (1).
+**Decisión:** (1) **Cola:** el arreglo del CI de la app va primero; se reencola la corrida mínima de revisión de código con IA (PR 1518), se encola invitar por correo en Grupos (opción B) y se relanza el pulido chico de 2.4. En claude.ai el uso extra está apagado, sin créditos ni autocompra. (2) **Yala web:** tras la auditoría (PR 1552), Dan la despliega a staging ya, sin aplicar `web5_01`; se encolan los dos lotes de pulido previos a producción, con el arreglo del permiso de `web5_01`. (3) **La prueba mínima de revisión de código con IA corre solo en la Max**, que tiene la cuenta de Yala. (4) **Los gastos que llegan a la Bandeja desde el correo del banco generan una Live Activity para aprobarlos rápido**, como Apple Pay; pasados unos minutos se cambia por la notificación con pulsación larga, que también deja aprobar.
+**Razones:** (3) La Mini usa otra cuenta. Las demás no las dio.
+**Consecuencias:** (1)-(3) valen para la cola de ese día. (4) es un lote propio de la Bandeja, sin implementar.
+**Estado:** Activa
+
+### [2026-12-17] Lote del 17-dic (16:16-16:32): el diseño del correo de invitación y el conciliador en tarjetas de crédito
+**Contexto:** Decisiones de Jürgen en el chat del 17-dic (16:16 a 16:32, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del servidor de la tarjeta del correo del banco, que no ejecuta ninguna.
+**Decisión:** (1) **El correo de invitación a Grupos** (opción B, lo manda Yala) lleva diseño de Yala: su logo y su identidad visual, con Mobbin como referencia. (2) **El conciliador de estados de cuenta funciona también en tarjetas de crédito**, no solo en cuentas bancarias. (3) **En tarjetas de crédito, el conciliador:** en las bimoneda concilia las dos monedas con una sola subida del estado de cuenta; detecta las cuotas de compras que ya están en Yala y las deja desmarcadas con un aviso, para no duplicar; y usa el ciclo de corte de la tarjeta.
+**Razones:** (3) Evitar duplicados. Las demás no las dio.
+**Consecuencias:** (1) va sobre el PR de invitar por correo (YAL-40, `docs/propuestas/grupos-invitar-por-correo/`). (2) y (3) amplían la maqueta de `docs/propuestas/conciliador-2-4/`, pensada para cuentas. Ninguna está implementada por esta sesión.
+**Estado:** Activa
 
 ### [2026-12-16] Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las trabas de los PR
 **Contexto:** Decisiones de Jürgen en el chat y en Linear el 16-dic (09:34 a 18:18, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los bugs del monto y de iPad, que no ejecuta ninguna.

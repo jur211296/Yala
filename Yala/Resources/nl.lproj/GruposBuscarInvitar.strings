@@ -4,3 +4,25 @@
 "gruposBuscar.clear" = "Zoekopdracht wissen";
 "gruposBuscar.noResults.title" = "Geen resultaten";
 "gruposBuscar.noResults.message" = "Geen uitgave in de groep komt overeen met ‘%@’.";
+
+/* Grupos: invitar por correo (card YAL-40). */
+
+"gruposInvitarCorreo.title" = "Uitnodigen via e-mail";
+"gruposInvitarCorreo.message" = "Diegene krijgt een e-mail van Yala met de link naar de groep.";
+"gruposInvitarCorreo.field" = "E-mailadres";
+"gruposInvitarCorreo.add" = "Toevoegen";
+"gruposInvitarCorreo.remove" = "%@ verwijderen";
+"gruposInvitarCorreo.send" = "Uitnodiging versturen";
+"gruposInvitarCorreo.shareLink" = "Of deel de link";
+"gruposInvitarCorreo.row" = "Uitnodiging verstuurd naar %@";
+"gruposInvitarCorreo.resend" = "Opnieuw versturen";
+"gruposInvitarCorreo.resent" = "Opnieuw verstuurd";
+"gruposInvitarCorreo.offline" = "Je hebt een internetverbinding nodig om uitnodigingen te versturen.";
+"gruposInvitarCorreo.invalid" = "Controleer het e-mailadres: het lijkt niet volledig.";
+"gruposInvitarCorreo.duplicate" = "Dit e-mailadres staat al in de lijst.";
+"gruposInvitarCorreo.tooMany" = "Maximum per keer: %d e-mails.";
+"gruposInvitarCorreo.limit" = "Je hebt al je e-mailuitnodigingen voor vandaag verstuurd. Ga morgen verder of deel de link.";
+"gruposInvitarCorreo.left" = "E-mailuitnodigingen die je vandaag nog hebt: %d. Haal adressen uit de lijst of deel de link.";
+"gruposInvitarCorreo.notAllowed" = "Je kunt niemand uitnodigen voor deze groep. Vraag het aan wie de groep beheert.";
+"gruposInvitarCorreo.failed" = "We konden de uitnodiging niet versturen. Probeer het zo opnieuw of deel de link.";
+"gruposInvitarCorreo.someFailed" = "Versturen is niet gelukt naar: %@. Controleer het adres of probeer het zo opnieuw.";

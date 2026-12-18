@@ -213,6 +213,29 @@ final class BankEmailClient {
         return await ApplePayPendienteServidor.primero(work, limit: limit, alVencer: false)
     }
 
+    // MARK: - La tarjeta del correo del banco (2.4, card YAL-561)
+
+    /// `POST /mail/liveactivity/*`. Devuelve el `ok` del servidor; `nil` si la llamada falló. Un `ok: false` con 200 es
+    /// «no había nada que hacer» y no se reintenta. Nunca lanza: la tarjeta funciona igual sin estas llamadas.
+    func avisarTarjetaCorreo(_ ruta: RutaTarjetaCorreo, _ cuerpo: [String: Any], limite: TimeInterval = 10) async -> Bool? {
+        do {
+            let data = try await send(method: "POST", path: "mail/liveactivity/" + ruta.rawValue, body: cuerpo, timeout: limite)
+            struct Respuesta: Decodable { let ok: Bool }
+            return try decode(Respuesta.self, from: data).ok
+        } catch {
+            #if DEBUG
+            print("BankEmailClient: Error: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    enum RutaTarjetaCorreo: String {
+        case inicio = "inicio-token"
+        case actividad = "actividad-token"
+        case usada
+    }
+
     // MARK: - Red
 
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {

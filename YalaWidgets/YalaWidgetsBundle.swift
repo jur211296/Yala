@@ -38,6 +38,7 @@ struct YalaWidgetsBundle: WidgetBundle {
 
         // Live Activities 2.4: las tarjetas de la pantalla bloqueada y la isla
         TarjetaApplePayLiveActivity()
+        TarjetaBancoCorreoLiveActivity()
         TarjetaPagoLiveActivity()
         TarjetaPresupuestoLiveActivity()
         TarjetaVozLiveActivity()

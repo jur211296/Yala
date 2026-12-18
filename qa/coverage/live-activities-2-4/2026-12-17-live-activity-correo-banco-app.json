@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-17-live-activity-correo-banco-app"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Correo*.swift",
+    "Yala/App/Logic/Avisos24/FichaCorreoBanco.swift",
+    "YalaNotificacionSinDuplicar/**"
+  ],
+  "coverage": "2026-12-17 (YAL-561, Parte 2 de la tarjeta del correo del banco): el servidor abre con un push la tarjeta de Apple Pay para un gasto del correo; «Guardar» lo aprueba sin abrir Yala (lo trae si aún no estaba; con Yala cerrada queda pedido y se cumple al abrirla, y solo dice «Guardado» si traía cuenta y categoría); a los 5 minutos el aviso, mantenido pulsado, enseña la ficha del pago automático con «Aprobar» y «Cambiar en Yala». Permiso de inicio con los textos en el idioma de Yala. unit:YalaTests/LiveActivityCorreoBanco/TarjetaCorreoContratoTests,TarjetaCorreoGuardarTests,AvisoCorreoFichaTests (payload del contrato, plantilla en varios idiomas, Guardar con y sin almacén, ficha con y sin datos, categoría registrada). Tarjeta e isla capturadas en el simulador con el modo de prueba (-uitest-live-demo correo|correo-sin-categoria|correo-guardado), porque simctl push no abre Live Activities; el aviso con pulsación larga, el push real de APNs y el Face ID de «Aprobar», en el guion de device-QA del ticket.",
+  "lastVerified": "2026-12-17"
+}

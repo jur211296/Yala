@@ -43,6 +43,23 @@ struct DeshacerApplePayLiveIntent: LiveActivityIntent {
     }
 }
 
+/// «Guardar» del gasto que llegó por el correo del banco (card YAL-561).
+struct GuardarCorreoLiveIntent: LiveActivityIntent {
+    static let title = LocalizedStringResource("liveActivities24.intent.guardar", table: "LiveActivities24")
+    static let isDiscoverable = false
+
+    /// `mail:<draftId>`.
+    @Parameter(title: "Referencia") var referencia: String
+
+    init() {}
+    init(referencia: String) { self.referencia = referencia }
+
+    func perform() async throws -> some IntentResult {
+        await LiveActivities24Puente.atender(.guardarCorreo, referencia: referencia)
+        return .result()
+    }
+}
+
 struct MarcarPagadoLiveIntent: LiveActivityIntent {
     static let title = LocalizedStringResource("liveActivities24.intent.marcarPagado", table: "LiveActivities24")
     static let isDiscoverable = false

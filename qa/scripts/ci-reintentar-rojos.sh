@@ -43,6 +43,16 @@
 #   - una repetición de rojos que corre 0 tests se anota como fallo de infraestructura: no rescata
 #     nada, y lo pendiente sigue pendiente para la vuelta siguiente.
 #
+# CORTE SIN PRIMERA PRUEBA (2026-12-17, YAL-556). Con la imagen del runner 20261216.0451.1, `xcodebuild`
+# se quedaba hasta 38 min sin ejecutar ninguna prueba y el paso moría por su tope, sin decir por qué.
+# Con `--primera-prueba S`, si en S segundos no ha salido la primera prueba en el log, se mata esa
+# vuelta, se dice el motivo y cuenta como ARRANQUE FALLIDO: se relanza la selección entera, dentro de
+# `--vueltas`. Solo vigila hasta la primera prueba: una prueba lenta a mitad de la suite no se toca
+# (en corridas sanas hay huecos de 11 min). Medido sobre 56 tandas sanas: la primera prueba salió
+# siempre entre 65 y 211 s. Una vuelta cortada nunca es un verde ni lee su `.xcresult`. Entre el
+# corte y el relanzamiento se corre `--tras-corte CMD`, si se da; si imprime una línea `udid=X`, las
+# vueltas siguientes van a ese simulador (`-destination …id=X`).
+#
 # Formato medido con un paquete sonda (Xcode 27): `nodeIdentifier` vale `Suite/test()` —también
 # para un `@Test("nombre visible")`: el identificador es la función, no el nombre—,
 # `Suite/Anidada/test()`, `test()` para una función libre, y `Suite/param(n:)` UNA vez aunque
@@ -96,11 +106,14 @@ VUELTAS=3
 MAX_ROJOS=100
 DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/reintentar-rojos"
 CUARENTENA=""
+PRIMERA_PRUEBA=0
+TRAS_CORTE=""
+AL_CORTAR=""
 HOY="${HOY:-$(date -u +%F)}"
 CUARENTENA_ILEGIBLE="${CUARENTENA_ILEGIBLE:-observar}"
 case "$CUARENTENA_ILEGIBLE" in observar|bloquear) ;; *) echo "CUARENTENA_ILEGIBLE tiene que ser observar o bloquear, no «${CUARENTENA_ILEGIBLE}»" >&2; exit 2 ;; esac
 
-uso() { echo "uso: $0 [--vueltas N] [--max-rojos M] [--dir DIR] [--cuarentena F] -- <comunes> --- <selección>" >&2
+uso() { echo "uso: $0 [--vueltas N] [--max-rojos M] [--dir DIR] [--cuarentena F] [--primera-prueba S [--al-cortar CMD] [--tras-corte CMD]] -- <comunes> --- <selección>" >&2
        echo "     $0 --informe-cuarentena F | --validar-cuarentena F" >&2; exit 2; }
 MODO_SOLO=""
 
@@ -109,6 +122,9 @@ while [ $# -gt 0 ]; do
     --vueltas) VUELTAS="${2:-}"; shift 2 ;;
     --max-rojos) MAX_ROJOS="${2:-}"; shift 2 ;;
     --dir) DIR="${2:-}"; shift 2 ;;
+    --primera-prueba) PRIMERA_PRUEBA="${2:-}"; shift 2 ;;
+    --al-cortar) AL_CORTAR="${2:-}"; shift 2 ;;
+    --tras-corte) TRAS_CORTE="${2:-}"; shift 2 ;;
     --cuarentena) CUARENTENA="${2:-}"; [ -n "$CUARENTENA" ] || uso; shift 2 ;;
     --informe-cuarentena) MODO_SOLO="informe"; CUARENTENA="${2:-}"; [ -n "$CUARENTENA" ] || uso; shift 2 ;;
     --validar-cuarentena) MODO_SOLO="validar"; CUARENTENA="${2:-}"; [ -n "$CUARENTENA" ] || uso; shift 2 ;;
@@ -119,6 +135,7 @@ while [ $# -gt 0 ]; do
 done
 case "$VUELTAS" in ''|*[!0-9]*) uso ;; esac
 case "$MAX_ROJOS" in ''|*[!0-9]*) uso ;; esac
+case "$PRIMERA_PRUEBA" in ''|*[!0-9]*) uso ;; esac
 [ "$VUELTAS" -ge 1 ] || uso
 
 # ── Cuarentena ─────────────────────────────────────────────────────────────────────────────
@@ -325,13 +342,43 @@ publica() {
 }
 une() { local IFS=$'\n'; printf '%s\n' "$*" | awk 'NF' | paste -sd ';' - | sed 's/;/; /g'; }
 
+# La primera prueba: Swift Testing («◇ Test x() started») o XCTest («Test Case '…' started»).
+# «◇ Test run started.» sale ANTES de la primera y no cuenta: ahí también se puede quedar atascada.
+hay_prueba() { awk '(/◇ Test / && !/◇ Test run started/) || /Test Case .* started/ {f=1; exit} END {exit !f}' "$1"; }
+ESPERA_MIRA="${ESPERA_MIRA:-5}"
+ESPERA_KILL="${ESPERA_KILL:-10}"
+cortada=""
 corre() { # $1 = número de vuelta; resto = selección
   local k="$1"; shift
   local rb="$DIR/vuelta-$k.xcresult"
   rm -rf "$rb"   # xcodebuild se niega a escribir sobre un -resultBundlePath que ya existe
   local t0=$SECONDS
-  "$XCODEBUILD" "${comunes[@]}" "$@" -resultBundlePath "$rb"
-  local ex=$?
+  local ex
+  cortada=""
+  if [ "$PRIMERA_PRUEBA" -gt 0 ]; then
+    local log="$DIR/vuelta-$k.log" pid
+    : > "$log"
+    "$XCODEBUILD" "${comunes[@]}" "$@" -resultBundlePath "$rb" > >(tee "$log") 2>&1 &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do
+      hay_prueba "$log" && break
+      if [ $(( SECONDS - t0 )) -ge "$PRIMERA_PRUEBA" ]; then
+        cortada=si
+        [ -z "$AL_CORTAR" ] || bash -c "$AL_CORTAR" 2>&1   # antes de matar: se ve quién ocupa la máquina
+        kill "$pid" 2>/dev/null; sleep "$ESPERA_KILL"; kill -9 "$pid" 2>/dev/null
+        break
+      fi
+      sleep "$ESPERA_MIRA"
+    done
+    wait "$pid" 2>/dev/null; ex=$?
+    if [ -n "$cortada" ]; then
+      ex=124
+      anota warning "La vuelta $k llevaba $(( SECONDS - t0 )) s sin ejecutar ninguna prueba (tope: $PRIMERA_PRUEBA s; lo normal son 1-4 min). Se corta: el simulador o la máquina del runner están atascados, no es un test." "Vuelta cortada sin pruebas"
+    fi
+  else
+    "$XCODEBUILD" "${comunes[@]}" "$@" -resultBundlePath "$rb"
+    ex=$?
+  fi
   echo "── vuelta $k/$VUELTAS: exit $ex en $(( (SECONDS - t0) / 60 )) min $(( (SECONDS - t0) % 60 )) s"
   return "$ex"
 }
@@ -345,7 +392,9 @@ while :; do
   vuelta=$((vuelta + 1))
   corre "$vuelta" "${seleccion[@]+"${seleccion[@]}"}"
   ex1=$?
-  casos="$(leer_casos "$DIR/vuelta-$vuelta.xcresult")"; leido=$?
+  # Cortada sin pruebas: no se lee el .xcresult (a medias, y leerlo tardó 22 min en una máquina atascada).
+  if [ -n "$cortada" ]; then casos=""; leido=0
+  else casos="$(leer_casos "$DIR/vuelta-$vuelta.xcresult")"; leido=$?; fi
   n_corridos=""
   [ "$leido" -eq 0 ] && n_corridos="$(corridos "$casos")"
   [ "$vuelta" -eq 1 ] && [ "$leido" -eq 0 ] && tests_primera="$n_corridos"
@@ -375,6 +424,17 @@ while :; do
     publica
     [ "$ex1" -ne 0 ] && exit "$ex1"
     exit 1
+  fi
+  if [ -n "$cortada" ] && [ -n "$TRAS_CORTE" ]; then
+    echo "── tras el corte: $TRAS_CORTE"
+    bash -c "$TRAS_CORTE" 2>&1 | tee "$DIR/tras-corte.log"
+    nuevo="$(sed -n 's/^udid=//p' "$DIR/tras-corte.log" | tail -1)"
+    if [ -n "$nuevo" ]; then
+      for i in "${!comunes[@]}"; do
+        case "${comunes[$i]}" in "platform=iOS Simulator,id="*) comunes[$i]="platform=iOS Simulator,id=$nuevo" ;; esac
+      done
+      echo "── las vueltas siguientes van al simulador $nuevo"
+    fi
   fi
   echo "── relanzo la selección ENTERA: la vuelta fallida no corrió nada."
 done
@@ -417,7 +477,8 @@ while [ "${#pendientes[@]}" -gt 0 ] && [ "$vuelta" -lt "$VUELTAS" ]; do
   echo "── vuelta $vuelta/$VUELTAS: repito SOLO ${#pendientes[@]} test(s): $(une "${pendientes[@]}")"
   args=(); for id in "${pendientes[@]}"; do args+=("-only-testing:$id"); done
   corre "$vuelta" "${args[@]}"
-  if ! casos="$(leer_casos "$DIR/vuelta-$vuelta.xcresult")"; then
+  if [ -n "$cortada" ]; then casos=""   # cortada sin pruebas: cae en «Repetición sin tests»
+  elif ! casos="$(leer_casos "$DIR/vuelta-$vuelta.xcresult")"; then
     anota warning "No pude leer el .xcresult de la vuelta $vuelta: lo que quedaba en rojo se queda en rojo." "Repetición ilegible"
     break
   fi

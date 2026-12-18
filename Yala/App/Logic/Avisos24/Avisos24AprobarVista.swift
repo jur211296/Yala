@@ -77,7 +77,7 @@ nonisolated struct Avisos24AprobarBoton: Equatable, Identifiable, Sendable {
                 .init(id: Avisos24AprobarBotones.aprobar, titulo: t.aprobar, icono: "checkmark", tipo: .autenticado),
                 .init(id: Avisos24AprobarBotones.recordar, titulo: t.recordar, icono: "clock", tipo: .enSegundoPlano),
                 .init(id: Avisos24AprobarBotones.cambiar, titulo: t.cambiarEnYala, icono: "chevron.right", tipo: .abreYala),
-            ]
+            ].filter { $0.id != Avisos24AprobarBotones.recordar || !ficha.clave.hasPrefix(Avisos24AprobarFicha.prefijoCorreo) }
         case .incompleto:
             return [.init(id: Avisos24AprobarBotones.completar, titulo: t.completarEnYala, icono: "chevron.right",
                           tipo: .abreYala)]

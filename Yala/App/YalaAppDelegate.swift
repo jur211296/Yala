@@ -33,6 +33,10 @@ class YalaAppDelegate: NSObject, UIApplicationDelegate {
         }
         #endif
 
+        // La tarjeta de un gasto del correo del banco (2.4, YAL-561) la abre el servidor con Yala cerrada, y iOS da sus
+        // tokens en ese arranque en segundo plano: la escucha empieza aquí.
+        LiveActivities24Correo.escuchar()
+
         // CKSyncEngine requires APNs registration for silent push notifications.
         // The engine handles push routing internally via CKDatabaseSubscription.
         application.registerForRemoteNotifications()

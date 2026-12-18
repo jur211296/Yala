@@ -201,14 +201,15 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
 
   // Compromisos.
   const deGasto = l.pagos.filter((p) => p.is_active !== false && p.transaction_type !== "income");
-  const pendientesEn = (iv: Intervalo) => {
+  // `pagadoEn`: dónde se busca lo ya pagado. La nota, en el período; la hoja, en el mes natural (`SaludFinancieraDetalleCargador`).
+  const pendientesEn = (iv: Intervalo, pagadoEn: Intervalo) => {
     const out: { p: ScheduleRow; dia: Day }[] = [];
     for (const p of deGasto) {
       const id = p.sync_id.toLowerCase();
       const pagadas = l.enlazados.filter((t) => {
         if (t.scheduled_payment_ref?.trim().toLowerCase() !== id) return false;
         const d = txDay(t, tz);
-        return d !== null && d >= periodo.desde && d <= periodo.hasta;
+        return d !== null && d >= pagadoEn.desde && d <= pagadoEn.hasta;
       }).length;
       const fechas = mesesDe(iv)
         .flatMap((m) => paymentDatesInMonth(p, m, tz, primerDia, hoy))
@@ -238,7 +239,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
       const v = preferredAmount(t, divisa, l.sctx.rates, l.sctx.groups);
       return v ? s + Math.abs(v.value) : s;
     }, 0);
-    bills = notaCompromisos(sumar(pendientesEn(intervaloCmt)), saldo, ingresos);
+    bills = notaCompromisos(sumar(pendientesEn(intervaloCmt, periodo)), saldo, ingresos);
   }
 
   // Lo que te queda: la regla del hero, hasta hoy; no en «Solo gastos».
@@ -269,7 +270,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
 
   // La hoja: compromisos de este mes natural, como la de la app.
   const mes = { desde: monthStart(hoy), hasta: monthEnd(hoy) };
-  const delMes = pendientesEn(mes).sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
+  const delMes = pendientesEn(mes, mes).sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
   const pago = ({ p, dia }: { p: ScheduleRow; dia: Day }): PagoDeLaHoja => ({ nombre: p.name?.trim() || "—", dia, importe: round2(Math.abs(num(p.amount ?? null) ?? 0)), divisa: (p.currency_code ?? "USD").toUpperCase() });
   const vencidos = delMes.filter((x) => x.dia < hoy).map(pago);
   const proximo = delMes.find((x) => x.dia >= hoy);
@@ -312,7 +313,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
         pendiente: pendienteMes,
         fechas_pendientes: delMes.length,
         fin_de_mes: mes.hasta,
-        saldo: round2(saldo),
+        saldo: round2(saldoHoy),
         diferencia_futura: round2(saldo - saldoHoy),
         vencidos,
         proximo: proximo ? pago(proximo) : null,

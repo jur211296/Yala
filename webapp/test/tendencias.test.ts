@@ -3,13 +3,14 @@
  *
  * Los primeros bloques son los casos de `BalanceTrendCalculatorTests`, `WeekdaySpendingCalculatorTests` y de la tarjeta
  * con pocos datos de `EstadisticasPocosDatosTests` (`WeekdayDataSufficiency`), con sus números. El resto va contra el
- * PostgREST falso: las barras de un período suman su Resumen.
+ * PostgREST falso: las barras de un período suman su Resumen y el saldo acaba en «Tu saldo hoy». Al final, las pestañas.
  */
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildRateBook } from "../../shared-core/src/logic/fx";
 import { buildLookup } from "../../shared-core/src/logic/lookup";
 import type { StatsContext } from "../../shared-core/src/logic/stats";
-import type { CategoryRow, TxRow } from "../../shared-core/src/logic/types";
+import type { AccountRow, CategoryRow, TxRow } from "../../shared-core/src/logic/types";
 import type { Estadisticas } from "../src/client/app/estadisticas/tipos";
 import { filasDe } from "../src/worker/lecturas/estadisticas";
 import {
@@ -19,6 +20,7 @@ import {
   gastoPorDia,
   masCaro,
   ordenSemana,
+  saldoPorTramo,
   serie,
   tarjetaSemana,
   vecesPorDia,
@@ -48,51 +50,88 @@ const puntos = (txs: TxRow[], c = ctx()): Punto[] =>
 const dias = (desde: string, n: number) => ({ desde, hasta: new Date(Date.parse(`${desde}T00:00:00Z`) + (n - 1) * 86_400_000).toISOString().slice(0, 10) });
 const eur = () => buildRateBook([{ sync_id: "r", date_key: "2026-03-01", base: "USD", rates: { EUR: 0.5 }, timestamp: null } as never]);
 
-describe("el saldo en el tiempo (`BalanceTrendCalculatorTests`)", () => {
+describe("el neto acumulado (`BalanceTrendCalculatorTests`)", () => {
   const de = (txs: TxRow[], lim: { desde: string; hasta: string }, a: "dia" | "mes" = "dia", c = ctx()) => serie(puntos(txs, c), a, lim, 2).tramos;
 
   it("sin movimientos: un tramo por día, todo a cero", () => {
     const r = de([], dias("2026-01-01", 7));
     expect(r).toHaveLength(7);
-    for (const p of r) expect([p.ingresos, p.gastos, p.saldo]).toEqual([0, 0, 0]);
+    for (const p of r) expect([p.ingresos, p.gastos, p.neto_acumulado]).toEqual([0, 0, 0]);
   });
   it("un gasto: el saldo queda en negativo", () => {
-    expect(de([tx(-100, "2026-01-03")], dias("2026-01-01", 5)).find((p) => p.desde === "2026-01-03")).toMatchObject({ gastos: 100, ingresos: 0, saldo: -100 });
+    expect(de([tx(-100, "2026-01-03")], dias("2026-01-01", 5)).find((p) => p.desde === "2026-01-03")).toMatchObject({ gastos: 100, ingresos: 0, neto_acumulado: -100 });
   });
   it("un ingreso: el saldo queda en positivo", () => {
-    expect(de([ingreso(500, "2026-01-02")], dias("2026-01-01", 4)).find((p) => p.desde === "2026-01-02")).toMatchObject({ ingresos: 500, gastos: 0, saldo: 500 });
+    expect(de([ingreso(500, "2026-01-02")], dias("2026-01-01", 4)).find((p) => p.desde === "2026-01-02")).toMatchObject({ ingresos: 500, gastos: 0, neto_acumulado: 500 });
   });
   it("el saldo se acumula: 1000, 700, 500", () => {
     const r = de([ingreso(1000, "2026-02-01"), tx(-300, "2026-02-02"), tx(-200, "2026-02-03")], dias("2026-02-01", 4));
-    expect(r.slice(0, 3).map((p) => p.saldo)).toEqual([1000, 700, 500]);
+    expect(r.slice(0, 3).map((p) => p.neto_acumulado)).toEqual([1000, 700, 500]);
   });
   it("en otra divisa, convertido con la tasa de su día: 50 € × 2 = 100", () => {
     const p = de([tx(-50, "2026-03-01", { currency_code: "EUR", preferred_currency_code: "EUR" })], dias("2026-03-01", 2), "dia", ctx(eur()))[0]!;
-    expect([p.gastos, p.saldo]).toEqual([100, -100]);
+    expect([p.gastos, p.neto_acumulado]).toEqual([100, -100]);
   });
   it("sin categoría cuenta por su signo, como en el resto de Estadísticas (la app lo dejaba fuera en esta pieza)", () => {
     // `calculateTrend_transactionWithoutCategory_isExcluded` daba todo a cero. Aquí suma, para que las barras sumen Resumen.
-    expect(de([tx(-100, "2026-01-01", { category_ref: null })], dias("2026-01-01", 2))[0]).toMatchObject({ gastos: 100, saldo: -100 });
+    expect(de([tx(-100, "2026-01-01", { category_ref: null })], dias("2026-01-01", 2))[0]).toMatchObject({ gastos: 100, neto_acumulado: -100 });
   });
   it("los días sin movimientos arrastran el saldo", () => {
     const r = de([tx(-100, "2026-01-01"), tx(-50, "2026-01-04")], dias("2026-01-01", 5));
     expect(r).toHaveLength(5);
-    expect(r.map((p) => p.saldo).slice(0, 4)).toEqual([-100, -100, -100, -150]);
+    expect(r.map((p) => p.neto_acumulado).slice(0, 4)).toEqual([-100, -100, -100, -150]);
     expect([r[1]!.ingresos, r[1]!.gastos]).toEqual([0, 0]);
   });
   it("por mes: enero 500 − 300 = 200; febrero −50, y el saldo sigue en 150", () => {
     const r = de([tx(-100, "2026-01-05"), tx(-200, "2026-01-20"), ingreso(500, "2026-01-15"), tx(-50, "2026-02-10")], { desde: "2026-01-01", hasta: "2026-02-28" }, "mes");
-    expect(r.map((p) => [p.desde, p.hasta, p.ingresos, p.gastos, p.saldo])).toEqual([
+    expect(r.map((p) => [p.desde, p.hasta, p.ingresos, p.gastos, p.neto_acumulado])).toEqual([
       ["2026-01-01", "2026-01-31", 500, 300, 200],
       ["2026-02-01", "2026-02-28", 0, 50, 150],
     ]);
   });
   it("una devolución resta de su lado (la app sumaba su magnitud en esta pieza)", () => {
-    expect(de([tx(-100, "2026-01-01"), tx(30, "2026-01-01")], dias("2026-01-01", 1))[0]).toMatchObject({ gastos: 70, saldo: -70 });
+    expect(de([tx(-100, "2026-01-01"), tx(30, "2026-01-01")], dias("2026-01-01", 1))[0]).toMatchObject({ gastos: 70, neto_acumulado: -70 });
   });
   it("por semana, con lunes de primer día: el primer tramo se recorta al período", () => {
     const r = serie([], "semana", { desde: "2026-01-01", hasta: "2026-01-14" }, 2).tramos;
     expect(r.map((p) => [p.desde, p.hasta])).toEqual([["2026-01-01", "2026-01-04"], ["2026-01-05", "2026-01-11"], ["2026-01-12", "2026-01-14"]]);
+  });
+});
+
+describe("el saldo (`TrendDataProcessor.fillBalanceBuckets`, `BalanceValuation`)", () => {
+  const cta = (sync_id: string, o: Partial<AccountRow> = {}) => ({ sync_id, name: sync_id, currency_code: "USD", type: "General", is_archived: false, exclude_from_statistics: false, is_system_account: false, parent_account_id: null, ...o }) as AccountRow;
+  const tasa = (date_key: string, EUR: number) => ({ sync_id: date_key, date_key, base: "USD", rates: { USD: 1, EUR }, timestamp: null }) as never;
+  const tramo = (dia: string) => ({ desde: dia, hasta: dia });
+  const de = (txs: TxRow[], tramos: { desde: string; hasta: string }[], cuentas = [cta("c")], rates = buildRateBook([]), hoy = "2026-01-05") => saldoPorTramo(tramos, cuentas, txs, { hoy, hoyUtc: hoy, tz: "UTC", divisa: "USD", rates });
+  const inicial = (amount: number, dia: string, o: Partial<TxRow> = {}) => tx(amount, dia, { balance_adjustment_type: "initial_balance", category_ref: null, ...o });
+
+  it("trae el historial de antes del período, con saldo inicial y transferencias", () => {
+    const r = de([inicial(1000, "2025-06-01"), tx(-200, "2025-12-20"), tx(-50, "2026-01-02", { balance_adjustment_type: "transfer" })], [tramo("2026-01-01"), tramo("2026-01-02")]);
+    expect(r).toEqual({ valores: [800, 750], final: 750, aproximado: false, sin_convertir: 0 });
+  });
+  it("cada cierre, con la tasa de su día; el de hoy, con la de hoy", () => {
+    const r = de([inicial(100, "2025-06-01", { currency_code: "EUR" })], [tramo("2026-01-03"), tramo("2026-01-04"), tramo("2026-01-05")], undefined, buildRateBook([tasa("2026-01-03", 0.5), tasa("2026-01-04", 0.8), tasa("2026-01-05", 1)]));
+    expect(r.valores).toEqual([200, 125, 100]);
+    expect(r.aproximado).toBe(false);
+  });
+  it("sin la tasa exacta del cierre lleva su «≈»", () => {
+    expect(de([inicial(100, "2025-06-01", { currency_code: "EUR" })], [tramo("2026-01-04")], undefined, buildRateBook([tasa("2026-01-03", 0.5)]))).toMatchObject({ final: 200, aproximado: true });
+  });
+  it("lo fechado después de hoy no está, aunque el período lo pase", () => {
+    const r = de([inicial(1000, "2025-06-01"), tx(-300, "2026-01-08")], [tramo("2026-01-04"), { desde: "2026-01-05", hasta: "2026-01-07" }, tramo("2026-01-08")]);
+    expect(r).toMatchObject({ valores: [1000, 1000, null], final: 1000 });
+  });
+  it("la curva empieza en el primer movimiento", () => {
+    expect(de([inicial(40, "2026-01-02")], [tramo("2026-01-01"), tramo("2026-01-02"), tramo("2026-01-03")]).valores).toEqual([null, 40, 40]);
+    expect(de([], [tramo("2026-01-01")])).toEqual({ valores: [null], final: 0, aproximado: false, sin_convertir: 0 });
+  });
+  it("una cuenta excluida o archivada no suma", () => {
+    const txs = [inicial(10, "2025-06-01"), inicial(500, "2025-06-01", { account_ref: "x" }), inicial(700, "2025-06-01", { account_ref: "a" })];
+    const cuentas = [cta("c"), cta("x", { exclude_from_statistics: true }), cta("a", { is_archived: true })];
+    expect(de(txs, [tramo("2026-01-01"), tramo("2026-01-05")], cuentas).valores).toEqual([10, 10]);
+  });
+  it("una divisa que la app no reconoce no suma y se dice", () => {
+    expect(de([inicial(10, "2025-06-01"), inicial(5, "2025-06-01", { currency_code: "ZZZ" })], [tramo("2026-01-05")])).toMatchObject({ final: 10, sin_convertir: 1 });
   });
 });
 
@@ -251,13 +290,13 @@ describe("la lectura", () => {
     await w.socialLogin(ana);
   });
 
-  it("este mes: un tramo por día hasta hoy, el saldo acumulado y diciembre al lado", async () => {
+  it("este mes: un tramo por día hasta hoy, el neto acumulado y diciembre al lado", async () => {
     const r = await leer({ periodo: "mes" });
     expect(r).toMatchObject({ periodo: "mes", divisa: "PEN", agrupacion: "dia", limites: { desde: "2027-01-01", hasta: "2027-01-15" }, anterior: { desde: "2026-12-01", hasta: "2026-12-15" } });
     expect(r.total).toMatchObject({ ingresos: 5000, gastos: 220, neto: 4780 });
     expect(r.total.tramos).toHaveLength(15);
-    expect(r.total.tramos.at(-1)!.saldo).toBe(4780);
-    expect(r.total.tramos[0]).toMatchObject({ desde: "2027-01-01", ingresos: 5000, saldo: 5000 });
+    expect(r.total.tramos.at(-1)!.neto_acumulado).toBe(4780);
+    expect(r.total.tramos[0]).toMatchObject({ desde: "2027-01-01", ingresos: 5000, neto_acumulado: 5000 });
     expect(r.total_anterior).toMatchObject({ gastos: 80, ingresos: 0 });
     expect(r.total_anterior!.tramos).toHaveLength(15);
   });
@@ -273,6 +312,30 @@ describe("la lectura", () => {
     const [t, r] = await Promise.all([leer(q), resumen(q)]);
     expect(t.total.gastos).toBe(158);
     expect(suma(t.total, "gastos")).toBe(r.gastos);
+  });
+
+  describe("el saldo", () => {
+    const hoy = async () => (await pedir<{ cuentas: { total: { importe: number } } }>("/api/panel", {})).cuentas.total.importe;
+    it.each(["semana", "7dias", "30dias", "mes", "anio", "todo", "2027-01-10_2027-01-31"])("%s: el último punto es «Tu saldo hoy»", async (periodo) => {
+      const [{ saldo, total }, saldoHoy] = await Promise.all([leer({ periodo }), hoy()]);
+      expect(saldo.final).toBe(saldoHoy);
+      expect(saldo.valores).toHaveLength(total.tramos.length);
+      expect(saldo.valores.filter((v) => v !== null).at(-1)).toBe(saldoHoy);
+    });
+    it("un mes cerrado acaba en lo que había al cerrarlo, con la transferencia de enero fuera", async () => {
+      const r = await leer({ periodo: "pasado" });
+      expect(r.saldo.final).toBe(-11 - 80 - 500);
+      expect(r.saldo.valores[0]).toBe(-11);
+      expect(r.saldo_anterior!.final).toBe(-11);
+    });
+    it("el filtro de cuentas cuenta, con la tarjeta entera; los demás, no", async () => {
+      const bcp = await leer({ periodo: "mes", cuenta: id("BCP") });
+      expect(bcp.saldo.final).toBe(-60 + 20 - 22 + 5000 - 300 - 80 - 500 - 11);
+      const [todo, visa, comida] = await Promise.all([leer({ periodo: "mes" }), leer({ periodo: "mes", cuenta: id("Visa") }), leer({ periodo: "mes", categoria: id("Comida") })]);
+      expect(Math.round((bcp.saldo.final + visa.saldo.final) * 100) / 100).toBe(todo.saldo.final);
+      expect(comida.saldo).toEqual(todo.saldo);
+      expect((await leer({ periodo: "mes", cuenta: id("Oculta") })).saldo.final).toBe(0);
+    });
   });
 
   it("todo el tiempo: desde el primer registro y por año (más de tres años de datos)", async () => {
@@ -311,5 +374,39 @@ describe("la lectura", () => {
 
   it("uno mal escrito es un 400", async () => {
     for (const q of ["periodo=ayer", "cuenta=BCP"]) expect((await w.browser.request(`/api/estadisticas/tendencias?${q}`)).status, q).toBe(400);
+  });
+});
+
+describe("la escala de la línea (`TrendProcessingHelper.calculateYDomain`)", () => {
+  const grafica = async () => (await import(/* @vite-ignore */ new URL("../src/client/app/estadisticas/Grafica.tsx", import.meta.url).href)) as { dominio: (v: number[], ajustada?: boolean) => { min: number; max: number } };
+  it("el saldo se ajusta a su mínimo y su máximo: si partiera de cero, saldría plano", async () => {
+    const { dominio } = await grafica();
+    expect(dominio([64_000, 68_000], true)).toEqual({ min: 63_600, max: 68_400 });
+    expect(dominio([500, 500], true)).toEqual({ min: 400, max: 600 });
+  });
+  it("entradas y salidas siguen partiendo de cero", async () => {
+    const { dominio } = await grafica();
+    expect(dominio([200, 800])).toEqual({ min: 0, max: 800 });
+    expect(dominio([], true)).toEqual({ min: 0, max: 0 });
+  });
+});
+
+// ─── Las pestañas de Estadísticas en el celular ────────────────────────────────────────────────────────────────
+
+describe("las pestañas de Estadísticas en el celular", () => {
+  const css = (f: string) => readFileSync(new URL(`../src/client/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const reglas = (f: string) => [...css(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => m[1]!.split(",\n").map((sel) => ({ sel: sel.trim(), cuerpo: m[2]! })));
+
+  it("las no elegidas solo enseñan su ícono", () => {
+    expect(reglas("app.css").some((r) => r.sel === '.est-bar .pseg:not([aria-selected="true"]) .pseg-l' && /display:\s*none/.test(r.cuerpo))).toBe(true);
+  });
+  it("así que quitar íconos o apretar chips se queda en Planificación, la única con más de dos enlaces", () => {
+    const deChips = ["app/cuotas.css", "app/metas.css"].flatMap(reglas).filter((r) => r.sel.includes(".psegs"));
+    expect(deChips.length).toBeGreaterThan(0);
+    for (const r of deChips) expect(r.sel, r.sel).toMatch(/> a\.pseg:nth-child\(|:is\(\.gtabs, \.gest-per, \.gest-div\)/);
+    const sinIcono = deChips.filter((r) => /display:\s*none/.test(r.cuerpo));
+    expect(sinIcono.map((r) => r.sel)).toEqual([".psegs:has(> a.pseg:nth-child(3)) .pseg svg"]);
+    // Las de Estadísticas son botones: si pasaran a ser enlaces, volverían a quedarse en blanco.
+    expect(readFileSync(new URL("../src/client/app/Estadisticas.tsx", import.meta.url), "utf8")).toMatch(/role="tab"[^>]*className="pseg"|className="pseg"[^>]*role="tab"/);
   });
 });

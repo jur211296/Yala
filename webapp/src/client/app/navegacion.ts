@@ -11,7 +11,8 @@
  *
  * Lo que se abre encima (una hoja, la búsqueda) es una `Capa`: un paso más del historial con la misma dirección, guardada
  * en `history.state`. Una hoja nueva se abre con `nav().abrir({ tipo: "…" })`, se pinta si `capaDe(paso, "…")` y se cierra con
- * `nav().cerrar()`. Los importes tampoco van en la capa.
+ * `nav().cerrar()`. Los importes tampoco van en la capa. Si se cierra cuando acaba algo que tarda (enviar, exportar), va
+ * `nav().cerrarSuya(capa)` con la capa de antes de esperar: la persona pudo cerrarla ya, y `cerrar()` la sacaría de donde está.
  *
  * Sin textos ni JSX, para poder probarlo sin navegador (`test/navegacion.test.ts`).
  */
@@ -159,6 +160,8 @@ export function shortcutLabel(platform: string): string {
 /** Algo abierto encima de la sección: una hoja o la búsqueda. `id` y los demás datos son identificadores, nunca importes. */
 export interface Capa {
   readonly tipo: string;
+  /** Distingue esta apertura de otra de la misma hoja. La pone `abrir`. */
+  readonly clave?: string;
   readonly [dato: string]: string | undefined;
 }
 
@@ -187,12 +190,14 @@ export interface Ventana {
   addEventListener(tipo: "popstate", f: () => void): void;
 }
 
-function leerPaso(w: Ventana): Paso {
+const misma = (a: Capa, b: Capa) => a.tipo === b.tipo && a.clave === b.clave;
+
+function leerPaso(w: Ventana, acabadas: readonly Capa[] = []): Paso {
   const s = (w.history.state ?? {}) as Partial<Record<keyof Paso, unknown>>;
   const texto = (v: unknown) => (typeof v === "string" ? v : null);
   return {
     url: w.location.pathname + w.location.search,
-    capas: Array.isArray(s.capas) ? (s.capas as Capa[]).filter((c) => typeof c?.tipo === "string") : [],
+    capas: Array.isArray(s.capas) ? (s.capas as Capa[]).filter((c) => typeof c?.tipo === "string" && !acabadas.some((x) => misma(x, c))) : [],
     debajo: texto(s.debajo),
     texto: texto(s.texto) ?? "",
     desde: texto(s.desde),
@@ -204,14 +209,23 @@ const ESPERA_MS = 500;
 
 export function crearNavegacion(w: Ventana) {
   let paso = leerPaso(w);
+  let aperturas = 0;
+  /** Las hojas que acabaron con otra encima: los pasos del historial que aún las llevan se saltan. */
+  const acabadas: Capa[] = [];
   /** Ya se pidió volver atrás y el navegador aún no contestó: un segundo Esc o clic no retrocede dos pasos. */
   let volviendo = 0;
   const oyentes = new Set<() => void>();
   const avisar = () => oyentes.forEach((f) => f());
   w.addEventListener("popstate", () => {
     volviendo = 0;
-    paso = leerPaso(w);
+    paso = leerPaso(w, acabadas);
     avisar();
+    // Un paso que solo abría una hoja ya acabada no enseña nada: se sigue hasta el de antes.
+    const arriba = leerPaso(w).capas.at(-1);
+    if (arriba && acabadas.some((x) => misma(x, arriba))) {
+      volviendo = Date.now();
+      w.history.back();
+    }
   });
   const poner = (nuevo: Paso, reemplazar: boolean) => {
     paso = nuevo;
@@ -223,6 +237,20 @@ export function crearNavegacion(w: Ventana) {
 
   /** Quita lo de arriba sin volver atrás: lo que había que enseñar ya no existe. */
   const quitar = () => poner({ ...paso, capas: paso.capas.slice(0, -1) }, true);
+
+  /**
+   * Cierra lo de arriba: una hoja, la búsqueda o un detalle (`padre`: la dirección de su lista). Si se abrió desde la web,
+   * es volver atrás, y Adelante lo abre otra vez. Si se entró por su enlace, deja la dirección de lo que hay debajo.
+   */
+  const cerrar = (padre = "/") => {
+    const encima = paso.capas.length > 0 || paso.debajo !== null;
+    if (paso.desde !== null && (encima || ruta(paso.desde) === ruta(padre))) {
+      if (Date.now() - volviendo < ESPERA_MS) return;
+      volviendo = Date.now();
+      w.history.back();
+    } else if (paso.capas.length > 0) quitar();
+    else poner({ ...paso, url: paso.debajo ?? padre, debajo: null }, true);
+  };
 
   return {
     paso: () => paso,
@@ -237,25 +265,25 @@ export function crearNavegacion(w: Ventana) {
     },
     /** Abre una hoja encima de lo que se ve. */
     abrir(capa: Capa) {
-      poner({ ...paso, capas: [...paso.capas, capa], desde: paso.url }, false);
+      const clave = `${Date.now().toString(36)}-${++aperturas}`;
+      poner({ ...paso, capas: [...paso.capas, { ...capa, clave }], desde: paso.url }, false);
     },
     /** Guarda lo escrito en el buscador de la sección, sin paso nuevo. */
     anotarTexto(texto: string) {
       if (texto !== paso.texto) poner({ ...paso, texto }, true);
     },
     quitar,
+    cerrar,
     /**
-     * Cierra lo de arriba: una hoja, la búsqueda o un detalle (`padre`: la dirección de su lista). Si se abrió desde la web,
-     * es volver atrás, y Adelante lo abre otra vez. Si se entró por su enlace, deja la dirección de lo que hay debajo.
+     * Cierra ESA hoja cuando acaba algo que tardó (enviar, exportar). `capa`: la de antes de empezar. Si la persona ya la
+     * cerró —o la cerró y abrió otra igual—, no toca nada. Si tiene otra cosa encima (la búsqueda), lo de encima se queda
+     * y, al cerrarlo, la hoja acabada ya no está.
      */
-    cerrar(padre = "/") {
-      const encima = paso.capas.length > 0 || paso.debajo !== null;
-      if (paso.desde !== null && (encima || ruta(paso.desde) === ruta(padre))) {
-        if (Date.now() - volviendo < ESPERA_MS) return;
-        volviendo = Date.now();
-        w.history.back();
-      } else if (paso.capas.length > 0) quitar();
-      else poner({ ...paso, url: paso.debajo ?? padre, debajo: null }, true);
+    cerrarSuya(capa: Capa | undefined) {
+      if (!capa || !paso.capas.some((c) => misma(c, capa))) return;
+      if (misma(paso.capas[paso.capas.length - 1]!, capa)) return cerrar();
+      acabadas.push(capa);
+      poner({ ...paso, capas: paso.capas.filter((c) => !misma(c, capa)) }, true);
     },
   };
 }

@@ -2,7 +2,7 @@
 //  LiveActivities24Tarjetas.swift
 //  YalaWidgets
 //
-//  Las cuatro tarjetas de Live Activities 2.4: Apple Pay, pago planificado, presupuesto y voz. Las cuatro pintan el mismo
+//  Las tarjetas de Live Activities 2.4: Apple Pay, correo del banco, pago planificado, presupuesto y voz. Todas pintan el mismo
 //  `TarjetaVivaEstado`, que arma la app; aquí solo se decide cómo se ve en la pantalla bloqueada y en la isla.
 //
 //  La cara es la de Yala (propuesta B «Tarjeta índigo», decisión de Jürgen del 13-dic-2026, card YAL-421): en la
@@ -36,6 +36,29 @@ struct TarjetaApplePayLiveActivity: Widget {
     }
 
     static func mascota(_ estado: TarjetaVivaEstado, _ atributos: TarjetaApplePayAtributos) -> MascotaEstado? {
+        TarjetaVivaMascota.cara(.bandeja, estado: estado, visible: atributos.mascota)
+    }
+}
+
+/// El gasto del correo del banco (card YAL-561): la cara de Apple Pay tal cual. La abre el servidor con un push.
+struct TarjetaBancoCorreoLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: TarjetaBancoCorreoAtributos.self) { contexto in
+            TarjetaVivaPantalla(estado: Self.estado(contexto.state, contexto.attributes),
+                                referencia: contexto.attributes.referencia, pasada: contexto.isStale,
+                                mascota: Self.mascota(contexto.state, contexto.attributes))
+        } dynamicIsland: { contexto in
+            TarjetaVivaIsla.isla(estado: Self.estado(contexto.state, contexto.attributes),
+                                 referencia: contexto.attributes.referencia, pasada: contexto.isStale,
+                                 mascota: Self.mascota(contexto.state, contexto.attributes))
+        }
+    }
+
+    static func estado(_ estado: TarjetaVivaEstado, _ atributos: TarjetaBancoCorreoAtributos) -> TarjetaVivaEstado {
+        TarjetaBancoCorreoReferencia.conEnlacesDeLaApp(estado, referencia: atributos.referencia)
+    }
+
+    static func mascota(_ estado: TarjetaVivaEstado, _ atributos: TarjetaBancoCorreoAtributos) -> MascotaEstado? {
         TarjetaVivaMascota.cara(.bandeja, estado: estado, visible: atributos.mascota)
     }
 }
@@ -369,6 +392,7 @@ struct TarjetaVivaBotonVista: View {
             }
         case .guardarApplePay: Button(intent: GuardarApplePayLiveIntent(referencia: referencia)) { etiqueta }
         case .deshacerApplePay: Button(intent: DeshacerApplePayLiveIntent(referencia: referencia)) { etiqueta }
+        case .guardarCorreo: Button(intent: GuardarCorreoLiveIntent(referencia: referencia)) { etiqueta }
         case .marcarPagado: Button(intent: MarcarPagadoLiveIntent(referencia: referencia)) { etiqueta }
         case .deshacerPago: Button(intent: DeshacerPagoLiveIntent(referencia: referencia)) { etiqueta }
         case .vozListo: Button(intent: VozListoLiveIntent(referencia: referencia)) { etiqueta }

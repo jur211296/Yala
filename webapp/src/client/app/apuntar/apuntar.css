@@ -208,7 +208,7 @@
   font-size: 14px;
 }
 
-/* «Enviar a la Bandeja» y «Enviar y registrar otro». */
+/* «Guardar» y «Guardar y registrar otro» (en un borrador de la Bandeja, «Guardar cambios»). */
 .nr-botones {
   width: 100%;
   display: flex;
@@ -230,4 +230,98 @@
 .nr-otro:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Transferencia (escritura directa, parte 2): el monto, sin el color de gasto ni de ingreso. */
+.nr-amt.tr .nr-cur {
+  color: var(--ink);
+}
+.nr-cur select:disabled {
+  cursor: default;
+}
+.nr-cifra input:read-only {
+  color: var(--ink2);
+}
+
+/* «Llegan (USD)»: lo que llegó a la cuenta de destino cuando tiene otra divisa. Vacío, lo convierte la nube. */
+.nr-llegan {
+  width: 100%;
+  max-width: 320px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.nr-llegan span {
+  color: var(--ink2);
+}
+.nr-llegan input {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink2) 30%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.nr-llegan input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.nr-llegan small {
+  grid-column: 1 / -1;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* Registros: «Editar» y «Eliminar» bajo el detalle, y la confirmación de borrar en el propio detalle. */
+.reg-acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.reg-acc .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 14px;
+}
+.reg-acc svg {
+  width: 15px;
+  height: 15px;
+}
+.reg-acc .reg-peligro {
+  color: var(--bad);
+}
+.reg-acc .btn-s:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.reg-borrar {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+.reg-borrar-t {
+  margin: 0;
+  font-weight: 650;
+  font-size: 15px;
+}
+.reg-borrar-s {
+  margin: 4px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.reg-borrar .reg-acc {
+  justify-content: flex-end;
+}
+.reg-borrar .reg-peligro {
+  background: var(--bad);
+  color: #fff;
 }

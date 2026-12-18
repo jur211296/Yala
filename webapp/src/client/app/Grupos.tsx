@@ -28,7 +28,7 @@ import { ApiError, buscarGastos, getJson, porDia, postJson, type Dinero, type Gr
 import { dayLabel, money, moneyParts, shortDate, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
-import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
+import { capaDe, escribirDireccion, nav, usePaso, type Capa, type Direccion, type Sec } from "./navegacion";
 import { Monto } from "./Monto";
 import { CifraPrincipal } from "./Cifra";
 import { simboloPorNombre, useCategorias } from "./categorias";
@@ -702,6 +702,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir(capa);
   };
+  const gasto = capaDe(paso, "gasto");
   const pago = capaDe(paso, "pago");
   const verGasto = capaDe(paso, "gastoGrupo");
   const gastoAbierto = typeof verGasto?.id === "string" ? data.gastos.find((g) => g.id === verGasto.id) : undefined;
@@ -715,8 +716,9 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   const pendientes = data.pagos.filter((p) => !p.confirmado);
   // El importe no viaja en el historial: es el de la deuda que se está saldando.
   const deuda = pago?.de ? data.deudas.find((d) => d.deClave === pago.de && d.aClave === pago.a && d.divisa === pago.divisa) : undefined;
-  const done = (msg: string) => {
-    cerrar();
+  /** Se guardó lo de esa hoja. Tarda: si la persona ya la cerró, se queda donde está. */
+  const done = (capa: Capa | undefined) => (msg: string) => {
+    nav().cerrarSuya(capa);
     setHecho(msg);
     load();
     onSaved();
@@ -879,13 +881,13 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
       {data.incompleto ? <p className="note-y">{t.grp.grupoIncompleto}</p> : null}
       <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
 
-      {data.puedeEscribir && capaDe(paso, "gasto") ? <ExpenseSheet data={data} onClose={cerrar} onDone={done} /> : null}
+      {data.puedeEscribir && gasto ? <ExpenseSheet data={data} onClose={cerrar} onDone={done(gasto)} /> : null}
       {data.puedeEscribir && pago ? (
         <SettleSheet
           data={data}
           inicial={deuda ? { de: deuda.deClave, a: deuda.aClave, importe: deuda.importe, divisa: deuda.divisa } : null}
           onClose={cerrar}
-          onDone={done}
+          onDone={done(pago)}
         />
       ) : null}
       {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}

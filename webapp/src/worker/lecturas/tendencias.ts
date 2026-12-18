@@ -5,7 +5,9 @@
  * Ports de la app:
  * - La agrupación: `StatisticsChartGranularityLogic.cashFlowGrouping` (día en los períodos cortos, mes en los largos y año
  *   con más de tres años de datos).
- * - Los tramos con los huecos rellenos y el saldo acumulado: `BalanceTrendCalculator.calculateTrend`.
+ * - Los tramos con los huecos rellenos y el neto acumulado: `BalanceTrendCalculator.calculateTrend`.
+ * - El saldo: `TrendDataProcessor.fillBalanceBuckets` y `BalanceValuation`, lo que había en las cuentas al cerrar cada
+ *   tramo, con todo su historial. El de hoy es «Tu saldo hoy» (`computeBalances`), como `StatisticsViewModel.balanceKPI`.
  * - El gasto por día de la semana: `WeekdaySpendingCalculator` y `WeekdayDataSufficiency` (espera de cuatro semanas,
  *   período corto y el día más caro).
  * - El orden de los días: `WeekdayBarChart.weekdayOrder` (`Calendar.orderedWeekdays`).
@@ -17,15 +19,16 @@
  *
  * Los casos de `BalanceTrendCalculatorTests` y `WeekdaySpendingCalculatorTests` están en `test/tendencias.test.ts`.
  */
-import { NOT_DELETED } from "../../../../shared-core/src/data";
+import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
 import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
+import { computeBalances, sumsInBalance, type BalanceTx } from "../../../../shared-core/src/logic/balances";
 import { addDays, addMonths, daysInclusive, InvalidInputError, monthStart, txDay, weekStart, yearStart, type Day } from "../../../../shared-core/src/logic/dates";
-import { buildRateBook, utcDateKey } from "../../../../shared-core/src/logic/fx";
+import { buildRateBook, convertOn, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
 import { onScreen, type StatsContext } from "../../../../shared-core/src/logic/stats";
 import { eligibleForStats, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
-import { round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
-import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { num, round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
+import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { anteriorA, filasDe, filtroDe } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type TipoPeriodo } from "./periodos";
 import { calendarioDe } from "./registros";
@@ -42,8 +45,19 @@ export interface Tramo {
   /** Lo que salió, en positivo; una devolución lo baja. */
   gastos: number;
   neto: number;
-  /** Lo que entró menos lo que salió desde el principio del período hasta el final de este tramo. */
-  saldo: number;
+  /** Lo que entró menos lo que salió desde el principio del período hasta el final de este tramo. No es el saldo. */
+  neto_acumulado: number;
+}
+
+/** Lo que había en las cuentas al cerrar cada tramo, en la divisa principal. */
+export interface Saldo {
+  /** Uno por tramo; `null` antes del primer movimiento y en los tramos que empiezan después de hoy. */
+  valores: (number | null)[];
+  /** El último: «Tu saldo hoy» si el período llega a hoy; si no, el del cierre del período. */
+  final: number;
+  aproximado: boolean;
+  /** Los movimientos en una divisa que la app no reconoce: no suman. */
+  sin_convertir: number;
 }
 
 export interface Totales {
@@ -106,6 +120,9 @@ export interface Tendencias {
   anterior: Limites | null;
   total: Serie;
   total_anterior: Serie | null;
+  /** Solo atiende al filtro de cuentas: un saldo es lo que hay en ellas, se gastara en lo que se gastara. */
+  saldo: Saldo;
+  saldo_anterior: Saldo | null;
   por_cuenta: SerieDe[];
   por_divisa: SerieDe[];
   semana: GastoPorDia;
@@ -183,7 +200,7 @@ export interface Punto {
 
 /**
  * `BalanceTrendCalculator.calculateTrend`: un tramo por cada día, semana, mes o año del período, también los vacíos, y el
- * saldo acumulado al final de cada uno. Lo de fuera del período no entra.
+ * neto acumulado al final de cada uno. Lo de fuera del período no entra.
  */
 export function serie(puntos: readonly Punto[], a: Agrupacion, lim: Limites, primerDia: 1 | 2): Serie {
   const por = new Map<Day, { ingresos: number; gastos: number }>();
@@ -200,10 +217,10 @@ export function serie(puntos: readonly Punto[], a: Agrupacion, lim: Limites, pri
     aprox += p.aprox;
   }
   const tramos: Tramo[] = [];
-  let saldo = 0;
+  let acumulado = 0;
   for (let k = inicioDeTramo(lim.desde, a, primerDia); k <= lim.hasta; k = siguiente(k, a)) {
     const v = por.get(k) ?? { ingresos: 0, gastos: 0 };
-    saldo += v.ingresos - v.gastos;
+    acumulado += v.ingresos - v.gastos;
     const fin = addDays(siguiente(k, a), -1);
     tramos.push({
       desde: k < lim.desde ? lim.desde : k,
@@ -211,10 +228,78 @@ export function serie(puntos: readonly Punto[], a: Agrupacion, lim: Limites, pri
       ingresos: round2(v.ingresos),
       gastos: round2(v.gastos),
       neto: round2(v.ingresos - v.gastos),
-      saldo: round2(saldo),
+      neto_acumulado: round2(acumulado),
     });
   }
   return { tramos, ingresos: round2(ingresos), gastos: round2(gastos), neto: round2(ingresos - gastos), aproximado: marksApproximate(aprox, Math.abs(ingresos) + Math.abs(gastos)) };
+}
+
+// ─── El saldo ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Con qué se valora: hoy en la zona de la persona, la clave de «la tasa de hoy», su divisa y las tasas. */
+export interface ValorDelSaldo {
+  hoy: Day;
+  hoyUtc: string;
+  tz: string;
+  divisa: string;
+  rates: RateBook;
+}
+
+/**
+ * El saldo al cerrar cada tramo: todo lo que se movió en esas cuentas desde el principio —también saldos iniciales, ajustes
+ * y transferencias—, cada divisa por su lado y convertida con la tasa de ese día (`BalanceValuation`). Un tramo que llega a
+ * hoy vale el saldo vivo, con la tasa de hoy y sin lo fechado después.
+ */
+export function saldoPorTramo(tramos: readonly Pick<Tramo, "desde" | "hasta">[], cuentas: AccountRow[], txs: readonly BalanceTx[], v: ValorDelSaldo): Saldo {
+  const suman = new Set(cuentas.filter(sumsInBalance).map((c) => c.sync_id));
+  const movimientos = txs
+    .filter((t) => t.account_ref !== null && suman.has(t.account_ref))
+    .flatMap((t) => {
+      const importe = num(t.amount);
+      // El día de `date` y no `local_day`, como `computeBalances`. Sin fecha legible cuenta desde siempre.
+      const dia = txDay(t.date ? { date: t.date, local_day: null } : t, v.tz) ?? "";
+      return importe === null ? [] : [{ dia, codigo: (t.currency_code ?? "USD").toUpperCase(), importe }];
+    })
+    .sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
+  const nativo = new Map<string, number>();
+  let i = 0;
+  const alCierre = (dia: Day) => {
+    for (; i < movimientos.length && movimientos[i]!.dia <= dia; i++) {
+      const m = movimientos[i]!;
+      nativo.set(m.codigo, (nativo.get(m.codigo) ?? 0) + m.importe);
+    }
+    let valor = 0;
+    let dudoso = 0;
+    for (const [codigo, importe] of nativo) {
+      const c = convertOn(importe, codigo, v.divisa, dia, v.rates);
+      if (!c) continue;
+      valor += c.value;
+      if (c.quality !== "exact") dudoso += Math.abs(c.value);
+    }
+    return { valor: round2(valor), aproximado: marksApproximate(dudoso, valor) };
+  };
+  const vivo = () => {
+    const { importe, aproximado } = computeBalances(cuentas, [...txs], v.divisa, v.rates, { incluirArchivadas: true, todayUtc: v.hoyUtc, today: v.hoy, tz: v.tz }).total;
+    return { valor: importe, aproximado };
+  };
+  let corte: Day = "";
+  let ultimo = { valor: 0, aproximado: false };
+  const valores = tramos.map(({ desde, hasta }) => {
+    const fin = hasta < v.hoy ? hasta : v.hoy;
+    if (desde > v.hoy || !movimientos[0] || movimientos[0].dia > fin) return null;
+    corte = fin;
+    ultimo = fin === v.hoy ? vivo() : alCierre(fin);
+    return ultimo.valor;
+  });
+  const sin_convertir = movimientos.filter((m) => m.dia <= corte && convertOn(m.importe, m.codigo, v.divisa, v.hoyUtc, v.rates) === null).length;
+  return { valores, final: ultimo.valor, aproximado: ultimo.aproximado, sin_convertir };
+}
+
+/** El filtro de cuentas de la consulta, y ninguno más. */
+function soloCuentas(q: URLSearchParams): URLSearchParams {
+  const out = new URLSearchParams();
+  for (const k of ["cuenta", "no_cuenta"]) if (q.has(k)) out.set(k, q.get(k)!);
+  return out;
 }
 
 // ─── El gasto por día de la semana ─────────────────────────────────────────────────────────────────────────────
@@ -353,7 +438,11 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
   const anterior = anteriorA(periodo, cal);
-  const [{ lookup, txs, sctx }, primero] = await Promise.all([preparar(ctx, { desde: anterior?.desde ?? lim.desde, hasta: lim.hasta }, cal), primerRegistro(ctx, cal.tz)]);
+  const [{ lookup, txs, sctx }, primero, historial] = await Promise.all([
+    preparar(ctx, { desde: anterior?.desde ?? lim.desde, hasta: lim.hasta }, cal),
+    primerRegistro(ctx, cal.tz),
+    ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
+  ]);
   const filtradas = onScreen(txs.rows, lookup).filter(filtroDe(q, lookup));
   // Un rango propio que pasa de hoy suma también lo fechado después, como Resumen.
   const pctx: StatsContext = { ...sctx, today: lim.hasta > cal.hoy ? lim.hasta : cal.hoy };
@@ -400,6 +489,20 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
     .map(([id, p]) => ({ id, nombre: id, divisa: id, ...de(p, efectivo), anterior: divisasAntes && anterior ? totalesDe(de(divisasAntes.get(id) ?? [], anterior)) : null }))
     .sort((a, b) => Number(b.id === sctx.preferredCurrency) - Number(a.id === sctx.preferredCurrency) || a.id.localeCompare(b.id));
 
+  const total = de(puntos, efectivo);
+  const total_anterior = puntosAntes && anterior ? de(puntosAntes, anterior) : null;
+
+  // El saldo: todo el historial de las cuentas elegidas, sin los demás filtros.
+  const deLaCuenta = filtroDe(soloCuentas(q), lookup);
+  const cuentas = [...lookup.accounts.values()].filter((c) => deLaCuenta({ account_ref: c.sync_id } as TxRow));
+  const suyas = new Set(cuentas.map((c) => c.sync_id));
+  const movimientos = historial.rows.filter((t) => suyas.has(t.account_ref!));
+  const hoyUtc = todayUtcKey(ctx);
+  const cierres = [...(total_anterior?.tramos ?? []), ...total.tramos].map((x) => x.hasta);
+  const hayOtra = movimientos.some((t) => (t.currency_code ?? "USD").toUpperCase() !== sctx.preferredCurrency);
+  const rates = hayOtra ? await loadRates(ctx, cierres.reduce((a, b) => (b < a ? b : a), hoyUtc), hoyUtc) : buildRateBook([]);
+  const saldoDe = (s: Serie) => saldoPorTramo(s.tramos, cuentas, movimientos, { hoy: cal.hoy, hoyUtc, tz: cal.tz, divisa: sctx.preferredCurrency, rates });
+
   return {
     periodo: escribirPeriodo(periodo),
     calendario: { hoy: cal.hoy, primerDia: cal.primerDia },
@@ -407,8 +510,10 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
     agrupacion,
     limites: efectivo,
     anterior,
-    total: de(puntos, efectivo),
-    total_anterior: puntosAntes && anterior ? de(puntosAntes, anterior) : null,
+    total,
+    total_anterior,
+    saldo: saldoDe(total),
+    saldo_anterior: total_anterior && saldoDe(total_anterior),
     por_cuenta,
     por_divisa,
     semana: tarjetaSemana(gastoPorDia(puntos, efectivo), cal.primerDia, primero, cal.hoy),
@@ -416,6 +521,6 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
       const dia = eligibleForStats(t, lookup, pctx.today, cal.tz);
       return dia !== null && dia >= lim.desde && dia <= lim.hasta && !sctx.groups.isSuppressed(t) && preferredAmount(t, sctx.preferredCurrency, sctx.rates, sctx.groups) === null;
     }).length,
-    incompleto: txs.truncated,
+    incompleto: txs.truncated || historial.truncated,
   };
 }

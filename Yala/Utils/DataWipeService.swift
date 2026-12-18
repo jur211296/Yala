@@ -1228,6 +1228,8 @@ final class DataWipeService {
         // Card 5d22: los intentos de crear grupo sin respuesta son de la persona anterior. El `sub` ya impide adoptarlos
         // con otra cuenta; retirarlos aquí evita que esperen a caducar.
         PendingGroupCreationStore.clearAll(in: defaults)
+        // YAL-40: los correos a los que invitó la persona anterior.
+        InvitacionesPorCorreoStore.borrarTodas(defaults)
 
         // Toggles personales de visibilidad/bridge y one-shots de Grupos: `removeUserPreferenceKeys`
         // ya los barre en todo wipe, pero este camino también corre sin él en algún futuro caller —

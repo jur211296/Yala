@@ -4,3 +4,25 @@
 "gruposBuscar.clear" = "Borrar la búsqueda";
 "gruposBuscar.noResults.title" = "Sin resultados";
 "gruposBuscar.noResults.message" = "Ningún gasto del grupo coincide con «%@».";
+
+/* Grupos: invitar por correo (card YAL-40). */
+
+"gruposInvitarCorreo.title" = "Invitar por correo";
+"gruposInvitarCorreo.message" = "Le llega un correo de Yala con el enlace para entrar al grupo.";
+"gruposInvitarCorreo.field" = "Correo electrónico";
+"gruposInvitarCorreo.add" = "Agregar";
+"gruposInvitarCorreo.remove" = "Quitar %@";
+"gruposInvitarCorreo.send" = "Enviar invitación";
+"gruposInvitarCorreo.shareLink" = "O compartir el enlace";
+"gruposInvitarCorreo.row" = "Invitación enviada a %@";
+"gruposInvitarCorreo.resend" = "Reenviar";
+"gruposInvitarCorreo.resent" = "Reenviada";
+"gruposInvitarCorreo.offline" = "Necesitas conexión a internet para enviar invitaciones.";
+"gruposInvitarCorreo.invalid" = "Revisa el correo: no parece una dirección completa.";
+"gruposInvitarCorreo.duplicate" = "Ese correo ya está en la lista.";
+"gruposInvitarCorreo.tooMany" = "Máximo por envío: %d correos.";
+"gruposInvitarCorreo.limit" = "Por hoy ya enviaste todas tus invitaciones por correo. Sigue mañana o comparte el enlace.";
+"gruposInvitarCorreo.left" = "Invitaciones por correo que te quedan hoy: %d. Quita correos de la lista o comparte el enlace.";
+"gruposInvitarCorreo.notAllowed" = "No puedes invitar a este grupo. Pídeselo a quien lo administra.";
+"gruposInvitarCorreo.failed" = "No pudimos enviar la invitación. Inténtalo en un momento o comparte el enlace.";
+"gruposInvitarCorreo.someFailed" = "No pudimos enviar a: %@. Revisa la dirección o inténtalo en un momento.";

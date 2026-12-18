@@ -74,8 +74,12 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if accion == Avisos24Categorias.aprobar || accion == Avisos24Categorias.recordar {
             let request = response.notification.request
             let clave = (userInfo[NotificacionesQueSeLimpian.claveDraftID] as? String) ?? ""
+            let delCorreo = AvisoBancoPush.mailDraftID(fromPush: userInfo)
             Task { @MainActor in
-                if accion == Avisos24Categorias.aprobar {
+                if accion == Avisos24Categorias.aprobar, let delCorreo {
+                    // Un gasto del correo del banco (2.4, YAL-561): su borrador puede no haber llegado al teléfono.
+                    await LiveActivities24Correo.aprobarDesdeElAviso(mailDraftID: delCorreo)
+                } else if accion == Avisos24Categorias.aprobar {
                     await Avisos24PagoAutomatico.aprobar(clave: clave)
                 } else {
                     await Avisos24PagoAutomatico.recordarEnUnaHora(request)
@@ -894,6 +898,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         AvisosGuardados24Almacen.borrarTodo()
         // Y lo elegido en la vista ampliada del aviso que aún no se aplicó (2.4, parte 2).
         Avisos24AprobarAlmacen.borrarTodo()
+        // La tarjeta del correo del banco: sus pedidos, los nombres de las cuentas y su registro en el servidor.
+        LiveActivities24Correo.borrarTodo()
     }
 
     // MARK: - Avisos que se limpian solos (2.3)

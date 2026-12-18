@@ -258,6 +258,127 @@ describe("Atrás y Adelante", () => {
   });
 });
 
+describe("un cierre que llega tarde (pulido 2 de la auditoría del 17-dic)", () => {
+  /** Panel → Registros → su hoja de Exportar, ya pulsado «Exportar». */
+  const exportando = (url = "/") => {
+    const b = navegador(url);
+    const n = crearNavegacion(b.w);
+    n.ir("/registros");
+    n.abrir({ tipo: "exportar" });
+    return { b, n, hoja: capaDe(n.paso(), "exportar")! };
+  };
+
+  it("si nadie la cerró, cierra su hoja y se queda en Registros", async () => {
+    const { b, n, hoja } = exportando();
+    n.cerrarSuya(hoja);
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/registros", capas: [] });
+    expect(b.aqui()).toBe(1);
+  });
+
+  it("si la persona ya la cerró con Esc, no toca el historial", async () => {
+    const { b, n, hoja } = exportando();
+    n.cerrar();
+    await espera();
+    n.cerrarSuya(hoja);
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/registros", capas: [] });
+    expect(b.aqui()).toBe(1);
+  });
+
+  it("si Esc y el final llegan a la vez, retrocede un solo paso", async () => {
+    const { b, n, hoja } = exportando();
+    n.cerrar();
+    n.cerrarSuya(hoja);
+    await espera();
+    expect(n.paso().url).toBe("/registros");
+    expect(b.aqui()).toBe(1);
+  });
+
+  it("si la cerró y se fue a otra sección, o abrió otra hoja igual, se queda donde está", async () => {
+    const { b, n, hoja } = exportando();
+    n.cerrar();
+    await espera();
+    n.ir("/grupos");
+    n.cerrarSuya(hoja);
+    await espera();
+    expect(n.paso().url).toBe("/grupos");
+    await b.mover(-1);
+    n.abrir({ tipo: "exportar" });
+    n.cerrarSuya(hoja);
+    await espera();
+    expect(capaDe(n.paso(), "exportar")).toBeDefined();
+  });
+
+  it("con la búsqueda encima, la búsqueda se queda; al cerrarla, la hoja acabada ya no está y no sobra un paso", async () => {
+    const { b, n, hoja } = exportando();
+    n.abrir({ tipo: "buscar" });
+    n.cerrarSuya(hoja);
+    await espera();
+    expect(n.paso().capas.map((c) => c.tipo)).toEqual(["buscar"]);
+    n.cerrar();
+    await espera();
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/registros", capas: [] });
+    expect(b.aqui()).toBe(1);
+  });
+
+  it("también tras recargar con la hoja abierta, y sin hoja no hace nada", async () => {
+    const { b } = exportando();
+    const n = crearNavegacion(b.w);
+    n.cerrarSuya(undefined);
+    n.cerrarSuya(capaDe(n.paso(), "exportar"));
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/registros", capas: [] });
+  });
+
+  it("exportar, enviar, el gasto y el pago cierran así", () => {
+    const leer = (f: string) => readFileSync(new URL(`../src/client/app/${f}`, import.meta.url), "utf8");
+    const tramo = (src: string, desde: string, hasta: string) => src.slice(src.indexOf(desde), src.indexOf(hasta, src.indexOf(desde)));
+    const tarde: [string, string, string, number][] = [
+      ["Registros.tsx", "const exportar = async", "const groups = useMemo", 1],
+      ["Shell.tsx", "{apuntar ? (", "{buscar ? (", 3],
+      ["Grupos.tsx", "const done = ", "const opts = ", 1],
+      ["Personas.tsx", "onDone={(msg)", "</Abierto>", 1],
+    ];
+    for (const [f, desde, hasta, veces] of tarde) {
+      const codigo = tramo(leer(f), desde, hasta);
+      expect(codigo.match(/nav\(\)\.cerrarSuya\(/g), f).toHaveLength(veces);
+      expect(codigo, f).not.toMatch(/(?<!on\w+=\{)\bcerrar\(\)/);
+    }
+  });
+});
+
+describe("la Bandeja y su detalle", () => {
+  it("Bandeja → un gasto → Atrás enseña la lista; otra vez Atrás, la pantalla de antes", async () => {
+    const b = navegador("/registros");
+    const n = crearNavegacion(b.w);
+    n.ir("/bandeja", { debajo: "/registros" });
+    n.abrir({ tipo: "pendiente", id: "p1" });
+    expect(capaDe(n.paso(), "pendiente")?.id).toBe("p1");
+    await b.mover(-1);
+    expect(n.paso()).toMatchObject({ url: "/bandeja", debajo: "/registros", capas: [] });
+    await b.mover(-1);
+    expect(n.paso()).toMatchObject({ url: "/registros", debajo: null });
+  });
+
+  it("Esc en el detalle vuelve a la lista, también si se entró por /bandeja", async () => {
+    const b = navegador("/bandeja");
+    const n = crearNavegacion(b.w);
+    n.abrir({ tipo: "pendiente", id: "p1" });
+    n.cerrar();
+    await espera();
+    expect(n.paso()).toMatchObject({ url: "/bandeja", capas: [] });
+  });
+
+  it("la lista abre el detalle por el historial, con su identificador y sin importe ni texto", () => {
+    const src = readFileSync(new URL("../src/client/app/Bandeja.tsx", import.meta.url), "utf8");
+    expect(src).toContain('nav().abrir({ tipo: "pendiente", id: b.sync_id, lista:');
+    expect(src).toContain('capaDe(usePaso(), "pendiente")');
+    expect(src).not.toContain("onOpen={setAbierto}");
+  });
+});
+
 describe("Reportes (lote 19 de la auditoría del 16-dic)", () => {
   it("/reportes abre la Comparativa, va en la barra lateral y en el celular cuelga de «Más»", () => {
     expect(secFromPath("/reportes", "panel")).toBe("reportes");

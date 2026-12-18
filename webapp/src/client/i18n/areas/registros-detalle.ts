@@ -53,6 +53,18 @@ const ES = {
   empieza: (mes: string) => `Empieza en ${mes}`,
   pagada: "Pagada",
   sinTasaDelDia: "Sin tipo de cambio para ese día",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Editar",
+  borrar: "Eliminar",
+  borrarTitulo: (x: string) => `¿Eliminar «${x}»?`,
+  borrarTransferencia: "También se borra su otra mitad, en la otra cuenta.",
+  borrarNoSeDeshace: "No se puede deshacer.",
+  borrando: "Eliminando…",
+  borrado: "Registro eliminado",
+  deGrupo: "Para borrarlo, hazlo desde el grupo.",
+  esteRegistro: "este registro",
+  notaLista: "Abre un registro para editarlo o eliminarlo.",
+  ajusteSoloBorrar: "Un ajuste de saldo se cambia desde su cuenta, en la app. Aquí puedes eliminarlo.",
 };
 
 export type RegistrosDetalle = typeof ES;
@@ -104,6 +116,18 @@ const ES_AR: RegistrosDetalle = {
   empieza: (mes: string) => `Empieza en ${mes}`,
   pagada: "Pagada",
   sinTasaDelDia: "Sin tipo de cambio para ese día",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Editar",
+  borrar: "Eliminar",
+  borrarTitulo: (x) => `¿Eliminar «${x}»?`,
+  borrarTransferencia: "También se borra su otra mitad, en la otra cuenta.",
+  borrarNoSeDeshace: "No se puede deshacer.",
+  borrando: "Eliminando…",
+  borrado: "Registro eliminado",
+  deGrupo: "Para borrarlo, hacelo desde el grupo.",
+  esteRegistro: "este registro",
+  notaLista: "Abrí un registro para editarlo o eliminarlo.",
+  ajusteSoloBorrar: "Un ajuste de saldo se cambia desde su cuenta, en la app. Acá podés eliminarlo.",
 };
 
 const ES_ES: RegistrosDetalle = {
@@ -153,6 +177,18 @@ const ES_ES: RegistrosDetalle = {
   empieza: (mes: string) => `Empieza en ${mes}`,
   pagada: "Pagada",
   sinTasaDelDia: "Sin tipo de cambio para ese día",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Editar",
+  borrar: "Eliminar",
+  borrarTitulo: (x) => `¿Eliminar «${x}»?`,
+  borrarTransferencia: "También se borra su otra mitad, en la otra cuenta.",
+  borrarNoSeDeshace: "No se puede deshacer.",
+  borrando: "Eliminando…",
+  borrado: "Registro eliminado",
+  deGrupo: "Para borrarlo, hazlo desde el grupo.",
+  esteRegistro: "este registro",
+  notaLista: "Abre un registro para editarlo o eliminarlo.",
+  ajusteSoloBorrar: "Un ajuste de saldo se cambia desde su cuenta, en la app. Aquí puedes eliminarlo.",
 };
 
 const EN: RegistrosDetalle = {
@@ -202,6 +238,18 @@ const EN: RegistrosDetalle = {
   empieza: (mes: string) => `Starts in ${mes}`,
   pagada: "Paid off",
   sinTasaDelDia: "No exchange rate for that day",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Edit",
+  borrar: "Delete",
+  borrarTitulo: (x) => `Delete “${x}”?`,
+  borrarTransferencia: "Its other half, in the other account, is deleted too.",
+  borrarNoSeDeshace: "This can't be undone.",
+  borrando: "Deleting…",
+  borrado: "Record deleted",
+  deGrupo: "To delete it, do it from the group.",
+  esteRegistro: "this record",
+  notaLista: "Open a record to edit or delete it.",
+  ajusteSoloBorrar: "A balance adjustment is changed from its account, in the app. Here you can delete it.",
 };
 
 const EN_GB: RegistrosDetalle = {
@@ -251,6 +299,18 @@ const EN_GB: RegistrosDetalle = {
   empieza: (mes: string) => `Starts in ${mes}`,
   pagada: "Paid off",
   sinTasaDelDia: "No exchange rate for that day",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Edit",
+  borrar: "Delete",
+  borrarTitulo: (x) => `Delete “${x}”?`,
+  borrarTransferencia: "Its other half, in the other account, is deleted too.",
+  borrarNoSeDeshace: "This can't be undone.",
+  borrando: "Deleting…",
+  borrado: "Record deleted",
+  deGrupo: "To delete it, do it from the group.",
+  esteRegistro: "this record",
+  notaLista: "Open a record to edit or delete it.",
+  ajusteSoloBorrar: "A balance adjustment is changed from its account, in the app. Here you can delete it.",
 };
 
 const DE: RegistrosDetalle = {
@@ -300,6 +360,18 @@ const DE: RegistrosDetalle = {
   empieza: (mes: string) => `Beginnt im ${mes}`,
   pagada: "Bezahlt",
   sinTasaDelDia: "Kein Wechselkurs für diesen Tag",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Bearbeiten",
+  borrar: "Löschen",
+  borrarTitulo: (x) => `„${x}“ löschen?`,
+  borrarTransferencia: "Die andere Hälfte im anderen Konto wird auch gelöscht.",
+  borrarNoSeDeshace: "Das lässt sich nicht rückgängig machen.",
+  borrando: "Wird gelöscht…",
+  borrado: "Buchung gelöscht",
+  deGrupo: "Löschen kannst du ihn in der Gruppe.",
+  esteRegistro: "diese Buchung",
+  notaLista: "Öffne eine Buchung, um sie zu bearbeiten oder zu löschen.",
+  ajusteSoloBorrar: "Eine Saldokorrektur änderst du in der App bei ihrem Konto. Hier kannst du sie löschen.",
 };
 
 const FR: RegistrosDetalle = {
@@ -349,6 +421,18 @@ const FR: RegistrosDetalle = {
   empieza: (mes: string) => `Commence en ${mes}`,
   pagada: "Payée",
   sinTasaDelDia: "Pas de taux de change pour ce jour",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Modifier",
+  borrar: "Supprimer",
+  borrarTitulo: (x) => `Supprimer « ${x} » ?`,
+  borrarTransferencia: "Son autre moitié, dans l’autre compte, est aussi supprimée.",
+  borrarNoSeDeshace: "Action irréversible.",
+  borrando: "Suppression…",
+  borrado: "Opération supprimée",
+  deGrupo: "Pour le supprimer, passez par le groupe.",
+  esteRegistro: "cette opération",
+  notaLista: "Ouvrez une opération pour la modifier ou la supprimer.",
+  ajusteSoloBorrar: "Un ajustement de solde se modifie depuis son compte, dans l’app. Ici, vous pouvez le supprimer.",
 };
 
 const IT: RegistrosDetalle = {
@@ -398,6 +482,18 @@ const IT: RegistrosDetalle = {
   empieza: (mes: string) => `Inizia a ${mes}`,
   pagada: "Pagata",
   sinTasaDelDia: "Nessun tasso di cambio per quel giorno",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Modifica",
+  borrar: "Elimina",
+  borrarTitulo: (x) => `Eliminare «${x}»?`,
+  borrarTransferencia: "Viene eliminata anche l’altra metà, nell’altro conto.",
+  borrarNoSeDeshace: "Non si può annullare.",
+  borrando: "Eliminazione…",
+  borrado: "Movimento eliminato",
+  deGrupo: "Per eliminarla, fallo dal gruppo.",
+  esteRegistro: "questo movimento",
+  notaLista: "Apri un movimento per modificarlo o eliminarlo.",
+  ajusteSoloBorrar: "Una rettifica del saldo si cambia dal suo conto, nell’app. Qui puoi eliminarla.",
 };
 
 const JA: RegistrosDetalle = {
@@ -447,6 +543,18 @@ const JA: RegistrosDetalle = {
   empieza: (mes: string) => `${mes}から開始`,
   pagada: "支払い済み",
   sinTasaDelDia: "この日の為替レートはありません",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "編集",
+  borrar: "削除",
+  borrarTitulo: (x) => `「${x}」を削除しますか？`,
+  borrarTransferencia: "もう一方の口座にある片方も削除されます。",
+  borrarNoSeDeshace: "元に戻せません。",
+  borrando: "削除中…",
+  borrado: "記録を削除しました",
+  deGrupo: "削除はグループから行ってください。",
+  esteRegistro: "この記録",
+  notaLista: "記録を開くと編集・削除できます。",
+  ajusteSoloBorrar: "残高調整はアプリの口座から変更します。ここでは削除できます。",
 };
 
 const NL: RegistrosDetalle = {
@@ -496,6 +604,18 @@ const NL: RegistrosDetalle = {
   empieza: (mes: string) => `Begint in ${mes}`,
   pagada: "Betaald",
   sinTasaDelDia: "Geen wisselkoers voor die dag",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Bewerken",
+  borrar: "Verwijderen",
+  borrarTitulo: (x) => `‘${x}’ verwijderen?`,
+  borrarTransferencia: "De andere helft, op de andere rekening, wordt ook verwijderd.",
+  borrarNoSeDeshace: "Dit kan niet ongedaan worden gemaakt.",
+  borrando: "Verwijderen…",
+  borrado: "Transactie verwijderd",
+  deGrupo: "Verwijderen doe je vanuit de groep.",
+  esteRegistro: "deze transactie",
+  notaLista: "Open een transactie om haar te bewerken of te verwijderen.",
+  ajusteSoloBorrar: "Een saldo-aanpassing wijzig je in de app bij haar rekening. Hier kun je haar verwijderen.",
 };
 
 const PL: RegistrosDetalle = {
@@ -545,6 +665,18 @@ const PL: RegistrosDetalle = {
   empieza: (mes: string) => `Zaczyna się: ${mes}`,
   pagada: "Spłacona",
   sinTasaDelDia: "Brak kursu wymiany dla tego dnia",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Edytuj",
+  borrar: "Usuń",
+  borrarTitulo: (x) => `Usunąć „${x}”?`,
+  borrarTransferencia: "Usunięta zostanie też jego druga połowa, na drugim koncie.",
+  borrarNoSeDeshace: "Tego nie można cofnąć.",
+  borrando: "Usuwanie…",
+  borrado: "Zapis usunięty",
+  deGrupo: "Aby go usunąć, zrób to w grupie.",
+  esteRegistro: "ten zapis",
+  notaLista: "Otwórz zapis, aby go edytować lub usunąć.",
+  ajusteSoloBorrar: "Korektę salda zmienia się w aplikacji, przy jej koncie. Tutaj możesz ją usunąć.",
 };
 
 const PT: RegistrosDetalle = {
@@ -594,6 +726,18 @@ const PT: RegistrosDetalle = {
   empieza: (mes: string) => `Começa em ${mes}`,
   pagada: "Paga",
   sinTasaDelDia: "Sem taxa de câmbio para esse dia",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Editar",
+  borrar: "Excluir",
+  borrarTitulo: (x) => `Excluir “${x}”?`,
+  borrarTransferencia: "A outra metade, na outra conta, também é excluída.",
+  borrarNoSeDeshace: "Não dá para desfazer.",
+  borrando: "Excluindo…",
+  borrado: "Registro excluído",
+  deGrupo: "Para excluir, faça isso no grupo.",
+  esteRegistro: "esse registro",
+  notaLista: "Abra um registro para editar ou excluir.",
+  ajusteSoloBorrar: "Um ajuste de saldo se muda na conta dele, no app. Aqui você pode excluí-lo.",
 };
 
 const PT_PT: RegistrosDetalle = {
@@ -643,6 +787,18 @@ const PT_PT: RegistrosDetalle = {
   empieza: (mes: string) => `Começa em ${mes}`,
   pagada: "Paga",
   sinTasaDelDia: "Sem taxa de câmbio para esse dia",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "Editar",
+  borrar: "Eliminar",
+  borrarTitulo: (x) => `Eliminar «${x}»?`,
+  borrarTransferencia: "A outra metade, na outra conta, também é eliminada.",
+  borrarNoSeDeshace: "Não é possível anular.",
+  borrando: "A eliminar…",
+  borrado: "Registo eliminado",
+  deGrupo: "Para o eliminar, fá-lo no grupo.",
+  esteRegistro: "este registo",
+  notaLista: "Abre um registo para o editar ou eliminar.",
+  ajusteSoloBorrar: "Um ajuste de saldo muda-se na conta dele, na app. Aqui podes eliminá-lo.",
 };
 
 const ZH_HANS: RegistrosDetalle = {
@@ -692,6 +848,18 @@ const ZH_HANS: RegistrosDetalle = {
   empieza: (mes: string) => `${mes}开始`,
   pagada: "已还清",
   sinTasaDelDia: "该日没有汇率",
+  // Escritura directa (parte 2): editar y eliminar un registro. Los de «Eliminar» son los de la app (`records.l8.*`).
+  editar: "编辑",
+  borrar: "删除",
+  borrarTitulo: (x) => `删除“${x}”？`,
+  borrarTransferencia: "另一个账户中的另一半也会一并删除。",
+  borrarNoSeDeshace: "此操作无法撤销。",
+  borrando: "正在删除…",
+  borrado: "记录已删除",
+  deGrupo: "如需删除，请在群组中操作。",
+  esteRegistro: "这条记录",
+  notaLista: "打开一条记录即可编辑或删除。",
+  ajusteSoloBorrar: "余额调整需在 App 中的对应账户里修改。在这里可以删除它。",
 };
 
 export const TEXTOS: PorIdioma<RegistrosDetalle> = {

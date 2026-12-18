@@ -1,4 +1,5 @@
--- Marcha atrás de web5_01_bandeja_columnas: quita la vista de unidos, su función y el SELECT de las trece columnas.
+-- Marcha atrás de web5_01_bandeja_columnas: quita la vista de unidos, el permiso del lector sobre su función, la función
+-- y el SELECT de las trece columnas.
 -- Deja los permisos de `inbox_drafts` como los dejó web1_01. Idempotente. La Bandeja de la web vuelve a leer las
 -- columnas de siempre (lo hace sola al recibir 42501) y sale como antes del lote 14.
 
@@ -7,6 +8,16 @@ begin;
 set local lock_timeout = '5s';
 
 drop view if exists public.inbox_draft_joins;
+
+do $$
+begin
+  if to_regprocedure('public.yala_web_fuentes_unidas(text)') is not null
+     and exists (select 1 from pg_roles where rolname = 'yala_mcp_reader') then
+    revoke execute on function public.yala_web_fuentes_unidas(text) from yala_mcp_reader;
+  end if;
+end;
+$$;
+
 drop function if exists public.yala_web_fuentes_unidas(text);
 
 do $$

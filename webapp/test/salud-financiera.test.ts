@@ -8,7 +8,7 @@
  *
  * El «ahora» de la app es el martes 17 de marzo de 2026 a las 12:00; aquí, el día `2026-03-17` en UTC.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { buildRateBook } from "../../shared-core/src/logic/fx";
 import { buildLookup } from "../../shared-core/src/logic/lookup";
 import type { ScheduleRow } from "../../shared-core/src/logic/schedule";
@@ -29,7 +29,11 @@ import {
   titular,
   type DatosDeLaHoja,
 } from "../src/worker/lecturas/saludCalculo";
-import { calcularSalud, type Leido } from "../src/worker/lecturas/saludFinanciera";
+import { calcularSalud, type Leido, type SaludFinanciera } from "../src/worker/lecturas/saludFinanciera";
+import { world, type World } from "./fakes";
+
+/** Con JSX: se carga por su dirección, como `Apuntar.tsx` en `apuntar.test.ts`. */
+const { dia } = (await import(/* @vite-ignore */ new URL("../src/client/app/SaludFinanciera.tsx", import.meta.url).href)) as { dia: (d: string) => string };
 
 // ─── El fixture ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -451,5 +455,48 @@ describe("La hoja", () => {
     expect(nota({ txs: sueldo }).hoja.secciones.map((s) => s.seccion)).toEqual(["budgets", "commitments", "rhythm", "teQueda"]);
     expect(nota({ txs: sueldo, soloGastos: true }).partes.savings).toBeNull();
     expect(nota({ txs: sueldo, soloGastos: true }).hoja.secciones.map((s) => s.seccion)).toEqual(["budgets", "commitments", "rhythm"]);
+  });
+});
+
+// ─── 4 · La hoja, contra la nube falsa ───────────────────────────────────────────────────────────────────────────
+
+describe("Los compromisos de la hoja", () => {
+  let w: World;
+  const leer = async (periodo: string) => {
+    const r = await w.browser.request(`/api/salud-financiera?periodo=${periodo}`);
+    expect(r.status).toBe(200);
+    return (await r.json()) as SaludFinanciera;
+  };
+  // Hoy es el 15 de enero de 2027. El alquiler vence el 2 y se pagó el 2; el internet vence el 22.
+  beforeAll(async () => {
+    w = await world();
+    const ana = w.supabase.addUser({ email: "ana@yala.test" });
+    w.supabase.seed("user_preferences", ana, [{ key: "defaultCurrencyCode", value: "USD" }, { key: "timeZoneIdentifier", value: "America/Lima" }]);
+    w.supabase.seed("accounts", ana, [{ ...cuenta("BCP") }]);
+    w.supabase.seed("categories", ana, CATEGORIAS.map((c) => ({ ...c })));
+    const fijo = (nombre: string, dia: string, amount: number) => ({
+      ...pago(dia, { sync_id: id(`p-${nombre}`), name: nombre, amount, is_recurring: true, recurrence_type: "monthly", recurrence_interval: 1 }), day_of_month: Number(dia.slice(8)), selected_weekdays: null, yearly_month: null, yearly_day: null, skipped_dates_raw: null,
+    });
+    w.supabase.seed("scheduled_payments", ana, [fijo("Alquiler", "2027-02-02", 500), fijo("Internet", "2027-01-22", 100)]);
+    const deBcp = (amount: number, dia: string, o: Partial<TxRow> = {}) => ({ ...tx(amount, dia), account_ref: id("a-BCP"), ...o });
+    w.supabase.seed("tx_items", ana, [
+      { ...deBcp(3000, "2026-11-01"), amount: 3000, amount_in_preferred_currency: 3000, balance_adjustment_type: "initial_balance" },
+      { ...deBcp(0, "2027-01-02"), amount: -500, amount_in_preferred_currency: -500, scheduled_payment_ref: id("p-Alquiler") },
+      { ...deBcp(0, "2027-01-28"), amount: -200, amount_in_preferred_currency: -200 },
+    ]);
+    await w.socialLogin(ana);
+  });
+
+  it.each(["semana", "7dias", "30dias", "mes", "pasado", "anio", "anio_pasado", "todo", "2027-01-10_2027-01-12"])("%s: lo pagado el día 2 no sale vencido, y falta lo mismo en todos", async (periodo) => {
+    const { hoja } = await leer(periodo);
+    expect(hoja.compromisos.vencidos).toEqual([]);
+    expect(hoja.compromisos).toMatchObject({ pendiente: 100, fechas_pendientes: 1, proximo: { nombre: "Internet", dia: "2027-01-22" } });
+    expect(hoja.consejo.tipo).not.toBe("pagoVencido");
+  });
+  it("«hoy tienes» es el dinero de hoy; lo fechado después va aparte", async () => {
+    expect((await leer("mes")).hoja.compromisos).toMatchObject({ saldo: 2500, diferencia_futura: -200 });
+  });
+  it("la fecha va sin el punto de la abreviatura, que la frase ya pone", () => {
+    expect(dia("2026-12-02")).toBe("2 dic");
   });
 });

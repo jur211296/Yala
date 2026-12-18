@@ -330,7 +330,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
           inicial={saldando}
           onClose={() => nav().cerrar()}
           onDone={(msg) => {
-            nav().cerrar();
+            nav().cerrarSuya(capa);
             setHecho(msg);
             load();
             onSaved();

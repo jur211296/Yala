@@ -29,7 +29,8 @@ import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
-import { getJson, type Categoria, type Enviado, type Panel as PanelData } from "./api";
+import { getJson, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
+import { tApuntar } from "../i18n/areas/apuntar";
 import { Icons } from "./icons";
 import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, prefs, textoSobre, type Preferencias } from "./preferencias";
 import { iconoLucide } from "./simbolos";
@@ -270,8 +271,12 @@ export function Shell({ me }: { me: Me }) {
   const cuentaEncima = full && sec === "cuentas" && paso.debajo !== null && direccion.id !== null ? { ...direccion, id: direccion.id } : null;
   const porQue = full && capaDe(paso, "saldo") !== undefined;
   const buscar = capaDe(paso, "buscar") !== undefined;
-  const apuntar = full && capaDe(paso, "nuevo") !== undefined;
-  const idEditado = full ? capaDe(paso, "editar")?.id : undefined;
+  const hojaNuevo = full ? capaDe(paso, "nuevo") : undefined;
+  const hojaEditar = full ? capaDe(paso, "editar") : undefined;
+  const apuntar = hojaNuevo !== undefined;
+  const idEditado = hojaEditar?.id;
+  /** «Editar» de un registro de la nube (escritura directa, parte 2): la hoja de Nuevo registro con sus datos. */
+  const hojaRegistro = full ? capaDe(paso, "editar-registro") : undefined;
   const [hide, setHide] = useState(readHidePref);
   const [toast, setToast] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelData | null>(null);
@@ -459,6 +464,17 @@ export function Shell({ me }: { me: Me }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [full]);
+  const [registroEditado, setRegistroEditado] = useState<Movimiento | null>(null);
+  const editarRegistro = (m: Movimiento) => {
+    setRegistroEditado(m);
+    nav().abrir({ tipo: "editar-registro", id: m.id });
+  };
+  // Tras recargar la página no hay registro en memoria que editar: la hoja se cierra.
+  useEffect(() => {
+    if (hojaRegistro && registroEditado?.id !== hojaRegistro.id) nav().cerrarSuya(hojaRegistro);
+  }, [hojaRegistro, registroEditado]);
+  /** Se guardó o se borró en la nube: saldos, Panel y listas se vuelven a pedir ya. */
+  const trasEscribir = () => setRefresco((n) => n + 1);
   const openEdit = (d: Enviado) => {
     setBorrador(d);
     nav().abrir({ tipo: "editar", id: d.id });
@@ -468,8 +484,8 @@ export function Shell({ me }: { me: Me }) {
   useEffect(() => {
     if (idEditado === undefined || borrador?.id === idEditado || !bandeja) return;
     if (editando) setBorrador(editando);
-    else nav().quitar();
-  }, [idEditado, editando, borrador, bandeja]);
+    else nav().cerrarSuya(hojaEditar);
+  }, [idEditado, editando, borrador, bandeja, hojaEditar]);
   const hoja = {
     cuentas: panel?.cuentas.cuentas ?? null,
     divisaPreferida: panel?.cuentas.total.divisa ?? "PEN",
@@ -668,7 +684,16 @@ export function Shell({ me }: { me: Me }) {
             </>
           ) : null}
           {full && vista === "registros" ? (
-            <Registros dir={dir} texto={paso.texto} cuentas={panel?.cuentas.cuentas ?? []} onToast={setToast} accion={actsMob} refresco={refresco} />
+            <Registros
+              dir={dir}
+              texto={paso.texto}
+              cuentas={panel?.cuentas.cuentas ?? []}
+              onToast={setToast}
+              accion={actsMob}
+              refresco={refresco}
+              onEditar={editarRegistro}
+              onCambio={trasEscribir}
+            />
           ) : null}
           {full && vista === "cuentas" ? <Cuentas dir={dir} data={cuentas} error={cuentasError} reintentar={loadCuentas} refresco={refresco} /> : null}
           {full && isPlan(vista) ? (
@@ -761,10 +786,22 @@ export function Shell({ me }: { me: Me }) {
           recientes={panel?.ultimos.movimientos}
           onClose={cerrar}
           onSent={(otro) => {
-            // «Enviar y registrar otro» deja la hoja abierta, vacía, para el siguiente.
-            if (!otro) cerrar();
-            setToast(t.app.enviadoToast);
-            loadBandeja();
+            // «Guardar y registrar otro» deja la hoja abierta, vacía, para el siguiente.
+            if (!otro) nav().cerrarSuya(hojaNuevo);
+            setToast(tApuntar.guardado);
+            trasEscribir();
+          }}
+        />
+      ) : null}
+      {hojaRegistro && registroEditado?.id === hojaRegistro.id ? (
+        <Apuntar
+          {...hoja}
+          registro={registroEditado ?? undefined}
+          onClose={cerrar}
+          onSent={() => {
+            nav().cerrarSuya(hojaRegistro);
+            setToast(tApuntar.guardado);
+            trasEscribir();
           }}
         />
       ) : null}
@@ -774,7 +811,7 @@ export function Shell({ me }: { me: Me }) {
           editar={editando}
           onClose={cerrar}
           onSent={() => {
-            cerrar();
+            nav().cerrarSuya(hojaEditar);
             setToast(t.app.guardadoToast);
             loadBandeja();
           }}
