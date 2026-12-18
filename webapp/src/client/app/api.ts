@@ -917,3 +917,33 @@ export function tuParteDe(g: Pick<GastoDeGrupo, "importe" | "tuParte" | "pagaste
   if (g.tuParte === null) return { caso: "noParticipaste", importe: null };
   return { caso: "leDebes", quien: g.pagadoPor, importe: g.tuParte };
 }
+
+// ─── Yala IA (parte 7 de 9, YAL-579) ──────────────────────────────────────────────────────────────────────────
+
+/** Un turno de la conversación. La conversación vive en la página; el Worker no guarda nada. */
+export interface MensajeIA {
+  rol: "usuario" | "yala";
+  texto: string;
+}
+
+/** Pregunta a Yala IA con la conversación entera (la última, la pregunta nueva). */
+export function preguntarIA(mensajes: readonly MensajeIA[], idioma: string, zona: string | null): Promise<{ respuesta: string }> {
+  return postJson("/api/ia/chat", { mensajes, idioma, zona });
+}
+
+/** Las preguntas sugeridas. Con `origen: "local"` y la lista vacía, la página pone las suyas. */
+export function sugerenciasIA(idioma: string): Promise<{ sugerencias: string[]; origen: "ia" | "local" }> {
+  return postJson("/api/ia/sugerencias", { idioma });
+}
+
+/** Lo que enseña la pantalla cuando Yala IA no contesta. */
+export type EstadoIA = "pro" | "prueba" | "dia" | "rafaga" | "largo" | "no_disponible";
+
+/** Del error de una llamada de IA a lo que se enseña: plan (403), cupo (429), largo (413/400) o no disponible. */
+export function estadoDeErrorIA(err: unknown): EstadoIA {
+  if (!(err instanceof ApiError)) return "no_disponible";
+  if (err.status === 403 && err.body.error === "requiere_pro") return err.body.motivo === "prueba_agotada" ? "prueba" : "pro";
+  if (err.status === 429) return err.body.motivo === "rafaga" ? "rafaga" : "dia";
+  if (err.status === 413 || err.status === 400) return "largo";
+  return "no_disponible";
+}

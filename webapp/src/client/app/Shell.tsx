@@ -47,6 +47,7 @@ import { Reportes } from "./Reportes";
 import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
 import { Metas } from "./Metas";
+import { ChatIA } from "./ChatIA";
 import { Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
 import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
@@ -172,6 +173,7 @@ const ICON: Record<Nav, ReactNode> = {
   cuentas: <WalletCards aria-hidden={true} focusable={false} />,
   estadisticas: Icons.estadisticas,
   reportes: Icons.reportes,
+  ia: Icons.ia,
   planificacion: Icons.planificacion,
   presupuestos: Icons.presupuestos,
   pagos: Icons.pagos,
@@ -192,6 +194,8 @@ const TILE: Partial<Record<Nav, string>> = {
   estadisticas: "#0a84ff",
   // `.brown` de la Comparativa en «Más» de la app.
   reportes: "#a2845e",
+  // Yala IA: el índigo de la marca, como el degradado de su pantalla.
+  ia: "#6063f1",
   presupuestos: "#d946ef",
   pagos: "#14b8a6",
   cuotas: "#6366f1",
@@ -557,14 +561,6 @@ export function Shell({ me }: { me: Me }) {
       </>,
     );
 
-  const soon = (
-    <div className="nv later" aria-disabled="true">
-      {Icons.ia}
-      <span className="sp">{t.app.ia}</span>
-      <span className="lk">{t.app.pronto}</span>
-    </div>
-  );
-
   const newRecord = (className: string) => (
     <button className={className} type="button" onClick={openApuntar} aria-keyshortcuts="N" title={`${t.app.nuevoRegistro} (N)`}>
       {Icons.plus}
@@ -617,7 +613,7 @@ export function Shell({ me }: { me: Me }) {
           {SIDE.map(sideItem)}
           <div className="navh">{t.app.mas}</div>
           {sideItem("bandeja")}
-          {soon}
+          {sideItem("ia")}
         </nav>
         {link(
           "configurar",
@@ -718,6 +714,7 @@ export function Shell({ me }: { me: Me }) {
           ) : null}
           {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
           {full && vista === "reportes" ? <Reportes dir={dir} home={home} refresco={refresco} /> : null}
+          {full && vista === "ia" ? <ChatIA /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} /> : null}
           {vista === "mas" ? (
             // El orden de Más en la app 2.4 (`VistaMasArmado`): arriba Panel y Registros en grande; después Estadísticas,
@@ -744,11 +741,7 @@ export function Shell({ me }: { me: Me }) {
               {full ? tile("bandeja", true) : null}
               {tile("grupos", true)}
               {tile("configurar", true)}
-              <div className="tile wide later" aria-disabled="true">
-                <span className="tic">{Icons.ia}</span>
-                <b>{t.app.ia}</b>
-                <span className="lk">{t.app.pronto}</span>
-              </div>
+              {full ? tile("ia", true) : null}
             </div>
           ) : null}
           </>

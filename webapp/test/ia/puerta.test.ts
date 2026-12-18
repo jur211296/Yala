@@ -147,8 +147,8 @@ async function postAudio(b: Browser, path: string, bytes: Uint8Array, tipo = "au
 }
 
 describe("ia.ts · la puerta conectada", () => {
-  it("en la parte 6 no hay rutas propias todavía: las partes 7 a 9 añaden las suyas", () => {
-    expect([...RUTAS_DE_IA.keys()]).toEqual([]);
+  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias)", () => {
+    expect([...RUTAS_DE_IA.keys()]).toEqual(["/api/ia/chat", "/api/ia/sugerencias"]);
   });
 
   it("una dirección de IA que no está en el mapa es 404", async () => {
