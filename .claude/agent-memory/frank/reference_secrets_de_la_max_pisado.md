@@ -15,4 +15,5 @@ En los worktrees, `Secrets.xcconfig` es un enlace a `~/Yala/Secrets.xcconfig`. E
 
 **How to apply:** antes de archivar, `cmp Secrets.xcconfig Secrets.xcconfig.template` no debe decir que son iguales; después,
 `SENTRY_DSN` del `Info.plist` del `.xcarchive` no debe estar vacío. Para probar con la plantilla, primero `rm` el enlace. El
-2026-12-17 el de la Mini estaba intacto y el de la Max seguía pisado: compruébalo, puede que ya esté restaurado.
+2026-12-18 se restauró la Max desde la Mini (respaldo del pisado en `~/Claude/entregas/2026-12-18-restaurar-configuracion-max-sentry/respaldo/`
+de la Max) y desde entonces `asc-preflight.sh` frena si el DSN llega vacío: si salta, mira primero este fichero.
