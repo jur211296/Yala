@@ -198,23 +198,136 @@ export function componerCorreo(d: DatosDelCorreo): { asunto: string; texto: stri
   const [asunto, titulo, pie] = [poner(t.asunto), poner(t.titulo), poner(t.pie)];
 
   const texto = [titulo, "", t.cuerpo, "", `${t.boton}:`, d.enlace, "", t.ayuda, t.vence, "", "—", pie].join("\n");
+  const html = componerHtml({ idioma, asunto, titulo, cuerpo: t.cuerpo, boton: t.boton, ayuda: t.ayuda, vence: t.vence, pie, grupo, enlace: d.enlace });
+  return { asunto, texto, html, idioma };
+}
+
+/**
+ * La identidad del correo (YAL-562). Los colores salen de la app y de la web: acento `#6063F1` (AccentColor de la app,
+ * blanco encima da 4,61:1, AA), y la estrella cian y la raya rosa del logotipo en la franja de la tarjeta. El fondo
+ * oscuro es el de la web (`#0F172A`).
+ *
+ * Lo que pide cada cliente, y por qué está así:
+ * - Tablas y estilos en línea: Outlook de escritorio pinta con Word y no entiende `div` con `max-width` ni `border-radius`.
+ * - El logo es PNG remoto de yala-app.pe con ancho y alto fijos: Gmail no muestra SVG y recorta los `data:`. El PNG
+ *   publicado tiene margen (1200×400 con el logotipo centrado), así que se pinta centrado y el margen hace de aire.
+ *   No es enlace: el único enlace del correo es el de la invitación.
+ * - Con las imágenes bloqueadas queda el `alt` «Yala» con la letra y el color de la marca.
+ * - Modo oscuro: Apple Mail y Outlook.com leen `prefers-color-scheme` (y `[data-ogsc]`) y cambian el logo por clase.
+ *   Gmail no los lee y, si invierte, invierte colores pero no imágenes: el logo índigo se sigue leyendo sobre oscuro.
+ * - El botón es una celda con fondo (funciona aunque se ignore el radio) y, para Outlook de escritorio, un `v:roundrect`.
+ */
+const MARCA = {
+  acento: "#6063F1",
+  cian: "#00F3FF",
+  rosa: "#FF5CA8",
+  logoClaro: "https://yala-app.pe/images/logo-light.png",
+  logoOscuro: "https://yala-app.pe/images/logo.png",
+} as const;
+
+/** La primera letra (o emoji entero) del grupo, para su insignia. `Intl.Segmenter` no parte un emoji compuesto. */
+function inicial(nombre: string): string {
+  const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(nombre)[Symbol.iterator]().next();
+  const primera = seg.done ? "" : seg.value.segment;
+  return primera.toLocaleUpperCase() || "Y";
+}
+
+interface PiezasDelHtml {
+  idioma: string;
+  asunto: string;
+  titulo: string;
+  cuerpo: string;
+  boton: string;
+  ayuda: string;
+  vence: string;
+  pie: string;
+  grupo: string;
+  enlace: string;
+}
+
+function componerHtml(p: PiezasDelHtml): string {
   const e = escapar;
-  const html = `<!DOCTYPE html>
-<html lang="${idioma}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(asunto)}</title></head>
-<body style="margin:0;background:#F4F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#111111;">
-<div style="max-width:480px;margin:0 auto;padding:32px 16px;">
-<p style="margin:0 0 16px;font-size:20px;font-weight:700;color:#5B5EE4;">Yala</p>
-<div style="background:#FFFFFF;border-radius:20px;padding:28px 24px;">
-<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${e(titulo)}</h1>
-<p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#45454D;">${e(t.cuerpo)}</p>
-<p style="margin:0 0 24px;"><a href="${e(d.enlace)}" style="display:inline-block;background:#5B5EE4;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:600;padding:14px 28px;border-radius:999px;">${e(t.boton)}</a></p>
-<p style="margin:0 0 4px;font-size:14px;line-height:1.5;color:#5F5F68;">${e(t.ayuda)}</p>
-<p style="margin:0;font-size:14px;line-height:1.5;color:#5F5F68;">${e(t.vence)}</p>
-</div>
-<p style="margin:16px 8px 0;font-size:12px;line-height:1.5;color:#6B6B73;">${e(pie)}</p>
-</div>
+  const fuente = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Hiragino Sans','PingFang SC','Noto Sans',Helvetica,Arial,sans-serif";
+  const href = e(p.enlace);
+  return `<!DOCTYPE html>
+<html lang="${p.idioma}" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${e(p.asunto)}</title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+body { margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+table { border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }
+img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+.y-titulo { word-break:break-word; overflow-wrap:anywhere; text-wrap:balance; }
+@media (max-width:600px) {
+  .y-marco { padding:24px 12px !important; }
+  .y-cuerpo { padding:28px 22px 24px !important; }
+  .y-titulo { font-size:22px !important; }
+}
+@media (prefers-color-scheme: dark) {
+  .y-fondo { background-color:#0F172A !important; }
+  .y-tarjeta { background-color:#1E293B !important; }
+  .y-titulo { color:#F8FAFC !important; }
+  .y-texto { color:#CBD5E1 !important; }
+  .y-suave { color:#94A3B8 !important; }
+  .y-insignia { background-color:#312E81 !important; color:#C7D2FE !important; }
+  .y-logo-claro { display:none !important; }
+  .y-logo-oscuro { display:block !important; max-height:none !important; overflow:visible !important; }
+}
+[data-ogsc] .y-fondo { background-color:#0F172A !important; }
+[data-ogsc] .y-tarjeta { background-color:#1E293B !important; }
+[data-ogsc] .y-titulo { color:#F8FAFC !important; }
+[data-ogsc] .y-texto { color:#CBD5E1 !important; }
+[data-ogsc] .y-suave { color:#94A3B8 !important; }
+[data-ogsc] .y-logo-claro { display:none !important; }
+[data-ogsc] .y-logo-oscuro { display:block !important; max-height:none !important; overflow:visible !important; }
+</style>
+</head>
+<body class="y-fondo" style="margin:0;padding:0;background-color:#F2F2F7;">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${e(p.cuerpo)}${"&#8199;&#65279;&#847; ".repeat(40)}</div>
+<table role="presentation" class="y-fondo" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F2F7;">
+<tr><td align="center" class="y-marco" style="padding:40px 16px;">
+<!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;width:100%;">
+<tr><td align="center" style="padding:0 0 12px;">
+<div class="y-logo-claro"><img src="${MARCA.logoClaro}" width="240" height="80" alt="Yala" style="display:block;width:240px;height:80px;border:0;margin:0 auto;font-family:${fuente};font-size:30px;font-weight:800;line-height:80px;color:${MARCA.acento};text-align:center;"></div>
+<!--[if !mso]><!--><div class="y-logo-oscuro" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img src="${MARCA.logoOscuro}" width="240" height="80" alt="Yala" style="display:block;width:240px;height:80px;border:0;margin:0 auto;font-family:${fuente};font-size:30px;font-weight:800;line-height:80px;color:#FFFFFF;text-align:center;"></div><!--<![endif]-->
+</td></tr>
+<tr><td class="y-tarjeta" style="background-color:#FFFFFF;border-radius:24px;overflow:hidden;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td height="6" bgcolor="${MARCA.acento}" style="height:6px;line-height:6px;font-size:0;background-color:${MARCA.acento};background-image:linear-gradient(90deg,${MARCA.cian} 0%,${MARCA.acento} 50%,${MARCA.rosa} 100%);border-radius:24px 24px 0 0;">&nbsp;</td></tr>
+<tr><td class="y-cuerpo" align="center" style="padding:36px 32px 28px;font-family:${fuente};text-align:center;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 20px;">
+<tr><td class="y-insignia" width="56" height="56" align="center" valign="middle" style="width:56px;height:56px;border-radius:16px;background-color:#EEEFFE;color:${MARCA.acento};font-family:${fuente};font-size:24px;font-weight:700;line-height:56px;text-align:center;">${e(inicial(p.grupo))}</td></tr>
+</table>
+<h1 class="y-titulo" style="margin:0 0 12px;font-family:${fuente};font-size:24px;line-height:1.3;font-weight:700;color:#111111;">${e(p.titulo)}</h1>
+<p class="y-texto" style="margin:0 0 28px;font-family:${fuente};font-size:16px;line-height:1.55;color:#45454D;">${e(p.cuerpo)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+<tr><td align="center" bgcolor="${MARCA.acento}" style="border-radius:999px;background-color:${MARCA.acento};">
+<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:52px;v-text-anchor:middle;width:280px;" arcsize="50%" stroke="f" fillcolor="${MARCA.acento}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Segoe UI,Arial,sans-serif;font-size:16px;font-weight:bold;">${e(p.boton)}</center></v:roundrect><![endif]-->
+<!--[if !mso]><!--><a href="${href}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:${fuente};font-size:16px;font-weight:700;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:999px;background-color:${MARCA.acento};mso-hide:all;">${e(p.boton)}</a><!--<![endif]-->
+</td></tr>
+</table>
+<p class="y-suave" style="margin:24px 0 4px;font-family:${fuente};font-size:14px;line-height:1.5;color:#5F5F68;">${e(p.ayuda)}</p>
+<p class="y-suave" style="margin:0;font-family:${fuente};font-size:14px;line-height:1.5;color:#5F5F68;font-weight:600;">${e(p.vence)}</p>
+</td></tr>
+</table>
+</td></tr>
+<tr><td style="padding:20px 24px 0;font-family:${fuente};text-align:center;">
+<p class="y-suave" style="margin:0;font-size:12px;line-height:1.6;color:#6B6B73;">${e(p.pie)}</p>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
 </body>
 </html>`;
-  return { asunto, texto, html, idioma };
 }
