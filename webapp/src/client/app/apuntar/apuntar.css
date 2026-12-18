@@ -325,3 +325,271 @@
   background: var(--bad);
   color: #fff;
 }
+
+/* Apuntar con IA (parte 8 de 9): la fila de entrada en la hoja y la captura con sus propuestas (`CapturaIA.tsx`). */
+.nr-ia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.nr-ia-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 700;
+}
+.nr-ia-t svg,
+.nr-ia .nr-chip svg,
+.ia-modos svg,
+.ia-cap .btn-p svg,
+.ia-cap .btn-s svg,
+.ia-aviso svg,
+.ia-ok svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.nr-ia .nr-chip {
+  padding: 0 14px 0 11px;
+  height: 34px;
+}
+.nr-ia .nr-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ia-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ia-modos .nr-dia-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ia-entrada,
+.ia-foto,
+.ia-voz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.ia-entrada small,
+.ia-pista {
+  color: var(--ink2);
+  font-size: 13px;
+  text-align: center;
+  margin: 0;
+}
+.ia-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.ia-texto textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radio-fila);
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 1.35;
+  resize: vertical;
+}
+.ia-texto textarea:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.ia-miniatura {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: var(--radio-fila);
+  box-shadow: var(--sombra);
+  object-fit: contain;
+}
+.ia-cap .btn-p,
+.ia-cap .btn-s {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.ia-leer {
+  min-width: 200px;
+}
+.ia-grabar {
+  min-width: 180px;
+}
+.ia-grabar.on {
+  background: var(--bad);
+}
+.ia-reloj {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  opacity: 0.9;
+}
+.ia-listo {
+  margin: 0;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.ia-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ia-transcripcion {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radio-fila);
+  background: color-mix(in srgb, var(--ink2) 10%, transparent);
+  font-size: 14px;
+  color: var(--ink);
+}
+.ia-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ia-cabecera h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.ia-aviso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.ia-aviso svg {
+  color: var(--acc);
+}
+.ia-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ia-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.ia-tarjeta.guardada {
+  opacity: 0.72;
+}
+.ia-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ia-monto {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.ia-divisa select {
+  min-width: 64px;
+}
+.ia-importe {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ia-tarjeta.in .ia-importe {
+  color: var(--in);
+}
+.ia-importe.falta {
+  border-color: var(--bad);
+}
+.ia-importe.falta::placeholder {
+  color: var(--bad);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ia-fecha {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+.ia-importe:focus-visible,
+.ia-fecha:focus-visible,
+.ia-desc:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.ia-desc.nr-desc {
+  font-size: 17px;
+  text-align: left;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.ia-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.ia-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ok);
+  font-weight: 700;
+  font-size: 14px;
+}
+.ia-guardar {
+  align-self: flex-end;
+}
+.ia-otra {
+  align-self: center;
+}
+.ia-amano {
+  align-self: center;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -27,15 +27,19 @@
  * - «Enviar y registrar otro» (también ⌘/Ctrl+Intro) deja la hoja abierta para el siguiente.
  * - Un borrador con una cuenta que después se archivó la conserva y la enseña como archivada.
  *
+ * Parte 8 de la IA web (YAL-580): en un registro nuevo, «Apuntar con IA» (escribir, foto o boleta, voz) cambia la hoja por
+ * `apuntar/CapturaIA.tsx`, que propone los movimientos y los guarda uno a uno tras revisarlos; «Apuntar a mano» vuelve.
+ *
  * Las cuentas vienen con el Panel. Si aún no llegaron (`cuentas` en `null`) no se puede enviar uno nuevo: la divisa sale
  * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Calendar, Check, ChevronDown, CreditCard, ListPlus, Send, X } from "lucide-react";
+import { Calendar, Camera, Check, ChevronDown, CreditCard, ListPlus, Mic, PenLine, Send, Sparkles, X } from "lucide-react";
 import { lang, texts } from "../i18n";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tCuentas } from "../i18n/areas/cuentas";
+import { tCaptura } from "../i18n/areas/ia";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import {
   ApiError,
@@ -55,6 +59,7 @@ import { Hoja } from "./Hoja";
 import { evaluarImporte, importeDeLaCuenta } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
+import { CapturaIA, type ModoCaptura } from "./apuntar/CapturaIA";
 import { indice, normalizar, sugerir, MIN_LETRAS, type FilaParaSugerir, type Sugerencia } from "./apuntar/sugerencias";
 import "./apuntar/apuntar.css";
 
@@ -144,6 +149,9 @@ export function Apuntar({
   const [divisaElegida, setDivisaElegida] = useState<string | null>(previo?.divisa || null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /** Apuntar con IA (solo en un registro nuevo): el modo elegido, o `null` para la hoja de siempre. */
+  const [modoIA, setModoIA] = useState<ModoCaptura | null>(null);
+  const conIA = !editar && !registro;
   const amountRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   /** La persona ya eligió cuenta (o «Cuenta», ninguna): no se le cambia al llegar la lista. */
@@ -366,15 +374,66 @@ export function Apuntar({
   const dias = [haceDias(0), haceDias(1), haceDias(2)];
   const otroDia = !dias.includes(fecha);
 
+  const cabecera = (
+    <div className="nr-h">
+      <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
+        <X aria-hidden={true} focusable={false} />
+      </button>
+      <h2>{modoIA ? tCaptura.conIA : titulo}</h2>
+      <span aria-hidden="true" />
+    </div>
+  );
+
+  if (conIA && modoIA) {
+    return (
+      <Hoja className="nr" etiqueta={tCaptura.conIA} onClose={onClose}>
+        {cabecera}
+        <CapturaIA
+          modo={modoIA}
+          onModo={setModoIA}
+          cuentas={visibles}
+          categorias={categorias}
+          divisaPreferida={divisaPreferida}
+          onGuardado={() => onSent(true)}
+          onTerminado={() => onSent(false)}
+          onAMano={() => setModoIA(null)}
+        />
+        {fallo ? (
+          <p className="err" role="alert">
+            {tc.sinCuentas}{" "}
+            <button className="btn-s" type="button" onClick={onReintentar}>
+              {t.app.reintentar}
+            </button>
+          </p>
+        ) : null}
+      </Hoja>
+    );
+  }
+
   return (
     <Hoja className="nr" etiqueta={titulo} onClose={onClose} onSubmit={() => void send(false)} inicial={amountRef}>
-      <div className="nr-h">
-        <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
-          <X aria-hidden={true} focusable={false} />
-        </button>
-        <h2>{titulo}</h2>
-        <span aria-hidden="true" />
-      </div>
+      {cabecera}
+
+      {conIA ? (
+        <div className="nr-ia" role="group" aria-label={tCaptura.conIA}>
+          <span className="nr-ia-t">
+            <Sparkles aria-hidden={true} focusable={false} />
+            {tCaptura.conIA}
+          </span>
+          <button type="button" className="nr-chip" onClick={() => setModoIA("texto")} disabled={faltanCuentas}>
+            <PenLine aria-hidden={true} focusable={false} />
+            {tCaptura.modoTexto}
+          </button>
+          <button type="button" className="nr-chip" onClick={() => setModoIA("foto")} disabled={faltanCuentas}>
+            <Camera aria-hidden={true} focusable={false} />
+            {tCaptura.modoFoto}
+          </button>
+          <button type="button" className="nr-chip" onClick={() => setModoIA("voz")} disabled={faltanCuentas}>
+            <Mic aria-hidden={true} focusable={false} />
+            {tCaptura.modoVoz}
+          </button>
+        </div>
+      ) : null}
 
       <div className="nr-dias" role="group" aria-label={t.app.fecha} onKeyDown={alTeclear}>
         {[tApuntar.hoy, tApuntar.ayer, tApuntar.anteayer].map((nombre, i) => (
