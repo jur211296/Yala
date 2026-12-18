@@ -64,7 +64,7 @@ struct GroupExpenseAccountAndSubcategoryFinalizationSheet: View {
     private var subcategoryChip: some View {
         VStack(spacing: DS.Spacing.sm) {
             SelectionChip(
-                icon: "tag",
+                icon: selectedSubcategory?.effectiveIconName ?? "tag",
                 text: selectedSubcategory?.name ?? L10n.Inbox.GroupExpenseDraft.assignSubcategory,
                 isSelected: selectedSubcategory != nil,
                 color: selectedSubcategory.map { Color(hex: $0.safeCategory.colorHex) },

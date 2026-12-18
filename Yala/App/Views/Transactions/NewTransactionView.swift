@@ -1246,7 +1246,7 @@ struct NewTransactionView: View {
     private var subcategoryBlock: some View {
         VStack(spacing: DS.Spacing.sm) {
             SelectionChip(
-                icon: "tag",
+                icon: viewModel.selectedSubcategory?.effectiveIconName ?? "tag",
                 text: viewModel.selectedSubcategory?.name ?? L10n.Transaction.subcategory,
                 isSelected: viewModel.selectedSubcategory != nil,
                 color: subcategoryChipColor,

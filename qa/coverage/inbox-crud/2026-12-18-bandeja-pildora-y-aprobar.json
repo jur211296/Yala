@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "INB-PILL-SUBCATEGORY-ICON"
+  ],
+  "coverage": "unit:YalaTests/BandejaPulidoIconoAvisos/BandejaPulidoIconoAvisosTests — 2026-12-18 (YAL-591, YAL-593): la píldora de subcategoría de las siete hojas de edición (Bandeja, gasto de grupo y sus dos hojas de cierre, Nuevo registro, voz, favoritos) enseña el ícono de la subcategoría, o el de su categoría, y solo sin ninguno la etiqueta (`Subcategory.effectiveIconName`); «Guardar» al deslizar en Pendientes lleva `Color.incomeFill` (antes, en oscuro, una píldora blanca vacía). Conducido en el simulador, claro y oscuro.",
+  "lastVerified": "2026-12-18"
+}

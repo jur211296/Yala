@@ -206,6 +206,15 @@ extension Subcategory {
     var isAnySystem: Bool {
         isSystemSubcategory || isSystem
     }
+
+    /// El ícono con que se pinta la subcategoría en una píldora de edición: el suyo; si no tiene, el de su categoría; y
+    /// solo si ninguno lo tiene, la etiqueta genérica. Lee `category` y no `safeCategory`: sin categoría, el marcador
+    /// de posición tampoco tiene ícono. Un nombre vacío cuenta como ausente (YAL-591).
+    var effectiveIconName: String {
+        if let own = iconName?.trimmingCharacters(in: .whitespaces), !own.isEmpty { return own }
+        if let parent = category?.iconName?.trimmingCharacters(in: .whitespaces), !parent.isEmpty { return parent }
+        return "tag"
+    }
 }
 
 // MARK: - CloudKit Compatibility
