@@ -2070,6 +2070,9 @@ final class AppBootstrapper {
                             if await BankEmailDraftService.syncIfDeferredByImport(context: ctx) > 0 {
                                 bootstrapper.sessionState.incrementDataVersion()
                             }
+                            if LiveActivities24Correo.cumplirPendientes(context: ctx) {
+                                bootstrapper.sessionState.incrementDataVersion()
+                            }
                         }
                     }
                     #if DEBUG
@@ -2676,7 +2679,11 @@ final class AppBootstrapper {
                    await BankEmailDraftService.syncFromPush(context: context) > 0 { self.sessionState.incrementDataVersion() }
                 if let runtime = CloudSyncRuntime.shared { Task { @MainActor in _ = await runtime.cicloDesdeAviso() } }
             },
-            alEncontrar: { [weak self] in self?.sessionState.incrementDataVersion() }
+            alEncontrar: { [weak self] in
+                // Lo elegido en la pulsación larga del aviso («Otra…», «Cambiar en Yala»), puesto antes de abrirlo.
+                LiveActivities24Correo.alAbrirBorrador(mailDraftID: mailDraftID)
+                self?.sessionState.incrementDataVersion()
+            }
         ))
     }
 
@@ -2830,6 +2837,9 @@ final class AppBootstrapper {
             if await BankEmailDraftService.syncIfNeeded(context: context, webConnected: webConnected) > 0 {
                 sessionState.incrementDataVersion()
             }
+            // Lo que se guardó desde la tarjeta con Yala cerrada (2.4, YAL-561), y su permiso de inicio al día.
+            if LiveActivities24Correo.cumplirPendientes(context: context) { sessionState.incrementDataVersion() }
+            await LiveActivities24Correo.registrarInicio()
         }
         // Refrescar la caché de contexto del intent de Siri (subcategorías/divisa/cuentas).
         SiriIntentContextCache.refresh(context: context, defaultCurrency: appPreferences.defaultCurrencyCode.rawValue)

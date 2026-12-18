@@ -1,6 +1,7 @@
 /* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
+"liveActivities24.cabecera.correo" = "Yala · E-mail van de bank";
 "liveActivities24.cabecera.pago" = "Yala · Geplande betaling";
 "liveActivities24.cabecera.presupuesto" = "Yala · Budget";
 "liveActivities24.cabecera.voz" = "Yala · Spraaknotitie";
@@ -32,6 +33,8 @@
 "liveActivities24.applePay.sinMonto.pildora" = "Bedrag ontbreekt";
 "liveActivities24.applePay.sinCuenta.pildora" = "Rekening ontbreekt";
 "liveActivities24.applePay.sinCategoria.pildora" = "Categorie ontbreekt";
+"liveActivities24.correo.elegirEnYala" = "Kies in Yala";
+"liveActivities24.correo.resumen" = "Uitgave van {monto} bij {comercio} vastgelegd";
 "liveActivities24.applePay.guardado.titulo" = "Bewaard";
 "liveActivities24.applePay.devuelto.titulo" = "Terug in de inbox";
 "liveActivities24.applePay.devuelto.detalle" = "Daar kun je hem nakijken";

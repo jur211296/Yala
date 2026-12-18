@@ -13,6 +13,7 @@
 				<string>yala.avisos24.pagoListo</string>
 				<string>yala.avisos24.pagoIncompleto</string>
 				<string>yala.avisos24.pagoNoGuardado</string>
+				<string>yala.avisos24.correoBanco</string>
 			</array>
 			<key>UNNotificationExtensionDefaultContentHidden</key>
 			<true/>

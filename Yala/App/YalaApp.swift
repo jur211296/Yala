@@ -266,6 +266,10 @@ struct YalaApp: App {
             // La foto de los widgets se pide con espera (`WidgetDataCache.updateCache`): iOS puede suspender la app antes
             // de que venza, y el widget se quedaría sin el último cambio hasta volver a abrir Yala.
             WidgetDataCache.flushPendingUpdate()
+            // Las cuentas y categorías que ofrece la pulsación larga del aviso del banco (2.4, YAL-561).
+            if let container = sharedModelContainer {
+                LiveActivities24Correo.apuntarOpciones(context: container.mainContext)
+            }
             #if DEBUG
             if UITestHooks.isActive {
                 bootstrapper.uitestWentToBackground = true

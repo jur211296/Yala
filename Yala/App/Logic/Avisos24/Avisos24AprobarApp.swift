@@ -165,11 +165,7 @@ enum Avisos24AprobarFichas {
                                                     limit: Avisos24AprobarLogica.limite)
         return Avisos24AprobarLogica.chips(masUsadas: masUsadas, sugerida: sugerida?.shortcutID)
             .compactMap { porID[$0] }
-            .map { cuenta in
-                Avisos24AprobarOpcion(id: cuenta.shortcutID.uuidString, nombre: cuenta.name, icono: cuenta.iconName,
-                                      rellenoHex: rellenoHex(cuenta.colorHex),
-                                      etiquetaVoz: AvisosAprobar24Text.voCuenta(cuenta.name))
-            }
+            .map(opcion(de:))
     }
 
     private static func opcionesDeSubcategoria(recientes: [TransactionItem], sugerida: Subcategory?, esGasto: Bool,
@@ -198,14 +194,58 @@ enum Avisos24AprobarFichas {
                                                     limit: Avisos24AprobarLogica.limite)
         return Avisos24AprobarLogica.chips(masUsadas: masUsadas, sugerida: sugerida?.shortcutID)
             .compactMap { porID[$0] }
-            .map { sub in
-                let categoria = sub.safeCategory
-                return Avisos24AprobarOpcion(
-                    id: sub.shortcutID.uuidString, nombre: sub.name,
-                    icono: sub.iconName ?? categoria.iconName ?? "tag",
-                    rellenoHex: rellenoHex(categoria.colorHex),
-                    etiquetaVoz: AvisosAprobar24Text.voSubcategoria(sub.name))
-            }
+            .map(opcion(de:))
+    }
+
+    private static func opcion(de sub: Subcategory) -> Avisos24AprobarOpcion {
+        let categoria = sub.safeCategory
+        return Avisos24AprobarOpcion(
+            id: sub.shortcutID.uuidString, nombre: sub.name,
+            icono: sub.iconName ?? categoria.iconName ?? "tag",
+            rellenoHex: rellenoHex(categoria.colorHex),
+            etiquetaVoz: AvisosAprobar24Text.voSubcategoria(sub.name))
+    }
+
+    private static func opcion(de cuenta: Account) -> Avisos24AprobarOpcion {
+        Avisos24AprobarOpcion(id: cuenta.shortcutID.uuidString, nombre: cuenta.name, icono: cuenta.iconName,
+                              rellenoHex: rellenoHex(cuenta.colorHex),
+                              etiquetaVoz: AvisosAprobar24Text.voCuenta(cuenta.name))
+    }
+
+    /// Lo que necesita la extensión para armar la ficha de un gasto del correo del banco (`FichaCorreoBanco`): todas las
+    /// cuentas y subcategorías de gasto, de más a menos usada, y los textos con sus huecos.
+    static func opcionesDelCorreo(context: ModelContext) -> FichaCorreoBancoOpciones {
+        let recientes = registrosRecientes(context: context)
+        let cuentas = DraftBuilder.fetchActiveAccounts(context: context).filter { !$0.isSystemAccount }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let cuentaPorID = Dictionary(cuentas.map { ($0.shortcutID, $0) }, uniquingKeysWith: { primera, _ in primera })
+        let idsCuentas = CategoryQuickPickLogic.pick(
+            usedNewestFirst: recientes.compactMap { $0.account?.shortcutID }.filter { cuentaPorID[$0] != nil },
+            starters: cuentas.map(\.shortcutID), limit: max(1, cuentas.count))
+        var subcategorias: [Subcategory] = []
+        do {
+            subcategorias = try context.fetch(FetchDescriptor<Subcategory>())
+                .filter { ManualSubcategoryPickerLogic.isPickable($0, for: .expense) }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        } catch {
+            #if DEBUG
+            print("Avisos24AprobarFichas: Error leyendo subcategorías: \(error)")
+            #endif
+        }
+        let subPorID = Dictionary(subcategorias.map { ($0.shortcutID, $0) }, uniquingKeysWith: { primera, _ in primera })
+        let arranque = CategoryQuickPickLogic.expenseStarterSeeds.compactMap { semilla in
+            subcategorias.first { CategoryEverydayWords.seed(forName: $0.name) == semilla }?.shortcutID
+        }
+        let idsSubs = CategoryQuickPickLogic.pick(
+            usedNewestFirst: recientes.filter { $0.amount < 0 }.compactMap { $0.subcategory?.shortcutID }
+                .filter { subPorID[$0] != nil },
+            starters: arranque + subcategorias.map(\.shortcutID), limit: max(1, subcategorias.count))
+        var textos = textos(comercio: FichaCorreoBanco.huecoComercio, monto: FichaCorreoBanco.huecoMonto, motivo: "", ahora: .now)
+        textos.comercioYFecha = AvisosAprobar24Text.comercioYFecha(FichaCorreoBanco.huecoComercio, FichaCorreoBanco.huecoDia)
+        return FichaCorreoBancoOpciones(
+            cuentas: idsCuentas.compactMap { cuentaPorID[$0] }.map { .init(moneda: $0.currencyCode, opcion: opcion(de: $0)) },
+            subcategorias: idsSubs.compactMap { subPorID[$0] }.map(opcion(de:)),
+            textos: textos, idioma: LanguageManager.resolved.locale.identifier)
     }
 }
 
@@ -264,8 +304,10 @@ enum Avisos24AprobarCola {
     /// En cada vuelta a primer plano y tras cada cambio (`NotificationService.limpiarAvisos`): lo que quedó en la cola se
     /// aplica, y lo de un borrador que ya no está pendiente se descarta y se recuerda como resuelto.
     static func alActualizar(pendientes: Set<String>, ahora: Date = .now) async {
-        let cola = Avisos24AprobarAlmacen.cola()
-        guard !cola.isEmpty else { return }
+        let enCola = Avisos24AprobarAlmacen.cola()
+        guard !enCola.isEmpty else { return }
+        // Lo del correo del banco llega con la clave del servidor (`mail:<id>`): pasa a la de su borrador, o espera.
+        let cola = LiveActivities24Correo.traducir(enCola, pendientes: pendientes, ahora: ahora)
         let plan = Avisos24AprobarLogica.plan(cola: cola, pendientes: pendientes, ahora: ahora)
         Avisos24AprobarAlmacen.quitar(ids: Set(plan.descartar.map(\.id)))
         Avisos24AprobarAlmacen.marcarResueltos(plan.resueltos)

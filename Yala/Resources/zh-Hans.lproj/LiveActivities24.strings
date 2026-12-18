@@ -1,6 +1,7 @@
 /* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
+"liveActivities24.cabecera.correo" = "Yala · 银行邮件";
 "liveActivities24.cabecera.pago" = "Yala · 计划付款";
 "liveActivities24.cabecera.presupuesto" = "Yala · 预算";
 "liveActivities24.cabecera.voz" = "Yala · 语音备忘";
@@ -32,6 +33,8 @@
 "liveActivities24.applePay.sinMonto.pildora" = "缺少金额";
 "liveActivities24.applePay.sinCuenta.pildora" = "缺少账户";
 "liveActivities24.applePay.sinCategoria.pildora" = "缺少类别";
+"liveActivities24.correo.elegirEnYala" = "在 Yala 中选择";
+"liveActivities24.correo.resumen" = "已记录你在{comercio}的{monto}支出";
 "liveActivities24.applePay.guardado.titulo" = "已保存";
 "liveActivities24.applePay.devuelto.titulo" = "已回到收件箱";
 "liveActivities24.applePay.devuelto.detalle" = "可以在那里查看";

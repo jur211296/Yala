@@ -131,6 +131,12 @@ enum LiveActivities24Gestor {
                       cambiar: { await actividad.update($0) }, terminar: { await actividad.end($0, dismissalPolicy: $1) })
     }
 
+    static func actualizar(_ actividad: Activity<TarjetaBancoCorreoAtributos>, estado: TarjetaVivaEstado,
+                           terminado: Bool = false, ahora: Date = .now) async {
+        await aplicar(estado, terminado: terminado, ahora: ahora,
+                      cambiar: { await actividad.update($0) }, terminar: { await actividad.end($0, dismissalPolicy: $1) })
+    }
+
     private static func aplicar(
         _ estado: TarjetaVivaEstado, terminado: Bool, ahora: Date,
         cambiar: (ActivityContent<TarjetaVivaEstado>) async -> Void,
@@ -164,6 +170,10 @@ enum LiveActivities24Gestor {
         await actividad.end(nil, dismissalPolicy: .immediate)
     }
 
+    static func cerrar(_ actividad: Activity<TarjetaBancoCorreoAtributos>) async {
+        await actividad.end(nil, dismissalPolicy: .immediate)
+    }
+
     /// Retira las tarjetas sin usar que pasaron sus 5 minutos. Lo llama la vuelta a primer plano. La voz no entra: su
     /// tarjeta la cierra la hoja de voz.
     static func barrer(ahora: Date = .now) async {
@@ -172,6 +182,12 @@ enum LiveActivities24Gestor {
         where LiveActivities24Logica.retirarAlVolver(
             enPantalla: actividad.activityState == .active || actividad.activityState == .ended,
             staleDate: actividad.content.staleDate, ahora: ahora) {
+            await cerrar(actividad)
+        }
+        // La del correo del banco la abrió el servidor; pasada su hora iOS la da por vieja (`.stale`) y se quita aquí.
+        for actividad in Activity<TarjetaBancoCorreoAtributos>.activities
+        where LiveActivities24Logica.vencida(
+            estado: actividad.activityState == .active || actividad.activityState == .stale, staleDate: actividad.content.staleDate, ahora: ahora) {
             await cerrar(actividad)
         }
         for actividad in Activity<TarjetaPagoAtributos>.activities

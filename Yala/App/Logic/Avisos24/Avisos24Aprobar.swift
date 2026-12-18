@@ -83,6 +83,10 @@ nonisolated struct Avisos24AprobarFicha: Codable, Equatable, Sendable {
     /// La clave del `userInfo` del aviso.
     static let claveUserInfo = "yala.avisos24.ficha"
 
+    /// La clave de un gasto del correo del banco es `mail:<id>`: su borrador puede no estar aún en el teléfono. Ese aviso
+    /// no ofrece «Recordar en 1 hora».
+    static let prefijoCorreo = "mail:"
+
     func comoTexto() -> String? {
         do {
             return String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
@@ -312,4 +316,8 @@ nonisolated enum Avisos24AprobarBotones {
 
     /// La categoría del aviso de «no se pudo guardar».
     static let categoriaNoGuardado = "yala.avisos24.pagoNoGuardado"
+
+    /// La del aviso de un gasto del correo del banco. La manda el servidor en `aps.category` (contrato con
+    /// `gateway/src/mail/notify.ts`); la ficha se la pone la extensión (`FichaCorreoBanco`).
+    static let categoriaCorreoBanco = "yala.avisos24.correoBanco"
 }

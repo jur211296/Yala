@@ -32,13 +32,14 @@ final class NotificationService: UNNotificationServiceExtension {
            let callado = request.content.mutableCopy() as? UNMutableNotificationContent {
             callado.interruptionLevel = .passive
             callado.sound = nil
+            FichaEnLaExtension.poner(en: callado, ahora: ahora)
             original = callado
             contentHandler(callado)
             return
         }
         guard let llegada = NotificacionSinDuplicar.llegada(dePush: request.content.userInfo, ahora: ahora),
               let carpeta = ResumenBandejaAlmacen.carpetaURL(appGroup: WidgetURLHelper.appGroupIdentifier) else {
-            contentHandler(request.content)
+            contentHandler(FichaEnLaExtension.conFicha(request.content, ahora: ahora))
             return
         }
         let veredicto = NotificacionSinDuplicar.decidir(
@@ -46,12 +47,14 @@ final class NotificationService: UNNotificationServiceExtension {
             predicciones: ResumenBandejaAlmacen.leerPredicciones(en: carpeta, ahora: ahora))
         guard case .unido(let clave) = veredicto,
               let contenido = request.content.mutableCopy() as? UNMutableNotificationContent else {
-            contentHandler(request.content)
+            contentHandler(FichaEnLaExtension.conFicha(request.content, ahora: ahora))
             return
         }
         let texto = NotificacionSinDuplicar.textoDeUnion(llegada, bundle: Bundle(for: NotificationService.self))
         contenido.title = texto.titulo
         contenido.body = texto.cuerpo
+        // Ya está unido a otro gasto de la Bandeja: no hay nada que aprobar desde aquí.
+        FichaEnLaExtension.quitar(de: contenido)
         if let prediccion = NotificacionSinDuplicar.prediccion(llegada, clave: clave, ahora: ahora) {
             ResumenBandejaAlmacen.apuntarPrediccion(prediccion, en: carpeta, ahora: ahora)
         }
@@ -63,6 +66,35 @@ final class NotificationService: UNNotificationServiceExtension {
         if let contentHandler, let original {
             contentHandler(original)
         }
+    }
+}
+
+/// La ficha del aviso de un gasto del correo, para la pulsación larga (2.4, card YAL-561). Lo que decide está en
+/// `FichaCorreoBanco`, compartido con la app.
+enum FichaEnLaExtension {
+    static func conFicha(_ original: UNNotificationContent, ahora: Date) -> UNNotificationContent {
+        guard original.categoryIdentifier == Avisos24AprobarBotones.categoriaCorreoBanco,
+              let contenido = original.mutableCopy() as? UNMutableNotificationContent else { return original }
+        poner(en: contenido, ahora: ahora)
+        return contenido
+    }
+
+    /// Pone la ficha. Sin ficha posible quita la categoría: el aviso se ve como antes, sin vista propia ni botones.
+    static func poner(en contenido: UNMutableNotificationContent, ahora: Date,
+                      defaults: UserDefaults? = UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier)) {
+        guard contenido.categoryIdentifier == Avisos24AprobarBotones.categoriaCorreoBanco else { return }
+        guard let ficha = FichaCorreoBanco.ficha(
+            userInfo: contenido.userInfo, opciones: FichaCorreoBancoAlmacen.leer(en: defaults), ahora: ahora)?.comoTexto()
+        else {
+            quitar(de: contenido)
+            return
+        }
+        contenido.userInfo[Avisos24AprobarFicha.claveUserInfo] = ficha
+    }
+
+    static func quitar(de contenido: UNMutableNotificationContent) {
+        guard contenido.categoryIdentifier == Avisos24AprobarBotones.categoriaCorreoBanco else { return }
+        contenido.categoryIdentifier = ""
     }
 }
 

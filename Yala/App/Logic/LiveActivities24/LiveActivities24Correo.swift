@@ -1,0 +1,394 @@
+//
+//  LiveActivities24Correo.swift
+//  Yala
+//
+//  La tarjeta de un gasto que llega por el correo del banco (2.4, card YAL-561). La abre el SERVIDOR con un push de inicio,
+//  también con Yala cerrada; a los 5 minutos la cambia por la notificación de siempre, que se aprueba con pulsación larga.
+//
+//  Lo que hace la app:
+//  - **Registra el permiso de inicio** (`registrarInicio`): el token que da iOS, con los textos en el idioma de Yala. Lo
+//    repite si cambian el token, el idioma, la mascota o la moneda, y cada semana (en el servidor caduca a los 60 días).
+//  - **Manda el token de cada tarjeta abierta** (`seguir`), para que el servidor la pueda cerrar.
+//  - **Guarda desde la tarjeta** (`guardar`). El borrador puede no haber llegado al teléfono: lo trae y lo aprueba. Con
+//    Yala cerrada no hay almacén, y el pedido espera en el App Group hasta que se abra.
+//  - **Aprueba desde el aviso** (`aprobarDesdeElAviso`), por la misma cola que el del pago automático.
+//
+//  El contrato con el servidor: `docs/propuestas/live-activity-correo-banco/servidor.md`.
+//
+
+import ActivityKit
+import CryptoKit
+import Foundation
+import SwiftData
+
+// MARK: - Los pedidos de «Guardar» que esperan a que Yala se abra
+
+nonisolated enum PedidosTarjetaCorreo {
+    static let clave = "liveActivities24.correo.guardar"
+    /// Pasada una semana, guardar ya no es lo que la persona espera: el gasto sigue en la Bandeja.
+    static let caducidad: TimeInterval = 7 * 24 * 3600
+
+    static func pendientes(en defaults: UserDefaults?, ahora: Date = .now) -> [String] {
+        crudo(defaults).filter { ahora.timeIntervalSince1970 - $0.value < caducidad }.keys.sorted()
+    }
+
+    static func pedir(_ mailDraftID: String, en defaults: UserDefaults?, ahora: Date = .now) {
+        var mapa = crudo(defaults).filter { ahora.timeIntervalSince1970 - $0.value < caducidad }
+        mapa[mailDraftID.lowercased()] = ahora.timeIntervalSince1970
+        defaults?.set(mapa, forKey: clave)
+    }
+
+    static func retirar(_ mailDraftID: String, en defaults: UserDefaults?) {
+        var mapa = crudo(defaults)
+        guard mapa.removeValue(forKey: mailDraftID.lowercased()) != nil else { return }
+        defaults?.set(mapa, forKey: clave)
+    }
+
+    static func borrarTodo(en defaults: UserDefaults?) { defaults?.removeObject(forKey: clave) }
+
+    private static func crudo(_ defaults: UserDefaults?) -> [String: Double] {
+        defaults?.dictionary(forKey: clave) as? [String: Double] ?? [:]
+    }
+}
+
+@MainActor
+enum LiveActivities24Correo {
+
+    nonisolated static var defaults: UserDefaults? { ApplePayPendingStore.appGroupDefaults }
+
+    static func tarjeta(_ referencia: String) -> Activity<TarjetaBancoCorreoAtributos>? {
+        Activity<TarjetaBancoCorreoAtributos>.activities.first {
+            $0.attributes.referencia.lowercased() == referencia.lowercased()
+                && $0.activityState != .ended && $0.activityState != .dismissed
+        }
+    }
+
+    // MARK: Guardar
+
+    /// Cómo terminó «Guardar».
+    enum Desenlace: Equatable {
+        case guardado
+        /// Le falta algo, pide su formulario o parece repetido: se aprueba en Yala.
+        case faltaAlgo
+        /// Ya no está en la Bandeja: se aprobó, se descartó o se unió a otro gasto.
+        case resuelto
+    }
+
+    /// «Guardar» de la tarjeta. Corre en el proceso de Yala, aunque esté cerrada.
+    static func guardar(referencia: String) async {
+        guard let id = TarjetaBancoCorreoReferencia.mailDraftID(referencia) else { return }
+        let actividad = tarjeta(referencia)
+        let completo = actividad.map { traeTodo($0.content.state) } ?? false
+        let desenlace = await guardar(mailDraftID: id, completo: completo, context: LiveActivities24Contexto.actual)
+        if let actividad {
+            await LiveActivities24Gestor.actualizar(
+                actividad, estado: estado(actividad.content.state, tras: desenlace, referencia: referencia),
+                terminado: desenlace != .faltaAlgo)
+        }
+        guard desenlace == .guardado else { return }
+        // Antes que el ciclo de la nube: el servidor manda el aviso a los 5 minutos si nadie le dice que ya se usó.
+        await avisarUsada(id, resultado: "guardado")
+        if LiveActivities24Contexto.actual != nil, let runtime = CloudSyncRuntime.shared {
+            // El registro sube ya, para que los demás teléfonos no lo enseñen pendiente.
+            await EsperaAcotada.comoMucho(segundos: 6) { _ = await runtime.cicloDesdeAviso() }
+        }
+    }
+
+    /// Lo que decide «Guardar», sin la tarjeta. `traer` va a la cola del correo si el borrador aún no está.
+    static func guardar(
+        mailDraftID id: String, completo: Bool, context: ModelContext?, defaults: UserDefaults? = Self.defaults,
+        traer: (@MainActor (ModelContext) async -> Void)? = nil
+    ) async -> Desenlace {
+        if let context {
+            var estado = BorradorDeAvisoBanco.estado(mailDraftID: id, in: context)
+            if estado == .noLlego {
+                if let traer { await traer(context) } else { await traerLaCola(context) }
+                estado = BorradorDeAvisoBanco.estado(mailDraftID: id, in: context)
+            }
+            switch estado {
+            case .pendiente(let borrador): return aprobar(borrador, context: context) ? .guardado : .faltaAlgo
+            case .resuelto: return .resuelto
+            // `nil`: la Bandeja no se dejó leer. Como si no hubiera llegado: no se adivina.
+            case .noLlego, nil: break
+            }
+        }
+        // Sin Yala arrancada, o sin red para traerlo. La tarjeta solo dice «guardado» si enseñaba cuenta y categoría.
+        guard completo else { return .faltaAlgo }
+        PedidosTarjetaCorreo.pedir(id, en: defaults)
+        return .guardado
+    }
+
+    /// La tarjeta traía su cuenta y su categoría: ninguna píldora pide elegir.
+    nonisolated static func traeTodo(_ estado: TarjetaVivaEstado) -> Bool {
+        estado.pildoras.count >= 2 && !estado.pildoras.contains { $0.tono == .saber }
+    }
+
+    private static func traerLaCola(_ context: ModelContext) async {
+        if await BankEmailDraftService.syncFromPush(context: context) > 0 {
+            AppBootstrapper.shared.sessionState.incrementDataVersion()
+        }
+    }
+
+    private static func aprobar(_ id: PersistentIdentifier, context: ModelContext) -> Bool {
+        guard !StorageModePersistence.isSignOutWipeArmed(), let draft = context.model(for: id) as? InboxDraft
+        else { return false }
+        // Posible repetido: como al deslizar, no se guarda sin que la persona lo vea.
+        do {
+            if try InboxDuplicateCheck.possibleDuplicate(of: draft, in: context) != nil { return false }
+        } catch {
+            #if DEBUG
+            print("LiveActivities24Correo: Error buscando repetidos: \(error)")
+            #endif
+        }
+        guard draft.account?.isArchived != true else { return false }
+        return LiveActivities24ApplePay.aprobar(draft, cuentaID: nil, subcategoriaID: nil, context: context)
+    }
+
+    /// Lo que enseña la tarjeta después de «Guardar», a partir de lo que ya enseñaba.
+    static func estado(_ antes: TarjetaVivaEstado, tras desenlace: Desenlace, referencia: String) -> TarjetaVivaEstado {
+        typealias T = LiveActivities24Texto
+        var estado = antes
+        switch desenlace {
+        case .guardado, .resuelto:
+            let guardado = desenlace == .guardado
+            estado.titulo = guardado ? T.ApplePay.guardadoTitulo : AvisosAprobar24Text.resueltoTitulo
+            estado.detalle = guardado
+                ? ([antes.cifra, antes.detalle] + antes.pildoras.filter { $0.tono != .saber }.map(\.texto))
+                    .filter { !$0.isEmpty }.joined(separator: " · ")
+                : AvisosAprobar24Text.resueltoDetalle(antes.detalle)
+            estado.icono = guardado ? "checkmark.circle.fill" : "tray.fill"
+            estado.tono = guardado ? .hecho : .saber
+            estado.cifra = ""
+            estado.pildoras = []
+            estado.botones = []
+            estado.compacto = "✓"
+            estado.terminado = true
+            estado.enlace = "\(WidgetURLHelper.urlScheme)://inbox"
+        case .faltaAlgo:
+            estado.tono = .saber
+            estado.botones = [TarjetaVivaBoton(titulo: T.Boton.completar, accion: .abrir, principal: true,
+                                               enlace: antes.enlace, etiquetaAccesible: T.Accesible.completar)]
+        }
+        estado.resumenAccesible = ([estado.titulo, estado.cifra, estado.detalle] + estado.pildoras.map(\.texto))
+            .filter { !$0.isEmpty }.joined(separator: ", ")
+        return estado
+    }
+
+    /// Lo que se pidió guardar con Yala cerrada. Lo que aún no llegó espera a la próxima; lo que no se puede guardar solo
+    /// se queda en la Bandeja. Devuelve si guardó algo.
+    @discardableResult
+    static func cumplirPendientes(context: ModelContext, defaults: UserDefaults? = Self.defaults) -> Bool {
+        var guardo = false
+        for id in PedidosTarjetaCorreo.pendientes(en: defaults) {
+            switch BorradorDeAvisoBanco.estado(mailDraftID: id, in: context) {
+            case .pendiente(let borrador): if aprobar(borrador, context: context) { guardo = true }
+            case .resuelto: break
+            case .noLlego, nil: continue
+            }
+            PedidosTarjetaCorreo.retirar(id, en: defaults)
+        }
+        return guardo
+    }
+
+    /// «Editar» o tocar la tarjeta: Yala se abre en el borrador, así que la tarjeta se va y no llega el aviso.
+    static func alTocar(respaldo: String) {
+        guard let id = TarjetaBancoCorreoReferencia.mailDraftID(respaldo) else { return }
+        PedidosTarjetaCorreo.retirar(id, en: defaults)
+        Task { @MainActor in
+            if let actividad = tarjeta(respaldo) { await LiveActivities24Gestor.cerrar(actividad) }
+            await avisarUsada(id, resultado: "editado")
+        }
+    }
+
+    private static func avisarUsada(_ id: String, resultado: String) async {
+        guard puedeHablarConElServidor else { return }
+        _ = await BankEmailDraftService.makeClient().avisarTarjetaCorreo(.usada, ["draftId": id, "resultado": resultado])
+    }
+
+    // MARK: El aviso con pulsación larga
+
+    /// «Aprobar» del aviso. Sin almacén, o si el borrador no llegó, lo elegido se queda en la cola.
+    static func aprobarDesdeElAviso(mailDraftID id: String) async {
+        let clave = TarjetaBancoCorreoReferencia.de(mailDraftID: id)
+        if Avisos24AprobarAlmacen.decision(para: clave) == nil {
+            // El botón se pulsó sin abrir la vista (en el reloj): vale lo que el borrador ya trae.
+            Avisos24AprobarAlmacen.encolar(.init(clave: clave, cuentaID: nil, subcategoriaID: nil, accion: .aprobar))
+        }
+        guard let context = Avisos24AprobarCola.contexto() else { return }
+        if BorradorDeAvisoBanco.estado(mailDraftID: id, in: context) == .noLlego { await traerLaCola(context) }
+        guard let local = adoptar(clave: clave, context: context) else { return }
+        await Avisos24PagoAutomatico.aprobar(clave: local)
+        if let runtime = CloudSyncRuntime.shared {
+            await EsperaAcotada.comoMucho(segundos: 6) { _ = await runtime.cicloDesdeAviso() }
+        }
+    }
+
+    /// La cola con las claves del correo cambiadas por las de sus borradores. Fuera quedan las que aún no llegaron (siguen
+    /// en el almacén) y las caducadas o resueltas (se retiran). `pendientes` es lo que hay ahora en la Bandeja: un borrador
+    /// recién creado que no esté ahí espera a la vuelta siguiente, para que `plan` no lo dé por resuelto.
+    static func traducir(_ cola: [Avisos24AprobarDecision], pendientes: Set<String>, ahora: Date = .now)
+        -> [Avisos24AprobarDecision]
+    {
+        guard cola.contains(where: { FichaCorreoBanco.esDelCorreo(clave: $0.clave) }) else { return cola }
+        let context = Avisos24AprobarCola.contexto()
+        for decision in cola where FichaCorreoBanco.esDelCorreo(clave: decision.clave) {
+            if ahora.timeIntervalSince(decision.creada) > Avisos24AprobarLogica.caducidad {
+                Avisos24AprobarAlmacen.quitar(ids: [decision.id])
+            } else if let context {
+                adoptar(clave: decision.clave, context: context, soloSi: pendientes)
+            }
+        }
+        return Avisos24AprobarAlmacen.cola().filter { !FichaCorreoBanco.esDelCorreo(clave: $0.clave) }
+    }
+
+    /// Pasa la decisión `mail:<id>` a la clave del borrador local y la devuelve. `nil` si no llegó o ya se resolvió.
+    @discardableResult
+    private static func adoptar(clave: String, context: ModelContext, soloSi pendientes: Set<String>? = nil) -> String? {
+        guard var decision = Avisos24AprobarAlmacen.decision(para: clave),
+              let id = TarjetaBancoCorreoReferencia.mailDraftID(clave) else { return nil }
+        switch BorradorDeAvisoBanco.estado(mailDraftID: id, in: context) {
+        case .noLlego, nil: return nil
+        case .resuelto:
+            Avisos24AprobarAlmacen.quitar(ids: [decision.id])
+            Avisos24AprobarAlmacen.marcarResueltos([clave])
+            return nil
+        case .pendiente(let borrador):
+            guard let draft = context.model(for: borrador) as? InboxDraft else { return nil }
+            let local = ClaveBorrador.de(draft.createdAt)
+            if let pendientes, !pendientes.contains(local) { return nil }
+            Avisos24AprobarAlmacen.quitar(ids: [decision.id])
+            decision.clave = local
+            Avisos24AprobarAlmacen.encolar(decision)
+            return local
+        }
+    }
+
+    /// «Cambiar en Yala» u «Otra…»: el borrador se abre con lo que se eligió en el aviso.
+    static func alAbrirBorrador(mailDraftID id: String) {
+        guard let context = Avisos24AprobarCola.contexto(),
+              let local = adoptar(clave: TarjetaBancoCorreoReferencia.de(mailDraftID: id), context: context) else { return }
+        Avisos24AprobarCola.alAbrirBorrador(clave: local)
+    }
+
+    /// Deja en el App Group lo que la extensión necesita para la ficha. Al irse a segundo plano: es lo último que vio.
+    static func apuntarOpciones(context: ModelContext) {
+        guard !StorageModePersistence.isSignOutWipeArmed() else { return }
+        guard BankEmailSetupStore.isSetUp() else {
+            FichaCorreoBancoAlmacen.borrar()
+            return
+        }
+        FichaCorreoBancoAlmacen.escribir(Avisos24AprobarFichas.opcionesDelCorreo(context: context))
+    }
+
+    // MARK: Los tokens
+
+    private static var escuchando = false
+    private static var tokenDeInicio: String?
+    private static var seguidas: Set<String> = []
+    private static var registrando = false
+    static let claveFirma = "liveActivities24.correo.firmaInicio"
+    static let claveFirmaEn = "liveActivities24.correo.firmaInicioEn"
+    /// El servidor lo olvida a los 60 días; se renueva mucho antes.
+    nonisolated static let renovarCada: TimeInterval = 7 * 24 * 3600
+
+    private static var puedeHablarConElServidor: Bool {
+        #if DEBUG
+        if UITestHooks.isActive { return false }
+        #endif
+        return ApplePayPendienteServidor.debeRegistrarAhora()
+    }
+
+    /// Una vez por proceso, al arrancar: iOS despierta a Yala en segundo plano cuando el servidor abre una tarjeta, y solo
+    /// en ese rato da su token.
+    static func escuchar() {
+        guard !escuchando else { return }
+        escuchando = true
+        Task { @MainActor in
+            for await token in Activity<TarjetaBancoCorreoAtributos>.pushToStartTokenUpdates {
+                tokenDeInicio = LiveActivities24PushToken.hex(token)
+                await registrarInicio()
+            }
+        }
+        Task { @MainActor in
+            for await actividad in Activity<TarjetaBancoCorreoAtributos>.activityUpdates { seguir(actividad) }
+        }
+        for actividad in Activity<TarjetaBancoCorreoAtributos>.activities { seguir(actividad) }
+        Task { @MainActor in
+            for await _ in NotificationCenter.default.notifications(named: .languageDidChange).map({ _ in () }) {
+                await registrarInicio()
+            }
+        }
+    }
+
+    private static func seguir(_ actividad: Activity<TarjetaBancoCorreoAtributos>) {
+        guard let id = TarjetaBancoCorreoReferencia.mailDraftID(actividad.attributes.referencia),
+              seguidas.insert(actividad.id).inserted else { return }
+        Task { @MainActor in
+            for await token in actividad.pushTokenUpdates {
+                guard puedeHablarConElServidor else { continue }
+                _ = await BankEmailDraftService.makeClient().avisarTarjetaCorreo(
+                    .actividad, ["draftId": id, "token": LiveActivities24PushToken.hex(token),
+                                 "sandbox": LiveActivities24PushToken.esSandbox])
+            }
+        }
+    }
+
+    /// Manda el permiso de inicio si hace falta. Lo llaman el token nuevo, el cambio de idioma y la vuelta a primer plano
+    /// (que recoge los de la mascota y la moneda, y el correo recién conectado).
+    static func registrarInicio(ahora: Date = .now, defaults: UserDefaults = .standard) async {
+        guard !registrando, let token = tokenDeInicio ?? tokenGuardadoPorIOS, LiveActivities24Gestor.habilitadas,
+              puedeHablarConElServidor else { return }
+        registrando = true
+        defer { registrando = false }
+        let cuerpo = cuerpoDeInicio(token: token, sandbox: LiveActivities24PushToken.esSandbox,
+                                    mascota: TarjetaVivaMascota.visibleEnLaApp(), moneda: CurrencyDefaults.currentPreferred,
+                                    resolution: LanguageManager.resolved)
+        guard let firma = firma(cuerpo), tocaRegistrar(
+            firma: firma, anterior: defaults.string(forKey: claveFirma),
+            anteriorEn: defaults.object(forKey: claveFirmaEn) as? Date, ahora: ahora) else { return }
+        guard await BankEmailDraftService.makeClient().avisarTarjetaCorreo(.inicio, cuerpo) == true else { return }
+        defaults.set(firma, forKey: claveFirma)
+        defaults.set(ahora, forKey: claveFirmaEn)
+    }
+
+    private static var tokenGuardadoPorIOS: String? {
+        Activity<TarjetaBancoCorreoAtributos>.pushToStartToken.map(LiveActivities24PushToken.hex)
+    }
+
+    static func cuerpoDeInicio(token: String, sandbox: Bool, mascota: Bool, moneda: String,
+                               resolution: LocaleResolution) -> [String: Any] {
+        var plantilla: [String: Any] = LiveActivities24CorreoTextos.plantilla(resolution: resolution)
+        plantilla["mascota"] = mascota
+        plantilla["monedaPrincipal"] = moneda
+        return ["token": token, "sandbox": sandbox, "plantilla": plantilla]
+    }
+
+    nonisolated static func tocaRegistrar(firma: String, anterior: String?, anteriorEn: Date?, ahora: Date) -> Bool {
+        guard firma == anterior, let anteriorEn else { return true }
+        return ahora.timeIntervalSince(anteriorEn) >= renovarCada
+    }
+
+    /// Resumen de lo último que se registró: así no se guarda el token.
+    nonisolated static func firma(_ cuerpo: [String: Any]) -> String? {
+        do {
+            let data = try JSONSerialization.data(withJSONObject: cuerpo, options: [.sortedKeys])
+            return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        } catch {
+            #if DEBUG
+            print("LiveActivities24Correo: Error: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    /// Al irse la cuenta: ni pedidos, ni nombres de cuentas, ni la firma (la cuenta siguiente registra la suya).
+    static func borrarTodo() {
+        PedidosTarjetaCorreo.borrarTodo(en: defaults)
+        FichaCorreoBancoAlmacen.borrar()
+        UserDefaults.standard.removeObject(forKey: claveFirma)
+        UserDefaults.standard.removeObject(forKey: claveFirmaEn)
+        Task { @MainActor in
+            for actividad in Activity<TarjetaBancoCorreoAtributos>.activities { await LiveActivities24Gestor.cerrar(actividad) }
+        }
+    }
+}
