@@ -5,8 +5,9 @@
  *
  * Escribir (opción A de Jürgen, 14-nov; solo staging): «Nuevo gasto» con reparto igual, «Saldar» y «Invitar». Lo hace el
  * gateway con el rol propio de la web (`webapp/src/worker/groupsWrite.ts`); el reparto que se enseña es el mismo
- * `equalSplit` que guarda, con paridad contra `GroupSplitCalculator`. Editar o borrar gastos, otros repartos y confirmar
- * pagos siguen en el iPhone.
+ * `equalSplit` que guarda, con paridad contra `GroupSplitCalculator`. Desde la paridad 5/9 (`GrupoGestion.tsx`) también se
+ * crea un grupo, se ajusta, se archiva o se deja, se editan o borran gastos y pagos, y se gestionan miembros y enlaces.
+ * Confirmar pagos y los saldos iniciales siguen en el iPhone.
  *
  * Lote 5 de «Yala web como la app»: arriba, con una sola divisa, «Te deben en total · en S/» con el neto en grande, la
  * barra rosa y verde y «Debes» / «Te deben» a los lados (`groups.hero.net*` de la app); con varias, las líneas de antes.
@@ -21,7 +22,7 @@
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, Pencil, ReceiptText, Search, UserPlus } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, Pencil, Plus, ReceiptText, Search, UserPlus } from "lucide-react";
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, getJson, porDia, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
@@ -36,9 +37,10 @@ import { resumenNeto } from "./pantallas";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
-import { tBoleta, tGrupos as tg } from "../i18n/areas/grupos";
+import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
+import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, EditarGastoHoja, MiembrosDelGrupo, NuevoGrupoHoja } from "./GrupoGestion";
 import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
 import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
@@ -204,7 +206,7 @@ export function Cabecera({ resumen }: { resumen: GruposLista["resumen"] }) {
   );
 }
 
-function List({ data, viejo, open, onOpen }: { data: ListaGrupos; viejo: (() => void) | null; open: string | null; onOpen: (id: string) => void }) {
+function List({ data, viejo, open, onOpen, onNuevo }: { data: ListaGrupos; viejo: (() => void) | null; open: string | null; onOpen: (id: string) => void; onNuevo?: () => void }) {
   const { resumen, grupos } = data;
   // Los archivados, en su sección plegable al final (`groups.settings.showArchivedCount` de la app). Se despliega sola si
   // lo abierto es uno de ellos: si no, su tarjeta marcada quedaría escondida.
@@ -219,6 +221,14 @@ function List({ data, viejo, open, onOpen }: { data: ListaGrupos; viejo: (() => 
     <div className="glista">
       {viejo ? <Desactualizado onRetry={viejo} /> : null}
       <Cabecera resumen={resumen} />
+      {onNuevo ? (
+        <div className="gm-nuevo">
+          <button className="btn-p" type="button" onClick={onNuevo}>
+            <Plus aria-hidden={true} focusable={false} />
+            {tGestion.nuevoGrupo}
+          </button>
+        </div>
+      ) : null}
       {grupos.length === 0 ? (
         <section className="cd">
           <h2>{t.grp.sinGrupos}</h2>
@@ -260,13 +270,13 @@ function List({ data, viejo, open, onOpen }: { data: ListaGrupos; viejo: (() => 
 type Miembro = GrupoDetalle["miembros"][number];
 
 /** El instante que se guarda: hoy, ahora; otro día, a mediodía local (no cambia de día en ningún huso cercano). */
-function instantFor(day: string): string {
+export function instantFor(day: string): string {
   if (day === todayKey()) return new Date().toISOString();
   return new Date(`${day}T12:00:00`).toISOString();
 }
 
 /** Un id por formulario abierto: si el envío se repite (red lenta, doble toque), el gateway no lo duplica. */
-function useOnceId(): string {
+export function useOnceId(): string {
   return useRef(crypto.randomUUID()).current;
 }
 
@@ -276,7 +286,7 @@ function errorText(err: unknown): string {
   return t.grp.errores[key] ?? t.grp.errores.otro!;
 }
 
-function Sheet({ title, onClose, onSubmit, inicial, children }: {
+export function Sheet({ title, onClose, onSubmit, inicial, children }: {
   title: string;
   onClose: () => void;
   onSubmit?: () => void;
@@ -296,7 +306,7 @@ function Sheet({ title, onClose, onSubmit, inicial, children }: {
   );
 }
 
-function AmountField({ divisa, divisas, setDivisa, value, onChange, inputRef }: {
+export function AmountField({ divisa, divisas, setDivisa, value, onChange, inputRef }: {
   divisa: string;
   divisas: string[];
   setDivisa: (d: string) => void;
@@ -680,7 +690,7 @@ export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]
   );
 }
 
-function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
+function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   id: string;
   tab: TabGrupo;
   /** La dirección de este grupo en una pestaña. */
@@ -690,6 +700,8 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   /** Se guardó un gasto o un pago: la lista y la cabecera también cambian. */
   onSaved: () => void;
   onBack?: () => void;
+  /** Saliste del grupo (paridad 5/9): ya no es tuyo y se vuelve a la lista. */
+  onLeft: () => void;
 }) {
   const { data, error, load } = useAbierto<GrupoDetalle>(id, refresco);
   const paso = usePaso();
@@ -699,7 +711,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   const name = tuO;
   const cerrar = () => nav().cerrar();
   /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
-  const abrir = (capa: { tipo: "gasto" | "boleta" | "invitar" | "resumenGrupo" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
+  const abrir = (capa: { tipo: "gasto" | "boleta" | "invitar" | "resumenGrupo" | "ajustes" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir(capa);
   };
@@ -708,6 +720,9 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   const pago = capaDe(paso, "pago");
   const verGasto = capaDe(paso, "gastoGrupo");
   const gastoAbierto = typeof verGasto?.id === "string" ? data.gastos.find((g) => g.id === verGasto.id) : undefined;
+  const ajustes = capaDe(paso, "ajustes");
+  const editar = capaDe(paso, "editarGasto");
+  const gastoEditado = typeof editar?.id === "string" ? data.gastos.find((g) => g.id === editar.id) : undefined;
   const abrirGasto = (gid: string) => {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir({ tipo: "gastoGrupo", id: gid });
@@ -725,12 +740,18 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
     load();
     onSaved();
   };
+  /** Algo de la gestión cambió el grupo sin cerrar una hoja (miembros, enlaces, un pago borrado). */
+  const cambio = (msg: string) => {
+    setHecho(msg);
+    load();
+    onSaved();
+  };
   const opts = [data.menosPagos ? t.grp.menosPagos : null, data.unaSolaMoneda ? t.grp.todoEn(data.unaSolaMoneda) : null].filter(Boolean).join(" · ");
   return (
     <Abierto {...marco}>
       <section className="gdet-h" aria-label={data.nombre || t.grp.sinNombre}>
         <div className="gdet-t">
-          <GrupoIcono icono={tarjeta?.icono ?? null} color={tarjeta?.color ?? null} grande />
+          <GrupoIcono icono={data.icono ?? tarjeta?.icono ?? null} color={data.color ?? tarjeta?.color ?? null} grande />
           <span className="fila-t">
             <b>
               {data.nombre || t.grp.sinNombre}
@@ -744,8 +765,10 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
           {data.banda.teDeben.length > 0 ? <span className="amt owed">{t.grp.teDeben(joinMoney(data.banda.teDeben))}</span> : null}
           {data.banda.debes.length > 0 ? <span className="amt owe">{t.grp.debes(joinMoney(data.banda.debes))}</span> : null}
         </div>
-        {data.puedeEscribir ? (
+        {data.puedeEscribir || data.puedeGestionar ? (
           <div className="psegs gacts">
+            {data.puedeEscribir ? (
+              <>
             <button className="pseg prim" type="button" onClick={() => abrir({ tipo: "gasto" })}>
               <Pencil aria-hidden={true} focusable={false} />
               {t.grp.nuevoGasto}
@@ -764,6 +787,9 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
                 {t.grp.invitar}
               </button>
             ) : null}
+              </>
+            ) : null}
+            {data.puedeGestionar ? <BotonAjustes onClick={() => abrir({ tipo: "ajustes" })} /> : null}
           </div>
         ) : null}
       </section>
@@ -777,7 +803,13 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
           {data.archivado ? (
             <p className="gaviso">
               <b>{tg.grupoArchivado}</b>
-              <span>{administras ? tg.adminDesarchiva : tg.soloAdmin}</span>
+              {data.puedeGestionar && data.soyAdmin ? (
+                <button className="btn-s btn-xs" type="button" onClick={() => abrir({ tipo: "ajustes" })}>
+                  {tGestion.desarchivar}
+                </button>
+              ) : (
+                <span>{administras ? tg.adminDesarchiva : tg.soloAdmin}</span>
+              )}
             </p>
           ) : null}
           {pendientes.map((p) => (
@@ -851,17 +883,21 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
               ))}
             </div>
           </section>
-          <section className="cd">
-            <h2>{t.grp.miembros}</h2>
-            {data.miembros.map((m, i) => (
-              <div className="row" key={i}>
-                <span className="t">
-                  <b>{name(m.nombre, m.esTu)}</b>
-                </span>
-                {m.rol === "admin" || m.rol === "owner" ? <span className="src">{t.grp.admin}</span> : null}
-              </div>
-            ))}
-          </section>
+          {data.puedeGestionar ? (
+            <MiembrosDelGrupo data={data} onChanged={cambio} />
+          ) : (
+            <section className="cd">
+              <h2>{t.grp.miembros}</h2>
+              {data.miembros.map((m, i) => (
+                <div className="row" key={i}>
+                  <span className="t">
+                    <b>{name(m.nombre, m.esTu)}</b>
+                  </span>
+                  {m.rol === "admin" || m.rol === "owner" ? <span className="src">{t.grp.admin}</span> : null}
+                </div>
+              ))}
+            </section>
+          )}
         </>
       ) : null}
 
@@ -878,9 +914,15 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
       {tab === "pagos" ? (
         <section className="cd">
           {data.pagos.length === 0 ? <p className="empty">{t.grp.sinPagos}</p> : null}
-          {data.pagos.map((p) => (
-            <FilaPago key={p.id} p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} />
-          ))}
+          {data.pagos.map((p) =>
+            data.puedeEscribir ? (
+              <BorrarPago key={p.id} grupo={data.id} id={p.id} onEliminado={cambio}>
+                <FilaPago p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} />
+              </BorrarPago>
+            ) : (
+              <FilaPago key={p.id} p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} />
+            ),
+          )}
         </section>
       ) : null}
 
@@ -898,7 +940,25 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
         />
       ) : null}
       {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}
-      {gastoAbierto ? <GastoGrupoHoja g={gastoAbierto} onClose={cerrar} /> : null}
+      {gastoAbierto ? (
+        <GastoGrupoHoja
+          g={gastoAbierto}
+          onClose={cerrar}
+          pie={<AccionesDeGasto data={data} g={gastoAbierto} onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id })} onEliminado={done(verGasto)} />}
+        />
+      ) : null}
+      {data.puedeEscribir && gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoHoja data={data} g={gastoEditado} onClose={cerrar} onDone={done(editar)} /> : null}
+      {data.puedeGestionar && ajustes ? (
+        <AjustesHoja
+          data={data}
+          onClose={cerrar}
+          onDone={done(ajustes)}
+          onLeft={() => {
+            onSaved();
+            onLeft();
+          }}
+        />
+      ) : null}
       {capaDe(paso, "resumenGrupo") && !data.resumen.vacio ? <ResumenHoja nombre={data.nombre || t.grp.sinNombre} color={tarjeta?.color ?? null} resumen={data.resumen} onClose={cerrar} /> : null}
     </Abierto>
   );
@@ -996,20 +1056,47 @@ export function ListaYDetalle({ dir, ids, url, lista, detalle }: {
 
 export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: Sec; refresco: number; lista: Pedido<ListaGrupos> }) {
   const { data, error, load } = lista;
+  const paso = usePaso();
+  const nuevo = capaDe(paso, "nuevoGrupo");
   const url = (id?: string, pestana?: TabGrupo) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
   const tab = TABS_GRUPO.find((x) => x === dir.q.pestana) ?? "saldos";
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   return (
-    <ListaYDetalle
-      dir={dir}
-      ids={data.grupos.map((g) => g.id)}
-      url={(id) => url(id)}
-      lista={(abierto, abrir) => <List data={data} viejo={error ? load : null} open={abierto} onOpen={abrir} />}
-      detalle={(id, onBack) => (
-        <Detail key={id} id={id} tab={tab} url={(x) => url(id, x)} tarjeta={data.grupos.find((g) => g.id === id)} refresco={refresco} onSaved={load} onBack={onBack} />
-      )}
-    />
+    <>
+      <ListaYDetalle
+        dir={dir}
+        ids={data.grupos.map((g) => g.id)}
+        url={(id) => url(id)}
+        lista={(abierto, abrir) => (
+          <List data={data} viejo={error ? load : null} open={abierto} onOpen={abrir} onNuevo={data.puedeEscribir ? () => nav().abrir({ tipo: "nuevoGrupo" }) : undefined} />
+        )}
+        detalle={(id, onBack) => (
+          <Detail
+            key={id}
+            id={id}
+            tab={tab}
+            url={(x) => url(id, x)}
+            tarjeta={data.grupos.find((g) => g.id === id)}
+            refresco={refresco}
+            onSaved={load}
+            onBack={onBack}
+            onLeft={() => nav().ir(url(), { reemplazar: true })}
+          />
+        )}
+      />
+      {data.puedeEscribir && nuevo ? (
+        <NuevoGrupoHoja
+          miNombre={data.miNombre ?? null}
+          onClose={() => nav().cerrar()}
+          onDone={(id) => {
+            load();
+            // Una sola navegación que sustituye el paso de la hoja: `cerrarSuya` vuelve atrás después y la desharía.
+            if (capaDe(nav().paso(), "nuevoGrupo")?.clave === nuevo.clave) nav().ir(url(id), { reemplazar: true });
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

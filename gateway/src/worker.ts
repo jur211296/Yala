@@ -10,10 +10,28 @@ import { readGroupsForWeb, type WebGroupsResult } from "./web/groupsReader";
 import {
   addWebExpense,
   addWebSettlement,
+  approveWebMember,
+  createWebGroup,
   createWebInvite,
+  deleteWebExpense,
+  deleteWebSettlement,
+  editWebExpense,
+  leaveWebGroup,
+  listWebInvites,
+  removeWebMember,
+  renameWebMember,
+  revokeWebInvite,
+  updateWebGroup,
+  type WebCreateGroupInput,
+  type WebCreateGroupResult,
+  type WebEditExpenseInput,
   type WebExpenseInput,
   type WebInviteResult,
+  type WebInvitesResult,
+  type WebMemberInput,
+  type WebRowRef,
   type WebSettlementInput,
+  type WebUpdateGroupInput,
   type WebWriteResult,
 } from "./web/groupsWriter";
 import {
@@ -36,7 +54,7 @@ export class WebGroupsReader extends WorkerEntrypoint<Env> {
 }
 
 /**
- * Escritura de Grupos para Yala web (lote 3, opción A): tres operaciones cerradas. Ver `src/web/groupsWriter.ts`.
+ * Escritura de Grupos para Yala web (lote 3, opción A, y paridad 5/9): operaciones cerradas, una por función de la base. Ver `src/web/groupsWriter.ts`.
  * El aviso push a los demás miembros corre después de responder (`waitUntil`).
  */
 export class WebGroupsWriter extends WorkerEntrypoint<Env> {
@@ -52,6 +70,54 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async createInvite(token: string, groupId: string): Promise<WebInviteResult> {
     return createWebInvite(this.env, typeof token === "string" ? token : "", typeof groupId === "string" ? groupId : "");
+  }
+
+  // Paridad 5/9 (YAL-586): gestionar grupos, gastos, pagos, miembros y enlaces. Cada una con su función en la base
+  // (`webapp/supabase/web7_02_grupos_gestion.sql`).
+  private tok = (token: unknown) => (typeof token === "string" ? token : "");
+
+  async createGroup(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult> {
+    return createWebGroup(this.env, this.tok(token), input);
+  }
+
+  async updateGroup(token: string, input: WebUpdateGroupInput): Promise<WebWriteResult> {
+    return updateWebGroup(this.env, this.tok(token), input, this.defer);
+  }
+
+  async editExpense(token: string, input: WebEditExpenseInput): Promise<WebWriteResult> {
+    return editWebExpense(this.env, this.tok(token), input, this.defer);
+  }
+
+  async deleteExpense(token: string, input: WebRowRef): Promise<WebWriteResult> {
+    return deleteWebExpense(this.env, this.tok(token), input, this.defer);
+  }
+
+  async deleteSettlement(token: string, input: WebRowRef): Promise<WebWriteResult> {
+    return deleteWebSettlement(this.env, this.tok(token), input, this.defer);
+  }
+
+  async approveMember(token: string, input: WebMemberInput): Promise<WebWriteResult> {
+    return approveWebMember(this.env, this.tok(token), input);
+  }
+
+  async removeMember(token: string, input: WebMemberInput): Promise<WebWriteResult> {
+    return removeWebMember(this.env, this.tok(token), input);
+  }
+
+  async leaveGroup(token: string, groupId: string): Promise<WebWriteResult> {
+    return leaveWebGroup(this.env, this.tok(token), typeof groupId === "string" ? groupId : "");
+  }
+
+  async renameMember(token: string, input: { groupId: string; name: string }): Promise<WebWriteResult> {
+    return renameWebMember(this.env, this.tok(token), input);
+  }
+
+  async listInvites(token: string, groupId: string): Promise<WebInvitesResult> {
+    return listWebInvites(this.env, this.tok(token), typeof groupId === "string" ? groupId : "");
+  }
+
+  async revokeInvite(token: string, input: { groupId: string; token: string }): Promise<WebWriteResult> {
+    return revokeWebInvite(this.env, this.tok(token), input);
   }
 }
 

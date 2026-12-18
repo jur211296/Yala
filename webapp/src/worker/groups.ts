@@ -380,6 +380,8 @@ export async function groupsList(binding: GroupsReaderBinding | undefined, token
   return {
     resumen: { teDeben: moneyList(summary.owedToMe), debes: moneyList(summary.iOwe), pagosPorConfirmar: summary.pendingSettlements },
     grupos,
+    /** Paridad 5/9: el nombre con que te ven en tus grupos, para proponerlo al crear uno (el del grupo más reciente). */
+    miNombre: groups.map((g) => str(g.members.find((m) => str(m.member_key) === g.me)?.display_name).trim()).find((n) => n) ?? null,
     personas: {
       activas: await Promise.all(activas.map((p) => tarjetaDePersona(p, all))),
       liquidadas: await Promise.all(liquidadas.map((p) => tarjetaDePersona(p, all))),
@@ -405,6 +407,9 @@ function writeFlags(g: WebGroupRows, canWrite: boolean) {
     puedeEscribir,
     puedeInvitar: puedeEscribir && (str(me?.role) === "admin" || bool(meta.members_can_invite)),
     divisas: [...divisas],
+    /** Paridad 5/9: ajustes del grupo, miembros y enlaces. Con el grupo archivado solo queda desarchivar y salir. */
+    puedeGestionar: canWrite,
+    soyAdmin: str(me?.role) === "admin",
   };
 }
 
@@ -463,7 +468,7 @@ function repartoDe(g: WebGroupRows, e: Row, filas: Row[]) {
   const conPagador = new Map(porMiembro);
   if (paga && !conPagador.has(paga)) conPagador.set(paga, 0);
   const partes = [...conPagador]
-    .map(([k, importe]) => ({ nombre: memberName(g, k), esTu: k === g.me, importe, pago: k === paga }))
+    .map(([k, importe]) => ({ clave: k, nombre: memberName(g, k), esTu: k === g.me, importe, pago: k === paga }))
     .sort((a, b) => Number(b.pago) - Number(a.pago) || a.nombre.localeCompare(b.nombre, "es"));
   const { tipo, miembro } = tipoDeReparto(str(e.split_type) || null, porMiembro, g.me || null);
   return { partes, reparto: { tipo, nombre: miembro === null ? null : memberName(g, miembro), esTu: miembro !== null && miembro === g.me } };
@@ -540,6 +545,8 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
   return {
     id: g.group_id,
     nombre: str(meta.name).trim(),
+    icono: str(meta.icon_name) || null,
+    color: str(meta.color_hex) || null,
     divisa: code(meta.currency_code) || null,
     archivado: bool(meta.is_archived),
     incompleto: truncated,
@@ -549,6 +556,11 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
       .filter((m) => str(m.status) === "active")
       .map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name).trim(), rol: str(m.role) || "member", esTu: str(m.member_key) === g.me }))
       .sort((a, b) => Number(b.esTu) - Number(a.esTu) || a.nombre.localeCompare(b.nombre, "es")),
+    /** Paridad 5/9: quienes piden entrar (los aprueba un administrador). */
+    pendientes: g.members
+      .filter((m) => str(m.status) === "pendingApproval")
+      .map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name).trim() }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     banda: band(headerBalance(debts, g.me)),
     ...writeFlags(g, canWrite),
     deudas: debts.map((d) => ({
