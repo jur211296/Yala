@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-17-conciliador-tarjetas-de-credito-motor"
+  ],
+  "coverage": "unit:YalaTests/ConciliadorTarjeta (ConciliadorTarjetaTests) — 2026-12-17 (YAL-565, parte 1: solo lógica, la fila sigue apagada en tarjetas): bordes del ciclo con corte el 20 en febrero de 28 días (el día de corte a las 23:59:59 entra, el día siguiente a medianoche va al ciclo siguiente, el día siguiente al corte anterior entra), ciclo por defecto el día de corte, 13 elegibles seguidos, fecha del ajuste y del pago, sin día de corte = mes calendario; reparto de S/ y US$ entre la principal y su línea con el saldo de cada una a mano, EUR en «otra moneda», pantalla sin «otra cuenta» para la otra moneda de la tarjeta; textos de cuota; la CUOTA 02/06 de una compra registrada desmarcada y fuera del saldo; la compra en cuotas del ciclo como coincidencia «en cuotas» (con y sin la palabra) y sin fila; compra entera + su CUOTA 01; el pago a la tarjeta con la pata de la transferencia; cuenta normal idéntica. Mutantes: borde del ciclo, reparto por moneda, cuota fuera del saldo y transferencia emparejable (los cuatro mueren). ConciliadorMotorTests y ConciliadorLogicaTests sin cambiar expectativas. La semilla -uitest-conciliador tarjeta la usa la parte 2 (YAL-566) para sus XCUITest.",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Logic/Conciliador/ConciliadorTarjeta.swift"
+  ]
+}
