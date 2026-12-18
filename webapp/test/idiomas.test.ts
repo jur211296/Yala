@@ -84,6 +84,10 @@ const SAME_AS_SPANISH = new Set([
   "app.descripcionPh",
   "app.panel",
   "app.temaLiquid",
+  // «1 gratis» es la insignia de la app (`conciliador.entry.badge.gift`) también en alemán, italiano y neerlandés (YAL-602).
+  "regaloTag",
+  // «Saldo inicial» es igual en portugués (YAL-596).
+  "form.saldoInicial",
   // «Editar perfil» es igual en portugués (`profile.edit` de la app en pt-BR y pt-PT).
   "editarPerfil",
   // Iguales en portugués en la app (`bankEmail.copyCode` y `notifications.lunchTime.name` de pt-BR y pt-PT; paridad 8/9).

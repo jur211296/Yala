@@ -18,3 +18,9 @@ en `~/Claude/entregas/2026-12-18-web-app-ia-4-insights-y-sugerencias/arnes/` (Ma
 
 **Cuidado:** el reloj del fake es el 15-ene-2027 y el navegador usa la fecha real: el chip del período del Panel puede
 decir otro mes que las cifras. No afecta a lo que se captura del servidor.
+
+Versión más completa (lote del conciliador, 18-dic, Max): `~/Claude/entregas/2026-12-18-lote-web-conciliador-pro-saldo-grupos-boleta/arnes/`.
+Añade un grupo de mentira (`GATEWAY_GROUPS` lector y `GATEWAY_GROUPS_WRITER` que tarda y falla), la D1 en memoria con la
+migración 0011 (`MODO=usado` gasta la gratis del conciliador, `MODO=pro` da Pro), el tema por `localStorage`
+(`yala-web-tema`) y en `capturar.mjs` el paso `jsTras` (js DESPUÉS de los clics, para llenar una hoja ya abierta).
+`node --experimental-strip-types` no sirve: `test/fakes.ts` usa parámetros de constructor con `private`; va con `vite-node`.

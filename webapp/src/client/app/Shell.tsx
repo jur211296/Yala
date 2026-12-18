@@ -48,7 +48,7 @@ import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
 import { Metas } from "./Metas";
 import { ChatIA } from "./ChatIA";
-import { Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
+import { AvisoDeEnvio, Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
 import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
 import { Busqueda, type Destino } from "./Busqueda";
@@ -830,6 +830,8 @@ export function Shell({ me }: { me: Me }) {
           {toast}
         </div>
       ) : null}
+      {/* Un gasto o un pago de grupo que falló con su hoja ya cerrada (YAL-564). */}
+      <AvisoDeEnvio />
     </div>
   );
 }

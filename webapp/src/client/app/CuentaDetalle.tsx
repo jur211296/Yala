@@ -17,7 +17,7 @@
  */
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Archive, ArchiveRestore, ChevronRight, FileSearch, Pencil, X } from "lucide-react";
-import { locale, texts } from "../i18n";
+import { lang, locale, texts } from "../i18n";
 import { tCuentas as tc } from "../i18n/areas/cuentas";
 import { tConciliador } from "../i18n/areas/conciliador";
 import { tCuotas } from "../i18n/areas/cuotas";
@@ -27,6 +27,7 @@ import type { Tarjeta } from "../../worker/lecturas/tarjeta";
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { HojaConciliar } from "./Conciliador";
+import { leerSaldo } from "./alta";
 import { archivarCuenta, getJson, guardarCuenta, type CuentaEditable, type DatosCuenta, type DatosTarjeta, type Movimiento } from "./api";
 import { Trozos } from "./estadisticas/Distribucion";
 import { FilaRegistro } from "./FilaRegistro";
@@ -541,10 +542,12 @@ interface Borrador {
   aviso: boolean;
   diasAntes: (typeof AVISOS)[number];
   limite: string;
+  /** Solo al crear: el saldo inicial, tal como se escribe. */
+  saldo: string;
 }
 
 function borradorDe(c: CuentaEditable | null, divisa: string): Borrador {
-  if (!c) return { nombre: "", tipo: "General", divisa, color: COLOR_POR_DEFECTO, icono: "building.columns.fill", excluida: false, corte: null, pago: 1, aviso: false, diasAntes: 0, limite: "" };
+  if (!c) return { nombre: "", tipo: "General", divisa, color: COLOR_POR_DEFECTO, icono: "building.columns.fill", excluida: false, corte: null, pago: 1, aviso: false, diasAntes: 0, limite: "", saldo: "" };
   const dias = (AVISOS as readonly number[]).includes(c.tarjeta.dias_antes) ? (c.tarjeta.dias_antes as (typeof AVISOS)[number]) : 0;
   return {
     nombre: c.nombre,
@@ -558,15 +561,25 @@ function borradorDe(c: CuentaEditable | null, divisa: string): Borrador {
     aviso: c.tarjeta.aviso,
     diasAntes: dias,
     limite: c.tarjeta.limite === null ? "" : String(c.tarjeta.limite),
+    saldo: "",
   };
 }
 
 /** Del formulario a lo que se manda: al editar, solo lo que cambió respecto a lo que se leyó. */
-export function datosDeCuenta(b: Borrador, antes: Borrador | null, esLinea: boolean): DatosCuenta | "limite" {
+export function datosDeCuenta(b: Borrador, antes: Borrador | null, esLinea: boolean): DatosCuenta | "limite" | "saldo" {
   const limite = b.limite.trim() === "" ? null : Number(b.limite.replace(",", "."));
   if (limite !== null && !(Number.isFinite(limite) && limite > 0)) return "limite";
   const todo: DatosCuenta = { nombre: b.nombre.trim(), tipo: b.tipo, color: b.color, icono: b.icono, excluida: b.excluida };
-  if (!antes) todo.divisa = b.divisa;
+  if (!antes) {
+    todo.divisa = b.divisa;
+    // El saldo inicial, solo al crear (YAL-596).
+    const saldo = leerSaldo(b.saldo);
+    if (saldo === null) return "saldo";
+    if (saldo !== 0) {
+      todo.saldo = saldo;
+      todo.idioma = lang();
+    }
+  }
   if (b.tipo === "Tarjeta de crédito" && !esLinea) todo.tarjeta = { corte: b.corte, pago: b.pago, aviso: b.aviso, dias_antes: b.diasAntes, limite };
   if (!antes) return todo;
   const out: DatosCuenta = {};
@@ -634,11 +647,12 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado }: { id: strin
     }
     const datos = datosDeCuenta(b, antes, esLinea);
     if (datos === "limite") return setError(f.errores.limite);
+    if (datos === "saldo") return setError(f.saldoMalo);
     setOcupado(true);
     setError(null);
     try {
       const r = await guardarCuenta(id, datos);
-      onGuardado(r.id, r.creada ? f.creada : f.guardada);
+      onGuardado(r.id, r.creada ? (r.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada) : f.guardada);
     } catch (err) {
       setError(textoDeFallo(err, { nombre: f.errores.nombre, nombre_repetido: f.errores.nombre_repetido, divisa: f.errores.divisa, limite: f.errores.limite, corte: f.errores.dia, pago: f.errores.dia }));
     } finally {
@@ -697,7 +711,17 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado }: { id: strin
               </select>
             </Campo>
           </Campos>
-          <p className="fm-nota">{id ? f.monedaFija : `${f.monedaFija} ${f.saldoInicial}`}</p>
+          <p className="fm-nota">{f.monedaFija}</p>
+          {id ? null : (
+            <>
+              <Campos>
+                <Campo etiqueta={`${f.saldoInicial} · ${b.divisa}`} htmlFor={`${uid}-s`}>
+                  <input id={`${uid}-s`} inputMode="decimal" value={b.saldo} placeholder="0" autoComplete="off" aria-invalid={leerSaldo(b.saldo) === null} onChange={(e) => poner("saldo", e.target.value)} />
+                </Campo>
+              </Campos>
+              <p className="fm-nota">{b.tipo === "Tarjeta de crédito" ? f.saldoNotaTarjeta : f.saldoNota}</p>
+            </>
+          )}
           {tarjeta ? (
             <Campos titulo={f.tarjeta}>
               <Campo etiqueta={f.limite} htmlFor={`${uid}-l`}>

@@ -96,6 +96,16 @@ const ES = {
   detApagada: "Guardar desde la web todavía no está disponible.",
   detPermiso: "Tu sesión no puede guardar. Sal y vuelve a entrar.",
   detOtro: "Se cortó a mitad. Lo guardado hasta aquí se queda: si vuelves a conciliar, saldrá como ya registrado.",
+  regaloTag: "1 gratis",
+  regaloMes: "Tienes una conciliación gratis al mes. Desde la segunda del mes, es de Yala Pro.",
+  regaloEsta: "Esta es tu conciliación gratis de este mes: puedes repetirla con otro PDF sin gastar otra.",
+  proTitulo: "Ya usaste tu conciliación gratis de este mes",
+  proCuerpo: "Conciliar con tu banco es de Yala Pro. Subes el estado de cuenta del mes y Yala te dice qué movimientos faltan para cuadrar.",
+  proBeneficio: "Con Yala Pro concilias todas tus cuentas, todos los meses, sin límite.",
+  proVuelve: (d: string) => `Tu próxima conciliación gratis llega el ${d}.`,
+  proIphone: "Yala Pro se activa desde la app en tu iPhone.",
+  entendido: "Entendido",
+  detPro: "Ya usaste tu conciliación gratis de este mes en otra cuenta: guardar esto es de Yala Pro.",
 };
 export type Conciliador = typeof ES;
 
@@ -121,6 +131,10 @@ const AR: Conciliador = {
   detPermiso: "Tu sesión no puede guardar. Salí y volvé a entrar.",
   detOtro: "Se cortó a mitad. Lo guardado hasta acá se queda: si volvés a conciliar, va a salir como ya registrado.",
   detReversa: "Tu cuenta está volviendo a iCloud y ahora no acepta cambios. Lo guardado hasta acá se queda.",
+  regaloMes: "Tenés una conciliación gratis al mes. Desde la segunda del mes, es de Yala Pro.",
+  regaloEsta: "Esta es tu conciliación gratis de este mes: podés repetirla con otro PDF sin gastar otra.",
+  proCuerpo: "Conciliar con tu banco es de Yala Pro. Subís el estado de cuenta del mes y Yala te dice qué movimientos faltan para cuadrar.",
+  proBeneficio: "Con Yala Pro conciliás todas tus cuentas, todos los meses, sin límite.",
 };
 
 const EN: Conciliador = {
@@ -211,6 +225,16 @@ const EN: Conciliador = {
   detApagada: "Saving from the web isn't available yet.",
   detPermiso: "Your session can't save. Sign out and sign in again.",
   detOtro: "It stopped halfway. What was saved so far stays: if you reconcile again, it will show as already recorded.",
+  regaloTag: "1 free",
+  regaloMes: "You get one free reconciliation a month. From the second one in a month, it's part of Yala Pro.",
+  regaloEsta: "This is your free reconciliation this month: you can redo it with another PDF without using another.",
+  proTitulo: "You've used this month's free reconciliation",
+  proCuerpo: "Reconciling with your bank is part of Yala Pro. You upload the month's statement and Yala tells you which transactions are missing to match.",
+  proBeneficio: "With Yala Pro you reconcile all your accounts, every month, with no limit.",
+  proVuelve: (d) => `Your next free reconciliation arrives on ${d}.`,
+  proIphone: "Turn on Yala Pro in the app on your iPhone.",
+  entendido: "Got it",
+  detPro: "You already used this month's free reconciliation on another account: saving this is part of Yala Pro.",
 };
 
 const DE: Conciliador = {
@@ -301,6 +325,16 @@ const DE: Conciliador = {
   detApagada: "Speichern im Web ist noch nicht verfügbar.",
   detPermiso: "Deine Sitzung kann nicht speichern. Melde dich ab und wieder an.",
   detOtro: "Der Vorgang brach mittendrin ab. Was bisher gespeichert ist, bleibt: Beim nächsten Abgleich erscheint es als bereits eingetragen.",
+  regaloTag: "1 gratis",
+  regaloMes: "Du hast einen Abgleich pro Monat gratis. Ab dem zweiten im Monat gehört er zu Yala Pro.",
+  regaloEsta: "Das ist dein Gratis-Abgleich dieses Monats: Du kannst ihn mit einem anderen PDF wiederholen, ohne einen weiteren zu verbrauchen.",
+  proTitulo: "Deinen Gratis-Abgleich für diesen Monat hast du schon genutzt",
+  proCuerpo: "Der Abgleich mit deiner Bank gehört zu Yala Pro. Du lädst den Kontoauszug des Monats hoch und Yala sagt dir, welche Buchungen fehlen.",
+  proBeneficio: "Mit Yala Pro gleichst du alle deine Konten ab, jeden Monat, ohne Limit.",
+  proVuelve: (d) => `Dein nächster Gratis-Abgleich kommt am ${d}.`,
+  proIphone: "Yala Pro aktivierst du in der App auf deinem iPhone.",
+  entendido: "Verstanden",
+  detPro: "Deinen Gratis-Abgleich dieses Monats hast du schon für ein anderes Konto genutzt: Das hier zu speichern gehört zu Yala Pro.",
 };
 
 const FR: Conciliador = {
@@ -391,6 +425,16 @@ const FR: Conciliador = {
   detApagada: "L'enregistrement depuis le web n'est pas encore disponible.",
   detPermiso: "Ta session ne peut pas enregistrer. Déconnecte-toi puis reconnecte-toi.",
   detOtro: "Ça s'est interrompu en cours de route. Ce qui a été enregistré reste : si tu refais le rapprochement, ça apparaîtra comme déjà enregistré.",
+  regaloTag: "1 gratuit",
+  regaloMes: "Tu as un rapprochement gratuit par mois. À partir du deuxième du mois, c'est avec Yala Pro.",
+  regaloEsta: "C'est ton rapprochement gratuit du mois : tu peux le refaire avec un autre PDF sans en utiliser un autre.",
+  proTitulo: "Tu as déjà utilisé ton rapprochement gratuit de ce mois",
+  proCuerpo: "Le rapprochement avec ta banque fait partie de Yala Pro. Tu importes le relevé du mois et Yala te dit quelles opérations manquent pour que tout corresponde.",
+  proBeneficio: "Avec Yala Pro, tu rapproches tous tes comptes, chaque mois, sans limite.",
+  proVuelve: (d) => `Ton prochain rapprochement gratuit arrive le ${d}.`,
+  proIphone: "Yala Pro s'active depuis l'app sur ton iPhone.",
+  entendido: "Compris",
+  detPro: "Tu as déjà utilisé ton rapprochement gratuit du mois sur un autre compte : enregistrer ceci fait partie de Yala Pro.",
 };
 
 const IT: Conciliador = {
@@ -481,6 +525,16 @@ const IT: Conciliador = {
   detApagada: "Il salvataggio dal web non è ancora disponibile.",
   detPermiso: "La tua sessione non può salvare. Esci e rientra.",
   detOtro: "Si è interrotto a metà. Quello salvato finora resta: se riconcili di nuovo, apparirà come già registrato.",
+  regaloTag: "1 gratis",
+  regaloMes: "Hai una riconciliazione gratis al mese. Dalla seconda del mese, fa parte di Yala Pro.",
+  regaloEsta: "Questa è la tua riconciliazione gratis del mese: puoi rifarla con un altro PDF senza usarne un'altra.",
+  proTitulo: "Hai già usato la riconciliazione gratis di questo mese",
+  proCuerpo: "Riconciliare con la tua banca fa parte di Yala Pro. Carichi l'estratto conto del mese e Yala ti dice quali movimenti mancano per far tornare i conti.",
+  proBeneficio: "Con Yala Pro riconcili tutti i tuoi conti, ogni mese, senza limiti.",
+  proVuelve: (d) => `La tua prossima riconciliazione gratis arriva il ${d}.`,
+  proIphone: "Yala Pro si attiva dall'app sul tuo iPhone.",
+  entendido: "Ho capito",
+  detPro: "Hai già usato la riconciliazione gratis del mese su un altro conto: salvare questo fa parte di Yala Pro.",
 };
 
 const JA: Conciliador = {
@@ -568,6 +622,16 @@ const JA: Conciliador = {
   detApagada: "ウェブからの保存はまだ利用できません。",
   detPermiso: "このセッションでは保存できません。ログアウトして、もう一度ログインしてください。",
   detOtro: "途中で止まりました。ここまでに保存したものは残ります。もう一度照合すると、記録済みとして表示されます。",
+  regaloTag: "1回無料",
+  regaloMes: "照合は月に1回無料です。同じ月の2回目からはYala Proの機能です。",
+  regaloEsta: "これが今月の無料の照合です。別のPDFでやり直しても、もう1回分は使いません。",
+  proTitulo: "今月の無料の照合はもう使いました",
+  proCuerpo: "銀行との照合はYala Proの機能です。その月の明細書をアップロードすると、一致させるために足りない取引をYalaが教えます。",
+  proBeneficio: "Yala Proなら、すべての口座を毎月、回数の制限なく照合できます。",
+  proVuelve: (d) => `次の無料の照合は${d}から使えます。`,
+  proIphone: "Yala ProはiPhoneのアプリで有効にできます。",
+  entendido: "OK",
+  detPro: "今月の無料の照合は別の口座ですでに使いました。これを保存するにはYala Proが必要です。",
 };
 
 const NL: Conciliador = {
@@ -658,6 +722,16 @@ const NL: Conciliador = {
   detApagada: "Opslaan via het web is nog niet beschikbaar.",
   detPermiso: "Je sessie kan niet opslaan. Log uit en weer in.",
   detOtro: "Het stopte halverwege. Wat al is opgeslagen, blijft: als je opnieuw afstemt, zie je het als al geregistreerd.",
+  regaloTag: "1 gratis",
+  regaloMes: "Je hebt één gratis afstemming per maand. Vanaf de tweede in een maand hoort het bij Yala Pro.",
+  regaloEsta: "Dit is je gratis afstemming van deze maand: je kunt hem opnieuw doen met een andere pdf zonder er nog een te gebruiken.",
+  proTitulo: "Je hebt je gratis afstemming van deze maand al gebruikt",
+  proCuerpo: "Afstemmen met je bank hoort bij Yala Pro. Je uploadt het afschrift van de maand en Yala zegt welke transacties ontbreken.",
+  proBeneficio: "Met Yala Pro stem je al je rekeningen af, elke maand, zonder limiet.",
+  proVuelve: (d) => `Je volgende gratis afstemming komt op ${d}.`,
+  proIphone: "Yala Pro zet je aan in de app op je iPhone.",
+  entendido: "Begrepen",
+  detPro: "Je hebt je gratis afstemming van deze maand al voor een andere rekening gebruikt: dit opslaan hoort bij Yala Pro.",
 };
 
 const PL: Conciliador = {
@@ -745,6 +819,16 @@ const PL: Conciliador = {
   detApagada: "Zapisywanie w wersji webowej nie jest jeszcze dostępne.",
   detPermiso: "Twoja sesja nie może zapisywać. Wyloguj się i zaloguj ponownie.",
   detOtro: "Przerwało się w połowie. To, co już zapisano, zostaje: przy kolejnym uzgadnianiu pojawi się jako już dodane.",
+  regaloTag: "1 za darmo",
+  regaloMes: "Masz jedno darmowe uzgodnienie w miesiącu. Od drugiego w miesiącu jest częścią Yala Pro.",
+  regaloEsta: "To Twoje darmowe uzgodnienie w tym miesiącu: możesz je powtórzyć z innym PDF-em bez zużywania kolejnego.",
+  proTitulo: "Darmowe uzgodnienie w tym miesiącu zostało już wykorzystane",
+  proCuerpo: "Uzgadnianie z bankiem jest częścią Yala Pro. Przesyłasz wyciąg z miesiąca, a Yala mówi Ci, jakich transakcji brakuje.",
+  proBeneficio: "Z Yala Pro uzgadniasz wszystkie konta, co miesiąc, bez limitu.",
+  proVuelve: (d) => `Kolejne darmowe uzgodnienie będzie dostępne ${d}.`,
+  proIphone: "Yala Pro włączysz w aplikacji na iPhonie.",
+  entendido: "Rozumiem",
+  detPro: "Darmowe uzgodnienie w tym miesiącu wykorzystano już na innym koncie: zapisanie tego jest częścią Yala Pro.",
 };
 
 const PT_BR: Conciliador = {
@@ -835,6 +919,16 @@ const PT_BR: Conciliador = {
   detApagada: "Salvar pela web ainda não está disponível.",
   detPermiso: "Sua sessão não pode salvar. Saia e entre de novo.",
   detOtro: "Parou no meio. O que foi salvo até aqui fica: se você conciliar de novo, vai aparecer como já registrado.",
+  regaloTag: "1 grátis",
+  regaloMes: "Você tem uma conciliação grátis por mês. A partir da segunda no mês, faz parte do Yala Pro.",
+  regaloEsta: "Esta é a sua conciliação grátis deste mês: você pode refazê-la com outro PDF sem gastar outra.",
+  proTitulo: "Você já usou a conciliação grátis deste mês",
+  proCuerpo: "Conciliar com o seu banco faz parte do Yala Pro. Você envia o extrato do mês e o Yala diz quais movimentos faltam para bater.",
+  proBeneficio: "Com o Yala Pro você concilia todas as suas contas, todo mês, sem limite.",
+  proVuelve: (d) => `Sua próxima conciliação grátis chega em ${d}.`,
+  proIphone: "O Yala Pro é ativado no app do seu iPhone.",
+  entendido: "Entendi",
+  detPro: "Você já usou a conciliação grátis deste mês em outra conta: salvar isto faz parte do Yala Pro.",
 };
 
 const PT_PT: Conciliador = {
@@ -890,6 +984,15 @@ const PT_PT: Conciliador = {
   detApagada: "Guardar a partir da web ainda não está disponível.",
   detPermiso: "A tua sessão não pode guardar. Sai e volta a entrar.",
   detOtro: "Parou a meio. O que foi guardado até aqui fica: se voltares a conciliar, vai aparecer como já registado.",
+  regaloMes: "Tens uma conciliação grátis por mês. A partir da segunda no mês, faz parte do Yala Pro.",
+  regaloEsta: "Esta é a tua conciliação grátis deste mês: podes refazê-la com outro PDF sem gastar outra.",
+  proTitulo: "Já usaste a conciliação grátis deste mês",
+  proCuerpo: "Conciliar com o teu banco faz parte do Yala Pro. Envias o extrato do mês e o Yala diz-te que movimentos faltam para bater certo.",
+  proBeneficio: "Com o Yala Pro concilias todas as tuas contas, todos os meses, sem limite.",
+  proVuelve: (d) => `A tua próxima conciliação grátis chega a ${d}.`,
+  proIphone: "O Yala Pro ativa-se na app do teu iPhone.",
+  entendido: "Percebi",
+  detPro: "Já usaste a conciliação grátis deste mês noutra conta: guardar isto faz parte do Yala Pro.",
 };
 
 const ZH: Conciliador = {
@@ -977,6 +1080,16 @@ const ZH: Conciliador = {
   detApagada: "暂不支持从网页保存。",
   detPermiso: "当前会话无法保存。请退出后重新登录。",
   detOtro: "中途中断了。已保存的内容会保留：再次对账时会显示为已记录。",
+  regaloTag: "免费 1 次",
+  regaloMes: "每月可免费对账 1 次。同一个月从第二次起属于 Yala Pro。",
+  regaloEsta: "这是你本月的免费对账：换一个 PDF 重做也不会再用掉一次。",
+  proTitulo: "本月的免费对账已经用过了",
+  proCuerpo: "与银行对账属于 Yala Pro。上传当月对账单，Yala 告诉你还缺哪些交易才能对上。",
+  proBeneficio: "有了 Yala Pro，所有账户每个月都能对账，不限次数。",
+  proVuelve: (d) => `下一次免费对账将于 ${d} 开放。`,
+  proIphone: "Yala Pro 需在 iPhone 上的 App 中开通。",
+  entendido: "知道了",
+  detPro: "本月的免费对账已用于另一个账户：保存这些内容需要 Yala Pro。",
 };
 
 export const TEXTOS: PorIdioma<Conciliador> = {

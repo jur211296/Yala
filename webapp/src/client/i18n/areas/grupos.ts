@@ -1604,6 +1604,8 @@ const GESTION_ES = {
     escritura_apagada: "Esto todavía no está disponible en la web.",
     otro: "No se pudo completar la acción. Vuelve a intentarlo.",
   } as Record<string, string>,
+  noSeGuardo: "No se guardó",
+  reintentando: "Reintentando…",
 };
 export type TextosGestion = typeof GESTION_ES;
 
@@ -1693,6 +1695,8 @@ const GESTION_EN: TextosGestion = {
     escritura_apagada: "This isn't available on the web yet.",
     otro: "Couldn't complete the action. Please try again.",
   },
+  noSeGuardo: "Not saved",
+  reintentando: "Retrying…",
 };
 
 const GESTION_EN_US: TextosGestion = { ...GESTION_EN, color: "Color" };
@@ -1763,6 +1767,8 @@ const GESTION_DE: TextosGestion = {
     escritura_apagada: "Das ist im Web noch nicht verfügbar.",
     otro: "Die Aktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
   },
+  noSeGuardo: "Nicht gespeichert",
+  reintentando: "Neuer Versuch…",
 };
 
 const GESTION_FR: TextosGestion = {
@@ -1831,6 +1837,8 @@ const GESTION_FR: TextosGestion = {
     escritura_apagada: "Ce n'est pas encore disponible sur le web.",
     otro: "Impossible de terminer l'action. Réessaie.",
   },
+  noSeGuardo: "Pas enregistré",
+  reintentando: "Nouvelle tentative…",
 };
 
 const GESTION_IT: TextosGestion = {
@@ -1899,6 +1907,8 @@ const GESTION_IT: TextosGestion = {
     escritura_apagada: "Questa funzione non è ancora disponibile sul web.",
     otro: "Impossibile completare l'azione. Riprova.",
   },
+  noSeGuardo: "Non salvato",
+  reintentando: "Nuovo tentativo…",
 };
 
 const GESTION_JA: TextosGestion = {
@@ -1967,6 +1977,8 @@ const GESTION_JA: TextosGestion = {
     escritura_apagada: "この機能はまだWebで使えません。",
     otro: "操作を完了できませんでした。もう一度お試しください。",
   },
+  noSeGuardo: "保存されませんでした",
+  reintentando: "再試行しています…",
 };
 
 const GESTION_NL: TextosGestion = {
@@ -2035,6 +2047,8 @@ const GESTION_NL: TextosGestion = {
     escritura_apagada: "Dit is nog niet beschikbaar op het web.",
     otro: "Kan de actie niet voltooien. Probeer het opnieuw.",
   },
+  noSeGuardo: "Niet opgeslagen",
+  reintentando: "Opnieuw proberen…",
 };
 
 const GESTION_PL: TextosGestion = {
@@ -2103,6 +2117,8 @@ const GESTION_PL: TextosGestion = {
     escritura_apagada: "To nie jest jeszcze dostępne w przeglądarce.",
     otro: "Nie udało się ukończyć czynności. Spróbuj ponownie.",
   },
+  noSeGuardo: "Nie zapisano",
+  reintentando: "Ponawiam…",
 };
 
 const GESTION_PT_BR: TextosGestion = {
@@ -2171,6 +2187,8 @@ const GESTION_PT_BR: TextosGestion = {
     escritura_apagada: "Isso ainda não está disponível na web.",
     otro: "Não foi possível concluir a ação. Tente novamente.",
   },
+  noSeGuardo: "Não foi salvo",
+  reintentando: "Tentando de novo…",
 };
 
 const GESTION_PT_PT: TextosGestion = {
@@ -2209,6 +2227,8 @@ const GESTION_PT_PT: TextosGestion = {
     no_existe: "Isto já não existe. Atualiza a página.",
     otro: "Não foi possível concluir a ação. Tenta novamente.",
   },
+  noSeGuardo: "Não foi guardado",
+  reintentando: "A tentar de novo…",
 };
 
 const GESTION_ZH: TextosGestion = {
@@ -2277,6 +2297,8 @@ const GESTION_ZH: TextosGestion = {
     escritura_apagada: "网页版暂不支持此功能。",
     otro: "无法完成操作。请重试。",
   },
+  noSeGuardo: "未保存",
+  reintentando: "正在重试…",
 };
 
 export const TEXTOS_GESTION: PorIdioma<TextosGestion> = {

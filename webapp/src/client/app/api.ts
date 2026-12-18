@@ -287,6 +287,10 @@ export interface DatosCuenta {
   icono?: string;
   excluida?: boolean;
   tarjeta?: DatosTarjeta;
+  /** Solo al crear (YAL-596): el saldo inicial, con su signo. 0 o sin él, no se escribe. */
+  saldo?: number;
+  /** El idioma de la página, para la nota del saldo inicial («Saldo inicial»). */
+  idioma?: string;
 }
 
 /** `/api/cuentas/editable`: lo que el formulario de la página necesita para editar una cuenta. */
@@ -310,6 +314,8 @@ export interface Guardado {
   id: string;
   creada?: boolean;
   sin_cambios?: boolean;
+  /** Al crear con saldo inicial: si se guardó. La cuenta se crea igual. */
+  saldo?: "guardado" | "no_guardado";
 }
 
 export function guardarCuenta(id: string | null, datos: DatosCuenta): Promise<Guardado> {
@@ -1384,7 +1390,27 @@ export function confirmarLoteDeImportacion(lote: import("./importarArchivo").Lot
 
 // ─── Conciliar con el estado de cuenta (paridad web 2/9) ──────────────────────────────────────────────────────
 
-export type AnalisisDeConciliacion = import("./conciliadorMotor").Analisis;
+/** Con el cupo de la gratis del mes (`cupo`, YAL-602). */
+export type AnalisisDeConciliacion = import("./conciliadorMotor").Analisis & { cupo?: CupoConciliador };
+/**
+ * Cómo está la gratis del mes para una conciliación: `pro` sin límite; `gratis`, la del mes aún no se usó; `esta`, esta
+ * conciliación ES la gratis del mes; `sin_conteo`, el Worker no pudo contar y deja pasar. `vuelve`: el 1 del mes siguiente.
+ */
+export interface CupoConciliador {
+  acceso: "pro" | "gratis" | "esta" | "sin_conteo";
+  vuelve: string;
+}
+
+/** Si un error es el candado de la gratis del mes: el día en que vuelve (`YYYY-MM-DD`), o `null` si es otro error. */
+export function candadoDelConciliador(err: unknown): string | null {
+  if (!(err instanceof ApiError) || err.status !== 403 || err.body.error !== "requiere_pro") return null;
+  return typeof err.body.vuelve === "string" ? err.body.vuelve : "";
+}
+
+/** Gasta la conciliación gratis del mes en esta (cuenta y primer día del período). Repetirla no gasta otra. */
+export function usarConciliacion(cuenta: string, periodo: string): Promise<{ cupo: CupoConciliador }> {
+  return postJson("/api/conciliador/usar", { cuenta, periodo });
+}
 
 /** Los registros de la cuenta en el período (un día cualquiera de él; sin él, el último cerrado), por línea. */
 export function analizarConciliacion(cuenta: string, periodo?: string): Promise<AnalisisDeConciliacion> {
@@ -1402,8 +1428,8 @@ export interface ResultadoDeConciliacion {
 }
 
 /** Guarda un lote de `lotesDeAplicar`. Reintentarlo no duplica: lo ya creado sale como `ya_estaba`. */
-export function aplicarConciliacion(lote: import("./conciliadorMotor").LoteDeAplicar): Promise<ResultadoDeConciliacion> {
-  return postJson("/api/conciliador/aplicar", lote);
+export function aplicarConciliacion(lote: import("./conciliadorMotor").LoteDeAplicar, periodo?: string): Promise<ResultadoDeConciliacion> {
+  return postJson("/api/conciliador/aplicar", periodo ? { ...lote, periodo } : lote);
 }
 
 // ─── Compras en cuotas (paridad 6/9) ──────────────────────────────────────────────────────────────────────────

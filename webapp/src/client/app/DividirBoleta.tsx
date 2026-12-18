@@ -36,6 +36,7 @@ import {
 } from "../../worker/groupsWrite";
 import { lang, texts } from "../i18n";
 import { tBoleta as tb } from "../i18n/areas/grupos";
+import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
 import { money, todayKey } from "./format";
@@ -78,6 +79,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const enGrupo = grupo !== null;
   /** Un id por hoja abierta: si el envío se repite, el gateway no duplica ningún gasto. */
   const id = useRef(crypto.randomUUID()).current;
+  const viva = useHojaViva();
   const [paso, setPaso] = useState<Paso>("origen");
   const [fuente, setFuente] = useState<Fuente>("foto");
   const [foto, setFoto] = useState<string | null>(null);
@@ -287,53 +289,63 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const miParte = yo ? parteDe(yo.clave) : 0;
   const deudores = personas.filter((p) => !p.esTu && parteDe(p.clave) > 0);
 
+  const errorDeGrupo = (err: unknown) => {
+    const b = err instanceof ApiError ? err.body : {};
+    return b.error === "limite" ? (t.grp.errores.limite ?? t.grp.errores.otro!) : t.grp.errores.otro!;
+  };
+
   const guardarEnGrupo = async () => {
     if (!grupo || !reparto || ocupado) return;
     setOcupado(true);
     setAviso(null);
-    try {
-      await postJson("/api/grupos/gasto-exacto", {
-        grupo: grupo.id,
-        id,
-        descripcion: (descripcion.trim() || tb.boleta).slice(0, 120),
-        importe: total / 100,
-        divisa,
-        pagadoPor,
-        fecha: fecha === todayKey() ? new Date().toISOString() : new Date(`${fecha}T12:00:00`).toISOString(),
-        cuotas: reparto.map((x) => ({
-          persona: x.persona,
-          importe: x.centimos / 100,
-        })),
-      });
-      onDone(t.grp.gastoHecho);
-    } catch (err) {
-      const b = err instanceof ApiError ? err.body : {};
-      setAviso(b.error === "limite" ? (t.grp.errores.limite ?? t.grp.errores.otro!) : t.grp.errores.otro!);
-    } finally {
-      setOcupado(false);
-    }
+    const cuerpo = {
+      grupo: grupo.id,
+      id,
+      descripcion: (descripcion.trim() || tb.boleta).slice(0, 120),
+      importe: total / 100,
+      divisa,
+      pagadoPor,
+      fecha: fecha === todayKey() ? new Date().toISOString() : new Date(`${fecha}T12:00:00`).toISOString(),
+      cuotas: reparto.map((x) => ({
+        persona: x.persona,
+        importe: x.centimos / 100,
+      })),
+    };
+    // Si la hoja se cierra mientras se guarda y falla, el aviso general lo dice (YAL-564). Mismo id: reintentar no duplica.
+    await enviarDesdeHoja({
+      viva,
+      titulo: tb.titulo,
+      detalle: `${cuerpo.descripcion} · ${money(cuerpo.importe, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/grupos/gasto-exacto", cuerpo);
+        onDone(t.grp.gastoHecho);
+      },
+      alFallar: (err) => setAviso(errorDeGrupo(err)),
+      textoDe: errorDeGrupo,
+      hecho: t.grp.gastoHecho,
+    });
+    setOcupado(false);
   };
 
   const mandarMiParte = async () => {
     if (!miParte || ocupado) return;
     setOcupado(true);
     setAviso(null);
-    try {
-      await postJson("/api/borradores", {
-        tipo: "gasto",
-        importe: miParte / 100,
-        divisa,
-        descripcion: (comercio || tb.boleta).slice(0, 120),
-        fecha: todayKey(),
-        cuenta: null,
-        subcategoria: null,
-      });
-      onDone(tb.enBandeja);
-    } catch {
-      setAviso(tb.noGuardada);
-    } finally {
-      setOcupado(false);
-    }
+    const cuerpo = { tipo: "gasto", importe: miParte / 100, divisa, descripcion: (comercio || tb.boleta).slice(0, 120), fecha: todayKey(), cuenta: null, subcategoria: null };
+    // El borrador no lleva id propio: reenviarlo podría duplicarlo, así que el aviso no ofrece reintentar.
+    await enviarDesdeHoja({
+      viva,
+      titulo: tb.titulo,
+      detalle: `${cuerpo.descripcion} · ${money(cuerpo.importe, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/borradores", cuerpo);
+        onDone(tb.enBandeja);
+      },
+      alFallar: () => setAviso(tb.noGuardada),
+      textoDe: () => tb.noGuardada,
+      reintentable: false,
+    });
+    setOcupado(false);
   };
 
   // ─── Pintar ────────────────────────────────────────────────────────────────────────────────────────────────

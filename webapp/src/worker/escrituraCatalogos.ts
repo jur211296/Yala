@@ -17,9 +17,11 @@
  * - etiqueta: nombre (60), color, ícono y activa. Las etiquetas no tienen orden en la nube (el manifest no trae columna):
  *   la app las lista por nombre.
  *
- * Fuera, y se dice: el saldo inicial. En la app es un registro de ajuste (`balanceAdjustmentType = "initial_balance"`) y
- * web6_01 no deja escribir esa columna desde la web (`web_personal_check_tx` → `yala_not_allowed`). Hasta que la base lo
- * admita, el saldo inicial se pone en el iPhone.
+ * El saldo inicial, solo al crear (YAL-596): en la app es un registro de ajuste (`balanceAdjustmentType =
+ * "initial_balance"`) que web6_01 no deja escribir; lo escribe `web_set_initial_balance` (web8_01) justo después de crear
+ * la cuenta, como el alta de la web: el día 1 del mes en curso a medianoche de tu zona, en «Ajustes de saldo» si la tienes
+ * y con la nota de la app. Si no se guarda (web8_01 sin aplicar, la nube caída), la cuenta queda creada y la respuesta lo
+ * dice (`saldo: "no_guardado"`). Cambiar un saldo inicial sigue siendo del iPhone.
  *
  * Un nombre repetido (sin distinguir mayúsculas, entre las del mismo lado o la misma categoría) se rechaza con
  * `campo: nombre_repetido`: en los selectores de Apuntar dos iguales no se distinguen.
@@ -28,12 +30,14 @@
  * límite de la tarjeta tal cual, que el detalle no trae así.
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
-import { InvalidInputError } from "../../../shared-core/src/logic/dates";
+import { dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
-import type { ToolContext } from "../../../shared-core/src/toolCore";
+import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import type { CuentaEditable } from "../client/app/api";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
+import { claveDe, contexto, grupoMoney } from "./escrituraMovimientos";
+import { NOMBRES_SEMILLA } from "./semillaCategorias";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,6 +55,8 @@ export const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasific
 export const DIAS_DE_AVISO = [0, 1, 3, 5] as const;
 export const NOMBRE_MAX = { cuenta: 120, categoria: 80, subcategoria: 80, etiqueta: 60 } as const;
 const LIMITE_MAX = 1_000_000_000;
+/** El del alta de la web (`onboarding.ts`). */
+const SALDO_MAX = 1_000_000_000_000;
 const ORDEN_MAX = 500;
 
 type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed"; campo?: string };
@@ -248,6 +254,10 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
   const tarjeta = o.tarjeta === undefined ? ({ ok: true, v: {} } as const) : leerTarjeta(o.tarjeta);
   if (!tarjeta.ok) return tarjeta;
   if (nueva && !divisa.v) return entrada("divisa");
+  // El saldo inicial, solo al crear; con dos decimales como mucho.
+  const saldo = o.saldo === undefined || o.saldo === null ? 0 : o.saldo;
+  if (typeof saldo !== "number" || !Number.isFinite(saldo) || Math.abs(saldo) > SALDO_MAX || Math.abs(Math.round(saldo * 100) - saldo * 100) > 1e-6) return entrada("saldo");
+  if (!nueva && saldo !== 0) return entrada("saldo");
 
   const fila = idLeido.v === null ? null : await leerCuenta(ctx, idLeido.v);
   if (!nueva && !fila) return { ok: false, error: "not_found" };
@@ -285,7 +295,54 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
       deseado.credit_card_payment_reminder ??= false;
     }
   }
-  return guardar(p, "web_upsert_account", "accounts", id, fila, deseado);
+  const r = await guardar(p, "web_upsert_account", "accounts", id, fila, deseado);
+  if (!r.ok || !nueva || saldo === 0) return r;
+  const idioma = typeof o.idioma === "string" && Object.hasOwn(NOMBRES_SEMILLA, o.idioma) ? o.idioma : "es";
+  const puesto = await ponerSaldoInicial(p, id, divisa.v!, saldo, idioma);
+  return { ...r, body: { ...(r.body as Record<string, unknown>), saldo: puesto ? "guardado" : "no_guardado" } };
+}
+
+/** El instante y el día del saldo inicial: el día 1 del mes en curso, a medianoche de tu zona (`fechaDelSaldo` del alta). */
+function fechaDelSaldoInicial(nowMs: number, zona: string): { date: string; local_day: Day } {
+  const dia = `${dayInZone(new Date(nowMs), zona).slice(0, 8)}01` as Day;
+  return { date: zonedDayStartUtc(dia, zona).toISOString(), local_day: dia };
+}
+
+/**
+ * «Ajustes de saldo»: la que sembró la app o la web, por su nombre en cualquiera de los idiomas de la semilla (la nube no
+ * guarda el papel `systemRole`). Primero la del idioma de la página. Sin ella, el saldo va sin categoría.
+ */
+async function subDelAjuste(ctx: ToolContext, idioma: string): Promise<{ sub: string; categoria: string | null } | null> {
+  const nombres = new Map(Object.entries(NOMBRES_SEMILLA).map(([l, n]) => [l, clave(n["subcategory.balanceAdjustment"])]));
+  const todas = await leerTabla<{ sync_id: string; name: string | null; category_ref: string | null }>(ctx, "subcategories", "sync_id,name,category_ref").catch(() => []);
+  const propia = nombres.get(idioma);
+  const validos = new Set(nombres.values());
+  const elegida = todas.find((s) => clave(s.name) === propia) ?? todas.find((s) => validos.has(clave(s.name)));
+  return elegida ? { sub: elegida.sync_id.toLowerCase(), categoria: elegida.category_ref?.toLowerCase() ?? null } : null;
+}
+
+/** Escribe el saldo inicial de la cuenta recién creada. `false` si no se pudo (la cuenta ya existe igual). */
+async function ponerSaldoInicial(p: PeticionDeEscritura, cuenta: string, divisa: string, saldo: number, idioma: string): Promise<boolean> {
+  const ctx = p.lector;
+  const [c, ajuste] = await Promise.all([contexto(ctx, p.nowMs, [divisa]), subDelAjuste(ctx, idioma)]);
+  const { date, local_day } = fechaDelSaldoInicial(p.nowMs, c.tz);
+  const nota = NOMBRES_SEMILLA[idioma]?.["account.initialBalanceNote"] ?? NOMBRES_SEMILLA.es!["account.initialBalanceNote"]!;
+  const plano: Record<string, unknown> = {
+    date,
+    local_day,
+    ...grupoMoney(saldo, divisa, c.preferida, date, await loadRates(ctx, claveDe(date))),
+    currency_code: divisa,
+    note: nota,
+    category_ref: ajuste?.categoria ?? null,
+    subcategory_ref: ajuste?.sub ?? null,
+    account_ref: cuenta,
+    created_at: new Date(p.nowMs).toISOString(),
+  };
+  const e = empaquetar("tx_items", plano);
+  if (!e.ok) return false;
+  const r = await p.rpc("web_set_initial_balance", { p_account_id: cuenta, p_tx_id: crypto.randomUUID(), p_fields: e.campos, p_row_hlc: p.reloj.siguiente() });
+  if (!r.ok) console.log(JSON.stringify({ evento: "web_saldo_inicial_no_guardado", motivo: r.error }));
+  return r.ok;
 }
 
 async function archivarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
