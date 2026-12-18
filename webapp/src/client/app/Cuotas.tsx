@@ -10,17 +10,30 @@
  *
  * El nombre de quien te compró sale de Grupos, que es quien lo sabe leer. Si no llega, la venta sale sin él.
  */
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Circle, CircleCheck, CircleDot, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Circle, CircleCheck, CircleDot, Pencil, Plus, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
-import { tCuotas as tq } from "../i18n/areas/cuotas";
+import { tCuotas as tq, tCuotasEdicion as te } from "../i18n/areas/cuotas";
 import { tNavegacion } from "../i18n/areas/navegacion";
-import { ventana, type Compra, type Compras, type CuotaDePrestamo, type Prestamo } from "../../worker/lecturas/cuotasCalculo";
+import {
+  baseGuardada,
+  GRACIA_MAX,
+  plan,
+  primeraCuota,
+  ventana,
+  type Compra,
+  type Compras,
+  type CuotaDePrestamo,
+  type DiasTarjeta,
+  type Prestamo,
+} from "../../worker/lecturas/cuotasCalculo";
+import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { CuotaDeVenta, Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
-import { getJson } from "./api";
+import { datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
 import { CifraPrincipal } from "./Cifra";
 import { money, moneyParts, named } from "./format";
+import { Campo, Campos, Interruptor, textoDeFallo, useOpciones } from "./formulario";
 import { Hoja } from "./Hoja";
 import { Monto } from "./Monto";
 import { escribirDireccion, nav, type Direccion } from "./navegacion";
@@ -35,6 +48,8 @@ interface Data {
   compras: Compras | null;
   prestamos: Prestamo[] | null;
   ventas: Ventas | null;
+  /** Las tarjetas de crédito, para crear y editar compras. `null`: no se pudieron leer. */
+  tarjetas?: TarjetaDeCuotas[] | null;
   avisos: string[];
   incompleto: boolean;
 }
@@ -196,12 +211,25 @@ interface Abrir {
   abrir: (id: string) => void;
 }
 
-function ListaCompras({ compras, prestamos, reintentar, abierta, abrir }: { compras: Compras | null; prestamos: Prestamo[] | null; reintentar: () => void } & Abrir) {
+function ListaCompras({ compras, prestamos, reintentar, abierta, abrir, onNueva, sinTarjetas }: { compras: Compras | null; prestamos: Prestamo[] | null; reintentar: () => void; onNueva: (() => void) | null; sinTarjetas: boolean } & Abrir) {
   const de = (id: string) => ({ abierta: abierta === id, onOpen: () => abrir(id) });
   return (
     <>
+      {onNueva || sinTarjetas ? (
+        <div className="cuo-nueva">
+          <button className="btn-p" type="button" onClick={onNueva ?? undefined} disabled={!onNueva} aria-describedby={sinTarjetas ? "cuo-sin-tarjetas" : undefined}>
+            <Plus aria-hidden={true} focusable={false} />
+            {te.nueva}
+          </button>
+          {sinTarjetas ? (
+            <p className="fade small" id="cuo-sin-tarjetas">
+              {te.sinTarjetas}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {!compras ? <NoCargo onRetry={reintentar} /> : null}
-      {compras && compras.grupos.length === 0 && compras.terminadas.length === 0 ? <Vacio titulo={tq.sinComprasTitulo} texto={tq.sinCompras} /> : null}
+      {compras && compras.grupos.length === 0 && compras.terminadas.length === 0 ? <Vacio titulo={tq.sinComprasTitulo} texto={te.sinComprasWeb} /> : null}
       {compras && compras.grupos.length > 0 ? (
         <Cifras rotulo={tq.esteMesPagas} lineas={compras.este_mes} debajo={<p className="fade small">{tq.cuantas(compras.cuantas)}</p>} />
       ) : null}
@@ -332,7 +360,24 @@ function FilaCalendario({ titulo, detalle, importe, divisa, estado, toca, icono 
 
 const ESTADO_COMPRA = { pagada: tq.cuotaPagada, este_mes: tq.esteMes, por_venir: tq.cuotaPorVenir } as const;
 
-function DetalleCompra({ c }: { c: Compra }) {
+/** Editar y quitar las cuotas de una compra, debajo de su detalle. Una parte del saldo inicial se cambia en el iPhone. */
+function AccionesCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra | null }) {
+  if (!acciones) return null;
+  if (!c.editable) return <p className="fade small">{te.parte}</p>;
+  return (
+    <div className="cuo-acc">
+      <button className="btn-s" type="button" onClick={() => acciones.editar(c)}>
+        <Pencil aria-hidden={true} focusable={false} />
+        {te.tituloEditar}
+      </button>
+      <button className="btn-s cuo-quitar" type="button" onClick={() => acciones.quitar(c)}>
+        {te.quitar}
+      </button>
+    </div>
+  );
+}
+
+function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra | null }) {
   return (
     <>
       <div className="det-top">
@@ -360,6 +405,7 @@ function DetalleCompra({ c }: { c: Compra }) {
         ))}
       </Calendario>
       {c.tea > 0 ? <p className="fade small">{tq.notaInteres}</p> : null}
+      <AccionesCompra c={c} acciones={acciones} />
     </>
   );
 }
@@ -500,7 +546,7 @@ function DetalleVenta({ v, personas }: { v: Venta; personas: Personas }) {
 const tituloDe = (e: Elegido | null) => (!e ? tq.chip : e.tipo === "compra" ? tq.compra : e.tipo === "prestamo" ? tq.prestamo : tq.venta);
 
 /** El detalle de lo que sea. Sin nada que enseñar (un enlace a algo que ya no está), lo dice. */
-function Ficha({ e, personas, acciones }: { e: Elegido | null; personas: Personas; acciones?: ReactNode }) {
+function Ficha({ e, personas, acciones, deCompra }: { e: Elegido | null; personas: Personas; acciones?: ReactNode; deCompra: AccionesDeCompra | null }) {
   return (
     <>
       <div className="det-h">
@@ -512,13 +558,269 @@ function Ficha({ e, personas, acciones }: { e: Elegido | null; personas: Persona
           {tNavegacion.registroNoEsta}
         </p>
       ) : e.tipo === "compra" ? (
-        <DetalleCompra c={e.de} />
+        <DetalleCompra c={e.de} acciones={deCompra} />
       ) : e.tipo === "prestamo" ? (
         <DetallePrestamo key={e.de.id} p={e.de} />
       ) : (
         <DetalleVenta v={e.de} personas={personas} />
       )}
     </>
+  );
+}
+
+// ─── Crear, editar y quitar las cuotas (paridad 6/9) ────────────────────────────────────────────────────────────
+
+interface AccionesDeCompra {
+  editar: (c: Compra) => void;
+  quitar: (c: Compra) => void;
+}
+
+type HojaAbierta = { tipo: "nueva" } | { tipo: "editar"; c: Compra } | { tipo: "quitar"; c: Compra };
+
+const SIN_DIAS: DiasTarjeta = { corte: null, pago: null };
+const diasDe = (t: TarjetaDeCuotas | undefined): DiasTarjeta => (t ? { corte: t.corte, pago: t.pago } : SIN_DIAS);
+/** La TEA guardada (fracción) como se escribe en el campo (%), sin ceros de más. */
+const teaComoTexto = (tea: number) => (tea > 0 ? String(Math.round(tea * 1e6) / 1e4) : "");
+const montoDe = (texto: string) => {
+  const limpio = texto.trim().replace(/\s/g, "").replace(",", ".");
+  return /^\d+(\.\d{0,2})?$/.test(limpio) ? Number(limpio) : 0;
+};
+const teaDe = (b: BorradorCuotas) => {
+  if (!b.conIntereses) return 0;
+  const pct = Number(b.tea.trim().replace(/\s|%/g, "").replace(",", "."));
+  return Number.isFinite(pct) && pct > 0 ? pct / 100 : 0;
+};
+
+/**
+ * La hoja de una compra en cuotas, como el formulario de la app (`CompraEnCuotasEditorView`): al crear, la compra
+ * (descripción, monto, tarjeta, fecha y categoría) y sus cuotas; al editar, solo las cuotas, la TEA y la primera cuota.
+ * La primera cuota se elige entre los pagos de la tarjeta que tocan con 0 a 3 meses de gracia, con su fecha; y abajo, lo
+ * que se paga cada mes y en total.
+ */
+function HojaFormCuotas({ modo, tarjetas, hoy, onCerrar, onGuardado }: {
+  modo: { tipo: "nueva" } | { tipo: "editar"; c: Compra };
+  tarjetas: TarjetaDeCuotas[];
+  hoy: string;
+  onCerrar: () => void;
+  onGuardado: (id: string, mensaje: string) => void;
+}) {
+  const uid = useId();
+  const c = modo.tipo === "editar" ? modo.c : null;
+  const visibles = tarjetas.filter((x) => !x.oculta);
+  const tarjetaDe = (id: string) => tarjetas.find((x) => x.id === id);
+  // Al editar, la base y la gracia de lo guardado: con la misma gracia la primera cuota no se mueve.
+  const guardada = c ? baseGuardada(c.primer_pago, c.fecha, hoy, diasDe(tarjetaDe(c.tarjeta_id))) : null;
+  const [b, setB] = useState<BorradorCuotas>(() => ({
+    nota: "",
+    monto: "",
+    tarjeta: visibles[0]?.id ?? "",
+    fecha: hoy,
+    subcategoria: "",
+    cuotas: c?.cuotas ?? 6,
+    conIntereses: (c?.tea ?? 0) > 0,
+    tea: teaComoTexto(c?.tea ?? 0),
+    gracia: guardada?.gracia ?? 0,
+  }));
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const inicial = useRef<HTMLInputElement | null>(null);
+  const opciones = useOpciones();
+  const poner = <K extends keyof BorradorCuotas>(k: K, v: BorradorCuotas[K]) => setB((x) => ({ ...x, [k]: v }));
+
+  const tarjeta = tarjetaDe(c ? c.tarjeta_id : b.tarjeta);
+  const dias = diasDe(tarjeta);
+  const divisa = c?.divisa ?? tarjeta?.divisa ?? "";
+  const maxGracia = Math.max(GRACIA_MAX, guardada?.gracia ?? 0);
+  const fechaDeGracia = (g: number) =>
+    c && guardada ? (g === guardada.gracia ? c.primer_pago : primeraCuota(c.fecha, dias, g, { hoy, base: guardada.base })) : primeraCuota(b.fecha || hoy, dias, g);
+  const monto = c ? c.monto : montoDe(b.monto);
+  const p = monto > 0 ? plan(monto, teaDe(b), b.cuotas) : null;
+  const grupos = (opciones && opciones !== "error" ? opciones.categorias : []).filter((x) => !x.es_ingreso && !x.oculta);
+
+  const enviar = async () => {
+    if (ocupado) return;
+    const datos = datosDeCuotas(b, !c, hoy);
+    if (typeof datos === "string") {
+      setError({ faltan: te.faltan, cuotas: te.errorCuotas, tea: te.errorTea, fecha: te.errorFecha }[datos]);
+      return;
+    }
+    setOcupado(true);
+    setError(null);
+    try {
+      const r = await guardarCuotas(c?.id ?? null, datos);
+      onGuardado(r.id, r.creada ? te.creada : te.guardada);
+    } catch (err) {
+      setError(textoDeFallo(err, { monto: te.faltan, tarjeta: te.faltan, subcategoria: te.faltan, cuotas: te.errorCuotas, tea: te.errorTea, fecha: te.errorFecha, gracia: te.errorCuotas }));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void enviar()} inicial={inicial}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{c ? te.tituloEditar : te.tituloNueva}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      <div className="fm-form">
+        {c ? (
+          <div className="det-top">
+            <b>{c.titulo ?? tq.compra}</b>
+            <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+            <span className="fade">{[named(c.tarjeta), dia(c.fecha)].join(" · ")}</span>
+          </div>
+        ) : (
+          <Campos titulo={te.compra}>
+            <Campo etiqueta={te.descripcion} htmlFor={`${uid}-d`}>
+              <input id={`${uid}-d`} ref={inicial} value={b.nota} maxLength={120} placeholder={te.descripcionEj} autoComplete="off" onChange={(e) => poner("nota", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={te.monto} htmlFor={`${uid}-m`}>
+              <input id={`${uid}-m`} inputMode="decimal" value={b.monto} placeholder="0.00" autoComplete="off" onChange={(e) => poner("monto", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={te.tarjeta} htmlFor={`${uid}-c`}>
+              <select id={`${uid}-c`} value={b.tarjeta} onChange={(e) => poner("tarjeta", e.target.value)}>
+                {visibles.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {named(x.nombre)}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta={te.fecha} htmlFor={`${uid}-f`}>
+              <input id={`${uid}-f`} type="date" value={b.fecha} max={hoy} onChange={(e) => poner("fecha", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={te.categoria} htmlFor={`${uid}-s`}>
+              <select id={`${uid}-s`} value={b.subcategoria} onChange={(e) => poner("subcategoria", e.target.value)}>
+                <option value="">{opciones === null ? t.cargando : te.elegir}</option>
+                {grupos.map((g) => (
+                  <optgroup key={g.id} label={named(g.nombre)}>
+                    {g.subcategorias
+                      .filter((x) => !x.oculta)
+                      .map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {named(x.nombre)}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </Campo>
+          </Campos>
+        )}
+        <Campos>
+          <Campo etiqueta={te.numCuotas} htmlFor={`${uid}-n`}>
+            <input
+              id={`${uid}-n`}
+              ref={c ? inicial : undefined}
+              type="number"
+              min={2}
+              max={60}
+              value={b.cuotas}
+              onChange={(e) => poner("cuotas", Math.max(2, Math.min(60, Math.round(Number(e.target.value) || 2))))}
+            />
+          </Campo>
+          <Interruptor etiqueta={te.conIntereses} valor={b.conIntereses} onChange={(v) => poner("conIntereses", v)} />
+          {b.conIntereses ? (
+            <Campo etiqueta={te.tea} htmlFor={`${uid}-tea`}>
+              <input id={`${uid}-tea`} inputMode="decimal" value={b.tea} placeholder="0" autoComplete="off" aria-describedby={`${uid}-tean`} onChange={(e) => poner("tea", e.target.value)} />
+            </Campo>
+          ) : null}
+          <Campo etiqueta={te.primeraCuota} htmlFor={`${uid}-g`}>
+            <select id={`${uid}-g`} value={b.gracia} onChange={(e) => poner("gracia", Number(e.target.value))}>
+              {Array.from({ length: maxGracia + 1 }, (_, g) => (
+                <option key={g} value={g}>
+                  {g > 0 ? `${dia(fechaDeGracia(g))} · ${te.gracia(g)}` : dia(fechaDeGracia(g))}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        </Campos>
+        {b.conIntereses ? (
+          <p className="fm-nota" id={`${uid}-tean`}>
+            {te.teaNota}
+          </p>
+        ) : null}
+        {p ? (
+          <Datos
+            filas={[
+              [tq.cuota, money(p.cuota, divisa), true],
+              p.interes > 0 ? [tq.interesTotal, money(p.interes, divisa), true] : null,
+              [tq.pagasEnTotal, money(p.total, divisa), true],
+            ]}
+          />
+        ) : null}
+        <p className="fm-nota">{te.cuentaEntera}</p>
+        {error ? (
+          <p className="fm-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="fm-acciones">
+          <button className="btn-s" type="button" onClick={onCerrar}>
+            {te.cancelar}
+          </button>
+          <button className="btn-p" type="submit" disabled={ocupado} aria-busy={ocupado}>
+            {ocupado ? te.guardando : te.guardar}
+          </button>
+        </div>
+      </div>
+    </Hoja>
+  );
+}
+
+/** «¿Quitar las cuotas?»: lo que deja de repartirse antes de confirmar (`CompraEnCuotasDetailView`). */
+function HojaQuitar({ c, onCerrar, onQuitada }: { c: Compra; onCerrar: () => void; onQuitada: (mensaje: string) => void }) {
+  const uid = useId();
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const pendientes = c.calendario.filter((f) => f.estado !== "pagada");
+  const falta = pendientes.reduce((s, f) => s + Math.round(f.cuota * 100), 0) / 100;
+  const quitar = async () => {
+    if (ocupado) return;
+    setOcupado(true);
+    setError(null);
+    try {
+      await quitarCuotas(c.id);
+      onQuitada(te.quitada);
+    } catch (err) {
+      setError(textoDeFallo(err, {}));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{te.quitarTitulo}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      <div className="fm-form">
+        <div className="det-top">
+          <b>{c.titulo ?? tq.compra}</b>
+          <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+          <span className="fade">{[named(c.tarjeta), tq.pagadasDe(c.cuotas - pendientes.length, c.cuotas)].join(" · ")}</span>
+        </div>
+        {pendientes.length > 0 ? <p className="cuo-impacto amt-s">{te.impacto(pendientes.length, money(falta, c.divisa))}</p> : null}
+        <p className="fm-nota">{te.quitarMensaje}</p>
+        {error ? (
+          <p className="fm-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="fm-acciones">
+          <button className="btn-s" type="button" onClick={onCerrar}>
+            {te.cancelar}
+          </button>
+          <button className="btn-p cuo-peligro" type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void quitar()}>
+            {ocupado ? te.quitando : te.quitarConfirmar}
+          </button>
+        </div>
+      </div>
+    </Hoja>
   );
 }
 
@@ -554,6 +856,8 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
   const [pedirPersonas] = useState(ultimoPedido);
   const ancho = useSyncExternalStore(seguirAncho, () => mq().matches);
   const reintentar = () => setIntento((n) => n + 1);
+  const [hoja, setHoja] = useState<HojaAbierta | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     setError(false);
@@ -595,22 +899,40 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
     abrir: (id) => nav().ir(url(lado, id), { reemplazar: dir.id !== null }),
   };
   const lineas = avisosAlPie(data.avisos, data.incompleto);
+  // Crear y editar desde la web: solo con las tarjetas leídas (sus días dan la primera cuota).
+  const tarjetas = data.tarjetas ?? null;
+  const conTarjetas = tarjetas !== null && tarjetas.some((x) => !x.oculta);
+  const deCompra: AccionesDeCompra | null = tarjetas
+    ? { editar: (c) => (setAviso(null), setHoja({ tipo: "editar", c })), quitar: (c) => (setAviso(null), setHoja({ tipo: "quitar", c })) }
+    : null;
 
   const lista = (
     <div className="cuo-lista">
       {lado === "compras" ? (
-        <ListaCompras compras={data.compras} prestamos={data.prestamos} reintentar={reintentar} {...props} />
+        <ListaCompras
+          compras={data.compras}
+          prestamos={data.prestamos}
+          reintentar={reintentar}
+          onNueva={conTarjetas ? () => (setAviso(null), setHoja({ tipo: "nueva" })) : null}
+          sinTarjetas={tarjetas !== null && !conTarjetas}
+          {...props}
+        />
       ) : (
         <ListaVentas ventas={data.ventas} hoy={data.hoy} personas={personas} reintentar={reintentar} {...props} />
       )}
       {lineas.length > 0 ? <p className="note-y">{lineas.join(" ")}</p> : null}
-      <p className="fade small">{tq.nota}</p>
+      <p className="fade small">{tarjetas ? te.notaWeb : tq.nota}</p>
     </div>
   );
 
   return (
     <>
       {error ? <Desactualizado onRetry={reintentar} /> : null}
+      {aviso ? (
+        <p className="note-y cuo-aviso" role="status">
+          {aviso}
+        </p>
+      ) : null}
       <div className="seg cuo-seg" role="group" aria-label={tq.lados}>
         {(["compras", "ventas"] as const).map((l) => (
           <button key={l} type="button" aria-pressed={lado === l} onClick={() => lado !== l && nav().ir(url(l), { reemplazar: true })}>
@@ -623,7 +945,7 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
           {lista}
           {/* Enfocable: no tiene nada dentro que lo sea, y con el teclado no se podría desplazar. */}
           <aside className="reg-det" aria-label={tituloDe(alLado)} tabIndex={0}>
-            <Ficha e={alLado} personas={personas} />
+            <Ficha e={alLado} personas={personas} deCompra={deCompra} />
           </aside>
         </div>
       ) : (
@@ -634,6 +956,7 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
           <Ficha
             e={pedido}
             personas={personas}
+            deCompra={deCompra}
             acciones={
               <button className="ib cerrar" type="button" onClick={() => nav().cerrar(url(lado))} aria-label={t.app.cerrar}>
                 <X aria-hidden={true} focusable={false} />
@@ -641,6 +964,33 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
             }
           />
         </Hoja>
+      ) : null}
+      {hoja && hoja.tipo !== "quitar" && tarjetas ? (
+        <HojaFormCuotas
+          modo={hoja}
+          tarjetas={tarjetas}
+          hoy={data.hoy}
+          onCerrar={() => setHoja(null)}
+          onGuardado={(id, mensaje) => {
+            setHoja(null);
+            setAviso(mensaje);
+            reintentar();
+            nav().ir(url("compras", id), { reemplazar: dir.id !== null });
+          }}
+        />
+      ) : null}
+      {hoja?.tipo === "quitar" ? (
+        <HojaQuitar
+          c={hoja.c}
+          onCerrar={() => setHoja(null)}
+          onQuitada={(mensaje) => {
+            setHoja(null);
+            setAviso(mensaje);
+            reintentar();
+            // Ya no es una compra en cuotas: deja de estar en la lista.
+            nav().ir(url("compras"), { reemplazar: true });
+          }}
+        />
       ) : null}
     </>
   );

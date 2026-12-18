@@ -40,11 +40,24 @@ export interface Cuotas {
   compras: Compras | null;
   prestamos: Prestamo[] | null;
   ventas: Ventas | null;
+  /** Las tarjetas de crédito, para crear y editar compras en cuotas desde la web. `null`: no se pudieron leer. */
+  tarjetas: TarjetaDeCuotas[] | null;
   avisos: string[];
   incompleto: boolean;
 }
 
 type Numero = number | string | null;
+
+/** Una tarjeta de crédito que se puede elegir: sus días de corte y de pago dan la primera cuota. */
+export interface TarjetaDeCuotas {
+  id: string;
+  nombre: string;
+  divisa: string;
+  corte: number | null;
+  pago: number | null;
+  /** Archivada o de sistema: no se ofrece para una compra nueva, pero sirve para editar las que ya tiene. */
+  oculta: boolean;
+}
 
 interface CompraRow {
   sync_id: string;
@@ -58,6 +71,7 @@ interface CompraRow {
   installment_count: number | null;
   installment_annual_rate: Numero;
   installment_first_due_date: string | null;
+  balance_adjustment_type: string | null;
 }
 
 interface PrestamoRow extends ScheduleRow {
@@ -131,7 +145,7 @@ async function leerCompras(c: Contexto): Promise<Parte<Compras>> {
   const { reader, lookup, tz, hoy } = c;
   const [{ rows, truncated }, abierto] = await Promise.all([
     reader.all<CompraRow>("tx_items", [
-      ["select", "sync_id,date,local_day,amount,note,category_ref,subcategory_ref,account_ref,installment_count,installment_annual_rate,installment_first_due_date"],
+      ["select", "sync_id,date,local_day,amount,note,category_ref,subcategory_ref,account_ref,installment_count,installment_annual_rate,installment_first_due_date,balance_adjustment_type"],
       NOT_DELETED,
       ["installment_count", "not.is.null"],
       POR_ID,
@@ -152,6 +166,7 @@ async function leerCompras(c: Contexto): Promise<Parte<Compras>> {
       orden: r.date ?? "",
       terminos: t,
       pagoAbierto: abierto(cuenta.sync_id),
+      parte: r.balance_adjustment_type !== null && r.balance_adjustment_type !== undefined,
     }];
   });
   return { valor: resumenDeCompras(compras, hoy), cortado: truncated };
@@ -278,6 +293,39 @@ async function leerVentas({ reader, lookup, tz, hoy }: Contexto): Promise<Parte<
   return { valor: resumenDeVentas(ventas, hoy), cortado: truncated || cobros.truncated };
 }
 
+// ─── Las tarjetas ──────────────────────────────────────────────────────────────────────────────────────────────
+
+interface TarjetaRow {
+  sync_id: string;
+  name: string | null;
+  currency_code: string | null;
+  type: string | null;
+  is_archived: boolean | null;
+  is_system_account: boolean | null;
+  credit_card_statement_day: number | null;
+  credit_card_payment_day: number | null;
+}
+
+/** Las tarjetas de crédito (`CompraEnCuotasService.tarjetas`), por nombre. Usan sus propios días, como el formulario de la app. */
+async function leerTarjetas({ reader }: Contexto): Promise<TarjetaDeCuotas[]> {
+  const { rows } = await reader.all<TarjetaRow>("accounts", [
+    ["select", "sync_id,name,currency_code,type,is_archived,is_system_account,credit_card_statement_day,credit_card_payment_day"],
+    NOT_DELETED,
+    ["type", `eq.${TARJETA}`],
+    POR_ID,
+  ]);
+  return rows
+    .map((r) => ({
+      id: r.sync_id.toLowerCase(),
+      nombre: r.name?.trim() ?? "",
+      divisa: (r.currency_code ?? "").toUpperCase(),
+      corte: r.credit_card_statement_day ?? null,
+      pago: r.credit_card_payment_day ?? null,
+      oculta: r.is_archived === true || r.is_system_account === true,
+    }))
+    .sort((a, b) => a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) || a.id.localeCompare(b.id));
+}
+
 // ─── Todo junto ────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function cuotas(ctx: ToolContext): Promise<Cuotas> {
@@ -285,7 +333,13 @@ export async function cuotas(ctx: ToolContext): Promise<Cuotas> {
   prefsP.catch(() => undefined);
   const [zona, prefs, lookup] = await Promise.all([zoneOf(ctx, {}, prefsP), prefsP, loadLookup(ctx)]);
   const c: Contexto = { reader: ctx.reader, lookup, hoy: dayInZone(ctx.now, zona.tz), tz: zona.tz, primerDia: firstWeekday(prefs, {}) };
+  const tarjetasP = leerTarjetas(c);
+  tarjetasP.catch(() => undefined);
   const partes = await Promise.allSettled([leerCompras(c), leerPrestamos(c), leerVentas(c)] as const);
+  const tarjetas = await tarjetasP.catch((e: unknown) => {
+    console.error(JSON.stringify({ evento: "web_cuotas_tarjetas", error: String(e).slice(0, 120) }));
+    return null;
+  });
   const [compras, prestamos, ventas] = partes;
   if (compras.status === "rejected" && prestamos.status === "rejected" && ventas.status === "rejected") throw compras.reason;
   for (const p of partes) if (p.status === "rejected") console.error(JSON.stringify({ evento: "web_cuotas_parte", error: String(p.reason).slice(0, 120) }));
@@ -294,6 +348,7 @@ export async function cuotas(ctx: ToolContext): Promise<Cuotas> {
     compras: compras.status === "fulfilled" ? compras.value.valor : null,
     prestamos: prestamos.status === "fulfilled" ? prestamos.value.valor : null,
     ventas: ventas.status === "fulfilled" ? ventas.value.valor : null,
+    tarjetas,
     avisos: zoneNotice(zona),
     incompleto: partes.some((p) => p.status === "fulfilled" && p.value.cortado),
   };

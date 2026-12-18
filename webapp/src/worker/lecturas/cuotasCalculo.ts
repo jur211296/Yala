@@ -181,6 +181,8 @@ export interface CompraLeida {
   terminos: Terminos;
   /** `null`: la tarjeta no tiene día de corte y cuenta el mes de hoy. */
   pagoAbierto: Day | null;
+  /** Una parte del saldo inicial de la tarjeta en cuotas: se edita y se devuelve desde el iPhone. */
+  parte?: boolean;
 }
 
 export interface Compra {
@@ -200,6 +202,10 @@ export interface Compra {
   /** El día de la última cuota. */
   termina: Day;
   calendario: { numero: number; fecha: Day; cuota: number; estado: "pagada" | "este_mes" | "por_venir" }[];
+  /** Para editarla desde la web: su tarjeta, el pago de la primera cuota y si se puede (una parte del saldo inicial, no). */
+  tarjeta_id: string;
+  primer_pago: Day;
+  editable: boolean;
 }
 
 export interface Compras {
@@ -233,6 +239,9 @@ function compra(c: CompraLeida, hoy: Day): Compra {
       const fecha = fechaDeCuota(f.numero, t.primerPago);
       return { numero: f.numero, fecha, cuota: f.cuota, estado: f.numero === deEsteMes ? "este_mes" : fecha < hoy ? "pagada" : "por_venir" };
     }),
+    tarjeta_id: c.tarjetaId,
+    primer_pago: t.primerPago,
+    editable: !c.parte,
   };
 }
 
@@ -365,4 +374,90 @@ export interface Prestamo extends AvancePrestamo {
   /** Cuándo se terminó, si se terminó. */
   terminado: Day | null;
   calendario: CuotaDePrestamo[];
+}
+
+// ─── Crear y editar una compra en cuotas (`CompraEnCuotasLogic`, paridad 6/9) ──────────────────────────────────
+
+/** Las cuotas que se eligen al crear o editar una compra: el selector de la app va de 2 a 60. */
+export const CUOTAS_MIN_ALTA = 2;
+export const CUOTAS_MAX_ALTA = 60;
+/** Meses de gracia que se ofrecen en una compra nueva (0…3); al editar, también los que traiga lo guardado. */
+export const GRACIA_MAX = 3;
+
+/** Los días de corte y de pago de la tarjeta; `null` si no los tiene. */
+export interface DiasTarjeta {
+  corte: number | null;
+  pago: number | null;
+}
+
+const diaValido = (d: number | null): number | null => (d !== null && Number.isInteger(d) && d >= 1 && d <= 28 ? d : null);
+const conDia = (mes: Day, d: number): Day => `${mes.slice(0, 7)}-${String(d).padStart(2, "0")}`;
+
+/** `n` meses después (o antes) del mismo día, recortado en un mes corto: `Calendar.date(byAdding: .month)`. */
+export function sumarMeses(dia: Day, n: number): Day {
+  return fechaDeCuota(n + 1, dia);
+}
+
+/** El corte del mes `mes` y el pago de lo que factura (`CreditCardStatementLogic.cycle(statementMonth:)`). */
+function cicloDelMes(mes: Day, corte: number, pago: number): { corte: Day; pago: Day } {
+  return { corte: conDia(mes, corte), pago: conDia(pago > corte ? mes : addMonths(mes, 1), pago) };
+}
+
+/** El corte en que entra una compra: el que cierra después de ella; la del mismo día de corte entra en ese corte. */
+function cicloDeLaCompra(compra: Day, corte: number, pago: number): { corte: Day; pago: Day } {
+  const mes = Number(compra.slice(8)) >= corte ? monthStart(compra) : addMonths(compra, -1);
+  const vigente = cicloDelMes(mes, corte, pago);
+  return compra <= vigente.corte ? vigente : cicloDelMes(addMonths(mes, 1), corte, pago);
+}
+
+/**
+ * La primera cuota de una compra hecha en `compra` (`primerPagoPorDefecto`): el pago del corte en que entra. Sin día de
+ * corte, el primer día de pago a partir del día siguiente a la compra; sin días, el mismo día del mes siguiente.
+ */
+export function primerPagoPorDefecto(compra: Day, dias: DiasTarjeta): Day {
+  const corte = diaValido(dias.corte);
+  const pago = diaValido(dias.pago);
+  if (corte !== null && pago !== null) return cicloDeLaCompra(compra, corte, pago).pago;
+  if (pago !== null) return conDia(pago > Number(compra.slice(8)) ? compra : addMonths(compra, 1), pago);
+  return sumarMeses(compra, 1);
+}
+
+/** La primera cuota de un gasto ya guardado que se pasa a cuotas HOY: si su corte ya cerró, desde el siguiente. */
+export function primerPagoDesdeHoy(compra: Day, hoy: Day, dias: DiasTarjeta): Day {
+  const desdeCompra = primerPagoPorDefecto(compra, dias);
+  const desdeHoy = primerPagoPorDefecto(hoy, dias);
+  return desdeHoy > desdeCompra ? desdeHoy : desdeCompra;
+}
+
+/**
+ * Desde dónde cuentan los meses de gracia de unas cuotas ya guardadas: «Ya iba en cuotas en el banco» (desde la compra)
+ * o «La paso ahora» (desde el corte que aún no cerró).
+ */
+export type BaseDeLaPrimeraCuota = "ya_iba" | "la_paso_ahora";
+
+/**
+ * La primera cuota con `gracia` meses de gracia. Una compra nueva (`guardada` sin dar) cuenta desde la compra; una ya
+ * guardada, sobre su base (`CompraEnCuotasService.primeraCuota`).
+ */
+export function primeraCuota(compra: Day, dias: DiasTarjeta, gracia: number, guardada?: { hoy: Day; base: BaseDeLaPrimeraCuota }): Day {
+  const base = !guardada || guardada.base === "ya_iba" ? primerPagoPorDefecto(compra, dias) : primerPagoDesdeHoy(compra, guardada.hoy, dias);
+  return sumarMeses(base, Math.max(0, Math.trunc(gracia)));
+}
+
+/**
+ * La base y los meses de gracia de unas cuotas YA GUARDADAS (`CompraEnCuotasLogic.baseGuardada`): así editar sin tocar
+ * la primera cuota no la mueve.
+ */
+export function baseGuardada(primerPago: Day, compra: Day, hoy: Day, dias: DiasTarjeta): { base: BaseDeLaPrimeraCuota; gracia: number } {
+  const desdeHoy = primerPagoDesdeHoy(compra, hoy, dias);
+  const desdeCompra = primerPagoPorDefecto(compra, dias);
+  const mesesDesdeHoy = meses(desdeHoy, primerPago);
+  if (mesesDesdeHoy < 0) return { base: "ya_iba", gracia: Math.max(0, meses(desdeCompra, primerPago)) };
+  const exacta = (base: Day): number | null => {
+    const g = meses(base, primerPago);
+    return g >= 0 && sumarMeses(base, g) === primerPago ? g : null;
+  };
+  const deCompra = exacta(desdeCompra);
+  if (exacta(desdeHoy) === null && deCompra !== null) return { base: "ya_iba", gracia: deCompra };
+  return { base: "la_paso_ahora", gracia: Math.max(0, mesesDesdeHoy) };
 }
