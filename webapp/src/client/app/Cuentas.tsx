@@ -6,14 +6,17 @@
  * que aporta cada una, y cuáles no y por qué.
  *
  * Los datos los pide `Shell.tsx`, que los comparte con el Panel. El detalle está en `CuentaDetalle.tsx`.
+ *
+ * Escritura directa, parte 4: «Nueva cuenta», arriba de la lista, abre la hoja de la cuenta (`HojaFormCuenta`); al crearla
+ * se vuelve a pedir la lista y se abre su detalle. Editar y archivar viven en el detalle.
  */
-import { useSyncExternalStore } from "react";
-import { X } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Plus, X } from "lucide-react";
 import { texts } from "../i18n";
 import { tCuentas as tc } from "../i18n/areas/cuentas";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import type { Cuentas as Data, CuentaVista, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
-import { alNavegar, CuentaDetalle, debeTodo, HojaCuenta, IconoCuenta, Marca, subtituloDe, urlCuenta } from "./CuentaDetalle";
+import { alNavegar, CuentaDetalle, debeTodo, HojaCuenta, HojaFormCuenta, IconoCuenta, Marca, subtituloDe, urlCuenta } from "./CuentaDetalle";
 import { money, named } from "./format";
 import { Hoja } from "./Hoja";
 import { Monto } from "./Monto";
@@ -60,6 +63,7 @@ const seguirAncho = (f: () => void) => {
 
 export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direccion; data: Data | null; error: boolean; reintentar: () => void; refresco: number }) {
   const ancho = useSyncExternalStore(seguirAncho, () => mq().matches);
+  const [creando, setCreando] = useState(false);
   const { id } = dir;
   if (!data && id === null) {
     if (error) return <NoCargo onRetry={reintentar} />;
@@ -87,8 +91,23 @@ export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direc
         </div>
       </section>
     ) : null;
+  const nueva = (
+    <div className="cta-nueva">
+      <button className="btn-p" type="button" onClick={() => setCreando(true)} disabled={!data}>
+        <Plus aria-hidden={true} focusable={false} />
+        {tc.form.nueva}
+      </button>
+    </div>
+  );
+  const creada = (nuevaId: string) => {
+    setCreando(false);
+    reintentar();
+    const url = urlCuenta(nuevaId);
+    nav().ir(url, { reemplazar: id !== null });
+  };
   const lista = (
     <div className="cta-lista">
+      {nueva}
       {!data && error ? <NoCargo onRetry={reintentar} /> : null}
       {data && todas.length === 0 ? <p className="empty">{t.app.sinCuentas}</p> : null}
       {grupo(null, todas.filter((c) => !c.archivada))}
@@ -104,13 +123,14 @@ export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direc
         <div className="cta-split">
           {lista}
           <aside className="reg-det" aria-label={tc.cuentas}>
-            <CuentaDetalle key={abierta} dir={dir} id={abierta} refresco={refresco} />
+            <CuentaDetalle key={abierta} dir={dir} id={abierta} refresco={refresco} alCambiar={reintentar} />
           </aside>
         </div>
       ) : (
         lista
       )}
-      {!ancho && id !== null ? <HojaCuenta dir={{ ...dir, id }} refresco={refresco} /> : null}
+      {!ancho && id !== null ? <HojaCuenta dir={{ ...dir, id }} refresco={refresco} alCambiar={reintentar} /> : null}
+      {creando ? <HojaFormCuenta id={null} divisa={data?.divisa ?? "PEN"} onCerrar={() => setCreando(false)} onGuardado={(nuevaId) => creada(nuevaId)} /> : null}
     </>
   );
 }

@@ -1,10 +1,11 @@
 /**
  * Ajustes (antes «Configurar») en la beta: la cuenta, las sesiones web (cerrar las demás), ocultar montos al abrir, el
  * tema (Como el sistema, Claro, Oscuro o Liquid Glass; lote 1 de «Yala web como la app»), el idioma (los 16 de la app,
- * lote 2b) y salir. Lo demás (categorías, cuentas, divisas, avisos, Pro) se cambia en el iPhone.
+ * lote 2b) y salir. Divisas, avisos y Pro se cambian en el iPhone; las cuentas, en Cuentas.
  *
  * Lote 17 de la auditoría del 16-dic-2026 (`ajustes/Listas.tsx`): «Organización» arriba, como en la app (Yala Pro,
- * Categorías y Etiquetas en lectura, Exportar datos), y «¿Necesitas ayuda?» y «Legal» antes de salir.
+ * Categorías y Etiquetas, Exportar datos), y «¿Necesitas ayuda?» y «Legal» antes de salir. Desde la escritura directa
+ * (parte 4) las categorías, subcategorías y etiquetas se crean, editan, ocultan y ordenan en su hoja, directo en la nube.
  *
  * Lote 5 de «Yala web como la app» (decisión D8): se llama «Ajustes», como en la app, y su dirección sigue siendo
  * `/configurar`. Arriba el avatar grande con el nombre y el correo; debajo, grupos de filas con el cuadrito de color e

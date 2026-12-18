@@ -14,6 +14,8 @@ import { hexColor, sfSymbol, TOOL_CORES, type ToolContext } from "../../../../sh
 export interface SubcategoriaDeCatalogo {
   id: string;
   nombre: string;
+  /** `nature_raw_value` (`SubcategoryNeed`): la necesidad que la hoja de edición enseña. */
+  naturaleza?: string | null;
   oculta: boolean;
   icono?: string | null;
   color?: string | null;

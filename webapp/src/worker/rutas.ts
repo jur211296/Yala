@@ -15,6 +15,7 @@ import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
 import { archivados } from "./lecturas/bandeja";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
+import { cuentaEditable } from "./escrituraCatalogos";
 import { catalogos } from "./lecturas/catalogos";
 import { comparativa } from "./lecturas/comparativa";
 import { cuotas } from "./lecturas/cuotas";
@@ -87,6 +88,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/metas", completa((l) => metas(l.lector))],
   ["/api/cuentas", completa((l) => cuentas(l.lector))],
   ["/api/cuentas/detalle", completa((l) => detalleDeCuenta(l.lector, l.q))],
+  ["/api/cuentas/editable", completa((l) => cuentaEditable(l.lector, l.q))],
   ["/api/preferencias", completa((l) => preferencias(l.lector))],
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
   ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],

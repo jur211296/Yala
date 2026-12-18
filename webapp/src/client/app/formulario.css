@@ -1,0 +1,194 @@
+/* Formularios de cuentas, categorías, subcategorías y etiquetas (escritura directa, parte 4). El mismo aire que el
+   formulario de la Bandeja (`bandeja.css`, `.bd-campos`): filas de 46 px en una tarjeta con su borde y su sombra. */
+.fm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fm-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fm-vista {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  color: #fff;
+}
+.fm-vista svg {
+  width: 55%;
+  height: 55%;
+}
+.fm-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fm-h {
+  margin: 0 0 0 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.fm-campos {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.fm-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 6px 14px;
+}
+.fm-campo + .fm-campo {
+  border-top: 1px solid var(--line);
+}
+.fm-campo > label:first-child,
+.fm-campo > span:first-child {
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+.fm-campo input:not([type="checkbox"]),
+.fm-campo select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px inherit;
+  text-align: right;
+}
+.fm-campo select {
+  text-align-last: right;
+  cursor: pointer;
+}
+.fm-campo input:focus-visible,
+.fm-campo select:focus-visible,
+.fm-colores button:focus-visible,
+.fm-iconos button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.fm-campo input[aria-invalid="true"] {
+  color: var(--bad);
+}
+.fm-col {
+  flex-direction: column;
+  align-items: stretch;
+  padding-block: 10px;
+}
+.fm-sw label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink) !important;
+  flex-shrink: 1 !important;
+}
+.fm-sw small {
+  color: var(--ink2);
+  font-size: 12px;
+}
+.fm-sw input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--line);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.fm-sw input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s;
+}
+.fm-sw input[type="checkbox"]:checked {
+  background: #34c759;
+}
+.fm-sw input[type="checkbox"]:checked::after {
+  transform: translateX(18px);
+}
+.fm-sw input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.fm-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fm-colores button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+}
+.fm-colores button[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink2);
+}
+.fm-colores svg {
+  width: 16px;
+  height: 16px;
+}
+.fm-iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 6px;
+}
+.fm-iconos button {
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.fm-iconos svg {
+  width: 18px;
+  height: 18px;
+}
+.fm-nota {
+  margin: 0 14px;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.fm-error {
+  margin: 0 14px;
+  font-size: 13px;
+  color: var(--bad);
+}
+.fm-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.fm-acciones .fm-izq {
+  margin-right: auto;
+}

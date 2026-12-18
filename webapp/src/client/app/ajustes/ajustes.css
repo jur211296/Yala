@@ -105,3 +105,53 @@
   color: var(--ink2);
   font-size: 13px;
 }
+
+/* Escritura directa, parte 4: «Nueva…» y «Ordenar» arriba, y el lápiz o las flechas de cada fila. */
+.cat-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.cat-barra button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cat-barra svg,
+.fm-acciones svg {
+  width: 16px;
+  height: 16px;
+}
+.fm-acciones .fm-izq .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cat-par {
+  display: flex;
+  align-items: center;
+}
+.cat-par > .cat-fila {
+  flex: 1;
+  min-width: 0;
+}
+.cat-lado {
+  display: flex;
+  gap: 2px;
+  padding-right: 10px;
+}
+.cat-ed {
+  width: 34px;
+  height: 34px;
+}
+.cat-ed svg {
+  width: 16px;
+  height: 16px;
+}
+.cat-ed:disabled {
+  opacity: 0.3;
+}
+.cat-aviso {
+  margin: 0;
+}

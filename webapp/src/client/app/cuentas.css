@@ -431,3 +431,30 @@ a.cuenta:focus-visible,
 .cta-total span {
   font-weight: 700;
 }
+
+/* Escritura directa, parte 4: «Nueva cuenta» arriba de la lista y «Editar» / «Archivar» en el detalle. */
+.cta-nueva {
+  display: flex;
+  justify-content: flex-end;
+}
+.cta-nueva .btn-p,
+.cta-acciones .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cta-nueva svg,
+.cta-acciones svg {
+  width: 16px;
+  height: 16px;
+}
+.cta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cta-aviso {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
