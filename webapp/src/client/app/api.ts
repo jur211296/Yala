@@ -86,6 +86,147 @@ export function borrarMovimiento(id: string): Promise<{ id: string; borrados: nu
   return postJson("/api/movimientos/borrar", { id });
 }
 
+// ─── Favoritos (paridad 3/9, web7_01) ─────────────────────────────────────────────────────────────────────────
+
+/** Un favorito: la plantilla de un gasto, ingreso o transferencia de siempre (`FavoritePayment` de la app). */
+export interface Favorito {
+  id: string;
+  nombre: string;
+  tipo: "gasto" | "ingreso" | "transferencia";
+  /** `null`: sin monto (se escribe al usarlo). */
+  importe: number | null;
+  nota: string | null;
+  cuenta: string | null;
+  /** Solo en transferencias: la cuenta de destino. */
+  destino: string | null;
+  subcategoria: string | null;
+  etiquetas: string[];
+  /** La naturaleza elegida a mano (`esencial`, `prioritaria`, `opcional`, `sin_clasificacion`); `null`: la de la categoría. */
+  naturaleza: string | null;
+  divisa: string | null;
+  orden: number;
+}
+
+/** Lo que se cambia de un favorito. Sin `id`, uno nuevo (nombre y tipo obligatorios). `null` quita el valor. */
+export interface DatosFavorito {
+  id?: string;
+  nombre?: string;
+  tipo?: Favorito["tipo"];
+  importe?: number | null;
+  nota?: string | null;
+  cuenta?: string | null;
+  destino?: string | null;
+  subcategoria?: string | null;
+  etiquetas?: string[];
+  naturaleza?: string | null;
+  divisa?: string | null;
+  orden?: number;
+}
+
+/** Los favoritos, en el orden de la app. */
+export function listarFavoritos(): Promise<{ favoritos: Favorito[] }> {
+  return postJson("/api/favoritos/listar", {});
+}
+
+export function guardarFavorito(datos: DatosFavorito): Promise<{ id: string; creado?: boolean; sin_cambios?: boolean }> {
+  return postJson("/api/favoritos/guardar", datos);
+}
+
+export function borrarFavorito(id: string): Promise<{ id: string; borrado: boolean }> {
+  return postJson("/api/favoritos/borrar", { id });
+}
+
+/**
+ * Lo que cambia entre dos órdenes: `{id, orden}` de cada favorito que queda en otra posición. Los de la app pueden traer
+ * órdenes repetidos o con huecos: aquí se renumeran 0, 1, 2… y solo viajan los que cambian.
+ */
+export function cambiosDeOrden(antes: readonly Favorito[], despues: readonly Favorito[]): { id: string; orden: number }[] {
+  const previo = new Map(antes.map((f) => [f.id, f.orden]));
+  return despues.flatMap((f, i) => (previo.get(f.id) === i ? [] : [{ id: f.id, orden: i }]));
+}
+
+/** Mueve el favorito `id` una posición arriba (-1) o abajo (+1). Fuera de los bordes, la misma lista. */
+export function moverFavorito(lista: readonly Favorito[], id: string, paso: -1 | 1): Favorito[] {
+  const i = lista.findIndex((f) => f.id === id);
+  const j = i + paso;
+  if (i < 0 || j < 0 || j >= lista.length) return [...lista];
+  const out = [...lista];
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}
+
+/** Los favoritos que ofrece la fila de Nuevo registro: solo los del tipo elegido (decisión 69 de la revisión 2.3). */
+export function favoritosDelTipo(lista: readonly Favorito[], tipo: Favorito["tipo"]): Favorito[] {
+  return lista.filter((f) => f.tipo === tipo);
+}
+
+/**
+ * Un favorito se registra en un toque si trae monto y una cuenta viva (no archivada); una transferencia, además, un
+ * destino vivo y distinto. Si no, solo rellena el formulario.
+ */
+export function listoParaRegistrar(f: Favorito, cuentas: readonly { id: string; archivada: boolean }[]): boolean {
+  const viva = (id: string | null) => !!id && cuentas.some((c) => c.id === id && !c.archivada);
+  if (f.importe === null || f.importe <= 0 || !viva(f.cuenta)) return false;
+  if (f.tipo === "transferencia") return viva(f.destino) && f.destino !== f.cuenta;
+  return true;
+}
+
+/**
+ * El registro de hoy que crea «Registrar ahora». La nota es la del favorito o, sin ella, su nombre: un registro hecho en
+ * un toque se reconoce en la lista. La divisa, la del favorito o la de la cuenta. Las etiquetas del favorito viajan.
+ * `null` si no está listo (`listoParaRegistrar`).
+ */
+export function registroDeFavorito(
+  f: Favorito,
+  cuentas: readonly { id: string; nombre: string; archivada: boolean; divisa: string | null }[],
+  hoy: string,
+  textos: { transferenciaA: (x: string) => string; transferenciaDe: (x: string) => string },
+): DatosRegistro | null {
+  if (!listoParaRegistrar(f, cuentas)) return null;
+  const cuenta = cuentas.find((c) => c.id === f.cuenta)!;
+  const nota = (f.nota ?? "").trim() || f.nombre.trim();
+  if (f.tipo === "transferencia") {
+    const destino = cuentas.find((c) => c.id === f.destino)!;
+    return {
+      tipo: "transferencia",
+      importe: f.importe!,
+      cuenta: cuenta.id,
+      cuenta_destino: destino.id,
+      importe_destino: null,
+      nota,
+      nota_salida: textos.transferenciaA(destino.nombre),
+      nota_entrada: textos.transferenciaDe(cuenta.nombre),
+      fecha: hoy,
+    };
+  }
+  return {
+    tipo: f.tipo,
+    importe: f.importe!,
+    divisa: f.divisa ?? cuenta.divisa,
+    cuenta: cuenta.id,
+    subcategoria: f.subcategoria,
+    nota,
+    fecha: hoy,
+    ...(f.etiquetas.length > 0 ? { etiquetas: f.etiquetas } : {}),
+  };
+}
+
+/**
+ * Lo que cambió entre el favorito guardado y el formulario: solo eso viaja, para no pisar con el mismo valor lo que el
+ * iPhone haya cambiado a la vez en otra columna. Sin `antes`, todo (uno nuevo).
+ */
+export function cambiosDeFavorito(antes: Favorito | null, ahora: Omit<DatosFavorito, "id">): DatosFavorito {
+  if (!antes) return { ...ahora };
+  const out: DatosFavorito = { id: antes.id };
+  for (const k of Object.keys(ahora) as (keyof typeof ahora)[]) {
+    const a = antes[k as keyof Favorito];
+    const b = ahora[k];
+    const igual = Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => x === b[i]) : (a ?? null) === (b ?? null);
+    if (!igual) (out as Record<string, unknown>)[k] = b;
+  }
+  return out;
+}
+
 // ─── La Bandeja directo en la nube (escritura directa, parte 3) ───────────────────────────────────────────────
 
 /** Lo que la Bandeja manda para aprobar un borrador: lo que el registro tendrá. Sin `nota`, la del borrador. */
