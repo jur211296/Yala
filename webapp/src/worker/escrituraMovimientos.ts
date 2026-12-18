@@ -444,7 +444,13 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
       const fecha = empaquetar("tx_items", { date: instante, local_day: d.fecha });
       if (!fecha.ok) return entrada(fecha.campo);
       const r2 = await p.rpc("web_upsert_tx_item", { p_sync_id: otra.sync_id, p_fields: fecha.campos, p_row_hlc: p.reloj.siguiente() });
-      if (!r2.ok) return r2;
+      if (!r2.ok) {
+        // La otra pata no se movió: esta vuelve a su día, para que la pareja no quede partida. No es atómico (lo
+        // será con una función SQL que mueva las dos), pero así hacen falta dos fallos seguidos para partirla.
+        const vuelta = empaquetar("tx_items", { date: tx.date, local_day: diaAntes });
+        if (vuelta.ok) await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: vuelta.campos, p_row_hlc: p.reloj.siguiente() });
+        return r2;
+      }
     }
     return { ok: true, status: 200, body: { id } };
   }

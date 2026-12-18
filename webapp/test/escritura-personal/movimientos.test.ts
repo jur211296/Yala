@@ -377,6 +377,16 @@ describe("editar un registro", () => {
     expect(llamadas).toHaveLength(2);
   });
 
+  it("si la otra pata no se mueve, esta vuelve a su día: la pareja no queda partida", async () => {
+    const { browser, llamadas } = await montar({
+      responder: (l) => (l.args.p_sync_id === TX_OTRA_PEN ? Response.json({ code: "P0001", message: "yala_conflict" }, { status: 400 }) : undefined),
+    });
+    const res = await post(browser, "/api/movimientos/editar", { id: TX_PATA_PEN, tipo: "transferencia", importe: 50, cuenta: SOLES, fecha: "2027-01-13" });
+    expect(res.status).toBe(409);
+    expect(llamadas.map((l) => l.args.p_sync_id)).toEqual([TX_PATA_PEN, TX_OTRA_PEN, TX_PATA_PEN]);
+    expect(plano(llamadas[2]!.args.p_fields)).toEqual({ date: "2027-01-14T17:00:00.000Z", local_day: "2027-01-14" });
+  });
+
   it("una transferencia entre divisas cambia de nota pero no de día: su conversión es del día en que se hizo", async () => {
     const { browser, llamadas } = await montar();
     const nota = await post(browser, "/api/movimientos/editar", { id: TX_PATA, tipo: "transferencia", importe: 100, cuenta: SOLES, nota: "Ahorro", fecha: "2027-01-14" });
