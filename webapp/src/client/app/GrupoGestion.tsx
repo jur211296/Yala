@@ -16,6 +16,7 @@ import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
 import { money, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { AmountField, instantFor, Sheet, useOnceId, who } from "./Grupos";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import "./grupos-detalle.css";
@@ -176,20 +177,27 @@ export function NuevoGrupoHoja({ miNombre, onClose, onDone }: { miNombre: string
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const primero = useRef<HTMLInputElement>(null);
+  const viva = useHojaViva();
 
   const send = async () => {
     if (!nombre.trim()) return setError(tx.errores.nombre!);
     if (!yo.trim()) return setError(tx.errores.miNombre!);
     setSending(true);
     setError(null);
-    try {
-      const r = await postJson<{ grupo: string }>("/api/grupos/nuevo", { id, nombre: nombre.trim(), miNombre: yo.trim(), divisa, icono, color });
-      onDone(r.grupo || id, tx.grupoCreado);
-    } catch (err) {
-      setError(textoDeError(err));
-    } finally {
-      setSending(false);
-    }
+    const cuerpo = { id, nombre: nombre.trim(), miNombre: yo.trim(), divisa, icono, color };
+    await enviarDesdeHoja({
+      viva,
+      titulo: tx.nuevoGrupo,
+      detalle: cuerpo.nombre,
+      enviar: async () => {
+        const r = await postJson<{ grupo: string }>("/api/grupos/nuevo", cuerpo);
+        onDone(r.grupo || id, tx.grupoCreado);
+      },
+      alFallar: (err) => setError(textoDeError(err)),
+      textoDe: textoDeError,
+      hecho: tx.grupoCreado,
+    });
+    setSending(false);
   };
 
   return (
@@ -249,16 +257,12 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
   const cambiaMiNombre = !data.archivado && miNombre.trim() !== (yo?.nombre ?? "");
   const hayCambios = Object.keys(cambios).length > 0 || cambiaMiNombre;
 
-  const correr = async (f: () => Promise<void>) => {
+  const viva = useHojaViva();
+  const correr = async (f: () => Promise<void>, hecho?: string) => {
     setSending(true);
     setError(null);
-    try {
-      await f();
-    } catch (err) {
-      setError(textoDeError(err));
-    } finally {
-      setSending(false);
-    }
+    await enviarDesdeHoja({ viva, titulo: tx.ajustes, detalle: data.nombre, enviar: f, alFallar: (err) => setError(textoDeError(err)), textoDe: textoDeError, hecho });
+    setSending(false);
   };
 
   const guardar = () =>
@@ -268,13 +272,13 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
       if (Object.keys(cambios).length > 0) await postJson("/api/grupos/ajustes", { grupo: data.id, ...cambios });
       if (cambiaMiNombre) await postJson("/api/grupos/mi-nombre", { grupo: data.id, nombre: miNombre.trim() });
       onDone(tx.cambiosGuardados);
-    });
+    }, tx.cambiosGuardados);
 
   const archivar = () =>
     correr(async () => {
       await postJson("/api/grupos/ajustes", { grupo: data.id, archivado: !data.archivado });
       onDone(data.archivado ? tx.grupoDesarchivado : tx.grupoArchivadoOk);
-    });
+    }, data.archivado ? tx.grupoDesarchivado : tx.grupoArchivadoOk);
 
   const salir = () =>
     correr(async () => {
@@ -375,6 +379,7 @@ export function repartoAlEditar(g: Gasto, importe: number, marcados: readonly st
 
 export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetalle; g: Gasto; onClose: () => void; onDone: (msg: string) => void }) {
   const edicion = useOnceId();
+  const viva = useHojaViva();
   const diaOriginal = diaDe(g.fecha) ?? todayKey();
   const [importe, setImporte] = useState(g.importe.toFixed(2));
   const [divisa, setDivisa] = useState(g.divisa);
@@ -405,25 +410,31 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
     if (ordered.length === 0) return setError(t.grp.errores.participantes!);
     setSending(true);
     setError(null);
-    try {
-      await postJson("/api/grupos/gasto-editar", {
-        grupo: data.id,
-        id: g.id,
-        edicion,
-        descripcion: descripcion.trim(),
-        importe: n,
-        divisa,
-        pagadoPor,
-        // El mismo día conserva la hora que tenía: cambiarla movería el gasto entre pagos de ese día.
-        fecha: fecha === diaOriginal && g.fecha ? g.fecha : instantFor(fecha),
-        ...(reparto.tipo === "exacto" ? { partes: reparto.partes } : { participantes: reparto.participantes }),
-      });
-      onDone(tx.gastoEditado);
-    } catch (err) {
-      setError(textoDeError(err));
-    } finally {
-      setSending(false);
-    }
+    const cuerpo = {
+      grupo: data.id,
+      id: g.id,
+      edicion,
+      descripcion: descripcion.trim(),
+      importe: n,
+      divisa,
+      pagadoPor,
+      // El mismo día conserva la hora que tenía: cambiarla movería el gasto entre pagos de ese día.
+      fecha: fecha === diaOriginal && g.fecha ? g.fecha : instantFor(fecha),
+      ...(reparto.tipo === "exacto" ? { partes: reparto.partes } : { participantes: reparto.participantes }),
+    };
+    await enviarDesdeHoja({
+      viva,
+      titulo: tx.editarGasto,
+      detalle: `${cuerpo.descripcion} · ${money(n, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/grupos/gasto-editar", cuerpo);
+        onDone(tx.gastoEditado);
+      },
+      alFallar: (err) => setError(textoDeError(err)),
+      textoDe: textoDeError,
+      hecho: tx.gastoEditado,
+    });
+    setSending(false);
   };
 
   return (
@@ -480,19 +491,26 @@ export function AccionesDeGasto({ data, g, onEditar, onEliminado }: {
   const [pregunta, setPregunta] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const viva = useHojaViva();
   if (!data.puedeEscribir || g.saldoInicial) return null;
   const eliminar = async () => {
     setSending(true);
     setError(null);
-    try {
-      await postJson("/api/grupos/gasto-borrar", { grupo: data.id, id: g.id });
-      onEliminado(tx.gastoEliminado);
-    } catch (err) {
-      setError(textoDeError(err));
-      setPregunta(false);
-    } finally {
-      setSending(false);
-    }
+    await enviarDesdeHoja({
+      viva,
+      titulo: g.descripcion ? tx.eliminarGastoTitulo(g.descripcion) : tx.eliminarGastoSinNombre,
+      enviar: async () => {
+        await postJson("/api/grupos/gasto-borrar", { grupo: data.id, id: g.id });
+        onEliminado(tx.gastoEliminado);
+      },
+      alFallar: (err) => {
+        setError(textoDeError(err));
+        setPregunta(false);
+      },
+      textoDe: textoDeError,
+      hecho: tx.gastoEliminado,
+    });
+    setSending(false);
   };
   return (
     <div className="gm-acciones">
