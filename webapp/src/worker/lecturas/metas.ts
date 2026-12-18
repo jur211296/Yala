@@ -199,6 +199,32 @@ async function registros(ctx: ToolContext, cuentas: string[]): Promise<{ rows: R
   }
 }
 
+const PAR = /^[0-9A-Za-z-]{1,64}$/;
+const TROZO_DE_PARES = 100;
+
+/**
+ * La otra pata de cada transferencia leída (YAL-557, `MetasServicio.patasDeOrigen`). Pasar dinero de tu cuenta de sueldo a
+ * la de ahorros guarda dos registros; `registros` solo lee las cuentas de metas, y sin la pata que sale `entradas` no sabe
+ * de dónde vino lo que entra y no lo reparte. Solo dicen el origen: no entran en ningún saldo. En trozos, para no pasar
+ * el largo de la URL.
+ */
+async function patasDeOrigen(ctx: ToolContext, leidas: readonly RegistroRow[]): Promise<{ rows: RegistroRow[]; truncated: boolean }> {
+  const pares = [...new Set(leidas.filter((r) => r.balance_adjustment_type === "transfer" && r.transfer_pair_id).map((r) => r.transfer_pair_id!))]
+    .filter((p) => PAR.test(p))
+    .sort();
+  if (!pares.length) return { rows: [], truncated: false };
+  const ya = new Set(leidas.map((r) => r.sync_id));
+  const select = "sync_id,date,local_day,amount,currency_code,category_ref,account_ref,balance_adjustment_type,transfer_pair_id,created_at";
+  const trozos: string[][] = [];
+  for (let i = 0; i < pares.length; i += TROZO_DE_PARES) trozos.push(pares.slice(i, i + TROZO_DE_PARES));
+  const leidos = await Promise.all(
+    trozos.map((t) =>
+      ctx.reader.all<RegistroRow>("tx_items", [["select", select], NOT_DELETED, ["balance_adjustment_type", "eq.transfer"], ["transfer_pair_id", `in.(${t.join(",")})`], POR_ID]),
+    ),
+  );
+  return { rows: leidos.flatMap((l) => l.rows).filter((r) => !ya.has(r.sync_id)), truncated: leidos.some((l) => l.truncated) };
+}
+
 /** La TREA de cada cuenta. Sin la columna, ninguna. */
 async function treas(ctx: ToolContext): Promise<Map<string, number> | null> {
   try {
@@ -268,6 +294,7 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
   const ids = [...cuentasDeMetas].sort();
 
   const [regs, tasas] = await Promise.all([registros(ctx, ids), treas(ctx)]);
+  const origenes = await patasDeOrigen(ctx, regs.rows);
   const nowMs = ctx.now.getTime();
   const todayUtc = utcDateKey(ctx.now)!;
   const desde = regs.rows.reduce((min, r) => {
@@ -283,7 +310,8 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
     return d !== null && d > vacia.hoy;
   };
   const leidos: Fila[] = [];
-  for (const r of regs.rows) {
+  // Las patas de origen van con las demás solo para `entradas`: el saldo sigue saliendo de `regs.rows`.
+  for (const r of [...regs.rows, ...origenes.rows]) {
     const cuenta = r.account_ref?.toLowerCase() ?? null;
     const fecha = ms(r.date) || ms(r.local_day ? `${r.local_day}T12:00:00Z` : null);
     const monto = cuenta ? enLaCuenta(r, divisaDe(cuenta), rates) : null;
@@ -413,7 +441,7 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
     baja,
     tasa_de_ahorro: tasaDeAhorroDe(mes, lista, e, ingresos),
     sin: [...(tasas === null ? (["trea"] as const) : []), ...(regs.conRef ? [] : (["usos"] as const))],
-    incompleto: cortadas || regs.truncated,
+    incompleto: cortadas || regs.truncated || origenes.truncated,
   };
 }
 

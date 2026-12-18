@@ -8,7 +8,8 @@
 //  · un ingreso (la categoría manda, `TransactionClassificationLogic.isIncome`) con importe positivo en una cuenta de
 //    metas;
 //  · la pata que ENTRA de una transferencia desde una cuenta que no es de metas (mover tu sueldo a la cuenta de ahorros
-//    llena la meta).
+//    llena la meta). Hace falta que `filas` traiga también la pata que SALE, aunque su cuenta no sea de metas: sin ella
+//    no se sabe el origen y no se reparte (YAL-557; `MetasServicio.patasDeOrigen`).
 //
 //  No se reparte:
 //  · un saldo inicial o un ajuste de saldo: corrigen el saldo, no son dinero que llega (se compara contra los dos tipos,

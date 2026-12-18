@@ -476,6 +476,47 @@ describe("/api/metas", () => {
     await n.socialLogin(n.supabase.addUser({ email: "nadie@yala.test" }));
     expect(await pedir(n)).toMatchObject({ disponible: true, metas: [], cuentas: [] });
   });
+
+  // YAL-557: la pata que SALE vive en una cuenta sin metas y la lectura solo traía las de metas; sin ella no se sabía de
+  // dónde venía lo que entra y los 1,000 se quedaban sin asignar.
+  describe("pasar dinero a la cuenta de ahorros llena la meta (YAL-557)", () => {
+    const transferencia = (par: string, desde: string, hacia: string, monto: number, dia: string) => [
+      registro(`${par} sale`, desde, -monto, dia, { balance_adjustment_type: "transfer", transfer_pair_id: par, category_ref: null }),
+      registro(`${par} entra`, hacia, monto, dia, { balance_adjustment_type: "transfer", transfer_pair_id: par, category_ref: null }),
+    ];
+    const conTransferencias = async (txs: Record<string, unknown>[], metas: Record<string, unknown>[] = [meta("Viaje", { monthly_amount: "1000.0000" })]) => {
+      const m = await world();
+      m.supabase.readerTables.add("savings_goals");
+      const ana = m.supabase.addUser({ email: "ana@yala.test" });
+      m.supabase.seed("user_preferences", ana, [{ key: "defaultCurrencyCode", value: "PEN" }, { key: "timeZoneIdentifier", value: "America/Lima" }]);
+      m.supabase.seed("categories", ana, [{ sync_id: id("Sueldo"), name: "Sueldo", is_income: true, is_visible: true, sort_order: 0 }]);
+      m.supabase.seed("accounts", ana, [cuenta("Ahorros"), cuenta("Sueldo BCP", { type: "Cuenta corriente" }), cuenta("Plazo"), cuenta("Vieja", { is_archived: true })]);
+      m.supabase.seed("tx_items", ana, txs);
+      m.supabase.seed("savings_goals", ana, metas);
+      await m.socialLogin(ana);
+      return pedir(m);
+    };
+
+    it("desde una cuenta sin metas: suma los 1,000 a la meta y no quedan sin asignar", async () => {
+      const r = await conTransferencias(transferencia("8F2D6C1A-0000-4000-8000-000000000001", "Sueldo BCP", "Ahorros", 1000, "2027-01-05"));
+      expect(r.metas[0]!.actual).toBe(1000);
+      expect(r.cuentas).toEqual([expect.objectContaining({ id: id("Ahorros"), saldo: 1000, sin_asignar: 0 })]);
+    });
+
+    it("desde una cuenta archivada también", async () => {
+      const r = await conTransferencias(transferencia("8F2D6C1A-0000-4000-8000-000000000002", "Vieja", "Ahorros", 1000, "2027-01-05"));
+      expect(r.metas[0]!.actual).toBe(1000);
+    });
+
+    it("entre dos cuentas de metas no se reparte: solo cambia de cuenta", async () => {
+      const r = await conTransferencias(
+        [registro("inicio", "Ahorros", 3000, "2026-09-01", { balance_adjustment_type: "initial_balance" }), ...transferencia("8F2D6C1A-0000-4000-8000-000000000003", "Ahorros", "Plazo", 1000, "2027-01-05")],
+        [meta("Viaje", { monthly_amount: "1000.0000" }), meta("Fondo", { sort_order: 1, monthly_amount: "1000.0000", account_ids_raw: id("Plazo") })],
+      );
+      expect(r.metas.map((m) => m.actual)).toEqual([0, 0]);
+      expect(r.cuentas.find((c) => c.id === id("Plazo"))?.sin_asignar).toBe(1000);
+    });
+  });
 });
 
 // ─── La dirección ──────────────────────────────────────────────────────────────────────────────────────────────
