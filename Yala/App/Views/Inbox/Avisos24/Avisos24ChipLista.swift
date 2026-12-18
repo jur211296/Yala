@@ -2,9 +2,10 @@
 //  Avisos24ChipLista.swift
 //  Yala
 //
-//  El chip Avisos de la Bandeja (variante B de las maquetas del 14-dic-2026): una lista compacta agrupada por «Hoy»,
-//  «Ayer», «Esta semana» y «Antes». Cada fila: ícono del color de su nivel, título, una línea de detalle y la hora. Sin
-//  leer: punto índigo, título en negrita y un tinte muy suave. Tocarla lleva a su sitio y la deja leída; deslizarla a la
+//  El chip Avisos de la Bandeja (variante B de las maquetas del 14-dic-2026): una lista agrupada por «Hoy», «Ayer»,
+//  «Esta semana» y «Antes», un aviso por tarjeta como en Pendientes y Archivados (YAL-592). Cada tarjeta: ícono circular
+//  del color de su nivel, título, hasta dos líneas de detalle, la cápsula del nivel y la hora. Sin leer: punto índigo y
+//  un tinte muy suave. Tocarla lleva a su sitio y la deja leída; deslizarla a la
 //  derecha la marca leída, a la izquierda la descarta (del todo, también). La franja «Por vencer» de Pendientes usa la
 //  misma fila.
 //
@@ -86,8 +87,9 @@ struct Avisos24ChipLista<Cabecera: View>: View {
 
 // MARK: - Una sección de filas dentro de una `List`
 
-/// Una sección con su encabezado («HOY», «POR VENCER») y sus filas unidas en un bloque, con deslizar «Leído» a la
-/// derecha y «Descartar» a la izquierda. Va dentro de una `List`: la del chip o la de Pendientes.
+/// Una sección con su encabezado («Hoy», «Por vencer») y un aviso por tarjeta, con deslizar «Leído» a la derecha y
+/// «Descartar» a la izquierda. Va dentro de una `List`: la del chip o la de Pendientes. Las tarjetas llevan el aire de
+/// las de Pendientes y Archivados (YAL-592).
 struct Avisos24SeccionLista: View {
     let titulo: String
     let identificador: String
@@ -99,15 +101,11 @@ struct Avisos24SeccionLista: View {
 
     var body: some View {
         Section {
-            ForEach(Array(avisos.enumerated()), id: \.element.id) { indice, aviso in
+            ForEach(avisos) { aviso in
                 Avisos24Fila(aviso: aviso, ahora: ahora) { onOpen(aviso) }
-                    .listRowInsets(EdgeInsets(top: DS.Spacing.none, leading: DS.Spacing.lg,
-                                              bottom: DS.Spacing.none, trailing: DS.Spacing.lg))
-                    .listRowBackground(
-                        Avisos24FondoFila(leido: aviso.leido, esPrimera: indice == 0,
-                                          esUltima: indice == avisos.count - 1)
-                            .padding(.horizontal, DS.Spacing.lg)
-                    )
+                    .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: DS.Spacing.lg,
+                                              bottom: DS.Spacing.xs, trailing: DS.Spacing.lg))
+                    .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         if !aviso.leido {
@@ -127,6 +125,8 @@ struct Avisos24SeccionLista: View {
                         } label: {
                             Label(Avisos24Text.Bandeja.descartar, systemImage: "trash")
                         }
+                        // Sin tinte heredaba el blanco de la Bandeja: en oscuro, una píldora blanca vacía (YAL-593).
+                        .tint(DS.Semantic.errorForeground)
                     }
             }
         } header: {
@@ -135,51 +135,25 @@ struct Avisos24SeccionLista: View {
     }
 }
 
-/// «HOY», «POR VENCER»: el encabezado de una sección de avisos.
+/// «Hoy», «Por vencer»: el encabezado de una sección de avisos, como las fechas de Pendientes y Archivados.
 struct Avisos24EncabezadoSeccion: View {
     let titulo: String
     let identificador: String
 
     var body: some View {
-        Text(titulo.uppercased())
+        Text(titulo)
             .font(DS.Typography.subheadlineEmphasized)
-            .foregroundStyle(Color(uiColor: .secondaryLabel))
+            .foregroundStyle(.secondary)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier(identificador)
     }
 }
 
-/// El fondo de una fila: el bloque redondeado se arma con las esquinas de la primera y de la última, y una línea fina
-/// separa las de en medio. Sin leer, un tinte muy suave del acento encima de la tarjeta.
-struct Avisos24FondoFila: View {
-    let leido: Bool
-    let esPrimera: Bool
-    let esUltima: Bool
-
-    @Environment(\.yalaTheme) private var theme
-
-    var body: some View {
-        let radio = DS.Radius.card
-        let forma = UnevenRoundedRectangle(
-            topLeadingRadius: esPrimera ? radio : 0, bottomLeadingRadius: esUltima ? radio : 0,
-            bottomTrailingRadius: esUltima ? radio : 0, topTrailingRadius: esPrimera ? radio : 0)
-        ZStack(alignment: .bottom) {
-            forma.fill(theme.card)
-            if !leido { forma.fill(theme.accent.opacity(0.06)) }
-            if !esUltima {
-                Rectangle()
-                    .fill(Color(uiColor: .separator))
-                    .frame(height: 0.5)
-                    .padding(.leading, DS.Spacing.md)
-            }
-        }
-    }
-}
-
 // MARK: - La fila
 
-/// Una fila compacta de aviso: línea y media. Es un botón: abre su destino y lo deja leído.
+/// Un aviso en su tarjeta, con el molde de las de Pendientes (`InboxDraftRowView`): ícono circular, título, hasta dos
+/// líneas de detalle y la cápsula de su nivel. Es un botón: abre su destino y lo deja leído.
 struct Avisos24Fila: View {
     let aviso: AvisoGuardado24
     let ahora: Date
@@ -187,7 +161,6 @@ struct Avisos24Fila: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var iconBox: CGFloat = 30
 
     private var cuando: String {
         let formatter = RelativeDateTimeFormatter()
@@ -204,7 +177,7 @@ struct Avisos24Fila: View {
             Group {
                 if usaAnchoEntero {
                     // Con texto grande la hora baja debajo del título y el texto toma el ancho entero.
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                         HStack(alignment: .center) { icono; Spacer(minLength: DS.Spacing.sm); puntoSinLeer }
                         textos
                         Text(cuando)
@@ -212,10 +185,10 @@ struct Avisos24Fila: View {
                             .foregroundStyle(Color(uiColor: .secondaryLabel))
                     }
                 } else {
-                    HStack(alignment: .center, spacing: DS.Spacing.md) {
+                    HStack(alignment: .center, spacing: DS.ListRow.spacing) {
                         icono
                         textos
-                        VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
+                        VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
                             HStack(spacing: DS.Spacing.xxs) {
                                 Text(cuando)
                                 if aviso.destino != nil {
@@ -232,9 +205,12 @@ struct Avisos24Fila: View {
                     }
                 }
             }
-            .padding(.horizontal, DS.Spacing.md)
-            .padding(.vertical, DS.Spacing.sm)
-            .frame(minHeight: 44)
+            .padding(.vertical, DS.ListRow.paddingV)
+            .padding(.horizontal, DS.ListRow.paddingH)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tarjeta)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .shadow(color: Color.black.opacity(theme.shadowOpacity), radius: 6, x: 0, y: 3)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -244,19 +220,28 @@ struct Avisos24Fila: View {
         .accessibilityIdentifier("avisos24_fila_\(aviso.id)")
     }
 
+    /// La superficie de la tarjeta; sin leer, un tinte muy suave del acento encima.
+    private var tarjeta: some View {
+        let forma = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        return ZStack {
+            forma.fill(.thCard)
+            forma.fill(theme.accent.opacity(aviso.leido ? 0 : 0.06))
+        }
+    }
+
     private var icono: some View {
         Image(systemName: aviso.tipo.icono24)
-            .font(DS.Typography.caption)
+            .font(DS.Typography.label)
             .foregroundStyle(aviso.nivel.tinta(theme))
-            .frame(width: iconBox, height: iconBox)
-            .background(aviso.nivel.fondo(theme), in: RoundedRectangle(cornerRadius: DS.Radius.sm))
+            .frame(width: DS.ListRow.iconSize, height: DS.ListRow.iconSize)
+            .background(Circle().fill(aviso.nivel.fondo(theme)))
             .accessibilityHidden(true)
     }
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
             Text(aviso.titulo)
-                .font(aviso.leido ? DS.Typography.subheadline : DS.Typography.subheadlineEmphasized)
+                .font(DS.Typography.label)
                 .foregroundStyle(aviso.leido ? Color(uiColor: .secondaryLabel) : Color.primary)
                 // Dos líneas: el título lleva el dato (monto, a quién, cuándo vence) y a una se cortaba.
                 .lineLimit(usaAnchoEntero ? nil : 2)
@@ -265,11 +250,26 @@ struct Avisos24Fila: View {
                 Text(aviso.cuerpo)
                     .font(DS.Typography.caption)
                     .foregroundStyle(Color(uiColor: .secondaryLabel))
-                    .lineLimit(usaAnchoEntero ? nil : 1)
+                    .lineLimit(usaAnchoEntero ? nil : 2)
                     .fixedSize(horizontal: false, vertical: usaAnchoEntero)
             }
+            capsulaNivel
+                .padding(.top, DS.Spacing.xxs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// El nivel del aviso con la forma de la cápsula de origen de Pendientes y Archivados. VoiceOver ya lo lee en la
+    /// etiqueta de la fila.
+    private var capsulaNivel: some View {
+        Text(aviso.nivel.nombre)
+            .font(DS.Typography.captionSmall)
+            .lineLimit(1)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, DS.Spacing.xxs)
+            .background(Capsule().fill(Color.secondary.opacity(0.12)))
+            .accessibilityHidden(true)
     }
 
     /// El punto índigo de lo no leído. Leído, el hueco se queda para que la hora no salte.

@@ -792,7 +792,7 @@ struct InboxDraftEditSheet: View {
     private var subcategoryBlock: some View {
         VStack(spacing: DS.Spacing.sm) {
             SelectionChip(
-                icon: "tag",
+                icon: selectedSubcategory?.effectiveIconName ?? "tag",
                 text: selectedSubcategory?.name ?? L10n.Transaction.subcategory,
                 isSelected: selectedSubcategory != nil,
                 color: subcategoryChipColor,

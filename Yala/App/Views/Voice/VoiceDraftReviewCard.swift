@@ -332,7 +332,7 @@ struct VoiceDraftReviewCard: View {
         if let subcategory = draft.subcategory {
             VStack(spacing: DS.Spacing.sm) {
                 SelectionChip(
-                    icon: "tag",
+                    icon: subcategory.effectiveIconName,
                     text: subcategory.name,
                     isSelected: true,
                     color: Color(hex: subcategory.safeCategory.colorHex),

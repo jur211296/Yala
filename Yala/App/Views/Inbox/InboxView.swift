@@ -1190,7 +1190,8 @@ struct InboxView: View {
                 } label: {
                     Label(L10n.Inbox.approve, systemImage: "checkmark.circle")
                 }
-
+                // Sin tinte la acción heredaba el blanco de la Bandeja y en oscuro salía una píldora vacía (YAL-593).
+                .tint(Color.incomeFill)
             }
         }
     }

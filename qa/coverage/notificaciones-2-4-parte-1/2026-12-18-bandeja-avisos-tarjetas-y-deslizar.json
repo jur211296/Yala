@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "N24-BANDEJA-TARJETAS"
+  ],
+  "coverage": "unit:YalaTests/BandejaPulidoIconoAvisos/BandejaPulidoIconoAvisosTests (BandejaPulidoCableadoTests) — 2026-12-18 (YAL-592, YAL-593): cada aviso de Bandeja › Avisos y de «Por vencer» es una tarjeta como las de Pendientes (padding DS.ListRow, .thCard, radio card, sombra 6/3, tinte 0,06 sin leer, ícono circular de 40 pt, hasta dos líneas de detalle y cápsula del nivel); los encabezados van sin mayúsculas forzadas; «Descartar» al deslizar lleva el rojo de error (antes, en oscuro, una píldora blanca vacía). xcuitest:YalaUITests/Avisos24/Avisos24UITests. Capturas antes y después, claro, oscuro y texto grande, en la evidencia del PR.",
+  "lastVerified": "2026-12-18"
+}

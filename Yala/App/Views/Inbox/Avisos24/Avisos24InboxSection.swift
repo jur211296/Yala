@@ -51,11 +51,10 @@ struct Avisos24PorVencerBloque: View {
         let avisos = modelo.porVencer
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             Avisos24EncabezadoSeccion(titulo: Avisos24ChipTexto.porVencer, identificador: "avisos24_por_vencer")
-            VStack(spacing: DS.Spacing.none) {
-                ForEach(Array(avisos.enumerated()), id: \.element.id) { indice, aviso in
+            // Una tarjeta por aviso, con el aire entre tarjetas de Pendientes (YAL-592).
+            VStack(spacing: DS.Spacing.sm) {
+                ForEach(avisos) { aviso in
                     Avisos24Fila(aviso: aviso, ahora: modelo.ahora) { onOpen(aviso) }
-                        .background(Avisos24FondoFila(leido: aviso.leido, esPrimera: indice == 0,
-                                                      esUltima: indice == avisos.count - 1))
                         .transition(.opacity)
                 }
             }
