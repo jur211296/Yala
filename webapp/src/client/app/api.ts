@@ -1552,3 +1552,25 @@ export function guardarAlerta(datos: DatosAlerta): Promise<{ id: string; creada?
 export function borrarAlerta(id: string): Promise<{ id: string; borrada: boolean }> {
   return postJson("/api/alertas/borrar", { id });
 }
+
+// ─── El alta desde la web (paridad 9/9) ──────────────────────────────────────────────────────────────────────────
+
+/** Activa la cuenta en la nube (`/api/onboarding/activar`). Idempotente: repetirla no cambia nada. */
+export function activarAlta(): Promise<{ activada: boolean }> {
+  return postJson("/api/onboarding/activar", {});
+}
+
+export interface CuentaDelAlta {
+  nombre: string;
+  /** El valor que guarda la app (`AccountType`): «General», «Efectivo», «Cuenta corriente» o «Cuenta de ahorros». */
+  tipo: string;
+  saldo: number;
+}
+
+/**
+ * Termina el alta (`/api/onboarding/completar`): la divisa principal, las cuentas con su saldo inicial y, si se piden, las
+ * categorías de siempre, en el idioma de la página. `ya_hecho` si ya estaba terminada (un reintento).
+ */
+export function completarAlta(datos: { divisa: string; cuentas: CuentaDelAlta[]; categorias: boolean; idioma: string; zona: string }): Promise<{ estado: "creada" | "ya_hecho" }> {
+  return postJson("/api/onboarding/completar", datos);
+}

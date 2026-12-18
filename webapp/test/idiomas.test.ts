@@ -89,6 +89,8 @@ const SAME_AS_SPANISH = new Set([
   // Iguales en portugués en la app (`bankEmail.copyCode` y `notifications.lunchTime.name` de pt-BR y pt-PT; paridad 8/9).
   "correo.copiarCodigo",
   "alertas.tipo.lunchTime",
+  // «Saldo inicial» es igual en portugués (`account.initialBalance` de pt-BR y pt-PT; paridad 9/9).
+  "saldo",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

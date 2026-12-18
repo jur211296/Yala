@@ -4,7 +4,8 @@
  *
  * - `complete`: activó la nube en el iPhone. Entra.
  * - `groups_only`: solo usa Grupos. No entra hasta el lote 3 (decisión D3).
- * - `none`: nunca activó la nube (o Supabase creó la cuenta en este mismo login). No entra; se le explica cómo.
+ * - `none`: nunca activó la nube (o Supabase creó la cuenta en este mismo login). Con web7_05 aplicada entra al alta
+ *   desde la web (paridad 9/9, `onboarding.ts`); sin ella, no entra y se le explica cómo.
  *
  * La app crea la fila al activar la nube; no hay trigger en `auth.users`. Lanza si Supabase no contesta bien, para que
  * quien llama falle cerrado.
