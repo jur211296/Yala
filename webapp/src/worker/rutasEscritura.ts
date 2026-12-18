@@ -20,6 +20,7 @@ import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrit
 import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
+import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
 export interface PeticionDeEscritura {
@@ -49,7 +50,9 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * Las rutas, por dirección exacta: aquí entran las de registros, Bandeja, cuentas, categorías, presupuestos, metas y
  * pagos programados. Parte 2: crear, editar y borrar registros (`escrituraMovimientos.ts`). Parte 3: aprobar, editar y
  * descartar borradores de la Bandeja (`escrituraBandeja.ts`). Parte 4: crear, editar, archivar y ordenar cuentas,
- * categorías, subcategorías y etiquetas (`escrituraCatalogos.ts`).
+ * categorías, subcategorías y etiquetas (`escrituraCatalogos.ts`). Parte 5: crear, editar y borrar presupuestos (grupo
+ * `budget` entero), metas de ahorro (con «Agregar» y «Retirar») y pagos planificados (grupo `split` entero)
+ * (`escrituraPlanificacion.ts`).
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -63,6 +66,12 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/categorias/guardar", GUARDAR_CATEGORIA],
   ["/api/subcategorias/guardar", GUARDAR_SUBCATEGORIA],
   ["/api/etiquetas/guardar", GUARDAR_ETIQUETA],
+  ["/api/presupuestos/guardar", GUARDAR_PRESUPUESTO],
+  ["/api/presupuestos/borrar", BORRAR_PRESUPUESTO],
+  ["/api/metas/guardar", GUARDAR_META],
+  ["/api/metas/borrar", BORRAR_META],
+  ["/api/pagos/guardar", GUARDAR_PAGO],
+  ["/api/pagos/borrar", BORRAR_PAGO],
 ]);
 
 export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {

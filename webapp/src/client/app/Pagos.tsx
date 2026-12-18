@@ -7,12 +7,14 @@
  * los pausados y los terminados, aparte. Cada pago se abre en su detalle (`/pagos/<id>`, `PagoDetalle.tsx`).
  *
  * Las fechas, los estados y los totales los calcula el servidor (`worker/lecturas/pagos.ts`) con las reglas de la app. El mes
- * y el filtro no van en la dirección: se recuerdan mientras la página siga abierta. En lectura: crear, editar, marcar como
- * pagado, saltar o pausar sigue en el iPhone.
+ * y el filtro no van en la dirección: se recuerdan mientras la página siga abierta.
+ *
+ * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
+ * el mes y se abre su detalle. Editar, pausar y borrar viven en el detalle. Marcar como pagado o saltar sigue en el iPhone.
  */
 import "./pagos.css";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import type { FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion } from "../../worker/lecturas/pagos";
@@ -23,7 +25,8 @@ import { alNavegar } from "./CuentaDetalle";
 import { money, named } from "./format";
 import { Monto } from "./Monto";
 import { leerDireccion, nav, usePaso } from "./navegacion";
-import { PagoDetalle } from "./PagoDetalle";
+import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
+import "./formulario.css";
 import { fechaLarga, PagosCalendario, textoEstado } from "./PagosCalendario";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 
@@ -193,7 +196,42 @@ export function Pagos() {
   }, [mes, intento, pedir]);
   const reintentar = () => setIntento((n) => n + 1);
   const cerrar = () => nav().cerrar("/pagos");
-  const detalle = abierto ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} /> : null;
+  const [creando, setCreando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const alCambiar = (mensaje: string, borrado?: boolean) => {
+    if (borrado) setAviso(mensaje);
+    reintentar();
+  };
+  const detalle = (
+    <>
+      {abierto ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={alCambiar} /> : null}
+      {creando ? (
+        <HojaFormPago
+          id={null}
+          divisa={data?.divisa ?? "PEN"}
+          onCerrar={() => setCreando(false)}
+          onGuardado={(nuevo) => {
+            setCreando(false);
+            reintentar();
+            nav().ir(`/pagos/${encodeURIComponent(nuevo)}`, { reemplazar: abierto !== null });
+          }}
+        />
+      ) : null}
+    </>
+  );
+  const nuevo = (
+    <div className="pl-nuevo">
+      <button className="btn-p" type="button" onClick={() => setCreando(true)}>
+        <Plus aria-hidden={true} focusable={false} />
+        {tp.form.nuevo}
+      </button>
+    </div>
+  );
+  const avisoBorrado = aviso ? (
+    <p className="pl-aviso" role="status">
+      {aviso}
+    </p>
+  ) : null;
 
   if (!data) {
     if (error) return <NoCargo onRetry={reintentar} />;
@@ -209,9 +247,11 @@ export function Pagos() {
   if (!data.hay_pagos) {
     return (
       <>
+        {nuevo}
+        {avisoBorrado}
         <div className="cd pag-vacio">
           <p className="empty">{tp.sinPagos}</p>
-          <p className="fade small">{t.pag.nota}</p>
+          <p className="fade small">{tp.form.nota}</p>
         </div>
         {detalle}
       </>
@@ -333,6 +373,8 @@ export function Pagos() {
   return (
     <>
       {error ? <Desactualizado onRetry={reintentar} /> : null}
+      {nuevo}
+      {avisoBorrado}
       <div className="pmes" aria-busy={cargando}>
         <button type="button" className="ib" onClick={() => cambiarMes(-1)} aria-label={tp.mesAnterior} title={tp.mesAnterior}>
           <ChevronLeft aria-hidden={true} focusable={false} />
@@ -391,7 +433,7 @@ export function Pagos() {
       </div>
       {data.aproximado ? <p className="note-y">{t.pag.aproximado}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
-      <p className="fade small">{t.pag.nota}</p>
+      <p className="fade small">{tp.form.nota}</p>
       {detalle}
     </>
   );
