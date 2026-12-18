@@ -20,7 +20,12 @@ los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
 - Para Metas (tres metas, TREA, un uso, cumplida), con `SIN_PERMISO=1` para el estado sin lectura de `savings_goals`:
   `~/Claude/entregas/Yala--web-app-metas/herramientas/server.mts`. En la Mini, capturas con el Chromium headless de la
   caché de Playwright (`--lang=es-419 --accept-lang=es-419`; oscuro con `--blink-settings=preferredColorScheme=0`).
-- Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest).
+- Para la escritura directa (imita las funciones `web_*` de web6_01 y escribe en la nube falsa: Bandeja, cuentas,
+  categorías, subcategorías y etiquetas): `~/Claude/entregas/2026-12-17-web-app-escritura-directa-4-cuentas-y-catalogos/herramientas/servir.ts`
+  con `cap-antes.mjs`/`cap-despues.mjs`. Argumentos: `<raíz del worktree> <carpeta del build> <puerto>`.
+- Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest). Con
+  `node --experimental-strip-types` no arranca: `fakes.ts` usa propiedades de parámetro (medido el 2026-12-17, Node 26).
+- El build de la página sale en `webapp/dist/client`, no en `dist/`: sirviendo `dist/` el servidor cae al primer GET.
 - El reloj de `world()` es fijo (15-ene-2027): en Playwright, `page.clock.setFixedTime` con esa fecha, o «Hoy» no cuadra.
 - El «antes»: `git archive HEAD webapp shared-core gateway mcp` a otra carpeta y otro puerto.
 - La sintaxis de una consulta nueva se comprueba contra staging con la clave pública y sin sesión: responde `[]` si la
