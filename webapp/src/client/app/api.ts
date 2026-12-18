@@ -122,6 +122,115 @@ export function descartarBorrador(id: string): Promise<{ id: string }> {
   return postJson("/api/bandeja/descartar", { id });
 }
 
+// ─── Cuentas, categorías, subcategorías y etiquetas directo en la nube (escritura directa, parte 4) ────────────
+
+/** Los días y el límite de una tarjeta de crédito. `corte: null`: sin día de corte; `limite: null`: sin límite. */
+export interface DatosTarjeta {
+  corte?: number | null;
+  pago?: number;
+  aviso?: boolean;
+  dias_antes?: 0 | 1 | 3 | 5;
+  limite?: number | null;
+}
+
+/** Al crear: nombre y divisa obligatorios. Al editar, solo lo que cambia (la divisa ya no se cambia). */
+export interface DatosCuenta {
+  nombre?: string;
+  tipo?: string;
+  divisa?: string;
+  color?: string;
+  icono?: string;
+  excluida?: boolean;
+  tarjeta?: DatosTarjeta;
+}
+
+/** `/api/cuentas/editable`: lo que el formulario de la página necesita para editar una cuenta. */
+export interface CuentaEditable {
+  id: string;
+  nombre: string;
+  tipo: string;
+  divisa: string;
+  color: string | null;
+  icono: string | null;
+  excluida: boolean;
+  archivada: boolean;
+  /** Una línea en otra divisa de una tarjeta: no lleva límite ni días propios. */
+  es_linea: boolean;
+  /** No se edita ni se archiva (la crea el puente de Grupos). */
+  de_sistema: boolean;
+  tarjeta: { corte: number | null; pago: number | null; aviso: boolean; dias_antes: number; limite: number | null };
+}
+
+export interface Guardado {
+  id: string;
+  creada?: boolean;
+  sin_cambios?: boolean;
+}
+
+export function guardarCuenta(id: string | null, datos: DatosCuenta): Promise<Guardado> {
+  return postJson("/api/cuentas/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Archiva (o saca del archivo) una cuenta. No se borra: sus registros siguen ahí. */
+export function archivarCuenta(id: string, archivada: boolean): Promise<{ id: string; archivada: boolean }> {
+  return postJson("/api/cuentas/archivar", { id, archivada });
+}
+
+export interface DatosCategoria {
+  nombre?: string;
+  color?: string;
+  icono?: string;
+  /** Solo al crear. */
+  ingreso?: boolean;
+  oculta?: boolean;
+}
+
+export function guardarCategoria(id: string | null, datos: DatosCategoria): Promise<Guardado> {
+  return postJson("/api/categorias/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Las categorías en el orden nuevo (todas las de la lista que se ordena). */
+export function ordenarCategorias(orden: string[]): Promise<{ ordenadas: number }> {
+  return postJson("/api/categorias/guardar", { orden });
+}
+
+export interface DatosSubcategoria {
+  nombre?: string;
+  /** Solo al crear. */
+  categoria?: string;
+  necesidad?: Necesidad;
+  icono?: string;
+  oculta?: boolean;
+}
+
+export function guardarSubcategoria(id: string | null, datos: DatosSubcategoria): Promise<Guardado> {
+  return postJson("/api/subcategorias/guardar", id ? { id, ...datos } : datos);
+}
+
+export function ordenarSubcategorias(categoria: string, orden: string[]): Promise<{ ordenadas: number }> {
+  return postJson("/api/subcategorias/guardar", { categoria, orden });
+}
+
+export interface DatosEtiqueta {
+  nombre?: string;
+  color?: string;
+  icono?: string;
+  activa?: boolean;
+}
+
+export function guardarEtiqueta(id: string | null, datos: DatosEtiqueta): Promise<Guardado> {
+  return postJson("/api/etiquetas/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Mueve el elemento `i` una posición arriba (`-1`) o abajo (`1`). Fuera de la lista, la misma. */
+export function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
+  const j = i + paso;
+  if (i < 0 || i >= lista.length || j < 0 || j >= lista.length) return [...lista];
+  const out = [...lista];
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}
+
 /**
  * Por qué no se guardó, en una palabra que la página traduce (`tApuntar.noGuardado`):
  * - `campo:<nombre>`: un dato no vale (400 `entrada`);

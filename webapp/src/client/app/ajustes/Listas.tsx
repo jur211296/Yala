@@ -7,15 +7,34 @@
  * - «¿Necesitas ayuda?» y «Legal»: preguntas frecuentes, novedades, contacto, privacidad y términos, en el idioma de la
  *   persona (`enlacesDeAyuda`, en `i18n/areas/ajustes.ts`).
  *
- * Nada se edita aquí: el plan, las categorías y las etiquetas se cambian en el iPhone, y la pantalla lo dice.
+ * Escritura directa, parte 4: las categorías, sus subcategorías y las etiquetas se crean, se editan, se ocultan y se
+ * ordenan aquí, directo en la nube (`HojaCatalogo` y sus hojas de edición). El plan sigue en el iPhone.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Sparkles, Tag, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Pencil, Plus, Sparkles, Tag, X } from "lucide-react";
 import { lang, texts } from "../../i18n";
 import { enlacesDeAyuda, lineaDelPlan, tAjustes as ta } from "../../i18n/areas/ajustes";
-import type { Catalogos, CategoriaDeCatalogo, EtiquetaDeCatalogo } from "../../../worker/lecturas/catalogos";
+import { tPresupuestos as tp } from "../../i18n/areas/presupuestos";
+import type { Catalogos, CategoriaDeCatalogo, EtiquetaDeCatalogo, SubcategoriaDeCatalogo } from "../../../worker/lecturas/catalogos";
 import type { Plan } from "../../../worker/lecturas/plan";
-import { empaquetar, getJson, poner, type Filtros } from "../api";
+import {
+  empaquetar,
+  getJson,
+  guardarCategoria,
+  guardarEtiqueta,
+  guardarSubcategoria,
+  mover,
+  ordenarCategorias,
+  ordenarSubcategorias,
+  poner,
+  type DatosCategoria,
+  type DatosEtiqueta,
+  type DatosSubcategoria,
+  type Filtros,
+  type Guardado,
+  type Necesidad,
+} from "../api";
+import { Campo, Campos, ICONOS_CATEGORIA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "../formulario";
 import { Hoja } from "../Hoja";
 import { capaDe, nav, usePaso } from "../navegacion";
 import { urlRegistros } from "../Registros";
@@ -133,40 +152,88 @@ export function Organizacion({ soloGrupos, refresco }: { soloGrupos: boolean; re
   );
 }
 
-/** Una fila de la hoja: el punto de color, el nombre y el enlace a sus registros. */
-function Enlace({ nombre, color, icono, ir, extra, sub }: { nombre: string; color: string; icono: string | null | undefined; ir: { href: string; ir: () => void }; extra?: string; sub?: boolean }) {
+/** Una fila de la hoja: el punto de color, el nombre y el enlace a sus registros; a la derecha, el lápiz o las flechas. */
+function Enlace({ nombre, color, icono, ir, extra, sub, lado }: { nombre: string; color: string; icono: string | null | undefined; ir: { href: string; ir: () => void }; extra?: string; sub?: boolean; lado?: ReactNode }) {
   const Icono = iconoLucide(icono);
   return (
-    <a
-      className={`cat-fila${sub ? " sub" : ""}`}
-      href={ir.href}
-      title={ta.verEnRegistros}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        ir.ir();
-      }}
-    >
-      <span className="cat-ic" style={{ background: color }} aria-hidden="true">
-        <Icono {...I} />
-      </span>
-      <span className="cat-n">
-        {nombre}
-        {extra ? <span className="cat-x"> {extra}</span> : null}
-      </span>
-      <ChevronRight className="aj-chev" {...I} />
-    </a>
+    <div className={`cat-par${sub ? " sub" : ""}`}>
+      <a
+        className={`cat-fila${sub ? " sub" : ""}`}
+        href={ir.href}
+        title={ta.verEnRegistros}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          ir.ir();
+        }}
+      >
+        <span className="cat-ic" style={{ background: color }} aria-hidden="true">
+          <Icono {...I} />
+        </span>
+        <span className="cat-n">
+          {nombre}
+          {extra ? <span className="cat-x"> {extra}</span> : null}
+        </span>
+        {lado ? null : <ChevronRight className="aj-chev" {...I} />}
+      </a>
+      {lado ? <span className="cat-lado">{lado}</span> : null}
+    </div>
   );
 }
 
-function Categoria({ c }: { c: CategoriaDeCatalogo }) {
+const ed = ta.edicion;
+
+/** El lápiz de una fila. */
+function Lapiz({ nombre, onClick }: { nombre: string; onClick: () => void }) {
+  return (
+    <button className="ib cat-ed" type="button" onClick={onClick} aria-label={`${ed.editar}: ${nombre}`}>
+      <Pencil {...I} />
+    </button>
+  );
+}
+
+/** Las flechas de una fila en modo «Ordenar». */
+function Flechas({ nombre, i, total, onMover }: { nombre: string; i: number; total: number; onMover: (paso: -1 | 1) => void }) {
+  return (
+    <>
+      <button className="ib cat-ed" type="button" disabled={i === 0} onClick={() => onMover(-1)} aria-label={`${ed.subir}: ${nombre}`}>
+        <ArrowUp {...I} />
+      </button>
+      <button className="ib cat-ed" type="button" disabled={i === total - 1} onClick={() => onMover(1)} aria-label={`${ed.bajar}: ${nombre}`}>
+        <ArrowDown {...I} />
+      </button>
+    </>
+  );
+}
+
+/** Qué hoja de edición está abierta encima del catálogo. */
+type Edicion =
+  | { que: "categoria"; c: CategoriaDeCatalogo | null }
+  | { que: "subcategoria"; c: CategoriaDeCatalogo; s: SubcategoriaDeCatalogo | null }
+  | { que: "etiqueta"; e: EtiquetaDeCatalogo | null };
+
+function Categoria({ c, ordenando, i, total, onMover, onMoverSub, onEditar }: {
+  c: CategoriaDeCatalogo;
+  ordenando: boolean;
+  i: number;
+  total: number;
+  onMover: (paso: -1 | 1) => void;
+  onMoverSub: (j: number, paso: -1 | 1) => void;
+  onEditar: (e: Edicion) => void;
+}) {
   const color = colorSeguro(c.color, COLOR_POR_DEFECTO);
   return (
     <li>
-      <Enlace nombre={c.nombre} color={color} icono={c.icono} ir={aRegistros(poner({}, "categoria", [c.id]), c.id)} />
+      <Enlace
+        nombre={c.nombre}
+        color={color}
+        icono={c.icono}
+        ir={aRegistros(poner({}, "categoria", [c.id]), c.id)}
+        lado={ordenando ? <Flechas nombre={c.nombre} i={i} total={total} onMover={onMover} /> : <Lapiz nombre={c.nombre} onClick={() => onEditar({ que: "categoria", c })} />}
+      />
       {c.subcategorias.length > 0 ? (
         <ul className="cat-subs">
-          {c.subcategorias.map((s) => (
+          {c.subcategorias.map((s, j) => (
             <li key={s.id}>
               <Enlace
                 sub
@@ -175,6 +242,13 @@ function Categoria({ c }: { c: CategoriaDeCatalogo }) {
                 icono={s.icono ?? c.icono}
                 extra={s.oculta && !c.oculta ? ta.oculta : undefined}
                 ir={aRegistros(poner({}, "categoria", [s.id]), s.id)}
+                lado={
+                  ordenando ? (
+                    <Flechas nombre={s.nombre} i={j} total={c.subcategorias.length} onMover={(paso) => onMoverSub(j, paso)} />
+                  ) : (
+                    <Lapiz nombre={s.nombre} onClick={() => onEditar({ que: "subcategoria", c, s })} />
+                  )
+                }
               />
             </li>
           ))}
@@ -184,10 +258,16 @@ function Categoria({ c }: { c: CategoriaDeCatalogo }) {
   );
 }
 
-function Etiqueta({ e }: { e: EtiquetaDeCatalogo }) {
+function Etiqueta({ e, onEditar }: { e: EtiquetaDeCatalogo; onEditar: (x: Edicion) => void }) {
   return (
     <li>
-      <Enlace nombre={e.nombre} color={colorSeguro(e.color, "#AF52DE")} icono={e.icono ?? "number"} ir={aRegistros(poner({}, "etiqueta", [e.id]))} />
+      <Enlace
+        nombre={e.nombre}
+        color={colorSeguro(e.color, "#AF52DE")}
+        icono={e.icono ?? "number"}
+        ir={aRegistros(poner({}, "etiqueta", [e.id]))}
+        lado={<Lapiz nombre={e.nombre} onClick={() => onEditar({ que: "etiqueta", e })} />}
+      />
     </li>
   );
 }
@@ -201,9 +281,60 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-/** La hoja de Categorías o Etiquetas. */
+/** Las categorías con el orden que se acaba de dar, hasta que llegue la lectura nueva. */
+function conOrden(cats: readonly CategoriaDeCatalogo[], orden: Readonly<Record<string, string[]>>): CategoriaDeCatalogo[] {
+  const porId = new Map(cats.map((c) => [c.id, c]));
+  const ids = orden[""]?.filter((id) => porId.has(id));
+  const lista = ids && ids.length === cats.length ? ids.map((id) => porId.get(id)!) : [...cats];
+  return lista.map((c) => {
+    const subs = orden[c.id];
+    if (!subs) return c;
+    const porSub = new Map(c.subcategorias.map((s) => [s.id, s]));
+    const ordenadas = subs.filter((id) => porSub.has(id)).map((id) => porSub.get(id)!);
+    return ordenadas.length === c.subcategorias.length ? { ...c, subcategorias: ordenadas } : c;
+  });
+}
+
+/**
+ * La hoja de Categorías o Etiquetas. Escritura directa, parte 4: «Nueva…» arriba, el lápiz de cada fila abre su hoja de
+ * edición encima y, en Categorías, «Ordenar» cambia los lápices por flechas (las subcategorías se ordenan dentro de su
+ * categoría). El orden se pinta al momento y se guarda detrás; si falla, se vuelve a leer y se dice.
+ */
 export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "etiquetas"; datos: Catalogos | null | "error"; reintentar: () => void }) {
   const cerrar = () => nav().cerrar();
+  const [edicion, setEdicion] = useState<Edicion | null>(null);
+  const [ordenando, setOrdenando] = useState(false);
+  const [orden, setOrden] = useState<Record<string, string[]>>({});
+  const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
+  // Una lectura nueva ya trae el orden guardado.
+  useEffect(() => setOrden({}), [datos]);
+
+  const guardado = (mensaje: string) => {
+    setEdicion(null);
+    setAviso({ texto: mensaje });
+    reintentar();
+  };
+  const fallo = (err: unknown) => {
+    setAviso({ texto: textoDeFallo(err, {}), error: true });
+    reintentar();
+  };
+
+  const cats = datos && datos !== "error" ? conOrden(datos.categorias, orden) : [];
+  const activas = cats.filter((c) => !c.oculta);
+  const ocultas = cats.filter((c) => c.oculta);
+  /** Mueve una categoría dentro de su bloque; se guarda el orden de todas (las activas y luego las ocultas). */
+  const moverCategoria = (bloque: CategoriaDeCatalogo[], i: number, paso: -1 | 1) => {
+    const movido = mover(bloque, i, paso);
+    const todas = (bloque === activas ? [...movido, ...ocultas] : [...activas, ...movido]).map((c) => c.id);
+    setOrden((o) => ({ ...o, "": todas }));
+    ordenarCategorias(todas).then(() => setAviso({ texto: ed.ordenGuardado }), fallo);
+  };
+  const moverSub = (c: CategoriaDeCatalogo, j: number, paso: -1 | 1) => {
+    const ids = mover(c.subcategorias, j, paso).map((s) => s.id);
+    setOrden((o) => ({ ...o, [c.id]: ids }));
+    ordenarSubcategorias(c.id, ids).then(() => setAviso({ texto: ed.ordenGuardado }), fallo);
+  };
+
   let cuerpo: ReactNode;
   if (datos === "error" || (datos && que === "etiquetas" && datos.etiquetas === null)) {
     cuerpo = (
@@ -220,31 +351,43 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
       </div>
     );
   } else if (que === "categorias") {
-    const activas = datos.categorias.filter((c) => !c.oculta);
-    const ocultas = datos.categorias.filter((c) => c.oculta);
+    const fila = (bloque: CategoriaDeCatalogo[]) =>
+      bloque.map((c, i) => (
+        <Categoria
+          key={c.id}
+          c={c}
+          ordenando={ordenando}
+          i={i}
+          total={bloque.length}
+          onMover={(paso) => moverCategoria(bloque, i, paso)}
+          onMoverSub={(j, paso) => moverSub(c, j, paso)}
+          onEditar={setEdicion}
+        />
+      ));
     cuerpo =
-      datos.categorias.length === 0 ? (
+      cats.length === 0 ? (
         <p className="empty">{ta.sinCategorias}</p>
       ) : (
         <>
-          {activas.length > 0 ? <Bloque titulo={ta.activas}>{activas.map((c) => <Categoria key={c.id} c={c} />)}</Bloque> : null}
-          {ocultas.length > 0 ? <Bloque titulo={ta.ocultas}>{ocultas.map((c) => <Categoria key={c.id} c={c} />)}</Bloque> : null}
+          {activas.length > 0 ? <Bloque titulo={ta.activas}>{fila(activas)}</Bloque> : null}
+          {ocultas.length > 0 ? <Bloque titulo={ta.ocultas}>{fila(ocultas)}</Bloque> : null}
         </>
       );
   } else {
     const lista = datos.etiquetas ?? [];
-    const activas = lista.filter((e) => e.activa);
+    const activasE = lista.filter((e) => e.activa);
     const inactivas = lista.filter((e) => !e.activa);
     cuerpo =
       lista.length === 0 ? (
         <p className="empty">{ta.sinEtiquetas}</p>
       ) : (
         <>
-          {activas.length > 0 ? <Bloque titulo={ta.activas}>{activas.map((e) => <Etiqueta key={e.id} e={e} />)}</Bloque> : null}
-          {inactivas.length > 0 ? <Bloque titulo={ta.inactivas}>{inactivas.map((e) => <Etiqueta key={e.id} e={e} />)}</Bloque> : null}
+          {activasE.length > 0 ? <Bloque titulo={ta.activas}>{activasE.map((e) => <Etiqueta key={e.id} e={e} onEditar={setEdicion} />)}</Bloque> : null}
+          {inactivas.length > 0 ? <Bloque titulo={ta.inactivas}>{inactivas.map((e) => <Etiqueta key={e.id} e={e} onEditar={setEdicion} />)}</Bloque> : null}
         </>
       );
   }
+  const listo = datos !== null && datos !== "error";
   return (
     <Hoja className="cat-sheet" etiquetadaPor="cat-titulo" onClose={cerrar}>
       <div className="det-h">
@@ -253,9 +396,264 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
           <X {...I} />
         </button>
       </div>
-      <p className="aj-pie cat-nota">{ta.catalogoNota}</p>
+      <div className="cat-barra">
+        {que === "categorias" && cats.length > 1 ? (
+          <button className="btn-s" type="button" aria-pressed={ordenando} onClick={() => setOrdenando((v) => !v)}>
+            {ordenando ? <Check {...I} /> : <ArrowUpDown {...I} />}
+            {ordenando ? ed.listo : ed.ordenar}
+          </button>
+        ) : null}
+        {ordenando ? null : (
+          <button
+            className="btn-p"
+            type="button"
+            disabled={!listo}
+            onClick={() => setEdicion(que === "categorias" ? { que: "categoria", c: null } : { que: "etiqueta", e: null })}
+          >
+            <Plus {...I} />
+            {que === "categorias" ? ed.nuevaCategoria : ed.nuevaEtiqueta}
+          </button>
+        )}
+      </div>
+      <p className="aj-pie cat-nota">{ordenando ? ed.ordenNota : que === "etiquetas" ? `${ed.nota} ${ed.etiquetasPorNombre}` : ed.nota}</p>
+      {aviso ? (
+        <p className={aviso.error ? "fm-error cat-aviso" : "aj-pie cat-aviso"} role={aviso.error ? "alert" : "status"}>
+          {aviso.texto}
+        </p>
+      ) : null}
       {cuerpo}
+      {edicion?.que === "categoria" ? (
+        <HojaFormCategoria
+          c={edicion.c}
+          onCerrar={() => setEdicion(null)}
+          onGuardado={guardado}
+          onNuevaSub={edicion.c ? () => setEdicion({ que: "subcategoria", c: edicion.c!, s: null }) : undefined}
+        />
+      ) : null}
+      {edicion?.que === "subcategoria" ? <HojaFormSubcategoria c={edicion.c} s={edicion.s} onCerrar={() => setEdicion(null)} onGuardado={guardado} /> : null}
+      {edicion?.que === "etiqueta" ? <HojaFormEtiqueta e={edicion.e} onCerrar={() => setEdicion(null)} onGuardado={guardado} /> : null}
     </Hoja>
+  );
+}
+
+// ─── Las hojas de edición (escritura directa, parte 4) ─────────────────────────────────────────────────────────
+
+const ERRORES_DE_NOMBRE = { nombre: ed.errores.nombre, nombre_repetido: ed.errores.nombre_repetido };
+
+/** Lo común de las tres hojas: título, ✕, el formulario, el error y Cancelar / Guardar. */
+function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inicial, extra, children }: {
+  titulo: string;
+  nuevo: boolean;
+  ocupado: boolean;
+  error: string | null;
+  onCerrar: () => void;
+  onEnviar: () => void;
+  inicial: RefObject<HTMLInputElement | null>;
+  extra?: ReactNode;
+  children: ReactNode;
+}) {
+  const uid = useId();
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={onEnviar} inicial={inicial}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{titulo}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X {...I} />
+        </button>
+      </div>
+      <div className="fm-form">
+        {children}
+        {error ? (
+          <p className="fm-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="fm-acciones">
+          {extra ? <span className="fm-izq">{extra}</span> : null}
+          <button className="btn-s" type="button" onClick={onCerrar}>
+            {ed.cancelar}
+          </button>
+          <button className="btn-p" type="submit" disabled={ocupado} aria-busy={ocupado}>
+            {ocupado ? ed.guardando : nuevo ? ed.crear : ed.guardar}
+          </button>
+        </div>
+      </div>
+    </Hoja>
+  );
+}
+
+/** Guarda con `enviar`; si falla, el texto del motivo. */
+function useEnvio(onGuardado: (mensaje: string) => void) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const correr = async (enviar: () => Promise<Guardado>) => {
+    if (ocupado) return;
+    setOcupado(true);
+    setError(null);
+    try {
+      const r = await enviar();
+      onGuardado(r.creada ? ed.creado : ed.guardado);
+    } catch (err) {
+      setError(textoDeFallo(err, ERRORES_DE_NOMBRE));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return { ocupado, error, setError, correr };
+}
+
+/** Solo lo que cambió (al editar). */
+function cambios<T extends object>(antes: T | null, ahora: T): Partial<T> {
+  if (!antes) return ahora;
+  const out: Partial<T> = {};
+  for (const k of Object.keys(ahora) as (keyof T)[]) if (ahora[k] !== antes[k]) out[k] = ahora[k];
+  return out;
+}
+
+function HojaFormCategoria({ c, onCerrar, onGuardado, onNuevaSub }: { c: CategoriaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void; onNuevaSub?: () => void }) {
+  const inicio = { nombre: c?.nombre ?? "", color: colorSeguro(c?.color, COLOR_POR_DEFECTO).toUpperCase(), icono: c?.icono || "tag.fill", oculta: c?.oculta ?? false };
+  const [v, setV] = useState(inicio);
+  const [ingreso, setIngreso] = useState(c?.es_ingreso ?? false);
+  const ref = useRef<HTMLInputElement | null>(null);
+  const uid = useId();
+  const envio = useEnvio(onGuardado);
+  const enviar = () => {
+    if (!v.nombre.trim()) return envio.setError(ed.errores.nombre);
+    const datos: DatosCategoria = cambios(c ? inicio : null, { ...v, nombre: v.nombre.trim() });
+    if (!c) datos.ingreso = ingreso;
+    void envio.correr(() => guardarCategoria(c?.id ?? null, datos));
+  };
+  return (
+    <HojaDeEdicion
+      titulo={c ? ed.editarCategoria : ed.nuevaCategoria}
+      nuevo={!c}
+      ocupado={envio.ocupado}
+      error={envio.error}
+      onCerrar={onCerrar}
+      onEnviar={enviar}
+      inicial={ref}
+      extra={
+        onNuevaSub ? (
+          <button className="btn-s" type="button" onClick={onNuevaSub}>
+            <Plus {...I} />
+            {ed.nuevaSubcategoria}
+          </button>
+        ) : undefined
+      }
+    >
+      <div className="fm-cab">
+        <Vista icono={v.icono} color={v.color} />
+        <b>{v.nombre.trim() || ed.nuevaCategoria}</b>
+      </div>
+      <Campos>
+        <Campo etiqueta={ed.nombre} htmlFor={`${uid}-n`}>
+          <input id={`${uid}-n`} ref={ref} value={v.nombre} maxLength={80} autoComplete="off" onChange={(e) => setV({ ...v, nombre: e.target.value })} />
+        </Campo>
+        <Campo etiqueta={ed.gasto + " / " + ed.ingreso}>
+          <div className="seg" role="group" aria-label={`${ed.gasto} / ${ed.ingreso}`}>
+            <button type="button" aria-pressed={!ingreso} disabled={!!c} onClick={() => setIngreso(false)}>
+              {ed.gasto}
+            </button>
+            <button type="button" aria-pressed={ingreso} disabled={!!c} onClick={() => setIngreso(true)}>
+              {ed.ingreso}
+            </button>
+          </div>
+        </Campo>
+      </Campos>
+      <p className="fm-nota">{ed.ladoFijo}</p>
+      <Campos>
+        <SelectorColor etiqueta={ed.color} valor={v.color} onChange={(x) => setV({ ...v, color: x })} />
+        <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />
+      </Campos>
+      <Campos>
+        <Interruptor etiqueta={ed.ocultar} nota={ed.ocultarNota} valor={v.oculta} onChange={(x) => setV({ ...v, oculta: x })} />
+      </Campos>
+    </HojaDeEdicion>
+  );
+}
+
+const NECESIDADES: readonly Necesidad[] = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
+const NOMBRE_NECESIDAD: Record<Necesidad, string> = { esencial: tp.esencial, prioritaria: tp.prioritaria, opcional: tp.opcional, sin_clasificacion: tp.sinClasificacion };
+
+function HojaFormSubcategoria({ c, s, onCerrar, onGuardado }: { c: CategoriaDeCatalogo; s: SubcategoriaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void }) {
+  const nat = (NECESIDADES as readonly string[]).includes(s?.naturaleza ?? "") ? (s!.naturaleza as Necesidad) : "sin_clasificacion";
+  const inicio = { nombre: s?.nombre ?? "", icono: s?.icono || c.icono || "tag.fill", necesidad: nat, oculta: s?.oculta ?? false };
+  const [v, setV] = useState(inicio);
+  const ref = useRef<HTMLInputElement | null>(null);
+  const uid = useId();
+  const envio = useEnvio(onGuardado);
+  const color = colorSeguro(c.color, COLOR_POR_DEFECTO);
+  const enviar = () => {
+    if (!v.nombre.trim()) return envio.setError(ed.errores.nombre);
+    const datos: DatosSubcategoria = cambios(s ? inicio : null, { ...v, nombre: v.nombre.trim() });
+    if (!s) datos.categoria = c.id;
+    void envio.correr(() => guardarSubcategoria(s?.id ?? null, datos));
+  };
+  return (
+    <HojaDeEdicion titulo={s ? ed.editarSubcategoria : ed.nuevaSubcategoria} nuevo={!s} ocupado={envio.ocupado} error={envio.error} onCerrar={onCerrar} onEnviar={enviar} inicial={ref}>
+      <div className="fm-cab">
+        <Vista icono={v.icono} color={color} />
+        <span>
+          <b>{v.nombre.trim() || ed.nuevaSubcategoria}</b>
+          <small className="fm-nota"> {c.nombre}</small>
+        </span>
+      </div>
+      <Campos>
+        <Campo etiqueta={ed.nombre} htmlFor={`${uid}-n`}>
+          <input id={`${uid}-n`} ref={ref} value={v.nombre} maxLength={80} autoComplete="off" onChange={(e) => setV({ ...v, nombre: e.target.value })} />
+        </Campo>
+        {c.es_ingreso ? null : (
+          <Campo etiqueta={ed.necesidad} htmlFor={`${uid}-nec`}>
+            <select id={`${uid}-nec`} value={v.necesidad} onChange={(e) => setV({ ...v, necesidad: e.target.value as Necesidad })}>
+              {NECESIDADES.map((n) => (
+                <option key={n} value={n}>
+                  {NOMBRE_NECESIDAD[n]}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        )}
+      </Campos>
+      <Campos>
+        <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={color} onChange={(x) => setV({ ...v, icono: x })} />
+      </Campos>
+      <Campos>
+        <Interruptor etiqueta={ed.ocultar} nota={ed.ocultarNota} valor={v.oculta} onChange={(x) => setV({ ...v, oculta: x })} />
+      </Campos>
+    </HojaDeEdicion>
+  );
+}
+
+function HojaFormEtiqueta({ e, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void }) {
+  const inicio = { nombre: e?.nombre ?? "", color: colorSeguro(e?.color, "#AF52DE").toUpperCase(), icono: e?.icono || "tag.fill", activa: e?.activa ?? true };
+  const [v, setV] = useState(inicio);
+  const ref = useRef<HTMLInputElement | null>(null);
+  const uid = useId();
+  const envio = useEnvio(onGuardado);
+  const enviar = () => {
+    if (!v.nombre.trim()) return envio.setError(ed.errores.nombre);
+    const datos: DatosEtiqueta = cambios(e ? inicio : null, { ...v, nombre: v.nombre.trim() });
+    void envio.correr(() => guardarEtiqueta(e?.id ?? null, datos));
+  };
+  return (
+    <HojaDeEdicion titulo={e ? ed.editarEtiqueta : ed.nuevaEtiqueta} nuevo={!e} ocupado={envio.ocupado} error={envio.error} onCerrar={onCerrar} onEnviar={enviar} inicial={ref}>
+      <div className="fm-cab">
+        <Vista icono={v.icono} color={v.color} />
+        <b>{v.nombre.trim() || ed.nuevaEtiqueta}</b>
+      </div>
+      <Campos>
+        <Campo etiqueta={ed.nombre} htmlFor={`${uid}-n`}>
+          <input id={`${uid}-n`} ref={ref} value={v.nombre} maxLength={60} autoComplete="off" onChange={(x) => setV({ ...v, nombre: x.target.value })} />
+        </Campo>
+      </Campos>
+      <Campos>
+        <SelectorColor etiqueta={ed.color} valor={v.color} onChange={(x) => setV({ ...v, color: x })} />
+        <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />
+      </Campos>
+      <Campos>
+        <Interruptor etiqueta={ed.activa} nota={ed.activaNota} valor={v.activa} onChange={(x) => setV({ ...v, activa: x })} />
+      </Campos>
+    </HojaDeEdicion>
   );
 }
 

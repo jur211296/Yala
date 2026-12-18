@@ -18,6 +18,7 @@ import type { ToolContext } from "../../../shared-core/src/toolCore";
 import type { Env } from "./env";
 import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
 import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
+import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
@@ -47,7 +48,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
 /**
  * Las rutas, por dirección exacta: aquí entran las de registros, Bandeja, cuentas, categorías, presupuestos, metas y
  * pagos programados. Parte 2: crear, editar y borrar registros (`escrituraMovimientos.ts`). Parte 3: aprobar, editar y
- * descartar borradores de la Bandeja (`escrituraBandeja.ts`).
+ * descartar borradores de la Bandeja (`escrituraBandeja.ts`). Parte 4: crear, editar, archivar y ordenar cuentas,
+ * categorías, subcategorías y etiquetas (`escrituraCatalogos.ts`).
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -56,6 +58,11 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/bandeja/aprobar", APROBAR_BORRADOR],
   ["/api/bandeja/editar", EDITAR_BORRADOR],
   ["/api/bandeja/descartar", DESCARTAR_BORRADOR],
+  ["/api/cuentas/guardar", GUARDAR_CUENTA],
+  ["/api/cuentas/archivar", ARCHIVAR_CUENTA],
+  ["/api/categorias/guardar", GUARDAR_CATEGORIA],
+  ["/api/subcategorias/guardar", GUARDAR_SUBCATEGORIA],
+  ["/api/etiquetas/guardar", GUARDAR_ETIQUETA],
 ]);
 
 export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {
