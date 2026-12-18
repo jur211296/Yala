@@ -316,6 +316,20 @@ async function leerBorradores(ctx: ToolContext, filtros: [string, string][], ext
   }
 }
 
+/**
+ * Un borrador por su id, vivo y de cualquier estado, para escribirlo (escritura directa, parte 3: aprobar, editar y
+ * descartar). Con las columnas de `web5_01` si la nube las deja leer; si no, con las de siempre. `null`: no está.
+ */
+export async function borradorPorId(ctx: ToolContext, id: string): Promise<FilaBorrador | null> {
+  const { filas } = await leerBorradores(ctx, [["sync_id", `eq.${id}`]], ["status_raw"], 1);
+  return filas[0] ? soloPedidas(filas[0]) : null;
+}
+
+/** Un borrador de un grupo: se completa desde el grupo, en el iPhone (`DE_GRUPO` o con zona de grupo). */
+export function esBorradorDeGrupo(f: Pick<FilaBorrador, "source_type_raw" | "split_group_zone_id">): boolean {
+  return DE_GRUPO.has(f.source_type_raw ?? "") || !!f.split_group_zone_id;
+}
+
 /** Lo opcional (la cuenta por id, unidos, «Ya registrado»): si falla, la Bandeja sale sin ello. */
 async function opcional<T>(p: Promise<T>, vacio: T): Promise<T> {
   try {

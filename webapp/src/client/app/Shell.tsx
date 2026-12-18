@@ -776,7 +776,7 @@ export function Shell({ me }: { me: Me }) {
       </div>
 
       {bandejaEncima ? (
-        <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={cerrar} />
+        <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={cerrar} cuentas={hoja.cuentas} onCambio={trasEscribir} />
       ) : null}
       {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
       {porQue ? <PorQueEsteMonto data={cuentas} error={cuentasError} reintentar={loadCuentas} aproximado={panel?.mes.aproximado === true} /> : null}
