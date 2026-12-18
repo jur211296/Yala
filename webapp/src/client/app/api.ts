@@ -1140,6 +1140,56 @@ export async function capturaDeVoz(audio: Blob, nombre: string, idioma: string, 
   return data as unknown as RespuestaDeCaptura;
 }
 
+// ─── Dividir una boleta (paridad 4/9, YAL-585) ───────────────────────────────────────────────────────────────
+
+/** Espejo de `RespuestaDeBoleta` de `worker/ia.ts` (`test/paridad/dividir-boleta.test.ts` comprueba que casan). */
+export interface LineaLeida {
+  descripcion: string;
+  importe: number;
+  tipo: "item" | "tip" | "tax" | "service" | "discount";
+  personas: string[];
+  reparto: "igual" | "proporcional" | null;
+}
+
+export interface RespuestaDeBoleta {
+  origen: "foto" | "voz";
+  comercio: string | null;
+  divisa: string | null;
+  totalImpreso: number | null;
+  lineas: LineaLeida[];
+  transcripcion?: string;
+}
+
+/** Lee una boleta para dividirla: la foto reducida y, si la hay, la frase de quién comió qué. */
+export function boletaDeFoto(imagen: string, frase: string, divisa: string | null, idioma: string, zona: string | null): Promise<RespuestaDeBoleta> {
+  return postJson("/api/ia/boleta/foto", {
+    imagen,
+    frase,
+    divisa,
+    idioma,
+    zona,
+  });
+}
+
+/** Transcribe una nota de lo que se pidió y quién comió qué, y la lee como boleta. */
+export async function boletaDeVoz(audio: Blob, nombre: string, divisa: string | null, idioma: string, zona: string | null): Promise<RespuestaDeBoleta> {
+  const form = new FormData();
+  form.append("audio", audio, nombre);
+  form.append("idioma", idioma);
+  if (divisa) form.append("divisa", divisa);
+  if (zona) form.append("zona", zona);
+  const res = await fetch("/api/ia/boleta/voz", {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    body: form,
+  });
+  if (res.status === 401) signedOut();
+  const data = ((await res.json().catch(() => ({}))) as Record<string, unknown>) ?? {};
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data as unknown as RespuestaDeBoleta;
+}
+
 /** Lo que enseña la captura cuando la IA no lee: plan (403), cupo (429), archivo grande (413), formato (400) u otro. */
 export type EstadoCaptura = "pro" | "prueba" | "dia" | "rafaga" | "grande" | "formato" | "no_disponible";
 

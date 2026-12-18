@@ -18,6 +18,7 @@
  *   POST /api/ia/…              IA (partes 6 a 9): las rutas de `ia.ts`, por la entrada `WebAIGateway` del gateway
  *   GET  /api/grupos            Grupos (lote 3, lectura): resumen y una tarjeta por grupo, por el gateway
  *   GET  /api/grupos/detalle    un grupo (`?id=`): banda, deudas, saldos, gastos y pagos
+ *   POST /api/grupos/gasto-exacto   un gasto con cuotas exactas por persona (dividir una boleta, paridad 4/9)
  *   GET  /api/sesiones          las sesiones web de la cuenta
  *   POST /api/sesiones/cerrar   cierra otra sesión web de la cuenta ({id}); `cerrar-otras` cierra todas menos esta
  *   GET  /api/dispositivo/sesiones          el iPhone («Navegadores conectados»), con el token de su sesión
@@ -80,7 +81,8 @@ import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from ".
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
-import { parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
+import { gastosDeCuotas, parseExactExpense, parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
+import { equalSplit } from "../../../shared-core/src/logic/groupSplit";
 import { loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
 import { isPid, sessionIndex, toPublic, type SessionEntry } from "./sessions";
 import {
@@ -248,6 +250,7 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     if (path === "/api/borradores/editar") return withFull(request, ctx, (live) => changeDraft(request, ctx, live));
     if (path === "/api/borradores/descartar") return withFull(request, ctx, (live) => dropDraft(request, ctx, live));
     if (path === "/api/grupos/gasto") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "gasto"));
+    if (path === "/api/grupos/gasto-exacto") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "exacto"));
     if (path === "/api/grupos/pago") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "pago"));
     if (path === "/api/grupos/invitar") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "invitar"));
     if (path === "/api/sesiones/cerrar") return withLive(request, ctx, (live) => closeOne(request, ctx, live.session.sub, live.session.access, live.session.pid));
@@ -579,7 +582,7 @@ async function oneGroup(ctx: Ctx, live: Live, id: string | null): Promise<Respon
  * Un token emitido antes de web3_02 lleva el rol de solo lectura y el gateway responde `role`: se renueva una vez (el hook
  * ya da `yala_web`) y se repite. La renovación se marca en `live` para que `withLive` la guarde.
  */
-async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | "pago" | "invitar"): Promise<Response> {
+async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | "exacto" | "pago" | "invitar"): Promise<Response> {
   const writer = ctx.env.GATEWAY_GROUPS_WRITER;
   if (!writer) return json({ error: "escritura_apagada" }, 409);
   const body = await readJson(request);
@@ -589,6 +592,21 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
     const parsed = parseExpense(body);
     if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
     call = (token) => writer.addExpense(token, parsed.value);
+  } else if (op === "exacto") {
+    // Cuotas exactas con la entrada de reparto igual: varios gastos, en orden y sin perder un céntimo (`gastosDeCuotas`).
+    // Se para en el primero que falle; un reenvío con el mismo id es «ya estaba» en los que entraron.
+    const parsed = parseExactExpense(body);
+    if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
+    const gastos = await gastosDeCuotas(parsed.value, equalSplit);
+    call = async (token) => {
+      let nuevo = false;
+      for (const g of gastos) {
+        const r = await writer.addExpense(token, g);
+        if (!r.ok) return r;
+        if (r.status === "applied") nuevo = true;
+      }
+      return { ok: true, status: nuevo ? "applied" : "already" };
+    };
   } else if (op === "pago") {
     const parsed = parseSettlement(body);
     if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);

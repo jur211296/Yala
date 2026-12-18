@@ -131,6 +131,9 @@ export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
   ["/api/ia/insights", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarInsights(p) }],
   ["/api/ia/tendencias", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarTendencias(p) }],
   ["/api/ia/hormiga", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarHormiga(p) }],
+  // Paridad 4/9 (YAL-585): dividir una boleta ítem por ítem. Basta una sesión viva: Grupos también la usa.
+  ["/api/ia/boleta/foto", { alcance: "viva", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarBoletaDeFoto(p) }],
+  ["/api/ia/boleta/voz", { alcance: "viva", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarBoletaDeVoz(p) }],
   ["/api/ia/presupuestos-sugeridos", { alcance: "completa", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarPresupuestosSugeridos(p) }],
 ]);
 
@@ -1855,4 +1858,237 @@ async function manejarPresupuestosSugeridos(p: PeticionDeIA): Promise<RespuestaD
   if (!r.ok) return r;
   const { sugerencias, consejo } = sugerenciasDePresupuestos(r.json, candidatas);
   return { ok: true, body: { sugerencias, consejo, vacio: sugerencias.length ? null : "nada" } satisfies RespuestaDePresupuestosSugeridos };
+}
+
+// ─── Dividir una boleta (paridad 4/9, YAL-585) ────────────────────────────────────────────────────────────────────
+
+/**
+ * `POST /api/ia/boleta/foto` y `POST /api/ia/boleta/voz`: leen una boleta para dividirla ítem por ítem, como
+ * `ReceiptSplitService` de la app. Las dos devuelven las LÍNEAS (descripción, importe, tipo) y, por línea, los NOMBRES tal
+ * como se escribieron o dijeron en la frase (`@me` quien habla, `@all` todos). Nada se guarda aquí, y la lista de personas
+ * no viaja: quién es quién lo decide la página (`personasDeLinea` en `DividirBoleta.tsx`), como `ReceiptPeopleMatcher`.
+ *
+ * - La foto va a `receipt.photo` con la frase opcional de quién comió qué (gasta foto).
+ * - La voz gasta UN uso: `receipt.transcribe` abre la nota (`notePairing: "grant"`) y `receipt.voice` la lee dentro de los
+ *   10 minutos siguientes sin gastar otra (`"consume"`), con el mismo cubo de la cuenta. Siempre en ese orden.
+ * - Una cuenta «solo Grupos» también divide boletas: la ruta pide una sesión viva, no la nube completa, y no lee catálogo.
+ *   La divisa principal llega de la página (la del grupo o la de la persona) solo para decidir qué es un «$» suelto.
+ */
+export const FRASE_BOLETA_MAX = 500;
+/** Cuántas líneas devuelve una boleta: más es un extracto, no una cuenta de restaurante. */
+export const LINEAS_BOLETA_MAX = 60;
+
+export type TipoDeLineaIA = "item" | "tip" | "tax" | "service" | "discount";
+export interface LineaLeida {
+  descripcion: string;
+  /** En positivo. */
+  importe: number;
+  tipo: TipoDeLineaIA;
+  /** Los nombres como se dijeron; `@me` quien habla, `@all` todos. */
+  personas: string[];
+  /** En propina, servicio o impuesto: cómo lo dijo la frase, o `null`. */
+  reparto: "igual" | "proporcional" | null;
+}
+
+export interface RespuestaDeBoleta {
+  origen: "foto" | "voz";
+  comercio: string | null;
+  divisa: string | null;
+  totalImpreso: number | null;
+  lineas: LineaLeida[];
+  /** Solo en la voz: lo que se entendió. */
+  transcripcion?: string;
+}
+
+const DOLAR_PRINCIPAL = ["USD", "MXN", "COP", "ARS", "CLP", "CAD", "AUD", "UYU", "NZD", "SGD", "HKD"];
+
+/** El prompt de `ReceiptSplitService.systemPrompt`, con la regla del «$» según la divisa principal. */
+export function promptDeBoleta(divisa: string | null): string {
+  const dolar =
+    divisa && DOLAR_PRINCIPAL.includes(divisa)
+      ? `"${divisa}" (the user's main currency is written with $)`
+      : `null (a "$" alone does not say which dollar it is)`;
+  const principal = divisa ? `The user's main currency is ${divisa}; use it ONLY to choose between currencies that share a name or symbol.` : "";
+  return `You split a restaurant or shop receipt among friends. You get the receipt (a photo, or a dictated note that lists what was ordered) and, optionally, a sentence saying how to split it. The sentence may be typed or dictated, and it can be about anything on the receipt, not only food: drinks, products, fees, a tip.
+
+Return every line of the receipt:
+- description: the item as printed or said, short. Keep its language. Include the quantity if it is printed ("2 Pisco sour").
+- amount: the LINE TOTAL as a positive number (quantity × unit price), never negative, no currency symbol.
+- kind: "item" for food, drinks, products and anything else that was bought; "tip" for tip or propina; "service" for service charge or cubierto; "tax" for taxes printed APART from the items (IGV, VAT, IVA, sales tax); "discount" for discounts and promotions (amount positive). Do NOT add a tax line when the tax is already included in the item prices (a receipt that only says "includes IGV" has no tax line). Never return the subtotal or the total as a line.
+- people: who pays this line, copying the names EXACTLY as written or said in the sentence ("Ana", "Luis"). Use "@me" for the speaker ("yo", "me", "mine", "I", "eu", "ich"…). Use "@all" when the sentence says everyone shares it ("todos", "entre todos", "everyone"). Several names = shared by them. Empty when the sentence says nothing about that line. Never invent a name that is not in the sentence; copy a name as written even if it looks misspelled or mistranscribed. A name goes with the line it is said with, and "entre todos" goes only with the lines it is said with, even without a comma: "Nero pagó el ceviche y la chicha entre todos" is ceviche ["Nero"] and chicha ["@all"]. Never put a name and "@all" on the same line.
+- Tip, service, tax and discount lines: people is ["@all"] when the sentence asks to add or share that charge, the names when the sentence says only they pay it, and empty when the sentence says nothing about it. When the sentence asks for a tip or service charge that is not printed ("add a 10% tip", "propina 20"), add it as its own line: amount is the money (a percentage is of the items' total), kind "tip" or "service", and people ["@all"] or the names.
+- chargeSplit: for tip, service and tax lines, how the sentence says to split that charge: "equal" when it says equal parts ("a partes iguales", "por igual", "equally", "evenly"), "proportional" when it says by what each one consumed ("según lo que consumió cada uno", "proporcional", "proportionally"). null when the sentence does not say how, and always null for item and discount lines. A charge split equally among everyone still has people ["@all"].
+
+merchant: the place as printed, or null. printedTotal: the total printed on the receipt, or null.
+currency: an ISO 4217 code from symbols or words, or null. "S/" → "PEN", "€" → "EUR", "US$" → "USD", "R$" → "BRL", "$" alone → ${dolar}.
+${principal}
+
+If the image or the note is not a receipt or has no amounts, return lines empty.
+
+Respond ONLY with valid JSON:
+{"merchant": "La Lucha", "currency": "PEN", "printedTotal": 91.0, "lines": [
+  {"description": "Pizza familiar", "amount": 40.0, "kind": "item", "people": ["Luis", "@me"], "chargeSplit": null},
+  {"description": "Lomo saltado", "amount": 35.0, "kind": "item", "people": ["Ana"], "chargeSplit": null},
+  {"description": "2 Chicha morada", "amount": 16.0, "kind": "item", "people": [], "chargeSplit": null}
+]}`;
+}
+
+/** El texto de usuario de la foto, como `ReceiptSplitService.userText`. */
+export function textoDeBoleta(frase: string): string {
+  const f = frase.trim();
+  return f ? `Split this receipt. How to split it: ${f}` : "Split this receipt. Nobody said how to split it.";
+}
+
+const DIVISA_RE = /^[A-Z]{3}$/;
+
+/** La divisa principal que manda la página, o `null`. */
+function divisaDeBoleta(v: unknown): string | null {
+  return typeof v === "string" && DIVISA_RE.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null;
+}
+
+/** `{ imagen, frase?, divisa?, idioma?, zona? }`: la foto como la de la captura, y la frase de quién comió qué. */
+export function leerBoletaDeFoto(v: unknown):
+  | {
+      ok: true;
+      dataUrl: string;
+      frase: string;
+      divisa: string | null;
+      zona: string | null;
+    }
+  | { ok: false; motivo: "forma" | "tipo" | "grande" | "frase" } {
+  const foto = leerCapturaDeFoto(v);
+  if (!foto.ok) return foto;
+  const o = v as Record<string, unknown>;
+  if (o.frase !== undefined && o.frase !== null && typeof o.frase !== "string") return { ok: false, motivo: "frase" };
+  const frase = typeof o.frase === "string" ? o.frase.replace(/\s+/g, " ").trim() : "";
+  if (frase.length > FRASE_BOLETA_MAX) return { ok: false, motivo: "frase" };
+  return {
+    ok: true,
+    dataUrl: foto.dataUrl,
+    frase,
+    divisa: divisaDeBoleta(o.divisa),
+    zona: foto.zona,
+  };
+}
+
+const TIPOS_IA: readonly string[] = ["item", "tip", "tax", "service", "discount"];
+
+/**
+ * De la respuesta (`RECEIPT_SPLIT_SCHEMA`) a la boleta, como `ReceiptSplitService.decode` y `ReceiptSplitDraftLogic.draft`:
+ * fuera las líneas sin importe; un consumo en negativo es un descuento; un tipo desconocido, consumo. Sin ningún consumo no
+ * hay boleta (lista vacía).
+ */
+export function boletaDeRespuesta(json: unknown, origen: "foto" | "voz"): RespuestaDeBoleta {
+  const o = (json ?? {}) as Record<string, unknown>;
+  const comercio = typeof o.merchant === "string" && o.merchant.trim() ? o.merchant.trim().slice(0, 80) : null;
+  const divisa = divisaDeBoleta(o.currency);
+  const totalImpreso =
+    typeof o.printedTotal === "number" && Number.isFinite(o.printedTotal) && o.printedTotal > 0 ? Math.round(o.printedTotal * 100) / 100 : null;
+  const lineas: LineaLeida[] = [];
+  for (const raw of Array.isArray(o.lines) ? o.lines : []) {
+    if (lineas.length >= LINEAS_BOLETA_MAX) break;
+    if (!raw || typeof raw !== "object") continue;
+    const l = raw as Record<string, unknown>;
+    if (typeof l.amount !== "number" || !Number.isFinite(l.amount) || Math.abs(l.amount) < 0.005) continue;
+    let tipo = (TIPOS_IA.includes(String(l.kind)) ? l.kind : "item") as TipoDeLineaIA;
+    if (tipo === "item" && l.amount < 0) tipo = "discount";
+    const personas = Array.isArray(l.people)
+      ? [
+          ...new Set(
+            l.people
+              .filter((x): x is string => typeof x === "string")
+              .map((x) => x.trim().slice(0, 60))
+              .filter(Boolean),
+          ),
+        ].slice(0, 20)
+      : [];
+    const cargo = tipo === "tip" || tipo === "service" || tipo === "tax";
+    const reparto = cargo && l.chargeSplit === "equal" ? "igual" : cargo && l.chargeSplit === "proportional" ? "proporcional" : null;
+    lineas.push({
+      descripcion: (typeof l.description === "string" ? l.description : "").replace(/\s+/g, " ").trim().slice(0, 120),
+      importe: Math.round(Math.abs(l.amount) * 100) / 100,
+      tipo,
+      personas,
+      reparto,
+    });
+  }
+  const conConsumo = lineas.some((l) => l.tipo === "item");
+  return {
+    origen,
+    comercio,
+    divisa,
+    totalImpreso,
+    lineas: conConsumo ? lineas : [],
+  };
+}
+
+async function manejarBoletaDeFoto(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerBoletaDeFoto(p.cuerpo.valor);
+  if (!pet.ok) return pet.motivo === "grande" ? { ok: false, error: "too_large" } : { ok: false, error: "invalid", detail: `boleta_${pet.motivo}` };
+  const r = await p.chat({
+    task: "receipt.photo",
+    body: {
+      messages: [
+        { role: "system", content: promptDeBoleta(pet.divisa) },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: textoDeBoleta(pet.frase) },
+            {
+              type: "image_url",
+              image_url: { url: pet.dataUrl, detail: "auto" },
+            },
+          ],
+        },
+      ],
+    },
+    ...(pet.zona ? { timeZone: pet.zona } : {}),
+  });
+  if (!r.ok) return r;
+  const json = jsonDeRespuesta(r.body);
+  if (json === null) return { ok: false, error: "upstream", detail: "sin_json" };
+  return { ok: true, body: boletaDeRespuesta(json, "foto") };
+}
+
+async function manejarBoletaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "audio") return { ok: false, error: "invalid" };
+  const tipo = tipoDeVoz(p.cuerpo.mimeType);
+  if (!tipo) return { ok: false, error: "invalid", detail: "voz_tipo" };
+  if (p.cuerpo.bytes.byteLength > VOZ_MAX_BYTES) return { ok: false, error: "too_large" };
+  const campos = p.cuerpo.campos ?? {};
+  const { idioma, zona } = idiomaYZona(campos);
+  const divisa = divisaDeBoleta(campos.divisa);
+  const t = await p.transcribir({
+    task: "receipt.transcribe",
+    audio: p.cuerpo.bytes,
+    mimeType: p.cuerpo.mimeType,
+    filename: `nota.${VOZ_EXTENSIONES[tipo]}`,
+    language: idiomaDeVoz(idioma),
+  });
+  if (!t.ok) return t;
+  const texto = typeof (t.body as { text?: unknown } | null)?.text === "string" ? (t.body as { text: string }).text.trim().slice(0, CAPTURA_TEXTO_MAX) : "";
+  // Sin palabras no hay nada que leer: se dice sin pedir la lectura (la nota ya contó al transcribir).
+  if (!texto)
+    return {
+      ok: true,
+      body: { ...boletaDeRespuesta(null, "voz"), transcripcion: "" },
+    };
+  const r = await p.chat({
+    task: "receipt.voice",
+    body: {
+      messages: [
+        { role: "system", content: promptDeBoleta(divisa) },
+        { role: "user", content: `Dictated note:\n${texto}` },
+      ],
+    },
+    ...(zona ? { timeZone: zona } : {}),
+  });
+  if (!r.ok) return r;
+  const json = jsonDeRespuesta(r.body);
+  if (json === null) return { ok: false, error: "upstream", detail: "sin_json" };
+  return {
+    ok: true,
+    body: { ...boletaDeRespuesta(json, "voz"), transcripcion: texto },
+  };
 }

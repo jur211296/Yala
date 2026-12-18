@@ -1,0 +1,718 @@
+/**
+ * Dividir una boleta ítem por ítem (paridad 4/9, YAL-585): el flujo «Dividir una boleta» de la app
+ * (`Yala/App/Views/DividirBoleta/`) y el «Desde un recibo» de Grupos, en una sola hoja de tres pasos.
+ *
+ * 1. **Origen**: una foto de la boleta (con la frase opcional de quién comió qué), una nota de voz, o a mano. Y entre
+ *    quiénes: en un grupo, sus miembros; desde Personas, «Yo» y los nombres que se escriban (tengan Yala o no).
+ * 2. **Revisar**: cada línea con quién la consumió (sin nadie, «entre todos») y los extras (propina, servicio, impuestos,
+ *    descuentos) con cómo entran. Las cifras las calcula `repartoDeBoleta` (`worker/groupsWrite.ts`) en céntimos.
+ * 3. **Reparto**: cuánto le toca a cada quien y quién pagó. En un grupo se guarda como gasto con cuotas exactas
+ *    (`/api/grupos/gasto-exacto`); desde Personas, tu parte va a la Bandeja (`/api/borradores`), como en la app, y lo
+ *    de los demás no entra en tus registros.
+ *
+ * La IA solo lee líneas y NOMBRES; quién es quién lo decide la página (`personasDeLinea`), como `ReceiptPeopleMatcher`: la
+ * lista de personas no sale del navegador.
+ */
+import "./grupos-detalle.css";
+import "./dividir-boleta.css";
+import { Camera, Mic, PencilLine, Plus, Square, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
+import {
+  centimos,
+  consumoDeBoleta,
+  esExtra,
+  gruposDeCuotas,
+  lineasDeBoleta,
+  plegarNombre as plegar,
+  recargo,
+  repartoDeBoleta,
+  sumaLeida,
+  totalDeBoleta,
+  type Entre,
+  type LineaDeBoleta,
+  type PersonaDeBoleta,
+  type RepartoDeExtra,
+  type TipoDeLinea,
+} from "../../worker/groupsWrite";
+import { lang, texts } from "../i18n";
+import { tBoleta as tb } from "../i18n/areas/grupos";
+import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
+import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
+import { money, todayKey } from "./format";
+import { Hoja } from "./Hoja";
+import { importeValido } from "./importe";
+import { Monto } from "./Monto";
+
+const t = texts();
+
+export type Destino = { tipo: "grupo"; grupo: GrupoDetalle } | { tipo: "personas"; divisa: string };
+
+type Linea = LineaDeBoleta & { id: number; texto: string };
+type Fuente = "foto" | "voz" | "mano";
+type Paso = "origen" | "revisar" | "resultado";
+
+const YO = "yo";
+const DIVISAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD).sort();
+
+// ─── La hoja ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+const nombreDeTipo = (tipo: TipoDeLinea): string =>
+  ({
+    item: "",
+    tip: tb.propina,
+    tax: tb.impuestos,
+    service: tb.servicio,
+    discount: tb.descuento,
+  })[tipo];
+const lineaVacia = (): LineaDeBoleta => ({
+  descripcion: "",
+  importe: 0,
+  tipo: "item",
+  personas: [],
+  reparto: "fuera",
+});
+const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; onClose: () => void; onDone: (msg: string) => void }) {
+  const grupo = destino.tipo === "grupo" ? destino.grupo : null;
+  const enGrupo = grupo !== null;
+  /** Un id por hoja abierta: si el envío se repite, el gateway no duplica ningún gasto. */
+  const id = useRef(crypto.randomUUID()).current;
+  const [paso, setPaso] = useState<Paso>("origen");
+  const [fuente, setFuente] = useState<Fuente>("foto");
+  const [foto, setFoto] = useState<string | null>(null);
+  const [frase, setFrase] = useState("");
+  const [audio, setAudio] = useState<Blob | null>(null);
+  const [grabando, setGrabando] = useState(false);
+  const [segundos, setSegundos] = useState(0);
+  const [nombre, setNombre] = useState("");
+  const [invitados, setInvitados] = useState<string[]>([]);
+  const [fuera, setFuera] = useState<string[]>([]);
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [comercio, setComercio] = useState<string | null>(null);
+  const [impreso, setImpreso] = useState<number | null>(null);
+  const [sinCasar, setSinCasar] = useState<string[]>([]);
+  const [divisa, setDivisa] = useState(grupo ? (grupo.divisa ?? grupo.divisas[0] ?? "PEN") : destino.tipo === "personas" ? destino.divisa : "PEN");
+  const [pagadoPor, setPagadoPor] = useState("");
+  const [descripcion, setDescripcion] = useState("");
+  const [fecha, setFecha] = useState(todayKey());
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const siguiente = useRef(1);
+  const grabadora = useRef<MediaRecorder | null>(null);
+  const trozos = useRef<Blob[]>([]);
+  const temporizador = useRef<number | null>(null);
+  const entradaFoto = useRef<HTMLInputElement>(null);
+  const puedeGrabar = typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+  const urlAudio = useMemo(() => (audio ? URL.createObjectURL(audio) : null), [audio]);
+
+  // Al salir de la hoja se suelta el micrófono y la grabación.
+  useEffect(() => () => parar(true), []);
+  useEffect(() => () => (urlAudio ? URL.revokeObjectURL(urlAudio) : undefined), [urlAudio]);
+
+  // Las personas, en orden: en un grupo, sus miembros (menos los quitados); si no, «Yo» y los nombres escritos.
+  const personas: PersonaDeBoleta[] = useMemo(() => {
+    if (grupo)
+      return grupo.miembros
+        .filter((m) => !fuera.includes(m.clave))
+        .map((m) => ({
+          clave: m.clave,
+          nombre: m.esTu ? t.grp.tu : m.nombre || t.grp.sinNombre,
+          esTu: m.esTu,
+        }));
+    return [{ clave: YO, nombre: tb.yo, esTu: true }, ...invitados.map((n, i) => ({ clave: `p${i}`, nombre: n, esTu: false }))];
+  }, [grupo, fuera.join("|"), invitados.join("|")]);
+  const claves = personas.map((p) => p.clave);
+  const yo = personas.find((p) => p.esTu);
+  const nombreDe = (clave: string) => personas.find((p) => p.clave === clave)?.nombre ?? "";
+  const entre: Entre = enGrupo ? "comensales" : "todos";
+  const reparto = useMemo(() => repartoDeBoleta(lineas, claves, entre), [lineas, claves.join("|"), entre]);
+  const total = totalDeBoleta(lineas);
+  const leida = sumaLeida(lineas, impreso);
+
+  // ─── Origen ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  const anadirPersona = () => {
+    const n = nombre.replace(/\s+/g, " ").trim();
+    if (!n) return;
+    if ([tb.yo, ...invitados].some((x) => plegar(x) === plegar(n))) return setAviso(tb.nombreRepetido);
+    setInvitados((xs) => [...xs, n.slice(0, 40)]);
+    setNombre("");
+    setAviso(null);
+  };
+
+  const alElegirFoto = async (archivo: File | undefined) => {
+    if (!archivo) return;
+    setAviso(null);
+    const url = await fotoReducida(archivo);
+    setFoto(url);
+    if (!url) setAviso(tb.noLei);
+  };
+
+  function parar(soltar = false) {
+    if (temporizador.current !== null) window.clearInterval(temporizador.current);
+    temporizador.current = null;
+    const g = grabadora.current;
+    if (g && g.state !== "inactive") {
+      if (soltar) g.onstop = null;
+      g.stop();
+    }
+    g?.stream.getTracks().forEach((p) => p.stop());
+    grabadora.current = null;
+    setGrabando(false);
+  }
+
+  const grabar = async () => {
+    setAviso(null);
+    setAudio(null);
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      return setAviso(tb.noLei);
+    }
+    const g = new MediaRecorder(stream);
+    trozos.current = [];
+    g.ondataavailable = (e) => {
+      if (e.data.size > 0) trozos.current.push(e.data);
+    };
+    g.onstop = () => {
+      if (trozos.current.length) setAudio(new Blob(trozos.current, { type: g.mimeType || "audio/webm" }));
+    };
+    grabadora.current = g;
+    g.start();
+    setSegundos(0);
+    setGrabando(true);
+    const inicio = Date.now();
+    temporizador.current = window.setInterval(() => {
+      const s = Math.floor((Date.now() - inicio) / 1000);
+      setSegundos(s);
+      if (s >= VOZ_MAX_SEGUNDOS) parar();
+    }, 250);
+  };
+
+  const conId = (ls: LineaDeBoleta[]): Linea[] =>
+    ls.map((l) => ({
+      ...l,
+      id: siguiente.current++,
+      texto: l.importe ? l.importe.toFixed(2) : "",
+    }));
+
+  const empezar = (r: RespuestaDeBoleta | null) => {
+    if (r) {
+      const { lineas: ls, sinCasar: sc } = lineasDeBoleta(r.lineas, personas, !enGrupo);
+      setLineas(conId(ls));
+      setSinCasar(sc);
+      setComercio(r.comercio);
+      setImpreso(r.totalImpreso);
+      if (r.divisa && (!grupo || grupo.divisas.includes(r.divisa))) setDivisa(r.divisa);
+    } else {
+      setLineas(conId([lineaVacia()]));
+      setSinCasar([]);
+      setComercio(null);
+      setImpreso(null);
+    }
+    setPagadoPor(yo?.clave ?? claves[0] ?? "");
+    setPaso("revisar");
+  };
+
+  const repartir = async () => {
+    if (ocupado || grabando) return;
+    if (personas.length < 2) return setAviso(tb.faltaGente);
+    setAviso(null);
+    if (fuente === "mano") return empezar(null);
+    const idioma = lang();
+    const zona = zonaDelNavegador();
+    let pedido: () => Promise<RespuestaDeBoleta>;
+    if (fuente === "foto") {
+      if (!foto) return;
+      pedido = () => boletaDeFoto(foto, frase.trim(), divisa, idioma, zona);
+    } else {
+      if (!audio) return;
+      pedido = () => boletaDeVoz(audio, nombreDeAudio(audio.type), divisa, idioma, zona);
+    }
+    setOcupado(true);
+    try {
+      const r = await pedido();
+      if (r.lineas.length === 0) setAviso(`${tb.sinLineasTitulo}. ${tb.sinLineas}`);
+      else empezar(r);
+    } catch (err) {
+      setAviso(err instanceof ApiError ? textoDeEstadoCaptura(estadoDeCaptura(err)) : tb.noLei);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // ─── Revisar ───────────────────────────────────────────────────────────────────────────────────────────────
+
+  const cambiar = (lid: number, f: (l: Linea) => Linea) => setLineas((ls) => ls.map((l) => (l.id === lid ? f(l) : l)));
+  const quitar = (lid: number) => setLineas((ls) => ls.filter((l) => l.id !== lid));
+  const alternar = (l: Linea, clave: string) => {
+    const tiene = l.personas.includes(clave);
+    cambiar(l.id, (x) => ({
+      ...x,
+      todos: false,
+      personas: tiene ? x.personas.filter((p) => p !== clave) : claves.filter((c) => c === clave || x.personas.includes(c)),
+    }));
+  };
+  const escribirImporte = (lid: number, texto: string) => cambiar(lid, (x) => ({ ...x, texto, importe: importeValido(texto) ?? 0 }));
+  const anadirLinea = () => setLineas((ls) => [...ls, ...conId([lineaVacia()])]);
+  const anadirRecargo = (tipo: "tip" | "service", pct: number) =>
+    setLineas((ls) => [
+      ...ls,
+      ...conId([
+        {
+          descripcion: tipo === "tip" ? tb.propinaPct(pct) : tb.servicioPct(pct),
+          importe: recargo(ls, pct),
+          tipo,
+          personas: [],
+          reparto: "fuera",
+        },
+      ]),
+    ]);
+
+  const consumo = lineas.filter((l) => !esExtra(l.tipo));
+  const extras = lineas.filter((l) => esExtra(l.tipo));
+  const importesBien = lineas.every((l) => importeValido(l.texto) !== null);
+  const verReparto = () => {
+    if (!importesBien || !reparto) return;
+    setDescripcion((d) => d || comercio || tb.boleta);
+    setAviso(null);
+    setPaso("resultado");
+  };
+
+  // ─── Reparto ───────────────────────────────────────────────────────────────────────────────────────────────
+
+  const parteDe = (clave: string) => (reparto ?? []).find((x) => x.persona === clave)?.centimos ?? 0;
+  const miParte = yo ? parteDe(yo.clave) : 0;
+  const deudores = personas.filter((p) => !p.esTu && parteDe(p.clave) > 0);
+  const gastos = reparto
+    ? gruposDeCuotas(
+        reparto.map((x) => ({ member: x.persona, cents: x.centimos })),
+        equalSplit,
+      ).length
+    : 0;
+
+  const guardarEnGrupo = async () => {
+    if (!grupo || !reparto || ocupado) return;
+    setOcupado(true);
+    setAviso(null);
+    try {
+      await postJson("/api/grupos/gasto-exacto", {
+        grupo: grupo.id,
+        id,
+        descripcion: (descripcion.trim() || tb.boleta).slice(0, 120),
+        importe: total / 100,
+        divisa,
+        pagadoPor,
+        fecha: fecha === todayKey() ? new Date().toISOString() : new Date(`${fecha}T12:00:00`).toISOString(),
+        cuotas: reparto.map((x) => ({
+          persona: x.persona,
+          importe: x.centimos / 100,
+        })),
+      });
+      onDone(t.grp.gastoHecho);
+    } catch (err) {
+      const b = err instanceof ApiError ? err.body : {};
+      setAviso(b.error === "limite" ? (t.grp.errores.limite ?? t.grp.errores.otro!) : t.grp.errores.otro!);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const mandarMiParte = async () => {
+    if (!miParte || ocupado) return;
+    setOcupado(true);
+    setAviso(null);
+    try {
+      await postJson("/api/borradores", {
+        tipo: "gasto",
+        importe: miParte / 100,
+        divisa,
+        descripcion: (comercio || tb.boleta).slice(0, 120),
+        fecha: todayKey(),
+        cuenta: null,
+        subcategoria: null,
+      });
+      onDone(tb.enBandeja);
+    } catch {
+      setAviso(tb.noGuardada);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // ─── Pintar ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  const titulo = paso === "origen" ? tb.titulo : paso === "revisar" ? tb.revisa : tb.reparto;
+  const alEnviar =
+    paso === "origen" ? () => void repartir() : paso === "revisar" ? verReparto : enGrupo ? () => void guardarEnGrupo() : () => void mandarMiParte();
+  const error = aviso ? (
+    <p className="err" role="alert">
+      {aviso}
+    </p>
+  ) : null;
+
+  const filaDeLinea = (l: Linea) => (
+    <div className="bol-fila">
+      <input
+        className="bol-desc"
+        value={l.descripcion}
+        onChange={(e) => cambiar(l.id, (x) => ({ ...x, descripcion: e.target.value }))}
+        placeholder={esExtra(l.tipo) ? nombreDeTipo(l.tipo) : t.app.descripcion}
+        aria-label={t.app.descripcion}
+        maxLength={120}
+      />
+      <input
+        className="bol-imp"
+        inputMode="decimal"
+        placeholder="0.00"
+        value={l.texto}
+        aria-label={t.app.importe}
+        aria-invalid={importeValido(l.texto) === null}
+        onChange={(e) => escribirImporte(l.id, e.target.value)}
+      />
+      <button className="ib" type="button" aria-label={tb.quitar(l.descripcion || nombreDeTipo(l.tipo) || t.app.importe)} onClick={() => quitar(l.id)}>
+        <Trash2 aria-hidden={true} focusable={false} />
+      </button>
+    </div>
+  );
+
+  const chipsDePersonas = (l: Linea) =>
+    personas.map((p) => (
+      <button
+        key={p.clave}
+        type="button"
+        className={`chip${l.personas.includes(p.clave) ? " on" : ""}`}
+        aria-pressed={l.personas.includes(p.clave)}
+        onClick={() => alternar(l, p.clave)}
+      >
+        {p.nombre}
+      </button>
+    ));
+
+  return (
+    <Hoja className="boleta" etiqueta={titulo} onClose={onClose} onSubmit={alEnviar}>
+      <h2>
+        {titulo}
+        <button
+          className="btn-s"
+          type="button"
+          onClick={paso === "origen" ? onClose : () => (setAviso(null), setPaso(paso === "resultado" ? "revisar" : "origen"))}
+        >
+          {paso === "origen" ? t.app.cancelar : tb.volver}
+        </button>
+      </h2>
+
+      {paso === "origen" ? (
+        <>
+          <p className="note-y bol-pista">{enGrupo ? tb.pistaGrupo : tb.pista}</p>
+          <div className="psegs bol-fuentes" role="radiogroup" aria-label={tb.titulo}>
+            {(
+              [
+                ["foto", tb.foto, Camera],
+                ["voz", tb.dictar, Mic],
+                ["mano", tb.aMano, PencilLine],
+              ] as const
+            ).map(([f, texto, Icono]) => (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={fuente === f}
+                className={`pseg${fuente === f ? " prim" : ""}`}
+                disabled={grabando}
+                onClick={() => {
+                  setFuente(f);
+                  setAviso(null);
+                }}
+              >
+                <Icono aria-hidden={true} focusable={false} />
+                {texto}
+              </button>
+            ))}
+          </div>
+
+          {fuente === "foto" ? (
+            <>
+              <div className="bol-foto">
+                {foto ? <img src={foto} alt={tb.foto} /> : <span className="note-y">{tb.fotoPendiente}</span>}
+                <button className="btn-s" type="button" onClick={() => entradaFoto.current?.click()}>
+                  {foto ? tb.otraFoto : tb.foto}
+                </button>
+                <input ref={entradaFoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void alElegirFoto(e.target.files?.[0])} />
+              </div>
+              <label className="fld">
+                <span>{tb.frase}</span>
+                <input value={frase} onChange={(e) => setFrase(e.target.value)} placeholder={tb.frasePh} maxLength={500} />
+              </label>
+              <p className="note-y">{tb.frasePie}</p>
+            </>
+          ) : null}
+
+          {fuente === "voz" ? (
+            <div className="bol-voz">
+              <p className="note-y">{tb.dictarPista}</p>
+              <p className="note-y">{tb.dictarEjemplo}</p>
+              {puedeGrabar ? (
+                <button className={`btn-s bol-grabar${grabando ? " on" : ""}`} type="button" onClick={() => (grabando ? parar() : void grabar())}>
+                  {grabando ? <Square aria-hidden={true} focusable={false} /> : <Mic aria-hidden={true} focusable={false} />}
+                  {grabando ? `${tb.listo} · ${reloj(segundos)}` : tb.dictar}
+                </button>
+              ) : null}
+              {grabando ? (
+                <p className="note-y" role="status">
+                  {tb.escuchando}
+                </p>
+              ) : null}
+              {urlAudio && !grabando ? <audio controls src={urlAudio} /> : null}
+            </div>
+          ) : null}
+
+          <fieldset className="fld who-list">
+            <legend>{tb.entreQuienes}</legend>
+            {grupo
+              ? grupo.miembros.map((m) => {
+                  const on = !fuera.includes(m.clave);
+                  return (
+                    <label className="who" key={m.clave}>
+                      <input type="checkbox" checked={on} onChange={() => setFuera((xs) => (on ? [...xs, m.clave] : xs.filter((x) => x !== m.clave)))} />
+                      <span className="t">{m.esTu ? t.grp.tu : m.nombre || t.grp.sinNombre}</span>
+                    </label>
+                  );
+                })
+              : personas.map((p, i) => (
+                  <div className="who bol-persona" key={p.clave}>
+                    <span className="t">{p.nombre}</span>
+                    {p.esTu ? null : (
+                      <button
+                        className="ib"
+                        type="button"
+                        aria-label={tb.quitar(p.nombre)}
+                        onClick={() => setInvitados((xs) => xs.filter((_, j) => j !== i - 1))}
+                      >
+                        <X aria-hidden={true} focusable={false} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+            {grupo ? null : (
+              <div className="bol-nombre">
+                <input
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      anadirPersona();
+                    }
+                  }}
+                  placeholder={tb.nombrePh}
+                  aria-label={tb.nombrePh}
+                  maxLength={40}
+                />
+                <button className="btn-s" type="button" onClick={anadirPersona}>
+                  {tb.anadir}
+                </button>
+              </div>
+            )}
+          </fieldset>
+          {grupo ? null : (
+            <>
+              <p className="note-y">{tb.personasPie}</p>
+              <label className="fld">
+                <span>{t.grp.divisaCampo}</span>
+                <select value={divisa} onChange={(e) => setDivisa(e.target.value)}>
+                  {DIVISAS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {error}
+          <button className="btn-p" type="submit" disabled={ocupado || grabando || (fuente === "foto" && !foto) || (fuente === "voz" && !audio)}>
+            {ocupado ? tb.leyendo : tb.repartir}
+          </button>
+        </>
+      ) : null}
+
+      {paso === "revisar" ? (
+        <>
+          {sinCasar.length > 0 ? <p className="gaviso bol-aviso">{tb.noEncontre(sinCasar.join(", "))}</p> : null}
+          <section className="bol-sec" aria-labelledby="bol-pedido">
+            <h3 id="bol-pedido">{tb.loPedido}</h3>
+            {consumo.map((l) => (
+              <div className="bol-linea" key={l.id}>
+                {filaDeLinea(l)}
+                <div className="chips" role="group" aria-label={tb.quienComio}>
+                  <button
+                    type="button"
+                    className={`chip${l.personas.length === 0 ? " on" : ""}`}
+                    aria-pressed={l.personas.length === 0}
+                    onClick={() =>
+                      cambiar(l.id, (x) => ({
+                        ...x,
+                        personas: [],
+                        todos: true,
+                      }))
+                    }
+                  >
+                    {enGrupo && !l.todos ? tb.entreParticipan : tb.entreTodos}
+                  </button>
+                  {chipsDePersonas(l)}
+                </div>
+              </div>
+            ))}
+            <button className="btn-s bol-mas" type="button" onClick={anadirLinea}>
+              <Plus aria-hidden={true} focusable={false} />
+              {tb.anadirLinea}
+            </button>
+            <p className="note-y">{tb.loPedidoPie}</p>
+          </section>
+
+          <section className="bol-sec" aria-labelledby="bol-extras">
+            <h3 id="bol-extras">{tb.extras}</h3>
+            {extras.map((l) => (
+              <div className="bol-linea" key={l.id}>
+                {filaDeLinea(l)}
+                <div className="bol-fila">
+                  <span className="bol-tipo">{nombreDeTipo(l.tipo)}</span>
+                  <select
+                    value={l.reparto}
+                    aria-label={`${nombreDeTipo(l.tipo)}: ${l.descripcion}`}
+                    onChange={(e) =>
+                      cambiar(l.id, (x) => ({
+                        ...x,
+                        reparto: e.target.value as RepartoDeExtra,
+                      }))
+                    }
+                  >
+                    <option value="fuera">{tb.fuera}</option>
+                    {l.tipo === "discount" ? null : <option value="proporcional">{tb.proporcional}</option>}
+                    <option value="igual">{tb.igual}</option>
+                    <option value="personas">{tb.soloPara}</option>
+                  </select>
+                </div>
+                {l.reparto === "personas" ? (
+                  <div className="chips" role="group" aria-label={tb.soloPara}>
+                    {chipsDePersonas(l)}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+            <div className="chips">
+              <button className="chip" type="button" onClick={() => anadirRecargo("tip", 10)}>
+                + {tb.propinaPct(10)}
+              </button>
+              <button className="chip" type="button" onClick={() => anadirRecargo("service", 10)}>
+                + {tb.servicioPct(10)}
+              </button>
+            </div>
+            <p className="note-y">{tb.extrasPie}</p>
+          </section>
+
+          <div className="bol-total">
+            <span>{tb.total}</span>
+            <Monto importe={total / 100} divisa={divisa} className="amt" />
+          </div>
+          {impreso !== null && leida !== centimos(impreso) ? (
+            <p className="gaviso bol-aviso">{tb.noCuadra(money(impreso, divisa), money(leida / 100, divisa))}</p>
+          ) : null}
+          {consumoDeBoleta(lineas) === 0 || total <= 0 ? (
+            <p className="note-y">{tb.nadaQueRepartir}</p>
+          ) : !reparto ? (
+            <p className="err">{tb.negativo}</p>
+          ) : null}
+          <button className="btn-p" type="submit" disabled={!reparto || !importesBien}>
+            {tb.verCuanto}
+          </button>
+        </>
+      ) : null}
+
+      {paso === "resultado" && reparto ? (
+        <>
+          <section className="gg-card bol-reparto" aria-label={tb.aCadaUno}>
+            {personas.map((p) => (
+              <div className="row" key={p.clave}>
+                <span className="t">
+                  <b>{p.nombre}</b>
+                  {p.clave === pagadoPor ? <span>{`${tb.pago} ${money(total / 100, divisa)}`}</span> : null}
+                </span>
+                <Monto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt" />
+              </div>
+            ))}
+            <div className="row bol-suma">
+              <span className="t">
+                <b>{tb.total}</b>
+              </span>
+              <Monto importe={total / 100} divisa={divisa} className="amt" />
+            </div>
+          </section>
+
+          <label className="fld">
+            <span>{tb.quienPago}</span>
+            <select value={pagadoPor} onChange={(e) => setPagadoPor(e.target.value)}>
+              {personas.map((p) => (
+                <option key={p.clave} value={p.clave}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {enGrupo ? (
+            <>
+              <label className="fld">
+                <span>{t.app.descripcion}</span>
+                <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={120} required />
+              </label>
+              <label className="fld">
+                <span>{t.app.fecha}</span>
+                <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
+              </label>
+              {gastos > 1 ? <p className="note-y">{tb.variosGastos(gastos)}</p> : null}
+            </>
+          ) : (
+            <>
+              <section className="gg-card" aria-label={tb.tuParte}>
+                {pagadoPor === yo?.clave ? (
+                  <>
+                    <h3>{deudores.length ? tb.teDeben : tb.nadieDebe}</h3>
+                    {deudores.map((p) => (
+                      <div className="row" key={p.clave}>
+                        <span className="t">
+                          <b>{p.nombre}</b>
+                        </span>
+                        <Monto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt owed" />
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div className="row">
+                    <span className="t">
+                      <b>{tb.leDebes(nombreDe(pagadoPor))}</b>
+                    </span>
+                    <Monto importe={miParte / 100} divisa={divisa} className="amt owe" />
+                  </div>
+                )}
+              </section>
+              <p className="note-y">{pagadoPor === yo?.clave ? tb.piePagasteTu : tb.piePagoOtro(nombreDe(pagadoPor))}</p>
+            </>
+          )}
+
+          {error}
+          {enGrupo || miParte > 0 ? (
+            <button className="btn-p" type="submit" disabled={ocupado}>
+              {ocupado ? t.grp.guardando : enGrupo ? tb.usar : tb.registrar(money(miParte / 100, divisa))}
+            </button>
+          ) : null}
+        </>
+      ) : null}
+    </Hoja>
+  );
+}

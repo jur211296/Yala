@@ -157,6 +157,8 @@ describe("ia.ts · la puerta conectada", () => {
       "/api/ia/insights",
       "/api/ia/tendencias",
       "/api/ia/hormiga",
+      "/api/ia/boleta/foto",
+      "/api/ia/boleta/voz",
       "/api/ia/presupuestos-sugeridos",
     ]);
   });
