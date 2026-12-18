@@ -37,9 +37,10 @@ describe("producción en wrangler.toml", () => {
     expect(PROD).toMatch(/\nworkers_dev = false\n/);
   });
 
-  it("la cola de borradores y Grupos van al gateway de PRODUCCIÓN", () => {
+  it("la cola de borradores, Grupos y la IA van al gateway de PRODUCCIÓN", () => {
     expect(PROD).toContain('database_name = "yala-gateway-production"');
     expect([...PROD.matchAll(/service = "([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "yala-gateway-production",
       "yala-gateway-production",
       "yala-gateway-production",
     ]);

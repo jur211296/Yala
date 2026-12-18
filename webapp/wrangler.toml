@@ -104,6 +104,13 @@ binding = "GATEWAY_GROUPS_WRITER"
 service = "yala-gateway-staging"
 entrypoint = "WebGroupsWriter"
 
+# IA (parte 6, YAL-578): la entrada interna del gateway que corre las tareas de IA de la web con el rol `yala_web`, el plan
+# de la cuenta y su cuota. Desplegar ANTES el gateway con `WebAIGateway`: sin esa clase, este binding no resuelve.
+[[services]]
+binding = "GATEWAY_WEB_AI"
+service = "yala-gateway-staging"
+entrypoint = "WebAIGateway"
+
 # ---------- PRODUCCIÓN — escrito el 2026-11-15, desplegado el 2026-11-16 (app.yala-app.pe). Cómo: docs/web-app/produccion/ ----------
 # En wrangler, `vars`, `kv_namespaces`, `d1_databases`, `durable_objects`, `services` y `ratelimits` NO se heredan del
 # nivel de arriba: se repiten aquí enteros. Lo que dice PENDIENTE hace que `config.ts` responda 503 a todo (falla
@@ -198,3 +205,10 @@ entrypoint = "WebGroupsReader"
 binding = "GATEWAY_GROUPS_WRITER"
 service = "yala-gateway-production"
 entrypoint = "WebGroupsWriter"
+
+# IA (parte 6): la entrada `WebAIGateway` del gateway de PRODUCCIÓN. La abre `WEB_AI_GATEWAY` del gateway, en "off" en
+# producción hasta que Jürgen la encienda; apagada, las rutas de IA de la web responden 503 `ia_apagada`.
+[[env.production.services]]
+binding = "GATEWAY_WEB_AI"
+service = "yala-gateway-production"
+entrypoint = "WebAIGateway"

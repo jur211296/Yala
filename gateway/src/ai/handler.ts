@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { Env } from "../env";
+import type { SessionClaims } from "../attest/session";
 import { requireSession } from "../auth";
 import { jsonError } from "../errors";
 import { bandejaIAEnabled } from "../config";
@@ -28,8 +29,8 @@ const CHAT_CATEGORIES: readonly Category[] = ["chat", "vision", "voice", "insigh
  * La categoría que DECLARA el cliente en `X-Yala-Category`, si es una de las de la ruta; si no, `null`.
  * Sin cabecera de tarea decide el cubo, como antes de la tabla; con ella, solo tiene que casar (resolve.ts).
  */
-function declaredCategory(c: Ctx, allowed: readonly Category[]): Category | null {
-  const h = c.req.header("X-Yala-Category");
+function declaredCategory(headers: Headers, allowed: readonly Category[]): Category | null {
+  const h = headers.get("X-Yala-Category");
   return h && (allowed as readonly string[]).includes(h) ? (h as Category) : null;
 }
 
@@ -191,12 +192,12 @@ export function withPassthroughCap(bytes: Uint8Array, body: ChatBody, cap: numbe
 }
 
 /** Reenvía los bytes de la app a OpenAI tal cual y devuelve su respuesta tal cual. */
-async function passthrough(c: Ctx, path: string, bytes: Uint8Array): Promise<{ resp: Response; usage: Usage | null; model: string | null; finishReason: string | null }> {
+async function passthrough(env: Env, incoming: Headers, path: string, bytes: Uint8Array): Promise<{ resp: Response; usage: Usage | null; model: string | null; finishReason: string | null }> {
   let upstream: Response;
   try {
     upstream = await fetch(`${OPENAI_BASE}${path}`, {
       method: "POST",
-      headers: upstreamHeaders(c.req.raw.headers, c.env.OPENAI_API_KEY),
+      headers: upstreamHeaders(incoming, env.OPENAI_API_KEY),
       body: bytes,
     });
   } catch (err) {
@@ -219,19 +220,49 @@ function quotaLabel(ticket: { counted: string | null } | null, refunded: boolean
   return ticket.counted ?? "note";
 }
 
+/**
+ * Opciones de quien llama al núcleo sin pasar por una ruta `/v1/*` (Yala web, `src/web/aiGateway.ts`). La ruta del iPhone
+ * no pasa ninguna: su comportamiento es el de siempre.
+ */
+export interface AIRunOptions {
+  /**
+   * Las únicas tareas que se aceptan, y solo nombradas en `X-Yala-Task` (nunca deducidas). Lo demás es 400
+   * `yala_bad_request` ANTES de la cuota: lo que se rechaza no gasta.
+   */
+  readonly onlyTasks?: ReadonlySet<TaskId>;
+}
+
+/** Con `onlyTasks`, ¿la tarea resuelta queda fuera? Devuelve el 400, o `null` si pasa. */
+function outsideAllowed(opts: AIRunOptions | undefined, task: TaskId, how: string): Response | null {
+  if (!opts?.onlyTasks) return null;
+  if (how === "header" && opts.onlyTasks.has(task)) return null;
+  return jsonError("yala_bad_request", `La tarea ${task} no está disponible por esta entrada.`, 400);
+}
+
 export async function handleChatCompletions(c: Ctx): Promise<Response> {
   const claims = await requireSession(c);
   if (claims instanceof Response) return claims;
-  const declared = declaredCategory(c, CHAT_CATEGORIES);
-
   const bytes = new Uint8Array(await c.req.arrayBuffer());
+  return runChatCompletion(c.env, claims, c.req.raw.headers, bytes);
+}
+
+/**
+ * El núcleo de `/v1/chat/completions`, ya con la sesión resuelta: tarea, forma, cuota, proveedor, reembolso y registro de
+ * uso. Lo comparten la ruta del iPhone (con App Attest) y la entrada interna de Yala web (`src/web/aiGateway.ts`), que
+ * llega con las cabeceras que arma ella misma.
+ */
+export async function runChatCompletion(env: Env, claims: SessionClaims, headers: Headers, bytes: Uint8Array, opts?: AIRunOptions): Promise<Response> {
+  const declared = declaredCategory(headers, CHAT_CATEGORIES);
+
   const body = safeJsonParse(bytes) as ChatBody | null;
   if (!body || typeof body !== "object" || !Array.isArray(body.messages)) {
     return jsonError("yala_bad_request", "Cuerpo de chat inválido.", 400);
   }
 
-  const res = resolveChatTask(c.req.header(TASK_HEADER), declared, body);
+  const res = resolveChatTask(headers.get(TASK_HEADER), declared, body);
   if (!res.ok) return jsonError(res.code, res.message, res.status);
+  const outside = outsideAllowed(opts, res.task, res.how);
+  if (outside) return outside;
   const info: TaskInfo = TASKS[res.task];
   const category = res.category;
   const shape = shapeError(info, res.task, bytes.length, body);
@@ -239,7 +270,7 @@ export async function handleChatCompletions(c: Ctx): Promise<Response> {
 
   // La capa de IA liviana de la Bandeja, apagada: ni cuota ni modelo. La app ya no la pide con `ai.bandejaIA` en false;
   // esto corta además a una app con la config vieja en caché.
-  if (res.task === "inbox.enrich" && !bandejaIAEnabled(c.env.BANDEJA_IA)) {
+  if (res.task === "inbox.enrich" && !bandejaIAEnabled(env.BANDEJA_IA)) {
     return jsonError("yala_feature_off", "La Bandeja con IA no está encendida.", 403);
   }
 
@@ -256,23 +287,23 @@ export async function handleChatCompletions(c: Ctx): Promise<Response> {
   // Yala IA en modo nube: ¿esta pregunta tiene herramientas? Si no (flag apagado, sin usuario), sale como `chat.answer`.
   const explore =
     res.task === "chat.explore"
-      ? await gateExplore(c.env, { userToken: c.req.header(USER_TOKEN_HEADER), timeZone: c.req.header(TIME_ZONE_HEADER) })
+      ? await gateExplore(env, { userToken: headers.get(USER_TOKEN_HEADER), timeZone: headers.get(TIME_ZONE_HEADER) })
       : null;
 
-  const gate = await gateAIRequest(c.env, claims, category, info.notePairing);
+  const gate = await gateAIRequest(env, claims, category, info.notePairing);
   if (gate.blocked) return gate.blocked;
   const started = Date.now();
 
   if (explore?.mode === "tools" && route.mode === "managed") {
     // Una pregunta = un uso de la cuota `chat`, haga las llamadas que haga (topes por pregunta en `explore/loop.ts`).
     const result = await runExplore(body as OpenAIChatBody, route, {
-      openaiKey: c.env.OPENAI_API_KEY,
+      openaiKey: env.OPENAI_API_KEY,
       toolContext: explore.toolContext,
       timeZone: explore.timeZone,
     });
     const refunded = isProviderFailure(result.status);
-    if (refunded) await refundQuota(c.env, claims, category, gate.ticket);
-    logRoute(c.env, {
+    if (refunded) await refundQuota(env, claims, category, gate.ticket);
+    logRoute(env, {
       task: res.task,
       how: res.how,
       headerUnknown: res.headerUnknown,
@@ -293,17 +324,17 @@ export async function handleChatCompletions(c: Ctx): Promise<Response> {
   }
 
   if (route.mode === "passthrough") {
-    const { resp, usage, model, finishReason } = await passthrough(c, "/chat/completions", withPassthroughCap(bytes, body));
+    const { resp, usage, model, finishReason } = await passthrough(env, headers, "/chat/completions", withPassthroughCap(bytes, body));
     const refunded = isProviderFailure(resp.status);
-    if (refunded) await refundQuota(c.env, claims, category, gate.ticket);
-    logRoute(c.env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: "openai", requested, model, status: resp.status, ms: Date.now() - started, usage, finishReason, attempts: 1 });
+    if (refunded) await refundQuota(env, claims, category, gate.ticket);
+    logRoute(env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: "openai", requested, model, status: resp.status, ms: Date.now() - started, usage, finishReason, attempts: 1 });
     return resp;
   }
 
-  const result = await ADAPTERS[route.provider].send(body as OpenAIChatBody, route, { keys: providerKeys(c.env) });
+  const result = await ADAPTERS[route.provider].send(body as OpenAIChatBody, route, { keys: providerKeys(env) });
   const refunded = isProviderFailure(result.status);
-  if (refunded) await refundQuota(c.env, claims, category, gate.ticket);
-  logRoute(c.env, {
+  if (refunded) await refundQuota(env, claims, category, gate.ticket);
+  logRoute(env, {
     task: res.task,
     how: res.how,
     headerUnknown: res.headerUnknown,
@@ -327,12 +358,19 @@ export async function handleChatCompletions(c: Ctx): Promise<Response> {
 export async function handleAudioTranscriptions(c: Ctx): Promise<Response> {
   const claims = await requireSession(c);
   if (claims instanceof Response) return claims;
-  const declared = declaredCategory(c, ["voice", "receipt"]);
-
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  const model = multipartField(bytes, c.req.header("content-type") ?? null, "model");
-  const res = resolveTranscriptionTask(c.req.header(TASK_HEADER), declared, model);
+  return runAudioTranscription(c.env, claims, c.req.raw.headers, bytes);
+}
+
+/** El núcleo de `/v1/audio/transcriptions`, ya con la sesión resuelta (ver `runChatCompletion`). */
+export async function runAudioTranscription(env: Env, claims: SessionClaims, headers: Headers, bytes: Uint8Array, opts?: AIRunOptions): Promise<Response> {
+  const declared = declaredCategory(headers, ["voice", "receipt"]);
+
+  const model = multipartField(bytes, headers.get("content-type") ?? null, "model");
+  const res = resolveTranscriptionTask(headers.get(TASK_HEADER), declared, model);
   if (!res.ok) return jsonError(res.code, res.message, res.status);
+  const outside = outsideAllowed(opts, res.task, res.how);
+  if (outside) return outside;
   const info: TaskInfo = TASKS[res.task];
   const category = res.category;
   const shape = shapeError(info, res.task, bytes.length, null);
@@ -346,22 +384,22 @@ export async function handleAudioTranscriptions(c: Ctx): Promise<Response> {
     // Defensa: el adaptador de transcripción de hoy solo habla con OpenAI. Otro proveedor entra con el suyo.
     return jsonError("yala_unavailable", `La transcripción con ${route.provider} no está disponible en esta versión del gateway.`, 503);
   }
-  const gate = await gateAIRequest(c.env, claims, category, info.notePairing);
+  const gate = await gateAIRequest(env, claims, category, info.notePairing);
   if (gate.blocked) return gate.blocked;
   const started = Date.now();
 
   if (route.mode === "transcription") {
-    const result = await sendTranscription(bytes, c.req.header("content-type") ?? "", route, c.env.OPENAI_API_KEY);
+    const result = await sendTranscription(bytes, headers.get("content-type") ?? "", route, env.OPENAI_API_KEY);
     const refunded = isProviderFailure(result.status);
-    if (refunded) await refundQuota(c.env, claims, category, gate.ticket);
-    logRoute(c.env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: route.provider, requested: model, model: route.model, status: result.status, ms: Date.now() - started, usage: null, finishReason: null, attempts: 1 });
+    if (refunded) await refundQuota(env, claims, category, gate.ticket);
+    logRoute(env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: route.provider, requested: model, model: route.model, status: result.status, ms: Date.now() - started, usage: null, finishReason: null, attempts: 1 });
     if (result.status >= 400) console.log(`[gw-ai] ${res.task} ${route.provider} ${result.status} ${upstreamErrorKind(result.body)}`);
     return new Response(result.body, { status: result.status, headers: { "content-type": "application/json" } });
   }
 
-  const { resp } = await passthrough(c, "/audio/transcriptions", bytes);
+  const { resp } = await passthrough(env, headers, "/audio/transcriptions", bytes);
   const refunded = isProviderFailure(resp.status);
-  if (refunded) await refundQuota(c.env, claims, category, gate.ticket);
-  logRoute(c.env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: "openai", requested: model, model, status: resp.status, ms: Date.now() - started, usage: null, finishReason: null, attempts: 1 });
+  if (refunded) await refundQuota(env, claims, category, gate.ticket);
+  logRoute(env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: "openai", requested: model, model, status: resp.status, ms: Date.now() - started, usage: null, finishReason: null, attempts: 1 });
   return resp;
 }
