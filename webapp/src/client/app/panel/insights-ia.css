@@ -1,0 +1,260 @@
+/* Los análisis con Yala IA (parte 9 de 9): tarjeta blanca con el destello índigo→rosa del chat (`chat-ia.css`), puntos de
+   color por tono y la fila de la app para las cifras. Referencias de Mobbin: Monarch (destello en lo escrito por la IA),
+   Expensify Concierge (viñetas con la cifra en negrita) y N26 (cifra propuesta junto a lo que sueles gastar). */
+
+.iai {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.iai-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.iai-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--fill), var(--pink));
+  color: #fff;
+}
+.iai-logo svg {
+  width: 16px;
+  height: 16px;
+}
+.iai-t {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 650;
+}
+.iai-otra {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.iai-otra svg {
+  width: 15px;
+  height: 15px;
+}
+.iai-otra:focus-visible,
+.iai-btn:focus-visible {
+  outline: 2px solid var(--fill);
+  outline-offset: 2px;
+}
+.iai-entrada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.iai-entrada p,
+.iai-error p,
+.iai-vacio {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.4;
+  flex: 1 1 260px;
+}
+.iai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.iai-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.iai-cargando {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.iai-cargando > span:not(.solo-lectores) {
+  height: 14px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  animation: iai-latido 1.2s ease-in-out infinite;
+}
+.iai-cargando > span.corta {
+  width: 60%;
+}
+@keyframes iai-latido {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iai-cargando > span:not(.solo-lectores) {
+    animation: none;
+  }
+}
+.iai-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.iai-titular {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.iai-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.iai-item {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.iai-punto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 99px;
+  background: var(--ink2);
+}
+.iai-item[data-tono="positivo"] .iai-punto {
+  background: var(--in);
+}
+.iai-item[data-tono="atencion"] .iai-punto {
+  background: var(--risk);
+}
+.iai-consejo {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.iai-curioso {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fill) 8%, transparent);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.iai-bloque {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.iai-bloque h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink2);
+}
+.iai-bloque p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.iai-exceso {
+  color: var(--bad);
+}
+.iai-aviso {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12px;
+}
+.iai-sug {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.iai-s {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.iai-s:first-child {
+  border-top: 0;
+}
+.iai-s-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.iai-s-cifra {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.iai-s-porque {
+  display: flex;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.iai-s-porque svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 3px;
+  color: var(--fill);
+}
+.iai-s-fallo {
+  color: var(--bad);
+  font-size: 13px;
+}
+.iai-s .btn-s {
+  flex: none;
+}
+.iai-s-hecho {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--in);
+  font-size: 13px;
+  font-weight: 650;
+}
+.iai-s-hecho svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* En Estadísticas, el análisis va bajo los gastos hormiga, en la misma columna de `.est-dos`. */
+.est-hor-ia {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* En Presupuestos, entre «Nuevo presupuesto» y las secciones. */
+.pl-nuevo + .iai,
+.pl-aviso + .iai {
+  margin-bottom: 16px;
+}

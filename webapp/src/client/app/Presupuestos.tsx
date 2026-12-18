@@ -30,6 +30,7 @@ import { leerDireccion, nav, usePaso } from "./navegacion";
 import { colorBarra } from "./pantallas";
 import { etiquetaDias, HojaFormPresupuesto, PresupuestoDetalle } from "./PresupuestoDetalle";
 import "./formulario.css";
+import { PresupuestosSugeridosIA } from "./panel/InsightsIA";
 
 const t = texts();
 
@@ -174,6 +175,7 @@ export function Presupuestos() {
       <>
         {nuevo}
         {avisoBorrado}
+        <PresupuestosSugeridosIA onAplicado={load} />
         <div className="cd">
           <h2>{t.pre.vacio}</h2>
           <p className="empty">{tb.form.vacioCuerpo}</p>
@@ -194,6 +196,8 @@ export function Presupuestos() {
     <>
       {nuevo}
       {avisoBorrado}
+      {/* Parte 9 de la IA web: presupuestos sugeridos con la cifra calculada, que se crean o ajustan con un botón. */}
+      <PresupuestosSugeridosIA onAplicado={load} />
       {sections.map((s) => (
         <section className="bud-sec" key={s.title} aria-label={s.title}>
           <h2 className="bud-sh">{s.title}</h2>

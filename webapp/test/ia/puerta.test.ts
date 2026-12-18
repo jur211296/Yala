@@ -147,8 +147,18 @@ async function postAudio(b: Browser, path: string, bytes: Uint8Array, tipo = "au
 }
 
 describe("ia.ts · la puerta conectada", () => {
-  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias; la 8: la captura)", () => {
-    expect([...RUTAS_DE_IA.keys()]).toEqual(["/api/ia/chat", "/api/ia/sugerencias", "/api/ia/captura/texto", "/api/ia/captura/foto", "/api/ia/captura/voz"]);
+  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias; la 8: la captura; la 9: los análisis)", () => {
+    expect([...RUTAS_DE_IA.keys()]).toEqual([
+      "/api/ia/chat",
+      "/api/ia/sugerencias",
+      "/api/ia/captura/texto",
+      "/api/ia/captura/foto",
+      "/api/ia/captura/voz",
+      "/api/ia/insights",
+      "/api/ia/tendencias",
+      "/api/ia/hormiga",
+      "/api/ia/presupuestos-sugeridos",
+    ]);
   });
 
   it("una dirección de IA que no está en el mapa es 404", async () => {

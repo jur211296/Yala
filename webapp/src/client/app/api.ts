@@ -1010,3 +1010,135 @@ export function estadoDeCaptura(err: unknown): EstadoCaptura {
   if (err.status === 400) return "formato";
   return "no_disponible";
 }
+
+// ─── Insights, tendencias, gastos hormiga y presupuestos sugeridos (parte 9 de 9, YAL-581) ─────────────────────
+
+/**
+ * Espejo de las respuestas de `worker/ia.ts` (la página no puede importar ese módulo). `test/ia/insights.test.ts` comprueba
+ * en compilación que los dos casan.
+ */
+export interface TarjetaDeInsight {
+  icono: string;
+  texto: string;
+  tono: "positivo" | "neutral" | "atencion";
+  consejo: string | null;
+}
+
+export interface RespuestaDeInsights {
+  divisa: string;
+  periodo: { desde: string; hasta: string };
+  tarjetas: { titular: string; tarjetas: TarjetaDeInsight[]; dato_curioso: string | null } | null;
+  flujo: { comentario: string } | null;
+  desviaciones: { comentario: string | null; items: { nombre: string; limite: number; gastado: number; exceso: number }[] } | null;
+}
+
+export interface RespuestaDeTendencias {
+  puntos: { grafica: "tendencia" | "comparacion" | "flujo" | "semana" | null; texto: string }[];
+}
+
+export interface RespuestaDeHormiga {
+  consejo: string | null;
+  uniones: { nombres: string[]; veces: number; total: number }[];
+}
+
+export interface SugerenciaDePresupuesto {
+  id: string;
+  clase: "ajuste" | "nuevo";
+  nombre: string;
+  monto: number;
+  limite_actual: number | null;
+  divisa: string;
+  totales: number[];
+  presupuesto: string | null;
+  subcategoria: string | null;
+  porque: string;
+}
+
+export interface RespuestaDePresupuestosSugeridos {
+  sugerencias: SugerenciaDePresupuesto[];
+  consejo: string | null;
+  vacio: "poca_historia" | "nada" | null;
+}
+
+export type RutaDeInsights = "insights" | "tendencias" | "hormiga" | "presupuestos-sugeridos";
+
+/**
+ * La caché de la pestaña: una respuesta por ruta, consulta (período y filtros) e idioma. Cada petición gasta cupo de IA, así
+ * que ir y volver entre pestañas no vuelve a preguntar; «Volver a analizar» sí. Vive en `sessionStorage` (sobrevive a
+ * recargar, muere al cerrar la pestaña) y, si el navegador no lo deja, en memoria.
+ */
+const CACHE_IA = new Map<string, unknown>();
+const PREFIJO_CACHE_IA = "yala.ia.";
+
+export function claveDeCacheIA(ruta: RutaDeInsights, consulta: string, idioma: string): string {
+  return `${PREFIJO_CACHE_IA}${ruta}|${consulta}|${idioma}`;
+}
+
+function almacen(): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; key(i: number): string | null; length: number } | null {
+  try {
+    return (globalThis as unknown as { sessionStorage?: ReturnType<typeof almacen> }).sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function leerCacheIA<T>(clave: string): T | null {
+  if (CACHE_IA.has(clave)) return CACHE_IA.get(clave) as T;
+  try {
+    const raw = almacen()?.getItem(clave);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as T;
+    CACHE_IA.set(clave, v);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+function guardarCacheIA(clave: string, v: unknown): void {
+  CACHE_IA.set(clave, v);
+  try {
+    almacen()?.setItem(clave, JSON.stringify(v));
+  } catch {
+    // Sin sitio o sin permiso: queda en memoria.
+  }
+}
+
+/** Olvida lo guardado de una ruta (tras aplicar un presupuesto, las sugerencias ya no valen). */
+export function olvidarCacheIA(ruta: RutaDeInsights): void {
+  for (const k of [...CACHE_IA.keys()]) if (k.startsWith(`${PREFIJO_CACHE_IA}${ruta}|`)) CACHE_IA.delete(k);
+  const s = almacen();
+  if (!s) return;
+  try {
+    const borrar: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k?.startsWith(`${PREFIJO_CACHE_IA}${ruta}|`)) borrar.push(k);
+    }
+    borrar.forEach((k) => s.removeItem(k));
+  } catch {
+    // Nada que borrar.
+  }
+}
+
+/** Pide una ruta de insights y guarda la respuesta en la caché de la pestaña. Solo lo que contestó bien se guarda. */
+export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}): Promise<T> {
+  const r = await postJson<T>(`/api/ia/${ruta}`, { consulta, idioma, ...extra });
+  guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
+  return r;
+}
+
+/** Qué texto enseña un error de los análisis (`tInsights`). `pro` y `prueba` no se reintentan: hace falta Yala Pro. */
+export function claveDeErrorInsights(e: EstadoIA): "proTexto" | "limiteDia" | "limiteRafaga" | "noDisponible" {
+  if (e === "pro" || e === "prueba") return "proTexto";
+  if (e === "dia") return "limiteDia";
+  if (e === "rafaga") return "limiteRafaga";
+  return "noDisponible";
+}
+
+/** Lo que guarda «Crear» o «Ajustar» un presupuesto sugerido: la cifra calculada por el Worker, nunca una de la IA. */
+export function datosDeSugerencia(s: SugerenciaDePresupuesto): { id: string | null; datos: DatosPresupuesto } | null {
+  if (s.clase === "ajuste") return s.presupuesto ? { id: s.presupuesto, datos: { limite: s.monto } } : null;
+  if (!s.subcategoria) return null;
+  return { id: null, datos: { nombre: s.nombre, limite: s.monto, divisa: s.divisa, periodo: "monthly", subcategorias: [s.subcategoria] } };
+}

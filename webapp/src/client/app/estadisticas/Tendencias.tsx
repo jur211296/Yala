@@ -23,6 +23,7 @@ import { Desactualizado, NoCargo, ultimoPedido } from "../Shell";
 import { Variacion } from "./Distribucion";
 import { Barras, Lineas, type Serie } from "./Grafica";
 import "./tendencias.css";
+import { ResumenTendenciasIA } from "../panel/InsightsIA";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -135,6 +136,8 @@ export function Tendencias({ query, tipo, refresco }: { query: string; tipo: Tip
     <>
       {error ? <Desactualizado onRetry={load} /> : null}
       <Vista d={d} tipo={tipo} />
+      {/* Parte 9 de la IA web: el resumen de Yala IA de estas gráficas, bajo demanda. */}
+      <ResumenTendenciasIA consulta={query} />
     </>
   );
 }

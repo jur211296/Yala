@@ -38,6 +38,7 @@ import { SECCIONES_ORDENABLES } from "../../worker/lecturas/preferencias";
 import {
   aEstadisticas,
   BotonFiltros,
+  consultaDe,
   calendarioDelPanel,
   filtrosParaEstadisticas,
   guardarEstadoPanel,
@@ -52,6 +53,7 @@ import {
 } from "./panel/Tarjetas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { InsightsIA } from "./panel/InsightsIA";
 
 const t = texts();
 
@@ -285,6 +287,8 @@ export function Panel({
           <ChipsFiltros filtros={estado.filtros} opciones={opciones.d} cuentas={[]} onChange={(filtros) => cambiar({ filtros })} onLimpiar={() => cambiar({ filtros: {} })} />
         </div>
       )}
+      {/* Parte 9 de la IA web: el análisis de Yala IA del período y los filtros del Panel, bajo demanda. */}
+      {sinDatos || !filtrosEst ? null : <InsightsIA consulta={consultaDe(estado.periodo, filtrosEst)} />}
       {capaDe(paso, "panel-filtros") ? (
         <HojaFiltrosPanel
           filtros={estado.filtros}
