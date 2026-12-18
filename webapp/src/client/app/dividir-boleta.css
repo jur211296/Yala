@@ -1,0 +1,218 @@
+/* Dividir una boleta (paridad 4/9, YAL-585): la hoja de tres pasos de `DividirBoleta.tsx`. Usa las piezas de siempre
+   (`.fld`, `.who-list`, `.chips`, `.gg-card`, `.gaviso`) y aquí solo va lo propio: las líneas editables de la revisión. */
+
+.boleta .bol-pista {
+  margin: 0;
+}
+.bol-fuentes {
+  margin: 4px 0 2px;
+}
+.bol-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+}
+.bol-foto img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.bol-voz {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bol-voz .note-y {
+  margin: 0;
+}
+.bol-voz audio {
+  width: 100%;
+}
+.bol-grabar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+}
+.bol-grabar svg {
+  width: 16px;
+  height: 16px;
+}
+.bol-grabar.on {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.bol-persona {
+  cursor: default;
+}
+.bol-nombre {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+}
+.bol-nombre input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  padding: 8px 10px;
+}
+
+/* La revisión: una tarjeta por línea, con su descripción, su importe y quién la consumió. */
+.bol-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.bol-sec h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink2);
+}
+.bol-sec .note-y {
+  margin: 0;
+}
+.bol-linea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.bol-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bol-fila input,
+.bol-fila select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+.bol-desc {
+  flex: 1;
+}
+.bol-imp {
+  width: 96px;
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bol-imp[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.bol-fila select {
+  flex: 1;
+}
+.bol-tipo {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink2);
+  flex: none;
+}
+.bol-linea .chips .chip {
+  font-size: 12.5px;
+  padding: 5px 10px;
+}
+.bol-mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+.bol-mas svg {
+  width: 16px;
+  height: 16px;
+}
+.bol-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  padding: 10px 2px 0;
+  font-weight: 650;
+}
+.bol-aviso {
+  overflow-wrap: anywhere;
+}
+.bol-reparto .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bol-reparto .row .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bol-reparto .row .t span {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.bol-suma {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+/* La entrada desde Personas: una fila con su icono, como las demás filas que se tocan. */
+.per-boleta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.per-boleta-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.per-boleta-btn .fila-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.per-boleta-btn .fila-t b {
+  font-size: 15px;
+}
+.per-boleta-btn .circ {
+  background: var(--fill);
+  color: #fff;
+}
+.per-boleta-btn .circ svg {
+  width: 20px;
+  height: 20px;
+}
+.per-boleta-btn .fila-t span {
+  font-size: 12.5px;
+  color: var(--ink2);
+  white-space: normal;
+}

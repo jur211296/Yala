@@ -21,7 +21,7 @@
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, Pencil, Search, UserPlus } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, Pencil, ReceiptText, Search, UserPlus } from "lucide-react";
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, getJson, porDia, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
@@ -36,7 +36,8 @@ import { resumenNeto } from "./pantallas";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
-import { tGrupos as tg } from "../i18n/areas/grupos";
+import { tBoleta, tGrupos as tg } from "../i18n/areas/grupos";
+import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
 import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
@@ -698,11 +699,12 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
   const name = tuO;
   const cerrar = () => nav().cerrar();
   /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
-  const abrir = (capa: { tipo: "gasto" | "invitar" | "resumenGrupo" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
+  const abrir = (capa: { tipo: "gasto" | "boleta" | "invitar" | "resumenGrupo" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir(capa);
   };
   const gasto = capaDe(paso, "gasto");
+  const boleta = capaDe(paso, "boleta");
   const pago = capaDe(paso, "pago");
   const verGasto = capaDe(paso, "gastoGrupo");
   const gastoAbierto = typeof verGasto?.id === "string" ? data.gastos.find((g) => g.id === verGasto.id) : undefined;
@@ -747,6 +749,10 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
             <button className="pseg prim" type="button" onClick={() => abrir({ tipo: "gasto" })}>
               <Pencil aria-hidden={true} focusable={false} />
               {t.grp.nuevoGasto}
+            </button>
+            <button className="pseg" type="button" onClick={() => abrir({ tipo: "boleta" })}>
+              <ReceiptText aria-hidden={true} focusable={false} />
+              {tBoleta.titulo}
             </button>
             <button className="pseg" type="button" onClick={() => abrir({ tipo: "pago" })}>
               <ArrowLeftRight aria-hidden={true} focusable={false} />
@@ -882,6 +888,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack }: {
       <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
 
       {data.puedeEscribir && gasto ? <ExpenseSheet data={data} onClose={cerrar} onDone={done(gasto)} /> : null}
+      {data.puedeEscribir && boleta ? <DividirBoleta destino={{ tipo: "grupo", grupo: data }} onClose={cerrar} onDone={done(boleta)} /> : null}
       {data.puedeEscribir && pago ? (
         <SettleSheet
           data={data}

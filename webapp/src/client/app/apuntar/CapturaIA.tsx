@@ -60,7 +60,7 @@ export function medidasReducidas(ancho: number, alto: number, max = FOTO_LADO_MA
 }
 
 /** La foto elegida, reducida y en JPEG (`data:image/jpeg;base64,…`). `null`: el navegador no pudo abrirla. */
-async function fotoReducida(archivo: File): Promise<string | null> {
+export async function fotoReducida(archivo: File): Promise<string | null> {
   let imagen: ImageBitmap;
   try {
     imagen = await createImageBitmap(archivo);
@@ -83,7 +83,7 @@ async function fotoReducida(archivo: File): Promise<string | null> {
   return url.startsWith("data:image/jpeg;base64,") ? url : null;
 }
 
-function zonaDelNavegador(): string | null {
+export function zonaDelNavegador(): string | null {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
   } catch {

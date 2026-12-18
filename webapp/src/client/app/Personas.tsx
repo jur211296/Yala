@@ -9,11 +9,14 @@
  * Saldar apunta un pago en UN grupo, con la hoja de siempre. Los préstamos son de lectura: se apuntan en el iPhone.
  */
 import "./personas.css";
-import { useState } from "react";
+import { ReceiptText } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type { PersonaDetalle, PersonaTarjeta } from "../../worker/groups";
 import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, neto, porSaldar, restoSinPrestamos, sentidosOpuestos, SIN_GRUPO, TODOS, type Prestamo } from "../../worker/lecturas/personas";
 import { locale, texts } from "../i18n";
+import { tBoleta } from "../i18n/areas/grupos";
 import { tPersonas as tp } from "../i18n/areas/personas";
+import { DividirBoleta } from "./DividirBoleta";
 import type { Dinero } from "./api";
 import { money, shortDate } from "./format";
 import { Abierto, Cabecera, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SettleSheet, Skeleton, TABS, useAbierto, who, type ListaGrupos, type Pedido, type Tab } from "./Grupos";
@@ -71,13 +74,36 @@ function Tarjeta({ p, abierta, onOpen }: { p: PersonaTarjeta; abierta: boolean; 
   );
 }
 
-function Lista({ data, viejo, abierto, onOpen, verLiquidadas, onLiquidadas }: {
+/** La entrada a «Dividir una boleta» (paridad 4/9): con quien sea, aunque no use Yala; se registra solo tu parte. */
+function EntradaBoleta({ hecho, onAbrir }: { hecho: string | null; onAbrir: () => void }) {
+  return (
+    <section className="cd per-boleta">
+      <button className="fila-btn per-boleta-btn" type="button" onClick={onAbrir}>
+        <span className="circ" aria-hidden="true">
+          <ReceiptText aria-hidden={true} focusable={false} />
+        </span>
+        <span className="fila-t">
+          <b>{tBoleta.titulo}</b>
+          <span>{tBoleta.pista}</span>
+        </span>
+      </button>
+      {hecho ? (
+        <p className="ok-line" role="status">
+          {hecho}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function Lista({ data, viejo, abierto, onOpen, verLiquidadas, onLiquidadas, boleta }: {
   data: ListaGrupos;
   viejo: (() => void) | null;
   abierto: string | null;
   onOpen: (id: string) => void;
   verLiquidadas: boolean;
   onLiquidadas: () => void;
+  boleta: ReactNode;
 }) {
   const { activas, liquidadas, conArchivados } = data.personas;
   const tarjetas = (lista: PersonaTarjeta[]) => (
@@ -91,6 +117,7 @@ function Lista({ data, viejo, abierto, onOpen, verLiquidadas, onLiquidadas }: {
     <div className="glista">
       {viejo ? <Desactualizado onRetry={viejo} /> : null}
       <Cabecera resumen={data.resumen} />
+      {boleta}
       {conArchivados ? <p className="note-y">{tp.conArchivados}</p> : null}
       {activas.length + liquidadas.length === 0 ? (
         <section className="cd">
@@ -344,13 +371,18 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
 export function Personas({ dir, home, refresco, lista }: { dir: Direccion; home: Sec; refresco: number; lista: Pedido<ListaGrupos> }) {
   const { data, error, load } = lista;
   const [verLiquidadas, setVerLiquidadas] = useState(false);
+  const [hecho, setHecho] = useState<string | null>(null);
+  const boleta = capaDe(usePaso(), "boleta");
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   const { activas, liquidadas } = data.personas;
   const todas = [...activas, ...liquidadas];
   const enLiquidadas = liquidadas.some((p) => p.id === dir.id);
+  // La divisa con que nace la boleta: la de lo que te deben o debes; la persona la cambia en la hoja.
+  const divisa = data.resumen.teDeben[0]?.divisa ?? data.resumen.debes[0]?.divisa ?? "PEN";
   return (
-    <ListaYDetalle
+    <>
+      <ListaYDetalle
       dir={dir}
       ids={todas.map((p) => p.id)}
       url={(id) => escribirDireccion({ sec: "personas", id }, home)}
@@ -363,11 +395,31 @@ export function Personas({ dir, home, refresco, lista }: { dir: Direccion; home:
           // Sin nadie pendiente, o con una liquidada abierta, la lista no se queda vacía ni sin marcar.
           verLiquidadas={verLiquidadas || activas.length === 0 || enLiquidadas}
           onLiquidadas={() => setVerLiquidadas((v) => !v)}
+          boleta={
+            <EntradaBoleta
+              hecho={hecho}
+              onAbrir={() => {
+                setHecho(null);
+                nav().abrir({ tipo: "boleta" });
+              }}
+            />
+          }
         />
       )}
       detalle={(id, onBack) => (
         <Detalle key={id} id={id} dir={dir} home={home} tarjeta={todas.find((p) => p.id === id)} refresco={refresco} onSaved={load} onBack={onBack} />
       )}
-    />
+      />
+      {boleta ? (
+        <DividirBoleta
+          destino={{ tipo: "personas", divisa }}
+          onClose={() => nav().cerrar()}
+          onDone={(msg) => {
+            nav().cerrarSuya(boleta);
+            setHecho(msg);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
