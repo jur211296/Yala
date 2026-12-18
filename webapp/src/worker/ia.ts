@@ -14,7 +14,8 @@
  * El token que pasa es el de la sesión, con el rol de la web (`yala_web`). Uno emitido antes de web3_02 lleva el de solo
  * lectura: el gateway responde `role` y se renueva UNA vez por petición (aunque la ruta haga varias llamadas).
  */
-import { loadPrefs, TOOL_CORES, type ToolContext } from "../../../shared-core/src/toolCore";
+import { loadLookup, loadPrefs, TOOL_CORES, type ToolContext } from "../../../shared-core/src/toolCore";
+import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { dayInZone } from "../../../shared-core/src/logic/dates";
 import type { Env } from "./env";
 
@@ -65,7 +66,10 @@ export interface AIGatewayBinding {
 // ─── Lo que ve una ruta de IA ─────────────────────────────────────────────────────────────────────────────────────
 
 /** El cuerpo que llega a la ruta: JSON sin validar, o el audio que grabó el navegador. */
-export type CuerpoDeIA = { tipo: "json"; valor: unknown } | { tipo: "audio"; bytes: Uint8Array; mimeType: string };
+export type CuerpoDeIA =
+  | { tipo: "json"; valor: unknown }
+  /** `campos`: los textos que acompañan al audio cuando llega como `multipart/form-data` (idioma, zona…). */
+  | { tipo: "audio"; bytes: Uint8Array; mimeType: string; campos?: Record<string, string> };
 
 export interface PeticionDeIA {
   cuerpo: CuerpoDeIA;
@@ -86,7 +90,10 @@ export type RespuestaDeIA = { ok: true; status?: number; body: unknown } | WebAI
 export interface RutaDeIA {
   /** `viva`: basta una sesión (Grupos: repartir un recibo). `completa`: pide la nube completa (una «solo Grupos» → 409). */
   alcance: "viva" | "completa";
-  /** Qué cuerpo acepta. `audio`: `Content-Type: audio/*`, los bytes tal cual. */
+  /**
+   * Qué cuerpo acepta. `audio`: `Content-Type: audio/*` con los bytes tal cual, o `multipart/form-data` con el fichero en
+   * el campo `audio` y textos cortos al lado (la captura por voz, parte 8).
+   */
   cuerpo: "json" | "audio";
   /** Tope del cuerpo en bytes (el JSON general de la web es de 4 KB y no basta para una foto o una nota). */
   maxBytes: number;
@@ -95,13 +102,23 @@ export interface RutaDeIA {
 
 export type MapaDeIA = ReadonlyMap<string, RutaDeIA>;
 
+/** Topes de la captura (parte 8). La foto llega ya reducida por el navegador (lado mayor 1536, el `maxEdge` de `photo.read`). */
+export const CAPTURA_TEXTO_MAX = 1000;
+export const FOTO_MAX_BYTES = 4 * 1024 * 1024;
+export const FOTO_TIPOS = ["image/jpeg", "image/png", "image/webp"] as const;
+export const VOZ_MAX_BYTES = 10 * 1024 * 1024;
+
 /**
  * Las rutas de IA, por dirección exacta (`/api/ia/…`). La parte 6 dejó la puerta; cada parte siguiente añade aquí las suyas
- * (parte 7: el chat de Yala IA y sus preguntas sugeridas, al final del fichero).
+ * (parte 7: el chat de Yala IA y sus preguntas sugeridas; parte 8: la captura por texto, foto y voz; al final del fichero).
  */
 export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
   ["/api/ia/chat", { alcance: "completa", cuerpo: "json", maxBytes: 32 * 1024, manejar: (p) => manejarChat(p) }],
   ["/api/ia/sugerencias", { alcance: "completa", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarSugerencias(p) }],
+  // Parte 8: la captura inteligente. La foto llega en base64 dentro del JSON (un tercio más que sus bytes).
+  ["/api/ia/captura/texto", { alcance: "completa", cuerpo: "json", maxBytes: 8 * 1024, manejar: (p) => manejarCapturaDeTexto(p) }],
+  ["/api/ia/captura/foto", { alcance: "completa", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarCapturaDeFoto(p) }],
+  ["/api/ia/captura/voz", { alcance: "completa", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarCapturaDeVoz(p) }],
 ]);
 
 export function rutaDeIA(path: string, rutas: MapaDeIA = RUTAS_DE_IA): RutaDeIA | undefined {
@@ -170,11 +187,47 @@ export async function leerCuerpoDeIA(request: Request, ruta: RutaDeIA): Promise<
       return null;
     }
   }
+  if (/^multipart\/form-data;/i.test(tipo)) return leerAudioMultipart(request, ruta);
   if (!AUDIO_RE.test(tipo)) return null;
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.byteLength > ruta.maxBytes) return "grande";
   if (bytes.byteLength === 0) return null;
   return { tipo: "audio", bytes, mimeType: tipo };
+}
+
+/** Cuántos textos acompañan al audio y su largo: lo justo para el idioma y la zona. */
+const CAMPOS_MAX = 8;
+const CAMPO_MAX_TEXTO = 200;
+
+/** El audio de un `multipart/form-data`: el fichero `audio` (con su tipo `audio/*`) y los textos cortos que lo acompañan. */
+async function leerAudioMultipart(request: Request, ruta: RutaDeIA): Promise<CuerpoDeIA | "grande" | null> {
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return null;
+  }
+  let archivo: Blob | null = null;
+  const campos: Record<string, string> = {};
+  let n = 0;
+  let roto = false;
+  form.forEach((valor, clave) => {
+    if (typeof valor === "string") {
+      if (++n > CAMPOS_MAX || valor.length > CAMPO_MAX_TEXTO) roto = true;
+      else campos[clave] = valor;
+    } else if (clave === "audio" && !archivo) {
+      archivo = valor as Blob;
+    }
+  });
+  if (roto) return null;
+  const audio = archivo as Blob | null;
+  if (!audio) return null;
+  const mimeType = audio.type || "";
+  if (!AUDIO_RE.test(mimeType)) return null;
+  const bytes = new Uint8Array(await audio.arrayBuffer());
+  if (bytes.byteLength > ruta.maxBytes) return "grande";
+  if (bytes.byteLength === 0) return null;
+  return { tipo: "audio", bytes, mimeType, campos };
 }
 
 // ─── La respuesta a la página ─────────────────────────────────────────────────────────────────────────────────────
@@ -414,4 +467,552 @@ CRITICAL RULES:
   }
   const sugerencias = sugerenciasDeRespuesta(r.body);
   return { ok: true, body: sugerencias.length ? { sugerencias, origen: "ia" } : LOCAL };
+}
+
+// ─── La captura inteligente (parte 8 de 9, YAL-580) ───────────────────────────────────────────────────────────────
+
+/**
+ * Apuntar con IA desde la web, como en el iPhone: una frase (`text.parse`), una foto o boleta (`photo.read`) o una nota de
+ * voz (`voice.transcribe` → `text.parse`). Las tres rutas devuelven la misma lista de PROPUESTAS: nada se guarda aquí. La
+ * página las enseña editables y guarda las que la persona confirme con `/api/movimientos/crear`, como un registro a mano.
+ *
+ * - La nota de voz gasta UN uso: el gateway abre la nota al transcribir (`notePairing: "grant"`) y la lectura de los 10
+ *   minutos siguientes la cierra sin gastar (`"consume"`). El cubo es el de la CUENTA (`sub:<id>`), el mismo en las dos
+ *   llamadas, así que no hay que mandar nada más.
+ * - El catálogo viaja como en el iPhone: los NOMBRES de subcategorías, cuentas (con su divisa y su tipo) y etiquetas.
+ *   Nunca saldos, números ni ids. La web es siempre la cuenta en la nube: la regla «Modo nube» (`ai-gateway.md`).
+ * - El modelo solo COPIA nombres; los ids los pone el Worker contra el catálogo. Un nombre que no existe se descarta. La
+ *   cuenta de la IA vale solo si una palabra de su nombre está escrita en el medio de pago o en la frase (la red contra
+ *   la invención de `CuentaSolaAlLeer.cuentaDeIA`).
+ */
+
+/** Los topes de la captura (`CAPTURA_TEXTO_MAX`, `FOTO_MAX_BYTES`, `VOZ_MAX_BYTES`) van junto a `RUTAS_DE_IA`. */
+/** Los formatos que acepta la transcripción, con la extensión que la nombra (el proveedor decide el formato por ella). */
+const VOZ_EXTENSIONES: Readonly<Record<string, string>> = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/m4a": "m4a",
+  "audio/aac": "m4a",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/wave": "wav",
+  "audio/flac": "flac",
+};
+/** Cuántas propuestas devuelve una captura: más es un extracto entero, que se revisa mejor en el iPhone. */
+export const PROPUESTAS_MAX = 20;
+
+export type OrigenDeCaptura = "texto" | "foto" | "voz";
+
+/** Lo que la página revisa antes de guardar. El importe va en positivo (el signo lo pone el tipo), o `null` si no se leyó. */
+export interface Propuesta {
+  tipo: "gasto" | "ingreso";
+  importe: number | null;
+  /** ISO 4217 de la lista de la app, o `null` (la de la cuenta). */
+  divisa: string | null;
+  /** «AAAA-MM-DD». */
+  fecha: string;
+  descripcion: string;
+  /** Ids del catálogo de la persona, o `null`. */
+  cuenta: string | null;
+  subcategoria: string | null;
+  etiquetas: string[];
+}
+
+export interface RespuestaDeCaptura {
+  origen: OrigenDeCaptura;
+  propuestas: Propuesta[];
+  /** Solo en la voz: lo que se entendió, para que la persona vea de dónde salió cada propuesta. */
+  transcripcion?: string;
+  /** El nombre de cada etiqueta que sale en las propuestas (la página no tiene la lista de etiquetas). */
+  etiquetas: Record<string, string>;
+}
+
+/** La respuesta de una captura, con los nombres de las etiquetas que usan sus propuestas. */
+export function respuestaDeCaptura(origen: OrigenDeCaptura, propuestas: Propuesta[], c: CatalogoDeCaptura, transcripcion?: string): RespuestaDeCaptura {
+  const etiquetas: Record<string, string> = {};
+  for (const id of propuestas.flatMap((x) => x.etiquetas)) {
+    const t = c.etiquetas.find((e) => e.id === id);
+    if (t) etiquetas[id] = t.nombre;
+  }
+  return { origen, propuestas, ...(transcripcion !== undefined ? { transcripcion } : {}), etiquetas };
+}
+
+/** El catálogo de la persona, por nombre. Solo lo visible: lo oculto o archivado no se propone. */
+export interface CatalogoDeCaptura {
+  cuentas: { id: string; nombre: string; divisa: string | null; tipo: string | null }[];
+  subcategorias: { id: string; nombre: string; esIngreso: boolean }[];
+  etiquetas: { id: string; nombre: string }[];
+  divisa: string | null;
+  zona: string;
+}
+
+/** Sin tildes ni mayúsculas ni espacios de más: «Café » y «cafe» son el mismo nombre. */
+export function plegar(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+async function catalogoDeCaptura(p: PeticionDeIA, zonaPagina: string | null): Promise<CatalogoDeCaptura> {
+  const [lookup, prefs] = await Promise.all([loadLookup(p.lector), preferenciasDeChat(p.lector)]);
+  const categorias = lookup.categories;
+  const cuentas = [...lookup.accounts.values()]
+    .filter((a) => a.is_archived !== true && a.is_system_account !== true && !!a.name)
+    .map((a) => ({ id: a.sync_id, nombre: a.name!.trim(), divisa: a.currency_code, tipo: a.type }));
+  const subcategorias = [...lookup.subcategories.values()]
+    .filter((s) => s.is_visible !== false && s.is_system !== true && !!s.name && !!s.category_ref)
+    .filter((s) => categorias.get(s.category_ref!)?.is_visible !== false)
+    .map((s) => ({ id: s.sync_id, nombre: s.name!.trim(), esIngreso: categorias.get(s.category_ref!)?.is_income === true }));
+  const etiquetas = [...lookup.tags.values()].filter((t) => !!t.name).map((t) => ({ id: t.sync_id, nombre: t.name!.trim() }));
+  const zona = prefs.zona ?? zonaValida(zonaPagina) ?? p.env.DEFAULT_TIMEZONE;
+  return { cuentas, subcategorias, etiquetas, divisa: prefs.divisa, zona };
+}
+
+/** Lo común de las tres peticiones: idioma y zona de la página. */
+function idiomaYZona(o: Record<string, unknown>): { idioma: string; zona: string | null } {
+  const idioma = typeof o.idioma === "string" && IDIOMA_RE.test(o.idioma) ? o.idioma : "es";
+  const zona = typeof o.zona === "string" && ZONA_RE.test(o.zona) ? o.zona : null;
+  return { idioma, zona };
+}
+
+/** `POST /api/ia/captura/texto`: `{ texto, idioma?, zona? }`. `null`: forma rota, vacío o pasado de tope. */
+export function leerCapturaDeTexto(v: unknown): { texto: string; idioma: string; zona: string | null } | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.texto !== "string") return null;
+  const texto = o.texto.trim();
+  if (!texto || texto.length > CAPTURA_TEXTO_MAX) return null;
+  return { texto, ...idiomaYZona(o) };
+}
+
+const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/;
+
+/** Los primeros bytes de cada formato aceptado: el tipo que dice la página tiene que ser el del fichero. */
+function firmaDeImagen(bytes: Uint8Array): (typeof FOTO_TIPOS)[number] | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  const asc = (a: number, b: number) => String.fromCharCode(...bytes.slice(a, b));
+  if (asc(0, 4) === "RIFF" && asc(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+/**
+ * `POST /api/ia/captura/foto`: `{ imagen: "data:image/jpeg;base64,…", idioma?, zona? }`. Error: `forma` (no es una
+ * imagen en base64), `tipo` (no es JPEG, PNG ni WebP, o los bytes no lo son) o `grande` (más de `FOTO_MAX_BYTES`).
+ */
+export function leerCapturaDeFoto(
+  v: unknown,
+): { ok: true; dataUrl: string; tipo: string; bytes: number; idioma: string; zona: string | null } | { ok: false; motivo: "forma" | "tipo" | "grande" } {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { ok: false, motivo: "forma" };
+  const o = v as Record<string, unknown>;
+  if (typeof o.imagen !== "string") return { ok: false, motivo: "forma" };
+  const m = DATA_URL_RE.exec(o.imagen);
+  if (!m) return { ok: false, motivo: "forma" };
+  const tipo = m[1]!.toLowerCase();
+  if (!(FOTO_TIPOS as readonly string[]).includes(tipo)) return { ok: false, motivo: "tipo" };
+  const b64 = m[2]!;
+  const relleno = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+  const bytes = Math.floor((b64.length * 3) / 4) - relleno;
+  if (bytes > FOTO_MAX_BYTES) return { ok: false, motivo: "grande" };
+  let cabecera: Uint8Array;
+  try {
+    cabecera = Uint8Array.from(atob(b64.slice(0, 24)), (c) => c.charCodeAt(0));
+  } catch {
+    return { ok: false, motivo: "forma" };
+  }
+  if (firmaDeImagen(cabecera) !== tipo) return { ok: false, motivo: "tipo" };
+  return { ok: true, dataUrl: o.imagen, tipo, bytes, ...idiomaYZona(o) };
+}
+
+/** El tipo base de un audio («audio/webm;codecs=opus» → «audio/webm») si la transcripción lo acepta, o `null`. */
+export function tipoDeVoz(mime: string): string | null {
+  const base = mime.split(";")[0]!.trim().toLowerCase();
+  return VOZ_EXTENSIONES[base] ? base : null;
+}
+
+// ── Los prompts ──
+
+const DIAS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** «Hoy», «ayer» y el día de la semana, en el calendario de la persona. */
+export function contextoDeFecha(hoy: string): { hoy: string; ayer: string; texto: string } {
+  const d = new Date(`${hoy}T12:00:00Z`);
+  const ayer = new Date(d.getTime() - 86_400_000).toISOString().slice(0, 10);
+  return {
+    hoy,
+    ayer,
+    texto: `Contexto de fecha: hoy es ${DIAS_EN[d.getUTCDay()]} ${hoy} (YYYY-MM-DD); ayer fue ${ayer}. Un día de la semana sin más ("el lunes") es el más reciente que no sea posterior a hoy.`,
+  };
+}
+
+/** La divisa principal y las de las cuentas, para desempatar símbolos y nombres compartidos («dólares», «pesos»). */
+function lineaDeDivisas(c: CatalogoDeCaptura): string {
+  const deCuentas = [...new Set(c.cuentas.map((x) => x.divisa).filter((d): d is string => !!d))];
+  if (!c.divisa && deCuentas.length === 0) return "No se conoce la divisa del usuario.";
+  return `La divisa principal del usuario es ${c.divisa ?? deCuentas[0]} y sus cuentas usan ${deCuentas.length ? deCuentas.join(", ") : c.divisa}. Úsalo SOLO para elegir entre divisas que comparten nombre o símbolo.`;
+}
+
+/** Las cuentas del usuario como las lee el modelo: nombre, divisa y tipo. Nunca saldos ni números. */
+function listaDeCuentas(c: CatalogoDeCaptura): string {
+  if (c.cuentas.length === 0) return "";
+  return `\n\nCuentas del usuario (copia el nombre EXACTO en "account" solo si el medio de pago la nombra):\n${c.cuentas
+    .map((x) => `- ${x.nombre} (${[x.divisa, x.tipo].filter(Boolean).join(", ")})`)
+    .join("\n")}`;
+}
+
+/**
+ * Las reglas de `text.parse` para la web: las de `TranscriptionParserService.buildSystemPrompt` del iPhone, con la lista de
+ * cuentas al final (como el chat) y las etiquetas del usuario. El esquema lo impone la fila del gateway (`TEXT_PARSE_SCHEMA`).
+ */
+export function promptDeTexto(c: CatalogoDeCaptura, hoy: string): string {
+  const f = contextoDeFecha(hoy);
+  const gasto = c.subcategorias.filter((s) => !s.esIngreso).map((s) => s.nombre);
+  const ingreso = c.subcategorias.filter((s) => s.esIngreso).map((s) => s.nombre);
+  const etiquetas = c.etiquetas.map((t) => t.nombre);
+  return `Eres un parser de gastos para una app de finanzas personales.
+Extrae información de la frase del usuario y devuelve SOLO JSON con el esquema de abajo.
+
+IMPORTANTE - Múltiples transacciones:
+- Si el usuario menciona más de una transacción ("50 en café y 100 en uber"), extrae CADA una por separado en "transactions"
+- Conjunciones como "y", "además", "también", "luego" suelen separar transacciones
+- Pero un número de una o dos cifras que sigue a un importe con "y", "e", "con" o "and", sin concepto propio, son los céntimos de ESE importe: "28 euros e 30" → 28.30, "5 con 50" → 5.50. Solo es otro movimiento si lleva su propio concepto
+
+${f.texto}
+
+Regla de fecha (la única):
+- "date" SIEMPRE es una fecha "YYYY-MM-DD", nunca null. Sin mención de fecha → hoy, ${f.hoy}
+- confidence.date: 1.0 si el usuario dijo la fecha; 0.5 si no la dijo y usas hoy
+
+Reglas de monto:
+- Extrae el número mencionado: "cincuenta" = 50, "cien" = 100, "mil" = 1000
+- "23,45" y "23.45" son 23.45; "1.850", "1,850" y "1 850" son 1850
+- "k" multiplica por 1000 ("20k" = 20000); 万 son 10 000
+- Jerga: "luca(s)" en Perú es un sol y en Chile, Argentina o Colombia son mil pesos; decide por la divisa principal del usuario
+- Si no hay monto claro, usa null
+
+Reglas de tipo:
+- Por defecto asume gasto (isExpense: true)
+- Si menciona "ingreso", "cobré", "me pagaron", "recibí" (o lo mismo en otro idioma) → isExpense: false
+
+Reglas de subcategoría (MUY IMPORTANTE):
+- DEBES elegir ÚNICAMENTE de las subcategorías del usuario, con el nombre exacto; infiere por contexto ("Uber" es transporte, "Netflix" es streaming)
+- Solo usa null si realmente no hay ninguna que aplique
+
+Subcategorías de GASTO disponibles:
+${gasto.length ? gasto.join(", ") : "No hay subcategorías de gasto definidas"}
+
+Subcategorías de INGRESO disponibles:
+${ingreso.length ? ingreso.join(", ") : "No hay subcategorías de ingreso definidas"}
+
+Reglas de etiquetas/tags:
+- Si dice "etiqueta X", "tag X", "con la etiqueta X" → extrae X; puede haber varias. Sin mención explícita → []
+- Etiquetas del usuario: ${etiquetas.length ? etiquetas.join(", ") : "ninguna"}. Si X se parece a una, escribe la del usuario
+
+Reglas de moneda (siempre un código ISO 4217 o null):
+- ${lineaDeDivisas(c)}
+- "soles", "S/" → "PEN"; "euros", "€" → "EUR"; "reais", "R$" → "BRL"; "yenes", "円" → "JPY"; "yuanes", "元", "块" → "CNY"; "złoty", "zł" → "PLN"; "US$", "dólares americanos" → "USD"; "£" → "GBP"
+- Con el país dicho, la de ese país: "pesos mexicanos" → "MXN", "pesos colombianos" → "COP", "pesos argentinos" → "ARS", "pesos chilenos" → "CLP"
+- "dólares" o "pesos" sin país: la divisa principal si es de esa familia; si no, la de una cuenta de esa familia; si no, "USD" para dólares y null para pesos
+- "$" a secas → null. Cualquier otro código ISO 4217 dicho → ese código. Sin moneda → null
+
+Reglas de medio de pago ("paymentHint"):
+- Si dice con qué pagó o en qué cuenta, copia esas palabras tal cual: "25 almuerzo yape" → "yape", "con mi BCP" → "BCP"
+- Si no lo dice → null. Nunca lo deduzcas del comercio
+
+Reglas de cuenta ("account"):
+- Solo si al final viene la lista de cuentas: copia exacto el nombre de la cuenta que nombra el medio de pago
+- Sin lista, sin medio de pago o si no estás seguro → null
+
+Reglas de nota:
+- La nota es el comercio o el detalle; NUNCA repite la subcategoría inferida
+- Con comercio: note = el comercio ("almorcé en Pardos" → "Pardos"); sin comercio: el detalle; si solo nombra la subcategoría: ""
+
+Ejemplo:
+Input: "30 en almuerzo y 15 en taxi ayer con yape"
+Output: {"transactions":[{"amount":30,"date":"${f.ayer}","note":"almuerzo","isExpense":true,"subcategoryHint":null,"tagHints":[],"currencyHint":null,"paymentHint":"yape","account":null,"confidence":{"amount":1.0,"date":1.0,"merchant":0.5,"subcategory":0.0,"tags":0.0}},{"amount":15,"date":"${f.ayer}","note":"taxi","isExpense":true,"subcategoryHint":null,"tagHints":[],"currencyHint":null,"paymentHint":"yape","account":null,"confidence":{"amount":1.0,"date":1.0,"merchant":0.5,"subcategory":0.0,"tags":0.0}}]}${listaDeCuentas(c)}`;
+}
+
+/** Las reglas de `photo.read` para la web: las de `ImageVisionService.systemPrompt` del iPhone. */
+export function promptDeFoto(c: CatalogoDeCaptura, hoy: string): string {
+  const f = contextoDeFecha(hoy);
+  const dolar = c.divisa && ["USD", "MXN", "COP", "ARS", "CLP", "CAD", "AUD", "UYU", "NZD", "SGD", "HKD"].includes(c.divisa)
+    ? `"${c.divisa}" (the user's main currency is written with $)`
+    : `null (a "$" alone does not say which dollar it is)`;
+  const cuentas = c.cuentas.length
+    ? `\n\nThe user's accounts (copy the exact name into "account" only if the payment words point to one):\n${c.cuentas.map((x) => `- ${x.nombre} (${[x.divisa, x.tipo].filter(Boolean).join(", ")})`).join("\n")}`
+    : "";
+  return `You are a financial transaction extractor. Analyze images and extract transaction data.
+
+Image types:
+- "single": One transaction (bank alert, notification)
+- "list": Multiple transactions (bank history, statement)
+- "receipt": Photo of a receipt (extract TOTAL only)
+- "unknown": Cannot identify as financial
+
+Rules:
+- Merchant: the shop, service or person. If you recognize the business, write its known trade name instead of the legal company name or a terminal code. Never the bank, the wallet (Yape, Plin) or the card.
+- MerchantKind: what the merchant sells, from your general knowledge of that business. Exactly one of: ${PHOTO_MERCHANT_KINDS.join(", ")}. null if you do not know.
+- Note: null, unless a short detail helps to know where the money went (branch, city). Never the bank's template text, operation numbers or card digits.
+- Amounts: No currency symbol, expenses are NEGATIVE, income is POSITIVE
+- Dates: ALWAYS convert to YYYY-MM-DD format. ${f.texto.replace("Contexto de fecha: hoy es", "Today is").replace("; ayer fue", "; yesterday was").replace(/\. Un día.*$/, ".")} A day and month without year is in the current year.
+- Currency (ISO 4217 or null): "US$" → "USD"; "$" alone → ${dolar}; "€" → "EUR"; "S/" → "PEN"; "£" → "GBP"; "R$" → "BRL"; "zł" → "PLN"; "MX$" → "MXN"; any other ISO code written → that code; none → null
+- ${lineaDeDivisas(c)}
+- Payment: the words that say how it was paid, copied exactly as printed (card or account name, wallet, "cash", masked digits). null if the image does not say it.
+- Account: only if the user's accounts are listed, the name of the one account the payment words point to, copied exactly. null otherwise. Never invent one.
+
+Respond ONLY with valid JSON (no markdown, no explanation):
+{
+  "imageType": "single",
+  "transactions": [{"amount": -45.50, "date": "${f.hoy}", "merchant": "Starbucks", "note": null, "currency": null, "payment": null, "account": null, "merchantKind": "restaurant"}],
+  "confidence": {"overall": 0.95, "imageType": 0.90}
+}${cuentas}`;
+}
+
+/** Los tipos de comercio de la foto (`VisionMerchantKind`, `gateway/src/ai/routes.ts`). */
+const PHOTO_MERCHANT_KINDS = [
+  "supermarket", "restaurant", "delivery", "bar", "nightlife", "pharmacy", "health", "beauty", "personal_care",
+  "clothing", "electronics", "home", "gifts", "fuel", "parking", "vehicle_service", "rideshare", "public_transport",
+  "travel", "streaming", "software", "phone_internet", "utilities", "fitness", "sports", "education", "entertainment",
+  "hobbies", "pet_store", "vet", "insurance", "bank_fee", "taxes", "rent",
+] as const;
+
+/**
+ * Del tipo de comercio de la foto a una subcategoría de la persona, por palabras de su nombre (en los idiomas de la app).
+ * Es una sugerencia: solo los tipos sin duda, y la primera subcategoría de gasto que case. El iPhone hace lo mismo con su
+ * banco de comercios (`VisionMerchantKind.fromCatalog`); la web no lo tiene y se queda con lo que no admite duda.
+ */
+const PALABRAS_POR_TIPO: Readonly<Record<string, readonly string[]>> = {
+  supermarket: ["supermerc", "supermark", "supermarch", "mercado", "groceries", "lebensmittel"],
+  restaurant: ["restaur", "ristorant", "comida fuera", "eating out"],
+  delivery: ["delivery", "domicilio", "lieferdienst"],
+  bar: ["bar", "cafe", "cafeteria", "coffee"],
+  pharmacy: ["farmacia", "pharmac", "apotheke", "farmacie", "drug"],
+  fuel: ["gasolina", "combustible", "fuel", "gas station", "tanken", "carburant", "benzin"],
+  parking: ["estacionamiento", "parking", "parken", "parcheggi"],
+  rideshare: ["taxi", "uber", "rideshare"],
+  public_transport: ["transporte publico", "public transport", "bus", "metro"],
+  streaming: ["streaming", "suscripcion", "subscription"],
+  phone_internet: ["internet", "telefono", "phone", "movil"],
+  utilities: ["servicios", "utilities", "luz", "agua"],
+  fitness: ["gimnasio", "gym", "fitness"],
+  clothing: ["ropa", "clothing", "vestuario", "kleidung"],
+  pet_store: ["mascota", "pet"],
+  rent: ["alquiler", "rent", "arriendo", "miete"],
+};
+
+export function subcategoriaPorTipoDeComercio(tipo: unknown, c: CatalogoDeCaptura): string | null {
+  if (typeof tipo !== "string") return null;
+  const palabras = PALABRAS_POR_TIPO[tipo];
+  if (!palabras) return null;
+  const s = c.subcategorias.find((x) => !x.esIngreso && palabras.some((p) => ` ${plegar(x.nombre)} `.includes(p.length <= 3 ? ` ${p} ` : p)));
+  return s?.id ?? null;
+}
+
+// ── La normalización ──
+
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Una fecha válida y no posterior a hoy; si no, hoy (como «hoy si no la dijo» del iPhone). */
+export function fechaDePropuesta(v: unknown, hoy: string): string {
+  if (typeof v !== "string" || !FECHA_RE.test(v)) return hoy;
+  const d = new Date(`${v}T12:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return hoy;
+  return v > hoy ? hoy : v;
+}
+
+function divisaDePropuesta(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const d = v.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(d) && d in STATIC_RATES_PER_USD ? d : null;
+}
+
+function importeDePropuesta(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(",", ".")) : NaN;
+  if (!Number.isFinite(n) || n === 0) return null;
+  const a = Math.round(Math.abs(n) * 100) / 100;
+  return a > 0 && a < 1e12 ? a : null;
+}
+
+/**
+ * La cuenta que propone la IA: existe en el catálogo (nombre exacto, sin tildes ni mayúsculas) y una palabra de su nombre
+ * de 3 letras o más está escrita en el medio de pago o en la frase. Si no, `null`: la página pone la de siempre.
+ */
+export function cuentaDePropuesta(nombre: unknown, pistas: (string | null | undefined)[], c: CatalogoDeCaptura): string | null {
+  if (typeof nombre !== "string" || !nombre.trim()) return null;
+  const n = plegar(nombre);
+  const cuenta = c.cuentas.find((x) => plegar(x.nombre) === n);
+  if (!cuenta) return null;
+  const texto = ` ${plegar(pistas.filter((x): x is string => typeof x === "string").join(" "))} `;
+  const palabras = plegar(cuenta.nombre).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3);
+  return palabras.some((w) => texto.includes(w)) ? cuenta.id : null;
+}
+
+function subcategoriaDePropuesta(nombre: unknown, esIngreso: boolean, c: CatalogoDeCaptura): string | null {
+  if (typeof nombre !== "string" || !nombre.trim()) return null;
+  const n = plegar(nombre);
+  return c.subcategorias.find((s) => s.esIngreso === esIngreso && plegar(s.nombre) === n)?.id ?? null;
+}
+
+function etiquetasDePropuesta(v: unknown, c: CatalogoDeCaptura): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    if (typeof x !== "string") continue;
+    const t = c.etiquetas.find((e) => plegar(e.nombre) === plegar(x));
+    if (t && !out.includes(t.id)) out.push(t.id);
+  }
+  return out;
+}
+
+function descripcionDePropuesta(...vs: unknown[]): string {
+  for (const v of vs) if (typeof v === "string" && v.trim()) return v.trim().replace(/\s+/g, " ").slice(0, 120);
+  return "";
+}
+
+/** El JSON de una respuesta de chat (forma OpenAI), sin el envoltorio de markdown que a veces pone el modelo. */
+export function jsonDeRespuesta(body: unknown): unknown {
+  const texto = textoDeRespuesta(body);
+  if (!texto) return null;
+  const limpio = texto.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    return JSON.parse(limpio);
+  } catch {
+    return null;
+  }
+}
+
+/** De la respuesta de `text.parse` (`TEXT_PARSE_SCHEMA`) a propuestas. Sin importe ni nota no hay nada que proponer. */
+export function propuestasDeTexto(json: unknown, frase: string, c: CatalogoDeCaptura, hoy: string): Propuesta[] {
+  const lista = (json as { transactions?: unknown } | null)?.transactions;
+  if (!Array.isArray(lista)) return [];
+  const out: Propuesta[] = [];
+  for (const raw of lista) {
+    if (out.length >= PROPUESTAS_MAX) break;
+    if (!raw || typeof raw !== "object") continue;
+    const t = raw as Record<string, unknown>;
+    const importe = importeDePropuesta(t.amount);
+    const descripcion = descripcionDePropuesta(t.note);
+    if (importe === null && !descripcion) continue;
+    const esIngreso = t.isExpense === false;
+    out.push({
+      tipo: esIngreso ? "ingreso" : "gasto",
+      importe,
+      divisa: divisaDePropuesta(t.currencyHint),
+      fecha: fechaDePropuesta(t.date, hoy),
+      descripcion,
+      cuenta: cuentaDePropuesta(t.account, [typeof t.paymentHint === "string" ? t.paymentHint : null, frase], c),
+      subcategoria: subcategoriaDePropuesta(t.subcategoryHint, esIngreso, c),
+      etiquetas: etiquetasDePropuesta(t.tagHints, c),
+    });
+  }
+  return out;
+}
+
+/** De la respuesta de `photo.read` (`PHOTO_SCHEMA`) a propuestas: el signo dice el tipo (negativo, gasto). */
+export function propuestasDeFoto(json: unknown, c: CatalogoDeCaptura, hoy: string): Propuesta[] {
+  const o = json as { imageType?: unknown; transactions?: unknown } | null;
+  if (!o || o.imageType === "unknown" || !Array.isArray(o.transactions)) return [];
+  const out: Propuesta[] = [];
+  for (const raw of o.transactions) {
+    if (out.length >= PROPUESTAS_MAX) break;
+    if (!raw || typeof raw !== "object") continue;
+    const t = raw as Record<string, unknown>;
+    const importe = importeDePropuesta(t.amount);
+    const descripcion = descripcionDePropuesta(t.merchant, t.note);
+    if (importe === null && !descripcion) continue;
+    const esIngreso = typeof t.amount === "number" && t.amount > 0;
+    out.push({
+      tipo: esIngreso ? "ingreso" : "gasto",
+      importe,
+      divisa: divisaDePropuesta(t.currency),
+      fecha: fechaDePropuesta(t.date, hoy),
+      descripcion,
+      cuenta: cuentaDePropuesta(t.account, [typeof t.payment === "string" ? t.payment : null], c),
+      subcategoria: esIngreso ? null : subcategoriaPorTipoDeComercio(t.merchantKind, c),
+      etiquetas: [],
+    });
+  }
+  return out;
+}
+
+// ── Las rutas ──
+
+/** Lee una frase con `text.parse` contra el catálogo. La usan el texto y la voz. */
+async function leerFrase(p: PeticionDeIA, frase: string, c: CatalogoDeCaptura): Promise<{ ok: true; propuestas: Propuesta[] } | WebAIFailure> {
+  const hoy = dayInZone(new Date(p.nowMs), c.zona);
+  const r = await p.chat({
+    task: "text.parse",
+    body: { messages: [{ role: "system", content: promptDeTexto(c, hoy) }, { role: "user", content: frase }] },
+    timeZone: c.zona,
+  });
+  if (!r.ok) return r;
+  const json = jsonDeRespuesta(r.body);
+  if (json === null) return { ok: false, error: "upstream", detail: "sin_json" };
+  return { ok: true, propuestas: propuestasDeTexto(json, frase, c, hoy) };
+}
+
+async function manejarCapturaDeTexto(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerCapturaDeTexto(p.cuerpo.valor);
+  if (!pet) return { ok: false, error: "invalid", detail: "texto" };
+  const c = await catalogoDeCaptura(p, pet.zona);
+  const r = await leerFrase(p, pet.texto, c);
+  if (!r.ok) return r;
+  return { ok: true, body: respuestaDeCaptura("texto", r.propuestas, c) };
+}
+
+async function manejarCapturaDeFoto(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerCapturaDeFoto(p.cuerpo.valor);
+  if (!pet.ok) return pet.motivo === "grande" ? { ok: false, error: "too_large" } : { ok: false, error: "invalid", detail: `foto_${pet.motivo}` };
+  const c = await catalogoDeCaptura(p, pet.zona);
+  const hoy = dayInZone(new Date(p.nowMs), c.zona);
+  const r = await p.chat({
+    task: "photo.read",
+    body: {
+      messages: [
+        { role: "system", content: promptDeFoto(c, hoy) },
+        { role: "user", content: [{ type: "image_url", image_url: { url: pet.dataUrl, detail: "high" } }] },
+      ],
+    },
+    timeZone: c.zona,
+  });
+  if (!r.ok) return r;
+  const json = jsonDeRespuesta(r.body);
+  if (json === null) return { ok: false, error: "upstream", detail: "sin_json" };
+  return { ok: true, body: respuestaDeCaptura("foto", propuestasDeFoto(json, c, hoy), c) };
+}
+
+/** El idioma de la transcripción: ISO 639-1 («es-PE» → «es»; el chino, «zh»). */
+function idiomaDeVoz(idioma: string): string {
+  return idioma.split("-")[0]!.toLowerCase().slice(0, 3);
+}
+
+async function manejarCapturaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "audio") return { ok: false, error: "invalid" };
+  const tipo = tipoDeVoz(p.cuerpo.mimeType);
+  if (!tipo) return { ok: false, error: "invalid", detail: "voz_tipo" };
+  // El tope de la ruta deja sitio a la envoltura del multipart; el del audio es este.
+  if (p.cuerpo.bytes.byteLength > VOZ_MAX_BYTES) return { ok: false, error: "too_large" };
+  const { idioma, zona } = idiomaYZona(p.cuerpo.campos ?? {});
+  const c = await catalogoDeCaptura(p, zona);
+  // Los términos de la persona ayudan a escribir bien comercios y nombres, como en el iPhone.
+  const terminos = [...c.subcategorias.map((s) => s.nombre), ...c.cuentas.map((x) => x.nombre)].slice(0, 100).join("\n");
+  const t = await p.transcribir({
+    task: "voice.transcribe",
+    audio: p.cuerpo.bytes,
+    mimeType: p.cuerpo.mimeType,
+    filename: `nota.${VOZ_EXTENSIONES[tipo]}`,
+    language: idiomaDeVoz(idioma),
+    ...(terminos ? { prompt: terminos } : {}),
+  });
+  if (!t.ok) return t;
+  const texto = typeof (t.body as { text?: unknown } | null)?.text === "string" ? (t.body as { text: string }).text.trim() : "";
+  // Sin palabras no hay nada que leer: se dice sin gastar la lectura (la nota ya contó al transcribir).
+  if (!texto) return { ok: true, body: respuestaDeCaptura("voz", [], c, "") };
+  const r = await leerFrase(p, texto.slice(0, CAPTURA_TEXTO_MAX), c);
+  if (!r.ok) return r;
+  return { ok: true, body: respuestaDeCaptura("voz", r.propuestas, c, texto.slice(0, CAPTURA_TEXTO_MAX)) };
 }

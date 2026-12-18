@@ -69,6 +69,8 @@ export interface DatosRegistro {
   nota_entrada?: string;
   /** «AAAA-MM-DD». */
   fecha: string;
+  /** Ids de etiquetas (la captura con IA las propone; la hoja a mano no las tiene). */
+  etiquetas?: string[];
 }
 
 export function crearMovimiento(datos: DatosRegistro): Promise<{ id: string }> {
@@ -945,5 +947,66 @@ export function estadoDeErrorIA(err: unknown): EstadoIA {
   if (err.status === 403 && err.body.error === "requiere_pro") return err.body.motivo === "prueba_agotada" ? "prueba" : "pro";
   if (err.status === 429) return err.body.motivo === "rafaga" ? "rafaga" : "dia";
   if (err.status === 413 || err.status === 400) return "largo";
+  return "no_disponible";
+}
+
+// ─── Apuntar con IA (parte 8 de 9, YAL-580) ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Espejo de `Propuesta` y `RespuestaDeCaptura` de `worker/ia.ts` (la página no puede importar ese módulo: arrastra los
+ * tipos del Worker). `test/ia/captura.test.ts` comprueba en compilación que los dos casan.
+ */
+export interface Propuesta {
+  tipo: "gasto" | "ingreso";
+  /** En positivo, o `null` si la IA no lo leyó. */
+  importe: number | null;
+  /** `null`: la de la cuenta. */
+  divisa: string | null;
+  fecha: string;
+  descripcion: string;
+  cuenta: string | null;
+  subcategoria: string | null;
+  etiquetas: string[];
+}
+
+export interface RespuestaDeCaptura {
+  origen: "texto" | "foto" | "voz";
+  propuestas: Propuesta[];
+  transcripcion?: string;
+  etiquetas: Record<string, string>;
+}
+
+/** Lee una frase y devuelve los movimientos que propone la IA. Nada se guarda hasta `crearMovimiento`. */
+export function capturaDeTexto(texto: string, idioma: string, zona: string | null): Promise<RespuestaDeCaptura> {
+  return postJson("/api/ia/captura/texto", { texto, idioma, zona });
+}
+
+/** Lee una foto o boleta ya reducida en el navegador (`data:image/jpeg;base64,…`). */
+export function capturaDeFoto(imagen: string, idioma: string, zona: string | null): Promise<RespuestaDeCaptura> {
+  return postJson("/api/ia/captura/foto", { imagen, idioma, zona });
+}
+
+/** Transcribe y lee una nota de voz. Va en `multipart/form-data`: el navegador pone el `Content-Type` con su frontera. */
+export async function capturaDeVoz(audio: Blob, nombre: string, idioma: string, zona: string | null): Promise<RespuestaDeCaptura> {
+  const form = new FormData();
+  form.append("audio", audio, nombre);
+  form.append("idioma", idioma);
+  if (zona) form.append("zona", zona);
+  const res = await fetch("/api/ia/captura/voz", { method: "POST", credentials: "same-origin", cache: "no-store", body: form });
+  if (res.status === 401) signedOut();
+  const data = ((await res.json().catch(() => ({}))) as Record<string, unknown>) ?? {};
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data as unknown as RespuestaDeCaptura;
+}
+
+/** Lo que enseña la captura cuando la IA no lee: plan (403), cupo (429), archivo grande (413), formato (400) u otro. */
+export type EstadoCaptura = "pro" | "prueba" | "dia" | "rafaga" | "grande" | "formato" | "no_disponible";
+
+export function estadoDeCaptura(err: unknown): EstadoCaptura {
+  if (!(err instanceof ApiError)) return "no_disponible";
+  if (err.status === 403 && err.body.error === "requiere_pro") return err.body.motivo === "prueba_agotada" ? "prueba" : "pro";
+  if (err.status === 429) return err.body.motivo === "rafaga" ? "rafaga" : "dia";
+  if (err.status === 413) return "grande";
+  if (err.status === 400) return "formato";
   return "no_disponible";
 }
