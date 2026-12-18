@@ -73,15 +73,50 @@ final class LimiteTarjetaUITests: XCTestCase {
             swipes += 1
         }
         XCTAssertTrue(field.exists && field.isHittable, "El formulario de la tarjeta no trae el campo del límite.")
+        bringToCentralBand(field, app: app)
         return field
+    }
+
+    /// YAL-595: «alcanzable» no basta. El bucle de arriba para en cuanto el campo asoma, y a veces asoma pegado al borde de
+    /// abajo, donde el toque no le daba el foco («Neither element nor any descendant has keyboard focus», dos caídas en la
+    /// Max). Arrastres cortos hasta dejarlo en la franja central (testing.md, `isHittable` bajo una barra); si el formulario
+    /// ya no baja más, se queda donde está.
+    private func bringToCentralBand(_ field: XCUIElement, app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        var drags = 0
+        while drags < 4 {
+            let frame = window.frame
+            let midY = field.frame.midY
+            guard midY > frame.minY + frame.height * 0.6 else { return }
+            let before = midY
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            drags += 1
+            if abs(field.frame.midY - before) < 1 { return }
+        }
+    }
+
+    private func hasKeyboardFocus(_ field: XCUIElement) -> Bool {
+        (field.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
+    }
+
+    /// Toca el final del campo y espera a que tenga el foco y el teclado; si el primer toque no lo dio, lo repite una vez.
+    private func focusAtEnd(_ field: XCUIElement, app: XCUIApplication) {
+        for _ in 0..<2 {
+            // El número va alineado a la derecha: un toque en el centro deja el cursor a mitad del número y el borrado no
+            // lo vacía (medido: «2000» entró en medio de «8,000.00»). Se toca el final.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+            let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+            if XCTWaiter.wait(for: [focused], timeout: 3) == .completed { break }
+        }
+        XCTAssertTrue(hasKeyboardFocus(field), "El toque no dio el foco al campo del límite.")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No subió el teclado sobre el campo del límite.")
     }
 
     /// Vacía el campo y escribe `text` (vacío = solo vaciar). Guardar se toca con el teclado puesto: en una hoja, bajarlo
     /// arrastrando cerraría la hoja (testing.md).
     private func writeLimit(_ field: XCUIElement, _ text: String, app: XCUIApplication) {
-        // El número va alineado a la derecha: un toque en el centro deja el cursor a mitad del número y el borrado no lo
-        // vacía (medido: «2000» entró en medio de «8,000.00»). Se toca el final.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        focusAtEnd(field, app: app)
         // Una tecla de borrar por llamada, no una ráfaga: el campo reagrupa el número a cada cambio («8,00» → «800») y
         // reescribe el texto, y en una ráfaga las teclas que llegaban entre tanto se perdían contra esa reescritura. En el
         // CI quedaban «8», «80» u «800» (nocturnas del 23 al 25-nov); en una Mac rápida pasaba. Entre una llamada y la

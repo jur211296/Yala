@@ -355,11 +355,16 @@ enum LiveActivities24Correo {
         Activity<TarjetaBancoCorreoAtributos>.pushToStartToken.map(LiveActivities24PushToken.hex)
     }
 
+    /// - Parameter localeNumeros: la región de los números del iPhone (YAL-600). El servidor arma con ella la cifra y el
+    ///   monto corto de la isla, con los separadores de Apple Pay (`montoCompacto` usa `Locale.current`). Va en la firma:
+    ///   cambiar la región en Ajustes vuelve a registrar en la siguiente vuelta a primer plano.
     static func cuerpoDeInicio(token: String, sandbox: Bool, mascota: Bool, moneda: String,
-                               resolution: LocaleResolution) -> [String: Any] {
+                               resolution: LocaleResolution,
+                               localeNumeros: String = Locale.current.identifier) -> [String: Any] {
         var plantilla: [String: Any] = LiveActivities24CorreoTextos.plantilla(resolution: resolution)
         plantilla["mascota"] = mascota
         plantilla["monedaPrincipal"] = moneda
+        plantilla["localeNumeros"] = localeNumeros
         return ["token": token, "sandbox": sandbox, "plantilla": plantilla]
     }
 

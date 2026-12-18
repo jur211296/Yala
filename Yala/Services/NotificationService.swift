@@ -1285,3 +1285,103 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
+
+// MARK: - Avisos que cambian desde la nube (YAL-599)
+
+/// Lo que decide cómo se programa un recordatorio o un reporte: si cambia, hay que volver a programarlo.
+///
+/// La web (paridad 8/9) y los otros iPhone cambian la hora y el encendido de los avisos, y el cambio llega por la nube.
+/// Hasta el 2026-12-18 nada lo reprogramaba: el arranque solo reprograma si faltan avisos pendientes
+/// (`AppBootstrapper.ensureNotificationsScheduled`), así que el aviso salía a la hora vieja, o seguía saliendo apagado,
+/// hasta abrir Ajustes › Notificaciones.
+nonisolated struct HuellaAvisoProgramado: Equatable, Sendable {
+    let isActive: Bool
+    let hour: Int
+    let minute: Int
+    let typeRaw: String
+    let weekdaysRaw: String?
+    let configurationData: Data?
+    let name: String
+    let text: String
+}
+
+/// Qué avisos reprogramar tras un cambio que llegó de la nube, comparando la huella de antes con la de ahora.
+///
+/// En memoria a propósito: sin huella previa (el primer aviso de sync del proceso) se reprograman todos. Es idempotente
+/// —`scheduleNotification` quita lo suyo antes de volver a ponerlo— y cubre el cambio que bajó con la app cerrada.
+nonisolated enum AvisosDesdeNube {
+    struct Plan: Equatable, Sendable {
+        /// Avisos nuevos o con algún cambio: se vuelven a programar (o se cancelan, si llegaron apagados).
+        var reprogramar: Set<UUID>
+        /// Avisos que estaban y ya no están (borrados en otro dispositivo): se retiran sus pendientes.
+        var retirar: Set<UUID>
+
+        var estaVacio: Bool { reprogramar.isEmpty && retirar.isEmpty }
+    }
+
+    static func plan(antes: [UUID: HuellaAvisoProgramado]?, ahora: [UUID: HuellaAvisoProgramado]) -> Plan {
+        guard let antes else { return Plan(reprogramar: Set(ahora.keys), retirar: []) }
+        let cambiados = ahora.compactMap { id, huella in antes[id] == huella ? nil : id }
+        let idos = antes.keys.filter { ahora[$0] == nil }
+        return Plan(reprogramar: Set(cambiados), retirar: Set(idos))
+    }
+}
+
+extension NotificationItem {
+    var huellaProgramada: HuellaAvisoProgramado {
+        HuellaAvisoProgramado(isActive: isActive, hour: hour, minute: minute, typeRaw: typeRaw,
+                              weekdaysRaw: weekdaysRaw, configurationData: configurationData, name: name, text: text)
+    }
+}
+
+extension NotificationService {
+    /// La huella con la que se programó cada aviso la última vez que llegó un cambio de la nube.
+    @MainActor private static var huellaUltimaSync: [UUID: HuellaAvisoProgramado]?
+    @MainActor private static var reprogramandoDesdeNube = false
+    @MainActor private static var otraPasadaPendiente = false
+
+    /// Tras aplicar cambios remotos (Modo Nube o espejo de iCloud): reprograma SOLO los avisos que cambiaron.
+    ///
+    /// Va por `scheduleNotification`, aviso a aviso, y no por `rescheduleAllNotifications`: aquel retira además lo pendiente
+    /// de los pagos programados, los presupuestos y los grupos, que esta pasada no vuelve a poner. `scheduleNotification`
+    /// ya respeta `PersonalRemindersPause`, el interruptor general y el borrado de cuenta armado, y cancela el aviso apagado.
+    /// Sin permiso de notificaciones no hace nada ni apunta la huella: la primera pasada con permiso lo programa todo.
+    @MainActor
+    func reprogramarAvisosCambiadosDesdeLaNube(context: ModelContext) async {
+        guard !Self.reprogramandoDesdeNube else {
+            Self.otraPasadaPendiente = true
+            return
+        }
+        Self.reprogramandoDesdeNube = true
+        defer { Self.reprogramandoDesdeNube = false }
+        repeat {
+            Self.otraPasadaPendiente = false
+            guard await isAuthorized() else { return }
+            let items: [NotificationItem]
+            do {
+                items = try context.fetch(FetchDescriptor<NotificationItem>())
+            } catch {
+                // No pude leer no es «no hay avisos»: no se retira nada y se reintenta en el siguiente cambio.
+                #if DEBUG
+                print("NotificationService: Error leyendo avisos tras un cambio de la nube: \(error)")
+                #endif
+                return
+            }
+            let ahora = Dictionary(items.map { ($0.id, $0.huellaProgramada) }, uniquingKeysWith: { primero, _ in primero })
+            let plan = AvisosDesdeNube.plan(antes: Self.huellaUltimaSync, ahora: ahora)
+            Self.huellaUltimaSync = ahora
+            guard !plan.estaVacio else { continue }
+            for id in plan.retirar {
+                notificationCenter.removePendingNotificationRequests(withIdentifiers: Self.scheduledRequestIdentifiers(for: id))
+            }
+            for item in items where plan.reprogramar.contains(item.id) {
+                await scheduleNotification(for: item)
+            }
+        } while Self.otraPasadaPendiente
+    }
+
+    #if DEBUG
+    /// Solo para pruebas: olvida la huella, como un proceso nuevo.
+    @MainActor static func _olvidarHuellaAvisosDesdeNube() { huellaUltimaSync = nil }
+    #endif
+}
