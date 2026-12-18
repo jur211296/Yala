@@ -81,7 +81,25 @@ import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from ".
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
-import { gastosDeCuotas, parseExactExpense, parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
+import {
+  gastosDeCuotas,
+  parseExactExpense,
+  parseExpense,
+  parseExpenseEdit,
+  parseGroupSettings,
+  parseInviteRef,
+  parseMember,
+  parseMyName,
+  parseNewGroup,
+  parseRowRef,
+  parseSettlement,
+  writeErrorResponse,
+  type GroupsWriterBinding,
+  type WebCreateGroupResult,
+  type WebInviteResult,
+  type WebInvitesResult,
+  type WebWriteResult,
+} from "./groupsWrite";
 import { equalSplit } from "../../../shared-core/src/logic/groupSplit";
 import { loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
 import { isPid, sessionIndex, toPublic, type SessionEntry } from "./sessions";
@@ -235,6 +253,7 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
         );
       if (path === "/api/grupos") return withLive(request, ctx, (live) => listGroups(ctx, live));
       if (path === "/api/grupos/detalle") return withLive(request, ctx, (live) => oneGroup(ctx, live, url.searchParams.get("id")));
+      if (path === "/api/grupos/invitaciones") return withLive(request, ctx, (live) => groupInvites(ctx, live, url.searchParams.get("id")));
       if (path === "/api/sesiones") return withLive(request, ctx, async (live) => json({ sesiones: await liveEntries(ctx, live.session.sub, live.session.pid) }));
       // El resto de lecturas (Panel, Registros, Estadísticas…) están en `rutas.ts`.
       const ruta = rutaDeLectura(path);
@@ -253,6 +272,8 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     if (path === "/api/grupos/gasto-exacto") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "exacto"));
     if (path === "/api/grupos/pago") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "pago"));
     if (path === "/api/grupos/invitar") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "invitar"));
+    const gestion = GESTION_DE_GRUPOS[path];
+    if (gestion) return withLive(request, ctx, (live) => groupManage(request, ctx, live, gestion));
     if (path === "/api/sesiones/cerrar") return withLive(request, ctx, (live) => closeOne(request, ctx, live.session.sub, live.session.access, live.session.pid));
     if (path === "/api/sesiones/cerrar-otras") return withLive(request, ctx, (live) => closeAll(ctx, live.session.sub, live.session.access, live.session.pid));
     // Escritura directa en la nube personal (`rutasEscritura.ts`): solo con la nube completa.
@@ -616,7 +637,17 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
     if (!GROUP_ID_RE.test(grupo)) return json({ error: "entrada", campo: "grupo" }, 400);
     call = (token) => writer.createInvite(token, grupo);
   }
-  let r: WebWriteResult | WebInviteResult;
+  return runGroupWrite(ctx, live, op, call);
+}
+
+type AnyWriteResult = WebWriteResult | WebInviteResult | WebCreateGroupResult | WebInvitesResult;
+
+/**
+ * Llama al gateway con el token de la sesión y traduce la respuesta. Un token sin el rol de escritura (emitido antes de
+ * web3_02) se renueva una vez y se repite. Lo comparten las operaciones del lote 3 y las de la paridad 5/9.
+ */
+async function runGroupWrite(ctx: Ctx, live: Live, op: string, call: (token: string) => Promise<AnyWriteResult>): Promise<Response> {
+  let r: AnyWriteResult;
   try {
     r = await call(live.session.access);
     if (!r.ok && r.error === "role") {
@@ -637,7 +668,60 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
   }
   log("web_grupos_escritura", { op });
   if ("url" in r) return json({ enlace: r.url, caduca: r.expiresAt }, 201);
-  return json({ estado: r.status === "already" ? "ya_estaba" : "hecho" }, r.status === "already" ? 200 : 201);
+  if ("invites" in r)
+    return json({ enlaces: r.invites.map((i) => ({ enlace: i.token, url: i.url, creado: i.createdAt, caduca: i.expiresAt, usos: i.uses, maxUsos: i.maxUses })) });
+  const estado = r.status === "already" ? "ya_estaba" : "hecho";
+  if ("groupId" in r) return json({ estado, grupo: r.groupId }, r.status === "already" ? 200 : 201);
+  return json({ estado }, r.status === "already" ? 200 : 201);
+}
+
+// ─── Grupos, paridad 5/9 (YAL-586): crear y ajustar grupos, editar y borrar gastos y pagos, miembros y enlaces ─────
+
+type Gestion = {
+  op: string;
+  /** El método de `WebGroupsWriter`: si el binding no lo tiene (un doble de prueba anterior), escritura apagada. */
+  metodo: keyof GroupsWriterBinding;
+  /** El formulario, o el campo que falla. */
+  parse: (body: unknown) => { ok: true; value: unknown } | { ok: false; campo: string };
+  call: (w: GroupsWriterBinding, token: string, value: never) => Promise<AnyWriteResult>;
+};
+
+const grupoDe = (body: unknown): { ok: true; value: string } | { ok: false; campo: string } => {
+  const g = (body as { grupo?: unknown } | null)?.grupo;
+  return typeof g === "string" && GROUP_ID_RE.test(g) ? { ok: true, value: g } : { ok: false, campo: "grupo" };
+};
+
+/** Cada ruta, su formulario y su operación del gateway. Ninguna manda deltas: el gateway los arma. */
+const GESTION_DE_GRUPOS: Record<string, Gestion> = {
+  "/api/grupos/nuevo": { op: "nuevo", metodo: "createGroup", parse: parseNewGroup, call: (w, t, v) => w.createGroup!(t, v) },
+  "/api/grupos/ajustes": { op: "ajustes", metodo: "updateGroup", parse: parseGroupSettings, call: (w, t, v) => w.updateGroup!(t, v) },
+  "/api/grupos/gasto-editar": { op: "gasto_editar", metodo: "editExpense", parse: parseExpenseEdit, call: (w, t, v) => w.editExpense!(t, v) },
+  "/api/grupos/gasto-borrar": { op: "gasto_borrar", metodo: "deleteExpense", parse: parseRowRef, call: (w, t, v) => w.deleteExpense!(t, v) },
+  "/api/grupos/pago-borrar": { op: "pago_borrar", metodo: "deleteSettlement", parse: parseRowRef, call: (w, t, v) => w.deleteSettlement!(t, v) },
+  "/api/grupos/miembro-aprobar": { op: "miembro_aprobar", metodo: "approveMember", parse: parseMember, call: (w, t, v) => w.approveMember!(t, v) },
+  "/api/grupos/miembro-quitar": { op: "miembro_quitar", metodo: "removeMember", parse: parseMember, call: (w, t, v) => w.removeMember!(t, v) },
+  "/api/grupos/salir": { op: "salir", metodo: "leaveGroup", parse: grupoDe, call: (w, t, v) => w.leaveGroup!(t, v) },
+  "/api/grupos/mi-nombre": { op: "mi_nombre", metodo: "renameMember", parse: parseMyName, call: (w, t, v) => w.renameMember!(t, v) },
+  "/api/grupos/enlace-revocar": { op: "enlace_revocar", metodo: "revokeInvite", parse: parseInviteRef, call: (w, t, v) => w.revokeInvite!(t, v) },
+};
+
+async function groupManage(request: Request, ctx: Ctx, live: Live, g: Gestion): Promise<Response> {
+  const writer = ctx.env.GATEWAY_GROUPS_WRITER;
+  if (!writer) return json({ error: "escritura_apagada" }, 409);
+  const body = await readJson(request);
+  if (body === null) return json({ error: "entrada" }, 400);
+  const parsed = g.parse(body);
+  if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
+  if (typeof writer[g.metodo] !== "function") return json({ error: "escritura_apagada" }, 409);
+  return runGroupWrite(ctx, live, g.op, (token) => g.call(writer, token, parsed.value as never));
+}
+
+/** Los enlaces de invitación vivos de un grupo (solo para quien lo administra). Lectura, pero por la entrada que escribe. */
+async function groupInvites(ctx: Ctx, live: Live, id: string | null): Promise<Response> {
+  const writer = ctx.env.GATEWAY_GROUPS_WRITER;
+  if (!writer?.listInvites) return json({ error: "escritura_apagada" }, 409);
+  if (!id || !GROUP_ID_RE.test(id)) return json({ error: "entrada", campo: "grupo" }, 400);
+  return runGroupWrite(ctx, live, "enlaces", (token) => writer.listInvites!(token, id));
 }
 
 // ─── Escritura directa en la nube personal ──────────────────────────────────────────────────────────────────────

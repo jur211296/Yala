@@ -772,6 +772,8 @@ export interface GruposLista {
   resumen: { teDeben: Dinero[]; debes: Dinero[]; pagosPorConfirmar: number };
   grupos: GrupoTarjeta[];
   incompleto: boolean;
+  /** Paridad 5/9: el nombre con que te ven en tus grupos, para proponerlo al crear uno. */
+  miNombre?: string | null;
 }
 
 export interface GrupoDetalle {
@@ -783,6 +785,12 @@ export interface GrupoDetalle {
   menosPagos: boolean;
   unaSolaMoneda: string | null;
   miembros: { clave: string; nombre: string; rol: string; esTu: boolean }[];
+  /** Paridad 5/9 (opcionales: una respuesta anterior no los trae): solicitudes pendientes, ícono y color, y qué se gestiona. */
+  pendientes?: { clave: string; nombre: string }[];
+  icono?: string | null;
+  color?: string | null;
+  puedeGestionar?: boolean;
+  soyAdmin?: boolean;
   banda: Banda;
   /** Lote 3, opción A: si la web deja añadir, saldar e invitar aquí, y con qué divisas. */
   puedeEscribir: boolean;
@@ -804,7 +812,7 @@ export interface GrupoDetalle {
     saldoInicial: boolean;
     saldado: boolean;
     /** Lote 10: cuánto le toca a cada persona (primero quien pagó) y el tipo del reparto, como el detalle de la app. */
-    partes: { nombre: string; esTu: boolean; importe: number; pago: boolean }[];
+    partes: { clave?: string; nombre: string; esTu: boolean; importe: number; pago: boolean }[];
     reparto: { tipo: "equal" | "allForMe" | "allFor" | "exact" | "percentage" | "shares" | "custom"; nombre: string | null; esTu: boolean };
     /** Lote 20: la clave de quien pagó y la suma de todas mis partes (`null` sin ninguna). Opcionales: una respuesta
      *  anterior al lote no los trae, y la pestaña se arregla sin ellos. */

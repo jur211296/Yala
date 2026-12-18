@@ -20,6 +20,7 @@ export type WebWriteError =
   | "not_found"
   | "not_allowed"
   | "invalid"
+  | "conflict"
   | "upstream";
 
 export type WebWriteResult = { ok: true; status: "applied" | "already" } | { ok: false; error: WebWriteError; detail?: string };
@@ -47,11 +48,78 @@ export interface WebSettlementInput {
   note?: string;
 }
 
-/** El service binding al gateway (entrada `WebGroupsWriter`). */
+// Paridad 5/9 (YAL-586): espejo de los tipos de `gateway/src/web/groupsWriter.ts`.
+export type WebCreateGroupResult = { ok: true; status: "applied" | "already"; groupId: string } | { ok: false; error: WebWriteError; detail?: string };
+export interface WebInviteRow {
+  token: string;
+  url: string;
+  createdAt: string;
+  expiresAt: string | null;
+  uses: number;
+  maxUses: number | null;
+}
+export type WebInvitesResult = { ok: true; invites: WebInviteRow[] } | { ok: false; error: WebWriteError; detail?: string };
+
+export interface WebCreateGroupInput {
+  id: string;
+  name: string;
+  currency: string;
+  icon?: string;
+  color?: string;
+  displayName: string;
+}
+
+export interface WebUpdateGroupInput {
+  groupId: string;
+  name?: string;
+  icon?: string;
+  color?: string;
+  currency?: string;
+  archived?: boolean;
+}
+
+export interface WebEditExpenseInput {
+  groupId: string;
+  id: string;
+  editId: string;
+  description: string;
+  amount: number;
+  currency: string;
+  paidBy: string;
+  date: string;
+  participants?: string[];
+  parts?: { member: string; amount: number }[];
+}
+
+export interface WebRowRef {
+  groupId: string;
+  id: string;
+}
+
+export interface WebMemberInput {
+  groupId: string;
+  memberKey: string;
+}
+
+/**
+ * El service binding al gateway (entrada `WebGroupsWriter`). Las operaciones de la paridad 5/9 son opcionales en el tipo:
+ * un doble de prueba anterior no las implementa, y la ruta responde «escritura apagada» si faltan.
+ */
 export interface GroupsWriterBinding {
   addExpense(token: string, input: WebExpenseInput): Promise<WebWriteResult>;
   addSettlement(token: string, input: WebSettlementInput): Promise<WebWriteResult>;
   createInvite(token: string, groupId: string): Promise<WebInviteResult>;
+  createGroup?(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult>;
+  updateGroup?(token: string, input: WebUpdateGroupInput): Promise<WebWriteResult>;
+  editExpense?(token: string, input: WebEditExpenseInput): Promise<WebWriteResult>;
+  deleteExpense?(token: string, input: WebRowRef): Promise<WebWriteResult>;
+  deleteSettlement?(token: string, input: WebRowRef): Promise<WebWriteResult>;
+  approveMember?(token: string, input: WebMemberInput): Promise<WebWriteResult>;
+  removeMember?(token: string, input: WebMemberInput): Promise<WebWriteResult>;
+  leaveGroup?(token: string, groupId: string): Promise<WebWriteResult>;
+  renameMember?(token: string, input: { groupId: string; name: string }): Promise<WebWriteResult>;
+  listInvites?(token: string, groupId: string): Promise<WebInvitesResult>;
+  revokeInvite?(token: string, input: { groupId: string; token: string }): Promise<WebWriteResult>;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -106,6 +174,152 @@ export function parseSettlement(body: unknown): Parsed<WebSettlementInput> {
   return { ok: true, value: { groupId, id, from, to, amount, currency, date, ...(note ? { note } : {}) } };
 }
 
+// ─── Paridad 5/9 (YAL-586): los formularios de gestión ───────────────────────────────────────────────────────────
+
+const NEW_GROUP_RE = /^SplitGroup-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+const ICON_RE = /^[a-z0-9.]{1,60}$/;
+const COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const INVITE_RE = /^[0-9a-f]{32}$/;
+const chars = (t: string) => Array.from(t).length;
+
+/** El formulario de «Nuevo grupo». */
+export function parseNewGroup(body: unknown): Parsed<WebCreateGroupInput> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const id = s(b.id);
+  if (!NEW_GROUP_RE.test(id)) return { ok: false, campo: "id" };
+  const name = s(b.nombre).trim();
+  if (!name || chars(name) > 120) return { ok: false, campo: "nombre" };
+  const currency = s(b.divisa);
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, campo: "divisa" };
+  const displayName = s(b.miNombre).trim();
+  if (!displayName || chars(displayName) > 80) return { ok: false, campo: "miNombre" };
+  const out: WebCreateGroupInput = { id, name, currency, displayName };
+  if (b.icono !== undefined) {
+    if (!ICON_RE.test(s(b.icono))) return { ok: false, campo: "icono" };
+    out.icon = s(b.icono);
+  }
+  if (b.color !== undefined) {
+    if (!COLOR_RE.test(s(b.color))) return { ok: false, campo: "color" };
+    out.color = s(b.color);
+  }
+  return { ok: true, value: out };
+}
+
+/** Los ajustes del grupo: solo viaja lo que cambia. Sin ningún cambio, `campo: "cambios"`. */
+export function parseGroupSettings(body: unknown): Parsed<WebUpdateGroupInput> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const groupId = s(b.grupo);
+  if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
+  const out: WebUpdateGroupInput = { groupId };
+  if (b.nombre !== undefined) {
+    const name = s(b.nombre).trim();
+    if (!name || chars(name) > 120) return { ok: false, campo: "nombre" };
+    out.name = name;
+  }
+  if (b.icono !== undefined) {
+    if (!ICON_RE.test(s(b.icono))) return { ok: false, campo: "icono" };
+    out.icon = s(b.icono);
+  }
+  if (b.color !== undefined) {
+    if (!COLOR_RE.test(s(b.color))) return { ok: false, campo: "color" };
+    out.color = s(b.color);
+  }
+  if (b.divisa !== undefined) {
+    if (!/^[A-Z]{3}$/.test(s(b.divisa))) return { ok: false, campo: "divisa" };
+    out.currency = s(b.divisa);
+  }
+  if (b.archivado !== undefined) {
+    if (typeof b.archivado !== "boolean") return { ok: false, campo: "archivado" };
+    out.archived = b.archivado;
+  }
+  if (Object.keys(out).length === 1) return { ok: false, campo: "cambios" };
+  return { ok: true, value: out };
+}
+
+/** El formulario de «Editar gasto»: reparto igual (`participantes`) o cuotas exactas (`partes`). */
+export function parseExpenseEdit(body: unknown): Parsed<WebEditExpenseInput> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const groupId = s(b.grupo);
+  if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
+  const id = s(b.id).toLowerCase();
+  if (!UUID_RE.test(id)) return { ok: false, campo: "id" };
+  const editId = s(b.edicion).toLowerCase();
+  if (!UUID_RE.test(editId)) return { ok: false, campo: "edicion" };
+  const description = s(b.descripcion).trim();
+  if (!description || description.length > 120) return { ok: false, campo: "descripcion" };
+  const amount = n(b.importe);
+  if (!(amount > 0)) return { ok: false, campo: "importe" };
+  const currency = s(b.divisa);
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, campo: "divisa" };
+  const paidBy = s(b.pagadoPor);
+  if (!KEY_RE.test(paidBy)) return { ok: false, campo: "pagadoPor" };
+  const date = s(b.fecha);
+  if (!date || !Number.isFinite(Date.parse(date))) return { ok: false, campo: "fecha" };
+  const base = { groupId, id, editId, description, amount, currency, paidBy, date };
+  if (Array.isArray(b.partes)) {
+    const parts = b.partes.map((p) => ({ member: s((p as Record<string, unknown>)?.clave), amount: n((p as Record<string, unknown>)?.importe) }));
+    if (parts.length === 0 || parts.length > 50 || parts.some((p) => !KEY_RE.test(p.member) || !(p.amount >= 0))) return { ok: false, campo: "partes" };
+    const sum = parts.reduce((a, p) => a + centimos(p.amount), 0);
+    if (sum !== centimos(amount)) return { ok: false, campo: "partes" };
+    return { ok: true, value: { ...base, parts } };
+  }
+  const participants = Array.isArray(b.participantes) ? b.participantes.map(s) : [];
+  if (participants.length === 0 || participants.length > 50 || participants.some((p) => !KEY_RE.test(p))) return { ok: false, campo: "participantes" };
+  return { ok: true, value: { ...base, participants } };
+}
+
+/** Un gasto o un pago por su id (borrar). */
+export function parseRowRef(body: unknown): Parsed<WebRowRef> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const groupId = s(b.grupo);
+  if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
+  const id = s(b.id).toLowerCase();
+  if (!UUID_RE.test(id)) return { ok: false, campo: "id" };
+  return { ok: true, value: { groupId, id } };
+}
+
+/** Un miembro por su clave (aprobar, quitar). */
+export function parseMember(body: unknown): Parsed<WebMemberInput> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const groupId = s(b.grupo);
+  if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
+  const memberKey = s(b.clave);
+  if (!KEY_RE.test(memberKey)) return { ok: false, campo: "clave" };
+  return { ok: true, value: { groupId, memberKey } };
+}
+
+/** Mi nombre en el grupo. */
+export function parseMyName(body: unknown): Parsed<{ groupId: string; name: string }> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const groupId = s(b.grupo);
+  if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
+  const name = s(b.nombre).trim();
+  if (!name || chars(name) > 80) return { ok: false, campo: "nombre" };
+  return { ok: true, value: { groupId, name } };
+}
+
+/** Un enlace de invitación del grupo (revocar). */
+export function parseInviteRef(body: unknown): Parsed<{ groupId: string; token: string }> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const groupId = s(b.grupo);
+  if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
+  const token = s(b.enlace);
+  if (!INVITE_RE.test(token)) return { ok: false, campo: "enlace" };
+  return { ok: true, value: { groupId, token } };
+}
+
+/** El motivo de un «no permitido», en el vocabulario de la página. */
+const MOTIVOS: Record<string, string> = {
+  archived: "archivado",
+  invite: "invitar",
+  admin: "admin",
+  locked: "bloqueado",
+  opening: "saldo_inicial",
+  owner: "dueno",
+  self: "tu_mismo",
+  status: "estado",
+};
+
 /** Del error del gateway a la respuesta de la web: estado HTTP y cuerpo. `campo` traduce el detalle del gateway. */
 export function writeErrorResponse(r: { error: WebWriteError; detail?: string }): { status: number; body: Record<string, unknown> } {
   const campo: Record<string, string> = {
@@ -119,6 +333,16 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
     note: "nota",
     id: "id",
     group: "grupo",
+    name: "nombre",
+    displayName: "miNombre",
+    icon: "icono",
+    color: "color",
+    archived: "archivado",
+    editId: "edicion",
+    parts: "partes",
+    member: "clave",
+    token: "enlace",
+    fields: "cambios",
   };
   switch (r.error) {
     case "invalid":
@@ -126,7 +350,9 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
     case "not_found":
       return { status: 404, body: { error: "no_existe" } };
     case "not_allowed":
-      return { status: 403, body: { error: "no_permitido", motivo: r.detail === "archived" ? "archivado" : r.detail === "invite" ? "invitar" : "miembro" } };
+      return { status: 403, body: { error: "no_permitido", motivo: MOTIVOS[r.detail ?? ""] ?? "miembro" } };
+    case "conflict":
+      return { status: 409, body: { error: "conflicto" } };
     case "rate":
       return { status: 429, body: { error: "limite" } };
     case "disabled":

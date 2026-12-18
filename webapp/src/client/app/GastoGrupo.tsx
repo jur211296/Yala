@@ -8,6 +8,7 @@
  *
  * Buscar no viaja en la dirección: lo que se busca es de la página.
  */
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { texts } from "../i18n";
 import { tGrupos as tg } from "../i18n/areas/grupos";
@@ -81,7 +82,8 @@ function FilaParte({ p, g }: { p: Parte; g: GastoDeGrupo }) {
   );
 }
 
-export function GastoGrupoHoja({ g, onClose }: { g: GastoDeGrupo; onClose: () => void }) {
+/** `pie` (paridad 5/9): Editar y Eliminar, si la web puede escribir en el grupo. */
+export function GastoGrupoHoja({ g, onClose, pie }: { g: GastoDeGrupo; onClose: () => void; pie?: ReactNode }) {
   const sim = simboloPorNombre(useCategorias(), g.categoria, { primero: "subcategoria" });
   const titulo = g.descripcion || g.categoria || t.app.gasto;
   const tu = tuParteDe(g);
@@ -144,6 +146,7 @@ export function GastoGrupoHoja({ g, onClose }: { g: GastoDeGrupo; onClose: () =>
           ) : null}
         </div>
       ) : null}
+      {pie}
     </Hoja>
   );
 }

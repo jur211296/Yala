@@ -212,3 +212,187 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+
+/* ─── Gestionar un grupo (paridad 5/9, YAL-586) ───────────────────────────────────────────────────────────────────
+   Las piezas de `GrupoGestion.tsx`. Formularios con `.fld` y botones `.btn-p` / `.btn-s` / `.danger` de `app.css`; aquí
+   solo lo nuevo: «Nuevo grupo», el selector de icono y color, la pregunta antes de borrar y los pies de las hojas. */
+.gm-nuevo {
+  display: flex;
+  justify-content: flex-end;
+}
+.gm-nuevo .btn-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+}
+.gm-nuevo .btn-p svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Icono y color: la vista previa arriba, como la hoja de la app, y dos rejillas de opciones redondas. */
+.gm-ic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+.gm-ic-vista {
+  box-shadow: var(--sombra);
+}
+.gm-rejilla {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.gm-rejilla legend {
+  width: 100%;
+  text-align: center;
+  color: var(--ink2);
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+.gm-op {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+}
+.gm-op input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.gm-op:has(input:checked) {
+  background: var(--fill);
+  color: #fff;
+}
+.gm-op:has(input:focus-visible) {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.gm-color {
+  width: 28px;
+  height: 28px;
+  color: #fff;
+}
+.gm-color:has(input:checked) {
+  background: inherit;
+  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--ink);
+}
+
+/* La pregunta antes de algo que no se deshace: el texto y, debajo, «Cancelar» y la acción en rojo. */
+.gm-conf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radio-fila);
+  background: var(--badb);
+}
+.gm-conf-q {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.gm-conf-q span {
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.gm-conf-b {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gm-conf-b .btn-s,
+.gm-acciones .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* `.btn-s` va después de `.danger` en `app.css` y le pisa el color: aquí se lo devuelve, solo en estas piezas. */
+.gm-conf .btn-s.danger,
+.gm-acciones .btn-s.danger,
+.gm-salidas .btn-s.danger,
+.gm-sec .btn-s.danger {
+  color: var(--bad);
+}
+.gm-conf .danger {
+  background: var(--sheet);
+}
+
+.gm-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.gm-salidas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+/* Miembros, solicitudes y enlaces: una fila por cosa y, si se está preguntando, la pregunta debajo. */
+.gm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gm-item + .gm-item {
+  border-top: 1px solid var(--line);
+}
+.gm-sec .row {
+  border-top: 0;
+}
+.gm-sec .row-acts .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-s.prim {
+  background: var(--fill);
+  color: #fff;
+}
+.gm-borrar {
+  color: var(--bad);
+}
+.gm-pago {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gm-pago + .gm-pago {
+  border-top: 1px solid var(--line);
+}
+.gm-pago-fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gm-pago-fila > .row {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
