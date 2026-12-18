@@ -37,6 +37,10 @@ struct AccountDetailSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// La columna de los signos de «Así se forma tu saldo» con texto de accesibilidad. Con el ancho fijo de siempre, a AX5 el
+    /// «+» de «Entró» se recortaba y se leía «−» (YAL-125).
+    @ScaledMetric(relativeTo: .subheadline) private var accessibilitySignWidth: CGFloat = DS.Spacing.md
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(SessionState.self) private var sessionState
     @Environment(\.usesLargeSheets) private var usesLargeSheets
@@ -423,7 +427,7 @@ struct AccountDetailSheet: View {
             Text(verbatim: sign ?? " ")
                 .font(DS.Typography.subheadlineEmphasized)
                 .foregroundStyle(theme.secondaryText)
-                .frame(width: DS.Spacing.md, alignment: .center)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? accessibilitySignWidth : DS.Spacing.md, alignment: .center)
                 .accessibilityHidden(sign == nil)
             Text(title)
                 .font(isTotal ? DS.Typography.subheadlineEmphasized : DS.Typography.subheadline)

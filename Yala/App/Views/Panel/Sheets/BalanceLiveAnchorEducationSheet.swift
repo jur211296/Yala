@@ -27,6 +27,8 @@ struct BalanceLiveAnchorEducationSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// La columna de los signos con texto de accesibilidad: con el ancho fijo, a AX5 el «+» se recortaba y se leía «−» (YAL-125).
+    @ScaledMetric(relativeTo: .subheadline) private var accessibilitySignWidth: CGFloat = DS.Spacing.md
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(CurrencyConverter.self) private var currencyConverter
     /// El ojo del Panel. Esta hoja cuelga de la gráfica, dentro del scroll del Panel, y lo hereda: sus `AmountText` ya
@@ -133,7 +135,7 @@ struct BalanceLiveAnchorEducationSheet: View {
             Text(verbatim: "=")
                 .font(DS.Typography.label)
                 .foregroundStyle(.thSecondaryText)
-                .frame(width: DS.Spacing.md, alignment: .center)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? accessibilitySignWidth : DS.Spacing.md, alignment: .center)
                 .accessibilityHidden(true)
             Text(L10n.Panel.LiveAnchorEducation.title)
                 .font(DS.Typography.label)
@@ -156,7 +158,7 @@ struct BalanceLiveAnchorEducationSheet: View {
             Text(verbatim: sign ?? " ")
                 .font(DS.Typography.label)
                 .foregroundStyle(.thSecondaryText)
-                .frame(width: DS.Spacing.md, alignment: .center)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? accessibilitySignWidth : DS.Spacing.md, alignment: .center)
                 .accessibilityHidden(true)
             Text(row.code)
                 .font(DS.Typography.label)

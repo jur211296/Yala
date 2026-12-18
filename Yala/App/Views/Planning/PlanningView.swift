@@ -65,6 +65,9 @@ struct PlanningView: View {
     @State private var isPresentingSettings = false
     @State private var showFavoritesSettings = false
     @Namespace private var tabAnimation
+    /// El ancho visible de la fila de chips. Vive aquí, fuera del `.id(selectedTab)` que rehace el split: la fila nueva nace
+    /// con el hueco ya calculado y el desplazamiento al chip elegido no se queda corto.
+    @State private var chipsViewportWidth: CGFloat = 0
 
     // MARK: - Body
 
@@ -174,18 +177,25 @@ struct PlanningView: View {
     // MARK: - Navigation Chips Bar
 
     private var navigationChipsBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Spacing.sm) {
-                ForEach(PlanningTab.allCases) { tab in
-                    navigationChipButton(for: tab)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                PlanningChipsLayout(viewportWidth: chipsViewportWidth, leadingMargin: DS.Spacing.lg, baseSpacing: DS.Spacing.sm) {
+                    ForEach(PlanningTab.allCases) { tab in
+                        navigationChipButton(for: tab)
+                    }
                 }
+                .padding(.horizontal, DS.Spacing.lg)
             }
-            .padding(.horizontal, DS.Spacing.lg)
+            .fadesTowardVerticalBar()
+            // Al pulsar, el cristal del chip se hincha por encima de su cápsula y el scroll lo recortaba en recto arriba y
+            // abajo (card nawy). Cabe en el aire de `navigationChipsInset`, como en Estadísticas.
+            .scrollClipDisabled()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { chipsViewportWidth = $0 }
+            // Elegir un chip rehace el split (`.id(selectedTab)`) y con él esta fila, que nacía al principio: «Metas», el
+            // cuarto, quedaba elegido y fuera de la pantalla (YAL-133). Se coloca al aparecer, sin animación. El id es el
+            // del `ForEach`.
+            .onAppear { proxy.scrollTo(selectedTab.id, anchor: .center) }
         }
-        .fadesTowardVerticalBar()
-        // Al pulsar, el cristal del chip se hincha por encima de su cápsula y el scroll lo recortaba en recto arriba y
-        // abajo (card nawy). Cabe en el aire de `navigationChipsInset`, como en Estadísticas.
-        .scrollClipDisabled()
     }
 
     private func navigationChipButton(for tab: PlanningTab) -> some View {
@@ -223,5 +233,65 @@ struct PlanningView: View {
 
     private var scheduledPaymentsContent: some View {
         ScheduledPaymentsView()
+    }
+}
+
+// MARK: - Fila de chips
+
+/// La fila de chips con el hueco de siempre, salvo cuando el borde de la pantalla cae justo entre dos chips: ahí se mueve
+/// lo mínimo para que uno asome cortado y se note que hay más (YAL-133, iPhone SE con texto XXL).
+struct PlanningChipsLayout: Layout {
+    let viewportWidth: CGFloat
+    let leadingMargin: CGFloat
+    let baseSpacing: CGFloat
+
+    /// Lo que tiene que quedar dentro y fuera de la pantalla para que un chip se lea como cortado: el remate redondo de la
+    /// cápsula y algo de su nombre.
+    static let minimumCut: CGFloat = 20
+
+    /// El hueco entre chips con la fila al principio. Es `baseSpacing` si todos caben o si el borde ya corta alguno.
+    static func spacing(widths: [CGFloat], viewport: CGFloat, leading: CGFloat, base: CGFloat) -> CGFloat {
+        guard viewport > 0, widths.count > 1 else { return base }
+        let gaps = CGFloat(widths.count - 1)
+        guard leading + widths.reduce(0, +) + gaps * base + leading > viewport else { return base }
+
+        var start = leading
+        var last: (index: Int, end: CGFloat)?
+        for (index, width) in widths.enumerated() {
+            guard start + minimumCut <= viewport else { break }
+            let end = start + width
+            if end - minimumCut >= viewport { return base }
+            last = (index, end)
+            start = end + base
+        }
+        // Tras el último no hay nada que anunciar.
+        guard let last, last.index < widths.count - 1 else { return base }
+        // Si al siguiente le falta poco para asomar, se juntan un poco; si no, se separan y el que se corta es el último a
+        // la vista.
+        let squeeze = (last.end + base + minimumCut - viewport) / CGFloat(last.index + 1)
+        if squeeze <= base / 2 { return base - squeeze }
+        // El primero no se mueve con el hueco.
+        guard last.index > 0 else { return base }
+        return base + (viewport + minimumCut - last.end) / CGFloat(last.index)
+    }
+
+    private func spacing(for sizes: [CGSize]) -> CGFloat {
+        Self.spacing(widths: sizes.map(\.width), viewport: viewportWidth, leading: leadingMargin, base: baseSpacing)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let gaps = CGFloat(max(0, sizes.count - 1)) * spacing(for: sizes)
+        return CGSize(width: sizes.reduce(0) { $0 + $1.width } + gaps, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let gap = spacing(for: sizes)
+        var x = bounds.minX
+        for (subview, size) in zip(subviews, sizes) {
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
+            x += size.width + gap
+        }
     }
 }

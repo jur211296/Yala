@@ -1,0 +1,8 @@
+{
+  "scenarioIDs": [
+    "SOLO-GASTOS-CAMBIO-MONEDA"
+  ],
+  "coverage": "xcuitest:YalaUITests/SoloGastosDecididas/SoloGastosDecididasUITests#test_cambioDeMoneda_conSoloGastos_hablaDeLosGastos — sobre la cuenta sembrada con -uitest-seed-cambio-divisa, sin transferencias: el aviso habla de los gastos de la cuenta, no del bloqueo.",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": []
+}

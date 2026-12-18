@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "PLAN-CHIPS-A-LA-VISTA"
+  ],
+  "coverage": "xcuitest:YalaUITests/PulidoChico24/PulidoChico24UITests (test_planificacion_*) + unit:YalaTests/PulidoChico24/PlanningChipsSpacingTests — el chip elegido de Planificación queda dentro de la pantalla, de ida y de vuelta, y con la fila al principio uno asoma cortado (iPhone 17 Pro y SE, texto normal y XXL).",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Views/Planning/PlanningView.swift"
+  ]
+}

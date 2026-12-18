@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CUENTA-SALDO-AX5"
+  ],
+  "coverage": "xcuitest:YalaUITests/PulidoChico24/PulidoChico24UITests (test_hojaDeLaCuenta_*) — a AX5 las cuatro filas de «Así se forma tu saldo» llevan el importe debajo; a tamaño normal siguen en una línea. El signo entero («+», no «−») se mira en la captura, igual que en BalanceLiveAnchorEducationSheet.",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/Sheets/AccountDetailSheet.swift",
+    "Yala/App/Views/Panel/Sheets/BalanceLiveAnchorEducationSheet.swift"
+  ]
+}

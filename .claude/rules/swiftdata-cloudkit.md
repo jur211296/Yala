@@ -600,24 +600,34 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
     hora de drenado, que se invierte justo cuando la hora vuelve). **No vuelvas a ordenar la subida por otra cosa.** El
     fallo parcial de un lote que se reintenta después queda abierto (`clock-ahead-retried-older-change-beats-the-newer-one`).
     Frente a los demás cuenta el orden de llegada, con una ventana de un minuto;
-    (3) **60 s, ni más ni menos**: por encima de la deriva de un iPhone con hora automática y por debajo de la guarda
-    de 5 min de `receive`, así que un receptor integra todo lo guardado aunque vaya hasta 4 min atrasado. Si subes el
-    margen hacia 5 min, la integración del punto (4) empieza a fallar para remotos honrados;
+    (3) **60 s, ni más ni menos**: por encima de la deriva de un iPhone con hora automática y por debajo de los 5 min
+    que tolera `send`. Integrar lo que baja lleva el reloj como mucho a la hora real + 60 s, así que un teléfono en hora
+    puede relanzarse —la referencia del servidor del punto (4) vive en memoria— y seguir emitiendo con `send`. Con un
+    margen de 5 min o más, ese teléfono lanzaría la deriva nada más relanzar;
     (4) **los tres pulls integran el HLC de cada fila con `HLCClock.observePulled`**: el personal en `receiveRemoteClock`
     (D-3), Grupos en `applyPulledPage` (`integratePulledClock`, desde este día) y preferencias en
     `PrefsOutbox.recordPull` (desde este día; antes ese reloj solo lo movían sus `enqueue`). Es lo que cierra la
     divergencia: tras VER una fila, el cambio siguiente se estampa por encima y gana en el servidor, en vez de salir
-    `noop`, purgarse y dejar al teléfono mostrando un valor que el servidor no tiene. **Con la guarda de deriva**, no
-    sin ella: un cliente nuevo frente a un servidor sin la migración copiaría el adelanto de otro. Y **el pull de Grupos
+    `noop`, purgarse y dejar al teléfono mostrando un valor que el servidor no tiene. **Sin guarda de deriva, y no se
+    la devuelvas** (2026-12-09, ticket `phone-with-the-clock-behind-loses-after-seeing-the-row`, opción A de Jürgen):
+    con la hora del teléfono atrasada más de 5 min, la guarda dejaba fuera justo la fila que acababa de ver, y el
+    cambio siguiente perdía en silencio. No hace falta porque el tope del servidor ya acota lo que baja. Solo se
+    rechaza un año fuera de 0001–9999 (`.rejected`), y la fila se aplica igual.
+    **La otra mitad es `send`, que conserva la guarda pero mide contra `max(hora de pared, serverReference)`**: el HLC más
+    alto visto bajar. Con solo la hora de pared, integrar dejaba a un teléfono atrasado lanzando la deriva en cada
+    `send`. Un reloj adelantado por la hora PROPIA sigue lanzando. `serverReference` no se persiste: quien recrea el reloj
+    del canal personal la pasa a mano (`CloudSyncEngine.loadClock`); tras relanzar renace con el primer HLC que baje, y
+    hasta entonces `send` puede lanzar, como mucho lo que el teléfono vaya atrasado. Grupos y preferencias no la pasan
+    porque emiten con `sendLocal`, que no mide deriva. Precio aceptado: un servidor SIN la migración contagiaría el
+    adelanto de otro teléfono. `HLCClock.receive` conserva su guarda, pero ningún pull lo llama. Y **el pull de Grupos
     adopta antes el reloj persistido si va por delante** (`adoptPersistedClockIfAhead`): escribe `clockLatestHLC` al
     guardar la página, y desde un reloj fresco lo bajaría;
     (5) **`.alreadyAhead` no es un rechazo**: un remoto que no supera al reloj propio no tiene nada que integrar. Antes
     el canario `cloudSyncClockReceiveRejected` salía una vez por fila durante todo el adelanto propio;
     (6) **descartado, y por qué**: que el servidor «toque» la fila perdedora para forzar su re-bajada. En Grupos cada
-    re-bajada entra en `notify.modifiedExpenses` y notifica «gasto modificado» a todos los miembros. Residual: un
-    teléfono con la hora ATRASADA más de 4 min sigue sin integrar lo que baja y puede perder tras ver la fila (ticket
-    aparte). Lo fijan el banco `bash qa/cloud/hlc01-cap-test.sh` (33 casos con `apply_group_delta` real, control sin la
-    migración y 9 mutantes) y `ClockAheadServerCapTests`.
+    re-bajada entra en `notify.modifiedExpenses` y notifica «gasto modificado» a todos los miembros. Lo fijan el banco
+    `bash qa/cloud/hlc01-cap-test.sh` (33 casos con `apply_group_delta` real, control sin la migración y 9 mutantes),
+    `ClockAheadServerCapTests` y `RelojAtrasadoTests` (la hora atrasada).
   - **Intercambio aceptado**, el de #216: cualquier drain que aborte —también por causas anteriores a este ticket, como
     un save del barrido que falla— deja ahora el pull en `.transient` en vez de aplicar. Y tras un fallo del save del
     cursor, un `applyPage` que corra antes del re-drain persiste un reloj mayor y el replay encola filas DUPLICADAS
