@@ -43,7 +43,16 @@ export const WEB_RPCS = [
   "web_upsert_scheduled_payment",
   "web_delete_scheduled_payment",
 ] as const;
-export type WebRpc = (typeof WEB_RPCS)[number];
+
+/**
+ * Las tres de web7_01 (favoritos, paridad 3/9). Aparte de `WEB_RPCS` porque viven en otro fichero SQL con su propia
+ * marcha atrás; la salida cerrada deja pasar las dos listas (`WEB_RPCS_TODAS`).
+ */
+export const WEB_RPCS_FAVORITOS = ["web_list_favorite_payments", "web_upsert_favorite_payment", "web_delete_favorite_payment"] as const;
+
+/** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS] as const;
+export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */
 export const ENTIDADES_ESCRIBIBLES = [
@@ -57,7 +66,9 @@ export const ENTIDADES_ESCRIBIBLES = [
   "savings_goals",
   "scheduled_payments",
 ] as const;
-export type EntidadEscribible = (typeof ENTIDADES_ESCRIBIBLES)[number];
+/** Las de `web_personal_entities()` con web7_01 aplicada: las de web6_01 y los favoritos. */
+export const ENTIDADES_CON_FAVORITOS = [...ENTIDADES_ESCRIBIBLES, "favorite_payments"] as const;
+export type EntidadEscribible = (typeof ENTIDADES_CON_FAVORITOS)[number];
 
 // ─── El reloj ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -154,7 +165,7 @@ const DECIMAL = /^-?\d{1,13}(\.\d{1,8})?$/;
  * (`0.1 + 0.2` llegaría como `0.30000000000000004`, que la columna no guarda).
  */
 export function empaquetar(entidad: string, plano: Record<string, unknown>): Empaquetado {
-  if (!(ENTIDADES_ESCRIBIBLES as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
+  if (!(ENTIDADES_CON_FAVORITOS as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
   const columnas = manifest.entities[entidad]?.columns ?? {};
   const prohibidas = new Set([...manifest.server_only_columns, ...manifest.identity_columns]);
   const campos: Record<string, Record<string, unknown>> = {};
@@ -242,9 +253,9 @@ export async function leerRespuesta(res: Response): Promise<EscrituraResult> {
   return { ok: false, error: "upstream", detail: String(res.status) };
 }
 
-/** Llama a UNA de las 17 funciones con el token de la sesión. Un fallo de red es `upstream`; nunca lanza. */
+/** Llama a UNA de las funciones de web6_01 o web7_01 con el token de la sesión. Un fallo de red es `upstream`; nunca lanza. */
 export async function llamarRpc(env: Env, fetcher: Fetcher, token: string, fn: WebRpc, args: Record<string, unknown>): Promise<EscrituraResult> {
-  if (!(WEB_RPCS as readonly string[]).includes(fn)) return { ok: false, error: "invalid", detail: "rpc" };
+  if (!(WEB_RPCS_TODAS as readonly string[]).includes(fn)) return { ok: false, error: "invalid", detail: "rpc" };
   try {
     const res = await fetcher(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${fn}`, {
       method: "POST",

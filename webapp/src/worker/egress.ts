@@ -8,8 +8,9 @@
  *
  * Lo permitido, y para qué:
  * - PostgREST: `GET` a una tabla (`profiles` para saber si la cuenta usa la nube; con el token de solo lectura, lo que
- *   leen el Panel, Registros y la Bandeja), `POST` a `yala_web_close_session` (cerrar una sesión web) y `POST` a las 17
- *   funciones de escritura directa de web6_01 (`WEB_RPCS`, `escrituraPersonal.ts`), por su nombre exacto.
+ *   leen el Panel, Registros y la Bandeja), `POST` a `yala_web_close_session` (cerrar una sesión web) y `POST` a las
+ *   funciones de escritura directa de web6_01 y de favoritos de web7_01 (`WEB_RPCS_TODAS`, `escrituraPersonal.ts`), por su
+ *   nombre exacto.
  * - Auth con la sesión NORMAL del login social, que se cierra en la misma petición: canjear el código del login
  *   (`grant_type=pkce`), contraseña (SOLO staging), leer y aprobar la autorización que la propia web pidió, y salir.
  * - Auth como cliente OAuth de la web: pedir la autorización (solo con su `client_id`), canjear el código y refrescar.
@@ -17,7 +18,7 @@
  * - Turnstile: verificar el desafío anti-bots.
  */
 import { oauthRedirectUri, type Env } from "./env";
-import { WEB_RPCS } from "./escrituraPersonal";
+import { WEB_RPCS_TODAS } from "./escrituraPersonal";
 
 export type Fetcher = (input: Request | string | URL, init?: RequestInit) => Promise<Response>;
 
@@ -65,8 +66,9 @@ export const SUPABASE_RULES: readonly Rule[] = [
   { method: "GET", path: /^\/rest\/v1\/[a-z_]+$/, query: () => true },
   // Cerrar a distancia una sesión web (lote 1). Sin parámetros: el id va en el cuerpo y la función filtra por cuenta.
   { method: "POST", path: /^\/rest\/v1\/rpc\/yala_web_close_session$/, query: none },
-  // Escritura directa en la nube personal (web6_01): solo estas 17 funciones, sin parámetros en la dirección.
-  { method: "POST", path: new RegExp(`^/rest/v1/rpc/(${WEB_RPCS.join("|")})$`), query: none },
+  // Escritura directa en la nube personal (web6_01 y los favoritos de web7_01): solo estas funciones, sin parámetros en
+  // la dirección.
+  { method: "POST", path: new RegExp(`^/rest/v1/rpc/(${WEB_RPCS_TODAS.join("|")})$`), query: none },
   { method: "POST", path: /^\/auth\/v1\/token$/, query: (q) => exactly(q, "grant_type", "pkce") },
   { method: "POST", path: /^\/auth\/v1\/token$/, query: (q) => exactly(q, "grant_type", "password"), stagingOnly: true },
   { method: "GET", path: /^\/auth\/v1\/oauth\/authorize$/, query: (q, env) => isOwnAuthorize(env, q) },

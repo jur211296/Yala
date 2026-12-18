@@ -10,9 +10,12 @@
  * Lote 5 de «Yala web como la app» (decisión D8): se llama «Ajustes», como en la app, y su dirección sigue siendo
  * `/configurar`. Arriba el avatar grande con el nombre y el correo; debajo, grupos de filas con el cuadrito de color e
  * ícono de los Ajustes de iOS, en una columna de 700 px (el ancho legible de la app).
+ *
+ * Paridad 3/9: bajo «Organización», «Favoritos» abre su hoja (`Favoritos.tsx`) para crearlos, editarlos, ordenarlos,
+ * borrarlos o registrar uno en un toque, como Ajustes → Favoritos en la app. Es una capa (`favoritos`): Atrás la cierra.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowDownRight, CalendarDays, CalendarRange, Cloud, Coins, EyeOff, Globe, Hash, Languages, LogOut, Mail, Monitor, Palette, Sparkles, TrendingUp, UserRound } from "lucide-react";
+import { ArrowDownRight, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, EyeOff, Globe, Hash, Languages, LogOut, Mail, Monitor, Palette, Sparkles, Star, TrendingUp, UserRound } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
@@ -24,6 +27,10 @@ import { aspectoTarjeta, prefs } from "./preferencias";
 import { SeccionMonedas } from "./Divisas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
+import { tFavoritos } from "../i18n/areas/apuntar";
+import { HojaFavoritos } from "./Favoritos";
+import { useCategorias } from "./categorias";
+import { capaDe, nav, usePaso } from "./navegacion";
 import type { TipoPeriodo } from "../../worker/lecturas/periodos";
 
 const t = texts();
@@ -72,6 +79,8 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const [hideOnOpen, setHideOnOpen] = useState(readHidePref);
   const [idioma, setIdioma] = useState<Lang | "">(chosenLang() ?? "");
   const [tema, setTema] = useState<Tema>(temaElegido);
+  const hojaFavoritos = capaDe(usePaso(), "favoritos");
+  const categorias = useCategorias();
 
   const load = useCallback(() => {
     setError(null);
@@ -120,6 +129,18 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
       )}
 
       <Organizacion soloGrupos={me.soloGrupos === true} refresco={refresco} />
+      {me.soloGrupos ? null : (
+        <div className="aj-grupo aj-fav">
+          <button className="aj-fila aj-ir" type="button" onClick={() => nav().abrir({ tipo: "favoritos" })}>
+            <Cuadro color="#FFCC00">
+              <Star {...I} />
+            </Cuadro>
+            <span className="aj-t">{tFavoritos.titulo}</span>
+            <ChevronRight className="aj-chev" {...I} />
+          </button>
+        </div>
+      )}
+      {hojaFavoritos && !me.soloGrupos ? <HojaFavoritos desde="ajustes" categorias={categorias} onClose={() => nav().cerrar()} /> : null}
 
       <section aria-labelledby="aj-cuenta">
         <h2 className="aj-h" id="aj-cuenta">

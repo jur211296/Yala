@@ -30,13 +30,18 @@
  * Parte 8 de la IA web (YAL-580): en un registro nuevo, «Apuntar con IA» (escribir, foto o boleta, voz) cambia la hoja por
  * `apuntar/CapturaIA.tsx`, que propone los movimientos y los guarda uno a uno tras revisarlos; «Apuntar a mano» vuelve.
  *
+ * Paridad 3/9 (favoritos): en un registro nuevo, la fila de favoritos del tipo elegido rellena la hoja con un toque
+ * (tipo, monto, cuenta, destino, categoría, nota y etiquetas, como `prefillFromFavorite` de la app); «Ver todos» abre la
+ * hoja de Favoritos, donde «Registrar ahora» guarda uno completo con fecha de hoy; y «Guardar como favorito» crea uno con
+ * lo escrito (`Favoritos.tsx`).
+ *
  * Las cuentas vienen con el Panel. Si aún no llegaron (`cuentas` en `null`) no se puede enviar uno nuevo: la divisa sale
  * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Calendar, Camera, Check, ChevronDown, CreditCard, ListPlus, Mic, PenLine, Send, Sparkles, X } from "lucide-react";
+import { Calendar, Camera, Check, ChevronDown, CreditCard, ListPlus, Mic, PenLine, Send, Sparkles, Star, X } from "lucide-react";
 import { lang, texts } from "../i18n";
-import { tApuntar } from "../i18n/areas/apuntar";
+import { tApuntar, tFavoritos } from "../i18n/areas/apuntar";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCaptura } from "../i18n/areas/ia";
@@ -52,6 +57,7 @@ import {
   type Cuenta,
   type DatosRegistro,
   type Enviado,
+  type Favorito,
   type Movimiento,
 } from "./api";
 import { dayLabel, money, moneyParts, todayKey } from "./format";
@@ -60,6 +66,7 @@ import { evaluarImporte, importeDeLaCuenta } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import { CapturaIA, type ModoCaptura } from "./apuntar/CapturaIA";
+import { EditorFavorito, FilaFavoritos, HojaFavoritos, useFavoritos, type InicialFavorito } from "./Favoritos";
 import { indice, normalizar, sugerir, MIN_LETRAS, type FilaParaSugerir, type Sugerencia } from "./apuntar/sugerencias";
 import "./apuntar/apuntar.css";
 
@@ -152,6 +159,12 @@ export function Apuntar({
   /** Apuntar con IA (solo en un registro nuevo): el modo elegido, o `null` para la hoja de siempre. */
   const [modoIA, setModoIA] = useState<ModoCaptura | null>(null);
   const conIA = !editar && !registro;
+  /** Favoritos (solo en un registro nuevo): la lista, el último usado, sus etiquetas y las hojas abiertas encima. */
+  const favs = useFavoritos(conIA);
+  const [favElegido, setFavElegido] = useState<string | null>(null);
+  const [etiquetasFav, setEtiquetasFav] = useState<string[]>([]);
+  const [verFavoritos, setVerFavoritos] = useState(false);
+  const [nuevoFavorito, setNuevoFavorito] = useState<InicialFavorito | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   /** La persona ya eligió cuenta (o «Cuenta», ninguna): no se le cambia al llegar la lista. */
@@ -250,6 +263,58 @@ export function Apuntar({
     if (!eligioDivisa.current) setDivisaElegida(null);
   };
 
+  /**
+   * Rellenar con un favorito, como `prefillFromFavorite` de la app: tipo, monto (si tiene), cuenta y su divisa, destino de
+   * una transferencia (si sigue sin archivar), categoría (si sigue visible), nota (si tiene) y etiquetas. Lo que el
+   * favorito no trae se queda como estaba. El foco vuelve al monto.
+   */
+  const usarFavorito = (f: Favorito) => {
+    setTipo(f.tipo);
+    setError(null);
+    setFavElegido(f.id);
+    if (f.importe !== null && f.importe > 0) setImporte(f.importe.toFixed(2));
+    const viva = (id: string | null) => !!id && visibles.some((c) => c.id === id);
+    if (viva(f.cuenta)) cambiarCuenta(f.cuenta!);
+    if (f.tipo === "transferencia") {
+      setSubcategoria("");
+      setDestino(viva(f.destino) && f.destino !== f.cuenta ? f.destino! : "");
+      setEtiquetasFav([]);
+    } else {
+      // La divisa del favorito si no es la de su cuenta (como la app: el importe la conserva); si no, la de la cuenta.
+      const cuentaFav = visibles.find((c) => c.id === f.cuenta);
+      const otra = !!f.divisa && !!cuentaFav && f.divisa !== cuentaFav.divisa;
+      eligioDivisa.current = otra;
+      setDivisaElegida(otra ? f.divisa : null);
+      const sigue = (categorias ?? []).some(
+        (c) => !c.oculta && c.es_ingreso === (f.tipo === "ingreso") && c.subcategorias.some((s) => !s.oculta && s.id === f.subcategoria),
+      );
+      setSubcategoria(sigue ? f.subcategoria! : "");
+      setEtiquetasFav(f.etiquetas);
+    }
+    if (f.nota?.trim()) {
+      setDescripcion(f.nota.trim());
+      setElegidaDesc(f.nota.trim());
+    }
+    window.setTimeout(() => amountRef.current?.select(), 0);
+  };
+
+  /** «Guardar como favorito»: el editor, con lo escrito. El nombre, la descripción o la categoría. */
+  const guardarComoFavorito = () => {
+    const sub = (categorias ?? []).flatMap((c) => c.subcategorias).find((x) => x.id === subcategoria);
+    const n = importeDeLaCuenta(importe);
+    setNuevoFavorito({
+      tipo,
+      nombre: descripcion.trim() || sub?.nombre || "",
+      importe: n !== null && n > 0 ? n : null,
+      cuenta: cuenta || null,
+      destino: esTransferencia ? destino || null : null,
+      subcategoria: esTransferencia ? null : subcategoria || null,
+      nota: descripcion.trim() || null,
+      divisa: esTransferencia ? (laCuenta?.divisa ?? null) : divisa,
+      etiquetas: esTransferencia ? [] : etiquetasFav,
+    });
+  };
+
   // ─── El monto ────────────────────────────────────────────────────────────────────────────────────────────────
   const cuentaEscrita = evaluarImporte(importe);
   const resultado = cuentaEscrita?.cuenta && cuentaEscrita.valor > 0 ? money(cuentaEscrita.valor, divisa) : null;
@@ -320,7 +385,17 @@ export function Apuntar({
                     nota_entrada: tApuntar.transferenciaDe(nombre(cuenta)),
                   }),
             }
-          : { tipo, importe: n, divisa, cuenta, subcategoria: subcategoria || null, nota: descripcion.trim(), fecha };
+          : {
+              tipo,
+              importe: n,
+              divisa,
+              cuenta,
+              subcategoria: subcategoria || null,
+              nota: descripcion.trim(),
+              fecha,
+              // Las etiquetas de un favorito usado (la hoja a mano no tiene su propio selector).
+              ...(!registro && etiquetasFav.length > 0 ? { etiquetas: etiquetasFav } : {}),
+            };
         // Al editar, la nota solo viaja si cambió: una nota del iPhone con saltos de línea o más larga que el
         // campo no se reescribe por cambiar el importe.
         if (registro && descripcion.trim() === (registro.nota ?? "").trim()) delete datos.nota;
@@ -333,6 +408,8 @@ export function Apuntar({
           setDescripcion("");
           setElegidaDesc(null);
           setSubcategoria("");
+          setFavElegido(null);
+          setEtiquetasFav([]);
           amountRef.current?.focus();
         }
         onSent(otro);
@@ -411,6 +488,7 @@ export function Apuntar({
   }
 
   return (
+    <>
     <Hoja className="nr" etiqueta={titulo} onClose={onClose} onSubmit={() => void send(false)} inicial={amountRef}>
       {cabecera}
 
@@ -469,6 +547,8 @@ export function Apuntar({
                 setTipo(x);
                 setSubcategoria("");
                 setError(null);
+                setFavElegido(null);
+                setEtiquetasFav([]);
               }}
             >
               {x === "gasto" ? t.app.gasto : x === "ingreso" ? t.app.ingreso : tApuntar.transferencia}
@@ -476,6 +556,18 @@ export function Apuntar({
           ))}
         </div>
       )}
+
+      {conIA && favs.lista ? (
+        <FilaFavoritos
+          favoritos={favs.lista}
+          tipo={tipo}
+          elegido={favElegido}
+          cuentas={todas}
+          categorias={categorias}
+          onUsar={usarFavorito}
+          onVerTodos={() => setVerFavoritos(true)}
+        />
+      ) : null}
 
       <input
         className="nr-desc"
@@ -648,6 +740,47 @@ export function Apuntar({
           </button>
         )}
       </div>
+      {conIA && !favs.motivo ? (
+        <button className="nr-fav-guardar" type="button" onClick={guardarComoFavorito} disabled={faltanCuentas}>
+          <Star aria-hidden={true} focusable={false} />
+          {tFavoritos.guardarComo}
+        </button>
+      ) : null}
     </Hoja>
+    {/* Encima, como hermanas y no dentro: la hoja de Apuntar es un <form> y el envío del editor subiría hasta él. */}
+      {verFavoritos ? (
+        <HojaFavoritos
+          desde="apuntar"
+          cuentas={todas}
+          categorias={categorias}
+          onUsar={(f) => {
+            setVerFavoritos(false);
+            usarFavorito(f);
+          }}
+          onRegistrado={() => {
+            setVerFavoritos(false);
+            onSent(false);
+          }}
+          onClose={() => {
+            setVerFavoritos(false);
+            favs.recargar();
+          }}
+        />
+      ) : null}
+      {nuevoFavorito ? (
+        <EditorFavorito
+          favorito={null}
+          inicial={nuevoFavorito}
+          cuentas={todas}
+          categorias={categorias}
+          siguienteOrden={(favs.lista ?? []).reduce((m, f) => Math.max(m, f.orden + 1), 0)}
+          onCerrar={() => setNuevoFavorito(null)}
+          onGuardado={() => {
+            setNuevoFavorito(null);
+            favs.recargar();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

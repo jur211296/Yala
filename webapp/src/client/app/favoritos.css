@@ -1,0 +1,183 @@
+/* Favoritos (paridad 3/9): la fila de Nuevo registro y la hoja. Las filas, la barra y la hoja de edición son las de
+   Categorías (`ajustes/ajustes.css`, `formulario.css`); aquí solo lo propio. */
+
+.fav-ic {
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: #fff;
+}
+.fav-ic svg {
+  width: 58%;
+  height: 58%;
+}
+
+/* La fila de Nuevo registro: título pequeño con «Ver todos» y los chips del tipo elegido, con scroll si no caben. */
+.fav-fila {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* La hoja centra a sus hijos: sin esto la fila mide lo que sus chips y se sale por los dos lados. */
+  align-self: stretch;
+  min-width: 0;
+  max-width: 100%;
+}
+.fav-fila-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.fav-ver {
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+.fav-ver:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.fav-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.fav-chips::-webkit-scrollbar {
+  display: none;
+}
+.fav-chip {
+  flex: 0 0 auto;
+  max-width: 180px;
+}
+.fav-chip .fav-ic {
+  border-radius: 999px;
+}
+.fav-chip-n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La hoja. */
+.fav-btn {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fav-btn:disabled {
+  cursor: default;
+}
+.fav-n {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fav-l {
+  color: var(--ink2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.fav-ya {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fav-ya svg {
+  width: 14px;
+  height: 14px;
+  color: var(--acc);
+}
+.fav-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+}
+.fav-vacio p {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--ink2);
+}
+.fav-vacio-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+  color: var(--acc);
+}
+.fav-vacio-ic svg {
+  width: 24px;
+  height: 24px;
+}
+.fav-cat .nr-cat,
+.fav-cat > :last-child {
+  min-width: 0;
+}
+
+/* En el teléfono, «Registrar ahora» queda solo con el rayo: el nombre ya lo dice la etiqueta. */
+@media (max-width: 520px) {
+  .fav-ya span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fav-ya {
+    padding: 0 8px;
+  }
+}
+
+/* «Guardar como favorito», al pie de Nuevo registro: discreto, como «Más» → Favorito en la app. */
+.nr-fav-guardar {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.nr-fav-guardar svg {
+  width: 16px;
+  height: 16px;
+}
+.nr-fav-guardar:hover {
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+}
+.nr-fav-guardar:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.nr-fav-guardar:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
