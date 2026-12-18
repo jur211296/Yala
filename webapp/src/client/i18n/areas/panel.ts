@@ -7,6 +7,20 @@ import type { PorIdioma } from "./comun";
 import { deArea } from "./comun";
 
 const ES = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configurar Panel",
+  configurarPie: "Oculta las secciones que no necesites ver. Puedes volver a activarlas cuando quieras.",
+  restablecerOrden: "Restablecer el orden original",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Salud financiera",
+  desc: {
+    accounts: "Tus cuentas con su saldo.",
+    health: "Una nota de 0 a 100 de cómo vas, y qué mejorar.",
+    tendencias: "Gráficas de tu saldo, ingresos y gastos en el tiempo.",
+    distribucion: "En qué se va tu dinero: por categoría, etiqueta y necesidad.",
+    planificacion: "Tus presupuestos y los próximos pagos planificados.",
+    latestRecords: "Lo último que registraste.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendencias",
   distribucion: "Distribución",
@@ -48,6 +62,20 @@ const ES = {
 type Textos = typeof ES;
 
 const ES_AR: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configurar Panel",
+  configurarPie: "Ocultá las secciones que no necesites ver. Podés volver a activarlas cuando quieras.",
+  restablecerOrden: "Restablecer el orden original",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Salud financiera",
+  desc: {
+    accounts: "Tus cuentas con su saldo.",
+    health: "Una nota de 0 a 100 de cómo vas, y qué mejorar.",
+    tendencias: "Gráficas de tu saldo, ingresos y gastos en el tiempo.",
+    distribucion: "En qué se va tu dinero: por categoría, etiqueta y necesidad.",
+    planificacion: "Tus presupuestos y los próximos pagos planificados.",
+    latestRecords: "Lo último que registraste.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendencias",
   distribucion: "Distribución",
@@ -87,6 +115,20 @@ const ES_AR: Textos = {
 };
 
 const ES_ES: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configurar Panel",
+  configurarPie: "Oculta las secciones que no necesites ver. Puedes volver a activarlas cuando quieras.",
+  restablecerOrden: "Restablecer el orden original",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Salud financiera",
+  desc: {
+    accounts: "Tus cuentas con su saldo.",
+    health: "Una nota de 0 a 100 de cómo vas, y qué mejorar.",
+    tendencias: "Gráficas de tu saldo, ingresos y gastos en el tiempo.",
+    distribucion: "En qué se va tu dinero: por categoría, etiqueta y necesidad.",
+    planificacion: "Tus presupuestos y los próximos pagos planificados.",
+    latestRecords: "Lo último que registraste.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendencias",
   distribucion: "Distribución",
@@ -126,6 +168,20 @@ const ES_ES: Textos = {
 };
 
 const EN: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configure Panel",
+  configurarPie: "Hide the sections you don't need. You can turn them back on anytime.",
+  restablecerOrden: "Reset to original order",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Financial health",
+  desc: {
+    accounts: "Your accounts and their balances.",
+    health: "A 0–100 score of how you’re doing, and what to improve.",
+    tendencias: "Charts of your balance, income and expenses over time.",
+    distribucion: "Where your money goes: by category, tag and need.",
+    planificacion: "Your budgets and upcoming planned payments.",
+    latestRecords: "The latest things you recorded.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trends",
   distribucion: "Distribution",
@@ -165,6 +221,20 @@ const EN: Textos = {
 };
 
 const DE: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Panel einrichten",
+  configurarPie: "Blende Bereiche aus, die du nicht brauchst. Du kannst sie jederzeit wieder aktivieren.",
+  restablecerOrden: "Ursprüngliche Reihenfolge wiederherstellen",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Finanzielle Gesundheit",
+  desc: {
+    accounts: "Deine Konten mit ihrem Saldo.",
+    health: "Eine Note von 0 bis 100, wie es läuft, und was du verbessern kannst.",
+    tendencias: "Diagramme zu Saldo, Einnahmen und Ausgaben im Zeitverlauf.",
+    distribucion: "Wohin dein Geld geht: nach Kategorie, Tag und Bedarf.",
+    planificacion: "Deine Budgets und die nächsten geplanten Zahlungen.",
+    latestRecords: "Was du zuletzt erfasst hast.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trends",
   distribucion: "Verteilung",
@@ -204,6 +274,20 @@ const DE: Textos = {
 };
 
 const FR: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configurer le Panel",
+  configurarPie: "Masque les sections dont tu n'as pas besoin. Tu peux les réactiver à tout moment.",
+  restablecerOrden: "Rétablir l’ordre d’origine",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Santé financière",
+  desc: {
+    accounts: "Tes comptes et leur solde.",
+    health: "Une note de 0 à 100 sur où tu en es, et quoi améliorer.",
+    tendencias: "Graphiques de ton solde, revenus et dépenses dans le temps.",
+    distribucion: "Où va ton argent : par catégorie, étiquette et besoin.",
+    planificacion: "Tes budgets et les prochains paiements planifiés.",
+    latestRecords: "Tes derniers enregistrements.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendances",
   distribucion: "Distribution",
@@ -243,6 +327,20 @@ const FR: Textos = {
 };
 
 const IT: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configura il Panel",
+  configurarPie: "Nascondi le sezioni che non ti servono. Puoi riattivarle in qualsiasi momento.",
+  restablecerOrden: "Ripristina l’ordine originale",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Salute finanziaria",
+  desc: {
+    accounts: "I tuoi conti con il loro saldo.",
+    health: "Un voto da 0 a 100 su come stai andando, e cosa migliorare.",
+    tendencias: "Grafici di saldo, entrate e spese nel tempo.",
+    distribucion: "Dove vanno i tuoi soldi: per categoria, etichetta e necessità.",
+    planificacion: "I tuoi budget e i prossimi pagamenti pianificati.",
+    latestRecords: "Le ultime cose che hai registrato.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendenze",
   distribucion: "Distribuzione",
@@ -282,6 +380,20 @@ const IT: Textos = {
 };
 
 const JA: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "パネル設定",
+  configurarPie: "必要のないセクションを非表示にできます。いつでも元に戻せます。",
+  restablecerOrden: "元の順番に戻す",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "金融の健全性",
+  desc: {
+    accounts: "口座とその残高。",
+    health: "0〜100の家計スコアと改善のヒント。",
+    tendencias: "残高・収入・支出の推移グラフ。",
+    distribucion: "お金の行き先：カテゴリ・タグ・必要度別。",
+    planificacion: "予算と今後の予定支払い。",
+    latestRecords: "最近の記録。",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "推移",
   distribucion: "内訳",
@@ -321,6 +433,20 @@ const JA: Textos = {
 };
 
 const NL: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Panel instellen",
+  configurarPie: "Verberg de secties die je niet nodig hebt. Je kunt ze altijd weer aanzetten.",
+  restablecerOrden: "Terug naar oorspronkelijke volgorde",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Financiële gezondheid",
+  desc: {
+    accounts: "Je rekeningen met hun saldo.",
+    health: "Een score van 0 tot 100 voor hoe het gaat, en wat beter kan.",
+    tendencias: "Grafieken van je saldo, inkomsten en uitgaven door de tijd.",
+    distribucion: "Waar je geld heen gaat: per categorie, label en behoefte.",
+    planificacion: "Je budgetten en de komende geplande betalingen.",
+    latestRecords: "Wat je het laatst hebt vastgelegd.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trends",
   distribucion: "Verdeling",
@@ -360,6 +486,20 @@ const NL: Textos = {
 };
 
 const PL: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Konfiguracja Panelu",
+  configurarPie: "Ukryj sekcje, których nie potrzebujesz. Możesz je włączyć ponownie w każdej chwili.",
+  restablecerOrden: "Przywróć pierwotną kolejność",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Kondycja finansowa",
+  desc: {
+    accounts: "Twoje konta i ich salda.",
+    health: "Ocena od 0 do 100, jak ci idzie, i co poprawić.",
+    tendencias: "Wykresy salda, wpływów i wydatków w czasie.",
+    distribucion: "Na co idą pieniądze: według kategorii, tagu i potrzeby.",
+    planificacion: "Twoje budżety i najbliższe zaplanowane płatności.",
+    latestRecords: "Ostatnio zapisane pozycje.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trendy",
   distribucion: "Rozkład",
@@ -399,6 +539,20 @@ const PL: Textos = {
 };
 
 const PT_BR: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configurar Painel",
+  configurarPie: "Oculte as seções que você não precisa ver. Você pode reativá-las quando quiser.",
+  restablecerOrden: "Restaurar a ordem original",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Saúde financeira",
+  desc: {
+    accounts: "Suas contas com o saldo de cada uma.",
+    health: "Uma nota de 0 a 100 de como você está, e o que melhorar.",
+    tendencias: "Gráficos do seu saldo, receitas e despesas ao longo do tempo.",
+    distribucion: "Para onde vai seu dinheiro: por categoria, etiqueta e necessidade.",
+    planificacion: "Seus orçamentos e os próximos pagamentos planejados.",
+    latestRecords: "O que você registrou por último.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendências",
   distribucion: "Distribuição",
@@ -438,6 +592,20 @@ const PT_BR: Textos = {
 };
 
 const PT_PT: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "Configurar Painel",
+  configurarPie: "Oculta as secções que não precisas de ver. Podes reativá-las quando quiseres.",
+  restablecerOrden: "Repor a ordem original",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "Saúde financeira",
+  desc: {
+    accounts: "As tuas contas com o saldo de cada uma.",
+    health: "Uma nota de 0 a 100 de como estás, e o que melhorar.",
+    tendencias: "Gráficos do teu saldo, receitas e despesas ao longo do tempo.",
+    distribucion: "Para onde vai o teu dinheiro: por categoria, etiqueta e necessidade.",
+    planificacion: "Os teus orçamentos e os próximos pagamentos planeados.",
+    latestRecords: "O que registaste por último.",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendências",
   distribucion: "Distribuição",
@@ -477,6 +645,20 @@ const PT_PT: Textos = {
 };
 
 const ZH: Textos = {
+  /** `panel.sectionsConfig.title`, `.footer`, `.resetOrder` (paridad 7/9: «Configurar Panel» desde la web). */
+  configurar: "配置面板",
+  configurarPie: "隐藏你不需要的版块。你随时可以重新打开它们。",
+  restablecerOrden: "恢复原始顺序",
+  /** `panel.section.health` y `panel.sectionsConfig.desc.*`. */
+  salud: "财务健康",
+  desc: {
+    accounts: "你的账户及其余额。",
+    health: "0–100 分的财务评分，以及可以改进的地方。",
+    tendencias: "余额、收入和支出随时间变化的图表。",
+    distribucion: "钱花在哪：按类别、标签和需求。",
+    planificacion: "你的预算和即将到来的计划付款。",
+    latestRecords: "你最近记的账。",
+  },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "趋势",
   distribucion: "分布",

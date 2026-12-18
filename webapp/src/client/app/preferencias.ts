@@ -5,15 +5,18 @@
  *
  * Solo funciones puras y un almacén de módulo: las pruebas lo usan sin navegador.
  */
+import { useSyncExternalStore } from "react";
 import {
   PERFIL_DE_FABRICA,
+  PERIODO_DE_LA_APP,
   PREFERENCIAS_DE_FABRICA,
   SECCIONES_ORDENABLES,
   type Perfil,
   type Preferencias,
 } from "../../worker/lecturas/preferencias";
-import type { Periodo } from "../../worker/lecturas/periodos";
+import type { Periodo, TipoPeriodo } from "../../worker/lecturas/periodos";
 import { locale } from "../i18n";
+import { getJson, guardarPreferencias } from "./api";
 
 export type { Perfil, Preferencias };
 
@@ -37,6 +40,22 @@ export function fijarPreferencias(p: Partial<Preferencias> | null | undefined): 
     perfil: { ...PERFIL_DE_FABRICA, ...(p.perfil ?? {}) },
     divisasSecundarias: Array.isArray(p.divisasSecundarias) ? p.divisasSecundarias : [],
   };
+  for (const f of oyentes) f();
+}
+
+const oyentes = new Set<() => void>();
+
+/** Avisa cada vez que cambian las preferencias (al leerlas o tras guardar desde la web). */
+export function suscribirPreferencias(f: () => void): () => void {
+  oyentes.add(f);
+  return () => {
+    oyentes.delete(f);
+  };
+}
+
+/** Las preferencias de ahora, y la vista se vuelve a pintar cuando cambian. */
+export function usePreferencias(): Preferencias {
+  return useSyncExternalStore(suscribirPreferencias, prefs, prefs);
 }
 
 // ─── El Panel ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -152,7 +171,7 @@ function oscurecer(hex: string, f = 0.56): string {
 }
 
 /** Los colores de cada plantilla de `CardTemplateCatalog`. Los patrones y acabados de la app no se dibujan. */
-const PLANTILLAS: Record<string, string[]> = {
+export const PLANTILLAS: Record<string, string[]> = {
   aurora: ["#3B1F8F", "#5B2BC4", "#8B5CF6"],
   forest: ["#1E3A2B", "#2F6B47", "#4E9A6A"],
   ocean: ["#0C3B66", "#0369A1", "#0891B2"],
@@ -209,4 +228,202 @@ export function estiloDePreferencias(p: Preferencias = actuales): string {
   // `--orden` lo pone el Panel en cada sección; en escritorio no se usa y las columnas quedan como siempre.
   reglas.push("@media (max-width:960px){.panel-grid.ordenada>.panel-lado{display:contents}.panel-grid.ordenada section{order:var(--orden)}}");
   return reglas.join("\n");
+}
+
+// ─── Guardar desde la web (paridad 7/9) ────────────────────────────────────────────────────────────────────────────
+
+/** Las secciones del Panel que la web pinta y se pueden mover. `tools` (Herramientas) solo existe en la app. */
+export type SeccionMovible = "tendencias" | "distribucion" | "planificacion" | "latestRecords";
+const MOVIBLES_WEB: readonly string[] = ["tendencias", "distribucion", "planificacion", "latestRecords"];
+
+export interface Visible<T extends string> {
+  id: T;
+  visible: boolean;
+}
+
+/** Lo que edita la hoja «Personalizar Panel». */
+export interface EdicionPanel {
+  /** «Tus finanzas»: va siempre arriba; solo se oculta. */
+  cuentas: boolean;
+  /** La nota de salud: debajo de «Tus finanzas»; solo se oculta. */
+  salud: boolean;
+  /** Las secciones que se mueven, en su orden. */
+  secciones: Visible<SeccionMovible>[];
+  /** Las tarjetas de Planificación, en su orden. */
+  planificacion: Visible<WidgetPlanificacion>[];
+}
+
+/**
+ * La edición de partida: el orden del iPhone (sin preferencias, el de fábrica de la app, que es el que ve en el teléfono)
+ * y lo oculto.
+ */
+export function edicionDelPanel(p: Preferencias = actuales): EdicionPanel {
+  const ocultas = new Set(p.panel?.ocultas ?? []);
+  const plan = p.panel?.planificacion ?? { orden: [], ocultos: [] };
+  return {
+    cuentas: !ocultas.has("accounts"),
+    salud: !ocultas.has("health"),
+    secciones: completar(p.panel?.orden ?? [], SECCIONES_ORDENABLES)
+      .filter((s): s is SeccionMovible => MOVIBLES_WEB.includes(s))
+      .map((id) => ({ id, visible: !ocultas.has(id) })),
+    planificacion: completar(plan.orden, PLANIFICACION).map((id) => ({ id, visible: !plan.ocultos.includes(id) })),
+  };
+}
+
+/** Mueve el elemento `i` un puesto arriba (-1) o abajo (+1). Fuera de la lista, la misma lista. */
+export function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
+  const j = i + paso;
+  if (i < 0 || i >= lista.length || j < 0 || j >= lista.length) return [...lista];
+  const out = [...lista];
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}
+
+/**
+ * Las cuatro preferencias del Panel que se guardan, con el texto de la app (listas separadas por coma). Lo que la web no
+ * pinta se respeta: «Herramientas» se queda en su puesto del orden y con lo oculto que tenía; las demás ocultas que no
+ * edita la hoja, también.
+ */
+export function textosDelPanel(e: EdicionPanel, p: Preferencias = actuales): Record<string, string> {
+  const antes = completar(p.panel?.orden ?? [], SECCIONES_ORDENABLES);
+  const editadas = e.secciones.map((s) => s.id);
+  let k = 0;
+  const orden = antes.map((s) => (MOVIBLES_WEB.includes(s) ? editadas[k++] ?? s : s));
+  const editables = new Set<string>(["accounts", "health", ...MOVIBLES_WEB]);
+  const ocultas = [
+    ...(e.cuentas ? [] : ["accounts"]),
+    ...(e.salud ? [] : ["health"]),
+    ...e.secciones.filter((s) => !s.visible).map((s) => s.id),
+    ...(p.panel?.ocultas ?? []).filter((s) => !editables.has(s)),
+  ];
+  return {
+    panelSectionsOrder: orden.join(","),
+    panelSectionsHidden: [...new Set(ocultas)].join(","),
+    panelPlanificacionOrder: e.planificacion.map((w) => w.id).join(","),
+    panelPlanificacionHidden: e.planificacion.filter((w) => !w.visible).map((w) => w.id).join(","),
+  };
+}
+
+const PERIODO_A_LA_APP: Partial<Record<TipoPeriodo, string>> = Object.fromEntries(Object.entries(PERIODO_DE_LA_APP).map(([app, web]) => [web, app]));
+
+/** Los períodos que se pueden elegir por defecto: los de la app (sin «Personalizado»). */
+export const PERIODOS_POR_DEFECTO = Object.values(PERIODO_DE_LA_APP);
+
+/** Un ajuste de «Personalización» → la clave de la app y su texto. `null`: no es un valor que la app sepa leer. */
+export function textoDePreferencia(
+  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa",
+  valor: unknown,
+): Record<string, string> | null {
+  switch (campo) {
+    case "decimales":
+      return valor === 0 || valor === 1 || valor === 2 ? { decimalPlaces: String(valor) } : null;
+    case "formato":
+      return valor === "codigo" ? { currencyDisplayFormat: "code" } : valor === "simbolo" ? { currencyDisplayFormat: "symbol" } : null;
+    case "variaciones":
+      return typeof valor === "boolean" ? { showVariations: String(valor) } : null;
+    case "soloGastos":
+      return typeof valor === "boolean" ? { expensesOnlyMode: String(valor) } : null;
+    case "iconosDeColor":
+      return typeof valor === "boolean" ? { colorfulIcons: String(valor) } : null;
+    case "primerDia":
+      return valor === 1 || valor === 2 ? { firstWeekday: String(valor) } : null;
+    case "periodo": {
+      const app = PERIODO_A_LA_APP[valor as TipoPeriodo];
+      return app ? { defaultPeriod: app } : null;
+    }
+    case "divisa":
+      return typeof valor === "string" && /^[A-Z]{3}$/.test(valor) ? { defaultCurrencyCode: valor } : null;
+  }
+}
+
+/** Lo que edita la hoja «Editar perfil». */
+export interface EdicionPerfil {
+  nombre: string;
+  tipo: Perfil["tipo"];
+  simbolo: string;
+  emoji: string | null;
+  color: string | null;
+  tarjeta: string | null;
+}
+
+/** El estilo como lo escribe la app (`ProfileStyleLogic.encode`): claves en orden y el de siempre como "". */
+export function estiloDeLaApp(e: Pick<EdicionPerfil, "tipo" | "emoji" | "color" | "tarjeta">): string {
+  const k = e.tipo === "emoji" ? "emoji" : e.tipo === "iniciales" ? "initials" : "symbol";
+  if (k === "symbol" && !e.emoji && !e.color && !e.tarjeta) return "";
+  const o: Record<string, string> = {};
+  if (e.color) o.a = e.color.toUpperCase();
+  if (e.emoji) o.e = e.emoji;
+  o.k = k;
+  if (e.tarjeta) o.t = e.tarjeta;
+  return JSON.stringify(o);
+}
+
+/**
+ * Las preferencias del perfil que se guardan. El nombre solo viaja si no está vacío: la app ignora un nombre vacío que
+ * llega de otro aparato, y la web y el teléfono acabarían distintos.
+ */
+export function textosDelPerfil(e: EdicionPerfil): Record<string, string> {
+  const nombre = e.nombre.replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim();
+  return {
+    ...(nombre ? { userName: [...nombre].slice(0, 60).join("") } : {}),
+    userProfileIcon: e.simbolo || PERFIL_DE_FABRICA.simbolo,
+    userProfileStyle: estiloDeLaApp(e),
+  };
+}
+
+// ─── Lo que ofrece «Editar perfil» (`ProfileStyleLogic` de la app) ─────────────────────────────────────────────────
+
+/**
+ * Los símbolos del selector de la app que la web sabe dibujar (`simbolos.ts`): 28 de los 36. Los otros ocho
+ * (`face.smiling.fill`, `cat.fill`, `dog.fill`, `airplane`, `bicycle`, `camera.fill`, `mountain.2.fill`, `sparkles`) no
+ * se ofrecen aquí; quien ya tiene uno lo conserva, sale primero en la rejilla y se guarda tal cual.
+ */
+export const PERFIL_SIMBOLOS = [
+  "person.fill", "star.fill", "heart.fill", "bolt.fill", "crown.fill", "leaf.fill", "flame.fill", "moon.fill",
+  "sun.max.fill", "cloud.fill", "drop.fill", "pawprint.fill", "bird.fill", "fish.fill", "tortoise.fill", "car.fill",
+  "figure.run", "dumbbell.fill", "gamecontroller.fill", "music.note", "paintpalette.fill", "book.fill",
+  "graduationcap.fill", "briefcase.fill", "cup.and.saucer.fill", "fork.knife", "globe.americas.fill", "gift.fill",
+] as const;
+
+/** Los emojis del selector de la app, en su orden. */
+export const PERFIL_EMOJIS = [
+  "😀", "😎", "🤓", "🥳", "😇", "🤠", "🐶", "🐱", "🦊", "🐼", "🐨", "🦁", "🐸", "🐙", "🦄", "🐝", "🌵", "🌻",
+  "🍀", "🌈", "🔥", "⚡️", "🌙", "⭐️", "🍕", "🥑", "☕️", "🎧", "🎮", "⚽️", "🚀", "💎", "🏝️", "🎨", "📚", "💰",
+] as const;
+
+/** Los colores del avatar (`CardTemplateCatalog.swatches`). */
+export const PERFIL_COLORES = [
+  "#FF0080", "#D62246", "#FF7F11", "#4CB963", "#6366F1", "#1B065E", "#0F172A",
+  "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899", "#64748B", "#B45309",
+] as const;
+
+/** La edición de partida del perfil, con el nombre de la app o, si no hay, el de la sesión. */
+export function edicionDelPerfil(perfil: Perfil, nombreDeLaSesion: string | null | undefined): EdicionPerfil {
+  return {
+    nombre: perfil.nombre ?? nombreDeLaSesion ?? "",
+    tipo: perfil.tipo,
+    simbolo: perfil.simbolo || PERFIL_DE_FABRICA.simbolo,
+    emoji: perfil.emoji,
+    color: perfil.color,
+    tarjeta: perfil.tarjeta,
+  };
+}
+
+/** La edición como un `Perfil`, para pintar la vista previa con las mismas funciones que la tarjeta y el avatar. */
+export function perfilDeEdicion(e: EdicionPerfil): Perfil {
+  const nombre = e.nombre.trim();
+  return { simbolo: e.simbolo, tipo: e.tipo, emoji: e.emoji, color: e.color, tarjeta: e.tarjeta, nombre: nombre || null };
+}
+
+/**
+ * Guarda en la nube y vuelve a leer `/api/preferencias`: la web cambia al momento con lo que de verdad quedó (si el
+ * iPhone escribió algo más nuevo en medio, gana el suyo, como en la app). Lanza el error de la escritura.
+ */
+export async function guardarYRecargar(cambios: Record<string, string>): Promise<void> {
+  await guardarPreferencias(cambios);
+  try {
+    fijarPreferencias(await getJson<Preferencias>("/api/preferencias"));
+  } catch {
+    // Se guardó; la lectura vuelve con el siguiente refresco.
+  }
 }

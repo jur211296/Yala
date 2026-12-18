@@ -50,8 +50,11 @@ export const WEB_RPCS = [
  */
 export const WEB_RPCS_FAVORITOS = ["web_list_favorite_payments", "web_upsert_favorite_payment", "web_delete_favorite_payment"] as const;
 
+/** La de web7_03 (preferencias sincronizadas, paridad 7/9): una clave de su lista blanca por `apply_pref`. */
+export const WEB_RPCS_PREFERENCIAS = ["web_apply_pref"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

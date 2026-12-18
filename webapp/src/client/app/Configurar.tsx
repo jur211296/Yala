@@ -14,8 +14,8 @@
  * Paridad 3/9: bajo «Organización», «Favoritos» abre su hoja (`Favoritos.tsx`) para crearlos, editarlos, ordenarlos,
  * borrarlos o registrar uno en un toque, como Ajustes → Favoritos en la app. Es una capa (`favoritos`): Atrás la cierra.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowDownRight, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, EyeOff, Globe, Hash, Languages, LogOut, Mail, Monitor, Palette, Sparkles, Star, TrendingUp, UserRound } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ArrowDownRight, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, EyeOff, Globe, Hash, Languages, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
@@ -23,7 +23,29 @@ import { getJson, postJson, type Sesion } from "./api";
 import { ago } from "./format";
 import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
 import { Ayuda, Organizacion } from "./ajustes/Listas";
-import { aspectoTarjeta, prefs } from "./preferencias";
+import {
+  aspectoTarjeta,
+  COLOR_DE_FABRICA,
+  contenidoAvatar,
+  edicionDelPerfil,
+  guardarYRecargar,
+  iniciales,
+  PERFIL_COLORES,
+  PERFIL_EMOJIS,
+  PERFIL_SIMBOLOS,
+  perfilDeEdicion,
+  PERIODOS_POR_DEFECTO,
+  PLANTILLAS,
+  textoDePreferencia,
+  textosDelPerfil,
+  textoSobre,
+  usePreferencias,
+  type EdicionPerfil,
+} from "./preferencias";
+import { Hoja } from "./Hoja";
+import { Campo, Campos, SelectorIcono, Segmentos, textoDeFallo } from "./formulario";
+import { iconoLucide } from "./simbolos";
+import { tAjustes } from "../i18n/areas/ajustes";
 import { SeccionMonedas } from "./Divisas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
@@ -32,6 +54,7 @@ import { HojaFavoritos } from "./Favoritos";
 import { useCategorias } from "./categorias";
 import { capaDe, nav, usePaso } from "./navegacion";
 import type { TipoPeriodo } from "../../worker/lecturas/periodos";
+import { PERFIL_DE_FABRICA } from "../../worker/lecturas/preferencias";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -51,14 +74,41 @@ const PERIODO_NOMBRE: Partial<Record<TipoPeriodo, string>> = {
   semana: tr.semana, "7dias": tr.d7, "30dias": tr.d30, mes: tr.mes, pasado: tr.pasado, anio: tr.anio, anio_pasado: tr.anioPasado, todo: tr.todo,
 };
 
-/** Una fila de solo lectura de «Personalización»: lo que eligió en la app. */
-function Fila({ color, icono, titulo, valor }: { color: string; icono: ReactNode; titulo: string; valor: string }) {
+const ed = tAjustes.edicion;
+
+/** Una fila de «Personalización» con su selector (paridad 7/9: se guarda en la cuenta y llega al iPhone). */
+function FilaSelect<T extends string | number>({ color, icono, titulo, valor, opciones, onChange, disabled }: {
+  color: string;
+  icono: ReactNode;
+  titulo: string;
+  valor: T;
+  opciones: readonly { v: T; texto: string }[];
+  onChange: (v: T) => void;
+  disabled: boolean;
+}) {
   return (
-    <div className="aj-fila">
+    <label className="aj-fila">
       <Cuadro color={color}>{icono}</Cuadro>
       <span className="aj-t">{titulo}</span>
-      <span className="aj-v">{valor}</span>
-    </div>
+      <select value={String(valor)} disabled={disabled} onChange={(e) => onChange(opciones.find((o) => String(o.v) === e.target.value)!.v)}>
+        {opciones.map((o) => (
+          <option key={String(o.v)} value={String(o.v)}>
+            {o.texto}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Una fila de «Personalización» con su interruptor. */
+function FilaSwitch({ color, icono, titulo, valor, onChange, disabled }: { color: string; icono: ReactNode; titulo: string; valor: boolean; onChange: (v: boolean) => void; disabled: boolean }) {
+  return (
+    <label className="aj-fila">
+      <Cuadro color={color}>{icono}</Cuadro>
+      <span className="aj-t">{titulo}</span>
+      <input className="sw" type="checkbox" role="switch" checked={valor} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    </label>
   );
 }
 
@@ -79,7 +129,11 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const [hideOnOpen, setHideOnOpen] = useState(readHidePref);
   const [idioma, setIdioma] = useState<Lang | "">(chosenLang() ?? "");
   const [tema, setTema] = useState<Tema>(temaElegido);
-  const hojaFavoritos = capaDe(usePaso(), "favoritos");
+  const paso = usePaso();
+  const hojaFavoritos = capaDe(paso, "favoritos");
+  const hojaPerfil = capaDe(paso, "editar-perfil");
+  const [guardando, setGuardando] = useState(false);
+  const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
   const categorias = useCategorias();
 
   const load = useCallback(() => {
@@ -107,26 +161,63 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const mine = (sesiones ?? []).find((s) => s.esta);
   // Sin nombre de Apple o Google, el servidor manda el correo como nombre: se enseña una sola vez, como correo.
   const nombre = me.nombre && me.nombre !== me.correo ? me.nombre : null;
-  /** Lo que la persona configuró en la app: solo se lee (lote 11). */
-  const p = prefs();
+  /** Lo que la persona configuró en la app; desde la paridad 7/9 también se cambia aquí y llega al iPhone. */
+  const p = usePreferencias();
   const tarjeta = aspectoTarjeta(p.perfil);
+  const nombreDePerfil = p.perfil.nombre ?? nombre;
+  const guardar = async (cambios: Record<string, string> | null) => {
+    if (!cambios) return;
+    setGuardando(true);
+    setAviso(null);
+    try {
+      await guardarYRecargar(cambios);
+      setAviso({ texto: ed.guardado, error: false });
+    } catch (err) {
+      setAviso({ texto: textoDeFallo(err, {}), error: true });
+    } finally {
+      setGuardando(false);
+    }
+  };
+  /** «Editar perfil»: sobre la tarjeta de color toma su texto, para leerse en cualquier plantilla. */
+  const editarPerfil = (sobreTarjeta: boolean) =>
+    me.soloGrupos ? null : (
+      <button
+        className="btn-s"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => nav().abrir({ tipo: "editar-perfil" })}
+        style={{
+          marginTop: 8,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          ...(sobreTarjeta ? { background: "color-mix(in srgb, currentColor 16%, transparent)", color: "inherit" } : {}),
+        }}
+      >
+        <Pencil {...I} />
+        {tp.editarPerfil}
+      </button>
+    );
 
   return (
     <div className="ajustes">
       {p.guardadas ? (
         // La tarjeta de perfil de la app: su plantilla (sin los dibujos) o «Tu color», con el texto que se lee encima.
         <section className="aj-perfil" aria-label={t.app.tuCuenta} style={{ background: tarjeta.fondo, color: tarjeta.texto, borderRadius: 22, padding: "22px 16px 18px" }}>
-          <Avatar nombre={me.nombre} grande />
-          {nombre ? <b>{nombre}</b> : null}
+          <Avatar nombre={nombreDePerfil ?? me.nombre} grande />
+          {nombreDePerfil ? <b>{nombreDePerfil}</b> : null}
           {me.correo ? <span style={{ color: "inherit", opacity: 0.8 }}>{me.correo}</span> : null}
+          {editarPerfil(true)}
         </section>
       ) : (
         <section className="aj-perfil" aria-label={t.app.tuCuenta}>
           <Avatar nombre={me.nombre} grande />
           {nombre ? <b>{nombre}</b> : null}
           {me.correo ? <span>{me.correo}</span> : null}
+          {editarPerfil(false)}
         </section>
       )}
+      {hojaPerfil && !me.soloGrupos ? <HojaPerfil nombreDeLaSesion={nombre} onClose={() => nav().cerrar()} /> : null}
 
       <Organizacion soloGrupos={me.soloGrupos === true} refresco={refresco} />
       {me.soloGrupos ? null : (
@@ -243,16 +334,63 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
           <h2 className="aj-h" id="aj-app">
             {tp.seccion}
           </h2>
-          <div className="aj-grupo">
-            <Fila color="#5856D6" icono={<Hash {...I} />} titulo={tp.decimales} valor={[tp.sinDecimales, tp.unDecimal, tp.dosDecimales][p.decimales]!} />
-            <Fila color="#34C759" icono={<Coins {...I} />} titulo={tp.formato} valor={p.formato === "codigo" ? tp.codigo : tp.simbolo} />
-            <Fila color="#FF9500" icono={<TrendingUp {...I} />} titulo={tp.variaciones} valor={p.variaciones ? tp.si : tp.no} />
-            <Fila color="#FF3B30" icono={<CalendarDays {...I} />} titulo={tp.periodo} valor={PERIODO_NOMBRE[p.periodo ?? "mes"] ?? tr.mes} />
-            <Fila color="#FF2D55" icono={<CalendarRange {...I} />} titulo={tp.primerDia} valor={p.primerDia === 1 ? tp.domingo : tp.lunes} />
-            <Fila color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} valor={p.soloGastos ? tp.si : tp.no} />
-            <Fila color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor ? tp.si : tp.no} />
+          <div className="aj-grupo" aria-busy={guardando}>
+            <FilaSelect
+              color="#5856D6"
+              icono={<Hash {...I} />}
+              titulo={tp.decimales}
+              valor={p.decimales}
+              opciones={[
+                { v: 0, texto: tp.sinDecimales },
+                { v: 1, texto: tp.unDecimal },
+                { v: 2, texto: tp.dosDecimales },
+              ]}
+              onChange={(v) => void guardar(textoDePreferencia("decimales", v))}
+              disabled={guardando}
+            />
+            <FilaSelect
+              color="#34C759"
+              icono={<Coins {...I} />}
+              titulo={tp.formato}
+              valor={p.formato}
+              opciones={[
+                { v: "simbolo", texto: tp.simbolo },
+                { v: "codigo", texto: tp.codigo },
+              ]}
+              onChange={(v) => void guardar(textoDePreferencia("formato", v))}
+              disabled={guardando}
+            />
+            <FilaSwitch color="#FF9500" icono={<TrendingUp {...I} />} titulo={tp.variaciones} valor={p.variaciones} onChange={(v) => void guardar(textoDePreferencia("variaciones", v))} disabled={guardando} />
+            <FilaSelect
+              color="#FF3B30"
+              icono={<CalendarDays {...I} />}
+              titulo={tp.periodo}
+              valor={p.periodo ?? "mes"}
+              opciones={PERIODOS_POR_DEFECTO.map((v) => ({ v, texto: PERIODO_NOMBRE[v] ?? v }))}
+              onChange={(v) => void guardar(textoDePreferencia("periodo", v))}
+              disabled={guardando}
+            />
+            <FilaSelect
+              color="#FF2D55"
+              icono={<CalendarRange {...I} />}
+              titulo={tp.primerDia}
+              valor={p.primerDia}
+              opciones={[
+                { v: 1, texto: tp.domingo },
+                { v: 2, texto: tp.lunes },
+              ]}
+              onChange={(v) => void guardar(textoDePreferencia("primerDia", v))}
+              disabled={guardando}
+            />
+            <FilaSwitch color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} valor={p.soloGastos} onChange={(v) => void guardar(textoDePreferencia("soloGastos", v))} disabled={guardando} />
+            <FilaSwitch color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor} onChange={(v) => void guardar(textoDePreferencia("iconosDeColor", v))} disabled={guardando} />
           </div>
-          <p className="aj-pie">{tp.nota}</p>
+          {aviso ? (
+            <p className={aviso.error ? "fm-error aj-pie" : "aj-pie"} role={aviso.error ? "alert" : "status"}>
+              {aviso.texto}
+            </p>
+          ) : null}
+          <p className="aj-pie">{tp.notaSincronizada}</p>
         </section>
       )}
       {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}
@@ -337,5 +475,142 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
         </button>
       </form>
     </div>
+  );
+}
+
+/** El avatar de la vista previa de «Editar perfil»: el mismo contenido que el de la barra y la tarjeta. */
+function AvatarVista({ e }: { e: EdicionPerfil }) {
+  const c = contenidoAvatar(perfilDeEdicion(e), e.nombre);
+  const fondo = e.color ?? COLOR_DE_FABRICA;
+  const Icono = c.tipo === "simbolo" ? iconoLucide(c.simbolo, PERFIL_DE_FABRICA.simbolo) : null;
+  return (
+    <span className="av grande" style={{ background: fondo, color: textoSobre(fondo), borderColor: "transparent" }} aria-hidden="true">
+      {c.tipo === "emoji" ? <span style={{ fontSize: 44, lineHeight: 1 }}>{c.emoji}</span> : null}
+      {c.tipo === "iniciales" ? <span style={{ fontSize: 32, fontWeight: 700 }}>{c.letras}</span> : null}
+      {Icono ? <Icono size={42} strokeWidth={1.8} aria-hidden="true" /> : null}
+    </span>
+  );
+}
+
+/**
+ * «Editar perfil» (la personalización del perfil de la app, `PerfilPersonalizacion`): el nombre, qué lleva el avatar
+ * (símbolo, emoji o iniciales), su color y el fondo de la tarjeta. La foto no: vive solo en el teléfono. Guarda
+ * `userName`, `userProfileIcon` y `userProfileStyle` como los escribe la app, y el iPhone los baja al sincronizar.
+ */
+function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | null; onClose: () => void }) {
+  const p = usePreferencias();
+  const uid = useId();
+  const ref = useRef<HTMLInputElement>(null);
+  const [e, setE] = useState<EdicionPerfil>(() => edicionDelPerfil(p.perfil, nombreDeLaSesion));
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const poner = <K extends keyof EdicionPerfil>(k: K, v: EdicionPerfil[K]) => setE((x) => ({ ...x, [k]: v }));
+  const look = aspectoTarjeta(perfilDeEdicion(e));
+  const conFondo = (tarjeta: string | null) => aspectoTarjeta({ ...perfilDeEdicion(e), tarjeta });
+  const sinIniciales = e.tipo === "iniciales" && !iniciales(e.nombre);
+
+  const guardar = async () => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await guardarYRecargar(textosDelPerfil(e));
+      onClose();
+    } catch (err) {
+      setError(textoDeFallo(err, { userName: tp.nombre }));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onClose} onSubmit={() => void guardar()} inicial={ref}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{tp.editarPerfil}</h2>
+        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+          <X {...I} />
+        </button>
+      </div>
+      <div className="fm-form">
+        <section className="aj-perfil" aria-label={tp.tarjetaPerfil} style={{ background: look.fondo, color: look.texto, borderRadius: 22, padding: "18px 16px 16px", margin: 0 }}>
+          <AvatarVista e={e} />
+          {e.nombre.trim() ? <b>{e.nombre.trim()}</b> : null}
+        </section>
+        <Campos>
+          <Campo etiqueta={tp.nombre} htmlFor={`${uid}-n`}>
+            <input id={`${uid}-n`} ref={ref} value={e.nombre} onChange={(x) => poner("nombre", x.target.value)} maxLength={60} autoComplete="name" />
+          </Campo>
+        </Campos>
+        <Campos titulo={tp.tuAvatar}>
+          <Segmentos
+            etiqueta={tp.queLleva}
+            opciones={[
+              { v: "simbolo", texto: tp.tipoSimbolo },
+              { v: "emoji", texto: tp.tipoEmoji },
+              { v: "iniciales", texto: tp.tipoIniciales },
+            ]}
+            valor={e.tipo}
+            onChange={(v) => setE((x) => ({ ...x, tipo: v, emoji: v === "emoji" ? (x.emoji ?? PERFIL_EMOJIS[0]!) : x.emoji }))}
+          />
+          {e.tipo === "simbolo" ? <SelectorIcono etiqueta={tp.tipoSimbolo} valor={e.simbolo} opciones={PERFIL_SIMBOLOS} color={e.color ?? COLOR_DE_FABRICA} onChange={(v) => poner("simbolo", v)} /> : null}
+          {e.tipo === "emoji" ? (
+            <div className="fm-campo fm-col">
+              <span>{tp.tipoEmoji}</span>
+              <div className="fm-iconos" role="radiogroup" aria-label={tp.tipoEmoji}>
+                {PERFIL_EMOJIS.map((x) => (
+                  <button key={x} type="button" role="radio" aria-checked={e.emoji === x} aria-label={x} style={e.emoji === x ? { background: e.color ?? COLOR_DE_FABRICA } : undefined} onClick={() => poner("emoji", x)}>
+                    <span style={{ fontSize: 22, lineHeight: 1 }}>{x}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {sinIniciales ? <p className="aj-pie">{tp.necesitaNombre}</p> : null}
+          <div className="fm-campo fm-col">
+            <span>{tp.colorAvatar}</span>
+            <div className="fm-colores" role="radiogroup" aria-label={tp.colorAvatar}>
+              <button type="button" role="radio" aria-checked={e.color === null} aria-label={tp.delTema} title={tp.delTema} style={{ background: `linear-gradient(135deg, ${COLOR_DE_FABRICA}, #3730A3)` }} onClick={() => poner("color", null)}>
+                {e.color === null ? <Check {...I} /> : null}
+              </button>
+              {PERFIL_COLORES.map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={e.color === c} aria-label={c} style={{ background: c }} onClick={() => poner("color", c)}>
+                  {e.color === c ? <Check {...I} /> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Campos>
+        <Campos titulo={tp.fondoTarjeta}>
+          <div className="fm-campo fm-col">
+            <div className="fm-colores" role="radiogroup" aria-label={tp.fondoTarjeta}>
+              <button type="button" role="radio" aria-checked={e.tarjeta === null} aria-label={tp.tuColor} title={tp.tuColor} style={{ background: conFondo(null).fondo, color: conFondo(null).texto }} onClick={() => poner("tarjeta", null)}>
+                {e.tarjeta === null ? <Check {...I} /> : null}
+              </button>
+              {Object.keys(PLANTILLAS).map((id, i) => (
+                <button key={id} type="button" role="radio" aria-checked={e.tarjeta === id} aria-label={`${tp.fondoTarjeta} ${i + 1}`} style={{ background: conFondo(id).fondo, color: conFondo(id).texto }} onClick={() => poner("tarjeta", id)}>
+                  {e.tarjeta === id ? <Check {...I} /> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Campos>
+        <button className="btn-s" type="button" onClick={() => setE((x) => ({ ...x, tipo: "simbolo", simbolo: PERFIL_DE_FABRICA.simbolo, emoji: null, color: null, tarjeta: null }))}>
+          {tp.perfilDeSiempre}
+        </button>
+        <p className="aj-pie">{tp.notaSincronizada}</p>
+        {error ? (
+          <p className="fm-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="fm-acciones">
+          <button className="btn-s" type="button" onClick={onClose}>
+            {ed.cancelar}
+          </button>
+          <button className="btn-p" type="submit" disabled={ocupado} aria-busy={ocupado}>
+            {ocupado ? ed.guardando : ed.guardar}
+          </button>
+        </div>
+      </div>
+    </Hoja>
   );
 }
