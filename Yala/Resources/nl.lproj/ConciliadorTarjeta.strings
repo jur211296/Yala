@@ -8,6 +8,9 @@
 "conciliadorTarjeta.reading.step.compare" = "Vergelijken met je boekingen van %1$@ tot %2$@";
 "conciliadorTarjeta.state.ok.title" = "Je cyclus van %1$@ tot %2$@ klopt";
 "conciliadorTarjeta.state.empty.title" = "Je hebt geen boekingen van %1$@ tot %2$@ op deze kaart";
+"conciliadorTarjeta.state.empty.body.one" = "De transactie van de bank ontbreekt in Yala. Je kunt hem registreren en de volgende cyclus kloppend beginnen.";
+"conciliadorTarjeta.state.empty.body.other" = "De %d transacties van de bank ontbreken in Yala. Je kunt ze allemaal registreren en de volgende cyclus kloppend beginnen.";
+"conciliadorTarjeta.state.pages.note" = "Zonder die pagina's laat de vergelijking een deel van de cyclus weg.";
 "conciliadorTarjeta.done.ok" = "Je cyclus van %1$@ tot %2$@ klopt met je bank";
 "conciliadorTarjeta.result.balance.debt" = "Je schuld zou eindigen op";
 "conciliadorTarjeta.currency.title" = "Valuta";

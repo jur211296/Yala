@@ -218,9 +218,17 @@ enum ConciliadorTexto {
         return L10n.ConciliadorTarjeta.vacioTitulo(desde: e.desde, hasta: e.hasta)
     }
     static func vacioTexto(_ n: Int) -> String { plural("state.empty.body", n) }
+    /// En un ciclo de tarjeta, «…y empezar el ciclo siguiente cuadrado» en vez de «el mes siguiente».
+    static func vacioTexto(_ n: Int, periodo: DateInterval) -> String {
+        esCiclo(periodo) ? L10n.ConciliadorTarjeta.vacioTexto(n) : vacioTexto(n)
+    }
     static var elegirCategorias: String { s("state.empty.pickCategories") }
     static var paginasTitulo: String { s("state.pages.title") }
     static var paginasNota: String { s("state.pages.note") }
+    /// En un ciclo de tarjeta, «…dejaría fuera parte del ciclo» en vez de «parte del mes».
+    static func paginasNota(_ periodo: DateInterval) -> String {
+        esCiclo(periodo) ? L10n.ConciliadorTarjeta.paginasNota : paginasNota
+    }
     static var seguirConLoLeido: String { s("state.pages.continue") }
     static var otraCuentaTitulo: String { s("state.other.title") }
     static func otraCuentaTexto(documento: String, cuenta: String, monedaCuenta: String) -> String {
