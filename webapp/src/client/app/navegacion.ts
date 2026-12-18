@@ -31,6 +31,7 @@ export type Sec =
   | "metas"
   | "estadisticas"
   | "reportes"
+  | "ia"
   | "grupos"
   | "personas"
   | "configurar"
@@ -48,6 +49,7 @@ export const SECTIONS: readonly Sec[] = [
   "metas",
   "estadisticas",
   "reportes",
+  "ia",
   "grupos",
   "personas",
   "configurar",
@@ -55,7 +57,7 @@ export const SECTIONS: readonly Sec[] = [
 ];
 
 /** Lo que vive en la nube completa: una cuenta «solo Grupos» no tiene nada que ver ahí. */
-export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas", "reportes"];
+export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas", "reportes", "ia"];
 
 /** Las direcciones que abren Planificación. */
 const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas", "metas"];

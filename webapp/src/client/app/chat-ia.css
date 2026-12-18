@@ -1,0 +1,333 @@
+/* Yala IA (parte 7 de 9): el chat. Colores y piezas de `styles.css` y `app.css`: tarjetas blancas sobre el fondo, índigo
+   para lo de la persona y lo que se pulsa. Referencias de Mobbin: Mailchimp Analytics AI (vacío con chips) y Pi (burbujas). */
+
+.ia {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  width: 100%;
+  min-height: calc(100dvh - 180px);
+}
+.ia-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.ia-top .btn-s,
+.ia-error .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ia-top svg,
+.ia-error svg {
+  width: 15px;
+  height: 15px;
+}
+.ia-log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Vacía: el saludo al centro y las preguntas debajo, como en Analytics AI. */
+.ia-vacia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 32px 8px 8px;
+}
+.ia-vacia h2 {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ia-vacia > p {
+  margin: 0;
+  max-width: 440px;
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.ia-logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--fill), var(--pink));
+  color: #fff;
+}
+.ia-logo svg {
+  width: 26px;
+  height: 26px;
+}
+.ia-sug {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  margin-top: 18px;
+}
+.ia-sug .navh {
+  padding: 0 4px;
+  text-align: left;
+}
+.ia-chip {
+  border: 1px solid var(--card-borde);
+  background: var(--card);
+  box-shadow: var(--sombra);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 11px 14px;
+  font: 500 14px/1.35 inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ia-chip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fill) 40%, transparent);
+}
+.ia-chip:focus-visible {
+  outline: 2px solid var(--fill);
+  outline-offset: 2px;
+}
+.ia-sug.cargando span {
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 10%, transparent);
+  animation: ia-latido 1.2s ease-in-out infinite;
+}
+
+/* Mensajes: lo de la persona en burbuja índigo a la derecha; lo de Yala IA, texto sobre tarjeta a la izquierda. */
+.ia-msg {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ia-msg.tuyo {
+  align-self: flex-end;
+  max-width: 80%;
+  background: var(--fill);
+  color: #fff;
+  border-radius: 18px 18px 4px 18px;
+  padding: 9px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ia-msg.yala {
+  align-self: flex-start;
+  max-width: 92%;
+}
+.ia-av {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--fill), var(--pink));
+  color: #fff;
+}
+.ia-av svg {
+  width: 15px;
+  height: 15px;
+}
+.ia-txt {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--card-borde);
+  box-shadow: var(--sombra);
+  border-radius: 4px 18px 18px 18px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+.ia-txt p {
+  margin: 0;
+}
+.ia-txt p + p,
+.ia-txt p + ul,
+.ia-txt p + ol,
+.ia-txt ul + p,
+.ia-txt ol + p {
+  margin-top: 8px;
+}
+.ia-txt ul,
+.ia-txt ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.ia-txt li + li {
+  margin-top: 3px;
+}
+.ia-txt strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ia-puntos {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-borde);
+  border-radius: 4px 18px 18px 18px;
+}
+.ia-puntos i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink2);
+  animation: ia-latido 1.2s ease-in-out infinite;
+}
+.ia-puntos i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ia-puntos i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes ia-latido {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ia-puntos i,
+  .ia-sug.cargando span {
+    animation: none;
+  }
+}
+
+/* Avisos: el de plan es una tarjeta; los de cupo y fallo, una línea con su botón. */
+.ia-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--card-borde);
+  box-shadow: var(--sombra);
+  border-radius: 18px;
+  padding: 20px;
+}
+.ia-plan svg {
+  width: 24px;
+  height: 24px;
+  color: var(--acc);
+}
+.ia-plan b {
+  font-size: 16px;
+}
+.ia-plan p {
+  margin: 0;
+  max-width: 420px;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ia-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--badb);
+  color: var(--bad);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.ia-error p {
+  margin: 0;
+}
+
+/* La barra de entrada, pegada abajo mientras se baja por la conversación. */
+.ia-caja {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--card-borde);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  border-radius: 22px;
+  padding: 6px 6px 6px 16px;
+}
+.ia-caja:focus-within {
+  border-color: color-mix(in srgb, var(--fill) 50%, transparent);
+}
+.ia-caja textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: 400 15px/1.4 inherit;
+  font-family: inherit;
+  resize: none;
+  padding: 8px 0;
+  field-sizing: content;
+  max-height: 160px;
+}
+.ia-enviar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  color: #fff;
+  cursor: pointer;
+}
+.ia-enviar svg {
+  width: 18px;
+  height: 18px;
+}
+.ia-enviar:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ia-aviso {
+  margin: -4px 0 0;
+  text-align: center;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* En el celular la barra flotante de pestañas va abajo: la caja se queda encima de ella. */
+@media (max-width: 760px) {
+  .ia {
+    min-height: calc(100dvh - 220px);
+  }
+  .ia-caja {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .ia-msg.tuyo {
+    max-width: 88%;
+  }
+}
+
+/* Con «Ocultar montos» (el ojo de arriba), las cifras de las respuestas se difuminan como en el resto de la web: el
+   asistente pone en negrita las cifras importantes. */
+.hideamt .ia-txt strong {
+  filter: blur(7px);
+}
