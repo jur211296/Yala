@@ -413,7 +413,7 @@ async function post(b: Browser, path: string, body: unknown, headers: Record<str
 }
 
 describe("app.ts · las rutas de escritura directa", () => {
-  it("las rutas registradas son las de registros (parte 2), la Bandeja (parte 3) y cuentas y catálogos (parte 4); las demás llegan en sus partes", () => {
+  it("las rutas registradas son las de registros (parte 2), la Bandeja (parte 3), cuentas y catálogos (parte 4) y planificación (parte 5)", () => {
     expect([...RUTAS_DE_ESCRITURA.keys()]).toEqual([
       "/api/movimientos/crear",
       "/api/movimientos/editar",
@@ -426,6 +426,12 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/categorias/guardar",
       "/api/subcategorias/guardar",
       "/api/etiquetas/guardar",
+      "/api/presupuestos/guardar",
+      "/api/presupuestos/borrar",
+      "/api/metas/guardar",
+      "/api/metas/borrar",
+      "/api/pagos/guardar",
+      "/api/pagos/borrar",
     ]);
   });
 

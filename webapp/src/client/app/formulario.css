@@ -192,3 +192,111 @@
 .fm-acciones .fm-izq {
   margin-right: auto;
 }
+
+/* Escritura directa, parte 5: cápsulas de varias opciones, segmentado y «Borrar» (presupuestos, metas y pagos). */
+.fm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fm-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 13px inherit;
+  cursor: pointer;
+}
+.fm-chips button[aria-pressed="true"] {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.fm-chips svg {
+  width: 14px;
+  height: 14px;
+}
+.fm-vacio {
+  color: var(--ink2);
+  font-size: 12px;
+}
+.fm-seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--line);
+}
+.fm-seg button {
+  flex: 1;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink2);
+  font: 600 13px inherit;
+  cursor: pointer;
+}
+.fm-seg button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.fm-chips button:focus-visible,
+.fm-seg button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.fm-borrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fm-borrar svg {
+  width: 16px;
+  height: 16px;
+}
+.fm-campo input[type="date"] {
+  text-align: right;
+}
+.pl-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pl-acciones .btn-s,
+.pl-nuevo .btn-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pl-acciones svg,
+.pl-nuevo svg {
+  width: 16px;
+  height: 16px;
+}
+.pl-nuevo {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.pl-aviso {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.fm-cada {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.fm-cada input[type="number"] {
+  width: 56px;
+  flex: 0 0 auto !important;
+}

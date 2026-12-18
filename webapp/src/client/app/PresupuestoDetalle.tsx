@@ -5,15 +5,21 @@
  * subcategoría con sus registros y qué cuenta en el presupuesto. Los períodos anteriores se eligen con ‹ ›, como en la app.
  *
  * Se abre en `/presupuestos/<id>`: Atrás la cierra. El período no va en la dirección. Las reglas, en
- * `worker/lecturas/presupuestos.ts`. En lectura: crear y cambiar sigue en el iPhone.
+ * `worker/lecturas/presupuestos.ts`.
+ *
+ * Escritura directa, parte 5: «Editar» abre la hoja del presupuesto (`HojaFormPresupuesto`, también la de «Nuevo
+ * presupuesto» de la lista) y «Borrar» lo borra con un segundo toque; directo en la nube.
  */
 import "./presupuestos.css";
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Pencil, Star, X } from "lucide-react";
+import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import type { DetalleDePresupuesto, PeriodoDelHistorial } from "../../worker/lecturas/presupuestos";
-import { getJson } from "./api";
+import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, type DatosPresupuesto, type Necesidad, type PresupuestoEditable } from "./api";
+import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { money, named } from "./format";
 import { Hoja } from "./Hoja";
@@ -229,7 +235,9 @@ function Fila({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-export function PresupuestoDetalle({ id, onClose }: { id: string; onClose: () => void }) {
+export function PresupuestoDetalle({ id, onClose, alCambiar }: { id: string; onClose: () => void; alCambiar?: (mensaje: string, borrado?: boolean) => void }) {
+  const [editando, setEditando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
@@ -278,7 +286,35 @@ export function PresupuestoDetalle({ id, onClose }: { id: string; onClose: () =>
         </div>
       ) : null}
       {data && !d ? <p className="empty">{tb.noEncontrado}</p> : null}
+      {d ? (
+        <AccionesDePresupuesto
+          id={id}
+          onEditar={() => setEditando(true)}
+          onBorrado={(m) => {
+            alCambiar?.(m, true);
+            onClose();
+          }}
+        />
+      ) : null}
+      {aviso ? (
+        <p className="pl-aviso" role="status">
+          {aviso}
+        </p>
+      ) : null}
       {d ? <Cuerpo d={d} n={n} setN={setN} cargando={cargando} error={error} reintentar={() => setIntento((x) => x + 1)} sub={sub} setSub={setSub} cats={cats} incompleto={data!.incompleto} /> : null}
+      {editando && d ? (
+        <HojaFormPresupuesto
+          id={id}
+          divisa={d.divisa}
+          onCerrar={() => setEditando(false)}
+          onGuardado={(_, m) => {
+            setEditando(false);
+            setAviso(m);
+            setIntento((x) => x + 1);
+            alCambiar?.(m);
+          }}
+        />
+      ) : null}
     </Hoja>
   );
 }
@@ -472,5 +508,280 @@ function Cuerpo({
       {incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
       <p className="fade small">{t.pre.nota}</p>
     </div>
+  );
+}
+
+// ─── Crear, editar y borrar un presupuesto (escritura directa, parte 5) ─────────────────────────────────────────
+
+const MONEDAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
+const tf = tb.form;
+const tcf = tCuentas.form;
+const NATURALEZAS: readonly Necesidad[] = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
+type Periodo = NonNullable<DatosPresupuesto["periodo"]>;
+
+interface BorradorP {
+  nombre: string;
+  limite: string;
+  divisa: string;
+  periodo: Periodo;
+  desde: string;
+  hasta: string;
+  cuentas: string[];
+  subcategorias: string[];
+  etiquetas: string[];
+  naturalezas: Necesidad[];
+  activo: boolean;
+}
+
+function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
+  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], activo: true };
+  return {
+    nombre: p.nombre,
+    limite: String(p.limite),
+    divisa: p.divisa,
+    periodo: (["weekly", "monthly", "yearly", "unique"] as const).includes(p.periodo as Periodo) ? (p.periodo as Periodo) : "monthly",
+    desde: p.desde ?? "",
+    hasta: p.hasta ?? "",
+    cuentas: p.cuentas,
+    subcategorias: p.subcategorias,
+    etiquetas: p.etiquetas,
+    naturalezas: p.naturalezas as Necesidad[],
+    activo: p.activo,
+  };
+}
+
+const mismaLista = (a: readonly string[], b: readonly string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+
+/** Del formulario a lo que se manda: al crear, todo; al editar, solo lo que cambió. */
+export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): DatosPresupuesto | "limite" | "desde" | "hasta" {
+  const limite = numeroDe(b.limite);
+  if (limite === null || limite <= 0) return "limite";
+  if (b.periodo === "unique") {
+    if (!b.desde) return "desde";
+    if (!b.hasta || b.hasta < b.desde) return "hasta";
+  }
+  const todo: DatosPresupuesto = {
+    nombre: b.nombre.trim(),
+    limite,
+    divisa: b.divisa,
+    periodo: b.periodo,
+    ...(b.periodo === "unique" ? { desde: b.desde, hasta: b.hasta } : {}),
+    cuentas: b.cuentas,
+    subcategorias: b.subcategorias,
+    etiquetas: b.etiquetas,
+    naturalezas: b.naturalezas,
+    activo: b.activo,
+  };
+  if (!antes) return todo;
+  const out: DatosPresupuesto = {};
+  if (todo.nombre !== antes.nombre) out.nombre = todo.nombre;
+  if (limite !== numeroDe(antes.limite)) out.limite = limite;
+  if (b.divisa !== antes.divisa) out.divisa = b.divisa;
+  if (b.periodo !== antes.periodo || (b.periodo === "unique" && (b.desde !== antes.desde || b.hasta !== antes.hasta))) {
+    out.periodo = b.periodo;
+    if (b.periodo === "unique") Object.assign(out, { desde: b.desde, hasta: b.hasta });
+  }
+  if (!mismaLista(b.cuentas, antes.cuentas)) out.cuentas = b.cuentas;
+  if (!mismaLista(b.subcategorias, antes.subcategorias)) out.subcategorias = b.subcategorias;
+  if (!mismaLista(b.etiquetas, antes.etiquetas)) out.etiquetas = b.etiquetas;
+  if (!mismaLista(b.naturalezas, antes.naturalezas)) out.naturalezas = b.naturalezas;
+  if (b.activo !== antes.activo) out.activo = b.activo;
+  return out;
+}
+
+/**
+ * La hoja para crear (`id` null) o editar un presupuesto. Al editar, primero lee lo editable. Referencias de Mobbin:
+ * «Set Budget» de Bonsai (monto con su moneda, período y fechas opcionales) y los filtros en cápsulas de Contra.
+ */
+export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: string | null; divisa: string; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+  const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
+  const [b, setB] = useState<BorradorP>(() => borradorDeP(null, divisa));
+  const [antes, setAntes] = useState<BorradorP | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const nombreRef = useRef<HTMLInputElement | null>(null);
+  const opciones = useOpciones();
+  const uid = useId();
+
+  useEffect(() => {
+    if (!id) return;
+    let vivo = true;
+    leerEditable<{ presupuesto: PresupuestoEditable | null }>("presupuesto", id).then(
+      (r) => {
+        if (!vivo) return;
+        if (!r.presupuesto) return setEstado("error");
+        const x = borradorDeP(r.presupuesto, divisa);
+        setB(x);
+        setAntes(x);
+        setEstado("listo");
+      },
+      () => vivo && setEstado("error"),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [id, divisa]);
+
+  const poner = <K extends keyof BorradorP>(k: K, v: BorradorP[K]) => setB((x) => ({ ...x, [k]: v }));
+  const o = opciones && opciones !== "error" ? opciones : null;
+  const cuentas = (o?.cuentas ?? []).filter((c) => !c.archivada || b.cuentas.includes(c.id));
+  const gastos = (o?.categorias ?? []).filter((c) => !c.es_ingreso);
+  const nombresNat: Record<Necesidad, string> = { esencial: tb.esencial, prioritaria: tb.prioritaria, opcional: tb.opcional, sin_clasificacion: tb.sinClasificacion };
+
+  const enviar = async () => {
+    if (ocupado || estado !== "listo") return;
+    if (!b.nombre.trim()) {
+      setError(tcf.errores.nombre);
+      nombreRef.current?.focus();
+      return;
+    }
+    const datos = datosDePresupuesto(b, antes);
+    if (typeof datos === "string") return setError(tf.errores[datos]);
+    setOcupado(true);
+    setError(null);
+    try {
+      const r = await guardarPresupuesto(id, datos);
+      onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
+    } catch (err) {
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, limite: tf.errores.limite, divisa: tcf.errores.divisa, desde: tf.errores.desde, hasta: tf.errores.hasta }));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void enviar()} inicial={nombreRef}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{id ? tf.tituloEditar : tf.nuevo}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      {estado === "cargando" ? (
+        <div aria-busy="true">
+          <div className="skel" />
+          <div className="skel" style={{ width: "60%" }} />
+        </div>
+      ) : estado === "error" ? (
+        <p className="empty" role="status">
+          {tb.noEncontrado}
+        </p>
+      ) : (
+        <div className="fm-form">
+          <Campos>
+            <Campo etiqueta={tcf.nombre} htmlFor={`${uid}-n`}>
+              <input id={`${uid}-n`} ref={nombreRef} value={b.nombre} maxLength={120} placeholder={tf.nombreEj} autoComplete="off" onChange={(e) => poner("nombre", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={tb.limite} htmlFor={`${uid}-l`}>
+              <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder="0.00" autoComplete="off" onChange={(e) => poner("limite", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={tcf.moneda} htmlFor={`${uid}-m`}>
+              <select id={`${uid}-m`} value={b.divisa} onChange={(e) => poner("divisa", e.target.value)}>
+                {MONEDAS.includes(b.divisa) ? null : <option value={b.divisa}>{b.divisa}</option>}
+                {MONEDAS.map((x) => (
+                  <option key={x} value={x}>
+                    {x}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          </Campos>
+          <Campos>
+            <Segmentos
+              etiqueta={tb.periodo}
+              valor={b.periodo}
+              onChange={(v) => poner("periodo", v)}
+              opciones={[
+                { v: "weekly", texto: tf.semanal },
+                { v: "monthly", texto: tf.mensual },
+                { v: "yearly", texto: tf.anual },
+                { v: "unique", texto: tf.unico },
+              ]}
+            />
+            {b.periodo === "unique" ? (
+              <>
+                <Campo etiqueta={tf.desde} htmlFor={`${uid}-d`}>
+                  <input id={`${uid}-d`} type="date" value={b.desde} onChange={(e) => poner("desde", e.target.value)} />
+                </Campo>
+                <Campo etiqueta={tf.hasta} htmlFor={`${uid}-h`}>
+                  <input id={`${uid}-h`} type="date" value={b.hasta} min={b.desde || undefined} onChange={(e) => poner("hasta", e.target.value)} />
+                </Campo>
+              </>
+            ) : null}
+          </Campos>
+          <Campos titulo={tf.filtros}>
+            <SelectorMultiple etiqueta={tb.cuentas} opciones={cuentas} valor={b.cuentas} onChange={(v) => poner("cuentas", v)} vacio={tb.todasLasCuentas} />
+            {gastos
+              .filter((c) => c.subcategorias.some((s) => !s.oculta || b.subcategorias.includes(s.id)))
+              .map((c) => (
+                <SelectorMultiple
+                  key={c.id}
+                  etiqueta={named(c.nombre)}
+                  opciones={c.subcategorias.filter((s) => !s.oculta || b.subcategorias.includes(s.id)).map((s) => ({ id: s.id, nombre: named(s.nombre) }))}
+                  valor={b.subcategorias.filter((x) => c.subcategorias.some((s) => s.id === x))}
+                  onChange={(v) => poner("subcategorias", [...b.subcategorias.filter((x) => !c.subcategorias.some((s) => s.id === x)), ...v])}
+                />
+              ))}
+            <SelectorMultiple etiqueta={tb.etiquetas} opciones={o?.etiquetas ?? []} valor={b.etiquetas} onChange={(v) => poner("etiquetas", v)} />
+            <SelectorMultiple
+              etiqueta={tb.necesidades}
+              opciones={NATURALEZAS.map((n) => ({ id: n, nombre: nombresNat[n] }))}
+              valor={b.naturalezas}
+              onChange={(v) => poner("naturalezas", v as Necesidad[])}
+            />
+          </Campos>
+          <p className="fm-nota">{opciones === "error" ? t.app.noCargo : tf.filtrosNota}</p>
+          <Campos>
+            <Interruptor etiqueta={tf.activo} nota={tf.activoNota} valor={b.activo} onChange={(v) => poner("activo", v)} />
+          </Campos>
+          {error ? (
+            <p className="fm-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="fm-acciones">
+            <button className="btn-s" type="button" onClick={onCerrar}>
+              {tcf.cancelar}
+            </button>
+            <button className="btn-p" type="submit" disabled={ocupado} aria-busy={ocupado}>
+              {ocupado ? tcf.guardando : id ? tcf.guardar : tf.nuevo}
+            </button>
+          </div>
+        </div>
+      )}
+    </Hoja>
+  );
+}
+
+/** «Editar» y «Borrar» del detalle. Borrar pide un segundo toque; hecho, el detalle se cierra. */
+function AccionesDePresupuesto({ id, onEditar, onBorrado }: { id: string; onEditar: () => void; onBorrado: (mensaje: string) => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const borrar = async () => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await borrarPlanificacion("presupuestos", id);
+      onBorrado(tf.borrado);
+    } catch (err) {
+      setError(textoDeFallo(err, {}));
+      setOcupado(false);
+    }
+  };
+  return (
+    <>
+      <div className="pl-acciones">
+        <button className="btn-s" type="button" onClick={onEditar}>
+          <Pencil aria-hidden={true} focusable={false} />
+          {tcf.editar}
+        </button>
+        <BotonBorrar texto={tf.borrar} seguro={tf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
+      </div>
+      {error ? (
+        <p className="fm-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }

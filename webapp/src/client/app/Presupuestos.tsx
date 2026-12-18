@@ -1,7 +1,6 @@
 /**
  * Presupuestos (lote 2b), en lectura. Las cifras son las de la pantalla de Presupuestos del iPhone: las calcula
  * `estado_presupuestos` del núcleo compartido (`shared-core/src/logic/budgets.ts`, paridad en `mcp/test/golden.test.ts`).
- * Crear y cambiar sigue en el iPhone.
  *
  * Lote 5 de «Yala web como la app»: la tarjeta es la de la app (`BudgetRowView`): círculo con el ícono y el color de la
  * categoría, el nombre, «S/ 1,461.00 de S/ 1,800.00 · 15 días», a la derecha «Te quedan» y la cifra (o «Te pasaste por»
@@ -12,10 +11,13 @@
  * Lote 9 de la auditoría del 16-dic-2026: cada tarjeta abre su detalle (`PresupuestoDetalle`, en `/presupuestos/<id>`),
  * lleva la estrella si es favorito y dentro de cada sección van por nombre, como en la app. «Último día» y «Cerrado» salen
  * del `hoy` que manda el servidor en la zona guardada, no del reloj del navegador.
+ *
+ * Escritura directa, parte 5: «Nuevo presupuesto», arriba de la lista, abre la hoja del presupuesto
+ * (`HojaFormPresupuesto`); al crearlo se vuelve a pedir la lista y se abre su detalle. Editar y borrar viven en el detalle.
  */
 import "./presupuestos.css";
 import { useCallback, useEffect, useState } from "react";
-import { Star, TriangleAlert } from "lucide-react";
+import { Plus, Star, TriangleAlert } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import type { ListaDePresupuestos as Data, PresupuestoDeLaLista as Presupuesto } from "../../worker/lecturas/presupuestos";
@@ -26,7 +28,8 @@ import { Monto } from "./Monto";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { leerDireccion, nav, usePaso } from "./navegacion";
 import { colorBarra } from "./pantallas";
-import { etiquetaDias, PresupuestoDetalle } from "./PresupuestoDetalle";
+import { etiquetaDias, HojaFormPresupuesto, PresupuestoDetalle } from "./PresupuestoDetalle";
+import "./formulario.css";
 
 const t = texts();
 
@@ -95,13 +98,50 @@ export function Presupuestos() {
   const paso = usePaso();
   const { sec, id } = leerDireccion(paso.url, "presupuestos");
   const abierto = sec === "presupuestos" ? id : null;
-  const detalle = abierto ? <PresupuestoDetalle key={abierto} id={abierto} onClose={() => nav().cerrar("/presupuestos")} /> : null;
+  const [creando, setCreando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(false);
     getJson<Data>("/api/presupuestos").then(setData, () => setError(true));
   }, []);
   useEffect(load, [load]);
+
+  const alCambiar = (mensaje: string, borrado?: boolean) => {
+    if (borrado) setAviso(mensaje);
+    load();
+  };
+  const detalle = (
+    <>
+      {abierto ? <PresupuestoDetalle key={abierto} id={abierto} onClose={() => nav().cerrar("/presupuestos")} alCambiar={alCambiar} /> : null}
+      {creando ? (
+        <HojaFormPresupuesto
+          id={null}
+          divisa={data?.presupuestos[0]?.divisa ?? "PEN"}
+          onCerrar={() => setCreando(false)}
+          onGuardado={(nuevo) => {
+            setCreando(false);
+            load();
+            const url = `/presupuestos/${encodeURIComponent(nuevo)}`;
+            nav().ir(url, { reemplazar: abierto !== null });
+          }}
+        />
+      ) : null}
+    </>
+  );
+  const nuevo = (
+    <div className="pl-nuevo">
+      <button className="btn-p" type="button" onClick={() => setCreando(true)}>
+        <Plus aria-hidden={true} focusable={false} />
+        {tb.form.nuevo}
+      </button>
+    </div>
+  );
+  const avisoBorrado = aviso ? (
+    <p className="pl-aviso" role="status">
+      {aviso}
+    </p>
+  ) : null;
 
   // El detalle se abre aunque la lista falle o no haya llegado: la dirección `/presupuestos/<id>` vale sola.
   if (error) {
@@ -132,9 +172,11 @@ export function Presupuestos() {
   if (data.presupuestos.length === 0) {
     return (
       <>
+        {nuevo}
+        {avisoBorrado}
         <div className="cd">
           <h2>{t.pre.vacio}</h2>
-          <p className="empty">{t.pre.vacioCuerpo}</p>
+          <p className="empty">{tb.form.vacioCuerpo}</p>
         </div>
         {detalle}
       </>
@@ -150,6 +192,8 @@ export function Presupuestos() {
 
   return (
     <>
+      {nuevo}
+      {avisoBorrado}
       {sections.map((s) => (
         <section className="bud-sec" key={s.title} aria-label={s.title}>
           <h2 className="bud-sh">{s.title}</h2>
@@ -161,7 +205,7 @@ export function Presupuestos() {
         </section>
       ))}
       {data.presupuestos.some((p) => p.aproximado) ? <p className="note-y">{t.pre.aproximado}</p> : null}
-      <p className="fade small">{t.pre.nota}</p>
+      <p className="fade small">{tb.form.nota}</p>
       {detalle}
     </>
   );

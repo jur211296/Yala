@@ -231,6 +231,126 @@ export function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
   return out;
 }
 
+// ─── Presupuestos, metas de ahorro y pagos planificados directo en la nube (escritura directa, parte 5) ─────────
+
+/** `/api/planificacion/editable?tipo=…`: lo que los formularios necesitan para editar, con ids y días (AAAA-MM-DD) tal cual. */
+export interface PresupuestoEditable {
+  id: string;
+  nombre: string;
+  limite: number;
+  divisa: string;
+  periodo: string;
+  desde: string | null;
+  hasta: string | null;
+  cuentas: string[];
+  subcategorias: string[];
+  etiquetas: string[];
+  naturalezas: string[];
+  activo: boolean;
+}
+
+export interface MetaEditable {
+  id: string;
+  nombre: string;
+  objetivo: number;
+  mensual: number;
+  fecha: string | null;
+  color: string | null;
+  divisa: string;
+  cuentas: string[];
+  /** La historia de movimientos no se lee: «Agregar» y «Retirar» se hacen en el iPhone. */
+  movimientos_ilegibles: boolean;
+}
+
+export interface PagoEditable {
+  id: string;
+  nombre: string;
+  monto: number;
+  divisa: string;
+  tipo: "expense" | "income";
+  cuenta: string | null;
+  subcategoria: string | null;
+  nota: string;
+  recurrente: boolean;
+  frecuencia: string;
+  cada: number;
+  fecha: string | null;
+  hasta: string | null;
+  activo: boolean;
+  /** De Grupos, préstamo o venta en cuotas: se edita en el iPhone. */
+  bloqueado: boolean;
+}
+
+
+/** Al crear: nombre, límite y divisa. Al editar, solo lo que cambia. `desde` y `hasta` solo en un período único. */
+export interface DatosPresupuesto {
+  nombre?: string;
+  limite?: number;
+  divisa?: string;
+  periodo?: "weekly" | "monthly" | "yearly" | "unique";
+  desde?: string;
+  hasta?: string;
+  cuentas?: string[];
+  subcategorias?: string[];
+  etiquetas?: string[];
+  naturalezas?: Necesidad[];
+  activo?: boolean;
+}
+
+export function guardarPresupuesto(id: string | null, datos: DatosPresupuesto): Promise<Guardado> {
+  return postJson("/api/presupuestos/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Al crear: nombre, objetivo y cuentas (la divisa es la de la primera). `fecha: null` quita la fecha. */
+export interface DatosMeta {
+  nombre?: string;
+  objetivo?: number;
+  mensual?: number;
+  fecha?: string | null;
+  color?: string;
+  cuentas?: string[];
+}
+
+export function guardarMeta(id: string | null, datos: DatosMeta): Promise<Guardado> {
+  return postJson("/api/metas/guardar", id ? { id, ...datos } : datos);
+}
+
+/** «Agregar» o «Retirar» dinero de una meta en una de sus cuentas, en la divisa de la cuenta. */
+export function moverEnMeta(id: string, tipo: "agregar" | "retirar", cuenta: string, monto: number): Promise<{ id: string; movida: true }> {
+  return postJson("/api/metas/guardar", { id, mover: { tipo, cuenta, monto } });
+}
+
+/** Al crear: nombre, monto, divisa, cuenta y fecha. `subcategoria: null` y `hasta: null` las quitan. */
+export interface DatosPago {
+  nombre?: string;
+  monto?: number;
+  divisa?: string;
+  tipo?: "expense" | "income";
+  cuenta?: string;
+  subcategoria?: string | null;
+  nota?: string;
+  recurrente?: boolean;
+  frecuencia?: "daily" | "weekly" | "monthly" | "yearly";
+  cada?: number;
+  fecha?: string;
+  hasta?: string | null;
+  activo?: boolean;
+}
+
+export function guardarPago(id: string | null, datos: DatosPago): Promise<Guardado> {
+  return postJson("/api/pagos/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Borra un presupuesto, una meta o un pago planificado (en la nube queda como borrado y el iPhone lo quita). */
+export function borrarPlanificacion(que: "presupuestos" | "metas" | "pagos", id: string): Promise<{ id: string; borrada: true }> {
+  return postJson(`/api/${que}/borrar`, { id });
+}
+
+/** Lo que el formulario necesita para editar (`/api/planificacion/editable`). */
+export function leerEditable<T>(tipo: "presupuesto" | "meta" | "pago", id: string): Promise<T> {
+  return getJson<T>(`/api/planificacion/editable?${new URLSearchParams({ tipo, id })}`);
+}
+
 /**
  * Por qué no se guardó, en una palabra que la página traduce (`tApuntar.noGuardado`):
  * - `campo:<nombre>`: un dato no vale (400 `entrada`);

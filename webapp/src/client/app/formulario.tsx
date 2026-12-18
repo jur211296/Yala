@@ -6,10 +6,10 @@
  *
  * Los íconos son SF Symbols (lo que guarda la app) que `simbolos.ts` sabe pintar; los colores, los de la paleta de la app.
  */
-import { useId, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { Check, Trash2 } from "lucide-react";
 import { tApuntar } from "../i18n/areas/apuntar";
-import { motivoDeEscritura } from "./api";
+import { getJson, motivoDeEscritura, type OpcionesRegistros } from "./api";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import "./formulario.css";
 
@@ -123,4 +123,92 @@ export function Vista({ icono, color, tam = 44 }: { icono: string; color: string
       <Icono {...I} />
     </span>
   );
+}
+
+// ─── Piezas de los formularios de planificación (escritura directa, parte 5) ─────────────────────────────────────
+
+/**
+ * Lo que se puede elegir en un presupuesto, una meta o un pago: cuentas, categorías con sus subcategorías y etiquetas
+ * (`/api/registros/filtros`). `null` mientras llega; `"error"` si no llegó.
+ */
+export function useOpciones(): OpcionesRegistros | null | "error" {
+  const [o, setO] = useState<OpcionesRegistros | null | "error">(null);
+  useEffect(() => {
+    let vivo = true;
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(
+      (r) => vivo && setO(r),
+      () => vivo && setO("error"),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  return o;
+}
+
+/** Varias opciones a la vez, como cápsulas que se marcan (referencia de Mobbin: los filtros de Contra y Square). */
+export function SelectorMultiple({ etiqueta, opciones, valor, onChange, vacio }: { etiqueta: string; opciones: readonly { id: string; nombre: string }[]; valor: readonly string[]; onChange: (v: string[]) => void; vacio?: string }) {
+  const marcadas = new Set(valor);
+  return (
+    <div className="fm-campo fm-col">
+      <span>{etiqueta}</span>
+      {opciones.length === 0 ? (
+        <small className="fm-vacio">{vacio}</small>
+      ) : (
+        <div className="fm-chips" role="group" aria-label={etiqueta}>
+          {opciones.map((o) => {
+            const on = marcadas.has(o.id);
+            return (
+              <button key={o.id} type="button" aria-pressed={on} onClick={() => onChange(on ? valor.filter((x) => x !== o.id) : [...valor, o.id])}>
+                {on ? <Check aria-hidden={true} focusable={false} /> : null}
+                {o.nombre}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Un segmentado de pocas opciones (período, gasto o ingreso). */
+export function Segmentos<T extends string>({ etiqueta, opciones, valor, onChange }: { etiqueta: string; opciones: readonly { v: T; texto: string }[]; valor: T; onChange: (v: T) => void }) {
+  return (
+    <div className="fm-campo fm-col">
+      <span>{etiqueta}</span>
+      <div className="fm-seg" role="radiogroup" aria-label={etiqueta}>
+        {opciones.map((o) => (
+          <button key={o.v} type="button" role="radio" aria-checked={o.v === valor} onClick={() => onChange(o.v)}>
+            {o.texto}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** «Borrar» con segundo toque: el primero avisa y el segundo borra. Sale del aviso al perder el foco. */
+export function BotonBorrar({ texto, seguro, ocupado, onBorrar }: { texto: string; seguro: string; ocupado: boolean; onBorrar: () => void }) {
+  const [armado, setArmado] = useState(false);
+  return (
+    <button
+      className={`btn-s fm-borrar${armado ? " danger" : ""}`}
+      type="button"
+      disabled={ocupado}
+      aria-busy={ocupado}
+      onClick={() => (armado ? onBorrar() : setArmado(true))}
+      onBlur={() => setArmado(false)}
+    >
+      <Trash2 aria-hidden={true} focusable={false} />
+      {armado ? seguro : texto}
+    </button>
+  );
+}
+
+/** Un texto de monto escrito a mano (coma o punto) a número; `null` si no es un número. */
+export function numeroDe(texto: string): number | null {
+  const limpio = texto.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{0,2})?$/.test(limpio)) return null;
+  const n = Number(limpio);
+  return Number.isFinite(n) ? n : null;
 }
