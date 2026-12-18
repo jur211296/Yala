@@ -84,6 +84,44 @@ export function borrarMovimiento(id: string): Promise<{ id: string; borrados: nu
   return postJson("/api/movimientos/borrar", { id });
 }
 
+// ─── La Bandeja directo en la nube (escritura directa, parte 3) ───────────────────────────────────────────────
+
+/** Lo que la Bandeja manda para aprobar un borrador: lo que el registro tendrá. Sin `nota`, la del borrador. */
+export interface AprobacionBorrador {
+  tipo: "gasto" | "ingreso";
+  /** Siempre en positivo: el signo lo pone el Worker. */
+  importe: number;
+  cuenta: string;
+  subcategoria: string;
+  /** «AAAA-MM-DD». */
+  fecha: string;
+  nota?: string;
+}
+
+/** Crea el registro y saca el borrador de pendientes, en un solo paso. */
+export function aprobarBorrador(id: string, datos: AprobacionBorrador): Promise<{ id: string; registro: string }> {
+  return postJson("/api/bandeja/aprobar", { id, ...datos });
+}
+
+/** Solo lo que cambió. `null` en cuenta o subcategoría: sin ella. */
+export interface CambiosBorrador {
+  tipo?: "gasto" | "ingreso";
+  importe?: number;
+  cuenta?: string | null;
+  subcategoria?: string | null;
+  fecha?: string;
+  nota?: string;
+}
+
+export function editarBorrador(id: string, cambios: CambiosBorrador): Promise<{ id: string; sin_cambios?: boolean }> {
+  return postJson("/api/bandeja/editar", { id, ...cambios });
+}
+
+/** Lo deja descartado (pasa a Archivados, como en el iPhone). */
+export function descartarBorrador(id: string): Promise<{ id: string }> {
+  return postJson("/api/bandeja/descartar", { id });
+}
+
 /**
  * Por qué no se guardó, en una palabra que la página traduce (`tApuntar.noGuardado`):
  * - `campo:<nombre>`: un dato no vale (400 `entrada`);

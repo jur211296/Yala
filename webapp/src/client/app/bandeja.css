@@ -172,3 +172,102 @@
 .bd-estado::first-letter {
   text-transform: uppercase;
 }
+
+/* Escritura directa, parte 3: completar, aprobar y descartar un pendiente desde el detalle. Una tarjeta con una fila por
+   dato (la de `.bd-datos`), el selector de categoría de «Nuevo registro» y las acciones al pie, la principal a la derecha. */
+.bd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bd-campos {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.bd-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.bd-campo + .bd-campo {
+  border-top: 1px solid var(--line);
+}
+.bd-campo > span:first-child {
+  color: var(--ink2);
+  flex-shrink: 0;
+}
+.bd-campo input,
+.bd-campo select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px inherit;
+  font-family: inherit;
+  text-align: right;
+  padding: 6px 0;
+}
+.bd-campo select {
+  text-align-last: right;
+  cursor: pointer;
+}
+.bd-campo input:focus-visible,
+.bd-campo select:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.bd-campo input[aria-invalid="true"] {
+  color: var(--bad);
+}
+.bd-campo .seg {
+  flex: 0 1 auto;
+}
+/* El selector abre su panel debajo de la cápsula, a todo el ancho de la fila. */
+.bd-campo-cat {
+  flex-wrap: wrap;
+}
+.bd-campo-cat .cap-sel {
+  margin-left: auto;
+  max-width: 70%;
+}
+.bd-campo-cat .nr-cats {
+  flex-basis: 100%;
+}
+.bd-pista {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.bd-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bd-acciones .confirm-q {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.bd-acciones button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.bd-descartar {
+  margin-right: auto;
+}
+.bd-aprobar {
+  min-width: 140px;
+  padding: 11px 20px;
+}

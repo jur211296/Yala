@@ -1,6 +1,6 @@
 /**
- * La Bandeja en la beta: se ve aquí y se aprueba en el iPhone. Arriba, lo apuntado en la web que el iPhone aún no
- * recogió; debajo, lo que espera en la Bandeja del iPhone (de cualquier origen).
+ * La Bandeja: lo que espera en la Bandeja de tus aparatos (de cualquier origen) se revisa, se corrige y se aprueba aquí;
+ * arriba, lo apuntado en la web que el iPhone aún no recogió (antes de la escritura directa).
  *
  * Lote 3: lo apuntado en la web que el iPhone aún no recogió se puede editar o descartar. Descartar pide un segundo toque
  * en la misma fila (sin diálogos del navegador). Si el iPhone ya lo recogió, se dice y la lista se recarga.
@@ -17,6 +17,10 @@
  *
  * El detalle es un paso más del historial (la capa `pendiente`): Atrás, Esc y tocar fuera vuelven a la lista. La ✕ cierra la
  * Bandeja entera.
+ *
+ * Escritura directa, parte 3: ya no hace falta el iPhone para aprobar. Desde el detalle, un pendiente se corrige, se
+ * aprueba directo a tus registros (sale de pendientes y los saldos se recargan: `onCambio`) o se descarta. Los de un
+ * grupo siguen completándose desde el grupo en el iPhone, y el detalle lo dice.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -24,7 +28,7 @@ import { texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { TEXTOS as TEXTOS_BANDEJA } from "../i18n/areas/bandeja";
 import type { Archivados, Borrador } from "../../worker/lecturas/bandeja";
-import { ApiError, getJson, postJson, type Categoria, type Enviado } from "./api";
+import { ApiError, getJson, postJson, type Categoria, type Cuenta, type Enviado } from "./api";
 import { ago, dayLabel } from "./format";
 import { Hoja } from "./Hoja";
 import { Monto } from "./Monto";
@@ -83,6 +87,8 @@ export function Bandeja({
   onEdit,
   onToast,
   onClose,
+  cuentas = null,
+  onCambio,
 }: {
   data: BandejaConTope | null;
   /** La última vez que se pidió no llegó. */
@@ -91,6 +97,10 @@ export function Bandeja({
   onEdit: (d: Enviado) => void;
   onToast: (msg: string) => void;
   onClose: () => void;
+  /** Las cuentas para elegir al completar un pendiente; `null`: aún no llegaron. */
+  cuentas?: readonly Cuenta[] | null;
+  /** Se aprobó, se corrigió o se descartó algo: los saldos y los contadores se recargan. */
+  onCambio?: () => void;
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -174,10 +184,23 @@ export function Bandeja({
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
-      <p className="band-nota">{t.app.bandejaNota}</p>
+      <p className="band-nota">{tb.nota}</p>
 
       {visto ? (
-        <BandejaDetalle b={visto} cats={cats} onBack={() => nav().cerrar()} />
+        <BandejaDetalle
+          b={visto}
+          cats={cats}
+          cuentas={cuentas}
+          onBack={() => nav().cerrar()}
+          onHecho={(mensaje, opciones) => {
+            onToast(mensaje);
+            reload();
+            if (enArchivo) cargarArchivados();
+            else setArchivo(null);
+            onCambio?.();
+            if (opciones?.cerrar !== false) nav().cerrar();
+          }}
+        />
       ) : (
         <>
           <div className="chips band-filtros" role="group" aria-label={tb.filtrar}>

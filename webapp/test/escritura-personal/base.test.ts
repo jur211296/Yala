@@ -413,8 +413,15 @@ async function post(b: Browser, path: string, body: unknown, headers: Record<str
 }
 
 describe("app.ts · las rutas de escritura directa", () => {
-  it("las rutas registradas son las de registros (parte 2); las demás llegan en sus partes", () => {
-    expect([...RUTAS_DE_ESCRITURA.keys()]).toEqual(["/api/movimientos/crear", "/api/movimientos/editar", "/api/movimientos/borrar"]);
+  it("las rutas registradas son las de registros (parte 2) y las de la Bandeja (parte 3); las demás llegan en sus partes", () => {
+    expect([...RUTAS_DE_ESCRITURA.keys()]).toEqual([
+      "/api/movimientos/crear",
+      "/api/movimientos/editar",
+      "/api/movimientos/borrar",
+      "/api/bandeja/aprobar",
+      "/api/bandeja/editar",
+      "/api/bandeja/descartar",
+    ]);
   });
 
   it("una ruta registrada escribe con el token de la sesión, su HLC c1 del nodo de la web y las unidades empaquetadas", async () => {
