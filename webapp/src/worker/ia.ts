@@ -16,8 +16,15 @@
  */
 import { loadLookup, loadPrefs, TOOL_CORES, type ToolContext } from "../../../shared-core/src/toolCore";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
-import { dayInZone } from "../../../shared-core/src/logic/dates";
+import { addMonths, dayInZone, monthEnd, monthStart, type Day } from "../../../shared-core/src/logic/dates";
+import { NOT_DELETED } from "../../../shared-core/src/data";
+import type { BudgetRow } from "../../../shared-core/src/logic/types";
 import type { Env } from "./env";
+import { pagos } from "./data";
+import { estadisticas } from "./lecturas/estadisticas";
+import { tendencias, type Tendencias } from "./lecturas/tendencias";
+import { detalleDePresupuesto, listaDePresupuestos } from "./lecturas/presupuestos";
+import type { Estadisticas } from "../client/app/estadisticas/tipos";
 
 // ─── El contrato con el gateway (espejo de `gateway/src/web/aiGateway.ts`) ────────────────────────────────────────
 
@@ -110,7 +117,8 @@ export const VOZ_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * Las rutas de IA, por dirección exacta (`/api/ia/…`). La parte 6 dejó la puerta; cada parte siguiente añade aquí las suyas
- * (parte 7: el chat de Yala IA y sus preguntas sugeridas; parte 8: la captura por texto, foto y voz; al final del fichero).
+ * (parte 7: el chat de Yala IA y sus preguntas sugeridas; parte 8: la captura por texto, foto y voz; parte 9: insights,
+ * tendencias, gastos hormiga y presupuestos sugeridos; al final del fichero).
  */
 export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
   ["/api/ia/chat", { alcance: "completa", cuerpo: "json", maxBytes: 32 * 1024, manejar: (p) => manejarChat(p) }],
@@ -119,6 +127,11 @@ export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
   ["/api/ia/captura/texto", { alcance: "completa", cuerpo: "json", maxBytes: 8 * 1024, manejar: (p) => manejarCapturaDeTexto(p) }],
   ["/api/ia/captura/foto", { alcance: "completa", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarCapturaDeFoto(p) }],
   ["/api/ia/captura/voz", { alcance: "completa", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarCapturaDeVoz(p) }],
+  // Parte 9: los textos con IA de Panel, Estadísticas y Presupuestos. Las cifras las calcula el Worker; la IA solo redacta.
+  ["/api/ia/insights", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarInsights(p) }],
+  ["/api/ia/tendencias", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarTendencias(p) }],
+  ["/api/ia/hormiga", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarHormiga(p) }],
+  ["/api/ia/presupuestos-sugeridos", { alcance: "completa", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarPresupuestosSugeridos(p) }],
 ]);
 
 export function rutaDeIA(path: string, rutas: MapaDeIA = RUTAS_DE_IA): RutaDeIA | undefined {
@@ -1015,4 +1028,831 @@ async function manejarCapturaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
   const r = await leerFrase(p, texto.slice(0, CAPTURA_TEXTO_MAX), c);
   if (!r.ok) return r;
   return { ok: true, body: respuestaDeCaptura("voz", r.propuestas, c, texto.slice(0, CAPTURA_TEXTO_MAX)) };
+}
+
+// ─── Insights, tendencias, gastos hormiga y presupuestos sugeridos (parte 9 de 9, YAL-581) ────────────────────────
+
+/**
+ * Los textos con IA de Estadísticas y Presupuestos del iPhone, en la web. Como allí, las CIFRAS las calcula el Worker con
+ * las lecturas de siempre (`estadisticas`, `tendencias`, `pagos`, `listaDePresupuestos`, `detalleDePresupuesto`) y la IA
+ * solo las redacta. Los prompts son los de `InsightsLLMService`, `TrendsAIService` y `AntExpensesAIService`.
+ *
+ * - La página manda la MISMA consulta (`periodo` y filtros) con la que pidió la pantalla; el Worker la vuelve a leer. Nunca
+ *   se fía de cifras que lleguen de la página.
+ * - Nada se guarda aquí: la caché por período y filtro vive en la pestaña (`api.ts`), para no gastar cupo al navegar.
+ * - Una ruta sin nada que contar (sin gastos hormiga, sin candidatas) contesta sin llamar a la IA.
+ * - Los presupuestos sugeridos solo traen ids, el porqué y la cifra CALCULADA: aplicar uno es la escritura directa de la
+ *   parte 5 (`/api/presupuestos/guardar`), desde la página y con la confirmación de la persona.
+ */
+
+/** Tope de la consulta que manda la página: la de la pantalla, con su período y sus filtros. */
+const CONSULTA_MAX = 1024;
+
+export interface PeticionDeInsights {
+  consulta: URLSearchParams;
+  idioma: string;
+}
+
+/** `{ consulta, idioma }`. `null`: forma rota o consulta que no es la de una pantalla (400 `entrada`). */
+export function leerPeticionDeInsights(v: unknown): PeticionDeInsights | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const raw = o.consulta === undefined ? "" : o.consulta;
+  if (typeof raw !== "string" || raw.length > CONSULTA_MAX) return null;
+  const consulta = new URLSearchParams(raw);
+  for (const k of consulta.keys()) if (!/^[a-z_]{1,24}$/.test(k)) return null;
+  const idioma = typeof o.idioma === "string" && IDIOMA_RE.test(o.idioma) ? o.idioma : "es";
+  return { consulta, idioma };
+}
+
+/** El símbolo con el que la app escribe la divisa («S/», «$», «€»); si no hay, el código. */
+export function simboloDeDivisa(code: string): string {
+  if (code === "PEN") return "S/";
+  try {
+    const parte = new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((x) => x.type === "currency");
+    return parte?.value || code;
+  } catch {
+    return code;
+  }
+}
+
+/** La línea de idioma de los prompts de Insights (`InsightsLLMService.languageInstruction`). */
+function lineaDeIdioma(idioma: string): string {
+  return `IDIOMA: Responde SIEMPRE en ${nombreDeIdioma(idioma)}, el idioma de la app del usuario, aunque estas instrucciones estén en español. Nunca mezcles idiomas ni copies palabras de estas instrucciones: gasto, ingreso, presupuesto y plan se dicen con la palabra propia de ese idioma.`;
+}
+
+/** El trato (`AIPromptLanguage.informalRegister`): tuteo en español, la forma cercana en los demás. */
+function trato(idioma: string): string {
+  const base = idioma.split("-")[0]!.toLowerCase();
+  if (base === "es") return idioma.toUpperCase().endsWith("-AR") ? "voseo (vos), cercano" : "tuteo (tú), cercano";
+  if (base === "pt") return "você, cercano";
+  if (base === "de") return "du, cercano";
+  if (base === "fr") return "tu, cercano";
+  if (base === "it") return "tu, cercano";
+  if (base === "nl") return "je/jij, cercano";
+  if (base === "pl") return "ty, cercano";
+  return "cercano e informal";
+}
+
+const entero = (n: number): number => Math.round(Number.isFinite(n) ? n : 0);
+
+/** Ningún texto de la IA pasa de esto: lo que sobra se corta con «…». */
+function recortar(v: unknown, max: number): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim().replace(/\s+/g, " ");
+  if (!t) return null;
+  return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** La consulta de una pantalla para un período concreto, sin filtros (el flujo de caja es de todas las cuentas). */
+function consultaDe(periodo: string): URLSearchParams {
+  return new URLSearchParams({ periodo });
+}
+
+// ── Tarjetas, flujo de caja y desviaciones (Panel) ──
+
+export const VISTAS_DE_INSIGHTS = ["tarjetas", "flujo", "desviaciones"] as const;
+export type VistaDeInsights = (typeof VISTAS_DE_INSIGHTS)[number];
+
+export interface TarjetaDeInsight {
+  icono: string;
+  texto: string;
+  tono: "positivo" | "neutral" | "atencion";
+  consejo: string | null;
+}
+
+export interface RespuestaDeInsights {
+  divisa: string;
+  periodo: { desde: string; hasta: string };
+  tarjetas: { titular: string; tarjetas: TarjetaDeInsight[]; dato_curioso: string | null } | null;
+  flujo: { comentario: string } | null;
+  desviaciones: { comentario: string | null; items: { nombre: string; limite: number; gastado: number; exceso: number }[] } | null;
+}
+
+/** Qué vistas pide la página. Sin `vistas`, las tres. Una desconocida es entrada rota. */
+export function leerVistas(v: unknown): VistaDeInsights[] | null {
+  const raw = (v as { vistas?: unknown } | null)?.vistas;
+  if (raw === undefined) return [...VISTAS_DE_INSIGHTS];
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > VISTAS_DE_INSIGHTS.length) return null;
+  const out: VistaDeInsights[] = [];
+  for (const x of raw) {
+    if (!(VISTAS_DE_INSIGHTS as readonly string[]).includes(x as string)) return null;
+    if (!out.includes(x as VistaDeInsights)) out.push(x as VistaDeInsights);
+  }
+  return out;
+}
+
+type ListaPres = Awaited<ReturnType<typeof listaDePresupuestos>>;
+type Pagos = Awaited<ReturnType<typeof pagos>>;
+
+/**
+ * Los datos agregados que lee `insights.cards`, con las claves del iPhone (`InsightsViewModel`): panorama, concentración,
+ * compromisos y patrones. La web es siempre la cuenta en la nube: va también la nota del gasto más alto (regla «Modo nube»).
+ */
+export function datosDeTarjetas(est: Estadisticas, pres: ListaPres | null, pg: Pagos | null, idioma: string): Record<string, unknown> {
+  const r = est.resumen;
+  const d: Record<string, unknown> = {
+    locale: idioma,
+    currency: r.divisa,
+    currency_display: simboloDeDivisa(r.divisa),
+    period: `${r.periodo.desde}..${r.periodo.hasta}`,
+    days: r.dias,
+    total_expense: entero(r.gastos),
+    total_income: entero(r.ingresos),
+    net_balance: entero(r.neto),
+    records: r.movimientos,
+    daily_avg: entero(r.gasto_medio_diario),
+  };
+  if (r.anterior) {
+    d.comparison_label = `${r.anterior.desde}..${r.anterior.hasta}`;
+    const v = r.variacion;
+    d.variation_pct = { expense: v.gastos, income: v.ingresos, net: v.neto, daily_avg: v.gasto_medio_diario };
+  }
+  d.top_categories = r.top_categorias.slice(0, 5).map((c) => ({
+    name: c.nombre ?? "N/A",
+    amount: entero(c.importe),
+    pct: Math.round(c.porcentaje),
+    variation_pct: c.variacion,
+    subcategories: c.subcategorias.slice(0, 3).map((s) => ({ name: s.nombre ?? "N/A", amount: entero(s.importe) })),
+  }));
+  const nec = est.distribucion.necesidades.filter((n) => n.importe > 0);
+  if (nec.length) d.needs = nec.map((n) => ({ need: n.id ?? "N/A", amount: entero(n.importe), pct: Math.round(n.porcentaje) }));
+  if (r.gasto_mas_alto) {
+    d.highest_expense = { amount: entero(r.gasto_mas_alto.importe), category: r.gasto_mas_alto.categoria, note: r.gasto_mas_alto.nota, day: r.gasto_mas_alto.dia };
+  }
+  if (r.hormiga) d.small_repeated_purchases = { total: entero(r.hormiga.total), count: r.hormiga.compras };
+  if (pres) {
+    const riesgo = pres.presupuestos.filter((p) => p.activo && p.limite > 0 && (p.estado === "excedido" || p.estado === "en_riesgo"));
+    if (riesgo.length) d.budgets_at_risk = riesgo.slice(0, 5).map((p) => ({ name: p.nombre, spent: entero(p.gastado), limit: entero(p.limite), currency: p.divisa, days_left: p.dias_restantes }));
+  }
+  if (pg) {
+    if (pg.suscripciones.length) d.subscriptions = pg.suscripciones.slice(0, 6).map((s) => ({ name: s.nombre, amount: entero(s.importe), currency: s.divisa, frequency: s.frecuencia }));
+    const pend = pg.proximos.filter((c) => !c.pagado && c.movimiento === "gasto");
+    if (pend.length) d.pending_payments = { next_30_days_total: entero(pg.total_gastos), items: pend.slice(0, 5).map((c) => ({ name: c.nombre, amount: entero(c.importe), currency: c.divisa, day: c.dia })) };
+  }
+  return d;
+}
+
+/** `insights.cards` para la web: el prompt de `InsightsLLMService.generateInsights` con el tono normal y el foco equilibrado. */
+export function promptDeTarjetas(idioma: string, divisa: string, filtros: boolean): string {
+  const simbolo = simboloDeDivisa(divisa);
+  const filtro = filtros
+    ? `\nFILTROS ACTIVOS: los datos que recibes son un subconjunto filtrado. Los porcentajes y promedios son relativos a ese subconjunto, no al total de todas las finanzas. Menciona esta perspectiva cuando sea relevante.\n`
+    : "";
+  return `Eres un analista financiero personal. Analizas EXCLUSIVAMENTE los datos agregados proporcionados.
+
+REGLAS CRÍTICAS:
+1. NUNCA menciones datos, categorías, montos o relaciones que NO estén en el JSON
+2. NUNCA cruces información de campos no relacionados (ej: NO mezcles el nombre de una categoría con un presupuesto de otra categoría)
+3. Cada afirmación DEBE corresponder a un campo específico de los datos
+4. Si un campo dice "N/A" o no existe, NO menciones ese tema
+5. Los montos están en ${divisa}. SIEMPRE formatea: ${simbolo} NÚMERO (ej: ${simbolo} 4,500). La divisa SIEMPRE va ANTES del número, NUNCA después.
+
+${lineaDeIdioma(idioma)}
+
+COMPARACIONES: Las variaciones (variation_pct, en %) se comparan contra el período "comparison_label".
+${filtro}
+FRAMEWORK DE ANÁLISIS (sigue este orden de prioridad):
+1. PANORAMA: total_expense, total_income, net_balance y sus variaciones. ¿Período positivo o negativo?
+2. CONCENTRACIÓN: top_categories (usa sus subcategorías para dar detalle) — ¿alguna categoría domina excesivamente?
+3. COMPROMISOS: budgets_at_risk (compara spent vs limit), subscriptions, pending_payments
+4. PATRONES: daily_avg y su variación, highest_expense (¿gasto atípico?), small_repeated_purchases
+5. NECESIDADES: distribución de needs (essential/priority/optional) — ¿equilibrio razonable?
+
+REGLAS DE VOZ (OBLIGATORIAS):
+- Trato: ${trato(idioma)}, como un amigo que sabe de finanzas
+- Lidera con el dato, opinión después
+- NUNCA culpar, regañar ni juzgar — siempre constructivo y orientado a solución
+- NUNCA uses: "Debes...", "Tienes que...", "Es fácil", "Obviamente...", "Como ya sabes..."
+- Solo afirmaciones, datos, observaciones y guías. NUNCA preguntas
+- Habla de gastos e ingresos, NUNCA de transacciones
+- Propón alternativas en vez de señalar problemas — inspira, no asustes
+
+FORMATO:
+- Usa **negritas** para cifras, porcentajes y datos clave
+
+RESPUESTA (JSON estricto):
+{
+  "hero": "Insight más impactante (1-2 oraciones, DEBE citar cifras reales del JSON)",
+  "cards": [
+    {"icon": "SF Symbol", "text": "Insight anclado en datos", "sentiment": "positive|neutral|attention", "tip": "consejo específico y accionable (opcional)"}
+  ],
+  "funFact": "Observación curiosa combinando datos de formas inesperadas (opcional)"
+}
+
+Genera 3-6 cards. El hero DEBE referenciar números específicos de los datos.
+Los tips deben ser específicos y accionables — nunca genéricos como "intenta gastar menos".
+SF Symbols válidos: chart.line.uptrend.xyaxis, arrow.down.right, flame.fill, cart.fill, creditcard, calendar, banknote, etc.`;
+}
+
+const TONOS: Record<string, TarjetaDeInsight["tono"]> = { positive: "positivo", neutral: "neutral", attention: "atencion" };
+export const TARJETAS_MAX = 6;
+
+/** De la respuesta de `insights.cards` a lo que pinta la página (`InsightsLLMService.parseResponse`). `null`: sin titular. */
+export function tarjetasDeRespuesta(json: unknown): RespuestaDeInsights["tarjetas"] {
+  const o = json as { hero?: unknown; cards?: unknown; funFact?: unknown } | null;
+  const titular = recortar(o?.hero, 400);
+  if (!titular) return null;
+  const tarjetas: TarjetaDeInsight[] = [];
+  for (const c of Array.isArray(o?.cards) ? o.cards : []) {
+    const x = c as Record<string, unknown> | null;
+    const texto = recortar(x?.text, 300);
+    if (!texto) continue;
+    tarjetas.push({
+      icono: typeof x?.icon === "string" && /^[a-z0-9.]{1,40}$/.test(x.icon) ? x.icon : "sparkles",
+      texto,
+      tono: TONOS[typeof x?.sentiment === "string" ? x.sentiment : ""] ?? "neutral",
+      consejo: recortar(x?.tip, 240),
+    });
+    if (tarjetas.length >= TARJETAS_MAX) break;
+  }
+  return { titular, tarjetas, dato_curioso: recortar(o?.funFact, 300) };
+}
+
+/**
+ * El flujo de caja del mes, para `insights.cashflow`. La web no tiene el plan de flujo de caja del iPhone: proyecta con lo
+ * que sí sabe —el saldo de hoy, lo que entró y salió en el mes y los pagos planificados que faltan este mes—. `null` si no
+ * hay nada que contar.
+ */
+export function datosDeFlujo(saldoHoy: { importe: number; divisa: string } | null, mes: Estadisticas | null, pg: Pagos | null, hoy: Day): Record<string, unknown> | null {
+  if (!mes) return null;
+  const r = mes.resumen;
+  if (r.movimientos === 0 && !saldoHoy) return null;
+  const fin = monthEnd(hoy);
+  const quedan = (pg?.proximos ?? []).filter((c) => !c.pagado && c.dia <= fin);
+  const enDivisa = (c: (typeof quedan)[number]) => c.importe_en_divisa_preferida ?? (c.divisa === r.divisa ? c.importe : 0);
+  const porCobrar = quedan.filter((c) => c.movimiento === "ingreso").reduce((s, c) => s + enDivisa(c), 0);
+  const porPagar = quedan.filter((c) => c.movimiento === "gasto").reduce((s, c) => s + enDivisa(c), 0);
+  const d: Record<string, unknown> = {
+    currency: r.divisa,
+    currentMonth: { name: hoy.slice(0, 7), income: entero(r.ingresos), expense: entero(r.gastos), net: entero(r.neto) },
+    plannedRestOfMonth: { income: entero(porCobrar), expense: entero(porPagar), count: quedan.length },
+  };
+  if (saldoHoy && saldoHoy.divisa === r.divisa) {
+    d.startingBalance = entero(saldoHoy.importe);
+    d.endMonth = { name: fin, projectedBalance: entero(saldoHoy.importe + porCobrar - porPagar) };
+  }
+  if (quedan.length) d.nextPlanned = [...quedan].sort((a, b) => b.importe - a.importe).slice(0, 3).map((c) => ({ name: c.nombre, amount: entero(c.importe), currency: c.divisa, day: c.dia, type: c.movimiento }));
+  return d;
+}
+
+/** `insights.cashflow` (`InsightsLLMService.cashFlowSystemPrompt`). */
+export function promptDeFlujo(idioma: string, divisa: string): string {
+  const simbolo = simboloDeDivisa(divisa);
+  return `Eres un analista financiero personal. Genera UNA SOLA oración (máximo 150 caracteres) sobre la proyección de flujo de caja del usuario.
+
+${lineaDeIdioma(idioma)}
+
+REGLAS CRÍTICAS:
+- SOLO menciona datos presentes en el JSON. NUNCA inventes montos o meses
+- Cada afirmación debe corresponder a un campo específico
+- Trato: ${trato(idioma)}. Lidera con el dato, nunca regañes ni juzgues, nunca hagas preguntas
+- NUNCA uses "Debes...", "Tienes que...", "Obviamente..."
+- Habla de gastos e ingresos, nunca de transacciones. Siempre constructivo
+- Usa **negritas** para la cifra clave
+- Montos en ${divisa}: SIEMPRE ${simbolo} NÚMERO (ej: ${simbolo} 4,500). Divisa ANTES del número
+
+JSON: {"comment": "una oración"} o {"comment": null} si no hay nada interesante.`;
+}
+
+/**
+ * Lo que se gastó de más contra lo planeado, para `insights.deviation`. La web no tiene las líneas del plan de flujo de caja:
+ * lo planeado es el límite de cada presupuesto activo de la divisa principal que ya se pasó.
+ */
+export function desviacionesDe(pres: ListaPres | null, divisa: string): { nombre: string; limite: number; gastado: number; exceso: number }[] {
+  if (!pres) return [];
+  return pres.presupuestos
+    .filter((p) => p.activo && p.limite > 0 && p.gastado > p.limite && p.divisa === divisa)
+    .map((p) => ({ nombre: p.nombre, limite: p.limite, gastado: p.gastado, exceso: Math.round((p.gastado - p.limite) * 100) / 100 }))
+    .sort((a, b) => b.exceso - a.exceso)
+    .slice(0, 8);
+}
+
+/** `insights.deviation` (`InsightsLLMService.deviationSystemPrompt`). */
+export function promptDeDesviaciones(idioma: string, divisa: string): string {
+  const simbolo = simboloDeDivisa(divisa);
+  return `Eres un analista financiero personal. Genera UNA SOLA oración (máximo 150 caracteres) sobre las subcategorías donde el usuario gastó más de lo planeado.
+
+${lineaDeIdioma(idioma)}
+
+REGLAS CRÍTICAS:
+- SOLO menciona datos presentes en el JSON. NUNCA inventes montos o nombres
+- Trato: ${trato(idioma)}. Lidera con el dato, nunca regañes ni juzgues, nunca hagas preguntas
+- NUNCA uses "Debes...", "Tienes que...", "Obviamente..."
+- Habla de gastos, nunca de transacciones. Siempre constructivo, sugiere algo práctico si puedes
+- Usa **negritas** para la cifra clave
+- Montos en ${divisa}: SIEMPRE ${simbolo} NÚMERO (ej: ${simbolo} 4,500). Divisa ANTES del número
+
+JSON: {"comment": "una oración"} o {"comment": null} si no hay nada interesante.`;
+}
+
+/** `{"comment": …}` de flujo y desviaciones. */
+function comentarioDe(json: unknown): string | null {
+  return recortar((json as { comment?: unknown } | null)?.comment, 220);
+}
+
+/** Una tarea de una sola respuesta JSON: el JSON, o el fallo (sin JSON es `upstream`). */
+async function preguntarJSON(p: PeticionDeIA, task: TareaDeChat, system: string, user: string): Promise<{ ok: true; json: unknown } | WebAIFailure> {
+  const r = await p.chat({ task, body: { messages: [{ role: "system", content: system }, { role: "user", content: user }] } });
+  if (!r.ok) return r;
+  const json = jsonDeRespuesta(r.body);
+  return json === null ? { ok: false, error: "upstream", detail: "sin_json" } : { ok: true, json };
+}
+
+/** De varios fallos, el que la página tiene que enseñar: primero el plan, luego el cupo. */
+function peorFallo(fallos: WebAIFailure[]): WebAIFailure {
+  return fallos.find((f) => f.error === "pro_required") ?? fallos.find((f) => f.error === "rate") ?? fallos[0]!;
+}
+
+/** Lee algo sin tumbar la ruta: lo que falle sale `null` y su bloque no se pide. */
+async function opcional<T>(evento: string, f: () => Promise<T>): Promise<T | null> {
+  try {
+    return await f();
+  } catch (err) {
+    console.log(JSON.stringify({ evento, motivo: err instanceof Error ? err.name : "desconocido" }));
+    return null;
+  }
+}
+
+const tieneFiltros = (q: URLSearchParams): boolean => [...q.keys()].some((k) => k !== "periodo");
+
+async function manejarInsights(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerPeticionDeInsights(p.cuerpo.valor);
+  const vistas = leerVistas(p.cuerpo.valor);
+  if (!pet || !vistas) return { ok: false, error: "invalid", detail: "insights" };
+  const quiere = (v: VistaDeInsights) => vistas.includes(v);
+  // El período de la pantalla (las tarjetas) y el mes en curso sin filtros (el flujo de caja). Si fallan, 400 o 503.
+  const est = await estadisticas(p.lector, pet.consulta);
+  const mesEnCurso = (pet.consulta.get("periodo") ?? "mes") === "mes" && !tieneFiltros(pet.consulta);
+  const [pres, pg, mes, saldo] = await Promise.all([
+    quiere("tarjetas") || quiere("desviaciones") ? opcional("web_ia_insights_sin_presupuestos", () => listaDePresupuestos(p.lector)) : null,
+    quiere("tarjetas") || quiere("flujo") ? opcional("web_ia_insights_sin_pagos", () => pagos(p.lector)) : null,
+    quiere("flujo") ? (mesEnCurso ? est : opcional("web_ia_insights_sin_mes", () => estadisticas(p.lector, consultaDe("mes")))) : null,
+    quiere("flujo") ? opcional("web_ia_insights_sin_saldo", () => saldoDeHoy(p.lector)) : null,
+  ]);
+  const divisa = est.resumen.divisa;
+  const out: RespuestaDeInsights = { divisa, periodo: est.resumen.periodo, tarjetas: null, flujo: null, desviaciones: null };
+  const fallos: WebAIFailure[] = [];
+  const llamadas: Promise<void>[] = [];
+
+  if (quiere("tarjetas") && est.resumen.movimientos > 0) {
+    const datos = datosDeTarjetas(est, pres, pg, pet.idioma);
+    llamadas.push(
+      preguntarJSON(p, "insights.cards", promptDeTarjetas(pet.idioma, divisa, tieneFiltros(pet.consulta)), `Datos financieros del periodo:\n${JSON.stringify(datos)}`).then((r) => {
+        if (!r.ok) fallos.push(r);
+        else out.tarjetas = tarjetasDeRespuesta(r.json);
+      }),
+    );
+  }
+  const flujo = quiere("flujo") ? datosDeFlujo(saldo, mes, pg, mes?.calendario.hoy ?? est.calendario.hoy) : null;
+  if (flujo) {
+    const dv = String(flujo.currency);
+    llamadas.push(
+      preguntarJSON(p, "insights.cashflow", promptDeFlujo(pet.idioma, dv), `Proyección de flujo de caja:\n${JSON.stringify(flujo)}`).then((r) => {
+        if (!r.ok) fallos.push(r);
+        else {
+          const c = comentarioDe(r.json);
+          out.flujo = c ? { comentario: c } : null;
+        }
+      }),
+    );
+  }
+  const items = quiere("desviaciones") ? desviacionesDe(pres, divisa) : [];
+  if (items.length) {
+    const datos = { items: items.map((d) => ({ name: d.nombre, planned: entero(d.limite), actual: entero(d.gastado), excess: entero(d.exceso) })), totalExcess: entero(items.reduce((s, d) => s + d.exceso, 0)), currency: divisa };
+    llamadas.push(
+      preguntarJSON(p, "insights.deviation", promptDeDesviaciones(pet.idioma, divisa), `Desviaciones del plan:\n${JSON.stringify(datos)}`).then((r) => {
+        // Sin el comentario, las desviaciones salen igual: son cifras del Worker.
+        out.desviaciones = { comentario: r.ok ? comentarioDe(r.json) : null, items };
+        if (!r.ok) fallos.push(r);
+      }),
+    );
+  }
+  await Promise.all(llamadas);
+  // Si la IA no contestó nada de lo pedido, la página enseña el motivo (plan, cupo). Si contestó algo, sale lo que hay.
+  if (fallos.length > 0 && fallos.length === llamadas.length) return peorFallo(fallos);
+  return { ok: true, body: out };
+}
+
+/** El total de «Tu saldo hoy», en la divisa principal (`listar_cuentas` del núcleo, el mismo del Panel). */
+async function saldoDeHoy(lector: ToolContext): Promise<{ importe: number; divisa: string } | null> {
+  const core = TOOL_CORES.find((t) => t.name === "listar_cuentas");
+  if (!core) return null;
+  const r = (await core.run(lector, {})) as { total?: { importe?: unknown; divisa?: unknown } };
+  return typeof r.total?.importe === "number" && typeof r.total.divisa === "string" ? { importe: r.total.importe, divisa: r.total.divisa } : null;
+}
+
+// ── El resumen de Tendencias ──
+
+export type GraficaDeTendencias = "tendencia" | "comparacion" | "flujo" | "semana";
+
+export interface RespuestaDeTendencias {
+  puntos: { grafica: GraficaDeTendencias | null; texto: string }[];
+}
+
+const DIAS_EN_LA_SEMANA_EN = ["", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Los datos de las gráficas de Tendencias, con las claves de `TrendsAIService.buildPayload`. */
+export function datosDeTendencias(t: Tendencias, idioma: string, filtros: boolean): Record<string, unknown> {
+  const d: Record<string, unknown> = {
+    locale: idioma,
+    currency: t.divisa,
+    currency_display: simboloDeDivisa(t.divisa),
+    metric: "expense",
+    period: `${t.limites.desde}..${t.limites.hasta}`,
+    filters_active: filtros,
+  };
+  const tramos = t.total.tramos.slice(-24);
+  if (tramos.length > 1) {
+    d.history_unit = t.agrupacion;
+    d.history_in_period = tramos.map((x) => ({ start: x.desde, income: entero(x.ingresos), expense: entero(x.gastos), net: entero(x.neto) }));
+  }
+  if (t.total_anterior && t.anterior) {
+    const cur = t.total.gastos;
+    const prev = t.total_anterior.gastos;
+    const c: Record<string, unknown> = { previous_label: `${t.anterior.desde}..${t.anterior.hasta}`, current: entero(cur), previous: entero(prev) };
+    if (prev !== 0) c.variation_pct = Math.round(((cur - prev) / Math.abs(prev)) * 100);
+    d.comparison = c;
+  }
+  const flow: Record<string, unknown> = { income: entero(t.total.ingresos), expense: entero(t.total.gastos), net: entero(t.total.neto) };
+  if (t.total.gastos > 0) flow.income_covers_expense_pct = Math.round((t.total.ingresos / t.total.gastos) * 100);
+  d.cash_flow = flow;
+  const dias = t.semana.dias.filter((x) => x.promedio > 0);
+  if (!t.semana.espera && dias.length) d.weekday_avg_expense = dias.map((x) => ({ day: DIAS_EN_LA_SEMANA_EN[x.dia] ?? String(x.dia), avg: entero(x.promedio) }));
+  return d;
+}
+
+/** `trends.summary` para la web (`TrendsAIService.systemPrompt`, tono normal y foco equilibrado). */
+export function promptDeTendencias(idioma: string, divisa: string, filtros: boolean): string {
+  const simbolo = simboloDeDivisa(divisa);
+  const filtro = filtros ? "\nFILTROS ACTIVOS: los datos son un subconjunto filtrado, no el total de las finanzas. Si es relevante, dilo.\n" : "";
+  return `Eres un analista financiero personal. El usuario está mirando la pestaña Tendencias de su app, con estas gráficas:
+- trend: evolución de los gastos dentro del período. Usa history_in_period (tramos del período, del más antiguo al más reciente; el último puede estar en curso).
+- comparison: el período actual contra "previous_label".
+- cashflow: ingresos contra gastos del período.
+- weekday: gasto promedio por día de la semana.
+
+Escribe UN bullet por gráfica PRESENTE en el JSON (si falta su bloque, omítela), en ese orden: trend, comparison, cashflow, weekday. Entre 2 y 4 bullets.
+
+REGLAS CRÍTICAS:
+1. NUNCA menciones datos que NO estén en el JSON. Cada afirmación corresponde a un campo.
+2. Cada bullet cita al menos una cifra concreta.
+3. Máximo 110 caracteres por bullet. Una sola oración.
+4. Los montos están en ${divisa}. SIEMPRE: ${simbolo} NÚMERO (ej: ${simbolo} 4,500). La divisa va ANTES del número.
+5. El período actual puede estar en curso: no lo compares en bruto con períodos completos.
+${filtro}
+IDIOMA: Responde SIEMPRE en ${nombreDeIdioma(idioma)}. Nunca mezcles idiomas. Los días de la semana del JSON van en inglés: escríbelos en ese idioma.
+
+REGLAS DE VOZ (OBLIGATORIAS):
+- Trato: ${trato(idioma)}, como un amigo que sabe de finanzas. Lidera con el dato.
+- NUNCA culpar, regañar ni juzgar. Nunca preguntas.
+- NUNCA uses: "Debes...", "Tienes que...", "Es fácil", "Obviamente...".
+- Habla de gastos e ingresos, NUNCA de transacciones.
+
+FORMATO: **negritas** para cifras y porcentajes.
+
+RESPUESTA (JSON estricto):
+{"bullets": [{"chart": "trend|comparison|cashflow|weekday", "text": "una oración"}]}`;
+}
+
+const GRAFICAS: Record<string, GraficaDeTendencias> = { trend: "tendencia", comparison: "comparacion", cashflow: "flujo", cash_flow: "flujo", weekday: "semana" };
+export const PUNTOS_MAX = 4;
+
+/** `TrendsAIService.parseResponse`: hasta cuatro, sin vacíos. */
+export function puntosDeTendencias(json: unknown): RespuestaDeTendencias["puntos"] {
+  const lista = (json as { bullets?: unknown } | null)?.bullets;
+  if (!Array.isArray(lista)) return [];
+  const out: RespuestaDeTendencias["puntos"] = [];
+  for (const b of lista) {
+    const x = b as Record<string, unknown> | null;
+    const texto = recortar(x?.text, 200);
+    if (!texto) continue;
+    out.push({ grafica: GRAFICAS[typeof x?.chart === "string" ? x.chart.toLowerCase() : ""] ?? null, texto });
+    if (out.length >= PUNTOS_MAX) break;
+  }
+  return out;
+}
+
+async function manejarTendencias(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerPeticionDeInsights(p.cuerpo.valor);
+  if (!pet) return { ok: false, error: "invalid", detail: "tendencias" };
+  const t = await tendencias(p.lector, pet.consulta);
+  if (t.total.gastos === 0 && t.total.ingresos === 0) return { ok: true, body: { puntos: [] } satisfies RespuestaDeTendencias };
+  const filtros = tieneFiltros(pet.consulta);
+  const r = await preguntarJSON(p, "trends.summary", promptDeTendencias(pet.idioma, t.divisa, filtros), `Datos de las gráficas de Tendencias:\n${JSON.stringify(datosDeTendencias(t, pet.idioma, filtros))}`);
+  if (!r.ok) return r;
+  const puntos = puntosDeTendencias(r.json);
+  if (puntos.length === 0) return { ok: false, error: "upstream", detail: "sin_puntos" };
+  return { ok: true, body: { puntos } satisfies RespuestaDeTendencias };
+}
+
+// ── Gastos hormiga ──
+
+/** Grupos que viajan como mucho (`AntExpensesAILogic.candidateLimit`). */
+export const HORMIGA_GRUPOS_MAX = 40;
+const CONSEJO_HORMIGA_MAX = 140;
+
+export interface RespuestaDeHormiga {
+  consejo: string | null;
+  /** Los grupos que la IA dice que son el mismo comercio escrito de otra forma, ya sumados. */
+  uniones: { nombres: string[]; veces: number; total: number }[];
+}
+
+type Hormiga = NonNullable<Estadisticas["resumen"]["hormiga"]>;
+
+/** Los datos de `insights.ants` (`AntExpensesAILogic.payload`), con ids `g1`, `g2`… en el orden de la pantalla. */
+export function datosDeHormiga(h: Hormiga, divisa: string, idioma: string, periodo: string): Record<string, unknown> {
+  return {
+    currency: divisa,
+    currency_display: simboloDeDivisa(divisa),
+    locale: idioma,
+    period: periodo,
+    small_purchase_max: entero(h.tope),
+    min_repeats: 3,
+    ant_total: entero(h.total),
+    ant_count: h.compras,
+    groups: h.grupos.slice(0, HORMIGA_GRUPOS_MAX).map((g, i) => ({ id: `g${i + 1}`, name: g.nombre, count: g.veces, total: entero(g.total) })),
+  };
+}
+
+/** `insights.ants` (`AntExpensesAIService.systemPrompt`). */
+export function promptDeHormiga(idioma: string, divisa: string): string {
+  const simbolo = simboloDeDivisa(divisa);
+  return `Eres un analista de finanzas personales. Recibes las compras pequeñas de un período, agrupadas por cómo las describió el usuario: cada grupo tiene un id, el nombre tal como lo escribió, cuántas veces y cuánto sumó.
+
+Tareas:
+1. JUNTAR: indica qué grupos son el MISMO comercio o la misma compra escrita de otra forma (mayúsculas, abreviaturas, sufijos como "coffee" o "SAC", errores de tipeo, la sucursal). Solo si estás seguro. Dos comercios distintos del mismo tipo (dos cafeterías distintas) NO se juntan. Un grupo va en una sola unión.
+2. CONSEJO: UNA oración (máximo 140 caracteres) sobre el patrón más útil de estas compras pequeñas: qué se repite más o cuánto suman juntas. O null si no hay nada útil.
+
+${lineaDeIdioma(idioma)}
+
+REGLAS CRÍTICAS:
+- Usa SOLO los ids del JSON. Nunca inventes ids, nombres, montos ni comercios
+- Las cifras del consejo salen del JSON (sumando grupos si los juntaste)
+- Trato: ${trato(idioma)}. Lidera con el dato, nunca regañes ni juzgues, nunca hagas preguntas
+- NUNCA uses "Debes...", "Tienes que...", "Obviamente..."
+- Habla de compras o gastos, nunca de transacciones
+- Usa **negritas** para la cifra clave
+- Montos en ${divisa}: SIEMPRE ${simbolo} NÚMERO (ej: ${simbolo} 120). Divisa ANTES del número
+
+JSON: {"merges": [{"ids": ["g1", "g4"]}], "tip": "una oración"}. Sin uniones: "merges": [].`;
+}
+
+/**
+ * `AntExpensesAILogic.insight`: solo ids que se mandaron, cada grupo en una unión como mucho y al menos dos por unión. Las
+ * cifras se suman aquí, nunca las pone la IA.
+ */
+export function hormigaDeRespuesta(json: unknown, h: Hormiga): RespuestaDeHormiga {
+  const o = json as { merges?: unknown; tip?: unknown } | null;
+  const grupos = h.grupos.slice(0, HORMIGA_GRUPOS_MAX);
+  const usados = new Set<number>();
+  const uniones: RespuestaDeHormiga["uniones"] = [];
+  for (const m of Array.isArray(o?.merges) ? o.merges : []) {
+    const ids = (m as { ids?: unknown } | null)?.ids;
+    if (!Array.isArray(ids)) continue;
+    const idx: number[] = [];
+    for (const id of ids) {
+      const n = typeof id === "string" && /^g\d{1,3}$/.test(id) ? Number(id.slice(1)) - 1 : -1;
+      if (n >= 0 && n < grupos.length && !usados.has(n) && !idx.includes(n)) idx.push(n);
+    }
+    if (idx.length < 2) continue;
+    idx.forEach((n) => usados.add(n));
+    const gs = idx.map((n) => grupos[n]!);
+    uniones.push({ nombres: gs.map((g) => g.nombre), veces: gs.reduce((s, g) => s + g.veces, 0), total: Math.round(gs.reduce((s, g) => s + g.total, 0) * 100) / 100 });
+  }
+  return { consejo: recortar(o?.tip, CONSEJO_HORMIGA_MAX), uniones };
+}
+
+async function manejarHormiga(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerPeticionDeInsights(p.cuerpo.valor);
+  if (!pet) return { ok: false, error: "invalid", detail: "hormiga" };
+  const est = await estadisticas(p.lector, pet.consulta);
+  const h = est.resumen.hormiga;
+  if (!h || h.grupos.length === 0) return { ok: true, body: { consejo: null, uniones: [] } satisfies RespuestaDeHormiga };
+  const periodo = `${est.resumen.periodo.desde}..${est.resumen.periodo.hasta}`;
+  const r = await preguntarJSON(p, "insights.ants", promptDeHormiga(pet.idioma, est.resumen.divisa), `Compras pequeñas del período:\n${JSON.stringify(datosDeHormiga(h, est.resumen.divisa, pet.idioma, periodo))}`);
+  if (!r.ok) return r;
+  return { ok: true, body: hormigaDeRespuesta(r.json, h) };
+}
+
+// ── Presupuestos sugeridos ──
+
+/** `PresupuestosIACandidatas`: margen del ajuste, nuevos como mucho y peso mínimo de un nuevo. */
+export const MARGEN_AJUSTE = 0.1;
+export const NUEVOS_MAX = 3;
+export const PESO_MINIMO_NUEVO = 0.05;
+/** Meses completos que se miran para los nuevos (el iPhone mira hasta 6; aquí cada mes es una lectura). */
+export const MESES_PARA_NUEVOS = 3;
+/** Presupuestos que se revisan para ajustar: cada uno es una lectura de su historial. */
+export const AJUSTES_REVISADOS_MAX = 8;
+export const SUGERIDOS_MAX = 5;
+
+export interface Candidata {
+  /** `a-<id del presupuesto>` o `n-<id de la subcategoría>`: lo que devuelve la IA. */
+  id: string;
+  clase: "ajuste" | "nuevo";
+  nombre: string;
+  /** El límite que se propone, redondeado (`SugerenciaDeLimite.redondear`). */
+  monto: number;
+  limite_actual: number | null;
+  divisa: string;
+  /** Lo gastado en cada mes completo, del más viejo al más reciente. */
+  totales: number[];
+  presupuesto: string | null;
+  subcategoria: string | null;
+}
+
+export interface SugerenciaDePresupuesto extends Candidata {
+  porque: string;
+}
+
+export interface RespuestaDePresupuestosSugeridos {
+  sugerencias: SugerenciaDePresupuesto[];
+  consejo: string | null;
+  /** Por qué no hay sugerencias, si no hay: poca historia, o nada que proponer. */
+  vacio: "poca_historia" | "nada" | null;
+}
+
+/** Hacia arriba, al múltiplo de 50 (de 10 por debajo de 200): «S/ 1,160» → «S/ 1,200». */
+export function redondearLimite(cifra: number): number {
+  if (!Number.isFinite(cifra) || cifra <= 0) return 0;
+  const paso = cifra < 200 ? 10 : 50;
+  return Math.ceil(cifra / paso - 1e-9) * paso;
+}
+
+/**
+ * Lo típico de un mes: la media sin el mes aislado. Con tres meses o más, el que pasa del doble de la mediana no cuenta
+ * (aproxima `PrediccionPorHistoria.mesesSinAislados` del iPhone, que la web no tiene).
+ */
+export function tipicoDelMes(totales: readonly number[]): number | null {
+  if (totales.length === 0) return null;
+  let utiles = [...totales];
+  if (utiles.length >= 3) {
+    const o = [...utiles].sort((a, b) => a - b);
+    const m = Math.floor(o.length / 2);
+    const mediana = o.length % 2 === 0 ? (o[m - 1]! + o[m]!) / 2 : o[m]!;
+    if (mediana > 0) utiles = utiles.filter((t) => t <= 2 * mediana);
+  }
+  if (utiles.length === 0) return null;
+  return utiles.reduce((s, t) => s + t, 0) / utiles.length;
+}
+
+/** El ajuste de un presupuesto mensual (`PresupuestosIACandidatas.ajuste`): 2 meses completos y más del 10 % de diferencia. */
+export function candidataDeAjuste(id: string, nombre: string, limite: number, divisa: string, totales: readonly number[]): Candidata | null {
+  if (totales.length < 2 || limite <= 0) return null;
+  const tipico = tipicoDelMes(totales);
+  if (tipico === null || tipico <= 0 || Math.abs(tipico - limite) <= MARGEN_AJUSTE * limite) return null;
+  const monto = redondearLimite(tipico);
+  if (monto <= 0 || monto === limite) return null;
+  return { id: `a-${id}`, clase: "ajuste", nombre, monto, limite_actual: limite, divisa, totales: totales.map((t) => Math.round(t * 100) / 100), presupuesto: id, subcategoria: null };
+}
+
+/**
+ * Los nuevos (`PresupuestosIACandidatas.nuevos`): subcategorías de gasto sin presupuesto que se repiten (todos los meses con
+ * uno o dos de historia; al menos 2 con más) y pesan al menos el 5 % del gasto típico del mes. Las 3 que más pesan.
+ */
+export function candidatasNuevas(gastos: readonly { id: string; nombre: string; totales: number[] }[], gastoTipico: number, divisa: string): Candidata[] {
+  return gastos
+    .flatMap((g) => {
+      const meses = g.totales.length;
+      if (meses < 1) return [];
+      const conGasto = g.totales.filter((t) => t > 0).length;
+      if (conGasto < Math.min(meses, 2)) return [];
+      const tipico = g.totales.reduce((s, t) => s + t, 0) / meses;
+      if (tipico <= 0 || (gastoTipico > 0 && tipico < PESO_MINIMO_NUEVO * gastoTipico)) return [];
+      const c: Candidata = { id: `n-${g.id}`, clase: "nuevo", nombre: g.nombre, monto: redondearLimite(tipico), limite_actual: null, divisa, totales: g.totales.map((t) => Math.round(t * 100) / 100), presupuesto: null, subcategoria: g.id };
+      return [{ c, tipico }];
+    })
+    .sort((a, b) => b.tipico - a.tipico)
+    .slice(0, NUEVOS_MAX)
+    .map((x) => x.c);
+}
+
+/** Los meses completos anteriores a hoy, del más viejo al más reciente, como período de la web (`desde_hasta`). */
+export function mesesCompletos(hoy: Day, n: number): { desde: Day; hasta: Day; periodo: string }[] {
+  const out: { desde: Day; hasta: Day; periodo: string }[] = [];
+  for (let i = n; i >= 1; i--) {
+    const desde = addMonths(monthStart(hoy), -i);
+    const hasta = monthEnd(desde);
+    out.push({ desde, hasta, periodo: `${desde}_${hasta}` });
+  }
+  return out;
+}
+
+/** Las candidatas de la persona, leídas de la nube. `meses`: cuántos meses completos con gastos hay. */
+async function candidatasDePresupuesto(lector: ToolContext): Promise<{ candidatas: Candidata[]; meses: number; divisa: string }> {
+  const lista = await listaDePresupuestos(lector);
+  const meses = mesesCompletos(lista.hoy, MESES_PARA_NUEVOS);
+  const [porMes, filas] = await Promise.all([
+    Promise.all(meses.map((m) => estadisticas(lector, consultaDe(m.periodo)))),
+    lector.reader.all<Pick<BudgetRow, "sync_id" | "subcategory_ids" | "is_active">>("budgets", [["select", "sync_id,subcategory_ids,is_active"], NOT_DELETED]),
+  ]);
+  // Los meses de antes de empezar a apuntar no cuentan (sin un solo gasto).
+  const primero = porMes.findIndex((e) => e.resumen.gastos > 0);
+  const utiles = primero < 0 ? [] : porMes.slice(primero);
+  const divisa = porMes[porMes.length - 1]?.resumen.divisa ?? "USD";
+
+  // Ajustes: los presupuestos mensuales activos de la divisa principal, con su historial de períodos cerrados.
+  const mensuales = lista.presupuestos.filter((p) => p.activo && p.limite > 0 && p.periodo.tipo === "mensual" && p.divisa === divisa).slice(0, AJUSTES_REVISADOS_MAX);
+  const detalles = await Promise.all(
+    mensuales.map((b) => opcional("web_ia_presupuestos_sin_historial", () => detalleDePresupuesto(lector, new URLSearchParams({ id: b.id, desplazamiento: "-1" })))),
+  );
+  const ajustes: Candidata[] = [];
+  mensuales.forEach((b, i) => {
+    const hist = detalles[i]?.presupuesto?.historial ?? [];
+    const totales = hist.map((h) => h.gastado);
+    const desde = totales.findIndex((t) => t > 0);
+    const c = desde < 0 ? null : candidataDeAjuste(b.id, b.nombre, b.limite, b.divisa, totales.slice(desde));
+    if (c) ajustes.push(c);
+  });
+
+  // Nuevos: las subcategorías de gasto sin presupuesto activo que las cubra.
+  const cubiertas = new Set(filas.rows.filter((f) => f.is_active !== false).flatMap((f) => (f.subcategory_ids ?? []).map((s) => s.toLowerCase())));
+  const porSub = new Map<string, { id: string; nombre: string; totales: number[] }>();
+  utiles.forEach((e, i) => {
+    for (const s of e.distribucion.subcategorias) {
+      if (!s.id || !s.nombre || s.importe <= 0 || cubiertas.has(s.id.toLowerCase())) continue;
+      const g = porSub.get(s.id) ?? { id: s.id, nombre: s.nombre, totales: utiles.map(() => 0) };
+      g.totales[i] = (g.totales[i] ?? 0) + s.importe;
+      porSub.set(s.id, g);
+    }
+  });
+  const gastoTipico = utiles.length ? utiles.reduce((s, e) => s + e.resumen.gastos, 0) / utiles.length : 0;
+  const nuevos = candidatasNuevas([...porSub.values()], gastoTipico, divisa);
+  return { candidatas: [...(utiles.length >= 2 ? ajustes : []), ...nuevos], meses: utiles.length, divisa };
+}
+
+/** `budgets.suggest` (`InsightsLLMService.budgetSuggestionsSystemPrompt`). */
+export function promptDePresupuestos(idioma: string, divisa: string): string {
+  const simbolo = simboloDeDivisa(divisa);
+  return `Eres el asistente de presupuestos de una app de finanzas personales. Recibes candidatas ya calculadas: ajustes del límite de un presupuesto ("adjust") y presupuestos nuevos para una subcategoría sin presupuesto ("new"), cada una con su id, su cifra propuesta (amount), el límite de hoy (currentLimit, solo en ajustes) y lo gastado en cada mes completo (monthlyTotals, del más viejo al más reciente).
+
+${lineaDeIdioma(idioma)}
+
+TAREA:
+- Elige las candidatas que de verdad ayudan (como mucho ${SUGERIDOS_MAX}), en orden de importancia. Puedes no elegir ninguna.
+- Para cada una, UNA frase (máximo 110 caracteres) con el porqué, apoyada en monthlyTotals.
+
+REGLAS CRÍTICAS:
+- Usa SOLO ids que aparecen en la entrada. NUNCA inventes ids, montos ni nombres
+- NUNCA propongas otra cifra: la cifra de cada candidata es la que se usará
+- Trato: ${trato(idioma)}. Lidera con el dato, nunca regañes ni juzgues, nunca hagas preguntas
+- Montos en ${divisa}: SIEMPRE ${simbolo} NÚMERO (ej: ${simbolo} 1,050). Divisa ANTES del número
+- "advice": una frase de consejero (máximo 140 caracteres) sobre el conjunto, o null
+
+JSON: {"suggestions": [{"id": "id de la entrada", "reason": "una frase"}], "advice": "una frase" o null}`;
+}
+
+/** Lo que viaja (`PresupuestosIAPeticion.armar`): ids, nombres, cifras redondeadas. */
+export function peticionDePresupuestos(cs: readonly Candidata[], idioma: string, divisa: string): Record<string, unknown> {
+  return {
+    language: idioma,
+    currency: divisa,
+    candidates: cs.map((c) => ({
+      id: c.id,
+      kind: c.clase === "ajuste" ? "adjust" : "new",
+      name: c.nombre,
+      amount: entero(c.monto),
+      ...(c.limite_actual !== null ? { currentLimit: entero(c.limite_actual) } : {}),
+      monthlyTotals: c.totales.map(entero),
+    })),
+  };
+}
+
+/** `PresupuestosIARespuestaLogica.sugerencias`: descarta ids que no se mandaron, repetidos y porqués vacíos. */
+export function sugerenciasDePresupuestos(json: unknown, cs: readonly Candidata[]): { sugerencias: SugerenciaDePresupuesto[]; consejo: string | null } {
+  const o = json as { suggestions?: unknown; advice?: unknown } | null;
+  const porId = new Map(cs.map((c) => [c.id, c]));
+  const vistas = new Set<string>();
+  const sugerencias: SugerenciaDePresupuesto[] = [];
+  for (const s of Array.isArray(o?.suggestions) ? o.suggestions : []) {
+    const x = s as { id?: unknown; reason?: unknown } | null;
+    const id = typeof x?.id === "string" ? x.id : "";
+    const c = porId.get(id);
+    const porque = recortar(x?.reason, 160);
+    if (!c || !porque || vistas.has(id)) continue;
+    vistas.add(id);
+    sugerencias.push({ ...c, porque });
+    if (sugerencias.length >= SUGERIDOS_MAX) break;
+  }
+  return { sugerencias, consejo: recortar(o?.advice, 180) };
+}
+
+async function manejarPresupuestosSugeridos(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerPeticionDeInsights(p.cuerpo.valor);
+  if (!pet) return { ok: false, error: "invalid", detail: "presupuestos" };
+  const { candidatas, meses, divisa } = await candidatasDePresupuesto(p.lector);
+  if (candidatas.length === 0) {
+    return { ok: true, body: { sugerencias: [], consejo: null, vacio: meses < 1 ? "poca_historia" : "nada" } satisfies RespuestaDePresupuestosSugeridos };
+  }
+  const r = await preguntarJSON(p, "budgets.suggest", promptDePresupuestos(pet.idioma, divisa), JSON.stringify(peticionDePresupuestos(candidatas, pet.idioma, divisa)));
+  if (!r.ok) return r;
+  const { sugerencias, consejo } = sugerenciasDePresupuestos(r.json, candidatas);
+  return { ok: true, body: { sugerencias, consejo, vacio: sugerencias.length ? null : "nada" } satisfies RespuestaDePresupuestosSugeridos };
 }

@@ -1,0 +1,326 @@
+/**
+ * Los análisis con Yala IA (parte 9 de 9, YAL-581): las tarjetas del Panel (insights, flujo del mes y lo que pasó de lo
+ * planeado), el resumen de Tendencias, los gastos hormiga de Estadísticas y los presupuestos sugeridos de Presupuestos.
+ *
+ * - **Bajo demanda.** Nada se pide al entrar: cada bloque enseña un botón y solo al pulsarlo gasta cupo. La respuesta se
+ *   guarda en la pestaña por ruta, período, filtros e idioma (`pedirInsightsIA` de `api.ts`): ir y volver no pregunta otra
+ *   vez, y «Volver a analizar» sí.
+ * - **Las cifras son de Yala.** El Worker las calcula con las lecturas de siempre; la IA solo redacta. En los presupuestos
+ *   sugeridos, «Crear» y «Ajustar» guardan la cifra calculada con la escritura directa (`guardarPresupuesto`).
+ * - **Plan y cupo.** Un 403 enseña que es de Yala Pro (sin reintentar) y un 429 el límite del día o de la ráfaga.
+ *
+ * Referencias de Mobbin: Monarch (el destello que marca lo escrito por la IA y el «Weekly recap»), Expensify Concierge
+ * (viñetas cortas con la cifra en negrita) y N26 (la cifra propuesta junto a lo que sueles gastar).
+ */
+import "./insights-ia.css";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, RefreshCw, Sparkles } from "lucide-react";
+import { lang, texts } from "../../i18n";
+import { tInsights as ti, tIa } from "../../i18n/areas/ia";
+import {
+  claveDeCacheIA,
+  claveDeErrorInsights,
+  datosDeSugerencia,
+  estadoDeErrorIA,
+  guardarPresupuesto,
+  leerCacheIA,
+  olvidarCacheIA,
+  pedirInsightsIA,
+  type EstadoIA,
+  type RespuestaDeHormiga,
+  type RespuestaDeInsights,
+  type RespuestaDePresupuestosSugeridos,
+  type RespuestaDeTendencias,
+  type RutaDeInsights,
+  type SugerenciaDePresupuesto,
+} from "../api";
+import { money, named } from "../format";
+import { textoDeFallo } from "../formulario";
+
+const t = texts();
+
+// ─── Lo común ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Las negritas (`**así**`) de un texto de la IA. Un `**` sin cierre se enseña tal cual. Sin HTML. */
+export function ConNegritas({ texto }: { texto: string }) {
+  const trozos = texto.split("**");
+  if (trozos.length % 2 === 0) return <>{texto}</>;
+  return <>{trozos.map((s, i) => (i % 2 === 1 ? <strong key={i}>{s}</strong> : s))}</>;
+}
+
+type Estado<T> = { fase: "inicial" } | { fase: "cargando" } | { fase: "listo"; datos: T } | { fase: "error"; error: EstadoIA };
+
+/** Un bloque de IA bajo demanda: lo guardado en la pestaña, o nada hasta pulsar. */
+function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
+  const idioma = lang();
+  const clave = claveDeCacheIA(ruta, consulta, idioma);
+  const desdeCache = (): Estado<T> => {
+    const c = leerCacheIA<T>(clave);
+    return c ? { fase: "listo", datos: c } : { fase: "inicial" };
+  };
+  const [estado, setEstado] = useState<{ clave: string; e: Estado<T> }>(() => ({ clave, e: desdeCache() }));
+  // Otro período u otros filtros: lo guardado para ellos, o el botón otra vez.
+  useEffect(() => {
+    setEstado((s) => (s.clave === clave ? s : { clave, e: desdeCache() }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
+  const e = estado.clave === clave ? estado.e : desdeCache();
+  const pedir = () => {
+    setEstado({ clave, e: { fase: "cargando" } });
+    pedirInsightsIA<T>(ruta, consulta, idioma).then(
+      (datos) => setEstado((s) => (s.clave === clave ? { clave, e: { fase: "listo", datos } } : s)),
+      (err) => setEstado((s) => (s.clave === clave ? { clave, e: { fase: "error", error: estadoDeErrorIA(err) } } : s)),
+    );
+  };
+  return { e, pedir };
+}
+
+/** El marco de cada bloque: título con el destello, la entrada (texto y botón) y el resultado. */
+function Marco({ titulo, intro, boton, estado, onPedir, children }: { titulo: string; intro: string; boton: string; estado: Estado<unknown>; onPedir: () => void; children?: ReactNode }) {
+  const cargando = estado.fase === "cargando";
+  return (
+    <section className="cd iai" aria-label={titulo} aria-busy={cargando}>
+      <div className="iai-h">
+        <span className="iai-logo" aria-hidden="true">
+          <Sparkles focusable={false} />
+        </span>
+        <b className="iai-t">{titulo}</b>
+        {estado.fase === "listo" ? (
+          <button type="button" className="iai-otra" onClick={onPedir} aria-label={ti.reanalizar} title={ti.reanalizar}>
+            <RefreshCw aria-hidden={true} focusable={false} />
+          </button>
+        ) : null}
+      </div>
+      {estado.fase === "inicial" ? (
+        <div className="iai-entrada">
+          <p>{intro}</p>
+          <button type="button" className="btn-p iai-btn" onClick={onPedir}>
+            <Sparkles aria-hidden={true} focusable={false} />
+            {boton}
+          </button>
+        </div>
+      ) : null}
+      {cargando ? (
+        <div className="iai-cargando" role="status">
+          <span />
+          <span />
+          <span className="corta" />
+          <span className="solo-lectores">{ti.analizando}</span>
+        </div>
+      ) : null}
+      {estado.fase === "error" ? (
+        <div className="iai-error" role="alert">
+          <p>{ti[claveDeErrorInsights(estado.error)]}</p>
+          {estado.error === "pro" || estado.error === "prueba" ? null : (
+            <button type="button" className="btn-s" onClick={onPedir}>
+              {tIa.reintentar}
+            </button>
+          )}
+        </div>
+      ) : null}
+      {estado.fase === "listo" ? (
+        <>
+          {children}
+          <p className="iai-aviso">{ti.aviso}</p>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Punto({ tono, children }: { tono: string; children: ReactNode }) {
+  return (
+    <li className="iai-item" data-tono={tono}>
+      <span className="iai-punto" aria-hidden="true" />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+// ─── Panel: tarjetas, flujo del mes y desviaciones ───────────────────────────────────────────────────────────
+
+/** `consulta`: la de Estadísticas con el período y los filtros del Panel (`consultaDe` de `Tarjetas.tsx`). */
+export function InsightsIA({ consulta }: { consulta: string }) {
+  const { e, pedir } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
+  const d = e.fase === "listo" ? e.datos : null;
+  const vacio = d && !d.tarjetas && !d.flujo && !d.desviaciones;
+  return (
+    <Marco titulo={ti.titulo} intro={ti.introPanel} boton={ti.analizar} estado={e} onPedir={pedir}>
+      {vacio ? <p className="iai-vacio">{ti.sinNada}</p> : null}
+      {d?.tarjetas ? (
+        <>
+          <p className="iai-titular">
+            <ConNegritas texto={d.tarjetas.titular} />
+          </p>
+          <ul className="iai-lista">
+            {d.tarjetas.tarjetas.map((c, i) => (
+              <Punto key={i} tono={c.tono}>
+                <ConNegritas texto={c.texto} />
+                {c.consejo ? (
+                  <span className="iai-consejo">
+                    <b>{ti.consejo}:</b> <ConNegritas texto={c.consejo} />
+                  </span>
+                ) : null}
+              </Punto>
+            ))}
+          </ul>
+          {d.tarjetas.dato_curioso ? (
+            <p className="iai-curioso">
+              <b>{ti.datoCurioso}:</b> <ConNegritas texto={d.tarjetas.dato_curioso} />
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      {d?.flujo ? (
+        <div className="iai-bloque">
+          <h3>{ti.flujo}</h3>
+          <p>
+            <ConNegritas texto={d.flujo.comentario} />
+          </p>
+        </div>
+      ) : null}
+      {d?.desviaciones ? (
+        <div className="iai-bloque">
+          <h3>{ti.desviaciones}</h3>
+          {d.desviaciones.comentario ? (
+            <p>
+              <ConNegritas texto={d.desviaciones.comentario} />
+            </p>
+          ) : null}
+          {d.desviaciones.items.map((x) => (
+            <div className="row" key={x.nombre}>
+              <div className="t">
+                <b>{named(x.nombre)}</b>
+                <span>{t.pre.deLimite(money(x.gastado, d.divisa), money(x.limite, d.divisa))}</span>
+              </div>
+              <span className="amt iai-exceso">+{money(x.exceso, d.divisa)}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </Marco>
+  );
+}
+
+// ─── Tendencias ───────────────────────────────────────────────────────────────────────────────────────────────
+
+export function ResumenTendenciasIA({ consulta }: { consulta: string }) {
+  const { e, pedir } = useInsightsIA<RespuestaDeTendencias>("tendencias", consulta);
+  const d = e.fase === "listo" ? e.datos : null;
+  return (
+    <Marco titulo={ti.titulo} intro={ti.introTendencias} boton={ti.analizar} estado={e} onPedir={pedir}>
+      {d && d.puntos.length === 0 ? <p className="iai-vacio">{ti.sinNada}</p> : null}
+      {d && d.puntos.length > 0 ? (
+        <ul className="iai-lista">
+          {d.puntos.map((p, i) => (
+            <Punto key={i} tono="neutral">
+              <ConNegritas texto={p.texto} />
+            </Punto>
+          ))}
+        </ul>
+      ) : null}
+    </Marco>
+  );
+}
+
+// ─── Gastos hormiga ───────────────────────────────────────────────────────────────────────────────────────────
+
+export function HormigaIA({ consulta, divisa }: { consulta: string; divisa: string }) {
+  const { e, pedir } = useInsightsIA<RespuestaDeHormiga>("hormiga", consulta);
+  const d = e.fase === "listo" ? e.datos : null;
+  return (
+    <Marco titulo={ti.titulo} intro={ti.introHormiga} boton={ti.analizar} estado={e} onPedir={pedir}>
+      {d && !d.consejo && d.uniones.length === 0 ? <p className="iai-vacio">{ti.sinNada}</p> : null}
+      {d?.consejo ? (
+        <p className="iai-titular">
+          <ConNegritas texto={d.consejo} />
+        </p>
+      ) : null}
+      {d?.uniones.map((u) => (
+        <div className="row" key={u.nombres.join("|")}>
+          <div className="t">
+            <b>{u.nombres.join(" · ")}</b>
+            <span>{ti.mismoComercio}</span>
+          </div>
+          <span className="amt">{ti.vecesTotal(u.veces, money(u.total, divisa))}</span>
+        </div>
+      ))}
+    </Marco>
+  );
+}
+
+// ─── Presupuestos sugeridos ───────────────────────────────────────────────────────────────────────────────────
+
+export function PresupuestosSugeridosIA({ onAplicado }: { onAplicado: () => void }) {
+  const { e, pedir } = useInsightsIA<RespuestaDePresupuestosSugeridos>("presupuestos-sugeridos", "");
+  const [hechos, setHechos] = useState<Record<string, boolean>>({});
+  const [guardando, setGuardando] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<{ id: string; texto: string } | null>(null);
+  const d = e.fase === "listo" ? e.datos : null;
+
+  const aplicar = async (s: SugerenciaDePresupuesto) => {
+    const q = datosDeSugerencia(s);
+    if (!q || guardando) return;
+    setGuardando(s.id);
+    setFallo(null);
+    try {
+      await guardarPresupuesto(q.id, q.datos);
+      setHechos((h) => ({ ...h, [s.id]: true }));
+      // Lo guardado ya no vale: la próxima vez se calcula con el presupuesto nuevo.
+      olvidarCacheIA("presupuestos-sugeridos");
+      onAplicado();
+    } catch (err) {
+      setFallo({ id: s.id, texto: textoDeFallo(err, {}) });
+    } finally {
+      setGuardando(null);
+    }
+  };
+
+  return (
+    <Marco titulo={ti.presTitulo} intro={ti.presIntro} boton={ti.presVer} estado={e} onPedir={pedir}>
+      {d && d.sugerencias.length === 0 ? <p className="iai-vacio">{d.vacio === "poca_historia" ? ti.pocaHistoria : ti.nadaQueProponer}</p> : null}
+      {d?.consejo ? (
+        <p className="iai-titular">
+          <ConNegritas texto={d.consejo} />
+        </p>
+      ) : null}
+      {d && d.sugerencias.length > 0 ? (
+        <ul className="iai-sug">
+          {d.sugerencias.map((s) => (
+            <li key={s.id} className="iai-s">
+              <div className="iai-s-t">
+                <b>{named(s.nombre)}</b>
+                <span className="iai-s-cifra">
+                  {s.clase === "ajuste" && s.limite_actual !== null
+                    ? ti.limiteAntesDespues(money(s.limite_actual, s.divisa), money(s.monto, s.divisa))
+                    : ti.nuevoMensual(money(s.monto, s.divisa))}
+                </span>
+                <span className="iai-s-porque">
+                  <Sparkles aria-hidden={true} focusable={false} />
+                  <span>
+                    <ConNegritas texto={s.porque} />
+                  </span>
+                </span>
+                {fallo?.id === s.id ? (
+                  <span className="iai-s-fallo" role="alert">
+                    {fallo.texto}
+                  </span>
+                ) : null}
+              </div>
+              {hechos[s.id] ? (
+                <span className="iai-s-hecho" role="status">
+                  <Check aria-hidden={true} focusable={false} />
+                  {s.clase === "ajuste" ? ti.ajustado : ti.creado}
+                </span>
+              ) : (
+                <button type="button" className="btn-s" disabled={guardando !== null} aria-busy={guardando === s.id} onClick={() => void aplicar(s)}>
+                  {s.clase === "ajuste" ? ti.ajustar : ti.crear}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Marco>
+  );
+}

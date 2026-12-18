@@ -26,6 +26,7 @@ import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
 import { Tendencias } from "./estadisticas/Tendencias";
 import { Distribucion, Trozos, Variacion } from "./estadisticas/Distribucion";
+import { HormigaIA } from "./panel/InsightsIA";
 import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { Hoja } from "./Hoja";
 import { TarjetaSalud } from "./SaludFinanciera";
@@ -94,7 +95,7 @@ function GastosHormiga({ h, divisa }: { h: Hormiga; divisa: string }) {
   );
 }
 
-function Resumen({ d, enCurso, contra, onAbrir, salud }: { d: Data; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; salud?: ReactNode }) {
+function Resumen({ d, enCurso, contra, onAbrir, salud, query }: { d: Data; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; salud?: ReactNode; query: string }) {
   const r = d.resumen;
   const approx = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
   const sinVariacion = r.variacion.ingresos === null && r.variacion.gastos === null;
@@ -173,7 +174,13 @@ function Resumen({ d, enCurso, contra, onAbrir, salud }: { d: Data; enCurso: boo
             {r.top_categorias.length === 0 ? <p className="empty">{t.est.sinGastosPeriodo}</p> : <Trozos lista={r.top_categorias} divisa={r.divisa} subir="peor" onAbrir={onAbrir} />}
           </div>
         </section>
-        {r.hormiga ? <GastosHormiga h={r.hormiga} divisa={r.divisa} /> : null}
+        {r.hormiga ? (
+          <div className="est-hor-ia">
+            <GastosHormiga h={r.hormiga} divisa={r.divisa} />
+            {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
+            <HormigaIA consulta={query} divisa={r.divisa} />
+          </div>
+        ) : null}
       </div>
       {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
     </>
@@ -353,7 +360,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           ) : !data ? (
             <Skeleton />
           ) : tab === "resumen" ? (
-            <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} salud={<TarjetaSalud periodo={periodo} variante="resumen" />} />
+            <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} salud={<TarjetaSalud periodo={periodo} variante="resumen" />} query={query} />
           ) : (
             <Distribucion d={data} lado={lado} dim={dim} contra={contra} onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })} onDim={(x) => cambiar({ dim: x })} onAbrir={abrir} />
           )}
