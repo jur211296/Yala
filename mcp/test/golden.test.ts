@@ -16,7 +16,7 @@ import { budgetPeriod, budgetStatuses } from "../src/logic/budgets";
 import { dayInZone, resolvePeriod, type PeriodKind } from "../src/logic/dates";
 import { buildRateBook, convertOn, utcDateKey } from "../src/logic/fx";
 import { STATIC_RATES_PER_USD } from "../src/logic/fx-static";
-import { buildGroupAdjustment, LOAN_TO_GROUPS_NAMES } from "../src/logic/groups";
+import { buildGroupAdjustment, LOAN_TO_GROUPS_NAMES, saleRepaymentLegIds, type SaleModeRow } from "../src/logic/groups";
 import { buildLookup, categoryOf } from "../src/logic/lookup";
 import { listRecurring } from "../src/logic/recurring";
 import { summarize, txKindOf, type TxKind } from "../src/logic/summary";
@@ -137,7 +137,9 @@ for (const s of golden.scenarios) {
     const exp = s.expected as Expected;
     const lookup = buildLookup(s.rows);
     const book = buildRateBook(s.rows.exchange_rates);
-    const groups = buildGroupAdjustment(s.rows.tx_items, lookup.accounts, lookup.subcategories, book);
+    // Como `loadGroupAdjustment`: los cobros de una venta en modo «Me están devolviendo» no son ingreso (préstamos 2.4).
+    const sales = s.rows.scheduled_payments as unknown as SaleModeRow[];
+    const groups = buildGroupAdjustment(s.rows.tx_items, lookup.accounts, lookup.subcategories, book, saleRepaymentLegIds(s.rows.tx_items, sales));
     const tz = "UTC";
     const today = dayInZone(new Date(s.now), tz);
     const nowUtc = utcDateKey(s.now) as string;

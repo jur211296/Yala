@@ -52,7 +52,31 @@ export class YalaReader {
     return u.toString();
   }
 
+  /** Columnas opcionales que esta nube no tiene (42703): se quitan del `select` en las lecturas siguientes. */
+  private readonly missing = new Set<string>();
+
+  private withoutMissing(params: [string, string][]): [string, string][] {
+    if (this.missing.size === 0) return params;
+    return params.map(([k, v]) => (k === "select" ? [k, dropColumns(v, this.missing)] : [k, v]));
+  }
+
   private async page<T>(table: string, params: [string, string][], offset: number, limit: number): Promise<T[]> {
+    const asked = this.withoutMissing(params);
+    try {
+      return await this.pageOnce<T>(table, asked, offset, limit);
+    } catch (e) {
+      // Una columna opcional (`OPTIONAL_COLUMNS`) que esta nube no tiene o no deja leer: se lee sin ella, como si
+      // viniera nula. Se recuerda solo si la relectura funciona; si no, el error es otro y sale el de la relectura.
+      const select = asked.find(([k]) => k === "select")?.[1] ?? "";
+      const drop = e instanceof UpstreamError ? optionalColumnsToDrop(e.message, select) : [];
+      if (drop.length === 0) throw e;
+      const rows = await this.pageOnce<T>(table, asked.map(([k, v]) => (k === "select" ? [k, dropColumns(v, new Set(drop))] : [k, v])), offset, limit);
+      for (const c of drop) this.missing.add(c);
+      return rows;
+    }
+  }
+
+  private async pageOnce<T>(table: string, params: [string, string][], offset: number, limit: number): Promise<T[]> {
     const res = await this.fetcher(this.url(table, [...params, ["limit", String(limit)], ["offset", String(offset)]]), {
       method: "GET",
       headers: {
@@ -88,6 +112,32 @@ export class YalaReader {
   }
 }
 
+/**
+ * Columnas que una nube puede no tener todavía (llegan con una migración posterior al conector). Si PostgREST contesta
+ * que no existe (42703) o que no se puede leer (42501, un permiso por columnas que no la incluye), `YalaReader` la quita
+ * del `select` y relee: la fila llega sin ella y la lógica la trata como nula. `meta_ref`: metas 2.4 (manifest v17), el
+ * «Usar» de una meta que no cuenta en el presupuesto.
+ */
+export const OPTIONAL_COLUMNS: readonly string[] = Object.freeze(["meta_ref"]);
+
+/**
+ * Las columnas opcionales de `select` que pueden explicar el error: la que nombra un 42703, o todas las pedidas ante un
+ * 42501 (no dice cuál). Vacío si el error es otro.
+ */
+export function optionalColumnsToDrop(message: string, select: string): string[] {
+  const asked = OPTIONAL_COLUMNS.filter((c) => select.split(",").some((x) => x.trim() === c));
+  if (/42703/.test(message)) return asked.filter((c) => new RegExp(`\\b${c}\\b`).test(message));
+  if (/42501/.test(message)) return asked;
+  return [];
+}
+
+function dropColumns(select: string, drop: ReadonlySet<string>): string {
+  return select
+    .split(",")
+    .filter((c) => !drop.has(c.trim()))
+    .join(",");
+}
+
 export const COLUMNS = {
   accounts: "sync_id,name,currency_code,type,is_archived,exclude_from_statistics,is_system_account,parent_account_id",
   categories: "sync_id,name,is_income,is_visible,sort_order",
@@ -96,7 +146,7 @@ export const COLUMNS = {
   tx:
     "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,tag_refs," +
     "amount_in_preferred_currency,preferred_currency_code,is_exchange_rate_provisional,need_override," +
-    "scheduled_payment_ref,balance_adjustment_type,transfer_pair_id,split_expense_id,split_lines_raw",
+    "scheduled_payment_ref,balance_adjustment_type,transfer_pair_id,split_expense_id,split_lines_raw,meta_ref",
   txBalance: "account_ref,amount,currency_code,date,local_day",
   budgets:
     "sync_id,name,currency_code,limit_amount,period_type,start_date,end_date,natures,subcategory_ids,account_ids,tag_refs," +

@@ -32,9 +32,38 @@
  *
  * El ajuste se construye con el conjunto MÁS AMPLIO de movimientos (las dos patas presentes) y se consulta desde el
  * subconjunto filtrado, igual que en la app.
+ *
+ * Préstamos con personas (2.4, `PrestamosEnEstadisticas`): las filas de un préstamo o de su devolución no son gasto ni
+ * ingreso. Valen cero y se suprimen (`personLoanLegIds`, como `personLoanLegIDs` del `build` de la app); el saldo no
+ * cambia. De las dos fuentes de la app, aquí llega una: los cobros de una venta en cuotas en modo «Me están devolviendo»
+ * (`saleRepaymentLegIds`). La otra, los pagos marcados como préstamo en un grupo con una persona, no se puede leer: la
+ * app guarda esa marca (`SplitSettlement.isLoan`) solo en el teléfono y no la sube a la nube.
  */
 import { buildRateBook, convertOn, utcDateKey, type RateBook } from "./fx";
 import { num, type AccountRow, type SubcategoryRow, type TxRow } from "./types";
+
+/** Lo que hace falta de una fila de `scheduled_payments` para reconocer una venta en cuotas en modo devolución. */
+export interface SaleModeRow {
+  sync_id: string;
+  sale_total: number | string | null;
+  sale_counts_as: string | null;
+}
+
+/**
+ * Los movimientos que cobran una venta en cuotas en modo «Me están devolviendo»: suben la cuenta, pero no son ingreso.
+ * Port de `PrestamosEnEstadisticas.filasDeVentasQueDevuelven`: venta = `sale_total` puesto y `sale_counts_as =
+ * "repayment"` (exacto: cualquier otro valor es «ingreso», el default de `VentaCuotasLogic.Modo`); cobro = movimiento con
+ * `scheduled_payment_ref` a esa venta.
+ */
+export function saleRepaymentLegIds(txs: readonly Pick<TxRow, "sync_id" | "scheduled_payment_ref">[], sales: readonly SaleModeRow[]): Set<string> {
+  const ids = new Set(sales.filter((p) => p.sale_total !== null && p.sale_total !== undefined && p.sale_counts_as === "repayment").map((p) => p.sync_id.toLowerCase()));
+  const out = new Set<string>();
+  if (ids.size === 0) return out;
+  for (const tx of txs) {
+    if (tx.scheduled_payment_ref && ids.has(tx.scheduled_payment_ref.toLowerCase())) out.add(tx.sync_id);
+  }
+  return out;
+}
 
 /**
  * Nombres de la subcategoría de sistema `subcategory.system.loanToGroups` en todos los idiomas de la app
@@ -148,6 +177,7 @@ export function buildGroupAdjustment(
   accounts: Map<string, AccountRow>,
   subcategories: Map<string, SubcategoryRow>,
   rates: RateBook = buildRateBook([]),
+  personLoanLegIds: ReadonlySet<string> = new Set(),
 ): GroupAdjustment {
   const byExpense = new Map<string, LegTx[]>();
   const seen = new Set<string>();
@@ -204,6 +234,13 @@ export function buildGroupAdjustment(
     }
   }
 
+  // Lo que cuenta `adjustedCount` son gastos de grupo proyectados a «tu parte»; los préstamos se suman después.
+  const groupExpensesAdjusted = adjusted.size;
+  for (const id of personLoanLegIds) {
+    adjusted.set(id, { native: 0, preferred: 0, approximatePreferred: 0 });
+    suppressed.add(id);
+  }
+
   return {
     amount: (tx) => adjusted.get(tx.sync_id)?.native ?? num(tx.amount),
     amountInPreferred: (tx) => adjusted.get(tx.sync_id)?.preferred ?? num(tx.amount_in_preferred_currency),
@@ -214,7 +251,7 @@ export function buildGroupAdjustment(
       if (a) return a.approximatePreferred;
       return tx.is_exchange_rate_provisional === true ? magnitude : 0;
     },
-    adjustedCount: adjusted.size,
+    adjustedCount: groupExpensesAdjusted,
   };
 }
 
