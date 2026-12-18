@@ -1,0 +1,148 @@
+/* El conciliador (paridad web 2/9): la base es la hoja de Importar (`importar.css`) y la de Exportar (`calendario.css`). */
+.con-sheet {
+  max-height: min(94vh, 820px);
+}
+/* La entrada en el detalle de la cuenta, como la fila «¿No cuadra con tu banco?» de la app. */
+.con-entrada {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: var(--card, transparent);
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.con-entrada > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.con-entrada small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.con-entrada svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--acc);
+}
+.con-entrada svg:last-child {
+  color: var(--ink2);
+  width: 16px;
+  height: 16px;
+}
+.con-entrada:hover,
+.con-entrada:focus-visible {
+  background: color-mix(in srgb, var(--acc) 8%, var(--card, transparent));
+}
+.con-pegar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.con-pegar textarea {
+  width: 100%;
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: vertical;
+}
+.con-pegar-abrir {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.con-pegar-abrir svg {
+  width: 16px;
+  height: 16px;
+}
+.con-privado {
+  font-size: 12.5px;
+}
+.con-seg button {
+  font-variant-numeric: tabular-nums;
+}
+.con-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.con-link {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--acc);
+  font: 600 13px inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.con-bloque .imp-filas li {
+  flex-wrap: wrap;
+}
+.con-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  cursor: pointer;
+}
+.con-fila input {
+  accent-color: var(--acc);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.con-fila .imp-f-t {
+  flex: 1;
+}
+.con-aviso {
+  color: var(--risk, var(--ink2)) !important;
+}
+.con-monto .imp-f-t {
+  flex: 1 1 60%;
+}
+.con-elegir {
+  flex: 1 1 100%;
+}
+.con-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+  color: var(--acc);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+/* El saldo con el que terminaría el período: verde si cuadra con el banco. */
+.con-saldo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 7%, transparent);
+}
+.con-saldo span {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.con-saldo b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.con-saldo small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.con-saldo strong {
+  color: var(--owe, var(--bad));
+}
+.con-saldo.ok strong {
+  color: var(--in);
+}

@@ -1170,3 +1170,27 @@ export interface ResultadoDeLote {
 export function confirmarLoteDeImportacion(lote: import("./importarArchivo").Lote): Promise<ResultadoDeLote> {
   return postJson("/api/importar/confirmar", lote);
 }
+
+// ─── Conciliar con el estado de cuenta (paridad web 2/9) ──────────────────────────────────────────────────────
+
+export type AnalisisDeConciliacion = import("./conciliadorMotor").Analisis;
+
+/** Los registros de la cuenta en el período (un día cualquiera de él; sin él, el último cerrado), por línea. */
+export function analizarConciliacion(cuenta: string, periodo?: string): Promise<AnalisisDeConciliacion> {
+  return postJson("/api/conciliador/analizar", periodo ? { cuenta, periodo } : { cuenta });
+}
+
+export interface ResultadoDeConciliacion {
+  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "error"; campo?: string }[];
+  creados: number;
+  ya_estaban: number;
+  corregidos: number;
+  errores: number;
+  /** El lote se cortó a la mitad por algo de la cuenta o de la nube (`cuenta_en_reversa`, `limite`…). */
+  detenido?: string;
+}
+
+/** Guarda un lote de `lotesDeAplicar`. Reintentarlo no duplica: lo ya creado sale como `ya_estaba`. */
+export function aplicarConciliacion(lote: import("./conciliadorMotor").LoteDeAplicar): Promise<ResultadoDeConciliacion> {
+  return postJson("/api/conciliador/aplicar", lote);
+}
