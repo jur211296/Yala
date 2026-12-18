@@ -14,6 +14,7 @@
  *   POST /api/borradores        apuntar un gasto: a la cola común de borradores (decisión D9)
  *   POST /api/borradores/editar     cambia un borrador de la web que el iPhone aún no recogió ({id, …}, lote 3)
  *   POST /api/borradores/descartar  lo retira de la cola ({id}, lote 3)
+ *   POST …                      escribir directo en la nube personal: las rutas de `rutasEscritura.ts` (escritura directa)
  *   GET  /api/grupos            Grupos (lote 3, lectura): resumen y una tarjeta por grupo, por el gateway
  *   GET  /api/grupos/detalle    un grupo (`?id=`): banda, deudas, saldos, gastos y pagos
  *   GET  /api/sesiones          las sesiones web de la cuenta
@@ -73,6 +74,8 @@ import {
 } from "./pairing";
 import { InvalidInputError, toolContext } from "./data";
 import { rutaDeLectura } from "./rutas";
+import { rutaDeEscritura, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
+import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
 import { parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
@@ -107,6 +110,10 @@ export interface AppDeps {
   /** Verifica el token de la app (iPhone) en `/api/dispositivo/*`. */
   appVerify?: AppVerifier;
   nowSec?: () => number;
+  /** Las rutas de escritura directa (`rutasEscritura.ts`); las pruebas pasan las suyas. */
+  escritura?: MapaDeEscritura;
+  /** El milisegundo del reloj HLC de la escritura directa. */
+  nowMs?: () => number;
 }
 
 /** Margen con el que se refresca el acceso antes de que caduque. */
@@ -180,7 +187,7 @@ export function createApp(deps: AppDeps = {}) {
       const fetcher = guardEgress(env, deps.fetcher ?? defaultFetch);
       const verify = deps.verify ?? makeReaderVerifier(env);
       const appVerify = deps.appVerify ?? makeAppVerifier(env);
-      const ctx = { env, fetcher, verify, appVerify, now: nowSec() };
+      const ctx = { env, fetcher, verify, appVerify, now: nowSec(), escritura: deps.escritura ?? RUTAS_DE_ESCRITURA, nowMs: deps.nowMs ?? (() => Date.now()) };
       let res: Response;
       try {
         res = await route(request, url, ctx);
@@ -201,6 +208,8 @@ interface Ctx {
   verify: ReaderVerifier;
   appVerify: AppVerifier;
   now: number;
+  escritura: MapaDeEscritura;
+  nowMs: () => number;
 }
 
 async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
@@ -238,6 +247,9 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     if (path === "/api/grupos/invitar") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "invitar"));
     if (path === "/api/sesiones/cerrar") return withLive(request, ctx, (live) => closeOne(request, ctx, live.session.sub, live.session.access, live.session.pid));
     if (path === "/api/sesiones/cerrar-otras") return withLive(request, ctx, (live) => closeAll(ctx, live.session.sub, live.session.access, live.session.pid));
+    // Escritura directa en la nube personal (`rutasEscritura.ts`): solo con la nube completa.
+    const escritura = rutaDeEscritura(path, ctx.escritura);
+    if (escritura) return withFull(request, ctx, (live) => personalWrite(request, ctx, live, escritura));
     return json({ error: "no_existe" }, 404);
   }
 
@@ -600,6 +612,46 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
   log("web_grupos_escritura", { op });
   if ("url" in r) return json({ enlace: r.url, caduca: r.expiresAt }, 201);
   return json({ estado: r.status === "already" ? "ya_estaba" : "hecho" }, r.status === "already" ? 200 : 201);
+}
+
+// ─── Escritura directa en la nube personal ──────────────────────────────────────────────────────────────────────
+
+/**
+ * Corre una ruta de `rutasEscritura.ts` con lo común ya resuelto: el cuerpo JSON, el reloj HLC de esta sesión y `rpc`, que
+ * llama a las funciones de web6_01 con el token de la sesión. Si un token de antes de web3_02 responde `role`, se
+ * renueva UNA vez (por petición, no por llamada) y se marca en `live` para que `withLive` lo guarde.
+ */
+async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEscritura): Promise<Response> {
+  const cuerpo = await readJson(request);
+  if (cuerpo === null) return json({ error: "entrada" }, 400);
+  const reloj = new RelojHlc(await nodoWeb(live.session.pid ?? live.session.sub), ctx.nowMs);
+  let renovado = false;
+  const renovar = async (): Promise<string | null> => {
+    if (renovado) return null;
+    renovado = true;
+    const fresh = await ensureFresh(ctx, live.session, true);
+    if (!fresh.ok || !fresh.changed) return null;
+    live.refreshed = true;
+    return live.session.access;
+  };
+  const rpc = (fn: Parameters<typeof llamarRpc>[3], args: Record<string, unknown>) =>
+    conRenovacion(live.session.access, (token) => llamarRpc(ctx.env, ctx.fetcher, token, fn, args), renovar);
+  let r;
+  try {
+    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live) });
+  } catch (err) {
+    // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
+    if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);
+    log("web_escritura_error", { ruta: new URL(request.url).pathname, motivo: err instanceof Error ? err.name : "desconocido" });
+    return json({ error: "no_disponible" }, 503, { "Retry-After": "30" });
+  }
+  if (!r.ok) {
+    log("web_escritura_rechazada", { ruta: new URL(request.url).pathname, motivo: r.error });
+    const { status, body, retryAfter } = respuestaDeError(r);
+    return json(body, status, retryAfter ? { "Retry-After": String(retryAfter) } : {});
+  }
+  log("web_escritura", { ruta: new URL(request.url).pathname });
+  return json(r.body, r.status ?? 200);
 }
 
 // ─── Apuntar ───────────────────────────────────────────────────────────────────────────────────────────────────

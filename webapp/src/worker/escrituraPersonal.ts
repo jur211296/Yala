@@ -1,0 +1,308 @@
+/**
+ * Escribir directo en la nube PERSONAL desde la web (escritura directa, parte 1 de 9; decisión de Jürgen del 17-dic: la web
+ * oficial registra y crea sin pasar por la Bandeja del iPhone).
+ *
+ * Quién escribe de verdad: las 17 funciones cerradas de `webapp/supabase/web6_01_escritura_personal.sql`, por PostgREST,
+ * con el token de la sesión (rol `yala_web`). Ellas validan el dominio y escriben por `apply_delta`, la misma función del
+ * `/sync/push` del iPhone: el iPhone baja el cambio en su siguiente `/sync/pull`. Aquí vive lo que la web pone de su parte:
+ *
+ *  - el reloj: un HLC c1 con un nodo propio de la web (`RelojHlc`, `nodoWeb`). Si la fila ya tiene un reloj mayor, la
+ *    base lo sube por encima (`web_personal_hlc_lift`);
+ *  - el empaquetado por unidad de coherencia (`empaquetar`), alineado con `capability_manifest.json`: un grupo (`money`,
+ *    `tx_split`, `budget`, `split`) viaja entero o no viaja; el resto, una columna por unidad;
+ *  - la llamada (`llamarRpc`) y la traducción de sus errores a algo que la página entiende (`respuestaDeError`).
+ *
+ * Un token emitido antes de web3_02 lleva el rol de solo lectura y PostgREST no le deja ejecutar: `role`. La ruta lo
+ * renueva UNA vez y repite (`conRenovacion`), como `groupsWrite.ts`.
+ *
+ * Las rutas que lo usan se registran en `rutasEscritura.ts` (partes 2 a 5).
+ */
+import manifestJson from "../../../capability_manifest.json";
+import type { Fetcher } from "./egress";
+import type { Env } from "./env";
+
+// ─── Las funciones ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Las 17 funciones de web6_01. La lista cerrada de salida (`egress.ts`) deja llamar a estas y a ninguna más. */
+export const WEB_RPCS = [
+  "web_upsert_tx_item",
+  "web_delete_tx_item",
+  "web_create_transfer",
+  "web_update_inbox_draft",
+  "web_approve_inbox_draft",
+  "web_discard_inbox_draft",
+  "web_upsert_account",
+  "web_archive_account",
+  "web_upsert_category",
+  "web_upsert_subcategory",
+  "web_upsert_tag",
+  "web_upsert_budget",
+  "web_delete_budget",
+  "web_upsert_savings_goal",
+  "web_delete_savings_goal",
+  "web_upsert_scheduled_payment",
+  "web_delete_scheduled_payment",
+] as const;
+export type WebRpc = (typeof WEB_RPCS)[number];
+
+/** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */
+export const ENTIDADES_ESCRIBIBLES = [
+  "tx_items",
+  "inbox_drafts",
+  "accounts",
+  "categories",
+  "subcategories",
+  "tags",
+  "budgets",
+  "savings_goals",
+  "scheduled_payments",
+] as const;
+export type EntidadEscribible = (typeof ENTIDADES_ESCRIBIBLES)[number];
+
+// ─── El reloj ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+const C1 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z-[0-9a-f]{4}-[0-9a-f]{16}$/;
+
+/** ¿Es un HLC c1? `<instante ISO de 24>-<contador 4 hex>-<nodo 16 hex>`, el que acepta `cap_future_hlc()`. */
+export function esC1(hlc: string): boolean {
+  return C1.test(hlc);
+}
+
+/** Un HLC c1 a partir de sus partes. */
+export function formatoC1(ms: number, contador: number, nodo: string): string {
+  return `${new Date(ms).toISOString()}-${contador.toString(16).padStart(4, "0")}-${nodo}`;
+}
+
+/**
+ * El nodo de la web para una sesión: `0eb` («web») y 13 hex de SHA-256 de su id. Estable durante la sesión y distinto
+ * entre sesiones, así que dos pestañas no se pisan el contador; y una fila escrita por la web se reconoce por su nodo.
+ */
+export async function nodoWeb(semilla: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`yala-web|${semilla}`)));
+  const hex = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `0eb${hex.slice(0, 13)}`;
+}
+
+/**
+ * Reloj híbrido de la web: el milisegundo de la pared y un contador que sube si el reloj no avanza (dos escrituras en el
+ * mismo milisegundo) o retrocede. Nunca devuelve dos veces el mismo HLC ni uno menor que el anterior.
+ */
+export class RelojHlc {
+  private ultimoMs = 0;
+  private contador = 0;
+
+  constructor(
+    readonly nodo: string,
+    private readonly ahoraMs: () => number = () => Date.now(),
+  ) {
+    if (!/^[0-9a-f]{16}$/.test(nodo)) throw new Error("nodo HLC inválido");
+  }
+
+  siguiente(): string {
+    const ms = Math.floor(this.ahoraMs());
+    if (ms > this.ultimoMs) {
+      this.ultimoMs = ms;
+      this.contador = 0;
+    } else {
+      this.contador += 1;
+      if (this.contador > 0xffff) {
+        this.ultimoMs += 1;
+        this.contador = 0;
+      }
+    }
+    return formatoC1(this.ultimoMs, this.contador, this.nodo);
+  }
+}
+
+// ─── El empaquetado por unidad ─────────────────────────────────────────────────────────────────────────────────
+
+interface ColumnSpec {
+  format: string;
+  scale?: number;
+  group_key?: string;
+}
+interface Manifest {
+  manifest_version: number;
+  server_only_columns: string[];
+  identity_columns: string[];
+  coherence_groups: Record<string, { entity: string; columns: string[] }>;
+  entities: Record<string, { columns: Record<string, ColumnSpec> }>;
+}
+
+const manifest = manifestJson as unknown as Manifest;
+
+/** Versión del manifest con la que la web empaqueta (la del repo). */
+export const MANIFEST_ESCRITURA = manifest.manifest_version;
+
+/** Los grupos de coherencia de una entidad: unidad → columnas. */
+export function gruposDe(entidad: EntidadEscribible): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [g, def] of Object.entries(manifest.coherence_groups)) if (def.entity === entidad) out[g] = [...def.columns];
+  return out;
+}
+
+export type Empaquetado =
+  | { ok: true; campos: Record<string, Record<string, unknown>>; unidades: string[] }
+  | { ok: false; campo: string; motivo: "entidad" | "columna" | "grupo_incompleto" | "numero" };
+
+const DECIMAL = /^-?\d{1,13}(\.\d{1,8})?$/;
+
+/**
+ * De `{columna: valor}` plano a `{unidad: {columna: valor}}`, la forma que espera la base. Rechaza (sin tocar la red) una
+ * columna que no es de la entidad o es del servidor, un grupo de coherencia a medias y un número no finito o con más
+ * decimales de los que guarda la columna. Los números de dinero y tasas viajan como texto con la escala del manifest
+ * (`0.1 + 0.2` llegaría como `0.30000000000000004`, que la columna no guarda).
+ */
+export function empaquetar(entidad: string, plano: Record<string, unknown>): Empaquetado {
+  if (!(ENTIDADES_ESCRIBIBLES as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
+  const columnas = manifest.entities[entidad]?.columns ?? {};
+  const prohibidas = new Set([...manifest.server_only_columns, ...manifest.identity_columns]);
+  const campos: Record<string, Record<string, unknown>> = {};
+  for (const [col, crudo] of Object.entries(plano)) {
+    const spec = Object.prototype.hasOwnProperty.call(columnas, col) ? columnas[col] : undefined;
+    if (!spec || prohibidas.has(col)) return { ok: false, campo: col, motivo: "columna" };
+    let valor = crudo;
+    if (spec.format === "decimal_fixed" && valor !== null && valor !== undefined) {
+      if (typeof valor === "number") {
+        if (!Number.isFinite(valor)) return { ok: false, campo: col, motivo: "numero" };
+        valor = valor.toFixed(spec.scale ?? 4);
+      }
+      if (typeof valor !== "string" || !DECIMAL.test(valor)) return { ok: false, campo: col, motivo: "numero" };
+    }
+    const unidad = spec.group_key ?? col;
+    (campos[unidad] ??= {})[col] = valor === undefined ? null : valor;
+  }
+  const grupos = gruposDe(entidad as EntidadEscribible);
+  for (const [unidad, cols] of Object.entries(grupos)) {
+    const tocado = campos[unidad];
+    if (!tocado) continue;
+    const falta = cols.find((c) => !(c in tocado));
+    if (falta) return { ok: false, campo: falta, motivo: "grupo_incompleto" };
+  }
+  const unidades = Object.keys(campos);
+  if (unidades.length === 0) return { ok: false, campo: entidad, motivo: "columna" };
+  return { ok: true, campos, unidades };
+}
+
+// ─── La llamada ────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type EscrituraError =
+  | "role"
+  | "token"
+  | "disabled"
+  | "reverting"
+  | "invalid"
+  | "not_found"
+  | "not_allowed"
+  | "conflict"
+  | "rate"
+  | "upstream";
+
+export type EscrituraResult = { ok: true; value: Record<string, unknown> } | { ok: false; error: EscrituraError; detail?: string };
+
+/** El texto de `raise exception` de web6_01 → el error de la web. */
+const MENSAJES: Record<string, EscrituraError> = {
+  yala_account_reverting: "reverting",
+  yala_bad_request: "invalid",
+  yala_not_found: "not_found",
+  yala_not_allowed: "not_allowed",
+  yala_conflict: "conflict",
+  // Cuenta solo Grupos o token que no es de la web: no hay nada que reintentar.
+  yala_not_authorized: "not_allowed",
+};
+
+/**
+ * Traduce la respuesta de PostgREST. Sin `detail` con datos: solo el código.
+ *  - 2xx: hecho.
+ *  - `42501` (permission denied, 401 o 403): el token no es del rol `yala_web` → `role` (se renueva una vez).
+ *  - 401 sin ese código: el JWT no vale → `token`.
+ *  - `PGRST202` o 404: la función no existe (web6_01 sin aplicar) → `disabled`.
+ *  - 429 → `rate`. 5xx o red → `upstream`.
+ *  - 400 `P0001` con un `yala_*` → su error; otro 400 (un uuid mal formado, un desbordamiento) → `invalid`.
+ */
+export async function leerRespuesta(res: Response): Promise<EscrituraResult> {
+  let cuerpo: unknown = null;
+  try {
+    cuerpo = await res.json();
+  } catch {
+    cuerpo = null;
+  }
+  if (res.ok) {
+    return { ok: true, value: cuerpo && typeof cuerpo === "object" ? (cuerpo as Record<string, unknown>) : {} };
+  }
+  const { code, message } = (cuerpo ?? {}) as { code?: unknown; message?: unknown };
+  const codigo = typeof code === "string" ? code : "";
+  if (codigo === "42501") return { ok: false, error: "role" };
+  if (res.status === 401) return { ok: false, error: "token", detail: codigo };
+  if (codigo === "PGRST202" || res.status === 404) return { ok: false, error: "disabled" };
+  if (res.status === 429) return { ok: false, error: "rate" };
+  if (res.status >= 500) return { ok: false, error: "upstream", detail: String(res.status) };
+  if (codigo === "P0001" && typeof message === "string" && MENSAJES[message]) return { ok: false, error: MENSAJES[message]!, detail: message };
+  if (res.status >= 400 && res.status < 500) return { ok: false, error: "invalid", detail: codigo };
+  return { ok: false, error: "upstream", detail: String(res.status) };
+}
+
+/** Llama a UNA de las 17 funciones con el token de la sesión. Un fallo de red es `upstream`; nunca lanza. */
+export async function llamarRpc(env: Env, fetcher: Fetcher, token: string, fn: WebRpc, args: Record<string, unknown>): Promise<EscrituraResult> {
+  if (!(WEB_RPCS as readonly string[]).includes(fn)) return { ok: false, error: "invalid", detail: "rpc" };
+  try {
+    const res = await fetcher(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(args),
+    });
+    return await leerRespuesta(res);
+  } catch {
+    return { ok: false, error: "upstream", detail: "red" };
+  }
+}
+
+/**
+ * Corre `llamar` con el token de ahora y, si responde `role`, renueva el token UNA vez (`renovar` devuelve el nuevo, o
+ * `null` si no pudo) y repite. Un token de antes de web3_02 trae el rol de solo lectura; el hook ya da `yala_web` al
+ * renovar.
+ */
+export async function conRenovacion(
+  tokenActual: string,
+  llamar: (token: string) => Promise<EscrituraResult>,
+  renovar: () => Promise<string | null>,
+): Promise<EscrituraResult> {
+  const r = await llamar(tokenActual);
+  if (r.ok || r.error !== "role") return r;
+  const nuevo = await renovar();
+  if (!nuevo) return r;
+  return llamar(nuevo);
+}
+
+// ─── La respuesta a la página ──────────────────────────────────────────────────────────────────────────────────
+
+/** Del error de escritura a la respuesta de la web: estado HTTP, cuerpo y, si toca, `Retry-After`. */
+export function respuestaDeError(e: { error: EscrituraError; campo?: string }): { status: number; body: Record<string, unknown>; retryAfter?: number } {
+  switch (e.error) {
+    case "invalid":
+      return { status: 400, body: { error: "entrada", ...(e.campo ? { campo: e.campo } : {}) } };
+    case "not_found":
+      return { status: 404, body: { error: "no_existe" } };
+    case "not_allowed":
+      return { status: 403, body: { error: "no_permitido" } };
+    case "role":
+      return { status: 403, body: { error: "sin_permiso_de_escritura" } };
+    case "reverting":
+      // Como el 409 `yala_account_reverting` de `/sync/push`: la cuenta está volviendo a iCloud y la nube no acepta cambios.
+      return { status: 409, body: { error: "cuenta_en_reversa" } };
+    case "conflict":
+      return { status: 409, body: { error: "conflicto" } };
+    case "disabled":
+      return { status: 409, body: { error: "escritura_apagada" } };
+    case "rate":
+      return { status: 429, body: { error: "limite" }, retryAfter: 60 };
+    case "token":
+    case "upstream":
+      return { status: 503, body: { error: "no_disponible", motivo: e.error }, retryAfter: 30 };
+  }
+}

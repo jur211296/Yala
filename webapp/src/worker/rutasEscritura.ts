@@ -1,0 +1,53 @@
+/**
+ * Las rutas de ESCRITURA directa en la nube personal (`POST /api/…`), en un solo sitio. `app.ts` mira aquí después de sus
+ * propios POST, igual que mira en `rutas.ts` para las lecturas.
+ *
+ * Para añadir una escritura (partes 2 a 5 de la escritura directa): escribe el manejador en su fichero y añade UNA línea a
+ * `RUTAS_DE_ESCRITURA`. No hay que tocar `app.ts`: la sesión viva, la cuenta completa (una «solo Grupos» recibe 409
+ * `solo_grupos`), el `Origin`, el cuerpo JSON (400 `entrada` si no lo es), la renovación del token de antes de web3_02 y
+ * su guardado, los errores y las cabeceras ya están puestos para todas.
+ *
+ * Un manejador recibe el cuerpo SIN validar: lo valida él (y la base lo vuelve a validar), empaqueta con `empaquetar`,
+ * pide su HLC a `reloj` y llama a `rpc`. Devuelve lo que la página debe ver; los errores de la base los traduce
+ * `respuestaDeError`.
+ *
+ * Mientras Dan no aplique `web6_01_escritura_personal.sql`, PostgREST no encuentra las funciones y toda escritura
+ * responde 409 `escritura_apagada`: ése es el interruptor.
+ */
+import type { ToolContext } from "../../../shared-core/src/toolCore";
+import type { Env } from "./env";
+import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
+
+/** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
+export interface PeticionDeEscritura {
+  /** El cuerpo JSON, sin validar. */
+  cuerpo: unknown;
+  /** El id de la persona. */
+  sub: string;
+  nowMs: number;
+  env: Env;
+  /** El reloj de esta sesión: un HLC c1 nuevo por cada `siguiente()`. */
+  reloj: RelojHlc;
+  /** Llama a una de las 17 funciones de web6_01 con el token de la sesión (renovado una vez si hace falta). */
+  rpc: (fn: WebRpc, args: Record<string, unknown>) => Promise<EscrituraResult>;
+  /** El lector de la nube, por si la ruta necesita leer antes de escribir. */
+  lector: ToolContext;
+}
+
+export type RespuestaDeEscritura = { ok: true; status?: number; body: unknown } | { ok: false; error: EscrituraError; campo?: string };
+
+export interface RutaDeEscritura {
+  escribir: (p: PeticionDeEscritura) => Promise<RespuestaDeEscritura>;
+}
+
+export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
+
+/**
+ * Las rutas, por dirección exacta. Vacío en la parte 1: aquí entran las de registros, Bandeja, cuentas, categorías,
+ * presupuestos, metas y pagos programados.
+ */
+export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([]);
+
+export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {
+  return rutas.get(path);
+}
