@@ -1,3 +1,4 @@
+import { invitarPorCorreoEncendido } from "./groups/invitarPorCorreo/envio";
 import { MANIFEST_VERSION } from "./sync/manifest";
 import { GROUP_MANIFEST_VERSION } from "./groups/manifest";
 import type { Context } from "hono";
@@ -98,6 +99,10 @@ export function handleConfig(c: Ctx): Response {
       photoMaxEdge: photoMaxEdge(),
       // La capa de IA liviana de la Bandeja: apagada, la app ni siquiera manda la petición (siguen las reglas).
       bandejaIA: bandejaIAEnabled(c.env.BANDEJA_IA),
+    },
+    // Invitar por correo a un grupo (YAL-40): apagado, la app no enseña la entrada.
+    groups: {
+      inviteByEmail: invitarPorCorreoEncendido(c.env),
     },
     // Versión del capability_manifest de ESTE Worker. La app la lee del pull y del Merkle, no de aquí; aquí la lee
     // el guard de despliegue (`scripts/check-manifest-not-older.mjs`), que no deja desplegar un Worker con un

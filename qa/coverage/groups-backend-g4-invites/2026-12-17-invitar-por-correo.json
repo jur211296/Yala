@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "GRP-INVITE-EMAIL"
+  ],
+  "coverage": "Invitar por correo desde Miembros (YAL-40): la entrada solo sale si /config la anuncia; valida y quita repetidos; lo enviado queda enmascarado con «Reenviar»; el envío 21 avisa del tope y sin red el botón lo explica (InvitarPorCorreoUITests, InvitarPorCorreoTests). Gateway: permiso, tope 20/21, plantilla en 16 idiomas y respuesta que no revela cuentas (gateway/test/groups.invitarPorCorreo.test.ts). El envío real por Cloudflare Email Service no se prueba hasta que se encienda.",
+  "lastVerified": "2026-12-17",
+  "codeGlobs": [
+    "Yala/App/Logic/InvitarPorCorreo/*.swift",
+    "Yala/App/Views/Groups/InvitarPorCorreo/*.swift",
+    "YalaTests/GruposInvitarPorCorreo/*.swift",
+    "YalaUITests/GruposInvitarPorCorreo/*.swift",
+    "gateway/src/groups/invitarPorCorreo/*.ts"
+  ]
+}

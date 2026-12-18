@@ -64,6 +64,8 @@ describe("GET /config — shape y semántica fail-closed", () => {
         // Sin `BANDEJA_IA` en el env: apagada (fail-closed).
         bandejaIA: false,
       },
+      // Sin `INVITE_EMAIL_MODE`: apagado.
+      groups: { inviteByEmail: false },
       sync: {
         manifestVersion: 18,
         groupsManifestVersion: 5,

@@ -1,7 +1,7 @@
 import type { Tier } from "./attest/session";
 
 /** Categorías de uso (cada endpoint de IA mapea a una). `sync` = tráfico de Modo Nube. */
-export type Category = "chat" | "vision" | "voice" | "insights" | "suggestions" | "receipt" | "inbox" | "rates" | "sync" | "web_groups_write";
+export type Category = "chat" | "vision" | "voice" | "insights" | "suggestions" | "receipt" | "inbox" | "rates" | "sync" | "web_groups_write" | "groups_invite_email";
 
 /**
  * Límites de un (tier × categoría). Exactamente uno de `daily` o `trial`:
@@ -34,6 +34,8 @@ export interface Limits {
  * - `web_groups_write` (Yala web, lote 3): lo que una CUENTA escribe en Grupos desde la web (gasto, pago,
  *   invitación), con su propio cubo `webw:<sub>`, aparte del de la app. Se aplica también en `observe`
  *   (`src/web/groupsWriter.ts`): la web no tiene App Attest y el límite es parte de lo que lo sustituye.
+ * - `groups_invite_email` (YAL-40): invitaciones a un grupo que Yala manda por correo, 20 al día por CUENTA y una por
+ *   destinatario. Se aplica también en `observe` (`src/groups/invitarPorCorreo/ruta.ts`): evita que se use para spam.
  */
 const TABLE: Record<Tier, Partial<Record<Category, Limits>>> = {
   pro: {
@@ -47,6 +49,7 @@ const TABLE: Record<Tier, Partial<Record<Category, Limits>>> = {
     rates: { daily: 2000, burstPerMin: 60 },
     sync: { daily: 20000, burstPerMin: 240 },
     web_groups_write: { daily: 300, burstPerMin: 20 },
+    groups_invite_email: { daily: 20, burstPerMin: 60 },
   },
   free: {
     vision: { trial: 5, burstPerMin: 5 },
@@ -58,6 +61,7 @@ const TABLE: Record<Tier, Partial<Record<Category, Limits>>> = {
     // Generoso: un catch-up masivo tras offline drena por lotes; el burst acota el flood.
     sync: { daily: 20000, burstPerMin: 240 },
     web_groups_write: { daily: 300, burstPerMin: 20 },
+    groups_invite_email: { daily: 20, burstPerMin: 60 },
   },
 };
 

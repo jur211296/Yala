@@ -4,3 +4,25 @@
 "gruposBuscar.clear" = "検索をクリア";
 "gruposBuscar.noResults.title" = "結果なし";
 "gruposBuscar.noResults.message" = "「%@」に一致するグループの支出はありません。";
+
+/* Grupos: invitar por correo (card YAL-40). */
+
+"gruposInvitarCorreo.title" = "メールで招待";
+"gruposInvitarCorreo.message" = "グループに参加するリンクが、Yalaからメールで届きます。";
+"gruposInvitarCorreo.field" = "メールアドレス";
+"gruposInvitarCorreo.add" = "追加";
+"gruposInvitarCorreo.remove" = "%@を削除";
+"gruposInvitarCorreo.send" = "招待を送信";
+"gruposInvitarCorreo.shareLink" = "またはリンクを共有";
+"gruposInvitarCorreo.row" = "%@に招待を送信しました";
+"gruposInvitarCorreo.resend" = "再送信";
+"gruposInvitarCorreo.resent" = "再送信しました";
+"gruposInvitarCorreo.offline" = "招待を送るにはインターネット接続が必要です。";
+"gruposInvitarCorreo.invalid" = "メールアドレスを確認してください。入力が不完全なようです。";
+"gruposInvitarCorreo.duplicate" = "そのメールアドレスはすでにリストにあります。";
+"gruposInvitarCorreo.tooMany" = "1回に送れるのは%d件までです。";
+"gruposInvitarCorreo.limit" = "今日のメール招待はすべて送信しました。明日また送るか、リンクを共有してください。";
+"gruposInvitarCorreo.left" = "今日送れるメール招待は残り%d件です。リストから減らすか、リンクを共有してください。";
+"gruposInvitarCorreo.notAllowed" = "このグループには招待できません。管理者に頼んでください。";
+"gruposInvitarCorreo.failed" = "招待を送信できませんでした。少し待ってからもう一度試すか、リンクを共有してください。";
+"gruposInvitarCorreo.someFailed" = "次の宛先に送信できませんでした：%@。アドレスを確認するか、少し待ってからもう一度試してください。";
