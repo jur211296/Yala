@@ -37,6 +37,13 @@ export interface WebExpenseInput {
   participants: string[];
 }
 
+/**
+ * Un gasto con la parte exacta de cada miembro (YAL-597), espejo del `parts` de `addExpense` en el gateway. Va SIN
+ * `participants` a propósito: un gateway anterior a YAL-597 no conoce `parts` y, sin `participants`, lo rechaza sin
+ * escribir nada en vez de repartirlo a partes iguales (`gatewaySinRepartoExacto`).
+ */
+export type WebExactExpenseCall = Omit<WebExpenseInput, "participants"> & { parts: { member: string; amount: number }[] };
+
 export interface WebSettlementInput {
   groupId: string;
   id: string;
@@ -106,7 +113,7 @@ export interface WebMemberInput {
  * un doble de prueba anterior no las implementa, y la ruta responde «escritura apagada» si faltan.
  */
 export interface GroupsWriterBinding {
-  addExpense(token: string, input: WebExpenseInput): Promise<WebWriteResult>;
+  addExpense(token: string, input: WebExpenseInput | WebExactExpenseCall): Promise<WebWriteResult>;
   addSettlement(token: string, input: WebSettlementInput): Promise<WebWriteResult>;
   createInvite(token: string, groupId: string): Promise<WebInviteResult>;
   createGroup?(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult>;
@@ -525,8 +532,10 @@ export function recargo(lineas: readonly LineaDeBoleta[], porcentaje: number): n
  * `POST /api/grupos/gasto-exacto`: un gasto de grupo con lo que le toca a cada persona. Es el «Nuevo gasto» con cuotas
  * exactas de la app (`ReceiptSplitLogic.template`, `splitType: .exact`).
  *
- * La entrada `WebGroupsWriter` del gateway solo escribe el reparto igual (`addExpense`), y este encargo no toca el
- * gateway: el Worker lo escribe con ella, SIN perder un céntimo, en el menor número de gastos con reparto igual. Las
+ * Desde YAL-597 se escribe como en el iPhone: UN gasto con reparto exacto (`addExpense` con `parts`, `escribirGastoExacto`).
+ *
+ * El camino viejo queda de respaldo, para que el orden de despliegue no rompa nada: si el gateway todavía no conoce el
+ * reparto exacto, el Worker lo escribe con el reparto igual, SIN perder un céntimo, en el menor número de gastos. Las
  * personas con la misma cuota van juntas en un gasto si el reparto igual del gateway (`equalSplit`, el mismo de
  * `shared-core`) les da exactamente esa cuota; si no, cada una en el suyo. Con todas iguales, es UN gasto normal.
  * Cada gasto lleva un id derivado del de la página (`idDeParte`), así que un reenvío no duplica ninguno.
@@ -638,6 +647,50 @@ export async function gastosDeCuotas(
     });
   }
   return out;
+}
+
+/** Las cuotas como UN gasto con reparto exacto del gateway (YAL-597): mismo id y descripción, la parte de cada uno tal cual. */
+export function gastoExacto(input: WebExactExpenseInput): WebExactExpenseCall {
+  return {
+    groupId: input.groupId,
+    id: input.id,
+    description: input.description,
+    amount: input.totalCents / 100,
+    currency: input.currency,
+    paidBy: input.paidBy,
+    date: input.date,
+    parts: input.shares.map((x) => ({ member: x.member, amount: x.cents / 100 })),
+  };
+}
+
+/**
+ * ¿Es la respuesta de un gateway anterior a YAL-597? No conoce `parts` y, como el gasto exacto va sin `participants`,
+ * responde `invalid`/`participants` antes de escribir nada. Uno nuevo nunca da ese detalle con `parts` (el suyo es `parts`).
+ */
+export function gatewaySinRepartoExacto(r: WebWriteResult): boolean {
+  return !r.ok && r.error === "invalid" && r.detail === "participants";
+}
+
+/**
+ * Escribe las cuotas exactas: primero como UN gasto con reparto exacto; si el gateway todavía no lo acepta, como varios
+ * gastos de reparto igual (`gastosDeCuotas`), en orden, parando en el primero que falle. Un reenvío con el mismo id es
+ * «ya estaba» en los que entraron. `app.ts` pasa `equalSplit`.
+ */
+export async function escribirGastoExacto(
+  addExpense: GroupsWriterBinding["addExpense"],
+  token: string,
+  input: WebExactExpenseInput,
+  reparto: (total: number, participantes: readonly string[]) => { member: string; amount: number }[] | null,
+): Promise<WebWriteResult> {
+  const uno = await addExpense(token, gastoExacto(input));
+  if (!gatewaySinRepartoExacto(uno)) return uno;
+  let nuevo = false;
+  for (const g of await gastosDeCuotas(input, reparto)) {
+    const r = await addExpense(token, g);
+    if (!r.ok) return r;
+    if (r.status === "applied") nuevo = true;
+  }
+  return { ok: true, status: nuevo ? "applied" : "already" };
 }
 
 /** Una persona de la boleta. `clave`: la de miembro en un grupo; desde Personas, una propia de la hoja. */

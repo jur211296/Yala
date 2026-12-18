@@ -4,8 +4,9 @@
  * - El reparto (`repartoDeBoleta`, port de `ReceiptSplitLogic.shares`): en céntimos, sin perder ni inventar uno, con el
  *   céntimo que rota, la propina en proporción por el mayor resto, a partes iguales o solo para unas personas, descuentos,
  *   y nada que repartir o alguien en negativo.
- * - El gasto con cuotas exactas (`/api/grupos/gasto-exacto`): la suma tiene que cuadrar al céntimo, y se escribe con la
- *   entrada de reparto igual del gateway en los menos gastos posibles, sin que nadie pague un céntimo de más o de menos.
+ * - El gasto con cuotas exactas (`/api/grupos/gasto-exacto`): la suma tiene que cuadrar al céntimo, y se escribe como UN
+ *   gasto con reparto exacto, como en el iPhone (YAL-597). Con un gateway que aún no lo acepta, vuelve al camino viejo: la
+ *   entrada de reparto igual en los menos gastos posibles, sin que nadie pague un céntimo de más o de menos.
  * - Las rutas de IA (`/api/ia/boleta/foto|voz`) con el binding `GATEWAY_WEB_AI` falso: tarea, prompt, frase, divisa, la voz
  *   como `receipt.transcribe` → `receipt.voice` en ese orden, y la boleta normalizada. Cero llamadas a proveedores.
  * - Quién es quién en la página (`personasDeLinea`, `lineasDeBoleta`) y el aviso de total impreso (`sumaLeida`).
@@ -27,6 +28,7 @@ import {
   type GroupsWriterBinding,
   type LineaDeBoleta,
   type LineaLeida as LineaLeidaW,
+  type WebExactExpenseCall,
   type WebExpenseInput,
   type WebInviteResult,
   type WebSettlementInput,
@@ -195,7 +197,7 @@ describe("cuotas exactas con la entrada de reparto igual", () => {
     // Lo que hará el gateway con cada uno: la suma por persona es la cuota exacta.
     const porPersona: Record<string, number> = {};
     for (const g of gastos)
-      for (const x of equalSplit(g.amount, g.participants)!) porPersona[x.member] = Math.round((porPersona[x.member] ?? 0) * 100 + x.amount * 100) / 100;
+      for (const x of equalSplit(g.amount, g.participants ?? [])!) porPersona[x.member] = Math.round((porPersona[x.member] ?? 0) * 100 + x.amount * 100) / 100;
     expect(porPersona).toEqual({ "m-ana": 44, "m-beto": 38.5, "m-carla": 17.6 });
     // Los ids derivados son estables: reenviar no duplica.
     expect((await gastosDeCuotas(p.value, equalSplit)).map((g) => g.id)).toEqual(gastos.map((g) => g.id));
@@ -246,12 +248,21 @@ describe("cuotas exactas con la entrada de reparto igual", () => {
       return { ok: true, groups: [grupo()], truncated: false };
     }
   }
+  /**
+   * El gateway falso. `conoceExacto: false` hace de uno anterior a YAL-597: no conoce `parts` y, sin `participants`,
+   * responde `invalid`/`participants` sin escribir nada, como el `addWebExpense` de entonces.
+   */
   class Escritor implements GroupsWriterBinding {
-    readonly gastos: WebExpenseInput[] = [];
+    readonly gastos: (WebExpenseInput | WebExactExpenseCall)[] = [];
+    readonly llamadas: (WebExpenseInput | WebExactExpenseCall)[] = [];
     vistos = new Set<string>();
     fallaEn = -1;
-    async addExpense(_t: string, input: WebExpenseInput): Promise<WebWriteResult> {
+    constructor(readonly conoceExacto = true) {}
+    async addExpense(_t: string, input: WebExpenseInput | WebExactExpenseCall): Promise<WebWriteResult> {
+      this.llamadas.push(input);
       if (this.gastos.length === this.fallaEn) return { ok: false, error: "rate" };
+      if (!this.conoceExacto && !("participants" in input && Array.isArray(input.participants)))
+        return { ok: false, error: "invalid", detail: "participants" };
       if (this.vistos.has(input.id)) return { ok: true, status: "already" };
       this.vistos.add(input.id);
       this.gastos.push(input);
@@ -273,8 +284,61 @@ describe("cuotas exactas con la entrada de reparto igual", () => {
     });
   }
 
-  it("POST /api/grupos/gasto-exacto: escribe los gastos en orden, un reenvío es «ya estaba» y un fallo a medias se retoma", async () => {
+  it("POST /api/grupos/gasto-exacto: UN gasto con la parte exacta de cada miembro, como en el iPhone; un reenvío es «ya estaba»", async () => {
     const escritor = new Escritor();
+    const w = await world({ GATEWAY_GROUPS: new Lector(), GATEWAY_GROUPS_WRITER: escritor });
+    await w.socialLogin(w.supabase.addUser({ email: "ana@yala.test" }));
+
+    let res = await post(w.browser, "/api/grupos/gasto-exacto", CUERPO);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ estado: "hecho" });
+    expect(escritor.gastos).toEqual([
+      {
+        groupId: "g-viaje",
+        id: CUERPO.id,
+        description: "La Lucha",
+        amount: 100.1,
+        currency: "PEN",
+        paidBy: "m-ana",
+        date: CUERPO.fecha,
+        parts: [
+          { member: "m-ana", amount: 44 },
+          { member: "m-beto", amount: 38.5 },
+          { member: "m-carla", amount: 17.6 },
+        ],
+      },
+    ]);
+    // Sin `participants`: si un gateway viejo lo recibiera, lo rechazaría en vez de repartirlo a partes iguales.
+    expect("participants" in escritor.gastos[0]!).toBe(false);
+
+    res = await post(w.browser, "/api/grupos/gasto-exacto", CUERPO);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ estado: "ya_estaba" });
+    expect(escritor.gastos).toHaveLength(1);
+  });
+
+  it("con un gasto exacto que el gateway rechaza por otra cosa, la web no cae al camino viejo", async () => {
+    for (const r of [
+      { ok: false, error: "invalid", detail: "parts" },
+      { ok: false, error: "rate" },
+      { ok: false, error: "not_allowed", detail: "archived" },
+    ] as const) {
+      const llamadas: unknown[] = [];
+      const escritor: GroupsWriterBinding = {
+        addExpense: async (_t, i) => (llamadas.push(i), r),
+        addSettlement: async () => ({ ok: true, status: "applied" }),
+        createInvite: async () => ({ ok: false, error: "not_allowed" }),
+      };
+      const w = await world({ GATEWAY_GROUPS: new Lector(), GATEWAY_GROUPS_WRITER: escritor });
+      await w.socialLogin(w.supabase.addUser({ email: "ana@yala.test" }));
+      const res = await post(w.browser, "/api/grupos/gasto-exacto", CUERPO);
+      expect(res.status, r.error).toBeGreaterThanOrEqual(400);
+      expect(llamadas, r.error).toHaveLength(1);
+    }
+  });
+
+  it("POST /api/grupos/gasto-exacto con un gateway anterior al reparto exacto: escribe los gastos en orden, un reenvío es «ya estaba» y un fallo a medias se retoma", async () => {
+    const escritor = new Escritor(false);
     const w = await world({ GATEWAY_GROUPS: new Lector(), GATEWAY_GROUPS_WRITER: escritor });
     await w.socialLogin(w.supabase.addUser({ email: "ana@yala.test" }));
 
@@ -289,7 +353,9 @@ describe("cuotas exactas con la entrada de reparto igual", () => {
     expect(await res.json()).toEqual({ estado: "hecho" });
     expect(escritor.gastos).toHaveLength(3);
     expect(escritor.gastos.reduce((s, g) => s + Math.round(g.amount * 100), 0)).toBe(10010);
-    expect(escritor.gastos.every((g) => g.paidBy === "m-ana" && g.currency === "PEN" && g.participants.length === 1)).toBe(true);
+    expect(escritor.gastos.every((g) => g.paidBy === "m-ana" && g.currency === "PEN" && "participants" in g && g.participants.length === 1)).toBe(true);
+    // Cada envío prueba primero el gasto exacto (que el gateway viejo rechaza sin escribir) y luego los de reparto igual.
+    expect(escritor.llamadas.filter((g) => "parts" in g)).toHaveLength(2);
 
     res = await post(w.browser, "/api/grupos/gasto-exacto", CUERPO);
     expect(res.status).toBe(200);

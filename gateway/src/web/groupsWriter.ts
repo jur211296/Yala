@@ -8,8 +8,8 @@
  *   `web_add_group_expense`, `web_add_group_settlement` (AÑADIR un gasto con sus cuotas o un pago, nuevos, en un grupo
  *   donde es miembro activo; las comprobaciones viven también en la base) y `create_group_invite`; nada de editar ni
  *   borrar. El de la app (`authenticated`) no entra por aquí: se saltaría App Attest.
- * - Una lista CERRADA de tres operaciones, que arma el gateway, no el cliente: añadir un gasto con reparto igual,
- *   apuntar un pago y crear un enlace de invitación. La web nunca manda un delta.
+ * - Una lista CERRADA de tres operaciones, que arma el gateway, no el cliente: añadir un gasto (reparto igual o, desde
+ *   YAL-597, partes exactas por miembro), apuntar un pago y crear un enlace de invitación. La web nunca manda un delta.
  * - Un límite por cuenta (`web_groups_write`, cubo `webw:<sub>`), que se aplica también en `observe`.
  *
  * Invariantes, espejo de `/groups/push`: el JWT se reenvía TAL CUAL a PostgREST (la RLS decide; JAMÁS service_role) y la
@@ -77,8 +77,16 @@ export interface WebExpenseInput {
   paidBy: string;
   /** Instante ISO del gasto. */
   date: string;
-  /** Claves de miembro, en el orden en que se reparten los céntimos que sobran. */
-  participants: string[];
+  /** Reparto igual entre estas claves, en el orden en que se reparten los céntimos que sobran… */
+  participants?: string[];
+  /**
+   * …o la parte exacta de cada miembro, que suma el importe al céntimo (YAL-597: dividir una boleta en la web, como el
+   * «Desde un recibo» del iPhone, `splitType: .exact`). Con `parts`, `participants` no se mira.
+   *
+   * Compatibilidad: un gateway anterior a YAL-597 no conoce `parts` y, sin `participants`, responde `invalid` con detalle
+   * `participants` sin escribir nada. La web lee eso como «este gateway aún no reparte exacto» y vuelve a su camino viejo.
+   */
+  parts?: { member: string; amount: number }[];
 }
 
 export interface WebSettlementInput {
@@ -263,7 +271,24 @@ function notify(env: Env, ctx: Ctx, deltas: GroupSyncDelta[], results: SyncDelta
   defer(fanOutGroupPush(env, { userJWT: ctx.token, sub: ctx.sub }, [gid], null, { kind: "coMembers" }, undefined, alerts));
 }
 
-/** Añadir un gasto con reparto igual entre `participants`, pagado por `paidBy`. */
+/**
+ * Las partes exactas de un gasto nuevo, validadas al céntimo: cada una de un miembro activo distinto, con importe en
+ * céntimos y sin negativos, y la suma igual al total (la base lo vuelve a comprobar, `web_add_group_expense`). `null` si
+ * algo no cuadra. Las mismas reglas que las cuotas exactas de editar un gasto.
+ */
+function exactParts(raw: unknown[], amount: number, active: Set<string>): { member: string; amount: number }[] | null {
+  const ps = raw.map((p) => {
+    const o = (p ?? {}) as { member?: unknown; amount?: unknown };
+    return { member: str(o.member), amount: typeof o.amount === "number" ? o.amount : NaN };
+  });
+  if (ps.length === 0 || ps.length > MAX_PARTICIPANTS || new Set(ps.map((p) => p.member)).size !== ps.length) return null;
+  if (ps.some((p) => !active.has(p.member) || !Number.isFinite(p.amount) || p.amount < 0 || Math.abs(Math.round(p.amount * 100) - p.amount * 100) > 1e-6)) return null;
+  const cents = ps.reduce((a, p) => a + Math.round(p.amount * 100), 0);
+  if (cents !== Math.round(amount * 100)) return null;
+  return ps.map((p) => ({ member: p.member, amount: Math.round(p.amount * 100) / 100 }));
+}
+
+/** Añadir un gasto pagado por `paidBy`: con reparto igual entre `participants` o con la parte exacta de cada uno (`parts`). */
 export async function addWebExpense(env: Env, token: string, input: WebExpenseInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
   const ctx = await open(env, token, input?.groupId);
   if (!("group" in ctx)) return ctx;
@@ -279,13 +304,21 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
   if (!date) return { ok: false, error: "invalid", detail: "date" };
   const active = new Set(activeMembers(g).map((m) => str(m.member_key)));
   if (!active.has(str(input.paidBy))) return { ok: false, error: "invalid", detail: "paidBy" };
-  const participants = Array.isArray(input.participants) ? input.participants.map(str) : [];
-  if (participants.length === 0 || participants.length > MAX_PARTICIPANTS || new Set(participants).size !== participants.length
-    || participants.some((p) => !active.has(p))) {
-    return { ok: false, error: "invalid", detail: "participants" };
+  let parts: { member: string; amount: number }[] | null;
+  let splitType: "equal" | "exact" = "equal";
+  if (Array.isArray(input.parts)) {
+    splitType = "exact";
+    parts = exactParts(input.parts, input.amount, active);
+    if (!parts) return { ok: false, error: "invalid", detail: "parts" };
+  } else {
+    const participants = Array.isArray(input.participants) ? input.participants.map(str) : [];
+    if (participants.length === 0 || participants.length > MAX_PARTICIPANTS || new Set(participants).size !== participants.length
+      || participants.some((p) => !active.has(p))) {
+      return { ok: false, error: "invalid", detail: "participants" };
+    }
+    parts = equalSplit(input.amount, participants);
+    if (!parts) return { ok: false, error: "invalid", detail: "amount" };
   }
-  const parts = equalSplit(input.amount, participants);
-  if (!parts) return { ok: false, error: "invalid", detail: "amount" };
 
   // Si el gasto ya está, es un reenvío: no se toca nada (tampoco cuotas: un gasto solo nace con las suyas).
   if (g.expenses.some((e) => str(e.sync_id) === id)) return { ok: true, status: "already" };
@@ -299,7 +332,7 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
     date,
     created_at: new Date(nowMs).toISOString(),
     paid_by_member_key: await ref(str(input.paidBy)),
-    split_type: "equal",
+    split_type: splitType,
     is_settled: false,
     is_opening_balance: false,
     last_edited_by_member_key: await ref(str(ctx.me.member_key)),
@@ -327,7 +360,7 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
   for (const s of shares) rows[String(s.sync_id)] = { parent: id };
   const all = [expense, ...shares];
   notify(env, ctx, all, all.map((d) => ({ sync_id: String(d.sync_id), status: "applied" as const, outcome: { inserted: true } })), rows, defer);
-  serverCanary(env, "webGroupsWritten", "expense");
+  serverCanary(env, "webGroupsWritten", splitType === "exact" ? "expense:exact" : "expense");
   return { ok: true, status: "applied" };
 }
 

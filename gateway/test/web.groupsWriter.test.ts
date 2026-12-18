@@ -297,6 +297,93 @@ describe("WebGroupsWriter · añadir un gasto", () => {
   });
 });
 
+describe("WebGroupsWriter · añadir un gasto con partes exactas (YAL-597)", () => {
+  const exacto = (parts: unknown, over: Record<string, unknown> = {}) => expense({ participants: undefined, amount: 100.1, parts, ...over });
+  const BOLETA = [
+    { member: "m-ana", amount: 44 },
+    { member: "m-beto", amount: 38.5 },
+    { member: "m-caro", amount: 17.6 },
+  ];
+
+  it("UN gasto con `split_type exact` y la parte de cada miembro tal cual, en una llamada, como el «Desde un recibo» del iPhone", async () => {
+    const calls = stub(world());
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA), defer, NOW)).toEqual({ ok: true, status: "applied" });
+    const a = applies(calls);
+    expect(a).toHaveLength(1);
+    const e = a[0]!.body!;
+    expect(e.p_expense_id).toBe(EXP);
+    expect((e.p_fields as Record<string, unknown>).split_type).toEqual({ split_type: "exact" });
+    expect((e.p_fields as Record<string, unknown>).gmoney).toEqual({ amount: 100.1, currency_code: "PEN" });
+    const shares = e.p_shares as { sync_id: string; fields: Record<string, Record<string, unknown>> }[];
+    expect(shares.map((s) => s.fields.gshare)).toEqual([
+      { expense_id: EXP, member_key: await ref("m-ana"), amount: 44 },
+      { expense_id: EXP, member_key: await ref("m-beto"), amount: 38.5 },
+      { expense_id: EXP, member_key: await ref("m-caro"), amount: 17.6 },
+    ]);
+    // Los ids de las cuotas salen del gasto, igual que en el reparto igual: un reenvío no duplica.
+    expect(shares.map((s) => s.sync_id)).toEqual(await Promise.all(["m-ana", "m-beto", "m-caro"].map((m) => shareId(EXP, m))));
+    expect(defer).toHaveBeenCalledTimes(1);
+  });
+
+  it("con `parts`, `participants` no cuenta: no se reparte a partes iguales por la puerta de atrás", async () => {
+    const calls = stub(world());
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA, { participants: ["m-ana", "m-beto", "m-caro"] }), defer, NOW)).toEqual({ ok: true, status: "applied" });
+    const shares = applies(calls)[0]!.body!.p_shares as { fields: Record<string, Record<string, unknown>> }[];
+    expect(shares.map((s) => s.fields.gshare!.amount)).toEqual([44, 38.5, 17.6]);
+  });
+
+  it("rechaza partes que no cuadran al céntimo, negativas, repetidas o de quien no es miembro activo, sin llamar a la base", async () => {
+    const cases: unknown[] = [
+      [{ member: "m-ana", amount: 44 }, { member: "m-beto", amount: 38.5 }, { member: "m-caro", amount: 17.59 }],
+      [{ member: "m-ana", amount: 44 }, { member: "m-beto", amount: 38.5 }, { member: "m-caro", amount: 17.61 }],
+      [{ member: "m-ana", amount: 120.1 }, { member: "m-beto", amount: -20 }],
+      [{ member: "m-ana", amount: 50.05 }, { member: "m-ana", amount: 50.05 }],
+      [{ member: "m-ana", amount: 50.1 }, { member: "m-dani", amount: 50 }],
+      [{ member: "m-ana", amount: 50.105 }, { member: "m-beto", amount: 49.995 }],
+      [{ member: "m-ana", amount: "100.1" }],
+      [{ member: "m-ana", amount: Number.NaN }],
+      [],
+      Array.from({ length: 51 }, (_, i) => ({ member: `m-${i}`, amount: 0 })),
+    ];
+    for (const parts of cases) {
+      const calls = stub(world());
+      expect(await addWebExpense(baseEnv(), WEB, exacto(parts), defer, NOW), JSON.stringify(parts).slice(0, 80)).toEqual({ ok: false, error: "invalid", detail: "parts" });
+      expect(applies(calls)).toHaveLength(0);
+    }
+    expect(defer).not.toHaveBeenCalled();
+  });
+
+  it("las mismas puertas que el reparto igual: rol, límite, grupo archivado, divisa e importe", async () => {
+    let calls = stub(world());
+    expect(await addWebExpense(baseEnv(), PHONE, exacto(BOLETA), defer, NOW)).toEqual({ ok: false, error: "role" });
+    expect(calls).toHaveLength(0);
+    const env = baseEnv({ RATE_LIMITER: { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ allowed: false, reason: "burst" }) }) } });
+    calls = stub(world());
+    expect(await addWebExpense(env, WEB, exacto(BOLETA), defer, NOW)).toEqual({ ok: false, error: "rate" });
+    expect(calls).toHaveLength(0);
+    const w = world();
+    w.group.is_archived = true;
+    calls = stub(w);
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA), defer, NOW)).toEqual({ ok: false, error: "not_allowed", detail: "archived" });
+    expect(applies(calls)).toHaveLength(0);
+    calls = stub(world());
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA, { currency: "EUR" }), defer, NOW)).toEqual({ ok: false, error: "invalid", detail: "currency" });
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA, { amount: 0 }), defer, NOW)).toEqual({ ok: false, error: "invalid", detail: "amount" });
+    expect(applies(calls)).toHaveLength(0);
+  });
+
+  it("un reenvío es «ya estaba»; y sin `parts` ni `participants` responde `participants`, la señal que lee una web que no sabe qué gateway tiene", async () => {
+    const w = world();
+    w.expenses.push({ sync_id: EXP, currency_code: "PEN" });
+    let calls = stub(w);
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA), defer, NOW)).toEqual({ ok: true, status: "already" });
+    expect(applies(calls)).toHaveLength(0);
+    calls = stub(world());
+    expect(await addWebExpense(baseEnv(), WEB, expense({ participants: undefined }), defer, NOW)).toEqual({ ok: false, error: "invalid", detail: "participants" });
+    expect(applies(calls)).toHaveLength(0);
+  });
+});
+
 describe("WebGroupsWriter · apuntar un pago", () => {
   const pay = (over: Record<string, unknown> = {}) => ({ groupId: GID, id: PAY, from: "m-ana", to: "m-beto", amount: 25.5, currency: "PEN", date: "2026-11-14T15:00:00Z", ...over });
 
