@@ -1,0 +1,178 @@
+/* La hoja de Importar (paridad web 1/9): la base es la de Exportar (`.exp-sheet`, en calendario.css). */
+.imp-sheet {
+  max-height: min(92vh, 760px);
+  overflow-y: auto;
+}
+.imp-sheet h2:focus {
+  outline: none;
+}
+.imp-zona {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  border-radius: 16px;
+  border: 1.5px dashed color-mix(in srgb, var(--ink2) 35%, transparent);
+  background: color-mix(in srgb, var(--ink2) 6%, transparent);
+  text-align: center;
+  cursor: pointer;
+}
+.imp-zona:hover,
+.imp-zona:focus-within {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 8%, transparent);
+}
+.imp-zona.ocupada {
+  cursor: progress;
+  opacity: 0.7;
+}
+.imp-zona svg {
+  width: 28px;
+  height: 28px;
+  color: var(--acc);
+}
+.imp-zona-t {
+  font-size: 15px;
+  font-weight: 650;
+}
+.imp-zona small {
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+/* El campo de archivo cubre la zona entera: clic, arrastrar y soltar, y el foco del teclado van a él. */
+.imp-zona input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.imp-pie {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.imp-pie .btn-s {
+  padding: 12px 16px;
+  font-size: 15px;
+}
+.imp-pie .btn-p {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.imp-pie .btn-p svg {
+  width: 17px;
+  height: 17px;
+}
+.imp-aviso {
+  color: var(--ink);
+  font-weight: 600;
+}
+.imp-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 7%, transparent);
+  font-size: 14px;
+}
+.imp-bloque h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.imp-bloque p {
+  margin: 0;
+  color: var(--ink2);
+}
+.imp-bloque ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink2);
+}
+.imp-mal h3 {
+  color: var(--bad);
+}
+.imp-bloque .exp-op {
+  background: var(--card, transparent);
+}
+.imp-filas {
+  list-style: none;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+.imp-filas li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.imp-filas li:first-child {
+  border-top: 0;
+}
+.imp-f-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.imp-f-t > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.imp-f-t small {
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.imp-f-m {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.imp-f-m.ing {
+  color: var(--in);
+}
+.imp-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+.imp-avance progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--acc);
+}
+.imp-avance p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.imp-hecho {
+  color: var(--ink) !important;
+  font-weight: 650;
+  font-size: 15px;
+}
+/* «Importar» va junto a «Exportar», en la línea del período (`registros-filtros.css` le deja 220 px a uno solo). */
+@media (min-width: 640px) {
+  .filtros:has(.imp) .per {
+    flex-basis: calc(100% - 340px);
+  }
+  .filtros .imp {
+    order: -1;
+    margin-left: auto;
+  }
+  .filtros .imp + .exp {
+    margin-left: 0;
+  }
+}
