@@ -287,8 +287,9 @@ struct FilterService {
         if !criteria.accountFilter.matches(transaction.account?.persistentModelID) { return false }
         if !criteria.categoryFilter.matches(transaction.category?.persistentModelID) { return false }
         if !criteria.subcategoryFilter.matches(transaction.subcategory?.persistentModelID) { return false }
-        // Transactions without subcategory are treated as .unclassified (consistent with PanelVM behavior)
-        if !criteria.needFilter.matches(transaction.subcategory?.need ?? .unclassified) { return false }
+        // La puesta a mano manda; sin ella, la de la subcategoría, y sin subcategoría `.unclassified` (YAL-567, como
+        // el Panel). Lo espeja el filtro de Registros de la web (`webapp/src/worker/lecturas/registros.ts`).
+        if !criteria.needFilter.matches(transaction.effectiveNeed) { return false }
 
         // Tags filter (ANY match semantics). CSV-mirror SSOT vía `selectedTagUUIDs` / `excludedTagUUIDs`
         // (poblados por `FilterCriteria.populateTagUUIDs(fromCatalog:)` en cada builder).

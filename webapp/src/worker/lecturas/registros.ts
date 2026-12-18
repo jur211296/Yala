@@ -202,13 +202,19 @@ function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz
   if (etiqueta.si.length > 0) out.push(`tag_refs.ov.{${etiqueta.si.join(",")}}`);
   if (etiqueta.no.length > 0) out.push(`or(tag_refs.is.null,tag_refs.not.ov.{${etiqueta.no.join(",")}})`);
 
-  // La necesidad es la de la subcategoría, como en el filtro de la app (`FilterService`): sin ella, «sin clasificación».
+  // La necesidad es la del filtro de la app (`FilterService`, `effectiveNeed`): la puesta a mano manda (YAL-567); sin
+  // ella, la de la subcategoría, y sin subcategoría, «sin clasificación».
   const necesidad = lados(q, "necesidad", (v) => NECESIDADES.includes(v));
   const deNecesidad = (elegidas: string[]) => {
     const clase = (n: string | null) => (n && NECESIDADES.includes(n) ? n : "sin_clasificacion");
     const ids = subcategorias.filter((s) => elegidas.includes(clase(s.nature_raw_value))).map((s) => s.sync_id);
     const sinSub = elegidas.includes("sin_clasificacion") ? oDe(["subcategory_ref.is.null", siHay(subcategorias.map((s) => s.sync_id), (x) => `subcategory_ref.not.in.(${x.join(",")})`)]) : null;
-    return oDe([siHay(ids, (x) => dentro("subcategory_ref", x)), sinSub]);
+    const porSubcategoria = ids.length > 0 || sinSub !== null ? `and(need_override.is.null,${oDe([siHay(ids, (x) => dentro("subcategory_ref", x)), sinSub])})` : null;
+    // Una puesta a mano que no es ninguna de las tres cuenta como «sin clasificación», como en la app.
+    const conocidas = NECESIDADES.filter((n) => n !== "sin_clasificacion");
+    const aMano = siHay(elegidas.filter((n) => conocidas.includes(n)), (x) => dentro("need_override", x));
+    const aManoSin = elegidas.includes("sin_clasificacion") ? `need_override.not.in.(${conocidas.join(",")})` : null;
+    return oDe([aMano, aManoSin, porSubcategoria]);
   };
   if (necesidad.si.length > 0) out.push(deNecesidad(necesidad.si));
   if (necesidad.no.length > 0) out.push(deNecesidad(NECESIDADES.filter((n) => !necesidad.no.includes(n))));
