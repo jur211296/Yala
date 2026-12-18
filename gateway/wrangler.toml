@@ -70,6 +70,10 @@ WEB_GROUPS_WRITER = "on"
 # Yala web IA (parte 6, YAL-578): la entrada interna `WebAIGateway` (src/web/aiGateway.ts) que corre las tareas de IA de
 # la web con el rol `yala_web`, el plan de la CUENTA y su cuota (`sub:<id>`, aplicada también en "observe").
 WEB_AI_GATEWAY = "on"
+# Yala web paridad 8/9 (YAL-589): la entrada interna `WebMailSettings` (src/web/mailSettings.ts) que enseña y activa la
+# dirección del correo del banco (`auto+<code>@yalainbox.com`) y la confirmación de Gmail con el rol `yala_web`. No gasta:
+# crear la dirección es una fila en D1. Apagada, responde «disabled» y la web dice que no está disponible.
+WEB_MAIL_SETTINGS = "on"
 # Live Activity de Apple Pay por push (2.4, pieza 2b, src/mail/liveactivity.ts): con "on", la tarjeta pasa a «el banco lo
 # confirmó» cuando llega el correo del mismo pago y el cron de abajo la cierra a los 5 min. Se enciende JUNTO con el cron
 # (los dos van en el mismo deploy): con "off" la app retira la tarjeta sola y el cron no toca D1.
@@ -244,6 +248,9 @@ WEB_GROUPS_WRITER = "on"
 # Yala web IA (parte 6, YAL-578; ver la nota de staging): apagada en producción. Encenderla gasta en proveedores de IA y
 # es decisión de Jürgen: "on" + `npm run deploy:production`. Apagada, la entrada responde «disabled» y la web, 503.
 WEB_AI_GATEWAY = "off"
+# Correo del banco en Yala web (paridad 8/9; ver la nota de staging). Encendida: es lo mismo que la app ya hace por
+# `/mail/address`. Apagarla: "off" + `npm run deploy:production`; la hoja de la web dice «no disponible».
+WEB_MAIL_SETTINGS = "on"
 # Live Activity de Apple Pay por push (2.4, pieza 2b; ver la nota de staging). Se enciende junto con el cron de abajo.
 LIVEACTIVITY_PUSH = "off"
 # Live Activity de un gasto del correo del banco (2.4, YAL-560; ver la nota de staging).

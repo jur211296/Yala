@@ -111,6 +111,14 @@ binding = "GATEWAY_WEB_AI"
 service = "yala-gateway-staging"
 entrypoint = "WebAIGateway"
 
+# Correo del banco (paridad 8/9, YAL-589): la entrada interna del gateway que enseña y activa la dirección
+# `auto+<code>@yalainbox.com` y la confirmación de Gmail con el rol `yala_web`. Desplegar ANTES el gateway con
+# `WebMailSettings`: sin esa clase, este binding no resuelve.
+[[services]]
+binding = "GATEWAY_WEB_MAIL"
+service = "yala-gateway-staging"
+entrypoint = "WebMailSettings"
+
 # ---------- PRODUCCIÓN — escrito el 2026-11-15, desplegado el 2026-11-16 (app.yala-app.pe). Cómo: docs/web-app/produccion/ ----------
 # En wrangler, `vars`, `kv_namespaces`, `d1_databases`, `durable_objects`, `services` y `ratelimits` NO se heredan del
 # nivel de arriba: se repiten aquí enteros. Lo que dice PENDIENTE hace que `config.ts` responda 503 a todo (falla
@@ -212,3 +220,10 @@ entrypoint = "WebGroupsWriter"
 binding = "GATEWAY_WEB_AI"
 service = "yala-gateway-production"
 entrypoint = "WebAIGateway"
+
+# Correo del banco (paridad 8/9): la entrada `WebMailSettings` del gateway de PRODUCCIÓN. La abre `WEB_MAIL_SETTINGS` del
+# gateway, en "on"; con "off" responde «disabled» y la hoja del correo dice «no disponible».
+[[env.production.services]]
+binding = "GATEWAY_WEB_MAIL"
+service = "yala-gateway-production"
+entrypoint = "WebMailSettings"

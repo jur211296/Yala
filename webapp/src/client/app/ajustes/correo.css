@@ -1,0 +1,140 @@
+/* Paridad 8/9: las hojas «Correo del banco» y «Notificaciones» (`CorreoYAlertas.tsx`). Lo demás es de Ajustes y del formulario. */
+
+.co-sheet {
+  gap: 12px;
+}
+.co-bloque {
+  display: flex;
+  flex-direction: column;
+}
+.co-bloque .aj-h {
+  margin: 4px 16px 6px;
+}
+.co-nota {
+  color: var(--ink2);
+  font-size: 15px;
+  white-space: normal;
+}
+.co-fila-dir {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.co-dir {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.co-col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.co-pre {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 15px;
+}
+.co-guia {
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.co-guia p {
+  margin: 0;
+}
+.co-guia ol {
+  margin: 10px 0;
+  padding-left: 22px;
+}
+.co-guia li + li {
+  margin-top: 4px;
+}
+.co-arch {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+/* Notificaciones: el interruptor a la derecha de cada fila y el ícono de un recordatorio propio. */
+.al-par .co-btn:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.al-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: #fff;
+}
+.al-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.al-sw {
+  margin-right: 12px;
+}
+.al-dias {
+  flex-wrap: wrap;
+}
+
+/* Los botones con ícono de la hoja (copiar, confirmar en Google), como los de la barra de Ajustes. */
+.co-bloque .btn-s,
+.co-bloque .btn-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.co-bloque .btn-s svg,
+.co-bloque .btn-p svg,
+.co-bloque .ib svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Las filas que son botón (una regla, una notificación): ocupan la fila, sin el aspecto de botón del navegador. */
+.co-btn {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.co-btn:disabled {
+  cursor: default;
+}
+.co-n {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.co-l {
+  color: var(--ink2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El mensaje de un recordatorio: el único campo de varias líneas del editor. */
+.al-texto {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+.al-texto:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}

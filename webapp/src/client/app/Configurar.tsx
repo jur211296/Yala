@@ -15,7 +15,7 @@
  * borrarlos o registrar uno en un toque, como Ajustes → Favoritos en la app. Es una capa (`favoritos`): Atrás la cierra.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, EyeOff, Globe, Hash, Languages, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, X } from "lucide-react";
+import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, EyeOff, Globe, Hash, Languages, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
@@ -51,6 +51,8 @@ import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { tFavoritos } from "../i18n/areas/apuntar";
 import { HojaFavoritos } from "./Favoritos";
+import { HojaAlertas, HojaCorreo } from "./ajustes/CorreoYAlertas";
+import { tCorreo } from "../i18n/areas/correoAlertas";
 import { useCategorias } from "./categorias";
 import { capaDe, nav, usePaso } from "./navegacion";
 import type { TipoPeriodo } from "../../worker/lecturas/periodos";
@@ -132,6 +134,8 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const paso = usePaso();
   const hojaFavoritos = capaDe(paso, "favoritos");
   const hojaPerfil = capaDe(paso, "editar-perfil");
+  const hojaCorreo = capaDe(paso, "correo-banco");
+  const hojaAlertas = capaDe(paso, "alertas");
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
   const categorias = useCategorias();
@@ -232,6 +236,27 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
         </div>
       )}
       {hojaFavoritos && !me.soloGrupos ? <HojaFavoritos desde="ajustes" categorias={categorias} onClose={() => nav().cerrar()} /> : null}
+      {/* Paridad 8/9: el correo del banco (con las reglas de captura de cada cuenta) y las notificaciones, como en Ajustes de la app. */}
+      {me.soloGrupos ? null : (
+        <div className="aj-grupo">
+          <button className="aj-fila aj-ir" type="button" onClick={() => nav().abrir({ tipo: "correo-banco" })}>
+            <Cuadro color="#0A84FF">
+              <Mail {...I} />
+            </Cuadro>
+            <span className="aj-t">{tCorreo.correo.titulo}</span>
+            <ChevronRight className="aj-chev" {...I} />
+          </button>
+          <button className="aj-fila aj-ir" type="button" onClick={() => nav().abrir({ tipo: "alertas" })}>
+            <Cuadro color="#FF3B30">
+              <Bell {...I} />
+            </Cuadro>
+            <span className="aj-t">{tCorreo.alertas.titulo}</span>
+            <ChevronRight className="aj-chev" {...I} />
+          </button>
+        </div>
+      )}
+      {hojaCorreo && !me.soloGrupos ? <HojaCorreo onClose={() => nav().cerrar()} /> : null}
+      {hojaAlertas && !me.soloGrupos ? <HojaAlertas onClose={() => nav().cerrar()} /> : null}
 
       <section aria-labelledby="aj-cuenta">
         <h2 className="aj-h" id="aj-cuenta">

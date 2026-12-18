@@ -78,6 +78,7 @@ import { InvalidInputError, toolContext } from "./data";
 import { rutaDeLectura } from "./rutas";
 import { rutaDeEscritura, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
 import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
+import { clienteCorreo } from "./correoBanco";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
@@ -748,7 +749,9 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
     conRenovacion(live.session.access, (token) => llamarRpc(ctx.env, ctx.fetcher, token, fn, args), renovar);
   let r;
   try {
-    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live) });
+    // El correo del banco (paridad 8/9) va por la entrada `WebMailSettings` del gateway, con el mismo token y su renovación.
+    const correo = ctx.env.GATEWAY_WEB_MAIL ? clienteCorreo(ctx.env.GATEWAY_WEB_MAIL, () => live.session.access, renovar) : undefined;
+    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo });
   } catch (err) {
     // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
     if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);

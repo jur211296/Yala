@@ -86,6 +86,9 @@ const SAME_AS_SPANISH = new Set([
   "app.temaLiquid",
   // «Editar perfil» es igual en portugués (`profile.edit` de la app en pt-BR y pt-PT).
   "editarPerfil",
+  // Iguales en portugués en la app (`bankEmail.copyCode` y `notifications.lunchTime.name` de pt-BR y pt-PT; paridad 8/9).
+  "correo.copiarCodigo",
+  "alertas.tipo.lunchTime",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

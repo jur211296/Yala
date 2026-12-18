@@ -53,8 +53,11 @@ export const WEB_RPCS_FAVORITOS = ["web_list_favorite_payments", "web_upsert_fav
 /** La de web7_03 (preferencias sincronizadas, paridad 7/9): una clave de su lista blanca por `apply_pref`. */
 export const WEB_RPCS_PREFERENCIAS = ["web_apply_pref"] as const;
 
+/** Las tres de web7_04 (alertas y recordatorios, paridad 8/9): listar, crear o editar, y borrar los propios. */
+export const WEB_RPCS_ALERTAS = ["web_list_notification_items", "web_upsert_notification_item", "web_delete_notification_item"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */
@@ -71,7 +74,9 @@ export const ENTIDADES_ESCRIBIBLES = [
 ] as const;
 /** Las de `web_personal_entities()` con web7_01 aplicada: las de web6_01 y los favoritos. */
 export const ENTIDADES_CON_FAVORITOS = [...ENTIDADES_ESCRIBIBLES, "favorite_payments"] as const;
-export type EntidadEscribible = (typeof ENTIDADES_CON_FAVORITOS)[number];
+/** Con web7_04 aplicada: además, las alertas y recordatorios. */
+export const ENTIDADES_CON_ALERTAS = [...ENTIDADES_CON_FAVORITOS, "notification_items"] as const;
+export type EntidadEscribible = (typeof ENTIDADES_CON_ALERTAS)[number];
 
 // ─── El reloj ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -168,7 +173,7 @@ const DECIMAL = /^-?\d{1,13}(\.\d{1,8})?$/;
  * (`0.1 + 0.2` llegaría como `0.30000000000000004`, que la columna no guarda).
  */
 export function empaquetar(entidad: string, plano: Record<string, unknown>): Empaquetado {
-  if (!(ENTIDADES_CON_FAVORITOS as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
+  if (!(ENTIDADES_CON_ALERTAS as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
   const columnas = manifest.entities[entidad]?.columns ?? {};
   const prohibidas = new Set([...manifest.server_only_columns, ...manifest.identity_columns]);
   const campos: Record<string, Record<string, unknown>> = {};

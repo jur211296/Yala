@@ -46,6 +46,12 @@ export interface Env {
    * sesión, el plan de la cuenta y su cuota. Sin él, las rutas de IA responden 503 y lo demás sigue.
    */
   GATEWAY_WEB_AI?: import("./ia").AIGatewayBinding;
+  /**
+   * Correo del banco (paridad 8/9): entrada `WebMailSettings` del gateway del mismo entorno. Ve y activa la dirección
+   * `auto+<code>@yalainbox.com` y lee la confirmación de Gmail con el token de la sesión. Sin él, la hoja del correo
+   * dice «no disponible» y las reglas de captura siguen.
+   */
+  GATEWAY_WEB_MAIL?: import("./correoBanco").MailSettingsBinding;
   /** IANA. La zona con la que se decide qué día es hoy si la app nunca subió la suya (como el conector). */
   DEFAULT_TIMEZONE: string;
   /** Límite por IP en `/auth/*` (lo abre el navegador). Opcional en los tests; en producción, obligatorio. */
