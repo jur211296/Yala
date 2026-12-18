@@ -11,7 +11,7 @@
  * - Los textos en los 16 idiomas.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   cambiosDeFavorito,
   cambiosDeOrden,
@@ -160,6 +160,10 @@ describe("la lista cerrada", () => {
 // ─── Las rutas ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 const AHORA_MS = Date.parse("2026-12-18T15:00:00.000Z");
+// La sesión se firma con este reloj y `jose` la comprueba con el de la máquina: sin fijarlo, la prueba caducaba una hora
+// después de AHORA_MS (empezó a fallar el 18-dic a las 16:00 UTC).
+beforeAll(() => vi.useFakeTimers({ toFake: ["Date"], now: AHORA_MS }));
+afterAll(() => vi.useRealTimers());
 const PEN = "aaaaaaaa-0000-4000-8000-000000000001";
 const USD = "aaaaaaaa-0000-4000-8000-000000000002";
 const VIEJA = "aaaaaaaa-0000-4000-8000-000000000003";
