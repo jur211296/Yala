@@ -11,4 +11,14 @@
 # 2026-06-15 -- y medido, el build sale identico sin el. Se enlaza por dos razones:
 # no copiarlo a mano en cada worktree, y que el dia que vuelva a tener una clave un
 # worktree sin enlace compile en silencio sin ella.
+#
+# GUARDA (2026-12-18): en un worktree este fichero es un ENLACE al original de ~/Yala.
+# NUNCA `cp Secrets.xcconfig.template Secrets.xcconfig` dentro de un worktree, ni en
+# ~/Yala: `cp` sigue el enlace y pisa el original de la maquina para todos. Paso el
+# 16-dic en la Max (una sesion reprodujo el paso de CI): todo compila igual, pero el
+# build archivado sale sin SENTRY_DSN y sin avisos de errores. La copia de los
+# workflows de .github/ es legitima SOLO en el runner de GitHub, donde no hay original.
+# Para probar con la plantilla en local: `rm Secrets.xcconfig` (quita el enlace, no el
+# original) y despues copia. Red de seguridad: scripts/asc-preflight.sh frena la subida
+# si SENTRY_DSN llega vacio al .xcarchive.
 Secrets.xcconfig
