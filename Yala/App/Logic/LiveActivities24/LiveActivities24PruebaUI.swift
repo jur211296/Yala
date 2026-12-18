@@ -138,12 +138,48 @@ enum LiveActivities24PruebaUI {
 
     // MARK: Capturas
 
+    /// La tarjeta del correo del banco (card YAL-561) la abre el servidor; aquí se abre en local con el mismo estado que él
+    /// manda (`servidor.md`, «Push de inicio»), en el idioma de la app.
+    private static func abrirCorreo(_ estado: String) {
+        let id = "5b1e7a6c-0000-4000-8000-000000000001"
+        let referencia = TarjetaBancoCorreoReferencia.de(mailDraftID: id)
+        let p = LiveActivities24CorreoTextos.plantilla()
+        func texto(_ clave: String) -> String { p[clave] ?? clave }
+        let monto = "S/ 25.90"
+        let comercio = "PRUEBA-Tienda"
+        let enlace = "yala://inbox/mail/\(id)"
+        var pildoras = [TarjetaVivaPildora(texto: "PRUEBA-Cuenta")]
+        pildoras.append(estado == "correo-sin-categoria"
+            ? TarjetaVivaPildora(texto: texto("elegirEnYala"), tono: .saber) : TarjetaVivaPildora(texto: "Comida"))
+        var tarjeta = TarjetaVivaEstado(
+            cabecera: texto("cabecera"), icono: "creditcard.fill", tono: .accion, titulo: texto("titulo"), cifra: monto,
+            detalle: comercio, pildoras: pildoras,
+            botones: [
+                TarjetaVivaBoton(titulo: texto("editar"), accion: .abrir, principal: false, enlace: enlace,
+                                 etiquetaAccesible: texto("editarAccesible")),
+                TarjetaVivaBoton(titulo: texto("guardar"), accion: .guardarCorreo, principal: true, enlace: referencia,
+                                 etiquetaAccesible: texto("guardarAccesible")),
+            ],
+            compacto: "25.90", terminado: false, enlace: enlace,
+            resumenAccesible: FichaCorreoBanco.llenar(texto("resumenAccesible"),
+                                                      [FichaCorreoBanco.huecoMonto: monto, FichaCorreoBanco.huecoComercio: comercio]))
+        if estado == "correo-guardado" {
+            tarjeta = LiveActivities24Correo.estado(tarjeta, tras: .guardado, referencia: referencia)
+        }
+        _ = LiveActivities24Gestor.abrir(TarjetaBancoCorreoAtributos(referencia: referencia, mascota: true), estado: tarjeta)
+    }
+
     private static func demo(_ estado: String) async {
         // Una captura, una tarjeta: las de la corrida anterior se cierran antes.
         for a in Activity<TarjetaApplePayAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
         for a in Activity<TarjetaPagoAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
         for a in Activity<TarjetaPresupuestoAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
         for a in Activity<TarjetaVozAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        for a in Activity<TarjetaBancoCorreoAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        if estado.hasPrefix("correo") {
+            abrirCorreo(estado)
+            return
+        }
         let ref = "applepay:prueba-\(estado)"
         var pago = ApplePayTarjetaDatos(
             referencia: ref, monto: "S/ 42.90", comercio: "PRUEBA-Tambo", tarjeta: "Interbank Visa",

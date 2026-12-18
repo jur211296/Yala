@@ -148,6 +148,7 @@
 				App/Logic/Helpers/WidgetSelectionFallback.swift,
 				App/Intents/LiveActivities24/LiveActivities24Intents.swift,
 				App/Logic/LiveActivities24/LiveActivities24Atributos.swift,
+				App/Logic/LiveActivities24/LiveActivities24Enlaces.swift,
 				App/DesignSystem/Mascota/MascotaDibujo.swift,
 				App/DesignSystem/Mascota/MascotaEstado.swift,
 				App/DesignSystem/Mascota/MascotaGota.swift,
@@ -176,6 +177,8 @@
 		1B999DD49EFF7516C6950579 /* Exceptions for "Yala" folder in "YalaNotificacionSinDuplicar" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				App/Logic/Avisos24/Avisos24Aprobar.swift,
+				App/Logic/Avisos24/FichaCorreoBanco.swift,
 				App/Logic/InboxMatchLogic.swift,
 				App/Logic/NotificacionSinDuplicar/NotificacionSinDuplicarLogica.swift,
 				App/Logic/NotificacionSinDuplicar/ResumenBandeja.swift,

@@ -1,6 +1,7 @@
 /* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
+"liveActivities24.cabecera.correo" = "Yala · E-mail z banku";
 "liveActivities24.cabecera.pago" = "Yala · Zaplanowana płatność";
 "liveActivities24.cabecera.presupuesto" = "Yala · Budżet";
 "liveActivities24.cabecera.voz" = "Yala · Notatka głosowa";
@@ -32,6 +33,8 @@
 "liveActivities24.applePay.sinMonto.pildora" = "Brak kwoty";
 "liveActivities24.applePay.sinCuenta.pildora" = "Brak konta";
 "liveActivities24.applePay.sinCategoria.pildora" = "Brak kategorii";
+"liveActivities24.correo.elegirEnYala" = "Wybierz w Yala";
+"liveActivities24.correo.resumen" = "Zapisaliśmy wydatek {monto} w {comercio}";
 "liveActivities24.applePay.guardado.titulo" = "Zapisano";
 "liveActivities24.applePay.devuelto.titulo" = "Wrócił do Skrzynki";
 "liveActivities24.applePay.devuelto.detalle" = "Tam możesz go sprawdzić";

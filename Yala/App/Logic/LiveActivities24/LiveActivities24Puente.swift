@@ -19,6 +19,7 @@ enum LiveActivities24Puente {
         case .abrir: break
         case .guardarApplePay: await LiveActivities24ApplePay.guardar(referencia: referencia)
         case .deshacerApplePay: await LiveActivities24ApplePay.deshacer(referencia: referencia)
+        case .guardarCorreo: await LiveActivities24Correo.guardar(referencia: referencia)
         case .marcarPagado: await LiveActivities24Pago.marcarPagado(referencia: referencia)
         case .deshacerPago: await LiveActivities24Pago.deshacer(referencia: referencia)
         case .vozListo: LiveActivities24Voz.shared.pedirListo()
@@ -31,6 +32,7 @@ enum LiveActivities24Puente {
     /// se retira, porque la persona ya está en Yala con eso delante.
     static func alTocar(respaldo: String) {
         LiveActivities24Respaldo.cancelar(identificador: respaldo)
+        LiveActivities24Correo.alTocar(respaldo: respaldo)
         Task { @MainActor in
             for actividad in Activity<TarjetaApplePayAtributos>.activities
             where NotificacionesQueSeLimpian.identificador(referencia: actividad.attributes.referencia) == respaldo {

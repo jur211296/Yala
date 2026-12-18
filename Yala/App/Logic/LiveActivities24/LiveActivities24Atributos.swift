@@ -39,6 +39,8 @@ nonisolated enum TarjetaVivaAccion: String, Codable, Hashable, Sendable {
     case vozListo
     case vozCancelar
     case vozSeguir
+    /// El gasto que llegó por el correo del banco: lo manda el servidor en su push (card YAL-561).
+    case guardarCorreo
 }
 
 /// Un botón: su texto, lo que hace, si es el principal (relleno) y lo que dice VoiceOver.
@@ -122,6 +124,52 @@ nonisolated struct TarjetaVozAtributos: ActivityAttributes, Sendable {
     var sesion: String
     /// Si Yala IA va junto al logo (`TarjetaVivaMascota`). Lo fija la preferencia al abrir la tarjeta.
     var mascota: Bool? = TarjetaVivaMascota.visibleEnLaApp()
+}
+
+// MARK: - El gasto del correo del banco (card YAL-561)
+
+/// La única tarjeta que abre el SERVIDOR, con un push de inicio: estos campos y los de `TarjetaVivaEstado` son el
+/// contrato con el gateway (`docs/propuestas/live-activity-correo-banco/servidor.md`). Renombrar uno deja de abrirla.
+nonisolated struct TarjetaBancoCorreoAtributos: ActivityAttributes, Sendable {
+    typealias ContentState = TarjetaVivaEstado
+    /// `mail:<draftId>` del borrador que guarda el gateway.
+    var referencia: String
+    /// Si Yala IA va junto al logo. La manda la plantilla que la app registró con su token.
+    var mascota: Bool?
+}
+
+/// Lo que comparten la app, la tarjeta y el aviso para nombrar un borrador del correo.
+nonisolated enum TarjetaBancoCorreoReferencia {
+    static let prefijo = "mail:"
+
+    static func de(mailDraftID: String) -> String { prefijo + mailDraftID.lowercased() }
+
+    /// El id del borrador dentro de `mail:<draftId>`. `nil` si no es una referencia del correo.
+    static func mailDraftID(_ referencia: String) -> String? {
+        let limpia = referencia.lowercased()
+        guard limpia.hasPrefix(prefijo) else { return nil }
+        let id = String(limpia.dropFirst(prefijo.count))
+        return UUID(uuidString: id) == nil ? nil : id
+    }
+
+    /// El servidor manda `yala://inbox/mail/<id>` también a Yala Dev, que usa otro esquema, y la app abre las tarjetas
+    /// por `<esquema>://live?d=…`. La tarjeta cambia sus enlaces por ese al pintarse: tocarla sigue el camino del aviso
+    /// y la cierra (`LiveActivities24Puente.alTocar`).
+    static func conEnlacesDeLaApp(_ estado: TarjetaVivaEstado, referencia: String) -> TarjetaVivaEstado {
+        // Con el resultado («Guardado»), el enlace ya lo puso la app.
+        guard !estado.terminado, let id = mailDraftID(referencia),
+              let enlace = LiveActivities24Enlaces.url(destino: "inbox/mail/\(id)", respaldo: de(mailDraftID: id))
+        else { return estado }
+        var local = estado
+        local.enlace = enlace.absoluteString
+        local.botones = estado.botones.map { boton in
+            guard boton.accion == .abrir else { return boton }
+            var copia = boton
+            copia.enlace = enlace.absoluteString
+            return copia
+        }
+        return local
+    }
 }
 
 // MARK: - Yala IA junto al logo (pieza 8 de la mascota, card YAL-454)

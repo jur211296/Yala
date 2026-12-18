@@ -1,6 +1,7 @@
 /* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
+"liveActivities24.cabecera.correo" = "Yala · 銀行のメール";
 "liveActivities24.cabecera.pago" = "Yala · 予定の支払い";
 "liveActivities24.cabecera.presupuesto" = "Yala · 予算";
 "liveActivities24.cabecera.voz" = "Yala · ボイスメモ";
@@ -32,6 +33,8 @@
 "liveActivities24.applePay.sinMonto.pildora" = "金額なし";
 "liveActivities24.applePay.sinCuenta.pildora" = "口座が未設定";
 "liveActivities24.applePay.sinCategoria.pildora" = "カテゴリが未設定";
+"liveActivities24.correo.elegirEnYala" = "Yalaで選ぶ";
+"liveActivities24.correo.resumen" = "{comercio}での{monto}の支出を記録しました";
 "liveActivities24.applePay.guardado.titulo" = "保存しました";
 "liveActivities24.applePay.devuelto.titulo" = "受信箱に戻しました";
 "liveActivities24.applePay.devuelto.detalle" = "そこで確認できます";

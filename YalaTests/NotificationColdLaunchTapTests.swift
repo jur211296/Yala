@@ -98,8 +98,12 @@ struct NotificationColdLaunchTapTests {
             "if accion == Avisos24Categorias.aprobar || accion == Avisos24Categorias.recordar {",
             "let request = response.notification.request",
             "let clave = (userInfo[NotificacionesQueSeLimpian.claveDraftID] as? String) ?? \"\"",
+            // Live Activity del correo del banco (2.4, YAL-561): «Aprobar» de un gasto del correo va por su borrador.
+            "let delCorreo = AvisoBancoPush.mailDraftID(fromPush: userInfo)",
             "Task { @MainActor in",
-            "if accion == Avisos24Categorias.aprobar {",
+            "if accion == Avisos24Categorias.aprobar, let delCorreo {",
+            "await LiveActivities24Correo.aprobarDesdeElAviso(mailDraftID: delCorreo)",
+            "} else if accion == Avisos24Categorias.aprobar {",
             "await Avisos24PagoAutomatico.aprobar(clave: clave)",
             "} else {",
             "await Avisos24PagoAutomatico.recordarEnUnaHora(request)",
