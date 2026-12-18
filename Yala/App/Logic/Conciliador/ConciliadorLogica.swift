@@ -54,10 +54,18 @@ enum ConciliadorLogica {
 
     // MARK: - Quién lo ve
 
-    /// La fila «¿No cuadra con tu banco?» sale en las cuentas de la persona; no en las de sistema (Grupos) ni en las
-    /// tarjetas de crédito, cuyo ciclo de facturación no es el mes (fuera del alcance de 2.4).
-    static func ofreceConciliar(esCuentaDeSistema: Bool, esTarjetaDeCredito: Bool, archivada: Bool) -> Bool {
-        !esCuentaDeSistema && !esTarjetaDeCredito && !archivada
+    /// La fila «¿No cuadra con tu banco?» sale en las cuentas de la persona, tarjetas de crédito incluidas (card YAL-566:
+    /// una tarjeta con día de corte se concilia por ciclo, `ConciliadorTarjeta`); no en las de sistema (Grupos) ni en las
+    /// archivadas.
+    static func ofreceConciliar(esCuentaDeSistema: Bool, archivada: Bool) -> Bool {
+        !esCuentaDeSistema && !archivada
+    }
+
+    /// Si `periodo` es un mes calendario entero (`mes(de:)`). Un ciclo de tarjeta no lo es nunca, ni siquiera el que
+    /// empieza el día 1 (corte el 28 en un febrero de 28 días: va del 1 al 28 de marzo). Decide si los textos dicen
+    /// «noviembre» o «21 nov – 20 dic».
+    static func esMesCalendario(_ periodo: DateInterval, calendar: Calendar = .current) -> Bool {
+        mes(de: periodo.start, calendar: calendar) == periodo
     }
 
     // MARK: - Pro (P2)

@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "Cykl";
+"conciliadorTarjeta.setup.body" = "Prześlij wyciąg z jednego cyklu. Yala porówna go z tym, co masz, i powie Ci, czego brakuje.";
+"conciliadorTarjeta.setup.photos.sub" = "Z całego cyklu";
+"conciliadorTarjeta.result.skipped.one" = "1 transakcja w innej walucie lub spoza cyklu nie została porównana.";
+"conciliadorTarjeta.result.skipped.other" = "Transakcje w innej walucie lub spoza cyklu, których nie porównano: %d.";
+"conciliadorTarjeta.reading.step.compare" = "Porównanie z Twoimi wpisami od %1$@ do %2$@";
+"conciliadorTarjeta.state.ok.title" = "Twój cykl od %1$@ do %2$@ się zgadza";
+"conciliadorTarjeta.state.empty.title" = "Nie masz wpisów od %1$@ do %2$@ na tej karcie";
+"conciliadorTarjeta.done.ok" = "Twój cykl od %1$@ do %2$@ zgadza się z bankiem";
+"conciliadorTarjeta.result.balance.debt" = "Twój dług wyniósłby";
+"conciliadorTarjeta.currency.title" = "Waluta";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · Zgadza się";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@, brakuje: %2$d";
+"conciliadorTarjeta.currency.a11y.ok" = "%@, zgadza się";
+"conciliadorTarjeta.installments.section" = "Już zapisane w ratach · %d";
+"conciliadorTarjeta.installments.mark" = "Rata %1$d z %2$d · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "Jedna z %1$d rat · %2$@";
+"conciliadorTarjeta.installments.warning" = "Już zapisana w ratach: zaznaczenie policzy wydatek dwa razy";
+"conciliadorTarjeta.installments.a11y" = "%@. Już zapisana w ratach";
+"conciliadorTarjeta.done.multi.off" = "Została różnica z bankiem";
+"conciliadorTarjeta.done.line.ok" = "%@: zgadza się z bankiem";
+"conciliadorTarjeta.done.line.off" = "%1$@: różnica %2$@ z bankiem";

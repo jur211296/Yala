@@ -64,15 +64,14 @@ struct ConciliadorLogicaTests {
 
     // MARK: - Quién ve la fila
 
+    /// Desde la card YAL-566 las tarjetas de crédito también la ven (su caso vive en `ConciliadorTarjetaPantallasTests`).
     @Test(arguments: [
-        (false, false, false, true),
-        (true, false, false, false),
-        (false, true, false, false),
-        (false, false, true, false),
+        (false, false, true),
+        (true, false, false),
+        (false, true, false),
     ])
-    func quienVeLaFila(_ sistema: Bool, _ tarjeta: Bool, _ archivada: Bool, _ ve: Bool) {
-        #expect(ConciliadorLogica.ofreceConciliar(esCuentaDeSistema: sistema, esTarjetaDeCredito: tarjeta,
-                                                  archivada: archivada) == ve)
+    func quienVeLaFila(_ sistema: Bool, _ archivada: Bool, _ ve: Bool) {
+        #expect(ConciliadorLogica.ofreceConciliar(esCuentaDeSistema: sistema, archivada: archivada) == ve)
     }
 
     // MARK: - Pro (P2)

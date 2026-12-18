@@ -5,6 +5,11 @@
 //  El resultado A1 (decisión de Jürgen del 9-dic-2026): lo que falta por día, marcado por defecto; lo que tiene otro
 //  monto; lo que solo está en Yala; lo que coincide, plegado. Abajo, el saldo con lo marcado y los dos botones.
 //
+//  En una tarjeta con dos monedas (card YAL-566) arriba va un selector «Soles · Dólares» con lo que falta en cada una: la
+//  lista y la barra siguen a la moneda elegida, y los botones guardan lo marcado de las dos (dicen el total). Las cuotas
+//  del banco de compras que Yala ya tiene en cuotas salen aparte, plegadas y desmarcadas. Una cuenta o una tarjeta de una
+//  sola moneda se ven como siempre.
+//
 
 import SwiftData
 import SwiftUI
@@ -17,27 +22,56 @@ struct ConciliadorResultadoView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.yalaTheme) private var theme
+
+    /// La línea a la vista en una tarjeta con dos monedas; `nil` es la principal. Solo elige qué se ve: perderla si la
+    /// hoja se rehace vuelve a la principal sin perder nada marcado (lo marcado vive en el modelo).
+    @State private var lineaElegida: UUID?
+    @State private var verCuotas = false
 
     /// Con texto de accesibilidad la barra va al final de la lista: fija, ocupaba la pantalla entera y tapaba lo que
     /// falta (mismo criterio que `ReturnToICloudSheet`). A tamaño normal, fija al pie.
     private var barraEnLaLista: Bool { dynamicTypeSize.isAccessibilitySize }
 
-    private var resultado: ConciliadorMotor.Resultado { modelo.resultado ?? ConciliadorMotor.Resultado() }
-    private var moneda: String { modelo.monedaCuenta }
+    /// El resultado de la línea a la vista (el de la cuenta, en una cuenta normal).
+    private var lineaVisible: ConciliadorTarjeta.ResultadoLinea? {
+        modelo.resultados.first { $0.linea.id == lineaElegida } ?? modelo.resultados.first
+    }
+    private var resultado: ConciliadorMotor.Resultado { lineaVisible?.resultado ?? ConciliadorMotor.Resultado() }
+    private var moneda: String { lineaVisible?.linea.moneda ?? modelo.monedaCuenta }
+    private var variasMonedas: Bool { modelo.resultados.count > 1 }
+
+    /// El saldo de la línea a la vista con lo marcado, y el del banco.
+    private var saldoFinal: Double { modelo.saldoFinal(resultado) }
+    private var saldoBanco: Double { resultado.saldoBanco }
+    private var cuadraAhora: Bool { ConciliadorMotor.cuadra(saldoFinal, saldoBanco) }
+
+    /// Todo lo que falta, en todas las líneas: lo que marca «Marcar todos».
+    private var faltanTodas: Int { modelo.resultados.reduce(0) { $0 + $1.resultado.faltan.count } }
+    /// Lo marcado en todas las líneas, cuotas incluidas: lo que guardan los botones.
+    private var marcadasTodas: Int { modelo.marcadas.count + modelo.cuotasMarcadas.count }
+
+    /// En una tarjeta que debe, la barra habla de deuda y en positivo, como la hoja de la tarjeta.
+    private var esDeuda: Bool {
+        AccountType(rawValue: modelo.cuenta.type) == .creditCard
+            && PanelAccountCardLogic.amountKind(isExpensesOnlyMode: false, isCreditCard: true, value: saldoFinal) == .toPay
+    }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                if variasMonedas { selectorDeMoneda }
                 cabecera
                 ForEach(ConciliadorLogica.faltasPorDia(resultado.faltan)) { dia in
                     seccionDia(dia)
                 }
+                if !resultado.cuotasRegistradas.isEmpty { seccionCuotas }
                 if !resultado.montoDistinto.isEmpty { seccionMontos }
                 if !resultado.soloEnYala.isEmpty { seccionSoloEnYala }
                 if !resultado.coinciden.isEmpty { seccionCoinciden }
                 let fuera = resultado.otraMoneda.count + resultado.fueraDelMes.count
                 if fuera > 0 {
-                    Text(ConciliadorTexto.noComparados(fuera))
+                    Text(ConciliadorTexto.noComparados(fuera, periodo: modelo.mes))
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -70,7 +104,23 @@ struct ConciliadorResultadoView: View {
     }
 
     private var todasMarcadas: Bool {
-        !resultado.faltan.isEmpty && modelo.marcadas.count == resultado.faltan.count
+        faltanTodas > 0 && modelo.marcadas.count == faltanTodas
+    }
+
+    // MARK: - Las monedas (tarjeta con dos líneas)
+
+    private var selectorDeMoneda: some View {
+        ConciliadorSelectorMoneda(
+            opciones: modelo.resultados.map { linea in
+                ConciliadorSelectorMoneda.Opcion(
+                    id: linea.linea.id, codigo: linea.linea.moneda,
+                    nombre: ConciliadorTexto.nombreDeMoneda(linea.linea.moneda),
+                    faltan: linea.resultado.faltan.count,
+                    cuadra: linea.resultado.faltan.isEmpty
+                        && ConciliadorMotor.cuadra(modelo.saldoFinal(linea.resultado), linea.resultado.saldoBanco))
+            },
+            elegida: lineaVisible?.linea.id,
+            alElegir: { lineaElegida = $0 })
     }
 
     // MARK: - Cabecera
@@ -159,6 +209,93 @@ struct ConciliadorResultadoView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("conciliador_row_\(fila.id)")
+        }
+        .padding(.horizontal, DS.Spacing.sm)
+    }
+
+    // MARK: - Cuotas ya registradas
+
+    private var seccionCuotas: some View {
+        let cuotas = resultado.cuotasRegistradas
+        return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            Button {
+                verCuotas.toggle()
+            } label: {
+                HStack {
+                    Text(L10n.ConciliadorTarjeta.seccionCuotas(cuotas.count))
+                        .font(DS.Typography.subheadlineEmphasized)
+                        .foregroundStyle(.thSecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Text(verCuotas ? ConciliadorTexto.ocultar : ConciliadorTexto.ver)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.thAccentText)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("conciliador_installments_toggle")
+            if verCuotas {
+                VStack(spacing: 0) {
+                    ForEach(Array(cuotas.enumerated()), id: \.element.banco.id) { indice, cuota in
+                        if indice > 0 { Divider().padding(.leading, DS.Spacing.formIndent) }
+                        filaCuota(cuota)
+                    }
+                }
+                .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+                .transition(.opacity)
+            }
+        }
+        .dsAnimation(DS.Animation.appear, value: verCuotas, reduceMotion: reduceMotion)
+    }
+
+    private func filaCuota(_ cuota: ConciliadorMotor.CuotaRegistrada) -> some View {
+        let fila = cuota.banco
+        let marcada = modelo.cuotasMarcadas.contains(fila.id)
+        let compra = cuota.compra.nombre
+        let marca = cuota.numero.map { L10n.ConciliadorTarjeta.marcaCuota(numero: $0, de: cuota.de, compra: compra) }
+            ?? L10n.ConciliadorTarjeta.marcaCuotaSinNumero(de: cuota.de, compra: compra)
+        return HStack(alignment: .top, spacing: DS.Spacing.md) {
+            Button {
+                if marcada { modelo.cuotasMarcadas.remove(fila.id) } else { modelo.cuotasMarcadas.insert(fila.id) }
+            } label: {
+                Image(systemName: marcada ? "checkmark.circle.fill" : "circle")
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(marcada ? Color.accentColor : Color.secondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(ConciliadorTexto.marcar(fila.nombre))
+            .accessibilityValue(L10n.ConciliadorTarjeta.cuotaVoz(marca))
+            .accessibilityAddTraits(marcada ? .isSelected : [])
+            .accessibilityIdentifier("conciliador_installment_mark_\(fila.id)")
+            .sensoryFeedback(.selection, trigger: marcada)
+
+            AdaptiveRowStack(spacing: DS.Spacing.md) {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(fila.nombre)
+                        .font(DS.Typography.body)
+                        .foregroundStyle(.thPrimaryText)
+                        .lineLimit(barraEnLaLista ? nil : 2)
+                    Text(marca)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.thSecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !marcada {
+                        Label(L10n.ConciliadorTarjeta.avisoCuota, systemImage: "exclamationmark.circle")
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(Color.conciliadorAmbarTexto)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            } trailing: {
+                AmountText(value: fila.monto, currencyCode: moneda, tint: .secondary, forceSign: true)
+            }
+            .padding(.vertical, DS.Spacing.sm)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("conciliador_installment_\(fila.id)")
         }
         .padding(.horizontal, DS.Spacing.sm)
     }
@@ -347,12 +484,12 @@ struct ConciliadorResultadoView: View {
         VStack(spacing: DS.Spacing.sm) {
             AdaptiveRowStack {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(ConciliadorTexto.saldoTerminaria)
+                    Text(esDeuda ? L10n.ConciliadorTarjeta.deudaTerminaria : ConciliadorTexto.saldoTerminaria)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
-                    AmountText(value: modelo.saldoFinal, currencyCode: moneda, font: DS.Typography.headline,
-                               animatesValue: true)
-                    Text(ConciliadorTexto.bancoDice(monto(modelo.saldoBanco)))
+                    AmountText(value: esDeuda ? abs(saldoFinal) : saldoFinal, currencyCode: moneda,
+                               font: DS.Typography.headline, animatesValue: true)
+                    Text(ConciliadorTexto.bancoDice(monto(esDeuda ? abs(saldoBanco) : saldoBanco)))
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
                 }
@@ -369,11 +506,12 @@ struct ConciliadorResultadoView: View {
                     .accessibilityIdentifier("conciliador_need_category")
             }
             botones {
-                YalaSecondaryButton(ConciliadorTexto.aLaBandeja, isDisabled: modelo.marcadas.isEmpty) {
+                YalaSecondaryButton(ConciliadorTexto.aLaBandeja, isDisabled: marcadasTodas == 0) {
                     alConfirmar(.bandeja)
                 }
                 .accessibilityIdentifier("conciliador_to_inbox")
-                YalaPrimaryButton(ConciliadorTexto.registrar(max(modelo.marcadas.count, 1), todos: todasMarcadas),
+                YalaPrimaryButton(ConciliadorTexto.registrar(max(marcadasTodas, 1),
+                                                             todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty),
                                   isDisabled: !puedeRegistrar, keepsDisabledToneInBar: true) {
                     alConfirmar(.registrar)
                 }
@@ -390,13 +528,13 @@ struct ConciliadorResultadoView: View {
     /// «Registrar» con nada marcado solo tiene sentido si hay montos o movimientos que aplicar.
     private var puedeRegistrar: Bool {
         guard modelo.marcadasSinCategoria == 0 else { return false }
-        return !modelo.marcadas.isEmpty || !modelo.corregidos.isEmpty || !modelo.movidos.isEmpty
+        return marcadasTodas > 0 || !modelo.corregidos.isEmpty || !modelo.movidos.isEmpty
     }
 
     private var etiquetaSaldo: some View {
-        let cuadra = modelo.cuadraAhora
+        let cuadra = cuadraAhora
         let texto = cuadra ? ConciliadorTexto.cuadra
-                           : ConciliadorTexto.aDiferencia(monto(abs(modelo.saldoBanco - modelo.saldoFinal)))
+                           : ConciliadorTexto.aDiferencia(monto(abs(saldoBanco - saldoFinal)))
         return Text(texto)
             .font(DS.Typography.labelSmall)
             .foregroundStyle(cuadra ? Color.white : Color.black)
@@ -419,5 +557,87 @@ struct ConciliadorResultadoView: View {
 
     private func monto(_ valor: Double) -> String {
         appPreferences.currency(valor, currencyCode: moneda)
+    }
+}
+
+/// El selector «Soles · Dólares» de una tarjeta con dos monedas: cada segmento dice lo que falta en esa moneda, o
+/// «Cuadra». Cápsula que se desliza, como `GenericSegmentedPill`, con un id por moneda para las pruebas. A tamaños de
+/// accesibilidad los segmentos se apilan: en fila partían «Dóla-res».
+private struct ConciliadorSelectorMoneda: View {
+    struct Opcion: Identifiable {
+        let id: UUID
+        let codigo: String
+        let nombre: String
+        let faltan: Int
+        let cuadra: Bool
+    }
+
+    let opciones: [Opcion]
+    let elegida: UUID?
+    let alElegir: (UUID) -> Void
+
+    @Namespace private var namespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var apilado: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var forma: RoundedRectangle {
+        RoundedRectangle(cornerRadius: apilado ? DS.Radius.lg : 999, style: .continuous)
+    }
+    private var disposicion: AnyLayout {
+        apilado ? AnyLayout(VStackLayout(spacing: DS.Spacing.none)) : AnyLayout(HStackLayout(spacing: DS.Spacing.none))
+    }
+
+    /// «Soles · 2» si falta algo; «Soles · Cuadra» si no falta nada y el saldo cuadra; solo «Soles» si no falta nada
+    /// pero queda otra diferencia (un monto distinto, algo solo en Yala).
+    private func texto(_ opcion: Opcion) -> String {
+        if opcion.faltan > 0 { return L10n.ConciliadorTarjeta.segmentoPendiente(opcion.nombre, opcion.faltan) }
+        return opcion.cuadra ? L10n.ConciliadorTarjeta.segmentoCuadra(opcion.nombre) : opcion.nombre
+    }
+
+    private func voz(_ opcion: Opcion) -> String {
+        if opcion.faltan > 0 { return L10n.ConciliadorTarjeta.segmentoPendienteVoz(opcion.nombre, opcion.faltan) }
+        return opcion.cuadra ? L10n.ConciliadorTarjeta.segmentoCuadraVoz(opcion.nombre) : opcion.nombre
+    }
+
+    var body: some View {
+        disposicion {
+            ForEach(opciones) { opcion in
+                let activa = opcion.id == elegida
+                Button {
+                    guard !activa else { return }
+                    DS.Haptic.selection()
+                    alElegir(opcion.id)
+                } label: {
+                    Text(texto(opcion))
+                        .font(DS.Typography.label.weight(activa ? .semibold : .medium))
+                        .foregroundStyle(activa ? theme.onAccent : Color.primary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, DS.Spacing.md)
+                        .padding(.vertical, DS.Chip.paddingV)
+                        .frame(maxWidth: .infinity)
+                        .background {
+                            if activa {
+                                forma
+                                    .fill(theme.accent)
+                                    .matchedGeometryEffect(id: "moneda", in: namespace)
+                            }
+                        }
+                        .contentShape(forma)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(voz(opcion))
+                .accessibilityAddTraits(activa ? .isSelected : [])
+                .accessibilityIdentifier("conciliador_currency_\(opcion.codigo)")
+            }
+        }
+        .padding(DS.Spacing.xs)
+        .background(forma.fill(.thCard))
+        .overlay(forma.stroke(theme.cardBorder, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.ConciliadorTarjeta.moneda)
+        .dsAnimation(DS.Animation.selection, value: elegida, reduceMotion: reduceMotion)
     }
 }

@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "账单周期";
+"conciliadorTarjeta.setup.body" = "上传一个账单周期的对账单。Yala 会和你的记录比对，告诉你缺了什么。";
+"conciliadorTarjeta.setup.photos.sub" = "整个账单周期的";
+"conciliadorTarjeta.result.skipped.one" = "1 笔其他币种或账单周期外的交易未参与比对。";
+"conciliadorTarjeta.result.skipped.other" = "%d 笔其他币种或账单周期外的交易未参与比对。";
+"conciliadorTarjeta.reading.step.compare" = "正在与你%1$@至%2$@的记录比对";
+"conciliadorTarjeta.state.ok.title" = "你%1$@至%2$@的账单周期已对上";
+"conciliadorTarjeta.state.empty.title" = "这张卡在%1$@至%2$@没有记录";
+"conciliadorTarjeta.done.ok" = "你%1$@至%2$@的账单周期与银行一致";
+"conciliadorTarjeta.result.balance.debt" = "你的欠款最终将为";
+"conciliadorTarjeta.currency.title" = "币种";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · 已对上";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@，缺少%2$d笔";
+"conciliadorTarjeta.currency.a11y.ok" = "%@，已对上";
+"conciliadorTarjeta.installments.section" = "已按分期记录 · %d";
+"conciliadorTarjeta.installments.mark" = "第%1$d期，共%2$d期 · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "%1$d期中的一期 · %2$@";
+"conciliadorTarjeta.installments.warning" = "已按分期记录：勾选会重复计算这笔支出";
+"conciliadorTarjeta.installments.a11y" = "%@。已按分期记录";
+"conciliadorTarjeta.done.multi.off" = "与银行仍有差额";
+"conciliadorTarjeta.done.line.ok" = "%@：与银行一致";
+"conciliadorTarjeta.done.line.off" = "%1$@：与银行相差%2$@";

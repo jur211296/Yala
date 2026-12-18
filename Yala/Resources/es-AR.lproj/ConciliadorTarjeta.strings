@@ -1,0 +1,25 @@
+/* Conciliador en tarjetas de crédito (card YAL-566): ciclo de corte, dos monedas y cuotas ya registradas. */
+
+"conciliadorTarjeta.setup.cycle" = "Ciclo";
+"conciliadorTarjeta.setup.body" = "Subí el estado de cuenta de un ciclo. Yala lo compara con lo que tenés y te dice qué falta.";
+"conciliadorTarjeta.setup.photos.sub" = "Del ciclo completo";
+"conciliadorTarjeta.result.skipped.one" = "1 movimiento en otra moneda o de fuera del ciclo no entró en la comparación.";
+"conciliadorTarjeta.result.skipped.other" = "%d movimientos en otra moneda o de fuera del ciclo no entraron en la comparación.";
+"conciliadorTarjeta.reading.step.compare" = "Comparando con tus registros del %1$@ al %2$@";
+"conciliadorTarjeta.state.ok.title" = "Tu ciclo del %1$@ al %2$@ cuadra";
+"conciliadorTarjeta.state.empty.title" = "No tenés registros del %1$@ al %2$@ en esta tarjeta";
+"conciliadorTarjeta.done.ok" = "Tu ciclo del %1$@ al %2$@ cuadra con tu banco";
+"conciliadorTarjeta.result.balance.debt" = "Tu deuda terminaría en";
+"conciliadorTarjeta.currency.title" = "Moneda";
+"conciliadorTarjeta.currency.pending" = "%1$@ · %2$d";
+"conciliadorTarjeta.currency.ok" = "%@ · Cuadra";
+"conciliadorTarjeta.currency.a11y.pending" = "%1$@, faltan %2$d";
+"conciliadorTarjeta.currency.a11y.ok" = "%@, cuadra";
+"conciliadorTarjeta.installments.section" = "Ya registradas en cuotas · %d";
+"conciliadorTarjeta.installments.mark" = "Cuota %1$d de %2$d · %3$@";
+"conciliadorTarjeta.installments.markNoNumber" = "Una de %1$d cuotas · %2$@";
+"conciliadorTarjeta.installments.warning" = "Ya registrada en cuotas: marcarla duplicaría el gasto";
+"conciliadorTarjeta.installments.a11y" = "%@. Ya registrada en cuotas";
+"conciliadorTarjeta.done.multi.off" = "Quedó diferencia con el banco";
+"conciliadorTarjeta.done.line.ok" = "%@: cuadra con tu banco";
+"conciliadorTarjeta.done.line.off" = "%1$@: quedó a %2$@ del banco";
