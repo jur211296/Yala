@@ -71,6 +71,11 @@ export interface TxRow {
    * (`{"k":"c","of":…}`, card 10). Opcional: las filas de antes de la v6 y los fixtures no la traen.
    */
   split_lines_raw?: string | null;
+  /**
+   * Metas 2.4: a qué meta va el registro. «uso:<id>» es un gasto pagado con «Usar» de una meta, que no cuenta en el
+   * presupuesto (`MetaRef.esUso`); «interes», el interés de una meta. Opcional: una nube sin la columna no la trae.
+   */
+  meta_ref?: string | null;
 }
 
 export interface BudgetRow {

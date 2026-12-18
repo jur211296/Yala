@@ -11,7 +11,9 @@
  *   con varias divisas: `Budget.spendingAccountIDs`, ver accountLines.ts), subcategorías,
  *   etiquetas (basta una en común), naturaleza y gastos compartidos. Solo movimientos con categoría que no sea de
  *   ingreso. Suma de valores absolutos en la divisa del presupuesto, con la tasa de HOY (`convertWithLatestRate`) si
- *   hace falta. Un gasto de grupo cuenta por «tu parte» y su pata de préstamo no cuenta (ver groups.ts).
+ *   hace falta. Un gasto de grupo cuenta por «tu parte» y su pata de préstamo no cuenta (ver groups.ts). Un gasto pagado
+ *   con «Usar» de una meta (metas 2.4, `meta_ref` = «uso:<id>») no cuenta: ese dinero ya estaba apartado
+ *   (`BudgetsViewModel.swift:787`). Solo aquí: Estadísticas y el resumen del mes sí lo cuentan, como en la app.
  * - Estado: port de `FullFinancialContextBuilder.buildBudgets` (líneas 608-656): sin límite / excedido ≥ 100 % /
  *   en riesgo ≥ 75 % / en camino.
  *
@@ -45,6 +47,11 @@ function effectiveNeed(tx: TxRow, lookup: Lookup): string {
   if (tx.need_override !== null) return strictNeed(tx.need_override) ?? "sin_clasificacion";
   const sub = tx.subcategory_ref ? lookup.subcategories.get(tx.subcategory_ref) : undefined;
   return strictNeed(sub?.nature_raw_value) ?? "sin_clasificacion";
+}
+
+/** `MetaRef.esUso` (Yala/App/Logic/Metas24/MetaRef.swift): el registro salió de una meta con «Usar». Exacto, sin normalizar. */
+export function isGoalUse(tx: Pick<TxRow, "meta_ref">): boolean {
+  return typeof tx.meta_ref === "string" && tx.meta_ref.startsWith("uso:");
 }
 
 export interface BudgetStatus {
@@ -115,6 +122,8 @@ export function budgetStatuses(
     if (num(tx.amount) === null) continue;
     // Pata de préstamo de un gasto de grupo: la parte de los demás no es gasto tuyo.
     if (groups.isSuppressed(tx)) continue;
+    // Gasto pagado con «Usar» de una meta: ya estaba apartado.
+    if (isGoalUse(tx)) continue;
     const day = txDay(tx, ctx.tz);
     if (day) eligible.push({ tx, day });
   }

@@ -329,7 +329,7 @@
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -864,7 +864,7 @@
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -931,7 +931,7 @@
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -1464,15 +1464,17 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-08-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-08-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=7",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-08-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=4",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=9"
   ],
   "resultado": {
    "periodo": {
@@ -1549,15 +1551,17 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-07-30&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-07-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=7",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-07-30&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=4",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=9"
   ],
   "resultado": {
    "periodo": {
@@ -1607,15 +1611,17 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=7",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=4",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=9"
   ],
   "resultado": {
    "periodo": {
@@ -1682,15 +1688,17 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=7",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=4",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=9"
   ],
   "resultado": {
    "periodo": {
@@ -1774,10 +1782,12 @@
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-09-15&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=4",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=9"
   ],
   "resultado": {
    "presupuestos": [
@@ -1989,10 +1999,12 @@
    "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=5",
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-09-15&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=4",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=36",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&split_expense_id=in.%28%22G1%22%2C%22G2%22%2C%22G3%22%2C%22G4%22%2C%22G5%22%2C%22G6%22%2C%22G7%22%2C%22G8%22%29&order=sync_id.asc&limit=1000&offset=36",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=9"
   ],
   "resultado": {
    "presupuestos": [
@@ -2771,7 +2783,7 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -2850,7 +2862,7 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -2915,7 +2927,7 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -2994,10 +3006,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-08-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-08-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=1"
   ],
   "resultado": {
    "periodo": {
@@ -3046,10 +3060,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-07-30&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-07-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=1"
   ],
   "resultado": {
    "periodo": {
@@ -3092,10 +3108,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=1"
   ],
   "resultado": {
    "periodo": {
@@ -3144,10 +3162,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=1"
   ],
   "resultado": {
    "periodo": {
@@ -3200,8 +3220,10 @@
    "budgets?select=sync_id%2Cname%2Ccurrency_code%2Climit_amount%2Cperiod_type%2Cstart_date%2Cend_date%2Cnatures%2Csubcategory_ids%2Caccount_ids%2Ctag_refs%2Cis_active%2Cinclude_shared_expenses&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=1"
   ],
   "resultado": {
    "presupuestos": [
@@ -3252,8 +3274,10 @@
    "budgets?select=sync_id%2Cname%2Ccurrency_code%2Climit_amount%2Cperiod_type%2Cstart_date%2Cend_date%2Cnatures%2Csubcategory_ids%2Caccount_ids%2Ctag_refs%2Cis_active%2Cinclude_shared_expenses&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=4",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=1"
   ],
   "resultado": {
    "presupuestos": [
@@ -3608,7 +3632,7 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -3743,7 +3767,7 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -3808,7 +3832,7 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
   ],
   "resultado": {
    "movimientos": [
@@ -3943,11 +3967,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-08-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-08-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-08-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0"
   ],
   "resultado": {
    "periodo": {
@@ -3997,11 +4022,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-07-30&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-07-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-07-30&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-07-31T05%3A00%3A00.000Z&date=lt.2026-09-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0"
   ],
   "resultado": {
    "periodo": {
@@ -4044,11 +4070,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-09-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-09-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0"
   ],
   "resultado": {
    "periodo": {
@@ -4098,11 +4125,12 @@
    "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0"
   ],
   "resultado": {
    "periodo": {
@@ -4157,8 +4185,9 @@
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-09-15&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0"
   ],
   "resultado": {
    "presupuestos": [
@@ -4288,8 +4317,9 @@
    "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=4",
    "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
    "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-09-15&date_key=lte.2026-09-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
-   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8"
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-08-31T05%3A00%3A00.000Z&date=lt.2026-10-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=8",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0"
   ],
   "resultado": {
    "presupuestos": [
@@ -4458,6 +4488,879 @@
   "resultado": {
    "divisa_preferida": "PEN",
    "pagos": [],
+   "totales_gasto": {
+    "suscripciones_mensual": 0,
+    "recurrentes_mensual": 0,
+    "total_mensual": 0,
+    "total_anual": 0
+   },
+   "a_revisar": 0,
+   "aproximado": false,
+   "avisos": [
+    "«A revisar» solo dice si hay movimientos recientes enlazados al pago o si su fecha pasó. Yala no sabe si usas el servicio.",
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · listar_cuentas · 0": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=account_ref%2Camount%2Ccurrency_code%2Cdate%2Clocal_day&deleted=is.false&account_ref=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "tx_items?select=account_ref%2Camount%2Ccurrency_code%2Cdate%2Clocal_day&deleted=is.false&account_ref=not.is.null&order=sync_id.asc&limit=1000&offset=5",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1"
+  ],
+  "resultado": {
+   "cuentas": [
+    {
+     "id": "00000000-0000-4000-8000-000000001301",
+     "nombre": "Banco",
+     "tipo": "bank",
+     "divisa": "PEN",
+     "saldo": 976.04,
+     "archivada": false,
+     "excluida_de_estadisticas": false,
+     "movimientos": 5
+    }
+   ],
+   "total": {
+    "divisa": "PEN",
+    "importe": 976.04,
+    "aproximado": false,
+    "sin_convertir": []
+   },
+   "futuros_excluidos": 0,
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · listar_cuentas · 1": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tx_items?select=account_ref%2Camount%2Ccurrency_code%2Cdate%2Clocal_day&deleted=is.false&account_ref=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "tx_items?select=account_ref%2Camount%2Ccurrency_code%2Cdate%2Clocal_day&deleted=is.false&account_ref=not.is.null&order=sync_id.asc&limit=1000&offset=5",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1"
+  ],
+  "resultado": {
+   "cuentas": [
+    {
+     "id": "00000000-0000-4000-8000-000000001301",
+     "nombre": "Banco",
+     "tipo": "bank",
+     "divisa": "PEN",
+     "saldo": 976.04,
+     "archivada": false,
+     "excluida_de_estadisticas": false,
+     "movimientos": 5
+    }
+   ],
+   "total": {
+    "divisa": "PEN",
+    "importe": 976.04,
+    "aproximado": false,
+    "sin_convertir": []
+   },
+   "futuros_excluidos": 0,
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · listar_categorias · 0": {
+  "consultas": [
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3"
+  ],
+  "resultado": {
+   "categorias": [
+    {
+     "id": "00000000-0000-4000-8000-000000002301",
+     "nombre": "Comida",
+     "es_ingreso": false,
+     "oculta": false,
+     "subcategorias": []
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000002302",
+     "nombre": "Sueldo",
+     "es_ingreso": true,
+     "oculta": false,
+     "subcategorias": []
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000002303",
+     "nombre": "Ventas",
+     "es_ingreso": true,
+     "oculta": false,
+     "subcategorias": []
+    }
+   ],
+   "total": 3
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · listar_categorias · 1": {
+  "consultas": [
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3"
+  ],
+  "resultado": {
+   "categorias": [
+    {
+     "id": "00000000-0000-4000-8000-000000002301",
+     "nombre": "Comida",
+     "es_ingreso": false,
+     "oculta": false,
+     "subcategorias": []
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000002302",
+     "nombre": "Sueldo",
+     "es_ingreso": true,
+     "oculta": false,
+     "subcategorias": []
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000002303",
+     "nombre": "Ventas",
+     "es_ingreso": true,
+     "oculta": false,
+     "subcategorias": []
+    }
+   ],
+   "total": 3
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · buscar_movimientos · 0": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=51&offset=0"
+  ],
+  "resultado": {
+   "movimientos": [
+    {
+     "id": "00000000-0000-4000-8000-000000007301",
+     "fecha": "2026-12-01",
+     "importe": 1000,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 1000,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Sueldo",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007302",
+     "fecha": "2026-12-05",
+     "importe": -123.96,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": -123.96,
+     "nota": null,
+     "tipo": "gasto",
+     "categoria": "Comida",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007303",
+     "fecha": "2026-12-10",
+     "importe": -250,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": -250,
+     "nota": null,
+     "tipo": "gasto",
+     "categoria": "Comida",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007304",
+     "fecha": "2026-12-08",
+     "importe": 200,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 200,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Ventas",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007305",
+     "fecha": "2026-12-08",
+     "importe": 150,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 150,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Ventas",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    }
+   ],
+   "divisa_preferida": "PEN",
+   "siguiente_cursor": null,
+   "zona_horaria": "America/Lima",
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · buscar_movimientos · 1": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&limit=4&offset=0"
+  ],
+  "resultado": {
+   "movimientos": [
+    {
+     "id": "00000000-0000-4000-8000-000000007301",
+     "fecha": "2026-12-01",
+     "importe": 1000,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 1000,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Sueldo",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007302",
+     "fecha": "2026-12-05",
+     "importe": -123.96,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": -123.96,
+     "nota": null,
+     "tipo": "gasto",
+     "categoria": "Comida",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007303",
+     "fecha": "2026-12-10",
+     "importe": -250,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": -250,
+     "nota": null,
+     "tipo": "gasto",
+     "categoria": "Comida",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    }
+   ],
+   "divisa_preferida": "PEN",
+   "siguiente_cursor": "eyJkIjoiMjAyNi0xMi0xMFQxMjowMDowMFoiLCJpZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwNzMwMyJ9",
+   "zona_horaria": "America/Lima",
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · buscar_movimientos · 2": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=not.is.null&order=date.desc%2Csync_id.desc&note=ilike.*a*&and=%28or%28local_day.gte.2026-01-01%2Cand%28local_day.is.null%2Cdate.gte.%222026-01-01T05%3A00%3A00.000Z%22%29%29%2Cor%28local_day.lte.2026-12-31%2Cand%28local_day.is.null%2Cdate.lt.%222027-01-01T05%3A00%3A00.000Z%22%29%29%29&limit=51&offset=0"
+  ],
+  "resultado": {
+   "movimientos": [
+    {
+     "id": "00000000-0000-4000-8000-000000007301",
+     "fecha": "2026-12-01",
+     "importe": 1000,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 1000,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Sueldo",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007302",
+     "fecha": "2026-12-05",
+     "importe": -123.96,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": -123.96,
+     "nota": null,
+     "tipo": "gasto",
+     "categoria": "Comida",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007303",
+     "fecha": "2026-12-10",
+     "importe": -250,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": -250,
+     "nota": null,
+     "tipo": "gasto",
+     "categoria": "Comida",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007304",
+     "fecha": "2026-12-08",
+     "importe": 200,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 200,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Ventas",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000007305",
+     "fecha": "2026-12-08",
+     "importe": 150,
+     "divisa": "PEN",
+     "importe_en_divisa_preferida": 150,
+     "nota": null,
+     "tipo": "ingreso",
+     "categoria": "Ventas",
+     "subcategoria": null,
+     "cuenta": "Banco",
+     "etiquetas": [],
+     "gasto_de_grupo": false
+    }
+   ],
+   "divisa_preferida": "PEN",
+   "siguiente_cursor": null,
+   "zona_horaria": "America/Lima",
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · resumen_periodo · 0": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-11-29&date_key=lte.2026-12-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-11-29&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-11-30T05%3A00%3A00.000Z&date=lt.2026-12-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-11-29&date_key=lte.2026-12-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-11-30T05%3A00%3A00.000Z&date=lt.2026-12-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=5",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=2"
+  ],
+  "resultado": {
+   "periodo": {
+    "desde": "2026-12-01",
+    "hasta": "2026-12-15",
+    "descripcion": "mes en curso (2026-12)",
+    "zona_horaria": "America/Lima"
+   },
+   "divisa": "PEN",
+   "ingresos": 1150,
+   "gastos": 373.96,
+   "neto": 776.04,
+   "tasa_de_ahorro_pct": 67.48,
+   "gasto_medio_diario": 26.71,
+   "movimientos": 4,
+   "top_categorias_gasto": [
+    {
+     "categoria": "Comida",
+     "importe": 373.96,
+     "movimientos": 2
+    }
+   ],
+   "top_comercios_gasto": [],
+   "sin_categoria": {
+    "movimientos": 0,
+    "importe_absoluto": 0
+   },
+   "aproximado": false,
+   "aproximado_detalle": {
+    "ingresos": false,
+    "gastos": false,
+    "neto": false
+   },
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · resumen_periodo · 1": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-10-30&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-10-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-10-31T05%3A00%3A00.000Z&date=lt.2026-12-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-10-30&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-10-31T05%3A00%3A00.000Z&date=lt.2026-12-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=5",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=2"
+  ],
+  "resultado": {
+   "periodo": {
+    "desde": "2026-11-01",
+    "hasta": "2026-11-30",
+    "descripcion": "mes pasado (2026-11)",
+    "zona_horaria": "America/Lima"
+   },
+   "divisa": "PEN",
+   "ingresos": 0,
+   "gastos": 0,
+   "neto": 0,
+   "tasa_de_ahorro_pct": null,
+   "gasto_medio_diario": 0,
+   "movimientos": 0,
+   "top_categorias_gasto": [],
+   "top_comercios_gasto": [],
+   "sin_categoria": {
+    "movimientos": 0,
+    "importe_absoluto": 0
+   },
+   "aproximado": false,
+   "aproximado_detalle": {
+    "ingresos": false,
+    "gastos": false,
+    "neto": false
+   },
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · resumen_periodo · 2": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-12-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-12-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2026-12-17&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2026-12-17T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=5",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=2"
+  ],
+  "resultado": {
+   "periodo": {
+    "desde": "2026-01-01",
+    "hasta": "2026-12-15",
+    "descripcion": "año en curso (2026)",
+    "zona_horaria": "America/Lima"
+   },
+   "divisa": "PEN",
+   "ingresos": 1150,
+   "gastos": 373.96,
+   "neto": 776.04,
+   "tasa_de_ahorro_pct": 67.48,
+   "gasto_medio_diario": 1.07,
+   "movimientos": 4,
+   "top_categorias_gasto": [
+    {
+     "categoria": "Comida",
+     "importe": 373.96,
+     "movimientos": 2
+    }
+   ],
+   "top_comercios_gasto": [],
+   "sin_categoria": {
+    "movimientos": 0,
+    "importe_absoluto": 0
+   },
+   "aproximado": false,
+   "aproximado_detalle": {
+    "ingresos": false,
+    "gastos": false,
+    "neto": false
+   },
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · resumen_periodo · 3": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2025-12-30&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2025-12-30&date_key=lte.2027-01-02&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2025-12-31T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=5",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=2"
+  ],
+  "resultado": {
+   "periodo": {
+    "desde": "2026-01-01",
+    "hasta": "2026-12-31",
+    "descripcion": "del 2026-01-01 al 2026-12-31",
+    "zona_horaria": "America/Lima"
+   },
+   "divisa": "PEN",
+   "ingresos": 1150,
+   "gastos": 373.96,
+   "neto": 776.04,
+   "tasa_de_ahorro_pct": 67.48,
+   "gasto_medio_diario": 1.07,
+   "movimientos": 4,
+   "top_categorias_gasto": [
+    {
+     "categoria": "Comida",
+     "importe": 373.96,
+     "movimientos": 2
+    }
+   ],
+   "top_comercios_gasto": [],
+   "sin_categoria": {
+    "movimientos": 0,
+    "importe_absoluto": 0
+   },
+   "aproximado": false,
+   "aproximado_detalle": {
+    "ingresos": false,
+    "gastos": false,
+    "neto": false
+   },
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · estado_presupuestos · 0": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "budgets?select=sync_id%2Cname%2Ccurrency_code%2Climit_amount%2Cperiod_type%2Cstart_date%2Cend_date%2Cnatures%2Csubcategory_ids%2Caccount_ids%2Ctag_refs%2Cis_active%2Cinclude_shared_expenses&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "budgets?select=sync_id%2Cname%2Ccurrency_code%2Climit_amount%2Cperiod_type%2Cstart_date%2Cend_date%2Cnatures%2Csubcategory_ids%2Caccount_ids%2Ctag_refs%2Cis_active%2Cinclude_shared_expenses&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-11-30T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-11-30T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=5",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=2"
+  ],
+  "resultado": {
+   "presupuestos": [
+    {
+     "id": "00000000-0000-4000-8000-000000006301",
+     "nombre": "Salidas",
+     "divisa": "PEN",
+     "limite": 250,
+     "gastado": 123.96,
+     "porcentaje": 49.58,
+     "restante": 126.04,
+     "periodo": {
+      "tipo": "mensual",
+      "desde": "2026-12-01",
+      "hasta": "2026-12-31"
+     },
+     "dias_restantes": 16,
+     "estado": "en_camino",
+     "activo": true,
+     "filtros": {
+      "cuentas": 0,
+      "subcategorias": 0,
+      "etiquetas": 0,
+      "naturalezas": [],
+      "incluye_compartidos": true
+     },
+     "movimientos": 1,
+     "aproximado": false
+    }
+   ],
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ],
+   "zona_horaria": "America/Lima"
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · estado_presupuestos · 1": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "budgets?select=sync_id%2Cname%2Ccurrency_code%2Climit_amount%2Cperiod_type%2Cstart_date%2Cend_date%2Cnatures%2Csubcategory_ids%2Caccount_ids%2Ctag_refs%2Cis_active%2Cinclude_shared_expenses&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "budgets?select=sync_id%2Cname%2Ccurrency_code%2Climit_amount%2Cperiod_type%2Cstart_date%2Cend_date%2Cnatures%2Csubcategory_ids%2Caccount_ids%2Ctag_refs%2Cis_active%2Cinclude_shared_expenses&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-11-30T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=0",
+   "tx_items?select=sync_id%2Cdate%2Clocal_day%2Camount%2Ccurrency_code%2Cnote%2Ccategory_ref%2Csubcategory_ref%2Caccount_ref%2Ctag_refs%2Camount_in_preferred_currency%2Cpreferred_currency_code%2Cis_exchange_rate_provisional%2Cneed_override%2Cscheduled_payment_ref%2Cbalance_adjustment_type%2Ctransfer_pair_id%2Csplit_expense_id%2Csplit_lines_raw%2Cmeta_ref&deleted=is.false&date=gte.2026-11-30T05%3A00%3A00.000Z&date=lt.2027-01-02T05%3A00%3A00.000Z&order=date.desc%2Csync_id.desc&limit=1000&offset=5",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Csale_total%2Csale_counts_as&deleted=is.false&sale_counts_as=eq.repayment&sale_total=not.is.null&order=sync_id.asc&limit=1000&offset=2"
+  ],
+  "resultado": {
+   "presupuestos": [
+    {
+     "id": "00000000-0000-4000-8000-000000006301",
+     "nombre": "Salidas",
+     "divisa": "PEN",
+     "limite": 250,
+     "gastado": 123.96,
+     "porcentaje": 49.58,
+     "restante": 126.04,
+     "periodo": {
+      "tipo": "mensual",
+      "desde": "2026-12-01",
+      "hasta": "2026-12-31"
+     },
+     "dias_restantes": 16,
+     "estado": "en_camino",
+     "activo": true,
+     "filtros": {
+      "cuentas": 0,
+      "subcategorias": 0,
+      "etiquetas": 0,
+      "naturalezas": [],
+      "incluye_compartidos": true
+     },
+     "movimientos": 1,
+     "aproximado": false
+    }
+   ],
+   "avisos": [
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ],
+   "zona_horaria": "America/Lima"
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · listar_recurrentes · 0": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "scheduled_payments?select=sync_id%2Cname%2Camount%2Ccurrency_code%2Ctransaction_type%2Cis_recurring%2Crecurrence_type%2Crecurrence_interval%2Cnext_due_date%2Cend_date%2Cpayment_category%2Cis_active%2Clast_paid_date%2Csubcategory_ref%2Caccount_ref&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "tx_items?select=scheduled_payment_ref%2Cdate%2Clocal_day&deleted=is.false&scheduled_payment_ref=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Cname%2Camount%2Ccurrency_code%2Ctransaction_type%2Cis_recurring%2Crecurrence_type%2Crecurrence_interval%2Cnext_due_date%2Cend_date%2Cpayment_category%2Cis_active%2Clast_paid_date%2Csubcategory_ref%2Caccount_ref&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=scheduled_payment_ref%2Cdate%2Clocal_day&deleted=is.false&scheduled_payment_ref=not.is.null&order=sync_id.asc&limit=1000&offset=5"
+  ],
+  "resultado": {
+   "divisa_preferida": "PEN",
+   "pagos": [
+    {
+     "id": "00000000-0000-4000-8000-000000008301",
+     "nombre": "Laptop a Diego",
+     "tipo": "other",
+     "movimiento": "ingreso",
+     "importe": 200,
+     "divisa": "PEN",
+     "frecuencia": "mensual",
+     "cada": 1,
+     "activo": true,
+     "proximo_cobro": "2027-01-08",
+     "ultimo_pago_marcado": null,
+     "ultimo_movimiento_enlazado": "2026-12-08",
+     "equivalente_mensual": 200,
+     "equivalente_anual": 2400,
+     "equivalente_mensual_en_divisa_preferida": 200,
+     "categoria": null,
+     "subcategoria": null,
+     "revisar": []
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000008302",
+     "nombre": "Bici a Ana",
+     "tipo": "other",
+     "movimiento": "ingreso",
+     "importe": 150,
+     "divisa": "PEN",
+     "frecuencia": "mensual",
+     "cada": 1,
+     "activo": true,
+     "proximo_cobro": "2027-01-08",
+     "ultimo_pago_marcado": null,
+     "ultimo_movimiento_enlazado": "2026-12-08",
+     "equivalente_mensual": 150,
+     "equivalente_anual": 1800,
+     "equivalente_mensual_en_divisa_preferida": 150,
+     "categoria": null,
+     "subcategoria": null,
+     "revisar": []
+    }
+   ],
+   "totales_gasto": {
+    "suscripciones_mensual": 0,
+    "recurrentes_mensual": 0,
+    "total_mensual": 0,
+    "total_anual": 0
+   },
+   "a_revisar": 0,
+   "aproximado": false,
+   "avisos": [
+    "«A revisar» solo dice si hay movimientos recientes enlazados al pago o si su fecha pasó. Yala no sabe si usas el servicio.",
+    "No se indicó zona horaria: se usa America/Lima para decidir qué día es hoy y dónde empieza cada periodo. Si el usuario está en otra, las cifras del borde del periodo pueden cambiar."
+   ]
+  }
+ },
+ "meta-usada-y-venta-que-devuelve · listar_recurrentes · 1": {
+  "consultas": [
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=0",
+   "user_preferences?select=key%2Cvalue&key=in.%28defaultCurrencyCode%2CfirstWeekday%2CtimeZoneIdentifier%29&order=key.asc&limit=1000&offset=1",
+   "scheduled_payments?select=sync_id%2Cname%2Camount%2Ccurrency_code%2Ctransaction_type%2Cis_recurring%2Crecurrence_type%2Crecurrence_interval%2Cnext_due_date%2Cend_date%2Cpayment_category%2Cis_active%2Clast_paid_date%2Csubcategory_ref%2Caccount_ref&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "subcategories?select=sync_id%2Cname%2Ccategory_ref%2Cnature_raw_value%2Cis_visible%2Csort_order%2Cis_system%2Cis_default_seed&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "tags?select=sync_id%2Cname&deleted=is.false&order=sync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=0",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=lt.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=90&offset=0",
+   "tx_items?select=scheduled_payment_ref%2Cdate%2Clocal_day&deleted=is.false&scheduled_payment_ref=not.is.null&order=sync_id.asc&limit=1000&offset=0",
+   "scheduled_payments?select=sync_id%2Cname%2Camount%2Ccurrency_code%2Ctransaction_type%2Cis_recurring%2Crecurrence_type%2Crecurrence_interval%2Cnext_due_date%2Cend_date%2Cpayment_category%2Cis_active%2Clast_paid_date%2Csubcategory_ref%2Caccount_ref&deleted=is.false&order=sync_id.asc&limit=1000&offset=2",
+   "accounts?select=sync_id%2Cname%2Ccurrency_code%2Ctype%2Cis_archived%2Cexclude_from_statistics%2Cis_system_account%2Cparent_account_id&deleted=is.false&order=sync_id.asc&limit=1000&offset=1",
+   "categories?select=sync_id%2Cname%2Cis_income%2Cis_visible%2Csort_order&deleted=is.false&order=sync_id.asc&limit=1000&offset=3",
+   "exchange_rates?select=sync_id%2Cdate_key%2Cbase%2Crates%2Ctimestamp&deleted=is.false&date_key=gte.2026-12-15&date_key=lte.2026-12-15&order=date_key.desc%2Csync_id.asc&limit=1000&offset=1",
+   "tx_items?select=scheduled_payment_ref%2Cdate%2Clocal_day&deleted=is.false&scheduled_payment_ref=not.is.null&order=sync_id.asc&limit=1000&offset=5"
+  ],
+  "resultado": {
+   "divisa_preferida": "PEN",
+   "pagos": [
+    {
+     "id": "00000000-0000-4000-8000-000000008301",
+     "nombre": "Laptop a Diego",
+     "tipo": "other",
+     "movimiento": "ingreso",
+     "importe": 200,
+     "divisa": "PEN",
+     "frecuencia": "mensual",
+     "cada": 1,
+     "activo": true,
+     "proximo_cobro": "2027-01-08",
+     "ultimo_pago_marcado": null,
+     "ultimo_movimiento_enlazado": "2026-12-08",
+     "equivalente_mensual": 200,
+     "equivalente_anual": 2400,
+     "equivalente_mensual_en_divisa_preferida": 200,
+     "categoria": null,
+     "subcategoria": null,
+     "revisar": []
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000008302",
+     "nombre": "Bici a Ana",
+     "tipo": "other",
+     "movimiento": "ingreso",
+     "importe": 150,
+     "divisa": "PEN",
+     "frecuencia": "mensual",
+     "cada": 1,
+     "activo": true,
+     "proximo_cobro": "2027-01-08",
+     "ultimo_pago_marcado": null,
+     "ultimo_movimiento_enlazado": "2026-12-08",
+     "equivalente_mensual": 150,
+     "equivalente_anual": 1800,
+     "equivalente_mensual_en_divisa_preferida": 150,
+     "categoria": null,
+     "subcategoria": null,
+     "revisar": []
+    }
+   ],
    "totales_gasto": {
     "suscripciones_mensual": 0,
     "recurrentes_mensual": 0,
