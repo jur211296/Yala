@@ -14,6 +14,11 @@
 //  - las parejas con otro nombre enseñan a Yala el nombre del banco (`MerchantMemoryService`, sin aporte a «Comercios en
 //    común»).
 //
+//  En una tarjeta de crédito (card YAL-565) el conciliador trabaja con su grupo de líneas (la principal y sus líneas en
+//  otra divisa): las filas leídas se reparten por moneda (`ConciliadorTarjeta`), cada línea tiene su resultado y su saldo,
+//  y cada fila se guarda en su línea. `resultado` es el de la principal; `resultados`, todos. Una cuenta normal es un
+//  grupo de una línea y se comporta como siempre.
+//
 
 import Foundation
 import SwiftData
@@ -41,9 +46,25 @@ final class ConciliadorModelo: Identifiable {
         let destino: ConciliadorLogica.Destino
         let fueRegalo: Bool
         var ajustado = false
+        /// Una entrada por línea de la tarjeta, la principal primero (una sola en una cuenta normal).
+        var lineas: [ResumenLinea] = []
 
         var cuadra: Bool { ajustado || ConciliadorMotor.cuadra(saldoFinal, saldoBanco) }
         var ofreceAjuste: Bool {
+            !ajustado && ConciliadorLogica.ofreceAjuste(saldoFinal: saldoFinal, saldoBanco: saldoBanco, destino: destino)
+        }
+    }
+
+    /// El cierre de una línea: su saldo y si se ajustó.
+    struct ResumenLinea: Equatable {
+        let lineaID: UUID
+        let moneda: String
+        let saldoFinal: Double
+        let saldoBanco: Double
+        var ajustado = false
+
+        var cuadra: Bool { ajustado || ConciliadorMotor.cuadra(saldoFinal, saldoBanco) }
+        func ofreceAjuste(destino: ConciliadorLogica.Destino) -> Bool {
             !ajustado && ConciliadorLogica.ofreceAjuste(saldoFinal: saldoFinal, saldoBanco: saldoBanco, destino: destino)
         }
     }
@@ -57,12 +78,19 @@ final class ConciliadorModelo: Identifiable {
     /// El paso de «Comparando»: 0 leer, 1 leído, 2 comparar, 3 otro nombre, 4 hecho.
     private(set) var paso = 0
     private(set) var paginaEnCurso: Int?
-    private(set) var resultado: ConciliadorMotor.Resultado?
+    /// El resultado de la principal (el de la cuenta, en una cuenta normal).
+    var resultado: ConciliadorMotor.Resultado? { resultados.first?.resultado }
+    /// Un resultado por línea de la tarjeta, la principal primero.
+    private(set) var resultados: [ConciliadorTarjeta.ResultadoLinea] = []
+    /// Las cuentas de cada línea, en el orden de `resultados`.
+    private(set) var lineas: [Account] = []
     private(set) var pantalla: ConciliadorLogica.Pantalla?
     private(set) var resumen: Resumen?
 
-    /// Lo que falta, marcado para guardar (por id de la fila del banco).
+    /// Lo que falta, marcado para guardar (por id de la fila del banco). Los ids son únicos entre líneas.
     var marcadas: Set<Int> = []
+    /// Cuotas ya registradas que la persona marca igual: salen desmarcadas.
+    var cuotasMarcadas: Set<Int> = []
     /// Montos distintos en los que se usa el del banco.
     var corregidos: Set<Int> = []
     /// Registros solo en Yala que se mueven a otra cuenta.
@@ -72,6 +100,8 @@ final class ConciliadorModelo: Identifiable {
     let lector: EstadoDeCuentaLector
     @ObservationIgnored private(set) var borradores: [Int: InboxDraft] = [:]
     @ObservationIgnored private var registros: [String: TransactionItem] = [:]
+    /// En qué línea va cada fila del banco (por su id), para guardarla ahí.
+    @ObservationIgnored private var lineaDeLaFila: [Int: Account] = [:]
     @ObservationIgnored private var seguirConLoLeido = false
     @ObservationIgnored private var verLaLista = false
     @ObservationIgnored private var aceptaLaCuenta = false
@@ -86,7 +116,7 @@ final class ConciliadorModelo: Identifiable {
         self.calendar = calendar
     }
 
-    var monedaCuenta: String { cuenta.currencyCode }
+    var monedaCuenta: String { lineas.first?.currencyCode ?? cuenta.currencyCode }
 
     // MARK: - Abrir y leer
 
@@ -140,7 +170,7 @@ final class ConciliadorModelo: Identifiable {
     /// «Cambiar el archivo»: vuelve al principio con el mismo mes.
     func volverAEmpezar() {
         descartarBorradores()
-        resultado = nil
+        resultados = []
         pantalla = nil
         seguirConLoLeido = false
         aceptaLaCuenta = false
@@ -152,21 +182,56 @@ final class ConciliadorModelo: Identifiable {
 
     func comparar(context: ModelContext) {
         let filas = filasDelBanco(context: context)
-        let (deYala, saldoInicial) = registrosDeYala(context: context)
-        let r = ConciliadorMotor.conciliar(banco: filas, yala: deYala, mes: mes, monedaCuenta: monedaCuenta,
-                                           saldoInicial: saldoInicial, calendar: calendar)
-        resultado = r
-        marcadas = Set(r.faltan.map(\.id))
-        corregidos = Set(r.montoDistinto.map(\.banco.id))
+        lineas = Self.lineas(de: cuenta, context: context)
+        let principal = lineas.first ?? cuenta
+        registros = [:]
+        let entradas = lineas.enumerated().map { indice, linea in
+            registrosDeYala(de: linea, prefijo: "l\(indice)-", context: context)
+        }
+        let pago = ConciliadorTarjeta.pagoDelPeriodo(mes, statementDay: principal.creditCardStatementDay,
+                                                      paymentDay: principal.creditCardPaymentDay, calendar: calendar)
+        resultados = ConciliadorTarjeta.conciliar(banco: filas, entradas: entradas, periodo: mes, pagoDelPeriodo: pago,
+                                                  calendar: calendar)
+        lineaDeLaFila = [:]
+        for (linea, r) in zip(lineas, resultados.map(\.resultado)) {
+            let ids = r.faltan.map(\.id) + r.cuotasRegistradas.map(\.banco.id)
+            for id in ids { lineaDeLaFila[id] = linea }
+        }
+        marcadas = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
+        cuotasMarcadas = []
+        corregidos = Set(resultados.flatMap { $0.resultado.montoDistinto.map(\.banco.id) })
         movidos = [:]
         recalcularPantalla()
     }
 
     private func recalcularPantalla() {
         pantalla = ConciliadorLogica.pantalla(
-            desenlace: lector.desenlace, monedaDocumento: lector.monedaDelDocumento, monedaCuenta: monedaCuenta,
-            resultado: resultado, seguirConLoLeido: seguirConLoLeido, aceptaLaCuenta: aceptaLaCuenta,
-            verLaLista: verLaLista)
+            desenlace: lector.desenlace, monedaDocumento: lector.monedaDelDocumento,
+            monedasCuenta: lineas.isEmpty ? [cuenta.currencyCode] : lineas.map(\.currencyCode),
+            resultados: resultados.map(\.resultado), seguirConLoLeido: seguirConLoLeido,
+            aceptaLaCuenta: aceptaLaCuenta, verLaLista: verLaLista)
+    }
+
+    /// El grupo de líneas de la tarjeta de `cuenta`, la principal primero y sus líneas en el orden de `AccountLineLogic`.
+    /// Una cuenta normal (o una tarjeta sin líneas) es ella sola. Abierta desde una línea, el grupo es el mismo.
+    static func lineas(de cuenta: Account, context: ModelContext) -> [Account] {
+        let todas: [Account]
+        do {
+            todas = try context.fetch(FetchDescriptor<Account>())
+        } catch {
+            #if DEBUG
+            print("ConciliadorModelo: Error: leyendo las líneas de la tarjeta: \(error)")
+            #endif
+            return [cuenta]
+        }
+        let roles = todas.lineRoles
+        let porID = Dictionary(todas.map { ($0.shortcutID, $0) }, uniquingKeysWith: { a, _ in a })
+        var principal = cuenta
+        if case .line(let principalID)? = roles[cuenta.shortcutID], let cabeza = porID[principalID] {
+            principal = cabeza
+        }
+        guard case .principal(let lineIDs)? = roles[principal.shortcutID] else { return [principal] }
+        return [principal] + lineIDs.compactMap { porID[$0] }
     }
 
     /// Las filas leídas, con su borrador (sin insertar) para el nombre y la categoría que sugiere Yala.
@@ -198,9 +263,12 @@ final class ConciliadorModelo: Identifiable {
         return filas
     }
 
-    /// Los registros de la cuenta en el mes y el saldo con el que empezó el mes.
-    private func registrosDeYala(context: ModelContext) -> ([ConciliadorMotor.RegistroYala], Double) {
-        let id = cuenta.persistentModelID
+    /// Lo que una línea pone en el motor: sus registros del período (con sus compras en cuotas), el saldo con el que
+    /// empezó el período y sus compras en cuotas de antes (sus cuotas llegan en este estado de cuenta). `prefijo` hace
+    /// únicas las claves entre líneas.
+    private func registrosDeYala(de linea: Account, prefijo: String,
+                                 context: ModelContext) -> ConciliadorTarjeta.EntradaLinea {
+        let id = linea.persistentModelID
         let todos: [TransactionItem]
         do {
             todos = try context.fetch(FetchDescriptor<TransactionItem>()).filter { $0.account?.persistentModelID == id }
@@ -210,29 +278,41 @@ final class ConciliadorModelo: Identifiable {
             #endif
             todos = []
         }
-        registros = [:]
-        var delMes: [ConciliadorMotor.RegistroYala] = []
+        let esTarjeta = CompraEnCuotasService.esTarjeta(linea)
+        var delPeriodo: [ConciliadorMotor.RegistroYala] = []
+        var anteriores: [ConciliadorMotor.RegistroYala] = []
         var inicial = 0.0
         for (indice, tx) in todos.enumerated() {
+            let cuotas = esTarjeta ? CreditCardReminderScheduler.installmentTerms(of: tx) : nil
+            let clave = "\(prefijo)y\(indice)"
+            let registro = ConciliadorMotor.RegistroYala(
+                id: clave, fecha: tx.date, monto: tx.amount, nombre: Self.nombre(de: tx),
+                esAjuste: ConciliadorLogica.esAjuste(tipo: tx.balanceAdjustmentType), cuotas: cuotas)
             if tx.date < mes.start {
                 inicial += tx.amount
+                if cuotas != nil { anteriores.append(registro) }
             } else if mes.contains(tx.date) {
-                let clave = "y\(indice)"
                 registros[clave] = tx
-                delMes.append(ConciliadorMotor.RegistroYala(
-                    id: clave, fecha: tx.date, monto: tx.amount, nombre: Self.nombre(de: tx),
-                    esAjuste: tx.balanceAdjustmentType != nil))
+                delPeriodo.append(registro)
             }
         }
-        return (delMes, inicial)
+        return ConciliadorTarjeta.EntradaLinea(
+            linea: ConciliadorTarjeta.Linea(id: linea.shortcutID, moneda: linea.currencyCode),
+            yala: delPeriodo, saldoInicial: inicial, cuotasAnteriores: anteriores)
     }
 
     // MARK: - Lo que se ve
 
+    /// El saldo final de la principal según lo marcado.
     var saldoFinal: Double {
         guard let resultado else { return 0 }
-        return ConciliadorMotor.saldoFinal(resultado, faltasMarcadas: marcadas, montosCorregidos: corregidos,
-                                           soloMovidos: Set(movidos.keys))
+        return saldoFinal(resultado)
+    }
+
+    /// El saldo final de una línea según lo marcado (los ids son únicos entre líneas: marcar en una no mueve otra).
+    func saldoFinal(_ resultado: ConciliadorMotor.Resultado) -> Double {
+        ConciliadorMotor.saldoFinal(resultado, faltasMarcadas: marcadas, montosCorregidos: corregidos,
+                                    soloMovidos: Set(movidos.keys), cuotasMarcadas: cuotasMarcadas)
     }
 
     var saldoBanco: Double { resultado?.saldoBanco ?? 0 }
@@ -241,7 +321,7 @@ final class ConciliadorModelo: Identifiable {
 
     /// Los marcados sin categoría: no se pueden registrar hasta elegirla (sí pueden ir a la Bandeja).
     var marcadasSinCategoria: Int {
-        marcadas.filter { borradores[$0]?.subcategory == nil }.count
+        marcadas.union(cuotasMarcadas).filter { borradores[$0]?.subcategory == nil }.count
     }
 
     func borrador(_ fila: ConciliadorMotor.FilaBanco) -> InboxDraft? { borradores[fila.id] }
@@ -270,9 +350,10 @@ final class ConciliadorModelo: Identifiable {
             }
     }
 
+    /// Marca o desmarca todo lo que falta, en todas las líneas. Las cuotas ya registradas no entran: se marcan una a una.
     func alternarTodas() {
-        guard let resultado else { return }
-        marcadas = marcadas.isEmpty ? Set(resultado.faltan.map(\.id)) : []
+        guard !resultados.isEmpty else { return }
+        marcadas = marcadas.isEmpty ? Set(resultados.flatMap { $0.resultado.faltan.map(\.id) }) : []
     }
 
     // MARK: - Guardar
@@ -280,16 +361,24 @@ final class ConciliadorModelo: Identifiable {
     /// Guarda lo decidido y pasa a «Listo».
     func confirmar(_ destino: ConciliadorLogica.Destino, context: ModelContext, currencyConverter: CurrencyConverter) {
         guard let resultado else { return }
-        let elegidos = resultado.faltan.filter { marcadas.contains($0.id) }.compactMap { borradores[$0.id] }
-        for borrador in elegidos {
+        let todos = resultados.map(\.resultado)
+        let filasElegidas = todos.flatMap { r in
+            r.faltan.filter { marcadas.contains($0.id) }
+                + r.cuotasRegistradas.map(\.banco).filter { cuotasMarcadas.contains($0.id) }
+        }
+        var elegidos: [InboxDraft] = []
+        for fila in filasElegidas {
+            guard let borrador = borradores[fila.id] else { continue }
             if borrador.modelContext == nil { context.insert(borrador) }
-            borrador.account = cuenta
+            // Cada fila en su línea: la de su moneda en una tarjeta bimoneda.
+            borrador.account = lineaDeLaFila[fila.id] ?? cuenta
             borrador.needsUserInput.removeAll { $0 == DraftInputRequirement.account }
             borrador.sourceType = .bankStatement
+            elegidos.append(borrador)
         }
 
         var montosCambiados = 0
-        for pareja in resultado.montoDistinto where corregidos.contains(pareja.banco.id) {
+        for pareja in todos.flatMap(\.montoDistinto) where corregidos.contains(pareja.banco.id) {
             guard let tx = registros[pareja.yala.id] else { continue }
             tx.amount = pareja.banco.monto
             tx.recalculatePreferredCurrency(context: context)
@@ -301,7 +390,7 @@ final class ConciliadorModelo: Identifiable {
             tx.account = destinoCuenta
             movidosHechos += 1
         }
-        aprenderNombres(resultado, context: context)
+        for r in todos { aprenderNombres(r, context: context) }
 
         var registrados = 0
         do {
@@ -328,21 +417,35 @@ final class ConciliadorModelo: Identifiable {
         SessionState.shared.incrementDataVersion()
 
         let aBandeja = destino == .bandeja ? elegidos.count : elegidos.count - registrados
+        let porLinea = zip(lineas, todos).map { linea, r in
+            ResumenLinea(lineaID: linea.shortcutID, moneda: linea.currencyCode, saldoFinal: saldoFinal(r),
+                         saldoBanco: r.saldoBanco)
+        }
         resumen = Resumen(
             registrados: registrados, aBandeja: aBandeja, montosCambiados: montosCambiados, movidos: movidosHechos,
             saldoFinal: saldoFinal,
-            saldoBanco: resultado.saldoBanco, destino: destino, fueRegalo: acceso == .regalo)
+            saldoBanco: resultado.saldoBanco, destino: destino, fueRegalo: acceso == .regalo, lineas: porLinea)
         fase = .listo
     }
 
-    /// «Ajustar X»: un ajuste de saldo el último día del mes por lo que queda.
+    /// «Ajustar X»: un ajuste de saldo en la principal por lo que queda, el último día del período (en una tarjeta con
+    /// día de corte, el día de corte).
     func ajustar(context: ModelContext) {
-        guard var resumen, resumen.ofreceAjuste,
+        guard let principal = resumen?.lineas.first?.lineaID ?? lineas.first?.shortcutID else { return }
+        ajustar(linea: principal, context: context)
+    }
+
+    /// El ajuste de UNA línea de la tarjeta (por su `shortcutID`), si no cuadra. Las demás no se tocan.
+    func ajustar(linea lineaID: UUID, context: ModelContext) {
+        guard var resumen, let indice = resumen.lineas.firstIndex(where: { $0.lineaID == lineaID }),
+              resumen.lineas[indice].ofreceAjuste(destino: resumen.destino),
+              let cuentaDeLaLinea = lineas.first(where: { $0.shortcutID == lineaID }),
               let subcategoria = InitialBalanceService.ensureBalanceAdjustmentSubcategoryExists(context: context)
         else { return }
+        let linea = resumen.lineas[indice]
         _ = InitialBalanceService.createAdjustment(
-            targetBalance: resumen.saldoBanco, currentBalance: resumen.saldoFinal, for: cuenta,
-            subcategory: subcategoria, date: ConciliadorLogica.fechaDelAjuste(mes, calendar: calendar),
+            targetBalance: linea.saldoBanco, currentBalance: linea.saldoFinal, for: cuentaDeLaLinea,
+            subcategory: subcategoria, date: ConciliadorTarjeta.fechaDelAjuste(mes, calendar: calendar),
             context: context)
         do {
             try context.save()
@@ -352,7 +455,8 @@ final class ConciliadorModelo: Identifiable {
             #endif
         }
         SessionState.shared.incrementDataVersion()
-        resumen.ajustado = true
+        resumen.lineas[indice].ajustado = true
+        if indice == 0 { resumen.ajustado = true }
         self.resumen = resumen
     }
 

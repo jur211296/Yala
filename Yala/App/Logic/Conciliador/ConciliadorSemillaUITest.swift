@@ -13,6 +13,11 @@
 //      · `error`: la página 2 falla.
 //      · `otra`: el estado de cuenta está en USD.
 //      · `nada`: no se lee ningún movimiento.
+//      · `tarjeta` (card YAL-565, para la parte 2): en vez de «PRUEBA Sueldo» siembra la tarjeta «PRUEBA Visa» (S/, corte
+//        el 20, pago el 10) con su línea «PRUEBA Visa US$», una compra en 6 cuotas de antes del ciclo, un pago a la
+//        tarjeta desde «PRUEBA Ahorros» y un consumo en cada moneda. Lo leído trae: el consumo y el pago que coinciden, la
+//        «CUOTA 02/06» de la compra (va a «cuotas ya registradas»), un faltante en S/, el consumo en US$ que coincide, un
+//        faltante en US$ y un taxi fuera del ciclo. El período es el último ciclo cerrado (`ConciliadorTarjeta`).
 //  - `-uitest-conciliador-regalo-usado`: la conciliación gratis ya se usó (la segunda pide Pro).
 //  - Con `-uitest-reset`, el regalo vuelve a estar sin usar en cada arranque.
 //
@@ -31,9 +36,14 @@ enum ConciliadorSemillaUITest {
     static let argumento = "-uitest-conciliador"
     static let argumentoRegaloUsado = "-uitest-conciliador-regalo-usado"
     static let nombreDeLaCuenta = "PRUEBA Sueldo"
+    static let nombreDeLaTarjeta = "PRUEBA Visa"
+    static let nombreDeLaLineaUSD = "PRUEBA Visa US$"
+    /// Los días de la tarjeta sembrada.
+    static let diaDeCorte = 20
+    static let diaDePago = 10
 
     enum Perfil: String {
-        case datos, cuadra, vacio, error, otra, nada
+        case datos, cuadra, vacio, error, otra, nada, tarjeta
     }
 
     private static var argumentos: [String] { ProcessInfo.processInfo.arguments }
@@ -69,6 +79,10 @@ enum ConciliadorSemillaUITest {
         guard let perfil, !yaSembrado else { return }
         yaSembrado = true
         prepararRegalo()
+        if perfil == .tarjeta {
+            sembrarTarjeta(context: context)
+            return
+        }
         let nombre = nombreDeLaCuenta
         do {
             let existentes = try context.fetch(FetchDescriptor<Account>(predicate: #Predicate<Account> { $0.name == nombre }))
@@ -99,6 +113,118 @@ enum ConciliadorSemillaUITest {
         }
         SessionState.shared.incrementDataVersion()
         #endif
+    }
+
+    // MARK: - La tarjeta (perfil `tarjeta`)
+
+    /// El ciclo que el conciliador ofrece en la tarjeta: el último cerrado.
+    static var ciclo: DateInterval {
+        ConciliadorTarjeta.periodoPorDefecto(statementDay: diaDeCorte, paymentDay: diaDePago)
+    }
+
+    private static func fecha(diaDelCiclo dia: Int) -> Date {
+        let inicio = Calendar.current.date(byAdding: .day, value: dia - 1, to: ciclo.start) ?? ciclo.start
+        return Calendar.current.date(byAdding: .hour, value: 12, to: inicio) ?? inicio
+    }
+
+    private static func sembrarTarjeta(context: ModelContext) {
+        #if DEBUG
+        let nombre = nombreDeLaTarjeta
+        do {
+            let existentes = try context.fetch(FetchDescriptor<Account>(predicate: #Predicate<Account> { $0.name == nombre }))
+            guard existentes.isEmpty else { return }
+        } catch {
+            print("ConciliadorSemillaUITest: Error: buscando la tarjeta: \(error)")
+            return
+        }
+        let visa = Account(name: nombre, currencyCode: "PEN", colorHex: "#1A1F71", iconName: "creditcard",
+                           type: AccountType.creditCard.rawValue)
+        visa.creditCardStatementDay = diaDeCorte
+        visa.creditCardPaymentDay = diaDePago
+        context.insert(visa)
+        let dolares = Account(name: nombreDeLaLineaUSD, currencyCode: "USD", colorHex: "#1A1F71", iconName: "creditcard",
+                              type: AccountType.creditCard.rawValue)
+        dolares.parentAccountID = visa.shortcutID
+        context.insert(dolares)
+        let ahorros = Account(name: "PRUEBA Ahorros", currencyCode: "PEN", colorHex: "#0F7A80",
+                              iconName: "building.columns", type: AccountType.savings.rawValue)
+        context.insert(ahorros)
+
+        let antes = Calendar.current.date(byAdding: .day, value: -15, to: ciclo.start) ?? ciclo.start
+        registro("PRUEBA Deuda anterior", -300, fecha: antes, en: visa, context: context)
+        registro("PRUEBA Saldo Ahorros", 5_000, fecha: antes, en: ahorros, context: context)
+
+        // La compra en 6 cuotas sin intereses, del ciclo anterior: su primera cuota se pagó con el corte pasado, así que
+        // este estado de cuenta trae la 2 de 6 (S/ 100).
+        let compra = TransactionItem(date: Calendar.current.date(byAdding: .day, value: -10, to: ciclo.start) ?? antes,
+                                     amount: -600, currencyCode: "PEN", note: "PRUEBA Celular", account: visa,
+                                     amountInPreferredCurrency: -600)
+        compra.isExchangeRateProvisional = false
+        compra.installmentCount = 6
+        compra.installmentAnnualRate = 0
+        let cicloAnterior = ConciliadorTarjeta.periodo(que: ciclo.start.addingTimeInterval(-1),
+                                                       statementDay: diaDeCorte, paymentDay: diaDePago)
+        compra.installmentFirstDueDate = ConciliadorTarjeta.pagoDelPeriodo(
+            cicloAnterior, statementDay: diaDeCorte, paymentDay: diaDePago)
+        context.insert(compra)
+
+        registro("PRUEBA Wong", -120.40, fecha: fecha(diaDelCiclo: 3), en: visa, context: context)
+        let amazon = TransactionItem(date: fecha(diaDelCiclo: 5), amount: -45.99, currencyCode: "USD",
+                                     note: "PRUEBA Amazon", account: dolares, exchangeRate: 3.7,
+                                     amountInPreferredCurrency: -170.16)
+        context.insert(amazon)
+
+        // El pago a la tarjeta: una transferencia desde Ahorros (la pata de la tarjeta entra en positivo).
+        let par = UUID().uuidString
+        let sale = TransactionItem(date: fecha(diaDelCiclo: 8), amount: -500, currencyCode: "PEN",
+                                   note: "PRUEBA Pago Visa", account: ahorros, amountInPreferredCurrency: -500)
+        let entra = TransactionItem(date: fecha(diaDelCiclo: 8), amount: 500, currencyCode: "PEN",
+                                    note: "PRUEBA Pago Visa", account: visa, amountInPreferredCurrency: 500)
+        for pata in [sale, entra] {
+            pata.isExchangeRateProvisional = false
+            pata.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
+            pata.transferPairID = par
+            context.insert(pata)
+        }
+        do {
+            try context.save()
+        } catch {
+            print("ConciliadorSemillaUITest: Error: guardando la tarjeta: \(error)")
+        }
+        SessionState.shared.incrementDataVersion()
+        #endif
+    }
+
+    private static func diaDelCicloISO(_ dia: Int) -> String {
+        iso(fecha(diaDelCiclo: dia))
+    }
+
+    private static func iso(_ fecha: Date) -> String {
+        let formato = DateFormatter()
+        formato.calendar = Calendar(identifier: .gregorian)
+        formato.timeZone = .current
+        formato.locale = Locale(identifier: "en_US_POSIX")
+        formato.dateFormat = "yyyy-MM-dd"
+        return formato.string(from: fecha)
+    }
+
+    /// Lo que «se lee» del estado de cuenta de la tarjeta: la página 1 en soles, la 2 en dólares y el taxi fuera del ciclo.
+    static func respuestaTarjeta(pagina: Int) -> [VisionTransaction] {
+        func fila(_ comercio: String, _ monto: Double, dia: Int, tipo: String?, moneda: String) -> VisionTransaction {
+            VisionTransaction(amount: monto, date: diaDelCicloISO(dia), merchant: comercio, note: nil, currency: moneda,
+                              merchantKind: tipo)
+        }
+        if pagina == 1 {
+            return [fila("PRUEBA WONG", -120.40, dia: 3, tipo: "supermarket", moneda: "PEN"),
+                    fila("PRUEBA PAGO VISA", 500, dia: 8, tipo: "transfer", moneda: "PEN"),
+                    fila("CUOTA 02/06 PRUEBA CELULAR", -100, dia: 12, tipo: nil, moneda: "PEN"),
+                    fila("PRUEBA RESTAURANTE", -64.50, dia: 16, tipo: "restaurant", moneda: "PEN")]
+        }
+        let despues = Calendar.current.date(byAdding: .day, value: 2, to: ciclo.end) ?? ciclo.end
+        return [fila("PRUEBA AMAZON", -45.99, dia: 5, tipo: nil, moneda: "USD"),
+                fila("PRUEBA SPOTIFY", -10.99, dia: 18, tipo: "streaming", moneda: "USD"),
+                VisionTransaction(amount: -18, date: iso(despues), merchant: "PRUEBA TAXI", note: nil, currency: "PEN",
+                                  merchantKind: "rideshare")]
     }
 
     /// El mes que el conciliador ofrece: el pasado.
@@ -175,6 +301,8 @@ enum ConciliadorSemillaUITest {
         switch perfil {
         case .nada:
             return VisionResponse(imageType: "unknown", transactions: [], confidence: confianza)
+        case .tarjeta:
+            return lista(respuestaTarjeta(pagina: pagina))
         case .cuadra:
             return pagina == 1
                 ? lista([movimiento("PRUEBA SUELDO", 3_500, dia: 3, tipo: "salary"),

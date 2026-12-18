@@ -43,6 +43,15 @@ enum ConciliadorLogica {
         return calendar.date(byAdding: .hour, value: 12, to: dia) ?? dia
     }
 
+    /// Si un registro de Yala es un ajuste que el banco no tiene (saldo inicial, ajuste de saldo, lo que te deben en un
+    /// grupo): cuenta en el saldo y no se empareja. Una TRANSFERENCIA no lo es aunque lleve `balanceAdjustmentType`: es un
+    /// movimiento real que el banco lista (el pago a la tarjeta es su pata en la tarjeta, card YAL-565). Hasta el
+    /// 17-dic-2026 se dejaba fuera y la fila del banco salía como «falta», lista para registrarse dos veces.
+    static func esAjuste(tipo: String?) -> Bool {
+        guard let tipo else { return false }
+        return tipo != TransactionItem.adjustmentTypeTransfer
+    }
+
     // MARK: - Quién lo ve
 
     /// La fila «¿No cuadra con tu banco?» sale en las cuentas de la persona; no en las de sistema (Grupos) ni en las
@@ -104,6 +113,23 @@ enum ConciliadorLogica {
         aceptaLaCuenta: Bool,
         verLaLista: Bool = false
     ) -> Pantalla {
+        pantalla(desenlace: desenlace, monedaDocumento: monedaDocumento, monedasCuenta: [monedaCuenta],
+                 resultados: resultado.map { [$0] } ?? [], seguirConLoLeido: seguirConLoLeido,
+                 aceptaLaCuenta: aceptaLaCuenta, verLaLista: verLaLista)
+    }
+
+    /// La misma decisión para una tarjeta con varias monedas (card YAL-565): `monedasCuenta` son las de todas sus líneas
+    /// (un documento en cualquiera de ellas no es «otra cuenta») y `resultados`, uno por línea. Cuadra si cuadran todas;
+    /// está vacío si ninguna tiene nada en Yala. Con una moneda y un resultado es la de arriba.
+    static func pantalla(
+        desenlace: Importar24Logica.Desenlace,
+        monedaDocumento: String?,
+        monedasCuenta: [String],
+        resultados: [ConciliadorMotor.Resultado],
+        seguirConLoLeido: Bool,
+        aceptaLaCuenta: Bool,
+        verLaLista: Bool = false
+    ) -> Pantalla {
         switch desenlace {
         case .fallo(let fallo): return .nadaLeido(fallo)
         case .nada: return .nadaLeido(nil)
@@ -112,15 +138,16 @@ enum ConciliadorLogica {
         case .parcial, .completo: break
         }
         if !aceptaLaCuenta, let moneda = monedaDocumento?.uppercased(), !moneda.isEmpty,
-           moneda != monedaCuenta.uppercased() {
+           !monedasCuenta.contains(where: { $0.uppercased() == moneda }) {
             return .otraCuenta(monedaDocumento: moneda)
         }
-        guard let resultado else { return .nadaLeido(nil) }
-        if resultado.comparados == 0 { return .nadaLeido(nil) }
-        if resultado.coinciden.isEmpty, resultado.montoDistinto.isEmpty, resultado.soloEnYala.isEmpty {
+        guard !resultados.isEmpty else { return .nadaLeido(nil) }
+        if resultados.allSatisfy({ $0.comparados == 0 }) { return .nadaLeido(nil) }
+        if resultados.allSatisfy({ $0.coinciden.isEmpty && $0.montoDistinto.isEmpty && $0.soloEnYala.isEmpty
+                                   && $0.cuotasRegistradas.isEmpty }) {
             return verLaLista ? .resultado : .vacio
         }
-        return resultado.cuadraSinCambios ? .cuadra : .resultado
+        return resultados.allSatisfy(\.cuadraSinCambios) ? .cuadra : .resultado
     }
 
     // MARK: - Lo que falta, por día
