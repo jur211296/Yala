@@ -92,6 +92,8 @@ export interface Env {
   WEB_GROUPS_WRITER?: string;
   /** Yala web IA (parte 6): `"on"` abre la entrada interna `WebAIGateway` (src/web/aiGateway.ts). Staging "on", producción "off". */
   WEB_AI_GATEWAY?: string;
+  /** Yala web paridad 8/9: `"on"` abre la entrada interna `WebMailSettings` (src/web/mailSettings.ts). Staging y producción. */
+  WEB_MAIL_SETTINGS?: string;
 }
 
 /** true solo en el entorno no-prod, donde se acepta el bypass de dev/test. */

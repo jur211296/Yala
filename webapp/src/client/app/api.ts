@@ -1,6 +1,8 @@
 import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
+import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
+import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 
 /**
  * Lo que la página le pide al Worker. Todo va con la cookie (que la página no puede leer) y sin caché. Un 401 en
@@ -1481,4 +1483,72 @@ export function datosDeCuotas(b: BorradorCuotas, nueva: boolean, hoy: string): D
   if (!(monto > 0) || !b.tarjeta || !b.subcategoria) return "faltan";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha) || b.fecha > hoy) return "fecha";
   return { ...elegidas, nota: b.nota.trim(), monto, tarjeta: b.tarjeta, fecha: b.fecha, subcategoria: b.subcategoria };
+}
+
+// ─── Correo del banco, reglas de captura y alertas (paridad 8/9) ─────────────────────────────────────────────────
+
+export type { Alerta, TipoDeAlerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
+export type { CuentaConReglas, Regla, TipoDeRegla, ModoDeRegla } from "../../worker/lecturas/reglasCaptura";
+
+/** La dirección del correo del banco y la confirmación de Gmail (`WebMailSettings` del gateway). */
+export interface EstadoCorreo {
+  direccion: string | null;
+  ultimaRecepcionMs: number | null;
+  gmailCodigo: { codigo: string; recibidoMs: number } | null;
+  gmailEnlace: { url: string; recibidoMs: number } | null;
+}
+
+/** `correo: null` con `motivo`: el gateway no lo dio (apagado o caído); las reglas de las cuentas siguen. */
+export interface PantallaCorreo {
+  correo: EstadoCorreo | null;
+  motivo?: "apagado" | "no_disponible";
+  cuentas: CuentaConReglas[];
+}
+
+export function estadoCorreo(): Promise<PantallaCorreo> {
+  return postJson("/api/correo/estado", {});
+}
+
+export function activarCorreo(): Promise<{ correo: EstadoCorreo | null }> {
+  return postJson("/api/correo/activar", {});
+}
+
+/** Lo que la hoja manda por regla: las que ya existían, con su `id` (conservan su fecha). */
+export interface DatosRegla {
+  id?: string;
+  tipo: TipoDeRegla;
+  valor: string;
+  modo: ModoDeRegla;
+}
+
+export function guardarReglas(cuenta: string, reglas: readonly DatosRegla[]): Promise<{ cuenta: string; reglas: Regla[]; sin_cambios?: boolean }> {
+  return postJson("/api/correo/reglas", { cuenta, reglas });
+}
+
+export function listarAlertas(): Promise<{ alertas: Alerta[] }> {
+  return postJson("/api/alertas/listar", {});
+}
+
+/** Solo lo que cambia. Sin `id`, un recordatorio propio nuevo. */
+export interface DatosAlerta {
+  id?: string;
+  nombre?: string;
+  texto?: string;
+  hora?: number;
+  minuto?: number;
+  activa?: boolean;
+  icono?: string;
+  color?: string;
+  /** `null` = todos los días; si no, 1 = domingo … 7 = sábado. */
+  dias?: number[] | null;
+  reporte?: { dato: DatoDeReporte; dia: DiaDeReporte };
+  orden?: number;
+}
+
+export function guardarAlerta(datos: DatosAlerta): Promise<{ id: string; creada?: boolean; sin_cambios?: boolean }> {
+  return postJson("/api/alertas/guardar", datos);
+}
+
+export function borrarAlerta(id: string): Promise<{ id: string; borrada: boolean }> {
+  return postJson("/api/alertas/borrar", { id });
 }

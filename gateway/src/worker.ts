@@ -41,6 +41,7 @@ import {
   type WebChatInput,
   type WebTranscriptionInput,
 } from "./web/aiGateway";
+import { activateWebMail, getWebMailState, type WebMailResult } from "./web/mailSettings";
 
 export { default } from "./index";
 export { RateLimiter } from "./rate_limiter";
@@ -132,5 +133,20 @@ export class WebAIGateway extends WorkerEntrypoint<Env> {
 
   async runTranscriptionTask(token: string, input: WebTranscriptionInput): Promise<WebAIResult> {
     return runWebTranscriptionTask(this.env, token, input);
+  }
+}
+
+/**
+ * El correo del banco para Yala web (paridad 8/9, YAL-589): ver y activar la dirección `auto+<code>@yalainbox.com` y leer
+ * la confirmación de Gmail, con el token `yala_web`. Ver `src/web/mailSettings.ts`. Las rutas `/mail/*` del iPhone no
+ * cambian.
+ */
+export class WebMailSettings extends WorkerEntrypoint<Env> {
+  async estado(token: string): Promise<WebMailResult> {
+    return getWebMailState(this.env, token);
+  }
+
+  async activar(token: string): Promise<WebMailResult> {
+    return activateWebMail(this.env, token);
   }
 }

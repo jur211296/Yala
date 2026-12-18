@@ -25,6 +25,8 @@ import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION } from "./conciliador";
 import { CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { guardarPreferencias } from "./lecturas/preferencias";
+import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
+import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
 import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
@@ -37,10 +39,15 @@ export interface PeticionDeEscritura {
   env: Env;
   /** El reloj de esta sesión: un HLC c1 nuevo por cada `siguiente()`. */
   reloj: RelojHlc;
-  /** Llama a una de las funciones de web6_01, web7_01 o web7_03 con el token de la sesión (renovado una vez si hace falta). */
+  /** Llama a una de las funciones de web6_01, web7_01, web7_03 o web7_04 con el token de la sesión (renovado una vez si hace falta). */
   rpc: (fn: WebRpc, args: Record<string, unknown>) => Promise<EscrituraResult>;
   /** El lector de la nube, por si la ruta necesita leer antes de escribir. */
   lector: ToolContext;
+  /**
+   * El correo del banco (paridad 8/9): la entrada `WebMailSettings` del gateway con el token de la sesión. Sin el binding
+   * `GATEWAY_WEB_MAIL`, `undefined`: las rutas del correo lo dicen y las reglas de captura siguen.
+   */
+  correo?: ClienteCorreo;
 }
 
 export type RespuestaDeEscritura = { ok: true; status?: number; body: unknown } | { ok: false; error: EscrituraError; campo?: string };
@@ -63,6 +70,9 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`).
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
+ * Paridad 8: el correo del banco (ver y activar la dirección, la confirmación de Gmail) por la entrada `WebMailSettings`
+ * del gateway, las reglas de captura de cada cuenta por `web_upsert_account` (`correoBanco.ts`), y las alertas y
+ * recordatorios por las funciones de web7_04 (`escrituraAlertas.ts`).
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -92,6 +102,12 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/cuotas/guardar", GUARDAR_CUOTAS],
   ["/api/cuotas/cerrar", CERRAR_CUOTAS],
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
+  ["/api/correo/estado", ESTADO_CORREO],
+  ["/api/correo/activar", ACTIVAR_CORREO],
+  ["/api/correo/reglas", GUARDAR_REGLAS],
+  ["/api/alertas/listar", LISTAR_ALERTAS],
+  ["/api/alertas/guardar", GUARDAR_ALERTA],
+  ["/api/alertas/borrar", BORRAR_ALERTA],
 ]);
 
 export function rutaDeEscritura(path: string, rutas: MapaDeEscritura = RUTAS_DE_ESCRITURA): RutaDeEscritura | undefined {
