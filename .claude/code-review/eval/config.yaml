@@ -4,3 +4,7 @@ reps: 1                  # reviews per case
 review:                  # passed to the reviewer
   level: high            # effort: medium, high, xhigh or max
   max_findings: default  # a number, all, or default for that level
+# Costo medido en Yala (corrida del 2026-12-17, plan Team, Opus 5.5, nivel high): 2,38 USD por revisión a precio
+# de API (11,89 USD por 5). Presupuesto de una vuelta = casos × reps × 2,38. El rango que estima la herramienta
+# (hasta 1,50 por revisión) se queda corto: los PRs de Yala son grandes. --max-cost corta entre tandas de 4, no
+# a mitad de una.

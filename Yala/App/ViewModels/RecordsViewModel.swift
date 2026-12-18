@@ -725,10 +725,14 @@ final class RecordsViewModel: Filterable {
         groupedRecords.reduce(0) { $0 + $1.records.count }
     }
 
-    /// `true` si todo lo del período ya está elegido.
+    /// `true` si todo lo del período ya está elegido. Mira que cada registro del período filtrado esté en la selección, no
+    /// solo cuántos hay: una selección hecha con otro filtro puede tener tantos ids como el período sin incluir ninguno de
+    /// los que se ven, y el botón diría «Deseleccionar todo» sin nada visible marcado (revisión con IA, YAL-607).
     var allRecordsSelected: Bool {
-        let total = selectableRecordCount
-        return total > 0 && selectedRecordIDs.count >= total
+        guard selectableRecordCount > 0 else { return false }
+        return groupedRecords.allSatisfy { group in
+            group.records.allSatisfy { selectedRecordIDs.contains($0.persistentModelID) }
+        }
     }
 
     /// «Seleccionar día» (E2): marca los registros de ese día; si ya estaban todos, los quita.
