@@ -15,6 +15,7 @@
  *   POST /api/borradores/editar     cambia un borrador de la web que el iPhone aún no recogió ({id, …}, lote 3)
  *   POST /api/borradores/descartar  lo retira de la cola ({id}, lote 3)
  *   POST …                      escribir directo en la nube personal: las rutas de `rutasEscritura.ts` (escritura directa)
+ *   POST /api/ia/…              IA (partes 6 a 9): las rutas de `ia.ts`, por la entrada `WebAIGateway` del gateway
  *   GET  /api/grupos            Grupos (lote 3, lectura): resumen y una tarjeta por grupo, por el gateway
  *   GET  /api/grupos/detalle    un grupo (`?id=`): banda, deudas, saldos, gastos y pagos
  *   GET  /api/sesiones          las sesiones web de la cuenta
@@ -76,6 +77,7 @@ import { InvalidInputError, toolContext } from "./data";
 import { rutaDeLectura } from "./rutas";
 import { rutaDeEscritura, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
 import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
+import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError } from "./groups";
 import { parseExpense, parseSettlement, writeErrorResponse, type WebInviteResult, type WebWriteResult } from "./groupsWrite";
@@ -114,6 +116,8 @@ export interface AppDeps {
   escritura?: MapaDeEscritura;
   /** El milisegundo del reloj HLC de la escritura directa. */
   nowMs?: () => number;
+  /** Las rutas de IA (`ia.ts`); las pruebas pasan las suyas. */
+  ia?: MapaDeIA;
 }
 
 /** Margen con el que se refresca el acceso antes de que caduque. */
@@ -187,7 +191,7 @@ export function createApp(deps: AppDeps = {}) {
       const fetcher = guardEgress(env, deps.fetcher ?? defaultFetch);
       const verify = deps.verify ?? makeReaderVerifier(env);
       const appVerify = deps.appVerify ?? makeAppVerifier(env);
-      const ctx = { env, fetcher, verify, appVerify, now: nowSec(), escritura: deps.escritura ?? RUTAS_DE_ESCRITURA, nowMs: deps.nowMs ?? (() => Date.now()) };
+      const ctx = { env, fetcher, verify, appVerify, now: nowSec(), escritura: deps.escritura ?? RUTAS_DE_ESCRITURA, ia: deps.ia ?? RUTAS_DE_IA, nowMs: deps.nowMs ?? (() => Date.now()) };
       let res: Response;
       try {
         res = await route(request, url, ctx);
@@ -209,6 +213,7 @@ interface Ctx {
   appVerify: AppVerifier;
   now: number;
   escritura: MapaDeEscritura;
+  ia: MapaDeIA;
   nowMs: () => number;
 }
 
@@ -250,6 +255,9 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     // Escritura directa en la nube personal (`rutasEscritura.ts`): solo con la nube completa.
     const escritura = rutaDeEscritura(path, ctx.escritura);
     if (escritura) return withFull(request, ctx, (live) => personalWrite(request, ctx, live, escritura));
+    // IA (`ia.ts`): cada ruta dice si le basta la sesión o pide la nube completa.
+    const ia = rutaDeIA(path, ctx.ia);
+    if (ia) return (ia.alcance === "viva" ? withLive : withFull)(request, ctx, (live) => handleIA(request, ctx, live, ia));
     return json({ error: "no_existe" }, 404);
   }
 
@@ -651,6 +659,48 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
     return json(body, status, retryAfter ? { "Retry-After": String(retryAfter) } : {});
   }
   log("web_escritura", { ruta: new URL(request.url).pathname });
+  return json(r.body, r.status ?? 200);
+}
+
+// ─── IA (partes 6 a 9) ──────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Corre una ruta de `ia.ts` con lo común ya resuelto: el cuerpo (JSON o audio, con el tope de la ruta), el lector de la
+ * nube y el cliente de la entrada `WebAIGateway`. Si un token de antes de web3_02 responde `role`, se renueva UNA vez por
+ * petición y se marca en `live` para que `withLive` lo guarde. Sin el binding, 503 `ia_no_disponible`.
+ */
+async function handleIA(request: Request, ctx: Ctx, live: Live, ruta: RutaDeIA): Promise<Response> {
+  const binding = ctx.env.GATEWAY_WEB_AI;
+  if (!binding) return json({ error: "ia_no_disponible" }, 503, { "Retry-After": "300" });
+  const cuerpo = await leerCuerpoDeIA(request, ruta);
+  if (cuerpo === "grande") return json({ error: "demasiado_grande" }, 413);
+  if (cuerpo === null) return json({ error: "entrada" }, 400);
+  let renovado = false;
+  const renovar = async (): Promise<string | null> => {
+    if (renovado) return null;
+    renovado = true;
+    const fresh = await ensureFresh(ctx, live.session, true);
+    if (!fresh.ok || !fresh.changed) return null;
+    live.refreshed = true;
+    return live.session.access;
+  };
+  const cliente = clienteIA(binding, () => live.session.access, renovar);
+  const nombre = new URL(request.url).pathname;
+  let r;
+  try {
+    r = await ruta.manejar({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, lector: readCtx(ctx, live), ...cliente });
+  } catch (err) {
+    // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
+    if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);
+    log("web_ia_error", { ruta: nombre, motivo: err instanceof Error ? err.name : "desconocido" });
+    return json({ error: "ia_no_disponible" }, 503, { "Retry-After": "30" });
+  }
+  if (!r.ok) {
+    log("web_ia_rechazada", { ruta: nombre, motivo: r.error, detalle: r.detail ?? "" });
+    const { status, body, retryAfter } = respuestaDeErrorIA(r);
+    return json(body, status, retryAfter ? { "Retry-After": String(retryAfter) } : {});
+  }
+  log("web_ia", { ruta: nombre });
   return json(r.body, r.status ?? 200);
 }
 

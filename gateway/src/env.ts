@@ -90,6 +90,8 @@ export interface Env {
   WEB_GROUPS_READER?: string;
   /** Yala web lote 3 (opción A): `"on"` abre la escritura de Grupos (`WebGroupsWriter`). En staging y en producción. */
   WEB_GROUPS_WRITER?: string;
+  /** Yala web IA (parte 6): `"on"` abre la entrada interna `WebAIGateway` (src/web/aiGateway.ts). Staging "on", producción "off". */
+  WEB_AI_GATEWAY?: string;
 }
 
 /** true solo en el entorno no-prod, donde se acepta el bypass de dev/test. */

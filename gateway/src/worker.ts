@@ -16,6 +16,13 @@ import {
   type WebSettlementInput,
   type WebWriteResult,
 } from "./web/groupsWriter";
+import {
+  runWebChatTask,
+  runWebTranscriptionTask,
+  type WebAIResult,
+  type WebChatInput,
+  type WebTranscriptionInput,
+} from "./web/aiGateway";
 
 export { default } from "./index";
 export { RateLimiter } from "./rate_limiter";
@@ -45,5 +52,19 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async createInvite(token: string, groupId: string): Promise<WebInviteResult> {
     return createWebInvite(this.env, typeof token === "string" ? token : "", typeof groupId === "string" ? groupId : "");
+  }
+}
+
+/**
+ * IA para Yala web (parte 6, YAL-578): tareas de chat y transcripción con el token `yala_web`, el plan de la cuenta y su
+ * cuota. Ver `src/web/aiGateway.ts`. Las rutas `/v1/*` del iPhone (App Attest + StoreKit) no pasan por aquí.
+ */
+export class WebAIGateway extends WorkerEntrypoint<Env> {
+  async runChatTask(token: string, input: WebChatInput): Promise<WebAIResult> {
+    return runWebChatTask(this.env, token, input);
+  }
+
+  async runTranscriptionTask(token: string, input: WebTranscriptionInput): Promise<WebAIResult> {
+    return runWebTranscriptionTask(this.env, token, input);
   }
 }
