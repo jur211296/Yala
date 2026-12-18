@@ -11,17 +11,22 @@
  * Escritura directa, parte 4: «Editar» abre la hoja de la cuenta (`HojaFormCuenta`, también la de «Nueva cuenta» de la
  * lista) y «Archivar» la archiva con un segundo toque; directo en la nube. Tras guardar se vuelve a pedir el detalle y,
  * con `alCambiar`, la lista.
+ *
+ * Paridad 2: «¿No cuadra con tu banco?» abre el conciliador (`Conciliador.tsx`) en las cuentas no archivadas, bancarias y
+ * tarjetas. Lo que registra o corrige vuelve a pedir el detalle y la lista.
  */
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { Archive, ArchiveRestore, Pencil, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, FileSearch, Pencil, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tCuentas as tc } from "../i18n/areas/cuentas";
+import { tConciliador } from "../i18n/areas/conciliador";
 import { tCuotas } from "../i18n/areas/cuotas";
 import { tEstadisticas } from "../i18n/areas/estadisticas";
 import type { DetalleDeCuenta, GrupoDeCuentas, MiembroDeCuenta, PuntoDeSaldo } from "../../worker/lecturas/cuentas";
 import type { Tarjeta } from "../../worker/lecturas/tarjeta";
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { HojaConciliar } from "./Conciliador";
 import { archivarCuenta, getJson, guardarCuenta, type CuentaEditable, type DatosCuenta, type DatosTarjeta, type Movimiento } from "./api";
 import { Trozos } from "./estadisticas/Distribucion";
 import { FilaRegistro } from "./FilaRegistro";
@@ -29,7 +34,7 @@ import { Campo, Campos, ICONOS_CUENTA, Interruptor, SelectorColor, SelectorIcono
 import { money, named } from "./format";
 import { Hoja } from "./Hoja";
 import { Monto } from "./Monto";
-import { escribirDireccion, nav, type Direccion } from "./navegacion";
+import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
 import { SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
@@ -357,6 +362,7 @@ export function CuentaDetalle({ dir, id, refresco, acciones, alCambiar }: { dir:
   const reintentar = () => setIntento((n) => n + 1);
   const [editando, setEditando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const hojaConciliar = capaDe(usePaso(), "conciliar");
   const trasGuardar = (mensaje: string) => {
     setEditando(false);
     setAviso(mensaje);
@@ -429,6 +435,28 @@ export function CuentaDetalle({ dir, id, refresco, acciones, alCambiar }: { dir:
         </p>
       ) : null}
       {editando ? <HojaFormCuenta id={c.id} divisa={c.divisa} onCerrar={() => setEditando(false)} onGuardado={(_, m) => trasGuardar(m)} /> : null}
+      {!c.archivada ? (
+        <button className="cta-caja con-entrada" type="button" onClick={() => nav().abrir({ tipo: "conciliar" })}>
+          <FileSearch aria-hidden={true} focusable={false} />
+          <span>
+            <b>{tConciliador.entrada}</b>
+            <small>{tConciliador.entradaSub}</small>
+          </span>
+          <ChevronRight aria-hidden={true} focusable={false} />
+        </button>
+      ) : null}
+      {hojaConciliar ? (
+        <HojaConciliar
+          cuenta={c.id}
+          onClose={() => nav().cerrar()}
+          onHecho={() => {
+            nav().cerrarSuya(hojaConciliar);
+            // Lo registrado ya está en la nube: el detalle, sus saldos y la lista se vuelven a pedir.
+            reintentar();
+            alCambiar?.();
+          }}
+        />
+      ) : null}
       {d.tarjeta ? <EstadoDeCuenta t={d.tarjeta} hoy={d.calendario.hoy} onReintentar={reintentar} /> : null}
       {d.ahorro ? (
         <p className="cta-caja cta-ahorro">
