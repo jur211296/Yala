@@ -258,6 +258,64 @@ describe("el push que abre la tarjeta", () => {
   });
 });
 
+/**
+ * YAL-600: el monto de la tarjeta y de la isla con los separadores de la región del iPhone, como Apple Pay. La app manda
+ * `localeNumeros` (`Locale.current.identifier`); sus pruebas gemelas, con los mismos casos, están en
+ * `YalaTests/LiveActivityCorreoBanco/MontoRegion/`. es-ES no agrupa los miles con cuatro cifras (CLDR: dos cifras mínimas).
+ */
+describe("el monto según la región del iPhone", () => {
+  const conRegion = (localeNumeros: unknown) => contrato.parsePlantilla({ ...PLANTILLA, monedaPrincipal: "EUR", localeNumeros });
+
+  it("la plantilla guarda la región en BCP 47, y sin ella o ilegible no guarda nada", () => {
+    expect(conRegion("de_DE")?.localeNumeros).toBe("de-DE");
+    expect(conRegion("es-ES")?.localeNumeros).toBe("es-ES");
+    // La región de Ajustes de iOS distinta del idioma: Apple Pay formatea con la región.
+    expect(conRegion("en_US@rg=dezzzz")?.localeNumeros).toBe("en-DE");
+    expect(conRegion("es_419")?.localeNumeros).toBe("es-419");
+    expect(conRegion("es")?.localeNumeros).toBe("es");
+    for (const malo of ["", "1234", "x".repeat(80), 42, null, "__"]) {
+      const p = conRegion(malo);
+      expect(p).not.toBeNull();
+      expect(p?.localeNumeros).toBeUndefined();
+    }
+    expect(contrato.parsePlantilla(PLANTILLA)?.localeNumeros).toBeUndefined();
+  });
+
+  it("paridad con la app: los mismos casos que MontoRegion", () => {
+    expect(contrato.montoCompacto(1254.9, "EUR", "EUR", "es-ES")).toBe("1255");
+    expect(contrato.montoCompacto(12480, "EUR", "EUR", "es-ES")).toBe("12.480");
+    expect(contrato.montoCompacto(954.5, "EUR", "EUR", "de-DE")).toBe("954,50");
+    expect(contrato.montoCompacto(1254.9, "EUR", "EUR", "de-DE")).toBe("1.255");
+    expect(contrato.montoCompacto(1254.9, "USD", "EUR", "de-DE")).toBe("USD 1.255");
+    expect(contrato.montoCompacto(1254.9, "PEN", "PEN", "es-PE")).toBe("1,255");
+    expect(contrato.montoCompacto(1254.9, "EUR", "EUR", "en-US")).toBe("1,255");
+  });
+
+  it("la cifra grande y la isla cambian juntas: nunca «€ 1,254.90» arriba y «1.255» en la isla", () => {
+    const p = conRegion("de_DE");
+    expect(p).not.toBeNull();
+    const estado = contrato.estadoTarjetaCorreo(DRAFT_ID, { ...GASTO, amount: 1254.9, currency: "EUR" }, p!);
+    expect(estado.cifra).toBe("€ 1.254,90");
+    expect(estado.compacto).toBe("1.255");
+    expect(estado.resumenAccesible).toContain("€ 1.254,90");
+    const push = contrato.pushDeInicio(DRAFT_ID, { ...GASTO, amount: 1254.9, currency: "EUR" },
+      { token: INICIO_A, sandbox: true, plantilla: p! }, AHORA);
+    expect(JSON.stringify(push?.payload)).toContain("€ 1.254,90 en PRUEBA Tienda");
+  });
+
+  it("sin región, todo como antes (builds que no la mandan)", () => {
+    const estado = contrato.estadoTarjetaCorreo(DRAFT_ID, { ...GASTO, amount: 1254.9, currency: "PEN" }, contrato.parsePlantilla({ ...PLANTILLA, monedaPrincipal: "PEN" })!);
+    expect(estado.cifra).toBe("S/ 1,254.90");
+    expect(estado.compacto).toBe("1,255");
+  });
+
+  it("sin moneda, la isla enseña la cifra entera, como Apple Pay cuando no sabe la moneda", () => {
+    expect(contrato.montoCompacto(1254.9, null, "EUR", "de-DE")).toBe("1.254,90");
+    const estado = contrato.estadoTarjetaCorreo(DRAFT_ID, { ...GASTO, amount: 1254.9, currency: null }, conRegion("de_DE")!);
+    expect(estado.compacto).toBe(estado.cifra);
+  });
+});
+
 describe("abrir", () => {
   it("manda el start a cada teléfono, con sus textos, y deja la fila con su vencimiento", async () => {
     const { env, sqlite } = makeEnv();

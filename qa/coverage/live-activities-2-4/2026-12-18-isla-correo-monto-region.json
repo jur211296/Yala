@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-18-isla-correo-monto-region"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Correo.swift"
+  ],
+  "coverage": "2026-12-18 (YAL-600): la plantilla de la tarjeta del correo del banco lleva la región de los números del iPhone (Locale.current.identifier) y la firma del registro cambia con ella; el servidor arma con esa región la cifra y el monto corto de la isla, como Apple Pay. unit:YalaTests/LiveActivityCorreoBanco/MontoRegion/MontoRegionTests (paridad con el servidor en es_ES, de_DE, es_PE y en_US; plantilla con la región; firma). gateway: test/liveactivity-correo.test.ts «el monto según la región del iPhone».",
+  "lastVerified": "2026-12-18"
+}

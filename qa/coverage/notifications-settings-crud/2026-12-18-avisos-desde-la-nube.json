@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-18-avisos-desde-la-nube"
+  ],
+  "codeGlobs": [
+    "Yala/Services/NotificationService.swift",
+    "Yala/App/AppBootstrapper.swift"
+  ],
+  "coverage": "2026-12-18 (YAL-599): un cambio de hora, días, texto o encendido de un recordatorio o reporte que llega de la nube (web u otro iPhone, Modo Nube o espejo de iCloud) reprograma ese aviso sin abrir Ajustes › Notificaciones; apagado desde la nube, se cancela; borrado en otro dispositivo, se retiran sus pendientes. Va aviso por aviso, sin tocar los pendientes de pagos, presupuestos ni grupos. unit:YalaTests/AvisosDesdeNube/AvisosDesdeNubeTests (plan por huella: sin huella, sin cambios, hora, apagado, días y texto, borrado, nuevo; huella del modelo; cableado en los dos avisos de sync; reprogramación por scheduleNotification y no por rescheduleAllNotifications). La hora a la que suena de verdad tras un cambio desde la web, en el guion de device-QA del ticket.",
+  "lastVerified": "2026-12-18"
+}
