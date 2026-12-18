@@ -138,3 +138,10 @@
   outline: 2px solid var(--acc);
   outline-offset: 1px;
 }
+
+/* La hora del editor con la letra de la hoja: sin esto, Chromium la pinta monoespaciada. */
+.fm-hoja input[type="time"] {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+}
