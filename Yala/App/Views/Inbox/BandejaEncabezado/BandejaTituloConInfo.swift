@@ -3,8 +3,9 @@
 //  Yala
 //
 //  El título grande de la Bandeja con su (i) al lado (encabezado B y punto 6 de la mascota «Yala IA», card YAL-457).
-//  El (i) lleva la Gota dentro (`InfoAyudaEtiqueta`); con la mascota apagada, el círculo de ayuda de siempre. Abre el
-//  texto que explica la Bandeja, que tras las tres primeras aperturas ya no sale debajo del título.
+//  El botón es el «?» de siempre (`InfoAyudaEtiqueta`, opción 3A de la revisión profunda de la mascota, card YAL-621), y
+//  con la mascota encendida el globo que abre empieza con la Gota que habla diciendo el texto que explica la Bandeja
+//  (que tras las tres primeras aperturas ya no sale debajo del título). Con la mascota apagada, el globo de siempre.
 //
 //  No pasa por `InfoHintButton` a propósito: ese botón se esconde con «Mostrar ayudas» apagado, y aquí el (i) es el
 //  único sitio del texto.
@@ -12,7 +13,7 @@
 
 import SwiftUI
 
-/// El (i) del título: siempre a la vista, con o sin «Mostrar ayudas».
+/// El «?» del título: siempre a la vista, con o sin «Mostrar ayudas».
 struct BandejaInfoTitulo: View {
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.yalaTheme) private var theme

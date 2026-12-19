@@ -6,6 +6,9 @@
 //  cuentas y el acceso a elegir qué cuentas suman. Para alguien que no sabe nada de dinero: frases cortas, sin términos
 //  financieros, y el ejemplo con números, no con definiciones.
 //
+//  Con la mascota encendida, la hoja empieza con la Gota que habla: «Te explico la diferencia entre tu saldo y tu dinero
+//  con un ejemplo» (maqueta 3A de la revisión profunda de la mascota, card YAL-621). Apagada, como siempre.
+//
 //  La lista de cuentas va en la misma hoja (`PanelMoneyAccountsList`, empujada): escribe la misma preferencia que el
 //  interruptor del formulario de la cuenta, y la cifra del Panel cambia al volver.
 //
@@ -19,6 +22,7 @@ struct PanelSaldoInfoSheet: View {
     let currencyCode: String
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppPreferences.self) private var appPreferences
 
     /// Las cifras del ejemplo, en la moneda principal de la persona: 1.000 en ahorros y 300 gastados con tarjeta.
     private static let exampleSavings: Double = 1_000
@@ -28,6 +32,10 @@ struct PanelSaldoInfoSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                    if AyudaConGota.ayudaLlevaGota(muestraMascota: appPreferences.muestraMascota(en: .ayuda)) {
+                        GotaQueHabla(sitio: .ayuda, dice: AyudaConGota.saldo)
+                            .accessibilityIdentifier("panel_saldo_info_gota")
+                    }
                     figureCard(
                         systemName: "building.columns.fill",
                         title: L10n.Panel.Hero.haveToday,

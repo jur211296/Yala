@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-19-mascota-vuelven-los-interrogantes"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Mascota/InfoConMascota.swift",
+    "Yala/App/Views/Shared/HintPopoverContent.swift",
+    "Yala/App/Views/Panel/InfoSheets/PanelSaldoInfoSheet.swift"
+  ],
+  "coverage": "unit:YalaTests/Mascota/AyudaConGotaTests | 2026-12-19 (pieza 2 de 4 de la revisión de la mascota, card YAL-621, opción 3A): los botones de ayuda vuelven a ser el «?» (y el (i) de cada pantalla) también con la mascota encendida; la ayuda de un widget (Panel y Estadísticas) y la de «Tu saldo hoy» empiezan con la Gota que habla solo con la mascota encendida; los globos de ayuda (widgets y título de la Bandeja) dicen su mensaje con la Gota quieta, sin cambiar sus 280 pt; lo que dice la Gota no lleva cifras y sus textos están en los 16 idiomas con sus huecos en negrita. device-qa: capturas de antes y después en el simulador (Yala Dev, Debug-Dev, claro y oscuro: Panel, hoja de «Tu saldo hoy», hoja de un widget y globo de la Bandeja).",
+  "lastVerified": "2026-12-19"
+}

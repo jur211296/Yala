@@ -7,6 +7,10 @@
 //  el menú de cuadrícula de la sección (`PanelSectionPreferencesSheet`). Arriba, una línea con los números de la
 //  persona cuando el widget tiene un dato que contar.
 //
+//  Con la mascota encendida, la hoja empieza con la Gota que habla («Te explico qué te muestra <widget> y cómo leerlo»,
+//  opción 3A de la revisión profunda de la mascota, card YAL-621); apagada, como siempre. Se abre también desde
+//  Estadísticas, así que la Gota sale en las dos.
+//
 
 import SwiftUI
 
@@ -40,6 +44,10 @@ struct WidgetInfoSheet<Preview: View>: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                    if AyudaConGota.ayudaLlevaGota(muestraMascota: appPreferences.muestraMascota(en: .ayuda)) {
+                        GotaQueHabla(sitio: .ayuda, dice: AyudaConGota.widget(kind.title))
+                            .accessibilityIdentifier("widget_info_gota")
+                    }
                     if isInPanel {
                         previewBox
                     }
