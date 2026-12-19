@@ -23,6 +23,10 @@ los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
 - Para la escritura directa (imita las funciones `web_*` de web6_01 y escribe en la nube falsa: Bandeja, cuentas,
   categorías, subcategorías y etiquetas): `~/Claude/entregas/2026-12-17-web-app-escritura-directa-4-cuentas-y-catalogos/herramientas/servir.ts`
   con `cap-antes.mjs`/`cap-despues.mjs`. Argumentos: `<raíz del worktree> <carpeta del build> <puerto>`.
+- Para Cuotas con la RPC de adelantar (web8_02) imitada, y capturas CON CLICS en la Mini sin Playwright (CDP a mano con el
+  `WebSocket` de Node 26 contra el `chrome-headless-shell` de la caché; `clic:Texto`, `js:…`, `oscuro`, idioma
+  `es-PE`): `~/Claude/entregas/Yala-2026-12-18-cuotas-adelanto-parcial-web/herramientas/` (`server.mts`, `capturar.mjs`).
+  Un botón solo con ícono se pulsa por `js:` y su `aria-label`: el clic por texto no lo encuentra.
 - Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest). Con
   `node --experimental-strip-types` no arranca: `fakes.ts` usa propiedades de parámetro (medido el 2026-12-17, Node 26).
 - El build de la página sale en `webapp/dist/client`, no en `dist/`: sirviendo `dist/` el servidor cae al primer GET.
@@ -31,4 +35,4 @@ los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
 - La sintaxis de una consulta nueva se comprueba contra staging con la clave pública y sin sesión: responde `[]` si la
   acepta y 400 con el motivo si no. No prueba resultados, solo sintaxis y tipos.
 
-Medido el 2026-12-16. Ver también [[verificar-html-y-pdf-con-chromium-de-playwright]].
+Medido el 2026-12-16; lo de Cuotas, el 2026-12-18. Ver también [[verificar-html-y-pdf-con-chromium-de-playwright]].
