@@ -25,6 +25,13 @@
 //  el hilo principal quedó libre entre dos etapas, tarde lo que tarde, y con la foto hecha de una vez no hay ninguna.
 //  Las esperas (arranque, foto ajena, publicación) son condiciones con tope de reloj, no un número de vueltas.
 //
+//  Y la cuenta sigue tras un reinicio (cuarentena vencida, 18-dic-2026). El CI la rescató una vez más el 12-dic con el
+//  arreglo de arriba ya dentro: «vueltas → 1», y la foto se publicó 1,5 s después con 33 tramos. Un guardado o aviso
+//  remoto tardío de otra suite (el resto (c)) reinició la foto: la que iba a medias sale, `debugIsStagedBuildRunning`
+//  queda en `false` mientras la nueva espera su `rebuildDelay`, y la cuenta paraba ahí. Ahora cuenta mientras la foto
+//  siga PEDIDA (`hasPendingUpdate`, que no se apaga en el reinicio) y suma solo las vueltas con una foto en marcha; el
+//  caso 2 bis lo fija reiniciándola a propósito.
+//
 
 import CoreData
 import Foundation
@@ -51,13 +58,20 @@ struct FotoWidgetPorEtapasTests {
     /// Cuántas veces el hilo principal atendió OTRA tarea mientras la foto seguía a medias. No mide tiempo: cada vuelta es
     /// un `Task.yield()`, que se pone a la cola del hilo principal y solo vuelve cuando quedó libre, y eso solo pasa entre
     /// dos etapas. Una foto hecha de una vez no deja ninguna.
+    ///
+    /// Cuenta hasta que la foto pedida se publica, no hasta que la de ahora sale: un reinicio a mitad deja la foto sin
+    /// hacerse mientras la siguiente espera su `rebuildDelay`, y esas esperas no suman (se duerme, no se cede).
     private func vueltasDelHiloMientrasSeHace(tope: Duration = .seconds(60)) async -> Int {
         let reloj = ContinuousClock()
         let limite = reloj.now + tope
         var vueltas = 0
-        while WidgetDataCache.debugIsStagedBuildRunning && reloj.now < limite {
-            await Task.yield()
-            vueltas += 1
+        while WidgetDataCache.hasPendingUpdate && reloj.now < limite {
+            if WidgetDataCache.debugIsStagedBuildRunning {
+                await Task.yield()
+                vueltas += 1
+            } else {
+                do { try await Task.sleep(for: .milliseconds(1)) } catch { break }
+            }
         }
         return vueltas
     }
@@ -126,6 +140,33 @@ struct FotoWidgetPorEtapasTests {
         try await waitUntilPublished()
         #expect(!WidgetDataCache.hasPendingUpdate)
         #expect(WidgetDataCache.debugLastStagedBuildStages >= 10)
+    }
+
+    // MARK: - 2 bis. La cuenta sobrevive a un reinicio
+
+    /// El rescate del 12-dic: un aviso remoto tardío de otra suite reinició la foto y la cuenta se quedó en 1. Aquí el
+    /// reinicio se provoca a propósito y se empieza a contar cuando ya pasó, que es cuando la cuenta vieja daba 0: la foto
+    /// que cuenta es la segunda.
+    @Test func laCuentaDeVueltas_sobreviveAUnReinicioAMitad() async throws {
+        let dir = CuelguesFixture.freshDir(); defer { discardTestStoreDirectory(dir) }
+        let container = try CuelguesFixture.makeContainer(dir)
+        try CuelguesFixture.seed(container, count: 3_000, now: .now, spacing: 1_800)
+        let context = ModelContext(container)
+        let restore = try await aislar()
+        defer { restore() }
+
+        WidgetDataCache.updateCache(context: context)
+        try await waitUntilStagedBuildStarts()
+        #expect(WidgetDataCache.debugIsStagedBuildRunning, "la foto pedida no se hizo por etapas")
+        let restarted = WidgetDataCache.debugStagedBuildsRestarted
+        NotificationCenter.default.post(name: .NSPersistentStoreRemoteChange, object: nil)
+        _ = await EsperaConTope.hasta { WidgetDataCache.debugStagedBuildsRestarted > restarted }
+        #expect(WidgetDataCache.debugStagedBuildsRestarted >= restarted + 1, "el aviso remoto no reinició la foto")
+        let vueltas = await vueltasDelHiloMientrasSeHace()
+
+        #expect(vueltas >= 3, "tras el reinicio, el hilo principal solo atendió \(vueltas) tareas mientras se hacía la foto")
+        try await waitUntilPublished()
+        #expect(!WidgetDataCache.hasPendingUpdate)
     }
 
     // MARK: - 3. Un guardado a mitad

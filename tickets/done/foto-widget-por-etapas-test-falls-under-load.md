@@ -1,10 +1,10 @@
 ---
 id: foto-widget-por-etapas-test-falls-under-load
-status: backlog
+status: done
 priority: high
 area: "widgets, pruebas"
 created: 2026-11-22
-updated: 2026-12-08
+updated: 2026-12-18
 source: "gate de `welcome-returns-after-the-account-is-ready` (2026-11-22, Mini)"
 ---
 
@@ -55,3 +55,23 @@ rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
 Del 3-dic (entrada en la lista) al 8-dic 00:00 Lima: ningún rescate, ni dentro ni fuera de la lista. El arreglo
 mergeó el 7-dic a las 12:40, con menos de un día de CI detrás: **sigue en la lista** hasta una semana sin rescate o
 hasta el 17-dic. Cifras: `docs/verificacion/medicion-2026-12-01/README.md`, §4.
+
+## Cerrado el 2026-12-18: un rescate más con el arreglo, arreglado y fuera de la cuarentena
+
+**Lo medido:** del 8 al 19-dic, 521 corridas de `qa.yml` y 289 con pruebas unitarias: **un rescate**, el 12-dic
+(PR del logo del banco en los préstamos, contra `2.4`, con el arreglo del 7-dic ya dentro). Su log dice
+`vueltas → 1` en `laFotoPedida_cedeElHiloEntreEtapasYQuedaPublicada()` y, 1,5 s después, la foto publicada con 33 tramos.
+
+**La causa:** la foto se REINICIÓ a mitad. Un guardado o un aviso remoto tardío de otra suite (el resto (c) de la
+cabecera) tira la foto a medias: `debugIsStagedBuildRunning` queda en `false` mientras la siguiente espera su
+`rebuildDelay` (1 s), y la cuenta de vueltas paraba ahí. No era la carga.
+
+**El arreglo:** la cuenta sigue mientras la foto siga PEDIDA (`hasPendingUpdate`, que no se apaga en el reinicio) y
+suma solo las vueltas con una foto en marcha; las esperas entre fotos duermen 1 ms y no cuentan. Un caso nuevo,
+`laCuentaDeVueltas_sobreviveAUnReinicioAMitad()`, provoca el reinicio con un aviso remoto y empieza a contar cuando ya
+pasó. **Mutante:** con la cuenta vieja ese caso cae (`vueltas >= 3`, la línea del rojo del CI); con la nueva, los 5 casos
+×3 repeticiones en verde en la Max. Sale de `qa/cuarentena.json` (card YAL-342; lote
+`tickets/done/2026-12-18-lote-cuarentena-pruebas-rapidas-saldo-inicial.md`).
+
+**Queda abierto, fuera de este lote:** el gemelo `widget-staged-snapshot-tests-fail-only-in-the-full-suite` sigue en
+`tickets/backlog/`; este ticket decía que se cerraban juntos y el lote no lo tenía en su alcance.
