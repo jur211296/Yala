@@ -193,7 +193,8 @@ final class CreditCardReminderScheduler {
     /// Las condiciones de una compra en cuotas (Cuotas 2.4), o `nil` si el gasto no es una.
     static func installmentTerms(of item: TransactionItem) -> CompraEnCuotasLogic.Terminos? {
         CompraEnCuotasLogic.terminos(amount: item.amount, installmentCount: item.installmentCount,
-                                     annualRate: item.installmentAnnualRate, firstDueDate: item.installmentFirstDueDate)
+                                     annualRate: item.installmentAnnualRate, firstDueDate: item.installmentFirstDueDate,
+                                     prepaidCount: item.installmentPrepaidCount)
     }
 
     /// Las cuotas que van dentro del pago de la tarjeta del día `paymentDate`, en el orden de la compra: «Celular (4 de

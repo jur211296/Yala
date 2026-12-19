@@ -238,6 +238,10 @@ enum EntityEmissionMap {
             ColumnEmitter("installment_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
                 Emit.timestamp(m.installmentFirstDueDate)
             },
+            // Cuántas de las últimas cuotas se adelantaron (card YAL-598). `nil` sin adelanto: la columna nace NULL.
+            ColumnEmitter("installment_prepaid_count", since: SyncCapability.cuotasAdelantoSince) { m, _ in
+                Emit.int(m.installmentPrepaidCount)
+            },
             // De qué meta salió el gasto (Metas 2.4): `uso:<meta>` o `interes`. `nil` en todo lo demás: la columna nace
             // NULL en el servidor.
             ColumnEmitter("meta_ref", since: SyncCapability.metasSince) { m, _ in Emit.text(m.metaRef) },
@@ -273,6 +277,7 @@ enum EntityEmissionMap {
             \TransactionItem.installmentCount: ["installment_count"],
             \TransactionItem.installmentAnnualRate: ["installment_annual_rate"],
             \TransactionItem.installmentFirstDueDate: ["installment_first_due_date"],
+            \TransactionItem.installmentPrepaidCount: ["installment_prepaid_count"],
             \TransactionItem.metaRef: ["meta_ref"],
         ]
     )

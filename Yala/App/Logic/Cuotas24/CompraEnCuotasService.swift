@@ -96,6 +96,61 @@ enum CompraEnCuotasService {
         item.installmentCount = nil
         item.installmentAnnualRate = nil
         item.installmentFirstDueDate = nil
+        item.installmentPrepaidCount = nil
+        return guardar(context, compra: item)
+    }
+
+    // MARK: - Adelantar cuotas (card YAL-598)
+
+    /// La fecha desde la que se cuentan las cuotas que quedan por adelantar: el pago abierto de la tarjeta (el del último
+    /// corte, que ya está facturado) o, sin días de corte y de pago, `now`. Una línea en otra divisa usa los días de su
+    /// principal.
+    static func referenciaDeAdelanto(_ item: TransactionItem, context: ModelContext, now: Date = .now,
+                                     calendar: Calendar = .current) -> Date {
+        guard let account = item.account else { return now }
+        var cabeza = account
+        do {
+            let cuentas = try context.fetch(FetchDescriptor<Account>())
+            if case .line(let principalID)? = cuentas.lineRoles[account.shortcutID],
+               let principal = cuentas.first(where: { $0.shortcutID == principalID }) {
+                cabeza = principal
+            }
+        } catch {
+            #if DEBUG
+            print("CompraEnCuotasService: Error: \(error)")
+            #endif
+        }
+        return CuotasTarjetaLogic.pagoAbierto(statementDay: cabeza.creditCardStatementDay,
+                                              paymentDay: cabeza.creditCardPaymentDay, now: now,
+                                              calendar: calendar) ?? now
+    }
+
+    /// Cuántas cuotas de la compra se pueden adelantar hoy (0 si ninguna o si no es una compra en cuotas).
+    static func pendientesDeAdelantar(_ item: TransactionItem, context: ModelContext, now: Date = .now,
+                                      calendar: Calendar = .current) -> Int {
+        guard let terms = CreditCardReminderScheduler.installmentTerms(of: item) else { return 0 }
+        let referencia = referenciaDeAdelanto(item, context: context, now: now, calendar: calendar)
+        return CompraEnCuotasLogic.pendientes(terms, referencia: referencia, calendar: calendar)
+    }
+
+    /// Adelanta las últimas `n` cuotas que faltan: suma `n` a las adelantadas y guarda, todo o nada. `false` si `n` no
+    /// está en `1…pendientes` o si no se pudo guardar (y entonces no queda nada cambiado).
+    @discardableResult
+    static func adelantar(_ item: TransactionItem, cuotas n: Int, context: ModelContext, now: Date = .now,
+                          calendar: Calendar = .current) -> Bool {
+        guard let terms = CreditCardReminderScheduler.installmentTerms(of: item) else { return false }
+        let referencia = referenciaDeAdelanto(item, context: context, now: now, calendar: calendar)
+        guard let adelanto = CompraEnCuotasLogic.adelanto(terms, cuotas: n, referencia: referencia, calendar: calendar)
+        else { return false }
+        item.installmentPrepaidCount = adelanto.terminosDespues.cuotasAdelantadas
+        return guardar(context, compra: item)
+    }
+
+    /// Deshace los adelantos: las cuotas vuelven a pagarse en su mes.
+    @discardableResult
+    static func deshacerAdelanto(_ item: TransactionItem, context: ModelContext) -> Bool {
+        guard (item.installmentPrepaidCount ?? 0) > 0 else { return false }
+        item.installmentPrepaidCount = nil
         return guardar(context, compra: item)
     }
 

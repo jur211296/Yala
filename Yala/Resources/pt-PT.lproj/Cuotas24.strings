@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Remover as prestações?";
 "cuotas.detail.removeMessage" = "A compra fica como uma despesa normal do cartão e é faturada inteira no seu fecho.";
 "cuotas.detail.removeConfirm" = "Remover";
+"cuotas.detail.prepay" = "Antecipar prestações";
+"cuotas.prepay.intro" = "Pagas agora o capital das últimas prestações. A tua compra termina mais cedo e não pagas os juros delas.";
+"cuotas.prepay.count" = "Prestações a antecipar";
+"cuotas.prepay.payNow" = "Pagas agora";
+"cuotas.prepay.interestSaved" = "Juros que poupas";
+"cuotas.prepay.left" = "Prestações restantes";
+"cuotas.prepay.newLast" = "Nova última prestação";
+"cuotas.prepay.settles" = "Com isto liquidas a compra.";
+"cuotas.prepay.billed" = "O que antecipas passa para o valor faturado do cartão.";
+"cuotas.prepay.confirm" = "Antecipar";
+"cuotas.prepay.error" = "Não foi possível antecipar. Tenta de novo.";
+"cuotas.detail.prepaid" = "Antecipada";
+"cuotas.detail.prepaidAmount" = "Já antecipado";
 
 /* Detalhe de um registo */
 "cuotas.record.convert" = "Passar a prestações";

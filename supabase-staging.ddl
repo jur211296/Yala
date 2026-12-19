@@ -447,6 +447,7 @@ CREATE TABLE tx_items (
   installment_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA de la compra como fracción (NULL = sin intereses); manifest v16
   installment_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: el pago de la tarjeta que lleva la cuota 1; manifest v16
   meta_ref TEXT,  -- metas_2_4 (2026-12-10): a qué meta va el registro («uso:<id>», «interes»; NULL = ninguna); manifest v17
+  installment_prepaid_count INTEGER,  -- web8_02 (2026-12-18): cuántas de las ÚLTIMAS cuotas se adelantaron, acumulado (NULL = ninguna); manifest v19. Pendiente de aplicar en staging
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,

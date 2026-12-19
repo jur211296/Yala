@@ -240,6 +240,8 @@ enum EntityApplyMap {
             "installment_count": Apply.intOpt(\.installmentCount),
             "installment_annual_rate": Apply.moneyOpt(\.installmentAnnualRate),
             "installment_first_due_date": Apply.dateOpt(\.installmentFirstDueDate),
+            // Las cuotas adelantadas (`since: 19`, card YAL-598): con la key presente manda el servidor, también con NULL.
+            "installment_prepaid_count": Apply.intOpt(\.installmentPrepaidCount),
             // De qué meta salió el gasto (`since: Metas 2.4`): con la key presente manda el servidor, también con NULL.
             "meta_ref": Apply.textOpt(\.metaRef),
         ]

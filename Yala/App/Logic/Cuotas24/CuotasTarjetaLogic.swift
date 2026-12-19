@@ -88,8 +88,9 @@ nonisolated enum CuotasTarjetaLogic {
             let referencia = compra.pagoAbierto ?? hoy
             let estado = CompraEnCuotasLogic.estado(compra.terminos, hoy: referencia, calendar: calendar)
             let esteMes = CompraEnCuotasLogic.cuotaEnPago(compra.terminos, deFecha: referencia, calendar: calendar)
-            let termina = CuotasCalculo.fecha(cuota: compra.terminos.cuotas, primera: compra.terminos.primerPago,
-                                              calendar: calendar)
+            // Con cuotas adelantadas el plan termina en la última que se paga en su mes (card YAL-598).
+            let termina = CuotasCalculo.fecha(cuota: max(1, compra.terminos.ultimaCuota),
+                                              primera: compra.terminos.primerPago, calendar: calendar)
             let fila = Fila(compra: compra, estado: estado, esteMes: esteMes, termina: termina)
             if case .terminada = estado {
                 terminadas.append(fila)

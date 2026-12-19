@@ -660,6 +660,37 @@ extension CloudSyncEngine {
             try enqueueSnapshotRows(inputs, context: context, now: now)
             reemitted += inputs.count
         }
+        // Las cuotas adelantadas (card YAL-598, v19): una sola columna, molde de `meta_ref`.
+        let pendingPrepaid = level >= SyncCapability.cuotasAdelantoSince
+            ? SyncCapability.suppressedInstallmentPrepaid : []
+        if !pendingPrepaid.isEmpty {
+            let items = try context.fetch(FetchDescriptor<TransactionItem>()).filter {
+                $0.syncID.map { pendingPrepaid.contains($0) } ?? false
+            }
+            let emission = EntityEmissionMap.transactionItem
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = items.compactMap { item in
+                guard let syncID = item.syncID else { return nil }
+                return SnapshotRowInput(syncID: syncID, entityType: SyncEntityType.transactionItem) { hlc in
+                    let result = DeltaEmitter.emit(model: item, emission: emission,
+                                                   changedColumns: ["installment_prepaid_count"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el movimiento: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.transactionItem,
+                                                           reason: "installmentPrepaidReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
         // Ventas en cuotas 2.4 (v18).
         let pendingSales = level >= SyncCapability.ventasCuotasSince ? SyncCapability.suppressedSales : [:]
         if !pendingSales.isEmpty {
@@ -715,6 +746,7 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedSavingsYields(pendingYields)
         SyncCapability.clearSuppressedMetaRefs(pendingMetaRefs)
         SyncCapability.clearSuppressedSales(pendingSales)
+        SyncCapability.clearSuppressedInstallmentPrepaid(pendingPrepaid)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

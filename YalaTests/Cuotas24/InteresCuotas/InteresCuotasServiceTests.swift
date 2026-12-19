@@ -223,8 +223,8 @@ struct InteresCuotasServiceTests {
         // primer plano, por `processDueScheduledPayments`.
         let servicio = try fuente("Yala/App/Logic/Cuotas24/CompraEnCuotasService.swift")
         #expect(servicio.contains("InteresCuotasService.reconciliar(context: context, avisa: false, recienGuardada: compra)"))
-        // Las cuatro escrituras de cuotas pasan su compra a `guardar`.
-        #expect(servicio.components(separatedBy: "guardar(context, compra: item)").count - 1 == 4)
+        // Las seis escrituras de cuotas pasan su compra a `guardar` (adelantar y deshacer el adelanto, card YAL-598).
+        #expect(servicio.components(separatedBy: "guardar(context, compra: item)").count - 1 == 6)
         let arranque = try fuente("Yala/App/AppBootstrapper.swift")
         guard let inicio = arranque.range(of: "private func processDueScheduledPayments(context: ModelContext) {")
         else {

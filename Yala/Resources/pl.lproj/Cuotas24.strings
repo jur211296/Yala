@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Usunąć raty?";
 "cuotas.detail.removeMessage" = "Zakup zostaje zwykłym wydatkiem na karcie i jest rozliczany w całości w dniu zamknięcia wyciągu.";
 "cuotas.detail.removeConfirm" = "Usuń";
+"cuotas.detail.prepay" = "Spłać raty wcześniej";
+"cuotas.prepay.intro" = "Płacisz teraz kapitał ostatnich rat. Zakup kończy się wcześniej i nie płacisz ich odsetek.";
+"cuotas.prepay.count" = "Raty do wcześniejszej spłaty";
+"cuotas.prepay.payNow" = "Płacisz teraz";
+"cuotas.prepay.interestSaved" = "Zaoszczędzone odsetki";
+"cuotas.prepay.left" = "Pozostałe raty";
+"cuotas.prepay.newLast" = "Nowa ostatnia rata";
+"cuotas.prepay.settles" = "Tym spłacasz cały zakup.";
+"cuotas.prepay.billed" = "To, co spłacasz wcześniej, trafia do kwoty rozliczonej na karcie.";
+"cuotas.prepay.confirm" = "Spłać wcześniej";
+"cuotas.prepay.error" = "Nie udało się spłacić wcześniej. Spróbuj ponownie.";
+"cuotas.detail.prepaid" = "Spłacona wcześniej";
+"cuotas.detail.prepaidAmount" = "Już spłacono wcześniej";
 
 /* Szczegóły zapisu */
 "cuotas.record.convert" = "Rozłóż na raty";

@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "分割払いを解除しますか？";
 "cuotas.detail.removeMessage" = "この買い物は通常のカード支出に戻り、締め日に全額が請求されます。";
 "cuotas.detail.removeConfirm" = "解除";
+"cuotas.detail.prepay" = "分割払いを繰り上げ返済";
+"cuotas.prepay.intro" = "最後の回の元金を今支払います。購入の支払いが早く終わり、その分の利息はかかりません。";
+"cuotas.prepay.count" = "繰り上げる回数";
+"cuotas.prepay.payNow" = "今回の支払い";
+"cuotas.prepay.interestSaved" = "節約できる利息";
+"cuotas.prepay.left" = "残りの回数";
+"cuotas.prepay.newLast" = "新しい最終回";
+"cuotas.prepay.settles" = "これで購入の支払いが完了します。";
+"cuotas.prepay.billed" = "繰り上げた分はカードの請求額に加わります。";
+"cuotas.prepay.confirm" = "繰り上げる";
+"cuotas.prepay.error" = "繰り上げ返済できませんでした。もう一度お試しください。";
+"cuotas.detail.prepaid" = "繰り上げ済み";
+"cuotas.detail.prepaidAmount" = "繰り上げ済みの額";
 
 /* 記録の詳細 */
 "cuotas.record.convert" = "分割払いにする";

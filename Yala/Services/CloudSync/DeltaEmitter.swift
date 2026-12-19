@@ -136,6 +136,11 @@ enum DeltaEmitter {
            let item = model as? TransactionItem, item.metaRef != nil, let itemSyncID = item.syncID {
             SyncCapability.noteSuppressedMetaRef(itemSyncID)
         }
+        // Y con las cuotas adelantadas (card YAL-598, v19).
+        if capabilityLevel < SyncCapability.cuotasAdelantoSince, changedColumns.contains("installment_prepaid_count"),
+           let item = model as? TransactionItem, item.installmentPrepaidCount != nil, let itemSyncID = item.syncID {
+            SyncCapability.noteSuppressedInstallmentPrepaid(itemSyncID)
+        }
         // Y la meta ENTERA (Metas 2.4, v17): la tabla no existe para el backend.
         if !emission.exists(at: capabilityLevel), let goal = model as? SavingsGoal {
             SyncCapability.noteSuppressedSavingsGoal(goal.id)

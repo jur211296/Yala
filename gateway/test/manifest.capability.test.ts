@@ -111,8 +111,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 18, y ninguna columna ni tabla es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(18);
+  it("el Worker anuncia la versión 19, y ninguna columna ni tabla es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(19);
     for (const spec of Object.values(manifest.entities) as Array<{ since?: number }>) {
       expect(spec.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
     }
@@ -123,7 +123,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15), las cuotas y los préstamos del banco (16) las metas (17) y las ventas en cuotas (18)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15), las cuotas y los préstamos del banco (16) las metas (17), las ventas en cuotas (18) y las cuotas adelantadas (19)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -163,6 +163,7 @@ describe("capability-set por versión del manifest", () => {
       "tx_items.installment_annual_rate@16",
       "tx_items.installment_count@16",
       "tx_items.installment_first_due_date@16",
+      "tx_items.installment_prepaid_count@19",
       "tx_items.meta_ref@17",
       "tx_items.split_lines_raw@6",
       "tx_items.subcategory_from_group_id@12",
@@ -342,8 +343,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v18, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v18", "v99", "full", null]) {
+  it("v19, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v19", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -432,6 +433,23 @@ describe("capability-set por versión del manifest", () => {
     expect(p16.fields.loan_installment_count).toBe(24);
     expect(validateUpsertShape("scheduled_payments", { loan_principal: null }, { loan_principal: HLC })).toBeNull();
     expect(validateUpsertShape("tx_items", { installment_count: 6 }, { installment_count: HLC })).toBeNull();
+  });
+
+  // Las cuotas adelantadas (v19, 2026-12-18, YAL-598).
+  it("v18 no baja ni hashea las cuotas adelantadas; v19 sí (como null en un gasto sin adelanto)", () => {
+    const item = { sync_id: "2b8c9d01-8888-4999-8aaa-fbbb0000cccc", installment_count: 6,
+      installment_prepaid_count: 2 };
+    const itemStored = { installment_count: HLC, installment_prepaid_count: HLC };
+    const p18 = projectRowToDelta("tx_items", item, itemStored, resolveCapabilitySet("v18"));
+    expect(p18.fields).not.toHaveProperty("installment_prepaid_count");
+    expect(p18.field_hlcs).not.toHaveProperty("installment_prepaid_count");
+    expect(p18.fields.installment_count).toBe(6);
+    expect(merkleColumns("tx_items", resolveCapabilitySet("v18"))).not.toContain("installment_prepaid_count");
+    expect(merkleColumns("tx_items", resolveCapabilitySet("v19"))).toContain("installment_prepaid_count");
+    const p19 = projectRowToDelta("tx_items", item, itemStored, resolveCapabilitySet("v19"));
+    expect(p19.fields.installment_prepaid_count).toBe(2);
+    expect(validateUpsertShape("tx_items", { installment_prepaid_count: null },
+      { installment_prepaid_count: HLC })).toBeNull();
   });
 
   // La venta en cuotas (v18, 2026-12-11).

@@ -117,6 +117,11 @@ final class TransactionItem {
     /// pago del mes siguiente. Se guarda al crear las cuotas: una compra diferida («primera cuota en marzo») o pasada a
     /// cuotas después del corte la necesitan, y así un cambio del día de corte no mueve el mes de ninguna cuota.
     var installmentFirstDueDate: Date?
+    /// Cuántas de las ÚLTIMAS cuotas se adelantaron (card YAL-598): «Adelantar cuotas» paga las últimas N y el plan
+    /// termina N meses antes. Acumulado, 0…`installmentCount`; `nil` o 0 = sin adelanto. Viaja por iCloud
+    /// (`CD_installmentPrepaidCount`) y en Modo Nube desde la v19 (`tx_items.installment_prepaid_count`,
+    /// `SyncCapability.cuotasAdelantoSince`).
+    var installmentPrepaidCount: Int?
 
     // MARK: - Metas de ahorro (Metas 2.4, lote P06; CloudKit: opcional)
     /// De qué meta salió este gasto. `"uso:<id de la meta>"` = se pagó con el dinero de esa meta (botón «Usar»): no cuenta

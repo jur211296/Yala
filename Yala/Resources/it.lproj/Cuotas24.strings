@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Rimuovere le rate?";
 "cuotas.detail.removeMessage" = "L'acquisto resta una normale spesa della carta e viene fatturato per intero alla sua chiusura.";
 "cuotas.detail.removeConfirm" = "Rimuovi";
+"cuotas.detail.prepay" = "Anticipa rate";
+"cuotas.prepay.intro" = "Paghi ora il capitale delle ultime rate. Il tuo acquisto finisce prima e non paghi i loro interessi.";
+"cuotas.prepay.count" = "Rate da anticipare";
+"cuotas.prepay.payNow" = "Paghi ora";
+"cuotas.prepay.interestSaved" = "Interessi risparmiati";
+"cuotas.prepay.left" = "Rate rimanenti";
+"cuotas.prepay.newLast" = "Nuova ultima rata";
+"cuotas.prepay.settles" = "Così estingui l'acquisto.";
+"cuotas.prepay.billed" = "Quello che anticipi passa all'importo addebitato della carta.";
+"cuotas.prepay.confirm" = "Anticipa";
+"cuotas.prepay.error" = "Non è stato possibile anticipare. Riprova.";
+"cuotas.detail.prepaid" = "Anticipata";
+"cuotas.detail.prepaidAmount" = "Già anticipato";
 
 /* Dettaglio di una registrazione */
 "cuotas.record.convert" = "Trasforma in rate";
