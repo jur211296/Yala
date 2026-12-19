@@ -6,6 +6,7 @@
 #   1. Tenga OPENAI_API_KEY / EXCHANGE_RATE_API_KEY embebidas en el Info.plist →
 #      secretos extraíbles del IPA. Desde el épico del gateway viven SOLO en el
 #      Cloudflare Worker; no deben volver al binario (regresión de builds ≤18).
+#   1 bis. Lleve SENTRY_DSN vacío o inválido → saldría sin avisos de errores (2026-12-18).
 #   2. Escriba un campo de iCloud que Production aún no tiene
 #      (`PersonalCloudKitSchemaParityTests.pendingProductionDeploy` no vacío).
 #
@@ -46,6 +47,23 @@ for key in OPENAI_API_KEY EXCHANGE_RATE_API_KEY; do
     echo "✅ $key ausente del binario."
   fi
 done
+
+# 1 bis) SENTRY_DSN tiene que llegar al binario (2026-12-18). Un DSN vacío apaga el SDK a propósito —así corre el CI—,
+#    así que un build archivado con la plantilla compila y sale sin avisos de errores, sin que nada lo diga. Pasó el
+#    16-dic: una sesión copió `Secrets.xcconfig.template` a través del enlace del worktree y pisó el de la Max.
+#    Mismo criterio que `ErrorReportScrubLogic.usableDSN`: no vacío, sin `$(` sin sustituir, `https://` y con `@`.
+#    El valor no se imprime nunca.
+dsn=$(plutil -extract SENTRY_DSN raw "$PLIST" 2>/dev/null || true)
+dsn="${dsn#"${dsn%%[![:space:]]*}"}"; dsn="${dsn%"${dsn##*[![:space:]]}"}"
+if [[ -z "$dsn" || "$dsn" == *'$('* || "$dsn" != https://* || "$dsn" != *@* ]]; then
+  echo "❌ SENTRY_DSN vacío o inválido en el Info.plist → el build saldría sin avisos de errores en Sentry." >&2
+  echo "   Casi siempre es Secrets.xcconfig pisado por la plantilla: comprueba que" >&2
+  echo "   \`cmp ~/Yala/Secrets.xcconfig ~/Yala/Secrets.xcconfig.template\` diga que son distintos y vuelve a archivar." >&2
+  fail=1
+else
+  echo "✅ SENTRY_DSN presente en el binario."
+fi
+unset dsn
 
 # 2) Ningún campo de iCloud pendiente de desplegar a Production (2026-11-22, límite de la tarjeta). Un build que escribe un
 #    campo que Production no tiene ve rechazado su registro entero, sin error visible: la cuenta deja de sincronizar.
