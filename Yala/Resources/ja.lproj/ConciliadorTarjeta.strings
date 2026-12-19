@@ -8,6 +8,9 @@
 "conciliadorTarjeta.reading.step.compare" = "%1$@〜%2$@の記録と照合しています";
 "conciliadorTarjeta.state.ok.title" = "%1$@〜%2$@の締め期間は一致しています";
 "conciliadorTarjeta.state.empty.title" = "このカードには%1$@〜%2$@の記録がありません";
+"conciliadorTarjeta.state.empty.body.one" = "銀行の取引がYalaにありません。記録すれば次の締め期間を一致した状態で始められます。";
+"conciliadorTarjeta.state.empty.body.other" = "銀行の取引%d件がYalaにありません。すべて記録すれば次の締め期間を一致した状態で始められます。";
+"conciliadorTarjeta.state.pages.note" = "そのページがないと、締め期間の一部が照合から漏れます。";
 "conciliadorTarjeta.done.ok" = "%1$@〜%2$@の締め期間は銀行と一致しています";
 "conciliadorTarjeta.result.balance.debt" = "最終的な負債額";
 "conciliadorTarjeta.currency.title" = "通貨";

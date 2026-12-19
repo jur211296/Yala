@@ -8,6 +8,9 @@
 "conciliadorTarjeta.reading.step.compare" = "Comparing with your records from %1$@ to %2$@";
 "conciliadorTarjeta.state.ok.title" = "Your cycle from %1$@ to %2$@ matches";
 "conciliadorTarjeta.state.empty.title" = "You have no records from %1$@ to %2$@ on this card";
+"conciliadorTarjeta.state.empty.body.one" = "The bank's transaction is missing in Yala. You can record it and start the next cycle matching.";
+"conciliadorTarjeta.state.empty.body.other" = "The bank's %d transactions are missing in Yala. You can record them all and start the next cycle matching.";
+"conciliadorTarjeta.state.pages.note" = "Without those pages, the comparison would leave out part of the cycle.";
 "conciliadorTarjeta.done.ok" = "Your cycle from %1$@ to %2$@ matches your bank";
 "conciliadorTarjeta.result.balance.debt" = "Your debt would end at";
 "conciliadorTarjeta.currency.title" = "Currency";

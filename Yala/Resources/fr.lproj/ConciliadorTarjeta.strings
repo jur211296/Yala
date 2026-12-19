@@ -8,6 +8,9 @@
 "conciliadorTarjeta.reading.step.compare" = "Comparaison avec tes opérations du %1$@ au %2$@";
 "conciliadorTarjeta.state.ok.title" = "Ton cycle du %1$@ au %2$@ concorde";
 "conciliadorTarjeta.state.empty.title" = "Tu n'as aucune opération du %1$@ au %2$@ sur cette carte";
+"conciliadorTarjeta.state.empty.body.one" = "L'opération de la banque manque dans Yala. Tu peux l'enregistrer et commencer le cycle suivant à jour.";
+"conciliadorTarjeta.state.empty.body.other" = "Les %d opérations de la banque manquent dans Yala. Tu peux toutes les enregistrer et commencer le cycle suivant à jour.";
+"conciliadorTarjeta.state.pages.note" = "Sans ces pages, la comparaison laisserait de côté une partie du cycle.";
 "conciliadorTarjeta.done.ok" = "Ton cycle du %1$@ au %2$@ concorde avec ta banque";
 "conciliadorTarjeta.result.balance.debt" = "Ta dette finirait à";
 "conciliadorTarjeta.currency.title" = "Devise";

@@ -95,11 +95,11 @@ struct ConciliadorEstadoView: View {
         case .cuadra:
             return [ConciliadorTexto.cuadraTexto(leidos)]
         case .vacio:
-            return [ConciliadorTexto.vacioTexto(modelo.resultado?.faltan.count ?? 0)]
+            return [ConciliadorTexto.vacioTexto(modelo.resultado?.faltan.count ?? 0, periodo: modelo.mes)]
         case .paginasFallidas(let leidas, let fallidas, let registros):
             return [L10n.Importar24.pagesFailed(fallidas),
                     L10n.Importar24.partial(records: registros, pages: leidas),
-                    ConciliadorTexto.paginasNota]
+                    ConciliadorTexto.paginasNota(modelo.mes)]
         case .otraCuenta(let monedaDocumento):
             return [ConciliadorTexto.otraCuentaTexto(documento: monedaDocumento, cuenta: modelo.cuenta.name,
                                                     monedaCuenta: modelo.monedaCuenta)]

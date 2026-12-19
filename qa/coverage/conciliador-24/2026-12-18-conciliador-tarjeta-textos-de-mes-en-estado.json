@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-18-conciliador-tarjeta-textos-de-mes-en-estado"
+  ],
+  "coverage": "unit:YalaTests/ConciliadorTarjeta/TextosCicloEstado (ConciliadorTextosCicloEstadoTests) — 2026-12-18 (YAL-601): en un ciclo de tarjeta, el texto del vacío (uno y varios) y el aviso de páginas salen de la tabla ConciliadorTarjeta (ciclo); en un mes de cuenta bancaria, los de Localizable (mes) de siempre; en español la variante dice «ciclo» y la de siempre «mes»; las tres claves nuevas en los 16 idiomas y en la prueba de paridad de huecos; ConciliadorEstadoView les pasa modelo.mes (source-scan). Sin XCUITest: ninguna semilla siembra una tarjeta en vacío ni con páginas fallidas.",
+  "lastVerified": "2026-12-18",
+  "codeGlobs": [
+    "Yala/App/Logic/Conciliador/ConciliadorTexto.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorEstadoView.swift",
+    "Yala/Utils/L10n+ConciliadorTarjeta.swift"
+  ]
+}

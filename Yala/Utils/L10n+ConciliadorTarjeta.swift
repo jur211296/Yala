@@ -34,7 +34,8 @@ extension L10n {
         /// Todas las claves de la tabla (sin el prefijo): la prueba de idiomas las recorre.
         static let claves = [
             "setup.cycle", "setup.body", "setup.photos.sub", "result.skipped.one", "result.skipped.other",
-            "reading.step.compare", "state.ok.title", "state.empty.title", "done.ok",
+            "reading.step.compare", "state.ok.title", "state.empty.title", "state.empty.body.one",
+            "state.empty.body.other", "state.pages.note", "done.ok",
             "result.balance.debt", "currency.title", "currency.pending", "currency.ok", "currency.a11y.pending",
             "currency.a11y.ok", "installments.section", "installments.mark", "installments.markNoNumber",
             "installments.warning", "installments.a11y", "done.multi.off", "done.line.ok", "done.line.off",
@@ -58,6 +59,12 @@ extension L10n {
         static func cuadraTitulo(desde: String, hasta: String) -> String { t("state.ok.title", desde, hasta) }
         /// «No tienes registros del 21 nov al 20 dic en esta tarjeta».
         static func vacioTitulo(desde: String, hasta: String) -> String { t("state.empty.title", desde, hasta) }
+        /// «…Puedes registrarlo y empezar el ciclo siguiente cuadrado»: el texto del vacío.
+        static func vacioTexto(_ n: Int) -> String {
+            n == 1 ? t("state.empty.body.one") : t("state.empty.body.other", n)
+        }
+        /// «Sin esas páginas, la comparación dejaría fuera parte del ciclo».
+        static var paginasNota: String { t("state.pages.note") }
         /// «Tu ciclo del 21 nov al 20 dic cuadra con tu banco».
         static func listoCuadra(desde: String, hasta: String) -> String { t("done.ok", desde, hasta) }
 
