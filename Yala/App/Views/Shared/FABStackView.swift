@@ -82,7 +82,8 @@ struct FABStackView: View {
     // MARK: - Opciones
 
     /// Manual, Voz, Imagen y Yala IA, en ese orden en la hoja y en el abanico. Yala IA sale solo si la persona no lo
-    /// apagó en Ajustes (`chatFABVisible`).
+    /// apagó en Ajustes (`chatFABVisible`); con la mascota encendida es la Gota, y la Gota viva se sienta sobre el «+»
+    /// para abrirlo de un toque (`esYalaIA`, card YAL-620): sin la opción, tampoco hay Gota.
     private var opciones: [BotonMasOpcion] {
         var lista = [
             BotonMasOpcion(id: "fab_manual", icono: "square.and.pencil", texto: L10n.Panel.fabManual,
@@ -95,7 +96,7 @@ struct FABStackView: View {
         if chatFABVisible {
             lista.append(BotonMasOpcion(id: "fab_chat", icono: "sparkles", texto: L10n.Chat.assistantName,
                                         relleno: .proGoldOnCard, iconoColor: .black.opacity(0.78),
-                                        conCandado: isChatLocked))
+                                        conCandado: isChatLocked, esYalaIA: true))
         }
         return lista
     }

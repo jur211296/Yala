@@ -30,4 +30,9 @@ enum MascotaText {
 
     /// «Lo preparó Yala IA»: lo que lee VoiceOver en la chispa.
     static var chispa: String { string("chispa") }
+
+    /// «Yala IA: …»: lo que lee VoiceOver en la Gota que habla (card YAL-620).
+    static func dice(quien: String, texto: String) -> String {
+        String(format: string("dice"), quien, texto)
+    }
 }
