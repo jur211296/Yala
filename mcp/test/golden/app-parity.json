@@ -2838,6 +2838,455 @@
           }
         ]
       }
+    },
+    {
+      "budgetPeriod" : {
+        "desde" : "2026-12-01",
+        "hasta" : "2026-12-31"
+      },
+      "conversions" : [
+
+      ],
+      "description" : "Metas y préstamos 2.4 (YAL-527, auditoría web del 16-dic). Un gasto de S/ 250 pagado con «Usar» de una meta (`meta_ref` = «uso:<id>») NO cuenta en el presupuesto «Salidas» (250): queda en S/ 123.96, no en 373.96; Estadísticas y el resumen del mes SÍ lo cuentan como gasto, como la app. Una venta en cuotas en modo «Me están devolviendo» (`sale_counts_as = \"repayment\"`): su cobro de S/ 200 sube la cuenta pero no es ingreso. Control: otra venta en modo ingreso (`sale_counts_as` nulo), cuyo cobro de S/ 150 sí es ingreso.",
+      "expected" : {
+        "balances" : {
+          "accounts" : {
+            "00000000-0000-4000-8000-000000001301" : 976.03999999999996
+          },
+          "aproximado" : false,
+          "total" : 976.03999999999996
+        },
+        "budgets" : {
+          "00000000-0000-4000-8000-000000006301" : 123.95999999999999
+        },
+        "conversions" : [
+
+        ],
+        "estadisticas" : {
+          "periodos" : {
+            "anio_actual" : {
+              "dias" : 349,
+              "distribucion" : [
+                {
+                  "categoria" : "Comida",
+                  "importe" : 373.95999999999998,
+                  "porcentaje" : 100
+                }
+              ],
+              "gasto_mas_alto" : 250,
+              "gasto_medio_diario" : 1.0715190000000001,
+              "gastos" : 373.95999999999998,
+              "ingresos" : 1150,
+              "neto" : 776.03999999999996,
+              "top_categorias" : [
+                {
+                  "categoria" : "Comida",
+                  "importe" : 373.95999999999998,
+                  "porcentaje" : 100
+                }
+              ],
+              "variacion" : {
+                "gasto_medio_diario" : null,
+                "gastos" : null,
+                "ingresos" : null,
+                "neto" : null
+              }
+            },
+            "mes_actual" : {
+              "dias" : 15,
+              "distribucion" : [
+                {
+                  "categoria" : "Comida",
+                  "importe" : 373.95999999999998,
+                  "porcentaje" : 100
+                }
+              ],
+              "gasto_mas_alto" : 250,
+              "gasto_medio_diario" : 24.930667,
+              "gastos" : 373.95999999999998,
+              "ingresos" : 1150,
+              "neto" : 776.03999999999996,
+              "top_categorias" : [
+                {
+                  "categoria" : "Comida",
+                  "importe" : 373.95999999999998,
+                  "porcentaje" : 100
+                }
+              ],
+              "variacion" : {
+                "gasto_medio_diario" : null,
+                "gastos" : null,
+                "ingresos" : null,
+                "neto" : null
+              }
+            },
+            "mes_pasado" : {
+              "dias" : 30,
+              "distribucion" : [
+
+              ],
+              "gasto_mas_alto" : null,
+              "gasto_medio_diario" : 0,
+              "gastos" : 0,
+              "ingresos" : 0,
+              "neto" : 0,
+              "top_categorias" : [
+
+              ],
+              "variacion" : {
+                "gasto_medio_diario" : null,
+                "gastos" : null,
+                "ingresos" : null,
+                "neto" : null
+              }
+            }
+          },
+          "tendencias" : [
+            {
+              "gastos" : 0,
+              "ingresos" : 0,
+              "mes" : "2026-07",
+              "neto" : 0
+            },
+            {
+              "gastos" : 0,
+              "ingresos" : 0,
+              "mes" : "2026-08",
+              "neto" : 0
+            },
+            {
+              "gastos" : 0,
+              "ingresos" : 0,
+              "mes" : "2026-09",
+              "neto" : 0
+            },
+            {
+              "gastos" : 0,
+              "ingresos" : 0,
+              "mes" : "2026-10",
+              "neto" : 0
+            },
+            {
+              "gastos" : 0,
+              "ingresos" : 0,
+              "mes" : "2026-11",
+              "neto" : 0
+            },
+            {
+              "gastos" : 373.95999999999998,
+              "ingresos" : 1150,
+              "mes" : "2026-12",
+              "neto" : 776.03999999999996
+            }
+          ]
+        },
+        "groups" : {
+
+        },
+        "kinds" : {
+          "00000000-0000-4000-8000-000000007301" : "ingreso",
+          "00000000-0000-4000-8000-000000007302" : "gasto",
+          "00000000-0000-4000-8000-000000007303" : "gasto",
+          "00000000-0000-4000-8000-000000007304" : "ingreso",
+          "00000000-0000-4000-8000-000000007305" : "ingreso"
+        },
+        "pagos" : {
+          "fechas" : {
+            "00000000-0000-4000-8000-000000008301" : [
+              "2026-12-08",
+              "2027-01-08",
+              "2027-02-08"
+            ],
+            "00000000-0000-4000-8000-000000008302" : [
+              "2026-12-08",
+              "2027-01-08",
+              "2027-02-08"
+            ]
+          },
+          "proximos" : [
+            "00000000-0000-4000-8000-000000008301 2027-01-08",
+            "00000000-0000-4000-8000-000000008302 2027-01-08"
+          ]
+        },
+        "periods" : {
+          "anio_actual" : {
+            "aproximado" : {
+              "gastos" : false,
+              "ingresos" : false,
+              "neto" : false
+            },
+            "gasto_medio_diario" : 1.0745979999999999,
+            "gastos" : 373.95999999999998,
+            "ingresos" : 1150,
+            "neto" : 776.03999999999996,
+            "tasa_de_ahorro_pct" : 67.481739000000005
+          },
+          "mes_actual" : {
+            "aproximado" : {
+              "gastos" : false,
+              "ingresos" : false,
+              "neto" : false
+            },
+            "gasto_medio_diario" : 26.711428999999999,
+            "gastos" : 373.95999999999998,
+            "ingresos" : 1150,
+            "neto" : 776.03999999999996,
+            "tasa_de_ahorro_pct" : 67.481739000000005
+          },
+          "mes_pasado" : {
+            "aproximado" : {
+              "gastos" : false,
+              "ingresos" : false,
+              "neto" : false
+            },
+            "gasto_medio_diario" : 0,
+            "gastos" : 0,
+            "ingresos" : 0,
+            "neto" : 0,
+            "tasa_de_ahorro_pct" : null
+          }
+        },
+        "recurring" : {
+          "recurrentes_mensual" : 0,
+          "suscripciones_mensual" : 0
+        }
+      },
+      "id" : "meta-usada-y-venta-que-devuelve",
+      "now" : "2026-12-15T12:00:00Z",
+      "preferredCurrency" : "PEN",
+      "rows" : {
+        "accounts" : [
+          {
+            "currency_code" : "PEN",
+            "exclude_from_statistics" : false,
+            "is_archived" : false,
+            "is_system_account" : false,
+            "name" : "Banco",
+            "parent_account_id" : null,
+            "sync_id" : "00000000-0000-4000-8000-000000001301",
+            "type" : "bank"
+          }
+        ],
+        "budgets" : [
+          {
+            "account_ids" : [
+
+            ],
+            "currency_code" : "PEN",
+            "include_shared_expenses" : true,
+            "is_active" : true,
+            "limit_amount" : 250,
+            "name" : "Salidas",
+            "natures" : null,
+            "period_type" : "monthly",
+            "subcategory_ids" : [
+
+            ],
+            "sync_id" : "00000000-0000-4000-8000-000000006301",
+            "tag_refs" : [
+
+            ]
+          }
+        ],
+        "categories" : [
+          {
+            "is_income" : false,
+            "is_visible" : true,
+            "name" : "Comida",
+            "sort_order" : 1,
+            "sync_id" : "00000000-0000-4000-8000-000000002301"
+          },
+          {
+            "is_income" : true,
+            "is_visible" : true,
+            "name" : "Sueldo",
+            "sort_order" : 2,
+            "sync_id" : "00000000-0000-4000-8000-000000002302"
+          },
+          {
+            "is_income" : true,
+            "is_visible" : true,
+            "name" : "Ventas",
+            "sort_order" : 3,
+            "sync_id" : "00000000-0000-4000-8000-000000002303"
+          }
+        ],
+        "exchange_rates" : [
+          {
+            "base" : "USD",
+            "date_key" : "2026-12-01",
+            "rates" : {
+              "PEN" : "3.70",
+              "USD" : "1"
+            },
+            "sync_id" : "00000000-0000-4000-8000-000000009301",
+            "timestamp" : "2026-12-01T12:00:00Z"
+          }
+        ],
+        "scheduled_payments" : [
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : 200,
+            "created_at" : "2026-11-01T12:00:00Z",
+            "currency_code" : "PEN",
+            "day_of_month" : 8,
+            "end_date" : "2027-02-08T12:00:00Z",
+            "is_active" : true,
+            "is_recurring" : true,
+            "name" : "Laptop a Diego",
+            "next_due_date" : "2027-01-08T12:00:00Z",
+            "payment_category" : "other",
+            "recurrence_interval" : 1,
+            "recurrence_type" : "monthly",
+            "sale_counts_as" : "repayment",
+            "sale_total" : 600,
+            "sync_id" : "00000000-0000-4000-8000-000000008301",
+            "transaction_type" : "income"
+          },
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : 150,
+            "created_at" : "2026-11-01T12:00:00Z",
+            "currency_code" : "PEN",
+            "day_of_month" : 8,
+            "end_date" : "2027-02-08T12:00:00Z",
+            "is_active" : true,
+            "is_recurring" : true,
+            "name" : "Bici a Ana",
+            "next_due_date" : "2027-01-08T12:00:00Z",
+            "payment_category" : "other",
+            "recurrence_interval" : 1,
+            "recurrence_type" : "monthly",
+            "sale_counts_as" : null,
+            "sale_total" : 450,
+            "sync_id" : "00000000-0000-4000-8000-000000008302",
+            "transaction_type" : "income"
+          }
+        ],
+        "subcategories" : [
+
+        ],
+        "tags" : [
+
+        ],
+        "tx_items" : [
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : 1000,
+            "amount_in_preferred_currency" : 1000,
+            "balance_adjustment_type" : null,
+            "category_ref" : "00000000-0000-4000-8000-000000002302",
+            "currency_code" : "PEN",
+            "date" : "2026-12-01T12:00:00Z",
+            "is_exchange_rate_provisional" : false,
+            "local_day" : null,
+            "meta_ref" : null,
+            "need_override" : null,
+            "note" : null,
+            "preferred_currency_code" : "PEN",
+            "scheduled_payment_ref" : null,
+            "split_expense_id" : null,
+            "subcategory_ref" : null,
+            "sync_id" : "00000000-0000-4000-8000-000000007301",
+            "tag_refs" : [
+
+            ],
+            "transfer_pair_id" : null
+          },
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : -123.95999999999999,
+            "amount_in_preferred_currency" : -123.95999999999999,
+            "balance_adjustment_type" : null,
+            "category_ref" : "00000000-0000-4000-8000-000000002301",
+            "currency_code" : "PEN",
+            "date" : "2026-12-05T12:00:00Z",
+            "is_exchange_rate_provisional" : false,
+            "local_day" : null,
+            "meta_ref" : null,
+            "need_override" : null,
+            "note" : null,
+            "preferred_currency_code" : "PEN",
+            "scheduled_payment_ref" : null,
+            "split_expense_id" : null,
+            "subcategory_ref" : null,
+            "sync_id" : "00000000-0000-4000-8000-000000007302",
+            "tag_refs" : [
+
+            ],
+            "transfer_pair_id" : null
+          },
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : -250,
+            "amount_in_preferred_currency" : -250,
+            "balance_adjustment_type" : null,
+            "category_ref" : "00000000-0000-4000-8000-000000002301",
+            "currency_code" : "PEN",
+            "date" : "2026-12-10T12:00:00Z",
+            "is_exchange_rate_provisional" : false,
+            "local_day" : null,
+            "meta_ref" : "uso:3F2B8C1E-5A4D-4E6F-9B7A-1C2D3E4F5A6B",
+            "need_override" : null,
+            "note" : null,
+            "preferred_currency_code" : "PEN",
+            "scheduled_payment_ref" : null,
+            "split_expense_id" : null,
+            "subcategory_ref" : null,
+            "sync_id" : "00000000-0000-4000-8000-000000007303",
+            "tag_refs" : [
+
+            ],
+            "transfer_pair_id" : null
+          },
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : 200,
+            "amount_in_preferred_currency" : 200,
+            "balance_adjustment_type" : null,
+            "category_ref" : "00000000-0000-4000-8000-000000002303",
+            "currency_code" : "PEN",
+            "date" : "2026-12-08T12:00:00Z",
+            "is_exchange_rate_provisional" : false,
+            "local_day" : null,
+            "meta_ref" : null,
+            "need_override" : null,
+            "note" : null,
+            "preferred_currency_code" : "PEN",
+            "scheduled_payment_ref" : "00000000-0000-4000-8000-000000008301",
+            "split_expense_id" : null,
+            "subcategory_ref" : null,
+            "sync_id" : "00000000-0000-4000-8000-000000007304",
+            "tag_refs" : [
+
+            ],
+            "transfer_pair_id" : null
+          },
+          {
+            "account_ref" : "00000000-0000-4000-8000-000000001301",
+            "amount" : 150,
+            "amount_in_preferred_currency" : 150,
+            "balance_adjustment_type" : null,
+            "category_ref" : "00000000-0000-4000-8000-000000002303",
+            "currency_code" : "PEN",
+            "date" : "2026-12-08T12:00:00Z",
+            "is_exchange_rate_provisional" : false,
+            "local_day" : null,
+            "meta_ref" : null,
+            "need_override" : null,
+            "note" : null,
+            "preferred_currency_code" : "PEN",
+            "scheduled_payment_ref" : "00000000-0000-4000-8000-000000008302",
+            "split_expense_id" : null,
+            "subcategory_ref" : null,
+            "sync_id" : "00000000-0000-4000-8000-000000007305",
+            "tag_refs" : [
+
+            ],
+            "transfer_pair_id" : null
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-17-isla-correo-monto-corto-sigue-region
-status: backlog
+status: done
 priority: medium
 area: inbox
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 source: Revisor con checklist del gate del PR de la Live Activity del correo del banco (Parte 2, card YAL-561). Ítem widget-cuenta-con-las-funciones-de-la-app.
 ---
 # El monto de la isla del correo del banco sigue la región del iPhone
@@ -34,3 +34,11 @@ El orden es libre: `parsePlantilla` ignora las claves que no conoce, así que la
 despliegue sin romper el registro (verificado por el revisor en `contrato.ts:46-62`). Conviene que la app lo mande
 en su build siguiente aunque el servidor aún no lo lea. En la Parte 2 no se hizo: el encargo no dejaba tocar el
 gateway, y la parte de la app habría pedido recompilar y repetir las pruebas.
+
+## Hecho (2026-12-18, YAL-600)
+
+Hecho en el lote `2026-12-18-lote-ios-avisos-isla-y-limite-tarjeta` (ver su ticket en `tickets/done/`). La app manda
+`localeNumeros` y el gateway formatea con él la cifra y el monto corto. **Corrección medida:** es_ES con 1 254,90 da
+«1255», no «1.255»: CLDR no agrupa en español los números de cuatro cifras, igual en Apple que en ICU. El punto 4 (sin
+moneda) quedó así: la isla enseña la cifra entera, como Apple Pay cuando no sabe la moneda. Falta el despliegue del
+gateway (Dan).

@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "2026-12-18-limite-tarjeta-prueba-estable"
+  ],
+  "coverage": "2026-12-18 (YAL-595): la prueba del límite de la tarjeta lleva el campo a la franja central antes de tocarlo y espera el foco y el teclado antes de escribir. xcuitest:YalaUITests/LimiteTarjeta/LimiteTarjetaUITests, cinco corridas seguidas sobre la misma compilación.",
+  "lastVerified": "2026-12-18"
+}

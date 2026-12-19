@@ -436,6 +436,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/importar/confirmar",
       "/api/conciliador/analizar",
       "/api/conciliador/aplicar",
+      "/api/conciliador/usar",
       "/api/favoritos/listar",
       "/api/favoritos/guardar",
       "/api/favoritos/borrar",

@@ -16,7 +16,7 @@
  * `plan` es el punto de extensión para marcar alguna herramienta como Pro más adelante (decisión de Jürgen del
  * 2026-09-26: gratis por defecto). Hoy todas son "gratis" y no hay cobro.
  */
-import { COLUMNS, NOT_DELETED, type YalaReader } from "./data";
+import { COLUMNS, NOT_DELETED, UpstreamError, type YalaReader } from "./data";
 import type { SupabaseEnv } from "./supabaseEnv";
 import {
   addDays,
@@ -31,7 +31,7 @@ import {
   type PeriodKind,
 } from "./logic/dates";
 import { buildRateBook, CARRY_FORWARD_LOOKBACK, utcDateKey, type RateBook } from "./logic/fx";
-import { buildGroupAdjustment, type GroupAdjustment } from "./logic/groups";
+import { buildGroupAdjustment, saleRepaymentLegIds, type GroupAdjustment, type SaleModeRow } from "./logic/groups";
 import { buildLookup, categoryOf, type Lookup } from "./logic/lookup";
 import { computeBalances, type BalanceTx } from "./logic/balances";
 import { storedConversionMissing, summarize, txKindOf } from "./logic/summary";
@@ -143,7 +143,29 @@ export async function loadGroupAdjustment(
     ]);
     siblings.push(...rows);
   }
-  return buildGroupAdjustment([...txs, ...siblings], lookup.accounts, lookup.subcategories, rates);
+  const all = [...txs, ...siblings];
+  const sales = await loadRepaymentSales(ctx);
+  return buildGroupAdjustment(all, lookup.accounts, lookup.subcategories, rates, saleRepaymentLegIds(all, sales));
+}
+
+/**
+ * Las ventas en cuotas en modo «Me están devolviendo» (ventas en cuotas 2.4): sus cobros no son ingreso (ver
+ * `saleRepaymentLegIds`). Una nube sin las columnas de la venta (42703) no tiene ninguna.
+ */
+async function loadRepaymentSales(ctx: ToolContext): Promise<SaleModeRow[]> {
+  try {
+    const { rows } = await ctx.reader.all<SaleModeRow>("scheduled_payments", [
+      ["select", "sync_id,sale_total,sale_counts_as"],
+      NOT_DELETED,
+      ["sale_counts_as", "eq.repayment"],
+      ["sale_total", "not.is.null"],
+      ORDER_ID,
+    ]);
+    return rows;
+  } catch (err) {
+    if (err instanceof UpstreamError && /42703/.test(err.message)) return [];
+    throw err;
+  }
 }
 
 export async function loadLookup(ctx: ToolContext): Promise<Lookup> {

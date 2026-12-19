@@ -453,6 +453,8 @@ final class AppBootstrapper {
             // 14.5 (M6). Observe TX imports from CKSync personal — autodelete drafts pendientes Caso A
             // cuyo splitExpenseID ya tiene TX cuenta real (race resuelto por sync).
             observeTransactionsImportedFromSync()
+            // 14.58 (YAL-599). Los avisos cuya hora o encendido cambiaron en la web u otro iPhone, tras un tirón del Modo Nube.
+            observeCloudChangesForReminders()
         }
 
         // 14.55 B1 (SIWA revoke 5.1.1(v)): composición de PRODUCCIÓN del hook de canje — el ÚNICO punto
@@ -2065,6 +2067,8 @@ final class AppBootstrapper {
                     }
                     // La cola común de borradores (correo, web y lo que apuntó la IA de la persona) que no se recogió al
                     // abrir porque el import seguía activo.
+                    // YAL-599: un aviso cambiado en otro iPhone baja por el espejo de iCloud; se reprograma aquí.
+                    bootstrapper.reprogramarAvisosTrasCambioRemoto()
                     if let ctx = bootstrapper.remoteChangeModelContext {
                         Task { @MainActor in
                             if await BankEmailDraftService.syncIfDeferredByImport(context: ctx) > 0 {
@@ -4113,6 +4117,32 @@ final class AppBootstrapper {
         await GroupBudgetAlertService.shared.checkGroupBudgetsAndNotify()
 
         lastNotificationCheckDate = Date.now
+    }
+
+    /// El tirón del Modo Nube que trae cambios (`.cloudSyncAppliedRemoteChanges`) reprograma los avisos que cambiaron
+    /// (YAL-599). Observador propio y no dentro del fan-out del paso 14.7: aquel solo existe con el motor encendido al
+    /// arrancar y su cuerpo lo fija `AccountEntryLandingTests`. El espejo de iCloud entra por `observeRemoteStoreChanges`.
+    private func observeCloudChangesForReminders() {
+        NotificationCenter.default.addObserver(
+            forName: .cloudSyncAppliedRemoteChanges,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                AppBootstrapper.shared.reprogramarAvisosTrasCambioRemoto()
+            }
+        }
+    }
+
+    /// Tras aplicar cambios que llegaron de otro dispositivo (Modo Nube o espejo de iCloud), reprograma los avisos cuya
+    /// hora, días, texto o encendido cambiaron (YAL-599). Barato si no cambió ninguno: compara una huella en memoria.
+    func reprogramarAvisosTrasCambioRemoto() {
+        guard let context = remoteChangeModelContext else { return }
+        Task { @MainActor in
+            // El contexto pudo soltarse en un cambio de almacén mientras la tarea esperaba turno.
+            guard context === remoteChangeModelContext else { return }
+            await NotificationService.shared.reprogramarAvisosCambiadosDesdeLaNube(context: context)
+        }
     }
 
     /// Fetches active NotificationItems from database

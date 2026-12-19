@@ -8,12 +8,16 @@
  * lotes (`/api/conciliador/aplicar`). Cada faltante lleva su id desde aquí, así que reintentar no duplica.
  *
  * Una tarjeta en dos monedas se sube una vez: cada moneda se revisa en su pestaña, con su saldo.
+ *
+ * Sin Yala Pro, una conciliación gratis al mes (YAL-602): la hoja dice si queda, la gasta al ir a enseñar la comparación
+ * (`/api/conciliador/usar`; un PDF que no se lee no cuenta) y, si ya se usó en otra, enseña el candado de Pro en lugar de la
+ * subida. Pro se activa en el iPhone: la web no vende.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ClipboardPaste, FileUp, X } from "lucide-react";
+import { ClipboardPaste, FileUp, Gift, Lock, X } from "lucide-react";
 import { lang, locale, texts } from "../i18n";
 import { tConciliador as tz } from "../i18n/areas/conciliador";
-import { analizarConciliacion, ApiError, aplicarConciliacion, motivoDeEscritura, type AnalisisDeConciliacion } from "./api";
+import { analizarConciliacion, ApiError, aplicarConciliacion, candadoDelConciliador, motivoDeEscritura, usarConciliacion, type AnalisisDeConciliacion } from "./api";
 import { comparados, conciliarLineas, cuadra, cuadraSinCambios, esCiclo, lotesDeAplicar, saldoFinal, type FilaBanco, type Periodo, type ResultadoLinea } from "./conciliadorMotor";
 import { leerMovimientos, leerPdf, lineasDeTexto, PdfIlegible, PDF_MAX_BYTES, PDF_MAX_PAGINAS, TEXTO_MAX, type Linea } from "./estadoDeCuentaPdf";
 import { money } from "./format";
@@ -32,11 +36,14 @@ const corta = (d: string) => new Intl.DateTimeFormat(locale(), { day: "numeric",
 const nombreMes = (d: string) => new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(utc(d));
 /** «noviembre de 2026» o, en un ciclo de tarjeta, «21 nov – 20 dic». */
 export const etiquetaPeriodo = (p: Periodo) => (esCiclo(p) ? `${corta(p.desde)} – ${corta(p.hasta)}` : nombreMes(p.desde));
+/** «1 de febrero»: el día en que vuelve la conciliación gratis. */
+const diaLargo = (d: string) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", timeZone: "UTC" }).format(utc(d));
 
 function mensajeDeCorte(motivo: string): string {
   if (motivo === "reversa" || motivo === "cuenta_en_reversa") return tz.detReversa;
   if (motivo === "apagada" || motivo === "escritura_apagada") return tz.detApagada;
   if (motivo === "permiso" || motivo === "sin_permiso_de_escritura") return tz.detPermiso;
+  if (motivo === "requiere_pro") return tz.detPro;
   return tz.detOtro;
 }
 
@@ -67,6 +74,8 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
   const [verCoinciden, setVerCoinciden] = useState(false);
   const [avance, setAvance] = useState({ hechas: 0, total: 0 });
   const [fin, setFin] = useState<Fin | null>(null);
+  /** El candado de Pro: el día en que vuelve la gratis («» si no se sabe), o `null` sin candado. */
+  const [candado, setCandado] = useState<string | null>(null);
   const ids = useRef(new Map<number, string>());
   const titulo = useRef<HTMLHeadingElement | null>(null);
   const archivo = useRef<HTMLInputElement | null>(null);
@@ -78,7 +87,12 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
     analizarConciliacion(cuenta, pedido.periodo)
       .then(
         (a) => vivo && setAnalisis(a),
-        (err) => vivo && setFallo(err instanceof ApiError && (err.status === 403 || err.status === 404) ? tz.errNoPermitido : tz.errCargar),
+        (err) => {
+          if (!vivo) return;
+          const vuelve = candadoDelConciliador(err);
+          if (vuelve !== null) return setCandado(vuelve);
+          setFallo(err instanceof ApiError && (err.status === 403 || err.status === 404) ? tz.errNoPermitido : tz.errCargar);
+        },
       )
       .finally(() => vivo && setCargando(false));
     return () => {
@@ -92,8 +106,28 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
   const tarjeta = analisis?.cuenta.tarjeta === true;
   const etiqueta = periodo ? etiquetaPeriodo(periodo) : "";
 
-  const comparar = (filas: FilaBanco[]) => {
+  /**
+   * Gasta la gratis del mes en esta conciliación, si hace falta. `false` si ya era de otra: sale el candado. Un fallo de red
+   * no frena: guardar vuelve a pasar por el cupo en el Worker.
+   */
+  const gastarLaGratis = async (): Promise<boolean> => {
+    if (!analisis || analisis.cupo?.acceso !== "gratis") return true;
+    try {
+      const { cupo } = await usarConciliacion(analisis.cuenta.id, analisis.periodo.desde);
+      setAnalisis({ ...analisis, cupo });
+      return true;
+    } catch (err) {
+      const vuelve = candadoDelConciliador(err);
+      if (vuelve === null) return true;
+      setCandado(vuelve);
+      setPaso("ajustes");
+      return false;
+    }
+  };
+
+  const comparar = async (filas: FilaBanco[]) => {
     if (!analisis) return;
+    if (!(await gastarLaGratis())) return;
     const r = conciliarLineas(
       filas,
       analisis.lineas.map((l) => ({ linea: { id: l.id, moneda: l.divisa }, yala: l.registros, saldoInicial: l.saldo_inicial, cuotasAnteriores: l.anteriores })),
@@ -127,7 +161,7 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
       setOtra(delDoc[0]!);
       return setPaso("otra");
     }
-    comparar(filas);
+    void comparar(filas);
   };
 
   const leerArchivo = async (f: File) => {
@@ -185,7 +219,7 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
       let intentos = 0;
       for (;;) {
         try {
-          const r = await aplicarConciliacion(lote);
+          const r = await aplicarConciliacion(lote, analisis?.periodo.desde);
           registrados += r.creados + r.ya_estaban;
           corregidosOk += r.corregidos;
           fallidos += r.errores;
@@ -199,7 +233,7 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
             await espera(status === 429 ? 20_000 : 3_000 * intentos);
             continue;
           }
-          corte = motivoDeEscritura(err);
+          corte = candadoDelConciliador(err) !== null ? "requiere_pro" : motivoDeEscritura(err);
           break;
         }
       }
@@ -267,9 +301,19 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
         </button>
       </div>
 
-      {paso === "ajustes" ? (
+      {paso === "ajustes" && candado !== null ? <Candado vuelve={candado} onCerrar={cerrar} /> : null}
+
+      {paso === "ajustes" && candado === null ? (
         <>
           <p className="exp-sub">{analisis?.ciclo ? tz.cuerpoCiclo : tz.cuerpoMes}</p>
+          {analisis?.cupo?.acceso === "gratis" || analisis?.cupo?.acceso === "esta" ? (
+            <p className="con-regalo">
+              <Gift aria-hidden={true} focusable={false} />
+              <span>
+                <b>{tz.regaloTag}</b> {analisis.cupo.acceso === "esta" ? tz.regaloEsta : tz.regaloMes}
+              </span>
+            </p>
+          ) : null}
           {fallo ? (
             <div className="imp-bloque" role="alert">
               <p>{fallo}</p>
@@ -353,7 +397,7 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
             <button className="btn-s" type="button" onClick={() => setPaso("ajustes")}>
               {tz.otraCambiar}
             </button>
-            <button className="btn-p" type="button" onClick={() => comparar(leidas.map((f) => ({ ...f, moneda: null })))}>
+            <button className="btn-p" type="button" onClick={() => void comparar(leidas.map((f) => ({ ...f, moneda: null })))}>
               {tz.otraSeguir}
             </button>
           </div>
@@ -551,6 +595,27 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
         </>
       ) : null}
     </Hoja>
+  );
+}
+
+/** El candado de Yala Pro: la gratis del mes ya se usó en otra conciliación. */
+function Candado({ vuelve, onCerrar }: { vuelve: string; onCerrar: () => void }) {
+  return (
+    <div className="con-candado" role="status">
+      <span className="con-candado-i">
+        <Lock aria-hidden={true} focusable={false} />
+      </span>
+      <h3>{tz.proTitulo}</h3>
+      <p>{tz.proCuerpo}</p>
+      <ul>
+        <li>{tz.proBeneficio}</li>
+        {vuelve ? <li>{tz.proVuelve(diaLargo(vuelve))}</li> : null}
+      </ul>
+      <p className="con-candado-nota">{tz.proIphone}</p>
+      <button className="btn-p" type="button" onClick={onCerrar}>
+        {tz.entendido}
+      </button>
+    </div>
   );
 }
 

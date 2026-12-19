@@ -537,7 +537,8 @@ type FilaDelDetalle = TxRow & {
   meta_ref?: string | null;
 };
 
-const NUEVAS = "installment_count,installment_annual_rate,installment_first_due_date,meta_ref";
+// `meta_ref` ya viene en `COLUMNS.tx` (y el lector la quita si la nube no la tiene).
+const NUEVAS = "installment_count,installment_annual_rate,installment_first_due_date";
 
 async function filaDelDetalle(ctx: ToolContext, id: string): Promise<FilaDelDetalle | null> {
   const leer = async (select: string) =>

@@ -38,6 +38,9 @@ struct FirstAccountFlowView: View {
     @State private var lastCreatedName = ""
     @State private var lastCreatedCurrencies: [String] = []
     @State private var saveFailed = false
+    /// Ya se pidió crear la cuenta de esta vuelta: un segundo toque (o un `advance()` que llega tarde desde la tarea del
+    /// recordatorio) no la crea otra vez. Se suelta si la creación falla o con «Crear otra cuenta» (YAL-607).
+    @State private var isCreatingAccount = false
 
     // Lo que se escribe en cada pregunta. Al volver a una pregunta se rellena con lo que ya se contestó (encargo del
     // 2026-11-20: volver un paso no limpia nada).
@@ -778,13 +781,18 @@ struct FirstAccountFlowView: View {
     }
 
     private func advance() {
+        guard Self.canAdvance(from: step, isCreatingAccount: isCreatingAccount) else { return }
         let next = Logic.next(
             after: step, kind: draft.kind, currencyCount: draft.currencies.count, paymentDay: draft.paymentDay,
             asksBalance: asksBalance)
         // La cuenta se crea al llegar a «¡Lista!». Si falla no se avanza (sale el aviso y se puede reintentar), y si sale
         // bien la historia se vacía: volver atrás desde ahí ya no puede crearla otra vez (review del lote).
         if next == .done {
-            guard createAccount() else { return }
+            isCreatingAccount = true
+            guard createAccount() else {
+                isCreatingAccount = false
+                return
+            }
             history = []
         } else {
             history.append(step)
@@ -899,6 +907,7 @@ struct FirstAccountFlowView: View {
 
     private func createAnother() {
         DS.Haptic.selection()
+        isCreatingAccount = false
         draft = FirstAccountDraft(mainCurrency: appPreferences.defaultCurrencyCode.rawValue)
         history = []
         prepare(.kind)
@@ -916,6 +925,12 @@ struct FirstAccountFlowView: View {
     }
 
     // MARK: - Ayudantes
+
+    /// Si `advance()` puede avanzar. Desde «¡Lista!» no: `Logic.next(after: .done)` vuelve a dar `.done`, y sin esta guarda
+    /// un doble toque crearía la cuenta dos veces. Tampoco mientras se está creando (YAL-607).
+    nonisolated static func canAdvance(from step: Logic.Step, isCreatingAccount: Bool) -> Bool {
+        step != .done && !isCreatingAccount
+    }
 
     static func parsed(_ text: String) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespaces)

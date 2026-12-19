@@ -21,7 +21,7 @@ import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escritu
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
-import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION } from "./conciliador";
+import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
 import { CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { guardarPreferencias } from "./lecturas/preferencias";
@@ -102,6 +102,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/importar/confirmar", CONFIRMAR_IMPORTACION],
   ["/api/conciliador/analizar", ANALIZAR_CONCILIACION],
   ["/api/conciliador/aplicar", APLICAR_CONCILIACION],
+  ["/api/conciliador/usar", USAR_CONCILIACION],
   ["/api/favoritos/listar", LISTAR_FAVORITOS],
   ["/api/favoritos/guardar", GUARDAR_FAVORITO],
   ["/api/favoritos/borrar", BORRAR_FAVORITO],
