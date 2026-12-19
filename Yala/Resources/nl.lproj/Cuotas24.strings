@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Termijnen verwijderen?";
 "cuotas.detail.removeMessage" = "De aankoop blijft een gewone kaartuitgave en wordt volledig gefactureerd bij de afsluiting.";
 "cuotas.detail.removeConfirm" = "Verwijderen";
+"cuotas.detail.prepay" = "Termijnen vervroegd betalen";
+"cuotas.prepay.intro" = "Je betaalt nu de hoofdsom van de laatste termijnen. Je aankoop is eerder klaar en je betaalt hun rente niet.";
+"cuotas.prepay.count" = "Termijnen om vervroegd te betalen";
+"cuotas.prepay.payNow" = "Je betaalt nu";
+"cuotas.prepay.interestSaved" = "Rente die je bespaart";
+"cuotas.prepay.left" = "Resterende termijnen";
+"cuotas.prepay.newLast" = "Nieuwe laatste termijn";
+"cuotas.prepay.settles" = "Hiermee is de aankoop afbetaald.";
+"cuotas.prepay.billed" = "Wat je vervroegd betaalt, telt mee in het gefactureerde bedrag van je kaart.";
+"cuotas.prepay.confirm" = "Vervroegd betalen";
+"cuotas.prepay.error" = "Vervroegd betalen is niet gelukt. Probeer het opnieuw.";
+"cuotas.detail.prepaid" = "Vervroegd betaald";
+"cuotas.detail.prepaidAmount" = "Al vervroegd betaald";
 
 /* Detail van een boeking */
 "cuotas.record.convert" = "In termijnen betalen";

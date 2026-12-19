@@ -2,8 +2,9 @@
 //  CompraEnCuotasDetailView.swift
 //  Yala
 //
-//  El detalle de una compra en cuotas (Cuotas 2.4): el resumen, el calendario de cuotas con la de este mes marcada y
-//  «Quitar las cuotas», que devuelve la compra a un gasto normal de la tarjeta.
+//  El detalle de una compra en cuotas (Cuotas 2.4): el resumen, el calendario de cuotas con la de este mes marcada,
+//  «Adelantar cuotas» (card YAL-598: paga hoy el capital de las últimas y el plan termina antes) y «Quitar las cuotas»,
+//  que devuelve la compra a un gasto normal de la tarjeta.
 //
 
 import SwiftData
@@ -20,6 +21,7 @@ struct CompraEnCuotasDetailView: View {
     @State private var item: TransactionItem?
     @State private var showsEditor = false
     @State private var asksRemove = false
+    @State private var showsPrepay = false
 
     var body: some View {
         Group {
@@ -61,6 +63,11 @@ struct CompraEnCuotasDetailView: View {
         } message: {
             Text(esParte ? SaldoInicialCuotasText.devolverMensaje : Cuotas24Text.detailRemoveMessage)
         }
+        .sheet(isPresented: $showsPrepay, onDismiss: cargar) {
+            if let item, !item.isDeleted, item.modelContext != nil {
+                AdelantarCuotasSheet(item: item)
+            }
+        }
         .onAppear(perform: cargar)
     }
 
@@ -68,6 +75,9 @@ struct CompraEnCuotasDetailView: View {
                            plan: CuotasCalculo.Plan) -> some View {
         let moneda = item.currencyCode
         let numeroEsteMes = CompraEnCuotasLogic.numeroDeCuota(terms, enPagoDe: .now, calendar: .current)
+        // Una parte del saldo inicial no se adelanta desde aquí: se devuelve o se edita con lo suyo.
+        let puedeAdelantar = !esParte
+            && CompraEnCuotasService.pendientesDeAdelantar(item, context: modelContext) > 0
         return ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
@@ -91,6 +101,11 @@ struct CompraEnCuotasDetailView: View {
                     }
                     Divider()
                     filaResumen(Cuotas24Text.editorSummaryTotal, plan.totalPagado, moneda)
+                    if terms.cuotasAdelantadas > 0 {
+                        Divider()
+                        filaResumen(Cuotas24Text.detailPrepaidAmount, CompraEnCuotasLogic.montoAdelantado(terms),
+                                    moneda)
+                    }
                 }
 
                 SectionBox(title: Cuotas24Text.detailSchedule) {
@@ -105,6 +120,21 @@ struct CompraEnCuotasDetailView: View {
                     Text(Cuotas24Text.detailInterestNote)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                if puedeAdelantar {
+                    Button {
+                        showsPrepay = true
+                    } label: {
+                        Text(Cuotas24Text.detailPrepay)
+                            .frame(maxWidth: .infinity)
+                            .padding(DS.Spacing.md)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.thAccentText)
+                    .solidCard()
+                    .accessibilityIdentifier("cuotas_detail_prepay")
                 }
 
                 Button(role: .destructive) {
@@ -140,7 +170,9 @@ struct CompraEnCuotasDetailView: View {
                                 numeroEsteMes: Int?, moneda: String) -> some View {
         let fecha = CuotasCalculo.fecha(cuota: fila.numero, primera: terms.primerPago, calendar: .current)
         let estado: String
-        if let k = numeroEsteMes, fila.numero == k {
+        if terms.esAdelantada(fila.numero) {
+            estado = Cuotas24Text.detailPrepaid
+        } else if let k = numeroEsteMes, fila.numero == k {
             estado = Cuotas24Text.detailThisMonth
         } else if fecha < Calendar.current.startOfDay(for: .now) {
             estado = Cuotas24Text.detailPaid
@@ -209,6 +241,148 @@ struct CompraEnCuotasDetailView: View {
         if hecho {
             DS.Haptic.warning()
             dismiss()
+        }
+    }
+}
+
+// MARK: - Adelantar cuotas (card YAL-598)
+
+/// La hoja de «Adelantar cuotas»: elige cuántas de las que faltan (1…pendientes), ve lo que paga hoy, el interés que se
+/// ahorra y cómo queda el calendario, y confirma. El cálculo es de `CompraEnCuotasLogic.adelanto` y la escritura de
+/// `CompraEnCuotasService.adelantar`, que vuelve a validar el número antes de guardar.
+private struct AdelantarCuotasSheet: View {
+    let item: TransactionItem
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var cuotas = 1
+    @State private var referencia: Date?
+    @State private var selectedDetent: PresentationDetent = .medium
+    @State private var fallo = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !item.isDeleted, item.modelContext != nil,
+                   let terms = CreditCardReminderScheduler.installmentTerms(of: item), let referencia,
+                   let adelanto = CompraEnCuotasLogic.adelanto(terms, cuotas: cuotas, referencia: referencia,
+                                                               calendar: .current) {
+                    contenido(terms: terms, adelanto: adelanto, referencia: referencia)
+                } else {
+                    Color.clear
+                }
+            }
+            .navigationTitle(Cuotas24Text.detailPrepay)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    YalaToolbarTextButton(L10n.Action.cancel) { dismiss() }
+                        .accessibilityIdentifier("cuotas_prepay_cancel")
+                }
+            }
+            .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
+                YalaPrimaryButton(Cuotas24Text.prepayConfirm, isDisabled: referencia == nil, action: confirmar)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.bottom, DS.Spacing.sm)
+                    .accessibilityIdentifier("cuotas_prepay_confirm")
+            }
+            .yalaScreenBackground(selectedDetent == .large ? .subtle : .transparent)
+        }
+        .yalaSheetDetents([.medium, .large], selection: $selectedDetent)
+        .alert(Cuotas24Text.prepayError, isPresented: $fallo) {
+            Button(L10n.Common.ok, role: .cancel) {}
+        }
+        .onAppear(perform: prepararReferencia)
+    }
+
+    private func contenido(terms: CompraEnCuotasLogic.Terminos, adelanto: CompraEnCuotasLogic.Adelanto,
+                           referencia: Date) -> some View {
+        let moneda = item.currencyCode
+        let maximo = max(1, CompraEnCuotasLogic.pendientes(terms, referencia: referencia, calendar: .current))
+        return ScrollView {
+            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                Text(Cuotas24Text.prepayIntro)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(spacing: DS.Spacing.none) {
+                    Stepper(value: $cuotas, in: 1...maximo) {
+                        AdaptiveRowStack {
+                            Text(Cuotas24Text.prepayCount)
+                        } trailing: {
+                            Text(cuotas, format: .number).monospacedDigit()
+                                .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        }
+                    }
+                    .onChange(of: cuotas) { DS.Haptic.selection() }
+                    .padding(DS.Spacing.md)
+                    .accessibilityIdentifier("cuotas_prepay_count")
+                    Divider()
+                    fila(Cuotas24Text.prepayPayNow,
+                         appPreferences.currency(adelanto.pagasAhora, currencyCode: moneda, forceFullPrecision: true),
+                         id: "cuotas_prepay_pay_now")
+                    if adelanto.interesAhorrado > 0 {
+                        Divider()
+                        fila(Cuotas24Text.prepayInterestSaved,
+                             appPreferences.currency(adelanto.interesAhorrado, currencyCode: moneda,
+                                                     forceFullPrecision: true),
+                             id: "cuotas_prepay_interest_saved")
+                    }
+                    Divider()
+                    fila(Cuotas24Text.prepayLeft, "\(adelanto.quedan)", id: "cuotas_prepay_left")
+                    if let nuevaUltima = adelanto.nuevaUltima {
+                        Divider()
+                        fila(Cuotas24Text.prepayNewLast, Cuotas24Text.day(nuevaUltima), id: "cuotas_prepay_new_last")
+                    }
+                }
+                .solidCard()
+
+                Text(adelanto.nuevaUltima == nil
+                     ? Cuotas24Text.prepaySettles + " " + Cuotas24Text.prepayBilled
+                     : Cuotas24Text.prepayBilled)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.md)
+            .readableColumn()
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func fila(_ titulo: String, _ valor: String, id: String) -> some View {
+        AdaptiveRowStack {
+            Text(titulo)
+        } trailing: {
+            Text(valor)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .dsAnimation(DS.Animation.number, value: valor, reduceMotion: reduceMotion)
+        }
+        .padding(DS.Spacing.md)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+    }
+
+    /// La referencia lee las cuentas (la principal de una línea): una vez al abrir, no en cada toque del selector.
+    private func prepararReferencia() {
+        guard referencia == nil, !item.isDeleted, item.modelContext != nil else { return }
+        referencia = CompraEnCuotasService.referenciaDeAdelanto(item, context: modelContext)
+    }
+
+    private func confirmar() {
+        guard !item.isDeleted, item.modelContext != nil else { return }
+        if CompraEnCuotasService.adelantar(item, cuotas: cuotas, context: modelContext) {
+            DS.Haptic.success()
+            dismiss()
+        } else {
+            DS.Haptic.error()
+            fallo = true
         }
     }
 }

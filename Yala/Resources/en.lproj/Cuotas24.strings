@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Remove installments?";
 "cuotas.detail.removeMessage" = "The purchase stays as a regular card expense and is billed in full on its statement.";
 "cuotas.detail.removeConfirm" = "Remove";
+"cuotas.detail.prepay" = "Pay installments early";
+"cuotas.prepay.intro" = "You pay the principal of the last installments now. Your purchase ends sooner and you skip their interest.";
+"cuotas.prepay.count" = "Installments to pay early";
+"cuotas.prepay.payNow" = "You pay now";
+"cuotas.prepay.interestSaved" = "Interest you save";
+"cuotas.prepay.left" = "Installments left";
+"cuotas.prepay.newLast" = "New last installment";
+"cuotas.prepay.settles" = "This pays off the purchase.";
+"cuotas.prepay.billed" = "What you pay early moves to your card's billed balance.";
+"cuotas.prepay.confirm" = "Pay early";
+"cuotas.prepay.error" = "Couldn't pay early. Try again.";
+"cuotas.detail.prepaid" = "Paid early";
+"cuotas.detail.prepaidAmount" = "Already paid early";
 
 /* Record detail */
 "cuotas.record.convert" = "Split into installments";

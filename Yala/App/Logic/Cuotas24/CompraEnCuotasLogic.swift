@@ -8,6 +8,11 @@
 //  línea. Lo único que reparten las cuotas es lo que la tarjeta FACTURA cada mes: la cuota k se paga en el pago de la
 //  tarjeta del mes `primer pago + k − 1`. No crean pagos planificados.
 //
+//  Adelantar cuotas (card YAL-598, 18-dic-2026): adelantar N cuotas paga las ÚLTIMAS N cuotas que faltan, como un
+//  prepago con reducción del plazo. Las que quedan conservan su fecha y su monto y el plan termina N meses antes. Lo
+//  adelantado se paga en capital (su interés se ahorra) y la tarjeta lo cuenta como facturado desde que se adelanta:
+//  deja de estar «por facturar». `TransactionItem.installmentPrepaidCount` guarda cuántas se adelantaron, acumulado.
+//
 //  Pura: recibe los datos, no lee SwiftData ni la hora.
 //
 
@@ -24,23 +29,35 @@ nonisolated enum CompraEnCuotasLogic {
         let tea: Double
         /// Fecha de pago de la tarjeta en que se paga la primera cuota.
         let primerPago: Date
+        /// Cuántas de las ÚLTIMAS cuotas se adelantaron (0…cuotas). Editar el plazo puede dejar guardado un número mayor
+        /// que las cuotas: aquí se acota.
+        let cuotasAdelantadas: Int
 
-        init(monto: Double, cuotas: Int, tea: Double, primerPago: Date) {
+        init(monto: Double, cuotas: Int, tea: Double, primerPago: Date, cuotasAdelantadas: Int = 0) {
             self.monto = abs(monto)
             self.cuotas = cuotas
             self.tea = max(0, tea.isFinite ? tea : 0)
             self.primerPago = primerPago
+            self.cuotasAdelantadas = min(max(0, cuotasAdelantadas), max(0, cuotas))
         }
 
         var plan: CuotasCalculo.Plan? { CuotasCalculo.plan(monto: monto, tea: tea, cuotas: cuotas) }
+
+        /// Las cuotas que se pagan en su mes (las que no se adelantaron): la última es `ultimaCuota`.
+        var ultimaCuota: Int { cuotas - cuotasAdelantadas }
+
+        /// Si la cuota `numero` se adelantó.
+        func esAdelantada(_ numero: Int) -> Bool { numero > ultimaCuota && numero <= cuotas }
     }
 
     /// Las condiciones guardadas en un gasto, o `nil` si no es una compra en cuotas válida.
-    static func terminos(amount: Double, installmentCount: Int?, annualRate: Double?, firstDueDate: Date?) -> Terminos? {
+    static func terminos(amount: Double, installmentCount: Int?, annualRate: Double?, firstDueDate: Date?,
+                         prepaidCount: Int? = nil) -> Terminos? {
         guard let count = installmentCount, CuotasCalculo.cuotasRange.contains(count), let first = firstDueDate,
               amount < 0, amount.isFinite
         else { return nil }
-        return Terminos(monto: amount, cuotas: count, tea: annualRate ?? 0, primerPago: first)
+        return Terminos(monto: amount, cuotas: count, tea: annualRate ?? 0, primerPago: first,
+                        cuotasAdelantadas: prepaidCount ?? 0)
     }
 
     // MARK: - Cuándo se paga la primera cuota
@@ -256,30 +273,82 @@ nonisolated enum CompraEnCuotasLogic {
     // MARK: - Qué cuota toca
 
     /// El número de la cuota que se paga en el pago de la tarjeta del mes de `fechaPago` (1…n), o `nil` si ese mes no
-    /// lleva cuota de esta compra.
+    /// lleva cuota de esta compra. Una cuota adelantada ya no cae en su mes.
     static func numeroDeCuota(_ t: Terminos, enPagoDe fechaPago: Date, calendar: Calendar) -> Int? {
         let k = CuotasCalculo.meses(desde: t.primerPago, hasta: fechaPago, calendar: calendar) + 1
-        return (1...t.cuotas).contains(k) ? k : nil
+        return t.ultimaCuota > 0 && (1...t.ultimaCuota).contains(k) ? k : nil
     }
 
-    /// Cuántas cuotas se facturan hasta el pago del mes de `fechaPago`, incluido (0…n).
-    static func cuotasFacturadas(_ t: Terminos, hastaPagoDe fechaPago: Date, calendar: Calendar) -> Int {
+    /// Cuántas cuotas que se pagan en su mes se facturan hasta el pago del mes de `fechaPago`, incluido.
+    private static func normalesFacturadas(_ t: Terminos, hastaPagoDe fechaPago: Date, calendar: Calendar) -> Int {
         let k = CuotasCalculo.meses(desde: t.primerPago, hasta: fechaPago, calendar: calendar) + 1
-        return min(max(k, 0), t.cuotas)
+        return min(max(k, 0), t.ultimaCuota)
     }
 
-    /// El capital de las cuotas facturadas hasta ese pago: lo que la tarjeta ya cobra de esta compra.
+    /// Cuántas cuotas se facturan hasta el pago del mes de `fechaPago`, incluido (0…n). Las adelantadas cuentan siempre.
+    static func cuotasFacturadas(_ t: Terminos, hastaPagoDe fechaPago: Date, calendar: Calendar) -> Int {
+        normalesFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar) + t.cuotasAdelantadas
+    }
+
+    /// El capital de las cuotas facturadas hasta ese pago: lo que la tarjeta ya cobra de esta compra. Lleva el capital de
+    /// las cuotas adelantadas, que se facturan al adelantarlas.
     static func capitalFacturado(_ t: Terminos, hastaPagoDe fechaPago: Date, calendar: Calendar) -> Double {
-        let n = cuotasFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar)
-        guard n > 0, let plan = t.plan else { return 0 }
-        if n == t.cuotas { return t.monto }
-        return Double(plan.filas.prefix(n).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.capital) }) / 100
+        let n = normalesFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar)
+        guard n + t.cuotasAdelantadas > 0, let plan = t.plan else { return 0 }
+        if n + t.cuotasAdelantadas == t.cuotas { return t.monto }
+        let normales = plan.filas.prefix(n).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.capital) }
+        return (normales + centavosAdelantados(t, plan: plan)).asMoney
     }
 
     /// Lo que aún no factura la tarjeta de esta compra después del pago del mes de `fechaPago`.
     static func capitalPorFacturar(_ t: Terminos, despuesDelPagoDe fechaPago: Date, calendar: Calendar) -> Double {
         max(0, (CuotasCalculo.cents(t.monto)
                 - CuotasCalculo.cents(capitalFacturado(t, hastaPagoDe: fechaPago, calendar: calendar))).asMoney)
+    }
+
+    // MARK: - Adelantar cuotas
+
+    /// Cuántas cuotas quedan por adelantar a `referencia`: las que se pagan en su mes y vienen después del pago del mes
+    /// de `referencia` (la del pago abierto ya está facturada o por facturarse y no se adelanta). 0…n.
+    static func pendientes(_ t: Terminos, referencia: Date, calendar: Calendar) -> Int {
+        max(0, t.ultimaCuota - normalesFacturadas(t, hastaPagoDe: referencia, calendar: calendar))
+    }
+
+    /// El capital de las cuotas ya adelantadas: lo que se pagó por adelantado.
+    static func montoAdelantado(_ t: Terminos) -> Double {
+        guard t.cuotasAdelantadas > 0, let plan = t.plan else { return 0 }
+        if t.cuotasAdelantadas == t.cuotas { return t.monto }
+        return centavosAdelantados(t, plan: plan).asMoney
+    }
+
+    private static func centavosAdelantados(_ t: Terminos, plan: CuotasCalculo.Plan) -> Int64 {
+        plan.filas.suffix(t.cuotasAdelantadas).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.capital) }
+    }
+
+    /// Lo que pasaría al adelantar `n` cuotas más: lo que se paga ahora (capital), el interés que se ahorra, las cuotas
+    /// que quedarían en su mes y la fecha de la nueva última cuota (`nil` si no quedaría ninguna por pagar).
+    struct Adelanto: Equatable, Sendable {
+        let cuotas: Int
+        let pagasAhora: Double
+        let interesAhorrado: Double
+        let quedan: Int
+        let nuevaUltima: Date?
+        let terminosDespues: Terminos
+    }
+
+    /// La simulación de adelantar `n` cuotas a `referencia`, o `nil` si `n` no está en `1…pendientes`.
+    static func adelanto(_ t: Terminos, cuotas n: Int, referencia: Date, calendar: Calendar) -> Adelanto? {
+        let quedanAntes = pendientes(t, referencia: referencia, calendar: calendar)
+        guard n >= 1, n <= quedanAntes, let plan = t.plan else { return nil }
+        let filas = plan.filas.dropFirst(t.ultimaCuota - n).prefix(n)
+        let capital = filas.reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.capital) }
+        let interes = filas.reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.interes) }
+        let despues = Terminos(monto: t.monto, cuotas: t.cuotas, tea: t.tea, primerPago: t.primerPago,
+                               cuotasAdelantadas: t.cuotasAdelantadas + n)
+        let nuevaUltima: Date? = despues.ultimaCuota > 0
+            ? CuotasCalculo.fecha(cuota: despues.ultimaCuota, primera: t.primerPago, calendar: calendar) : nil
+        return Adelanto(cuotas: n, pagasAhora: capital.asMoney, interesAhorrado: interes.asMoney,
+                        quedan: quedanAntes - n, nuevaUltima: nuevaUltima, terminosDespues: despues)
     }
 
     // MARK: - Lo que se ve en Cuotas
@@ -289,20 +358,22 @@ nonisolated enum CompraEnCuotasLogic {
         case porEmpezar(primerPago: Date)
         /// La cuota `numero` es la de este mes (o la próxima, si la de este mes ya pasó).
         case enCurso(numero: Int, fechaPago: Date, cuota: Double, quedan: Double)
-        /// Todas las cuotas ya se pagaron.
+        /// Todas las cuotas ya se pagaron (o se adelantaron).
         case terminada
     }
 
-    /// Dónde va una compra a `hoy`: la cuota del pago de este mes; si el pago de este mes ya pasó, la del siguiente.
+    /// Dónde va una compra a `hoy`: la cuota del pago de este mes; si el pago de este mes ya pasó, la del siguiente. Las
+    /// cuotas adelantadas no cuentan: el plan termina en `ultimaCuota`.
     static func estado(_ t: Terminos, hoy: Date, calendar: Calendar) -> Estado {
         guard let plan = t.plan else { return .terminada }
         let today = calendar.startOfDay(for: hoy)
-        for fila in plan.filas {
+        let normales = plan.filas.prefix(t.ultimaCuota)
+        for fila in normales {
             let fecha = CuotasCalculo.fecha(cuota: fila.numero, primera: t.primerPago, calendar: calendar)
             let mismoMes = calendar.isDate(fecha, equalTo: today, toGranularity: .month)
             if fecha >= today || mismoMes {
                 if fila.numero == 1 && fecha > today && !mismoMes { return .porEmpezar(primerPago: fecha) }
-                let quedan = plan.filas.dropFirst(fila.numero).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }
+                let quedan = normales.dropFirst(fila.numero).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }
                 return .enCurso(numero: fila.numero, fechaPago: fecha, cuota: fila.cuota, quedan: quedan.asMoney)
             }
         }
@@ -315,11 +386,12 @@ nonisolated enum CompraEnCuotasLogic {
         return plan.filas[k - 1].cuota
     }
 
-    /// Lo que falta pagar de la compra, sin contar la cuota del mes de `fechaPago` ni las anteriores.
+    /// Lo que falta pagar de la compra, sin contar la cuota del mes de `fechaPago` ni las anteriores ni las adelantadas.
     static func faltaDespues(_ t: Terminos, delPagoDe fechaPago: Date, calendar: Calendar) -> Double {
         guard let plan = t.plan else { return 0 }
-        let n = cuotasFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar)
-        return plan.filas.dropFirst(n).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }.asMoney
+        let n = normalesFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar)
+        return plan.filas.prefix(t.ultimaCuota).dropFirst(n)
+            .reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }.asMoney
     }
 }
 

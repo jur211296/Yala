@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Retirer les mensualités ?";
 "cuotas.detail.removeMessage" = "L'achat reste une dépense normale de la carte et est facturé en entier à son arrêté.";
 "cuotas.detail.removeConfirm" = "Retirer";
+"cuotas.detail.prepay" = "Anticiper des mensualités";
+"cuotas.prepay.intro" = "Tu paies maintenant le capital des dernières mensualités. Ton achat se termine plus tôt et tu évites leurs intérêts.";
+"cuotas.prepay.count" = "Mensualités à anticiper";
+"cuotas.prepay.payNow" = "Tu paies maintenant";
+"cuotas.prepay.interestSaved" = "Intérêts économisés";
+"cuotas.prepay.left" = "Mensualités restantes";
+"cuotas.prepay.newLast" = "Nouvelle dernière mensualité";
+"cuotas.prepay.settles" = "Avec ça, ton achat est soldé.";
+"cuotas.prepay.billed" = "Ce que tu anticipes passe dans le montant facturé de ta carte.";
+"cuotas.prepay.confirm" = "Anticiper";
+"cuotas.prepay.error" = "Impossible d'anticiper. Réessaie.";
+"cuotas.detail.prepaid" = "Anticipée";
+"cuotas.detail.prepaidAmount" = "Déjà anticipé";
 
 /* Détail d'un enregistrement */
 "cuotas.record.convert" = "Payer en plusieurs fois";

@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "¿Quitar las cuotas?";
 "cuotas.detail.removeMessage" = "La compra queda como un gasto normal de la tarjeta y se factura entera en su cierre.";
 "cuotas.detail.removeConfirm" = "Quitar";
+"cuotas.detail.prepay" = "Adelantar cuotas";
+"cuotas.prepay.intro" = "Pagás ahora el capital de las últimas cuotas. Tu compra termina antes y no pagás su interés.";
+"cuotas.prepay.count" = "Cuotas a adelantar";
+"cuotas.prepay.payNow" = "Pagás ahora";
+"cuotas.prepay.interestSaved" = "Interés que te ahorrás";
+"cuotas.prepay.left" = "Cuotas que quedan";
+"cuotas.prepay.newLast" = "Nueva última cuota";
+"cuotas.prepay.settles" = "Con esto terminás de pagar la compra.";
+"cuotas.prepay.billed" = "Lo que adelantás pasa a lo facturado de tu tarjeta.";
+"cuotas.prepay.confirm" = "Adelantar";
+"cuotas.prepay.error" = "No se pudo adelantar. Intentalo de nuevo.";
+"cuotas.detail.prepaid" = "Adelantada";
+"cuotas.detail.prepaidAmount" = "Ya adelantaste";
 
 /* Detalle de un registro */
 "cuotas.record.convert" = "Pasar a cuotas";

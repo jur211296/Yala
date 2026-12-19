@@ -90,12 +90,13 @@ nonisolated enum InteresCuotasLogic {
     }
 
     /// Todos los intereses del plan de una compra, uno por cuota con interés, con el día de su corte (también los de cortes
-    /// que aún no llegan). Sin intereses (TEA 0) no hay ninguno.
+    /// que aún no llegan). Sin intereses (TEA 0) no hay ninguno. Las cuotas adelantadas no llevan interés: se pagaron en
+    /// capital y su interés se ahorra (card YAL-598).
     static func todosLosApuntes(_ t: CompraEnCuotasLogic.Terminos, statementDay: Int?, paymentDay: Int?,
                                 calendar: Calendar) -> [Apunte] {
         guard t.tea > 0, let plan = t.plan else { return [] }
         return plan.filas.compactMap { fila in
-            guard CuotasCalculo.cents(fila.interes) > 0 else { return nil }
+            guard !t.esAdelantada(fila.numero), CuotasCalculo.cents(fila.interes) > 0 else { return nil }
             let pago = CuotasCalculo.fecha(cuota: fila.numero, primera: t.primerPago, calendar: calendar)
             let fecha = fechaDelInteres(pagoDeLaCuota: pago, statementDay: statementDay, paymentDay: paymentDay,
                                         calendar: calendar)

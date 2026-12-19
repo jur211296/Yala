@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "取消分期？";
 "cuotas.detail.removeMessage" = "这笔购物会变回普通的信用卡支出，并在账单日按全额结算。";
 "cuotas.detail.removeConfirm" = "取消";
+"cuotas.detail.prepay" = "提前还款";
+"cuotas.prepay.intro" = "现在支付最后几期的本金。这笔分期会提前结束，也不用付这几期的利息。";
+"cuotas.prepay.count" = "提前还款期数";
+"cuotas.prepay.payNow" = "现在支付";
+"cuotas.prepay.interestSaved" = "节省的利息";
+"cuotas.prepay.left" = "剩余期数";
+"cuotas.prepay.newLast" = "新的最后一期";
+"cuotas.prepay.settles" = "这样这笔消费就还清了。";
+"cuotas.prepay.billed" = "提前还的金额会计入信用卡的已出账金额。";
+"cuotas.prepay.confirm" = "提前还款";
+"cuotas.prepay.error" = "无法提前还款，请重试。";
+"cuotas.detail.prepaid" = "已提前还";
+"cuotas.detail.prepaidAmount" = "已提前还款";
 
 /* 记录详情 */
 "cuotas.record.convert" = "转为分期";

@@ -67,7 +67,7 @@ describe("GET /config — shape y semántica fail-closed", () => {
       // Sin `INVITE_EMAIL_MODE`: apagado.
       groups: { inviteByEmail: false },
       sync: {
-        manifestVersion: 18,
+        manifestVersion: 19,
         groupsManifestVersion: 5,
       },
     });

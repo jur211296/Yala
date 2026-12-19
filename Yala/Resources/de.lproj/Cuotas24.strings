@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Raten entfernen?";
 "cuotas.detail.removeMessage" = "Der Kauf bleibt eine normale Kartenausgabe und wird bei der Abrechnung in voller Höhe berechnet.";
 "cuotas.detail.removeConfirm" = "Entfernen";
+"cuotas.detail.prepay" = "Raten vorzeitig zahlen";
+"cuotas.prepay.intro" = "Du zahlst jetzt das Kapital der letzten Raten. Dein Kauf endet früher und du sparst deren Zinsen.";
+"cuotas.prepay.count" = "Vorzeitig zu zahlende Raten";
+"cuotas.prepay.payNow" = "Du zahlst jetzt";
+"cuotas.prepay.interestSaved" = "Gesparte Zinsen";
+"cuotas.prepay.left" = "Verbleibende Raten";
+"cuotas.prepay.newLast" = "Neue letzte Rate";
+"cuotas.prepay.settles" = "Damit ist der Kauf abbezahlt.";
+"cuotas.prepay.billed" = "Was du vorzeitig zahlst, kommt zum abgerechneten Betrag deiner Karte.";
+"cuotas.prepay.confirm" = "Vorzeitig zahlen";
+"cuotas.prepay.error" = "Die vorzeitige Zahlung hat nicht geklappt. Versuch es erneut.";
+"cuotas.detail.prepaid" = "Vorzeitig bezahlt";
+"cuotas.detail.prepaidAmount" = "Bereits vorzeitig bezahlt";
 
 /* Detail eines Eintrags */
 "cuotas.record.convert" = "In Raten umwandeln";

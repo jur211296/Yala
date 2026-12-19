@@ -142,6 +142,23 @@ enum Cuotas24Text {
     static var detailRemoveMessage: String { s("cuotas.detail.removeMessage") }
     static var detailRemoveConfirm: String { s("cuotas.detail.removeConfirm") }
 
+    // MARK: Adelantar cuotas (card YAL-598)
+
+    static var detailPrepay: String { s("cuotas.detail.prepay") }
+    /// La etiqueta de una cuota adelantada en el calendario.
+    static var detailPrepaid: String { s("cuotas.detail.prepaid") }
+    static var detailPrepaidAmount: String { s("cuotas.detail.prepaidAmount") }
+    static var prepayIntro: String { s("cuotas.prepay.intro") }
+    static var prepayCount: String { s("cuotas.prepay.count") }
+    static var prepayPayNow: String { s("cuotas.prepay.payNow") }
+    static var prepayInterestSaved: String { s("cuotas.prepay.interestSaved") }
+    static var prepayLeft: String { s("cuotas.prepay.left") }
+    static var prepayNewLast: String { s("cuotas.prepay.newLast") }
+    static var prepaySettles: String { s("cuotas.prepay.settles") }
+    static var prepayBilled: String { s("cuotas.prepay.billed") }
+    static var prepayConfirm: String { s("cuotas.prepay.confirm") }
+    static var prepayError: String { s("cuotas.prepay.error") }
+
     // MARK: Detalle de un registro
 
     static var recordConvert: String { s("cuotas.record.convert") }

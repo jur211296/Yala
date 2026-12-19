@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "CUOTAS-ADELANTAR-N",
+    "CUOTAS-ADELANTAR-SYNC-V19"
+  ],
+  "coverage": "xcuitest:YalaUITests/AdelantoParcialUITests (test_adelantarCuotas_*) — crea una compra en 6 cuotas, abre «Adelantar cuotas», sube a 2 con el selector (que dice «2», no «Cuota 2 de 6»), confirma y ve las dos últimas cuotas como «Adelantada» y la fila «Ya adelantaste». Unitarias: YalaTests/AdelantoParcialLogicTests (montos al céntimo, límites 1…pendientes, calendario, intereses, estado de cuenta y paridad de los 16 idiomas), AdelantoParcialServiceTests (acumula, fuera de rango no cambia, línea con principal, deshacer y quitar vacían) y AdelantoParcialNubeSyncTests (columna installment_prepaid_count solo desde v19, apunte y reemisión al subir de versión).",
+  "lastVerified": "2026-12-18",
+  "codeGlobs": [
+    "Yala/App/Logic/Cuotas24/CompraEnCuotasLogic.swift",
+    "Yala/App/Logic/Cuotas24/CompraEnCuotasService.swift",
+    "Yala/App/Views/Planning/Cuotas24/CompraEnCuotasDetailView.swift"
+  ]
+}

@@ -84,6 +84,19 @@
 "cuotas.detail.removeTitle" = "Remover as parcelas?";
 "cuotas.detail.removeMessage" = "A compra fica como um gasto normal do cartão e é cobrada inteira no fechamento da fatura.";
 "cuotas.detail.removeConfirm" = "Remover";
+"cuotas.detail.prepay" = "Antecipar parcelas";
+"cuotas.prepay.intro" = "Você paga agora o principal das últimas parcelas. Sua compra termina antes e você não paga os juros delas.";
+"cuotas.prepay.count" = "Parcelas a antecipar";
+"cuotas.prepay.payNow" = "Você paga agora";
+"cuotas.prepay.interestSaved" = "Juros que você economiza";
+"cuotas.prepay.left" = "Parcelas restantes";
+"cuotas.prepay.newLast" = "Nova última parcela";
+"cuotas.prepay.settles" = "Com isso você quita a compra.";
+"cuotas.prepay.billed" = "O que você antecipa entra no valor faturado do cartão.";
+"cuotas.prepay.confirm" = "Antecipar";
+"cuotas.prepay.error" = "Não foi possível antecipar. Tente de novo.";
+"cuotas.detail.prepaid" = "Antecipada";
+"cuotas.detail.prepaidAmount" = "Já antecipado";
 
 /* Detalhe de um registro */
 "cuotas.record.convert" = "Parcelar";

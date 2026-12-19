@@ -3516,6 +3516,11 @@ final class CloudSyncEngine {
                let item = model as? TransactionItem, let itemSyncID = item.syncID {
                 SyncCapability.noteSuppressedMetaRef(itemSyncID)
             }
+            // Y con las cuotas adelantadas (card YAL-598, v19), también cuando se deshacen.
+            if level < SyncCapability.cuotasAdelantoSince, changedColumns.contains("installment_prepaid_count"),
+               let item = model as? TransactionItem, let itemSyncID = item.syncID {
+                SyncCapability.noteSuppressedInstallmentPrepaid(itemSyncID)
+            }
             // Y con la venta en cuotas (Ventas en cuotas 2.4), también cuando se quita.
             if level < SyncCapability.ventasCuotasSince,
                !changedColumns.isDisjoint(with: SyncCapability.saleColumns),
