@@ -433,8 +433,11 @@ final class GroupTransactionBridge {
         if case let .apply(plan) = splitLines { splitPlan = plan } else { splitPlan = nil }
         var splitLinesMismatch = false
         if case .mismatch = splitLines { splitLinesMismatch = true }
-        // El aviso de «no cuadra» ya pide la clasificación de tu parte: ningún otro puntero `[.subcategory]` encima.
-        let splitLinesCoverSubcategory = splitPlan != nil || splitLinesMismatch
+        // El aviso de «no cuadra» ya pide la clasificación de tu parte: ningún otro puntero `[.subcategory]` encima. Y una
+        // receta guardada que esta pasada no aplica tampoco lo pide: la parte ya está repartida (card YAL-619).
+        let splitLinesCoverSubcategory = GroupDraftFinalizationLogic.splitLinesCoverSubcategory(
+            planApplied: splitPlan != nil, mismatch: splitLinesMismatch,
+            storedRaw: transplant ?? recipeHolder?.splitLinesRaw)
 
         // Una pata conservada del Caso B que quedó como recarga (la ancla era una recarga) vuelve a ser tu parte en una
         // línea si esta pasada no la necesita así. Y la de una venta, si dejó de serlo. No compares con `!= nil`: una
@@ -525,7 +528,7 @@ final class GroupTransactionBridge {
                 lentAmount: lentAmount,
                 totalAmount: totalAmount,
                 realSubcat: realSubcat,
-                optInCoversSubcategory: optInCoversSubcategory,
+                optInCoversSubcategory: optInCoversSubcategory || splitLinesCoverSubcategory,
                 virtualAccount: virtualAccount,
                 context: context
             )
@@ -553,7 +556,7 @@ final class GroupTransactionBridge {
                 lentAmount: lentAmount,
                 totalAmount: totalAmount,
                 realSubcat: realSubcat,
-                optInCoversSubcategory: optInCoversSubcategory,
+                optInCoversSubcategory: optInCoversSubcategory || splitLinesCoverSubcategory,
                 virtualAccount: virtualAccount,
                 groupName: group.name,
                 context: context
