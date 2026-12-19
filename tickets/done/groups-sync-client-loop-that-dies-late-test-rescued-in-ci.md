@@ -1,10 +1,10 @@
 ---
 id: groups-sync-client-loop-that-dies-late-test-rescued-in-ci
-status: backlog
+status: done
 priority: medium
 area: "pruebas, CI, Grupos"
 created: 2026-12-03
-updated: 2026-12-07
+updated: 2026-12-18
 source: "lote L06 de 2.3.1 (cuarentena de pruebas inestables), encargo 2026-12-03-ci-cuarentena-y-medicion-8-dic"
 ---
 
@@ -46,3 +46,9 @@ rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
 el mismo mensaje del CI (`nap.cancelled → [false]`); la nueva pasa 2 de 2.
 
 **Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, en un PR propio.
+
+## Cerrado el 2026-12-18: sale de la cuarentena
+
+**Lo medido:** del 8 al 19-dic, 521 corridas de `qa.yml` y 289 con pruebas unitarias, desde el día siguiente al arreglo:
+**cero rescates y cero rojos** del caso. En la Max, ×3 repeticiones en verde. Sale de `qa/cuarentena.json` sin tocar la
+prueba (card YAL-343; lote `tickets/done/2026-12-18-lote-cuarentena-pruebas-rapidas-saldo-inicial.md`).

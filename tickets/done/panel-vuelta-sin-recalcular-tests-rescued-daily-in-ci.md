@@ -1,10 +1,10 @@
 ---
 id: panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci
-status: backlog
+status: done
 priority: high
 area: "pruebas, CI, Panel"
 created: 2026-12-03
-updated: 2026-12-08
+updated: 2026-12-18
 source: "lote L06 de 2.3.1 (cuarentena de pruebas inestables), encargo 2026-12-03-ci-cuarentena-y-medicion-8-dic"
 ---
 
@@ -61,3 +61,11 @@ esa decisión y sigue verde en los dos.
 Del 3-dic (entrada en la lista) al 8-dic 00:00 Lima: rescatada dentro de la lista 4 casos el 3-dic (push a `2.3.1`),
 antes del arreglo; ninguno después. El arreglo mergeó el 7-dic a las 12:40, con menos de un día de CI detrás:
 **sigue en la lista** hasta una semana sin rescate o hasta el 17-dic. Cifras: `docs/verificacion/medicion-2026-12-01/README.md`, §4.
+
+## Cerrado el 2026-12-18: sale de la cuarentena
+
+**Lo medido:** del 8 al 19-dic, 521 corridas de `qa.yml` y 289 con pruebas unitarias, desde el día siguiente al arreglo:
+**cero rescates y cero rojos** de la suite (anotaciones «Rescatado al repetirlo», «Rescatado en cuarentena», «Rescate
+fuera de cuarentena» y «Test en rojo» de cada job). Antes del arreglo eran 24 en una semana. En la Max, sus 6 casos ×3
+repeticiones en verde. Sale de `qa/cuarentena.json` sin tocar la prueba (card YAL-341; lote
+`tickets/done/2026-12-18-lote-cuarentena-pruebas-rapidas-saldo-inicial.md`).
