@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "2026-12-18-bandeja-seleccionar-todo-ids"
+  ],
+  "coverage": "2026-12-18 (YAL-608): en modo selección de la Bandeja, «Seleccionar todo / Deseleccionar todo» (texto de la barra, icono y etiqueta de accesibilidad) decide por pertenencia a la lista visible y no por conteo: elegidos bajo otro filtro o que ya salieron de la lista no cuentan. unit:YalaTests/BandejaSeleccionarTodo/BandejaSeleccionarTodoTests (mismo conteo con otros borradores, más elegidos que visibles con todos los visibles elegidos, lista vacía, y source-scan del cableado de InboxView).",
+  "lastVerified": "2026-12-18"
+}

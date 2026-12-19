@@ -543,6 +543,17 @@ extension InboxDraft {
 
 /// La lista de la Bandeja junta dos lecturas: todos los pendientes y los resueltos más recientes. Mismo orden que la
 /// lectura única de antes: lo más nuevo primero.
+/// «Seleccionar todo / Deseleccionar todo» de la Bandeja: decide por pertenencia, no por conteo.
+/// Con una selección hecha bajo otro filtro, o con un borrador elegido que ya salió de la lista,
+/// comparar cuántos hay elegidos daba «Deseleccionar todo» sin nada visible marcado.
+enum InboxSelectAllLogic {
+    /// `true` si hay visibles y todos están elegidos; los elegidos que no se ven no cuentan.
+    static func allVisibleSelected<ID: Hashable>(visible: [ID], selected: Set<ID>) -> Bool {
+        guard !visible.isEmpty else { return false }
+        return visible.allSatisfy { selected.contains($0) }
+    }
+}
+
 enum InboxDraftListMerge {
     static func newestFirst(pending: [InboxDraft], resolved: [InboxDraft]) -> [InboxDraft] {
         (pending + resolved).sorted { $0.createdAt > $1.createdAt }

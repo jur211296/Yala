@@ -307,7 +307,7 @@ struct InboxView: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        let allSelected = selectedDraftIDs.count == filteredDrafts.count
+                        let allSelected = allVisibleDraftsSelected
                         YalaToolbarTextButton(allSelected ? L10n.Export.deselectAll : L10n.Export.selectAll) {
                             dsWithAnimation(reduceMotion) {
                                 if allSelected {
@@ -722,24 +722,30 @@ struct InboxView: View {
         )
     }
 
+    /// Si todos los borradores del filtro visible están elegidos (pertenencia, no conteo).
+    private var allVisibleDraftsSelected: Bool {
+        InboxSelectAllLogic.allVisibleSelected(visible: filteredDrafts.map { $0.persistentModelID },
+                                               selected: selectedDraftIDs)
+    }
+
     /// Select all / Deselect all
     private var selectAllButton: some View {
         Button {
             DS.Haptic.selection()
             dsWithAnimation(reduceMotion) {
-                if selectedDraftIDs.count == filteredDrafts.count {
+                if allVisibleDraftsSelected {
                     selectedDraftIDs.removeAll()
                 } else {
                     selectedDraftIDs = Set(filteredDrafts.map { $0.persistentModelID })
                 }
             }
         } label: {
-            Image(systemName: selectedDraftIDs.count == filteredDrafts.count ? "checkmark.circle.fill" : "circle")
+            Image(systemName: allVisibleDraftsSelected ? "checkmark.circle.fill" : "circle")
                 .font(DS.Typography.title)
                 .foregroundStyle(theme.accentText)
                 .frame(minWidth: 44, minHeight: 44)
         }
-        .accessibilityLabel(selectedDraftIDs.count == filteredDrafts.count ? L10n.Filters.deselectAll : L10n.Filters.selectAll)
+        .accessibilityLabel(allVisibleDraftsSelected ? L10n.Filters.deselectAll : L10n.Filters.selectAll)
     }
 
     private var selectedCountText: some View {
