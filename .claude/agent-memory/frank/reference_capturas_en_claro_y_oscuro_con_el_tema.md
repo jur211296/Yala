@@ -20,3 +20,5 @@ Relacionado: [[feedback-capturas-con-conductor-xcuitest]].
 Variante dentro del conductor (2026-11-02, cards 5-6 de Grupos B): pasar `-userTheme 0` (Sistema) como argumento de
 lanzamiento y dejar que `simctl ui appearance` decida claro u oscuro; un arg gana al dominio sin escribir nada. Esa
 sesión volvió a sacar una tanda «claro» oscura porque esta nota cae en la mitad del índice que no se carga.
+
+Variante sin conductor (2026-12-19, mascota pieza 1): `xcrun simctl launch <udid> com.jurgenschmidt.yala.dev -uitest -uitest-reset -uitest-skip-onboarding -uitest-seed realista -userTheme 1` (o 2) basta: el argumento manda sobre lo guardado. Volví a caer en `appearance light` antes de leer esta nota: léela antes de la primera captura.

@@ -7,6 +7,10 @@
 //  y abre un abanico: arrastrar resalta una opción y soltar la elige. Sustituye al menú que crecía hacia arriba y al
 //  botón aparte de Yala IA.
 //
+//  Con la mascota encendida (card YAL-620, opción 6C de la revisión de la mascota), la opción de Yala IA
+//  (`BotonMasOpcion.esYalaIA`) lleva la Gota en vez de la chispa, en la hoja y en el abanico, y la Gota viva se sienta
+//  sobre el «+» (`GotaVivaSobreElMas`): tocarla elige esa misma opción.
+//
 
 import SwiftUI
 
@@ -21,6 +25,9 @@ struct BotonMasOpcion: Identifiable {
     /// Función de Pro sin Pro: el círculo sale al 50 % con el candado dorado. Elegirla sigue llamando a `elegir`, y
     /// quien monta el botón decide (el paywall).
     var conCandado = false
+    /// La opción de Yala IA: con la mascota encendida lleva la Gota, y la Gota viva se sienta sobre el «+» para elegirla
+    /// de un toque.
+    var esYalaIA = false
 }
 
 struct BotonMas: View {
@@ -40,6 +47,7 @@ struct BotonMas: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppPreferences.self) private var appPreferences
 
     @State private var arcoAbierto = false
     @State private var resaltada: String?
@@ -56,6 +64,9 @@ struct BotonMas: View {
 
     private var radio: CGFloat { BotonMasAbanico.radio(para: contenedor) }
 
+    /// Si la mascota está encendida, Yala IA es la Gota (en la hoja, el abanico y sobre el «+»).
+    private var conGota: Bool { appPreferences.muestraMascota(en: .ia) }
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if arcoAbierto {
@@ -71,6 +82,7 @@ struct BotonMas: View {
                 boton
             }
             .frame(width: Self.ladoGesto, height: Self.ladoGesto)
+            .overlay(alignment: .top) { gotaSentada }
             .padding(.trailing, DS.Spacing.xl)
             // El borde de abajo del círculo visible queda a `compactFabLift` de la barra de pestañas.
             .padding(.bottom, DS.Button.compactFabLift - (Self.ladoGesto - DS.Button.compactFabSize) / 2)
@@ -82,7 +94,7 @@ struct BotonMas: View {
         .sensoryFeedback(.selection, trigger: resaltada)
         .sensoryFeedback(.impact(weight: .medium), trigger: arcoAbierto)
         .sheet(isPresented: $hojaAbierta, onDismiss: soltarLoElegidoEnHoja) {
-            BotonMasHoja(titulo: titulo, opciones: opciones) { id in
+            BotonMasHoja(titulo: titulo, opciones: opciones, conGota: conGota) { id in
                 elegidaEnHoja = id
                 hojaAbierta = false
             }
@@ -114,6 +126,22 @@ struct BotonMas: View {
             .coachMarkAnchor(anclaGuia)
     }
 
+    /// La Gota viva sentada sobre el «+» (6C). Se aparta mientras el abanico está abierto: ahí la opción de Yala IA ya
+    /// es la Gota.
+    @ViewBuilder
+    private var gotaSentada: some View {
+        if let opcion = GotaVivaSobreElMasLogic.opcion(en: opciones, muestraMascota: conGota) {
+            GotaVivaSobreElMas(opcion: opcion) {
+                alAbrir()
+                elegir(opcion.id)
+            }
+            .offset(y: -GotaVivaSobreElMasLogic.subida(ladoGesto: Self.ladoGesto, ladoCirculo: DS.Button.compactFabSize))
+            .opacity(arcoAbierto ? 0 : 1)
+            .allowsHitTesting(!arcoAbierto)
+            .accessibilityHidden(arcoAbierto)
+        }
+    }
+
     private func abrirHoja() {
         DS.Haptic.medium()
         alAbrir()
@@ -136,7 +164,7 @@ struct BotonMas: View {
         // El nombre va en capa encima del círculo resaltado: no lo empuja hacia abajo y, en la mitad derecha del arco,
         // se alinea a su borde derecho para no salir de la pantalla con letra grande (refinamientos 2.4).
         let encima = DS.Spacing.xs + BotonMasAbanico.ladoOpcion * (BotonMasAbanico.escalaResaltada - 1) / 2
-        return BotonMasCirculo(opcion: opcion, lado: BotonMasAbanico.ladoOpcion)
+        return BotonMasCirculo(opcion: opcion, lado: BotonMasAbanico.ladoOpcion, conGota: conGota)
             .scaleEffect(elegida ? BotonMasAbanico.escalaResaltada : (apagada ? 0.9 : 1))
             .shadow(color: opcion.relleno.opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
             .overlay(alignment: alDerecho ? .topTrailing : .top) {
@@ -256,26 +284,51 @@ enum BotonMasAbanico {
     }
 }
 
-/// El círculo de color de una opción, con el candado dorado si es de Pro.
+/// El círculo de color de una opción, con el candado dorado si es de Pro. La de Yala IA, con la mascota encendida,
+/// lleva la Gota en vez de la chispa (6A, quieta: la que se mueve es la del «+»).
 struct BotonMasCirculo: View {
     let opcion: BotonMasOpcion
     let lado: CGFloat
+    var conGota = false
+
+    @Environment(\.yalaTheme) private var theme
 
     var body: some View {
-        Image(systemName: opcion.icono)
-            .font(.system(size: lado * 0.38, weight: .semibold)) // A11Y-DT: icono dentro de un círculo de tamaño fijo
-            .foregroundStyle(opcion.iconoColor)
+        icono
             .frame(width: lado, height: lado)
             .background(Circle().fill(opcion.relleno.opacity(opcion.conCandado ? 0.5 : 1)))
             .overlay(alignment: .topTrailing) {
                 if opcion.conCandado {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: lado * 0.17, weight: .bold)) // A11Y-DT: insignia decorativa
-                        .foregroundStyle(.black.opacity(0.8))
-                        .frame(width: lado * 0.32, height: lado * 0.32)
-                        .background(Circle().fill(Color.proGoldOnCard))
+                    BotonMasCandado(lado: lado * 0.32)
                 }
             }
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var icono: some View {
+        if conGota && opcion.esYalaIA {
+            MascotaGota(estado: .reposo, lado: lado * 0.66, paleta: MascotaPaleta(tema: theme), animada: false,
+                        sombra: false, encuadre: .cuerpo, creceConTexto: false)
+                .opacity(opcion.conCandado ? 0.6 : 1)
+        } else {
+            Image(systemName: opcion.icono)
+                .font(.system(size: lado * 0.38, weight: .semibold)) // A11Y-DT: icono dentro de un círculo de tamaño fijo
+                .foregroundStyle(opcion.iconoColor)
+        }
+    }
+}
+
+/// El candado dorado de una función Pro sin Pro, de `lado` puntos.
+struct BotonMasCandado: View {
+    let lado: CGFloat
+
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .font(.system(size: lado * 0.53, weight: .bold)) // A11Y-DT: insignia decorativa
+            .foregroundStyle(.black.opacity(0.8))
+            .frame(width: lado, height: lado)
+            .background(Circle().fill(Color.proGoldOnCard))
             .accessibilityHidden(true)
     }
 }
@@ -284,6 +337,7 @@ struct BotonMasCirculo: View {
 struct BotonMasHoja: View {
     let titulo: String
     let opciones: [BotonMasOpcion]
+    var conGota = false
     let elegir: (String) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -333,7 +387,7 @@ struct BotonMasHoja: View {
     private func opcionLabel(_ opcion: BotonMasOpcion) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             HStack(spacing: DS.Spacing.md) {
-                BotonMasCirculo(opcion: opcion, lado: 62)
+                BotonMasCirculo(opcion: opcion, lado: 62, conGota: conGota)
                 Text(opcion.texto)
                     .font(DS.Typography.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
@@ -342,7 +396,7 @@ struct BotonMasHoja: View {
             .contentShape(Rectangle())
         } else {
             VStack(spacing: DS.Spacing.sm) {
-                BotonMasCirculo(opcion: opcion, lado: 62)
+                BotonMasCirculo(opcion: opcion, lado: 62, conGota: conGota)
                 Text(opcion.texto)
                     .font(DS.Typography.subheadline.weight(.medium))
                     .foregroundStyle(.primary)

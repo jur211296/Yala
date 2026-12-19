@@ -1557,7 +1557,7 @@ struct GroupsContainerView: View {
                 BotonMasOpcion(id: "groups_fab_voice", icono: "waveform", texto: L10n.Panel.fabVoice, relleno: .hotPink),
                 BotonMasOpcion(id: "groups_fab_photo", icono: "camera.fill", texto: L10n.Panel.fabImage, relleno: .teal),
                 BotonMasOpcion(id: "groups_fab_ai", icono: "sparkles", texto: L10n.Chat.assistantName,
-                               relleno: .proGoldOnCard, iconoColor: .black.opacity(0.78))
+                               relleno: .proGoldOnCard, iconoColor: .black.opacity(0.78), esYalaIA: true)
             ],
             idBoton: "groups_fab_new",
             anclaGuia: "groups_fab_new",

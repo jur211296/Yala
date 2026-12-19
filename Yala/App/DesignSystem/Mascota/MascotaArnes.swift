@@ -6,7 +6,7 @@
 //  Release). Sirve para medir el prototipo en el iPhone 14 y para sacar las capturas del artifact de la pieza 1.
 //
 //  Se abre lanzando Yala Dev con `-mascota-arnes`, y el modo con `-mascota-arnes-modo <una|lista|lista-quieta|
-//  estados|info>`. Con `-mascota-60fps` las animadas repintan a 60 en vez de 30. Cada segundo escribe en la consola una
+//  estados|info|habla>`. Con `-mascota-60fps` las animadas repintan a 60 en vez de 30. Cada segundo escribe en la consola una
 //  línea `MASCOTA-MEDIDA` con los cuadros por segundo, el peor cuadro y la CPU del proceso.
 //
 
@@ -36,7 +36,7 @@ private struct MascotaArnesSustituto: ViewModifier {
 }
 
 enum MascotaArnesModo: String, CaseIterable, Identifiable {
-    case una, lista, listaQuieta = "lista-quieta", estados, info
+    case una, lista, listaQuieta = "lista-quieta", estados, info, habla
     var id: String { rawValue }
     var titulo: String {
         switch self {
@@ -45,6 +45,7 @@ enum MascotaArnesModo: String, CaseIterable, Identifiable {
         case .listaQuieta: return "10, 1 animada"
         case .estados: return "Estados"
         case .info: return "(i)"
+        case .habla: return "Habla"
         }
     }
 }
@@ -152,6 +153,47 @@ struct MascotaArnes: View {
                     HStack(spacing: DS.Spacing.xs) {
                         ChispaYalaIA()
                         Text(MascotaText.chispa).font(.caption)
+                    }
+                }
+                .padding()
+            }
+        case .habla:
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                    Text("Un consejo").font(.subheadline.weight(.semibold))
+                    GotaQueHabla(sitio: .presupuestosHitos, dice: GotaDice(
+                        id: "arnes-consejo",
+                        partes: [.texto("Tu salud financiera está en 100. Vas bien: sigue registrando para mantenerla.")]))
+                    Text("Dato con enlace y salida de IA (dos globos)").font(.subheadline.weight(.semibold))
+                    GotaQueHabla(sitio: .ia, globos: [
+                        GotaDice(id: "arnes-dato", estado: .propone,
+                                 partes: [.destacado("Comidas fuera va al 90 %."), .texto(" Te quedan "),
+                                          .cifra("S/ 179.00"), .texto(": unos "), .cifra("S/ 12.79"),
+                                          .texto(" al día hasta el 31 dic.")],
+                                 acciones: [.init(id: "ver", texto: "Ver presupuesto", hacer: {})]),
+                        GotaDice(id: "arnes-ia", titulo: MascotaText.nombre, estado: .loHizo,
+                                 partes: [.texto("Este mes llevas "), .cifra("S/ 120.00"),
+                                          .texto(" en Transporte, un 20 % más que el mes pasado. La mayor parte es "),
+                                          .destacado("Taxi"), .texto(".")])
+                    ])
+                    Text("Con dos acciones").font(.subheadline.weight(.semibold))
+                    GotaQueHabla(sitio: .presupuestosHitos, dice: GotaDice(
+                        id: "arnes-pasado", estado: .presupuestoPasado,
+                        partes: [.texto("Movilidad pasó por "), .cifra("S/ 3,108.00"),
+                                 .texto(". ¿Lo ajustamos o lo dejas así este mes?")],
+                        acciones: [.init(id: "ajustar", texto: "Ajustar", estilo: .principal, hacer: {}),
+                                   .init(id: "dejar", texto: "Dejar así", estilo: .secundaria, hacer: {})]))
+                    Text("Montos ocultos").font(.subheadline.weight(.semibold))
+                    GotaQueHabla(sitio: .presupuestosHitos, dice: GotaDice(
+                        id: "arnes-oculto",
+                        partes: [.texto("Te quedan "), .cifra("S/ 179.00"), .texto(" este mes.")]))
+                        .environment(\.amountsHidden, true)
+                    Text("Gota viva del «+»").font(.subheadline.weight(.semibold))
+                    HStack {
+                        Spacer()
+                        GotaVivaSobreElMas(opcion: BotonMasOpcion(id: "arnes_chat", icono: "sparkles",
+                                                                  texto: MascotaText.nombre, relleno: .proGoldOnCard,
+                                                                  esYalaIA: true), tocar: {})
                     }
                 }
                 .padding()

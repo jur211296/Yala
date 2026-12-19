@@ -5,3 +5,6 @@
 
 /* Lo que lee VoiceOver en la chispa que marca lo que preparó la IA (un registro, un presupuesto, un borrador). */
 "mascota.chispa" = "由 Yala IA 准备";
+
+/* Lo que lee VoiceOver en la Gota que habla: quién habla (siempre «Yala IA») y lo que dice. %1$@ = «Yala IA», %2$@ = el texto. */
+"mascota.dice" = "%1$@：%2$@";

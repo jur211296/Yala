@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-19-mascota-gota-que-habla-y-mas-vivo"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Shared/GotaVivaSobreElMas.swift"
+  ],
+  "coverage": "unit:YalaTests/Mascota/GotaQueHablaTests | 2026-12-19 (pieza 1 de 4 de la revisión de la mascota, card YAL-620): la Gota que habla mide 56 pt a la izquierda en pantallas de uso, nunca pasa de 64 y con texto de accesibilidad se esconde (el texto queda en tarjeta); con la mascota apagada o el interruptor del sitio apagado es la tarjeta de hoy, sin Gota ni globo; con «Ocultar montos» ninguna cifra en lo que dice y VoiceOver lee «Monto oculto»; VoiceOver lee «Yala IA: …»; el globo lleva cola hacia la Gota; el saludo es un solo saltito y quieta después. La Gota viva del «+» solo sale si Yala IA está en el «+» y la mascota encendida, conserva el candado de Pro, se queda quieta con Reducir movimiento, parpadea cada 4 s y salta una vez cada 12 s sin cambiar de tamaño ni salir del cuadro, se sienta 1 pt sobre el círculo y elige la misma opción que la hoja (cableado). device-qa: capturas de antes y después en el simulador (Yala Dev, Debug-Dev, claro y oscuro: Panel, hoja y abanico del «+», arnés `-mascota-arnes-modo habla`) en capturas/2026-12-19-mascota-gota-que-habla/.",
+  "lastVerified": "2026-12-19"
+}
