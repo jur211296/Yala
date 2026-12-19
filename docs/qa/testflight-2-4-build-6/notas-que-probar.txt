@@ -1,0 +1,26 @@
+Yala 2.4 (6). Ahora puedes adelantar cuotas de una compra con tarjeta y conciliar tu tarjeta de crédito con el estado de cuenta del banco. Además: la Bandeja se ve como tarjetas, el ahorro llena tus metas y puedes invitar a un grupo por correo.
+
+Frente a la build 5
+- Cuotas: en una compra en cuotas con tarjeta, elige «Adelantar cuotas» y paga una o varias por adelantado. El calendario marca las adelantadas y recalcula la última fecha.
+- Conciliar una tarjeta de crédito: en la hoja de la tarjeta, «¿No cuadra con tu banco?» elige el ciclo de corte («21 oct – 20 nov»), separa soles y dólares y te avisa de las cuotas que ya tienes registradas para no duplicarlas.
+- Bandeja: cada pendiente se ve como una tarjeta, la píldora muestra el ícono real de la subcategoría y al deslizar se ve el color de la acción. «Seleccionar todo» mira lo que tienes a la vista.
+- Metas: pasar dinero a tu cuenta de ahorros ya llena la meta, aunque salga de una cuenta sin metas.
+- Necesidad: si cambias a mano un gasto de «Opcional» a «Esencial», la Distribución y los filtros lo respetan.
+- Grupos: puedes invitar a alguien escribiendo su correo. Le llega un correo con el logo de Yala.
+- Recordatorios y reportes que cambias desde la web o desde otro iPhone suenan a la hora nueva sin abrir Ajustes.
+- Planificación: el chip que eliges (Presupuestos, Planificados, Cuotas o Metas) queda a la vista.
+- Primeros pasos: un doble toque al final ya no crea tu primera cuenta dos veces.
+
+Qué probar primero (unos 10 min)
+1. Abre una compra en cuotas con tarjeta, toca «Adelantar cuotas» y adelanta 2. Mira el calendario: dos cuotas dicen «Adelantada» y la última fecha se acerca.
+2. Abre la hoja de una tarjeta de crédito con día de corte y toca «¿No cuadra con tu banco?». Elige el último ciclo y sube el PDF del estado de cuenta. Revisa que las cuotas ya registradas salgan aparte y desmarcadas.
+3. Entra a la Bandeja: los pendientes salen como tarjetas. Desliza uno para descartarlo y mira que el botón tenga color.
+4. Pasa dinero de tu cuenta sueldo a tu cuenta de ahorros con una meta: la meta sube.
+5. En un grupo, invita a alguien por correo y mira que le llegue.
+
+Conocido, no frena
+- En Modo Nube, una cuota adelantada todavía no viaja a la web ni a tus otros dispositivos: se ve en este iPhone y por iCloud. Llega con el próximo cambio del servidor.
+- La tarjeta en la pantalla bloqueada de un gasto del correo del banco viene en la app, pero el servidor todavía no la enciende.
+- Al cerrar la conciliación de una tarjeta, el saldo sale con signo menos («S/ -584.90») cuando la pantalla anterior lo dice en positivo.
+
+Si algo falla, envía una captura desde TestFlight.

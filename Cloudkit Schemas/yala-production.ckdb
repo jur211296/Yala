@@ -624,6 +624,7 @@ DEFINE SCHEMA
         CD_installmentAnnualRate     DOUBLE,
         CD_installmentCount          INT64,
         CD_installmentFirstDueDate   TIMESTAMP,
+        CD_installmentPrepaidCount   INT64,
         CD_isExchangeRateProvisional INT64 QUERYABLE SORTABLE,
         CD_metaRef                   STRING,
         CD_natureOverride            STRING QUERYABLE SEARCHABLE SORTABLE,
