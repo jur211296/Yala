@@ -44,9 +44,12 @@ const MERCHANT_MAX = 40;
 /** Símbolos que la app enseña igual; el resto, con su código ISO delante. */
 const SYMBOLS: Record<string, string> = { PEN: "S/", USD: "US$", EUR: "€", GBP: "£", MXN: "MX$", BRL: "R$", JPY: "¥" };
 
-/** «S/ 1,250.50». Sin divisa, solo la cifra. El gateway no formatea dinero en ningún otro sitio: esto es solo el aviso. */
-export function formatNoticeAmount(amount: number, currency: string | null): string {
-  const number = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(amount));
+/**
+ * «S/ 1,250.50». Sin divisa, solo la cifra. El gateway no formatea dinero en ningún otro sitio: esto es solo el aviso.
+ * `locale` (BCP 47) lo pone la tarjeta del correo con la región del iPhone (YAL-600); el aviso de siempre va en en-US.
+ */
+export function formatNoticeAmount(amount: number, currency: string | null, locale = "en-US"): string {
+  const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(amount));
   if (!currency) return number;
   return `${SYMBOLS[currency] ?? currency} ${number}`;
 }

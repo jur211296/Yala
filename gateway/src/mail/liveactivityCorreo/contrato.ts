@@ -36,6 +36,11 @@ export type Plantilla = Record<(typeof TEXTOS)[number], string> & {
   mascota: boolean;
   /** Opcional: la moneda principal de la persona, para el monto corto de la isla (sin ella va con su código delante). */
   monedaPrincipal?: string;
+  /**
+   * Opcional: la región de los números del iPhone (`Locale.current.identifier` de la app, ya en BCP 47), para que el monto
+   * de la tarjeta y de la isla lleve los separadores de Apple Pay (YAL-600). Sin ella, en-US: lo de antes.
+   */
+  localeNumeros?: string;
 };
 
 /** Tope de cada texto. Con los once al tope el push no cabría en 4 KB, y entonces sale el aviso de siempre. */
@@ -58,6 +63,8 @@ export function parsePlantilla(raw: unknown): Plantilla | null {
   if (typeof r.monedaPrincipal === "string" && /^[A-Za-z]{3}$/.test(r.monedaPrincipal)) {
     out.monedaPrincipal = r.monedaPrincipal.toUpperCase();
   }
+  const locale = localeDeNumeros(r.localeNumeros);
+  if (locale) out.localeNumeros = locale;
   return out as Plantilla;
 }
 
@@ -70,16 +77,47 @@ export function llenar(texto: string, monto: string, comercio: string): string {
   return texto.replace(/\{(monto|comercio)\}/g, (_, hueco: string) => (hueco === "monto" ? monto : comercio));
 }
 
+/** Sin región, los números van como antes del YAL-600. */
+export const LOCALE_NUMEROS_POR_DEFECTO = "en-US";
+
+/**
+ * La región de los números que manda la app, en BCP 47, o `null` si no se entiende. Acepta `es_ES`, `es-ES` y la región
+ * de Ajustes de iOS cuando difiere del idioma (`en_US@rg=dezzzz` → `en-DE`, que es con lo que formatea Apple Pay). Lo
+ * que el runtime no sabe formatear también es `null`: entonces va en-US.
+ */
+export function localeDeNumeros(raw: unknown): string | null {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 64) return null;
+  const [base, extras = ""] = raw.split("@");
+  const partes = base.replace(/_/g, "-").split("-").filter((p) => p.length > 0);
+  if (partes.length === 0 || !/^[A-Za-z]{2,3}$/.test(partes[0])) return null;
+  const idioma = partes[0].toLowerCase();
+  const rg = /(?:^|;)rg=([A-Za-z]{2})zzzz/i.exec(extras)?.[1];
+  const region = rg ?? partes.slice(1).find((p) => /^[A-Za-z]{2}$|^\d{3}$/.test(p));
+  const etiqueta = region ? `${idioma}-${region.toUpperCase()}` : idioma;
+  try {
+    return Intl.NumberFormat.supportedLocalesOf([etiqueta]).length > 0 ? etiqueta : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * El monto corto de la isla, con la regla de `LiveActivities24Logica.montoCompacto`: sin decimales desde 1 000 y, si no es
- * la moneda principal (o no se sabe cuál es), con su código delante.
+ * la moneda principal (o no se sabe cuál es), con su código delante. Sin moneda, la cifra entera, como Apple Pay cuando
+ * no sabe la moneda (`compacto` cae a `monto`).
  */
-export function montoCompacto(amount: number, currency: string | null, principal?: string): string {
+export function montoCompacto(
+  amount: number,
+  currency: string | null,
+  principal?: string,
+  locale: string = LOCALE_NUMEROS_POR_DEFECTO,
+): string {
+  const codigo = currency?.toUpperCase();
+  if (!codigo) return formatNoticeAmount(amount, null, locale);
   const valor = Math.round(Math.abs(amount) * 100) / 100;
   const decimales = valor >= 1000 ? 0 : 2;
-  const numero = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valor);
-  const codigo = currency?.toUpperCase();
-  return !codigo || codigo === principal?.toUpperCase() ? numero : `${codigo} ${numero}`;
+  const numero = new Intl.NumberFormat(locale, { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valor);
+  return codigo === principal?.toUpperCase() ? numero : `${codigo} ${numero}`;
 }
 
 export function enlaceCorreo(draftId: string): string {
@@ -111,7 +149,8 @@ export interface EstadoTarjetaCorreo {
  * falta alguna, una sola píldora «Elige en Yala». Sin cuenta no se ofrece «Guardar»: solo «Aprobar en Yala».
  */
 export function estadoTarjetaCorreo(draftId: string, payload: DraftPayload, p: Plantilla): EstadoTarjetaCorreo {
-  const monto = formatNoticeAmount(payload.amount, payload.currency);
+  const locale = p.localeNumeros ?? LOCALE_NUMEROS_POR_DEFECTO;
+  const monto = formatNoticeAmount(payload.amount, payload.currency, locale);
   const comercio = noticeMerchant(payload);
   const { cuenta, categoria } = bankMailSuggestion(payload);
   const enlace = enlaceCorreo(draftId);
@@ -144,7 +183,7 @@ export function estadoTarjetaCorreo(draftId: string, payload: DraftPayload, p: P
     detalle: comercio,
     pildoras,
     botones,
-    compacto: montoCompacto(payload.amount, payload.currency, p.monedaPrincipal),
+    compacto: montoCompacto(payload.amount, payload.currency, p.monedaPrincipal, locale),
     terminado: false,
     enlace,
     resumenAccesible: llenar(p.resumenAccesible, monto, comercio),
@@ -159,7 +198,7 @@ export interface TokenInicio {
 
 /** El push que abre la tarjeta en un teléfono, o `null` si no cabe en los 4 KB de APNs. */
 export function pushDeInicio(draftId: string, payload: DraftPayload, t: TokenInicio, now: number): ApnsPushRequest | null {
-  const monto = formatNoticeAmount(payload.amount, payload.currency);
+  const monto = formatNoticeAmount(payload.amount, payload.currency, t.plantilla.localeNumeros ?? LOCALE_NUMEROS_POR_DEFECTO);
   const body = liveActivityPayload({
     event: "start",
     timestamp: now / 1000,

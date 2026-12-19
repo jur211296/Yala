@@ -21,12 +21,13 @@
  * `/api/grupos`, que guarda `Shell.tsx` con `useListaGrupos`, y reusa de aquí la lista con su detalle, las filas y la hoja de
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, Pencil, Plus, ReceiptText, Search, UserPlus } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, CircleAlert, Pencil, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, getJson, porDia, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
 import { dayLabel, money, moneyParts, shortDate, todayKey } from "./format";
+import { cerrarAvisoDeEnvio, enviarDesdeHoja, envioFallidoActual, seguirEnvio, useHojaViva } from "./envioDesdeHoja";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
 import { capaDe, escribirDireccion, nav, usePaso, type Capa, type Direccion, type Sec } from "./navegacion";
@@ -280,6 +281,47 @@ export function useOnceId(): string {
   return useRef(crypto.randomUUID()).current;
 }
 
+// ─── Un envío que falla con la hoja ya cerrada (YAL-564): la lógica, en `envioDesdeHoja.ts` ─────────────────────
+
+/** El aviso, encima de todo. Lo pinta `Shell.tsx` una sola vez. */
+export function AvisoDeEnvio() {
+  const e = useSyncExternalStore(seguirEnvio, envioFallidoActual, envioFallidoActual);
+  useEffect(() => {
+    if (!e?.hecho) return;
+    const id = window.setTimeout(cerrarAvisoDeEnvio, 2800);
+    return () => window.clearTimeout(id);
+  }, [e]);
+  if (!e) return null;
+  if (e.hecho) {
+    return (
+      <div className="toast" role="status">
+        {e.hecho}
+      </div>
+    );
+  }
+  return (
+    <div className="envio-fallido" role="alert">
+      <CircleAlert aria-hidden={true} focusable={false} />
+      <span className="envio-t">
+        <b>
+          {tGestion.noSeGuardo}
+          {e.titulo ? ` · ${e.titulo}` : ""}
+        </b>
+        {e.detalle ? <span>{e.detalle}</span> : null}
+        <span>{e.error}</span>
+      </span>
+      {e.reintentar ? (
+        <button className="btn-s btn-xs" type="button" disabled={e.reintentando} onClick={() => void e.reintentar?.()}>
+          {e.reintentando ? tGestion.reintentando : t.app.reintentar}
+        </button>
+      ) : null}
+      <button className="ib" type="button" aria-label={t.app.cerrar} onClick={cerrarAvisoDeEnvio}>
+        <X aria-hidden={true} focusable={false} />
+      </button>
+    </div>
+  );
+}
+
 function errorText(err: unknown): string {
   const body = err instanceof ApiError ? err.body : {};
   const key = body.error === "limite" ? "limite" : body.error === "no_permitido" ? String(body.motivo ?? "otro") : typeof body.campo === "string" ? body.campo : "otro";
@@ -349,6 +391,7 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
   const ordered = data.miembros.filter((m) => entre.includes(m.clave)).map((m) => m.clave);
   const parts = useMemo(() => new Map((n ? equalSplit(n, ordered) ?? [] : []).map((p) => [p.member, p.amount])), [n, ordered.join("|")]);
   const label = (m: Miembro) => (m.esTu ? t.grp.tu : who(m.nombre));
+  const viva = useHojaViva();
 
   const send = async () => {
     if (n === null) return setError(t.grp.errores.importe!);
@@ -356,23 +399,20 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
     if (ordered.length === 0) return setError(t.grp.errores.participantes!);
     setSending(true);
     setError(null);
-    try {
-      await postJson("/api/grupos/gasto", {
-        grupo: data.id,
-        id,
-        descripcion: descripcion.trim(),
-        importe: n,
-        divisa,
-        pagadoPor,
-        fecha: instantFor(fecha),
-        participantes: ordered,
-      });
-      onDone(t.grp.gastoHecho);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setSending(false);
-    }
+    const cuerpo = { grupo: data.id, id, descripcion: descripcion.trim(), importe: n, divisa, pagadoPor, fecha: instantFor(fecha), participantes: ordered };
+    await enviarDesdeHoja({
+      viva,
+      titulo: t.grp.nuevoGasto,
+      detalle: `${cuerpo.descripcion} · ${money(n, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/grupos/gasto", cuerpo);
+        onDone(t.grp.gastoHecho);
+      },
+      alFallar: (err) => setError(errorText(err)),
+      textoDe: errorText,
+      hecho: t.grp.gastoHecho,
+    });
+    setSending(false);
   };
 
   return (
@@ -458,20 +498,29 @@ export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDeP
   // Si la divisa del pago no está entre las del grupo (una deuda convertida), se añade para que el selector la enseñe.
   const divisas = data.divisas.includes(divisa) ? data.divisas : [...data.divisas, divisa];
 
+  const viva = useHojaViva();
+
   const send = async () => {
     const n = importeValido(importe);
     if (n === null) return setError(t.grp.errores.importe!);
     if (!de || !a || de === a) return setError(t.grp.errores.personas!);
     setSending(true);
     setError(null);
-    try {
-      await postJson("/api/grupos/pago", { grupo: data.id, id, de, a, importe: n, divisa, fecha: instantFor(fecha), nota: nota.trim() });
-      onDone(pendiente ? t.grp.pagoPendienteHecho(nameOf(a)) : t.grp.pagoHecho);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setSending(false);
-    }
+    const cuerpo = { grupo: data.id, id, de, a, importe: n, divisa, fecha: instantFor(fecha), nota: nota.trim() };
+    const hecho = pendiente ? t.grp.pagoPendienteHecho(nameOf(a)) : t.grp.pagoHecho;
+    await enviarDesdeHoja({
+      viva,
+      titulo: t.grp.saldar,
+      detalle: `${nameOf(de)} → ${nameOf(a)} · ${money(n, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/grupos/pago", cuerpo);
+        onDone(hecho);
+      },
+      alFallar: (err) => setError(errorText(err)),
+      textoDe: errorText,
+      hecho,
+    });
+    setSending(false);
   };
 
   return (

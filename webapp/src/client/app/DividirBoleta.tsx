@@ -6,8 +6,8 @@
  *    quiénes: en un grupo, sus miembros; desde Personas, «Yo» y los nombres que se escriban (tengan Yala o no).
  * 2. **Revisar**: cada línea con quién la consumió (sin nadie, «entre todos») y los extras (propina, servicio, impuestos,
  *    descuentos) con cómo entran. Las cifras las calcula `repartoDeBoleta` (`worker/groupsWrite.ts`) en céntimos.
- * 3. **Reparto**: cuánto le toca a cada quien y quién pagó. En un grupo se guarda como gasto con cuotas exactas
- *    (`/api/grupos/gasto-exacto`); desde Personas, tu parte va a la Bandeja (`/api/borradores`), como en la app, y lo
+ * 3. **Reparto**: cuánto le toca a cada quien y quién pagó. En un grupo se guarda como UN gasto con cuotas exactas,
+ *    igual que en el iPhone (`/api/grupos/gasto-exacto`, YAL-597); desde Personas, tu parte va a la Bandeja (`/api/borradores`), como en la app, y lo
  *    de los demás no entra en tus registros.
  *
  * La IA solo lee líneas y NOMBRES; quién es quién lo decide la página (`personasDeLinea`), como `ReceiptPeopleMatcher`: la
@@ -18,12 +18,10 @@ import "./dividir-boleta.css";
 import { Camera, Mic, PencilLine, Plus, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
-import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import {
   centimos,
   consumoDeBoleta,
   esExtra,
-  gruposDeCuotas,
   lineasDeBoleta,
   plegarNombre as plegar,
   recargo,
@@ -38,6 +36,7 @@ import {
 } from "../../worker/groupsWrite";
 import { lang, texts } from "../i18n";
 import { tBoleta as tb } from "../i18n/areas/grupos";
+import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
 import { money, todayKey } from "./format";
@@ -80,6 +79,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const enGrupo = grupo !== null;
   /** Un id por hoja abierta: si el envío se repite, el gateway no duplica ningún gasto. */
   const id = useRef(crypto.randomUUID()).current;
+  const viva = useHojaViva();
   const [paso, setPaso] = useState<Paso>("origen");
   const [fuente, setFuente] = useState<Fuente>("foto");
   const [foto, setFoto] = useState<string | null>(null);
@@ -288,60 +288,64 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const parteDe = (clave: string) => (reparto ?? []).find((x) => x.persona === clave)?.centimos ?? 0;
   const miParte = yo ? parteDe(yo.clave) : 0;
   const deudores = personas.filter((p) => !p.esTu && parteDe(p.clave) > 0);
-  const gastos = reparto
-    ? gruposDeCuotas(
-        reparto.map((x) => ({ member: x.persona, cents: x.centimos })),
-        equalSplit,
-      ).length
-    : 0;
+
+  const errorDeGrupo = (err: unknown) => {
+    const b = err instanceof ApiError ? err.body : {};
+    return b.error === "limite" ? (t.grp.errores.limite ?? t.grp.errores.otro!) : t.grp.errores.otro!;
+  };
 
   const guardarEnGrupo = async () => {
     if (!grupo || !reparto || ocupado) return;
     setOcupado(true);
     setAviso(null);
-    try {
-      await postJson("/api/grupos/gasto-exacto", {
-        grupo: grupo.id,
-        id,
-        descripcion: (descripcion.trim() || tb.boleta).slice(0, 120),
-        importe: total / 100,
-        divisa,
-        pagadoPor,
-        fecha: fecha === todayKey() ? new Date().toISOString() : new Date(`${fecha}T12:00:00`).toISOString(),
-        cuotas: reparto.map((x) => ({
-          persona: x.persona,
-          importe: x.centimos / 100,
-        })),
-      });
-      onDone(t.grp.gastoHecho);
-    } catch (err) {
-      const b = err instanceof ApiError ? err.body : {};
-      setAviso(b.error === "limite" ? (t.grp.errores.limite ?? t.grp.errores.otro!) : t.grp.errores.otro!);
-    } finally {
-      setOcupado(false);
-    }
+    const cuerpo = {
+      grupo: grupo.id,
+      id,
+      descripcion: (descripcion.trim() || tb.boleta).slice(0, 120),
+      importe: total / 100,
+      divisa,
+      pagadoPor,
+      fecha: fecha === todayKey() ? new Date().toISOString() : new Date(`${fecha}T12:00:00`).toISOString(),
+      cuotas: reparto.map((x) => ({
+        persona: x.persona,
+        importe: x.centimos / 100,
+      })),
+    };
+    // Si la hoja se cierra mientras se guarda y falla, el aviso general lo dice (YAL-564). Mismo id: reintentar no duplica.
+    await enviarDesdeHoja({
+      viva,
+      titulo: tb.titulo,
+      detalle: `${cuerpo.descripcion} · ${money(cuerpo.importe, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/grupos/gasto-exacto", cuerpo);
+        onDone(t.grp.gastoHecho);
+      },
+      alFallar: (err) => setAviso(errorDeGrupo(err)),
+      textoDe: errorDeGrupo,
+      hecho: t.grp.gastoHecho,
+    });
+    setOcupado(false);
   };
 
   const mandarMiParte = async () => {
     if (!miParte || ocupado) return;
     setOcupado(true);
     setAviso(null);
-    try {
-      await postJson("/api/borradores", {
-        tipo: "gasto",
-        importe: miParte / 100,
-        divisa,
-        descripcion: (comercio || tb.boleta).slice(0, 120),
-        fecha: todayKey(),
-        cuenta: null,
-        subcategoria: null,
-      });
-      onDone(tb.enBandeja);
-    } catch {
-      setAviso(tb.noGuardada);
-    } finally {
-      setOcupado(false);
-    }
+    const cuerpo = { tipo: "gasto", importe: miParte / 100, divisa, descripcion: (comercio || tb.boleta).slice(0, 120), fecha: todayKey(), cuenta: null, subcategoria: null };
+    // El borrador no lleva id propio: reenviarlo podría duplicarlo, así que el aviso no ofrece reintentar.
+    await enviarDesdeHoja({
+      viva,
+      titulo: tb.titulo,
+      detalle: `${cuerpo.descripcion} · ${money(cuerpo.importe, divisa)}`,
+      enviar: async () => {
+        await postJson("/api/borradores", cuerpo);
+        onDone(tb.enBandeja);
+      },
+      alFallar: () => setAviso(tb.noGuardada),
+      textoDe: () => tb.noGuardada,
+      reintentable: false,
+    });
+    setOcupado(false);
   };
 
   // ─── Pintar ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -675,7 +679,6 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                 <span>{t.app.fecha}</span>
                 <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
               </label>
-              {gastos > 1 ? <p className="note-y">{tb.variosGastos(gastos)}</p> : null}
             </>
           ) : (
             <>

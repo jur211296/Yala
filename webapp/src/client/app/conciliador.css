@@ -146,3 +146,90 @@
 .con-saldo.ok strong {
   color: var(--in);
 }
+
+/* La gratis del mes (YAL-602): la insignia mientras queda y el candado de Yala Pro en lugar de la subida. */
+.con-regalo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.con-regalo svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--acc);
+}
+.con-regalo b {
+  color: var(--acc);
+}
+.con-candado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 8px 6px;
+}
+.con-candado-i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+  color: var(--acc);
+  margin-bottom: 4px;
+}
+.con-candado-i svg {
+  width: 24px;
+  height: 24px;
+}
+.con-candado h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.con-candado p {
+  margin: 0;
+  color: var(--ink2);
+  max-width: 42ch;
+}
+.con-candado ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.con-candado li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 14px;
+}
+.con-candado li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--acc);
+  font-weight: 700;
+}
+.con-candado .con-candado-nota {
+  font-size: 12.5px;
+}
+.con-candado .btn-p {
+  margin-top: 8px;
+  min-width: 160px;
+}

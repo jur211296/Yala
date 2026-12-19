@@ -13,7 +13,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { divisaSugerida, leerSaldo, TIPOS_DEL_ALTA as TIPOS_DE_LA_PAGINA } from "../../src/client/app/alta";
 import { LANGS } from "../../src/client/i18n";
 import { TEXTOS as TEXTOS_ALTA } from "../../src/client/i18n/areas/onboarding";
@@ -209,6 +209,10 @@ describe("la semilla de categorías es la de iOS", () => {
 // ─── Lo que arma el Worker ─────────────────────────────────────────────────────────────────────────────────────
 
 const AHORA_MS = Date.parse("2026-12-18T15:00:00.000Z");
+// La sesión se firma con este reloj y `jose` la comprueba con el de la máquina: sin fijarlo, la prueba caducaba una hora
+// después de AHORA_MS (empezó a fallar el 18-dic a las 16:00 UTC).
+beforeAll(() => vi.useFakeTimers({ toFake: ["Date"], now: AHORA_MS }));
+afterAll(() => vi.useRealTimers());
 const DATOS: DatosDelAlta = {
   divisa: "PEN",
   cuentas: [
