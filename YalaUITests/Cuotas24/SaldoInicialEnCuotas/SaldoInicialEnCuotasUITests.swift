@@ -24,19 +24,52 @@ final class SaldoInicialEnCuotasUITests: XCTestCase {
         add(foto)
     }
 
-    /// Baja por Registros hasta la fila cuyo texto empieza por `inicio`.
-    private func fila(_ app: XCUIApplication, empiezaPor inicio: String) -> XCUIElement {
+    /// Un marco que se puede tocar: finito y con tamaño. Una fila de la lista perezosa a mitad de deslizarse sale con uno
+    /// negativo o infinito.
+    private func marcoValido(_ marco: CGRect) -> Bool {
+        !marco.isNull && !marco.isInfinite && marco.minX.isFinite && marco.minY.isFinite
+            && marco.width.isFinite && marco.height.isFinite && marco.width > 0 && marco.height > 0
+    }
+
+    /// Abre el detalle de la fila de Registros cuyo texto empieza por `inicio` y espera a `destino`, un elemento del detalle.
+    ///
+    /// Sin `swipeUp` y sin fiarse de `exists` (YAL-613, 18-dic-2026): tras un `swipeUp` la lista perezosa seguía
+    /// deslizándose, la fila del saldo inicial salía con «Invalid frame dimension (negative or non-finite)», el toque no
+    /// abría el detalle y el caso caía 3 de 5 en «pasar a cuotas». Ahora baja con arrastres cortos y lentos (sin inercia),
+    /// espera a que la fila quede quieta y solo la toca con el marco válido y su centro en la franja central de la ventana
+    /// (molde `openObservations`, `.claude/rules/testing.md`). Después comprueba que el toque abrió el detalle; si no, un
+    /// segundo intento, con la captura del primero adjunta.
+    private func abrirFila(_ app: XCUIApplication, empiezaPor inicio: String, abre destino: XCUIElement,
+                           file: StaticString = #filePath, line: UInt = #line) {
         let fila = app.buttons.matching(NSPredicate(
             format: "identifier == 'record_row' AND label BEGINSWITH %@", inicio)).firstMatch
-        var intentos = 0
-        while !fila.waitForExistence(timeout: intentos == 0 ? 15 : 2), intentos < 8 {
-            app.swipeUp()
-            intentos += 1
+        let ventana = app.windows.firstMatch.frame
+        let franja = (ventana.minY + ventana.height * 0.3)...(ventana.minY + ventana.height * 0.7)
+        let enFranja: (CGRect) -> Bool = { marco in
+            self.marcoValido(marco) && franja.contains(marco.midY) && ventana.contains(CGPoint(x: marco.midX, y: marco.midY))
         }
-        XCTAssertTrue(fila.exists, "No está «\(inicio)» en Registros.")
-        // Que no quede bajo la barra de pestañas.
-        if fila.frame.maxY > app.windows.firstMatch.frame.maxY - 140 { app.swipeUp() }
-        return fila
+        let abajo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let arriba = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        _ = fila.waitForExistence(timeout: 15)
+        for intento in 1...2 {
+            for _ in 0..<24 {
+                if fila.exists, app.waitForSettledLayout(of: fila, timeout: 2), enFranja(fila.frame) { break }
+                if fila.exists, marcoValido(fila.frame), fila.frame.midY < franja.lowerBound {
+                    arriba.press(forDuration: 0.05, thenDragTo: abajo, withVelocity: .slow, thenHoldForDuration: 0.2)
+                } else {
+                    abajo.press(forDuration: 0.05, thenDragTo: arriba, withVelocity: .slow, thenHoldForDuration: 0.2)
+                }
+            }
+            guard fila.exists, enFranja(fila.frame) else {
+                XCTFail("«\(inicio)» no quedó a la vista en Registros (marco \(fila.exists ? "\(fila.frame)" : "ausente")).",
+                        file: file, line: line)
+                return
+            }
+            fila.tap()
+            if destino.waitForExistence(timeout: 10) { return }
+            adjuntar(app, "toque-\(intento)-sin-detalle-\(inicio)")
+        }
+        XCTFail("Tocar «\(inicio)» no abrió su detalle, dos veces.", file: file, line: line)
     }
 
     private func texto(_ app: XCUIApplication, _ id: String) -> String {
@@ -50,8 +83,8 @@ final class SaldoInicialEnCuotasUITests: XCTestCase {
         app.launchForUITest(seed: "tarjeta-saldo-inicial", deeplink: "records")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        fila(app, empiezaPor: "Saldo inicial, ").tap()
         let pasar = app.buttons["transaction_detail_initial_balance_installments"]
+        abrirFila(app, empiezaPor: "Saldo inicial, ", abre: pasar)
         XCTAssertTrue(pasar.waitForExistence(timeout: 10), "El detalle del saldo inicial no ofrece pasar a cuotas.")
         XCTAssertTrue(pasar.label.contains("Cuotas"), "«\(pasar.label)»")
         adjuntar(app, "despues-1-detalle-saldo-inicial")
@@ -99,8 +132,8 @@ final class SaldoInicialEnCuotasUITests: XCTestCase {
         XCTAssertTrue(cerrar.waitForExistence(timeout: 5), "El detalle no tiene X.")
         cerrar.tap()
         XCTAssertTrue(cerrar.waitForNonExistence(timeout: 5), "El detalle no se cerró.")
-        fila(app, empiezaPor: "Saldo inicial en cuotas").tap()
         let filaCuotas = app.buttons["transaction_detail_initial_balance_installments"]
+        abrirFila(app, empiezaPor: "Saldo inicial en cuotas", abre: filaCuotas)
         XCTAssertTrue(filaCuotas.waitForExistence(timeout: 10), "El detalle de la parte no ofrece sus cuotas.")
         XCTAssertTrue(filaCuotas.label.contains("Cuotas") && (filaCuotas.value as? String ?? "").contains("6"),
                       "La fila no dice las cuotas: «\(filaCuotas.label)» · «\(filaCuotas.value ?? "")».")
