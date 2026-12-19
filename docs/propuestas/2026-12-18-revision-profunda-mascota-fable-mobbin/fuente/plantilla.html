@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Gota, de botón a compañera</title>
+<meta name="claude:search" content="Revisión de la mascota de una app de finanzas: auditoría con capturas de dónde aparece hoy y de qué tamaño, referencias de apps con mascota compañera, y siete decisiones con opciones A, B y C dibujadas sobre pantallas reales. Se elige una opción por decisión y se copia la respuesta. Parecido a un informe de diseño con maquetas de móvil.">
+<style>
+{{ESTILO}}
+{{ANIM}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-g">
+    <div>
+      <h1>La Gota hoy es un botón. La propuesta: que te hable.</h1>
+      <p class="sub">Revisión de la presencia de Yala IA en la 2.4, con capturas nuevas de la app y referencias de Fable, Duolingo, Finch y otras en Mobbin.</p>
+      <div class="cifras">
+        <div class="cifra"><b>23 de 48</b><span>lugares donde sale la Gota son un (i) de 18–22 pt</span></div>
+        <div class="cifra"><b>0</b><span>globos de diálogo: nunca es ella quien habla</span></div>
+        <div class="cifra"><b>77</b><span>chispas genéricas firman la IA en 49 ficheros de pantallas</span></div>
+      </div>
+      <div class="conc">
+        <b>Qué te propongo</b>
+        <ol>
+          <li>Vuelven los «?»; la Gota deja de ser el botón de ayuda.</li>
+          <li>Cada explicación, dato, consejo o salida de IA te la dice la Gota: 56 pt, a la izquierda, con su globo.</li>
+          <li>El botón de Yala IA del «+» es la Gota viva, sentada sobre el «+».</li>
+        </ol>
+      </div>
+      <p class="sub">Abajo hay 7 decisiones con opciones A, B y C. Toca la que prefieras en cada una y copia tu respuesta (ya vienen marcadas las recomendadas).</p>
+    </div>
+    <div class="hero-par">
+      <div><span class="et">Hoy</span>{{PORTADA_HOY}}</div>
+      <div><span class="et et-p">Propuesta</span>{{PORTADA_PROP}}</div>
+    </div>
+  </div>
+</header>
+
+<nav class="indice" aria-label="Secciones"><div class="scroll">
+  <a href="#por-que">Por qué no se siente</a><a href="#auditoria">Auditoría</a><a href="#referencias">Fable y Mobbin</a>
+  <a href="#decisiones">Decisiones</a><a href="#fab">Gota viva</a><a href="#pantallas">Pantalla por pantalla</a><a href="#reglas">Qué cambia en las reglas</a>
+</div></nav>
+
+<main class="wrap">
+<section class="banda" id="por-que">
+  <h2>Por qué no la sientes al avanzar por la app</h2>
+  <p class="lead">Está en muchos sitios, pero casi siempre chica, quieta y en un papel que no es el de hablar.</p>
+  <div class="motivos">
+    <div class="motivo"><b class="n">La mitad</b><p>de sus apariciones son el (i) de ayuda: una Gota de 18–22 pt, quieta, que es un botón. En el Panel hay cinco y ninguna dice nada.</p></div>
+    <div class="motivo"><b class="n">Muda</b><p>Al tocar la Gota de «Tu saldo hoy» se abre la explicación… y la Gota no está. Los consejos («Tu salud financiera», «Para decidir hoy», «Pérdida por tipo de cambio») salen sin ella.</p></div>
+    <div class="motivo"><b class="n">La IA no es suya</b><p>77 usos de la chispa genérica de cuatro puntas firman la IA: en el «+», en Estadísticas, en Grupos, en la Bandeja. La chispa propia que se construyó el 14-dic (<code>ChispaYalaIA</code>) tiene 0 usos. En una misma pantalla, un resumen lleva la Gota de 20 pt y el otro la chispa.</p></div>
+    <div class="motivo"><b class="n">Quieta</b><p>Solo se mueve en sitios que se ven poco (bienvenida, hito, chat, carga). En Panel, Estadísticas y Planificación, nada se mueve. Y el botón de Yala IA del «+» es un círculo dorado con la chispa.</p></div>
+  </div>
+  <div class="dos">
+    <div class="panel"><h4>Dónde sale hoy, por tamaño</h4><p style="color:var(--sub);font-size:14px">Lugares del código que pintan la Gota (48), contados en la rama 2.4 el 18-dic.</p>{{TAMANOS}}</div>
+    <div class="panel"><h4>La Gota real de la app</h4><p style="color:var(--sub);font-size:14px">Las maquetas usan el mismo dibujo que la app (MascotaDibujo copia estas coordenadas). Arriba, del artifact; abajo, el arnés de la app en el simulador.</p>
+      <div class="muestras">{{GOTAS_SVG}}</div>
+      <img src="img/00-gota-arnes.jpg" alt="Los 18 estados de la Gota en el arnés de la app" style="width:100%;max-width:402px;border-radius:16px;margin-top:10px" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="banda" id="auditoria">
+  <h2>Auditoría: dónde está y qué papel tiene</h2>
+  <p class="lead">Capturas nuevas de Yala Dev (rama 2.4, Debug-Dev, simulador iPhone 17 Pro, tema de fábrica), 18-dic-2026. Datos de prueba sembrados, nada real.</p>
+  <div class="auds">{{AUDITORIA}}</div>
+  <h3>Sin captura, y por qué</h3>
+  <ul class="lim">{{SIN_CAPTURA}}</ul>
+</section>
+
+<section class="banda" id="referencias">
+  <h2>Qué hacen Fable y las apps con mascota</h2>
+  <p class="lead">Búsquedas propias en Mobbin (iOS) más las del encargo. Cada imagen enlaza a su pantalla en Mobbin.</p>
+  <div class="patron"><b>Fable, dicho claro:</b> su personaje, Scout, solo vive en el chat de IA. Se presenta grande una vez y después firma con cara y nombre. Fuera del chat, Fable no lo usa: sus vacíos son ilustraciones y sus consejos llevan una chispa. Lo útil de Fable para Yala es eso: presentarse grande y firmar con cara y nombre (decisiones 4 y 5). Para la presencia continua, la referencia es Duolingo, no Fable.</div>
+  <div class="patron"><b>El patrón que pediste existe y es común:</b> el personaje grande a la izquierda y su globo con cola (Duolingo, Ahead, Brainly). Las apps de finanzas, en cambio, firman su IA con una chispa genérica, que es exactamente lo que Yala hace hoy.</div>
+  {{REFERENCIAS}}
+  <h3>Otras del encargo, citadas sin copia</h3>
+  <ul>{{OTRAS}}</ul>
+</section>
+
+<section class="banda" id="decisiones">
+  <h2>7 decisiones</h2>
+  <p class="lead">Lo punteado en naranja es lo nuevo; lo demás son tramos de las capturas reales, sin tocar. Nada se pinta encima de un texto: lo nuevo empuja lo de abajo, como pasaría en la app. Toca una opción para elegirla.</p>
+  {{DECISIONES}}
+</section>
+
+<section class="banda" id="fab">
+  <h2>La Gota viva del «+»</h2>
+  <p class="lead">Respira, parpadea cada ~4 s y da un saltito cada ~12 s. No cambia de tamaño ni tapa nada: se nota sin distraer. Con «Reducir movimiento» se queda quieta.</p>
+  <div class="demo">
+    <div class="muestras" style="padding:24px">{{GOTA_DEMO}}</div>
+    <div><button id="rm" class="sec" aria-pressed="false">Probar con «Reducir movimiento»</button>
+    <p style="margin-top:10px;color:var(--sub);font-size:15px">Son los mismos gestos que la app ya tiene (respirar, parpadear, saludar); solo cambia cada cuánto. La del «+» sería la única que se mueve en cada pantalla.</p></div>
+  </div>
+</section>
+
+<section class="banda" id="pantallas">
+  <h2>Pantalla por pantalla, con lo recomendado</h2>
+  <p class="lead">A la izquierda, la captura de hoy; a la derecha, la misma pantalla con las opciones recomendadas (1A, 2A, 3A, 4A, 5C, 6C, 7A). Los textos nuevos son sugerencias.</p>
+  {{PANTALLAS}}
+</section>
+
+<section class="banda" id="reglas">
+  <h2>Qué cambia en las reglas de la mascota</h2>
+  <ul class="lim">
+    <li><b>Lo que se sustituye:</b> «la mascota va dentro del (i) del título y en todos los (i) de la app» (14-dic). Los (i) vuelven a ser «?».</li>
+    <li><b>Lo que se queda:</b> la Gota se llama «Yala IA»; los interruptores de Ajustes; el tope de 64 pt en pantallas de uso (56 cabe); una sola Gota animada por pantalla; con texto de accesibilidad se esconde y el texto se queda con el sitio; con «Ocultar montos», ninguna cifra en lo que dice.</li>
+    <li><b>Lo que se suma:</b> una pieza «la Gota te dice» (Gota + globo) que reemplaza los iconos de consejo y las chispas de las salidas de IA. Para VoiceOver se lee «Yala IA: …» y la Gota es decoración.</li>
+    <li><b>Con la mascota apagada,</b> cada pieza vuelve a la tarjeta de hoy, sin Gota ni globo.</li>
+    <li><b>Fuera de esta propuesta:</b> widgets, Live Activities y la ficha de la App Store (eso último es de Lola).</li>
+  </ul>
+</section>
+<footer class="wrap">Revisión del 18-dic-2026 (card YAL-618). Fuente: <code>docs/propuestas/2026-12-18-revision-profunda-mascota-fable-mobbin/</code>. Referencias de Mobbin, enlazadas a su pantalla.</footer>
+</main>
+
+<div class="resp" role="region" aria-label="Tu respuesta"><div class="in">
+  <code id="respuesta">1A 2A 3A 4A 5C 6C 7A</code>
+  <button id="copiar">Copiar respuesta</button>
+  <button id="reco" class="sec">Volver a lo recomendado</button>
+</div></div>
+
+<script>
+{
+  const recomendadas = {};
+  document.querySelectorAll('.dec').forEach(d => {
+    const n = d.id.slice(1);
+    const rec = d.querySelector('.op.rec .letra');
+    recomendadas[n] = rec ? rec.textContent.slice(-1) : 'A';
+  });
+  let elegidas = {...recomendadas};
+  try { const g = JSON.parse(localStorage.getItem('gota-respuesta') || 'null'); if (g) elegidas = {...elegidas, ...g}; } catch (e) {}
+  const pintar = () => {
+    document.querySelectorAll('.dec').forEach(d => {
+      const n = d.id.slice(1);
+      d.querySelectorAll('.op').forEach(o => {
+        const l = o.querySelector('.letra').textContent.slice(-1);
+        o.classList.toggle('elegida', elegidas[n] === l);
+        o.setAttribute('aria-pressed', elegidas[n] === l ? 'true' : 'false');
+      });
+    });
+    document.getElementById('respuesta').textContent = Object.keys(elegidas).sort().map(n => n + elegidas[n]).join(' ');
+    try { localStorage.setItem('gota-respuesta', JSON.stringify(elegidas)); } catch (e) {}
+  };
+  document.querySelectorAll('.op').forEach(o => {
+    o.tabIndex = 0; o.setAttribute('role', 'button');
+    const elegir = () => { const d = o.closest('.dec'); elegidas[d.id.slice(1)] = o.querySelector('.letra').textContent.slice(-1); pintar(); };
+    o.addEventListener('click', e => { if (e.target.closest('a')) return; elegir(); });
+    o.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(); } });
+  });
+  document.getElementById('reco').addEventListener('click', () => { elegidas = {...recomendadas}; pintar(); });
+  document.getElementById('copiar').addEventListener('click', async ev => {
+    const b = ev.currentTarget;
+    try { await navigator.clipboard.writeText(document.getElementById('respuesta').textContent); b.textContent = 'Copiada'; }
+    catch (e) { b.textContent = 'Selecciona y copia'; }
+    setTimeout(() => { b.textContent = 'Copiar respuesta'; }, 1800);
+  });
+  const rm = document.getElementById('rm');
+  rm.addEventListener('click', () => {
+    const on = document.body.classList.toggle('rm');
+    rm.setAttribute('aria-pressed', on ? 'true' : 'false');
+    rm.textContent = on ? 'Quitar «Reducir movimiento»' : 'Probar con «Reducir movimiento»';
+  });
+  // Los teléfonos miden 402 pt como el iPhone 17 Pro; si no caben, se escalan enteros.
+  const ajustar = () => document.querySelectorAll('.tel').forEach(t => {
+    const p = t.parentElement, cs = getComputedStyle(p);
+    const ancho = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    t.style.zoom = ancho && ancho < 402 ? (ancho / 402).toFixed(3) : '';
+  });
+  const ro = new ResizeObserver(ajustar);
+  document.querySelectorAll('.tel').forEach(t => ro.observe(t.parentElement));
+  pintar();
+}
+</script>
+</body>
+</html>
