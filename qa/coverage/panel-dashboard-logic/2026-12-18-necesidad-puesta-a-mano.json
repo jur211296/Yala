@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "NECESIDAD-A-MANO-MANDA"
+  ],
+  "coverage": "unit:YalaTests/NecesidadManual/NecesidadManualTodasLasPantallasTests + vitest:webapp/test/lote-necesidad-manual — la necesidad puesta a mano en un registro manda sobre la de su subcategoría en la Distribución por necesidad (Panel y Estadísticas), en los filtros por necesidad (Panel, Estadísticas, Registros), en la búsqueda y en el punto de color de «Recientes»; sin ella, la de la subcategoría.",
+  "lastVerified": "2026-12-18",
+  "codeGlobs": [
+    "Yala/App/Logic/Helpers/NeedTrendHelper.swift",
+    "Yala/App/Logic/Calculators/InsightsCalculator.swift",
+    "Yala/App/ViewModels/PanelViewModel.swift",
+    "Yala/Services/FilterService.swift",
+    "Yala/App/Views/Search/GlobalSearchView.swift",
+    "Yala/App/Views/Panel/RecentRecordsWidget.swift"
+  ]
+}

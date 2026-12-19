@@ -75,9 +75,12 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
 const MAX_IDS = 400;
 
-/** La de su subcategoría, como la app en estas pantallas; sin categoría no hay necesidad. */
-function necesidadDe(cat: CategoryRow | null, sub: SubcategoryRow | null): string {
-  const n = cat ? sub?.nature_raw_value : null;
+/**
+ * La que se le puso a mano (`need_override`) y, si no, la de su subcategoría (YAL-567, `effectiveNeed`, como la
+ * Comparativa); sin ninguna de las dos ni categoría, no hay necesidad. Igual que `NeedTrendHelper` y `FilterService`.
+ */
+export function necesidadDe(cat: CategoryRow | null, sub: SubcategoryRow | null, aMano: string | null | undefined): string {
+  const n = aMano ?? (cat ? sub?.nature_raw_value : null);
   return n && NECESIDADES.includes(n) ? n : "sin_clasificacion";
 }
 
@@ -105,7 +108,7 @@ export function filtroDe(q: URLSearchParams, lookup: Lookup): (tx: TxRow) => boo
     cuenta([tx.account_ref]) &&
     categoria([tx.category_ref, tx.subcategory_ref]) &&
     etiqueta(tx.tag_refs ?? []) &&
-    necesidad([necesidadDe(categoryOf(lookup, tx), subDe(lookup, tx))]);
+    necesidad([necesidadDe(categoryOf(lookup, tx), subDe(lookup, tx), tx.need_override)]);
 }
 
 // ─── Lo que suma en un período ─────────────────────────────────────────────────────────────────────────────────
@@ -238,7 +241,7 @@ export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, 
       undefined,
       true,
     ),
-    necesidades: por((f) => [necesidadDe(f.cat, f.sub)], ({ id }) => ({ id, nombre: id, categoria: null, categoria_id: null, icono: null, color: null }), (f) => !f.ingreso).sort(
+    necesidades: por((f) => [necesidadDe(f.cat, f.sub, f.tx.need_override)], ({ id }) => ({ id, nombre: id, categoria: null, categoria_id: null, icono: null, color: null }), (f) => !f.ingreso).sort(
       (a, b) => NECESIDADES.indexOf(a.id!) - NECESIDADES.indexOf(b.id!),
     ),
   };

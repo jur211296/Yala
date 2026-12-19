@@ -72,6 +72,7 @@ enum MetasServicio {
         metas goals: [SavingsGoal],
         cuentas: [Account],
         transacciones: [TransactionItem],
+        patasDeOrigen: [TransactionItem] = [],
         hoy: Date = .now,
         calendar: Calendar = .current,
         converter: CurrencyConverting = CurrencyConverter.shared
@@ -86,9 +87,20 @@ enum MetasServicio {
         var porCuenta: [UUID: [TransactionItem]] = [:]
         var filas: [MetasEntradas.Fila] = []
         for tx in transacciones {
-            guard let id = tx.account?.shortcutID, cuentasPorID[id] != nil else { continue }
-            porCuenta[id, default: []].append(tx)
-            if cuentasDeMetas.contains(id) { filas.append(MetasEntradas.Fila(tx, converter: converter)) }
+            guard let id = tx.account?.shortcutID else { continue }
+            if cuentasDeMetas.contains(id) {
+                filas.append(MetasEntradas.Fila(tx, converter: converter))
+            } else if esPataDeTransferencia(tx) {
+                // La pata que SALE de una cuenta sin metas (YAL-557): `MetasEntradas` la necesita para saber de dónde
+                // viene la que entra. No es una entrada: solo dice el origen.
+                filas.append(MetasEntradas.Fila(tx, converter: converter))
+            }
+            if cuentasPorID[id] != nil { porCuenta[id, default: []].append(tx) }
+        }
+        // Las patas de origen que `leer` buscó aparte: solo dicen el origen, no tocan el saldo de su cuenta.
+        for tx in patasDeOrigen where esPataDeTransferencia(tx) {
+            guard let id = tx.account?.shortcutID, !cuentasDeMetas.contains(id) else { continue }
+            filas.append(MetasEntradas.Fila(tx, converter: converter))
         }
         var saldos: [UUID: Int64] = [:]
         for id in cuentasDeMetas.union(porCuenta.keys) {
@@ -137,7 +149,8 @@ enum MetasServicio {
     }
 
     /// Lo que leen las pantallas: las metas sin archivar, las cuentas sin archivar y la foto. Los registros salen de la
-    /// relación de cada cuenta de metas, no de la tabla entera: el chip no recorre el historial de las demás cuentas.
+    /// relación de cada cuenta de metas, no de la tabla entera: el chip no recorre el historial de las demás cuentas. De
+    /// ellas solo llega la pata que sale de cada transferencia hacia una cuenta de metas (`patasDeOrigen`).
     struct Lectura {
         let metas: [SavingsGoal]
         let cuentas: [Account]
@@ -187,8 +200,38 @@ enum MetasServicio {
         let usadas = Set(metas.flatMap(\.accountIDs))
         let transacciones = cuentas.filter { todasLasCuentas || usadas.contains($0.shortcutID) }
             .flatMap { $0.transactions ?? [] }
-        let foto = foto(metas: metas, cuentas: cuentas, transacciones: transacciones, hoy: hoy)
+        let origenes = patasDeOrigen(de: transacciones, context: context)
+        let foto = foto(metas: metas, cuentas: cuentas, transacciones: transacciones, patasDeOrigen: origenes, hoy: hoy)
         return Lectura(metas: metas, cuentas: cuentas, foto: foto)
+    }
+
+    private static func esPataDeTransferencia(_ tx: TransactionItem) -> Bool {
+        tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer && tx.transferPairID != nil
+    }
+
+    /// La otra pata de cada transferencia leída que no está ya entre `transacciones` (YAL-557). Pasar dinero de tu
+    /// cuenta de sueldo a la de ahorros guarda dos registros; sin la pata que sale, `MetasEntradas` no sabe de dónde
+    /// vino lo que entra y no lo reparte. Incluye las patas de cuentas archivadas. Si la lectura falla, se sigue sin
+    /// ellas: lo que entra por transferencia queda sin asignar, como antes.
+    static func patasDeOrigen(de transacciones: [TransactionItem], context: ModelContext) -> [TransactionItem] {
+        let pares = Set(transacciones.lazy.filter(esPataDeTransferencia).compactMap(\.transferPairID))
+        guard !pares.isEmpty else { return [] }
+        let leidas = Set(transacciones.map(\.persistentModelID))
+        let tipo = TransactionItem.adjustmentTypeTransfer
+        do {
+            let patas = try context.fetch(FetchDescriptor<TransactionItem>(
+                predicate: #Predicate { $0.transferPairID != nil && $0.balanceAdjustmentType == tipo }
+            ))
+            return patas.filter { tx in
+                guard let par = tx.transferPairID else { return false }
+                return pares.contains(par) && !leidas.contains(tx.persistentModelID)
+            }
+        } catch {
+            #if DEBUG
+            print("MetasServicio: Error: \(error)")
+            #endif
+            return []
+        }
     }
 
     /// Cuenta → divisa de la meta, con la tasa de hoy. Solo las cuentas en otra divisa.

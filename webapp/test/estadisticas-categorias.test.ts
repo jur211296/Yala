@@ -121,9 +121,10 @@ describe("devoluciones", () => {
 });
 
 describe("necesidad (`NeedTrendHelper`)", () => {
-  it("solo gastos, por la de su subcategoría; lo demás, sin clasificar", () => {
+  it("solo gastos, por la puesta a mano y, si no, la de su subcategoría; lo demás, sin clasificar", () => {
+    // El gasto en Gas (prioritaria) marcado a mano «opcional» cuenta como opcional (YAL-567, `effectiveNeed`).
     const txs = [food(-10, "Restaurants"), food(-30, "Mercado"), food(-5), tx(-5), tx(-50, { category_ref: "Transport", subcategory_ref: "Gas", need_override: "opcional" }), tx(999, { category_ref: "Work" })];
-    const esperado = [["esencial", 30], ["prioritaria", 50], ["opcional", 10], ["sin_clasificacion", 10]];
+    const esperado = [["esencial", 30], ["opcional", 60], ["sin_clasificacion", 10]];
     expect(reparto(txs).necesidades.map((x) => [x.id, x.importe])).toEqual(esperado);
     expect(reparto(txs, "ambos").necesidades.map((x) => [x.id, x.importe])).toEqual(esperado);
     expect(reparto(txs, "ingreso").necesidades).toEqual([]);

@@ -140,7 +140,8 @@ struct SearchContentView: View {
         case .account:
             return casa(transaction.account?.name)
         case .need:
-            return casa(transaction.subcategory?.need.displayName)
+            // La puesta a mano manda (YAL-567), como el punto de la fila de Registros.
+            return casa(transaction.subcategory == nil && transaction.needOverride == nil ? nil : transaction.effectiveNeed.displayName)
         case .tag:
             return tagNames(transaction).contains { $0.localizedStandardContains(text) }
         }

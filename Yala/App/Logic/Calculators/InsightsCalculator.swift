@@ -932,7 +932,8 @@ struct InsightsCalculator {
 
             let amount = txAmount(tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
 
-            let need = tx.category == nil ? nil : tx.subcategory?.need
+            // La puesta a mano manda (YAL-567, como la Comparativa); sin ella, la de la subcategoría.
+            let need: SubcategoryNeed? = tx.needOverride == nil && tx.category == nil ? nil : tx.effectiveNeed
             switch need {
             case .essential:
                 essential += amount

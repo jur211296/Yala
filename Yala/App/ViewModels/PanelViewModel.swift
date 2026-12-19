@@ -2028,7 +2028,8 @@ final class PanelViewModel {
             }
 
             // Need Filter (still applies to pie charts): incluidas y ocultas.
-            if !needFilter.matches(transaction.subcategory?.need ?? .unclassified) { return false }
+            // La necesidad puesta a mano manda (YAL-567): `effectiveNeed`, como la Comparativa y los presupuestos.
+            if !needFilter.matches(transaction.effectiveNeed) { return false }
 
             // Tag Filter — CSV-mirror SSOT (sobrevive CloudKit lazy hydration).
             if tagUUIDFilter.isActive {
@@ -2060,7 +2061,7 @@ final class PanelViewModel {
     private func buildNeedFilteredTransactions(from pieContextTransactions: [TransactionItem]) -> [TransactionItem] {
         let filter = needFilter
         guard filter.isActive else { return pieContextTransactions }
-        return pieContextTransactions.filter { filter.matches($0.subcategory?.need ?? .unclassified) }
+        return pieContextTransactions.filter { filter.matches($0.effectiveNeed) }
     }
 
     /// Pre-compute fully-filtered transactions (need + subcategory)

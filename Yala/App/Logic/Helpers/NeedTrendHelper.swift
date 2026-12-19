@@ -86,7 +86,8 @@ struct NeedTrendHelper {
                 // Accumulate signed amount (Expenses usually negative, Refunds positive)
                 let amount = doubleAmount
 
-                let need = tx.category == nil ? .unclassified : (tx.subcategory?.need ?? .unclassified)
+                // La puesta a mano manda (YAL-567, como la Comparativa); sin ella, la de la subcategoría.
+                let need: SubcategoryNeed = tx.needOverride == nil && tx.category == nil ? .unclassified : tx.effectiveNeed
 
                 switch need {
                 case .essential: essential += amount

@@ -164,9 +164,9 @@ struct RecentRecordsWidget: View {
                     forceFullPrecision: true
                 )
 
-                // Nature indicator (if available)
-                if let subcategory = record.subcategory {
-                    needIndicator(for: subcategory.need)
+                // La necesidad, con la puesta a mano por delante (YAL-567), como `RecordRowView`.
+                if record.subcategory != nil {
+                    needIndicator(for: record.effectiveNeed)
                 }
             }
         }

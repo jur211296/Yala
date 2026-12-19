@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "METAS-AHORRO-POR-TRANSFERENCIA"
+  ],
+  "coverage": "unit:YalaTests/Metas24/AhorroTransferencia/MetasAhorroTransferenciaTests + vitest:webapp/test/metas.test.ts («pasar dinero a la cuenta de ahorros llena la meta») — transferir 1,000 a la cuenta de ahorros desde una cuenta sin metas (también archivada) suma los 1,000 a la meta y no quedan sin asignar, en iPhone y web; entre dos cuentas de metas no se reparte; el reparto sigue topado por el aporte mensual.",
+  "lastVerified": "2026-12-18",
+  "codeGlobs": [
+    "Yala/App/Logic/Metas24/MetasServicio.swift",
+    "Yala/App/Logic/Metas24/MetasEntradas.swift"
+  ]
+}
