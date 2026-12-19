@@ -5,49 +5,52 @@ de versión de esta rama. Todo en solo lectura: esta sesión no desplegó nada.
 
 ## Veredicto
 
-**No se subió.** Falta un paso de Jürgen en la consola de CloudKit: desplegar el campo `CD_installmentPrepaidCount`
-(INT64, en `CD_TransactionItem`) a Production, en `iCloud.com.jurgenschmidt.yala` y en `iCloud.com.jurgenschmidt.yala.dev`.
-La build 6 lo escribe al adelantar cuotas (#1594) y Production no lo tiene. Con el campo ausente, iCloud rechaza el
-registro entero sin avisar: la compra adelantada deja de sincronizar en la cuenta de quien la usa. Por eso
-`scripts/asc-preflight.sh` frena la subida, y está bien que la frene.
+**Subida.** Yala 2.4 (6) está en TestFlight para «Test interno», con Sentry activo, el preflight en OK, la app y las
+cuatro extensiones firmadas en 2.4 (6) y las notas de «Qué probar» en es-MX. Estado en App Store Connect: ver
+«Subida, continuación del 18-dic».
 
-Todo lo demás está listo:
+Lo que frenaba la primera sesión era el campo `CD_installmentPrepaidCount` (INT64, en `CD_TransactionItem`), que la build
+escribe al adelantar cuotas (#1594) y Production no tenía. Dan lo desplegó a Production en los dos contenedores
+(`iCloud.com.jurgenschmidt.yala` y `.yala.dev`) y Jürgen dio el GO a las 22:46.
 
-- **Número:** `asc builds next-build-number` → 6. `CURRENT_PROJECT_VERSION` 6 y `MARKETING_VERSION` 2.4 en los 28 bloques.
-- **Compilación Release** (scheme Yala, `generic/platform=iOS`, sin firma) desde la base: ver «Compilación y preflight».
-- **Sentry:** `SENTRY_DSN` de la Mini con valor válido (distinto de la plantilla, con `@`); el preflight lo da por bueno en el
-  binario compilado.
-- **Notas** en `notas-que-probar.txt`, listas para pegar en «Qué probar» (es-MX).
+## Subida, continuación del 18-dic (22:49 Lima, Mini)
 
-## Lo que falta para subir, en orden
+- **iCloud Production, medido** (`xcrun cktool export-schema --environment production`, 22:53): el campo está en los
+  dos contenedores, en `CD_TransactionItem`, y es la única diferencia con los `.ckdb` de Production del repo. Development
+  coincide con Production y con el repo. Los dos `.ckdb` de Production se re-exportaron y `pendingProductionDeploy` quedó
+  vacío; `PersonalCloudKitSchemaParityTests` en verde (7 casos, `test-without-building`).
+- **Base archivada:** `origin/2.4` = `7315606bb` (merge de #1595, «Seleccionar todo» de la Bandeja) más los tres commits
+  de esta rama (versión, checkpoint y esquemas). Un solo rebase, a las 22:55; 2.4 no se movió hasta el archivado.
+- **Fuera de la base:** #1601 (lote nocturno: pruebas rápidas, cuarentena y una prueba de interfaz estable), abierto con
+  auto-merge. No toca la app (solo `YalaTests/`, `YalaUITests/`, `qa/` y docs): nada cambia para quien prueba.
+- **Compilación:** `Yala` (Debug) y `Yala Dev` (compilación de pruebas) en verde. Sin pruebas de interfaz: ninguna clase
+  pasa por lo tocado.
+- **Archivado:** `asc xcode archive` (Release, `generic/platform=iOS`, `-allowProvisioningUpdates`), **ARCHIVE SUCCEEDED**.
+  `Yala.app` y `YalaNotificacionAprobar`, `YalaNotificacionSinDuplicar`, `YalaShare` y `YalaWidgetsExtension` en 2.4 (6)
+  (`plutil`), firmadas (`codesign --verify --strict`, la app con `--deep`).
+- **Preflight** (`bash scripts/asc-preflight.sh` sobre el `.xcarchive`), salida literal:
 
-1. **Jürgen, consola de CloudKit:** desplegar `CD_installmentPrepaidCount` a Production en los dos contenedores. **Ya está
-   en Development**: esta sesión importó a las 22:00 el `.ckdb` de desarrollo del repo, validado antes con
-   `cktool validate-schema` y medido después con `export-schema` (idéntico al del repo; la única diferencia con lo que
-   había era ese campo). En la consola queda solo «Deploy Schema Changes…» a Production en `iCloud.com.jurgenschmidt.yala`
-   y en `iCloud.com.jurgenschmidt.yala.dev`. Guía: `docs/despliegue-cloudkit-2-2.md`.
-2. **Sesión de continuación:** volver a exportar con `cktool` y comprobar el campo en Production; vaciar
-   `pendingProductionDeploy` en `YalaTests/CloudSync/PersonalCloudKitSchemaParityTests.swift`; re-exportar
-   `Cloudkit Schemas/yala-production.ckdb` y `yala_dev-production.ckdb`; correr las pruebas de paridad de esquema.
-3. **Archivar y subir** con la receta de la build 5: `asc xcode archive` con `-allowProvisioningUpdates`, preflight,
-   `asc xcode export --wait`, `plutil` y `codesign`, dSYM en Sentry (`com.jurgenschmidt.yala@2.4+6`), «Test interno».
+```
+✅ OPENAI_API_KEY ausente del binario.
+✅ EXCHANGE_RATE_API_KEY ausente del binario.
+✅ SENTRY_DSN presente en el binario.
+✅ Sin campos de iCloud pendientes de desplegar.
 
-## Base
+✅ Pre-flight OK — el build es seguro para subir.
+```
 
-- `origin/2.4` = `0414da9c6`, el merge de #1596. El barrido dice «La subida puede seguir: sí, después de un paso de Jürgen».
-  Ese paso es el de arriba y sigue sin hacerse.
-- **43 de los 44 PR con base 2.4 mergeados desde la build 5 están dentro de la base.** El que falta, #1595 («Seleccionar
-  todo» de la Bandeja), seguía con el CI en marcha y el auto-merge puesto a las 22:00 (tanda 2 de unitarias en curso, el
-  resto en verde). La continuación lo encuentra mergeado o lo mete antes de archivar; el barrido ya lo midió dentro.
-- El código de la app es el que midió el barrido (`cca1f8b52`, integración local con los seis PR que estaban abiertos).
+- **Sentry:** el post-action subió los 5 dSYM y asoció los commits a `com.jurgenschmidt.yala@2.4+6`.
+- **App Store Connect:** `asc xcode export --wait` → **EXPORT SUCCEEDED**. Aviso del exportado, no frena: el de siempre,
+  los símbolos de `Sentry.framework`. Ninguno nuevo.
+- **TestFlight:** build `82ad3996` procesada **VALID** a las 23:40 (subida 23:37), cifrado `exempt`, `IN_BETA_TESTING` para «Test interno» (ese grupo tiene acceso a todas las builds: no admite asignación a mano). «Qué probar» en es-MX pegado desde `notas-que-probar.txt`, sin cambios.
 
 ## Despliegues, medidos en solo lectura
 
 | Pieza | Cómo | Resultado |
 |---|---|---|
-| iCloud, Production y Development | `xcrun cktool export-schema`, contenedores `yala` y `yala.dev`, 21:56 | **Faltaba `CD_installmentPrepaidCount`** en los cuatro entornos. A las 22:00 se importó a Development (solo ese campo); Production sigue sin él. Production es igual a `Cloudkit Schemas/*-production.ckdb` |
+| iCloud, Production y Development | `xcrun cktool export-schema`, contenedores `yala` y `yala.dev`, 21:56 | **Faltaba `CD_installmentPrepaidCount`** en los cuatro entornos. A las 22:00 se importó a Development (solo ese campo). **Re-medido a las 22:53: ya está en Production de los dos**, desplegado por Dan. Production es igual a `Cloudkit Schemas/*-production.ckdb` |
 | `@Model` cambiados | `git diff c13627fa3 origin/2.4 -- Yala/Models` | Un campo guardado nuevo: `TransactionItem.installmentPrepaidCount` (#1594). `Subcategory.effectiveIconName` es calculado |
-| `pendingProductionDeploy` | `PersonalCloudKitSchemaParityTests` | Trae ese campo en `yala-production` y `yala_dev-production`: el preflight frena |
+| `pendingProductionDeploy` | `PersonalCloudKitSchemaParityTests` | Traía ese campo; en la continuación quedó vacío y el preflight pasa |
 | Supabase, lo que usa la app | `git diff c13627fa3 origin/2.4 -- '*.sql'` | `web8_02_cuotas_adelanto.sql` (columna `installment_prepaid_count`). La app solo la manda si el servidor anuncia el manifiesto 19, así que **no frena la app** |
 | Supabase, lo que usa la web | El mismo diff, en `webapp/supabase/` | Nuevos de Dan: `web6_01`, `web7_01` a `web7_05`, `web8_01`, `web8_02`; cambiado `web5_01`. No se midió si están aplicados: esta sesión no tiene acceso a la base |
 | Worker del gateway | `GET /config` de producción y staging, 22:05 | `manifestVersion` **18** y `groupsManifestVersion` 5 en los dos. El repo va en 19 (`capability_manifest.json`) y 5: falta desplegar el Worker v19 (orden de #1594: SQL primero, Worker después). De Dan |
@@ -58,7 +61,7 @@ Todo lo demás está listo:
 **Para Dan, no frena la app:** las migraciones de `webapp/supabase/` de la web, `web8_02_cuotas_adelanto.sql` seguido del
 Worker v19 (sin eso, una cuota adelantada no viaja en Modo Nube a la web ni a otros dispositivos), y las D1 0010 y 0011.
 
-## Compilación y preflight
+## Compilación y preflight (primera sesión, frenada por iCloud)
 
 - **Compilación:** `xcodebuild build -scheme Yala -configuration Release -destination 'generic/platform=iOS'
   CODE_SIGNING_ALLOWED=NO`, con DerivedData propio en disco local. **BUILD SUCCEEDED** en 12 min, sin errores. Sin firmar a
@@ -82,7 +85,7 @@ Worker v19 (sin eso, una cuota adelantada no viaja en Modo Nube a la web ni a ot
 
 ## Lo que no viene
 
-Nada queda fuera por decisión. #1595 entra si mergea antes del archivado (ver «Base»).
+Nada de la app queda fuera. #1595 entró antes del archivado; #1601 no toca la app.
 
 ## PR con base 2.4 desde la build 5
 
@@ -130,7 +133,8 @@ Los mergeados después de #1545 (`35a2d9e5d`, 17-dic 17:11 Lima) más los abiert
 | [#1592](https://github.com/jur211296/Yala/pull/1592) | Revisión con IA: REVIEW.md, 17 casos de evaluación y los dos hallazgos reales arreglados | mergeado | `7fe6ffc47` | sí |
 | [#1593](https://github.com/jur211296/Yala/pull/1593) | Revisión del paywall de Yala (iOS y web) y propuestas visuales | mergeado | `60b6fce52` | sí |
 | [#1594](https://github.com/jur211296/Yala/pull/1594) | Cuotas: adelantar cuotas de una compra en cuotas con tarjeta (iOS + sync v19 + SQL) | mergeado | `2a387a43d` | sí |
-| [#1595](https://github.com/jur211296/Yala/pull/1595) | Bandeja: «Seleccionar todo» mira los borradores visibles, no cuántos hay elegidos | abierto, auto-merge | — | no |
+| [#1595](https://github.com/jur211296/Yala/pull/1595) | Bandeja: «Seleccionar todo» mira los borradores visibles, no cuántos hay elegidos | mergeado (antes del archivado) | `7315606bb` | sí, en la base archivada |
+| [#1601](https://github.com/jur211296/Yala/pull/1601) | Lote nocturno 2.4: pruebas rápidas, cuarentena vencida y saldo inicial en cuotas (no toca la app) | abierto, auto-merge, al archivar | — | no |
 | [#1596](https://github.com/jur211296/Yala/pull/1596) | Cuotas web: adelantar cuotas de una compra con tarjeta, al céntimo con el iPhone (YAL-606) | mergeado | `0414da9c6` | sí |
 | [#1597](https://github.com/jur211296/Yala/pull/1597) | Destrabe de los PR abiertos de 2.4 antes de la build 6 (nota de cierre) | mergeado | `8cb7adad2` | sí |
 | [#1598](https://github.com/jur211296/Yala/pull/1598) | docs(marketing): semana 10 de redes y decisiones de comunicación simple | mergeado | `d57f30c9d` | sí |
