@@ -8,3 +8,15 @@
 
 /* Lo que lee VoiceOver en la Gota que habla: quién habla (siempre «Yala IA») y lo que dice. %1$@ = «Yala IA», %2$@ = el texto. */
 "mascota.dice" = "%1$@：%2$@";
+
+/* Ayuda con la Gota (pieza 2 de la revisión profunda, card YAL-621): lo que dice la Gota al abrir la ayuda de «Tu saldo hoy». %1$@ y %2$@ van en negrita: «tu saldo» y «tu dinero» (las dos claves de abajo). */
+"mascota.ayuda.saldo" = "%1$@と%2$@の違いを、例を使って説明します。";
+
+/* Lo que va en negrita en %1$@ de «mascota.ayuda.saldo»: el saldo, en minúscula y dentro de la frase. */
+"mascota.ayuda.saldo.tuSaldo" = "残高";
+
+/* Lo que va en negrita en %2$@ de «mascota.ayuda.saldo»: el dinero para usar (sin tarjetas), en minúscula y dentro de la frase. */
+"mascota.ayuda.saldo.tuDinero" = "使えるお金";
+
+/* Lo que dice la Gota al abrir la ayuda de un widget. %@ = el nombre del widget, en negrita (p. ej. «Tendencias»). */
+"mascota.ayuda.widget" = "%@が何を示しているか、どう読むかを説明します。";

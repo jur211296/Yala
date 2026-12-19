@@ -36,3 +36,16 @@ enum MascotaText {
         String(format: string("dice"), quien, texto)
     }
 }
+
+/// Lo que dice la Gota dentro de las ayudas (pieza 2 de la revisión profunda, card YAL-621: vuelven los «?» y la Gota
+/// explica dentro de la hoja).
+enum MascotaAyudaText {
+    /// «Te explico la diferencia entre %1$@ y %2$@ con un ejemplo.», la hoja de «Tu saldo hoy».
+    static var saldo: String { MascotaText.string("ayuda.saldo") }
+    /// «tu saldo», en negrita dentro de `saldo`.
+    static var saldoTuSaldo: String { MascotaText.string("ayuda.saldo.tuSaldo") }
+    /// «tu dinero», en negrita dentro de `saldo`.
+    static var saldoTuDinero: String { MascotaText.string("ayuda.saldo.tuDinero") }
+    /// «Te explico qué te muestra %@ y cómo leerlo.», la hoja de ayuda de un widget.
+    static var widget: String { MascotaText.string("ayuda.widget") }
+}

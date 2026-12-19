@@ -9,8 +9,11 @@ import SwiftUI
 
 /// Reusable popover content with icon + title + message.
 ///
-/// `conMascota`: el icono es la Gota de «Yala IA» en reposo en lugar del símbolo (lo pide `InfoHintButton` con la
-/// mascota encendida). Es decoración: VoiceOver lee el título y el mensaje igual que con el símbolo.
+/// `conMascota` (opción 3A de la revisión profunda de la mascota, card YAL-621): el título queda arriba sin icono y
+/// debajo la Gota que habla dice el mensaje (`GotaQueHabla`, 56 pt con su globo). El globo conserva sus 280 pt de ancho:
+/// solo baja el margen interior para que el texto tenga sitio junto a la Gota. La Gota va quieta: en la pantalla de
+/// detrás ya se mueve la del «+». VoiceOver lee el título y «Yala IA: <mensaje>». Lo pide quien abre el globo con la
+/// mascota encendida (`AyudaConGota.ayudaLlevaGota`); sin ella, el icono, el título y el mensaje de siempre.
 struct HintPopoverContent: View {
     let iconName: String
     let iconColor: Color
@@ -18,31 +21,34 @@ struct HintPopoverContent: View {
     let message: String
     var conMascota: Bool = false
 
-    @Environment(\.yalaTheme) private var theme
-
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            Label {
+            if conMascota {
                 Text(title)
                     .font(DS.Typography.labelSmall)
                     .foregroundStyle(.primary)
-            } icon: {
-                if conMascota {
-                    MascotaGota(estado: .reposo, lado: 18, paleta: MascotaPaleta(tema: theme), sombra: false, encuadre: .cuerpo)
-                } else {
+                    .accessibilityAddTraits(.isHeader)
+                GotaQueHabla(sitio: .ayuda, dice: AyudaConGota.globo(message))
+                    .mascotaSinAnimar()
+            } else {
+                Label {
+                    Text(title)
+                        .font(DS.Typography.labelSmall)
+                        .foregroundStyle(.primary)
+                } icon: {
                     Image(systemName: iconName)
                         .font(DS.Typography.caption)
                         .foregroundStyle(iconColor)
                 }
-            }
 
-            Text(message)
-                .font(DS.Typography.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .lineSpacing(DS.Spacing.xxs)
+                Text(message)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .lineSpacing(DS.Spacing.xxs)
+            }
         }
-        .padding(DS.Spacing.lg)
+        .padding(conMascota ? DS.Spacing.md : DS.Spacing.lg)
         .frame(width: 280, alignment: .leading)
     }
 }

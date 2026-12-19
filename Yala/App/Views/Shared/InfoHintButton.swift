@@ -14,9 +14,10 @@ import SwiftUI
 /// (`Environment(\.isWidgetPreviewMode) == true`), el botón se oculta para
 /// evitar recursión visual de info-circles anidados.
 ///
-/// Con la mascota «Yala IA» encendida (`muestraMascota(en: .ayuda)`), el círculo y el icono del globo llevan la Gota en
-/// reposo (pieza 1 de la mascota, `DesignSystem/Mascota/`); apagada, el «?» de siempre. La etiqueta de accesibilidad y
-/// el área táctil no cambian.
+/// El botón es siempre el «?» (opción 3A de la revisión profunda de la mascota, card YAL-621). Con la mascota «Yala IA»
+/// encendida (`muestraMascota(en: .ayuda)`), el globo que abre empieza con la Gota que habla diciendo el mensaje
+/// (`HintPopoverContent(conMascota:)`); apagada, el globo de siempre. La etiqueta de accesibilidad y el área táctil no
+/// cambian.
 struct InfoHintButton: View {
     let title: String
     let message: String
