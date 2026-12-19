@@ -1468,6 +1468,22 @@ export function quitarCuotas(id: string): Promise<{ id: string; quitada: true }>
   return postJson("/api/cuotas/cerrar", { id });
 }
 
+/** Lo que contesta «Adelantar cuotas»: cuántas van adelantadas en total, lo que se pagó y las que quedan en su mes. */
+export interface CuotasAdelantadas {
+  id: string;
+  adelantadas: number;
+  pagas_ahora: number;
+  quedan: number;
+}
+
+/**
+ * «Adelantar cuotas» (YAL-606): paga ya las últimas `cuotas` de las que faltan. El servidor vuelve a contar las que se
+ * pueden adelantar; fuera de 1…pendientes contesta 400 `cuotas`.
+ */
+export function adelantarCuotas(id: string, cuotas: number): Promise<CuotasAdelantadas> {
+  return postJson("/api/cuotas/adelantar", { id, cuotas });
+}
+
 /** La TEA escrita en % («45,5») a fracción (0,455). `null` si no es un número entre 0 y 1000. */
 export function teaDeTexto(texto: string): number | null {
   const limpio = texto.trim().replace(/\s|%/g, "").replace(",", ".");

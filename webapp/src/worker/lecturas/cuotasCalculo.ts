@@ -6,6 +6,11 @@
  * (`Yala/App/Logic/Cuotas24` y `Yala/App/Logic`), con los casos de sus tests en `test/cuotas.test.ts`. Falta a propósito lo
  * que solo hace falta para crear o editar: la primera cuota según el corte, la gracia y lo que se guarda.
  *
+ * Adelantar cuotas (YAL-598 en el iPhone, YAL-606 aquí): adelantar N cuotas paga las ÚLTIMAS N que faltan, como un
+ * prepago con reducción del plazo. Las que quedan conservan su fecha y su monto y el plan termina N meses antes; lo
+ * adelantado se paga en capital (su interés se ahorra) y la tarjeta lo cuenta como facturado desde que se adelanta.
+ * `installment_prepaid_count` guarda cuántas van adelantadas, acumulado.
+ *
  * Todo se suma en céntimos enteros: el interés de cada mes se redondea y la última cuota absorbe lo que sobra. Las fechas
  * son días (`YYYY-MM-DD`) en la zona de la persona, así que una cuota del día 1 es de ese mes y de ningún otro.
  */
@@ -107,13 +112,30 @@ export interface Terminos {
   tea: number;
   /** El día de pago de la tarjeta en que se paga la primera. */
   primerPago: Day;
+  /**
+   * Cuántas de las ÚLTIMAS cuotas se adelantaron (0…cuotas). Sin dar, ninguna. Editar el plazo puede dejar guardado un
+   * número mayor que las cuotas: `terminos` lo acota.
+   */
+  adelantadas?: number;
 }
 
 /** Las condiciones guardadas en un gasto, o `null` si no es una compra en cuotas válida. */
-export function terminos(importe: number | null, cuotas: number | null, tea: number | null, primerPago: Day | null): Terminos | null {
+export function terminos(importe: number | null, cuotas: number | null, tea: number | null, primerPago: Day | null, adelantadas?: number | null): Terminos | null {
   if (importe === null || importe >= 0 || cuotas === null || !cuotasValidas(cuotas) || !primerPago) return null;
-  return { monto: -importe, cuotas, tea: Math.max(0, tea ?? 0), primerPago };
+  const n = adelantadas !== null && adelantadas !== undefined && Number.isFinite(adelantadas) ? Math.trunc(adelantadas) : 0;
+  const acotadas = Math.min(Math.max(0, n), cuotas);
+  // Sin adelanto no se pone: las condiciones de siempre siguen siendo las mismas (el conciliador las compara enteras).
+  return { monto: -importe, cuotas, tea: Math.max(0, tea ?? 0), primerPago, ...(acotadas > 0 ? { adelantadas: acotadas } : {}) };
 }
+
+/** Cuántas van adelantadas, acotado a 0…cuotas. */
+export const adelantadasDe = (t: { cuotas: number; adelantadas?: number }): number => Math.min(Math.max(0, t.adelantadas ?? 0), t.cuotas);
+
+/** La última cuota que se paga en su mes: las adelantadas ya no caen en el suyo. */
+export const ultimaCuota = (t: { cuotas: number; adelantadas?: number }): number => t.cuotas - adelantadasDe(t);
+
+/** Si la cuota `numero` se adelantó. */
+export const esAdelantada = (t: { cuotas: number; adelantadas?: number }, numero: number): boolean => numero > ultimaCuota(t) && numero <= t.cuotas;
 
 export type EstadoCompra =
   | { tipo: "por_empezar"; fecha: Day }
@@ -121,19 +143,27 @@ export type EstadoCompra =
   | { tipo: "en_curso"; numero: number; fecha: Day; cuota: number; quedan: number }
   | { tipo: "terminada" };
 
-/** La cuota que entra en el pago de la tarjeta de ese mes, o `null`. */
-export function numeroDeCuota(t: { primerPago: Day; cuotas: number }, pago: Day): number | null {
+/** La cuota que entra en el pago de la tarjeta de ese mes, o `null`. Una cuota adelantada ya no cae en su mes. */
+export function numeroDeCuota(t: { primerPago: Day; cuotas: number; adelantadas?: number }, pago: Day): number | null {
   const k = meses(t.primerPago, pago) + 1;
-  return k >= 1 && k <= t.cuotas ? k : null;
+  return k >= 1 && k <= ultimaCuota(t) ? k : null;
 }
 
-/** Cuántas cuotas se facturan hasta el pago de ese mes, incluido. */
-export function cuotasFacturadas(t: Terminos, pago: Day): number {
-  return Math.min(Math.max(meses(t.primerPago, pago) + 1, 0), t.cuotas);
+/** Cuántas cuotas de las que se pagan en su mes se facturan hasta el pago de ese mes, incluido. */
+function normalesFacturadas(t: Terminos, pago: Day): number {
+  return Math.min(Math.max(meses(t.primerPago, pago) + 1, 0), ultimaCuota(t));
 }
+
+/** Cuántas cuotas se facturan hasta el pago de ese mes, incluido. Las adelantadas cuentan siempre. */
+export function cuotasFacturadas(t: Terminos, pago: Day): number {
+  return normalesFacturadas(t, pago) + adelantadasDe(t);
+}
+
+/** Las filas del plan que se pagan en su mes (sin las adelantadas). */
+const filasNormales = (t: Terminos) => (plan(t.monto, t.tea, t.cuotas)?.filas ?? []).slice(0, ultimaCuota(t));
 
 export function estadoDeCompra(t: Terminos, hoy: Day): EstadoCompra {
-  for (const fila of plan(t.monto, t.tea, t.cuotas)?.filas ?? []) {
+  for (const fila of filasNormales(t)) {
     const fecha = fechaDeCuota(fila.numero, t.primerPago);
     const esteMes = monthStart(fecha) === monthStart(hoy);
     if (fecha < hoy && !esteMes) continue;
@@ -149,10 +179,72 @@ export function cuotaEnPago(t: Terminos, pago: Day): number {
   return k === null ? 0 : (plan(t.monto, t.tea, t.cuotas)?.filas[k - 1]?.cuota ?? 0);
 }
 
-/** Lo que falta pagar sin contar la cuota de ese mes ni las anteriores. */
+/** Lo que falta pagar sin contar la cuota de ese mes ni las anteriores ni las adelantadas. */
 export function faltaDespues(t: Terminos, pago: Day): number {
-  const filas = plan(t.monto, t.tea, t.cuotas)?.filas ?? [];
-  return sumar(filas.slice(cuotasFacturadas(t, pago)).map((f) => f.cuota));
+  return sumar(filasNormales(t).slice(normalesFacturadas(t, pago)).map((f) => f.cuota));
+}
+
+/**
+ * El capital de las cuotas facturadas hasta ese pago: lo que la tarjeta ya cobra de esta compra. Lleva el de las
+ * adelantadas, que se facturan al adelantarlas (`CompraEnCuotasLogic.capitalFacturado`).
+ */
+export function capitalFacturado(t: Terminos, pago: Day): number {
+  const n = normalesFacturadas(t, pago);
+  const p = plan(t.monto, t.tea, t.cuotas);
+  if (!p || n + adelantadasDe(t) === 0) return 0;
+  if (n + adelantadasDe(t) === t.cuotas) return t.monto;
+  return (p.filas.slice(0, n).reduce((s, f) => s + centimos(f.capital), 0) + centimosAdelantados(t, p)) / 100;
+}
+
+// ─── Adelantar cuotas (`CompraEnCuotasLogic`, YAL-598) ─────────────────────────────────────────────────────────
+
+function centimosAdelantados(t: Terminos, p: Plan): number {
+  const n = adelantadasDe(t);
+  return n === 0 ? 0 : p.filas.slice(t.cuotas - n).reduce((s, f) => s + centimos(f.capital), 0);
+}
+
+/**
+ * Cuántas cuotas quedan por adelantar con `referencia` (el pago abierto de la tarjeta, o hoy): las que se pagan en su
+ * mes y vienen después de ese pago. La del pago abierto ya está facturada o por facturarse y no se adelanta.
+ */
+export function pendientes(t: Terminos, referencia: Day): number {
+  return Math.max(0, ultimaCuota(t) - normalesFacturadas(t, referencia));
+}
+
+/** El capital de las cuotas ya adelantadas: lo que se pagó por adelantado. */
+export function montoAdelantado(t: Terminos): number {
+  const p = plan(t.monto, t.tea, t.cuotas);
+  if (!p || adelantadasDe(t) === 0) return 0;
+  if (adelantadasDe(t) === t.cuotas) return t.monto;
+  return centimosAdelantados(t, p) / 100;
+}
+
+/** Lo que pasaría al adelantar `cuotas` más. */
+export interface Adelanto {
+  cuotas: number;
+  /** El capital de esas cuotas: lo que se paga ahora. */
+  pagas_ahora: number;
+  interes_ahorrado: number;
+  /** Las que quedarían por pagar en su mes después de la referencia. */
+  quedan: number;
+  /** El día de la nueva última cuota; `null` si no quedaría ninguna por pagar. */
+  nueva_ultima: Day | null;
+}
+
+/** La simulación de adelantar `n` cuotas con `referencia`, o `null` si `n` no está en `1…pendientes`. */
+export function adelanto(t: Terminos, n: number, referencia: Day): Adelanto | null {
+  const quedanAntes = pendientes(t, referencia);
+  const p = plan(t.monto, t.tea, t.cuotas);
+  if (!Number.isInteger(n) || n < 1 || n > quedanAntes || !p) return null;
+  const filas = p.filas.slice(ultimaCuota(t) - n, ultimaCuota(t));
+  const ultima = ultimaCuota(t) - n;
+  return {
+    cuotas: n,
+    pagas_ahora: filas.reduce((s, f) => s + centimos(f.capital), 0) / 100,
+    interes_ahorrado: filas.reduce((s, f) => s + centimos(f.interes), 0) / 100,
+    quedan: quedanAntes - n,
+    nueva_ultima: ultima > 0 ? fechaDeCuota(ultima, t.primerPago) : null,
+  };
 }
 
 // ─── Las compras por tarjeta (`CuotasTarjetaLogic`) ────────────────────────────────────────────────────────────
@@ -199,9 +291,17 @@ export interface Compra {
   cuota: number;
   interes: number;
   total: number;
-  /** El día de la última cuota. */
+  /** El día de la última cuota que se paga en su mes (con cuotas adelantadas, el plan termina antes). */
   termina: Day;
-  calendario: { numero: number; fecha: Day; cuota: number; estado: "pagada" | "este_mes" | "por_venir" }[];
+  calendario: { numero: number; fecha: Day; cuota: number; estado: "pagada" | "este_mes" | "por_venir" | "adelantada" }[];
+  /** Cuántas de las últimas se adelantaron y su capital. */
+  adelantadas: number;
+  monto_adelantado: number;
+  /**
+   * Lo que se puede adelantar hoy, una opción por número de cuotas (1…pendientes), con lo que costaría. Vacío si no
+   * queda ninguna o si la compra no se cambia desde aquí (una parte del saldo inicial).
+   */
+  adelanto: Adelanto[];
   /** Para editarla desde la web: su tarjeta, el pago de la primera cuota y si se puede (una parte del saldo inicial, no). */
   tarjeta_id: string;
   primer_pago: Day;
@@ -234,11 +334,23 @@ function compra(c: CompraLeida, hoy: Day): Compra {
     cuota: p.cuota,
     interes: p.interes,
     total: p.total,
-    termina: fechaDeCuota(t.cuotas, t.primerPago),
+    // Con cuotas adelantadas el plan termina en la última que se paga en su mes (`CuotasTarjetaLogic`).
+    termina: fechaDeCuota(Math.max(1, ultimaCuota(t)), t.primerPago),
     calendario: p.filas.map((f) => {
       const fecha = fechaDeCuota(f.numero, t.primerPago);
-      return { numero: f.numero, fecha, cuota: f.cuota, estado: f.numero === deEsteMes ? "este_mes" : fecha < hoy ? "pagada" : "por_venir" };
+      return {
+        numero: f.numero,
+        fecha,
+        cuota: f.cuota,
+        estado: esAdelantada(t, f.numero) ? "adelantada" : f.numero === deEsteMes ? "este_mes" : fecha < hoy ? "pagada" : "por_venir",
+      };
     }),
+    adelantadas: adelantadasDe(t),
+    monto_adelantado: montoAdelantado(t),
+    // Se cuenta desde el pago abierto de la tarjeta, como el iPhone (`CompraEnCuotasService.referenciaDeAdelanto`).
+    adelanto: c.parte
+      ? []
+      : Array.from({ length: pendientes(t, c.pagoAbierto ?? hoy) }, (_, i) => adelanto(t, i + 1, c.pagoAbierto ?? hoy)).filter((a) => a !== null),
     tarjeta_id: c.tarjetaId,
     primer_pago: t.primerPago,
     editable: !c.parte,

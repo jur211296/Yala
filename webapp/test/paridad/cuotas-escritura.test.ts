@@ -7,10 +7,16 @@
  *   que se manda a `web_upsert_tx_item` es UN gasto de la tarjeta con sus tres columnas de cuotas, como la app.
  * - La lectura: cada compra dice su tarjeta, su primera cuota y si se puede editar; y llegan las tarjetas.
  * - La lógica de la hoja (`datosDeCuotas`, `teaDeTexto`) y los textos en los 16 idiomas.
+ * - Adelantar cuotas (YAL-606): la ruta `/api/cuotas/adelantar` llama a `web_adelantar_cuotas` (web8_02) con el TOTAL
+ *   adelantado, valida 1…pendientes contra el pago abierto de la tarjeta y traduce los errores de la base; la lectura
+ *   trae las cuotas adelantadas y las opciones de adelanto; el detalle y la hoja se pintan; los textos, en los 16 idiomas.
  */
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { datosDeCuotas, teaDeTexto, type BorradorCuotas } from "../../src/client/app/api";
-import { TEXTOS_EDICION } from "../../src/client/i18n/areas/cuotas";
+import { TEXTOS_ADELANTO, TEXTOS_EDICION } from "../../src/client/i18n/areas/cuotas";
+import { WEB_RPCS_CUOTAS, WEB_RPCS_TODAS } from "../../src/worker/escrituraPersonal";
 import { createApp } from "../../src/worker/app";
 import { makeAppVerifier } from "../../src/worker/device";
 import { RUTAS_DE_ESCRITURA } from "../../src/worker/rutasEscritura";
@@ -83,12 +89,17 @@ const LAPTOP = "dddddddd-0000-4000-8000-000000000001";
 const PARTE = "dddddddd-0000-4000-8000-000000000002";
 const NORMAL = "dddddddd-0000-4000-8000-000000000003";
 const DE_GRUPO = "dddddddd-0000-4000-8000-000000000004";
+const CON_ADELANTO = "dddddddd-0000-4000-8000-000000000005";
 const TARJETA = "Tarjeta de crédito";
 
 /** 15-ene-2027 a las 08:00 UTC: en Lima, las 03:00 del 15. */
 const AHORA_MS = 1_800_000_000_000;
 
-async function montar() {
+/** Lo que contesta la base a una función; sin dar, un `upsert` que salió bien. */
+type Rpc = (fn: string, args: Record<string, unknown>) => Response | null;
+
+/** `sinColumna`: la nube aún no tiene `installment_prepaid_count` (web8_02 sin aplicar) y contesta 42703 si se pide. */
+async function montar(rpc: Rpc = () => null, { sinColumna = false } = {}) {
   const supabase = await FakeSupabase.create();
   const env = makeEnv();
   supabase.now = () => AHORA_MS / 1000;
@@ -99,7 +110,12 @@ async function montar() {
     if (fn && (init?.method ?? "GET").toUpperCase() === "POST") {
       const l = { fn, args: JSON.parse(String(init?.body)) as Record<string, unknown> };
       llamadas.push(l);
+      const propia = rpc(fn, l.args);
+      if (propia) return propia;
       return Response.json({ op: "upsert", sync_id: l.args.p_sync_id, hlc: l.args.p_row_hlc, noop: false, created: true });
+    }
+    if (sinColumna && /installment_prepaid_count/.test(url.searchParams.get("select") ?? "")) {
+      return Response.json({ code: "42703", message: 'column tx_items.installment_prepaid_count does not exist' }, { status: 400 });
     }
     return supabase.fetcher(input, init);
   };
@@ -144,6 +160,7 @@ async function montar() {
     cuotas({ sync_id: PARTE, note: "Saldo inicial", balance_adjustment_type: "initial" }),
     cuotas({ sync_id: NORMAL, installment_count: null, installment_first_due_date: null }),
     cuotas({ sync_id: DE_GRUPO, split_expense_id: "g1" }),
+    cuotas({ sync_id: CON_ADELANTO, note: "Televisor", installment_prepaid_count: 3 }),
   ]);
   const start = await browser.request("/auth/start", { form: { provider: "apple", "cf-turnstile-response": TURNSTILE_OK } });
   const to = new URL(start.headers.get("Location") ?? "");
@@ -325,3 +342,191 @@ describe("la hoja de una compra en cuotas", () => {
     expect(TEXTOS_EDICION.en.quitar).toBe("Remove installments");
   });
 });
+
+// ─── Adelantar cuotas (YAL-606) ─────────────────────────────────────────────────────────────────────────────────
+
+describe("adelantar cuotas", () => {
+  // Hoy es 15-ene-2027 y la Visa corta el 20 y paga el 5: el pago abierto es el del 5-ene, el de la cuota 3. La laptop
+  // (12 de 300 desde el 5-nov) puede adelantar de la 4 a la 12: nueve.
+
+  it("la ruta está registrada y la función está en la lista cerrada de salida", () => {
+    expect(RUTAS_DE_ESCRITURA.has("/api/cuotas/adelantar")).toBe(true);
+    expect([...WEB_RPCS_CUOTAS]).toEqual(["web_adelantar_cuotas"]);
+    expect(WEB_RPCS_TODAS).toContain("web_adelantar_cuotas");
+  });
+
+  it("adelantar 2 manda el TOTAL adelantado a `web_adelantar_cuotas`, con su reloj", async () => {
+    const { browser, llamadas } = await montar();
+    const res = await post(browser, "/api/cuotas/adelantar", { id: LAPTOP, cuotas: 2 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ id: LAPTOP, adelantadas: 2, pagas_ahora: 600, quedan: 7 });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0]!.fn).toBe("web_adelantar_cuotas");
+    expect(llamadas[0]!.args).toMatchObject({ p_sync_id: LAPTOP, p_prepaid_count: 2 });
+    expect(typeof llamadas[0]!.args.p_row_hlc).toBe("string");
+  });
+
+  it("se acumula sobre lo ya adelantado; adelantar todas las que faltan se puede", async () => {
+    const { browser, llamadas } = await montar();
+    // El televisor ya tiene 3 adelantadas (10 a 12): le quedan de la 4 a la 9, seis.
+    expect((await post(browser, "/api/cuotas/adelantar", { id: CON_ADELANTO, cuotas: 1 })).status).toBe(200);
+    expect(llamadas[0]!.args.p_prepaid_count).toBe(4);
+    const todas = await post(browser, "/api/cuotas/adelantar", { id: CON_ADELANTO, cuotas: 6 });
+    expect(await todas.json()).toMatchObject({ adelantadas: 9, pagas_ahora: 1800, quedan: 0 });
+  });
+
+  it("rechaza lo que la app no deja: 0, más de las pendientes, decimales, texto o sin id", async () => {
+    const { browser, llamadas } = await montar();
+    const casos: [Record<string, unknown>, string][] = [
+      [{ id: LAPTOP, cuotas: 0 }, "cuotas"],
+      [{ id: LAPTOP, cuotas: 10 }, "cuotas"],
+      [{ id: CON_ADELANTO, cuotas: 7 }, "cuotas"],
+      [{ id: LAPTOP, cuotas: 1.5 }, "cuotas"],
+      [{ id: LAPTOP, cuotas: "2" }, "cuotas"],
+      [{ cuotas: 2 }, "id"],
+    ];
+    for (const [cuerpo, campo] of casos) {
+      const res = await post(browser, "/api/cuotas/adelantar", cuerpo);
+      expect(res.status, JSON.stringify(cuerpo)).toBe(400);
+      expect(((await res.json()) as { campo: string }).campo).toBe(campo);
+    }
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("una parte del saldo inicial, un gasto sin cuotas o uno de grupo no se adelantan; uno que no existe, 404", async () => {
+    const { browser, llamadas } = await montar();
+    for (const id of [PARTE, NORMAL, DE_GRUPO]) expect((await post(browser, "/api/cuotas/adelantar", { id, cuotas: 1 })).status, id).toBe(403);
+    expect((await post(browser, "/api/cuotas/adelantar", { id: "eeeeeeee-0000-4000-8000-000000000009", cuotas: 1 })).status).toBe(404);
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("los errores de la base: rango (400), otro cambio a la vez (409) y web8_02 sin aplicar (409 escritura_apagada)", async () => {
+    const error = (status: number, cuerpo: object) => () => Response.json(cuerpo, { status });
+    const casos: [Rpc, number, string | null][] = [
+      [error(400, { code: "P0001", message: "yala_bad_request" }), 400, null],
+      [error(400, { code: "P0001", message: "yala_conflict" }), 409, null],
+      [error(404, { code: "PGRST202", message: "Could not find the function" }), 409, "escritura_apagada"],
+    ];
+    for (const [rpc, status, codigo] of casos) {
+      const { browser } = await montar(rpc);
+      const res = await post(browser, "/api/cuotas/adelantar", { id: LAPTOP, cuotas: 1 });
+      expect(res.status).toBe(status);
+      if (codigo) expect(((await res.json()) as { error: string }).error).toBe(codigo);
+    }
+  });
+
+  it("quitar las cuotas de una con adelanto también lo borra; sin adelanto, la escritura es la de siempre", async () => {
+    const { browser, llamadas } = await montar();
+    expect((await post(browser, "/api/cuotas/cerrar", { id: CON_ADELANTO })).status).toBe(200);
+    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ installment_count: null, installment_annual_rate: null, installment_first_due_date: null, installment_prepaid_count: null });
+    await post(browser, "/api/cuotas/cerrar", { id: LAPTOP });
+    expect(plano(llamadas[1]!.args.p_fields)).toEqual({ installment_count: null, installment_annual_rate: null, installment_first_due_date: null });
+  });
+
+  it("la lectura: las adelantadas se marcan, el plan termina antes y cada opción trae lo que costaría", async () => {
+    const { browser } = await montar();
+    const r = (await (await browser.request("/api/cuotas")).json()) as Cuotas;
+    const todas = [...(r.compras?.grupos.flatMap((g) => g.compras) ?? []), ...(r.compras?.terminadas ?? [])];
+    const tv = todas.find((c) => c.id === CON_ADELANTO)!;
+    expect(tv).toMatchObject({ adelantadas: 3, monto_adelantado: 900, termina: "2027-07-05" });
+    expect(tv.calendario.map((f) => f.estado)).toEqual(["pagada", "pagada", "este_mes", ...Array(6).fill("por_venir"), "adelantada", "adelantada", "adelantada"]);
+    expect(tv.estado).toMatchObject({ tipo: "en_curso", numero: 3, quedan: 1800 });
+    expect(tv.adelanto).toHaveLength(6);
+    expect(tv.adelanto[0]).toEqual({ cuotas: 1, pagas_ahora: 300, interes_ahorrado: 0, quedan: 5, nueva_ultima: "2027-06-05" });
+    expect(tv.adelanto[5]).toMatchObject({ cuotas: 6, pagas_ahora: 1800, quedan: 0, nueva_ultima: "2027-01-05" });
+    const laptop = todas.find((c) => c.id === LAPTOP)!;
+    expect(laptop).toMatchObject({ adelantadas: 0, monto_adelantado: 0, termina: "2027-10-05" });
+    expect(laptop.adelanto).toHaveLength(9);
+    // Una parte del saldo inicial no se adelanta desde aquí, como en el iPhone.
+    expect(todas.find((c) => c.id === PARTE)!.adelanto).toEqual([]);
+    // Lo que suma la Visa: el televisor ya no cuenta las adelantadas en lo que viene.
+    // La laptop, la parte del saldo inicial y la de grupo faltan 9 de 300 cada una; el televisor, 6.
+    const visa = r.compras!.grupos.find((g) => g.id.toLowerCase() === VISA)!;
+    expect(visa.por_venir).toBe(3 * 2700 + 1800);
+  });
+
+  it("sin la columna en la nube (web8_02 sin aplicar), la lectura sale igual que antes, sin adelanto", async () => {
+    const { browser, llamadas } = await montar(undefined, { sinColumna: true });
+    const r = await browser.request("/api/cuotas");
+    expect(r.status).toBe(200);
+    // Sin la relectura, la parte de las compras llegaría en `null`. (La nube falsa no recorta columnas: la fila del
+    // televisor trae su número igual; aquí solo cuenta que la lectura no se cae.)
+    const { compras } = (await r.json()) as Cuotas;
+    expect(compras).not.toBeNull();
+    expect(compras!.grupos.flatMap((g) => g.compras).find((c) => c.id === LAPTOP)).toMatchObject({ adelantadas: 0, termina: "2027-10-05" });
+    // Editar y quitar siguen como antes.
+    expect((await post(browser, "/api/cuotas/guardar", { id: LAPTOP, cuotas: 18, tea: 0, gracia: 0 })).status).toBe(200);
+    expect((await post(browser, "/api/cuotas/cerrar", { id: LAPTOP })).status).toBe(200);
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_upsert_tx_item", "web_upsert_tx_item"]);
+  });
+});
+
+describe("el detalle y la hoja de adelantar", () => {
+  const pintar = async () => {
+    (globalThis as { React?: unknown }).React = await import("react");
+    const url = new URL("../../src/client/app/Cuotas.tsx", import.meta.url).href;
+    return (await import(/* @vite-ignore */ url)) as {
+      DetalleCompra: (p: Record<string, unknown>) => ReactNode;
+      HojaAdelantar: (p: Record<string, unknown>) => ReactNode;
+    };
+  };
+  const compra = async () => {
+    const { browser } = await montar();
+    const r = (await (await browser.request("/api/cuotas")).json()) as Cuotas;
+    return r.compras!.grupos.flatMap((g) => g.compras);
+  };
+  const acciones = { editar: () => undefined, quitar: () => undefined, adelantar: () => undefined };
+
+  it("el detalle ofrece «Adelantar cuotas», dice lo ya adelantado y marca las adelantadas", async () => {
+    const { DetalleCompra } = await pintar();
+    const tv = (await compra()).find((c) => c.id === CON_ADELANTO)!;
+    const html = renderToStaticMarkup(createElement(DetalleCompra, { c: tv, acciones }));
+    expect(html).toContain(TEXTOS_ADELANTO.es.boton);
+    expect(html).toContain(TEXTOS_ADELANTO.es.yaAdelantaste);
+    expect(html.match(/class="cuo-adelantada"/g)).toHaveLength(3);
+    // Sin cuotas por adelantar, no hay botón.
+    const html2 = renderToStaticMarkup(createElement(DetalleCompra, { c: { ...tv, adelanto: [] }, acciones }));
+    expect(html2).not.toContain(TEXTOS_ADELANTO.es.boton);
+  });
+
+  it("la hoja empieza en 1: lo que pagas ahora, las que quedan, la nueva última y la confirmación", async () => {
+    const { HojaAdelantar } = await pintar();
+    const tv = (await compra()).find((c) => c.id === CON_ADELANTO)!;
+    // La hoja mira quién la abrió (`document.activeElement`): sin navegador, nadie.
+    const g = globalThis as { document?: unknown; HTMLElement?: unknown };
+    g.document = { activeElement: null };
+    g.HTMLElement = class {};
+    let html: string;
+    try {
+      html = renderToStaticMarkup(createElement(HojaAdelantar, { c: tv, onCerrar: () => undefined, onAdelantada: () => undefined }));
+    } finally {
+      delete g.document;
+      delete g.HTMLElement;
+    }
+    for (const k of ["intro", "cuantas", "pagasAhora", "quedan", "nuevaUltima", "facturado", "confirmar"] as const) expect(html, k).toContain(TEXTOS_ADELANTO.es[k]);
+    expect(html).toContain(TEXTOS_ADELANTO.es.maximo(6));
+    // Sin intereses no hay interés que ahorrar.
+    expect(html).not.toContain(TEXTOS_ADELANTO.es.interesAhorrado);
+    expect(html).toMatch(/<output[^>]*>1<\/output>/);
+  });
+});
+
+describe("los textos de adelantar", () => {
+  it("en los 16 idiomas, con las mismas claves y sin vacíos; los de la app, iguales a `Cuotas24.strings`", () => {
+    const claves = Object.keys(TEXTOS_ADELANTO.es).sort();
+    expect(Object.keys(TEXTOS_ADELANTO)).toHaveLength(16);
+    for (const [idioma, textos] of Object.entries(TEXTOS_ADELANTO)) {
+      expect(Object.keys(textos).sort(), idioma).toEqual(claves);
+      for (const [k, v] of Object.entries(textos)) {
+        const texto = typeof v === "function" ? (v as (n: number) => string)(3) : v;
+        expect(typeof texto === "string" && texto.trim().length > 0 && !texto.includes("undefined"), `${idioma}.${k}`).toBe(true);
+      }
+    }
+    expect(TEXTOS_ADELANTO.es.boton).toBe("Adelantar cuotas");
+    expect(TEXTOS_ADELANTO.en.pagasAhora).toBe("You pay now");
+    expect(TEXTOS_ADELANTO["es-AR"].intro).toContain("Pagás");
+    expect(TEXTOS_ADELANTO.es.hecho(1)).toBe("Adelantaste 1 cuota");
+    expect(TEXTOS_ADELANTO.es.hecho(3)).toBe("Adelantaste 3 cuotas");
+  });
+});
+

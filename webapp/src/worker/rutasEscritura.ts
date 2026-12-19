@@ -22,7 +22,7 @@ import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, G
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
-import { CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
+import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
@@ -73,7 +73,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`escrituraPlanificacion.ts`). Paridad 1: importar un archivo CSV o Excel, previsualizar y confirmar por lotes
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
- * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`).
+ * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`); y adelantar cuotas
+ * (YAL-606), por `web_adelantar_cuotas` de web8_02.
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  * Paridad 8: el correo del banco (ver y activar la dirección, la confirmación de Gmail) por la entrada `WebMailSettings`
@@ -108,6 +109,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/favoritos/borrar", BORRAR_FAVORITO],
   ["/api/cuotas/guardar", GUARDAR_CUOTAS],
   ["/api/cuotas/cerrar", CERRAR_CUOTAS],
+  ["/api/cuotas/adelantar", ADELANTAR_CUOTAS],
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
   ["/api/correo/estado", ESTADO_CORREO],
   ["/api/correo/activar", ACTIVAR_CORREO],

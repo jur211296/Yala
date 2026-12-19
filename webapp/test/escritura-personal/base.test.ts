@@ -442,6 +442,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/favoritos/borrar",
       "/api/cuotas/guardar",
       "/api/cuotas/cerrar",
+      "/api/cuotas/adelantar",
       "/api/preferencias/guardar",
       "/api/correo/estado",
       "/api/correo/activar",

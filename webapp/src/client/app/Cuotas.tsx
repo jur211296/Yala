@@ -11,10 +11,10 @@
  * El nombre de quien te compró sale de Grupos, que es quien lo sabe leer. Si no llega, la venta sale sin él.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Circle, CircleCheck, CircleDot, Pencil, Plus, X } from "lucide-react";
+import { Circle, CircleCheck, CircleDot, FastForward, Minus, Pencil, Plus, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
-import { tCuotas as tq, tCuotasEdicion as te } from "../i18n/areas/cuotas";
+import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te } from "../i18n/areas/cuotas";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import {
   baseGuardada,
@@ -30,7 +30,7 @@ import {
 } from "../../worker/lecturas/cuotasCalculo";
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { CuotaDeVenta, Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
-import { datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
+import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
 import { CifraPrincipal } from "./Cifra";
 import { money, moneyParts, named } from "./format";
 import { Campo, Campos, Interruptor, textoDeFallo, useOpciones } from "./formulario";
@@ -333,7 +333,7 @@ function Calendario({ titulo, children, foco }: { titulo: string; children: Reac
   );
 }
 
-function FilaCalendario({ titulo, detalle, importe, divisa, estado, toca, icono }: {
+function FilaCalendario({ titulo, detalle, importe, divisa, estado, toca, icono, adelantada }: {
   titulo: string;
   detalle: ReactNode;
   importe: number;
@@ -342,9 +342,11 @@ function FilaCalendario({ titulo, detalle, importe, divisa, estado, toca, icono 
   estado?: ReactNode;
   toca: boolean;
   icono?: ReactNode;
+  /** Una cuota adelantada: ya no se paga en su mes. */
+  adelantada?: boolean;
 }) {
   return (
-    <li className={toca ? "toca" : undefined}>
+    <li className={toca ? "toca" : adelantada ? "cuo-adelantada" : undefined}>
       {icono}
       <span className="cuo-c">
         <b>{titulo}</b>
@@ -358,7 +360,7 @@ function FilaCalendario({ titulo, detalle, importe, divisa, estado, toca, icono 
   );
 }
 
-const ESTADO_COMPRA = { pagada: tq.cuotaPagada, este_mes: tq.esteMes, por_venir: tq.cuotaPorVenir } as const;
+const ESTADO_COMPRA = { pagada: tq.cuotaPagada, este_mes: tq.esteMes, por_venir: tq.cuotaPorVenir, adelantada: ta.adelantada } as const;
 
 /** Editar y quitar las cuotas de una compra, debajo de su detalle. Una parte del saldo inicial se cambia en el iPhone. */
 function AccionesCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra | null }) {
@@ -366,6 +368,13 @@ function AccionesCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra
   if (!c.editable) return <p className="fade small">{te.parte}</p>;
   return (
     <div className="cuo-acc">
+      {/* Como el iPhone: solo si queda alguna por adelantar. */}
+      {c.adelanto.length > 0 ? (
+        <button className="btn-s cuo-adelantar" type="button" onClick={() => acciones.adelantar(c)}>
+          <FastForward aria-hidden={true} focusable={false} />
+          {ta.boton}
+        </button>
+      ) : null}
       <button className="btn-s" type="button" onClick={() => acciones.editar(c)}>
         <Pencil aria-hidden={true} focusable={false} />
         {te.tituloEditar}
@@ -377,7 +386,7 @@ function AccionesCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra
   );
 }
 
-function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra | null }) {
+export function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra | null }) {
   return (
     <>
       <div className="det-top">
@@ -390,6 +399,7 @@ function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra 
           [tq.cuota, money(c.cuota, c.divisa), true],
           c.interes > 0 ? [tq.interesTotal, money(c.interes, c.divisa), true] : null,
           [tq.pagasEnTotal, money(c.total, c.divisa), true],
+          c.adelantadas > 0 ? [ta.yaAdelantaste, money(c.monto_adelantado, c.divisa), true] : null,
         ]}
       />
       <Calendario titulo={tq.calendario}>
@@ -401,6 +411,7 @@ function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra 
             importe={f.cuota}
             divisa={c.divisa}
             toca={f.estado === "este_mes"}
+            adelantada={f.estado === "adelantada"}
           />
         ))}
       </Calendario>
@@ -570,12 +581,13 @@ function Ficha({ e, personas, acciones, deCompra }: { e: Elegido | null; persona
 
 // ─── Crear, editar y quitar las cuotas (paridad 6/9) ────────────────────────────────────────────────────────────
 
-interface AccionesDeCompra {
+export interface AccionesDeCompra {
   editar: (c: Compra) => void;
   quitar: (c: Compra) => void;
+  adelantar: (c: Compra) => void;
 }
 
-type HojaAbierta = { tipo: "nueva" } | { tipo: "editar"; c: Compra } | { tipo: "quitar"; c: Compra };
+type HojaAbierta = { tipo: "nueva" } | { tipo: "editar"; c: Compra } | { tipo: "quitar"; c: Compra } | { tipo: "adelantar"; c: Compra };
 
 const SIN_DIAS: DiasTarjeta = { corte: null, pago: null };
 const diasDe = (t: TarjetaDeCuotas | undefined): DiasTarjeta => (t ? { corte: t.corte, pago: t.pago } : SIN_DIAS);
@@ -775,7 +787,8 @@ function HojaQuitar({ c, onCerrar, onQuitada }: { c: Compra; onCerrar: () => voi
   const uid = useId();
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const pendientes = c.calendario.filter((f) => f.estado !== "pagada");
+  // Las adelantadas ya se pagaron: no dejan de repartirse.
+  const pendientes = c.calendario.filter((f) => f.estado !== "pagada" && f.estado !== "adelantada");
   const falta = pendientes.reduce((s, f) => s + Math.round(f.cuota * 100), 0) / 100;
   const quitar = async () => {
     if (ocupado) return;
@@ -817,6 +830,92 @@ function HojaQuitar({ c, onCerrar, onQuitada }: { c: Compra; onCerrar: () => voi
           </button>
           <button className="btn-p cuo-peligro" type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void quitar()}>
             {ocupado ? te.quitando : te.quitarConfirmar}
+          </button>
+        </div>
+      </div>
+    </Hoja>
+  );
+}
+
+/**
+ * «Adelantar cuotas» (YAL-606), como la hoja del iPhone (`AdelantarCuotasSheet`, YAL-598): elige cuántas de las que faltan
+ * (1…pendientes), ve lo que paga hoy, el interés que se ahorra, las que quedan y la nueva última cuota, y confirma. Las
+ * cifras de cada opción llegan calculadas del servidor (`adelanto` en `cuotasCalculo.ts`), que vuelve a validar al guardar.
+ */
+export function HojaAdelantar({ c, onCerrar, onAdelantada }: { c: Compra; onCerrar: () => void; onAdelantada: (mensaje: string) => void }) {
+  const uid = useId();
+  const [n, setN] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const maximo = c.adelanto.length;
+  const a = c.adelanto[Math.min(n, maximo) - 1];
+  const confirmar = async () => {
+    if (ocupado || !a) return;
+    setOcupado(true);
+    setError(null);
+    try {
+      await adelantarCuotas(c.id, a.cuotas);
+      onAdelantada(ta.hecho(a.cuotas));
+    } catch (err) {
+      setError(textoDeFallo(err, { cuotas: ta.error }));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void confirmar()}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{ta.boton}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      <div className="fm-form">
+        <div className="det-top">
+          <b>{c.titulo ?? tq.compra}</b>
+          <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+          <span className="fade">{[named(c.tarjeta), c.tea > 0 ? tq.tea(tasa(c.tea)) : tq.sinIntereses].join(" · ")}</span>
+        </div>
+        <p className="fm-nota">{ta.intro}</p>
+        {a ? (
+          <>
+            <div className="cuo-paso" role="group" aria-labelledby={`${uid}-n`}>
+              <span id={`${uid}-n`}>{ta.cuantas}</span>
+              <span className="cuo-paso-c">
+                <button className="ib" type="button" disabled={n <= 1} onClick={() => setN((x) => Math.max(1, x - 1))} aria-label={ta.menos}>
+                  <Minus aria-hidden={true} focusable={false} />
+                </button>
+                <output className="amt-s" aria-live="polite">
+                  {a.cuotas}
+                </output>
+                <button className="ib" type="button" disabled={n >= maximo} onClick={() => setN((x) => Math.min(maximo, x + 1))} aria-label={ta.mas}>
+                  <Plus aria-hidden={true} focusable={false} />
+                </button>
+              </span>
+            </div>
+            <p className="fm-nota cuo-max">{ta.maximo(maximo)}</p>
+            <Datos
+              filas={[
+                [ta.pagasAhora, <b key="p">{money(a.pagas_ahora, c.divisa)}</b>, true],
+                a.interes_ahorrado > 0 ? [ta.interesAhorrado, money(a.interes_ahorrado, c.divisa), true] : null,
+                [ta.quedan, String(a.quedan)],
+                a.nueva_ultima ? [ta.nuevaUltima, dia(a.nueva_ultima)] : null,
+              ]}
+            />
+            <p className="fm-nota">{a.nueva_ultima ? ta.facturado : `${ta.terminas} ${ta.facturado}`}</p>
+          </>
+        ) : null}
+        {error ? (
+          <p className="fm-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="fm-acciones">
+          <button className="btn-s" type="button" onClick={onCerrar}>
+            {te.cancelar}
+          </button>
+          <button className="btn-p" type="submit" disabled={ocupado || !a} aria-busy={ocupado}>
+            {ocupado ? ta.adelantando : ta.confirmar}
           </button>
         </div>
       </div>
@@ -903,7 +1002,11 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
   const tarjetas = data.tarjetas ?? null;
   const conTarjetas = tarjetas !== null && tarjetas.some((x) => !x.oculta);
   const deCompra: AccionesDeCompra | null = tarjetas
-    ? { editar: (c) => (setAviso(null), setHoja({ tipo: "editar", c })), quitar: (c) => (setAviso(null), setHoja({ tipo: "quitar", c })) }
+    ? {
+        editar: (c) => (setAviso(null), setHoja({ tipo: "editar", c })),
+        quitar: (c) => (setAviso(null), setHoja({ tipo: "quitar", c })),
+        adelantar: (c) => (setAviso(null), setHoja({ tipo: "adelantar", c })),
+      }
     : null;
 
   const lista = (
@@ -965,7 +1068,7 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
           />
         </Hoja>
       ) : null}
-      {hoja && hoja.tipo !== "quitar" && tarjetas ? (
+      {hoja && (hoja.tipo === "nueva" || hoja.tipo === "editar") && tarjetas ? (
         <HojaFormCuotas
           modo={hoja}
           tarjetas={tarjetas}
@@ -989,6 +1092,17 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
             reintentar();
             // Ya no es una compra en cuotas: deja de estar en la lista.
             nav().ir(url("compras"), { reemplazar: true });
+          }}
+        />
+      ) : null}
+      {hoja?.tipo === "adelantar" ? (
+        <HojaAdelantar
+          c={hoja.c}
+          onCerrar={() => setHoja(null)}
+          onAdelantada={(mensaje) => {
+            setHoja(null);
+            setAviso(mensaje);
+            reintentar();
           }}
         />
       ) : null}

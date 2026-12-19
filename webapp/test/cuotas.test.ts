@@ -3,12 +3,23 @@
  * `PrestamoBancoLogicTests`, `PrestamoTerminarLogicTests` y `VentaCuotasLogicTests`, con sus mismos números, y la lectura
  * `/api/cuotas` contra el PostgREST falso.
  *
+ * Adelantar cuotas (YAL-606): los casos de `AdelantoParcialLogicTests` (YAL-598), al céntimo.
+ *
  * Sin pasar, porque la web no lo hace: la primera cuota según el corte y lo que se guarda al crear o editar, lo que factura
  * la tarjeta, los avisos, el Flujo de caja y la ficha de una persona.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { cicloDe, estadoDeCuenta } from "../src/worker/lecturas/tarjeta";
 import {
+  adelantadasDe,
+  adelanto,
   avanceDePrestamo,
+  capitalFacturado,
+  cuotaEnPago,
+  esAdelantada,
+  montoAdelantado,
+  pendientes,
+  ultimaCuota,
   calendarioDePrestamo,
   centimos,
   cuotasFacturadas,
@@ -388,5 +399,149 @@ describe("/api/cuotas", () => {
     const g = await world();
     await g.socialLogin(g.supabase.addUser({ email: "grupos@yala.test", kind: "groups_only" }));
     expect((await g.browser.request("/api/cuotas")).status).toBe(409);
+  });
+});
+
+// ─── Adelantar cuotas (`AdelantoParcialLogicTests`, YAL-598) ─────────────────────────────────────────────────────
+
+describe("adelantar cuotas (`CompraEnCuotasLogic`, YAL-606)", () => {
+  /** La laptop de 6,000 en 12 cuotas a TEA 45 %: primera cuota el 5 de noviembre. */
+  const laptop = (adelantadas = 0, tea = 0.45) => terminos(-6000, 12, tea, "2026-11-05", adelantadas)!;
+  /** El 23 de diciembre, con corte el 20 y pago el 5, el pago abierto es el del 5 de enero: ahí se cobra la cuota 3. */
+  const referencia = "2027-01-05";
+  const c = (v: number) => centimos(v);
+  const p = plan(6000, 0.45, 12)!;
+
+  it("se pueden adelantar las que vienen después del pago abierto", () => {
+    expect(pendientes(laptop(), referencia)).toBe(9);
+    expect(pendientes(laptop(2), referencia)).toBe(7);
+    expect(pendientes(laptop(9), referencia)).toBe(0);
+  });
+
+  it("adelantar una paga el capital de la última y ahorra su interés", () => {
+    const a = adelanto(laptop(), 1, referencia)!;
+    expect(c(a.pagas_ahora)).toBe(c(p.filas[11]!.capital));
+    expect(c(a.interes_ahorrado)).toBe(c(p.filas[11]!.interes));
+    expect(a.interes_ahorrado).toBeGreaterThan(0);
+    expect(a.quedan).toBe(8);
+    // La última pasa a ser la 11, la de septiembre.
+    expect(a.nueva_ultima).toBe("2027-09-05");
+  });
+
+  it("adelantar varias suma las últimas y acumula sobre lo ya adelantado", () => {
+    // Con 2 ya adelantadas (11 y 12), las tres siguientes desde el final son la 8, la 9 y la 10.
+    const a = adelanto(laptop(2), 3, referencia)!;
+    const filas = p.filas.slice(7, 10);
+    expect(c(a.pagas_ahora)).toBe(filas.reduce((s, f) => s + c(f.capital), 0));
+    expect(c(a.interes_ahorrado)).toBe(filas.reduce((s, f) => s + c(f.interes), 0));
+    expect(a.quedan).toBe(4);
+    expect(ultimaCuota(laptop(5))).toBe(7);
+    expect(a.nueva_ultima).toBe("2027-05-05");
+  });
+
+  it("adelantar todas las pendientes deja la compra terminando en el pago abierto", () => {
+    const a = adelanto(laptop(), 9, referencia)!;
+    expect(a.quedan).toBe(0);
+    expect(a.nueva_ultima).toBe(referencia);
+    // Pasado el mes de su última cuota, terminada.
+    expect(estadoDeCompra(laptop(9), "2027-02-10")).toEqual({ tipo: "terminada" });
+  });
+
+  it("una compra que aún no empieza se adelanta entera: sin cuotas por pagar y el monto exacto", () => {
+    const t = terminos(-6399, 12, 0, "2027-02-05")!;
+    expect(pendientes(t, referencia)).toBe(12);
+    const a = adelanto(t, 12, referencia)!;
+    expect(a.quedan).toBe(0);
+    expect(a.nueva_ultima).toBeNull();
+    expect(c(a.pagas_ahora)).toBe(c(6399));
+    const despues = terminos(-6399, 12, 0, "2027-02-05", 12)!;
+    expect(montoAdelantado(despues)).toBe(6399);
+    expect(capitalFacturado(despues, referencia)).toBe(6399);
+    expect(estadoDeCompra(despues, "2026-12-23")).toEqual({ tipo: "terminada" });
+  });
+
+  it("al céntimo: lo adelantado más lo cobrado en su mes es el monto", () => {
+    // 100 en 3 sin intereses: 33.33, 33.33 y 33.34; la última absorbe el residuo.
+    const t0 = terminos(-100, 3, 0, "2027-01-05")!;
+    const p3 = plan(100, 0, 3)!;
+    const a1 = adelanto(t0, 1, referencia)!;
+    expect(c(a1.pagas_ahora)).toBe(c(p3.filas[2]!.capital));
+    expect(a1.pagas_ahora).toBe(33.34);
+    const a2 = adelanto(terminos(-100, 3, 0, "2027-01-05", 1)!, 1, referencia)!;
+    const t2 = terminos(-100, 3, 0, "2027-01-05", 2)!;
+    expect(c(montoAdelantado(t2))).toBe(c(a1.pagas_ahora) + c(a2.pagas_ahora));
+    expect(c(montoAdelantado(t2)) + c(p3.filas[0]!.capital)).toBe(c(100));
+    expect(capitalFacturado(t2, referencia)).toBe(100);
+  });
+
+  it("fuera de 1…pendientes no se adelanta", () => {
+    expect(adelanto(laptop(), 0, referencia)).toBeNull();
+    expect(adelanto(laptop(), -1, referencia)).toBeNull();
+    expect(adelanto(laptop(), 1.5, referencia)).toBeNull();
+    expect(adelanto(laptop(), 10, referencia)).toBeNull();
+    expect(adelanto(laptop(9), 1, referencia)).toBeNull();
+    expect(adelanto(laptop(), 9, referencia)).not.toBeNull();
+  });
+
+  it("lo guardado se acota; nulo o 0 es sin adelanto, como antes", () => {
+    expect(adelantadasDe(laptop(20))).toBe(12);
+    expect(adelantadasDe(laptop(-3))).toBe(0);
+    expect(adelantadasDe(terminos(-6000, 6, null, "2026-11-05", 9)!)).toBe(6);
+    expect(adelantadasDe(terminos(-6000, 6, null, "2026-11-05", null)!)).toBe(0);
+    // Sin adelanto, las condiciones son las de siempre, sin la clave.
+    expect(terminos(-6000, 6, null, "2026-11-05", 0)).toEqual(terminos(-6000, 6, null, "2026-11-05"));
+    expect("adelantadas" in terminos(-6000, 6, null, "2026-11-05", null)!).toBe(false);
+    // Sin adelanto, todo da lo mismo que antes.
+    expect(faltaDespues(laptop(0), referencia)).toBe(faltaDespues(terminos(-6000, 12, 0.45, "2026-11-05")!, referencia));
+  });
+
+  it("en el calendario las adelantadas se marcan y no se cobran en su mes", () => {
+    const t = laptop(2);
+    expect([10, 11, 12, 13].map((k) => esAdelantada(t, k))).toEqual([false, true, true, false]);
+    expect(numeroDeCuota(t, "2027-08-05")).toBe(10);
+    expect(numeroDeCuota(t, "2027-09-05")).toBeNull();
+    expect(cuotaEnPago(t, "2027-10-05")).toBe(0);
+    // El mes de la cuota 11 ya no tiene cuota: la compra terminó en agosto.
+    expect(estadoDeCompra(t, "2027-09-10")).toEqual({ tipo: "terminada" });
+  });
+
+  it("lo que falta no cuenta las adelantadas", () => {
+    const esperado = p.filas.slice(3, 10).reduce((s, f) => s + c(f.cuota), 0);
+    expect(c(faltaDespues(laptop(2), referencia))).toBe(esperado);
+  });
+
+  it("lo adelantado pasa a lo facturado de la tarjeta: 2 de 533.25 suben el capital facturado en 1,066.50", () => {
+    // La laptop de S/ 6,399 en 12 sin intereses, primera el 5 de enero: hasta el pago de enero se factura la cuota 1.
+    const sin = terminos(-6399, 12, 0, "2027-01-05")!;
+    const con = terminos(-6399, 12, 0, "2027-01-05", 2)!;
+    expect(capitalFacturado(sin, "2027-01-05")).toBe(533.25);
+    expect(capitalFacturado(con, "2027-01-05")).toBe(1599.75);
+    expect(cuotasFacturadas(con, "2027-01-05")).toBe(3);
+    // La cuota de febrero no cambia.
+    expect(cuotaEnPago(con, "2027-02-05")).toBe(533.25);
+    expect(c(faltaDespues(sin, "2027-01-05")) - c(faltaDespues(con, "2027-01-05"))).toBe(c(1066.5));
+  });
+
+  it("el estado de cuenta: lo adelantado pasa a «Pagas en el corte» y lo que debes no cambia (`estadoDeCuenta_loAdelantadoPasaALoFacturado`)", () => {
+    const hoy = "2026-12-23";
+    const ciclo = cicloDe(20, 5, hoy)!;
+    const estado = (adelantadas: number) =>
+      estadoDeCuenta(
+        [
+          { dia: "2026-11-25", importe: -6399, ajuste: false, cuotas: terminos(-6399, 12, 0, "2027-01-05", adelantadas) },
+          { dia: "2026-12-10", importe: -300, ajuste: false },
+          { dia: "2026-12-22", importe: -150, ajuste: false },
+        ],
+        ciclo,
+        hoy,
+      );
+    const antes = estado(0);
+    const despues = estado(2);
+    expect(antes.facturado).toBe(833.25);
+    expect(despues.facturado).toBe(1899.75);
+    expect(despues.deuda).toBe(antes.deuda);
+    expect(c(antes.en_cuotas) - c(despues.en_cuotas)).toBe(c(1066.5));
+    expect(despues.proximo_corte).toBe(antes.proximo_corte);
+    expect(c(despues.facturado) + c(despues.proximo_corte) + c(despues.en_cuotas)).toBe(c(despues.deuda));
   });
 });

@@ -254,3 +254,48 @@
 .cuo-aviso {
   margin-bottom: 12px;
 }
+
+/* ─── Adelantar cuotas (YAL-606) ─── */
+.cuo-acc .btn-s.cuo-adelantar {
+  color: var(--acc);
+}
+/* Una cuota adelantada ya no se paga en su mes: se apaga y su estado va en el color de lo hecho. */
+.cuo-cal li.cuo-adelantada .cuo-c > b,
+.cuo-cal li.cuo-adelantada .cuo-m .amt {
+  color: var(--ink2);
+}
+.cuo-cal li.cuo-adelantada .cuo-c > span {
+  color: color-mix(in srgb, var(--in) 85%, var(--ink));
+}
+/* El selector de cuántas: como el Stepper de la app, la etiqueta a un lado y menos, el número y más al otro. */
+.cuo-paso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 15px;
+}
+.cuo-paso-c {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cuo-paso-c output {
+  min-width: 2.2ch;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+}
+.cuo-paso-c .ib svg {
+  width: 16px;
+  height: 16px;
+}
+.cuo-paso-c .ib:disabled {
+  opacity: 0.4;
+}
+.cuo-max {
+  margin-top: -6px;
+}
