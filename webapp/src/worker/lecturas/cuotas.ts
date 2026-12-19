@@ -71,6 +71,8 @@ interface CompraRow {
   installment_count: number | null;
   installment_annual_rate: Numero;
   installment_first_due_date: string | null;
+  /** web8_02 (YAL-598): cuántas de las últimas se adelantaron. Falta mientras la nube no tenga la columna. */
+  installment_prepaid_count?: number | null;
   balance_adjustment_type: string | null;
 }
 
@@ -120,8 +122,11 @@ const nombreDe = (filas: Map<string, { name: string | null }>, id: string | null
 
 // ─── Compras ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** El pago abierto de cada tarjeta. Una línea en otra divisa usa los días de su principal, que es quien los guarda. */
-async function pagosAbiertos({ reader, lookup, hoy }: Contexto): Promise<(cuenta: string) => Day | null> {
+/**
+ * El pago abierto de cada tarjeta. Una línea en otra divisa usa los días de su principal, que es quien los guarda. Lo usa
+ * también «Adelantar cuotas» (`escrituraCuotas.ts`): las que se pueden adelantar se cuentan desde este pago.
+ */
+export async function pagosAbiertos({ reader, lookup, hoy }: Pick<Contexto, "reader" | "lookup" | "hoy">): Promise<(cuenta: string) => Day | null> {
   // Sin estos días las compras salen igual, contadas por el mes de hoy, como una tarjeta sin día de corte.
   const { rows } = await reader
     .all<{ sync_id: string; credit_card_statement_day: number | null; credit_card_payment_day: number | null }>("accounts", [
@@ -141,20 +146,27 @@ async function pagosAbiertos({ reader, lookup, hoy }: Contexto): Promise<(cuenta
   };
 }
 
+const COLS_COMPRA = "sync_id,date,local_day,amount,note,category_ref,subcategory_ref,account_ref,installment_count,installment_annual_rate,installment_first_due_date,balance_adjustment_type";
+
+/**
+ * Las compras en cuotas, con cuántas se adelantaron. Mientras la nube no tenga `installment_prepaid_count` (web8_02 sin
+ * aplicar), se leen sin ella: salen como sin adelanto, igual que antes.
+ */
+async function filasDeCompras(reader: YalaReader) {
+  const leer = (extra: string) => reader.all<CompraRow>("tx_items", [["select", COLS_COMPRA + extra], NOT_DELETED, ["installment_count", "not.is.null"], POR_ID]);
+  try {
+    return await leer(",installment_prepaid_count");
+  } catch {
+    return leer("");
+  }
+}
+
 async function leerCompras(c: Contexto): Promise<Parte<Compras>> {
   const { reader, lookup, tz, hoy } = c;
-  const [{ rows, truncated }, abierto] = await Promise.all([
-    reader.all<CompraRow>("tx_items", [
-      ["select", "sync_id,date,local_day,amount,note,category_ref,subcategory_ref,account_ref,installment_count,installment_annual_rate,installment_first_due_date,balance_adjustment_type"],
-      NOT_DELETED,
-      ["installment_count", "not.is.null"],
-      POR_ID,
-    ]),
-    pagosAbiertos(c),
-  ]);
+  const [{ rows, truncated }, abierto] = await Promise.all([filasDeCompras(reader), pagosAbiertos(c)]);
   const compras = rows.flatMap((r): CompraLeida[] => {
     const cuenta = r.account_ref ? lookup.accounts.get(r.account_ref) : undefined;
-    const t = terminos(num(r.amount), r.installment_count, num(r.installment_annual_rate), diaDe(r.installment_first_due_date, tz));
+    const t = terminos(num(r.amount), r.installment_count, num(r.installment_annual_rate), diaDe(r.installment_first_due_date, tz), r.installment_prepaid_count ?? null);
     if (cuenta?.type !== TARJETA || !t) return [];
     return [{
       id: r.sync_id,

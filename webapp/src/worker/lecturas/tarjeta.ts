@@ -9,7 +9,7 @@
  * solo lado. Se suma en diezmilésimas enteras: es lo que guarda la nube, y una divisa de tres decimales no se recorta.
  */
 import { addDays, addMonths, type Day } from "../../../../shared-core/src/logic/dates";
-import { centimos, cuotasFacturadas, plan, type Compra, type Terminos } from "./cuotasCalculo";
+import { capitalFacturado, centimos, type Compra, type Terminos } from "./cuotasCalculo";
 
 // ─── El ciclo ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -62,10 +62,9 @@ const entero = (v: number) => Math.round(v * 10_000);
 /** Tres decimales, los de la divisa que más tiene. */
 const importe = (v: number) => Math.round(v / 10) / 1000;
 
-/** El capital que una compra aún no cobra, pasado el pago de ese mes. */
+/** El capital que una compra aún no cobra, pasado el pago de ese mes (las cuotas adelantadas ya se cobraron). */
 function porFacturar(t: Terminos, pago: Day): number {
-  const cobrado = (plan(t.monto, t.tea, t.cuotas)?.filas ?? []).slice(0, cuotasFacturadas(t, pago)).reduce((s, f) => s + centimos(f.capital), 0);
-  return Math.max(0, centimos(t.monto) - cobrado) * 100;
+  return Math.max(0, centimos(t.monto) - centimos(capitalFacturado(t, pago))) * 100;
 }
 
 export function estadoDeCuenta(asientos: readonly Asiento[], ciclo: Ciclo, hoy: Day): EstadoDeCuenta {

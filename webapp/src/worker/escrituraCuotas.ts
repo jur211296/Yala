@@ -13,7 +13,11 @@
  *   la base de la primera cuota se lee de lo guardado (`baseGuardada`) y, si la gracia no cambia, la primera cuota se
  *   queda donde estaba.
  * - `POST /api/cuotas/cerrar` quita las cuotas («Quitar las cuotas», `CompraEnCuotasService.quitar`): la compra vuelve
- *   a ser un gasto normal de la tarjeta y se factura entera en su corte. Las tres columnas, a `null`.
+ *   a ser un gasto normal de la tarjeta y se factura entera en su corte. Las tres columnas, a `null`, y el adelanto
+ *   también si lo tenía.
+ * - `POST /api/cuotas/adelantar` adelanta `cuotas` de las que faltan («Adelantar cuotas», `CompraEnCuotasService.adelantar`,
+ *   YAL-606): paga ya las ÚLTIMAS y el plan termina antes. Se cuentan desde el pago abierto de la tarjeta, como el
+ *   iPhone, y se escribe por `web_adelantar_cuotas` (web8_02) el TOTAL adelantado: reintentar no adelanta dos veces.
  *
  * Fuera, como en la app: una parte del saldo inicial de la tarjeta (lleva `balance_adjustment_type`), que se edita y se
  * devuelve con lo suyo; un gasto de grupo y una transferencia.
@@ -21,10 +25,11 @@
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { num } from "../../../shared-core/src/logic/types";
-import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
+import { loadLookup, loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
 import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, NOTA_MAX } from "./escrituraMovimientos";
-import { baseGuardada, CUOTAS_MAX_ALTA, CUOTAS_MIN_ALTA, GRACIA_MAX, primeraCuota, type DiasTarjeta } from "./lecturas/cuotasCalculo";
+import { pagosAbiertos } from "./lecturas/cuotas";
+import { adelanto, baseGuardada, CUOTAS_MAX_ALTA, CUOTAS_MIN_ALTA, GRACIA_MAX, primeraCuota, terminos, type DiasTarjeta } from "./lecturas/cuotasCalculo";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -164,6 +169,8 @@ interface CompraFila {
   split_expense_id: string | null;
   split_settlement_id: string | null;
   split_group_zone_id: string | null;
+  /** web8_02: falta mientras la nube no tenga la columna. */
+  installment_prepaid_count?: number | null;
 }
 
 const COLS_COMPRA =
@@ -171,7 +178,9 @@ const COLS_COMPRA =
 
 /** La compra en cuotas que se va a tocar, con su tarjeta; o por qué no se puede. */
 async function compraEditable(ctx: ToolContext, id: string): Promise<{ ok: true; fila: CompraFila; tarjeta: TarjetaFila } | Fallo> {
-  const [fila] = await ctx.reader.one<CompraFila>("tx_items", [["select", COLS_COMPRA], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
+  const leer = (extra: string) => ctx.reader.one<CompraFila>("tx_items", [["select", COLS_COMPRA + extra], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
+  // Sin la columna del adelanto (web8_02 sin aplicar) se lee sin ella: editar y quitar siguen como antes.
+  const [fila] = await leer(",installment_prepaid_count").catch(() => leer(""));
   if (!fila) return { ok: false, error: "not_found" };
   if (fila.split_expense_id || fila.split_settlement_id || fila.split_group_zone_id || fila.transfer_pair_id || fila.balance_adjustment_type) {
     return { ok: false, error: "not_allowed" };
@@ -224,12 +233,52 @@ async function cerrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!id) return entrada("id");
   const leida = await compraEditable(p.lector, id);
   if (!leida.ok) return leida;
-  const paquete = empaquetar("tx_items", { installment_count: null, installment_annual_rate: null, installment_first_due_date: null });
+  // Como `CompraEnCuotasService.quitar`, el adelanto se va con las cuotas. Solo viaja si lo tenía: sin él, la escritura
+  // es la de siempre aunque la nube aún no tenga la columna.
+  const conAdelanto = (leida.fila.installment_prepaid_count ?? 0) !== 0;
+  const paquete = empaquetar("tx_items", {
+    installment_count: null,
+    installment_annual_rate: null,
+    installment_first_due_date: null,
+    ...(conAdelanto ? { installment_prepaid_count: null } : {}),
+  });
   if (!paquete.ok) return entrada(paquete.campo);
   const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
   return { ok: true, status: 200, body: { id, quitada: true } };
 }
 
+// ─── Adelantar ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+async function adelantar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const b = p.cuerpo as { id?: unknown; cuotas?: unknown } | null;
+  const id = uuid(b?.id);
+  if (!id) return entrada("id");
+  const n = b?.cuotas;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1) return entrada("cuotas");
+  const ctx = p.lector;
+  const leida = await compraEditable(ctx, id);
+  if (!leida.ok) return leida;
+  const { fila, tarjeta } = leida;
+  const [c, lookup] = await Promise.all([contexto(ctx, p.nowMs, [tarjeta.currency_code]), loadLookup(ctx)]);
+  const t = terminos(
+    num(fila.amount),
+    fila.installment_count,
+    num(fila.installment_annual_rate),
+    dayInZone(fila.installment_first_due_date!, c.tz),
+    fila.installment_prepaid_count ?? null,
+  );
+  if (!t) return { ok: false, error: "not_allowed" };
+  // Las que se pueden adelantar se cuentan desde el pago abierto de la tarjeta, como en la lectura y en el iPhone.
+  const abierto = await pagosAbiertos({ reader: ctx.reader, lookup, hoy: c.hoy });
+  const simulado = adelanto(t, n, abierto(tarjeta.sync_id) ?? c.hoy);
+  if (!simulado) return entrada("cuotas");
+  const total = (t.adelantadas ?? 0) + n;
+  const r = await p.rpc("web_adelantar_cuotas", { p_sync_id: id, p_prepaid_count: total, p_row_hlc: p.reloj.siguiente() });
+  if (!r.ok) return r;
+  return { ok: true, status: 200, body: { id, adelantadas: total, pagas_ahora: simulado.pagas_ahora, quedan: simulado.quedan } };
+}
+
 export const GUARDAR_CUOTAS: RutaDeEscritura = { escribir: guardar };
 export const CERRAR_CUOTAS: RutaDeEscritura = { escribir: cerrar };
+export const ADELANTAR_CUOTAS: RutaDeEscritura = { escribir: adelantar };
