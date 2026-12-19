@@ -14,6 +14,16 @@ borradores, plantillas y herramientas. Publicar en App Store Connect o en redes 
 > colores siguen siendo los de Yala. Las plantillas viven en la biblioteca de la Max
 > (`~/Claude/marketing/biblioteca/_fuente/semana8/`).
 
+> **Desde la semana 10, cada pieza de redes abre con una frase simple y natural de beneficio** (decisión de Jürgen,
+> 18-dic-2026): «Se registra solo», «Tu IA para tus finanzas», «Te ayuda con todo». No se enfoca cada post en una sola
+> funcionalidad ni se abre con el nombre de una función: las funciones y las pantallas reales van adentro. Afina el
+> «dolor primero» del estilo Kesef: la apertura puede ser el beneficio dicho en simple. Plantillas de esa tanda:
+> `~/Claude/marketing/biblioteca/_fuente/semana10/`.
+
+> **Páginas de producto personalizadas del App Store (Voz, Grupos, Yala IA): en pausa hasta que la 2.4 esté más
+> avanzada** (decisión de Jürgen, 15-dic-2026), para no rehacerlas. Al retomarlas: revisar los tres textos, cambiar
+> «Grupos» por «Compartido» y pedir el sí de Jürgen antes de enviarlas a revisión.
+
 ## Por dónde empezar
 
 | Quiero… | Ve a |
