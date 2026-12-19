@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "PP-CUENTA-DOBLE-TOQUE"
+  ],
+  "coverage": "unit:YalaTests/RevisionIAHallazgos/RevisionIAFirstAccountAdvanceTests — 2026-12-18 (YAL-607, hallazgo de la revisión con IA): desde «¡Lista!» el paso siguiente vuelve a ser «¡Lista!», así que advance() se corta con FirstAccountFlowView.canAdvance(from:isCreatingAccount:) y un doble toque no crea la primera cuenta dos veces; la marca se suelta si la creación falla y con «Crear otra cuenta» (cableado por source-scan).",
+  "lastVerified": "2026-12-18",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/PrimerosPasos/FirstAccountFlowView.swift"
+  ]
+}

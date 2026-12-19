@@ -32,10 +32,125 @@ cases:
   - name: pr-908
     base: 4d91c475ee3a8e6977e784d9ee783509cc446d3b
     head: 26f70353f85d74d760e8be17a696f1f10fc87d70
-    expected_findings: []
-    source: PR 908
+    expected_findings:
+      - file: Yala/App/ViewModels/RecordsViewModel.swift
+        line: 577
+        severity: important
+        summary: "`allRecordsSelected` compara solo cuántos ids hay elegidos (`selectedRecordIDs.count >= total`), no cuáles. Una selección hecha con otro filtro puede tener tantos ids como el período visible sin incluir ninguno de ellos, y la barra de selección ofrece «Deseleccionar todo» en vez de «Seleccionar todo»."
+        failure_scenario: "Con el filtro «Comida» se eligen 3 registros; se cambia a «Transporte», que tiene 3. Ninguno de los visibles está marcado, pero el botón dice «Deseleccionar todo»."
+    source: PR 908; hallado por la revisión con IA del 2026-12-17, arreglado en YAL-607
   - name: pr-938
     base: e544e4ca52663f19b79bfdb121894115110f3785
     head: 97fd23aeb2eb5601b86546cbdbb560ac3addfcb9
+    expected_findings:
+      - file: Yala/App/Views/Onboarding/PrimerosPasos/FirstAccountFlowView.swift
+        line: 754
+        severity: important
+        summary: "`advance()` no tiene guarda contra un segundo llamado una vez en «¡Lista!»: `FirstAccountFlowLogic.next(after: .done)` vuelve a dar `.done`, así que un doble toque en el último paso (o el `advance()` que llega tarde desde la tarea del recordatorio) llama otra vez a `createAccount()`."
+        failure_scenario: "En el último paso de la primera cuenta se toca «Siguiente» dos veces seguidas: se crean dos cuentas «Efectivo» iguales."
+    source: PR 938; hallado por la revisión con IA del 2026-12-17, arreglado en YAL-607
+  - name: pr-602
+    base: e06bfff0c53798b5544f3d439967ca66b58ac911
+    head: 43daa33548c212eab1ff29241a47441bc4a76167
+    expected_findings:
+      - file: Yala/App/Views/Transactions/SelectorSheetSizing.swift
+        line: 66
+        severity: important
+        summary: "El modificador común de las hojas selectoras aplica `.presentationBackground(SelectorSheetSizing.mediumHeightMaterial)`, un material pasado como estilo. En iOS 27.0, con ese estilo, una hoja pedida desde otra hoja que ya está encima de una tercera no llega a presentarse: los selectores de Categoría, Cuenta y Etiquetas no se abren, y Fecha se atasca."
+        failure_scenario: "En Yala IA, la persona abre «Registro propuesto» › «Detalles» y toca Categoría: no se abre nada. Toca Fecha después de haber tocado otro campo y la hoja de fecha tampoco sale. El mismo material pasado como vista (`presentationBackground { Rectangle().fill(...) }`) sí se presenta."
+    source: PR 602; fix PR 655
+  - name: pr-365
+    base: 77e944015a09136699301285891e995d297fbda3
+    head: e7b8ee4486b8abab6b790bc281d030672766b90e
+    expected_findings:
+      - file: Yala/Services/CloudSync/CloudSessionSignOut.swift
+        line: 2165
+        severity: important
+        summary: "`freshStartBlockCountingAnotherAccount` suma a la cifra del bloqueo los cambios de grupo de OTRA cuenta, pero conserva el `reason` de la subida de ESTA sesión. El aviso de «Empezar de cero» cuenta cambios que ese motivo no explica, y promete un remedio que no los arregla."
+        failure_scenario: "Hay 2 cambios de grupo propios con la red caída y 3 entradas del espejo de otra cuenta. El aviso dice «5 cambios sin subir» con el motivo pasajero de la red: «espera y se suben». Al volver la red suben 2, y los otros 3 no suben nunca desde esta sesión."
+    source: PR 365; fix PR 369
+  - name: pr-241
+    base: f1557ab587ffe3f1eab032312f5d3b26cce6c7e5
+    head: ba3b4053e681474e3cc4845ff9a0fa9d250d9a51
+    expected_findings:
+      - file: Yala/Services/CloudSync/MigrationWorkExecutor.swift
+        line: 2130
+        severity: important
+        summary: "`checkForwardLineage` (el relevo) pasa a exigir que TODAS las filas vivas del backend estén ya en local en cada tabla que sube, y devuelve `.accountRowsMissing` si falta alguna. Una fila que el líder subió y este teléfono borró durante la espera, o que fundió un deduplicador, no llega nunca. El veredicto se repite sin salida y el relevo espera para siempre."
+        failure_scenario: "El líder sube un movimiento con su identidad y se queda callado. En el segundo iPhone la persona borra ese movimiento antes de que llegue la identidad. A partir de ahí, cada intento de relevo devuelve `accountRowsMissing(table: transactions, missing: 1)` y la migración no avanza jamás."
+    source: PR 241; fix PR 242
+  - name: pr-134
+    base: e6160b7a5fb12fe80f001acf1feb89919a6ee8bf
+    head: f246a69316714b9d4b0c5b6596437c72b080a822
+    expected_findings:
+      - file: Yala/App/ContentView.swift
+        line: 1780
+        severity: important
+        summary: "El PR añade un tercer término al mount neutro (`groupsOnlySessionArmed` en `shouldMountNeutralDurable`), que monta neutro aunque exista el archivo del store. `onNeedsMirrorRelaunch` sigue saltándose el aviso de datos existentes, con la premisa ya falsa de que «el mount neutro exige que no haya archivo de store». Limpia preferencias y relanza hacia el onboarding privado sin preguntar."
+        failure_scenario: "Un teléfono en sesión solo-grupos tiene 2 grupos y sus categorías en el store personal. La persona elige «Es mi primera vez → iCloud privado». No sale «ya hay datos en este teléfono», el onboarding arranca de cero y en el arranque siguiente esos grupos y categorías suben al iCloud del Apple ID."
+    source: PR 134; fix PR 153
+  - name: pr-1194
+    base: 1feff20e12f975ad83dcb199cf0e4af2c81dd20d
+    head: e999970c82ddc2f277094376af5fc6c6a53a713a
+    expected_findings:
+      - file: Yala/App/Logic/DividirBoleta/DividirBoletaLogic.swift
+        line: 99
+        severity: important
+        summary: "Dividir una boleta reutiliza la regla de Grupos (`ReceiptSplitLogic.shares` y `diners`): lo que va «Entre todos» se reparte solo entre las personas nombradas en alguna línea, no entre todas las de «¿Entre quiénes?». Los demás quedan en cero."
+        failure_scenario: "En una boleta entre Ana, Beto y Caro, un plato de S/ 30 se asigna a Ana y una jarra de S/ 60 va «Entre todos». `diners` devuelve solo [Ana], así que Ana paga S/ 90 y Beto y Caro S/ 0, en vez de S/ 50, S/ 20 y S/ 20."
+    source: PR 1194; fix PR 1272
+  - name: pr-1199
+    base: ed13e2fae81611693a807447a3442435ba2ae9b4
+    head: f1911c7e49ec2b8a5795b280b1723748d752efdc
+    expected_findings:
+      - file: Yala/App/ViewModels/PanelViewModel.swift
+        line: 321
+        severity: important
+        summary: "La propiedad `marcasEnCurso` se declara dentro de un bloque `#if DEBUG`, pero se usa fuera de él en la tendencia y en `performCalculationInStages`. En Release el símbolo no existe y el archivo no compila; las pruebas y el CI compilan en Debug y no lo ven."
+        failure_scenario: "Tras el merge todo sigue en verde en Debug y en el CI. Al archivar la build de Release para TestFlight, el compilador falla con «cannot find 'marcasEnCurso' in scope» y la versión no se puede subir."
+    source: PR 1199; fix PR 1215
+  - name: pr-1449
+    base: 063c26fee74e03dd171a6d889a5ae65b7eabf2a1
+    head: 00e817f8055da73d6f0bf245a3bdaf2122b8afd4
+    expected_findings:
+      - file: Yala/App/Logic/Cuotas24/CompraEnCuotasService.swift
+        line: 129
+        severity: important
+        summary: "`elegidas(de:)`, que alimenta el chip de cuotas de un registro guardado, calcula los meses de gracia hacia adelante desde la primera cuota que tocaría HOY y los acota con `min(3, max(0, …))`. En una compra que ya va por su segunda cuota la gracia sale 0, y al reguardar la primera cuota salta al pago del corte siguiente a hoy."
+        failure_scenario: "Una compra del 15-sep en 6 cuotas tiene la primera cuota guardada el 5-oct. El 10-dic la persona cambia solo la TEA desde el chip: la gracia calculada es 0, la primera cuota pasa al 5-ene, el calendario de pagos se desplaza tres meses y el saldo por facturar cambia."
+    source: PR 1449; fix PR 1462
+  - name: pr-716
+    base: 74a010503891db497aab2814fbf58bc09b3658e7
+    head: 7a330659e86a01421e5d667a199f75a1898bf59e
+    expected_findings:
+      - file: Yala/Services/CloudSync/Groups/GroupsSyncClient.swift
+        line: 2421
+        severity: important
+        summary: "Cuando el servidor rechaza para siempre un saldo inicial (`yala_opening_balance_not_admin|locked|group_closed`), el cliente solo marca la fila como dead-letter y apunta el aviso; no descarta la copia local ni deshace su puente. El teléfono sigue enseñando y sumando un saldo que el grupo no tiene, y la verificación de ese grupo deja de cuadrar."
+        failure_scenario: "A Ana le quitan el admin mientras su teléfono, sin enterarse, guarda un saldo inicial de S/ 200 que Beto le debe. El servidor responde `yala_opening_balance_not_admin` y la fila queda en dead-letter. En el teléfono de Ana el grupo sigue diciendo que Beto le debe S/ 200; en el de Beto, 0."
+    source: PR 716; fix PR 732
+  - name: pr-523
+    base: e500146854c28934f4b906df35ff720b2d5f2620
+    head: 61c0cdef2a144c230d0e0605f7f0a213095385a7
+    expected_findings:
+      - file: Yala/Services/CashFlowOverrideLineMigration.swift
+        line: 74
+        severity: important
+        summary: "La migración de ajustes del flujo de caja elige superviviente con «gana el que ya está en la relación nueva». Esa regla depende del orden en que llegan los registros por iCloud, así que dos teléfonos pueden borrar cada uno el ajuste que el otro conserva; y dos ajustes del mismo mes que ya estén los dos en la relación nueva no se funden nunca."
+        failure_scenario: "En el iPhone A y en el B se apuntó un ajuste de marzo para la línea «Alquiler». A migra el suyo y recibe el de B sin migrar: lo borra. B hace lo mismo con el de A. Los dos borrados viajan por iCloud y la línea se queda sin ajuste de marzo."
+    source: PR 523; fix PR 535
+  - name: pr-1307
+    base: 6ff94b44f611c83d950f9bba99df83df32012f15
+    head: 24f941f13d8aee03245f888f5d259e55cc0b8228
     expected_findings: []
-    source: PR 938
+    source: PR 1307
+  - name: pr-1392
+    base: 66218604e9f56670f8ff708db22a407f4e516243
+    head: 959161f21872b77fc276e0b6ff545fdd82205051
+    expected_findings: []
+    source: PR 1392
+  - name: pr-1481
+    base: d87b6c02c14fa21e9515b52c85b55344a50b4ea9
+    head: 4c2587dfd75a704637dfb377c0f43503ce992757
+    expected_findings: []
+    source: PR 1481
