@@ -113,6 +113,9 @@ enum DevSeedProfile: String {
     /// El estado del bug del 2026-12-14 (card YAL-442): un gasto de grupo que pagó Pia con DOS borradores pendientes, el de
     /// este teléfono y el que bajó del otro dispositivo de la cuenta. Ver `DevSeedGastoCompartidoDoble`.
     case gastoCompartidoDoble = "gasto-compartido-doble"
+    /// El estado del bug del 2026-12-19 (card YAL-619): un gasto de grupo ya repartido con «Partir» al que le bajó otra vez
+    /// el «Falta: Categoría». Ver `DevSeedGastoCompartidoRepartido`.
+    case gastoCompartidoRepartido = "gasto-compartido-repartido"
     /// `.movimientosSinCuenta` más la pata real de una cena de grupo pagada desde «Efectivo QA». Ver
     /// `DevSeedGroupRowsWithoutGroup.createGroupLegWithoutAccount`.
     case pataDeGrupoSinCuenta = "pata-de-grupo-sin-cuenta"
@@ -157,7 +160,7 @@ enum DevSeedProfile: String {
         case .minimal, .grupos, .gruposInvitado, .gruposSaldado, .soloGrupos, .deadPointer,
              .gruposSinFlag, .gruposPendiente, .gruposConHeredero, .gruposRechazado, .soloGruposTrasAviso, .sinRegistros, .sinCategorias,
              .sinCategoriasConGrupos, .fichaMX,
-             .cuentaConMovimientos, .movimientosSinCuenta, .gastoDeGrupoSinSuGrupo, .gruposRepetidos, .gastoCompartidoDoble, .pataDeGrupoSinCuenta,
+             .cuentaConMovimientos, .movimientosSinCuenta, .gastoDeGrupoSinSuGrupo, .gruposRepetidos, .gastoCompartidoDoble, .gastoCompartidoRepartido, .pataDeGrupoSinCuenta,
              .tarjetaDosLineas, .cuentasDeGrupos, .tarjetaCorte, .tarjetaLimite, .tarjetaLimiteDosMonedas, .tarjetaSaldoInicial,
              .unaCuenta, .formulario, .cuentas24: return 7
         case .fichaMXVida: return 365
@@ -257,6 +260,15 @@ final class DevSeedService {
             defer { isSeeding = false }
             seedCategoriesIfNeeded(in: context)
             DevSeedGastoCompartidoDoble.create(in: context)
+            UserDefaults.standard.set(true, forKey: "devSeedDataExecuted")
+            hasSeeded = true
+            SessionState.shared.incrementDataVersion()
+            return
+        }
+        if profile == .gastoCompartidoRepartido {
+            defer { isSeeding = false }
+            seedCategoriesIfNeeded(in: context)
+            DevSeedGastoCompartidoRepartido.create(in: context)
             UserDefaults.standard.set(true, forKey: "devSeedDataExecuted")
             hasSeeded = true
             SessionState.shared.incrementDataVersion()

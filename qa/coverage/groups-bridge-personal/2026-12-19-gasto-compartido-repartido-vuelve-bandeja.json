@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "F-S2-11"
+  ],
+  "coverage": "2026-12-19 (card YAL-619): un gasto de grupo ya repartido con «Partir» volvía a Pendientes como «Falta: Categoría» por la parte entera. El puente daba la categoría por contestada solo si la receta se aplicaba en esa pasada; ahora una receta guardada la cubre (GroupDraftFinalizationLogic.splitLinesCoverSubcategory) y GroupBridgeRaceCleaner.removePointersOfSplitExpenses quita los punteros que ya existen (al abrir la Bandeja y tras cada sincronización). unit:YalaTests/BandejaGastoCompartidoRepartido/GastoCompartidoRepartidoTests (10 casos; con el arreglo apagado caen los de reaparición al sincronizar, al reabrir, al día siguiente y la limpieza). Semilla: -uitest-seed gasto-compartido-repartido.",
+  "lastVerified": "2026-12-19",
+  "codeGlobs": [
+    "Yala/Services/Groups/GroupTransactionBridge.swift",
+    "Yala/Services/Groups/GroupBridgeRaceCleaner.swift",
+    "Yala/App/Logic/GroupDraftFinalizationLogic.swift",
+    "Yala/Seed/DevSeedGastoCompartidoRepartido.swift",
+    "Yala/Seed/DevSeedService.swift"
+  ]
+}

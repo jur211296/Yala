@@ -243,6 +243,14 @@ enum GroupBridgeRaceCleaner {
             print("GroupBridgeRaceCleaner: convergeAfterSync: mergeTwinDrafts: Error: \(error)")
             #endif
         }
+        do {
+            _ = try autoRemovePointersOfSplitExpenses(in: context, isQuiet: quiet,
+                                                      inboxOnScreen: ScheduledPaymentDraftService.inboxIsOnScreen())
+        } catch {
+            #if DEBUG
+            print("GroupBridgeRaceCleaner: convergeAfterSync: removePointersOfSplitExpenses: Error: \(error)")
+            #endif
+        }
     }
 
     /// El cuerpo de la limpieza automática, sin los singletons: con el almacén a medias no toca nada, y nunca quita lo
@@ -326,13 +334,75 @@ enum GroupBridgeRaceCleaner {
 
     /// Al abrir la Bandeja, antes de montar sus filas: ninguna hoja de borrador puede estar abierta todavía.
     static func mergeTwinDraftsWhileInboxLoads(in context: ModelContext) {
+        let quiet = storeIsQuiet()
         do {
-            _ = try autoMergeTwinDrafts(in: context, isQuiet: storeIsQuiet(), inboxOnScreen: false)
+            _ = try autoMergeTwinDrafts(in: context, isQuiet: quiet, inboxOnScreen: false)
         } catch {
             #if DEBUG
             print("GroupBridgeRaceCleaner: mergeTwinDraftsWhileInboxLoads: Error: \(error)")
             #endif
         }
+        do {
+            _ = try autoRemovePointersOfSplitExpenses(in: context, isQuiet: quiet, inboxOnScreen: false)
+        } catch {
+            #if DEBUG
+            print("GroupBridgeRaceCleaner: mergeTwinDraftsWhileInboxLoads: removePointersOfSplitExpenses: Error: \(error)")
+            #endif
+        }
+    }
+
+    // MARK: - Gasto ya repartido: su «Falta: Categoría» sobra (card YAL-619, 19-dic-2026)
+
+    /// Quita los punteros PENDIENTES «Falta: Categoría» de un gasto de grupo cuya parte ya está repartida en líneas (una
+    /// pata del gasto lleva la receta de «Partir»), y guarda. Devuelve cuántos quitó.
+    ///
+    /// Los rehacía el puente en una pasada que no aplicaba la receta (cuenta destino que aún no llegó, otro dispositivo
+    /// sin la receta todavía) y nadie los volvía a mirar: el puente solo pasa de nuevo si el gasto cambia. Qué sale lo
+    /// decide `GroupDraftFinalizationLogic.pointersCoveredBySplitLines`. No toca el gasto, los repartos ni los registros:
+    /// solo borradores. Filas podadas antes de borrar y sin `rollback()`, como `mergeTwinDrafts`.
+    @discardableResult
+    static func removePointersOfSplitExpenses(in context: ModelContext) throws -> Int {
+        let drafts = try context.fetch(FetchDescriptor<InboxDraft>(
+            predicate: #Predicate { $0.sourceTypeRaw == "groupExpense" && $0.splitExpenseID != nil && $0.statusRaw == "pending" }))
+        guard !drafts.isEmpty else { return 0 }
+        let legs = try context.fetch(FetchDescriptor<TransactionItem>(
+            predicate: #Predicate { $0.splitExpenseID != nil && $0.splitLinesRaw != nil }))
+        let repartidos = Set(legs.compactMap { tx -> String? in
+            GroupSplitLinesBridgeLogic.mayCarryRecipe(tx.splitLinesRaw) ? tx.splitExpenseID : nil
+        })
+        guard !repartidos.isEmpty else { return 0 }
+        let losers = GroupDraftFinalizationLogic.pointersCoveredBySplitLines(drafts.map { draft in
+            .init(expenseID: draft.splitExpenseID, isPending: draft.status == .pending,
+                  isGroupExpense: draft.sourceType == .groupExpense, isOptIn: draft.optInPersonalOnly,
+                  settlementID: draft.splitSettlementID, needs: draft.needsUserInput,
+                  isSplitLinesMismatchNotice: draft.isSplitLinesMismatchNotice)
+        }, repartidoExpenseIDs: repartidos)
+        guard !losers.isEmpty else { return 0 }
+        for index in losers {
+            let draft = drafts[index]
+            InboxRowPruneCoordinator.shared.pruneRow(draft.persistentModelID)
+            context.delete(draft)
+        }
+        SaveBreadcrumb.willSave("GroupBridgeRaceCleaner.removePointersOfSplitExpenses")
+        try context.save()
+        SaveBreadcrumb.didSave("GroupBridgeRaceCleaner.removePointersOfSplitExpenses")
+        SessionState.shared.incrementDataVersion()
+        #if DEBUG
+        print("GroupBridgeRaceCleaner: removed \(losers.count) category pointer(s) of already split group expenses")
+        #endif
+        return losers.count
+    }
+
+    /// Con las mismas puertas que la fusión: almacén quieto y Bandeja fuera de la vista. Sin fecha de corte: lo que sale
+    /// es un borrador que la app creó y cuya pregunta ya contestó «Partir».
+    @discardableResult
+    static func autoRemovePointersOfSplitExpenses(in context: ModelContext, isQuiet: Bool, inboxOnScreen: Bool) throws -> Int {
+        guard isQuiet else {
+            SaveBreadcrumb.deferred("GroupBridgeRaceCleaner.removePointersOfSplitExpenses", "store not quiescent")
+            return 0
+        }
+        guard !inboxOnScreen else { return 0 }
+        return try removePointersOfSplitExpenses(in: context)
     }
 
     /// Pure-logic helper para tests sin contexto.

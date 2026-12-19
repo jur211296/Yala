@@ -56,6 +56,41 @@ enum GroupDraftFinalizationLogic {
         autoMatchFailed && !optInDraftCoversSubcategory
     }
 
+    // MARK: - Gasto ya repartido (card YAL-619, 19-dic-2026)
+
+    /// ¿La receta de líneas guardada en la pata ya contesta la categoría de tu parte? Sí con cualquier receta, también
+    /// cuando esta pasada no la aplica (cuenta destino que aún no llegó, sesión que no es la privada, puente apagado): la
+    /// persona ya repartió su parte con «Partir», y pedirle la categoría de toda la parte rehacía en la Bandeja un
+    /// «Falta: Categoría» que ya había resuelto. Lo que no cuadra lo avisa su propio borrador (`isSplitLinesMismatchNotice`).
+    static func splitLinesCoverSubcategory(planApplied: Bool, mismatch: Bool, storedRaw: String?) -> Bool {
+        planApplied || mismatch || GroupSplitLinesBridgeLogic.mayCarryRecipe(storedRaw)
+    }
+
+    /// Lo que la limpieza necesita de un borrador para saber si es el puntero «Falta: Categoría» de tu parte.
+    struct PointerShape {
+        let expenseID: String?
+        let isPending: Bool
+        let isGroupExpense: Bool
+        let isOptIn: Bool
+        let settlementID: String?
+        let needs: [String]
+        let isSplitLinesMismatchNotice: Bool
+    }
+
+    /// Índices de los punteros pendientes que sobran porque su gasto ya está repartido en líneas (alguna pata del gasto
+    /// lleva la receta). Solo el puntero que pide SOLO la categoría: nunca el «Sí, registrar», el que pide cuenta (crea el
+    /// registro), el de una liquidación ni el aviso de que las líneas no cuadran. Idempotente: con nada que quitar, vacío.
+    static func pointersCoveredBySplitLines(_ drafts: [PointerShape], repartidoExpenseIDs: Set<String>) -> [Int] {
+        drafts.indices.filter { index in
+            let draft = drafts[index]
+            guard draft.isPending, draft.isGroupExpense, !draft.isOptIn, draft.settlementID == nil,
+                  !draft.isSplitLinesMismatchNotice,
+                  draft.needs == [DraftInputRequirement.subcategory],
+                  let expenseID = draft.expenseID else { return false }
+            return repartidoExpenseIDs.contains(expenseID)
+        }
+    }
+
     // MARK: - Inbox-side
 
     /// Qué sheet de finalización mostrar para un draft `.groupExpense`.
