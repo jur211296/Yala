@@ -17,6 +17,9 @@
 #   · `--solo-unitarias` filtra el build y un filtro de `YalaUITests` lo amplía
 #   · clasifica la corrida: verde, cero casos, fallo de test, infraestructura
 #   · apaga el simulador para compilar solo si nadie tiene el turno, y lo enciende para probar
+#   · compila con el módulo de `YalaTests` vacío (espejo de `ci-swift-frontend.sh`) salvo con
+#     `--con-modulo`; pasar a entero borra el módulo guardado, `probar --con-modulo` recompila si
+#     lo guardado era vacío, y si el espejo no se monta compila entero y lo dice
 #
 # `PRUEBAS_RAPIDAS_SH=<ruta>` corre el banco contra otra copia del script: así se comprueba que
 # cada caso sale rojo con su mutante.
@@ -41,6 +44,15 @@ ESTADO_SIM="$TMP/estado-sim"
 mkdir -p "$REPO/qa/scripts" "$REPO/Yala" "$REPO/docs" "$TMP/bin"
 cp "$SCRIPT" "$REPO/qa/scripts/pruebas-rapidas.sh"
 cp "$RAIZ_REAL/qa/scripts/sim-lock.sh" "$REPO/qa/scripts/sim-lock.sh"
+# Envoltorio del compilador de mentira: `--espejo DIR` deja un swift-frontend ejecutable en DIR.
+# FALSO_ESPEJO_FALLA=1 lo hace fallar, como sin toolchain.
+cat > "$REPO/qa/scripts/ci-swift-frontend.sh" <<'FALSO'
+#!/bin/bash
+[ "${FALSO_ESPEJO_FALLA:-0}" = 1 ] && { echo "ci-swift-frontend: no encuentro el toolchain" >&2; exit 1; }
+[ "${1:-}" = --espejo ] || exit 1
+mkdir -p "$2/usr/bin" && printf '#!/bin/bash\n' > "$2/usr/bin/swift-frontend" && chmod +x "$2/usr/bin/swift-frontend"
+echo "$2/usr/bin/swift-frontend"
+FALSO
 echo 'let a = 1' > "$REPO/Yala/A.swift"
 echo '# docs' > "$REPO/docs/nota.txt"
 touch "$REPO/Secrets.xcconfig"
@@ -66,14 +78,17 @@ for ((i = 0; i < ${#args[@]}; i++)); do
     -derivedDataPath) dd="${args[$((i + 1))]}" ;;
   esac
 done
-echo "$accion $*" >> "$FALSO_LLAMADAS"
+echo "$accion $* FRONTEND=${SWIFT_DRIVER_SWIFT_FRONTEND_EXEC:-}" >> "$FALSO_LLAMADAS"
 case "$accion" in
   build-for-testing)
     if [ "${FALSO_BUILD_FALLA:-0}" = 1 ]; then
       echo "Yala/A.swift:1:9: error: cannot find 'b' in scope"
       echo "** TEST BUILD FAILED **"; exit 65
     fi
-    mkdir -p "$dd/Build/Products"
+    mkdir -p "$dd/Build/Products" "$dd/Build/Intermediates.noindex/Yala.build/Debug-iphonesimulator/YalaTests.build/Objects-normal/arm64"
+    # Como el build de verdad: el módulo solo se vuelve a emitir si falta.
+    m="$dd/Build/Intermediates.noindex/Yala.build/Debug-iphonesimulator/YalaTests.build/Objects-normal/arm64/YalaTests.swiftmodule"
+    [ -f "$m" ] || echo modulo > "$m"
     echo '<plist/>' > "$dd/Build/Products/Yala Dev_iphonesimulator27.2-arm64.xctestrun"
     echo "** TEST BUILD SUCCEEDED **"; exit 0 ;;
   test-without-building)
@@ -117,7 +132,8 @@ export PATH="$TMP/bin:$PATH"
 export FALSO_LLAMADAS="$LLAMADAS" FALSO_ESTADO_SIM="$ESTADO_SIM" FALSO_UDID="$UDID"
 export YALA_SIM_LOCK="$TMP/simulador.lock"
 export PRUEBAS_RAPIDAS_PAUSA=0
-unset YALA_SIM_LOCK_HELD YALA_SIM_UDID PRUEBAS_RAPIDAS_DD FALSO_BUILD_FALLA FALSO_CERO FALSO_TEST_FALLA FALSO_INFRA
+unset YALA_SIM_LOCK_HELD YALA_SIM_UDID PRUEBAS_RAPIDAS_DD PRUEBAS_RAPIDAS_FRONTEND SWIFT_DRIVER_SWIFT_FRONTEND_EXEC \
+  FALSO_BUILD_FALLA FALSO_CERO FALSO_TEST_FALLA FALSO_INFRA FALSO_ESPEJO_FALLA
 echo Shutdown > "$ESTADO_SIM"
 
 PR="$REPO/qa/scripts/pruebas-rapidas.sh"
@@ -267,6 +283,41 @@ correr compilar --sim "$UDID"
 grep -q "simctl shutdown" "$LLAMADAS" && mal "apagó el simulador con el turno de otra sesión" "$(cat "$LLAMADAS")" || ok "turno ajeno: no lo toca"
 [ "$CODIGO" -eq 0 ] && ok "y compila igual" || mal "no compiló con el turno ajeno" "$SALIDA"
 kill "$OTRO" 2>/dev/null; wait "$OTRO" 2>/dev/null
+
+# ─────────────────────────────────────────────────────────────────
+caso "módulo de pruebas vacío por defecto · el build va por el espejo del compilador"
+ESPEJO="$REPO/.deriveddata/pruebas-rapidas/pruebas-rapidas/toolchain-espejo/usr/bin/swift-frontend"
+MODULO="$REPO/.deriveddata/pruebas-rapidas/Build/Intermediates.noindex/Yala.build/Debug-iphonesimulator/YalaTests.build/Objects-normal/arm64/YalaTests.swiftmodule"
+correr compilar --sim "$UDID"
+[ "$CODIGO" -eq 0 ] && ok "sale 0" || mal "salió $CODIGO" "$SALIDA"
+grep "^build-for-testing" "$LLAMADAS" | grep -q "FRONTEND=$ESPEJO\$" && ok "build con SWIFT_DRIVER_SWIFT_FRONTEND_EXEC al espejo" || mal "el build no va por el espejo" "$(cat "$LLAMADAS")"
+echo "$SALIDA" | grep -q "módulo de pruebas vacío" && ok "lo dice" || mal "no dice que el módulo va vacío" "$SALIDA"
+correr probar "$FILTRO" --sim "$UDID"
+[ "$(cuantas build-for-testing)" = 0 ] && ok "probar reusa" || mal "recompiló sin cambios" "$SALIDA"
+grep "^test-without-building" "$LLAMADAS" | grep -q "FRONTEND=\$" && ok "la corrida no lleva el envoltorio" || mal "test-without-building lleva el envoltorio" "$(cat "$LLAMADAS")"
+
+caso "--con-modulo · compila con el módulo entero y borra el vacío guardado"
+echo vacio > "$MODULO"
+correr probar "$FILTRO" --con-modulo --sim "$UDID"
+[ "$(cuantas build-for-testing)" = 1 ] && ok "probar --con-modulo sobre un build vacío recompila" || mal "reusó el build con el módulo vacío" "$SALIDA"
+echo "$SALIDA" | grep -q "con-modulo" && ok "y dice por qué" || mal "no dice por qué recompila" "$SALIDA"
+grep "^build-for-testing" "$LLAMADAS" | grep -q "FRONTEND=\$" && ok "sin envoltorio" || mal "--con-modulo siguió usando el espejo" "$(cat "$LLAMADAS")"
+[ "$(cat "$MODULO" 2>/dev/null)" = modulo ] && ok "el módulo vacío guardado se borró antes del build" || mal "el módulo vacío sobrevivió" "$(cat "$MODULO" 2>/dev/null)"
+correr probar "$FILTRO" --con-modulo --sim "$UDID"
+[ "$(cuantas build-for-testing)" = 0 ] && ok "con el entero ya guardado, reusa" || mal "recompiló con el entero guardado" "$SALIDA"
+correr probar "$FILTRO" --sim "$UDID"
+[ "$(cuantas build-for-testing)" = 0 ] && ok "sin --con-modulo también reusa el entero" || mal "recompiló solo para vaciar el módulo" "$SALIDA"
+echo otro > "$MODULO"
+correr compilar --con-modulo --sim "$UDID"
+[ "$(cat "$MODULO" 2>/dev/null)" = otro ] && ok "de entero a entero no borra nada" || mal "borró el módulo con el entero ya guardado" "$(cat "$MODULO" 2>/dev/null)"
+
+caso "el espejo no se monta · compila con el módulo entero y lo dice"
+export FALSO_ESPEJO_FALLA=1
+correr compilar --sim "$UDID"
+[ "$CODIGO" -eq 0 ] && ok "sale 0" || mal "salió $CODIGO" "$SALIDA"
+grep "^build-for-testing" "$LLAMADAS" | grep -q "FRONTEND=\$" && ok "sin envoltorio" || mal "pasó un envoltorio roto" "$(cat "$LLAMADAS")"
+echo "$SALIDA" | grep -q "No pude montar el espejo" && ok "lo dice" || mal "no avisa" "$SALIDA"
+unset FALSO_ESPEJO_FALLA
 
 echo
 echo "────────────────────────────────────────────────────────────"

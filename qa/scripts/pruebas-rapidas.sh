@@ -2,8 +2,8 @@
 # Pruebas filtradas sin recompilar: compila UNA vez y reusa esa compilación mientras el código
 # no cambie.
 #
-#   bash qa/scripts/pruebas-rapidas.sh compilar [--solo-unitarias] [--sim UDID]
-#   bash qa/scripts/pruebas-rapidas.sh probar -only-testing:YalaTests/MiSuite [más filtros] [--sim UDID]
+#   bash qa/scripts/pruebas-rapidas.sh compilar [--solo-unitarias] [--con-modulo] [--sim UDID]
+#   bash qa/scripts/pruebas-rapidas.sh probar -only-testing:YalaTests/MiSuite [más filtros] [--con-modulo] [--sim UDID]
 #   bash qa/scripts/pruebas-rapidas.sh estado
 #   bash qa/scripts/pruebas-rapidas.sh apagar [--sim UDID]
 #
@@ -35,6 +35,16 @@
 #   `RequestDenied … Busy` y cero casos.
 # - **`--solo-unitarias`** compila solo `YalaTests` (~1 min frente a ~15 con `YalaUITests`). Si
 #   después pides un filtro de `YalaUITests`, recompila con todo y lo dice.
+# - **El módulo de `YalaTests` sale vacío** (18-dic-2026). El build pasa por el espejo del
+#   toolchain de `ci-swift-frontend.sh`, el mismo que usa el CI: los objetos de cada prueba se
+#   compilan enteros, pero el `-emit-module` de `YalaTests` (un solo proceso con todas las
+#   fuentes, que crece al cuadrado con las macros `@Test`) recibe un fichero vacío. Nadie importa
+#   ese módulo. Se usa el espejo (`--espejo DIR`) y no el script suelto: suelto, el build en frío
+#   cae con «ZIPFoundation.abi.json couldn't be opened». Lo único que se pierde es depurar las
+#   pruebas con lldb sobre ese build: para eso, **`--con-modulo`** compila con el módulo entero.
+#   Pasar de vacío a entero borra el módulo guardado para que el build lo vuelva a emitir (el
+#   build no ve el cambio de compilador), y `probar --con-modulo` recompila si lo guardado era
+#   vacío. Si el espejo no se puede montar, compila con el módulo entero y lo dice.
 #
 # ## Salida y exit
 #
@@ -49,13 +59,15 @@
 #   2  error de uso o de entorno
 #
 # Variables: `PRUEBAS_RAPIDAS_DD` (derived data; por defecto `.deriveddata/pruebas-rapidas` del
-# árbol), `YALA_SIM_UDID` (simulador), `PRUEBAS_RAPIDAS_PAUSA` (segundos entre corridas, 60).
+# árbol), `YALA_SIM_UDID` (simulador), `PRUEBAS_RAPIDAS_PAUSA` (segundos entre corridas, 60),
+# `PRUEBAS_RAPIDAS_FRONTEND` (el envoltorio del compilador; por defecto `ci-swift-frontend.sh`).
 #
 # Banco: `qa/scripts/pruebas-rapidas-test.sh`, con `xcodebuild` y `xcrun` de mentira.
 set -u
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SIM_LOCK="$RAIZ/qa/scripts/sim-lock.sh"
+FRONTEND="${PRUEBAS_RAPIDAS_FRONTEND:-$RAIZ/qa/scripts/ci-swift-frontend.sh}"
 DD="${PRUEBAS_RAPIDAS_DD:-$RAIZ/.deriveddata/pruebas-rapidas}"
 ESTADO="$DD/pruebas-rapidas"
 PAUSA="${PRUEBAS_RAPIDAS_PAUSA:-60}"
@@ -161,6 +173,17 @@ leer() { if [ -f "$ESTADO/$1" ]; then cat "$ESTADO/$1"; fi; }
 
 # ── Compilar ─────────────────────────────────────────────────────────────────────────────
 SEG_COMPILAR=""
+MODULO_HECHO=""
+
+borrar_modulo_de_pruebas() {
+  # El build no sabe que cambió el compilador: si lo guardado se emitió vacío y ahora se quiere
+  # entero, hay que quitar el módulo para que lo vuelva a emitir.
+  [ -d "$DD/Build/Intermediates.noindex" ] || return 0
+  find "$DD/Build/Intermediates.noindex" -path '*YalaTests.build*' \
+    \( -name 'YalaTests.swiftmodule' -o -name 'YalaTests.swiftdoc' -o -name 'YalaTests.abi.json' \
+       -o -name 'YalaTests.swiftsourceinfo' -o -name 'YalaTests-Swift.h' \) \
+    -prune -exec rm -rf {} + 2>/dev/null
+}
 
 apagar_si_libre() {
   # Pipeline serial: sin simulador encendido durante el build. Solo se apaga si NADIE tiene el
@@ -185,8 +208,25 @@ compilar() {
   log="$ESTADO/logs/compilar-$(date +%Y%m%d-%H%M%S).log"
   local filtro=()
   [ "$modo" = "unitarias" ] && filtro=(-only-testing:YalaTests)
+  # Módulo de YalaTests vacío salvo --con-modulo (cabecera). Se decide antes de borrar el estado.
+  local exec_frontend="" previo_modulo
+  previo_modulo="$(leer modulo-guardado)"
+  MODULO_HECHO="entero"
+  if [ "$CON_MODULO" != 1 ]; then
+    if exec_frontend="$(bash "$FRONTEND" --espejo "$ESTADO/toolchain-espejo" 2>"$ESTADO/logs/espejo.err")" \
+        && [ -x "$exec_frontend" ]; then
+      MODULO_HECHO="vacío"
+    else
+      exec_frontend=""
+      echo "· No pude montar el espejo del compilador ($(head -1 "$ESTADO/logs/espejo.err" 2>/dev/null)): compilo con el módulo de pruebas entero." >&2
+    fi
+  fi
+  if [ "$MODULO_HECHO" = entero ] && [ "$previo_modulo" != entero ]; then
+    borrar_modulo_de_pruebas
+  fi
+  rm -f "$ESTADO/modulo-guardado"
   t0="$(ahora)"
-  (cd "$RAIZ" && xcodebuild build-for-testing \
+  (cd "$RAIZ" && if [ -n "$exec_frontend" ]; then export SWIFT_DRIVER_SWIFT_FRONTEND_EXEC="$exec_frontend"; fi && xcodebuild build-for-testing \
       -project "$PROYECTO" -scheme "$SCHEME" \
       -destination "platform=iOS Simulator,id=$UDID" \
       -derivedDataPath "$DD" -jobs 2 \
@@ -209,10 +249,11 @@ compilar() {
   echo "$xtr" >"$ESTADO/xctestrun"
   echo "$modo" >"$ESTADO/modo"
   echo "$huella" >"$ESTADO/huella"
+  echo "$MODULO_HECHO" >"$ESTADO/modulo-guardado"
   if [ "$modo" = unitarias ]; then
-    echo "✓ Compilación: $(duracion "$SEG_COMPILAR") (solo YalaTests)."
+    echo "✓ Compilación: $(duracion "$SEG_COMPILAR") (solo YalaTests; módulo de pruebas ${MODULO_HECHO})."
   else
-    echo "✓ Compilación: $(duracion "$SEG_COMPILAR") (YalaTests y YalaUITests)."
+    echo "✓ Compilación: $(duracion "$SEG_COMPILAR") (YalaTests y YalaUITests; módulo de pruebas ${MODULO_HECHO})."
   fi
 }
 
@@ -286,6 +327,8 @@ probar() {
     motivo="falta el .xctestrun de la última compilación"
   elif [ "$quiere_ui" = 1 ] && [ "$modo" = "unitarias" ]; then
     motivo="pides YalaUITests y la compilación fue solo de YalaTests"
+  elif [ "$CON_MODULO" = 1 ] && [ "$(leer modulo-guardado)" != entero ]; then
+    motivo="pides --con-modulo y la compilación guardada tiene el módulo de pruebas vacío"
   fi
 
   local compilacion
@@ -338,12 +381,14 @@ probar() {
 ORDEN="$1"; shift
 
 SOLO_UNIT=0
+CON_MODULO=0
 RESTO=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --sim)     [ $# -ge 2 ] || muere "--sim necesita un udid"; UDID="$2"; shift 2 ;;
     --destino) [ $# -ge 2 ] || muere "--destino necesita un valor"; UDID="$(udid_de_destino "$2")" || exit 2; shift 2 ;;
     --solo-unitarias) SOLO_UNIT=1; shift ;;
+    --con-modulo) CON_MODULO=1; shift ;;
     -h|--help) uso; exit 0 ;;
     *) RESTO+=("$1"); shift ;;
   esac
