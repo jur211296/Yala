@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "F-PRO-REDISENO-VISUAL"
+  ],
+  "coverage": "2026-12-20 (YAL-637, rediseño visual del paywall): la página de Pro y la oferta de prueba llevan arriba la vitrina de funciones con Yala IA (apunta hablando, foto al recibo, pregúntale a Yala IA, sin límites; quieta con «Reducir movimiento», icono con la mascota apagada), el anual con «Sale a X al mes · ahorras N %», la tarjeta «Hoy pagas S/ 0.00» con el primer cobro y el aviso junto al botón, un solo botón «Empezar mi mes gratis» y «Así funciona la prueba» en orden de calendario (hoy → aviso → hasta el día antes → cobro). unit:YalaTests/PaywallRedisenoVisualMascota/PaywallRedisenoVisualMascotaTests (lógica, textos en 16 idiomas y cableado) + xcuitest:YalaUITests/Flows/YalaProLote06UITests (nombre del botón). La animación y el aspecto, en las capturas del ticket.",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/App/Views/Subscription/PaywallRedisenoVisual/**",
+    "Yala/App/Views/Subscription/ProPurchaseComponents.swift"
+  ]
+}

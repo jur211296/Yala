@@ -1,0 +1,23 @@
+/* Rediseño visual del paywall (card YAL-637): «Hoy pagas», botón único, línea de tiempo y vitrina con Yala IA. */
+
+"paywallRV.cta.mesGratis" = "开始我的免费月";
+"paywallRV.cta.diasGratis" = "开始我的 %lld 天免费试用";
+"paywallRV.hoy.titulo" = "今天支付";
+"paywallRV.hoy.primerCobro" = "首次扣费 · %@";
+"paywallRV.hoy.aviso" = "我们会提前 2 天提醒你。";
+"paywallRV.hoy.cancelaGratis" = "提前一天取消,不花一分钱。";
+"paywallRV.hoy.renuevaAnual" = "每年自动续订。随时可以取消。";
+"paywallRV.hoy.renuevaMensual" = "每月自动续订。随时可以取消。";
+"paywallRV.plan.anualEquivalenteAhorro" = "折合每月 %1$@ · 省 %2$lld%%";
+"paywallRV.linea.cancelaHasta" = "%@ 之前";
+"paywallRV.vitrina.voz.titulo" = "说一句就记好";
+"paywallRV.vitrina.foto.titulo" = "拍下小票就搞定";
+"paywallRV.vitrina.ia.titulo" = "问问 Yala AI";
+"paywallRV.vitrina.limites.titulo" = "账户和预算不限数量";
+"paywallRV.vitrina.ejemplo.almuerzo" = "午餐";
+"paywallRV.vitrina.ejemplo.super" = "超市";
+"paywallRV.vitrina.ia.pregunta" = "我在吃饭上花了多少?";
+"paywallRV.vitrina.ia.respuesta" = "本月 %@";
+"paywallRV.vitrina.ejemplo.ahorros" = "储蓄";
+"paywallRV.vitrina.ejemplo.tarjeta" = "银行卡";
+"paywallRV.vitrina.ejemplo.viajes" = "旅行";
