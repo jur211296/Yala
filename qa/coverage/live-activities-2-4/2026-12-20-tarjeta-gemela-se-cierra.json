@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-20-tarjeta-gemela-se-cierra"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Puente.swift"
+  ],
+  "coverage": "2026-12-20 (YAL-632): con las tarjetas de Apple Pay y del correo del mismo gasto en pantalla, tocar una o pulsar «Guardar» cierra también la gemela, cancela su notificación de respaldo y, si es la del correo, avisa al servidor de que se usó. Gemelas por el borrador compartido (vínculos, identidad, unión de la Bandeja) o, sin él, por la regla fuerte (importe ±0,01, misma moneda dicha, comercio parecido), uno a uno: dos pagos iguales no cierran nada. unit:YalaTests/LiveActivityTarjetaGemela/TarjetaGemelaTests. Las dos tarjetas reales en la pantalla bloqueada se validan en el dispositivo.",
+  "lastVerified": "2026-12-20"
+}
