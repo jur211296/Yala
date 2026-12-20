@@ -2,3 +2,32 @@
 
 /* VoiceOver del (i) junto al título de la Bandeja y título de su globo, que explica qué llega a la Bandeja. */
 "mascotaBandeja.info.etiqueta" = "O que é a Caixa de Entrada";
+
+/* Pieza 4 de la revisión de la mascota (YAL-623): Yala IA habla en cada pestaña. */
+
+/* Panel: lo que dice Yala IA de la nota de salud, con su número. */
+"mascotaBandeja.pestanas.salud.nota" = "Sua saúde financeira está em %d.";
+
+/* Panel: lo que dice Yala IA cuando aún no hay nota. */
+"mascotaBandeja.pestanas.salud.sinNota" = "Ainda não consigo te dar sua saúde financeira.";
+
+/* Estadísticas › Para decidir hoy: enlace a un presupuesto. */
+"mascotaBandeja.pestanas.decidir.verPresupuesto" = "Ver orçamento";
+
+/* Estadísticas › Para decidir hoy: enlace a los pagos planificados. */
+"mascotaBandeja.pestanas.decidir.verPagos" = "Ver pagamentos";
+
+/* Estadísticas › Para decidir hoy: enlace a Tendencias. */
+"mascotaBandeja.pestanas.decidir.verTendencias" = "Ver tendências";
+
+/* Planificación › Presupuestos para ti: abre la propuesta que dice Yala IA. */
+"mascotaBandeja.pestanas.paraTi.verPropuesta" = "Ver proposta";
+
+/* Planificación › Presupuestos para ti: abre las sugerencias, sin una propuesta concreta. */
+"mascotaBandeja.pestanas.paraTi.verSugerencias" = "Ver sugestões";
+
+/* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
+"mascotaBandeja.pestanas.bandeja.explicacion" = "Aqui chega o que eu registrei por você: voz, fotos, Apple Pay e pagamentos que vencem. Revise e salve.";
+
+/* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
+"mascotaBandeja.pestanas.bandeja.vacio" = "Aqui chega o que eu registrar por você: voz, fotos, Apple Pay, Siri e pagamentos planejados.";

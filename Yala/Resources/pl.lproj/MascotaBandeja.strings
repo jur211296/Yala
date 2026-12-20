@@ -2,3 +2,32 @@
 
 /* VoiceOver del (i) junto al título de la Bandeja y título de su globo, que explica qué llega a la Bandeja. */
 "mascotaBandeja.info.etiqueta" = "Czym jest Skrzynka?";
+
+/* Pieza 4 de la revisión de la mascota (YAL-623): Yala IA habla en cada pestaña. */
+
+/* Panel: lo que dice Yala IA de la nota de salud, con su número. */
+"mascotaBandeja.pestanas.salud.nota" = "Twoje zdrowie finansowe wynosi %d.";
+
+/* Panel: lo que dice Yala IA cuando aún no hay nota. */
+"mascotaBandeja.pestanas.salud.sinNota" = "Nie mogę jeszcze podać twojego zdrowia finansowego.";
+
+/* Estadísticas › Para decidir hoy: enlace a un presupuesto. */
+"mascotaBandeja.pestanas.decidir.verPresupuesto" = "Zobacz budżet";
+
+/* Estadísticas › Para decidir hoy: enlace a los pagos planificados. */
+"mascotaBandeja.pestanas.decidir.verPagos" = "Zobacz płatności";
+
+/* Estadísticas › Para decidir hoy: enlace a Tendencias. */
+"mascotaBandeja.pestanas.decidir.verTendencias" = "Zobacz trendy";
+
+/* Planificación › Presupuestos para ti: abre la propuesta que dice Yala IA. */
+"mascotaBandeja.pestanas.paraTi.verPropuesta" = "Zobacz propozycję";
+
+/* Planificación › Presupuestos para ti: abre las sugerencias, sin una propuesta concreta. */
+"mascotaBandeja.pestanas.paraTi.verSugerencias" = "Zobacz sugestie";
+
+/* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
+"mascotaBandeja.pestanas.bandeja.explicacion" = "Tu trafia to, co zapisałam za ciebie: głos, zdjęcia, Apple Pay i płatności do zapłaty. Sprawdź i zapisz.";
+
+/* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
+"mascotaBandeja.pestanas.bandeja.vacio" = "Tu trafia to, co zapiszę za ciebie: głos, zdjęcia, Apple Pay, Siri i zaplanowane płatności.";

@@ -847,11 +847,24 @@ struct InboxView: View {
 
     // MARK: - Texto explicativo (las tres primeras veces)
 
-    /// «Aquí llega lo que Yala apuntó por ti…» las tres primeras aperturas (encabezado B, card YAL-457); después, el (i)
-    /// del título lo abre. Oculto en modo selección, como el resumen de antes.
+    /// Con la mascota, Yala IA lo dice siempre, en primera persona: es su sitio en la pestaña (pieza 4 de la revisión de
+    /// la mascota, opción 7A, card YAL-623). Se calla cuando habla el vacío, que dice lo mismo, para que no haya dos.
+    /// Sin la mascota, «Aquí llega lo que Yala apuntó por ti…» las tres primeras aperturas (encabezado B, card YAL-457);
+    /// después, el (i) del título lo abre. Oculto en modo selección, como el resumen de antes.
     @ViewBuilder
     private var explanatoryText: some View {
-        if muestraTextoExplicativo && !isSelectionMode {
+        if isSelectionMode {
+            EmptyView()
+        } else if appPreferences.muestraMascota(en: .ia) {
+            if !emptyStateSpeaks {
+                GotaQueHabla(sitio: .ia, dice: GotaDice(
+                    id: "bandeja-explicacion", partes: [.texto(MascotaBandejaText.Pestanas.bandejaExplicacion)],
+                    identificador: "inbox_explainer"))
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.xs)
+                .padding(.bottom, DS.Spacing.xs)
+            }
+        } else if muestraTextoExplicativo {
             Text(L10n.Inbox.explainer)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
@@ -862,6 +875,12 @@ struct InboxView: View {
                 .padding(.bottom, DS.Spacing.xs)
                 .accessibilityIdentifier("inbox_explainer")
         }
+    }
+
+    /// La Bandeja al día la dice la Gota del vacío (`BandejaVaciaConMascota`): mismas condiciones que `emptyState`.
+    private var emptyStateSpeaks: Bool {
+        (selectedFilter == .pending || selectedFilter == .fromAI) && filteredDrafts.isEmpty && estadoAvisoBanco == nil
+            && appPreferences.muestraMascota(en: BandejaVaciaConMascota.sitio)
     }
 
     /// Una vez por apertura: cuenta la visita y decide si el texto sale. La respuesta se guarda para toda la visita.

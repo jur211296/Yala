@@ -2,3 +2,32 @@
 
 /* VoiceOver del (i) junto al título de la Bandeja y título de su globo, que explica qué llega a la Bandeja. */
 "mascotaBandeja.info.etiqueta" = "Was ist der Posteingang?";
+
+/* Pieza 4 de la revisión de la mascota (YAL-623): Yala IA habla en cada pestaña. */
+
+/* Panel: lo que dice Yala IA de la nota de salud, con su número. */
+"mascotaBandeja.pestanas.salud.nota" = "Deine finanzielle Gesundheit liegt bei %d.";
+
+/* Panel: lo que dice Yala IA cuando aún no hay nota. */
+"mascotaBandeja.pestanas.salud.sinNota" = "Deine finanzielle Gesundheit kann ich dir noch nicht nennen.";
+
+/* Estadísticas › Para decidir hoy: enlace a un presupuesto. */
+"mascotaBandeja.pestanas.decidir.verPresupuesto" = "Budget ansehen";
+
+/* Estadísticas › Para decidir hoy: enlace a los pagos planificados. */
+"mascotaBandeja.pestanas.decidir.verPagos" = "Zahlungen ansehen";
+
+/* Estadísticas › Para decidir hoy: enlace a Tendencias. */
+"mascotaBandeja.pestanas.decidir.verTendencias" = "Trends ansehen";
+
+/* Planificación › Presupuestos para ti: abre la propuesta que dice Yala IA. */
+"mascotaBandeja.pestanas.paraTi.verPropuesta" = "Vorschlag ansehen";
+
+/* Planificación › Presupuestos para ti: abre las sugerencias, sin una propuesta concreta. */
+"mascotaBandeja.pestanas.paraTi.verSugerencias" = "Vorschläge ansehen";
+
+/* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
+"mascotaBandeja.pestanas.bandeja.explicacion" = "Hier landet, was ich für dich erfasst habe: Sprache, Fotos, Apple Pay und fällige Zahlungen. Prüfe es und speichere es.";
+
+/* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
+"mascotaBandeja.pestanas.bandeja.vacio" = "Hier landet, was ich für dich erfasse: Sprache, Fotos, Apple Pay, Siri und geplante Zahlungen.";

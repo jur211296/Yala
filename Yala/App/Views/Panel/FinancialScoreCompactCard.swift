@@ -6,6 +6,10 @@
 //  un mensaje breve con un paso concreto y, si la hay, la línea de lo que la nota no ve. Tocarla abre la hoja con el
 //  desglose. Estadísticas › Resumen sigue con la tarjeta completa (`FinancialScoreView`).
 //
+//  Con la mascota encendida (pieza 4 de la revisión de la mascota, opción 7A, card YAL-623) lo dice Yala IA: la Gota de
+//  56 pt a la izquierda y, en su globo, «Tu salud financiera está en 80.», el paso breve y la línea de lo que no ve, con
+//  el anillo a la derecha. Apagada, la tarjeta de siempre.
+//
 
 import SwiftUI
 
@@ -19,15 +23,26 @@ struct FinancialScoreCompactCard: View {
 
     @State private var showsDetail = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(AppPreferences.self) private var appPreferences
+
+    /// El interruptor de «Presupuestos, estadísticas e hitos»: la nota es un consejo de los que van ahí.
+    static let sitio: MascotaSitio = .presupuestosHitos
 
     var body: some View {
         Button {
             showsDetail = true
         } label: {
-            cardContent
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if appPreferences.muestraMascota(en: Self.sitio) {
+                GotaQueHabla(sitio: Self.sitio, dice: Self.dice(score, isExpensesOnlyMode: sessionState.isExpensesOnlyMode)) {
+                    ring
+                }
                 .contentShape(Rectangle())
-                .solidCard(padding: DS.Spacing.lg, radius: DS.Panel.widgetRadius)
+            } else {
+                cardContent
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .solidCard(padding: DS.Spacing.lg, radius: DS.Panel.widgetRadius)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("panel_health_compact")
@@ -63,6 +78,20 @@ struct FinancialScoreCompactCard: View {
                 chevron
             }
         }
+    }
+
+    /// Lo que dice Yala IA: la nota (o que aún no la hay), el paso breve y, si la hay, la línea de lo que la nota no ve.
+    /// Sin cifras de dinero: la nota es un número de 0 a 100, no un monto.
+    static func dice(_ score: FinancialScore, isExpensesOnlyMode: Bool) -> GotaDice {
+        let cabeza = score.total.map { MascotaBandejaText.Pestanas.saludNota($0) } ?? MascotaBandejaText.Pestanas.saludSinNota
+        var partes: [GotaDice.Parte] = [
+            .destacado(cabeza),
+            .texto(" " + FinancialScoreCopy.cardMessage(for: score, isExpensesOnlyMode: isExpensesOnlyMode)),
+        ]
+        if let unseen = FinancialScoreCopy.unseenLine(for: score, isExpensesOnlyMode: isExpensesOnlyMode) {
+            partes.append(.texto("\n" + unseen))
+        }
+        return GotaDice(id: "salud", partes: partes, identificador: "health_compact_message")
     }
 
     private var chevron: some View {

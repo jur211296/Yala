@@ -2,13 +2,14 @@
 //  BandejaVaciaConMascota.swift
 //  Yala
 //
-//  La Bandeja al día (punto 8 de la mascota «Yala IA», card YAL-457): Yala IA en reposo en el sitio del icono de la
-//  bandeja vacía, con el texto de siempre. Con la mascota apagada, o con «Vacíos, errores y carga» apagado, el vacío de
-//  siempre (`YalaEmptyState` con su icono).
+//  La Bandeja al día. Con la mascota (y «Vacíos, errores y carga» encendido) lo dice Yala IA: la Gota grande a la
+//  izquierda y su globo con «Sin borradores pendientes» y qué llegará aquí, en primera persona (pieza 4 de la revisión de
+//  la mascota, opción 7A, card YAL-623; antes, la Gota de 56 pt centrada de adorno, punto 8 de YAL-457). Con la mascota
+//  apagada, el vacío de siempre (`YalaEmptyState` con su icono).
 //
-//  Misma forma que `YalaEmptyState` (separaciones, letra, márgenes): solo cambia el icono por la Gota. Va aparte y no
-//  como parámetro de `YalaEmptyState` porque ese componente es de otra pieza (vacíos y errores) y aquí la cara es otra:
-//  reposo, no ayuda.
+//  El vacío ocupa la pantalla de la Bandeja, así que la Gota va grande (96 pt, la que la regla admite en los vacíos a
+//  pantalla completa). Con texto de accesibilidad vuelve al contexto de uso: 56 pt con su tope y, si no cabe, solo el
+//  texto.
 //
 
 import SwiftUI
@@ -18,29 +19,22 @@ struct BandejaVaciaConMascota: View {
     let message: String
 
     @Environment(AppPreferences.self) private var appPreferences
-    @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var tipoDeLetra
+
+    /// El sitio de la mascota de este vacío: su interruptor es «Vacíos, errores y carga». El `body` lo escribe literal:
+    /// una prueba de cableado lo busca así.
+    static let sitio: MascotaSitio = .vaciosErroresCarga
 
     var body: some View {
         if appPreferences.muestraMascota(en: .vaciosErroresCarga) {
-            VStack(spacing: DS.Spacing.lg) {
-                // Quieta por defecto: en reposo y como decoración, VoiceOver lee el título y el texto.
-                MascotaGota(estado: .reposo, lado: MascotaLado.mediano, paleta: MascotaPaleta(tema: theme))
-
-                VStack(spacing: DS.Spacing.sm) {
-                    Text(title)
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.center)
-
-                    Text(message)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        // Con el texto explicativo arriba, en el iPhone SE la frase se quedaba en una línea con «…».
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(DS.Spacing.xxxl)
+            let grande = !tipoDeLetra.isAccessibilitySize
+            GotaQueHabla(
+                sitio: .vaciosErroresCarga,
+                dice: GotaDice(id: "bandeja-vacia", partes: [.destacado(title),
+                                                             .texto("\n" + MascotaBandejaText.Pestanas.bandejaVacio)]),
+                lado: grande ? MascotaLado.grande : MascotaLado.mediano)
+            .mascotaContexto(grande ? .bienvenida : .uso)
+            .padding(.horizontal, DS.Spacing.lg)
             .frame(maxWidth: .infinity)
             // La Gota no se lee (es decoración): el id va en el contenedor, para que las pruebas la encuentren.
             .accessibilityElement(children: .contain)
