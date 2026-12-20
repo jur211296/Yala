@@ -9,14 +9,35 @@ import SwiftUI
 
 struct InsightCard: View {
     let insight: InsightResult
-    /// El resumen de la IA (punto 13 de la mascota, card YAL-453): la cara de Yala IA en lugar del icono y, para
-    /// VoiceOver, firmado por Yala IA. Con la mascota apagada en «Presupuestos e hitos», la tarjeta de siempre.
+    /// Una salida de la IA. Con la mascota encendida en «Presupuestos e hitos» la dice la Gota de 56 pt en su globo,
+    /// firmada «Yala IA» (opción 4A de la revisión profunda, pieza 3, card YAL-622); apagada, la tarjeta de siempre.
     var firmaYalaIA: Bool = false
 
-    @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
 
     private var conMascota: Bool { firmaYalaIA && appPreferences.muestraMascota(en: .presupuestosHitos) }
+
+    /// El interruptor que la apaga: el de «Presupuestos, estadísticas e hitos».
+    static let sitio: MascotaSitio = .presupuestosHitos
+
+    /// Lo que dice la Gota: el texto de la IA y, si trae consejo, el consejo en su párrafo.
+    @MainActor
+    static func dice(_ insight: InsightResult) -> GotaDice {
+        var partes: [GotaDice.Parte] = [.rico(insight.text)]
+        if let tip = insight.tip {
+            partes.append(.texto("\n\n"))
+            partes.append(.rico(tip))
+        }
+        return GotaDice(id: insight.id, titulo: MascotaText.nombre, partes: partes)
+    }
+
+    var body: some View {
+        if conMascota {
+            GotaQueHabla(sitio: Self.sitio, dice: Self.dice(insight))
+        } else {
+            tarjeta
+        }
+    }
 
     private var accentColor: Color {
         switch insight.sentiment {
@@ -26,27 +47,19 @@ struct InsightCard: View {
         }
     }
 
-    var body: some View {
+    private var tarjeta: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             // Main row: icon + text
             HStack(alignment: .top, spacing: DS.Spacing.md) {
-                if conMascota {
-                    MascotaGota(estado: .reposo, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme))
-                        .frame(width: 28)
-                } else {
-                    Image(systemName: insight.icon)
-                        .font(DS.Typography.body)
-                        .foregroundStyle(accentColor)
-                        .frame(width: 28)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: insight.icon)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(accentColor)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
 
                 Text(insight.text)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.primary)
-                    .accessibilityLabel(conMascota
-                        ? Text(AttributedString("\(MascotaText.nombre): ") + insight.text)
-                        : Text(insight.text))
 
                 Spacer(minLength: 0)
             }

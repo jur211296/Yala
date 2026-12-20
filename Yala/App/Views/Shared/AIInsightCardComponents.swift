@@ -14,8 +14,16 @@ enum AIInsightCardComponents {
 
     /// Placeholder mientras el AI genera contenido. Reusa
     /// `L10n.Insights.analyzingData` con sparkles + pulse.
-    @ViewBuilder
+    ///
+    /// Con la mascota encendida en «Presupuestos, estadísticas e hitos» lo dice la Gota pensando (4A, pieza 3 de la
+    /// mascota, YAL-622).
     static func loadingPlaceholder(accentColor: Color) -> some View {
+        AIInsightLoadingPlaceholder(accentColor: accentColor)
+    }
+
+    /// El «Analizando…» de siempre, con la chispa: el de la mascota apagada.
+    @ViewBuilder
+    fileprivate static func loadingPlaceholderClasico(accentColor: Color) -> some View {
         HStack(spacing: DS.Spacing.sm) {
             Image(systemName: "sparkles")
                 .foregroundStyle(accentColor)
@@ -36,6 +44,24 @@ enum AIInsightCardComponents {
     /// de nuevo» y en Resumen y Distribución no había con qué: el botón de generar ya no estaba y solo un cambio de período
     /// lo devolvía (auditoría UX 2.2 · lote 11 · B10).
     static func errorCard(_ failure: AIInsightFailure, onRetry: (() -> Void)? = nil) -> some View {
+        AIInsightErrorCard(failure: failure, onRetry: onRetry)
+    }
+
+    /// Lo que dice la Gota cuando la IA no pudo: el motivo y, si volver a pedir puede salir bien, «Reintentar».
+    @MainActor
+    static func gotaDelError(_ failure: AIInsightFailure, onRetry: (() -> Void)?) -> GotaDice {
+        var acciones: [GotaDice.Accion] = []
+        if let onRetry, isRetryable(failure) {
+            acciones.append(GotaDice.Accion(id: "reintentar", texto: L10n.Action.retry, estilo: .secundaria,
+                                            identificador: "ai_insight_retry", hacer: onRetry))
+        }
+        return GotaDice(id: "ai_error", titulo: MascotaText.nombre, estado: .iaNoPudo,
+                        partes: [.texto(message(for: failure))], acciones: acciones)
+    }
+
+    /// La tarjeta de error de siempre: la de la mascota apagada.
+    @ViewBuilder
+    fileprivate static func errorCardClasica(_ failure: AIInsightFailure, onRetry: (() -> Void)?) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             HStack(spacing: DS.Spacing.sm) {
                 Image(systemName: "exclamationmark.triangle")
@@ -83,6 +109,37 @@ enum AIInsightCardComponents {
             print("AIInsightCardComponents: markdown no legible, va como texto: \(error)")
             #endif
             return AttributedString(text)
+        }
+    }
+}
+
+/// «Analizando…»: con la mascota, la Gota pensando lo dice en su globo; sin ella, la chispa de siempre.
+private struct AIInsightLoadingPlaceholder: View {
+    let accentColor: Color
+    @Environment(AppPreferences.self) private var appPreferences
+
+    var body: some View {
+        if appPreferences.muestraMascota(en: InsightCard.sitio) {
+            GotaQueHabla(sitio: InsightCard.sitio, dice: GotaDice(
+                id: "ai_cargando", titulo: MascotaText.nombre, estado: .pensando,
+                partes: [.texto(L10n.Insights.analyzingData)]))
+        } else {
+            AIInsightCardComponents.loadingPlaceholderClasico(accentColor: accentColor)
+        }
+    }
+}
+
+/// El fallo de la IA: con la mascota, la Gota con cara de «Uy» lo dice; sin ella, la tarjeta con el triángulo.
+private struct AIInsightErrorCard: View {
+    let failure: AIInsightFailure
+    let onRetry: (() -> Void)?
+    @Environment(AppPreferences.self) private var appPreferences
+
+    var body: some View {
+        if appPreferences.muestraMascota(en: InsightCard.sitio) {
+            GotaQueHabla(sitio: InsightCard.sitio, dice: AIInsightCardComponents.gotaDelError(failure, onRetry: onRetry))
+        } else {
+            AIInsightCardComponents.errorCardClasica(failure, onRetry: onRetry)
         }
     }
 }

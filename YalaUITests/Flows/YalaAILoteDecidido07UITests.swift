@@ -190,7 +190,14 @@ final class YalaAILoteDecidido07UITests: XCTestCase {
             XCTAssertGreaterThan(row.frame.minY, navBarBottom, "«\(row.label)» sigue bajo la barra de navegación.")
         }
 
+        // Desde la fila «Yala IA» de la mascota (14-dic) la lista es más larga: al bajar hasta el interruptor, «Qué sale en
+        // el resumen» queda fuera de pantalla y la lista ya no la tiene cargada. Se sube hasta que exista.
         let summary = app.buttons["personalization_row_ai_summary"]
+        var backUp = 0
+        while !summary.exists && backUp < 4 {
+            list.swipeDown()
+            backUp += 1
+        }
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertEqual(summary.label, "Qué sale en el resumen")
         bringBelowTheBar(summary)

@@ -67,7 +67,8 @@ struct ContentTransitionsWiringTests {
         ("Yala/App/Views/Groups/GroupsContainerView.swift", 1),
         // 5 desde el encargo `estadisticas-ia-automatica`: el hero pinta «Analizando…» mientras decide si sale solo.
         // 6 desde `gastos-hormiga-ia-pro`: la versión con IA de los gastos hormiga tiene su propio «Analizando…».
-        ("Yala/App/Views/Statistics/InsightsTabView.swift", 6),
+        // 7 desde la pieza 3 de la mascota: con la Gota encendida, ese «Analizando…» lo dice la Gota pensando.
+        ("Yala/App/Views/Statistics/InsightsTabView.swift", 7),
         ("Yala/App/Views/Statistics/CategoriesTabView.swift", 1),
         ("Yala/App/Views/Statistics/TrendsTabView.swift", 1),
         // Desde el inicio de Yala IA del 17-nov, «Preparando…» de las preguntas vive en las opciones del botón índigo.

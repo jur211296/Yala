@@ -38,11 +38,11 @@ struct MascotaChatTests {
     func laSangria_sigueAlAvatarVisible() {
         // Sin avatar (mascota apagada), las opciones van donde siempre.
         #expect(ChatYalaIALayout.sangria(muestraAvatar: false, tipoDeLetra: .large) == 0)
-        // A tamaño normal: el avatar chico y su separación.
-        #expect(ChatYalaIALayout.sangria(muestraAvatar: true, tipoDeLetra: .large) == MascotaLado.chico + DS.Spacing.sm)
+        // A tamaño normal: la cara que firma (40 pt desde la pieza 3) y su separación.
+        #expect(ChatYalaIALayout.sangria(muestraAvatar: true, tipoDeLetra: .large) == ChatYalaIALayout.ladoFirma + DS.Spacing.sm)
         // Con texto más grande el avatar crece con la letra, y la sangría con él.
         let grande = ChatYalaIALayout.sangria(muestraAvatar: true, tipoDeLetra: .xxxLarge)
-        #expect(grande > MascotaLado.chico + DS.Spacing.sm)
+        #expect(grande > ChatYalaIALayout.ladoFirma + DS.Spacing.sm)
         #expect(grande <= MascotaReglas.topeEnUso + DS.Spacing.sm)
         // Con la burbuja en su línea no hay nada que alinear.
         #expect(ChatYalaIALayout.sangria(muestraAvatar: true, tipoDeLetra: .accessibility2) == 0)
@@ -112,11 +112,11 @@ struct MascotaChatTests {
 
     @Test
     func lasTresPiezasDelHilo_llevanElAvatar() throws {
-        #expect(try codigo("Yala/App/Views/Chat/ChatMessageBubble.swift").contains("ChatYalaIARow(isUser: isUser)"))
+        #expect(try codigo("Yala/App/Views/Chat/ChatMessageBubble.swift").contains("ChatYalaIARow(isUser: isUser, conNombre: true)"))
         let carga = try codigo("Yala/App/Views/Chat/ChatLoadingIndicator.swift")
         #expect(carga.contains("ChatYalaIARow(estado: .pensando, animada: true)"))
         #expect(carga.contains("MascotaChatText.pensando"))
-        #expect(try codigo("Yala/App/Views/Chat/ChatGreetingBubble.swift").contains("ChatYalaIARow {"))
+        #expect(try codigo("Yala/App/Views/Chat/ChatGreetingBubble.swift").contains("ChatYalaIARow(lado: MascotaLado.chico) {"))
         #expect(try codigo("Yala/App/Views/Chat/Inicio/ChatInicioOptionsView.swift").contains(".alineadoConBurbujaDeYalaIA()"))
     }
 

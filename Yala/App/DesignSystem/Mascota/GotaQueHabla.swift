@@ -37,6 +37,9 @@ struct GotaDice: Identifiable {
         case destacado(String)
         /// Un monto ya formateado (`appPreferences.currency(…)`). Con «Ocultar montos» sale enmascarado.
         case cifra(String)
+        /// Texto con formato que escribe la IA (su markdown ya leído: negritas, enlaces de Yala). Va tal cual: sus cifras
+        /// no se pueden separar, así que solo vale donde «Ocultar montos» no rige (fuera del Panel; pieza 3, YAL-622).
+        case rico(AttributedString)
     }
 
     /// Una acción dentro del globo.
@@ -53,6 +56,9 @@ struct GotaDice: Identifiable {
         let id: String
         let texto: String
         var estilo: Estilo = .enlace
+        /// El identificador de accesibilidad, si la pantalla ya tenía uno que leen sus pruebas («ai_insight_retry»).
+        /// Sin él, `gota_dice_<globo>_<acción>`.
+        var identificador: String?
         let hacer: () -> Void
     }
 
@@ -63,6 +69,8 @@ struct GotaDice: Identifiable {
     var estado: MascotaEstado = .reposo
     let partes: [Parte]
     var acciones: [Accion] = []
+    /// El identificador de accesibilidad del texto, si la pantalla ya tenía uno que leen sus pruebas.
+    var identificador: String?
 }
 
 /// Las reglas puras de la pieza, para poder probarlas sin pantalla.
@@ -91,6 +99,7 @@ enum GotaQueHablaLogic {
             switch parte {
             case .texto(let s), .destacado(let s): return s
             case .cifra(let s): return AmountPrivacy.text(s, hidden: ocultarMontos)
+            case .rico(let s): return String(s.characters)
             }
         }.joined()
     }
@@ -103,6 +112,7 @@ enum GotaQueHablaLogic {
             switch parte {
             case .texto(let s), .destacado(let s): return s
             case .cifra(let s): return AmountPrivacy.spoken(s, hidden: ocultarMontos)
+            case .rico(let s): return String(s.characters)
             }
         }.joined()
         let quien = conMascota ? MascotaText.nombre : dice.titulo
@@ -207,6 +217,7 @@ private struct GotaQueHablaFila: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(GotaQueHablaLogic.hablado(dice, conMascota: conMascota, ocultarMontos: amountsHidden))
+            .accessibilityIdentifier(dice.identificador ?? "gota_dice_\(dice.id)")
             if !dice.acciones.isEmpty {
                 acciones
             }
@@ -228,6 +239,8 @@ private struct GotaQueHablaFila: View {
                 total += trozo
             case .cifra(let s):
                 total += AttributedString(AmountPrivacy.text(s, hidden: amountsHidden))
+            case .rico(let s):
+                total += s
             }
         }
         return total
@@ -249,7 +262,7 @@ private struct GotaQueHablaFila: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(accion.texto)
-            .accessibilityIdentifier("gota_dice_\(dice.id)_\(accion.id)")
+            .accessibilityIdentifier(accion.identificador ?? "gota_dice_\(dice.id)_\(accion.id)")
         }
         if !botones.isEmpty {
             ViewThatFits(in: .horizontal) {
@@ -280,7 +293,7 @@ private struct GotaQueHablaFila: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("gota_dice_\(dice.id)_\(accion.id)")
+            .accessibilityIdentifier(accion.identificador ?? "gota_dice_\(dice.id)_\(accion.id)")
         }
     }
 }
