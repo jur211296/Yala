@@ -86,9 +86,12 @@ enum GotaQueHablaLogic {
         case tarjeta
     }
 
-    static func forma(muestraMascota: Bool, contexto: MascotaContexto, tipoDeLetra: DynamicTypeSize) -> Forma {
+    /// `base`: el lado pedido. El mediano casi siempre; la Bandeja vacía pide el grande con `.mascotaContexto(.bienvenida)`
+    /// (pieza 4, YAL-623), y en una pantalla de uso el tope de 64 lo recorta igual.
+    static func forma(muestraMascota: Bool, contexto: MascotaContexto, tipoDeLetra: DynamicTypeSize,
+                      base: CGFloat = lado) -> Forma {
         guard muestraMascota,
-              let visible = MascotaReglas.ladoVisible(base: lado, contexto: contexto, tipoDeLetra: tipoDeLetra)
+              let visible = MascotaReglas.ladoVisible(base: base, contexto: contexto, tipoDeLetra: tipoDeLetra)
         else { return .tarjeta }
         return .conGota(lado: visible)
     }
@@ -126,40 +129,63 @@ enum GotaQueHablaLogic {
 
 /// La Gota que habla: uno o varios globos, cada uno con su Gota a la izquierda (maqueta 4A: «si hay dos, son dos
 /// globos de la misma Gota, como en un chat»). Solo la primera saluda.
-struct GotaQueHabla: View {
+///
+/// `lateral` va dentro del primer globo, a la derecha del texto: el anillo de la nota de salud del Panel (pieza 4,
+/// YAL-623). Decoración o dato que ya lee su propia etiqueta; no se toca aparte.
+struct GotaQueHabla<Lateral: View>: View {
     let sitio: MascotaSitio
     let globos: [GotaDice]
+    let base: CGFloat
+    let lateral: Lateral
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var tipoDeLetra
     @Environment(\.mascotaContexto) private var contexto
 
-    init(sitio: MascotaSitio, globos: [GotaDice]) {
+    init(sitio: MascotaSitio, globos: [GotaDice], lado: CGFloat = GotaQueHablaLogic.lado,
+         @ViewBuilder lateral: () -> Lateral) {
         self.sitio = sitio
         self.globos = globos
+        self.base = lado
+        self.lateral = lateral()
     }
 
-    init(sitio: MascotaSitio, dice: GotaDice) {
-        self.init(sitio: sitio, globos: [dice])
+    init(sitio: MascotaSitio, dice: GotaDice, lado: CGFloat = GotaQueHablaLogic.lado,
+         @ViewBuilder lateral: () -> Lateral) {
+        self.init(sitio: sitio, globos: [dice], lado: lado, lateral: lateral)
     }
 
     var body: some View {
         let muestra = appPreferences.muestraMascota(en: sitio)
-        let forma = GotaQueHablaLogic.forma(muestraMascota: muestra, contexto: contexto, tipoDeLetra: tipoDeLetra)
+        let forma = GotaQueHablaLogic.forma(muestraMascota: muestra, contexto: contexto, tipoDeLetra: tipoDeLetra,
+                                            base: base)
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             ForEach(Array(globos.enumerated()), id: \.element.id) { indice, dice in
-                GotaQueHablaFila(dice: dice, forma: forma, conMascota: muestra, saluda: indice == 0)
+                GotaQueHablaFila(dice: dice, forma: forma, conMascota: muestra, saluda: indice == 0) {
+                    if indice == 0 { lateral }
+                }
             }
         }
     }
 }
 
+extension GotaQueHabla where Lateral == EmptyView {
+    init(sitio: MascotaSitio, globos: [GotaDice], lado: CGFloat = GotaQueHablaLogic.lado) {
+        self.init(sitio: sitio, globos: globos, lado: lado) { EmptyView() }
+    }
+
+    init(sitio: MascotaSitio, dice: GotaDice, lado: CGFloat = GotaQueHablaLogic.lado) {
+        self.init(sitio: sitio, globos: [dice], lado: lado)
+    }
+}
+
 /// Un globo con su Gota.
-private struct GotaQueHablaFila: View {
+private struct GotaQueHablaFila<Lateral: View>: View {
     let dice: GotaDice
     let forma: GotaQueHablaLogic.Forma
     let conMascota: Bool
     let saluda: Bool
+    @ViewBuilder let lateral: () -> Lateral
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.amountsHidden) private var amountsHidden
@@ -203,6 +229,16 @@ private struct GotaQueHablaFila: View {
     }
 
     private var contenido: some View {
+        HStack(alignment: .center, spacing: DS.Spacing.md) {
+            textoYAcciones
+            lateral()
+        }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var textoYAcciones: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 if let titulo = dice.titulo {
@@ -222,8 +258,6 @@ private struct GotaQueHablaFila: View {
                 acciones
             }
         }
-        .padding(.horizontal, DS.Spacing.md)
-        .padding(.vertical, DS.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

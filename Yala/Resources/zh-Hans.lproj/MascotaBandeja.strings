@@ -2,3 +2,32 @@
 
 /* VoiceOver del (i) junto al título de la Bandeja y título de su globo, que explica qué llega a la Bandeja. */
 "mascotaBandeja.info.etiqueta" = "什么是收件箱";
+
+/* Pieza 4 de la revisión de la mascota (YAL-623): Yala IA habla en cada pestaña. */
+
+/* Panel: lo que dice Yala IA de la nota de salud, con su número. */
+"mascotaBandeja.pestanas.salud.nota" = "你的财务健康为 %d。";
+
+/* Panel: lo que dice Yala IA cuando aún no hay nota. */
+"mascotaBandeja.pestanas.salud.sinNota" = "我还无法给出你的财务健康。";
+
+/* Estadísticas › Para decidir hoy: enlace a un presupuesto. */
+"mascotaBandeja.pestanas.decidir.verPresupuesto" = "查看预算";
+
+/* Estadísticas › Para decidir hoy: enlace a los pagos planificados. */
+"mascotaBandeja.pestanas.decidir.verPagos" = "查看付款";
+
+/* Estadísticas › Para decidir hoy: enlace a Tendencias. */
+"mascotaBandeja.pestanas.decidir.verTendencias" = "查看趋势";
+
+/* Planificación › Presupuestos para ti: abre la propuesta que dice Yala IA. */
+"mascotaBandeja.pestanas.paraTi.verPropuesta" = "查看建议";
+
+/* Planificación › Presupuestos para ti: abre las sugerencias, sin una propuesta concreta. */
+"mascotaBandeja.pestanas.paraTi.verSugerencias" = "查看所有建议";
+
+/* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
+"mascotaBandeja.pestanas.bandeja.explicacion" = "这里是我替你记下的内容：语音、照片、Apple Pay 和到期付款。检查一下再保存。";
+
+/* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
+"mascotaBandeja.pestanas.bandeja.vacio" = "我替你记下的内容会出现在这里：语音、照片、Apple Pay、Siri 和计划付款。";

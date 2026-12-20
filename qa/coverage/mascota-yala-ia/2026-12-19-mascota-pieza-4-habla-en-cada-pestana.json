@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "2026-12-19-mascota-pieza-4-habla-en-cada-pestana"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Panel/FinancialScoreCompactCard.swift",
+    "Yala/App/Views/Statistics/ResumenOpcionB/ResumenOpcionBViews.swift",
+    "Yala/App/Views/Planning/MascotaPresupuestos/MascotaPresupuestoAvisoTarjeta.swift",
+    "Yala/App/Views/Planning/PresupuestosIA/PresupuestosParaTiView.swift",
+    "Yala/App/Views/Groups/GroupSummaryHeader.swift",
+    "Yala/App/Views/Inbox/BandejaEncabezado/BandejaVaciaConMascota.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaBandeja/MascotaPestanasTests | 2026-12-19 (pieza 4 de la mascota, card YAL-623): la nota de salud del Panel, «Para decidir hoy», el aviso de presupuesto, «Presupuestos para ti», la frase de quién debe en Compartido y la Bandeja (explicación en primera persona y vacío con la Gota grande) los dice la Gota con su globo; con la mascota apagada, la vista de siempre; ninguna Gota de pestaña se anima sin parar; la nota lleva su número en los 16 idiomas. uitest:YalaUITests/PanelHealthCompactUITests, YalaUITests/UXAudit22Lote11DecididasUITests, YalaUITests/PresupuestosIAAvisosUITests, YalaUITests/MascotaBandejaUITests, YalaUITests/MascotaGruposCapturasUITests (los ids de siempre siguen en el texto y los botones del globo). unit:YalaTests/MascotaBandeja/MascotaBandejaTests. device-qa: capturas claro y oscuro de Yala Dev en capturas/despues-*.",
+  "lastVerified": "2026-12-19"
+}

@@ -29,7 +29,6 @@ struct GroupSummaryHeader: View {
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.yalaTheme) private var theme
     @Environment(\.amountsHidden) private var amountsHidden
 
     private var mainCurrency: String { appPreferences.defaultCurrencyCode.rawValue }
@@ -182,8 +181,9 @@ struct GroupSummaryHeader: View {
 
     // MARK: - Mascota Yala IA (punto 21)
 
-    /// La Gota quieta junto a la frase que cuenta quién debe en cada grupo, sin tomar partido. Se calla si nadie debe
-    /// nada en los grupos de la lista o si la mascota está apagada en Grupos. Sin cifras con «Ocultar montos».
+    /// Yala IA dice quién debe en cada grupo, sin tomar partido: la Gota de 56 pt con su globo (pieza 4 de la revisión de
+    /// la mascota, opción 7A, card YAL-623; antes, una Gota de 28 pt como viñeta). Se calla si nadie debe nada en los
+    /// grupos de la lista o si la mascota está apagada en Grupos. Sin cifras con «Ocultar montos».
     @ViewBuilder
     private var mascotaFrase: some View {
         if appPreferences.muestraMascota(en: .grupos),
@@ -191,15 +191,9 @@ struct GroupSummaryHeader: View {
                grupos: gruposMascota,
                montosOcultos: amountsHidden || appPreferences.panelAmountsHidden,
                formato: { formatted($0, $1) }) {
-            HStack(alignment: .top, spacing: DS.Spacing.sm) {
-                MascotaGota(estado: .cuentaSinTomarPartido, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme))
-                Text(frase)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("groups_mascota_frase")
-            }
+            GotaQueHabla(sitio: .grupos, dice: GotaDice(
+                id: "grupos-quien-debe", estado: .cuentaSinTomarPartido, partes: [.texto(frase)],
+                identificador: "groups_mascota_frase"))
         }
     }
 

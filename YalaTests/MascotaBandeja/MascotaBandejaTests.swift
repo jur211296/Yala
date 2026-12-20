@@ -70,7 +70,7 @@ struct MascotaBandejaTests {
     func losTextos_estanEnLosDieciseisIdiomas_conTodasLasClaves() throws {
         let idiomas = try FileManager.default.contentsOfDirectory(atPath: Self.recursos.path).filter { $0.hasSuffix(".lproj") }
         #expect(idiomas.count == 16)
-        let claves = ["info.etiqueta"]
+        let claves = ["info.etiqueta"] + MascotaPestanasTests.claves
         for idioma in idiomas {
             let tabla = Self.recursos.appendingPathComponent(idioma).appendingPathComponent("MascotaBandeja.strings")
             let datos = try #require(NSDictionary(contentsOf: tabla) as? [String: String], "\(idioma) sin MascotaBandeja.strings")
@@ -135,7 +135,9 @@ struct MascotaBandejaTests {
     func elVacio_yElBanner_llevanLaGotaConSuInterruptor() throws {
         let vacio = try Self.fuente("Yala/App/Views/Inbox/BandejaEncabezado/BandejaVaciaConMascota.swift")
         #expect(vacio.contains("appPreferences.muestraMascota(en: .vaciosErroresCarga)"))
-        #expect(vacio.contains("MascotaGota(estado: .reposo"))
+        // Pieza 4 de la revisión de la mascota (YAL-623): ya no es adorno centrado, la Gota habla.
+        #expect(vacio.contains("GotaQueHabla("))
+        #expect(vacio.contains("MascotaBandejaText.Pestanas.bandejaVacio"))
         #expect(vacio.contains("YalaEmptyState(icon: \"tray\""), "Con la mascota apagada, el vacío de siempre.")
 
         let scaffold = try Self.fuente("Yala/App/Views/Inbox/GroupDraftFinalizationScaffold.swift")

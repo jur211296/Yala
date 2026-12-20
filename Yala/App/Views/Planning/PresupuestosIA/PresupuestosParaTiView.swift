@@ -19,7 +19,6 @@ struct PresupuestosParaTiEntrada: View {
     var onSembrado: () -> Void = {}
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(SessionState.self) private var sessionState
 
@@ -33,16 +32,48 @@ struct PresupuestosParaTiEntrada: View {
     }
 
     var body: some View {
+        Group {
+            if conMascota {
+                conLaGota
+            } else {
+                tarjeta
+            }
+        }
+        .onAppear {
+            #if DEBUG
+            if PresupuestosIASiembra.escenarioActivo != nil {
+                PresupuestosIASiembra.sembrarSiHaceFalta(context: modelContext)
+                onSembrado()
+            }
+            #endif
+        }
+        .task(id: sessionState.dataVersion) { await buscarPropuesta() }
+    }
+
+    /// Pieza 4 de la revisión de la mascota (opción 7A, card YAL-623): Yala IA de 56 pt lo dice en su globo, «Presupuestos
+    /// para ti» en negrita y la propuesta debajo, con el enlace que abre el asistente. El enlace lleva el id de la entrada
+    /// de antes; el texto, el suyo.
+    private var conLaGota: some View {
+        GotaQueHabla(sitio: .presupuestosHitos, dice: GotaDice(
+            id: "presupuestos-para-ti",
+            estado: .propone,
+            partes: [.destacado(PresupuestosIAAvisosText.ParaTi.titulo), .texto("\n" + subtitulo)],
+            acciones: [.init(id: "abrir",
+                             texto: propuesta == nil ? MascotaBandejaText.Pestanas.verSugerencias
+                                                     : MascotaBandejaText.Pestanas.verPropuesta,
+                             identificador: "presupuestosIA_paraTi_entrada", hacer: onTap)],
+            identificador: "presupuestosIA_paraTi_entrada_texto"))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Sin la mascota, la entrada de siempre con la chispa.
+    private var tarjeta: some View {
         Button(action: onTap) {
             HStack(spacing: DS.Spacing.md) {
-                if conMascota {
-                    MascotaGota(estado: .propone, lado: 36, paleta: MascotaPaleta(tema: theme))
-                } else {
-                    Image(systemName: "sparkles")
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.thAccentText)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: "sparkles")
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.thAccentText)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text(PresupuestosIAAvisosText.ParaTi.titulo)
                         .font(DS.Typography.subheadlineEmphasized)
@@ -64,19 +95,9 @@ struct PresupuestosParaTiEntrada: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // Con la mascota, el ancho y el radio de las tarjetas de presupuesto (`BudgetRowView`); sin ella, como era.
-        .solidCard(radius: conMascota ? DS.Radius.md : DS.Card.radius)
-        .padding(.horizontal, conMascota ? 0 : DS.Spacing.lg)
+        .solidCard(radius: DS.Card.radius)
+        .padding(.horizontal, DS.Spacing.lg)
         .accessibilityIdentifier("presupuestosIA_paraTi_entrada")
-        .onAppear {
-            #if DEBUG
-            if PresupuestosIASiembra.escenarioActivo != nil {
-                PresupuestosIASiembra.sembrarSiHaceFalta(context: modelContext)
-                onSembrado()
-            }
-            #endif
-        }
-        .task(id: sessionState.dataVersion) { await buscarPropuesta() }
     }
 
     /// La primera propuesta local, solo con Pro y la mascota encendida (sin Pro el asistente pide Pro: no se le promete

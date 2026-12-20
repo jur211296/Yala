@@ -269,6 +269,10 @@ private struct ScoreBarTrack: View {
 // MARK: - Para decidir hoy
 
 /// Hasta tres acciones con salida (`ResumenDecidirLogic`). Sin acciones no se monta: quien la usa mira antes.
+///
+/// Con la mascota encendida las dice Yala IA (pieza 4 de la revisión de la mascota, opción 7A, card YAL-623): un globo
+/// por acción, con su enlace («Ver presupuesto ›»). El texto del globo lleva el id de la fila de antes, así VoiceOver y
+/// las pruebas leen lo mismo. Apagada, las filas de siempre.
 struct ResumenDecidirSeccion: View {
     let actions: [ResumenAccion]
     let onOpen: (ResumenDestino) -> Void
@@ -276,11 +280,18 @@ struct ResumenDecidirSeccion: View {
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.yalaTheme) private var theme
 
+    /// El interruptor de «Presupuestos, estadísticas e hitos».
+    static let sitio: MascotaSitio = .presupuestosHitos
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             YalaSectionHeader(ResumenOpcionBText.Decide.title)
-            ForEach(actions) { action in
-                row(action)
+            if appPreferences.muestraMascota(en: Self.sitio) {
+                GotaQueHabla(sitio: Self.sitio, globos: actions.map(dice))
+            } else {
+                ForEach(actions) { action in
+                    row(action)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -319,6 +330,24 @@ struct ResumenDecidirSeccion: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint(hint(for: action.destination))
         .accessibilityIdentifier(identifier(for: action))
+    }
+
+    /// Un globo: el titular en negrita y, debajo, el detalle; el enlace lleva a donde iba la fila.
+    private func dice(_ action: ResumenAccion) -> GotaDice {
+        GotaDice(
+            id: identifier(for: action),
+            partes: [.destacado(title(for: action)), .texto("\n" + detail(for: action))],
+            acciones: [.init(id: "abrir", texto: linkText(for: action.destination),
+                             identificador: identifier(for: action) + "_open") { onOpen(action.destination) }],
+            identificador: identifier(for: action))
+    }
+
+    private func linkText(for destination: ResumenDestino) -> String {
+        switch destination {
+        case .budgets: return MascotaBandejaText.Pestanas.verPresupuesto
+        case .scheduledPayments: return MascotaBandejaText.Pestanas.verPagos
+        case .trends: return MascotaBandejaText.Pestanas.verTendencias
+        }
     }
 
     private func icon(for action: ResumenAccion) -> some View {

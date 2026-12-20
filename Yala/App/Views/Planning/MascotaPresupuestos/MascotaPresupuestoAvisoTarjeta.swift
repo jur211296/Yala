@@ -69,62 +69,29 @@ struct MascotaPresupuestoAvisoTarjeta: View {
     let onAjustar: () -> Void
     let onDejar: () -> Void
 
-    @Environment(\.yalaTheme) private var theme
-
     private var frase: String {
         MascotaPresupuestoAvisoLogic.frase(aviso, montosOcultos: montosOcultos) {
             PresupuestosIAAvisosText.monto($0, $1)
         }
     }
 
+    /// Pieza 4 de la revisión de la mascota (opción 7A, card YAL-623): la Gota crece de 36 a 56 pt y gana su globo, con
+    /// «Ajustar» y «Dejar así» dentro. Los ids de antes se quedan (texto, botones y la tarjeta).
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Spacing.md) {
+        GotaQueHabla(sitio: .presupuestosHitos, dice: GotaDice(
+            id: "presupuesto-aviso",
             // Serena en los dos niveles: «pasado» con su cara; «cerca» en reposo (el componente no tiene estado «cerca»).
-            MascotaGota(estado: aviso.nivel == .pasado ? .presupuestoPasado : .reposo,
-                        lado: 36, paleta: MascotaPaleta(tema: theme))
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                Text(frase)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("mascota_presupuesto_aviso_texto")
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: DS.Spacing.sm) { botones }
-                    VStack(alignment: .leading, spacing: DS.Spacing.sm) { botones }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(DS.Spacing.lg)
+            estado: aviso.nivel == .pasado ? .presupuestoPasado : .reposo,
+            partes: [.texto(frase)],
+            acciones: [
+                .init(id: "ajustar", texto: MascotaPresupuestosText.Aviso.ajustar, estilo: .principal,
+                      identificador: "mascota_presupuesto_aviso_ajustar", hacer: onAjustar),
+                .init(id: "dejar", texto: MascotaPresupuestosText.Aviso.dejar, estilo: .secundaria,
+                      identificador: "mascota_presupuesto_aviso_dejar", hacer: onDejar),
+            ],
+            identificador: "mascota_presupuesto_aviso_texto"))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(radius: DS.Radius.md)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mascota_presupuesto_aviso_\(aviso.nivel.rawValue)")
-    }
-
-    @ViewBuilder
-    private var botones: some View {
-        Button(action: onAjustar) {
-            Text(MascotaPresupuestosText.Aviso.ajustar)
-                .font(DS.Typography.labelSmall)
-                .foregroundStyle(theme.onAccent)
-                .padding(.horizontal, DS.Spacing.md)
-                .padding(.vertical, DS.Spacing.xs)
-                .background(Capsule().fill(theme.accent))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("mascota_presupuesto_aviso_ajustar")
-        Button(action: onDejar) {
-            Text(MascotaPresupuestosText.Aviso.dejar)
-                .font(DS.Typography.labelSmall)
-                .foregroundStyle(.primary)
-                .padding(.horizontal, DS.Spacing.md)
-                .padding(.vertical, DS.Spacing.xs)
-                .background(Capsule().fill(Color.secondary.opacity(DS.Opacity.subtle)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("mascota_presupuesto_aviso_dejar")
     }
 }
