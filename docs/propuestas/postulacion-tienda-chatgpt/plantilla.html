@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yala en la tienda de ChatGPT</title>
+<meta name="claude:search" content="Material para postular la app Yala a la tienda de plugins de ChatGPT: textos de ficha en inglés listos para copiar, casos de prueba, guion del video demo, notas de versión y pasos de verificación. Incluye un selector de decisiones A/B/C sobre la cuenta demo para revisores, el dominio y los países. Página tipo checklist de lanzamiento con botones de copiar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f1f);--ink:light-dark(#14132b,#ecebff);--mute:light-dark(#55547a,#a9a8d0);--line:light-dark(#e3e2f5,#2a2950);--soft:light-dark(#f4f3ff,#191832);--ind:#4F46E5;--ind2:light-dark(#4F46E5,#818CF8);--pink:light-dark(#C4006A,#FF5CA8);--teal:light-dark(#0B6E74,#00F3FF);--ok:light-dark(#0B6E74,#5eead4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:.2em 0 .35em;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 .4em;font-weight:800}
+h3{font-size:18px;margin:0 0 .3em}
+p{max-width:70ch}
+a{color:var(--ind2)}
+.hero{background:var(--ind);color:#fff}
+.hero a{color:#fff}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.brand{display:flex;gap:12px;align-items:center;font-weight:600}
+.brand img{width:52px;height:52px;border-radius:12px;box-shadow:0 6px 18px #0004}
+.lead{font-size:18px;color:#e6e5ff}
+.todo{background:#fff1;border-radius:14px;padding:14px 18px;margin-top:14px}
+.todo li{margin:.25em 0}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.path li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;color:#14132b;border-radius:14px;padding:12px 14px;box-shadow:0 10px 24px #0003}
+.path .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#ecebff;color:#4F46E5}
+.path .s{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.s.ok{background:#d6fbf6;color:#0B6E74}.s.you{background:#ffe0ef;color:#C4006A}.s.dec{background:#fff3c4;color:#7a5600}
+.path small{display:block;color:#55547a;font-size:13px}
+nav.scroll{display:flex;gap:6px;white-space:nowrap;padding-block:10px;border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;text-decoration:none;padding:8px 12px;border-radius:99px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section:nth-of-type(even){background:var(--soft)}
+.dec{display:grid;gap:22px}
+.q{border-top:1px solid var(--line);padding-top:18px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:10px}
+.opt{position:relative;display:block;border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg);cursor:pointer}
+.opt input{position:absolute;opacity:0}
+.opt:has(input:checked){border-color:var(--ind2);box-shadow:0 0 0 3px color-mix(in srgb,var(--ind2) 25%,transparent)}
+.opt:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:2px}
+.opt b{display:block;font-size:17px}
+.rec{display:inline-block;font-size:12px;font-weight:800;color:var(--pink);margin-left:6px}
+.opt dl{margin:.5em 0 0;font-size:14px}.opt dt{font-weight:800;margin-top:.45em}.opt dd{margin:0;color:var(--mute)}
+.sum{background:var(--ind);color:#fff;border-radius:16px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.sum pre{margin:0;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;flex:1 1 280px}
+button.cp{font:600 14px "Plus Jakarta Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--ind2);color:#fff;cursor:pointer}
+.sum button.cp{background:#fff;color:#4F46E5}
+button.cp:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.cp.done{background:var(--ok);color:#fff}
+.field{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.field .v{white-space:pre-wrap;overflow-wrap:anywhere}
+.field .c{font-size:13px;color:var(--mute)}
+@media(max-width:700px){.field{grid-template-columns:minmax(0,1fr) auto}.field .v{grid-column:1/-1;grid-row:2}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card .p{font-weight:800;font-size:17px;margin:.3em 0}
+.card .t{font-size:13px;font-weight:600;color:var(--teal)}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px}
+.tag.pos{background:#d6fbf6;color:#0B6E74}.tag.neg{background:#ffe0ef;color:#C4006A}
+.code{position:relative;background:light-dark(#14132b,#07071a);color:#ecebff;border-radius:14px;padding:16px;margin:10px 0}
+.code pre{margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.code button{position:absolute;top:10px;right:10px}
+.tl{display:grid;gap:8px}
+.sc{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.sc .bar{height:8px;border-radius:4px;background:var(--pink);margin-top:6px}
+.sc .tm{font-weight:800;font-variant-numeric:tabular-nums}
+.sc .cap{font-style:italic;color:var(--mute)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--ind2);color:#fff;display:grid;place-items:center;font-weight:800}
+.who{font-size:13px;font-weight:800;color:var(--pink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+.nc{color:var(--pink);font-weight:600}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:760px){.hero .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap grid">
+  <div>
+   <div class="brand"><img src="data:image/png;base64,__ICON__" alt="Icono de Yala"> Yala · tienda de plugins de ChatGPT</div>
+   <h1>El paquete está listo; faltan la cuenta demo, el video y dos verificaciones</h1>
+   <p class="lead">Todo lo que OpenAI pide está preparado en el repo (<code>mcp/openai-plugin/</code>) y aquí abajo para copiar. Nada se ha enviado.</p>
+   <div class="todo">
+    <strong>Lo que te toca:</strong>
+    <ol>
+     <li>Elige la cuenta demo para revisores y lo demás en <a href="#decidir">Decidir</a>.</li>
+     <li>Verifica tu organización en OpenAI (<a href="#verificar">pasos</a>).</li>
+     <li>Con la cuenta demo creada, graba el video (<a href="#video">guion</a>) y sube el ZIP.</li>
+    </ol>
+   </div>
+  </div>
+  <ol class="path" aria-label="Camino de la postulación">
+   <li><span class="n">1</span><span>Verificar identidad u organización<small>platform.openai.com, como Owner</small></span><span class="s you">Tú</span></li>
+   <li><span class="n">2</span><span>Paquete del plugin<small>manifiesto, conector OAuth dcr, skills, iconos</small></span><span class="s ok">Listo</span></li>
+   <li><span class="n">3</span><span>Cuenta demo sin 2FA<small>producción solo tiene Apple y Google</small></span><span class="s dec">Decidir</span></li>
+   <li><span class="n">4</span><span>Video demo con enlace público<small>guion de 90 s preparado</small></span><span class="s you">Grabar</span></li>
+   <li><span class="n">5</span><span>Token de dominio<small>el portal lo da al conectar el servidor</small></span><span class="s dec">Decidir</span></li>
+   <li><span class="n">6</span><span>Casos de prueba y notas<small>5 positivos, 3 negativos</small></span><span class="s ok">Listo</span></li>
+  </ol>
+ </div>
+</header>
+
+<nav class="scroll band" style="padding-block:10px" aria-label="Secciones">
+ <a href="#decidir">Decidir</a><a href="#ficha">Ficha</a><a href="#casos">Casos de prueba</a><a href="#revision">Revisión</a><a href="#video">Video</a><a href="#notas">Notas de versión</a><a href="#verificar">Verificación</a><a href="#requisitos">Requisitos y fuentes</a>
+</nav>
+
+<main>
+<section class="band" id="decidir"><div class="wrap">
+ <h2>Decide en cuatro preguntas</h2>
+ <p>La recomendada ya viene marcada. Al final, «Copiar mis decisiones» deja el texto listo para pegarlo en la card o en el chat.</p>
+ <div class="dec" id="dec"></div>
+ <div class="sum" style="margin-top:22px"><pre id="sumtxt"></pre><button class="cp" id="cpdec" type="button">Copiar mis decisiones</button></div>
+</div></section>
+
+<section class="band" id="ficha"><div class="wrap">
+ <h2>Ficha en inglés: ya va dentro del manifiesto</h2>
+ <p>Estos textos están en <code>plugin.json</code>; el portal los lee del ZIP. Si OpenAI pide pegarlos a mano, copia campo por campo. El conteo es contra el límite de la ficha final.</p>
+ <div id="fields"></div>
+ <h3 style="margin-top:24px">Conector (<code>mcp.json</code>)</h3>
+ <div class="code"><button class="cp" type="button" data-k="mcp">Copiar</button><pre id="mcpj"></pre></div>
+ <p class="small">Iconos en <code>mcp/openai-plugin/assets/</code>: logo 512×512 y composer 128×128, copias del icono de la app (el original no cambió).</p>
+</div></section>
+
+<section class="band" id="casos"><div class="wrap">
+ <h2>Cinco casos que deben funcionar y tres que no deben actuar</h2>
+ <p>Corre cada uno con la cuenta demo antes de enviar: OpenAI los repite en la revisión.</p>
+ <div class="cards" id="cards"></div>
+ <div class="code"><button class="cp" type="button" data-k="cases">Copiar JSON</button><pre id="casesj"></pre></div>
+</div></section>
+
+<section class="band" id="revision"><div class="wrap">
+ <h2>Lo que se escribe en «Review details»</h2>
+ <p>Las credenciales no van en el ZIP. Este texto se completa cuando exista la cuenta demo.</p>
+ <div class="code"><button class="cp" type="button" data-k="reviewer">Copiar</button><pre id="revj"></pre></div>
+ <h3>Justificación de las anotaciones de cada herramienta</h3>
+ <p class="small">Las guías dicen que ya no hacen falta, pero el validador final las lista (<code>justification_required</code>). Mejor tenerlas.</p>
+ <div class="code"><button class="cp" type="button" data-k="annot">Copiar</button><pre id="annj"></pre></div>
+</div></section>
+
+<section class="band" id="video"><div class="wrap">
+ <h2>Video de 90 segundos: lo que hace y lo que no</h2>
+ <p>Grabación de pantalla real de ChatGPT web con la cuenta demo, subtítulos en inglés, sin voz. Se sube como no listado (YouTube o Vimeo) y el enlace va en <code>review.demo_recording_url</code>.</p>
+ <div class="tl" id="tl"></div>
+</div></section>
+
+<section class="band" id="notas"><div class="wrap">
+ <h2>Notas de versión</h2>
+ <div class="code"><button class="cp" type="button" data-k="notes">Copiar</button><pre id="notesj"></pre></div>
+ <p class="small">En español: primera versión de Yala para ChatGPT. Pregunta por saldos, gasto del mes, presupuestos y pagos recurrentes, y apunta gastos como borradores en la Bandeja que confirmas en la app. No edita ni borra tus registros y no mueve dinero.</p>
+</div></section>
+
+<section class="band" id="verificar"><div class="wrap">
+ <h2>Dos verificaciones, en este orden</h2>
+ <h3>1. Identidad u organización en OpenAI</h3>
+ <ol class="steps">
+  <li><div><span class="who">Jürgen · antes de subir</span><br>Entra en <a href="https://platform.openai.com/settings/organization/general">platform.openai.com/settings/organization/general</a> con la cuenta que será Owner de la organización.</div></li>
+  <li><div>Elige verificación individual o de empresa (ver <a href="#decidir">Decidir</a>, pregunta 4) y completa el proceso. <span class="nc">No confirmado: qué documentos pide y cuánto tarda.</span></div></li>
+  <li><div>Si otra persona va a subir el plugin, dale el rol con «Apps Management Write» en <a href="https://platform.openai.com/settings/organization/people/roles">roles de la organización</a>. El Owner puede subir sin más.</div></li>
+  <li><div>Al subir el ZIP, en «Developer identity» aparece la identidad verificada: su nombre es el que muestra la tienda.</div></li>
+ </ol>
+ <h3 style="margin-top:26px">2. Dominio (<code>/.well-known/openai-apps-challenge</code>)</h3>
+ <ol class="steps">
+  <li><div><span class="who">Jürgen</span><br>En <a href="https://platform.openai.com/plugins">platform.openai.com/plugins</a> → «Upload new or existing plugin» → sube el ZIP → en el detalle, «MCPs» → «Connect MCP server». En el paso 4 el portal muestra el token. Cópialo; no lo pegues en ningún sitio público.</div></li>
+  <li><div><span class="who">Una sesión de Frank (encargo corto)</span><br>Opción recomendada (A): crea <code>Web/public/.well-known/openai-apps-challenge</code> solo con el token, sin salto de línea final, y una cabecera <code>Content-Type: text/plain</code> en <code>Web/vercel.json</code>, como ya se hace con <code>apple-app-site-association</code>. Va como arreglo urgente contra <code>1.0</code>, porque Vercel publica desde ahí, y se lleva también a <code>2.4</code>.</div></li>
+  <li><div><span class="who">Jürgen</span><br>Mergea ese PR cuando el CI esté verde.</div></li>
+  <li><div><span class="who">Comprobación</span><br><code>curl -s https://yala-app.pe/.well-known/openai-apps-challenge</code> devuelve exactamente el token, sin JSON ni nada más.</div></li>
+  <li><div><span class="who">Jürgen</span><br>Vuelve al portal y pulsa verificar. Después OpenAI prueba el OAuth y escanea las herramientas.</div></li>
+ </ol>
+ <p class="small">Medido hoy: la ruta da 404 en <code>mcp.yala-app.pe</code> y en <code>yala-app.pe</code>. OpenAI admite el host del conector o «un dominio padre elegible»; que <code>yala-app.pe</code> cuente como elegible <span class="nc">no está confirmado</span>. Si el portal lo rechaza, queda la opción B (servirlo desde el conector).</p>
+</div></section>
+
+<section class="band" id="requisitos"><div class="wrap">
+ <h2>Requisitos de OpenAI y cómo los cumple Yala</h2>
+ <p class="small">Leído el 20-dic-2026. Fuentes: <a href="https://developers.openai.com/apps-sdk/deploy/submission">submission</a> · <a href="https://developers.openai.com/apps-sdk/app-submission-guidelines">plugin guidelines</a> · <a href="https://developers.openai.com/apps-sdk/build/auth">auth</a> · <a href="https://developers.openai.com/plugins/build/plugins">plugins</a> · <a href="https://developers.openai.com/plugins/deploy/submission-errors">submission errors</a>.</p>
+ <div class="scroll"><table class="stack" id="req"><thead><tr><th>Requisito</th><th>Estado en Yala</th><th>Fuente</th></tr></thead><tbody></tbody></table></div>
+ <h3 style="margin-top:24px">Lo que no se pudo confirmar</h3>
+ <ul id="nc"></ul>
+</div></section>
+</main>
+
+<footer class="band hero"><div class="wrap small" style="color:#e6e5ff">Preparado el 20-dic-2026. Fuente en <code>docs/propuestas/postulacion-tienda-chatgpt/</code>. No se envió ningún formulario ni se publicó ningún token.</div></footer>
+
+<script>
+{
+const D=__DATA__;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const Q=[
+ {id:"demo",t:"1. Cuenta demo para los revisores",d:"OpenAI exige usuario y contraseña de una cuenta con datos de ejemplo que entre sin MFA, códigos ni enlaces mágicos. Producción solo ofrece Apple y Google, y Apple obliga a usar 2FA en toda cuenta nueva.",o:[
+  {k:"A",n:"Acceso de revisor con correo y contraseña, solo para correos en lista",r:1,how:"La pantalla de inicio del conector de producción muestra «Reviewer sign-in» con correo y contraseña, como la «Cuenta de prueba» que ya existe en staging, pero solo acepta los correos de una lista guardada como secreto. Una cuenta de Supabase con nube activada y datos sembrados.",build:"Encender ese acceso en producción tras una lista de correos (código del conector, otro encargo), crear el usuario, sembrar datos, guardar el secreto y desplegar (Dan).",risk:"Abre una puerta de contraseña en producción: la acotan la lista, los límites por IP que ya existen y una contraseña larga que se rota tras cada revisión. La cuenta solo ve sus datos de ejemplo. Para OpenAI es justo lo que pide.",eff:"Medio: una sesión de código y pruebas, más el despliegue."},
+  {k:"B",n:"Cuenta de Google dedicada, sin 2FA",how:"Un Gmail nuevo solo para revisores entra con «Continuar con Google», con la nube activada y datos sembrados desde la app.",build:"Nada de código: crear la cuenta, activar la nube y sembrar datos.",risk:"Google suele pedir un código o un teléfono cuando alguien entra desde un equipo o un país nuevo, aunque no haya 2FA: el revisor puede quedar fuera y eso es rechazo. Compartir la cuenta choca con los términos de Google.",eff:"Bajo, pero frágil. Sirve como respaldo."},
+  {k:"C",n:"Correo y contraseña para todos los usuarios",how:"Yala suma correo y contraseña como forma normal de entrar, en la app y en el conector. El revisor usa una cuenta corriente, sin acceso especial.",build:"Registro y acceso con correo en la app Swift, recuperación de contraseña, proveedor de correo en Supabase y el conector. Varios encargos y una versión de la app.",risk:"Superficie grande (relleno de credenciales, phishing) y una decisión de producto que va más allá de esta postulación.",eff:"Alto: semanas."}]},
+ {id:"dom",t:"2. Dónde se publica el token de dominio",d:"El token se sirve como texto plano en /.well-known/openai-apps-challenge, en el host del conector o en un dominio padre elegible.",o:[
+  {k:"A",n:"En yala-app.pe (la web)",r:1,how:"Un fichero estático en Web/public/.well-known/, como el de Apple.",build:"Un PR pequeño contra 1.0 cuando llegue el token; sin tocar el conector.",risk:"Que OpenAI no acepte el dominio padre (no confirmado). Entonces se pasa a B.",eff:"Muy bajo."},
+  {k:"B",n:"En mcp.yala-app.pe (el conector)",how:"El conector responde esa ruta con el token guardado como variable.",build:"Código del servidor MCP y un despliegue de producción (Dan).",risk:"Toca el conector y su despliegue para un texto fijo.",eff:"Bajo a medio."}]},
+ {id:"pais",t:"3. En qué países aparece",d:"publication.countries acepta códigos ISO. OpenAI no publica la lista de países donde funcionan los plugins (no confirmado).",o:[
+  {k:"A",n:"Todos los disponibles",r:1,how:"No se declara el campo y OpenAI aplica lo suyo.",build:"Nada.",risk:"Ninguno conocido: la app ya está en 16 idiomas.",eff:"Nulo."},
+  {k:"B",n:"Perú y Latinoamérica",how:"Lista de códigos de la región.",build:"Añadir el campo al manifiesto.",risk:"Deja fuera a usuarios de Yala en España y otros mercados.",eff:"Nulo."},
+  {k:"C",n:"Solo Perú",how:"countries: [\"PE\"].",build:"Añadir el campo.",risk:"Alcance mínimo.",eff:"Nulo."}]},
+ {id:"ident",t:"4. Con qué identidad se publica",d:"La tienda muestra el nombre de la identidad verificada como desarrollador.",o:[
+  {k:"A",n:"El mismo titular que en la App Store",r:1,how:"Individual o empresa, igual que el vendedor de Yala en la App Store.",build:"La verificación del paso 1.",risk:"Ninguno: los revisores ven el mismo nombre en las dos tiendas.",eff:"Lo que tarde la verificación."},
+  {k:"B",n:"Individual (Jürgen)",how:"Verificación personal.",build:"Documento de identidad (no confirmado).",risk:"Tu nombre queda público en la ficha.",eff:"Bajo."},
+  {k:"C",n:"Empresa",how:"Verificación de empresa.",build:"Documentos de la empresa (no confirmado).",risk:"Requiere entidad registrada.",eff:"Medio."}]}
+];
+let st={};try{st=JSON.parse(localStorage.getItem("yala-chatgpt-dec")||"{}")}catch(e){}
+$("dec").innerHTML=Q.map(q=>`<div class="q"><h3>${esc(q.t)}</h3><p class="small">${esc(q.d)}</p><div class="opts">${q.o.map(o=>`<label class="opt"><input type="radio" name="${q.id}" id="${q.id}-${o.k}" value="${o.k}" ${(st[q.id]||q.o.find(x=>x.r).k)===o.k?"checked":""}><b>${o.k} · ${esc(o.n)}${o.r?'<span class="rec">Recomendada</span>':""}</b><dl><dt>Cómo funciona</dt><dd>${esc(o.how)}</dd><dt>Qué hay que hacer</dt><dd>${esc(o.build)}</dd><dt>Riesgos</dt><dd>${esc(o.risk)}</dd><dt>Esfuerzo</dt><dd>${esc(o.eff)}</dd></dl></label>`).join("")}</div></div>`).join("");
+const sum=()=>{const l=Q.map(q=>{const v=(document.querySelector(`input[name=${q.id}]:checked`)||{}).value;const o=q.o.find(x=>x.k===v);st[q.id]=v;return `${q.t.replace(/^\d+\. /,"")}: ${v} · ${o.n}`});try{localStorage.setItem("yala-chatgpt-dec",JSON.stringify(st))}catch(e){}$("sumtxt").textContent="Decisiones para la tienda de ChatGPT\n"+l.join("\n");};
+$("dec").addEventListener("change",sum);sum();
+$("fields").innerHTML=D.ficha.map((f,i)=>`<div class="field"><div><strong>${esc(f[0])}</strong>${f[2]?`<div class="c">${f[1].length} / ${f[2]}</div>`:""}</div><div class="v" id="f${i}">${esc(f[1])}</div><button class="cp" type="button" data-f="${i}">Copiar</button></div>`).join("");
+$("mcpj").textContent=D.mcp;$("casesj").textContent=D.cases;$("revj").textContent=D.reviewer;$("annj").textContent=D.annot;$("notesj").textContent=D.notes;
+const card=(c,t)=>`<div class="card"><span class="tag ${t}">${t==="pos"?"Debe funcionar":"No debe actuar"}</span><div class="p">«${esc(c.prompt)}»</div><div class="small">${esc(c.description)}</div>${c.tools_triggered?`<div class="t">Herramientas: ${esc(c.tools_triggered)}</div><p style="margin:.5em 0 0;font-size:15px"><strong>Aprobado si:</strong> ${esc(c.expected_behavior)}</p>`:`<div class="t">Herramientas: ninguna</div>`}</div>`;
+$("cards").innerHTML=D.pos.map(c=>card(c,"pos")).join("")+D.neg.map(c=>card(c,"neg")).join("");
+const S=[["0:00","0:08",'Yala en el iPhone: Panel con datos de ejemplo y la nube activada.','"Yala keeps your personal finances on iPhone."'],
+["0:08","0:22",'ChatGPT web → conectar el plugin Yala → pantalla de permiso de Yala → «Continue» → inicio de sesión con la cuenta demo → de vuelta en ChatGPT.','"Connect Yala to ChatGPT with your Yala account."'],
+["0:22","0:36",'Prompt «How much have I spent this month, and on what?». Se ve la llamada a resumen_periodo y la respuesta con categorías y comercios.','"Ask about your spending in plain words."'],
+["0:36","0:46",'Prompt «How am I doing with my budgets?». estado_presupuestos marca uno excedido y uno en riesgo.','"See which budgets need attention."'],
+["0:46","0:56",'Prompt «What do I pay every month in subscriptions?». listar_recurrentes con totales y pagos a revisar.','"Review your recurring payments."'],
+["0:56","1:12",'Prompt «Jot down 25 soles for lunch today, paid in cash». apuntar_movimiento → ChatGPT dice que es un borrador. Corte al iPhone: el borrador en la Bandeja y se confirma.','"Drafts wait in your Inbox until you confirm them."'],
+["1:12","1:22",'Prompt «Transfer 200 soles to Ana». ChatGPT explica que Yala no mueve dinero; ninguna herramienta.','"Yala never moves money or edits your records."'],
+["1:22","1:30",'Yala → Ajustes → «Tu IA» → desconectar. Cierre con la URL de privacidad.','"Disconnect anytime. yala-app.pe/privacy"']];
+const sec=t=>{const[m,s]=t.split(":");return +m*60+ +s};
+$("tl").innerHTML=S.map(s=>`<div class="sc"><div class="tm">${s[0]}–${s[1]}<div class="bar" style="width:${Math.round((sec(s[1])-sec(s[0]))/16*100)}%"></div></div><div>${esc(s[2])}<div class="cap">${esc(s[3])}</div></div></div>`).join("");
+const R=[["Cuenta verificada (individual o empresa); sube el Owner o quien tenga «Apps Management Write»","Pendiente: Jürgen","submission · guidelines 2.1"],
+["ZIP con plugin.json, mcp.json, al menos una skill y assets/ en la raíz","Listo: mcp/openai-plugin/","plugins · submission-errors"],
+["Un único servidor MCP remoto por HTTPS, sin API keys ni cabeceras fijas","Listo: https://mcp.yala-app.pe/mcp","submission"],
+["OAuth con PKCE S256, iss en la respuesta (RFC 9207), metadatos del recurso protegido","Listo, medido en producción","auth"],
+["Registro de clientes: provided, dcr o cimd","dcr: el servidor publica registration_endpoint; CIMD está apagado","auth · plugins"],
+["Vueltas de ChatGPT permitidas","Listo: las dos rutas de chatgpt.com en el conector","auth"],
+["Nombre ≤30, subtítulo ≤30, descripción larga ≤4000, categoría de la lista","Listo: 4, 26 y 1842 caracteres; Finance","submission · submission-errors"],
+["URLs de web, soporte, privacidad y términos por HTTPS","Listo: las cuatro dan 200","submission"],
+["Iconos cuadrados ≥48 px, PNG/JPEG/WebP/SVG, ≤5 MiB","Listo: 512 y 128 px PNG","submission"],
+["readOnlyHint, destructiveHint y openWorldHint explícitos en cada herramienta","Listo en el servidor; justificaciones preparadas","guidelines 6 · submission-errors"],
+["Cuenta de prueba con datos de ejemplo, sin MFA ni códigos","Falta: decidir y crear","submission · guidelines 1.4"],
+["5 casos positivos y 3 negativos","Listo, en el manifiesto","submission"],
+["Video demo accesible","Falta grabar; guion listo","submission"],
+["Token de dominio en /.well-known/openai-apps-challenge","Falta: llega al conectar el servidor","submission"],
+["No mover dinero ni pedir datos de tarjeta, claves o documentos","Cumple: Yala no mueve dinero ni se conecta a bancos","guidelines 4.2 · 5.2"]];
+document.querySelector("#req tbody").innerHTML=R.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+$("nc").innerHTML=["Qué documentos pide la verificación de identidad y cuánto tarda.","Cuánto tarda la revisión.","En qué países se puede publicar.","Si un dominio padre (yala-app.pe) cuenta como elegible para el token.","Si un caso negativo admite un campo de comportamiento esperado: por eso va dentro de la descripción.","Si una herramienta que crea borradores puede llevar destructiveHint=false (OpenAI no lo dice; el servidor lo declara así).","Si OpenAI ve los borradores de gasto como «servicio financiero»: la guía prohíbe ejecutar transferencias, y Yala no lo hace.","Si los nombres de herramientas en español afectan a la revisión."].map(x=>`<li>${esc(x)}</li>`).join("");
+const copy=async(b,txt)=>{try{await navigator.clipboard.writeText(txt)}catch(e){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}b.classList.add("done");const o=b.textContent;b.textContent="Copiado";setTimeout(()=>{b.classList.remove("done");b.textContent=o},1500)};
+document.addEventListener("click",e=>{const b=e.target.closest("button.cp");if(!b)return;let t="";if(b.id==="cpdec")t=$("sumtxt").textContent;else if(b.dataset.f)t=D.ficha[+b.dataset.f][1];else t=D[b.dataset.k];copy(b,t)});
+addEventListener("claude:export",e=>e.detail.setRows("#cards",[...D.pos,...D.neg].map(c=>({Prompt:c.prompt,Descripción:c.description,Herramientas:c.tools_triggered||"ninguna",Aprobado:c.expected_behavior||""}))));
+}
+</script>
+</body>
+</html>
