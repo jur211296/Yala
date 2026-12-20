@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoría de Live Activities de Yala</title>
+<meta name="claude:search" content="Auditoría de las Live Activities y las notificaciones de gastos de una app de finanzas personales para iPhone. Explica por qué una tarjeta de la pantalla bloqueada sigue viva junto a la notificación y por qué un mismo pago abre dos tarjetas, con una matriz de escenarios, diagramas del ciclo de vida, maquetas de la pantalla bloqueada y un selector de decisiones A, B o C.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f6,#0e0d1a);--card:light-dark(#ffffff,#1a1930);--ink:light-dark(#14132b,#eceaf8);--soft:light-dark(#55537a,#a9a6c9);
+--line:light-dark(#dcdbe8,#2c2a4a);--indigo:#2f2a9c;--indigo2:#231f78;--pink:#e5336f;--amber:#f5c46a;--ok:light-dark(#127a4b,#4fd39a);--bad:light-dark(#c0283d,#ff7a8c);--mid:light-dark(#9a5b00,#f5c46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:70ch}a{color:inherit}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--indigo);color:#fff}
+.hero p{color:#dcdaf7}
+.lead{font-size:18px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:26px}
+.fig{background:rgba(255,255,255,.08);border-radius:16px;padding:16px}
+.fig b{display:block;font:700 40px/1 "Inter Tight",sans-serif;color:#fff}
+.fig span{font-size:14px;color:#dcdaf7}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 1px 3px rgba(20,19,43,.08)}
+.card img{width:100%;border-radius:12px;display:block;margin-bottom:12px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin:0 6px 6px 0}
+.t-bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.t-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.t-mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+code{font-size:13.5px;background:color-mix(in srgb,var(--indigo) 10%,transparent);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.src{font-size:14px;color:var(--soft);border-left:3px solid var(--line);padding-left:10px;margin:10px 0}
+.src li{margin-bottom:4px}
+ol.cause{padding-left:20px}ol.cause li{margin-bottom:8px}
+.measure{background:var(--card);border-radius:18px;padding:18px;border:2px solid var(--pink)}
+figure{margin:0}figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+svg{max-width:100%;height:auto;display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td:first-child{font-weight:600;min-width:12em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chips button,.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+button:focus-visible,input:focus-visible+label{outline:3px solid var(--pink);outline-offset:2px}
+.lock{background:linear-gradient(160deg,#1b1a33,#0b0a17);border-radius:28px;padding:18px 12px;color:#fff;min-height:360px}
+.lock .clock{font:700 46px/1 "Inter Tight",sans-serif;text-align:center;color:#c9c7e6;margin:8px 0 16px}
+.la{background:linear-gradient(170deg,#3b34b6,#241f7c);border-radius:22px;padding:14px;margin-bottom:10px;color:#fff}
+.la .top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.la .logo{font:700 20px "Inter Tight",sans-serif}
+.la .amt{font:700 19px "Inter Tight",sans-serif}
+.la .t{margin:6px 0 8px;font-size:15px}.la .t b{font-weight:700}
+.pill{display:inline-block;font-size:12.5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.16);margin:0 5px 5px 0}
+.pill.w{background:var(--amber);color:#2a1c00}
+.pill.g{background:#3fd08f;color:#04301b}
+.la .bts{display:flex;gap:8px;margin-top:6px}
+.la .bts span{flex:1;text-align:center;font-weight:600;padding:9px;border-radius:12px;background:rgba(255,255,255,.18)}
+.la .bts span.p{background:#fff;color:var(--indigo)}
+.la .count{font-size:12.5px;color:#cfcdf2;margin-top:8px}
+.noti{background:rgba(255,255,255,.14);border-radius:18px;padding:11px 12px;font-size:14px;margin-bottom:8px;display:flex;gap:10px}
+.noti .ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--indigo);display:grid;place-items:center;font:700 11px "Inter Tight";color:#fff}
+.noti small{color:#bdbad9;float:right}
+.step{font-size:13px;color:var(--soft);font-weight:600;margin-bottom:8px}
+.dec{background:var(--card);border-radius:18px;padding:18px;margin-bottom:18px}
+.dec h3 span{color:var(--soft);font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+.opts input{position:absolute;opacity:0}
+.opts label{display:block;border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;height:100%;font-size:15px}
+.opts input:checked+label{border-color:var(--indigo);background:color-mix(in srgb,var(--indigo) 8%,transparent)}
+.opts label b{display:block;margin-bottom:4px}
+.rec{font-size:12.5px;font-weight:700;color:var(--pink)}
+.why{font-size:14px;color:var(--soft);margin-top:10px}
+#resumen{white-space:pre-wrap;font-size:14px;background:var(--bg);border-radius:12px;padding:12px;margin:10px 0}
+.pieces{counter-reset:p;display:grid;gap:12px}
+.piece{background:var(--card);border-radius:16px;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:14px}
+.piece .n{font:700 28px/1 "Inter Tight";color:var(--pink)}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.refs figure{background:var(--card);border-radius:16px;padding:10px}
+.refs img{width:100%;border-radius:10px}
+.limits li{margin-bottom:8px}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.opts label{transition:border-color .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<h1>La tarjeta del correo del banco no se cierra nunca, y Apple Pay con el correo abre dos</h1>
+<p class="lead">Auditoría del 20 de diciembre de 2026, sobre el código de la rama 2.4 y lo que hay de verdad en el servidor de producción. Solo audita y propone: no cambia nada.</p>
+<p>Lo que pasa hoy, en una línea: el servidor abre la tarjeta del correo con Yala cerrada, pero <b>nunca recibe el permiso para cerrarla</b>. A los 5 minutos manda la notificación igual, y la tarjeta se queda hasta 8 horas o hasta que abras Yala. Además, el servidor solo une Apple Pay con el correo si Yala avisó del pago antes de que llegue el correo, y en tus pagos el correo del BCP llega en el mismo minuto.</p>
+<div class="figs">
+<div class="fig"><b>0 de 12</b><span>tarjetas del correo de las últimas 24 h en producción con su permiso de cierre en el servidor</span></div>
+<div class="fig"><b>8 de 12</b><span>nadie las tocó: el servidor mandó la notificación y no pudo retirar la tarjeta</span></div>
+<div class="fig"><b>≈ 0 min</b><span>entre el pago con Apple Pay y la tarjeta del correo, en los dos casos de Granja Azul</span></div>
+<div class="fig"><b>6</b><span>decisiones para que elijas antes de implementar, cada una con su recomendación</span></div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#fallos">Los tres fallos</a><a href="#ciclo">Ciclo de vida</a><a href="#matriz">Matriz</a><a href="#ios">Límites de iOS</a><a href="#maquetas">Maquetas</a><a href="#decisiones">Decisiones</a><a href="#arreglo">Arreglo por piezas</a><a href="#referencias">Referencias</a><a href="#medicion">Cómo se midió</a>
+</nav>
+
+<section class="band" id="fallos">
+<div class="wrap">
+<h2>Por qué pasó cada uno de los tres fallos</h2>
+<p>Cada causa está medida en el código de la rama 2.4 y, donde se puede, en la base de datos de producción (solo lectura, sin importes ni comercios). Lo que es inferencia lo dice.</p>
+<div class="grid3">
+
+<article class="card">
+<img src="capturas/1-smart-fit-9-90-live-viva-con-notificacion.jpg" alt="Pantalla bloqueada a las 9:47 con la tarjeta de Yala de Smart Fit S/ 9.90 sin botones y debajo la notificación Nuevo movimiento del banco de hace 54 minutos" loading="lazy">
+<span class="tag t-bad">Tarjeta viva 54 min + notificación</span>
+<h3>Smart Fit S/ 9.90</h3>
+<p>Fue un cargo con tarjeta, sin Apple Pay: solo el correo del BCP.</p>
+<ol class="cause">
+<li>El servidor abrió la tarjeta a las 8:47:33 (medido en producción) con un aviso de inicio, sin que Yala estuviera abierta. <code>Gateway/src/mail/liveactivityCorreo/tarjeta.ts:48-79</code></li>
+<li>Para cerrarla, el servidor necesita el permiso de esa tarjeta, que manda Yala desde el iPhone. <b>No llegó nunca</b>: 0 permisos guardados. Yala lo manda una sola vez y sin reintento. <code>Yala/App/Logic/LiveActivities24/LiveActivities24Correo.swift:323-334</code></li>
+<li>A las 8:52:40 el reloj del servidor mandó el «cierre» a una lista vacía, lo contó como cerrada y mandó la notificación «Nuevo movimiento del banco». <code>tarjeta.ts:82-98</code> y <code>:126-146</code></li>
+<li>La tarjeta pasó a «vieja» a los 5 minutos, y por eso se ve sin botones (<code>YalaWidgets/LiveActivities24/LiveActivities24Tarjetas.swift:228</code>), pero sigue en pantalla. Solo la quita iOS a las 8 horas o Yala al abrirse. <code>LiveActivities24Gestor.swift:188-192</code></li>
+</ol>
+<p class="src">Causa probable de que no llegue el permiso (inferida): con el iPhone bloqueado, Yala no puede leer su llave de App Attest (<code>Yala/App/Services/KeychainService.swift:82</code>, «solo desbloqueado»), y producción exige ese sello (<code>Gateway/src/groups/routes.ts:79-82</code>, <code>ENFORCE = enforce</code>). La otra posibilidad es que iOS no despierte a Yala si la cerraste deslizando. Las dos llevan al mismo arreglo.</p>
+</article>
+
+<article class="card">
+<img src="capturas/2-granja-azul-39-live-viva-con-dos-notificaciones.jpg" alt="Pantalla bloqueada a las 3:11 con la tarjeta de Granja Azul S/ 39.00 sin botones y dos notificaciones de Yala del mismo pago" loading="lazy">
+<span class="tag t-bad">Tarjeta viva + dos notificaciones</span>
+<h3>Granja Azul S/ 39.00</h3>
+<p>Pago con Apple Pay, y el correo del BCP llegó en el mismo minuto.</p>
+<ol class="cause">
+<li>El correo entró al servidor a las 14:54:46 (medido). En ese momento el servidor busca un pago de Apple Pay registrado para no repetir el aviso, y no encontró ninguno. Entonces abrió su tarjeta. <code>Gateway/src/mail/email.ts:192-207</code></li>
+<li>El atajo de Apple Pay corrió hacia las 14:55. Abrió su propia tarjeta sin mirar si ya había una del correo del mismo pago: solo mira la Bandeja guardada, y el gasto del correo aún no estaba ahí con Yala cerrada. <code>Yala/App/Intents/QuickExpenseIntent.swift:235-247</code></li>
+<li>La tarjeta de Apple Pay sí se fue sola a los 5 minutos y dejó su notificación «Pago de S/ 39.00… Tócalo para aprobarlo». <code>LiveActivities24Gestor.swift:74-85</code></li>
+<li>La del correo se quedó, sin botones, por la misma causa que Smart Fit, y su notificación «Nuevo movimiento del banco» salió a las 15:00:40. Son dos avisos con identificadores distintos (<code>draft-applepay:…</code> en el teléfono y <code>bm-…</code> en el servidor), así que conviven.</li>
+</ol>
+<p class="src">Además: aunque el registro de Apple Pay hubiera llegado a tiempo, con el iPhone bloqueado tampoco llega, por el mismo sello de App Attest. El propio código lo deja escrito: <code>Yala/Services/BankEmail/BankEmailClient.swift:415-420</code>.</p>
+</article>
+
+<article class="card">
+<img src="capturas/3-granja-azul-55-doble-live-activity.jpg" alt="Dos tarjetas de Yala apiladas del mismo pago de S/ 55.00: arriba Granja Azul S.a. Sc con Falta la cuenta y Aprobar en Yala, abajo Granja Azul con BCP Crédito, Restaurantes, Editar y Guardar" loading="lazy">
+<span class="tag t-bad">Dos tarjetas del mismo pago</span>
+<h3>Granja Azul S/ 55.00</h3>
+<p>Mismo cruce, y esta vez se vieron las dos tarjetas a la vez.</p>
+<ol class="cause">
+<li>Arriba, la de Apple Pay: el nombre crudo de Wallet («Granja Azul S.a. Sc») y sin cuenta ni categoría, porque con Yala cerrada solo usa lo que recuerda de ese comercio. <code>LiveActivities24ApplePay.swift:399-410</code></li>
+<li>Abajo, la del correo, abierta por el servidor a las 13:16:01 con lo que leyó la IA: nombre limpio, «BCP Crédito», «Restaurantes» y «Guardar». <code>Gateway/src/mail/liveactivityCorreo/contrato.ts:151-191</code></li>
+<li>El servidor no las unió por lo mismo que en S/ 39.00: cuando llegó el correo, no tenía el pago de Apple Pay. Y el teléfono no reemplaza una tarjeta por la otra: son dos tipos distintos y nadie compara la nueva con la que ya está.</li>
+<li>Esa tarjeta del correo terminó «guardada» (medido). El pago de Apple Pay quedó en la Bandeja como posible repetido. Si la de Apple Pay hubiera estado completa, su «Guardar» no comprueba repetidos y habría guardado el gasto dos veces. <code>LiveActivities24ApplePay.swift:518-548</code>, frente al del correo, que sí comprueba en <code>LiveActivities24Correo.swift:137</code>.</li>
+</ol>
+<p class="src">El paso que pondría la tarjeta de Apple Pay en «El banco lo confirmó» existe, pero está apagado en producción (<code>LIVEACTIVITY_PUSH = off</code>). Y aunque se encendiera, enseñaría los datos de Apple Pay: no copia la cuenta ni la categoría del correo. <code>LiveActivities24PushToken.swift:139-147</code></p>
+</article>
+</div>
+
+<div class="measure" style="margin-top:22px">
+<h3>Encontrado al medir: el repositorio dice «apagado» y producción está «encendido»</h3>
+<p>En <code>Gateway/wrangler.toml:84</code> y <code>:257</code>, la tarjeta del correo figura apagada (<code>LIVEACTIVITY_CORREO = "off"</code>) en staging y en producción, y el inventario de TestFlight 2.4 build 6 lo repite. La versión desplegada en producción (18-dic, 100 % del tráfico) la tiene <b>encendida</b>, y staging también. Alguien la encendió al desplegar sin dejarlo en el repositorio. El próximo despliegue desde el repositorio la apagaría sin que nadie lo decida.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="ciclo" style="background:var(--card)">
+<div class="wrap">
+<h2>Un pago, hoy y como debería ser</h2>
+<p>Caso Granja Azul: pago con Apple Pay a las 0:00 y correo del BCP casi a la vez. Cada franja es lo que ves en la pantalla bloqueada.</p>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 560 300" role="img" aria-label="Hoy: dos tarjetas desde el minuto cero, a los 5 minutos dos notificaciones y la tarjeta del correo sigue hasta 8 horas">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Inter,sans-serif" font-size="12" fill="currentColor">
+<text x="0" y="18" font-weight="700" font-size="15">Hoy</text>
+<line x1="120" y1="270" x2="550" y2="270" stroke="currentColor" opacity=".4"/>
+<text x="120" y="290">0</text><text x="262" y="290">5 min</text><text x="400" y="290">1 h</text><text x="505" y="290">8 h</text>
+<text x="0" y="60">Tarjeta Apple Pay</text><rect x="120" y="46" width="150" height="22" rx="6" fill="#3b34b6"/><text x="128" y="61" fill="#fff">Editar · Guardar</text>
+<text x="0" y="110">Tarjeta del correo</text><rect x="120" y="96" width="150" height="22" rx="6" fill="#3b34b6"/><rect x="270" y="96" width="270" height="22" rx="6" fill="#3b34b6" opacity=".45"/><text x="280" y="111" fill="#fff">sin botones, no se va</text>
+<text x="0" y="160">Notificación 1</text><circle cx="270" cy="155" r="7" fill="#e5336f"/><text x="284" y="160">«Pago de S/ 39.00…» (teléfono)</text>
+<text x="0" y="210">Notificación 2</text><circle cx="272" cy="205" r="7" fill="#e5336f"/><text x="286" y="210">«Nuevo movimiento…» (servidor)</text>
+<text x="0" y="250" fill="var(--bad)">El servidor no puede cerrar la tarjeta: no tiene su permiso</text>
+</g></svg>
+<figcaption>Hoy hay dos tarjetas desde el minuto 0 y dos notificaciones a los 5 minutos, y la tarjeta del correo se queda en pantalla.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 560 300" role="img" aria-label="Propuesto: una sola tarjeta que se actualiza con el correo, se va a los 5 minutos y deja una sola notificación; si se guarda, no queda nada">
+<g font-family="Inter,sans-serif" font-size="12" fill="currentColor">
+<text x="0" y="18" font-weight="700" font-size="15">Como debería ser</text>
+<line x1="120" y1="270" x2="550" y2="270" stroke="currentColor" opacity=".4"/>
+<text x="120" y="290">0</text><text x="262" y="290">5 min</text><text x="400" y="290">1 h</text><text x="505" y="290">8 h</text>
+<text x="0" y="60">Una tarjeta</text><rect x="120" y="46" width="72" height="22" rx="6" fill="#3b34b6"/><text x="127" y="61" fill="#fff">Apple Pay</text><rect x="192" y="46" width="78" height="22" rx="6" fill="#2a9d6a"/><text x="199" y="61" fill="#fff">+ BCP</text>
+<text x="0" y="110">Correo</text><path d="M192 100 L192 72" stroke="currentColor" marker-end="url(#ar)"/><text x="200" y="104">actualiza la misma tarjeta</text>
+<text x="0" y="160">Notificación</text><circle cx="270" cy="155" r="7" fill="#e5336f"/><text x="284" y="160">una sola, recién a los 5 min, si no se guardó</text>
+<text x="0" y="210">Si se guarda</text><text x="120" y="210">chau tarjeta y chau notificación, desde donde sea</text>
+<text x="0" y="250" fill="var(--ok)">Se cierra sin depender de que el iPhone mande nada</text>
+</g></svg>
+<figcaption>Una tarjeta por gasto, que se actualiza en vez de duplicarse; a los 5 minutos se va y recién entonces sale la notificación, una sola.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="band" id="matriz">
+<div class="wrap">
+<h2>Todos los escenarios: hoy frente a lo esperado</h2>
+<p>Las reglas que fijaste: sin doble tarjeta ni doble notificación; la tarjeta dura 5 minutos y recién después sale la notificación, solo si no se guardó; si se guardó, no queda ni tarjeta ni notificación. «Medido» es producción o captura; lo demás sale de leer el código.</p>
+<div class="chips" id="filtros" role="group" aria-label="Filtrar escenarios"></div>
+<div class="scroll"><table class="stack" id="tabla"><thead><tr><th>Escenario</th><th>Hoy</th><th>Debería</th><th>Estado</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="ios" style="background:var(--card)">
+<div class="wrap">
+<h2>Qué puede garantizar Yala sola y qué depende de iOS o del servidor</h2>
+<div class="grid2">
+<div>
+<h3>Lo que dice Apple (documentación de ActivityKit, leída el 20-dic)</h3>
+<ul class="limits">
+<li>Una tarjeta puede estar <b>activa hasta 8 horas</b>; después iOS la termina y la deja en la pantalla bloqueada hasta 4 horas más. Máximo, 12 horas.</li>
+<li>Al terminarla: <code>.default</code> la deja hasta 4 horas; <code>.immediate</code> la quita ya; <code>.after(fecha)</code> la quita en esa fecha, con tope de 4 horas. Por push, una <code>dismissal-date</code> pasada la quita en el acto.</li>
+<li><code>staleDate</code> no quita nada: solo marca la tarjeta como vieja y la vista decide qué enseñar. Por eso hoy ves la tarjeta sin botones, pero en pantalla.</li>
+<li>Con Yala en segundo plano se puede actualizar o terminar una tarjeta, pero en general no abrir una nueva, salvo desde un botón de la propia tarjeta o un atajo (como el de Apple Pay).</li>
+<li>Al abrir una tarjeta por push, iOS despierta a Yala para darle su permiso de actualizar. Desde iOS 18 hay otra vía: <b>canales de difusión</b>, con los que el servidor actualiza y cierra sin esperar nada del teléfono.</li>
+<li>Los push de prioridad 10 gastan un cupo por hora; si se pasa, iOS los frena. Los de prioridad 5 no gastan cupo.</li>
+</ul>
+</div>
+<div>
+<h3>Qué significa para Yala</h3>
+<ul class="limits">
+<li><span class="tag t-ok">Garantizable</span> Que la tarjeta de Apple Pay se vaya a los 5 minutos: ya lo hace con <code>.after</code>, y iOS la quita aunque Yala esté suspendida.</li>
+<li><span class="tag t-ok">Garantizable</span> Que al guardar desde la tarjeta o desde Yala se vayan la tarjeta y la notificación: el botón y la Bandeja corren dentro de Yala.</li>
+<li><span class="tag t-mid">Depende del servidor</span> Cerrar la tarjeta del correo a los 5 minutos con Yala dormida: solo el servidor puede, y necesita el permiso de la tarjeta o un canal.</li>
+<li><span class="tag t-mid">Depende del servidor</span> Que el correo no duplique a Apple Pay: lo decide el servidor al llegar el correo, y el teléfono cuando corre el atajo.</li>
+<li><span class="tag t-bad">No garantizable</span> Que iOS entregue un push a la hora exacta: sin red, o con el cupo agotado, llega tarde. Por eso el cierre necesita además una red local: Yala barre al abrirse, como ya hace.</li>
+<li><span class="tag t-bad">No garantizable</span> Que iOS despierte a Yala si la cerraste deslizando. Es la razón para preferir los canales.</li>
+</ul>
+</div>
+</div>
+<p class="src">Nada de esto se reprodujo en el simulador: en el simulador los push de Live Activities y los avisos remotos no se portan como en un iPhone. Las causas salen del código, de la base de producción y de tus capturas. El arreglo se prueba en el iPhone 14.</p>
+</div>
+</section>
+
+<section class="band" id="maquetas">
+<div class="wrap">
+<h2>Cómo se vería en la pantalla bloqueada</h2>
+<p>Un mismo pago de S/ 55.00 en Granja Azul, de principio a fin. Los botones del paso 2 cambian según lo que elijas en la primera decisión.</p>
+<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
+<div><div class="step">1 · Pagaste con Apple Pay</div><div class="lock"><div class="clock">13:16</div>
+<div class="la"><div class="top"><span class="logo">yala</span><span class="amt">S/ 55.00</span></div>
+<div class="t"><b>Registramos tu gasto</b> · Granja Azul S.a. Sc</div>
+<span class="pill w">Falta la cuenta</span><span class="pill w">Falta la categoría</span>
+<div class="bts"><span class="p">Aprobar en Yala</span></div><div class="count">Se va en 4:58</div></div></div></div>
+
+<div><div class="step">2 · Llega el correo del BCP: la misma tarjeta se completa</div><div class="lock"><div class="clock">13:17</div>
+<div class="la"><div class="top"><span class="logo">yala</span><span class="amt">S/ 55.00</span></div>
+<div class="t"><b>Confirmado por BCP</b> · Granja Azul</div>
+<span class="pill">BCP Crédito</span><span class="pill">Restaurantes</span><span class="pill g">Apple Pay + correo</span>
+<div class="bts" id="mockBtns"></div><div class="count" id="mockCount">Se va en 3:58</div></div></div></div>
+
+<div><div class="step">3 · Pasaron 5 minutos sin guardarlo</div><div class="lock"><div class="clock">13:21</div>
+<div class="noti"><div class="ic">yala</div><div><small>ahora</small><b>Gasto por aprobar</b><br>S/ 55.00 en Granja Azul · BCP Crédito · Restaurantes. Tócalo para revisarlo.</div></div>
+<p style="font-size:13px;color:#bdbad9;margin:8px 4px">La tarjeta ya no está. Una sola notificación, con los datos de las dos fuentes.</p></div></div>
+</div>
+<div class="grid2" style="margin-top:18px">
+<div><div class="step">Si lo guardas, desde la tarjeta o desde la Bandeja</div><div class="lock" style="min-height:200px"><div class="clock">13:17</div>
+<div class="la"><div class="top"><span class="logo">yala</span><span class="amt">✓</span></div>
+<div class="t"><b>Guardado</b> · S/ 55.00 · Granja Azul · BCP Crédito · Restaurantes</div>
+<div class="count">Se va en 2 minutos. No sale ninguna notificación.</div></div></div></div>
+<div><div class="step">Solo el correo, sin Apple Pay (Smart Fit)</div><div class="lock" style="min-height:200px"><div class="clock">8:47</div>
+<div class="la"><div class="top"><span class="logo">yala</span><span class="amt">S/ 9.90</span></div>
+<div class="t"><b>Registramos tu gasto</b> · Smart Fit</div>
+<span class="pill">BCP Crédito</span><span class="pill">Fitness y actividad física</span>
+<div class="bts"><span>Editar</span><span class="p">Guardar</span></div><div class="count">Se va en 4:59</div></div></div></div>
+</div>
+<p class="src">La cuenta regresiva «Se va en…» toma la idea de Temu (en Referencias): deja claro que la tarjeta dura 5 minutos. En iOS se pinta sola con un temporizador del sistema, sin gastar push. Los nombres «Confirmado por BCP» y «Gasto por aprobar» son propuestas de texto: van a revisión de copy con la guía de voz antes de implementarse.</p>
+</div>
+</section>
+
+<section class="band" id="decisiones" style="background:var(--card)">
+<div class="wrap">
+<h2>Lo que tienes que decidir</h2>
+<p>Ya viene marcada la recomendada. Cambia lo que quieras, y copia el resumen al final para mandárselo a Frank. Tus elecciones se guardan en este navegador.</p>
+<div id="decs"></div>
+<div class="dec">
+<h3>Tu elección</h3>
+<div id="resumen"></div>
+<button class="btn" id="copiar" type="button">Copiar mis elecciones</button> <span id="copiado" style="font-size:14px;color:var(--soft)"></span>
+</div>
+</div>
+</section>
+
+<section class="band" id="arreglo">
+<div class="wrap">
+<h2>El arreglo, por piezas y en orden</h2>
+<p>Cada pieza puede ser un encargo propio y se prueba sola. Las dos primeras arreglan lo que ves hoy aunque no decidas nada más.</p>
+<div class="pieces" id="piezas"></div>
+</div>
+</section>
+
+<section class="band" id="referencias" style="background:var(--card)">
+<div class="wrap">
+<h2>Referencias de Mobbin</h2>
+<p>Salieron del conector de Mobbin, no del Chrome de la Mini, que no tenía sesión iniciada. Son referencias de patrón, no un diseño para copiar: el estilo de Yala manda.</p>
+<div class="refs" id="refs"></div>
+<p class="src">Descartada: Zomato («pedido en camino»). Repite el patrón de pasos de Instacart y sweetgreen, y lo único que añade es una ilustración, que Yala no necesita aquí. Las búsquedas de notificaciones de gastos de banca devolvieron sobre todo pantallas de ajustes, así que solo entra la de Lloyds.</p>
+</div>
+</section>
+
+<section class="band" id="medicion">
+<div class="wrap">
+<h2>Cómo se midió</h2>
+<ul class="limits">
+<li><b>Código:</b> rama 2.4, último commit de la base del 20-dic. Las líneas citadas son de ese árbol.</li>
+<li><b>Servidor desplegado:</b> la lista de versiones de Cloudflare (solo lectura). En producción va al 100 % la versión del 18-dic, con <code>LIVEACTIVITY_CORREO = on</code>, <code>LIVEACTIVITY_PUSH = off</code> y <code>ENFORCE = enforce</code>.</li>
+<li><b>Base de producción:</b> una consulta de solo lectura a las tarjetas del correo de las últimas 24 h, con horas, si se usaron y cuántos permisos de cierre tienen. No se leyeron importes ni comercios. Resultado: 12 tarjetas, 4 usadas desde la tarjeta (2 guardadas y 2 editadas), 8 sin tocar y 0 permisos de cierre.</li>
+<li><b>Registros de Apple Pay en el servidor:</b> 0 filas, pero esas filas caducan a las 6 horas, así que eso no prueba nada sobre ayer. Queda inferido, no medido, si el registro de Apple Pay no llegó o llegó tarde.</li>
+<li><b>No se usó el simulador ni el iPhone 14.</b> No hacía falta para encontrar las causas, y los push de Live Activities no se reproducen bien en el simulador.</li>
+</ul>
+<footer><p>Auditoría de Frank para Jürgen · tarjeta de Linear YAL-625 · 20 de diciembre de 2026.</p></footer>
+</div>
+</section>
+
+<script>
+{
+const G={ap:'Solo Apple Pay',co:'Solo correo',cr:'Apple Pay + correo',gem:'Gastos iguales',est:'Estado del teléfono',otr:'Otros'};
+const E=[
+['co','Correo, datos completos, nadie la toca, Yala cerrada','La tarjeta se abre; a los 5 min queda sin botones pero en pantalla, y sale la notificación. Convive con ella hasta 8 h o hasta abrir Yala. Medido: 8 de 8.','A los 5 min se va y recién sale la notificación.','f'],
+['co','Correo completo, «Guardar» en la tarjeta','Guarda (o lo deja pedido si Yala está cerrada), la tarjeta dice «Guardado» 2 min y el servidor no manda la notificación. Medido: 2 de 2.','Igual.','o'],
+['co','Correo: «Editar» o, sin cuenta, «Aprobar en Yala»','Abre la Bandeja en ese gasto, cierra la tarjeta y avisa al servidor. Medido: 2 de 2 «editado».','Igual.','o'],
+['co','Correo guardado o descartado dentro de Yala antes de 5 min, sin tocar la tarjeta','La tarjeta sigue: nadie la cierra al aprobar en la Bandeja. El servidor no se entera y manda la notificación a los 5 min; se borra la próxima vez que abras Yala.','Al guardar o descartar: chau tarjeta y el servidor no avisa.','f'],
+['co','Correo con Live Activities apagadas en Ajustes','Sin permiso de inicio: notificación en el acto.','Igual.','o'],
+['co','El mismo correo llega dos veces, o un segundo correo del mismo movimiento','El servidor lo lee una vez; el segundo correo del mismo movimiento en 10 min no avisa.','Igual.','o'],
+['ap','Apple Pay completo, nadie lo toca','La tarjeta se va sola a los 5 min y sale «Pago de… Tócalo para aprobarlo». Medido en la captura de S/ 39.00.','Igual.','o'],
+['ap','Apple Pay completo, «Guardar»','Guarda, «Guardado» 2 min, cancela la notificación.','Igual, y comprobando repetidos antes de guardar (hoy no lo hace).','p'],
+['ap','Apple Pay incompleto, «Aprobar en Yala»','Abre la Bandeja, cierra la tarjeta y cancela la notificación.','Igual.','o'],
+['ap','Apple Pay aprobado dentro de Yala antes de 5 min','La notificación pendiente se cancela, pero la tarjeta sigue hasta los 5 min con su «Guardar».','Al aprobar: chau tarjeta.','p'],
+['ap','Apple Pay en pausa en Integraciones','Nada: ni tarjeta ni aviso.','Igual.','o'],
+['cr','Apple Pay primero, iPhone desbloqueado, correo 1 a 3 min después','El servidor calla el correo: una sola tarjeta y una sola notificación. Pero la tarjeta no se completa con la cuenta, la categoría ni el nombre limpio del correo.','La misma tarjeta se actualiza con los datos del correo.','p'],
+['cr','Apple Pay primero, iPhone bloqueado','El registro de Apple Pay no llega al servidor (sello de App Attest), el correo abre otra tarjeta y a los 5 min salen dos notificaciones. La del correo se queda.','Una tarjeta y una notificación.','f'],
+['cr','Apple Pay y correo en el mismo minuto, o el correo primero','El servidor decide al llegar el correo y no encuentra Apple Pay; el atajo abre otra tarjeta sin mirar la del correo. Dos tarjetas. Medido en S/ 39.00 y S/ 55.00.','Quien llega segundo actualiza la tarjeta del primero.','f'],
+['cr','Correo de 5 a 15 min después de Apple Pay','Si el registro llegó, el correo calla. Si no, tarjeta nueva y segunda notificación cuando la de Apple Pay ya se fue.','Sin tarjeta nueva: completa el gasto de la Bandeja en silencio.','p'],
+['cr','Las dos tarjetas en pantalla, «Guardar» en las dos','La del correo comprueba repetidos; la de Apple Pay no. Puede guardar el gasto dos veces.','Imposible: hay una sola tarjeta.','f'],
+['cr','Las dos en pantalla, «Aprobar en Yala» en una','Se cierra solo esa. La otra sigue y su notificación sale a los 5 min.','Se van las dos, y no sale notificación.','f'],
+['cr','En la Bandeja «son el mismo» y guardar','Las notificaciones de los dos se borran; la tarjeta del correo sigue en pantalla.','Chau tarjeta y chau notificación.','p'],
+['gem','Dos pagos de Apple Pay iguales el mismo día','Dos tarjetas y dos gastos: Apple Pay no repite un pago, así que no se unen.','Igual.','o'],
+['gem','Dos pagos iguales con sus dos correos','El servidor une uno a uno, el más cercano en tiempo. Si un registro falta, un correo se queda suelto y abre su tarjeta.','Uno a uno; si hay duda, no se une y se ve en la Bandeja.','p'],
+['gem','Dos compras reales iguales, solo por correo, en 10 min','El segundo correo se toma por repetido y no avisa (el gasto sí entra a la Bandeja).','Revisar: hoy calla una compra real.','p'],
+['est','Yala abierta en primer plano','Las tarjetas se abren igual. Yala manda el permiso de cierre con el teléfono desbloqueado: probablemente se cierra bien. Sin medir.','Igual.','p'],
+['est','Yala cerrada deslizando','iOS puede no despertar a Yala: la tarjeta del correo queda sin permiso de cierre.','El servidor la cierra sin depender de Yala.','f'],
+['est','Abrir Yala después de los 5 min','Barre y quita las tarjetas vencidas; borra las notificaciones de gastos ya resueltos.','Igual, como red de seguridad.','o'],
+['otr','Varios gastos seguidos','Una tarjeta por gasto, cada una con sus 5 min. Las del correo se acumulan si nadie las cierra.','Una por gasto, todas se van a su hora.','p'],
+['otr','Otro iPhone o iPad con la misma cuenta','El servidor abre la del correo en todos (hasta 10). Guardar en uno no cierra la de los otros.','Guardar en uno cierra la de todos.','f'],
+['otr','Cerrar sesión o borrar la cuenta','Se cierran las tarjetas del correo y se borran los pedidos.','Igual.','o'],
+['otr','Silencio de noche (22:00 a 7:00)','Apple Pay no abre tarjeta de noche. La del correo la abre el servidor y no mira el silencio. Sin medir.','De noche, sin tarjeta y con aviso en silencio.','p'],
+];
+const S={o:['t-ok','Cumple'],p:['t-mid','A medias'],f:['t-bad','Falla']};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let filtro='todos';
+const tb=document.querySelector('#tabla tbody'),fl=document.getElementById('filtros');
+function pintar(){
+ tb.innerHTML=E.filter(e=>filtro==='todos'||e[0]===filtro||filtro===e[4]).map(e=>`<tr><td>${esc(e[1])}</td><td>${esc(e[2])}</td><td>${esc(e[3])}</td><td><span class="tag ${S[e[4]][0]}">${S[e[4]][1]}</span></td></tr>`).join('');
+ fl.innerHTML=[['todos','Todos ('+E.length+')'],['f','Fallan ('+E.filter(e=>e[4]==='f').length+')'],...Object.entries(G)].map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===filtro}">${v}</button>`).join('');
+}
+fl.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;filtro=b.dataset.k;pintar()});
+pintar();
+addEventListener('claude:export',e=>e.detail.setRows('#tabla',E.map(x=>({Grupo:G[x[0]],Escenario:x[1],Hoy:x[2],'Debería':x[3],Estado:S[x[4]][1]}))));
+
+const D=[
+{id:'d1',t:'Cuando Apple Pay y el correo se cruzan y la tarjeta se completa, ¿qué botón lleva?',o:[
+['A','«Editar» y «Guardar»','Se guarda desde la pantalla bloqueada, uniendo los dos avisos en un solo gasto.'],
+['B','Solo «Aprobar en Yala»','Siempre a la Bandeja: ahí ves que son el mismo, los unes y lo guardas.'],
+['C','«Guardar» solo si la unión es segura','Con datos completos y unión fuerte, «Editar» y «Guardar»; con cualquier duda, «Aprobar en Yala».']],
+r:'B',why:'Es lo que intuiste, y es lo único que no puede acabar en un gasto doble con lo que hay hoy: con Yala cerrada, «Guardar» deja un pedido y no puede unir los dos borradores en ese momento. C es la evolución natural cuando la unión corra en el servidor; queda anotada.'},
+{id:'d2',t:'¿Desde cuándo cuentan los 5 minutos?',o:[
+['A','Desde el primer aviso','Llegue lo que llegue después, la tarjeta se va a los 5 minutos del pago.'],
+['B','Se reinician con el segundo','Cuando el correo la completa, vuelve a tener 5 minutos.'],
+['C','Se alargan con tope','El correo suma hasta 2 minutos, con un máximo de 7 en total.']],
+r:'A',why:'Cumple la regla tal como la dijiste («dura 5 minutos»), y la cuenta regresiva no salta hacia atrás. Como el correo del BCP llega casi a la vez, en la práctica casi nunca pierdes tiempo.'},
+{id:'d3',t:'La notificación clásica cuando hubo Apple Pay y correo',o:[
+['A','Una sola, la del primer aviso','Sale a los 5 minutos con los datos que tenía; el correo no la cambia.'],
+['B','Una sola, con los datos de los dos','La misma notificación, pero con la cuenta, la categoría y el nombre limpio del correo.'],
+['C','Ninguna si ya está en la Bandeja','Sin notificación: solo el número en el icono de Yala.']],
+r:'B',why:'Es la que se entiende sola en la pantalla bloqueada, como la de Lloyds de las referencias. Sale una sola vez, desde un solo lugar (el servidor si hubo correo), y la del teléfono se cancela. Hay que medir en el iPhone 14 que la de reemplazo no suene dos veces.'},
+{id:'d4',t:'Tocaste la tarjeta («Editar» o «Aprobar en Yala») pero no guardaste',o:[
+['A','Chau tarjeta y chau notificación','Ya estás en Yala viéndolo; el gasto espera en la Bandeja.'],
+['B','Chau tarjeta; la notificación sale igual','A los 5 minutos te lo recuerda si sigue sin guardar.']],
+r:'A',why:'Es como funciona hoy en las dos tarjetas, y el gasto no se pierde: queda en la Bandeja con su número en el icono.'},
+{id:'d5',t:'El correo llega cuando la tarjeta de Apple Pay ya se fue (más de 5 min)',o:[
+['A','No abre nada','Completa en silencio el gasto que ya está en la Bandeja.'],
+['B','Abre una tarjeta nueva','Con los datos completos, para que lo guardes rápido.']],
+r:'A',why:'La regla es una tarjeta y una notificación por gasto; la de Apple Pay ya cumplió su turno. Lo nuevo se ve en la Bandeja.'},
+{id:'d6',t:'Cómo cierra el servidor la tarjeta del correo con el iPhone bloqueado',o:[
+['A','Permiso sin sello de App Attest','Las dos rutas de permisos de tarjeta y el registro de Apple Pay aceptan solo tu sesión, con límite por cuenta. Yala reintenta lo que no salió.'],
+['B','Canales de difusión de iOS 18','El servidor abre cada tarjeta en un canal y la cierra por ahí, sin esperar nada del teléfono.'],
+['C','Las dos','A primero, porque es corto; B después, como solución de fondo.']],
+r:'C',why:'A arregla ya lo que ves (y también el registro de Apple Pay con el teléfono bloqueado) tocando poco. Bajar el sello en tres rutas es una decisión de seguridad tuya: lo que se arriesga es que alguien con tu sesión robada cierre tus tarjetas o registre pagos falsos para callar avisos. B no depende de que iOS despierte a Yala, pero pide medir cuántos canales admite Apple.'},
+];
+const KEY='yala-auditoria-la-2026-12-20';
+let el={};try{el=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){el={}}
+const hot=window.claude?.hot;
+function elegido(d){return el[d.id]||d.r}
+document.getElementById('decs').innerHTML=D.map((d,i)=>`<div class="dec"><h3><span>Decisión ${i+1}.</span> ${esc(d.t)}</h3><div class="opts">${d.o.map(o=>`<div style="position:relative"><input type="radio" name="${d.id}" id="${d.id}${o[0]}" value="${o[0]}"><label for="${d.id}${o[0]}"><b>${o[0]} · ${esc(o[1])}${o[0]===d.r?' <span class="rec">Recomendada</span>':''}</b>${esc(o[2])}</label></div>`).join('')}</div><p class="why"><b>Por qué la recomendada:</b> ${esc(d.why)}</p></div>`).join('');
+function mock(){
+ const v=elegido(D[0]),b=document.getElementById('mockBtns');
+ b.innerHTML=v==='B'?'<span class="p">Aprobar en Yala</span>':'<span>Editar</span><span class="p">Guardar</span>';
+ document.getElementById('mockCount').textContent=elegido(D[1])==='A'?'Se va en 3:58':elegido(D[1])==='B'?'Se va en 4:59':'Se va en 5:58';
+}
+function resumen(){
+ const t=D.map((d,i)=>{const v=elegido(d),o=d.o.find(x=>x[0]===v);return `Decisión ${i+1}: ${v} · ${o[1]}${v===d.r?' (recomendada)':''}`}).join('\n');
+ document.getElementById('resumen').textContent='Auditoría de Live Activities (YAL-625)\n'+t;
+ return t;
+}
+function sync(){D.forEach(d=>{const r=document.getElementById(d.id+elegido(d));if(r)r.checked=true});mock();resumen()}
+document.getElementById('decs').addEventListener('change',ev=>{const i=ev.target;if(i.type!=='radio')return;el[i.name]=i.value;try{localStorage.setItem(KEY,JSON.stringify(el))}catch(e){}hot?.snapshot?.(()=>el);mock();resumen()});
+document.getElementById('copiar').addEventListener('click',async()=>{const s=document.getElementById('copiado');try{await navigator.clipboard.writeText(document.getElementById('resumen').textContent);s.textContent='Copiado.'}catch(e){s.textContent='No se pudo copiar: selecciona el texto de arriba.'}});
+const start=d=>{if(d&&typeof d==='object')Object.assign(el,d);sync()};
+hot?.ready?hot.ready(start):start(null);
+
+const P=[
+['Servidor + app · corto · arregla Smart Fit','Que la tarjeta del correo siempre se cierre','Según la decisión 6. Con A: la ruta del permiso de la tarjeta (<code>Gateway/src/mail/liveactivityCorreo/rutas.ts:62-71</code>) acepta la sesión sin sello de App Attest, con límite por cuenta, y Yala guarda el permiso que no pudo mandar y lo reintenta (<code>LiveActivities24Correo.swift:323-334</code>). El servidor ya sabe cerrar una tarjeta cuyo permiso llega tarde (<code>tarjeta.ts:164-178</code>). Y el reloj deja de contar como «cerrada» una tarjeta sin permiso (<code>tarjeta.ts:82-98</code>): queda marcada para medirlo.'],
+['App · corto','Guardar o descartar en Yala cierra todo lo de ese gasto','Donde la Bandeja ya retira las notificaciones de un gasto resuelto (<code>Yala/Services/DraftService.swift:1293</code>), además: cerrar sus tarjetas de Apple Pay y del correo, y avisar al servidor de que se usó para que no mande su notificación. Tocar una tarjeta cierra también la gemela del mismo gasto (<code>LiveActivities24Puente.swift:33-51</code>).'],
+['App · corto','El «Guardar» de Apple Pay comprueba repetidos','Como ya hace el del correo (<code>LiveActivities24Correo.swift:137</code>): si parece repetido, pasa a «Aprobar en Yala» en vez de guardar (<code>LiveActivities24ApplePay.swift:518-548</code>).'],
+['App · medio · arregla las dos tarjetas','Quien llega segundo actualiza la tarjeta del primero','En el teléfono: antes de abrir la de Apple Pay, el atajo busca una tarjeta del correo viva del mismo gasto (mismo monto, moneda y comercio parecido, con la regla fuerte de siempre). Si la hay, la retira y abre una sola con los datos de las dos y el botón de la decisión 1 (<code>QuickExpenseIntent.swift:241-247</code>). En el servidor: cuando el registro de Apple Pay llega después que el correo, busca la tarjeta del correo de ese pago y la actualiza o la cierra.'],
+['Servidor · medio','Una sola notificación por gasto','Si hubo correo, la notificación la manda el servidor con los datos de los dos (decisión 3) y avisa al teléfono para cancelar la suya, que hoy espera 5 minutos (<code>LiveActivities24Gestor.swift:211-247</code>). Si el correo llega tarde, no abre tarjeta (decisión 5).'],
+['App · corto','La cuenta regresiva y el texto de la tarjeta unida','«Se va en 4:58» con el temporizador del sistema, y el título de la tarjeta completada. Pasa por la guía de voz (<code>BRAND-VOICE.md</code>) antes de entrar.'],
+['Proceso · ya','Dejar en el repositorio lo que está encendido','<code>LIVEACTIVITY_CORREO = "on"</code> en <code>Gateway/wrangler.toml:84</code> y <code>:257</code>, para que el próximo despliegue no la apague sin querer. Lo tiene que decidir quien despliega el servidor.'],
+['QA en el iPhone 14','Guion de prueba','Con el iPhone bloqueado: pago con Apple Pay en un comercio con correo del BCP, sin tocar nada 6 minutos; después, el mismo caso guardando desde la tarjeta; después, aprobando desde la Bandeja; y un cargo solo por correo. Esperado en los cuatro: una tarjeta, se va a su hora, como mucho una notificación.'],
+];
+document.getElementById('piezas').innerHTML=P.map((p,i)=>`<div class="piece"><div class="n">${i+1}</div><div><div class="step">${p[0]}</div><h3>${p[1]}</h3><p>${p[2]}</p></div></div>`).join('');
+
+const R=[
+['mobbin-binance-live-activity-deposito.jpg','Binance · depósito','Una sola tarjeta que avanza por pasos (confirmado, procesando, acreditado). Es el modelo para una tarjeta por gasto que se completa cuando llega el correo, en vez de abrir otra.','https://mobbin.com/screens/e73d1caa-4555-4bee-bd5b-c6ac93937147'],
+['mobbin-temu-live-activity-boton-y-cuenta.jpg','Temu · botón y cuenta regresiva','Un botón principal y «ends in 59:08» debajo: así se ve que la tarjeta tiene hora de salida. De aquí sale «Se va en 4:58».','https://mobbin.com/screens/2ac4e73b-5110-47a0-bc26-8d49d5397b3e'],
+['mobbin-instacart-live-activity-bloqueo.jpg','Instacart · estado final','El último paso cambia el título («Arriving now»): equivale a «Guardado» antes de irse.','https://mobbin.com/screens/3ef61bc6-79bd-4b40-b45a-76798e0b02e5'],
+['mobbin-sweetgreen-live-activity-bloqueo.jpg','sweetgreen · pasos','Pasos con etiqueta y la hora arriba a la derecha. Confirma que el estado va en el título y no en una tarjeta aparte.','https://mobbin.com/screens/2a747a51-4306-4a18-b51f-44956124f1e3'],
+['mobbin-grab-isla-dinamica.jpg','Grab · isla expandida','Una línea grande y el estado en color: la isla de Yala puede decir «Confirmado por BCP» sin más.','https://mobbin.com/screens/610538d9-d9a3-45e2-9e1e-ab0fb490b7e4'],
+['mobbin-sweetgreen-isla-dinamica.jpg','sweetgreen · isla con pasos','Los mismos pasos de la pantalla bloqueada, en la isla. Lo que cambia en una se ve igual en la otra.','https://mobbin.com/screens/8364a240-feaa-4293-b545-fdfb7f816f4e'],
+['mobbin-blinkit-isla-dinamica.jpg','Blinkit · isla con progreso','Barra de progreso: podría mostrar los 5 minutos en la isla, pero repite la cuenta regresiva. Solo como alternativa.','https://mobbin.com/screens/aa2c8a6a-4a15-41bf-9887-ad8f0b9f1dfd'],
+['mobbin-lloyds-ejemplo-notificacion-pago.jpg','Lloyds · notificación de un pago','Monto, comercio y cuenta en una notificación que se entiende sola. Es el modelo de la notificación única con los datos de los dos avisos. Es una vista previa dentro de la app, no el Centro de notificaciones.','https://mobbin.com/screens/0c7a0043-8e37-4f6f-b67c-9b2a23c8e8f6'],
+];
+document.getElementById('refs').innerHTML=R.map(r=>`<figure><img src="referencias/${r[0]}" alt="Referencia de Mobbin: ${esc(r[1])}" loading="lazy"><figcaption><b>${esc(r[1])}</b><br>${esc(r[2])}<br><a href="${r[3]}">Ver en Mobbin</a></figcaption></figure>`).join('');
+}
+</script>
+</body>
+</html>
