@@ -346,7 +346,7 @@ describe("abrir", () => {
       const prepare = vi.spyOn(env.DB, "prepare");
       const a = apnsFalso();
       expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(false);
-      expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA, a.send)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0 });
+      expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA, a.send)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 });
       expect(prepare).not.toHaveBeenCalled();
       expect(kv.list).not.toHaveBeenCalled();
       expect(a.send).not.toHaveBeenCalled();
@@ -414,7 +414,7 @@ describe("a los 5 minutos", () => {
     expect(a.send).not.toHaveBeenCalled();
 
     const t = AHORA + 5 * MIN;
-    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0 });
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0 });
     expect(a.eventos()).toEqual(["end", "end", "aviso"]);
     expect(a.enviados.slice(0, 2).map((r) => r.deviceToken).sort()).toEqual([ACTIVIDAD, ACTIVIDAD_2]);
     expect(a.aps(0)).toEqual({ timestamp: t / 1000, event: "end", "dismissal-date": t / 1000 });
@@ -484,9 +484,9 @@ describe("a los 5 minutos", () => {
     await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
     let caido = respuesta(503);
     const a = apnsFalso({ [ACTIVIDAD]: () => caido, [AVISO_TOKEN]: () => respuesta(200) });
-    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, a.send)).toEqual({ cerradas: 0, avisos: 1, reintentar: 1 });
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, a.send)).toEqual({ cerradas: 0, avisos: 1, reintentar: 1, sinPermiso: 0 });
     caido = respuesta(200);
-    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 6 * MIN, a.send)).toEqual({ cerradas: 1, avisos: 0, reintentar: 0 });
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 6 * MIN, a.send)).toEqual({ cerradas: 1, avisos: 0, reintentar: 0, sinPermiso: 0 });
     expect(a.eventos()).toEqual(["end", "aviso", "end"]);
     expect(tokensActividad(sqlite)).toEqual([]);
 
@@ -503,7 +503,37 @@ describe("a los 5 minutos", () => {
   it("sin ningún teléfono a quien avisar no reintenta", async () => {
     const { env } = await conTarjetaAbierta();
     await env.KV.delete(`pushtok:${SUB}:${AVISO_TOKEN}`);
-    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, apnsFalso().send)).toEqual({ cerradas: 1, avisos: 0, reintentar: 0 });
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 5 * MIN, apnsFalso().send)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 1 });
+  });
+
+  it("sin permiso de cierre (nunca llegó el token de la tarjeta) no cuenta como cerrada: va a su contador y a su registro", async () => {
+    const { env, sqlite } = await conTarjetaAbierta();
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const a = apnsFalso();
+    const t = AHORA + 5 * MIN;
+    try {
+      expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send)).toEqual({ cerradas: 0, avisos: 1, reintentar: 0, sinPermiso: 1 });
+      // El aviso de respaldo sale igual que con permiso: mismo token, mismo cuerpo, misma categoría.
+      expect(a.eventos()).toEqual(["aviso"]);
+      expect(a.enviados[0]).toMatchObject({ deviceToken: AVISO_TOKEN, sandbox: false, payload: bankMailPushPayload(DRAFT_ID, GASTO) });
+      expect(a.aps(0)).toMatchObject({ category: "yala.avisos24.correoBanco", "mutable-content": 1, "thread-id": "bank-mail" });
+      const linea = log.mock.calls.map((c) => String(c[0])).find((l) => l.startsWith("[correo-tarjeta] cron "));
+      expect(linea).toBe("[correo-tarjeta] cron cerradas=0 sinPermiso=1 avisos=1 reintentar=0");
+      // Ni importe, ni comercio, ni token en el registro.
+      for (const c of log.mock.calls) expect(String(c[0])).not.toMatch(new RegExp(`${AVISO_TOKEN}|${ACTIVIDAD}`));
+    } finally {
+      log.mockRestore();
+    }
+    // Una sola vez: el minuto siguiente no la vuelve a contar.
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, t + MIN, a.send)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 });
+    expect(fila(sqlite)).toMatchObject({ cerrada_en: t, aviso_en: t, aviso: null });
+
+    // Con permiso, en el mismo cron: una cerrada y una sin permiso, cada una en lo suyo.
+    const b = await conTarjetaAbierta();
+    const otro = DRAFT_ID.replace(/1$/, "2");
+    await tarjeta.abrirTarjetaCorreo(b.env, SUB, otro, GASTO, AHORA, apnsFalso().send);
+    await tarjeta.registrarActividad(b.env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(b.env, t, apnsFalso().send)).toMatchObject({ cerradas: 1, sinPermiso: 1, avisos: 2 });
   });
 
   it("una fila rota no deja sin aviso a las demás", async () => {
