@@ -460,9 +460,11 @@ enum LiveActivities24ApplePay {
         if let context = LiveActivities24Contexto.actual {
             InboundCaptureDrain.drain(context: context)
             guard let draft = borrador(referencia: referencia, context: context),
-                  aprobar(draft, cuentaID: datos.cuentaID, subcategoriaID: datos.subcategoriaID, context: context)
+                  aprobar(draft, cuentaID: datos.cuentaID, subcategoriaID: datos.subcategoriaID, context: context,
+                          repetido: buscarRepetido)
             else {
-                // No se pudo guardar desde la tarjeta: se queda en la Bandeja, que es lo que ofrece «Aprobar en Yala».
+                // No se pudo guardar desde la tarjeta (o parece repetido): se queda en la Bandeja, que es lo que ofrece
+                // «Aprobar en Yala».
                 if let actividad {
                     datos.pideFormulario = true
                     ApplePayPedidosTarjeta.guardarDatos(datos, defaults: defaults)
@@ -512,10 +514,22 @@ enum LiveActivities24ApplePay {
         }
     }
 
+    /// Cómo busca repetidos el «Guardar» de la tarjeta de Apple Pay: el mismo criterio que la tarjeta del correo y que
+    /// deslizar en la Bandeja (`InboxDuplicateCheck.possibleDuplicate`). Con el pago de Apple Pay y el correo del banco
+    /// en pantalla a la vez, sin esto el gasto se guardaba dos veces (hallazgo H4 de la auditoría del 20-dic-2026).
+    static let buscarRepetido: (InboxDraft, ModelContext) throws -> TransactionItem? = { draft, context in
+        try InboxDuplicateCheck.possibleDuplicate(of: draft, in: context)
+    }
+
     /// Aprueba el borrador con la cuenta y la categoría que enseñó la tarjeta. Solo si queda completo y no pide el
     /// formulario; si no, se queda en la Bandeja. Devuelve si lo guardó.
+    ///
+    /// Con `repetido`, antes de guardar busca un registro que parezca el mismo pago, ya con la cuenta de la tarjeta puesta:
+    /// si lo hay, o si la búsqueda no se puede leer, no guarda y el borrador se queda en la Bandeja para que la persona lo
+    /// vea. Sin `repetido` no busca: lo usa la tarjeta del correo, que ya busca por su cuenta.
     @discardableResult
-    static func aprobar(_ draft: InboxDraft, cuentaID: String?, subcategoriaID: String?, context: ModelContext) -> Bool {
+    static func aprobar(_ draft: InboxDraft, cuentaID: String?, subcategoriaID: String?, context: ModelContext,
+                        repetido: ((InboxDraft, ModelContext) throws -> TransactionItem?)? = nil) -> Bool {
         guard draft.status == .pending else { return draft.status == .approved }
         do {
             if let cuentaID, let uuid = UUID(uuidString: cuentaID), draft.account?.shortcutID != uuid {
@@ -535,6 +549,17 @@ enum LiveActivities24ApplePay {
         }
         guard draft.account != nil, draft.subcategory != nil, draft.amount != nil, !draft.requiresApprovalForm
         else { return false }
+        if let repetido {
+            do {
+                if try repetido(draft, context) != nil { return false }
+            } catch {
+                // Una búsqueda que no se deja leer no es «no hay repetido»: no se guarda sin que la persona lo vea.
+                #if DEBUG
+                print("LiveActivities24ApplePay: Error buscando repetidos: \(error)")
+                #endif
+                return false
+            }
+        }
         DraftService.shared.setContext(context)
         do {
             _ = try DraftService.shared.approveDraft(draft, currencyConverter: CurrencyConverter.shared)
@@ -568,10 +593,14 @@ enum LiveActivities24ApplePay {
 
     /// Lo que `processPending` hace con los borradores recién creados: apunta la sugerencia para la próxima vez, cumple
     /// los «Guardar» que esperaban y pone al día la tarjeta que sigue en pantalla con lo que reconoció la Bandeja (cuenta,
-    /// categoría y sus botones). Devuelve cuántos guardó.
+    /// categoría y sus botones). Devuelve cuántos guardó. Un «Guardar» pedido con Yala cerrada busca repetidos igual que
+    /// el de la tarjeta (`buscarRepetido`): si parece repetido, el gasto se queda en la Bandeja.
     @discardableResult
     static func alCrearBorradores(_ creados: [(referencia: String, tarjeta: String?, draft: InboxDraft)],
-                                  context: ModelContext, defaults: UserDefaults? = Self.defaults) -> Int {
+                                  context: ModelContext, defaults: UserDefaults? = Self.defaults,
+                                  repetido: ((InboxDraft, ModelContext) throws -> TransactionItem?)? = nil)
+        -> Int {
+        let repetido = repetido ?? buscarRepetido
         let pedidos = ApplePayPedidosTarjeta.pedidosGuardar(defaults: defaults)
         var guardados = 0
         for creado in creados {
@@ -589,7 +618,8 @@ enum LiveActivities24ApplePay {
             guard pedidos.contains(ref) else { continue }
             ApplePayPedidosTarjeta.retirarGuardar(ref, defaults: defaults)
             let datos = ApplePayPedidosTarjeta.datos(ref, defaults: defaults)
-            if aprobar(draft, cuentaID: datos?.cuentaID, subcategoriaID: datos?.subcategoriaID, context: context) {
+            if aprobar(draft, cuentaID: datos?.cuentaID, subcategoriaID: datos?.subcategoriaID, context: context,
+                       repetido: repetido) {
                 guardados += 1
             }
         }
