@@ -28,6 +28,9 @@ enum ScheduledPaymentDateCalculator {
         var startDate: Date? = nil
         /// «Hoy», para el límite del inicio: solo se quitan las fechas posteriores a hoy (ver `applyPostFilters`).
         var today: Date = .now
+        /// Si un día ya tiene un movimiento enlazado al pago: decide si la fecha de HOY anterior al inicio se procesó.
+        /// Se consulta solo en ese caso (YAL-401). `nil` = no se sabe, y la fecha de hoy anterior al inicio no sale.
+        var hasLinkedTransactionOn: ((Date) -> Bool)? = nil
     }
 
     // MARK: - Public API
@@ -278,9 +281,17 @@ enum ScheduledPaymentDateCalculator {
         // FUTURAS: una fecha que ya pasó y quedó antes de la próxima pudo procesarse con un movimiento enlazado, que
         // avanza la próxima fecha sin escribir `lastPaidDate` (`processDuePayments`, `hasLinkedTransaction`), y quitarla
         // escondería un pago hecho. Una fecha futura no se procesa nunca sin pagarla o saltarla, que apagan el límite.
+        //
+        // HOY es distinto (YAL-401): un préstamo creado hoy con la primera cuota el mes que viene, el mismo día del mes,
+        // salía hoy como «Vence hoy» sin haberse procesado nunca. La fecha de hoy anterior al inicio sale solo si ya
+        // tiene un movimiento enlazado, que es lo que dejó atrás `processDuePayments` al avanzar la próxima fecha.
         if let startDay = params.startDate.map({ calendar.startOfDay(for: $0) }) {
             let todayDay = calendar.startOfDay(for: params.today)
-            filtered = filtered.filter { $0 >= startDay || $0 <= todayDay }
+            filtered = filtered.filter { day in
+                if day >= startDay || day < todayDay { return true }
+                guard day == todayDay else { return false }
+                return params.hasLinkedTransactionOn?(day) ?? false
+            }
         }
 
         // BUG-25: endDate is inclusive (payment on the last day counts)
@@ -309,8 +320,32 @@ extension ScheduledPayment {
             selectedWeekdays: selectedWeekdays,
             yearlyMonth: yearlyMonth,
             yearlyDay: yearlyDay,
-            startDate: knownStartDate
+            startDate: knownStartDate,
+            hasLinkedTransactionOn: { [weak self] day in self?.hasLinkedTransaction(around: day) ?? false }
         )
+    }
+
+    /// Si hay un movimiento enlazado a este pago entre el día anterior y el siguiente a `day`: la misma ventana con la
+    /// que `ScheduledPaymentDraftService.processDuePayments` da una fecha por procesada. Sin contexto (un pago aún sin
+    /// guardar, o en una prueba), no lo hay.
+    func hasLinkedTransaction(around day: Date, calendar: Calendar = .current) -> Bool {
+        guard let context = modelContext else { return false }
+        let startOfDay = calendar.startOfDay(for: day)
+        guard let windowStart = calendar.date(byAdding: .day, value: -1, to: startOfDay),
+              let windowEnd = calendar.date(byAdding: .day, value: 2, to: startOfDay) else { return false }
+        let paymentIDString = id.uuidString
+        var descriptor = FetchDescriptor<TransactionItem>(predicate: #Predicate { tx in
+            tx.scheduledPaymentID == paymentIDString && tx.date >= windowStart && tx.date < windowEnd
+        })
+        descriptor.fetchLimit = 1
+        do {
+            return try context.fetchCount(descriptor) > 0
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentDateCalculator: Error checking linked transaction: \(error)")
+            #endif
+            return false
+        }
     }
 
     /// La fecha de inicio, si todavía se sabe cuál es. No hay campo propio: el editor guarda el primer vencimiento en

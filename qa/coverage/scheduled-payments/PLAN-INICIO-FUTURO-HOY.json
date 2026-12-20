@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "PLAN-INICIO-FUTURO-HOY"
+  ],
+  "coverage": "unit:YalaTests/ScheduledPaymentDateCalculatorTests (yal401_*) — un pago creado hoy con la primera cuota el mismo día del mes que viene no sale hoy como «Vence hoy»; la fecha de hoy ya procesada con un movimiento enlazado sí sale (también por el puente del modelo con un contexto real).",
+  "lastVerified": "2026-12-19",
+  "codeGlobs": [
+    "Yala/Utils/ScheduledPaymentDateCalculator.swift"
+  ]
+}

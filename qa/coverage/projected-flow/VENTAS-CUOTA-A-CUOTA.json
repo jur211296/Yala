@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "VENTAS-CUOTA-A-CUOTA"
+  ],
+  "coverage": "unit:YalaTests/ProjectedFlowBuilderPlanTests (yal132_*) — la curva proyectada lleva cada cuota de una venta con lo que falta de ella (tras un cobro parcial) y «Me están devolviendo» entra al saldo pero no a Ingresos.",
+  "lastVerified": "2026-12-19",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/ProjectedFlowBuilder.swift",
+    "Yala/App/Logic/VentasEnCuotas24/VentasEnFlujo.swift"
+  ]
+}

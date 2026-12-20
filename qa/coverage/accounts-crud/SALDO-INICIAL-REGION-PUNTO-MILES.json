@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "SALDO-INICIAL-REGION-PUNTO-MILES"
+  ],
+  "coverage": "unit:YalaTests/AccountFormViewModelTests (yal381_*) — «Cambiar saldo inicial» sin tocar lee el mismo saldo en es_ES, pt_BR, de_DE, es_PE y en_US (antes ×100 en las regiones de punto de miles).",
+  "lastVerified": "2026-12-19",
+  "codeGlobs": [
+    "Yala/App/ViewModels/Accounts/AccountFormViewModel.swift"
+  ]
+}

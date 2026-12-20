@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "BORRADOR-CHAT-MONTO-REGION"
+  ],
+  "coverage": "unit:YalaTests/NewTransactionViewModelTests (YAL-382) — el monto de un borrador de Yala IA abierto en Nuevo registro se lee igual en es_ES, pt_BR, de_DE, es_PE y en_US (antes ×100 con punto de miles).",
+  "lastVerified": "2026-12-19",
+  "codeGlobs": [
+    "Yala/App/ViewModels/NewTransactionViewModel.swift"
+  ]
+}
