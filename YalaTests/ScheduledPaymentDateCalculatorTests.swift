@@ -6,10 +6,12 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 
 @testable import Yala
 
+@Suite(.serialized)
 struct ScheduledPaymentDateCalculatorTests {
 
     // MARK: - Helpers
@@ -280,6 +282,84 @@ struct ScheduledPaymentDateCalculatorTests {
         // Mar 10 >= Mar 1, so it passes
         let mar = ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 3))
         #expect(mar.count == 1)
+    }
+
+    // MARK: - YAL-401: inicio futuro el mismo día del mes que hoy
+
+    /// Hoy fijo: 19 de diciembre de 2026. Préstamo creado hoy con la primera cuota el 19 de enero (mismo día del mes).
+    private func prestamoCreadoHoy(linked: ((Date) -> Bool)? = nil) -> ScheduledPaymentDateCalculator.PaymentParams {
+        var params = makeParams(
+            recurrenceType: "monthly",
+            nextDueDate: date(2027, 1, 19),
+            createdAt: date(2026, 12, 19),
+            dayOfMonth: 19
+        )
+        params.startDate = date(2027, 1, 19)
+        params.today = date(2026, 12, 19)
+        params.hasLinkedTransactionOn = linked
+        return params
+    }
+
+    @Test func yal401_prestamoCreadoHoyConPrimeraCuotaElMesQueViene_noVenceHoy() {
+        let params = prestamoCreadoHoy()
+        let diciembre = ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 12))
+        #expect(diciembre.isEmpty, "el 19 de diciembre es anterior a la primera cuota y nunca se procesó")
+        let enero = ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2027, 1))
+        #expect(enero == [date(2027, 1, 19)])
+    }
+
+    @Test func yal401_prestamoCreadoHoy_sinMovimientoEnlazadoHoy_noSale() {
+        let params = prestamoCreadoHoy(linked: { _ in false })
+        let diciembre = ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 12))
+        #expect(diciembre.isEmpty)
+    }
+
+    @Test func yal401_pagoDeHoyYaProcesadoConMovimientoEnlazado_sigueSaliendo() {
+        // `processDuePayments` encontró hoy un movimiento enlazado y avanzó la próxima fecha al 19 de enero sin escribir
+        // `lastPaidDate`: el 19 de diciembre es un pago hecho y tiene que seguir en su mes.
+        let hoy = date(2026, 12, 19)
+        let params = prestamoCreadoHoy(linked: { $0 == hoy })
+        let diciembre = ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 12))
+        #expect(diciembre == [hoy])
+    }
+
+    @Test func yal401_fechaPasadaAnteriorAlInicio_conservaElComportamientoDeSiempre() {
+        // Una fecha que ya pasó y quedó antes de la próxima pudo procesarse: sigue saliendo (encargo del 29-nov).
+        var params = makeParams(
+            recurrenceType: "monthly",
+            nextDueDate: date(2027, 1, 19),
+            createdAt: date(2026, 11, 1),
+            dayOfMonth: 19
+        )
+        params.startDate = date(2027, 1, 19)
+        params.today = date(2026, 12, 20)
+        let diciembre = ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 12))
+        #expect(diciembre == [date(2026, 12, 19)])
+    }
+
+    @MainActor
+    @Test func yal401_puenteDelModelo_leeElMovimientoEnlazadoDelContexto() throws {
+        let context = try makeTestContext()
+        let hoy = date(2026, 12, 19)
+        let payment = ScheduledPayment(
+            name: "Préstamo", amount: 500, currencyCode: "PEN",
+            recurrenceType: "monthly", nextDueDate: date(2027, 1, 19), dayOfMonth: 19
+        )
+        payment.createdAt = hoy
+        context.insert(payment)
+        try context.save()
+        #expect(payment.hasLinkedTransaction(around: hoy) == false)
+
+        var params = payment.dateCalculatorParams
+        params.today = hoy
+        #expect(ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 12)).isEmpty)
+
+        let tx = TransactionItem(date: hoy.addingTimeInterval(10 * 3600), amount: -500, currencyCode: "PEN")
+        tx.scheduledPaymentID = payment.id.uuidString
+        context.insert(tx)
+        try context.save()
+        #expect(payment.hasLinkedTransaction(around: hoy))
+        #expect(ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: monthDate(2026, 12)) == [hoy])
     }
 
     // MARK: - parseWeekdays

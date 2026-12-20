@@ -221,9 +221,13 @@ final class NewTransactionViewModel {
 
     // MARK: - Computed Properties
 
+    /// La región con que se rellena y se lee `amountString`: tienen que ser la misma, o «12.50» se lee como 1250 en las
+    /// regiones de punto de miles (es-ES, pt-BR; YAL-382). Se inyecta en las pruebas.
+    var amountLocale: Locale = .current
+
     /// Monto como Double
     var amount: Double {
-        AmountInputHelper.parseDecimal(amountString)
+        AmountInputHelper.parseDecimal(amountString, locale: amountLocale)
     }
 
     /// Monto formateado para display
@@ -757,7 +761,7 @@ final class NewTransactionViewModel {
 
         if let amount = draft.amount {
             let amountDouble = NSDecimalNumber(decimal: amount).doubleValue
-            amountString = String(format: "%.2f", amountDouble)
+            amountString = MontoEditableLocal.texto(amountDouble, locale: amountLocale)
         }
 
         transactionDate = draft.date

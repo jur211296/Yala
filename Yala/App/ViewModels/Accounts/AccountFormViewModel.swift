@@ -63,6 +63,9 @@ final class AccountFormViewModel {
     // Balance - new transaction-based system
     var isPositive: Bool = true  // Sign selector for balance
     var balanceText: String = ""  // Amount without sign
+    /// La región con que se rellena y se lee `balanceText`: las dos tienen que ser la misma o «1000.00» se lee como
+    /// 100000 en las regiones de punto de miles (es-ES, pt-BR; YAL-381). Se inyecta en las pruebas.
+    var locale: Locale = .current
     var adjustmentDate: Date = Date.now
 
     // Currency
@@ -463,7 +466,7 @@ final class AccountFormViewModel {
         guard !hidesBalances else { return nil }
         let trimmed = balanceText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return nil }
-        let magnitude = AmountInputHelper.parseDecimal(trimmed)
+        let magnitude = AmountInputHelper.parseDecimal(trimmed, locale: locale)
         if magnitude == 0 && trimmed != "0" && !trimmed.hasPrefix("0") { return nil }
         return isPositive ? magnitude : -magnitude
     }
@@ -659,7 +662,7 @@ final class AccountFormViewModel {
         if selectedAdjustmentMode == .changeInitialBalance {
             let existingInitial = existingInitialBalance
             isPositive = existingInitial >= 0
-            balanceText = String(format: "%.2f", abs(existingInitial))
+            balanceText = MontoEditableLocal.texto(abs(existingInitial), locale: locale)
         } else {
             // .byEntry: el campo queda vacío (hay que escribir el saldo nuevo), pero el signo arranca en el
             // del saldo de hoy. Con «Positivo» fijo, quien debe S/ 1,200 en su tarjeta y escribe «1200»
@@ -684,7 +687,7 @@ final class AccountFormViewModel {
         if selectedAdjustmentMode == .changeInitialBalance {
             let existingInitial = existingInitialBalance
             isPositive = existingInitial >= 0
-            balanceText = String(format: "%.2f", abs(existingInitial))
+            balanceText = MontoEditableLocal.texto(abs(existingInitial), locale: locale)
         } else {
             // .byEntry: clear to require explicit user input; el signo, el del saldo de hoy (B6).
             balanceText = ""

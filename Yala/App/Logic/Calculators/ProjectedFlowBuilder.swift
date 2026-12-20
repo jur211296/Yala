@@ -78,7 +78,8 @@ enum ProjectedFlowBuilder {
                 in: realPoints, today: today, grouping: grouping, calendar: calendar))
             : ProjectedFlowCalculator.anchorValue(in: realPoints, today: today, grouping: grouping, calendar: calendar)
         let daily = ProjectedFlowCalculator.accumulate(
-            metric: metric, anchorValue: anchor, today: today, days: days, flows: result.flows, calendar: calendar
+            metric: metric, anchorValue: anchor, today: today, days: days, flows: result.flows(for: metric),
+            calendar: calendar
         )
         guard let closing = daily.last?.value else { return nil }
         return ProjectedFlowCalculator.Projection(
@@ -118,6 +119,17 @@ enum ProjectedFlowBuilder {
         let incomeSource: ProjectedFlowCalculator.Source
         let expenseSource: ProjectedFlowCalculator.Source
         let isApproximate: Bool
+        /// Lo que entra a la cuenta sin ser ingreso, por día: las cuotas de una venta «Me están devolviendo» (YAL-132).
+        /// Ya va sumado en `flows` (el saldo lo cuenta); la curva de Ingresos lo resta con `flows(for:)`.
+        var repaymentIncome: [Date: Double] = [:]
+
+        /// Los flujos de una métrica: el saldo y los gastos, `flows` tal cual; los ingresos, sin lo que te devuelven.
+        func flows(for metric: TrendType) -> [Date: DayFlow] {
+            guard metric == .income, !repaymentIncome.isEmpty else { return flows }
+            var out = flows
+            for (day, amount) in repaymentIncome { out[day]?.income -= amount }
+            return out
+        }
 
         /// La fuente que nombra el rótulo para una métrica: la del lado que se pinta; en el saldo, el plan si alguno
         /// de los dos lados salió de él.
@@ -174,6 +186,7 @@ enum ProjectedFlowBuilder {
         private var flows: [Date: DayFlow] = [:]
         private var isApproximate = false
         private var occurrences: [Occurrence] = []
+        private var repaymentIncome: [Date: Double] = [:]
         private var incomeSource: ProjectedFlowCalculator.Source = .scheduledOnly
         private var expenseSource: ProjectedFlowCalculator.Source = .scheduledOnly
 
@@ -191,6 +204,10 @@ enum ProjectedFlowBuilder {
             case 0:
                 // 1. Pagos planificados, en su día o mañana si vencieron sin registrarse.
                 occurrences = ProjectedFlowBuilder.scheduledOccurrences(inputs)
+                // Ventas en cuotas 2.4: cuota a cuota con lo que falta de cada una, como el Flujo de caja (YAL-132).
+                let ventas = ProjectedFlowBuilder.saleOccurrences(inputs, context: context)
+                occurrences += ventas.occurrences
+                for (day, amount) in ventas.repayments { repaymentIncome[day, default: 0] += amount }
                 for occurrence in occurrences {
                     flows[occurrence.day, default: DayFlow()] += occurrence.flow
                     if occurrence.isApproximate { isApproximate = true }
@@ -250,7 +267,7 @@ enum ProjectedFlowBuilder {
         /// Lo armado. Antes de terminar, lo que lleve (quien lo usa espera a `avanzar() == true`).
         var resultado: Result {
             Result(flows: flows, incomeSource: incomeSource, expenseSource: expenseSource,
-                   isApproximate: isApproximate)
+                   isApproximate: isApproximate, repaymentIncome: repaymentIncome)
         }
     }
 
@@ -291,7 +308,9 @@ enum ProjectedFlowBuilder {
         var result: [Occurrence] = []
         // Un pago de grupo se guarda por su importe entero y la curva cuenta «mi parte»: proyectarlo entero inventaría
         // gasto. Se queda fuera (residual anotado en el ticket).
-        for payment in inputs.scheduledPayments
+        // Una venta en cuotas no es un pago mensual: su `amount` es lo que falta de la cuota EN CURSO, y repetirlo en cada
+        // mes restante inventaba ingresos tras un cobro parcial. Entra cuota a cuota por `saleOccurrences` (YAL-132).
+        for payment in VentasEnFlujo.sinVentas(inputs.scheduledPayments)
         where payment.isActive && !payment.isGroupPayment && inputs.paymentFilter.matches(payment) {
             let isIncome = payment.type == .income
             let paid = paidDays[payment.id.uuidString] ?? []
@@ -328,6 +347,48 @@ enum ProjectedFlowBuilder {
             }
         }
         return result
+    }
+
+    // MARK: - Ventas en cuotas
+
+    /// Las cuotas por cobrar de las ventas en cuotas, con lo que falta de cada una (`VentasEnFlujo`, la pieza del Flujo de
+    /// caja), dibujadas como un pago planificado: en su día, o mañana si ya vencieron sin cobrarse. Respetan los filtros de
+    /// cuenta, categoría y subcategoría de los pagos. `repayments` son las de «Me están devolviendo»: entran al saldo, no
+    /// a ingresos (YAL-132).
+    static func saleOccurrences(
+        _ inputs: Inputs, context: ModelContext?
+    ) -> (occurrences: [Occurrence], repayments: [Date: Double]) {
+        let calendar = inputs.calendar
+        let ventasDelPlan = inputs.scheduledPayments.filter {
+            $0.saleTotal != nil && !$0.isDeleted && inputs.paymentFilter.matches($0)
+        }
+        guard !ventasDelPlan.isEmpty, let lastDay = inputs.days.last,
+              let horizonEnd = calendar.date(byAdding: .day, value: 1, to: lastDay) else { return ([], [:]) }
+        var ventas: [VentaCuotasLogic.Venta] = []
+        for payment in ventasDelPlan {
+            guard let ctx = payment.modelContext ?? context,
+                  let venta = VentaCuotasService.venta(of: payment, context: ctx) else { continue }
+            ventas.append(venta)
+        }
+        let devoluciones = Set(ventas.filter { $0.modo == .devolucion }.map(\.id))
+        let cuotas = VentasEnFlujo.ocurrencias(
+            ventas, divisa: inputs.currencyCode, converter: inputs.converter, hoy: inputs.today,
+            desde: calendar.startOfDay(for: inputs.overdueWindowStart), hasta: horizonEnd.addingTimeInterval(-1),
+            calendar: calendar
+        )
+        var occurrences: [Occurrence] = []
+        var repayments: [Date: Double] = [:]
+        for cuota in cuotas {
+            guard let drawing = ProjectedFlowCalculator.drawingDay(
+                forOccurrence: cuota.day, today: inputs.today, calendar: calendar
+            ), drawing < horizonEnd else { continue }
+            occurrences.append(Occurrence(
+                paymentID: cuota.paymentID, subcategoryID: nil, categoryID: nil, monthStart: cuota.monthStart,
+                day: drawing, flow: cuota.flow, isApproximate: cuota.isApproximate
+            ))
+            if devoluciones.contains(cuota.paymentID) { repayments[drawing, default: 0] += cuota.flow.income }
+        }
+        return (occurrences, repayments)
     }
 
     // MARK: - Movimientos ya fechados

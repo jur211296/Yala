@@ -261,6 +261,7 @@ struct AccountFormViewModelTests {
     @MainActor @Test func adjustmentModeChanged_switchModes_correctState() {
         let account = Account(name: "Test", currencyCode: "PEN", colorHex: "#6366F1", iconName: "creditcard.fill", type: "bank")
         let vm = AccountFormViewModel(accountToEdit: account, existingNames: [])
+        vm.locale = Locale(identifier: "en_US") // el relleno sigue la región (YAL-381): aquí, la del punto decimal
         #expect(vm.balanceText.isEmpty) // byEntry default: empty
 
         vm.selectedAdjustmentMode = .changeInitialBalance
@@ -271,6 +272,35 @@ struct AccountFormViewModelTests {
         vm.adjustmentModeChanged()
         #expect(vm.balanceText.isEmpty) // cleared
         #expect(vm.isPositive == true)
+    }
+
+    // MARK: - YAL-381: «Cambiar saldo inicial» sin tocar no multiplica por 100 en regiones de punto de miles
+
+    /// Cuenta con saldo inicial de 1.000 (el movimiento «Saldo inicial»), editada en «Cambiar saldo inicial».
+    @MainActor private func vmConSaldoInicial(_ locale: Locale) -> AccountFormViewModel {
+        let account = Account(name: "Ahorros", currencyCode: "PEN", colorHex: "#6366F1", iconName: "banknote", type: "bank")
+        let inicial = TransactionItem(
+            date: Date(timeIntervalSince1970: 1_765_000_000), amount: 1000, currencyCode: "PEN", account: account
+        )
+        inicial.balanceAdjustmentType = InitialBalanceService.typeInitialBalance
+        let vm = AccountFormViewModel(accountToEdit: account, existingNames: [], allTransactions: [inicial])
+        vm.locale = locale
+        vm.selectedAdjustmentMode = .changeInitialBalance
+        vm.adjustmentModeChanged()
+        return vm
+    }
+
+    @MainActor @Test(arguments: ["es_ES", "pt_BR", "de_DE", "es_PE", "en_US"])
+    func yal381_cambiarSaldoInicialSinTocar_leeElMismoSaldo(_ id: String) {
+        let vm = vmConSaldoInicial(Locale(identifier: id))
+        #expect(vm.existingInitialBalance == 1000)
+        #expect(vm.parsedBalanceAmount == 1000, "relleno «\(vm.balanceText)» en \(id)")
+        #expect(vm.needsAdjustment == false, "guardar sin tocar no cambia el saldo")
+    }
+
+    @MainActor @Test func yal381_rellenoUsaLaComaDecimalDeLaRegion() {
+        #expect(vmConSaldoInicial(Locale(identifier: "es_ES")).balanceText == "1000,00")
+        #expect(vmConSaldoInicial(Locale(identifier: "en_US")).balanceText == "1000.00")
     }
 
     // MARK: - Archivar conserva el historial (decisión 6 de 2.3; antes encendía «Excluir»)

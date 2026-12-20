@@ -521,4 +521,81 @@ struct ProjectedFlowBuilderPlanTests {
         #expect(built.incomeSource == .plan)
         #expect(days.reduce(0.0) { $0 + (built.flows[$1]?.income ?? 0) } == 0, "El ingreso sin línea no se proyecta")
     }
+
+    // MARK: - YAL-132: una venta en cuotas se proyecta cuota a cuota, no como un ingreso mensual fijo
+
+    private static let lima: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Lima") ?? .current
+        return calendar
+    }()
+
+    private func dia(_ y: Int, _ m: Int, _ d: Int, hora: Int = 0) -> Date {
+        Self.lima.date(from: DateComponents(year: y, month: m, day: d, hour: hora)) ?? .distantPast
+    }
+
+    /// Venta de 900 en 3 cuotas de 300 (20 oct, 20 nov, 20 dic de 2026), creada en `context`. Hoy fijo: 6-nov-2026.
+    private func venta(_ modo: VentaCuotasLogic.Modo, context: ModelContext) throws -> ScheduledPayment {
+        let cuenta = Account(name: "BCP", currencyCode: "PEN", colorHex: "#6366F1", iconName: "banknote", type: "bank")
+        context.insert(cuenta)
+        return try #require(VentaCuotasService.crear(
+            .init(titulo: "Bicicleta", total: 900, cuotas: 3, primera: dia(2026, 10, 20), cuenta: cuenta,
+                  subcategoria: nil, modo: modo, personaZoneID: nil, avisar: false),
+            context: context, calendar: Self.lima))
+    }
+
+    private func construir(_ pagos: [ScheduledPayment], context: ModelContext) throws -> ProjectedFlowBuilder.Result {
+        let hoy = dia(2026, 11, 6, hora: 15)
+        let horizonte = DateInterval(start: dia(2026, 11, 1), end: dia(2027, 1, 1).addingTimeInterval(-1))
+        let transacciones = try context.fetch(FetchDescriptor<TransactionItem>())
+        return ProjectedFlowBuilder.build(
+            ProjectedFlowBuilder.Inputs(
+                today: hoy, calendar: Self.lima, overdueWindowStart: dia(2026, 11, 1),
+                days: ProjectedFlowCalculator.futureDays(in: horizonte, today: hoy, calendar: Self.lima),
+                allTransactions: transacciones, countedTransactions: [], hasSessionFilters: false,
+                scheduledPayments: pagos, paymentFilter: .none, currencyCode: "PEN", adjustment: .none,
+                converter: CurrencyConverter.shared
+            ),
+            context: context
+        )
+    }
+
+    @Test func yal132_ventaConCobroParcial_proyectaLoQueFaltaDeCadaCuota() throws {
+        let context = try makeTestContext()
+        let pago = try venta(.ingreso, context: context)
+        // Cobró la primera entera y 100 de la segunda: a la segunda le faltan 200 y a la tercera, sus 300.
+        _ = try #require(VentaCuotasService.cobrar(pago, monto: 300, fecha: dia(2026, 10, 20, hora: 10),
+                                                   context: context, calendar: Self.lima))
+        _ = try #require(VentaCuotasService.cobrar(pago, monto: 100, fecha: dia(2026, 11, 3, hora: 10),
+                                                   context: context, calendar: Self.lima))
+        #expect(pago.amount == 200, "el pago planificado lleva solo lo que falta de la cuota en curso")
+
+        let built = try construir([pago], context: context)
+        #expect(built.flows[dia(2026, 11, 20)]?.income == 200)
+        #expect(built.flows[dia(2026, 12, 20)]?.income == 300, "la cuota siguiente va entera, no con el saldo de la anterior")
+        let total = built.flows.values.reduce(0.0) { $0 + $1.income }
+        #expect(total == 500, "lo que falta cobrar de la venta, ni más ni menos")
+    }
+
+    @Test func yal132_ventaMeEstanDevolviendo_entraAlSaldoPeroNoAIngresos() throws {
+        let context = try makeTestContext()
+        let pago = try venta(.devolucion, context: context)
+        let built = try construir([pago], context: context)
+        // La primera cuota (20 oct) venció sin cobrarse: se espera mañana, como un pago planificado vencido.
+        #expect(built.flows[dia(2026, 11, 7)]?.income == 300)
+        #expect(built.flows[dia(2026, 11, 20)]?.income == 300)
+        #expect(built.flows[dia(2026, 12, 20)]?.income == 300)
+        let ingresos = built.flows(for: .income).values.reduce(0.0) { $0 + $1.income }
+        let saldo = built.flows(for: .balance).values.reduce(0.0) { $0 + $1.income }
+        #expect(ingresos == 0, "«Me están devolviendo» nunca es ingreso")
+        #expect(saldo == 900, "pero el dinero sí entra a la cuenta")
+    }
+
+    @Test func yal132_ventaComoIngreso_cuentaEnIngresos() throws {
+        let context = try makeTestContext()
+        let pago = try venta(.ingreso, context: context)
+        let built = try construir([pago], context: context)
+        let ingresos = built.flows(for: .income).values.reduce(0.0) { $0 + $1.income }
+        #expect(ingresos == 900)
+    }
 }

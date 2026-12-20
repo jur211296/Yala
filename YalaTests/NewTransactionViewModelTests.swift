@@ -650,4 +650,35 @@ struct NewTransactionViewModelTests {
         #expect(vm.exchangeRate == 3.7)
         #expect(vm.destinationAmount == 50.0)
     }
+
+    // MARK: - YAL-382: el monto de un borrador del chat no se multiplica por 100 en regiones de punto de miles
+
+    @MainActor
+    private func vmConBorrador(_ monto: Decimal, locale: Locale) -> NewTransactionViewModel {
+        let vm = NewTransactionViewModel()
+        vm.amountLocale = locale
+        vm.prefill(
+            fromChatDraft: ChatDraftPrefill(
+                originMessageID: UUID(), originDraftID: UUID(), accountID: nil, subcategoryID: nil,
+                amount: monto, currencyCode: "PEN", note: "", date: Date(timeIntervalSince1970: 1_765_000_000),
+                isExpense: true, tagIDs: []
+            ),
+            accounts: [], subcategories: []
+        )
+        return vm
+    }
+
+    @MainActor
+    @Test("YAL-382 · el monto del borrador se lee igual en cualquier región", arguments: ["es_ES", "pt_BR", "de_DE", "es_PE", "en_US"])
+    func yal382_montoDelBorradorSinMultiplicar(_ id: String) {
+        let vm = vmConBorrador(Decimal(string: "1234.5") ?? 0, locale: Locale(identifier: id))
+        #expect(vm.amount == 1234.5, "relleno «\(vm.amountString)» en \(id)")
+    }
+
+    @MainActor
+    @Test("YAL-382 · el relleno usa la coma decimal de la región")
+    func yal382_rellenoConLaComaDeLaRegion() {
+        #expect(vmConBorrador(12.5, locale: Locale(identifier: "es_ES")).amountString == "12,50")
+        #expect(vmConBorrador(12.5, locale: Locale(identifier: "en_US")).amountString == "12.50")
+    }
 }
