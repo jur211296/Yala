@@ -211,8 +211,8 @@ final class Bienvenida23FinalUITests: XCTestCase {
     func test_final_offer_seeAllBenefits_pushesAndComesBack() {
         let app = launch(atStep: 8)
         openFinalOffer(app)
-        XCTAssertTrue(element(app, "setup_offer_block_capture").exists, "«Anota sin teclear».")
-        XCTAssertTrue(element(app, "setup_offer_block_style").exists, "«A tu estilo».")
+        XCTAssertTrue(element(app, "setup_offer_ready_items").exists, "«Tu Yala está listo»: lo configurado.")
+        XCTAssertTrue(element(app, "setup_offer_features").exists, "La fila de lo que Pro haría.")
         // El mensual, elegido antes de ir a la página (el anual llega preseleccionado).
         let monthly = app.buttons["pro_plan_monthly"].firstMatch
         XCTAssertTrue(monthly.waitForExistence(timeout: 5))
