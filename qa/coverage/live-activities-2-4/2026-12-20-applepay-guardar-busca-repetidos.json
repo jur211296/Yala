@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-20-applepay-guardar-busca-repetidos"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24ApplePay.swift"
+  ],
+  "coverage": "2026-12-20 (YAL-630, hallazgo H4): el «Guardar» de la tarjeta de Apple Pay busca repetidos con InboxDuplicateCheck.possibleDuplicate antes de aprobar, con la cuenta que enseñó la tarjeta ya puesta; si parece repetido o la búsqueda falla, no guarda, el gasto sigue en la Bandeja y la tarjeta ofrece «Aprobar en Yala». Igual el «Guardar» pedido con Yala cerrada (alCrearBorradores). unit:YalaTests/LiveActivityApplePayDedup/LiveActivityApplePayDedupTests (repetido, sin repetido, búsqueda que falla, cuenta de la tarjeta, pedido con Yala cerrada ×3, botón de la tarjeta, cableado).",
+  "lastVerified": "2026-12-20"
+}
