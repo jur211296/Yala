@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-20-liveactivity-bandeja-cierra-tarjetas"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Gestor.swift",
+    "Yala/Services/DraftService.swift"
+  ],
+  "coverage": "2026-12-20 (YAL-631, hallazgos H5 y H6): aprobar, descartar o borrar un gasto en la Bandeja (uno a uno, transferencia y lotes) cierra sus tarjetas de Apple Pay y del correo, cancela el respaldo de Apple Pay y avisa al servidor del correo (usada, guardado|editado); lo que sigue pendiente conserva su tarjeta. unit:YalaTests/LiveActivityBandejaCierre/LiveActivityBandejaCierreTests,LiveActivityBandejaCierreCableadoTests (lógica pura y escaneo del cableado de DraftService). «Son el mismo» no cubierto (InboxView fuera de la pieza). El cierre real en pantalla y el aviso que no llega, en el device-QA del ticket.",
+  "lastVerified": "2026-12-20"
+}
