@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rediseño de dividir la boleta</title>
+<meta name="claude:search" content="Propuesta de rediseño de la división de boleta de una app de finanzas: selector de personas por línea, reparto por porcentaje, monto o porciones, e imagen compartida más corta. Maquetas de teléfono interactivas con opciones A, B y C por frente, la recomendada marcada, capturas del estado actual y un plan de piezas de implementación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3fb,#0f0e1c);--card:light-dark(#ffffff,#1b1a2e);--ink:light-dark(#16142e,#f1f0ff);--soft:light-dark(#5b5878,#b4b1d4);
+--line:light-dark(#e3e1f2,#2c2a48);--ind:#4338CA;--indd:#312E81;--turq:#00C2CB;--pink:#FF0080}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800}
+h2{font-size:clamp(26px,4vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{margin:.3em 0 .8em;max-width:70ch}
+a{color:inherit}
+html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header.hero{background:linear-gradient(160deg,var(--indd),var(--ind));color:#fff;padding:40px 0 34px}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}
+.hero p{color:#e0e7ff;font-size:17px}
+.hero .ask{background:rgba(255,255,255,.1);border-radius:16px;padding:16px 18px;margin-top:14px}
+.hero .ask li{margin:4px 0}
+.spark{color:var(--turq)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav.scroll a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--bg)}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+.lead{font-size:17px;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.card{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--line)}
+.shot{border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.shot img{display:block;width:100%}
+.scrollimg{max-height:640px;overflow-y:auto;border-radius:18px;border:1px solid var(--line)}
+.scrollimg img{display:block;width:100%}
+.prob{counter-reset:p;padding:0;list-style:none}
+.prob[start="5"]{counter-reset:p 4}
+.prob li{counter-increment:p;position:relative;padding-left:34px;margin:10px 0}
+.prob li::before{content:counter(p);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{font:inherit;font-weight:700;font-size:15px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--ind);background:var(--ind);color:#fff}
+.tabs .rec{font-size:11px;font-weight:700;background:var(--turq);color:#04282a;border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--turq);outline-offset:2px}
+.opt{display:none}.opt.on{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:26px;align-items:start}
+.pros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.pros div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px}
+.pros b{display:block;font-size:13px;color:var(--soft)}
+.tag{display:inline-block;font-size:14px;font-weight:700}
+.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.pick button{font:inherit;font-weight:700;min-height:44px;min-width:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--ind);background:transparent;color:var(--ink);cursor:pointer}
+.pick button.chosen{background:var(--ind);color:#fff}
+.phone{width:100%;max-width:360px;margin:0 auto;background:#000;border-radius:44px;padding:12px;box-shadow:0 20px 40px rgba(20,10,80,.25)}
+.screen{background:#f2f2f7;color:#111;border-radius:34px;overflow:hidden;height:640px;display:flex;flex-direction:column;position:relative;font-size:15px}
+.bar{padding:14px 16px 8px;display:flex;align-items:center;gap:8px;font-weight:700}
+.bar .t{flex:1;text-align:center;font-size:16px}
+.ibtn{font:inherit;border:0;border-radius:99px;background:rgba(120,120,128,.16);color:inherit;min-height:36px;padding:6px 12px;font-weight:600;cursor:pointer}
+.body{flex:1;overflow-y:auto;padding:0 14px 14px}
+.grp{background:#fff;border-radius:14px;padding:4px 14px;margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(120,120,128,.18)}
+.row:last-child{border-bottom:0}
+.row .n{flex:1}
+.av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex:none}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid #c7c7cc;display:grid;place-items:center;flex:none;color:#fff;font-size:15px}
+.on .chk{background:var(--ind);border-color:var(--ind)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(120,120,128,.16);border-radius:99px;padding:5px 11px;font-weight:600;font-size:14px;border:0;color:inherit;font-family:inherit;cursor:pointer;min-height:32px}
+.chip.sel{background:var(--ind);color:#fff}
+.seg{display:flex;background:rgba(120,120,128,.16);border-radius:10px;padding:2px;margin:8px 0}
+.seg button{flex:1;font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:inherit;border-radius:8px;min-height:34px;cursor:pointer}
+.seg button.sel{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:70px;background:#f2f2f7;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.cta{margin:10px 14px 16px;background:var(--ind);color:#fff;border:0;border-radius:99px;min-height:50px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.cta:disabled{opacity:.4;cursor:not-allowed}
+.sm{font-size:13px;color:#6e6e73}
+.money{font-variant-numeric:tabular-nums;font-weight:600}
+.inp{width:78px;font:inherit;font-size:16px;text-align:right;border:1px solid #d1d1d6;border-radius:8px;padding:5px 8px;background:#fff;color:#111}
+.stat{border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;margin:6px 0}
+.stat.ok{background:#dff5ea;color:#0b5c40}.stat.bad{background:#fde2df;color:#8a1c12}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(120,120,128,.16);font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.menu{position:absolute;left:20px;top:150px;width:240px;background:rgba(236,236,242,.98);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:6px 0;max-height:440px;overflow-y:auto}
+.menu div{padding:9px 14px;display:flex;gap:8px;cursor:pointer}
+.menu .h{font-size:12px;color:#6e6e73;cursor:default}
+.imgwrap{display:flex;justify-content:center}
+.sc{width:360px;max-width:100%;background:linear-gradient(180deg,#312E81,#4338CA);color:#fff;border-radius:18px;padding:20px;font-size:14px}
+.sc .k{color:#E0E7FF;font-size:12.5px}
+.sc .hd{font-size:22px;font-weight:800}
+.sc .big{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.sc .pc{background:#3B35A8;border-radius:12px;padding:10px 12px;margin:7px 0}
+.sc .pr{display:flex;align-items:center;gap:8px}
+.sc .pr b{flex:1;font-size:15.5px}
+.sc .pr .m{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc .it{display:flex;gap:8px;color:#E0E7FF;font-size:12.5px;line-height:1.45;padding-left:38px}
+.sc .it span:first-child{flex:1}
+.sc .it span:last-child{white-space:nowrap}
+.sc .ttl{font-weight:800;font-size:15px;margin:18px 0 6px;color:#fff}
+.sc .ln{display:flex;gap:8px;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(224,231,255,.18)}
+.sc .ln div:first-child{flex:1}
+.sc .ln .money{white-space:nowrap}
+.sc .pay{box-shadow:inset 0 0 0 1.5px var(--turq)}
+.sc .badge{font-size:11px;background:var(--turq);color:#04282a;border-radius:99px;padding:1px 7px;font-weight:700;margin-left:6px;vertical-align:2px}
+.sc .ft{display:flex;align-items:end;justify-content:space-between;margin-top:18px}
+.sc .logo{font-weight:800;font-size:30px;letter-spacing:-1px}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ind)}
+.cmp{display:grid;grid-template-columns:110px minmax(0,1fr) 76px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.refs a{display:block;text-decoration:none}
+.refs b{display:block}
+.plan{counter-reset:s;list-style:none;padding:0}
+.plan li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 52px;margin:10px 0;position:relative}
+.plan li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:8px;background:var(--ind);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.plan .meta{font-size:13px;color:var(--soft)}
+.sum{position:sticky;bottom:0;background:var(--ind);color:#fff;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:6}
+.sum span{flex:1;font-weight:600}
+.sum button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:8px 16px;background:#fff;color:var(--indd);cursor:pointer}
+code{font-size:14px;background:var(--bg);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.card code{background:var(--line)}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:860px){.hero .grid,.two,.opt.on{grid-template-columns:minmax(0,1fr)}.pros{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="wrap grid">
+<div>
+<h1>Dividir la boleta de 13, en un toque por persona</h1>
+<p>La cena del domingo dejó tres arreglos claros: elegir a 11 personas hoy cuesta 11 viajes al menú, una línea solo se puede partir en partes iguales, y la imagen que llega por WhatsApp se lee mal y sale larguísima.</p>
+<div class="ask">
+<b>Te toca decidir tres cosas, una por frente:</b>
+<ol>
+<li>Cómo se elige quién paga cada línea.</li>
+<li>Cómo se parte una línea cuando no es en partes iguales.</li>
+<li>Cómo se ve la imagen que reciben tus amigos.</li>
+</ol>
+Cada frente trae A, B y C, con la recomendada marcada. Abajo, «Copiar mis elecciones» te deja la respuesta lista para pegar.
+</div>
+</div>
+<div class="shot" style="max-width:300px;justify-self:center"><img src="img/selector-hoy.jpg" alt="Captura de hoy: el menú de quién paga una línea, con 13 nombres y tres marcados"></div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#hoy">Hoy</a><a href="#bugs">Los dos fallos</a><a href="#selector">1 · Selector</a><a href="#reparto">2 · Reparto</a><a href="#imagen">3 · Imagen</a><a href="#refs">Referencias</a><a href="#plan">Plan</a>
+</nav>
+
+<section id="hoy"><div class="wrap">
+<h2>Cómo funciona hoy</h2>
+<p class="lead">Tus dos capturas, tal cual llegaron. La imagen se recorre con el dedo: así la ve un amigo en WhatsApp.</p>
+<div class="two">
+<div>
+<div class="shot"><img src="img/selector-hoy.jpg" alt="Revisa el reparto con el menú de personas abierto"></div>
+<ol class="prob">
+<li><b>Cada toque cierra el menú.</b> La cápsula de la línea abre un menú del sistema; tocar un nombre lo marca y el menú se cierra. Para 11 personas son 11 vueltas de abrir, tocar y cerrar.</li>
+<li><b>No hay «Todos menos…».</b> Existe «Entre todos», pero para dejar fuera a Lucho del pollo hay que marcar uno a uno a los otros 12.</li>
+<li><b>La línea solo se parte en partes iguales</b> entre los que marcas. No hay porcentaje, monto ni porciones.</li>
+<li><b>La cápsula muestra nombres, no cuántos van</b>: con 12 marcados no se ve a quién falta.</li>
+</ol>
+</div>
+<div>
+<div class="scrollimg"><img src="img/imagen-hoy.jpg" alt="La imagen compartida de la boleta, de 750 por 4160 píxeles"></div>
+<ol class="prob" start="5">
+<li><b>«12 Opción ilimitada de pollo (entre 12) S/ 99.00» se lee como «pedí 12 pollos».</b> El 12 viene pegado al nombre que leyó la IA, y el total de la línea (S/ 1,188) no aparece.</li>
+<li><b>Lo de cada uno es un párrafo con puntos</b>, y los montos se parten de renglón («Propina» arriba, «S/ 3.46» abajo).</li>
+<li><b>La parte de Jür queda al fondo</b> como línea suelta, sin decir qué consumió.</li>
+<li><b>El detalle no tiene título</b> y parece pegado a «La parte de Jür».</li>
+<li><b>Arriba dice «BOLETA»</b>: es el texto de respaldo cuando la IA no lee el nombre del local, y hoy no hay dónde escribirlo a mano.</li>
+<li><b>La propina no dice cómo se partió</b>: fue por igual entre 13 (S/ 3.46 cada uno; Caro y Jür S/ 3.47 por los céntimos que sobran).</li>
+<li><b>Es muy larga:</b> llegó a 750 × 4160 px. A ese ancho la letra pequeña ya se ve borrosa.</li>
+</ol>
+</div>
+</div>
+</div></section>
+
+<section id="bugs"><div class="wrap">
+<h2>Los dos fallos de la imagen ya tienen causa</h2>
+<div class="two">
+<div class="card">
+<h3>El monto de Raqs sale más chico (y el de Gaby también)</h3>
+<div class="shot" style="background:#4338CA"><img src="img/bug-monto.jpg" alt="Raqs con S/ 201.06 más pequeño que el resto"></div>
+<p style="margin-top:12px"><b>Causa:</b> el monto puede encogerse hasta el 60 % si no le cabe (<code>minimumScaleFactor(0.6)</code> en <code>AmountLabel</code>, <code>DividirBoletaShareCard.swift</code> línea 103). Se fijó su ancho pero no su alto (<code>fixedSize(horizontal: true, vertical: false)</code>, línea 105). Con 13 filas, las tarjetas cuya lista ocupa 5 renglones —justo Raqs y Gaby— dejan menos alto a la línea del nombre y el monto se encoge.</p>
+<p><b>Medido:</b> reproduje la tarjeta en la Mac con 13 filas y el mismo texto. A la derecha, el código de hoy: la fila de 5 renglones encoge. A la izquierda, con <code>.fixedSize()</code> en los dos ejes: tamaño normal.</p>
+<div class="shot" style="background:#fff"><img src="img/bug-monto-repro.jpg" alt="Comparación: con el arreglo el monto sale a tamaño normal; sin él, encogido"></div>
+<p class="note">La reproducción corre SwiftUI de macOS, no del iPhone. El motor de maquetación es el mismo, pero la pieza que lo arregle lo confirma con una prueba en el simulador.</p>
+</div>
+<div class="card">
+<h3>La rayita fucsia suelta bajo el logo</h3>
+<div class="shot" style="background:#4338CA"><img src="img/bug-rayita.jpg" alt="El logo de Yala y una rayita fucsia más a la izquierda"></div>
+<p style="margin-top:12px"><b>Causa:</b> en el diseño «Yala», el pie dibuja el logo y debajo un rectángulo rosa de 36 × 4 pt pegado al borde izquierdo (<code>DividirBoletaShareCard.swift</code> línea 296). El dibujo del logo (<code>YalaLogo.svg</code>) trae mucho margen transparente a la izquierda (su marco empieza en x = −720), así que las letras empiezan unos 57 pt más a la derecha y la raya queda huérfana.</p>
+<p><b>Y sobra:</b> el logo ya trae su propia rayita blanca y su estrella. Medido sobre tu captura: las letras van de 57 a 112 pt desde el margen y la raya rosa de 0 a 36 pt.</p>
+<p><b>Arreglo:</b> quitar ese rectángulo del diseño «Yala». Los otros dos no fallan: en «Boleta» la raya va centrada bajo un logo centrado, y en «Clara» es el borde de la franja de arriba.</p>
+</div>
+</div>
+</div></section>
+
+<section id="selector"><div class="wrap">
+<h2>1 · Elegir quién paga una línea</h2>
+<p class="lead">El problema de fondo: el menú del sistema está hecho para elegir una cosa, y aquí se eligen muchas. Las maquetas tocan, marcan y cuentan de verdad: prueba con la línea del pollo.</p>
+<div class="tabs" role="tablist" data-f="sel">
+<button role="tab" data-o="A">A · Menú que no se cierra</button>
+<button role="tab" data-o="B">B · Hoja de la línea<span class="rec">Recomendada</span></button>
+<button role="tab" data-o="C">C · Por persona</button>
+</div>
+
+<div class="opt" data-f="sel" data-o="A">
+<div class="phone"><div class="screen" id="selA"></div></div>
+<div>
+<h3>El mismo menú, pero se queda abierto</h3>
+<p>Se marca a varios sin salir, y arriba entran «Todos» y «Ninguno». Es el cambio más chico: iOS ya permite que un menú no se cierre al tocar, y hoy la app no lo usa.</p>
+<div class="pros"><div><b>A favor</b>De 11 vueltas a una sola. Casi sin diseño nuevo.</div><div><b>En contra</b>Con 13 nombres el menú hace scroll y tapa la pantalla. No hay sitio para el tipo de reparto.</div><div><b>Esfuerzo</b>Muy bajo: una pieza.</div><div><b>Frente 2</b>No lo resuelve: el reparto flexible tendría que ir a otra pantalla.</div></div>
+</div>
+</div>
+
+<div class="opt" data-f="sel" data-o="B">
+<div class="phone"><div class="screen" id="selB"></div></div>
+<div>
+<h3>Tocar la línea abre su hoja: personas con casillas y cómo se parte</h3>
+<p>La cápsula pasa a decir cuántos van («12 de 13») y abre una hoja con la lista entera, los atajos «Todos», «Ninguno» e «Invertir», y arriba el tipo de reparto de esa línea. Bajo cada nombre se ve cuánto le toca mientras marcas.</p>
+<div class="pros"><div><b>A favor</b>Un toque por persona, sin salir. «Todos» y luego quitar a uno resuelve el «todos menos Lucho» en dos toques. Le da casa al frente 2.</div><div><b>En contra</b>Es una hoja nueva: más trabajo que A.</div><div><b>Esfuerzo</b>Medio: dos piezas (la hoja y la cápsula con contador).</div><div><b>Visto en</b>Revolut y Splitwise (casillas y tipo de reparto juntos), Quo (Todos y contador), WhatsApp (hoja con casillas).</div></div>
+</div>
+</div>
+
+<div class="opt" data-f="sel" data-o="C">
+<div class="phone"><div class="screen" id="selC"></div></div>
+<div>
+<h3>Al revés: eliges a la persona y marcas lo suyo</h3>
+<p>Arriba, una fila de caras. Tocas a Raqs y marcas el pollo, la chicha, el refill y el pisco. Pasas a la siguiente cara.</p>
+<div class="pros"><div><b>A favor</b>Es como se pregunta en la mesa: «¿qué pediste tú?». Útil cuando cada uno pidió cosas distintas.</div><div><b>En contra</b>En tu cena, 12 de 13 comparten el pollo: aquí serían 12 toques para esa sola línea. Cambia la forma de la pantalla entera.</div><div><b>Esfuerzo</b>Alto: rehace «Revisa el reparto».</div><div><b>Visto en</b>GoPay (caras arriba, líneas abajo).</div></div>
+</div>
+</div>
+<div class="pick" data-f="sel"><span class="tag">Tu elección para el selector:</span><button data-o="A">A</button><button data-o="B">B</button><button data-o="C">C</button></div>
+</div></section>
+
+<section id="reparto"><div class="wrap">
+<h2>2 · Partir una línea que no es pareja</h2>
+<p class="lead">Ejemplo de la cena: las 4 Chichas milagrosas, S/ 220.00 entre Caro, Raqs, Gaby y Diego, y Raqs tomó más. Prueba cada forma: la maqueta valida que la suma cuadre.</p>
+<div class="tabs" role="tablist" data-f="rep">
+<button role="tab" data-o="A">A · Solo porciones</button>
+<button role="tab" data-o="B">B · Cuatro formas en la hoja<span class="rec">Recomendada</span></button>
+<button role="tab" data-o="C">C · Ajustar después</button>
+</div>
+
+<div class="opt" data-f="rep" data-o="A">
+<div class="phone"><div class="screen" id="repA"></div></div>
+<div>
+<h3>Partes iguales, con porciones por persona</h3>
+<p>Cada persona tiene un contador (×1, ×2, ×3). Si Raqs tomó dos chichas y el resto una, Raqs paga dos porciones de cinco. Nunca descuadra: el total se reparte entero.</p>
+<div class="pros"><div><b>A favor</b>Sin teclado y sin errores de suma. Cubre la mayoría de casos de mesa.</div><div><b>En contra</b>No cubre «60-30-10» ni «yo pongo S/ 50 fijos».</div><div><b>Esfuerzo</b>Bajo-medio.</div><div><b>Visto en</b>Splitwise (reparto por partes).</div></div>
+</div>
+</div>
+
+<div class="opt" data-f="rep" data-o="B">
+<div class="phone"><div class="screen" id="repB"></div></div>
+<div>
+<h3>Iguales · Porciones · % · Monto, en la misma hoja del frente 1</h3>
+<p>Una barra elige la forma. En % y Monto, una franja dice en vivo cuánto falta o sobra («Falta asignar S/ 22.00») y «Listo» no se activa hasta que cuadre. «Repartir lo que falta entre los vacíos» completa a los que dejaste sin poner.</p>
+<div class="pros"><div><b>A favor</b>Cubre todo lo que pediste, incluido 60-30-10. La validación se ve mientras escribes, no como error al final.</div><div><b>En contra</b>Cuatro formas son más que aprender; se mitiga con «Iguales» por defecto.</div><div><b>Céntimos</b>Todo se calcula en céntimos; los que sobran del redondeo se dan de a uno, como ya hace la app.</div><div><b>Visto en</b>Splitwise (=, monto, %, partes), Revolut (Monto, Porcentaje, Partes), Vipps («Remaining to distribute»), KOHO («The full amount is covered»).</div></div>
+</div>
+</div>
+
+<div class="opt" data-f="rep" data-o="C">
+<div class="phone"><div class="screen" id="repC"></div></div>
+<div>
+<h3>Se parte igual y luego se ajusta con + y −</h3>
+<p>La línea arranca en partes iguales. Cada persona tiene + y − de S/ 1; lo que sube uno se descuenta, por igual, de los demás.</p>
+<div class="pros"><div><b>A favor</b>Muy rápido para «Raqs pone un poco más».</div><div><b>En contra</b>60-30-10 exige muchos toques, y el reparto final no se explica solo en la imagen.</div><div><b>Esfuerzo</b>Medio.</div><div><b>Visto en</b>Monzo (− y + junto a cada monto).</div></div>
+</div>
+</div>
+<div class="pick" data-f="rep"><span class="tag">Tu elección para el reparto:</span><button data-o="A">A</button><button data-o="B">B</button><button data-o="C">C</button></div>
+<p class="note">Ojo con el alcance: el cálculo de la línea es el mismo que usa «Dividir con IA» en Grupos. La pieza del cálculo decide si Grupos lo recibe a la vez o se queda como está; va como pregunta en el plan.</p>
+</div></section>
+
+<section id="imagen"><div class="wrap">
+<h2>3 · La imagen que reciben tus amigos</h2>
+<p class="lead">Las tres maquetas usan los números reales de la cena (13 personas, S/ 1,898.00). El nombre del local es de ejemplo. Mírala como Caro: ¿cuánto debo, por qué y a quién?</p>
+<div class="tabs" role="tablist" data-f="img">
+<button role="tab" data-o="A">A · Mismo molde, bien escrito</button>
+<button role="tab" data-o="B">B · Lista corta + detalle<span class="rec">Recomendada</span></button>
+<button role="tab" data-o="C">C · Dos imágenes</button>
+</div>
+<div class="opt" data-f="img" data-o="A">
+<div class="imgwrap"><div class="sc" id="imgA"></div></div>
+<div>
+<h3>Arreglar lo que se lee mal, sin cambiar la forma</h3>
+<p>Un renglón por ítem con su fracción («1/12 de S/ 1,188.00»), la tarjeta de Jür primero con lo que consumió, título «Detalle de la boleta», nombre de la salida arriba, regla de propina dicha y los dos fallos corregidos.</p>
+<div class="pros"><div><b>A favor</b>Todo se entiende. Cambio pequeño.</div><div><b>En contra</b>Sale todavía más larga que hoy: un renglón por ítem suma alto.</div><div><b>Largo estimado</b><span id="lenA"></span></div><div><b>Esfuerzo</b>Bajo.</div></div>
+</div>
+</div>
+<div class="opt" data-f="img" data-o="B">
+<div class="imgwrap"><div class="sc" id="imgB"></div></div>
+<div>
+<h3>Una fila por persona arriba; cómo se calculó, abajo y una sola vez</h3>
+<p>Cada persona: su nombre, sus ítems por nombre corto y su monto, en dos líneas. Jür va primero con «pagó la cuenta». Abajo, «Detalle de la boleta» explica cada línea una vez: total, entre cuántos y cuánto toca a cada uno. El «entre 12» se lee una vez y no doce.</p>
+<div class="pros"><div><b>A favor</b>Cada amigo encuentra su fila al primer vistazo y la comprueba abajo. Cerca de un cuarto más corta que hoy; si hace falta más, la C es la corta.</div><div><b>En contra</b>El monto de cada ítem no está en la fila de la persona: está en el detalle.</div><div><b>Largo estimado</b><span id="lenB"></span></div><div><b>Visto en</b>Splitwise «Per person totals» (persona, ítems, monto), GoPay (cantidad «×4» separada del nombre).</div></div>
+</div>
+</div>
+<div class="opt" data-f="img" data-o="C">
+<div class="imgwrap"><div class="sc" id="imgC"></div></div>
+<div>
+<h3>Primero el resumen; el detalle, en una segunda imagen</h3>
+<p>La primera imagen solo dice quién le debe cuánto a Jür y se lee de un vistazo en el chat. La segunda es el detalle de la boleta. WhatsApp las manda juntas.</p>
+<div class="pros"><div><b>A favor</b>La primera es la más corta y nítida en el chat.</div><div><b>En contra</b>Dos imágenes; quien solo mira la primera no ve por qué.</div><div><b>Largo estimado</b><span id="lenC"></span></div><div><b>Esfuerzo</b>Medio: cambia cómo se comparte.</div></div>
+</div>
+</div>
+<div class="pick" data-f="img"><span class="tag">Tu elección para la imagen:</span><button data-o="A">A</button><button data-o="B">B</button><button data-o="C">C</button></div>
+<div class="card" style="margin-top:18px">
+<h3>Alto de la imagen con la cena de 13</h3>
+<div id="lens"></div>
+<p class="note">Hoy es medido (4160 px a 750 de ancho). Las opciones se estiman con el alto de las maquetas de esta página llevado al mismo ancho.</p>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Lo que va en cualquiera de las tres</h3>
+<ul>
+<li><b>Título de la salida</b>: el local que leyó la IA o, si no hay, un campo en el resultado para escribirlo («Cena del domingo»). Nunca solo «BOLETA».</li>
+<li><b>La cantidad separada del nombre</b>: «Opción ilimitada de pollo × 12». La IA deja la cantidad dentro del nombre; hay que separarla al mostrar.</li>
+<li><b>La propina con su regla</b>: «por igual entre 13» o «en proporción a lo consumido».</li>
+<li><b>Los dos fallos corregidos</b>: monto a tamaño fijo y sin la rayita suelta.</li>
+</ul>
+</div>
+</div></section>
+
+<section id="refs"><div class="wrap">
+<h2>Referencias de Mobbin</h2>
+<p class="lead">Todas de iOS. Qué se toma de cada una:</p>
+<div class="refs" id="refList"></div>
+</div></section>
+
+<section id="plan"><div class="wrap">
+<h2>Plan en piezas chicas</h2>
+<p class="lead">Asume las recomendadas (B, B, B). Cada pieza se prueba sola con su escenario y se encola aparte. Si eliges otra opción cambian las piezas 3 a 6, 9 y 10; las de los fallos van igual.</p>
+<ol class="plan" id="planList"></ol>
+</div></section>
+
+<div class="sum"><span id="sumTxt">Aún no eliges.</span><button id="copy">Copiar mis elecciones</button></div>
+
+<script>
+{
+const P=[["Jür","#6D28D9"],["Caro","#BE185D"],["Raqs","#0F766E"],["Sofo","#92400E"],["Pi","#166534"],["Gaby","#7C3AED"],["Lucho","#9F1239"],["Sebas","#155E75"],["Davico","#4338CA"],["Che","#BE185D"],["Carlos","#0F766E"],["Renata","#92400E"],["Diego","#166534"]];
+const N=P.map(p=>p[0]);
+const L=[
+{d:"Opción ilimitada de pollo",s:"Pollo",q:12,t:1188,w:["Jür","Caro","Raqs","Sofo","Pi","Gaby","Sebas","Davico","Che","Carlos","Renata","Diego"]},
+{d:"Chicha milagrosa",s:"Chicha",q:4,t:220,w:["Caro","Raqs","Gaby","Diego"]},
+{d:"Chichas milagrosas extra Jür",s:"Chicha extra",q:2,t:110,w:["Jür"]},
+{d:"Chicha milagrosa extra Davico",s:"Chicha extra",q:1,t:55,w:["Davico"]},
+{d:"Chicha milagrosa extra Sebas",s:"Chicha extra",q:1,t:55,w:["Sebas"]},
+{d:"Refill chicha (chicas)",s:"Refill",q:2,t:78,w:["Caro","Raqs","Pi","Gaby","Renata"]},
+{d:"Brochetas de pollo",s:"Brochetas",q:2,t:76,w:["Lucho"]},
+{d:"Agua",s:"Agua",q:2,t:14,w:["Gaby","Lucho"]},
+{d:"Pisco sour",s:"Pisco sour",q:1,t:28,w:["Raqs"]},
+{d:"Aperol spritz",s:"Aperol",q:1,t:29,w:["Diego"]}];
+const TIP=45;
+const f=n=>"S/ "+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=n=>(P.find(p=>p[0]===n)||["","#555"])[1];
+const av=n=>`<span class="av" style="background:${col(n)}">${esc(n[0])}</span>`;
+function cents(total,weights){const T=Math.round(total*100),W=weights.reduce((a,b)=>a+b,0);if(!W)return weights.map(()=>0);
+const raw=weights.map(w=>T*w/W),base=raw.map(Math.floor);let left=T-base.reduce((a,b)=>a+b,0);
+raw.map((r,i)=>[r-base[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){base[i]++;left--}});return base.map(c=>c/100)}
+const share={},items={};N.forEach(n=>{share[n]=0;items[n]=[]});
+L.forEach(l=>{const c=cents(l.t,l.w.map(()=>1));l.w.forEach((n,i)=>{share[n]+=c[i];items[n].push({l,c:c[i]})})});
+// propina tal como la repartió la app en la cena: 3.47 a Caro y a Jür, 3.46 al resto (suma 45.00)
+const tipOf={};N.forEach(n=>tipOf[n]=(n==="Caro"||n==="Jür")?3.47:3.46);
+N.forEach(n=>share[n]=+(share[n]+tipOf[n]).toFixed(2));
+const owed=+(N.filter(n=>n!=="Jür").reduce((a,n)=>a+share[n],0)).toFixed(2);
+
+// Frente 1
+const sel=new Set(L[0].w);
+function personList(){const c=sel.size?cents(1188,[...sel].map(()=>1))[0]:0;return N.map(n=>{const on=sel.has(n);
+return `<div class="row ${on?"on":""}" data-p="${esc(n)}" role="checkbox" aria-checked="${on}" tabindex="0" style="cursor:pointer">${av(n)}<div class="n">${esc(n==="Jür"?"Jür (tú)":n)}<div class="sm">${on?f(c):"No paga esta línea"}</div></div><span class="chk">${on?"✓":""}</span></div>`}).join("")}
+function reviewRows(chipFn){return `<div class="grp">${L.slice(0,4).map((l,i)=>`<div class="row" style="display:block"><div style="display:flex"><span class="n">${l.q} ${esc(l.d)}</span><span class="sm money">${f(l.t)}</span></div><div style="margin-top:6px">${chipFn(l,i)}</div></div>`).join("")}</div>`}
+function drawSelA(open){const s=document.getElementById("selA");
+s.innerHTML=`<div class="bar"><span class="t">Revisa el reparto</span></div><div class="body"><div class="seg"><button>Por igual</button><button class="sel">Personalizado</button></div>${reviewRows((l,i)=>i===0?`<button class="chip" data-open>👥 ${sel.size?esc([...sel].slice(0,2).join(", "))+(sel.size>2?" y "+(sel.size-2)+" más":""):"Entre todos"} ⌄</button>`:`<button class="chip">👥 ${esc(l.w.join(", "))} ⌄</button>`)}<div class="sm">Toca la cápsula del pollo.</div></div>`+
+(open?`<div class="menu" role="menu"><div data-all>Todos</div><div data-none>Ninguno</div><div class="h">Quién lo paga · el menú sigue abierto</div>${N.map(n=>`<div data-p="${esc(n)}"><span style="width:16px">${sel.has(n)?"✓":""}</span>${esc(n)}</div>`).join("")}<div data-close style="font-weight:700;color:#4338CA">Listo</div></div>`:"");
+s.onclick=e=>{const t=e.target.closest("[data-open],[data-p],[data-all],[data-none],[data-close]");if(!t)return;
+if(t.hasAttribute("data-open")){drawSelA(true);return}
+if(t.dataset.p){sel.has(t.dataset.p)?sel.delete(t.dataset.p):sel.add(t.dataset.p)}if(t.hasAttribute("data-all"))N.forEach(n=>sel.add(n));if(t.hasAttribute("data-none"))sel.clear();
+drawSelA(!t.hasAttribute("data-close"));drawSelB(selBopen)}}
+let selBopen=true;
+function drawSelB(open){selBopen=open;const s=document.getElementById("selB");
+s.innerHTML=`<div class="bar"><span class="t">Revisa el reparto</span></div><div class="body"><div class="seg"><button>Por igual</button><button class="sel">Personalizado</button></div>${reviewRows((l,i)=>i===0?`<button class="chip sel" data-open>👥 ${sel.size} de 13 · Iguales</button>`:`<button class="chip">👥 ${l.w.length} de 13 · Iguales</button>`)}<div class="sm">Toca la cápsula del pollo.</div></div>`+
+(open?`<div class="sheet"><div class="bar"><button class="ibtn" data-x>Cancelar</button><span class="t">Opción ilimitada de pollo<div class="sm" style="font-weight:500">${f(1188)} · ${sel.size} de 13</div></span><button class="ibtn" data-x style="background:#4338CA;color:#fff">Listo</button></div>
+<div class="body"><div class="seg"><button class="sel">Iguales</button><button>Porciones</button><button>%</button><button>Monto</button></div>
+<div style="display:flex;gap:8px;margin:6px 0;flex-wrap:wrap"><button class="chip" data-all>Todos</button><button class="chip" data-none>Ninguno</button><button class="chip" data-inv>Invertir</button></div>
+<div class="grp">${personList()}</div></div></div>`:"");
+s.onclick=e=>{const t=e.target.closest("[data-open],[data-p],[data-all],[data-none],[data-inv],[data-x]");if(!t)return;
+if(t.hasAttribute("data-open")){drawSelB(true);return}if(t.hasAttribute("data-x")){drawSelB(false);return}
+if(t.dataset.p){sel.has(t.dataset.p)?sel.delete(t.dataset.p):sel.add(t.dataset.p)}
+if(t.hasAttribute("data-all"))N.forEach(n=>sel.add(n));if(t.hasAttribute("data-none"))sel.clear();if(t.hasAttribute("data-inv"))N.forEach(n=>sel.has(n)?sel.delete(n):sel.add(n));
+drawSelB(true);drawSelA(false)};
+s.onkeydown=e=>{if((e.key===" "||e.key==="Enter")&&e.target.dataset&&e.target.dataset.p){e.preventDefault();e.target.click()}}}
+let who="Raqs";const mine={};N.forEach(n=>mine[n]=new Set(L.map((l,i)=>l.w.includes(n)?i:-1).filter(i=>i>=0)));
+function drawSelC(){const s=document.getElementById("selC");
+s.innerHTML=`<div class="bar"><span class="t">Revisa el reparto</span></div><div style="display:flex;gap:10px;overflow-x:auto;padding:4px 14px 10px">${N.map(n=>`<button data-w="${esc(n)}" style="flex:none;border:0;background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer;display:grid;justify-items:center;gap:4px;opacity:${n===who?1:.55}"><span class="av" style="width:44px;height:44px;font-size:16px;background:${col(n)};${n===who?"outline:3px solid #4338CA;outline-offset:2px":""}">${esc(n[0])}</span>${esc(n)}</button>`).join("")}</div>
+<div class="body"><div class="sm">Marca lo que pidió ${esc(who)}</div><div class="grp">${L.map((l,i)=>`<div class="row ${mine[who].has(i)?"on":""}" data-l="${i}" style="cursor:pointer"><div class="n">${l.q} ${esc(l.d)}<div class="sm">${f(l.t)} · ${N.filter(n=>mine[n].has(i)).length} personas</div></div><span class="chk">${mine[who].has(i)?"✓":""}</span></div>`).join("")}</div></div>`;
+s.onclick=e=>{const w=e.target.closest("[data-w]");if(w){who=w.dataset.w;drawSelC();return}const r=e.target.closest("[data-l]");if(r){const i=+r.dataset.l;mine[who].has(i)?mine[who].delete(i):mine[who].add(i);drawSelC()}}}
+
+// Frente 2
+const RP=["Caro","Raqs","Gaby","Diego"],RT=220;
+const st={mode:"pct",por:{Caro:1,Raqs:2,Gaby:1,Diego:1},pct:{Caro:"30",Raqs:"60",Gaby:"10",Diego:""},amt:{Caro:"",Raqs:"",Gaby:"",Diego:""},adj:{Caro:0,Raqs:0,Gaby:0,Diego:0}};
+function porRows(){const c=cents(RT,RP.map(n=>st.por[n]));return RP.map((n,i)=>`<div class="row">${av(n)}<div class="n">${esc(n)}<div class="sm money">${f(c[i])}</div></div><div class="stepper"><button data-m="${n}" aria-label="Menos porciones para ${n}">−</button><b>×${st.por[n]}</b><button data-p="${n}" aria-label="Más porciones para ${n}">+</button></div></div>`).join("")}
+function status(sum){const d=+(RT-sum).toFixed(2);return Math.abs(d)<.005?`<div class="stat ok">Cuadra con ${f(RT)}</div>`:d>0?`<div class="stat bad">Falta asignar ${f(d)}</div>`:`<div class="stat bad">Te pasaste por ${f(-d)}</div>`}
+function drawRep(id){const s=document.getElementById(id);let inner="",ok=true;
+const m=id==="repA"?"por":id==="repC"?"adj":st.mode;
+if(m==="eq"){const c=cents(RT,RP.map(()=>1));inner=`<div class="grp">${RP.map((n,i)=>`<div class="row">${av(n)}<div class="n">${esc(n)}</div><span class="money">${f(c[i])}</span></div>`).join("")}</div><div class="sm">Si sobra un céntimo, va de a uno para que la suma sea exacta.</div>`}
+if(m==="por"){const tot=RP.reduce((a,n)=>a+st.por[n],0);ok=tot>0;inner=`<div class="grp">${porRows()}</div><div class="sm">${tot} porciones · ${tot?f(RT/tot):"—"} cada una</div>`}
+if(m==="pct"){const sum=RP.reduce((a,n)=>a+(parseFloat(st.pct[n])||0),0);const c=RP.map(n=>(parseFloat(st.pct[n])||0)*RT/100);ok=Math.abs(sum-100)<.001;
+inner=`<div class="grp">${RP.map((n,i)=>`<div class="row">${av(n)}<div class="n">${esc(n)}<div class="sm money">${f(c[i])}</div></div><input class="inp" id="pct-${n}" inputmode="decimal" value="${esc(st.pct[n])}" placeholder="—" aria-label="Porcentaje de ${n}"> %</div>`).join("")}</div>${status(c.reduce((a,b)=>a+b,0))}<button class="chip" data-fill>Repartir lo que falta entre los vacíos</button>`}
+if(m==="amt"){const v=RP.map(n=>parseFloat(st.amt[n])||0);ok=Math.abs(v.reduce((a,b)=>a+b,0)-RT)<.005;
+inner=`<div class="grp">${RP.map(n=>`<div class="row">${av(n)}<div class="n">${esc(n)}</div>S/ <input class="inp" id="amt-${n}" inputmode="decimal" value="${esc(st.amt[n])}" placeholder="0.00" aria-label="Monto de ${n}"></div>`).join("")}</div>${status(v.reduce((a,b)=>a+b,0))}<button class="chip" data-fill>Repartir lo que falta entre los vacíos</button>`}
+if(m==="adj"){const base=cents(RT,RP.map(()=>1));const tot=RP.reduce((a,n)=>a+st.adj[n],0);const v=RP.map((n,i)=>+(base[i]+st.adj[n]-(tot-st.adj[n])/(RP.length-1)).toFixed(2));
+inner=`<div class="grp">${RP.map((n,i)=>`<div class="row">${av(n)}<div class="n">${esc(n)}</div><div class="stepper"><button data-am="${n}" aria-label="Un sol menos para ${n}">−</button><span class="money" style="min-width:76px;text-align:center">${f(v[i])}</span><button data-ap="${n}" aria-label="Un sol más para ${n}">+</button></div></div>`).join("")}</div><div class="sm">Lo que sube uno baja, por igual, a los demás.</div>`}
+const seg=id==="repB"?`<div class="seg">${[["eq","Iguales"],["por","Porciones"],["pct","%"],["amt","Monto"]].map(([k,t])=>`<button data-mode="${k}" class="${st.mode===k?"sel":""}">${t}</button>`).join("")}</div>`:"";
+s.innerHTML=`<div class="bar"><button class="ibtn">Cancelar</button><span class="t">Chicha milagrosa<div class="sm" style="font-weight:500">${f(RT)} · 4 de 13</div></span></div><div class="body">${seg}${inner}</div><button class="cta" ${ok?"":"disabled"}>Listo</button>`;
+s.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+if(d.mode)st.mode=d.mode;if(d.p)st.por[d.p]=Math.min(9,st.por[d.p]+1);if(d.m)st.por[d.m]=Math.max(0,st.por[d.m]-1);
+if(d.ap)st.adj[d.ap]+=1;if(d.am)st.adj[d.am]-=1;
+if(t.hasAttribute("data-fill")){const k=m==="pct"?"pct":"amt",tot=m==="pct"?100:RT;const empty=RP.filter(n=>!(parseFloat(st[k][n])>0));const used=RP.reduce((a,n)=>a+(parseFloat(st[k][n])||0),0);
+if(empty.length){const c=cents(Math.max(0,tot-used),empty.map(()=>1));empty.forEach((n,i)=>st[k][n]=String(c[i]))}}
+drawRep(id)};
+s.oninput=e=>{const [k,n]=e.target.id.split("-");st[k][n]=e.target.value;const pos=e.target.selectionStart;drawRep(id);const el=document.getElementById(e.target.id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}}}
+
+// Frente 3
+const order=["Jür",...N.filter(n=>n!=="Jür")];
+const head=`<div style="display:flex;justify-content:space-between;gap:8px" class="k"><b>Cena del domingo · Pardos Chicken</b><span>20 dic. 2026</span></div>`;
+const top=`<div class="hd" style="margin-top:12px">A Jür le deben</div><div class="big">${f(owed)}</div><div class="k">Pagó Jür · total ${f(1898)} · 13 personas</div>`;
+const foot=`<div class="ft"><div class="logo">yala<span class="spark">✦</span></div><div style="text-align:right"><b>Dividido con Yala</b><div class="k">Reparte tu cuenta gratis</div></div></div>`;
+function detail(){return `<div class="ttl">Detalle de la boleta</div>${L.map(l=>`<div class="ln"><div><b>${esc(l.d)}</b> × ${l.q}<div class="k">${l.w.length===1?esc(l.w[0]):"Entre "+l.w.length+" · "+f(l.t/l.w.length)+" c/u"}</div></div><div class="money">${f(l.t)}</div></div>`).join("")}<div class="ln"><div><b>Propina</b><div class="k">Por igual entre 13 · S/ 3.46 c/u</div></div><div class="money">${f(TIP)}</div></div>`}
+function imgA(){return head+top+order.map(n=>`<div class="pc ${n==="Jür"?"pay":""}"><div class="pr">${av(n)}<b>${esc(n)}${n==="Jür"?'<span class="badge">pagó · su parte</span>':""}</b><span class="m">${f(share[n])}</span></div>${items[n].map(x=>`<div class="it"><span>${esc(x.l.d)} · ${x.l.w.length>1?"1/"+x.l.w.length+" de "+f(x.l.t):"entero"}</span><span>${f(x.c)}</span></div>`).join("")}<div class="it"><span>Propina · por igual entre 13</span><span>${f(tipOf[n])}</span></div></div>`).join("")+detail()+foot}
+function detailB(){return `<div class="ttl">Detalle de la boleta</div>${L.map(l=>`<div class="ln" style="padding:4px 0"><div><b>${esc(l.d)} × ${l.q}</b> <span class="k">· ${l.w.length===1?esc(l.w[0]):"entre "+l.w.length+", "+f(l.t/l.w.length)+" c/u"}</span></div><div class="money">${f(l.t)}</div></div>`).join("")}<div class="ln" style="padding:4px 0"><div><b>Propina</b> <span class="k">· por igual entre 13, S/ 3.46 c/u</span></div><div class="money">${f(TIP)}</div></div>`}
+function imgB(){return head+top+`<div style="margin-top:12px">${order.map(n=>`<div class="pc ${n==="Jür"?"pay":""}" style="padding:6px 10px;margin:3px 0"><div class="pr">${av(n)}<b>${esc(n)}${n==="Jür"?'<span class="badge">pagó la cuenta</span>':""}</b><span class="m">${f(share[n])}</span></div><div class="k" style="padding-left:38px">${esc([...new Set(items[n].map(x=>x.l.s))].join(" · "))} · propina</div></div>`).join("")}</div>`+detailB()+foot}
+function imgC(){return head+top+`<div style="margin-top:12px">${order.filter(n=>n!=="Jür").map(n=>`<div class="pr" style="padding:6px 0;border-top:1px solid rgba(224,231,255,.18)">${av(n)}<b>${esc(n)}</b><span class="m">${f(share[n])}</span></div>`).join("")}</div><div class="k" style="margin-top:10px">La parte de Jür: ${f(share["Jür"])} · Propina por igual entre 13</div><div class="k" style="margin-top:4px">El detalle va en la imagen 2 de 2</div>`+foot+`<div data-sep style="margin:22px -20px 0;border-top:3px dashed rgba(255,255,255,.5);padding:16px 20px 0"><div class="k">IMAGEN 2 DE 2</div>${detail()}</div>`}
+const IMG={A:imgA,B:imgB,C:imgC};
+function lens(){const r={};["A","B","C"].forEach(k=>{const el=document.getElementById("img"+k);const o=el.closest(".opt");const vis=o.classList.contains("on");
+if(!vis)o.style.cssText="display:grid;grid-template-columns:380px 1fr;position:absolute;left:-9999px;visibility:hidden;width:900px";
+let h=el.offsetHeight;if(k==="C"){h=el.querySelector("[data-sep]").offsetTop}r[k]=Math.round(h*750/360);if(!vis)o.style.cssText=""});
+const rows=[["Hoy (medido)",4160],["A",r.A],["B",r.B],["C, 1.ª imagen",r.C]];const mx=Math.max(...rows.map(x=>x[1]));
+document.getElementById("lens").innerHTML=rows.map(([k,v])=>`<div class="cmp"><span>${k}</span><div class="meter"><i style="width:${v/mx*100}%"></i></div><span class="money">${v} px</span></div>`).join("");
+document.getElementById("lenA").textContent="≈ "+r.A+" px de alto (hoy 4160)";document.getElementById("lenB").textContent="≈ "+r.B+" px de alto (hoy 4160)";document.getElementById("lenC").textContent="≈ "+r.C+" px la primera; el detalle aparte"}
+
+// Referencias y plan
+const R=[["Splitwise","Opciones de reparto","https://mobbin.com/screens/d3cd7701-4eba-43ab-9dfb-957502d64c95","Cinco formas en una fila (iguales, monto, %, partes, ajuste) y abajo «$0.00 left» en vivo. Base del frente 2 B."],
+["Revolut","Split bill","https://mobbin.com/screens/3fc54275-80f7-41c1-83ee-2dbff8296221","Casillas por persona y Monto · Porcentaje · Partes en la misma pantalla. Base de la hoja del frente 1 B."],
+["Vipps","Repartir costos","https://mobbin.com/screens/123f3436-8185-439d-a9ad-34420d24a98d","«Remaining to distribute» sobre los campos y Guardar desactivado hasta que cuadre."],
+["KOHO","Custom split","https://mobbin.com/screens/d5d2e965-b89d-4162-8e91-acdd6f941db2","Confirmación verde «The full amount is covered»: la franja «Cuadra» del frente 2."],
+["Monzo","Split bill","https://mobbin.com/screens/c018c2cd-c757-4e60-8fa4-5d0a51578c11","− y + junto a cada monto: la opción C del frente 2."],
+["GoPay","Split bill arrangement","https://mobbin.com/screens/3dc12200-8c66-489b-a364-5c95d8fd9b47","Caras arriba, líneas con ×4 abajo y «3 of 3 items counted»: la opción C del frente 1."],
+["GoPay","Detalle de la boleta escaneada","https://mobbin.com/screens/465e2773-660b-4a11-b7af-fb9747fef87e","Cantidad separada del nombre («Chinese Buffet ×4») y total por línea: el detalle de la imagen."],
+["Splitwise","Review & submit","https://mobbin.com/screens/8650b37f-9bba-4977-81ec-6a6239c921ee","«Per person totals»: persona, «2 items · 49 % of total» y monto en una fila. Base de la imagen B."],
+["Quo","Contactos","https://mobbin.com/screens/3d8c9021-8db4-4a05-a934-87489e775295","«Select all» arriba y contador «0 selected» abajo: los atajos y el contador del frente 1."],
+["Apple Invites","Elegir contactos","https://mobbin.com/screens/cb10c942-98f3-410d-806c-a931ae03f346","Lista larga con casillas y «Show Selected (3)» arriba para ver a quién marcaste."],
+["WhatsApp","Agregar a lista","https://mobbin.com/screens/9fd86425-6203-4529-9967-09e50e3fadd5","Hoja con casillas redondas a la derecha: el patrón que tus amigos ya conocen."],
+["Binance","Split bill","https://mobbin.com/screens/a70352a6-8129-4a80-a323-dd35d58bfcb2","Resumen de un vistazo («Collect from 2 friends, 5 USDT each»): la primera imagen de la opción C."]];
+document.getElementById("refList").innerHTML=R.map(([a,s,u,t])=>`<a class="card" href="${u}"><b>${esc(a)} · ${esc(s)}</b><span class="note">${esc(t)}</span></a>`).join("");
+const PL=[["Arreglo: el monto de la imagen a tamaño fijo","Fallo. El monto ya no se encoge con 13 personas y filas de 5 renglones.","Prueba de la imagen con la cena de 13: todos los montos al mismo tamaño.","Imagen"],
+["Arreglo: quitar la rayita suelta del diseño «Yala»","Fallo. Solo el pie del diseño índigo.","Captura de los tres diseños: ninguno con raya suelta.","Imagen"],
+["Hoja de la línea con casillas, Todos, Ninguno e Invertir","Frente 1 B, por ahora solo con «Iguales».","13 personas: dejar fuera a Lucho en dos toques (Todos y quitarlo); prueba automática de la pantalla.","Revisa el reparto"],
+["Cápsula de la línea con contador «12 de 13»","Frente 1 B.","Cápsula correcta con 0, 1, 12 y 13 personas.","Revisa el reparto"],
+["Cálculo de una línea por porciones, % y monto","Frente 2 B, solo la cuenta, sin pantalla. Pasa por el revisor de dinero. Pregunta abierta: ¿Grupos lo recibe ya?","Pruebas: 60-30-10 sobre S/ 220, céntimos que sobran, 0 %, monto que no cuadra, persona quitada a mitad.","Cálculo"],
+["Porciones, % y monto en la hoja, con «Falta asignar»","Frente 2 B, la pantalla sobre la pieza 5.","«Listo» desactivado hasta cuadrar; «Repartir lo que falta» llena los vacíos.","Revisa el reparto"],
+["Imagen: cantidad aparte del nombre, título «Detalle de la boleta» y propina con su regla","Frente 3, común a A, B y C.","Cena de 13: «Opción ilimitada de pollo × 12 · Entre 12 · S/ 99.00 c/u», propina «por igual entre 13».","Imagen"],
+["Título de la salida editable en el resultado","Frente 3. Si la IA no lee el local, la persona lo escribe; nunca solo «BOLETA».","Con y sin nombre leído; el texto llega a la imagen.","Resultado"],
+["Imagen B: una fila por persona y quien pagó primero","Frente 3 B, sobre la pieza 7.","Cena de 13: la imagen al menos un cuarto más corta que hoy; Jür arriba con «pagó la cuenta».","Imagen"],
+["La imagen dice cómo se partió una línea que no fue pareja","Frentes 2 y 3, si entra el reparto flexible. Ej.: «Chicha · Raqs 60 %».","Una línea en % y otra en porciones se leen bien en la imagen.","Imagen"]];
+document.getElementById("planList").innerHTML=PL.map(([t,a,q,z])=>`<li><b>${esc(t)}</b><div>${esc(a)}</div><div class="meta">Cómo se prueba: ${esc(q)} · Zona: ${esc(z)}</div></li>`).join("");
+
+// Pestañas y elecciones
+const REC={sel:"B",rep:"B",img:"B"},NAME={sel:"Selector",rep:"Reparto",img:"Imagen"};
+let pick={};try{pick=JSON.parse(localStorage.getItem("boleta-picks")||"{}")}catch(_){pick={}}
+function show(fr,o){document.querySelectorAll(`.tabs[data-f=${fr}] button`).forEach(b=>b.setAttribute("aria-selected",b.dataset.o===o));
+document.querySelectorAll(`.opt[data-f=${fr}]`).forEach(x=>x.classList.toggle("on",x.dataset.o===o))}
+function sum(){document.querySelectorAll(".pick").forEach(p=>p.querySelectorAll("button").forEach(b=>b.classList.toggle("chosen",pick[p.dataset.f]===b.dataset.o)));
+const k=Object.keys(NAME).filter(x=>pick[x]);document.getElementById("sumTxt").textContent=k.length?k.map(x=>NAME[x]+": "+pick[x]+(pick[x]===REC[x]?" (recomendada)":"")).join(" · "):"Aún no eliges. Marca una opción en cada frente."}
+document.querySelectorAll(".tabs").forEach(t=>t.onclick=e=>{const b=e.target.closest("button");if(b)show(t.dataset.f,b.dataset.o)});
+document.querySelectorAll(".pick").forEach(p=>p.onclick=e=>{const b=e.target.closest("button");if(!b)return;pick[p.dataset.f]=b.dataset.o;show(p.dataset.f,b.dataset.o);try{localStorage.setItem("boleta-picks",JSON.stringify(pick))}catch(_){}sum()});
+document.getElementById("copy").onclick=async()=>{const txt="División de boleta: "+Object.keys(NAME).map(x=>NAME[x]+" "+(pick[x]||"sin elegir")).join(", ");const btn=document.getElementById("copy");
+try{await navigator.clipboard.writeText(txt);btn.textContent="Copiado"}catch(_){btn.textContent=txt}setTimeout(()=>btn.textContent="Copiar mis elecciones",3000)};
+Object.keys(REC).forEach(fr=>show(fr,pick[fr]||REC[fr]));
+drawSelA(false);drawSelB(true);drawSelC();["repA","repB","repC"].forEach(drawRep);
+["A","B","C"].forEach(k=>document.getElementById("img"+k).innerHTML=IMG[k]());
+sum();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(lens);setTimeout(lens,500);
+addEventListener("claude:export",e=>e.detail.setRows("#planList",PL.map(([t,a,q,z])=>({Pieza:t,Alcance:a,Prueba:q,Zona:z}))));
+}
+</script>
+</body>
+</html>
