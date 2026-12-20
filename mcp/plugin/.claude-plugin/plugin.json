@@ -1,9 +1,10 @@
 {
   "name": "yala",
-  "version": "0.0.1",
-  "description": "Consulta tus finanzas de Yala desde Claude: saldos, gasto del mes, presupuestos y pagos recurrentes. Solo lectura.",
-  "author": { "name": "Yala", "url": "https://yala-app.pe" },
-  "homepage": "https://yala-app.pe",
+  "version": "1.0.0",
+  "description": "Consulta tus finanzas de Yala desde Claude: saldos, gasto del mes, presupuestos y pagos recurrentes. Con tu permiso, también apunta gastos como borradores en tu Bandeja; nada cuenta hasta que lo confirmas en la app.",
+  "author": { "name": "Yala", "email": "admin@yala-app.pe", "url": "https://yala-app.pe" },
+  "homepage": "https://yala-app.pe/funciones/tu-ia/",
+  "privacyPolicyUrl": "https://yala-app.pe/privacy",
   "license": "Propietaria",
   "keywords": ["finanzas", "presupuestos", "gastos", "yala"]
 }
