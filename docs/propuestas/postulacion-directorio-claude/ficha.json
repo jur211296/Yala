@@ -1,0 +1,94 @@
+{
+ "nombre": {
+  "en": "Yala",
+  "es": "Yala"
+ },
+ "slug": {
+  "en": "yala",
+  "es": "yala"
+ },
+ "corta": {
+  "en": "Ask about your Yala finances in plain language: spending, budgets and recurring payments. With your OK, Claude jots down expenses as drafts you confirm in the app.",
+  "es": "Pregunta por tus finanzas de Yala con tus palabras: gastos, presupuestos y pagos recurrentes. Si lo permites, Claude apunta gastos como borradores que confirmas en la app."
+ },
+ "descripcion": {
+  "en": "Yala is a personal finance app for iPhone. This connector lets Claude read the finances you keep in Yala's cloud, so you can ask about them in plain language and, if you allow it, have Claude jot down new expenses for you.\n\nWhat Claude can do:\n• Accounts and balances: every account with today's balance in its own currency, plus your total.\n• Spending summary: income, spending, net and savings rate for a week, month or year, and where the money went by category and merchant.\n• Search transactions: find records by date, account, category or note.\n• Budgets: which budgets are over or at risk, what is left and how many days remain.\n• Recurring payments: your monthly and yearly fixed spend on subscriptions, and which payments look worth reviewing.\n• Drafts in your Inbox (optional): say \"jot down 25 soles for lunch\" and Claude leaves a draft in Yala's Inbox. Nothing counts toward your balances or budgets until you confirm it in the app.\n\nWhat Claude cannot do: change or delete anything in Yala, see your shared groups, or move money. Yala does not connect to your bank.\n\nRequirements: a free Yala account with cloud sync turned on. Sign in with Apple or Google, the same account you use in the app. You can disconnect anytime in Yala, Settings → \"Your AI\".\n\nPrivacy: Yala keeps a technical log of each call (which tool, how long it took, how it ended) without your financial data, and does not store your conversations. See \"Your AI\" in our privacy policy.",
+  "es": "Yala es una app de finanzas personales para iPhone. Este conector deja que Claude lea las finanzas que guardas en la nube de Yala, para que le preguntes con tus palabras y, si lo permites, le pidas que apunte gastos nuevos.\n\nQué puede hacer Claude:\n• Cuentas y saldos: cada cuenta con su saldo de hoy en su divisa, y tu total.\n• Resumen de gastos: ingresos, gastos, neto y tasa de ahorro de una semana, un mes o un año, y en qué se fue el dinero por categoría y comercio.\n• Buscar movimientos: por fecha, cuenta, categoría o nota.\n• Presupuestos: cuáles van excedidos o en riesgo, cuánto queda y cuántos días faltan.\n• Pagos recurrentes: tu gasto fijo mensual y anual en suscripciones, y qué pagos conviene revisar.\n• Borradores en tu Bandeja (opcional): dile «apunta 25 soles de almuerzo» y Claude deja un borrador en la Bandeja de Yala. No cuenta en tus saldos ni presupuestos hasta que lo confirmas en la app.\n\nQué no puede hacer Claude: cambiar ni borrar nada en Yala, ver tus grupos compartidos ni mover dinero. Yala no se conecta a tu banco.\n\nRequisitos: una cuenta gratuita de Yala con la nube activada. Inicias sesión con Apple o Google, la misma cuenta de la app. Puedes desconectarlo cuando quieras en Yala, Ajustes → «Tu IA».\n\nPrivacidad: Yala guarda un registro técnico de cada uso (qué herramienta, cuánto tardó y cómo acabó) sin tus datos financieros, y no guarda tus conversaciones. Detalle en «Tu IA», en nuestra política de privacidad."
+ },
+ "categorias": {
+  "en": "Financial Services, Productivity",
+  "es": "Financial Services (Servicios financieros), Productivity (Productividad)"
+ },
+ "autor": {
+  "en": "Yala",
+  "es": "Yala"
+ },
+ "autor_url": {
+  "en": "https://yala-app.pe",
+  "es": "https://yala-app.pe"
+ },
+ "icono": {
+  "en": "https://yala-app.pe/icon-192.png",
+  "es": "https://yala-app.pe/icon-192.png"
+ },
+ "documentacion": {
+  "en": "https://yala-app.pe/en/features/your-ai/",
+  "es": "https://yala-app.pe/funciones/tu-ia/"
+ },
+ "soporte": {
+  "en": "https://yala-app.pe/en/support/",
+  "es": "https://yala-app.pe/support/"
+ },
+ "privacidad": {
+  "en": "https://yala-app.pe/en/privacy/",
+  "es": "https://yala-app.pe/privacy"
+ },
+ "terminos": {
+  "en": "https://yala-app.pe/en/terms/",
+  "es": "https://yala-app.pe/terms"
+ },
+ "contacto": {
+  "en": "admin@yala-app.pe",
+  "es": "admin@yala-app.pe"
+ },
+ "casos": [
+  {
+   "en": [
+    "Monthly spending summary",
+    "How much have I spent this month, and on what?"
+   ],
+   "es": [
+    "Resumen del gasto del mes",
+    "¿Cuánto llevo gastado este mes y en qué?"
+   ]
+  },
+  {
+   "en": [
+    "Budget check-in",
+    "How am I doing with my budgets? Which ones are at risk?"
+   ],
+   "es": [
+    "Cómo van los presupuestos",
+    "¿Cómo voy con mis presupuestos? ¿Cuáles van en riesgo?"
+   ]
+  },
+  {
+   "en": [
+    "Jot down an expense as a draft (write)",
+    "Jot down 25 soles for lunch on my BCP card."
+   ],
+   "es": [
+    "Apuntar un gasto como borrador (escritura)",
+    "Apunta 25 soles de almuerzo con mi tarjeta BCP."
+   ]
+  }
+ ],
+ "requisitos": {
+  "en": "A free Yala account (iPhone app, iOS 26+) with cloud sync turned on (Settings → Where your data lives → Turn on cloud), signed in with Apple or Google. No paid plan needed. To get the draft tool, accept the Inbox permission on Yala's consent screen.",
+  "es": "Una cuenta gratuita de Yala (app de iPhone, iOS 26+) con la nube activada (Ajustes → «Dónde viven tus datos» → «Activar la nube»), con sesión de Apple o Google. No hace falta plan de pago. Para tener la herramienta de borradores, acepta el permiso de Bandeja en la pantalla de permiso de Yala."
+ },
+ "notas": {
+  "en": "Seven read-only tools and one write tool (apuntar_movimiento). The write tool never moves money and never edits or deletes data: it only creates a draft in the user's Yala Inbox, which the user must confirm in the app before it counts anywhere (human-in-the-loop by design). It is annotated readOnlyHint=false, destructiveHint=false and is offered only when the user accepts the Inbox permission at sign-in. Yala does not connect to banks. OAuth with PKCE (S256) and dynamic client registration; the Claude callbacks are allow-listed. Tool names and descriptions are in Spanish (our main market is Peru); happy to provide English translations.",
+  "es": "Siete herramientas de solo lectura y una de escritura (apuntar_movimiento). La de escritura nunca mueve dinero ni edita o borra datos: solo crea un borrador en la Bandeja de Yala del usuario, que él confirma en la app antes de que cuente en ningún sitio (una persona confirma siempre, por diseño). Lleva readOnlyHint=false y destructiveHint=false, y solo se ofrece si el usuario acepta el permiso de Bandeja al iniciar sesión. Yala no se conecta a bancos. OAuth con PKCE (S256) y registro dinámico de clientes; los callbacks de Claude están permitidos. Los nombres y descripciones de las herramientas están en español (el mercado principal es Perú); podemos dar traducciones al inglés."
+ }
+}

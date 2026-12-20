@@ -1,11 +1,14 @@
-# Plugin de Yala para Claude — borrador de la fase 0
+# Plugin de Yala para Claude
 
 Este plugin conecta Claude con tu cuenta de Yala en la nube para que puedas preguntarle por tus finanzas:
-cuánto llevas gastado este mes, cómo vas con tus presupuestos o qué pagas cada mes en suscripciones. Claude
-solo puede leer: no crea, cambia ni borra nada, y puedes quitarle el acceso cuando quieras.
+cuánto llevas gastado este mes, cómo vas con tus presupuestos o qué pagas cada mes en suscripciones. Si al
+conectar aceptas el permiso de Bandeja, Claude también puede apuntar un gasto o un ingreso como **borrador** en
+tu Bandeja: no cuenta en tus saldos ni en tus presupuestos hasta que lo confirmas en la app. Claude no cambia ni
+borra nada, y puedes quitarle el acceso cuando quieras.
 
-**Estado: borrador, no publicado.** Apunta al Worker de staging y solo funciona con las cuentas de prueba de
-staging. No se ha enviado al directorio de Anthropic.
+**Estado: conector de producción.** Apunta a `https://mcp.yala-app.pe/mcp` y se entra con la misma cuenta de la
+app (Apple o Google). La postulación al directorio de conectores de Claude **todavía no se ha enviado**: el
+material está en `docs/propuestas/postulacion-directorio-claude/` y el envío lo hace Jürgen.
 
 ## Qué trae
 
@@ -24,3 +27,11 @@ conector no ve nada.
 - «¿Cuánto llevo gastado este mes y en qué?»
 - «¿Cómo voy con mis presupuestos?»
 - «¿Qué pago cada mes en suscripciones y cuáles debería revisar?»
+- «Apunta 25 soles de almuerzo»
+
+## Enlaces
+
+- Cómo conectar tu IA: https://yala-app.pe/funciones/tu-ia/
+- Privacy (política de privacidad, sección «Tu IA»): https://yala-app.pe/privacy
+- Términos: https://yala-app.pe/terms
+- Soporte: https://yala-app.pe/support/ · admin@yala-app.pe

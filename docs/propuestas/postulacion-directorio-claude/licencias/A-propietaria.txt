@@ -1,0 +1,13 @@
+Copyright (c) 2026 Yala. Todos los derechos reservados. / All rights reserved.
+
+Este plugin (manifiestos, configuración y skills) se distribuye solo para usarlo con el
+conector de Yala desde productos de Claude. No se concede ninguna licencia para copiarlo,
+modificarlo, redistribuirlo ni crear obras derivadas sin permiso escrito de Yala.
+
+This plugin (manifests, configuration and skills) is provided solely for use with the Yala
+connector from Claude products. No license is granted to copy, modify, redistribute or
+create derivative works without Yala's prior written permission.
+
+«Yala» y su logotipo son marcas de Yala. / "Yala" and its logo are trademarks of Yala.
+
+Contacto / Contact: admin@yala-app.pe
