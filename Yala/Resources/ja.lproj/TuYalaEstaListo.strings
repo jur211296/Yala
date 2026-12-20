@@ -1,0 +1,43 @@
+/*
+  TuYalaEstaListo.strings
+  Yala
+
+  «Tu Yala está listo» al final de Primeros pasos (card YAL-639): lo configurado, la fila de lo que Pro haría,
+  «Hoy pagas» y la línea de tiempo en orden de calendario. Tabla propia, leída con el idioma de la app
+  (`TuYalaEstaListoText`).
+*/
+
+"tuYalaListo.title" = "Yalaの準備ができました";
+"tuYalaListo.item.account" = "最初の口座";
+"tuYalaListo.item.records" = "記録の方法がわかりました";
+"tuYalaListo.item.voice" = "音声で支出を記録しました";
+"tuYalaListo.item.photo" = "Yalaがレシートを読み取りました";
+"tuYalaListo.item.ai" = "Yala AIが代わりに記録しました";
+"tuYalaListo.item.budget" = "最初の予算";
+"tuYalaListo.item.payments" = "固定の支払い";
+"tuYalaListo.item.group" = "支出を分け合うグループ";
+"tuYalaListo.item.whereMoneyGoes" = "お金の行き先が見えます";
+"tuYalaListo.item.homeScreen" = "ホーム画面にYala";
+"tuYalaListo.demo.title" = "Proならこんなに速い";
+"tuYalaListo.demo.done" = "記録済み";
+"tuYalaListo.demo.voice.input" = "「アナとランチ、25」";
+"tuYalaListo.demo.voice.record" = "アナとランチ";
+"tuYalaListo.demo.voice.category" = "食費";
+"tuYalaListo.demo.voice.via" = "音声で";
+"tuYalaListo.demo.photo.input" = "スーパーのレシートの写真";
+"tuYalaListo.demo.photo.record" = "スーパー";
+"tuYalaListo.demo.photo.category" = "買い物";
+"tuYalaListo.demo.photo.via" = "写真で";
+"tuYalaListo.demo.ai.input" = "「今日のタクシー、12を記録して」";
+"tuYalaListo.demo.ai.record" = "タクシー";
+"tuYalaListo.demo.ai.category" = "交通";
+"tuYalaListo.demo.ai.via" = "Yala AIで";
+"tuYalaListo.today.pay" = "今日のお支払い";
+"tuYalaListo.today.chargeYearly" = "%1$@に%2$@（年額）をお支払い";
+"tuYalaListo.today.chargeMonthly" = "%1$@に%2$@（月額）をお支払い";
+"tuYalaListo.today.reminder" = "%d日前にお知らせします";
+"tuYalaListo.timeline.today" = "今日";
+"tuYalaListo.timeline.todayOneMonth" = "Proの無料1か月が始まります";
+"tuYalaListo.timeline.todayDays" = "Proの無料%d日間が始まります";
+"tuYalaListo.timeline.reminder" = "お試し期間の終了をお知らせします";
+"tuYalaListo.timeline.charge" = "初回請求：%@。それまでに解約すれば料金はかかりません。";

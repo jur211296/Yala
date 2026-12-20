@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "ONB-TU-YALA-LISTO"
+  ],
+  "coverage": "xcuitest:YalaUITests/PrimerosPasosPaso7/PrimerosPasosPaso7UITests#test_step2_finishedByItsTutorial_offersTheMonthOfPro | xcuitest:YalaUITests/Flows/Bienvenida23FinalUITests#test_final_offer_keepFree_closesWithoutPro | unit:YalaTests/OnboardingTuYalaEstaListo/TuYalaEstaListoTests — card YAL-639: «Tu Yala está listo» cuenta los pasos hechos y lo probado en el paso 2, con la fila de lo que Pro anotaría; sin nada hecho, la hoja de siempre. «Hoy pagas» (cero con el formato del precio de la tienda) junto al botón y la línea de tiempo hoy → aviso → cobro. Animaciones y mascota se miran en las capturas (claro, oscuro, SE, texto grande).",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/App/Views/Subscription/TuYalaEstaListo/*.swift",
+    "Yala/App/Views/Subscription/SetupCompleteTrialOfferSheet.swift",
+    "Yala/Resources/*.lproj/TuYalaEstaListo.strings"
+  ]
+}

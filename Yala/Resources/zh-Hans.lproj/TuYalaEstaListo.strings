@@ -1,0 +1,43 @@
+/*
+  TuYalaEstaListo.strings
+  Yala
+
+  «Tu Yala está listo» al final de Primeros pasos (card YAL-639): lo configurado, la fila de lo que Pro haría,
+  «Hoy pagas» y la línea de tiempo en orden de calendario. Tabla propia, leída con el idioma de la app
+  (`TuYalaEstaListoText`).
+*/
+
+"tuYalaListo.title" = "你的 Yala 已准备就绪";
+"tuYalaListo.item.account" = "你的第一个账户";
+"tuYalaListo.item.records" = "你已学会记账";
+"tuYalaListo.item.voice" = "你用语音记了一笔支出";
+"tuYalaListo.item.photo" = "Yala 读取了你的小票";
+"tuYalaListo.item.ai" = "Yala AI 帮你记好了";
+"tuYalaListo.item.budget" = "你的第一个预算";
+"tuYalaListo.item.payments" = "你的固定支付";
+"tuYalaListo.item.group" = "用来分摊支出的群组";
+"tuYalaListo.item.whereMoneyGoes" = "你能看到钱花在哪里";
+"tuYalaListo.item.homeScreen" = "主屏幕上的 Yala";
+"tuYalaListo.demo.title" = "有了 Pro，就这么快";
+"tuYalaListo.demo.done" = "已记录";
+"tuYalaListo.demo.voice.input" = "“和 Ana 吃午饭，25”";
+"tuYalaListo.demo.voice.record" = "和 Ana 吃午饭";
+"tuYalaListo.demo.voice.category" = "餐饮";
+"tuYalaListo.demo.voice.via" = "通过语音";
+"tuYalaListo.demo.photo.input" = "超市小票的照片";
+"tuYalaListo.demo.photo.record" = "超市";
+"tuYalaListo.demo.photo.category" = "购物";
+"tuYalaListo.demo.photo.via" = "通过照片";
+"tuYalaListo.demo.ai.input" = "“记下今天的出租车，12”";
+"tuYalaListo.demo.ai.record" = "出租车";
+"tuYalaListo.demo.ai.category" = "交通";
+"tuYalaListo.demo.ai.via" = "通过 Yala AI";
+"tuYalaListo.today.pay" = "今天支付";
+"tuYalaListo.today.chargeYearly" = "%1$@ 支付 %2$@/年";
+"tuYalaListo.today.chargeMonthly" = "%1$@ 支付 %2$@/月";
+"tuYalaListo.today.reminder" = "提前 %d 天提醒你";
+"tuYalaListo.timeline.today" = "今天";
+"tuYalaListo.timeline.todayOneMonth" = "开始你的 Pro 免费 1 个月";
+"tuYalaListo.timeline.todayDays" = "开始你的 Pro 免费 %d 天";
+"tuYalaListo.timeline.reminder" = "提醒你试用即将结束";
+"tuYalaListo.timeline.charge" = "首次扣费：%@。在此之前取消就不用付费。";

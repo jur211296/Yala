@@ -1,0 +1,43 @@
+/*
+  TuYalaEstaListo.strings
+  Yala
+
+  «Tu Yala está listo» al final de Primeros pasos (card YAL-639): lo configurado, la fila de lo que Pro haría,
+  «Hoy pagas» y la línea de tiempo en orden de calendario. Tabla propia, leída con el idioma de la app
+  (`TuYalaEstaListoText`).
+*/
+
+"tuYalaListo.title" = "Je Yala is klaar";
+"tuYalaListo.item.account" = "Je eerste rekening";
+"tuYalaListo.item.records" = "Je weet hoe je registreert";
+"tuYalaListo.item.voice" = "Je hebt een uitgave ingesproken";
+"tuYalaListo.item.photo" = "Yala heeft je bon gelezen";
+"tuYalaListo.item.ai" = "Yala AI heeft het voor je genoteerd";
+"tuYalaListo.item.budget" = "Je eerste budget";
+"tuYalaListo.item.payments" = "Je vaste betalingen";
+"tuYalaListo.item.group" = "Je groep om uitgaven te delen";
+"tuYalaListo.item.whereMoneyGoes" = "Je ziet waar je geld naartoe gaat";
+"tuYalaListo.item.homeScreen" = "Yala op je beginscherm";
+"tuYalaListo.demo.title" = "Met Pro gaat het zo snel";
+"tuYalaListo.demo.done" = "Genoteerd";
+"tuYalaListo.demo.voice.input" = "‘Lunch met Ana, 25’";
+"tuYalaListo.demo.voice.record" = "Lunch met Ana";
+"tuYalaListo.demo.voice.category" = "Eten";
+"tuYalaListo.demo.voice.via" = "Met je stem";
+"tuYalaListo.demo.photo.input" = "Foto van de supermarktbon";
+"tuYalaListo.demo.photo.record" = "Supermarkt";
+"tuYalaListo.demo.photo.category" = "Boodschappen";
+"tuYalaListo.demo.photo.via" = "Met een foto";
+"tuYalaListo.demo.ai.input" = "‘Noteer de taxi van vandaag, 12’";
+"tuYalaListo.demo.ai.record" = "Taxi";
+"tuYalaListo.demo.ai.category" = "Vervoer";
+"tuYalaListo.demo.ai.via" = "Met Yala AI";
+"tuYalaListo.today.pay" = "Vandaag betaal je";
+"tuYalaListo.today.chargeYearly" = "Op %1$@ betaal je %2$@ per jaar";
+"tuYalaListo.today.chargeMonthly" = "Op %1$@ betaal je %2$@ per maand";
+"tuYalaListo.today.reminder" = "We laten het je %d dagen vooraf weten";
+"tuYalaListo.timeline.today" = "Vandaag";
+"tuYalaListo.timeline.todayOneMonth" = "Je gratis maand Pro begint";
+"tuYalaListo.timeline.todayDays" = "Je %d gratis dagen Pro beginnen";
+"tuYalaListo.timeline.reminder" = "We laten je weten dat je proef bijna afloopt";
+"tuYalaListo.timeline.charge" = "Eerste afschrijving: %@. Zeg op tijd op en je betaalt niets.";

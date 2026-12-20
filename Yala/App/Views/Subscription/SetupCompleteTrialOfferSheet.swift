@@ -20,6 +20,11 @@
 //  bloques que nombran las ocho puertas Pro (`OfertaProBeneficiosCard`), y «Ver todos los beneficios ›», que empuja
 //  «Qué incluye Yala Pro» dentro de la misma hoja con el mismo botón de empezar abajo.
 //
+//  «Tu Yala está listo» (card YAL-639, propuestas 1 y 2 de la revisión del paywall, aprobadas por Jürgen el
+//  20-dic-2026): si la persona dejó algo listo en Primeros pasos, la hoja lo cuenta con marcas y enseña la fila que Pro
+//  anotaría sola, en vez de los cuatro bloques; si no hizo nada, es la de siempre. En los dos casos, «Hoy pagas S/ 0.00»
+//  junto al botón y la línea de tiempo en orden de calendario (`TuYalaEstaListo/`).
+//
 
 import StoreKit
 import SwiftUI
@@ -96,9 +101,15 @@ struct SetupCompleteTrialOfferSheet: View {
             }
             // El botón de empezar, solo y fijo abajo (la maqueta: antes quedaba debajo de seis funciones y dos planes).
             .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
-                bottomButton
-                    .padding(.horizontal, DS.Spacing.lg)
-                    .padding(.bottom, DS.Spacing.md)
+                // «Hoy pagas S/ 0.00» junto al botón (propuesta 1, YAL-639); fuera de `bottomButton`, que es un botón.
+                VStack(spacing: DS.Spacing.sm) {
+                    if !showsSuccess, let selectedOffer {
+                        TuYalaHoyPagasCard(offer: selectedOffer, canRemind: canRemind)
+                    }
+                    bottomButton
+                }
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.bottom, DS.Spacing.md)
             }
             .yalaScreenBackground(.subtle)
             .overlay {
@@ -130,60 +141,26 @@ struct SetupCompleteTrialOfferSheet: View {
 
     // MARK: - La oferta
 
+    /// Lo que la persona dejó listo en Primeros pasos: los pasos hechos del mazo y lo que probó en el paso 2.
+    private var readyItems: [TuYalaEstaListoLogic.Item] {
+        let setup = SetupChecklistManager.shared
+        let completed = Set(SetupStepID.deck.filter { setup.stepCompleted[$0] == true })
+        return TuYalaEstaListoLogic.items(completedSteps: completed, triedMethods: triedMethods)
+    }
+
     private var offer: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            // Cabecera corta (opción A): 4 pt entre piezas, para que en el SE quepan la tarjeta y los dos planes.
-            VStack(spacing: DS.Spacing.xs) {
-                // Punto 17 de la mascota (card YAL-453): Yala IA en el sitio de la estrella.
-                MascotaProEstrella()
-                Text(title)
-                    .font(DS.Typography.title)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("setup_offer_title")
-                Text(subtitle)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("setup_offer_subtitle")
-                MascotaProAvisoLinea(
-                    cobro: selectedOffer?.trialDays != nil ? selectedOffer?.firstChargeDate : nil,
-                    puedeAvisar: canRemind, alignment: .center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, DS.Spacing.xs)
-
-            OfertaProBeneficiosCard { showsAllBenefits = true }
-
-            if !store.planOffers.isEmpty {
-                VStack(spacing: DS.Spacing.sm) {
-                    ForEach(store.planOffers) { plan in
-                        ProPlanCard(
-                            offer: plan,
-                            isSelected: plan.id == selectedOffer?.id,
-                            badgeOverride: plan.isYearly ? T.mostChosen : nil,
-                            secondaryLineOverride: plan.isYearly ? T.cheaperPerMonth : nil,
-                            onSelect: {
-                                DS.Haptic.selection()
-                                selectedPlan = plan.id
-                            })
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("setup_offer_plans")
-                if let selectedOffer, let charge = selectedOffer.firstChargeDate {
-                    SetupOfferTimeline(chargeDate: charge, showsReminder: canRemind)
-                }
-            } else if productLoadFailed {
-                ProPricesUnavailable {
-                    productLoadFailed = false
-                    Task { await loadProducts() }
-                }
+        let items = readyItems
+        return VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            if TuYalaEstaListoLogic.showsReady(items) {
+                readyHeader
+                TuYalaListoCard(items: items)
+                TuYalaDemoProCard(method: TuYalaEstaListoLogic.demoMethod(triedMethods)) { showsAllBenefits = true }
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                defaultHeader
+                OfertaProBeneficiosCard { showsAllBenefits = true }
             }
+
+            plansSection
 
             // «Restaurar compras» y lo legal, al final del contenido: el botón de empezar va solo, abajo.
             Button(L10n.Subscription.restore) {
@@ -197,6 +174,86 @@ struct SetupCompleteTrialOfferSheet: View {
 
             ProLegalFooter()
         }
+    }
+
+    /// «Tu Yala está listo» y, debajo, lo que promete la oferta («Prueba Yala Pro 1 mes gratis»), que conserva el id de
+    /// siempre: es el título de la oferta.
+    private var readyHeader: some View {
+        VStack(spacing: DS.Spacing.xs) {
+            MascotaProEstrella()
+            Text(TuYalaEstaListoText.title)
+                .font(DS.Typography.title)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("setup_offer_ready_title")
+            Text(title)
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(.thAccentText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("setup_offer_title")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, DS.Spacing.xs)
+    }
+
+    /// Los planes y la línea de tiempo en orden de calendario (hoy → el aviso → el primer cobro).
+    @ViewBuilder
+    private var plansSection: some View {
+        if !store.planOffers.isEmpty {
+            VStack(spacing: DS.Spacing.sm) {
+                ForEach(store.planOffers) { plan in
+                    ProPlanCard(
+                        offer: plan,
+                        isSelected: plan.id == selectedOffer?.id,
+                        badgeOverride: plan.isYearly ? T.mostChosen : nil,
+                        secondaryLineOverride: plan.isYearly ? T.cheaperPerMonth : nil,
+                        onSelect: {
+                            DS.Haptic.selection()
+                            selectedPlan = plan.id
+                        })
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("setup_offer_plans")
+            if let selectedOffer, let charge = selectedOffer.firstChargeDate {
+                TuYalaCalendarTimeline(offer: selectedOffer, chargeDate: charge, canRemind: canRemind)
+            }
+        } else if productLoadFailed {
+            ProPricesUnavailable {
+                productLoadFailed = false
+                Task { await loadProducts() }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity)
+        }
+    }
+
+    /// La cabecera de siempre, para quien no dejó nada listo en Primeros pasos.
+    private var defaultHeader: some View {
+        // Cabecera corta (opción A): 4 pt entre piezas, para que en el SE quepan la tarjeta y los dos planes.
+        VStack(spacing: DS.Spacing.xs) {
+            // Punto 17 de la mascota (card YAL-453): Yala IA en el sitio de la estrella.
+            MascotaProEstrella()
+            Text(title)
+                .font(DS.Typography.title)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("setup_offer_title")
+            Text(subtitle)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("setup_offer_subtitle")
+            MascotaProAvisoLinea(
+                cobro: selectedOffer?.trialDays != nil ? selectedOffer?.firstChargeDate : nil,
+                puedeAvisar: canRemind, alignment: .center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, DS.Spacing.xs)
     }
 
     /// Abajo, fijo: «Empezar mi mes gratis» en la oferta y «Empezar a usarlo» en «¡Listo! Tienes Pro».
@@ -327,37 +384,5 @@ struct SetupCompleteTrialOfferSheet: View {
     private func clearStoreAlert() {
         store.errorMessage = nil
         store.alertTitle = nil
-    }
-}
-
-// MARK: - Piezas
-
-/// «Hoy no pagas · te avisamos el … · cobro el …» en una sola línea, con las fechas reales (la maqueta del tema 4: antes
-/// era una lista de tres pasos). Sin permiso de avisos, sin el aviso: no se promete lo que no puede salir (decisión de
-/// Jürgen, 12-nov, opción A).
-private struct SetupOfferTimeline: View {
-    let chargeDate: Date
-    let showsReminder: Bool
-
-    private var reminderDate: Date? {
-        SetupCompleteTrialOfferLogic.reminderDate(chargeDate: chargeDate, calendar: .current)
-    }
-
-    private var text: String {
-        let charge = ProPresentation.longDate(chargeDate)
-        if showsReminder, let reminderDate {
-            return PrimerosPasosPaso7Text.Offer.timelineWithReminder(ProPresentation.longDate(reminderDate), charge)
-        }
-        return PrimerosPasosPaso7Text.Offer.timelineCharge(charge)
-    }
-
-    var body: some View {
-        Text(text)
-            .font(DS.Typography.subheadline)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("setup_offer_timeline")
     }
 }

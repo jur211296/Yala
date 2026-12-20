@@ -1,0 +1,43 @@
+/*
+  TuYalaEstaListo.strings
+  Yala
+
+  «Tu Yala está listo» al final de Primeros pasos (card YAL-639): lo configurado, la fila de lo que Pro haría,
+  «Hoy pagas» y la línea de tiempo en orden de calendario. Tabla propia, leída con el idioma de la app
+  (`TuYalaEstaListoText`).
+*/
+
+"tuYalaListo.title" = "Seu Yala está pronto";
+"tuYalaListo.item.account" = "Sua primeira conta";
+"tuYalaListo.item.records" = "Você já sabe registrar";
+"tuYalaListo.item.voice" = "Você anotou um gasto com a voz";
+"tuYalaListo.item.photo" = "O Yala leu seu recibo";
+"tuYalaListo.item.ai" = "A Yala IA anotou por você";
+"tuYalaListo.item.budget" = "Seu primeiro orçamento";
+"tuYalaListo.item.payments" = "Seus pagamentos fixos";
+"tuYalaListo.item.group" = "Seu grupo para dividir gastos";
+"tuYalaListo.item.whereMoneyGoes" = "Você já vê para onde vai seu dinheiro";
+"tuYalaListo.item.homeScreen" = "Yala na sua tela de início";
+"tuYalaListo.demo.title" = "Com o Pro, rápido assim";
+"tuYalaListo.demo.done" = "Anotado";
+"tuYalaListo.demo.voice.input" = "“Almoço com a Ana, 25”";
+"tuYalaListo.demo.voice.record" = "Almoço com a Ana";
+"tuYalaListo.demo.voice.category" = "Comida";
+"tuYalaListo.demo.voice.via" = "Com a sua voz";
+"tuYalaListo.demo.photo.input" = "Foto do recibo do mercado";
+"tuYalaListo.demo.photo.record" = "Supermercado";
+"tuYalaListo.demo.photo.category" = "Mercado";
+"tuYalaListo.demo.photo.via" = "Com uma foto";
+"tuYalaListo.demo.ai.input" = "“Anote o táxi de hoje, 12”";
+"tuYalaListo.demo.ai.record" = "Táxi";
+"tuYalaListo.demo.ai.category" = "Transporte";
+"tuYalaListo.demo.ai.via" = "Com a Yala IA";
+"tuYalaListo.today.pay" = "Hoje você paga";
+"tuYalaListo.today.chargeYearly" = "Em %1$@ você paga %2$@ por ano";
+"tuYalaListo.today.chargeMonthly" = "Em %1$@ você paga %2$@ por mês";
+"tuYalaListo.today.reminder" = "Avisamos %d dias antes";
+"tuYalaListo.timeline.today" = "Hoje";
+"tuYalaListo.timeline.todayOneMonth" = "Começa seu mês grátis com todo o Pro";
+"tuYalaListo.timeline.todayDays" = "Começam seus %d dias grátis com todo o Pro";
+"tuYalaListo.timeline.reminder" = "Avisamos que seu teste está acabando";
+"tuYalaListo.timeline.charge" = "Primeira cobrança: %@. Cancele antes e não paga nada.";

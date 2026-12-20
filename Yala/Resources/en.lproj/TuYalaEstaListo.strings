@@ -1,0 +1,43 @@
+/*
+  TuYalaEstaListo.strings
+  Yala
+
+  «Tu Yala está listo» al final de Primeros pasos (card YAL-639): lo configurado, la fila de lo que Pro haría,
+  «Hoy pagas» y la línea de tiempo en orden de calendario. Tabla propia, leída con el idioma de la app
+  (`TuYalaEstaListoText`).
+*/
+
+"tuYalaListo.title" = "Your Yala is ready";
+"tuYalaListo.item.account" = "Your first account";
+"tuYalaListo.item.records" = "You know how to log";
+"tuYalaListo.item.voice" = "You logged an expense by voice";
+"tuYalaListo.item.photo" = "Yala read your receipt";
+"tuYalaListo.item.ai" = "Yala AI logged it for you";
+"tuYalaListo.item.budget" = "Your first budget";
+"tuYalaListo.item.payments" = "Your fixed payments";
+"tuYalaListo.item.group" = "Your group to split expenses";
+"tuYalaListo.item.whereMoneyGoes" = "You can see where your money goes";
+"tuYalaListo.item.homeScreen" = "Yala on your Home Screen";
+"tuYalaListo.demo.title" = "With Pro, it's this quick";
+"tuYalaListo.demo.done" = "Logged";
+"tuYalaListo.demo.voice.input" = "“Lunch with Ana, 25”";
+"tuYalaListo.demo.voice.record" = "Lunch with Ana";
+"tuYalaListo.demo.voice.category" = "Food";
+"tuYalaListo.demo.voice.via" = "By voice";
+"tuYalaListo.demo.photo.input" = "Photo of the grocery receipt";
+"tuYalaListo.demo.photo.record" = "Groceries";
+"tuYalaListo.demo.photo.category" = "Shopping";
+"tuYalaListo.demo.photo.via" = "With a photo";
+"tuYalaListo.demo.ai.input" = "“Log today's taxi, 12”";
+"tuYalaListo.demo.ai.record" = "Taxi";
+"tuYalaListo.demo.ai.category" = "Transport";
+"tuYalaListo.demo.ai.via" = "With Yala AI";
+"tuYalaListo.today.pay" = "You pay today";
+"tuYalaListo.today.chargeYearly" = "On %1$@ you pay %2$@ a year";
+"tuYalaListo.today.chargeMonthly" = "On %1$@ you pay %2$@ a month";
+"tuYalaListo.today.reminder" = "We'll remind you %d days before";
+"tuYalaListo.timeline.today" = "Today";
+"tuYalaListo.timeline.todayOneMonth" = "Your free month of Pro starts";
+"tuYalaListo.timeline.todayDays" = "Your %d free days of Pro start";
+"tuYalaListo.timeline.reminder" = "We remind you your trial is about to end";
+"tuYalaListo.timeline.charge" = "First charge: %@. Cancel before and pay nothing.";
