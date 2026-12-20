@@ -268,3 +268,93 @@ enum LiveActivities24Contexto {
         return AppBootstrapper.shared.remoteChangeModelContext
     }
 }
+
+// MARK: - Lo que la Bandeja resuelve (card YAL-631)
+
+/// Qué tarjetas son de unos borradores resueltos en la Bandeja. Pura: recibe los vínculos que la app ya apunta.
+nonisolated enum LiveActivities24CierreBandejaLogica {
+
+    struct Tarjetas: Equatable, Sendable {
+        /// Referencias `applepay:<uuid>` de las tarjetas de Apple Pay.
+        var applePay: Set<String> = []
+        /// Ids de los borradores del correo (`mail:<id>` sin el prefijo).
+        var correo: Set<String> = []
+    }
+
+    /// `vinculos`: entrada de la cola → claves de sus borradores (`VinculosDeAvisos.pendientes`). `correos`: id del
+    /// borrador del correo → clave del borrador local (`AvisoBancoPush.Localizador`).
+    static func tarjetas(deBorradores claves: Set<String>, vinculos: [String: [String]],
+                         correos: [String: String]) -> Tarjetas {
+        guard !claves.isEmpty else { return Tarjetas() }
+        var resultado = Tarjetas()
+        for (referencia, suyas) in vinculos
+        where referencia.lowercased().hasPrefix("applepay:") && !claves.isDisjoint(with: suyas) {
+            resultado.applePay.insert(referencia.lowercased())
+        }
+        for (id, clave) in correos where claves.contains(clave) {
+            resultado.correo.insert(id.lowercased())
+        }
+        return resultado
+    }
+
+    /// Lo que se le dice al servidor: solo acepta `guardado` o `editado` (`gateway/src/mail/liveactivityCorreo/rutas.ts`).
+    /// Descartar o borrar cuenta como usarla en Yala: lo que importa es que no mande su aviso.
+    static func resultadoParaElServidor(aprobado: Bool) -> String { aprobado ? "guardado" : "editado" }
+
+    /// Se avisa al servidor si la tarjeta sigue en la lista de iOS o el borrador llegó hace poco (la tarjeta pudo
+    /// quitarse a mano y el aviso del servidor sigue en camino). Más viejo, el servidor ya mandó lo suyo.
+    static func avisarServidor(hayTarjeta: Bool, creadoEn: Date?, ahora: Date) -> Bool {
+        if hayTarjeta { return true }
+        guard let creadoEn else { return false }
+        return ahora.timeIntervalSince(creadoEn) < 2 * LiveActivities24Logica.vidaSinUsar
+    }
+}
+
+/// Al aprobar, descartar o borrar un gasto en la Bandeja, sus tarjetas (Apple Pay y correo) se cierran, su notificación de
+/// respaldo se cancela y el servidor del correo se entera de que se usó. Lo llama `DraftService`. Best-effort.
+@MainActor
+enum LiveActivities24CierreBandeja {
+
+    static func cerrar(deBorradores claves: Set<String>, aprobado: Bool, ahora: Date = .now) {
+        guard !claves.isEmpty else { return }
+        let localizados = (UserDefaults.standard.dictionary(forKey: AvisoBancoPush.Localizador.key) as? [String: Double]
+            ?? [:]).mapValues { Date(timeIntervalSinceReferenceDate: $0) }
+        let tarjetas = LiveActivities24CierreBandejaLogica.tarjetas(
+            deBorradores: claves, vinculos: VinculosDeAvisos.pendientes(),
+            correos: localizados.mapValues { ClaveBorrador.de($0) })
+        guard !tarjetas.applePay.isEmpty || !tarjetas.correo.isEmpty else { return }
+
+        for referencia in tarjetas.applePay {
+            LiveActivities24Respaldo.cancelar(identificador: NotificacionesQueSeLimpian.identificador(referencia: referencia))
+        }
+        for id in tarjetas.correo { PedidosTarjetaCorreo.retirar(id, en: LiveActivities24Correo.defaults) }
+        let resultado = LiveActivities24CierreBandejaLogica.resultadoParaElServidor(aprobado: aprobado)
+        Task { @MainActor in
+            for actividad in Activity<TarjetaApplePayAtributos>.activities
+            where tarjetas.applePay.contains(actividad.attributes.referencia.lowercased()) {
+                await LiveActivities24Gestor.cerrar(actividad)
+            }
+            for id in tarjetas.correo {
+                let referencia = TarjetaBancoCorreoReferencia.de(mailDraftID: id)
+                let suyas = Activity<TarjetaBancoCorreoAtributos>.activities
+                    .filter { $0.attributes.referencia.lowercased() == referencia }
+                for actividad in suyas where actividad.activityState != .ended && actividad.activityState != .dismissed {
+                    await LiveActivities24Gestor.cerrar(actividad)
+                }
+                guard LiveActivities24CierreBandejaLogica.avisarServidor(
+                    hayTarjeta: !suyas.isEmpty, creadoEn: localizados[id], ahora: ahora), puedeHablarConElServidor
+                else { continue }
+                _ = await BankEmailDraftService.makeClient()
+                    .avisarTarjetaCorreo(.usada, ["draftId": id, "resultado": resultado])
+            }
+        }
+    }
+
+    /// El mismo criterio que `LiveActivities24Correo` (allí es privado y su archivo no entra en esta pieza).
+    private static var puedeHablarConElServidor: Bool {
+        #if DEBUG
+        if UITestHooks.isActive { return false }
+        #endif
+        return ApplePayPendienteServidor.debeRegistrarAhora()
+    }
+}

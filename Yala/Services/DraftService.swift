@@ -269,6 +269,7 @@ final class DraftService {
         let noticeKey = ClaveBorrador.de(draft.createdAt)
         let transaction = try approveDraftCore(draft, currencyConverter: currencyConverter, splitLines: splitLines)
         clearNotices(ofDraftKeys: [noticeKey])
+        closeLiveCards(ofDraftKeys: [noticeKey], approved: true)
         // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba.
         if createsAnOwnRecord { NewUserMetrics.created(.firstExpense) }
         return transaction
@@ -599,6 +600,8 @@ final class DraftService {
         currencyConverter: CurrencyConverter
     ) throws -> BulkApproveOutcome {
         let context = try requireContext()
+        // Antes de aprobar: el borrador aprobado se borra, y leer un `@Model` borrado aborta.
+        let liveCardKeys = Self.draftKeys(drafts)
         var transactions: [TransactionItem] = []
         var genericApprovedCount = 0
         var skippedPossibleDuplicates: [InboxDraft] = []
@@ -802,6 +805,7 @@ final class DraftService {
         }
 
         clearNoticesOfResolvedDrafts()
+        closeLiveCards(ofResolvedAmong: liveCardKeys, approved: true, context: context)
         return BulkApproveOutcome(transactions: transactions, skippedPossibleDuplicates: skippedPossibleDuplicates)
     }
 
@@ -852,6 +856,7 @@ final class DraftService {
         try context.save()
         finishTransferApproval(approvedCount: 1, context: context)
         clearNotices(ofDraftKeys: keys)
+        closeLiveCards(ofDraftKeys: keys, approved: true)
         return transaction
     }
 
@@ -1081,11 +1086,13 @@ final class DraftService {
 
         try context.save()
         clearNotices(ofDraftKeys: [ClaveBorrador.de(draft.createdAt)])
+        closeLiveCards(ofDraftKeys: [ClaveBorrador.de(draft.createdAt)], approved: false)
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
     func bulkReject(_ drafts: [InboxDraft]) throws {
         let context = try requireContext()
+        let liveCardKeys = Self.draftKeys(drafts)
 
         var skipped = false
         for draft in drafts {
@@ -1099,6 +1106,7 @@ final class DraftService {
 
         try context.save()
         clearNoticesOfResolvedDrafts()
+        closeLiveCards(ofResolvedAmong: liveCardKeys, approved: false, context: context)
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -1121,11 +1129,14 @@ final class DraftService {
         deleteInboxDraftPruningRow(draft, in: context)
         try context.save()
         clearNotices(ofDraftKeys: [noticeKey])
+        closeLiveCards(ofDraftKeys: [noticeKey], approved: false)
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
     func bulkDelete(_ drafts: [InboxDraft]) throws {
         let context = try requireContext()
+        // Antes de borrar: leer un `@Model` borrado aborta.
+        let liveCardKeys = Self.draftKeys(drafts)
         var skipped = false
         for draft in drafts {
             // A0-Bridge: skip de los que no se pueden descartar (silent skip en bulk). La marca viva de una
@@ -1138,6 +1149,7 @@ final class DraftService {
         }
         try context.save()
         clearNoticesOfResolvedDrafts()
+        closeLiveCards(ofResolvedAmong: liveCardKeys, approved: false, context: context)
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -1298,6 +1310,41 @@ final class DraftService {
     private func clearNoticesOfResolvedDrafts() {
         guard !SwiftDataConfiguration.isRunningTests else { return }
         Task { await AvisosDeBandeja.shared.actualizar(incluyeGenerales: false) }
+    }
+
+    // MARK: - Tarjetas de Live Activities (card YAL-631)
+
+    /// Cierra las tarjetas (Apple Pay y correo) de estos borradores resueltos y cancela su respaldo. Best-effort, fuera
+    /// del guardado. Guardar editado no las cierra: el gasto sigue pendiente y conserva su tarjeta.
+    private func closeLiveCards(ofDraftKeys keys: Set<String>, approved: Bool) {
+        guard !SwiftDataConfiguration.isRunningTests else { return }
+        LiveActivities24CierreBandeja.cerrar(deBorradores: keys, aprobado: approved)
+    }
+
+    /// Tras un lote: solo los que ya no están pendientes. Los que el lote dejó en la Bandeja conservan su tarjeta.
+    private func closeLiveCards(ofResolvedAmong keys: Set<String>, approved: Bool, context: ModelContext) {
+        guard !SwiftDataConfiguration.isRunningTests, !keys.isEmpty else { return }
+        let pendingRaw = DraftStatus.pending.rawValue
+        let descriptor = FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> { $0.statusRaw == pendingRaw })
+        do {
+            let pending = Self.draftKeys(try context.fetch(descriptor))
+            closeLiveCards(ofDraftKeys: Self.resolvedKeys(keys, stillPending: pending), approved: approved)
+        } catch {
+            // Sin saber qué sigue pendiente no se cierra nada: una tarjeta de más se va sola a su hora.
+            #if DEBUG
+            print("DraftService: Error: fetch de pendientes para cerrar tarjetas: \(error)")
+            #endif
+        }
+    }
+
+    /// Las claves (`ClaveBorrador`) de estos borradores. Se leen ANTES de aprobar o borrar.
+    static func draftKeys(_ drafts: [InboxDraft]) -> Set<String> {
+        Set(drafts.map { ClaveBorrador.de($0.createdAt) })
+    }
+
+    /// De las claves de un lote, las que ya no siguen pendientes.
+    static func resolvedKeys(_ keys: Set<String>, stillPending: Set<String>) -> Set<String> {
+        keys.subtracting(stillPending)
     }
 
     // MARK: - Bulk Updates
