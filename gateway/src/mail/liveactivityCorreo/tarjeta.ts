@@ -98,9 +98,15 @@ async function cerrarActividades(
 }
 
 export interface ResumenTarjetasCorreo {
+  /** Vencidas cuyo `end` llegó de verdad a al menos un teléfono (o que APNs dio por terminadas). */
   cerradas: number;
   avisos: number;
   reintentar: number;
+  /**
+   * Vencidas sin permiso de cierre: nunca llegó el token de push de la tarjeta, así que el servidor no pudo retirarla y
+   * puede seguir en pantalla. No suman en `cerradas` (YAL-633). Si el token llega después, `registrarActividad` la retira.
+   */
+  sinPermiso: number;
 }
 
 export type AvisoSender = (env: Env, userId: string, draftId: string, payload: DraftPayload) => Promise<BankMailNoticeResult>;
@@ -115,7 +121,7 @@ export async function cerrarTarjetasCorreoVencidas(
   send: LiveActivitySender = sendPush,
   avisar: AvisoSender = (e, u, d, p) => sendBankMailNotice(e, u, d, p, send),
 ): Promise<ResumenTarjetasCorreo> {
-  const resumen: ResumenTarjetasCorreo = { cerradas: 0, avisos: 0, reintentar: 0 };
+  const resumen: ResumenTarjetasCorreo = { cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 };
   if (!tarjetaCorreoEncendida(env)) return resumen;
   try {
     for (const fila of await filasVencidas(env, now, LIVEACTIVITY_LOTE)) {
@@ -124,11 +130,18 @@ export async function cerrarTarjetasCorreoVencidas(
       // Cada fila por su lado: una que falle no deja sin aviso a las demás.
       try {
         if (fila.cerrada_en === null && (await reclamar(env, userId, draftId, "cerrada_en", now))) {
-          const pendiente = await cerrarActividades(env, userId, draftId, await actividadesDe(env, userId, draftId), now, send);
-          if (pendiente && reintenta) {
-            await soltar(env, userId, draftId, "cerrada_en");
-            resumen.reintentar++;
-          } else if (!pendiente) resumen.cerradas++;
+          const actividades = await actividadesDe(env, userId, draftId);
+          if (actividades.length === 0) {
+            // Sin token de la tarjeta no hay nada que mandar: no es un cierre, y contarlo como tal escondía el fallo. La
+            // fila queda reclamada igual, para que un token tardío la retire en el acto (`registrarActividad`).
+            resumen.sinPermiso++;
+          } else {
+            const pendiente = await cerrarActividades(env, userId, draftId, actividades, now, send);
+            if (pendiente && reintenta) {
+              await soltar(env, userId, draftId, "cerrada_en");
+              resumen.reintentar++;
+            } else if (!pendiente) resumen.cerradas++;
+          }
         }
       } catch (err) {
         fallo("cerrar", err);
@@ -151,8 +164,10 @@ export async function cerrarTarjetasCorreoVencidas(
   } catch (err) {
     fallo("cron", err);
   }
-  if (resumen.cerradas + resumen.avisos + resumen.reintentar > 0) {
-    console.log(`[correo-tarjeta] cron cerradas=${resumen.cerradas} avisos=${resumen.avisos} reintentar=${resumen.reintentar}`);
+  if (resumen.cerradas + resumen.avisos + resumen.reintentar + resumen.sinPermiso > 0) {
+    console.log(
+      `[correo-tarjeta] cron cerradas=${resumen.cerradas} sinPermiso=${resumen.sinPermiso} avisos=${resumen.avisos} reintentar=${resumen.reintentar}`,
+    );
   }
   return resumen;
 }
