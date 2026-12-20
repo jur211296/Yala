@@ -107,31 +107,16 @@ struct SugerenciaPresupuestoTarjeta: View {
         switch servicio.estado {
         case .listo(let sugerencias, let consejo):
             if let s = sugerencias.first(where: { $0.id == c.id }) {
-                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                    Label(PresupuestosIAAvisosText.Tarjeta.titulo, systemImage: "sparkles")
-                        .font(DS.Typography.caption.weight(.semibold))
-                        .foregroundStyle(.thAccentText)
-                    Text(PresupuestosIAAvisosText.Tarjeta.propongo(monto))
-                        .font(DS.Typography.headline)
-                        .accessibilityIdentifier("presupuestosIA_sugerencia_titulo")
-                    Text(s.porque)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                    if let consejo {
-                        Text(consejo)
-                            .font(DS.Typography.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: DS.Spacing.sm) { botonesSugerencia(c, monto: monto) }
-                        VStack(spacing: DS.Spacing.sm) { botonesSugerencia(c, monto: monto) }
-                    }
+                if appPreferences.muestraMascota(en: Self.sitio) {
+                    // 4A (pieza 3 de la mascota, YAL-622): la sugerencia la dice la Gota, con «Usar» y «Ahora no».
+                    GotaQueHabla(sitio: Self.sitio, dice: Self.dice(
+                        propuesta: PresupuestosIAAvisosText.Tarjeta.propongo(monto), porque: s.porque, consejo: consejo,
+                        usar: PresupuestosIAAvisosText.Tarjeta.usar(monto), alUsar: { usar(c) }, alPosponer: { ahoraNo(c) }))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("presupuestosIA_sugerencia")
+                } else {
+                    tarjetaIAClasica(c, monto: monto, porque: s.porque, consejo: consejo)
                 }
-                .padding(DS.Spacing.lg)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .solidCard()
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("presupuestosIA_sugerencia")
             }
         case .cargando:
             lineaEstado(PresupuestosIAAvisosText.Tarjeta.cargando, id: "presupuestosIA_cargando", reintentar: false)
@@ -142,6 +127,55 @@ struct SugerenciaPresupuestoTarjeta: View {
         case .sinPro:
             tarjetaCalculo(c)
         }
+    }
+
+    /// La tarjeta de la sugerencia de siempre, con la chispa: la de la mascota apagada.
+    private func tarjetaIAClasica(_ c: CandidataPresupuesto, monto: String, porque: String, consejo: String?) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            Label(PresupuestosIAAvisosText.Tarjeta.titulo, systemImage: "sparkles")
+                .font(DS.Typography.caption.weight(.semibold))
+                .foregroundStyle(.thAccentText)
+            Text(PresupuestosIAAvisosText.Tarjeta.propongo(monto))
+                .font(DS.Typography.headline)
+                .accessibilityIdentifier("presupuestosIA_sugerencia_titulo")
+            Text(porque)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.secondary)
+            if let consejo {
+                Text(consejo)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.sm) { botonesSugerencia(c, monto: monto) }
+                VStack(spacing: DS.Spacing.sm) { botonesSugerencia(c, monto: monto) }
+            }
+        }
+        .padding(DS.Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("presupuestosIA_sugerencia")
+    }
+
+    /// El interruptor que la apaga: el de «Presupuestos, estadísticas e hitos».
+    static let sitio: MascotaSitio = .presupuestosHitos
+
+    /// Lo que dice la Gota: la propuesta en negrita, su porqué y, si lo hay, el consejo. Las dos salidas, botones.
+    @MainActor
+    static func dice(propuesta: String, porque: String, consejo: String?, usar: String,
+                     alUsar: @escaping () -> Void, alPosponer: @escaping () -> Void) -> GotaDice {
+        var partes: [GotaDice.Parte] = [.destacado(propuesta), .texto(" " + porque)]
+        if let consejo { partes.append(.texto("\n\n" + consejo)) }
+        return GotaDice(
+            id: "presupuesto-sugerencia-ia", titulo: MascotaText.nombre, estado: .propone, partes: partes,
+            acciones: [
+                GotaDice.Accion(id: "usar", texto: usar, estilo: .principal, identificador: "presupuestosIA_usar",
+                                hacer: alUsar),
+                GotaDice.Accion(id: "ahoraNo", texto: PresupuestosIAAvisosText.Tarjeta.ahoraNo, estilo: .secundaria,
+                                identificador: "presupuestosIA_ahoraNo", hacer: alPosponer)
+            ],
+            identificador: "presupuestosIA_sugerencia_titulo")
     }
 
     @ViewBuilder

@@ -27,4 +27,19 @@ enum MascotaChatText {
 
     /// «Yala IA está preparando la respuesta»: lo que lee VoiceOver mientras la mascota piensa en el chat.
     static var pensando: String { string("pensando") }
+
+    /// «Hola, soy Yala IA. Puedo ayudarte con esto:»: la presentación del chat vacío (5C, pieza 3, card YAL-622).
+    static var presentacion: String { string("presentacion") }
+
+    /// «Ahora no»: cierra un aviso que dice la Gota.
+    static var ahoraNo: String { string("ahoraNo") }
+
+    /// La Gota ofrece juntar los nombres parecidos de los gastos hormiga (4A).
+    static var juntarNombresPropuesta: String { string("juntarNombres.propuesta") }
+
+    /// Lo que dice la Gota tras juntarlos.
+    static var juntarNombresHecho: String { string("juntarNombres.hecho") }
+
+    /// El botón de esa oferta.
+    static var juntarNombresAccion: String { string("juntarNombres.accion") }
 }

@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2026-12-19-mascota-pieza-3-ia-datos-y-chat"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Statistics/Components/InsightCard.swift",
+    "Yala/App/Views/Shared/AIInsightCardComponents.swift",
+    "Yala/App/Views/Planning/PresupuestosIA/SugerenciaPresupuestoTarjeta.swift",
+    "Yala/App/Views/Inbox/BandejaIAAviso/BandejaIAAvisoView.swift",
+    "Yala/App/Views/Chat/Inicio/ChatInicioGreeting.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaChat/MascotaPieza3Tests | 2026-12-19 (pieza 3 de la mascota, card YAL-622): el resumen y las observaciones de IA de Estadísticas, lo que juntó la IA en gastos hormiga, la sugerencia de presupuesto, el error de IA y el aviso de IA de la Bandeja los dice la Gota en su globo (dos seguidos, dos globos de la misma Gota); el chat de Yala IA vacío se presenta con la Gota grande y cada respuesta firma con cara de 40 pt y «Yala IA». Con la mascota apagada, la vista de siempre. uitest:YalaUITests/AntExpensesAIProUITests, YalaUITests/BandejaIAAvisoUITests (los ids de siempre siguen en los botones del globo). unit:YalaTests/MascotaChat/MascotaChatTests. device-qa: capturas claro y oscuro de Yala Dev en capturas/despues-*.",
+  "lastVerified": "2026-12-19"
+}

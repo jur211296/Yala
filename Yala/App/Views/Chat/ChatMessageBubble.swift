@@ -5,7 +5,8 @@
 //  Burbuja de un mensaje del chat, como en una app de mensajería: el color dice quién habla (la del usuario en el
 //  acento, a la derecha; la de Yala IA en blanco, a la izquierda). Los de Yala IA llevan a su izquierda el avatar de la
 //  mascota (punto 9 de la mascota, card YAL-448) cuando el chat lo pide (`chatMuestraAvatarYalaIA`): lo pide el chat de
-//  Yala IA, no el de Grupos ni la vista previa de la bienvenida.
+//  Yala IA, no el de Grupos ni la vista previa de la bienvenida. Desde la pieza 3 de la revisión profunda (opción 5C,
+//  card YAL-622) cada respuesta firma con la cara de 40 pt y el nombre «Yala IA» encima, como Scout en Fable.
 //
 
 import SwiftUI
@@ -36,7 +37,7 @@ struct ChatMessageBubble: View {
             HStack {
                 if isUser { Spacer(minLength: DS.Spacing.xxxl) }
 
-                ChatYalaIARow(isUser: isUser) {
+                ChatYalaIARow(isUser: isUser, conNombre: true) {
                     VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Spacing.sm) {
                         bubbleText
                             .padding(.horizontal, DS.Spacing.lg)
@@ -86,14 +87,16 @@ extension EnvironmentValues {
     @Entry var chatMuestraAvatarYalaIA: Bool = false
 }
 
-/// El avatar de Yala IA: la Gota chica, del color del tema. Para VoiceOver es decoración (lo dice `MascotaGota`).
+/// El avatar de Yala IA: la Gota del color del tema, de 40 pt junto a sus respuestas (5C) y de 28 junto al saludo.
+/// Para VoiceOver es decoración (lo dice `MascotaGota`).
 struct ChatYalaIAAvatar: View {
     var estado: MascotaEstado = .reposo
     var animada: Bool = false
+    var lado: CGFloat = ChatYalaIALayout.ladoFirma
     @Environment(\.yalaTheme) private var theme
 
     var body: some View {
-        MascotaGota(estado: estado, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme), animada: animada)
+        MascotaGota(estado: estado, lado: lado, paleta: MascotaPaleta(tema: theme), animada: animada)
     }
 }
 
@@ -104,6 +107,10 @@ struct ChatYalaIARow<Content: View>: View {
     var isUser: Bool = false
     var estado: MascotaEstado = .reposo
     var animada: Bool = false
+    /// El lado de la cara: 40 pt junto a lo que responde (5C); el saludo pasa el chico.
+    var lado: CGFloat = ChatYalaIALayout.ladoFirma
+    /// «Yala IA» encima de lo que dice, como Scout en Fable: lo llevan sus respuestas.
+    var conNombre: Bool = false
     @ViewBuilder let content: Content
 
     @Environment(\.chatMuestraAvatarYalaIA) private var muestraAvatar
@@ -116,10 +123,20 @@ struct ChatYalaIARow<Content: View>: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.sm))
             layout {
-                ChatYalaIAAvatar(estado: estado, animada: animada)
-                    // Junto a la burbuja, a la altura de su primera línea.
-                    .padding(.top, pila ? DS.Spacing.none : DS.Spacing.xs)
-                content
+                ChatYalaIAAvatar(estado: estado, animada: animada, lado: lado)
+                    // Junto a la burbuja, a la altura de su primera línea; con el nombre encima, a la del nombre.
+                    .padding(.top, pila || conNombre ? DS.Spacing.none : DS.Spacing.xs)
+                if conNombre {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        Text(MascotaText.nombre)
+                            .font(DS.Typography.labelSmall.weight(.semibold))
+                            .foregroundStyle(.thAccentText)
+                            .accessibilityIdentifier("chat_yala_ia_firma")
+                        content
+                    }
+                } else {
+                    content
+                }
             }
         } else {
             content
@@ -130,14 +147,17 @@ struct ChatYalaIARow<Content: View>: View {
 /// Dónde va el avatar y cuánto se corre lo que cuelga de un mensaje de Yala IA (sus opciones), para alinearse con la
 /// burbuja. Lógica pura.
 enum ChatYalaIALayout {
+    /// La cara que firma cada respuesta (5C): entre la chica (28) y la mediana (56).
+    static let ladoFirma: CGFloat = 40
+
     /// Con un tamaño de accesibilidad el avatar va encima y la burbuja baja a su línea.
     static func apila(_ tipoDeLetra: DynamicTypeSize) -> Bool { tipoDeLetra.isAccessibilitySize }
 
     /// Lo que se corre a la derecha lo que va bajo una burbuja de Yala IA: el lado del avatar y su separación. Cero sin
     /// avatar o cuando la burbuja baja a su línea.
-    static func sangria(muestraAvatar: Bool, tipoDeLetra: DynamicTypeSize) -> CGFloat {
+    static func sangria(muestraAvatar: Bool, tipoDeLetra: DynamicTypeSize, lado base: CGFloat = ladoFirma) -> CGFloat {
         guard muestraAvatar, !apila(tipoDeLetra),
-              let lado = MascotaReglas.ladoVisible(base: MascotaLado.chico, contexto: .uso, tipoDeLetra: tipoDeLetra)
+              let lado = MascotaReglas.ladoVisible(base: base, contexto: .uso, tipoDeLetra: tipoDeLetra)
         else { return 0 }
         return lado + DS.Spacing.sm
     }
@@ -145,17 +165,20 @@ enum ChatYalaIALayout {
 
 extension View {
     /// Alinea lo que cuelga de un mensaje de Yala IA (las opciones del inicio, las píldoras del saludo) con su burbuja.
-    func alineadoConBurbujaDeYalaIA() -> some View {
-        modifier(AlineadoConBurbujaDeYalaIA())
+    /// `lado` es el de la cara de la burbuja de la que cuelga: 40 bajo una respuesta, el chico bajo el saludo.
+    func alineadoConBurbujaDeYalaIA(lado: CGFloat = ChatYalaIALayout.ladoFirma) -> some View {
+        modifier(AlineadoConBurbujaDeYalaIA(lado: lado))
     }
 }
 
 private struct AlineadoConBurbujaDeYalaIA: ViewModifier {
+    let lado: CGFloat
     @Environment(\.chatMuestraAvatarYalaIA) private var muestraAvatar
     @Environment(\.dynamicTypeSize) private var tipoDeLetra
 
     func body(content: Content) -> some View {
-        content.padding(.leading, ChatYalaIALayout.sangria(muestraAvatar: muestraAvatar, tipoDeLetra: tipoDeLetra))
+        content.padding(.leading, ChatYalaIALayout.sangria(muestraAvatar: muestraAvatar, tipoDeLetra: tipoDeLetra,
+                                                           lado: lado))
     }
 }
 

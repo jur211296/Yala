@@ -331,31 +331,14 @@ struct InsightsTabView: View {
                         .transition(.loadingPlaceholder)
                         .spansAllColumns()
                 } else if let aiCards = viewModel.aiInsights?.cards, !aiCards.isEmpty {
-                    ForEach(Array(aiCards.enumerated()), id: \.offset) { _, card in
-                        let sentiment: Sentiment = switch card.sentiment {
-                        case "positive": .positive
-                        case "attention": .attention
-                        default: .neutral
-                        }
-                        InsightCard(insight: InsightResult(
-                            id: "ai_\(card.text.prefix(20))",
-                            icon: card.icon,
-                            text: AIInsightCardComponents.markdownAttributed(card.text),
-                            sentiment: sentiment,
-                            isProOnly: true,
-                            tip: card.tip.map { AIInsightCardComponents.markdownAttributed($0) }
-                        ))
-                    }
-
-                    // Fun fact after AI cards
-                    if let funFact = viewModel.aiInsights?.funFact {
-                        InsightCard(insight: InsightResult(
-                            id: "ai_fun_fact",
-                            icon: "lightbulb",
-                            text: AIInsightCardComponents.markdownAttributed(funFact),
-                            sentiment: .positive,
-                            isProOnly: true
-                        ))
+                    let observaciones = aiObservations(aiCards, funFact: viewModel.aiInsights?.funFact)
+                    if appPreferences.muestraMascota(en: InsightCard.sitio) {
+                        // 4A (pieza 3 de la mascota, YAL-622): las observaciones salen de la misma Gota, un globo por
+                        // observación, como en un chat. Solo la primera saluda.
+                        GotaQueHabla(sitio: InsightCard.sitio, globos: observaciones.map(InsightCard.dice))
+                            .spansAllColumns()
+                    } else {
+                        ForEach(observaciones) { InsightCard(insight: $0) }
                     }
                 } else if let error = viewModel.aiError {
                     // Con el resumen que sale solo (UX 2.2 · L11-7), un fallo dejaba el título «Observaciones» sin nada
@@ -404,6 +387,35 @@ struct InsightsTabView: View {
         // (`DetailContainerView`, `InsightsViewModel.autoRefreshIfNeeded`), así sale también en el hero y en Distribución.
         // Card C7: «Analizando…» → las observaciones de la IA, fundiéndose; solo esta sección.
         .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.isLoadingAI)
+    }
+
+    /// Las observaciones de la IA y, al final, su dato curioso.
+    private func aiObservations(_ cards: [LLMInsightCard], funFact: String?) -> [InsightResult] {
+        var resultado = cards.map { card in
+            let sentiment: Sentiment = switch card.sentiment {
+            case "positive": .positive
+            case "attention": .attention
+            default: .neutral
+            }
+            return InsightResult(
+                id: "ai_\(card.text.prefix(20))",
+                icon: card.icon,
+                text: AIInsightCardComponents.markdownAttributed(card.text),
+                sentiment: sentiment,
+                isProOnly: true,
+                tip: card.tip.map { AIInsightCardComponents.markdownAttributed($0) }
+            )
+        }
+        if let funFact {
+            resultado.append(InsightResult(
+                id: "ai_fun_fact",
+                icon: "lightbulb",
+                text: AIInsightCardComponents.markdownAttributed(funFact),
+                sentiment: .positive,
+                isProOnly: true
+            ))
+        }
+        return resultado
     }
 
     // MARK: - Free Observations Section
@@ -853,6 +865,108 @@ struct InsightsTabView: View {
     /// (`InsightsViewModel.autoRefreshAntAIIfNeeded`). Un fallo no enseña nada: el bloque gratis sigue igual.
     @ViewBuilder
     private var antExpensesAIBlock: some View {
+        if appPreferences.muestraMascota(en: InsightCard.sitio) {
+            antExpensesAIBlockConGota
+        } else {
+            antExpensesAIBlockClasico
+        }
+    }
+
+    /// 4A (pieza 3 de la mascota, YAL-622): lo que juntó y el consejo los dice la Gota; las tiendas juntadas siguen
+    /// debajo, cada una abre sus registros. La invitación la hace ella, con su botón.
+    @ViewBuilder
+    private var antExpensesAIBlockConGota: some View {
+        if let insight = viewModel.antAI, !insight.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                GotaQueHabla(sitio: InsightCard.sitio, globos: antAIGlobos(insight))
+                if !insight.mergedGroups.isEmpty {
+                    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                        ForEach(Array(insight.mergedGroups.prefix(3).enumerated()), id: \.offset) { _, group in
+                            antAIMergeRow(group)
+                        }
+                    }
+                    .padding(DS.Spacing.md)
+                    .background(.thBackground, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("insights_ant_expenses_ai")
+        } else if viewModel.isLoadingAntAI {
+            GotaQueHabla(sitio: InsightCard.sitio, dice: GotaDice(
+                id: "ant_ai_cargando", titulo: MascotaText.nombre, estado: .pensando,
+                partes: [.texto(L10n.Insights.analyzingData)]))
+                .transition(.loadingPlaceholder)
+        } else if !appPreferences.hasCurrentAIInsightsConsent {
+            // El toque sigue siendo el que autoriza enviar los nombres de las compras pequeñas.
+            GotaQueHabla(sitio: InsightCard.sitio, dice: GotaDice(
+                id: "ant_ai_invita", titulo: MascotaText.nombre, estado: .propone,
+                partes: [.texto(MascotaChatText.juntarNombresPropuesta)],
+                acciones: [GotaDice.Accion(
+                    id: "juntar", texto: MascotaChatText.juntarNombresAccion, estilo: .principal,
+                    identificador: "insights_ant_expenses_ai_cta", hacer: { showAntAIConsentAlert = true })]))
+        }
+    }
+
+    /// Los globos de la Gota en gastos hormiga: qué juntó (con el total junto) y el consejo.
+    private func antAIGlobos(_ insight: AntAIInsight) -> [GotaDice] {
+        var globos: [GotaDice] = []
+        if !insight.mergedGroups.isEmpty {
+            var partes: [GotaDice.Parte] = [.destacado(MascotaChatText.juntarNombresHecho)]
+            var identificador: String?
+            if let total = insight.combinedTotal, let count = insight.combinedCount {
+                partes.append(.texto("\n" + L10n.Insights.antExpensesAICombined(
+                    total: appPreferences.currency(total, currencyCode: defaultCurrencyCode), count: count)))
+                identificador = "insights_ant_expenses_ai_combined"
+            }
+            globos.append(GotaDice(id: "ant_ai_juntados", titulo: MascotaText.nombre, partes: partes,
+                                   identificador: identificador))
+        }
+        if let tip = insight.tip {
+            globos.append(GotaDice(id: "ant_ai_consejo", titulo: globos.isEmpty ? MascotaText.nombre : nil,
+                                   partes: [.rico(AIInsightCardComponents.markdownAttributed(tip))],
+                                   identificador: "insights_ant_expenses_ai_tip"))
+        }
+        return globos
+    }
+
+    /// Una tienda que juntó la IA: abre sus registros, con todas sus grafías.
+    private func antAIMergeRow(_ group: AntAIMergedGroup) -> some View {
+        Button {
+            onShowMerchantRecords(RecordsMerchantFilter(label: group.label, keys: group.keys))
+        } label: {
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                    Text(group.label)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Spacer(minLength: DS.Spacing.sm)
+                    Text(L10n.Insights.antExpensesRow(
+                        count: group.count,
+                        total: appPreferences.currency(group.total, currencyCode: defaultCurrencyCode)))
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Text(L10n.Insights.antExpensesAIAlsoWritten(group.otherLabels.map { "«\($0)»" }
+                    .formatted(.list(type: .and))))
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(ResumenOpcionBText.Ant.rowHint)
+        .accessibilityIdentifier("insights_ant_expenses_ai_merge")
+    }
+
+    /// Con la mascota apagada: la franja de siempre, con la chispa.
+    @ViewBuilder
+    private var antExpensesAIBlockClasico: some View {
         if let insight = viewModel.antAI, !insight.isEmpty {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 if !insight.mergedGroups.isEmpty {

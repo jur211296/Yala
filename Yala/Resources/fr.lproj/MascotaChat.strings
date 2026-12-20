@@ -2,3 +2,18 @@
 
 /* Lo que lee VoiceOver mientras Yala IA prepara su respuesta en el chat (la mascota pensando junto a los puntos). */
 "mascotaChat.pensando" = "Yala IA prépare la réponse";
+
+/* Pieza 3 de la revisión profunda (card YAL-622, opción 5C): Yala IA se presenta al abrir el chat vacío, con la Gota grande. «Yala IA» no se traduce. */
+"mascotaChat.presentacion" = "Bonjour, je suis Yala IA. Je peux t'aider avec ceci :";
+
+/* Botón para cerrar un aviso que dice la Gota (el de la IA de la Bandeja): no vuelve a salir en un tiempo. */
+"mascotaChat.ahoraNo" = "Pas maintenant";
+
+/* Gastos hormiga en Estadísticas (opción 4A): la Gota ofrece juntar los nombres parecidos de una misma tienda. */
+"mascotaChat.juntarNombres.propuesta" = "Je peux regrouper les petits achats d'un même magasin que tu as écrits de plusieurs façons.";
+
+/* El botón de esa oferta: pide el permiso de IA y junta los nombres. */
+"mascotaChat.juntarNombres.accion" = "Les regrouper";
+
+/* Gastos hormiga (opción 4A): lo que dice la Gota tras juntar los nombres parecidos; debajo va el total juntado. */
+"mascotaChat.juntarNombres.hecho" = "J'ai regroupé les noms d'un même magasin.";

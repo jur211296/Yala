@@ -20,7 +20,8 @@ struct ChatGreetingBubble: View {
 
     var body: some View {
         HStack {
-            ChatYalaIARow {
+            // El saludo va con la cara chica, como en la maqueta 5C; la de 40 y el nombre son de las respuestas.
+            ChatYalaIARow(lado: MascotaLado.chico) {
                 bubble
             }
 
