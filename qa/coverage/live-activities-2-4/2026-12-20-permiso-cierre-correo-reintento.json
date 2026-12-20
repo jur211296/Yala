@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-20-permiso-cierre-correo-reintento"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Correo.swift"
+  ],
+  "coverage": "2026-12-20 (YAL-634): el permiso de cierre (token de push) de cada tarjeta del correo del banco se guarda en el App Group antes de mandarlo y solo se quita cuando el servidor contesta ok; si falla se reintenta al arrancar, al volver a primer plano, al desbloquear y con cada token nuevo. Lo ya enviado no se repite (resumen SHA-256), dos reintentos a la vez mandan una sola vez, y lo de más de 24 h o de una tarjeta terminada se descarta. unit:YalaTests/LiveActivityReintentoPermiso/PermisoCierreReintentoTests (14 casos; mutante sin el candado de envíos en curso: rojo). El envío real con el iPhone bloqueado se valida en el dispositivo.",
+  "lastVerified": "2026-12-20"
+}

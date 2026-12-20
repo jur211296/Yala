@@ -8,7 +8,8 @@
 //  Lo que hace la app:
 //  - **Registra el permiso de inicio** (`registrarInicio`): el token que da iOS, con los textos en el idioma de Yala. Lo
 //    repite si cambian el token, el idioma, la mascota o la moneda, y cada semana (en el servidor caduca a los 60 días).
-//  - **Manda el token de cada tarjeta abierta** (`seguir`), para que el servidor la pueda cerrar.
+//  - **Manda el token de cada tarjeta abierta** (`seguir`), para que el servidor la pueda cerrar. Si no sale, lo guarda y lo
+//    reintenta al volver a primer plano, al desbloquear o al arrancar (`PermisosCierreCorreo`, YAL-634).
 //  - **Guarda desde la tarjeta** (`guardar`). El borrador puede no haber llegado al teléfono: lo trae y lo aprueba. Con
 //    Yala cerrada no hay almacén, y el pedido espera en el App Group hasta que se abra.
 //  - **Aprueba desde el aviso** (`aprobarDesdeElAviso`), por la misma cola que el del pago automático.
@@ -20,6 +21,7 @@ import ActivityKit
 import CryptoKit
 import Foundation
 import SwiftData
+import UIKit
 
 // MARK: - Los pedidos de «Guardar» que esperan a que Yala se abra
 
@@ -48,6 +50,93 @@ nonisolated enum PedidosTarjetaCorreo {
 
     private static func crudo(_ defaults: UserDefaults?) -> [String: Double] {
         defaults?.dictionary(forKey: clave) as? [String: Double] ?? [:]
+    }
+}
+
+// MARK: - Los permisos de cierre que aún no llegaron al servidor
+
+/// El token de cada tarjeta abierta (`seguir`) es lo único con lo que el servidor puede cerrarla (YAL-634). Se guarda
+/// antes de mandarlo y se quita cuando el servidor contesta que sí: si el envío falla, o Yala se cierra a mitad, queda
+/// aquí y se reintenta en la siguiente ocasión (`LiveActivities24Correo.reintentarPermisosCierre`). De lo ya enviado
+/// solo se guarda su resumen, para no mandarlo dos veces.
+nonisolated enum PermisosCierreCorreo {
+    static let clavePendientes = "liveActivities24.correo.cierrePendiente"
+    static let claveEnviados = "liveActivities24.correo.cierreEnviado"
+    /// La tarjeta vive como mucho 8 h; pasado un día, el permiso ya no sirve.
+    static let caducidad: TimeInterval = 24 * 3600
+
+    struct Pendiente: Equatable {
+        let mailDraftID: String
+        let token: String
+        let sandbox: Bool
+        let guardadoEn: Date
+    }
+
+    /// Lo que falta por mandar, sin lo caducado.
+    static func pendientes(en defaults: UserDefaults?, ahora: Date = .now) -> [Pendiente] {
+        crudo(defaults, clavePendientes).compactMap { id, valor -> Pendiente? in
+            guard let dicc = valor as? [String: Any], let token = dicc["token"] as? String,
+                  let en = dicc["en"] as? Double, ahora.timeIntervalSince1970 - en < caducidad else { return nil }
+            return Pendiente(mailDraftID: id, token: token, sandbox: dicc["sandbox"] as? Bool ?? false,
+                             guardadoEn: Date(timeIntervalSince1970: en))
+        }.sorted { $0.mailDraftID < $1.mailDraftID }
+    }
+
+    /// Un token nuevo de la misma tarjeta reemplaza al anterior: el servidor solo necesita el último.
+    static func guardar(_ id: String, token: String, sandbox: Bool, en defaults: UserDefaults?, ahora: Date = .now) {
+        var mapa = crudo(defaults, clavePendientes)
+        mapa[id.lowercased()] = ["token": token, "sandbox": sandbox, "en": ahora.timeIntervalSince1970] as [String: Any]
+        defaults?.set(mapa, forKey: clavePendientes)
+    }
+
+    /// Lo quita solo si sigue siendo ese token: uno más nuevo, llegado mientras tanto, se queda para el próximo envío.
+    static func quitar(_ id: String, siEs token: String? = nil, en defaults: UserDefaults?) {
+        var mapa = crudo(defaults, clavePendientes)
+        let clave = id.lowercased()
+        guard let actual = mapa[clave] else { return }
+        if let token, (actual as? [String: Any])?["token"] as? String != token { return }
+        mapa.removeValue(forKey: clave)
+        defaults?.set(mapa, forKey: clavePendientes)
+    }
+
+    /// Fuera lo que pasó de un día, en lo pendiente y en lo enviado.
+    static func descartarCaducados(en defaults: UserDefaults?, ahora: Date = .now) {
+        let vigentes = Set(pendientes(en: defaults, ahora: ahora).map(\.mailDraftID))
+        let mapa = crudo(defaults, clavePendientes)
+        if mapa.keys.contains(where: { !vigentes.contains($0) }) {
+            defaults?.set(mapa.filter { vigentes.contains($0.key) }, forKey: clavePendientes)
+        }
+        let enviados = crudo(defaults, claveEnviados)
+        let enviadosVigentes = enviados.filter { entrada in
+            guard let en = (entrada.value as? [String: Any])?["en"] as? Double else { return false }
+            return ahora.timeIntervalSince1970 - en < caducidad
+        }
+        if enviadosVigentes.count != enviados.count { defaults?.set(enviadosVigentes, forKey: claveEnviados) }
+    }
+
+    static func yaEnviado(_ id: String, token: String, en defaults: UserDefaults?, ahora: Date = .now) -> Bool {
+        guard let dicc = crudo(defaults, claveEnviados)[id.lowercased()] as? [String: Any],
+              let en = dicc["en"] as? Double, ahora.timeIntervalSince1970 - en < caducidad else { return false }
+        return dicc["resumen"] as? String == resumen(token)
+    }
+
+    static func marcarEnviado(_ id: String, token: String, en defaults: UserDefaults?, ahora: Date = .now) {
+        var mapa = crudo(defaults, claveEnviados)
+        mapa[id.lowercased()] = ["resumen": resumen(token), "en": ahora.timeIntervalSince1970] as [String: Any]
+        defaults?.set(mapa, forKey: claveEnviados)
+    }
+
+    static func borrarTodo(en defaults: UserDefaults?) {
+        defaults?.removeObject(forKey: clavePendientes)
+        defaults?.removeObject(forKey: claveEnviados)
+    }
+
+    private static func resumen(_ token: String) -> String {
+        SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func crudo(_ defaults: UserDefaults?, _ clave: String) -> [String: Any] {
+        defaults?.dictionary(forKey: clave) ?? [:]
     }
 }
 
@@ -313,6 +402,16 @@ enum LiveActivities24Correo {
             for await actividad in Activity<TarjetaBancoCorreoAtributos>.activityUpdates { seguir(actividad) }
         }
         for actividad in Activity<TarjetaBancoCorreoAtributos>.activities { seguir(actividad) }
+        // El permiso de cierre que no salió se reintenta al arrancar, al volver a primer plano y al desbloquear: con el
+        // iPhone bloqueado el envío puede fallar (YAL-634).
+        Task { @MainActor in await reintentarPermisosCierre() }
+        for nombre in [UIApplication.didBecomeActiveNotification, UIApplication.protectedDataDidBecomeAvailableNotification] {
+            Task { @MainActor in
+                for await _ in NotificationCenter.default.notifications(named: nombre).map({ _ in () }) {
+                    await reintentarPermisosCierre()
+                }
+            }
+        }
         Task { @MainActor in
             for await _ in NotificationCenter.default.notifications(named: .languageDidChange).map({ _ in () }) {
                 await registrarInicio()
@@ -325,12 +424,61 @@ enum LiveActivities24Correo {
               seguidas.insert(actividad.id).inserted else { return }
         Task { @MainActor in
             for await token in actividad.pushTokenUpdates {
-                guard puedeHablarConElServidor else { continue }
-                _ = await BankEmailDraftService.makeClient().avisarTarjetaCorreo(
-                    .actividad, ["draftId": id, "token": LiveActivities24PushToken.hex(token),
-                                 "sandbox": LiveActivities24PushToken.esSandbox])
+                await mandarPermisoCierre(mailDraftID: id, token: LiveActivities24PushToken.hex(token),
+                                          sandbox: LiveActivities24PushToken.esSandbox)
             }
         }
+    }
+
+    // MARK: El permiso de cierre, con reintento (YAL-634)
+
+    /// Los borradores cuyo permiso está saliendo ahora: un segundo envío del mismo espera a que termine el primero.
+    private static var enviandoCierre: Set<String> = []
+
+    /// Un token nuevo de una tarjeta: se guarda primero y se manda después. Si ya se mandó bien, no se repite.
+    static func mandarPermisoCierre(
+        mailDraftID id: String, token: String, sandbox: Bool, defaults: UserDefaults? = Self.defaults,
+        ahora: Date = .now, puedeEnviar: Bool? = nil,
+        viva: @MainActor (String) -> Bool = { tarjeta(TarjetaBancoCorreoReferencia.de(mailDraftID: $0)) != nil },
+        enviar: (String, String, Bool) async -> Bool? = enviarAlServidor
+    ) async {
+        guard !PermisosCierreCorreo.yaEnviado(id, token: token, en: defaults, ahora: ahora) else { return }
+        PermisosCierreCorreo.guardar(id, token: token, sandbox: sandbox, en: defaults, ahora: ahora)
+        await reintentarPermisosCierre(defaults: defaults, ahora: ahora, puedeEnviar: puedeEnviar, viva: viva,
+                                       enviar: enviar)
+    }
+
+    /// Manda lo que quedó pendiente. Lo caducado o de una tarjeta que ya no está se descarta; lo que vuelve a fallar se
+    /// queda para la próxima. Lo llaman el arranque, la vuelta a primer plano, el desbloqueo y cada token nuevo.
+    static func reintentarPermisosCierre(
+        defaults: UserDefaults? = Self.defaults, ahora: Date = .now, puedeEnviar: Bool? = nil,
+        viva: @MainActor (String) -> Bool = { tarjeta(TarjetaBancoCorreoReferencia.de(mailDraftID: $0)) != nil },
+        enviar: (String, String, Bool) async -> Bool? = enviarAlServidor
+    ) async {
+        PermisosCierreCorreo.descartarCaducados(en: defaults, ahora: ahora)
+        for pendiente in PermisosCierreCorreo.pendientes(en: defaults, ahora: ahora) {
+            let id = pendiente.mailDraftID
+            guard viva(id) else {
+                PermisosCierreCorreo.quitar(id, en: defaults)
+                continue
+            }
+            guard puedeEnviar ?? puedeHablarConElServidor else { return }
+            guard enviandoCierre.insert(id).inserted else { continue }
+            defer { enviandoCierre.remove(id) }
+            var enCurso: PermisosCierreCorreo.Pendiente? = pendiente
+            // Si mientras salía llegó un token más nuevo, se manda también: el servidor necesita el último.
+            while let actual = enCurso {
+                guard await enviar(id, actual.token, actual.sandbox) == true else { break }
+                PermisosCierreCorreo.quitar(id, siEs: actual.token, en: defaults)
+                PermisosCierreCorreo.marcarEnviado(id, token: actual.token, en: defaults, ahora: ahora)
+                enCurso = PermisosCierreCorreo.pendientes(en: defaults, ahora: ahora).first { $0.mailDraftID == id }
+            }
+        }
+    }
+
+    static func enviarAlServidor(_ id: String, _ token: String, _ sandbox: Bool) async -> Bool? {
+        await BankEmailDraftService.makeClient().avisarTarjetaCorreo(
+            .actividad, ["draftId": id, "token": token, "sandbox": sandbox])
     }
 
     /// Manda el permiso de inicio si hace falta. Lo llaman el token nuevo, el cambio de idioma y la vuelta a primer plano
@@ -389,6 +537,7 @@ enum LiveActivities24Correo {
     /// Al irse la cuenta: ni pedidos, ni nombres de cuentas, ni la firma (la cuenta siguiente registra la suya).
     static func borrarTodo() {
         PedidosTarjetaCorreo.borrarTodo(en: defaults)
+        PermisosCierreCorreo.borrarTodo(en: defaults)
         FichaCorreoBancoAlmacen.borrar()
         UserDefaults.standard.removeObject(forKey: claveFirma)
         UserDefaults.standard.removeObject(forKey: claveFirmaEn)
