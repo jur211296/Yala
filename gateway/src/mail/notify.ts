@@ -167,8 +167,14 @@ export function bankMailMovementKey(payload: Pick<DraftPayload, "kind" | "amount
  * `apns-collapse-id` del aviso: `bm-` + 32 hex del SHA-256 de la huella (35 bytes, por debajo de los 64 de APNs). Sin
  * datos legibles: el importe y el comercio no viajan en la cabecera.
  */
-export async function bankMailCollapseId(payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant" | "date">): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bankMailMovementKey(payload)));
+export async function bankMailCollapseId(
+  payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant" | "date"> & { content_hash?: unknown },
+): Promise<string> {
+  // Con la huella del correo, dos compras reales iguales no se pisan en el centro de notificaciones (YAL-653); el mismo
+  // aviso a dos tokens del mismo teléfono sigue dando el mismo id. Sin ella (lo encolado antes), como siempre.
+  const huella = draftContentHash(payload);
+  const basis = huella ? `${bankMailMovementKey(payload)}|${huella}` : bankMailMovementKey(payload);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(basis));
   const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   return `bm-${hex.slice(0, 32)}`;
 }
@@ -176,21 +182,29 @@ export async function bankMailCollapseId(payload: Pick<DraftPayload, "kind" | "a
 /** Ventana en que un segundo correo del mismo movimiento ya no avisa: los bancos mandan el duplicado en segundos. */
 export const BANK_MAIL_TWIN_WINDOW_MS = 10 * 60 * 1000;
 
+/** La huella del contenido del correo que guardó `processIncomingMail` (YAL-653), o null en lo encolado antes. */
+export function draftContentHash(payload: { content_hash?: unknown }): string | null {
+  return typeof payload.content_hash === "string" && payload.content_hash ? payload.content_hash : null;
+}
+
 /**
- * ¿Hay otro borrador de la cuenta, de los últimos 10 min, con la misma huella? Entonces este correo es el segundo aviso
- * del mismo pago (el banco mandó dos correos) y no vuelve a avisar, tanto si el primero avisó como si se calló por
- * Apple Pay. El borrador sí queda en la cola. Precio aceptado: dos compras idénticas en el mismo comercio en 10 min
- * avisan una vez (las dos llegan a la Bandeja). Nunca lanza: ante un error, avisa.
+ * ¿Hay otro borrador de la cuenta, de los últimos 10 min, con la misma huella de movimiento y el mismo contenido de
+ * correo? Entonces este correo es el mismo aviso otra vez (el banco o el reenvío lo mandó dos veces con otro Message-ID;
+ * el mismo Message-ID ya lo frena el «visto») y no vuelve a avisar, tanto si el primero avisó como si se calló por
+ * Apple Pay. El borrador sí queda en la cola. Dos correos DISTINTOS del mismo importe y comercio son dos compras reales
+ * y avisan los dos (YAL-653): hasta el 21-dic-2026 el segundo se callaba. Si alguno de los dos no trae la huella del
+ * contenido (lo encolado antes del cambio), se mantiene lo de antes: gemelo. Nunca lanza: ante un error, avisa.
  */
 export async function hasRecentTwinDraft(
   env: Env,
   userId: string,
   draftId: string,
-  payload: DraftPayload,
+  payload: DraftPayload & { content_hash?: unknown },
   now = Date.now(),
 ): Promise<boolean> {
   try {
     const key = bankMailMovementKey(payload);
+    const huella = draftContentHash(payload);
     const res = await env.DB.prepare(
       "SELECT id, payload FROM mail_drafts WHERE user_id = ? AND id != ? AND created_at >= ? ORDER BY created_at DESC LIMIT 20",
     )
@@ -206,7 +220,11 @@ export async function hasRecentTwinDraft(
       // Lo de Yala web y lo de la IA viajan por la misma cola: solo cuenta otro correo del banco.
       if ((other as { source?: string }).source) continue;
       if (typeof other.amount !== "number") continue;
-      if (bankMailMovementKey(other) === key) return true;
+      if (bankMailMovementKey(other) !== key) continue;
+      const otra = draftContentHash(other as { content_hash?: unknown });
+      // Los dos con huella y distinta: otra compra real, no un repetido.
+      if (huella && otra && huella !== otra) continue;
+      return true;
     }
     return false;
   } catch {

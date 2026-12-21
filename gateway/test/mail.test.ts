@@ -232,6 +232,8 @@ describe("la entrada de Email Routing", () => {
       suggested_subcategory_confidence: 0,
       suggested_account: null,
       suggested_account_confidence: 0,
+      // Solo la huella SHA-256 del contenido, para separar un reenvío de otra compra (YAL-653).
+      content_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
     expect(rows[0].payload).not.toContain("consumo con tu Tarjeta"); // ni el asunto
   });
