@@ -20,6 +20,8 @@ struct DividirBoletaReviewStep: View {
 
     @Environment(AppPreferences.self) private var appPreferences
     @State private var extraEditor: DividirBoletaExtraEditorTarget?
+    /// La línea cuya hoja está abierta (selector B de Jürgen, 21-dic-2026). Lo que se marca vive en `model.lineDraft`.
+    @State private var lineEditor: DividirBoletaLineEditorTarget?
 
     var body: some View {
         #if DEBUG
@@ -52,13 +54,10 @@ struct DividirBoletaReviewStep: View {
                 ForEach(items) { line in
                     DividirBoletaItemRow(
                         line: line,
-                        whoText: isCustom && !line.assignees.isEmpty
-                            ? names(line.assignees, in: choices) : L10n.ReceiptSplit.everyone,
+                        whoText: isCustom ? chipText(line) : L10n.ReceiptSplit.everyone,
                         amountText: money(ReceiptSplitLogic.cents(line.amount)),
                         isCustom: isCustom,
-                        people: choices,
-                        onEveryone: { model.setEveryone(for: line.id) },
-                        onToggle: { model.toggle($0, in: line.id) }
+                        onOpen: { openLine(line.id) }
                     )
                     .equatable()
                 }
@@ -155,6 +154,37 @@ struct DividirBoletaReviewStep: View {
         .sheet(item: $extraEditor) { target in
             extraSheet(for: target, choices: choices)
         }
+        .sheet(item: $lineEditor) { target in
+            if let line = model.lines.first(where: { $0.id == target.lineID }) {
+                DividirBoletaLineaSheet(model: model, line: line)
+            }
+        }
+    }
+
+    // MARK: - Hoja de la línea
+
+    private func openLine(_ lineID: UUID) {
+        model.beginLineDraft(lineID)
+        lineEditor = DividirBoletaLineEditorTarget(lineID: lineID)
+    }
+
+    /// «Entre todos» o «12 de 13 · Iguales».
+    private func chipText(_ line: ReceiptSplitLine) -> String {
+        switch DividirBoletaLogic.chip(for: line, people: model.people) {
+        case .everyone:
+            return L10n.ReceiptSplit.everyone
+        case .people(let count, let total, let mode):
+            return L10n.DividirBoleta.lineChipCount(count, total, modeName(mode))
+        }
+    }
+
+    private func modeName(_ mode: DividirBoletaLineMode) -> String {
+        switch mode {
+        case .equal: L10n.DividirBoleta.lineModeEqual
+        case .portions: L10n.DividirBoleta.lineModePortions
+        case .percent: L10n.DividirBoleta.lineModePercent
+        case .amount: L10n.DividirBoleta.lineModeAmount
+        }
     }
 
     // MARK: - Hoja de propina o servicio
@@ -237,6 +267,12 @@ enum DividirBoletaExtraEditorTarget: Identifiable, Hashable {
     }
 }
 
+/// Qué línea abre su hoja.
+struct DividirBoletaLineEditorTarget: Identifiable, Hashable {
+    let lineID: UUID
+    var id: UUID { lineID }
+}
+
 /// Una persona tal como sale en los menús de la revisión («Yo» para quien usa la app).
 nonisolated struct DividirBoletaPersonChoice: Identifiable, Equatable, Sendable {
     let id: String
@@ -273,19 +309,19 @@ struct DividirBoletaWhoChip: View {
     }
 }
 
-/// Un gasto: su nombre, el monto en segundo plano y debajo quién lo paga, que se cambia ahí mismo.
+/// Un gasto: su nombre, el monto en segundo plano y debajo quién lo paga. La cápsula dice cuántos van y cómo se parte
+/// («12 de 13 · Iguales») y abre la hoja de la línea (`DividirBoletaLineaSheet`); hasta el 21-dic-2026 abría un menú del
+/// sistema que se cerraba en cada toque.
 struct DividirBoletaItemRow: View, Equatable {
     let line: ReceiptSplitLine
     let whoText: String
     let amountText: String
     let isCustom: Bool
-    let people: [DividirBoletaPersonChoice]
-    let onEveryone: () -> Void
-    let onToggle: (String) -> Void
+    let onOpen: () -> Void
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.line == rhs.line && lhs.whoText == rhs.whoText && lhs.amountText == rhs.amountText
-            && lhs.isCustom == rhs.isCustom && lhs.people == rhs.people
+            && lhs.isCustom == rhs.isCustom
     }
 
     var body: some View {
@@ -304,30 +340,13 @@ struct DividirBoletaItemRow: View, Equatable {
                     .monospacedDigit()
             }
             if isCustom {
-                Menu {
-                    Button(action: onEveryone) {
-                        if line.assignees.isEmpty {
-                            Label(L10n.ReceiptSplit.everyone, systemImage: "checkmark")
-                        } else {
-                            Text(L10n.ReceiptSplit.everyone)
-                        }
-                    }
-                    Section(L10n.DividirBoleta.reviewWhoPaysMenu) {
-                        ForEach(people) { person in
-                            Button { onToggle(person.id) } label: {
-                                if line.assignees.contains(person.id) {
-                                    Label(person.name, systemImage: "checkmark")
-                                } else {
-                                    Text(person.name)
-                                }
-                            }
-                        }
-                    }
-                } label: {
+                Button(action: onOpen) {
                     DividirBoletaWhoChip(text: whoText, flagged: line.needsReview)
                 }
+                .buttonStyle(.borderless)
                 .tint(Color.primary)
                 .accessibilityLabel(L10n.DividirBoleta.reviewWhoPays(whoText))
+                .accessibilityHint(L10n.DividirBoleta.lineChipHint)
                 .accessibilityIdentifier("dividir_boleta_people_\(line.description)")
             } else {
                 DividirBoletaWhoChip(text: whoText, muted: true, showsChevron: false)

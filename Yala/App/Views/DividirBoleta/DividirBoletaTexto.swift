@@ -202,6 +202,57 @@ extension L10n {
         static var registerInInbox: String { s("register.inInbox") }
         /// «No se pudo guardar tu parte. Inténtalo otra vez.»
         static var registerFailed: String { s("register.failed") }
+        // MARK: Hoja de la línea (selector B y reparto B, 21-dic-2026)
+
+        /// «%1$d de %2$d · %3$@» («12 de 13 · Iguales»)
+        static func lineChipCount(_ count: Int, _ total: Int, _ mode: String) -> String { f("line.chipCount", count, total, mode) }
+        /// «Toca para elegir quién la paga y cómo se parte.»
+        static var lineChipHint: String { s("line.chipHint") }
+        /// «Cómo se parte»
+        static var lineModeLabel: String { s("line.modeLabel") }
+        /// «Iguales»
+        static var lineModeEqual: String { s("line.modeEqual") }
+        /// «Porciones»
+        static var lineModePortions: String { s("line.modePortions") }
+        /// «%»
+        static var lineModePercent: String { s("line.modePercent") }
+        /// «Monto»
+        static var lineModeAmount: String { s("line.modeAmount") }
+        /// «%1$@ · %2$d de %3$d» (el total de la línea y cuántos van)
+        static func lineSubtitle(_ amount: String, _ count: Int, _ total: Int) -> String {
+            f("line.subtitle", amount, count, total)
+        }
+        /// «Todos»
+        static var lineAll: String { s("line.all") }
+        /// «Ninguno»
+        static var lineNone: String { s("line.none") }
+        /// «Invertir»
+        static var lineInvert: String { s("line.invert") }
+        /// «No paga esta línea»
+        static var lineNotPaying: String { s("line.notPaying") }
+        /// «Falta asignar %@»
+        static func lineMissing(_ a0: String) -> String { f("line.missing", a0) }
+        /// «Sobran %@»
+        static func lineOver(_ a0: String) -> String { f("line.over", a0) }
+        /// «Cuadra con %@»
+        static func lineFits(_ a0: String) -> String { f("line.fits", a0) }
+        /// «Repartir lo que falta entre los vacíos»
+        static var lineFillEmpty: String { s("line.fillEmpty") }
+        /// «Sin nadie marcado, la línea va entre todos en partes iguales.»
+        static var lineEveryoneHint: String { s("line.everyoneHint") }
+        /// «%1$@ por porción · %2$d en total»
+        static func linePortionsSummary(_ each: String, _ total: Int) -> String { f("line.portionsSummary", each, total) }
+        /// «Pon al menos una porción para poder confirmar.»
+        static var lineNoPortions: String { s("line.noPortions") }
+        /// «Una porción más para %@»
+        static func lineMorePortions(_ a0: String) -> String { f("line.morePortions", a0) }
+        /// «Una porción menos para %@»
+        static func lineLessPortions(_ a0: String) -> String { f("line.lessPortions", a0) }
+        /// «Porcentaje de %@»
+        static func linePercentOf(_ a0: String) -> String { f("line.percentOf", a0) }
+        /// «Monto de %@»
+        static func lineAmountOf(_ a0: String) -> String { f("line.amountOf", a0) }
+
         /// «Cerrar»
         static var close: String { s("close") }
         /// «Volver»

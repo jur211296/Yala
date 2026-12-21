@@ -58,6 +58,9 @@ final class DividirBoletaModel {
     /// La imagen que se comparte: qué cuenta y con qué diseño.
     var imageKind: DividirBoletaImageKind = .summary
     var imageStyle: DividirBoletaImageStyle = .light
+    /// Lo que se va marcando y escribiendo en la hoja de una línea. Vive aquí y no en la hoja: si iOS rehace la hoja sin
+    /// cerrarla, no se pierde (regla de `swiftui-ds.md`). Solo cambia la línea al tocar Listo (`commitLineDraft`).
+    var lineDraft = DividirBoletaLineDraft.empty
 
     private var task: Task<Void, Never>?
 
@@ -171,7 +174,7 @@ final class DividirBoletaModel {
     func removePerson(_ id: String) {
         guard let person = people.first(where: { $0.id == id }), !person.isMe else { return }
         people.removeAll { $0.id == id }
-        lines = DividirBoletaLogic.removing(id, from: lines)
+        lines = DividirBoletaLogic.removing(id, from: lines, order: people.map(\.id))
         if payerID == id, let me { payerID = me.id }
         DS.Haptic.selection()
     }
@@ -287,14 +290,28 @@ final class DividirBoletaModel {
     }
 
     func setEveryone(for lineID: UUID) {
-        update(lineID) { $0.assignees = []; $0.needsReview = false }
+        update(lineID) { $0.assignees = []; $0.needsReview = false; $0.split = nil }
     }
 
     func toggle(_ personID: String, in lineID: UUID) {
         update(lineID) { line in
             line.needsReview = false
             if line.assignees.contains(personID) { line.assignees.remove(personID) } else { line.assignees.insert(personID) }
+            if line.assignees.isEmpty { line.split = nil }
         }
+    }
+
+    /// Abre la hoja de una línea con lo que tiene hoy.
+    func beginLineDraft(_ lineID: UUID) {
+        guard let line = lines.first(where: { $0.id == lineID }) else { return }
+        lineDraft = DividirBoletaLogic.lineDraft(for: line, people: people)
+    }
+
+    /// Listo en la hoja de la línea: la línea pasa a tener esos marcados y ese reparto. Cancelar no llama aquí.
+    func commitLineDraft() {
+        let lineCents = lines.first { $0.id == lineDraft.lineID }.map { ReceiptSplitLogic.cents($0.amount) } ?? 0
+        guard DividirBoletaLogic.canConfirm(lineDraft, lineCents: lineCents) else { return }
+        lines = DividirBoletaLogic.applying(lineDraft, to: lines, order: people.map(\.id))
     }
 
     func setExtraShare(_ share: ReceiptExtraShare, for lineID: UUID) {

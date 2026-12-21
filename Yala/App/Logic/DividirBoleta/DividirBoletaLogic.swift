@@ -66,15 +66,41 @@ nonisolated enum DividirBoletaLogic {
     }
 
     /// Quitar a alguien de la boleta lo quita de las líneas donde estaba. Una línea de consumo que se queda sin nadie
-    /// vuelve a «entre todos»; un extra «solo para» que se queda sin nadie vuelve a «sin incluir».
-    static func removing(_ personID: String, from lines: [ReceiptSplitLine]) -> [ReceiptSplitLine] {
+    /// vuelve a «entre todos» (sin reparto flexible); un extra «solo para» que se queda sin nadie vuelve a «sin incluir».
+    /// En una línea con % o monto, lo suyo se reparte entre los que quedan en proporción a lo que tenían, así que la
+    /// línea sigue cuadrando: 60-30-10 sin el del 10 pasa a 66,67-33,33. `order` es el orden de la boleta (desempata el
+    /// céntimo); sin él, el de los ids.
+    static func removing(_ personID: String, from lines: [ReceiptSplitLine], order: [String]? = nil) -> [ReceiptSplitLine] {
         lines.map { line in
             guard line.assignees.contains(personID) else { return line }
             var copy = line
             copy.assignees.remove(personID)
             if copy.kind.isExtra, copy.extraShare == .people, copy.assignees.isEmpty { copy.extraShare = .excluded }
+            copy.split = resolved(copy.split, remaining: copy.assignees, lineCents: ReceiptSplitLogic.cents(copy.amount),
+                                  order: order)
             return copy
         }
+    }
+
+    /// El reparto flexible de una línea con los que quedan: sin nadie, ninguno; en porciones, los suyos; en % y monto,
+    /// reescalado para que vuelva a sumar el 100 % o el monto de la línea.
+    private static func resolved(
+        _ split: ReceiptLineSplit?, remaining: Set<String>, lineCents: Int, order: [String]?
+    ) -> ReceiptLineSplit? {
+        guard let split, !remaining.isEmpty else { return nil }
+        let ids = (order ?? []).filter { remaining.contains($0) }
+            + remaining.subtracting(order ?? []).sorted()
+        let target: Int
+        switch split.mode {
+        case .portions:
+            return ReceiptLineSplit(mode: .portions, values: split.values.filter { remaining.contains($0.key) })
+        case .percent: target = ReceiptLineSplit.percentScale
+        case .amount: target = lineCents
+        }
+        var leftovers: [String: Int] = [:]
+        let parts = ReceiptSplitLogic.weightedSplit(target, among: ids, weights: ids.map(split.weight(of:)),
+                                                    leftovers: &leftovers)
+        return ReceiptLineSplit(mode: split.mode, values: Dictionary(uniqueKeysWithValues: zip(ids, parts)))
     }
 
     // MARK: - Reparto
@@ -88,6 +114,7 @@ nonisolated enum DividirBoletaLogic {
             var copy = line
             copy.assignees = []
             copy.needsReview = false
+            copy.split = nil
             return copy
         }
     }
@@ -191,9 +218,11 @@ nonisolated enum DividirBoletaLogic {
         var leftovers: [String: Int] = [:]
         for line in lines where !line.kind.isExtra {
             let payers = ReceiptSplitLogic.payers(of: line, diners: diners, memberIDs: ids)
-            let amount = ReceiptSplitLogic.cents(line.amount)
-            for (id, part) in zip(payers, ReceiptSplitLogic.evenSplit(amount, among: payers, leftovers: &leftovers)) {
+            // La misma partición de la línea que `shares` (iguales o el reparto flexible de la hoja de la línea).
+            for (id, part) in zip(payers, ReceiptSplitLogic.lineParts(line, payers: payers, leftovers: &leftovers)) {
                 consumed[id, default: 0] += part
+                // Con reparto flexible, quien quedó en 0 % o 0 porciones no paga nada de esa línea: no sale en su detalle.
+                if line.split != nil && part == 0 { continue }
                 result[id, default: []].append(Part(
                     lineID: line.id, description: line.description, kind: line.kind, cents: part, sharedBy: payers.count))
             }
@@ -251,6 +280,269 @@ nonisolated enum DividirBoletaLogic {
         )
         draft.cachedCurrencyCode = currencyCode
         return draft
+    }
+}
+
+// MARK: - Hoja de la línea
+
+/// Cómo se parte una línea en su hoja: «Iguales» (sin reparto flexible, como siempre) o uno de los tres flexibles.
+nonisolated enum DividirBoletaLineMode: String, CaseIterable, Sendable {
+    case equal, portions, percent, amount
+
+    init(_ split: ReceiptLineSplit?) {
+        switch split?.mode {
+        case nil: self = .equal
+        case .portions: self = .portions
+        case .percent: self = .percent
+        case .amount: self = .amount
+        }
+    }
+
+    var splitMode: ReceiptLineSplitMode? {
+        switch self {
+        case .equal: nil
+        case .portions: .portions
+        case .percent: .percent
+        case .amount: .amount
+        }
+    }
+}
+
+/// Lo que dice la cápsula de una línea: «Entre todos» sin nadie marcado (la regla de siempre), o cuántos van de cuántos y
+/// cómo se parte («12 de 13 · Iguales»).
+nonisolated enum DividirBoletaLineChip: Equatable, Sendable {
+    case everyone
+    case people(count: Int, of: Int, mode: DividirBoletaLineMode)
+}
+
+/// La franja de % y Monto. En %, las unidades son centésimas de punto; en Monto, céntimos.
+nonisolated enum DividirBoletaLineBalance: Equatable, Sendable {
+    case fits
+    case missing(Int)
+    case over(Int)
+}
+
+/// Lo que la persona va marcando y escribiendo en la hoja de una línea. Vive en el modelo, no en la hoja: si iOS rehace
+/// la hoja sin cerrarla, no se pierde. Los textos de % y monto se guardan tal como se escriben y cada modo guarda los
+/// suyos, así que cambiar de Porciones a % y volver no borra nada.
+nonisolated struct DividirBoletaLineDraft: Equatable, Sendable {
+    var lineID: UUID
+    var marked: Set<String>
+    var mode: DividirBoletaLineMode
+    /// Porciones por persona; quien no tiene, ×1.
+    var portions: [String: Int]
+    var percentTexts: [String: String]
+    var amountTexts: [String: String]
+
+    static let empty = DividirBoletaLineDraft(
+        lineID: UUID(), marked: [], mode: .equal, portions: [:], percentTexts: [:], amountTexts: [:])
+
+    /// El texto del % de una persona, vacío si no escribió nada: el campo se ata a esto (`$draft[percentText: id]`).
+    subscript(percentText id: String) -> String {
+        get { percentTexts[id] ?? "" }
+        set { percentTexts[id] = newValue }
+    }
+
+    /// El texto del monto de una persona, vacío si no escribió nada.
+    subscript(amountText id: String) -> String {
+        get { amountTexts[id] ?? "" }
+        set { amountTexts[id] = newValue }
+    }
+}
+
+nonisolated extension DividirBoletaLogic {
+
+    /// Hasta cuántas porciones por persona (lo de la maqueta: ×9 ya es una mesa entera).
+    static let maxPortions = 9
+
+    /// La cápsula de una línea. Los ids que ya no son de la boleta no cuentan.
+    static func chip(for line: ReceiptSplitLine, people: [DividirBoletaPerson]) -> DividirBoletaLineChip {
+        let count = people.filter { line.assignees.contains($0.id) }.count
+        guard count > 0 else { return .everyone }
+        return .people(count: count, of: people.count, mode: DividirBoletaLineMode(line.split))
+    }
+
+    /// La hoja de una línea como está: sus marcados (de la boleta) y su reparto, en texto para los campos.
+    static func lineDraft(for line: ReceiptSplitLine, people: [DividirBoletaPerson]) -> DividirBoletaLineDraft {
+        let marked = Set(people.map(\.id).filter { line.assignees.contains($0) })
+        var draft = DividirBoletaLineDraft(
+            lineID: line.id, marked: marked, mode: DividirBoletaLineMode(line.split),
+            portions: [:], percentTexts: [:], amountTexts: [:])
+        guard let split = line.split, !marked.isEmpty else {
+            draft.mode = .equal
+            return draft
+        }
+        for id in marked {
+            let value = split.weight(of: id)
+            switch split.mode {
+            case .portions: draft.portions[id] = value
+            case .percent: draft.percentTexts[id] = percentUnitsText(value)
+            case .amount: draft.amountTexts[id] = amountText(cents: value)
+            }
+        }
+        return draft
+    }
+
+    // MARK: Lo escrito
+
+    /// «60», «33,33» o «12.5» → centésimas de punto (6000, 3333, 1250). Vacío o no válido → `nil`.
+    static func percentUnits(_ text: String) -> Int? {
+        hundredths(text)
+    }
+
+    /// «98», «98,50» → céntimos (9800, 9850). Vacío o no válido → `nil`.
+    static func amountCents(_ text: String) -> Int? {
+        hundredths(text)
+    }
+
+    private static func hundredths(_ text: String) -> Int? {
+        let normalized = text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        guard !normalized.isEmpty, let value = Double(normalized), value.isFinite, value >= 0, value < 1e9 else {
+            return nil
+        }
+        return Int((value * 100).rounded())
+    }
+
+    /// 6000 → «60», 3333 → «33.33», 1250 → «12.5».
+    static func percentUnitsText(_ units: Int) -> String {
+        let whole = units / 100
+        let fraction = units % 100
+        guard fraction != 0 else { return String(whole) }
+        let decimals = fraction % 10 == 0 ? String(fraction / 10) : String(format: "%02d", fraction)
+        return "\(whole).\(decimals)"
+    }
+
+    /// 6000 → «60.00».
+    static func amountText(cents: Int) -> String {
+        String(format: "%d.%02d", cents / 100, cents % 100)
+    }
+
+    /// Lo que valen `units` centésimas de punto de la línea, en céntimos.
+    static func cents(ofPercentUnits units: Int, lineCents: Int) -> Int {
+        Int((Double(lineCents) * Double(units) / Double(ReceiptLineSplit.percentScale)).rounded())
+    }
+
+    /// El valor de cada marcado en el modo de la hoja (porciones, centésimas de % o céntimos); en Iguales, vacío.
+    private static func values(_ draft: DividirBoletaLineDraft) -> [String: Int] {
+        var result: [String: Int] = [:]
+        for id in draft.marked {
+            switch draft.mode {
+            case .equal: break
+            case .portions: result[id] = draft.portions[id] ?? 1
+            case .percent: result[id] = draft.percentTexts[id].flatMap(percentUnits) ?? 0
+            case .amount: result[id] = draft.amountTexts[id].flatMap(amountCents) ?? 0
+            }
+        }
+        return result
+    }
+
+    static func totalPortions(_ draft: DividirBoletaLineDraft) -> Int {
+        draft.marked.reduce(0) { $0 + max(0, draft.portions[$1] ?? 1) }
+    }
+
+    /// La franja de % y Monto; `nil` en Iguales y Porciones, que siempre reparten la línea entera.
+    static func balance(_ draft: DividirBoletaLineDraft, lineCents: Int) -> DividirBoletaLineBalance? {
+        let target: Int
+        switch draft.mode {
+        case .equal, .portions: return nil
+        case .percent: target = ReceiptLineSplit.percentScale
+        case .amount: target = lineCents
+        }
+        let sum = values(draft).values.reduce(0, +)
+        if sum == target { return .fits }
+        return sum < target ? .missing(target - sum) : .over(sum - target)
+    }
+
+    /// Si Listo se puede tocar. Sin nadie marcado es «entre todos» y siempre vale; con porciones, si hay alguna; con % y
+    /// Monto, solo cuando cuadra.
+    static func canConfirm(_ draft: DividirBoletaLineDraft, lineCents: Int) -> Bool {
+        guard !draft.marked.isEmpty else { return true }
+        switch draft.mode {
+        case .equal: return true
+        case .portions: return totalPortions(draft) > 0
+        case .percent, .amount: return balance(draft, lineCents: lineCents) == .fits
+        }
+    }
+
+    /// Los marcados sin valor (vacío o cero), en el orden de la boleta.
+    private static func emptyOnes(_ draft: DividirBoletaLineDraft, order: [String]) -> [String] {
+        let values = values(draft)
+        return order.filter { draft.marked.contains($0) && (values[$0] ?? 0) == 0 }
+    }
+
+    static func canFillEmpty(_ draft: DividirBoletaLineDraft, lineCents: Int, order: [String]) -> Bool {
+        guard case .missing = balance(draft, lineCents: lineCents) else { return false }
+        return !emptyOnes(draft, order: order).isEmpty
+    }
+
+    /// «Repartir lo que falta entre los vacíos»: lo que falta, a partes iguales entre los marcados que no tienen valor; el
+    /// céntimo (o la centésima) que sobra, a los primeros.
+    static func fillingEmpty(_ draft: DividirBoletaLineDraft, lineCents: Int, order: [String]) -> DividirBoletaLineDraft {
+        guard case .missing(let missing) = balance(draft, lineCents: lineCents) else { return draft }
+        let empty = emptyOnes(draft, order: order)
+        guard !empty.isEmpty else { return draft }
+        var result = draft
+        for (id, part) in zip(empty, ReceiptSplitLogic.evenSplit(missing, parts: empty.count)) {
+            switch draft.mode {
+            case .percent: result.percentTexts[id] = percentUnitsText(part)
+            case .amount: result.amountTexts[id] = amountText(cents: part)
+            case .equal, .portions: break
+            }
+        }
+        return result
+    }
+
+    /// El reparto que guarda Listo: `nil` en Iguales o sin nadie marcado (la línea de siempre).
+    static func split(from draft: DividirBoletaLineDraft) -> ReceiptLineSplit? {
+        guard !draft.marked.isEmpty, let mode = draft.mode.splitMode else { return nil }
+        return ReceiptLineSplit(mode: mode, values: values(draft))
+    }
+
+    /// Listo: la línea pasa a tener los marcados y el reparto de la hoja. Sin nadie, «entre todos».
+    static func applying(_ draft: DividirBoletaLineDraft, to lines: [ReceiptSplitLine], order: [String])
+        -> [ReceiptSplitLine] {
+        lines.map { line in
+            guard line.id == draft.lineID else { return line }
+            var copy = line
+            copy.assignees = Set(order.filter { draft.marked.contains($0) })
+            copy.needsReview = false
+            copy.split = split(from: draft)
+            return copy
+        }
+    }
+
+    /// Lo que le toca a cada marcado de esta línea mientras marca. Si lo escrito cuadra, es exactamente lo que le tocará
+    /// al confirmar (el mismo cálculo de la boleta entera, con el céntimo que rota); si no, lo que escribió.
+    static func linePreview(
+        _ draft: DividirBoletaLineDraft,
+        lines: [ReceiptSplitLine],
+        people: [DividirBoletaPerson]
+    ) -> [String: Int] {
+        guard let line = lines.first(where: { $0.id == draft.lineID }) else { return [:] }
+        let lineCents = ReceiptSplitLogic.cents(line.amount)
+        if !canConfirm(draft, lineCents: lineCents) {
+            switch draft.mode {
+            case .percent:
+                return values(draft).mapValues { cents(ofPercentUnits: $0, lineCents: lineCents) }
+            default:
+                return values(draft)
+            }
+        }
+        let applied = applying(draft, to: lines, order: people.map(\.id))
+        var result: [String: Int] = [:]
+        for (id, parts) in breakdown(applied, people: people, mode: .byLines) {
+            for part in parts where part.lineID == draft.lineID { result[id, default: 0] += part.cents }
+        }
+        if result.isEmpty, let edited = applied.first(where: { $0.id == draft.lineID }) {
+            // Una boleta que no se puede repartir (descuento mayor que el consumo): la línea sola.
+            let ids = people.map(\.id)
+            let payers = ReceiptSplitLogic.payers(of: edited, diners: ids, memberIDs: ids)
+            var leftovers: [String: Int] = [:]
+            for (id, part) in zip(payers, ReceiptSplitLogic.lineParts(edited, payers: payers, leftovers: &leftovers)) {
+                result[id] = part
+            }
+        }
+        return result
     }
 }
 
