@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-notificacion-unica-applepay-correo"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24ApplePay.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Puente.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-649, decisión 3B): con Apple Pay y correo del mismo gasto sale una sola notificación, la del servidor, con el identificador de la de respaldo del teléfono. «Guardar» de la tarjeta de Apple Pay y tocarla (el puente, también la gemela) avisan al servidor con /mail/liveactivity/usada y el uuid del pago (decisión 4A). unit:YalaTests/LiveActivityNotificacionUnica/NotificacionUnicaTests. Que no suene dos veces se mide en el iPhone 14.",
+  "lastVerified": "2026-12-21"
+}

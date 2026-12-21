@@ -124,15 +124,44 @@ export function bankMailMatch(payload: DraftPayload): BankMailMatch {
 }
 
 /**
+ * La notificación única de un gasto que llegó por Apple Pay y por el correo del banco (2.4, decisión 3B de Jürgen del
+ * 21-dic-2026, YAL-649). La manda el servidor a los 5 minutos del pago, en lugar de la de respaldo que el teléfono dejó
+ * programada al abrir la tarjeta de Apple Pay, y lleva SU MISMO identificador (`NotificacionesQueSeLimpian.identificador`
+ * de la app: `draft-` + la referencia del pago), como `apns-collapse-id`. La extensión del iPhone
+ * (`YalaNotificacionSinDuplicar`) borra la del teléfono si aún no salió y, si ya salió, la reemplaza sin volver a sonar.
+ */
+export interface AvisoUnico {
+  /** La referencia del pago de Apple Pay, la de `applepay_pendiente.id` (`applepay:<uuid>`). */
+  referencia: string;
+}
+
+/**
  * Cómo sale el aviso. `callado` (YAL-654): el teléfono está en sus horas de silencio, así que va sin sonido y en nivel
  * pasivo; queda en el Centro de Notificaciones, como el push de Grupos que la extensión calla de noche (un push no se
- * puede aplazar).
+ * puede aplazar). `unico` (YAL-649): es la notificación única de Apple Pay + correo, con su propio cuerpo.
  */
 export interface BankMailNoticeOptions {
   callado?: boolean;
+  unico?: AvisoUnico;
+}
+
+/** El identificador de la notificación de respaldo del teléfono para esa referencia (`identificador(referencia:)`). */
+export function avisoUnicoIdentificador(referencia: string): string {
+  return `draft-${referencia.toLowerCase()}`;
+}
+
+/** La clave con que la app marca la notificación de un pago para limpiarla (`NotificacionesQueSeLimpian.clavePendiente`). */
+export const AVISO_UNICO_CLAVE_PENDIENTE = "yala.pendingId";
+
+/** «Cuenta · Categoría» de fiar, o null. Son nombres de la persona: van tal cual, sin traducir. */
+export function avisoUnicoSubtitulo(payload: DraftPayload): string | null {
+  const { cuenta, categoria } = bankMailSuggestion(payload);
+  const partes = [cuenta, categoria].filter((p): p is string => !!p);
+  return partes.length > 0 ? partes.join(" · ") : null;
 }
 
 export function bankMailPushPayload(draftId: string, payload: DraftPayload, opciones: BankMailNoticeOptions = {}): Record<string, unknown> {
+  if (opciones.unico) return avisoUnicoPayload(draftId, payload, opciones.unico);
   const gasto = isBankMailExpense(payload);
   return {
     aps: {
@@ -152,6 +181,31 @@ export function bankMailPushPayload(draftId: string, payload: DraftPayload, opci
       // Lo que la ficha del aviso marca elegido al mantenerlo pulsado (YAL-561). Solo en gastos, como la categoría.
       ...(gasto ? { sugerencia: bankMailSuggestion(payload) } : {}),
     },
+    deepLink: bankMailDeepLink(draftId),
+  };
+}
+
+/**
+ * El cuerpo de la notificación única. El texto es el del aviso del banco (monto y nombre limpio) con la cuenta y la
+ * categoría debajo. Sin `match`: con él la extensión la cambiaría a «ya está unido». Sin la categoría que deja aprobar al
+ * mantenerla pulsada (decisión 1B: el gasto unido se aprueba en Yala).
+ */
+function avisoUnicoPayload(draftId: string, payload: DraftPayload, unico: AvisoUnico): Record<string, unknown> {
+  const subtitulo = avisoUnicoSubtitulo(payload);
+  return {
+    aps: {
+      alert: { ...composeBankMailAlert(payload), ...(subtitulo ? { subtitle: subtitulo } : {}) },
+      sound: "default",
+      "thread-id": BANK_MAIL_THREAD_ID,
+      "content-available": 1,
+      "mutable-content": 1,
+    },
+    yala: {
+      kind: BANK_MAIL_PUSH_KIND,
+      mailDraftId: draftId,
+      reemplaza: avisoUnicoIdentificador(unico.referencia),
+    },
+    [AVISO_UNICO_CLAVE_PENDIENTE]: unico.referencia.toLowerCase(),
     deepLink: bankMailDeepLink(draftId),
   };
 }
@@ -295,7 +349,7 @@ export async function sendBankMailNotice(
     return true;
   });
   const body = bankMailPushPayload(draftId, payload, opciones);
-  const collapseId = await bankMailCollapseId(payload);
+  const collapseId = opciones.unico ? avisoUnicoIdentificador(opciones.unico.referencia) : await bankMailCollapseId(payload);
   let delivered = 0;
   let transient = false;
   for (const t of tokens) {

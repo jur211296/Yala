@@ -168,6 +168,8 @@ export interface FilaVencida {
   aviso: string | null;
   cerrada_en: number | null;
   aviso_en: number | null;
+  /** Cuándo se usó en algún aparato; las usadas llegan antes de vencer, a retirarse de los demás (YAL-651). */
+  usada_en: number | null;
 }
 
 /**
@@ -178,7 +180,7 @@ export interface FilaVencida {
 export async function filasVencidas(env: Env, now: number, limite: number): Promise<FilaVencida[]> {
   const res = await d1("vencidas", () =>
     env.DB.prepare(
-      `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en FROM correo_tarjeta t
+      `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en, usada_en FROM correo_tarjeta t
         WHERE (vence_en <= ?1 AND usada_en IS NULL AND (cerrada_en IS NULL OR aviso_en IS NULL))
            OR (usada_en IS NOT NULL AND cerrada_en IS NULL AND EXISTS (
                 SELECT 1 FROM correo_tarjeta_actividad a WHERE a.user_id = t.user_id AND a.draft_id = t.draft_id))

@@ -455,6 +455,8 @@ enum LiveActivities24ApplePay {
 
     static func guardar(referencia: String) async {
         LiveActivities24Respaldo.cancelar(identificador: NotificacionesQueSeLimpian.identificador(referencia: referencia))
+        // La notificación única del servidor (si el correo del mismo pago llegó) tampoco sale: decisión 4A.
+        avisarUsada(referencia: referencia, resultado: "guardado")
         guard var datos = ApplePayPedidosTarjeta.datos(referencia, defaults: defaults) else { return }
         let actividad = tarjeta(referencia)
         if let context = LiveActivities24Contexto.actual {
@@ -765,5 +767,72 @@ extension LiveActivities24ApplePay {
         await LiveActivities24Respaldo.programar(
             identificador: identificador, titulo: titulo, cuerpo: cuerpo, enlace: "inbox", userInfo: userInfo, tipo: tipo)
         return true
+    }
+}
+
+// MARK: - Una sola notificación con Apple Pay y correo (decisión 3B, YAL-649)
+
+extension LiveActivities24ApplePay {
+    /// Se guardó o se tocó la tarjeta de Apple Pay: el servidor no manda la notificación única de ese pago (decisión 4A).
+    /// Va a `POST /mail/liveactivity/usada` con el uuid del pago, la fila que el servidor deja cuando el correo del banco
+    /// confirmó el pago (`prepararAvisosUnicos` del gateway). Sin correo no hay fila y el servidor contesta `ok: false`.
+    static func avisarUsada(referencia: String, resultado: String) {
+        guard let draftId = NotificacionUnicaApplePay.filaServidor(referencia: referencia), puedeAvisarAlServidor else { return }
+        Task { @MainActor in
+            _ = await BankEmailDraftService.makeClient().avisarTarjetaCorreo(
+                .usada, ["draftId": draftId, "resultado": resultado])
+        }
+    }
+
+    /// Lo mismo desde el identificador de su notificación de respaldo: lo llama el puente al tocar la tarjeta.
+    static func alTocar(respaldo: String) {
+        guard let referencia = NotificacionUnicaApplePay.referencia(deRespaldo: respaldo) else { return }
+        avisarUsada(referencia: referencia, resultado: "editado")
+    }
+
+    private static var puedeAvisarAlServidor: Bool {
+        #if DEBUG
+        if UITestHooks.isActive { return false }
+        #endif
+        return ApplePayPendienteServidor.debeRegistrarAhora()
+    }
+}
+
+/// La notificación única de un gasto que llegó por Apple Pay y por el correo del banco. La manda el servidor con los datos
+/// del correo y el MISMO identificador que la de respaldo del teléfono (`draft-applepay:<uuid>`, como `apns-collapse-id`).
+/// Lo puro: qué fila del servidor es la de un pago y qué hace la extensión al recibirla. La extensión
+/// (`YalaNotificacionSinDuplicar`) lleva una copia de `decidir`, y `NotificacionUnicaTests` comprueba que dicen lo mismo.
+nonisolated enum NotificacionUnicaApplePay {
+    static let prefijoApplePay = "applepay:"
+
+    /// El `draft_id` de su fila en el servidor: el uuid del pago, en minúsculas. `nil` si no es una referencia de Apple Pay.
+    static func filaServidor(referencia: String) -> String? {
+        let ref = referencia.lowercased()
+        guard ref.hasPrefix(prefijoApplePay) else { return nil }
+        let uuid = String(ref.dropFirst(prefijoApplePay.count))
+        return UUID(uuidString: uuid) == nil ? nil : uuid
+    }
+
+    /// La referencia del pago desde el identificador de su notificación de respaldo, o `nil` si no es de Apple Pay.
+    static func referencia(deRespaldo respaldo: String) -> String? {
+        // El identificador es `draft-` + la referencia (`NotificacionesQueSeLimpian.identificador`).
+        let id = respaldo.lowercased()
+        let prefijo = NotificacionesQueSeLimpian.identificador(referencia: "")
+        guard id.hasPrefix(prefijo) else { return nil }
+        let referencia = String(id.dropFirst(prefijo.count))
+        return filaServidor(referencia: referencia) == nil ? nil : referencia
+    }
+
+    enum Veredicto: Equatable {
+        /// La del teléfono no había salido: se cancela y esta es LA notificación, con su sonido.
+        case suena
+        /// La del teléfono ya salió: esta la reemplaza (mismo identificador) sin volver a sonar. Tampoco suena si la del
+        /// teléfono ya no estaba (se tocó o se guardó la tarjeta y el aviso al servidor no llegó a tiempo).
+        case callada
+    }
+
+    static func decidir(pendiente: Bool, entregada: Bool) -> Veredicto {
+        if entregada { return .callada }
+        return pendiente ? .suena : .callada
     }
 }
