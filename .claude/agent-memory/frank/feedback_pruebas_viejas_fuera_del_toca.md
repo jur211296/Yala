@@ -25,3 +25,9 @@ vieja lo busca sin trampa (aquí, `IntegracionGuiaView(guia)` siguió en `Tutori
 Tercera vez, 20-dic-2026 (YAL-639, «Tu Yala está listo»): una sola prueba vieja (dos líneas que exigían los bloques
 reemplazados) — Jürgen contestó él mismo en el chat «Opción A… no dejes la prueba como rojo conocido». La opción B
 (ticket + rojo conocido) ni se plantea: no la ofrezcas como alternativa seria.
+
+Cuarta vez, 21-dic-2026 (YAL-656, imagen detallada de la boleta): cambiar la FORMA de un contenido (de `payerLine` e
+ítems en texto a tarjetas por persona) rompía dos pruebas de otras carpetas. Una consulta con A (actualizar, sin aflojar)
+y B (dejar vivos los campos viejos solo para ellas): «Opción A… No dejes vivo el formato anterior solo para esas
+pruebas». Una comprobación que el formato nuevo ya no expresa en el mismo campo (quién comparte una línea) se traslada a
+donde ahora vive (las tarjetas), no se borra.
