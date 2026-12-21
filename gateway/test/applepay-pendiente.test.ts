@@ -4,7 +4,7 @@
  *  - uno que no casa (otro importe, otro comercio, fuera de ventana, de ingreso) avisa exactamente como hoy;
  *  - con la migración 0009 sin aplicar o D1 caída, el aviso sale como hoy;
  *  - uno a uno: un pago calla UN correo;
- *  - la ruta exige sesión y attest, valida, es idempotente y caduca a las 6 h; guarda tal cual lo de la pieza 2b;
+ *  - la ruta exige sesión (desde YAL-644 sin attest; su guard real, en test/liveactivity-inicio-applepay-solo-sesion/), valida, es idempotente y caduca a las 6 h; guarda tal cual lo de la pieza 2b;
  *  - el borrado de cuenta se lleva los pagos; ni el importe ni el comercio se loguean;
  *  - la tabla de casos compartida con la prueba de Swift (`casos-emparejador.json`) da lo mismo aquí que allí.
  */
@@ -20,6 +20,11 @@ const guard = { response: null as Response | null, sub: SUB };
 
 vi.mock("../src/groups/routes", () => ({
   requireUserAndAttest: async () => guard.response ?? { sub: guard.sub, userJWT: "jwt-test" },
+}));
+// La ruta va solo con la sesión (YAL-644); su guard real se prueba en test/liveactivity-inicio-applepay-solo-sesion/.
+vi.mock("../src/sync/account", async (orig) => ({
+  ...(await orig<typeof import("../src/sync/account")>()),
+  requireUser: async () => guard.response ?? { sub: guard.sub, userJWT: "jwt-test" },
 }));
 
 const { motivoNoCasa, esMismoPago, merchantTokens, localDay } = await import("../src/mail/match");

@@ -1,13 +1,15 @@
 /**
  * Las tres rutas de la tarjeta del correo del banco (2.4, YAL-560). El `user_id` sale siempre del JWT, así que un
- * `draftId` ajeno no encuentra nada. `inicio-token` y `usada` llevan `requireUserAndAttest`, como las demás de `/mail/*`.
+ * `draftId` ajeno no encuentra nada. `usada` lleva `requireUserAndAttest`, como las demás de `/mail/*`: se llama con
+ * Yala abierta.
  *
- * `actividad-token` lleva solo la sesión de la cuenta (`requireUser`: JWT de usuario + límite por cuenta en el cubo
- * `accountQuotaBucket(sub)`, 429 al pasarse bajo `enforce`), decisión 6C de Jürgen del 21-dic-2026 (YAL-643). El porqué:
- * en producción 0 de 12 tarjetas tenían su permiso de cierre, porque con el iPhone bloqueado Yala no puede leer su llave
- * de App Attest y `enforce` rechazaba la petición. Si llega el sello de App Attest se acepta igual: no se mira.
+ * `inicio-token` y `actividad-token` llevan solo la sesión de la cuenta (`requireUser`: JWT de usuario + límite por
+ * cuenta en el cubo `accountQuotaBucket(sub)`, 429 al pasarse bajo `enforce`), decisión 6C de Jürgen del 21-dic-2026
+ * (`actividad-token` en YAL-643, `inicio-token` en YAL-644). El porqué: con el iPhone bloqueado Yala no puede leer su
+ * llave de App Attest y `enforce` rechazaba la petición; en producción 0 de 12 tarjetas tenían su permiso de cierre.
+ * Si llega el sello de App Attest se acepta igual: no se mira.
  * RIESGO ACEPTADO por Jürgen: alguien con la sesión robada de una cuenta podría cerrar (retirar) las tarjetas de esa
- * cuenta. Solo cierra: no lee importes, no abre tarjetas ni toca otra cuenta.
+ * cuenta o cambiar con qué teléfono y plantilla se abren. No lee importes ni toca otra cuenta.
  *
  *   POST /mail/liveactivity/inicio-token     → {token, sandbox, plantilla}: con qué abrir la tarjeta en ese teléfono.
  *                                              Responde {ok, encendido}. Se guarda aunque la bandera esté apagada.
@@ -56,7 +58,8 @@ function idDeBorrador(r: Record<string, unknown>): string | null {
 }
 
 export async function handleInicioToken(c: Ctx): Promise<Response> {
-  const auth = await requireUserAndAttest(c);
+  // Solo la sesión, sin App Attest: ver la cabecera del fichero (decisión 6C, riesgo aceptado).
+  const auth = await requireUser(c);
   if (auth instanceof Response) return auth;
   const r = await cuerpo(c);
   if (r instanceof Response) return r;
