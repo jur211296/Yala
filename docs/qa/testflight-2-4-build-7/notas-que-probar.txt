@@ -1,0 +1,27 @@
+Yala 2.4 (7). La mascota ahora habla: te dice lo importante en cada pestaña. Además: dividir una boleta es más flexible, la página de Yala Pro es nueva y un mismo gasto de Apple Pay y del correo del banco se junta en una sola tarjeta.
+
+Frente a la build 6
+- Mascota: se sienta sobre el «+» (tócala para abrir Yala IA) y te habla en Panel, Estadísticas, Planificación, Compartido y Bandeja. Los «?» vuelven y ella te explica dentro. Puedes apagarla en Ajustes.
+- Dividir boleta: toca una línea y marca quiénes van sin que se cierre la hoja. Reparte en partes iguales, por porciones, por % o por monto. La imagen «Con detalle» muestra cuánto paga cada persona y de dónde sale.
+- Yala Pro: demostraciones cortas arriba, cuánto sale el plan anual al mes y «Hoy pagas S/ 0.00» junto al botón.
+- Primeros pasos: al terminar, «Tu Yala está listo» resume lo que ya hiciste.
+- Tarjetas de gasto en la pantalla bloqueada: cuentan el tiempo que les queda («Se va en 4:58»), se cierran al aprobar o descartar el gasto en la Bandeja y ya no guardan dos veces el mismo pago. En la isla nada se corta.
+- Bandeja: un gasto de grupo que ya repartiste no vuelve a Pendientes.
+- Planificados: un pago que empieza el mes que viene ya no sale hoy como «Vence hoy».
+- Montos: con punto de miles, editar una cuenta o abrir un borrador de Yala IA ya no multiplica por 100.
+- Curva proyectada: una venta en cuotas se proyecta cuota a cuota.
+- Grupos: si te sacan de un grupo y vuelves, el grupo ya no se borra al abrir Yala.
+
+Qué probar primero (unos 10 min)
+1. Recorre Panel, Estadísticas, Planificación, Compartido y la Bandeja: la mascota te dice algo útil en cada una. Toca la que está sobre el «+».
+2. Divide una boleta: toca una línea, elige «Todos», quita a una persona y prueba «%». «Listo» se activa cuando cuadra. Comparte la imagen «Con detalle» y revisa que las partes sumen el total.
+3. Abre Ajustes › Yala Pro: cambia entre anual y mensual y mira la fecha y el monto del primer cobro.
+4. Paga algo con Apple Pay con el iPhone bloqueado. Sale la tarjeta con su cuenta regresiva. Toca «Aprobar en Yala»: la tarjeta se va y el gasto queda una sola vez en Registros.
+5. En la Bandeja, descarta un gasto que aún tenga su tarjeta en la pantalla bloqueada: la tarjeta se va.
+
+Conocido, no frena
+- Hasta el próximo cambio del servidor, un gasto que llega por Apple Pay y por el correo del banco todavía puede darte dos avisos, la tarjeta del correo puede tardar en irse y de noche su aviso suena.
+- En Modo Nube, una cuota adelantada todavía no viaja a la web ni a tus otros dispositivos.
+- Dividir boleta, en «Porciones»: el monto por porción puede salir un céntimo por debajo («6.85» cuando tocan 6.86). El reparto final sí cuadra.
+
+Si algo falla, envía una captura desde TestFlight.
