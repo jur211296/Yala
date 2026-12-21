@@ -27,7 +27,8 @@ Jürgen aprobó la opción recomendada (A) en las cuatro decisiones de la propue
 2. **Token de dominio:** fichero estático en `yala-app.pe/.well-known/openai-apps-challenge`. Espera a que el portal
    de OpenAI entregue el token.
 3. **Países:** todos. No se declara `publication.countries` en `plugin.json`.
-4. **Identidad:** el mismo titular que en la App Store.
+4. **Identidad:** el mismo titular que en la App Store. Jürgen completó la verificación de identidad de la organización
+   Yala en OpenAI el 21-dic-2026.
 
 ## Antes de subir
 
