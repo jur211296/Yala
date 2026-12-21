@@ -61,3 +61,6 @@
 "liveActivities24.intent.listo" = "Sprachnotiz beenden";
 "liveActivities24.intent.cancelar" = "Sprachnotiz abbrechen";
 "liveActivities24.intent.seguir" = "Aufnahme fortsetzen";
+"liveActivities24.seVaEn.antes" = "Verschwindet in";
+"liveActivities24.seVaEn.despues" = "";
+"liveActivities24.unida.marca" = "Apple Pay + E-Mail";

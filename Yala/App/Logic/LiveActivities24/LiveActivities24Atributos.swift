@@ -87,6 +87,10 @@ nonisolated struct TarjetaVivaEstado: Codable, Hashable, Sendable {
     var enlace: String?
     /// Lo que lee VoiceOver de la tarjeta entera.
     var resumenAccesible: String
+    /// La marca de la tarjeta unida (decisión 1B de la auditoría, card YAL-650): la de Apple Pay que completó el correo
+    /// del banco. Con ella la tarjeta pone el título de completada, la píldora «Apple Pay + correo» y solo el botón que
+    /// abre Yala (`TarjetaVivaUnida`). La manda el servidor al completarla; `nil` (todo lo de hoy) = la tarjeta de siempre.
+    var unida: Bool? = nil
 }
 
 // MARK: - Los cuatro casos
@@ -98,6 +102,10 @@ nonisolated struct TarjetaApplePayAtributos: ActivityAttributes, Sendable {
     var referencia: String
     /// Si Yala IA va junto al logo (`TarjetaVivaMascota`). Lo fija la preferencia al abrir la tarjeta.
     var mascota: Bool? = TarjetaVivaMascota.visibleEnLaApp()
+    /// Cuándo se va la tarjeta, en segundos desde 1970: la cuenta regresiva «Se va en m:ss» (`TarjetaVivaCuentaRegresiva`).
+    /// Se fija al crear los atributos, que es al abrir la tarjeta con el primer aviso (decisión 2A), y sobrevive a la
+    /// tarjeta que el gestor reabre al cambiar de estado porque reusa los atributos. `nil` = sin cuenta regresiva.
+    var seVaEn: Double? = TarjetaVivaCuentaRegresiva.finDesde(.now)
 }
 
 nonisolated struct TarjetaPagoAtributos: ActivityAttributes, Sendable {
@@ -136,6 +144,9 @@ nonisolated struct TarjetaBancoCorreoAtributos: ActivityAttributes, Sendable {
     var referencia: String
     /// Si Yala IA va junto al logo. La manda la plantilla que la app registró con su token.
     var mascota: Bool?
+    /// Cuándo se va la tarjeta, en segundos desde 1970 (la cuenta regresiva, como en Apple Pay). Parte del contrato: la
+    /// manda el servidor al abrirla. Sin ella (todo lo de hoy) la tarjeta no enseña cuenta regresiva.
+    var seVaEn: Double? = nil
 }
 
 /// Lo que comparten la app, la tarjeta y el aviso para nombrar un borrador del correo.
@@ -169,6 +180,53 @@ nonisolated enum TarjetaBancoCorreoReferencia {
             return copia
         }
         return local
+    }
+}
+
+// MARK: - La cuenta regresiva y la tarjeta unida (card YAL-650)
+
+/// «Se va en 4:58»: deja claro que la tarjeta de un gasto dura 5 minutos, con un contador del sistema que corre solo, sin
+/// actualizar la tarjeta (idea de Temu, auditoría de Live Activities del 20-dic-2026). Solo las de Apple Pay y el correo.
+nonisolated enum TarjetaVivaCuentaRegresiva {
+
+    /// Lo que vive una tarjeta de gasto sin usar. Copia de `LiveActivities24Logica.vidaSinUsar`, porque este fichero
+    /// compila también en la extensión; la paridad la fija su prueba.
+    static let vida: TimeInterval = 5 * 60
+
+    /// El fin de una tarjeta abierta en `inicio`, en segundos desde 1970.
+    static func finDesde(_ inicio: Date) -> Double {
+        inicio.addingTimeInterval(vida).timeIntervalSince1970
+    }
+
+    /// Hasta cuándo cuenta, o `nil` si no se enseña: sin fin, con el resultado ya puesto («Guardado», «Volvió a la
+    /// Bandeja»), con la tarjeta pasada de tiempo o con el fin ya cumplido (un intervalo vacío no se puede pintar).
+    static func fin(seVaEn: Double?, estado: TarjetaVivaEstado, pasada: Bool, ahora: Date = .now) -> Date? {
+        guard let seVaEn, !estado.terminado, !pasada else { return nil }
+        let fin = Date(timeIntervalSince1970: seVaEn)
+        return fin > ahora ? fin : nil
+    }
+}
+
+/// La tarjeta de Apple Pay que completó el correo del banco (decisión 1B): un solo botón, «Aprobar en Yala», que abre el
+/// gasto. Los dos textos los pone la extensión: el servidor solo manda la marca y no traduce.
+nonisolated enum TarjetaVivaUnida {
+
+    /// El estado tal como se pinta. Sin la marca, el mismo. Con ella: el título de completada, la píldora de la marca
+    /// (una vez) y solo los botones que abren Yala; nada de «Guardar», «Deshacer» ni «Editar» que guarde por su cuenta.
+    static func presentar(_ estado: TarjetaVivaEstado, titulo: String, marca: String) -> TarjetaVivaEstado {
+        guard estado.unida == true, !estado.terminado else { return estado }
+        var unida = estado
+        unida.titulo = titulo
+        if !unida.pildoras.contains(where: { $0.texto == marca }) {
+            unida.pildoras.append(TarjetaVivaPildora(texto: marca, tono: nil))
+        }
+        let abren = estado.botones.filter { $0.accion == .abrir }
+        let principal = abren.first(where: \.principal) ?? abren.first
+        unida.botones = principal.map { [$0] } ?? []
+        unida.resumenAccesible = ([titulo, estado.cifra, estado.detalle] + unida.pildoras.map(\.texto))
+            .filter { !$0.isEmpty }
+            .joined(separator: ". ")
+        return unida
     }
 }
 

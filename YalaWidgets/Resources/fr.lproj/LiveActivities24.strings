@@ -61,3 +61,6 @@
 "liveActivities24.intent.listo" = "Terminer la note vocale";
 "liveActivities24.intent.cancelar" = "Annuler la note vocale";
 "liveActivities24.intent.seguir" = "Reprendre l’enregistrement";
+"liveActivities24.seVaEn.antes" = "Disparaît dans";
+"liveActivities24.seVaEn.despues" = "";
+"liveActivities24.unida.marca" = "Apple Pay + e-mail";

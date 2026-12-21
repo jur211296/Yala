@@ -61,3 +61,6 @@
 "liveActivities24.intent.listo" = "结束语音备忘";
 "liveActivities24.intent.cancelar" = "取消语音备忘";
 "liveActivities24.intent.seguir" = "继续录音";
+"liveActivities24.seVaEn.antes" = "";
+"liveActivities24.seVaEn.despues" = "后消失";
+"liveActivities24.unida.marca" = "Apple Pay + 邮件";

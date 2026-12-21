@@ -61,3 +61,6 @@
 "liveActivities24.intent.listo" = "Zakończ notatkę głosową";
 "liveActivities24.intent.cancelar" = "Anuluj notatkę głosową";
 "liveActivities24.intent.seguir" = "Wznów nagrywanie";
+"liveActivities24.seVaEn.antes" = "Zniknie za";
+"liveActivities24.seVaEn.despues" = "";
+"liveActivities24.unida.marca" = "Apple Pay + e-mail";

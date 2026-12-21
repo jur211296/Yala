@@ -61,3 +61,6 @@
 "liveActivities24.intent.listo" = "Rond de spraaknotitie af";
 "liveActivities24.intent.cancelar" = "Annuleer de spraaknotitie";
 "liveActivities24.intent.seguir" = "Ga verder met opnemen";
+"liveActivities24.seVaEn.antes" = "Verdwijnt over";
+"liveActivities24.seVaEn.despues" = "";
+"liveActivities24.unida.marca" = "Apple Pay + e-mail";
