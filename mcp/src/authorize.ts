@@ -11,13 +11,14 @@
  *   2. POST /authorize                → «No permitir» vuelve a Claude con `access_denied`. «Continuar» guarda la
  *                                        petición (ligada al navegador) y manda a Supabase como el cliente del Worker.
  *   3. GET  /oauth/consent            → Supabase manda aquí (Site URL + authorization path): «Continuar con Apple» y
- *                                        «Continuar con Google» (y, solo en staging, email y contraseña).
+ *                                        «Continuar con Google» (y, en staging o con `REVIEWER_EMAILS`, email y contraseña).
  *   4. POST /oauth/consent/social     → guarda un `verifier` PKCE ligado a este navegador y manda al login social de
  *                                        Supabase, que vuelve a…
  *      GET  /oauth/consent/social     → …aquí con un código: se canjea, y con esa sesión web se aprueba la
  *                                        autorización del cliente del Worker y se cierra la sesión, TODO en esta
  *                                        petición. Vuelve al callback del Worker.
- *      POST /oauth/consent            → lo mismo con email y contraseña. Solo staging (cuentas de prueba y e2e).
+ *      POST /oauth/consent            → lo mismo con email y contraseña. En staging (cuentas de prueba y e2e) y, en
+ *                                        producción, solo para los correos de `REVIEWER_EMAILS` (revisión de tiendas).
  *   5. GET  /oauth/supabase/callback  → recupera la petición de Claude (solo con la cookie de este navegador),
  *                                        canjea el código como cliente confidencial, verifica que el token es de solo
  *                                        lectura y termina la autorización de Claude con su propio código.
@@ -253,11 +254,49 @@ function isStaging(env: Env): boolean {
   return env.ENVIRONMENT === "staging";
 }
 
+/**
+ * Los correos de `REVIEWER_EMAILS`, normalizados (recortados y en minúsculas). Se comparan EXACTOS: nada de comodines
+ * ni dominios. Una lista vacía apaga el acceso de revisor.
+ */
+export function reviewerEmails(raw: string | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const item of (raw ?? "").split(/[\s,]+/)) {
+    const email = normalizeEmail(item);
+    if (email) out.add(email);
+  }
+  return out;
+}
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Qué login con contraseña ofrece este entorno: en staging, cualquier cuenta de prueba; en producción, solo la cuenta
+ * de revisión de las tiendas (`REVIEWER_EMAILS`), y sin esa lista, ninguno.
+ */
+function passwordMode(env: Env): "staging" | "reviewer" | "none" {
+  if (isStaging(env)) return "staging";
+  return reviewerEmails(env.REVIEWER_EMAILS).size > 0 ? "reviewer" : "none";
+}
+
+/** Las opciones de `loginPage` según el entorno: el formulario de contraseña que toque, o ninguno. */
+function loginOpts(env: Env): { staging: boolean; reviewer: boolean } {
+  const mode = passwordMode(env);
+  return { staging: mode === "staging", reviewer: mode === "reviewer" };
+}
+
+/**
+ * Un solo mensaje para el revisor, sea el correo de fuera de la lista o la contraseña mala: la respuesta no dice si un
+ * correo está en la lista. En los dos idiomas porque la página es española y quien revisa, de OpenAI.
+ */
+export const REVIEWER_BAD_CREDENTIALS = "Email o contraseña incorrectos · Incorrect email or password.";
+
 function showLogin(request: Request, env: Env): Response {
   const authorizationId = new URL(request.url).searchParams.get("authorization_id") ?? "";
   if (!AUTH_ID_RE.test(authorizationId)) return errorPage("Falta la solicitud de autorización o no es válida.");
   if (!hasUpstreamBinding(request)) return errorPage("Empieza la conexión desde tu IA (Claude, ChatGPT…).");
-  return loginPage(authorizationId, { staging: isStaging(env) });
+  return loginPage(authorizationId, loginOpts(env));
 }
 
 async function loginAndApprove(request: Request, env: Env, deps: AuthorizeDeps): Promise<Response> {
@@ -269,7 +308,9 @@ async function loginAndApprove(request: Request, env: Env, deps: AuthorizeDeps):
   if (!AUTH_ID_RE.test(authorizationId)) return errorPage("Falta la solicitud de autorización o no es válida.");
   // Un POST de otro sitio no trae la cookie (SameSite=Lax): esto también frena el login forzado.
   if (!hasUpstreamBinding(request)) return errorPage("Empieza la conexión desde tu IA (Claude, ChatGPT…).");
-  if (!isStaging(env)) return errorPage("El inicio de sesión con contraseña solo existe en staging.", 403);
+  const mode = passwordMode(env);
+  if (mode === "none") return errorPage("El inicio de sesión con contraseña solo existe en staging.", 403);
+  if (mode === "reviewer") return reviewerLogin(env, deps, authorizationId, email, password);
   if (!email || !password) return loginPage(authorizationId, { staging: true, message: "Escribe tu email y tu contraseña." });
 
   let session: string | null;
@@ -279,6 +320,35 @@ async function loginAndApprove(request: Request, env: Env, deps: AuthorizeDeps):
     return errorPage("Yala no respondió. Prueba de nuevo en un momento.", 503);
   }
   if (!session) return loginPage(authorizationId, { staging: true, message: "Email o contraseña incorrectos." });
+  return approveWithWebSession(env, deps, session, authorizationId);
+}
+
+/**
+ * El acceso de revisor en producción (cuenta de prueba de la tienda de ChatGPT, que exige correo y contraseña sin 2FA).
+ * Un correo fuera de `REVIEWER_EMAILS` recibe la MISMA respuesta que una contraseña mala, y no llega a Supabase. Con
+ * un correo de la lista, el mismo camino que staging. El log dice el resultado, nunca el correo ni la contraseña.
+ */
+async function reviewerLogin(env: Env, deps: AuthorizeDeps, authorizationId: string, rawEmail: string, password: string): Promise<Response> {
+  const opts = { staging: false, reviewer: true };
+  const email = normalizeEmail(rawEmail);
+  if (!email || !password) return loginPage(authorizationId, { ...opts, message: "Email and password are required · Escribe tu email y tu contraseña.", status: 401 });
+  const bad = () => loginPage(authorizationId, { ...opts, message: REVIEWER_BAD_CREDENTIALS, status: 401 });
+  if (!reviewerEmails(env.REVIEWER_EMAILS).has(email)) {
+    auditEvent("mcp_autorizacion", { motivo: "acceso_revisor", resultado: "revisor_fuera_de_lista" });
+    return bad();
+  }
+  let session: string | null;
+  try {
+    session = await passwordLogin(env, deps.fetcher, email, password);
+  } catch {
+    auditEvent("mcp_autorizacion", { motivo: "acceso_revisor", resultado: "revisor_supabase_caido" });
+    return errorPage("Yala no respondió. Prueba de nuevo en un momento.", 503);
+  }
+  if (!session) {
+    auditEvent("mcp_autorizacion", { motivo: "acceso_revisor", resultado: "revisor_credenciales_incorrectas" });
+    return bad();
+  }
+  auditEvent("mcp_autorizacion", { motivo: "acceso_revisor", resultado: "revisor_permitido" });
   return approveWithWebSession(env, deps, session, authorizationId);
 }
 
@@ -302,7 +372,7 @@ async function approveWithWebSession(
     // pendiente sigue valiendo, así que puede probar con su otra cuenta (Apple o Google) sin volver a Claude.
     if (!(await hasCloudProfile(env, deps.fetcher, session))) {
       auditEvent("mcp_autorizacion", { resultado: "sin_nube" });
-      const res = loginPage(authorizationId, { staging: isStaging(env), message: NO_CLOUD_MESSAGE, status: 403 });
+      const res = loginPage(authorizationId, { ...loginOpts(env), message: NO_CLOUD_MESSAGE, status: 403 });
       for (const c of extraHeaders?.getSetCookie() ?? []) res.headers.append("Set-Cookie", c);
       return res;
     }
@@ -423,7 +493,7 @@ async function finishSocialLogin(request: Request, env: Env, deps: AuthorizeDeps
   if (!hasUpstreamBinding(request)) return errorPage("Empieza la conexión desde tu IA (Claude, ChatGPT…).", 400, clear);
 
   const retry = (message: string, status: number) => {
-    const res = loginPage(pending.authorizationId, { staging: isStaging(env), message, status });
+    const res = loginPage(pending.authorizationId, { ...loginOpts(env), message, status });
     res.headers.append("Set-Cookie", socialCookie("", 0));
     return res;
   };

@@ -7,7 +7,10 @@ export interface RateLimiter {
 }
 
 export interface Env {
-  /** "staging" o "production" (`config.ts` rechaza cualquier otro). El login con contraseña solo existe en staging. */
+  /**
+   * "staging" o "production" (`config.ts` rechaza cualquier otro). El login con contraseña existe en staging para
+   * cualquier cuenta de prueba; en producción, solo para los correos de `REVIEWER_EMAILS`.
+   */
   ENVIRONMENT: string;
   /** https://<ref>.supabase.co — sin barra final. */
   SUPABASE_URL: string;
@@ -49,6 +52,15 @@ export interface Env {
    * (`mcp_autorizacion`, motivo `vuelta_no_permitida`) y se añade aquí. Solo https.
    */
   EXTRA_REDIRECT_URIS?: string;
+  /**
+   * Correos de las cuentas de revisión de las tiendas (la de plugins de ChatGPT exige una cuenta con correo y
+   * contraseña, sin 2FA), separados por comas, espacios o saltos de línea. Solo cuenta en producción: con al menos un
+   * correo, la pantalla de inicio enseña «Reviewer sign-in» y `POST /oauth/consent` acepta contraseña SOLO para esos
+   * correos (comparación exacta, sin comodines ni dominios). Sin él, o vacío, producción no tiene login con contraseña.
+   * Staging no lo mira. Es un secreto: `wrangler secret put REVIEWER_EMAILS --env production`, nunca en
+   * `wrangler.toml` ni en el repo. Borrarlo apaga el acceso de revisor.
+   */
+  REVIEWER_EMAILS?: string;
   /** Lo inyecta la librería en los handlers. */
   OAUTH_PROVIDER?: OAuthHelpers;
 }

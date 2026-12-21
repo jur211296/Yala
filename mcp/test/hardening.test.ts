@@ -217,6 +217,14 @@ describe("el login con contraseña, solo en staging (lista de salidas)", () => {
     expect(isAllowedEgress({ SUPABASE_URL: SB_URL, SUPABASE_ANON_KEY: "x" }, "POST", url)).toBe(false);
   });
 
+  it("producción lo deja salir SOLO con REVIEWER_EMAILS cargado (acceso de revisor); vacío o en el gateway, no", () => {
+    expect(isAllowedEgress(prod({ REVIEWER_EMAILS: "revisor@ejemplo.com" }), "POST", url)).toBe(true);
+    expect(isAllowedEgress(prod({ REVIEWER_EMAILS: "" }), "POST", url)).toBe(false);
+    expect(isAllowedEgress(prod({ REVIEWER_EMAILS: " ,\n " }), "POST", url)).toBe(false);
+    expect(isAllowedEgress(makeEnv({ ENVIRONMENT: "Production", REVIEWER_EMAILS: "revisor@ejemplo.com" }), "POST", url)).toBe(false);
+    expect(isAllowedEgress({ SUPABASE_URL: SB_URL, SUPABASE_ANON_KEY: "x", REVIEWER_EMAILS: "revisor@ejemplo.com" } as never, "POST", url)).toBe(false);
+  });
+
   it("el resto de salidas no depende del entorno", () => {
     for (const env of [makeEnv(), prod()]) {
       expect(isAllowedEgress(env, "POST", new URL(`${SB_URL}/auth/v1/oauth/token`))).toBe(true);

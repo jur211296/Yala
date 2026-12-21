@@ -161,22 +161,35 @@ export type SocialProvider = "apple" | "google";
  * Inicio de sesión en Yala tras el permiso: con Apple o con Google, la misma cuenta que usa en la app. Cada botón es un
  * formulario sin JavaScript que manda a Supabase (`authorize.ts`, `startSocialLogin`).
  *
- * El email y la contraseña solo existen en staging, plegados, para las cuentas de prueba y el e2e. En producción no se
- * pintan y `authorize.ts` los rechaza aunque alguien los mande.
+ * El email y la contraseña existen plegados en dos casos: en staging, para las cuentas de prueba y el e2e; y en
+ * producción, como «Reviewer sign-in», solo si hay correos en `REVIEWER_EMAILS` (la cuenta de revisión de la tienda de
+ * ChatGPT). En inglés porque lo usan los revisores de OpenAI. En producción sin esa lista no se pintan y `authorize.ts`
+ * los rechaza aunque alguien los mande.
  */
-export function loginPage(authorizationId: string, opts: { staging: boolean; message?: string; status?: number }): Response {
+export function loginPage(
+  authorizationId: string,
+  opts: { staging: boolean; reviewer?: boolean; message?: string; status?: number },
+): Response {
   const id = escapeHtml(authorizationId);
   const warning = opts.message ? `<div class="note"><p><strong>${escapeHtml(opts.message)}</strong></p></div>` : "";
   const social = (provider: SocialProvider, label: string, logo: string) =>
     `<form method="post" action="/oauth/consent/social"><input type="hidden" name="authorization_id" value="${id}"><input type="hidden" name="provider" value="${provider}"><button class="${provider}" type="submit">${logo}<span>${label}</span></button></form>`;
+  const open = opts.message && opts.status === 401 ? " open" : "";
   const password = opts.staging
-    ? `<details${opts.message && opts.status === 401 ? " open" : ""}><summary>Cuenta de prueba (solo staging)</summary>
+    ? `<details${open}><summary>Cuenta de prueba (solo staging)</summary>
 <form method="post" action="/oauth/consent">
 <input type="hidden" name="authorization_id" value="${id}">
 <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required>
 <label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required>
 <div class="row"><button class="primary" type="submit">Continuar</button></div></form></details>`
-    : "";
+    : opts.reviewer
+      ? `<details${open}><summary>Reviewer sign-in</summary>
+<form method="post" action="/oauth/consent">
+<input type="hidden" name="authorization_id" value="${id}">
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<div class="row"><button class="primary" type="submit">Continue</button></div></form></details>`
+      : "";
   return page(
     "Iniciar sesión en Yala",
     `<p class="step">Paso 2 de 2</p><h1>Inicia sesión en Yala</h1><p>Usa la misma cuenta con la que entras en la app para terminar de conectar.</p>

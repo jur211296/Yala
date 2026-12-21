@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extraRedirects, isAllowedRedirect } from "../src/authorize";
+import { extraRedirects, isAllowedRedirect, REVIEWER_BAD_CREDENTIALS, reviewerEmails } from "../src/authorize";
 import { escapeHtml } from "../src/pages";
 import { randB64url, sha256b64url } from "./b64";
 import { authorizeUrl, BASE, Browser, productionEnv, register, REDIRECT, world, type World } from "./helpers";
@@ -212,6 +212,123 @@ describe("3 y 4 · el login (/oauth/consent)", () => {
     const res = await b.form(`${BASE}/oauth/consent`, { authorization_id: authorizationId, email: USER_A.email, password: USER_A.password });
     expect(res.status).toBe(403);
     expect(w.supabase.calls.some((c) => c.path === "/auth/v1/token")).toBe(false);
+  });
+});
+
+/** Lo que el Worker escribe en el log mientras corre `fn`, ya parseado. */
+async function captureLogs<T>(fn: () => Promise<T>): Promise<{ result: T; logs: Record<string, string>[] }> {
+  const logs: string[] = [];
+  const original = console.log;
+  console.log = (line: unknown) => void logs.push(String(line));
+  try {
+    const result = await fn();
+    return { result, logs: logs.map((l) => JSON.parse(l) as Record<string, string>) };
+  } finally {
+    console.log = original;
+  }
+}
+
+const passwordCalls = (w: World) => w.supabase.calls.filter((c) => c.path === "/auth/v1/token" && c.search.includes("grant_type=password"));
+
+describe("3 bis · acceso de revisor en producción (REVIEWER_EMAILS)", () => {
+  const reviewerEnv = () => productionEnv({ REVIEWER_EMAILS: `otro@ejemplo.com, ${USER_A.email}\nmas@ejemplo.com` });
+
+  it("sin el secreto (o vacío), producción queda como hoy: sin formulario y el POST con contraseña da 403", async () => {
+    for (const REVIEWER_EMAILS of [undefined, "", " ,\n "]) {
+      const w = await world({ env: productionEnv({ REVIEWER_EMAILS }) });
+      const l = await toLogin(w);
+      const html = await (await l.b.fetch(l.consentUrl)).text();
+      expect(html).not.toContain('name="password"');
+      expect(html).not.toContain("Reviewer sign-in");
+      const res = await l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: USER_A.email, password: USER_A.password });
+      expect(res.status).toBe(403);
+      expect(passwordCalls(w)).toEqual([]);
+    }
+  });
+
+  it("con el secreto, la pantalla enseña «Reviewer sign-in» plegado, debajo de Apple y Google y sin marca de staging", async () => {
+    const w = await world({ env: reviewerEnv() });
+    const l = await toLogin(w);
+    const html = await (await l.b.fetch(l.consentUrl)).text();
+    expect(html).toContain("<details><summary>Reviewer sign-in</summary>");
+    expect(html).toContain('name="password"');
+    expect(html.indexOf("Continuar con Google")).toBeLessThan(html.indexOf("Reviewer sign-in"));
+    expect(html).not.toContain("staging");
+  });
+
+  it("un correo de la lista con su contraseña entra y llega al permiso, y el log dice «permitido» sin el correo", async () => {
+    const w = await world({ env: reviewerEnv() });
+    const l = await toLogin(w);
+    const { result: res, logs } = await captureLogs(() =>
+      l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: USER_A.email, password: USER_A.password }),
+    );
+    expect(res.status).toBe(303);
+    expect(new URL(res.headers.get("Location")!).pathname).toBe("/oauth/supabase/callback");
+    expect(w.supabase.calls.some((c) => c.path.endsWith("/consent"))).toBe(true);
+    expect(w.supabase.webSessions()).toEqual([]);
+    expect(logs.filter((e) => e.motivo === "acceso_revisor").map((e) => e.resultado)).toEqual(["revisor_permitido"]);
+    const raw = JSON.stringify(logs);
+    expect(raw).not.toContain(USER_A.email);
+    expect(raw).not.toContain("test.yala");
+    expect(raw).not.toContain(USER_A.password);
+  });
+
+  it("un correo fuera de la lista no entra, no consulta a Supabase y recibe lo mismo que una contraseña mala", async () => {
+    const w = await world({ env: reviewerEnv() });
+    const l = await toLogin(w);
+    const fuera = await captureLogs(() =>
+      l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: "b@test.yala", password: "pass-b" }),
+    );
+    expect(passwordCalls(w)).toEqual([]);
+    expect(fuera.logs.filter((e) => e.motivo === "acceso_revisor").map((e) => e.resultado)).toEqual(["revisor_fuera_de_lista"]);
+    expect(JSON.stringify(fuera.logs)).not.toContain("b@test.yala");
+
+    const mala = await captureLogs(() =>
+      l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: USER_A.email, password: "mal" }),
+    );
+    expect(passwordCalls(w)).toHaveLength(1);
+    expect(mala.logs.filter((e) => e.motivo === "acceso_revisor").map((e) => e.resultado)).toEqual(["revisor_credenciales_incorrectas"]);
+    expect(JSON.stringify(mala.logs)).not.toContain("mal\"");
+
+    // La misma respuesta: mismo código, mismo mensaje, el formulario abierto otra vez.
+    expect(fuera.result.status).toBe(401);
+    expect(mala.result.status).toBe(fuera.result.status);
+    const [htmlFuera, htmlMala] = [await fuera.result.text(), await mala.result.text()];
+    expect(htmlFuera).toContain(escapeHtml(REVIEWER_BAD_CREDENTIALS));
+    expect(htmlMala).toBe(htmlFuera);
+    expect(htmlMala).toContain("<details open><summary>Reviewer sign-in</summary>");
+  });
+
+  it("mayúsculas y espacios en el correo no cambian el resultado", async () => {
+    const w = await world({ env: productionEnv({ REVIEWER_EMAILS: "  A@Test.Yala  " }) });
+    const l = await toLogin(w);
+    const res = await l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: "  a@TEST.yala ", password: USER_A.password });
+    expect(res.status).toBe(303);
+    expect(JSON.parse(passwordCalls(w)[0]!.body).email).toBe("a@test.yala");
+  });
+
+  it("la lista se compara exacta: ni dominios ni comodines ni prefijos", () => {
+    expect([...reviewerEmails("Rev@Yala-App.pe,\n otra@x.com  otra@x.com")]).toEqual(["rev@yala-app.pe", "otra@x.com"]);
+    const lista = reviewerEmails("@test.yala *@test.yala a@test.yal");
+    expect(lista.has(USER_A.email)).toBe(false);
+  });
+
+  it("con un correo de dominio o comodín en la lista, un correo de ese dominio no entra", async () => {
+    const w = await world({ env: productionEnv({ REVIEWER_EMAILS: "@test.yala *@test.yala test.yala" }) });
+    const l = await toLogin(w);
+    const res = await l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: USER_A.email, password: USER_A.password });
+    expect(res.status).toBe(401);
+    expect(passwordCalls(w)).toEqual([]);
+  });
+
+  it("staging no cambia con el secreto puesto: cualquier cuenta de prueba entra y el formulario es el de staging", async () => {
+    const w = await world({ env: { REVIEWER_EMAILS: "solo@revisor.com" } });
+    const l = await toLogin(w);
+    const html = await (await l.b.fetch(l.consentUrl)).text();
+    expect(html).toContain("Cuenta de prueba (solo staging)");
+    expect(html).not.toContain("Reviewer sign-in");
+    const res = await l.b.form(`${BASE}/oauth/consent`, { authorization_id: l.authorizationId, email: USER_A.email, password: USER_A.password });
+    expect(res.status).toBe(303);
   });
 });
 
