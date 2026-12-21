@@ -100,13 +100,19 @@ export interface FilaVencida {
   aviso_en: number | null;
 }
 
-/** Las vencidas sin usar a las que les falta el cierre o el aviso. */
+/**
+ * Las vencidas sin usar a las que les falta el cierre o el aviso, y las usadas a las que aún les queda una tarjeta por
+ * retirar en otro aparato (YAL-651: su cierre falló por algo pasajero y se reintenta como los demás; su `aviso` ya es NULL,
+ * así que el aviso no sale).
+ */
 export async function filasVencidas(env: Env, now: number, limite: number): Promise<FilaVencida[]> {
   const res = await d1("vencidas", () =>
     env.DB.prepare(
-      `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en FROM correo_tarjeta
-        WHERE vence_en <= ? AND usada_en IS NULL AND (cerrada_en IS NULL OR aviso_en IS NULL)
-        ORDER BY vence_en LIMIT ?`,
+      `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en FROM correo_tarjeta t
+        WHERE (vence_en <= ?1 AND usada_en IS NULL AND (cerrada_en IS NULL OR aviso_en IS NULL))
+           OR (usada_en IS NOT NULL AND cerrada_en IS NULL AND EXISTS (
+                SELECT 1 FROM correo_tarjeta_actividad a WHERE a.user_id = t.user_id AND a.draft_id = t.draft_id))
+        ORDER BY vence_en LIMIT ?2`,
     )
       .bind(now, limite)
       .all<FilaVencida>(),
@@ -117,10 +123,14 @@ export async function filasVencidas(env: Env, now: number, limite: number): Prom
 /** Las dos cosas que se mandan una sola vez por tarjeta. */
 export type Paso = "cerrada_en" | "aviso_en";
 
-/** Reclama un paso de la fila: solo uno lo consigue, y nadie si la tarjeta ya se usó. */
+/**
+ * Reclama un paso de la fila: solo uno lo consigue. El aviso, nadie si la tarjeta ya se usó; el cierre sí, porque usarla
+ * en un aparato también la retira de los demás (YAL-651).
+ */
 export async function reclamar(env: Env, userId: string, draftId: string, paso: Paso, now: number): Promise<boolean> {
+  const sinUsar = paso === "aviso_en" ? " AND usada_en IS NULL" : "";
   const r = await d1("reclamar", () =>
-    env.DB.prepare(`UPDATE correo_tarjeta SET ${paso} = ? WHERE user_id = ? AND draft_id = ? AND ${paso} IS NULL AND usada_en IS NULL`)
+    env.DB.prepare(`UPDATE correo_tarjeta SET ${paso} = ? WHERE user_id = ? AND draft_id = ? AND ${paso} IS NULL${sinUsar}`)
       .bind(now, userId, draftId)
       .run(),
   );
@@ -141,25 +151,22 @@ export async function olvidarAviso(env: Env, userId: string, draftId: string): P
   );
 }
 
-/** Marca la tarjeta como usada, salvo que ya lo estuviera o que el aviso ya hubiera salido. */
+/**
+ * Marca la tarjeta como usada, salvo que ya lo estuviera o que el aviso ya hubiera salido. Los tokens de las tarjetas NO
+ * se borran aquí: quien llama manda antes el cierre a cada una, también a las de los otros aparatos, y olvida las que ya
+ * no hacen falta (YAL-651). Las que queden las retira el cron.
+ */
 export async function marcarUsada(env: Env, userId: string, draftId: string, resultado: string, now: number): Promise<boolean> {
-  const [upd] = await d1("usada", () =>
-    env.DB.batch([
-      env.DB
-        .prepare(
-          `UPDATE correo_tarjeta SET usada_en = ?, resultado = ?, aviso = NULL
-            WHERE user_id = ? AND draft_id = ? AND usada_en IS NULL AND aviso_en IS NULL`,
-        )
-        .bind(now, resultado, userId, draftId),
-      env.DB
-        .prepare(
-          `DELETE FROM correo_tarjeta_actividad WHERE user_id = ?1 AND draft_id = ?2
-            AND EXISTS (SELECT 1 FROM correo_tarjeta WHERE user_id = ?1 AND draft_id = ?2 AND usada_en IS NOT NULL)`,
-        )
-        .bind(userId, draftId),
-    ]),
+  const upd = await d1("usada", () =>
+    env.DB
+      .prepare(
+        `UPDATE correo_tarjeta SET usada_en = ?, resultado = ?, aviso = NULL
+          WHERE user_id = ? AND draft_id = ? AND usada_en IS NULL AND aviso_en IS NULL`,
+      )
+      .bind(now, resultado, userId, draftId)
+      .run(),
   );
-  return (upd?.meta?.changes ?? 0) > 0;
+  return (upd.meta?.changes ?? 0) > 0;
 }
 
 /** Guarda el token de una tarjeta abierta. `sin_tarjeta`: no es de esta cuenta, no existe o ya se usó. */

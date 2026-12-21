@@ -449,17 +449,20 @@ describe("a los 5 minutos", () => {
     expect(a.eventos()).toEqual(["aviso"]);
   });
 
-  it("usada: ni cierre ni aviso", async () => {
+  it("usada: sin aviso, y la tarjeta se retira también de los otros aparatos (YAL-651)", async () => {
     vi.useFakeTimers({ now: AHORA + MIN });
     for (const resultado of ["guardado", "editado"]) {
       const { env, sqlite } = await conTarjetaAbierta();
       await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
       expect(await post(env, "usada", { draftId: DRAFT_ID.toUpperCase(), resultado })).toEqual({ status: 200, json: { ok: true } });
       expect(fila(sqlite)).toMatchObject({ usada_en: AHORA + MIN, resultado, aviso: null });
-      expect(tokensActividad(sqlite)).toEqual([]);
+      // La llave de APNs de este test es de mentira: el cierre de la ruta falla como algo pasajero y lo termina el cron,
+      // sin aviso. El cierre a todos los aparatos lo fija test/liveactivity-otros-dispositivos/.
+      expect(tokensActividad(sqlite)).toEqual([ACTIVIDAD]);
       const a = apnsFalso();
       await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 6 * MIN, a.send);
-      expect(a.send).not.toHaveBeenCalled();
+      expect(a.eventos()).toEqual(["end"]);
+      expect(tokensActividad(sqlite)).toEqual([]);
       // Repetirlo no cambia nada.
       expect((await post(env, "usada", { draftId: DRAFT_ID, resultado: "editado" })).json).toEqual({ ok: false });
       expect(fila(sqlite)).toMatchObject({ resultado });
