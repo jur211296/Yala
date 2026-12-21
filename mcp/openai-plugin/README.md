@@ -15,12 +15,27 @@ copiar está en `docs/propuestas/postulacion-tienda-chatgpt/`.
 
 Los iconos salen de `Yala/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, que no se toca.
 
+## Decisiones aprobadas (21-dic-2026)
+
+Jürgen aprobó la opción recomendada (A) en las cuatro decisiones de la propuesta:
+
+1. **Cuenta demo:** acceso de revisor con correo y contraseña en el conector de producción, solo para los correos del
+   secreto `REVIEWER_EMAILS`, sin 2FA. El código ya está en el conector (`mcp/src/authorize.ts`). **La cuenta demo
+   depende de ese acceso y de su despliegue aparte**: hasta que Dan haga, con OK de Jürgen, los pasos de
+   `mcp/RUNBOOK-produccion.md` («Cuenta de revisor para la tienda de ChatGPT»: comprobar el proveedor de correo de
+   Supabase, crear la cuenta, sembrar datos, cargar el secreto y desplegar), no hay cuenta que dar a OpenAI.
+2. **Token de dominio:** fichero estático en `yala-app.pe/.well-known/openai-apps-challenge`. Espera a que el portal
+   de OpenAI entregue el token.
+3. **Países:** todos. No se declara `publication.countries` en `plugin.json`.
+4. **Identidad:** el mismo titular que en la App Store. Jürgen completó la verificación de identidad de la organización
+   Yala en OpenAI el 21-dic-2026.
+
 ## Antes de subir
 
 1. Graba el video de demostración y pon su enlace público en `review.demo_recording_url`. Hoy está vacío a
    propósito: así el validador frena la subida hasta que exista el video.
-2. Si se decide limitar países, añade `publication.countries` (códigos ISO en mayúsculas). Sin el campo, OpenAI
-   aplica su segmentación por defecto.
+2. Países: decidido «todos», así que `publication.countries` no se declara. Sin el campo, OpenAI aplica su
+   segmentación por defecto.
 3. Arma el ZIP con estos ficheros en la raíz:
 
    ```bash

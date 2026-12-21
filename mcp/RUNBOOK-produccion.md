@@ -315,6 +315,130 @@ https). Si el log dice `+query`, la vuelta traía query y la lista compara la UR
 el Worker: se ignora y se avisa (`vuelta_extra_mal_escrita`). Cómo dar de alta cada IA, para la persona:
 `CONECTAR-TU-IA.md`.
 
+## Cuenta de revisor para la tienda de ChatGPT
+
+OpenAI revisa el plugin con una cuenta de prueba de **correo y contraseña**, con datos de ejemplo, que entre sin 2FA,
+códigos, enlaces mágicos ni aprobación. En producción solo se entra con Apple o Google, así que el conector tiene un
+**acceso de revisor** (decisión de Jürgen del 21-dic-2026, cuenta demo opción A): con el secreto `REVIEWER_EMAILS`
+cargado, la pantalla de inicio enseña «Reviewer sign-in» plegado debajo de Apple y Google, y `POST /oauth/consent` acepta
+contraseña **solo** para esos correos, comparados exactos tras recortar y pasar a minúsculas. Un correo de fuera de la
+lista recibe la misma respuesta que una contraseña mala y no llega a Supabase. Sin el secreto, producción no tiene
+login con contraseña (403). Staging no cambia. Código: `src/authorize.ts` (`reviewerLogin`) y la lista de salidas
+`shared-core/src/egress.ts`, que deja salir `grant_type=password` en producción solo con `REVIEWER_EMAILS` cargado.
+
+El log anota cada intento sin el correo ni la contraseña:
+```bash
+npx wrangler tail --env production --format pretty | grep acceso_revisor
+```
+`resultado` es `revisor_permitido`, `revisor_fuera_de_lista`, `revisor_credenciales_incorrectas` o
+`revisor_supabase_caido`. Un correo de fuera de la lista contesta algo más rápido (no va a Supabase): el límite por IP
+`RL_BROWSER` acota cuántos se pueden probar.
+
+**Nada de esto se ha hecho.** Lo hace Dan en un despliegue aparte, **con OK de Jürgen**, en este orden. La contraseña y
+el correo de la cuenta demo no van al repo ni a ningún documento: solo a `~/Secrets/yala-mcp-production/`.
+
+### R1 · ¿Supabase deja entrar con contraseña? (Mini, solo lectura)
+
+Lee solo las dos claves, no la configuración entera (tiene secretos):
+```bash
+curl -s -H "Authorization: Bearer $(cat ~/Secrets/yala-supabase-mgmt/pat)" \
+  https://api.supabase.com/v1/projects/kefvaiymtgytemwbltlz/config/auth \
+  | python3 -c "import json,sys;c=json.load(sys.stdin);print({k:c.get(k) for k in ('external_email_enabled','disable_signup')})"
+```
+La foto del 22-nov-2026 (`auth-config-antes-20261122.json`) tenía `external_email_enabled: false`: **lo esperable es
+que esté apagado**, y con él apagado Supabase rechaza todo `grant_type=password` y el acceso de revisor no entra.
+
+- Si `external_email_enabled` es `true`: seguir a R2.
+- Si es `false`: encenderlo sería `PATCH .../config/auth` con `{"external_email_enabled": true}`. **Es un cambio de
+  seguridad de producción y necesita el OK explícito de Jürgen**, aparte del OK a este runbook. Antes de pedirlo, mirar
+  `disable_signup`: con el proveedor de correo encendido y `disable_signup: false`, cualquiera con la clave pública
+  (que no es secreta) podría **registrarse con correo y contraseña** en `POST /auth/v1/signup`, saltándose Apple y
+  Google. Anotar el valor en la petición a Jürgen. Como `disable_signup` es global (también cierra las altas nuevas con
+  Apple y Google, que la app necesita), **no se toca**: la alternativa es dejar la confirmación de correo obligatoria
+  (`mailer_autoconfirm: false`) para que un alta por correo no llegue a sesión sin confirmar, y decirlo en la petición.
+  **Marcha atrás:** el mismo `PATCH` con `{"external_email_enabled": false}`.
+
+### R2 · Crear la cuenta demo (Mini)
+
+Por la API de administración de Supabase, que no manda ningún correo. Necesita la clave `service_role`, que se lee de
+la Management API y no se guarda en disco:
+```bash
+SR=$(curl -s -H "Authorization: Bearer $(cat ~/Secrets/yala-supabase-mgmt/pat)" \
+  "https://api.supabase.com/v1/projects/kefvaiymtgytemwbltlz/api-keys?reveal=true" \
+  | python3 -c "import json,sys;print(next(k['api_key'] for k in json.load(sys.stdin) if k['name']=='service_role'))")
+EMAIL="<correo de la cuenta demo>"        # un buzón de Yala, p. ej. un alias de admin@yala-app.pe
+PASS="$(openssl rand -base64 30)"           # larga; se guarda abajo
+curl -s -X POST "https://kefvaiymtgytemwbltlz.supabase.co/auth/v1/admin/users" \
+  -H "apikey: $SR" -H "Authorization: Bearer $SR" -H "Content-Type: application/json" \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"email_confirm\":true}" | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])"
+```
+`email_confirm: true` la deja confirmada sin enviar nada. Guarda el `id` que imprime (es el `user_id` de los pasos
+siguientes) y las credenciales en `~/Secrets/yala-mcp-production/cuenta-revisor-chatgpt.json` (R7).
+
+**La nube activada:** la cuenta necesita su fila en `profiles` o el conector responde «Esta cuenta todavía no usa la
+nube de Yala» y no conecta. La app no puede crearla (solo entra con Apple o Google): se inserta con SQL, con las mismas
+columnas que la fila de una cuenta nacida en la nube. Mirar la forma antes con `bash qa/cloud/dump-schema.sh` y
+copiarla de una fila real de staging, sin datos de nadie.
+
+### R3 · Sembrar los datos de ejemplo (Mini)
+
+Lo que promete el texto para revisores (`docs/propuestas/postulacion-tienda-chatgpt/`): **varias cuentas en PEN y USD,
+tres meses de movimientos, presupuestos (uno excedido y uno en riesgo) y suscripciones recurrentes**. El conector lee
+`accounts`, `tx_items`, `categories`, `tags`, `budgets` y `recurring` (más `profiles`), así que eso es lo que hay que
+llenar para ese `user_id`.
+
+No hay script de siembra para la nube de producción, y la app no sirve (no entra con contraseña). El camino es un SQL
+**de solo inserción**, todo filtrado por el `user_id` de R2 y dentro de una transacción, escrito en esa misma sesión
+contra el esquema que dé `dump-schema.sh` (las columnas de sincronización cambian entre versiones: no se fija aquí para
+que no envejezca). Mínimo: 3 cuentas (efectivo y banco en PEN, una en USD), unas 8 categorías, ~90 movimientos repartidos
+en los tres últimos meses, 3 presupuestos del mes en curso (uno por encima del límite, uno por encima del 80 % y uno
+sano) y 3 pagos recurrentes mensuales (streaming, gimnasio, telefonía). Comprobación: en staging, el mismo SQL sobre una
+cuenta de prueba, y las cinco preguntas de `review.test_cases` del `plugin.json` contestadas con sentido por el
+conector de staging antes de repetirlo en producción. **Marcha atrás:** `delete` de esas filas por `user_id`, o borrar
+la cuenta entera (R2 al revés: `DELETE /auth/v1/admin/users/<id>`).
+
+### R4 · Guardar el secreto (Max)
+
+```bash
+cd ~/Yala/mcp && npm ci
+python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/Secrets/yala-mcp-production/cuenta-revisor-chatgpt.json')))['email'],end='')" \
+  | npx wrangler secret put REVIEWER_EMAILS --env production
+npx wrangler secret list --env production       # tiene que salir REVIEWER_EMAILS
+```
+Varios correos: separados por comas, espacios o saltos de línea. Sin comodines ni dominios: un `@yala-app.pe` suelto no
+deja entrar a nadie.
+
+### R5 · Desplegar el conector (Max)
+
+```bash
+cd ~/Yala/mcp && git pull --ff-only && npm run deploy:production
+```
+El preflight corre typecheck y tests antes de desplegar.
+
+### R6 · Comprobar (Jürgen o Dan, navegador)
+
+1. En ChatGPT (o Claude), conectar el conector de producción. Tras «Continuar», la pantalla de inicio enseña Apple,
+   Google y, debajo, «Reviewer sign-in» plegado.
+2. Con la cuenta demo: entra y vuelve conectado; `listar_cuentas` devuelve las cuentas sembradas.
+3. Con un correo que no está en la lista (cualquiera): «Email o contraseña incorrectos · Incorrect email or password.»,
+   igual que con la contraseña mala, y en el log `revisor_fuera_de_lista`.
+4. Apple y Google siguen entrando como antes.
+
+### R7 · Las credenciales para OpenAI
+
+En `~/Secrets/yala-mcp-production/cuenta-revisor-chatgpt.json` (`{"email": …, "password": …, "user_id": …}`), nunca
+en el repo. Jürgen las copia en el panel de OpenAI, «Review information → Review details», en los huecos `Email` y
+`Password` del texto para revisores, con «Sign-in method: Reviewer sign-in (email and password, below Apple and
+Google)».
+
+### Marcha atrás
+
+- **Apagar el acceso de revisor:** `npx wrangler secret delete REVIEWER_EMAILS --env production`. Al momento, sin
+  desplegar: sin el secreto no hay formulario y el POST con contraseña da 403.
+- Si en R1 se encendió el proveedor de correo, apagarlo con el `PATCH` de R1.
+- La cuenta demo y sus datos: `DELETE /auth/v1/admin/users/<id>` con la `service_role` (borra la cuenta; sus filas, por
+  `user_id`, si la base no las borra en cascada).
+
 ## Dominio propio
 
 **`mcp.yala-app.pe`** (decisión 64 de la auditoría del 21-nov). El DNS de `yala-app.pe` está en Cloudflare, así que

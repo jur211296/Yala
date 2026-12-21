@@ -81,6 +81,31 @@ describe("la pantalla de login", () => {
     expect(html).not.toContain('name="password"');
     expect(html).not.toContain("staging");
   });
+
+  it("en producción con REVIEWER_EMAILS, Apple y Google siguen igual y debajo aparece «Reviewer sign-in», plegado", async () => {
+    const w = await world({ env: productionEnv({ REVIEWER_EMAILS: "revisor@ejemplo.com" }) });
+    const l = await toLogin(w);
+    const html = await (await l.b.fetch(l.consentUrl)).text();
+    expect(html).toContain("Continuar con Apple");
+    expect(html).toContain("Continuar con Google");
+    expect(html).toContain("<details><summary>Reviewer sign-in</summary>");
+    expect(html.indexOf("Continuar con Apple")).toBeLessThan(html.indexOf("Reviewer sign-in"));
+    expect(html).not.toContain("staging");
+    // Y Apple entra igual que sin la lista.
+    const press = await pressSocial(l.b, l.authorizationId, "apple");
+    const returned = await l.b.fetch(w.supabase.visitSocialAuthorize(press.headers.get("Location")!, USER_A));
+    await finishWithClaude(w, l, returned);
+  });
+
+  it("en producción con REVIEWER_EMAILS, volver de Apple cancelado no pierde el acceso de revisor", async () => {
+    const w = await world({ env: productionEnv({ REVIEWER_EMAILS: "revisor@ejemplo.com" }) });
+    const l = await toLogin(w);
+    const press = await pressSocial(l.b, l.authorizationId, "apple");
+    const res = await l.b.fetch(w.supabase.visitSocialAuthorize(press.headers.get("Location")!, USER_A, { cancel: true }));
+    const html = await res.text();
+    expect(html).toContain("No se completó el inicio de sesión");
+    expect(html).toContain("Reviewer sign-in");
+  });
 });
 
 describe("el aviso de iCloud privado (decisión del 2026-10-29)", () => {
