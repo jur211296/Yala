@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-applepay-completa-tarjeta-correo"
+  ],
+  "codeGlobs": [
+    "Yala/App/Intents/QuickExpenseIntent.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Correo.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24ApplePay.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-646, caso Granja Azul): con la tarjeta del correo del mismo gasto viva, el pago con Apple Pay no abre otra tarjeta ni programa su aviso de respaldo; la del correo se queda con lo que traía, la marca «Apple Pay» y un único botón «Aprobar en Yala», y conserva su hora de retiro (los 5 minutos cuentan desde la del correo). Pareja por la regla fuerte de las gemelas, uno a uno: sin tarjeta del correo, con duda o con una tarjeta del correo ya completada por otro pago, Apple Pay abre la suya como siempre. El registro del pago en el servidor sigue igual. unit:YalaTests/LiveActivityUnionApplePay/UnionApplePayCorreoTests. La tarjeta real en la pantalla bloqueada se valida en el dispositivo.",
+  "lastVerified": "2026-12-21"
+}
