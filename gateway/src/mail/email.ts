@@ -38,8 +38,9 @@ import {
  *      con D1 saturada nunca queda un aviso visto sin borrador, y la reentrega lo crea. Lo que no es un movimiento
  *      deja su «visto» solo, para no volver a leerlo.
  *   8. Sin doble aviso (2.4): si el movimiento es el mismo pago que el teléfono ya registró por Apple Pay
- *      (`applepay-pendiente.ts`, regla fuerte de `match.ts`), o el segundo correo del banco del mismo movimiento en 10 min
- *      (`hasRecentTwinDraft`), el borrador queda en la cola igual pero el aviso no sale. Cualquier error: avisa.
+ *      (`applepay-pendiente.ts`, regla fuerte de `match.ts`), o el mismo correo del banco otra vez en 10 min, con otro
+ *      Message-ID pero el mismo contenido (`hasRecentTwinDraft`; dos correos distintos son dos compras y avisan los dos,
+ *      YAL-653), el borrador queda en la cola igual pero el aviso no sale. Cualquier error: avisa.
  *      Si la tarjeta de Apple Pay de ese pago sigue dentro de sus 5 minutos y la app registró su token, el correo la
  *      COMPLETA con sus datos y un solo «Aprobar en Yala» (`completarTarjetaApplePay`, decisiones 1B y 2A del 21-dic-2026);
  *      si ya se fue, no se abre nada y la Bandeja une el gasto en silencio (5A). En ningún caso se abre la tarjeta del correo.
@@ -169,7 +170,7 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
     return "not_transaction";
   }
 
-  const payload: DraftPayload = {
+  const payload: DraftPayload & { content_hash: string } = {
     kind: r.kind,
     amount: r.amount,
     currency: r.currency,
@@ -183,6 +184,9 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
     suggested_subcategory_confidence: r.subcategoryConfidence,
     suggested_account: r.account,
     suggested_account_confidence: r.accountConfidence,
+    // La huella del contenido (remitente, asunto y cuerpo), nunca el texto: separa el mismo correo reenviado con otro
+    // Message-ID de una segunda compra real del mismo importe y comercio (`hasRecentTwinDraft`, YAL-653).
+    content_hash: await contentHash(mail),
   };
   const draftId = await insertDraftOnce(env, address.user_id, hash, payload, now);
   // Otro reparto del mismo aviso guardó el suyo mientras este se leía: no hay segundo borrador ni segundo aviso.
@@ -264,7 +268,23 @@ export function completarTarjetaApplePay(
 
 /** Huella de un aviso: su Message-ID; sin él, el asunto y el cuerpo. SHA-256 en hex: nunca se guarda el texto. */
 export async function messageHash(mail: Pick<ParsedMail, "messageId" | "subject" | "text" | "from">): Promise<string> {
-  const basis = mail.messageId?.trim() || `${mail.from}\n${mail.subject}\n${mail.text}`;
+  return sha256Hex(mail.messageId?.trim() || contentBasis(mail));
+}
+
+/**
+ * Huella del CONTENIDO del aviso, sin el Message-ID: remitente, asunto y cuerpo tal cual (YAL-653). El mismo correo que
+ * llega dos veces con otro Message-ID da la misma; dos compras reales dan otra, porque el banco escribe en cada aviso la
+ * hora o el número de operación. SHA-256 en hex: nunca se guarda el texto.
+ */
+export async function contentHash(mail: Pick<ParsedMail, "subject" | "text" | "from">): Promise<string> {
+  return sha256Hex(contentBasis(mail));
+}
+
+function contentBasis(mail: Pick<ParsedMail, "subject" | "text" | "from">): string {
+  return `${mail.from}\n${mail.subject}\n${mail.text}`;
+}
+
+async function sha256Hex(basis: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(basis));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
