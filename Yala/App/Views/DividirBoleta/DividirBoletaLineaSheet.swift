@@ -1,0 +1,365 @@
+//
+//  DividirBoletaLineaSheet.swift
+//  Yala
+//
+//  La hoja de una línea de «Revisa el reparto» (selector B y reparto B de Jürgen, 21-dic-2026, tras la cena de 13): la
+//  lista entera de personas con casillas, los atajos «Todos», «Ninguno» e «Invertir» y cómo se parte la línea (Iguales,
+//  Porciones, % o Monto). Sustituye al menú del sistema, que se cerraba en cada toque: con 13 personas eran 13 vueltas.
+//
+//  Lo que la persona va marcando y escribiendo vive en el modelo (`DividirBoletaModel.lineDraft`), no en un `@State` de
+//  la hoja: si iOS rehace el contenido sin cerrarla, no se pierde (regla de `swiftui-ds.md`). Cancelar no toca la línea;
+//  Listo la cambia, y solo se activa cuando lo escrito cuadra con el total de la línea.
+//
+
+import SwiftUI
+
+struct DividirBoletaLineaSheet: View {
+    @Bindable var model: DividirBoletaModel
+    let line: ReceiptSplitLine
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AppPreferences.self) private var appPreferences
+    @FocusState private var focusedPerson: String?
+    @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 72
+    @ScaledMetric(relativeTo: .body) private var stepSide: CGFloat = 32
+
+    private var lineCents: Int { ReceiptSplitLogic.cents(line.amount) }
+    private var order: [String] { model.people.map(\.id) }
+
+    var body: some View {
+        let draft = model.lineDraft
+        let preview = DividirBoletaLogic.linePreview(draft, lines: model.lines, people: model.people)
+        let canConfirm = DividirBoletaLogic.canConfirm(draft, lineCents: lineCents)
+        NavigationStack {
+            List {
+                Section {
+                    Picker(L10n.DividirBoleta.lineModeLabel, selection: $model.lineDraft.mode) {
+                        ForEach(DividirBoletaLineMode.allCases, id: \.self) { mode in
+                            Text(modeTitle(mode)).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel(L10n.DividirBoleta.lineModeLabel)
+                    .accessibilityIdentifier("dividir_boleta_linea_modo")
+                    shortcuts
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: 0, bottom: DS.Spacing.xs, trailing: 0))
+
+                if let status = statusText(draft) {
+                    Section {
+                        Label {
+                            Text(status.text)
+                                .foregroundStyle(status.fits ? Color.primary : DS.Semantic.warningForeground)
+                        } icon: {
+                            Image(systemName: status.fits ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                                .foregroundStyle(status.fits ? DS.Semantic.successForeground : DS.Semantic.warningForeground)
+                        }
+                        .font(DS.Typography.subheadlineEmphasized)
+                        .monospacedDigit()
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("dividir_boleta_linea_balance")
+                        if DividirBoletaLogic.canFillEmpty(draft, lineCents: lineCents, order: order) {
+                            Button {
+                                model.lineDraft = DividirBoletaLogic.fillingEmpty(draft, lineCents: lineCents, order: order)
+                                DS.Haptic.selection()
+                            } label: {
+                                Label(L10n.DividirBoleta.lineFillEmpty, systemImage: "wand.and.stars")
+                                    .font(DS.Typography.body)
+                                    .foregroundStyle(Color.primary)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("dividir_boleta_linea_repartir_vacios")
+                        }
+                    }
+                }
+
+                Section {
+                    everyoneRow(isOn: draft.marked.isEmpty)
+                    ForEach(Array(model.people.enumerated()), id: \.element.id) { index, person in
+                        personRow(person, index: index, draft: draft, cents: preview[person.id])
+                    }
+                } header: {
+                    Text(L10n.DividirBoleta.reviewWhoPaysMenu)
+                } footer: {
+                    if let footer = footerText(draft) {
+                        Text(footer)
+                            .accessibilityIdentifier("dividir_boleta_linea_pie")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            // Una List: el `onTapGesture` de `dismissKeyboardOnTap()` se comería los toques de las filas.
+            .dividirBoletaDismissesKeyboardOnOutsideTap()
+            .tint(Color.primary)
+            .accessibilityIdentifier("dividir_boleta_linea_sheet")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(line.description)
+                            .font(DS.Typography.subheadlineEmphasized)
+                            .lineLimit(1)
+                        Text(L10n.DividirBoleta.lineSubtitle(money(lineCents), draft.marked.count, model.people.count))
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .accessibilityIdentifier("dividir_boleta_linea_contador")
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    YalaToolbarTextButton(L10n.Action.cancel) { dismiss() }
+                        .accessibilityIdentifier("dividir_boleta_linea_cancelar")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    YalaSaveButton(
+                        action: confirm,
+                        isDisabled: !canConfirm,
+                        accessibilityID: "dividir_boleta_linea_listo",
+                        accessibilityName: L10n.Action.done
+                    )
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    YalaToolbarTextButton(L10n.Action.done) { focusedPerson = nil }
+                        .accessibilityIdentifier("dividir_boleta_linea_teclado_listo")
+                }
+            }
+            .yalaScreenBackground(.subtle)
+        }
+    }
+
+    // MARK: - Piezas
+
+    /// «Todos», «Ninguno» e «Invertir»: «Todos» y quitar a uno deja a alguien fuera en dos toques.
+    private var shortcuts: some View {
+        HStack(spacing: DS.Spacing.sm) {
+            shortcut(L10n.DividirBoleta.lineAll, id: "dividir_boleta_linea_todos") {
+                model.lineDraft.marked = Set(order)
+            }
+            shortcut(L10n.DividirBoleta.lineNone, id: "dividir_boleta_linea_ninguno") {
+                model.lineDraft.marked = []
+            }
+            shortcut(L10n.DividirBoleta.lineInvert, id: "dividir_boleta_linea_invertir") {
+                model.lineDraft.marked = Set(order).subtracting(model.lineDraft.marked)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func shortcut(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            DS.Haptic.selection()
+        } label: {
+            Text(title)
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, DS.Spacing.md)
+                .padding(.vertical, DS.Spacing.xs)
+                .contentControlFill(Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier(id)
+    }
+
+    /// «Entre todos», como en el menú de antes: la línea sin nadie marcado, en partes iguales entre todos.
+    private func everyoneRow(isOn: Bool) -> some View {
+        Button {
+            model.lineDraft.marked = []
+            model.lineDraft.mode = .equal
+            DS.Haptic.selection()
+        } label: {
+            HStack(spacing: DS.Spacing.sm) {
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(isOn ? Color.primary : Color.secondary)
+                    .accessibilityHidden(true)
+                Image(systemName: "person.3.fill")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(L10n.ReceiptSplit.everyone)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(Color.primary)
+                Spacer(minLength: DS.Spacing.sm)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("dividir_boleta_linea_entre_todos")
+    }
+
+    private func personRow(_ person: DividirBoletaPerson, index: Int, draft: DividirBoletaLineDraft, cents: Int?) -> some View {
+        let isOn = draft.marked.contains(person.id)
+        let name = person.isMe ? L10n.DividirBoleta.whoMe : person.name
+        let key = person.isMe ? "me" : person.name
+        let detail = isOn ? money(cents ?? 0) : L10n.DividirBoleta.lineNotPaying
+        return HStack(spacing: DS.Spacing.sm) {
+            Button {
+                if isOn { model.lineDraft.marked.remove(person.id) } else { model.lineDraft.marked.insert(person.id) }
+                DS.Haptic.selection()
+            } label: {
+                HStack(spacing: DS.Spacing.sm) {
+                    Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                        .font(DS.Typography.title3)
+                        .foregroundStyle(isOn ? Color.primary : Color.secondary)
+                        .accessibilityHidden(true)
+                    DividirBoletaAvatar(person: person, index: index)
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        Text(name)
+                            .font(DS.Typography.body)
+                            .foregroundStyle(Color.primary)
+                        Text(detail)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer(minLength: DS.Spacing.sm)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityValue(detail)
+            .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+            .accessibilityIdentifier("dividir_boleta_linea_persona_\(key)")
+
+            if isOn {
+                switch draft.mode {
+                case .equal:
+                    EmptyView()
+                case .portions:
+                    portionsStepper(person.id, name: name, key: key, value: draft.portions[person.id] ?? 1)
+                case .percent:
+                    valueField(person.id, key: "pct_\(key)", prompt: "—", label: L10n.DividirBoleta.linePercentOf(name),
+                               text: $model.lineDraft[percentText: person.id], suffix: "%")
+                case .amount:
+                    valueField(person.id, key: "monto_\(key)", prompt: "0.00", label: L10n.DividirBoleta.lineAmountOf(name),
+                               text: $model.lineDraft[amountText: person.id], suffix: nil)
+                }
+            }
+        }
+    }
+
+    private func portionsStepper(_ id: String, name: String, key: String, value: Int) -> some View {
+        HStack(spacing: DS.Spacing.xs) {
+            Button {
+                model.lineDraft.portions[id] = max(0, value - 1)
+                DS.Haptic.selection()
+            } label: {
+                Image(systemName: "minus")
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .frame(minWidth: stepSide, minHeight: stepSide)
+                    .contentControlFill(Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.borderless)
+            .disabled(value <= 0)
+            .accessibilityLabel(L10n.DividirBoleta.lineLessPortions(name))
+            .accessibilityIdentifier("dividir_boleta_linea_menos_\(key)")
+            Text(verbatim: "×\(value)")
+                .font(DS.Typography.subheadlineEmphasized)
+                .monospacedDigit()
+                .frame(minWidth: stepSide)
+                .accessibilityIdentifier("dividir_boleta_linea_porciones_\(key)")
+            Button {
+                model.lineDraft.portions[id] = min(DividirBoletaLogic.maxPortions, value + 1)
+                DS.Haptic.selection()
+            } label: {
+                Image(systemName: "plus")
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .frame(minWidth: stepSide, minHeight: stepSide)
+                    .contentControlFill(Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.borderless)
+            .disabled(value >= DividirBoletaLogic.maxPortions)
+            .accessibilityLabel(L10n.DividirBoleta.lineMorePortions(name))
+            .accessibilityIdentifier("dividir_boleta_linea_mas_\(key)")
+        }
+        .foregroundStyle(Color.primary)
+    }
+
+    private func valueField(
+        _ id: String, key: String, prompt: String, label: String, text: Binding<String>, suffix: String?
+    ) -> some View {
+        HStack(spacing: DS.Spacing.xxs) {
+            TextField(label, text: text, prompt: Text(verbatim: prompt).foregroundStyle(.tertiary))
+                .font(DS.Typography.body)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .amountKeyboard()
+                .focused($focusedPerson, equals: id)
+                .frame(width: fieldWidth)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier("dividir_boleta_linea_\(key)")
+            if let suffix {
+                Text(verbatim: suffix)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    // MARK: - Textos
+
+    private func modeTitle(_ mode: DividirBoletaLineMode) -> String {
+        switch mode {
+        case .equal: L10n.DividirBoleta.lineModeEqual
+        case .portions: L10n.DividirBoleta.lineModePortions
+        case .percent: L10n.DividirBoleta.lineModePercent
+        case .amount: L10n.DividirBoleta.lineModeAmount
+        }
+    }
+
+    /// La franja en vivo de % y Monto: lo que falta, lo que sobra o que cuadra.
+    private func statusText(_ draft: DividirBoletaLineDraft) -> (text: String, fits: Bool)? {
+        guard !draft.marked.isEmpty else { return nil }
+        switch DividirBoletaLogic.balance(draft, lineCents: lineCents) {
+        case nil:
+            return nil
+        case .fits:
+            return (L10n.DividirBoleta.lineFits(money(lineCents)), true)
+        case .missing(let units):
+            return (L10n.DividirBoleta.lineMissing(amountText(units, draft: draft)), false)
+        case .over(let units):
+            return (L10n.DividirBoleta.lineOver(amountText(units, draft: draft)), false)
+        }
+    }
+
+    /// En Monto, la diferencia en dinero; en %, el dinero y el porcentaje («S/ 22.00 · 10 %»).
+    private func amountText(_ units: Int, draft: DividirBoletaLineDraft) -> String {
+        guard draft.mode == .percent else { return money(units) }
+        let cents = DividirBoletaLogic.cents(ofPercentUnits: units, lineCents: lineCents)
+        return "\(money(cents)) · \(DividirBoletaLogic.percentUnitsText(units)) %"
+    }
+
+    private func footerText(_ draft: DividirBoletaLineDraft) -> String? {
+        if draft.marked.isEmpty { return L10n.DividirBoleta.lineEveryoneHint }
+        guard draft.mode == .portions else { return nil }
+        let total = DividirBoletaLogic.totalPortions(draft)
+        guard total > 0 else { return L10n.DividirBoleta.lineNoPortions }
+        return L10n.DividirBoleta.linePortionsSummary(money(lineCents / total), total)
+    }
+
+    private func money(_ cents: Int) -> String {
+        appPreferences.currency(Double(cents) / 100, currencyCode: model.effectiveCurrency, forceFullPrecision: true)
+    }
+
+    private func confirm() {
+        model.commitLineDraft()
+        DS.Haptic.success()
+        dismiss()
+    }
+}

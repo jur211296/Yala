@@ -59,6 +59,33 @@ nonisolated enum ReceiptUnassignedLabel: Sendable {
     case participants
 }
 
+/// Cómo se parte una línea de consumo entre sus asignados cuando no es a partes iguales (reparto B de «Dividir una
+/// boleta», Jürgen, 21-dic-2026, tras la cena de 13).
+nonisolated enum ReceiptLineSplitMode: String, CaseIterable, Sendable {
+    /// Cada persona, N porciones (×1, ×2…): `values` son porciones.
+    case portions
+    /// Cada persona, un % de la línea: `values` en centésimas de punto (60 % = 6000) que suman `percentScale`.
+    case percent
+    /// Cada persona, un monto: `values` en céntimos que suman el monto de la línea.
+    case amount
+}
+
+/// El reparto flexible de una línea de consumo. Es un dato opcional (`ReceiptSplitLine.split`): sin él, la línea se
+/// parte a partes iguales como siempre, y así «Dividir con IA» de Grupos, que nunca lo pone, da lo mismo que antes.
+/// El cálculo reparte la línea ENTERA en proporción a los valores de los asignados que siguen en la cuenta
+/// (`ReceiptSplitLogic.lineParts`): si alguien sale a mitad, su parte se reparte entre los demás y el total no descuadra.
+nonisolated struct ReceiptLineSplit: Equatable, Sendable {
+    var mode: ReceiptLineSplitMode
+    /// Por persona (id de miembro): porciones, centésimas de % o céntimos, según `mode`.
+    var values: [String: Int]
+
+    /// 100 % en centésimas de punto.
+    static let percentScale = 10_000
+
+    /// El peso de una persona. Quien no tiene valor cuenta ×1 en porciones y 0 en % o monto; un negativo, 0.
+    func weight(of id: String) -> Int { max(0, values[id] ?? (mode == .portions ? 1 : 0)) }
+}
+
 /// Una línea del recibo en la revisión. `amount` siempre en positivo; un descuento resta por su `kind`.
 nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
     let id: UUID
@@ -80,6 +107,9 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
     /// el agua entre todos» reparte el agua entre las tres). Sin la marca, una línea sin asignar sigue la regla de los
     /// comensales (`ReceiptEveryone.diners`). Con asignados no cuenta.
     var saysEveryone: Bool
+    /// Solo para consumo con asignados: cómo se parte entre ellos si no es a partes iguales (porciones, % o monto). `nil`
+    /// = partes iguales, lo de siempre. Solo lo pone la hoja de la línea de «Dividir una boleta»; Grupos no lo usa.
+    var split: ReceiptLineSplit?
 
     init(
         id: UUID = UUID(),
@@ -90,7 +120,8 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
         extraShare: ReceiptExtraShare = .excluded,
         needsReview: Bool = false,
         percent: Double? = nil,
-        saysEveryone: Bool = false
+        saysEveryone: Bool = false,
+        split: ReceiptLineSplit? = nil
     ) {
         self.id = id
         self.description = description
@@ -101,6 +132,7 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
         self.needsReview = needsReview
         self.percent = percent
         self.saysEveryone = saysEveryone
+        self.split = split
     }
 
     /// Una línea de consumo sin asignados que la persona dijo o eligió «entre todos».
@@ -262,7 +294,7 @@ nonisolated enum ReceiptSplitLogic {
         var leftovers: [String: Int] = [:]
         for line in lines where !line.kind.isExtra {
             let payers = payers(of: line, diners: diners, memberIDs: memberIDs)
-            for (id, part) in zip(payers, evenSplit(cents(line.amount), among: payers, leftovers: &leftovers)) {
+            for (id, part) in zip(payers, lineParts(line, payers: payers, leftovers: &leftovers)) {
                 consumed[id, default: 0] += part
             }
         }
@@ -325,6 +357,46 @@ nonisolated enum ReceiptSplitLogic {
             leftovers[ids[index], default: 0] += 1
         }
         return split
+    }
+
+    /// Lo que le toca a cada pagador de una línea de consumo, en el orden de `payers`. Sin reparto flexible (o sin
+    /// asignados: va «entre todos»), partes iguales con el céntimo que rota; con él, en proporción a las porciones, el %
+    /// o los montos de los pagadores que siguen en la cuenta. Lo usan `shares` y el detalle de la imagen
+    /// (`DividirBoletaLogic.breakdown`): los dos parten igual cada línea.
+    static func lineParts(_ line: ReceiptSplitLine, payers: [String], leftovers: inout [String: Int]) -> [Int] {
+        let amount = cents(line.amount)
+        guard let split = line.split, !line.kind.isExtra, !line.assignees.isEmpty else {
+            return evenSplit(amount, among: payers, leftovers: &leftovers)
+        }
+        return weightedSplit(amount, among: payers, weights: payers.map(split.weight(of:)), leftovers: &leftovers)
+    }
+
+    /// Parte `total` céntimos en proporción a `weights`, todo en enteros. Cada uno recibe la parte entera de lo suyo; los
+    /// céntimos que faltan van de a uno a quien más fracción perdió y, en empate, a quien menos céntimos de más lleva en
+    /// la boleta (`leftovers`, que se actualiza) y luego al primero. Con pesos iguales da lo mismo que
+    /// `evenSplit(_:among:leftovers:)`. Un peso 0 no recibe nada; si todos son 0, partes iguales.
+    static func weightedSplit(_ total: Int, among ids: [String], weights: [Int], leftovers: inout [String: Int]) -> [Int] {
+        let sum = weights.reduce(0, +)
+        guard total > 0, !ids.isEmpty, weights.count == ids.count, sum > 0 else {
+            return evenSplit(total, among: ids, leftovers: &leftovers)
+        }
+        var parts = weights.map { total * $0 / sum }
+        let remainders = weights.map { (total * $0) % sum }
+        let missing = total - parts.reduce(0, +)
+        let receivers = ids.indices
+            .filter { weights[$0] > 0 }
+            .sorted { lhs, rhs in
+                if remainders[lhs] != remainders[rhs] { return remainders[lhs] > remainders[rhs] }
+                let left = leftovers[ids[lhs], default: 0]
+                let right = leftovers[ids[rhs], default: 0]
+                return left == right ? lhs < rhs : left < right
+            }
+            .prefix(missing)
+        for index in receivers {
+            parts[index] += 1
+            leftovers[ids[index], default: 0] += 1
+        }
+        return parts
     }
 
     /// Reparte `total` céntimos en proporción a `weights` por el mayor resto: la suma es exactamente `total`.

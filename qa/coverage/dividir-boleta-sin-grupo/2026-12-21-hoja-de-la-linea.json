@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "BOLETA-HOJA-LINEA-SELECTOR",
+    "BOLETA-HOJA-LINEA-REPARTO"
+  ],
+  "coverage": "xcuitest:YalaUITests/DividirBoletaHojaLinea/DividirBoletaHojaLineaUITests + unit:YalaTests/DividirBoletaHojaLinea/DividirBoletaHojaLineaTests — 2026-12-21 (selector B y reparto B, tras la cena de 13): con 13 personas, «Todos» y quitar a Lucho en dos toques sin cerrar la hoja; la cápsula dice «12 de 13 · Iguales» y «Entre todos» sin nadie; Iguales, Porciones, % y Monto al céntimo (60-30-10 sobre S/ 220, céntimos que sobran, 0 %, monto que no cuadra), «Listo» apagado hasta cuadrar, «Repartir lo que falta entre los vacíos», persona quitada a mitad sin descuadrar, el detalle de la imagen igual a la parte de cada uno, y sin reparto flexible el cálculo de antes también en «Dividir con IA» de Grupos.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/App/Views/DividirBoleta/DividirBoletaLineaSheet.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaReviewStep.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaModel.swift",
+    "Yala/App/Logic/DividirBoleta/DividirBoletaLogic.swift",
+    "Yala/App/Logic/ReceiptSplitLogic.swift"
+  ]
+}

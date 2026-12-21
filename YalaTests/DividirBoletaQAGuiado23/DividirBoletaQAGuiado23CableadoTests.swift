@@ -60,8 +60,9 @@ struct DividirBoletaQAGuiado23CableadoTests {
                 #expect(list, "\(file): la List no cierra el teclado al tocar fuera")
             }
         }
-        // Sin esto, un escáner roto pasaría sin mirar nada: hoy son tres.
-        #expect(withField == ["DividirBoletaExtraSheet.swift", "DividirBoletaResultStep.swift", "DividirBoletaSteps.swift"],
+        // Sin esto, un escáner roto pasaría sin mirar nada: hoy son cuatro (la hoja de la línea, 21-dic-2026).
+        #expect(withField == ["DividirBoletaExtraSheet.swift", "DividirBoletaLineaSheet.swift", "DividirBoletaResultStep.swift",
+                              "DividirBoletaSteps.swift"],
                 "Ficheros con TextField: \(withField)")
     }
 
