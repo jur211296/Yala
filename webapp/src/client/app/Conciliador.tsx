@@ -17,6 +17,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ClipboardPaste, FileUp, Gift, Lock, X } from "lucide-react";
 import { lang, locale, texts } from "../i18n";
 import { tConciliador as tz } from "../i18n/areas/conciliador";
+import { CandadoProIPhone } from "./CandadoProIPhone/CandadoProIPhone";
 import { analizarConciliacion, ApiError, aplicarConciliacion, candadoDelConciliador, motivoDeEscritura, usarConciliacion, type AnalisisDeConciliacion } from "./api";
 import { comparados, conciliarLineas, cuadra, cuadraSinCambios, esCiclo, lotesDeAplicar, saldoFinal, type FilaBanco, type Periodo, type ResultadoLinea } from "./conciliadorMotor";
 import { leerMovimientos, leerPdf, lineasDeTexto, PdfIlegible, PDF_MAX_BYTES, PDF_MAX_PAGINAS, TEXTO_MAX, type Linea } from "./estadoDeCuentaPdf";
@@ -612,9 +613,7 @@ function Candado({ vuelve, onCerrar }: { vuelve: string; onCerrar: () => void })
         {vuelve ? <li>{tz.proVuelve(diaLargo(vuelve))}</li> : null}
       </ul>
       <p className="con-candado-nota">{tz.proIphone}</p>
-      <button className="btn-p" type="button" onClick={onCerrar}>
-        {tz.entendido}
-      </button>
+      <CandadoProIPhone onCerrar={onCerrar} />
     </div>
   );
 }

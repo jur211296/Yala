@@ -14,6 +14,8 @@ import Foundation
 /// Feature keys for upgrade prompts routed via `.presentUpgradeSheet`.
 enum UpgradeFeature: String {
     case voice, image, accounts, chat
+    /// La página de Yala Pro entera (YAL-638): la abre el enlace universal `yala-app.pe/pro` de los candados de la web.
+    case proPage
 }
 
 /// Custom keys del CKShare zone-wide (escritas/leídas por owner via `setArchived`,

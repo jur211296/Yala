@@ -24,3 +24,9 @@ Añade un grupo de mentira (`GATEWAY_GROUPS` lector y `GATEWAY_GROUPS_WRITER` qu
 migración 0011 (`MODO=usado` gasta la gratis del conciliador, `MODO=pro` da Pro), el tema por `localStorage`
 (`yala-web-tema`) y en `capturar.mjs` el paso `jsTras` (js DESPUÉS de los clics, para llenar una hoja ya abierta).
 `node --experimental-strip-types` no sirve: `test/fakes.ts` usa parámetros de constructor con `private`; va con `vite-node`.
+
+Última versión (candados Pro, 20-dic, Max): `~/Claude/entregas/2026-12-20-web-candados-pro-iphone-qr-enlace/arnes/`.
+`servidor.mts` (extensión `.mts`: con `.ts`, `npx tsx` lo compila a CJS y falla por el `await` de arriba), `IA_GRATIS=1`
+contesta 403 `requiere_pro` a toda `/api/ia/*`, `plan.py <prefijo> [390]` genera el plan de los seis candados en claro,
+oscuro o celular, y `capturar.mjs` acepta URL absolutas (sirve para `astro dev` y producción). Al cambiar de tema,
+`sessionStorage.clear()` + `location.replace`: una hoja abierta en el paso anterior volvía a salir abierta.

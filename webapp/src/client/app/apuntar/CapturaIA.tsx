@@ -14,6 +14,7 @@
  * - La voz se graba con `MediaRecorder` si el navegador lo permite, hasta 2 minutos; si no, se sube un audio.
  * - 403 dice el plan (o la prueba agotada) y 429 el cupo, con el texto de la captura (`tCaptura`).
  */
+import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, ChevronDown, CreditCard, FileAudio, Mic, PenLine, RotateCcw, Sparkles, Square, Trash2 } from "lucide-react";
 import { lang, texts } from "../../i18n";
@@ -188,6 +189,8 @@ export function CapturaIA({
   const [segundos, setSegundos] = useState(0);
   const [leyendo, setLeyendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** El aviso es el de Yala Pro: debajo va el camino al iPhone (QR o botón). */
+  const [avisoPro, setAvisoPro] = useState(false);
   const [respuesta, setRespuesta] = useState<RespuestaDeCaptura | null>(null);
   const [borradores, setBorradores] = useState<Borrador[]>([]);
   const grabadora = useRef<MediaRecorder | null>(null);
@@ -208,6 +211,7 @@ export function CapturaIA({
     setRespuesta(null);
     setBorradores([]);
     setAviso(null);
+    setAvisoPro(false);
   };
 
   const cambiarModo = (m: ModoCaptura) => {
@@ -239,7 +243,9 @@ export function CapturaIA({
       setRespuesta(r);
       setBorradores(r.propuestas.map((p, i) => borradorDe(p, i, cuentaPorDefecto, subVisibles)));
     } catch (err) {
-      setAviso(textoDeEstadoCaptura(estadoDeCaptura(err)));
+      const e = estadoDeCaptura(err);
+      setAviso(textoDeEstadoCaptura(e));
+      setAvisoPro(e === "pro" || e === "prueba");
     } finally {
       setLeyendo(false);
     }
@@ -526,6 +532,7 @@ export function CapturaIA({
           {aviso}
         </p>
       ) : null}
+      {aviso && avisoPro ? <CandadoProIPhone /> : null}
 
       <button type="button" className="ia-amano" onClick={onAMano}>
         {tCaptura.aMano}

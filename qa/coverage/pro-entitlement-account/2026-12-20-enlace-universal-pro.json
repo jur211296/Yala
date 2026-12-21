@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "PRO-ENLACE-UNIVERSAL"
+  ],
+  "coverage": "unit:YalaTests/EnlaceUniversalPro/EnlaceUniversalProLogicTests — reconoce yala-app.pe/pro y <esquema>://pro, deja fuera /invite y cualquier otra ruta, y pide al router Panel + hoja de Pro (en solo grupos, activar Yala completo). El toque real del enlace universal se prueba en el iPhone cuando el sitio con el AASA nuevo esté desplegado (YAL-638).",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/App/Logic/EnlaceUniversalPro/**",
+    "Yala/App/YalaAppDelegate.swift",
+    "Yala/App/Scenes/SceneRoot.swift",
+    "Yala/App/Models/RouterIntent.swift",
+    "Yala/App/Views/Panel/PanelShell.swift"
+  ]
+}

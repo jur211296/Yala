@@ -12,6 +12,7 @@
  * Referencias de Mobbin: Monarch (el destello que marca lo escrito por la IA y el «Weekly recap»), Expensify Concierge
  * (viñetas cortas con la cifra en negrita) y N26 (la cifra propuesta junto a lo que sueles gastar).
  */
+import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import "./insights-ia.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, RefreshCw, Sparkles } from "lucide-react";
@@ -111,7 +112,7 @@ function Marco({ titulo, intro, boton, estado, onPedir, children }: { titulo: st
       {estado.fase === "error" ? (
         <div className="iai-error" role="alert">
           <p>{ti[claveDeErrorInsights(estado.error)]}</p>
-          {estado.error === "pro" || estado.error === "prueba" ? null : (
+          {estado.error === "pro" || estado.error === "prueba" ? <CandadoProIPhone /> : (
             <button type="button" className="btn-s" onClick={onPedir}>
               {tIa.reintentar}
             </button>

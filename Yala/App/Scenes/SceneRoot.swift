@@ -209,6 +209,12 @@ struct WindowURLEntry: ViewModifier {
         content
             .onOpenURL { url in
                 SceneRegistry.shared.noteFocused(navigation.id)
+                // YAL-638 · El enlace de Yala Pro (`yala-app.pe/pro` o `yala://pro`) abre la página de Pro por el router.
+                // Las invitaciones no lo son nunca (otra ruta), así que siguen su camino de siempre.
+                if EnlaceUniversalProLogic.esEnlacePro(url, esquemaApp: WidgetURLHelper.urlScheme) {
+                    abrirPaginaPro()
+                    return
+                }
                 handle(url)
             }
             // Tocar un resultado de Spotlight (card ste6) entra por el mismo camino que su enlace: la ficha de la
@@ -220,5 +226,12 @@ struct WindowURLEntry: ViewModifier {
                 SceneRegistry.shared.noteFocused(navigation.id)
                 handle(url)
             }
+    }
+
+    private func abrirPaginaPro() {
+        let soloGrupos = SessionState.shared.isGroupsFocusedShell
+        for intent in EnlaceUniversalProLogic.intents(sesionSoloGrupos: soloGrupos) {
+            RouterEntryGate.shared.submit(intent)
+        }
     }
 }

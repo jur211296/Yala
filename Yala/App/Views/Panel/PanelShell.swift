@@ -244,6 +244,9 @@ struct PanelShell: View {
                 sheets.showUpgradeForAccounts = true
             case .chat:
                 sheets.showUpgradeForChat = true
+            case .proPage:
+                sheets.subscriptionBannerSource = "universalLink"
+                sheets.showSubscriptionFromBanner = true
             }
         case .requestAIConsent(let input):
             sheets.pendingAIInput = input
