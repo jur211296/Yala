@@ -19,6 +19,11 @@ vi.mock("../src/groups/routes", async (orig) => ({
   ...(await orig<typeof import("../src/groups/routes")>()),
   requireUserAndAttest: async () => ({ sub: guard.sub, userJWT: "jwt-test" }),
 }));
+// `applepay-pendiente` va solo con la sesión (YAL-644); su guard real se prueba en test/liveactivity-inicio-applepay-solo-sesion/.
+vi.mock("../src/sync/account", async (orig) => ({
+  ...(await orig<typeof import("../src/sync/account")>()),
+  requireUser: async () => ({ sub: guard.sub, userJWT: "jwt-test" }),
+}));
 
 const apns = await import("../src/push/apns");
 const la = await import("../src/mail/liveactivity");

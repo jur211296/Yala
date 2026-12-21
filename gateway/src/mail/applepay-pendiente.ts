@@ -2,8 +2,15 @@
  * El pago de Apple Pay que Yala ya conoce, para que el correo del banco del mismo pago no avise otra vez (2.4,
  * apple-pay-banco-sin-doble-aviso; decisión de Jürgen del 12-dic: el doble aviso se resuelve en el servidor).
  *
- *   POST /mail/applepay-pendiente → la app (el intent de Apple Pay) registra el pago. Guard `requireUserAndAttest`, como
- *                                   `/mail/context`; el `user_id` sale del JWT. Idempotente por `id`.
+ *   POST /mail/applepay-pendiente → la app (el intent de Apple Pay) registra el pago. El `user_id` sale del JWT.
+ *                                   Idempotente por `id`.
+ *
+ * Guard: solo la sesión de la cuenta (`requireUser`: JWT de usuario + límite por cuenta en el cubo
+ * `accountQuotaBucket(sub)`, 429 al pasarse bajo `enforce`), decisión 6C de Jürgen del 21-dic-2026 (YAL-644). El intent
+ * de Apple Pay corre a menudo con el iPhone bloqueado: Yala no puede leer su llave de App Attest, `enforce` rechazaba el
+ * registro y el correo del banco abría otra tarjeta. Si llega el sello de App Attest se acepta igual: no se mira.
+ * RIESGO ACEPTADO por Jürgen: alguien con la sesión robada de una cuenta podría registrar pagos falsos para callar los
+ * avisos del banco de esa cuenta. No lee nada ni toca otra cuenta.
  *
  * Al llegar el correo del banco, `processIncomingMail` (`email.ts`) deja el borrador en la cola como siempre y después
  * llama a `confirmarPagoApplePay`: si un pago de la cuenta casa con la regla FUERTE (`match.ts`), se marca
@@ -22,7 +29,7 @@ import type { Context } from "hono";
 import { conReintentoD1 } from "../d1-reintento";
 import type { Env } from "../env";
 import { jsonError } from "../errors";
-import { requireUserAndAttest } from "../groups/routes";
+import { requireUser } from "../sync/account";
 import { cierrePorPushListo, guardarToken } from "./liveactivity";
 import { esMismoPago, normalizedLast4, strongTimeGap, type MovimientoCorreo, type PagoApplePay } from "./match";
 
@@ -255,7 +262,8 @@ export async function borrarPagosApplePay(env: Env, userId: string): Promise<voi
 }
 
 export async function handleApplePayPendiente(c: Ctx): Promise<Response> {
-  const auth = await requireUserAndAttest(c);
+  // Solo la sesión, sin App Attest: ver la cabecera del fichero (decisión 6C, riesgo aceptado).
+  const auth = await requireUser(c);
   if (auth instanceof Response) return auth;
   const text = await c.req.text();
   if (text.length > BODY_MAX_BYTES) return jsonError("yala_bad_request", "cuerpo demasiado grande", 413);

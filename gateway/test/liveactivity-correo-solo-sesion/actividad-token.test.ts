@@ -6,7 +6,8 @@
  *  - sin sesión válida, 401 con el código de siempre; el `user_id` sale del JWT y una cuenta no toca la tarjeta de otra;
  *  - pasado el límite por cuenta (cubo `sub:<user_id>`), 429;
  *  - un sello de App Attest, válido o no, no cambia nada;
- *  - las otras dos rutas de la tarjeta siguen exigiendo App Attest.
+ *  - `usada` sigue exigiendo App Attest (`inicio-token` va solo con la sesión desde YAL-644: lo fija
+ *    test/liveactivity-inicio-applepay-solo-sesion/).
  * Aquí la guard es la REAL: solo se finge la verificación del JWT de Supabase (evita el JWKS remoto).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -191,14 +192,11 @@ describe("actividad-token con solo la sesión", () => {
   });
 });
 
-describe("las otras dos rutas de la tarjeta siguen exigiendo App Attest", () => {
-  it("inicio-token y usada, con sesión y sin sello, 401 yala_attest_required bajo enforce", async () => {
+describe("usada sigue exigiendo App Attest", () => {
+  it("usada, con sesión y sin sello, 401 yala_attest_required bajo enforce", async () => {
     const { env } = await montar();
-    const inicio = await post(env, "inicio-token", { token: INICIO, sandbox: false, plantilla: PLANTILLA }, sesion());
     const usada = await post(env, "usada", { draftId: DRAFT_ID, resultado: "guardado" }, sesion());
-    for (const r of [inicio, usada]) {
-      expect(r.status).toBe(401);
-      expect((r.json.error as { type: string }).type).toBe("yala_attest_required");
-    }
+    expect(usada.status).toBe(401);
+    expect((usada.json.error as { type: string }).type).toBe("yala_attest_required");
   });
 });
