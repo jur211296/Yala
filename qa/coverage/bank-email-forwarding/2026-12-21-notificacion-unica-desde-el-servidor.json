@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-notificacion-unica-desde-el-servidor"
+  ],
+  "codeGlobs": [
+    "gateway/src/mail/notify.ts",
+    "gateway/src/mail/liveactivityCorreo/tarjeta.ts"
+  ],
+  "coverage": "2026-12-21 (YAL-649, decisión 3B): el cron de la tarjeta del correo deja lista la notificación única de cada pago de Apple Pay que el correo confirmó con su tarjeta en pantalla y la manda un minuto antes de que venza, con los datos del correo (monto, nombre limpio, cuenta y categoría), sin match ni categoría de aprobar y con el identificador de la del teléfono. Guardada o tocada (/usada con el uuid del pago), no sale. Solo Apple Pay, solo correo o correo tardío (5A): como hoy. gateway:test/liveactivity-notificacion-unica/notificacion-unica.test.ts.",
+  "lastVerified": "2026-12-21"
+}

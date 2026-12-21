@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-notificacion-unica-reemplaza-la-del-telefono"
+  ],
+  "codeGlobs": [
+    "YalaNotificacionSinDuplicar/NotificationService.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-649, decisión 3B): la extensión de notificaciones atiende la notificación única de Apple Pay + correo antes que nada: si la de respaldo del teléfono sigue programada la cancela y suena esta; si ya salió, la reemplaza en el sitio sin sonido ni banner. Paridad de la decisión con la app y cableado por source-scan: unit:YalaTests/LiveActivityNotificacionUnica/NotificacionUnicaTests. El sonido real se mide en el iPhone 14.",
+  "lastVerified": "2026-12-21"
+}

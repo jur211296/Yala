@@ -63,6 +63,7 @@ enum LiveActivities24Puente {
     private static func cerrarSolo(respaldo: String) {
         LiveActivities24Respaldo.cancelar(identificador: respaldo)
         LiveActivities24Correo.alTocar(respaldo: respaldo)
+        LiveActivities24ApplePay.alTocar(respaldo: respaldo)
         Task { @MainActor in
             for actividad in Activity<TarjetaApplePayAtributos>.activities
             where NotificacionesQueSeLimpian.identificador(referencia: actividad.attributes.referencia) == respaldo {

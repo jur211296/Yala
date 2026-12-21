@@ -25,11 +25,26 @@ final class NotificationService: UNNotificationServiceExtension {
     ) {
         self.contentHandler = contentHandler
         original = request.content
+        // La notificación única de Apple Pay + correo (2.4, decisión 3B): antes que nada, la de respaldo del teléfono.
+        guard let respaldo = ReemplazoEnLaExtension.respaldo(de: request.content.userInfo) else {
+            atender(request.content, contentHandler: contentHandler)
+            return
+        }
+        ReemplazoEnLaExtension.preparar(respaldo: respaldo) { [weak self] veredicto in
+            let contenido = ReemplazoEnLaExtension.aplicar(veredicto, a: request.content)
+            self?.original = contenido
+            self?.atender(contenido, contentHandler: contentHandler)
+        }
+    }
+
+    private func atender(
+        _ llega: UNNotificationContent, contentHandler: @escaping (UNNotificationContent) -> Void
+    ) {
         let ahora = Date()
         // Horas de silencio (2.4): un push de Grupos que llega de noche, o con los avisos de Yala apagados, entra sin
         // sonar. Un push no se puede aplazar; se baja a pasivo y queda en el Centro de Notificaciones.
-        if SilencioEnLaExtension.debeCallar(userInfo: request.content.userInfo, ahora: ahora),
-           let callado = request.content.mutableCopy() as? UNMutableNotificationContent {
+        if SilencioEnLaExtension.debeCallar(userInfo: llega.userInfo, ahora: ahora),
+           let callado = llega.mutableCopy() as? UNMutableNotificationContent {
             callado.interruptionLevel = .passive
             callado.sound = nil
             FichaEnLaExtension.poner(en: callado, ahora: ahora)
@@ -37,17 +52,17 @@ final class NotificationService: UNNotificationServiceExtension {
             contentHandler(callado)
             return
         }
-        guard let llegada = NotificacionSinDuplicar.llegada(dePush: request.content.userInfo, ahora: ahora),
+        guard let llegada = NotificacionSinDuplicar.llegada(dePush: llega.userInfo, ahora: ahora),
               let carpeta = ResumenBandejaAlmacen.carpetaURL(appGroup: WidgetURLHelper.appGroupIdentifier) else {
-            contentHandler(FichaEnLaExtension.conFicha(request.content, ahora: ahora))
+            contentHandler(FichaEnLaExtension.conFicha(llega, ahora: ahora))
             return
         }
         let veredicto = NotificacionSinDuplicar.decidir(
             llegada, resumen: ResumenBandejaAlmacen.leerResumen(en: carpeta),
             predicciones: ResumenBandejaAlmacen.leerPredicciones(en: carpeta, ahora: ahora))
         guard case .unido(let clave) = veredicto,
-              let contenido = request.content.mutableCopy() as? UNMutableNotificationContent else {
-            contentHandler(FichaEnLaExtension.conFicha(request.content, ahora: ahora))
+              let contenido = llega.mutableCopy() as? UNMutableNotificationContent else {
+            contentHandler(FichaEnLaExtension.conFicha(llega, ahora: ahora))
             return
         }
         let texto = NotificacionSinDuplicar.textoDeUnion(llegada, bundle: Bundle(for: NotificationService.self))
@@ -66,6 +81,52 @@ final class NotificationService: UNNotificationServiceExtension {
         if let contentHandler, let original {
             contentHandler(original)
         }
+    }
+}
+
+/// La notificación única de un gasto que llegó por Apple Pay y por el correo del banco (2.4, decisión 3B, YAL-649). El
+/// servidor la manda con el MISMO identificador que la de respaldo que el teléfono programó al abrir la tarjeta de Apple Pay
+/// (`yala.reemplaza`, que es también su `apns-collapse-id`). Si la del teléfono aún no salió, se cancela y suena esta; si ya
+/// salió, esta la reemplaza en el sitio sin volver a sonar. Copia de `NotificacionUnicaApplePay.decidir` de la app: la
+/// extensión no comparte ese fichero, y `NotificacionUnicaTests` comprueba que las dos dicen lo mismo.
+enum ReemplazoEnLaExtension {
+    enum Veredicto: Equatable {
+        case suena
+        case callada
+    }
+
+    static func decidir(pendiente: Bool, entregada: Bool) -> Veredicto {
+        if entregada { return .callada }
+        return pendiente ? .suena : .callada
+    }
+
+    /// El identificador de la notificación de respaldo que reemplaza, o `nil` si no es la notificación única.
+    static func respaldo(de userInfo: [AnyHashable: Any]) -> String? {
+        guard let yala = userInfo["yala"] as? [AnyHashable: Any], let id = yala["reemplaza"] as? String,
+              id.hasPrefix("draft-applepay:") else { return nil }
+        return id
+    }
+
+    /// Mira si la del teléfono sigue programada o ya salió, y la cancela si sigue programada.
+    static func preparar(respaldo: String, listo: @escaping (Veredicto) -> Void) {
+        let centro = UNUserNotificationCenter.current()
+        centro.getPendingNotificationRequests { pendientes in
+            let pendiente = pendientes.contains { $0.identifier == respaldo }
+            centro.removePendingNotificationRequests(withIdentifiers: [respaldo])
+            centro.getDeliveredNotifications { entregadas in
+                let entregada = entregadas.contains { $0.request.identifier == respaldo }
+                listo(decidir(pendiente: pendiente, entregada: entregada))
+            }
+        }
+    }
+
+    static func aplicar(_ veredicto: Veredicto, a contenido: UNNotificationContent) -> UNNotificationContent {
+        guard veredicto == .callada, let callado = contenido.mutableCopy() as? UNMutableNotificationContent else {
+            return contenido
+        }
+        callado.sound = nil
+        callado.interruptionLevel = .passive
+        return callado
     }
 }
 

@@ -30,7 +30,7 @@ import {
   type ResultadoEnvio,
 } from "../liveactivity";
 import { esMismoPago, type MovimientoCorreo, type PagoApplePay } from "../match";
-import { isBankMailExpense, sendBankMailNotice, type BankMailNoticeResult } from "../notify";
+import { isBankMailExpense, sendBankMailNotice, type AvisoUnico, type BankMailNoticeResult } from "../notify";
 import type { DraftPayload } from "../store";
 import { CORREO_TARJETA_VIDA_MS, pushDeInicio } from "./contrato";
 import {
@@ -142,7 +142,160 @@ export interface ResumenTarjetasCorreo {
   sinPermiso: number;
 }
 
-export type AvisoSender = (env: Env, userId: string, draftId: string, payload: DraftPayload) => Promise<BankMailNoticeResult>;
+export type AvisoSender = (
+  env: Env,
+  userId: string,
+  draftId: string,
+  payload: DraftPayload,
+  unico?: AvisoUnico,
+) => Promise<BankMailNoticeResult>;
+
+// --- La notificación única de Apple Pay + correo (decisión 3B, YAL-649) -------------------------------------------------
+
+/**
+ * Cuánto antes de que venza la tarjeta de Apple Pay sale la notificación única. El cron corre cada minuto y la de respaldo
+ * del teléfono sale justo al vencer: la del servidor tiene que llegar antes para que la extensión la cancele y suene UNA,
+ * con los datos del correo. Si llegara después, la reemplaza sin volver a sonar (lo hace la extensión).
+ */
+export const AVISO_UNICO_ADELANTO_MS = 60 * 1000;
+/** Hasta cuánto antes de confirmarse el pago se busca el borrador del correo que lo confirmó. */
+const AVISO_UNICO_BUSQUEDA_MS = 10 * 60 * 1000;
+const APPLEPAY_PREFIJO = "applepay:";
+
+/** Lo que se guarda en `correo_tarjeta.aviso` de una notificación única: el borrador del correo y de qué pago es. */
+interface AvisoGuardado extends DraftPayload {
+  aviso_unico?: { referencia: string; mail_draft_id: string };
+}
+
+/** El `draft_id` de la fila de la notificación única: el uuid del pago, el mismo que la app manda a `/usada`. */
+export function filaAvisoUnico(referencia: string): string | null {
+  const id = referencia.toLowerCase();
+  if (!id.startsWith(APPLEPAY_PREFIJO)) return null;
+  const uuid = id.slice(APPLEPAY_PREFIJO.length);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid) ? uuid : null;
+}
+
+interface PagoConfirmado {
+  user_id: string;
+  id: string;
+  amount: number;
+  currency: string | null;
+  merchant: string | null;
+  last4: string | null;
+  paid_at: number;
+  utc_offset_min: number | null;
+  vence_en: number;
+  confirmado_en: number;
+}
+
+/** El borrador del correo que confirmó el pago: el más cercano a la confirmación que casa fuerte. */
+async function correoDelPago(env: Env, p: PagoConfirmado): Promise<{ id: string; payload: DraftPayload } | null> {
+  const res = await env.DB.prepare(
+    `SELECT id, created_at, payload FROM mail_drafts
+      WHERE user_id = ? AND created_at >= ? AND created_at <= ? ORDER BY created_at DESC LIMIT 20`,
+  )
+    .bind(p.user_id, Number(p.confirmado_en) - AVISO_UNICO_BUSQUEDA_MS, Number(p.confirmado_en))
+    .all<{ id: string; created_at: number; payload: string }>();
+  const pago: PagoApplePay = {
+    amount: Number(p.amount),
+    currency: p.currency,
+    merchant: p.merchant,
+    last4: p.last4,
+    paidAt: Number(p.paid_at),
+    utcOffsetMin: Number(p.utc_offset_min ?? 0),
+  };
+  for (const row of res.results ?? []) {
+    let payload: DraftPayload;
+    try {
+      payload = JSON.parse(row.payload) as DraftPayload;
+    } catch {
+      continue;
+    }
+    // Solo un correo del banco: lo de Yala web y de la IA viaja por la misma cola.
+    if ((payload as { source?: string }).source || typeof payload.amount !== "number") continue;
+    const mov: MovimientoCorreo = {
+      kind: payload.kind,
+      amount: payload.amount,
+      currency: payload.currency,
+      merchant: payload.merchant,
+      last4: payload.account_last4,
+      date: payload.date,
+      receivedAt: Number(row.created_at),
+    };
+    if (esMismoPago(pago, mov)) return { id: row.id, payload };
+  }
+  return null;
+}
+
+/**
+ * Deja lista la notificación única de cada pago de Apple Pay que el correo del banco confirmó mientras su tarjeta seguía
+ * en pantalla (decisiones 2A y 3B): una fila de `correo_tarjeta` con el uuid del pago, el aviso con los datos del correo y
+ * el cierre ya reclamado (no hay tarjeta del correo que cerrar). Así la app puede decir que se usó (`/usada` con ese uuid,
+ * decisión 4A) y el cron la manda al vencer. Sin `email.ts`: se mira desde aquí, en cada minuto.
+ *
+ * No hace nada si el pago no abrió tarjeta (`vence_en` nulo) o si el correo llegó cuando ya se había ido (decisión 5A: el
+ * teléfono ya avisó, el gasto se completa en la Bandeja en silencio). Si la app ya se llevó el borrador del correo, la
+ * fila queda sin aviso y sale la del teléfono, como hoy. Nunca lanza: devuelve cuántas dejó con aviso.
+ */
+export async function prepararAvisosUnicos(env: Env, now: number): Promise<number> {
+  let listas = 0;
+  let pagos: PagoConfirmado[];
+  try {
+    const res = await env.DB.prepare(
+      `SELECT p.user_id, p.id, p.amount, p.currency, p.merchant, p.last4, p.paid_at, p.utc_offset_min, p.vence_en,
+              p.confirmado_en
+         FROM applepay_pendiente p
+        WHERE p.confirmado_en IS NOT NULL AND p.vence_en IS NOT NULL AND p.confirmado_en < p.vence_en
+          AND p.vence_en > ? AND p.id LIKE 'applepay:%'
+          AND NOT EXISTS (SELECT 1 FROM correo_tarjeta t
+                           WHERE t.user_id = p.user_id AND t.draft_id = lower(substr(p.id, ${APPLEPAY_PREFIJO.length + 1})))
+        ORDER BY p.vence_en LIMIT ?`,
+    )
+      .bind(now - LIVEACTIVITY_REINTENTO_MAX_MS, LIVEACTIVITY_LOTE)
+      .all<PagoConfirmado>();
+    pagos = res.results ?? [];
+  } catch (err) {
+    // Sin la migración de Apple Pay (o D1 caída): como hoy, sale la del teléfono.
+    fallo("unica buscar", err);
+    return 0;
+  }
+  for (const p of pagos) {
+    try {
+      const fila = filaAvisoUnico(p.id);
+      if (!fila) continue;
+      const correo = await correoDelPago(env, p);
+      const aviso: AvisoGuardado | null =
+        correo && isBankMailExpense(correo.payload)
+          ? { ...correo.payload, aviso_unico: { referencia: p.id.toLowerCase(), mail_draft_id: correo.id } }
+          : null;
+      // Sin aviso, la fila nace con el aviso ya reclamado: no hay nada que mandar y el cron no la vuelve a mirar.
+      const ins = await env.DB.prepare(
+        `INSERT OR IGNORE INTO correo_tarjeta (user_id, draft_id, abierta_en, vence_en, aviso, cerrada_en, aviso_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(p.user_id, fila, Number(p.paid_at), Number(p.vence_en), aviso ? JSON.stringify(aviso) : null, now, aviso ? null : now)
+        .run();
+      if (aviso && (ins.meta?.changes ?? 0) > 0) listas++;
+    } catch (err) {
+      fallo("unica preparar", err);
+    }
+  }
+  if (listas > 0) console.log(`[correo-tarjeta] unica preparadas=${listas}`);
+  return listas;
+}
+
+/** ¿Sigue el borrador en la cola del servidor? La app lo borra al llevárselo (`/mail/drafts/ack`). */
+async function sigueEnLaCola(env: Env, userId: string, draftId: string): Promise<boolean> {
+  const fila = await env.DB.prepare("SELECT 1 AS hay FROM mail_drafts WHERE user_id = ? AND id = ?").bind(userId, draftId).first<{ hay: number }>();
+  return fila !== null;
+}
+
+/** El aviso guardado de una fila: el borrador, y si es una notificación única, de qué pago y qué borrador del correo. */
+function leerAviso(aviso: string): { payload: DraftPayload; draftId?: string; unico?: AvisoUnico } {
+  const { aviso_unico, ...payload } = JSON.parse(aviso) as AvisoGuardado;
+  if (!aviso_unico) return { payload };
+  return { payload, draftId: aviso_unico.mail_draft_id, unico: { referencia: aviso_unico.referencia } };
+}
 
 /**
  * El cron de cada minuto: las vencidas sin usar se retiran y mandan su aviso, cada cosa una sola vez (se reclama antes de
@@ -152,12 +305,19 @@ export async function cerrarTarjetasCorreoVencidas(
   env: Env,
   now = Date.now(),
   send: LiveActivitySender = sendPush,
-  avisar: AvisoSender = (e, u, d, p) => sendBankMailNotice(e, u, d, p, send),
+  avisar: AvisoSender = (e, u, d, p, unico) => sendBankMailNotice(e, u, d, p, send, { unico }),
 ): Promise<ResumenTarjetasCorreo> {
   const resumen: ResumenTarjetasCorreo = { cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 };
   if (!tarjetaCorreoEncendida(env)) return resumen;
+  await prepararAvisosUnicos(env, now);
   try {
-    for (const fila of await filasVencidas(env, now, LIVEACTIVITY_LOTE)) {
+    // Las notificaciones únicas salen un poco antes de vencer (`AVISO_UNICO_ADELANTO_MS`); sus filas nacen con el cierre
+    // reclamado, así que aquí solo cuenta su aviso. Las de la tarjeta del correo, al vencer, como siempre; las usadas en un
+    // aparato, en cuanto llegan, para retirarlas de los demás (YAL-651).
+    const vencidas = await filasVencidas(env, now + AVISO_UNICO_ADELANTO_MS, LIVEACTIVITY_LOTE);
+    for (const fila of vencidas) {
+      const unica = fila.aviso?.includes('"aviso_unico"') === true;
+      if (!unica && fila.usada_en === null && Number(fila.vence_en) > now) continue;
       const { user_id: userId, draft_id: draftId } = fila;
       const reintenta = now - Number(fila.vence_en) < LIVEACTIVITY_REINTENTO_MAX_MS;
       // Cada fila por su lado: una que falle no deja sin aviso a las demás.
@@ -182,7 +342,16 @@ export async function cerrarTarjetasCorreoVencidas(
       try {
         if (fila.aviso_en !== null || fila.aviso === null) continue;
         if (!(await reclamar(env, userId, draftId, "aviso_en", now))) continue;
-        const r = await avisar(env, userId, draftId, JSON.parse(fila.aviso) as DraftPayload);
+        const leido = leerAviso(fila.aviso);
+        // La única no sale si la app ya se llevó el correo de la cola: tocar la tarjeta completada (YAL-647) abre la Bandeja
+        // por `inbox/mail/<borrador>`, que no pasa por `/usada`. Entonces suena la del teléfono, como hoy, o ninguna.
+        if (leido.unico && !(await sigueEnLaCola(env, userId, leido.draftId ?? draftId))) {
+          await olvidarAviso(env, userId, draftId);
+          continue;
+        }
+        const r = leido.unico
+          ? await avisar(env, userId, leido.draftId ?? draftId, leido.payload, leido.unico)
+          : await avisar(env, userId, draftId, leido.payload);
         if (r.delivered === 0 && r.transient && reintenta) {
           await soltar(env, userId, draftId, "aviso_en");
           resumen.reintentar++;
