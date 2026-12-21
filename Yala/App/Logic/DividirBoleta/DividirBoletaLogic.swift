@@ -44,6 +44,8 @@ nonisolated enum DividirBoletaLogic {
     static let maxPeople = 20
     /// Hasta cuántas letras por nombre (lo que cabe en una fila de la imagen).
     static let maxNameLength = 24
+    /// Hasta cuántas letras el nombre de la salida («Cena del domingo · Pardos Chicken»).
+    static let maxTitleLength = 48
     /// «Entre todos» es toda la boleta: las personas de «¿Entre quiénes?», también las que ninguna línea nombra.
     static let everyone = ReceiptEveryone.allPeople
 
@@ -672,6 +674,9 @@ nonisolated enum DividirBoletaPalette {
     static let lightInkSecondary = "4B5563"
     static let lightHairline = "E5E7EB"
     static let lightAccentText = "4338CA"
+    /// La tarjeta de quien pagó en «Con detalle», y el fondo de su marca «pagó · su parte».
+    static let lightPayerCard = "EEF2FF"
+    static let lightBadge = "E0E7FF"
     /// Lo que se lee sobre la franja índigo de arriba.
     static let onIndigo = "FFFFFF"
     static let onIndigoSecondary = "E0E7FF"
@@ -679,6 +684,8 @@ nonisolated enum DividirBoletaPalette {
     // Yala (índigo entero)
     static let brandCard = "3B35A8"
     static let brandInkSecondary = "E0E7FF"
+    /// La marca «pagó · su parte» en el diseño «Yala»: turquesa de la marca con texto índigo oscuro.
+    static let brandBadgeText = "312E81"
 
     // Boleta
     static let paper = "FBFAF6"
@@ -696,27 +703,54 @@ nonisolated enum DividirBoletaPalette {
 
 /// Lo que pinta la tarjeta, ya en texto: la tarjeta se rasteriza fuera del árbol de la app y no puede leer
 /// preferencias ni idioma (la regla 1 de `GroupShareableSummaryCard`).
+///
+/// «Con detalle» es la imagen A que eligió Jürgen el 21-dic-2026 tras la cena de 13 («hay personas que necesitan
+/// corroborar al céntimo»): una tarjeta por persona, quien pagó primero, un renglón por ítem con su fracción o su parte y
+/// su monto, y debajo «Detalle de la boleta» con cada línea una vez, su total y cómo se partió.
 nonisolated struct DividirBoletaImageContent: Equatable, Sendable {
+    /// Quién le debe a quien pagó (lo que enseña «Solo resumen»).
     struct PersonRow: Equatable, Sendable, Identifiable {
         let id: String
         let name: String
         let initials: String
         let colorHex: String
         let amount: String
-        /// Solo «Con detalle»: qué le tocó, una entrada por línea.
-        let items: [String]
     }
 
-    struct LineRow: Equatable, Sendable, Identifiable {
+    /// Un renglón de la tarjeta de una persona: «Opción ilimitada de pollo · 1/12 de S/ 1,188.00» y «S/ 99.00».
+    struct ItemRow: Equatable, Sendable, Identifiable {
         let id: UUID
-        let description: String
+        let text: String
         let amount: String
-        /// Quién la pagó, o «Entre todos».
-        let who: String
+    }
+
+    /// La tarjeta de una persona en «Con detalle»: su parte entera y de dónde sale, renglón por renglón.
+    struct PersonCard: Equatable, Sendable, Identifiable {
+        let id: String
+        let name: String
+        let initials: String
+        let colorHex: String
+        let amount: String
+        /// Quien pagó: va primero, con la marca «pagó · su parte».
+        let isPayer: Bool
+        let items: [ItemRow]
+    }
+
+    /// Una línea de la boleta en «Detalle de la boleta»: el nombre, la cantidad aparte, cómo se partió y su total.
+    struct DetailLine: Equatable, Sendable, Identifiable {
+        let id: UUID
+        let name: String
+        /// «× 12», o `nil` si la boleta no dice cantidad (o dice 1).
+        let quantity: String?
+        /// «Entre 12 · S/ 99.00 c/u», «Raqs 60 % · Caro 30 % · Gaby 10 %», «Por igual entre 13».
+        let note: String
+        let amount: String
     }
 
     let kind: DividirBoletaImageKind
-    let merchant: String
+    /// El nombre de la salida («Cena del domingo · Pardos Chicken»): lo lee la IA o lo escribe la persona. `nil` si no
+    /// hay ninguno: la imagen no dice «BOLETA» a secas.
+    let title: String?
     let dateText: String
     /// «A Jürgen le deben», «Ana le debe a Jürgen».
     let headline: String
@@ -725,10 +759,14 @@ nonisolated struct DividirBoletaImageContent: Equatable, Sendable {
     let subtitle: String
     /// Quién le debe a quien pagó.
     let rows: [PersonRow]
-    /// Solo «Con detalle»: la parte de quien pagó, que nadie le debe («La parte de Jürgen»).
-    let payerLine: String?
-    /// Solo «Con detalle»: las líneas de la boleta con quién las pagó.
-    let lines: [LineRow]
+    /// Solo «Con detalle»: una tarjeta por persona, quien pagó primero.
+    let cards: [PersonCard]
+    /// Solo «Con detalle»: «Detalle de la boleta».
+    let detailTitle: String
+    /// Solo «Con detalle»: las líneas de la boleta, cada una una vez.
+    let detailLines: [DetailLine]
+    /// «pagó · su parte».
+    let payerBadge: String
     let footerTitle: String
     let footerSubtitle: String
 }
@@ -748,12 +786,26 @@ nonisolated enum DividirBoletaImageBuilder {
         let paidByTotal: String
         /// El nombre de quien usa la app, tal como sale en la imagen.
         let meName: String
-        /// «La parte de %1$@: %2$@».
-        let payerPart: String
-        /// «Entre todos».
-        let everyone: String
-        /// «entre %d» para una línea partida.
-        let sharedBy: String
+        /// «Detalle de la boleta».
+        let detailTitle: String
+        /// «pagó · su parte».
+        let payerBadge: String
+        /// «%1$@ de %2$@»: «1/12 de S/ 1,188.00», «60 % de S/ 220.00».
+        let partOf: String
+        /// «entero»: la línea fue toda de esa persona.
+        let whole: String
+        /// «monto fijo de %@».
+        let fixedAmountOf: String
+        /// «%@ %%»: «60 %».
+        let percent: String
+        /// «Entre %d».
+        let sharedAmong: String
+        /// «%@ c/u».
+        let each: String
+        /// «por igual entre %d».
+        let extraEqual: String
+        /// «en proporción a lo consumido».
+        let extraProportional: String
         let footerTitle: String
         let footerSubtitle: String
         /// «Carla y Martín», con el idioma de la app.
@@ -766,9 +818,37 @@ nonisolated enum DividirBoletaImageBuilder {
         return letters.isEmpty ? "?" : letters.uppercased()
     }
 
+    // MARK: - La cantidad, aparte del nombre
+
+    /// Lo que no es una cantidad aunque vaya delante con un número («1 L de chicha», «500 ml»).
+    private static let units: Set<String> = [
+        "ml", "l", "lt", "lts", "litro", "litros", "cl", "cc", "g", "gr", "grs", "gramos", "kg", "oz",
+    ]
+
+    /// Separa la cantidad que la IA deja dentro del nombre, solo para mostrarla: «12 Opción ilimitada de pollo» →
+    /// («Opción ilimitada de pollo», 12), «Gaseosa 500 ml ×2» → («Gaseosa 500 ml», 2). El dato guardado no cambia.
+    /// Una cantidad de 1 no se enseña; un número que es medida («1 L Chicha») se queda en el nombre.
+    static func splitQuantity(_ description: String) -> (name: String, quantity: Int?) {
+        let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let match = trimmed.firstMatch(of: /^(\d{1,3})(?:\s*[xX]\s+|\s*×\s*|\s+)(\p{L}.*)$/) {
+            let rest = String(match.2)
+            let firstWord = rest.split(whereSeparator: { $0.isWhitespace || $0 == "." }).first.map { $0.lowercased() }
+            if let quantity = Int(match.1), quantity > 0, !units.contains(firstWord ?? "") {
+                return (rest, quantity > 1 ? quantity : nil)
+            }
+        }
+        if let match = trimmed.firstMatch(of: /^(.*\p{L}.*?)(?:\s+[xX]\s*|\s*×\s*)(\d{1,3})$/),
+           let quantity = Int(match.2), quantity > 0 {
+            return (String(match.1), quantity > 1 ? quantity : nil)
+        }
+        return (trimmed, nil)
+    }
+
+    // MARK: - Armar
+
     static func make(
         kind: DividirBoletaImageKind,
-        merchant: String,
+        merchant: String?,
         dateText: String,
         lines: [ReceiptSplitLine],
         people: [DividirBoletaPerson],
@@ -780,17 +860,7 @@ nonisolated enum DividirBoletaImageBuilder {
         guard let summary = DividirBoletaLogic.summary(lines, people: people, mode: mode, payerID: payerID),
               let payer = people.first(where: { $0.id == summary.payerID }) else { return nil }
         let name: (DividirBoletaPerson) -> String = { $0.isMe ? texts.meName : $0.name }
-        let breakdown = kind == .detailed ? DividirBoletaLogic.breakdown(lines, people: people, mode: mode) : [:]
         let colorIndex = Dictionary(uniqueKeysWithValues: people.enumerated().map { ($1.id, $0) })
-
-        func itemTexts(_ personID: String) -> [String] {
-            (breakdown[personID] ?? []).map { part in
-                let shared = part.sharedBy > 1 && !part.kind.isExtra
-                    ? " (" + String(format: texts.sharedBy, part.sharedBy) + ")" : ""
-                // Espacio duro dentro del importe: «S/» y «42.00» no se separan al partir la línea.
-                return "\(part.description)\(shared) \(money(part.cents).replacingOccurrences(of: " ", with: "\u{00A0}"))"
-            }
-        }
 
         let rows = summary.debts.compactMap { debt -> DividirBoletaImageContent.PersonRow? in
             guard let person = people.first(where: { $0.id == debt.personID }) else { return nil }
@@ -799,8 +869,7 @@ nonisolated enum DividirBoletaImageBuilder {
                 name: name(person),
                 initials: initials(name(person)),
                 colorHex: DividirBoletaPalette.avatar(at: colorIndex[person.id] ?? 0),
-                amount: money(debt.cents),
-                items: itemTexts(person.id)
+                amount: money(debt.cents)
             )
         }
 
@@ -809,43 +878,178 @@ nonisolated enum DividirBoletaImageBuilder {
             ? String(format: texts.oneOwesOther, rows[0].name, payerName)
             : String(format: texts.owedToOther, payerName)
 
-        let payerLine: String? = kind == .detailed && summary.payerShareCents > 0
-            ? String(format: texts.payerPart, payerName, money(summary.payerShareCents))
+        let detail = kind == .detailed
+            ? Detail(lines: lines, people: people, mode: mode, summary: summary, texts: texts, money: money,
+                     name: name, colorIndex: colorIndex)
             : nil
 
-        let effective = DividirBoletaLogic.effectiveLines(lines, mode: mode)
-        let ids = people.map(\.id)
-        let diners = ReceiptSplitLogic.diners(effective, memberIDs: ids, everyone: DividirBoletaLogic.everyone)
-        let lineRows: [DividirBoletaImageContent.LineRow] = kind == .detailed
-            ? effective.filter(\.isIncluded).map { line in
-                let payers = line.kind.isExtra
-                    ? (line.extraShare == .people ? ids.filter { line.assignees.contains($0) } : diners)
-                    : ReceiptSplitLogic.payers(of: line, diners: diners, memberIDs: ids)
-                let who = payers.count == people.count || payers.isEmpty
-                    ? texts.everyone
-                    : texts.joinNames(payers.compactMap { id in people.first { $0.id == id }.map(name) })
-                let sign = line.kind == .discount ? "−" : ""
-                return DividirBoletaImageContent.LineRow(
-                    id: line.id,
-                    description: line.description,
-                    amount: sign + money(ReceiptSplitLogic.cents(line.amount)),
-                    who: who
-                )
-            }
-            : []
-
+        let cleanTitle = merchant?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return DividirBoletaImageContent(
             kind: kind,
-            merchant: merchant,
+            title: cleanTitle?.isEmpty == false ? cleanTitle : nil,
             dateText: dateText,
             headline: headline,
             headlineAmount: money(summary.owedToPayerCents),
-            subtitle: String(format: texts.paidByTotal, name(payer), money(summary.totalCents)),
+            subtitle: String(format: texts.paidByTotal, payerName, money(summary.totalCents)),
             rows: rows,
-            payerLine: payerLine,
-            lines: lineRows,
+            cards: detail?.cards ?? [],
+            detailTitle: texts.detailTitle,
+            detailLines: detail?.lines ?? [],
+            payerBadge: texts.payerBadge,
             footerTitle: texts.footerTitle,
             footerSubtitle: texts.footerSubtitle
         )
+    }
+
+    /// «Con detalle»: las tarjetas por persona y las líneas de la boleta. Los montos salen de
+    /// `DividirBoletaLogic.breakdown`, cuya suma por persona es exactamente su parte (lo fija un test).
+    private struct Detail {
+        let cards: [DividirBoletaImageContent.PersonCard]
+        let lines: [DividirBoletaImageContent.DetailLine]
+
+        init(
+            lines raw: [ReceiptSplitLine],
+            people: [DividirBoletaPerson],
+            mode: DividirBoletaMode,
+            summary: DividirBoletaLogic.Summary,
+            texts: Texts,
+            money: (Int) -> String,
+            name: (DividirBoletaPerson) -> String,
+            colorIndex: [String: Int]
+        ) {
+            let effective = DividirBoletaLogic.effectiveLines(raw, mode: mode)
+            let ids = people.map(\.id)
+            let diners = ReceiptSplitLogic.diners(effective, memberIDs: ids, everyone: DividirBoletaLogic.everyone)
+            let byID = Dictionary(uniqueKeysWithValues: effective.map { ($0.id, $0) })
+            let breakdown = DividirBoletaLogic.breakdown(raw, people: people, mode: mode)
+            let names = Dictionary(uniqueKeysWithValues: people.map { ($0.id, name($0)) })
+            // Un descuento resta: «−S/ 5.00».
+            func signed(_ cents: Int) -> String { cents < 0 ? "−" + money(-cents) : money(cents) }
+
+            func payers(of line: ReceiptSplitLine) -> [String] {
+                if line.kind.isExtra {
+                    return line.extraShare == .people ? ids.filter { line.assignees.contains($0) } : diners
+                }
+                return ReceiptSplitLogic.payers(of: line, diners: diners, memberIDs: ids)
+            }
+
+            /// El reparto flexible que de verdad cuenta: el de una línea de consumo con asignados y algún peso.
+            func flexibleSplit(_ line: ReceiptSplitLine, _ payers: [String]) -> ReceiptLineSplit? {
+                guard let split = line.split, !line.kind.isExtra, !line.assignees.isEmpty,
+                      payers.map(split.weight(of:)).reduce(0, +) > 0 else { return nil }
+                return split
+            }
+
+            func percentText(_ id: String, _ split: ReceiptLineSplit, _ payers: [String]) -> String {
+                let sum = payers.map(split.weight(of:)).reduce(0, +)
+                let units = sum == ReceiptLineSplit.percentScale
+                    ? split.weight(of: id)
+                    : Int((Double(split.weight(of: id)) * Double(ReceiptLineSplit.percentScale) / Double(sum)).rounded())
+                return String(format: texts.percent, DividirBoletaLogic.percentUnitsText(units))
+            }
+
+            /// Cómo se reparte un extra: «por igual entre 13», «en proporción a lo consumido».
+            func extraRule(_ line: ReceiptSplitLine, _ payers: [String]) -> String {
+                line.extraShare == .proportional
+                    ? texts.extraProportional
+                    : String(format: texts.extraEqual, payers.count)
+            }
+
+            func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+            /// «S/ 99.00 c/u» solo si la línea se parte exacta: con un céntimo que rota, «c/u» sería mentira.
+            func eachSuffix(_ cents: Int, _ count: Int) -> String? {
+                guard count > 1, cents % count == 0 else { return nil }
+                return String(format: texts.each, signed(cents / count))
+            }
+
+            // Renglones de cada persona.
+            func itemText(_ part: DividirBoletaLogic.Part, person id: String) -> String {
+                guard let line = byID[part.lineID] else { return part.description }
+                let payers = payers(of: line)
+                let shown = splitQuantity(line.description).name
+                if line.kind.isExtra { return "\(shown) · \(extraRule(line, payers))" }
+                let total = money(ReceiptSplitLogic.cents(line.amount))
+                let share: String
+                if let split = flexibleSplit(line, payers) {
+                    switch split.mode {
+                    case .portions:
+                        let sum = payers.map(split.weight(of:)).reduce(0, +)
+                        share = String(format: texts.partOf, "\(split.weight(of: id))/\(sum)", total)
+                    case .percent:
+                        share = String(format: texts.partOf, percentText(id, split, payers), total)
+                    case .amount:
+                        share = String(format: texts.fixedAmountOf, total)
+                    }
+                } else if payers.count > 1 {
+                    share = String(format: texts.partOf, "1/\(payers.count)", total)
+                } else {
+                    share = texts.whole
+                }
+                return "\(shown) · \(share)"
+            }
+
+            func card(_ person: DividirBoletaPerson, cents: Int, isPayer: Bool) -> DividirBoletaImageContent.PersonCard {
+                let personName = name(person)
+                return DividirBoletaImageContent.PersonCard(
+                    id: person.id,
+                    name: personName,
+                    initials: DividirBoletaImageBuilder.initials(personName),
+                    colorHex: DividirBoletaPalette.avatar(at: colorIndex[person.id] ?? 0),
+                    amount: money(cents),
+                    isPayer: isPayer,
+                    items: (breakdown[person.id] ?? []).map { part in
+                        DividirBoletaImageContent.ItemRow(
+                            id: part.lineID, text: itemText(part, person: person.id), amount: signed(part.cents))
+                    }
+                )
+            }
+
+            var cards: [DividirBoletaImageContent.PersonCard] = []
+            if summary.payerShareCents > 0, let payer = people.first(where: { $0.id == summary.payerID }) {
+                cards.append(card(payer, cents: summary.payerShareCents, isPayer: true))
+            }
+            for debt in summary.debts {
+                guard let person = people.first(where: { $0.id == debt.personID }) else { continue }
+                cards.append(card(person, cents: debt.cents, isPayer: false))
+            }
+            self.cards = cards
+
+            // Las líneas de la boleta, cada una una vez.
+            self.lines = effective.filter(\.isIncluded).map { line in
+                let payers = payers(of: line)
+                let cents = ReceiptSplitLogic.signedCents(line)
+                let parts = splitQuantity(line.description)
+                var notes: [String] = []
+                if line.kind.isExtra {
+                    notes.append(capitalized(extraRule(line, payers)))
+                    if line.extraShare == .people { notes.append(texts.joinNames(payers.compactMap { names[$0] })) }
+                    if line.extraShare == .equal || line.extraShare == .people,
+                       let each = eachSuffix(cents, payers.count) { notes.append(each) }
+                } else if let split = flexibleSplit(line, payers) {
+                    let weighted = payers.filter { split.weight(of: $0) > 0 }
+                    notes.append(weighted.compactMap { id in
+                        guard let who = names[id] else { return nil }
+                        switch split.mode {
+                        case .portions: return "\(who) ×\(split.weight(of: id))"
+                        case .percent: return "\(who) \(percentText(id, split, payers))"
+                        case .amount: return "\(who) \(money(split.weight(of: id)))"
+                        }
+                    }.joined(separator: " · "))
+                } else if payers.count > 1 {
+                    notes.append(String(format: texts.sharedAmong, payers.count))
+                    if let each = eachSuffix(cents, payers.count) { notes.append(each) }
+                } else if let only = payers.first.flatMap({ names[$0] }) {
+                    notes.append(only)
+                }
+                return DividirBoletaImageContent.DetailLine(
+                    id: line.id,
+                    name: parts.name,
+                    quantity: parts.quantity.map { "× \($0)" },
+                    note: notes.joined(separator: " · "),
+                    amount: signed(cents)
+                )
+            }
+        }
     }
 }

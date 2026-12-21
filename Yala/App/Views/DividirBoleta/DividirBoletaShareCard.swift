@@ -10,10 +10,15 @@
 //  - **Yala**: el índigo de la marca entero, las personas en tarjetas y el logo grande al pie.
 //  - **Boleta**: papel de boleta, con el logo en índigo y el subrayado rosa del ícono.
 //
+//  «Con detalle» es la imagen A (Jürgen, 21-dic-2026, tras la cena de 13): una tarjeta por persona con quien pagó
+//  primero, un renglón por ítem con su fracción o su parte y su monto, y «Detalle de la boleta» con cada línea una vez.
+//
 //  Las dos reglas de `GroupShareableSummaryCard` valen igual: **ni un `@Environment` aquí dentro** (el contenido se
 //  hostea fuera del árbol de la app y uno sin resolver tumba la app) y **colores fijos** (`DividirBoletaPalette`, con su
-//  contraste medido en `DividirBoletaImagenTests`): la imagen tiene que verse igual en cualquier teléfono. Los textos
-//  llegan ya escritos y formateados (`DividirBoletaImageContent`). Tamaños de letra fijos por lo mismo.
+//  contraste medido en `DividirBoletaImagenTests` y `DividirBoletaImagenDetalladaTests`): la imagen tiene que verse igual
+//  en cualquier teléfono. Los textos llegan ya escritos y formateados (`DividirBoletaImageContent`). Tamaños de letra
+//  fijos por lo mismo, y **ningún monto se encoge**: con 13 personas, el de las tarjetas largas salía al 60 % (Raqs,
+//  Gaby, 20-dic-2026) porque se podía encoger y su alto no estaba fijo.
 //
 
 import SwiftUI
@@ -89,26 +94,190 @@ private struct InitialsBadge: View {
     }
 }
 
+/// Un monto: siempre a su tamaño, en una línea, sin encogerse ni ceder sitio. `.fixedSize()` en los DOS ejes: fijar solo
+/// el ancho dejaba que el alto de una fila larga lo apretara, y con `minimumScaleFactor` salía más chico que los demás.
 private struct AmountLabel: View {
     let text: String
     let size: CGFloat
     let color: Color
+    var weight: Font.Weight = .bold
+    var design: Font.Design = .rounded
 
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .bold, design: .rounded)) // A11Y-DT: imagen rasterizada
+            .font(.system(size: size, weight: weight, design: design)) // A11Y-DT: imagen rasterizada
             .monospacedDigit()
             .foregroundStyle(color)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            // El importe no cede ancho a la lista de lo que comió: se lee entero en cualquier fila.
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize()
             .layoutPriority(1)
     }
 }
 
-/// La lista de lo que le tocó a una persona, en una sola línea de texto partida por « · ».
-private func itemsText(_ items: [String]) -> String { items.joined(separator: " · ") }
+/// Los colores y la letra de «Con detalle» en cada diseño.
+private struct DetailInk {
+    let ink: Color
+    let inkSecondary: Color
+    let rule: Color
+    /// Fondo de cada tarjeta; `nil` = sin tarjetas, separadas por una regla (el papel de boleta).
+    let cardFill: Color?
+    let cardStroke: Color?
+    let payerFill: Color?
+    let payerStroke: Color?
+    let badgeText: Color
+    let badgeFill: Color
+    let titleColor: Color
+    let design: Font.Design
+    let dashed: Bool
+
+    var amountDesign: Font.Design { design == .monospaced ? .monospaced : .rounded }
+}
+
+/// La marca de quien pagó: «pagó · su parte».
+private struct PayerBadge: View {
+    let text: String
+    let ink: DetailInk
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold, design: ink.design)) // A11Y-DT: imagen rasterizada
+            .foregroundStyle(ink.badgeText)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(ink.badgeFill))
+            .fixedSize()
+    }
+}
+
+/// Una regla horizontal, continua o a trazos (la del papel de boleta).
+private struct Rule: View {
+    let color: Color
+    let dashed: Bool
+
+    var body: some View {
+        if dashed {
+            Line().stroke(color, style: StrokeStyle(lineWidth: 1, dash: [4, 4])).frame(height: 1)
+        } else {
+            Rectangle().fill(color).frame(height: 1)
+        }
+    }
+}
+
+/// La tarjeta de una persona: nombre, su parte y un renglón por ítem con su fracción y su monto.
+private struct DetailPersonCard: View {
+    let card: DividirBoletaImageContent.PersonCard
+    let badge: String
+    let ink: DetailInk
+
+    private var boxed: Bool { ink.cardFill != nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .center, spacing: 10) {
+                InitialsBadge(initials: card.initials, colorHex: card.colorHex, size: 30)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(card.name)
+                        .font(.system(size: 15.5, weight: .semibold, design: ink.design)) // A11Y-DT: imagen rasterizada
+                        .foregroundStyle(ink.ink)
+                    if card.isPayer {
+                        PayerBadge(text: badge, ink: ink)
+                    }
+                }
+                Spacer(minLength: 8)
+                AmountLabel(text: card.amount, size: 17, color: ink.ink, design: ink.amountDesign)
+            }
+            ForEach(card.items) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.text)
+                        .font(.system(size: 12, design: ink.design)) // A11Y-DT: imagen rasterizada
+                        .foregroundStyle(ink.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    AmountLabel(text: item.amount, size: 12, color: ink.ink, weight: .medium, design: ink.amountDesign)
+                }
+                .padding(.leading, 40)
+            }
+        }
+        .padding(boxed ? 12 : 0)
+        .padding(.vertical, boxed ? 0 : 4)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            if card.isPayer, let fill = ink.payerFill {
+                shape.fill(fill).overlay(shape.stroke(ink.payerStroke ?? .clear, lineWidth: 1.5))
+            } else if let fill = ink.cardFill {
+                shape.fill(fill).overlay(shape.stroke(ink.cardStroke ?? .clear, lineWidth: 1))
+            }
+        }
+    }
+}
+
+/// «Detalle de la boleta»: cada línea una vez, con la cantidad aparte, cómo se partió y su total.
+private struct DetailLinesBlock: View {
+    let title: String
+    let lines: [DividirBoletaImageContent.DetailLine]
+    let ink: DetailInk
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 15, weight: .bold, design: ink.design)) // A11Y-DT: imagen rasterizada
+                .foregroundStyle(ink.titleColor)
+                .padding(.top, 4)
+            Rule(color: ink.rule, dashed: ink.dashed)
+            ForEach(lines) { line in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        title(line)
+                            .font(.system(size: 12.5, design: ink.design)) // A11Y-DT: imagen rasterizada
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !line.note.isEmpty {
+                            Text(line.note)
+                                .font(.system(size: 11.5, design: ink.design)) // A11Y-DT: imagen rasterizada
+                                .foregroundStyle(ink.inkSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    AmountLabel(text: line.amount, size: 12.5, color: ink.ink, weight: .semibold, design: ink.amountDesign)
+                }
+            }
+        }
+    }
+}
+
+extension DetailLinesBlock {
+    /// «Opción ilimitada de pollo × 12» en un solo texto: si el nombre parte de renglón, la cantidad va detrás de él.
+    fileprivate func title(_ line: DividirBoletaImageContent.DetailLine) -> Text {
+        let name = Text(verbatim: line.name).fontWeight(.semibold).foregroundStyle(ink.ink)
+        guard let quantity = line.quantity else { return name }
+        // Espacios duros: «× 12» no se separa del nombre ni se parte.
+        let glued = "\u{00A0}" + quantity.replacingOccurrences(of: " ", with: "\u{00A0}")
+        let suffix = Text(verbatim: glued).fontWeight(.medium).foregroundStyle(ink.inkSecondary)
+        return Text("\(name)\(suffix)")
+    }
+}
+
+/// «Con detalle» entero: las tarjetas y el detalle de la boleta.
+private struct DetailedBody: View {
+    let content: DividirBoletaImageContent
+    let ink: DetailInk
+    let spacing: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(content.cards) { card in
+                DetailPersonCard(card: card, badge: content.payerBadge, ink: ink)
+                if ink.cardFill == nil, card.id != content.cards.last?.id {
+                    Rule(color: ink.rule, dashed: ink.dashed)
+                }
+            }
+            if !content.detailLines.isEmpty {
+                DetailLinesBlock(title: content.detailTitle, lines: content.detailLines, ink: ink)
+                    .padding(.top, 6)
+            }
+        }
+    }
+}
 
 // MARK: - Clara
 
@@ -119,41 +288,34 @@ private struct DividirBoletaLightCard: View {
     private let inkSecondary = hex(DividirBoletaPalette.lightInkSecondary)
     private let hairline = hex(DividirBoletaPalette.lightHairline)
 
+    private var detailInk: DetailInk {
+        DetailInk(
+            ink: ink, inkSecondary: inkSecondary, rule: hairline,
+            cardFill: hex(DividirBoletaPalette.lightBackground), cardStroke: hairline,
+            payerFill: hex(DividirBoletaPalette.lightPayerCard), payerStroke: hex(DividirBoletaPalette.lightBadge),
+            badgeText: hex(DividirBoletaPalette.lightAccentText), badgeFill: hex(DividirBoletaPalette.lightBadge),
+            titleColor: ink, design: .default, dashed: false)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(content.rows) { row in
-                    HStack(alignment: .top, spacing: 12) {
-                        InitialsBadge(initials: row.initials, colorHex: row.colorHex)
-                        // El importe va en la línea del nombre y lo que comió debajo, a todo el ancho: en la misma fila
-                        // la lista larga le quitaba sitio y el importe salía encogido.
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(alignment: .firstTextBaseline) {
+            Group {
+                if content.kind == .detailed {
+                    DetailedBody(content: content, ink: detailInk, spacing: 10)
+                } else {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(content.rows) { row in
+                            HStack(alignment: .center, spacing: 12) {
+                                InitialsBadge(initials: row.initials, colorHex: row.colorHex)
                                 Text(row.name)
                                     .font(.system(size: 16, weight: .semibold)) // A11Y-DT: imagen rasterizada
                                     .foregroundStyle(ink)
                                 Spacer(minLength: 8)
                                 AmountLabel(text: row.amount, size: 17, color: ink)
                             }
-                            if !row.items.isEmpty {
-                                Text(itemsText(row.items))
-                                    .font(.system(size: 12.5)) // A11Y-DT: imagen rasterizada
-                                    .foregroundStyle(inkSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
                         }
                     }
-                }
-                if let payerLine = content.payerLine {
-                    Rectangle().fill(hairline).frame(height: 1)
-                    Text(payerLine)
-                        .font(.system(size: 13)) // A11Y-DT: imagen rasterizada
-                        .foregroundStyle(inkSecondary)
-                }
-                if !content.lines.isEmpty {
-                    DividirBoletaLinesBlock(
-                        lines: content.lines, ink: ink, inkSecondary: inkSecondary, rule: hairline, dashed: false)
                 }
             }
             .padding(.horizontal, 22)
@@ -173,11 +335,13 @@ private struct DividirBoletaLightCard: View {
                     .font(.system(size: 12.5, weight: .medium)) // A11Y-DT: imagen rasterizada
                     .foregroundStyle(hex(DividirBoletaPalette.onIndigoSecondary))
             }
-            Text(content.merchant.uppercased())
-                .font(.system(size: 12, weight: .semibold)) // A11Y-DT: imagen rasterizada
-                .tracking(0.6)
-                .foregroundStyle(hex(DividirBoletaPalette.onIndigoSecondary))
-                .padding(.top, 6)
+            if let title = content.title {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold)) // A11Y-DT: imagen rasterizada
+                    .foregroundStyle(hex(DividirBoletaPalette.onIndigo))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+            }
             Text(content.headline)
                 .font(.system(size: 15, weight: .medium)) // A11Y-DT: imagen rasterizada
                 .foregroundStyle(hex(DividirBoletaPalette.onIndigo))
@@ -230,18 +394,29 @@ private struct DividirBoletaBrandCard: View {
     private let onBrand = hex(DividirBoletaPalette.onIndigo)
     private let onBrandSecondary = hex(DividirBoletaPalette.brandInkSecondary)
 
+    private var detailInk: DetailInk {
+        DetailInk(
+            ink: onBrand, inkSecondary: onBrandSecondary, rule: onBrandSecondary.opacity(0.4),
+            cardFill: hex(DividirBoletaPalette.brandCard), cardStroke: nil,
+            payerFill: hex(DividirBoletaPalette.brandCard), payerStroke: hex(DividirBoletaPalette.turquoise),
+            badgeText: hex(DividirBoletaPalette.brandBadgeText), badgeFill: hex(DividirBoletaPalette.turquoise),
+            titleColor: onBrand, design: .default, dashed: false)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text(content.merchant.uppercased())
-                    .font(.system(size: 12, weight: .semibold)) // A11Y-DT: imagen rasterizada
-                    .tracking(0.6)
-                    .foregroundStyle(onBrandSecondary)
-                    .lineLimit(1)
-                Spacer()
+            HStack(alignment: .firstTextBaseline) {
+                if let title = content.title {
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold)) // A11Y-DT: imagen rasterizada
+                        .foregroundStyle(onBrand)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
                 Text(content.dateText)
                     .font(.system(size: 12.5, weight: .medium)) // A11Y-DT: imagen rasterizada
                     .foregroundStyle(onBrandSecondary)
+                    .fixedSize()
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(content.headline)
@@ -252,49 +427,31 @@ private struct DividirBoletaBrandCard: View {
                     .font(.system(size: 12.5)) // A11Y-DT: imagen rasterizada
                     .foregroundStyle(onBrandSecondary)
             }
-            VStack(spacing: 8) {
-                ForEach(content.rows) { row in
-                    HStack(alignment: .top, spacing: 12) {
-                        InitialsBadge(initials: row.initials, colorHex: row.colorHex, size: 32)
-                            .overlay(Circle().stroke(onBrand.opacity(0.9), lineWidth: 1.5))
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(row.name)
-                                    .font(.system(size: 16, weight: .semibold)) // A11Y-DT: imagen rasterizada
-                                    .foregroundStyle(onBrand)
-                                Spacer(minLength: 8)
-                                AmountLabel(text: row.amount, size: 19, color: onBrand)
-                            }
-                            if !row.items.isEmpty {
-                                Text(itemsText(row.items))
-                                    .font(.system(size: 12)) // A11Y-DT: imagen rasterizada
-                                    .foregroundStyle(onBrandSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+            if content.kind == .detailed {
+                DetailedBody(content: content, ink: detailInk, spacing: 8)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(content.rows) { row in
+                        HStack(alignment: .center, spacing: 12) {
+                            InitialsBadge(initials: row.initials, colorHex: row.colorHex, size: 32)
+                                .overlay(Circle().stroke(onBrand.opacity(0.9), lineWidth: 1.5))
+                            Text(row.name)
+                                .font(.system(size: 16, weight: .semibold)) // A11Y-DT: imagen rasterizada
+                                .foregroundStyle(onBrand)
+                            Spacer(minLength: 8)
+                            AmountLabel(text: row.amount, size: 19, color: onBrand)
                         }
+                        .padding(12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(hex(DividirBoletaPalette.brandCard)))
                     }
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(hex(DividirBoletaPalette.brandCard)))
                 }
-            }
-            if let payerLine = content.payerLine {
-                Text(payerLine)
-                    .font(.system(size: 13)) // A11Y-DT: imagen rasterizada
-                    .foregroundStyle(onBrandSecondary)
-            }
-            if !content.lines.isEmpty {
-                DividirBoletaLinesBlock(
-                    lines: content.lines, ink: onBrand, inkSecondary: onBrandSecondary,
-                    rule: onBrandSecondary.opacity(0.4), dashed: false)
             }
             Spacer(minLength: 0)
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 6) {
-                    YalaWordmark(color: onBrand, height: 60)
-                    // La estrella turquesa y el subrayado rosa del ícono, como firma.
-                    Rectangle().fill(hex(DividirBoletaPalette.pink)).frame(width: 36, height: 4)
-                }
+                // El logo ya trae su subrayado rosa: el rectángulo que iba debajo quedaba suelto a la izquierda,
+                // porque el dibujo del logo tiene margen transparente (20-dic-2026).
+                YalaWordmark(color: onBrand, height: 60)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(content.footerTitle)
@@ -334,6 +491,14 @@ private struct DividirBoletaReceiptCard: View {
     private let rule = hex(DividirBoletaPalette.paperRule)
     private let accent = hex(DividirBoletaPalette.paperAccent)
 
+    private var detailInk: DetailInk {
+        DetailInk(
+            ink: ink, inkSecondary: inkSecondary, rule: rule,
+            cardFill: nil, cardStroke: nil, payerFill: nil, payerStroke: nil,
+            badgeText: hex(DividirBoletaPalette.paperPinkText), badgeFill: .clear,
+            titleColor: accent, design: .monospaced, dashed: true)
+    }
+
     var body: some View {
         VStack(alignment: .center, spacing: 14) {
             VStack(spacing: 6) {
@@ -342,10 +507,13 @@ private struct DividirBoletaReceiptCard: View {
             }
             .padding(.top, 6)
             VStack(spacing: 2) {
-                Text(content.merchant.uppercased())
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced)) // A11Y-DT: imagen rasterizada
-                    .foregroundStyle(ink)
-                    .multilineTextAlignment(.center)
+                if let title = content.title {
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced)) // A11Y-DT: imagen rasterizada
+                        .foregroundStyle(ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(content.dateText)
                     .font(.system(size: 12, design: .monospaced)) // A11Y-DT: imagen rasterizada
                     .foregroundStyle(inkSecondary)
@@ -361,35 +529,21 @@ private struct DividirBoletaReceiptCard: View {
                     .foregroundStyle(inkSecondary)
             }
             dashedRule
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(content.rows) { row in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(row.name)
-                                .font(.system(size: 15, weight: .semibold, design: .monospaced)) // A11Y-DT: imagen rasterizada
-                                .foregroundStyle(ink)
-                            Spacer(minLength: 8)
-                            Text(row.amount)
-                                .font(.system(size: 15, weight: .bold, design: .monospaced)) // A11Y-DT: imagen rasterizada
-                                .foregroundStyle(ink)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                        }
-                        if !row.items.isEmpty {
-                            Text(itemsText(row.items))
-                                .font(.system(size: 11.5, design: .monospaced)) // A11Y-DT: imagen rasterizada
-                                .foregroundStyle(inkSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if content.kind == .detailed {
+                    DetailedBody(content: content, ink: detailInk, spacing: 8)
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(content.rows) { row in
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(row.name)
+                                    .font(.system(size: 15, weight: .semibold, design: .monospaced)) // A11Y-DT: imagen rasterizada
+                                    .foregroundStyle(ink)
+                                Spacer(minLength: 8)
+                                AmountLabel(text: row.amount, size: 15, color: ink, design: .monospaced)
+                            }
                         }
                     }
-                }
-                if let payerLine = content.payerLine {
-                    Text(payerLine)
-                        .font(.system(size: 12, design: .monospaced)) // A11Y-DT: imagen rasterizada
-                        .foregroundStyle(inkSecondary)
-                }
-                if !content.lines.isEmpty {
-                    DividirBoletaLinesBlock(lines: content.lines, ink: ink, inkSecondary: inkSecondary, rule: rule, dashed: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -413,11 +567,7 @@ private struct DividirBoletaReceiptCard: View {
         }
     }
 
-    private var dashedRule: some View {
-        Line()
-            .stroke(rule, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-            .frame(height: 1)
-    }
+    private var dashedRule: some View { Rule(color: rule, dashed: true) }
 }
 
 /// El borde dentado de una boleta, como franja índigo arriba y abajo.
@@ -446,46 +596,5 @@ private struct Line: Shape {
         path.move(to: CGPoint(x: rect.minX, y: rect.midY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
         return path
-    }
-}
-
-// MARK: - «Con detalle»: las líneas de la boleta
-
-private struct DividirBoletaLinesBlock: View {
-    let lines: [DividirBoletaImageContent.LineRow]
-    let ink: Color
-    let inkSecondary: Color
-    let rule: Color
-    let dashed: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Group {
-                if dashed {
-                    Line().stroke(rule, style: StrokeStyle(lineWidth: 1, dash: [4, 4])).frame(height: 1)
-                } else {
-                    Rectangle().fill(rule).frame(height: 1)
-                }
-            }
-            .padding(.bottom, 3)
-            ForEach(lines) { line in
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(line.description)
-                            .font(.system(size: 12.5, weight: .medium)) // A11Y-DT: imagen rasterizada
-                            .foregroundStyle(ink)
-                        Spacer(minLength: 8)
-                        Text(line.amount)
-                            .font(.system(size: 12.5, weight: .medium, design: .rounded)) // A11Y-DT: imagen rasterizada
-                            .monospacedDigit()
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
-                    }
-                    Text(line.who)
-                        .font(.system(size: 11.5)) // A11Y-DT: imagen rasterizada
-                        .foregroundStyle(inkSecondary)
-                }
-            }
-        }
     }
 }

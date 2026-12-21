@@ -51,6 +51,9 @@ final class DividirBoletaModel {
     /// no los cuenta.
     private(set) var addedLineIDs: Set<UUID> = []
     private(set) var merchant: String?
+    /// El nombre de la salida que lleva la imagen arriba («Cena del domingo»). Nace con el local que leyó la IA y la
+    /// persona lo cambia en el resultado; vacío, la imagen no lleva título (nunca «BOLETA» a secas).
+    var outingTitle = ""
     private(set) var readCurrency: String?
     private(set) var printedTotal: Double?
     /// Quién pagó. Por defecto, yo (Jürgen: «no asumamos que siempre pague yo», pero es lo normal).
@@ -229,6 +232,7 @@ final class DividirBoletaModel {
         unmatchedNames = draft.unmatchedNames
         addedLineIDs = []
         merchant = response.merchant?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        outingTitle = String((merchant ?? "").prefix(DividirBoletaLogic.maxTitleLength))
         readCurrency = response.currency.flatMap { CurrencyCode(rawValue: $0) != nil ? $0 : nil }
         printedTotal = response.printedTotal
         readPhase = .read
@@ -256,6 +260,7 @@ final class DividirBoletaModel {
         addedLineIDs = []
         unmatchedNames = []
         merchant = nil
+        outingTitle = ""
         readCurrency = nil
         printedTotal = nil
     }
@@ -274,6 +279,7 @@ final class DividirBoletaModel {
         unmatchedNames = []
         addedLineIDs = []
         merchant = nil
+        outingTitle = ""
         readCurrency = nil
         printedTotal = nil
         mode = .equal
