@@ -538,11 +538,146 @@ enum LiveActivities24Correo {
     static func borrarTodo() {
         PedidosTarjetaCorreo.borrarTodo(en: defaults)
         PermisosCierreCorreo.borrarTodo(en: defaults)
+        UnionApplePayCorreo.borrarTodo(en: defaults)
         FichaCorreoBancoAlmacen.borrar()
         UserDefaults.standard.removeObject(forKey: claveFirma)
         UserDefaults.standard.removeObject(forKey: claveFirmaEn)
         Task { @MainActor in
             for actividad in Activity<TarjetaBancoCorreoAtributos>.activities { await LiveActivities24Gestor.cerrar(actividad) }
         }
+    }
+}
+
+// MARK: - Apple Pay completa la tarjeta del correo (YAL-646)
+
+/// El correo del banco llegó primero y su tarjeta sigue en pantalla; después llega el pago de Apple Pay del mismo gasto
+/// (caso Granja Azul). No se abre otra tarjeta: la del correo se completa con la marca de Apple Pay y deja un solo botón,
+/// «Aprobar en Yala» (decisión 1B del 21-dic-2026). Los 5 minutos siguen contando desde que se abrió la del correo
+/// (decisión 2A) y la notificación es la que manda el servidor al vencer: el pago no programa la suya.
+///
+/// Por qué solo «Aprobar en Yala»: el pago entra a la Bandeja como un borrador más. «Guardar» aprobaría el del correo y
+/// dejaría el de Apple Pay pendiente, que es el gasto doble. En la Bandeja los dos se ven unidos.
+///
+/// Qué tarjeta es la pareja: la regla de gemelas de la pieza P3 (`LiveActivities24TarjetaGemela.gemela`). En este instante
+/// el pago acaba de entrar en la cola y aún no tiene borrador, así que no hay borrador compartido que mirar: decide la regla
+/// fuerte (mismo importe, misma moneda dicha en las dos, comercio parecido), uno a uno. Cuentan también las tarjetas de
+/// Apple Pay que ya están en pantalla: si otra casa con el mismo correo, hay duda y el pago abre la suya como siempre.
+enum UnionApplePayCorreo {
+    static let clave = "liveActivities24.correo.conApplePay"
+    /// Una tarjeta del correo vive 5 minutos; pasada una hora, el apunte ya no protege nada.
+    static let caducidad: TimeInterval = 3600
+    /// La marca de que hubo Apple Pay. Es el nombre de la marca, igual en todos los idiomas.
+    static let marcaApplePay = "Apple Pay"
+
+    typealias G = LiveActivities24TarjetaGemela
+
+    /// La referencia de la tarjeta del correo que completa este pago, o `nil` (no hay, o hay duda). `unidas`: las tarjetas
+    /// del correo que ya completó otro pago, que no cuentan.
+    static func tarjetaDelCorreo(para pago: G.ApplePay, enPantalla applePays: [G.ApplePay], correos: [G.Correo],
+                                 unidas: Set<String>) -> String? {
+        let libres = correos.filter { !unidas.contains($0.referencia.lowercased()) }
+        guard !libres.isEmpty, pago.importe != nil else { return nil }
+        let todos = applePays.filter { $0.referencia.lowercased() != pago.referencia.lowercased() } + [pago]
+        return G.gemela(de: pago.referencia, applePays: todos, correos: libres) { _, _ in .noSe }
+    }
+
+    /// La tarjeta del correo, completada: lo que ya enseñaba (monto, comercio limpio, cuenta y categoría del correo), la
+    /// marca de Apple Pay y solo «Aprobar en Yala», que abre ese gasto en la Bandeja.
+    static func estado(_ antes: TarjetaVivaEstado) -> TarjetaVivaEstado {
+        typealias T = LiveActivities24Texto
+        var estado = antes
+        if !estado.pildoras.contains(where: { $0.texto == marcaApplePay }) {
+            estado.pildoras.append(TarjetaVivaPildora(texto: marcaApplePay, tono: nil))
+        }
+        estado.botones = [TarjetaVivaBoton(titulo: T.Boton.completar, accion: .abrir, principal: true,
+                                           enlace: antes.enlace, etiquetaAccesible: T.Accesible.completar)]
+        estado.resumenAccesible = ([estado.titulo, estado.cifra, estado.detalle] + estado.pildoras.map(\.texto))
+            .filter { !$0.isEmpty }.joined(separator: ", ")
+        return estado
+    }
+
+    /// El contenido nuevo de la tarjeta, con la MISMA hora de retiro que ya tenía (decisión 2A).
+    static func contenido(_ antes: ActivityContent<TarjetaVivaEstado>) -> ActivityContent<TarjetaVivaEstado> {
+        ActivityContent(state: estado(antes.state), staleDate: antes.staleDate, relevanceScore: 50)
+    }
+
+    /// Una tarjeta del correo que sigue viva: activa, sin resultado y sin pasar su hora de retiro.
+    static func viva(activa: Bool, terminado: Bool, staleDate: Date?, ahora: Date) -> Bool {
+        guard activa, !terminado else { return false }
+        return staleDate.map { $0 > ahora } ?? true
+    }
+
+    // MARK: Lo apuntado (App Group)
+
+    /// Las tarjetas del correo ya completadas por un pago (referencia del correo → la del pago).
+    static func unidas(en defaults: UserDefaults?, ahora: Date = .now) -> [String: String] {
+        crudo(defaults).filter { ahora.timeIntervalSince1970 - $0.value.en < caducidad }.mapValues(\.pago)
+    }
+
+    static func apuntar(correo: String, pago: String, en defaults: UserDefaults?, ahora: Date = .now) {
+        var mapa = crudo(defaults).filter { ahora.timeIntervalSince1970 - $0.value.en < caducidad }
+        mapa[correo.lowercased()] = Apunte(pago: pago.lowercased(), en: ahora.timeIntervalSince1970)
+        do {
+            defaults?.set(try JSONEncoder().encode(mapa), forKey: clave)
+        } catch {
+            #if DEBUG
+            print("UnionApplePayCorreo: Error escribiendo: \(error)")
+            #endif
+        }
+    }
+
+    static func borrarTodo(en defaults: UserDefaults?) { defaults?.removeObject(forKey: clave) }
+
+    private struct Apunte: Codable {
+        var pago: String
+        var en: Double
+    }
+
+    private static func crudo(_ defaults: UserDefaults?) -> [String: Apunte] {
+        guard let data = defaults?.data(forKey: clave) else { return [:] }
+        do {
+            return try JSONDecoder().decode([String: Apunte].self, from: data)
+        } catch {
+            #if DEBUG
+            print("UnionApplePayCorreo: Error leyendo: \(error)")
+            #endif
+            return [:]
+        }
+    }
+}
+
+extension LiveActivities24Correo {
+    /// Si hay una tarjeta del correo viva del mismo gasto que este pago, la completa y devuelve `true`: el pago no abre la
+    /// suya ni programa su aviso. `false`: no la hay, o hay duda, y todo sigue como siempre.
+    static func completarConApplePay(_ pago: LiveActivities24TarjetaGemela.ApplePay, ahora: Date = .now) async -> Bool {
+        guard LiveActivities24Gestor.habilitadas else { return false }
+        var vivas: [String: Activity<TarjetaBancoCorreoAtributos>] = [:]
+        for actividad in Activity<TarjetaBancoCorreoAtributos>.activities
+        where UnionApplePayCorreo.viva(activa: actividad.activityState == .active,
+                                       terminado: actividad.content.state.terminado,
+                                       staleDate: actividad.content.staleDate, ahora: ahora) {
+            vivas[actividad.attributes.referencia.lowercased()] = actividad
+        }
+        guard !vivas.isEmpty else { return false }
+        let correos = vivas.map { ref, actividad in
+            LiveActivities24TarjetaGemela.Correo(referencia: ref, cifra: actividad.content.state.cifra,
+                                                 comercio: actividad.content.state.detalle)
+        }.sorted { $0.referencia < $1.referencia }
+        var applePays: [LiveActivities24TarjetaGemela.ApplePay] = []
+        for actividad in Activity<TarjetaApplePayAtributos>.activities
+        where actividad.activityState != .dismissed && !actividad.content.state.terminado {
+            let ref = actividad.attributes.referencia.lowercased()
+            let datos = ApplePayPedidosTarjeta.datos(ref, defaults: defaults)
+            applePays.append(.init(referencia: ref, importe: datos?.importe, moneda: datos?.moneda,
+                                   comercio: datos?.comercio ?? ""))
+        }
+        guard let ref = UnionApplePayCorreo.tarjetaDelCorreo(
+                  para: pago, enPantalla: applePays, correos: correos,
+                  unidas: Set(UnionApplePayCorreo.unidas(en: defaults, ahora: ahora).keys)),
+              let actividad = vivas[ref.lowercased()]
+        else { return false }
+        await actividad.update(UnionApplePayCorreo.contenido(actividad.content))
+        UnionApplePayCorreo.apuntar(correo: ref, pago: pago.referencia, en: defaults, ahora: ahora)
+        return true
     }
 }

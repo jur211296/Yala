@@ -742,6 +742,18 @@ enum LiveActivities24ApplePay {
 // MARK: - Con su respaldo
 
 extension LiveActivities24ApplePay {
+    /// El pago de un gasto cuya tarjeta del correo ya está en pantalla no abre otra: completa esa
+    /// (`LiveActivities24Correo.completarConApplePay`, YAL-646). Devuelve si la completó; entonces no hay tarjeta de Apple
+    /// Pay ni aviso de respaldo propio, y el aviso del gasto es el del correo. `false`: el pago sigue como siempre.
+    static func completarTarjetaDelCorreo(pendiente: ApplePayPendingExpense) async -> Bool {
+        let cifra = importeYMoneda(pendiente)
+        let pago = LiveActivities24TarjetaGemela.ApplePay(
+            referencia: NotificacionesQueSeLimpian.referenciaApplePay(pendiente.id).lowercased(),
+            importe: cifra?.0, moneda: cifra?.1,
+            comercio: pendiente.merchant?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+        return await LiveActivities24Correo.completarConApplePay(pago)
+    }
+
     /// Abre la tarjeta y deja programado, a 5 minutos, el aviso de siempre (mismo identificador: la limpieza de
     /// `NotificacionesQueSeLimpian` lo retira igual). Devuelve si la abrió.
     static func abrirConRespaldo(pendiente: ApplePayPendingExpense, monto: String, titulo: String, cuerpo: String,

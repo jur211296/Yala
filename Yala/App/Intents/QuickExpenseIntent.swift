@@ -230,6 +230,13 @@ struct ApplePayTransactionIntent: AppIntent {
                     client: BankEmailDraftService.makeClient())
             }
             : nil
+        // Apple Pay completa la tarjeta del correo (YAL-646): si el correo del banco de este mismo pago llegó antes y su
+        // tarjeta sigue en pantalla, el pago no abre otra ni manda aviso propio. Esa tarjeta se queda con «Aprobar en Yala»
+        // y su hora de retiro, y el aviso del gasto es el suyo. Con duda, o sin ella, todo sigue como siempre.
+        if await LiveActivities24ApplePay.completarTarjetaDelCorreo(pendiente: pendingExpense) {
+            await registroServidor?.value
+            return .result()
+        }
         // Notificación sin duplicar (2.3): si el mismo pago ya está en la Bandeja por el correo o el aviso del banco, el
         // aviso dice que ya está unido en vez de «por revisar».
         let joined = Self.joinedNotice(
