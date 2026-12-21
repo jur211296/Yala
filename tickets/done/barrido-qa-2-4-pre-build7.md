@@ -15,8 +15,8 @@ source: encargo 2026-12-21-barrido-qa-2-4-pre-build7 (paso 1 de 2; el 2 es la su
 <!-- guion-check:fin -->
 
 **La subida puede seguir: sí, porque el barrido no encontró nada grave** y la build 7 no añade campos de iCloud ni
-modelos guardados que desplegar. Antes de archivar conviene que entren #1628 y #1639, que siguen con el CI en marcha y el
-auto-merge puesto. Si #1628 vuelve a rojo por `SaldoPanelConGuardadosSeguidosTests`, es falso (ver «Los rojos»).
+modelos guardados que desplegar. Antes de archivar conviene que entre #1628 (una sola notificación por gasto), que sigue con el
+CI en marcha y el auto-merge puesto. Si #1628 vuelve a rojo por `SaldoPanelConGuardadosSeguidosTests`, es falso (ver «Los rojos»).
 
 Sesión semi en la Max, de 16:20 a 17:30 (Lima). Card YAL-663. Artifact visual, público:
 https://claude.ai/artifact/KijZLaLcYf1FNcrhPVJNpf. Capturas en
@@ -26,9 +26,9 @@ https://claude.ai/artifact/KijZLaLcYf1FNcrhPVJNpf. Capturas en
 
 - **Árbol medido: `349ccd934`**, una integración local que no se subió: `origin/2.4` en `b9e964205` más los tres PR
   abiertos, mergeados sin conflicto: #1628 (`76f7fd0bb`), #1638 (`f7053a6fb`) y #1639 (`907d6929c`).
-- **Al cerrar**, #1638 ya entró (`origin/2.4` = `b06acb8c6`). El código de la app en 2.4 solo se diferencia de lo medido en lo
-  de #1628 y #1639.
-- **No entra en la build 7 si no mergea antes:** #1628 y #1639. Los dos con el CI en marcha a las 17:24.
+- **Al cerrar**, #1638 y #1639 ya entraron. El código de la app en 2.4 solo se diferencia de lo medido en lo de #1628.
+- **No entra en la build 7 si no mergea antes:** #1628, con el CI en marcha a las 17:27. Sin él, un gasto que llega por Apple Pay
+  y por correo puede dar dos avisos, como en la build 6.
 - Publicada: **2.3.1** (App Store). Última de TestFlight: **2.4 (6)**, del 18-dic (`asc`).
 
 ## Los PR desde la build 6
