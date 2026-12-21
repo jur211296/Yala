@@ -46,6 +46,12 @@ export const APPLEPAY_PENDIENTE_TTL_MS = 6 * 3600 * 1000;
 /** Un reloj del teléfono adelantado no puede dejar un pago vivo más de la cuenta. */
 export const APPLEPAY_FUTURE_SKEW_MS = 5 * 60 * 1000;
 export const APPLEPAY_MERCHANT_MAX = 40;
+/**
+ * Dos pagos que casan con un correo a la misma distancia del emparejador se distinguen por la hora de llegada del correo.
+ * Si esas dos distancias difieren en menos de esto, el correo no se une con ninguno (YAL-652): el banco tarda de segundos
+ * a minutos en avisar, y menos de un minuto de diferencia no dice de cuál de los dos pagos es.
+ */
+export const APPLEPAY_EMPATE_LLEGADA_MS = 60 * 1000;
 const BODY_MAX_BYTES = 16 * 1024;
 const ESTADO_MAX_CHARS = 4096;
 const ID_RE = /^[A-Za-z0-9:_-]{1,100}$/;
@@ -205,6 +211,11 @@ interface FilaPago {
  * Busca un pago de Apple Pay de la cuenta, vivo y sin confirmar, que case FUERTE con el movimiento del correo. Si lo hay
  * (el más cercano en el tiempo), lo marca `confirmado_en` —solo si nadie lo marcó antes: uno a uno— y devuelve su id.
  * `null` = no hay, o algo falló (la tabla sin migrar, D1 caída): el aviso sale como hoy. Nunca lanza.
+ *
+ * Dos pagos iguales, cada uno con su correo (YAL-652): cada correo se queda con el pago sin confirmar más cercano, y un
+ * pago ya confirmado no vuelve a unirse (un correo de más no encuentra pareja y sigue su camino). Si los dos mejores
+ * candidatos quedan igual de cerca —distancia del emparejador y de llegada a menos de `APPLEPAY_EMPATE_LLEGADA_MS` en las
+ * dos—, es duda: el correo no se une con ninguno y se ve en la Bandeja.
  */
 export async function confirmarPagoApplePay(
   env: Env,
@@ -240,6 +251,18 @@ export async function confirmarPagoApplePay(
       })
       .filter((c): c is { id: string; gap: number; arrival: number } => c !== null)
       .sort((a, b) => a.gap - b.gap || a.arrival - b.arrival);
+    // Con duda entre dos pagos, ninguno: el correo sigue su camino normal y se ve en la Bandeja. Sin datos en el log.
+    const [primero, segundo] = candidatos;
+    // Con fecha en el correo la distancia va por días enteros; sin fecha, es la misma hora de llegada.
+    const empate =
+      primero !== undefined &&
+      segundo !== undefined &&
+      segundo.gap - primero.gap < APPLEPAY_EMPATE_LLEGADA_MS &&
+      segundo.arrival - primero.arrival < APPLEPAY_EMPATE_LLEGADA_MS;
+    if (empate) {
+      console.log("[applepay] sin unir motivo=empate");
+      return null;
+    }
     for (const c of candidatos) {
       const upd = await d1("confirm", () =>
         env.DB.prepare(
