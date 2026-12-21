@@ -1,0 +1,123 @@
+---
+export const prerender = false;
+
+// YAL-638 · Destino del enlace universal de Yala Pro (`https://yala-app.pe/pro`). Con Yala instalada en el iPhone, iOS
+// abre la página de Pro de la app y esta página no se ve. Sin la app, o fuera del iPhone, explica que Pro se activa en
+// el iPhone: App Store, «Abrir en Yala» y, en pantallas anchas, el QR para seguir en el teléfono. Mismo molde que
+// `invite.astro`. Sin precios: viven en la app y en la portada.
+import '../styles/global.css';
+import '../styles/v4.css';
+import qrcode from 'qrcode-generator';
+import { detectLanguage, getTranslations } from '../i18n/translations';
+import { IS_PREVIEW } from '../content/site';
+
+const lang = detectLanguage(Astro.request.headers.get('accept-language'));
+const t = getTranslations(lang);
+Astro.response.headers.set('Vary', 'Accept-Language');
+
+// Los textos de esta página, en los idiomas de la web (como los de `invite.astro`).
+const proTexts: Record<string, { title: string; lede: string; step1: string; step2: string; qrTitle: string; qrText: string; qrAlt: string; description: string }> = {
+  es: { title: 'Yala Pro se activa en tu iPhone', lede: 'Tu plan se compra y se gestiona en la app de Yala. Después lo usas también en la web.', step1: 'Descarga Yala gratis si aún no la tienes', step2: 'Toca «Abrir en Yala» y llegas directo a Yala Pro', qrTitle: '¿Estás en una computadora?', qrText: 'Escanea el código con tu iPhone y sigue ahí.', qrAlt: 'Código QR para abrir Yala Pro en tu iPhone', description: 'Activa Yala Pro desde la app de Yala en tu iPhone.' },
+  en: { title: 'Yala Pro is activated on your iPhone', lede: 'You buy and manage your plan in the Yala app. Then you can use it on the web too.', step1: 'Download Yala for free if you don’t have it yet', step2: 'Tap “Open in Yala” to go straight to Yala Pro', qrTitle: 'On a computer?', qrText: 'Scan the code with your iPhone and continue there.', qrAlt: 'QR code to open Yala Pro on your iPhone', description: 'Turn on Yala Pro in the Yala app on your iPhone.' },
+  de: { title: 'Yala Pro aktivierst du auf deinem iPhone', lede: 'Dein Abo kaufst und verwaltest du in der Yala-App. Danach nutzt du es auch im Web.', step1: 'Lade Yala kostenlos, falls du es noch nicht hast', step2: 'Tippe auf „In Yala öffnen“ und du landest direkt bei Yala Pro', qrTitle: 'Am Computer?', qrText: 'Scanne den Code mit deinem iPhone und mach dort weiter.', qrAlt: 'QR-Code zum Öffnen von Yala Pro auf deinem iPhone', description: 'Aktiviere Yala Pro in der Yala-App auf deinem iPhone.' },
+  fr: { title: 'Yala Pro s’active sur ton iPhone', lede: 'Ton abonnement s’achète et se gère dans l’app Yala. Ensuite, tu l’utilises aussi sur le web.', step1: 'Télécharge Yala gratuitement si tu ne l’as pas encore', step2: 'Touche « Ouvrir dans Yala » pour arriver directement sur Yala Pro', qrTitle: 'Sur un ordinateur ?', qrText: 'Scanne le code avec ton iPhone et continue là-bas.', qrAlt: 'Code QR pour ouvrir Yala Pro sur ton iPhone', description: 'Active Yala Pro dans l’app Yala sur ton iPhone.' },
+  it: { title: 'Yala Pro si attiva sul tuo iPhone', lede: 'Il tuo piano si acquista e si gestisce nell’app Yala. Poi lo usi anche sul web.', step1: 'Scarica Yala gratis se non ce l’hai ancora', step2: 'Tocca «Apri in Yala» e arrivi direttamente a Yala Pro', qrTitle: 'Sei al computer?', qrText: 'Inquadra il codice con il tuo iPhone e continua lì.', qrAlt: 'Codice QR per aprire Yala Pro sul tuo iPhone', description: 'Attiva Yala Pro nell’app Yala sul tuo iPhone.' },
+  pt: { title: 'O Yala Pro é ativado no seu iPhone', lede: 'Seu plano é comprado e gerenciado no app Yala. Depois você usa também na web.', step1: 'Baixe o Yala grátis se ainda não tiver', step2: 'Toque em “Abrir no Yala” e vá direto para o Yala Pro', qrTitle: 'Está no computador?', qrText: 'Escaneie o código com seu iPhone e continue por lá.', qrAlt: 'Código QR para abrir o Yala Pro no seu iPhone', description: 'Ative o Yala Pro no app Yala do seu iPhone.' },
+  nl: { title: 'Yala Pro activeer je op je iPhone', lede: 'Je abonnement koop en beheer je in de Yala-app. Daarna gebruik je het ook op het web.', step1: 'Download Yala gratis als je het nog niet hebt', step2: 'Tik op ‘Open in Yala’ en je gaat direct naar Yala Pro', qrTitle: 'Op een computer?', qrText: 'Scan de code met je iPhone en ga daar verder.', qrAlt: 'QR-code om Yala Pro op je iPhone te openen', description: 'Activeer Yala Pro in de Yala-app op je iPhone.' },
+  pl: { title: 'Yala Pro włączasz na iPhonie', lede: 'Plan kupujesz i zarządzasz nim w aplikacji Yala. Potem korzystasz z niego także w przeglądarce.', step1: 'Pobierz Yala za darmo, jeśli jeszcze jej nie masz', step2: 'Stuknij „Otwórz w Yala” i od razu trafisz do Yala Pro', qrTitle: 'Jesteś przy komputerze?', qrText: 'Zeskanuj kod iPhone’em i kontynuuj tam.', qrAlt: 'Kod QR do otwarcia Yala Pro na iPhonie', description: 'Włącz Yala Pro w aplikacji Yala na iPhonie.' },
+  ja: { title: 'Yala Pro は iPhone で有効にします', lede: 'プランの購入と管理は Yala アプリで行います。その後はウェブでも使えます。', step1: 'まだの方は Yala を無料でダウンロード', step2: '「Yala で開く」をタップすると Yala Pro に直接移動します', qrTitle: 'パソコンで開いていますか？', qrText: 'iPhone でコードを読み取って、続きは iPhone で。', qrAlt: 'iPhone で Yala Pro を開く QR コード', description: 'iPhone の Yala アプリで Yala Pro を有効にしましょう。' },
+  'zh-Hans': { title: 'Yala Pro 在 iPhone 上开通', lede: '套餐在 Yala App 中购买和管理，之后在网页上也能使用。', step1: '还没有 Yala？先免费下载', step2: '轻点“在 Yala 中打开”，直接进入 Yala Pro', qrTitle: '正在用电脑？', qrText: '用 iPhone 扫码，在手机上继续。', qrAlt: '在 iPhone 上打开 Yala Pro 的二维码', description: '在 iPhone 上的 Yala App 中开通 Yala Pro。' },
+};
+const pro = proTexts[lang] || proTexts.es;
+
+// El QR lleva siempre la dirección pública del enlace universal, también en local o en una preview: es la que abre la app.
+const proURL = 'https://yala-app.pe/pro';
+const qr = qrcode(0, 'M');
+qr.addData(proURL);
+qr.make();
+const qrSvg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+
+const appStoreURL = 'https://apps.apple.com/pe/app/yala-finanzas-sin-esfuerzo/id6758253109';
+// Mismo esquema que la invitación (yaladev en dev/preview, yala en producción). Tocar un enlace a esta misma web no abre
+// la app (iOS solo sigue el enlace universal si se llega desde otro dominio), así que el botón usa el esquema.
+const scheme = import.meta.env.PUBLIC_DEEP_LINK_SCHEME || 'yala';
+const appDeepLink = `${scheme}://pro`;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={pro.description} />
+    <meta property="og:title" content={pro.title} />
+    <meta property="og:description" content={pro.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://yala-app.pe/icon-192.png" />
+    <meta property="og:url" content={proURL} />
+    <meta property="og:site_name" content="Yala" />
+    <meta name="apple-itunes-app" content="app-id=6758253109" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+    {IS_PREVIEW && <meta name="robots" content="noindex, nofollow" />}
+    <title>{pro.title} — Yala</title>
+  </head>
+
+  <body class="y pro">
+    <script is:inline>
+      try { if (localStorage.getItem('theme') === 'light') document.body.classList.add('light'); } catch (e) {}
+    </script>
+  <main class="pro-main">
+    <a href="/" class="pro-logo" aria-label="Yala">
+      <img src="/images/logo.png" alt="" class="h-10 logo-dark" width="1200" height="400" style="width:auto" />
+      <img src="/images/logo-light.png" alt="" class="h-10 logo-light" width="1200" height="400" style="width:auto" />
+    </a>
+
+    <div class="pro-grid">
+      <div class="pro-card">
+        <h1 class="y-display pro-title">{pro.title}</h1>
+        <p class="y-lede">{pro.lede}</p>
+        <ol class="y-steps pro-steps">
+          <li><span>{pro.step1}</span></li>
+          <li><span>{pro.step2}</span></li>
+        </ol>
+        <div class="pro-cta">
+          <a href={appStoreURL} target="_blank" rel="noopener" class="y-btn">{t.inviteDownloadAppStore}</a>
+          <a href={appDeepLink} class="y-btn pro-btn-2">{t.inviteOpenInYala}</a>
+        </div>
+      </div>
+
+      <!-- Solo en pantallas anchas: en una computadora no hay App Store ni app que abrir -->
+      <aside class="pro-qr" aria-labelledby="pro-qr-title">
+        <div class="pro-qr-code" role="img" aria-label={pro.qrAlt}><Fragment set:html={qrSvg} /></div>
+        <div>
+          <h2 id="pro-qr-title" class="y-h3">{pro.qrTitle}</h2>
+          <p class="y-small">{pro.qrText}</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  </body>
+
+  <style is:global>
+    body.pro { min-height: 100vh; }
+    .pro-main { max-width: 60rem; margin-inline: auto; padding: clamp(1.5rem, 5vw, 3rem) var(--y-pad) 3rem; }
+    .pro-logo { display: inline-flex; margin-bottom: clamp(1.5rem, 5vw, 3rem); }
+    .pro-grid { display: grid; gap: 2.5rem; }
+    .pro-card { display: grid; gap: 1.5rem; max-width: 28rem; }
+    .pro-title { font-size: clamp(2.25rem, 9vw, 3.5rem); overflow-wrap: anywhere; }
+    .pro-steps li { color: var(--y-ink); }
+    .pro-cta { display: grid; gap: 0.75rem; }
+    .pro-btn-2 { background: transparent; color: var(--y-ink); box-shadow: inset 0 0 0 1.5px var(--y-ink-3); }
+    .pro-btn-2:hover { background: var(--y-tag); }
+    .pro-qr { display: none; }
+    @media (min-width: 900px) and (hover: hover) {
+      .pro-grid { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 7rem); align-items: start; }
+      .pro-qr { display: grid; gap: 1rem; justify-items: start; position: sticky; top: 3rem; }
+      .pro-qr-code { width: 11rem; height: 11rem; background: #fff; border-radius: 0.875rem; padding: 0.5rem; }
+      .pro-qr-code svg { display: block; width: 100%; height: 100%; }
+    }
+  </style>
+</html>

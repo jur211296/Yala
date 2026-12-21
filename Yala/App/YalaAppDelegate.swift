@@ -174,12 +174,24 @@ class YalaAppDelegate: NSObject, UIApplicationDelegate {
         restorationHandler: @escaping ([any UIUserActivityRestoring]?) -> Void
     ) -> Bool {
         guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
-              let url = userActivity.webpageURL,
-              InviteLinkService.isInviteLink(url)
+              let url = userActivity.webpageURL
         else { return false }
 
+        if InviteLinkService.isInviteLink(url) {
+            Task { @MainActor in
+                AppBootstrapper.shared.handleInviteLink(url)
+            }
+            return true
+        }
+
+        // YAL-638 · El enlace universal de Yala Pro (`yala-app.pe/pro`): la página de Pro, por el router. Si la ventana
+        // también lo recibe por `onOpenURL`, el router lo deduplica (mismo `id`).
+        guard EnlaceUniversalProLogic.esEnlacePro(url, esquemaApp: WidgetURLHelper.urlScheme) else { return false }
         Task { @MainActor in
-            AppBootstrapper.shared.handleInviteLink(url)
+            let soloGrupos = SessionState.shared.isGroupsFocusedShell
+            for intent in EnlaceUniversalProLogic.intents(sesionSoloGrupos: soloGrupos) {
+                RouterEntryGate.shared.submit(intent)
+            }
         }
         return true
     }

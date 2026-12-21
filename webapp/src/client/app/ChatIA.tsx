@@ -8,6 +8,7 @@
  * La conversación vive en la memoria de esta pestaña (fuera del componente: sobrevive a ir a otra sección y volver) y se
  * pierde al recargar. «Nueva conversación» la vacía. Nada se guarda en el Worker.
  */
+import { CandadoProIPhone } from "./CandadoProIPhone/CandadoProIPhone";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowUp, RotateCcw, SquarePen, Sparkles } from "lucide-react";
 import { lang, texts } from "../i18n";
@@ -218,6 +219,7 @@ export function ChatIA() {
         <Sparkles aria-hidden={true} focusable={false} />
         <b>{tIa.proTitulo}</b>
         <p>{textoDeEstado(estado)}</p>
+        <CandadoProIPhone />
       </div>
     );
   } else if (estado) {

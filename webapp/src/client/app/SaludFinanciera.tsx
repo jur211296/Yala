@@ -2,11 +2,12 @@
  * La nota de salud financiera (lote 21 de la auditoría del 16-dic-2026): la tarjeta con su anillo, en el Panel y en
  * Estadísticas › Resumen, y la hoja con el detalle de cada parte. Como en la app (`FinancialScoreCompactCard`,
  * `ResumenSaludFranja`, `SaludFinancieraDetalle`): el porqué, qué mirar y la racha, solo por reglas. La IA no sale en
- * la web: sin Pro se enseña la línea de Pro con «Ver Pro»; con Pro, nada.
+ * la web: sin Pro se enseña la línea de Pro y el camino al iPhone (QR o botón, `CandadoProIPhone`); con Pro, nada.
  *
  * Las cifras salen de `/api/salud-financiera` (`worker/lecturas/saludFinanciera.ts`), con el período de quien la monta.
  * Sin datos suficientes no se enseña ningún número: el anillo dice «—» y la línea de abajo, lo que falta.
  */
+import { CandadoProIPhone } from "./CandadoProIPhone/CandadoProIPhone";
 import { useEffect, useId, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { locale, texts } from "../i18n";
@@ -318,12 +319,12 @@ function HojaSalud({ s, onClose }: { s: Salud; onClose: () => void }) {
       </details>
 
       {plan.d && !plan.d.pro ? (
-        <p className="sf-pro">
-          <span>{ts.pro}</span>
-          <a className="btn-s" href="/configurar" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.button !== 0) return; e.preventDefault(); nav().ir("/configurar"); }}>
-            {ts.proCta}
-          </a>
-        </p>
+        <>
+          <p className="sf-pro">
+            <span>{ts.pro}</span>
+          </p>
+          <CandadoProIPhone compacto />
+        </>
       ) : null}
     </Hoja>
   );

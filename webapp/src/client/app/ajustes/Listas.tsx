@@ -10,6 +10,7 @@
  * Escritura directa, parte 4: las categorías, sus subcategorías y las etiquetas se crean, se editan, se ocultan y se
  * ordenan aquí, directo en la nube (`HojaCatalogo` y sus hojas de edición). El plan sigue en el iPhone.
  */
+import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Pencil, Plus, Sparkles, Tag, X } from "lucide-react";
 import { lang, texts } from "../../i18n";
@@ -145,6 +146,7 @@ export function Organizacion({ soloGrupos, refresco }: { soloGrupos: boolean; re
         )}
       </div>
       <p className="aj-pie">{ta.proNota}</p>
+      {plan.d && plan.d !== "error" && !plan.d.pro ? <CandadoProIPhone compacto /> : null}
       {hoja && !soloGrupos ? (
         <HojaCatalogo que={hoja.que === "etiquetas" ? "etiquetas" : "categorias"} datos={cat.d} reintentar={cat.reintentar} />
       ) : null}

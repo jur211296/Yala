@@ -1,0 +1,70 @@
+/* El candado de Yala Pro que lleva al iPhone (YAL-638). QR en la computadora, botón en el celular.
+   Los selectores llevan `.cpi` delante a propósito: las hojas y los avisos que lo montan tienen reglas propias para
+   `.btn-p` (`.exp-sheet .btn-p` lo ponía en `inline-flex`) y para `svg` (`.ia-plan svg` lo dejaba en 24 px). */
+.cpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+.cpi-qr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  text-align: left;
+  max-width: 420px;
+}
+.cpi .cpi-codigo {
+  flex: none;
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+}
+.cpi-qr-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.cpi-qr-txt span {
+  color: var(--ink2);
+}
+.cpi > .cpi-boton.btn-p {
+  display: none;
+  text-decoration: none;
+  text-align: center;
+}
+.cpi-cerrar {
+  min-width: 140px;
+}
+.cpi-compacto {
+  align-items: stretch;
+}
+.cpi-compacto .cpi-qr {
+  max-width: none;
+}
+.cpi.cpi-compacto .cpi-codigo {
+  width: 88px;
+  height: 88px;
+}
+
+/* Celular o pantalla estrecha: el botón con el enlace, sin QR. */
+@media (max-width: 599px), (hover: none), (pointer: coarse) {
+  .cpi > .cpi-qr {
+    display: none;
+  }
+  .cpi > .cpi-boton.btn-p {
+    display: inline-flex;
+    justify-content: center;
+    align-self: stretch;
+  }
+  .cpi-cerrar {
+    align-self: stretch;
+  }
+}
