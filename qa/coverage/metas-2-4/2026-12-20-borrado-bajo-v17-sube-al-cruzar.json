@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "METAS-NUBE-SUBIDA-16-A-17-CON-BORRADOS"
+  ],
+  "coverage": "unit:YalaTests/Metas24/MetasNubeSyncTests/subidaDe16a17_lasMetasCreadasCambiadasYBorradas_lleganConsistentesAlServidor — con el Worker en 16 se apuntan el alta, el cambio y el borrado de las metas; al pasar a 17 sube la meta viva con su cambio y los borrados como tombstone, y el otro teléfono acaba con lo mismo.",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/CloudSyncEngine.swift",
+    "Yala/Services/CloudSync/AccountLinkReemit.swift"
+  ]
+}

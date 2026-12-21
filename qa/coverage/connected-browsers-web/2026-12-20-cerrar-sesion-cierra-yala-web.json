@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "WEB-CERRAR-SESION-IPHONE-CIERRA-WEB"
+  ],
+  "coverage": "unit:YalaTests/LoteNocturno20261220/ConnectedBrowsersSignOutTests — cerrar sesión en el iPhone pide cerrar todas las sesiones de Yala web una vez y con el token vivo; sin red o con la petición colgada el cierre local sigue (techo de 3 s); sin sesión no pide nada; y cada CloudAuthService.shared.signOut() de CloudSessionSignOut va justo detrás de la petición (scan de los seis cierres). Que la pestaña web abierta vuelva a la pantalla de entrar se prueba en el iPhone con Yala web abierta.",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/Services/ConnectedBrowsers/ConnectedBrowsersClient.swift",
+    "Yala/Services/CloudSync/CloudSessionSignOut.swift"
+  ]
+}

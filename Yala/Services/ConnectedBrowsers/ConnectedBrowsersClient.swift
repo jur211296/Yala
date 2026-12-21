@@ -170,3 +170,72 @@ final class ConnectedBrowsersClient {
         }
     }
 }
+
+// MARK: - Cierre de sesión en el iPhone (YAL-32)
+
+/// Cerrar sesión en el iPhone cierra también las sesiones de Yala web de la cuenta (`cerrar-todas`). `CloudSessionSignOut`
+/// lo llama en la línea anterior a cada `CloudAuthService.shared.signOut()`: después ya no hay token con el que pedirlo. Best-effort: sin red, con la web caída o con
+/// un rechazo, el cierre local sigue igual, y la espera tiene techo (molde de `PushTokenSignOutSeam`: una continuación que
+/// se reanuda con lo primero que llegue, para que una petición que no atiende la cancelación no cuelgue «Cerrar sesión»).
+@MainActor
+enum ConnectedBrowsersSignOut {
+
+    /// Techo de la espera. Vencido, la petición se abandona y el cierre local sigue.
+    static var timeout: Duration = .seconds(3)
+
+    // MARK: Seams (defecto = producción; los tests los cambian y los restauran)
+
+    static var hasSession: @MainActor () -> Bool = { CloudAuthService.shared.hasSession }
+    static var isAvailable: @MainActor () -> Bool = { ConnectedBrowsersConfig.isAvailable }
+    static var closeAll: @MainActor () async throws -> Void = { try await ConnectedBrowsersClient().closeAll() }
+
+    // MARK: API
+
+    /// Pide a la web que cierre todas las sesiones de la cuenta. No lanza y no espera más de `timeout`. Sin sesión o sin
+    /// web para este build, no hace nada.
+    static func closeWebSessionsBestEffort() async {
+        guard isAvailable(), hasSession() else { return }
+        let request = Task { @MainActor in
+            do {
+                try await closeAll()
+            } catch {
+                #if DEBUG
+                print("ConnectedBrowsersSignOut: cerrar-todas falló (best-effort, el cierre local sigue): \(error)")
+                #endif
+            }
+        }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let once = ConnectedBrowsersSignOutResume(continuation)
+            let timer = Task { @MainActor in
+                do {
+                    try await Task.sleep(for: timeout)
+                } catch {
+                    return
+                }
+                once.resume()
+            }
+            Task { @MainActor in
+                await request.value
+                timer.cancel()
+                once.resume()
+            }
+        }
+        // Vencido el plazo, la petición recibe la cancelación; si no la atiende, termina sola sin retener a nadie.
+        request.cancel()
+    }
+}
+
+/// Reanuda la espera UNA sola vez: la llaman el plazo y la petición, y la segunda no hace nada.
+private final class ConnectedBrowsersSignOutResume {
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    init(_ continuation: CheckedContinuation<Void, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume() {
+        guard let continuation else { return }
+        self.continuation = nil
+        continuation.resume()
+    }
+}

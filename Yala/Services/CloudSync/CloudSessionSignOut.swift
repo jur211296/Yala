@@ -446,6 +446,7 @@ final class CloudSessionSignOut {
         //
         // Detrás del puente no valdría: el puente ya estaría soltado con la asociación en pie, y el reintento
         // volvería a ofrecer las dos salidas cuando la segunda ya no puede aplicarse.
+        await ConnectedBrowsersSignOut.closeWebSessionsBestEffort()  // YAL-32: con el token aún vivo
         guard await CloudAuthService.shared.signOut() else {
             phase = .blocked(pendingCount: 0, reason: .sessionNotClosed)
             // Fuera de `#if DEBUG`: el ticket dejó sin medir si esto pasa en la flota, y este es el sitio donde
@@ -1611,6 +1612,7 @@ final class CloudSessionSignOut {
         // cuenta de quien cerró y Grupos bajaría sus grupos. Parado aquí el borrado no se arma y los datos siguen: el teléfono
         // queda como con el bloqueo S2 de arriba —canal cortado— y reintentar es el gesto entero. Lo que `signOut()` suelta
         // antes de tocar la sesión (caché del entitlement, tipo de cuenta, Google) sí se va, igual que en el desasociar.
+        await ConnectedBrowsersSignOut.closeWebSessionsBestEffort()  // YAL-32: con el token aún vivo
         guard await CloudAuthService.shared.signOut() else {
             if isAbandonedNeutralReturn { return }
             blockBecauseSessionSurvived(path: Self.breadcrumbPath(kind))
@@ -1989,6 +1991,7 @@ final class CloudSessionSignOut {
         // 4b) La sesión se suelta y se COMPRUEBA antes del arm, por lo mismo que en `finalizeSessionExit`: sin esto el
         // teléfono quedaba recién instalado con la sesión de quien cerró dentro. Parado aquí, el estado es el del bloqueo
         // de arriba —motores cortados, borrado sin armar— y reintentar es el gesto entero.
+        await ConnectedBrowsersSignOut.closeWebSessionsBestEffort()  // YAL-32: con el token aún vivo
         guard await CloudAuthService.shared.signOut() else {
             blockBecauseSessionSurvived(path: "cloud-secure")
             return
@@ -2744,6 +2747,7 @@ final class CloudSessionSignOut {
         await PushTokenSignOutSeam.clearForSignOut()  // G8-2: desregistro best-effort del push token
 
         // No se para si la sesión sobrevive (ver `retireIfSessionSurvived`); el retiro va ANTES del arm del borrado.
+        await ConnectedBrowsersSignOut.closeWebSessionsBestEffort()  // YAL-32: con el token aún vivo
         Self.retireIfSessionSurvived(await CloudAuthService.shared.signOut(), path: "account-delete-cloud")
 
         // Marker ANTES del arm (kill-safe), con la capacidad COMPILADA — mismo getter y mismo racional
@@ -2833,6 +2837,7 @@ final class CloudSessionSignOut {
         await PushTokenSignOutSeam.clearForSignOut()
         // El Welcome ya retiró la sesión (`CloudSessionRetirement.retireForHandover`), pero ese retiro es un `Task`: se repite
         // aquí, y si sobrevive queda armada para el arranque, como en el cierre tras borrar la cuenta.
+        await ConnectedBrowsersSignOut.closeWebSessionsBestEffort()  // YAL-32: con el token aún vivo
         Self.retireIfSessionSurvived(await CloudAuthService.shared.signOut(), path: "welcome-fresh-start-cloud")
         inPlaceSwapInFlight = true
         defer { inPlaceSwapInFlight = false }
@@ -2983,6 +2988,7 @@ final class CloudSessionSignOut {
         }
 
         // No se para si la sesión sobrevive (ver `retireIfSessionSurvived`); el retiro va ANTES del arm del borrado.
+        await ConnectedBrowsersSignOut.closeWebSessionsBestEffort()  // YAL-32: con el token aún vivo
         Self.retireIfSessionSurvived(await CloudAuthService.shared.signOut(), path: "account-delete-private")
 
         // Un marker `includesGroups` huérfano no puede colarse; con la capacidad COMPILADA, el borrado lleva el store de

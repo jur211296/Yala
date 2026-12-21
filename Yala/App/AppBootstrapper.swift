@@ -2563,38 +2563,43 @@ final class AppBootstrapper {
             #endif
         }
 
-        // 2) Removed-self: current user con status=.removed → flow simétrico a leaveGroup.
+        // 2) Removed-self: me expulsaron → flow simétrico a leaveGroup. Solo en las zonas donde NINGUNA fila mía está
+        //    activa (YAL-119, decisión de Jürgen del 2026-09-06: manda la fila activa, no se borra nada). La pregunta
+        //    es por FILA, así que se contesta con TODAS mis filas de la zona (`resolveAllCurrentUserMembers`), no con la
+        //    canónica: con dos filas mías —la expulsada y la de un re-join que estrena `member_key`— la canónica podía
+        //    ser la expulsada y el limpiado borraba el grupo al que la persona acababa de volver.
         do {
-            let removedRaw = SplitMemberStatus.removed.rawValue
-            // El flag PELADO aquí es deliberado, y es una excepción a la alineación del 2026-09-05.
-            //
-            // La pregunta que este guard tiene que contestar es «¿existe una fila MÍA expulsada?», que es
-            // POR FILA. La resolución canónica contesta otra: «¿la fila CANÓNICA de la zona (la de
-            // `joinedAt` más antiguo) está expulsada?». En una zona con dos filas del mismo humano —el
-            // caso migrado que `GroupsViewModel` y `GroupsExportBuilder` tratan explícitamente— las dos
-            // preguntas divergen, y aquí divergir sale carísimo en las DOS direcciones:
-            //
-            //  - canónica `active` + gemela `removed` ⇒ el cleanup legítimo deja de correr;
-            //  - canónica `removed` + gemela `active` (un re-join que estrena `member_key`) ⇒ se dispara
-            //    `performRemovedSelfCleanup` sobre el grupo al que el usuario ACABA de volver, y eso
-            //    borra sus gastos, sus shares y sus liquidaciones, con tombstones al backend.
-            //
-            // Alinear esto de verdad pide resolver TODAS mis filas de la zona, no una, y eso es un
-            // consumidor nuevo del resolvedor que no existe todavía. Queda en
-            // `tickets/backlog/removed-self-cleanup-only-if-no-active-row.md`: el precio de dejarlo
-            // es que a quien expulsan antes de su siguiente arranque no se le limpia el grupo — molesto,
-            // recuperable y silencioso. El precio de equivocarse al alinearlo es un borrado.
-            let removedSelfMembers = try context.fetch(FetchDescriptor<SplitMember>(
-                predicate: #Predicate { $0.isCurrentUser == true && $0.status == removedRaw }
-            ))
-            for member in removedSelfMembers {
-                await GroupService.shared.performRemovedSelfCleanup(zoneName: member.groupZoneID)
+            for zoneID in try Self.removedSelfCleanupZones(context: context) {
+                await GroupService.shared.performRemovedSelfCleanup(zoneName: zoneID)
             }
         } catch {
             #if DEBUG
             logger.error("freezeOrphanedGroups: removed-self fetch failed: \(error.localizedDescription, privacy: .public)")
             #endif
         }
+    }
+
+    /// YAL-119: las zonas donde corre el limpiado de «me expulsaron». Una zona entra si alguna fila MÍA está expulsada
+    /// y ninguna fila mía está activa; «mía» la decide `resolveMine`, que en producción es la resolución canónica PLURAL
+    /// (flag, `sub` del canal backend o identidad de iCloud). Lanza si no puede leer: «no pude leer» no es «no hay nada»,
+    /// y aquí lo que sigue es un borrado.
+    static func removedSelfCleanupZones(
+        context: ModelContext,
+        resolveMine: @MainActor ([SplitMember]) -> [SplitMember] = GroupExpenseService.resolveAllCurrentUserMembers
+    ) throws -> [String] {
+        let removedRaw = SplitMemberStatus.removed.rawValue
+        let removedRows = try context.fetch(FetchDescriptor<SplitMember>(
+            predicate: #Predicate { $0.status == removedRaw }
+        ))
+        var zones: [String] = []
+        for zoneID in Set(removedRows.map(\.groupZoneID)).sorted() where !zoneID.isEmpty {
+            let members = try context.fetch(FetchDescriptor<SplitMember>(
+                predicate: #Predicate { $0.groupZoneID == zoneID },
+                sortBy: [SortDescriptor(\.joinedAt, order: .forward)]
+            ))
+            if RemovedSelfCleanupDecision.cleansUp(myRows: resolveMine(members)) { zones.append(zoneID) }
+        }
+        return zones
     }
 
     /// A13: Reconcile current user's `displayName` across all SplitMembers if a real
@@ -4196,3 +4201,11 @@ enum SpikeS2PurgeGate: Equatable {
     }
 }
 #endif
+
+/// YAL-119: el limpiado de «me expulsaron» corre solo si alguna fila mía de la zona está expulsada y NINGUNA está activa.
+/// Con una fila activa manda esa —la persona volvió al grupo— y no se borra nada, sea la canónica o la gemela.
+nonisolated enum RemovedSelfCleanupDecision {
+    static func cleansUp(myRows: [SplitMember]) -> Bool {
+        myRows.contains { $0.memberStatus == .removed } && !myRows.contains { $0.isActive }
+    }
+}
