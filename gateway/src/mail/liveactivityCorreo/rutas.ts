@@ -1,6 +1,13 @@
 /**
- * Las tres rutas de la tarjeta del correo del banco (2.4, YAL-560). Guard `requireUserAndAttest`, como las demás de
- * `/mail/*`; el `user_id` sale del JWT, así que un `draftId` ajeno no encuentra nada.
+ * Las tres rutas de la tarjeta del correo del banco (2.4, YAL-560). El `user_id` sale siempre del JWT, así que un
+ * `draftId` ajeno no encuentra nada. `inicio-token` y `usada` llevan `requireUserAndAttest`, como las demás de `/mail/*`.
+ *
+ * `actividad-token` lleva solo la sesión de la cuenta (`requireUser`: JWT de usuario + límite por cuenta en el cubo
+ * `accountQuotaBucket(sub)`, 429 al pasarse bajo `enforce`), decisión 6C de Jürgen del 21-dic-2026 (YAL-643). El porqué:
+ * en producción 0 de 12 tarjetas tenían su permiso de cierre, porque con el iPhone bloqueado Yala no puede leer su llave
+ * de App Attest y `enforce` rechazaba la petición. Si llega el sello de App Attest se acepta igual: no se mira.
+ * RIESGO ACEPTADO por Jürgen: alguien con la sesión robada de una cuenta podría cerrar (retirar) las tarjetas de esa
+ * cuenta. Solo cierra: no lee importes, no abre tarjetas ni toca otra cuenta.
  *
  *   POST /mail/liveactivity/inicio-token     → {token, sandbox, plantilla}: con qué abrir la tarjeta en ese teléfono.
  *                                              Responde {ok, encendido}. Se guarda aunque la bandera esté apagada.
@@ -14,6 +21,7 @@ import type { Context } from "hono";
 import type { Env } from "../../env";
 import { jsonError } from "../../errors";
 import { requireUserAndAttest } from "../../groups/routes";
+import { requireUser } from "../../sync/account";
 import { guardarToken } from "../liveactivity";
 import { parsePlantilla } from "./contrato";
 import { guardarTokenInicio, marcarUsada } from "./guardado";
@@ -60,7 +68,8 @@ export async function handleInicioToken(c: Ctx): Promise<Response> {
 }
 
 export async function handleActividadToken(c: Ctx): Promise<Response> {
-  const auth = await requireUserAndAttest(c);
+  // Solo la sesión, sin App Attest: ver la cabecera del fichero (decisión 6C, riesgo aceptado).
+  const auth = await requireUser(c);
   if (auth instanceof Response) return auth;
   const r = await cuerpo(c);
   if (r instanceof Response) return r;

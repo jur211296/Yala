@@ -20,6 +20,11 @@ vi.mock("../src/groups/routes", async (orig) => ({
   ...(await orig<typeof import("../src/groups/routes")>()),
   requireUserAndAttest: async () => ({ sub: guard.sub, userJWT: "jwt-test" }),
 }));
+// `actividad-token` va solo con la sesión (YAL-643); su guard real se prueba en test/liveactivity-correo-solo-sesion/.
+vi.mock("../src/sync/account", async (orig) => ({
+  ...(await orig<typeof import("../src/sync/account")>()),
+  requireUser: async () => ({ sub: guard.sub, userJWT: "jwt-test" }),
+}));
 
 const { default: worker } = await import("../src/index");
 const contrato = await import("../src/mail/liveactivityCorreo/contrato");
