@@ -3366,19 +3366,43 @@ final class CloudSyncEngine {
         }
     }
 
-    /// Apunta la fila viva de una tabla que el backend aún no conoce. Hoy solo `SavingsGoal` (Metas 2.4).
+    /// Apunta la fila de una tabla que el backend aún no conoce. Hoy solo `SavingsGoal` (Metas 2.4).
+    ///
+    /// También el BORRADO (YAL-131): una meta que llegó al servidor por otro teléfono con nivel 17, mientras este seguía
+    /// declarando 16 (un Worker que retrocede de versión), y que aquí se borra, tiene que bajar también del servidor al
+    /// cruzar la versión. Se apunta en el mismo conjunto: al subir, lo apuntado que ya no está aquí sale como tombstone
+    /// (`enqueueSuppressedSavingsGoalTombstones`). Una meta que nunca llegó al servidor deja ahí una fila borrada, inocua.
     private func noteSuppressedTableRow<T: PersistentModel>(
-        _ change: HistoryChange, lookup: [PersistentIdentifier: T], liveSyncID: (T) -> UUID?
+        _ change: HistoryChange, lookup: [PersistentIdentifier: T], liveSyncID: (T) -> UUID?,
+        tombstoneSyncID: (DefaultHistoryDelete<T>) -> UUID?
     ) {
         guard T.self == SavingsGoal.self else { return }
         let changedID: PersistentIdentifier
         switch change {
         case .insert(let insert): changedID = insert.changedPersistentIdentifier
         case .update(let update): changedID = update.changedPersistentIdentifier
+        case .delete(let delete):
+            guard let typed = delete as? DefaultHistoryDelete<T>, let syncID = tombstoneSyncID(typed) else { return }
+            SyncCapability.noteSuppressedSavingsGoal(syncID)
+            return
         default: return
         }
         guard let model = lookup[changedID], let syncID = liveSyncID(model) else { return }
         SyncCapability.noteSuppressedSavingsGoal(syncID)
+    }
+
+    /// YAL-131: al cruzar a la v17, lo apuntado (`pending`) que ya no existe aquí (`liveGoalIDs`) es una meta borrada con
+    /// nivel < 17, y sube como tombstone. Lo llama la subida de versión (`applyCapabilityUpgradeIfPending`) junto a la
+    /// reemisión de las metas vivas, antes de limpiar lo apuntado. Devuelve cuántos encoló. Mismo residual que la
+    /// reemisión: el borrado sale con el HLC de ahora, no el de cuando se hizo.
+    @discardableResult
+    func enqueueSuppressedSavingsGoalTombstones(pending: Set<UUID>, liveGoalIDs: Set<UUID>,
+                                                context: ModelContext, now: Date) throws -> Int {
+        let deleted = pending.subtracting(liveGoalIDs).sorted { $0.uuidString < $1.uuidString }
+        let inputs = deleted.map {
+            SnapshotTombstoneInput(syncID: $0, entityType: SyncEntityType.savingsGoal, reason: .user)
+        }
+        return try enqueueSnapshotTombstones(inputs, context: context, now: now)
     }
 
     /// Traduce UN cambio de un tipo concreto `T` a (a lo sumo) una fila de outbox. El payload de dominio
@@ -3403,10 +3427,10 @@ final class CloudSyncEngine {
         seen: inout Set<String>
     ) throws {
         // Una TABLA que el backend aún no conoce (`savings_goals` con un nivel menor que la v17, Metas 2.4) no emite
-        // nada: el Worker rechazaría la fila entera con `unknown_entity`. El alta y el cambio se apuntan y suben al subir
-        // de versión (`applyCapabilityUpgradeIfPending`). El borrado de una meta que nunca subió no tiene nada que subir.
+        // nada: el Worker rechazaría la fila entera con `unknown_entity`. El alta, el cambio y el borrado se apuntan y
+        // suben al subir de versión (`applyCapabilityUpgradeIfPending`; el borrado, como tombstone, YAL-131).
         guard emission.exists(at: SyncCapability.declaredLevel) else {
-            noteSuppressedTableRow(change, lookup: lookup, liveSyncID: liveSyncID)
+            noteSuppressedTableRow(change, lookup: lookup, liveSyncID: liveSyncID, tombstoneSyncID: tombstoneSyncID)
             return
         }
         switch change {

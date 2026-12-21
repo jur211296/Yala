@@ -19,11 +19,10 @@ struct SplashScreenView: View {
     @State private var glowScale: CGFloat = 0.8
     @State private var particles: [Particle] = []
     @State private var isPulsing = false
-    @State private var particleTimer: Timer?
-    /// La entrada que arranca las animaciones continuas a los 800 ms. Se cancela al desaparecer: si la vista se iba antes,
-    /// la tarea creaba igual un temporizador de 20 Hz que nadie invalidaba (card apsn, review; desde entonces la vista se
-    /// monta también como pantalla de espera y puede durar menos de 800 ms).
-    @State private var entranceTask: Task<Void, Never>?
+    /// La entrada de 800 ms y el temporizador de 20 Hz de las partículas, con su parada (card apsn y YAL-518). Vive en un
+    /// objeto y no en dos `@State` sueltos: escribir un `@State` después de `onDisappear` no llega a nadie, y el
+    /// temporizador creado ahí no lo invalidaba nadie.
+    @State private var continuousAnimations = SplashContinuousAnimations()
 
     // Particle model
     struct Particle: Identifiable {
@@ -94,13 +93,8 @@ struct SplashScreenView: View {
                 }
 
                 // Start continuous animations after entrance
-                entranceTask?.cancel()
-                entranceTask = Task {
-                    do {
-                        try await Task.sleep(for: .milliseconds(800))
-                    } catch {
-                        return  // Cancelada: la vista ya no está.
-                    }
+                continuousAnimations.begin()
+                continuousAnimations.scheduleEntrance {
                     startPulseAnimation()
                     // Con Reducir movimiento las partículas se quedan quietas: el temporizador de 20 Hz las movía a
                     // saltos aunque la curva ya respetara el ajuste (card n3iq).
@@ -110,10 +104,7 @@ struct SplashScreenView: View {
                 }
             }
             .onDisappear {
-                entranceTask?.cancel()
-                entranceTask = nil
-                particleTimer?.invalidate()
-                particleTimer = nil
+                continuousAnimations.stop()
             }
         }
     }
@@ -152,7 +143,7 @@ struct SplashScreenView: View {
 
     private func startParticleAnimation(in size: CGSize) {
         // Animate particles floating upward
-        particleTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { timer in
+        continuousAnimations.startTicker(interval: 0.05) {
             dsWithAnimation(reduceMotion, .linear(duration: 0.05)) {
                 for i in particles.indices {
                     particles[i].y -= particles[i].speed
@@ -167,6 +158,79 @@ struct SplashScreenView: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Animaciones continuas
+
+/// La entrada y el temporizador de las partículas del splash, con una sola parada (YAL-518).
+///
+/// Medido en 5 de 24 aperturas: si la pantalla se cerraba justo al terminar la espera de 800 ms, la tarea ya había salido
+/// del `sleep` y esperaba turno en el hilo principal; `onDisappear` la cancelaba tarde y ella seguía, creando un
+/// temporizador de 20 Hz que nadie invalidaba. Las partículas seguían moviéndose con Yala abierta, gastando batería, y
+/// cada toque de un XCUITest esperaba 60 s a que la app se quedara quieta. Ahora:
+/// - tras la espera, la entrada mira la cancelación y la parada antes de arrancar nada;
+/// - `startTicker` no crea temporizador con la parada puesta;
+/// - el temporizador se invalida solo si encuentra la parada puesta (cinturón para un tick ya en cola).
+@MainActor
+final class SplashContinuousAnimations {
+    /// La espera de la entrada antes de las animaciones continuas.
+    static let entranceDelay: Duration = .milliseconds(800)
+
+    private(set) var isStopped = false
+    private(set) var timer: Timer?
+    /// La entrada en vuelo (lectura para las pruebas).
+    private(set) var entranceTask: Task<Void, Never>?
+
+    /// `true` mientras haya un temporizador vivo.
+    var isTicking: Bool { timer?.isValid == true }
+
+    /// La vista aparece (otra vez): retira una parada anterior. La entrada vieja ya quedó cancelada en `stop()`.
+    func begin() {
+        isStopped = false
+    }
+
+    /// Programa la entrada. `wait` es la espera; se inyecta para que una prueba simule la carrera de YAL-518 (la espera
+    /// que termina bien justo cuando la vista se va).
+    func scheduleEntrance(
+        wait: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: SplashContinuousAnimations.entranceDelay) },
+        start: @escaping @MainActor () -> Void
+    ) {
+        entranceTask?.cancel()
+        entranceTask = Task { @MainActor [weak self] in
+            do {
+                try await wait()
+            } catch {
+                return  // Cancelada durante la espera: la vista ya no está.
+            }
+            // La espera pudo terminar bien con la vista ya ida: la cancelación llegó mientras la tarea esperaba turno.
+            guard let self, !Task.isCancelled, !self.isStopped else { return }
+            start()
+        }
+    }
+
+    /// Arranca el temporizador de las partículas. Con la parada puesta no crea nada.
+    func startTicker(interval: TimeInterval, tick: @escaping @MainActor () -> Void) {
+        guard !isStopped else { return }
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] firing in
+            MainActor.assumeIsolated {
+                guard let self, !self.isStopped else {
+                    firing.invalidate()
+                    return
+                }
+                tick()
+            }
+        }
+    }
+
+    /// La vista se va: cancela la entrada e invalida el temporizador. Idempotente.
+    func stop() {
+        isStopped = true
+        entranceTask?.cancel()
+        entranceTask = nil
+        timer?.invalidate()
+        timer = nil
     }
 }
 

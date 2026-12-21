@@ -604,6 +604,8 @@ extension CloudSyncEngine {
             }
             try enqueueSnapshotRows(inputs, context: context, now: now)
             reemitted += inputs.count
+            reemitted += try enqueueSuppressedSavingsGoalTombstones(  // YAL-131: lo borrado con nivel < 17
+                pending: pendingGoals, liveGoalIDs: Set(goals.map(\.id)), context: context, now: now)
         }
         let pendingYields = level >= SyncCapability.metasSince ? SyncCapability.suppressedSavingsYields : [:]
         if !pendingYields.isEmpty {

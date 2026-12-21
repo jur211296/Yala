@@ -86,21 +86,10 @@ struct GroupJoinerIdentityConsumerTests {
     private static let excepciones: [(ruta: String, fragmento: String)] = [
         ("Yala/Services/Groups/GroupService.swift",
          "if let legacy = members.first(where: { $0.isCurrentUser }) {"),
-        // La SEGUNDA excepción, y ésta se alineó y luego se DESHIZO — conviene que quede escrito por
-        // qué, o alguien la volverá a alinear con la mejor intención.
-        //
-        // El guard de removed-self de `AppBootstrapper` contesta «¿existe una fila MÍA expulsada?»,
-        // que es POR FILA. El resolvedor singular contesta «¿la fila CANÓNICA está expulsada?». En una
-        // zona con dos filas mías las dos preguntas divergen, y aquí divergir cuesta un borrado:
-        // `performRemovedSelfCleanup` elimina el grupo con sus gastos, shares y liquidaciones, y emite
-        // tombstones al backend. Con la canónica `removed` y la gemela `active` —un re-join que estrena
-        // `member_key`— se nukearía el grupo al que el usuario acaba de volver.
-        //
-        // Alinearlo de verdad pide `resolveAllCurrentUserMembers` MÁS una decisión de producto que
-        // nadie ha tomado: qué hacer cuando una fila mía está expulsada y otra activa. Vive en
-        // `tickets/backlog/removed-self-cleanup-only-if-no-active-row.md`.
-        ("Yala/App/AppBootstrapper.swift",
-         "predicate: #Predicate { $0.isCurrentUser == true && $0.status == removedRaw }")
+        // Hubo una SEGUNDA, el guard de removed-self de `AppBootstrapper` (`isCurrentUser == true` en el predicado).
+        // Se retiró con YAL-119: el limpiado de «me expulsaron» decide ahora con TODAS mis filas de la zona
+        // (`resolveAllCurrentUserMembers`) y corre solo si ninguna está activa — manda la fila activa, decisión de Jürgen
+        // del 2026-09-06. Lo fija `YalaTests/LoteNocturno20261220/RemovedSelfCleanupTests`.
     ]
 
     @Test("ningún consumidor resuelve identidad con el flag pelado")

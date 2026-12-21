@@ -5,7 +5,8 @@
 //  Metas 2.4 · Modo Nube (criterio 11): una meta creada en un teléfono llega al segundo por la nube, con sus cuentas y
 //  sus movimientos, y un cambio posterior también. La tabla `savings_goals` entera estrena la v17, igual que
 //  `tx_items.meta_ref` y `accounts.annual_yield_rate`: un teléfono que habla v16 no las emite. Molde de
-//  `CuotasNubeSyncTests` (v16).
+//  `CuotasNubeSyncTests` (v16). La subida 16 → 17 de extremo a extremo (YAL-131) sigue el molde de
+//  `CreditCardCycleSyncTests`: `SyncCapability.defaults` aislado en ese caso.
 //
 
 import Foundation
@@ -230,5 +231,114 @@ struct MetasNubeSyncTests {
         let bajadas = try contextB.fetch(FetchDescriptor<SavingsGoal>())
         #expect(bajadas.count == 40, "un cambio no crea otra meta")
         #expect(bajadas.allSatisfy { $0.name.hasSuffix("(editada)") })
+    }
+
+    // MARK: - La subida de 16 a 17, de extremo a extremo (YAL-131)
+
+    private func isolateCapability(backend level: Int) -> () -> Void {
+        let previous = SyncCapability.defaults
+        let suite = "test.syncCapability.\(UUID().uuidString)"
+        let isolated = testDefaults(suiteName: suite) ?? previous
+        SyncCapability.defaults = isolated
+        isolated.set(level, forKey: SyncCapability.backendManifestVersionKey)
+        return {
+            isolated.removePersistentDomain(forName: suite)
+            SyncCapability.defaults = previous
+        }
+    }
+
+    private func savingsOutbox(_ context: ModelContext) throws -> [SyncOutbox] {
+        try context.fetch(FetchDescriptor<SyncOutbox>(sortBy: [SortDescriptor(\.createdAt)]))
+            .filter { $0.entityType == SyncEntityType.savingsGoal }
+    }
+
+    /// Lo que el servidor le baja al otro teléfono: las filas que este subió, tal cual, como una página v17.
+    private func serverPage(from rows: [SyncOutbox], desde counter: Int) throws -> PulledPage {
+        let deltas = rows.enumerated().map { offset, row in
+            """
+            {"entity_type":"savings_goals","sync_id":"\(row.syncID.uuidString.lowercased())","op":"\(row.opRaw)",\
+            "fields":\(row.fieldsJSON),"field_hlcs":\(row.fieldHlcsJSON ?? "{}"),"hlc":"\(row.hlc)",\
+            "server_seq":\(counter + offset),"schema_version":1}
+            """
+        }
+        let maxSeq = counter + rows.count - 1
+        let json = "{\"deltas\":[\(deltas.joined(separator: ","))],\"max_server_seq\":\(maxSeq),\"manifest_version\":17}"
+        return try SyncPullClient.decodePage(Data(json.utf8))
+    }
+
+    /// Dos teléfonos. La meta compartida la sube el A con 17 y le llega al B; después el Worker vuelve a 16 (un Worker que
+    /// retrocede de versión) y, mientras tanto, el A crea, cambia y borra metas, y borra la compartida. Al volver el Worker
+    /// a 17, el A cumple la subida y el servidor —y con él el B— acaba con lo mismo que el A: la creada con su cambio, y
+    /// sin las borradas. La compartida solo la apunta su BORRADO: su alta subió con 17 (YAL-131).
+    @Test func subidaDe16a17_lasMetasCreadasCambiadasYBorradas_lleganConsistentesAlServidor() throws {
+        let restoreCapability = isolateCapability(backend: 17)
+        defer { restoreCapability() }
+        SyncCapability.recordBackendManifestVersion(17)
+        SyncCapability.upgradePending = false
+        #expect(SyncCapability.declaredLevel == 17)
+        let phoneA = try makeContext(freshDir())
+        let phoneB = try makeContext(freshDir())
+        let engineA = CloudSyncEngine()
+        let engineB = CloudSyncEngine()
+        let cuenta = UUID()
+
+        // Con 17, la meta compartida sube y el servidor se la baja al B.
+        let compartida = meta(phoneA, cuenta: cuenta)
+        compartida.name = "Fondo de emergencia"
+        try phoneA.save()
+        _ = engineA.drainOnce(context: phoneA)
+        let altaCompartida = try savingsOutbox(phoneA)
+        #expect(altaCompartida.map(\.syncID) == [compartida.id], "con 17 la meta sube en el drain")
+        #expect(engineB.applyPage(try serverPage(from: altaCompartida, desde: 1), context: phoneB, now: applyNow))
+        #expect(try phoneB.fetchCount(FetchDescriptor<SavingsGoal>()) == 1)
+        #expect(SyncCapability.suppressedSavingsGoals.isEmpty)
+        for row in try phoneA.fetch(FetchDescriptor<SyncOutbox>()) { phoneA.delete(row) }   // ya subió
+        try phoneA.save()
+
+        // El Worker vuelve a 16.
+        SyncCapability.recordBackendManifestVersion(16)
+        #expect(SyncCapability.declaredLevel == 16)
+
+        // Con 16, el A crea dos metas, cambia una, borra la otra y borra la compartida.
+        let nueva = meta(phoneA, cuenta: cuenta)
+        let efimera = meta(phoneA, cuenta: cuenta)
+        efimera.name = "Bicicleta"
+        // Las identidades, leídas antes de borrar: un `@Model` borrado no se lee.
+        let (compartidaID, nuevaID, efimeraID) = (compartida.id, nueva.id, efimera.id)
+        try phoneA.save()
+        _ = engineA.drainOnce(context: phoneA)
+        nueva.name = "Cusco en abril"
+        phoneA.delete(efimera)
+        phoneA.delete(compartida)
+        try phoneA.save()
+        _ = engineA.drainOnce(context: phoneA)
+
+        #expect(try savingsOutbox(phoneA).isEmpty, "con 16 no viaja nada de la tabla")
+        #expect(SyncCapability.suppressedSavingsGoals == [compartidaID, nuevaID, efimeraID],
+                "se apuntan el alta, el cambio y el borrado (el de la compartida, solo por su borrado)")
+
+        // El Worker vuelve a 17 entre ciclos.
+        for row in try phoneA.fetch(FetchDescriptor<SyncOutbox>()) { phoneA.delete(row) }   // lo demás ya subió
+        try phoneA.save()
+        SyncCapability.recordBackendManifestVersion(17)
+        #expect(SyncCapability.upgradePending)
+        // Con la hora real: el drain de la compartida ya estampó el reloj con la hora de la transacción, y una fecha fija
+        // anterior daría deriva al reemitir (`send(now:)`).
+        #expect(try engineA.applyCapabilityUpgradeIfPending(context: phoneA, now: .now))
+        #expect(SyncCapability.suppressedSavingsGoals.isEmpty)
+
+        let subida = try savingsOutbox(phoneA)
+        let upserts = subida.filter { $0.opRaw == SyncOutboxOp.upsert.rawValue }
+        let tombstones = subida.filter { $0.opRaw == SyncOutboxOp.tombstone.rawValue }
+        #expect(upserts.map(\.syncID) == [nuevaID], "sube la meta viva con su cambio")
+        #expect(Set(tombstones.map(\.syncID)) == [compartidaID, efimeraID], "y los borrados, como tombstone")
+
+        // Lo que el servidor guarda le llega al B.
+        #expect(engineB.applyPage(try serverPage(from: subida, desde: 10), context: phoneB, now: applyNow))
+        let enB = try phoneB.fetch(FetchDescriptor<SavingsGoal>())
+        #expect(enB.map(\.id) == [nuevaID], "el B acaba con lo mismo que el A")
+        #expect(enB.first?.name == "Cusco en abril")
+        #expect(enB.first?.targetAmount == 3_000)
+        #expect(enB.first?.movements == nueva.movements)
     }
 }

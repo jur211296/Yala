@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "GRUPOS-EXPULSADO-Y-VUELVE-NO-SE-BORRA"
+  ],
+  "coverage": "unit:YalaTests/LoteNocturno20261220/RemovedSelfCleanupTests — el limpiado de «me expulsaron» del arranque corre solo si alguna fila mía de la zona está expulsada y ninguna activa: canónica activa + gemela expulsada no borra, canónica expulsada + gemela activa no borra, todas expulsadas sí; la gemela del re-join con el flag apagado la reconoce la resolución plural.",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/App/AppBootstrapper.swift"
+  ]
+}

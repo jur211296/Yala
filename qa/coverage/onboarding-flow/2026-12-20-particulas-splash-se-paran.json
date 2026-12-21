@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "SPLASH-PARTICULAS-SE-PARAN-AL-IRSE"
+  ],
+  "coverage": "unit:YalaTests/LoteNocturno20261220/SplashContinuousAnimationsTests — si la pantalla de inicio se va justo cuando termina la espera de 800 ms, no arranca ni el pulso ni el temporizador de las partículas; si se va durante la espera, la entrada se cancela; con la parada puesta no se crea temporizador y volver a aparecer lo permite.",
+  "lastVerified": "2026-12-20",
+  "codeGlobs": [
+    "Yala/App/Views/SplashScreenView.swift"
+  ]
+}
