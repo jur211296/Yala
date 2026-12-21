@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-liveactivity-pildora-compacta-isla"
+  ],
+  "codeGlobs": [
+    "YalaWidgets/LiveActivities24/LiveActivities24Tarjetas.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-665): la isla compacta ya no lleva la cifra; un elemento por lado: el logo a la izquierda y, a la derecha, el reloj de la voz, «✓» al terminar bien o Yala IA (vacía en presupuesto o con la mascota apagada); la mínima sigue con el icono. unit:YalaTests/LiveActivityIslaCompacta/IslaCompactaTests (lo que va a cada lado y su orden, sin cifra, mínima con el icono, cada lado cabe en el círculo de 28 pt de ancho limitado; mutante de la cifra verde del «hecho» cazado). Capturas en el simulador con -uitest-live-demo (applepay, voz, applepay-guardado, presupuesto-90, applepay-monto-grande) sola y conviviendo con otra app, claro y oscuro, por simctl io recordVideo. El iPhone girado (ancho limitado) queda en el guion de device-QA del ticket.",
+  "lastVerified": "2026-12-21"
+}

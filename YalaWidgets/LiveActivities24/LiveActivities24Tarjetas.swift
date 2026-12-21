@@ -523,17 +523,15 @@ enum TarjetaVivaIsla {
                 }
             }
         } compactLeading: {
-            HStack(spacing: WidgetDS.Spacing.xxs) {
-                TarjetaVivaLogo(alto: WidgetDS.Icon.badgeSmall)
-                if let mascota {
-                    TarjetaVivaMascotaVista(estado: mascota, lado: TarjetaVivaMascotaVista.ladoIslaCompacta,
-                                            encuadre: .cuerpo)
-                }
-            }
+            // Un lado de la isla compacta mide ~52 × 37 pt, y con poco ancho Apple pide que quepa en un círculo de
+            // 28 pt. El logo con la mascota al lado medía ~48 y la cifra a la derecha ~64: la píldora salía recortada
+            // («ala», media mascota y «20.00» apretado; captura de Jürgen del 21-dic-2026, card YAL-665). Por eso un
+            // solo elemento por lado: el logo aquí y la mascota a la derecha.
+            TarjetaVivaLogo(alto: WidgetDS.Icon.badgeSmall)
         } compactTrailing: {
-            derecha(estado)
+            derecha(estado, mascota: mascota)
                 .font(WidgetDS.Typography.labelSmall.monospacedDigit())
-                .frame(maxWidth: 64)
+                .frame(maxWidth: ladoCompacto)
         } minimal: {
             TarjetaVivaIconoYala(lado: WidgetDS.Icon.badgeSmall)
         }
@@ -547,20 +545,24 @@ enum TarjetaVivaIsla {
         estado.terminado && estado.tono == .hecho
     }
 
-    /// Lo de la derecha de la isla compacta: el reloj de la voz mientras corre, «✓» al terminar, o la cifra corta (el %
-    /// en su color).
+    /// El ancho tope de la derecha de la isla compacta: el lado más estrecho que da iOS (52 pt en un iPhone de 393 pt
+    /// de ancho, guía de Apple de Live Activities) menos el aire hasta el borde.
+    static let ladoCompacto: CGFloat = 44
+
+    /// Lo de la derecha de la isla compacta: el reloj de la voz mientras corre, «✓» al terminar bien, o Yala IA. Nunca la
+    /// cifra (Jürgen, 21-dic-2026): la isla expandida y la pantalla bloqueada la llevan entera. Sin nada que poner queda
+    /// vacía, e iOS esconde ese lado (lo prevé la guía de Apple): la isla queda solo con el logo.
     @ViewBuilder
-    static func derecha(_ estado: TarjetaVivaEstado) -> some View {
+    static func derecha(_ estado: TarjetaVivaEstado, mascota: MascotaEstado?) -> some View {
         if !estado.terminado, estado.relojDesde != nil || estado.relojPausado != nil {
             TarjetaVivaReloj(estado: estado)
-        } else if hecho(estado) {
-            Text(estado.compacto.isEmpty ? "✓" : estado.compacto)
-                .foregroundStyle(WidgetColors.success)
-        } else {
-            Text(estado.compacto)
-                .foregroundStyle(estado.tramo.map(TarjetaVivaColor.tramo) ?? .white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+        } else if hecho(estado) {
+            Text(verbatim: "✓")
+                .foregroundStyle(WidgetColors.success)
+        } else if let mascota {
+            TarjetaVivaMascotaVista(estado: mascota, lado: TarjetaVivaMascotaVista.ladoIslaCompacta, encuadre: .cuerpo)
         }
     }
 
