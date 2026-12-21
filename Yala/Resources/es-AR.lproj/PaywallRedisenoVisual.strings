@@ -1,0 +1,23 @@
+/* Rediseño visual del paywall (card YAL-637): «Hoy pagas», botón único, línea de tiempo y vitrina con Yala IA. */
+
+"paywallRV.cta.mesGratis" = "Empezar mi mes gratis";
+"paywallRV.cta.diasGratis" = "Empezar mis %lld días gratis";
+"paywallRV.hoy.titulo" = "Hoy pagás";
+"paywallRV.hoy.primerCobro" = "Primer cobro · %@";
+"paywallRV.hoy.aviso" = "Te avisamos 2 días antes.";
+"paywallRV.hoy.cancelaGratis" = "Cancelá hasta un día antes y no pagás nada.";
+"paywallRV.hoy.renuevaAnual" = "Se renueva cada año. Cancelá cuando quieras.";
+"paywallRV.hoy.renuevaMensual" = "Se renueva cada mes. Cancelá cuando quieras.";
+"paywallRV.plan.anualEquivalenteAhorro" = "Sale a %1$@ por mes · ahorrás %2$lld %%";
+"paywallRV.linea.cancelaHasta" = "Hasta el %@";
+"paywallRV.vitrina.voz.titulo" = "Decilo y queda anotado";
+"paywallRV.vitrina.foto.titulo" = "Una foto al ticket y listo";
+"paywallRV.vitrina.ia.titulo" = "Preguntale a Yala IA";
+"paywallRV.vitrina.limites.titulo" = "Cuentas y presupuestos sin límite";
+"paywallRV.vitrina.ejemplo.almuerzo" = "Almuerzo";
+"paywallRV.vitrina.ejemplo.super" = "Supermercado";
+"paywallRV.vitrina.ia.pregunta" = "¿Cuánto gasté en comida?";
+"paywallRV.vitrina.ia.respuesta" = "%@ este mes";
+"paywallRV.vitrina.ejemplo.ahorros" = "Ahorros";
+"paywallRV.vitrina.ejemplo.tarjeta" = "Tarjeta";
+"paywallRV.vitrina.ejemplo.viajes" = "Viajes";

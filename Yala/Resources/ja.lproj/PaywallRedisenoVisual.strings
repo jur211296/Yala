@@ -1,0 +1,23 @@
+/* Rediseño visual del paywall (card YAL-637): «Hoy pagas», botón único, línea de tiempo y vitrina con Yala IA. */
+
+"paywallRV.cta.mesGratis" = "無料の1か月を始める";
+"paywallRV.cta.diasGratis" = "%lld日間の無料体験を始める";
+"paywallRV.hoy.titulo" = "今日のお支払い";
+"paywallRV.hoy.primerCobro" = "初回請求・%@";
+"paywallRV.hoy.aviso" = "2日前にお知らせします。";
+"paywallRV.hoy.cancelaGratis" = "前日までにキャンセルすれば料金はかかりません。";
+"paywallRV.hoy.renuevaAnual" = "毎年自動更新。いつでもキャンセルできます。";
+"paywallRV.hoy.renuevaMensual" = "毎月自動更新。いつでもキャンセルできます。";
+"paywallRV.plan.anualEquivalenteAhorro" = "月あたり%1$@・%2$lld%%お得";
+"paywallRV.linea.cancelaHasta" = "%@まで";
+"paywallRV.vitrina.voz.titulo" = "話すだけで記録";
+"paywallRV.vitrina.foto.titulo" = "レシートを撮るだけ";
+"paywallRV.vitrina.ia.titulo" = "Yala AIに質問";
+"paywallRV.vitrina.limites.titulo" = "口座と予算が無制限";
+"paywallRV.vitrina.ejemplo.almuerzo" = "ランチ";
+"paywallRV.vitrina.ejemplo.super" = "スーパー";
+"paywallRV.vitrina.ia.pregunta" = "食費はいくら使った?";
+"paywallRV.vitrina.ia.respuesta" = "今月は%@";
+"paywallRV.vitrina.ejemplo.ahorros" = "貯金";
+"paywallRV.vitrina.ejemplo.tarjeta" = "カード";
+"paywallRV.vitrina.ejemplo.viajes" = "旅行";

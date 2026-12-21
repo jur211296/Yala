@@ -1,0 +1,23 @@
+/* Rediseño visual del paywall (card YAL-637): «Hoy pagas», botón único, línea de tiempo y vitrina con Yala IA. */
+
+"paywallRV.cta.mesGratis" = "Start mijn gratis maand";
+"paywallRV.cta.diasGratis" = "Start mijn %lld gratis dagen";
+"paywallRV.hoy.titulo" = "Vandaag betaal je";
+"paywallRV.hoy.primerCobro" = "Eerste betaling · %@";
+"paywallRV.hoy.aviso" = "We herinneren je 2 dagen van tevoren.";
+"paywallRV.hoy.cancelaGratis" = "Zeg tot een dag van tevoren op en je betaalt niets.";
+"paywallRV.hoy.renuevaAnual" = "Verlengt elk jaar. Altijd opzegbaar.";
+"paywallRV.hoy.renuevaMensual" = "Verlengt elke maand. Altijd opzegbaar.";
+"paywallRV.plan.anualEquivalenteAhorro" = "Slechts %1$@ per maand · bespaar %2$lld%%";
+"paywallRV.linea.cancelaHasta" = "Tot %@";
+"paywallRV.vitrina.voz.titulo" = "Zeg het en het staat erin";
+"paywallRV.vitrina.foto.titulo" = "Foto van de bon, klaar";
+"paywallRV.vitrina.ia.titulo" = "Vraag het Yala AI";
+"paywallRV.vitrina.limites.titulo" = "Onbeperkt rekeningen en budgetten";
+"paywallRV.vitrina.ejemplo.almuerzo" = "Lunch";
+"paywallRV.vitrina.ejemplo.super" = "Boodschappen";
+"paywallRV.vitrina.ia.pregunta" = "Hoeveel gaf ik uit aan eten?";
+"paywallRV.vitrina.ia.respuesta" = "%@ deze maand";
+"paywallRV.vitrina.ejemplo.ahorros" = "Spaargeld";
+"paywallRV.vitrina.ejemplo.tarjeta" = "Kaart";
+"paywallRV.vitrina.ejemplo.viajes" = "Reizen";

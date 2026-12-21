@@ -131,7 +131,8 @@ final class YalaProLote06UITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["pro_plan_yearly"].waitForExistence(timeout: 10), "El paywall no trae los planes.")
         XCTAssertTrue(app.descendants(matching: .any)["pro_trial_timeline"].exists, "Falta «Así funciona la prueba».")
-        XCTAssertEqual(app.buttons["subscription_cta"].label, "Probar gratis 1 mes")
+        // Un solo nombre de botón desde el rediseño visual del paywall (YAL-637).
+        XCTAssertEqual(app.buttons["subscription_cta"].label, "Empezar mi mes gratis")
         capture(app, "paywall")
     }
 

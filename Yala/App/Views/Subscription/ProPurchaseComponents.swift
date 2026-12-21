@@ -265,29 +265,47 @@ struct ProTrialTimeline: View {
         return date
     }
 
+    /// En orden de calendario (YAL-637): hoy → el aviso (si se agenda) → el último día para cancelar → el cobro. Antes,
+    /// «Hasta un día antes» iba después del cobro. Sin fecha de cobro, solo hoy y dónde se cancela.
+    private var pasos: [PaywallLineaDeTiempoLogic.Paso] {
+        guard let chargeDate = offer.firstChargeDate else { return [.hoy] }
+        return PaywallLineaDeTiempoLogic.pasos(cobro: chargeDate, aviso: reminderDate, calendar: .current)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             Text(L10n.UXPro.howTrialWorks)
                 .font(DS.Typography.headline)
                 .foregroundStyle(.thPrimaryText)
                 .accessibilityAddTraits(.isHeader)
-            step(icon: "lock.open.fill", color: .hotPink,
-                 when: L10n.UXPro.trialTodayTitle, what: L10n.UXPro.trialTodayBody)
-            // «Te avisamos antes de que termine la prueba» (lote 5 de 2.3), con el día del aviso.
-            if let reminderDate {
-                step(icon: "bell.fill", color: .orange,
-                     when: ProPresentation.longDate(reminderDate), what: L10n.Finde23.trialReminderStep)
-                    .accessibilityIdentifier("pro_trial_timeline_reminder")
+            ForEach(Array(pasos.enumerated()), id: \.offset) { _, paso in
+                switch paso {
+                case .hoy:
+                    step(icon: "lock.open.fill", color: .hotPink,
+                         when: L10n.UXPro.trialTodayTitle, what: L10n.UXPro.trialTodayBody)
+                case .aviso(let fecha):
+                    // «Te avisamos antes de que termine la prueba» (lote 5 de 2.3), con el día del aviso.
+                    step(icon: "bell.fill", color: .orange,
+                         when: ProPresentation.longDate(fecha), what: L10n.Finde23.trialReminderStep)
+                        .accessibilityIdentifier("pro_trial_timeline_reminder")
+                case .cancelaHasta(let fecha):
+                    step(icon: "xmark", color: Color(.systemGray), // A11Y-DM: gris de sistema, adapta a Dark Mode
+                         when: PaywallRedisenoVisualText.Linea.cancelaHasta(ProPresentation.longDate(fecha)),
+                         what: L10n.UXPro.trialCancelBody)
+                        .accessibilityIdentifier("pro_trial_timeline_cancel")
+                case .cobro(let fecha):
+                    step(icon: "calendar", color: theme.accent,
+                         when: ProPresentation.longDate(fecha),
+                         what: offer.isYearly
+                            ? L10n.UXPro.trialChargeYearly(offer.displayPrice)
+                            : L10n.UXPro.trialChargeMonthly(offer.displayPrice))
+                        .accessibilityIdentifier("pro_trial_timeline_charge")
+                }
             }
-            if let chargeDate = offer.firstChargeDate {
-                step(icon: "calendar", color: theme.accent,
-                     when: ProPresentation.longDate(chargeDate),
-                     what: offer.isYearly
-                        ? L10n.UXPro.trialChargeYearly(offer.displayPrice)
-                        : L10n.UXPro.trialChargeMonthly(offer.displayPrice))
+            if offer.firstChargeDate == nil {
+                step(icon: "xmark", color: Color(.systemGray), // A11Y-DM: gris de sistema, adapta a Dark Mode
+                     when: L10n.UXPro.trialCancelTitle, what: L10n.UXPro.trialCancelBody)
             }
-            step(icon: "xmark", color: Color(.systemGray), // A11Y-DM: gris de sistema, adapta a Dark Mode
-                 when: L10n.UXPro.trialCancelTitle, what: L10n.UXPro.trialCancelBody)
         }
         .padding(DS.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,8 +429,10 @@ struct ProLegalFooter: View {
 
 // MARK: - Cuerpo del paywall y de la oferta
 
-/// Paywall y oferta de prueba con el molde L17-2-B: cabecera corta, planes arriba, «Así funciona la prueba», el botón,
-/// la salida, «Restaurar compras», lo que incluye y el pie legal. La oferta añade su X arriba (L17-5) por fuera.
+/// Paywall y oferta de prueba. Desde el rediseño visual (YAL-637, 20-dic-2026): cabecera corta, la vitrina de funciones
+/// con Yala IA (sustituye a la rejilla «Qué incluye Pro»), los planes, «Hoy pagas» junto al botón, el botón con un solo
+/// nombre, la salida, «Restaurar compras», «Así funciona la prueba» en orden de calendario y el pie legal. La oferta añade
+/// su X arriba (L17-5) por fuera.
 struct ProPaywallBody: View {
     let offers: [ProPlanOffer]
     let pricesFailed: Bool
@@ -431,21 +451,27 @@ struct ProPaywallBody: View {
         offers.first { $0.id == selectedID } ?? offers.first
     }
 
+    /// Un solo nombre por estado (YAL-637): «Empezar mi mes gratis» con la prueba; sin ella, el de siempre.
     private var ctaTitle: String {
-        if isPurchasing { return L10n.Subscription.processing }
-        if selectedOffer?.trialDays != nil, selectedOffer?.trialIsOneMonth == true { return L10n.UXL15.startTrialOneMonth }
-        if let days = selectedOffer?.trialDays { return L10n.UXPro.startTrialDays(days) }
-        return ProPresentation.subscribeButtonTitle
+        switch PaywallBotonLogic.estado(procesando: isPurchasing, diasDePrueba: selectedOffer?.trialDays,
+                                        pruebaEsUnMes: selectedOffer?.trialIsOneMonth == true) {
+        case .procesando: return L10n.Subscription.processing
+        case .mesGratis: return PaywallRedisenoVisualText.CTA.mesGratis
+        case .diasGratis(let days): return PaywallRedisenoVisualText.CTA.diasGratis(days)
+        case .sinPrueba: return ProPresentation.subscribeButtonTitle
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            ProPaywallHeader(cobroDeLaPrueba: selectedOffer?.trialDays != nil ? selectedOffer?.firstChargeDate : nil)
+            ProPaywallHeader()
+
+            PaywallVitrinaPro(referencia: offers.first { $0.isYearly } ?? offers.first)
 
             if !offers.isEmpty {
-                ProPlanPicker(offers: offers, selectedID: $selectedID)
-                if let offer = selectedOffer, offer.trialDays != nil {
-                    ProTrialTimeline(offer: offer)
+                PaywallPlanesPicker(offers: offers, selectedID: $selectedID)
+                if let offer = selectedOffer {
+                    PaywallHoyPagasCard(offer: offer)
                 }
             } else if pricesFailed {
                 ProPricesUnavailable(onRetry: onRetryPrices)
@@ -468,8 +494,10 @@ struct ProPaywallBody: View {
                     .accessibilityIdentifier("subscription_restore")
             }
 
-            ProIncludedGrid()
-                .padding(.top, DS.Spacing.sm)
+            if let offer = selectedOffer, offer.trialDays != nil {
+                ProTrialTimeline(offer: offer)
+                    .padding(.top, DS.Spacing.sm)
+            }
 
             ProLegalFooter()
                 .padding(.top, DS.Spacing.sm)
@@ -479,20 +507,21 @@ struct ProPaywallBody: View {
     }
 }
 
-/// «Yala Pro · Apunta en segundos, sin límites», con la estrella pequeña y sin halo (L17-2: sin degradado). Para quien ya
-/// estuvo en Pro y no tiene prueba, «Vuelve a Yala Pro» (lote P15, opción A).
+/// «Yala Pro · Apunta en segundos, sin límites», sin halo (L17-2: sin degradado). Para quien ya estuvo en Pro y no tiene
+/// prueba, «Vuelve a Yala Pro» (lote P15, opción A).
 ///
-/// Con Yala IA (punto 17 de la mascota, card YAL-453), la Gota en el sitio de la estrella y, si el aviso antes del cobro
-/// se puede agendar, «Te aviso 2 días antes de que termine la prueba.».
+/// Desde el rediseño visual (YAL-637) Yala IA vive en la vitrina de funciones, justo debajo: aquí la estrella solo sale
+/// con la mascota apagada (una sola Gota por pantalla). Su «Te aviso 2 días antes…» se mudó a la tarjeta «Hoy pagas»,
+/// junto al botón.
 struct ProPaywallHeader: View {
-    /// El primer cobro del plan elegido si trae prueba; `nil` sin prueba.
-    var cobroDeLaPrueba: Date? = nil
-    @State private var puedeAvisar = false
+    @Environment(AppPreferences.self) private var appPreferences
     private var comesBack: Bool { StoreKitManager.shared.showsComeBack }
 
     var body: some View {
         HStack(alignment: .center, spacing: DS.Spacing.md) {
-            MascotaProEstrella()
+            if !appPreferences.muestraMascota(en: .pro) {
+                MascotaProEstrella()
+            }
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(comesBack ? VolverAProText.headerTitle : L10n.Subscription.title)
                     .font(DS.Typography.title)
@@ -502,10 +531,9 @@ struct ProPaywallHeader: View {
                 Text(comesBack ? VolverAProText.headerSubtitle : L10n.UXPro.paywallSubtitle)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
-                MascotaProAvisoLinea(cobro: cobroDeLaPrueba, puedeAvisar: puedeAvisar)
             }
         }
-        .midePermisoDeAvisos($puedeAvisar)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, DS.Spacing.md)
     }
 }

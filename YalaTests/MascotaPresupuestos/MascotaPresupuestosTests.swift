@@ -201,8 +201,10 @@ struct MascotaPresupuestosTests {
         #expect(estadisticas.contains("), firmaYalaIA: true)"))
         let componentes = try Self.fuente("Yala/App/Views/Subscription/ProPurchaseComponents.swift")
         #expect(componentes.contains("MascotaProEstrella()"))
-        #expect(componentes.contains("MascotaProAvisoLinea(cobro: cobroDeLaPrueba, puedeAvisar: puedeAvisar)"))
-        #expect(componentes.contains(".midePermisoDeAvisos($puedeAvisar)"), "Sin medir el permiso la línea no sale nunca")
+        // Desde el rediseño visual del paywall (YAL-637) la línea del aviso vive en «Hoy pagas», junto al botón.
+        let hoyPagas = try Self.fuente("Yala/App/Views/Subscription/PaywallRedisenoVisual/PaywallRedisenoVisualViews.swift")
+        #expect(hoyPagas.contains("MascotaProAvisoLinea(cobro: cobroDeLaPrueba, puedeAvisar: puedeAvisar)"))
+        #expect(hoyPagas.contains(".midePermisoDeAvisos($puedeAvisar)"), "Sin medir el permiso la línea no sale nunca")
         let primerosPasos = try Self.fuente("Yala/App/Views/Subscription/SetupCompleteTrialOfferSheet.swift")
         #expect(primerosPasos.contains("MascotaProEstrella()"))
         let funcion = try Self.fuente("Yala/App/Views/Shared/UpgradePromptSheet.swift")
