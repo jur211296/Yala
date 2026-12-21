@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-liveactivity-bandeja-son-el-mismo"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Inbox/InboxView.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-635, hallazgo H6, resto de P2): «Es el mismo» en la Bandeja cierra las tarjetas de los dos gastos (Apple Pay y correo), cancela el respaldo y avisa al servidor del correo (editado); si la unión falla, no cierra nada. unit:YalaTests/LiveActivityBandejaSonElMismo/LiveActivityBandejaSonElMismoClavesTests,LiveActivityBandejaSonElMismoCableadoTests (claves de los dos borradores, leídas antes de unir; cierre tras el guard de fallo; «Son distintos» no cierra). El cierre real en pantalla, en el device-QA del ticket.",
+  "lastVerified": "2026-12-21"
+}

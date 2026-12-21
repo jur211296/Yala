@@ -1100,14 +1100,23 @@ struct InboxView: View {
 
     /// «Es el mismo»: el más reciente se une al otro, con «Separar» en el borrador para deshacerlo.
     private func joinSameExpense(_ pair: InboxSameExpensePair) {
+        // Las claves se leen antes de unir: el que llega se borra al unir (YAL-635).
+        let liveCardKeys = Self.liveCardKeys(of: pair)
         guard InboxArrivalJoin.joinPending(pair.arriving, into: pair.holder, context: modelContext) else {
             DS.Haptic.error()
             viewModel.loadData()
             return
         }
+        // Unidos, sus tarjetas (Apple Pay y correo) se cierran, su respaldo se cancela y el servidor del correo se entera.
+        LiveActivities24CierreBandeja.cerrar(deBorradores: liveCardKeys, aprobado: false)
         DS.Haptic.success()
         dsWithAnimation(reduceMotion) { viewModel.loadData() }
         sessionState.incrementDataVersion()
+    }
+
+    /// Las claves de los dos borradores de «Es el mismo», el que llega y el que se queda, para cerrar sus tarjetas.
+    static func liveCardKeys(of pair: InboxSameExpensePair) -> Set<String> {
+        [ClaveBorrador.de(pair.arriving.createdAt), ClaveBorrador.de(pair.holder.createdAt)]
     }
 
     /// «Son distintos»: quedan como dos pendientes y no se vuelve a preguntar en este teléfono.
