@@ -3,7 +3,7 @@
 > Card YAL-645 · decisión 6C de Jürgen (21-dic-2026), segunda parte · sale de la auditoría de Live Activities
 > y notificaciones (YAL-625, `docs/propuestas/2026-12-20-auditoria-live-activities-notificaciones/`).
 > Esta pieza solo mide y prepara: no cambia código ni despliega nada.
-> Código leído en la rama 2.4, punta del 21-dic-2026 (merge del PR #1630). Documentación de Apple leída el 21-dic-2026.
+> Código leído en la rama 2.4, punta del 21-dic-2026 (merge del PR #1632). Documentación de Apple leída el 21-dic-2026.
 
 ## En una frase
 
@@ -161,7 +161,9 @@ borrar. Para la fuga están la limpieza del paso 5 y un contador en el registro 
 - Las reglas de Jürgen: una tarjeta y una notificación por gasto; 5 minutos y, si no se guardó, una notificación;
   si se guardó, nada.
 - La tarjeta de Apple Pay. La abre la app con `.token`, y su cierre a los 5 minutos ya lo garantiza iOS con `.after`.
-  Pasarla a canal exigiría pedir el id al servidor antes de abrirla, con el iPhone bloqueado: queda fuera.
+  Pasarla a canal exigiría pedir el id al servidor antes de abrirla, con el iPhone bloqueado: queda fuera. Lo mismo
+  vale para `retirarApplePayRepetida` (`tarjeta.ts`, entró en 2.4 el 21-dic con el PR #1631), que retira esa tarjeta
+  con su propio token cuando el registro de Apple Pay llega después del correo.
 - La unión de Apple Pay y el correo (decisiones 1B y 2A), que cambia la tarjeta desde el teléfono.
 - La ruta `actividad-token`, que se queda para los builds que ya tiene la gente. Se puede retirar cuando el canal
   lleve un tiempo en producción.
