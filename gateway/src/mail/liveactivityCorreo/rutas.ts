@@ -15,6 +15,7 @@
  *                                              Responde {ok, encendido}. Se guarda aunque la bandera esté apagada.
  *   POST /mail/liveactivity/actividad-token  → {draftId, token, sandbox}: con qué retirar esa tarjeta. Responde {ok}.
  *   POST /mail/liveactivity/usada            → {draftId, resultado}: se tocó «Guardar» o «Editar». Responde {ok}.
+ *                                              Retira la tarjeta en todos los aparatos de la cuenta (YAL-651).
  *
  * En las dos últimas `ok: false` con 200 no es un error que reintentar: no había nada que hacer (la tarjeta no existe, ya
  * se usó, ya salió su aviso o la bandera está apagada).
@@ -24,9 +25,10 @@ import type { Env } from "../../env";
 import { jsonError } from "../../errors";
 import { requireUserAndAttest } from "../../groups/routes";
 import { requireUser } from "../../sync/account";
-import { guardarToken } from "../liveactivity";
+import { sendPush } from "../../push/apns";
+import { enviarEventoTarjeta, guardarToken, type LiveActivitySender } from "../liveactivity";
 import { parsePlantilla } from "./contrato";
-import { guardarTokenInicio, marcarUsada } from "./guardado";
+import { actividadesDe, guardarTokenInicio, marcarUsada, olvidarActividad, soltar } from "./guardado";
 import { registrarActividad, tarjetaCorreoEncendida } from "./tarjeta";
 
 type Ctx = Context<{ Bindings: Env }>;
@@ -92,5 +94,38 @@ export async function handleTarjetaUsada(c: Ctx): Promise<Response> {
     return jsonError("yala_bad_request", "uso inválido", 400);
   }
   if (!tarjetaCorreoEncendida(c.env)) return c.json({ ok: false });
-  return c.json({ ok: await marcarUsada(c.env, auth.sub, draftId, r.resultado, Date.now()) });
+  return c.json({ ok: await usarTarjeta(c.env, auth.sub, draftId, r.resultado, Date.now()) });
+}
+
+/**
+ * Marca la tarjeta como usada y la retira en TODOS los aparatos de la cuenta (YAL-651): el servidor la abrió en cada uno
+ * (hasta 10) y, si solo se olvidaran sus tokens, la de los otros aparatos seguiría en pantalla hasta que iOS la venciera.
+ * Un `end` con retiro inmediato a cada token guardado. Incluye el del aparato que la usó: no se sabe cuál es, y a una
+ * tarjeta que ya cerró él mismo el `end` no le hace nada (APNs la da por terminada y el token se olvida). Lo pasajero
+ * queda guardado y lo reintenta el cron de cada minuto, como los demás cierres; el aviso no sale porque la fila usada ya
+ * no lo tiene. Si la tarjeta ya estaba usada o su aviso ya salió, no hace nada. Nunca lanza por el cierre.
+ */
+export async function usarTarjeta(
+  env: Env,
+  userId: string,
+  draftId: string,
+  resultado: string,
+  now: number,
+  send: LiveActivitySender = sendPush,
+): Promise<boolean> {
+  if (!(await marcarUsada(env, userId, draftId, resultado, now))) return false;
+  try {
+    let pendiente = false;
+    for (const guardado of await actividadesDe(env, userId, draftId)) {
+      const envio = await enviarEventoTarjeta(env, { guardado, event: "end", estadoJson: null, retiroEn: now, now }, send);
+      if (envio === "reintentar") pendiente = true;
+      else await olvidarActividad(env, userId, draftId, guardado);
+    }
+    // Si el cron ya había reclamado el cierre, se suelta para que vuelva a intentarlo con lo que quedó.
+    if (pendiente) await soltar(env, userId, draftId, "cerrada_en");
+    console.log(`[correo-tarjeta] usada cierre pendiente=${pendiente}`);
+  } catch (err) {
+    console.log(`[correo-tarjeta] usada cierre fallo: ${String(err).slice(0, 80)}`);
+  }
+  return true;
 }
