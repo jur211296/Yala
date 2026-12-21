@@ -123,12 +123,21 @@ export function bankMailMatch(payload: DraftPayload): BankMailMatch {
   };
 }
 
-export function bankMailPushPayload(draftId: string, payload: DraftPayload): Record<string, unknown> {
+/**
+ * Cómo sale el aviso. `callado` (YAL-654): el teléfono está en sus horas de silencio, así que va sin sonido y en nivel
+ * pasivo; queda en el Centro de Notificaciones, como el push de Grupos que la extensión calla de noche (un push no se
+ * puede aplazar).
+ */
+export interface BankMailNoticeOptions {
+  callado?: boolean;
+}
+
+export function bankMailPushPayload(draftId: string, payload: DraftPayload, opciones: BankMailNoticeOptions = {}): Record<string, unknown> {
   const gasto = isBankMailExpense(payload);
   return {
     aps: {
       alert: composeBankMailAlert(payload),
-      sound: "default",
+      ...(opciones.callado ? { "interruption-level": "passive" } : { sound: "default" }),
       "thread-id": BANK_MAIL_THREAD_ID,
       "content-available": 1,
       // La extensión del iPhone puede cambiar el texto antes de enseñarlo: «ya está unido» si el gasto ya llegó por otra
@@ -259,6 +268,7 @@ export async function sendBankMailNotice(
   draftId: string,
   payload: DraftPayload,
   send: PushSender = sendPush,
+  opciones: BankMailNoticeOptions = {},
 ): Promise<BankMailNoticeResult> {
   if (!env.APNS_AUTH_KEY || !env.APNS_KEY_ID) {
     serverCanary(env, "bankMailApnsNotConfigured");
@@ -284,7 +294,7 @@ export async function sendBankMailNotice(
     seen.add(k);
     return true;
   });
-  const body = bankMailPushPayload(draftId, payload);
+  const body = bankMailPushPayload(draftId, payload, opciones);
   const collapseId = await bankMailCollapseId(payload);
   let delivered = 0;
   let transient = false;

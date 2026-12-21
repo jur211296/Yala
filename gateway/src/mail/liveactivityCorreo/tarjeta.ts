@@ -7,6 +7,9 @@
  *  2. **A los 5 minutos sin usarla** (`cerrarTarjetasCorreoVencidas`, el cron de cada minuto): un `end` a cada tarjeta
  *     cuyo token llegó y el aviso de siempre, con la categoría que deja aprobar al mantenerlo pulsado. Una sola vez.
  *  3. **Si se usó** (`POST /mail/liveactivity/usada`): ni cierre ni aviso.
+ *  1b. **De noche** (YAL-654): un teléfono dentro de sus horas de silencio (las manda la app con su permiso de inicio) no
+ *     recibe la tarjeta, como Apple Pay, que de noche no la abre. Si ninguno la recibe por eso, el aviso va ahora, sin
+ *     sonido (`callado`), y el gasto queda en la Bandeja. Un teléfono que no mandó su silencio sigue como antes.
  *  4. **Si el registro de Apple Pay del mismo pago llega después** (`retirarApplePayRepetida`, desde
  *     `POST /mail/applepay-pendiente`): la tarjeta de Apple Pay repetida se retira y esta se queda, con su hora de salida.
  *
@@ -29,11 +32,12 @@ import {
 import { esMismoPago, type MovimientoCorreo, type PagoApplePay } from "../match";
 import { isBankMailExpense, sendBankMailNotice, type BankMailNoticeResult } from "../notify";
 import type { DraftPayload } from "../store";
-import { CORREO_TARJETA_VIDA_MS, pushDeInicio, type TokenInicio } from "./contrato";
+import { CORREO_TARJETA_VIDA_MS, pushDeInicio } from "./contrato";
 import {
   actividadesDe,
   borrarFila,
   crearFila,
+  enSilencio,
   filasVencidas,
   guardarActividad,
   listarTokensInicio,
@@ -42,6 +46,7 @@ import {
   olvidarTokenInicio,
   reclamar,
   soltar,
+  type TokenInicioConSilencio,
 } from "./guardado";
 
 /** La bandera vive en `[vars]` de `wrangler.toml`; no está en `Env`, como `LIVEACTIVITY_PUSH`. */
@@ -55,7 +60,9 @@ function fallo(donde: string, err: unknown): void {
 
 /**
  * Abre la tarjeta en los teléfonos de la cuenta. `true` si al menos uno la recibió: entonces el aviso espera 5 minutos.
- * `false` (apagada, ingreso, sin token, no cabe, APNs la rechaza o cualquier error): el aviso va ahora. Nunca lanza.
+ * También `true` si ninguno la recibió porque todos los que la admiten están en sus horas de silencio (YAL-654): entonces
+ * el aviso ya salió aquí, sin sonido (`avisarCallado`). `false` (apagada, ingreso, sin token, no cabe, APNs la rechaza o
+ * cualquier error): el aviso va ahora, como siempre. Nunca lanza.
  */
 export async function abrirTarjetaCorreo(
   env: Env,
@@ -64,15 +71,29 @@ export async function abrirTarjetaCorreo(
   payload: DraftPayload,
   now = Date.now(),
   send: LiveActivitySender = sendPush,
+  avisarCallado: AvisoSender = (e, u, d, p) => sendBankMailNotice(e, u, d, p, send, { callado: true }),
 ): Promise<boolean> {
   if (!tarjetaCorreoEncendida(env) || !isBankMailExpense(payload)) return false;
+  let callados = 0;
   try {
-    const pushes: { t: TokenInicio; req: NonNullable<ReturnType<typeof pushDeInicio>> }[] = [];
+    const pushes: { t: TokenInicioConSilencio; req: NonNullable<ReturnType<typeof pushDeInicio>> }[] = [];
     for (const t of await listarTokensInicio(env, userId)) {
+      // De noche ese teléfono no abre tarjeta, como Apple Pay.
+      if (enSilencio(t.silencio, now)) {
+        callados++;
+        continue;
+      }
       const req = pushDeInicio(draftId, payload, t, now);
       if (req) pushes.push({ t, req });
     }
-    if (pushes.length === 0) return false;
+    if (pushes.length === 0) {
+      if (callados === 0) return false;
+      // Todos los teléfonos que la abrirían están en silencio: sin tarjeta, el aviso ahora y sin sonar. Si no sale, no se
+      // repite con sonido: el gasto ya está en la Bandeja.
+      const r = await avisarCallado(env, userId, draftId, payload);
+      console.log(`[correo-tarjeta] abrir silencio=${callados} aviso=callado enviados=${r.delivered}`);
+      return true;
+    }
     await crearFila(env, userId, draftId, payload, now, now + CORREO_TARJETA_VIDA_MS);
     let abiertas = 0;
     for (const { t, req } of pushes) {
@@ -80,7 +101,7 @@ export async function abrirTarjetaCorreo(
       if (resultado === "enviado") abiertas++;
       else if (resultado === "token_invalido") await olvidarTokenInicio(env, userId, t.token).catch((e) => fallo("olvidar token", e));
     }
-    console.log(`[correo-tarjeta] abrir enviadas=${abiertas} de=${pushes.length}`);
+    console.log(`[correo-tarjeta] abrir enviadas=${abiertas} de=${pushes.length} silencio=${callados}`);
     if (abiertas > 0) return true;
   } catch (err) {
     fallo("abrir", err);

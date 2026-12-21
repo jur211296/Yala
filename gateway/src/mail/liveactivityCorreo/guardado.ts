@@ -23,7 +23,70 @@ function prefijo(userId: string): string {
 interface MetaToken {
   sandbox?: boolean;
   en?: number;
+  /** El silencio de noche de ese teléfono (YAL-654). Sin él, el teléfono no tiene silencio para el servidor: como antes. */
+  s?: SilencioTelefono;
 }
+
+// --- El silencio de noche de cada teléfono (YAL-654) ---------------------------------------------------------------------
+
+/**
+ * Las horas de silencio de un teléfono, tal como las manda la app con su permiso de inicio (`Silencio24` en
+ * `Yala/App/Logic/Avisos24/Ajustes24.swift`): de `d` a `h` en minutos desde medianoche, en el huso `z` (IANA). Solo se
+ * guarda si está encendido; apagado es lo mismo que no tenerlo. Va en la metadata del token, así que no hay migración.
+ */
+export interface SilencioTelefono {
+  d: number;
+  h: number;
+  z: string;
+}
+
+const MINUTOS_DIA = 24 * 60;
+
+function minutoValido(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 && v < MINUTOS_DIA;
+}
+
+/**
+ * Lee `{encendido, desde, hasta, huso}` del cuerpo de `inicio-token`. `null` si falta, está apagado o no se entiende:
+ * entonces ese teléfono sigue como hoy (una app anterior no lo manda y no por eso se rechaza su token).
+ */
+export function parseSilencio(raw: unknown): SilencioTelefono | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.encendido !== true || !minutoValido(r.desde) || !minutoValido(r.hasta)) return null;
+  if (r.desde === r.hasta) return null;
+  if (typeof r.huso !== "string" || r.huso.length === 0 || r.huso.length > 64) return null;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: r.huso });
+  } catch {
+    return null;
+  }
+  return { d: r.desde, h: r.hasta, z: r.huso };
+}
+
+/**
+ * ¿`now` cae dentro del silencio de ese teléfono, en su huso? La regla de `Silencio24.contiene`: el minuto de inicio ya es
+ * silencio y el de fin ya no (22:00 sí, 7:00 no), y cruza la medianoche si `d > h`. Ante cualquier error, no.
+ */
+export function enSilencio(s: SilencioTelefono | undefined | null, now: number): boolean {
+  if (!s || s.d === s.h) return false;
+  let minuto: number;
+  try {
+    const partes = new Intl.DateTimeFormat("en-US", { timeZone: s.z, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(
+      new Date(now),
+    );
+    const hora = Number(partes.find((p) => p.type === "hour")?.value);
+    const min = Number(partes.find((p) => p.type === "minute")?.value);
+    if (!Number.isFinite(hora) || !Number.isFinite(min)) return false;
+    minuto = (hora % 24) * 60 + min;
+  } catch {
+    return false;
+  }
+  return s.d < s.h ? minuto >= s.d && minuto < s.h : minuto >= s.d || minuto < s.h;
+}
+
+/** Un token de inicio con el silencio de su teléfono, si lo mandó. */
+export type TokenInicioConSilencio = TokenInicio & { silencio?: SilencioTelefono };
 
 /**
  * Guarda el token con su plantilla y deja como mucho `TOKEN_INICIO_MAX` por cuenta, los más recientes: iOS rota el token
@@ -36,11 +99,13 @@ export async function guardarTokenInicio(
   sandbox: boolean,
   plantilla: Plantilla,
   now = Date.now(),
+  silencio: SilencioTelefono | null = null,
 ): Promise<void> {
   const clave = `${prefijo(userId)}${token.toLowerCase()}`;
+  const metadata: MetaToken = silencio ? { sandbox, en: now, s: silencio } : { sandbox, en: now };
   await env.KV.put(clave, JSON.stringify(plantilla), {
     expirationTtl: TOKEN_INICIO_TTL_SECONDS,
-    metadata: { sandbox, en: now } satisfies MetaToken,
+    metadata,
   });
   const otros = (await env.KV.list<MetaToken>({ prefix: prefijo(userId) })).keys.filter((k) => k.name !== clave);
   const sobran = otros.sort((a, b) => (b.metadata?.en ?? 0) - (a.metadata?.en ?? 0)).slice(TOKEN_INICIO_MAX - 1);
@@ -51,9 +116,9 @@ export async function olvidarTokenInicio(env: Env, userId: string, token: string
   await env.KV.delete(`${prefijo(userId)}${token.toLowerCase()}`);
 }
 
-export async function listarTokensInicio(env: Env, userId: string): Promise<TokenInicio[]> {
+export async function listarTokensInicio(env: Env, userId: string): Promise<TokenInicioConSilencio[]> {
   const listado = await env.KV.list<MetaToken>({ prefix: prefijo(userId), limit: TOKEN_INICIO_MAX });
-  const out: TokenInicio[] = [];
+  const out: TokenInicioConSilencio[] = [];
   for (const k of listado.keys) {
     const guardada = await env.KV.get(k.name);
     if (!guardada) continue;
@@ -63,7 +128,12 @@ export async function listarTokensInicio(env: Env, userId: string): Promise<Toke
     } catch {
       // Ilegible: ese teléfono no abre tarjeta y la entrada se va con su TTL.
     }
-    if (plantilla) out.push({ token: k.name.slice(prefijo(userId).length), sandbox: k.metadata?.sandbox === true, plantilla });
+    if (!plantilla) continue;
+    const t: TokenInicioConSilencio = { token: k.name.slice(prefijo(userId).length), sandbox: k.metadata?.sandbox === true, plantilla };
+    // Se vuelve a validar: lo guardado antes, o a mano, no puede romper la apertura.
+    const silencio = parseSilencio(k.metadata?.s ? { encendido: true, desde: k.metadata.s.d, hasta: k.metadata.s.h, huso: k.metadata.s.z } : null);
+    if (silencio) t.silencio = silencio;
+    out.push(t);
   }
   return out;
 }
