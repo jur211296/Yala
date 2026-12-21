@@ -4,10 +4,12 @@ import { codeFromRecipient, mailConfig } from "./address";
 import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmation } from "./gmail";
 import { parseMail, textForModel, type ParsedMail } from "./mime";
 import { confirmarPagoApplePay } from "./applepay-pendiente";
-import { cerrarTarjetaConfirmada } from "./liveactivity";
+import { actualizarTarjetaApplePay, cerrarTarjetaConfirmada, type DatosDelCorreo, type TarjetaCompletada } from "./liveactivity";
+import { enlaceCorreo, llenar, LOCALE_NUMEROS_POR_DEFECTO, montoCompacto } from "./liveactivityCorreo/contrato";
+import { listarTokensInicio } from "./liveactivityCorreo/guardado";
 import { abrirTarjetaCorreo } from "./liveactivityCorreo/tarjeta";
 import type { MovimientoCorreo } from "./match";
-import { hasRecentTwinDraft, notifyBankMailDraft } from "./notify";
+import { bankMailSuggestion, formatNoticeAmount, hasRecentTwinDraft, noticeMerchant, notifyBankMailDraft } from "./notify";
 import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
 import {
   countReceived,
@@ -38,6 +40,9 @@ import {
  *   8. Sin doble aviso (2.4): si el movimiento es el mismo pago que el teléfono ya registró por Apple Pay
  *      (`applepay-pendiente.ts`, regla fuerte de `match.ts`), o el segundo correo del banco del mismo movimiento en 10 min
  *      (`hasRecentTwinDraft`), el borrador queda en la cola igual pero el aviso no sale. Cualquier error: avisa.
+ *      Si la tarjeta de Apple Pay de ese pago sigue dentro de sus 5 minutos y la app registró su token, el correo la
+ *      COMPLETA con sus datos y un solo «Aprobar en Yala» (`completarTarjetaApplePay`, decisiones 1B y 2A del 21-dic-2026);
+ *      si ya se fue, no se abre nada y la Bandeja une el gasto en silencio (5A). En ningún caso se abre la tarjeta del correo.
  *   9. Un gasto que sí avisa abre primero su tarjeta (Live Activity) si la persona tiene un teléfono que la admite
  *      (2.4, `liveactivityCorreo/tarjeta.ts`): entonces el aviso espera 5 minutos. Si no se abre, el aviso va ahora.
  *
@@ -78,6 +83,11 @@ export interface MailDeps {
   applePay?: (env: Env, userId: string, mov: MovimientoCorreo, now: number) => Promise<string | null>;
   /** ¿Es el segundo correo del mismo movimiento? Nunca lanza. */
   twin?: (env: Env, userId: string, draftId: string, payload: DraftPayload, now: number) => Promise<boolean>;
+  /**
+   * La tarjeta de Apple Pay del pago confirmado se completa con los datos del correo si sigue viva (YAL-647). Devuelve
+   * `"enviado"` si salió el `update`. Nunca lanza.
+   */
+  completarApplePay?: (env: Env, userId: string, pagoId: string, draftId: string, payload: DraftPayload, now: number) => Promise<TarjetaCompletada>;
   /** La tarjeta de Apple Pay del pago confirmado pasa a «el banco lo confirmó» (2.4, pieza 2b). Nunca lanza. */
   liveActivity?: (env: Env, userId: string, pagoId: string, now: number) => Promise<unknown>;
   /** La tarjeta (Live Activity) del gasto (2.4). `true` si se abrió: el aviso lo manda el cron si nadie la usa. Nunca lanza. */
@@ -192,8 +202,12 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   const pagoApplePay = await (deps.applePay ?? confirmarPagoApplePay)(env, address.user_id, mov, now);
   if (pagoApplePay) {
     console.log("[mail] aviso=callado motivo=applepay");
-    // Si la tarjeta de ese pago sigue viva y la app registró su token, la misma tarjeta pasa a «el banco lo confirmó».
-    await (deps.liveActivity ?? cerrarTarjetaConfirmada)(env, address.user_id, pagoApplePay, now);
+    // Si la tarjeta de ese pago sigue en sus 5 minutos y la app registró su token, el correo la completa (YAL-647). La hora
+    // se toma de nuevo: leer el correo tarda segundos y los 5 minutos cuentan desde el pago.
+    const hora = deps.now?.() ?? Date.now();
+    const completada = await (deps.completarApplePay ?? completarTarjetaApplePay)(env, address.user_id, pagoApplePay, draftId, payload, hora);
+    // Si no se completó, como antes: con `LIVEACTIVITY_PUSH` encendido, la misma tarjeta pasa a «el banco lo confirmó».
+    if (completada !== "enviado") await (deps.liveActivity ?? cerrarTarjetaConfirmada)(env, address.user_id, pagoApplePay, now);
     return "draft";
   }
   if (await (deps.twin ?? hasRecentTwinDraft)(env, address.user_id, draftId, payload, now)) {
@@ -208,6 +222,44 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   // El aviso va DESPUÉS de dejar el movimiento en la cola: si la app abre por él, ya lo encuentra.
   await (deps.notify ?? notifyBankMailDraft)(env, address.user_id, draftId, payload);
   return "draft";
+}
+
+/**
+ * Los datos del correo para la tarjeta de Apple Pay, con los textos de la plantilla que guarda el teléfono (la de la tarjeta
+ * del correo, `POST /mail/liveactivity/inicio-token`). El servidor no traduce: sin plantilla, `null` y no se cambia nada.
+ */
+export async function datosDelCorreo(env: Env, userId: string, draftId: string, payload: DraftPayload): Promise<DatosDelCorreo | null> {
+  const [t] = await listarTokensInicio(env, userId);
+  if (!t) return null;
+  const p = t.plantilla;
+  const locale = p.localeNumeros ?? LOCALE_NUMEROS_POR_DEFECTO;
+  const monto = formatNoticeAmount(payload.amount, payload.currency, locale);
+  const comercio = noticeMerchant(payload);
+  const { cuenta, categoria } = bankMailSuggestion(payload);
+  return {
+    cifra: monto,
+    detalle: comercio,
+    compacto: montoCompacto(payload.amount, payload.currency, p.monedaPrincipal, locale),
+    enlace: enlaceCorreo(draftId),
+    cuenta,
+    categoria,
+    aprobarEnYala: p.aprobarEnYala,
+    elegirEnYala: p.elegirEnYala,
+    resumenAccesible: llenar(p.resumenAccesible, monto, comercio),
+  };
+}
+
+/** El correo completa la tarjeta de Apple Pay del pago `pagoId` (YAL-647). Nunca lanza. */
+export function completarTarjetaApplePay(
+  env: Env,
+  userId: string,
+  pagoId: string,
+  draftId: string,
+  payload: DraftPayload,
+  now = Date.now(),
+  send?: Parameters<typeof actualizarTarjetaApplePay>[5],
+): Promise<TarjetaCompletada> {
+  return actualizarTarjetaApplePay(env, userId, pagoId, () => datosDelCorreo(env, userId, draftId, payload), now, send);
 }
 
 /** Huella de un aviso: su Message-ID; sin él, el asunto y el cuerpo. SHA-256 en hex: nunca se guarda el texto. */

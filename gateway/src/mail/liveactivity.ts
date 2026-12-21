@@ -9,10 +9,15 @@
  *
  *  - **El banco confirma el pago** (`processIncomingMail` → `cerrarTarjetaConfirmada`): un `end` con `estado_confirmado` y
  *    retiro a los 2 minutos. Un solo push: un `end` con contenido cambia la tarjeta y la cierra a la vez.
+ *  - **El correo llega con la tarjeta viva** (`actualizarTarjetaApplePay`, decisiones 1B y 2A del 21-dic-2026): si el
+ *    correo casa con el pago dentro de los 5 minutos desde el pago, un `update` (sin terminarla) con los datos del correo
+ *    y un solo botón, «Aprobar en Yala». **No depende de la bandera**: basta el token guardado y la llave de APNs. Si sale,
+ *    el `end` de «el banco lo confirmó» ya no se manda; si no sale, todo sigue como antes. Pasados los 5 minutos no se
+ *    manda nada y la Bandeja une el gasto en silencio (decisión 5A).
  *  - **Nadie la tocó en 5 minutos** (el cron de cada minuto → `cerrarTarjetasVencidas`): un `end` con `estado_vencido` y
  *    retiro en el acto. La notificación de siempre la programa el teléfono (sigue igual).
  *
- * **Todo depende de la bandera `LIVEACTIVITY_PUSH = "on"`** (`wrangler.toml`), que Dan enciende junto con el cron. Con
+ * **Lo demás depende de la bandera `LIVEACTIVITY_PUSH = "on"`** (`wrangler.toml`), que Dan enciende junto con el cron. Con
  * ella apagada la ruta contesta `cierre_por_push: false` y la app da la tarjeta por terminada en el acto, con su retiro a
  * los 5 minutos, como antes de esta pieza; el cron no toca D1. Así una app nueva frente a un Worker sin el cron nunca deja
  * una tarjeta viva que nadie va a cerrar.
@@ -102,6 +107,11 @@ export interface EventoTarjeta {
   estadoJson: string | null;
   /** epoch ms en que iOS retira la tarjeta (solo `end`). */
   retiroEn?: number;
+  /**
+   * Solo `update`: epoch ms hasta el que la tarjeta sigue viva. Va como `stale-date` y acota cuánto guarda APNs el push: un
+   * teléfono que vuelve a tener red después no recibe una tarjeta que ya se fue. Sin él, 5 minutos como antes.
+   */
+  vigenteHasta?: number;
   now: number;
 }
 
@@ -126,6 +136,7 @@ export function pushDeTarjeta(ev: EventoTarjeta): ApnsPushRequest | null {
     event: ev.event,
     timestamp: Math.floor(ev.now / 1000),
     dismissalDate: ev.event === "end" && ev.retiroEn !== undefined ? Math.floor(ev.retiroEn / 1000) : undefined,
+    staleDate: ev.event === "update" && ev.vigenteHasta !== undefined ? Math.floor(ev.vigenteHasta / 1000) : undefined,
   };
   let payload = liveActivityPayload({ ...base, contentState: contenido(ev.estadoJson) });
   if (bytes(payload) > APNS_LIVEACTIVITY_MAX_BYTES) {
@@ -139,7 +150,12 @@ export function pushDeTarjeta(ev: EventoTarjeta): ApnsPushRequest | null {
     pushType: "liveactivity",
     priority: 10,
     payload,
-    expirationSeconds: ev.event === "end" ? END_EXPIRATION_S : 5 * 60,
+    expirationSeconds:
+      ev.event === "end"
+        ? END_EXPIRATION_S
+        : ev.vigenteHasta !== undefined
+          ? Math.max(1, Math.ceil((ev.vigenteHasta - ev.now) / 1000))
+          : 5 * 60,
   };
 }
 
@@ -226,6 +242,110 @@ export async function cerrarTarjetaConfirmada(
     return resultado;
   } catch (err) {
     console.log(`[liveactivity] confirmado fallo: ${String(err).slice(0, 80)}`);
+    return "reintentar";
+  }
+}
+
+// --- El correo completa la tarjeta de Apple Pay (decisiones 1B, 2A y 5A de Jürgen, 21-dic-2026; YAL-647) ---------------
+
+/** La tarjeta de Apple Pay vive 5 minutos desde el pago (decisión 2A; `LiveActivities24Logica.vidaSinUsar`). */
+export const LIVEACTIVITY_APPLEPAY_VIDA_MS = 5 * 60 * 1000;
+
+/** Lo que el correo aporta a la tarjeta, ya formateado y con los textos de la plantilla del teléfono. */
+export interface DatosDelCorreo {
+  cifra: string;
+  /** El nombre limpio del comercio. Vacío: se queda el de la tarjeta. */
+  detalle: string;
+  compacto: string;
+  /** `yala://inbox/mail/<borrador>`: «Aprobar en Yala» abre el gasto en la Bandeja, que lo une al de Apple Pay. */
+  enlace: string;
+  cuenta: string | null;
+  categoria: string | null;
+  aprobarEnYala: string;
+  elegirEnYala: string;
+  resumenAccesible: string;
+}
+
+/**
+ * La tarjeta de Apple Pay completada con el correo: parte de `estado_confirmado` (la cabecera, el icono y el título «el
+ * banco lo confirmó» que la app ya tradujo) y cambia los datos por los del correo. Un solo botón, «Aprobar en Yala»
+ * (decisión 1B). `null` si el estado guardado no es un `TarjetaVivaEstado` legible: entonces no se manda nada.
+ */
+export function estadoApplePayCompletado(estadoConfirmadoJson: string | null, d: DatosDelCorreo): Record<string, unknown> | null {
+  const base = contenido(estadoConfirmadoJson);
+  if (!base || typeof base !== "object" || Array.isArray(base)) return null;
+  const b = base as Record<string, unknown>;
+  if (typeof b.cabecera !== "string" || typeof b.icono !== "string" || typeof b.titulo !== "string") return null;
+  const pildoras: { texto: string; tono?: "saber" }[] = [];
+  if (d.cuenta) pildoras.push({ texto: d.cuenta });
+  if (d.categoria) pildoras.push({ texto: d.categoria });
+  if (!d.cuenta || !d.categoria) pildoras.push({ texto: d.elegirEnYala, tono: "saber" });
+  return {
+    ...b,
+    tono: "accion",
+    cifra: d.cifra,
+    detalle: d.detalle.length > 0 ? d.detalle : typeof b.detalle === "string" ? b.detalle : "",
+    pildoras,
+    botones: [{ titulo: d.aprobarEnYala, accion: "abrir", principal: true, enlace: d.enlace, etiquetaAccesible: d.aprobarEnYala }],
+    compacto: d.compacto,
+    terminado: false,
+    enlace: d.enlace,
+    resumenAccesible: d.resumenAccesible,
+  };
+}
+
+export type TarjetaCompletada = ResultadoEnvio | "apagado" | "sin_tarjeta" | "vencida" | "sin_textos";
+
+/**
+ * El correo del banco casó con el pago `pagoId`: si su tarjeta sigue dentro de sus 5 minutos desde el pago y la app
+ * registró su token, se ACTUALIZA (`update`, sin terminarla) con los datos del correo. No depende de `LIVEACTIVITY_PUSH`:
+ * solo del token guardado y de la llave de APNs. La tarjeta se sigue yendo a los 5 minutos del pago, como hoy: este push
+ * no la cierra ni reclama `cerrado_en`.
+ *
+ * `datos` se pide solo si hay tarjeta viva: lee la plantilla del teléfono. `null` (sin plantilla) = no se cambia el texto
+ * y no se manda nada. Sin token, vencida o cualquier error: no se manda nada y quien llama sigue como hoy. Nunca lanza.
+ */
+export async function actualizarTarjetaApplePay(
+  env: Env,
+  userId: string,
+  pagoId: string,
+  datos: () => Promise<DatosDelCorreo | null>,
+  now = Date.now(),
+  send: LiveActivitySender = sendPush,
+): Promise<TarjetaCompletada> {
+  if (!env.APNS_AUTH_KEY || !env.APNS_KEY_ID) return "apagado";
+  try {
+    const fila = await d1("complete-read", () =>
+      env.DB.prepare(
+        `SELECT activity_push_token, estado_confirmado, paid_at FROM applepay_pendiente
+          WHERE user_id = ? AND id = ? AND activity_push_token IS NOT NULL AND cerrado_en IS NULL`,
+      )
+        .bind(userId, pagoId)
+        .first<{ activity_push_token: string; estado_confirmado: string | null; paid_at: number }>(),
+    );
+    if (!fila) return "sin_tarjeta";
+    const finDeVida = Number(fila.paid_at) + LIVEACTIVITY_APPLEPAY_VIDA_MS;
+    if (!(now < finDeVida)) {
+      console.log("[liveactivity] completar resultado=vencida");
+      return "vencida";
+    }
+    const d = await datos();
+    const estado = d ? estadoApplePayCompletado(fila.estado_confirmado, d) : null;
+    if (!estado) {
+      console.log("[liveactivity] completar resultado=sin_textos");
+      return "sin_textos";
+    }
+    const resultado = await enviarEventoTarjeta(
+      env,
+      { guardado: fila.activity_push_token, event: "update", estadoJson: JSON.stringify(estado), vigenteHasta: finDeVida, now },
+      send,
+    );
+    // Un token muerto se olvida; lo demás no toca la fila: el cierre de los 5 minutos sigue siendo el de siempre.
+    await asentar(env, userId, pagoId, resultado, false);
+    console.log(`[liveactivity] completar resultado=${resultado}`);
+    return resultado;
+  } catch (err) {
+    console.log(`[liveactivity] completar fallo: ${String(err).slice(0, 80)}`);
     return "reintentar";
   }
 }

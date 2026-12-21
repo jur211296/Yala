@@ -14,7 +14,8 @@
  *
  * Al llegar el correo del banco, `processIncomingMail` (`email.ts`) deja el borrador en la cola como siempre y después
  * llama a `confirmarPagoApplePay`: si un pago de la cuenta casa con la regla FUERTE (`match.ts`), se marca
- * `confirmado_en` y el aviso del banco no sale. Cualquier error o duda: el aviso sale como hoy.
+ * `confirmado_en` y el aviso del banco no sale. Cualquier error o duda: el aviso sale como hoy. Si la tarjeta de ese pago
+ * sigue en sus 5 minutos y tiene token, el correo la completa con sus datos (`actualizarTarjetaApplePay`, YAL-647).
  *
  * Mínimo de datos (`migrations/0009_applepay_pendiente.sql`): importe, moneda, comercio recortado, últimos 4, hora y huso.
  * Vive 6 h. Nunca se loguea el importe ni el comercio. Se borra con la cuenta (`borrarPagosApplePay`, desde
