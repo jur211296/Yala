@@ -17,6 +17,10 @@
  * `confirmado_en` y el aviso del banco no sale. Cualquier error o duda: el aviso sale como hoy. Si la tarjeta de ese pago
  * sigue en sus 5 minutos y tiene token, el correo la completa con sus datos (`actualizarTarjetaApplePay`, YAL-647).
  *
+ * El orden contrario —el correo abrió su tarjeta y el registro llega después, con la tarjeta de Apple Pay abierta— lo
+ * resuelve la ruta al registrar el token: retira la de Apple Pay repetida y deja la del correo (`retirarApplePayRepetida`,
+ * YAL-648). Con duda sobre la pareja no toca ninguna.
+ *
  * Mínimo de datos (`migrations/0009_applepay_pendiente.sql`): importe, moneda, comercio recortado, últimos 4, hora y huso.
  * Vive 6 h. Nunca se loguea el importe ni el comercio. Se borra con la cuenta (`borrarPagosApplePay`, desde
  * `deleteMailData`).
@@ -32,6 +36,7 @@ import type { Env } from "../env";
 import { jsonError } from "../errors";
 import { requireUser } from "../sync/account";
 import { cierrePorPushListo, guardarToken } from "./liveactivity";
+import { retirarApplePayRepetida } from "./liveactivityCorreo/tarjeta";
 import { esMismoPago, normalizedLast4, strongTimeGap, type MovimientoCorreo, type PagoApplePay } from "./match";
 
 type Ctx = Context<{ Bindings: Env }>;
@@ -283,6 +288,9 @@ export async function handleApplePayPendiente(c: Ctx): Promise<Response> {
   if (!body.activityPushToken) return c.json(respuesta);
   let cierrePorPush = false;
   if (outcome === "registered") {
+    // El correo del mismo pago llegó antes y su tarjeta sigue en pantalla: la de Apple Pay sobra y se retira (YAL-648). Va
+    // antes de `cierrePorPushListo`: si se retiró, el pago queda cerrado y la app no espera otro cierre. Nunca lanza.
+    await retirarApplePayRepetida(c.env, auth.sub, body.id);
     try {
       cierrePorPush = await cierrePorPushListo(c.env, auth.sub, body.id);
     } catch (err) {
