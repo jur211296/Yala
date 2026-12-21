@@ -96,7 +96,7 @@ struct EntreTodosEsTodaLaMesaTests {
         ])
     }
 
-    @Test("La imagen «Con detalle»: Ana lleva su tercio de cada línea y las líneas dicen «Entre todos»")
+    @Test("La imagen «Con detalle»: Ana lleva su tercio de cada línea y las líneas dicen «Entre 3»")
     func casoDelBarrido_imagen() throws {
         let model = boleta(Self.puntoAzul())
         let content = try #require(DividirBoletaImageBuilder.make(
@@ -105,11 +105,16 @@ struct EntreTodosEsTodaLaMesaTests {
             money: { String(format: "S/ %.2f", Double($0) / 100) }))
         let ana = try #require(content.rows.first { $0.name == "Ana" })
         #expect(ana.amount == "S/ 38.66")
-        #expect(ana.items.count == 4, "Ana come de las cuatro líneas «Entre todos». \(ana.items)")
+        let anaCard = try #require(content.cards.first { $0.name == "Ana" })
+        #expect(anaCard.amount == "S/ 38.66")
+        #expect(anaCard.items.count == 4, "Ana come de las cuatro líneas «Entre todos». \(anaCard.items)")
         #expect(content.rows.first { $0.name == "Nero" }?.amount == "S/ 97.67")
-        #expect(content.payerLine == "La parte de Jürgen: S/ 38.67")
-        #expect(content.lines.filter { $0.who == "Entre todos" }.count == 4)
-        #expect(content.lines.first { $0.description == "1 Ceviche Pescado Pulpo" }?.who == "Nero")
+        // La parte de quien pagó va en su tarjeta, la primera.
+        let payer = try #require(content.cards.first)
+        #expect(payer.isPayer && payer.name == "Jürgen" && payer.amount == "S/ 38.67")
+        // Las cuatro líneas «Entre todos» son de toda la mesa: entre las tres personas.
+        #expect(content.detailLines.filter { $0.note.hasPrefix("Entre 3") }.count == 4)
+        #expect(content.detailLines.first { $0.name == "Ceviche Pescado Pulpo" }?.note == "Nero")
     }
 
     @Test("El desglose suma, por persona, exactamente su parte")
@@ -210,9 +215,16 @@ struct EntreTodosEsTodaLaMesaTests {
         oneOwesOther: "%1$@ le debe a %2$@",
         paidByTotal: "Pagó %1$@ · total %2$@",
         meName: "Jürgen",
-        payerPart: "La parte de %1$@: %2$@",
-        everyone: "Entre todos",
-        sharedBy: "entre %d",
+        detailTitle: "Detalle de la boleta",
+        payerBadge: "pagó · su parte",
+        partOf: "%1$@ de %2$@",
+        whole: "entero",
+        fixedAmountOf: "monto fijo de %@",
+        percent: "%@ %%",
+        sharedAmong: "Entre %d",
+        each: "%@ c/u",
+        extraEqual: "por igual entre %d",
+        extraProportional: "en proporción a lo consumido",
         footerTitle: "Yala",
         footerSubtitle: "yala-app.pe",
         joinNames: { $0.joined(separator: " y ") }

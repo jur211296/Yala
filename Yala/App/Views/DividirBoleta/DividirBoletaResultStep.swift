@@ -60,7 +60,13 @@ struct DividirBoletaResultStep: View {
         }
         .accessibilityIdentifier("dividir_boleta_result")
         .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) { bottomActions }
-        .task(id: renderKey) { renderPreview() }
+        .task(id: renderKey) {
+            // Escribir el título repinta la imagen: se espera a que la persona pare un momento.
+            if preview != nil {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            }
+            renderPreview()
+        }
     }
 
     // MARK: - Cabecera
@@ -194,6 +200,7 @@ struct DividirBoletaResultStep: View {
             if profileName == nil {
                 nameField
             }
+            titleField
             Picker(L10n.DividirBoleta.imageKindLabel, selection: $model.imageKind) {
                 Text(L10n.DividirBoleta.imageSummary).tag(DividirBoletaImageKind.summary)
                 Text(L10n.DividirBoleta.imageDetailed).tag(DividirBoletaImageKind.detailed)
@@ -306,6 +313,30 @@ struct DividirBoletaResultStep: View {
         }
     }
 
+    /// El nombre de la salida, arriba en la imagen. Nace con el local que leyó la IA; si no leyó ninguno, la persona lo
+    /// escribe («Cena del domingo»). Vacío, la imagen no lleva título.
+    private var titleField: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            Text(L10n.DividirBoleta.imageTitleLabel)
+                .font(DS.Typography.label)
+                .foregroundStyle(.thPrimaryText)
+            TextField(L10n.DividirBoleta.imageTitlePlaceholder, text: $model.outingTitle)
+                .textInputAutocapitalization(.sentences)
+                .submitLabel(.done)
+                .padding(.horizontal, DS.Spacing.md)
+                .frame(minHeight: 44)
+                .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                .accessibilityLabel(L10n.DividirBoleta.imageTitleLabel)
+                .accessibilityIdentifier("dividir_boleta_outing_title")
+                .onChange(of: model.outingTitle) { _, new in limitTitle(new) }
+        }
+    }
+
+    private func limitTitle(_ text: String) {
+        guard text.count > DividirBoletaLogic.maxTitleLength else { return }
+        model.outingTitle = String(text.prefix(DividirBoletaLogic.maxTitleLength))
+    }
+
     private func saveTypedName() {
         let name = typedName.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard !name.isEmpty else { return }
@@ -367,8 +398,20 @@ struct DividirBoletaResultStep: View {
     /// Lo que cambia la imagen: si cambia, se vuelve a pintar la vista previa.
     private var renderKey: String {
         [model.imageKind.rawValue, model.imageStyle.rawValue, model.payerID, model.mode.rawValue, meNameForImage ?? "",
+         imageTitle ?? "", linesKey,
          "\(model.shareCents.sorted { $0.key < $1.key })", model.people.map(\.name).joined(separator: "|")]
             .joined(separator: "#")
+    }
+
+    /// Cómo se partió cada línea: con porciones, % o monto la imagen lo dice aunque las partes no cambien.
+    private var linesKey: String {
+        model.lines.map { line in
+            let split = line.split.map { split in
+                split.mode.rawValue + split.values.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined()
+            }
+            return line.id.uuidString + line.description + (split ?? "")
+        }
+        .joined(separator: ",")
     }
 
     private func renderPreview() {
@@ -391,7 +434,7 @@ struct DividirBoletaResultStep: View {
         guard let meName = meNameForImage else { return nil }
         return DividirBoletaImageBuilder.make(
             kind: model.imageKind,
-            merchant: merchantName,
+            merchant: imageTitle,
             dateText: Date.now.formatted(.dateTime.day().month(.abbreviated).year().locale(LanguageManager.resolved.locale)),
             lines: model.lines,
             people: model.people,
@@ -404,8 +447,11 @@ struct DividirBoletaResultStep: View {
 
     private var previewAccessibilityValue: String {
         guard let content = imageContent else { return "" }
-        let rows = content.rows.map { "\($0.name) \($0.amount)" }.joined(separator: ", ")
-        return "\(content.headline) \(content.headlineAmount). \(rows)"
+        let people = content.cards.isEmpty
+            ? content.rows.map { "\($0.name) \($0.amount)" }
+            : content.cards.map { "\($0.name) \($0.amount)" }
+        let title = content.title.map { "\($0). " } ?? ""
+        return "\(title)\(content.headline) \(content.headlineAmount). \(people.joined(separator: ", "))"
     }
 
     /// El nombre del perfil, si lo hay. «Usuario» es el valor por defecto de `AppPreferences.userName`: no es un nombre.
@@ -421,7 +467,14 @@ struct DividirBoletaResultStep: View {
         return typed.isEmpty ? nil : String(typed.prefix(DividirBoletaLogic.maxNameLength))
     }
 
-    private var merchantName: String { model.merchant ?? L10n.DividirBoleta.resultMerchantFallback }
+    /// El título de la imagen: el de la salida, sin espacios de más. `nil` si está vacío.
+    private var imageTitle: String? {
+        let title = model.outingTitle.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return title.isEmpty ? nil : title
+    }
+
+    /// Dentro de la app, la cabecera del reparto dice el nombre de la salida o «Boleta».
+    private var merchantName: String { imageTitle ?? L10n.DividirBoleta.resultMerchantFallback }
 
     // MARK: - Formato
 
@@ -446,9 +499,16 @@ enum DividirBoletaFlowTexts {
             oneOwesOther: raw("image.oneOwesOther"),
             paidByTotal: raw("image.paidByTotal"),
             meName: meName,
-            payerPart: raw("image.payerPart"),
-            everyone: raw("image.everyone"),
-            sharedBy: raw("image.sharedBy"),
+            detailTitle: raw("image.detailTitle"),
+            payerBadge: raw("image.payerBadge"),
+            partOf: raw("image.partOf"),
+            whole: raw("image.whole"),
+            fixedAmountOf: raw("image.fixedAmountOf"),
+            percent: raw("image.percent"),
+            sharedAmong: raw("image.sharedAmong"),
+            each: raw("image.each"),
+            extraEqual: raw("image.extraEqual"),
+            extraProportional: raw("image.extraProportional"),
             footerTitle: raw("image.footerTitle"),
             footerSubtitle: raw("image.footerSubtitle"),
             joinNames: { $0.formatted(.list(type: .and).locale(locale)) }

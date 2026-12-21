@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "BOLETA-IMAGEN-DETALLADA-A",
+    "BOLETA-TITULO-SALIDA"
+  ],
+  "coverage": "unit:YalaTests/DividirBoletaImagenDetallada/DividirBoletaImagenDetalladaTests — 2026-12-21 (imagen A, tras la cena de 13): quien pagó primero con «pagó · su parte», un renglón por ítem con «1/12 de S/ 1,188.00» o «entero» y su monto, renglones que suman la tarjeta y tarjetas que suman el total al céntimo, la cantidad aparte del nombre («Opción ilimitada de pollo × 12», medidas que se quedan), la propina «por igual entre 13» o «en proporción a lo consumido» y su «c/u» solo si es exacto, líneas en %, porciones y monto dichas en la tarjeta y en el detalle, el título de la salida con y sin local leído (nunca «BOLETA»), ningún monto que se encoja, sin la rayita rosa suelta del diseño «Yala», contraste AA de los colores nuevos y la cena de 13 pintada en los tres diseños.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/App/Views/DividirBoleta/DividirBoletaShareCard.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaResultStep.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaModel.swift",
+    "Yala/App/Logic/DividirBoleta/DividirBoletaLogic.swift"
+  ]
+}

@@ -22,9 +22,16 @@ struct DividirBoletaImagenTests {
         oneOwesOther: "%1$@ le debe a %2$@",
         paidByTotal: "Pagó %1$@ · total %2$@",
         meName: "Jürgen",
-        payerPart: "La parte de %1$@: %2$@",
-        everyone: "Entre todos",
-        sharedBy: "entre %d",
+        detailTitle: "Detalle de la boleta",
+        payerBadge: "pagó · su parte",
+        partOf: "%1$@ de %2$@",
+        whole: "entero",
+        fixedAmountOf: "monto fijo de %@",
+        percent: "%@ %%",
+        sharedAmong: "Entre %d",
+        each: "%@ c/u",
+        extraEqual: "por igual entre %d",
+        extraProportional: "en proporción a lo consumido",
         footerTitle: "Dividido con Yala",
         footerSubtitle: "Reparte tu cuenta gratis",
         joinNames: { $0.joined(separator: " y ") }
@@ -75,9 +82,10 @@ struct DividirBoletaImagenTests {
         #expect(content.subtitle == "Pagó Jürgen · total S/ 260.70")
         #expect(content.rows.map(\.name) == ["Carla", "Martín", "Rocío"])
         #expect(content.rows.map(\.amount) == ["S/ 53.90", "S/ 67.10", "S/ 71.50"])
-        #expect(content.rows.allSatisfy { $0.items.isEmpty })
-        #expect(content.lines.isEmpty)
-        #expect(content.payerLine == nil)
+        // «Solo resumen» no trae tarjetas por persona (tampoco la de quien pagó) ni el detalle de la boleta.
+        #expect(content.cards.isEmpty)
+        #expect(!content.cards.contains { $0.isPayer })
+        #expect(content.detailLines.isEmpty)
     }
 
     @Test("Solo resumen, pagó Carla: «A Carla le deben» y yo salgo con mi nombre entre los que le deben")
@@ -109,29 +117,39 @@ struct DividirBoletaImagenTests {
 
     // MARK: - Con detalle
 
-    @Test("Con detalle: qué le tocó a cada uno, las líneas con quién las pagó y la parte de quien pagó")
+    @Test("Con detalle: qué le tocó a cada uno con su fracción, las líneas con cómo se partieron y la tarjeta de quien pagó")
     func detailed() throws {
         let content = try #require(Self.image(.detailed))
-        #expect(content.payerLine == "La parte de Jürgen: S/ 68.20")
-        let carla = try #require(content.rows.first { $0.name == "Carla" })
-        // Dentro de cada importe va un espacio duro, para que no se parta al cambiar de línea.
-        #expect(carla.items.map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") } == [
-            "Ají de gallina S/ 36.00",
-            "Chicha morada 1 L (entre 4) S/ 6.00",
-            "Gaseosa 500 ml ×2 (entre 2) S/ 7.00",
-            "Propina 10 % S/ 4.90",
+        // La parte de quien pagó va en su tarjeta, la primera.
+        let payer = try #require(content.cards.first)
+        #expect(payer.isPayer && payer.name == "Jürgen" && payer.amount == "S/ 68.20")
+        let carla = try #require(content.cards.first { $0.name == "Carla" })
+        #expect(carla.items.map(\.text) == [
+            "Ají de gallina · entero",
+            "Chicha morada 1 L · 1/4 de S/ 24.00",
+            "Gaseosa 500 ml · 1/2 de S/ 14.00",
+            "Propina 10 % · en proporción a lo consumido",
         ])
+        #expect(carla.items.map(\.amount) == ["S/ 36.00", "S/ 6.00", "S/ 7.00", "S/ 4.90"])
         // 7 líneas de consumo y la propina incluida.
-        #expect(content.lines.count == 8)
-        #expect(content.lines.first { $0.description == "Chicha morada 1 L" }?.who == "Entre todos")
-        #expect(content.lines.first { $0.description == "Gaseosa 500 ml ×2" }?.who == "Carla y Martín")
-        #expect(content.lines.first { $0.description == "Leche de tigre para compartir" }?.who == "Jürgen y Rocío")
+        #expect(content.detailLines.count == 8)
+        #expect(content.detailLines.first { $0.name == "Chicha morada 1 L" }?.note == "Entre 4 · S/ 6.00 c/u")
+        #expect(content.detailLines.first { $0.name == "Gaseosa 500 ml" }?.note == "Entre 2 · S/ 7.00 c/u")
+        #expect(content.detailLines.first { $0.name == "Leche de tigre para compartir" }?.note == "Entre 2 · S/ 14.00 c/u")
+        // Quiénes comparten cada línea se lee en sus tarjetas.
+        func who(_ prefix: String) -> [String] {
+            content.cards.filter { $0.items.contains { $0.text.hasPrefix(prefix) } }.map(\.name)
+        }
+        #expect(who("Chicha morada 1 L") == ["Jürgen", "Carla", "Martín", "Rocío"])
+        #expect(who("Gaseosa 500 ml") == ["Carla", "Martín"])
+        #expect(who("Leche de tigre para compartir") == ["Jürgen", "Rocío"])
     }
 
-    @Test("Con detalle y pagó Carla: su parte va aparte, no entre los que le deben")
+    @Test("Con detalle y pagó Carla: su parte va en su tarjeta, la primera, no entre los que le deben")
     func detailed_payerIsCarla() throws {
         let content = try #require(Self.image(.detailed, payer: "Carla"))
-        #expect(content.payerLine == "La parte de Carla: S/ 53.90")
+        let payer = try #require(content.cards.first)
+        #expect(payer.isPayer && payer.name == "Carla" && payer.amount == "S/ 53.90")
         #expect(!content.rows.contains { $0.name == "Carla" })
     }
 
@@ -141,7 +159,7 @@ struct DividirBoletaImagenTests {
         var lines = base.lines
         lines[7].extraShare = .excluded
         let content = try #require(Self.image(.detailed, boleta: Boleta(people: base.people, lines: lines)))
-        #expect(content.lines.count == 7)
+        #expect(content.detailLines.count == 7)
         #expect(content.headlineAmount == "S/ 175.00")
     }
 
@@ -150,7 +168,8 @@ struct DividirBoletaImagenTests {
         for kind in DividirBoletaImageKind.allCases {
             for payer in [nil, "Carla"] {
                 let content = try #require(Self.image(kind, payer: payer))
-                let texts = [content.headline, content.subtitle, content.payerLine ?? ""] + content.rows.map(\.name)
+                let texts = [content.headline, content.subtitle] + content.rows.map(\.name)
+                    + content.cards.map(\.name) + content.cards.flatMap { $0.items.map(\.text) }
                 for text in texts {
                     #expect(!text.contains("Yo"), "\(kind) \(payer ?? "yo"): \(text)")
                     #expect(!text.lowercased().hasPrefix("me "), "\(kind): \(text)")

@@ -176,12 +176,8 @@ extension L10n {
         static func imageOneOwesOther(_ a0: String, _ a1: String) -> String { f("image.oneOwesOther", a0, a1) }
         /// «Pagó %1$@ · total %2$@»
         static func imagePaidByTotal(_ a0: String, _ a1: String) -> String { f("image.paidByTotal", a0, a1) }
-        /// «La parte de %1$@: %2$@»
-        static func imagePayerPart(_ a0: String, _ a1: String) -> String { f("image.payerPart", a0, a1) }
-        /// «Entre todos»
-        static var imageEveryone: String { s("image.everyone") }
-        /// «entre %d»
-        static func imageSharedBy(_ a0: Int) -> String { f("image.sharedBy", a0) }
+        // Los textos de dentro de la imagen («Detalle de la boleta», «pagó · su parte», «1/12 de…») se leen en
+        // `DividirBoletaFlowTexts.image(meName:)`.
         /// «Dividido con Yala»
         static var imageFooterTitle: String { s("image.footerTitle") }
         /// «Reparte tu cuenta gratis»
@@ -192,6 +188,10 @@ extension L10n {
         static var imageNamePlaceholder: String { s("image.namePlaceholder") }
         /// «La imagen va a otras personas: ahí sales con tu nombre. Se guarda en tu perfil.»
         static var imageNameFooter: String { s("image.nameFooter") }
+        /// «Nombre de la salida»
+        static var imageTitleLabel: String { s("image.titleLabel") }
+        /// «Ej.: Cena del domingo»
+        static var imageTitlePlaceholder: String { s("image.titlePlaceholder") }
         /// «Registrar mi parte · %@»
         static func registerButton(_ a0: String) -> String { f("register.button", a0) }
         /// «o mándala a la Bandeja»
