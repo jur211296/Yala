@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-correo-respeta-silencio-nocturno"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Correo.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-654, caso borde H14): el permiso de inicio de la tarjeta del correo del banco lleva el horario de silencio de Ajustes y el huso del iPhone ({encendido, desde, hasta, huso}, fuera de la plantilla) y la firma del registro cambia con ellos; dentro de ese horario el servidor no abre la tarjeta y el aviso sale pasivo, sin sonido. unit:YalaTests/LiveActivitySilencioNocturno/LiveActivitySilencioNocturnoTests (nombres del servidor, apagado, valores por defecto, firma, bordes de Silencio24 en Lima). gateway: test/liveactivity-silencio-nocturno/silencio.test.ts (parseo, bordes y husos, inicio-token, de noche sin tarjeta y aviso pasivo, dos teléfonos, de día y app anterior como hoy). manual: el aviso pasivo de noche en el iPhone 14 queda para el device-QA tras el despliegue.",
+  "lastVerified": "2026-12-21"
+}

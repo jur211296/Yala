@@ -11,7 +11,9 @@
  * RIESGO ACEPTADO por Jürgen: alguien con la sesión robada de una cuenta podría cerrar (retirar) las tarjetas de esa
  * cuenta o cambiar con qué teléfono y plantilla se abren. No lee importes ni toca otra cuenta.
  *
- *   POST /mail/liveactivity/inicio-token     → {token, sandbox, plantilla}: con qué abrir la tarjeta en ese teléfono.
+ *   POST /mail/liveactivity/inicio-token     → {token, sandbox, plantilla, silencio?}: con qué abrir la tarjeta en ese
+ *                                              teléfono. `silencio` = {encendido, desde, hasta, huso} (YAL-654): dentro de
+ *                                              esas horas el servidor no abre la tarjeta. Sin él, o ilegible, como antes.
  *                                              Responde {ok, encendido}. Se guarda aunque la bandera esté apagada.
  *   POST /mail/liveactivity/actividad-token  → {draftId, token, sandbox}: con qué retirar esa tarjeta. Responde {ok}.
  *   POST /mail/liveactivity/usada            → {draftId, resultado}: se tocó «Guardar» o «Editar». Responde {ok}.
@@ -28,7 +30,7 @@ import { requireUser } from "../../sync/account";
 import { sendPush } from "../../push/apns";
 import { enviarEventoTarjeta, guardarToken, type LiveActivitySender } from "../liveactivity";
 import { parsePlantilla } from "./contrato";
-import { actividadesDe, guardarTokenInicio, marcarUsada, olvidarActividad, soltar } from "./guardado";
+import { actividadesDe, guardarTokenInicio, marcarUsada, olvidarActividad, parseSilencio, soltar } from "./guardado";
 import { registrarActividad, tarjetaCorreoEncendida } from "./tarjeta";
 
 type Ctx = Context<{ Bindings: Env }>;
@@ -68,7 +70,7 @@ export async function handleInicioToken(c: Ctx): Promise<Response> {
   if (!esToken(r)) return jsonError("yala_bad_request", "token inválido", 400);
   const plantilla = parsePlantilla(r.plantilla);
   if (!plantilla) return jsonError("yala_bad_request", "plantilla inválida", 400);
-  await guardarTokenInicio(c.env, auth.sub, r.token, r.sandbox, plantilla);
+  await guardarTokenInicio(c.env, auth.sub, r.token, r.sandbox, plantilla, Date.now(), parseSilencio(r.silencio));
   return c.json({ ok: true, encendido: tarjetaCorreoEncendida(c.env) });
 }
 

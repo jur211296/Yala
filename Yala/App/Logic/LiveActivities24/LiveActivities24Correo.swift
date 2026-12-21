@@ -506,14 +506,27 @@ enum LiveActivities24Correo {
     /// - Parameter localeNumeros: la región de los números del iPhone (YAL-600). El servidor arma con ella la cifra y el
     ///   monto corto de la isla, con los separadores de Apple Pay (`montoCompacto` usa `Locale.current`). Va en la firma:
     ///   cambiar la región en Ajustes vuelve a registrar en la siguiente vuelta a primer plano.
+    /// - Parameters:
+    ///   - silencio: las horas de silencio de este teléfono (YAL-654). El servidor no conoce el silencio y abría la tarjeta
+    ///     de noche, cuando la de Apple Pay no se abre: con esto, dentro de esas horas no la abre y el aviso sale sin sonar.
+    ///     Va en la firma, así que cambiarlo en Ajustes vuelve a registrar en la siguiente vuelta a primer plano.
+    ///   - huso: el huso del iPhone (IANA): el servidor mira la hora en él. Cambiar de huso también vuelve a registrar.
     static func cuerpoDeInicio(token: String, sandbox: Bool, mascota: Bool, moneda: String,
                                resolution: LocaleResolution,
-                               localeNumeros: String = Locale.current.identifier) -> [String: Any] {
+                               localeNumeros: String = Locale.current.identifier,
+                               silencio: Silencio24 = Ajustes24Almacen.leer().silencio,
+                               huso: String = TimeZone.current.identifier) -> [String: Any] {
         var plantilla: [String: Any] = LiveActivities24CorreoTextos.plantilla(resolution: resolution)
         plantilla["mascota"] = mascota
         plantilla["monedaPrincipal"] = moneda
         plantilla["localeNumeros"] = localeNumeros
-        return ["token": token, "sandbox": sandbox, "plantilla": plantilla]
+        return ["token": token, "sandbox": sandbox, "plantilla": plantilla,
+                "silencio": cuerpoDeSilencio(silencio, huso: huso)]
+    }
+
+    /// El silencio con los nombres que lee el servidor (`parseSilencio` en `gateway/src/mail/liveactivityCorreo/guardado.ts`).
+    nonisolated static func cuerpoDeSilencio(_ silencio: Silencio24, huso: String) -> [String: Any] {
+        ["encendido": silencio.encendido, "desde": silencio.desde, "hasta": silencio.hasta, "huso": huso]
     }
 
     nonisolated static func tocaRegistrar(firma: String, anterior: String?, anteriorEn: Date?, ahora: Date) -> Bool {
