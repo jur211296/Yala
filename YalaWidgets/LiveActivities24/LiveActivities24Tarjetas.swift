@@ -15,6 +15,9 @@
 //
 //  Una tarjeta pasada de tiempo (`isStale`) ya no ofrece botones: su aviso de respaldo ya salió y la acción vive ahí.
 //
+//  Las de Apple Pay y el correo enseñan «Se va en m:ss» junto al logo mientras esperan (`TarjetaVivaCuentaRegresiva`, card
+//  YAL-650), y la de Apple Pay que completó el correo, su título y la marca «Apple Pay + correo» (`TarjetaVivaUnida`).
+//
 
 import ActivityKit
 import AppIntents
@@ -26,11 +29,12 @@ import WidgetKit
 struct TarjetaApplePayLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TarjetaApplePayAtributos.self) { contexto in
-            TarjetaVivaPantalla(estado: contexto.state, referencia: contexto.attributes.referencia,
+            TarjetaVivaPantalla(estado: TarjetaVivaTextos.unida(contexto.state), referencia: contexto.attributes.referencia,
                                 pasada: contexto.isStale,
-                                mascota: Self.mascota(contexto.state, contexto.attributes))
+                                mascota: Self.mascota(contexto.state, contexto.attributes),
+                                seVaEn: contexto.attributes.seVaEn)
         } dynamicIsland: { contexto in
-            TarjetaVivaIsla.isla(estado: contexto.state, referencia: contexto.attributes.referencia,
+            TarjetaVivaIsla.isla(estado: TarjetaVivaTextos.unida(contexto.state), referencia: contexto.attributes.referencia,
                                  pasada: contexto.isStale, mascota: Self.mascota(contexto.state, contexto.attributes))
         }
     }
@@ -46,7 +50,8 @@ struct TarjetaBancoCorreoLiveActivity: Widget {
         ActivityConfiguration(for: TarjetaBancoCorreoAtributos.self) { contexto in
             TarjetaVivaPantalla(estado: Self.estado(contexto.state, contexto.attributes),
                                 referencia: contexto.attributes.referencia, pasada: contexto.isStale,
-                                mascota: Self.mascota(contexto.state, contexto.attributes))
+                                mascota: Self.mascota(contexto.state, contexto.attributes),
+                                seVaEn: contexto.attributes.seVaEn)
         } dynamicIsland: { contexto in
             TarjetaVivaIsla.isla(estado: Self.estado(contexto.state, contexto.attributes),
                                  referencia: contexto.attributes.referencia, pasada: contexto.isStale,
@@ -109,6 +114,28 @@ struct TarjetaVozLiveActivity: Widget {
 
     static func mascota(_ estado: TarjetaVivaEstado, _ atributos: TarjetaVozAtributos) -> MascotaEstado? {
         TarjetaVivaMascota.cara(.voz, estado: estado, visible: atributos.mascota)
+    }
+}
+
+// MARK: - Textos que pone la extensión
+
+/// Los pocos textos que no llegan resueltos de la app: la marca de la tarjeta unida la manda el servidor, que no traduce,
+/// y la cuenta regresiva es un contador del sistema. Van en el idioma del sistema (tabla `LiveActivities24` de la
+/// extensión).
+enum TarjetaVivaTextos {
+    static let textoDeLaMarca = String(localized: "liveActivities24.unida.marca", table: "LiveActivities24")
+
+    static func unida(_ estado: TarjetaVivaEstado) -> TarjetaVivaEstado {
+        guard estado.unida == true else { return estado }
+        return TarjetaVivaUnida.presentar(
+            estado,
+            titulo: String(localized: "liveActivities24.applePay.confirmado.titulo", table: "LiveActivities24"),
+            marca: textoDeLaMarca)
+    }
+
+    /// La marca que no se recorta, solo en la tarjeta unida.
+    static func marca(_ estado: TarjetaVivaEstado) -> String? {
+        estado.unida == true && !estado.terminado ? textoDeLaMarca : nil
     }
 }
 
@@ -210,18 +237,23 @@ struct TarjetaVivaPantalla: View {
     let pasada: Bool
     /// La cara de Yala IA junto al logo, o `nil` (presupuesto, o la mascota apagada): la tarjeta de siempre.
     var mascota: MascotaEstado? = nil
+    /// Cuándo se va (Apple Pay y correo), en segundos desde 1970. `nil`: sin cuenta regresiva.
+    var seVaEn: Double? = nil
 
     @Environment(\.dynamicTypeSize) private var tamanoDelTexto
 
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
             VStack(alignment: .leading, spacing: WidgetDS.Spacing.xs) {
-                TarjetaVivaCabecera(estado: estado, mascota: mascota)
+                TarjetaVivaCabecera(estado: estado, mascota: mascota,
+                                    seVaEn: TarjetaVivaCuentaRegresiva.fin(seVaEn: seVaEn, estado: estado, pasada: pasada))
                 TarjetaVivaLinea(estado: estado)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(estado.cabecera). \(estado.resumenAccesible)")
-            if !estado.pildoras.isEmpty { TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .indigo) }
+            if !estado.pildoras.isEmpty {
+                TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .indigo, marcaFija: TarjetaVivaTextos.marca(estado))
+            }
             if let progreso = estado.progreso, let tramo = estado.tramo {
                 TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo), carril: .indigo)
             }
@@ -242,10 +274,13 @@ struct TarjetaVivaPantalla: View {
 }
 
 /// El logo a la izquierda y, a la derecha, la cifra (monto, %), el reloj de la voz o «✓» si algo quedó hecho. El reloj
-/// corre solo, sin actualizar la tarjeta.
+/// corre solo, sin actualizar la tarjeta. La cuenta regresiva va en esta fila, a la izquierda de la cifra: la tarjeta ya
+/// mide 155 de los 160 pt que iOS le deja, y otra fila se recortaba (medido el 21-dic-2026 en el iPhone 17 Pro).
 struct TarjetaVivaCabecera: View {
     let estado: TarjetaVivaEstado
     var mascota: MascotaEstado? = nil
+    /// Hasta cuándo cuenta «Se va en…», ya resuelto (`TarjetaVivaCuentaRegresiva.fin`). `nil`: no se enseña.
+    var seVaEn: Date? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: WidgetDS.Spacing.sm) {
@@ -254,6 +289,7 @@ struct TarjetaVivaCabecera: View {
                 TarjetaVivaMascotaVista(estado: mascota, lado: TarjetaVivaMascotaVista.ladoPantalla)
             }
             Spacer(minLength: WidgetDS.Spacing.sm)
+            if let seVaEn { TarjetaVivaCuentaRegresivaVista(fin: seVaEn) }
             derecha
         }
     }
@@ -310,16 +346,52 @@ struct TarjetaVivaReloj: View {
     }
 }
 
+/// «Se va en 4:58», en pequeño y atenuado: informa, no apura. Contador explícito (m:ss) como el de la voz, porque con
+/// `style: .timer` la pantalla bloqueada lo resumió una vez a «<1 minuto» (y el 21-dic-2026, a «4…»). El contador va
+/// como vista propia, con el ancho de «0:00», para que no se coma la fila; por eso la frase va en dos trozos, lo de
+/// antes y lo de después del contador, que en japonés y chino van detrás. Con la pantalla bloqueada y atenuada iOS pinta
+/// los segundos como «4:--» y los vuelve a pintar al despertarla (medido el 21-dic-2026 en el iPhone 17 Pro, iOS 27.2).
+/// VoiceOver no lo lee: la cabecera se lee como un bloque, con el resumen de la tarjeta.
+struct TarjetaVivaCuentaRegresivaVista: View {
+    let fin: Date
+
+    private static let antes = String(localized: "liveActivities24.seVaEn.antes", table: "LiveActivities24")
+    private static let despues = String(localized: "liveActivities24.seVaEn.despues", table: "LiveActivities24")
+
+    var body: some View {
+        HStack(spacing: WidgetDS.Spacing.xxs) {
+            if !Self.antes.isEmpty { Text(Self.antes).lineLimit(1) }
+            // Un contador no tiene ancho propio y se come la fila: se mide con «0:00» oculto y se pinta encima.
+            Text(verbatim: "0:00").hidden().overlay(alignment: .leading) {
+                // `min`: si la tarjeta se pinta justo en su fin, el reloj ya pasó el `fin` que se comprobó antes, y un
+                // intervalo al revés detiene la extensión.
+                Text(timerInterval: min(Date.now, fin)...fin, countsDown: true)
+            }
+            if !Self.despues.isEmpty { Text(Self.despues).lineLimit(1) }
+        }
+        .font(WidgetDS.Typography.captionMono)
+        .foregroundStyle(.white.opacity(0.75))
+    }
+}
+
 /// Las etiquetas: lo que falta («saber») en ámbar sólido; lo demás, en el relleno de la superficie con texto blanco.
 struct TarjetaVivaPildoras: View {
     let pildoras: [TarjetaVivaPildora]
     let superficie: TarjetaVivaSuperficie
+    /// La tarjeta unida (card YAL-650): sus tres etiquetas (cuenta, categoría y la marca) se quedan en UNA fila y, si no
+    /// caben, se recortan con «…» la cuenta y la categoría, nunca la marca. Apiladas, la tarjeta pasaba de los 160 pt
+    /// y iOS le cortaba el botón (medido el 21-dic-2026 en el iPhone 17 Pro).
+    var marcaFija: String? = nil
 
     var body: some View {
         // Las etiquetas pasan a la línea siguiente si no caben (idiomas largos, texto grande).
         ViewThatFits(in: .horizontal) {
             HStack(spacing: WidgetDS.Spacing.xs) { etiquetas }
-            VStack(alignment: .leading, spacing: WidgetDS.Spacing.xs) { etiquetas }
+            if marcaFija != nil {
+                HStack(spacing: WidgetDS.Spacing.xs) { etiquetas }.fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: WidgetDS.Spacing.xs) { etiquetas }
+            }
         }
     }
 
@@ -334,6 +406,7 @@ struct TarjetaVivaPildoras: View {
                 .padding(.horizontal, WidgetDS.Spacing.sm)
                 .padding(.vertical, WidgetDS.Spacing.xxs)
                 .background(aviso ? WidgetColors.tarjetaVivaAviso : superficie.relleno, in: Capsule())
+                .layoutPriority(pildora.texto == marcaFija ? 1 : 0)
         }
     }
 }
@@ -437,7 +510,10 @@ enum TarjetaVivaIsla {
                     // en 160 pt, y en dos líneas el recibo de Apple Pay cortaba los botones por abajo (medido en el
                     // simulador el 15-dic-2026, con y sin Yala IA).
                     TarjetaVivaLinea(estado: estado)
-                    if !estado.pildoras.isEmpty { TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .isla) }
+                    if !estado.pildoras.isEmpty {
+                        TarjetaVivaPildoras(pildoras: estado.pildoras, superficie: .isla,
+                                            marcaFija: TarjetaVivaTextos.marca(estado))
+                    }
                     if let progreso = estado.progreso, let tramo = estado.tramo {
                         TarjetaVivaBarra(progreso: progreso, color: TarjetaVivaColor.tramo(tramo), carril: .isla)
                     }

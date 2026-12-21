@@ -61,3 +61,6 @@
 "liveActivities24.intent.listo" = "ボイスメモを終える";
 "liveActivities24.intent.cancelar" = "ボイスメモをキャンセル";
 "liveActivities24.intent.seguir" = "録音を再開";
+"liveActivities24.seVaEn.antes" = "あと";
+"liveActivities24.seVaEn.despues" = "で消えます";
+"liveActivities24.unida.marca" = "Apple Pay＋メール";

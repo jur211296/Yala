@@ -19,6 +19,9 @@
 //    enseñan el mismo pago con la app cerrada, con la búsqueda exacta de antes y con la de ahora; `applepay-al-dia` abre
 //    una tarjeta sin cuenta ni categoría y a los 3 segundos la pone al día como lo hace la app al crear el borrador.
 //    `applepay-monto-grande` abre el pago con un monto de cinco cifras (S/ 12,480.00) para medir la isla.
+//    `applepay-unida` abre la tarjeta de Apple Pay como la deja el servidor cuando la completa el correo, con la marca
+//    de tarjeta unida, y `correo-cuenta-regresiva` la del correo con su hora de fin, como la mandará el servidor (card
+//    YAL-650; el servidor de hoy no manda ninguna de las dos).
 //
 
 #if DEBUG
@@ -166,7 +169,9 @@ enum LiveActivities24PruebaUI {
         if estado == "correo-guardado" {
             tarjeta = LiveActivities24Correo.estado(tarjeta, tras: .guardado, referencia: referencia)
         }
-        _ = LiveActivities24Gestor.abrir(TarjetaBancoCorreoAtributos(referencia: referencia, mascota: true), estado: tarjeta)
+        let seVaEn = estado == "correo-cuenta-regresiva" ? TarjetaVivaCuentaRegresiva.finDesde(.now) : nil
+        _ = LiveActivities24Gestor.abrir(TarjetaBancoCorreoAtributos(referencia: referencia, mascota: true, seVaEn: seVaEn),
+                                         estado: tarjeta)
     }
 
     private static func demo(_ estado: String) async {
@@ -202,6 +207,17 @@ enum LiveActivities24PruebaUI {
             pago.importe = 12_480
             abrirApplePay(pago, .propuesta)
         case "applepay-guardado": abrirApplePay(pago, .guardado)
+        case "applepay-unida":
+            // Lo que manda el servidor al completarla (`estadoApplePayCompletado`): un solo «Aprobar en Yala» que abre
+            // el borrador del correo, y la marca.
+            var unida = LiveActivities24ApplePay.estado(pago, fase: .propuesta)
+            let enlace = "yala://inbox/mail/5b1e7a6c-0000-4000-8000-000000000001"
+            unida.botones = [TarjetaVivaBoton(titulo: LiveActivities24Texto.Boton.completar, accion: .abrir,
+                                              principal: true, enlace: enlace,
+                                              etiquetaAccesible: LiveActivities24Texto.Boton.completar)]
+            unida.enlace = enlace
+            unida.unida = true
+            _ = LiveActivities24Gestor.abrir(TarjetaApplePayAtributos(referencia: pago.referencia), estado: unida)
         case "applepay-antes", "applepay-sin-app":
             let r = sinApp(exacta: estado == "applepay-antes")
             pago.monto = "S/ 954.00"

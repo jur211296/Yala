@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-21-cuenta-regresiva-y-tarjeta-unida"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Atributos.swift",
+    "YalaWidgets/LiveActivities24/LiveActivities24Tarjetas.swift"
+  ],
+  "coverage": "2026-12-21 (YAL-650): las tarjetas de Apple Pay y del correo enseñan «Se va en m:ss» hasta sus 5 minutos (hora de fin en los atributos, `seVaEn`), y se esconde con el resultado puesto, pasada de tiempo o sin hora de fin. La de Apple Pay con la marca `unida` pone «El banco lo confirmó», la píldora «Apple Pay + correo» en una sola fila y solo «Aprobar en Yala». Lo que manda hoy el servidor (sin `seVaEn` ni `unida`) se ve como antes. unit:YalaTests/LiveActivityCuentaRegresiva/CuentaRegresivaYTarjetaUnidaTests. Las capturas, con los demos `applepay-unida` y `correo-cuenta-regresiva`; la pantalla bloqueada real se valida en el dispositivo.",
+  "lastVerified": "2026-12-21"
+}

@@ -41,3 +41,9 @@ primera. ⇒ tras conducir la pantalla bloqueada, borra el simulador antes de co
 **2026-12-15, Max (Xcode 27.3, iOS 27.2), al revés que en la Mini:** `axe button lock` **sin** duración bloquea; con 0,3
 no hizo nada y con 1 s abrió Siri. Comprueba siempre el bloqueo con `axe describe-ui | grep "para desbloquear"` y repite
 hasta que salga. `axe button home` una o dos veces desbloqueó.
+
+**2026-12-21 (cuenta regresiva, YAL-650), Max:** recién bloqueada, la pantalla queda atenuada y un contador
+(`Text(timerInterval:countsDown: true)`) sale «4:--»; ni un toque la despertó. **Para ver la tarjeta despierta, con
+segundos: otra app delante (`simctl launch … com.apple.Preferences`) y bajar el Centro de notificaciones con
+`axe swipe --start-x 80 --start-y 5 --end-x 80 --end-y 600`**; ahí sale la tarjeta igual que en la bloqueada. Y en
+zsh, `set -- $p` no parte la cadena: un bucle de capturas con eso escribió todo a rutas vacías sin avisar.
