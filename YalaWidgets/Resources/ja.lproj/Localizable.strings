@@ -188,6 +188,7 @@
 "widget.expense.previousToDate" = "%1$@の同じ日まで：%2$@";
 "widget.expense.previousToDate.year" = "%1$@の同じ日まで：%2$@";
 "widget.expense.perDay" = "1日あたり %@";
+"widget.expense.moneyIn" = "入金";
 "widget.expense.comparison.a11y" = "%2$@の同じ日と比べて %1$@";
 "widget.budgets.exceeded.one" = "1件超過";
 "widget.budgets.exceeded.other" = "%d件超過";

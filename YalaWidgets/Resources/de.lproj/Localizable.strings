@@ -188,6 +188,7 @@
 "widget.expense.previousToDate" = "Bis zu diesem Tag im %1$@: %2$@";
 "widget.expense.previousToDate.year" = "Im Jahr %1$@ bis zu diesem Tag: %2$@";
 "widget.expense.perDay" = "%@ pro Tag";
+"widget.expense.moneyIn" = "Eingänge";
 "widget.expense.comparison.a11y" = "%1$@ gegenüber %2$@ bis zu diesem Tag";
 "widget.budgets.exceeded.one" = "1 überschritten";
 "widget.budgets.exceeded.other" = "%d überschritten";

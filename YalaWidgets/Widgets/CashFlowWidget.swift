@@ -10,6 +10,9 @@
 //
 //  En «Solo gastos» la cifra grande es lo gastado y no hay ingresos ni comparación del neto: va el promedio diario.
 //
+//  Retirado de la galería de inicio (card YAL-692): lo que entró y el neto van en Gastos. No se borra: el que ya está
+//  puesto se quedaría congelado con una cifra vieja.
+//
 
 import WidgetKit
 import SwiftUI
@@ -621,6 +624,8 @@ struct LargeCashFlowView: View {
 struct CashFlowWidget: Widget {
     let kind: String = "CashFlowWidget"
 
+    private static let families = WidgetFamilies.addingExtraLargePortrait([.systemSmall, .systemMedium, .systemLarge])
+
     var body: some WidgetConfiguration {
         AppIntentConfiguration(
             kind: kind,
@@ -634,7 +639,8 @@ struct CashFlowWidget: Widget {
         }
         .configurationDisplayName("widget.gallery.cashFlow")
         .description("widget.gallery.cashFlow.desc")
-        .supportedFamilies(WidgetFamilies.addingExtraLargePortrait([.systemSmall, .systemMedium, .systemLarge]))
+        .supportedFamilies(Self.families)
+        .disfavoredLocations([.homeScreen], for: Self.families)
     }
 }
 

@@ -188,6 +188,7 @@
 "widget.expense.previousToDate" = "Op deze datum in %1$@: %2$@";
 "widget.expense.previousToDate.year" = "Op deze datum in %1$@: %2$@";
 "widget.expense.perDay" = "%@ per dag";
+"widget.expense.moneyIn" = "In";
 "widget.expense.comparison.a11y" = "%1$@ ten opzichte van %2$@ op deze datum";
 "widget.budgets.exceeded.one" = "1 overschreden";
 "widget.budgets.exceeded.other" = "%d overschreden";
