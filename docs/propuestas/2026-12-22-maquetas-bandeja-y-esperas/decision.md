@@ -42,7 +42,9 @@ En las dos: con la mascota apagada, la pantalla de hoy; con «Reducir movimiento
 
 Sin mascota: cerrar sesión, borrar datos o la cuenta, exportar y los botones que cargan.
 
-## Tercera vuelta (22-dic-2026): por aprobar
+## Tercera vuelta (22-dic-2026): aprobada
+
+Jürgen eligió la **compacta** en C5 y aprobó D1, D2 y D3.
 
 - **C5 cambia por pedido de Jürgen:** A3 aparece mientras busca el movimiento, con los registros debajo. Dos tamaños:
   compacta (recomendada, dentro de la tarjeta del aviso) y grande. Al llegar, la Gota despierta y la fila entra primera; si no
@@ -55,3 +57,17 @@ Sin mascota: cerrar sesión, borrar datos o la cuenta, exportar y los botones qu
   para revisar, comprobar, verificar, crear y conectar. También para `FullModeActivationFinaleView` («Activando tu cuenta…»).
 - **Sin cambio:** la práctica con Yala IA y el primer registro ya llevan la Gota. **Sin mascota:** «Preparando tu dirección…»
   y las esperas de borrado.
+
+## Cuarta vuelta (22-dic-2026): los asistentes con preguntas, por aprobar
+
+Hoy hay tres marcos para lo mismo. Vigentes en `origin/2.4`: `WelcomeConversationView` (la bienvenida; el `OnboardingView` de
+siete pasos es el viejo y solo queda en `FullModeActivationView.legacyOnboarding`), `TutorialQuestionScreen` (Primeros pasos;
+`FirstAccountFlowView` lleva su copia de la cabecera) y `AsistenteCreacionView` (cuenta, presupuesto, pago, préstamo, grupo, favorito).
+
+- **Una forma para los tres:** la Gota (72 pt) hace la pregunta en su globo, tramos y «2 de 4» arriba, la tarjeta de lo que
+  se crea siempre a la vista y una sola fila de opción. Al final la Gota celebra (`loHizo`); en el resumen, `propone`.
+- **No cambia:** preguntas, orden, textos, qué avanza solo y qué pide «Siguiente», «Usar formulario», los valores sugeridos.
+- **Alternativa:** la Gota de 116 pt arriba, y al lado cuando hay teclado.
+- La tarjeta de «Nuevo presupuesto» ya existe: `FirstBudgetCardPreview`. Las de pago y cuenta también; faltarían grupo y favorito.
+- 72 pt pasa del tope de 64 en uso (`MascotaReglas.topeEnUso`): decidir si va con `.bienvenida` o se queda en 64.
+- También podrían usarla las preguntas dentro del chat (`Chat/Guiados`), que llevan otra copia de la cabecera.

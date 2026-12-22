@@ -332,14 +332,14 @@ G = (AQUI / 'gota.js').read_text()
 G = G[:G.index('  renderVals()')] + "  renderVals() { return { lienzo: this.lienzo, l: +(this.props.lado ?? 96) }; }\n}"
 F['Gota'] = pagina('La Gota', '<canvas ref="{{lienzo}}" aria-hidden="true" style="display: block; flex: none; width: {{l}}px; height: {{l}}px"></canvas>', G, 200, 200, 'body{margin:0}',
     json.dumps({'estado': {'editor': 'enum', 'options': ['reposo', 'bienvenida', 'pensando', 'propone', 'cuentaSinTomarPartido', 'ayuda', 'loHizo', 'sincronizando', 'invita', 'dormido'], 'default': 'reposo'}, 'lado': {'editor': 'int', 'default': 200}}))
-import escenarios
-ESC = escenarios.hacer(globals()); F.update(ESC)
+import escenarios, asistentes
+ESC = escenarios.hacer(globals()); F.update(ESC); F.update(asistentes.hacer(globals(), escenarios.PIEZAS))
 P.mkdir(exist_ok=True)
 for n, t in F.items(): (P / f'{n}.dc.html').write_text(t)
 
 # El índice del lienzo: dos filas de cuatro y, debajo, lo demás. Una nota por opción para comentar.
-X = lambda i: i * (AN + 80); idx = {'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Bandeja vacía y mascota en las esperas', 'launch': {'view': 'canvas', 'page': 'inicio'},
-  'pages': [{'id': 'bandeja', 'name': 'A · Bandeja vacía'}, {'id': 'esperas', 'name': 'B · Esperas por pasos'}, {'id': 'otras', 'name': 'C · Las otras esperas'}, {'id': 'inicio', 'name': 'D · Bienvenida y Primeros pasos'}, {'id': 'mas', 'name': 'Lista y referencias'}], 'boards': {}, 'order': [], 'notes': {}, 'designSystems': []}
+X = lambda i: i * (AN + 80); idx = {'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Bandeja vacía y mascota en las esperas', 'launch': {'view': 'canvas', 'page': 'asistentes'},
+  'pages': [{'id': 'bandeja', 'name': 'A · Bandeja vacía'}, {'id': 'esperas', 'name': 'B · Esperas por pasos'}, {'id': 'otras', 'name': 'C · Las otras esperas'}, {'id': 'inicio', 'name': 'D · Bienvenida y Primeros pasos'}, {'id': 'asistentes', 'name': 'E · Asistentes con preguntas'}, {'id': 'mas', 'name': 'Lista y referencias'}], 'boards': {}, 'order': [], 'notes': {}, 'designSystems': []}
 def pon(n, x, y, w, h, page, titulo, inter=False):
     e = {'x': x, 'y': y, 'w': w, 'h': h, 'page': page, 'title': titulo}
     if inter: e['is_interactive'] = True
@@ -359,11 +359,15 @@ def fila_de(nombres, page, y):
     x = 0
     for n in nombres:
         w, h = json.loads(F[n].split("data-props='")[1].split("'>")[0])['$preview'].values()
-        pon(n, x, y, w, h, page, TIT[n], n != 'Revisado')
+        pon(n, x, y, w, h, page, TIT[n], n not in ('Revisado', 'Cambia'))
         idx['notes'][f'c-{n.lower()}'] = {'x': x, 'y': y + h + 60, 'w': 928, 'text': f'Jürgen, comenta «{TIT[n]}» aquí:\n', 'size': 'm', 'fill': 'gray', 'page': page}
         x += w + 80
 fila_de(['U1', 'C1', 'C2', 'C3'], 'otras', 0); fila_de(['C4', 'C5', 'C6'], 'otras', escenarios.H + 340)
 fila_de(['D1', 'D2', 'D3', 'Revisado'], 'inicio', 0)
+TIT.update({'E1': 'Bienvenida', 'E2': 'Primeros pasos: tu primera cuenta', 'E3': 'Nuevo presupuesto y las demás creaciones', 'Cambia': 'Qué cambia y qué no'})
+idx['notes']['t-asistentes'] = {'x': 0, 'y': -240, 'text': 'E · Asistentes con preguntas: hoy y dos opciones', 'kind': 'title1', 'maxW': 3952, 'page': 'asistentes'}
+fila_de(['E1', 'E2', 'E3', 'Cambia'], 'asistentes', 0)
+pon('RefAsis', 3 * 1454, 1100, 928, 640, 'asistentes', 'Referencias de Mobbin')
 pon('Lugares', 0, 0, 1120, 900, 'mas', 'En qué otras esperas'); pon('Gestos', 0, 1020, 1120, 350, 'mas', 'Qué hace en cada paso'); pon('Referencias', 1200, 0, 1120, 660, 'mas', 'Referencias de Mobbin'); pon('Gota', 1200, 780, 200, 200, 'mas', 'Pieza: la Gota')
 idx['notes']['c-mas'] = {'x': 1480, 'y': 780, 'w': AN, 'text': 'Jürgen, comenta aquí qué pantallas sí y cuáles no:\n', 'size': 'm', 'fill': 'gray', 'page': 'mas'}
 (P / 'canvas.json').write_text(json.dumps(idx, ensure_ascii=False, indent=1))
@@ -375,7 +379,7 @@ for k, u in BLOBS.items():
 esc = lambda s: json.dumps(s, ensure_ascii=False).replace('</', '<\\/')
 if __name__ == '__main__':
     sec = ''
-    for page, tit in (('bandeja', 'A · Bandeja vacía'), ('esperas', 'B · Esperas por pasos'), ('otras', 'C · Las otras esperas'), ('inicio', 'D · Bienvenida y Primeros pasos'), ('mas', 'Lista y referencias')):
+    for page, tit in (('bandeja', 'A · Bandeja vacía'), ('esperas', 'B · Esperas por pasos'), ('otras', 'C · Las otras esperas'), ('inicio', 'D · Bienvenida y Primeros pasos'), ('asistentes', 'E · Asistentes con preguntas'), ('mas', 'Lista y referencias')):
         fr = ''.join(f'<iframe title="{html.escape(e["title"])}" data-n="{k[:-8]}" width="{e["w"]}" height="{e["h"]}"></iframe>' for k, e in idx['boards'].items() if e['page'] == page and k != 'Gota.dc.html')
         sec += f'<h2>{tit}</h2><div class="fila">{fr}</div>'
     (RAIZ / 'index.html').write_text(f'''<!DOCTYPE html>

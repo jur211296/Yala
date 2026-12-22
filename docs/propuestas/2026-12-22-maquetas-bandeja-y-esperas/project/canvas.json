@@ -7,7 +7,7 @@
  "title": "Bandeja vacía y mascota en las esperas",
  "launch": {
   "view": "canvas",
-  "page": "inicio"
+  "page": "asistentes"
  },
  "pages": [
   {
@@ -25,6 +25,10 @@
   {
    "id": "inicio",
    "name": "D · Bienvenida y Primeros pasos"
+  },
+  {
+   "id": "asistentes",
+   "name": "E · Asistentes con preguntas"
   },
   {
    "id": "mas",
@@ -202,6 +206,49 @@
    "page": "inicio",
    "title": "Todo lo que revisé"
   },
+  "E1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1374,
+   "h": 1232,
+   "page": "asistentes",
+   "title": "Bienvenida",
+   "is_interactive": true
+  },
+  "E2.dc.html": {
+   "x": 1454,
+   "y": 0,
+   "w": 1374,
+   "h": 1232,
+   "page": "asistentes",
+   "title": "Primeros pasos: tu primera cuenta",
+   "is_interactive": true
+  },
+  "E3.dc.html": {
+   "x": 2908,
+   "y": 0,
+   "w": 1374,
+   "h": 1232,
+   "page": "asistentes",
+   "title": "Nuevo presupuesto y las demás creaciones",
+   "is_interactive": true
+  },
+  "Cambia.dc.html": {
+   "x": 4362,
+   "y": 0,
+   "w": 928,
+   "h": 760,
+   "page": "asistentes",
+   "title": "Qué cambia y qué no"
+  },
+  "RefAsis.dc.html": {
+   "x": 4362,
+   "y": 1100,
+   "w": 928,
+   "h": 640,
+   "page": "asistentes",
+   "title": "Referencias de Mobbin"
+  },
   "Lugares.dc.html": {
    "x": 0,
    "y": 0,
@@ -255,6 +302,11 @@
   "D2.dc.html",
   "D3.dc.html",
   "Revisado.dc.html",
+  "E1.dc.html",
+  "E2.dc.html",
+  "E3.dc.html",
+  "Cambia.dc.html",
+  "RefAsis.dc.html",
   "Lugares.dc.html",
   "Gestos.dc.html",
   "Referencias.dc.html",
@@ -463,6 +515,50 @@
    "size": "m",
    "fill": "gray",
    "page": "inicio"
+  },
+  "t-asistentes": {
+   "x": 0,
+   "y": -240,
+   "text": "E · Asistentes con preguntas: hoy y dos opciones",
+   "kind": "title1",
+   "maxW": 3952,
+   "page": "asistentes"
+  },
+  "c-e1": {
+   "x": 0,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Bienvenida» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "asistentes"
+  },
+  "c-e2": {
+   "x": 1454,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Primeros pasos: tu primera cuenta» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "asistentes"
+  },
+  "c-e3": {
+   "x": 2908,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Nuevo presupuesto y las demás creaciones» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "asistentes"
+  },
+  "c-cambia": {
+   "x": 4362,
+   "y": 820,
+   "w": 928,
+   "text": "Jürgen, comenta «Qué cambia y qué no» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "asistentes"
   },
   "c-mas": {
    "x": 1480,
