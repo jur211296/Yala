@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import UIKit
 import SwiftData
 
 /// Service for checking budgets and sending alerts when thresholds are crossed
@@ -123,13 +122,11 @@ final class BudgetAlertService {
 
         // Calculate spending
         let interval = getCurrentPeriodInterval(for: budget)
-        let checked = BudgetsViewModel.calculateSpendingChecked(
-            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment)
-        let spending = checked.spent
+        let spending = BudgetsViewModel.calculateSpendingChecked(
+            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment).spent
 
         // El límite del período con la regla del presupuesto (`LimiteDelPresupuesto`), la cifra de las pantallas.
-        let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval)
-        let limit = limite.limite
+        let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite
         guard limit > 0 else { return }
         let percentage = (spending / limit) * 100.0
 
@@ -152,9 +149,7 @@ final class BudgetAlertService {
             newThresholds: newThresholds,
             spent: spending,
             limit: limit,
-            currencyCode: currencyCode,
-            approximateMagnitude: checked.approximateMagnitude,
-            limitApproximateMagnitude: limite.magnitudAproximada
+            currencyCode: currencyCode
         )
     }
 
@@ -178,9 +173,7 @@ final class BudgetAlertService {
         newThresholds: [Int],
         spent: Double,
         limit: Double,
-        currencyCode: String,
-        approximateMagnitude: Double = 0,
-        limitApproximateMagnitude: Double = 0
+        currencyCode: String
     ) async {
         guard let maxThreshold = newThresholds.max() else { return }
 
@@ -193,12 +186,11 @@ final class BudgetAlertService {
         let delivered = await sendNotification(
             budgetID: budgetID,
             budgetName: budgetName,
+            periodKey: periodKey,
             threshold: maxThreshold,
             spent: spent,
             limit: limit,
-            currencyCode: currencyCode,
-            approximateMagnitude: approximateMagnitude,
-            limitApproximateMagnitude: limitApproximateMagnitude
+            currencyCode: currencyCode
         )
         if delivered {
             tracker.markNotified(budgetID: budgetID, periodKey: periodKey, threshold: maxThreshold)
@@ -221,12 +213,11 @@ final class BudgetAlertService {
     private func sendNotification(
         budgetID: UUID,
         budgetName: String,
+        periodKey: String,
         threshold: Int,
         spent: Double,
         limit: Double,
-        currencyCode: String,
-        approximateMagnitude: Double,
-        limitApproximateMagnitude: Double = 0
+        currencyCode: String
     ) async -> Bool {
         if let override = sendOverride {
             return await override(budgetName, threshold, spent, limit, currencyCode)
@@ -245,25 +236,22 @@ final class BudgetAlertService {
         default: message = "\(budgetName): \(threshold)%"
         }
 
-        // Live Activities 2.4: con la app delante, la tarjeta del presupuesto con su barra, y esta alerta 5 minutos
-        // detrás como respaldo. Si no se puede abrir, la alerta de siempre.
-        if UIApplication.shared.applicationState == .active,
-           await LiveActivities24Presupuesto.abrir(
-               LiveActivities24Presupuesto.Datos(
-                   presupuestoID: budgetID, nombre: budgetName, umbral: threshold, gastado: spent, limite: limit,
-                   divisa: currencyCode, magnitudDudosa: approximateMagnitude,
-                   magnitudDudosaDelLimite: limitApproximateMagnitude),
-               titulo: Self.notificationTitle, cuerpo: message) {
-            return true
-        }
-
+        // Solo la notificación, en el acto y también con Yala delante: la tarjeta en vivo de presupuesto se quitó porque
+        // repetía lo mismo (YAL-689).
         // Título «Presupuestos» y el nombre solo en el cuerpo, que ya lo trae; el toque abre ESE presupuesto
         // (UX 2.2 · L9-5). Antes llevaba solo «budgets» y abría la lista, a veces en otra pestaña.
         return await NotificationService.shared.sendNotification(
             title: Self.notificationTitle,
             body: message,
-            deepLink: BudgetAlertRouting.deepLink(for: budgetID)
+            deepLink: BudgetAlertRouting.deepLink(for: budgetID),
+            identifier: Self.notificationIdentifier(budgetID: budgetID, periodKey: periodKey, threshold: threshold)
         )
+    }
+
+    /// Uno por presupuesto, período y umbral. Con los avisos de iOS denegados la entrega falla y se reintenta con cada
+    /// gasto: el del texto cambiaba con el importe, y cada intento dejaba otra fila en Bandeja › Avisos.
+    static func notificationIdentifier(budgetID: UUID, periodKey: String, threshold: Int) -> String {
+        "budgetAlert.\(budgetID.uuidString.lowercased()).\(periodKey).\(threshold)"
     }
 
     /// El título de toda alerta de presupuesto.

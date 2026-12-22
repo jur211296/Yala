@@ -1,9 +1,8 @@
-/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
+/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
 "liveActivities24.cabecera.correo" = "Yala · E-mail do banco";
 "liveActivities24.cabecera.pago" = "Yala · Pagamento planeado";
-"liveActivities24.cabecera.presupuesto" = "Yala · Orçamento";
 "liveActivities24.cabecera.voz" = "Yala · Nota de voz";
 "liveActivities24.boton.editar" = "Editar";
 "liveActivities24.boton.guardar" = "Guardar";
@@ -45,13 +44,6 @@
 "liveActivities24.pago.pagado.titulo" = "Pago";
 "liveActivities24.pago.deshecho.titulo" = "Continua pendente";
 "liveActivities24.pago.deshecho.detalle" = "%@ voltou a ficar pendente";
-"liveActivities24.presupuesto.titulo.50" = "%@: metade usada";
-"liveActivities24.presupuesto.titulo.75" = "%@: 75 %% usado";
-"liveActivities24.presupuesto.titulo.90" = "%@: quase no limite";
-"liveActivities24.presupuesto.titulo.100" = "%@: limite atingido";
-"liveActivities24.presupuesto.titulo.otro" = "%2$@: %1$d %% usado";
-"liveActivities24.presupuesto.detalle" = "%1$@ de %2$@ · restam %3$@";
-"liveActivities24.presupuesto.detalle.encima" = "%1$@ de %2$@ · %3$@ acima";
 "liveActivities24.voz.escuchando" = "A ouvir…";
 "liveActivities24.voz.escuchando.detalle" = "Diga a despesa: “25 no almoço”";
 "liveActivities24.voz.pausa" = "Em pausa";

@@ -510,10 +510,15 @@ enum MetricsService {
     private static var defaults: UserDefaults = .standard
     private static var trackedOnceKeys: Set<String> = []
     private static var drainTask: Task<Void, Never>?
+    private static var widgetsTask: Task<Void, Never>?
+    /// Lee los widgets puestos. `nil` = no se miden (tests que no lo piden).
+    private static var readPlacedWidgets: (@Sendable () async -> [MetricsPlacedWidgets.Placed]?)?
 
     static let lastPingDayKey = "metrics.lastPingDay"
     /// `[slug: día UTC]` del último `use` de cada función (guard «uno al día por función», MetricsUse.swift).
     static let useDaysKey = "metrics.useDays"
+    /// Día UTC de la última vez que se mandaron los widgets puestos (`MetricsPlacedWidgets`).
+    static let lastWidgetsDayKey = "metrics.lastWidgetsDay"
     static let cloudRegisteredKeyPrefix = "metrics.cloudRegistered."
     /// Slugs de lo que sale una vez por instalación y ya salió (`MetricsUseFeature.isOncePerInstall`, card 4b7h).
     static let onceEmittedKey = "metrics.onceEmitted"
@@ -528,11 +533,14 @@ enum MetricsService {
     /// (tests jamás tocan `.standard` ni la red). Bajo `-uitest` no arranca.
     static func start(
         client: MetricsClient? = nil,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        placedWidgets: (@Sendable () async -> [MetricsPlacedWidgets.Placed]?)? = SwiftDataConfiguration.isRunningTests
+            ? nil : MetricsPlacedWidgets.current
     ) {
         guard !UITestHooks.isActive else { return }
         Self.client = client ?? MetricsClient()
         Self.defaults = defaults
+        readPlacedWidgets = placedWidgets
         isStarted = true
     }
 
@@ -543,6 +551,7 @@ enum MetricsService {
         MetricsSpool.clear(defaults)
         defaults.removeObject(forKey: lastPingDayKey)
         defaults.removeObject(forKey: useDaysKey)
+        defaults.removeObject(forKey: lastWidgetsDayKey)
         defaults.removeObject(forKey: onceEmittedKey)
         defaults.removeObject(forKey: newUserKey)
         defaults.removeObject(forKey: waitingMilestonesKey)
@@ -559,6 +568,9 @@ enum MetricsService {
         trackedOnceKeys = []
         drainTask?.cancel()
         drainTask = nil
+        widgetsTask?.cancel()
+        widgetsTask = nil
+        readPlacedWidgets = nil
     }
 
     // MARK: KPI 1 — usuarios activos/día
@@ -572,7 +584,31 @@ enum MetricsService {
             defaults.set(MetricsPingLogic.dayString(for: now), forKey: lastPingDayKey)
             MetricsSpool.enqueue(.ping(), defaults: defaults)
         }
+        placedWidgetsIfNeeded(now: now)
         kickDrain()
+    }
+
+    /// Qué widgets hay puestos, una vez al día (día UTC). El día se apunta solo cuando iOS contesta: si falla, lo
+    /// reintenta el siguiente primer plano. Devuelve la lectura en curso para esperarla en los tests.
+    @discardableResult
+    static func placedWidgetsIfNeeded(now: Date = .now) -> Task<Void, Never>? {
+        guard isStarted, widgetsTask == nil, let read = readPlacedWidgets,
+              MetricsPingLogic.shouldPing(lastPingDay: defaults.string(forKey: lastWidgetsDayKey), now: now)
+        else { return nil }
+        let defaults = Self.defaults
+        let task = Task { @MainActor in
+            let widgets = await read()
+            guard !Task.isCancelled else { return }
+            widgetsTask = nil
+            guard let widgets else { return }
+            defaults.set(MetricsPingLogic.dayString(for: now), forKey: lastWidgetsDayKey)
+            for name in MetricsPlacedWidgets.names(widgets) {
+                MetricsSpool.enqueue(MetricsEvent(e: "use", n: name), defaults: defaults)
+            }
+            kickDrain()
+        }
+        widgetsTask = task
+        return task
     }
 
     // MARK: KPI 2 — registros/día

@@ -2,8 +2,8 @@
 //  LiveActivities24LogicaTests.swift
 //  YalaTests
 //
-//  Live Activities 2.4: qué botones lleva cada tarjeta, cuándo se abre, los colores del presupuesto, los enlaces que
-//  abren Yala (con el aviso de respaldo que cancelan) y el reloj de la voz.
+//  Live Activities 2.4: qué botones lleva cada tarjeta, cuándo se abre, los enlaces que abren Yala
+//  (con el aviso de respaldo que cancelan) y el reloj de la voz.
 //
 
 import Foundation
@@ -104,92 +104,6 @@ struct LiveActivities24LogicaTests {
         let pagado = LiveActivities24Pago.estado(datos, fase: .pagado)
         #expect(pagado.botones.map(\.accion) == [.deshacerPago])
         #expect(pagado.tono == .hecho)
-    }
-
-    // MARK: Presupuesto
-
-    @Test func colorDelPresupuesto() {
-        typealias L = LiveActivities24Logica
-        #expect(L.tramo(porcentaje: 50, pasado: false) == .bien)
-        #expect(L.tramo(porcentaje: 89.99, pasado: false) == .bien)
-        #expect(L.tramo(porcentaje: 90, pasado: false) == .cerca)
-        #expect(L.tramo(porcentaje: 100, pasado: false) == .cerca)
-        // «Pasarse» lo dice `BudgetRemainingLogic.isOver`, no el porcentaje.
-        #expect(L.tramo(porcentaje: 100.0002, pasado: false) == .cerca)
-        #expect(L.tramo(porcentaje: 100.01, pasado: true) == .pasado)
-        #expect(L.progreso(porcentaje: 45) == 0.45)
-        #expect(L.progreso(porcentaje: 130) == 1)
-        #expect(L.progreso(porcentaje: -5) == 0)
-    }
-
-    /// Paridad con la fila de Presupuestos: medio céntimo por encima del límite (una conversión) no es pasarse.
-    @MainActor @Test func quedanYPasarseComoLaFilaDePresupuestos() {
-        typealias T = LiveActivities24Texto
-        let datos = LiveActivities24Presupuesto.Datos(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: 100,
-                                                      gastado: 1_800.004, limite: 1_800, divisa: "PEN")
-        #expect(!BudgetRemainingLogic.isOver(limit: datos.limite, spent: datos.gastado))
-        let estado = LiveActivities24Presupuesto.estado(datos)
-        let f = { (v: Double) in YalaFormatterStatic.currency(value: v, currencyCode: "PEN", isEstimate: false) }
-        #expect(estado.detalle == T.Presupuesto.detalle(f(1_800.004), f(1_800), quedan: f(0)))
-        #expect(estado.tramo == .cerca)
-    }
-
-    /// La marca «≈» va en la cifra que se pinta, con su denominador: la misma parte dudosa marca lo que queda (pequeño)
-    /// y no lo gastado (grande), como `BudgetsViewModel.rowApproximateMarks`.
-    @MainActor @Test func laMarcaAproximadaVaEnLaCifraQueSePinta() {
-        typealias T = LiveActivities24Texto
-        let datos = LiveActivities24Presupuesto.Datos(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: 90,
-                                                      gastado: 960, limite: 1_000, divisa: "PEN", magnitudDudosa: 20)
-        let marcas = BudgetsViewModel.rowApproximateMarks(limit: 1_000, spent: 960, approximateMagnitude: 20)
-        #expect(!marcas.spent && marcas.remaining, "el caso tiene que separar las dos cifras")
-        let f = { (v: Double, e: Bool) in YalaFormatterStatic.currency(value: v, currencyCode: "PEN", isEstimate: e) }
-        let estado = LiveActivities24Presupuesto.estado(datos)
-        #expect(estado.detalle == T.Presupuesto.detalle(f(960, false), f(1_000, false), quedan: f(40, true)))
-        #expect(estado.detalle != T.Presupuesto.detalle(f(960, false), f(1_000, false), quedan: f(40, false)))
-
-        var sinDuda = datos
-        sinDuda.magnitudDudosa = 0
-        #expect(LiveActivities24Presupuesto.estado(sinDuda).detalle
-                == T.Presupuesto.detalle(f(960, false), f(1_000, false), quedan: f(40, false)))
-    }
-
-    /// Un límite «según lo que ganas» con ingresos a tasa provisional lleva «≈» en el límite y en lo que queda, aunque
-    /// lo gastado sea exacto: la misma regla que la fila de Presupuestos (`limitIsApproximate`, `rowApproximateMarks`).
-    @MainActor @Test func elLimiteAproximadoLlevaSuMarcaYLaDeLoQueQueda() {
-        typealias T = LiveActivities24Texto
-        let f = { (v: Double, e: Bool) in YalaFormatterStatic.currency(value: v, currencyCode: "PEN", isEstimate: e) }
-        var datos = LiveActivities24Presupuesto.Datos(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: 90,
-                                                      gastado: 2_750, limite: 3_000, divisa: "PEN",
-                                                      magnitudDudosa: 0, magnitudDudosaDelLimite: 3_000)
-        #expect(LiveActivities24Presupuesto.estado(datos).detalle
-                == T.Presupuesto.detalle(f(2_750, false), f(3_000, true), quedan: f(250, true)))
-
-        datos.magnitudDudosaDelLimite = 0
-        #expect(LiveActivities24Presupuesto.estado(datos).detalle
-                == T.Presupuesto.detalle(f(2_750, false), f(3_000, false), quedan: f(250, false)))
-    }
-
-    @MainActor @Test func elPresupuestoNoTieneBotonesYTocarloAbreEsePresupuesto() throws {
-        let id = UUID()
-        let datos = LiveActivities24Presupuesto.Datos(presupuestoID: id, nombre: "PRUEBA-Comida", umbral: 90,
-                                                      gastado: 455, limite: 500, divisa: "PEN")
-        let estado = LiveActivities24Presupuesto.estado(datos)
-        #expect(estado.botones.isEmpty)
-        #expect(estado.cifra == "91 %")
-        #expect(estado.compacto == estado.cifra)
-        #expect(estado.tramo == .cerca)
-        #expect(estado.progreso == 0.91)
-        let url = try #require(estado.enlace.flatMap(URL.init(string:)))
-        let leido = try #require(LiveActivities24Enlaces.leer(url))
-        #expect(leido.destino == BudgetAlertRouting.deepLink(for: id))
-        #expect(leido.respaldo == LiveActivities24Presupuesto.identificadorRespaldo(datos))
-
-        var pasado = datos
-        pasado.gastado = 600
-        let encima = LiveActivities24Presupuesto.estado(pasado)
-        #expect(encima.tramo == .pasado)
-        // Nada negativo en la pantalla bloqueada: el rosa va en la barra, no en el tono.
-        #expect(encima.tono == .saber)
     }
 
     // MARK: Enlaces

@@ -1,0 +1,6 @@
+{
+  "scenarioIDs": ["2026-12-22-sin-tarjeta-de-presupuesto"],
+  "codeGlobs": ["Yala/Services/BudgetAlertService.swift", "Yala/App/Logic/LiveActivities24/LiveActivities24Gestor.swift"],
+  "coverage": "2026-12-22 (YAL-689, decisión 3A): cruzar un umbral de presupuesto manda solo la notificación, en el momento; ya no abre tarjeta en vivo, y la que dejó una versión anterior se cierra al volver a Yala. unit:YalaTests/WidgetsPuestosMedicion/WidgetsPuestosMedicionTests y BudgetAlertServiceTests.",
+  "lastVerified": "2026-12-22"
+}

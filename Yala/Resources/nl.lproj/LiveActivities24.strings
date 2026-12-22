@@ -1,9 +1,8 @@
-/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
+/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
 "liveActivities24.cabecera.correo" = "Yala · E-mail van de bank";
 "liveActivities24.cabecera.pago" = "Yala · Geplande betaling";
-"liveActivities24.cabecera.presupuesto" = "Yala · Budget";
 "liveActivities24.cabecera.voz" = "Yala · Spraaknotitie";
 "liveActivities24.boton.editar" = "Wijzig";
 "liveActivities24.boton.guardar" = "Bewaar";
@@ -45,13 +44,6 @@
 "liveActivities24.pago.pagado.titulo" = "Betaald";
 "liveActivities24.pago.deshecho.titulo" = "Staat nog open";
 "liveActivities24.pago.deshecho.detalle" = "%@ staat weer open";
-"liveActivities24.presupuesto.titulo.50" = "%@: helft besteed";
-"liveActivities24.presupuesto.titulo.75" = "%@: 75 %% besteed";
-"liveActivities24.presupuesto.titulo.90" = "%@: bijna aan de limiet";
-"liveActivities24.presupuesto.titulo.100" = "%@: limiet bereikt";
-"liveActivities24.presupuesto.titulo.otro" = "%2$@: %1$d %% besteed";
-"liveActivities24.presupuesto.detalle" = "%1$@ van %2$@ · nog %3$@";
-"liveActivities24.presupuesto.detalle.encima" = "%1$@ van %2$@ · %3$@ erover";
 "liveActivities24.voz.escuchando" = "Luistert…";
 "liveActivities24.voz.escuchando.detalle" = "Zeg de uitgave: ‘25 voor de lunch’";
 "liveActivities24.voz.pausa" = "Gepauzeerd";
