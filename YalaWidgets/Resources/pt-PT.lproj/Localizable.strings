@@ -7,8 +7,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Pagamentos agendados";
 "widget.gallery.scheduledPayments.desc" = "Os teus próximos pagamentos e subscrições. Toca para ver Pagamentos agendados.";
-"widget.gallery.quickManual" = "Novo registo";
-"widget.gallery.quickManual.desc" = "Regista uma despesa ou receita à mão. Toca para abrir Novo registo.";
+"widget.gallery.quickManual" = "Registar";
+"widget.gallery.quickManual.desc" = "Regista a digitar, por voz ou com foto. No tamanho grande, também vês os teus últimos registos.";
 "widget.gallery.quickVoice" = "Registar por voz";
 "widget.gallery.quickVoice.desc" = "Dita a tua despesa ou receita. Toca para começar a ditar.";
 "widget.gallery.quickImage" = "Foto ou ficheiro";
@@ -28,6 +28,9 @@
 "widget.gallery.categoriesPie.desc" = "Em que categorias vai o teu dinheiro. Toca para ver Distribuição.";
 "widget.gallery.subcategoriesPie" = "Subcategorias em círculo";
 "widget.gallery.subcategoriesPie.desc" = "Em que subcategorias vai o teu dinheiro. Toca para ver Distribuição por subcategoria.";
+"widget.spending.title" = "Em que gastas";
+"widget.spending.desc" = "Para onde vai o teu dinheiro, em lista ou em círculo. Toca para ver Distribuição.";
+"widget.spending.by" = "Ver por";
 "widget.gallery.topCategories" = "Categorias com mais despesas";
 "widget.gallery.topCategories.desc" = "As tuas categorias com mais despesas. Toca para ver Distribuição.";
 "widget.gallery.topSubcategories" = "Subcategorias com mais despesas";
@@ -72,8 +75,8 @@
 "widget.intent.accessoryBudget.desc" = "Orçamento mais utilizado";
 "widget.intent.accessoryPayment.title" = "Próximo pagamento";
 "widget.intent.accessoryPayment.desc" = "Próximo pagamento agendado";
-"widget.intent.quickEntry.title" = "Novo registo";
-"widget.intent.quickEntry.desc" = "Configura widgets de ação rápida para adicionar registos";
+"widget.intent.quickEntry.title" = "Registar";
+"widget.intent.quickEntry.desc" = "Escolhe o que o tamanho pequeno abre";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Mostrar";
@@ -203,6 +206,8 @@
 "widget.quick.manual" = "Digitar";
 "widget.quick.voice" = "Por voz";
 "widget.quick.photo" = "Com foto";
+"widget.quick.opens" = "Abre";
+"widget.quick.latest" = "Últimos";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Líquido até esta data em %1$@: %2$@";

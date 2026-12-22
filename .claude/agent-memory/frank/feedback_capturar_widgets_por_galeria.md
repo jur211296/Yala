@@ -27,3 +27,13 @@ widget», busca «Yala» y recorre el pager leyendo la etiqueta «Yala Dev, <tí
 (va escalada: pequeño 164 × 164, mediano 312 × 147, grande 312 × 326), con swipes de 360→60 en y=560: ~20 s por
 widget y sin errores. El panel «Personalizar» (Original/Obscuro/Transparente/Teñido) se toca por coordenadas: no sale
 en `describe-ui`.
+
+**Conducir la galería real con axe (22-dic-2026, iOS 27.2).** Sirve para probar una actualización con widgets ya puestos:
+- `axe touch --down --up --delay 2` sobre un hueco entra en edición; los toques van con `--tap-style physical` (el normal no hace nada en la pantalla de inicio) y seguidos, porque el modo edición se cierra solo.
+- En la galería, un swipe de 0.4 s de x=290 a 130 pasa UNA página; de 330 a 60 en 0.2 s salta varias.
+- `axe button home` puede no salir de la app: `simctl launch <udid> com.apple.springboard` sí, y deja la última página de inicio.
+- Lanzada desde el widget en frío, la app pierde los `-uitest-*` y sale la bienvenida: ábrela antes con ellos y déjala viva.
+- Para probar «la actualización con widgets puestos» sin otra compilación entera: con la nueva ya compilada, copia su `.app`, repón los ficheros viejos de `YalaWidgets/`, compila otra vez sobre el mismo DerivedData (~2 min) y restaura. Instala la vieja, pon los widgets, instala la nueva encima.
+- Con `-uitest-seed` hace falta también `-uitest`; sin él no siembra nada y los widgets dicen «Sin gastos».
+- Tras `simctl launch … com.apple.springboard` puedes quedar en otra página de inicio: mira el valor «Página N de M» antes de dar los widgets por borrados. En la búsqueda de la galería, filtra los elementos con `x >= 0`: los de otra página salen con x negativa y el toque cae fuera.
+- El primer toque físico tras editar un widget solo cierra el modo edición; el segundo lo abre.

@@ -4,7 +4,8 @@
 //
 //  Widget showing the latest transactions.
 //  Medium: 3 records. Large: 7 (misma fila, más alto).
-//
+//  Retirado de la galería de inicio (card YAL-690): lo último registrado va en «Registrar» grande. No se borra: el que ya
+//  está puesto se quedaría congelado con una cifra vieja.
 //
 
 import WidgetKit
@@ -383,6 +384,7 @@ struct LatestRecordsWidget: Widget {
         .configurationDisplayName("widget.gallery.latestRecords")
         .description("widget.gallery.latestRecords.desc")
         .supportedFamilies([.systemMedium, .systemLarge])
+        .disfavoredLocations([.homeScreen], for: [.systemMedium, .systemLarge])
     }
 }
 

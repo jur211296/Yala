@@ -7,8 +7,8 @@
 // MARK: - Gallery (nombres y descripciones en galería de widgets)
 "widget.gallery.scheduledPayments" = "Pagos planificados";
 "widget.gallery.scheduledPayments.desc" = "Tus próximos pagos y suscripciones. Toca para ver Pagos planificados.";
-"widget.gallery.quickManual" = "Nuevo registro";
-"widget.gallery.quickManual.desc" = "Registra un gasto o ingreso a mano. Toca para abrir Nuevo registro.";
+"widget.gallery.quickManual" = "Registrar";
+"widget.gallery.quickManual.desc" = "Registra a mano, por voz o con una foto. En grande, también ves lo último que registraste.";
 "widget.gallery.quickVoice" = "Registrar por voz";
 "widget.gallery.quickVoice.desc" = "Dicta tu gasto o ingreso. Toca para empezar a dictar.";
 "widget.gallery.quickImage" = "Foto o archivo";
@@ -28,6 +28,9 @@
 "widget.gallery.categoriesPie.desc" = "En qué categorías se va tu dinero. Toca para ver Distribución.";
 "widget.gallery.subcategoriesPie" = "Subcategorías en círculo";
 "widget.gallery.subcategoriesPie.desc" = "En qué subcategorías se va tu dinero. Toca para ver Distribución por subcategoría.";
+"widget.spending.title" = "En qué gastas";
+"widget.spending.desc" = "En qué se va tu dinero, en lista o en círculo. Toca para ver Distribución.";
+"widget.spending.by" = "Ver por";
 "widget.gallery.topCategories" = "Categorías que más gastan";
 "widget.gallery.topCategories.desc" = "Tus categorías con más gasto. Toca para ver Distribución.";
 "widget.gallery.topSubcategories" = "Subcategorías que más gastan";
@@ -72,8 +75,8 @@
 "widget.intent.accessoryBudget.desc" = "Presupuesto más usado";
 "widget.intent.accessoryPayment.title" = "Próximo pago";
 "widget.intent.accessoryPayment.desc" = "Próximo pago planificado";
-"widget.intent.quickEntry.title" = "Nuevo registro";
-"widget.intent.quickEntry.desc" = "Configura widgets de acción rápida para añadir registros";
+"widget.intent.quickEntry.title" = "Registrar";
+"widget.intent.quickEntry.desc" = "Elige qué abre el tamaño pequeño";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Mostrar";
@@ -203,6 +206,8 @@
 "widget.quick.manual" = "A mano";
 "widget.quick.voice" = "Por voz";
 "widget.quick.photo" = "Con foto";
+"widget.quick.opens" = "Abre";
+"widget.quick.latest" = "Lo último";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Neto en %1$@ a esta fecha: %2$@";

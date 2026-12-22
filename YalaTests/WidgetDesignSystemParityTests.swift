@@ -222,8 +222,8 @@ struct WidgetDesignSystemParityTests {
                 }
             }
         }
-        // 12 widgets de datos + Entrada rápida + los 4 de la pantalla bloqueada.
-        #expect(withBackground == 17, "Esperaba 17 fondos y hay \(withBackground): ¿un widget nuevo o uno sin fondo?")
+        // 13 widgets de datos + Entrada rápida + los 4 de la pantalla bloqueada.
+        #expect(withBackground == 18, "Esperaba 18 fondos y hay \(withBackground): ¿un widget nuevo o uno sin fondo?")
         #expect(!(try Self.source("YalaWidgets/Theme/WidgetColors.swift")).contains("secondarySystemGroupedBackground"))
     }
 
@@ -241,6 +241,7 @@ struct WidgetDesignSystemParityTests {
         "YalaWidgets/Widgets/TopCategoriesWidget.swift", "YalaWidgets/Widgets/TopSubcategoriesWidget.swift",
         "YalaWidgets/Widgets/CategoriesPieWidget.swift", "YalaWidgets/Widgets/SubcategoriesPieWidget.swift",
         "YalaWidgets/Views/WidgetCategoryBreakdown.swift",
+        "YalaWidgets/Widgets/EnQueGastasWidget.swift",
         "YalaWidgets/Views/WidgetNoDataInviteView.swift", "YalaWidgets/Views/GroupsOnlyInviteView.swift",
         // S35f3: Grupos.
         "YalaWidgets/Widgets/GroupsWidget.swift",
