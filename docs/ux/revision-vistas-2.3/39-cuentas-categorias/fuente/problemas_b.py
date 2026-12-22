@@ -244,7 +244,7 @@ P4 = {
     "evid": [("obs", "Capturas c08-c10 y c15. Con la semilla, la cuenta no tiene saldo de partida registrado: por eso sale preelegido «saldo de partida» (c09)."),
              ("cod", "<code>AccountFormViewModel.initializeBalanceIfNeeded</code> (líneas 551-562): sin registro de saldo inicial, preelige <code>.changeInitialBalance</code>; al editar, por defecto <code>.byEntry</code> (línea 447)."),
              ("cod", "Textos: <code>account.balanceEdit.*</code>, <code>account.adjustByEntry</code> / <code>changeInitialBalanceName</code> (selector) y «Balance inicial» al crear."),
-             ("cod", "Rediseño del formulario aprobado el 3-oct-2026, sin hacer salvo «Editar el saldo»: <code>tickets/backlog/account-form-redesign.md</code> (ya señala «Balance inicial» como confuso).")],
+             ("cod", "Rediseño del formulario aprobado el 3-oct-2026, sin hacer salvo «Editar el saldo»: <code>tickets/done/account-form-redesign.md</code> (ya señala «Balance inicial» como confuso).")],
     "alts": [E1, E2, E3, E4],
     "reco": ("D2", "Mantiene el rediseño que ya decidiste (L7-6) y le quita sus dos riesgos con poco: el teclado deja ver "
                    "la decisión y lo preelegido nunca reescribe el pasado. D4 va con ella (son textos). D3 vale como atajo "
@@ -318,7 +318,7 @@ P5 = {
     "evid": [("obs", "Capturas c14, c16 y c17 (número ficticio)."),
              ("cod", "<code>AccountsSettingsListView.listAccountRow</code> y <code>accountRow</code>: <code>primaryText</code> es el número si no está vacío (líneas 241-244 y 303-306 del cuerpo)."),
              ("cod", "El número solo se usa ahí y en el formulario (búsqueda de <code>accountNumber</code> en <code>Yala/App</code>: 3 ficheros)."),
-             ("cod", "Ya aprobado y sin hacer: rediseño de la lista del 3-oct-2026, «nombre siempre; si hay número, enmascarado (••4821)» (<code>tickets/backlog/accounts-settings-list-redesign.md</code>, card en backlog 2.4).")],
+             ("cod", "Ya aprobado y sin hacer: rediseño de la lista del 3-oct-2026, «nombre siempre; si hay número, enmascarado (••4821)» (<code>tickets/done/accounts-settings-list-redesign.md</code>, card en backlog 2.4).")],
     "alts": [F1, F2, F3],
     "reco": ("E1", "E1 es lo que ya aprobaste el 3-oct en el rediseño de la lista y sigue sin hacer: esta revisión solo lo "
                    "confirma con capturas. Lo nuevo es E2: que el campo deje de pedir el número completo. Juntas, la cuenta "

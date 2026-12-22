@@ -15,7 +15,7 @@
 # de la variante y devuelve la key cruda si falta). es-ES/es-AR copian el valor real de
 # es-419; en-GB/pt-PT reciben [NEEDS_TRANSLATION] (igual que en/pt-BR). Si la key requiere
 # override regional (peninsular/voseo/británico), edítalo manualmente después. Detalle en
-# planning/L10N.md.
+# `.claude/rules/l10n.md`.
 #
 # Tests CI fallarán si quedan strings con [NEEDS_TRANSLATION] o si una variante queda
 # incompleta respecto a su padre:
@@ -55,7 +55,7 @@ BASE_LOCALES=(
 )
 
 # Aliases catch-all: destino → base de la que son COPIA IDÉNTICA (contrato de
-# SupportedLocale.swift y L10N.md; enforced por LocalizationParityTests).
+# SupportedLocale.swift y `.claude/rules/l10n.md`; enforced por LocalizationParityTests).
 ALIAS_PAIRS=(
   "es:es-419"
   "pt:pt-BR"

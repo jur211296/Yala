@@ -29,7 +29,7 @@ import Foundation
 /// lo descarta (y `RecordsCalendarView` repite la condición). El chip del hero sí arrastra
 /// ese negativo al total, así que en esos días concretos la suma de barras queda por encima
 /// del chip. Se decidió no representar días negativos para no introducir UI nueva; queda
-/// anotado en `tickets/backlog/registros-calendario-cuenta-gastos-por-signo.md`.
+/// anotado en `tickets/done/registros-calendario-cuenta-gastos-por-signo.md`.
 ///
 /// Antes del 2026-09-02 este calculador clasificaba por signo puro mientras el resumen ya
 /// usaba la categoría (desde `13f2cbb0`, 2026-07-05): el calendario inflaba los días con una

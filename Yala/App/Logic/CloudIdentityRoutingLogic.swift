@@ -261,7 +261,7 @@ nonisolated enum CloudIdentityRoutingLogic {
     /// este ticket quiera fijar el modelo de sesiones.
     ///
     /// Los tres términos, y qué estado del móvil separa cada uno (los nombres son los de la matriz de
-    /// escenarios `docs/sessions/2026-09-09-matriz-escenarios-sesiones.md`):
+    /// escenarios `docs/sessions/_archive/2026-09-09-matriz-escenarios-sesiones.md`):
     ///
     /// - `hasCompletedOnboarding == false` ⇒ **A/B**: instalación fresca, o Welcome visible con el store
     ///   ya montado. Todavía no hay sesión de nada.
