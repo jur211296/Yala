@@ -30,6 +30,7 @@ import { empaquetar } from "./escrituraPersonal";
 import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, NOTA_MAX } from "./escrituraMovimientos";
 import { pagosAbiertos } from "./lecturas/cuotas";
 import { adelanto, baseGuardada, CUOTAS_MAX_ALTA, CUOTAS_MIN_ALTA, GRACIA_MAX, primeraCuota, terminos, type DiasTarjeta } from "./lecturas/cuotasCalculo";
+import { conAdelantadas } from "./lecturas/registros";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -179,8 +180,9 @@ const COLS_COMPRA =
 /** La compra en cuotas que se va a tocar, con su tarjeta; o por qué no se puede. */
 async function compraEditable(ctx: ToolContext, id: string): Promise<{ ok: true; fila: CompraFila; tarjeta: TarjetaFila } | Fallo> {
   const leer = (extra: string) => ctx.reader.one<CompraFila>("tx_items", [["select", COLS_COMPRA + extra], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
-  // Sin la columna del adelanto (web8_02 sin aplicar) se lee sin ella: editar y quitar siguen como antes.
-  const [fila] = await leer(",installment_prepaid_count").catch(() => leer(""));
+  // Sin la columna del adelanto (web8_02 sin aplicar) se lee sin ella: editar y quitar siguen como antes. Un corte sale
+  // como error: seguir con 0 adelantadas guardaría un total menor que el real.
+  const [fila] = await conAdelantadas(leer);
   if (!fila) return { ok: false, error: "not_found" };
   if (fila.split_expense_id || fila.split_settlement_id || fila.split_group_zone_id || fila.transfer_pair_id || fila.balance_adjustment_type) {
     return { ok: false, error: "not_allowed" };
