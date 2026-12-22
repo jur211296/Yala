@@ -1,9 +1,9 @@
 ---
 id: usage-mode-uitests-control-bus-missing-on-the-panel
-status: backlog
+status: done
 area: "pruebas, panel, solo grupos"
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-22
 card: YAL-640
 source: "gate de YAL-638 (candados Pro web), medido en la Max el 2026-12-20"
 ---
@@ -25,3 +25,12 @@ Sin aislar. El «Bus» lo pone `-uitest-seed-today-record` (`Yala/Seed/DevSeedTo
 minuto sin salir de hoy»; mirar primero si «Últimos registros» sale en el Panel con la semilla `minimal` en 2.4
 (Primeros pasos progresivo, `PrimerosPasosPanelGate`, o el rediseño de Primeros pasos y del paywall que entró el
 20-dic) y si la hora (UTC ya en el día siguiente) cambia algo.
+
+## Resuelto (2026-12-22)
+
+El Panel estaba bien. «Últimos registros» enseña los cinco de `createdAt` más reciente, y la semilla `minimal` fecha los
+suyos unos segundos por delante del «Bus»: los días en que caen cinco o más en hoy, el «Bus» es el sexto. Medido en la
+Mini leyendo el almacén de la app tras el rojo. No era la hora UTC ni Primeros pasos.
+
+El control busca ahora cualquier fila de «Últimos registros» (`panel_latest_record_row`), que es lo que quería saber:
+que hay registros antes, que vuelven y que se borran.
