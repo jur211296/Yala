@@ -146,6 +146,55 @@ final class InsightsViewModel {
         adjustment: GroupBridgeStatsAdjustment = .none,
         paidAmounts: [String: [PaidOccurrenceInfo]] = [:]
     ) {
+        guard let pasada = pendingPass(
+            transactions: transactions, accounts: accounts, budgets: budgets, scheduledPayments: scheduledPayments,
+            period: period, criteria: criteria, currencyCode: currencyCode, customRange: customRange,
+            comparisonMode: comparisonMode, adjustment: adjustment, paidAmounts: paidAmounts
+        ) else { return }
+        lastInputsSignature = pasada.signature
+        insightData = InsightsCalculator.calculate(pasada.entrada)
+    }
+
+    /// Lo mismo que `calculateInsightsData`, cediendo el hilo principal entre las calculadoras (card YAL-122). Publica y
+    /// guarda la firma solo al terminar: cortada a medias lanza, y la pasada siguiente vuelve a calcular.
+    func calculateInsightsDataInSteps(
+        transactions: [TransactionItem],
+        accounts: [Account],
+        budgets: [Budget],
+        scheduledPayments: [ScheduledPayment],
+        period: DetailPeriod,
+        criteria: FilterCriteria,
+        currencyCode: String,
+        customRange: DateInterval?,
+        comparisonMode: ComparisonMode = .month,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        paidAmounts: [String: [PaidOccurrenceInfo]] = [:],
+        cesion: CesionDelHilo
+    ) async throws {
+        guard let pasada = pendingPass(
+            transactions: transactions, accounts: accounts, budgets: budgets, scheduledPayments: scheduledPayments,
+            period: period, criteria: criteria, currencyCode: currencyCode, customRange: customRange,
+            comparisonMode: comparisonMode, adjustment: adjustment, paidAmounts: paidAmounts
+        ) else { return }
+        let data = try await InsightsCalculator.calculateInSteps(pasada.entrada, cesion: cesion)
+        lastInputsSignature = pasada.signature
+        insightData = data
+    }
+
+    /// Lo que hay que calcular y su firma, o `nil` si nada cambió desde la última pasada.
+    private func pendingPass(
+        transactions: [TransactionItem],
+        accounts: [Account],
+        budgets: [Budget],
+        scheduledPayments: [ScheduledPayment],
+        period: DetailPeriod,
+        criteria: FilterCriteria,
+        currencyCode: String,
+        customRange: DateInterval?,
+        comparisonMode: ComparisonMode,
+        adjustment: GroupBridgeStatsAdjustment,
+        paidAmounts: [String: [PaidOccurrenceInfo]]
+    ) -> (signature: Int, entrada: InsightsCalculator.Entrada)? {
         // El toggle "incluir transacciones de grupos en estadísticas" filtra las TX
         // bridgeadas y por tanto es un input del cálculo — debe entrar en la firma
         // del gate, o cambiarlo no invalidaría el cache y dejaría insightData stale.
@@ -165,27 +214,14 @@ final class InsightsViewModel {
             hasher.combine(customRange.duration)
         }
         let signature = hasher.finalize()
-        guard signature != lastInputsSignature else { return }
-        lastInputsSignature = signature
+        guard signature != lastInputsSignature else { return nil }
 
-        insightData = InsightsCalculator.calculate(
-            transactions: transactions,
-            accounts: accounts,
-            categories: categories,
-            budgets: budgets,
-            scheduledPayments: scheduledPayments,
-            period: period,
-            criteria: criteria,
-            currencyCode: currencyCode,
-            customRange: customRange,
-            comparisonMode: comparisonMode,
-            tone: currentTone,
-            focus: currentFocus,
-            includeBridgedGroupTx: includeBridgedGroupTx,
-            adjustment: adjustment,
-            paidAmounts: paidAmounts,
-            budgetDisplay: Self.budgetDisplayLookup(budgets)
-        )
+        return (signature, InsightsCalculator.Entrada(
+            transactions: transactions, accounts: accounts, budgets: budgets, scheduledPayments: scheduledPayments,
+            period: period, criteria: criteria, currencyCode: currencyCode, customRange: customRange,
+            comparisonMode: comparisonMode, tone: currentTone, focus: currentFocus,
+            includeBridgedGroupTx: includeBridgedGroupTx, adjustment: adjustment, paidAmounts: paidAmounts,
+            budgetDisplay: Self.budgetDisplayLookup(budgets)))
     }
 
     /// Icono y color de cada presupuesto por el camino que lee el espejo CSV (card osef, 8-dic-2026): con la relación de
