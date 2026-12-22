@@ -66,15 +66,16 @@ struct SaldoPanelConGuardadosSeguidosTests {
         viewModel.setContext(ModelContext(container), defaultCurrencyCode: "PEN", sessionState: session)
         viewModel.reloadAndRecalculate()
 
-        // Otro contexto guarda cada 60 ms durante hasta 8 s, como la semilla o un import, y avisa al Panel como la app.
+        // Otro contexto guarda sin parar, como la semilla o un import, y avisa al Panel como la app. El tope son guardados y
+        // no segundos: en un runner lento cada vuelta tarda más, y con 8 s de reloj el saldo se quedaba sin sus vueltas
+        // (YAL-668). Sin `showsHero`, el hero espera a su pase y ningún guardado de estos lo deja terminar.
         let writer = ModelContext(container)
         writer.autosaveEnabled = false
         let account = try #require(try writer.fetch(FetchDescriptor<Account>()).first)
-        let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(8)
+        let maxSaves = 200
         var shown = false
         var i = 0
-        while clock.now < deadline {
+        while i < maxSaves {
             i += 1
             writer.insert(TransactionItem(date: .now.addingTimeInterval(-Double(i) * 60), amount: -1, currencyCode: "PEN",
                                           category: nil, account: account,

@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "PANEL-SALDO-GUARDADOS-SEGUIDOS"
+  ],
+  "coverage": "unit:YalaTests/BugsBarridoBuild8/SaldoPanelConGuardadosSeguidosTests — 2026-12-21 (YAL-668): el saldo grande sale en como mucho 200 guardados seguidos, medido por guardados y no por segundos. Mutante: sin PanelHeroFigureLogic.showsHero, rojo.",
+  "lastVerified": "2026-12-21"
+}
