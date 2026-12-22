@@ -19,6 +19,7 @@ struct DividirBoletaLineaSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var focusedPerson: String?
     @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 72
     @ScaledMetric(relativeTo: .body) private var stepSide: CGFloat = 32
@@ -205,7 +206,12 @@ struct DividirBoletaLineaSheet: View {
         let name = person.isMe ? L10n.DividirBoleta.whoMe : person.name
         let key = person.isMe ? "me" : person.name
         let detail = isOn ? money(cents ?? 0) : L10n.DividirBoleta.lineNotPaying
-        return HStack(spacing: DS.Spacing.sm) {
+        // Con texto de accesibilidad el control baja a su propia línea: al lado, dejaba el nombre en una columna de una
+        // letra (YAL-698). A tamaño normal, la fila de siempre.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+        return layout {
             Button {
                 if isOn { model.lineDraft.marked.remove(person.id) } else { model.lineDraft.marked.insert(person.id) }
                 DS.Haptic.selection()

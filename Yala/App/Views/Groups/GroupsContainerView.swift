@@ -173,6 +173,7 @@ struct GroupsContainerView: View {
                         archivedGroupsSection
                             .padding(.horizontal, DS.Spacing.lg)
                     }
+                    .environment(\.amountsHidden, hidesAmounts)
                     .transition(.identity)
                 } else {
                     ScrollView {
@@ -252,6 +253,9 @@ struct GroupsContainerView: View {
                             // solo y puede reaparecer. Eager, su reloj sigue siendo un reloj.
                             chipContent
                         }
+                        // El ojo del Panel también calla las cifras de esta lista (YAL-698): total, tarjetas y frase. El
+                        // detalle de un grupo o de una persona cuelga fuera y no lo hereda: abrirlo es pedir verlo.
+                        .environment(\.amountsHidden, hidesAmounts)
                         .padding(.top, DS.Spacing.sm)
                         .padding(.bottom, DS.Button.compactFabClearance)
                         // El aviso de grupos se funde al cerrarlo y la lista sube. Implícita: el `withAnimation` del
@@ -600,6 +604,12 @@ struct GroupsContainerView: View {
     }
 
     // MARK: - Helpers
+
+    /// ¿Se ocultan los montos de la lista? Lo que diga el ojo del Panel. En «solo grupos» no hay Panel ni ojo: quien los
+    /// ocultó antes de cambiar no tendría cómo volver a verlos.
+    private var hidesAmounts: Bool {
+        appPreferences.panelAmountsHidden && !sessionState.isGroupsFocusedShell
+    }
 
     /// C2 · ¿ya se le contó a esta persona qué es un grupo? La MISMA señal para el educativo del tab y para
     /// el empty state: si discreparan, el tab podría anunciar «ver cómo funciona» y no presentar nada.
