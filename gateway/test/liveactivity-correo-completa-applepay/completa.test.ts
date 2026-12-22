@@ -255,6 +255,8 @@ describe("el correo llega con la tarjeta de Apple Pay viva (decisiones 1B y 2A)"
       pildoras: [{ texto: "PRUEBA BCP Crédito" }, { texto: "PRUEBA Restaurantes" }],
       enlace: `yala://inbox/mail/${r.draftId}`,
       compacto: "55.00",
+      // La marca con que la extensión pone los textos de la tarjeta unida (YAL-660).
+      unida: true,
     });
     expect(estado.botones).toEqual([
       {
