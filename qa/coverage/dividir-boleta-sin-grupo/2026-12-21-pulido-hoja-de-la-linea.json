@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "BOLETA-HOJA-LINEA-CIFRAS"
+  ],
+  "coverage": "unit:YalaTests/PulidoBoletaConciliadorAviso20261221/PulidoBoletaConciliadorAvisoTests (PulidoBoletaHojaLineaTests) — 2026-12-21 (YAL-667): el pie de Porciones redondea al céntimo más cercano (S/ 48.00 entre 7 dice 6.86, no 6.85), el porcentaje va con el formato del idioma y sin un espacio que se parta en los 16 idiomas, y «Repartir lo que falta entre los vacíos» se alinea a la izquierda en dos líneas. El reparto al céntimo no cambia. Capturas antes y después en la evidencia del PR.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/App/Views/DividirBoleta/DividirBoletaLineaSheet.swift"
+  ]
+}

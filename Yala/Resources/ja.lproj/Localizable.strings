@@ -10616,6 +10616,8 @@
 "conciliador.done.moved.other" = "%d件の記録を別の口座に移動しました。";
 "conciliador.done.balance" = "Yalaの残高: %@。";
 "conciliador.done.balanceInbox" = "確定後の残高: %@。";
+"conciliador.done.debt" = "Yalaの負債額: %@。";
+"conciliador.done.debtInbox" = "確定後の負債額: %@。";
 "conciliador.done.adjustNote" = "完全に一致させる必要はありません。残った差はあなたが残すと決めたものです。必要なら差額で残高を調整します。";
 "conciliador.done.adjust" = "%@を調整";
 "conciliador.done.adjusted" = "残高を調整しました。銀行と一致しています。";

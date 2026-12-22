@@ -27,6 +27,7 @@ nonisolated enum Interruptor24: String, Codable, Sendable, CaseIterable {
     case tarjeta
     case grupos
     case deudas
+    case prestamos
     case presupuesto
     case sinAnotar
 }
@@ -79,6 +80,8 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
     case grupoPresupuesto
     /// Una deuda de grupo que espera.
     case deuda
+    /// El día acordado de un préstamo con una persona (2.4): solo a quien prestó.
+    case prestamoPersona
     /// La prueba de Pro termina pronto.
     case pruebaPro
     /// El atajo de Apple Pay no pudo guardar el gasto.
@@ -96,7 +99,7 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
              .grupoTeToca, .grupoSolicitud, .deuda, .pruebaPro, .pagoNoAprobado, .otro:
             return .accion
         case .venceProximo, .presupuestoParcial, .grupoTePagaron, .grupoAprobado, .grupoPresupuesto, .errorAtajo,
-             .presupuestoAPunto, .presupuestoRitmoAlto:
+             .presupuestoAPunto, .presupuestoRitmoAlto, .prestamoPersona:
             return .saber
         case .resumenPagos, .informe, .recordatorio, .recordatorioLibre, .grupoActividad, .pagoGuardado,
              .presupuestoBuenaRacha:
@@ -112,7 +115,8 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
              .pagoNoAprobado, .presupuestoAPunto:
             return true
         case .venceProximo, .resumenPagos, .presupuestoParcial, .informe, .recordatorioLibre, .grupoActividad,
-             .grupoTePagaron, .grupoPresupuesto, .pagoGuardado, .presupuestoRitmoAlto, .presupuestoBuenaRacha:
+             .grupoTePagaron, .grupoPresupuesto, .pagoGuardado, .presupuestoRitmoAlto, .presupuestoBuenaRacha,
+             .prestamoPersona:
             return false
         }
     }
@@ -129,6 +133,7 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
         case .grupoTeToca, .grupoActividad, .grupoTePagaron, .grupoSolicitud, .grupoAprobado, .grupoPresupuesto:
             return .grupos
         case .deuda: return .deudas
+        case .prestamoPersona: return .prestamos
         case .presupuestoParcial, .presupuestoSuperado, .presupuestoAPunto, .presupuestoRitmoAlto,
              .presupuestoBuenaRacha:
             return .presupuesto

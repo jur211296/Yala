@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CONC-TARJETA-CIERRE-DEUDA"
+  ],
+  "coverage": "unit:YalaTests/PulidoBoletaConciliadorAviso20261221/PulidoBoletaConciliadorAvisoTests (PulidoConciliadorDeudaTests) — 2026-12-21 (YAL-617): al terminar de conciliar una tarjeta de crédito que debe, el cierre dice «Tu deuda en Yala: S/ 584.90» en positivo, por moneda y con lo que quedó en la Bandeja; una cuenta de débito, o una tarjeta a cero o con saldo a favor, sigue diciendo «Saldo en Yala». Los 16 idiomas con su hueco. Capturas antes y después en la evidencia del PR.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorListoView.swift",
+    "Yala/App/Logic/Conciliador/ConciliadorTexto.swift"
+  ]
+}

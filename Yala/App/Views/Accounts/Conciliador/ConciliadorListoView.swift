@@ -124,8 +124,7 @@ struct ConciliadorListoView: View {
                 .font(DS.Typography.bodyBold)
                 .foregroundStyle(.thPrimaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(aBandeja > 0 ? ConciliadorTexto.listoSaldoBandeja(monto(saldo, moneda: linea.moneda))
-                              : ConciliadorTexto.listoSaldo(monto(saldo, moneda: linea.moneda)))
+            Text(comoQuedo(saldo, moneda: linea.moneda, aBandeja: aBandeja))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.thSecondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -160,12 +159,15 @@ struct ConciliadorListoView: View {
         if resumen.movidos > 0 { lineas.append(ConciliadorTexto.listoMovidos(resumen.movidos)) }
         // Con varias monedas, cada saldo va en el bloque de su línea.
         guard !porLinea(resumen) else { return lineas }
-        if resumen.aBandeja > 0 {
-            lineas.append(ConciliadorTexto.listoSaldoBandeja(monto(resumen.saldoFinal)))
-        } else {
-            lineas.append(ConciliadorTexto.listoSaldo(monto(resumen.ajustado ? resumen.saldoBanco : resumen.saldoFinal)))
-        }
+        let saldo = resumen.aBandeja == 0 && resumen.ajustado ? resumen.saldoBanco : resumen.saldoFinal
+        lineas.append(comoQuedo(saldo, moneda: nil, aBandeja: resumen.aBandeja))
         return lineas
+    }
+
+    private func comoQuedo(_ saldo: Double, moneda: String?, aBandeja: Int) -> String {
+        ConciliadorTexto.listoComoQuedo(
+            saldo, esTarjeta: AccountType(rawValue: modelo.cuenta.type) == .creditCard, aBandeja: aBandeja > 0,
+            monto: { monto($0, moneda: moneda) })
     }
 
     private func monto(_ valor: Double, moneda: String? = nil) -> String {

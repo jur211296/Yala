@@ -68,6 +68,8 @@ struct DividirBoletaLineaSheet: View {
                                 Label(L10n.DividirBoleta.lineFillEmpty, systemImage: "wand.and.stars")
                                     .font(DS.Typography.body)
                                     .foregroundStyle(Color.primary)
+                                    // Con texto grande pasa a dos líneas: sin esto, la segunda sale centrada.
+                                    .multilineTextAlignment(.leading)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
@@ -342,7 +344,7 @@ struct DividirBoletaLineaSheet: View {
     private func amountText(_ units: Int, draft: DividirBoletaLineDraft) -> String {
         guard draft.mode == .percent else { return money(units) }
         let cents = DividirBoletaLogic.cents(ofPercentUnits: units, lineCents: lineCents)
-        return "\(money(cents)) · \(DividirBoletaLogic.percentUnitsText(units)) %"
+        return "\(money(cents)) · \(DividirBoletaLineaTexto.percent(units: units, locale: LanguageManager.resolved.locale))"
     }
 
     private func footerText(_ draft: DividirBoletaLineDraft) -> String? {
@@ -350,7 +352,8 @@ struct DividirBoletaLineaSheet: View {
         guard draft.mode == .portions else { return nil }
         let total = DividirBoletaLogic.totalPortions(draft)
         guard total > 0 else { return L10n.DividirBoleta.lineNoPortions }
-        return L10n.DividirBoleta.linePortionsSummary(money(lineCents / total), total)
+        let perPortion = DividirBoletaLineaTexto.centsPerPortion(lineCents: lineCents, portions: total)
+        return L10n.DividirBoleta.linePortionsSummary(money(perPortion), total)
     }
 
     private func money(_ cents: Int) -> String {
@@ -361,5 +364,20 @@ struct DividirBoletaLineaSheet: View {
         model.commitLineDraft()
         DS.Haptic.success()
         dismiss()
+    }
+}
+
+/// Las cifras de la hoja que solo se leen: no deciden el reparto (eso es `ReceiptSplitLogic.weightedSplit`).
+nonisolated enum DividirBoletaLineaTexto {
+    /// Lo que toca por porción, al céntimo más cercano: S/ 48.00 entre 7 son 6.86, no 6.85.
+    static func centsPerPortion(lineCents: Int, portions: Int) -> Int {
+        guard portions > 0 else { return 0 }
+        return Int((Double(lineCents) / Double(portions)).rounded())
+    }
+
+    /// Centésimas de punto con el formato del idioma: «100%» en inglés, «100 %» en español. El espacio de iOS no se
+    /// parte, así que el «%» nunca cae solo a la línea siguiente.
+    static func percent(units: Int, locale: Locale) -> String {
+        (Double(units) / 10_000).formatted(.percent.precision(.fractionLength(0...2)).locale(locale))
     }
 }

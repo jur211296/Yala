@@ -132,6 +132,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if let accountID = AlertDeepLink.account.id(fromDeepLink: destination) {
             AlertDeepLinkTarget.account.request(accountID)
         }
+        // Recordatorio de un préstamo (`compartido/<uuid>`): abre la ficha de esa persona (YAL-127).
+        if let personID = AlertDeepLink.person.id(fromDeepLink: destination) {
+            AlertDeepLinkTarget.person.request(personID)
+        }
         // Informe (`statistics/insights/last7Days`): abre esa pestaña con ese período (UX 2.2 · L11-2).
         if let statisticsRequest = StatisticsDeepLink.request(fromDeepLink: destination) {
             StatisticsDeepLinkTarget.shared.request(statisticsRequest)
@@ -194,6 +198,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // estaban programados con la versión anterior) abre el Panel, donde están las cuentas (L10-14).
         if destination == "accounts" || AlertDeepLink.account.id(fromDeepLink: destination) != nil {
             return .panel
+        }
+        // Recordatorio de un préstamo: "compartido/{UUID}" abre la ficha de la persona; "compartido" a secas (los que ya
+        // estaban programados o guardados en la Bandeja) abre Compartido (YAL-127).
+        if destination == "compartido" || AlertDeepLink.person.id(fromDeepLink: destination) != nil {
+            return .groups
         }
         // Informe con pestaña y período: "statistics/<pestaña>[/<período>]" (L11-2). La petición la apunta `routeTap`.
         if StatisticsDeepLink.request(fromDeepLink: destination) != nil {
