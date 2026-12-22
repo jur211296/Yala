@@ -52,12 +52,18 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash(git commit*)",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "if git diff --cached --name-only | grep -qE '\\.(env|pem|key)$'; then echo 'BLOCKED: Archivo sensible detectado' && exit 1; fi"
-          },
+            "if": "Bash(git commit*)",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/qa/scripts/freno-claves.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash(git commit*)",
+        "hooks": [
           {
             "type": "command",
             "command": "bash qa/scripts/precommit-gate.sh"
