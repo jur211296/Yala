@@ -17,3 +17,5 @@ compilador vio `/tmp/…` y el disco `/private/tmp/…`, y las rutas salían con
 **How to apply:** la integración para la unitaria va bajo `/Users/…` (fuera de `tmp`); en el scratchpad vale para
 interfaz y para el iPhone. Si ya corriste ahí, filtra los rojos por `no pudo abrirse` o un prefijo raro en la ruta antes
 de tomarlos por reales.
+
+**2026-12-22, otra vez:** la suite entera en una copia del worktree en el scratchpad dio 19 ficheros en rojo. 18 eran de la ruta y uno era real (una semilla nueva sin autorizar en `GroupCreateRoutingLogicTests`). Un rojo «por la ruta» no se descarta por parecerse a los otros: se repiten esas suites en el árbol real antes de sellar.
