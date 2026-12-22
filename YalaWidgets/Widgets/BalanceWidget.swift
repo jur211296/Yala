@@ -109,13 +109,13 @@ struct BalanceEntry: TimelineEntry {
             trendData: Self.sampleTrend(ending: 12_500),
             isPlaceholder: true,
             period: .thisMonth,
-            change: 640
+            change: 1_750
         )
     }
 
-    /// Curva de ejemplo para la galería: tres semanas que acaban en `ending`.
+    /// Curva de ejemplo para la galería: tres semanas que suben 1,750 y acaban en `ending`.
     static func sampleTrend(ending: Double) -> [WidgetTrendPoint] {
-        let deltas: [Double] = [0, -120, -80, 40, -260, -30, 900, -140, -60, -20, 310, -90, -45, -180, 20, -60, 450, -70, -20, -40, 95]
+        let deltas: [Double] = [0, -120, -80, 40, -260, -30, 2_050, -140, -60, -20, 310, -90, -45, -180, 20, -60, 450, -70, -20, -40, 95]
         var value = ending - deltas.reduce(0, +)
         return deltas.enumerated().map { index, delta in
             value += delta

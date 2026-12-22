@@ -8428,7 +8428,7 @@
 "l15.faq.faceID.q" = "Kan ik Yala beveiligen met Face ID?";
 "l15.faq.faceID.a" = "Ja, met de vergrendeling van iOS: houd het Yala-icoon op je beginscherm ingedrukt en tik op ‘Vereis Face ID’. Yala ziet je gezicht nooit: iOS controleert het. De uitleg vind je in Instellingen > Beveiligen met Face ID.";
 "l15.faq.widgets.q" = "Hoe voeg ik een Yala-widget toe?";
-"l15.faq.widgets.a" = "Houd een lege plek op je beginscherm ingedrukt, tik op ‘Wijzig’ > ‘Voeg widget toe’ en zoek naar Yala. Er zijn widgets voor saldo, uitgaven, categorieën, maandoverzicht en laatste boekingen, en ook voor het toegangsscherm.";
+"l15.faq.widgets.a" = "Houd een lege plek op je beginscherm ingedrukt, tik op ‘Wijzig’ > ‘Voeg widget toe’ en zoek naar Yala. Met één voeg je met één tik een boeking toe; de andere tonen je saldo, budgetten, uitgaven, waar je geld heen gaat, geplande betalingen, groepen en het maandoverzicht. Er zijn er ook voor het toegangsscherm.";
 "l15.support.sendFooter" = "Je e-mailapp opent om het naar %@ te sturen. We sturen je Yala- en iOS-versie, je apparaatmodel, thema en taal mee, zodat we je beter kunnen helpen.";
 "l15.removeData.noCopyConfirm" = "Verwijderen en wissen";
 "l15.removeData.exportDiscard" = "Toch mijn gegevens verwijderen";

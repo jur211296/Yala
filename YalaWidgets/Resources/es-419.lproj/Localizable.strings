@@ -193,6 +193,7 @@
 "widget.expense.comparison.a11y" = "%1$@ respecto a %2$@ a esta fecha";
 "widget.budgets.exceeded.one" = "1 se pasó";
 "widget.budgets.exceeded.other" = "%d se pasaron";
+"widget.payments.next" = "Próximo";
 "widget.payments.inDays" = "En %d días";
 "widget.payments.leftShort" = "Falta %@";
 "widget.payments.markPaid" = "Ya lo pagué";

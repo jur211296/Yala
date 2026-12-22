@@ -11,16 +11,13 @@ import WidgetKit
 @main
 struct YalaWidgetsBundle: WidgetBundle {
     var body: some Widget {
-        // El orden es el de la galería: «Registrar», el primero (card YAL-690)
+        // La galería de la pantalla de inicio: ocho, en este orden (cards YAL-690 y YAL-693, `GaleriaDeInicioTests`)
         QuickManualEntryWidget()
-
-        // Data widgets
         BalanceWidget()
+        BudgetsWidget()
         ExpenseWidget()
-        CashFlowWidget()
         EnQueGastasWidget()
         ScheduledPaymentsWidget()
-        BudgetsWidget()
         GroupsWidget()
         MonthSummaryWidget()  // extragrande: iPad (.systemExtraLarge) e iPhone con iOS 27 (.systemExtraLargePortrait)
 
@@ -31,6 +28,7 @@ struct YalaWidgetsBundle: WidgetBundle {
         AccessoryNextPaymentWidget()
 
         // Retirados de la galería de inicio (`disfavoredLocations`): siguen aquí para quien los tiene puestos
+        CashFlowWidget()
         LatestRecordsWidget()
         TopCategoriesWidget()
         TopSubcategoriesWidget()

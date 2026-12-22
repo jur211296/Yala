@@ -100,6 +100,10 @@ Desde el rediseño 2.2 (S35f, `docs/widgets/AUDITORIA-WIDGETS-2-2.md`). Lo que e
   Tras `clearCache` el primer cambio la rehace: «Vaciar datos» conserva los grupos. No llega con un push silencioso en
   segundo plano (iOS suspende antes de la espera). Un dato nuevo del widget que cambie sin pasar por `updateCache` sigue
   ese molde, no añade llamadas en cada escritor.
+- **La galería de inicio son ocho widgets, en el orden del bundle (card YAL-693, 22-dic-2026).** Ofrecer uno nuevo, quitarlo
+  o cambiarle los tamaños es decisión de Jürgen y cambia `GaleriaDeInicioTests`. Uno retirado se oculta con
+  `disfavoredLocations([.homeScreen], …)` y sigue en el bundle: fuera de él, el que ya está puesto se congela. **Las cifras
+  de los `placeholder` cuadran entre widgets** (saldo, gasto, ingresos, neto, categorías, presupuestos): se cambian juntas.
 - **Movimiento**: las cifras cambian con `widgetNumericTransition`, que respeta Reducir movimiento.
 - **Capturas antes/después**: `qa/widget-render/` (ver su README). Un cambio visual de un widget se pinta con la foto
   congelada de `fixtures/` antes y después; el tintado del banco es aproximado. Mira también el tamaño del iPhone SE

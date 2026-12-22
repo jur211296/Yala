@@ -8428,7 +8428,7 @@
 "l15.faq.faceID.q" = "Czy mogę chronić Yala za pomocą Face ID?";
 "l15.faq.faceID.a" = "Tak, dzięki blokadzie iOS: przytrzymaj ikonę Yala na ekranie głównym i stuknij „Wymagaj Face ID”. Yala nigdy nie widzi Twojej twarzy: sprawdza ją iOS. Instrukcję znajdziesz w Ustawienia > Chroń za pomocą Face ID.";
 "l15.faq.widgets.q" = "Jak dodać widżet Yala?";
-"l15.faq.widgets.a" = "Przytrzymaj puste miejsce na ekranie głównym, stuknij „Edytuj” > „Dodaj widżet” i wyszukaj Yala. Są widżety salda, wydatków, kategorii, podsumowania miesiąca i ostatnich wpisów, a także na ekran blokady.";
+"l15.faq.widgets.a" = "Przytrzymaj puste miejsce na ekranie głównym, stuknij „Edytuj” > „Dodaj widżet” i wyszukaj Yala. Jeden służy do dodawania wpisów jednym stuknięciem, a inne pokazują saldo, budżety, wydatki, na co wydajesz, zaplanowane płatności, grupy i podsumowanie miesiąca. Są też widżety na ekran blokady.";
 "l15.support.sendFooter" = "Otworzy się Twoja poczta, aby wysłać wiadomość na %@. Dołączamy wersję Yala i iOS, model Twojego urządzenia, motyw i język, żeby lepiej ci pomóc.";
 "l15.removeData.noCopyConfirm" = "Usuń i skasuj";
 "l15.removeData.exportDiscard" = "Usuń moje dane mimo to";

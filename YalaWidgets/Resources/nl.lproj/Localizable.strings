@@ -193,6 +193,7 @@
 "widget.expense.comparison.a11y" = "%1$@ ten opzichte van %2$@ op deze datum";
 "widget.budgets.exceeded.one" = "1 overschreden";
 "widget.budgets.exceeded.other" = "%d overschreden";
+"widget.payments.next" = "Volgende";
 "widget.payments.inDays" = "Over %d dagen";
 "widget.payments.leftShort" = "Nog %@";
 "widget.payments.markPaid" = "Betaald";

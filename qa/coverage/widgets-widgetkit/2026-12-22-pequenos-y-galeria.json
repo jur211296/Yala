@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-693-WIDGETS-PEQUENOS-Y-GALERIA"
+  ],
+  "coverage": "2026-12-22 (card YAL-693): Presupuestos y Pagos planificados en pequeño (uno solo: el elegido, o el que va más justo / el próximo sin pagar) y la galería de inicio cerrada en ocho widgets y 19 páginas, con ejemplos que cuadran entre sí. unit:YalaTests/WidgetPresupuestosYPagos/GaleriaDeInicioTests (los ocho y su orden, tamaños, los cuatro de la pantalla bloqueada, retirados vivos, un nombre por widget en 16 idiomas, ayuda, cifras de ejemplo) y WidgetsPequenosTests (cuál enseña, la opción de uno, montos por WidgetAmountText, «Ya lo pagué» en los demás tamaños). Capturas con una copia de qa/widget-render, no con XCUITest. manual: poner los dos pequeños y editarlos en un iPhone.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "YalaWidgets/Widgets/BudgetsWidget.swift",
+    "YalaWidgets/Widgets/ScheduledPaymentsWidget.swift",
+    "YalaWidgets/Widgets/MonthSummaryWidget.swift",
+    "YalaWidgets/YalaWidgetsBundle.swift"
+  ]
+}

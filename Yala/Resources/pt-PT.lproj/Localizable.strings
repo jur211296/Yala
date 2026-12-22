@@ -7665,7 +7665,7 @@
 "l15.faq.faceID.q" = "Posso proteger o Yala com Face ID?";
 "l15.faq.faceID.a" = "Sim, com o bloqueio do iOS: mantém premido o ícone do Yala no teu ecrã principal e toca em “Exigir Face ID”. O Yala nunca vê a tua cara: quem verifica é o iOS. Tens o guia em Definições > Proteger com Face ID.";
 "l15.faq.widgets.q" = "Como adiciono um widget do Yala?";
-"l15.faq.widgets.a" = "Mantém premido um espaço vazio do teu ecrã principal, toca em “Editar” > “Adicionar widget” e procura Yala. Há widgets de saldo, despesas, categorias, resumo do mês e últimos registos, e também para o ecrã bloqueado.";
+"l15.faq.widgets.a" = "Mantém premido um espaço vazio do teu ecrã principal, toca em “Editar” > “Adicionar widget” e procura Yala. Há um para registar com um toque e outros com o teu saldo, orçamentos, despesas, em que gastas, pagamentos agendados, grupos e o resumo do mês. Também há para o ecrã bloqueado.";
 "l15.support.sendFooter" = "O teu e-mail abre para enviar a mensagem para %@. Segue com a versão do Yala e do iOS, o modelo do teu dispositivo, o tema e o idioma, para te ajudarmos melhor.";
 "l15.removeData.noCopyConfirm" = "Remover e apagar";
 "l15.removeData.exportDiscard" = "Remover os meus dados mesmo assim";

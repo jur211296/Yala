@@ -7660,7 +7660,7 @@
 "l15.faq.faceID.q" = "Can I protect Yala with Face ID?";
 "l15.faq.faceID.a" = "Yes, with the iOS lock: touch and hold the Yala icon on your Home Screen and tap “Require Face ID”. Yala never sees your face: iOS checks it. You'll find the guide in Settings > Protect with Face ID.";
 "l15.faq.widgets.q" = "How do I add a Yala widget?";
-"l15.faq.widgets.a" = "Touch and hold an empty area of your Home Screen, tap “Edit” > “Add Widget” and search for Yala. There are widgets for balance, expenses, categories, monthly summary and latest records, and also for the Lock Screen.";
+"l15.faq.widgets.a" = "Touch and hold an empty area of your Home Screen, tap “Edit” > “Add Widget” and search for Yala. There’s one to add a record in one tap, and others with your balance, budgets, expenses, where your money goes, scheduled payments, groups and monthly summary. There are also some for the Lock Screen.";
 "l15.support.sendFooter" = "Your email app opens to send it to %@. It includes your Yala and iOS version, your device model, theme and language, so we can help you better.";
 "l15.removeData.noCopyConfirm" = "Remove and delete";
 "l15.removeData.exportDiscard" = "Remove my data anyway";

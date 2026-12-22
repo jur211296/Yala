@@ -3,7 +3,7 @@
 //  YalaWidgets
 //
 //  Widget showing upcoming scheduled payments.
-//  Medium: 3 payments. Large: 7. Extragrande vertical (iPhone, iOS 27): el mes en calendario + 4 +
+//  Small: el próximo pago (o el elegido). Medium: 3 payments. Large: 7. Extragrande vertical (iPhone, iOS 27): el mes en calendario + 4 +
 //  lo que falta pagar este mes. Default sorting (overdue first, then by date).
 //  Configurable: selection mode (auto/custom).
 //
@@ -24,17 +24,36 @@ struct ScheduledPaymentsWidgetIntent: WidgetConfigurationIntent {
     @Parameter(title: "widget.select.payments")
     var selectedPayments: [ScheduledPaymentAppEntity]?
 
+    /// El del tamaño pequeño, que solo enseña uno: con la lista, elegir varios no haría nada.
+    @Parameter(title: "widget.entity.payment")
+    var smallPayment: ScheduledPaymentAppEntity?
+
     static var parameterSummary: some ParameterSummary {
         When(\ScheduledPaymentsWidgetIntent.$selectionMode, .equalTo, .custom) {
-            Summary {
-                \ScheduledPaymentsWidgetIntent.$selectionMode
-                \ScheduledPaymentsWidgetIntent.$selectedPayments
+            When(widgetFamily: .equalTo, .systemSmall) {
+                Summary {
+                    \ScheduledPaymentsWidgetIntent.$selectionMode
+                    \ScheduledPaymentsWidgetIntent.$smallPayment
+                }
+            } otherwise: {
+                Summary {
+                    \ScheduledPaymentsWidgetIntent.$selectionMode
+                    \ScheduledPaymentsWidgetIntent.$selectedPayments
+                }
             }
         } otherwise: {
             Summary {
                 \ScheduledPaymentsWidgetIntent.$selectionMode
             }
         }
+    }
+
+    /// Lo elegido a mano para ese tamaño, en su orden. Vacío = automático.
+    func selectedIDs(for family: WidgetFamily) -> [String] {
+        guard selectionMode == .custom else { return [] }
+        // Un pequeño que antes fue mediano conserva lo que ya había elegido.
+        if family == .systemSmall, let smallPayment { return [smallPayment.id] }
+        return (selectedPayments ?? []).map(\.id)
     }
 }
 
@@ -160,7 +179,7 @@ struct ScheduledPaymentsEntry: TimelineEntry {
                 monthStart: Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date(),
                 pendingDays: [],
                 paidDays: [],
-                remainingToPay: 2_013.70
+                remainingToPay: 2_063.70  // la suma de los siete de arriba
             )
         )
     }
@@ -199,7 +218,11 @@ struct ScheduledPaymentsProvider: AppIntentTimelineProvider {
     /// Cuántas filas caben por tamaño.
     static func paymentLimit(for family: WidgetFamily) -> Int {
         if family.isExtraLargePortrait { return extraLargePortraitLimit }
-        return family == .systemLarge ? 7 : 3
+        switch family {
+        case .systemSmall: return 1
+        case .systemLarge: return 7
+        default: return 3
+        }
     }
 
     private func createEntry(for configuration: ScheduledPaymentsWidgetIntent, family: WidgetFamily) -> ScheduledPaymentsEntry {
@@ -209,13 +232,12 @@ struct ScheduledPaymentsProvider: AppIntentTimelineProvider {
         // Automático: los próximos por fecha (vencidos primero). Lo elegido a mano que ya no existe vuelve a eso en vez
         // de dejar el widget vacío (UX 2.2 · L15-2, `WidgetSelectionFallback`).
         let allPayments = WidgetDataService.getScheduledPayments(filter: .all, limit: 100)
-        let selectedIDs = configuration.selectionMode == .custom
-            ? (configuration.selectedPayments ?? []).map(\.id)
-            : []
+        let paidRequests = ScheduledPaymentWidgetPaidStore.peekAll(
+            defaults: UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier)).map(\.request)
         payments = WidgetSelectionFallback.resolve(
-            selectedIDs: selectedIDs,
+            selectedIDs: configuration.selectedIDs(for: family),
             available: allPayments,
-            automatic: allPayments,
+            automatic: family == .systemSmall ? Self.nextFirst(allPayments, paidRequests: paidRequests) : allPayments,
             id: \.id,
             limit: limit
         )
@@ -231,9 +253,20 @@ struct ScheduledPaymentsProvider: AppIntentTimelineProvider {
             currencyCode: WidgetDataService.getPreferredCurrency(),
             paymentsMonth: WidgetDataService.getPaymentsMonth(),
             lastUpdated: WidgetDataService.getLastUpdated(),
-            paidRequests: ScheduledPaymentWidgetPaidStore.peekAll(
-                defaults: UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier)).map(\.request)
+            paidRequests: paidRequests
         )
+    }
+
+    /// El pequeño solo tiene un sitio: lo que ya se marcó como pagado desde otro widget, y que la app aún no ha
+    /// apuntado, deja su lugar al siguiente. Si todos lo están, se queda el primero, que dice «Pagado».
+    private static func nextFirst(
+        _ payments: [WidgetScheduledPayment], paidRequests: [ScheduledPaymentWidgetPaidRequest]
+    ) -> [WidgetScheduledPayment] {
+        let pending = payments.filter {
+            !ScheduledPaymentWidgetPayLogic.isRequested(
+                paymentID: $0.id, nextDueDate: $0.nextDueDate, requests: paidRequests, calendar: .current)
+        }
+        return pending.isEmpty ? payments : pending
     }
 }
 
@@ -246,6 +279,9 @@ struct ScheduledPaymentsWidgetView: View {
     var body: some View {
         if family.isExtraLargePortrait {
             ScheduledPaymentsPortraitView(entry: entry)
+        } else if family == .systemSmall, let payment = entry.payments.first {
+            SmallScheduledPaymentView(payment: payment, displayFormat: entry.currencyDisplayFormat, now: entry.date,
+                                      paidRequests: entry.paidRequests)
         } else {
             list
         }
@@ -253,10 +289,13 @@ struct ScheduledPaymentsWidgetView: View {
 
     private var isLarge: Bool { family == .systemLarge }
 
-    /// Mediano y grande: la lista de próximos pagos.
+    /// Mediano y grande: la lista de próximos pagos. También el pequeño sin pagos, que invita a crear uno.
     private var list: some View {
         VStack(alignment: .leading, spacing: isLarge ? WidgetDS.Spacing.md : WidgetDS.Spacing.sm) {
-            ScheduledPaymentsHeader(entry: entry)
+            // En el pequeño vacío la frase ya dice «pagos planificados»: sin cabecera, cabe entera.
+            if family != .systemSmall {
+                ScheduledPaymentsHeader(entry: entry)
+            }
 
             if entry.hasNoPayments {
                 Spacer(minLength: 0)
@@ -319,6 +358,77 @@ struct ScheduledPaymentsHeader: View {
     }
 }
 
+// MARK: - Small
+
+/// El próximo pago (card YAL-693): nombre, importe y cuándo vence. Tocarlo abre Pagos planificados; «Ya lo pagué» vive en
+/// los tamaños con lista.
+struct SmallScheduledPaymentView: View {
+    let payment: WidgetScheduledPayment
+    let displayFormat: String
+    let now: Date
+    var paidRequests: [ScheduledPaymentWidgetPaidRequest] = []
+
+    private var status: PaymentDueStatus { PaymentDueStatus(payment: payment, now: now, paidRequests: paidRequests) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WidgetDS.Spacing.none) {
+            WidgetCardHeader(title: String(localized: "widget.payments.next", bundle: .main),
+                             systemImage: "calendar", tint: WidgetColors.electricIndigo)
+
+            Spacer(minLength: WidgetDS.Spacing.xs)
+
+            Text(payment.name)
+                .font(WidgetDS.Typography.headline)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+
+            WidgetAmountText(
+                value: abs(payment.amount),
+                currencyCode: payment.currencyCode,
+                displayFormat: displayFormat,
+                font: WidgetDS.Typography.title2,
+                secondaryFont: WidgetDS.Typography.subheadline,
+                tint: payment.isIncome ? .color(WidgetColors.incomeText) : .primary,
+                forceSign: payment.isIncome,
+                isEstimate: payment.isVariableAmount ?? false,
+                fractionDigits: 2
+            )
+            .widgetNumericTransition(payment.amount)
+            .widgetAccentable()
+            .padding(.top, WidgetDS.Spacing.xxs)
+
+            Text(status.text)
+                .font(WidgetDS.Typography.caption)
+                .foregroundStyle(status.isAlert ? WidgetColors.alertText : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.top, WidgetDS.Spacing.xs)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
+        .widgetURL(WidgetURLHelper.url(for: "planning/scheduled-payments"))
+    }
+}
+
+/// Lo que se dice de cuándo vence un pago: «En 3 días», «Vencido · 28 oct.» o «Pagado», y si avisa.
+struct PaymentDueStatus {
+    let text: String
+    let isAlert: Bool
+    let isRequested: Bool
+
+    init(payment: WidgetScheduledPayment, now: Date, paidRequests: [ScheduledPaymentWidgetPaidRequest]) {
+        isRequested = ScheduledPaymentWidgetPayLogic.isRequested(
+            paymentID: payment.id, nextDueDate: payment.nextDueDate, requests: paidRequests, calendar: .current)
+        let label = WidgetInsightsLogic.dueLabel(
+            due: payment.nextDueDate, isOverdue: payment.isOverdue, now: now, calendar: .current)
+        isAlert = label == .overdue && !isRequested
+        text = isRequested
+            ? String(localized: payment.isIncome ? "widget.payments.received" : "widget.payments.paid", bundle: .main)
+            : WidgetDateText.due(payment.nextDueDate, isOverdue: payment.isOverdue, now: now)
+    }
+}
+
 // MARK: - Payment Row
 
 /// Un pago: insignia sólida con su icono y color, el nombre, cuándo vence («Hoy», «Mañana», «En 3 días», «Vencido · 28
@@ -363,10 +473,9 @@ struct PaymentRowView: View {
             canMarkPaid: payment.canMarkPaid ?? false, nextDueDate: payment.nextDueDate, now: now, calendar: .current)
     }
 
-    private var isRequested: Bool {
-        ScheduledPaymentWidgetPayLogic.isRequested(
-            paymentID: payment.id, nextDueDate: payment.nextDueDate, requests: paidRequests, calendar: .current)
-    }
+    private var status: PaymentDueStatus { PaymentDueStatus(payment: payment, now: now, paidRequests: paidRequests) }
+
+    private var isRequested: Bool { status.isRequested }
 
     private var info: some View {
         HStack(spacing: WidgetDS.Spacing.sm) {
@@ -377,9 +486,9 @@ struct PaymentRowView: View {
                     .font(WidgetDS.Typography.label)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                Text(dueText)
+                Text(status.text)
                     .font(WidgetDS.Typography.captionSmall)
-                    .foregroundStyle(isOverdue && !isRequested ? WidgetColors.alertText : Color.secondary)
+                    .foregroundStyle(status.isAlert ? WidgetColors.alertText : Color.secondary)
                     .lineLimit(1)
             }
 
@@ -401,25 +510,12 @@ struct PaymentRowView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var label: WidgetInsightsLogic.DueLabel {
-        WidgetInsightsLogic.dueLabel(due: payment.nextDueDate, isOverdue: payment.isOverdue, now: now, calendar: .current)
-    }
-
-    private var isOverdue: Bool { label == .overdue }
-
     // Icono con fallback para fotos antiguas (sin icono propio).
     private var iconName: String {
         if let icon = payment.iconName { return icon }
         return payment.paymentCategory == "subscription"
             ? "creditcard.and.123"
             : "arrow.trianglehead.2.clockwise.rotate.90"
-    }
-
-    private var dueText: String {
-        if isRequested {
-            return String(localized: payment.isIncome ? "widget.payments.received" : "widget.payments.paid", bundle: .main)
-        }
-        return WidgetDateText.due(payment.nextDueDate, isOverdue: payment.isOverdue, now: now)
     }
 }
 
@@ -441,11 +537,17 @@ struct ScheduledPaymentsWidget: Widget {
         }
         .configurationDisplayName("widget.gallery.scheduledPayments")
         .description("widget.gallery.scheduledPayments.desc")
-        .supportedFamilies(WidgetFamilies.addingExtraLargePortrait([.systemMedium, .systemLarge]))
+        .supportedFamilies(WidgetFamilies.addingExtraLargePortrait([.systemSmall, .systemMedium, .systemLarge]))
     }
 }
 
 // MARK: - Previews
+
+#Preview("Small", as: .systemSmall) {
+    ScheduledPaymentsWidget()
+} timeline: {
+    ScheduledPaymentsEntry.placeholder
+}
 
 #Preview("Medium", as: .systemMedium) {
     ScheduledPaymentsWidget()

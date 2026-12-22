@@ -193,6 +193,7 @@
 "widget.expense.comparison.a11y" = "与%2$@同期相比 %1$@";
 "widget.budgets.exceeded.one" = "1 个超支";
 "widget.budgets.exceeded.other" = "%d 个超支";
+"widget.payments.next" = "下一笔";
 "widget.payments.inDays" = "%d 天后";
 "widget.payments.leftShort" = "还需 %@";
 "widget.payments.markPaid" = "已付款";

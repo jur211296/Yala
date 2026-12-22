@@ -193,6 +193,7 @@
 "widget.expense.comparison.a11y" = "%2$@の同じ日と比べて %1$@";
 "widget.budgets.exceeded.one" = "1件超過";
 "widget.budgets.exceeded.other" = "%d件超過";
+"widget.payments.next" = "次の支払い";
 "widget.payments.inDays" = "%d日後";
 "widget.payments.leftShort" = "残り %@";
 "widget.payments.markPaid" = "支払い済みにする";

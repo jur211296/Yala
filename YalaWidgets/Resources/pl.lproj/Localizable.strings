@@ -193,6 +193,7 @@
 "widget.expense.comparison.a11y" = "%1$@ w porównaniu z %2$@ do tego dnia";
 "widget.budgets.exceeded.one" = "1 przekroczony";
 "widget.budgets.exceeded.other" = "Przekroczone: %d";
+"widget.payments.next" = "Najbliższa";
 "widget.payments.inDays" = "Za %d dni";
 "widget.payments.leftShort" = "Pozostało %@";
 "widget.payments.markPaid" = "Zapłacone";

@@ -8417,7 +8417,7 @@
 "l15.faq.faceID.q" = "Puis-je protéger Yala avec Face ID ?";
 "l15.faq.faceID.a" = "Oui, avec le verrouillage d’iOS : maintiens le doigt sur l’icône de Yala sur ton écran d’accueil et touche « Exiger Face ID ». Yala ne voit jamais ton visage : c’est iOS qui le vérifie. Le guide est dans Réglages > Protéger avec Face ID.";
 "l15.faq.widgets.q" = "Comment ajouter un widget Yala ?";
-"l15.faq.widgets.a" = "Maintiens le doigt sur un espace vide de ton écran d’accueil, touche « Modifier » > « Ajouter un widget » et cherche Yala. Il y a des widgets de solde, de dépenses, de catégories, de résumé du mois et de derniers enregistrements, et aussi pour l’écran verrouillé.";
+"l15.faq.widgets.a" = "Maintiens le doigt sur un espace vide de ton écran d’accueil, touche « Modifier » > « Ajouter un widget » et cherche Yala. L’un sert à ajouter un enregistrement en un geste, les autres montrent ton solde, tes budgets, tes dépenses, où va ton argent, tes paiements planifiés, tes groupes et le résumé du mois. Il y en a aussi pour l’écran verrouillé.";
 "l15.support.sendFooter" = "Ta messagerie s’ouvre pour l’envoyer à %@. Il part avec la version de Yala et d’iOS, le modèle de ton appareil, le thème et la langue, pour mieux t’aider.";
 "l15.removeData.noCopyConfirm" = "Retirer et supprimer";
 "l15.removeData.exportDiscard" = "Retirer mes données quand même";
