@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "SEMILLA-TARJETA-SIN-SUBCATEGORIA-DE-SISTEMA"
+  ],
+  "coverage": "unit:YalaTests/DevSeedStatementSubcategoryTests + deterministic:YalaUITests/CreditCardStatementUITests — 2026-12-22 (YAL-700): las semillas de cuentas y tarjetas ya no sortean una subcategoría de sistema para el sueldo o los gastos, así que «Crear mi plan» siempre tiene ingresos y el pago de la tarjeta sale en su mes. Rojo sin el arreglo.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/Seed/DevSeedAccountLines.swift",
+    "Yala/Seed/DevSeedAccountRemoval.swift",
+    "Yala/Seed/DevSeedCuentas24.swift"
+  ]
+}
