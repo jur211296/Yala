@@ -529,6 +529,8 @@ struct InboxDraftRowView: View {
             return theme.accent              // tema — lo apuntó la IA de la persona
         case .bankStatement:
             return Color.priorityNeedNew     // purple — lo leyó la IA de un estado de cuenta, como la foto
+        case .yalaWeb:
+            return theme.accent              // tema — lo apuntó la persona en Yala web
         }
     }
 

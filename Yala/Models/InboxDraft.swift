@@ -202,8 +202,12 @@ final class InboxDraft: Identifiable {
     // MARK: - Computed Properties
 
     var sourceType: DraftSourceType {
-        get { DraftSourceType(rawValue: sourceTypeRaw) ?? .voice }
-        set { sourceTypeRaw = newValue.rawValue }
+        get { DraftSourceType.resolve(raw: sourceTypeRaw, evidence: evidence) ?? .voice }
+        set {
+            sourceTypeRaw = newValue.storedRaw
+            // Lo de la web se reconoce por su evidencia (`DraftSourceType.yalaWeb`): sin ella se leería «Automatización».
+            if newValue == .yalaWeb { evidence = DraftSourceType.yalaWebEvidence }
+        }
     }
 
     var status: DraftStatus {
@@ -387,6 +391,7 @@ final class InboxDraft: Identifiable {
         case .groupScheduledExpense: return "arrow.trianglehead.2.clockwise.rotate.90"
         case .aiConnector: return "sparkles"
         case .bankStatement: return "doc.text.magnifyingglass"
+        case .yalaWeb: return "globe"
         }
     }
 
@@ -446,9 +451,9 @@ final class InboxDraft: Identifiable {
         self.tags = tags
         // Auto-mirror: si caller no pasó tagIDs explícito, derivar desde `tags`.
         self.tagIDs = tagIDs ?? CSVMirrorCodec.encode(tags.map(\.id))
-        self.sourceTypeRaw = sourceType.rawValue
+        self.sourceTypeRaw = sourceType.storedRaw
         self.rawText = rawText
-        self.evidence = evidence
+        self.evidence = sourceType == .yalaWeb ? DraftSourceType.yalaWebEvidence : evidence
         self.confidenceAmount = confidenceAmount
         self.confidenceDate = confidenceDate
         self.confidenceMerchant = confidenceMerchant

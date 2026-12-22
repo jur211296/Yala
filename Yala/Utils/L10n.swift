@@ -7257,6 +7257,10 @@ enum L10n {
         static var sourceAIConnector: String {
             ls("inbox.sourceAIConnector", comment: "")
         }
+        /// Lo que la persona apuntó en Yala web. Nombre de producto: igual en los 16 idiomas.
+        static var sourceYalaWeb: String {
+            ls("inbox.sourceYalaWeb", comment: "")
+        }
         static var sourceGroupExpense: String {
             ls("inbox.sourceGroupExpense", comment: "")
         }

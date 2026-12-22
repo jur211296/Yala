@@ -47,4 +47,30 @@ enum DraftSourceType: String, Codable {
     var blocksInboxDismissal: Bool {
         self == .groupExpense
     }
+
+    // MARK: - Lo apuntado en Yala web (2.4, YAL-31)
+
+    /// Lo que la persona apuntó en Yala web. **Se lee, no se guarda**: en el almacén sigue siendo `automation` con la
+    /// evidencia «Yala web», como desde el lote 1 de la web. Un valor nuevo en disco lo pintaría «Voz» un iPhone con una
+    /// versión anterior, y Yala web y el conector dejarían de reconocer lo suyo. Así, además, los borradores que ya
+    /// estaban toman la etiqueta sin migrar nada.
+    /// Va aquí abajo, separado de los que sí se guardan: `webapp/test/bandeja.test.ts` compara con su lista los `case`
+    /// de arriba de `isFromGroup`, que son los valores que la web puede leer.
+    case yalaWeb
+
+    /// La evidencia que distingue lo de la web de cualquier otro `automation`. Nombre de producto: igual en todos los
+    /// idiomas, y es un dato guardado, no el texto que se enseña (`L10n.Inbox.sourceYalaWeb`).
+    nonisolated static let yalaWebEvidence = "Yala web"
+
+    /// El origen de un borrador (o de lo que un borrador unido absorbió) a partir de lo guardado. `nil` si este build no
+    /// conoce el valor.
+    static func resolve(raw: String, evidence: String?) -> DraftSourceType? {
+        let type = DraftSourceType(rawValue: raw)
+        return type == .automation && evidence == yalaWebEvidence ? .yalaWeb : type
+    }
+
+    /// El valor que va al almacén, a iCloud y a la nube. Nunca `rawValue` a secas.
+    var storedRaw: String {
+        self == .yalaWeb ? DraftSourceType.automation.rawValue : rawValue
+    }
 }

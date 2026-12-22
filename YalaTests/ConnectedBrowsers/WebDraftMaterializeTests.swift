@@ -3,7 +3,7 @@
 //  YalaTests
 //
 //  Yala web, lote 1: lo apuntado en el navegador llega por la cola del correo del banco con `source: "web"` y entra en
-//  la Bandeja con la cuenta y la subcategoría elegidas, origen `.automation` y la evidencia «Yala web».
+//  la Bandeja con la cuenta y la subcategoría elegidas, origen `.yalaWeb` y la evidencia «Yala web».
 //
 
 import Foundation
@@ -57,7 +57,7 @@ struct WebDraftMaterializeTests {
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account?.shortcutID == elegida.shortcutID)
         #expect(draft.subcategory?.shortcutID == sub.shortcutID)
-        #expect(draft.sourceType == .automation)
+        #expect(draft.sourceType == .yalaWeb)
         #expect(draft.evidence == WebDraftLogic.evidence)
         #expect(draft.rawText == WebDraftLogic.evidence)
         #expect(draft.note == "Almuerzo")
@@ -77,7 +77,7 @@ struct WebDraftMaterializeTests {
         #expect(draft.account?.shortcutID == dolares.shortcutID)
         #expect(draft.subcategory == nil)
         #expect(draft.needsUserInput.contains(DraftInputRequirement.subcategory))
-        #expect(draft.sourceType == .automation)
+        #expect(draft.sourceType == .yalaWeb)
     }
 
     @Test func unaSubcategoriaOculta_oDelOtroLado_noSeFija() throws {

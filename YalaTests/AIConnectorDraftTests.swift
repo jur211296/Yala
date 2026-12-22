@@ -269,7 +269,7 @@ struct AIConnectorMaterializeTests {
         let drafts = try w.context.fetch(FetchDescriptor<InboxDraft>())
         #expect(drafts.filter { $0.sourceType == .aiConnector }.count == 1)
         #expect(drafts.filter { $0.sourceType == .emailAlert }.count == 1)
-        #expect(drafts.filter { $0.sourceType == .automation }.count == 1)
+        #expect(drafts.filter { $0.sourceType == .yalaWeb }.count == 1)
         #expect(drafts.first { $0.sourceType == .aiConnector }?.evidence == "Claude")
     }
 }
