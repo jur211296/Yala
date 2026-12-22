@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (162 entradas)
+## Índice (163 entradas)
 
-> **No hace falta leer este fichero entero** — son 386 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 387 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-22` [Lote del 22-dic (07:18): los nombres en el abanico del «+» y el recorte de los widgets de iOS](#2026-12-22-lote-del-22-dic-0718-los-nombres-en-el-abanico-del--y-el-recorte-de-los-widgets-de-ios)
 - `2026-12-21` [Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los wi](#2026-12-21-lote-del-21-dic-2133-los-comentarios-de-la-build-7-los-logos-de-las-ia-y-la-auditora-de-los-widgets-de-ios)
 - `2026-12-18` [Lote del 18-dic (08:34): encolar lo listo y los hallazgos de la noche, y el conciliador web con una ](#2026-12-18-lote-del-18-dic-0834-encolar-lo-listo-y-los-hallazgos-de-la-noche-y-el-conciliador-web-con-una-conciliacin-gratis-al-mes)
 - `2026-12-17` [Lote del 17-dic (16:16-16:32): el diseño del correo de invitación y el conciliador en tarjetas de cr](#2026-12-17-lote-del-17-dic-1616-1632-el-diseo-del-correo-de-invitacin-y-el-conciliador-en-tarjetas-de-crdito)
@@ -188,6 +189,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-22] Lote del 22-dic (07:18): los nombres en el abanico del «+» y el recorte de los widgets de iOS
+**Contexto:** Decisiones de Jürgen del 22-dic, capturadas por el bot dueño (ADR-082 de casa) en «Build 7 · Lote 2» (YAL-678) y en el recorte de widgets (YAL-687). Las registra la sesión de los widgets y el ojo (YAL-688), que no ejecuta ninguna.
+**Decisión:** (1) **Abanico del «+»:** cada botón muestra siempre su nombre, no solo el círculo. (2) **Yala IA en ese abanico:** el fondo blanco en modo claro no le convence; probar transparente o algo más suave. (3) **Recorte de widgets, opción A:** se recorta solo la pantalla de inicio, de 15 a 8; la bloqueada se queda con sus cuatro widgets de hoy, sin tamaños nuevos.
+**Razones:** No las dio.
+**Consecuencias:** (1) y (2) van en su card (YAL-694). (3) es la pieza de widgets que sigue a la del ojo.
+**Estado:** Activa
 
 ### [2026-12-21] Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los widgets de iOS
 **Contexto:** Decisiones de Jürgen en el chat del 21-dic (21:33, Lima), con capturas de la build 7, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del corte de lectura en «Adelantar cuotas», que no ejecuta ninguna.
