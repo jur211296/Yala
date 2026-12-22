@@ -5,7 +5,7 @@
 //  C2 · **la red determinista del PRIMER escalón de las puertas de Grupos.**
 //
 //  El educativo era, medido, inalcanzable desde XCUITest: `GroupsContainerView.evaluateGroupsOnboarding`
-//  abre con `if UITestHooks.isActive { return }` («interceptaría taps») y `qa/coverage-index.json` ya
+//  abre con `if UITestHooks.isActive { return }` («interceptaría taps») y `qa/coverage/` ya
 //  anotaba el hueco. C2 lo convierte en el paso 1 de la cadena, así que dejarlo sin cobertura habría hecho
 //  nacer sin red justo la pieza nueva. El seam `-uitest-groups-educativo` invierte ese early-return **solo
 //  para las corridas que lo piden**: el resto de la suite de Grupos sigue con el sheet desmontado, que es

@@ -1,6 +1,6 @@
 # Banco de chat y nota — 2026-10-07 (sesión 2, trabajador A)
 
-> Paso 3 de `tickets/backlog/ai-every-call-sends-its-task-and-passes-the-bench.md` para las tres tareas que hoy usan
+> Paso 3 de `tickets/done/ai-every-call-sends-its-task-and-passes-the-bench.md` para las tres tareas que hoy usan
 > `gpt-4.1-mini`: `text.parse`, `chat.answer` y `chat.rewrite`. Banco: `gateway/bench/` (README, sección del juez al
 > final). Datos crudos: esta carpeta (pasada en serie de las finalistas) y `criba/` (todos los candidatos, con un
 > subconjunto de casos). Precios comprobados ese día en las páginas oficiales (`gateway/bench/candidates.ts`).

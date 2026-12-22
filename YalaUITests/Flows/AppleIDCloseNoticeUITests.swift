@@ -26,7 +26,7 @@
 //  **Lo que NO cubre, a propósito.** Un cierre que termina bien: arma un boot-wipe REAL cuya key sobrevive a
 //  `-uitest-reset`, y el arranque manual siguiente del simulador borraría el store. Tampoco la detección del
 //  cambio de cuenta: el simulador no tiene cuentas de iCloud reales. Los dos son del device-QA
-//  (`tickets/qa/device-qa-apple-id-change-closes-private-session.md`). Y lo que dura un parpadeo en la celda
+//  (`tickets/done/device-qa-apple-id-change-closes-private-session.md`). Y lo que dura un parpadeo en la celda
 //  C —la fase de progreso, un «Reintentar» que vuelve al mismo bloqueo en el mismo turno— lo fija
 //  `AppleIDCloseNoticeWiringTests`, porque desde aquí no se distingue.
 //

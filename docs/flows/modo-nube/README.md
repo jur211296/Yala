@@ -157,7 +157,7 @@ completos exigen dos cuentas reales) y **App Attest rechaza un build de desarrol
 ## Los hallazgos van al vault, no aquí
 
 La derivación de F6 destapó **24 hallazgos medidos** que no son documentación: son bugs. Viven en
-`$VAULT/Bugs/`, indexados en **`_hallazgos-atlas-eje-persona-2026-08-12.md`**, con el nivel de verificación
+`$VAULT/Bugs/`, indexados en **`_hallazgos-atlas-eje-persona-2026-08-12`** (nota del vault, no está en el repo), con el nivel de verificación
 de cada afirmación (re-verificado a mano · doble pasada · inferido) y si muerden hoy o están detrás de un
 flag apagado. El Atlas los referencia desde los paneles con ⚠︎; el trabajo de arreglarlos es otra sesión.
 

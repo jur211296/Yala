@@ -22,7 +22,7 @@ Formato del `.xcresult` medido con Xcode 27 (`xcresulttool get test-results test
 `Test Plan` → bundle (`Unit test bundle`) → `Test Suite` (tipo de columna 0) → … → `Test Case` con
 `durationInSeconds`. El `name` de una suite es su nombre visible (`@Suite("…")`); el tipo sale del
 último tramo de `nodeIdentifierURL` (`test://com.apple.xcode/Yala/YalaTests/<Tipo>`). Una función `@Test` suelta cuelga directamente del bundle y no entra en la
-tabla (la corre la última tanda). Banco: `qa/scripts/ci-unit-tiempos-test.sh`.
+tabla (la corre la última tanda).
 """
 import glob
 import json

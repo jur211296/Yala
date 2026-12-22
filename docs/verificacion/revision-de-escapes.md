@@ -140,6 +140,10 @@ comprueba que la línea exista, no que siga siendo la misma lección. En la poda
 `testing.md` ya estaban desplazados unas nueve líneas por cambios de ese mismo día. Se regenera el índice de
 la regla con `python3 scripts/indexar_doc.py <regla> --apply`.
 
+**Las dos reglas partidas van por título** (2026-12-22): lo de `datos-y-nube/` y `diseno/` se cita como
+`fichero «título»`, el banco comprueba que el título siga ahí, y su índice se regenera con
+`python3 scripts/reglas_partidas.py --apply`.
+
 ## Qué queda escrito
 
 - `docs/verificacion/escapes/AAAA-MM.md`: las cifras, la tabla de escapes con gate y atribución, los

@@ -12,11 +12,11 @@ puede editar el artifact.
   por propuesta: Panel, análisis de la cuenta, Ajustes › Cuentas, formulario y cambio de divisa.
 - `img/hoy-*.jpg`: capturas reales de Yala Dev en el simulador (8-dic, semilla `realista`, que trae 2 cuentas).
 
-Ticket de implementación: `tickets/backlog/2026-12-07-maquetas-cuentas-2-4.md`.
+Ticket de implementación: `tickets/done/2026-12-07-maquetas-cuentas-2-4.md`.
 
 Recomendación: **B1 con lo nuevo gratis** (franja de fichas bajo el saldo, del mismo alto con 2 o con 15 cuentas; el
 análisis de cada cuenta con las piezas del Panel filtradas; lista y desarchivar en lote como el diseño del 3-oct;
 conversión de divisa con progreso y Cancelar). Pro sigue siendo más de 4 cuentas.
 
 El diseño aprobado el 3-oct (lienzo «Cuentas del Panel — propuestas») no se pudo abrir desde esta sesión; se
-reconstruyó con lo que citan `tickets/backlog/accounts-settings-list-redesign.md` y `account-form-redesign.md`.
+reconstruyó con lo que citan `tickets/done/accounts-settings-list-redesign.md` y `account-form-redesign.md`.

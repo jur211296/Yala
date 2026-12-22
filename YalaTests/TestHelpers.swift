@@ -24,7 +24,7 @@ typealias YalaTag = Yala.Tag
 /// `UserDefaults.standard` directamente, este helper no aísla — usa
 /// `@Suite(.serialized)` y limpia con `defer { remove }`.
 ///
-/// Ver TESTING-STRATEGY.md (sección "Anti-patrones detectados") para detalles.
+/// Detalles en `.claude/rules/testing.md`.
 func makeIsolatedDefaults(prefix: String = "test") -> UserDefaults {
     let suiteName = "\(prefix).\(UUID().uuidString)"
     guard let defaults = testDefaults(suiteName: suiteName) else {
@@ -54,7 +54,7 @@ func makeIsolatedDefaults(prefix: String = "test") -> UserDefaults {
 /// aislamiento entre suites (cada archivo = una suite aquí); `parallel YES` reparte los
 /// ~19 archivos entre procesos-clon → pocos containers por proceso → bajo el umbral.
 /// Dentro de un archivo, la suite DEBE ser `@Suite(.serialized)` (los tests reusan el
-/// container del archivo y no deben solaparse). Ver TESTING-STRATEGY.md.
+/// container del archivo y no deben solaparse). Ver `.claude/rules/testing.md`.
 @MainActor
 private var _testContainersByFile: [String: ModelContainer] = [:]
 
@@ -98,7 +98,7 @@ private func testContainer(for fileID: String) throws -> ModelContainer {
 /// test arranque con un store vacío (paridad con el comportamiento previo de "container fresco").
 ///
 /// **Aislamiento:** el store se reusa entre tests del MISMO archivo, así que la suite DEBE
-/// ser `@Suite(.serialized)` para que sus tests no se solapen. Ver TESTING-STRATEGY.md.
+/// ser `@Suite(.serialized)` para que sus tests no se solapen. Ver `.claude/rules/testing.md`.
 @MainActor
 func makeTestContext(fileID: String = #fileID) throws -> ModelContext {
     let container = try testContainer(for: fileID)

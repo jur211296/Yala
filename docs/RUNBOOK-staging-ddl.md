@@ -30,7 +30,7 @@ tags: [runbook, staging, ddl, owner]
 >
 > **Lo que NO se verificó como se esperaba:** los goldens completos dieron 15/25, y **no por las
 > migraciones** — son timeouts, y los mismos tests pasan en 1,3 s al correrlos solos. Ver
-> `tickets/backlog/goldens-de-staging-solo-pasan-a-trozos.md`.
+> `tickets/done/goldens-de-staging-solo-pasan-a-trozos.md`.
 >
 > **Causa de esos timeouts, cerrada el 2026-10-12:** el corpus de grupos de A y B crecía con cada corrida
 > y el pull cuesta 5 peticiones por grupo. Ahora los goldens relevan sus grupos a un usuario custodio al
@@ -467,7 +467,7 @@ conector de Supabase autenticado, cada `psql -1 -f` equivale a `apply_migration`
 verdad): el residual de `MigrationStateMachine.swift` (rama `reverseClaimRejected`), «`reverted_at` queda null» en
 `MigrationWorkExecutor.swift` (`.reverseRollback`) y `CloudSyncEngine.swift` (docblock del rastro `reverseRollback`), el apartado
 «Reversa server-side» de `qa/cloud/README.md` y la lista de residuales de la regla «El claim de la reversa tampoco
-puede quedarse sin salida» en `.claude/rules/swiftdata-cloudkit.md`. Y se mira el canario
+puede quedarse sin salida» en `.claude/rules/datos-y-nube/nube-vuelta.md`. Y se mira el canario
 `cloudReverseClaimRejected` con detalle `not_complete`: tiene que caer a cero.
 
 ---
@@ -1034,6 +1034,6 @@ lote 3, que hoy NO están en producción.
 - Detalle por migración y su historia: `qa/cloud/README.md` (la entrada de `g14_01` está en
   `:1558-1594`; las de `g13_04` y `g13_05` **no existen** — ver el ticket citado arriba).
 - Tabla de accesos por entorno: `.claude/agent-memory/frank/reference_verificar_backend_yala.md`.
-- Los tickets que dejaron esto pendiente: `tickets/qa/rejoin-tap-renotifies-admins.md` (g13_04),
-  `tickets/qa/groups-archived-group-rejects-join.md` (g13_05), `tickets/qa/groups-budget.md`
+- Los tickets que dejaron esto pendiente: `tickets/done/rejoin-tap-renotifies-admins.md` (g13_04),
+  `tickets/done/groups-archived-group-rejects-join.md` (g13_05), `tickets/done/groups-budget.md`
   (g14_01).

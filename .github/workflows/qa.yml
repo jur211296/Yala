@@ -24,7 +24,7 @@ on:
   # que el check no cerraba nunca a tiempo y el patron real era mergear sin esperarlo.
   # Sin el paso de UI el PR baja a ~22 min. La cobertura no se pierde, se mueve: el gate
   # local ya corre los XCUITest de las areas tocadas antes de cada commit (paso 3 de
-  # `/gate`, cruzando el diff contra los `codeGlobs` de `qa/coverage-index.json`), y esto
+  # `/gate`, cruzando el diff contra los `codeGlobs` de `qa/coverage/`), y esto
   # cubre la suite COMPLETA a diario.
   #
   # `schedule` corre sobre la rama por defecto del repositorio y no se puede elegir otra;

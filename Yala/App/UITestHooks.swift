@@ -779,7 +779,7 @@ final class UITestHooks {
     /// permitir que las corridas que ejercitan el educativo lo monten a propósito.
     ///
     /// **Sin él, C2 dejaría su primer escalón sin ninguna red determinista.** El educativo pasa a ser el
-    /// paso 1 de las puertas de Grupos y era, medido, inalcanzable desde XCUITest — `qa/coverage-index.json`
+    /// paso 1 de las puertas de Grupos y era, medido, inalcanzable desde XCUITest — `qa/coverage/`
     /// ya anotaba el hueco. La alternativa era cubrirlo solo con unit + device-qa, y el spec lo dice: el
     /// primer escalón de la cadena nacería sin red.
     ///

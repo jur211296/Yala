@@ -492,7 +492,7 @@ rg --type swift -n "$P" Yala/App/ViewModels/NewTransactionViewModel.swift Yala/A
 - **UITests:** todo perfil de seed con datos personales siembra una cuenta en PEN y otra en USD
   (`Yala/Seed/DevSeedAccounts.swift:21-36`). Los que eligen cuenta con `account_selector_row_`
   (BEGINSWITH) podrían coger la tarjeta en vez de la línea.
-- **`qa/coverage-index.json`:** ningún área cubre `Account.swift`, `AccountBalanceCalculator` ni las
+- **`qa/coverage/`:** ningún área cubre `Account.swift`, `AccountBalanceCalculator` ni las
   transferencias. Habría que reverificar:
   - de cuentas: `accounts-crud`, `panel-dashboard-logic` y `transactions-core-crud`;
   - de divisas: `fx-conversion-persistence` y `currency-filter-statistics`;

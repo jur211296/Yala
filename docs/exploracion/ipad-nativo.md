@@ -1,7 +1,7 @@
 ---
 fecha: 2026-09-26
 estado: exploración hecha; sin código. Dirección y §5.1 aprobadas por Jürgen el 2026-09-27. El plan vigente, con el iPhone Duo y las mejoras de iPhone, está en docs/exploracion/adaptativo-ipad-duo.md
-ticket: tickets/backlog/ipad-native-app.md (paraguas) y los tickets de fase del §9
+ticket: tickets/done/ipad-native-app.md (paraguas) y los tickets de fase del §9
 ---
 
 # Yala bien hecha para iPad

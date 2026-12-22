@@ -26,7 +26,7 @@ El texto completo de cada una (hoy, con el cambio, evidencia, sesión, riesgo) e
 
 - **`/gate`** (`.claude/commands/gate.md`): build de las dos schemes, unit del alcance con
   `qa/scripts/suites-de-fichero.py`, XCUITest de las áreas tocadas **cruzando a mano** el diff con
-  `codeGlobs` de `qa/coverage-index.json` (paso 3, l. 86; no hay script), audit de líneas añadidas,
+  `codeGlobs` de `qa/coverage/` (paso 3, l. 86; no hay script), audit de líneas añadidas,
   `gate-ci-checks.sh` (réplica del job `coverage-index`) y sello.
 - **Sello**: huella del árbol en `.claude/sessions/tests-passed` (ignorado por git). El hook
   `PreToolUse` de `git commit` → `qa/scripts/precommit-gate.sh` bloquea si hay `.swift` en staging y

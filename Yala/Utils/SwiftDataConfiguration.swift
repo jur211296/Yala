@@ -166,7 +166,7 @@ enum SwiftDataConfiguration {
         // ahí XCTest/Testing.framework aún NO están cargados ni `XCTestConfigurationFilePath`
         // está seteado para suites Swift Testing puras. Sin esto el host arrancaba con
         // CloudKit en sims sin cuenta iCloud (CI) → crash loop de NSCloudKitMirroringDelegate
-        // (CKAccountStatusNoAccount) aunque las aserciones pasaran. Ver TESTING-STRATEGY.md.
+        // (CKAccountStatusNoAccount) aunque las aserciones pasaran. Ver `.claude/rules/testing.md`.
         if env["YALA_TEST_MODE"] == "1" {
             return true
         }
@@ -1106,7 +1106,7 @@ extension SwiftDataConfiguration {
             // relaciones). En sims SIN cuenta iCloud (CI) ese mirror entra en loop de
             // recoverFromError (CKAccountStatusNoAccount / "store removed from coordinator")
             // que desestabiliza el proceso de test → 0 tests + restart loop, aunque las
-            // aserciones pasen. `.none` lo desactiva de raíz. Ver TESTING-STRATEGY.md.
+            // aserciones pasen. `.none` lo desactiva de raíz. Ver `.claude/rules/testing.md`.
             return ModelConfiguration("YalaPersonal", schema: personalSchema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         }
         if isUITesting {

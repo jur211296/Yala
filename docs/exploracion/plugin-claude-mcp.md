@@ -1,7 +1,7 @@
 ---
 fecha: 2026-09-26
 estado: fase 0 hecha en staging (§7); el bloqueo para la fase 1, cerrado (§8) — código en mcp/
-ticket: tickets/backlog/claude-plugin-read-only-mcp-connector.md
+ticket: tickets/done/claude-plugin-read-only-mcp-connector.md
 ---
 
 # Plugin de Yala para Claude: conector MCP de solo lectura + skills
@@ -131,7 +131,7 @@ Encaja con lo que exige Claude ([auth]):
    (`gateway/src/index.ts:73`): en producción exige App Attest (`gateway/wrangler.toml:88`,
    `ENFORCE = "enforce"`), y el servidor de Anthropic no tiene attestation.
 5. **Auditoría de accesos**, que la pide el diferido #22. El gateway no escribe telemetría
-   (`tickets/backlog/gateway-has-no-telemetry.md`).
+   (`tickets/done/gateway-has-no-telemetry.md`).
 
 **Lo que depende de trabajo sin terminar:**
 
@@ -141,7 +141,7 @@ Encaja con lo que exige Claude ([auth]):
   conector no ve nada. Inferido, porque la sesión privada no sube a la nube.
 - **La política de privacidad** todavía dice que Yala no tiene servidores propios
   (`Web/src/i18n/translations.ts:160, 202`). Corregirla ya bloquea la publicación del rediseño
-  (`tickets/backlog/session-redesign-web-and-store-copy.md:38`). El conector añade un destinatario
+  (`tickets/done/session-redesign-web-and-store-copy.md:38`). El conector añade un destinatario
   nuevo: Anthropic.
 - **El esquema se sigue moviendo.** Hubo cuatro fixes de la nube el 24-sep que tocaron
   `gateway/src/sync/account.ts`.

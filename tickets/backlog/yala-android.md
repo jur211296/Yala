@@ -23,7 +23,7 @@ source: YalaWiki/Backlog/future_yala-android.md
   669 archivos Swift del target (~25%) no importan `SwiftUI`/`SwiftData`/
   `UIKit`, consistente con la estimación original. La app creció bastante
   desde marzo (21 modelos SwiftData, 61 servicios, 65 helpers pure-logic en
-  `Yala/App/Logic/`, ver `CODEBASE-MAP.md`) pero la proporción de lógica
+  `Yala/App/Logic/`) pero la proporción de lógica
   pura se mantiene en ese rango.
 
 ## Qué NO se puede compartir (reescritura necesaria)
