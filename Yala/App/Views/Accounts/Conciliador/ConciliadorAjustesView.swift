@@ -100,20 +100,38 @@ struct ConciliadorAjustesView: View {
                     .foregroundStyle(.thSecondaryText)
                     .accessibilityIdentifier("conciliador_period_label")
             } trailing: {
-                Picker(ConciliadorTexto.rotuloPeriodo(modelo.mes), selection: $modelo.mes) {
-                    ForEach(periodos, id: \.self) { mes in
-                        Text(ConciliadorTexto.mesConAnio(mes)).tag(mes)
-                    }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tint(Color.primary)
-                .accessibilityIdentifier("conciliador_month_picker")
+                selectorPeriodo
             }
-            .padding(.horizontal, DS.Spacing.md)
-            .padding(.vertical, DS.Spacing.xs)
+            .padding(DS.Spacing.md)
         }
         .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+    }
+
+    /// El período como menú con rótulo propio: el de un `Picker(.menu)` trae su relleno y parte «11 de nov. – 10 de dic.» en
+    /// dos líneas, así que la fila no cuadraba con la de «Cuenta» (YAL-705). El `Picker` de dentro pone la marca.
+    private var selectorPeriodo: some View {
+        Menu {
+            Picker(ConciliadorTexto.rotuloPeriodo(modelo.mes), selection: $modelo.mes) {
+                ForEach(periodos, id: \.self) { mes in
+                    Text(ConciliadorTexto.mesConAnio(mes)).tag(mes)
+                }
+            }
+        } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                Text(ConciliadorTexto.mesConAnio(modelo.mes))
+                    .font(DS.Typography.bodyBold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(DS.Typography.caption)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(.thPrimaryText)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(ConciliadorTexto.rotuloPeriodo(modelo.mes))
+        .accessibilityValue(ConciliadorTexto.mesConAnio(modelo.mes))
+        .accessibilityIdentifier("conciliador_month_picker")
     }
 
     private func mosaico(icono: String, titulo: String, detalle: String, id: String,
