@@ -29,15 +29,29 @@ En las dos: con la mascota apagada, la pantalla de hoy; con «Reducir movimiento
   (`ConciliadorModelo.leer` pasa de 2 a 4 seguido) y sin eso los gestos no se ven.
 - **Van fijas primero:** «Conciliar con tu banco» (B1) y «Empieza con tu último mes» (U1 en el lienzo,
   `Importar24PasoLeer`). En la segunda, los tres pasos se ven desde el principio.
-- **Las otras seis, en propuesta** (página «C · Las otras esperas», hoy y propuesta lado a lado):
+- **Las otras seis, aprobadas** el mismo día («están geniales todas»), con sus dos textos nuevos (página «C · Las otras esperas», hoy y propuesta lado a lado):
 
 | En el lienzo | Pantalla | Propuesta | Estado |
 |---|---|---|---|
-| C1 | Restaurar desde iCloud (`RestoreProgressView`) | Gota grande y cifras con nombre. Texto nuevo al final: «¡Tus datos volvieron!» | Por aprobar |
-| C2 | Cambiar la divisa (`CambioDeDivisaPantalla`) | Gota sentada en la tarjeta; el resto queda igual | Por aprobar |
-| C3 | Activar la nube o volver a iCloud (`CloudProgressStepsView`) | Gota chica que baja de paso en paso (B2) | Por aprobar |
-| C4 | Foto, foto en grupo y boleta (`ImageSelectionView`, `GroupPhotoCaptureView`, `DividirBoletaReadingStep`) | Gota asomada a la foto, sin ruedita | Por aprobar |
-| C5 | Buscar el aviso del banco (`BuscandoAvisoBancoView`) | Escena de A1 mientras busca; A3 si no llega. Texto nuevo: «Todavía no llega» | Por aprobar |
-| C6 | Abrir una invitación (`WelcomeInviteOpeningView`) | Gota con el sobre en lugar de la ruedita; el logo se queda | Por aprobar |
+| C1 | Restaurar desde iCloud (`RestoreProgressView`) | Gota grande y cifras con nombre. Texto nuevo al final: «¡Tus datos volvieron!» | Aprobada |
+| C2 | Cambiar la divisa (`CambioDeDivisaPantalla`) | Gota sentada en la tarjeta; el resto queda igual | Aprobada |
+| C3 | Activar la nube o volver a iCloud (`CloudProgressStepsView`) | Gota chica que baja de paso en paso (B2) | Aprobada |
+| C4 | Foto, foto en grupo y boleta (`ImageSelectionView`, `GroupPhotoCaptureView`, `DividirBoletaReadingStep`) | Gota asomada a la foto, sin ruedita | Aprobada |
+| C5 | Buscar el aviso del banco (`BuscandoAvisoBancoView`) | Ver la tercera vuelta | Cambia |
+| C6 | Abrir una invitación (`WelcomeInviteOpeningView`) | Gota con el sobre en lugar de la ruedita; el logo se queda | Aprobada |
 
 Sin mascota: cerrar sesión, borrar datos o la cuenta, exportar y los botones que cargan.
+
+## Tercera vuelta (22-dic-2026): por aprobar
+
+- **C5 cambia por pedido de Jürgen:** A3 aparece mientras busca el movimiento, con los registros debajo. Dos tamaños:
+  compacta (recomendada, dentro de la tarjeta del aviso) y grande. Al llegar, la Gota despierta y la fila entra primera; si no
+  llega, queda despierta con «Reintentar». Mientras se ve, no sale la Gota que explica la Bandeja (`explanatoryText` de
+  `InboxView`): nunca dos a la vez. Textos nuevos: «¡Llegó!», «Revísalo y guárdalo.» y «Todavía no llega».
+- **D1 · Registro por voz** (`VoiceRecordingView`): la Gota grande escucha, piensa y trae el papel; sustituye a la de 28 pt y
+  al círculo del micrófono. Vale igual en Primeros pasos, con la franja de cortesía.
+- **D2 · Foto de práctica** (`RecordTutorialView` → `ImageSelectionView`): la pieza de C4 con la franja.
+- **D3 · Entrar a tu cuenta** (`WelcomePrivateICloudGateView`, `WelcomeGroupsGateView`, `WelcomeCloudSignInView`): una pieza
+  para revisar, comprobar, verificar, crear y conectar. También para `FullModeActivationFinaleView` («Activando tu cuenta…»).
+- **Sin cambio:** la práctica con Yala IA y el primer registro ya llevan la Gota. **Sin mascota:** «Preparando tu dirección…»
+  y las esperas de borrado.

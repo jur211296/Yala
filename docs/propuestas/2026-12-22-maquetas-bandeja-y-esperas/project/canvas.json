@@ -7,7 +7,7 @@
  "title": "Bandeja vacía y mascota en las esperas",
  "launch": {
   "view": "canvas",
-  "page": "otras"
+  "page": "inicio"
  },
  "pages": [
   {
@@ -21,6 +21,10 @@
   {
    "id": "otras",
    "name": "C · Las otras esperas"
+  },
+  {
+   "id": "inicio",
+   "name": "D · Bienvenida y Primeros pasos"
   },
   {
    "id": "mas",
@@ -148,20 +152,55 @@
   "C5.dc.html": {
    "x": 1008,
    "y": 1572,
-   "w": 928,
+   "w": 1374,
    "h": 1232,
    "page": "otras",
    "title": "Buscar el aviso del banco",
    "is_interactive": true
   },
   "C6.dc.html": {
-   "x": 2016,
+   "x": 2462,
    "y": 1572,
    "w": 928,
    "h": 1232,
    "page": "otras",
    "title": "Abrir una invitación a un grupo",
    "is_interactive": true
+  },
+  "D1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "inicio",
+   "title": "Registro por voz",
+   "is_interactive": true
+  },
+  "D2.dc.html": {
+   "x": 1008,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "inicio",
+   "title": "Foto de práctica en Primeros pasos",
+   "is_interactive": true
+  },
+  "D3.dc.html": {
+   "x": 2016,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "inicio",
+   "title": "Entrar a tu cuenta",
+   "is_interactive": true
+  },
+  "Revisado.dc.html": {
+   "x": 3024,
+   "y": 0,
+   "w": 928,
+   "h": 760,
+   "page": "inicio",
+   "title": "Todo lo que revisé"
   },
   "Lugares.dc.html": {
    "x": 0,
@@ -212,6 +251,10 @@
   "C4.dc.html",
   "C5.dc.html",
   "C6.dc.html",
+  "D1.dc.html",
+  "D2.dc.html",
+  "D3.dc.html",
+  "Revisado.dc.html",
   "Lugares.dc.html",
   "Gestos.dc.html",
   "Referencias.dc.html",
@@ -314,6 +357,14 @@
    "maxW": 3952,
    "page": "otras"
   },
+  "t-inicio": {
+   "x": 0,
+   "y": -240,
+   "text": "D · La mascota en la bienvenida y Primeros pasos",
+   "kind": "title1",
+   "maxW": 3952,
+   "page": "inicio"
+  },
   "c-u1": {
    "x": 0,
    "y": 1292,
@@ -369,13 +420,49 @@
    "page": "otras"
   },
   "c-c6": {
-   "x": 2016,
+   "x": 2462,
    "y": 2864,
    "w": 928,
    "text": "Jürgen, comenta «Abrir una invitación a un grupo» aquí:\n",
    "size": "m",
    "fill": "gray",
    "page": "otras"
+  },
+  "c-d1": {
+   "x": 0,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Registro por voz» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "inicio"
+  },
+  "c-d2": {
+   "x": 1008,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Foto de práctica en Primeros pasos» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "inicio"
+  },
+  "c-d3": {
+   "x": 2016,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Entrar a tu cuenta» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "inicio"
+  },
+  "c-revisado": {
+   "x": 3024,
+   "y": 820,
+   "w": 928,
+   "text": "Jürgen, comenta «Todo lo que revisé» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "inicio"
   },
   "c-mas": {
    "x": 1480,

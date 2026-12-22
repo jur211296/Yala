@@ -275,7 +275,7 @@ FILAS = [
  ('Cambiar la divisa de una cuenta', 'Porcentaje, barra y pasos', 'Grande, sobre el porcentaje', 'Ya tiene pasos y minutos; el número grande se queda.', 'Sí'),
  ('Activar la nube o volver a iCloud', 'Lista de pasos dentro de Ajustes', 'Chica, en el paso activo', 'Vive dentro de una lista de ajustes: arriba no cabe una Gota grande.', 'Sí'),
  ('Leer una foto o una boleta', 'La foto con un barrido y «Buscando el importe»', 'Chica, junto al texto', 'La foto es la protagonista. Vale también para la boleta por dividir y la foto en un grupo.', 'Sí'),
- ('Buscar el aviso del banco en la Bandeja', 'Ruedita grande y texto', 'Grande, con su texto', 'Ocupa el mismo sitio que el vacío de la Bandeja: que sea la misma Gota.', 'Sí'),
+ ('Buscar el aviso del banco en la Bandeja', 'Ruedita y texto', 'Descansando en su bandeja', 'Espera contigo encima de tus registros y despierta cuando llega.', 'Sí'),
  ('Abrir una invitación a un grupo', 'Logo, ruedita y texto', 'Grande, con el sobre', 'Primer contacto con Yala. La cara «invita» ya existe.', 'Sí'),
  ('Cerrar sesión, borrar datos o la cuenta', 'Ruedita y texto', 'Sin mascota', 'Es un momento serio. Una Gota contenta ahí cae mal.', 'No'),
  ('Exportar y botones que cargan', 'Ruedita chica', 'Sin mascota', 'Duran un instante: la Gota aparecería y se iría como un parpadeo.', 'No'),
@@ -338,8 +338,8 @@ P.mkdir(exist_ok=True)
 for n, t in F.items(): (P / f'{n}.dc.html').write_text(t)
 
 # El índice del lienzo: dos filas de cuatro y, debajo, lo demás. Una nota por opción para comentar.
-X = lambda i: i * (AN + 80); idx = {'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Bandeja vacía y mascota en las esperas', 'launch': {'view': 'canvas', 'page': 'otras'},
-  'pages': [{'id': 'bandeja', 'name': 'A · Bandeja vacía'}, {'id': 'esperas', 'name': 'B · Esperas por pasos'}, {'id': 'otras', 'name': 'C · Las otras esperas'}, {'id': 'mas', 'name': 'Lista y referencias'}], 'boards': {}, 'order': [], 'notes': {}, 'designSystems': []}
+X = lambda i: i * (AN + 80); idx = {'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Bandeja vacía y mascota en las esperas', 'launch': {'view': 'canvas', 'page': 'inicio'},
+  'pages': [{'id': 'bandeja', 'name': 'A · Bandeja vacía'}, {'id': 'esperas', 'name': 'B · Esperas por pasos'}, {'id': 'otras', 'name': 'C · Las otras esperas'}, {'id': 'inicio', 'name': 'D · Bienvenida y Primeros pasos'}, {'id': 'mas', 'name': 'Lista y referencias'}], 'boards': {}, 'order': [], 'notes': {}, 'designSystems': []}
 def pon(n, x, y, w, h, page, titulo, inter=False):
     e = {'x': x, 'y': y, 'w': w, 'h': h, 'page': page, 'title': titulo}
     if inter: e['is_interactive'] = True
@@ -353,10 +353,17 @@ for page, serie, tit in (('bandeja', A, 'A · Bandeja vacía: hoy y tres opcione
         idx['notes'][f'c-{n.lower()}'] = {'x': X(i), 'y': AL + 60, 'w': AN, 'text': f'Jürgen, comenta {"lo de hoy" if t == "Hoy" else t} aquí:\n', 'size': 'm', 'fill': 'purple' if n in ('A1', 'B1') else 'gray', 'page': page}
 idx['notes']['t-otras'] = {'x': 0, 'y': -240, 'text': 'C · Las otras esperas: hoy y propuesta', 'kind': 'title1', 'maxW': 3952, 'page': 'otras'}
 TIT = {'U1': 'Empieza con tu último mes (fija)', 'C1': 'Restaurar desde iCloud', 'C2': 'Cambiar la divisa de una cuenta', 'C3': 'Activar la nube o volver a iCloud', 'C4': 'Leer una foto o una boleta', 'C5': 'Buscar el aviso del banco', 'C6': 'Abrir una invitación a un grupo'}
-for i, n in enumerate(ESC):
-    x, y = (i % 4) * (escenarios.W + 80), (i // 4) * (escenarios.H + 340)
-    pon(n, x, y, escenarios.W, escenarios.H, 'otras', TIT[n], True)
-    idx['notes'][f'c-{n.lower()}'] = {'x': x, 'y': y + escenarios.H + 60, 'w': escenarios.W, 'text': f'Jürgen, comenta «{TIT[n]}» aquí:\n', 'size': 'm', 'fill': 'gray', 'page': 'otras'}
+TIT.update({'D1': 'Registro por voz', 'D2': 'Foto de práctica en Primeros pasos', 'D3': 'Entrar a tu cuenta', 'Revisado': 'Todo lo que revisé'})
+idx['notes']['t-inicio'] = {'x': 0, 'y': -240, 'text': 'D · La mascota en la bienvenida y Primeros pasos', 'kind': 'title1', 'maxW': 3952, 'page': 'inicio'}
+def fila_de(nombres, page, y):
+    x = 0
+    for n in nombres:
+        w, h = json.loads(F[n].split("data-props='")[1].split("'>")[0])['$preview'].values()
+        pon(n, x, y, w, h, page, TIT[n], n != 'Revisado')
+        idx['notes'][f'c-{n.lower()}'] = {'x': x, 'y': y + h + 60, 'w': 928, 'text': f'Jürgen, comenta «{TIT[n]}» aquí:\n', 'size': 'm', 'fill': 'gray', 'page': page}
+        x += w + 80
+fila_de(['U1', 'C1', 'C2', 'C3'], 'otras', 0); fila_de(['C4', 'C5', 'C6'], 'otras', escenarios.H + 340)
+fila_de(['D1', 'D2', 'D3', 'Revisado'], 'inicio', 0)
 pon('Lugares', 0, 0, 1120, 900, 'mas', 'En qué otras esperas'); pon('Gestos', 0, 1020, 1120, 350, 'mas', 'Qué hace en cada paso'); pon('Referencias', 1200, 0, 1120, 660, 'mas', 'Referencias de Mobbin'); pon('Gota', 1200, 780, 200, 200, 'mas', 'Pieza: la Gota')
 idx['notes']['c-mas'] = {'x': 1480, 'y': 780, 'w': AN, 'text': 'Jürgen, comenta aquí qué pantallas sí y cuáles no:\n', 'size': 'm', 'fill': 'gray', 'page': 'mas'}
 (P / 'canvas.json').write_text(json.dumps(idx, ensure_ascii=False, indent=1))
@@ -368,7 +375,7 @@ for k, u in BLOBS.items():
 esc = lambda s: json.dumps(s, ensure_ascii=False).replace('</', '<\\/')
 if __name__ == '__main__':
     sec = ''
-    for page, tit in (('bandeja', 'A · Bandeja vacía'), ('esperas', 'B · Esperas por pasos'), ('otras', 'C · Las otras esperas'), ('mas', 'Lista y referencias')):
+    for page, tit in (('bandeja', 'A · Bandeja vacía'), ('esperas', 'B · Esperas por pasos'), ('otras', 'C · Las otras esperas'), ('inicio', 'D · Bienvenida y Primeros pasos'), ('mas', 'Lista y referencias')):
         fr = ''.join(f'<iframe title="{html.escape(e["title"])}" data-n="{k[:-8]}" width="{e["w"]}" height="{e["h"]}"></iframe>' for k, e in idx['boards'].items() if e['page'] == page and k != 'Gota.dc.html')
         sec += f'<h2>{tit}</h2><div class="fila">{fr}</div>'
     (RAIZ / 'index.html').write_text(f'''<!DOCTYPE html>
