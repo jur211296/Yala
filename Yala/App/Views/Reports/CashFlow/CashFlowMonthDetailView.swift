@@ -251,12 +251,14 @@ struct CashFlowMonthDetailView: View {
 
             if !incomeCollapsed {
                 groupedLines(month.incomeLines, groups: month.incomeGroups)
+                loanRows(.lePreste, dated: true)
                 uncategorizedRow(
                     result: month.otherIncome,
                     label: L10n.CashFlowPlan.otherIncomeLabel,
                     identifier: "cashflow_others_income_row",
                     action: { viewModel.showOthersIncomeBreakdown = true }
                 )
+                loanRows(.lePreste, dated: false)
                 addLineButton(isIncome: true)
             }
         }
@@ -276,15 +278,26 @@ struct CashFlowMonthDetailView: View {
                     PrediccionGastoAvisoSinHistoria(desde: desde)
                 }
                 groupedLines(month.expenseLines, groups: month.expenseGroups)
+                loanRows(.mePresto, dated: true)
                 uncategorizedRow(
                     result: month.otherExpenses,
                     label: L10n.CashFlowPlan.otherExpensesLabel,
                     identifier: "cashflow_others_expense_row",
                     action: { viewModel.showOthersBreakdown = true }
                 )
+                loanRows(.mePresto, dated: false)
                 addLineButton(isIncome: false)
                     .coachMarkAnchor("cfTableAdd")
             }
+        }
+    }
+
+    // MARK: - Préstamos con personas (YAL-126)
+
+    /// Lo que falta devolver de cada préstamo, en su lado: con fecha, tras las líneas; sin ella, al final y en gris.
+    private func loanRows(_ sentido: PrestamosLogic.Sentido, dated: Bool) -> some View {
+        ForEach(month.prestamos.filter { $0.sentido == sentido && $0.cuenta == dated }) { fila in
+            CashFlowLoanRow(fila: fila, currencyCode: currencyCode)
         }
     }
 

@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "Saldoanpassungen";
 "flujoPartidaMotivo.transfers" = "Überweisungen mit Konten, die nicht mitzählen";
 "flujoPartidaMotivo.groups" = "Anteil an Gruppenausgaben, der nicht deiner ist";
+"flujoPartidaMotivo.loans" = "Darlehen, die dein Saldo schon mitzählt";
 "flujoPartidaMotivo.exchangeRate" = "Wechselkurs";
 "flujoPartidaMotivo.several" = "Weitere Saldobewegungen";
 "flujoPartidaMotivo.showBreakdown" = "Zeigt, woraus sie sich zusammensetzt";

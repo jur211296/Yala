@@ -180,6 +180,15 @@ ingresos y gastos: ajustes de saldo y saldos iniciales, transferencias con una c
 no es tuya, y el **tipo de cambio**, que es el resto (`cuadrar`): con cuentas solo en la divisa del plan da 0. Es la
 misma cifra que «Ajustes de saldo» del detalle del mes. Lo fija `YalaTests/FlujoMesQueNoCuadra/`.
 
+**Un préstamo con persona mueve el saldo solo si el saldo no lo cuenta ya (YAL-126, 21-dic-2026).** Al prestar, el puente
+deja lo prestado en la cuenta de Grupos; con «Incluir grupos en saldo total» (lo de fábrica) esa cuenta suma, y la
+devolución solo cambia el dinero de sitio. `PrestamosEnFlujo.Fila.yaEnElSaldo` lo dice por préstamo: su registro en la cuenta
+de Grupos vive en una cuenta que suma (se mira la cuenta, no la lista de movimientos: Tendencias la filtra). El Flujo lo cuenta igual en Ingresos o Gastos y lo compensa en la partida
+(`Partida.prestamos`, «Préstamos que tu saldo ya cuenta»); `ProjectedFlowBuilder.loanRows` lo deja fuera. ⇒ quien proyecte
+una devolución de algo que vive en una cuenta de Grupos pregunta primero si ese saldo ya suma. Y **no va como pago
+pendiente** (`occurrences`): sin categoría y con un monto parecido, taparía el sueldo detectado. Sin fecha acordada se
+enseña en gris y no suma. Pin: `YalaTests/PrestamosFlujo20261221/`.
+
 **El saldo al empezar el mes es una cifra, la de «Empezaste con» (decisión de Jürgen del 19-nov-2026, 14:04).** La fila
 del gráfico de saldo del Panel («1 nov S/ … → hoy S/ … · %») parte de lo que había ANTES del primer instante del período,
 con `FlujoMotorMesEntrada.FuenteSaldo.saldos(antesDe:)`, la misma pieza del flujo de caja (`PanelTrendData.trendPeriodStartBalance`).

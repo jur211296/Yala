@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "残高の調整";
 "flujoPartidaMotivo.transfers" = "残高に含めない口座との振替";
 "flujoPartidaMotivo.groups" = "グループ支出のうち自分の分ではない額";
+"flujoPartidaMotivo.loans" = "残高にすでに含まれている貸し借り";
 "flujoPartidaMotivo.exchangeRate" = "為替レート";
 "flujoPartidaMotivo.several" = "その他の残高の動き";
 "flujoPartidaMotivo.showBreakdown" = "内訳を表示します";

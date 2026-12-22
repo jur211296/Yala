@@ -106,7 +106,7 @@ enum MonthEndBalanceLogic {
                 incomeLeft: incomeLeft,
                 expenseLeft: expenseLeft,
                 endDate: endDate,
-                isApproximate: breakdown.amountsAreApproximate || built.isApproximate,
+                isApproximate: breakdown.amountsAreApproximate || built.isApproximate(for: .balance),
                 source: built.source(for: .balance)
             )
         }

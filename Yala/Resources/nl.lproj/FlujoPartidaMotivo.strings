@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "Saldocorrecties";
 "flujoPartidaMotivo.transfers" = "Overboekingen met rekeningen die niet meetellen";
 "flujoPartidaMotivo.groups" = "Deel van groepsuitgaven dat niet van jou is";
+"flujoPartidaMotivo.loans" = "Leningen die al in je saldo meetellen";
 "flujoPartidaMotivo.exchangeRate" = "Wisselkoers";
 "flujoPartidaMotivo.several" = "Overige saldobewegingen";
 "flujoPartidaMotivo.showBreakdown" = "Toont waaruit het bestaat";

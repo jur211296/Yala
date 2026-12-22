@@ -41,37 +41,37 @@ struct PrestamosFlujoTests {
             fecha: dia(2026, 12, 1), fechaAcordada: acordada, recordarme: true, nota: nil, abonos: [])
     }
 
-    private func ocurrencias(_ prestamos: [PrestamosLogic.Prestamo]) -> [ProjectedFlowBuilder.Occurrence] {
-        PrestamosEnFlujo.ocurrencias(
-            prestamos, divisa: "PEN", converter: Identidad(),
-            desde: dia(2026, 12, 1).addingTimeInterval(-36_000), hasta: dia(2027, 2, 28),
+    private func filas(_ prestamos: [PrestamosLogic.Prestamo]) -> [PrestamosEnFlujo.Fila] {
+        let ahora = dia(2026, 12, 1)
+        return PrestamosEnFlujo.filas(
+            PrestamosLogic.lineasFlujo(persona: "Diego", prestamos: prestamos, ahora: ahora, calendar: Self.calendario),
+            divisa: "PEN", converter: Identidad(), ahora: ahora, hasta: dia(2027, 2, 28), enElSaldo: [],
             calendar: Self.calendario)
     }
 
     @Test("«Le presté» con fecha entra como ingreso de lo que falta, en su día")
     func lePresteEntraEnSuFecha() throws {
         let fecha = dia(2027, 1, 15)
-        let resultado = ocurrencias([prestamo(.lePreste, monto: 50_000, abonado: 15_000, acordada: fecha)])
+        let resultado = filas([prestamo(.lePreste, monto: 50_000, abonado: 15_000, acordada: fecha)])
         let unica = try #require(resultado.first)
         #expect(resultado.count == 1)
-        #expect(unica.flow.income == 350)
-        #expect(unica.flow.expense == 0)
-        #expect(unica.day == Self.calendario.startOfDay(for: fecha))
-        #expect(unica.monthStart == Self.calendario.dateInterval(of: .month, for: fecha)?.start)
+        #expect(unica.entra == 350)
+        #expect(unica.sale == 0)
+        #expect(unica.dia == Self.calendario.startOfDay(for: fecha))
     }
 
     @Test("«Me prestó» con fecha sale como gasto")
     func mePrestoEsGasto() throws {
-        let unica = try #require(ocurrencias([prestamo(.mePresto, monto: 20_000, acordada: dia(2027, 1, 5))]).first)
-        #expect(unica.flow.expense == 200)
-        #expect(unica.flow.income == 0)
+        let unica = try #require(filas([prestamo(.mePresto, monto: 20_000, acordada: dia(2027, 1, 5))]).first)
+        #expect(unica.sale == 200)
+        #expect(unica.entra == 0)
     }
 
-    @Test("Saldado, sin fecha o fuera del horizonte: no se proyecta")
+    @Test("Saldado o fuera del horizonte: no se proyecta. Sin fecha: se enseña y no cuenta")
     func loQueNoSeProyecta() {
-        #expect(ocurrencias([prestamo(.lePreste, monto: 50_000, abonado: 50_000, acordada: dia(2027, 1, 15))]).isEmpty)
-        #expect(ocurrencias([prestamo(.lePreste, monto: 50_000, acordada: nil)]).isEmpty)
-        #expect(ocurrencias([prestamo(.lePreste, monto: 50_000, acordada: dia(2026, 11, 20))]).isEmpty)
-        #expect(ocurrencias([prestamo(.lePreste, monto: 50_000, acordada: dia(2027, 3, 1))]).isEmpty)
+        #expect(filas([prestamo(.lePreste, monto: 50_000, abonado: 50_000, acordada: dia(2027, 1, 15))]).isEmpty)
+        #expect(filas([prestamo(.lePreste, monto: 50_000, acordada: nil)]).map(\.cuenta) == [false])
+        #expect(filas([prestamo(.lePreste, monto: 50_000, acordada: dia(2026, 11, 20))]).isEmpty)
+        #expect(filas([prestamo(.lePreste, monto: 50_000, acordada: dia(2027, 3, 1))]).isEmpty)
     }
 }

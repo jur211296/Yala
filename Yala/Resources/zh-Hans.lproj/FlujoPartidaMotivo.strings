@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "余额调整";
 "flujoPartidaMotivo.transfers" = "与不计入余额的账户之间的转账";
 "flujoPartidaMotivo.groups" = "群组支出中不属于你的部分";
+"flujoPartidaMotivo.loans" = "余额中已计入的借款";
 "flujoPartidaMotivo.exchangeRate" = "汇率";
 "flujoPartidaMotivo.several" = "其他余额变动";
 "flujoPartidaMotivo.showBreakdown" = "显示构成明细";

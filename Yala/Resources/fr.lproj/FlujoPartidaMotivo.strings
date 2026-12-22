@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "Ajustements de solde";
 "flujoPartidaMotivo.transfers" = "Virements avec des comptes non comptabilisés";
 "flujoPartidaMotivo.groups" = "Part des dépenses de groupe qui n'est pas la tienne";
+"flujoPartidaMotivo.loans" = "Prêts déjà comptés dans ton solde";
 "flujoPartidaMotivo.exchangeRate" = "Taux de change";
 "flujoPartidaMotivo.several" = "Autres mouvements du solde";
 "flujoPartidaMotivo.showBreakdown" = "Affiche le détail";

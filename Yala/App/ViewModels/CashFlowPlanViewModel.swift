@@ -717,12 +717,14 @@ final class CashFlowPlanViewModel {
             } ?? .none,
             currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             lastMonth: lastMonth, now: now, calendar: calendar
-        ) + PrestamosEnFlujo.ocurrencias(
-            context: modelContext, divisa: currencyCode, converter: converter,
-            ahora: now, ultimoMes: lastMonth, calendar: calendar
         ) + VentasEnFlujo.ocurrencias(
             context: modelContext, divisa: currencyCode, converter: converter,
             ahora: now, ultimoMes: lastMonth, calendar: calendar
+        )
+        let prestamos = PrestamosEnFlujo.filas(
+            context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
+            cuentasDelSaldo: EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID))),
+            calendar: calendar
         )
         projection = CashFlowProjectionCalculator.calculate(
             plan: plan,
@@ -738,6 +740,7 @@ final class CashFlowPlanViewModel {
             converter: converter,
             balance: balance,
             occurrences: occurrences,
+            prestamos: prestamos,
             historyTransactions: transactions,
             now: now,
             calendar: calendar
@@ -840,12 +843,14 @@ final class CashFlowPlanViewModel {
                 } ?? .none,
                 currencyCode: currencyCode, adjustment: adjustment, converter: converter,
                 lastMonth: lastMonth, now: now, calendar: calendar
-            ) + PrestamosEnFlujo.ocurrencias(
-                context: modelContext, divisa: currencyCode, converter: converter,
-                ahora: now, ultimoMes: lastMonth, calendar: calendar
             ) + VentasEnFlujo.ocurrencias(
                 context: modelContext, divisa: currencyCode, converter: converter,
                 ahora: now, ultimoMes: lastMonth, calendar: calendar
+            )
+            let prestamos = PrestamosEnFlujo.filas(
+                context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
+                cuentasDelSaldo: EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID))),
+                calendar: calendar
             )
             try await cesion.ceder()
 
@@ -886,6 +891,7 @@ final class CashFlowPlanViewModel {
                 converter: converter,
                 balance: balance,
                 occurrences: occurrences,
+                prestamos: prestamos,
                 historyTransactions: transactions,
                 movimientosCalculados: movimientos,
                 historiaCalculada: historia,

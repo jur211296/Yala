@@ -1,11 +1,11 @@
 ---
 id: cash-flow-month-end-ignores-person-loans-dated-this-month
-status: backlog
+status: done
 priority: low
 area: cash-flow
 created: 2026-12-10
-updated: 2026-12-10
-card: tablero-flujo-de-caja-el-prestamo-con-persona-en-1ga0
+updated: 2026-12-21
+card: YAL-126
 source: "Encargo prestamos-personas-2-4 (10-dic-2026), criterio 7. Hijo de 2026-12-07-maquetas-prestamos-personas-2-4"
 ---
 
@@ -26,3 +26,17 @@ estaban en el `toca:` del encargo:
 
 Toca: `MonthEndBalanceLogic`, las vistas del mes del Flujo de caja (`ProjectedFlowBuilder` si la etiqueta viaja en la
 ocurrencia).
+
+## Cerrado (21-dic-2026)
+
+1. **«Al 30».** El préstamo entra por `ProjectedFlowBuilder.loanRows`, así que «Al 30», el Panel, Tendencias y el widget dan
+   la misma cifra que el Flujo. **Solo suma si el saldo no lo cuenta ya:** al prestar, el puente deja lo prestado en la
+   cuenta de Grupos, y con «Incluir grupos en saldo total» (lo de fábrica) esa cuenta suma. El cierre del Flujo lo contaba
+   dos veces; ahora lo compensa en «Otros movimientos del saldo» con el motivo «Préstamos que tu saldo ya cuenta».
+2. **Fila propia.** «Diego te devuelve» en Ingresos y «A Diego» en Gastos, con su día (`CashFlowLoanRow`).
+3. **Sin fecha.** Al final de su sección del mes en curso, en gris, con «Sin fecha» y sin sumar.
+
+Vencido y sin devolver: se espera mañana, como un pago planificado. Ingresos y Gastos de «Ver proyectado» no lo cuentan.
+
+Pruebas: `YalaTests/PrestamosFlujo20261221/`, `CashFlowPlanViewModelTests` (los dos caminos del ViewModel); siete mutantes en
+rojo. Capturas: `capturas/2026-12-21-tanda-ios-flujo-prestamos/`; se repiten con `PrestamosFlujoCapturasUITests`.
