@@ -39,7 +39,7 @@
    "w": 482,
    "h": 1206,
    "page": "bandeja",
-   "title": "A1 · Todo cae en la alcancía (recomendada)",
+   "title": "A1 · Todo cae en la alcancía (elegida)",
    "is_interactive": true
   },
   "A2.dc.html": {
@@ -57,7 +57,7 @@
    "w": 482,
    "h": 1206,
    "page": "bandeja",
-   "title": "A3 · Descansa en su bandeja",
+   "title": "A3 · Descansa en su bandeja (guardada para otras secciones)",
    "is_interactive": true
   },
   "B0.dc.html": {
@@ -75,7 +75,7 @@
    "w": 482,
    "h": 1206,
    "page": "esperas",
-   "title": "B1 · Trabaja contigo (recomendada)",
+   "title": "B1 · Trabaja contigo (elegida)",
    "is_interactive": true
   },
   "B2.dc.html": {

@@ -72,8 +72,11 @@ def nav(serie, yo):
         q.append(f'<a href="{arch}.dc.html" style="flex: 1; text-align: center; padding: 9px 0; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; color: {"#FFFFFF" if on else "#3A3A44"}; background: {"#6063F1" if on else "transparent"}">{txt}</a>')
     return '<nav aria-label="Opciones" style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #E2E2E9">' + ''.join(q) + '</nav>'
 
-def marco(serie, yo, titulo, porque, hoja, botones, rec=False):
-    pill = '<span style="font-size: 13px; font-weight: 700; color: #FFFFFF; background: #0F7A4B; padding: 4px 10px; border-radius: 999px; white-space: nowrap">Recomendada</span>' if rec else ''
+# Decisión de Jürgen, 22-dic-2026: A1 y B1; A3 le gustó para otras secciones más adelante.
+DECISION = {'A1': ('Elegida', '#0F7A4B'), 'B1': ('Elegida', '#0F7A4B'), 'A3': ('Guardada', '#6D28D9')}
+def marco(serie, yo, titulo, porque, hoja, botones):
+    d = DECISION.get(yo)
+    pill = f'<span style="font-size: 13px; font-weight: 700; color: #FFFFFF; background: {d[1]}; padding: 4px 10px; border-radius: 999px; white-space: nowrap">{d[0]}</span>' if d else ''
     return f'''<div style="width: {AN}px; height: {AL}px; box-sizing: border-box; padding: 24px 30px; display: flex; flex-direction: column; gap: 14px; background: #EFEFF3; color: #17151F; font-family: {FUENTE}">
 {nav(serie, yo)}
 <div style="display: flex; flex-direction: column; gap: 6px; height: 82px">
@@ -307,12 +310,12 @@ REFS_H = f'''<div style="width: 1120px; height: 660px; box-sizing: border-box; p
 F = {}
 no_si = ', si: true, no: false'
 F['Main'] = pagina('Bandeja vacía, hoy', marco(A, 'Main', 'Hoy', 'La Gota a un lado con su globo, sola en medio de la pantalla. Dice «apunte», sin tilde, y no menciona el correo.', CAB + HOY_A, pie(REPITE, TARJ_BTN)), js_bandeja(extra_vals=no_si))
-F['A1'] = pagina('Bandeja vacía, A1', marco(A, 'A1', 'A1 · Todo cae en la alcancía', 'La Gota es una alcancía: cada cosa que Yala apunta por ti cae por su ranura. Llena el espacio y explica la Bandeja sin leer.', CAB + A1, pie(REPITE, TARJ_BTN), True), js_bandeja(extra_vals=no_si + ", vuela: 'v' + (s.vez % 2)"))
+F['A1'] = pagina('Bandeja vacía, A1', marco(A, 'A1', 'A1 · Todo cae en la alcancía', 'La Gota es una alcancía: cada cosa que Yala apunta por ti cae por su ranura. Llena el espacio y explica la Bandeja sin leer.', CAB + A1, pie(REPITE, TARJ_BTN)), js_bandeja(extra_vals=no_si + ", vuela: 'v' + (s.vez % 2)"))
 F['A2'] = pagina('Bandeja vacía, A2', marco(A, 'A2', 'A2 · Lo que llega aquí', 'La Gota se apoya en una lista con cada fuente. Es la más útil para alguien nuevo, y «Tu IA» pasa a ser una fila más.', CAB + A2, pie(REPITE)), js_bandeja(extra_vals=no_si))
 A3JS = js_bandeja(", despierta: false", no_si + ", estadoA3: s.despierta ? 'bienvenida' : 'dormido', ritmoA3: s.despierta ? 'saludo' : 'estado', claveA3: (s.despierta ? 'd' : 'z') + s.vez, txtDespierta: s.despierta ? 'Dormir' : 'Despertar', despierta: () => this.setState({ despierta: !s.despierta })")
 F['A3'] = pagina('Bandeja vacía, A3', marco(A, 'A3', 'A3 · Descansa en su bandeja', 'No hay nada que revisar, así que duerme. Vacío se siente como buena noticia. Si la tocas, despierta y salta.', CAB + A3, pie(b('despierta', '{{txtDespierta}}'), TARJ_BTN)), A3JS)
 F['B0'] = pagina('Espera, hoy', marco(B, 'B0', 'Hoy', 'Una lista con ruedita arriba y media pantalla vacía. Mientras lee, dice «Leí 0 movimientos» antes de terminar.', HOY_B, PIE_B), JS_B)
-F['B1'] = pagina('Espera, B1', marco(B, 'B1', 'B1 · Trabaja contigo', 'La Gota grande arriba cambia de gesto en cada paso: lee, trae el papel, compara con la balanza, duda y celebra.', B1, PIE_B, True), JS_B)
+F['B1'] = pagina('Espera, B1', marco(B, 'B1', 'B1 · Trabaja contigo', 'La Gota grande arriba cambia de gesto en cada paso: lee, trae el papel, compara con la balanza, duda y celebra.', B1, PIE_B), JS_B)
 F['B2'] = pagina('Espera, B2', marco(B, 'B2', 'B2 · Baja paso a paso', 'La Gota reemplaza la ruedita: salta de un paso al siguiente y deja un ✓ atrás. Cabe en cualquier lista que ya exista.', B2, PIE_B), JS_B)
 F['B3'] = pagina('Espera, B3', marco(B, 'B3', 'B3 · Te lo va contando', 'El globo que ya usa en la app: te dice en primera persona qué hace ahora. Lo terminado queda debajo.', B3, PIE_B), JS_B)
 F['Lugares'] = pagina('En qué otras esperas', LUGARES, 'class Component extends DCLogic {\nrenderVals() { return {}; }\n}', 1120, 900, CSS_T)
@@ -336,7 +339,7 @@ FILA = AN * 4 + 240
 for page, serie, tit in (('bandeja', A, 'A · Bandeja vacía: hoy y tres opciones'), ('esperas', B, 'B · La mascota en las esperas por pasos')):
     idx['notes'][f't-{page}'] = {'x': 0, 'y': -240, 'text': tit, 'kind': 'title1', 'maxW': FILA, 'page': page}
     for i, (n, t) in enumerate(serie):
-        nombre = {'Main': 'Hoy', 'B0': 'Hoy', 'A1': 'A1 · Todo cae en la alcancía (recomendada)', 'A2': 'A2 · Lo que llega aquí', 'A3': 'A3 · Descansa en su bandeja', 'B1': 'B1 · Trabaja contigo (recomendada)', 'B2': 'B2 · Baja paso a paso', 'B3': 'B3 · Te lo va contando'}[n]
+        nombre = {'Main': 'Hoy', 'B0': 'Hoy', 'A1': 'A1 · Todo cae en la alcancía (elegida)', 'A2': 'A2 · Lo que llega aquí', 'A3': 'A3 · Descansa en su bandeja (guardada para otras secciones)', 'B1': 'B1 · Trabaja contigo (elegida)', 'B2': 'B2 · Baja paso a paso', 'B3': 'B3 · Te lo va contando'}[n]
         pon(n, X(i), 0, AN, AL, page, nombre, True)
         idx['notes'][f'c-{n.lower()}'] = {'x': X(i), 'y': AL + 60, 'w': AN, 'text': f'Jürgen, comenta {"lo de hoy" if t == "Hoy" else t} aquí:\n', 'size': 'm', 'fill': 'purple' if n in ('A1', 'B1') else 'gray', 'page': page}
 pon('Lugares', 0, 0, 1120, 900, 'mas', 'En qué otras esperas'); pon('Gestos', 0, 1020, 1120, 350, 'mas', 'Qué hace en cada paso'); pon('Referencias', 1200, 0, 1120, 660, 'mas', 'Referencias de Mobbin'); pon('Gota', 1200, 780, 200, 200, 'mas', 'Pieza: la Gota')
