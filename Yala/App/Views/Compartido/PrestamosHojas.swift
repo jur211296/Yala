@@ -456,7 +456,8 @@ struct PrestamosHojaRouter: View {
     /// Recarga la ficha y, con los préstamos ya al día, reprograma sus avisos (un abono total retira el suyo).
     private func guardado() {
         onGuardado()
-        GroupSettlementReminderService.shared.sincronizarPrestamos(ficha.prestamos, persona: ficha.persona)
+        GroupSettlementReminderService.shared.sincronizarPrestamos(
+            ficha.prestamos, persona: ficha.persona, grupoID: ficha.group.id)
     }
 }
 

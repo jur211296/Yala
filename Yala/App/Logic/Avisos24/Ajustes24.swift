@@ -67,6 +67,7 @@ nonisolated enum Ajustes24Almacen {
     static let claveSilencioHasta = "avisos24.silencio.hasta"
     static let claveGastosPorRevisar = "avisos24.gastosPorRevisar"
     static let claveTarjeta = "avisos24.tarjeta"
+    static let clavePrestamos = "avisos24.prestamos"
     /// La migración de 2.4 ya corrió en este teléfono.
     static let claveMigrado = "avisos24.migrado"
 
@@ -88,6 +89,7 @@ nonisolated enum Ajustes24Almacen {
             hasta: d.object(forKey: claveSilencioHasta) == nil ? Silencio24.deFabrica.hasta : d.integer(forKey: claveSilencioHasta))
         a.interruptores[.gastosPorRevisar] = bool(claveGastosPorRevisar, en: d, porDefecto: true)
         a.interruptores[.tarjeta] = bool(claveTarjeta, en: d, porDefecto: true)
+        a.interruptores[.prestamos] = bool(clavePrestamos, en: d, porDefecto: true)
         return a
     }
 
@@ -103,6 +105,7 @@ nonisolated enum Ajustes24Almacen {
         switch interruptor {
         case .gastosPorRevisar: d.set(valor, forKey: claveGastosPorRevisar)
         case .tarjeta: d.set(valor, forKey: claveTarjeta)
+        case .prestamos: d.set(valor, forKey: clavePrestamos)
         default: break
         }
     }

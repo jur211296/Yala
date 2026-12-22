@@ -504,6 +504,10 @@ struct GroupsContainerView: View {
             .onChange(of: navigation.pendingGroupID, initial: true) { _, _ in
                 openPendingGroupIfAvailable()
             }
+            // El recordatorio de un préstamo abre la ficha de su persona (YAL-127).
+            .modifier(PendingPersonObserver(
+                navigation: navigation, people: viewModel.compartidoPeople,
+                onChange: { openPendingPersonIfAvailable() }))
             // L19-13: «Abrir sus ajustes» desde el resultado de salir de varios grupos.
             .onChange(of: navigation.pendingGroupSettingsZoneID, initial: true) { _, _ in
                 openPendingGroupSettingsIfAvailable()
@@ -828,6 +832,19 @@ struct GroupsContainerView: View {
         // Card th4n: el detalle (nuevo o el que ya estaba abierto) recarga y espera al ciclo en vuelo.
         if fromNotification { navigation.groupOpenedFromNotification = GroupNotificationEntry(groupID: group.id) }
         viewModel.openDetail(for: group)
+    }
+
+    /// El recordatorio de un préstamo: abre la ficha de la persona, con el chip Personas detrás. La lista de personas se
+    /// calcula después de cargar los grupos: si aún no está, se reintenta cuando cambie.
+    private func openPendingPersonIfAvailable() {
+        guard let personID = navigation.pendingPersonID, viewModel.hasLoadedOnce else { return }
+        guard let group = viewModel.groups.first(where: { $0.id == personID }) else { return }
+        guard let person = viewModel.compartidoPeople.person(groupKey: group.cloudKitZoneID) else { return }
+        navigation.pendingPersonID = nil
+        compartidoChip = .people
+        viewModel.selectedGroup = nil
+        // Una vuelta después: un empuje pedido en el primer `onAppear` de la pestaña se pierde sin aviso.
+        Task { @MainActor in openedPerson = person }
     }
 
     /// L19-13 · abre el detalle del grupo cuyos ajustes se pidieron; el detalle abre la hoja (`pendingGroupSettingsZoneID`
@@ -1599,6 +1616,20 @@ private struct GroupsIdentityRevisionObservers: ViewModifier {
                 for: GroupsConsentState.didChangeNotification)) { _ in consentRevision &+= 1 }
             .onReceive(NotificationCenter.default.publisher(
                 for: CloudAuthService.sessionDidChangeNotification)) { _ in sessionRevision &+= 1 }
+    }
+}
+
+/// YAL-127 · la persona que pidió el recordatorio de un préstamo: se mira al pedirla y cuando la lista de personas cambia.
+/// Aparte del `body` por el presupuesto del type-checker del CI.
+private struct PendingPersonObserver: ViewModifier {
+    let navigation: SceneNavigation
+    let people: CompartidoPersonasLogic.Result
+    let onChange: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: navigation.pendingPersonID, initial: true) { _, _ in onChange() }
+            .onChange(of: people) { _, _ in onChange() }
     }
 }
 

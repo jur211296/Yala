@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "Gdy dług od tygodni stoi w miejscu";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "Najpierw włącz alerty Grup";
+"avisos24.ajustes.prestamos" = "Pożyczki z osobami";
+"avisos24.ajustes.prestamos.detalle" = "W uzgodnionym terminie, bez dźwięku";
 "avisos24.ajustes.presupuesto" = "Przekroczony budżet";
 "avisos24.ajustes.presupuesto.detalle" = "Dopiero przy 100%";
 "avisos24.ajustes.sinAnotar" = "Jeśli dziś nie ma żadnego wpisu";

@@ -15,16 +15,19 @@
 import Foundation
 import Observation
 
-/// Los dos enlaces con id de este lote. Sin estado, para leerlos desde cualquier aislamiento (el servicio de avisos y
-/// el parseo del toque).
+/// Los enlaces con id de un aviso: los dos de ese lote y la persona de un préstamo (2.4, YAL-127). Sin estado, para
+/// leerlos desde cualquier aislamiento (el servicio de avisos y el parseo del toque).
 nonisolated enum AlertDeepLink: Sendable {
     case scheduledPayment
     case account
+    /// La ficha de una persona de Compartido. El id es el de su `SplitGroup`.
+    case person
 
     var prefix: String {
         switch self {
         case .scheduledPayment: return "scheduledPayments/"
         case .account: return "accounts/"
+        case .person: return "compartido/"
         }
     }
 
@@ -45,6 +48,8 @@ final class AlertDeepLinkTarget {
     static let scheduledPayment = AlertDeepLinkTarget()
     /// La tarjeta de crédito del aviso de pago (L10-14). El id es su `shortcutID`.
     static let account = AlertDeepLinkTarget()
+    /// La persona del recordatorio de un préstamo (YAL-127). El id es el de su `SplitGroup`.
+    static let person = AlertDeepLinkTarget()
 
     private(set) var pendingID: UUID?
     private var requestedAt: Date?

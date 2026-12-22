@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "Quand une dette ne bouge plus depuis des semaines";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "Active d’abord les alertes de Groupes";
+"avisos24.ajustes.prestamos" = "Prêts entre personnes";
+"avisos24.ajustes.prestamos.detalle" = "À la date convenue, sans son";
 "avisos24.ajustes.presupuesto" = "Budget dépassé";
 "avisos24.ajustes.presupuesto.detalle" = "Seulement à 100 %";
 "avisos24.ajustes.sinAnotar" = "Si tu n’as rien enregistré aujourd’hui";

@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "Si una deuda lleva semanas sin moverse";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "Enciende antes los avisos de Grupos";
+"avisos24.ajustes.prestamos" = "Préstamos con personas";
+"avisos24.ajustes.prestamos.detalle" = "El día acordado, sin sonar";
 "avisos24.ajustes.presupuesto" = "Presupuesto superado";
 "avisos24.ajustes.presupuesto.detalle" = "Solo al llegar al 100 %";
 "avisos24.ajustes.sinAnotar" = "Si hoy no anotaste nada";

@@ -50,6 +50,11 @@ final class NotificationsSettingsViewModel {
         didSet { guardarAjustes24 { Ajustes24Almacen.guardar(.tarjeta, tarjeta) } }
     }
 
+    /// «Préstamos con personas»: el aviso del día acordado.
+    var prestamos = true {
+        didSet { guardarAjustes24 { Ajustes24Almacen.guardar(.prestamos, prestamos) } }
+    }
+
     /// «Avisos inteligentes» de presupuesto (2.4, lote 3): a punto de pasarte, ritmo alto y buena racha. Encendidos,
     /// los presupuestos mensuales se quedan sin los umbrales de 50, 75 y 90 % (el de 100 % sigue).
     var avisosInteligentes = false {
@@ -101,11 +106,12 @@ final class NotificationsSettingsViewModel {
         avisosGeneral = leidos.general
         gastosPorRevisar = leidos.estaEncendido(.gastosPorRevisar)
         tarjeta = leidos.estaEncendido(.tarjeta)
+        prestamos = leidos.estaEncendido(.prestamos)
         silencio = leidos.silencio
         avisosInteligentes = AvisosInteligentesAjuste.encendidos(defaults)
     }
 
-    /// Guarda y vuelve a programar lo que depende de estos ajustes (recordatorios y avisos de tarjeta), una sola vez si
+    /// Guarda y vuelve a programar lo que depende de estos ajustes (recordatorios, tarjeta y préstamos), una sola vez si
     /// llegan varios cambios seguidos (el selector de hora cambia minuto a minuto).
     private func guardarAjustes24(_ guardar: () -> Void) {
         guard !cargandoAjustes24 else { return }
@@ -121,6 +127,8 @@ final class NotificationsSettingsViewModel {
             if !Ajustes24Almacen.leer().general { await NotificationService.shared.retirarAplazados24() }
             await NotificationService.shared.rescheduleAllNotifications(items: items)
             CreditCardReminderScheduler.shared.requestReplan()
+            // Apagar «Préstamos con personas» (o el general) retira lo programado; encenderlo lo vuelve a poner.
+            GroupSettlementReminderService.shared.sincronizarTodosLosPrestamos(context: modelContext)
         }
     }
 

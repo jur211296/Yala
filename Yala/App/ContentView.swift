@@ -5223,6 +5223,9 @@ struct MainTabView: View {
                 sessionState.enteredViaGroupNotification = true
                 if case .groupDetail(let groupID) = dest {
                     navigation.pendingGroupID = groupID
+                } else if let personID = AlertDeepLinkTarget.person.consume() {
+                    // El recordatorio de un préstamo abre la ficha de la persona en ESTA ventana (YAL-127).
+                    navigation.pendingPersonID = personID
                 }
                 navigation.selectMainTab(.groups)
             }

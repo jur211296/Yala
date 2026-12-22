@@ -45,6 +45,8 @@ enum Avisos24Text {
         static var deudas: String { string("ajustes.deudas") }
         static var deudasDetalle: String { string("ajustes.deudas.detalle") }
         static var deudasSinGrupos: String { string("ajustes.deudas.sinGrupos") }
+        static var prestamos: String { string("ajustes.prestamos") }
+        static var prestamosDetalle: String { string("ajustes.prestamos.detalle") }
         static var presupuesto: String { string("ajustes.presupuesto") }
         static var presupuestoDetalle: String { string("ajustes.presupuesto.detalle") }
         static var sinAnotar: String { string("ajustes.sinAnotar") }

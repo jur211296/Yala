@@ -44,10 +44,10 @@ struct ChipAvisosLogicaTests {
         #expect(enPendientes == [.venceHoy, .vencido, .venceProximo, .resumenPagos, .tarjeta])
     }
 
-    @Test("La tabla de las maquetas: 18 al chip Avisos, 5 en Pendientes, 5 que no se guardan")
+    @Test("La tabla de las maquetas: 19 al chip Avisos, 5 en Pendientes, 5 que no se guardan")
     func tablaDeLasMaquetas() {
         let todos = TipoAviso24.allCases
-        #expect(todos.count == 28)
+        #expect(todos.count == 29)
         let noSeGuardan = Set(todos.filter { !$0.seGuardaEnAvisos })
         #expect(noSeGuardan == [.captura, .banco, .pagoAutomatico, .errorAtajo, .otro])
         let alChip = Set(todos.filter { $0.seGuardaEnAvisos && !$0.vaEnPendientes })
@@ -55,8 +55,9 @@ struct ChipAvisosLogicaTests {
             .deuda, .grupoActividad, .grupoTeToca, .grupoSolicitud, .grupoAprobado, .grupoTePagaron, .grupoPresupuesto,
             .presupuestoParcial, .presupuestoSuperado, .presupuestoAPunto, .presupuestoRitmoAlto, .presupuestoBuenaRacha,
             .informe, .recordatorio, .recordatorioLibre, .pagoGuardado, .pagoNoAprobado, .pruebaPro,
+            .prestamoPersona,
         ])
-        #expect(alChip.count == 18)
+        #expect(alChip.count == 19)
         // Ningún tipo que vence deja de guardarse: la franja tiene de dónde leer.
         let vencimientosGuardados = todos.filter(\.vaEnPendientes).allSatisfy { $0.seGuardaEnAvisos }
         #expect(vencimientosGuardados)

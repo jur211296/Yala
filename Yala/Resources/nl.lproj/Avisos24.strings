@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "Als een schuld al weken stilstaat";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "Zet eerst de meldingen van Groepen aan";
+"avisos24.ajustes.prestamos" = "Leningen met personen";
+"avisos24.ajustes.prestamos.detalle" = "Op de afgesproken datum, zonder geluid";
 "avisos24.ajustes.presupuesto" = "Budget overschreden";
 "avisos24.ajustes.presupuesto.detalle" = "Pas bij 100%";
 "avisos24.ajustes.sinAnotar" = "Als je vandaag niets hebt geboekt";

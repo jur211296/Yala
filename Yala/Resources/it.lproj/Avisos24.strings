@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "Se un debito è fermo da settimane";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "Attiva prima gli avvisi di Gruppi";
+"avisos24.ajustes.prestamos" = "Prestiti con persone";
+"avisos24.ajustes.prestamos.detalle" = "Nella data concordata, senza suono";
 "avisos24.ajustes.presupuesto" = "Budget superato";
 "avisos24.ajustes.presupuesto.detalle" = "Solo al 100%";
 "avisos24.ajustes.sinAnotar" = "Se oggi non hai registrato nulla";

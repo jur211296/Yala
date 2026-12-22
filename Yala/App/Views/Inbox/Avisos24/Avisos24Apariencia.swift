@@ -22,6 +22,7 @@ extension TipoAviso24 {
         case .grupoSolicitud: "person.badge.plus"
         case .grupoTePagaron: "arrow.down.circle.fill"
         case .deuda: "hourglass"
+        case .prestamoPersona: "person.fill"
         case .pruebaPro: "sparkles"
         case .errorAtajo: "exclamationmark.triangle.fill"
         case .informe: "chart.bar.fill"

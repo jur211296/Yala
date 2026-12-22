@@ -83,6 +83,8 @@ final class GroupSettlementReminderService {
         // Préstamos (2.4): su aviso no depende del interruptor de este nudge ni del maestro de Grupos; lo gobiernan
         // los ajustes de avisos 2.4 al programarlo. Aquí solo se apunta en la Bandeja lo que ya tocó.
         revisarPrestamosVencidos(now: now)
+        // Y lo programado se pone al día: los de la versión anterior no llevaban tipo propio ni abrían la ficha.
+        sincronizarTodosLosPrestamos(context: modelContext, now: now)
         // Ventas en cuotas (2.4): el mismo camino que los préstamos.
         revisarVentasVencidas(now: now)
         // Gate 1 — el toggle propio (default false: nadie recibe esto sin encenderlo).
@@ -406,8 +408,8 @@ enum Avisos24DeudaText {
 // MARK: - Préstamos con personas (2.4)
 
 /// El recordatorio suave de un préstamo: a las 9:00 del día acordado, solo a quien prestó, con el nivel «Te conviene
-/// saber» de los avisos 2.4 (no suena; va a Bandeja › Avisos). No hay un tipo propio de préstamo y añadirlo cae fuera
-/// del encargo (`TipoAviso24.swift`): va como `.grupoTePagaron`, el aviso de dinero de Grupos de ese nivel.
+/// saber» de los avisos 2.4 (no suena; va a Bandeja › Avisos). Tiene su tipo, `.prestamoPersona`, y su interruptor,
+/// «Préstamos con personas» (YAL-127). Tocarlo abre la ficha de la persona.
 ///
 /// Dos caminos que se cubren: la notificación de calendario que iOS entrega a su hora (y que `recogerEntregados` pasa
 /// a la Bandeja al volver), y `revisarPrestamosVencidos`, que al volver a primer plano apunta en la Bandeja los que ya
@@ -452,27 +454,39 @@ extension GroupSettlementReminderService {
             fecha: PrestamosFichaDatos.fechaCorta(prestamo.fecha)))
     }
 
-    /// Reprograma los avisos de los préstamos de una persona tras crear, abonar o mover la fecha.
-    func sincronizarPrestamos(_ prestamos: [PrestamosLogic.Prestamo], persona: String, ahora: Date = .now) {
+    /// El enlace del aviso: la ficha de la persona (`grupoID` es el id de su `SplitGroup`).
+    nonisolated static func enlacePrestamo(grupoID: UUID) -> String { AlertDeepLink.person.deepLink(for: grupoID) }
+
+    /// Lo que lleva la notificación programada: textos, tipo propio y el enlace a la ficha de la persona.
+    static func contenidoPrestamo(_ item: ProgramacionPrestamo, grupoID: UUID,
+                                  interrupcion: Interrupcion24) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = item.titulo
+        content.body = item.cuerpo
+        content.userInfo = ["deepLink": enlacePrestamo(grupoID: grupoID)]
+        Avisos24Envio.aplicar(interrupcion, tipo: .prestamoPersona, a: content)
+        return content
+    }
+
+    /// Reprograma los avisos de los préstamos de una persona tras crear, abonar o mover la fecha. Con «Préstamos con
+    /// personas» apagado (o el general), los retira y no pone ninguno.
+    func sincronizarPrestamos(_ prestamos: [PrestamosLogic.Prestamo], persona: String, grupoID: UUID,
+                              ahora: Date = .now, ajustes: Ajustes24 = Ajustes24Almacen.leer()) {
         let plan = Self.planPrestamos(prestamos, persona: persona, ahora: ahora) {
             Self.textoPrestamo($0, persona: persona)
         }
+        let programados = plan.programar.compactMap { item in
+            DecidirAviso24.programado(.prestamoPersona, para: item.fecha, ajustes: ajustes).map { (item, $0) }
+        }
         if let override = prestamosOverride {
-            override(plan.programar, plan.retirar)
+            let puestos = programados.map(\.0)
+            override(puestos, plan.retirar + plan.programar.filter { !puestos.contains($0) }.map(\.id))
             return
         }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: plan.retirar + plan.programar.map(\.id))
-        let ajustes = Ajustes24Almacen.leer()
-        for item in plan.programar {
-            guard let efectivo = DecidirAviso24.programado(.grupoTePagaron, para: item.fecha, ajustes: ajustes) else {
-                continue
-            }
-            let content = UNMutableNotificationContent()
-            content.title = item.titulo
-            content.body = item.cuerpo
-            content.userInfo = ["deepLink": "compartido"]
-            Avisos24Envio.aplicar(efectivo.interrupcion, tipo: .grupoTePagaron, a: content)
+        for (item, efectivo) in programados {
+            let content = Self.contenidoPrestamo(item, grupoID: grupoID, interrupcion: efectivo.interrupcion)
             let partes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: efectivo.fecha)
             let request = UNNotificationRequest(
                 identifier: item.id, content: content,
@@ -485,61 +499,78 @@ extension GroupSettlementReminderService {
         }
     }
 
-    /// Al volver a primer plano: los préstamos cuyo aviso ya tocó se apuntan en la Bandeja (una vez, por id).
+    /// Al cambiar «Préstamos con personas» o el interruptor general, y al volver a primer plano: deja lo programado de
+    /// todos los préstamos de acuerdo con los ajustes.
+    func sincronizarTodosLosPrestamos(context: ModelContext?, now: Date = .now) {
+        guard let context else { return }
+        for ficha in fichasConPrestamos(context: context) {
+            sincronizarPrestamos(ficha.prestamos, persona: ficha.persona, grupoID: ficha.grupoID, ahora: now)
+        }
+    }
+
+    /// Al volver a primer plano: los préstamos cuyo aviso ya tocó se apuntan en la Bandeja (una vez, por id). Con
+    /// «Préstamos con personas» apagado no se apuntan: es un aviso que no suena, y apagarlo tiene que notarse ahí.
     func revisarPrestamosVencidos(now: Date = .now) {
-        guard let context = modelContext else { return }
+        guard let context = modelContext, Ajustes24Almacen.leer().estaEncendido(.prestamos) else { return }
+        let yaEnBandeja = Set(AvisosGuardados24Almacen.leer().map(\.id))
+        for ficha in fichasConPrestamos(context: context) {
+            for prestamo in ficha.prestamos where PrestamosLogic.avisoVencido(prestamo, ahora: now)
+                && !yaEnBandeja.contains(Self.idPrestamo(prestamo.id)) {
+                let texto = PrestamosTexto.bandejaTitulo(
+                    persona: ficha.persona,
+                    pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa))
+                Avisos24Envio.guardar(
+                    tipo: .prestamoPersona, id: Self.idPrestamo(prestamo.id), titulo: texto,
+                    cuerpo: PrestamosTexto.bandejaCuerpo, destino: Self.enlacePrestamo(grupoID: ficha.grupoID),
+                    ahora: PrestamosLogic.momentoDelAviso(prestamo) ?? now)
+            }
+        }
+    }
+
+    /// Los préstamos de cada persona, leídos del almacén.
+    private struct FichaConPrestamos {
+        let grupoID: UUID
+        let persona: String
+        let prestamos: [PrestamosLogic.Prestamo]
+    }
+
+    private func fichasConPrestamos(context: ModelContext) -> [FichaConPrestamos] {
         let pagos: [SplitSettlement]
         let grupos: [SplitGroup]
         do {
             pagos = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate<SplitSettlement> { $0.isLoan }))
+            guard !pagos.isEmpty else { return [] }
             grupos = try context.fetch(FetchDescriptor<SplitGroup>())
         } catch {
             #if DEBUG
             print("GroupSettlementReminderService: Error fetching loans: \(error)")
             #endif
-            return
+            return []
         }
-        guard !pagos.isEmpty else { return }
-        let yaEnBandeja = Set(AvisosGuardados24Almacen.leer().map(\.id))
-        for grupo in grupos where grupo.isPerson && !grupo.isDeleted {
-            let key = grupo.cloudKitZoneID
-            let delGrupo = pagos.filter { $0.groupZoneID == key }
-            guard !delGrupo.isEmpty else { continue }
+        let conPrestamos = Set(pagos.map(\.groupZoneID))
+        var fichas: [FichaConPrestamos] = []
+        for grupo in grupos where grupo.isPerson && !grupo.isDeleted && conPrestamos.contains(grupo.cloudKitZoneID) {
             let miembros: [SplitMember]
+            let todos: [SplitSettlement]
             do {
                 miembros = try GroupService.shared.fetchMembers(for: grupo)
+                todos = try GroupExpenseService.shared.fetchSettlements(for: grupo)
             } catch {
                 #if DEBUG
-                print("GroupSettlementReminderService: Error fetching members: \(error)")
+                print("GroupSettlementReminderService: Error fetching a person's loans: \(error)")
                 #endif
                 continue
             }
             // Identidad RESUELTA, no el flag `isCurrentUser`: en el canal backend nace apagado.
             guard let yoMiembro = GroupExpenseService.resolveCurrentUserMember(from: miembros) else { continue }
-            let yo = yoMiembro.id.uuidString
             let otros = miembros.filter { $0.id != yoMiembro.id }
-            let persona = otros.first?.displayName ?? grupo.name
-            let todos: [SplitSettlement]
-            do {
-                todos = try GroupExpenseService.shared.fetchSettlements(for: grupo)
-            } catch {
-                #if DEBUG
-                print("GroupSettlementReminderService: Error fetching settlements: \(error)")
-                #endif
-                continue
-            }
             let prestamos = PrestamosLogic.prestamos(PrestamosFichaDatos.pagos(
-                settlements: todos, myMemberID: yo, personMemberIDs: Set(otros.map { $0.id.uuidString })))
-            for prestamo in prestamos where PrestamosLogic.avisoVencido(prestamo, ahora: now)
-                && !yaEnBandeja.contains(Self.idPrestamo(prestamo.id)) {
-                let texto = PrestamosTexto.bandejaTitulo(
-                    persona: persona, pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa))
-                Avisos24Envio.guardar(
-                    tipo: .grupoTePagaron, id: Self.idPrestamo(prestamo.id), titulo: texto,
-                    cuerpo: PrestamosTexto.bandejaCuerpo, destino: "compartido",
-                    ahora: PrestamosLogic.momentoDelAviso(prestamo) ?? now)
-            }
+                settlements: todos, myMemberID: yoMiembro.id.uuidString,
+                personMemberIDs: Set(otros.map { $0.id.uuidString })))
+            fichas.append(FichaConPrestamos(
+                grupoID: grupo.id, persona: otros.first?.displayName ?? grupo.name, prestamos: prestamos))
         }
+        return fichas
     }
 }
 

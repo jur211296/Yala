@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "某笔债务数周没有变动时";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "请先打开群组提醒";
+"avisos24.ajustes.prestamos" = "个人借款";
+"avisos24.ajustes.prestamos.detalle" = "在约定的日期，静音";
 "avisos24.ajustes.presupuesto" = "超出预算";
 "avisos24.ajustes.presupuesto.detalle" = "仅在达到 100% 时";
 "avisos24.ajustes.sinAnotar" = "如果今天还没有记录";

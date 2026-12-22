@@ -90,6 +90,13 @@ enum CompartidoPersonasLogic {
         let settled: [Person]
 
         var isEmpty: Bool { active.isEmpty && settled.isEmpty }
+
+        /// La persona de un grupo-persona (`SplitGroup.isPerson`), también si ya quedaste a mano con ella.
+        func person(groupKey: String) -> Person? {
+            (active + settled).first { person in
+                person.memberships.contains { $0.isPerson && $0.groupKey == groupKey }
+            }
+        }
     }
 
     /// Por debajo de esto un neto es cero (el mismo umbral que `GroupBalanceService`).
