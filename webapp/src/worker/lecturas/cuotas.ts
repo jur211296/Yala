@@ -32,6 +32,7 @@ import {
   type Compras,
   type Prestamo,
 } from "./cuotasCalculo";
+import { conAdelantadas } from "./registros";
 import { modoDe, resumenDeVentas, type VentaLeida, type Ventas } from "./ventasCuotas";
 
 export interface Cuotas {
@@ -150,15 +151,12 @@ const COLS_COMPRA = "sync_id,date,local_day,amount,note,category_ref,subcategory
 
 /**
  * Las compras en cuotas, con cuántas se adelantaron. Mientras la nube no tenga `installment_prepaid_count` (web8_02 sin
- * aplicar), se leen sin ella: salen como sin adelanto, igual que antes.
+ * aplicar), se leen sin ella: salen como sin adelanto, igual que antes. Otro fallo sale como fallo.
  */
-async function filasDeCompras(reader: YalaReader) {
-  const leer = (extra: string) => reader.all<CompraRow>("tx_items", [["select", COLS_COMPRA + extra], NOT_DELETED, ["installment_count", "not.is.null"], POR_ID]);
-  try {
-    return await leer(",installment_prepaid_count");
-  } catch {
-    return leer("");
-  }
+function filasDeCompras(reader: YalaReader) {
+  return conAdelantadas((extra) =>
+    reader.all<CompraRow>("tx_items", [["select", COLS_COMPRA + extra], NOT_DELETED, ["installment_count", "not.is.null"], POR_ID]),
+  );
 }
 
 async function leerCompras(c: Contexto): Promise<Parte<Compras>> {
