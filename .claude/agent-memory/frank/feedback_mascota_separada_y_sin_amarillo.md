@@ -15,5 +15,9 @@ repite el mismo nombre dos veces.
 quedaba «horrible», que la nota de salud no tenía «jerarquías» y que el texto de Compartido no le hacía sentido. Dos de
 esas cosas venían de opciones que él mismo había elegido en maqueta: en el teléfono las juzga distinto.
 
+**Y ni blanco sólido ni opciones mudas (22-dic-2026):** el círculo del color de las tarjetas, que reemplazó al dorado, en
+claro era blanco y «resaltaba demasiado»; pidió algo transparente y quedó un translúcido teñido del acento. En el mismo
+abanico pidió que cada opción diga su nombre desde que se abre, sin tener que resaltarla.
+
 **How to apply:** en una pieza nueva con la mascota, mirar primero si pisa una zona de toque o un monto, y enseñarla en
 captura de pantalla real, no solo en maqueta. Relacionada: [[capturas-en-el-chat-antes-de-preguntar]].

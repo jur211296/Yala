@@ -82,11 +82,4 @@ struct MenuRapidoMasGrandeTests {
             #expect(BotonMasAbanico.cercana(a: borde, de: ids, posicion: posicion, radio: radio) == id)
         }
     }
-
-    /// En la mitad derecha del arco, el nombre de la opción se alinea al borde derecho del círculo y no sale de pantalla.
-    @Test func laEtiqueta_seAlineaSegunElLadoDelArco() {
-        let radio = BotonMasAbanico.radioMaximo
-        #expect(BotonMasAbanico.etiquetaAlDerecho(BotonMasAbanico.posicion(3, de: 4, radio: radio), radio: radio))
-        #expect(!BotonMasAbanico.etiquetaAlDerecho(BotonMasAbanico.posicion(0, de: 4, radio: radio), radio: radio))
-    }
 }

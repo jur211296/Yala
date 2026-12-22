@@ -101,7 +101,7 @@ struct GotaVivaSobreElMas: View {
     }
 }
 
-/// La superficie limpia que acompaña a la Gota: su suelo encima del «+» y el círculo de Yala IA en la hoja y el abanico.
+/// La superficie limpia que acompaña a la Gota: su suelo encima del «+» (el círculo de Yala IA es translúcido, YAL-694).
 /// El color de las tarjetas con el borde del acento, sin dorado. Es opaca porque flota sobre cualquier contenido y en los
 /// temas oscuros la tarjeta es casi transparente; ahí, además, un punto más clara (el tono de `contentControlFill`).
 struct SuperficieDeLaGota<Forma: InsettableShape>: View {
