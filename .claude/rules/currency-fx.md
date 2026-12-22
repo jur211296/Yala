@@ -129,8 +129,8 @@ reabrirlo:
 - **La salud financiera NO usa el corte** (`asOf: .distantFuture`): su cobertura resta lo pendiente, y lo pendiente ya
   descuenta lo pagado con un movimiento enlazado aunque sea futuro. Con el corte, ese pago no estaba en ningún lado.
 - **El widget se rehace al cambiar de día** (`WidgetDataCache.refreshIfBuiltOnAnotherDay`, desde la vuelta a primer
-  plano y `.NSCalendarDayChanged`): la extensión solo relee la foto. El conector `mcp/` todavía no corta (ticket
-  `mcp-connector-counts-future-dated-rows-in-todays-balance`). Pin: `BalanceFutureDatedCutoffTests`.
+  plano y `.NSCalendarDayChanged`): la extensión solo relee la foto. El conector `mcp/` corta igual
+  (`shared-core/src/logic/balances.ts`). Pin: `BalanceFutureDatedCutoffTests`.
 
 ## El saldo de UNA cuenta suma sus filas en la divisa de la cuenta (2026-11-05)
 

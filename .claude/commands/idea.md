@@ -20,7 +20,7 @@ PASOS:
    - Categoría: [UI/UX | Data Model | Business Logic | Performance | Architecture]
    - Prioridad estimada: [critical | very-high | high | medium | low | very-low] basada en:
      * critical: emergencia en produccion o ship roto ahora. Reservado, no se usa "por si acaso"
-     * very-high: bloquea salir 2.1 en modo nube sin callejon (dato en riesgo o usuario atrapado)
+     * very-high: bloquea publicar la versión en curso (dato en riesgo o usuario atrapado sin salida)
      * high: importante; incluye el device-QA que Jurgen debe correr, sin callejon de codigo abierto
      * medium: mejora clara, no urgente
      * low: nice-to-have sin impacto inmediato
@@ -30,7 +30,7 @@ PASOS:
    - Slug inglés kebab-case (filename = id)
    - Frontmatter: `id`, `status: backlog`, `priority` si la clasificaste, `updated` (hoy), `source` si aplica
    - Título + descripción + contexto + dependencias
-   - Si la idea bloquea el trabajo actual y espera a Jürgen, una tarjeta: `tablero crear --proyecto Yala --asignado jurgen --titulo "…" --fecha hoy --agente frank`
+   - Si la idea bloquea el trabajo actual y espera a Jürgen, una card en «Espera decisión» (`/cerrar`, bloque 5)
    - Sin fila en ningún índice: `docs/TICKETS-INDEX.md` se regenera solo desde `tickets/`
 
 5. CONFIRMA:

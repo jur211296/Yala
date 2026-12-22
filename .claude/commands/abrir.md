@@ -13,20 +13,19 @@ Arranque de **Yala — app iOS de finanzas personales**. No narres los pasos: en
 ## 1 · Leer, en este orden, y nada más
 
 - `CLAUDE.md` de este repo
-- **Lo último que aterrizó en `2.1`**:
-  - `gh pr list --state merged --base 2.1 -L 5 --json number,title,mergedAt,body` — el cuerpo de
+- **Lo último que aterrizó en la rama de trabajo**, que es la rama por defecto de GitHub
+  (`BASE=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)`):
+  - `gh pr list --state merged --base "$BASE" -L 5 --json number,title,mergedAt,body` — el cuerpo de
     cada PR es su crónica. Lee su «Necesita de ti» y su «Qué quedó fuera»; lo demás, solo si hace
-    falta. Los PRs anteriores al 2026-09-30 no tienen «Necesita de ti»: ahí lo que espera de
-    Jürgen está en «Qué quedó fuera».
-  - `git log origin/2.1 --no-merges --first-parent -10 --format='%h %ad %s' --date=short` — los
-    commits directos a `2.1`, sin PR. Su crónica es el cuerpo del commit (`git show -s <sha>`).
+    falta.
+  - `git log "origin/$BASE" --no-merges --first-parent -10 --format='%h %ad %s' --date=short` — los
+    commits directos a esa rama, sin PR. Su crónica es el cuerpo del commit (`git show -s <sha>`).
 - **Lo que está en curso**: `ls tickets/in-progress/` y, de cada uno, su cabecera.
 - **Lo que espera de Jürgen**: `tablero listar --proyecto yala --asignado jurgen`. Los device-QA
   no van uno a uno al tablero: su registro es el ticket en `tickets/qa/` (`ls tickets/qa | wc -l`).
 - El **índice** de `docs/DECISIONS.md` — son 250 KB, **no lo cargues entero**: localiza la entrada
   por el índice y salta a ella
 - `docs/TICKETS-INDEX.md` (generado) si vas a tocar la cola; el ticket concreto en `tickets/<estado>/`
-- `docs/EXECUTION-RULES.md` solo si vas a ejecutar builds o tests
 
 **No leas `docs/sessions/` ni `docs/modo-nube/_archive/`**: son archivo, no fuente.
 Las reglas de `.claude/rules/` se cargan solas al tocar sus ficheros — no las leas por adelantado.

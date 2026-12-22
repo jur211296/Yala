@@ -85,23 +85,20 @@ segunda **instala su `.app` encima**, así que la primera acaba tapeando un bina
 rojos **con** su línea de fallo, idénticos a una regresión. Decisión de Jürgen (2026-09-11, opción 2
 del ticket `diez-worktrees-comparten-un-simulador`): **lock de fichero, la segunda espera**.
 
-**Qué clases corren lo decide un script, no la mano** (desde el 2026-11-17, propuesta P2 de `docs/verificacion/`). Cruzar el diff con `codeGlobs` a mano dejó pasar las dos tandas de rojos de noviembre: el PR de categorías a un toque corrió `CategoryQuickPick23UITests` y rompió `SplitCalculatorUITests` y `AccountCardPickersUITests`, que el índice no une con lo tocado pero que usan los identificadores de `NewTransactionView.swift`. El script lee el diff contra la rama base del lote (`qa/scripts/base-de-la-rama.sh`: `origin/2.3.1` en un lote de 2.3.1; hasta el 2026-12-03 era siempre `origin/2.3` y contaba commits ajenos) —árbol de trabajo y ficheros sin versionar incluidos, porque el gate corre antes del commit— y suma el índice, los identificadores de las vistas tocadas y de lo que queda debajo del cambio, los textos que cambian y las vistas anfitrionas (detalle en su cabecera):
+**Qué clases corren lo decide un script, no la mano** (desde el 2026-11-17, propuesta P2 de `docs/verificacion/`). Cruzar el diff con `codeGlobs` a mano dejó pasar las dos tandas de rojos de noviembre: el PR de categorías a un toque corrió `CategoryQuickPick23UITests` y rompió `SplitCalculatorUITests` y `AccountCardPickersUITests`, que el índice no une con lo tocado pero que usan los identificadores de `NewTransactionView.swift`. El script lee el diff contra la rama base del lote (la que diga `qa/scripts/base-de-la-rama.sh`) —árbol de trabajo y ficheros sin versionar incluidos, porque el gate corre antes del commit— y suma el índice, los identificadores de las vistas tocadas y de lo que queda debajo del cambio, los textos que cambian y las vistas anfitrionas (detalle en su cabecera):
 
 ```bash
 python3 -I qa/scripts/interfaz-de-lo-tocado.py --formato only-testing > /tmp/gate-ui-args.txt
 # Vacía = nada que correr. Sin esta guarda, `xcodebuild test` sin -only-testing corre la suite ENTERA.
-[ -s /tmp/gate-ui-args.txt ] && bash qa/scripts/sim-reiniciar.sh     # apaga, arranca y espera; con su turno
-[ -s /tmp/gate-ui-args.txt ] && bash qa/scripts/sim-lock.sh -- \
-  xcodebuild -scheme "Yala Dev" -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  test $(cat /tmp/gate-ui-args.txt) 2>&1 \
-  | grep -E "(Test run with|Test Case|Executed|passed|failed|warning:|\*\* TEST)"
+[ -s /tmp/gate-ui-args.txt ] || echo "sin clases de interfaz: el paso 3 termina aquí"
+# Con clases, la corrida es la vigilada de abajo («El lock no sustituye al centinela»): una sola vez.
 ```
 
 **Antes de la interfaz, el simulador se reinicia** (desde el 2026-11-27). Al menos siete cierres de noviembre lo cuentan igual: la primera corrida de XCUITest tras la suite unitaria muere sin ejecutar casos, con «AX loaded» en el log, y pasa tras reiniciar el simulador. `sim-reiniciar.sh` pide el turno de `sim-lock.sh` (no apaga el simulador con la corrida de otra sesión dentro), apaga el «iPhone 17 Pro» si está encendido (`xcodebuild test` suele apagarlo al terminar la unitaria), lo arranca, espera a que esté listo (techo de 3 min) y deja 15 s de reposo; queda encendido hasta el cierre. Si sale 1, anótalo en el informe y corre la interfaz igual: sin reinicio vuelve el riesgo de «AX loaded», no un rojo. Si aun así ves «AX loaded» con cero casos, es infraestructura: reinicia y repite una vez, no lo cuentes como rojo.
 
 El informe (stderr) dice qué clases corren, por qué capa y cuántos minutos estimados, con **techo de 30 min** por defecto (`--techo-min N` lo sube: con 40, el PR de categorías a un toque habría corrido las dos clases que rompió; con 30, una). **Lo que queda FUERA por el techo se copia al informe del gate** como «no corrido», con su motivo: no es un verde. Si el cambio toca de verdad una de esas clases (el informe dice cuál y por qué), súbela a mano. Si la lista sale vacía, el script lo dice y nombra los ficheros de la app por los que no pasa ninguna clase: eso es «sin áreas con XCUITest» y va así al informe. Si el diff solo toca documentación, el script devuelve vacío y el paso se salta.
 
-**Esta es la única red de interfaz antes del merge**: el CI del PR no corre ninguna (decisión de Jürgen del 2026-11-17: el runner macOS se paga por minuto; `.claude/rules/ci-qa.md`). La suite entera llega en la nocturna, cuando el cambio ya está en `2.3.1`.
+**Esta es la única red de interfaz antes del merge**: el CI del PR no corre ninguna (decisión de Jürgen del 2026-11-17: el runner macOS se paga por minuto; `.claude/rules/ci-qa.md`). La suite entera llega en la nocturna, cuando el cambio ya está en la rama de integración.
 
 Las líneas `warning:` cuentan igual que en el paso 2, solo las de los ficheros del alcance: los de `YalaUITests` no los compila ningún otro paso, así que o se leen aquí o no se leen (con el `touch` del paso 2 ya hecho, si tocaste alguno). `YalaUITests` es XCTest y sus suites son clases: el script devuelve el nombre de la clase declarada (`class X: XCTestCase`), no el del fichero. `-only-testing` no avisa si un nombre no casa: compara el `Executed N tests` con los casos que esperabas.
 
@@ -121,14 +118,14 @@ bash qa/scripts/sim-lock.sh -- \
   xcodebuild -scheme "Yala Dev" -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   test $(cat /tmp/gate-ui-args.txt) > /tmp/gate-ui.log 2>&1 &
 bash qa/scripts/sim-libre.sh --vigilar $!     # exit 1 ⇒ el veredicto NO vale, repetí
-wait; grep -E "(Test Suite|Test Case|Executed|warning:|\*\* TEST)" /tmp/gate-ui.log
+wait; grep -E "(Test run with|Test Suite|Test Case|Executed|passed|failed|warning:|\*\* TEST)" /tmp/gate-ui.log
 ```
 
 **`$!` sigue siendo el PID correcto con el lock puesto**: `sim-lock.sh` encadena `exec` hasta el `xcodebuild`, así que no añade un proceso envoltorio — y el centinela, que exige el PID del `xcodebuild` y rechaza el de un shell, lo acepta. Mientras la corrida hace cola el centinela **no mide**: empieza cuando tu `xcodebuild` arranca de verdad, para no contar como intruso al que tiene el turno legítimamente.
 
 Tres salidas del centinela y qué significan: **0** = estuviste solo, el veredicto vale · **1** = alguien corrió encima, la corrida no da veredicto (ni verde ni rojo): repetila · **2** = no se vigiló nada (el PID murió sin llegar a ejecutar un test), que tampoco es un ✓.
 
-Si el centinela sale 1, **la corrida no da veredicto**. Repetila aislada. Esto no es celo: el 2026-09-11 un rojo de una corrida pisada —con su línea de fallo y su mensaje de aserto, o sea con la pinta exacta de una regresión— se archivó como ticket `high` y costó una sesión entera refutarlo (`.claude/rules/testing.md`, la regla de `L124`).
+Si el centinela sale 1, **la corrida no da veredicto**. Repetila aislada. Esto no es celo: el 2026-09-11 un rojo de una corrida pisada —con su línea de fallo y su mensaje de aserto, o sea con la pinta exacta de una regresión— se archivó como ticket `high` y costó una sesión entera refutarlo (`.claude/rules/testing.md`, «tiene línea de fallo» NO prueba que el rojo sea tuyo).
 
 ## 4 · Audit de calidad
 
@@ -138,7 +135,7 @@ Aplica los checks de `/swift-audit` **solo sobre las líneas añadidas** del dif
 
 Desde el 2026-11-17 (propuesta P4 de `docs/verificacion/`). **Un solo revisor** recibe el diff y los ítems de `qa/checklist-confiabilidad.yaml` que el diff dispara, y dice ítem por ítem si el cambio cumple. Sustituye a la revisión «con varias lentes»: el 14-nov un revisor bien informado encontró 9 bugs reales de 11 donde las lentes en paralelo rinden peor.
 
-**El selector, la checklist y las instrucciones del revisor se leen de la rama base del lote** (`origin/2.3.1` en un lote de 2.3.1, `origin/2.4` en uno de 2.4), nunca del árbol: un cambio no puede tocar las reglas que lo juzgan. Hasta el 2026-12-03 se leían siempre de `origin/2.3`, y un lote de 2.3.1 se juzgaba con las reglas y el diff de otra rama. Qué rama es la base lo dice `base-de-la-rama.sh`; las reglas, no.
+**El selector, la checklist y las instrucciones del revisor se leen de la rama base del lote**, nunca del árbol: un cambio no puede tocar las reglas que lo juzgan. Qué rama es la base lo dice `base-de-la-rama.sh`; las reglas, no.
 
 ```bash
 git fetch -q origin
@@ -224,7 +221,7 @@ Si algo bloqueante falla:
 rm -f .claude/sessions/tests-passed
 ```
 
-El sello es la huella del árbol de trabajo. El hook `PreToolUse` de `git commit` la recalcula y bloquea si cambió: pasar el gate y luego editar código ya no cuela. `git add` no invalida el sello (la huella se toma contra HEAD, no contra el índice).
+El sello es la huella del árbol de trabajo. El hook `.githooks/pre-commit` la recalcula y bloquea si cambió: pasar el gate y luego editar código ya no cuela. `git add` no invalida el sello (la huella se toma contra HEAD, no contra el índice).
 
 ## Informe
 

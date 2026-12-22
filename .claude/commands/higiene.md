@@ -82,5 +82,5 @@ Tabla: acción · qué · antes → ahora. Cierra con cuánto contexto vivo se r
 
 - No borres. No commitees (eso es de `/cerrar`).
 - Verifica que no se perdió nada: cuenta los bloques `^## ` en vivo + archivo, antes y después.
-  Si no cuadra, `git restore` y repórtalo.
+  Si no cuadra, para, deja el árbol como está y repórtalo con los dos conteos.
 - Si un documento está **mal** (no viejo: mal), dilo en el informe en vez de archivarlo en silencio.

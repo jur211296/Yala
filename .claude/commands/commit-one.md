@@ -7,13 +7,13 @@ Un commit, un tema, verificado.
 
 ## 1 · Leer el cambio
 
-`git status --porcelain`, `git diff HEAD` y `git log --oneline -10`. Una vez cada uno; los resultados quedan en contexto.
+`git status --porcelain`, `git diff HEAD` y `git log --oneline -10`.
 
-Si hay commits `wip:` recientes relacionados con este trabajo, pregunta si combinarlos (`git reset --soft HEAD~N`) antes de seguir.
+Si hay commits `wip:` recientes relacionados con este trabajo, en sesión interactiva pregunta si combinarlos (`git reset --soft HEAD~N`); en MODO AUTÓNOMO déjalos como están.
 
 ## 2 · Alcance
 
-Mediana histórica del repo: 3 archivos. Por encima de ~10 archivos o ~500 líneas, **muestra el desglose y pregunta si conviene partirlo** — pero acepta la respuesta: en este proyecto los cambios de sync, migraciones y l10n (16 locales × N keys) son legítimamente grandes y partirlos rompe la atomicidad real.
+Mediana histórica del repo: 3 archivos. Por encima de ~10 archivos o ~500 líneas, **muestra el desglose y, en sesión interactiva, pregunta si conviene partirlo** (en MODO AUTÓNOMO decides tú y lo anotas) — pero acepta la respuesta: en este proyecto los cambios de sync, migraciones y l10n (16 locales × N keys) son legítimamente grandes y partirlos rompe la atomicidad real.
 
 Lo que sí es señal de partir: temas **inconexos** en el mismo diff (un fix de cálculo + un cambio de UI sin relación).
 
@@ -27,7 +27,7 @@ Determina el prefijo: `feat` · `fix` · `refactor` · `test` · `chore` · `doc
 
 Verde → adelante. Rojo → **no commitees**; arregla y repite. El hook de pre-commit vuelve a comprobar el sello, así que saltarse este paso solo retrasa el bloqueo.
 
-Salta el gate únicamente si el prefijo es `docs:` o `chore:` **y** no hay ningún `.swift` en el diff.
+Córrelo siempre, también con `docs:` o `chore:`: `/gate` decide qué pasos tocan y con solo documentación salta al índice.
 
 ## 4 · Cobertura
 
@@ -39,7 +39,7 @@ Según el prefijo, comprueba que el cambio no entra sin red:
 
 Convenciones de test del proyecto (esto **no** es opcional ni negociable, y es lo que más se equivoca):
 
-- **Swift Testing**, no XCTest: `@Test`, `@Suite`, `#expect`, `#require`. El repo tiene 419 archivos con `import Testing` y **cero** con XCTest.
+- **Swift Testing**, no XCTest: `@Test`, `@Suite`, `#expect`, `#require`. XCTest queda para `YalaUITests`.
 - Nombres descriptivos de lo que se verifica. `func test_x_y_z()` no existe aquí.
 - `makeTestContext()` **está permitido y es el patrón canónico** — reusa un container in-memory por archivo. Toda suite con ≥2 llamadas debe ser `@Suite(.serialized)`.
 - Mejor aún: `@Model` directos sin contexto cuando la lógica lo permita. Más rápido y sin acoplamiento.
@@ -47,13 +47,14 @@ Convenciones de test del proyecto (esto **no** es opcional ni negociable, y es l
 
 ## 5 · Commit
 
-Propón el mensaje, lista los archivos exactos y **pregunta antes de ejecutar**.
+Propón el mensaje y lista los archivos exactos. En sesión interactiva, **pregunta antes de ejecutar**; en MODO AUTÓNOMO, commitea.
 
 ```bash
 git add <archivos concretos>
 git commit -m "<prefijo>: <mensaje>"
-rm -f .claude/sessions/tests-passed
 ```
+
+El sello caduca solo al commitear. Si quedan commits del mismo gate: `bash qa/scripts/verificado-en-commit.sh resellar`.
 
 Nunca `git add -A`. Nunca incluyas un trailer `Co-Authored-By`. No pushees: el hook `Stop` lo hace.
 

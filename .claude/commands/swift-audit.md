@@ -3,7 +3,7 @@ description: Auditoría completa de calidad Swift en archivos modificados
 allowed-tools: Bash(git:*), Grep, Glob, Read
 ---
 
-Auditoría unificada de calidad Swift. Analiza staging area (lo que va al próximo commit).
+Auditoría unificada de calidad Swift. Analiza lo modificado: en staging, sin preparar y sin trackear.
 
 ## PASO 1: IDENTIFICAR ARCHIVOS
 

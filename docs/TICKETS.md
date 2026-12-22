@@ -26,7 +26,7 @@ Rules:
   | value | what it means |
   |---|---|
   | `critical` | production emergency or a broken ship, right now. Reserved — it is not used "just in case". |
-  | `very-high` | blocks shipping 2.1 in cloud mode without a dead end: data at risk, or the user gets trapped. |
+  | `very-high` | blocks publishing the current version: data at risk, or the user gets trapped with no way out. |
   | `high` | important. Includes the device-QA Jürgen has to run, as long as no open code path is a dead end. |
   | `medium` | a clear improvement, not urgent. |
   | `low` | nice-to-have. |

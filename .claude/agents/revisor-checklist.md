@@ -1,6 +1,6 @@
 ---
 name: revisor-checklist
-description: Único revisor del paso «Revisor con checklist» de /gate. Recibe el diff y los ítems de la checklist de confiabilidad que dispara (los elige qa/scripts/checklist-elegir.py, leído de origin/2.3) y dice, ítem por ítem, si el cambio cumple, con evidencia. Hasta tres rondas con la sesión. No edita ni ejecuta nada.
+description: Único revisor del paso «Revisor con checklist» de /gate. Recibe el diff y los ítems de la checklist de confiabilidad que dispara (los elige qa/scripts/checklist-elegir.py, leído de la rama base) y dice, ítem por ítem, si el cambio cumple, con evidencia. Hasta tres rondas con la sesión. No edita ni ejecuta nada.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

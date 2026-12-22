@@ -152,8 +152,8 @@ mergeaba en verde y nadie se enteraba.
   push o la nocturna. Hasta el 2026-12-03 se leía siempre de `origin/2.3`; con 2.3 congelada mientras
   Apple la revisa, los PR a `2.3.1` y `2.4` se juzgaban con una lista que nadie podía tocar. Apuntar una
   prueba es un PR propio a la rama de integración, con dueño, ticket, fecha de entrada y motivo; no viaja
-  dentro del PR que la rescata. **Cada rama de integración tiene su lista**: lo que se apunta en `2.3.1`
-  no llega a los PR de `2.4` hasta que `2.3.1` se mergea en `2.4`.
+  dentro del PR que la rescata. **Cada rama de integración tiene su lista**: lo que se apunta en una no
+  llega a los PR de otra hasta que se mergean.
 - `ci-reintentar-rojos.sh --cuarentena` juzga cada rescate: en la lista, aviso con dueño y días;
   fuera, aviso «Rescate fuera de cuarentena» en el PR (anotación) y en el resumen del job. Los
   arranques fallidos del simulador no pasan por la lista: son infraestructura.
@@ -192,8 +192,8 @@ Desde el 2026-11-17 (propuesta P4 de `docs/verificacion/`). Paso 4 bis de `/gate
 `revisor-checklist` recibe el diff y los ítems de `qa/checklist-confiabilidad.yaml` que dispara, y
 hace hasta tres rondas con la sesión. No corre en el CI: es local, como la interfaz de lo tocado.
 
-- **Se leen de la rama base del lote, nunca del PR** (desde el 2026-12-03 la elige
-  `qa/scripts/base-de-la-rama.sh`: `origin/2.4` en un lote de 2.4, `origin/2.3.1` en uno de 2.3.1; antes, siempre `origin/2.3`): la checklist, `qa/scripts/checklist-elegir.py` (el gate
+- **Se leen de la rama base del lote, nunca del PR** (la elige `qa/scripts/base-de-la-rama.sh`): la
+  checklist, `qa/scripts/checklist-elegir.py` (el gate
   lo saca con `git show`) y las instrucciones del revisor (el selector mete el cuerpo de
   `.claude/agents/revisor-checklist.md` de la base en el encargo). Un PR que cambie cualquiera de los tres
   se juzga con los de la base, y el informe lo avisa. Cambiar las reglas es un PR propio a esa rama.

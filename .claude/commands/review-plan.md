@@ -10,30 +10,9 @@ El usuario acaba de generar un plan (con Plan Mode, o manualmente en una convers
 
 ## ANÁLISIS OBLIGATORIO
 
-### 1. COMPLETITUD
-- ¿El plan cubre todos los archivos que necesitan cambiar?
-- ¿Hay dependencias implícitas no mencionadas?
-- ¿Falta algún paso de configuración o setup?
-
-### 2. ORDEN DE EJECUCIÓN
-- ¿El orden de los pasos es correcto?
-- ¿Hay pasos que deberían ir antes/después?
-- ¿Hay pasos que podrían ejecutarse en paralelo?
-
-### 3. EDGE CASES
-- ¿El plan considera casos límite?
-- ¿Qué pasa si falla un paso intermedio?
-- ¿Hay manejo de errores considerado?
-
-### 4. IMPACTO COLATERAL
-- ¿El plan podría romper funcionalidad existente?
-- ¿Hay tests que podrían fallar?
-- ¿Afecta a otras partes del sistema no mencionadas?
-
-### 5. VERIFICABILIDAD
-- ¿Cada paso tiene criterio de éxito claro?
-- ¿Cómo sabremos que el plan funcionó?
-- ¿Hay forma de validar incrementalmente?
+### 1-5. EL PLAN EN SÍ
+Comprueba contra el código que cubre todos los archivos afectados, que el orden es viable, qué pasa si falla un paso
+intermedio, qué comportamiento existente puede romper y cómo se verifica cada paso.
 
 ### 6. CONVENCIONES DEL PROYECTO (CLAUDE.md)
 - ¿Respeta las reglas inviolables? (SwiftData @Relationship(inverse:), @MainActor en @Observable, sin @AppStorage en views nuevas, sin try? que silencia, etc.)
@@ -49,7 +28,7 @@ Esta sección es **crítica**. Identifica explícitamente TODO lo que el plan es
 - Cosas que el plan menciona como "fuera de scope" sin justificar
 - Edge cases que reconoce pero no aborda
 - Cleanups detectados durante la planificación que el plan no incluye (helpers huérfanos, code-paths obsoletos, tests legacy)
-- Tareas adyacentes que serían naturales acompañar (bump build, update changelog, QA scenarios, docs Obsidian)
+- Tareas adyacentes que serían naturales acompañar (escenarios de QA, fragmento de `qa/coverage/`, ticket en `tickets/`)
 - Deuda técnica que el plan toca tangencialmente pero no resuelve
 - Refactors oportunistas que el plan podría hacer pero evita
 - Tests que el plan no contempla pero serían valiosos
