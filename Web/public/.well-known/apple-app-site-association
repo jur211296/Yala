@@ -12,6 +12,10 @@
             "/": "/invite",
             "?": { "s": "*" },
             "comment": "Group invite universal links"
+          },
+          {
+            "/": "/pro",
+            "comment": "Yala Pro: los candados de Yala web abren la página de Pro de la app (YAL-638)"
           }
         ]
       }
