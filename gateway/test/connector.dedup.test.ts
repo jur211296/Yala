@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
 import { ConnectorDrafts } from "../src/connector/entrypoint";
 import { CONNECTOR_DAILY_CAP, enqueueConnectorDraft, listQueuedForConnector, validateEnqueueOptions } from "../src/connector/store";
@@ -221,7 +221,9 @@ describe("pending · lo que espera en la cola, para ver_bandeja", () => {
     await enqueueConnectorDraft(env, SUB, cafe, NOW - 3600_000, check());
     await enqueueConnectorDraft(env, OTHER, cafe, NOW, check());
     const rpc = new ConnectorDrafts({} as never, env);
-    const list = await rpc.pending(SUB);
+    // `pending` lee el reloj real y la cola caduca a los 30 días: sin fijarlo, la prueba cayó el 15-dic-2026.
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const list = await rpc.pending(SUB).finally(() => reloj.mockRestore());
     expect(list).toHaveLength(2);
     expect(list![0]).toMatchObject({ fuente: "ia", ia: "Claude", amount: 42.5, merchant: "Starbucks", account_ref: BCP, account_name: "BCP Visa" });
     expect(list![1]).toMatchObject({ fuente: "correo", ia: null, merchant: "Wong", bank: "BCP", account_last4: "4321", date: "2026-11-14" });
