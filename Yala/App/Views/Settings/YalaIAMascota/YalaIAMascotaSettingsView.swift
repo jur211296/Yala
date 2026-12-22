@@ -2,7 +2,7 @@
 //  YalaIAMascotaSettingsView.swift
 //  Yala
 //
-//  Ajustes › Personalización › Yala IA (punto 25 de la mascota, card YAL-452): un solo sitio para apagar a Yala IA o
+//  Ajustes › Personalización › Mascota de Yala IA (punto 25 de la mascota, card YAL-452): un solo sitio para apagar a Yala IA o
 //  elegir dónde aparece. Armada con las piezas de Ajustes (`YalaSettingsList`). El nombre se ve y no se edita (decisión
 //  de Jürgen, 14-dic). Las preferencias son las de la pieza 1 (`AppPreferences.mascotaVisible`, `mascotaEnVacios`,
 //  `mascotaEnPresupuestos`, `mascotaEnGrupos`), de este dispositivo.
@@ -56,7 +56,7 @@ struct YalaIAMascotaSettingsView: View {
                 Text(MascotaVaciosText.pie)
             }
         }
-        .navigationTitle(MascotaText.nombre)
+        .navigationTitle(MascotaVaciosText.mascota)
         .navigationBarTitleDisplayMode(.inline)
         .yalaScreenBackground(.subtle)
         .swipeBack()

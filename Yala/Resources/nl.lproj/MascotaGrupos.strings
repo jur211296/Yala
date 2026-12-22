@@ -6,29 +6,41 @@
 /* Punto 20: hoja del grupo recién creado, junto a la mascota. */
 "mascotagrupos.invitar" = "Klaar. Ik maak de link klaar; wie hem opent, komt in de groep.";
 
-/* Punto 21: lo que te deben en un grupo, una sola persona (no se nombra). %@ = grupo. */
-"mascotagrupos.tedeben.una" = "Je krijgt nog geld in %@.";
+/* Punto 21: la frase bajo el total de Compartido (build 7, card YAL-678). */
+/* Una línea por grupo. %1$@ = grupo, %2$@ = lo que pasa en él (una de las frases de abajo, sin punto). */
+"mascotagrupos.linea" = "%1$@ – %2$@.";
 
-/* Punto 21: %1$@ = nombres (2-3, unidos), %2$@ = grupo. */
-"mascotagrupos.tedeben.varias" = "%1$@ zijn je nog geld schuldig in %2$@.";
+/* En el mismo grupo te deben unas personas y tú debes a otras. %1$@ = lo que te deben, %2$@ = lo que debes. */
+"mascotagrupos.dos" = "%1$@ en %2$@";
 
-/* Punto 21: más de tres personas te deben. %@ = grupo. */
-"mascotagrupos.tedeben.muchas" = "Meerdere mensen zijn je nog geld schuldig in %@.";
+/* Te debe una persona. %1$@ = persona, %2$@ = importe. */
+"mascotagrupos.tedebe.una" = "%1$@ is je %2$@ schuldig";
+/* Te deben 2 o 3 personas. %1$@ = nombres unidos, %2$@ = suma. */
+"mascotagrupos.tedeben.varias" = "%1$@ zijn je in totaal %2$@ schuldig";
+/* Te deben más de 3 personas. %@ = suma. */
+"mascotagrupos.tedeben.muchas" = "meerdere mensen zijn je in totaal %@ schuldig";
+/* Debes a una persona. %1$@ = importe, %2$@ = persona. */
+"mascotagrupos.debes.una" = "je bent %2$@ %1$@ schuldig";
+/* Debes a 2 o 3 personas. %1$@ = suma, %2$@ = nombres unidos. */
+"mascotagrupos.debes.varias" = "je bent %2$@ in totaal %1$@ schuldig";
+/* Debes a más de 3 personas. %@ = suma. */
+"mascotagrupos.debes.muchas" = "je bent meerdere mensen in totaal %@ schuldig";
+/* La misma persona te debe y le debes (en divisas distintas). %1$@ = persona, %2$@ = te debe, %3$@ = le debes. */
+"mascotagrupos.mutuo" = "%1$@ is je %2$@ schuldig en jij bent %1$@ %3$@ schuldig";
 
-/* Punto 21: %1$@ = importe, %2$@ = persona, %3$@ = grupo. */
-"mascotagrupos.debes.una" = "Je bent %2$@ %1$@ schuldig in %3$@.";
+/* Las mismas, con «Ocultar montos». %@ = persona o nombres. */
+"mascotagrupos.tedebe.una.sinmonto" = "%@ is je geld schuldig";
+"mascotagrupos.tedeben.varias.sinmonto" = "%@ zijn je geld schuldig";
+"mascotagrupos.tedeben.muchas.sinmonto" = "meerdere mensen zijn je geld schuldig";
+"mascotagrupos.debes.una.sinmonto" = "je bent %@ geld schuldig";
+"mascotagrupos.debes.varias.sinmonto" = "je bent %@ geld schuldig";
+"mascotagrupos.debes.muchas.sinmonto" = "je bent meerdere mensen geld schuldig";
+"mascotagrupos.mutuo.sinmonto" = "jij en %@ zijn elkaar geld schuldig";
 
-/* Punto 21 con «Ocultar montos»: %1$@ = persona, %2$@ = grupo. */
-"mascotagrupos.debes.una.sinmonto" = "Je bent %1$@ nog geld schuldig in %2$@.";
-
-/* Punto 21: debes a varias personas. %1$@ = importe total, %2$@ = grupo. */
-"mascotagrupos.debes.varias" = "Je bent %1$@ schuldig in %2$@.";
-
-/* Punto 21 con «Ocultar montos». %@ = grupo. */
-"mascotagrupos.debes.varias.sinmonto" = "Je bent nog geld schuldig in %@.";
-
-/* Punto 21: cierre cuando hay más grupos con saldos. */
-"mascotagrupos.mas" = "Er zijn meer saldi in je andere groepen.";
+/* Cierre: queda un grupo más con saldos. */
+"mascotagrupos.mas.uno" = "Je hebt ook nog openstaande saldi in een andere groep.";
+/* Cierre: quedan varios grupos más con saldos. */
+"mascotagrupos.mas.varios" = "Je hebt ook nog openstaande saldi in andere groepen.";
 
 /* Punto 22: el grupo quedó en cero. %@ = grupo. */
 "mascotagrupos.cuentasclaras" = "Niemand is iets schuldig in %@. Als iemand een uitgave toevoegt, laat ik het je weten.";

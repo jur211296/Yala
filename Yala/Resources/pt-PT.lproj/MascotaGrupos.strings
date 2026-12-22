@@ -6,29 +6,41 @@
 /* Punto 20: hoja del grupo recién creado, junto a la mascota. */
 "mascotagrupos.invitar" = "Pronto. Preparo o link; quem o abrir entra no grupo.";
 
-/* Punto 21: lo que te deben en un grupo, una sola persona (no se nombra). %@ = grupo. */
-"mascotagrupos.tedeben.una" = "Tens dinheiro a receber em %@.";
+/* Punto 21: la frase bajo el total de Compartido (build 7, card YAL-678). */
+/* Una línea por grupo. %1$@ = grupo, %2$@ = lo que pasa en él (una de las frases de abajo, sin punto). */
+"mascotagrupos.linea" = "Em %1$@, %2$@.";
 
-/* Punto 21: %1$@ = nombres (2-3, unidos), %2$@ = grupo. */
-"mascotagrupos.tedeben.varias" = "%1$@ devem-te dinheiro em %2$@.";
+/* En el mismo grupo te deben unas personas y tú debes a otras. %1$@ = lo que te deben, %2$@ = lo que debes. */
+"mascotagrupos.dos" = "%1$@, e tu %2$@";
 
-/* Punto 21: más de tres personas te deben. %@ = grupo. */
-"mascotagrupos.tedeben.muchas" = "Várias pessoas devem-te dinheiro em %@.";
+/* Te debe una persona. %1$@ = persona, %2$@ = importe. */
+"mascotagrupos.tedebe.una" = "%1$@ deve-te %2$@";
+/* Te deben 2 o 3 personas. %1$@ = nombres unidos, %2$@ = suma. */
+"mascotagrupos.tedeben.varias" = "%1$@ devem-te %2$@ no total";
+/* Te deben más de 3 personas. %@ = suma. */
+"mascotagrupos.tedeben.muchas" = "várias pessoas devem-te %@ no total";
+/* Debes a una persona. %1$@ = importe, %2$@ = persona. */
+"mascotagrupos.debes.una" = "deves %1$@ a %2$@";
+/* Debes a 2 o 3 personas. %1$@ = suma, %2$@ = nombres unidos. */
+"mascotagrupos.debes.varias" = "deves %1$@ no total a %2$@";
+/* Debes a más de 3 personas. %@ = suma. */
+"mascotagrupos.debes.muchas" = "deves %@ no total a várias pessoas";
+/* La misma persona te debe y le debes (en divisas distintas). %1$@ = persona, %2$@ = te debe, %3$@ = le debes. */
+"mascotagrupos.mutuo" = "%1$@ deve-te %2$@ e tu deves-lhe %3$@";
 
-/* Punto 21: %1$@ = importe, %2$@ = persona, %3$@ = grupo. */
-"mascotagrupos.debes.una" = "Deves %1$@ a %2$@ em %3$@.";
+/* Las mismas, con «Ocultar montos». %@ = persona o nombres. */
+"mascotagrupos.tedebe.una.sinmonto" = "%@ deve-te dinheiro";
+"mascotagrupos.tedeben.varias.sinmonto" = "%@ devem-te dinheiro";
+"mascotagrupos.tedeben.muchas.sinmonto" = "várias pessoas devem-te dinheiro";
+"mascotagrupos.debes.una.sinmonto" = "deves dinheiro a %@";
+"mascotagrupos.debes.varias.sinmonto" = "deves dinheiro a %@";
+"mascotagrupos.debes.muchas.sinmonto" = "deves dinheiro a várias pessoas";
+"mascotagrupos.mutuo.sinmonto" = "há dívidas entre ti e %@";
 
-/* Punto 21 con «Ocultar montos»: %1$@ = persona, %2$@ = grupo. */
-"mascotagrupos.debes.una.sinmonto" = "Deves dinheiro a %1$@ em %2$@.";
-
-/* Punto 21: debes a varias personas. %1$@ = importe total, %2$@ = grupo. */
-"mascotagrupos.debes.varias" = "Deves %1$@ em %2$@.";
-
-/* Punto 21 con «Ocultar montos». %@ = grupo. */
-"mascotagrupos.debes.varias.sinmonto" = "Tens dívidas em %@.";
-
-/* Punto 21: cierre cuando hay más grupos con saldos. */
-"mascotagrupos.mas" = "Há mais saldos nos teus outros grupos.";
+/* Cierre: queda un grupo más con saldos. */
+"mascotagrupos.mas.uno" = "Também tens contas pendentes noutro grupo.";
+/* Cierre: quedan varios grupos más con saldos. */
+"mascotagrupos.mas.varios" = "Também tens contas pendentes noutros grupos.";
 
 /* Punto 22: el grupo quedó en cero. %@ = grupo. */
 "mascotagrupos.cuentasclaras" = "Ninguém deve nada em %@. Se alguém adicionar uma despesa, eu aviso-te.";
