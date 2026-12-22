@@ -10,6 +10,7 @@
  *  1b. **De noche** (YAL-654): un teléfono dentro de sus horas de silencio (las manda la app con su permiso de inicio) no
  *     recibe la tarjeta, como Apple Pay, que de noche no la abre. Si ninguno la recibe por eso, el aviso va ahora, sin
  *     sonido (`callado`), y el gasto queda en la Bandeja. Un teléfono que no mandó su silencio sigue como antes.
+ *     La notificación única de Apple Pay + correo hace lo mismo a la hora en que sale (YAL-666).
  *  4. **Si el registro de Apple Pay del mismo pago llega después** (`retirarApplePayRepetida`, desde
  *     `POST /mail/applepay-pendiente`): la tarjeta de Apple Pay repetida se retira y esta se queda, con su hora de salida.
  *
@@ -148,6 +149,7 @@ export type AvisoSender = (
   draftId: string,
   payload: DraftPayload,
   unico?: AvisoUnico,
+  callado?: boolean,
 ) => Promise<BankMailNoticeResult>;
 
 // --- La notificación única de Apple Pay + correo (decisión 3B, YAL-649) -------------------------------------------------
@@ -290,6 +292,20 @@ async function sigueEnLaCola(env: Env, userId: string, draftId: string): Promise
   return fila !== null;
 }
 
+/**
+ * ¿Están en silencio todos los teléfonos de la cuenta? (YAL-666). El aviso va igual a todos, así que basta uno despierto, o
+ * uno que no mandó su horario, para que suene. Sin teléfonos, o si no se pueden leer, `false`: suena, como antes.
+ */
+async function todosEnSilencio(env: Env, userId: string, now: number): Promise<boolean> {
+  try {
+    const telefonos = await listarTokensInicio(env, userId);
+    return telefonos.length > 0 && telefonos.every((t) => enSilencio(t.silencio, now));
+  } catch (err) {
+    fallo("silencio", err);
+    return false;
+  }
+}
+
 /** El aviso guardado de una fila: el borrador, y si es una notificación única, de qué pago y qué borrador del correo. */
 function leerAviso(aviso: string): { payload: DraftPayload; draftId?: string; unico?: AvisoUnico } {
   const { aviso_unico, ...payload } = JSON.parse(aviso) as AvisoGuardado;
@@ -305,7 +321,7 @@ export async function cerrarTarjetasCorreoVencidas(
   env: Env,
   now = Date.now(),
   send: LiveActivitySender = sendPush,
-  avisar: AvisoSender = (e, u, d, p, unico) => sendBankMailNotice(e, u, d, p, send, { unico }),
+  avisar: AvisoSender = (e, u, d, p, unico, callado) => sendBankMailNotice(e, u, d, p, send, { unico, callado }),
 ): Promise<ResumenTarjetasCorreo> {
   const resumen: ResumenTarjetasCorreo = { cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 };
   if (!tarjetaCorreoEncendida(env)) return resumen;
@@ -350,7 +366,7 @@ export async function cerrarTarjetasCorreoVencidas(
           continue;
         }
         const r = leido.unico
-          ? await avisar(env, userId, leido.draftId ?? draftId, leido.payload, leido.unico)
+          ? await avisar(env, userId, leido.draftId ?? draftId, leido.payload, leido.unico, await todosEnSilencio(env, userId, now))
           : await avisar(env, userId, draftId, leido.payload);
         if (r.delivered === 0 && r.transient && reintenta) {
           await soltar(env, userId, draftId, "aviso_en");

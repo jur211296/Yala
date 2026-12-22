@@ -276,6 +276,58 @@ describe("un gasto del correo de noche", () => {
   });
 });
 
+describe("la notificación única de Apple Pay y correo (YAL-666)", () => {
+  /** Un pago de Apple Pay que el correo confirmó al minuto, con su tarjeta en pantalla, y el cron en cada minuto. */
+  async function unica(horarios: unknown[], pago: number) {
+    const { env, sqlite } = makeEnv();
+    for (const [i, h] of horarios.entries()) await registrar(env, [INICIO_A, INICIO_B][i], h);
+    await rememberMailPushToken(env, SUB, AVISO_TOKEN, "ios-prod");
+    sqlite
+      .prepare(
+        `INSERT INTO applepay_pendiente (user_id, id, amount, currency, merchant, last4, paid_at, utc_offset_min, created_at,
+           expires_at, confirmado_en, vence_en) VALUES (?, ?, -25.9, 'PEN', 'PRUEBA TIENDA', '9523', ?, -300, ?, ?, ?, ?)`,
+      )
+      .run(SUB, "applepay:0a1b2c3d-0000-4000-8000-00000000abcd", pago, pago, pago + 360 * MIN, pago + MIN, pago + 5 * MIN);
+    sqlite
+      .prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
+      .run(DRAFT_ID, SUB, pago + MIN, JSON.stringify({ ...GASTO, date: "2026-12-18" }));
+    const a = apnsFalso();
+    for (let m = 1; m <= 8; m++) await tarjeta.cerrarTarjetasCorreoVencidas(env, pago + m * MIN, a.send);
+    expect(a.eventos()).toEqual(["aviso"]);
+    expect(a.enviados[0].collapseId).toBe("draft-applepay:0a1b2c3d-0000-4000-8000-00000000abcd");
+    return a.aps(0);
+  }
+  const suena = (aps: Record<string, unknown>) => {
+    expect(aps.sound).toBe("default");
+    expect(aps).not.toHaveProperty("interruption-level");
+  };
+  const calla = (aps: Record<string, unknown>) => {
+    expect(aps["interruption-level"]).toBe("passive");
+    expect(aps).not.toHaveProperty("sound");
+  };
+
+  it("a las 2:00 del teléfono sale una sola, pasiva y sin sonido; a las 12:00 suena", async () => {
+    calla(await unica([SILENCIO_LIMA], lima("02:00")));
+    suena(await unica([SILENCIO_LIMA], lima("12:00")));
+  });
+
+  it("cuenta la hora en que sale, no la del pago", async () => {
+    calla(await unica([SILENCIO_LIMA], lima("21:58")));
+    suena(await unica([SILENCIO_LIMA], lima("06:58")));
+  });
+
+  it("con dos teléfonos, solo calla si los dos duermen", async () => {
+    calla(await unica([SILENCIO_LIMA, SILENCIO_LIMA], lima("02:00")));
+    // Las 02:00 de Lima son las 08:00 de Madrid.
+    suena(await unica([SILENCIO_LIMA, { ...SILENCIO_LIMA, huso: "Europe/Madrid" }], lima("02:00")));
+  });
+
+  it("sin horario, o sin teléfono que lo mande, suena como hoy", async () => {
+    suena(await unica([undefined], lima("02:00")));
+    suena(await unica([], lima("02:00")));
+  });
+});
+
 describe("todo lo demás, como hoy", () => {
   it("de día la tarjeta sale y el aviso espera los 5 minutos, con sonido", async () => {
     const { env, a } = await montar(SILENCIO_LIMA);

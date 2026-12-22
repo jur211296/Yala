@@ -2,12 +2,14 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (162 entradas)
+## Índice (164 entradas)
 
-> **No hace falta leer este fichero entero** — son 386 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 388 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `2026-12-21` [Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los wi](#2026-12-21-lote-del-21-dic-2133-los-comentarios-de-la-build-7-los-logos-de-las-ia-y-la-auditora-de-los-widgets-de-ios)
+- `2026-12-21` [Lote del 21-dic (21:29): la mascota y Yala IA, tras ver la build 7 de 2.4](#2026-12-21-lote-del-21-dic-2129-la-mascota-y-yala-ia-tras-ver-la-build-7-de-24)
+- `2026-12-21` [Lote del 21-dic (18:29-19:37): Dan despliega todo el servidor de 2.4 y la página /pro sale desde 1](#2026-12-21-lote-del-21-dic-1829-1937-dan-despliega-todo-el-servidor-de-24-y-la-pgina-pro-sale-desde-10)
 - `2026-12-18` [Lote del 18-dic (08:34): encolar lo listo y los hallazgos de la noche, y el conciliador web con una ](#2026-12-18-lote-del-18-dic-0834-encolar-lo-listo-y-los-hallazgos-de-la-noche-y-el-conciliador-web-con-una-conciliacin-gratis-al-mes)
 - `2026-12-17` [Lote del 17-dic (16:16-16:32): el diseño del correo de invitación y el conciliador en tarjetas de cr](#2026-12-17-lote-del-17-dic-1616-1632-el-diseo-del-correo-de-invitacin-y-el-conciliador-en-tarjetas-de-crdito)
 - `2026-12-17` [Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los ](#2026-12-17-lote-del-17-dic-1057-1418-el-ci-primero-en-la-cola-la-web-a-staging-y-aprobar-desde-fuera-los-gastos-del-correo)
@@ -195,6 +197,16 @@ Cada decisión sigue esta estructura:
 **Razones:** (3) «Están muy mal». (4) «Tenemos demasiados y ni sabemos si todos son útiles».
 **Consecuencias:** Van en tres lotes de la build 7 y una auditoría que solo propone: ningún widget se quita sin que Jürgen lo apruebe.
 **Estado:** Activa
+
+### [2026-12-21] Lote del 21-dic (21:29): la mascota y Yala IA, tras ver la build 7 de 2.4
+**Contexto:** comentarios visuales de Jürgen sobre la build 7 de 2.4, en el chat de Frank del 21-dic (21:29, Lima), capturados por el bot dueño (ADR-082 de casa).
+**Decisión:** (1) Separar la mascota del botón «+»: un poco más grande, flotando sobre un suelo encima del «+». (2) Dar jerarquía al texto de Salud financiera en el Panel. (3) Corregir la mascota sobre el fondo amarillo del botón de Yala IA en Nuevo registro. (4) Dar presencia a la mascota en la hoja de Salud financiera, en las pestañas de Grupos y en el resumen con IA de Estadísticas (Tendencias y Distribución). (5) Revisar el texto de la mascota en Compartido. (6) Quitar la sección y los botones «Ir a» de Estadísticas. (7) Agregar «×» para descartar un presupuesto propuesto en Planificación. (8) Reubicar en Personalización las cuatro configuraciones de Yala IA, incluida la mascota.
+**Consecuencias:** nada de esto está implementado; la sesión que lo registra es del servidor. Queda abierta su pregunta de si se le puede mandar una boleta a Yala IA para que la divida.
+
+### [2026-12-21] Lote del 21-dic (18:29-19:37): Dan despliega todo el servidor de 2.4 y la página /pro sale desde 1.0
+**Contexto:** el servidor de 2.4 está mergeado en la rama de integración y sin desplegar. La página `/pro` de yala-app.pe vive en `Web/`, que Vercel publica desde `1.0`. Jürgen contestó en el chat el 21-dic; lo capturó el bot dueño (ADR-082 de casa).
+**Decisión:** (1) **OK para que Dan despliegue todo el servidor de 2.4, en este orden:** `web8_02_cuotas_adelanto.sql` en Supabase (staging y producción), el Worker del gateway con el manifiesto 19 (staging y producción), la migración D1 0011 y la web, y el sitio `/pro` desde `1.0`. (2) **La página `/pro` se publica llevando a `1.0` los tres cambios de `Web/`** (`pro.astro`, el AASA y el botón Pro en la portada) y desplegando desde `1.0` en Vercel.
+**Consecuencias:** los despliegues los hace Dan, no una sesión de código. Lo de `Web/` entra en `1.0` por PR, como un hotfix. Lo que se mergee en `gateway/` después de su despliegue espera al siguiente.
 
 ### [2026-12-18] Lote del 18-dic (08:34): encolar lo listo y los hallazgos de la noche, y el conciliador web con una conciliación gratis al mes
 **Contexto:** Decisiones de Jürgen en el chat de Frank del 18-dic (08:34, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los gastos desde metas en la web, Yala IA y el conector (YAL-527), que ejecuta solo su parte de (1).
