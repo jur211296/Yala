@@ -8,8 +8,9 @@
 //  botón aparte de Yala IA.
 //
 //  Con la mascota encendida (card YAL-620, opción 6C de la revisión de la mascota), la opción de Yala IA
-//  (`BotonMasOpcion.esYalaIA`) lleva la Gota en vez de la chispa, en la hoja y en el abanico, y la Gota viva se sienta
-//  sobre el «+» (`GotaVivaSobreElMas`): tocarla elige esa misma opción.
+//  (`BotonMasOpcion.esYalaIA`) lleva la Gota en vez de la chispa, en la hoja y en el abanico, sobre un círculo limpio
+//  del color de las tarjetas (sin el dorado, card YAL-678), y la Gota viva flota encima del «+» (`GotaVivaSobreElMas`):
+//  tocarla elige esa misma opción.
 //
 
 import SwiftUI
@@ -25,9 +26,12 @@ struct BotonMasOpcion: Identifiable {
     /// Función de Pro sin Pro: el círculo sale al 50 % con el candado dorado. Elegirla sigue llamando a `elegir`, y
     /// quien monta el botón decide (el paywall).
     var conCandado = false
-    /// La opción de Yala IA: con la mascota encendida lleva la Gota, y la Gota viva se sienta sobre el «+» para elegirla
+    /// La opción de Yala IA: con la mascota encendida lleva la Gota, y la Gota viva flota sobre el «+» para elegirla
     /// de un toque.
     var esYalaIA = false
+
+    /// ¿Se dibuja con la Gota? Solo Yala IA y con la mascota encendida; si no, la chispa sobre su relleno.
+    func llevaGota(_ conGota: Bool) -> Bool { conGota && esYalaIA }
 }
 
 struct BotonMas: View {
@@ -82,7 +86,7 @@ struct BotonMas: View {
                 boton
             }
             .frame(width: Self.ladoGesto, height: Self.ladoGesto)
-            .overlay(alignment: .top) { gotaSentada }
+            .overlay(alignment: .top) { gotaFlotante }
             .padding(.trailing, DS.Spacing.xl)
             // El borde de abajo del círculo visible queda a `compactFabLift` de la barra de pestañas.
             .padding(.bottom, DS.Button.compactFabLift - (Self.ladoGesto - DS.Button.compactFabSize) / 2)
@@ -126,16 +130,16 @@ struct BotonMas: View {
             .coachMarkAnchor(anclaGuia)
     }
 
-    /// La Gota viva sentada sobre el «+» (6C). Se aparta mientras el abanico está abierto: ahí la opción de Yala IA ya
+    /// La Gota viva que flota encima del «+», sin pisar su zona de toque (YAL-678). Se aparta mientras el abanico está abierto: ahí la opción de Yala IA ya
     /// es la Gota.
     @ViewBuilder
-    private var gotaSentada: some View {
+    private var gotaFlotante: some View {
         if let opcion = GotaVivaSobreElMasLogic.opcion(en: opciones, muestraMascota: conGota) {
             GotaVivaSobreElMas(opcion: opcion) {
                 alAbrir()
                 elegir(opcion.id)
             }
-            .offset(y: -GotaVivaSobreElMasLogic.subida(ladoGesto: Self.ladoGesto, ladoCirculo: DS.Button.compactFabSize))
+            .offset(y: -GotaVivaSobreElMasLogic.subida)
             .opacity(arcoAbierto ? 0 : 1)
             .allowsHitTesting(!arcoAbierto)
             .accessibilityHidden(arcoAbierto)
@@ -166,7 +170,7 @@ struct BotonMas: View {
         let encima = DS.Spacing.xs + BotonMasAbanico.ladoOpcion * (BotonMasAbanico.escalaResaltada - 1) / 2
         return BotonMasCirculo(opcion: opcion, lado: BotonMasAbanico.ladoOpcion, conGota: conGota)
             .scaleEffect(elegida ? BotonMasAbanico.escalaResaltada : (apagada ? 0.9 : 1))
-            .shadow(color: opcion.relleno.opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
+            .shadow(color: (opcion.llevaGota(conGota) ? theme.accent : opcion.relleno).opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
             .overlay(alignment: alDerecho ? .topTrailing : .top) {
                 if elegida {
                     Text(opcion.texto)
@@ -285,7 +289,8 @@ enum BotonMasAbanico {
 }
 
 /// El círculo de color de una opción, con el candado dorado si es de Pro. La de Yala IA, con la mascota encendida,
-/// lleva la Gota en vez de la chispa (6A, quieta: la que se mueve es la del «+»).
+/// lleva la Gota en vez de la chispa (6A, quieta: la que se mueve es la del «+») sobre un círculo del color de las
+/// tarjetas: el dorado detrás de la Gota chocaba con su color (Jürgen, 21-dic-2026).
 struct BotonMasCirculo: View {
     let opcion: BotonMasOpcion
     let lado: CGFloat
@@ -296,7 +301,7 @@ struct BotonMasCirculo: View {
     var body: some View {
         icono
             .frame(width: lado, height: lado)
-            .background(Circle().fill(opcion.relleno.opacity(opcion.conCandado ? 0.5 : 1)))
+            .background { fondo }
             .overlay(alignment: .topTrailing) {
                 if opcion.conCandado {
                     BotonMasCandado(lado: lado * 0.32)
@@ -306,9 +311,18 @@ struct BotonMasCirculo: View {
     }
 
     @ViewBuilder
+    private var fondo: some View {
+        if opcion.llevaGota(conGota) {
+            SuperficieDeLaGota(forma: Circle(), borde: 1.5)
+        } else {
+            Circle().fill(opcion.relleno.opacity(opcion.conCandado ? 0.5 : 1))
+        }
+    }
+
+    @ViewBuilder
     private var icono: some View {
-        if conGota && opcion.esYalaIA {
-            MascotaGota(estado: .reposo, lado: lado * 0.66, paleta: MascotaPaleta(tema: theme), animada: false,
+        if opcion.llevaGota(conGota) {
+            MascotaGota(estado: .reposo, lado: lado * 0.72, paleta: MascotaPaleta(tema: theme), animada: false,
                         sombra: false, encuadre: .cuerpo, creceConTexto: false)
                 .opacity(opcion.conCandado ? 0.6 : 1)
         } else {

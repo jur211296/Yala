@@ -40,26 +40,44 @@ enum MascotaGruposText {
 
     // MARK: - Punto 21 · la frase del total de Compartido
 
-    /// «Te deben en Viaje a Cusco.» Una sola persona: no se la nombra.
-    static func teDebenUna(grupo: String) -> String { format("tedeben.una", grupo) }
-    /// «Ana y Beto te deben en Viaje a Cusco.»
-    static func teDebenVarias(nombres: String, grupo: String) -> String { format("tedeben.varias", nombres, grupo) }
-    /// «Varias personas te deben en Viaje a Cusco.» Más de tres.
-    static func teDebenMuchas(grupo: String) -> String { format("tedeben.muchas", grupo) }
-    /// «Tú le debes S/ 40.00 a Ana en Piso compartido.»
-    static func debesAUna(monto: String, persona: String, grupo: String) -> String {
-        format("debes.una", monto, persona, grupo)
+    /// «En Piso, le debes S/ 40.00 a Ana.» El grupo una vez y lo que pasa en él.
+    static func linea(grupo: String, que: String) -> String { format("linea", grupo, que) }
+
+    /// «Beto te debe S/ 20.00, y tú le debes S/ 40.00 a Ana»: en el mismo grupo, personas distintas.
+    static func dos(teDeben: String, debes: String) -> String { format("dos", teDeben, debes) }
+
+    /// «Ana te debe S/ 40.00», «Beto y Ana te deben S/ 190.00 en total». Con «Ocultar montos» (`monto` nil), «te debe dinero».
+    static func teDeben(_ quienes: MascotaGruposFrase.Quienes, monto: String?) -> String {
+        switch (quienes, monto) {
+        case (.una(let persona), let monto?): format("tedebe.una", persona, monto)
+        case (.una(let persona), nil): format("tedebe.una.sinmonto", persona)
+        case (.varias(let nombres), let monto?): format("tedeben.varias", nombres, monto)
+        case (.varias(let nombres), nil): format("tedeben.varias.sinmonto", nombres)
+        case (.muchas, let monto?): format("tedeben.muchas", monto)
+        case (.muchas, nil): string("tedeben.muchas.sinmonto")
+        }
     }
-    /// «Tú le debes a Ana en Piso compartido.» Con «Ocultar montos».
-    static func debesAUnaSinMonto(persona: String, grupo: String) -> String {
-        format("debes.una.sinmonto", persona, grupo)
+
+    /// «le debes S/ 40.00 a Ana», «les debes S/ 60.00 en total a Ana y Beto». Con «Ocultar montos», «le debes dinero a Ana».
+    static func debes(_ quienes: MascotaGruposFrase.Quienes, monto: String?) -> String {
+        switch (quienes, monto) {
+        case (.una(let persona), let monto?): format("debes.una", monto, persona)
+        case (.una(let persona), nil): format("debes.una.sinmonto", persona)
+        case (.varias(let nombres), let monto?): format("debes.varias", monto, nombres)
+        case (.varias(let nombres), nil): format("debes.varias.sinmonto", nombres)
+        case (.muchas, let monto?): format("debes.muchas", monto)
+        case (.muchas, nil): string("debes.muchas.sinmonto")
+        }
     }
-    /// «Tú debes S/ 60.00 en Piso compartido.» A más de una persona: la suma, sin repartirla por nombre.
-    static func debesAVarias(monto: String, grupo: String) -> String { format("debes.varias", monto, grupo) }
-    /// «Tú debes en Piso compartido.» Con «Ocultar montos».
-    static func debesAVariasSinMonto(grupo: String) -> String { format("debes.varias.sinmonto", grupo) }
-    /// «Hay más saldos en tus otros grupos.» Cuando la frase se corta.
-    static var masGrupos: String { string("mas") }
+
+    /// «Ana te debe US$ 40.00 y tú le debes S/ 60.00»: la misma persona en los dos sentidos.
+    static func mutuo(persona: String, teDebe: String?, leDebes: String?) -> String {
+        guard let teDebe, let leDebes else { return format("mutuo.sinmonto", persona) }
+        return format("mutuo", persona, teDebe, leDebes)
+    }
+
+    /// «También tienes cuentas pendientes en otro grupo / en otros grupos.» Cuando la frase se corta.
+    static func masGrupos(quedan: Int) -> String { string(quedan == 1 ? "mas.uno" : "mas.varios") }
 
     // MARK: - Punto 22 · cuentas claras
 

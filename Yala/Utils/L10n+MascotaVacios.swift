@@ -30,6 +30,7 @@ enum MascotaVaciosText {
         "vacio.saldo", "vacio.registrarGasto", "carga.lenta",
         "ajustes.saludo", "ajustes.mostrar", "ajustes.nombre", "ajustes.dondeAparece",
         "ajustes.vacios", "ajustes.presupuestos", "ajustes.grupos", "ajustes.pie",
+        "ajustes.boton", "ajustes.mascota",
     ]
 
     // MARK: - Punto 15: pantallas vacías
@@ -54,4 +55,11 @@ enum MascotaVaciosText {
     static var presupuestos: String { string("ajustes.presupuestos") }
     static var grupos: String { string("ajustes.grupos") }
     static var pie: String { string("ajustes.pie") }
+
+    // MARK: - Personalización, sección «Yala IA» (build 7, card YAL-678)
+
+    /// El interruptor del botón: «Botón de Yala IA».
+    static var boton: String { string("ajustes.boton") }
+    /// La fila y el título de su pantalla: «Mascota de Yala IA».
+    static var mascota: String { string("ajustes.mascota") }
 }

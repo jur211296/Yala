@@ -31,9 +31,12 @@ final class PersonalizationColorfulIconsUITests: XCTestCase {
         XCTAssertTrue(personalization.waitForExistence(timeout: 10), "No apareció la fila Personalización.")
         personalization.tap()
 
-        // El toggle existe y alterna.
+        // El toggle existe y alterna. La lista monta solo las celdas visibles y la pantalla abre con «Yala IA»: se baja.
+        XCTAssertTrue(app.buttons["personalization_row_app_language"].waitForExistence(timeout: 10),
+                      "No se abrió Personalización.")
         let toggle = app.switches["settings_colorful_icons_toggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "No apareció settings_colorful_icons_toggle.")
+        for _ in 0..<4 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        XCTAssertTrue(toggle.exists, "No apareció settings_colorful_icons_toggle.")
         let before = toggle.value as? String
         // En la lista agrupada la fila entera es el interruptor y tocar su título no lo cambia (como en
         // Ajustes de iOS): se toca el control, que cuelga de la fila como un switch sin id.

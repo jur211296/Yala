@@ -32,3 +32,7 @@
 
 /* Pie: la IA misma no se apaga aquí. */
 "mascotavacios.ajustes.pie" = "In de chat, bij spraak en bij alles wat de AI doet, is ze er altijd: dat is Yala IA.";
+
+/* Personalización, sección «Yala IA»: el interruptor del botón y la fila (y pantalla) de la mascota. */
+"mascotavacios.ajustes.boton" = "Yala AI-knop";
+"mascotavacios.ajustes.mascota" = "Yala AI-mascotte";
