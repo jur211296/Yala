@@ -23,8 +23,21 @@ En las dos: con la mascota apagada, la pantalla de hoy; con «Reducir movimiento
 **A3 · Descansa en su bandeja.** Le gustó mucho, para otras secciones. Falta decidir cuáles. La cara `dormido` ya existe en
 `MascotaCara`; habría que dibujar las «z» y el sitio donde descansa.
 
-## Sin decidir
+## Segunda vuelta (22-dic-2026)
 
-- Cuánto dura como mínimo cada paso en B1. Comparar es casi instantáneo (`ConciliadorModelo.leer` pasa de 2 a 4 seguido):
-  sin un mínimo, los gestos de los tres últimos pasos no se llegan a ver.
-- A qué otras esperas se lleva B1 (página «Dónde más» del lienzo).
+- **Duración mínima en B1:** 0,8 s en cada uno de los tres últimos pasos (2,4 s como mucho). Comparar es casi instantáneo
+  (`ConciliadorModelo.leer` pasa de 2 a 4 seguido) y sin eso los gestos no se ven.
+- **Van fijas primero:** «Conciliar con tu banco» (B1) y «Empieza con tu último mes» (U1 en el lienzo,
+  `Importar24PasoLeer`). En la segunda, los tres pasos se ven desde el principio.
+- **Las otras seis, en propuesta** (página «C · Las otras esperas», hoy y propuesta lado a lado):
+
+| En el lienzo | Pantalla | Propuesta | Estado |
+|---|---|---|---|
+| C1 | Restaurar desde iCloud (`RestoreProgressView`) | Gota grande y cifras con nombre. Texto nuevo al final: «¡Tus datos volvieron!» | Por aprobar |
+| C2 | Cambiar la divisa (`CambioDeDivisaPantalla`) | Gota sentada en la tarjeta; el resto queda igual | Por aprobar |
+| C3 | Activar la nube o volver a iCloud (`CloudProgressStepsView`) | Gota chica que baja de paso en paso (B2) | Por aprobar |
+| C4 | Foto, foto en grupo y boleta (`ImageSelectionView`, `GroupPhotoCaptureView`, `DividirBoletaReadingStep`) | Gota asomada a la foto, sin ruedita | Por aprobar |
+| C5 | Buscar el aviso del banco (`BuscandoAvisoBancoView`) | Escena de A1 mientras busca; A3 si no llega. Texto nuevo: «Todavía no llega» | Por aprobar |
+| C6 | Abrir una invitación (`WelcomeInviteOpeningView`) | Gota con el sobre en lugar de la ruedita; el logo se queda | Por aprobar |
+
+Sin mascota: cerrar sesión, borrar datos o la cuenta, exportar y los botones que cargan.

@@ -183,6 +183,13 @@ A2 = zona(f'''<div style="align-self: stretch; margin: 0 16px; display: flex; fl
 <div style="border-radius: 24px; border: 1px solid var(--linea); background: var(--card); box-shadow: var(--sombra); padding: 5px 0">{''.join(fila_f(i) for i in range(6))}{FILA_IA}</div>
 </div>''')
 
+def ESCENA_A3(estado, ritmo):
+    return f'''<div style="position: relative; width: 300px; height: 232px; flex: none; margin-top: -20px">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 30px; width: 300px; height: 200px; border-radius: 50%; background: radial-gradient(closest-side, var(--halo), transparent)"></div>
+<svg aria-hidden="true" width="300" height="232" viewBox="0 0 300 232" style="position: absolute; left: 0; top: 0; display: block"><ellipse cx="150" cy="222" rx="118" ry="7" fill="rgba(0,0,0,.22)"></ellipse><path d="M62 142L238 142L262 184L38 184Z" fill="var(--bandejaB)"></path></svg>
+<div style="position: absolute; left: 67px; top: 8px">{gota(estado, 166, ritmo=ritmo, sombra='{{no}}')}</div>
+<svg aria-hidden="true" width="300" height="232" viewBox="0 0 300 232" style="position: absolute; left: 0; top: 0; display: block; pointer-events: none"><path d="M46 152Q38 152 38 162L38 202Q38 220 56 220L244 220Q262 220 262 202L262 162Q262 152 254 152L204 152Q194 152 191 161Q187 174 174 174L126 174Q113 174 109 161Q106 152 96 152Z" fill="var(--bandeja)" stroke="var(--bandejaB)" stroke-width="1.5"></path></svg>
+</div>'''
 A3 = zona(f'''<div style="position: relative; width: 300px; height: 232px; flex: none; margin-top: -20px">
 <div aria-hidden="true" style="position: absolute; left: 0; top: 30px; width: 300px; height: 200px; border-radius: 50%; background: radial-gradient(closest-side, var(--halo), transparent)"></div>
 <svg aria-hidden="true" width="300" height="232" viewBox="0 0 300 232" style="position: absolute; left: 0; top: 0; display: block"><ellipse cx="150" cy="222" rx="118" ry="7" fill="rgba(0,0,0,.22)"></ellipse><path d="M62 142L238 142L262 184L38 184Z" fill="var(--bandejaB)"></path></svg>
@@ -264,12 +271,12 @@ PIE_B = pie(b('atras', '‹ Paso'), b('pausa', '{{txtPausa}}'), b('adelante', 'P
 FILAS = [
  ('Conciliar con tu banco', 'Título y cuatro pasos con ruedita', 'Grande, arriba', 'Es la espera que señalaste. Leer cada página toma varios segundos.', 'Sí'),
  ('Empieza con tu último mes', 'Lista de páginas y registros con ruedita', 'Grande, arriba', 'Mismo lector y mismo tipo de espera, y es de lo primero que ve alguien nuevo.', 'Sí'),
- ('Restaurar desde iCloud', 'Círculo que gira, fase y lista', 'Grande, arriba', 'Puede tardar hasta 90 segundos y la persona teme perder sus datos.', 'Sí'),
+ ('Restaurar desde iCloud', 'Círculo que gira, barra y cifras sin nombre', 'Grande, arriba', 'Puede tardar hasta 90 segundos y la persona teme perder sus datos.', 'Sí'),
  ('Cambiar la divisa de una cuenta', 'Porcentaje, barra y pasos', 'Grande, sobre el porcentaje', 'Ya tiene pasos y minutos; el número grande se queda.', 'Sí'),
  ('Activar la nube o volver a iCloud', 'Lista de pasos dentro de Ajustes', 'Chica, en el paso activo', 'Vive dentro de una lista de ajustes: arriba no cabe una Gota grande.', 'Sí'),
  ('Leer una foto o una boleta', 'La foto con un barrido y «Buscando el importe»', 'Chica, junto al texto', 'La foto es la protagonista. Vale también para la boleta por dividir y la foto en un grupo.', 'Sí'),
  ('Buscar el aviso del banco en la Bandeja', 'Ruedita grande y texto', 'Grande, con su texto', 'Ocupa el mismo sitio que el vacío de la Bandeja: que sea la misma Gota.', 'Sí'),
- ('Abrir una invitación a un grupo', 'Logo, ruedita y texto', 'Grande, con el sobre', 'Primer contacto con Yala. La cara «invita» ya existe.', 'Después'),
+ ('Abrir una invitación a un grupo', 'Logo, ruedita y texto', 'Grande, con el sobre', 'Primer contacto con Yala. La cara «invita» ya existe.', 'Sí'),
  ('Cerrar sesión, borrar datos o la cuenta', 'Ruedita y texto', 'Sin mascota', 'Es un momento serio. Una Gota contenta ahí cae mal.', 'No'),
  ('Exportar y botones que cargan', 'Ruedita chica', 'Sin mascota', 'Duran un instante: la Gota aparecería y se iría como un parpadeo.', 'No'),
 ]
@@ -325,12 +332,14 @@ G = (AQUI / 'gota.js').read_text()
 G = G[:G.index('  renderVals()')] + "  renderVals() { return { lienzo: this.lienzo, l: +(this.props.lado ?? 96) }; }\n}"
 F['Gota'] = pagina('La Gota', '<canvas ref="{{lienzo}}" aria-hidden="true" style="display: block; flex: none; width: {{l}}px; height: {{l}}px"></canvas>', G, 200, 200, 'body{margin:0}',
     json.dumps({'estado': {'editor': 'enum', 'options': ['reposo', 'bienvenida', 'pensando', 'propone', 'cuentaSinTomarPartido', 'ayuda', 'loHizo', 'sincronizando', 'invita', 'dormido'], 'default': 'reposo'}, 'lado': {'editor': 'int', 'default': 200}}))
+import escenarios
+ESC = escenarios.hacer(globals()); F.update(ESC)
 P.mkdir(exist_ok=True)
 for n, t in F.items(): (P / f'{n}.dc.html').write_text(t)
 
 # El índice del lienzo: dos filas de cuatro y, debajo, lo demás. Una nota por opción para comentar.
-X = lambda i: i * (AN + 80); idx = {'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Bandeja vacía y mascota en las esperas', 'launch': {'view': 'canvas', 'page': 'bandeja'},
-  'pages': [{'id': 'bandeja', 'name': 'A · Bandeja vacía'}, {'id': 'esperas', 'name': 'B · Esperas por pasos'}, {'id': 'mas', 'name': 'Dónde más y referencias'}], 'boards': {}, 'order': [], 'notes': {}, 'designSystems': []}
+X = lambda i: i * (AN + 80); idx = {'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Bandeja vacía y mascota en las esperas', 'launch': {'view': 'canvas', 'page': 'otras'},
+  'pages': [{'id': 'bandeja', 'name': 'A · Bandeja vacía'}, {'id': 'esperas', 'name': 'B · Esperas por pasos'}, {'id': 'otras', 'name': 'C · Las otras esperas'}, {'id': 'mas', 'name': 'Lista y referencias'}], 'boards': {}, 'order': [], 'notes': {}, 'designSystems': []}
 def pon(n, x, y, w, h, page, titulo, inter=False):
     e = {'x': x, 'y': y, 'w': w, 'h': h, 'page': page, 'title': titulo}
     if inter: e['is_interactive'] = True
@@ -342,6 +351,12 @@ for page, serie, tit in (('bandeja', A, 'A · Bandeja vacía: hoy y tres opcione
         nombre = {'Main': 'Hoy', 'B0': 'Hoy', 'A1': 'A1 · Todo cae en la alcancía (elegida)', 'A2': 'A2 · Lo que llega aquí', 'A3': 'A3 · Descansa en su bandeja (guardada para otras secciones)', 'B1': 'B1 · Trabaja contigo (elegida)', 'B2': 'B2 · Baja paso a paso', 'B3': 'B3 · Te lo va contando'}[n]
         pon(n, X(i), 0, AN, AL, page, nombre, True)
         idx['notes'][f'c-{n.lower()}'] = {'x': X(i), 'y': AL + 60, 'w': AN, 'text': f'Jürgen, comenta {"lo de hoy" if t == "Hoy" else t} aquí:\n', 'size': 'm', 'fill': 'purple' if n in ('A1', 'B1') else 'gray', 'page': page}
+idx['notes']['t-otras'] = {'x': 0, 'y': -240, 'text': 'C · Las otras esperas: hoy y propuesta', 'kind': 'title1', 'maxW': 3952, 'page': 'otras'}
+TIT = {'U1': 'Empieza con tu último mes (fija)', 'C1': 'Restaurar desde iCloud', 'C2': 'Cambiar la divisa de una cuenta', 'C3': 'Activar la nube o volver a iCloud', 'C4': 'Leer una foto o una boleta', 'C5': 'Buscar el aviso del banco', 'C6': 'Abrir una invitación a un grupo'}
+for i, n in enumerate(ESC):
+    x, y = (i % 4) * (escenarios.W + 80), (i // 4) * (escenarios.H + 340)
+    pon(n, x, y, escenarios.W, escenarios.H, 'otras', TIT[n], True)
+    idx['notes'][f'c-{n.lower()}'] = {'x': x, 'y': y + escenarios.H + 60, 'w': escenarios.W, 'text': f'Jürgen, comenta «{TIT[n]}» aquí:\n', 'size': 'm', 'fill': 'gray', 'page': 'otras'}
 pon('Lugares', 0, 0, 1120, 900, 'mas', 'En qué otras esperas'); pon('Gestos', 0, 1020, 1120, 350, 'mas', 'Qué hace en cada paso'); pon('Referencias', 1200, 0, 1120, 660, 'mas', 'Referencias de Mobbin'); pon('Gota', 1200, 780, 200, 200, 'mas', 'Pieza: la Gota')
 idx['notes']['c-mas'] = {'x': 1480, 'y': 780, 'w': AN, 'text': 'Jürgen, comenta aquí qué pantallas sí y cuáles no:\n', 'size': 'm', 'fill': 'gray', 'page': 'mas'}
 (P / 'canvas.json').write_text(json.dumps(idx, ensure_ascii=False, indent=1))
@@ -353,7 +368,7 @@ for k, u in BLOBS.items():
 esc = lambda s: json.dumps(s, ensure_ascii=False).replace('</', '<\\/')
 if __name__ == '__main__':
     sec = ''
-    for page, tit in (('bandeja', 'A · Bandeja vacía'), ('esperas', 'B · Esperas por pasos'), ('mas', 'Dónde más y referencias')):
+    for page, tit in (('bandeja', 'A · Bandeja vacía'), ('esperas', 'B · Esperas por pasos'), ('otras', 'C · Las otras esperas'), ('mas', 'Lista y referencias')):
         fr = ''.join(f'<iframe title="{html.escape(e["title"])}" data-n="{k[:-8]}" width="{e["w"]}" height="{e["h"]}"></iframe>' for k, e in idx['boards'].items() if e['page'] == page and k != 'Gota.dc.html')
         sec += f'<h2>{tit}</h2><div class="fila">{fr}</div>'
     (RAIZ / 'index.html').write_text(f'''<!DOCTYPE html>

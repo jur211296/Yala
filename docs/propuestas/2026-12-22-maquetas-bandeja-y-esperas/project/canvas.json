@@ -7,7 +7,7 @@
  "title": "Bandeja vacía y mascota en las esperas",
  "launch": {
   "view": "canvas",
-  "page": "bandeja"
+  "page": "otras"
  },
  "pages": [
   {
@@ -19,8 +19,12 @@
    "name": "B · Esperas por pasos"
   },
   {
+   "id": "otras",
+   "name": "C · Las otras esperas"
+  },
+  {
    "id": "mas",
-   "name": "Dónde más y referencias"
+   "name": "Lista y referencias"
   }
  ],
  "boards": {
@@ -96,6 +100,69 @@
    "title": "B3 · Te lo va contando",
    "is_interactive": true
   },
+  "U1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Empieza con tu último mes (fija)",
+   "is_interactive": true
+  },
+  "C1.dc.html": {
+   "x": 1008,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Restaurar desde iCloud",
+   "is_interactive": true
+  },
+  "C2.dc.html": {
+   "x": 2016,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Cambiar la divisa de una cuenta",
+   "is_interactive": true
+  },
+  "C3.dc.html": {
+   "x": 3024,
+   "y": 0,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Activar la nube o volver a iCloud",
+   "is_interactive": true
+  },
+  "C4.dc.html": {
+   "x": 0,
+   "y": 1572,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Leer una foto o una boleta",
+   "is_interactive": true
+  },
+  "C5.dc.html": {
+   "x": 1008,
+   "y": 1572,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Buscar el aviso del banco",
+   "is_interactive": true
+  },
+  "C6.dc.html": {
+   "x": 2016,
+   "y": 1572,
+   "w": 928,
+   "h": 1232,
+   "page": "otras",
+   "title": "Abrir una invitación a un grupo",
+   "is_interactive": true
+  },
   "Lugares.dc.html": {
    "x": 0,
    "y": 0,
@@ -138,6 +205,13 @@
   "B1.dc.html",
   "B2.dc.html",
   "B3.dc.html",
+  "U1.dc.html",
+  "C1.dc.html",
+  "C2.dc.html",
+  "C3.dc.html",
+  "C4.dc.html",
+  "C5.dc.html",
+  "C6.dc.html",
   "Lugares.dc.html",
   "Gestos.dc.html",
   "Referencias.dc.html",
@@ -231,6 +305,77 @@
    "size": "m",
    "fill": "gray",
    "page": "esperas"
+  },
+  "t-otras": {
+   "x": 0,
+   "y": -240,
+   "text": "C · Las otras esperas: hoy y propuesta",
+   "kind": "title1",
+   "maxW": 3952,
+   "page": "otras"
+  },
+  "c-u1": {
+   "x": 0,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Empieza con tu último mes (fija)» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
+  },
+  "c-c1": {
+   "x": 1008,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Restaurar desde iCloud» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
+  },
+  "c-c2": {
+   "x": 2016,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Cambiar la divisa de una cuenta» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
+  },
+  "c-c3": {
+   "x": 3024,
+   "y": 1292,
+   "w": 928,
+   "text": "Jürgen, comenta «Activar la nube o volver a iCloud» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
+  },
+  "c-c4": {
+   "x": 0,
+   "y": 2864,
+   "w": 928,
+   "text": "Jürgen, comenta «Leer una foto o una boleta» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
+  },
+  "c-c5": {
+   "x": 1008,
+   "y": 2864,
+   "w": 928,
+   "text": "Jürgen, comenta «Buscar el aviso del banco» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
+  },
+  "c-c6": {
+   "x": 2016,
+   "y": 2864,
+   "w": 928,
+   "text": "Jürgen, comenta «Abrir una invitación a un grupo» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "otras"
   },
   "c-mas": {
    "x": 1480,
