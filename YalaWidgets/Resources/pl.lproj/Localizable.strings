@@ -99,6 +99,7 @@
 "widget.ui.income" = "Dochód";
 "widget.ui.expenses" = "Wydatki";
 "widget.ui.balance" = "Saldo";
+"widget.ui.amountHidden" = "Kwota ukryta";
 "widget.ui.netFlow" = "Przepływ netto";
 "widget.ui.spent" = "Wydano";
 "widget.ui.cashFlow" = "Wpływy i wydatki";

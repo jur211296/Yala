@@ -195,7 +195,7 @@ struct GroupsSummaryRow: View {
             .font(WidgetDS.Typography.caption)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            Text(GroupsWidgetText.amounts(amounts, displayFormat: displayFormat))
+            WidgetAmountPhrase(GroupsWidgetText.amounts(amounts, displayFormat: displayFormat))
                 .font(isLarge ? WidgetDS.Typography.title3 : WidgetDS.Typography.headline)
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -222,11 +222,11 @@ struct GroupsArchivedDebtLines: View {
         if !owed.isEmpty || !owe.isEmpty {
             VStack(alignment: .leading, spacing: WidgetDS.Spacing.none) {
                 if !owed.isEmpty {
-                    Text(String(format: String(localized: "widget.groups.archivedOwedLine", bundle: .main),
+                    WidgetAmountPhrase(String(format: String(localized: "widget.groups.archivedOwedLine", bundle: .main),
                                 GroupsWidgetText.amounts(owed, displayFormat: displayFormat)))
                 }
                 if !owe.isEmpty {
-                    Text(String(format: String(localized: "widget.groups.archivedOweLine", bundle: .main),
+                    WidgetAmountPhrase(String(format: String(localized: "widget.groups.archivedOweLine", bundle: .main),
                                 GroupsWidgetText.amounts(owe, displayFormat: displayFormat)))
                 }
             }
@@ -300,7 +300,7 @@ struct GroupBalanceRowView: View {
             Image(systemName: systemImage)
                 .font(WidgetDS.Typography.captionSmall)
                 .accessibilityLabel(Text(label))
-            Text(GroupsWidgetText.amounts(amounts, displayFormat: displayFormat))
+            WidgetAmountPhrase(GroupsWidgetText.amounts(amounts, displayFormat: displayFormat))
                 .font(WidgetDS.Typography.subheadlineEmphasized)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -322,11 +322,11 @@ enum GroupsWidgetText {
     static func amounts(_ amounts: [WidgetGroupAmount], displayFormat: String) -> String {
         amounts
             .map { amount in
-                WidgetAmountSplitter.split(
+                WidgetAmountPrivacy.text(
                     value: amount.amount,
                     symbol: CurrencySymbols.display(for: amount.currencyCode, format: displayFormat),
                     fractionDigits: 2
-                ).accessibilityFormatted
+                )
             }
             .joined(separator: " + ")
     }

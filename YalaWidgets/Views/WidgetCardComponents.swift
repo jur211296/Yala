@@ -114,7 +114,7 @@ struct WidgetHeaderDetail: View {
     let text: String
 
     var body: some View {
-        Text(text)
+        WidgetAmountPhrase(text)
             .font(WidgetDS.Typography.caption)
             .foregroundStyle(.secondary)
             .lineLimit(1)
@@ -188,7 +188,7 @@ struct WidgetPill: View {
                     .font(WidgetDS.Typography.badgeLabel)
                     .accessibilityHidden(true)
             }
-            Text(text)
+            WidgetAmountPhrase(text)
                 .font(WidgetDS.Typography.badgeLabel)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -330,7 +330,7 @@ struct WidgetProjectedEndLine: View {
                 .fill(WidgetColors.estimate)
                 .frame(width: WidgetDS.Spacing.sm, height: WidgetDS.Spacing.sm)
                 .accessibilityHidden(true)
-            Text(Self.text(amount: amountText, date: end.date))
+            WidgetAmountPhrase(Self.text(amount: amountText, date: end.date))
                 .font(WidgetDS.Typography.captionSmall)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

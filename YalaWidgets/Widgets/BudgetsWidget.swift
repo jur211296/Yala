@@ -300,7 +300,7 @@ struct BudgetRowView: View {
 
                 if isLarge {
                     HStack(alignment: .firstTextBaseline, spacing: WidgetDS.Spacing.xs) {
-                        Text(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
+                        WidgetAmountPhrase(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
                                     amountString(budget.spentAmount), amountString(budget.limitAmount))
                              + " · " + percentString)
                             .font(WidgetDS.Typography.captionSmall)
@@ -348,7 +348,7 @@ struct BudgetRowView: View {
     }
 
     private func amountString(_ value: Double) -> String {
-        WidgetAmountSplitter.split(value: value, symbol: symbol, fractionDigits: 0).accessibilityFormatted
+        WidgetAmountPrivacy.text(value: value, symbol: symbol, fractionDigits: 0)
     }
 
     private var percentString: String {

@@ -99,6 +99,7 @@
 "widget.ui.income" = "Revenus";
 "widget.ui.expenses" = "Dépenses";
 "widget.ui.balance" = "Solde";
+"widget.ui.amountHidden" = "Montant masqué";
 "widget.ui.netFlow" = "Flux net";
 "widget.ui.spent" = "Dépensé";
 "widget.ui.cashFlow" = "Entrées et sorties";

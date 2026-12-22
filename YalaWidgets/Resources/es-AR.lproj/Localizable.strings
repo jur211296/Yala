@@ -98,6 +98,7 @@
 "widget.ui.income" = "Ingresos";
 "widget.ui.expenses" = "Gastos";
 "widget.ui.balance" = "Saldo";
+"widget.ui.amountHidden" = "Monto oculto";
 "widget.ui.netFlow" = "Flujo neto";
 "widget.ui.spent" = "Gastado";
 "widget.ui.cashFlow" = "Entradas y salidas";

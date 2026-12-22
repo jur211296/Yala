@@ -54,6 +54,13 @@ Desde el rediseño 2.2 (S35f, `docs/widgets/AUDITORIA-WIDGETS-2-2.md`). Lo que e
   activada): con ella apagada no sale, como `VariationChip` en la app. Hoy la miran Saldo, Gastos y Entradas y salidas
   en su proveedor; la copia al App Group la hacen el `didSet` de `AppPreferences.showVariations` y `saveSnapshot`, y se
   borra con las demás en `DataWipeService` y `GroupsOnlySignUpPreferenceReset` (`WidgetShowVariationsMirrorTests`).
+- **Todo monto pasa por `WidgetAmountPrivacy.text`/`.compact` o `WidgetAmountText`, y una frase que lo lleve se pinta con
+  `WidgetAmountPhrase`** (card YAL-688, 2026-12-22): así el ojo de «Ocultar montos» (`WidgetDataService.amountsHidden`)
+  lo tapa y VoiceOver dice «Monto oculto». Con él cerrado se tapan TODAS las cifras del widget; una sola a la vista, con
+  los porcentajes y las barras que se quedan, delata las demás. Lo vigila `YalaTests/WidgetsOjoYCurva/`. En el banco el
+  ojo se cierra con `panelAmountsHidden` en la foto, y **persiste entre corridas**: ponlo en `false`, no lo omitas.
+- **Una curva sin ejes no se ajusta solo a su mínimo y su máximo**: `WidgetInsightsLogic.balanceChartDomain` abarca al
+  menos un quinto de lo que vale el saldo, o un 0,2 % se dibuja como un desplome.
 - **Una gráfica de barras sin ejes fija su escala con lo que APILA cada día** (`WidgetInsightsLogic.flowChartRange`):
   una devolución da un lado negativo y su barra va al otro lado; con el máximo de cada lado se salía de la gráfica.
 - **Una tarta con leyenda agrupa con `WidgetInsightsLogic.pieLegend`** (hasta 5 filas; con más, 4 y «Otros») y el aro
