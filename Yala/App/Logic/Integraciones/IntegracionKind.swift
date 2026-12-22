@@ -66,6 +66,17 @@ nonisolated enum IntegracionKind: String, CaseIterable, Identifiable, Hashable, 
         }
     }
 
+    /// El logo real del asistente (`Assets.xcassets`), que manda sobre `icono`: una silueta de un color que se tiñe como un
+    /// símbolo. Solo identifica al asistente (Jürgen, build 7).
+    var logo: String? {
+        switch self {
+        case .claude: "IntegracionLogoClaude"
+        case .chatgpt: "IntegracionLogoChatGPT"
+        case .grok: "IntegracionLogoGrok"
+        case .avisos, .applePay, .correos, .siri: nil
+        }
+    }
+
     /// Ids estables para XCUITest.
     var filaID: String { "integraciones_row_\(rawValue)" }
     var chipID: String { "integraciones_chip_\(rawValue)" }

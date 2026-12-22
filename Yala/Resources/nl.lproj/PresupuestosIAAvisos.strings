@@ -81,6 +81,9 @@
 /* Subtítulo de la entrada en Presupuestos. */
 "presupuestosIA.paraTi.entrada" = "Aanpassingen en nieuwe budgetten die je AI voorstelt";
 
+/* VoiceOver: la × de la tarjeta, que pospone la propuesta hasta el mes siguiente. */
+"presupuestosIA.paraTi.descartar" = "Voorstel negeren";
+
 /* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
 "presupuestosIA.paraTi.ajuste" = "Aanpassing · vandaag %@";
 

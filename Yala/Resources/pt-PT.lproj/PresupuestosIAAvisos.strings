@@ -81,6 +81,9 @@
 /* Subtítulo de la entrada en Presupuestos. */
 "presupuestosIA.paraTi.entrada" = "Ajustes e orçamentos novos que a tua IA propõe";
 
+/* VoiceOver: la × de la tarjeta, que pospone la propuesta hasta el mes siguiente. */
+"presupuestosIA.paraTi.descartar" = "Descartar proposta";
+
 /* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
 "presupuestosIA.paraTi.ajuste" = "Ajuste · hoje %@";
 

@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "Fixer un plafond";
 "resumenB.ant.rowHint" = "Ouvre ses opérations";
 "resumenB.figures.weight" = "Ce qui pèse le plus : %1$@ %2$@";
-"resumenB.goTo.title" = "Aller à";
 "resumenB.records.only" = "Seulement %@";
 "resumenB.records.clear" = "Retirer le filtre %@";

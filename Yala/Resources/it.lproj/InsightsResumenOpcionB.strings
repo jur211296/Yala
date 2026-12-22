@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "Metti un limite";
 "resumenB.ant.rowHint" = "Apre i suoi movimenti";
 "resumenB.figures.weight" = "Ciò che pesa di più: %1$@ %2$@";
-"resumenB.goTo.title" = "Vai a";
 "resumenB.records.only" = "Solo %@";
 "resumenB.records.clear" = "Togli il filtro %@";

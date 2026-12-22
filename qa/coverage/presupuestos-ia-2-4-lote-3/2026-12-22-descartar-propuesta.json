@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "PIA-07"
+  ],
+  "coverage": "xcuitest:YalaUITests/Build7Lote1/Build7Lote1UITests#test_descartarPropuesta_noAbreLaHoja_yNoVuelveTrasReiniciar + unit:YalaTests/Build7Lote1AyudaWidgetsYAjustes/Build7Lote1AyudaWidgetsYAjustesTests (descartar_*) — la × de «Presupuestos para ti» (44 pt, con nombre en los 16 idiomas) pospone la propuesta hasta el 1 del mes siguiente, enseña la siguiente sin abrir la hoja y no vuelve tras reiniciar.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Views/Planning/PresupuestosIA/PresupuestosParaTiView.swift"
+  ]
+}

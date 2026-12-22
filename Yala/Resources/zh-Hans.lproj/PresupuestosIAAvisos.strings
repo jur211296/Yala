@@ -81,6 +81,9 @@
 /* Subtítulo de la entrada en Presupuestos. */
 "presupuestosIA.paraTi.entrada" = "你的AI建议的调整和新预算";
 
+/* VoiceOver: la × de la tarjeta, que pospone la propuesta hasta el mes siguiente. */
+"presupuestosIA.paraTi.descartar" = "忽略建议";
+
 /* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
 "presupuestosIA.paraTi.ajuste" = "调整 · 目前%@";
 
