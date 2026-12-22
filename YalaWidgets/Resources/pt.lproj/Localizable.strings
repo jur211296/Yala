@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Pagamentos agendados";
 "widget.gallery.scheduledPayments.desc" = "Seus próximos pagamentos e assinaturas. Toque para ver Pagamentos agendados.";
-"widget.gallery.quickManual" = "Novo registro";
-"widget.gallery.quickManual.desc" = "Registre um gasto ou receita à mão. Toque para abrir Novo registro.";
+"widget.gallery.quickManual" = "Registrar";
+"widget.gallery.quickManual.desc" = "Registre digitando, por voz ou com foto. No tamanho grande, você também vê seus últimos registros.";
 "widget.gallery.quickVoice" = "Registrar por voz";
 "widget.gallery.quickVoice.desc" = "Dite seu gasto ou receita. Toque para começar a ditar.";
 "widget.gallery.quickImage" = "Foto ou arquivo";
@@ -73,8 +73,8 @@
 "widget.intent.accessoryBudget.desc" = "Orçamento mais utilizado";
 "widget.intent.accessoryPayment.title" = "Próximo pagamento";
 "widget.intent.accessoryPayment.desc" = "Próximo pagamento agendado";
-"widget.intent.quickEntry.title" = "Novo registro";
-"widget.intent.quickEntry.desc" = "Configure widgets de ação rápida para adicionar registros";
+"widget.intent.quickEntry.title" = "Registrar";
+"widget.intent.quickEntry.desc" = "Escolha o que o tamanho pequeno abre";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Mostrar";
@@ -204,6 +204,8 @@
 "widget.quick.manual" = "Digitar";
 "widget.quick.voice" = "Por voz";
 "widget.quick.photo" = "Com foto";
+"widget.quick.opens" = "Abre";
+"widget.quick.latest" = "Últimos";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Líquido até esta data em %1$@: %2$@";

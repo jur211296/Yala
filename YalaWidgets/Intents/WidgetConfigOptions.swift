@@ -3,7 +3,7 @@
 //  YalaWidgets
 //
 //  Shared configuration options for widget customization.
-//  Includes display mode options.
+//  Includes display mode options and what «Registrar» opens.
 //
 
 import AppIntents
@@ -24,5 +24,34 @@ enum SelectionModeOption: String, AppEnum {
             .automatic: DisplayRepresentation(title: "widget.selection.automatic"),
             .custom: DisplayRepresentation(title: "widget.selection.custom")
         ]
+    }
+}
+
+// MARK: - Quick Entry Option
+
+/// Qué abre «Registrar» en pequeño. Los `rawValue` quedan guardados en el widget puesto: no se renombran.
+enum QuickEntryActionOption: String, AppEnum {
+    case manual
+    case voice
+    case image
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        TypeDisplayRepresentation(name: "widget.quick.opens")
+    }
+
+    static var caseDisplayRepresentations: [QuickEntryActionOption: DisplayRepresentation] {
+        [
+            .manual: DisplayRepresentation(title: "widget.quick.manual"),
+            .voice: DisplayRepresentation(title: "widget.quick.voice"),
+            .image: DisplayRepresentation(title: "widget.quick.photo")
+        ]
+    }
+
+    var action: QuickEntryAction {
+        switch self {
+        case .manual: return .manual
+        case .voice: return .voice
+        case .image: return .image
+        }
     }
 }

@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "计划付款";
 "widget.gallery.scheduledPayments.desc" = "你接下来的付款和订阅。轻点查看计划付款。";
-"widget.gallery.quickManual" = "新条目";
-"widget.gallery.quickManual.desc" = "手动记录一笔支出或收入。轻点打开新条目。";
+"widget.gallery.quickManual" = "记一笔";
+"widget.gallery.quickManual.desc" = "手动、语音或拍照记一笔。大尺寸还会显示最近的记录。";
 "widget.gallery.quickVoice" = "语音记录";
 "widget.gallery.quickVoice.desc" = "口述你的支出或收入。轻点开始口述。";
 "widget.gallery.quickImage" = "照片或文件";
@@ -73,8 +73,8 @@
 "widget.intent.accessoryBudget.desc" = "最常用预算";
 "widget.intent.accessoryPayment.title" = "下一笔付款";
 "widget.intent.accessoryPayment.desc" = "下一笔计划付款";
-"widget.intent.quickEntry.title" = "新条目";
-"widget.intent.quickEntry.desc" = "配置快速操作小组件以添加记录";
+"widget.intent.quickEntry.title" = "记一笔";
+"widget.intent.quickEntry.desc" = "选择小尺寸打开的内容";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "显示";
@@ -204,6 +204,8 @@
 "widget.quick.manual" = "手动";
 "widget.quick.voice" = "语音";
 "widget.quick.photo" = "照片";
+"widget.quick.opens" = "打开";
+"widget.quick.latest" = "最近记录";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "%1$@同期净额：%2$@";

@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Geplande betalingen";
 "widget.gallery.scheduledPayments.desc" = "Je volgende betalingen en abonnementen. Tik om Geplande betalingen te zien.";
-"widget.gallery.quickManual" = "Nieuwe boeking";
-"widget.gallery.quickManual.desc" = "Boek een uitgave of inkomst met de hand. Tik om Nieuwe boeking te openen.";
+"widget.gallery.quickManual" = "Toevoegen";
+"widget.gallery.quickManual.desc" = "Voeg handmatig, met je stem of met een foto toe. In het groot zie je ook je recente boekingen.";
 "widget.gallery.quickVoice" = "Boeken via spraak";
 "widget.gallery.quickVoice.desc" = "Spreek je uitgave of inkomst in. Tik om te beginnen met inspreken.";
 "widget.gallery.quickImage" = "Foto of bestand";
@@ -73,8 +73,8 @@
 "widget.intent.accessoryBudget.desc" = "Meest gebruikte budget";
 "widget.intent.accessoryPayment.title" = "Volgende betaling";
 "widget.intent.accessoryPayment.desc" = "Volgende geplande betaling";
-"widget.intent.quickEntry.title" = "Nieuwe boeking";
-"widget.intent.quickEntry.desc" = "Stel widgets in voor snelle acties om boekingen toe te voegen";
+"widget.intent.quickEntry.title" = "Toevoegen";
+"widget.intent.quickEntry.desc" = "Kies wat het kleine formaat opent";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Tonen";
@@ -204,6 +204,8 @@
 "widget.quick.manual" = "Handmatig";
 "widget.quick.voice" = "Met stem";
 "widget.quick.photo" = "Met foto";
+"widget.quick.opens" = "Opent";
+"widget.quick.latest" = "Recent";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Netto op deze datum in %1$@: %2$@";

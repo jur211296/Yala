@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "予定支払い";
 "widget.gallery.scheduledPayments.desc" = "今後の支払いとサブスクリプション。タップすると予定支払いを表示します。";
-"widget.gallery.quickManual" = "新規入力";
-"widget.gallery.quickManual.desc" = "支出や収入を手で入力します。タップすると新規入力を開きます。";
+"widget.gallery.quickManual" = "記録する";
+"widget.gallery.quickManual.desc" = "手入力、音声、写真で記録できます。大サイズでは最近の記録も表示します。";
 "widget.gallery.quickVoice" = "音声で記録";
 "widget.gallery.quickVoice.desc" = "支出や収入を話して記録します。タップすると音声入力を始めます。";
 "widget.gallery.quickImage" = "写真・ファイル";
@@ -73,8 +73,8 @@
 "widget.intent.accessoryBudget.desc" = "よく使う予算";
 "widget.intent.accessoryPayment.title" = "次の支払い";
 "widget.intent.accessoryPayment.desc" = "次の予定支払い";
-"widget.intent.quickEntry.title" = "新規入力";
-"widget.intent.quickEntry.desc" = "記録追加用のクイックアクションウィジェットを設定";
+"widget.intent.quickEntry.title" = "記録する";
+"widget.intent.quickEntry.desc" = "小サイズで開くものを選びます";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "表示";
@@ -204,6 +204,8 @@
 "widget.quick.manual" = "手入力";
 "widget.quick.voice" = "音声";
 "widget.quick.photo" = "写真";
+"widget.quick.opens" = "開くもの";
+"widget.quick.latest" = "最近の記録";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "%1$@の同じ日までの純額：%2$@";

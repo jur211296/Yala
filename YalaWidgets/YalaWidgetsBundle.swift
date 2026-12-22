@@ -11,6 +11,9 @@ import WidgetKit
 @main
 struct YalaWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        // El orden es el de la galería: «Registrar», el primero (card YAL-690)
+        QuickManualEntryWidget()
+
         // Data widgets
         BalanceWidget()
         ExpenseWidget()
@@ -19,7 +22,6 @@ struct YalaWidgetsBundle: WidgetBundle {
         TopSubcategoriesWidget()
         CategoriesPieWidget()
         SubcategoriesPieWidget()
-        LatestRecordsWidget()
         ScheduledPaymentsWidget()
         BudgetsWidget()
         GroupsWidget()
@@ -31,8 +33,8 @@ struct YalaWidgetsBundle: WidgetBundle {
         AccessoryBudgetWidget()
         AccessoryNextPaymentWidget()
 
-        // Quick action widgets
-        QuickManualEntryWidget()
+        // Retirados de la galería de inicio (`disfavoredLocations`): siguen aquí para quien los tiene puestos
+        LatestRecordsWidget()
         QuickVoiceEntryWidget()
         QuickImageEntryWidget()
 
