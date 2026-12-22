@@ -20,7 +20,8 @@ enum ComerciosEnComunTipo {
     /// por el conector (`aiConnector`: el nombre lo escribió un modelo, no una lectura) no aportan.
     static func sourceContributes(_ source: DraftSourceType) -> Bool {
         switch source {
-        case .voice, .siri, .receiptPhoto, .screenshotList, .screenshotSingle, .emailAlert, .applePay, .automation:
+        case .voice, .siri, .receiptPhoto, .screenshotList, .screenshotSingle, .emailAlert, .applePay, .automation,
+             .yalaWeb:
             return true
         case .scheduledPayment, .subscription, .groupExpense, .groupSettlement, .manual, .groupScheduledExpense,
              .aiConnector, .bankStatement:

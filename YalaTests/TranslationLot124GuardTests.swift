@@ -93,7 +93,7 @@ struct TranslationLot124GuardTests {
     @Test func europeanPortuguese_inboxIsTranslated() {
         let pt = StringsFileParser.parseStrings(forLocale: "pt-PT")
         let en = StringsFileParser.parseStrings(forLocale: "en")
-        let brand: Set<String> = ["inbox.sourceManual", "inbox.sourceApplePay", "inbox.sourceSiri"]
+        let brand: Set<String> = ["inbox.sourceManual", "inbox.sourceApplePay", "inbox.sourceSiri", "inbox.sourceYalaWeb"]
         let english = pt.filter { $0.key.hasPrefix("inbox.") && !brand.contains($0.key) && $0.value == en[$0.key] }
         #expect(english.isEmpty, "pt-PT en inglés: \(english.keys.sorted())")
     }

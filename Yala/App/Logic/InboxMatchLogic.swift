@@ -50,8 +50,9 @@ nonisolated enum InboxMatchLogic {
         case planned
     }
 
-    /// La fuente del emparejador para un borrador de la Bandeja, o `nil` si no entra. El aviso del banco y Yala web
-    /// comparten `.automation`; los separa el banco en la evidencia (`BankNoticeOrigin`), que el llamador ya lee.
+    /// La fuente del emparejador para un borrador de la Bandeja, o `nil` si no entra. Lo de Yala web llega como `.yalaWeb`.
+    /// El aviso del banco es `.automation` con el banco en la evidencia (`BankNoticeOrigin`), que el llamador ya lee; el
+    /// resto de `.automation` sigue contando como `.web`, igual que antes de separar los dos.
     /// Fuera: grupos (decisión 7), planificados y suscripciones (lote 4), y lo que la persona dicta o fotografía (Siri,
     /// voz, foto, capturas), que no avisa de un cargo: lo cuenta ella.
     @MainActor
@@ -60,6 +61,7 @@ nonisolated enum InboxMatchLogic {
         case .applePay: return .applePay
         case .emailAlert: return .bankEmail
         case .automation: return isBankNotice ? .bankNotice : .web
+        case .yalaWeb: return .web
         case .aiConnector: return .aiConnector
         case .voice, .receiptPhoto, .screenshotList, .screenshotSingle, .scheduledPayment, .subscription, .siri,
              .groupExpense, .groupSettlement, .manual, .groupScheduledExpense, .bankStatement:

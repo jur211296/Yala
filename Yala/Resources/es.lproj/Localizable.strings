@@ -2013,6 +2013,7 @@
 "inbox.sourceAutomation" = "Automatización";
 "inbox.sourceSiri" = "Siri";
 "inbox.sourceAIConnector" = "Tu IA";
+"inbox.sourceYalaWeb" = "Yala web";
 "inbox.errorNoAccount" = "Debes seleccionar una cuenta";
 "inbox.errorNoAmount" = "Debes especificar un monto";
 "inbox.errorNoSubcategory" = "Debes seleccionar una categoría";

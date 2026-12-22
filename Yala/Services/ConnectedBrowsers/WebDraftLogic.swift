@@ -5,8 +5,7 @@
 //  Lo que se apunta en Yala web (lote 1) llega por la cola común de borradores del gateway, con la forma del correo del
 //  banco y `source: "web"` (`webapp/src/worker/drafts.ts`). Aquí, lo que lo distingue al pasarlo a la Bandeja:
 //
-//  - Origen `.automation` y la línea de evidencia «Yala web». Un origen propio pide un caso nuevo en `DraftSourceType`
-//    (modelo, cuatro `switch` y cinco tests): queda para su card (decisión P4 del lote 1).
+//  - Se guarda como `automation` con la evidencia «Yala web», y la app lo lee como `DraftSourceType.yalaWeb` (YAL-31).
 //  - La cuenta y la subcategoría vienen elegidas por su id de la nube, que en el iPhone es el `shortcutID`. Un id que no
 //    casa (otra cuenta, una borrada) se ignora y el borrador cae a la búsqueda de siempre: por divisa, o la pide.
 //
@@ -18,7 +17,7 @@ import Foundation
 nonisolated enum WebDraftLogic {
     static let source = "web"
     /// La línea de evidencia del borrador. Nombre de producto: igual en todos los idiomas.
-    static let evidence = "Yala web"
+    static let evidence = DraftSourceType.yalaWebEvidence
 
     static func isWeb(source: String?) -> Bool {
         source == Self.source

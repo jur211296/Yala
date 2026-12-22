@@ -1754,6 +1754,7 @@
 "inbox.sourceScreenshotList" = "Lista";
 "inbox.sourceSiri" = "Siri";
 "inbox.sourceAIConnector" = "Tu IA";
+"inbox.sourceYalaWeb" = "Yala web";
 "inbox.sourceSubscription" = "Suscripción";
 "inbox.sourceVoice" = "Voz";
 "inbox.subtitleAllDone" = "Bandeja en cero, gran trabajo.";

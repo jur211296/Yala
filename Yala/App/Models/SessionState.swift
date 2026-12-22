@@ -32,6 +32,7 @@ struct PendingInboxNotification: Equatable {
             scheduledPayments += 1
         case DraftSourceType.subscription.rawValue:
             subscriptions += 1
+        // Lo de Yala web entra aquí: en el almacén es `automation` (`DraftSourceType.yalaWeb`).
         case DraftSourceType.applePay.rawValue, DraftSourceType.automation.rawValue:
             automations += 1
         case DraftSourceType.siri.rawValue:

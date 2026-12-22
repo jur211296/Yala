@@ -2015,6 +2015,7 @@
 "inbox.sourceAutomation" = "オートメーション";
 "inbox.sourceSiri" = "Siri";
 "inbox.sourceAIConnector" = "あなたのAI";
+"inbox.sourceYalaWeb" = "Yala web";
 "inbox.errorNoAccount" = "口座を選択してください";
 "inbox.errorNoAmount" = "金額を入力してください";
 "inbox.errorNoSubcategory" = "カテゴリーを選択してください";

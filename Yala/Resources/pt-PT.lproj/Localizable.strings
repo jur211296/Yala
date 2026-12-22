@@ -1757,6 +1757,7 @@
 "inbox.sourceScreenshotList" = "Lista";
 "inbox.sourceSiri" = "Siri";
 "inbox.sourceAIConnector" = "A tua IA";
+"inbox.sourceYalaWeb" = "Yala web";
 "inbox.sourceSubscription" = "Subscrição";
 "inbox.sourceVoice" = "Voz";
 "inbox.subtitleAllDone" = "Caixa vazia, ótimo trabalho.";

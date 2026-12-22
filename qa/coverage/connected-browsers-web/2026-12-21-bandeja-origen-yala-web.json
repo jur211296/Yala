@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "WEB-BANDEJA-ETIQUETA-YALA-WEB"
+  ],
+  "coverage": "unit:YalaTests/BandejaOrigenYalaWeb20261221/BandejaOrigenYalaWebTests — lo apuntado en Yala web sale en la Bandeja con la etiqueta «Yala web» y su icono, solo o unido a otra fuente, también lo que ya estaba guardado; en disco sigue siendo automation con la evidencia «Yala web»; el aviso del banco y las demás automatizaciones conservan su etiqueta; la etiqueta está en los 16 idiomas; sigue en Pendientes, fuera de «De tu IA», y conserva compartir, hacer recurrente, unirse y el aviso de la Bandeja.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/Models/DraftSourceType.swift",
+    "Yala/App/Logic/InboxDraftSourceName.swift"
+  ]
+}

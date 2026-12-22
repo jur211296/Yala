@@ -188,7 +188,7 @@ struct BankNoticeOriginTests {
         let draft = InboxDraft(note: "TAMBO+", amount: -12.5, sourceType: .automation, evidence: "BCP")
         #expect(draft.sourceDisplayName == BankNoticeOrigin.label(sourceType: .automation, evidence: "BCP", hasAmount: true))
         let web = InboxDraft(note: "x", amount: -1, sourceType: .automation, evidence: WebDraftLogic.evidence)
-        #expect(web.sourceDisplayName == L10n.Inbox.sourceAutomation)
+        #expect(web.sourceDisplayName == L10n.Inbox.sourceYalaWeb)
     }
 }
 

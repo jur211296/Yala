@@ -38,6 +38,8 @@ extension InboxDraft {
         case .aiConnector: return ConectaTuIALogic.aiName(evidence: evidence) ?? L10n.Inbox.sourceAIConnector
         // El conciliador de 2.4: «Estado de cuenta».
         case .bankStatement: return ConciliadorTexto.origenBandeja
+        // Lo apuntado en Yala web (YAL-31): «Yala web», antes «Automatización».
+        case .yalaWeb: return L10n.Inbox.sourceYalaWeb
         }
     }
 }
@@ -60,7 +62,7 @@ extension InboxDraft {
               !record.members.isEmpty else { return nil }
         var sources = [InboxJoinedSource(name: sourceDisplayName, icon: sourceIcon)]
         for member in record.members {
-            guard let type = DraftSourceType(rawValue: member.sourceTypeRaw) else {
+            guard let type = DraftSourceType.resolve(raw: member.sourceTypeRaw, evidence: member.evidence) else {
                 // Un origen que este build no conoce: el nombre genérico de su fuente en el emparejador.
                 let name = InboxMatchLogic.Source(rawValue: member.facts.source).map(L10n.BandejaUnir.fuente)
                     ?? L10n.Inbox.sourceAutomation

@@ -203,7 +203,7 @@ enum BankEmailDraftService {
                 date: fields.date,
                 account: account,
                 subcategory: subcategory,
-                sourceType: fromWeb ? .automation : .emailAlert,
+                sourceType: fromWeb ? .yalaWeb : .emailAlert,
                 rawText: fromWeb ? WebDraftLogic.evidence : fields.evidence,
                 evidence: fromWeb ? WebDraftLogic.evidence : fields.evidence,
                 confidenceAmount: 0.9,
