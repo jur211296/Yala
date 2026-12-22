@@ -346,6 +346,17 @@ final class DraftService {
                 predicate: #Predicate { $0.splitExpenseID == splitID && $0.subcategory == nil }
             )
             if let targetTx = try context.fetch(descriptor).first {
+                // Dos dispositivos puentearon el mismo gasto y tu parte está repetida: se concilia antes de clasificar, para
+                // que gane la pata que lleve etiquetas o categoría y no la que se clasificó hace un instante.
+                if let kept = try reconcileRepeatedShare(
+                    splitID: splitID, approving: draft, subcategory: subcategory, context: context) {
+                    cacheDisplayValues(draft)
+                    deleteInboxDraftPruningRow(draft, in: context)
+                    try context.save()
+                    SessionState.shared.incrementDataVersion()
+                    WidgetDataCache.updateCache(context: context)
+                    return kept
+                }
                 targetTx.subcategory = subcategory
                 targetTx.category = subcategory.safeCategory
                 cacheDisplayValues(draft)
@@ -614,7 +625,11 @@ final class DraftService {
 
         // `.groupScheduledExpense` se excluye: solo se aprueba vía GroupExpenseFormView (crea el
         // SplitExpense). En bulk queda pendiente para finalizar con un tap individual.
-        for draft in drafts where draft.isReadyToApprove && !draft.requiresApprovalForm {
+        for draft in drafts {
+            // Aprobar uno puede retirar a su hermano del mismo gasto de grupo (`reconcileRepeatedShare`): leer un `@Model`
+            // borrado aborta en el iPhone.
+            guard !draft.isDeleted, draft.modelContext != nil else { continue }
+            guard draft.isReadyToApprove && !draft.requiresApprovalForm else { continue }
             // Drafts de grupo → delegar a approveDraft (SSOT del ruteo de grupo). El path
             // genérico de abajo insertaría una TransactionItem NUEVA sin splitExpenseID →
             // doble conteo del gasto + la TX virtual del bridge quedaría sin subcategoría.
@@ -1445,6 +1460,95 @@ final class DraftService {
         SessionState.shared.incrementDataVersion()
         WidgetDataCache.updateCache(context: context)
         return holder
+    }
+
+    // MARK: - Tu parte repetida por dos dispositivos (card YAL-123)
+
+    /// Al aprobar el borrador de categoría de un gasto con tu parte repetida en «Grupos», pasa el puente con el borrador
+    /// protegido: deja una sola pata (`BridgeBranchLogic.partitionVirtualTxs`) y aquí se retiran los borradores hermanos,
+    /// que pedían la categoría de una pata que ya no está. Sin esto, aprobar los dos contaba tu parte dos veces.
+    ///
+    /// Devuelve la pata que queda, con la categoría elegida, o `nil` si no había nada que conciliar o el puente no pudo
+    /// decidir (sin el gasto o su grupo en este teléfono, grupo oculto, partes sin bajar): entonces la aprobación sigue como
+    /// siempre y la pata repetida espera a que el puente vuelva a pasar por el gasto (ticket
+    /// `repeated-group-share-stays-when-the-group-is-not-on-this-phone`). No guarda: lo hace quien llama.
+    private func reconcileRepeatedShare(
+        splitID: String, approving draft: InboxDraft, subcategory: Subcategory, context: ModelContext
+    ) throws -> TransactionItem? {
+        let legs = try classifiableShareLegs(splitID: splitID, in: context).count
+        guard legs > 1, let expense = try fetchSplitExpense(splitID, in: context) else { return nil }
+        let zoneID = expense.groupZoneID
+        guard let group = try context.fetch(FetchDescriptor<SplitGroup>(
+                predicate: #Predicate { $0.cloudKitZoneID == zoneID })).first,
+              let me = try GroupExpenseService.resolveCurrentUserMember(inZone: zoneID, context: context),
+              BridgeBranchLogic.reconcilesRepeatedShare(
+                classifiableLegs: legs,
+                isPayer: expense.paidByMemberID == me.id.uuidString,
+                caseAPath: BridgeBranchLogic.decideCaseAPath(
+                    isGroupsOnlySession: !SessionState.shared.hasPrivateSession,
+                    effectiveBridgeEnabled: BridgeModeResolver.shared.isBridgeEnabled(for: group, context: context)))
+        else { return nil }
+
+        // Si lanza, el borrador se queda para reintentar: aún no se ha escrito nada más.
+        try GroupTransactionBridge.shared.withSkippedDraftCleanup {
+            try GroupTransactionBridge.shared.bridgeExpense(expense, in: group, shouldSave: false)
+        }
+
+        let remaining = try classifiableShareLegs(splitID: splitID, in: context)
+        // Siguen repetidas: el puente no llegó a conciliar.
+        guard remaining.count <= 1 else { return nil }
+        let kept: TransactionItem
+        if let share = remaining.first {
+            kept = share
+            // La que queda puede tener ya categoría (se aprobó antes que llegara la otra): lleva la que se acaba de elegir.
+            // Con la receta de líneas, la categoría que tenga la puso el puente desde sus líneas.
+            if kept.subcategory == nil || !GroupSplitLinesBridgeLogic.mayCarryRecipe(kept.splitLinesRaw),
+               kept.subcategory?.persistentModelID != subcategory.persistentModelID {
+                kept.subcategory = subcategory
+                kept.category = subcategory.safeCategory
+            }
+        } else {
+            // Tu parte ya no va en «Grupos» (la compensa un registro real, o el gasto te dejó fuera): no hay qué clasificar.
+            let legs = try context.fetch(FetchDescriptor<TransactionItem>(
+                predicate: #Predicate { $0.splitExpenseID == splitID }))
+            guard let other = legs.first(where: { $0.account?.isSystemAccount == false }) ?? legs.first else {
+                throw DraftServiceError.groupExpenseTargetMissing
+            }
+            kept = other
+        }
+        // También el que el puente acaba de crear si la pata que quedó no tenía categoría.
+        let siblings = try context.fetch(FetchDescriptor<InboxDraft>(
+            predicate: #Predicate { $0.splitExpenseID == splitID }))
+        for sibling in siblings where sibling.persistentModelID != draft.persistentModelID && isShareCategoryDraft(sibling) {
+            deleteInboxDraftPruningRow(sibling, in: context)
+        }
+        return kept
+    }
+
+    /// ¿Es un borrador que pide la categoría de tu parte en «Grupos»? Se reconoce también con la categoría ya elegida sin
+    /// aprobar (`needsUserInput` queda vacío): el puente lo crea con la cuenta de «Grupos», y el que pide una cuenta, no.
+    private func isShareCategoryDraft(_ draft: InboxDraft) -> Bool {
+        draft.sourceType == .groupExpense && draft.status == .pending
+            && !draft.optInPersonalOnly && draft.targetTransactionID == nil
+            && !draft.isSplitLinesMismatchNotice
+            && !draft.needsUserInput.contains(DraftInputRequirement.account)
+            && draft.account?.isSystemAccount == true
+    }
+
+    /// Las patas de «Grupos» que pueden ser tu parte de este gasto. Más de una es tu parte repetida.
+    private func classifiableShareLegs(splitID: String, in context: ModelContext) throws -> [TransactionItem] {
+        try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.splitExpenseID == splitID }))
+            .filter { tx in
+                guard !tx.isDeleted, tx.account?.isSystemAccount == true,
+                      !GroupCollectedLegLogic.isCollected(tx.splitLinesRaw) else { return false }
+                return BridgeBranchLogic.VirtualTxShape(
+                    subcategoryIsNil: tx.subcategory == nil,
+                    subcategoryIsSystem: tx.subcategory?.isAnySystem == true,
+                    hasUserMetadata: false, date: tx.date, createdAt: tx.createdAt,
+                    isDerivedLine: GroupSplitLinesBridgeLogic.isDerivedMarker(tx.splitLinesRaw),
+                    carriesRecipe: GroupSplitLinesBridgeLogic.mayCarryRecipe(tx.splitLinesRaw)
+                ).isClassifiable
+            }
     }
 
     // MARK: - M6: Approve groupExpense Caso A pendiente cuenta

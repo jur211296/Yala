@@ -293,6 +293,124 @@ struct InsightsCalculator {
         budgetDisplay: BudgetDisplayLookup = [:],
         now: Date = .now
     ) -> InsightData {
+        calculate(Entrada(
+            transactions: transactions, accounts: accounts, budgets: budgets, scheduledPayments: scheduledPayments,
+            period: period, criteria: criteria, currencyCode: currencyCode, customRange: customRange,
+            comparisonMode: comparisonMode, tone: tone, focus: focus, converter: converter, splitGroups: splitGroups,
+            includeBridgedGroupTx: includeBridgedGroupTx, adjustment: adjustment, paidAmounts: paidAmounts,
+            budgetDisplay: budgetDisplay, now: now))
+    }
+
+    /// El cálculo de una vez, con sus entradas ya juntas.
+    static func calculate(_ entrada: Entrada) -> InsightData {
+        let datos = tramoPeriodo(entrada)
+        let resumen = tramoResumen(entrada, datos)
+        let semana = tramoDiaDeLaSemana(entrada, datos)
+        let ranking = tramoRanking(entrada, datos)
+        let quickStats = tramoHormiga(entrada, datos, resumen, semana, ranking)
+        let commitments = tramoCompromisos(entrada, datos)
+        let reparto = tramoNecesidadYAnual(entrada, datos, resumen)
+        return tramoObservaciones(
+            entrada, datos, resumen, semana, ranking, quickStats: quickStats, commitments: commitments, reparto)
+    }
+
+    /// Lo mismo que `calculate`, cediendo el hilo principal entre sus calculadoras (card YAL-122): en la primera pasada de
+    /// Estadísticas era el bloque más largo que quedaba de una pieza. Las mismas funciones y en el mismo orden, así que las
+    /// cifras son las mismas; si tocas una lista de tramos, toca la otra
+    /// (`YalaTests/EstadisticasTramosYDedupGrupo20261221/ResumenPorTramosTests`).
+    /// Lanza `CancellationError` si, al volver de una cesión, el cálculo ya no sigue: no devuelve nada a medias.
+    static func calculateInSteps(_ entrada: Entrada, cesion: CesionDelHilo) async throws -> InsightData {
+        let datos = tramoPeriodo(entrada)
+        try await cesion.ceder()
+        let resumen = tramoResumen(entrada, datos)
+        try await cesion.ceder()
+        let semana = tramoDiaDeLaSemana(entrada, datos)
+        try await cesion.ceder()
+        let ranking = tramoRanking(entrada, datos)
+        try await cesion.ceder()
+        let quickStats = tramoHormiga(entrada, datos, resumen, semana, ranking)
+        try await cesion.ceder()
+        let commitments = tramoCompromisos(entrada, datos)
+        try await cesion.ceder()
+        let reparto = tramoNecesidadYAnual(entrada, datos, resumen)
+        try await cesion.ceder()
+        let data = tramoObservaciones(
+            entrada, datos, resumen, semana, ranking, quickStats: quickStats, commitments: commitments, reparto)
+        cesion.cerrar()
+        return data
+    }
+
+    // MARK: - Tramos
+
+    /// Lo que recibe `calculate`, junto, para pasarlo entre sus tramos.
+    struct Entrada {
+        var transactions: [TransactionItem]
+        var accounts: [Account]
+        var budgets: [Budget]
+        var scheduledPayments: [ScheduledPayment]
+        var period: DetailPeriod
+        var criteria: FilterCriteria
+        var currencyCode: String
+        var customRange: DateInterval?
+        var comparisonMode: ComparisonMode = .month
+        var tone: InsightTone = .normal
+        var focus: InsightFocus = .balanced
+        var converter: CurrencyConverting = CurrencyConverter.shared
+        var splitGroups: [SplitGroup] = []
+        var includeBridgedGroupTx: Bool = true
+        var adjustment: GroupBridgeStatsAdjustment = .none
+        var paidAmounts: [String: [PaidOccurrenceInfo]] = [:]
+        var budgetDisplay: BudgetDisplayLookup = [:]
+        var now: Date = .now
+    }
+
+    /// Los movimientos del período y los del anterior con el que se compara.
+    private struct DatosDelPeriodo {
+        let filtered: [TransactionItem]
+        let interval: DateInterval
+        let periodTxns: [TransactionItem]
+        let prevInterval: DateInterval
+        let alignedPrevInterval: DateInterval
+        let prevTxns: [TransactionItem]
+    }
+
+    private struct ResumenDelPeriodo {
+        let cashFlow: CashFlowSummary
+        let prevCashFlow: CashFlowSummary
+        let hasPreviousPeriod: Bool
+        let daysInPeriod: Int
+        let dailyAverageExpense: Double
+        let periodSummary: PeriodSummary
+    }
+
+    private struct DiaDeLaSemana {
+        let weekdaySpending: [WeekdaySpending]
+        let highestAvgWeekday: HighestAvgWeekdayInfo?
+    }
+
+    private struct Ranking {
+        let topCategories: [CategorySpendingSummary]
+        let topSubcategories: [SubcategorySpendingSummary]
+        let highestExpense: HighestExpenseInfo?
+        let subscriptionsTotal: Double
+    }
+
+    private struct NecesidadYAnual {
+        let needDistribution: NeedDistribution
+        let yearOverYear: YearComparison?
+    }
+
+    /// Tramo 1: el filtro del historial y los dos períodos.
+    private static func tramoPeriodo(_ entrada: Entrada) -> DatosDelPeriodo {
+        let transactions = entrada.transactions
+        let accounts = entrada.accounts
+        let criteria = entrada.criteria
+        let period = entrada.period
+        let customRange = entrada.customRange
+        let comparisonMode = entrada.comparisonMode
+        let includeBridgedGroupTx = entrada.includeBridgedGroupTx
+        let now = entrada.now
+
         // Filter transactions using FilterService
         let filtered = FilterService.filterForTrends(
             transactions: transactions,
@@ -329,6 +447,24 @@ struct InsightsCalculator {
             comparisonMode: comparisonMode
         )
         let prevTxns = filtered.filter { alignedPrevInterval.contains($0.date) }
+        return DatosDelPeriodo(
+            filtered: filtered, interval: interval, periodTxns: periodTxns, prevInterval: prevInterval,
+            alignedPrevInterval: alignedPrevInterval, prevTxns: prevTxns)
+    }
+
+    /// Tramo 2: ingresos, gastos y sus variaciones.
+    private static func tramoResumen(_ entrada: Entrada, _ datos: DatosDelPeriodo) -> ResumenDelPeriodo {
+        let transactions = entrada.transactions
+        let period = entrada.period
+        let comparisonMode = entrada.comparisonMode
+        let currencyCode = entrada.currencyCode
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
+        let interval = datos.interval
+        let periodTxns = datos.periodTxns
+        let prevInterval = datos.prevInterval
+        let alignedPrevInterval = datos.alignedPrevInterval
+        let prevTxns = datos.prevTxns
 
         // Period Summary
         let cashFlow = CashFlowCalculator.calculateCashFlow(
@@ -420,6 +556,23 @@ struct InsightsCalculator {
             expenseAmountsAreApproximate: cashFlow.expenseAmountsAreApproximate,
             amountsAreApproximate: cashFlow.amountsAreApproximate
         )
+        return ResumenDelPeriodo(
+            cashFlow: cashFlow, prevCashFlow: prevCashFlow, hasPreviousPeriod: hasPreviousPeriod,
+            daysInPeriod: daysInPeriod, dailyAverageExpense: dailyAverageExpense, periodSummary: periodSummary)
+    }
+
+    /// Tramo 3: el gasto por día de la semana.
+    private static func tramoDiaDeLaSemana(_ entrada: Entrada, _ datos: DatosDelPeriodo) -> DiaDeLaSemana {
+        let transactions = entrada.transactions
+        let accounts = entrada.accounts
+        let criteria = entrada.criteria
+        let period = entrada.period
+        let currencyCode = entrada.currencyCode
+        let includeBridgedGroupTx = entrada.includeBridgedGroupTx
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
+        let interval = datos.interval
+        let calendar = Calendar.current
 
         // Weekday Spending (computed before Quick Stats for highestAvgWeekday). La misma entrada que «Gasto por día de la
         // semana» de Tendencias: si no, «Día de más gasto» y «tu día más caro» podían nombrar días distintos.
@@ -445,6 +598,17 @@ struct InsightsCalculator {
                 weekdayName: symbols[best.weekday - 1], average: best.average,
                 dayOccurrences: best.dayOccurrences, total: best.total)
         }()
+        return DiaDeLaSemana(weekdaySpending: weekdaySpending, highestAvgWeekday: highestAvgWeekday)
+    }
+
+    /// Tramo 4: las mayores categorías y subcategorías, el gasto más alto y las suscripciones.
+    private static func tramoRanking(_ entrada: Entrada, _ datos: DatosDelPeriodo) -> Ranking {
+        let scheduledPayments = entrada.scheduledPayments
+        let currencyCode = entrada.currencyCode
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
+        let interval = datos.interval
+        let periodTxns = datos.periodTxns
 
         // Quick Stats
         let topCategories = TopSpendingCategoriesCalculator.calculateTopSpending(
@@ -464,6 +628,24 @@ struct InsightsCalculator {
 
         let highestExpense = findHighestExpense(periodTxns, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
         let subscriptionsTotal = calculateSubscriptionsTotal(scheduledPayments, currencyCode: currencyCode, converter: converter)
+        return Ranking(
+            topCategories: topCategories, topSubcategories: topSubcategories, highestExpense: highestExpense,
+            subscriptionsTotal: subscriptionsTotal)
+    }
+
+    /// Tramo 5: los gastos hormiga, y con ellos las cifras rápidas.
+    private static func tramoHormiga(
+        _ entrada: Entrada, _ datos: DatosDelPeriodo, _ resumen: ResumenDelPeriodo, _ semana: DiaDeLaSemana,
+        _ ranking: Ranking
+    ) -> QuickStats {
+        let period = entrada.period
+        let currencyCode = entrada.currencyCode
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
+        let periodTxns = datos.periodTxns
+        let prevTxns = datos.prevTxns
+        let hasPreviousPeriod = resumen.hasPreviousPeriod
+        let daysInPeriod = resumen.daysInPeriod
 
         var antExpenses = AntExpensesCalculator.calculate(
             transactions: periodTxns,
@@ -492,15 +674,31 @@ struct InsightsCalculator {
                 total: total, period: period, countedDays: daysInPeriod, calendar: userConfiguredCalendar())
         }
 
-        let quickStats = QuickStats(
-            dailyAverage: dailyAverageExpense,
-            topCategories: Array(topCategories.prefix(5)),
-            topSubcategories: Array(topSubcategories.prefix(5)),
-            highestExpense: highestExpense,
-            highestAvgWeekday: highestAvgWeekday,
-            subscriptionsTotal: subscriptionsTotal,
+        return QuickStats(
+            dailyAverage: resumen.dailyAverageExpense,
+            topCategories: Array(ranking.topCategories.prefix(5)),
+            topSubcategories: Array(ranking.topSubcategories.prefix(5)),
+            highestExpense: ranking.highestExpense,
+            highestAvgWeekday: semana.highestAvgWeekday,
+            subscriptionsTotal: ranking.subscriptionsTotal,
             antExpenses: antExpenses
         )
+    }
+
+    /// Tramo 6: lo que falta pagar y los presupuestos.
+    private static func tramoCompromisos(_ entrada: Entrada, _ datos: DatosDelPeriodo) -> Commitments {
+        let transactions = entrada.transactions
+        let budgets = entrada.budgets
+        let budgetDisplay = entrada.budgetDisplay
+        let scheduledPayments = entrada.scheduledPayments
+        let paidAmounts = entrada.paidAmounts
+        let period = entrada.period
+        let currencyCode = entrada.currencyCode
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
+        let now = entrada.now
+        let interval = datos.interval
+        let periodTxns = datos.periodTxns
 
         // Commitments. «Lo que te falta pagar» de un período EN CURSO cuenta hasta su final, no hasta hoy (decisión A de
         // Jürgen, 2026-10-27; ticket `insights-to-pay-this-month-leaves-out-the-rest-of-the-month`): el alquiler del 28,
@@ -508,7 +706,7 @@ struct InsightsCalculator {
         let pendingCalendar = userConfiguredCalendar()
         let pendingPaymentsInterval = FinancialScoreCalculator.commitmentsInterval(
             period: period, fallback: interval, now: now, calendar: pendingCalendar)
-        let commitments = calculateCommitments(
+        return calculateCommitments(
             budgets: budgets,
             budgetDisplay: budgetDisplay,
             scheduledPayments: scheduledPayments,
@@ -521,20 +719,54 @@ struct InsightsCalculator {
             adjustment: adjustment,
             converter: converter
         )
+    }
+
+    /// Tramo 7: el reparto por necesidad y la comparación con el año anterior.
+    private static func tramoNecesidadYAnual(
+        _ entrada: Entrada, _ datos: DatosDelPeriodo, _ resumen: ResumenDelPeriodo
+    ) -> NecesidadYAnual {
+        let period = entrada.period
+        let currencyCode = entrada.currencyCode
+        let customRange = entrada.customRange
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
 
         // Need Distribution
-        let needDistribution = calculateNeedDistribution(periodTxns, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+        let needDistribution = calculateNeedDistribution(datos.periodTxns, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
 
         // Year-over-Year
         let yearOverYear = calculateYearOverYear(
-            filtered: filtered,
-            currentExpense: cashFlow.totalExpense,
+            filtered: datos.filtered,
+            currentExpense: resumen.cashFlow.totalExpense,
             period: period,
             currencyCode: currencyCode,
             customRange: customRange,
             adjustment: adjustment,
             converter: converter
         )
+        return NecesidadYAnual(needDistribution: needDistribution, yearOverYear: yearOverYear)
+    }
+
+    /// Tramo 8: las observaciones por reglas y el contexto de grupos.
+    private static func tramoObservaciones(
+        _ entrada: Entrada, _ datos: DatosDelPeriodo, _ resumen: ResumenDelPeriodo, _ semana: DiaDeLaSemana,
+        _ ranking: Ranking, quickStats: QuickStats, commitments: Commitments, _ reparto: NecesidadYAnual
+    ) -> InsightData {
+        let currencyCode = entrada.currencyCode
+        let adjustment = entrada.adjustment
+        let converter = entrada.converter
+        let tone = entrada.tone
+        let focus = entrada.focus
+        let splitGroups = entrada.splitGroups
+        let periodTxns = datos.periodTxns
+        let prevTxns = datos.prevTxns
+        let cashFlow = resumen.cashFlow
+        let prevCashFlow = resumen.prevCashFlow
+        let dailyAverageExpense = resumen.dailyAverageExpense
+        let periodSummary = resumen.periodSummary
+        let topCategories = ranking.topCategories
+        let needDistribution = reparto.needDistribution
+        let yearOverYear = reparto.yearOverYear
 
         // Rule-based insights
         var ruleBasedInsights = generateRuleBasedInsights(
@@ -613,7 +845,7 @@ struct InsightsCalculator {
             periodSummary: periodSummary,
             quickStats: quickStats,
             commitments: commitments,
-            weekdaySpending: weekdaySpending,
+            weekdaySpending: semana.weekdaySpending,
             needDistribution: needDistribution,
             yearOverYear: yearOverYear,
             ruleBasedInsights: ruleBasedInsights,

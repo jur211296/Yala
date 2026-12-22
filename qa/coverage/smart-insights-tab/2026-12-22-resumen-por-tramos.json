@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-122-RESUMEN-POR-TRAMOS"
+  ],
+  "coverage": "2026-12-22 (card YAL-122): los datos de Resumen ceden el hilo entre sus calculadoras en la primera pasada. unit:YalaTests/EstadisticasTramosYDedupGrupo20261221/ResumenPorTramosTests (mismas cifras por tramos que de una vez en cuatro períodos, siete cesiones, cortado a medias no publica, misma nota de salud, y se corta si cambian los datos).",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/InsightsCalculator.swift",
+    "Yala/App/ViewModels/InsightsViewModel.swift",
+    "Yala/App/ViewModels/StatisticsRecalculation.swift"
+  ]
+}

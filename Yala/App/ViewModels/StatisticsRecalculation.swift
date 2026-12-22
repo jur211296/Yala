@@ -78,9 +78,10 @@ final class StatisticsRecalculation {
     /// medias: lo calculado hasta ahí se queda y la pasada siguiente lo completa.
     ///
     /// Desde el lote de ajustes 2.3.1 (7-dic-2026) Tendencias va en sus cuatro tramos y Resumen en dos (sus datos; la
-    /// Salud Financiera). Medido en el simulador con 3.100 registros: el bloqueo más largo de la entrada bajó de
-    /// 136-143 ms a 82-90 ms; el que queda es `InsightsViewModel.calculateInsightsData`, de una pieza. Mismas funciones y
-    /// en el mismo orden que `run`: las cifras son las mismas (`YalaTests/LoteAjustes231/EstadisticasPorTramosTests`).
+    /// Salud Financiera). Desde la card YAL-122 (21-dic-2026) los datos de Resumen ceden además entre sus calculadoras
+    /// (`InsightsCalculator.calculateInSteps`): con 3.100 registros en el simulador, el bloqueo más largo de la entrada pasó
+    /// de 97-105 ms a 57-73 ms. Mismas funciones y en el mismo orden que `run`: las cifras son las mismas
+    /// (`YalaTests/LoteAjustes231/EstadisticasPorTramosTests`).
     func runInSteps(
         _ inputs: Inputs,
         records: RecordsViewModel,
@@ -123,9 +124,29 @@ final class StatisticsRecalculation {
             return false
         }
         guard await Self.yieldToMainLoop() else { return false }
-        // Resumen en dos tramos (lote de ajustes 2.3.1): sus datos y, aparte, la Salud Financiera. Juntos eran ~95 ms.
-        let criteria = calculateInsightsData(inputs, trends: trends, insights: insights, context: context,
-                                             adjustment: adjustment)
+        // Resumen: sus datos, cediendo entre sus calculadoras, y aparte la Salud Financiera. Si los datos cambian a mitad
+        // (`dataVersion`), se corta: los movimientos que tiene en la mano pueden estar borrados, y el cambio ya pide otra.
+        let criteria = trends.filterCriteria(withTagCatalog: inputs.tags)
+        do {
+            try await insights.calculateInsightsDataInSteps(
+                transactions: inputs.transactions,
+                accounts: inputs.accounts,
+                budgets: inputs.budgets,
+                scheduledPayments: inputs.scheduledPayments,
+                period: inputs.period,
+                criteria: criteria,
+                currencyCode: inputs.currencyCode,
+                customRange: inputs.customRange,
+                comparisonMode: inputs.comparisonMode,
+                adjustment: adjustment,
+                paidAmounts: pendingPaidAmounts(inputs, context: context),
+                cesion: CesionDelHilo(sigue: {
+                    !Task.isCancelled && SessionState.shared.dataVersion == inputs.dataVersion
+                })
+            )
+        } catch {
+            return false
+        }
         guard await Self.yieldToMainLoop() else { return false }
         finishInsights(inputs, criteria: criteria, trends: trends, insights: insights, context: context,
                        adjustment: adjustment)
@@ -166,16 +187,6 @@ final class StatisticsRecalculation {
         adjustment: GroupBridgeStatsAdjustment
     ) -> FilterCriteria {
         let criteria = trends.filterCriteria(withTagCatalog: inputs.tags)
-        // «Lo que te falta pagar» descuenta lo ya pagado con un movimiento enlazado, como la nota y la hoja de Salud
-        // financiera: se lee en el mismo intervalo que cuenta lo pendiente (hasta el final de un período en curso).
-        let pendingInterval = FinancialScoreCalculator.commitmentsInterval(
-            period: inputs.period,
-            fallback: inputs.period.dateInterval(customRange: inputs.customRange),
-            calendar: userConfiguredCalendar()
-        )
-        let pendingPaidAmounts = ScheduledPaymentPaidStatusHelper.loadPaidAmounts(
-            for: inputs.scheduledPayments.filter(\.isActive), interval: pendingInterval, context: context
-        )
         insights.calculateInsightsData(
             transactions: inputs.transactions,
             accounts: inputs.accounts,
@@ -188,9 +199,22 @@ final class StatisticsRecalculation {
             customRange: inputs.customRange,
             comparisonMode: inputs.comparisonMode,
             adjustment: adjustment,
-            paidAmounts: pendingPaidAmounts
+            paidAmounts: pendingPaidAmounts(inputs, context: context)
         )
         return criteria
+    }
+
+    /// «Lo que te falta pagar» descuenta lo ya pagado con un movimiento enlazado, como la nota y la hoja de Salud
+    /// financiera: se lee en el mismo intervalo que cuenta lo pendiente (hasta el final de un período en curso).
+    private func pendingPaidAmounts(_ inputs: Inputs, context: ModelContext) -> [String: [PaidOccurrenceInfo]] {
+        let pendingInterval = FinancialScoreCalculator.commitmentsInterval(
+            period: inputs.period,
+            fallback: inputs.period.dateInterval(customRange: inputs.customRange),
+            calendar: userConfiguredCalendar()
+        )
+        return ScheduledPaymentPaidStatusHelper.loadPaidAmounts(
+            for: inputs.scheduledPayments.filter(\.isActive), interval: pendingInterval, context: context
+        )
     }
 
     /// Segundo tramo de Resumen: la Salud Financiera (si cambió su firma) y el contexto de la IA.
