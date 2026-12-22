@@ -42,8 +42,13 @@ nonisolated struct InboxJoinRecord: Codable, Equatable, Sendable {
     /// Si el que sostiene es el borrador de un pago planificado (lote 4).
     var holderIsPlanned: Bool { holderSource.source == InboxMatchLogic.Source.planned.rawValue }
 
+    /// Si el que sostiene es un gasto de grupo planificado (YAL-705): su total de antes de unir. El importe del borrador es
+    /// tu cuota; lo que cobra el banco es el total.
+    var holderGroup: GastoDeGrupoPlanificado?
+
     init(version: Int, holderSource: SourceFacts, holderBefore: Fields, holderAfter: Fields, members: [Member],
-         holderCreatedByJoin: Bool? = nil, holderIsEstimate: Bool? = nil) {
+         holderCreatedByJoin: Bool? = nil, holderIsEstimate: Bool? = nil,
+         holderGroup: GastoDeGrupoPlanificado? = nil) {
         self.version = version
         self.holderSource = holderSource
         self.holderBefore = holderBefore
@@ -51,6 +56,7 @@ nonisolated struct InboxJoinRecord: Codable, Equatable, Sendable {
         self.members = members
         self.holderCreatedByJoin = holderCreatedByJoin
         self.holderIsEstimate = holderIsEstimate
+        self.holderGroup = holderGroup
     }
 
     /// Los campos del borrador que una unión puede cambiar.

@@ -89,6 +89,22 @@ extension L10n {
             String(format: s("planned.before.estimate"), locale: LanguageManager.resolved.locale, importe)
         }
 
+        // MARK: YAL-705: casar con un gasto de grupo planificado
+
+        /// «¿Es tu gasto de grupo «Internet»?».
+        static func grupoTitulo(_ nombre: String) -> String {
+            String(format: s("group.ask.title"), locale: LanguageManager.resolved.locale, nombre)
+        }
+        /// «Total real: S/ 89.90 · tu nueva cuota: S/ 44.95»; en montos exactos, «· tu cuota sigue en S/ 44.50».
+        static func grupoDetalle(total: String, cuota: String, exacto: Bool) -> String {
+            String(format: s(exacto ? "group.ask.detail.exact" : "group.ask.detail"),
+                   locale: LanguageManager.resolved.locale, total, cuota)
+        }
+        /// El aviso del formulario cuando el reparto va en montos exactos y el total cambió.
+        static func grupoAvisoExacto(antes: String, ahora: String) -> String {
+            String(format: s("group.exact.notice"), locale: LanguageManager.resolved.locale, antes, ahora)
+        }
+
         /// El nombre de cada fuente en el resumen.
         static func fuente(_ source: InboxMatchLogic.Source) -> String {
             switch source {

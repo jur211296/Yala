@@ -14,7 +14,9 @@
 //
 //  El borrador del planificado conserva su nota, cuenta y categoría; toma el importe y la fecha del banco. El planificado
 //  no se toca: su próxima fecha avanza al aprobar, como siempre (`ScheduledPaymentDraftService.handleDraftApproved`).
-//  Fuera: pagos de grupo (decisión 7) y la pausa de «Solo grupos» (los planificados están parados).
+//  Un gasto de grupo planificado también entra (YAL-705): el cargo se compara con el total del grupo, y su borrador se
+//  queda con tu cuota recalculada (`GastoDeGrupoPlanificado`).
+//  Fuera: la pausa de «Solo grupos» (los planificados están parados).
 //
 
 import Foundation
@@ -35,6 +37,7 @@ struct InboxPlannedTargets {
     private let calendar: Calendar
     private var loaded: [Target]?
     private var aliases: [UUID: [String]] = [:]
+    private var confirmed: [UUID: [Double]] = [:]
 
     init(pending: [InboxDraft], context: ModelContext, calendar: Calendar = .current) {
         self.pending = pending
@@ -56,7 +59,7 @@ struct InboxPlannedTargets {
               let index = targets.firstIndex(where: { $0.payment.id.uuidString == paymentID }) else { return }
         let payment = targets[index].payment
         if let target = Self.target(payment: payment, draft: holder, aliases: aliases[payment.id] ?? [],
-                                    calendar: calendar) {
+                                    confirmed: confirmed[payment.id] ?? [], calendar: calendar) {
             targets[index] = target
         } else {
             targets.remove(at: index)
@@ -71,7 +74,7 @@ struct InboxPlannedTargets {
         do {
             payments = try context.fetch(FetchDescriptor<ScheduledPayment>(predicate: #Predicate<ScheduledPayment> {
                 $0.isActive
-            })).filter { !$0.isGroupPayment }
+            }))
             guard !payments.isEmpty else { return [] }
             recorded = try context.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
                 $0.sourceScheduledPaymentID != nil && $0.joinRecordRaw != nil
@@ -86,12 +89,14 @@ struct InboxPlannedTargets {
         // Lo aprendido (Paso 0, D5): el comercio de cada fuente que ya se unió a un borrador de ese planificado, pendiente
         // o aprobado. Lo descartado no enseña nada.
         var learned: [String: [String]] = [:]
+        var learnedAmounts: [String: [Double]] = [:]
         for draft in recorded where draft.status == .pending || draft.status == .approved {
             guard let paymentID = draft.sourceScheduledPaymentID,
                   case .record(let record) = InboxJoinRecord.read(draft.joinRecordRaw), record.holderIsPlanned else {
                 continue
             }
             learned[paymentID, default: []] += record.members.map(\.fields.note)
+            learnedAmounts[paymentID, default: []] += record.groupConfirmedAmounts
         }
 
         var pendingByPayment: [String: InboxDraft] = [:]
@@ -104,20 +109,27 @@ struct InboxPlannedTargets {
 
         var targets: [Target] = []
         for payment in payments {
+            // De un grupo archivado o del que saliste no sale borrador, y su formulario no abriría.
+            if payment.isGroupPayment,
+               ScheduledPaymentDraftService.groupGateDecision(for: payment, context: context) != .proceed { continue }
             let key = payment.id.uuidString
             aliases[payment.id] = learned[key] ?? []
+            confirmed[payment.id] = payment.isGroupPayment ? learnedAmounts[key] ?? [] : []
             if let target = Self.target(payment: payment, draft: pendingByPayment[key],
-                                        aliases: aliases[payment.id] ?? [], calendar: calendar) {
+                                        aliases: aliases[payment.id] ?? [],
+                                        confirmed: confirmed[payment.id] ?? [], calendar: calendar) {
                 targets.append(target)
             }
         }
         return targets
     }
 
-    /// Un borrador pendiente que sostiene una ocurrencia de un pago planificado personal.
+    /// Un borrador pendiente que sostiene una ocurrencia de un pago planificado, personal o de grupo.
     static func holdsPlannedOccurrence(_ draft: InboxDraft) -> Bool {
         guard draft.isReadableInInbox, draft.status == .pending, draft.sourceScheduledPaymentID != nil,
-              draft.splitGroupZoneID == nil, draft.splitExpenseID == nil else { return false }
+              draft.splitExpenseID == nil else { return false }
+        if draft.sourceType == .groupScheduledExpense { return true }
+        guard draft.splitGroupZoneID == nil else { return false }
         return draft.sourceType == .scheduledPayment || draft.sourceType == .subscription
     }
 
@@ -126,13 +138,26 @@ struct InboxPlannedTargets {
         payment.transactionType == TransactionType.income.rawValue ? abs(payment.amount) : -abs(payment.amount)
     }
 
-    static func target(payment: ScheduledPayment, draft: InboxDraft?, aliases: [String],
+    /// Lo que se compara de un gasto de grupo planificado, o `nil` si el pago es personal.
+    static func group(of payment: ScheduledPayment) -> GastoDeGrupoPlanificado? {
+        guard payment.isGroupPayment else { return nil }
+        return GastoDeGrupoPlanificado(
+            total: abs(payment.splitTotalAmount ?? payment.amount), currencyCode: payment.currencyCode,
+            isExact: payment.splitType == SplitType.exact.rawValue)
+    }
+
+    static func target(payment: ScheduledPayment, draft: InboxDraft?, aliases: [String], confirmed: [Double] = [],
                        calendar: Calendar) -> Target? {
+        // El banco cobra el total del grupo, no tu cuota.
+        let group = Self.group(of: payment)
+        let plannedAmount = group.map { -$0.total } ?? signedAmount(of: payment)
+        let paymentCurrency = payment.currencyCode.isEmpty ? nil : payment.currencyCode
         if let draft {
             guard draft.isReadableInInbox, draft.status == .pending else { return nil }
             var occupied: Set<InboxMatchLogic.Source> = []
             var learned = aliases
             var absorbedSomething = false
+            var groupAmount = plannedAmount
             switch InboxJoinRecord.read(draft.joinRecordRaw) {
             case .unreadable:
                 return nil
@@ -140,18 +165,19 @@ struct InboxPlannedTargets {
                 absorbedSomething = !record.members.isEmpty
                 occupied = Set(record.members.compactMap { InboxMatchLogic.Source(rawValue: $0.facts.source) })
                 learned += record.members.map(\.fields.note)
+                if let real = record.groupRealTotal { groupAmount = -real }
             case .none:
                 break
             }
             return Target(payment: payment, draft: draft, planned: BandejaPlanificadoMatchLogic.Planned(
                 paymentID: payment.id, name: payment.name, aliases: learned,
-                amount: draft.amount ?? signedAmount(of: payment),
-                currencyCode: draft.account?.currencyCode ?? draft.cachedCurrencyCode
-                    ?? (payment.currencyCode.isEmpty ? nil : payment.currencyCode),
+                amount: group == nil ? draft.amount ?? plannedAmount : groupAmount,
+                currencyCode: group == nil
+                    ? draft.account?.currencyCode ?? draft.cachedCurrencyCode ?? paymentCurrency : paymentCurrency,
                 isEstimate: payment.isVariableAmount && !absorbedSomething,
                 accountID: draft.account?.shortcutID,
                 occurrence: draft.date ?? draft.createdAt,
-                occupiedSources: occupied))
+                occupiedSources: occupied, confirmedAmounts: confirmed))
         }
         // Sin borrador: el próximo vencimiento, si no está saltado ni pagado ya.
         let due = payment.nextDueDate
@@ -160,9 +186,9 @@ struct InboxPlannedTargets {
             return nil
         }
         return Target(payment: payment, draft: nil, planned: BandejaPlanificadoMatchLogic.Planned(
-            paymentID: payment.id, name: payment.name, aliases: aliases, amount: signedAmount(of: payment),
-            currencyCode: payment.currencyCode.isEmpty ? nil : payment.currencyCode,
-            isEstimate: payment.isVariableAmount, accountID: payment.account?.shortcutID, occurrence: due))
+            paymentID: payment.id, name: payment.name, aliases: aliases, amount: plannedAmount,
+            currencyCode: paymentCurrency, isEstimate: payment.isVariableAmount,
+            accountID: payment.account?.shortcutID, occurrence: due, confirmedAmounts: confirmed))
     }
 }
 
@@ -231,7 +257,8 @@ extension InboxArrivalJoin {
             consumption = held
         case .none:
             consumption = InboxMatchLogic.Consumption(InboxMatchLogic.Candidate(
-                source: .planned, amount: holder.amount ?? target.planned.amount,
+                source: .planned,
+                amount: target.payment.isGroupPayment ? target.planned.amount : holder.amount ?? target.planned.amount,
                 currencyCode: target.planned.currencyCode, date: holder.date ?? target.planned.occurrence,
                 hasExactTime: false, accountID: holder.account?.shortcutID, merchant: holder.note))
         }
@@ -244,7 +271,8 @@ extension InboxArrivalJoin {
             hasExactTime: false)
         guard join(arrivingDraft, members: members, into: holder, holderFacts: holderFacts,
                    resolved: consumption.resolved, holderIsArrival: created,
-                   plannedRecord: (createdByJoin: created, isEstimate: target.planned.isEstimate), now: now,
+                   plannedRecord: (createdByJoin: created, isEstimate: target.planned.isEstimate,
+                                   group: InboxPlannedTargets.group(of: target.payment)), now: now,
                    outcome: &outcome) else { return giveUp() }
         if created { outcome.created.append(holder) }
         return holder
