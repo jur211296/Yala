@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-123-PARTE-REPETIDA"
+  ],
+  "coverage": "2026-12-22 (card YAL-123): aprobar la categoría de un gasto de grupo repetido por dos dispositivos deja una sola pata. unit:YalaTests/EstadisticasTramosYDedupGrupo20261221/ParteRepetidaDeGrupoTests (dos patas y dos borradores: aprobar uno deja una pata y ningún borrador; segunda pata tardía; guardar los dos de un toque; sin repetir; el puente no puede conciliar).",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/Services/DraftService.swift",
+    "Yala/App/Logic/BridgeBranchLogic.swift"
+  ]
+}

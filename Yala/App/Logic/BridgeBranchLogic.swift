@@ -85,6 +85,20 @@ enum BridgeBranchLogic {
         /// Grupos B: lleva la receta de líneas (o algo que puede serlo y este build no entiende). Gana la conservación
         /// por delante de los metadatos: perderla rehace tu parte en una línea y borra lo que otro aparato escribió.
         var carriesRecipe: Bool = false
+
+        /// La que puede ser tu parte: sin categoría o con una tuya (o con la receta), y no la pata derivada de una línea.
+        /// Dos del mismo gasto son una repetida.
+        var isClassifiable: Bool {
+            !isDerivedLine && (carriesRecipe || subcategoryIsNil || !subcategoryIsSystem)
+        }
+    }
+
+    /// ¿Aprobar el borrador de categoría tiene que conciliar antes las patas del gasto? (card YAL-123). Solo con tu parte
+    /// repetida en «Grupos» —dos dispositivos puentearon el mismo gasto antes de cruzarse— y solo donde el puente deja tu
+    /// parte en «Grupos»: pagó otro, o pagaste tú sin par real. Con el par real, re-puentear quitaría la pata que la
+    /// persona acaba de clasificar para pedir una cuenta.
+    static func reconcilesRepeatedShare(classifiableLegs: Int, isPayer: Bool, caseAPath: CaseAPath) -> Bool {
+        classifiableLegs > 1 && (!isPayer || caseAPath != .fullPair)
     }
 
     /// Resultado de particionar las TX virtuales: el índice de la ÚNICA clasificable a
@@ -125,7 +139,7 @@ enum BridgeBranchLogic {
         for (i, s) in shapes.enumerated() {
             if s.isDerivedLine {
                 derivedLines.append(i)
-            } else if s.carriesRecipe || s.subcategoryIsNil || !s.subcategoryIsSystem {
+            } else if s.isClassifiable {
                 classifiable.append(i)
             } else {
                 derived.append(i)
