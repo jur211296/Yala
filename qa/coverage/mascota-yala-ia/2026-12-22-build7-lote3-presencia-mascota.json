@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2026-12-22-build7-lote3-presencia-mascota"
+  ],
+  "coverage": "unit:YalaTests/Build7Lote3PresenciaMascota/Build7Lote3PresenciaMascotaTests | uitest:YalaUITests/Build7Lote3PresenciaMascota/Build7Lote3PresenciaMascotaUITests — build 7, lote 3 (card YAL-679): la Gota dice el consejo de «Tu salud financiera», presenta «Para mejorar esta parte» y va en la fila de Yala IA; dentro de un grupo habla en Gastos, Saldos y Estadísticas sin nombres ni montos, y con el grupo en cero no sale junto a «Cuentas claras»; el resumen con IA de Tendencias y Distribución va en su globo. Con la mascota apagada, las tres pantallas de siempre. Textos en los 16 idiomas.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/GotaConGlobo.swift",
+    "Yala/App/Logic/MascotaDentroDeGrupo.swift",
+    "Yala/App/Views/Groups/MascotaDentroDeGrupoView.swift",
+    "Yala/Utils/L10n+MascotaDentroDeGrupo.swift",
+    "Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleView.swift"
+  ]
+}

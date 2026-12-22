@@ -168,6 +168,9 @@ struct GroupBalancesView: View {
                     }
 
                     if !debts.isEmpty {
+                        if cuentasClarasGrupo != nil {
+                            MascotaDentroDeGrupoView(dice: .pagosPendientes(shownDebtCards.count))
+                        }
                         debtsSection
                     }
 
@@ -368,7 +371,7 @@ struct GroupBalancesView: View {
 
     /// «Nadie debe nada en Viaje a Cusco. Si alguien suma un gasto, te aviso.», con la Gota en «cuentas claras», una sola
     /// vez por saldo. Se apunta como dicha al aparecer; mientras dura la visita sigue a la vista. Apagada en Grupos, ni
-    /// sale ni se apunta.
+    /// sale ni se apunta. Dicha ya, la Gota sigue ahí con otra frase (build 7 · lote 3): nunca las dos a la vez.
     @ViewBuilder
     private var cuentasClarasLine: some View {
         let huella = cuentasClarasHuella
@@ -388,14 +391,21 @@ struct GroupBalancesView: View {
                 cuentasClarasDichaEnEstaVisita = huella
                 MascotaGruposFrase.marcarDicha(grupoID: grupo.id, huella: huella)
             }
+        } else if cuentasClarasGrupo != nil {
+            MascotaDentroDeGrupoView(dice: .saldosAlDia)
         }
     }
 
     // MARK: - L13-1 · Para quedar a mano
 
-    private var debtsSection: some View {
-        let cards = GroupBalancesPresentationLogic.debtCards(
+    /// Las tarjetas a la vista: las juntadas o las de cada par.
+    private var shownDebtCards: [GroupBalancesPresentationLogic.DebtCard] {
+        GroupBalancesPresentationLogic.debtCards(
             debts: showsPairs ? pairDebts : debts, currentUserMemberID: currentUserMemberID)
+    }
+
+    private var debtsSection: some View {
+        let cards = shownDebtCards
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             YalaSectionHeader(L10n.UXL13.settleUpTitle)
                 .accessibilityAddTraits(.isHeader)
