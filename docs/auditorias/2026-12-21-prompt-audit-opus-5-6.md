@@ -4,6 +4,18 @@
 **Alcance:** solo lectura. No se cambió `CLAUDE.md`, ninguna regla, comando, agente ni skill. Los cortes van en otro
 encargo, cuando Frank revise este informe y Jürgen decida el lote 2.
 
+## Estado de aplicación (encargo aplicar-limpieza-opus-5-6, card YAL-672)
+
+Aplicado el 2026-12-21 sobre `2.4`. El resto del informe queda como se escribió: sus líneas y conteos son los de antes.
+
+- **Lote 1: aplicados los 24.** Todos los textos «Viejo» seguían tal cual. Una corrección: el «Viejo» de **1.24** incluía
+  también la regla del `actions` builder de un `.alert`, que es otra y no estaba en el «Nuevo». Se funden solo las dos
+  duplicadas y esa se conserva entera.
+- **Lote 2: aplicados 5** — 2.7, 2.9, 2.10, 2.11 y 2.12.
+- **Lote 2: protegidos, sin tocar, 10** — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.8, 2.13, 2.14 y 2.15.
+- **Lote 3: las 35 reglas, intactas.**
+- Se regeneró también el índice de `testing.md`: copia el título de cada regla, y 1.13 cambió uno.
+
 ## Resumen
 
 - **24 cortes seguros**, **15 decisiones de Jürgen** y **35 reglas que se conservan**.

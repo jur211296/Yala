@@ -78,7 +78,7 @@ Orden, alineado al teardown del puente (YalaAgent `session_teardown.py`):
 3. Aplica ya, sin confirmación:
    `bash qa/scripts/session-cleanup.sh --apply --clones --derived --scratch --sims-off`
    Eso borra DerivedData (`$HOME/Library/Developer/Xcode/DerivedData/*` y `$HOME/Library/Developer/XcodeBuildMCP/*`), scratchpads terminados (`/private/tmp/claude-501/*`, conserva sesión actual y mtime < 90 min), clones huérfanos, y apaga Simulator (`xcrun simctl shutdown all`).
-4. Si el script no está, fallback ya medido en el puente: `xcrun simctl shutdown all` y `rm -rf` de esos dos DerivedData. No toques el repo ni `~/Secrets`.
+4. Si el script no está, dilo en el informe y sigue: `rm -rf` está denegado y no se busca otra vía.
 5. `bash ~/.claude/scripts/limpiar-cowork.sh` — las carpetas de conversaciones de Cowork de más
    de 60 días y su caché. Es otro almacén, en el disco interno, que nadie recicla: en agosto había
    2 351 carpetas desde marzo, 5,9 GB. No pregunta y no falla; si no hay nada, dice «nada».
@@ -97,8 +97,8 @@ sin su cambio y los dos PRs chocan en él. Cada cosa va a donde ya se escribe so
 
 | Qué | Dónde |
 |---|---|
-| La crónica de la sesión | **Worktree:** el cuerpo del PR. **Árbol principal:** el cuerpo del commit a `2.1` |
-| Lo que espera de Jürgen (decisión, tarea, credencial) | Una tarjeta: `tablero crear --proyecto Yala --asignado jurgen --titulo "…" --fecha hoy --nota "…" --agente frank` |
+| La crónica de la sesión | **Worktree:** el cuerpo del PR. **Árbol principal:** el cuerpo del commit a la rama de trabajo |
+| Lo que espera de Jürgen (decisión, tarea, credencial) | Una card en «Espera decisión»: `tablero crear --proyecto Yala --titulo "…" --contexto "…" --agente frank` y después `tablero mover <card> --a decision --pregunta "…" --opcion "…" --opcion "…" --recomiendo "…" --agente frank` |
 | Un device-QA | El ticket en `tickets/qa/` con su guion. **No** lleva tarjeta: el ticket ya es su registro |
 | Un aviso que toda sesión debe saber | `CLAUDE.md` o la regla de `.claude/rules/` de su área |
 

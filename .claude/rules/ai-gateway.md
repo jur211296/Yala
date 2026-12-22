@@ -52,7 +52,7 @@ dice su permiso. Cinco cosas que no se tocan sin reabrirlo con Jürgen:
 - **Lo que ya existía, alineado el mismo día:** el resumen de Estadísticas manda en la nube la nota del gasto más alto
   si el permiso se aceptó con el texto vigente (en privado, nunca: card `ve42`); los gastos hormiga Pro mandan en la nube grafías, subcategoría y cada compra con su
   fecha. Yala IA en la nube tiene su camino ampliado (`chat.explore`, abajo), que ya lee movimientos de cualquier fecha
-  con su nota; su flag sigue a 0 y encenderlo es de Jürgen. Voz y foto leen la entrada de la persona y no necesitan más.
+  con su nota; está encendido al 100 % desde el 2026-11-22. Voz y foto leen la entrada de la persona y no necesitan más.
 - **El aviso P1 de abajo («todo dato nuevo del contexto cabe en el aviso») es la regla del modo PRIVADO.** En la nube un
   tipo nuevo ya está decidido; lo que sigue siendo decisión de Jürgen es un PROVEEDOR nuevo (la política va primero).
 - **La regla vale para leer, no para guardar**: nada de lo que viaja se guarda en el gateway ni en los logs (las claves
@@ -228,10 +228,10 @@ usuario (`gateway/src/ai/explore/`). Diseño y decisiones pendientes: `docs/ai-c
 - **En privado no se toca nada.** `YalaIAChatRouting.resolve` devuelve `.standard` sin leer el flag ni pedir el token, y
   la petición sale como `chat.answer` byte a byte. Lo fijan `YalaIAChatRoutingTests` y
   `ProxyTaskHeaderTests#standardRouteLeavesAsBefore`. Una lectura nueva en ese camino rompe la promesa del encargo.
-- **Un solo flag, `AI_CLOUD_EXPLORE_ROLLOUT_PERCENT`, a `"0"` en staging y en producción** (`config.test.ts` se pone rojo
-  si cambia). El texto de consentimiento de la nube (card `tablero-yala-ia-en-la-nube-el-texto-de-consentim-pi5z`) ya
-  cubre notas y cualquier fecha, y desde el 2026-11-06 todos los permisos dicen la regla «Modo nube»; encender el flag
-  sigue siendo de Jürgen.
+- **Un solo flag, `AI_CLOUD_EXPLORE_ROLLOUT_PERCENT`, a `"100"` en staging y en producción desde el 2026-11-22**
+  (`config.test.ts` se pone rojo si cambia). Volver a `"0"` es el apagado de emergencia; mover el porcentaje es de
+  Jürgen. El texto de consentimiento de la nube (card `tablero-yala-ia-en-la-nube-el-texto-de-consentim-pi5z`) cubre
+  notas y cualquier fecha, y desde el 2026-11-06 todos los permisos dicen la regla «Modo nube».
 - **En la app falla cerrado en todos los builds.** `CloudRemoteFlags.aiCloudExploreEnabled` no pasa por `decide()`, cuyo
   `absentDefault` es `true` en DEV. No lo «unifiques» con los otros tres.
 - **Con el flag a 0 o sin JWT válido, `chat.explore` se contesta como `chat.answer`**, sin herramientas: nunca un error

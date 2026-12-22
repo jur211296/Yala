@@ -117,7 +117,7 @@ donde no hay hook que valga.
 O sea que el hook cubre **escribir** un commit, no **replayarlo**. Lo replayado lo cubre desde
 el 2026-11-04 `qa/scripts/ci-atribucion-commits.sh`, paso del job `coverage-index` (requerido,
 así que frena el auto-merge): le pasa **este mismo hook** a cada commit de `base..head` del PR y
-al título del PR —lo que GitHub escribe en el merge y en el squash—, y en el push a `2.2`/`1.0` a
+al título del PR —lo que GitHub escribe en el merge y en el squash—, y en el push a `2.4`/`1.0` a
 `before..after`. En el `/gate` revisa los commits que aún no están en ningún remoto. Banco:
 `ci-atribucion-commits-test.sh` (cherry-pick, revert, merge, `--author`, título, push y local).
 
@@ -174,7 +174,7 @@ En el CI esa comparación no corre: allí no hay `~/.claude`. Se dice en la sali
 
 `core.hooksPath` apunta a un directorio del **working tree**, así que un worktree cuya
 rama no traiga `.githooks/commit-msg` **no tiene candado** — medido, no supuesto. Al
-abrir un worktree desde una rama vieja, o rebasa sobre `2.1`, o comprueba:
+abrir un worktree desde una rama vieja, o rebasa sobre la rama de trabajo, o comprueba:
 
 ```bash
 test -x .githooks/commit-msg && echo "candado puesto" || echo "SIN CANDADO"

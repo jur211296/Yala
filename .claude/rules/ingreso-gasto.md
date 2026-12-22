@@ -78,9 +78,8 @@ elegibles (`guard let account = tx.account`), y desde el 2026-10-23 los widgets 
 
 Planificación, la vista previa de Perfil, las alertas y la tarjeta del Panel llaman a la misma función (sin ajustes de
 saldo, con «Contar mi parte de los gastos de grupo», con la parte neta de los gastos de grupo). El Panel le pasa su
-`statsAdjustment`. El filtro de sesión NO entra: Planificación no lo mira. **Pendiente**: «Presupuestos en riesgo» de
-Observaciones calcula por su cuenta (`InsightsCalculator.calculateCommitments`; ticket
-`insights-budgets-at-risk-compute-spent-on-their-own`). Lo fija `PanelBudgetPlanningParityTests`.
+`statsAdjustment`. El filtro de sesión NO entra: Planificación no lo mira. «Presupuestos en riesgo» de Observaciones
+usa la misma función (`BudgetsViewModel.calculateSpendingChecked`). Lo fija `PanelBudgetPlanningParityTests`.
 
 ## Cuatro cifras que tienen que cuadrar (lote 02 de mejoras necesarias de 2.3, 2026-11-10)
 

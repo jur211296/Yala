@@ -444,7 +444,7 @@ App Attest, y esa es la configuración normal y la que funcionaba; (3) la tormen
 device no tenía sesión de nube, sus gates de Grupos estaban OFF y no podía tormentar, y fallaba igual; (4)
 caída de Apple —su status page daba App Attest operativo. **Una sonda de tres `print` dio la respuesta en una
 corrida.** Cuando el error es invisible por diseño, instrumentar es más barato que razonar: es la misma
-lección que la fila del `rollback()` en la Lista Negra.
+lección que la regla del `rollback()` en `testing.md`.
 
 ## La espera al token tiene techo, y el token rechazado se olvida (2026-10-19)
 

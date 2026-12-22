@@ -34,7 +34,7 @@ Si hay items con status `backlog` sin spec:
 > Hay N features sin spec. Usa `/spec [nombre]` para desarrollar uno.
 
 Si hay items con status `in-progress`:
-> Hay N features en progreso. Continua desde donde quedaste (el último PR mergeado lo cuenta: `gh pr list --state merged --base 2.1 -L 5`).
+> Hay N features en progreso. Continua desde donde quedaste (el último PR mergeado lo cuenta: `gh pr list --state merged -L 5`).
 
 ## REGLAS
 - Si el Backlog esta vacio, sugerir crear un feature: "Crea un archivo en `tickets/backlog/` o dime una idea y la creo yo."

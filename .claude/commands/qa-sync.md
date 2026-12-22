@@ -14,6 +14,6 @@ Completeness critic del SSOT de QA (`qa/coverage/`, un archivo por área más su
 
 Presenta al usuario un resumen priorizado. Si lo pide:
 - Ayuda a actualizar `lastVerified` / `codeGlobs` / `coverage` de las áreas en DRIFT/STALE/ORPHAN (agregando un fragmento `qa/coverage/<area>/<id>.json`, sin editar `<area>.json`; un glob que ya no existe se retira con `quitaCodeGlobs`; los baselines, en `qa/coverage/_meta.json`).
-- Ayuda a escribir el XCUITest faltante de un área del backlog (convenciones en CLAUDE.md sección "XCUITest"), y al cubrirla bajar `_meta.backlogBaseline`.
+- Ayuda a escribir el XCUITest faltante de un área del backlog (convenciones en `.claude/rules/testing.md`, «XCUITest»), y al cubrirla bajar `_meta.backlogBaseline`.
 
 NUNCA modifiques código de la app — solo el índice y los tests. Puede correr on-demand o programado (`/schedule`).

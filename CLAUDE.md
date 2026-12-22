@@ -9,7 +9,7 @@ Yala es una app iOS de finanzas personales. Objetivo: entender gastos, cuentas, 
 - Schemes: **Yala** (producción) | **Yala Dev** (con toggle Pro y `DEV_BUILD`) | Tests: YalaTests
 - Simulador: **iPhone 17 Pro**
 - **La subida a TestFlight y a la App Store se hace desde la Mini o la Max** (Jürgen, 10-nov), con el mismo método: firma automática con `-allowProvisioningUpdates` y la llave de `asc`, sin certificado «Apple Distribution» local. El número de build no se escribe en ningún documento: se mira al subir. Archivar y exportar va dentro del tmux de la sesión: por `ssh` directo el llavero no abre y `codesign` falla con `errSecInternalComponent`.
-- 21 SwiftData models. ModelContainer via `SwiftDataConfiguration`. Divisas SSOT en `Yala/Utils/CurrencyUtils.swift` (`CurrencyCode`, 54 divisas).
+- Modelos SwiftData: la lista es el esquema de `Yala/Utils/SwiftDataConfiguration.swift`, que también crea el ModelContainer. Divisas SSOT en `Yala/Utils/CurrencyUtils.swift` (`CurrencyCode`, 54 divisas).
 
 ## Docs (leer cuando sea relevante)
 
@@ -52,12 +52,12 @@ La SSOT de proceso y tickets es **este repo**. No uses Obsidian / YalaWiki como 
 ### Documentation & copy
 - Describir features desde la perspectiva del USUARIO, no técnica.
 - NUNCA fabricar features — solo lo confirmado en scope.
-- Copy nuevo: leer BRAND-VOICE.md.
+- Copy nuevo: leer `docs/planning/BRAND-VOICE.md`.
 
 
-> Las reglas de área viven en `.claude/rules/` y se cargan solas al tocar los archivos
-> que les corresponden: `swiftdata-cloudkit.md` · `swiftui-ds.md` · `l10n.md` · `testing.md`.
-> No las repitas aquí: duplicarlas es como divergen.
+> Las reglas de área viven en `.claude/rules/` y se cargan solas al tocar los archivos de su `paths:`.
+> No las repitas aquí: duplicarlas es como divergen. **Mandan sobre las skills de terceros** (`swiftui-pro`,
+> `swiftui-expert-skill`, `swiftdata-pro`, `swift-testing-pro`, `swift-concurrency-pro`): si chocan, vale la regla de Yala.
 
 ## Workflow
 
@@ -72,7 +72,7 @@ Captura → Diseño → Construcción → Gate → Commit → QA → Cierre
 - **Construcción**: sesión larga y autónoma. `/verify-ios` para el bucle corto de «¿compila?».
 - **Revisión de lógica cara: un solo revisor con la checklist**, en el paso 4 bis de `/gate` (desde el 2026-11-17, en observar). Un script elige los ítems de `qa/checklist-confiabilidad.yaml` que dispara el diff —nube, dinero, migraciones, fechas, formulario de registro— y un agente `revisor-checklist` los repasa en hasta tres rondas; todo se lee de la rama base del lote (`qa/scripts/base-de-la-rama.sh`). Sustituye a la review «con varias lentes»: un revisor bien informado rinde más que varios en paralelo. Para l10n, rebranding o polish visual no aplica.
 - **`/gate`** antes de commitear: build ×2, unit, XCUITest de las áreas tocadas, audit y validación del índice. Sella el árbol; el hook de pre-commit comprueba ese sello.
-- **`/qa`** es por lotes: una sesión drena varios tickets `qa_`, no uno.
+- **`/qa`** es por lotes: una sesión drena varios tickets de `tickets/qa/`, no uno.
 - **QA de una versión con Jürgen: dos sesiones, en orden.** `/barrido-qa` prueba en el simulador lo que se pueda y le deja solo lo que pide su iPhone o su aprobación; después `/qa-guiado` lo guía paso a paso en el teléfono.
 - **`/cerrar`** al terminar: nada abierto, ticket sincronizado y disco liberado.
 
@@ -122,12 +122,12 @@ Esta lista **ya no es** «la del job `changes` de `.github/workflows/qa.yml` men
 - SIEMPRE buscar TODAS las instancias del mismo patrón antes de declarar un fix completo.
 - NO confiar en "BUILD SUCCEEDED" — verificar los casos.
 - **Antes de culpar al código, mira el entorno.** Si los XCUITest fallan al lanzar (`RequestDenied`, `xctrunner`), si el simulador se apaga solo o si un build se cuelga: `bash qa/scripts/disk-report.sh`. Con el disco lleno CoreSimulator falla con errores que no mencionan el disco. Ese diagnóstico ya costó 11 días una vez.
-- Una hipótesis de la Lista Negra **caduca**: si el entorno cambió (versión de Xcode, de macOS, del runtime), vuelve a comprobarla antes de darla por buena.
+- Un «rojo conocido» o una hipótesis descartada **caduca**: si el entorno cambió (versión de Xcode, de macOS, del runtime), vuelve a comprobarla antes de darla por buena.
 - **En este repo la documentación envejece más rápido que el código: MIDE antes de obedecerla.** Una coordenada, un conteo, un «rojo conocido, no lo persigas» o un «esto queda inalcanzable» son **afirmaciones verificables**, y comprobarlas cuesta un grep. La sesión del 2026-08-06 lo pagó cuatro veces: una premisa que justificaba trabajo manual del owner era falsa (el store de Grupos es `cloudKitDatabase: .none`, así que nada quedaba «inalcanzable»); un «rojo conocido» del punto de control llevaba **seis días** cerrado en su fuente, e invitaba a ignorar un test que hoy es una red viva; un conteo de un informe era en realidad un valor POST-commit; y tres coordenadas de un informe apuntaban a líneas anteriores al propio commit que las medía. ⇒ **cuando un documento te diga «no mires aquí», mira; y cuando te dé una cifra que vas a reusar, re-mídela.** Corolario al escribir: distingue lo que MEDISTE de lo que INFERISTE, y si citas una línea, cítala del árbol en el que estás.
 
 ## Self-Maintenance
 
-Al modificar modelos / servicios / ViewModels: los gotchas nuevos van al fichero de `.claude/rules/` de su área, no a este archivo. Preferencias nuevas (`UserDefaults`): checklist en las rules de área (no hay CODEBASE-MAP en este repo).
+Al modificar modelos / servicios / ViewModels: los gotchas nuevos van al fichero de `.claude/rules/` de su área, no a este archivo. Preferencias nuevas (`UserDefaults`): checklist en las rules de área.
 
 ## Control de Ejecución
 
@@ -135,9 +135,9 @@ Se bifurca según cómo se abrió la sesión, y eso se lee en el encargo o en el
 
 **Sesión interactiva** (Jürgen delante, sin MODO AUTÓNOMO). Tras implementar: resumen **en lenguaje de usuario** (qué cambia para él), build para confirmar, sugerir el siguiente paso y **detenerse**. No encadenar tests, QA ni commits sin que los pida.
 
-**MODO AUTÓNOMO.** Cuenta como tal un encargo con la sección «MODO AUTÓNOMO HASTA TERMINAR», una sesión de la cola en bypass, o Jürgen diciendo «autónomo» o «hasta el final». Ahí se sigue el tren entero sin checkpoints de proceso: implementar → `/gate` → commit → memoria al PR (`python3 scripts/memoria_al_pr.py llevar` antes del push y `limpiar --pr <n>` después; `/cerrar`, bloque 0) → PR → board y `docs/TICKETS.md` → `/cerrar-total` en **modo cola** (ADR-054 de casa, §3 bis del skill).
+**MODO AUTÓNOMO.** Cuenta como tal un encargo con la sección «MODO AUTÓNOMO HASTA TERMINAR», una sesión de la cola en bypass, o Jürgen diciendo «autónomo» o «hasta el final». Ahí se sigue el tren entero sin checkpoints de proceso: implementar → `/gate` → commit → memoria al PR (`python3 scripts/memoria_al_pr.py llevar` antes del push y `limpiar --pr <n>` después; `/cerrar`, bloque 0) → PR → board y el ticket en `tickets/` → `/cerrar-total` en **modo cola** (ADR-054 de casa, §3 bis del skill).
 
-- **Espera corta, no el merge** (Jürgen, 25-nov-2026; ADR-131 de casa, que sustituye a ADR-125). `/cerrar-total` deja el auto-merge puesto (`gh pr merge <n> --auto --merge`) y espera **como mucho 5 min**, solo hasta que GitHub sepa si el PR choca con `2.3` (`esperar_merge.py`, §3 quater del skill). Si choca, la sesión rebasea sobre la base y empuja **una vez**; después cierra sin esperar al CI. Esperar el merge costaba ~70 h de sesión a la semana y en 70 de 74 PR con código acababa en el tope sin verlo. Lo de después lo recoge el vigía de PR de la Mini: un **conflicto de código** encola solo una sesión de arreglo (como mucho 2 por PR; después, card «Espera decisión»), y un **CI rojo propio** no lanza nada: queda en la lista de rojos de PR (`rojos_pr.py leer`), que Frank propone en lotes en sus resúmenes. Nunca `--admin` ni saltarse un check requerido. La espera no cuenta como sesión trabada.
+- **Espera corta, no el merge** (Jürgen, 25-nov-2026; ADR-131 de casa, que sustituye a ADR-125). `/cerrar-total` deja el auto-merge puesto (`gh pr merge <n> --auto --merge`) y espera **como mucho 5 min**, solo hasta que GitHub sepa si el PR choca con su base (`esperar_merge.py`, §3 quater del skill). Si choca, la sesión rebasea sobre la base y empuja **una vez**; después cierra sin esperar al CI. Esperar el merge costaba ~70 h de sesión a la semana y en 70 de 74 PR con código acababa en el tope sin verlo. Lo de después lo recoge el vigía de PR de la Mini: un **conflicto de código** encola solo una sesión de arreglo (como mucho 2 por PR; después, card «Espera decisión»), y un **CI rojo propio** no lanza nada: queda en la lista de rojos de PR (`rojos_pr.py leer`), que Frank propone en lotes en sus resúmenes. Nunca `--admin` ni saltarse un check requerido. La espera no cuenta como sesión trabada.
 - **En modo cola no se borra la rama remota**: borrarla cierra el PR sin mergear. La borra GitHub al mergear.
 - **El parte va en el cuerpo del PR**, que es lo que sobrevive. En modo cola no se escribe estado en la rama principal.
 - **No** se pregunta «¿Sigo?» tras listar el plan, toque los ficheros que toque.
@@ -146,7 +146,7 @@ Se bifurca según cómo se abrió la sesión, y eso se lee en el encargo o en el
 - El gate rojo sigue parando: sin gate no hay commit, en ningún modo.
 - La norma de día no cambia. De 6:00 a 21:00 (Lima) una decisión **real de producto o de acceso** que el encargo no toma se pregunta con `AskUserQuestion`. El plan, el merge y el cierre no son decisiones de ésas; lo técnico y lo de proceso, tampoco.
 
-**Git:** cada comando de lectura una sola vez, secuencialmente. No matar shells con git en curso.
+**Git:** una escritura a la vez, y no mates una en curso: deja `index.lock` o el índice a medias. Tras cada cambio, vuelve a leer el estado.
 
 **Tags:** semver con prefijo `v` → `v1.0.0`. Nunca sin prefijo ni sin 3 componentes. Única excepción: `v2.1`, que el cierre de 2.1 pidió con ese nombre y convive con `v2.1.0` en el mismo commit.
 
