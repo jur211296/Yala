@@ -7,6 +7,7 @@
 > **No hace falta leer este fichero entero** — son 388 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-22` [Lote del 22-dic (07:18): los nombres en el abanico del «+» y el recorte de los widgets de iOS](#2026-12-22-lote-del-22-dic-0718-los-nombres-en-el-abanico-del--y-el-recorte-de-los-widgets-de-ios)
 - `2026-12-21` [Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los wi](#2026-12-21-lote-del-21-dic-2133-los-comentarios-de-la-build-7-los-logos-de-las-ia-y-la-auditora-de-los-widgets-de-ios)
 - `2026-12-21` [Lote del 21-dic (21:29): la mascota y Yala IA, tras ver la build 7 de 2.4](#2026-12-21-lote-del-21-dic-2129-la-mascota-y-yala-ia-tras-ver-la-build-7-de-24)
 - `2026-12-21` [Lote del 21-dic (18:29-19:37): Dan despliega todo el servidor de 2.4 y la página /pro sale desde 1](#2026-12-21-lote-del-21-dic-1829-1937-dan-despliega-todo-el-servidor-de-24-y-la-pgina-pro-sale-desde-10)
@@ -190,6 +191,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-22] Lote del 22-dic (07:18): los nombres en el abanico del «+» y el recorte de los widgets de iOS
+**Contexto:** Decisiones de Jürgen del 22-dic, capturadas por el bot dueño (ADR-082 de casa) en «Build 7 · Lote 2» (YAL-678) y en el recorte de widgets (YAL-687). Las registra la sesión de los widgets y el ojo (YAL-688), que no ejecuta ninguna.
+**Decisión:** (1) **Abanico del «+»:** cada botón muestra siempre su nombre, no solo el círculo. (2) **Yala IA en ese abanico:** el fondo blanco en modo claro no le convence; probar transparente o algo más suave. (3) **Recorte de widgets, opción A:** se recorta solo la pantalla de inicio, de 15 a 8; la bloqueada se queda con sus cuatro widgets de hoy, sin tamaños nuevos.
+**Razones:** No las dio.
+**Consecuencias:** (1) y (2) van en su card (YAL-694). (3) es la pieza de widgets que sigue a la del ojo.
+**Estado:** Activa
 
 ### [2026-12-21] Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los widgets de iOS
 **Contexto:** Decisiones de Jürgen en el chat del 21-dic (21:33, Lima), con capturas de la build 7, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del corte de lectura en «Adelantar cuotas», que no ejecuta ninguna.

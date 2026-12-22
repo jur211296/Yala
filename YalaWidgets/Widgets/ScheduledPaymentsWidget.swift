@@ -313,7 +313,7 @@ struct ScheduledPaymentsHeader: View {
                 let symbol = CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat)
                 WidgetHeaderDetail(text: String(
                     format: String(localized: "widget.payments.leftShort", bundle: .main),
-                    WidgetAmountSplitter.split(value: month.remainingToPay, symbol: symbol, fractionDigits: 0).accessibilityFormatted))
+                    WidgetAmountPrivacy.text(value: month.remainingToPay, symbol: symbol, fractionDigits: 0)))
             }
         }
     }

@@ -102,6 +102,7 @@
 "widget.ui.income" = "Einnahmen";
 "widget.ui.expenses" = "Ausgaben";
 "widget.ui.balance" = "Kontostand";
+"widget.ui.amountHidden" = "Betrag ausgeblendet";
 "widget.ui.netFlow" = "Netto-Fluss";
 "widget.ui.spent" = "Ausgegeben";
 "widget.ui.cashFlow" = "Einnahmen und Ausgaben";

@@ -102,6 +102,7 @@
 "widget.ui.income" = "Receita";
 "widget.ui.expenses" = "Despesas";
 "widget.ui.balance" = "Saldo";
+"widget.ui.amountHidden" = "Valor oculto";
 "widget.ui.netFlow" = "Fluxo Líquido";
 "widget.ui.spent" = "Gasto";
 "widget.ui.cashFlow" = "Entradas e saídas";

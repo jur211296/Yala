@@ -293,11 +293,11 @@ private extension ExpenseEntry {
     var hasChart: Bool { !trendData.isEmpty || comparison != nil }
 
     func amountText(_ value: Double) -> String {
-        WidgetAmountSplitter.split(
+        WidgetAmountPrivacy.text(
             value: value,
             symbol: CurrencySymbols.display(for: currencyCode, format: currencyDisplayFormat),
             fractionDigits: 0
-        ).accessibilityFormatted
+        )
     }
 }
 
@@ -325,7 +325,7 @@ private struct ExpenseComparisonLine: View {
                 ExpenseEntry.signedPercent(fraction),
                 comparison.previousLabel)))
         } else {
-            Text(String(format: String(localized: "widget.expense.perDay", bundle: .main), entry.amountText(entry.dailyAverage)))
+            WidgetAmountPhrase(String(format: String(localized: "widget.expense.perDay", bundle: .main), entry.amountText(entry.dailyAverage)))
                 .font(WidgetDS.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -437,7 +437,7 @@ struct MediumExpenseView: View {
                         // Con «Entró» y «Neto» debajo no cabe: la curva punteada ya enseña el período anterior.
                     } else
                     if let comparison = entry.comparison {
-                        Text(String(
+                        WidgetAmountPhrase(String(
                             format: comparison.previousIsYear
                                 ? String(localized: "widget.expense.previousToDate.year", bundle: .main)
                                 : String(localized: "widget.expense.previousToDate", bundle: .main),
