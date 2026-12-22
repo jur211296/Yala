@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "Rettifiche del saldo";
 "flujoPartidaMotivo.transfers" = "Trasferimenti con conti che non contano";
 "flujoPartidaMotivo.groups" = "Parte delle spese di gruppo che non è tua";
+"flujoPartidaMotivo.loans" = "Prestiti già contati nel tuo saldo";
 "flujoPartidaMotivo.exchangeRate" = "Tasso di cambio";
 "flujoPartidaMotivo.several" = "Altri movimenti del saldo";
 "flujoPartidaMotivo.showBreakdown" = "Mostra da cosa è composto";

@@ -64,6 +64,9 @@ struct CashFlowMonth {
     /// flujo proyectado lo dibuja ese día en vez de repartirlo (`FlujoProyeccionInteligente`).
     var dayPlacedIncomeLeft: [Int: Double] = [:]
     var dayPlacedExpenseLeft: [Int: Double] = [:]
+    /// Los préstamos con personas que el mes espera, una fila cada uno. Los que tienen fecha ya van en `totalIncome` y
+    /// `totalExpense`; los que no, solo se enseñan (YAL-126).
+    var prestamos: [PrestamosEnFlujo.Fila] = []
 
     /// Lo que falta entrar y salir: lo fechado por delante, los pagos pendientes y lo que queda a líneas y «otros».
     var incomeLeft: Double { totalIncome - realIncome }
@@ -355,6 +358,8 @@ struct CashFlowProjectionCalculator {
     /// - `saldosCalculados`: los saldos de `balance` ya hechos por quien llama (`FuenteSaldo.precalcular` sobre
     ///   `instantesDeSaldo`, con el mismo `now`): el Flujo de caja los suma por tramos (tirones 2.3.1 · 8). `nil` = se
     ///   calculan aquí con `balance`, como siempre.
+    /// - `prestamos`: lo que falta devolver de los préstamos con personas (`PrestamosEnFlujo.filas`). Aparte de
+    ///   `occurrences`: no son de ninguna categoría y no pueden cubrir un ingreso fijo.
     /// - `includesSubcategoryBreakdown`: el desglose por subcategoría de cada línea, que solo pintan las vistas del
     ///   flujo de caja (el flujo proyectado del Panel no lo calcula).
     /// - `allExpenseCategories` / `allIncomeCategories` ya no se usan: «otros» sale de los movimientos, con lo sin
@@ -373,6 +378,7 @@ struct CashFlowProjectionCalculator {
         converter: CurrencyConverting = CurrencyConverter.shared,
         balance: FlujoMotorMesEntrada.FuenteSaldo? = nil,
         occurrences: [ProjectedFlowBuilder.Occurrence]? = nil,
+        prestamos: [PrestamosEnFlujo.Fila] = [],
         historyTransactions: [TransactionItem]? = nil,
         movimientosCalculados: (movimientos: [FlujoMotorMes.Movimiento], aproximado: Bool)? = nil,
         historiaCalculada: [FlujoMotorMes.Movimiento]? = nil,
@@ -477,6 +483,7 @@ struct CashFlowProjectionCalculator {
             excluidosAFuturo: excludedFutureFixed ?? FlujoFijosAFuturo.excluidos()
         ))
         let isApproximate = resolved.aproximado || planned.values.contains { $0.values.contains(where: \.isApproximate) }
+            || prestamos.contains { $0.cuenta && $0.esAproximado }
 
         // Saldos: el real de tus cuentas hasta el mes en curso (cada cierre a la tasa de su fecha); desde ahí, encadenados.
         let pastInstants = instantesDeSaldo(months: months, currentMonthStart: currentMonthStart, calendar: calendar)
@@ -511,18 +518,30 @@ struct CashFlowProjectionCalculator {
             uniquingKeysWith: { first, _ in first }
         )
 
+        let prestamosPorMes = Dictionary(grouping: prestamos) {
+            calendar.dateInterval(of: .month, for: $0.dia)?.start ?? $0.dia
+        }
+
         var projectedMonths: [CashFlowMonth] = []
         var totalProjectedIncome: Double = 0
         var totalProjectedExpense: Double = 0
         for (month, result) in zip(months, motor) {
             let mKey = Self.monthKey(for: month, calendar: calendar)
+            // Lo que falta devolver de los préstamos con fecha: entra en los totales; el cierre solo lo mueve lo que el
+            // saldo no cuenta ya en la cuenta de Grupos (`PrestamosEnFlujo`).
+            let filasPrestamo = result.esPasado ? [] : prestamosPorMes[month] ?? []
+            let conFecha = filasPrestamo.filter(\.cuenta)
+            let totalIncome = result.ingresos.total + conFecha.reduce(0.0) { $0 + $1.entra }
+            let totalExpense = result.gastos.total + conFecha.reduce(0.0) { $0 + $1.sale }
+            let yaEnElSaldo = conFecha.filter(\.yaEnElSaldo).reduce(0.0) { $0 + $1.entra - $1.sale }
+            let mueveElSaldo = conFecha.reduce(0.0) { $0 + $1.entra - $1.sale } - yaEnElSaldo
             let closing: Double?
             if result.esPasado {
                 closing = calendar.date(byAdding: .month, value: 1, to: month).flatMap { pastBalances[$0] }
             } else if result.esEnCurso {
-                closing = todayBalance.map { $0 + result.ingresos.resto - result.gastos.resto }
+                closing = todayBalance.map { $0 + result.ingresos.resto - result.gastos.resto + mueveElSaldo }
             } else {
-                closing = previousClosing.map { $0 + result.ingresos.total - result.gastos.total }
+                closing = previousClosing.map { $0 + result.ingresos.total - result.gastos.total + mueveElSaldo }
             }
             let lineResults: (CashFlowLine) -> CashFlowLineResult = { line in
                 let side = line.isIncome ? result.ingresos : result.gastos
@@ -537,13 +556,13 @@ struct CashFlowProjectionCalculator {
             }
             let incomeResults = incomeLines.map(lineResults)
             let expenseResults = expenseLines.map(lineResults)
-            let totalIncome = result.ingresos.total
-            let totalExpense = result.gastos.total
             let opening = result.esEnCurso ? startingBalance : previousClosing
             var partida: FlujoPartidaDeSaldo.Partida?
             if balance != nil, let opening, let closing {
+                var explicado = explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida()
+                explicado.prestamos = -yaEnElSaldo
                 partida = FlujoPartidaDeSaldo.cuadrar(
-                    explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida(),
+                    explicado,
                     diferencia: closing - (opening + totalIncome - totalExpense)
                 )
             }
@@ -566,7 +585,8 @@ struct CashFlowProjectionCalculator {
                 spreadableIncomeLeft: result.ingresos.faltaRepartible,
                 spreadableExpenseLeft: result.gastos.faltaRepartible,
                 dayPlacedIncomeLeft: result.ingresos.faltaPorDia,
-                dayPlacedExpenseLeft: result.gastos.faltaPorDia
+                dayPlacedExpenseLeft: result.gastos.faltaPorDia,
+                prestamos: filasPrestamo
             ))
             previousClosing = closing
             totalProjectedIncome += totalIncome

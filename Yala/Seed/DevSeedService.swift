@@ -550,6 +550,11 @@ final class DevSeedService {
             DevSeedCashFlow.create(in: context, currencyCode: CurrencyDefaults.currentPreferred)
         }
 
+        // Los préstamos de Diego en el flujo de caja, con el plan creado (YAL-126).
+        if UITestHooks.seedPersonLoansFlujo {
+            DevSeedPrestamosFlujo.create(in: context)
+        }
+
         // Final save
         updateStep(L10n.DevSeed.stepSaving, progress: 0.98)
         do { try context.save() } catch {

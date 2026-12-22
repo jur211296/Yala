@@ -224,16 +224,16 @@ struct PrestamosPuenteTests {
                 currencyCode: "PEN", note: nil, date: Self.ahora.addingTimeInterval(60), dueDate: fechaLePreste,
                 remindMe: false, account: f.bcp)
 
-            let ocurrencias = PrestamosEnFlujo.ocurrencias(
+            let filas = PrestamosEnFlujo.filas(
                 context: context, divisa: "PEN", converter: Identidad(), ahora: Self.ahora,
-                ultimoMes: Self.ahora.addingTimeInterval(60 * 86_400), calendar: calendario)
-            #expect(ocurrencias.count == 2)
-            let salida = try #require(ocurrencias.first { $0.day == calendario.startOfDay(for: fechaMePresto) })
-            #expect(salida.flow.expense == 200)
-            #expect(salida.flow.income == 0)
-            let entrada = try #require(ocurrencias.first { $0.day == calendario.startOfDay(for: fechaLePreste) })
-            #expect(entrada.flow.income == 500)
-            #expect(entrada.flow.expense == 0)
+                ultimoMes: Self.ahora.addingTimeInterval(60 * 86_400), cuentasDelSaldo: EntityFilter(), calendar: calendario)
+            #expect(filas.count == 2)
+            let salida = try #require(filas.first { $0.dia == calendario.startOfDay(for: fechaMePresto) })
+            #expect(salida.sale == 200)
+            #expect(salida.entra == 0)
+            let entrada = try #require(filas.first { $0.dia == calendario.startOfDay(for: fechaLePreste) })
+            #expect(entrada.entra == 500)
+            #expect(entrada.sale == 0)
         }
     }
 }

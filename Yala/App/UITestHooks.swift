@@ -1512,6 +1512,9 @@ final class UITestHooks {
     /// resto del desglose del criterio 3. No siembra ningún préstamo: los crea la prueba desde la ficha.
     nonisolated static var seedPersonLoans: Bool { hasArg("-uitest-seed-person-loans") }
     nonisolated static let seededLoanPersonName = "Diego"
+    /// `-uitest-seed-person-loans-flujo` (YAL-126), junto a la anterior: además, los préstamos de Diego y el plan de flujo
+    /// de caja ya creados (`DevSeedPrestamosFlujo`).
+    nonisolated static var seedPersonLoansFlujo: Bool { hasArg("-uitest-seed-person-loans-flujo") }
 
     /// `-uitest-scheduled-due-today`: añade al seed UN pago planificado «una sola vez» que vence
     /// HOY (`DevSeedScheduledPayments.dueTodayName`). Los 8 del fixture base se reparten por el

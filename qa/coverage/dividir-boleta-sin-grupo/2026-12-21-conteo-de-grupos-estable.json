@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "BOLETA-SIN-GRUPO-NUEVO"
+  ],
+  "coverage": "xcuitest:YalaUITests/DividirBoletaSinGrupo/DividirBoletaSinGrupoUITests — 2026-12-21 (YAL-668): «no crea ningún grupo» compara los nombres de todos los grupos, desplazando la lista, y no cuántas tarjetas caben en pantalla. Cinco corridas seguidas en verde.",
+  "lastVerified": "2026-12-21"
+}

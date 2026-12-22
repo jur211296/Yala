@@ -6,10 +6,12 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 
 @testable import Yala
 
+@Suite(.serialized)
 @MainActor
 struct CashFlowPlanViewModelTests {
 
@@ -296,5 +298,62 @@ struct CashFlowPlanViewModelTests {
         let restored = viewModel.suggestedLines.first { $0.id == line.id }
         #expect(restored != nil)
         #expect(abs(restored!.suggestedAmount - originalAmount) < 0.01)
+    }
+
+    // MARK: - 13. Préstamos con personas (YAL-126)
+
+    /// El ViewModel pasa los préstamos al mes por los dos caminos (`recalculate` y por tramos), y «Al 30» da la misma cifra
+    /// que el mes. Lee el reloj por dentro: la fecha acordada es mañana, que puede caer en el mes que viene.
+    @Test func prestamos_salenEnElMesYAlTreintaCuadra_porLosDosCaminos() async throws {
+        let context = try makeTestContext()
+        let bank = Account(name: "Banco", currencyCode: "USD", colorHex: "#000000", iconName: "banknote", type: "bank")
+        context.insert(bank)
+        let opening = TransactionItem(date: currentMonthStart, amount: 1_000, currencyCode: "USD")
+        opening.account = bank
+        opening.balanceAdjustmentType = InitialBalanceService.typeInitialBalance
+        context.insert(opening)
+        context.insert(CashFlowPlan(name: "Plan"))
+        let group = SplitGroup(name: "Diego", currencyCode: "USD")
+        context.insert(group)
+        let me = SplitMember(groupZoneID: group.cloudKitZoneID, displayName: "Yo", isCurrentUser: true)
+        let diego = SplitMember(groupZoneID: group.cloudKitZoneID, displayName: "Diego")
+        context.insert(me)
+        context.insert(diego)
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: .now))
+        for (amount, due) in [(350.0, Optional(tomorrow)), (120.0, nil)] {
+            let loan = SplitSettlement(
+                groupZoneID: group.cloudKitZoneID, fromMemberID: me.id.uuidString, toMemberID: diego.id.uuidString,
+                amount: amount, currencyCode: "USD", date: .now)
+            loan.isConfirmed = true
+            loan.isLoan = true
+            loan.loanDueDate = due
+            context.insert(loan)
+        }
+        try context.save()
+
+        let dueKey = CashFlowProjectionCalculator.monthKey(for: tomorrow, calendar: calendar)
+        for porTramos in [false, true] {
+            let viewModel = CashFlowPlanViewModel()
+            viewModel.setContext(context)
+            if porTramos {
+                await viewModel.recalcularPorTramos(
+                    transactions: [opening], allExpenseCategories: [], scheduledPayments: [], currencyCode: "USD",
+                    converter: CurrencyConverter.shared, accounts: [bank])
+            } else {
+                viewModel.recalculate(
+                    transactions: [opening], allExpenseCategories: [], scheduledPayments: [], currencyCode: "USD",
+                    converter: CurrencyConverter.shared, accounts: [bank])
+            }
+            let months = try #require(viewModel.projection?.months)
+            let due = try #require(months.first { $0.monthKey == dueKey })
+            #expect(due.prestamos.filter(\.cuenta).map(\.importe) == [350])
+            #expect(abs(due.totalIncome - 350) < 0.005)
+            let current = try #require(months.first { $0.isCurrent })
+            #expect(current.prestamos.filter { !$0.cuenta }.map(\.importe) == [120], "Sin fecha: en el mes en curso")
+            let closing = try #require(current.accumulatedBalance)
+            let monthEnd = try #require(viewModel.monthEnd)
+            #expect(abs(closing - monthEnd.closing) < 0.005, "Por tramos: \(porTramos)")
+            #expect(abs(closing - (current.monthKey == dueKey ? 1_350 : 1_000)) < 0.005)
+        }
     }
 }

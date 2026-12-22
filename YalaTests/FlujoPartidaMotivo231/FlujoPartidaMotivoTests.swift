@@ -41,6 +41,7 @@ struct FlujoPartidaMotivoLogicaTests {
         (FlujoPartidaDeSaldo.Motivo.ajustes, "Ajustes de saldo"),
         (.transferencias, "Transferencias con cuentas que no suman"),
         (.grupos, "Parte de gastos de grupo que no es tuya"),
+        (.prestamos, "Préstamos que tu saldo ya cuenta"),
         (.tipoDeCambio, "Tipo de cambio"),
     ])
     func unMotivoSolo_laFilaLlevaSuNombre(_ motivo: FlujoPartidaDeSaldo.Motivo, _ esperado: String) throws {
@@ -49,6 +50,7 @@ struct FlujoPartidaMotivoLogicaTests {
         case .ajustes: p.ajustes = -592.03
         case .transferencias: p.transferencias = -592.03
         case .grupos: p.grupos = -592.03
+        case .prestamos: p.prestamos = -592.03
         case .tipoDeCambio: p.tipoDeCambio = -592.03
         }
         let h = FlujoDetalleMesLogica.historia(mes(diferencia: -592.03, partida: p))
@@ -142,8 +144,8 @@ struct FlujoPartidaMotivoTextosTests {
 
     static let locales = ["de", "en-GB", "en", "es-419", "es-AR", "es-ES", "es", "fr", "it", "ja", "nl", "pl",
                           "pt-BR", "pt-PT", "pt", "zh-Hans"]
-    static let claves = ["adjustments", "transfers", "groups", "exchangeRate", "several", "showBreakdown",
-                         "hideBreakdown"].map { "flujoPartidaMotivo.\($0)" }
+    static let claves = ["adjustments", "transfers", "groups", "loans", "exchangeRate", "several",
+                         "showBreakdown", "hideBreakdown"].map { "flujoPartidaMotivo.\($0)" }
 
     nonisolated static func repoRoot(file: StaticString = #filePath) -> URL {
         URL(fileURLWithPath: "\(file)")

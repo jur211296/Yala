@@ -85,7 +85,7 @@ enum ProjectedFlowBuilder {
         return ProjectedFlowCalculator.Projection(
             points: ProjectedFlowCalculator.bucketed(daily, grouping: grouping, calendar: calendar),
             closingValue: closing,
-            isApproximate: result.isApproximate,
+            isApproximate: result.isApproximate(for: metric),
             source: result.source(for: metric),
             metric: metric,
             endDate: days.last ?? calendar.startOfDay(for: today)
@@ -122,12 +122,26 @@ enum ProjectedFlowBuilder {
         /// Lo que entra a la cuenta sin ser ingreso, por día: las cuotas de una venta «Me están devolviendo» (YAL-132).
         /// Ya va sumado en `flows` (el saldo lo cuenta); la curva de Ingresos lo resta con `flows(for:)`.
         var repaymentIncome: [Date: Double] = [:]
+        /// Lo que sale de la cuenta sin ser gasto, por día: lo que le devuelves a quien te prestó (YAL-126). Como
+        /// `repaymentIncome`, ya va en `flows` y la curva de Gastos lo resta.
+        var repaymentExpense: [Date: Double] = [:]
+        /// Un préstamo del saldo salió convertido: solo la cifra que lo lleva dice «≈».
+        var repaymentIsApproximate = false
 
-        /// Los flujos de una métrica: el saldo y los gastos, `flows` tal cual; los ingresos, sin lo que te devuelven.
+        /// La marca «≈» de una métrica: Ingresos y Gastos no llevan los préstamos, así que tampoco su marca.
+        func isApproximate(for metric: TrendType) -> Bool {
+            isApproximate || (metric == .balance && repaymentIsApproximate)
+        }
+
+        /// Los flujos de una métrica: el saldo, `flows` tal cual; los ingresos, sin lo que te devuelven, y los gastos, sin
+        /// lo que devuelves.
         func flows(for metric: TrendType) -> [Date: DayFlow] {
-            guard metric == .income, !repaymentIncome.isEmpty else { return flows }
             var out = flows
-            for (day, amount) in repaymentIncome { out[day]?.income -= amount }
+            switch metric {
+            case .balance: break
+            case .income: for (day, amount) in repaymentIncome { out[day]?.income -= amount }
+            case .expense: for (day, amount) in repaymentExpense { out[day]?.expense -= amount }
+            }
             return out
         }
 
@@ -187,6 +201,8 @@ enum ProjectedFlowBuilder {
         private var isApproximate = false
         private var occurrences: [Occurrence] = []
         private var repaymentIncome: [Date: Double] = [:]
+        private var repaymentExpense: [Date: Double] = [:]
+        private var repaymentIsApproximate = false
         private var incomeSource: ProjectedFlowCalculator.Source = .scheduledOnly
         private var expenseSource: ProjectedFlowCalculator.Source = .scheduledOnly
 
@@ -211,6 +227,14 @@ enum ProjectedFlowBuilder {
                 for occurrence in occurrences {
                     flows[occurrence.day, default: DayFlow()] += occurrence.flow
                     if occurrence.isApproximate { isApproximate = true }
+                }
+                // Préstamos con personas (YAL-126). Fuera de `occurrences`: un cobro sin categoría de monto parecido al
+                // sueldo lo daría por cubierto (`FlujoProyeccionInteligente.cubre`).
+                for loan in ProjectedFlowBuilder.loanRows(inputs, context: context) {
+                    flows[loan.dia, default: DayFlow()] += DayFlow(income: loan.entra, expense: loan.sale)
+                    repaymentIncome[loan.dia, default: 0] += loan.entra
+                    repaymentExpense[loan.dia, default: 0] += loan.sale
+                    if loan.esAproximado { repaymentIsApproximate = true }
                 }
             case 1:
                 // 2. Movimientos ya fechados por delante (respuesta 7A: entran en la proyección).
@@ -267,7 +291,8 @@ enum ProjectedFlowBuilder {
         /// Lo armado. Antes de terminar, lo que lleve (quien lo usa espera a `avanzar() == true`).
         var resultado: Result {
             Result(flows: flows, incomeSource: incomeSource, expenseSource: expenseSource,
-                   isApproximate: isApproximate, repaymentIncome: repaymentIncome)
+                   isApproximate: isApproximate, repaymentIncome: repaymentIncome,
+                   repaymentExpense: repaymentExpense, repaymentIsApproximate: repaymentIsApproximate)
         }
     }
 
@@ -389,6 +414,19 @@ enum ProjectedFlowBuilder {
             if devoluciones.contains(cuota.paymentID) { repayments[drawing, default: 0] += cuota.flow.income }
         }
         return (occurrences, repayments)
+    }
+
+    // MARK: - Préstamos con personas
+
+    /// Lo que falta devolver de los préstamos con fecha, en su día (`PrestamosEnFlujo`, la pieza del Flujo de caja): solo
+    /// lo que mueve el saldo. Queda fuera lo que el saldo ya cuenta en la cuenta de Grupos. Con filtros de sesión, nada:
+    /// un préstamo no dice a qué cuenta volverá.
+    static func loanRows(_ inputs: Inputs, context: ModelContext?) -> [PrestamosEnFlujo.Fila] {
+        guard !inputs.hasSessionFilters, let lastDay = inputs.days.last else { return [] }
+        return PrestamosEnFlujo.filas(
+            context: context, divisa: inputs.currencyCode, converter: inputs.converter, ahora: inputs.today,
+            ultimoMes: lastDay, cuentasDelSaldo: inputs.paymentFilter.accounts, calendar: inputs.calendar
+        ).filter { $0.cuenta && !$0.yaEnElSaldo && $0.dia <= lastDay }
     }
 
     // MARK: - Movimientos ya fechados

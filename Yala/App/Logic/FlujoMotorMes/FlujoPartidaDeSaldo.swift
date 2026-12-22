@@ -26,12 +26,15 @@ enum FlujoPartidaDeSaldo {
         var transferencias: Double = 0
         /// Gastos de grupo: el saldo mueve lo que pagaste; el flujo cuenta solo tu parte, y no la pata de préstamo.
         var grupos: Double = 0
+        /// Préstamos con personas que el mes espera cobrar o devolver y el saldo ya cuenta en la cuenta de Grupos: entran
+        /// en Ingresos o Gastos y no mueven el cierre (YAL-126).
+        var prestamos: Double = 0
         /// El resto: el saldo valora cada divisa a la tasa de su cierre, y lo que entró y salió va a la tasa de su día.
         /// Con una sola divisa, cero.
         var tipoDeCambio: Double = 0
 
         /// Lo que la partida suma al cierre.
-        var total: Double { ajustes + transferencias + grupos + tipoDeCambio }
+        var total: Double { ajustes + transferencias + grupos + prestamos + tipoDeCambio }
 
         /// Los motivos que se ven (los que no se pintarían como cero), en orden fijo.
         var motivos: [Motivo] {
@@ -46,13 +49,14 @@ enum FlujoPartidaDeSaldo {
             case .ajustes: return ajustes
             case .transferencias: return transferencias
             case .grupos: return grupos
+            case .prestamos: return prestamos
             case .tipoDeCambio: return tipoDeCambio
             }
         }
     }
 
     enum Motivo: CaseIterable, Equatable {
-        case ajustes, transferencias, grupos, tipoDeCambio
+        case ajustes, transferencias, grupos, prestamos, tipoDeCambio
     }
 
     /// Lo que explica cada movimiento, por mes (sin el tipo de cambio): los movimientos de una cuenta que suma, desde
@@ -108,7 +112,8 @@ enum FlujoPartidaDeSaldo {
     /// cierre menos empezaste, entró y salió). Así la partida suma exactamente la diferencia.
     static func cuadrar(_ explicado: Partida, diferencia: Double) -> Partida {
         var partida = explicado
-        partida.tipoDeCambio = diferencia - (explicado.ajustes + explicado.transferencias + explicado.grupos)
+        partida.tipoDeCambio = diferencia
+            - (explicado.ajustes + explicado.transferencias + explicado.grupos + explicado.prestamos)
         return partida
     }
 }

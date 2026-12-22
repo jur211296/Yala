@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "FLUJO-PRESTAMO-FILA",
+    "FLUJO-PRESTAMO-SALDO",
+    "FLUJO-PRESTAMO-SIN-FECHA"
+  ],
+  "coverage": "unit:YalaTests/PrestamosFlujo20261221/PrestamosFlujoSaldoTests,PrestamosFlujoFilasTests + unit:YalaTests/CashFlowPlanViewModelTests — 2026-12-21 (YAL-126): cada préstamo con fecha tiene su fila en Ingresos o Gastos; el cierre del mes, «Al 30» y «Ver proyectado» dan la misma cifra con los grupos dentro y fuera del saldo, sin contar dos veces lo que ya está en la cuenta de Grupos; lo sin fecha se enseña en gris y no suma; lo vencido se espera mañana. Siete mutantes en rojo. Capturas a mano: YalaUITests/Prestamos/PrestamosFlujoCapturasUITests.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/App/Logic/Prestamos/PrestamosEnFlujo.swift",
+    "Yala/App/Logic/Calculators/ProjectedFlowBuilder.swift",
+    "Yala/Seed/DevSeedPrestamosFlujo.swift"
+  ]
+}

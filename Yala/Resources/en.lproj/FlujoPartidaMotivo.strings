@@ -9,6 +9,7 @@
 "flujoPartidaMotivo.adjustments" = "Balance adjustments";
 "flujoPartidaMotivo.transfers" = "Transfers with accounts that don't count";
 "flujoPartidaMotivo.groups" = "Share of group expenses that isn't yours";
+"flujoPartidaMotivo.loans" = "Loans your balance already counts";
 "flujoPartidaMotivo.exchangeRate" = "Exchange rate";
 "flujoPartidaMotivo.several" = "Other balance changes";
 "flujoPartidaMotivo.showBreakdown" = "Shows what it's made of";

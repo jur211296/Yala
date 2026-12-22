@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "PRESTAMO-EN-FLUJO"
+  ],
+  "coverage": "unit:YalaTests/PrestamosFlujo20261221/PrestamosFlujoSaldoTests,YalaTests/Prestamos/PrestamosFlujoTests,PrestamosPuenteTests — 2026-12-21 (YAL-126): ver cash-flow-plan/2026-12-21-prestamos-con-personas.",
+  "lastVerified": "2026-12-21"
+}
