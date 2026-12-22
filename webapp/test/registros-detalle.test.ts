@@ -133,6 +133,36 @@ describe("el detalle completo (`TransactionDetailSheet`)", () => {
     expect((await detalle("Sueldo")).metas).toEqual([]);
   });
 
+  describe("con cuotas adelantadas", () => {
+    /** El televisor (12 cuotas, la primera el 15 de diciembre) con `adelantadas`; hoy es 15 de enero. */
+    const televisor = async (adelantadas: number | null) => {
+      const otro = await world();
+      const ana = otro.supabase.addUser({ email: "ana3@yala.test" });
+      sembrar(otro, ana);
+      // `null`: la nube no tiene la columna, y pedirla falla.
+      if (adelantadas === null) otro.supabase.deniedColumns.set("tx_items", new Set(["installment_prepaid_count"]));
+      else Object.assign(otro.supabase.tables.get("tx_items")!.find((t) => t.note === "Televisor")!, { installment_prepaid_count: adelantadas });
+      await otro.socialLogin(ana);
+      const { cuotas } = await detalle("Televisor", otro);
+      // La nube falsa devuelve la fila entera: que la columna se pida de verdad se mira aparte.
+      expect(otro.supabase.calls.some((c) => c.search.includes("installment_prepaid_count"))).toBe(true);
+      return cuotas;
+    };
+
+    it("lo que queda no cuenta las adelantadas", async () => {
+      expect((await detalle("Televisor")).cuotas).toMatchObject({ estado: { tipo: "en_curso", numero: 2, quedan: 1000 } });
+      expect(await televisor(3)).toMatchObject({ cuotas: 12, estado: { tipo: "en_curso", numero: 2, quedan: 700 } });
+    });
+
+    it("pagada la primera y adelantadas las otras 11, la compra terminó", async () => {
+      expect(await televisor(11)).toEqual({ cuotas: 12, estado: { tipo: "terminada" } });
+    });
+
+    it("si la nube aún no tiene la columna, las cuotas salen como sin adelanto", async () => {
+      expect(await televisor(null)).toMatchObject({ cuotas: 12, estado: { tipo: "en_curso", numero: 2, quedan: 1000 } });
+    });
+  });
+
   it("si a la nube le faltan las columnas de 2.4 o el permiso de metas, el resto del detalle llega", async () => {
     const otro = await world();
     const ana = otro.supabase.addUser({ email: "ana2@yala.test" });

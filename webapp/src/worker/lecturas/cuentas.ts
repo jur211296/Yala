@@ -36,7 +36,7 @@ import type { Movimiento } from "../../client/app/api";
 import type { Trozo } from "../../client/app/estadisticas/tipos";
 import { resumenDeCompras, terminos, type CompraLeida, type Terminos } from "./cuotasCalculo";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
-import { calendarioDe } from "./registros";
+import { calendarioDe, conAdelantadas } from "./registros";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Tarjeta } from "./tarjeta";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
@@ -390,6 +390,8 @@ interface CuotasRow {
   installment_count: number | null;
   installment_annual_rate: number | string | null;
   installment_first_due_date: string | null;
+  /** web8_02: cuántas de las últimas se adelantaron. Falta mientras la nube no tenga la columna. */
+  installment_prepaid_count?: number | null;
 }
 
 export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams): Promise<DetalleDeCuenta> {
@@ -414,15 +416,15 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   const esTarjeta = grupo.cuenta.type === TARJETA && grupo.cuenta.is_system_account !== true;
   // Cada una de estas columnas llegó en su migración: si falta una, lo demás sale.
   const suya = <T>(columnas: string) => reader.one<T>("accounts", [["select", columnas], NOT_DELETED, ["sync_id", `eq.${grupo.cuenta.sync_id}`]], 1).then((r) => r[0] ?? null);
+  const leerCuotas = (extra: string) =>
+    reader.all<CuotasRow>("tx_items", [["select", `sync_id,installment_count,installment_annual_rate,installment_first_due_date${extra}`], NOT_DELETED, ["account_ref", enLista(ids)], ["installment_count", "not.is.null"], POR_ID]);
   const [txs, ahorro, dias, limite, cuotas] = await Promise.all([
     reader.all<TxRow>("tx_items", [["select", COLUMNS.tx], NOT_DELETED, ["account_ref", enLista(ids)], ["order", "date.desc,sync_id.desc"]]),
     suya<{ annual_yield_rate: number | string | null; term_deposit_maturity: string | null }>("annual_yield_rate,term_deposit_maturity").catch(() => null),
     esTarjeta ? suya<{ credit_card_statement_day: number | null; credit_card_payment_day: number | null }>("credit_card_statement_day,credit_card_payment_day").catch(() => "fallo" as const) : null,
     esTarjeta ? suya<{ credit_limit: number | string | null }>("credit_limit").then((r) => num(r?.credit_limit), () => null) : null,
     esTarjeta
-      ? reader
-          .all<CuotasRow>("tx_items", [["select", "sync_id,installment_count,installment_annual_rate,installment_first_due_date"], NOT_DELETED, ["account_ref", enLista(ids)], ["installment_count", "not.is.null"], POR_ID])
-          .catch(() => "fallo" as const)
+      ? conAdelantadas(leerCuotas).catch(() => "fallo" as const)
       : null,
   ]);
 
@@ -470,7 +472,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
     );
     const terminosDe = (a: Apunte): Terminos | null => {
       const r = deCuotas.get(a.id);
-      return r ? terminos(a.importe, r.installment_count, num(r.installment_annual_rate), r.installment_first_due_date ? dayInZone(r.installment_first_due_date, tz) : null) : null;
+      return r ? terminos(a.importe, r.installment_count, num(r.installment_annual_rate), r.installment_first_due_date ? dayInZone(r.installment_first_due_date, tz) : null, r.installment_prepaid_count ?? null) : null;
     };
     // Con la última cotización guardada; la tabla fija de respaldo no es un tipo de cambio de verdad, y entonces no hay línea.
     const convertir = (v: number, de: string) => {

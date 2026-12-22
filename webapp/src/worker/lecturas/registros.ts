@@ -14,7 +14,7 @@
  * - Una tarjeta con varias divisas se elige entera, con sus líneas (`AccountLineLogic`).
  * - Una cuenta excluida de las estadísticas y sin archivar no enseña sus registros (`Account.keepsHistory`).
  */
-import { COLUMNS, NOT_DELETED, type YalaReader } from "../../../../shared-core/src/data";
+import { COLUMNS, NOT_DELETED, UpstreamError, type YalaReader } from "../../../../shared-core/src/data";
 import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
 import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
@@ -540,18 +540,33 @@ type FilaDelDetalle = TxRow & {
   installment_count?: number | null;
   installment_annual_rate?: number | string | null;
   installment_first_due_date?: string | null;
+  /** web8_02: cuántas de las últimas se adelantaron. Falta mientras la nube no tenga la columna. */
+  installment_prepaid_count?: number | null;
   meta_ref?: string | null;
 };
 
 // `meta_ref` ya viene en `COLUMNS.tx` (y el lector la quita si la nube no la tiene).
 const NUEVAS = "installment_count,installment_annual_rate,installment_first_due_date";
 
+/**
+ * Lee compras en cuotas con cuántas se adelantaron (`leer` recibe lo que se suma al `select`). Solo si la nube aún no tiene
+ * esa columna (42703) o no la deja leer (42501) relee sin ella; otro fallo sale como fallo: releer daría por no adelantado
+ * lo que sí se adelantó.
+ */
+export function conAdelantadas<T>(leer: (extra: string) => Promise<T>): Promise<T> {
+  return leer(",installment_prepaid_count").catch((e: unknown) => {
+    if (e instanceof UpstreamError && /42703|42501/.test(e.message)) return leer("");
+    throw e;
+  });
+}
+
 async function filaDelDetalle(ctx: ToolContext, id: string): Promise<FilaDelDetalle | null> {
   const leer = async (select: string) =>
     (await ctx.reader.one<FilaDelDetalle>("tx_items", [["select", select], NOT_DELETED, ["sync_id", `eq.${id}`]], 1))[0] ?? null;
   for (const extra of [`,exchange_rate,split_total_amount,${NUEVAS}`, ",exchange_rate,split_total_amount", ""]) {
     try {
-      return await leer(`${COLUMNS.tx}${extra}`);
+      const select = `${COLUMNS.tx}${extra}`;
+      return await (extra.endsWith(NUEVAS) ? conAdelantadas((mas) => leer(select + mas)) : leer(select));
     } catch (e) {
       if (extra === "") throw e;
     }
@@ -691,7 +706,7 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
   }
   const total = num(tx.split_total_amount);
 
-  const t = terminos(num(tx.amount), tx.installment_count ?? null, num(tx.installment_annual_rate), tx.installment_first_due_date ? dayInZone(tx.installment_first_due_date, tz) : null);
+  const t = terminos(num(tx.amount), tx.installment_count ?? null, num(tx.installment_annual_rate), tx.installment_first_due_date ? dayInZone(tx.installment_first_due_date, tz) : null, tx.installment_prepaid_count ?? null);
 
   return {
     hora,

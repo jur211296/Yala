@@ -8,6 +8,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DetalleDeCuenta, Cuentas, Apunte } from "../src/worker/lecturas/cuentas";
 import { agrupar, esDinero, leerElegidas, resumenDeApuntes, saldoPorDia, soloCambios } from "../src/worker/lecturas/cuentas";
+import type { Cuotas } from "../src/worker/lecturas/cuotas";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Asiento } from "../src/worker/lecturas/tarjeta";
 import { world, type TestUser, type World } from "./fakes";
 
@@ -386,6 +387,60 @@ describe("/api/cuentas y su detalle", () => {
       sinColumnas(m, columna);
       expect(await detalle(m, "Visa"), columna).toMatchObject({ tarjeta: { tipo: "fallo" }, cuenta: { saldo: -840 } });
     }
+  });
+
+  describe("con cuotas adelantadas", () => {
+    /** Cambia la compra «laptop» de la Visa: S/ 600 en 6, la primera el 5 de febrero, que es la del corte abierto. */
+    const conLaptop = (o: object) => (m: World) => void Object.assign(m.supabase.tables.get("tx_items")!.find((t) => t.sync_id === id("laptop"))!, o);
+    const visa = async (m: World) => {
+      const { tarjeta: t, cuenta: c } = await detalle(m, "Visa");
+      if (t?.tipo !== "estado") throw new Error(`tarjeta: ${t?.tipo}`);
+      return { linea: t.lineas[0]!, cuotas: t.cuotas, uso: t.uso, saldo: c!.saldo };
+    };
+    const deCuotas = async (m: World) => (await pedir<Cuotas>(m, "/api/cuotas")).compras!.grupos.flatMap((g) => g.compras).find((c) => c.titulo === "laptop");
+
+    it("2 de 100: pasan de «En cuotas» a «Pagas en el corte» y lo que debes no cambia", async () => {
+      const m = await entrar(conLaptop({ installment_prepaid_count: 2 }));
+      const v = await visa(m);
+      // La nube falsa devuelve la fila entera: que la columna se pida de verdad se mira aparte.
+      expect(m.supabase.calls.some((c) => c.search.includes("installment_prepaid_count"))).toBe(true);
+      expect(v.linea).toMatchObject({ deuda: 840, pagado: 100, facturado: 500, proximo_corte: 40, en_cuotas: 300 });
+      expect([v.saldo, v.uso?.usado]).toEqual([-840, 915]);
+      expect(v.cuotas).toMatchObject([{ adelantadas: 2, estado: { tipo: "en_curso", numero: 1, quedan: 300 } }]);
+    });
+
+    it("con intereses y céntimos cuadra con la pantalla Cuotas", async () => {
+      const compra = { amount: -599.9, amount_in_preferred_currency: -599.9, installment_count: 7, installment_annual_rate: "0.45000000" };
+      const sin = await visa(await entrar(conLaptop(compra)));
+      const m = await entrar(conLaptop({ ...compra, installment_prepaid_count: 3 }));
+      const con = await visa(m);
+      const enCuotas = await deCuotas(m);
+      expect(enCuotas!.monto_adelantado).toBeGreaterThan(0);
+      // Lo que sube «Pagas en el corte» y baja «En cuotas» es lo que Cuotas dice que ya adelantaste.
+      expect(con.linea.facturado - sin.linea.facturado).toBeCloseTo(enCuotas!.monto_adelantado, 6);
+      expect(sin.linea.en_cuotas - con.linea.en_cuotas).toBeCloseTo(enCuotas!.monto_adelantado, 6);
+      expect(con.linea.deuda).toBe(sin.linea.deuda);
+      expect(con.cuotas[0]).toMatchObject({ adelantadas: 3, monto_adelantado: enCuotas!.monto_adelantado, estado: enCuotas!.estado });
+    });
+
+    it("adelantadas todas las que quedaban, no queda nada «En cuotas»", async () => {
+      expect((await visa(await entrar(conLaptop({ installment_prepaid_count: 5 })))).linea).toMatchObject({ deuda: 840, facturado: 800, proximo_corte: 40, en_cuotas: 0 });
+      const liquidada = await visa(await entrar(conLaptop({ installment_prepaid_count: 6 })));
+      expect(liquidada.linea).toMatchObject({ deuda: 840, facturado: 800, en_cuotas: 0 });
+      expect(liquidada.cuotas).toEqual([]);
+    });
+
+    it("si la nube aún no tiene la columna, sale como sin adelanto y no falla", async () => {
+      const m = await entrar();
+      m.supabase.deniedColumns.set("tx_items", new Set(["installment_prepaid_count"]));
+      expect((await visa(m)).linea).toMatchObject({ deuda: 840, facturado: 300, proximo_corte: 40, en_cuotas: 500 });
+    });
+
+    it("si esa lectura se corta por otra cosa, lo dice en vez de dar la cifra sin el adelanto", async () => {
+      const m = await entrar(conLaptop({ installment_prepaid_count: 2 }));
+      sinColumnas(m, "installment_prepaid_count");
+      expect((await detalle(m, "Visa")).tarjeta).toEqual({ tipo: "fallo" });
+    });
   });
 
   it("una que no existe, una consulta mal escrita y «solo Grupos»", async () => {

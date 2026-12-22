@@ -41,6 +41,7 @@ import type { CupoConciliador } from "../client/app/api";
 import { agrupar } from "./lecturas/cuentas";
 import { plan } from "./lecturas/plan";
 import { terminos } from "./lecturas/cuotasCalculo";
+import { conAdelantadas } from "./lecturas/registros";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -149,6 +150,8 @@ interface CuotasFila {
   installment_count: number | null;
   installment_annual_rate: number | string | null;
   installment_first_due_date: string | null;
+  /** web8_02: cuántas de las últimas se adelantaron. Falta mientras la nube no tenga la columna. */
+  installment_prepaid_count?: number | null;
 }
 
 const redondear = (v: number) => Math.round(v * 10_000) / 10_000;
@@ -178,6 +181,14 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const tarjeta = principal.type === TARJETA;
   const ids = g.lineas.map((a) => a.sync_id);
   const enLista = `in.(${ids.join(",")})`;
+  const leerCuotas = (extra: string) =>
+    reader.all<CuotasFila>("tx_items", [
+      ["select", `sync_id,installment_count,installment_annual_rate,installment_first_due_date${extra}`],
+      NOT_DELETED,
+      ["account_ref", enLista],
+      ["installment_count", "not.is.null"],
+      POR_ID,
+    ]);
   // Cada una de estas columnas llegó en su migración: si falta una, se concilia por mes y sin cuotas.
   const [dias, txs, cuotas] = await Promise.all([
     tarjeta
@@ -191,15 +202,7 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
       : null,
     reader.all<TxFila>("tx_items", [["select", "sync_id,date,local_day,amount,note,subcategory_ref,account_ref,balance_adjustment_type"], NOT_DELETED, ["account_ref", enLista], POR_ID]),
     tarjeta
-      ? reader
-          .all<CuotasFila>("tx_items", [
-            ["select", "sync_id,installment_count,installment_annual_rate,installment_first_due_date"],
-            NOT_DELETED,
-            ["account_ref", enLista],
-            ["installment_count", "not.is.null"],
-            POR_ID,
-          ])
-          .then((r) => r.rows, () => [] as CuotasFila[])
+      ? conAdelantadas(leerCuotas).then((r) => r.rows, () => [] as CuotasFila[])
       : ([] as CuotasFila[]),
   ]);
   const corte = dias?.credit_card_statement_day ?? null;
@@ -222,7 +225,7 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
       if (monto === null) continue;
       const dia = diaDe(t);
       const c = deCuotas.get(t.sync_id);
-      const enCuotas = c && dia ? terminos(monto, c.installment_count, num(c.installment_annual_rate), c.installment_first_due_date ? dayInZone(c.installment_first_due_date, tz) : null) : null;
+      const enCuotas = c && dia ? terminos(monto, c.installment_count, num(c.installment_annual_rate), c.installment_first_due_date ? dayInZone(c.installment_first_due_date, tz) : null, c.installment_prepaid_count ?? null) : null;
       const r: RegistroYala = { id: t.sync_id, dia: dia ?? periodo.desde, monto, nombre: nombreDe(t) };
       if (esAjuste(t.balance_adjustment_type)) r.ajuste = true;
       if (enCuotas) r.cuotas = enCuotas;
