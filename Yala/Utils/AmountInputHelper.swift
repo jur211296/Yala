@@ -162,7 +162,20 @@ enum AmountInputHelper {
         let grouping = locale.groupingSeparator ?? ","
         let decimal = locale.decimalSeparator ?? "."
         let cleaned = text.replacing(grouping, with: "").replacing(decimal, with: ".")
-        return Double(cleaned) ?? 0
+        // Un número imposible (200 cifras seguidas) se lee como lo ilegible: 0. Ver `representable`.
+        guard let value = Double(cleaned), representable(value) != nil else { return 0 }
+        return value
+    }
+
+    /// `value` en `Decimal`, o `nil` si no es un monto con el que se pueda operar.
+    ///
+    /// `Decimal(_:)` **cierra la app** con un infinito, y con un `Double` finito que no le cabe (desde ~1e145) devuelve
+    /// NaN sin avisar. Los dos se escribían en un campo de monto: 309 cifras cerraban la app al guardar (YALA-IOS-1J) y
+    /// 200 se guardaban y cerraban el Panel en cada arranque (YALA-IOS-1H).
+    nonisolated static func representable(_ value: Double) -> Decimal? {
+        guard value.isFinite else { return nil }
+        let decimal = Decimal(value)
+        return decimal.isNaN ? nil : decimal
     }
 
     /// Formats a Double with thousand grouping separators and 2 decimal places, respecting locale.

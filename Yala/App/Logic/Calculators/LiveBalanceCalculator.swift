@@ -202,7 +202,7 @@ struct LiveBalanceCalculator {
         mutating func sumar(_ tx: TransactionItem) {
             guard entersBalance(tx), let acc = tx.account else { return }
             sumar(cuentaID: acc.persistentModelID, entraEnSaldo: true, fecha: tx.date,
-                  moneda: tx.currencyCode, monto: Decimal(tx.amount))
+                  moneda: tx.currencyCode, monto: tx.summableAmount)
         }
 
         /// La regla, sobre lo ya leído: `entraEnSaldo` es `entersBalance(tx)` y `moneda`/`monto` lo que suma
@@ -257,7 +257,7 @@ struct LiveBalanceCalculator {
     /// `convertAtLatestRate` (`BalanceValuation`): así su último punto ES la cifra del saldo, por construcción
     /// (ticket `panel-balance-chart-contradicts-its-own-figure`).
     static func addNative(_ transaction: TransactionItem, to nativeBalances: inout [String: Decimal]) {
-        addNative(moneda: transaction.currencyCode, monto: Decimal(transaction.amount), to: &nativeBalances)
+        addNative(moneda: transaction.currencyCode, monto: transaction.summableAmount, to: &nativeBalances)
     }
 
     /// `addNative` sobre lo ya leído de la fila (`SumaSaldoVivo`, las filas de la foto de los widgets).

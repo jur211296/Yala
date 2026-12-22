@@ -287,6 +287,15 @@ enum AccountCurrencyMigrationService {
             // persona acaba de confirmar en pantalla.
             guard let conversion else { continue }
 
+            // Un importe que no es un número (`AmountInputHelper.representable`) no se convierte: se queda como está,
+            // a la vista para corregirlo, en vez de pasar a NaN.
+            guard AmountInputHelper.representable(row.amount) != nil else {
+                row.currencyCode = target
+                row.recalculatePreferredCurrency(context: context)
+                converted += 1
+                continue
+            }
+
             let rate = ratio(of: conversion.convertedAmount, over: row.amount)
             row.amount = (conversion.convertedAmount as NSDecimalNumber).doubleValue
             row.currencyCode = target
@@ -316,7 +325,7 @@ enum AccountCurrencyMigrationService {
         // interno del converter, que en un test recién montado está vacío — y entonces convierte
         // por la tabla estática sin que nada lo diga.
         let outcome = CurrencyConverter.shared.convertChecked(
-            Decimal(row.amount),
+            row.summableAmount,
             from: source,
             to: target,
             on: row.date,

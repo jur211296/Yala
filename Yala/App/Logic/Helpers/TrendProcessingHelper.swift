@@ -51,6 +51,9 @@ struct TrendProcessingHelper {
     }
 
     /// Calculates the Y-axis domain for the trend chart.
+    ///
+    /// Los puntos que no son un número (NaN, infinito) no cuentan: con uno, `lowerBound...upperBound` cerraba la app en
+    /// cada arranque (YALA-IOS-1H). Sin ninguno válido, el rango es el de una gráfica sin puntos.
     /// - Parameters:
     ///   - points: The processed trend points.
     ///   - isExpense: Whether the trend is for expenses (affects domain logic).
@@ -59,7 +62,9 @@ struct TrendProcessingHelper {
         for points: [BarPoint],
         isExpense: Bool
     ) -> ClosedRange<Double> {
-        let values = points.map(\.value)
+        // Acotados para que el margen no se salga de lo que cabe en un `Double`.
+        let limit = Double.greatestFiniteMagnitude / 4
+        let values = points.map(\.value).filter(\.isFinite).map { min(max($0, -limit), limit) }
         let maxVal = values.max() ?? 0
         let minVal = values.min() ?? 0
         let topBuffer = max(abs(maxVal) * 0.05, 100)
