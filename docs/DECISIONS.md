@@ -2,14 +2,15 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (161 entradas)
+## Índice (162 entradas)
 
-> **No hace falta leer este fichero entero** — son 385 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 386 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-21` [Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los wi](#2026-12-21-lote-del-21-dic-2133-los-comentarios-de-la-build-7-los-logos-de-las-ia-y-la-auditora-de-los-widgets-de-ios)
 - `2026-12-18` [Lote del 18-dic (08:34): encolar lo listo y los hallazgos de la noche, y el conciliador web con una ](#2026-12-18-lote-del-18-dic-0834-encolar-lo-listo-y-los-hallazgos-de-la-noche-y-el-conciliador-web-con-una-conciliacin-gratis-al-mes)
-- `2026-12-17` [Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los ](#2026-12-17-lote-del-17-dic-1057-1418-el-ci-primero-en-la-cola-la-web-a-staging-y-aprobar-desde-fuera-los-gastos-del-correo)
 - `2026-12-17` [Lote del 17-dic (16:16-16:32): el diseño del correo de invitación y el conciliador en tarjetas de cr](#2026-12-17-lote-del-17-dic-1616-1632-el-diseo-del-correo-de-invitacin-y-el-conciliador-en-tarjetas-de-crdito)
+- `2026-12-17` [Lote del 17-dic (10:57-14:18): el CI primero en la cola, la web a staging y aprobar desde fuera los ](#2026-12-17-lote-del-17-dic-1057-1418-el-ci-primero-en-la-cola-la-web-a-staging-y-aprobar-desde-fuera-los-gastos-del-correo)
 - `2026-12-16` [Lote del 16-dic (09:34-18:18): invitar por correo a un grupo, /eval-builder sin gasto extra y las tr](#2026-12-16-lote-del-16-dic-0934-1818-invitar-por-correo-a-un-grupo-eval-builder-sin-gasto-extra-y-las-trabas-de-los-pr)
 - `2026-12-15` [TestFlight 2.4 (4) sale cuando entren la Bandeja con la mascota y el resto de la mascota](#2026-12-15-testflight-24-4-sale-cuando-entren-la-bandeja-con-la-mascota-y-el-resto-de-la-mascota)
 - `2026-12-08` [Lote del 8-dic (06:31-07:17): avisos de grupos sin resolver, cuarentena una semana más y cuatro maqu](#2026-12-08-lote-del-8-dic-0631-0717-avisos-de-grupos-sin-resolver-cuarentena-una-semana-ms-y-cuatro-maquetas-de-24-aprobadas)
@@ -28,11 +29,11 @@
 - `2026-11-23` [Lote del 23-nov (15:02-15:51): la build 7 espera todo lo de 2.3, y la web a Cloudflare sin desplegar](#2026-11-23-lote-del-23-nov-1502-1551-la-build-7-espera-todo-lo-de-23-y-la-web-a-cloudflare-sin-desplegar)
 - `2026-11-23` [Lote del 23-nov (10:31-11:13): barrido de QA antes de la build 7, en el iPhone 14 real](#2026-11-23-lote-del-23-nov-1031-1113-barrido-de-qa-antes-de-la-build-7-en-el-iphone-14-real)
 - `2026-11-23` [Lote del 23-nov (07:30-09:59): Salud financiera como el Panel, semana 7 de marketing, esquemas de Cl](#2026-11-23-lote-del-23-nov-0730-0959-salud-financiera-como-el-panel-semana-7-de-marketing-esquemas-de-cloudkit-con-dan-e-importar-de-splitwise-ya-hecho)
+- `2026-11-22` [Lote del 21 y 22-nov: consolas confirmadas, la sesión de las reglas de captura pausada y retomada, u](#2026-11-22-lote-del-21-y-22-nov-consolas-confirmadas-la-sesin-de-las-reglas-de-captura-pausada-y-retomada-uso-de-lnea-con-campo-propio-editor-de-la-bandeja-botones-del-toolbar-en-primary-y-la-hoja-esto-le)
 - `2026-11-22` [Lote del 22-nov (15:05): despliegue del límite de tarjeta a producción, comercios en común con lo re](#2026-11-22-lote-del-22-nov-1505-despliegue-del-lmite-de-tarjeta-a-produccin-comercios-en-comn-con-lo-recomendado-y-uso-de-lnea-en-tarjetas-con-dos-monedas)
 - `2026-11-22` [El conector de Claude sale a producción con Dan, y su SQL cambia solo el id del conector en el hook ](#2026-11-22-el-conector-de-claude-sale-a-produccin-con-dan-y-su-sql-cambia-solo-el-id-del-conector-en-el-hook-de-yala-web)
 - `2026-11-22` [Yala IA ampliada al 100 % en producción, conector de pruebas en mcp-staging.yala-app.pe y Face ID en](#2026-11-22-yala-ia-ampliada-al-100--en-produccin-conector-de-pruebas-en-mcp-stagingyala-apppe-y-face-id-en-la-app-publicada)
 - `2026-11-22` [Lote del 22-nov (10:01-10:03): conector completo, campo de reglas de captura antes de la build, «Est](#2026-11-22-lote-del-22-nov-1001-1003-conector-completo-campo-de-reglas-de-captura-antes-de-la-build-esto-le-opcin-a-correos-de-seguridad-apagados-y-la-causa-de-las-tandas-5-y-6)
-- `2026-11-22` [Lote del 21 y 22-nov: consolas confirmadas, la sesión de las reglas de captura pausada y retomada, u](#2026-11-22-lote-del-21-y-22-nov-consolas-confirmadas-la-sesin-de-las-reglas-de-captura-pausada-y-retomada-uso-de-lnea-con-campo-propio-editor-de-la-bandeja-botones-del-toolbar-en-primary-y-la-hoja-esto-le)
 - `2026-11-22` [Límite de la tarjeta como campo sincronizado: «uso de línea» en la hoja de cuenta](#2026-11-22-lmite-de-la-tarjeta-como-campo-sincronizado-uso-de-lnea-en-la-hoja-de-cuenta)
 - `2026-11-21` [Pago planificado compartido: quién paga se elige al registrar, no se guarda](#2026-11-21-pago-planificado-compartido-quin-paga-se-elige-al-registrar-no-se-guarda)
 - `2026-11-21` [Lote del 21-nov (mañana): CI más rápido, logos en «Elige los pagos», «Reusar» con gastos de grupo, a](#2026-11-21-lote-del-21-nov-maana-ci-ms-rpido-logos-en-elige-los-pagos-reusar-con-gastos-de-grupo-asistente-de-pago-planificado-completo-auditora-de-decisiones-y-consolas-resueltas)
@@ -46,11 +47,11 @@
 - `2026-11-18` [Avisos del banco sin Gmail: se quita `gmail.readonly` y se sigue con lo que hay](#2026-11-18-avisos-del-banco-sin-gmail-se-quita-gmailreadonly-y-se-sigue-con-lo-que-hay)
 - `2026-11-18` [Verificación de Google: no se paga la evaluación CASA de `gmail.readonly`](#2026-11-18-verificacin-de-google-no-se-paga-la-evaluacin-casa-de-gmailreadonly)
 - `2026-11-18` [Lote del 18-nov (mañana): flujo de caja por subcategoría, logo del comercio solo en Pagos planificad](#2026-11-18-lote-del-18-nov-maana-flujo-de-caja-por-subcategora-logo-del-comercio-solo-en-pagos-planificados-y-yala-web-a-produccin)
+- `2026-11-17` [Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la ho](#2026-11-17-lote-del-17-nov-tarde-desde-un-registro-yala-web-nuevo-registro-una-vista-por-sesin-y-la-hoja-esto-le)
 - `2026-11-17` [Lote del 17-nov (noche): flujo de caja, Comparativa, crear por pasos, Salud financiera, perfil, hoja](#2026-11-17-lote-del-17-nov-noche-flujo-de-caja-comparativa-crear-por-pasos-salud-financiera-perfil-hoja-de-cuenta-y-iphone-duo)
 - `2026-11-17` [Verificación: se aplica todo lo recomendado de la propuesta del 17-nov](#2026-11-17-verificacin-se-aplica-todo-lo-recomendado-de-la-propuesta-del-17-nov)
 - `2026-11-17` [Lote del 17-nov (madrugada): chips en horizontal, nota de salud, historial purgado, Resumen con hora](#2026-11-17-lote-del-17-nov-madrugada-chips-en-horizontal-nota-de-salud-historial-purgado-resumen-con-hora-cachs-y-el-video-de-gmail)
 - `2026-11-17` [Verificación: se aplica lo recomendado, pero sin pruebas de interfaz en el CI del PR](#2026-11-17-verificacin-se-aplica-lo-recomendado-pero-sin-pruebas-de-interfaz-en-el-ci-del-pr)
-- `2026-11-17` [Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la ho](#2026-11-17-lote-del-17-nov-tarde-desde-un-registro-yala-web-nuevo-registro-una-vista-por-sesin-y-la-hoja-esto-le)
 - `2026-11-16` [Yala web como la app: todo lo recomendado de la maqueta, en seis lotes](#2026-11-16-yala-web-como-la-app-todo-lo-recomendado-de-la-maqueta-en-seis-lotes)
 - `2026-11-16` [Yala web se parece lo más posible a Yala en el iPhone](#2026-11-16-yala-web-se-parece-lo-ms-posible-a-yala-en-el-iphone)
 - `2026-11-16` [Lote del 16-nov (tarde): el hero del Panel es el estándar, y los guiados de Yala IA van por subcateg](#2026-11-16-lote-del-16-nov-tarde-el-hero-del-panel-es-el-estndar-y-los-guiados-de-yala-ia-van-por-subcategoras-con-opciones-avanzadas-al-final)
@@ -131,16 +132,16 @@
 - `2026-05-10` [..05-11] Onboarding restyle — 5 iteraciones de QA visual (iter1-iter5)](#2026-05-1005-11-onboarding-restyle--5-iteraciones-de-qa-visual-iter1-iter5)
 - `2026-05-09` [Onboarding completo restyling — Welcome Hero/Chooser + Yala AI + 8 steps](#2026-05-09-onboarding-completo-restyling--welcome-herochooser--yala-ai--8-steps)
 - `2026-05-09` [Fix bug deeplinks a tabs ocultos en "Más" — centralizar `selectMainTab`](#2026-05-09-fix-bug-deeplinks-a-tabs-ocultos-en-ms--centralizar-selectmaintab)
+- `2026-05-08` [Fix subcategorías vacías en Grupos + FullModeActivation rediseñado](#2026-05-08-fix-subcategoras-vacas-en-grupos--fullmodeactivation-rediseado)
 - `2026-05-08` [Yala AI Onboarding — tutorial de 4 pasos post-consent](#2026-05-08-yala-ai-onboarding--tutorial-de-4-pasos-post-consent)
 - `2026-05-08` [Groups Pulido — Sprint Pulido 2 (9 bugs UX) + Sprint Pulido 3 (cierre diferidos)](#2026-05-08-groups-pulido--sprint-pulido-2-9-bugs-ux--sprint-pulido-3-cierre-diferidos)
-- `2026-05-08` [Fix subcategorías vacías en Grupos + FullModeActivation rediseñado](#2026-05-08-fix-subcategoras-vacas-en-grupos--fullmodeactivation-rediseado)
 - `2026-05-07` [A4 v3.2 — Welcome Hero + Chooser fix unificado (Sprint 2/2.1 polish visual)](#2026-05-07-a4-v32--welcome-hero--chooser-fix-unificado-sprint-221-polish-visual)
 - `2026-05-07` [A4 v3.2 — Fix P0 #2 (nudge dormant sin grupos) + #6 (Welcome Hero residual tras reinstall)](#2026-05-07-a4-v32--fix-p0-2-nudge-dormant-sin-grupos--6-welcome-hero-residual-tras-reinstall)
 - `2026-05-07` [Cleanup sistémico de duplicados CloudKit (TODO #10)](#2026-05-07-cleanup-sistmico-de-duplicados-cloudkit-todo-10)
 - `2026-05-06` [A4 — Landing + AASA + Welcome Chooser (cierra Fase A del épico Grupos)](#2026-05-06-a4--landing--aasa--welcome-chooser-cierra-fase-a-del-pico-grupos)
+- `2026-05-05` [A0-Bridge — rediseño completo del bridge SplitExpense ↔ TransactionItem (modelo M5)](#2026-05-05-a0-bridge--rediseo-completo-del-bridge-splitexpense--transactionitem-modelo-m5)
 - `2026-05-05` [A0-Bridge V2.0 — completa items P0+P1 diferidos](#2026-05-05-a0-bridge-v20--completa-items-p0p1-diferidos)
 - `2026-05-05` [Groups Pulido Final — Subset 3 (A6/A7/A8)](#2026-05-05-groups-pulido-final--subset-3-a6a7a8)
-- `2026-05-05` [A0-Bridge — rediseño completo del bridge SplitExpense ↔ TransactionItem (modelo M5)](#2026-05-05-a0-bridge--rediseo-completo-del-bridge-splitexpense--transactionitem-modelo-m5)
 - `2026-05-04` [Groups Pulido Final — Subset 2 (A9/A10/A12/A13)](#2026-05-04-groups-pulido-final--subset-2-a9a10a12a13)
 - `2026-04-28` [Traducciones reales — 4 locales completos (nl, pl, zh-Hans, ja)](#2026-04-28-traducciones-reales--4-locales-completos-nl-pl-zh-hans-ja)
 - `2026-04-28` [3 fixes runtime post-QA chat-registrar-transacciones](#2026-04-28-3-fixes-runtime-post-qa-chat-registrar-transacciones)
@@ -148,17 +149,17 @@
 - `2026-04-27` [Chat → Registrar transacciones (Opción C híbrida)](#2026-04-27-chat--registrar-transacciones-opcin-c-hbrida)
 - `2026-04-26` [Yala IA — pivot a context-rich (Opción B)](#2026-04-26-yala-ia--pivot-a-context-rich-opcin-b)
 - `2026-04-25` [AI toggles removal completo](#2026-04-25-ai-toggles-removal-completo)
-- `2026-04-24` [PP2-06d densidad CashFlow + Needs `.small`](#2026-04-24-pp2-06d-densidad-cashflow--needs-small)
 - `2026-04-24` [PP2-06c widgets `.small` chart-based](#2026-04-24-pp2-06c-widgets-small-chart-based)
 - `2026-04-24` [PP2-07 polish + Hero rediseñado (cierre épico Panel Polish #2)](#2026-04-24-pp2-07-polish--hero-rediseado-cierre-pico-panel-polish-2)
+- `2026-04-24` [PP2-06d densidad CashFlow + Needs `.small`](#2026-04-24-pp2-06d-densidad-cashflow--needs-small)
+- `2026-04-22` [PP2-03 Chrome Compacto de Widgets](#2026-04-22-pp2-03-chrome-compacto-de-widgets)
 - `2026-04-22` [PP2-01 Hero Compacto](#2026-04-22-pp2-01-hero-compacto)
 - `2026-04-22` [PP2-05 tamaño `.small` + pilotos](#2026-04-22-pp2-05-tamao-small--pilotos)
-- `2026-04-22` [PP2-03 Chrome Compacto de Widgets](#2026-04-22-pp2-03-chrome-compacto-de-widgets)
 - `2026-04-22` [Refactor consent/feature AI Insights](#2026-04-22-refactor-consentfeature-ai-insights)
 - `2026-04-21` [Sync Status: Banner Global vs Toolbar Indicator](#2026-04-21-sync-status-banner-global-vs-toolbar-indicator)
 - `2026-04-21` [Sync silencioso por defecto + banner pill global](#2026-04-21-sync-silencioso-por-defecto--banner-pill-global)
-- `2026-04-16` [..04-20] Épico Panel 2.0 (P20-01..P20-11)](#2026-04-1604-20-pico-panel-20-p20-01p20-11)
 - `2026-04-16` [containerRelativeFrame deadlock en ScrollView vertical](#2026-04-16-containerrelativeframe-deadlock-en-scrollview-vertical)
+- `2026-04-16` [..04-20] Épico Panel 2.0 (P20-01..P20-11)](#2026-04-1604-20-pico-panel-20-p20-01p20-11)
 - `2026-04-09` [GC-12: Permisos de grupo y flujo de invitación (2026-04-09)](#gc-12-permisos-de-grupo-y-flujo-de-invitacin-2026-04-09)
 - `2026-03-25` [Mindset onboarding: cuenta única = patrimonial, separadas = cashFlow](#2026-03-25-mindset-onboarding-cuenta-nica--patrimonial-separadas--cashflow)
 - `2026-03-05` [Filtros Excluir: Income/Expense siempre usa semántica de inclusión](#2026-03-05-filtros-excluir-incomeexpense-siempre-usa-semntica-de-inclusin)
@@ -187,6 +188,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-21] Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los widgets de iOS
+**Contexto:** Decisiones de Jürgen en el chat del 21-dic (21:33, Lima), con capturas de la build 7, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del corte de lectura en «Adelantar cuotas», que no ejecuta ninguna.
+**Decisión:** Luz verde a encolar todo el paquete: (1) sus **comentarios visuales de la mascota y Yala IA** en la build 7. (2) **Integraciones enseña los logos reales** de Claude, ChatGPT y Grok, no símbolos genéricos. (3) **Las hojas de ayuda de los widgets del Panel se corrigen:** la vista previa tapa la burbuja de la mascota y el título «Con tus datos». (4) **Los widgets de iOS se auditan** para tener menos y mejores.
+**Razones:** (3) «Están muy mal». (4) «Tenemos demasiados y ni sabemos si todos son útiles».
+**Consecuencias:** Van en tres lotes de la build 7 y una auditoría que solo propone: ningún widget se quita sin que Jürgen lo apruebe.
+**Estado:** Activa
 
 ### [2026-12-18] Lote del 18-dic (08:34): encolar lo listo y los hallazgos de la noche, y el conciliador web con una conciliación gratis al mes
 **Contexto:** Decisiones de Jürgen en el chat de Frank del 18-dic (08:34, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los gastos desde metas en la web, Yala IA y el conector (YAL-527), que ejecuta solo su parte de (1).
