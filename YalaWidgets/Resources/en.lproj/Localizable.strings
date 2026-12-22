@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Which categories your money goes to. Tap to see Distribution.";
 "widget.gallery.subcategoriesPie" = "Subcategory circle";
 "widget.gallery.subcategoriesPie.desc" = "Which subcategories your money goes to. Tap to see Distribution by subcategory.";
+"widget.spending.title" = "Where your money goes";
+"widget.spending.desc" = "Where your money goes, as a list or a circle. Tap to see Distribution.";
+"widget.spending.by" = "Show by";
 "widget.gallery.topCategories" = "Top spending categories";
 "widget.gallery.topCategories.desc" = "Your categories with the most spending. Tap to see Distribution.";
 "widget.gallery.topSubcategories" = "Top spending subcategories";

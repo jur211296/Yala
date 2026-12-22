@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Na jakie kategorie idą twoje pieniądze. Dotknij, aby zobaczyć Rozkład.";
 "widget.gallery.subcategoriesPie" = "Podkategorie na kole";
 "widget.gallery.subcategoriesPie.desc" = "Na jakie podkategorie idą twoje pieniądze. Dotknij, aby zobaczyć Rozkład według podkategorii.";
+"widget.spending.title" = "Na co wydajesz";
+"widget.spending.desc" = "Na co idą twoje pieniądze, jako lista lub koło. Dotknij, aby zobaczyć Rozkład.";
+"widget.spending.by" = "Pokaż według";
 "widget.gallery.topCategories" = "Kategorie z największymi wydatkami";
 "widget.gallery.topCategories.desc" = "Twoje kategorie z największymi wydatkami. Dotknij, aby zobaczyć Rozkład.";
 "widget.gallery.topSubcategories" = "Podkategorie z największymi wydatkami";

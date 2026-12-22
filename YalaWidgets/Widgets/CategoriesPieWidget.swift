@@ -4,6 +4,8 @@
 //
 //  Grande: el gasto del período por categoría en un aro con el total en el centro y una leyenda de hasta cinco
 //  filas (las cuatro primeras y «Otros» cuando hay más).
+//  Retirado de la galería de inicio (card YAL-691): lo reemplaza «En qué gastas». No se borra: el que ya está puesto se
+//  quedaría congelado con una cifra vieja.
 //
 
 import WidgetKit
@@ -189,6 +191,7 @@ struct CategoriesPieWidget: Widget {
         .configurationDisplayName("widget.gallery.categoriesPie")
         .description("widget.gallery.categoriesPie.desc")
         .supportedFamilies([.systemLarge])
+        .disfavoredLocations([.homeScreen], for: [.systemLarge])
     }
 }
 

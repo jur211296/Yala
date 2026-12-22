@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Aan welke categorieën je geld opgaat. Tik om Verdeling te zien.";
 "widget.gallery.subcategoriesPie" = "Subcategorieën in een cirkel";
 "widget.gallery.subcategoriesPie.desc" = "Aan welke subcategorieën je geld opgaat. Tik om Verdeling per subcategorie te zien.";
+"widget.spending.title" = "Waar je geld heen gaat";
+"widget.spending.desc" = "Waar je geld heen gaat, als lijst of als cirkel. Tik om Verdeling te zien.";
+"widget.spending.by" = "Tonen per";
 "widget.gallery.topCategories" = "Categorieën met de meeste uitgaven";
 "widget.gallery.topCategories.desc" = "Je categorieën met de meeste uitgaven. Tik om Verdeling te zien.";
 "widget.gallery.topSubcategories" = "Subcategorieën met de meeste uitgaven";

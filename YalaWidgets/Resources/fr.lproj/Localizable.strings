@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Dans quelles catégories part ton argent. Touche pour voir Distribution.";
 "widget.gallery.subcategoriesPie" = "Sous-catégories en cercle";
 "widget.gallery.subcategoriesPie.desc" = "Dans quelles sous-catégories part ton argent. Touche pour voir Distribution par sous-catégorie.";
+"widget.spending.title" = "Où va ton argent";
+"widget.spending.desc" = "Où va ton argent, en liste ou en cercle. Touche pour voir Distribution.";
+"widget.spending.by" = "Afficher par";
 "widget.gallery.topCategories" = "Catégories les plus dépensières";
 "widget.gallery.topCategories.desc" = "Tes catégories avec le plus de dépenses. Touche pour voir Distribution.";
 "widget.gallery.topSubcategories" = "Sous-catégories les plus dépensières";

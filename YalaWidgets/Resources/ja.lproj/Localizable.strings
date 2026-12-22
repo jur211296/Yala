@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "お金がどのカテゴリに使われているか。タップすると内訳を表示します。";
 "widget.gallery.subcategoriesPie" = "サブカテゴリの円グラフ";
 "widget.gallery.subcategoriesPie.desc" = "お金がどのサブカテゴリに使われているか。タップするとサブカテゴリ別の内訳を表示します。";
+"widget.spending.title" = "何に使ったか";
+"widget.spending.desc" = "お金の使い道をリストまたは円グラフで表示。タップすると内訳を表示します。";
+"widget.spending.by" = "表示単位";
 "widget.gallery.topCategories" = "支出の多いカテゴリ";
 "widget.gallery.topCategories.desc" = "支出の多いカテゴリ。タップすると内訳を表示します。";
 "widget.gallery.topSubcategories" = "支出の多いサブカテゴリ";

@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Für welche Kategorien dein Geld draufgeht. Tippe, um Verteilung zu sehen.";
 "widget.gallery.subcategoriesPie" = "Unterkategorien im Kreis";
 "widget.gallery.subcategoriesPie.desc" = "Für welche Unterkategorien dein Geld draufgeht. Tippe, um Verteilung nach Unterkategorie zu sehen.";
+"widget.spending.title" = "Wofür du ausgibst";
+"widget.spending.desc" = "Wohin dein Geld geht, als Liste oder als Kreis. Tippe, um Verteilung zu sehen.";
+"widget.spending.by" = "Anzeigen nach";
 "widget.gallery.topCategories" = "Kategorien mit den meisten Ausgaben";
 "widget.gallery.topCategories.desc" = "Deine Kategorien mit den meisten Ausgaben. Tippe, um Verteilung zu sehen.";
 "widget.gallery.topSubcategories" = "Unterkategorien mit den meisten Ausgaben";

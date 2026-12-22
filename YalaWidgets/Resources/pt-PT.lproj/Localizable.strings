@@ -28,6 +28,9 @@
 "widget.gallery.categoriesPie.desc" = "Em que categorias vai o teu dinheiro. Toca para ver Distribuição.";
 "widget.gallery.subcategoriesPie" = "Subcategorias em círculo";
 "widget.gallery.subcategoriesPie.desc" = "Em que subcategorias vai o teu dinheiro. Toca para ver Distribuição por subcategoria.";
+"widget.spending.title" = "Em que gastas";
+"widget.spending.desc" = "Para onde vai o teu dinheiro, em lista ou em círculo. Toca para ver Distribuição.";
+"widget.spending.by" = "Ver por";
 "widget.gallery.topCategories" = "Categorias com mais despesas";
 "widget.gallery.topCategories.desc" = "As tuas categorias com mais despesas. Toca para ver Distribuição.";
 "widget.gallery.topSubcategories" = "Subcategorias com mais despesas";

@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "In quali categorie va il tuo denaro. Tocca per vedere Distribuzione.";
 "widget.gallery.subcategoriesPie" = "Sottocategorie in cerchio";
 "widget.gallery.subcategoriesPie.desc" = "In quali sottocategorie va il tuo denaro. Tocca per vedere Distribuzione per sottocategoria.";
+"widget.spending.title" = "Dove spendi";
+"widget.spending.desc" = "Dove vanno i tuoi soldi, in elenco o in cerchio. Tocca per vedere Distribuzione.";
+"widget.spending.by" = "Mostra per";
 "widget.gallery.topCategories" = "Categorie con più spese";
 "widget.gallery.topCategories.desc" = "Le tue categorie con più spese. Tocca per vedere Distribuzione.";
 "widget.gallery.topSubcategories" = "Sottocategorie con più spese";

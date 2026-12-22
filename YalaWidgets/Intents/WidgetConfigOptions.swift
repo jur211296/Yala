@@ -55,3 +55,37 @@ enum QuickEntryActionOption: String, AppEnum {
         }
     }
 }
+
+// MARK: - Spending Breakdown Option
+
+/// Por qué reparte el gasto «En qué gastas». Los `rawValue` quedan guardados en el widget puesto: no se renombran.
+enum SpendingBreakdownOption: String, AppEnum {
+    case categories
+    case subcategories
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        TypeDisplayRepresentation(name: "widget.spending.by")
+    }
+
+    static var caseDisplayRepresentations: [SpendingBreakdownOption: DisplayRepresentation] {
+        [
+            .categories: DisplayRepresentation(title: "widget.ui.categories"),
+            .subcategories: DisplayRepresentation(title: "widget.ui.subcategories")
+        ]
+    }
+
+    /// Estadísticas › Distribución, con las categorías o con las subcategorías a la vista.
+    var path: String {
+        switch self {
+        case .categories: return "statistics/categories"
+        case .subcategories: return WidgetDeepLink.subcategories
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .categories: return String(localized: "widget.ui.categories", bundle: .main)
+        case .subcategories: return String(localized: "widget.ui.subcategories", bundle: .main)
+        }
+    }
+}

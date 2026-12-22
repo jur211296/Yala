@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "你的钱花在哪些分类上。轻点查看分布。";
 "widget.gallery.subcategoriesPie" = "子分类圆环";
 "widget.gallery.subcategoriesPie.desc" = "你的钱花在哪些子分类上。轻点按子分类查看分布。";
+"widget.spending.title" = "钱花在哪";
+"widget.spending.desc" = "你的钱花在哪里，以列表或圆环显示。轻点查看分布。";
+"widget.spending.by" = "查看方式";
 "widget.gallery.topCategories" = "支出最多的分类";
 "widget.gallery.topCategories.desc" = "你支出最多的分类。轻点查看分布。";
 "widget.gallery.topSubcategories" = "支出最多的子分类";

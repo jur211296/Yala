@@ -18,10 +18,7 @@ struct YalaWidgetsBundle: WidgetBundle {
         BalanceWidget()
         ExpenseWidget()
         CashFlowWidget()
-        TopCategoriesWidget()
-        TopSubcategoriesWidget()
-        CategoriesPieWidget()
-        SubcategoriesPieWidget()
+        EnQueGastasWidget()
         ScheduledPaymentsWidget()
         BudgetsWidget()
         GroupsWidget()
@@ -35,6 +32,10 @@ struct YalaWidgetsBundle: WidgetBundle {
 
         // Retirados de la galería de inicio (`disfavoredLocations`): siguen aquí para quien los tiene puestos
         LatestRecordsWidget()
+        TopCategoriesWidget()
+        TopSubcategoriesWidget()
+        CategoriesPieWidget()
+        SubcategoriesPieWidget()
         QuickVoiceEntryWidget()
         QuickImageEntryWidget()
 
