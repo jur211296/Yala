@@ -359,15 +359,14 @@ def fila_de(nombres, page, y):
     x = 0
     for n in nombres:
         w, h = json.loads(F[n].split("data-props='")[1].split("'>")[0])['$preview'].values()
-        pon(n, x, y, w, h, page, TIT[n], n not in ('Revisado', 'Cambia'))
+        pon(n, x, y, w, h, page, TIT[n], n not in ('Revisado', 'Cambia', 'RefAsis'))
         idx['notes'][f'c-{n.lower()}'] = {'x': x, 'y': y + h + 60, 'w': 928, 'text': f'Jürgen, comenta «{TIT[n]}» aquí:\n', 'size': 'm', 'fill': 'gray', 'page': page}
         x += w + 80
 fila_de(['U1', 'C1', 'C2', 'C3'], 'otras', 0); fila_de(['C4', 'C5', 'C6'], 'otras', escenarios.H + 340)
 fila_de(['D1', 'D2', 'D3', 'Revisado'], 'inicio', 0)
-TIT.update({'E1': 'Bienvenida', 'E2': 'Primeros pasos: tu primera cuenta', 'E3': 'Nuevo presupuesto y las demás creaciones', 'Cambia': 'Qué cambia y qué no'})
+TIT.update({'E1': 'Bienvenida', 'E2': 'Primeros pasos: tu primera cuenta', 'E3': 'Nuevo presupuesto y las demás creaciones', 'Cambia': 'Qué cambia y qué no', 'E4': 'Dentro del chat', 'RefAsis': 'Referencias de Mobbin'})
 idx['notes']['t-asistentes'] = {'x': 0, 'y': -240, 'text': 'E · Asistentes con preguntas: hoy y dos opciones', 'kind': 'title1', 'maxW': 3952, 'page': 'asistentes'}
-fila_de(['E1', 'E2', 'E3', 'Cambia'], 'asistentes', 0)
-pon('RefAsis', 3 * 1454, 1100, 928, 640, 'asistentes', 'Referencias de Mobbin')
+fila_de(['E1', 'E2', 'E3'], 'asistentes', 0); fila_de(['E4', 'Cambia', 'RefAsis'], 'asistentes', escenarios.H + 340)
 pon('Lugares', 0, 0, 1120, 900, 'mas', 'En qué otras esperas'); pon('Gestos', 0, 1020, 1120, 350, 'mas', 'Qué hace en cada paso'); pon('Referencias', 1200, 0, 1120, 660, 'mas', 'Referencias de Mobbin'); pon('Gota', 1200, 780, 200, 200, 'mas', 'Pieza: la Gota')
 idx['notes']['c-mas'] = {'x': 1480, 'y': 780, 'w': AN, 'text': 'Jürgen, comenta aquí qué pantallas sí y cuáles no:\n', 'size': 'm', 'fill': 'gray', 'page': 'mas'}
 (P / 'canvas.json').write_text(json.dumps(idx, ensure_ascii=False, indent=1))

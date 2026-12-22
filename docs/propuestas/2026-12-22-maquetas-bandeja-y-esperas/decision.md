@@ -58,7 +58,9 @@ Jürgen eligió la **compacta** en C5 y aprobó D1, D2 y D3.
 - **Sin cambio:** la práctica con Yala IA y el primer registro ya llevan la Gota. **Sin mascota:** «Preparando tu dirección…»
   y las esperas de borrado.
 
-## Cuarta vuelta (22-dic-2026): los asistentes con preguntas, por aprobar
+## Cuarta vuelta (22-dic-2026): los asistentes con preguntas, aprobada
+
+Jürgen eligió **«La Gota pregunta»** (al lado, con su globo) y la quiere en los tres marcos a la vez.
 
 Hoy hay tres marcos para lo mismo. Vigentes en `origin/2.4`: `WelcomeConversationView` (la bienvenida; el `OnboardingView` de
 siete pasos es el viejo y solo queda en `FullModeActivationView.legacyOnboarding`), `TutorialQuestionScreen` (Primeros pasos;
@@ -67,7 +69,15 @@ siete pasos es el viejo y solo queda en `FullModeActivationView.legacyOnboarding
 - **Una forma para los tres:** la Gota (72 pt) hace la pregunta en su globo, tramos y «2 de 4» arriba, la tarjeta de lo que
   se crea siempre a la vista y una sola fila de opción. Al final la Gota celebra (`loHizo`); en el resumen, `propone`.
 - **No cambia:** preguntas, orden, textos, qué avanza solo y qué pide «Siguiente», «Usar formulario», los valores sugeridos.
-- **Alternativa:** la Gota de 116 pt arriba, y al lado cuando hay teclado.
+- **Descartada:** la Gota de 116 pt arriba.
 - La tarjeta de «Nuevo presupuesto» ya existe: `FirstBudgetCardPreview`. Las de pago y cuenta también; faltarían grupo y favorito.
 - 72 pt pasa del tope de 64 en uso (`MascotaReglas.topeEnUso`): decidir si va con `.bienvenida` o se queda en 64.
-- También podrían usarla las preguntas dentro del chat (`Chat/Guiados`), que llevan otra copia de la cabecera.
+
+## Quinta vuelta (22-dic-2026): dentro del chat, por aprobar
+
+`ChatGuidedFlowCard`, `ChatGuidedCreateFlowCard` y `ChatGuidedGroupFlowCard` (presupuesto, pago, cuenta, categoría, favorito, grupo,
+deuda de antes y gasto de grupo).
+
+- La misma forma, sin la caja con borde: tarjeta de lo que se crea con sus tramos, la Gota que pregunta y las opciones a todo el ancho.
+- La frase de entrada («Armemos tu presupuesto…») pasa al globo de la primera pregunta: así hay una Gota, no la firma y otra más.
+- Al crear, la Gota celebra (`loHizo`) en lugar del ✓. «Ahora no», «Cambiar», «Lo dijiste tú» y los textos no cambian.

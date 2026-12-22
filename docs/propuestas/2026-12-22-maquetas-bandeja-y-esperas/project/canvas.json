@@ -233,17 +233,26 @@
    "title": "Nuevo presupuesto y las demás creaciones",
    "is_interactive": true
   },
-  "Cambia.dc.html": {
-   "x": 4362,
-   "y": 0,
+  "E4.dc.html": {
+   "x": 0,
+   "y": 1572,
    "w": 928,
-   "h": 760,
+   "h": 1232,
+   "page": "asistentes",
+   "title": "Dentro del chat",
+   "is_interactive": true
+  },
+  "Cambia.dc.html": {
+   "x": 1008,
+   "y": 1572,
+   "w": 928,
+   "h": 830,
    "page": "asistentes",
    "title": "Qué cambia y qué no"
   },
   "RefAsis.dc.html": {
-   "x": 4362,
-   "y": 1100,
+   "x": 2016,
+   "y": 1572,
    "w": 928,
    "h": 640,
    "page": "asistentes",
@@ -305,6 +314,7 @@
   "E1.dc.html",
   "E2.dc.html",
   "E3.dc.html",
+  "E4.dc.html",
   "Cambia.dc.html",
   "RefAsis.dc.html",
   "Lugares.dc.html",
@@ -551,11 +561,29 @@
    "fill": "gray",
    "page": "asistentes"
   },
+  "c-e4": {
+   "x": 0,
+   "y": 2864,
+   "w": 928,
+   "text": "Jürgen, comenta «Dentro del chat» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "asistentes"
+  },
   "c-cambia": {
-   "x": 4362,
-   "y": 820,
+   "x": 1008,
+   "y": 2462,
    "w": 928,
    "text": "Jürgen, comenta «Qué cambia y qué no» aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "asistentes"
+  },
+  "c-refasis": {
+   "x": 2016,
+   "y": 2272,
+   "w": 928,
+   "text": "Jürgen, comenta «Referencias de Mobbin» aquí:\n",
    "size": "m",
    "fill": "gray",
    "page": "asistentes"
