@@ -10615,6 +10615,8 @@
 "conciliador.done.moved.other" = "Przeniesione na inne konto wpisy: %d.";
 "conciliador.done.balance" = "Saldo w Yala: %@.";
 "conciliador.done.balanceInbox" = "Gdy je potwierdzisz, Twoje saldo: %@.";
+"conciliador.done.debt" = "Twój dług w Yala: %@.";
+"conciliador.done.debtInbox" = "Gdy je potwierdzisz, Twój dług: %@.";
 "conciliador.done.adjustNote" = "Nie musi się zgadzać co do grosza: to, co zostało, sam tak zostawiłeś. Jeśli chcesz, wyrównam saldo o różnicę.";
 "conciliador.done.adjust" = "Wyrównaj %@";
 "conciliador.done.adjusted" = "Wyrównałem saldo: teraz zgadza się z bankiem.";

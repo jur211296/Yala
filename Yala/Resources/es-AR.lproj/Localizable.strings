@@ -9856,6 +9856,8 @@
 "conciliador.done.moved.other" = "Moví %d registros a otra cuenta.";
 "conciliador.done.balance" = "Saldo en Yala: %@.";
 "conciliador.done.balanceInbox" = "Cuando los confirmés, tu saldo: %@.";
+"conciliador.done.debt" = "Tu deuda en Yala: %@.";
+"conciliador.done.debtInbox" = "Cuando los confirmés, tu deuda: %@.";
 "conciliador.done.adjustNote" = "No hace falta cuadrar del todo: lo que queda es lo que vos decidiste dejar. Si querés, ajusto el saldo por la diferencia.";
 "conciliador.done.adjust" = "Ajustar %@";
 "conciliador.done.adjusted" = "Ajusté el saldo: ahora cuadra con tu banco.";

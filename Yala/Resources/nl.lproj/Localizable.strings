@@ -10615,6 +10615,8 @@
 "conciliador.done.moved.other" = "Ik heb %d registraties naar een andere rekening verplaatst.";
 "conciliador.done.balance" = "Saldo in Yala: %@.";
 "conciliador.done.balanceInbox" = "Als je ze bevestigt, je saldo: %@.";
+"conciliador.done.debt" = "Je schuld in Yala: %@.";
+"conciliador.done.debtInbox" = "Als je ze bevestigt, je schuld: %@.";
 "conciliador.done.adjustNote" = "Het hoeft niet helemaal te kloppen: wat overblijft heb je zelf zo gelaten. Als je wilt, pas ik het saldo aan met het verschil.";
 "conciliador.done.adjust" = "%@ aanpassen";
 "conciliador.done.adjusted" = "Ik heb het saldo aangepast: het klopt nu met je bank.";

@@ -10609,6 +10609,8 @@
 "conciliador.done.moved.other" = "I moved %d records to another account.";
 "conciliador.done.balance" = "Balance in Yala: %@.";
 "conciliador.done.balanceInbox" = "Once you confirm them, your balance: %@.";
+"conciliador.done.debt" = "Your debt in Yala: %@.";
+"conciliador.done.debtInbox" = "Once you confirm them, your debt: %@.";
 "conciliador.done.adjustNote" = "You don't have to match completely: what's left is what you chose to leave. If you want, I'll adjust the balance by the difference.";
 "conciliador.done.adjust" = "Adjust %@";
 "conciliador.done.adjusted" = "I adjusted the balance: it now matches your bank.";
