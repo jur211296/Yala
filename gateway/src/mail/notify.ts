@@ -161,7 +161,7 @@ export function avisoUnicoSubtitulo(payload: DraftPayload): string | null {
 }
 
 export function bankMailPushPayload(draftId: string, payload: DraftPayload, opciones: BankMailNoticeOptions = {}): Record<string, unknown> {
-  if (opciones.unico) return avisoUnicoPayload(draftId, payload, opciones.unico);
+  if (opciones.unico) return avisoUnicoPayload(draftId, payload, opciones.unico, opciones.callado);
   const gasto = isBankMailExpense(payload);
   return {
     aps: {
@@ -190,12 +190,12 @@ export function bankMailPushPayload(draftId: string, payload: DraftPayload, opci
  * categoría debajo. Sin `match`: con él la extensión la cambiaría a «ya está unido». Sin la categoría que deja aprobar al
  * mantenerla pulsada (decisión 1B: el gasto unido se aprueba en Yala).
  */
-function avisoUnicoPayload(draftId: string, payload: DraftPayload, unico: AvisoUnico): Record<string, unknown> {
+function avisoUnicoPayload(draftId: string, payload: DraftPayload, unico: AvisoUnico, callado = false): Record<string, unknown> {
   const subtitulo = avisoUnicoSubtitulo(payload);
   return {
     aps: {
       alert: { ...composeBankMailAlert(payload), ...(subtitulo ? { subtitle: subtitulo } : {}) },
-      sound: "default",
+      ...(callado ? { "interruption-level": "passive" } : { sound: "default" }),
       "thread-id": BANK_MAIL_THREAD_ID,
       "content-available": 1,
       "mutable-content": 1,

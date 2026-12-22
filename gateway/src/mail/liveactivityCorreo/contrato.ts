@@ -199,13 +199,15 @@ export interface TokenInicio {
 /** El push que abre la tarjeta en un teléfono, o `null` si no cabe en los 4 KB de APNs. */
 export function pushDeInicio(draftId: string, payload: DraftPayload, t: TokenInicio, now: number): ApnsPushRequest | null {
   const monto = formatNoticeAmount(payload.amount, payload.currency, t.plantilla.localeNumeros ?? LOCALE_NUMEROS_POR_DEFECTO);
+  const seVaEn = (now + CORREO_TARJETA_VIDA_MS) / 1000;
   const body = liveActivityPayload({
     event: "start",
     timestamp: now / 1000,
     contentState: estadoTarjetaCorreo(draftId, payload, t.plantilla),
-    staleDate: (now + CORREO_TARJETA_VIDA_MS) / 1000,
+    staleDate: seVaEn,
     attributesType: CORREO_TARJETA_ATRIBUTOS,
-    attributes: { referencia: referenciaCorreo(draftId), mascota: t.plantilla.mascota },
+    // `seVaEn` (YAL-660): la tarjeta pinta con él «Se va en m:ss». Segundos desde 1970, el mismo instante que `stale-date`.
+    attributes: { referencia: referenciaCorreo(draftId), mascota: t.plantilla.mascota, seVaEn },
     inputPushToken: true,
     alert: {
       title: t.plantilla.avisoTitulo,

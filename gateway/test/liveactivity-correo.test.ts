@@ -186,7 +186,7 @@ describe("el push que abre la tarjeta", () => {
           event: "start",
           "stale-date": AHORA / 1000 + 300,
           "attributes-type": "TarjetaBancoCorreoAtributos",
-          attributes: { referencia: `mail:${DRAFT_ID}`, mascota: true },
+          attributes: { referencia: `mail:${DRAFT_ID}`, mascota: true, seVaEn: AHORA / 1000 + 300 },
           "input-push-token": 1,
           alert: { title: "Nuevo gasto", body: "S/ 25.90 en PRUEBA Tienda", sound: "default" },
           "content-state": {
@@ -329,7 +329,7 @@ describe("abrir", () => {
     const a = apnsFalso();
     expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send)).toBe(true);
     expect(a.enviados.map((r) => [r.deviceToken, r.sandbox])).toEqual([[INICIO_A, false], [INICIO_B, true]]);
-    expect(a.aps(1).attributes).toEqual({ referencia: `mail:${DRAFT_ID}`, mascota: false });
+    expect(a.aps(1).attributes).toEqual({ referencia: `mail:${DRAFT_ID}`, mascota: false, seVaEn: AHORA / 1000 + 300 });
     expect(JSON.stringify(a.aps(1))).toContain('"titulo":"Save"');
     expect(fila(sqlite)).toMatchObject({ user_id: SUB, draft_id: DRAFT_ID, abierta_en: AHORA, vence_en: AHORA + 5 * MIN, usada_en: null });
   });

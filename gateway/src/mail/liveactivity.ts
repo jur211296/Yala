@@ -269,7 +269,8 @@ export interface DatosDelCorreo {
 /**
  * La tarjeta de Apple Pay completada con el correo: parte de `estado_confirmado` (la cabecera, el icono y el título «el
  * banco lo confirmó» que la app ya tradujo) y cambia los datos por los del correo. Un solo botón, «Aprobar en Yala»
- * (decisión 1B). `null` si el estado guardado no es un `TarjetaVivaEstado` legible: entonces no se manda nada.
+ * (decisión 1B). Con `unida` (YAL-660) la extensión pone sus textos de tarjeta unida; el servidor no traduce.
+ * `null` si el estado guardado no es un `TarjetaVivaEstado` legible: entonces no se manda nada.
  */
 export function estadoApplePayCompletado(estadoConfirmadoJson: string | null, d: DatosDelCorreo): Record<string, unknown> | null {
   const base = contenido(estadoConfirmadoJson);
@@ -291,6 +292,7 @@ export function estadoApplePayCompletado(estadoConfirmadoJson: string | null, d:
     terminado: false,
     enlace: d.enlace,
     resumenAccesible: d.resumenAccesible,
+    unida: true,
   };
 }
 
