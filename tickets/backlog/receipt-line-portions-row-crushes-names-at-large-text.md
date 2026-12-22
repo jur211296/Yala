@@ -1,0 +1,20 @@
+---
+id: receipt-line-portions-row-crushes-names-at-large-text
+status: backlog
+priority: low
+area: dividir-boleta
+created: 2026-12-21
+updated: 2026-12-21
+source: "Encargo 2026-12-21-tanda-ios-pulido-boleta-conciliador-y-aviso-prestamo (YAL-667), hallado en las capturas"
+---
+
+# Con texto muy grande, «Porciones» aplasta el nombre de cada persona
+
+En la hoja de la línea de «Dividir una boleta», modo Porciones, con el tamaño de texto de accesibilidad AX3 y el iPhone
+17 Pro (iOS 27.3): los botones − ×N + se quedan con el ancho de la fila y el nombre y el importe salen en una columna de
+una letra («C / a / r / l / a»), cortada por la derecha. Ya pasaba antes de esa tanda, que no tocó la fila.
+
+Falta: que a tamaños de accesibilidad el selector baje a su propia línea, como pide `swiftui-ds.md` («Una fila
+concepto-importe a tamaños de accesibilidad baja el importe a su propia línea», `AdaptiveRowStack`). Mirar también los
+campos de % y de Monto de la misma fila. Se ve con
+`YalaUITests/PulidoBoletaConciliadorAviso20261221#test_capturas_boletaTextoGrande` (`TEST_RUNNER_CAPTURA_DIR`).
