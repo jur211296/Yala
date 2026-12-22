@@ -1,0 +1,246 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T22:30:00Z"
+ },
+ "title": "Bandeja vacía y mascota en las esperas",
+ "launch": {
+  "view": "canvas",
+  "page": "bandeja"
+ },
+ "pages": [
+  {
+   "id": "bandeja",
+   "name": "A · Bandeja vacía"
+  },
+  {
+   "id": "esperas",
+   "name": "B · Esperas por pasos"
+  },
+  {
+   "id": "mas",
+   "name": "Dónde más y referencias"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "bandeja",
+   "title": "Hoy",
+   "is_interactive": true
+  },
+  "A1.dc.html": {
+   "x": 562,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "bandeja",
+   "title": "A1 · Todo cae en la alcancía (recomendada)",
+   "is_interactive": true
+  },
+  "A2.dc.html": {
+   "x": 1124,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "bandeja",
+   "title": "A2 · Lo que llega aquí",
+   "is_interactive": true
+  },
+  "A3.dc.html": {
+   "x": 1686,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "bandeja",
+   "title": "A3 · Descansa en su bandeja",
+   "is_interactive": true
+  },
+  "B0.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "esperas",
+   "title": "Hoy",
+   "is_interactive": true
+  },
+  "B1.dc.html": {
+   "x": 562,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "esperas",
+   "title": "B1 · Trabaja contigo (recomendada)",
+   "is_interactive": true
+  },
+  "B2.dc.html": {
+   "x": 1124,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "esperas",
+   "title": "B2 · Baja paso a paso",
+   "is_interactive": true
+  },
+  "B3.dc.html": {
+   "x": 1686,
+   "y": 0,
+   "w": 482,
+   "h": 1206,
+   "page": "esperas",
+   "title": "B3 · Te lo va contando",
+   "is_interactive": true
+  },
+  "Lugares.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1120,
+   "h": 900,
+   "page": "mas",
+   "title": "En qué otras esperas"
+  },
+  "Gestos.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1120,
+   "h": 350,
+   "page": "mas",
+   "title": "Qué hace en cada paso"
+  },
+  "Referencias.dc.html": {
+   "x": 1200,
+   "y": 0,
+   "w": 1120,
+   "h": 660,
+   "page": "mas",
+   "title": "Referencias de Mobbin"
+  },
+  "Gota.dc.html": {
+   "x": 1200,
+   "y": 780,
+   "w": 200,
+   "h": 200,
+   "page": "mas",
+   "title": "Pieza: la Gota"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A1.dc.html",
+  "A2.dc.html",
+  "A3.dc.html",
+  "B0.dc.html",
+  "B1.dc.html",
+  "B2.dc.html",
+  "B3.dc.html",
+  "Lugares.dc.html",
+  "Gestos.dc.html",
+  "Referencias.dc.html",
+  "Gota.dc.html"
+ ],
+ "notes": {
+  "t-bandeja": {
+   "x": 0,
+   "y": -240,
+   "text": "A · Bandeja vacía: hoy y tres opciones",
+   "kind": "title1",
+   "maxW": 2168,
+   "page": "bandeja"
+  },
+  "c-main": {
+   "x": 0,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta lo de hoy aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "bandeja"
+  },
+  "c-a1": {
+   "x": 562,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta A1 aquí:\n",
+   "size": "m",
+   "fill": "purple",
+   "page": "bandeja"
+  },
+  "c-a2": {
+   "x": 1124,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta A2 aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "bandeja"
+  },
+  "c-a3": {
+   "x": 1686,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta A3 aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "bandeja"
+  },
+  "t-esperas": {
+   "x": 0,
+   "y": -240,
+   "text": "B · La mascota en las esperas por pasos",
+   "kind": "title1",
+   "maxW": 2168,
+   "page": "esperas"
+  },
+  "c-b0": {
+   "x": 0,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta lo de hoy aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "esperas"
+  },
+  "c-b1": {
+   "x": 562,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta B1 aquí:\n",
+   "size": "m",
+   "fill": "purple",
+   "page": "esperas"
+  },
+  "c-b2": {
+   "x": 1124,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta B2 aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "esperas"
+  },
+  "c-b3": {
+   "x": 1686,
+   "y": 1266,
+   "w": 482,
+   "text": "Jürgen, comenta B3 aquí:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "esperas"
+  },
+  "c-mas": {
+   "x": 1480,
+   "y": 780,
+   "w": 482,
+   "text": "Jürgen, comenta aquí qué pantallas sí y cuáles no:\n",
+   "size": "m",
+   "fill": "gray",
+   "page": "mas"
+  }
+ },
+ "designSystems": []
+}
