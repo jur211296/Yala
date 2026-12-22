@@ -465,7 +465,7 @@ function sembrar(sb: FakeSupabase, ana: TestUser): void {
   ]);
 }
 
-async function montar(responder?: (l: Llamada, n: number) => Response | undefined) {
+async function montar(responder?: (l: Llamada, n: number) => Response | undefined, ajustar?: (sb: FakeSupabase) => void, sinColumna?: string) {
   const supabase = await FakeSupabase.create();
   const env = makeEnv();
   const clock = { now: AHORA_MS / 1000 };
@@ -481,6 +481,8 @@ async function montar(responder?: (l: Llamada, n: number) => Response | undefine
       if (propia) return propia;
       return Response.json({ op: "upsert", sync_id: l.args.p_sync_id, hlc: l.args.p_row_hlc, noop: false, created: true });
     }
+    // La nube aún no tiene esa columna: contesta 42703 si se pide.
+    if (sinColumna && (url.searchParams.get("select") ?? "").includes(sinColumna)) return Response.json({ code: "42703" }, { status: 400 });
     return supabase.fetcher(input, init);
   };
   const app = createApp({
@@ -493,12 +495,13 @@ async function montar(responder?: (l: Llamada, n: number) => Response | undefine
   const browser = new Browser((req: Request) => app.fetch(req, env));
   const ana: TestUser = supabase.addUser({ email: "ana@yala.test", kind: "complete" });
   sembrar(supabase, ana);
+  ajustar?.(supabase);
   const start = await browser.request("/auth/start", { form: { provider: "apple", "cf-turnstile-response": TURNSTILE_OK } });
   const to = new URL(start.headers.get("Location") ?? "");
   const back = new URL(to.searchParams.get("redirect_to") ?? "");
   back.searchParams.set("code", supabase.socialCode(ana, to.searchParams.get("code_challenge") ?? ""));
   await browser.request(back.toString());
-  return { browser, llamadas };
+  return { browser, llamadas, supabase };
 }
 
 async function post(b: Browser, path: string, body: unknown) {
@@ -539,6 +542,51 @@ describe("analizar", () => {
     expect(pen.anteriores.map((r) => [r.id, r.cuotas])).toEqual([[TX(1), { monto: 600, cuotas: 6, tea: 0, primerPago: "2026-12-05" }]]);
     expect(a.lineas[1]!.registros.map((r) => r.id)).toEqual([TX(7)]);
     expect(llamadas).toEqual([]);
+  });
+
+  describe("con cuotas adelantadas", () => {
+    /** La compra de Saga (6 de 100, la primera el 5 de diciembre) con `adelantadas` (`null`: la nube no tiene la columna); el pago del ciclo es el 5 de enero. */
+    const analizada = async (adelantadas: number | null) => {
+      const { browser, supabase } = await montar(undefined, (sb) => {
+        if (adelantadas !== null) Object.assign(sb.tables.get("tx_items")!.find((t) => t.sync_id === TX(1))!, { installment_prepaid_count: adelantadas });
+      }, adelantadas === null ? "installment_prepaid_count" : undefined);
+      const a = (await (await post(browser, "/api/conciliador/analizar", { cuenta: VISA })).json()) as Analisis;
+      // La nube falsa devuelve la fila entera: que la columna se pida de verdad se mira aparte.
+      if (adelantadas !== null) expect(supabase.calls.some((c) => c.search.includes("installment_prepaid_count"))).toBe(true);
+      return a;
+    };
+    const saga = { monto: 600, cuotas: 6, tea: 0, primerPago: "2026-12-05" };
+    /** «CUOTA» sin número: la que toca en el pago del ciclo. */
+    const comparar = (a: Analisis) =>
+      conciliar({
+        banco: [fila(0, "2026-12-06", -100, "SAGA FALABELLA CUOTA")],
+        yala: a.lineas[0]!.registros,
+        periodo: a.periodo,
+        monedaCuenta: "PEN",
+        saldoInicial: a.lineas[0]!.saldo_inicial,
+        cuotasAnteriores: a.lineas[0]!.anteriores,
+        pago: a.pago,
+      });
+
+    it("en parte: la compra llega con sus adelantadas y la cuota del ciclo sigue siendo la 2", async () => {
+      const a = await analizada(2);
+      expect(a.lineas[0]!.anteriores.map((r) => r.cuotas)).toEqual([{ ...saga, adelantadas: 2 }]);
+      // El saldo no cambia: Yala guarda la compra entera.
+      expect(a.lineas[0]!.saldo_inicial).toBe(-640);
+      expect(comparar(a).cuotasRegistradas.map((c) => c.numero)).toEqual([2]);
+    });
+
+    it("liquidada: en este corte no toca ninguna; si el banco cobra una, se reconoce sin número y no falta, como en el iPhone", async () => {
+      const r = comparar(await analizada(5));
+      expect(r.cuotasRegistradas.map((c) => [c.compra.id, c.numero])).toEqual([[TX(1), null]]);
+      expect(r.faltan).toEqual([]);
+    });
+
+    it("si la nube aún no tiene la columna, las cuotas llegan como sin adelanto", async () => {
+      const a = await analizada(null);
+      expect(a.lineas[0]!.anteriores.map((r) => r.cuotas)).toEqual([saga]);
+      expect(comparar(a).cuotasRegistradas.map((c) => c.numero)).toEqual([2]);
+    });
   });
 
   it("otro período: cualquier día de él; una cuenta sin día de corte va por mes; el nombre de la subcategoría si no hay nota", async () => {
