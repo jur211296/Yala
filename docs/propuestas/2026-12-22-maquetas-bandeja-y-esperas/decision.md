@@ -37,7 +37,7 @@ En las dos: con la mascota apagada, la pantalla de hoy; con «Reducir movimiento
 | C2 | Cambiar la divisa (`CambioDeDivisaPantalla`) | Gota sentada en la tarjeta; el resto queda igual | Aprobada |
 | C3 | Activar la nube o volver a iCloud (`CloudProgressStepsView`) | Gota chica que baja de paso en paso (B2) | Aprobada |
 | C4 | Foto, foto en grupo y boleta (`ImageSelectionView`, `GroupPhotoCaptureView`, `DividirBoletaReadingStep`) | Gota asomada a la foto, sin ruedita | Aprobada |
-| C5 | Buscar el aviso del banco (`BuscandoAvisoBancoView`) | Ver la tercera vuelta | Cambia |
+| C5 | Buscar el aviso del banco (`BuscandoAvisoBancoView`) | A3 compacta con los registros debajo (ver la tercera vuelta) | Aprobada, compacta |
 | C6 | Abrir una invitación (`WelcomeInviteOpeningView`) | Gota con el sobre en lugar de la ruedita; el logo se queda | Aprobada |
 
 Sin mascota: cerrar sesión, borrar datos o la cuenta, exportar y los botones que cargan.
@@ -73,7 +73,7 @@ siete pasos es el viejo y solo queda en `FullModeActivationView.legacyOnboarding
 - La tarjeta de «Nuevo presupuesto» ya existe: `FirstBudgetCardPreview`. Las de pago y cuenta también; faltarían grupo y favorito.
 - 72 pt pasa del tope de 64 en uso (`MascotaReglas.topeEnUso`): decidir si va con `.bienvenida` o se queda en 64.
 
-## Quinta vuelta (22-dic-2026): dentro del chat, por aprobar
+## Quinta vuelta (22-dic-2026): dentro del chat, aprobada
 
 `ChatGuidedFlowCard`, `ChatGuidedCreateFlowCard` y `ChatGuidedGroupFlowCard` (presupuesto, pago, cuenta, categoría, favorito, grupo,
 deuda de antes y gasto de grupo).
@@ -81,3 +81,12 @@ deuda de antes y gasto de grupo).
 - La misma forma, sin la caja con borde: tarjeta de lo que se crea con sus tramos, la Gota que pregunta y las opciones a todo el ancho.
 - La frase de entrada («Armemos tu presupuesto…») pasa al globo de la primera pregunta: así hay una Gota, no la firma y otra más.
 - Al crear, la Gota celebra (`loHizo`) en lugar del ✓. «Ahora no», «Cambiar», «Lo dijiste tú» y los textos no cambian.
+
+## Orden de construcción, aprobado por Jürgen el 22-dic-2026
+
+En sesiones aparte:
+
+1. La Bandeja vacía (A1), «Conciliar con tu banco» (B1) y «Empieza con tu último mes» (U1).
+2. Los asistentes (E1 a E4): una pieza común para bienvenida, Primeros pasos, «Nuevo…» y chat.
+3. Voz (D1), foto (C4 y D2) y aviso del banco (C5, compacta).
+4. Entrar a tu cuenta (D3), iCloud (C1), nube (C3), divisa (C2) e invitación (C6).
