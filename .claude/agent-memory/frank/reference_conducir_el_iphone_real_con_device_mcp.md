@@ -119,3 +119,11 @@ Medido el 2026-12-22 (prueba de widgets retirados, Mini, iPhone 14 iOS 27.2.1 po
   con un `until` sobre `devicectl device info lockState` en segundo plano.
 - **Bloquear y mirar sin desbloquear:** `press_button lock` y luego `home` enciende la pantalla bloqueada; la captura sale.
 - **Galería de inicio sin ver apps personales:** su buscador («Buscar widgets»). La de bloqueo no tiene buscador.
+
+Medido el 2026-12-23 (unir gastos en la Bandeja, Mini, iPhone 14 iOS 27.2.1 por cable):
+
+- **La versión gratis de Device MCP corta a los 15 min por arranque de la app.** Sin ella se sigue igual:
+  `xcrun devicectl device capture screenshot --device <udid> --destination x.png` captura, y un gancho temporal que
+  dispara la acción por `NotificationCenter` y escribe los conteos por `--console` hace de dedo.
+- **`-uitest-seed` no siembra en Yala Dev si ya hay datos**, y `-uitest-reset` borra su sesión: la pareja de prueba la
+  inserta el gancho. Un aviso de prueba lleva el `userInfo` real (`yala.kind` incluido), o la limpieza no lo reconoce.
