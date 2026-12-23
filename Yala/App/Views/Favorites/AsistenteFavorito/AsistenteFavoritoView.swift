@@ -62,11 +62,14 @@ struct AsistenteFavoritoView: View {
             tieneRespuestas: estado.navegador.tieneRespuestas,
             tituloDescartar: A.descartarTitulo,
             ocupado: creando,
+            celebracion: estado.navegador.creado ? L10n.IAGuiados.doneFavorite : nil,
             alSeguir: seguir,
             alRetroceder: { estado.navegador.retroceder(en: pasos) },
             alUsarFormulario: { estado.usarFormulario() },
             alCerrar: alCerrar
         ) {
+            tarjeta
+        } contenido: {
             respuesta
         }
         .onAppear(perform: cargar)
@@ -171,7 +174,7 @@ struct AsistenteFavoritoView: View {
     }
 
     private var nombre: some View {
-        AsistenteTarjeta {
+        AsistenteTarjeta(esCampo: true) {
             TextField("", text: $estado.nombre, prompt: Text(L10n.Favorites.namePlaceholder).foregroundStyle(.tertiary))
                 .font(DS.Typography.title3)
                 .focused($nombreEnfocado)
@@ -187,7 +190,7 @@ struct AsistenteFavoritoView: View {
     }
 
     private var monto: some View {
-        AsistenteTarjeta {
+        AsistenteTarjeta(esCampo: true) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
                 Text(simboloMoneda)
                     .font(DS.Typography.title2)
@@ -243,6 +246,23 @@ struct AsistenteFavoritoView: View {
     }
 
     // MARK: - Resumen
+
+    /// El favorito que se arma, a la vista en todas las preguntas.
+    private var tarjeta: some View {
+        let nombre = Logica.nombreLimpio(estado.nombre)
+        let esTransferencia = estado.tipo == .transfer
+        let subcategoria = esTransferencia ? nil : subcategoriaElegida
+        let detalle = [subcategoria?.name, cuenta(estado.origenID)?.name,
+                       esTransferencia ? cuenta(estado.destinoID).map { "→ \($0.name)" } : nil]
+            .compactMap { $0 }.joined(separator: " · ")
+        return MascotaPreguntaTarjeta(
+            linea: MascotaPreguntaLinea(
+                icono: esTransferencia ? "arrow.left.arrow.right" : subcategoria?.iconName ?? "star.fill",
+                color: subcategoria?.category.map { Color(hex: $0.colorHex) } ?? theme.accent,
+                nombre: nombre.isEmpty ? A.titulo : nombre, esProvisional: nombre.isEmpty, detalle: detalle,
+                cifra: Logica.monto(estado.montoTexto).map(dinero) ?? "—"),
+            identificador: "asistente_favorito_tarjeta")
+    }
 
     private var resumen: some View {
         AsistenteTarjeta {
@@ -410,7 +430,7 @@ struct AsistenteFavoritoView: View {
             return
         }
         DS.Haptic.success()
-        alCerrar()
+        estado.navegador.terminar()
     }
 }
 

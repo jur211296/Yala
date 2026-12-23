@@ -122,10 +122,11 @@ struct LogoTarjetaResumenAsistenteCableadoTests {
 
     @Test("Primeros pasos y los flujos guiados no pasan logo: se ven como siempre")
     func lasOtrasDosNoCambian() throws {
-        for ruta in ["Yala/App/Views/Onboarding/PrimerosPasos/FirstScheduledPaymentFlowView.swift",
-                     "Yala/App/Views/Chat/Guiados/ChatGuidedFlowCard.swift"] {
-            let llamada = try FuenteLogoTarjeta.llamadaALaTarjeta(en: try FuenteLogoTarjeta.codigo(ruta))
-            #expect(!llamada.contains("logo:"), "\(ruta) pasa un logo a la tarjeta.")
-        }
+        let ruta = "Yala/App/Views/Onboarding/PrimerosPasos/FirstScheduledPaymentFlowView.swift"
+        let llamada = try FuenteLogoTarjeta.llamadaALaTarjeta(en: try FuenteLogoTarjeta.codigo(ruta))
+        #expect(!llamada.contains("logo:"), "\(ruta) pasa un logo a la tarjeta.")
+        // El chat enseña el pago en su tira (card YAL-726), que no lleva logo.
+        let chat = try FuenteLogoTarjeta.codigo("Yala/App/Views/Chat/Guiados/ChatGuidedFlowCard.swift")
+        #expect(!chat.contains("logo:"))
     }
 }

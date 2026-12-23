@@ -80,11 +80,14 @@ struct AsistentePagoPlanificadoView: View {
             tieneRespuestas: estado.navegador.tieneRespuestas,
             tituloDescartar: A.descartarTitulo,
             ocupado: creando,
+            celebracion: estado.navegador.creado ? (estado.esPrestamo ? MascotaPreguntaTexto.prestamoListo : L10n.IAGuiados.donePayment) : nil,
             alSeguir: seguir,
             alRetroceder: { estado.navegador.retroceder(en: estado.pasos) },
             alUsarFormulario: { estado.usarFormulario() },
             alCerrar: alCerrar
         ) {
+            tarjeta
+        } contenido: {
             respuesta
         }
         .onAppear(perform: cargar)
@@ -92,7 +95,7 @@ struct AsistentePagoPlanificadoView: View {
         .modifier(PrestamoBorradorObservadores(borrador: $estado.prestamo))
         .modifier(AsistentePagoPresentaciones(
             muestraOtra: $muestraOtra, otra: $otra, alCerrarOtra: aplicarOtra,
-            fallo: $fallo, muestraPermiso: $muestraPermiso, alCerrarPermiso: alCerrar
+            fallo: $fallo, muestraPermiso: $muestraPermiso, alCerrarPermiso: { estado.navegador.terminar() }
         ))
     }
 
@@ -215,7 +218,7 @@ struct AsistentePagoPlanificadoView: View {
 
     private var nombre: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            AsistenteTarjeta {
+            AsistenteTarjeta(esCampo: true) {
                 TextField("", text: $estado.draft.name, prompt: Text(T.detailsNamePlaceholder).yalaFieldPrompt())
                     .font(DS.Typography.title3)
                     .yalaFieldText()
@@ -245,7 +248,7 @@ struct AsistentePagoPlanificadoView: View {
 
     private var monto: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            AsistenteTarjeta {
+            AsistenteTarjeta(esCampo: true) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
                     // La moneda de la cuenta elegida (o del reparto): VoiceOver la dice con su código.
                     Text(CurrencyCode(rawValue: monedaVisible)?.symbol ?? monedaVisible)
@@ -380,25 +383,45 @@ struct AsistentePagoPlanificadoView: View {
 
     // MARK: - Resumen
 
+    /// El pago que se arma, a la vista en todas las preguntas. Cuándo toca se enseña desde que se contesta.
+    @ViewBuilder
+    private var tarjeta: some View {
+        if estado.esPrestamo { tarjetaPrestamo } else { tarjetaPago }
+    }
+
+    private var tarjetaPrestamo: some View {
+        let nombre = Logica.nombreLimpio(draft.name)
+        return MascotaPreguntaTarjeta(
+            linea: MascotaPreguntaLinea(
+                icono: aspecto.icon, color: aspecto.color, nombre: nombre.isEmpty ? Pr.tipo : nombre,
+                esProvisional: nombre.isEmpty, detalle: estado.tieneCuentas ? cuentaPorDefectoActual?.name : nil,
+                cifra: estado.monto.map(dinero) ?? "—"),
+            identificador: "asistente_pago_tarjeta_prestamo")
+    }
+
+    private var tarjetaPago: some View {
+        let conFecha = paso == .dia || estado.navegador.respondidos.contains(.dia)
+        return FirstPaymentCardPreview(
+            name: Logica.nombreLimpio(draft.name),
+            look: aspecto,
+            due: !conFecha ? nil : primerPago.map { TutorialPlanningMath.dueInText($0) },
+            // La tarjeta pone ella el «≈» y el signo (como en Primeros pasos): el monto va sin marca.
+            // Compartido, tu parte: es lo que la lista enseñará del pago (el total va en la frase y en «Monto»).
+            amount: montoDeLaTarjeta.map { appPreferences.currency($0, currencyCode: monedaVisible) },
+            isEstimate: draft.isVariableAmount,
+            subcategoryName: subcategoriaElegida?.name,
+            accountName: cuentaPorDefectoActual?.name ?? cuentaNombre,
+            isSubscription: draft.isSubscription,
+            summary: conFecha ? frase : nil,
+            // El logo que se va a guardar, con la regla de la fila «Logo» (opción B de Jürgen, 2026-12-09).
+            logo: MerchantLogoRowValue.logo(brandLogoID: estado.extras.brandLogoID,
+                                            customLogoData: estado.extras.customLogoData,
+                                            paymentName: Logica.nombreLimpio(draft.name))
+        )
+    }
+
     private var resumen: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            FirstPaymentCardPreview(
-                name: Logica.nombreLimpio(draft.name),
-                look: aspecto,
-                due: primerPago.map { TutorialPlanningMath.dueInText($0) },
-                // La tarjeta pone ella el «≈» y el signo (como en Primeros pasos): el monto va sin marca.
-                // Compartido, tu parte: es lo que la lista enseñará del pago (el total va en la frase y en «Monto»).
-                amount: montoDeLaTarjeta.map { appPreferences.currency($0, currencyCode: monedaVisible) },
-                isEstimate: draft.isVariableAmount,
-                subcategoryName: subcategoriaElegida?.name,
-                accountName: cuentaPorDefectoActual?.name ?? cuentaNombre,
-                isSubscription: draft.isSubscription,
-                summary: frase,
-                // El logo que se va a guardar, con la regla de la fila «Logo» (opción B de Jürgen, 2026-12-09).
-                logo: MerchantLogoRowValue.logo(brandLogoID: estado.extras.brandLogoID,
-                                                customLogoData: estado.extras.customLogoData,
-                                                paymentName: Logica.nombreLimpio(draft.name))
-            )
             AsistenteTarjeta {
                 fila(.tipo, A.resumenTipo, valorTipo)
                 Divider().padding(.leading, DS.Spacing.lg)
@@ -741,14 +764,14 @@ struct AsistentePagoPlanificadoView: View {
         alGuardar(pago.id)
         ScheduledPaymentEditorView.noteCreated(name: borrador.name, paymentID: pago.id, in: modelContext)
         guard (borrador.reminder ?? Logica.Aviso.none).wantsReminder else {
-            alCerrar()
+            estado.navegador.terminar()
             return
         }
         Task { @MainActor in
             if await NotificationPrimerMoments.claim(.scheduledPayment) {
                 muestraPermiso = true
             } else {
-                alCerrar()
+                estado.navegador.terminar()
             }
         }
     }
@@ -783,7 +806,7 @@ extension AsistentePagoPlanificadoView {
             if await NotificationPrimerMoments.claim(.scheduledPayment) {
                 muestraPermiso = true
             } else {
-                alCerrar()
+                estado.navegador.terminar()
             }
         }
     }

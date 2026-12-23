@@ -133,6 +133,7 @@ final class PrestamoPantallaUITests: XCTestCase {
         }
         pregunta(app, es: "¿Lo creamos así?")
         siguiente(app)
+        app.esperarCierreDelAsistente()
     }
 
     /// La primera cuota va el mes que viene, y la lista de Planificados es por mes: el préstamo sale en ese mes.

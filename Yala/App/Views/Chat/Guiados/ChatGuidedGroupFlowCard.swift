@@ -15,6 +15,8 @@ struct ChatGuidedGroupFlowCard: View {
     let messageID: UUID
     let state: ChatGuidedFlowState
     @Bindable var viewModel: ChatAssistantViewModel
+    /// La frase con la que arranca el guiado, si va dentro del globo de la primera pregunta (`ChatMessageBubble`).
+    var intro: [String] = []
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
@@ -64,22 +66,12 @@ struct ChatGuidedGroupFlowCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             header
-            preview
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text(questionTitle)
-                    .font(DS.Typography.title3.weight(.bold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("chat_guided_question")
-                if let detail = questionDetail {
-                    Text(detail)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .id(state.step)
-            .transition(.opacity)
+            MascotaPregunta(
+                sitio: .ia, momento: state.step == .confirm ? .resumen : .pregunta,
+                entrada: state.history.isEmpty ? intro : [], pregunta: questionTitle, detalle: questionDetail,
+                identidad: "\(state.step)", identificador: "chat_guided_question")
+                .id(state.step)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             dock
             if state.step.isAdvancedOption {
                 Button(G.skip) { answer { _ in } }
@@ -102,11 +94,6 @@ struct ChatGuidedGroupFlowCard: View {
                 .disabled(isBusy)
                 .accessibilityIdentifier("chat_guided_cancel")
         }
-        .padding(DS.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-        )
         .animation(reduceMotion ? nil : DS.Animation.appear, value: state.step)
         .task(id: state.id) { loadIfNeeded() }
         .onAppear(perform: syncFields)
@@ -124,34 +111,46 @@ struct ChatGuidedGroupFlowCard: View {
 
     // MARK: - Cabecera
 
+    /// Lo que se arma, llenándose, con su avance dentro.
     private var header: some View {
-        let progress = ChatGuidedEngine.progress(state)
-        return HStack(spacing: DS.Spacing.sm) {
-            if !state.history.isEmpty {
-                YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back) {
-                    errorText = nil
-                    viewModel.guidedBack(messageID: messageID)
-                }
-                .disabled(isBusy)
-                .accessibilityIdentifier("chat_guided_back")
+        let look = stripLook
+        return MascotaPreguntaTira(
+            icono: look.icon, color: look.color, titulo: Self.headerTitle(state.kind), nombre: stripName,
+            detalle: stripCaption, cifra: answers.amount.map(money), llevaCifra: state.kind != .group,
+            avance: ChatGuidedFlowCard.avance(state), ocupado: isBusy,
+            alVolver: state.history.isEmpty ? nil : {
+                errorText = nil
+                viewModel.guidedBack(messageID: messageID)
             }
-            Image(systemName: Self.headerIcon(state.kind))
-                .font(DS.Typography.body.weight(.semibold))
-                .foregroundStyle(theme.accentText)
-                .accessibilityHidden(true)
-            Text(Self.headerTitle(state.kind))
-                .font(DS.Typography.headline)
-                .accessibilityIdentifier("chat_guided_header")
-            Spacer(minLength: DS.Spacing.sm)
-            HStack(spacing: DS.Spacing.xxs) {
-                ForEach(0..<progress.total, id: \.self) { offset in
-                    Circle()
-                        .fill(offset < progress.answered ? theme.accent : Color.primary.opacity(0.2))
-                        .frame(width: 6, height: 6)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.PrimerosPasos23.partOf(min(progress.answered + 1, progress.total), progress.total))
+        ) { EmptyView() }
+    }
+
+    private var stripLook: (icon: String, color: Color) {
+        if state.kind == .group {
+            guard let purpose = answers.groupPurpose else { return (Self.headerIcon(.group), theme.accent) }
+            return (purpose.iconName, Color(hex: purpose.colorHex))
+        }
+        guard let group else { return (Self.headerIcon(state.kind), theme.accent) }
+        return (group.iconName, Color(hex: group.colorHex))
+    }
+
+    private var stripName: String? {
+        switch state.kind {
+        case .group: (answers.groupName ?? "").isEmpty ? nil : answers.groupName
+        case .groupExpense: answers.expenseDescription ?? group?.name
+        default: group?.name
+        }
+    }
+
+    private var stripCaption: String? {
+        switch state.kind {
+        case .group:
+            [answers.groupPurpose.map { Self.purposeTitle($0) },
+             answers.groupSplitType.flatMap(SplitType.init(rawValue:))?.displayName]
+                .compactMap { $0 }.joined(separator: " · ")
+        case .groupExpense:
+            group.map { [$0.name, payerCaption].compactMap { $0 }.joined(separator: " · ") }
+        default: group == nil ? nil : debtSentence
         }
     }
 
@@ -169,62 +168,6 @@ struct ChatGuidedGroupFlowCard: View {
         case .groupExpense: L10n.IAGuiados.expenseHeader
         default: L10n.IAGuiados.groupHeader
         }
-    }
-
-    // MARK: - Lo que se arma, arriba
-
-    @ViewBuilder
-    private var preview: some View {
-        switch state.kind {
-        case .group:
-            if let purpose = answers.groupPurpose { groupPreview(purpose) }
-        case .groupOpeningBalance:
-            if let group { previewCard(icon: group.iconName, colorHex: group.colorHex, title: group.name,
-                                       caption: debtSentence) }
-        case .groupExpense:
-            if let group {
-                previewCard(icon: group.iconName, colorHex: group.colorHex,
-                            title: answers.expenseDescription ?? group.name,
-                            caption: [group.name, payerCaption].compactMap { $0 }.joined(separator: " · "),
-                            trailing: answers.amount.map(money))
-            }
-        default:
-            EmptyView()
-        }
-    }
-
-    private func groupPreview(_ purpose: ChatGuidedGroupPurpose) -> some View {
-        let name = answers.groupName ?? ""
-        return previewCard(icon: purpose.iconName, colorHex: purpose.colorHex,
-                           title: name.isEmpty ? Self.purposeTitle(purpose) : name,
-                           caption: answers.groupSplitType.flatMap(SplitType.init(rawValue:))?.displayName,
-                           isPlaceholder: name.isEmpty)
-    }
-
-    private func previewCard(icon: String, colorHex: String, title: String, caption: String?,
-                             trailing: String? = nil, isPlaceholder: Bool = false) -> some View {
-        HStack(spacing: DS.Spacing.md) {
-            Image(systemName: icon)
-                .font(DS.Typography.headline)
-                .foregroundStyle(theme.onFill(Color(hex: colorHex)))
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Color(hex: colorHex)))
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(title)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(isPlaceholder ? .secondary : .primary)
-                if let caption, !caption.isEmpty {
-                    Text(caption).font(DS.Typography.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: DS.Spacing.sm)
-            if let trailing { Text(trailing).font(DS.Typography.headline) }
-        }
-        .padding(DS.Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.card).fill(theme.card))
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - La pregunta
@@ -611,7 +554,7 @@ struct ChatGuidedGroupFlowCard: View {
                 .onSubmit { if !trimmed.isEmpty { send(trimmed) } }
                 .padding(.horizontal, DS.Spacing.md)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .mascotaPreguntaCampo()
                 .accessibilityLabel(questionTitle)
                 .accessibilityIdentifier(id)
             TutorialSendButton(enabled: !trimmed.isEmpty, id: "\(id)_send") { send(trimmed) }

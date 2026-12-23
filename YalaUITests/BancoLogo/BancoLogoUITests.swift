@@ -49,6 +49,7 @@ final class BancoLogoUITests: XCTestCase {
         adjuntar(app, "4-resumen-con-banco")
 
         app.buttons["asistente_next"].tap()
+        app.esperarCierreDelAsistente()
 
         // La primera cuota va el mes que viene: el préstamo sale en ese mes de la lista.
         let mes = app.descendants(matching: .any)["period_navigation_label"].firstMatch

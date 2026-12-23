@@ -23,6 +23,9 @@ nonisolated struct AsistenteCreacionNavegador<Paso: Hashable>: Equatable {
     /// salta lo que ya está contestado y para solo en lo que falta (una pregunta que aparece nueva con el cambio, como
     /// «¿Cuáles?» o «¿A qué cuenta va?», o una que el cambio dejó sin respuesta: `olvidarRespuesta(_:)`).
     private(set) var vuelveA: Paso?
+    /// Ya se creó: el asistente enseña a la Gota celebrando y se cierra solo. Vive aquí, con lo respondido, para que no se
+    /// pierda si el contenido de la hoja se rehace (volvería a ofrecer «Crear»).
+    private(set) var creado = false
 
     init(inicio: Paso) {
         actual = inicio
@@ -79,6 +82,9 @@ nonisolated struct AsistenteCreacionNavegador<Paso: Hashable>: Equatable {
         vuelveA = resumen
         actual = paso
     }
+
+    /// Guardado con éxito.
+    mutating func terminar() { creado = true }
 
     /// Un cambio dejó sin respuesta esta pregunta (otro tipo, otra categoría): de vuelta al resumen se vuelve a hacer.
     mutating func olvidarRespuesta(_ paso: Paso) {

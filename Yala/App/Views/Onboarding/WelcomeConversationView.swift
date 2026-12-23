@@ -3,7 +3,7 @@
 //  Yala
 //
 //  Bienvenida 2.3 · Y23-04 · la conversación de tres preguntas que sustituye al onboarding de ocho pasos en el alta.
-//  Yala pregunta una cosa a la vez; la tarjeta «Tu Yala» se llena arriba con cada respuesta. Al terminar guarda lo
+//  La Gota pregunta una cosa a la vez (`MascotaPregunta`); la tarjeta «Tu Yala» se llena arriba con cada respuesta. Al terminar guarda lo
 //  mismo que el alta de siempre —nombre, moneda, modo, categorías por defecto, avisos— y llama a `onComplete`, que es
 //  la llegada (Y23-05). Con «Solo gastos» crea además la cuenta de gastos, como hoy.
 //
@@ -65,8 +65,6 @@ struct WelcomeConversationView: View {
     @State private var showCurrencyPicker = false
     @State private var pickedCurrency: CurrencyCode = CurrencyDefaults.detectCurrencyFromRegion()
     @State private var hasCompleted = false
-    /// Yala IA ya saludó: se mueve un ciclo al aparecer y luego se queda quieta (mascota, punto 1).
-    @State private var saludoHecho = false
     @FocusState private var nameFieldFocused: Bool
     @AccessibilityFocusState private var questionFocused: Bool
 
@@ -88,35 +86,32 @@ struct WelcomeConversationView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                         card
+                            .id("card")
                         questionZone
-                            .id("question")
-                        // Con texto de accesibilidad las respuestas van dentro del scroll (review adversarial): fijas
-                        // abajo, con tres botones con detalle, no cabían en un iPhone pequeño o girado.
-                        if dynamicTypeSize.isAccessibilitySize {
-                            dock
-                        }
+                        answers
                     }
                     .padding(.horizontal, DS.Spacing.lg)
-                    .padding(.vertical, DS.Spacing.md)
+                    .padding(.vertical, DS.Spacing.xs)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: step) { _, _ in
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { proxy.scrollTo("question", anchor: .top) }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { proxy.scrollTo("card", anchor: .top) }
                 }
             }
         }
         .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                dock
+            if step == .done, !typing {
+                YalaPrimaryButton(L10n.Conversation.enterYala) { complete() }
+                    .accessibilityIdentifier("welcome_chat_enter")
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.sm)
             }
         }
+        .environment(\.mascotaPreguntaEnBienvenida, true)
         .background { WelcomeF2Background().ignoresSafeArea() }
         .preferredColorScheme(.dark)
         .onAppear(perform: prefill)
-        .task { await terminarSaludo() }
         // «Otra moneda»: el selector de siempre. Cuenta como respuesta solo si la persona eligió una.
         .sheet(isPresented: $showCurrencyPicker, onDismiss: {
             guard step == .currency, currencyPickedInSheet else { return }
@@ -134,133 +129,83 @@ struct WelcomeConversationView: View {
 
     // MARK: - Cabecera
 
+    private var progress: MascotaPreguntaAvance {
+        let index = switch step {
+        case .name: 0
+        case .currency: 1
+        case .tracking, .done: 2
+        }
+        return MascotaPreguntaAvance(indice: index, total: 3, terminado: step == .done)
+    }
+
+    /// Dónde vivirán los datos, junto al avance.
+    private var destination: String {
+        livesInYalaAccount ? L10n.Welcome.New.cloudTitle : L10n.Welcome.New.privateTitle
+    }
+
     private var header: some View {
-        HStack(spacing: DS.Spacing.md) {
+        MascotaPreguntaCabecera(
+            titulo: L10n.Conversation.cardTitle,
+            subtitulo: "\(step == .done ? L10n.Conversation.ready : MascotaPreguntaTexto.deTotal(progress)) · \(destination)",
+            avance: progress,
+            etiqueta: "\(L10n.Conversation.cardTitle), \(L10n.PrimerosPasos23.partOf(progress.actual, progress.total)), \(destination)",
+            identificador: "welcome_chat_destination"
+        ) {
             if step == .name, let onCancel {
-                Button(action: onCancel) {
-                    Image(systemName: "chevron.left")
-                        .font(DS.Typography.bodyBold)
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(.white.opacity(0.1), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.Action.back)
-                .accessibilityIdentifier("welcome_chat_back")
+                MascotaPreguntaBotonCabecera(icono: "chevron.left", etiqueta: L10n.Action.back, accion: onCancel)
+                    .accessibilityIdentifier("welcome_chat_back")
             }
-            if conMascota {
-                // Mascota, punto 1: Yala IA recibe. Su cara en el sitio de la chispa; saluda un ciclo y se queda quieta.
-                MascotaGota(estado: .bienvenida, lado: Self.ladoMascota, paleta: MascotaPaleta(cuerpo: .electricIndigo),
-                            animada: !saludoHecho, sombra: false)
-                    .mascotaContexto(.bienvenida)
-                    .accessibilityIdentifier("welcome_chat_mascota")
-            } else {
-                Image(systemName: "sparkles")
-                    .font(DS.Typography.bodyBold)
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Color.electricIndigo, in: Circle())
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: conMascota ? MascotaText.nombre : "Yala").font(DS.Typography.bodyBold).foregroundStyle(.white)
-                Text(L10n.Conversation.subtitle).font(DS.Typography.caption).foregroundStyle(.white.opacity(0.65))
-            }
-            .accessibilityElement(children: .combine)
-            Spacer()
         }
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.vertical, DS.Spacing.sm)
     }
 
-    // MARK: - Yala IA (mascota, punto 1)
+    // MARK: - Yala IA (mascota)
 
-    /// El lado de la Gota en la cabecera: el del círculo de la chispa que sustituye.
-    private static let ladoMascota: CGFloat = 40
-
-    /// Con la mascota apagada (Ajustes › Personalización › Yala IA), la cabecera y el saludo de siempre.
+    /// Con la mascota apagada (Ajustes › Personalización › Yala IA), el saludo de siempre y la pregunta sin la Gota.
     private var conMascota: Bool { appPreferences.muestraMascota(en: .bienvenida) }
-
-    /// El saludo dura un ciclo de la Gota; después se queda quieta, con la cara del gesto.
-    private func terminarSaludo() async {
-        guard !saludoHecho else { return }
-        do {
-            try await Task.sleep(for: .seconds(MascotaPose.ciclo))
-        } catch {
-            return
-        }
-        saludoHecho = true
-    }
 
     // MARK: - Tarjeta «Tu Yala»
 
     private var card: some View {
         let filled = WelcomeConversationLogic.filledRows(name: name, currency: currency, tracking: tracking)
-        return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            HStack {
-                Text(L10n.Conversation.cardTitle).font(DS.Typography.headline).foregroundStyle(.white)
-                Spacer()
-                HStack(spacing: DS.Spacing.xs) {
-                    ForEach(0..<3, id: \.self) { dot in
-                        Circle()
-                            .fill(dot < filled ? Color.neonCyan : Color.white.opacity(0.2))
-                            .frame(width: 7, height: 7)
-                    }
-                }
-                .accessibilityHidden(true)
-            }
-            cardRow("person.fill", L10n.Conversation.rowName, name, isNow: step == .name, id: "welcome_chat_row_name")
-            cardRow("dollarsign.circle.fill", L10n.Conversation.rowCurrency, currency.map(currencyLabel),
-                    isNow: step == .currency, id: "welcome_chat_row_currency")
-            cardRow("list.bullet", L10n.Conversation.rowTracking, tracking.map(trackingLabel),
-                    isNow: step == .tracking, id: "welcome_chat_row_tracking")
-            HStack(spacing: DS.Spacing.xs) {
-                Image(systemName: livesInYalaAccount ? "person.crop.circle" : "icloud.fill").accessibilityHidden(true)
-                Text(livesInYalaAccount ? L10n.Welcome.New.cloudTitle : L10n.Welcome.New.privateTitle)
-            }
-            .font(DS.Typography.caption)
-            .foregroundStyle(.white.opacity(0.6))
-            .padding(.top, DS.Spacing.xs)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("welcome_chat_destination")
+        // Tres celdas en una fila; con texto de accesibilidad, una debajo de otra.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.md))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.sm))
+        return layout {
+            cardCell("person.fill", L10n.Conversation.rowName, name, isNow: step == .name, id: "welcome_chat_row_name")
+            cardCell("dollarsign.circle.fill", L10n.Conversation.rowCurrency, currency.map(currencyLabel),
+                     isNow: step == .currency, id: "welcome_chat_row_currency")
+            cardCell("list.bullet", L10n.Conversation.rowTracking, tracking.map(trackingLabel),
+                     isNow: step == .tracking, id: "welcome_chat_row_tracking")
         }
         .padding(DS.Spacing.md)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
-                .strokeBorder(filled == 3 ? Color.neonCyan.opacity(0.6) : .white.opacity(0.1), lineWidth: 1)
+                .strokeBorder(filled == 3 ? Color.neonCyan.opacity(0.6) : .white.opacity(0.14), lineWidth: 1)
         )
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: filled)
         .accessibilityElement(children: .contain)
     }
 
-    private func cardRow(_ icon: String, _ label: String, _ value: String?, isNow: Bool, id: String) -> some View {
-        HStack(spacing: DS.Spacing.md) {
-            Image(systemName: icon)
-                .font(DS.Typography.subheadline)
-                .foregroundStyle(value != nil ? Color.neonCyan : .white.opacity(0.5))
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(label).font(DS.Typography.caption).foregroundStyle(.white.opacity(0.6))
-                if let value {
-                    Text(value).font(DS.Typography.bodyBold).foregroundStyle(.white)
-                        .transition(.opacity)
-                } else {
-                    Capsule().fill(.white.opacity(isNow ? 0.35 : 0.15)).frame(width: 64, height: 6)
-                        .padding(.vertical, DS.Spacing.xs)
-                        .accessibilityHidden(true)
-                }
+    private func cardCell(_ icon: String, _ label: String, _ value: String?, isNow: Bool, id: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: value == nil ? icon : "checkmark.circle.fill")
+                    .foregroundStyle(value == nil ? .white.opacity(0.6) : Color.neonCyan)
+                Text(label).foregroundStyle(.white.opacity(0.7))
             }
-            Spacer()
-            if value != nil {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.neonCyan)
+            .font(DS.Typography.caption)
+            if let value {
+                Text(value).font(DS.Typography.bodyBold).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
-                    .accessibilityHidden(true)
+            } else {
+                Capsule().fill(.white.opacity(isNow ? 0.4 : 0.2)).frame(width: 48, height: 6)
+                    .padding(.vertical, DS.Spacing.xs)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(value.map { "\(label): \($0)" } ?? "\(label): \(L10n.Conversation.pending)")
         .accessibilityIdentifier(id)
@@ -278,38 +223,27 @@ struct WelcomeConversationView: View {
             .background(.white.opacity(0.1), in: Capsule())
             .accessibilityLabel(L10n.Conversation.typing)
             .transition(.opacity)
+        } else if step == .done {
+            MascotaPreguntaFinal(
+                titulo: name.map { L10n.Conversation.readyNamed($0) } ?? L10n.Conversation.ready,
+                detalle: L10n.Conversation.yourYalaIsReady, identificador: "welcome_chat_question",
+                foco: $questionFocused)
+                .transition(.opacity)
         } else {
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                ForEach(Array(lead.enumerated()), id: \.offset) { _, line in
-                    Text(line)
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Text(question)
-                    .font(DS.Typography.title2)
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($questionFocused)
-                    .accessibilityIdentifier("welcome_chat_question")
-                if step == .tracking, explained {
-                    explanation
-                }
-            }
-            .id(step)
-            .transition(.opacity)
+            MascotaPregunta(entrada: lead, pregunta: question, identidad: "\(step)-\(wantsTypedName)",
+                            identificador: "welcome_chat_question", foco: $questionFocused)
+                .id(step)
+                .transition(.opacity)
         }
     }
 
-    /// Lo que va antes de la pregunta (saludo), por paso.
+    /// Lo que la Gota dice antes de la pregunta, por paso.
     private var lead: [String] {
         switch step {
         // «Prefiero otro nombre» deja solo la pregunta, como el prototipo.
         case .name: wantsTypedName ? [] : [conMascota ? MascotaBienvenidaText.hola : L10n.Conversation.hello]
         case .currency: [L10n.Conversation.niceToMeet(name ?? "")]
-        case .tracking: []
-        case .done: [name.map { L10n.Conversation.readyNamed($0) } ?? L10n.Conversation.ready]
+        case .tracking, .done: []
         }
     }
 
@@ -348,10 +282,8 @@ struct WelcomeConversationView: View {
     // MARK: - Respuestas
 
     @ViewBuilder
-    private var dock: some View {
-        if typing {
-            Color.clear.frame(height: 56)
-        } else {
+    private var answers: some View {
+        if !typing {
             VStack(spacing: DS.Spacing.sm) {
                 switch step {
                 case .name:
@@ -383,7 +315,10 @@ struct WelcomeConversationView: View {
                 case .tracking:
                     option(L10n.Conversation.incomeAndExpenses, id: "welcome_chat_tracking_both") { answerTracking(.incomeAndExpenses) }
                     option(L10n.Conversation.expensesOnly, id: "welcome_chat_tracking_expenses") { answerTracking(.expensesOnly) }
-                    if !explained {
+                    if explained {
+                        explanation
+                            .padding(.top, DS.Spacing.sm)
+                    } else {
                         Button {
                             DS.Haptic.selection()
                             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { explained = true }
@@ -398,8 +333,7 @@ struct WelcomeConversationView: View {
                         .accessibilityIdentifier("welcome_chat_difference")
                     }
                 case .done:
-                    YalaPrimaryButton(L10n.Conversation.enterYala) { complete() }
-                        .accessibilityIdentifier("welcome_chat_enter")
+                    EmptyView()
                 }
             }
         }
@@ -408,22 +342,24 @@ struct WelcomeConversationView: View {
     private var nameField: some View {
         HStack(spacing: DS.Spacing.sm) {
             TextField("", text: $typedName, prompt: Text(L10n.Conversation.namePlaceholder).foregroundStyle(.white.opacity(0.45)))
-                .font(DS.Typography.body)
+                .font(DS.Typography.headline)
                 .foregroundStyle(.white)
                 .textContentType(.givenName)
                 .submitLabel(.send)
                 .focused($nameFieldFocused)
                 .onSubmit(sendTypedName)
                 .padding(.horizontal, DS.Spacing.md)
-                .frame(minHeight: 50)
-                .background(.white.opacity(0.1), in: Capsule())
+                .frame(minHeight: 54)
+                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+                    .strokeBorder(Color.electricIndigo, lineWidth: 1.5))
                 .accessibilityIdentifier("welcome_chat_name_field")
             Button(action: sendTypedName) {
                 Image(systemName: "arrow.up")
                     .font(DS.Typography.bodyBold)
-                    .foregroundStyle(WelcomeConversationLogic.acceptedName(typedName) == nil ? .white.opacity(0.4) : .black)
-                    .frame(width: 50, height: 50)
-                    .background(WelcomeConversationLogic.acceptedName(typedName) == nil ? .white.opacity(0.15) : .white,
+                    .foregroundStyle(WelcomeConversationLogic.acceptedName(typedName) == nil ? .white.opacity(0.4) : .white)
+                    .frame(width: 54, height: 54)
+                    .background(WelcomeConversationLogic.acceptedName(typedName) == nil ? .white.opacity(0.15) : Color.electricIndigo,
                                 in: Circle())
             }
             .buttonStyle(.plain)
@@ -435,31 +371,7 @@ struct WelcomeConversationView: View {
 
     private func option(_ title: String, detail: String? = nil, highlighted: Bool = false, id: String,
                         action: @escaping () -> Void) -> some View {
-        Button {
-            DS.Haptic.selection()
-            action()
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(title).font(DS.Typography.bodyBold)
-                    if let detail {
-                        Text(detail).font(DS.Typography.caption).opacity(0.7)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: DS.Spacing.sm)
-                Image(systemName: "chevron.right").font(DS.Typography.caption).opacity(0.6).accessibilityHidden(true)
-            }
-            .foregroundStyle(highlighted ? Color.black : .white)
-            .padding(.horizontal, DS.Spacing.lg)
-            .padding(.vertical, DS.Spacing.md)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(highlighted ? Color.white : Color.white.opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
+        MascotaPreguntaOpcion(titulo: title, detalle: detail, sugerida: highlighted, id: id, accion: action)
     }
 
     // MARK: - Avance

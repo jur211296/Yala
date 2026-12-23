@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-726-LA-GOTA-PREGUNTA"
+  ],
+  "coverage": "2026-12-23 (card YAL-726): la bienvenida, Primeros pasos, los asistentes «Nuevo…» y los guiados del chat preguntan con la misma pieza (la Gota de 72 pt con la pregunta en su globo, «2 de 4», la tarjeta de lo que se crea a la vista) y la Gota celebra al final; con la mascota apagada o texto de accesibilidad, la pregunta va sola. unit:YalaTests/MascotaPregunta/MascotaPreguntaTests (avance, tramos, cara por momento, quieta, 16 idiomas) y MascotaPreguntaCableadoTests (cada marco usa la pieza, tarjeta a la vista, celebra). ui: AsistentePresupuestoUITests, AsistenteCuentaUITests, AsistenteFavoritoUITests, AsistentePagoPlanificadoUITests, IAGuiadosUITests y Bienvenida23AltaUITests recorren los flujos con los mismos identificadores. Capturas claro/oscuro en la card.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/MascotaPregunta/*",
+    "Yala/App/Views/Shared/AsistenteCreacion/*",
+    "Yala/App/Views/Onboarding/WelcomeConversationView.swift",
+    "Yala/App/Views/Onboarding/PrimerosPasos/TutorialQuestionPieces.swift"
+  ]
+}

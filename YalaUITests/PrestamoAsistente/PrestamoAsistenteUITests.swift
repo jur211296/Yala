@@ -99,6 +99,7 @@ final class PrestamoAsistenteUITests: XCTestCase {
         let boton = app.buttons["asistente_next"]
         XCTAssertEqual(boton.label, "Crear pago")
         boton.tap()
+        app.esperarCierreDelAsistente()
 
         // La primera cuota va el mes que viene, y la lista de Planificados es por mes (desde que el préstamo es una fila
         // de la lista, YAL-392): el préstamo sale en ese mes, no en este.
@@ -235,6 +236,7 @@ final class PrestamoAsistenteUITests: XCTestCase {
         }
         pregunta(app, es: "¿Lo creamos así?")
         siguiente(app)
+        app.esperarCierreDelAsistente()
     }
 
     private func lanzar() -> XCUIApplication {
