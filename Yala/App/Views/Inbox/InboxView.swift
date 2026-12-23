@@ -41,6 +41,10 @@ struct InboxView: View {
     @State private var textoExplicativoDecidido = false
     /// El toque de una notificación de algo de la Bandeja deja su fila a la vista y resaltada (YAL-364).
     @State private var filaALaVista = BandejaFilaALaVista()
+    /// El movimiento del banco que se estaba buscando a la vista acaba de llegar: la Gota lo dice un momento (YAL-727).
+    /// `seVioBuscarAviso` es el aviso cuya búsqueda se enseñó: si el que aparece es otro, no hay nada que celebrar.
+    @State private var seVioBuscarAviso: String?
+    @State private var avisoLlego = false
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -601,9 +605,41 @@ struct InboxView: View {
     /// Qué enseña la Bandeja del movimiento del banco cuya notificación se tocó: buscando, que no llegó, o nada.
     private var estadoAvisoBanco: BuscandoAvisoBancoView.Estado? {
         let busqueda = BusquedaAvisoBanco.shared
-        if busqueda.buscando != nil { return .buscando }
-        if busqueda.sinLlegar != nil { return .sinLlegar }
-        return nil
+        return GotaDelAvisoLogica.estado(buscando: busqueda.buscando != nil, sinLlegar: busqueda.sinLlegar != nil,
+                                         llego: avisoLlego)
+    }
+
+    /// La Gota del aviso del banco está en pantalla: la que explica la Bandeja se calla (nunca dos a la vez).
+    private var avisoBancoConGotaALaVista: Bool {
+        appPreferences.muestraMascota(en: BuscandoAvisoBancoView.sitio) && GotaDelAvisoLogica.seVe(
+            hayAviso: estadoAvisoBanco != nil, listaVacia: filteredDrafts.isEmpty,
+            vacioDePendientes: selectedFilter == .pending || selectedFilter == .fromAI, enSeleccion: isSelectionMode)
+    }
+
+    private func avisoDelBanco(_ forma: BuscandoAvisoBancoView.Forma, _ estado: BuscandoAvisoBancoView.Estado) -> some View {
+        BuscandoAvisoBancoView(forma: forma, estado: estado) { BusquedaAvisoBanco.shared.reintentar() }
+            .onChange(of: estado, initial: true) { _, nuevo in
+                guard nuevo != .llego else { return }
+                seVioBuscarAviso = BusquedaAvisoBanco.shared.buscando ?? BusquedaAvisoBanco.shared.sinLlegar
+            }
+            .task(id: avisoLlego) { await soltarLlegadaDelAviso() }
+    }
+
+    /// «¡Llegó!», solo si la búsqueda se llegó a ver y con la mascota encendida.
+    private func celebrarLlegadaDelAviso(_ mailDraftID: String) {
+        guard seVioBuscarAviso == mailDraftID else { return }
+        seVioBuscarAviso = nil
+        avisoLlego = appPreferences.muestraMascota(en: BuscandoAvisoBancoView.sitio)
+    }
+
+    private func soltarLlegadaDelAviso() async {
+        guard avisoLlego else { return }
+        do {
+            try await Task.sleep(for: .seconds(GotaDelAvisoLogica.duracionLlego))
+        } catch {
+            return
+        }
+        dsWithAnimation(reduceMotion) { avisoLlego = false }
     }
 
     /// Tocar la notificación de un aviso del banco (2.3) deja ESE borrador a la vista en la Bandeja, resaltado, para poder
@@ -618,11 +654,13 @@ struct InboxView: View {
         case .noLlego:
             return
         case .resuelto:
+            seVioBuscarAviso = nil
             AvisoBancoApertura.shared.consumir()
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
         case .pendiente(let id):
             AvisoBancoApertura.shared.consumir()
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
+            celebrarLlegadaDelAviso(mailDraftID)
             filaALaVista.pedir(id)
         }
     }
@@ -813,7 +851,7 @@ struct InboxView: View {
             // El movimiento del banco cuya notificación se tocó todavía no llegó: se dice encima de lo que ya hay, también
             // cuando la búsqueda se acabó sin encontrarlo (con «Reintentar»).
             if let estadoAviso = estadoAvisoBanco, !filteredDrafts.isEmpty && !isSelectionMode {
-                BuscandoAvisoBancoView(forma: .aviso, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
+                avisoDelBanco(.aviso, estadoAviso)
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.sm)
             }
@@ -856,7 +894,7 @@ struct InboxView: View {
         if isSelectionMode {
             EmptyView()
         } else if appPreferences.muestraMascota(en: .ia) {
-            if !emptyStateSpeaks {
+            if GotaDelAvisoLogica.explicaLaBandeja(avisoConGotaALaVista: avisoBancoConGotaALaVista, hablaElVacio: emptyStateSpeaks) {
                 GotaQueHabla(sitio: .ia, dice: GotaDice(
                     id: "bandeja-explicacion", partes: [.texto(MascotaBandejaText.Pestanas.bandejaExplicacion)],
                     identificador: "inbox_explainer"))
@@ -1251,7 +1289,7 @@ struct InboxView: View {
                 // Tras tocar la notificación de un movimiento del banco que aún no llegó: «Buscando…», no un vacío mudo; y si
                 // la búsqueda se acaba sin encontrarlo, que no llegó, con «Reintentar».
                 if let estadoAviso = estadoAvisoBanco {
-                    BuscandoAvisoBancoView(forma: .vacio, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
+                    avisoDelBanco(.vacio, estadoAviso)
                 } else {
                     // Bandeja al día: Yala IA en reposo en el sitio del icono (punto 8, card YAL-457).
                     BandejaVaciaConMascota(title: L10n.Inbox.noPending, message: L10n.Inbox.noPendingDescription)

@@ -382,6 +382,7 @@ struct DividirBoletaReadingStep: View {
     let photo: UIImage?
     let onCancel: () -> Void
 
+    @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -392,15 +393,21 @@ struct DividirBoletaReadingStep: View {
                     .font(DS.Typography.title3)
                     .foregroundStyle(.thPrimaryText)
                 HStack(spacing: DS.Spacing.sm) {
-                    ProgressView()
-                        .controlSize(.small)
+                    // Con la Gota pensando sobre la foto, la rueda sobra (maqueta C4, card YAL-727).
+                    if !appPreferences.muestraMascota(en: .ia) {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
                     Text(L10n.GruposCaptura.readingStep)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)
-            if let photo {
+            if appPreferences.muestraMascota(en: .ia) {
+                FotoConGota(image: photo)
+                    .padding(.top, DS.Spacing.md)
+            } else if let photo {
                 GroupCaptureReadingPhoto(image: photo, accent: theme.accent, reduceMotion: reduceMotion)
                     .padding(.top, DS.Spacing.xs)
             }

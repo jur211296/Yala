@@ -1,0 +1,10 @@
+/* La Gota mientras Yala busca el aviso del banco (card YAL-727). Tabla propia. */
+
+/* Bandeja: el movimiento del banco que se buscaba acaba de aparecer. */
+"mascotaEsperas3.aviso.llego.titulo" = "Sie ist da!";
+
+/* Bandeja: debajo de «¡Llegó!»; el movimiento queda pendiente de revisar. */
+"mascotaEsperas3.aviso.llego.detalle" = "Prüfe und speichere sie.";
+
+/* Bandeja: la búsqueda terminó sin encontrar el movimiento del banco. */
+"mascotaEsperas3.aviso.noLlega.titulo" = "Noch nicht da";
