@@ -1,0 +1,16 @@
+/* Lo que dice Yala IA dentro de un grupo (build 7, lote 3, card YAL-679). Tabla propia. Sin nombres ni montos. */
+
+/* Gastos: cuántos hay. %d = número de gastos. */
+"mascotadentro.gastos" = "Bisherige Ausgaben: %d. Ich behalte den Überblick.";
+
+/* Saldos con deudas: cuántos pagos faltan. %d = número de pagos. */
+"mascotadentro.pagos" = "Zahlungen, bis alles ausgeglichen ist: %d.";
+
+/* Saldos en cero, cuando «Cuentas claras» ya se dijo. */
+"mascotadentro.aldia" = "Im Moment gibt es nichts auszugleichen.";
+
+/* Estadísticas: %1$@ = categoría, %2$@ = su parte (45 %). */
+"mascotadentro.categoria" = "Kategorie mit den höchsten Ausgaben: %1$@ (%2$@).";
+
+/* Estadísticas de un período sin gastos. */
+"mascotadentro.periodovacio" = "In diesem Zeitraum gibt es noch keine Ausgaben.";

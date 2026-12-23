@@ -18,7 +18,7 @@
 | ¿Cómo arranco de cero en otra máquina? | [`docs/HANDOFF.md`](./docs/HANDOFF.md) |
 
 > **Ficheros de más de 60 KB** — `✓` = lleva índice arriba, entra por ahí:
-> ✓ `.claude/rules/swiftdata-cloudkit.md` (340 KB) · ✓ `docs/DECISIONS.md` (280 KB) · ✓ `docs/aprendizajes-tecnicos.md` (218 KB) · ✓ `qa/cloud/README.md` (174 KB) · ✗ `docs/TICKETS.md` (154 KB) · ✗ `.claude/rules/swiftui-ds.md` (115 KB) · ✓ `docs/modo-nube/MODO-NUBE-DIFERIDOS.md` (113 KB) · ✓ `tickets/done/groups-consent-door-spec.md` (99 KB) · ✓ `docs/audit/AUDIT-UI-patterns.md` (94 KB) · ✓ `docs/modo-nube/MODO-NUBE-AUDITORIA-ESCENARIOS.md` (94 KB) · ✗ `docs/ux/mapa-de-flujos-2.2.md` (92 KB) · ✓ `docs/modo-nube/_archive/groups-backend-v1.md` (72 KB)
+> ✓ `docs/DECISIONS.md` (418 KB) · ✗ `docs/TICKETS-INDEX.md` (251 KB) · ✓ `docs/aprendizajes-tecnicos.md` (242 KB) · ✓ `qa/cloud/README.md` (192 KB) · ✓ `docs/modo-nube/MODO-NUBE-DIFERIDOS.md` (113 KB) · ✓ `tickets/done/groups-consent-door-spec.md` (99 KB) · ✓ `docs/audit/AUDIT-UI-patterns.md` (94 KB) · ✓ `docs/modo-nube/MODO-NUBE-AUDITORIA-ESCENARIOS.md` (94 KB) · ✗ `docs/ux/mapa-de-flujos-2.2.md` (92 KB) · ✗ `docs/auditorias/2026-12-21-prompt-audit-opus-5-6.md` (85 KB) · ✗ `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` (85 KB) · ✗ `docs/web-app/auditoria-2026-12-16/brechas-para-encolar.md` (81 KB)
 
 <!-- INDICE:fin -->
 

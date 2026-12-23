@@ -43,13 +43,13 @@ final class GroupsSmokeUITests: XCTestCase {
     /// UN solo swipe · 1/8 en 27.0**, con 93 swipes sobre el elemento Aplicación y 81 sobre el
     /// `scrollView` —las dos vías— sin que la celda aparezca nunca. No es flake (los fallos se
     /// agrupaban entre 27,7 y 28,0 s), no es el orden de las suites (falla igual aislada) ni el
-    /// disco (mismo patrón con 22 GB y con 66 GB libres). Detalle en la Lista Negra de
-    /// TESTING-STRATEGY.md.
+    /// disco (mismo patrón con 22 GB y con 66 GB libres). Lo inestable va hoy
+    /// a la cuarentena (`qa/cuarentena.json`).
     ///
     /// Estos tests verifican las PANTALLAS de Grupos, no cómo se llega a ellas, así que el deeplink
     /// prueba exactamente lo suyo y deja de depender de un scroll que el runtime no honra. La
     /// navegación "Más → Grupos" queda como cobertura NO determinista, declarada en
-    /// `qa/coverage-index.json` — el mismo trato que ya reciben `groups-bridge-personal` y
+    /// `qa/coverage/` — el mismo trato que ya reciben `groups-bridge-personal` y
     /// `groups-pending-approval-reconnect` (ver la cabecera de este fichero).
     ///
     /// El tab Grupos sí monta bien en 27.0: `test_groupExpenseFromPanelFAB`, que llega por el FAB

@@ -173,6 +173,7 @@ struct GroupsContainerView: View {
                         archivedGroupsSection
                             .padding(.horizontal, DS.Spacing.lg)
                     }
+                    .environment(\.amountsHidden, hidesAmounts)
                     .transition(.identity)
                 } else {
                     ScrollView {
@@ -252,6 +253,9 @@ struct GroupsContainerView: View {
                             // solo y puede reaparecer. Eager, su reloj sigue siendo un reloj.
                             chipContent
                         }
+                        // El ojo del Panel también calla las cifras de esta lista (YAL-698): total, tarjetas y frase. El
+                        // detalle de un grupo o de una persona cuelga fuera y no lo hereda: abrirlo es pedir verlo.
+                        .environment(\.amountsHidden, hidesAmounts)
                         .padding(.top, DS.Spacing.sm)
                         .padding(.bottom, DS.Button.compactFabClearance)
                         // El aviso de grupos se funde al cerrarlo y la lista sube. Implícita: el `withAnimation` del
@@ -601,6 +605,12 @@ struct GroupsContainerView: View {
 
     // MARK: - Helpers
 
+    /// ¿Se ocultan los montos de la lista? Lo que diga el ojo del Panel. En «solo grupos» no hay Panel ni ojo: quien los
+    /// ocultó antes de cambiar no tendría cómo volver a verlos.
+    private var hidesAmounts: Bool {
+        appPreferences.panelAmountsHidden && !sessionState.isGroupsFocusedShell
+    }
+
     /// C2 · ¿ya se le contó a esta persona qué es un grupo? La MISMA señal para el educativo del tab y para
     /// el empty state: si discreparan, el tab podría anunciar «ver cómo funciona» y no presentar nada.
     private var hasSeenGroupsEducational: Bool {
@@ -771,7 +781,7 @@ struct GroupsContainerView: View {
         //
         // **C2 · el seam que invierte este early-return, y por qué existe.** Sin él, el educativo —que C2
         // convierte en el PRIMER escalón de las puertas de Grupos— nace sin ninguna red determinista: no hay
-        // XCUITest posible porque esta línea lo desmonta, y `qa/coverage-index.json` ya anotaba el hueco.
+        // XCUITest posible porque esta línea lo desmonta, y `qa/coverage/` ya anotaba el hueco.
         // `-uitest-groups-educativo` lo monta a propósito para las corridas que lo ejercitan; el resto de
         // la suite sigue con el early-return intacto (el arg no está en `launchForUITest` por defecto), así
         // que ningún test existente cambia de comportamiento.

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Qué hace en cada paso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#4B4EDB}a:hover{color:#3D36B3}
+.oscuro{--bg:#060612;--card:#101019;--linea:rgba(255,255,255,.1);--tinta:#fff;--sec:#9F9FA6;--ter:#5D5D66;--acento:#6063F1;--acentoT:#818CF8;--ok:#00C2CB;--ctl:#25252F;--ctlB:rgba(255,255,255,.14);--detras:#16173F;--sombra:none;--bandeja:#1D1E33;--bandejaB:#34365C;--halo:rgba(96,99,241,.26)}
+.negro{--bg:#000;--card:#1C1C1E;--linea:rgba(255,255,255,.08);--tinta:#fff;--sec:#98989F;--ter:#5A5A5F;--acento:#6063F1;--acentoT:#818CF8;--ok:#00C2CB;--ctl:#1F1F21;--ctlB:rgba(255,255,255,.14);--detras:#1B1B1D;--sombra:none;--bandeja:#232326;--bandejaB:#3C3C42;--halo:rgba(96,99,241,.24)}
+.claro{--bg:#F4F4F6;--card:#fff;--linea:rgba(0,0,0,.08);--tinta:#000;--sec:#6C6C72;--ter:#A9A9AF;--acento:#6063F1;--acentoT:#5B5EE4;--ok:#0F7A80;--ctl:#fff;--ctlB:rgba(0,0,0,.06);--detras:#C9C9CF;--sombra:0 2px 6px rgba(0,0,0,.07);--bandeja:#fff;--bandejaB:#D9D9E3;--halo:rgba(96,99,241,.16)}
+.oscuro,.negro,.claro{transition:background-color .25s}
+@keyframes gira{to{transform:rotate(360deg)}}
+.giro{animation:gira .9s steps(8) infinite}
+@keyframes entraA{from{opacity:0;transform:translateY(6px)}}
+.entra{animation:entraA .3s ease-out}
+@keyframes marca{0%{transform:scale(.3)}60%{transform:scale(1.18)}}
+.marca{animation:marca .32s ease-out}
+.ficha{transition:none}
+@keyframes caeA{0%{transform:none;opacity:1}5%{transform:translate(var(--x),var(--y)) scale(.22);opacity:1}5.6%{transform:translate(var(--x),calc(var(--y) + 14px)) scale(.16);opacity:0}7%{transform:scale(.6);opacity:0}11%{transform:scale(1.06);opacity:1}13%,100%{transform:none;opacity:1}}
+@keyframes caeB{0%{transform:none;opacity:1}5%{transform:translate(var(--x),var(--y)) scale(.22);opacity:1}5.6%{transform:translate(var(--x),calc(var(--y) + 14px)) scale(.16);opacity:0}7%{transform:scale(.6);opacity:0}11%{transform:scale(1.06);opacity:1}13%,100%{transform:none;opacity:1}}
+.v0{animation:caeA 8s cubic-bezier(.5,0,.6,1) infinite}.v1{animation:caeB 8s cubic-bezier(.5,0,.6,1) infinite}
+.f0{--x:118px;--y:21px;animation-delay:.5s}.f1{--x:89px;--y:80px;animation-delay:1.05s}.f2{--x:33px;--y:115px;animation-delay:1.6s}.f3{--x:-33px;--y:115px;animation-delay:2.15s}.f4{--x:-89px;--y:80px;animation-delay:2.7s}.f5{--x:-118px;--y:21px;animation-delay:3.25s}
+@media(prefers-reduced-motion:reduce){.v0,.v1,.entra,.marca{animation:none}.giro{animation-duration:2.4s}}
+</style>
+</helmet>
+<div class="oscuro" style="width: 1120px; height: 350px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 20px; background: var(--bg); color: var(--tinta); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif">
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700">Qué hace en cada paso</h1><p style="margin: 0; font-size: 16px; line-height: 23px; color: var(--sec)">Son cinco gestos que la mascota ya tiene en la app: no hay que dibujar nada nuevo.</p></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px"><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center"><dc-import name="Gota" estado="pensando" lado="120" fondo-oscuro="{{fondoOscuro}}"  hint-size="120px,120px"></dc-import><span style="font-size: 16px; line-height: 22px; font-weight: 600">Leyendo la página</span><span style="font-size: 14px; line-height: 19px; color: var(--sec)">Pensando</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center"><dc-import name="Gota" estado="propone" lado="120" fondo-oscuro="{{fondoOscuro}}"  hint-size="120px,120px"></dc-import><span style="font-size: 16px; line-height: 22px; font-weight: 600">Leí 24 movimientos</span><span style="font-size: 14px; line-height: 19px; color: var(--sec)">Trae el papel leído</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center"><dc-import name="Gota" estado="cuentaSinTomarPartido" lado="120" fondo-oscuro="{{fondoOscuro}}"  hint-size="120px,120px"></dc-import><span style="font-size: 16px; line-height: 22px; font-weight: 600">Comparando</span><span style="font-size: 14px; line-height: 19px; color: var(--sec)">La balanza: lo del banco y lo tuyo</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center"><dc-import name="Gota" estado="ayuda" lado="120" fondo-oscuro="{{fondoOscuro}}"  hint-size="120px,120px"></dc-import><span style="font-size: 16px; line-height: 22px; font-weight: 600">Otro nombre</span><span style="font-size: 14px; line-height: 19px; color: var(--sec)">Se pregunta si es el mismo</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center"><dc-import name="Gota" estado="loHizo" lado="120" fondo-oscuro="{{fondoOscuro}}"  hint-size="120px,120px"></dc-import><span style="font-size: 16px; line-height: 22px; font-weight: 600">Listo</span><span style="font-size: 14px; line-height: 19px; color: var(--sec)">Salta con la chispa</span></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1120, "height": 350}}'>
+class Component extends DCLogic {
+renderVals() { return { fondoOscuro: true, si: true, no: false }; }
+}
+</script>
+</body>
+</html>

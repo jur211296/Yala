@@ -155,7 +155,7 @@ P1 = {
                      "<code>RecordsViewModel.swift:357</code> descarta los registros de una cuenta excluida; <code>StatisticsViewModel.swift:790</code> la saca de los totales."),
              ("cod", "Regla vigente en <code>.claude/rules/session-filters.md</code>, «Archivar no decide la suma» (decisión de Jürgen del 3-oct-2026)."),
              ("cod", "El interruptor vive en <code>AccountFormView.actionsSection</code> (línea 844), después de la sección del saldo."),
-             ("cod", "Decisión pendiente de hacer: <code>tickets/backlog/archiving-exclusion-open-decisions.md</code> (opción A elegida el 8-oct-2026, anotada en su card).")],
+             ("cod", "Decisión pendiente de hacer: <code>tickets/done/archiving-exclusion-open-decisions.md</code> (opción A elegida el 8-oct-2026, anotada en su card).")],
     "alts": [A1, A2, A3, A4],
     "reco": ("A1", "Es tu decisión del 8-oct puesta en pantalla: Lucía archiva sin perder lo que gastó, la acción se "
                    "encuentra en la ficha corta que ya aprobaste y la deuda pendiente no se esconde sin avisar (eso la opción A no lo decía). "

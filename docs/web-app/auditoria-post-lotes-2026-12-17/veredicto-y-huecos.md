@@ -141,7 +141,7 @@ Hoy «Saldo» dice S/ 4,910 donde hay S/ 46,946, la hoja de salud pide pagar lo 
 - **Depende de:** Ninguna.
 
 ```yaml
-toca: webapp/src/client/app/cuotas.css, webapp/src/client/app/metas.css, webapp/src/client/app/estadisticas/Tendencias.tsx, webapp/src/client/app/panel/Tarjetas.tsx, webapp/src/client/app/SaludFinanciera.tsx, webapp/src/worker/lecturas/tendencias.ts, webapp/src/worker/lecturas/saludFinanciera.ts, webapp/src/worker/lecturas/comparativa.ts, webapp/src/client/i18n/areas/tendencias.ts, webapp/src/client/i18n/areas/salud-financiera.ts, webapp/test/tendencias.test.ts, webapp/test/salud-financiera.test.ts, webapp/test/comparativa.test.ts, tickets/backlog/2026-12-17-web-app-pulido-cifras-y-pestanas.md, tickets/done/2026-12-17-web-app-pulido-cifras-y-pestanas.md
+toca: webapp/src/client/app/cuotas.css, webapp/src/client/app/metas.css, webapp/src/client/app/estadisticas/Tendencias.tsx, webapp/src/client/app/panel/Tarjetas.tsx, webapp/src/client/app/SaludFinanciera.tsx, webapp/src/worker/lecturas/tendencias.ts, webapp/src/worker/lecturas/saludFinanciera.ts, webapp/src/worker/lecturas/comparativa.ts, webapp/src/client/i18n/areas/tendencias.ts, webapp/src/client/i18n/areas/salud-financiera.ts, webapp/test/tendencias.test.ts, webapp/test/salud-financiera.test.ts, webapp/test/comparativa.test.ts, tickets/done/2026-12-17-web-app-pulido-cifras-y-pestanas.md, tickets/done/2026-12-17-web-app-pulido-cifras-y-pestanas.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -170,7 +170,7 @@ Si cierras la hoja mientras exporta, la web te lleva al Panel. En la Bandeja, lo
 - **Depende de:** Ninguna.
 
 ```yaml
-toca: webapp/supabase/web5_01_bandeja_columnas.sql, webapp/supabase/web5_01_rollback.sql, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Shell.tsx, webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Personas.tsx, webapp/src/client/app/Bandeja.tsx, webapp/src/client/app/BandejaDetalle.tsx, webapp/src/worker/lecturas/bandeja.ts, webapp/test/navegacion.test.ts, webapp/test/bandeja.test.ts, tickets/backlog/2026-12-17-web-app-pulido-bandeja-y-cierres.md, tickets/done/2026-12-17-web-app-pulido-bandeja-y-cierres.md
+toca: webapp/supabase/web5_01_bandeja_columnas.sql, webapp/supabase/web5_01_rollback.sql, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Shell.tsx, webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Personas.tsx, webapp/src/client/app/Bandeja.tsx, webapp/src/client/app/BandejaDetalle.tsx, webapp/src/worker/lecturas/bandeja.ts, webapp/test/navegacion.test.ts, webapp/test/bandeja.test.ts, tickets/done/2026-12-17-web-app-pulido-bandeja-y-cierres.md, tickets/done/2026-12-17-web-app-pulido-bandeja-y-cierres.md
 cierre: cierra-sola
 esfuerzo: high
 ```

@@ -1,7 +1,7 @@
 # Esquema de iCloud del contenedor personal: diff contra 2.1 y guía de deploy
 
 Fecha: 2026-10-10 · Árbol medido: `origin/2.1` en `cd1138023` · Ticket:
-`tickets/blocked/personal-cloudkit-schema-snapshot-misses-optional-fields.md`
+`tickets/done/personal-cloudkit-schema-snapshot-misses-optional-fields.md`
 
 ## El veredicto, primero
 

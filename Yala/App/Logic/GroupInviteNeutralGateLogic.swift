@@ -20,7 +20,7 @@
 //  de lo que manda la matriz del ADR:
 //
 //      C · llega una invitación (link) → «misma regla que asociar: [I] → asociar → unirme»
-//      (docs/sessions/2026-09-09-matriz-escenarios-sesiones.md)
+//      (docs/sessions/_archive/2026-09-09-matriz-escenarios-sesiones.md)
 //
 //  De ahí el PRIMER término, que la del organizador no tiene ni necesita: la vuelta al neutro solo se
 //  interpone donde el ADR la pide —los estados A/B/G, con el Welcome visible— y jamás sobre una sesión

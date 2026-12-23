@@ -92,7 +92,7 @@ final class GroupJoinIntentTracker {
             // idle. **Nadie los recoge hoy**: la UI de reconexión que los manejaba se podó
             // con el recorrido muerto del invitado, así que un miembro rechazado/removido que
             // vuelve a tocar el link se queda sin salida — es el bug abierto
-            // `tickets/backlog/rejected-member-cold-tap-does-nothing.md`.
+            // `tickets/done/rejected-member-cold-tap-does-nothing.md`.
             clear()
         }
     }

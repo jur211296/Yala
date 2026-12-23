@@ -44,7 +44,7 @@ Estos comandos Claude puede ejecutar cuando sea necesario sin pedir permiso:
 - `git status` para ver estado actual - EJECUTAR UNA SOLA VEZ
 - `git diff` para analizar cambios - EJECUTAR UNA SOLA VEZ
 - `view` sobre archivos del proyecto
-- Lectura de CLAUDE.md, PROJECT.md, ROADMAP.md, STATE.md, UI-PATTERNS.md
+- Lectura de `CLAUDE.md`, `docs/ROADMAP.md` y las reglas de `.claude/rules/`
 
 **Por qué:** Son operaciones de solo lectura que no modifican nada.
 

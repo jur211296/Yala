@@ -180,7 +180,7 @@ terminal y, en los cierres de sesión, una salida que pierde esos cambios con co
   (motivo `.attestUnavailable`, que se enseña al momento y la nube no traduce) y `GroupLeaveErrorLogic.classify`.
 - **La salida es una excepción ACOTADA a «nunca descarta»** —desde el 2026-09-28 la abren también la sesión caducada y los
   cambios de otra cuenta, con la misma forma (`CloudSignOutFlowLogic.lossCause`, regla «El outbox de Grupos tiene DUEÑO por
-  fila» de `swiftdata-cloudkit.md`)—: solo la ofrecen los cierres de sesión (Ajustes, la hoja del
+  fila» de `datos-y-nube/fronteras-de-cuenta.md`)—: solo la ofrecen los cierres de sesión (Ajustes, la hoja del
   cambio de Apple ID y la puerta del Welcome, salvo al invitado). El desasociar pasa `lossExit: nil` y enseña el aviso sin
   salida. `exitDiscardingUnsyncedGroups` no borra nada: retoma el cierre con las FILAS que contó el aviso (por
   `clientMutationID`) —y, con el drain de Grupos atascado, los cambios del History que contó, por su clave (2026-10-05)— como

@@ -5,7 +5,7 @@ priority: very-low
 area: "groups, performance"
 created: 2026-10-05
 updated: 2026-10-08
-source: tickets/qa/groups-tab-missing-panel-perf.md
+source: tickets/done/groups-tab-missing-panel-perf.md
 ---
 
 # Grupos: al entrar en la lista o en un grupo se lee dos veces del disco, y la razón para dejarlo ya no existe

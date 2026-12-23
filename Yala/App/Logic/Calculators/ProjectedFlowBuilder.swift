@@ -236,6 +236,14 @@ enum ProjectedFlowBuilder {
                     repaymentExpense[loan.dia, default: 0] += loan.sale
                     if loan.esAproximado { repaymentIsApproximate = true }
                 }
+                // Los préstamos y abonos ya apuntados con fecha por delante (YAL-698): como los de arriba, solo el saldo.
+                for dated in ProjectedFlowBuilder.datedLoanRecords(inputs, context: context) {
+                    let entra = max(dated.importe, 0), sale = max(-dated.importe, 0)
+                    flows[dated.dia, default: DayFlow()] += DayFlow(income: entra, expense: sale)
+                    repaymentIncome[dated.dia, default: 0] += entra
+                    repaymentExpense[dated.dia, default: 0] += sale
+                    if dated.esAproximado { repaymentIsApproximate = true }
+                }
             case 1:
                 // 2. Movimientos ya fechados por delante (respuesta 7A: entran en la proyección).
                 let futureDated = ProjectedFlowBuilder.futureDatedFlows(inputs)
@@ -429,6 +437,19 @@ enum ProjectedFlowBuilder {
         ).filter { $0.cuenta && !$0.yaEnElSaldo && $0.dia <= lastDay }
     }
 
+    /// Los préstamos y abonos con fecha por delante, en su día (`PrestamosEnFlujo.fechados`, la pieza del Flujo de caja).
+    /// `futureDatedFlows` los salta porque no son ingreso ni gasto. Con filtros de sesión, solo los que pasan el filtro.
+    static func datedLoanRecords(_ inputs: Inputs, context: ModelContext?) -> [PrestamosEnFlujo.Fechado] {
+        guard let last = inputs.days.last,
+              let end = inputs.calendar.date(byAdding: .day, value: 1, to: last) else { return [] }
+        return PrestamosEnFlujo.fechados(
+            context: context, divisa: inputs.currencyCode, converter: inputs.converter, ahora: inputs.today,
+            hasta: end.addingTimeInterval(-1), cuentasDelSaldo: inputs.paymentFilter.accounts, calendar: inputs.calendar
+        ) { tx in
+            !inputs.hasSessionFilters || inputs.countedTransactions.contains { $0 === tx }
+        }
+    }
+
     // MARK: - Movimientos ya fechados
 
     static func futureDatedFlows(_ inputs: Inputs) -> (flows: [Date: DayFlow], isApproximate: Bool) {
@@ -438,7 +459,8 @@ enum ProjectedFlowBuilder {
         var flows: [Date: DayFlow] = [:]
         var approximate = false
         for tx in inputs.countedTransactions where tx.date >= first && tx.date < horizonEnd {
-            // Las patas de préstamo de un gasto de grupo y los ajustes de saldo no son ingreso ni gasto.
+            // Las patas de préstamo de un gasto de grupo y los ajustes de saldo no son ingreso ni gasto. Lo de un préstamo
+            // con una persona entra aparte, solo en el saldo (`datedLoanRecords`).
             guard tx.balanceAdjustmentType == nil, !inputs.adjustment.isSuppressed(tx) else { continue }
             let resolved = CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: inputs.currencyCode, adjustment: inputs.adjustment, converter: inputs.converter

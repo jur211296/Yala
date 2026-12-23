@@ -13,7 +13,7 @@ tags: [modo-nube, auditoria, escenarios]
 > distintas**: hoy hay UN eje para eso —¿hay sesión privada en este teléfono?— y la shell se deriva de
 > él. Las coordenadas de código que cita siguen siendo verificables contra el árbol de su fecha, no
 > contra el de hoy. El mapa vigente de escenarios es
-> `docs/sessions/2026-09-09-matriz-escenarios-sesiones.md`.
+> `docs/sessions/_archive/2026-09-09-matriz-escenarios-sesiones.md`.
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 

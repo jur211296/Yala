@@ -51,6 +51,6 @@ en cuenta.
 ## Medido en 2.1 (triage 2026-10-08)
 
 - `FullModeActivationFlowLogic.promotionStep` sigue convirtiendo `.routeReturningUser` en `.blocked(.accountAlreadyHasPersonalData)`, y `FullModeActivationFinaleView` enseña «Tu cuenta ya tiene finanzas personales… cierra sesión y vuelve a entrar». No hay adopt en sitio ni consulta de `kind` antes del onboarding.
-- El descubrimiento de `kind` en el sign-in vive ya en `tickets/qa/cloud-sign-in-discovers-account-kind.md`; cuando pase QA, la primera mitad del alcance (preguntar antes del onboarding) tendría de dónde leer.
+- El descubrimiento de `kind` en el sign-in vive ya en `tickets/done/cloud-sign-in-discovers-account-kind.md`; cuando pase QA, la primera mitad del alcance (preguntar antes del onboarding) tendría de dónde leer.
 
 Triage 2026-10-08: abierto · low → low · la promoción sigue bloqueando tras el onboarding con una cuenta ya completa; es seguro (no escribe) y hay salida: cerrar sesión y volver a entrar.
