@@ -68,3 +68,27 @@ Hoy los alias se aprenden al terminar la conciliación: `ConciliadorModelo.apren
 - La IA solo recibe sobrantes y, si falla, la conciliación sigue como hoy.
 - Pruebas en verde y capturas en claro y oscuro iguales al diseño aprobado.
 - PR a `2.4` abierto sin firma de IA, y el cierre dice que Dan debe desplegar `gateway/` a producción.
+
+## Paso 0
+
+Contestado por Jürgen el 23-dic-2026 en Claude, con la maqueta https://claude.ai/artifact/Qv86AwbQ8bsyAmzgLVGFdJ:
+
+1. Diseño: **B**, una por una.
+2. Si el banco cobró otro monto y la persona dice «Sí», queda **el del banco**.
+3. En iCloud, **también la IA**: «aseguremos calidad, las reglas pueden cometer errores».
+
+Decidido sin preguntar:
+
+- El permiso de IA en iCloud es propio del conciliador (`conciliador.aiRecordsConsent`) y sale la primera vez que hay algo que
+  comparar. Subir la versión del permiso de voz y foto apagaría la Bandeja con IA a quien no lo volviera a aceptar. «Ahora
+  no» sigue con las reglas del teléfono y se vuelve a preguntar en la siguiente conciliación.
+- La IA revisa también lo que sospechan las reglas, y manda ella. Salvedad: un monto idéntico que ella no menciona se
+  pregunta igual, porque una pregunta de más cuesta un toque y una de menos, un duplicado.
+- El cruce obvio sin IA: mismo monto, nombre parecido, 3 a 5 días y como mucho 2 días hábiles en medio, sin otra pareja
+  posible. Un feriado no se puede saber por país: ese caso se pregunta.
+- El motivo de cada par lo calcula la app; la IA elige de una lista cerrada. Sale traducido y no puede inventar.
+- A la IA solo va lo que sobra y tiene al otro lado una pareja posible por signo, fecha y monto (25 % como mucho).
+- La IA corre dentro de «Buscando los que tienen otro nombre», con 12 s de tope: si llegara después, movería las filas bajo
+  el dedo. Los cuatro pasos y su orden no cambian: la Gota de «Trabaja contigo» (B1 de la maqueta del 22-dic) se monta encima.
+- La tarea del gateway cuenta en el cupo `inbox`, no en el de fotos: quien usa su conciliación de regalo tiene 5 fotos.
+- Lo pagado a fin de mes y asentado en el siguiente también se pregunta: si es el mismo, no se suma dos veces al saldo.

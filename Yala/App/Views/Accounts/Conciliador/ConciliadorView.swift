@@ -194,6 +194,7 @@ struct ConciliadorView: View {
             }
             .aiConsentAlert(isPresented: $muestraPermisoIA, pendingInput: $pendienteIA) { _ in abrir(origenPendiente) }
             .modifier(ConciliadorHojasTres(modelo: modelo, editando: $editando, muestraPro: $muestraPro))
+            .modifier(ConciliadorPermisoIA(modelo: modelo))
     }
 }
 

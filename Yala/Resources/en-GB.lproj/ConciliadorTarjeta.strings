@@ -26,3 +26,33 @@
 "conciliadorTarjeta.done.multi.off" = "There's still a difference with the bank";
 "conciliadorTarjeta.done.line.ok" = "%@: matches your bank";
 "conciliadorTarjeta.done.line.off" = "%1$@: %2$@ off from the bank";
+
+/* ¿Son el mismo gasto? (YAL-712): también en cuentas que no son tarjetas. */
+"conciliadorTarjeta.same.title" = "Are they the same expense?";
+"conciliadorTarjeta.same.titleIncome" = "Are they the same income?";
+"conciliadorTarjeta.same.count" = "%1$d of %2$d";
+"conciliadorTarjeta.same.bank" = "At the bank";
+"conciliadorTarjeta.same.yala" = "In Yala";
+"conciliadorTarjeta.same.yes" = "Yes, it's the same";
+"conciliadorTarjeta.same.yes.hint" = "It isn't recorded again and Yala learns the bank's name for it";
+"conciliadorTarjeta.same.no" = "No, add separately";
+"conciliadorTarjeta.same.no.hint" = "Stays checked to be recorded as new";
+"conciliadorTarjeta.same.why.days.zero" = "Same amount, same day.";
+"conciliadorTarjeta.same.why.days.one" = "Same amount. The bank posted it 1 day later.";
+"conciliadorTarjeta.same.why.days.other" = "Same amount. The bank posted it %d days later.";
+"conciliadorTarjeta.same.why.processor" = "Same amount. The bank shows the payment processor, not the shop.";
+"conciliadorTarjeta.same.why.more" = "The bank charged %@ more: it may be the tip.";
+"conciliadorTarjeta.same.why.moreOtherName" = "The bank uses another name and charged %@ more: it may be the tip.";
+"conciliadorTarjeta.same.why.less" = "The bank charged %@ less: it may be an adjustment.";
+"conciliadorTarjeta.same.why.lessOtherName" = "The bank uses another name and charged %@ less: it may be an adjustment.";
+"conciliadorTarjeta.same.why.rate" = "The %@ difference may be the exchange rate.";
+"conciliadorTarjeta.same.why.varies" = "The bank's amount differs by %@.";
+"conciliadorTarjeta.same.keeps" = "If it's the same, it will be %@.";
+"conciliadorTarjeta.same.done.same.one" = "1 was the same expense";
+"conciliadorTarjeta.same.done.same.other" = "%d were the same expense";
+"conciliadorTarjeta.same.done.apart.one" = "1 is added separately";
+"conciliadorTarjeta.same.done.apart.other" = "%d are added separately";
+"conciliadorTarjeta.ai.title" = "Look for repeats with AI?";
+"conciliadorTarjeta.ai.message" = "To find the ones you already have under another name, on another date or for almost the same amount, Yala sends an AI service only what was left unmatched: date, amount, name, category and note. Never your balances or what already matches. It isn't used to train the AI.";
+"conciliadorTarjeta.ai.allow" = "Use AI";
+"conciliadorTarjeta.ai.notNow" = "Not now";

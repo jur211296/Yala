@@ -4,7 +4,7 @@
 //
 //  SOLO DEBUG. El conciliador en XCUITest y capturas, sin IA y sin tocar `UITestHooks` (es de todos):
 //
-//  - `-uitest-conciliador <datos|cuadra|vacio|error|tiempo|otra|nada>`: siembra la cuenta «PRUEBA Sueldo» (PEN) con sus registros
+//  - `-uitest-conciliador <datos|cuadra|vacio|error|tiempo|otra|nada|parejas>`: siembra la cuenta «PRUEBA Sueldo» (PEN) con sus registros
 //    del mes pasado y hace que «PDF» y «Fotos» no abran nada: usan un estado de cuenta INVENTADO de 2 páginas («BANCO DE
 //    PRUEBA») y cada página «se lee» con los movimientos de abajo.
 //      · `datos`: 3 coinciden (uno con otro nombre), 1 con otro monto, 1 solo en Yala, 4 faltan y 1 fuera del mes.
@@ -44,7 +44,7 @@ enum ConciliadorSemillaUITest {
     static let diaDePago = 10
 
     enum Perfil: String {
-        case datos, cuadra, vacio, error, tiempo, otra, nada, tarjeta
+        case datos, cuadra, vacio, error, tiempo, otra, nada, tarjeta, parejas
     }
 
     private static var argumentos: [String] { ProcessInfo.processInfo.arguments }
@@ -69,6 +69,7 @@ enum ConciliadorSemillaUITest {
         } else if argumentos.contains("-uitest-reset") {
             UserDefaults.standard.removeObject(forKey: ConciliadorLogica.Clave.regaloUsado)
         }
+        if argumentos.contains("-uitest-reset") { ConciliadorIAServicio.retirarPermiso() }
         #endif
     }
 
@@ -97,7 +98,15 @@ enum ConciliadorSemillaUITest {
         context.insert(cuenta)
         let antes = Calendar.current.date(byAdding: .day, value: -5, to: mes.start) ?? mes.start
         registro("PRUEBA Saldo inicial", 2_000, fecha: antes, en: cuenta, context: context)
-        if perfil != .vacio {
+        if perfil == .parejas {
+            registro("PRUEBA Sueldo", 3_500, dia: 3, en: cuenta, context: context)
+            // Sin «PRUEBA» delante: con esa palabra en los dos lados, los nombres se parecerían.
+            registro("Compras de la semana", -84.90, dia: 6, en: cuenta, context: context)
+            registro("Trattoria Luna", -48.50, dia: 10, en: cuenta, context: context)
+            registro("Cine Andino", -20.50, dia: 15, en: cuenta, context: context)
+            registro("Corte de pelo", -60, dia: 20, en: cuenta, context: context)
+            registro("Taxi en efectivo", -25, dia: 26, en: cuenta, context: context)
+        } else if perfil != .vacio {
             registro("PRUEBA Sueldo", 3_500, dia: 3, en: cuenta, context: context)
             registro("PRUEBA Wong", -120.40, dia: 5, en: cuenta, context: context)
             registro("PRUEBA Netflix", -44.90, dia: 9, en: cuenta, context: context)
@@ -304,6 +313,15 @@ enum ConciliadorSemillaUITest {
             return VisionResponse(imageType: "unknown", transactions: [], confidence: confianza)
         case .tarjeta:
             return lista(respuestaTarjeta(pagina: pagina))
+        case .parejas:
+            return pagina == 1
+                ? lista([movimiento("PRUEBA SUELDO", 3_500, dia: 3, tipo: "salary"),
+                         movimiento("PRUEBA FARMACIA", -32.80, dia: 2, tipo: "pharmacy"),
+                         movimiento("SUPERMERCADO CENTRAL", -84.90, dia: 9, tipo: "supermarket"),
+                         movimiento("RAPPI*1187", -52, dia: 11, tipo: "restaurant")])
+                : lista([movimiento("DLX SERVICIOS", -22, dia: 16, tipo: "entertainment"),
+                         movimiento("PRUEBA BODEGA", -7.30, dia: 22, tipo: "supermarket"),
+                         movimiento("IZIPAY*ESTUDIO 21", -60, dia: 23, tipo: "beauty")])
         case .cuadra:
             return pagina == 1
                 ? lista([movimiento("PRUEBA SUELDO", 3_500, dia: 3, tipo: "salary"),
@@ -326,6 +344,23 @@ enum ConciliadorSemillaUITest {
                           movimiento("PRUEBA TRANSFERENCIA", 200, dia: 28, tipo: "transfer", moneda: moneda),
                           movimiento("PRUEBA FARMACIA", -32.80, dia: 0, tipo: "pharmacy", moneda: moneda)])
         }
+    }
+
+    /// La segunda pasada falsa (`ConciliadorIAServicio.transporte`): los pares que vería el modelo en el perfil `parejas`. El
+    /// del cine solo lo propone la IA; los otros tres los sospechan también las reglas del motor.
+    static func respuestaIA(_ perfil: Perfil, _ peticion: ConciliadorIA.Peticion) -> ConciliadorIA.Respuesta {
+        guard perfil == .parejas else { return .init(pairs: []) }
+        let filas = peticion.usuario.split(separator: "\n").filter { $0.hasPrefix("- ") }
+        func id(_ nombre: String) -> String? {
+            filas.first { $0.contains(nombre) }?.dropFirst(2).split(separator: " ").first.map(String.init)
+        }
+        let pares = [("SUPERMERCADO CENTRAL", "Compras de la semana", "settlement_delay"),
+                     ("RAPPI", "Trattoria Luna", "tip_or_adjustment"), ("DLX SERVICIOS", "Cine Andino", "exchange_rate"),
+                     ("IZIPAY", "Corte de pelo", "merchant_alias")]
+        return .init(pairs: pares.compactMap { banco, yala, motivo in
+            guard let b = id(banco), let y = id(yala) else { return nil }
+            return .init(bankID: b, yalaID: y, confidence: 0.9, reason: motivo)
+        })
     }
 
     /// La lectura falsa, con una pausa corta para que se vea «Leyendo».

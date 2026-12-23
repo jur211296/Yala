@@ -147,6 +147,8 @@ enum ConciliadorTarjeta {
         let saldoInicial: Double
         /// Las compras en cuotas de esta línea anteriores al período (sus cuotas llegan en este estado de cuenta).
         var cuotasAnteriores: [ConciliadorMotor.RegistroYala] = []
+        /// Los registros de los últimos días de antes del período, que el banco pudo asentar ya dentro.
+        var previos: [ConciliadorMotor.RegistroYala] = []
     }
 
     struct ResultadoLinea: Equatable {
@@ -168,7 +170,8 @@ enum ConciliadorTarjeta {
             var resultado = ConciliadorMotor.conciliar(
                 banco: reparto.porLinea[entrada.linea.id] ?? [], yala: entrada.yala, mes: periodo,
                 monedaCuenta: entrada.linea.moneda, saldoInicial: entrada.saldoInicial,
-                cuotasAnteriores: entrada.cuotasAnteriores, pagoDelPeriodo: pagoDelPeriodo, calendar: calendar)
+                cuotasAnteriores: entrada.cuotasAnteriores, pagoDelPeriodo: pagoDelPeriodo, previos: entrada.previos,
+                calendar: calendar)
             if indice == 0 { resultado.otraMoneda += reparto.otraMoneda }
             return ResultadoLinea(linea: entrada.linea, resultado: resultado)
         }

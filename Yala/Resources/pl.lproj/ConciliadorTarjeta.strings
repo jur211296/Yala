@@ -26,3 +26,33 @@
 "conciliadorTarjeta.done.multi.off" = "Została różnica z bankiem";
 "conciliadorTarjeta.done.line.ok" = "%@: zgadza się z bankiem";
 "conciliadorTarjeta.done.line.off" = "%1$@: różnica %2$@ z bankiem";
+
+/* ¿Son el mismo gasto? (YAL-712): también en cuentas que no son tarjetas. */
+"conciliadorTarjeta.same.title" = "Czy to ten sam wydatek?";
+"conciliadorTarjeta.same.titleIncome" = "Czy to ten sam przychód?";
+"conciliadorTarjeta.same.count" = "%1$d z %2$d";
+"conciliadorTarjeta.same.bank" = "W banku";
+"conciliadorTarjeta.same.yala" = "W Yala";
+"conciliadorTarjeta.same.yes" = "Tak, ten sam";
+"conciliadorTarjeta.same.yes.hint" = "Nie zapisze się ponownie, a Yala zapamięta nazwę z banku";
+"conciliadorTarjeta.same.no" = "Nie, dodaj osobno";
+"conciliadorTarjeta.same.no.hint" = "Pozostaje zaznaczony, by zapisać go jako nowy";
+"conciliadorTarjeta.same.why.days.zero" = "Ta sama kwota, ten sam dzień.";
+"conciliadorTarjeta.same.why.days.one" = "Ta sama kwota. Bank zaksięgował 1 dzień później.";
+"conciliadorTarjeta.same.why.days.other" = "Ta sama kwota. Dni do zaksięgowania przez bank: %d.";
+"conciliadorTarjeta.same.why.processor" = "Ta sama kwota. Bank pokazuje operatora płatności, nie sklep.";
+"conciliadorTarjeta.same.why.more" = "Bank pobrał o %@ więcej: to może być napiwek.";
+"conciliadorTarjeta.same.why.moreOtherName" = "Bank używa innej nazwy i pobrał o %@ więcej: to może być napiwek.";
+"conciliadorTarjeta.same.why.less" = "Bank pobrał o %@ mniej: to może być korekta.";
+"conciliadorTarjeta.same.why.lessOtherName" = "Bank używa innej nazwy i pobrał o %@ mniej: to może być korekta.";
+"conciliadorTarjeta.same.why.rate" = "Różnica %@ może wynikać z kursu waluty.";
+"conciliadorTarjeta.same.why.varies" = "Kwota z banku różni się o %@.";
+"conciliadorTarjeta.same.keeps" = "Jeśli to ten sam, kwota zmieni się na %@.";
+"conciliadorTarjeta.same.done.same.one" = "1 to ten sam wydatek";
+"conciliadorTarjeta.same.done.same.other" = "Te same wydatki: %d";
+"conciliadorTarjeta.same.done.apart.one" = "1 dodany osobno";
+"conciliadorTarjeta.same.done.apart.other" = "Dodane osobno: %d";
+"conciliadorTarjeta.ai.title" = "Szukać powtórzeń z AI?";
+"conciliadorTarjeta.ai.message" = "Aby znaleźć to, co już masz pod inną nazwą, z inną datą lub na prawie tę samą kwotę, Yala wysyła do usługi AI tylko to, co zostało bez pary: datę, kwotę, nazwę, kategorię i notatkę. Nigdy sald ani tego, co już się zgadza. Dane nie służą do trenowania AI.";
+"conciliadorTarjeta.ai.allow" = "Użyj AI";
+"conciliadorTarjeta.ai.notNow" = "Nie teraz";

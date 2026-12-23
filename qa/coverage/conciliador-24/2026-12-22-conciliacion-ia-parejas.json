@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "conciliacion-ia-parejas"
+  ],
+  "coverage": "xcuitest:YalaUITests/ConciliacionIA/ConciliadorMismoGastoUITests (el permiso de IA en iCloud antes del resultado; cuatro pares uno por uno con «Sí», «No, agregar aparte» y «Deshacer», y guardar; «Ahora no» sigue con los tres que ven las reglas) — 2026-12-23 (YAL-712), con PDF, registros e IA inventados. unit:YalaTests/ConciliacionIA (ConciliacionIAMotorTests: liquidación con fin de semana, dos compras iguales, intermediario con propina, lo que no se puede preguntar, las respuestas y sus saldos, el borde del mes; ConciliadorIATests: que solo viajen sobrantes, qué se acepta, permiso, fallo y tope de espera; ConciliadorModeloMismoGastoTests: leer, contestar y guardar en SwiftData). gateway:test/ai.conciliacion-ia.test.ts. Banco: gateway/bench/cases/statement.match.json.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Services/ConciliadorIAServicio.swift"
+  ]
+}

@@ -26,3 +26,33 @@
 "conciliadorTarjeta.done.multi.off" = "銀行との差額が残っています";
 "conciliadorTarjeta.done.line.ok" = "%@：銀行と一致";
 "conciliadorTarjeta.done.line.off" = "%1$@：銀行と%2$@の差";
+
+/* ¿Son el mismo gasto? (YAL-712): también en cuentas que no son tarjetas. */
+"conciliadorTarjeta.same.title" = "同じ支出ですか？";
+"conciliadorTarjeta.same.titleIncome" = "同じ収入ですか？";
+"conciliadorTarjeta.same.count" = "%1$d/%2$d";
+"conciliadorTarjeta.same.bank" = "銀行";
+"conciliadorTarjeta.same.yala" = "Yala";
+"conciliadorTarjeta.same.yes" = "はい、同じです";
+"conciliadorTarjeta.same.yes.hint" = "二重に記録せず、Yalaが銀行での名前を覚えます";
+"conciliadorTarjeta.same.no" = "いいえ、別に追加";
+"conciliadorTarjeta.same.no.hint" = "新しい記録として選択されたままになります";
+"conciliadorTarjeta.same.why.days.zero" = "金額も日付も同じです。";
+"conciliadorTarjeta.same.why.days.one" = "金額は同じです。銀行の記帳は1日後でした。";
+"conciliadorTarjeta.same.why.days.other" = "金額は同じです。銀行の記帳は%d日後でした。";
+"conciliadorTarjeta.same.why.processor" = "金額は同じです。銀行には店名ではなく決済会社の名前が表示されます。";
+"conciliadorTarjeta.same.why.more" = "銀行の請求が%@多いです。チップかもしれません。";
+"conciliadorTarjeta.same.why.moreOtherName" = "銀行では別の名前で、請求が%@多いです。チップかもしれません。";
+"conciliadorTarjeta.same.why.less" = "銀行の請求が%@少ないです。調整かもしれません。";
+"conciliadorTarjeta.same.why.lessOtherName" = "銀行では別の名前で、請求が%@少ないです。調整かもしれません。";
+"conciliadorTarjeta.same.why.rate" = "%@の差は為替レートかもしれません。";
+"conciliadorTarjeta.same.why.varies" = "銀行の金額は%@違います。";
+"conciliadorTarjeta.same.keeps" = "同じなら、金額は%@になります。";
+"conciliadorTarjeta.same.done.same.one" = "1件は同じ支出";
+"conciliadorTarjeta.same.done.same.other" = "%d件は同じ支出";
+"conciliadorTarjeta.same.done.apart.one" = "1件は別に追加";
+"conciliadorTarjeta.same.done.apart.other" = "%d件は別に追加";
+"conciliadorTarjeta.ai.title" = "AIで重複を探しますか？";
+"conciliadorTarjeta.ai.message" = "別の名前、別の日付、ほぼ同じ金額ですでにある記録を見つけるため、Yalaは一致しなかったものだけをAIサービスに送ります：日付、金額、名前、カテゴリ、メモ。残高や一致済みのものは送りません。AIの学習には使われません。";
+"conciliadorTarjeta.ai.allow" = "AIを使う";
+"conciliadorTarjeta.ai.notNow" = "今はしない";

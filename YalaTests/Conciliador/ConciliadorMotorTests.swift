@@ -82,10 +82,11 @@ struct ConciliadorMotorTests {
         Caso(nombre: "Yala dos días antes que el banco coincide",
              banco: [b(1, 7, -30, "Grifo")], yala: [y("a", 5, -30, "Grifo")],
              coinciden: ["1=a"], montoDistinto: [], faltan: [], soloEnYala: []),
-        // Mutante: `diasYalaAntes = 3` → coinciden.
-        Caso(nombre: "Yala tres días antes ya no coincide",
-             banco: [b(1, 8, -30, "Grifo")], yala: [y("a", 5, -30, "Grifo")],
-             coinciden: [], montoDistinto: [], faltan: [1], soloEnYala: ["a"]),
+        // Desde YAL-712, tres días con un fin de semana en medio coinciden (`ConciliacionIAMotorTests`). De martes a
+        // viernes no lo explica nada: se pregunta, así que ni coincide ni falta. Mutante: `diasYalaAntes = 3` → coinciden.
+        Caso(nombre: "Yala tres días hábiles antes ya no coincide",
+             banco: [b(1, 6, -30, "Grifo")], yala: [y("a", 3, -30, "Grifo")],
+             coinciden: [], montoDistinto: [], faltan: [], soloEnYala: []),
         // Mutante: `diasYalaDespues = 0` → falta.
         Caso(nombre: "Yala un día después coincide",
              banco: [b(1, 5, -30, "Grifo")], yala: [y("a", 6, -30, "Grifo")],

@@ -161,6 +161,21 @@ nombres en iCloud privado) y la hoja de la foto le vuelve a pedir el permiso UNA
 - **La espera de 90 s es solo de esta tarea** (`ImageVisionService.statementTimeout`) y su fila lleva un reintento. Subir el
   modelo o el esfuerzo de `photo.read` no arrastra a esta fila: la prueba que las compara se pone roja a propósito.
 
+## Casar cobros del banco con registros (`statement.match`, 2.4, 2026-12-23)
+
+- **Solo viaja lo que sobró** de comparar y tiene al otro lado una pareja posible (`ConciliadorIA.paraLaIA`,
+  `sobrantes`). Lo que ya cuadró, los saldos y la cuenta no viajan nunca.
+- **La IA propone, la app pone las reglas y la persona decide.** Un par nuevo pasa por `ConciliadorMotor.sePuedePreguntar`, y
+  la frase del motivo la escribe la app (16 idiomas): la IA elige de `STATEMENT_MATCH_REASONS`.
+- **En iCloud privado hace falta el permiso propio del conciliador** (`ConciliadorIAServicio.permiso`), porque el de voz y foto
+  no dice que viajen registros. No se resuelve subiendo `AIConsentRevision.processing`: apagaría la Bandeja con IA a quien
+  no lo volviera a aceptar. Retirar el permiso general retira también este.
+- **Cubo `inbox`, no `vision`**: en Free, `vision` son 5 fotos de prueba en total. Sin el interruptor `BANDEJA_IA`.
+- **Los pares llegan antes de enseñar la lista** (12 s como mucho): después moverían las filas bajo el dedo.
+- **Callar un par cuesta más que preguntar de más**: el gasto se duplica. Con «ante la duda, no lo propongas» la IA perdía
+  10 de 60 pares y no inventaba ninguno; con «tú propones y la persona confirma», 2 de 96 y tampoco. Cambiar el prompt o el
+  modelo se mide con `npm run bench -- --task statement.match` (32 casos inventados).
+
 ## La lectura de una frase (`text.parse`, 2026-10-09)
 
 - **El formato lo decide la fila, no la app.** La app manda `json_schema` estricto (`TextParseResponseSchema`), pero la

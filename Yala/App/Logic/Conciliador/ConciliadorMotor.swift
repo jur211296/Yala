@@ -13,6 +13,11 @@
 //     el que se llama igual. Si los nombres no se parecen, la pareja es «otro nombre» (el banco usa la razón social).
 //  2. Entre lo que queda: mismo signo, fecha cercana, nombre parecido y monto distinto ⇒ «monto distinto».
 //  3. Lo que queda del banco falta en Yala; lo que queda de Yala está solo en Yala.
+//  Entre la 1 y la 2, la liquidación (YAL-712, 22-dic-2026): el banco asienta el lunes lo del viernes. Mismo monto, nombre
+//  parecido, 3 a 5 días después y un fin de semana en medio (como mucho 2 días hábiles) coincide solo si no hay otra
+//  pareja posible para ninguno de los dos. Lo que se parece sin ser obvio no se decide aquí: sale en `posibles`, la
+//  pregunta «¿Son el mismo gasto?», y no cuenta como falta ni como «solo en Yala» hasta que la persona contesta
+//  (`responder`). La IA añade más pares sobre lo que sobra (`ConciliadorIA`, `proponiendo`).
 //  Los ajustes de saldo de Yala no se emparejan (el banco no los tiene), pero sí cuentan en el saldo.
 //
 //  En una tarjeta de crédito (card YAL-565) hay además compras en cuotas: Yala guarda la compra UNA vez, entera, el día de
@@ -35,6 +40,12 @@ enum ConciliadorMotor {
     static let diasYalaAntes = 2
     /// Días que Yala puede ir por detrás del banco.
     static let diasYalaDespues = 1
+    /// Lo más que tarda el banco en asentar una compra con un fin de semana o un feriado en medio.
+    static let diasLiquidacion = 5
+    /// Con más días hábiles que estos entre la compra y el banco, el fin de semana ya no lo explica: se pregunta.
+    static let diasHabilesLiquidacion = 2
+    /// Cuánto puede variar el monto (propina, ajuste de delivery, tipo de cambio) para preguntar si es el mismo gasto.
+    static let variacionMaxima = 0.25
 
     // MARK: - Entradas
 
@@ -50,6 +61,8 @@ enum ConciliadorMotor {
         let crudo: String
         /// La moneda que leyó; `nil` si el documento no la dice.
         let moneda: String?
+        /// La subcategoría que la persona ya enlazó con este texto del banco («Sí, es el mismo» de otro mes).
+        var subcategoriaAprendida: UUID?
     }
 
     /// Un registro de Yala en esa cuenta.
@@ -62,15 +75,17 @@ enum ConciliadorMotor {
         let esAjuste: Bool
         /// Una compra en cuotas de una tarjeta (Cuotas 2.4): el banco la cobra por partes.
         let cuotas: CompraEnCuotasLogic.Terminos?
+        var subcategoria: UUID?
 
         init(id: String, fecha: Date, monto: Double, nombre: String, esAjuste: Bool = false,
-             cuotas: CompraEnCuotasLogic.Terminos? = nil) {
+             cuotas: CompraEnCuotasLogic.Terminos? = nil, subcategoria: UUID? = nil) {
             self.id = id
             self.fecha = fecha
             self.monto = monto
             self.nombre = nombre
             self.esAjuste = esAjuste
             self.cuotas = cuotas
+            self.subcategoria = subcategoria
         }
     }
 
@@ -83,7 +98,48 @@ enum ConciliadorMotor {
         let otroNombre: Bool
         /// Una compra en cuotas de Yala con su cuota del banco: el monto no es el mismo y no hay nada que corregir.
         var enCuotas = false
+        /// La persona dijo «Sí, es el mismo» con otro monto: al guardar, el registro toma el del banco.
+        var tomaMontoDelBanco = false
     }
+
+    /// Un cobro del banco y un registro de Yala que pueden ser el mismo gasto: se pregunta antes de darlo por nuevo.
+    struct ParPosible: Equatable, Identifiable {
+        let banco: FilaBanco
+        let yala: RegistroYala
+        let motivo: Motivo
+        /// El registro es de los últimos días del período anterior: ya cuenta en el saldo inicial.
+        var previo = false
+        var pregunta: Pregunta { Pregunta(banco: banco.id, yala: yala.id) }
+        var id: Pregunta { pregunta }
+    }
+
+    /// Qué se preguntó: un «No» vale para ese registro, no para todos los que encajan con el cobro.
+    nonisolated struct Pregunta: Hashable, Sendable {
+        let banco: Int
+        let yala: String
+    }
+
+    /// Por qué se pregunta. Lo calcula la app con las dos filas, no la IA: así sale en los 16 idiomas y no puede inventar.
+    struct Motivo: Equatable {
+        /// Días de calendario que el banco va por detrás de Yala (negativo si va por delante).
+        let dias: Int
+        let otroNombre: Bool
+        /// El banco escribe a quien procesa el cobro (`RAPPI*`, `NIUBIZ*`), no al comercio.
+        let intermediario: Bool
+        /// Lo que el banco cobró de más respecto a Yala (negativo si cobró menos); 0 si es el mismo monto.
+        let deMas: Double
+        /// La IA ve la diferencia como tipo de cambio, no como propina o ajuste.
+        var porTipoDeCambio = false
+    }
+
+    /// Un par que propone la IA: el id de la fila del banco y el del registro.
+    struct Propuesta: Equatable {
+        let banco: Int
+        let yala: String
+        var porTipoDeCambio = false
+    }
+
+    enum Respuesta: Equatable { case esElMismo, aparte }
 
     /// Una cuota del banco de una compra en cuotas que Yala ya tiene entera: registrarla la contaría dos veces.
     struct CuotaRegistrada: Equatable {
@@ -117,6 +173,10 @@ enum ConciliadorMotor {
         /// Compras en cuotas de Yala en el período sin ninguna fila del banco (su primera cuota llega después): no son
         /// «solo en Yala» y cuentan enteras en los dos saldos.
         var comprasEnCuotasSinFila: [RegistroYala] = []
+        /// «¿Son el mismo gasto?»: ni faltan ni están solo en Yala hasta que la persona contesta.
+        var posibles: [ParPosible] = []
+        /// Los registros de los últimos días de antes del período que ningún par usa: también pueden ser un cobro de este.
+        var previosLibres: [RegistroYala] = []
         /// El saldo de Yala al empezar el mes (lo de antes del mes).
         var saldoInicial: Double = 0
         /// Lo que el banco dice al final del mes: el inicial más todo lo del banco en el mes.
@@ -125,11 +185,11 @@ enum ConciliadorMotor {
         var saldoYala: Double = 0
 
         /// Cuántos movimientos del banco se compararon.
-        var comparados: Int { coinciden.count + montoDistinto.count + faltan.count + cuotasRegistradas.count }
+        var comparados: Int { coinciden.count + montoDistinto.count + faltan.count + cuotasRegistradas.count + posibles.count }
 
         /// Nada falta, nada tiene otro monto, nada está solo en Yala y los saldos son el mismo.
         var cuadraSinCambios: Bool {
-            faltan.isEmpty && montoDistinto.isEmpty && soloEnYala.isEmpty
+            faltan.isEmpty && montoDistinto.isEmpty && soloEnYala.isEmpty && posibles.isEmpty
                 && ConciliadorMotor.cuadra(saldoYala, saldoBanco)
         }
     }
@@ -140,7 +200,8 @@ enum ConciliadorMotor {
     /// en una tarjeta a las 23:59:59 del día de corte (`ConciliadorTarjeta.periodo`).
     /// `monedaCuenta` deja fuera lo que el documento escribe en otra moneda; una fila sin moneda se toma como de la cuenta.
     /// `cuotasAnteriores` son las compras en cuotas de la cuenta de antes del período; `pagoDelPeriodo`, la fecha de pago
-    /// del ciclo, dice qué cuota toca cuando el banco no escribe el número.
+    /// del ciclo, dice qué cuota toca cuando el banco no escribe el número. `previos` son los registros de los últimos días
+    /// de antes del período: el banco pudo asentarlos ya dentro, y solo se preguntan, nunca se emparejan solos.
     static func conciliar(
         banco: [FilaBanco],
         yala: [RegistroYala],
@@ -149,6 +210,7 @@ enum ConciliadorMotor {
         saldoInicial: Double,
         cuotasAnteriores: [RegistroYala] = [],
         pagoDelPeriodo: Date? = nil,
+        previos: [RegistroYala] = [],
         calendar: Calendar = .current
     ) -> Resultado {
         var resultado = Resultado(saldoInicial: saldoInicial)
@@ -256,6 +318,23 @@ enum ConciliadorMotor {
             mismoMontoYFecha(delBanco.filter { marcas[$0.id] != nil })
         }
 
+        // La liquidación: mismo monto y nombre parecido, con un fin de semana en medio y sin otra pareja posible.
+        let asentadas = delBanco.filter { !bancoUsado.contains($0.id) }.flatMap { b in
+            emparejables.filter { y in
+                !yalaUsado.contains(y.id) && y.cuotas == nil && mismoMonto(b.monto, y.monto)
+                    && (diasYalaAntes + 1...diasLiquidacion).contains(diasDespues(b, y, calendar))
+            }.map { (b: b, y: $0) }
+        }
+        for par in asentadas
+        where (nombresCasan(par.y.nombre, par.b) || yaEnlazados(par.b, par.y))
+            && diasHabiles(de: par.y.fecha, a: par.b.fecha, calendar: calendar) <= diasHabilesLiquidacion
+            && asentadas.filter({ $0.b.id == par.b.id || $0.y.id == par.y.id }).count == 1 {
+            bancoUsado.insert(par.b.id)
+            yalaUsado.insert(par.y.id)
+            resultado.coinciden.append(Pareja(banco: par.b, yala: par.y,
+                                              otroNombre: !nombresCasan(par.y.nombre, par.b)))
+        }
+
         // Pasada 2: mismo signo, fecha cercana, nombre parecido, otro monto.
         struct Distinta { let b: FilaBanco; let y: RegistroYala; let dias: Int; let delta: Double }
         var distintas: [Distinta] = []
@@ -279,7 +358,18 @@ enum ConciliadorMotor {
             resultado.montoDistinto.append(MontoDistinto(banco: c.b, yala: c.y))
         }
 
-        let porFecha: (FilaBanco, FilaBanco) -> Bool = { $0.fecha != $1.fecha ? $0.fecha < $1.fecha : $0.id < $1.id }
+        // Lo que se parece sin ser obvio: se pregunta.
+        let sinPareja = emparejables.filter { !yalaUsado.contains($0.id) && $0.cuotas == nil }
+        let anterioresAlPeriodo = previos.filter { !$0.esAjuste && $0.cuotas == nil && $0.fecha < mes.start }
+        for par in posibles(banco: delBanco.filter { !bancoUsado.contains($0.id) }, yala: sinPareja,
+                            previos: anterioresAlPeriodo,
+                            calendar: calendar) {
+            bancoUsado.insert(par.banco.id)
+            yalaUsado.insert(par.yala.id)
+            resultado.posibles.append(par)
+        }
+        resultado.previosLibres = anterioresAlPeriodo.filter { !yalaUsado.contains($0.id) }
+
         resultado.faltan = delBanco.filter { !bancoUsado.contains($0.id) }.sorted(by: porFecha)
         let sobran = emparejables.filter { !yalaUsado.contains($0.id) }.sorted { $0.fecha < $1.fecha }
         resultado.soloEnYala = sobran.filter { $0.cuotas == nil }
@@ -294,8 +384,162 @@ enum ConciliadorMotor {
         let delBancoEnYala = delBanco.filter { !cuotasFuera.contains($0.id) }.map { enCuotas[$0.id] ?? $0.monto }
         resultado.saldoBanco = saldoInicial + delBancoEnYala.reduce(0, +)
             + resultado.comprasEnCuotasSinFila.map(\.monto).reduce(0, +)
+        // Lo del período anterior ya está en el saldo inicial: mientras no se diga que va aparte, el banco no lo suma otra
+        // vez. Si no, «Ajustar» lo descontaría dos veces.
+        resultado.saldoBanco -= resultado.posibles.filter(\.previo).map(\.banco.monto).reduce(0, +)
         resultado.saldoYala = saldoInicial + deYala.map(\.monto).reduce(0, +)
         return resultado
+    }
+
+    nonisolated static func porFecha(_ a: FilaBanco, _ b: FilaBanco) -> Bool {
+        a.fecha != b.fecha ? a.fecha < b.fecha : a.id < b.id
+    }
+
+    // MARK: - ¿Son el mismo gasto?
+
+    /// Los pares que la app ve sin IA, cada fila y cada registro una vez, el más parecido primero:
+    /// - mismo monto, asentado de 3 a 5 días después, se llame como se llame;
+    /// - nombre parecido y monto casi igual en esa misma ventana;
+    /// - un cobro de intermediario (`RAPPI*`) con monto casi igual, si es el único registro que encaja;
+    /// - lo de los últimos días de antes del período que el banco asentó ya dentro, con el mismo monto.
+    private static func posibles(banco: [FilaBanco], yala: [RegistroYala], previos: [RegistroYala],
+                                 calendar: Calendar) -> [ParPosible] {
+        var candidatos: [ParPosible] = []
+        for b in banco {
+            for y in yala {
+                let par = ParPosible(banco: b, yala: y, motivo: motivo(b, y, calendar: calendar))
+                guard sePuedePreguntar(b, y, calendar: calendar) else { continue }
+                let tarde = par.motivo.dias > diasYalaAntes
+                if tarde, mismoMonto(b.monto, y.monto) || !par.motivo.otroNombre {
+                    candidatos.append(par)
+                } else if par.motivo.intermediario,
+                          yala.filter({ sePuedePreguntar(b, $0, calendar: calendar) }).count == 1 {
+                    candidatos.append(par)
+                }
+            }
+            for y in previos where mismoMonto(b.monto, y.monto) && sePuedePreguntar(b, y, calendar: calendar) {
+                candidatos.append(ParPosible(banco: b, yala: y, motivo: motivo(b, y, calendar: calendar), previo: true))
+            }
+        }
+        candidatos.sort { x, z in
+            let dx = abs(x.motivo.deMas), dz = abs(z.motivo.deMas)
+            if dx != dz { return dx < dz }
+            if x.motivo.otroNombre != z.motivo.otroNombre { return !x.motivo.otroNombre }
+            if abs(x.motivo.dias) != abs(z.motivo.dias) { return abs(x.motivo.dias) < abs(z.motivo.dias) }
+            if x.banco.id != z.banco.id { return x.banco.id < z.banco.id }
+            return x.yala.id < z.yala.id
+        }
+        var bancoVisto = Set<Int>(), yalaVisto = Set<String>()
+        return candidatos.filter { par in
+            guard !bancoVisto.contains(par.banco.id), !yalaVisto.contains(par.yala.id) else { return false }
+            bancoVisto.insert(par.banco.id)
+            yalaVisto.insert(par.yala.id)
+            return true
+        }.sorted { porFecha($0.banco, $1.banco) }
+    }
+
+    /// Lo mínimo para preguntar por un par, venga de la app o de la IA: mismo signo, el banco entre 1 día antes y 5 después
+    /// y un monto que no varíe más de `variacionMaxima`.
+    static func sePuedePreguntar(_ b: FilaBanco, _ y: RegistroYala, calendar: Calendar) -> Bool {
+        guard !y.esAjuste, y.cuotas == nil, (b.monto < 0) == (y.monto < 0), y.monto != 0,
+              (-diasYalaDespues...diasLiquidacion).contains(diasDespues(b, y, calendar)) else { return false }
+        return abs(b.monto - y.monto) <= abs(y.monto) * variacionMaxima + toleranciaMonto
+    }
+
+    static func motivo(_ b: FilaBanco, _ y: RegistroYala, calendar: Calendar) -> Motivo {
+        let otro = !nombresCasan(y.nombre, b)
+        return Motivo(dias: diasDespues(b, y, calendar), otroNombre: otro, intermediario: otro && esIntermediario(b),
+                      deMas: mismoMonto(b.monto, y.monto) ? 0 : abs(b.monto) - abs(y.monto))
+    }
+
+    /// Suma a `resultado` los pares que propone la IA sobre lo que sobra. Descarta los que no están entre los sobrantes, los
+    /// repetidos y los que no pasan `sePuedePreguntar`: la IA elige, no decide las reglas.
+    static func proponiendo(_ pares: [Propuesta], en resultado: Resultado,
+                            calendar: Calendar = .current) -> Resultado {
+        var r = resultado
+        for par in pares {
+            guard let b = r.faltan.first(where: { $0.id == par.banco }),
+                  let y = r.soloEnYala.first(where: { $0.id == par.yala }),
+                  sePuedePreguntar(b, y, calendar: calendar) else { continue }
+            r.faltan.removeAll { $0.id == b.id }
+            r.soloEnYala.removeAll { $0.id == y.id }
+            var porque = motivo(b, y, calendar: calendar)
+            porque.porTipoDeCambio = par.porTipoDeCambio && porque.deMas != 0
+            r.posibles.append(ParPosible(banco: b, yala: y, motivo: porque))
+        }
+        r.posibles.sort { porFecha($0.banco, $1.banco) }
+        return r
+    }
+
+    /// El resultado con lo que la persona contestó. Parte siempre del original, así que deshacer es quitar la respuesta. «Es
+    /// el mismo» pasa a «coinciden» y toma el monto del banco. «Aparte» suelta el registro y deja el cobro en lo que falta,
+    /// y entonces `preguntandoIguales` mira si queda otro que encaje, para ese cobro o para cualquiera.
+    static func responder(_ respuestas: [Pregunta: Respuesta], en resultado: Resultado,
+                          calendar: Calendar = .current) -> Resultado {
+        var r = resultado
+        // Cada vuelta gasta al menos una respuesta, así que termina.
+        while let indice = r.posibles.firstIndex(where: { respuestas[$0.pregunta] != nil }) {
+            let par = r.posibles.remove(at: indice)
+            if respuestas[par.pregunta] == .esElMismo {
+                let cambia = par.motivo.deMas != 0
+                r.coinciden.append(Pareja(banco: par.banco, yala: par.yala, otroNombre: par.motivo.otroNombre,
+                                          tomaMontoDelBanco: cambia))
+                if cambia { r.saldoYala += par.banco.monto - par.yala.monto }
+            } else {
+                r.faltan.append(par.banco)
+                if par.previo {
+                    r.previosLibres.append(par.yala)
+                    r.saldoBanco += par.banco.monto
+                } else {
+                    r.soloEnYala.append(par.yala)
+                }
+            }
+            r = preguntandoIguales(en: r, respuestas: respuestas, calendar: calendar)
+        }
+        r.faltan.sort(by: porFecha)
+        r.soloEnYala.sort { $0.fecha < $1.fecha }
+        r.coinciden.sort { porFecha($0.banco, $1.banco) }
+        return r
+    }
+
+    /// Ningún cobro se da por nuevo mientras quede libre un registro del mismo monto que la persona no haya descartado para
+    /// él: se pregunta. Primero los que ya tienen un «Sí» (si no, al recalcular se lo quitaría otro) y luego el más cercano.
+    static func preguntandoIguales(en resultado: Resultado, respuestas: [Pregunta: Respuesta] = [:],
+                                   calendar: Calendar = .current) -> Resultado {
+        var r = resultado
+        while true {
+            let libres = r.soloEnYala.map { (y: $0, previo: false) } + r.previosLibres.map { (y: $0, previo: true) }
+            let candidatos = r.faltan.flatMap { b in
+                libres.filter { libre in
+                    mismoMonto(b.monto, libre.y.monto) && sePuedePreguntar(b, libre.y, calendar: calendar)
+                        && respuestas[Pregunta(banco: b.id, yala: libre.y.id)] != .aparte
+                }.map { ParPosible(banco: b, yala: $0.y, motivo: motivo(b, $0.y, calendar: calendar), previo: $0.previo) }
+            }
+            func orden(_ par: ParPosible) -> (Int, Int, Int, String) {
+                (respuestas[par.pregunta] == .esElMismo ? 0 : 1, abs(par.motivo.dias), par.banco.id, par.yala.id)
+            }
+            guard let par = candidatos.min(by: { orden($0) < orden($1) }) else { break }
+            r.faltan.removeAll { $0.id == par.banco.id }
+            r.soloEnYala.removeAll { $0.id == par.yala.id }
+            r.previosLibres.removeAll { $0.id == par.yala.id }
+            if par.previo { r.saldoBanco -= par.banco.monto }
+            r.posibles.append(par)
+        }
+        r.posibles.sort { porFecha($0.banco, $1.banco) }
+        return r
+    }
+
+    /// Quien procesa el cobro y firma con su nombre en el estado de cuenta, en vez del comercio.
+    static let intermediarios: Set<String> = [
+        "rappi", "niubiz", "izipay", "mercadopago", "mercpago", "culqi", "pedidosya", "ubereats", "didifood", "paypal",
+        "payu", "sumup", "ifood", "glovo", "openpay", "kushki", "dlocal",
+    ]
+
+    static func esIntermediario(_ fila: FilaBanco) -> Bool {
+        [fila.crudo, fila.nombre].contains { texto in
+            let junto = palabras(texto).joined()
+            return intermediarios.contains { junto.hasPrefix($0) }
+        }
     }
 
     /// Qué cuota de `compra` es la fila `b`, o `nil` si no lo es: un cargo, del número de cuotas que dice el banco, con el
@@ -359,6 +603,30 @@ enum ConciliadorMotor {
         guard let dias = calendar.dateComponents([.day], from: calendar.startOfDay(for: banco),
                                                  to: calendar.startOfDay(for: yala)).day else { return nil }
         return (-diasYalaAntes...diasYalaDespues).contains(dias) ? dias : nil
+    }
+
+    /// Si la persona ya dijo que este texto del banco es de esa subcategoría. Vale como nombre parecido solo con el mismo
+    /// monto: con otro, «RAPPI» casaría con cualquier restaurante.
+    static func yaEnlazados(_ b: FilaBanco, _ y: RegistroYala) -> Bool {
+        guard let aprendida = b.subcategoriaAprendida else { return false }
+        return aprendida == y.subcategoria
+    }
+
+    /// Días de calendario que el banco va por detrás de Yala.
+    static func diasDespues(_ b: FilaBanco, _ y: RegistroYala, _ calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: y.fecha),
+                                to: calendar.startOfDay(for: b.fecha)).day ?? .max
+    }
+
+    /// Días de semana entre dos fechas, sin contar el primero: de viernes a lunes hay 1. Los feriados no se saben por país.
+    static func diasHabiles(de inicio: Date, a fin: Date, calendar: Calendar) -> Int {
+        var dia = calendar.startOfDay(for: inicio), ultimo = calendar.startOfDay(for: fin), cuenta = 0
+        if dia > ultimo { swap(&dia, &ultimo) }
+        while dia < ultimo, let siguiente = calendar.date(byAdding: .day, value: 1, to: dia) {
+            dia = siguiente
+            if !calendar.isDateInWeekend(dia) { cuenta += 1 }
+        }
+        return cuenta
     }
 
     /// Si el nombre de Yala se parece al de la fila del banco (el sugerido o el crudo).

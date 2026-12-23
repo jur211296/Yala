@@ -152,7 +152,7 @@ enum ConciliadorLogica {
         guard !resultados.isEmpty else { return .nadaLeido(nil) }
         if resultados.allSatisfy({ $0.comparados == 0 }) { return .nadaLeido(nil) }
         if resultados.allSatisfy({ $0.coinciden.isEmpty && $0.montoDistinto.isEmpty && $0.soloEnYala.isEmpty
-                                   && $0.cuotasRegistradas.isEmpty }) {
+                                   && $0.cuotasRegistradas.isEmpty && $0.posibles.isEmpty }) {
             return verLaLista ? .resultado : .vacio
         }
         return resultados.allSatisfy(\.cuadraSinCambios) ? .cuadra : .resultado

@@ -26,3 +26,33 @@
 "conciliadorTarjeta.done.multi.off" = "与银行仍有差额";
 "conciliadorTarjeta.done.line.ok" = "%@：与银行一致";
 "conciliadorTarjeta.done.line.off" = "%1$@：与银行相差%2$@";
+
+/* ¿Son el mismo gasto? (YAL-712): también en cuentas que no son tarjetas. */
+"conciliadorTarjeta.same.title" = "是同一笔支出吗？";
+"conciliadorTarjeta.same.titleIncome" = "是同一笔收入吗？";
+"conciliadorTarjeta.same.count" = "%1$d/%2$d";
+"conciliadorTarjeta.same.bank" = "银行";
+"conciliadorTarjeta.same.yala" = "Yala";
+"conciliadorTarjeta.same.yes" = "是，同一笔";
+"conciliadorTarjeta.same.yes.hint" = "不会重复记录，Yala 会记住银行显示的名称";
+"conciliadorTarjeta.same.no" = "不是，单独添加";
+"conciliadorTarjeta.same.no.hint" = "保持勾选，作为新记录";
+"conciliadorTarjeta.same.why.days.zero" = "金额相同，日期相同。";
+"conciliadorTarjeta.same.why.days.one" = "金额相同。银行晚 1 天入账。";
+"conciliadorTarjeta.same.why.days.other" = "金额相同。银行晚 %d 天入账。";
+"conciliadorTarjeta.same.why.processor" = "金额相同。银行显示的是支付机构，而不是商家。";
+"conciliadorTarjeta.same.why.more" = "银行多扣了 %@：可能是小费。";
+"conciliadorTarjeta.same.why.moreOtherName" = "银行使用了其他名称，并多扣了 %@：可能是小费。";
+"conciliadorTarjeta.same.why.less" = "银行少扣了 %@：可能是调整。";
+"conciliadorTarjeta.same.why.lessOtherName" = "银行使用了其他名称，并少扣了 %@：可能是调整。";
+"conciliadorTarjeta.same.why.rate" = "%@ 的差额可能是汇率造成的。";
+"conciliadorTarjeta.same.why.varies" = "银行的金额相差 %@。";
+"conciliadorTarjeta.same.keeps" = "如果是同一笔，金额将改为 %@。";
+"conciliadorTarjeta.same.done.same.one" = "1 笔是同一笔支出";
+"conciliadorTarjeta.same.done.same.other" = "%d 笔是同一笔支出";
+"conciliadorTarjeta.same.done.apart.one" = "1 笔单独添加";
+"conciliadorTarjeta.same.done.apart.other" = "%d 笔单独添加";
+"conciliadorTarjeta.ai.title" = "用 AI 查找重复项？";
+"conciliadorTarjeta.ai.message" = "为了找到你已用其他名称、其他日期或几乎相同金额记录的项目，Yala 只会把未匹配的内容发送给 AI 服务：日期、金额、名称、类别和备注。绝不发送你的余额或已匹配的内容，也不会用于训练 AI。";
+"conciliadorTarjeta.ai.allow" = "使用 AI";
+"conciliadorTarjeta.ai.notNow" = "暂时不用";

@@ -26,3 +26,33 @@
 "conciliadorTarjeta.done.multi.off" = "Er blijft een verschil met de bank";
 "conciliadorTarjeta.done.line.ok" = "%@: klopt met je bank";
 "conciliadorTarjeta.done.line.off" = "%1$@: %2$@ verschil met de bank";
+
+/* ¿Son el mismo gasto? (YAL-712): también en cuentas que no son tarjetas. */
+"conciliadorTarjeta.same.title" = "Is het dezelfde uitgave?";
+"conciliadorTarjeta.same.titleIncome" = "Is het hetzelfde inkomen?";
+"conciliadorTarjeta.same.count" = "%1$d van %2$d";
+"conciliadorTarjeta.same.bank" = "Bij de bank";
+"conciliadorTarjeta.same.yala" = "In Yala";
+"conciliadorTarjeta.same.yes" = "Ja, dezelfde";
+"conciliadorTarjeta.same.yes.hint" = "Wordt niet opnieuw geboekt en Yala onthoudt de naam van de bank";
+"conciliadorTarjeta.same.no" = "Nee, apart toevoegen";
+"conciliadorTarjeta.same.no.hint" = "Blijft aangevinkt om als nieuw te boeken";
+"conciliadorTarjeta.same.why.days.zero" = "Zelfde bedrag, zelfde dag.";
+"conciliadorTarjeta.same.why.days.one" = "Zelfde bedrag. De bank boekte het 1 dag later.";
+"conciliadorTarjeta.same.why.days.other" = "Zelfde bedrag. De bank boekte het %d dagen later.";
+"conciliadorTarjeta.same.why.processor" = "Zelfde bedrag. De bank toont de betaaldienst, niet de winkel.";
+"conciliadorTarjeta.same.why.more" = "De bank schreef %@ meer af: misschien de fooi.";
+"conciliadorTarjeta.same.why.moreOtherName" = "De bank gebruikt een andere naam en schreef %@ meer af: misschien de fooi.";
+"conciliadorTarjeta.same.why.less" = "De bank schreef %@ minder af: misschien een correctie.";
+"conciliadorTarjeta.same.why.lessOtherName" = "De bank gebruikt een andere naam en schreef %@ minder af: misschien een correctie.";
+"conciliadorTarjeta.same.why.rate" = "Het verschil van %@ kan de wisselkoers zijn.";
+"conciliadorTarjeta.same.why.varies" = "Het bedrag van de bank wijkt %@ af.";
+"conciliadorTarjeta.same.keeps" = "Als het dezelfde is, wordt het %@.";
+"conciliadorTarjeta.same.done.same.one" = "1 was dezelfde uitgave";
+"conciliadorTarjeta.same.done.same.other" = "%d waren dezelfde uitgave";
+"conciliadorTarjeta.same.done.apart.one" = "1 wordt apart toegevoegd";
+"conciliadorTarjeta.same.done.apart.other" = "%d worden apart toegevoegd";
+"conciliadorTarjeta.ai.title" = "Dubbele zoeken met AI?";
+"conciliadorTarjeta.ai.message" = "Om te vinden wat je al hebt onder een andere naam, op een andere datum of voor bijna hetzelfde bedrag, stuurt Yala alleen wat zonder match bleef naar een AI-dienst: datum, bedrag, naam, categorie en notitie. Nooit je saldi of wat al klopt. Het wordt niet gebruikt om de AI te trainen.";
+"conciliadorTarjeta.ai.allow" = "AI gebruiken";
+"conciliadorTarjeta.ai.notNow" = "Niet nu";

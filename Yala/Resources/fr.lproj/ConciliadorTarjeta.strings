@@ -26,3 +26,33 @@
 "conciliadorTarjeta.done.multi.off" = "Il reste un écart avec la banque";
 "conciliadorTarjeta.done.line.ok" = "%@ : concorde avec ta banque";
 "conciliadorTarjeta.done.line.off" = "%1$@ : écart de %2$@ avec la banque";
+
+/* ¿Son el mismo gasto? (YAL-712): también en cuentas que no son tarjetas. */
+"conciliadorTarjeta.same.title" = "Est-ce la même dépense ?";
+"conciliadorTarjeta.same.titleIncome" = "Est-ce le même revenu ?";
+"conciliadorTarjeta.same.count" = "%1$d sur %2$d";
+"conciliadorTarjeta.same.bank" = "À la banque";
+"conciliadorTarjeta.same.yala" = "Dans Yala";
+"conciliadorTarjeta.same.yes" = "Oui, c'est la même";
+"conciliadorTarjeta.same.yes.hint" = "Elle n'est pas enregistrée à nouveau et Yala retient le nom de la banque";
+"conciliadorTarjeta.same.no" = "Non, ajouter à part";
+"conciliadorTarjeta.same.no.hint" = "Reste cochée pour être enregistrée comme nouvelle";
+"conciliadorTarjeta.same.why.days.zero" = "Même montant, même jour.";
+"conciliadorTarjeta.same.why.days.one" = "Même montant. La banque l'a passée 1 jour après.";
+"conciliadorTarjeta.same.why.days.other" = "Même montant. La banque l'a passée %d jours après.";
+"conciliadorTarjeta.same.why.processor" = "Même montant. La banque affiche le prestataire de paiement, pas le commerce.";
+"conciliadorTarjeta.same.why.more" = "La banque a débité %@ de plus : c'est peut-être le pourboire.";
+"conciliadorTarjeta.same.why.moreOtherName" = "La banque utilise un autre nom et a débité %@ de plus : c'est peut-être le pourboire.";
+"conciliadorTarjeta.same.why.less" = "La banque a débité %@ de moins : c'est peut-être un ajustement.";
+"conciliadorTarjeta.same.why.lessOtherName" = "La banque utilise un autre nom et a débité %@ de moins : c'est peut-être un ajustement.";
+"conciliadorTarjeta.same.why.rate" = "La différence de %@ peut venir du taux de change.";
+"conciliadorTarjeta.same.why.varies" = "Le montant de la banque diffère de %@.";
+"conciliadorTarjeta.same.keeps" = "Si c'est la même, elle passera à %@.";
+"conciliadorTarjeta.same.done.same.one" = "1 était la même dépense";
+"conciliadorTarjeta.same.done.same.other" = "%d étaient la même dépense";
+"conciliadorTarjeta.same.done.apart.one" = "1 est ajoutée à part";
+"conciliadorTarjeta.same.done.apart.other" = "%d sont ajoutées à part";
+"conciliadorTarjeta.ai.title" = "Chercher les doublons avec l'IA ?";
+"conciliadorTarjeta.ai.message" = "Pour trouver ce que tu as déjà sous un autre nom, à une autre date ou pour presque le même montant, Yala envoie à un service d'IA seulement ce qui est resté sans correspondance : date, montant, nom, catégorie et note. Jamais tes soldes ni ce qui concorde déjà. Ce n'est pas utilisé pour entraîner l'IA.";
+"conciliadorTarjeta.ai.allow" = "Utiliser l'IA";
+"conciliadorTarjeta.ai.notNow" = "Pas maintenant";

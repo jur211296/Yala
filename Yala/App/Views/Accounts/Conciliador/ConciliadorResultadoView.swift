@@ -10,6 +10,9 @@
 //  del banco de compras que Yala ya tiene en cuotas salen aparte, plegadas y desmarcadas. Una cuenta o una tarjeta de una
 //  sola moneda se ven como siempre.
 //
+//  Antes de lo que falta va «¿Son el mismo gasto?» (YAL-712): lo que quizá ya está en Yala con otra fecha, otro nombre o
+//  casi el mismo monto. Sin contestar no se registra ni cuenta como falta.
+//
 
 import SwiftData
 import SwiftUI
@@ -62,6 +65,7 @@ struct ConciliadorResultadoView: View {
             LazyVStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 if variasMonedas { selectorDeMoneda }
                 cabecera
+                if preguntas.total > 0 { mismoGasto }
                 ForEach(ConciliadorLogica.faltasPorDia(resultado.faltan)) { dia in
                     seccionDia(dia)
                 }
@@ -101,6 +105,19 @@ struct ConciliadorResultadoView: View {
                     .padding(.bottom, DS.Spacing.sm)
             }
         }
+    }
+
+    // MARK: - ¿Son el mismo gasto?
+
+    private var preguntas: ConciliadorModelo.Preguntas { modelo.preguntas(en: lineaVisible?.linea.id) }
+
+    private var mismoGasto: some View {
+        ConciliadorMismoGastoView(pares: resultado.posibles, preguntas: preguntas, moneda: moneda,
+                                  categoria: { modelo.categoria(de: $0) },
+                                  alResponder: { modelo.responder($0, $1) },
+                                  alDeshacer: { modelo.deshacerRespuesta(en: lineaVisible?.linea.id) })
+            // Otra moneda, otras preguntas: sin animar de una a otra.
+            .id(lineaVisible?.linea.id)
     }
 
     private var todasMarcadas: Bool {
@@ -510,8 +527,7 @@ struct ConciliadorResultadoView: View {
                     alConfirmar(.bandeja)
                 }
                 .accessibilityIdentifier("conciliador_to_inbox")
-                YalaPrimaryButton(ConciliadorTexto.registrar(max(marcadasTodas, 1),
-                                                             todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty),
+                YalaPrimaryButton(tituloRegistrar,
                                   isDisabled: !puedeRegistrar, keepsDisabledToneInBar: true) {
                     alConfirmar(.registrar)
                 }
@@ -525,10 +541,16 @@ struct ConciliadorResultadoView: View {
         barraEnLaLista ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
     }
 
+    /// «Registrar los N»; «Guardar» si no hay nada que registrar y solo quedan pares contestados.
+    private var tituloRegistrar: String {
+        if marcadasTodas == 0, modelo.hayIgualesPorGuardar { return L10n.Action.save }
+        return ConciliadorTexto.registrar(max(marcadasTodas, 1), todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty)
+    }
+
     /// «Registrar» con nada marcado solo tiene sentido si hay montos o movimientos que aplicar.
     private var puedeRegistrar: Bool {
         guard modelo.marcadasSinCategoria == 0 else { return false }
-        return marcadasTodas > 0 || !modelo.corregidos.isEmpty || !modelo.movidos.isEmpty
+        return marcadasTodas > 0 || !modelo.corregidos.isEmpty || !modelo.movidos.isEmpty || modelo.hayIgualesPorGuardar
     }
 
     private var etiquetaSaldo: some View {

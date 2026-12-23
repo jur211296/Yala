@@ -39,6 +39,13 @@ extension L10n {
             "result.balance.debt", "currency.title", "currency.pending", "currency.ok", "currency.a11y.pending",
             "currency.a11y.ok", "installments.section", "installments.mark", "installments.markNoNumber",
             "installments.warning", "installments.a11y", "done.multi.off", "done.line.ok", "done.line.off",
+            "same.title", "same.titleIncome", "same.count", "same.bank",
+            "same.yala", "same.yes", "same.yes.hint", "same.no",
+            "same.no.hint", "same.why.days.zero", "same.why.days.one", "same.why.days.other",
+            "same.why.processor", "same.why.more", "same.why.moreOtherName", "same.why.less",
+            "same.why.lessOtherName", "same.why.rate", "same.why.varies", "same.keeps",
+            "same.done.same.one", "same.done.same.other", "same.done.apart.one", "same.done.apart.other",
+            "ai.title", "ai.message", "ai.allow", "ai.notNow",
         ]
 
         // MARK: - El ciclo
@@ -99,6 +106,58 @@ extension L10n {
         static var avisoCuota: String { t("installments.warning") }
         /// VoiceOver: «Cuota 2 de 6 · Televisor. Ya registrada en cuotas».
         static func cuotaVoz(_ marca: String) -> String { t("installments.a11y", marca) }
+
+        // MARK: - ¿Son el mismo gasto? (YAL-712, también en cuentas)
+
+        static var mismoGasto: String { t("same.title") }
+        static var mismoIngreso: String { t("same.titleIncome") }
+        /// «1 de 3».
+        static func mismoCuenta(_ n: Int, de total: Int) -> String { t("same.count", n, total) }
+        static var mismoEnElBanco: String { t("same.bank") }
+        static var mismoEnYala: String { t("same.yala") }
+        static var mismoSi: String { t("same.yes") }
+        static var mismoSiPista: String { t("same.yes.hint") }
+        static var mismoNo: String { t("same.no") }
+        static var mismoNoPista: String { t("same.no.hint") }
+        /// «Mismo monto. El banco lo asentó 3 días después.»
+        static func mismoPorDias(_ dias: Int) -> String {
+            switch dias {
+            case 0: t("same.why.days.zero")
+            case 1: t("same.why.days.one")
+            default: t("same.why.days.other", dias)
+            }
+        }
+        /// «Mismo monto. El banco pone a quien procesa el cobro, no al comercio.»
+        static var mismoPorIntermediario: String { t("same.why.processor") }
+        /// «El banco usa otro nombre y cobró S/ 3.50 más: puede ser la propina.»
+        static func mismoPorMonto(_ diferencia: String, deMas: Bool, otroNombre: Bool) -> String {
+            switch (deMas, otroNombre) {
+            case (true, false): t("same.why.more", diferencia)
+            case (true, true): t("same.why.moreOtherName", diferencia)
+            case (false, false): t("same.why.less", diferencia)
+            case (false, true): t("same.why.lessOtherName", diferencia)
+            }
+        }
+        /// «La diferencia de S/ 3.50 puede ser el tipo de cambio.»
+        static func mismoPorTipoDeCambio(_ diferencia: String) -> String { t("same.why.rate", diferencia) }
+        /// Un abono: «El monto del banco varía en S/ 3.50.»
+        static func mismoVaria(_ diferencia: String) -> String { t("same.why.varies", diferencia) }
+        /// «Si es el mismo, quedará en S/ 52.00.»
+        static func mismoQuedaEn(_ monto: String) -> String { t("same.keeps", monto) }
+        /// «2 eran el mismo gasto · 1 se agrega aparte».
+        static func mismoResumen(iguales: Int, aparte: Int) -> String {
+            var partes: [String] = []
+            if iguales > 0 { partes.append(iguales == 1 ? t("same.done.same.one") : t("same.done.same.other", iguales)) }
+            if aparte > 0 { partes.append(aparte == 1 ? t("same.done.apart.one") : t("same.done.apart.other", aparte)) }
+            return partes.joined(separator: " · ")
+        }
+
+        // MARK: - El permiso de IA del conciliador (datos en iCloud privado)
+
+        static var permisoTitulo: String { t("ai.title") }
+        static var permisoTexto: String { t("ai.message") }
+        static var permisoSi: String { t("ai.allow") }
+        static var permisoNo: String { t("ai.notNow") }
 
         // MARK: - Listo
 
