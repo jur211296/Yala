@@ -59,6 +59,13 @@
       "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
       "entrada": "2026-12-01",
       "motivo": "Rojo en todas las nocturnas desde el 29-nov: leía el ícono de la etiqueta («Text In A Viewfinder») en vez del texto, porque los dos llevan el identificador. Ahora lee el texto. En local (iOS 27.2) el primero ya era el texto, así que el fallo del runner (iOS 27.0) no se pudo repetir. Sale el 2026-12-15, o antes si tres nocturnas seguidas la dan verde."
+    },
+    {
+      "prueba": "YalaUITests/LiveActivities24UITests/test_applePay_saveFromTheCard_takesTheExpenseOutOfTheInbox()",
+      "dueno": "frank",
+      "ticket": "live-activities-prueba-de-guardar-elige-una-categoria-de-sistema",
+      "entrada": "2026-12-22",
+      "motivo": "Rojo 1 de 3 en local el 22-dic: el gancho que prepara la prueba toma una categoría sin orden y a veces le toca «Transferencia entre cuentas», que Yala no guarda de un toque. La app hace lo correcto. El arreglo es una línea y está en el ticket. Sale el 2027-01-05, o antes al arreglarlo."
     }
   ]
 }

@@ -27,8 +27,22 @@ final class LiveActivities24UITests: XCTestCase {
 
     // MARK: - Voz
 
+    /// Cancela la grabación en curso, que es lo que retira su tarjeta. Si la prueba acaba grabando, la tarjeta se queda
+    /// viva y, al instalar la app para la corrida siguiente, iOS la abre él mismo para atenderla, sin los argumentos de
+    /// la prueba: la primera prueba encuentra ese proceso en la bienvenida y espera `uitest_ready` 120 s en vano. Así
+    /// caía la del pago planificado, que no tenía nada mal (YAL-659, medido el 2026-12-22 en el registro del simulador:
+    /// «liveactivitiesd: Launching com.jurgenschmidt.yala.dev»).
+    @MainActor
+    private func cancelRecording(_ app: XCUIApplication) {
+        let cancel = app.buttons["voice_cancel"]
+        guard cancel.exists else { return }
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 10), "«Cancelar» no cerró la grabación: su tarjeta sigue viva.")
+    }
+
     func test_voice_pausesWhenLeavingYala_andResumesWithSeguir() {
         let app = XCUIApplication()
+        addTeardownBlock { @MainActor in self.cancelRecording(app) }
         app.launchForUITest(pro: true, aiConsent: true, extraArguments: ["-uitest-voice-result", "one"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
         app.revealPanelFAB().tap()
