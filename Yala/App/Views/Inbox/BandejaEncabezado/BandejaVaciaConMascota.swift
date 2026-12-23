@@ -7,8 +7,8 @@
 //  aquí debajo (maqueta A1 del 22-dic-2026, card YAL-725; antes, la Gota de 96 pt con su globo, pieza 4 de YAL-623). Con la
 //  mascota apagada, el vacío de siempre (`YalaEmptyState` con su icono).
 //
-//  Con texto de accesibilidad el sitio es para el texto: la Gota que habla, en contexto de uso (56 pt con su tope y, si no
-//  cabe, solo el texto).
+//  Con texto de accesibilidad, o si la escena no cabe, el sitio es para el texto: la Gota que habla, en contexto de uso
+//  (56 pt con su tope y, si no cabe, solo el texto).
 //
 
 import SwiftUI
@@ -33,17 +33,14 @@ struct BandejaVaciaConMascota: View {
         if appPreferences.muestraMascota(en: .vaciosErroresCarga) {
             Group {
                 if tipoDeLetra.isAccessibilitySize {
-                    GotaQueHabla(
-                        sitio: .vaciosErroresCarga,
-                        dice: GotaDice(id: "bandeja-vacia", partes: [.destacado(title),
-                                                                     .texto("\n" + MascotaEsperas1Texto.bandejaVacia)]),
-                        lado: MascotaLado.mediano)
-                    .mascotaContexto(.uso)
-                    .padding(.horizontal, DS.Spacing.lg)
+                    gotaQueHabla
                 } else {
                     ViewThatFits(in: .vertical) {
                         alcancia(escala: 1)
                         alcancia(escala: Self.escalaBaja)
+                        // Un iPhone SE con la letra más grande del ajuste normal: ni la escena baja cabe, y el sitio es
+                        // para el mensaje (card YAL-732).
+                        gotaQueHabla.desplazaSiNoCabe()
                     }
                     .mascotaContexto(.bienvenida)
                 }
@@ -54,7 +51,17 @@ struct BandejaVaciaConMascota: View {
             .accessibilityIdentifier("inbox_empty_mascota")
         } else {
             YalaEmptyState(icon: "tray", title: title, message: message)
+                .desplazaSiNoCabe()
         }
+    }
+
+    private var gotaQueHabla: some View {
+        GotaQueHabla(
+            sitio: .vaciosErroresCarga,
+            dice: GotaDice(id: "bandeja-vacia", partes: [.destacado(title), .texto("\n" + MascotaEsperas1Texto.bandejaVacia)]),
+            lado: MascotaLado.mediano)
+        .mascotaContexto(.uso)
+        .padding(.horizontal, DS.Spacing.lg)
     }
 
     private func alcancia(escala: CGFloat) -> some View {
@@ -72,6 +79,18 @@ struct BandejaVaciaConMascota: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, DS.Spacing.xxxl)
+        }
+    }
+}
+
+private extension View {
+    /// Como siempre si cabe; si no, se desplaza en vez de cortar el mensaje (card YAL-732). Con texto de accesibilidad la
+    /// Bandeja entera ya se desplaza, y ahí siempre cabe.
+    func desplazaSiNoCabe() -> some View {
+        ViewThatFits(in: .vertical) {
+            self
+            ScrollView { self }
+                .scrollIndicatorsFlash(onAppear: true)
         }
     }
 }
