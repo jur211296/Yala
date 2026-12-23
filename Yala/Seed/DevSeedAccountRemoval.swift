@@ -52,8 +52,8 @@ enum DevSeedAccountRemoval {
             calendar.date(byAdding: .day, value: -offset, to: today) ?? today
         }
         let expenseSub = subcategoryLookup[L10n.Subcategory.phone]
-            ?? subcategoryLookup.values.first { !$0.safeCategory.isIncome }
-        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome }
+            ?? subcategoryLookup.values.first { !$0.safeCategory.isIncome && !$0.isAnySystem }
+        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome && !$0.isAnySystem }
 
         func insert(_ note: String, _ amount: Double, _ date: Date, _ account: Account, _ sub: Subcategory?) {
             let tx = TransactionItem(

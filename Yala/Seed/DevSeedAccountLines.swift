@@ -50,8 +50,8 @@ enum DevSeedAccountLines {
         [card, line, savings, dollars].forEach { context.insert($0) }
 
         func day(_ offset: Int) -> Date { seedDate(daysAgo: offset) }
-        let expenseSub = subcategoryLookup.values.first { !$0.safeCategory.isIncome }
-        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome }
+        let expenseSub = subcategoryLookup.values.first { !$0.safeCategory.isIncome && !$0.isAnySystem }
+        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome && !$0.isAnySystem }
 
         func insert(_ note: String, _ amount: Double, _ date: Date, _ account: Account, _ sub: Subcategory?) {
             let tx = TransactionItem(
@@ -127,8 +127,10 @@ enum DevSeedAccountLines {
             iconName: "banknote.fill", type: AccountType.savings.rawValue)
         (withDollarLine ? [card, line, savings] : [card, savings]).forEach { context.insert($0) }
 
-        let expenseSub = subcategoryLookup.values.first { !$0.safeCategory.isIncome }
-        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome }
+        // Nunca una de sistema: el orden del diccionario cambia en cada arranque, y con «Transferencia entre cuentas» de
+        // sueldo «Crear mi plan» se queda sin ingresos y no ofrece el botón (nocturnas del 13 y del 15-dic-2026).
+        let expenseSub = subcategoryLookup.values.first { !$0.safeCategory.isIncome && !$0.isAnySystem }
+        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome && !$0.isAnySystem }
         func insert(_ note: String, _ amount: Double, _ date: Date, _ account: Account, _ sub: Subcategory?) {
             let tx = TransactionItem(
                 date: date, amount: amount, currencyCode: account.currencyCode, note: note,

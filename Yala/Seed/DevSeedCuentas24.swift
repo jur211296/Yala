@@ -33,8 +33,8 @@ enum DevSeedCuentas24 {
         // Dentro del mes en curso: el día 1 a mediodía o, si hoy es el día 1, hoy.
         let enElMes = calendar.date(byAdding: .hour, value: 12, to: calendar.dateInterval(of: .month, for: today)?.start ?? today)
             ?? today
-        let expenseSub = subcategoryLookup.values.first { !$0.safeCategory.isIncome }
-        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome }
+        let expenseSub = subcategoryLookup.values.first { !$0.safeCategory.isIncome && !$0.isAnySystem }
+        let incomeSub = subcategoryLookup.values.first { $0.safeCategory.isIncome && !$0.isAnySystem }
 
         func cuenta(_ name: String, _ type: AccountType, currency: String = "PEN", color: String, archived: Bool = false)
             -> Account {
