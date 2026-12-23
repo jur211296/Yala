@@ -10605,6 +10605,8 @@
 "conciliador.done.moved.other" = "J'ai déplacé %d opérations vers un autre compte.";
 "conciliador.done.balance" = "Solde dans Yala : %@.";
 "conciliador.done.balanceInbox" = "Une fois confirmées, ton solde : %@.";
+"conciliador.done.debt" = "Ta dette dans Yala : %@.";
+"conciliador.done.debtInbox" = "Une fois confirmées, ta dette : %@.";
 "conciliador.done.adjustNote" = "Pas besoin que tout corresponde : ce qui reste, c'est ce que tu as choisi de laisser. Si tu veux, j'ajuste le solde de la différence.";
 "conciliador.done.adjust" = "Ajuster %@";
 "conciliador.done.adjusted" = "J'ai ajusté le solde : il correspond maintenant à ta banque.";

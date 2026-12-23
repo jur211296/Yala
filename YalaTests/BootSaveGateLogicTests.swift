@@ -5,7 +5,7 @@
 //  Pure-logic tests for `BootSaveGateLogic` — el gate de los `save()` del store PERSONAL en el arranque.
 //  Vivían dentro de `SplitSyncStartGateTests.swift`, el fichero del gate del transporte CloudKit de
 //  Grupos: al retirar ese transporte se habrían borrado con él y el crash-loop de restore
-//  (H-2026-07-18-8) volvería sin un solo test en rojo. `qa/coverage-index.json` ya citaba
+//  (H-2026-07-18-8) volvería sin un solo test en rojo. `qa/coverage/` ya citaba
 //  `unit:YalaTests/BootSaveGateLogicTests`; aquí la cita es literal.
 //
 

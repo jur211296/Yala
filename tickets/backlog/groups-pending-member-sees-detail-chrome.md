@@ -67,8 +67,8 @@ fix pendiente:
 
 ## Relacionado
 
-- `tickets/qa/groups-pending-member-can-open-group.md` — la puerta. De ahí sale esto.
-- `tickets/qa/guest-decline-has-no-screen.md` — la sala de espera y su copy.
+- `tickets/done/groups-pending-member-can-open-group.md` — la puerta. De ahí sale esto.
+- `tickets/done/guest-decline-has-no-screen.md` — la sala de espera y su copy.
 
 ## Medido en 2.1 (triage 2026-10-08)
 

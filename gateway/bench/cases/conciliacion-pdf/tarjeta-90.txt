@@ -1,0 +1,105 @@
+BANCO DE PRUEBA INVENTADO                                                                                              Periodo: 11/10/2026 al 10/11/2026
+                                                                                                                                 Vencimiento: 05/12/2026
+ESTADO DE CUENTA - TARJETA DE CREDITO
+                                                                                                                                            Página 1 de 1
+Titular: NORA EJEMPLO FICTICIA
+Tarjeta: **** **** **** 0001
+ Fecha            Descripción                                                                                         Importe S/                Importe US$
+                  SALDO ANTERIOR                                                                                        2,140.30                      38.90
+                  TARJETA TITULAR **** 0001
+ 11OCT            MERCADO LAS FLORES                                                                                      19.65
+ 11OCT            VETERINARIA HUELLITAS CUOTA 04/06                                                                       71.56
+ 11OCT            DEVOLUCION OPTICA CLARIDAD                                                                             -70.68
+ 11OCT            LAVANDERIA ESPUMA                                                                                       17.69
+ 12OCT            GIMNASIO PULSO                                                                                          81.96
+ 12OCT            DEVOLUCION ZAPATERIA ANDARIEGA                                                                         -45.55
+ 13OCT            MUSICA ONDA                                                                                                                         79.23
+ 13OCT            MERCADO LAS FLORES                                                                                     297.69
+ 14OCT            ZAPATERIA ANDARIEGA                                                                                     87.07
+ 14OCT            MERCADO LAS FLORES                                                                                     153.35
+ 14OCT            RESTAURANTE LA HIGUERA                                                                                 150.70
+ 15OCT            DEVOLUCION FARMACIA BUENAVIDA                                                                          -65.23
+ 15OCT            TIENDA ONLINE LEJANA                                                                                                                16.71
+ 15OCT            VETERINARIA HUELLITAS                                                                                  151.22
+ 15OCT            STREAMING PLUSVISTA                                                                                                                 87.11
+ 16OCT            CINE LUMBRE                                                                                            266.95
+ 16OCT            CAFE NUBE ALTA                                                                                          40.70
+ 16OCT            LAVANDERIA ESPUMA                                                                                       11.67
+ 18OCT            GIMNASIO PULSO                                                                                          31.11
+ 19OCT            FARMACIA BUENAVIDA                                                                                      74.20
+ 19OCT            RESTAURANTE LA HIGUERA                                                                                 138.19
+ 19OCT            MERCADO LAS FLORES                                                                                      90.48
+ 19OCT            PAGO RECIBIDO GRACIAS                                                                                -1,850.00
+ 20OCT            GRIFO RUTA SUR                                                                                          52.59
+ 20OCT            TIENDA ONLINE LEJANA                                                                                                                98.10
+ 21OCT            HOTEL PUERTO GRIS                                                                                                                   20.88
+ 21OCT            HELADERIA COPO                                                                                         283.70
+ 21OCT            POLLERIA EL CARBON                                                                                     306.57
+ 22OCT            SUPERMERCADO EL TRIGAL CUOTA 04/06                                                                      93.38
+ 22OCT            RESTAURANTE LA HIGUERA                                                                                  15.73
+ 22OCT            TIENDA ONLINE LEJANA                                                                                                                63.03
+ 23OCT            FERRETERIA TORNILLO                                                                                     68.08
+ 23OCT            FERRETERIA TORNILLO                                                                                     68.08
+ 23OCT            HELADERIA COPO                                                                                         230.64
+ 24OCT            GIMNASIO PULSO                                                                                         103.38
+ 24OCT            GIMNASIO PULSO                                                                                         313.35
+ 24OCT            TAXI YA VAMOS                                                                                          289.98
+ 25OCT            GIMNASIO PULSO                                                                                         254.30
+ 25OCT            HELADERIA COPO                                                                                         274.24
+ 26OCT            PANADERIA DON LINO                                                                                     100.54
+ 26OCT            LIBRERIA EL ATICO                                                                                      238.24
+ 26OCT            DEVOLUCION VETERINARIA HUELLITAS                                                                       -81.69
+ 26OCT            CAFE NUBE ALTA                                                                                         100.96
+ 27OCT            LIBRERIA EL ATICO                                                                                      140.95
+ 27OCT            FERRETERIA TORNILLO                                                                                     18.17
+ 27OCT            GIMNASIO PULSO                                                                                          38.68
+ 28OCT            FERRETERIA TORNILLO                                                                                     46.32
+ 28OCT            RESTAURANTE LA HIGUERA                                                                                  71.79
+ 28OCT            TAXI YA VAMOS                                                                                          209.16
+ 28OCT            HELADERIA COPO                                                                                         294.83
+ 29OCT            BODEGA ROSITA CUOTA 01/06                                                                               97.11
+ 29OCT            HELADERIA COPO                                                                                          69.33
+ 29OCT            BODEGA ROSITA                                                                                          176.50
+ 29OCT            FARMACIA BUENAVIDA                                                                                     151.54
+ 29OCT            TIENDA ONLINE LEJANA                                                                                                                81.96
+ 30OCT            MERCADO LAS FLORES                                                                                     180.50
+ 30OCT            CINE LUMBRE                                                                                             49.30
+ 30OCT            NUBE ARCHIVO                                                                                                                        91.51
+                  SUBTOTAL TARJETA TITULAR **** 0001                                                                    3,908.98                     538.53
+                  TARJETA ADICIONAL **** 0002
+ 30OCT            DEVOLUCION POLLERIA EL CARBON                                                                          -30.59
+ 31OCT            JUGUETERIA TROMPO CUOTA 02/06                                                                           64.50
+ 01NOV            FERRETERIA TORNILLO CUOTA 04/06                                                                        112.88
+ 01NOV            GRIFO RUTA SUR                                                                                         130.11
+ 01NOV            GIMNASIO PULSO                                                                                          89.99
+ 01NOV            DEVOLUCION CAFE NUBE ALTA                                                                              -67.47
+ 02NOV            TIENDA ONLINE LEJANA                                                                                                                95.10
+ 02NOV            GIMNASIO PULSO CUOTA 01/06                                                                              34.46
+ 02NOV            MUSICA ONDA                                                                                                                         21.40
+ 02NOV            FERRETERIA TORNILLO                                                                                    238.80
+ 04NOV            FARMACIA BUENAVIDA                                                                                     219.09
+ 04NOV            FARMACIA BUENAVIDA                                                                                     157.25
+ 05NOV            SUPERMERCADO EL TRIGAL                                                                                 200.91
+ 06NOV            ZAPATERIA ANDARIEGA CUOTA 05/06                                                                        110.46
+ 06NOV            CAFE NUBE ALTA                                                                                         287.86
+ 06NOV            GIMNASIO PULSO                                                                                         293.20
+ 06NOV            FARMACIA BUENAVIDA                                                                                     246.30
+ 06NOV            GIMNASIO PULSO                                                                                         234.50
+ 06NOV            HOTEL PUERTO GRIS                                                                                                                  101.75
+ 06NOV            LAVANDERIA ESPUMA                                                                                      287.92
+ 06NOV            LAVANDERIA ESPUMA                                                                                      118.60
+ 06NOV            TAXI YA VAMOS                                                                                           19.26
+ 07NOV            FERRETERIA TORNILLO                                                                                     47.42
+ 08NOV            FARMACIA BUENAVIDA                                                                                      57.04
+ 08NOV            HOTEL PUERTO GRIS                                                                                                                   42.19
+ 08NOV            GIMNASIO PULSO                                                                                          85.36
+ 09NOV            OPTICA CLARIDAD                                                                                         55.64
+ 09NOV            POLLERIA EL CARBON                                                                                      96.78
+ 09NOV            VETERINARIA HUELLITAS                                                                                  199.65
+ 09NOV            RESTAURANTE LA HIGUERA                                                                                  52.90
+ 10NOV            CAFE NUBE ALTA                                                                                         312.79
+ 10NOV            JUGUETERIA TROMPO                                                                                      195.44
+                  SUBTOTAL TARJETA ADICIONAL **** 0002                                                                  3,851.05                     260.44
+                  DEUDA TOTAL                                                                                           9,900.33                     837.87
+                  PAGO MINIMO DEL MES                                                                                    495.02                       41.89
+Los consumos van en positivo; los pagos y devoluciones, con signo negativo. Documento ficticio.

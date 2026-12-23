@@ -166,6 +166,10 @@ final class SceneNavigation: Identifiable {
     /// Set by AppRouter.navigate(.groupDetail) handler, read by GroupsContainerView.
     var pendingGroupID: String?
 
+    /// La persona (id de su `SplitGroup`) cuya ficha debe abrir Compartido en esta ventana: la del recordatorio de un
+    /// préstamo (YAL-127). Lo pone `ContentView.handleMainTabIntent` y lo consume `GroupsContainerView`.
+    var pendingPersonID: UUID?
+
     /// El grupo que esta ventana acaba de abrir desde su aviso (card th4n). Lo pone `GroupsContainerView` al consumir un
     /// `pendingGroupID` que vino de una notificación, y lo consume el detalle de ese grupo: recarga lo que ya está en el
     /// teléfono y espera al ciclo en vuelo antes de enseñar el grupo. Con el detalle ya abierto, el cambio de valor es lo

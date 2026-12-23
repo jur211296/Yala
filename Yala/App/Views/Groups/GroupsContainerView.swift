@@ -173,6 +173,7 @@ struct GroupsContainerView: View {
                         archivedGroupsSection
                             .padding(.horizontal, DS.Spacing.lg)
                     }
+                    .environment(\.amountsHidden, hidesAmounts)
                     .transition(.identity)
                 } else {
                     ScrollView {
@@ -252,6 +253,9 @@ struct GroupsContainerView: View {
                             // solo y puede reaparecer. Eager, su reloj sigue siendo un reloj.
                             chipContent
                         }
+                        // El ojo del Panel también calla las cifras de esta lista (YAL-698): total, tarjetas y frase. El
+                        // detalle de un grupo o de una persona cuelga fuera y no lo hereda: abrirlo es pedir verlo.
+                        .environment(\.amountsHidden, hidesAmounts)
                         .padding(.top, DS.Spacing.sm)
                         .padding(.bottom, DS.Button.compactFabClearance)
                         // El aviso de grupos se funde al cerrarlo y la lista sube. Implícita: el `withAnimation` del
@@ -504,6 +508,10 @@ struct GroupsContainerView: View {
             .onChange(of: navigation.pendingGroupID, initial: true) { _, _ in
                 openPendingGroupIfAvailable()
             }
+            // El recordatorio de un préstamo abre la ficha de su persona (YAL-127).
+            .modifier(PendingPersonObserver(
+                navigation: navigation, people: viewModel.compartidoPeople,
+                onChange: { openPendingPersonIfAvailable() }))
             // L19-13: «Abrir sus ajustes» desde el resultado de salir de varios grupos.
             .onChange(of: navigation.pendingGroupSettingsZoneID, initial: true) { _, _ in
                 openPendingGroupSettingsIfAvailable()
@@ -596,6 +604,12 @@ struct GroupsContainerView: View {
     }
 
     // MARK: - Helpers
+
+    /// ¿Se ocultan los montos de la lista? Lo que diga el ojo del Panel. En «solo grupos» no hay Panel ni ojo: quien los
+    /// ocultó antes de cambiar no tendría cómo volver a verlos.
+    private var hidesAmounts: Bool {
+        appPreferences.panelAmountsHidden && !sessionState.isGroupsFocusedShell
+    }
 
     /// C2 · ¿ya se le contó a esta persona qué es un grupo? La MISMA señal para el educativo del tab y para
     /// el empty state: si discreparan, el tab podría anunciar «ver cómo funciona» y no presentar nada.
@@ -767,7 +781,7 @@ struct GroupsContainerView: View {
         //
         // **C2 · el seam que invierte este early-return, y por qué existe.** Sin él, el educativo —que C2
         // convierte en el PRIMER escalón de las puertas de Grupos— nace sin ninguna red determinista: no hay
-        // XCUITest posible porque esta línea lo desmonta, y `qa/coverage-index.json` ya anotaba el hueco.
+        // XCUITest posible porque esta línea lo desmonta, y `qa/coverage/` ya anotaba el hueco.
         // `-uitest-groups-educativo` lo monta a propósito para las corridas que lo ejercitan; el resto de
         // la suite sigue con el early-return intacto (el arg no está en `launchForUITest` por defecto), así
         // que ningún test existente cambia de comportamiento.
@@ -828,6 +842,19 @@ struct GroupsContainerView: View {
         // Card th4n: el detalle (nuevo o el que ya estaba abierto) recarga y espera al ciclo en vuelo.
         if fromNotification { navigation.groupOpenedFromNotification = GroupNotificationEntry(groupID: group.id) }
         viewModel.openDetail(for: group)
+    }
+
+    /// El recordatorio de un préstamo: abre la ficha de la persona, con el chip Personas detrás. La lista de personas se
+    /// calcula después de cargar los grupos: si aún no está, se reintenta cuando cambie.
+    private func openPendingPersonIfAvailable() {
+        guard let personID = navigation.pendingPersonID, viewModel.hasLoadedOnce else { return }
+        guard let group = viewModel.groups.first(where: { $0.id == personID }) else { return }
+        guard let person = viewModel.compartidoPeople.person(groupKey: group.cloudKitZoneID) else { return }
+        navigation.pendingPersonID = nil
+        compartidoChip = .people
+        viewModel.selectedGroup = nil
+        // Una vuelta después: un empuje pedido en el primer `onAppear` de la pestaña se pierde sin aviso.
+        Task { @MainActor in openedPerson = person }
     }
 
     /// L19-13 · abre el detalle del grupo cuyos ajustes se pidieron; el detalle abre la hoja (`pendingGroupSettingsZoneID`
@@ -1599,6 +1626,20 @@ private struct GroupsIdentityRevisionObservers: ViewModifier {
                 for: GroupsConsentState.didChangeNotification)) { _ in consentRevision &+= 1 }
             .onReceive(NotificationCenter.default.publisher(
                 for: CloudAuthService.sessionDidChangeNotification)) { _ in sessionRevision &+= 1 }
+    }
+}
+
+/// YAL-127 · la persona que pidió el recordatorio de un préstamo: se mira al pedirla y cuando la lista de personas cambia.
+/// Aparte del `body` por el presupuesto del type-checker del CI.
+private struct PendingPersonObserver: ViewModifier {
+    let navigation: SceneNavigation
+    let people: CompartidoPersonasLogic.Result
+    let onChange: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: navigation.pendingPersonID, initial: true) { _, _ in onChange() }
+            .onChange(of: people) { _, _ in onChange() }
     }
 }
 

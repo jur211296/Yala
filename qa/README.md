@@ -55,7 +55,7 @@ qa/
 
 ## Naming Convention
 
-`s{section}.{number}-{slug}.json` maps to `QA-SCENARIOS.md` escenario numbers.
+`s{section}.{number}-{slug}.json` maps to the `scenarioIDs` in `coverage/`.
 
 ## Writing Scripts
 

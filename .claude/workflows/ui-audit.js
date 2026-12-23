@@ -232,7 +232,7 @@ const summary = await agent(
   '1. "# Auditoría de patrones UI — Yala"' + (DATE ? ' (incluye la fecha: ' + DATE + ')' : '') + ' + una línea de alcance (total de hallazgos, nº de áreas).\n' +
   '2. "## Resumen ejecutivo": tabla de conteos por severidad (alta/media/baja); tabla por dimensión; top 8 áreas con más hallazgos.\n' +
   '3. "## Hallazgos por dimensión": una subsección por cada dimensión presente (tokens, tipografia, botones, backgrounds, glass-cards, color, componentes, a11y). Dentro de cada una, ORDENA por severidad (alta→media→baja) y usa una tabla: | Archivo:línea | Severidad | Regla | Snippet | Fix |. Usa rutas relativas tal cual (son clicables).\n' +
-  '4. "## Deuda aceptada y notas": menciona explícitamente que (a) el Pattern B `ZStack { PanelBackgroundView(); content }` es deuda incremental ACEPTADA (migrar al tocar el archivo, no es bug); (b) hay desincronización entre UI-PATTERNS.md (menciona Color.yalaCard / YalaTextButton) y el código real (usa theme.* / .thCard y NO existe YalaTextButton) — recomienda actualizar el doc.\n' +
+  '4. "## Deuda aceptada y notas": menciona explícitamente que el Pattern B `ZStack { PanelBackgroundView(); content }` es deuda incremental ACEPTADA (migrar al tocar el archivo, no es bug).\n' +
   '5. "## Quick wins": 5-10 arreglos de mayor impacto y menor riesgo (los literales que mapean exacto a un token, los .glassSheet(), los empty states a mano).\n' +
   'Sé conciso en prosa; los datos van en tablas. No omitas hallazgos: si una dimensión tiene muchos, agrúpalos pero inclúyelos todos.\n\n' +
   'HALLAZGOS (JSON):\n' + JSON.stringify(all) + '\n\n' +

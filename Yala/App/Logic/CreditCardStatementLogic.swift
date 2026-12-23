@@ -2,7 +2,7 @@
 //  CreditCardStatementLogic.swift
 //  Yala
 //
-//  El estado de cuenta de una tarjeta de crédito (card nmtk, spec `tickets/.../credit-card-statement-cycle.md`): con el
+//  El estado de cuenta de una tarjeta de crédito (card nmtk, spec `tickets/done/credit-card-statement-cycle.md`): con el
 //  día de corte y el día de pago, qué parte de lo que se debe ya está FACTURADA (cerró en el último corte y hay que
 //  pagarla en la fecha de pago) y qué parte está POR FACTURAR (entra en el corte siguiente). Lo usan la ficha de la
 //  cuenta, el aviso antes de pagar y el flujo de caja. Pura: sin SwiftData, sin `Date.now` ni `Calendar.current`.

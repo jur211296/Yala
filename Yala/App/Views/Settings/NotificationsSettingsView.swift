@@ -47,6 +47,7 @@ struct NotificationsSettingsView: View {
             }
             generalSection
             soundingSection
+            loansSection
             quietHoursSection
             if !isGroupsOnlyShell {
                 inboxSection
@@ -213,6 +214,18 @@ struct NotificationsSettingsView: View {
             if !isGroupsOnlyShell {
                 Text(Avisos24Text.Ajustes.suenanPie)
             }
+        }
+    }
+
+    // MARK: - Préstamos con personas
+
+    /// Sección propia y sin título: no suena, así que no va en «Suenan», y tampoco en «En la Bandeja», que se oculta en
+    /// solo-grupos (los préstamos viven en Compartido) y cuyo pie habla de cambiar la hora.
+    private var loansSection: some View {
+        YalaSettingsSection {
+            Avisos24ToggleRow(title: Avisos24Text.Ajustes.prestamos, detail: Avisos24Text.Ajustes.prestamosDetalle,
+                              isOn: $viewModel.prestamos, isDisabled: isGeneralOff)
+                .accessibilityIdentifier("avisos24_prestamos")
         }
     }
 

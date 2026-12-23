@@ -122,11 +122,13 @@ final class BudgetAlertService {
 
         // Calculate spending
         let interval = getCurrentPeriodInterval(for: budget)
-        let spending = BudgetsViewModel.calculateSpendingChecked(
-            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment).spent
+        let checked = BudgetsViewModel.calculateSpendingChecked(
+            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment)
+        let spending = checked.spent
 
         // El límite del período con la regla del presupuesto (`LimiteDelPresupuesto`), la cifra de las pantallas.
-        let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite
+        let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval)
+        let limit = limite.limite
         guard limit > 0 else { return }
         let percentage = (spending / limit) * 100.0
 
@@ -149,7 +151,9 @@ final class BudgetAlertService {
             newThresholds: newThresholds,
             spent: spending,
             limit: limit,
-            currencyCode: currencyCode
+            currencyCode: currencyCode,
+            approximateMagnitude: checked.approximateMagnitude,
+            limitApproximateMagnitude: limite.magnitudAproximada
         )
     }
 
@@ -173,7 +177,9 @@ final class BudgetAlertService {
         newThresholds: [Int],
         spent: Double,
         limit: Double,
-        currencyCode: String
+        currencyCode: String,
+        approximateMagnitude: Double = 0,
+        limitApproximateMagnitude: Double = 0
     ) async {
         guard let maxThreshold = newThresholds.max() else { return }
 
@@ -190,7 +196,9 @@ final class BudgetAlertService {
             threshold: maxThreshold,
             spent: spent,
             limit: limit,
-            currencyCode: currencyCode
+            currencyCode: currencyCode,
+            approximateMagnitude: approximateMagnitude,
+            limitApproximateMagnitude: limitApproximateMagnitude
         )
         if delivered {
             tracker.markNotified(budgetID: budgetID, periodKey: periodKey, threshold: maxThreshold)
@@ -217,24 +225,17 @@ final class BudgetAlertService {
         threshold: Int,
         spent: Double,
         limit: Double,
-        currencyCode: String
+        currencyCode: String,
+        approximateMagnitude: Double,
+        limitApproximateMagnitude: Double = 0
     ) async -> Bool {
         if let override = sendOverride {
             return await override(budgetName, threshold, spent, limit, currencyCode)
         }
 
-        let symbol = CurrencyUtils.symbol(for: currencyCode)
-        let spentStr = "\(symbol)\(spent.formatted(.number.precision(.fractionLength(0...2))))"
-        let limitStr = "\(symbol)\(limit.formatted(.number.precision(.fractionLength(0...2))))"
-
-        let message: String
-        switch threshold {
-        case 50: message = L10n.Budgets.alertMessage50(budgetName, spentStr, limitStr)
-        case 75: message = L10n.Budgets.alertMessage75(budgetName, spentStr, limitStr)
-        case 90: message = L10n.Budgets.alertMessage90(budgetName, spentStr, limitStr)
-        case 100: message = L10n.Budgets.alertMessage100(budgetName, spentStr, limitStr)
-        default: message = "\(budgetName): \(threshold)%"
-        }
+        let message = Self.notificationBody(
+            budgetName: budgetName, threshold: threshold, spent: spent, limit: limit, currencyCode: currencyCode,
+            approximateMagnitude: approximateMagnitude, limitApproximateMagnitude: limitApproximateMagnitude)
 
         // Solo la notificación, en el acto y también con Yala delante: la tarjeta en vivo de presupuesto se quitó porque
         // repetía lo mismo (YAL-689).
@@ -252,6 +253,29 @@ final class BudgetAlertService {
     /// gasto: el del texto cambiaba con el importe, y cada intento dejaba otra fila en Bandeja › Avisos.
     static func notificationIdentifier(budgetID: UUID, periodKey: String, threshold: Int) -> String {
         "budgetAlert.\(budgetID.uuidString.lowercased()).\(periodKey).\(threshold)"
+    }
+
+    /// El texto del aviso. Lo gastado y el límite llevan «≈» si lo que salió de una tasa aproximada pesa en su cifra: la
+    /// regla de la fila de Presupuestos (`ApproximateMarkThreshold`, YAL-698).
+    static func notificationBody(
+        budgetName: String, threshold: Int, spent: Double, limit: Double, currencyCode: String,
+        approximateMagnitude: Double, limitApproximateMagnitude: Double
+    ) -> String {
+        let symbol = CurrencyUtils.symbol(for: currencyCode)
+        func amount(_ value: Double, approximate: Double) -> String {
+            let mark = ApproximateMarkThreshold.marks(approximate: approximate, total: value) ? "≈ " : ""
+            return "\(mark)\(symbol)\(value.formatted(.number.precision(.fractionLength(0...2))))"
+        }
+        let spentStr = amount(spent, approximate: approximateMagnitude)
+        let limitStr = amount(limit, approximate: limitApproximateMagnitude)
+
+        switch threshold {
+        case 50: return L10n.Budgets.alertMessage50(budgetName, spentStr, limitStr)
+        case 75: return L10n.Budgets.alertMessage75(budgetName, spentStr, limitStr)
+        case 90: return L10n.Budgets.alertMessage90(budgetName, spentStr, limitStr)
+        case 100: return L10n.Budgets.alertMessage100(budgetName, spentStr, limitStr)
+        default: return "\(budgetName): \(threshold)%"
+        }
     }
 
     /// El título de toda alerta de presupuesto.

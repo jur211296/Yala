@@ -10616,6 +10616,8 @@
 "conciliador.done.moved.other" = "已将 %d 条记录移到其他账户。";
 "conciliador.done.balance" = "Yala 中的余额：%@。";
 "conciliador.done.balanceInbox" = "确认后你的余额：%@。";
+"conciliador.done.debt" = "Yala 中的欠款：%@。";
+"conciliador.done.debtInbox" = "确认后你的欠款：%@。";
 "conciliador.done.adjustNote" = "不必完全对上：剩下的是你决定保留的。需要的话，我可以按差额调整余额。";
 "conciliador.done.adjust" = "调整 %@";
 "conciliador.done.adjusted" = "已调整余额：现在与银行一致。";

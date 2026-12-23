@@ -262,6 +262,17 @@ enum ConciliadorTexto {
     static func listoMovidos(_ n: Int) -> String { plural("done.moved", n) }
     static func listoSaldo(_ monto: String) -> String { format("done.balance", monto) }
     static func listoSaldoBandeja(_ monto: String) -> String { format("done.balanceInbox", monto) }
+    static func listoDeuda(_ monto: String) -> String { format("done.debt", monto) }
+    static func listoDeudaBandeja(_ monto: String) -> String { format("done.debtInbox", monto) }
+
+    /// Cómo quedó la cuenta. Una tarjeta que debe lo dice como deuda y en positivo, como la hoja de la tarjeta y la barra
+    /// del resultado; una cuenta normal, o una tarjeta con saldo a favor, dice su saldo.
+    static func listoComoQuedo(_ saldo: Double, esTarjeta: Bool, aBandeja: Bool, monto: (Double) -> String) -> String {
+        let esDeuda = esTarjeta
+            && PanelAccountCardLogic.amountKind(isExpensesOnlyMode: false, isCreditCard: true, value: saldo) == .toPay
+        guard esDeuda else { return aBandeja ? listoSaldoBandeja(monto(saldo)) : listoSaldo(monto(saldo)) }
+        return aBandeja ? listoDeudaBandeja(monto(abs(saldo))) : listoDeuda(monto(abs(saldo)))
+    }
     static var notaAjuste: String { s("done.adjustNote") }
     static func ajustar(_ monto: String) -> String { format("done.adjust", monto) }
     static var ajustado: String { s("done.adjusted") }

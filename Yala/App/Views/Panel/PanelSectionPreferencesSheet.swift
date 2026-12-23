@@ -14,7 +14,7 @@
 //   - medium → `Form` plain (native iOS 26 glass material, matches
 //     `PanelSectionsConfigView`).
 //   - large  → `PanelBackgroundView` + `VStack + Divider + solidCard`
-//     canonical pattern (UI-PATTERNS.md, mirrors `CategoriesSettingsListView`).
+//     canonical pattern (`.claude/rules/diseno/design-system.md`, mirrors `CategoriesSettingsListView`).
 //
 //  P20-11:
 //   - Picker de tamaño (Compacta/Ampliada) por widget cuando `type.supportsSize`.

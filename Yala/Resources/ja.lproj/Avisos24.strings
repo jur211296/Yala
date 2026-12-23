@@ -19,6 +19,8 @@
 "avisos24.ajustes.deudas.detalle" = "貸し借りが何週間も動いていないとき";
 /* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
 "avisos24.ajustes.deudas.sinGrupos" = "先にグループのお知らせをオンにしてください";
+"avisos24.ajustes.prestamos" = "個人間の貸し借り";
+"avisos24.ajustes.prestamos.detalle" = "約束の日に、音なしで";
 "avisos24.ajustes.presupuesto" = "予算オーバー";
 "avisos24.ajustes.presupuesto.detalle" = "100%に達したときのみ";
 "avisos24.ajustes.sinAnotar" = "今日まだ何も記録していないとき";

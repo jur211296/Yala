@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "AVISO-PRESUPUESTO-APROXIMADO"
+  ],
+  "coverage": "unit:YalaTests/ArreglosChicosApp/AvisoPresupuestoAproximadoTests — 2026-12-22 (YAL-698): el aviso marca con ≈ lo gastado y el límite con el umbral de las pantallas, en los cuatro umbrales. Captura a mano: YalaUITests/ArreglosChicosAppUITests#test_captura_avisoDePresupuestoAproximado.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/Services/BudgetAlertService.swift",
+    "Yala/App/Logic/LimiteDelPresupuesto/LimiteAproximadoSiembra.swift"
+  ]
+}

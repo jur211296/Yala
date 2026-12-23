@@ -61,7 +61,7 @@ struct Avisos24LogicaTests {
 
     @Test func loInformativo_vaALaBandejaSinSonar() {
         for tipo in [TipoAviso24.informe, .presupuestoParcial, .grupoActividad, .grupoTePagaron, .venceProximo,
-                     .resumenPagos, .recordatorioLibre, .grupoPresupuesto] {
+                     .resumenPagos, .recordatorioLibre, .grupoPresupuesto, .prestamoPersona] {
             #expect(DecidirAviso24.decidir(tipo, ajustes: .deFabrica, ahora: Self.hora(12, 0),
                                            calendar: Self.calendario) == .ahora(.pasivo), "\(tipo)")
         }

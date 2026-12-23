@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "N24-PRESTAMO-PERSONA-TIPO",
+    "N24-PRESTAMO-PERSONA-ENLACE"
+  ],
+  "coverage": "xcuitest:YalaUITests/PulidoBoletaConciliadorAviso20261221/PulidoBoletaConciliadorAvisoUITests + unit:YalaTests/PulidoBoletaConciliadorAviso20261221/PulidoBoletaConciliadorAvisoTests (AvisoPrestamoPersonaTests) — 2026-12-21 (YAL-127): el recordatorio de un préstamo con una persona tiene su tipo (`prestamoPersona`, sin sonar) y su interruptor «Préstamos con personas» en Ajustes › Avisos, encendido de fábrica; apagarlo retira lo programado y apagar Grupos no lo toca; tocarlo en Bandeja › Avisos abre la ficha de la persona, y el enlace de los avisos anteriores abre Compartido. El toque en la notificación real del iPhone no se probó: pasa por el mismo `routeTap` que la Bandeja.",
+  "lastVerified": "2026-12-21",
+  "codeGlobs": [
+    "Yala/App/Logic/Avisos24/TipoAviso24.swift",
+    "Yala/Services/Groups/GroupSettlementReminderService.swift",
+    "Yala/App/Logic/PlannedAlertRouting.swift",
+    "Yala/App/Views/Settings/NotificationsSettingsView.swift"
+  ]
+}

@@ -25,6 +25,8 @@ struct GroupStatsView: View {
     var filterAccessory: AnyView?
     /// «Por grupo», bajo la cifra.
     var extraSection: AnyView?
+    /// La Gota dice en qué se gasta más (build 7 · lote 3). La enciende el detalle de grupo; Compartido › persona, no.
+    var hablaMascota: Bool = false
 
     @State private var viewModel = GroupStatsViewModel()
     /// Moneda activa del carrusel del modo "Todas" (currencyCode de la página visible).
@@ -62,6 +64,9 @@ struct GroupStatsView: View {
             ScrollView {
                 VStack(spacing: DS.Spacing.lg) {
                     statsHero
+                    if let dice = mascotaDice {
+                        MascotaDentroDeGrupoView(dice: dice)
+                    }
                     if let extraSection {
                         extraSection
                     }
@@ -125,10 +130,20 @@ struct GroupStatsView: View {
     @ViewBuilder
     private var categorySection: some View {
         if viewModel.allUncategorized {
-            uncategorizedHint
+            // Con la mascota encendida, el aviso lo dice la Gota arriba.
+            if mascotaDice != .sinCategorias { uncategorizedHint }
         } else if !viewModel.categoryBreakdown.isEmpty {
             categoryPieChart
         }
+    }
+
+    /// Lo que dice la Gota bajo la cifra; `nil` si está apagada en Grupos o no hay nada que decir.
+    private var mascotaDice: MascotaDentroDeGrupo? {
+        guard hablaMascota, appPreferences.muestraMascota(en: .grupos) else { return nil }
+        return .enEstadisticas(
+            categorias: viewModel.categoryBreakdown.map { (nombre: $0.subcategoryName, porcentaje: $0.percentage) },
+            sinCategoria: L10n.Groups.Stats.uncategorized,
+            hayGastosEnElPeriodo: !viewModel.totalsByCurrency.isEmpty)
     }
 
     // MARK: - Selectores (moneda + período, con la cápsula de Estadísticas)

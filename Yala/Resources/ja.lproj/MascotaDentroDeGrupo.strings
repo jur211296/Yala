@@ -1,0 +1,16 @@
+/* Lo que dice Yala IA dentro de un grupo (build 7, lote 3, card YAL-679). Tabla propia. Sin nombres ni montos. */
+
+/* Gastos: cuántos hay. %d = número de gastos. */
+"mascotadentro.gastos" = "記録した費用：%d件。計算は私にまかせて。";
+
+/* Saldos con deudas: cuántos pagos faltan. %d = número de pagos. */
+"mascotadentro.pagos" = "精算完了まであと%d件の支払いです。";
+
+/* Saldos en cero, cuando «Cuentas claras» ya se dijo. */
+"mascotadentro.aldia" = "今のところ精算するものはありません。";
+
+/* Estadísticas: %1$@ = categoría, %2$@ = su parte (45 %). */
+"mascotadentro.categoria" = "支出が一番多いカテゴリー：%1$@（%2$@）";
+
+/* Estadísticas de un período sin gastos. */
+"mascotadentro.periodovacio" = "この期間の費用はまだありません。";

@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: notifications
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 card: tablero-el-recordatorio-de-un-prestamo-con-perso-8swo
 source: "Encargo prestamos-personas-2-4 (10-dic-2026), criterio 6. Hijo de 2026-12-07-maquetas-prestamos-personas-2-4"
 ---
@@ -15,9 +15,16 @@ El aviso del día acordado (9:00, solo para quien prestó) sale con el nivel «T
 pero toma prestado `.grupoTePagaron` y abre Compartido (`GroupSettlementReminderService`, `deepLink: compartido`),
 porque el catálogo de tipos (`TipoAviso24.swift`) estaba fuera del `toca:` del encargo.
 
-Falta:
+## Hecho el 21-dic-2026 (YAL-127)
 
-- un tipo propio para que su interruptor en Ajustes › Avisos se llame como lo que es y no comparta el de «te pagaron»;
-- abrir la ficha de la persona, no la lista de Compartido;
-- en la Bandeja, «Mandarle recordatorio» y «Mover fecha» (maqueta), que hoy no están;
-- su captura en la Bandeja: no hay gancho de prueba que adelante el reloj hasta las 9:00 del día acordado.
+- Tipo propio, `prestamoPersona`, con su interruptor en Ajustes › Avisos: «Préstamos con personas». Nace encendido,
+  sigue sin sonar y no depende de los avisos de Grupos. Apagarlo retira los programados y deja de apuntarlos en la
+  Bandeja; encenderlo los vuelve a programar.
+- El aviso abre la ficha de la persona. Antes no abría nada: nadie reconocía el enlace `compartido`. Los avisos ya
+  programados o guardados con ese enlace abren Compartido, y los programados se renuevan al volver a la app.
+- Su captura en la Bandeja: `-uitest-avisos24 prestamo` con `-uitest-seed-person-loans` siembra el recordatorio.
+
+## Falta
+
+- En la Bandeja, «Mandarle recordatorio» y «Mover fecha» (maqueta). Hoy se hacen desde la ficha de la persona, que es lo
+  que el aviso abre.

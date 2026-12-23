@@ -188,7 +188,7 @@ transporte con APNs (la incógnita HTTP/2 que este spike decide). JAMÁS commite
 
 ## Sync API (Modo Nube) — I6
 
-Superficie de sincronización del backend Supabase (`../MODO-NUBE-ARQUITECTURA.md` §d/§e). El contrato del
+Superficie de sincronización del backend Supabase (el diseño original, `MODO-NUBE-ARQUITECTURA` §d/§e, no está en el repo). El contrato del
 envelope vive en `src/sync/types.ts` (semilla del contrato multi-cliente); la lógica en `src/sync/`.
 
 **Auth de cada ruta (`requireUserAndAttest`):**

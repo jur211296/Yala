@@ -42,7 +42,7 @@ final class RecalculationDebouncer {
 
     #if DEBUG
     /// Peticiones que entraron en la ventana actual. Solo para la traza: el guion de device-QA de dos
-    /// aparatos (`tickets/qa/groups-tab-missing-panel-perf.md`) cuenta con ella cuántos cambios remotos
+    /// aparatos (`tickets/done/groups-tab-missing-panel-perf.md`) cuenta con ella cuántos cambios remotos
     /// se juntaron en cada recálculo, que en pantalla no se ve.
     private var requestsInWindow = 0
     #endif

@@ -136,7 +136,7 @@ que salieron de las reglas. La lista quedó en 30.
 Sirve a la sesión de poda. Una entrada de la tabla ya está cubierta por un ítem con disparador, y su prosa se puede
 archivar o recortar. Lo que no aparece aquí sigue viviendo solo en la regla.
 
-| Regla (fichero:líneas) | Entrada | Ítem |
+| Regla (fichero, y líneas donde no se busca por título) | Entrada | Ítem |
 |---|---|---|
 | `.claude/rules/currency-fx.md:18-71` | La forma del bug que se repite en este módulo | `dos-rutas-de-tasa-coinciden` |
 | `.claude/rules/currency-fx.md:72-95` | Lo mismo con un importe ya convertido (2026-10-11). | `importe-convertido-cero` |
@@ -147,36 +147,36 @@ archivar o recortar. Lo que no aparece aquí sigue viviendo solo en la regla.
 | `.claude/rules/ingreso-gasto.md:67-75` | Qué filas entran en un saldo: `LiveBalanceCalculator.entersBalance` | `saldo-filas-que-entran` |
 | `.claude/rules/ingreso-gasto.md:77-81` | Lo gastado de un presupuesto: `BudgetsViewModel.calculateSpending` | `gasto-de-grupo-cuenta-mi-parte-una-vez` |
 | `.claude/rules/session-filters.md:198-202` | El interruptor de Estadísticas (`includeGroupTransactionsInStats`) también lo recibe, desde el 2026-10-12 | `gasto-de-grupo-cuenta-mi-parte-una-vez` |
-| `.claude/rules/swiftdata-cloudkit.md:181-181` | Schema del container PERSONAL — una propiedad nueva en un `@Model` del store personal es un campo nuevo de CloudKit (la entrada de GRUPOS se archivó el 17-nov: `archivo/swiftdata-cloudkit.md` §1). | `campo-de-modelo-es-campo-de-cloudkit` |
-| `.claude/rules/swiftdata-cloudkit.md:183-191` | Una columna nueva del canal personal del Modo Nube lleva `since` en el manifest, y sube `manifest_version` (20… | `columna-de-sync-declara-since` |
-| `.claude/rules/swiftdata-cloudkit.md:237-339` | Un journal que no se deja leer NO es `notStarted`, y una lectura no escribe (2026-09-22). | `guard-de-migracion-no-falla-abierto` |
-| `.claude/rules/swiftdata-cloudkit.md:341-399` | El push-all del cierre de sesión también pasa por el candado del motor, y «pendiente» incluye el History (2026… | `cierre-sin-perder-lo-pendiente` |
-| `.claude/rules/swiftdata-cloudkit.md:401-436` | En el apply del pull, «no pude leer» NUNCA es «no hay nada» (2026-09-22). | `lectura-fallida-no-es-vacio` |
-| `.claude/rules/swiftdata-cloudkit.md:491-539` | El de Grupos también devuelve si terminó (2026-09-26), y ahí la traducción cortada SÍ es `false` | `cierre-sin-perder-lo-pendiente` |
-| `.claude/rules/swiftdata-cloudkit.md:540-599` | **Y el drain de Grupos estampa con `HLCClock.sendLocal(eventTime: tx.timestamp)`, no con `send` (2026-09-26, | `hlc-sendlocal-y-orden-de-subida` |
-| `.claude/rules/swiftdata-cloudkit.md:609-664` | Y el Merkle tampoco, en ninguno de los dos canales (2026-09-22 personal · 2026-09-23 Grupos). | `lectura-fallida-no-es-vacio` |
-| `.claude/rules/swiftdata-cloudkit.md:699-861` | La subida del snapshot de la IDA también tiene techo y salida, con dos relojes (2026-09-22). | `esperas-de-migracion-con-techo` |
-| `.claude/rules/archivo/swiftdata-cloudkit.md:42-94` · `.claude/rules/swiftdata-cloudkit.md:1084-1161` | Y lo que el líder desplazado exporta TARDE a iCloud no le cambia la identidad al relevo (2026-09-24). | `syncid-cambiado-escribe-testigo` |
+| `.claude/rules/datos-y-nube/modelos-y-cloudkit.md` | Schema del container PERSONAL — una propiedad nueva en un `@Model` del store personal es un campo nuevo de CloudKit (la entrada de GRUPOS se archivó el 17-nov: `archivo/swiftdata-cloudkit.md` §1). | `campo-de-modelo-es-campo-de-cloudkit` |
+| `.claude/rules/datos-y-nube/modelos-y-cloudkit.md` | Una columna nueva del canal personal del Modo Nube lleva `since` en el manifest, y sube `manifest_version` (20… | `columna-de-sync-declara-since` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | Un journal que no se deja leer NO es `notStarted`, y una lectura no escribe (2026-09-22). | `guard-de-migracion-no-falla-abierto` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | El push-all del cierre de sesión también pasa por el candado del motor, y «pendiente» incluye el History (2026… | `cierre-sin-perder-lo-pendiente` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | En el apply del pull, «no pude leer» NUNCA es «no hay nada» (2026-09-22). | `lectura-fallida-no-es-vacio` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | El de Grupos también devuelve si terminó (2026-09-26), y ahí la traducción cortada SÍ es `false` | `cierre-sin-perder-lo-pendiente` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | **Y el drain de Grupos estampa con `HLCClock.sendLocal(eventTime: tx.timestamp)`, no con `send` (2026-09-26, | `hlc-sendlocal-y-orden-de-subida` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | Y el Merkle tampoco, en ninguno de los dos canales (2026-09-22 personal · 2026-09-23 Grupos). | `lectura-fallida-no-es-vacio` |
+| `.claude/rules/datos-y-nube/nube-ida.md` · `.claude/rules/datos-y-nube/nube-adopt-y-relevo.md` | La subida del snapshot de la IDA también tiene techo y salida, con dos relojes (2026-09-22). | `esperas-de-migracion-con-techo` |
+| `.claude/rules/archivo/swiftdata-cloudkit.md:42-94` · `.claude/rules/datos-y-nube/nube-adopt-y-relevo.md` | Y lo que el líder desplazado exporta TARDE a iCloud no le cambia la identidad al relevo (2026-09-24). | `syncid-cambiado-escribe-testigo` |
 | `.claude/rules/archivo/swiftdata-cloudkit.md:79-87` | una lectura que falla es avería local, también la de los metadatos de CloudKit | `lectura-fallida-no-es-vacio` |
-| `.claude/rules/swiftdata-cloudkit.md:1359-1396` | Y la sesión que abrió el adopt se cierra cuando el adopt sale (2026-09-23). | `signout-se-verifica` |
-| `.claude/rules/swiftdata-cloudkit.md:1400-1400` | La espera de `reverseUpload` también lleva techo, y mide el tiempo SIN AVANZAR, no el total (2026-09-16). | `esperas-de-migracion-con-techo` |
-| `.claude/rules/swiftdata-cloudkit.md:1402-1402` | El claim de la reversa tampoco puede quedarse sin salida: todo `.rejected` vuelve al origen (2026-09-16). | `salir-de-fase-repone-pendientes` |
-| `.claude/rules/swiftdata-cloudkit.md:1427-1564` | Y las cuatro fases previas al montaje también tienen techo y salida, con efectos CERO (2026-09-21). | `esperas-de-migracion-con-techo` |
-| `.claude/rules/swiftdata-cloudkit.md:1623-1636` | «Activar la nube» devuelve lo que tiró si sale antes del claim (2026-09-27). | `salir-de-fase-repone-pendientes` |
+| `.claude/rules/datos-y-nube/nube-adopt-y-relevo.md` | Y la sesión que abrió el adopt se cierra cuando el adopt sale (2026-09-23). | `signout-se-verifica` |
+| `.claude/rules/datos-y-nube/nube-vuelta.md` | La espera de `reverseUpload` también lleva techo, y mide el tiempo SIN AVANZAR, no el total (2026-09-16). | `esperas-de-migracion-con-techo` |
+| `.claude/rules/datos-y-nube/nube-vuelta.md` | El claim de la reversa tampoco puede quedarse sin salida: todo `.rejected` vuelve al origen (2026-09-16). | `salir-de-fase-repone-pendientes` |
+| `.claude/rules/datos-y-nube/nube-vuelta.md` | Y las cuatro fases previas al montaje también tienen techo y salida, con efectos CERO (2026-09-21). | `esperas-de-migracion-con-techo` |
+| `.claude/rules/datos-y-nube/nube-ida.md` | «Activar la nube» devuelve lo que tiró si sale antes del claim (2026-09-27). | `salir-de-fase-repone-pendientes` |
 | `.claude/rules/archivo/swiftdata-cloudkit.md:100-100` | Las altas solo-grupos retiran en LOCAL las preferencias que dejó el arranque neutro, y las copias en memoria c… | `frontera-de-persona-no-hereda` |
-| `.claude/rules/swiftdata-cloudkit.md:1709-1709` | `isCurrentUser` es un flag del canal CloudKit y en el BACKEND nace APAGADO para casi todo el mundo — toda reso… | `puente-materializa-lo-que-llega` |
-| `.claude/rules/swiftdata-cloudkit.md:1705-1705` · `.claude/rules/archivo/swiftdata-cloudkit.md:106-106` | Un CONSENT no es una preferencia, y por eso el de Grupos SALIÓ del canal de prefs (C1, 2026-08-11). | `frontera-de-persona-no-hereda` |
-| `.claude/rules/swiftdata-cloudkit.md:1727-1727` | El resolvedor canónico de identidad NO es un reemplazo mecánico del flag: contesta otra pregunta en DOS ejes (… | `puente-materializa-lo-que-llega` |
-| `.claude/rules/swiftdata-cloudkit.md:1741-1741` · `.claude/rules/archivo/swiftdata-cloudkit.md:112-112` | Una salida que borra lo local con el espejo montado borra ARCHIVOS antes del mount, nunca FILAS, y solo despué… | `cierre-sin-perder-lo-pendiente` |
+| `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` | `isCurrentUser` es un flag del canal CloudKit y en el BACKEND nace APAGADO para casi todo el mundo — toda reso… | `puente-materializa-lo-que-llega` |
+| `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` · `.claude/rules/archivo/swiftdata-cloudkit.md:106-106` | Un CONSENT no es una preferencia, y por eso el de Grupos SALIÓ del canal de prefs (C1, 2026-08-11). | `frontera-de-persona-no-hereda` |
+| `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` | El resolvedor canónico de identidad NO es un reemplazo mecánico del flag: contesta otra pregunta en DOS ejes (… | `puente-materializa-lo-que-llega` |
+| `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` · `.claude/rules/archivo/swiftdata-cloudkit.md:112-112` | Una salida que borra lo local con el espejo montado borra ARCHIVOS antes del mount, nunca FILAS, y solo despué… | `cierre-sin-perder-lo-pendiente` |
 | `.claude/rules/archivo/swiftdata-cloudkit.md:118-124` | Un token que no llega NO es una sesión caducada: pregúntale al SDK si la conserva (2026-09-15). | `token-nil-no-es-sesion-caducada` |
-| `.claude/rules/swiftdata-cloudkit.md:1814-1840` | Que `signOut()` volviera no dice que la sesión se fuera: pregúntale a su valor de retorno (2026-09-26). | `signout-se-verifica` |
-| `.claude/rules/swiftdata-cloudkit.md:1804-1814` · `.claude/rules/archivo/swiftdata-cloudkit.md:130-130` | Tras un borrado de filas que conserva los grupos (`.importedRows`), las patas de las liquidaciones vuelven por… | `borrados-que-conservan-grupos` |
-| `.claude/rules/swiftdata-cloudkit.md:1940-1961` | El sello del claim se olvida cuando el teléfono cambia de persona (2026-09-29). | `frontera-de-persona-no-hereda` |
-| `.claude/rules/swiftdata-cloudkit.md:1981-1999` | El drain no carga tablas ENTERAS en cada vuelta: corre en el hilo principal (2026-10-31, YALA-IOS-2). | `drain-y-apply-sin-tablas-enteras` |
-| `.claude/rules/swiftdata-cloudkit.md:2057-2074` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | `drain-y-apply-sin-tablas-enteras` |
-| `.claude/rules/swiftdata-cloudkit.md:2057-2074` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | `lectura-fallida-no-es-vacio` |
-| `.claude/rules/swiftui-ds.md:23-30` | El contenido de una hoja puede rehacerse SIN cerrarla, y su `@State` nace de cero (medido el 2026-11-04). | `borrador-sobrevive-a-la-hoja` |
-| `.claude/rules/swiftui-ds.md:517-523` | Una pantalla que reparte su alto con `Spacer`s y no tiene scroll no cabe en un iPhone SE (medido 2026-09-28). | `nuevo-registro-cambia-de-alto` |
+| `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` | Que `signOut()` volviera no dice que la sesión se fuera: pregúntale a su valor de retorno (2026-09-26). | `signout-se-verifica` |
+| `.claude/rules/datos-y-nube/puente-de-grupos-y-vaciar-datos.md` · `.claude/rules/archivo/swiftdata-cloudkit.md:130-130` | Tras un borrado de filas que conserva los grupos (`.importedRows`), las patas de las liquidaciones vuelven por… | `borrados-que-conservan-grupos` |
+| `.claude/rules/datos-y-nube/fronteras-de-cuenta.md` | El sello del claim se olvida cuando el teléfono cambia de persona (2026-09-29). | `frontera-de-persona-no-hereda` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | El drain no carga tablas ENTERAS en cada vuelta: corre en el hilo principal (2026-10-31, YALA-IOS-2). | `drain-y-apply-sin-tablas-enteras` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | `drain-y-apply-sin-tablas-enteras` |
+| `.claude/rules/datos-y-nube/nube-motor.md` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | `lectura-fallida-no-es-vacio` |
+| `.claude/rules/diseno/estado-y-recarga.md` | El contenido de una hoja puede rehacerse SIN cerrarla, y su `@State` nace de cero (medido el 2026-11-04). | `borrador-sobrevive-a-la-hoja` |
+| `.claude/rules/diseno/gotchas-de-vistas.md` | Una pantalla que reparte su alto con `Spacer`s y no tiene scroll no cabe en un iPhone SE (medido 2026-09-28). | `nuevo-registro-cambia-de-alto` |
 | `.claude/rules/testing.md:78-78` | Nunca `UserDefaults(suiteName:)` pelado (2026-11-04) | `defaults-aislados-en-pruebas` |
 | `.claude/rules/testing.md:99-111` | NUNCA tocar singletons `.shared` sin `@Suite(.serialized)` + `defer { restore }` o `_testReset()`. | `defaults-aislados-en-pruebas` |
 | `.claude/rules/testing.md:134-153` · `.claude/rules/archivo/testing.md:24-31` | NUNCA `Date()` / `Calendar.current` en lógica testeada — inyectar vía param opcional `now: Date = .now` (patró… | `ahora-fijo-en-pruebas` |

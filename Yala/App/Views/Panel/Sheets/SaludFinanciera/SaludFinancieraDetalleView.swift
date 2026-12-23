@@ -7,6 +7,10 @@
 //  cada una con su estado, lo suyo y «Para mejorar esta parte». Sin rojo alarmista ni cifras negativas grandes: lo que
 //  no cuadra va en ámbar y con un consejo. Cómo se calcula la nota queda plegado al final.
 //
+//  Con la mascota encendida («Presupuestos, estadísticas e hitos»), la Gota dice el consejo de la cabecera, presenta
+//  «Para mejorar esta parte» y va en chico en las filas de Yala IA y en las sugerencias (build 7 · lote 3, card
+//  YAL-679). Apagada, o si el texto de accesibilidad no le deja sitio, la hoja de siempre.
+//
 //  La nota llega del Panel; lo demás lo lee `SaludFinancieraDetalleCargador` al aparecer.
 //
 
@@ -27,6 +31,7 @@ struct SaludFinancieraDetalleView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.mascotaContexto) private var mascotaContexto
 
     @State private var cargador = SaludFinancieraDetalleCargador()
     @State private var muestraComoSeCalcula = false
@@ -42,6 +47,15 @@ struct SaludFinancieraDetalleView: View {
 
     /// A tamaños de accesibilidad los importes bajan a su propia línea y la cabecera se apila: nunca se cortan.
     private var esAX: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    /// El interruptor que apaga la Gota de la hoja: el de la tarjeta de la nota en el Panel.
+    static let sitio: MascotaSitio = FinancialScoreCompactCard.sitio
+
+    /// Si la Gota se ve en la hoja: encendida y con sitio para ella.
+    private var conGota: Bool {
+        GotaQueHablaLogic.forma(muestraMascota: appPreferences.muestraMascota(en: Self.sitio), contexto: mascotaContexto,
+                                tipoDeLetra: dynamicTypeSize) != .tarjeta
+    }
 
     private typealias Texto = L10n.SaludFinancieraDetalle
     private typealias Logica = SaludFinancieraDetalleLogica
@@ -139,11 +153,14 @@ struct SaludFinancieraDetalleView: View {
                     .accessibilityIdentifier("health_sheet_headline")
             }
             if let datos {
-                Text(Texto.consejo(consejo(datos)))
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("health_sheet_advice")
+                let texto = Texto.consejo(consejo(datos))
+                GotaConFrase(sitio: Self.sitio, frase: texto, identificador: "health_sheet_advice") {
+                    Text(texto)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("health_sheet_advice")
+                }
             }
             capsulas(datos)
         }
@@ -428,11 +445,16 @@ struct SaludFinancieraDetalleView: View {
     private func paraMejorarPresupuestos(_ datos: Datos) -> some View {
         if let peor = Logica.presupuestoAMejorar(datos.presupuestos) {
             let propuesta = Logica.propuestaDeLimite(historial: peor.historial, limite: peor.limite)
-            Text(Texto.paraMejorar)
-                .font(DS.Typography.subheadlineEmphasized)
-                .foregroundStyle(.secondary)
-                .padding(.top, DS.Spacing.xs)
-                .accessibilityAddTraits(.isHeader)
+            // Quieta: en la hoja saluda solo la de la cabecera.
+            GotaConFrase(sitio: Self.sitio, estado: .propone, frase: Texto.paraMejorar, destacada: true,
+                         identificador: "health_improve_gota") {
+                Text(Texto.paraMejorar)
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .foregroundStyle(.secondary)
+            }
+            .mascotaSinAnimar()
+            .padding(.top, DS.Spacing.xs)
+            .accessibilityAddTraits(.isHeader)
             tarjeta {
                 VStack(alignment: .leading, spacing: 0) {
                     let filas = filasParaMejorar(datos, peor: peor, propuesta: propuesta)
@@ -443,11 +465,15 @@ struct SaludFinancieraDetalleView: View {
                 }
             }
         } else {
-            Text(Texto.nadaQueAjustar)
-                .font(DS.Typography.caption)
-                .foregroundStyle(.secondary)
-                .padding(.leading, DS.Spacing.xs)
-                .accessibilityIdentifier("health_budgets_nothing_to_adjust")
+            GotaConFrase(sitio: Self.sitio, frase: Texto.nadaQueAjustar,
+                         identificador: "health_budgets_nothing_to_adjust") {
+                Text(Texto.nadaQueAjustar)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, DS.Spacing.xs)
+                    .accessibilityIdentifier("health_budgets_nothing_to_adjust")
+            }
+            .mascotaSinAnimar()
         }
     }
 
@@ -458,7 +484,7 @@ struct SaludFinancieraDetalleView: View {
         if datos.esPro {
             if let ia = datos.tarjetaIA {
                 filas.append(AnyView(consejoFila(
-                    icono: "sparkles", etiqueta: Texto.iaEtiqueta, cuerpo: Texto.iaCuerpo(ia),
+                    icono: Self.iconoIA, etiqueta: Texto.iaEtiqueta, cuerpo: Texto.iaCuerpo(ia),
                     enlace: Texto.iaBoton, id: "health_improve_ai"
                 ) { abrir(.resumenIA) }))
             }
@@ -485,7 +511,7 @@ struct SaludFinancieraDetalleView: View {
         }
         if datos.esPro, datos.tarjetaIA == nil {
             filas.append(AnyView(consejoFila(
-                icono: "sparkles", etiqueta: Texto.iaSinResumenTitulo, cuerpo: AttributedString(Texto.iaSinResumenDetalle),
+                icono: Self.iconoIA, etiqueta: Texto.iaSinResumenTitulo, cuerpo: AttributedString(Texto.iaSinResumenDetalle),
                 enlace: Texto.iaBoton, id: "health_improve_ai_summary"
             ) { abrir(.resumenIA) }))
         }
@@ -539,7 +565,7 @@ struct SaludFinancieraDetalleView: View {
                       id: "health_budgets_empty_lead")
                 if let sugerida = datos.categoriaSugerida {
                     HStack(alignment: .top, spacing: DS.Spacing.sm) {
-                        icono("lightbulb", tinte: AnyShapeStyle(.thAccentText))
+                        iconoDeYala("lightbulb")
                         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                             Text(Texto.porDondeEmpezar)
                                 .font(DS.Typography.labelSmall)
@@ -750,7 +776,7 @@ struct SaludFinancieraDetalleView: View {
                 if !datos.cobrosQueSeRepiten.isEmpty {
                     Button { abrir(.pagos) } label: {
                         HStack(alignment: .top, spacing: DS.Spacing.sm) {
-                            icono("arrow.triangle.2.circlepath", tinte: AnyShapeStyle(.thAccentText))
+                            iconoDeYala("arrow.triangle.2.circlepath")
                             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                                 Text(Texto.cobrosTitulo)
                                     .font(DS.Typography.labelSmall)
@@ -958,6 +984,9 @@ struct SaludFinancieraDetalleView: View {
 
     // MARK: - Piezas
 
+    /// La chispa de las filas de Yala IA, que con la mascota encendida es la Gota.
+    private static let iconoIA = "sparkles"
+
     private func icono(_ nombre: String, tinte: AnyShapeStyle) -> some View {
         Image(systemName: nombre)
             .font(DS.Typography.subheadline)
@@ -967,6 +996,18 @@ struct SaludFinancieraDetalleView: View {
             .accessibilityHidden(true)
     }
 
+    /// El icono de lo que dice o sugiere Yala IA: la Gota chica si se ve en la hoja; si no, el de siempre.
+    @ViewBuilder
+    private func iconoDeYala(_ nombre: String) -> some View {
+        if conGota {
+            MascotaGota(estado: .reposo, lado: MascotaLado.chico, paleta: MascotaPaleta(tema: theme),
+                        sombra: false, encuadre: .cuerpo, creceConTexto: false)
+                .frame(width: iconSize * 0.85, height: iconSize * 0.85)
+        } else {
+            icono(nombre, tinte: AnyShapeStyle(.thAccentText))
+        }
+    }
+
     /// Un consejo con su enlace: etiqueta, cuerpo y la acción en el color del tema. Toda la fila se toca.
     private func consejoFila(
         icono nombre: String, etiqueta: String, cuerpo: AttributedString, enlace: String, id: String,
@@ -974,7 +1015,11 @@ struct SaludFinancieraDetalleView: View {
     ) -> some View {
         Button(action: accion) {
             HStack(alignment: .top, spacing: DS.Spacing.md) {
-                icono(nombre, tinte: AnyShapeStyle(.thAccentText))
+                if nombre == Self.iconoIA {
+                    iconoDeYala(nombre)
+                } else {
+                    icono(nombre, tinte: AnyShapeStyle(.thAccentText))
+                }
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text(etiqueta)
                         .font(DS.Typography.labelSmall)

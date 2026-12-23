@@ -41,7 +41,7 @@ de tipos de cambio con la pantalla tapada (no se vio en el simulador).
 ## Lo que ya estaba decidido
 
 Tres decisiones tuyas siguen sin hacer y la revisión se apoya en ellas: archivar conserva el historial (8-oct, opción A;
-`tickets/backlog/archiving-exclusion-open-decisions.md`), la lista de Cuentas con el nombre y el número enmascarado y la ficha corta del
+`tickets/done/archiving-exclusion-open-decisions.md`), la lista de Cuentas con el nombre y el número enmascarado y la ficha corta del
 formulario (3-oct; `accounts-settings-list-redesign.md` y `account-form-redesign.md`). «Activas» en singular ya tiene ticket
 (`single-item-active-toggle-uses-the-plural-filter-label.md`).
 

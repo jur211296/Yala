@@ -103,6 +103,7 @@ extension SceneNavigation {
         selectedPlanningTab = .budgets
         selectedReportTab = .comparativa
         pendingGroupID = nil
+        pendingPersonID = nil
         pendingRecordID = nil
         pendingNewGroupExpense = false
         pendingNewGroupForm = false

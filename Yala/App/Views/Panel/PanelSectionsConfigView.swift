@@ -13,7 +13,7 @@
 //
 //  Chrome adaptativo al detent (mismo patrón que `PanelSectionPreferencesSheet`):
 //   - medium → `Form` plain, fondo material glass nativo iOS 26.
-//   - large  → `PanelBackgroundView` + `List.solidCard()` (UI-PATTERNS.md).
+//   - large  → `PanelBackgroundView` + `List.solidCard()` (`.claude/rules/diseno/design-system.md`).
 //
 //  Decisión 47 de la revisión 2.3 (B1): «Presupuestos en el Panel» —las estrellas que eligen qué presupuestos salen en
 //  su tarjeta— vive aquí, con lo demás que decide qué enseña el Panel. Antes era la fila «Presupuestos» de Ajustes, que

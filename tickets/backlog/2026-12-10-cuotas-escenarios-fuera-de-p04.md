@@ -5,7 +5,7 @@ priority: low
 area: planning
 created: 2026-12-10
 updated: 2026-12-10
-source: Lote P04 de Cuotas 2.4 (encargo 2026-12-10-cuotas-2-4-construir), Paso 0, decisión 8. Escenarios del mapa del artifact https://claude.ai/artifact/PEFrKAsposvrs8jDtEcade que el lote no construyó. Ticket padre tickets/backlog/2026-12-07-maquetas-cuotas-y-ahorros-2-4.md
+source: Lote P04 de Cuotas 2.4 (encargo 2026-12-10-cuotas-2-4-construir), Paso 0, decisión 8. Escenarios del mapa del artifact https://claude.ai/artifact/PEFrKAsposvrs8jDtEcade que el lote no construyó. Ticket padre tickets/done/2026-12-07-maquetas-cuotas-y-ahorros-2-4.md
 ---
 # Cuotas: los escenarios que P04 dejó fuera
 
