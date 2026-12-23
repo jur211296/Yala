@@ -153,6 +153,7 @@ final class ConciliadorModelo: Identifiable {
         paso = 3
         await espera.completar()
         paso = 4
+        await espera.gestoFinal()
         fase = .resultado
     }
 
@@ -259,7 +260,8 @@ final class ConciliadorModelo: Identifiable {
                     moneda: aceptaLaCuenta ? nil : movimiento.currency))
                 let sola = VisionResponse(imageType: "list", transactions: [movimiento], confidence: respuesta.confidence)
                 if let borrador = VisionDraftFactory.makeDrafts(from: sola, rawText: nil, context: context).first {
-                    borrador.note = nombre
+                    // Sin nombre leído se queda el que puso la fábrica («Transferencia», card YAL-732).
+                    if !nombre.isEmpty { borrador.note = nombre }
                     borrador.evidence = crudo
                     borrador.sourceType = .bankStatement
                     borrador.account = nil

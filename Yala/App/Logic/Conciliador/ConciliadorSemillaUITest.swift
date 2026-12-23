@@ -4,7 +4,7 @@
 //
 //  SOLO DEBUG. El conciliador en XCUITest y capturas, sin IA y sin tocar `UITestHooks` (es de todos):
 //
-//  - `-uitest-conciliador <datos|cuadra|vacio|error|tiempo|otra|nada>`: siembra la cuenta «PRUEBA Sueldo» (PEN) con sus registros
+//  - `-uitest-conciliador <datos|cuadra|vacio|error|tiempo|otra|nada|signos>`: siembra la cuenta «PRUEBA Sueldo» (PEN) con sus registros
 //    del mes pasado y hace que «PDF» y «Fotos» no abran nada: usan un estado de cuenta INVENTADO de 2 páginas («BANCO DE
 //    PRUEBA») y cada página «se lee» con los movimientos de abajo.
 //      · `datos`: 3 coinciden (uno con otro nombre), 1 con otro monto, 1 solo en Yala, 4 faltan y 1 fuera del mes.
@@ -19,6 +19,8 @@
 //        tarjeta desde «PRUEBA Ahorros» y un consumo en cada moneda. Lo leído trae: el consumo y el pago que coinciden, la
 //        «CUOTA 02/06» de la compra (va a «cuotas ya registradas»), un faltante en S/, el consumo en US$ que coincide, un
 //        faltante en US$ y un taxi fuera del ciclo. El período es el último ciclo cerrado (`ConciliadorTarjeta`).
+//      · `signos` (card YAL-732): la misma tarjeta, con una página en la que los consumos entran como ingreso y un movimiento
+//        sin comercio ni nota, como deja el modelo algunas transferencias.
 //  - `-uitest-conciliador-regalo-usado`: la conciliación gratis ya se usó (la segunda pide Pro).
 //  - Con `-uitest-reset`, el regalo vuelve a estar sin usar en cada arranque.
 //
@@ -44,7 +46,7 @@ enum ConciliadorSemillaUITest {
     static let diaDePago = 10
 
     enum Perfil: String {
-        case datos, cuadra, vacio, error, tiempo, otra, nada, tarjeta
+        case datos, cuadra, vacio, error, tiempo, otra, nada, tarjeta, signos
     }
 
     private static var argumentos: [String] { ProcessInfo.processInfo.arguments }
@@ -80,7 +82,7 @@ enum ConciliadorSemillaUITest {
         guard let perfil, !yaSembrado else { return }
         yaSembrado = true
         prepararRegalo()
-        if perfil == .tarjeta {
+        if perfil == .tarjeta || perfil == .signos {
             sembrarTarjeta(context: context)
             return
         }
@@ -228,6 +230,20 @@ enum ConciliadorSemillaUITest {
                                   merchantKind: "rideshare")]
     }
 
+    /// Una página de la tarjeta con los consumos en positivo, como los imprime el banco. El segundo movimiento llega sin nombre.
+    static func respuestaConLosSignosAlReves() -> [VisionTransaction] {
+        func fila(_ comercio: String?, _ monto: Double, dia: Int, tipo: String?) -> VisionTransaction {
+            VisionTransaction(amount: monto, date: diaDelCicloISO(dia), merchant: comercio, note: nil, currency: "PEN",
+                              merchantKind: tipo)
+        }
+        return [fila("PRUEBA WONG", 120.40, dia: 3, tipo: "supermarket"),
+                fila(nil, 250, dia: 6, tipo: nil),
+                fila("PRUEBA GRIFO", 90, dia: 9, tipo: "fuel"),
+                fila("PRUEBA FARMACIA", 32.80, dia: 12, tipo: "pharmacy"),
+                fila("PRUEBA RESTAURANTE", 64.50, dia: 16, tipo: "restaurant"),
+                fila("PRUEBA CINE", 38, dia: 19, tipo: "entertainment")]
+    }
+
     /// El mes que el conciliador ofrece: el pasado.
     private static var mes: DateInterval { ConciliadorLogica.mesPorDefecto() }
 
@@ -304,6 +320,8 @@ enum ConciliadorSemillaUITest {
             return VisionResponse(imageType: "unknown", transactions: [], confidence: confianza)
         case .tarjeta:
             return lista(respuestaTarjeta(pagina: pagina))
+        case .signos:
+            return lista(pagina == 1 ? respuestaConLosSignosAlReves() : [])
         case .cuadra:
             return pagina == 1
                 ? lista([movimiento("PRUEBA SUELDO", 3_500, dia: 3, tipo: "salary"),

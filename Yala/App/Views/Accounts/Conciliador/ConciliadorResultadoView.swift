@@ -62,6 +62,7 @@ struct ConciliadorResultadoView: View {
             LazyVStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 if variasMonedas { selectorDeMoneda }
                 cabecera
+                ConciliadorAvisoSignos(modelo: modelo)
                 ForEach(ConciliadorLogica.faltasPorDia(resultado.faltan)) { dia in
                     seccionDia(dia)
                 }
