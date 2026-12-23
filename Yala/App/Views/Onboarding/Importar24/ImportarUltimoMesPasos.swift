@@ -123,7 +123,180 @@ struct Importar24LineaDeAvance: Identifiable, Equatable {
     let estado: Estado
 }
 
+/// Lo que el lector ya sabe, para los números de los pasos con la Gota.
+struct Importar24Avance: Equatable {
+    /// Las páginas que se leen; 0 mientras el archivo se abre y en una tabla.
+    var paginas = 0
+    /// Los registros que ya salieron de las páginas leídas.
+    var registros = 0
+    /// Las que no entraron por el tope de la tanda: con alguna, no se dice que se leyeron todas.
+    var paginasFuera = 0
+}
+
+extension Importar24Avance {
+    @MainActor
+    init(_ lector: EstadoDeCuentaLector?) {
+        guard let lector else {
+            self.init()
+            return
+        }
+        self.init(paginas: lector.paginas.count,
+                  registros: lector.paginas.reduce(0) { total, pagina in
+                      guard case .leida(let registros) = pagina.estado else { return total }
+                      return total + registros
+                  },
+                  paginasFuera: lector.paginasFuera)
+    }
+}
+
+/// Con la mascota, la Gota grande con un gesto por momento y los tres pasos a la vista desde el principio (maqueta U1 del
+/// 22-dic-2026, card YAL-725). Con la mascota apagada, el paso de siempre.
 struct Importar24PasoLeer: View {
+    let archivo: String
+    let detalleArchivo: String?
+    let tipo: Importar24Tipo
+    let lineas: [Importar24LineaDeAvance]
+    var avance = Importar24Avance()
+    /// «Leí 28 de las páginas 1 y 2», el error o lo que no entró.
+    let nota: String?
+    let notaEsError: Bool
+    let alTenerProblemas: () -> Void
+
+    @Environment(AppPreferences.self) private var appPreferences
+
+    var body: some View {
+        if appPreferences.muestraMascota(en: .vaciosErroresCarga) {
+            conGota
+        } else {
+            Importar24PasoLeerSinGota(archivo: archivo, detalleArchivo: detalleArchivo, tipo: tipo, lineas: lineas,
+                                      nota: nota, notaEsError: notaEsError, alTenerProblemas: alTenerProblemas)
+        }
+    }
+
+    private var conGota: some View {
+        let gesto = Importar24LeerPasos.gesto(lineas: lineas, notaEsError: notaEsError)
+        return VStack(spacing: DS.Spacing.lg) {
+            GotaDeEspera(estado: gesto, lado: MascotaEsperas1Lado.conArchivo,
+                         sigue: Importar24LeerPasos.sigue(lineas: lineas))
+                .mascotaContexto(.bienvenida)
+            Text(L10n.Importar24.readTitle)
+                .font(DS.Typography.title2)
+                .foregroundStyle(.thPrimaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("importar24_read_title")
+            Importar24TarjetaArchivo(archivo: archivo, detalleArchivo: detalleArchivo, tipo: tipo)
+            PasosDeEspera(pasos: Importar24LeerPasos.pasos(archivo: archivo, tipo: tipo, lineas: lineas, avance: avance))
+            if let nota {
+                Text(nota)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.thPrimaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("importar24_read_note")
+            }
+            Importar24Problemas(accion: alTenerProblemas)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Los tres pasos con la Gota, a partir de las líneas de siempre: solo dicen «hecho» lo que ellas dan por hecho.
+enum Importar24LeerPasos {
+    private static func linea(_ id: String, en lineas: [Importar24LineaDeAvance]) -> Importar24LineaDeAvance? {
+        lineas.first { $0.id == id }
+    }
+
+    /// ¿Sigue trabajando? Con algo en curso, sí.
+    static func sigue(lineas: [Importar24LineaDeAvance]) -> Bool { lineas.contains { $0.estado == .enCurso } }
+
+    static func gesto(lineas: [Importar24LineaDeAvance], notaEsError: Bool) -> MascotaEstado {
+        if notaEsError || linea("open", en: lineas)?.estado == .aviso { return .iaNoPudo }
+        if let resultado = linea("result", en: lineas) {
+            // Con alguna página sin leer no se celebra: propone seguir con lo leído.
+            return resultado.estado == .hecha ? .loHizo : .propone
+        }
+        return linea("pages", en: lineas) == nil ? .propone : .pensando
+    }
+
+    static func pasos(archivo: String, tipo: Importar24Tipo, lineas: [Importar24LineaDeAvance],
+                      avance: Importar24Avance) -> [PasoDeEspera] {
+        let abrir = linea("open", en: lineas)
+        let abierto = abrir?.estado == .hecha
+        var pasos = [PasoDeEspera(
+            id: "open", texto: abierto ? MascotaEsperas1Texto.archivoAbierto(archivo) : L10n.Importar24.opening(archivo),
+            estado: estado(abrir?.estado ?? .enCurso), identificador: "importar24_progress_open")]
+        // Si no se pudo abrir, no hay más pasos que prometer.
+        guard abrir?.estado != .aviso else { return pasos }
+
+        let resultado = linea("result", en: lineas)
+        if tipo == .pdf {
+            let paginas = linea("pages", en: lineas)
+            // «Leí las 3 páginas» solo si las leyó todas; si alguna falló o quedó fuera, la línea de siempre.
+            let todas = paginas?.estado == .hecha && resultado?.estado == .hecha && avance.paginasFuera == 0
+            let texto = todas ? MascotaEsperas1Texto.paginasLeidas(avance.paginas)
+                : paginas?.texto ?? MascotaEsperas1Texto.paginasPorLeer(avance.paginas)
+            let leyendo = paginas?.estado == .enCurso
+            pasos.append(PasoDeEspera(
+                id: "pages", texto: texto,
+                detalle: leyendo && avance.registros > 0 ? MascotaEsperas1Texto.registrosHastaAhora(avance.registros) : nil,
+                estado: paginas.map { estado($0.estado) } ?? .falta,
+                identificador: "importar24_progress_pages"))
+        }
+        // El id de siempre solo cuando hay resultado: las pruebas esperan por él.
+        pasos.append(resultado.map {
+            PasoDeEspera(id: "result", texto: $0.texto, estado: estado($0.estado),
+                         identificador: "importar24_progress_result")
+        } ?? PasoDeEspera(id: "result", texto: MascotaEsperas1Texto.contarRegistros, estado: .falta,
+                          identificador: "importar24_progress_result_pending"))
+        return pasos
+    }
+
+    private static func estado(_ linea: Importar24LineaDeAvance.Estado) -> PasoDeEspera.Estado {
+        switch linea {
+        case .hecha: .hecho
+        case .enCurso: .activo
+        case .aviso: .aviso
+        }
+    }
+}
+
+/// El archivo elegido y sus páginas.
+private struct Importar24TarjetaArchivo: View {
+    let archivo: String
+    let detalleArchivo: String?
+    let tipo: Importar24Tipo
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.md) {
+            Image(systemName: tipo == .pdf ? "doc.richtext" : "tablecells")
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(tipo == .pdf ? Color.emphasisPinkFill : Color.incomeFill))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text(archivo)
+                    .font(DS.Typography.bodyBold)
+                    .foregroundStyle(.thPrimaryText)
+                    .lineLimit(2)
+                if let detalleArchivo {
+                    Text(detalleArchivo)
+                        .font(DS.Typography.labelSmall)
+                        .foregroundStyle(.thSecondaryText)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Spacing.md)
+        .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// El paso como siempre: las líneas aparecen según se avanza.
+private struct Importar24PasoLeerSinGota: View {
     let archivo: String
     let detalleArchivo: String?
     let tipo: Importar24Tipo
@@ -140,29 +313,7 @@ struct Importar24PasoLeer: View {
                 .foregroundStyle(.thPrimaryText)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("importar24_read_title")
-            HStack(spacing: DS.Spacing.md) {
-                Image(systemName: tipo == .pdf ? "doc.richtext" : "tablecells")
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(tipo == .pdf ? Color.emphasisPinkFill : Color.incomeFill))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(archivo)
-                        .font(DS.Typography.bodyBold)
-                        .foregroundStyle(.thPrimaryText)
-                        .lineLimit(2)
-                    if let detalleArchivo {
-                        Text(detalleArchivo)
-                            .font(DS.Typography.labelSmall)
-                            .foregroundStyle(.thSecondaryText)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(DS.Spacing.md)
-            .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .accessibilityElement(children: .combine)
+            Importar24TarjetaArchivo(archivo: archivo, detalleArchivo: detalleArchivo, tipo: tipo)
 
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 ForEach(lineas) { linea in

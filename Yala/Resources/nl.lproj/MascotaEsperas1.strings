@@ -1,0 +1,42 @@
+/*
+  MascotaEsperas1.strings
+  La Bandeja vacía y las dos primeras esperas con la Gota (card YAL-725): «Conciliar con tu banco» y «Empieza con tu
+  último mes». Se leen con `MascotaEsperas1Texto`. Las formas `.one` no llevan número con formato.
+*/
+
+/* La Bandeja vacía: qué llega ahí, en primera persona (lo dice Yala IA) */
+"mascotaEsperas1.bandeja.vacio" = "Hier komt binnen wat ik voor je vastlegde: spraak, foto’s, e-mail, Apple Pay, Siri en geplande betalingen.";
+
+/* Paso «leer», ya hecho */
+"mascotaEsperas1.paginas.hecho.one" = "Pagina gelezen";
+"mascotaEsperas1.paginas.hecho.other" = "Alle %d pagina’s gelezen";
+
+/* Paso «leer», por empezar */
+"mascotaEsperas1.paginas.falta.one" = "De pagina lezen";
+"mascotaEsperas1.paginas.falta.other" = "De %d pagina’s lezen";
+"mascotaEsperas1.paginas.falta.sinNumero" = "De pagina’s lezen";
+
+/* Debajo del paso «leyendo», mientras no hay cifra */
+"mascotaEsperas1.conciliar.leer.espera" = "Dit kan een paar seconden duren";
+"mascotaEsperas1.conciliar.leer.van.one" = "1 transactie tot nu toe";
+"mascotaEsperas1.conciliar.leer.van.other" = "%d transacties tot nu toe";
+
+/* Conciliar con tu banco: los otros pasos, por empezar, en curso y hechos */
+"mascotaEsperas1.conciliar.contar.falta" = "De transacties tellen";
+"mascotaEsperas1.conciliar.comparar.falta" = "Vergelijken met je registraties";
+"mascotaEsperas1.conciliar.comparar.activo" = "Bezig met vergelijken met je registraties";
+"mascotaEsperas1.conciliar.comparar.hecho" = "Vergeleken met je registraties";
+
+/* De qué día a qué día se compara */
+"mascotaEsperas1.conciliar.comparar.rango" = "Van %1$@ tot en met %2$@";
+"mascotaEsperas1.conciliar.nombres.falta" = "Dezelfde betaling onder een andere naam zoeken";
+"mascotaEsperas1.conciliar.nombres.hecho" = "Andere namen gezocht";
+
+/* Un ejemplo de comercio que el banco escribe distinto */
+"mascotaEsperas1.conciliar.nombres.ejemplo" = "Bijvoorbeeld ‘PYU*Rappi’ en ‘Rappi’";
+
+/* Empieza con tu último mes: los tres pasos. %@ es el nombre del archivo */
+"mascotaEsperas1.mes.abrir.hecho" = "%@ geopend";
+"mascotaEsperas1.mes.contar.falta" = "De registraties tellen";
+"mascotaEsperas1.mes.leer.van.one" = "1 registratie tot nu toe";
+"mascotaEsperas1.mes.leer.van.other" = "%d registraties tot nu toe";

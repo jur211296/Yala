@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "2026-12-23-mascota-esperas-1-bandeja-conciliar-ultimo-mes"
+  ],
+  "codeGlobs": [
+    "Yala/App/DesignSystem/MascotaEsperas1/**",
+    "Yala/App/Views/Inbox/BandejaEncabezado/BandejaVaciaConMascota.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorLecturaView.swift",
+    "Yala/App/Views/Onboarding/Importar24/ImportarUltimoMesPasos.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaEsperas1/MascotaEsperas1Tests | 2026-12-23 (card YAL-725): la Bandeja vacía enseña la Gota y seis fichas que caen por su ranura una sola vez por visita, con el saltito al final y sin moverse con «Reducir movimiento»; «Conciliar con tu banco» enseña un gesto por paso y cada uno de los tres últimos dura al menos 0,8 s y 2,4 s en total como mucho, sin espera si hay error, si la mascota está apagada o si se cierra la hoja; «Empieza con tu último mes» enseña los tres pasos desde el principio con los números de la lectura y no dice que leyó todas las páginas si alguna falló o quedó fuera. Con la mascota apagada, las tres pantallas de siempre. Textos en los 16 idiomas. Capturas de antes y después en claro y oscuro en capturas/2026-12-23-mascota-esperas-1/.",
+  "lastVerified": "2026-12-23"
+}

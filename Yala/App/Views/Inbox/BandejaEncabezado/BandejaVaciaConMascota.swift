@@ -2,14 +2,13 @@
 //  BandejaVaciaConMascota.swift
 //  Yala
 //
-//  La Bandeja al día. Con la mascota (y «Vacíos, errores y carga» encendido) lo dice Yala IA: la Gota grande a la
-//  izquierda y su globo con «Sin borradores pendientes» y qué llegará aquí, en primera persona (pieza 4 de la revisión de
-//  la mascota, opción 7A, card YAL-623; antes, la Gota de 56 pt centrada de adorno, punto 8 de YAL-457). Con la mascota
-//  apagada, el vacío de siempre (`YalaEmptyState` con su icono).
+//  La Bandeja al día. Con la mascota (y «Vacíos, errores y carga» encendido), «Todo cae en la alcancía»: la Gota centrada y
+//  las seis cosas que Yala apunta sola cayendo por su ranura una vez al abrir, con «Sin borradores pendientes» y qué llega
+//  aquí debajo (maqueta A1 del 22-dic-2026, card YAL-725; antes, la Gota de 96 pt con su globo, pieza 4 de YAL-623). Con la
+//  mascota apagada, el vacío de siempre (`YalaEmptyState` con su icono).
 //
-//  El vacío ocupa la pantalla de la Bandeja, así que la Gota va grande (96 pt, la que la regla admite en los vacíos a
-//  pantalla completa). Con texto de accesibilidad vuelve al contexto de uso: 56 pt con su tope y, si no cabe, solo el
-//  texto.
+//  Con texto de accesibilidad el sitio es para el texto: la Gota que habla, en contexto de uso (56 pt con su tope y, si no
+//  cabe, solo el texto).
 //
 
 import SwiftUI
@@ -17,6 +16,8 @@ import SwiftUI
 struct BandejaVaciaConMascota: View {
     let title: String
     let message: String
+    /// Si las fichas ya cayeron en esta visita. Lo guarda la Bandeja: cambiar de chip recrea este vacío.
+    @Binding var yaCayeron: Bool
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var tipoDeLetra
@@ -25,22 +26,52 @@ struct BandejaVaciaConMascota: View {
     /// una prueba de cableado lo busca así.
     static let sitio: MascotaSitio = .vaciosErroresCarga
 
+    /// El tamaño de la escena cuando la pantalla es baja (iPhone SE).
+    private static let escalaBaja: CGFloat = 0.65
+
     var body: some View {
         if appPreferences.muestraMascota(en: .vaciosErroresCarga) {
-            let grande = !tipoDeLetra.isAccessibilitySize
-            GotaQueHabla(
-                sitio: .vaciosErroresCarga,
-                dice: GotaDice(id: "bandeja-vacia", partes: [.destacado(title),
-                                                             .texto("\n" + MascotaBandejaText.Pestanas.bandejaVacio)]),
-                lado: grande ? MascotaLado.grande : MascotaLado.mediano)
-            .mascotaContexto(grande ? .bienvenida : .uso)
-            .padding(.horizontal, DS.Spacing.lg)
+            Group {
+                if tipoDeLetra.isAccessibilitySize {
+                    GotaQueHabla(
+                        sitio: .vaciosErroresCarga,
+                        dice: GotaDice(id: "bandeja-vacia", partes: [.destacado(title),
+                                                                     .texto("\n" + MascotaEsperas1Texto.bandejaVacia)]),
+                        lado: MascotaLado.mediano)
+                    .mascotaContexto(.uso)
+                    .padding(.horizontal, DS.Spacing.lg)
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        alcancia(escala: 1)
+                        alcancia(escala: Self.escalaBaja)
+                    }
+                    .mascotaContexto(.bienvenida)
+                }
+            }
             .frame(maxWidth: .infinity)
             // La Gota no se lee (es decoración): el id va en el contenedor, para que las pruebas la encuentren.
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("inbox_empty_mascota")
         } else {
             YalaEmptyState(icon: "tray", title: title, message: message)
+        }
+    }
+
+    private func alcancia(escala: CGFloat) -> some View {
+        VStack(spacing: DS.Spacing.lg) {
+            BandejaAlcancia(yaCayeron: $yaCayeron, escala: escala)
+            VStack(spacing: DS.Spacing.sm) {
+                Text(title)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(.thPrimaryText)
+                    .accessibilityAddTraits(.isHeader)
+                Text(MascotaEsperas1Texto.bandejaVacia)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.thSecondaryText)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, DS.Spacing.xxxl)
         }
     }
 }

@@ -135,9 +135,13 @@ struct MascotaBandejaTests {
     func elVacio_yElBanner_llevanLaGotaConSuInterruptor() throws {
         let vacio = try Self.fuente("Yala/App/Views/Inbox/BandejaEncabezado/BandejaVaciaConMascota.swift")
         #expect(vacio.contains("appPreferences.muestraMascota(en: .vaciosErroresCarga)"))
-        // Pieza 4 de la revisión de la mascota (YAL-623): ya no es adorno centrado, la Gota habla.
+        // «Todo cae en la alcancía» (YAL-725): la escena de las fichas y el texto aprobado, con «correo». La Gota que habla
+        // (YAL-623) queda para el texto de accesibilidad.
+        #expect(vacio.contains("BandejaAlcancia("))
         #expect(vacio.contains("GotaQueHabla("))
-        #expect(vacio.contains("MascotaBandejaText.Pestanas.bandejaVacio"))
+        #expect(vacio.contains("MascotaEsperas1Texto.bandejaVacia"))
+        let textos = try Self.fuente("Yala/Resources/es-419.lproj/MascotaEsperas1.strings")
+        #expect(textos.contains("voz, fotos, correo, Apple Pay, Siri y pagos planificados."))
         #expect(vacio.contains("YalaEmptyState(icon: \"tray\""), "Con la mascota apagada, el vacío de siempre.")
 
         let scaffold = try Self.fuente("Yala/App/Views/Inbox/GroupDraftFinalizationScaffold.swift")
