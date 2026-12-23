@@ -191,6 +191,13 @@ Cada decisión sigue esta estructura:
 
 ## Decisiones Activas
 
+### [2026-12-22] Lote del 22-dic (16:31): los despliegues de las sesiones de Yala pasan solos a Dan
+**Contexto:** decisión de Jürgen en el chat de Frank del 22-dic (16:31, Lima), capturada por el bot dueño (ADR-082 de casa). La registra la sesión del rediseño del abanico del «+» (YAL-710), que no despliega nada.
+**Decisión:** todo despliegue que salga de una sesión de Yala (gateway, web u otros) se le pasa a Dan automáticamente, sin esperar una orden previa de Jürgen.
+**Razones:** evitar que lo desplegado se quede atrás de lo mergeado.
+**Consecuencias:** la sesión sigue sin desplegar: deja en su cierre qué hay que desplegar y en qué orden, y eso va a Dan. No cambia el release de la app, que sigue siendo de Jürgen.
+**Estado:** Activa
+
 ### [2026-12-21] Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los widgets de iOS
 **Contexto:** Decisiones de Jürgen en el chat del 21-dic (21:33, Lima), con capturas de la build 7, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del corte de lectura en «Adelantar cuotas», que no ejecuta ninguna.
 **Decisión:** Luz verde a encolar todo el paquete: (1) sus **comentarios visuales de la mascota y Yala IA** en la build 7. (2) **Integraciones enseña los logos reales** de Claude, ChatGPT y Grok, no símbolos genéricos. (3) **Las hojas de ayuda de los widgets del Panel se corrigen:** la vista previa tapa la burbuja de la mascota y el título «Con tus datos». (4) **Los widgets de iOS se auditan** para tener menos y mejores.

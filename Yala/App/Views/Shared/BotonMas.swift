@@ -32,6 +32,26 @@ struct BotonMasOpcion: Identifiable {
 
     /// ¿Se dibuja con la Gota? Solo Yala IA y con la mascota encendida; si no, la chispa sobre su relleno.
     func llevaGota(_ conGota: Bool) -> Bool { conGota && esYalaIA }
+
+    /// Los colores de su nombre en el abanico (card YAL-710): el fondo es el color del botón, un tono más oscuro para que
+    /// el blanco se lea (sobre el turquesa del círculo daba 2:1). Yala IA con la Gota sigue al tema, como su círculo.
+    /// Contraste ≥ 4,5:1 en todos los temas: `AbanicoMasDisenoTests`.
+    func coloresDelNombre(conGota: Bool, theme: YalaTheme) -> (fondo: Color, texto: Color) {
+        guard llevaGota(conGota) else { return (Self.tonoDelNombre(relleno), .white) }
+        return theme.baseColorScheme == .light
+            ? (theme.accent.mix(with: .white, by: 0.77, in: .device), theme.accentText.mix(with: .black, by: 0.25, in: .device))
+            : (theme.accent.mix(with: .black, by: 0.42, in: .device), .white)
+    }
+
+    private static func tonoDelNombre(_ relleno: Color) -> Color {
+        switch relleno {
+        case .electricIndigo: Color(hex: "5053D9")
+        case .hotPink: Color(hex: "DB006E")
+        case .teal: Color(hex: "007F86")
+        case .proGoldOnCard: Color(hex: "7A5600")
+        default: relleno.mix(with: .black, by: 0.42, in: .device)
+        }
+    }
 }
 
 struct BotonMas: View {
@@ -51,6 +71,7 @@ struct BotonMas: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppPreferences.self) private var appPreferences
 
     @State private var arcoAbierto = false
@@ -72,7 +93,8 @@ struct BotonMas: View {
     private var conGota: Bool { appPreferences.muestraMascota(en: .ia) }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        let letra = letraDelAbanico
+        return ZStack(alignment: .bottomTrailing) {
             if arcoAbierto {
                 Color.black.opacity(0.35)
                     .ignoresSafeArea()
@@ -81,7 +103,7 @@ struct BotonMas: View {
             }
             ZStack {
                 ForEach(Array(opciones.enumerated()), id: \.element.id) { indice, opcion in
-                    opcionDelAbanico(opcion, en: indice)
+                    opcionDelAbanico(opcion, en: indice, letra: letra)
                 }
                 boton
             }
@@ -160,51 +182,35 @@ struct BotonMas: View {
 
     // MARK: - El abanico
 
-    private func opcionDelAbanico(_ opcion: BotonMasOpcion, en indice: Int) -> some View {
+    private func opcionDelAbanico(_ opcion: BotonMasOpcion, en indice: Int, letra: CGFloat) -> some View {
         let elegida = resaltada == opcion.id
         let apagada = resaltada != nil && !elegida
+        let lugar = posicion(indice)
+        let colores = opcion.coloresDelNombre(conGota: conGota, theme: theme)
         return BotonMasCirculo(opcion: opcion, lado: BotonMasAbanico.ladoOpcion, conGota: conGota)
-            .scaleEffect(elegida ? BotonMasAbanico.escalaResaltada : (apagada ? 0.9 : 1))
             .shadow(color: (opcion.llevaGota(conGota) ? theme.accent : opcion.relleno).opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
-            .opacity(apagada ? 0.35 : 1)
-            // El nombre sale desde que se abre, por fuera del arco (card YAL-694). Con otra opción resaltada baja de tono
-            // menos que su círculo: se sigue leyendo.
-            .overlay { nombreDelAbanico(opcion, en: posicion(indice)).opacity(apagada ? 0.6 : 1) }
-            .offset(arcoAbierto ? posicion(indice) : .zero)
+            .background(alignment: .trailing) {
+                NombreDelAbanico(texto: opcion.texto, letra: letra, fondo: colores.fondo, color: colores.texto,
+                                 subida: BotonMasAbanico.subidaEtiqueta(lugar, letra: letra))
+            }
+            // El círculo y su nombre son una pieza: crecen y se apagan juntos, desde el centro del círculo.
+            .scaleEffect(elegida ? BotonMasAbanico.escalaResaltada : (apagada ? 0.9 : 1))
+            .opacity(apagada ? 0.5 : 1)
+            .offset(arcoAbierto ? lugar : .zero)
             .scaleEffect(arcoAbierto ? 1 : 0.3)
             .opacity(arcoAbierto ? 1 : 0)
+            .zIndex(elegida ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
-    /// El nombre de una opción: a la izquierda de su círculo, y encima en la de arriba del todo (ahí la izquierda es del
-    /// círculo de al lado). Si no cabe hasta el borde de la pantalla, la letra se encoge; nunca se corta.
-    @ViewBuilder
-    private func nombreDelAbanico(_ opcion: BotonMasOpcion, en lugar: CGSize) -> some View {
-        let nombre = Text(opcion.texto)
-            .font(DS.Typography.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .foregroundStyle(.white)
-            .padding(.horizontal, DS.Spacing.sm)
-            .padding(.vertical, DS.Spacing.xs)
-            .background(Capsule().fill(Color.black.opacity(0.85)))
-        let desdeElCentro = BotonMasAbanico.ladoOpcion / 2 + BotonMasAbanico.aireEtiqueta
-        if BotonMasAbanico.etiquetaArriba(lugar, radio: radio) {
-            let derecha = BotonMasAbanico.sitioALaDerecha
-            nombre
-                .fixedSize()
-                .visualEffect { contenido, marco in
-                    contenido.offset(x: BotonMasAbanico.corrimientoDeArriba(ancho: marco.size.width, derecha: derecha),
-                                     y: -desdeElCentro - marco.size.height / 2)
-                }
-        } else {
-            let ancho = BotonMasAbanico.anchoEtiqueta(lugar, contenedor: contenedor)
-            nombre
-                .frame(width: ancho, alignment: .trailing)
-                .offset(x: -desdeElCentro - ancho / 2, y: BotonMasAbanico.subidaEtiqueta(lugar, radio: radio))
-        }
+    /// La letra de los nombres: crece con el texto del sistema hasta AX1 y se encoge, la misma para todos, si alguno no
+    /// cabe hasta el borde de la pantalla.
+    private var letraDelAbanico: CGFloat {
+        let categoria = UIContentSizeCategory(min(dynamicTypeSize, .accessibility1))
+        let base = UIFont.preferredFont(
+            forTextStyle: .subheadline, compatibleWith: UITraitCollection(preferredContentSizeCategory: categoria)).pointSize
+        return BotonMasAbanico.letra(opciones.map(\.texto), base: base, radio: radio, contenedor: contenedor)
     }
 
     /// Del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
@@ -250,15 +256,17 @@ struct BotonMas: View {
 /// Refinamientos 2.4 (Jürgen, 7-dic-2026): los círculos eran de 48 pt a 104 pt del «+», con ~6 pt entre uno y otro, y el
 /// dedo tapaba la opción. Ahora son de 64 pt a 168 pt (~23 pt de aire con cuatro opciones); el radio solo se encoge si
 /// el contenedor no da (un iPhone chico girado), sin bajar de `radioMinimo`.
+///
+/// Diseño aprobado por Jürgen el 22-dic-2026 (card YAL-710, propuesta A de `docs/propuestas/2026-12-22-abanico-mas-diseno/`):
+/// el nombre sale de detrás de su círculo, siempre a la izquierda y del color del botón. Para que el de arriba (Yala IA) no
+/// pise al círculo de al lado, el arco pasa de 168 a 186 pt y los círculos no van a pasos iguales (`angulos`).
 enum BotonMasAbanico {
     /// Diámetro de cada círculo. Apple pide 44 pt como mínimo; el de la hoja mide 62.
     static let ladoOpcion: CGFloat = 64
     /// Escala del círculo resaltado al arrastrar.
-    static let escalaResaltada: CGFloat = 1.25
-    static let radioMaximo: CGFloat = 168
-    static let radioMinimo: CGFloat = 140
-    /// Alto reservado para el nombre que sale encima del círculo de arriba.
-    static let altoEtiqueta: CGFloat = 36
+    static let escalaResaltada: CGFloat = 1.2
+    static let radioMaximo: CGFloat = 186
+    static let radioMinimo: CGFloat = 160
     /// Aire hasta el borde del contenedor.
     static let margen: CGFloat = DS.Spacing.sm
 
@@ -274,42 +282,56 @@ enum BotonMasAbanico {
         guard contenedor.width > 0, contenedor.height > 0 else { return radioMaximo }
         let mitadResaltada = ladoOpcion * escalaResaltada / 2
         let aLaIzquierda = contenedor.width - centroDelMas.width - mitadResaltada - margen
-        let arriba = contenedor.height - centroDelMas.height - mitadResaltada - altoEtiqueta - margen
+        let arriba = contenedor.height - centroDelMas.height - mitadResaltada - margen
         return min(radioMaximo, max(radioMinimo, min(aLaIzquierda, arriba)))
     }
 
-    /// Del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
+    /// Dónde va cada círculo del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
+    static func angulos(_ cantidad: Int) -> [Double] {
+        switch cantidad {
+        case 4: [180, 155, 131, 90]
+        case 3: [180, 140, 90]
+        default: (0..<max(cantidad, 0)).map { 180 - 90 / Double(max(cantidad - 1, 1)) * Double($0) }
+        }
+    }
+
     static func posicion(_ indice: Int, de cantidad: Int, radio: CGFloat) -> CGSize {
-        let paso = 90.0 / Double(max(cantidad - 1, 1))
-        let radianes = (180.0 - paso * Double(indice)) * .pi / 180
+        let radianes = angulos(cantidad)[indice] * .pi / 180
         return CGSize(width: cos(radianes) * radio, height: -sin(radianes) * radio)
     }
 
-    /// Del borde del círculo a su nombre: lo que crece el círculo resaltado (8 pt) más 4 de aire, así el nombre no se mueve
-    /// al resaltar.
-    static let aireEtiqueta: CGFloat = ladoOpcion * (escalaResaltada - 1) / 2 + DS.Spacing.xs
+    // MARK: El nombre, que nace en el centro de su círculo y sale por la izquierda
 
-    /// ¿El nombre va encima del círculo? Solo en la opción de arriba del todo; las demás lo llevan a la izquierda.
-    static func etiquetaArriba(_ posicion: CGSize, radio: CGFloat) -> Bool {
-        posicion.width > -radio * 0.25
-    }
+    static let rellenoIzquierdo: CGFloat = 15
+    /// La mitad que tapa el círculo más 6 pt de aire hasta la letra.
+    static let rellenoDerecho: CGFloat = ladoOpcion / 2 + 6
 
-    /// Lo que mide el sitio del nombre a la izquierda de un círculo, hasta el borde del contenedor.
+    static func altoEtiqueta(letra: CGFloat) -> CGFloat { letra + 21 }
+
+    /// Del centro de un círculo al borde izquierdo del contenedor: lo más que puede medir su etiqueta.
     static func anchoEtiqueta(_ posicion: CGSize, contenedor: CGSize) -> CGFloat {
-        max(ladoOpcion, contenedor.width - centroDelMas.width + posicion.width - ladoOpcion / 2 - aireEtiqueta - margen)
+        contenedor.width - centroDelMas.width + posicion.width - margen
     }
 
-    /// Los nombres de la izquierda suben un poco según lo alto que esté su círculo, para no rozar al círculo de abajo.
-    static func subidaEtiqueta(_ posicion: CGSize, radio: CGFloat) -> CGFloat {
-        posicion.height / radio * DS.Spacing.md
+    /// La etiqueta de arriba del todo pasa por encima del círculo de al lado: con letra grande sube lo que crece, para no
+    /// pisarlo. A tamaño normal no se mueve.
+    static func subidaEtiqueta(_ posicion: CGSize, letra: CGFloat) -> CGFloat {
+        guard posicion.width > -1 else { return 0 }
+        return max(0, altoEtiqueta(letra: letra) - 36) * 1.2
     }
 
-    /// Lo que hay del centro del círculo de arriba (el del «+») al borde derecho de la pantalla, sin el margen.
-    static var sitioALaDerecha: CGFloat { centroDelMas.width - margen }
-
-    /// Cuánto se corre a la izquierda el nombre de arriba, centrado en su círculo, si centrado saliera de la pantalla.
-    nonisolated static func corrimientoDeArriba(ancho: CGFloat, derecha: CGFloat) -> CGFloat {
-        min(0, derecha - ancho / 2)
+    /// La letra con la que caben todos los nombres, igual para los cuatro; como mucho se encoge a la mitad.
+    static func letra(_ nombres: [String], base: CGFloat, radio: CGFloat, contenedor: CGSize) -> CGFloat {
+        guard contenedor.width > 0 else { return base }
+        let fuente = UIFont.systemFont(ofSize: base, weight: .semibold)
+        let factor = nombres.indices.map { indice -> CGFloat in
+            let sitio = anchoEtiqueta(posicion(indice, de: nombres.count, radio: radio), contenedor: contenedor)
+                - rellenoIzquierdo - rellenoDerecho
+            let texto = (nombres[indice] as NSString).size(withAttributes: [.font: fuente]).width
+            // Un 4 % de holgura: la letra chica del sistema va un poco más abierta.
+            return texto > sitio ? sitio / texto * 0.96 : 1
+        }.min() ?? 1
+        return base * max(0.5, factor)
     }
 
     /// `nil` si el dedo no se alejó del «+» lo bastante (menos de casi la mitad del radio): soltar ahí no elige nada.
@@ -321,6 +343,43 @@ enum BotonMasAbanico {
             return (ids[indice], hypot(punto.width - dedo.width, punto.height - dedo.height))
         }
         return distancias.min { $0.1 < $1.1 }?.0
+    }
+}
+
+/// El nombre de una opción en el abanico: una etiqueta que nace detrás de su círculo y sale por la izquierda (card YAL-710).
+/// Se pone de fondo del círculo, alineada a su derecha.
+private struct NombreDelAbanico: View {
+    let texto: String
+    let letra: CGFloat
+    let fondo: Color
+    let color: Color
+    let subida: CGFloat
+
+    var body: some View {
+        Text(texto)
+            .font(.system(size: letra, weight: .semibold)) // A11Y-DT: sigue al texto del sistema en `letraDelAbanico`
+            .lineLimit(1)
+            .foregroundStyle(color)
+            .padding(.leading, BotonMasAbanico.rellenoIzquierdo)
+            .padding(.trailing, BotonMasAbanico.rellenoDerecho)
+            .frame(height: BotonMasAbanico.altoEtiqueta(letra: letra))
+            .background(FormaDelNombre(subida: subida)
+                .fill(fondo.shadow(.drop(color: .black.opacity(0.18), radius: 4, y: 2))))
+            .fixedSize()
+            .offset(x: -BotonMasAbanico.ladoOpcion / 2, y: -subida)
+    }
+}
+
+/// La cápsula del nombre sin el trozo que queda bajo el círculo: el de Yala IA y los de Pro con candado son translúcidos y
+/// se vería a través.
+private struct FormaDelNombre: Shape {
+    let subida: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let radio = BotonMasAbanico.ladoOpcion / 2 - 0.5
+        let circulo = Path(ellipseIn: CGRect(x: rect.maxX - radio, y: rect.midY + subida - radio,
+                                             width: radio * 2, height: radio * 2))
+        return Capsule().path(in: rect).subtracting(circulo)
     }
 }
 

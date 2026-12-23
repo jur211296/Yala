@@ -11,6 +11,9 @@ source: "comentario de Jürgen al revisar en QA el lote 2 de la build 7 de 2.4 (
 
 # Nombres en el abanico del «+» y Yala IA sin círculo blanco
 
+> Las cápsulas oscuras y el nombre de Yala IA encima no llegaron a publicarse: los sustituye el diseño de
+> `abanico-mas-diseno-aprobacion`. El círculo translúcido de Yala IA sigue.
+
 ## Qué cambia para quien la usa
 
 1. **Al mantener pulsado el «+», cada círculo dice su nombre desde que se abre:** Manual, Voz, Imagen y Yala IA (Gasto,

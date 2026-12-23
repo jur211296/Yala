@@ -37,7 +37,8 @@ struct MenuRapidoMasGrandeTests {
                 let a = BotonMasAbanico.posicion(indice - 1, de: cantidad, radio: radio)
                 let b = BotonMasAbanico.posicion(indice, de: cantidad, radio: radio)
                 let hueco = Self.distancia(a, b) - BotonMasAbanico.ladoOpcion
-                #expect(hueco >= 20, "Entre dos círculos quedan \(hueco) pt (con \(cantidad) opciones).")
+                // 20 pt hasta el diseño de las etiquetas que aprobó Jürgen el 22-dic-2026 (card YAL-710).
+                #expect(hueco >= 13, "Entre dos círculos quedan \(hueco) pt (con \(cantidad) opciones).")
             }
         }
     }
@@ -48,14 +49,14 @@ struct MenuRapidoMasGrandeTests {
         #expect(radio - BotonMasAbanico.ladoOpcion / 2 >= 120)
     }
 
-    /// Nada sale del contenedor: ni a la izquierda ni arriba, contando el círculo resaltado y su nombre encima.
+    /// Nada sale del contenedor: ni a la izquierda ni arriba, contando el círculo resaltado.
     @Test(arguments: [iPhoneSE, iPhone17Pro, iPhoneSEGirado, contenedorBajo, iPad13])
     func elArco_cabeEnElContenedor(_ contenedor: CGSize) {
         let radio = BotonMasAbanico.radio(para: contenedor)
         let centro = BotonMasAbanico.centroDelMas
         let mitadResaltada = BotonMasAbanico.ladoOpcion * BotonMasAbanico.escalaResaltada / 2
         #expect(centro.width + radio + mitadResaltada <= contenedor.width)
-        #expect(centro.height + radio + mitadResaltada + BotonMasAbanico.altoEtiqueta <= contenedor.height)
+        #expect(centro.height + radio + mitadResaltada <= contenedor.height)
     }
 
     /// Sin medida todavía (primer cuadro), el radio grande; en un contenedor más bajo se encoge sin juntar los círculos.
