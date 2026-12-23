@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-730-LECTURA-FALLIDA"
+  ],
+  "coverage": "unit:YalaTests/DineroGruposVentasTarjetas/LecturaFallidaEnEstadisticasTests (si fallan las ventas, los préstamos, los pagos del grupo o las marcas de la Bandeja, sus cobros no pasan a ingresos, con y sin lectura anterior; el fallo deja rastro; otro almacén no hereda la memoria).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/Prestamos/PrestamosEnEstadisticas.swift"
+  ]
+}

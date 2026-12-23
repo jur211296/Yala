@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import OSLog
 import SwiftData
 
 @MainActor
@@ -58,22 +59,26 @@ enum PrestamosEnEstadisticas {
     }
 
     /// Los cobros (registros enlazados por `scheduledPaymentID`) de las ventas en modo devolución. Vacío, con una sola
-    /// lectura, si no hay ninguna.
+    /// lectura, si no hay ninguna. Si las ventas no se dejan leer, ver «Cuando una lectura falla».
     static func filasDeVentasQueDevuelven(de transactions: [TransactionItem],
                                           context: ModelContext) -> Set<PersistentIdentifier> {
         let devolucion: String? = VentaCuotasLogic.Modo.devolucion.rawValue
-        let ventas: [ScheduledPayment]
+        let ids: Set<String>
         do {
-            ventas = try context.fetch(FetchDescriptor<ScheduledPayment>(predicate: #Predicate {
+            let ventas = try leer(.ventas, FetchDescriptor<ScheduledPayment>(predicate: #Predicate {
                 $0.saleCountsAs == devolucion
-            }))
+            }), context: context)
+            ids = Set(ventas.filter { !$0.isDeleted && $0.saleTotal != nil }.map(\.id.uuidString))
+            recordar(context) { $0.ventas = ids }
         } catch {
-            #if DEBUG
-            print("PrestamosEnEstadisticas: Error fetching sales: \(error)")
-            #endif
-            return []
+            guard let ultimas = recuerdo(de: context)?.ventas else {
+                anotarFallo(.ventas, error, respaldo: "sin-memoria")
+                return Set(transactions.filter { !$0.isDeleted && $0.amount > 0 && $0.scheduledPaymentID != nil }
+                    .map(\.persistentModelID))
+            }
+            anotarFallo(.ventas, error, respaldo: "ultima-lectura")
+            ids = ultimas
         }
-        let ids = Set(ventas.filter { !$0.isDeleted && $0.saleTotal != nil }.map(\.id.uuidString))
         guard !ids.isEmpty else { return [] }
         var filas: Set<PersistentIdentifier> = []
         for tx in transactions where !tx.isDeleted {
@@ -84,30 +89,17 @@ enum PrestamosEnEstadisticas {
 
     private static func filasDePrestamos(de transactions: [TransactionItem],
                                          context: ModelContext) -> Set<PersistentIdentifier> {
-        let marcados: [SplitSettlement]
+        let pagosDePrestamo: Set<String>
         do {
-            marcados = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate { $0.isLoan }))
+            pagosDePrestamo = try leerPagosDePrestamo(context: context)
+            recordar(context) { $0.prestamos = pagosDePrestamo }
         } catch {
-            #if DEBUG
-            print("PrestamosEnEstadisticas: Error fetching loans: \(error)")
-            #endif
-            return []
-        }
-        guard !marcados.isEmpty else { return [] }
-
-        var pagosDePrestamo: Set<String> = []
-        for zona in Set(marcados.map(\.groupZoneID)) {
-            let delGrupo: [SplitSettlement]
-            do {
-                delGrupo = try context.fetch(FetchDescriptor<SplitSettlement>(
-                    predicate: #Predicate { $0.groupZoneID == zona }))
-            } catch {
-                #if DEBUG
-                print("PrestamosEnEstadisticas: Error fetching settlements: \(error)")
-                #endif
-                continue
+            guard let ultimos = recuerdo(de: context)?.prestamos else {
+                anotarFallo(.prestamos, error, respaldo: "sin-memoria")
+                return Set(transactions.filter { pagoDeGrupo(de: $0) != nil }.map(\.persistentModelID))
             }
-            for id in Self.pagosDePrestamo(Self.pagos(de: delGrupo)) { pagosDePrestamo.insert(id.uuidString) }
+            anotarFallo(.prestamos, error, respaldo: "ultima-lectura")
+            pagosDePrestamo = ultimos
         }
         guard !pagosDePrestamo.isEmpty else { return [] }
 
@@ -117,21 +109,101 @@ enum PrestamosEnEstadisticas {
         }
         // La entrada que la persona apuntó desde la Bandeja: la marca de aprobación lleva el pago y apunta al registro.
         let aprobado = DraftStatus.approved.rawValue
-        for sid in pagosDePrestamo {
-            let optionalSid: String? = sid
-            do {
-                let marcas = try context.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate {
+        do {
+            for sid in pagosDePrestamo {
+                let optionalSid: String? = sid
+                let marcas = try leer(.marcas, FetchDescriptor<InboxDraft>(predicate: #Predicate {
                     $0.splitSettlementID == optionalSid && $0.statusRaw == aprobado
-                }))
+                }), context: context)
                 for marca in marcas {
                     if let tx = marca.approvedTransaction { filas.insert(tx.persistentModelID) }
                 }
-            } catch {
-                #if DEBUG
-                print("PrestamosEnEstadisticas: Error fetching approval marks: \(error)")
-                #endif
+            }
+        } catch {
+            // Las marcas también se alcanzan desde el registro, sin buscarlas: por ahí se llega a las mismas filas.
+            anotarFallo(.marcas, error, respaldo: "desde-el-registro")
+            for tx in transactions {
+                if let sid = pagoDeGrupo(de: tx), pagosDePrestamo.contains(sid) { filas.insert(tx.persistentModelID) }
             }
         }
         return filas
     }
+
+    /// Los pagos de préstamo de todos los grupos. Lanza si algún grupo no se deja leer: un grupo que falta contaría sus
+    /// préstamos como ingreso.
+    private static func leerPagosDePrestamo(context: ModelContext) throws -> Set<String> {
+        let marcados = try leer(.prestamos, FetchDescriptor<SplitSettlement>(predicate: #Predicate { $0.isLoan }),
+                                context: context)
+        var ids: Set<String> = []
+        for zona in Set(marcados.map(\.groupZoneID)) {
+            let delGrupo = try leer(.pagosDelGrupo, FetchDescriptor<SplitSettlement>(
+                predicate: #Predicate { $0.groupZoneID == zona }), context: context)
+            for id in Self.pagosDePrestamo(Self.pagos(de: delGrupo)) { ids.insert(id.uuidString) }
+        }
+        return ids
+    }
+
+    /// El pago de grupo del que sale un registro: por su enlace o por la marca de la Bandeja que lo aprobó.
+    private static func pagoDeGrupo(de tx: TransactionItem) -> String? {
+        if let sid = tx.splitSettlementID { return sid }
+        guard let marca = tx.approvedDraft, marca.statusRaw == DraftStatus.approved.rawValue else { return nil }
+        return marca.splitSettlementID
+    }
+
+    // MARK: - Cuando una lectura falla
+
+    // Una lectura que falla no es «no hay ventas ni préstamos»: leída así, esos cobros pasaban a ingresos. Valen los
+    // identificadores de la última lectura buena de este almacén. Si no hubo ninguna, se apartan todos los cobros con
+    // enlace: entre ellos puede ir un ingreso planificado, que vuelve a contar en cuanto el almacén se deja leer.
+
+    enum Lectura: String { case ventas, prestamos, pagosDelGrupo, marcas }
+
+    private struct Recuerdo {
+        weak var almacen: ModelContainer?
+        var ventas: Set<String>?
+        var prestamos: Set<String>?
+    }
+
+    private static var recuerdo: Recuerdo?
+
+    private static func recuerdo(de context: ModelContext) -> Recuerdo? {
+        guard let recuerdo, recuerdo.almacen === context.container else { return nil }
+        return recuerdo
+    }
+
+    private static func recordar(_ context: ModelContext, _ cambio: (inout Recuerdo) -> Void) {
+        var nuevo = recuerdo(de: context) ?? Recuerdo(almacen: context.container)
+        cambio(&nuevo)
+        recuerdo = nuevo
+    }
+
+    private static func leer<T: PersistentModel>(_ lectura: Lectura, _ descriptor: FetchDescriptor<T>,
+                                                 context: ModelContext) throws -> [T] {
+        #if DEBUG
+        if _testFallaAlLeer.contains(lectura) { throw CocoaError(.fileReadUnknown) }
+        #endif
+        return try context.fetch(descriptor)
+    }
+
+    private static let logger = Logger(subsystem: "com.yala", category: "Estadisticas")
+
+    /// Rastro del fallo, también en producción: qué no se leyó y con qué se siguió. Sin importes ni nombres.
+    private static func anotarFallo(_ lectura: Lectura, _ error: Error, respaldo: String) {
+        logger.error("LECTURA FALLIDA \(lectura.rawValue, privacy: .public) — respaldo=\(respaldo, privacy: .public) error=\(String(describing: type(of: error)), privacy: .public)")
+        #if DEBUG
+        _testFallosAnotados.append("\(lectura.rawValue):\(respaldo)")
+        #endif
+    }
+
+    #if DEBUG
+    /// Solo para pruebas: las lecturas que fallan. Es estático: se vacía en un `defer`.
+    static var _testFallaAlLeer: Set<Lectura> = []
+    static var _testFallosAnotados: [String] = []
+
+    static func _testReset() {
+        _testFallaAlLeer = []
+        _testFallosAnotados = []
+        recuerdo = nil
+    }
+    #endif
 }

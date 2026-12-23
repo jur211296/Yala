@@ -757,17 +757,11 @@ enum GroupsAssociationDetach {
             // `sub` nulo o vacío no hay sello que comparar, y ahí la respuesta correcta es que NO es
             // suyo. Es el mismo `!isEmpty` con el que se escribe, al final de este método.
             //
-            // **No consulta `choice`, y es deliberado.** Con puente vivo, `.remove` sí borra el libro
-            // (abajo): se lleva las transacciones, así que lo que el libro afirmaba deja de ser cierto.
-            // Aquí no hay puente que llevarse — los gastos que el libro nombra ya son movimientos
+            // **No consulta `choice`, y es deliberado.** Los gastos que el libro nombra ya son movimientos
             // personales normales y `.remove` no puede quitarlos, porque dejaron de ser de grupo. Borrar
-            // el libro solo conseguiría que re-asociar la misma cuenta los duplicara en el Panel.
-            let ledgerBelongsToThisAccount: Bool = {
-                guard let associatedSub, !associatedSub.isEmpty,
-                      let stored = GroupsDetachedBridgeLedger.read(defaults: defaults) else { return false }
-                return stored.sub == associatedSub
-            }()
-            if !ledgerBelongsToThisAccount {
+            // el libro solo conseguiría que re-asociar la misma cuenta los duplicara en el Panel. Con
+            // puente vivo pasa lo mismo: `.remove` retira del libro solo lo que se lleva (abajo).
+            if !ledgerBelongs(to: associatedSub, defaults: defaults) {
                 GroupsDetachedBridgeLedger.clear(defaults: defaults)
             }
             return outcome
@@ -788,6 +782,9 @@ enum GroupsAssociationDetach {
         // Los gastos que conservaron un BORRADOR no se pueden comprobar: aprobarlo crea una transacción sin
         // enlace, y su ausencia no probaría nada. Se quitan de los mapas al final.
         var conservedThroughDraft: Set<String> = []
+        // Lo que esta pasada borra: con «Quitar» sale del libro. Se apunta antes de borrar.
+        var removedExpenses: Set<String> = []
+        var removedSettlements: Set<String> = []
 
         // Sin cuenta, la fila se clasifica con la regla común (`GroupLegKindLogic`). Aquí los gastos todavía existen —se
         // purgan DESPUÉS de este método—, así que la evidencia del gasto cuenta.
@@ -809,6 +806,8 @@ enum GroupsAssociationDetach {
                 tx.splitGroupZoneID = nil
                 outcome.released += 1
             case .delete:
+                if let expenseID = tx.splitExpenseID { removedExpenses.insert(expenseID) }
+                if let settlementID = tx.splitSettlementID { removedSettlements.insert(settlementID) }
                 GroupTransactionBridge.deleteSplitLineEntries(of: tx, context: context)
                 context.delete(tx)
                 outcome.deleted += 1
@@ -865,6 +864,8 @@ enum GroupsAssociationDetach {
         case .remove:
             // Se van con la cuenta: no queda nada que clasificar.
             for draft in drafts {
+                if let expenseID = draft.splitExpenseID { removedExpenses.insert(expenseID) }
+                if let settlementID = draft.splitSettlementID { removedSettlements.insert(settlementID) }
                 context.delete(draft)
                 outcome.draftsDeleted += 1
             }
@@ -913,7 +914,17 @@ enum GroupsAssociationDetach {
                     defaults: defaults)
             }
         case .remove:
-            GroupsDetachedBridgeLedger.clear(defaults: defaults)
+            // «Quitar» se lleva lo de esta pasada, no lo que un «Conservar» anterior de la MISMA cuenta dejó en
+            // el Panel: vaciar el libro entero duplicaba esos gastos al volver a asociarla. Lo que se quedó sin
+            // tocar tampoco sale. Un libro de otra cuenta sí se va entero.
+            if ledgerBelongs(to: associatedSub, defaults: defaults) {
+                GroupsDetachedBridgeLedger.retire(
+                    expenseIDs: removedExpenses.subtracting(conservedExpenses),
+                    settlementIDs: removedSettlements.subtracting(conservedSettlements),
+                    defaults: defaults)
+            } else {
+                GroupsDetachedBridgeLedger.clear(defaults: defaults)
+            }
         }
 
         SessionState.shared.incrementDataVersion()
@@ -925,6 +936,13 @@ enum GroupsAssociationDetach {
         print("GroupsAssociationDetach: choice=\(choice) released=\(outcome.released) deleted=\(outcome.deleted) draftsConverted=\(outcome.draftsConverted) draftsDeleted=\(outcome.draftsDeleted)")
         #endif
         return outcome
+    }
+
+    /// Si el libro de conservados lleva el sello de esta cuenta. Sin `sub` no hay sello que comparar: no es suyo.
+    private static func ledgerBelongs(to associatedSub: String?, defaults: UserDefaults) -> Bool {
+        guard let associatedSub, !associatedSub.isEmpty,
+              let stored = GroupsDetachedBridgeLedger.read(defaults: defaults) else { return false }
+        return stored.sub == associatedSub
     }
 
     /// Zonas cuyas filas `SplitGroup` pertenecen al canal backend, con un solo fetch. ANY-row por zona,

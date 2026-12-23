@@ -184,7 +184,10 @@ final class GroupStatsViewModel {
         // presupuesto de Registros en el mismo grupo.
         let uniqueExpenses = Dictionary(grouping: expenses, by: \.id).values.compactMap(\.first)
         self.allExpenses = uniqueExpenses
-        self.allShares = shares
+        // Los repartos llegan repetidos por el mismo motivo, y sin esto «Tu parte» los doblaba. Por `id`, como
+        // `GroupBalanceService`: los dos cálculos tienen que decir lo mismo.
+        var repartosVistos = Set<UUID>()
+        self.allShares = shares.filter { repartosVistos.insert($0.id).inserted }
         self.allMembers = members
         self.currentUserMemberID = currentUserMemberID
         self.memberAliases = memberAliases

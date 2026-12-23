@@ -271,3 +271,4 @@ Un verde no prueba nada aquí: hasta el 2026-09-03 **53 pruebas tocaban FX y nin
 roja** por el bug de la fila parcial, porque ningún fixture omitía una divisa. Antes de dar por bueno
 un cambio, **muta y exige rojo** — y el fixture tiene que poder construir la fila incompleta, la fila
 de ayer y la tasa cero, o la suite es ciega al único modo en que este módulo falla.
+- **`CurrencyConverter.shared` recibe el almacén antes de la primera espera del arranque (2026-12-23, YAL-730).** El Panel calcula mientras `AppBootstrapper.bootstrap` sigue, y sin almacén el conversor usa la tabla de reserva: el saldo salía a 3,72 en vez de a 3,55 y nada lo recalculaba hasta navegar. Lo fija `PanelAlAbrirConversionTests`.

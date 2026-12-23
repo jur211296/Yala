@@ -100,9 +100,8 @@ nonisolated enum SaldoInicialEnCuotasLogic {
     /// Las fechas que se ofrecen para la próxima cuota: el pago abierto de la tarjeta (el primero que aún no pasa, hoy
     /// incluido) y los siguientes, uno por mes. Vacío si la tarjeta no tiene día de pago: entonces se elige la fecha a
     /// mano. Con día de corte, el pago abierto es el del último corte si aún no llegó: en el banco esa cuota ya está
-    /// facturada. En Yala va en lo que se paga en ese corte si el saldo inicial (y con él la parte) es de antes del
-    /// corte; si es posterior (una tarjeta creada después de su último corte), todo el saldo inicial, cuota incluida, se
-    /// lee como gastado desde el corte, igual que sin cuotas. Lo que debes cuadra en los dos casos.
+    /// facturada, y en Yala va en lo que se paga en ese corte, también si la tarjeta se creó después del corte con ese
+    /// pago abierto (`CreditCardStatementLogic.Entry.isInStatement`).
     static func proximasCuotas(statementDay: Int?, paymentDay: Int?, hoy: Date, calendar: Calendar,
                                cuantas: Int = 12) -> [Date] {
         guard let primera = proximaCuota(statementDay: statementDay, paymentDay: paymentDay, hoy: hoy,

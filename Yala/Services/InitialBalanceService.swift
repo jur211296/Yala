@@ -103,6 +103,9 @@ import SwiftData
             $0.account?.persistentModelID == account.persistentModelID
                 && $0.balanceAdjustmentType == typeInitialBalance
         }
+        // Editar el importe borra y vuelve a crear el movimiento, pero la tarjeta sigue apuntada desde el mismo día: el
+        // estado de cuenta lo mira para saber qué corte ya traía esta deuda (`CreditCardStatementLogic`).
+        let recordedAt = zombies.map(\.createdAt).min()
         for zombie in zombies {
             context.delete(zombie)
         }
@@ -124,6 +127,7 @@ import SwiftData
         transaction.account = account
         transaction.subcategory = subcategory
         transaction.balanceAdjustmentType = typeInitialBalance
+        if let recordedAt { transaction.createdAt = recordedAt }
 
         context.insert(transaction)
         transaction.recalculatePreferredCurrency(context: context)

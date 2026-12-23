@@ -277,8 +277,8 @@ struct GroupsDetachPurgeFailureTests {
             sub: sub, expenseIDs: ["gasto-1"], settlementIDs: [], defaults: defaults)
 
         // El par `(.remove, puente vacío)` que los otros tres casos no cubrían (lente de sync,
-        // 2026-09-11). Con puente VIVO, `.remove` sí borra el libro: se lleva las transacciones, así que
-        // lo que el libro afirma deja de ser cierto. Aquí no hay puente que llevarse —esos gastos ya son
+        // 2026-09-11). Con puente VIVO, `.remove` retira del libro solo lo que se lleva
+        // (`SegundoQuitarConservaElRegistroTests`). Aquí no hay puente que llevarse —esos gastos ya son
         // movimientos personales normales, y `.remove` no puede quitarlos porque dejaron de ser de
         // grupo—, así que borrarlo solo conseguiría duplicarlos al re-asociar.
         GroupsAssociationDetach.detachBridge(
