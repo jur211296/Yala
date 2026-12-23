@@ -1,0 +1,99 @@
+BANCO DE PRUEBA INVENTADO                                                                                      Periodo: 01/11/2026 al 30/11/2026
+                                                                                                                            Moneda: SOLES (S/)
+ESTADO DE CUENTA - AHORROS SOLES
+                                                                                                                                   Página 1 de 1
+Titular: NORA EJEMPLO FICTICIA
+Cuenta: 000-0000000-0-00
+ Fecha         Descripción                                                                        Cargos S/          Abonos S/           Saldo S/
+               SALDO ANTERIOR                                                                                                            5,830.45
+ 01NOV         COMPRA PANADERIA DON LINO                                                             168.78                              5,661.67
+ 01NOV         PAGO SERV AGUA DEL VALLE                                                              157.14                              5,504.53
+ 02NOV         COMPRA OPTICA CLARIDAD                                                                99.58                               5,404.95
+ 03NOV         COMPRA FARMACIA BUENAVIDA                                                             137.97                              5,266.98
+ 03NOV         COMPRA VETERINARIA HUELLITAS                                                          107.46                              5,159.52
+ 03NOV         COMPRA RESTAURANTE LA HIGUERA                                                         16.10                               5,143.42
+ 04NOV         PAGO SERV TELEFONIA ANDARIA                                                           83.17                               5,060.25
+ 04NOV         TRANSF A P. INVENTADO                                                                 343.69                              4,716.56
+ 04NOV         TRANSF A C. FICTICIA                                                                  217.83                              4,498.73
+ 05NOV         COMPRA SUPERMERCADO EL TRIGAL                                                         13.62                               4,485.11
+ 05NOV         COMPRA BODEGA ROSITA                                                                  73.20                               4,411.91
+ 05NOV         COMPRA CINE LUMBRE                                                                    15.70                               4,396.21
+ 05NOV         TRANSF A P. INVENTADO                                                                 166.59                              4,229.62
+ 05NOV         COMPRA FARMACIA BUENAVIDA                                                             151.36                              4,078.26
+ 06NOV         COMPRA HELADERIA COPO                                                                 230.87                              3,847.39
+ 06NOV         TRANSF DE T. PRUEBA                                                                                      410.81           4,258.20
+ 07NOV         TRANSF A C. FICTICIA                                                                  197.64                              4,060.56
+ 07NOV         TRANSF A C. FICTICIA                                                                  141.93                              3,918.63
+ 08NOV         COMPRA VETERINARIA HUELLITAS                                                          92.60                               3,826.03
+ 08NOV         COMPRA GIMNASIO PULSO                                                                 163.00                              3,663.03
+ 08NOV         COMPRA LIBRERIA EL ATICO                                                              12.12                               3,650.91
+ 09NOV         ITF                                                                                    0.13                               3,650.78
+ 09NOV         TRANSF DE M. IMAGINARIO                                                                                  179.14           3,829.92
+ 09NOV         COMPRA JUGUETERIA TROMPO                                                              33.81                               3,796.11
+ 10NOV         COMPRA RESTAURANTE LA HIGUERA                                                          7.31                               3,788.80
+ 10NOV         COMPRA CINE LUMBRE                                                                    68.41                               3,720.39
+ 11NOV         COMPRA POLLERIA EL CARBON                                                             64.68                               3,655.71
+ 11NOV         COMPRA FARMACIA BUENAVIDA                                                             65.95                               3,589.76
+ 11NOV         TRANSF A C. FICTICIA                                                                  97.84                               3,491.92
+ 11NOV         ABONO HABERES TALLERES EJEMPLO SAC                                                                      6,240.00          9,731.92
+ 11NOV         COMPRA CAFE NUBE ALTA                                                                 81.00                               9,650.92
+ 11NOV         TRANSF A R. EJEMPLO                                                                   156.40                              9,494.52
+ 12NOV         ITF                                                                                    0.21                               9,494.31
+ 13NOV         TRANSF DE L. SUPUESTA                                                                                    444.83           9,939.14
+ 14NOV         COMPRA POLLERIA EL CARBON                                                              11.39                              9,927.75
+ 15NOV         PAGO SERV SEGURO PROTEGE MAS                                                          171.38                              9,756.37
+ 16NOV         TRANSF DE T. PRUEBA                                                                                      475.06          10,231.43
+ 16NOV         PAGO SERV TELEFONIA ANDARIA                                                           143.15                             10,088.28
+ 16NOV         COMPRA FERRETERIA TORNILLO                                                            58.96                              10,029.32
+ 17NOV         TRANSF DE M. IMAGINARIO                                                                                  185.63          10,214.95
+ 17NOV         COMPRA LIBRERIA EL ATICO                                                              147.21                             10,067.74
+ 18NOV         COMPRA BODEGA ROSITA                                                                  35.37                              10,032.37
+ 18NOV         ITF                                                                                    0.31                              10,032.06
+ 19NOV         PAGO SERV INTERNET VELOZNET                                                            35.11                              9,996.95
+ 19NOV         COMPRA TAXI YA VAMOS                                                                  239.51                              9,757.44
+ 19NOV         COMPRA TAXI YA VAMOS                                                                  239.51                              9,517.93
+ 20NOV         COMPRA POLLERIA EL CARBON                                                             226.35                              9,291.58
+ 20NOV         COMPRA CINE LUMBRE                                                                    117.67                              9,173.91
+ 20NOV         COMPRA ZAPATERIA ANDARIEGA                                                            178.17                              8,995.74
+ 20NOV         COMPRA HELADERIA COPO                                                                 223.69                              8,772.05
+ 20NOV         COMPRA RESTAURANTE LA HIGUERA                                                         100.04                              8,672.01
+ 21NOV         TRANSF A P. INVENTADO                                                                 234.93                              8,437.08
+ 21NOV         PAGO SERV LUZ VALLE CLARO                                                             49.01                               8,388.07
+ 21NOV         COMPRA PANADERIA DON LINO                                                             90.12                               8,297.95
+ 21NOV         TRANSF DE M. IMAGINARIO                                                                                   79.91           8,377.86
+ 22NOV         PAGO SERV SEGURO PROTEGE MAS                                                          148.05                              8,229.81
+ 22NOV         COMPRA GIMNASIO PULSO                                                                 147.70                              8,082.11
+ 22NOV         TRANSF A P. INVENTADO                                                                 162.81                              7,919.30
+ 22NOV         COMPRA ZAPATERIA ANDARIEGA                                                            137.81                              7,781.49
+ 23NOV         PAGO SERV SEGURO PROTEGE MAS                                                          184.61                              7,596.88
+ 24NOV         COMPRA SUPERMERCADO EL TRIGAL                                                         71.41                               7,525.47
+ 24NOV         COMPRA FERRETERIA TORNILLO                                                            166.91                              7,358.56
+ 24NOV         COMPRA HELADERIA COPO                                                                 141.75                              7,216.81
+ 24NOV         COMPRA FARMACIA BUENAVIDA                                                             143.71                              7,073.10
+ 25NOV         COMPRA BODEGA ROSITA                                                                  221.38                              6,851.72
+ 25NOV         COMPRA FARMACIA BUENAVIDA                                                             33.94                               6,817.78
+ 26NOV         COMPRA CINE LUMBRE                                                                    119.08                              6,698.70
+ 26NOV         ITF                                                                                    0.29                               6,698.41
+ 26NOV         COMPRA POLLERIA EL CARBON                                                             80.21                               6,618.20
+ 27NOV         PAGO SERV TELEFONIA ANDARIA                                                           174.03                              6,444.17
+ 27NOV         COMPRA CINE LUMBRE                                                                     11.75                              6,432.42
+ 27NOV         TRANSF DE T. PRUEBA                                                                                       60.52           6,492.94
+ 28NOV         PAGO SERV LUZ VALLE CLARO                                                             81.00                               6,411.94
+ 28NOV         COMPRA GIMNASIO PULSO                                                                 25.65                               6,386.29
+ 28NOV         COMPRA JUGUETERIA TROMPO                                                              80.64                               6,305.65
+ 28NOV         COMPRA BODEGA ROSITA                                                                   8.48                               6,297.17
+ 29NOV         COMPRA CAFE NUBE ALTA                                                                 173.87                              6,123.30
+ 29NOV         COMPRA FERRETERIA TORNILLO                                                            83.56                               6,039.74
+ 29NOV         PAGO SERV TELEFONIA ANDARIA                                                           61.07                               5,978.67
+ 29NOV         COMPRA POLLERIA EL CARBON                                                             29.29                               5,949.38
+ 29NOV         COMPRA GIMNASIO PULSO                                                                 106.60                              5,842.78
+ 30NOV         COMPRA FARMACIA BUENAVIDA                                                              58.11                              5,784.67
+ 30NOV         COMPRA CINE LUMBRE                                                                    127.76                              5,656.91
+ 30NOV         COMPRA GRIFO RUTA SUR                                                                 71.97                               5,584.94
+ 30NOV         TRANSF A P. INVENTADO                                                                 189.67                              5,395.27
+ 30NOV         COMPRA PANADERIA DON LINO                                                             78.12                               5,317.15
+ 30NOV         TRANSF A R. EJEMPLO                                                                   100.34                              5,216.81
+ 30NOV         TRANSF A P. INVENTADO                                                                 322.54                              4,894.27
+               TOTAL CARGOS Y ABONOS                                                               9,012.08            8,075.90
+               SALDO AL 30/11/2026                                                                                                       4,894.27
+Documento ficticio.
