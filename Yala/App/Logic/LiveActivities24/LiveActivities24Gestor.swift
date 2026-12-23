@@ -308,10 +308,35 @@ nonisolated enum LiveActivities24CierreBandejaLogica {
         guard let creadoEn else { return false }
         return ahora.timeIntervalSince(creadoEn) < 2 * LiveActivities24Logica.vidaSinUsar
     }
+
+    /// De las tarjetas de unos borradores, las que se le dicen al servidor, por los dos lados: por Apple Pay evita la
+    /// notificación única, que el servidor manda con el uuid del pago (YAL-716); por el correo, la suya. `enLista`: las
+    /// que iOS aún tiene. `correos`: id del borrador del correo → cuándo se creó el borrador local.
+    static func paraElServidor(_ tarjetas: Tarjetas, enLista: Tarjetas, vinculos: [String: [String]],
+                               correos: [String: Date], ahora: Date) -> Tarjetas {
+        let creadoPorPago = Dictionary(vinculos.map { ($0.key.lowercased(), creadoEn(claves: $0.value)) },
+                                       uniquingKeysWith: { a, _ in a })
+        let creadoPorCorreo = Dictionary(correos.map { ($0.key.lowercased(), $0.value) }, uniquingKeysWith: { a, _ in a })
+        return Tarjetas(
+            applePay: tarjetas.applePay.filter {
+                avisarServidor(hayTarjeta: enLista.applePay.contains($0), creadoEn: creadoPorPago[$0] ?? nil, ahora: ahora)
+            },
+            correo: tarjetas.correo.filter {
+                avisarServidor(hayTarjeta: enLista.correo.contains($0), creadoEn: creadoPorCorreo[$0], ahora: ahora)
+            })
+    }
+
+    /// Cuándo se creó el más nuevo de estos borradores: la clave es su instante exacto (`ClaveBorrador`).
+    static func creadoEn(claves: [String]) -> Date? {
+        claves.compactMap { UInt64($0, radix: 16) }
+            .map { Date(timeIntervalSinceReferenceDate: Double(bitPattern: $0)) }
+            .max()
+    }
 }
 
 /// Al aprobar, descartar o borrar un gasto en la Bandeja, sus tarjetas (Apple Pay y correo) se cierran, su notificación de
-/// respaldo se cancela y el servidor del correo se entera de que se usó. Lo llama `DraftService`. Best-effort.
+/// respaldo se cancela y el servidor se entera de que se usó, por el correo y por Apple Pay. Lo llaman `DraftService` y
+/// «Es el mismo». Best-effort.
 @MainActor
 enum LiveActivities24CierreBandeja {
 
@@ -319,8 +344,9 @@ enum LiveActivities24CierreBandeja {
         guard !claves.isEmpty else { return }
         let localizados = (UserDefaults.standard.dictionary(forKey: AvisoBancoPush.Localizador.key) as? [String: Double]
             ?? [:]).mapValues { Date(timeIntervalSinceReferenceDate: $0) }
+        let vinculos = VinculosDeAvisos.pendientes()
         let tarjetas = LiveActivities24CierreBandejaLogica.tarjetas(
-            deBorradores: claves, vinculos: VinculosDeAvisos.pendientes(),
+            deBorradores: claves, vinculos: vinculos,
             correos: localizados.mapValues { ClaveBorrador.de($0) })
         guard !tarjetas.applePay.isEmpty || !tarjetas.correo.isEmpty else { return }
 
@@ -330,20 +356,29 @@ enum LiveActivities24CierreBandeja {
         for id in tarjetas.correo { PedidosTarjetaCorreo.retirar(id, en: LiveActivities24Correo.defaults) }
         let resultado = LiveActivities24CierreBandejaLogica.resultadoParaElServidor(aprobado: aprobado)
         Task { @MainActor in
-            for actividad in Activity<TarjetaApplePayAtributos>.activities
-            where tarjetas.applePay.contains(actividad.attributes.referencia.lowercased()) {
+            let delPago = Activity<TarjetaApplePayAtributos>.activities
+                .filter { tarjetas.applePay.contains($0.attributes.referencia.lowercased()) }
+            let correoPorReferencia = Dictionary(
+                tarjetas.correo.map { (TarjetaBancoCorreoReferencia.de(mailDraftID: $0), $0) }, uniquingKeysWith: { a, _ in a })
+            let delCorreo = Activity<TarjetaBancoCorreoAtributos>.activities
+                .filter { correoPorReferencia[$0.attributes.referencia.lowercased()] != nil }
+            // Antes de cerrarlas: cerradas, ya no están en la lista de iOS.
+            let paraElServidor = LiveActivities24CierreBandejaLogica.paraElServidor(
+                tarjetas,
+                enLista: .init(applePay: Set(delPago.map { $0.attributes.referencia.lowercased() }),
+                               correo: Set(delCorreo.compactMap { correoPorReferencia[$0.attributes.referencia.lowercased()] })),
+                vinculos: vinculos, correos: localizados, ahora: ahora)
+
+            // El lado de Apple Pay: sin esto el servidor manda la notificación única de un gasto ya resuelto (YAL-716).
+            for referencia in paraElServidor.applePay {
+                LiveActivities24ApplePay.avisarUsada(referencia: referencia, resultado: resultado)
+            }
+            for actividad in delPago { await LiveActivities24Gestor.cerrar(actividad) }
+            for actividad in delCorreo where actividad.activityState != .ended && actividad.activityState != .dismissed {
                 await LiveActivities24Gestor.cerrar(actividad)
             }
-            for id in tarjetas.correo {
-                let referencia = TarjetaBancoCorreoReferencia.de(mailDraftID: id)
-                let suyas = Activity<TarjetaBancoCorreoAtributos>.activities
-                    .filter { $0.attributes.referencia.lowercased() == referencia }
-                for actividad in suyas where actividad.activityState != .ended && actividad.activityState != .dismissed {
-                    await LiveActivities24Gestor.cerrar(actividad)
-                }
-                guard LiveActivities24CierreBandejaLogica.avisarServidor(
-                    hayTarjeta: !suyas.isEmpty, creadoEn: localizados[id], ahora: ahora), puedeHablarConElServidor
-                else { continue }
+            guard puedeHablarConElServidor else { return }
+            for id in paraElServidor.correo {
                 _ = await BankEmailDraftService.makeClient()
                     .avisarTarjetaCorreo(.usada, ["draftId": id, "resultado": resultado])
             }
