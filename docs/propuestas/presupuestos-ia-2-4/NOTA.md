@@ -11,7 +11,7 @@ editar el artifact.
   ejemplo, «Presupuestos para ti», el editor y los avisos.
 - `img/hoy-*.jpg`: capturas reales de Yala Dev en el simulador (rama 2.4, 8-dic, semilla `rendimiento` +
   `-uitest-seed-budget-over-history`).
-- Ticket de implementación: `tickets/backlog/2026-12-07-maquetas-presupuestos-ia-2-4.md`.
+- Ticket de implementación: `tickets/done/2026-12-07-maquetas-presupuestos-ia-2-4.md`.
 
 Recomendación: **A1 con P1** (la IA sugiere; gratis la predicción, la regla del límite y los avisos calculados; Pro la
 IA). Los avisos siguen el lenguaje visual de `docs/propuestas/notificaciones-2-4/`; esa sesión aún no tiene elección y

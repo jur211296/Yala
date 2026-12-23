@@ -153,14 +153,14 @@ generador de 2.0 (commit `6e8ef0714`, 11-jun), anterior incluso a 2.0.4.
 | Captura | Por qué se rehace | Ticket |
 |---|---|---|
 | 1 · Hero del Panel | Cuentas en tarjetas grandes y hero reordenado | `tickets/done/panel-accounts-redesign.md` |
-| 2 · Yala IA | Chat con forma de mensajería y tarjeta de registro nueva | `tickets/qa/ai-chat-reads-heavier-than-a-messaging-app.md`, `tickets/qa/chat-draft-card-redesign.md` |
-| 3 · Grupos | **Su texto «Vía tu iCloud» es falso** (`marketing/screenshots-appstore/generator/src/app/page.tsx:49,64`); vista del gasto rediseñada | `tickets/qa/group-expense-views-redesign.md` |
-| 4 · Registro | Voz e imagen en una hoja; selectores a media altura | `tickets/qa/voice-entry-end-to-end.md`, `tickets/qa/image-entry-end-to-end-redesign.md` |
+| 2 · Yala IA | Chat con forma de mensajería y tarjeta de registro nueva | `tickets/done/ai-chat-reads-heavier-than-a-messaging-app.md`, `tickets/done/chat-draft-card-redesign.md` |
+| 3 · Grupos | **Su texto «Vía tu iCloud» es falso** (`marketing/screenshots-appstore/generator/src/app/page.tsx:49,64`); vista del gasto rediseñada | `tickets/done/group-expense-views-redesign.md` |
+| 4 · Registro | Voz e imagen en una hoja; selectores a media altura | `tickets/done/voice-entry-end-to-end.md`, `tickets/done/image-entry-end-to-end-redesign.md` |
 | 5 · Score | El hero de Estadísticas es ahora el del Panel | `tickets/done/hero-estadisticas-stock-vs-flujo-entre-pestanas.md` |
-| 8 · Distribución | Hero nuevo | `tickets/qa/distribution-subviews-miss-the-new-panel-hero.md` |
+| 8 · Distribución | Hero nuevo | `tickets/done/distribution-subviews-miss-the-new-panel-hero.md` |
 | 10 · Privacidad | «Respaldo solo en tu nube» ya no cuenta la historia: ahora tú eliges iCloud o la nube de Yala (`page.tsx:56-58,71-73`) | — |
 | **Todas las de iPad** | 2.1 trae la interfaz nativa de iPad: barra lateral, dos columnas, Yala IA al lado | `tickets/done/ipad-native-app.md` |
-| Nueva (opcional) | Bienvenida con Apple y Google | `tickets/qa/onboarding-login-should-match-the-sep15-reference.md` |
+| Nueva (opcional) | Bienvenida con Apple y Google | `tickets/done/onboarding-login-should-match-the-sep15-reference.md` |
 | 6, 7 y 9 | Presupuestos, Flujo de caja y Temas: sin rediseño conocido, probablemente valen | — |
 
 ### Casillas
@@ -237,7 +237,7 @@ Grupos, `tickets/done/groups-budget.md`, `groups-settlement-reminder.md`, `group
 `ai-every-call-sends-its-task-and-passes-the-bench`, `settings-redesign-as-grouped-lists-like-ios` y
 `onboarding-login-should-match-the-sep15-reference`.
 
-Dejo fuera «puedes volver a tu iCloud»: `tickets/qa/reverse-cutover-cerrado-para-cuentas-born-cloud.md`
+Dejo fuera «puedes volver a tu iCloud»: `tickets/done/reverse-cutover-cerrado-para-cuentas-born-cloud.md`
 dice que no vale para quien empezó en la nube. Y fuera el conector de Claude, que está en staging.
 
 ### 4.3 Ficha (es y en)
@@ -271,7 +271,7 @@ dice que no vale para quien empezó en la nube. Y fuera el conector de Claude, q
 ### 5.2 Esquema de CloudKit en Production
 
 - [ ] **J** · Exportar el esquema de Production de `iCloud.com.jurgenschmidt.yala` y comprobar los 14 campos opcionales que la app escribe y el snapshot del repo no trae (por ejemplo `CD_Account.CD_accountNumber`, `CD_FavoritePayment.CD_amount`), y el tipo de `CD_CashFlowOverride.CD_line` (el repo dice `REFERENCE`; la app escribe `STRING`). Si faltan, Deploy Schema Changes. No hace falta build nuevo · 🔲 no verificado
-  - Ticket: `tickets/backlog/personal-cloudkit-schema-snapshot-misses-optional-fields.md` (card `tablero-el-esquema-de-icloud-del-repo-no-tiene-c-o2li`).
+  - Ticket: `tickets/done/personal-cloudkit-schema-snapshot-misses-optional-fields.md` (card `tablero-el-esquema-de-icloud-del-repo-no-tiene-c-o2li`).
   - La guía de 10 minutos está en el **PR #442**, abierto (`gh pr view 442`: `OPEN`, `BLOCKED`): `docs/cloudkit-schema-diff-2.1.md` en esa rama.
   - Si Production dice `REFERENCE` para `CD_line`, el arreglo es de código y lleva su propio ticket (`personal-cloudkit-cashflow-override-line-declared-as-reference`, en la rama del PR).
 
@@ -324,26 +324,26 @@ Leídos con `tablero listar --proyecto Yala --json` el 2026-10-10. Responsable =
 
 ### 6.1 En `blocked`
 
-- [ ] **J** · `tablero-las-preferencias-se-volvian-a-guardar-so-d44s` · Las preferencias se volvían a guardar solas: falta probarlo con dos aparatos · `tickets/blocked/apppreferences-rewritten-on-launch.md`
-- [ ] **J** · `tablero-validar-en-testflight-unirse-a-un-grupo-e1ah` · Unirse a un grupo desde TestFlight con dos iPhone · `tickets/blocked/groups-join-intent-reconciler.md`
+- [ ] **J** · `tablero-las-preferencias-se-volvian-a-guardar-so-d44s` · Las preferencias se volvían a guardar solas: falta probarlo con dos aparatos · `tickets/done/apppreferences-rewritten-on-launch.md`
+- [ ] **J** · `tablero-validar-en-testflight-unirse-a-un-grupo-e1ah` · Unirse a un grupo desde TestFlight con dos iPhone · `tickets/done/groups-join-intent-reconciler.md`
 
 ### 6.2 En `in qa`, prioridad `high`
 
 - [ ] **J** · `tablero-el-esquema-de-icloud-del-repo-no-tiene-c-o2li` · Esquema de CloudKit (§5.2)
-- [ ] **J** · `tablero-en-el-segundo-dispositivo-de-una-cuenta-gk5w` · Volver a iCloud en el segundo dispositivo; `g17_01` ya aplicada (§5.3); solo falta el device-QA con dos iPhone · `tickets/blocked/reverse-exit-on-a-reverted-account-rejects-the-retry.md`
+- [ ] **J** · `tablero-en-el-segundo-dispositivo-de-una-cuenta-gk5w` · Volver a iCloud en el segundo dispositivo; `g17_01` ya aplicada (§5.3); solo falta el device-QA con dos iPhone · `tickets/done/reverse-exit-on-a-reverted-account-rejects-the-retry.md`
 - [ ] **J** · `tablero-tu-segundo-iphone-no-puede-activar-la-nu-w7w8` · El segundo iPhone no puede activar la nube; device-QA con la build del PR #422
 - [ ] **J** · `tablero-tras-vaciar-los-datos-desde-otro-disposi-pb6r` · Tras vaciar desde otro dispositivo, widget, Siri y recordatorios siguen con datos del dueño; device-QA
-- [ ] **J** · `tablero-borrar-un-gasto-de-la-bandeja-de-entrada-yneu` · La x de la Bandeja no borra · `tickets/qa/inbox-dismiss-x-does-not-delete-the-draft-for-good.md`
-- [ ] **J** · `tablero-los-gastos-compartidos-planificados-apar-qo5b` · Gasto compartido planificado sale dos veces · `tickets/qa/shared-scheduled-expense-shows-twice-in-inbox.md`
-- [ ] **J** · `tablero-al-compartir-una-imagen-a-yala-la-lectur-nxle` · Compartir una imagen no siempre arranca la lectura · `tickets/qa/share-image-reading-does-not-always-start.md`
-- [ ] **J** · `tablero-la-lectura-de-imagen-pone-en-la-nota-tex-tkun` · La nota de la foto trae texto del banco · `tickets/qa/image-note-uses-bank-template-instead-of-merchant.md`
-- [ ] **J** · `tablero-mejorar-el-registro-por-imagen-de-punta-g5wl` · Registro por imagen; **decidir propuesta A, B o C** · `tickets/qa/image-entry-end-to-end-redesign.md`
-- [ ] **J** · `tablero-mejorar-el-registro-por-voz-de-punta-a-p-u58k` · Registro por voz; device-QA · `tickets/qa/voice-entry-end-to-end.md`
-- [ ] **J** · `tablero-un-estado-de-cuenta-en-pdf-solo-se-lee-e-4j2s` · PDF de varias páginas y con contraseña · `tickets/qa/pdf-statement-reads-only-the-first-page.md`
-- [ ] **J** · `tablero-ui-tres-tests-de-la-suite-advisory-falla-wsc6` · Tres tests de UI fallan siempre · `tickets/qa/advisory-ui-tests-fail-every-retry.md`
-- [ ] **F** · `tablero-al-archivar-una-cuenta-sigue-contando-en-fmiy` · Cuenta archivada suma en el total · `tickets/qa/archived-accounts-still-count-in-the-panel-total.md`
-- [ ] **F** · `tablero-decidir-tras-cancelar-la-entrada-con-la-069g` · «Borrar todo y continuar» en bucle con cambios de grupos · `tickets/qa/fresh-start-shell-alert-after-an-adopt-exit-has-no-way-out-for-group-changes.md`
-- [ ] **F** · `tablero-la-qa-nocturna-se-corta-por-tiempo-cada-7zso` · QA nocturna cortada por tiempo · `tickets/qa/nightly-ui-suite-hits-its-110-minute-cap-every-night.md`
+- [ ] **J** · `tablero-borrar-un-gasto-de-la-bandeja-de-entrada-yneu` · La x de la Bandeja no borra · `tickets/done/inbox-dismiss-x-does-not-delete-the-draft-for-good.md`
+- [ ] **J** · `tablero-los-gastos-compartidos-planificados-apar-qo5b` · Gasto compartido planificado sale dos veces · `tickets/done/shared-scheduled-expense-shows-twice-in-inbox.md`
+- [ ] **J** · `tablero-al-compartir-una-imagen-a-yala-la-lectur-nxle` · Compartir una imagen no siempre arranca la lectura · `tickets/done/share-image-reading-does-not-always-start.md`
+- [ ] **J** · `tablero-la-lectura-de-imagen-pone-en-la-nota-tex-tkun` · La nota de la foto trae texto del banco · `tickets/done/image-note-uses-bank-template-instead-of-merchant.md`
+- [ ] **J** · `tablero-mejorar-el-registro-por-imagen-de-punta-g5wl` · Registro por imagen; **decidir propuesta A, B o C** · `tickets/done/image-entry-end-to-end-redesign.md`
+- [ ] **J** · `tablero-mejorar-el-registro-por-voz-de-punta-a-p-u58k` · Registro por voz; device-QA · `tickets/done/voice-entry-end-to-end.md`
+- [ ] **J** · `tablero-un-estado-de-cuenta-en-pdf-solo-se-lee-e-4j2s` · PDF de varias páginas y con contraseña · `tickets/done/pdf-statement-reads-only-the-first-page.md`
+- [ ] **J** · `tablero-ui-tres-tests-de-la-suite-advisory-falla-wsc6` · Tres tests de UI fallan siempre · `tickets/done/advisory-ui-tests-fail-every-retry.md`
+- [ ] **F** · `tablero-al-archivar-una-cuenta-sigue-contando-en-fmiy` · Cuenta archivada suma en el total · `tickets/done/archived-accounts-still-count-in-the-panel-total.md`
+- [ ] **F** · `tablero-decidir-tras-cancelar-la-entrada-con-la-069g` · «Borrar todo y continuar» en bucle con cambios de grupos · `tickets/done/fresh-start-shell-alert-after-an-adopt-exit-has-no-way-out-for-group-changes.md`
+- [ ] **F** · `tablero-la-qa-nocturna-se-corta-por-tiempo-cada-7zso` · QA nocturna cortada por tiempo · `tickets/done/nightly-ui-suite-hits-its-110-minute-cap-every-night.md`
 
 ### 6.3 Fuera de esas columnas, pero bloquea igual
 

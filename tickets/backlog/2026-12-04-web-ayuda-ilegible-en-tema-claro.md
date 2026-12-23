@@ -27,5 +27,5 @@ Captura: `docs/web-renovacion-2026-12/capturas/pag-soporte-escritorio-claro.jpg`
 ## Qué hacer
 
 Arreglo de estilos en `Web/`. Puede ir junto con quitar las promesas de Pro de más
-(`tickets/backlog/2026-11-20-web-promete-beneficios-pro-que-la-app-no-tiene.md`). Un cambio en `Web/` que deba verse ya es un
+(`tickets/done/2026-11-20-web-promete-beneficios-pro-que-la-app-no-tiene.md`). Un cambio en `Web/` que deba verse ya es un
 arreglo urgente sobre `1.0` (`docs/FLUJO-RAMAS-Y-HOTFIX.md`): lo decide Jürgen.

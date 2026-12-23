@@ -295,7 +295,7 @@ entre zonas:
    apilados y la fila de Cuentas con texto grande. Si eliges dejar divergir las ramas, hay que portarlos a mano.
 2. **Free ve el flujo de caja avanzado** (zona 36): `cashFlowAdvanced` no es solo Pro, así que el recorte de 3 meses y
    el aviso de Pro nunca actúan. ¿Es a propósito o se cierra? Ticket:
-   `tickets/backlog/cash-flow-advanced-gate-never-limits-free-users.md`.
+   `tickets/done/cash-flow-advanced-gate-never-limits-free-users.md`.
 3. **Apagar «Ver las deudas en una sola moneda»** (zona 37) cambia la moneda del grupo a la de quien lo apaga, para
    todos y sin preguntar. ¿Se conserva la moneda del grupo, se pregunta o se deja así? Ticket:
    `tickets/backlog/group-single-currency-off-changes-the-group-currency-for-everyone.md`.

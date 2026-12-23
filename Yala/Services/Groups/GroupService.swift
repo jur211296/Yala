@@ -262,7 +262,7 @@ final class GroupService {
     /// Propaga `isHiddenForAll` por dos canales (idem setArchived): SplitGroup record sync +
     /// CKShare custom key. Invisible para todos los miembros al próximo sync; el CKShare custom
     /// key gateá retap link al modo `.deletedForAll` para devices sin SplitGroup local.
-    /// Irreversible desde la app — recovery solo vía CloudKit Dashboard (ver apuntes-grupos.md).
+    /// Irreversible desde la app — recovery solo vía CloudKit Dashboard.
     /// Adicional: dispara `freezeForSoftDelete` para limpiar TX/drafts personales bridgeadas.
     func softDelete(_ group: SplitGroup) throws {
         let context = try requireContext()

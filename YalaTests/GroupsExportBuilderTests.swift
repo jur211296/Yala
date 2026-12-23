@@ -317,7 +317,7 @@ struct GroupsExportBuilderTests {
 // MARK: - Context-based (gate + fetch + invariante del export personal)
 
 /// Usa `makeTestContext` (container in-memory reusado por archivo) → `@Suite(.serialized)`
-/// obligatorio por la regla de reuso de containers (TESTING-STRATEGY.md).
+/// obligatorio por la regla de reuso de containers (`.claude/rules/testing.md`).
 @MainActor
 @Suite(.serialized)
 struct GroupsExportBuilderContextTests {

@@ -8,7 +8,7 @@
 //  `ProjectedFlowBuilder`.
 //
 //  Las decisiones de producto (todas «A», Jürgen 2026-11-06) están en
-//  `tickets/backlog/flujo-proyectado-en-tendencias-y-panel.md`.
+//  `tickets/done/flujo-proyectado-en-tendencias-y-panel.md`.
 //
 
 import Foundation

@@ -13,7 +13,8 @@
 #     en YalaTests/ o YalaUITests/;
 #   - `origen`: al menos DOS entradas, con fecha `AAAA-MM-DD` entre comillas, `ref` distinto y `que`;
 #     un `ref` que es ruta (`tickets/…`, `docs/…`) tiene que existir;
-#   - `regla`: `fichero:inicio-fin`, fichero existente y líneas dentro del fichero;
+#   - `regla`: `fichero:inicio-fin`, fichero existente y líneas dentro del fichero; o `fichero «título»`,
+#     fichero existente y título que está en él;
 #   - `ultimo_disparo`: vacío (`null`) o una fecha `AAAA-MM-DD`.
 #
 # Por qué valida contra el árbol y no solo la forma: en este repo la documentación envejece más
@@ -63,6 +64,7 @@ AREAS = {"nube", "migracion", "dinero", "fechas", "formulario", "pruebas"}
 FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 REGLA = re.compile(r"^(?P<f>[^:]+):(?P<a>\d+)-(?P<b>\d+)$")
+REGLA_TITULO = re.compile(r"^(?P<f>[^\s:«]+) «(?P<t>.+)»$")
 errores = []
 
 def err(donde, msg):
@@ -208,12 +210,19 @@ for n, it in enumerate(items, 1):
 
     reglas = it.get("regla")
     if not lista_de_textos(reglas) or not reglas:
-        err(d, "`regla` tiene que ser una lista de `fichero:inicio-fin`")
+        err(d, "`regla` tiene que ser una lista de `fichero:inicio-fin` o `fichero «título»`")
         reglas = []
     for r in reglas:
+        m = REGLA_TITULO.match(r)
+        if m:
+            if not os.path.isfile(os.path.join(raiz, m["f"])):
+                err(d, f"`regla` apunta a `{m['f']}`, que no existe")
+            elif " ".join(m["t"].split()) not in " ".join(leer(m["f"]).split()):
+                err(d, f"`regla`: el título «{m['t']}» no está en `{m['f']}`")
+            continue
         m = REGLA.match(r)
         if not m:
-            err(d, f"`regla` `{r}` no tiene la forma `fichero:inicio-fin`")
+            err(d, f"`regla` `{r}` no tiene la forma `fichero:inicio-fin` ni `fichero «título»`")
             continue
         f, a, b = m["f"], int(m["a"]), int(m["b"])
         ruta = os.path.join(raiz, f)
@@ -323,6 +332,9 @@ caso ticket_inexistente cae "$(m 's/2026-11-14-x.md/2026-11-14-y.md/')" "no exis
 caso regla_sin_lineas cae "$(m 's/nube.md:1-3/nube.md/')" "no tiene la forma"
 caso regla_fuera_del_fichero cae "$(m 's/nube.md:1-3/nube.md:3-90/')" "fuera del fichero"
 caso regla_fichero_inexistente cae "$(m 's/nube.md:1-3/pruebas.md:1-3/')" "que no existe"
+caso regla_por_titulo pasa "$(m 's/nube.md:1-3/nube.md «dos tres»/')"
+caso regla_titulo_que_no_esta cae "$(m 's/nube.md:1-3/nube.md «dos cinco»/')" "no está en"
+caso regla_titulo_sin_fichero cae "$(m 's/nube.md:1-3/pruebas.md «dos tres»/')" "que no existe"
 caso ultimo_disparo_fecha pasa "$(m 's/ultimo_disparo: null/ultimo_disparo: "2026-12-01"/')"
 caso ultimo_disparo_mal cae "$(m 's/ultimo_disparo: null/ultimo_disparo: ayer/')" "\`ultimo_disparo\`"
 caso yaml_roto cae "version: 1

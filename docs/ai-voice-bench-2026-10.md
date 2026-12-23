@@ -1,6 +1,6 @@
 # Banco de voz — octubre 2026: qué motor transcribe las notas de Yala
 
-> Fecha: 2026-10-07. Paso 4 de `tickets/backlog/ai-every-call-sends-its-task-and-passes-the-bench.md` (sesión 2 de
+> Fecha: 2026-10-07. Paso 4 de `tickets/done/ai-every-call-sends-its-task-and-passes-the-bench.md` (sesión 2 de
 > `ai-model-choice-lives-in-the-app-binary`). Banco: `gateway/bench/voice/` (comando: `cd gateway && npm run
 > bench:voice`). Casos: `gateway/bench/cases/voice/`. Datos crudos: `gateway/bench/results/2026-10-07/voice.*`.
 > Precios comprobados ese día en las páginas oficiales (enlazadas en `gateway/bench/voice/run.ts`).

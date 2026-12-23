@@ -51,7 +51,7 @@
 - `2026-09-07` [g14_01 — presupuesto de grupo: UN límite por grupo (2026-09-07)](#g1401--presupuesto-de-grupo-un-lmite-por-grupo-2026-09-07)
 - `2026-07-28` [Addendum 2026-07-28 — `migrate_group` queda INERTE (Fase 1 de simplificación de Grupos)](#addendum-2026-07-28--migrategroup-queda-inerte-fase-1-de-simplificacin-de-grupos)
 - `2026-07-17` [Telemetría propia `POST /metrics` (2026-07-17 — sustituye TelemetryDeck)](#telemetra-propia-post-metrics-2026-07-17--sustituye-telemetrydeck)
-- `2026-07-16` [Google Sign-In (sesión 1 — brief `docs/modo-nube/briefs/BRIEF-GOOGLE-SIGNIN-V1.md`, 2026-07-16)](#google-sign-in-sesin-1--brief-docsmodo-nubebriefsbrief-google-signin-v1md-2026-07-16)
+- `2026-07-16` [Google Sign-In (sesión 1 — brief `BRIEF-GOOGLE-SIGNIN-V1`, 2026-07-16)](#google-sign-in-sesin-1--brief-brief-google-signin-v1-2026-07-16)
 - `2026-07-11` [Entidades de SISTEMA — política v1 de merge determinista (residual NOTA-2 de I12-B, 2026-07-11)](#entidades-de-sistema--poltica-v1-de-merge-determinista-residual-nota-2-de-i12-b-2026-07-11)
 - `2026-07-11` [Huérfano cross-device del cutover (DIFERIDOS #30) — adopt-reconcile v1 (DARK, 2026-07-11)](#hurfano-cross-device-del-cutover-diferidos-30--adopt-reconcile-v1-dark-2026-07-11)
 - `2026-07-11` [Hallazgos de la corrida device de la reversa (2026-07-11): cierres pre-flags](#hallazgos-de-la-corrida-device-de-la-reversa-2026-07-11-cierres-pre-flags)
@@ -648,7 +648,7 @@ cuadre en los dos envs. El CÓDIGO es idéntico al del archivo: normalizando amb
 whitespace) dan `5ac870418e96cfdd80ba024ad35c8c18`. Si algún día se quiere que archivo == DB, el molde es
 `g6_01b_migrate_group_verbatim_comments` (re-crear con los comentarios del archivo en AMBOS envs a la vez),
 y entonces el md5 contractual de arriba cambia y hay que actualizarlo en sus 4 registros (este README,
-CLAUDE.md, `qa/coverage-index.json` areas `groups-backend-g2-sync-channel`, y el doc del vault).
+CLAUDE.md, `qa/coverage/` areas `groups-backend-g2-sync-channel`, y el doc del vault).
 
 **Post-check de la promoción (endurecido — `md5(pg_get_functiondef)` NO basta):** la functiondef NO emite
 `proowner` ni `proacl`. Como la función es SECURITY DEFINER y las policies de `split_groups`/`group_members`
@@ -934,7 +934,7 @@ select md5(pg_get_functiondef('public.prune_push_token(uuid, text)'::regprocedur
 ## B1 (gate §12) — SIWA revoke 5.1.1(v): canje + revocación del refresh token de Apple
 
 **Requisito:** App Store Guideline 5.1.1(v) — al ofrecer "eliminar cuenta" con Sign in with Apple, la app DEBE
-revocar los tokens vía la REST API de Apple. Diseño (brief congelado `docs/modo-nube/briefs/BRIEF-B1-SIWA-REVOKE.md`,
+revocar los tokens vía la REST API de Apple. Diseño (brief congelado `BRIEF-B1-SIWA-REVOKE`, que no está en el repo,
 5 ajustes del /review-plan incorporados): **canje EN el sign-in vía Worker; custodia del refresh token de Apple en
 el Keychain del CLIENTE; revoke vía Worker al borrar**. El Worker es STATELESS (jamás persiste tokens de nadie) y
 la .p8 de SIWA jamás sale del server → el invariante multi-sitio se conserva (el Worker no gana credencial que lea
@@ -1271,7 +1271,7 @@ Panel (D1 del review): `CloudSyncMigrationPanelModel.listRebinds()` — lista `e
 (corto, sin PII) de los testigos con `lastReboundAt != nil` (molde `scanOrphanMetadata`, `#Predicate`
 concreto, NO muta). Convierte la checklist en 1 tap.
 
-## Google Sign-In (sesión 1 — brief `docs/modo-nube/briefs/BRIEF-GOOGLE-SIGNIN-V1.md`, 2026-07-16)
+## Google Sign-In (sesión 1 — brief `BRIEF-GOOGLE-SIGNIN-V1`, 2026-07-16)
 
 Decisión owner (revierte el diferimiento "Google = fase web/Android" del 2026-07-11): v1 lanza con
 Apple Y Google. Config vigente:
@@ -1737,7 +1737,7 @@ Group/TipKit/singletons) — tolerable en `.serialized`. Corre con `broadcastSig
 normal (coalescing/retry del motor) — **sin patología detectada** en la caracterización. Si en device real
 con un corpus grande (10k+ filas) el drain de tombstones resultara costoso (latencia/lease), es un **proyecto
 aparte** (dimensionar el drain masivo), no un fix de este chip — cruza con §5.2.2 del estudio
-`MODO-NUBE-GESTION-DATOS-UX.md` y con el residual D9. No caracterizado aún: interacción con el gate de
+`MODO-NUBE-GESTION-DATOS-UX` (no está en el repo) y con el residual D9. No caracterizado aún: interacción con el gate de
 quiescencia bajo un import concurrente.
 
 ## Addendum 2026-07-28 — `migrate_group` queda INERTE (Fase 1 de simplificación de Grupos)

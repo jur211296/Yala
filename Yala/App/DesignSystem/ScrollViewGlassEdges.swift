@@ -17,7 +17,7 @@
 //
 //  Complemento: aplicar `.scrollClipDisabled()` manualmente DESPUÉS de este helper cuando
 //  el ScrollView contenga elementos glass que overflow del viewport (chips con morphing,
-//  carousels con sombras). Ver UI-PATTERNS.md sección "iOS 26 Glass".
+//  carousels con sombras). Ver `.claude/rules/diseno/design-system.md`.
 //
 
 import SwiftUI

@@ -1,0 +1,81 @@
+BANCO DE PRUEBA INVENTADO                                                                 Periodo: 11/10/2026 al 10/11/2026
+                                                                                                  Vencimiento: 05/12/2026
+ESTADO DE CUENTA - TARJETA DE CREDITO
+                                                                                                          Página 1 de 1
+Titular: NORA EJEMPLO FICTICIA
+Tarjeta: **** **** **** 0001
+ Fecha        Descripción                                                               Importe S/         Importe US$
+              SALDO ANTERIOR                                                             2,140.30                38.90
+              TARJETA TITULAR **** 0001
+ 11OCT        TAXI YA VAMOS                                                                247.85
+ 11OCT        HOTEL PUERTO GRIS                                                                                  77.45
+ 11OCT        TIENDA ONLINE LEJANA                                                                               30.53
+ 11OCT        POLLERIA EL CARBON                                                           114.05
+ 12OCT        GRIFO RUTA SUR                                                               287.82
+ 12OCT        POLLERIA EL CARBON                                                             6.88
+ 12OCT        CINE LUMBRE                                                                  169.22
+ 13OCT        ZAPATERIA ANDARIEGA                                                           95.97
+ 13OCT        PANADERIA DON LINO                                                           300.16
+ 13OCT        FARMACIA BUENAVIDA                                                            52.60
+ 15OCT        SUPERMERCADO EL TRIGAL                                                       147.44
+ 16OCT        STREAMING PLUSVISTA                                                                                87.06
+ 16OCT        ZAPATERIA ANDARIEGA                                                          100.39
+ 16OCT        OPTICA CLARIDAD                                                              128.08
+ 16OCT        FARMACIA BUENAVIDA                                                            25.21
+ 18OCT        MERCADO LAS FLORES                                                           218.53
+ 18OCT        PAGO RECIBIDO GRACIAS                                                      -1,850.00
+ 18OCT        SUPERMERCADO EL TRIGAL                                                       225.85
+ 19OCT        DEVOLUCION FARMACIA BUENAVIDA                                                -81.78
+ 19OCT        BODEGA ROSITA                                                                239.39
+ 20OCT        MERCADO LAS FLORES                                                           183.26
+ 20OCT        BODEGA ROSITA                                                                218.90
+ 20OCT        GIMNASIO PULSO                                                                58.85
+ 21OCT        HELADERIA COPO                                                               182.53
+ 21OCT        HELADERIA COPO                                                               182.53
+ 22OCT        GIMNASIO PULSO                                                                66.22
+ 22OCT        DEVOLUCION OPTICA CLARIDAD                                                   -48.34
+ 23OCT        JUGUETERIA TROMPO                                                            162.48
+ 23OCT        JUGUETERIA TROMPO                                                             49.51
+ 24OCT        RESTAURANTE LA HIGUERA                                                       263.95
+ 24OCT        HELADERIA COPO CUOTA 02/06                                                   116.11
+ 24OCT        HELADERIA COPO CUOTA 04/06                                                    85.60
+ 25OCT        JUGUETERIA TROMPO                                                            201.19
+ 25OCT        HELADERIA COPO                                                                34.86
+ 26OCT        GIMNASIO PULSO                                                               272.23
+ 26OCT        ZAPATERIA ANDARIEGA                                                          148.07
+ 26OCT        TAXI YA VAMOS                                                                303.30
+ 27OCT        TIENDA ONLINE LEJANA                                                                              111.90
+ 28OCT        TAXI YA VAMOS                                                                157.39
+ 29OCT        LIBRERIA EL ATICO                                                             21.86
+ 29OCT        NUBE ARCHIVO                                                                                      134.00
+ 30OCT        DEVOLUCION GIMNASIO PULSO                                                    -20.04
+              SUBTOTAL TARJETA TITULAR **** 0001                                         3,068.12               440.94
+              TARJETA ADICIONAL **** 0002
+ 30OCT        SUPERMERCADO EL TRIGAL                                                       228.88
+ 30OCT        OPTICA CLARIDAD                                                              152.43
+ 30OCT        LIBRERIA EL ATICO                                                            242.38
+ 31OCT        GRIFO RUTA SUR                                                               213.48
+ 31OCT        MERCADO LAS FLORES                                                            65.58
+ 31OCT        FERRETERIA TORNILLO CUOTA 04/06                                               55.46
+ 01NOV        CINE LUMBRE                                                                  305.47
+ 03NOV        LIBRERIA EL ATICO                                                            121.72
+ 03NOV        SUPERMERCADO EL TRIGAL                                                       168.54
+ 04NOV        LIBRERIA EL ATICO CUOTA 01/06                                                108.39
+ 04NOV        TIENDA ONLINE LEJANA                                                                              116.78
+ 04NOV        LAVANDERIA ESPUMA                                                            252.82
+ 04NOV        HOTEL PUERTO GRIS                                                                                 109.20
+ 07NOV        HELADERIA COPO                                                               305.40
+ 07NOV        PANADERIA DON LINO                                                           262.87
+ 07NOV        FARMACIA BUENAVIDA                                                            34.04
+ 07NOV        FERRETERIA TORNILLO                                                           15.52
+ 08NOV        JUGUETERIA TROMPO                                                            129.43
+ 08NOV        LIBRERIA EL ATICO                                                            208.24
+ 08NOV        FARMACIA BUENAVIDA CUOTA 01/06                                               168.22
+ 09NOV        ZAPATERIA ANDARIEGA                                                           43.52
+ 09NOV        GRIFO RUTA SUR                                                               255.66
+ 10NOV        STREAMING PLUSVISTA                                                                                98.80
+ 10NOV        FERRETERIA TORNILLO                                                          164.14
+              SUBTOTAL TARJETA ADICIONAL **** 0002                                       3,502.19               324.78
+              DEUDA TOTAL                                                                8,710.61               804.62
+              PAGO MINIMO DEL MES                                                          435.53                40.23
+Los consumos van en positivo; los pagos y devoluciones, con signo negativo. Documento ficticio.
