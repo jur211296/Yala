@@ -69,6 +69,8 @@ struct GroupRecordsView: View {
     /// Buscar dentro del grupo (lote P09, card YAL-13): el campo que asoma al tirar de la lista. Lo enciende el detalle
     /// de grupo; Compartido › persona no lo enseña.
     var offersSearch: Bool = false
+    /// La Gota dice cuántos gastos hay (build 7 · lote 3). La enciende el detalle de grupo; Compartido › persona, no.
+    var hablaMascota: Bool = false
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -203,6 +205,13 @@ struct GroupRecordsView: View {
                 // tiene que seguir siendo alcanzable sin scroll (`GroupsSmokeUITests` la tapea así).
                 if let budgetProgress {
                     budgetCard(budgetProgress)
+                        .padding(.bottom, DS.Spacing.sm)
+                        .transaction { $0.animation = nil }
+                }
+                // Quieta: en esta pila perezosa saludaría cada vez que vuelve a la vista. Buscando, se aparta.
+                if hablaMascota && searchText.isEmpty {
+                    MascotaDentroDeGrupoView(dice: .gastos(expenses.filter { !$0.isOpeningBalance }.count))
+                        .mascotaSinAnimar()
                         .padding(.bottom, DS.Spacing.sm)
                         .transaction { $0.animation = nil }
                 }
