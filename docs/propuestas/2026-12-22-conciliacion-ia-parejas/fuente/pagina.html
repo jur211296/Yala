@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Son el mismo gasto?</title>
+<meta name="claude:search" content="Maqueta interactiva de una pantalla de conciliación bancaria en una app de finanzas para iPhone. Muestra tres diseños de un bloque que pregunta si un cobro del banco y un gasto ya registrado son el mismo, con botones para decir que sí o agregarlo aparte. Se toca en dos teléfonos, claro y oscuro, y se cambia el estado: varios pares, uno resuelto, ninguno. Datos inventados. Parecido a revisar posibles duplicados.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0C0C1A);--ink:light-dark(#15142A,#F1F0FA);--mut:light-dark(#5C5A72,#A6A4BE);--line:light-dark(#DEDDE8,#2A2942);--acc:light-dark(#4B4EDB,#8F92FA);--band:light-dark(#E9E9FD,#17173A);--fill:light-dark(#6063F1,#6063F1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:0 auto;padding-inline:max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.06;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.15;letter-spacing:-.015em;margin:0 0 16px}
+p{margin:0;max-width:66ch}
+.top{padding-block:clamp(24px,4vw,44px) 20px}.top p{color:var(--mut);margin-top:10px;font-size:17px}
+.lab{background:var(--band);padding-block:20px 36px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.seg button{flex:1;font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fill);color:#fff}
+.ctl{display:grid;gap:10px;max-width:760px;margin:0 auto}
+.idea{text-align:center;margin:18px auto 20px;max-width:60ch;min-height:3em}.idea b{display:block;font-size:19px}
+.rec{display:inline-block;font-size:13px;font-weight:700;background:var(--fill);color:#fff;border-radius:99px;padding:2px 10px;margin-left:8px;vertical-align:2px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tels{display:flex;justify-content:center;gap:28px}
+.modo{display:none}
+.tel{width:422px;flex:none;padding:10px;border-radius:64px;background:#17171B;zoom:var(--z,1)}
+.pan{position:relative;width:402px;height:800px;border-radius:54px;overflow:hidden;background:var(--detras);color:var(--tinta);font:17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.claro{--bg2:#F4F4F6;--card:#fff;--linea:rgba(60,60,67,.2);--tinta:#000;--sec:#6C6C72;--ac:#6063F1;--acT:#5B5EE4;--ok:#0F7A80;--okF:#0F7A80;--ctl:#fff;--detras:#C9C9CF;--s:0 0 .5px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.06);--amb:#B45309;--suave:#EFEFFD;--borde:#C6C7FA;--sub:#F4F4F6;color-scheme:light}
+.oscuro{--bg2:#060612;--card:#101019;--linea:rgba(255,255,255,.14);--tinta:#fff;--sec:#9F9FA6;--ac:#6063F1;--acT:#A5ADFB;--ok:#00C2CB;--okF:#0F7A80;--ctl:#25252F;--detras:#16173F;--s:0 0 0 .5px rgba(255,255,255,.1);--amb:#FBBF24;--suave:#0F1026;--borde:#2B2D63;--sub:#1B1B27;color-scheme:dark}
+.hora{height:54px;display:flex;justify-content:space-between;padding:22px 34px 0 56px;font-weight:600;position:relative}
+.hora i{position:absolute;left:138px;top:12px;width:126px;height:37px;border-radius:19px;background:#000}
+.hora span{display:flex;gap:5px;align-items:center}
+.hoja{position:absolute;inset:62px 0 0;border-radius:38px 38px 0 0;background:var(--bg2);overflow:hidden}
+.nav{position:absolute;z-index:3;inset:0 0 auto;height:72px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(var(--bg2) 70%,transparent)}
+.nav b{position:absolute;left:0;right:0;text-align:center;font-weight:600;pointer-events:none}
+.pan button{font:inherit;letter-spacing:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+.nav button{position:relative;z-index:1;min-width:44px;height:44px;border-radius:22px;background:var(--ctl);box-shadow:var(--s);display:grid;place-items:center}
+.nav .txt{padding:0 14px}
+.lista{position:absolute;inset:0;overflow-y:auto;padding:80px 16px 214px;display:flex;flex-direction:column;gap:16px;scrollbar-width:none}
+.lista::-webkit-scrollbar{display:none}.lista>*{flex:none}
+.tit{font-size:22px;line-height:28px;font-weight:600}
+.s15{font-size:15px;line-height:20px}.s12{font-size:12px;line-height:16px;letter-spacing:0}
+.g{color:var(--sec)}.am{color:var(--amb)}
+.sec{display:flex;flex-direction:column;gap:8px}
+.cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;line-height:20px;color:var(--sec)}
+.cab b{font-weight:600}.lk{color:var(--acT)!important}
+.blk{background:var(--card);border-radius:16px;box-shadow:var(--s)}
+.fila{display:flex;align-items:center;gap:12px;padding:0 8px;min-height:58px;position:relative}
+.fila+.fila::before,.fd+.fd::before{content:"";position:absolute;left:52px;right:0;top:0;border-top:.5px solid var(--linea)}
+.fd{position:relative;padding:12px;display:grid;gap:8px}.fd+.fd::before{left:0}
+.fila .n,.ef .n{flex:1}.n>*{display:block}
+.pan .mk{width:44px;height:44px;display:grid!important;place-items:center;color:var(--ac)}
+.mto{font-variant-numeric:tabular-nums;white-space:nowrap;font-family:ui-rounded,"SF Pro Rounded",-apple-system,Inter,sans-serif;font-weight:500}
+.mto small{font-size:.8em;opacity:.6}
+.ef{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.cap{display:inline-block;align-self:start;justify-self:start;background:var(--ctl)!important;box-shadow:0 2px 6px rgba(0,0,0,.08),var(--s);border-radius:99px;padding:5px 12px!important;font-size:15px!important;line-height:20px;font-weight:500!important}
+.pie{position:absolute;inset:auto 0 0;padding:34px 16px 30px;background:linear-gradient(transparent,var(--bg2) 30px);display:grid;gap:8px;z-index:3}
+.tag{font-size:12px;line-height:16px;font-weight:500;letter-spacing:0;border-radius:99px;padding:2px 8px;background:#F59E0B;color:#000;white-space:nowrap}.tag.ok{background:var(--okF);color:#fff}
+.bts{display:flex;gap:8px}
+.pan .b1,.pan .b2{flex:1;min-height:50px;border-radius:25px;font-size:15px;line-height:19px;font-weight:600;text-align:center;padding:6px 10px}
+.pan .b1{background:var(--ac);color:#fff}.pan .b2{border:1px solid var(--sec);background:none}
+/* la pregunta */
+.pan .si,.pan .no{flex:1;min-height:44px;border-radius:22px;font-size:15px;line-height:18px;font-weight:600;text-align:center;padding:6px 10px}
+.pan .si{background:var(--ac);color:#fff}.pan .no{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--acT)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lado{display:flex;flex-direction:column;gap:2px}.lado .nom{font-size:15px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.lado .mto{font-size:17px;margin-top:auto;padding-top:6px}
+.dif{font-weight:600;color:var(--tinta)}.lado .mto.dif{color:var(--amb)}
+.por{display:flex;gap:6px;color:var(--sec);font-size:12px;line-height:16px;letter-spacing:0}.por svg{color:var(--acT);margin-top:1px}
+.pa{background:var(--suave);border:1px solid var(--borde);border-radius:14px;padding:12px;display:grid;gap:10px}
+.pa .lado{background:var(--card);border-radius:12px;padding:10px;box-shadow:var(--s)}
+.pb{padding:14px;display:grid;gap:12px}
+.pb .dos{gap:0;position:relative}.pb .lado{padding-right:22px}.pb .lado+.lado{padding:0 0 0 22px;border-left:.5px solid var(--linea)}
+.pb .nudo{position:absolute;left:50%;top:50%;translate:-50% -50%;width:28px;height:28px;border-radius:14px;background:var(--card);box-shadow:var(--s);display:grid;place-items:center;color:var(--acT)}
+.tr{display:flex;gap:4px}.tr i{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ac) 20%,transparent)}.tr i.x{background:var(--ac)}
+.pc{padding:0}.pc .th{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px;color:var(--sec);font-size:12px;line-height:16px;border-bottom:.5px solid var(--linea)}
+.pc .fd{gap:10px}.pc .dos{gap:12px}.pc .lado .mto{font-size:15px;padding-top:2px}
+.pc .si,.pc .no{min-height:36px;font-size:13px!important}
+.hecho{display:flex;align-items:center;gap:10px;font-size:15px;line-height:20px}.hecho .n{flex:1}.hecho>svg{color:var(--ok)}
+.hecho button{min-height:44px;padding:0 6px!important;color:var(--acT)!important}
+.ent{animation:ent .28s ease-out}@keyframes ent{from{opacity:0;transform:translateY(8px)}}
+.pb.ent .dos,.pb.ent .por{animation:lad .28s ease-out}@keyframes lad{from{opacity:0;transform:translateX(24px)}}.pb.ent{animation:none}
+@media(prefers-reduced-motion:reduce){.pan *{animation:none!important}}
+.nota{text-align:center;color:var(--mut);font-size:14px;margin:16px auto 0}
+.b{padding-block:clamp(30px,5vw,56px)}.b+.b{border-top:1px solid var(--line)}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.res h3{margin:0 0 6px;font-size:18px}.res p+p{margin-top:8px}.res p{color:var(--mut)}
+ol{margin:0;padding-left:1.3em;display:grid;gap:14px;max-width:72ch}ol b{display:block}ol span{color:var(--mut)}
+a{color:var(--acc)}
+@media(max-width:899px){
+ .tels{display:block}.modo{display:flex;max-width:300px;margin:0 auto 14px}
+ .tel{margin:0 auto;border-radius:44px}.tel[hidden]{display:none}
+ .pan{height:auto;overflow:visible;border-radius:34px}.hoja{position:relative;inset:auto;margin-top:8px;border-radius:30px 30px 34px 34px;overflow:clip}
+ .nav{position:relative}.lista{position:relative;padding:4px 16px 8px;overflow:visible}.pie{position:sticky;bottom:0}
+ .seg button{font-size:14px;padding:6px 4px}
+}
+</style>
+</head>
+<body>
+<header class="w top">
+<h1>¿Son el mismo gasto?</h1>
+<p>Antes de proponer un cobro del banco como nuevo, Yala pregunta si ya lo tenías con otra fecha, otro nombre o casi el mismo monto. Toca los botones: el saldo y las listas responden como en la app.</p>
+</header>
+<main>
+<section class="lab" aria-label="Maqueta interactiva"><div class="w">
+<div class="ctl">
+<div class="seg" id="ops" role="group" aria-label="Diseño"></div>
+<div class="seg" id="ests" role="group" aria-label="Estado"></div>
+</div>
+<div class="idea" id="idea" aria-live="polite"></div>
+<div class="seg modo" id="modo" role="group" aria-label="Aspecto del teléfono"></div>
+<div class="tels">
+<div class="tel" data-m="claro"></div><div class="tel" data-m="oscuro"></div>
+</div>
+<p class="nota">Datos inventados. Los dos teléfonos comparten el mismo estado.</p>
+</div></section>
+<section class="b"><div class="w">
+<h2>Qué hace cada respuesta</h2>
+<div class="res">
+<div><h3>Sí, es el mismo</h3><p>El par pasa a «Coinciden» y no se duplica nada.</p><p>Yala aprende el nombre del banco: el próximo mes, ese cobro llega con tu categoría.</p></div>
+<div><h3>No, agregar aparte</h3><p>El cobro baja a su día, ya marcado para registrar. Tu registro queda en «Solo en Yala».</p></div>
+<div><h3>Sin responder</h3><p>Puedes registrar el resto igual. Ese cobro no se agrega: ante la duda, no se duplica.</p></div>
+</div></div></section>
+<section class="b"><div class="w">
+<h2>Lo que necesito que me digas</h2>
+<ol>
+<li><b>¿A, B o C?</b><span>Recomiendo B: ocupa lo mismo con uno o con ocho pares, y lo que falta sigue a la vista.</span></li>
+<li><b>Si el monto varía y dices «Sí», ¿qué monto queda?</b><span>Recomiendo el del banco, y que la tarjeta lo avise. Es lo que ya hace «Monto distinto», y así el saldo cuadra.</span></li>
+</ol></div></section>
+<section class="b"><div class="w">
+<h2>De dónde sale</h2>
+<div class="res">
+<div><h3>Copilot</h3><p>Agrupa cada par en su tarjeta, con nombre y monto alineados para comparar de un vistazo. <a href="https://mobbin.com/screens/faf01723-8ac9-4f33-9399-f2164a430821">Ver en Mobbin</a></p></div>
+<div><h3>Klook</h3><p>Propone la unión y deja la salida escrita como respuesta: «Son personas distintas». <a href="https://mobbin.com/screens/07d578ab-cf23-42f8-82ba-cf86585cbffc">Ver en Mobbin</a></p></div>
+<div><h3>Monzo</h3><p>Título en forma de pregunta y el motivo concreto debajo, sin alarmar. <a href="https://mobbin.com/screens/1c92a28d-dd97-441d-8402-1d86460ed5a5">Ver en Mobbin</a></p></div>
+<div><h3>La Bandeja de Yala</h3><p>Ya pregunta «¿Es el mismo gasto?» cuando llega dos veces. La opción A usa ese mismo aspecto.</p></div>
+</div></div></section>
+</main>
+<script>
+{
+const IC=/*ICONOS*/{};
+const ic=(k,pt)=>{const v=IC[k],e=pt/100;return `<svg aria-hidden="true" viewBox="0 0 ${v.w} ${v.h}" width="${(v.w*e).toFixed(1)}" height="${(v.h*e).toFixed(1)}" style="flex:none"><path fill="currentColor" fill-rule="evenodd" d="${v.d}"/></svg>`};
+const PARES=[
+ {id:1,b:{n:'SUPERMERCADO CENTRAL',d:'lun 9',m:-84.9},y:{n:'Compras de la semana',d:'vie 6',m:-84.9,c:'Supermercado'},dia:'lunes, 9 de noviembre',k:9,p:'Mismo monto. El banco lo asentó 3 días después.'},
+ {id:2,b:{n:'RAPPI*1187',d:'mié 11',m:-52},y:{n:'Trattoria Luna',d:'mar 10',m:-48.5,c:'Restaurantes'},dia:'miércoles, 11 de noviembre',k:11,p:'El banco usa otro nombre y cobró S/ 3.50 más: puede ser la propina.'},
+ {id:3,b:{n:'IZIPAY*ESTUDIO 21',d:'lun 23',m:-60},y:{n:'Corte de pelo',d:'vie 20',m:-60,c:'Cuidado personal'},dia:'lunes, 23 de noviembre',k:23,p:'Mismo monto. El banco pone a quien procesa el cobro, no al comercio.'}];
+const FALTAN=[
+ {id:'f1',n:'Farmacia San Juan',c:'Salud',d:'dom 1',dia:'domingo, 1 de noviembre',k:1,m:-32.8},
+ {id:'f2',n:'Taxi',c:'Transporte',d:'sáb 14',dia:'sábado, 14 de noviembre',k:14,m:-16.2},
+ {id:'f3',n:'Café del Parque',c:'Cafés',d:'sáb 14',dia:'sábado, 14 de noviembre',k:14,m:-14.5},
+ {id:'f4',n:'Bodega La Esquina',c:'Supermercado',d:'dom 22',dia:'domingo, 22 de noviembre',k:22,m:-27.3}];
+const BANCO=3842.10,YALA=3911.40;
+const OPS={hoy:['Hoy','Así se ve hoy','Los tres cobros salen como nuevos aunque ya estén en Yala. Si los registras, quedan duplicados.'],
+ a:['A','Todas a la vista','Una tarjeta por par, con el aspecto de «¿Es el mismo gasto?» de la Bandeja. Clara, pero con tres pares empuja lo que falta fuera de la pantalla.'],
+ b:['B','Una por una','Una sola tarjeta que avanza al responder. Lo que falta queda a la vista y puedes deshacer la última.'],
+ c:['C','Tabla compacta','Banco y Yala en dos columnas, un par por renglón. Rinde con muchos pares; los botones y el texto quedan más chicos.']};
+const ESTS={varios:['3 pares',{}],uno:['1 resuelto',{1:'si'}],solo:['1 solo par',{1:'-',3:'-'}],nada:['Ninguno',{1:'-',2:'-',3:'-'}]};
+const nuevo=e=>({r:{...ESTS[e][1]},orden:e==='uno'?[1]:[],des:{},mov:false,ver:false});
+let S={op:'b',est:'varios',modo:matchMedia('(prefers-color-scheme:dark)').matches?'oscuro':'claro',...nuevo('varios')};
+const $=q=>document.querySelector(q),f2=n=>Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mto=(m,c='')=>{const[a,z]=f2(m).split('.');return `<span class="mto ${c}"><small>S/</small> ${m<0?'-':'+'}${a}<small>.${z}</small></span>`};
+const hay=()=>PARES.filter(p=>S.r[p.id]!=='-');
+const lado=(p,q,rot)=>{const x=p[q],o=p[q==='b'?'y':'b'],dm=x.m!==o.m;return `<div class="lado">${rot?`<span class="s12 g">${rot}</span>`:''}<span class="nom">${x.n}</span><span class="s12 g">${x.d}${x.c?` · ${x.c}`:''}</span>${mto(x.m,dm?'dif':'')}</div>`};
+const por=p=>`<div class="por">${ic('sparkles',12)}<span>${p.p}${p.b.m!==p.y.m?` Si es el mismo, quedará en S/ ${f2(p.b.m)}.`:''}</span></div>`;
+const bts=p=>`<div class="bts"><button class="si" data-a="si" data-i="${p.id}">Sí, es el mismo</button><button class="no" data-a="no" data-i="${p.id}">No, agregar aparte</button></div>`;
+const hecho=p=>`<div class="hecho">${ic('check_fill',18)}<span class="n">${p.y.n}<span class="s12 g">${S.r[p.id]==='si'?'Es el mismo gasto':'Se agrega aparte'}</span></span><button data-a="des" data-i="${p.id}">Deshacer</button></div>`;
+const cab=n=>`<div class="cab"><b>¿Son el mismo gasto?</b><span>${n}</span></div>`;
+function pregunta(){
+ const h=hay();if(!h.length||S.op==='hoy')return'';
+ const pend=h.filter(p=>!S.r[p.id]);
+ if(S.op==='a')return `<div class="sec">${cab(pend.length||'')}${h.map(p=>S.r[p.id]?`<div class="blk" style="padding:2px 8px 2px 14px">${hecho(p)}</div>`:`<div class="pa"><div class="dos">${lado(p,'b','En el banco')}${lado(p,'y','En Yala')}</div>${por(p)}${bts(p)}</div>`).join('')}</div>`;
+ if(S.op==='c')return `<div class="sec">${cab(pend.length||'')}<div class="blk pc"><div class="th"><span>En el banco</span><span>En Yala</span></div>${h.map(p=>`<div class="fd">${S.r[p.id]?hecho(p):`<div class="dos">${lado(p,'b')}${lado(p,'y')}</div>${por(p)}${bts(p)}`}</div>`).join('')}</div></div>`;
+ const p=pend[0],n=h.length-pend.length,ult=PARES.find(x=>x.id===S.orden.at(-1));
+ const des=ult?`<button class="lk" data-a="des" data-i="${ult.id}">Deshacer</button>`:'';
+ if(!p){const si=h.filter(x=>S.r[x.id]==='si').length,no=h.length-si;return `<div class="sec"><div class="blk ent" style="padding:4px 8px 4px 14px"><div class="hecho">${ic('check_fill',18)}<span class="n">${[si?(si===1?'1 era el mismo gasto':si+' eran el mismo gasto'):'',no?(no===1?'1 se agrega aparte':no+' se agregan aparte'):''].filter(Boolean).join(' · ')}</span>${des}</div></div></div>`}
+ return `<div class="sec"><div class="cab"><b>¿Son el mismo gasto?</b><span>${des}${des&&h.length>1?' · ':''}${h.length>1?`${n+1} de ${h.length}`:''}</span></div><div class="blk pb ${S.anima?'ent':''}">${h.length>1?`<div class="tr" aria-hidden="true">${h.map((_,i)=>`<i class="${i<=n?'x':''}"></i>`).join('')}</div>`:''}<div class="dos">${lado(p,'b','En el banco')}${lado(p,'y','En Yala')}<span class="nudo">${ic(p.b.m===p.y.m?'equal':'plusminus',16)}</span></div>${por(p)}${bts(p)}</div></div>`;
+}
+function pantalla(){
+ const h=hay(),hoy=S.op==='hoy',r=p=>hoy?'no':S.r[p.id];
+ const nue=h.filter(p=>r(p)==='no'),sies=h.filter(p=>r(p)==='si');
+ const fal=[...FALTAN,...nue.map(p=>({id:'p'+p.id,n:hoy||1?p.b.n:p.y.n,c:p.y.c,d:p.b.d,dia:p.dia,k:p.k,m:p.b.m}))].sort((a,b)=>a.k-b.k);
+ const marc=fal.filter(f=>!S.des[f.id]);
+ const solo=[...nue.map(p=>({n:p.y.n,d:p.y.d,m:p.y.m})),{n:'Taxi en efectivo',d:'mié 25',m:-25,mueve:1}];
+ // El banco y Yala del mes, solo con los pares que esta escena tiene.
+ const fuera=PARES.filter(p=>S.r[p.id]==='-').reduce((s,p)=>s+(p.b.m-p.y.m),0);
+ const fin=YALA+fuera+marc.reduce((s,f)=>s+f.m,0)+sies.reduce((s,p)=>s+p.b.m-p.y.m,0)+(S.mov?25:0);
+ const dif=Math.round((BANCO-fin)*100)/100,co=18+(3-h.length)+sies.length;
+ const dias=[...new Set(fal.map(f=>f.dia))];
+ return {lista:`<div><div class="tit">Faltan ${fal.length} registros</div><div class="s15 g">${co} coinciden · 0 con otro monto · ${solo.length} solo en Yala</div></div>
+${pregunta()}
+${dias.map(d=>{const x=fal.filter(f=>f.dia===d);return `<div class="sec"><div class="cab"><b>${d}</b>${mto(x.reduce((s,f)=>s+f.m,0))}</div><div class="blk">${x.map(f=>`<div class="fila"><button class="mk" data-a="mk" data-i="${f.id}" aria-label="Marcar ${f.n}" aria-pressed="${!S.des[f.id]}" style="${S.des[f.id]?'color:var(--sec)':''}">${ic(S.des[f.id]?'circle':'check_fill',20)}</button><span class="n">${f.n}<span class="s12 g">${f.c} · ${f.d}</span></span>${mto(f.m)}</div>`).join('')}</div></div>`}).join('')}
+<div class="sec"><div class="cab"><b>Solo en Yala</b></div><div class="blk">${solo.map(s=>`<div class="fd"><div class="ef"><span class="n">${s.n}<span class="s12 g">${s.d} · no está en el banco</span></span>${mto(s.m,'s15')}</div><button class="cap" ${s.mueve?'data-a="mov"':'data-a="nada"'}>${s.mueve&&S.mov?'A Efectivo':'Moverlo a Efectivo'}</button></div>`).join('')}</div></div>
+<div class="sec"><button class="cab" data-a="ver" style="color:var(--sec)"><b>Coinciden ${co}</b><span class="lk">${S.ver?'Ocultar':'Ver'}</span></button>${S.ver?`<div class="blk">${sies.map(p=>`<div class="fd"><div class="ef"><span class="n">${p.y.n}<span class="s12 g">Banco: ${p.b.n} · otro nombre</span></span>${mto(p.b.m,'s15 g')}</div></div>`).join('')}<div class="fd"><div class="ef"><span class="n">Sueldo</span>${mto(3500,'s15 g')}</div></div><div class="fd s12 g">y ${co-sies.length-1} más</div></div>`:''}</div>`,
+ pie:`<div class="ef"><span class="n"><span class="s12 g">Tu saldo terminaría en</span><b style="font-weight:600">${mto(fin).replace('+','')}</b><span class="s12 g">El banco dice S/ ${f2(BANCO)}</span></span><span class="tag ${dif?'':'ok'}">${dif?'A S/ '+f2(dif):'Cuadra'}</span></div>
+<div class="bts"><button class="b2" data-a="nada">A la Bandeja</button><button class="b1" data-a="nada" ${marc.length?'':'style="opacity:.5"'}>${marc.length===fal.length?'Registrar los '+marc.length:'Registrar '+Math.max(marc.length,1)}</button></div>`,todos:marc.length===fal.length?'Quitar todos':'Marcar todos'};
+}
+document.querySelectorAll('.tel').forEach(t=>t.innerHTML=`<div class="pan ${t.dataset.m}"><div class="hora"><span>9:41</span><i></i><span>${ic('cell',14)}${ic('wifi',14)}${ic('battery',15)}</span></div><div class="hoja"><div class="nav"><button data-a="nada" aria-label="Cerrar">${ic('xmark',17)}</button><b>Noviembre</b><button class="txt" data-a="todos"></button></div><div class="lista"></div><div class="pie"></div></div></div>`);
+function pinta(){
+ const P=pantalla();
+ document.querySelectorAll('.tel').forEach(t=>{t.querySelector('.lista').innerHTML=P.lista;t.querySelector('.pie').innerHTML=P.pie;t.querySelector('.txt').textContent=P.todos;t.hidden=innerWidth<900&&t.dataset.m!==S.modo});
+ const seg=(q,o,v)=>$(q).innerHTML=Object.entries(o).map(([k,x])=>`<button id="${q.slice(1)}-${k}" data-v="${k}" aria-pressed="${k===v}">${x[0]}</button>`).join('');
+ seg('#ops',OPS,S.op);seg('#ests',ESTS,S.est);seg('#modo',{claro:['Claro'],oscuro:['Oscuro']},S.modo);
+ $('#idea').innerHTML=`<b>${OPS[S.op][1]}${S.op==='b'?'<span class="rec">Recomendada</span>':''}</b>${OPS[S.op][2]}`;
+ S.anima=false;mide();
+}
+function mide(){const w=$('.tels').clientWidth,z=innerWidth<900?Math.min(1,w/422):Math.min(1,(w-28)/844);document.documentElement.style.setProperty('--z',z)}
+const elige=(q,fn)=>$(q).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset.v);pinta();$('#'+b.id)?.focus({preventScroll:true})});
+const arriba=()=>document.querySelectorAll('.lista').forEach(l=>l.scrollTop=0);
+elige('#ops',v=>{S.op=v;history.replaceState(null,'','#'+v);arriba()});elige('#ests',v=>{S={...S,est:v,...nuevo(v)};arriba()});elige('#modo',v=>S.modo=v);
+$('.tels').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
+ if(a==='nada')return;
+ if(a==='si'||a==='no'){S.r[i]=a;S.orden.push(+i);S.anima=true}
+ if(a==='des'){delete S.r[i];S.orden=S.orden.filter(x=>x!=i);S.anima=true}
+ if(a==='mk')S.des[i]=!S.des[i];
+ if(a==='mov')S.mov=!S.mov;
+ if(a==='ver')S.ver=!S.ver;
+ if(a==='todos'){const q=b.textContent==='Quitar todos';[...FALTAN.map(f=>f.id),'p1','p2','p3'].forEach(k=>S.des[k]=q)}
+ pinta();
+});
+const ruta=()=>{const h=location.hash.slice(1);if(OPS[h]){S.op=h;pinta()}};
+addEventListener('hashchange',ruta);addEventListener('resize',()=>{document.querySelectorAll('.tel').forEach(t=>t.hidden=innerWidth<900&&t.dataset.m!==S.modo);mide()});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const inicia=d=>{if(d?.op)S={...S,...d};if(OPS[location.hash.slice(1)])S.op=location.hash.slice(1);pinta()};
+hot?.ready?hot.ready(inicia):inicia(hot?.data);
+}
+</script>
+</body>
+</html>
