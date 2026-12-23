@@ -177,6 +177,41 @@ g push -q origin HEAD:2.3
 correr push "$(ev_push "$A" "$(git rev-parse HEAD)" 2.3)"
 t $? 0 "push a 2.3 del merge: lo de 2.2 ya estaba publicado" "Ya publicado, no se revisa"
 
+echo "== 2.4, la rama de trabajo desde el 9-dic: protegida como las demás (22-dic)"
+# Un remoto con 1.0 y 2.4; en 2.4 hay un commit viejo con trailer, ya publicado.
+nuevo_repo rama24
+g clone -q --bare . "$BASE_TMP/r24.git"; g remote add origin "$BASE_TMP/r24.git"
+g push -q origin main:1.0; g push -q origin main:2.4
+VIEJA=$(git rev-parse HEAD)
+g checkout -q -b r24; commit "feat: viejo de 2.4
+
+$TRAILER"; g push -q origin HEAD:2.4
+# La versión sale a 1.0 desde una rama nacida de 2.4.
+g checkout -q -b publicar; commit "chore: preparar la versión"
+correr pull_request "$(pr_ref "$VIEJA" "$(git rev-parse HEAD)" "Publicar en 1.0" publicar)"
+t $? 0 "PR a 1.0 que trae un commit firmado ya publicado en 2.4" "Ya publicado, no se revisa"
+commit "fix: nuevo del PR
+
+$TRAILER"
+correr pull_request "$(pr_ref "$VIEJA" "$(git rev-parse HEAD)" "Publicar en 1.0" publicar)"
+t $? 1 "el mismo PR con un commit NUEVO firmado: la regla sigue" "Hay 1 con atribución"
+# PR a 2.4 abierto antes del commit viejo: su base es la de entonces y la rama ya mergeó 2.4.
+g checkout -q -b lote "$VIEJA"; commit "feat: del lote"; g merge -q --no-ff r24 -m "Merge de 2.4 en el lote" >/dev/null
+correr pull_request "$(pr_ref "$VIEJA" "$(git rev-parse HEAD)" "Un lote" lote)"
+t $? 0 "PR a 2.4 que se puso al día: lo que trajo de 2.4 no es suyo" "Ya publicado, no se revisa"
+# Push a 2.4 de un commit firmado: origin/2.4 ya ES ese commit, y no puede taparlo.
+g checkout -q r24; A=$(git rev-parse HEAD)
+commit "fix: directo a 2.4
+
+$TRAILER"; g push -q origin HEAD:2.4
+correr push "$(ev_push "$A" "$(git rev-parse HEAD)" 2.4)"
+t $? 1 "push a 2.4 de un commit firmado (su propia rama no lo excluye)" "Hay 1 con atribución"
+# Push a 1.0 del merge de la versión: los de 2.4 ya estaban publicados.
+g checkout -q main; A=$(git rev-parse HEAD); g merge -q --no-ff r24 -m "Versión 2.4 en 1.0" >/dev/null
+g push -q origin HEAD:1.0
+correr push "$(ev_push "$A" "$(git rev-parse HEAD)" 1.0)"
+t $? 0 "push a 1.0 del merge de 2.4: lo de 2.4 ya estaba publicado" "Ya publicado, no se revisa"
+
 echo "== Fail-closed y eventos sin commits"
 nuevo_repo raros
 correr pull_request "$(evento '{"pull_request":{"number":7}}')"; t $? 1 "evento de PR sin base ni head" "no trae base y head"

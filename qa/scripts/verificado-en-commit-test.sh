@@ -22,7 +22,7 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$T/gitconfig"
 
 R="$T/repo"
 mkdir -p "$R/qa/scripts" "$R/.githooks" "$R/docs" "$R/App"
-cp "$AQUI/verificado-en-commit.sh" "$AQUI/worktree-stamp.sh" "$AQUI/precommit-gate.sh" "$R/qa/scripts/"
+cp "$AQUI/verificado-en-commit.sh" "$AQUI/worktree-stamp.sh" "$AQUI/precommit-gate.sh" "$AQUI/freno-claves.sh" "$R/qa/scripts/"
 cp "$RAIZ/.githooks/pre-commit" "$RAIZ/.githooks/prepare-commit-msg" "$R/.githooks/"
 chmod +x "$R/.githooks/"*
 cd "$R" || exit 1

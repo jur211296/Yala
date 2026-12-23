@@ -6,4 +6,9 @@
 # que importa cuando Frank trabaja solo y tú commiteas a mano de vez en cuando.
 #
 # Se salta con `git commit --no-verify` cuando sepas lo que haces.
+#
+# Antes, el freno de archivos de claves: aquí el índice ya está completo, también con
+# `git add x && git commit` o `commit -a`. Se llama por la carpeta de este hook y no por la del
+# worktree: `core.hooksPath` es compartido y una rama vieja no trae el guion.
+bash "$(dirname "$0")/../qa/scripts/freno-claves.sh" || exit $?
 exec bash qa/scripts/precommit-gate.sh
