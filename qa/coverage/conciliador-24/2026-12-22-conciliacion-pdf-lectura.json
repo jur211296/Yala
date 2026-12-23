@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2026-12-22-conciliacion-pdf-lectura"
+  ],
+  "coverage": "unit:YalaTests/ConciliacionPDF (TextoDigitalDelPDFTests, LecturaEnParaleloTests, PeticionDelEstadoDeCuentaTests) y gateway:test/ai.conciliacion-pdf.test.ts; xcuitest:YalaUITests/Conciliador/ConciliadorUITests/test_paginaQueTardaDemasiado_loDiceYSePuedeReleer — 2026-12-22 (YAL-707), todo con PDF inventados: una página digital de 64 filas viaja como texto con cada importe debajo de su columna, aunque el PDF la dibuje por columnas; la escaneada y la portada, como imagen; con contraseña igual; hasta tres páginas a la vez, en orden, con la moneda heredada y el progreso siempre hacia delante; el cupo agotado o la falta de conexión cortan el resto; lo leído no se vuelve a pedir; 90 s de espera solo en estados de cuenta (la foto, 20); «tardó demasiado» frente a «no se lee bien», en los 16 idiomas; el canario con su camino (texto o imagen) y el timeout; un gateway sin la tarea lee la página por imagen. Sin medir: el acierto del modelo real leyendo texto (benchmark aparte).",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Logic/Importar24/EstadoDeCuentaLector.swift",
+    "Yala/App/Logic/PDFPageImport.swift",
+    "Yala/App/Services/ImageVision/ImageVisionService.swift",
+    "Yala/App/Logic/ImageEntryFlowLogic.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorEstadoView.swift"
+  ]
+}

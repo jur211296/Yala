@@ -35,6 +35,11 @@ export interface TaskInfo {
   /** La petición tiene que traer una imagen (si no, es otra cosa colándose en el cubo de visión). */
   readonly requiresImage?: boolean;
   /**
+   * La tarea admite una página SIN imagen: su texto digital. Entonces el prompt de sistema tiene que ser el extractor de
+   * la foto (`FINGERPRINTS["photo.read"]`) y el cuerpo cabe en este tope, en bytes: el cubo de visión no sirve para chatear.
+   */
+  readonly textOnlyMaxBytes?: number;
+  /**
    * Solo la deduce el gateway: ninguna app la manda en `X-Yala-Task` (son nombres de versiones viejas o de
    * peticiones sin huella). Con cabecera, se tratan como tarea desconocida.
    */
@@ -49,6 +54,10 @@ const MB = 1024 * KB;
 export const TASKS = {
   // --- Las tres de gpt-4.1-nano (apagado el 2026-10-23): las enruta la tabla desde la sesión 1 ---
   "photo.read": { category: "vision", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ImageVisionService.analyze", maxBodyBytes: 32 * MB, requiresImage: true },
+  // Una página de un estado de cuenta (2.4, YAL-707): su texto digital si el PDF lo trae, o su imagen si está escaneado.
+  // Mismas reglas, misma respuesta y mismo cubo que `photo.read`; lo distinto (más salida y un reintento) vive en su fila.
+  // Siempre llega con cabecera: las versiones instaladas siguen mandando la imagen a `photo.read`.
+  "statement.read": { category: "vision", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ImageVisionService.analyzeStatementPage", maxBodyBytes: 32 * MB, textOnlyMaxBytes: 256 * KB },
   "chat.intent": { category: "suggestions", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ChatIntentClassifierService.classifyWithLLM", maxBodyBytes: 32 * KB },
   "chat.suggestions": { category: "suggestions", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ChatSuggestionsLLMService.generate", maxBodyBytes: 128 * KB },
 

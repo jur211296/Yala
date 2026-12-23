@@ -85,13 +85,33 @@ enum ImageEntryFlowLogic {
 
     /// El detalle del canario `aiEntryReadFailed` para un error de la lectura, o `nil` si no habla del camino al gateway
     /// (sin clave, foto que no se codifica, foto sin movimientos: esos ya tienen su texto y no son una avería).
-    static func canaryDetail(for error: VisionError) -> String? {
+    ///
+    /// Una página de un estado de cuenta (YAL-707) dice además si viajó como texto o como imagen, y llama `timeout` a la
+    /// espera agotada. La foto conserva su detalle de siempre, para no partir su serie.
+    static func canaryDetail(for error: VisionError, path: CanaryPath = .photo) -> String? {
         switch error {
         case .networkError(let inner):
-            ProxyErrorMapper.isTrialExhausted(inner) ? nil : "photo|\(ProxyErrorMapper.failureKind(inner))"
-        case .invalidResponse: "photo|invalidResponse"
-        case .noAPIKey, .imageEncodingFailed, .noTransactionsFound: nil
+            if ProxyErrorMapper.isTrialExhausted(inner) { return nil }
+            let kind = path != .photo && isTimeout(error) ? "timeout" : ProxyErrorMapper.failureKind(inner)
+            return "\(path.rawValue)|\(kind)"
+        case .invalidResponse: return "\(path.rawValue)|invalidResponse"
+        case .noAPIKey, .imageEncodingFailed, .noTransactionsFound: return nil
         }
+    }
+
+    /// Por dónde iba la lectura que falló, para el canario.
+    enum CanaryPath: String {
+        case photo
+        case statementText = "statement-text"
+        case statementImage = "statement-image"
+    }
+
+    /// ¿Se agotó la espera? También la del permiso de la app con el gateway (`AppAttestClient`): para la persona es lo mismo,
+    /// tardó demasiado.
+    static func isTimeout(_ error: VisionError) -> Bool {
+        guard case .networkError(let inner) = error else { return false }
+        if case .network(let attest)? = inner as? AppAttestError { return (attest as? URLError)?.code == .timedOut }
+        return (inner as? URLError)?.code == .timedOut
     }
 
     /// Cualquier otro error: sin conexión es lo único que el usuario puede arreglar; lo demás es «inténtalo otra vez».

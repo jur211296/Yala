@@ -150,6 +150,17 @@ nombres en iCloud privado) y la hoja de la foto le vuelve a pedir el permiso UNA
 - **El «$» a secas lo decide la divisa principal del usuario** (`VisionCurrencyContext.dollarAlone`): si no se escribe con
   «$», es `null` y se elige en la revisión. El prompt enseña ¥ (JPY o CNY según el texto), R$, zł y CHF.
 
+## La página de un estado de cuenta (`statement.read`, 2.4, 2026-12-22)
+
+- **Texto digital primero, imagen si está escaneada**, desde `EstadoDeCuentaLector` (conciliador y «Empieza con tu último
+  mes»). La hoja de la foto sigue mandando cada página de PDF como imagen a `photo.read`.
+- **El texto sale de `PDFPageImport.columnText`, nunca de `PDFPage.string` a secas**: ese junta las columnas con un espacio,
+  y un cargo y un abono salen iguales; si el banco dibuja por columnas, separa cada importe de su fila.
+- **Sin imagen, el gateway exige el prompt del extractor** (`FINGERPRINTS["photo.read"]`) y 256 KB como mucho: es lo que
+  impide chatear con el cubo de visión. Si cambia la primera frase de `systemPrompt(currency:)`, cambia la huella.
+- **La espera de 90 s es solo de esta tarea** (`ImageVisionService.statementTimeout`) y su fila lleva un reintento. Subir el
+  modelo o el esfuerzo de `photo.read` no arrastra a esta fila: la prueba que las compara se pone roja a propósito.
+
 ## La lectura de una frase (`text.parse`, 2026-10-09)
 
 - **El formato lo decide la fila, no la app.** La app manda `json_schema` estricto (`TextParseResponseSchema`), pero la

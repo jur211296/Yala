@@ -31,6 +31,8 @@
 "importar24.read.done" = "读取了 %@";
 "importar24.read.failed.one" = "第 %@ 页读不清楚";
 "importar24.read.failed.other" = "第 %@ 页读不清楚";
+"importar24.read.timedOut.one" = "第 %@ 页读取时间过长。请再试一次。";
+"importar24.read.timedOut.other" = "第 %@ 页读取时间过长。请再试一次。";
 "importar24.read.partial.one" = "从第 %2$@ 页读取了 %1$@。";
 "importar24.read.partial.other" = "从第 %2$@ 页读取了 %1$@。";
 "importar24.read.continue.one" = "用读到的这条继续";
