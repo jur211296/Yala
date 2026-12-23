@@ -1386,7 +1386,7 @@ jobs:
       ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
       && needs.changes.outputs.nocturna != 'false' }}
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 95
     env:
       # Ver «XCODE 27.2 SOLO EN LA INTERFAZ». El mismo par en `ui`.
       XCODE_APP: /Applications/Xcode_27.2.app
@@ -1406,10 +1406,11 @@ jobs:
         env:
           SIM_RUNTIMES_ATASCADOS: ""   # como en `build`: solo compila
         run: bash qa/scripts/ci-simulador.sh
-      # 50, como el build del job `tests`, que compila lo mismo (maximo verde medido 33,4 el 19-nov; el job
-      # sube de 60 a 75 con el: simulador hasta 25 + build 50).
+      # 65 desde el 2026-12-23 (era 50; el job sube de 75 a 95: simulador hasta 25 + build 65). Compila en
+      # frio: en las 16 corridas del 8 al 23-dic tardo de 21,9 a 45,5 min, mediana 36. Si se corta, las
+      # catorce tandas no corren esa noche.
       - name: Build for testing
-        timeout-minutes: 50
+        timeout-minutes: 65
         run: |
           xcodebuild build-for-testing \
             -scheme "Yala Dev" \
