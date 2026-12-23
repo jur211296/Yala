@@ -1,0 +1,6 @@
+{
+  "scenarioIDs": ["2026-12-22-widgets-puestos"],
+  "codeGlobs": ["Yala/Services/Metrics/MetricsUse.swift", "Yala/Services/Metrics/MetricsService.swift", "panel/src/labels.ts"],
+  "coverage": "2026-12-22 (YAL-689, decisión 5A): como mucho una vez al día por aparato sale un evento por widget distinto puesto, solo con tipo y tamaño; sin widgets sale widgetPuesto.ninguno y, si iOS no contesta, nada y se reintenta. unit:YalaTests/WidgetsPuestosMedicion/WidgetsPuestosMedicionTests.",
+  "lastVerified": "2026-12-22"
+}

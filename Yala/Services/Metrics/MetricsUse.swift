@@ -13,6 +13,7 @@
 //
 
 import Foundation
+import WidgetKit
 
 /// Las funciones que se miden. `rawValue` = el `n` del evento `use` (regex del gateway `[A-Za-z0-9_.-]{1,64}`).
 nonisolated enum MetricsUseFeature: String, CaseIterable {
@@ -152,6 +153,70 @@ enum MetricsUseTabLogic {
         case .planning: return planning == .budgets ? .presupuestos : .pagosProgramados
         case .groups: return .grupos
         case .more, .search, .records, .reports: return nil
+        }
+    }
+}
+
+// MARK: - Qué widgets hay puestos (YAL-689)
+
+/// Un `use` por cada widget distinto que hay puesto, como mucho una vez al día: `widgetPuesto.<tipo>.<tamaño>`. El tipo es
+/// el `kind` que ya tiene el widget, así que uno nuevo, uno oculto de la galería o uno de la pantalla bloqueada se miden
+/// sin tocar esto; el panel les pone nombre (`panel/src/labels.ts`).
+///
+/// Sin widgets sale `widgetPuesto.ninguno`; si iOS no contesta no sale nada: «no tiene» y «no se midió» no se confunden.
+/// Solo viajan tipo y tamaño: ni cuántos iguales hay, ni la configuración del widget, ni lo que enseña.
+nonisolated enum MetricsPlacedWidgets {
+
+    struct Placed: Hashable, Sendable {
+        var kind: String
+        var family: WidgetFamily
+    }
+
+    static let prefix = "widgetPuesto."
+    static let none = prefix + "ninguno"
+
+    static func names(_ widgets: [Placed]) -> [String] {
+        guard !widgets.isEmpty else { return [none] }
+        return Set(widgets.map(name)).sorted()
+    }
+
+    static func name(_ widget: Placed) -> String {
+        let suffix = "." + size(widget.family)
+        // Un carácter que el gateway no acepta tiraría el evento, y el nombre entero cabe en su tope.
+        let kind = String(widget.kind.map { MetricsEventSanitizer.isValidName(String($0)) ? $0 : "_" })
+        return prefix + kind.prefix(MetricsEventSanitizer.maxNameLength - prefix.count - suffix.count) + suffix
+    }
+
+    /// Los tamaños que Yala no usa hoy también tienen nombre; uno que iOS estrene sale `otro`.
+    static func size(_ family: WidgetFamily) -> String {
+        switch family {
+        case .systemSmall: return "S"
+        case .systemMedium: return "M"
+        case .systemLarge: return "L"
+        case .systemExtraLarge: return "XL"
+        case .accessoryCircular: return "circulo"
+        case .accessoryRectangular: return "rectangulo"
+        case .accessoryInline: return "linea"
+        default:
+            if #available(iOS 27.0, *), family == .systemExtraLargePortrait { return "XLvertical" }
+            return "otro"
+        }
+    }
+
+    /// Los widgets de Yala que iOS dice que hay puestos, o `nil` si no contesta.
+    @Sendable static func current() async -> [Placed]? {
+        await withCheckedContinuation { continuation in
+            WidgetCenter.shared.getCurrentConfigurations { result in
+                switch result {
+                case .success(let widgets):
+                    continuation.resume(returning: widgets.map { Placed(kind: $0.kind, family: $0.family) })
+                case .failure(let error):
+                    #if DEBUG
+                    print("MetricsPlacedWidgets: Error leyendo los widgets: \(error)")
+                    #endif
+                    continuation.resume(returning: nil)
+                }
+            }
         }
     }
 }

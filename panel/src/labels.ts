@@ -24,7 +24,55 @@ export const FEATURE_LABELS: Record<string, string> = {
   widget: "Abrir desde un widget",
   exportar: "Exportar",
   importar: "Importar",
+  ...placedWidgetLabels(),
 };
+
+/**
+ * Qué widgets hay puestos (YAL-689): `widgetPuesto.<tipo>.<tamaño>`, uno al día por instalación. `ninguno` = se midió y no
+ * tiene; quien no manda nada no se midió. Lo manda `MetricsPlacedWidgets` (`Yala/Services/Metrics/MetricsUse.swift`) con el
+ * `kind` del widget: cada tipo lleva aquí todos los tamaños, para que uno nuevo de un widget que ya existe salga con nombre.
+ */
+function placedWidgetLabels(): Record<string, string> {
+  const kinds: Record<string, string> = {
+    BalanceWidget: "Saldo",
+    ExpenseWidget: "Gastos",
+    CashFlowWidget: "Entradas y salidas",
+    TopCategoriesWidget: "Top categorías",
+    TopSubcategoriesWidget: "Top subcategorías",
+    CategoriesPieWidget: "Categorías (gráfico)",
+    SubcategoriesPieWidget: "Subcategorías (gráfico)",
+    LatestRecordsWidget: "Últimos registros",
+    ScheduledPaymentsWidget: "Pagos planificados",
+    BudgetsWidget: "Presupuestos",
+    GroupsWidget: "Grupos",
+    MonthSummaryWidget: "Resumen del mes",
+    AccessoryBalanceWidget: "Saldo (bloqueo)",
+    AccessoryExpenseWidget: "Gastos (bloqueo)",
+    AccessoryBudgetWidget: "Presupuesto (bloqueo)",
+    AccessoryNextPaymentWidget: "Próximo pago (bloqueo)",
+    QuickManualEntryWidget: "Registrar",
+    QuickVoiceEntryWidget: "Registrar con voz",
+    QuickImageEntryWidget: "Registrar con foto",
+  };
+  const sizes: Record<string, string> = {
+    S: "pequeño",
+    M: "mediano",
+    L: "grande",
+    XL: "extragrande",
+    XLvertical: "extragrande vertical",
+    circulo: "círculo",
+    rectangulo: "rectángulo",
+    linea: "línea",
+    otro: "otro tamaño",
+  };
+  const labels: Record<string, string> = { "widgetPuesto.ninguno": "Sin widgets puestos" };
+  for (const [kind, name] of Object.entries(kinds)) {
+    for (const [size, sizeName] of Object.entries(sizes)) {
+      labels[`widgetPuesto.${kind}.${size}`] = `Widget puesto: ${name}, ${sizeName}`;
+    }
+  }
+  return labels;
+}
 
 /** Funciones que hablan de Pro: van a su sección y no a «Lo que más se usa». */
 export const PRO_FEATURES: Record<string, string> = {

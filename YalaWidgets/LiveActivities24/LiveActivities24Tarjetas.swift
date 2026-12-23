@@ -89,6 +89,8 @@ struct TarjetaPagoLiveActivity: Widget {
     static func referencia(_ atributos: TarjetaPagoAtributos) -> String { atributos.pagoID }
 }
 
+/// Yala ya no abre esta tarjeta (YAL-689). Se conserva para que la que dejó abierta una versión anterior siga viéndose bien
+/// hasta que la app vuelva delante y la cierre (`LiveActivities24Gestor.barrer`).
 struct TarjetaPresupuestoLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TarjetaPresupuestoAtributos.self) { contexto in
@@ -411,8 +413,7 @@ struct TarjetaVivaPildoras: View {
     }
 }
 
-/// La barra del presupuesto. Se llena al abrirse porque la app la abre vacía y la actualiza al momento: iOS anima el
-/// cambio, y con «Reducir movimiento» la app la abre ya llena.
+/// La barra del presupuesto, para la tarjeta que dejó abierta una versión anterior.
 struct TarjetaVivaBarra: View {
     let progreso: Double
     let color: Color

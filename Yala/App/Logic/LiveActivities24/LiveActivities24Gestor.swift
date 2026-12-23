@@ -119,12 +119,6 @@ enum LiveActivities24Gestor {
                       cambiar: { await actividad.update($0) }, terminar: { await actividad.end($0, dismissalPolicy: $1) })
     }
 
-    static func actualizar(_ actividad: Activity<TarjetaPresupuestoAtributos>, estado: TarjetaVivaEstado,
-                           terminado: Bool = false, ahora: Date = .now) async {
-        await aplicar(estado, terminado: terminado, ahora: ahora,
-                      cambiar: { await actividad.update($0) }, terminar: { await actividad.end($0, dismissalPolicy: $1) })
-    }
-
     static func actualizar(_ actividad: Activity<TarjetaVozAtributos>, estado: TarjetaVivaEstado,
                            terminado: Bool = false, ahora: Date = .now) async {
         await aplicar(estado, terminado: terminado, ahora: ahora,
@@ -174,7 +168,7 @@ enum LiveActivities24Gestor {
         await actividad.end(nil, dismissalPolicy: .immediate)
     }
 
-    /// Retira las tarjetas sin usar que pasaron sus 5 minutos. Lo llama la vuelta a primer plano. La voz no entra: su
+    /// Retira las tarjetas sin usar que pasaron sus 5 minutos, y toda tarjeta de presupuesto. Lo llama la vuelta a primer plano. La voz no entra: su
     /// tarjeta la cierra la hoja de voz.
     static func barrer(ahora: Date = .now) async {
         // La de Apple Pay está terminada desde que se abrió y espera su retiro: si iOS no la quitó a su hora, se quita aquí.
@@ -194,8 +188,9 @@ enum LiveActivities24Gestor {
         where LiveActivities24Logica.vencida(estado: actividad.activityState == .active, staleDate: actividad.content.staleDate, ahora: ahora) {
             await cerrar(actividad)
         }
-        for actividad in Activity<TarjetaPresupuestoAtributos>.activities
-        where LiveActivities24Logica.vencida(estado: actividad.activityState == .active, staleDate: actividad.content.staleDate, ahora: ahora) {
+        // La de presupuesto ya no se abre (YAL-689): la que dejó una versión anterior se cierra siempre, venza cuando venza.
+        // Su aviso programado no se cancela: es la única notificación de ese umbral.
+        for actividad in Activity<TarjetaPresupuestoAtributos>.activities {
             await cerrar(actividad)
         }
     }

@@ -31,7 +31,6 @@ enum LiveActivities24Texto {
     enum Cabecera {
         static var applePay: String { string("cabecera.applePay") }
         static var pago: String { string("cabecera.pago") }
-        static var presupuesto: String { string("cabecera.presupuesto") }
         static var voz: String { string("cabecera.voz") }
     }
 
@@ -81,24 +80,6 @@ enum LiveActivities24Texto {
         static var pagadoTitulo: String { string("pago.pagado.titulo") }
         static var deshechoTitulo: String { string("pago.deshecho.titulo") }
         static func deshechoDetalle(_ nombre: String) -> String { format("pago.deshecho.detalle", nombre) }
-    }
-
-    enum Presupuesto {
-        static func titulo(umbral: Int, nombre: String) -> String {
-            switch umbral {
-            case 50: return format("presupuesto.titulo.50", nombre)
-            case 75: return format("presupuesto.titulo.75", nombre)
-            case 90: return format("presupuesto.titulo.90", nombre)
-            case 100...: return format("presupuesto.titulo.100", nombre)
-            default: return format("presupuesto.titulo.otro", umbral, nombre)
-            }
-        }
-        static func detalle(_ gastado: String, _ limite: String, quedan: String) -> String {
-            format("presupuesto.detalle", gastado, limite, quedan)
-        }
-        static func detalleEncima(_ gastado: String, _ limite: String, encima: String) -> String {
-            format("presupuesto.detalle.encima", gastado, limite, encima)
-        }
     }
 
     enum Voz {

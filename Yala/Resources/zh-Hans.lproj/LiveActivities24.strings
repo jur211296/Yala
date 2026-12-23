@@ -1,9 +1,8 @@
-/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
+/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
 "liveActivities24.cabecera.correo" = "Yala · 银行邮件";
 "liveActivities24.cabecera.pago" = "Yala · 计划付款";
-"liveActivities24.cabecera.presupuesto" = "Yala · 预算";
 "liveActivities24.cabecera.voz" = "Yala · 语音备忘";
 "liveActivities24.boton.editar" = "编辑";
 "liveActivities24.boton.guardar" = "保存";
@@ -45,13 +44,6 @@
 "liveActivities24.pago.pagado.titulo" = "已付";
 "liveActivities24.pago.deshecho.titulo" = "仍待付";
 "liveActivities24.pago.deshecho.detalle" = "%@ 重新变为待付";
-"liveActivities24.presupuesto.titulo.50" = "%@：已用一半";
-"liveActivities24.presupuesto.titulo.75" = "%@：已用 75 %%";
-"liveActivities24.presupuesto.titulo.90" = "%@：接近上限";
-"liveActivities24.presupuesto.titulo.100" = "%@：已达上限";
-"liveActivities24.presupuesto.titulo.otro" = "%2$@：已用 %1$d %%";
-"liveActivities24.presupuesto.detalle" = "%1$@ / %2$@ · 剩余 %3$@";
-"liveActivities24.presupuesto.detalle.encima" = "%1$@ / %2$@ · 超出 %3$@";
 "liveActivities24.voz.escuchando" = "正在聆听…";
 "liveActivities24.voz.escuchando.detalle" = "说出支出：“午饭 25”";
 "liveActivities24.voz.pausa" = "已暂停";

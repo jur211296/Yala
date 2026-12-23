@@ -19,6 +19,7 @@
 //    enseñan el mismo pago con la app cerrada, con la búsqueda exacta de antes y con la de ahora; `applepay-al-dia` abre
 //    una tarjeta sin cuenta ni categoría y a los 3 segundos la pone al día como lo hace la app al crear el borrador.
 //    `applepay-monto-grande` abre el pago con un monto de cinco cifras (S/ 12,480.00) para medir la isla.
+//    `presupuesto-anterior` abre la tarjeta que dejaba la versión anterior, para ver que se cierra al volver a Yala.
 //    `applepay-unida` abre la tarjeta de Apple Pay como la deja el servidor cuando la completa el correo, con la marca
 //    de tarjeta unida, y `correo-cuenta-regresiva` la del correo con su hora de fin, como la mandará el servidor (card
 //    YAL-650; el servidor de hoy no manda ninguna de las dos).
@@ -194,9 +195,6 @@ enum LiveActivities24PruebaUI {
         pago.moneda = "PEN"
         let plan = LiveActivities24Pago.Datos(pagoID: UUID(), vencimiento: Date.now, nombre: "PRUEBA-Netflix",
                                               monto: "S/ 44.90", cuenta: "PRUEBA-Cuenta", importe: 44.90, moneda: "PEN")
-        func presupuesto(_ umbral: Int, _ gastado: Double) -> LiveActivities24Presupuesto.Datos {
-            .init(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: umbral, gastado: gastado, limite: 500, divisa: "PEN")
-        }
         switch estado {
         case "applepay": abrirApplePay(pago, .propuesta)
         case "applepay-sin-cuenta": pago.cuentaNombre = nil; abrirApplePay(pago, .propuesta)
@@ -246,10 +244,7 @@ enum LiveActivities24PruebaUI {
         case "pago": abrirPago(plan, .vence)
         case "pago-sin-cuenta": var p = plan; p.cuenta = nil; abrirPago(p, .vence)
         case "pago-pagado": abrirPago(plan, .pagado)
-        case "presupuesto-50": abrirPresupuesto(presupuesto(50, 250))
-        case "presupuesto-90": abrirPresupuesto(presupuesto(90, 455))
-        case "presupuesto-100": abrirPresupuesto(presupuesto(100, 500))
-        case "presupuesto-pasado": abrirPresupuesto(presupuesto(100, 560))
+        case "presupuesto-anterior": abrirPresupuestoAnterior()
         case "voz": abrirVoz(.escuchando, texto: "almuerzo en el centro veinticinco soles")
         case "voz-pausa": abrirVoz(.pausa, texto: "")
         case "voz-bandeja": abrirVoz(.bandeja, texto: "S/ 25.00 · PRUEBA-Almuerzo")
@@ -270,10 +265,14 @@ enum LiveActivities24PruebaUI {
             estado: LiveActivities24Pago.estado(datos, fase: fase))
     }
 
-    private static func abrirPresupuesto(_ datos: LiveActivities24Presupuesto.Datos) {
+    /// Una tarjeta de presupuesto como la dejaba la versión anterior: Yala ya no la abre, y al volver delante la cierra.
+    private static func abrirPresupuestoAnterior() {
         _ = LiveActivities24Gestor.abrir(
-            TarjetaPresupuestoAtributos(presupuestoID: datos.presupuestoID.uuidString, umbral: datos.umbral),
-            estado: LiveActivities24Presupuesto.estado(datos))
+            TarjetaPresupuestoAtributos(presupuestoID: UUID().uuidString, umbral: 90),
+            estado: TarjetaVivaEstado(
+                cabecera: "Yala", icono: "chart.pie.fill", tono: .saber, titulo: "PRUEBA-Comida", cifra: "91 %",
+                detalle: "", pildoras: [], botones: [], compacto: "91 %", terminado: false, progreso: 0.91,
+                tramo: .cerca, relojDesde: nil, relojPausado: nil, enlace: nil, resumenAccesible: "PRUEBA-Comida"))
     }
 
     private static func abrirVoz(_ fase: LiveActivities24Logica.FaseVoz, texto: String) {

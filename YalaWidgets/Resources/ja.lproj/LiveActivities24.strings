@@ -1,8 +1,7 @@
-/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado, presupuesto y voz. */
+/* Live Activities 2.4: tarjetas de Apple Pay, pago planificado y voz. */
 
 "liveActivities24.cabecera.applePay" = "Yala · Apple Pay";
 "liveActivities24.cabecera.pago" = "Yala · 予定の支払い";
-"liveActivities24.cabecera.presupuesto" = "Yala · 予算";
 "liveActivities24.cabecera.voz" = "Yala · ボイスメモ";
 "liveActivities24.boton.editar" = "編集";
 "liveActivities24.boton.guardar" = "保存";
@@ -41,13 +40,6 @@
 "liveActivities24.pago.pagado.titulo" = "支払い済み";
 "liveActivities24.pago.deshecho.titulo" = "未払いのまま";
 "liveActivities24.pago.deshecho.detalle" = "%@ は未払いに戻りました";
-"liveActivities24.presupuesto.titulo.50" = "%@：半分使いました";
-"liveActivities24.presupuesto.titulo.75" = "%@：75 %%使いました";
-"liveActivities24.presupuesto.titulo.90" = "%@：上限間近";
-"liveActivities24.presupuesto.titulo.100" = "%@：上限に達しました";
-"liveActivities24.presupuesto.titulo.otro" = "%2$@：%1$d %%使いました";
-"liveActivities24.presupuesto.detalle" = "%1$@ / %2$@ · 残り %3$@";
-"liveActivities24.presupuesto.detalle.encima" = "%1$@ / %2$@ · %3$@ 超過";
 "liveActivities24.voz.escuchando" = "聞き取り中…";
 "liveActivities24.voz.escuchando.detalle" = "支出を話してください：「ランチに25」";
 "liveActivities24.voz.pausa" = "一時停止中";

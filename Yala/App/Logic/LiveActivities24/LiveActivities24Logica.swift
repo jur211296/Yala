@@ -3,8 +3,7 @@
 //  Yala
 //
 //  Las decisiones de las tarjetas de Live Activities 2.4, sin ActivityKit ni SwiftData: qué botones lleva cada estado,
-//  de qué color va la barra de un presupuesto, cuánto vive una tarjeta y qué pasa con la notificación de respaldo. Lo
-//  fija `LiveActivities24LogicaTests`.
+//  cuánto vive una tarjeta y qué pasa con la notificación de respaldo. Lo fija `LiveActivities24LogicaTests`.
 //
 
 import Foundation
@@ -122,21 +121,6 @@ nonisolated enum LiveActivities24Logica {
     /// hoy. La cuenta puede faltar: para eso está «Elegir cuenta».
     static func pagoAbreTarjeta(esDeGrupo: Bool, esIngreso: Bool, tieneCategoria: Bool, montoVariable: Bool) -> Bool {
         !esDeGrupo && !esIngreso && tieneCategoria && !montoVariable
-    }
-
-    // MARK: - Presupuesto
-
-    /// Verde; naranja desde el 90 %; rosa al pasarse (elección 3 de Jürgen). «Pasarse» lo decide
-    /// `BudgetRemainingLogic.isOver`, como la fila de Presupuestos, no el porcentaje: 1.800,004 de 1.800 no es pasarse.
-    static func tramo(porcentaje: Double, pasado: Bool) -> TarjetaVivaTramo {
-        if pasado { return .pasado }
-        if porcentaje >= 90 { return .cerca }
-        return .bien
-    }
-
-    /// Lo que llena la barra: el porcentaje, tope 1.
-    static func progreso(porcentaje: Double) -> Double {
-        min(max(porcentaje / 100, 0), 1)
     }
 
     // MARK: - Voz
