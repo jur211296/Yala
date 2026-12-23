@@ -374,7 +374,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
         XCTAssertTrue(listRow.waitForExistence(timeout: 10), "No apareció la lista de Ajustes.")
         app.openSettingsSection("profile_personalization")
 
-        // «Idioma de la app» es la primera fila desde que «Solo gastos» pasó a «Cómo usas Yala» (decisión 48 de 2.3).
+        // «Idioma de la app» es la primera fila de «Interfaz», debajo de la sección «Yala IA».
         let firstRow = app.buttons["personalization_row_app_language"]
         XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "No se abrió Personalización.")
         let rowText = firstRow.staticTexts.firstMatch

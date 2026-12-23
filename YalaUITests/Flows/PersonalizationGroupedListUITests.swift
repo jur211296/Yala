@@ -22,11 +22,12 @@ final class PersonalizationGroupedListUITests: XCTestCase {
     /// · L14-12, y «Tono de Yala IA» desde L14-10. «Idioma de la app» (sale siempre desde L16-5) se mira aparte.
     /// «Solo gastos» salió con la decisión 48 de 2.3 (vive en «Cómo usas Yala»).
     private let expectedRows = [
-        "voice_language_menu",
+        "personalization_row_chat_fab",
+        "personalization_row_yala_ia_mascota",
         "personalization_row_ai_tone",
         "personalization_row_ai_summary",
+        "voice_language_menu",
         "settings_colorful_icons_toggle",
-        "personalization_row_chat_fab",
         "personalization_row_default_period",
         "personalization_row_first_weekday",
         "personalization_row_widget_hints",

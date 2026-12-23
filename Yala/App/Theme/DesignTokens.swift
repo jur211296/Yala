@@ -433,7 +433,16 @@ enum DS {
         /// Margen inferior del contenido de un scroll con el «+» único encima: lo justo para que la última fila suba por
         /// encima del botón, con `Spacing.sm` de aire (Jürgen, 2-dic-2026: «reduzcámoslo lo más posible»). Como
         /// `fabStackClearance`, va DENTRO del contenido y cuenta desde el borde de arriba de la barra de pestañas.
-        static let compactFabClearance: CGFloat = compactFabSize + compactFabLift + Spacing.sm
+        /// Con la mascota encendida suma lo que mide la Gota que flota encima del «+», para que al final del scroll no
+        /// tape la última fila (Compartido la dejaba sobre el monto de un grupo; build 7, card YAL-678).
+        static var compactFabClearance: CGFloat {
+            compactFabClearance(conGota: GotaVivaSobreElMasLogic.reservaSitio())
+        }
+
+        static func compactFabClearance(conGota: Bool) -> CGFloat {
+            compactFabSize + compactFabLift + Spacing.sm
+                + (conGota ? GotaVivaSobreElMasLogic.alto(ladoGesto: BotonMas.ladoGesto, ladoCirculo: compactFabSize) : 0)
+        }
     }
 
     // MARK: - Icon Badge Dimensions

@@ -185,13 +185,6 @@ struct GotaQueHablaTests {
     }
 
     @Test
-    func laGotaSeSientaSobreElCirculoDelMas() {
-        let subida = GotaVivaSobreElMasLogic.subida(ladoGesto: BotonMas.ladoGesto, ladoCirculo: DS.Button.compactFabSize)
-        // El pie del cuerpo (43,7 pt a 48) queda 1 pt sobre el borde del círculo (6 pt por debajo del hueco).
-        #expect(abs(subida - 36.68) < 0.01)
-    }
-
-    @Test
     func laGotaDelMas_eligeLaMismaOpcion_queLaHoja() throws {
         // Tocar la Gota pasa por `elegir` con el id de la opción: así hereda el candado (mejora) y lo que decida quien
         // monta el «+». Lo fija el cableado.

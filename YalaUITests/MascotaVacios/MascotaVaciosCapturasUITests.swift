@@ -112,7 +112,7 @@ final class MascotaVaciosCapturasUITests: XCTestCase {
             app.openSettingsSection("profile_personalization")
             let fila = app.buttons["personalization_row_yala_ia_mascota"]
             for _ in 0..<4 where !fila.waitForExistence(timeout: 3) { app.swipeUp() }
-            XCTAssertTrue(fila.exists, "Personalización no tiene la fila «Yala IA».")
+            XCTAssertTrue(fila.exists, "Personalización no tiene la fila «Mascota de Yala IA».")
             capture(app, "25-personalizacion-\(variant.name)")
             fila.tap()
             let mostrar = any(app, "mascota_ajustes_mostrar")

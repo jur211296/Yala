@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-22-abanico-nombres-y-fondo-yala-ia"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Shared/BotonMas.swift"
+  ],
+  "coverage": "unit:YalaTests/AbanicoNombresYFondoYalaIA/AbanicoNombresTests + unit:YalaTests/Refinamientos24/MenuRapidoMasGrandeTests + xcuitest:YalaUITests/MenuRapidoArrastrarUITests | 2026-12-22 (card YAL-694): al mantener pulsado el «+», las opciones enseñan su nombre desde que se abre el abanico; en los 16 idiomas, a tamaño normal y a la letra más grande que admite el nombre (AX1), en iPhone SE, 17 Pro, SE girado e iPad, ninguno sale de la pantalla, se corta ni pisa a otro nombre, a un círculo o a la X. Yala IA con la Gota va sobre un círculo translúcido del acento, sin blanco sólido ni dorado. Deslizar y soltar elige lo mismo que antes. Capturas en capturas/2026-12-22-abanico-nombres/.",
+  "lastVerified": "2026-12-22"
+}

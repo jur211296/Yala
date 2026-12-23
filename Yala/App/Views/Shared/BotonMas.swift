@@ -8,8 +8,9 @@
 //  botón aparte de Yala IA.
 //
 //  Con la mascota encendida (card YAL-620, opción 6C de la revisión de la mascota), la opción de Yala IA
-//  (`BotonMasOpcion.esYalaIA`) lleva la Gota en vez de la chispa, en la hoja y en el abanico, y la Gota viva se sienta
-//  sobre el «+» (`GotaVivaSobreElMas`): tocarla elige esa misma opción.
+//  (`BotonMasOpcion.esYalaIA`) lleva la Gota en vez de la chispa, en la hoja y en el abanico, sobre un círculo
+//  translúcido del color del tema (ni dorado, card YAL-678, ni blanco, card YAL-694), y la Gota viva flota encima del «+» (`GotaVivaSobreElMas`):
+//  tocarla elige esa misma opción.
 //
 
 import SwiftUI
@@ -25,9 +26,12 @@ struct BotonMasOpcion: Identifiable {
     /// Función de Pro sin Pro: el círculo sale al 50 % con el candado dorado. Elegirla sigue llamando a `elegir`, y
     /// quien monta el botón decide (el paywall).
     var conCandado = false
-    /// La opción de Yala IA: con la mascota encendida lleva la Gota, y la Gota viva se sienta sobre el «+» para elegirla
+    /// La opción de Yala IA: con la mascota encendida lleva la Gota, y la Gota viva flota sobre el «+» para elegirla
     /// de un toque.
     var esYalaIA = false
+
+    /// ¿Se dibuja con la Gota? Solo Yala IA y con la mascota encendida; si no, la chispa sobre su relleno.
+    func llevaGota(_ conGota: Bool) -> Bool { conGota && esYalaIA }
 }
 
 struct BotonMas: View {
@@ -82,7 +86,7 @@ struct BotonMas: View {
                 boton
             }
             .frame(width: Self.ladoGesto, height: Self.ladoGesto)
-            .overlay(alignment: .top) { gotaSentada }
+            .overlay(alignment: .top) { gotaFlotante }
             .padding(.trailing, DS.Spacing.xl)
             // El borde de abajo del círculo visible queda a `compactFabLift` de la barra de pestañas.
             .padding(.bottom, DS.Button.compactFabLift - (Self.ladoGesto - DS.Button.compactFabSize) / 2)
@@ -126,16 +130,16 @@ struct BotonMas: View {
             .coachMarkAnchor(anclaGuia)
     }
 
-    /// La Gota viva sentada sobre el «+» (6C). Se aparta mientras el abanico está abierto: ahí la opción de Yala IA ya
+    /// La Gota viva que flota encima del «+», sin pisar su zona de toque (YAL-678). Se aparta mientras el abanico está abierto: ahí la opción de Yala IA ya
     /// es la Gota.
     @ViewBuilder
-    private var gotaSentada: some View {
+    private var gotaFlotante: some View {
         if let opcion = GotaVivaSobreElMasLogic.opcion(en: opciones, muestraMascota: conGota) {
             GotaVivaSobreElMas(opcion: opcion) {
                 alAbrir()
                 elegir(opcion.id)
             }
-            .offset(y: -GotaVivaSobreElMasLogic.subida(ladoGesto: Self.ladoGesto, ladoCirculo: DS.Button.compactFabSize))
+            .offset(y: -GotaVivaSobreElMasLogic.subida)
             .opacity(arcoAbierto ? 0 : 1)
             .allowsHitTesting(!arcoAbierto)
             .accessibilityHidden(arcoAbierto)
@@ -159,34 +163,48 @@ struct BotonMas: View {
     private func opcionDelAbanico(_ opcion: BotonMasOpcion, en indice: Int) -> some View {
         let elegida = resaltada == opcion.id
         let apagada = resaltada != nil && !elegida
-        let lugar = posicion(indice)
-        let alDerecho = BotonMasAbanico.etiquetaAlDerecho(lugar, radio: radio)
-        // El nombre va en capa encima del círculo resaltado: no lo empuja hacia abajo y, en la mitad derecha del arco,
-        // se alinea a su borde derecho para no salir de la pantalla con letra grande (refinamientos 2.4).
-        let encima = DS.Spacing.xs + BotonMasAbanico.ladoOpcion * (BotonMasAbanico.escalaResaltada - 1) / 2
         return BotonMasCirculo(opcion: opcion, lado: BotonMasAbanico.ladoOpcion, conGota: conGota)
             .scaleEffect(elegida ? BotonMasAbanico.escalaResaltada : (apagada ? 0.9 : 1))
-            .shadow(color: opcion.relleno.opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
-            .overlay(alignment: alDerecho ? .topTrailing : .top) {
-                if elegida {
-                    Text(opcion.texto)
-                        .font(DS.Typography.subheadline.weight(.semibold))
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, DS.Spacing.md)
-                        .padding(.vertical, DS.Spacing.xs)
-                        .background(Capsule().fill(Color.black.opacity(0.75)))
-                        .fixedSize()
-                        .alignmentGuide(.top) { $0[.bottom] + encima }
-                        .transition(.opacity)
+            .shadow(color: (opcion.llevaGota(conGota) ? theme.accent : opcion.relleno).opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
+            .opacity(apagada ? 0.35 : 1)
+            // El nombre sale desde que se abre, por fuera del arco (card YAL-694). Con otra opción resaltada baja de tono
+            // menos que su círculo: se sigue leyendo.
+            .overlay { nombreDelAbanico(opcion, en: posicion(indice)).opacity(apagada ? 0.6 : 1) }
+            .offset(arcoAbierto ? posicion(indice) : .zero)
+            .scaleEffect(arcoAbierto ? 1 : 0.3)
+            .opacity(arcoAbierto ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// El nombre de una opción: a la izquierda de su círculo, y encima en la de arriba del todo (ahí la izquierda es del
+    /// círculo de al lado). Si no cabe hasta el borde de la pantalla, la letra se encoge; nunca se corta.
+    @ViewBuilder
+    private func nombreDelAbanico(_ opcion: BotonMasOpcion, en lugar: CGSize) -> some View {
+        let nombre = Text(opcion.texto)
+            .font(DS.Typography.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .foregroundStyle(.white)
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, DS.Spacing.xs)
+            .background(Capsule().fill(Color.black.opacity(0.85)))
+        let desdeElCentro = BotonMasAbanico.ladoOpcion / 2 + BotonMasAbanico.aireEtiqueta
+        if BotonMasAbanico.etiquetaArriba(lugar, radio: radio) {
+            let derecha = BotonMasAbanico.sitioALaDerecha
+            nombre
+                .fixedSize()
+                .visualEffect { contenido, marco in
+                    contenido.offset(x: BotonMasAbanico.corrimientoDeArriba(ancho: marco.size.width, derecha: derecha),
+                                     y: -desdeElCentro - marco.size.height / 2)
                 }
-            }
-        .opacity(apagada ? 0.35 : 1)
-        .offset(arcoAbierto ? posicion(indice) : .zero)
-        .scaleEffect(arcoAbierto ? 1 : 0.3)
-        .opacity(arcoAbierto ? 1 : 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        } else {
+            let ancho = BotonMasAbanico.anchoEtiqueta(lugar, contenedor: contenedor)
+            nombre
+                .frame(width: ancho, alignment: .trailing)
+                .offset(x: -desdeElCentro - ancho / 2, y: BotonMasAbanico.subidaEtiqueta(lugar, radio: radio))
+        }
     }
 
     /// Del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
@@ -239,7 +257,7 @@ enum BotonMasAbanico {
     static let escalaResaltada: CGFloat = 1.25
     static let radioMaximo: CGFloat = 168
     static let radioMinimo: CGFloat = 140
-    /// Alto reservado para el nombre que sale encima del círculo resaltado.
+    /// Alto reservado para el nombre que sale encima del círculo de arriba.
     static let altoEtiqueta: CGFloat = 36
     /// Aire hasta el borde del contenedor.
     static let margen: CGFloat = DS.Spacing.sm
@@ -267,9 +285,31 @@ enum BotonMasAbanico {
         return CGSize(width: cos(radianes) * radio, height: -sin(radianes) * radio)
     }
 
-    /// En la mitad derecha del arco (cerca del borde de la pantalla), el nombre se alinea al borde derecho del círculo.
-    static func etiquetaAlDerecho(_ posicion: CGSize, radio: CGFloat) -> Bool {
-        posicion.width > -radio / 2
+    /// Del borde del círculo a su nombre: lo que crece el círculo resaltado (8 pt) más 4 de aire, así el nombre no se mueve
+    /// al resaltar.
+    static let aireEtiqueta: CGFloat = ladoOpcion * (escalaResaltada - 1) / 2 + DS.Spacing.xs
+
+    /// ¿El nombre va encima del círculo? Solo en la opción de arriba del todo; las demás lo llevan a la izquierda.
+    static func etiquetaArriba(_ posicion: CGSize, radio: CGFloat) -> Bool {
+        posicion.width > -radio * 0.25
+    }
+
+    /// Lo que mide el sitio del nombre a la izquierda de un círculo, hasta el borde del contenedor.
+    static func anchoEtiqueta(_ posicion: CGSize, contenedor: CGSize) -> CGFloat {
+        max(ladoOpcion, contenedor.width - centroDelMas.width + posicion.width - ladoOpcion / 2 - aireEtiqueta - margen)
+    }
+
+    /// Los nombres de la izquierda suben un poco según lo alto que esté su círculo, para no rozar al círculo de abajo.
+    static func subidaEtiqueta(_ posicion: CGSize, radio: CGFloat) -> CGFloat {
+        posicion.height / radio * DS.Spacing.md
+    }
+
+    /// Lo que hay del centro del círculo de arriba (el del «+») al borde derecho de la pantalla, sin el margen.
+    static var sitioALaDerecha: CGFloat { centroDelMas.width - margen }
+
+    /// Cuánto se corre a la izquierda el nombre de arriba, centrado en su círculo, si centrado saliera de la pantalla.
+    nonisolated static func corrimientoDeArriba(ancho: CGFloat, derecha: CGFloat) -> CGFloat {
+        min(0, derecha - ancho / 2)
     }
 
     /// `nil` si el dedo no se alejó del «+» lo bastante (menos de casi la mitad del radio): soltar ahí no elige nada.
@@ -285,7 +325,8 @@ enum BotonMasAbanico {
 }
 
 /// El círculo de color de una opción, con el candado dorado si es de Pro. La de Yala IA, con la mascota encendida,
-/// lleva la Gota en vez de la chispa (6A, quieta: la que se mueve es la del «+»).
+/// lleva la Gota en vez de la chispa (6A, quieta: la que se mueve es la del «+») sobre un círculo
+/// translúcido (`FondoDeYalaIA`): el dorado chocaba con su color y el blanco resaltaba demasiado (Jürgen, 21 y 22-dic-2026).
 struct BotonMasCirculo: View {
     let opcion: BotonMasOpcion
     let lado: CGFloat
@@ -296,7 +337,7 @@ struct BotonMasCirculo: View {
     var body: some View {
         icono
             .frame(width: lado, height: lado)
-            .background(Circle().fill(opcion.relleno.opacity(opcion.conCandado ? 0.5 : 1)))
+            .background { fondo }
             .overlay(alignment: .topTrailing) {
                 if opcion.conCandado {
                     BotonMasCandado(lado: lado * 0.32)
@@ -306,9 +347,18 @@ struct BotonMasCirculo: View {
     }
 
     @ViewBuilder
+    private var fondo: some View {
+        if opcion.llevaGota(conGota) {
+            FondoDeYalaIA()
+        } else {
+            Circle().fill(opcion.relleno.opacity(opcion.conCandado ? 0.5 : 1))
+        }
+    }
+
+    @ViewBuilder
     private var icono: some View {
-        if conGota && opcion.esYalaIA {
-            MascotaGota(estado: .reposo, lado: lado * 0.66, paleta: MascotaPaleta(tema: theme), animada: false,
+        if opcion.llevaGota(conGota) {
+            MascotaGota(estado: .reposo, lado: lado * 0.72, paleta: MascotaPaleta(tema: theme), animada: false,
                         sombra: false, encuadre: .cuerpo, creceConTexto: false)
                 .opacity(opcion.conCandado ? 0.6 : 1)
         } else {
@@ -316,6 +366,19 @@ struct BotonMasCirculo: View {
                 .font(.system(size: lado * 0.38, weight: .semibold)) // A11Y-DT: icono dentro de un círculo de tamaño fijo
                 .foregroundStyle(opcion.iconoColor)
         }
+    }
+}
+
+/// El fondo de Yala IA con la Gota: translúcido, teñido con el acento del tema (card YAL-694). El círculo del color de las
+/// tarjetas era blanco sólido en claro y resaltaba más que las otras tres opciones. El material desenfoca lo de detrás para
+/// que no se lea a través.
+private struct FondoDeYalaIA: View {
+    @Environment(\.yalaTheme) private var theme
+
+    var body: some View {
+        Circle()
+            .fill(.ultraThinMaterial)
+            .overlay(Circle().fill(theme.accent.opacity(0.25)))
     }
 }
 

@@ -174,7 +174,7 @@ final class YalaAILoteDecidido07UITests: XCTestCase {
             swipes += 1
         }
         XCTAssertTrue(fab.exists, "Con Pro también se tiene que poder ocultar el botón de Yala IA.")
-        XCTAssertTrue(fab.label.hasPrefix("Yala IA"), "El interruptor se llama «\(fab.label)».")
+        XCTAssertTrue(fab.label.hasPrefix("Botón de Yala IA"), "El interruptor se llama «\(fab.label)».")
 
         // «Qué sale en el resumen» y «Tono» van ENCIMA del interruptor al que se bajó arriba. Desde el 2026-10-23 (L16-5) la
         // sección «Interfaz» sale siempre y la lista es más larga: la fila podía quedar bajo la barra de navegación y el

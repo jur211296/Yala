@@ -126,6 +126,41 @@ struct PersonalizationSettingsView: View {
             // «Modo de uso» (Solo gastos) salió de aquí con la decisión 48 de la revisión 2.3 (F1): vive en Ajustes ›
             // «Cómo usas Yala», bajo «Yala completo» (`UsageModeSettingsView`).
 
+            // MARK: - Yala IA
+            // Todo lo de Yala IA junto y lo primero de la pantalla (build 7, card YAL-678; Jürgen, 21-dic-2026: «podrían
+            // reubicarse para darle más visibilidad, peso y orden»). Eran cuatro filas en tres bloques, dos de ellas con el
+            // mismo nombre. Primero lo que se ve (el botón y la mascota), luego cómo habla y qué cuenta.
+            YalaSettingsSection(L10n.Chat.assistantName) {
+                // El botón, para todos (UX 2.2 · L14-12, opción B): un Pro que no quiere IA no tenía cómo quitarlo.
+                YalaSettingsToggleRow(MascotaVaciosText.boton, isOn: $prefs.chatFABVisible) {
+                    if !isProUser {
+                        ProBadge(size: .small)
+                    }
+                }
+                .accessibilityIdentifier("personalization_row_chat_fab")
+
+                // La mascota: si se muestra y dónde (punto 25 de la mascota, card YAL-452).
+                YalaSettingsValueRow(MascotaVaciosText.mascota) {
+                    showingYalaIAMascota = true
+                }
+                .accessibilityIdentifier("personalization_row_yala_ia_mascota")
+
+                // UX 2.2 · L14-10 (opción C): la misma hoja que el botón de ajustes del chat.
+                YalaSettingsValueRow(L10n.AISettings.title) {
+                    showingAIPersonalization = true
+                }
+                .accessibilityIdentifier("personalization_row_ai_tone")
+
+                // UX 2.2 · L16-8: «Qué sale en el resumen» (antes «Personalizar resumen de IA»): controla Estadísticas ›
+                // Resumen, y de lo que enciende solo las Observaciones son de IA.
+                YalaSettingsValueRow(L10n.Settings.customizeAISummary) {
+                    showingSmartInsightsSettings = true
+                }
+                .accessibilityIdentifier("personalization_row_ai_summary")
+            } footer: {
+                Text(L10n.Widget.chatFabHint)
+            }
+
             // MARK: - Interfaz
             // UX 2.2 · L16-5 (opción B de Jürgen, 2026-10-23): la fila sale SIEMPRE. Antes solo existía si en la bienvenida
             // se había elegido idioma, y no había otra forma de cambiarlo. Lleva su propia ayuda: va en su bloque, con la
@@ -170,22 +205,6 @@ struct PersonalizationSettingsView: View {
             }
 
             YalaSettingsSection {
-                // UX 2.2 · L14-10 (opción C): el tono se busca en Ajustes, y aquí solo estaba el resumen, que es otra
-                // cosa. La fila abre la misma hoja que el botón de ajustes del chat.
-                YalaSettingsValueRow(L10n.AISettings.title) {
-                    showingAIPersonalization = true
-                }
-                .accessibilityIdentifier("personalization_row_ai_tone")
-
-                // UX 2.2 · L16-8: «Qué sale en el resumen» (antes «Personalizar resumen de IA»): controla Estadísticas ›
-                // Resumen, y de lo que enciende solo las Observaciones son de IA.
-                YalaSettingsValueRow(L10n.Settings.customizeAISummary) {
-                    showingSmartInsightsSettings = true
-                }
-                .accessibilityIdentifier("personalization_row_ai_summary")
-            }
-
-            YalaSettingsSection {
                 YalaSettingsToggleRow(
                     L10n.Settings.colorfulIcons,
                     isOn: $prefs.colorfulIcons,
@@ -195,27 +214,6 @@ struct PersonalizationSettingsView: View {
                 .accessibilityIdentifier("settings_colorful_icons_toggle")
             } footer: {
                 Text(forcesMonochromeIcons ? L10n.Settings.colorfulIconsDisabledByTheme : L10n.UXL15.colorfulIconsFooter)
-            }
-
-            // Yala IA, la mascota: dónde aparece (punto 25 de la mascota, card YAL-452).
-            YalaSettingsSection {
-                YalaSettingsValueRow(MascotaText.nombre) {
-                    showingYalaIAMascota = true
-                }
-                .accessibilityIdentifier("personalization_row_yala_ia_mascota")
-            }
-
-            // El botón de Yala IA, para todos (UX 2.2 · L14-12, opción B): un Pro que no quiere IA no tenía cómo
-            // quitarlo, y el comentario de aquí lo mandaba a unas «preferencias del Panel» que no existían.
-            YalaSettingsSection {
-                YalaSettingsToggleRow(L10n.Widget.chatFabToggle, isOn: $prefs.chatFABVisible) {
-                    if !isProUser {
-                        ProBadge(size: .small)
-                    }
-                }
-                .accessibilityIdentifier("personalization_row_chat_fab")
-            } footer: {
-                Text(L10n.Widget.chatFabHint)
             }
 
             // MARK: - Calendario

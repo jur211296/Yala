@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-22-mascota-separada-del-mas-y-yala-ia-ordenada"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Shared/GotaVivaSobreElMas.swift",
+    "Yala/App/Logic/MascotaGruposFrase.swift"
+  ],
+  "coverage": "unit:YalaTests/Build7Lote2MascotaYalaIA/Build7Lote2MascotaYalaIATests + unit:YalaTests/MascotaGrupos/MascotaGruposFraseTests + xcuitest:YalaUITests/Build7Lote2CapturasUITests + xcuitest:YalaUITests/PersonalizationGroupedListUITests | 2026-12-22 (build 7 de 2.4, lote 2, card YAL-678): la Gota del «+» mide 56 pt, flota de pie sobre su propio suelo y su marco no cruza el del «+» (el borde de arriba del «+» abre la hoja); el margen de abajo de cada página deja sitio a la Gota si la mascota está encendida, y al final de Compartido no tapa ninguna tarjeta. El botón de Yala IA de la hoja y del abanico va sin dorado con la Gota y con él si la mascota está apagada. El globo de la nota de salud tiene tres niveles. La frase de Compartido nombra cada grupo una sola vez, dice quién y cuánto en los dos sentidos, dos grupos como mucho con su cierre, y ninguna cifra con «Ocultar montos». Personalización junta lo de Yala IA en su primera sección, con cinco nombres distintos en los 16 idiomas. Capturas de antes y después en claro y oscuro en capturas/2026-12-21-build7-lote2/. Sustituye el «se sienta 1 pt sobre el círculo» de la entrada del 19-dic.",
+  "lastVerified": "2026-12-22"
+}
