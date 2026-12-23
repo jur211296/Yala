@@ -6,29 +6,41 @@
 /* Punto 20: hoja del grupo recién creado, junto a la mascota. */
 "mascotagrupos.invitar" = "準備できました。リンクを用意します。開いた人はグループに参加できます。";
 
-/* Punto 21: lo que te deben en un grupo, una sola persona (no se nombra). %@ = grupo. */
-"mascotagrupos.tedeben.una" = "%@で受け取る分があります。";
+/* Punto 21: la frase bajo el total de Compartido (build 7, card YAL-678). */
+/* Una línea por grupo. %1$@ = grupo, %2$@ = lo que pasa en él (una de las frases de abajo, sin punto). */
+"mascotagrupos.linea" = "%1$@：%2$@。";
 
-/* Punto 21: %1$@ = nombres (2-3, unidos), %2$@ = grupo. */
-"mascotagrupos.tedeben.varias" = "%2$@で%1$@から受け取る分があります。";
+/* En el mismo grupo te deben unas personas y tú debes a otras. %1$@ = lo que te deben, %2$@ = lo que debes. */
+"mascotagrupos.dos" = "%1$@。また、%2$@";
 
-/* Punto 21: más de tres personas te deben. %@ = grupo. */
-"mascotagrupos.tedeben.muchas" = "%@で何人かから受け取る分があります。";
+/* Te debe una persona. %1$@ = persona, %2$@ = importe. */
+"mascotagrupos.tedebe.una" = "%1$@から%2$@を受け取ります";
+/* Te deben 2 o 3 personas. %1$@ = nombres unidos, %2$@ = suma. */
+"mascotagrupos.tedeben.varias" = "%1$@から合計%2$@を受け取ります";
+/* Te deben más de 3 personas. %@ = suma. */
+"mascotagrupos.tedeben.muchas" = "何人かから合計%@を受け取ります";
+/* Debes a una persona. %1$@ = importe, %2$@ = persona. */
+"mascotagrupos.debes.una" = "%2$@に%1$@を支払います";
+/* Debes a 2 o 3 personas. %1$@ = suma, %2$@ = nombres unidos. */
+"mascotagrupos.debes.varias" = "%2$@に合計%1$@を支払います";
+/* Debes a más de 3 personas. %@ = suma. */
+"mascotagrupos.debes.muchas" = "何人かに合計%@を支払います";
+/* La misma persona te debe y le debes (en divisas distintas). %1$@ = persona, %2$@ = te debe, %3$@ = le debes. */
+"mascotagrupos.mutuo" = "%1$@から%2$@を受け取り、%3$@を支払います";
 
-/* Punto 21: %1$@ = importe, %2$@ = persona, %3$@ = grupo. */
-"mascotagrupos.debes.una" = "%3$@で%2$@に%1$@の支払いがあります。";
+/* Las mismas, con «Ocultar montos». %@ = persona o nombres. */
+"mascotagrupos.tedebe.una.sinmonto" = "%@から受け取る分があります";
+"mascotagrupos.tedeben.varias.sinmonto" = "%@から受け取る分があります";
+"mascotagrupos.tedeben.muchas.sinmonto" = "何人かから受け取る分があります";
+"mascotagrupos.debes.una.sinmonto" = "%@に支払う分があります";
+"mascotagrupos.debes.varias.sinmonto" = "%@に支払う分があります";
+"mascotagrupos.debes.muchas.sinmonto" = "何人かに支払う分があります";
+"mascotagrupos.mutuo.sinmonto" = "%@とお互いに支払う分があります";
 
-/* Punto 21 con «Ocultar montos»: %1$@ = persona, %2$@ = grupo. */
-"mascotagrupos.debes.una.sinmonto" = "%2$@で%1$@に支払う分があります。";
-
-/* Punto 21: debes a varias personas. %1$@ = importe total, %2$@ = grupo. */
-"mascotagrupos.debes.varias" = "%2$@で%1$@の支払いがあります。";
-
-/* Punto 21 con «Ocultar montos». %@ = grupo. */
-"mascotagrupos.debes.varias.sinmonto" = "%@で支払う分があります。";
-
-/* Punto 21: cierre cuando hay más grupos con saldos. */
-"mascotagrupos.mas" = "ほかのグループにも残高があります。";
+/* Cierre: queda un grupo más con saldos. */
+"mascotagrupos.mas.uno" = "ほかのグループにも未精算の残高があります。";
+/* Cierre: quedan varios grupos más con saldos. */
+"mascotagrupos.mas.varios" = "ほかのグループにも未精算の残高があります。";
 
 /* Punto 22: el grupo quedó en cero. %@ = grupo. */
 "mascotagrupos.cuentasclaras" = "%@では誰も借りがありません。誰かが費用を追加したらお知らせします。";

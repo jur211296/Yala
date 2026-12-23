@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (166 entradas)
+## Índice (167 entradas)
 
-> **No hace falta leer este fichero entero** — son 390 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 391 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-22` [Lote del 22-dic (16:31): los despliegues de las sesiones de Yala pasan solos a Dan](#2026-12-22-lote-del-22-dic-1631-los-despliegues-de-las-sesiones-de-yala-pasan-solos-a-dan)
 - `2026-12-22` [El diseño visual de Yala puede ir en sesión manual, cuando Jürgen lo indique](#2026-12-22-el-diseo-visual-de-yala-puede-ir-en-sesin-manual-cuando-jrgen-lo-indique)
 - `2026-12-22` [Lote del 22-dic (07:18): los nombres en el abanico del «+» y el recorte de los widgets de iOS](#2026-12-22-lote-del-22-dic-0718-los-nombres-en-el-abanico-del--y-el-recorte-de-los-widgets-de-ios)
 - `2026-12-21` [Lote del 21-dic (21:33): los comentarios de la build 7, los logos de las IA y la auditoría de los wi](#2026-12-21-lote-del-21-dic-2133-los-comentarios-de-la-build-7-los-logos-de-las-ia-y-la-auditora-de-los-widgets-de-ios)
@@ -192,6 +193,12 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-22] Lote del 22-dic (16:31): los despliegues de las sesiones de Yala pasan solos a Dan
+**Contexto:** decisión de Jürgen en el chat de Frank del 22-dic (16:31, Lima), capturada por el bot dueño (ADR-082 de casa). La registra la sesión del rediseño del abanico del «+» (YAL-710), que no despliega nada.
+**Decisión:** todo despliegue que salga de una sesión de Yala (gateway, web u otros) se le pasa a Dan automáticamente, sin esperar una orden previa de Jürgen.
+**Razones:** evitar que lo desplegado se quede atrás de lo mergeado.
+**Consecuencias:** la sesión sigue sin desplegar: deja en su cierre qué hay que desplegar y en qué orden, y eso va a Dan. No cambia el release de la app, que sigue siendo de Jürgen.
 
 ### [2026-12-22] El diseño visual de Yala puede ir en sesión manual, cuando Jürgen lo indique
 **Contexto:** Decisión de Jürgen del 22-dic (12:53, Lima), en el chat de Frank, capturada por el bot dueño (ADR-082 de casa). La registra la sesión de los widgets pequeños y la galería (YAL-693), que corrió en semi: Jürgen no pidió manual para ella.

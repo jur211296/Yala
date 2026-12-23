@@ -47,10 +47,12 @@ struct FabStackClearanceTests {
     }
 
     /// El «+» único de la variante B (2-dic-2026): círculo de 50 a 13 pt de la barra y `Spacing.sm` de aire encima. Es el
-    /// margen que Jürgen pidió reducir «lo más posible»: 71 pt, frente a los 164 de la pila de dos.
+    /// margen que Jürgen pidió reducir «lo más posible»: 71 pt, frente a los 164 de la pila de dos. Con la Gota encima,
+    /// `Build7Lote2MascotaYalaIATests`.
     @Test func compactClearance_leavesJustTheAirAboveTheSinglePlus() {
-        #expect(DS.Button.compactFabClearance == DS.Button.compactFabSize + DS.Button.compactFabLift + DS.Spacing.sm)
-        #expect(DS.Button.compactFabClearance == 71)
-        #expect(DS.Button.compactFabClearance < DS.Button.fabStackClearance(buttons: 1))
+        let sinGota = DS.Button.compactFabClearance(conGota: false)
+        #expect(sinGota == DS.Button.compactFabSize + DS.Button.compactFabLift + DS.Spacing.sm)
+        #expect(sinGota == 71)
+        #expect(sinGota < DS.Button.fabStackClearance(buttons: 1))
     }
 }

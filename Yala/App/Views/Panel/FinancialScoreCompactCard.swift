@@ -81,17 +81,29 @@ struct FinancialScoreCompactCard: View {
     }
 
     /// Lo que dice Yala IA: la nota (o que aún no la hay), el paso breve y, si la hay, la línea de lo que la nota no ve.
-    /// Sin cifras de dinero: la nota es un número de 0 a 100, no un monto.
+    /// Sin cifras de dinero: la nota es un número de 0 a 100, no un monto; por eso vale `.rico`, que no se enmascara.
+    ///
+    /// Tres niveles (build 7, card YAL-678; Jürgen, 21-dic-2026: «todo mismo tamaño, no da peso a nada específico»): la
+    /// nota en grande y en su línea, el paso en gris, y lo que la nota no ve en pequeño.
     static func dice(_ score: FinancialScore, isExpensesOnlyMode: Bool) -> GotaDice {
         let cabeza = score.total.map { MascotaBandejaText.Pestanas.saludNota($0) } ?? MascotaBandejaText.Pestanas.saludSinNota
         var partes: [GotaDice.Parte] = [
-            .destacado(cabeza),
-            .texto(" " + FinancialScoreCopy.cardMessage(for: score, isExpensesOnlyMode: isExpensesOnlyMode)),
+            .rico(nivel(cabeza, fuente: DS.Typography.headline)),
+            .rico(nivel("\n" + FinancialScoreCopy.cardMessage(for: score, isExpensesOnlyMode: isExpensesOnlyMode),
+                        fuente: DS.Typography.subheadline, color: .secondary)),
         ]
         if let unseen = FinancialScoreCopy.unseenLine(for: score, isExpensesOnlyMode: isExpensesOnlyMode) {
-            partes.append(.texto("\n" + unseen))
+            partes.append(.rico(nivel("\n" + unseen, fuente: DS.Typography.caption, color: .secondary)))
         }
         return GotaDice(id: "salud", partes: partes, identificador: "health_compact_message")
+    }
+
+    /// Un nivel del globo: su letra y su color.
+    private static func nivel(_ texto: String, fuente: Font, color: Color = .primary) -> AttributedString {
+        var trozo = AttributedString(texto)
+        trozo.font = fuente
+        trozo.foregroundColor = color
+        return trozo
     }
 
     private var chevron: some View {

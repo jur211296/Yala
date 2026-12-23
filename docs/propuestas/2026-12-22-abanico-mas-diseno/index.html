@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Abanico del «+»: tres propuestas</title>
+<meta name="claude:search" content="Prototipo interactivo de Yala, app de finanzas personales para iOS. Compara el abanico del botón «+» de hoy con tres propuestas de etiquetas, en claro y oscuro, dentro de un iPhone. Se mantiene pulsado el «+», se desliza y se suelta sobre Manual, Voz, Imagen o Yala IA.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f6,#0b0b16);--card:light-dark(#fff,#191a2b);--ink:light-dark(#15151f,#f3f3fa);--mut:light-dark(#5d5d6e,#a5a6bd);--line:light-dark(#dedee6,#2d2e45);--ac:light-dark(#5053d9,#939bff);--acf:#5053d9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:28px 16px 64px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}
+h3{font-size:19px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:66ch}.mut{color:var(--mut)}
+a{color:var(--ac)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,402px) minmax(0,1fr);gap:48px;align-items:start;margin-top:22px}
+.lado{position:sticky;top:20px;display:grid;gap:18px}
+.grupo{display:grid;gap:6px}.grupo>span{font-size:14px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card)}
+.seg button[aria-pressed=true]{background:var(--acf);border-color:var(--acf);color:#fff;font-weight:600}
+.arriba{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:20px}
+.nota{background:var(--card);border-radius:20px;padding:18px 20px}
+.nota ul{margin:8px 0 0;padding-left:20px}.nota li{margin:4px 0}
+.muro{margin-top:56px;display:grid;gap:44px}
+.fila{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}
+figure{margin:0}.real{width:100%;display:block;border-radius:20px;box-shadow:0 0 0 1px var(--line)}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin-top:12px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:20px}.lado{position:static}.marco{margin:auto;width:100%;max-width:402px}.fila{grid-template-columns:repeat(2,minmax(0,1fr))}.refs{grid-template-columns:1fr}}
+
+/* El teléfono: medidas en puntos de iOS, escaladas con --s */
+.marco{position:relative;overflow:hidden;border-radius:calc(54px*var(--s));height:calc(var(--h)*var(--s)*1px);box-shadow:0 0 0 1px var(--line),0 18px 50px #0002;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.recorte .marco,.marco.recorte{border-radius:20px;box-shadow:0 0 0 1px var(--line)}
+.tel{position:absolute;left:0;bottom:0;width:calc(var(--w)*1px);height:874px;transform:scale(var(--s));transform-origin:0 100%;--ind:#6063f1;--fan:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif}
+.fondo{position:absolute;right:0;bottom:0;width:402px;height:874px;background-size:402px 874px}
+.claro .fondo{background-image:url(panel-claro.jpg)}.oscuro .fondo{background-image:url(panel-oscuro.jpg)}
+.velo{position:absolute;inset:0;background:#00000059;opacity:0;transition:opacity .25s}
+.on .velo{opacity:1}
+.barra{clip-path:inset(791px 20.5px 21px 20.5px round 31px);transition:filter .25s}
+.on .barra{filter:brightness(.88)}
+.mas{position:absolute;right:20px;bottom:90px;width:62px;height:62px;border:0;padding:0;background:none;touch-action:none;border-radius:50%}
+.mas i{position:absolute;inset:6px;border-radius:50%;background:var(--ind);box-shadow:0 3px 9px #6063f147;display:grid;place-items:center;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.mas svg{width:22px;height:22px;stroke:#fff;stroke-width:2.2;stroke-linecap:round;transition:transform .3s}
+.on .mas i{transform:scale(.9)}.on .mas svg{transform:rotate(45deg)}
+.viva{position:absolute;right:23px;bottom:154px;width:56px;height:56px;transition:opacity .2s}
+.viva b{position:absolute;left:9px;bottom:0;width:38px;height:9px;border-radius:50%;background:#fff;border:1px solid #6063f166;box-shadow:0 2px 5px #0003}
+.oscuro .viva b{background:#2b2b38;border-color:#818cf8b3}
+.viva svg{position:absolute;inset:0}.on .viva{opacity:0}
+.op{position:absolute;right:51px;bottom:121px;width:0;height:0;opacity:0;transform:scale(.3);transition:transform .34s cubic-bezier(.25,1.35,.5,1),opacity .2s;pointer-events:none}
+.on .op{opacity:1;transform:translate(calc(var(--x)*1px),calc(var(--y)*1px))}
+.ci{position:absolute;width:calc(var(--d)*1px);height:calc(var(--d)*1px);left:calc(var(--d)*-.5px);top:calc(var(--d)*-.5px);border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 10px color-mix(in srgb,var(--c) 30%,#0000);transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .2s,box-shadow .2s}
+.ci>svg{width:44%;height:44%}.ia .ci>svg{width:72%;height:72%}
+.ia .ci{background:color-mix(in srgb,#6063f1 25%,#ffffffb8);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 0 10px #6063f140}
+.oscuro .ia .ci{background:color-mix(in srgb,#6063f1 32%,#2a2a36d9)}
+.nm{position:absolute;white-space:nowrap;font-weight:600;font-size:calc(var(--f)*1px);line-height:1.25;transition:transform .22s cubic-bezier(.3,1.4,.5,1),opacity .2s,background .2s,color .2s;display:flex;align-items:center}
+.hay .op:not(.hl) .ci{opacity:.35;transform:scale(.9)}.hay .op:not(.hl) .nm{opacity:.6}
+.op.hl{z-index:2}.op.hl .ci{transform:scale(1.25);box-shadow:0 0 22px color-mix(in srgb,var(--c) 60%,#0000)}
+
+/* Hoy */
+.p-hoy .nm{right:44px;top:0;transform:translateY(calc(-50% + var(--sub)*1px));background:#000000d9;color:#fff;border-radius:99px;padding:4px 8px}
+.p-hoy .ia .nm{right:auto;left:0;top:-44px;transform:translate(min(-50%,calc(43px - 100%)),-100%)}
+
+/* A · El nombre sale del botón */
+.p-a .nm{right:0;top:0;height:calc(var(--f)*1px + 21px);padding:0 38px 0 15px;border-radius:99px;background:var(--t);color:var(--tx);transform:translateY(-50%);transform-origin:100% 50%;box-shadow:0 2px 8px #0000002e}
+.p-a .op.hl .nm{transform:translateY(-50%) scale(1.2)}
+.p-a .op.hl .ci{transform:scale(1.2)}
+.p-a.vivo .nm{background:var(--c)}.p-a.vivo .ia .nm{background:var(--t)}
+.p-a.on .hay .op:not(.hl),.p-c.on .hay .op:not(.hl){opacity:.5}.p-a .hay .op:not(.hl) .nm,.p-a .hay .op:not(.hl) .ci,.p-c .hay .op:not(.hl) .nm,.p-c .hay .op:not(.hl) .ci{opacity:1}
+
+/* B · Sin etiqueta, con el velo del tema */
+.p-b .velo{background:#f4f4f6e0;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.p-b.oscuro .velo{background:#06060fc7}
+.p-b .barra{filter:none}
+.p-b .nm{right:39px;top:0;transform:translateY(-50%);transform-origin:100% 50%;color:#15151f;font-size:calc(var(--f)*1.13px)}
+.p-b.oscuro .nm{color:#fff}
+.p-b .op.hl .nm{transform:translate(-8px,-50%) scale(1.12);color:var(--tb)}
+.p-b.oscuro .op.hl .nm{color:var(--to)}
+.p-b .hay .op:not(.hl) .nm{opacity:.62}
+
+/* C · Ficha de Yala */
+.p-c .nm{right:-31px;top:0;height:62px;padding:0 66px 0 20px;border-radius:31px;background:#fff;color:#15151f;transform:translateY(-50%);transform-origin:calc(100% - 31px) 50%;box-shadow:0 0 1px #0005,0 3px 12px #0000002b;font-size:calc(var(--f)*1.07px)}
+.p-c.oscuro .nm{background:#24253a;color:#fff;box-shadow:0 0 0 .5px #ffffff2b,0 3px 12px #0006}
+.p-c .op.hl .nm{transform:translateY(-50%) scale(1.12);background:var(--t);color:var(--tx)}
+.p-c .op.hl .ci{transform:scale(1.12);box-shadow:none}
+.p-c .hay .op:not(.hl) .ci{transform:none}.p-c.on .hay .op:not(.hl){opacity:.62}
+.p-c .ci{box-shadow:none}
+
+.hoja{position:absolute;right:0;bottom:0;width:402px;height:874px;background-size:402px 874px;opacity:0;pointer-events:none;transition:opacity .2s;border:0}
+.claro .hoja{background-image:url(hoja-claro.jpg)}.oscuro .hoja{background-image:url(hoja-oscuro.jpg)}
+.tel.sheet .hoja{opacity:1;pointer-events:auto}
+.quieto *{transition:none!important}
+@media(prefers-reduced-motion:reduce){.tel *{transition:none!important}}
+#dijo{min-height:24px;margin:12px 0 0;text-align:center;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>El abanico del «+», sin cápsulas negras</h1>
+<p class="mut">Tres maneras de que el nombre y su botón se lean como una sola cosa. Mantén pulsado el «+», desliza hasta una opción y suelta. Un toque corto abre «Nuevo registro».</p>
+<p class="mut">En las tres, los cuatro nombres van a la izquierda de su botón, también el de Yala IA. Para que quepan, el arco se abre un poco más: de 168 puntos a 186 en A y B, y a 192 en C.</p>
+
+<div class="arriba">
+<div class="grupo"><span>Propuesta</span><div class="seg" id="s-p"></div></div>
+<div class="grupo"><span>Apariencia</span><div class="seg" id="s-m"></div></div>
+</div>
+<section class="hero">
+<div><div id="gran"></div><p id="dijo" class="mut" aria-live="polite">Abanico abierto. Desliza sobre las opciones.</p></div>
+<div class="lado">
+<div class="grupo"><span>Abanico</span><div class="seg" id="s-on"></div></div>
+<div class="grupo"><span>Opción resaltada</span><div class="seg" id="s-hl"></div></div>
+<div class="grupo" id="g-tono"><span>Tono de la etiqueta en A</span><div class="seg" id="s-tono"></div></div>
+<div class="grupo"><span>Nombres</span><div class="seg" id="s-l"></div></div>
+<div class="grupo"><span>Teléfono y letra</span><div class="seg" id="s-z"></div></div>
+<div class="nota" id="nota"></div>
+</div>
+</section>
+
+<section class="muro">
+<div>
+<h2>Aprobada: la A, así quedó en la app</h2>
+<p>Aprobada el 22 de diciembre de 2026. Estas son capturas reales del simulador, no el prototipo.</p>
+<div class="fila">
+<figure><img class="real" src="app-claro.jpg" alt="Abanico abierto en claro"><figcaption>Claro</figcaption></figure>
+<figure><img class="real" src="app-oscuro.jpg" alt="Abanico abierto en oscuro"><figcaption>Oscuro</figcaption></figure>
+<figure><img class="real" src="app-voz-claro.jpg" alt="Voz resaltada al deslizar"><figcaption>Deslizando sobre Voz</figcaption></figure>
+<figure><img class="real" src="app-letra-grande-claro.jpg" alt="Abanico con letra grande"><figcaption>Letra grande</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="muro" id="muro"></section>
+
+<section class="muro">
+<div>
+<h2>«Nuevo registro» no cambia</h2>
+<p>La hoja del toque corto ya pone cada nombre debajo de su botón, sin fondo. Así se ve hoy en la app, y se queda igual con cualquiera de las tres.</p>
+<div class="fila recorte" id="hojas"></div>
+</div>
+<div>
+<h2>Referencias en Mobbin</h2>
+<div class="refs">
+<p><a href="https://mobbin.com/screens/9efee85a-20ec-4504-a75e-4e3f61dc4c1f">Google Calendar</a>: el nombre y el icono comparten la misma pieza de color. Es la base de A.</p>
+<p><a href="https://mobbin.com/screens/85be30de-6c55-4b32-a446-5caff51d4595">Jobber</a>: en claro, el fondo se aclara y el nombre va en texto oscuro, sin cápsula. Es la base de B.</p>
+<p><a href="https://mobbin.com/screens/f0268256-85ed-401d-bf31-1f4d24aaf9de">Phantom</a>: lo mismo en oscuro, con el nombre pegado al círculo. También B.</p>
+<p><a href="https://mobbin.com/screens/ad29ee8d-4b30-430b-9842-53d9e345bacd">Pangea</a>: fichas blancas con icono y nombre sobre el fondo atenuado. Es la base de C, junto con las fichas de cuentas de Yala.</p>
+</div>
+</div>
+</section>
+<p class="mut" style="margin-top:40px;font-size:14px">El Panel y la hoja son capturas reales de la app con datos de ejemplo. El «+», la mascota y el abanico están redibujados con las medidas y los colores del código.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const gota=(s='')=>`<svg viewBox="${s||'0 0 200 200'}" aria-hidden="true"><defs><linearGradient id="gg" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#7679f3"/><stop offset="1" stop-color="#6063f1"/></linearGradient><clipPath id="gc"><path d="M100 28C115 52 158 84 158 124C158 158 132 182 100 182C68 182 42 158 42 124C42 84 85 52 100 28Z"/></clipPath></defs><path d="M100 28C115 52 158 84 158 124C158 158 132 182 100 182C68 182 42 158 42 124C42 84 85 52 100 28Z" fill="url(#gg)"/><ellipse cx="130" cy="178" rx="70" ry="34" fill="#494bb7" opacity=".32" clip-path="url(#gc)"/><path d="M60 134Q60 112 71 97" stroke="#fff" stroke-opacity=".5" stroke-width="6.5" stroke-linecap="round" fill="none"/><rect x="84" y="78" width="32" height="7" rx="3.5" fill="#2b2d6c"/><path d="M86 88.5Q100 91.5 114 88.5" stroke="#fff" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="82" cy="134" rx="7" ry="10" fill="#17151f"/><ellipse cx="118" cy="134" rx="7" ry="10" fill="#17151f"/><circle cx="80" cy="130" r="2.4" fill="#fff" opacity=".9"/><circle cx="116" cy="130" r="2.4" fill="#fff" opacity=".9"/><path d="M94 156Q100 161 106 156" stroke="#17151f" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg>`;
+const ico={
+manual:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5H7A3.5 3.5 0 0 0 3.500 8v9.500A3.500 3.500 0 0 0 7 21h9.500a3.500 3.500 0 0 0 3.500-3.500V12"/><path d="M9.500 15.200l.7-3L19 3.400l2.300 2.300-8.800 8.800z" fill="#fff" stroke-width="1"/></svg>',
+voz:'<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="2.100" stroke-linecap="round"><path d="M2 10.500v3M6 7.500v9M10 3v18M14 6v12M18 8v8M22 10.500v3"/></svg>',
+imagen:'<svg viewBox="0 0 24 24"><path fill="#fff" fill-rule="evenodd" d="M8.300 4.200c.4-.7 1-1 1.800-1h3.800c.8 0 1.400.3 1.800 1l.9 1.500h2.900A3 3 0 0 1 22.500 8.700v9a3 3 0 0 1-3 3h-15a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3h2.900zM12 8.200a4.800 4.800 0 1 0 0 9.600 4.800 4.800 0 0 0 0-9.600zm0 2a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600z"/></svg>',
+ia:gota('19 24 162 162')};
+// c: color real del círculo · t: tono de la etiqueta (blanco encima con contraste AA) · tb/to: nombre resaltado de B en claro y oscuro
+const OPS=[{id:'manual',c:'#6063f1',t:'#5053d9',tb:'#5053d9',to:'#a5adff'},{id:'voz',c:'#ff0080',t:'#db006e',tb:'#c40062',to:'#ff7dbd'},{id:'imagen',c:'#00c2cb',t:'#007f86',tb:'#00757b',to:'#3fdce4'},{id:'ia',c:'#6063f1',t:'',tb:'#5053d9',to:'#a5adff'}];
+const TXT={es:['Manual','Voz','Imagen','Yala IA'],comp:['Gasto','Voz','Imagen','Yala IA'],nl:['Handmatig','Spraak','Afbeelding','Yala AI'],de:['Manuell','Sprache','Bild','Yala KI']};
+const P={
+hoy:{n:'Hoy',r:168,d:64,a:[180,150,120,90],aire:44,t:'Hoy: cápsulas negras',q:'Lo que rechazaste, para comparar.',l:['Fondo negro sobre un Panel claro.','12 puntos de separación entre el botón y su nombre.','Yala IA lleva el nombre arriba y las demás a la izquierda.']},
+a:{n:'A · Color del botón',r:186,d:64,a:[180,155,131,90],aire:38,t:'A · El nombre sale del botón',q:'Botón y nombre son una sola pieza del mismo color.',l:['Sin separación: la etiqueta nace detrás del círculo.','La etiqueta va un tono más oscura para que el blanco se lea, sobre todo en el turquesa. Puedes probar el color idéntico.','Al deslizar, crece la pieza entera.','A cambio: es la que más color pone en pantalla.']},
+b:{n:'B · Solo texto',r:186,d:64,a:[180,155,131,90],aire:39,t:'B · Sin etiqueta, solo el nombre',q:'El fondo del Panel se aclara (o se oscurece) y el nombre va pegado al botón, sin nada detrás.',l:['En claro el velo es claro y el texto oscuro; en oscuro, al revés.','El nombre resaltado toma el color de su botón.','Es la más limpia.','A cambio: el Panel casi desaparece mientras el abanico está abierto.']},
+c:{n:'C · Ficha de Yala',r:192,d:52,a:[180,160.500,138.200,90],aire:35,t:'C · Una ficha como las de tus cuentas',q:'Botón y nombre dentro de la misma ficha blanca, como «Ahorros USD» en el Panel.',l:['El botón y el nombre comparten superficie, blanca en claro y azul noche en oscuro.','Al deslizar, la ficha elegida se llena del color de su botón.','A cambio: el círculo de color baja de 64 a 52 puntos, aunque la ficha entera es más grande.']}};
+const pos=(p,i)=>{const g=P[p].a[i]*Math.PI/180;return[Math.cos(g)*P[p].r,-Math.sin(g)*P[p].r]};
+
+const lienzo=document.createElement('canvas').getContext('2d');
+const mide=(t,f)=>{lienzo.font=`600 ${f}px -apple-system,BlinkMacSystemFont,Inter,sans-serif`;return lienzo.measureText(t).width};
+function telefono(o){ // o: p,m,on,hl,l,grande,chico,tono,recorte
+  const w=o.chico?375:402,h=o.recorte?430*w/402:(o.chico?667:874),q=P[o.p],osc=o.m==='oscuro';
+  const base=o.grande?25:15,extra={hoy:16,a:15,b:0,c:20}[o.p],k={hoy:1,a:1,b:1.13,c:1.07}[o.p];
+  const cabe=OPS.map((x,i)=>{const sitio=o.p==='hoy'&&x.id==='ia'?200:w-51+pos(o.p,i)[0]-q.aire-extra-8;return Math.min(1,sitio/mide(TXT[o.l][i],base*k))});
+  const ops=OPS.map((x,i)=>{const[X,Y]=pos(o.p,i),t=TXT[o.l][i],ia=x.id==='ia';
+    const f=base*Math.max(.5,o.p==='hoy'?cabe[i]:Math.min(...cabe));
+    const tono=ia?(osc?'#3d3f83':'#d9daf9'):x.t,tx=ia&&!osc?'#3b3eb8':'#fff';
+    return`<div class="op ${ia?'ia':''} ${o.hl===x.id?'hl':''}" data-id="${x.id}" style="--x:${X};--y:${Y};--d:${q.d};--c:${x.c};--t:${tono};--tx:${tx};--tb:${x.tb};--to:${x.to};--f:${f};--sub:${Y/q.r*12}"><span class="nm">${t}</span><span class="ci">${ico[x.id]}</span></div>`}).join('');
+  return`<div class="marco ${o.recorte?'recorte':''}" data-w="${w}" style="--w:${w};--h:${h};--s:1"><div class="tel ${o.m} p-${o.p} ${o.tono==='vivo'?'vivo':''} ${o.on?'on':''}"><div class="fondo"></div><div class="velo"></div><div class="fondo barra"></div><div class="abanico ${o.hl?'hay':''}">${ops}</div><div class="viva"><b></b>${gota()}</div><button class="mas" aria-label="Nuevo registro"><i><svg viewBox="0 0 22 22"><path d="M11 3v16M3 11h16"/></svg></i></button><button class="hoja" aria-label="Cerrar la hoja" tabindex="-1"></button></div></div>`}
+const ajusta=()=>document.querySelectorAll('.marco').forEach(m=>m.style.setProperty('--s',m.clientWidth/m.dataset.w));
+
+const E={p:'a',m:'claro',on:true,hl:null,l:'es',z:'normal',tono:'oscuro'};
+const nombre=id=>TXT[E.l][OPS.findIndex(x=>x.id===id)];
+const di=t=>$('dijo').textContent=t;
+function seg(id,k,ops){$(id).innerHTML=ops.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(E[k])===v}">${t}</button>`).join('');
+  $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;let v=b.dataset.v;v=v==='null'?null:v==='true'?true:v==='false'?false:v;E[k]=v;if(k==='hl'&&v)E.on=true;if(k==='on'&&!v)E.hl=null;pinta();$(id).querySelector(`[data-v="${b.dataset.v}"]`)?.focus()}}
+let tel;
+function estado(){tel.classList.toggle('on',E.on);tel.querySelector('.abanico').classList.toggle('hay',!!E.hl);tel.querySelectorAll('.op').forEach(x=>x.classList.toggle('hl',x.dataset.id===E.hl));botones()}
+function botones(){
+  seg('s-p','p',Object.entries(P).map(([k,v])=>[k,v.n]));seg('s-m','m',[['claro','Claro'],['oscuro','Oscuro']]);
+  seg('s-on','on',[['true','Abierto'],['false','Cerrado']]);seg('s-hl','hl',[['null','Ninguna'],...OPS.map(x=>[x.id,nombre(x.id)])]);
+  seg('s-tono','tono',[['oscuro','Un tono más oscura'],['vivo','Idéntica al botón']]);$('g-tono').hidden=E.p!=='a';$('g-tono').style.display=E.p==='a'?'':'none';
+  seg('s-l','l',[['es','Español'],['comp','Compartido'],['nl','Neerlandés'],['de','Alemán']]);
+  seg('s-z','z',[['normal','iPhone 17 Pro'],['chico','iPhone SE'],['grande','SE con letra grande']])}
+function pinta(){
+  $('gran').innerHTML=telefono({...E,chico:E.z!=='normal',grande:E.z==='grande'});tel=$('gran').querySelector('.tel');
+  const q=P[E.p];$('nota').innerHTML=`<h3>${q.t}</h3><p>${q.q}</p><ul>${q.l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  botones();ajusta();gestos()}
+function gestos(){
+  const marco=$('gran').querySelector('.marco'),mas=tel.querySelector('.mas'),hoja=tel.querySelector('.hoja');
+  let reloj=0,abajo=false,largo=false;
+  const punto=e=>{const r=marco.getBoundingClientRect(),s=r.width/marco.dataset.w;return[(e.clientX-r.left)/s-(marco.dataset.w-51),(e.clientY-r.bottom)/s+121]};
+  const cerca=e=>{const[x,y]=punto(e);if(Math.hypot(x,y)<P[E.p].r*.45)return null;return OPS.map((o,i)=>{const[a,b]=pos(E.p,i);return[o.id,Math.hypot(a-x,b-y)]}).sort((a,b)=>a[1]-b[1])[0][0]};
+  const lejos=e=>Math.hypot(...punto(e))>P[E.p].r+90;
+  marco.onpointerdown=e=>{if(tel.classList.contains('sheet'))return;const enMas=mas.contains(e.target);if(!enMas&&(!E.on||lejos(e)))return;
+    abajo=true;largo=E.on;try{marco.setPointerCapture(e.pointerId)}catch{}
+    if(E.on){E.hl=cerca(e);estado()}else reloj=setTimeout(()=>{largo=true;E.on=true;estado();di('Desliza hasta una opción y suelta.')},300)};
+  marco.onpointermove=e=>{if(!E.on||(!abajo&&e.pointerType!=='mouse'))return;const v=!abajo&&lejos(e)?null:cerca(e);if(v!==E.hl){E.hl=v;estado()}};
+  marco.onpointerup=e=>{if(!abajo)return;abajo=false;clearTimeout(reloj);
+    if(!largo){tel.classList.add('sheet');di('«Nuevo registro». Toca la hoja para cerrarla.');return}
+    const v=E.hl;E.on=false;E.hl=null;estado();di(v?`Elegiste ${nombre(v)}. Mantén pulsado el «+» para abrirlo otra vez.`:'Cerrado sin elegir. Mantén pulsado el «+» para abrirlo.')};
+  marco.onpointercancel=()=>{abajo=false;clearTimeout(reloj)};
+  marco.oncontextmenu=e=>e.preventDefault();
+  marco.style.touchAction='pan-y';marco.addEventListener('touchstart',e=>{if(mas.contains(e.target)||(E.on&&!lejos(e.touches[0])))e.preventDefault()},{passive:false});
+  mas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();E.on=!E.on;E.hl=null;estado()}};
+  hoja.onclick=()=>{tel.classList.remove('sheet');di('Mantén pulsado el «+» para abrir el abanico.')}}
+
+$('muro').innerHTML=['a','b','c','hoy'].map(p=>{const q=P[p],b={p,on:true,hl:null,l:'es',recorte:true};
+  return`<div><h2>${q.t}</h2><p>${q.q}</p><div class="fila">${[[{m:'claro'},'Claro'],[{m:'oscuro'},'Oscuro'],[{m:'claro',hl:'voz'},'Deslizando sobre Voz'],[{m:'claro',l:'nl',chico:true,grande:true},'Neerlandés, iPhone SE, letra grande']].map(([x,c])=>`<figure class="quieto" inert>${telefono({...b,...x})}<figcaption>${c}</figcaption></figure>`).join('')}</div></div>`}).join('');
+$('hojas').innerHTML=['claro','oscuro'].map(m=>`<figure><img src="hoja-${m}.jpg" alt="Hoja «Nuevo registro» en ${m}" style="width:100%;aspect-ratio:402/330;object-fit:cover;object-position:bottom;border-radius:20px;display:block"><figcaption>${m==='claro'?'Claro':'Oscuro'}</figcaption></figure>`).join('');
+pinta();new ResizeObserver(ajusta).observe(document.body);
+}
+</script>
+</body>
+</html>

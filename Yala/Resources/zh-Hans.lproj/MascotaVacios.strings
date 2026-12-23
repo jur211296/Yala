@@ -32,3 +32,7 @@
 
 /* Pie: la IA misma no se apaga aquí. */
 "mascotavacios.ajustes.pie" = "在聊天、语音以及 AI 所做的一切中，Yala IA 始终都在。";
+
+/* Personalización, sección «Yala IA»: el interruptor del botón y la fila (y pantalla) de la mascota. */
+"mascotavacios.ajustes.boton" = "Yala AI 按钮";
+"mascotavacios.ajustes.mascota" = "Yala AI 吉祥物";
