@@ -1,0 +1,42 @@
+/*
+  MascotaEsperas1.strings
+  La Bandeja vacía y las dos primeras esperas con la Gota (card YAL-725): «Conciliar con tu banco» y «Empieza con tu
+  último mes». Se leen con `MascotaEsperas1Texto`. Las formas `.one` no llevan número con formato.
+*/
+
+/* La Bandeja vacía: qué llega ahí, en primera persona (lo dice Yala IA) */
+"mascotaEsperas1.bandeja.vacio" = "Acá llega lo que anoté por vos: voz, fotos, correo, Apple Pay, Siri y pagos planificados.";
+
+/* Paso «leer», ya hecho */
+"mascotaEsperas1.paginas.hecho.one" = "Leí la página";
+"mascotaEsperas1.paginas.hecho.other" = "Leí las %d páginas";
+
+/* Paso «leer», por empezar */
+"mascotaEsperas1.paginas.falta.one" = "Leer la página";
+"mascotaEsperas1.paginas.falta.other" = "Leer las %d páginas";
+"mascotaEsperas1.paginas.falta.sinNumero" = "Leer las páginas";
+
+/* Debajo del paso «leyendo», mientras no hay cifra */
+"mascotaEsperas1.conciliar.leer.espera" = "Puede tardar unos segundos";
+"mascotaEsperas1.conciliar.leer.van.one" = "1 movimiento hasta ahora";
+"mascotaEsperas1.conciliar.leer.van.other" = "%d movimientos hasta ahora";
+
+/* Conciliar con tu banco: los otros pasos, por empezar, en curso y hechos */
+"mascotaEsperas1.conciliar.contar.falta" = "Contar los movimientos";
+"mascotaEsperas1.conciliar.comparar.falta" = "Comparar con tus registros";
+"mascotaEsperas1.conciliar.comparar.activo" = "Comparando con tus registros";
+"mascotaEsperas1.conciliar.comparar.hecho" = "Comparé con tus registros";
+
+/* De qué día a qué día se compara */
+"mascotaEsperas1.conciliar.comparar.rango" = "Del %1$@ al %2$@";
+"mascotaEsperas1.conciliar.nombres.falta" = "Buscar el mismo pago con otro nombre";
+"mascotaEsperas1.conciliar.nombres.hecho" = "Busqué otros nombres";
+
+/* Un ejemplo de comercio que el banco escribe distinto */
+"mascotaEsperas1.conciliar.nombres.ejemplo" = "Por ejemplo, «PYU*Rappi» y «Rappi»";
+
+/* Empieza con tu último mes: los tres pasos. %@ es el nombre del archivo */
+"mascotaEsperas1.mes.abrir.hecho" = "Abrí %@";
+"mascotaEsperas1.mes.contar.falta" = "Contar los registros";
+"mascotaEsperas1.mes.leer.van.one" = "1 registro hasta ahora";
+"mascotaEsperas1.mes.leer.van.other" = "%d registros hasta ahora";

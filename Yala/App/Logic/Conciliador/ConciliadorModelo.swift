@@ -143,8 +143,15 @@ final class ConciliadorModelo: Identifiable {
             }
         }
         paginaEnCurso = nil
+        // Los tres últimos pasos duran lo justo para verse, solo con la Gota en pantalla y sin errores (card YAL-725).
+        let espera = ConciliadorEspera.shared.pasos(de: id, desenlace: lector.desenlace)
+        paso = 1
+        await espera.completar()
         paso = 2
         comparar(context: context)
+        await espera.completar()
+        paso = 3
+        await espera.completar()
         paso = 4
         fase = .resultado
     }

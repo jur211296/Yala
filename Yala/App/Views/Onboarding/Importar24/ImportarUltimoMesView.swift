@@ -183,6 +183,7 @@ struct ImportarUltimoMesView: View {
     private var pasoLeer: some View {
         Importar24PasoLeer(
             archivo: archivo, detalleArchivo: detalleArchivo, tipo: tipo, lineas: lineasDeAvance,
+            avance: Importar24Avance(lector),
             nota: notaDeLectura, notaEsError: notaEsError,
             alTenerProblemas: { muestraProblemas = true })
     }
