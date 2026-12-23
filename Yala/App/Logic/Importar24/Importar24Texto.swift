@@ -69,6 +69,18 @@ extension L10n {
                 ? format("read.failed.one", pageList(pages))
                 : format("read.failed.other", pageList(pages))
         }
+        /// Las que se quedaron sin tiempo: no es que no se lean, es que hay que volver a intentarlo.
+        static func pagesTimedOut(_ pages: [Int]) -> String {
+            pages.count == 1
+                ? format("read.timedOut.one", pageList(pages))
+                : format("read.timedOut.other", pageList(pages))
+        }
+        /// Por qué falló cada página, una línea por motivo: las que no se leen bien y las que tardaron demasiado.
+        static func failedReasons(_ failed: [Int], timedOut: [Int]) -> [String] {
+            let late = failed.filter(timedOut.contains)
+            let unreadable = failed.filter { !timedOut.contains($0) }
+            return (unreadable.isEmpty ? [] : [pagesFailed(unreadable)]) + (late.isEmpty ? [] : [pagesTimedOut(late)])
+        }
         static func partial(records count: Int, pages: [Int]) -> String {
             pages.count == 1
                 ? format("read.partial.one", records(count), pageList(pages))

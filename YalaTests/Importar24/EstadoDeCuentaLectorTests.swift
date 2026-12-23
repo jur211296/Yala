@@ -84,7 +84,7 @@ struct EstadoDeCuentaLectorTests {
         let lector = EstadoDeCuentaLector(leer: { _, numero in
             registro.pedidas.append(numero)
             throw VisionError.networkError(ProxyErrorMapper.trialExhaustedResponse())
-        })
+        }, aLaVez: 1)
         _ = lector.abrir(Importar24SemillaUITest.pdf(conClave: false))
         await lector.leer()
         #expect(registro.pedidas == [1])

@@ -31,6 +31,8 @@
 "importar24.read.done" = "I read %@";
 "importar24.read.failed.one" = "Page %@ can't be read clearly";
 "importar24.read.failed.other" = "Pages %@ can't be read clearly";
+"importar24.read.timedOut.one" = "Page %@ took too long to read. Try again.";
+"importar24.read.timedOut.other" = "Pages %@ took too long to read. Try again.";
 "importar24.read.partial.one" = "I read %1$@ from page %2$@.";
 "importar24.read.partial.other" = "I read %1$@ from pages %2$@.";
 "importar24.read.continue.one" = "Continue with the one I read";

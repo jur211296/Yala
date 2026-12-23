@@ -4,13 +4,14 @@
 //
 //  SOLO DEBUG. El conciliador en XCUITest y capturas, sin IA y sin tocar `UITestHooks` (es de todos):
 //
-//  - `-uitest-conciliador <datos|cuadra|vacio|error|otra|nada>`: siembra la cuenta «PRUEBA Sueldo» (PEN) con sus registros
+//  - `-uitest-conciliador <datos|cuadra|vacio|error|tiempo|otra|nada>`: siembra la cuenta «PRUEBA Sueldo» (PEN) con sus registros
 //    del mes pasado y hace que «PDF» y «Fotos» no abran nada: usan un estado de cuenta INVENTADO de 2 páginas («BANCO DE
 //    PRUEBA») y cada página «se lee» con los movimientos de abajo.
 //      · `datos`: 3 coinciden (uno con otro nombre), 1 con otro monto, 1 solo en Yala, 4 faltan y 1 fuera del mes.
 //      · `cuadra`: el banco dice lo mismo que Yala.
 //      · `vacio`: Yala no tiene nada ese mes.
 //      · `error`: la página 2 falla.
+//      · `tiempo`: a la página 2 se le agota la espera.
 //      · `otra`: el estado de cuenta está en USD.
 //      · `nada`: no se lee ningún movimiento.
 //      · `tarjeta` (card YAL-565, para la parte 2): en vez de «PRUEBA Sueldo» siembra la tarjeta «PRUEBA Visa» (S/, corte
@@ -43,7 +44,7 @@ enum ConciliadorSemillaUITest {
     static let diaDePago = 10
 
     enum Perfil: String {
-        case datos, cuadra, vacio, error, otra, nada, tarjeta
+        case datos, cuadra, vacio, error, tiempo, otra, nada, tarjeta
     }
 
     private static var argumentos: [String] { ProcessInfo.processInfo.arguments }
@@ -310,7 +311,7 @@ enum ConciliadorSemillaUITest {
                          movimiento("PRUEBA NETFLIX", -44.90, dia: 9, tipo: "streaming")])
                 : lista([movimiento("PRUEBA GRIFO", -150.00, dia: 12, tipo: "fuel"),
                          movimiento("PRUEBA TAXI EN EFECTIVO", -25.00, dia: 25, tipo: "rideshare")])
-        case .datos, .vacio, .error, .otra:
+        case .datos, .vacio, .error, .tiempo, .otra:
             if pagina == 1 {
                 return lista([movimiento("PRUEBA SUELDO", 3_500, dia: 3, tipo: "salary", moneda: moneda),
                               movimiento("PRUEBA WONG", -120.40, dia: 5, tipo: "supermarket", moneda: moneda),
@@ -319,6 +320,7 @@ enum ConciliadorSemillaUITest {
                               movimiento("PRUEBA DELIVERY", -38.50, dia: 14, tipo: "restaurant", moneda: moneda)])
             }
             if perfil == .error { throw VisionError.invalidResponse }
+            if perfil == .tiempo { throw VisionError.networkError(URLError(.timedOut)) }
             return lista([movimiento("PRUEBA TAXI", -16.20, dia: 14, tipo: "rideshare", moneda: moneda),
                           movimiento("PRUEBA SUPERMERCADO", -84.90, dia: 22, tipo: "supermarket", moneda: moneda),
                           movimiento("PRUEBA TRANSFERENCIA", 200, dia: 28, tipo: "transfer", moneda: moneda),

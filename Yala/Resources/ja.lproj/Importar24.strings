@@ -31,6 +31,8 @@
 "importar24.read.done" = "%@を読み取りました";
 "importar24.read.failed.one" = "%@ページがうまく読めません";
 "importar24.read.failed.other" = "%@ページがうまく読めません";
+"importar24.read.timedOut.one" = "%@ページの読み取りに時間がかかりすぎました。もう一度お試しください。";
+"importar24.read.timedOut.other" = "%@ページの読み取りに時間がかかりすぎました。もう一度お試しください。";
 "importar24.read.partial.one" = "%2$@ページから%1$@を読み取りました。";
 "importar24.read.partial.other" = "%2$@ページから%1$@を読み取りました。";
 "importar24.read.continue.one" = "読み取った1件で進む";

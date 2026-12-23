@@ -3,7 +3,8 @@
 //  Yala
 //
 //  La lectura de UN estado de cuenta en PDF, página a página, con las piezas de siempre: `ImageFileBatch` y
-//  `PDFPageImport` lo abren (con contraseña, en el dispositivo), `ImageVisionService` lee cada página como una foto y
+//  `PDFPageImport` lo abren (con contraseña, en el dispositivo), `ImageVisionService` lee cada página por su texto digital o,
+//  si está escaneada, por su imagen (YAL-707, hasta tres a la vez), y
 //  `VisionDraftFactory` hace los borradores. Lo que añade es lo que un estado de cuenta necesita y una foto suelta no:
 //  saber qué página dio qué, volver a leer solo las que fallaron, y que las páginas de detalle hereden la moneda que el
 //  resumen escribió (`PDFPageImport.inheritingDocumentCurrency`, ticket `pdf-statement-pages-without-currency-pick-no-account`).
@@ -19,16 +20,35 @@ import UIKit
 @Observable
 final class EstadoDeCuentaLector {
 
-    /// Lee una página y devuelve lo que entendió. En producción, `ImageVisionService.analyze`.
-    typealias Lectura = (_ imagen: UIImage, _ numero: Int) async throws -> VisionResponse
+    /// Lee una página y devuelve lo que entendió. En producción, `ImageVisionService.analyzeStatementPage`.
+    typealias Lectura = (_ contenido: Contenido, _ numero: Int) async throws -> VisionResponse
 
-    /// Una página del documento: su imagen y lo que dio.
+    /// Lo que se puede mandar de una página: su texto digital, si el PDF lo trae, y siempre su imagen.
+    struct Contenido {
+        let texto: String?
+        let imagen: UIImage
+    }
+
+    /// Una página del documento: su contenido y lo que dio.
     struct Pagina {
         let numero: Int
-        let imagen: UIImage
+        let contenido: Contenido
         var respuesta: VisionResponse?
         var estado: Importar24Logica.PaginaLeida?
+        /// Falló porque se agotó la espera: volver a leerla tiene sentido, y no se dice que «no se lee bien».
+        var seAgotoElTiempo = false
+
+        /// Ya dio su respuesta, aunque fuera sin registros: volver a pedirla gastaría otro uso.
+        var yaLeida: Bool {
+            switch estado {
+            case .leida, .vacia: true
+            case .fallo, nil: false
+            }
+        }
     }
+
+    /// Cuántas páginas se leen a la vez. La tanda entera (10) cabe en la ráfaga de Pro del gateway (15 por minuto).
+    nonisolated static let paginasALaVez = 3
 
     /// Lo que sale de abrir el archivo.
     enum Apertura: Equatable {
@@ -43,19 +63,25 @@ final class EstadoDeCuentaLector {
     @ObservationIgnored private var datos: Data?
     @ObservationIgnored private let lectura: Lectura
     @ObservationIgnored private let isConnected: () -> Bool
+    @ObservationIgnored private let aLaVez: Int
+    @ObservationIgnored private let avisarFallo: (_ detalle: String) -> Void
 
-    init(leer: @escaping Lectura, isConnected: (() -> Bool)? = nil) {
+    init(
+        leer: @escaping Lectura, isConnected: (() -> Bool)? = nil, aLaVez: Int = EstadoDeCuentaLector.paginasALaVez,
+        avisarFallo: ((_ detalle: String) -> Void)? = nil
+    ) {
         self.lectura = leer
         self.isConnected = isConnected ?? { NetworkMonitor.shared.isConnected }
+        self.aLaVez = max(1, aLaVez)
+        self.avisarFallo = avisarFallo ?? { MetricsService.canaryOnce(.aiEntryReadFailed, key: $0, detail: $0) }
     }
 
-    /// La lectura de verdad: la de la hoja de la foto, con las monedas de la persona.
+    /// La lectura de verdad: las reglas de la hoja de la foto, con las monedas de la persona.
     static func lecturaDeProduccion(monedaPrincipal: String) -> Lectura {
-        { imagen, _ in
-            try await ImageVisionService.shared.analyze(
-                image: imagen,
-                currency: VisionCurrencyContext(mainCurrency: monedaPrincipal, accountCurrencies: []),
-                accounts: [])
+        { contenido, _ in
+            try await ImageVisionService.shared.analyzeStatementPage(
+                text: contenido.texto, image: contenido.imagen,
+                currency: VisionCurrencyContext(mainCurrency: monedaPrincipal, accountCurrencies: []))
         }
     }
 
@@ -70,7 +96,12 @@ final class EstadoDeCuentaLector {
             return .pideClave(claveIncorrecta: incorrecta)
         case .finished:
             guard lote.unreadableFiles == 0, !lote.images.isEmpty else { return .ilegible }
-            paginas = lote.images.enumerated().map { Pagina(numero: $0.offset + 1, imagen: $0.element) }
+            var textos = PDFPageImport.digitalTexts(of: data, password: clave, count: lote.images.count)
+            // Un texto que no se sabe de qué página es no vale: todas por imagen.
+            if textos.count != lote.images.count { textos = lote.images.map { _ in nil } }
+            paginas = zip(lote.images, textos).enumerated().map { indice, pagina in
+                Pagina(numero: indice + 1, contenido: Contenido(texto: pagina.1, imagen: pagina.0))
+            }
             paginasFuera = lote.pagesLeftOut
             return .abierto(paginas: paginas.count, fuera: paginasFuera)
         }
@@ -86,7 +117,9 @@ final class EstadoDeCuentaLector {
             return .ilegible
         case .finished:
             guard !lote.images.isEmpty else { return .ilegible }
-            paginas = lote.images.enumerated().map { Pagina(numero: $0.offset + 1, imagen: $0.element) }
+            paginas = lote.images.enumerated().map {
+                Pagina(numero: $0.offset + 1, contenido: Contenido(texto: nil, imagen: $0.element))
+            }
             // Una imagen suelta por encima del tope se queda fuera sin contarse en el lote: se cuenta aquí.
             paginasFuera = max(0, imagenes.count - lote.unreadableFiles - lote.images.count)
             return .abierto(paginas: paginas.count, fuera: paginasFuera)
@@ -95,35 +128,88 @@ final class EstadoDeCuentaLector {
 
     // MARK: - Leer
 
-    /// Lee las páginas pedidas (todas, o solo las que fallaron). Una página leída antes no se vuelve a pedir: cada página
-    /// gasta un uso de foto en la pasarela.
-    func leer(paginas numeros: [Int]? = nil, alEmpezarPagina: (Int) -> Void = { _ in }) async {
-        let pedidas = numeros ?? paginas.map(\.numero)
-        var cortar: ImageEntryFailure?
-        for numero in pedidas {
-            guard let indice = paginas.firstIndex(where: { $0.numero == numero }) else { continue }
-            if let cortar {
-                paginas[indice].estado = .fallo(cortar)
-                continue
+    /// Lee las páginas pedidas (todas, o solo las que fallaron), hasta `aLaVez` a la vez, cada resultado en su página. Una
+    /// página leída antes no se vuelve a pedir: cada página gasta un uso de foto en la pasarela.
+    ///
+    /// `alAvanzar` recibe la página que se enseña como «en curso»: la primera pedida al empezar y la siguiente cada vez que
+    /// termina una, así que solo avanza aunque terminen fuera de orden.
+    func leer(paginas numeros: [Int]? = nil, alAvanzar: (Int) -> Void = { _ in }) async {
+        let pedidas = paginas
+            .filter { !$0.yaLeida && (numeros?.contains($0.numero) ?? true) }
+            .map(\.numero)
+        guard let primera = pedidas.first else { return }
+        alAvanzar(primera)
+        await withTaskGroup(of: ImageEntryFailure?.self) { grupo in
+            var porPedir = pedidas[...]
+            var terminadas = 0
+            for numero in porPedir.prefix(aLaVez) {
+                grupo.addTask { @MainActor in await self.leerPagina(numero) }
             }
-            alEmpezarPagina(numero)
-            do {
-                let respuesta = try await lectura(paginas[indice].imagen, numero)
-                let utiles = respuesta.transactions.filter { $0.amount != nil }
-                if respuesta.imageType == "unknown" || utiles.isEmpty {
-                    paginas[indice].respuesta = nil
-                    paginas[indice].estado = .vacia
-                } else {
-                    paginas[indice].respuesta = respuesta
-                    paginas[indice].estado = .leida(registros: utiles.count)
+            porPedir = porPedir.dropFirst(aLaVez)
+            while let fallo = await grupo.next() {
+                terminadas += 1
+                if terminadas < pedidas.count { alAvanzar(pedidas[terminadas]) }
+                if let fallo, Self.cortaElResto(fallo) {
+                    // Las que faltan por pedir fallarían igual. Las que ya van en camino terminan y se quedan con lo suyo.
+                    for numero in porPedir { anotar(numero, estado: .fallo(fallo)) }
+                    porPedir = []
                 }
-            } catch let error as VisionError {
-                let fallo = ImageEntryFlowLogic.failure(for: error, isConnected: isConnected())
-                paginas[indice].estado = .fallo(fallo)
-                if ImageEntryFlowLogic.skipsRemainingReads(after: fallo) { cortar = fallo }
-            } catch {
-                paginas[indice].estado = .fallo(ImageEntryFlowLogic.failure(forUnknownErrorWhenConnected: isConnected()))
+                if let numero = porPedir.popFirst() {
+                    grupo.addTask { @MainActor in await self.leerPagina(numero) }
+                }
             }
+        }
+    }
+
+    /// Lee una página y la deja anotada. Devuelve su fallo, si lo hubo.
+    private func leerPagina(_ numero: Int) async -> ImageEntryFailure? {
+        guard let contenido = paginas.first(where: { $0.numero == numero })?.contenido else { return nil }
+        do {
+            let respuesta = try await lectura(contenido, numero)
+            let utiles = respuesta.transactions.filter { $0.amount != nil }
+            if respuesta.imageType == "unknown" || utiles.isEmpty {
+                anotar(numero, estado: .vacia)
+            } else {
+                anotar(numero, estado: .leida(registros: utiles.count), respuesta: respuesta)
+            }
+            return nil
+        } catch {
+            let error = (error as? VisionError) ?? .networkError(error)
+            let fallo = ImageEntryFlowLogic.failure(for: error, isConnected: isConnected())
+            let porTiempo = fallo == .generic && ImageEntryFlowLogic.isTimeout(error)
+            anotar(numero, estado: .fallo(fallo), seAgotoElTiempo: porTiempo)
+            let camino: ImageEntryFlowLogic.CanaryPath = contenido.texto == nil ? .statementImage : .statementText
+            if !Task.isCancelled, let detalle = ImageEntryFlowLogic.canaryDetail(for: error, path: camino) {
+                avisarFallo(detalle)
+            }
+            return fallo
+        }
+    }
+
+    private func anotar(
+        _ numero: Int, estado: Importar24Logica.PaginaLeida, respuesta: VisionResponse? = nil, seAgotoElTiempo: Bool = false
+    ) {
+        guard let indice = paginas.firstIndex(where: { $0.numero == numero }) else { return }
+        paginas[indice].respuesta = respuesta
+        paginas[indice].estado = estado
+        paginas[indice].seAgotoElTiempo = seAgotoElTiempo
+    }
+
+    /// Sin cupo, como en la hoja de la foto; y sin conexión, que aquí dejaría a cada página esperando para nada.
+    private static func cortaElResto(_ fallo: ImageEntryFailure) -> Bool {
+        fallo == .noConnection || ImageEntryFlowLogic.skipsRemainingReads(after: fallo)
+    }
+
+    /// Las páginas que fallaron porque se agotó la espera.
+    var paginasPorTiempo: [Int] {
+        paginas.filter(\.seAgotoElTiempo).map(\.numero)
+    }
+
+    /// Las páginas que fallaron, por lo que sea.
+    var paginasFallidas: [Int] {
+        paginas.compactMap { pagina in
+            if case .fallo = pagina.estado { return pagina.numero }
+            return nil
         }
     }
 
