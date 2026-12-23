@@ -10,7 +10,7 @@ import { ADAPTERS } from "./providers";
 import { OPENAI_BASE, openAIFinishReason, openAIUsage } from "./providers/openai";
 import { sendTranscription } from "./providers/transcription";
 import type { OpenAIChatBody, ProviderKeys, Usage } from "./providers/types";
-import { type ChatBody, multipartField, resolveChatTask, resolveTranscriptionTask } from "./resolve";
+import { type ChatBody, FINGERPRINTS, multipartField, resolveChatTask, resolveTranscriptionTask, systemText } from "./resolve";
 import { PASSTHROUGH_MAX_OUTPUT_TOKENS, routeFor } from "./routes";
 import { recordUsage, usageRecord, usageSink } from "./usage";
 import { TASKS, TASK_HEADER, type TaskId, type TaskInfo } from "./tasks";
@@ -49,6 +49,14 @@ function shapeError(info: TaskInfo, task: TaskId, size: number, body: ChatBody |
   }
   if (info.requiresImage && body && !hasImagePart(body)) {
     return jsonError("yala_bad_request", `La tarea ${task} necesita una imagen.`, 400);
+  }
+  if (info.textOnlyMaxBytes !== undefined && body && !hasImagePart(body)) {
+    if (!systemText(body).startsWith(FINGERPRINTS["photo.read"])) {
+      return jsonError("yala_bad_request", `La tarea ${task} sin imagen solo lee páginas de un estado de cuenta.`, 400);
+    }
+    if (size > info.textOnlyMaxBytes) {
+      return jsonError("yala_too_large", `El texto de ${task} pesa ${size} bytes (tope ${info.textOnlyMaxBytes}).`, 413);
+    }
   }
   return null;
 }
