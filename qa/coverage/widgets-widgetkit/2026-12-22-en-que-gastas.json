@@ -1,0 +1,17 @@
+{
+  "scenarioIDs": [
+    "YAL-691-WIDGET-EN-QUE-GASTAS"
+  ],
+  "coverage": "2026-12-22 (card YAL-691): «En qué gastas» reemplaza a los cuatro widgets de categorías y subcategorías: mediano en lista con «Otros» y grande en círculo, con la opción de subcategorías; los cuatro se ocultan solo de la galería de inicio y siguen vivos. unit:YalaTests/WidgetEnQueGastas/WidgetEnQueGastasTests (filas más «Otros» suman el total, total de cada desglose, kind, tamaños, retirados, opciones, destino, montos por WidgetAmountText, 16 idiomas). Capturas con qa/widget-render y actualización con widgets puestos en el simulador, no con XCUITest. manual: lo mismo en un iPhone.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "YalaWidgets/Widgets/EnQueGastasWidget.swift",
+    "YalaWidgets/Widgets/TopCategoriesWidget.swift",
+    "YalaWidgets/Widgets/TopSubcategoriesWidget.swift",
+    "YalaWidgets/Widgets/CategoriesPieWidget.swift",
+    "YalaWidgets/Widgets/SubcategoriesPieWidget.swift",
+    "YalaWidgets/Views/WidgetCategoryBreakdown.swift",
+    "YalaWidgets/Intents/WidgetConfigOptions.swift",
+    "YalaWidgets/YalaWidgetsBundle.swift"
+  ]
+}

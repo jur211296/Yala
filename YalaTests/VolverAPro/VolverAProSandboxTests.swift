@@ -7,6 +7,12 @@
 //  Compra con el mes gratis, la deja vencer y comprueba que la cuenta (1) pierde el derecho a la prueba y (2) conserva
 //  la suscripción pasada sin reembolso; con un reembolso, la transacción lleva `revocationDate`. Ninguna compra real.
 //
+//  Los tres pasaban solos y a veces caían en la suite completa (YAL-658). Medido el 2026-12-22 con 360 ciclos:
+//  - `Transaction.all` cuenta la compra y el reembolso un instante después (hasta 0,1 s en reposo y 0,7 s con el hilo
+//    principal ocupado), así que una lectura única falla a ratos. ⇒ cada caso ESPERA su señal, con techo.
+//  - Con el hilo principal ocupado, a veces queda una compra del caso anterior que la sesión nueva no lista
+//    (`allTransactions()` vacío) pero `Transaction.all` sí. No se va sola; se va con otro `clearTransactions()`.
+//
 
 import Foundation
 import StoreKit
@@ -23,12 +29,44 @@ struct VolverAProSandboxTests {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Yala/Configuration.storekit")
 
-    private func freshSession() throws -> SKTestSession {
+    /// Techo de cada espera. Solo se agota si la señal no llega: en verde se sale en cuanto se ve.
+    private static let signalTimeout: Duration = .seconds(30)
+
+    /// Relee `value` hasta que cumple `condition` o vence el techo, y devuelve lo último leído para aserirlo.
+    private func settled<Value>(
+        _ value: () async throws -> Value, until condition: (Value) -> Bool
+    ) async throws -> Value {
+        let deadline = ContinuousClock.now + Self.signalTimeout
+        var latest = try await value()
+        while !condition(latest), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+            latest = try await value()
+        }
+        return latest
+    }
+
+    /// El producto se lee cada vez: el derecho a la prueba es del grupo, y el ya cargado puede traer el de antes.
+    private func isEligibleForTrial() async throws -> Bool? {
+        let product = try #require(try await Product.products(for: [StoreKitManager.proMonthlyID]).first)
+        return await product.subscription?.isEligibleForIntroOffer
+    }
+
+    /// Sesión vacía, y vacía también para quien la lee: sin transacciones y con derecho a la prueba. Mientras quede algo
+    /// del caso anterior, vuelve a vaciar: esperar no basta (cabecera).
+    private func freshSession() async throws -> SKTestSession {
         let session = try SKTestSession(contentsOf: Self.configURL)
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
         session.timeRate = .monthlyRenewalEveryThirtySeconds
+        let leftovers = try await settled({
+            let past = await pastPro()
+            if !past.isEmpty { session.clearTransactions() }
+            return past
+        }, until: \.isEmpty)
+        try #require(leftovers.isEmpty, "La sesión arrancó con transacciones de otro caso.")
+        let eligible = try await settled({ try await isEligibleForTrial() }, until: { $0 == true })
+        try #require(eligible == true, "La sesión arrancó sin derecho a la prueba.")
         return session
     }
 
@@ -45,40 +83,32 @@ struct VolverAProSandboxTests {
 
     @Test("Nunca tuvo: sin historial y con derecho a la prueba")
     func neverHad() async throws {
-        let session = try freshSession()
+        let session = try await freshSession()
         defer { session.clearTransactions() }
-        let product = try #require(try await Product.products(for: [StoreKitManager.proMonthlyID]).first)
-        #expect(await product.subscription?.isEligibleForIntroOffer == true)
+        #expect(try await isEligibleForTrial() == true)
         #expect(ProPlanStatusLogic.proHistory(pastTransactions: await pastPro(), deviceSawPro: false) == .never)
     }
 
     @Test("Venció la prueba: sin derecho a otra y con la suscripción pasada en el historial → «Volver a Pro»")
     func trialExpired() async throws {
-        let session = try freshSession()
+        let session = try await freshSession()
         defer { session.clearTransactions() }
         let transaction = try await session.buyProduct(identifier: StoreKitManager.proMonthlyID)
         try session.expireSubscription(productIdentifier: StoreKitManager.proMonthlyID)
         #expect(transaction.offer?.type == .introductory)
-        // El producto se lee DESPUÉS de la compra: el derecho a la prueba es del grupo, no del producto ya cargado.
-        let product = try #require(try await Product.products(for: [StoreKitManager.proMonthlyID]).first)
-        let eligible = await product.subscription?.isEligibleForIntroOffer
+        let eligible = try await settled({ try await isEligibleForTrial() }, until: { $0 == false })
         #expect(eligible == false)
-        #expect(ProPlanStatusLogic.proHistory(pastTransactions: await pastPro(), deviceSawPro: false) == .returning)
+        let past = try await settled({ await pastPro() }, until: { !$0.isEmpty })
+        #expect(ProPlanStatusLogic.proHistory(pastTransactions: past, deviceSawPro: false) == .returning)
     }
 
     @Test("Reembolsado: la transacción lleva su revocación y no cuenta como «ya estuvo»")
     func refunded() async throws {
-        let session = try freshSession()
+        let session = try await freshSession()
         defer { session.clearTransactions() }
         let transaction = try await session.buyProduct(identifier: StoreKitManager.proYearlyID)
         try session.refundTransaction(identifier: UInt(transaction.id))
-        // El reembolso llega a `Transaction.all` un instante después (medido: la primera lectura aún sin revocar). Se
-        // espera a la señal, con techo de 3 s, en vez de un plazo fijo.
-        var past = await pastPro()
-        for _ in 0..<60 where !past.contains(where: \.isRevoked) {
-            try await Task.sleep(for: .milliseconds(50))
-            past = await pastPro()
-        }
+        let past = try await settled({ await pastPro() }, until: { $0.contains(where: \.isRevoked) })
         #expect(ProPlanStatusLogic.proHistory(pastTransactions: past, deviceSawPro: false) == .refunded)
     }
 }

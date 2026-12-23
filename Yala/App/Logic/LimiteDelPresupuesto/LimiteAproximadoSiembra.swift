@@ -21,6 +21,8 @@ enum LimiteAproximadoSiembra {
     /// detalle abre el editor con el monto puesto. Es la misma entrada que `NotificationService.noteAction`.
     static let argumentoAviso = "-uitest-limite-aviso-ajustar"
     static let ajusteDelAviso: Double = 1_350
+    /// Además, el presupuesto avisa al 100 % y se comprueba al sembrarlo: el aviso queda en Bandeja › Avisos (YAL-698).
+    static let argumentoAvisar = "-uitest-limite-aproximado-avisar"
 
     private static var yaSembrado = false
 
@@ -77,12 +79,19 @@ enum LimiteAproximadoSiembra {
         // 15 %: el límite que se ve (≈ S/ 800 con lo que cobra la semilla) queda por debajo del ajuste del aviso
         // (S/ 1,350). Con un límite visible mayor, «el límite ya lo cubre» y el aviso no abre el editor.
         presupuesto.limitRulePercent = 15
+        let avisa = ProcessInfo.processInfo.arguments.contains(argumentoAvisar)
+        if avisa {
+            presupuesto.alertEnabled = true
+            // Con los avisos inteligentes, a un presupuesto mensual solo le queda el 100 %: el sembrado ya va por encima.
+            presupuesto.alertThresholds = "50,100"
+        }
         context.insert(presupuesto)
         do {
             try context.save()
         } catch {
             print("LimiteAproximadoSiembra: Error: \(error)")
         }
+        if avisa { Task { await BudgetAlertService.shared.checkBudgetsAndNotify() } }
         if ProcessInfo.processInfo.arguments.contains(argumentoAviso) {
             AjustesAPuntoPendientes().guardar(
                 .init(prediccion: 1_300, ajuste: ajusteDelAviso,

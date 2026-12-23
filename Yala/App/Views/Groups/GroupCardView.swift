@@ -33,6 +33,7 @@ struct GroupCardView: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.amountsHidden) private var amountsHidden
 
     init(
         group: SplitGroup,
@@ -131,7 +132,7 @@ struct GroupCardView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         } trailing: {
-            Text(appPreferences.currency(row.amount, currencyCode: row.currencyCode, forceFullPrecision: true))
+            Text(AmountPrivacy.text(amount(row), hidden: amountsHidden))
                 .font(DS.Typography.subheadlineEmphasized)
                 .foregroundStyle(row.perspective == .iOwe ? Color.groupOweAmount : Color.groupOwedAmount)
                 .lineLimit(1)
@@ -143,6 +144,10 @@ struct GroupCardView: View {
         row.perspective == .iOwe
             ? L10n.Groups.Card.youOwe(row.counterpartyName)
             : L10n.Groups.Card.theyOweYou(row.counterpartyName)
+    }
+
+    private func amount(_ row: GroupsViewModel.DebtRow) -> String {
+        appPreferences.currency(row.amount, currencyCode: row.currencyCode, forceFullPrecision: true)
     }
 
     private var personRows: GroupsListBalanceLogic.PersonRows {
@@ -236,7 +241,7 @@ struct GroupCardView: View {
         case .active:
             let rows = personRows
             for row in rows.shown {
-                parts.append("\(personLabel(row)) \(appPreferences.currency(row.amount, currencyCode: row.currencyCode, forceFullPrecision: true))")
+                parts.append("\(personLabel(row)) \(AmountPrivacy.spoken(amount(row), hidden: amountsHidden))")
             }
             if rows.hiddenCount > 0 { parts.append(L10n.Groups.Card.andMore(rows.hiddenCount)) }
         }

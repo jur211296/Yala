@@ -62,7 +62,15 @@ final class CompartidoSeccionPersonasUITests: XCTestCase {
         // Ana está en «Viaje a Cusco» y en «Piso compartido» con la misma cuenta: una sola tarjeta que nombra los dos.
         let ana = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'compartido_person_card' AND label BEGINSWITH 'Ana,'"))
-        XCTAssertTrue(ana.firstMatch.waitForExistence(timeout: 10))
+        // La lista es perezosa: lo que queda por debajo de la pantalla no está en el árbol hasta que se baja.
+        let personas = app.descendants(matching: .any).matching(identifier: "compartido_person_card")
+        XCTAssertTrue(personas.firstMatch.waitForExistence(timeout: 10), "Personas no enseña ninguna tarjeta.")
+        var pasos = 0
+        while !ana.firstMatch.waitForExistence(timeout: 2), pasos < 6 {
+            app.swipeUp(velocity: .slow)
+            pasos += 1
+        }
+        XCTAssertTrue(ana.firstMatch.exists, "La tarjeta de Ana no aparece ni bajando hasta el final.")
         XCTAssertEqual(ana.count, 1, "Ana sale repetida: la cuenta no la juntó entre grupos.")
         let label = ana.firstMatch.label
         XCTAssertTrue(label.contains("Viaje a Cusco") && label.contains("Piso compartido"),

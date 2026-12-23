@@ -31,6 +31,8 @@
 "importar24.read.done" = "J'ai lu %@";
 "importar24.read.failed.one" = "La page %@ est difficile à lire";
 "importar24.read.failed.other" = "Les pages %@ sont difficiles à lire";
+"importar24.read.timedOut.one" = "La lecture de la page %@ a pris trop de temps. Réessaie.";
+"importar24.read.timedOut.other" = "La lecture des pages %@ a pris trop de temps. Réessaie.";
 "importar24.read.partial.one" = "J'ai lu %1$@ de la page %2$@.";
 "importar24.read.partial.other" = "J'ai lu %1$@ des pages %2$@.";
 "importar24.read.continue.one" = "Continuer avec celle que j'ai lue";

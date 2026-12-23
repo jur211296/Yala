@@ -347,6 +347,15 @@ enum WidgetDataService {
         sharedDefaults?.object(forKey: "showVariations") as? Bool ?? true
     }
 
+    // MARK: - Ocultar montos
+
+    /// El ojo de «Ocultar montos» del Panel (`AppPreferences.panelAmountsHidden`, copiado por
+    /// `WidgetDataCache.publishAmountsHidden`). Cerrado, ningún widget enseña una cifra. Ausente = abierto.
+    /// Se lee al pintar y no viaja en cada entrada: la app recarga los widgets en cuanto se toca.
+    static var amountsHidden: Bool {
+        sharedDefaults?.bool(forKey: "panelAmountsHidden") ?? false
+    }
+
     // MARK: - Expenses Only Mode
 
     /// Whether the app is in expenses-only mode (synced via App Group UserDefaults)

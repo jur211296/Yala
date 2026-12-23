@@ -3,7 +3,7 @@ name: preguntar-bot-no-tiene-help
 description: preguntar-bot no tiene --help; cualquier texto lo toma como consulta (en nocturno la guarda para las 05:30)
 metadata:
   type: reference
-  indice: entorno
+  indice: raiz
   titulo: "preguntar-bot no tiene --help"
 ---
 
@@ -18,3 +18,6 @@ es mandar enseguida la pregunta real empezando por «Ignora el mensaje anterior 
 
 Tercera vez, 9-dic-2026 (opción C del borrado en el relevo), y con esta nota ya escrita: vive en el subíndice de entorno,
 que no se carga solo. **Antes de usar un comando de canal (`preguntar-bot`, `decirle`), grep su nombre en la memoria.**
+
+Cuarta vez, 15-dic-2026, y quinta, 22-dic-2026 (prueba de widgets). Por eso esta nota pasó al índice raíz: el uso está en
+la cabecera del script y `--seco` enseña a quién iría.

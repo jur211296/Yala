@@ -31,6 +31,8 @@
 "importar24.read.done" = "%@ gelezen";
 "importar24.read.failed.one" = "Pagina %@ is slecht leesbaar";
 "importar24.read.failed.other" = "Pagina's %@ zijn slecht leesbaar";
+"importar24.read.timedOut.one" = "Het lezen van pagina %@ duurde te lang. Probeer het opnieuw.";
+"importar24.read.timedOut.other" = "Het lezen van pagina's %@ duurde te lang. Probeer het opnieuw.";
 "importar24.read.partial.one" = "%1$@ gelezen van pagina %2$@.";
 "importar24.read.partial.other" = "%1$@ gelezen van de pagina's %2$@.";
 "importar24.read.continue.one" = "Verder met de gelezen registratie";

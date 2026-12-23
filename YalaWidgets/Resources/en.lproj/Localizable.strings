@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Scheduled Payments";
 "widget.gallery.scheduledPayments.desc" = "Your upcoming payments and subscriptions. Tap to see Scheduled Payments.";
-"widget.gallery.quickManual" = "New entry";
-"widget.gallery.quickManual.desc" = "Record an expense or income by hand. Tap to open New entry.";
+"widget.gallery.quickManual" = "Add a record";
+"widget.gallery.quickManual.desc" = "Add a record by typing, by voice or with a photo. The large size also shows your latest records.";
 "widget.gallery.quickVoice" = "Record by voice";
 "widget.gallery.quickVoice.desc" = "Dictate your expense or income. Tap to start dictating.";
 "widget.gallery.quickImage" = "Photo or File";
@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Which categories your money goes to. Tap to see Distribution.";
 "widget.gallery.subcategoriesPie" = "Subcategory circle";
 "widget.gallery.subcategoriesPie.desc" = "Which subcategories your money goes to. Tap to see Distribution by subcategory.";
+"widget.spending.title" = "Where your money goes";
+"widget.spending.desc" = "Where your money goes, as a list or a circle. Tap to see Distribution.";
+"widget.spending.by" = "Show by";
 "widget.gallery.topCategories" = "Top spending categories";
 "widget.gallery.topCategories.desc" = "Your categories with the most spending. Tap to see Distribution.";
 "widget.gallery.topSubcategories" = "Top spending subcategories";
@@ -73,8 +76,8 @@
 "widget.intent.accessoryBudget.desc" = "Most used budget";
 "widget.intent.accessoryPayment.title" = "Next Payment";
 "widget.intent.accessoryPayment.desc" = "Next scheduled payment";
-"widget.intent.quickEntry.title" = "New entry";
-"widget.intent.quickEntry.desc" = "Configure quick action widgets to add records";
+"widget.intent.quickEntry.title" = "Add a record";
+"widget.intent.quickEntry.desc" = "Choose what the small size opens";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Show";
@@ -99,6 +102,7 @@
 "widget.ui.income" = "Income";
 "widget.ui.expenses" = "Expenses";
 "widget.ui.balance" = "Balance";
+"widget.ui.amountHidden" = "Amount hidden";
 "widget.ui.netFlow" = "Net Flow";
 "widget.ui.spent" = "Spent";
 "widget.ui.cashFlow" = "Money in and out";
@@ -185,9 +189,11 @@
 "widget.expense.previousToDate" = "By this date in %1$@: %2$@";
 "widget.expense.previousToDate.year" = "By this date in %1$@: %2$@";
 "widget.expense.perDay" = "%@ a day";
+"widget.expense.moneyIn" = "In";
 "widget.expense.comparison.a11y" = "%1$@ compared with %2$@ by this date";
 "widget.budgets.exceeded.one" = "1 over";
 "widget.budgets.exceeded.other" = "%d over";
+"widget.payments.next" = "Next up";
 "widget.payments.inDays" = "In %d days";
 "widget.payments.leftShort" = "%@ left";
 "widget.payments.markPaid" = "I paid it";
@@ -204,6 +210,8 @@
 "widget.quick.manual" = "Type it";
 "widget.quick.voice" = "Voice";
 "widget.quick.photo" = "Photo";
+"widget.quick.opens" = "Opens";
+"widget.quick.latest" = "Latest";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Net by this date in %1$@: %2$@";

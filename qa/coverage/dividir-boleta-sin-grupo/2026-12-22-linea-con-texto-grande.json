@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "BOLETA-LINEA-TEXTO-GRANDE"
+  ],
+  "coverage": "xcuitest:YalaUITests/ArreglosChicosAppUITests#test_boleta_conTextoMuyGrande_elNombreSeLee — 2026-12-22 (YAL-698): con texto AX3, en Porciones, % y Monto el nombre ocupa la fila y el control va debajo.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Views/DividirBoleta/DividirBoletaLineaSheet.swift"
+  ]
+}

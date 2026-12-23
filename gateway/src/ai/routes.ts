@@ -56,7 +56,7 @@ export interface ManagedRoute {
   readonly provider: ProviderId;
   readonly model: string;
   readonly params: ChatParams;
-  /** Reintentos ante red/429/5xx. 0 en las tres tareas: con 8 s de presupuesto, reintentar es timeout. */
+  /** Reintentos ante red/429/5xx. 0 en casi todas: con 8-20 s de presupuesto, reintentar es timeout. */
   readonly retries: number;
 }
 
@@ -216,6 +216,23 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
       maxOutputTokens: 6000,
     },
     retries: 0,
+  },
+  // Una página de un estado de cuenta (2.4, YAL-707), por su texto digital o por su imagen. El modelo, el esfuerzo y el
+  // esquema de `photo.read`, a propósito: cambiar de modelo es cosa del banco. Lo distinto: el tope de salida, porque una
+  // página de 70-90 filas no cabe en 6000 tokens y el JSON salía cortado, y un reintento, porque la app espera 90 s por
+  // estas páginas (20 s por una foto suelta). `gpt-6-luna` sin medir todavía con texto en vez de imagen.
+  "statement.read": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: {
+      reasoningEffort: "low",
+      responseFormat: "json_object",
+      jsonSchema: PHOTO_SCHEMA,
+      image: { detail: "high", maxEdge: 1536 },
+      maxOutputTokens: 12000,
+    },
+    retries: 1,
   },
   // 100 % en 115 frases de 12 locales (y 100 % en la repetición); p95 2,0 s contra el corte de 8 s de la app;
   // 0,073 USD por 1 000, lo mismo que nano. Modelo de razonamiento: sin temperatura (no la admite).

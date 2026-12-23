@@ -43,6 +43,13 @@ final class UsageModeUITests: XCTestCase {
     /// La bandeja de la barra del Panel: solo existe con el Panel montado (en solo grupos no hay Panel).
     private func panelMarker(_ app: XCUIApplication) -> XCUIElement { app.buttons["panel_inbox_button"] }
 
+    /// Una fila cualquiera de «Últimos registros» del Panel. No se busca «Bus» por su nombre: la sección enseña los cinco
+    /// de `createdAt` más reciente, y los que la semilla `minimal` fecha hoy lo llevan unos segundos por delante del
+    /// «Bus». Los días con cinco o más sembrados hoy (el 22-dic-2026, por ejemplo) quedaba fuera (YAL-640).
+    private func panelRecordRow(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["panel_latest_record_row"].firstMatch
+    }
+
     /// Ajustes › Preferencias › «Cómo usas Yala» › «Solo grupos» › «Usar solo grupos». Deja la shell reducida a Grupos.
     private func goGroupsOnly(_ app: XCUIApplication) {
         XCTAssertTrue(panelMarker(app).waitForExistence(timeout: 15), "Control: el Panel no estaba montado al empezar.")
@@ -89,11 +96,11 @@ final class UsageModeUITests: XCTestCase {
     /// Con registros: la hoja pregunta, «Seguir donde lo dejé» va marcado y devuelve todo, sin bienvenida.
     func test_withRecords_keepEverything_bringsTheDataBack() {
         let app = XCUIApplication()
-        // El «Bus» del control lo pone `-uitest-seed-today-record` (hace un minuto): el de la semilla `minimal` sale al
-        // azar en los últimos 7 días, y el 1 y el 2 de noviembre no cayó en «Este mes» (card 30pv).
+        // `-uitest-seed-today-record` asegura al menos un registro de hoy: los de la semilla `minimal` salen al azar en
+        // los últimos 7 días, y a principio de mes puede no caer ninguno en «Este mes» (card 30pv).
         app.launchForUITest(seed: "minimal", extraArguments: ["-uitest-seed-today-record"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        XCTAssertTrue(app.staticTexts["Bus"].firstMatch.waitForExistence(timeout: 15),
+        XCTAssertTrue(panelRecordRow(app).waitForExistence(timeout: 15),
                       "Control: el Panel no enseñó los registros sembrados.")
 
         goGroupsOnly(app)
@@ -110,7 +117,7 @@ final class UsageModeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["positive_toast"].waitForExistence(timeout: 10),
                       "No salió el aviso «Ya tienes Yala completo de nuevo».")
         XCTAssertTrue(panelMarker(app).waitForExistence(timeout: 10), "La vuelta no llevó al Panel.")
-        XCTAssertTrue(app.staticTexts["Bus"].firstMatch.waitForExistence(timeout: 10),
+        XCTAssertTrue(panelRecordRow(app).waitForExistence(timeout: 10),
                       "Los registros no volvieron tras «Seguir donde lo dejé».")
         XCTAssertFalse(app.buttons["onboarding_next_button"].exists, "La vuelta repitió la bienvenida.")
         XCTAssertFalse(app.staticTexts["welcome_chat_question"].exists, "La vuelta repitió la bienvenida.")
@@ -118,14 +125,14 @@ final class UsageModeUITests: XCTestCase {
     }
 
     /// «Empezar de cero»: segunda confirmación con el recuento, después solo la cuenta principal con lo de antes, y el
-    /// Panel sin los registros viejos. Discrimina: el control ve «Bus» antes; con el borrado roto seguiría ahí.
+    /// Panel sin los registros viejos. Discrimina: el control ve registros antes; con el borrado roto seguirían ahí.
     func test_startFresh_confirmsTwice_asksOnlyForTheMainAccount_andErasesTheRecords() {
         let app = XCUIApplication()
-        // El «Bus» del control lo pone `-uitest-seed-today-record` (hace un minuto): el de la semilla `minimal` sale al
-        // azar en los últimos 7 días, y el 1 y el 2 de noviembre no cayó en «Este mes» (card 30pv).
+        // `-uitest-seed-today-record` asegura al menos un registro de hoy: los de la semilla `minimal` salen al azar en
+        // los últimos 7 días, y a principio de mes puede no caer ninguno en «Este mes» (card 30pv).
         app.launchForUITest(seed: "minimal", extraArguments: ["-uitest-seed-today-record"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        XCTAssertTrue(app.staticTexts["Bus"].firstMatch.waitForExistence(timeout: 15),
+        XCTAssertTrue(panelRecordRow(app).waitForExistence(timeout: 15),
                       "Control: el Panel no enseñó los registros sembrados.")
 
         goGroupsOnly(app)
@@ -156,7 +163,7 @@ final class UsageModeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["positive_toast"].waitForExistence(timeout: 20),
                       "No salió el aviso «Ya tienes Yala completo de nuevo» tras empezar de cero.")
         XCTAssertTrue(panelMarker(app).waitForExistence(timeout: 10), "Empezar de cero no llevó al Panel.")
-        XCTAssertFalse(app.staticTexts["Bus"].firstMatch.waitForExistence(timeout: 3),
+        XCTAssertFalse(panelRecordRow(app).waitForExistence(timeout: 3),
                        "Los registros de antes siguen tras «Empezar de cero».")
         attach(app, "9-cero-panel")
     }

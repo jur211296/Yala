@@ -95,6 +95,7 @@ final class ConciliadorCapturasUITests: XCTestCase {
         for (perfil, id, nombre) in [("cuadra", "conciliador_state_ok", "07-cuadra"),
                                      ("vacio", "conciliador_state_empty", "08-vacio"),
                                      ("error", "conciliador_state_pages", "09-paginas"),
+                                     ("tiempo", "conciliador_state_pages", "09-paginas-tiempo"),
                                      ("otra", "conciliador_state_other", "10-otra-cuenta"),
                                      ("nada", "conciliador_state_nothing", "11-nada-leido")] {
             let app = lanzar(perfil)

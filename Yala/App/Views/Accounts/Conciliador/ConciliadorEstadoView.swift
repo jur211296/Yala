@@ -85,7 +85,13 @@ struct ConciliadorEstadoView: View {
         case .paginasFallidas: ConciliadorTexto.paginasTitulo
         case .otraCuenta: ConciliadorTexto.otraCuentaTitulo
         case .nadaLeido(let fallo):
-            if let fallo, fallo != .noAmount { mensaje(fallo) } else { L10n.Importar24.nothingTitle }
+            if seAgotoElTiempo {
+                L10n.Importar24.pagesTimedOut(modelo.lector.paginasPorTiempo)
+            } else if let fallo, fallo != .noAmount {
+                mensaje(fallo)
+            } else {
+                L10n.Importar24.nothingTitle
+            }
         case .resultado: ""
         }
     }
@@ -97,9 +103,8 @@ struct ConciliadorEstadoView: View {
         case .vacio:
             return [ConciliadorTexto.vacioTexto(modelo.resultado?.faltan.count ?? 0, periodo: modelo.mes)]
         case .paginasFallidas(let leidas, let fallidas, let registros):
-            return [L10n.Importar24.pagesFailed(fallidas),
-                    L10n.Importar24.partial(records: registros, pages: leidas),
-                    ConciliadorTexto.paginasNota(modelo.mes)]
+            return L10n.Importar24.failedReasons(fallidas, timedOut: modelo.lector.paginasPorTiempo)
+                + [L10n.Importar24.partial(records: registros, pages: leidas), ConciliadorTexto.paginasNota(modelo.mes)]
         case .otraCuenta(let monedaDocumento):
             return [ConciliadorTexto.otraCuentaTexto(documento: monedaDocumento, cuenta: modelo.cuenta.name,
                                                     monedaCuenta: modelo.monedaCuenta)]
@@ -109,6 +114,11 @@ struct ConciliadorEstadoView: View {
         case .resultado:
             return []
         }
+    }
+
+    /// No se leyó nada y fue por la espera: volver a leer el mismo archivo tiene sentido.
+    private var seAgotoElTiempo: Bool {
+        pantalla == .nadaLeido(.generic) && !modelo.lector.paginasPorTiempo.isEmpty
     }
 
     private func mensaje(_ fallo: ImageEntryFailure) -> String {
@@ -166,6 +176,13 @@ struct ConciliadorEstadoView: View {
             case .nadaLeido(.trialUsedUp):
                 YalaPrimaryButton(L10n.Voice.trialSeePro, icon: "sparkles", keepsDisabledToneInBar: true) { alPedirPro() }
                     .accessibilityIdentifier("conciliador_see_pro")
+            case .nadaLeido where seAgotoElTiempo:
+                YalaPrimaryButton(L10n.Importar24.tryAgain, keepsDisabledToneInBar: true) {
+                    alLeerOtraVez(modelo.lector.paginasFallidas)
+                }
+                .accessibilityIdentifier("conciliador_read_again")
+                YalaSecondaryButton(L10n.Importar24.otherFile) { alCambiarArchivo() }
+                    .accessibilityIdentifier("conciliador_change_file")
             case .nadaLeido:
                 YalaPrimaryButton(L10n.Importar24.otherFile, keepsDisabledToneInBar: true) { alCambiarArchivo() }
                     .accessibilityIdentifier("conciliador_change_file")

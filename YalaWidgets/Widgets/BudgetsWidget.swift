@@ -3,7 +3,7 @@
 //  YalaWidgets
 //
 //  Widget showing budget progress.
-//  Medium: top 3 budgets sorted by usage. Large: top 6 (más filas, mismo diseño de fila).
+//  Small: un presupuesto, el elegido o el que va más justo. Medium: top 3 budgets sorted by usage. Large: top 6 (más filas, mismo diseño de fila).
 //  Configurable: selection mode (auto/custom).
 //
 
@@ -23,17 +23,36 @@ struct BudgetsWidgetIntent: WidgetConfigurationIntent {
     @Parameter(title: "widget.select.budgets")
     var selectedBudgets: [BudgetAppEntity]?
 
+    /// El del tamaño pequeño, que solo enseña uno: con la lista, elegir varios no haría nada.
+    @Parameter(title: "widget.entity.budget")
+    var smallBudget: BudgetAppEntity?
+
     static var parameterSummary: some ParameterSummary {
         When(\BudgetsWidgetIntent.$selectionMode, .equalTo, .custom) {
-            Summary {
-                \BudgetsWidgetIntent.$selectionMode
-                \BudgetsWidgetIntent.$selectedBudgets
+            When(widgetFamily: .equalTo, .systemSmall) {
+                Summary {
+                    \BudgetsWidgetIntent.$selectionMode
+                    \BudgetsWidgetIntent.$smallBudget
+                }
+            } otherwise: {
+                Summary {
+                    \BudgetsWidgetIntent.$selectionMode
+                    \BudgetsWidgetIntent.$selectedBudgets
+                }
             }
         } otherwise: {
             Summary {
                 \BudgetsWidgetIntent.$selectionMode
             }
         }
+    }
+
+    /// Lo elegido a mano para ese tamaño, en su orden. Vacío = automático.
+    func selectedIDs(for family: WidgetFamily) -> [String] {
+        guard selectionMode == .custom else { return [] }
+        // Un pequeño que antes fue mediano conserva lo que ya había elegido.
+        if family == .systemSmall, let smallBudget { return [smallBudget.id] }
+        return (selectedBudgets ?? []).map(\.id)
     }
 }
 
@@ -52,6 +71,7 @@ struct BudgetsEntry: TimelineEntry {
     /// Cuántos presupuestos activos se pasaron, de TODOS (no solo los que caben en este tamaño o los elegidos).
     var exceededCount: Int = 0
 
+    /// Lo gastado en cada uno es lo que la muestra de «En qué gastas» dice de esa categoría.
     static var placeholder: BudgetsEntry {
         BudgetsEntry(
             date: Date(),
@@ -59,68 +79,68 @@ struct BudgetsEntry: TimelineEntry {
                 WidgetBudget(
                     id: "1",
                     name: "Alimentación",
-                    limitAmount: 800,
-                    spentAmount: 720,
+                    limitAmount: 1150,
+                    spentAmount: 1040,
                     currencyCode: "PEN",
                     periodType: "monthly",
                     percentUsed: 90,
                     iconName: "fork.knife",
-                    colorHex: "#FF6B6B"
+                    colorHex: "#22C55E"
                 ),
                 WidgetBudget(
                     id: "2",
                     name: "Entretenimiento",
-                    limitAmount: 300,
-                    spentAmount: 180,
+                    limitAmount: 650,
+                    spentAmount: 390,
                     currencyCode: "PEN",
                     periodType: "monthly",
                     percentUsed: 60,
                     iconName: "gamecontroller.fill",
-                    colorHex: "#45B7D1"
+                    colorHex: "#F59E0B"
                 ),
                 WidgetBudget(
                     id: "3",
                     name: "Transporte",
-                    limitAmount: 400,
-                    spentAmount: 120,
+                    limitAmount: 1000,
+                    spentAmount: 520,
                     currencyCode: "PEN",
                     periodType: "monthly",
-                    percentUsed: 30,
+                    percentUsed: 52,
                     iconName: "car.fill",
-                    colorHex: "#4ECDC4"
+                    colorHex: "#00C2CB"
                 ),
                 WidgetBudget(
                     id: "4",
                     name: "Salud",
-                    limitAmount: 250,
-                    spentAmount: 60,
+                    limitAmount: 700,
+                    spentAmount: 325,
                     currencyCode: "PEN",
                     periodType: "monthly",
-                    percentUsed: 24,
+                    percentUsed: 46,
                     iconName: "heart.fill",
-                    colorHex: "#EF4444"
+                    colorHex: "#FF0080"
                 ),
                 WidgetBudget(
                     id: "5",
                     name: "Hogar",
-                    limitAmount: 600,
-                    spentAmount: 120,
+                    limitAmount: 1900,
+                    spentAmount: 780,
                     currencyCode: "PEN",
                     periodType: "monthly",
-                    percentUsed: 20,
+                    percentUsed: 41,
                     iconName: "house.fill",
-                    colorHex: "#10B981"
+                    colorHex: "#6366F1"
                 ),
                 WidgetBudget(
                     id: "6",
-                    name: "Educación",
+                    name: "Compras",
                     limitAmount: 500,
-                    spentAmount: 50,
+                    spentAmount: 195,
                     currencyCode: "PEN",
                     periodType: "monthly",
-                    percentUsed: 10,
-                    iconName: "book.fill",
-                    colorHex: "#8B5CF6"
+                    percentUsed: 39,
+                    iconName: "bag.fill",
+                    colorHex: "#A855F7"
                 )
             ],
             currencyDisplayFormat: "symbol",
@@ -154,7 +174,11 @@ struct BudgetsWidgetProvider: AppIntentTimelineProvider {
 
     /// Cuántas filas caben por tamaño. El grande dobla el mediano: misma fila, el doble de alto.
     static func budgetLimit(for family: WidgetFamily) -> Int {
-        family == .systemLarge ? 6 : 3
+        switch family {
+        case .systemSmall: return 1
+        case .systemLarge: return 6
+        default: return 3
+        }
     }
 
     private func createEntry(for configuration: BudgetsWidgetIntent, family: WidgetFamily) -> BudgetsEntry {
@@ -164,11 +188,8 @@ struct BudgetsWidgetProvider: AppIntentTimelineProvider {
         // Lo elegido a mano que ya no existe no deja el widget diciendo «no hay»: vuelve a los más usados
         // (UX 2.2 · L15-2, `WidgetSelectionFallback`).
         let allBudgets = WidgetDataService.getBudgets(sortByCritical: true)
-        let selectedIDs = configuration.selectionMode == .custom
-            ? (configuration.selectedBudgets ?? []).map(\.id)
-            : []
         budgets = WidgetSelectionFallback.resolve(
-            selectedIDs: selectedIDs,
+            selectedIDs: configuration.selectedIDs(for: family),
             available: allBudgets,
             automatic: allBudgets,
             id: \.id,
@@ -200,17 +221,29 @@ struct BudgetsWidgetView: View {
     private var isLarge: Bool { family == .systemLarge }
 
     var body: some View {
+        if family == .systemSmall, let budget = entry.budgets.first {
+            SmallBudgetView(budget: budget, displayFormat: entry.currencyDisplayFormat, asOf: entry.lastUpdated ?? entry.date)
+        } else {
+            list
+        }
+    }
+
+    /// Mediano y grande: la lista. También el pequeño sin presupuestos, que invita a crear uno.
+    private var list: some View {
         VStack(alignment: .leading, spacing: isLarge ? WidgetDS.Spacing.md : WidgetDS.Spacing.sm) {
-            WidgetCardHeader(
-                title: String(localized: "widget.ui.budgets", bundle: .main),
-                systemImage: "chart.pie.fill",
-                tint: WidgetColors.electricIndigo
-            ) {
-                if let exceeded = exceededText {
-                    Text(exceeded)
-                        .font(WidgetDS.Typography.indicator)
-                        .foregroundStyle(WidgetColors.alertText)
-                        .lineLimit(1)
+            // En el pequeño vacío la frase ya dice «presupuestos»: sin cabecera, cabe entera.
+            if family != .systemSmall {
+                WidgetCardHeader(
+                    title: String(localized: "widget.ui.budgets", bundle: .main),
+                    systemImage: "chart.pie.fill",
+                    tint: WidgetColors.electricIndigo
+                ) {
+                    if let exceeded = exceededText {
+                        Text(exceeded)
+                            .font(WidgetDS.Typography.indicator)
+                            .foregroundStyle(WidgetColors.alertText)
+                            .lineLimit(1)
+                    }
                 }
             }
 
@@ -260,6 +293,87 @@ struct BudgetsWidgetView: View {
     }
 }
 
+// MARK: - Small
+
+/// Un presupuesto (card YAL-693): su nombre, lo que queda, la barra con su ritmo y lo gastado del límite.
+struct SmallBudgetView: View {
+    let budget: WidgetBudget
+    let displayFormat: String
+    /// La hora de lo gastado (la de la foto), como en `BudgetRowView`.
+    let asOf: Date
+
+    private var remaining: Double { WidgetInsightsLogic.budgetRemaining(limit: budget.limitAmount, spent: budget.spentAmount) }
+    private var isOver: Bool { WidgetInsightsLogic.budgetIsOver(limit: budget.limitAmount, spent: budget.spentAmount) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WidgetDS.Spacing.none) {
+            header
+
+            Spacer(minLength: WidgetDS.Spacing.xxs)
+
+            Text(isOver ? "widget.budgets.over" : "widget.budgets.remaining", bundle: .main)
+                .font(WidgetDS.Typography.caption)
+                .foregroundStyle(isOver ? WidgetColors.alertText : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            // Sin `widgetAccentable`: en Presupuestos se tiñe la barra.
+            WidgetAmountText(
+                value: abs(remaining),
+                currencyCode: budget.currencyCode,
+                displayFormat: displayFormat,
+                font: WidgetDS.Typography.panelHeroAmount,
+                secondaryFont: WidgetDS.Typography.panelHeroAmountSecondary,
+                tint: isOver ? .color(WidgetColors.alertText) : .primary
+            )
+            .widgetNumericTransition(remaining)
+
+            WidgetMeterBar(
+                fraction: budget.percentUsed / 100,
+                color: isOver ? WidgetColors.hotPink : WidgetColors.electricIndigo,
+                pace: isOver ? nil : WidgetInsightsLogic.elapsedFraction(
+                    periodType: budget.periodType, now: asOf, calendar: .current)
+            )
+            .padding(.top, WidgetDS.Spacing.xs)
+
+            WidgetAmountPhrase(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
+                                      amountString(budget.spentAmount), amountString(budget.limitAmount)))
+                .font(WidgetDS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.top, WidgetDS.Spacing.xs)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
+        .widgetURL(WidgetURLHelper.url(for: "budgets"))
+    }
+
+    /// El nombre es lo que dice de qué presupuesto es la cifra: si no cabe en una línea, va en dos y más chico, no cortado.
+    private var header: some View {
+        HStack(spacing: WidgetDS.Spacing.sm) {
+            WidgetBadge(systemImage: "chart.pie.fill", color: WidgetColors.electricIndigo)
+            ViewThatFits(in: .horizontal) {
+                Text(budget.name)
+                    .font(WidgetDS.Typography.subheadlineEmphasized)
+                    .lineLimit(1)
+                Text(budget.name)
+                    .font(WidgetDS.Typography.labelSmall.weight(.semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.primary)
+        }
+    }
+
+    private func amountString(_ value: Double) -> String {
+        WidgetAmountPrivacy.text(
+            value: value,
+            symbol: CurrencySymbols.display(for: budget.currencyCode, format: displayFormat),
+            fractionDigits: 0)
+    }
+}
+
 // MARK: - Budget Row
 
 /// La fila de presupuesto de la app (`BudgetWidgetRow` del Panel): insignia sólida con su color, «Te quedan / Te
@@ -300,7 +414,7 @@ struct BudgetRowView: View {
 
                 if isLarge {
                     HStack(alignment: .firstTextBaseline, spacing: WidgetDS.Spacing.xs) {
-                        Text(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
+                        WidgetAmountPhrase(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
                                     amountString(budget.spentAmount), amountString(budget.limitAmount))
                              + " · " + percentString)
                             .font(WidgetDS.Typography.captionSmall)
@@ -348,7 +462,7 @@ struct BudgetRowView: View {
     }
 
     private func amountString(_ value: Double) -> String {
-        WidgetAmountSplitter.split(value: value, symbol: symbol, fractionDigits: 0).accessibilityFormatted
+        WidgetAmountPrivacy.text(value: value, symbol: symbol, fractionDigits: 0)
     }
 
     private var percentString: String {
@@ -374,11 +488,17 @@ struct BudgetsWidget: Widget {
         }
         .configurationDisplayName("widget.gallery.budgets")
         .description("widget.gallery.budgets.desc")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
 // MARK: - Previews
+
+#Preview("Small", as: .systemSmall) {
+    BudgetsWidget()
+} timeline: {
+    BudgetsEntry.placeholder
+}
 
 #Preview("Medium", as: .systemMedium) {
     BudgetsWidget()

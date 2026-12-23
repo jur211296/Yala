@@ -362,6 +362,29 @@ enum WidgetDataCache {
         }
     }
 
+    /// **El ojo de «Ocultar montos»** (`AppPreferences.panelAmountsHidden`) para los widgets, que con él cerrado tapan todas
+    /// sus cifras. El lector es `WidgetDataService.amountsHidden`.
+    nonisolated static let amountsHiddenKey = AppPreferences.Keys.panelAmountsHidden
+
+    /// Copia el ojo al App Group si cambió. Abierto se guarda como AUSENTE, su valor de fábrica. Devuelve si escribió.
+    @discardableResult
+    nonisolated static func publishAmountsHidden(_ hidden: Bool, in defaults: UserDefaults?) -> Bool {
+        guard let defaults, defaults.bool(forKey: amountsHiddenKey) != hidden else { return false }
+        if hidden {
+            defaults.set(true, forKey: amountsHiddenKey)
+        } else {
+            defaults.removeObject(forKey: amountsHiddenKey)
+        }
+        return true
+    }
+
+    /// Al tocar el ojo: la copia y recarga los widgets en el acto.
+    static func mirrorAmountsHidden(_ hidden: Bool) {
+        if publishAmountsHidden(hidden, in: sharedDefaults) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
     /// Shared UserDefaults for App Group
     private static var sharedDefaults: UserDefaults? {
         UserDefaults(suiteName: SharedContainerService.appGroupIdentifier)
@@ -680,6 +703,9 @@ enum WidgetDataCache {
     static func clearCache(in defaults: UserDefaults?) {
         cancelPendingUpdate()
         defaults?.removeObject(forKey: cacheKey)
+        // El ojo vuelve a su valor de fábrica con los datos. Sin foto no hay cifra que tapar, y la siguiente lo repone si
+        // la persona lo sigue teniendo cerrado (`saveSnapshot`).
+        defaults?.removeObject(forKey: amountsHiddenKey)
         WidgetGroupsRefresh.shared.noteCleared()
         SiriFinanceSnapshotStore.clear(in: defaults)
         WidgetCenter.shared.reloadAllTimelines()
@@ -1578,6 +1604,8 @@ enum WidgetDataCache {
             // Y «Comparar con el período anterior», por si cambió sin pasar por `AppPreferences` (o antes de 2.2).
             let showVariations = UserDefaults.standard.object(forKey: AppPreferences.Keys.showVariations) as? Bool ?? true
             publishShowVariations(showVariations, in: defaults)
+            // Y el ojo, para quien ya lo tenía cerrado antes de que los widgets lo obedecieran.
+            publishAmountsHidden(UserDefaults.standard.bool(forKey: AppPreferences.Keys.panelAmountsHidden), in: defaults)
         } catch {
             #if DEBUG
             print("WidgetDataCache: Error encoding snapshot: \(error)")

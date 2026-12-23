@@ -5,7 +5,8 @@
 //  Un PDF se lee página a página (ticket pdf-statement-reads-only-the-first-page, decisión 1B de Jürgen del 2026-10-07):
 //  cada página es una foto más del registro por imagen, hasta 10 por vez, y cada una gasta un uso de foto en la pasarela
 //  (que cuenta por llamada a `photo.read`). Si el PDF tiene contraseña, se pide en la hoja y se desbloquea aquí, en el
-//  dispositivo: la contraseña no se guarda ni viaja, solo sube la imagen de cada página.
+//  dispositivo: la contraseña no se guarda ni viaja, solo sube la imagen de cada página. Un estado de cuenta con texto
+//  digital sube ese texto en vez de la imagen (`digitalTexts`, YAL-707): solo lo pide `EstadoDeCuentaLector`.
 //
 
 import PDFKit
@@ -80,6 +81,92 @@ enum PDFPageImport {
         // `thumbnail(of:)` pinta a escala 1: el tamaño pedido son los píxeles que salen (medido en `PDFPageCeilingTests`).
         page.thumbnail(of: renderPixelSize(mediaBox: page.bounds(for: .mediaBox).size, maxEdge: maxEdge), for: .mediaBox)
     }
+
+    // MARK: - El texto digital de una página (YAL-707)
+
+    /// El texto de las primeras `count` páginas, o `nil` en las que no lo traen utilizable (escaneadas) y se leen por imagen.
+    /// La contraseña solo abre el PDF aquí, como en `open`.
+    static func digitalTexts(of data: Data, password: String?, count: Int) -> [String?] {
+        guard let document = PDFDocument(data: data) else { return [] }
+        if document.isLocked {
+            guard let password, document.unlock(withPassword: password) else { return [] }
+        }
+        return (0..<min(count, document.pageCount)).map { index in
+            document.page(at: index).flatMap { digitalText(of: $0) }
+        }
+    }
+
+    static func digitalText(of page: PDFPage) -> String? {
+        guard let text = columnText(of: page), isUsableStatementText(text) else { return nil }
+        return text
+    }
+
+    /// El texto de la página con cada fila impresa en su línea y cada valor debajo de su columna. `PDFPage.string` a secas no
+    /// vale: junta las columnas con un espacio, así que un cargo y un abono salen iguales, y si el banco dibujó la tabla por
+    /// columnas devuelve primero todas las fechas y luego todos los importes (medido el 2026-12-22 con PDF inventados).
+    /// `nil` si la página está girada o si una cifra no tiene sitio en ella: esa página se lee por imagen.
+    static func columnText(of page: PDFPage) -> String? {
+        guard page.rotation == 0, let raw = page.string, !raw.isEmpty else { return nil }
+        struct Word { let text: String; let box: CGRect }
+        let source = raw as NSString
+        var words: [Word] = []
+        var start = 0
+        let blanks = CharacterSet.whitespacesAndNewlines
+        while start < source.length {
+            let blank = source.rangeOfCharacter(from: blanks, range: NSRange(location: start, length: source.length - start))
+            let end = blank.location == NSNotFound ? source.length : blank.location
+            if end > start {
+                let range = NSRange(location: start, length: end - start)
+                let text = source.substring(with: range)
+                let box = page.selection(for: range)?.bounds(for: page) ?? .null
+                if !box.isNull, box.width > 0, box.height > 0 {
+                    words.append(Word(text: text, box: box))
+                } else if text.contains(where: \.isNumber) {
+                    return nil
+                }
+            }
+            start = blank.location == NSNotFound ? source.length : blank.location + blank.length
+        }
+        guard let left = words.map(\.box.minX).min() else { return nil }
+        // El ancho de una letra, el de la mitad de las palabras: el paso con que se cuentan los espacios.
+        let widths = words.map { $0.box.width / CGFloat($0.text.count) }.sorted()
+        let step = max(widths[widths.count / 2], 1)
+
+        var rows: [(midY: CGFloat, words: [Word])] = []
+        for word in words.sorted(by: { $0.box.midY > $1.box.midY }) {
+            if let last = rows.last, last.midY - word.box.midY < word.box.height * 0.5 {
+                rows[rows.count - 1].words.append(word)
+            } else {
+                rows.append((word.box.midY, [word]))
+            }
+        }
+        return rows.map { row in
+            var line = ""
+            var previousEnd: CGFloat?
+            for word in row.words.sorted(by: { $0.box.minX < $1.box.minX }) {
+                let column = Int(((word.box.minX - left) / step).rounded())
+                // Dos palabras seguidas del mismo texto llevan un espacio: las mayúsculas son más anchas que el paso.
+                let follows = previousEnd.map { word.box.minX - $0 < step * 1.5 } ?? false
+                let gap = follows ? 1 : max(line.isEmpty ? 0 : 1, column - line.count)
+                line += String(repeating: " ", count: gap) + word.text
+                previousEnd = word.box.maxX
+            }
+            return line
+        }.joined(separator: "\n")
+    }
+
+    /// ¿Sirve este texto para leer los movimientos? Tres filas o más con un importe y palabras, y que la mayoría de las filas
+    /// con importe las tengan. Una portada, una página de condiciones o los restos de texto de un escaneo no llegan: van por
+    /// imagen, como siempre.
+    static func isUsableStatementText(_ text: String) -> Bool {
+        let withAmount = text.split(separator: "\n").filter { $0.contains(amountPattern) }
+        let complete = withAmount.filter { $0.contains(wordPattern) }
+        return complete.count >= 3 && complete.count * 2 > withAmount.count
+    }
+
+    /// Un importe impreso: «1,234.56», «1.234,56», «120.40» o, sin decimales, con miles («12.500»). Una fecha «05.12.2025» no.
+    private static var amountPattern: Regex<Substring> { /(?:^|[^\d.,\/])(?:\d{1,3}(?:[.,'’]\d{3})+(?:[.,]\d{2})?|\d+[.,]\d{2})(?![\d\/]|[.,]\d)/ }
+    private static var wordPattern: Regex<Substring> { /\p{L}{2,}/ }
 
     // MARK: - La moneda de un mismo documento
 

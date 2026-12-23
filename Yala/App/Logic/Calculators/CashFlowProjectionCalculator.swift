@@ -360,6 +360,8 @@ struct CashFlowProjectionCalculator {
     ///   calculan aquí con `balance`, como siempre.
     /// - `prestamos`: lo que falta devolver de los préstamos con personas (`PrestamosEnFlujo.filas`). Aparte de
     ///   `occurrences`: no son de ninguna categoría y no pueden cubrir un ingreso fijo.
+    /// - `prestamosFechados`: los préstamos y abonos ya apuntados con fecha por delante (`PrestamosEnFlujo.fechados`). No
+    ///   son entrada ni salida del mes: mueven su cierre y van en la partida, en el mismo motivo que cuando pasen.
     /// - `includesSubcategoryBreakdown`: el desglose por subcategoría de cada línea, que solo pintan las vistas del
     ///   flujo de caja (el flujo proyectado del Panel no lo calcula).
     /// - `allExpenseCategories` / `allIncomeCategories` ya no se usan: «otros» sale de los movimientos, con lo sin
@@ -379,6 +381,7 @@ struct CashFlowProjectionCalculator {
         balance: FlujoMotorMesEntrada.FuenteSaldo? = nil,
         occurrences: [ProjectedFlowBuilder.Occurrence]? = nil,
         prestamos: [PrestamosEnFlujo.Fila] = [],
+        prestamosFechados: [PrestamosEnFlujo.Fechado] = [],
         historyTransactions: [TransactionItem]? = nil,
         movimientosCalculados: (movimientos: [FlujoMotorMes.Movimiento], aproximado: Bool)? = nil,
         historiaCalculada: [FlujoMotorMes.Movimiento]? = nil,
@@ -483,7 +486,7 @@ struct CashFlowProjectionCalculator {
             excluidosAFuturo: excludedFutureFixed ?? FlujoFijosAFuturo.excluidos()
         ))
         let isApproximate = resolved.aproximado || planned.values.contains { $0.values.contains(where: \.isApproximate) }
-            || prestamos.contains { $0.cuenta && $0.esAproximado }
+            || prestamos.contains { $0.cuenta && $0.esAproximado } || prestamosFechados.contains(where: \.esAproximado)
 
         // Saldos: el real de tus cuentas hasta el mes en curso (cada cierre a la tasa de su fecha); desde ahí, encadenados.
         let pastInstants = instantesDeSaldo(months: months, currentMonthStart: currentMonthStart, calendar: calendar)
@@ -522,6 +525,10 @@ struct CashFlowProjectionCalculator {
             calendar.dateInterval(of: .month, for: $0.dia)?.start ?? $0.dia
         }
 
+        let fechadosPorMes = Dictionary(grouping: prestamosFechados) {
+            calendar.dateInterval(of: .month, for: $0.dia)?.start ?? $0.dia
+        }.mapValues { $0.reduce(0.0) { $0 + $1.importe } }
+
         var projectedMonths: [CashFlowMonth] = []
         var totalProjectedIncome: Double = 0
         var totalProjectedExpense: Double = 0
@@ -534,7 +541,8 @@ struct CashFlowProjectionCalculator {
             let totalIncome = result.ingresos.total + conFecha.reduce(0.0) { $0 + $1.entra }
             let totalExpense = result.gastos.total + conFecha.reduce(0.0) { $0 + $1.sale }
             let yaEnElSaldo = conFecha.filter(\.yaEnElSaldo).reduce(0.0) { $0 + $1.entra - $1.sale }
-            let mueveElSaldo = conFecha.reduce(0.0) { $0 + $1.entra - $1.sale } - yaEnElSaldo
+            let fechado = result.esPasado ? 0 : fechadosPorMes[month] ?? 0
+            let mueveElSaldo = conFecha.reduce(0.0) { $0 + $1.entra - $1.sale } - yaEnElSaldo + fechado
             let closing: Double?
             if result.esPasado {
                 closing = calendar.date(byAdding: .month, value: 1, to: month).flatMap { pastBalances[$0] }
@@ -561,6 +569,7 @@ struct CashFlowProjectionCalculator {
             if balance != nil, let opening, let closing {
                 var explicado = explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida()
                 explicado.prestamos = -yaEnElSaldo
+                explicado.grupos += fechado
                 partida = FlujoPartidaDeSaldo.cuadrar(
                     explicado,
                     diferencia: closing - (opening + totalIncome - totalExpense)

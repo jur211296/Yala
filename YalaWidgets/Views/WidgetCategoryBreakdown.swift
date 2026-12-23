@@ -5,7 +5,8 @@
 //  Las piezas de los cuatro widgets de reparto del gasto (tanda 3 del rediseño 2.2, S35f2,
 //  `docs/widgets/AUDITORIA-WIDGETS-2-2.md`): el ranking de «Categorías / Subcategorías que más gastan» y la tarta de
 //  «Categorías / Subcategorías en círculo». Categorías y subcategorías llegan en DTO distintos y se pintan igual, así que
-//  cada widget traduce los suyos a `WidgetBreakdownItem` y el resto es común.
+//  cada widget traduce los suyos a `WidgetBreakdownItem` y el resto es común. «En qué gastas» (card YAL-691) usa la
+//  tarta y su propia lista (`WidgetSpendingList`), que cierra con «Otros».
 //
 //  Reglas que siguen (`.claude/rules/widgets.md`): solo `WidgetDS` y `WidgetColors`; el color de la categoría va en
 //  rellenos (insignia, barra, porción, punto) y nunca en el texto, que es primario o gris; una cosa teñida por widget
@@ -144,6 +145,94 @@ struct WidgetRankingList: View {
     }
 }
 
+// MARK: - Lista con «Otros»
+
+/// La lista de «En qué gastas» mediano: las que más gastan y «Otros», que suman el total del desglose. Agrupa con
+/// `pieLegend`, como la tarta. Reparte siempre los mismos puestos (los vacíos, con una fila invisible) para que una lista
+/// corta quede arriba. Donde cuatro filas no caben (iPhone SE, texto grande) baja un punto la letra y, si aún no
+/// caben, junta una fila más en «Otros»: no recorta ninguna ni deja de cuadrar.
+struct WidgetSpendingList: View {
+    static let maxRows = 4
+
+    let items: [WidgetBreakdownItem]
+    let total: Double
+    let currencyCode: String
+    let displayFormat: String
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            list(maxRows: Self.maxRows, font: WidgetDS.Typography.labelSmall)
+            list(maxRows: Self.maxRows, font: WidgetDS.Typography.labelTiny)
+            list(maxRows: Self.maxRows - 1, font: WidgetDS.Typography.labelSmall)
+            list(maxRows: Self.maxRows - 2, font: WidgetDS.Typography.labelSmall)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func list(maxRows: Int, font: Font) -> some View {
+        let legend = WidgetInsightsLogic.pieLegend(
+            items, maxRows: maxRows, total: total, amount: \.amount, percentage: \.percentage
+        )
+        let rows = legend.shown + (legend.others.map { [WidgetPieBreakdown.othersItem($0)] } ?? [])
+
+        return VStack(alignment: .leading, spacing: WidgetDS.Spacing.none) {
+            ForEach(0..<maxRows, id: \.self) { index in
+                if index > 0 { Spacer(minLength: WidgetDS.Spacing.xxs) }
+                if index < rows.count {
+                    WidgetSpendingRow(item: rows[index], font: font, currencyCode: currencyCode, displayFormat: displayFormat)
+                } else if let first = rows.first {
+                    WidgetSpendingRow(item: first, font: font, currencyCode: currencyCode, displayFormat: displayFormat)
+                        .hidden()
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
+/// Nombre, importe y porcentaje, y debajo la barra de su parte del gasto. Sin insignia: con ella no caben cuatro. Lo que
+/// cede es el nombre, nunca el importe.
+struct WidgetSpendingRow: View {
+    let item: WidgetBreakdownItem
+    let font: Font
+    let currencyCode: String
+    let displayFormat: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WidgetDS.Spacing.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: WidgetDS.Spacing.xs) {
+                Text(item.name)
+                    .font(font)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Spacer(minLength: WidgetDS.Spacing.xs)
+
+                WidgetAmountText(
+                    value: item.amount,
+                    currencyCode: currencyCode,
+                    displayFormat: displayFormat,
+                    font: font,
+                    secondaryFont: WidgetDS.Typography.captionSmall,
+                    isEstimate: item.isApproximate
+                )
+                .fixedSize()
+
+                Text(WidgetPercentText.text(item.percentage))
+                    .font(WidgetDS.Typography.captionSmall)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(minWidth: WidgetDS.Chart.legendPercentWidth, alignment: .trailing)
+                    .fixedSize()
+            }
+
+            WidgetMeterBar(fraction: item.percentage / 100, color: item.color)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Tarta
 
 /// El aro con el total en el centro y debajo la leyenda: hasta cinco filas con importe y porcentaje (con más trozos, las
@@ -219,7 +308,7 @@ struct WidgetPieBreakdown: View {
         .accessibilityElement(children: .combine)
     }
 
-    private static func othersItem(_ others: WidgetInsightsLogic.PieOthers) -> WidgetBreakdownItem {
+    static func othersItem(_ others: WidgetInsightsLogic.PieOthers) -> WidgetBreakdownItem {
         WidgetBreakdownItem(
             id: "\u{1}legend-others",
             name: String(localized: "widget.ui.others", bundle: .main),

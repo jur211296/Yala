@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "计划付款";
 "widget.gallery.scheduledPayments.desc" = "你接下来的付款和订阅。轻点查看计划付款。";
-"widget.gallery.quickManual" = "新条目";
-"widget.gallery.quickManual.desc" = "手动记录一笔支出或收入。轻点打开新条目。";
+"widget.gallery.quickManual" = "记一笔";
+"widget.gallery.quickManual.desc" = "手动、语音或拍照记一笔。大尺寸还会显示最近的记录。";
 "widget.gallery.quickVoice" = "语音记录";
 "widget.gallery.quickVoice.desc" = "口述你的支出或收入。轻点开始口述。";
 "widget.gallery.quickImage" = "照片或文件";
@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "你的钱花在哪些分类上。轻点查看分布。";
 "widget.gallery.subcategoriesPie" = "子分类圆环";
 "widget.gallery.subcategoriesPie.desc" = "你的钱花在哪些子分类上。轻点按子分类查看分布。";
+"widget.spending.title" = "钱花在哪";
+"widget.spending.desc" = "你的钱花在哪里，以列表或圆环显示。轻点查看分布。";
+"widget.spending.by" = "查看方式";
 "widget.gallery.topCategories" = "支出最多的分类";
 "widget.gallery.topCategories.desc" = "你支出最多的分类。轻点查看分布。";
 "widget.gallery.topSubcategories" = "支出最多的子分类";
@@ -73,8 +76,8 @@
 "widget.intent.accessoryBudget.desc" = "最常用预算";
 "widget.intent.accessoryPayment.title" = "下一笔付款";
 "widget.intent.accessoryPayment.desc" = "下一笔计划付款";
-"widget.intent.quickEntry.title" = "新条目";
-"widget.intent.quickEntry.desc" = "配置快速操作小组件以添加记录";
+"widget.intent.quickEntry.title" = "记一笔";
+"widget.intent.quickEntry.desc" = "选择小尺寸打开的内容";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "显示";
@@ -99,6 +102,7 @@
 "widget.ui.income" = "收入";
 "widget.ui.expenses" = "支出";
 "widget.ui.balance" = "余额";
+"widget.ui.amountHidden" = "金额已隐藏";
 "widget.ui.netFlow" = "净流量";
 "widget.ui.spent" = "已支出";
 "widget.ui.cashFlow" = "收入与支出";
@@ -185,9 +189,11 @@
 "widget.expense.previousToDate" = "%1$@同期：%2$@";
 "widget.expense.previousToDate.year" = "%1$@同期：%2$@";
 "widget.expense.perDay" = "每天 %@";
+"widget.expense.moneyIn" = "流入";
 "widget.expense.comparison.a11y" = "与%2$@同期相比 %1$@";
 "widget.budgets.exceeded.one" = "1 个超支";
 "widget.budgets.exceeded.other" = "%d 个超支";
+"widget.payments.next" = "下一笔";
 "widget.payments.inDays" = "%d 天后";
 "widget.payments.leftShort" = "还需 %@";
 "widget.payments.markPaid" = "已付款";
@@ -204,6 +210,8 @@
 "widget.quick.manual" = "手动";
 "widget.quick.voice" = "语音";
 "widget.quick.photo" = "照片";
+"widget.quick.opens" = "打开";
+"widget.quick.latest" = "最近记录";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "%1$@同期净额：%2$@";

@@ -8416,7 +8416,7 @@
 "l15.faq.faceID.q" = "Kann ich Yala mit Face ID schützen?";
 "l15.faq.faceID.a" = "Ja, mit der Sperre von iOS: Halte das Yala-Symbol auf deinem Home-Bildschirm gedrückt und tippe auf „Face ID anfordern“. Yala sieht dein Gesicht nie: iOS prüft es. Die Anleitung findest du unter Einstellungen > Mit Face ID schützen.";
 "l15.faq.widgets.q" = "Wie füge ich ein Yala-Widget hinzu?";
-"l15.faq.widgets.a" = "Halte eine freie Stelle auf deinem Home-Bildschirm gedrückt, tippe auf „Bearbeiten“ > „Widget hinzufügen“ und suche nach Yala. Es gibt Widgets für Saldo, Ausgaben, Kategorien, Monatsübersicht und letzte Einträge, auch für den Sperrbildschirm.";
+"l15.faq.widgets.a" = "Halte eine freie Stelle auf deinem Home-Bildschirm gedrückt, tippe auf „Bearbeiten“ > „Widget hinzufügen“ und suche nach Yala. Mit einem erfasst du Einträge mit nur einem Fingertipp, andere zeigen Kontostand, Budgets, Ausgaben, wofür du ausgibst, geplante Zahlungen, Gruppen und die Monatsübersicht. Auch für den Sperrbildschirm gibt es welche.";
 "l15.support.sendFooter" = "Deine Mail-App öffnet sich, um sie an %@ zu senden. Dabei sind die Version von Yala und iOS, das Modell deines Geräts, das Design und die Sprache, damit wir dir besser helfen können.";
 "l15.removeData.noCopyConfirm" = "Entfernen und löschen";
 "l15.removeData.exportDiscard" = "Meine Daten trotzdem entfernen";
@@ -9812,7 +9812,7 @@
 "pasos23.home.widget.subtitle" = "Du richtest es selbst auf deinem Home-Bildschirm ein. Das dauert eine halbe Minute.";
 "pasos23.home.widget.step1" = "Halte eine leere Stelle auf deinem Home-Bildschirm gedrückt.";
 "pasos23.home.widget.step2" = "Tippe auf „Bearbeiten“ und dann auf „Widget hinzufügen“.";
-"pasos23.home.widget.step3" = "Suche nach „Yala“ und wähle „Neuer Eintrag“.";
+"pasos23.home.widget.step3" = "Suche nach „Yala“ und wähle „Erfassen“.";
 "pasos23.home.widget.step4" = "Tippe auf „Widget hinzufügen“ und platziere es, wo du willst.";
 "pasos23.home.widget.done" = "Fertig, ich hab's";
 "pasos23.home.applePay.done" = "Ist eingerichtet";

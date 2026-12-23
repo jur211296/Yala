@@ -4,6 +4,7 @@
 //
 //  Widget showing total expenses for a period.
 //  Supports Small (KPI only) and Medium (KPI + trend) sizes.
+//  El mediano dice además lo que entró y el neto (card YAL-692): lo útil de «Entradas y salidas», que ya no se ofrece.
 //
 
 import WidgetKit
@@ -54,6 +55,8 @@ struct ExpenseEntry: TimelineEntry {
     var projected: [Double] = []
     /// La cifra corta del tramo estimado: el gasto esperado al final del período y ese día (decisión 34 de 2.3).
     var projectedEnd: WidgetInsightsLogic.ProjectedEnd? = nil
+    /// Lo que entró y el neto del período (solo el mediano). `nil` en «Solo gastos»: ahí no hay ingresos que enseñar.
+    var flow: ExpenseFlow? = nil
 
     static var placeholder: ExpenseEntry {
         let current: [Double] = [120, 180, 640, 700, 760, 900, 1_350, 1_420, 1_510, 1_690, 2_060, 2_150, 2_240, 2_600,
@@ -75,9 +78,19 @@ struct ExpenseEntry: TimelineEntry {
                 result: WidgetInsightsLogic.SpendingComparison(previousToDate: 3_690, change: -440),
                 previousCumulative: previous),
             dailyAverage: 171,
-            periodDays: 30
+            periodDays: 30,
+            flow: ExpenseFlow(income: 5_000, net: 1_750)
         )
     }
+}
+
+/// Lo que entró y lo que quedó (el neto) en el período, tal como los trae la foto: los mismos que «Entradas y salidas» y
+/// el Resumen del mes, cada uno con su marca «≈».
+struct ExpenseFlow {
+    let income: Double
+    let net: Double
+    var incomeIsApproximate: Bool = false
+    var netIsApproximate: Bool = false
 }
 
 /// Lo gastado en el período anterior hasta la misma fecha, y su curva entera (la línea punteada).
@@ -183,7 +196,12 @@ struct ExpenseWidgetProvider: AppIntentTimelineProvider {
             periodDays: periodDays,
             lastUpdated: lastUpdated,
             projected: projected,
-            projectedEnd: WidgetInsightsLogic.projectedEnd(projectedPoints)
+            projectedEnd: WidgetInsightsLogic.projectedEnd(projectedPoints),
+            flow: WidgetDataService.isExpensesOnlyMode ? nil : ExpenseFlow(
+                income: summary?.totalIncome ?? 0,
+                net: summary?.netCashFlow ?? 0,
+                incomeIsApproximate: summary?.incomeIsApproximate ?? false,
+                netIsApproximate: summary?.netCashFlowIsApproximate ?? false)
         )
     }
 
@@ -275,11 +293,11 @@ private extension ExpenseEntry {
     var hasChart: Bool { !trendData.isEmpty || comparison != nil }
 
     func amountText(_ value: Double) -> String {
-        WidgetAmountSplitter.split(
+        WidgetAmountPrivacy.text(
             value: value,
             symbol: CurrencySymbols.display(for: currencyCode, format: currencyDisplayFormat),
             fractionDigits: 0
-        ).accessibilityFormatted
+        )
     }
 }
 
@@ -307,7 +325,7 @@ private struct ExpenseComparisonLine: View {
                 ExpenseEntry.signedPercent(fraction),
                 comparison.previousLabel)))
         } else {
-            Text(String(format: String(localized: "widget.expense.perDay", bundle: .main), entry.amountText(entry.dailyAverage)))
+            WidgetAmountPhrase(String(format: String(localized: "widget.expense.perDay", bundle: .main), entry.amountText(entry.dailyAverage)))
                 .font(WidgetDS.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -346,8 +364,58 @@ struct SmallExpenseView: View {
     }
 }
 
+/// «Entró S/ 8,500 · Neto S/ -1,060», bajo una línea fina. El neto lleva signo, como en «Entradas y salidas» y el Resumen
+/// del mes. Los montos van por `WidgetAmountText`, la pieza que obedece al ojo de ocultar montos.
+private struct ExpenseFlowRow: View {
+    let entry: ExpenseEntry
+    let flow: ExpenseFlow
+
+    var body: some View {
+        VStack(spacing: WidgetDS.Spacing.xs) {
+            Divider()
+            HStack(alignment: .firstTextBaseline, spacing: WidgetDS.Spacing.sm) {
+                figure(String(localized: "widget.expense.moneyIn", bundle: .main), value: flow.income,
+                       tint: .color(WidgetColors.incomeText), isEstimate: flow.incomeIsApproximate)
+                Spacer(minLength: 0)
+                figure(String(localized: "widget.ui.net", bundle: .main), value: flow.net,
+                       forceSign: true, isEstimate: flow.netIsApproximate)
+            }
+        }
+    }
+
+    private func figure(
+        _ label: String, value: Double, tint: WidgetAmountText.Tint = .primary, forceSign: Bool = false, isEstimate: Bool
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: WidgetDS.Spacing.xs) {
+            Text(label)
+                .font(WidgetDS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+            WidgetAmountText(
+                value: value,
+                currencyCode: entry.currencyCode,
+                displayFormat: entry.currencyDisplayFormat,
+                font: WidgetDS.Typography.labelSmall,
+                secondaryFont: WidgetDS.Typography.captionSmall,
+                tint: tint,
+                forceSign: forceSign,
+                isEstimate: isEstimate
+            )
+            .widgetNumericTransition(value)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct MediumExpenseView: View {
     let entry: ExpenseEntry
+
+    /// Con «Entró» y «Neto» debajo, la cifra estimada y «Actualizado ayer» no caben a la vez en el iPhone SE: con la foto
+    /// vieja manda el aviso, y el tramo punteado sigue en la curva.
+    private var showsProjectedEnd: Bool {
+        entry.flow == nil || WidgetFreshnessNote.text(lastUpdated: entry.lastUpdated, now: entry.date) == nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
@@ -365,8 +433,11 @@ struct MediumExpenseView: View {
                         isEstimate: entry.expenseIsApproximate
                     )
                     ExpenseComparisonLine(entry: entry)
+                    if entry.flow != nil {
+                        // Con «Entró» y «Neto» debajo no cabe: la curva punteada ya enseña el período anterior.
+                    } else
                     if let comparison = entry.comparison {
-                        Text(String(
+                        WidgetAmountPhrase(String(
                             format: comparison.previousIsYear
                                 ? String(localized: "widget.expense.previousToDate.year", bundle: .main)
                                 : String(localized: "widget.expense.previousToDate", bundle: .main),
@@ -376,7 +447,7 @@ struct MediumExpenseView: View {
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                     }
-                    if let end = entry.projectedEnd {
+                    if let end = entry.projectedEnd, showsProjectedEnd {
                         WidgetProjectedEndLine(end: end, amountText: entry.amountText(end.value))
                     }
                     WidgetFreshnessNote(lastUpdated: entry.lastUpdated, now: entry.date)
@@ -392,6 +463,10 @@ struct MediumExpenseView: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+            }
+
+            if let flow = entry.flow {
+                ExpenseFlowRow(entry: entry, flow: flow)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

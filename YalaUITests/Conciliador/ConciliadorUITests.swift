@@ -172,4 +172,20 @@ final class ConciliadorUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["conciliador_result_title"].firstMatch.waitForExistence(timeout: 10),
                       "«Seguir con lo leído» no llegó al resultado.")
     }
+
+    /// A la página 2 se le acaba el tiempo: el aviso no dice que no se lee bien, y volver a leer pide solo esa página.
+    func test_paginaQueTardaDemasiado_loDiceYSePuedeReleer() {
+        let app = lanzar("tiempo", pro: true)
+        abrirCuenta(app)
+        tocarConciliar(app)
+        leerPDF(app)
+        let estado = app.descendants(matching: .any)["conciliador_state_pages"].firstMatch
+        XCTAssertTrue(estado.waitForExistence(timeout: 30), "Faltó el aviso de la página que tardó demasiado.")
+        XCTAssertTrue(app.staticTexts["La página 2 tardó demasiado en leerse. Intenta de nuevo."].exists,
+                      "El aviso no dice que se agotó el tiempo.")
+        XCTAssertFalse(app.staticTexts["La página 2 no se lee bien"].exists)
+        app.buttons["conciliador_read_again"].tap()
+        XCTAssertTrue(estado.waitForExistence(timeout: 30), "Volver a leer no terminó.")
+        XCTAssertTrue(app.buttons["conciliador_continue_partial"].exists, "Se perdió lo leído de la página 1.")
+    }
 }

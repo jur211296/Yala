@@ -31,6 +31,8 @@
 "importar24.read.done" = "Odczytano %@";
 "importar24.read.failed.one" = "Strona %@ jest nieczytelna";
 "importar24.read.failed.other" = "Strony %@ są nieczytelne";
+"importar24.read.timedOut.one" = "Odczyt strony %@ trwał zbyt długo. Spróbuj ponownie.";
+"importar24.read.timedOut.other" = "Odczyt stron %@ trwał zbyt długo. Spróbuj ponownie.";
 "importar24.read.partial.one" = "Odczytano %1$@ ze strony %2$@.";
 "importar24.read.partial.other" = "Odczytano %1$@ ze stron %2$@.";
 "importar24.read.continue.one" = "Dalej z odczytanym wpisem";

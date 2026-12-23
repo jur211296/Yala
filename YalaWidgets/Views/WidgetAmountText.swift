@@ -43,6 +43,7 @@ struct WidgetAmountText: View {
         let symbolRaw = (displayFormat == "symbol")
             ? CurrencySymbols.symbol(for: currencyCode)
             : currencyCode
+        let isHidden = WidgetAmountPrivacy.isHidden
         let runs = WidgetAmountSplitter.split(
             value: value,
             symbol: symbolRaw,
@@ -58,11 +59,11 @@ struct WidgetAmountText: View {
                     .foregroundStyle(secondaryForegroundStyle)
             }
 
-            Text(runs.sign + runs.integer)
+            Text(isHidden ? WidgetInsightsLogic.amountMask : runs.sign + runs.integer)
                 .font(font)
                 .foregroundStyle(integerForegroundStyle)
 
-            if let decimal = runs.decimal {
+            if let decimal = runs.decimal, !isHidden {
                 Text(decimal)
                     .font(secondaryFont)
                     .foregroundStyle(secondaryForegroundStyle)
@@ -73,7 +74,7 @@ struct WidgetAmountText: View {
         // un balance largo S/ 99,999,999 debe poder caber en Small widget.
         .minimumScaleFactor(0.5)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(runs.accessibilityFormatted)
+        .accessibilityLabel(isHidden ? WidgetAmountPrivacy.hiddenLabel : runs.accessibilityFormatted)
     }
 
     // MARK: - Tint mapping

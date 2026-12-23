@@ -18,6 +18,9 @@ import OpenAI
 /// `gateway/src/ai/tasks.ts`): cambiarlo rompe el contrato.
 nonisolated enum ProxyTask: String, CaseIterable, Sendable {
     case photoRead = "photo.read"
+    /// Una página de un estado de cuenta (2.4, YAL-707): su texto digital o, si está escaneada, su imagen. Gasta lo mismo
+    /// que una foto. Un gateway que no la conoce lee la imagen como `photoRead` y rechaza el texto con un 400.
+    case statementRead = "statement.read"
     case chatIntent = "chat.intent"
     case chatSuggestions = "chat.suggestions"
     case chatAnswer = "chat.answer"
@@ -52,7 +55,7 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
     /// `X-Yala-Category` para los gateways anteriores a la sesión 2, que lo leían de ahí.
     var category: ProxyClientFactory.Category {
         switch self {
-        case .photoRead: .vision
+        case .photoRead, .statementRead: .vision
         case .chatIntent, .chatSuggestions, .chatRewrite: .suggestions
         case .chatAnswer, .chatExplore: .chat
         case .textParse, .voiceTranscribe: .voice
