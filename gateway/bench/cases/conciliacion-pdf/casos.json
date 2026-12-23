@@ -1,0 +1,1937 @@
+{
+ "source": "sintéticas (fixtures/make_dense_statements.py)",
+ "cases": [
+  {
+   "id": "cuenta-64",
+   "kind": "cuenta",
+   "today": "2026-12-22",
+   "currencyContext": {
+    "main": "PEN",
+    "accounts": []
+   },
+   "rows": 64,
+   "notMovements": [
+    "5,830.45",
+    "6,833.59",
+    "8,195.70",
+    "7,192.56"
+   ],
+   "transactions": [
+    {
+     "amount": -161.97,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "COMPRA LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -0.22,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": -98.99,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "TRANSF A R. EJEMPLO"
+    },
+    {
+     "amount": -41.26,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "TRANSF A R. EJEMPLO"
+    },
+    {
+     "amount": -0.32,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": -141.48,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -213.26,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -276.1,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -103.74,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "PAGO SERV LUZ VALLE CLARO"
+    },
+    {
+     "amount": -144.25,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -388.56,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -175.1,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "COMPRA SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -209.26,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "PAGO SERV AGUA DEL VALLE"
+    },
+    {
+     "amount": -17.91,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "COMPRA MERCADO LAS FLORES"
+    },
+    {
+     "amount": -55.93,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "PAGO SERV TELEFONIA ANDARIA"
+    },
+    {
+     "amount": -19.86,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "COMPRA CAFE NUBE ALTA"
+    },
+    {
+     "amount": 91.1,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": 305.63,
+     "date": "2026-11-12",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": -88.25,
+     "date": "2026-11-12",
+     "currency": "PEN",
+     "merchant": "PAGO SERV TELEFONIA ANDARIA"
+    },
+    {
+     "amount": -289.7,
+     "date": "2026-11-12",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": 131.9,
+     "date": "2026-11-12",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": 6240.0,
+     "date": "2026-11-13",
+     "currency": "PEN",
+     "merchant": "ABONO HABERES TALLERES EJEMPLO SAC"
+    },
+    {
+     "amount": -65.73,
+     "date": "2026-11-13",
+     "currency": "PEN",
+     "merchant": "TRANSF A R. EJEMPLO"
+    },
+    {
+     "amount": -79.27,
+     "date": "2026-11-13",
+     "currency": "PEN",
+     "merchant": "COMPRA LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -353.77,
+     "date": "2026-11-13",
+     "currency": "PEN",
+     "merchant": "TRANSF A R. EJEMPLO"
+    },
+    {
+     "amount": -179.32,
+     "date": "2026-11-14",
+     "currency": "PEN",
+     "merchant": "TRANSF A C. FICTICIA"
+    },
+    {
+     "amount": -94.49,
+     "date": "2026-11-14",
+     "currency": "PEN",
+     "merchant": "COMPRA TAXI YA VAMOS"
+    },
+    {
+     "amount": -129.35,
+     "date": "2026-11-14",
+     "currency": "PEN",
+     "merchant": "COMPRA FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -234.0,
+     "date": "2026-11-14",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": -123.32,
+     "date": "2026-11-15",
+     "currency": "PEN",
+     "merchant": "COMPRA VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": 122.88,
+     "date": "2026-11-15",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": -95.23,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -166.45,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "COMPRA ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -166.45,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "COMPRA ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -224.46,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "COMPRA OPTICA CLARIDAD"
+    },
+    {
+     "amount": -156.95,
+     "date": "2026-11-17",
+     "currency": "PEN",
+     "merchant": "COMPRA GRIFO RUTA SUR"
+    },
+    {
+     "amount": -16.27,
+     "date": "2026-11-18",
+     "currency": "PEN",
+     "merchant": "COMPRA GIMNASIO PULSO"
+    },
+    {
+     "amount": -110.51,
+     "date": "2026-11-18",
+     "currency": "PEN",
+     "merchant": "COMPRA BODEGA ROSITA"
+    },
+    {
+     "amount": -22.49,
+     "date": "2026-11-18",
+     "currency": "PEN",
+     "merchant": "COMPRA VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -144.33,
+     "date": "2026-11-18",
+     "currency": "PEN",
+     "merchant": "COMPRA LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -18.16,
+     "date": "2026-11-19",
+     "currency": "PEN",
+     "merchant": "COMPRA FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -91.67,
+     "date": "2026-11-20",
+     "currency": "PEN",
+     "merchant": "COMPRA MERCADO LAS FLORES"
+    },
+    {
+     "amount": -123.35,
+     "date": "2026-11-22",
+     "currency": "PEN",
+     "merchant": "COMPRA GIMNASIO PULSO"
+    },
+    {
+     "amount": -55.08,
+     "date": "2026-11-22",
+     "currency": "PEN",
+     "merchant": "COMPRA FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -106.61,
+     "date": "2026-11-23",
+     "currency": "PEN",
+     "merchant": "PAGO SERV AGUA DEL VALLE"
+    },
+    {
+     "amount": -0.35,
+     "date": "2026-11-23",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": -157.25,
+     "date": "2026-11-23",
+     "currency": "PEN",
+     "merchant": "PAGO SERV SEGURO PROTEGE MAS"
+    },
+    {
+     "amount": -62.22,
+     "date": "2026-11-23",
+     "currency": "PEN",
+     "merchant": "COMPRA LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -38.13,
+     "date": "2026-11-24",
+     "currency": "PEN",
+     "merchant": "COMPRA GRIFO RUTA SUR"
+    },
+    {
+     "amount": -122.06,
+     "date": "2026-11-25",
+     "currency": "PEN",
+     "merchant": "COMPRA RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -88.17,
+     "date": "2026-11-25",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -92.69,
+     "date": "2026-11-25",
+     "currency": "PEN",
+     "merchant": "COMPRA LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -129.72,
+     "date": "2026-11-25",
+     "currency": "PEN",
+     "merchant": "COMPRA VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -94.53,
+     "date": "2026-11-26",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -197.4,
+     "date": "2026-11-26",
+     "currency": "PEN",
+     "merchant": "COMPRA RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -19.3,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "COMPRA VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": 456.37,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": -219.94,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "COMPRA SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": 209.41,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": -239.01,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "COMPRA GRIFO RUTA SUR"
+    },
+    {
+     "amount": -189.4,
+     "date": "2026-11-28",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": 134.51,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": 133.55,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": 370.35,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    }
+   ]
+  },
+  {
+   "id": "cuenta-88",
+   "kind": "cuenta",
+   "today": "2026-12-22",
+   "currencyContext": {
+    "main": "PEN",
+    "accounts": []
+   },
+   "rows": 88,
+   "notMovements": [
+    "5,830.45",
+    "9,012.08",
+    "8,075.90",
+    "4,894.27"
+   ],
+   "transactions": [
+    {
+     "amount": -168.78,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "COMPRA PANADERIA DON LINO"
+    },
+    {
+     "amount": -157.14,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "PAGO SERV AGUA DEL VALLE"
+    },
+    {
+     "amount": -99.58,
+     "date": "2026-11-02",
+     "currency": "PEN",
+     "merchant": "COMPRA OPTICA CLARIDAD"
+    },
+    {
+     "amount": -137.97,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -107.46,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "COMPRA VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -16.1,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "COMPRA RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -83.17,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "PAGO SERV TELEFONIA ANDARIA"
+    },
+    {
+     "amount": -343.69,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -217.83,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "TRANSF A C. FICTICIA"
+    },
+    {
+     "amount": -13.62,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "COMPRA SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -73.2,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "COMPRA BODEGA ROSITA"
+    },
+    {
+     "amount": -15.7,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": -166.59,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -151.36,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -230.87,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "COMPRA HELADERIA COPO"
+    },
+    {
+     "amount": 410.81,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": -197.64,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "TRANSF A C. FICTICIA"
+    },
+    {
+     "amount": -141.93,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "TRANSF A C. FICTICIA"
+    },
+    {
+     "amount": -92.6,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "COMPRA VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -163.0,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "COMPRA GIMNASIO PULSO"
+    },
+    {
+     "amount": -12.12,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "COMPRA LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -0.13,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": 179.14,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": -33.81,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "COMPRA JUGUETERIA TROMPO"
+    },
+    {
+     "amount": -7.31,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "COMPRA RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -68.41,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": -64.68,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -65.95,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -97.84,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "TRANSF A C. FICTICIA"
+    },
+    {
+     "amount": 6240.0,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "ABONO HABERES TALLERES EJEMPLO SAC"
+    },
+    {
+     "amount": -81.0,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "COMPRA CAFE NUBE ALTA"
+    },
+    {
+     "amount": -156.4,
+     "date": "2026-11-11",
+     "currency": "PEN",
+     "merchant": "TRANSF A R. EJEMPLO"
+    },
+    {
+     "amount": -0.21,
+     "date": "2026-11-12",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": 444.83,
+     "date": "2026-11-13",
+     "currency": "PEN",
+     "merchant": "TRANSF DE L. SUPUESTA"
+    },
+    {
+     "amount": -11.39,
+     "date": "2026-11-14",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -171.38,
+     "date": "2026-11-15",
+     "currency": "PEN",
+     "merchant": "PAGO SERV SEGURO PROTEGE MAS"
+    },
+    {
+     "amount": 475.06,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": -143.15,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "PAGO SERV TELEFONIA ANDARIA"
+    },
+    {
+     "amount": -58.96,
+     "date": "2026-11-16",
+     "currency": "PEN",
+     "merchant": "COMPRA FERRETERIA TORNILLO"
+    },
+    {
+     "amount": 185.63,
+     "date": "2026-11-17",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": -147.21,
+     "date": "2026-11-17",
+     "currency": "PEN",
+     "merchant": "COMPRA LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -35.37,
+     "date": "2026-11-18",
+     "currency": "PEN",
+     "merchant": "COMPRA BODEGA ROSITA"
+    },
+    {
+     "amount": -0.31,
+     "date": "2026-11-18",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": -35.11,
+     "date": "2026-11-19",
+     "currency": "PEN",
+     "merchant": "PAGO SERV INTERNET VELOZNET"
+    },
+    {
+     "amount": -239.51,
+     "date": "2026-11-19",
+     "currency": "PEN",
+     "merchant": "COMPRA TAXI YA VAMOS"
+    },
+    {
+     "amount": -239.51,
+     "date": "2026-11-19",
+     "currency": "PEN",
+     "merchant": "COMPRA TAXI YA VAMOS"
+    },
+    {
+     "amount": -226.35,
+     "date": "2026-11-20",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -117.67,
+     "date": "2026-11-20",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": -178.17,
+     "date": "2026-11-20",
+     "currency": "PEN",
+     "merchant": "COMPRA ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -223.69,
+     "date": "2026-11-20",
+     "currency": "PEN",
+     "merchant": "COMPRA HELADERIA COPO"
+    },
+    {
+     "amount": -100.04,
+     "date": "2026-11-20",
+     "currency": "PEN",
+     "merchant": "COMPRA RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -234.93,
+     "date": "2026-11-21",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -49.01,
+     "date": "2026-11-21",
+     "currency": "PEN",
+     "merchant": "PAGO SERV LUZ VALLE CLARO"
+    },
+    {
+     "amount": -90.12,
+     "date": "2026-11-21",
+     "currency": "PEN",
+     "merchant": "COMPRA PANADERIA DON LINO"
+    },
+    {
+     "amount": 79.91,
+     "date": "2026-11-21",
+     "currency": "PEN",
+     "merchant": "TRANSF DE M. IMAGINARIO"
+    },
+    {
+     "amount": -148.05,
+     "date": "2026-11-22",
+     "currency": "PEN",
+     "merchant": "PAGO SERV SEGURO PROTEGE MAS"
+    },
+    {
+     "amount": -147.7,
+     "date": "2026-11-22",
+     "currency": "PEN",
+     "merchant": "COMPRA GIMNASIO PULSO"
+    },
+    {
+     "amount": -162.81,
+     "date": "2026-11-22",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -137.81,
+     "date": "2026-11-22",
+     "currency": "PEN",
+     "merchant": "COMPRA ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -184.61,
+     "date": "2026-11-23",
+     "currency": "PEN",
+     "merchant": "PAGO SERV SEGURO PROTEGE MAS"
+    },
+    {
+     "amount": -71.41,
+     "date": "2026-11-24",
+     "currency": "PEN",
+     "merchant": "COMPRA SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -166.91,
+     "date": "2026-11-24",
+     "currency": "PEN",
+     "merchant": "COMPRA FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -141.75,
+     "date": "2026-11-24",
+     "currency": "PEN",
+     "merchant": "COMPRA HELADERIA COPO"
+    },
+    {
+     "amount": -143.71,
+     "date": "2026-11-24",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -221.38,
+     "date": "2026-11-25",
+     "currency": "PEN",
+     "merchant": "COMPRA BODEGA ROSITA"
+    },
+    {
+     "amount": -33.94,
+     "date": "2026-11-25",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -119.08,
+     "date": "2026-11-26",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": -0.29,
+     "date": "2026-11-26",
+     "currency": "PEN",
+     "merchant": "ITF"
+    },
+    {
+     "amount": -80.21,
+     "date": "2026-11-26",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -174.03,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "PAGO SERV TELEFONIA ANDARIA"
+    },
+    {
+     "amount": -11.75,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": 60.52,
+     "date": "2026-11-27",
+     "currency": "PEN",
+     "merchant": "TRANSF DE T. PRUEBA"
+    },
+    {
+     "amount": -81.0,
+     "date": "2026-11-28",
+     "currency": "PEN",
+     "merchant": "PAGO SERV LUZ VALLE CLARO"
+    },
+    {
+     "amount": -25.65,
+     "date": "2026-11-28",
+     "currency": "PEN",
+     "merchant": "COMPRA GIMNASIO PULSO"
+    },
+    {
+     "amount": -80.64,
+     "date": "2026-11-28",
+     "currency": "PEN",
+     "merchant": "COMPRA JUGUETERIA TROMPO"
+    },
+    {
+     "amount": -8.48,
+     "date": "2026-11-28",
+     "currency": "PEN",
+     "merchant": "COMPRA BODEGA ROSITA"
+    },
+    {
+     "amount": -173.87,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "COMPRA CAFE NUBE ALTA"
+    },
+    {
+     "amount": -83.56,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "COMPRA FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -61.07,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "PAGO SERV TELEFONIA ANDARIA"
+    },
+    {
+     "amount": -29.29,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "COMPRA POLLERIA EL CARBON"
+    },
+    {
+     "amount": -106.6,
+     "date": "2026-11-29",
+     "currency": "PEN",
+     "merchant": "COMPRA GIMNASIO PULSO"
+    },
+    {
+     "amount": -58.11,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "COMPRA FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -127.76,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "COMPRA CINE LUMBRE"
+    },
+    {
+     "amount": -71.97,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "COMPRA GRIFO RUTA SUR"
+    },
+    {
+     "amount": -189.67,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    },
+    {
+     "amount": -78.12,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "COMPRA PANADERIA DON LINO"
+    },
+    {
+     "amount": -100.34,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "TRANSF A R. EJEMPLO"
+    },
+    {
+     "amount": -322.54,
+     "date": "2026-11-30",
+     "currency": "PEN",
+     "merchant": "TRANSF A P. INVENTADO"
+    }
+   ]
+  },
+  {
+   "id": "tarjeta-66",
+   "kind": "tarjeta",
+   "today": "2026-12-22",
+   "currencyContext": {
+    "main": "PEN",
+    "accounts": []
+   },
+   "rows": 66,
+   "notMovements": [
+    "2,140.30",
+    "38.90",
+    "3,068.12",
+    "440.94",
+    "3,502.19",
+    "324.78",
+    "8,710.61",
+    "804.62",
+    "435.53",
+    "40.23"
+   ],
+   "transactions": [
+    {
+     "amount": -247.85,
+     "date": "2026-10-11",
+     "currency": "PEN",
+     "merchant": "TAXI YA VAMOS"
+    },
+    {
+     "amount": -77.45,
+     "date": "2026-10-11",
+     "currency": "USD",
+     "merchant": "HOTEL PUERTO GRIS"
+    },
+    {
+     "amount": -30.53,
+     "date": "2026-10-11",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -114.05,
+     "date": "2026-10-11",
+     "currency": "PEN",
+     "merchant": "POLLERIA EL CARBON"
+    },
+    {
+     "amount": -287.82,
+     "date": "2026-10-12",
+     "currency": "PEN",
+     "merchant": "GRIFO RUTA SUR"
+    },
+    {
+     "amount": -6.88,
+     "date": "2026-10-12",
+     "currency": "PEN",
+     "merchant": "POLLERIA EL CARBON"
+    },
+    {
+     "amount": -169.22,
+     "date": "2026-10-12",
+     "currency": "PEN",
+     "merchant": "CINE LUMBRE"
+    },
+    {
+     "amount": -95.97,
+     "date": "2026-10-13",
+     "currency": "PEN",
+     "merchant": "ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -300.16,
+     "date": "2026-10-13",
+     "currency": "PEN",
+     "merchant": "PANADERIA DON LINO"
+    },
+    {
+     "amount": -52.6,
+     "date": "2026-10-13",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -147.44,
+     "date": "2026-10-15",
+     "currency": "PEN",
+     "merchant": "SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -87.06,
+     "date": "2026-10-16",
+     "currency": "USD",
+     "merchant": "STREAMING PLUSVISTA"
+    },
+    {
+     "amount": -100.39,
+     "date": "2026-10-16",
+     "currency": "PEN",
+     "merchant": "ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -128.08,
+     "date": "2026-10-16",
+     "currency": "PEN",
+     "merchant": "OPTICA CLARIDAD"
+    },
+    {
+     "amount": -25.21,
+     "date": "2026-10-16",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -218.53,
+     "date": "2026-10-18",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": 1850.0,
+     "date": "2026-10-18",
+     "currency": "PEN",
+     "merchant": "PAGO RECIBIDO GRACIAS"
+    },
+    {
+     "amount": -225.85,
+     "date": "2026-10-18",
+     "currency": "PEN",
+     "merchant": "SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": 81.78,
+     "date": "2026-10-19",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -239.39,
+     "date": "2026-10-19",
+     "currency": "PEN",
+     "merchant": "BODEGA ROSITA"
+    },
+    {
+     "amount": -183.26,
+     "date": "2026-10-20",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": -218.9,
+     "date": "2026-10-20",
+     "currency": "PEN",
+     "merchant": "BODEGA ROSITA"
+    },
+    {
+     "amount": -58.85,
+     "date": "2026-10-20",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -182.53,
+     "date": "2026-10-21",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -182.53,
+     "date": "2026-10-21",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -66.22,
+     "date": "2026-10-22",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": 48.34,
+     "date": "2026-10-22",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION OPTICA CLARIDAD"
+    },
+    {
+     "amount": -162.48,
+     "date": "2026-10-23",
+     "currency": "PEN",
+     "merchant": "JUGUETERIA TROMPO"
+    },
+    {
+     "amount": -49.51,
+     "date": "2026-10-23",
+     "currency": "PEN",
+     "merchant": "JUGUETERIA TROMPO"
+    },
+    {
+     "amount": -263.95,
+     "date": "2026-10-24",
+     "currency": "PEN",
+     "merchant": "RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -116.11,
+     "date": "2026-10-24",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO CUOTA 02/06"
+    },
+    {
+     "amount": -85.6,
+     "date": "2026-10-24",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO CUOTA 04/06"
+    },
+    {
+     "amount": -201.19,
+     "date": "2026-10-25",
+     "currency": "PEN",
+     "merchant": "JUGUETERIA TROMPO"
+    },
+    {
+     "amount": -34.86,
+     "date": "2026-10-25",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -272.23,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -148.07,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -303.3,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "TAXI YA VAMOS"
+    },
+    {
+     "amount": -111.9,
+     "date": "2026-10-27",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -157.39,
+     "date": "2026-10-28",
+     "currency": "PEN",
+     "merchant": "TAXI YA VAMOS"
+    },
+    {
+     "amount": -21.86,
+     "date": "2026-10-29",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -134.0,
+     "date": "2026-10-29",
+     "currency": "USD",
+     "merchant": "NUBE ARCHIVO"
+    },
+    {
+     "amount": 20.04,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION GIMNASIO PULSO"
+    },
+    {
+     "amount": -228.88,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -152.43,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "OPTICA CLARIDAD"
+    },
+    {
+     "amount": -242.38,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -213.48,
+     "date": "2026-10-31",
+     "currency": "PEN",
+     "merchant": "GRIFO RUTA SUR"
+    },
+    {
+     "amount": -65.58,
+     "date": "2026-10-31",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": -55.46,
+     "date": "2026-10-31",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO CUOTA 04/06"
+    },
+    {
+     "amount": -305.47,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "CINE LUMBRE"
+    },
+    {
+     "amount": -121.72,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -168.54,
+     "date": "2026-11-03",
+     "currency": "PEN",
+     "merchant": "SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -108.39,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO CUOTA 01/06"
+    },
+    {
+     "amount": -116.78,
+     "date": "2026-11-04",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -252.82,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -109.2,
+     "date": "2026-11-04",
+     "currency": "USD",
+     "merchant": "HOTEL PUERTO GRIS"
+    },
+    {
+     "amount": -305.4,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -262.87,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "PANADERIA DON LINO"
+    },
+    {
+     "amount": -34.04,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -15.52,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -129.43,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "JUGUETERIA TROMPO"
+    },
+    {
+     "amount": -208.24,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -168.22,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA CUOTA 01/06"
+    },
+    {
+     "amount": -43.52,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -255.66,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "GRIFO RUTA SUR"
+    },
+    {
+     "amount": -98.8,
+     "date": "2026-11-10",
+     "currency": "USD",
+     "merchant": "STREAMING PLUSVISTA"
+    },
+    {
+     "amount": -164.14,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    }
+   ]
+  },
+  {
+   "id": "tarjeta-90",
+   "kind": "tarjeta",
+   "today": "2026-12-22",
+   "currencyContext": {
+    "main": "PEN",
+    "accounts": []
+   },
+   "rows": 90,
+   "notMovements": [
+    "2,140.30",
+    "38.90",
+    "3,908.98",
+    "538.53",
+    "3,851.05",
+    "260.44",
+    "9,900.33",
+    "837.87",
+    "495.02",
+    "41.89"
+   ],
+   "transactions": [
+    {
+     "amount": -19.65,
+     "date": "2026-10-11",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": -71.56,
+     "date": "2026-10-11",
+     "currency": "PEN",
+     "merchant": "VETERINARIA HUELLITAS CUOTA 04/06"
+    },
+    {
+     "amount": 70.68,
+     "date": "2026-10-11",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION OPTICA CLARIDAD"
+    },
+    {
+     "amount": -17.69,
+     "date": "2026-10-11",
+     "currency": "PEN",
+     "merchant": "LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -81.96,
+     "date": "2026-10-12",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": 45.55,
+     "date": "2026-10-12",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -79.23,
+     "date": "2026-10-13",
+     "currency": "USD",
+     "merchant": "MUSICA ONDA"
+    },
+    {
+     "amount": -297.69,
+     "date": "2026-10-13",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": -87.07,
+     "date": "2026-10-14",
+     "currency": "PEN",
+     "merchant": "ZAPATERIA ANDARIEGA"
+    },
+    {
+     "amount": -153.35,
+     "date": "2026-10-14",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": -150.7,
+     "date": "2026-10-14",
+     "currency": "PEN",
+     "merchant": "RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": 65.23,
+     "date": "2026-10-15",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -16.71,
+     "date": "2026-10-15",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -151.22,
+     "date": "2026-10-15",
+     "currency": "PEN",
+     "merchant": "VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -87.11,
+     "date": "2026-10-15",
+     "currency": "USD",
+     "merchant": "STREAMING PLUSVISTA"
+    },
+    {
+     "amount": -266.95,
+     "date": "2026-10-16",
+     "currency": "PEN",
+     "merchant": "CINE LUMBRE"
+    },
+    {
+     "amount": -40.7,
+     "date": "2026-10-16",
+     "currency": "PEN",
+     "merchant": "CAFE NUBE ALTA"
+    },
+    {
+     "amount": -11.67,
+     "date": "2026-10-16",
+     "currency": "PEN",
+     "merchant": "LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -31.11,
+     "date": "2026-10-18",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -74.2,
+     "date": "2026-10-19",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -138.19,
+     "date": "2026-10-19",
+     "currency": "PEN",
+     "merchant": "RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -90.48,
+     "date": "2026-10-19",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": 1850.0,
+     "date": "2026-10-19",
+     "currency": "PEN",
+     "merchant": "PAGO RECIBIDO GRACIAS"
+    },
+    {
+     "amount": -52.59,
+     "date": "2026-10-20",
+     "currency": "PEN",
+     "merchant": "GRIFO RUTA SUR"
+    },
+    {
+     "amount": -98.1,
+     "date": "2026-10-20",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -20.88,
+     "date": "2026-10-21",
+     "currency": "USD",
+     "merchant": "HOTEL PUERTO GRIS"
+    },
+    {
+     "amount": -283.7,
+     "date": "2026-10-21",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -306.57,
+     "date": "2026-10-21",
+     "currency": "PEN",
+     "merchant": "POLLERIA EL CARBON"
+    },
+    {
+     "amount": -93.38,
+     "date": "2026-10-22",
+     "currency": "PEN",
+     "merchant": "SUPERMERCADO EL TRIGAL CUOTA 04/06"
+    },
+    {
+     "amount": -15.73,
+     "date": "2026-10-22",
+     "currency": "PEN",
+     "merchant": "RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -63.03,
+     "date": "2026-10-22",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -68.08,
+     "date": "2026-10-23",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -68.08,
+     "date": "2026-10-23",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -230.64,
+     "date": "2026-10-23",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -103.38,
+     "date": "2026-10-24",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -313.35,
+     "date": "2026-10-24",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -289.98,
+     "date": "2026-10-24",
+     "currency": "PEN",
+     "merchant": "TAXI YA VAMOS"
+    },
+    {
+     "amount": -254.3,
+     "date": "2026-10-25",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -274.24,
+     "date": "2026-10-25",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -100.54,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "PANADERIA DON LINO"
+    },
+    {
+     "amount": -238.24,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO"
+    },
+    {
+     "amount": 81.69,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -100.96,
+     "date": "2026-10-26",
+     "currency": "PEN",
+     "merchant": "CAFE NUBE ALTA"
+    },
+    {
+     "amount": -140.95,
+     "date": "2026-10-27",
+     "currency": "PEN",
+     "merchant": "LIBRERIA EL ATICO"
+    },
+    {
+     "amount": -18.17,
+     "date": "2026-10-27",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -38.68,
+     "date": "2026-10-27",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -46.32,
+     "date": "2026-10-28",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -71.79,
+     "date": "2026-10-28",
+     "currency": "PEN",
+     "merchant": "RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -209.16,
+     "date": "2026-10-28",
+     "currency": "PEN",
+     "merchant": "TAXI YA VAMOS"
+    },
+    {
+     "amount": -294.83,
+     "date": "2026-10-28",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -97.11,
+     "date": "2026-10-29",
+     "currency": "PEN",
+     "merchant": "BODEGA ROSITA CUOTA 01/06"
+    },
+    {
+     "amount": -69.33,
+     "date": "2026-10-29",
+     "currency": "PEN",
+     "merchant": "HELADERIA COPO"
+    },
+    {
+     "amount": -176.5,
+     "date": "2026-10-29",
+     "currency": "PEN",
+     "merchant": "BODEGA ROSITA"
+    },
+    {
+     "amount": -151.54,
+     "date": "2026-10-29",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -81.96,
+     "date": "2026-10-29",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -180.5,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "MERCADO LAS FLORES"
+    },
+    {
+     "amount": -49.3,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "CINE LUMBRE"
+    },
+    {
+     "amount": -91.51,
+     "date": "2026-10-30",
+     "currency": "USD",
+     "merchant": "NUBE ARCHIVO"
+    },
+    {
+     "amount": 30.59,
+     "date": "2026-10-30",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION POLLERIA EL CARBON"
+    },
+    {
+     "amount": -64.5,
+     "date": "2026-10-31",
+     "currency": "PEN",
+     "merchant": "JUGUETERIA TROMPO CUOTA 02/06"
+    },
+    {
+     "amount": -112.88,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO CUOTA 04/06"
+    },
+    {
+     "amount": -130.11,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "GRIFO RUTA SUR"
+    },
+    {
+     "amount": -89.99,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": 67.47,
+     "date": "2026-11-01",
+     "currency": "PEN",
+     "merchant": "DEVOLUCION CAFE NUBE ALTA"
+    },
+    {
+     "amount": -95.1,
+     "date": "2026-11-02",
+     "currency": "USD",
+     "merchant": "TIENDA ONLINE LEJANA"
+    },
+    {
+     "amount": -34.46,
+     "date": "2026-11-02",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO CUOTA 01/06"
+    },
+    {
+     "amount": -21.4,
+     "date": "2026-11-02",
+     "currency": "USD",
+     "merchant": "MUSICA ONDA"
+    },
+    {
+     "amount": -238.8,
+     "date": "2026-11-02",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -219.09,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -157.25,
+     "date": "2026-11-04",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -200.91,
+     "date": "2026-11-05",
+     "currency": "PEN",
+     "merchant": "SUPERMERCADO EL TRIGAL"
+    },
+    {
+     "amount": -110.46,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "ZAPATERIA ANDARIEGA CUOTA 05/06"
+    },
+    {
+     "amount": -287.86,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "CAFE NUBE ALTA"
+    },
+    {
+     "amount": -293.2,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -246.3,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -234.5,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -101.75,
+     "date": "2026-11-06",
+     "currency": "USD",
+     "merchant": "HOTEL PUERTO GRIS"
+    },
+    {
+     "amount": -287.92,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -118.6,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "LAVANDERIA ESPUMA"
+    },
+    {
+     "amount": -19.26,
+     "date": "2026-11-06",
+     "currency": "PEN",
+     "merchant": "TAXI YA VAMOS"
+    },
+    {
+     "amount": -47.42,
+     "date": "2026-11-07",
+     "currency": "PEN",
+     "merchant": "FERRETERIA TORNILLO"
+    },
+    {
+     "amount": -57.04,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "FARMACIA BUENAVIDA"
+    },
+    {
+     "amount": -42.19,
+     "date": "2026-11-08",
+     "currency": "USD",
+     "merchant": "HOTEL PUERTO GRIS"
+    },
+    {
+     "amount": -85.36,
+     "date": "2026-11-08",
+     "currency": "PEN",
+     "merchant": "GIMNASIO PULSO"
+    },
+    {
+     "amount": -55.64,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "OPTICA CLARIDAD"
+    },
+    {
+     "amount": -96.78,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "POLLERIA EL CARBON"
+    },
+    {
+     "amount": -199.65,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "VETERINARIA HUELLITAS"
+    },
+    {
+     "amount": -52.9,
+     "date": "2026-11-09",
+     "currency": "PEN",
+     "merchant": "RESTAURANTE LA HIGUERA"
+    },
+    {
+     "amount": -312.79,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "CAFE NUBE ALTA"
+    },
+    {
+     "amount": -195.44,
+     "date": "2026-11-10",
+     "currency": "PEN",
+     "merchant": "JUGUETERIA TROMPO"
+    }
+   ]
+  }
+ ]
+}

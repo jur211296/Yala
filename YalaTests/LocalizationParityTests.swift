@@ -97,7 +97,7 @@ struct LocalizationParityTests {
 
     /// Los aliases catch-all (`es`, `pt`) DEBEN ser copia IDÉNTICA en VALOR de su base
     /// (`es-419`, `pt-BR`) — contrato declarado en `SupportedLocale.swift` ("Alias catch-all —
-    /// copia idéntica de …"), en L10N.md y en los commits del split (M7 `d868009d`, M9 `4fe8abcc`).
+    /// copia idéntica de …"), en `.claude/rules/l10n.md` y en los commits del split (M7 `d868009d`, M9 `4fe8abcc`).
     ///
     /// Este test existe porque el contrato se rompió en silencio durante ~3 meses: ningún test
     /// comparaba VALORES entre locales (solo presencia de keys, placeholders, vacíos y duplicados),

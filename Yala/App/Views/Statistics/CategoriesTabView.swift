@@ -1243,16 +1243,39 @@ struct CategoriesTabView: View {
                 .font(DS.Typography.body)
                 .foregroundStyle(theme.accentText)
                 .accessibilityHidden(true)
-            Text(L10n.UXL11D.atAGlance(viewModel.detailPeriod))
-                .font(DS.Typography.subheadlineEmphasized)
-                .foregroundStyle(.primary)
+            proInsightTitle
         }
+    }
+
+    private var proInsightTitle: some View {
+        Text(L10n.UXL11D.atAGlance(viewModel.detailPeriod))
+            .font(DS.Typography.subheadlineEmphasized)
+            .foregroundStyle(.primary)
     }
 
     @ViewBuilder
     private func proAIInsightCard(aiHero: String) -> some View {
+        // Con la mascota, la Gota que decía «Analizando…» dice también el resumen (build 7 · lote 3, card YAL-679).
+        GotaConGlobo(sitio: InsightCard.sitio) {
+            proAIInsightContent(aiHero: aiHero, conGota: true)
+        } sinGota: {
+            proAIInsightContent(aiHero: aiHero, conGota: false)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .panelCard()
+        }
+    }
+
+    @ViewBuilder
+    private func proAIInsightContent(aiHero: String, conGota: Bool) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            proInsightHeader
+            if conGota {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    GotaFirma(identificador: "distribution_ai_gota")
+                    proInsightTitle
+                }
+            } else {
+                proInsightHeader
+            }
 
             Text(AIInsightCardComponents.markdownAttributed(aiHero))
                 .font(DS.Typography.subheadline)
@@ -1296,8 +1319,6 @@ struct CategoriesTabView: View {
                 .buttonStyle(.plain)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .panelCard()
     }
 
     @ViewBuilder

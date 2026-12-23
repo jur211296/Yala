@@ -1,0 +1,16 @@
+/* Lo que dice Yala IA dentro de un grupo (build 7, lote 3, card YAL-679). Tabla propia. Sin nombres ni montos. */
+
+/* Gastos: cuántos hay. %d = número de gastos. */
+"mascotadentro.gastos" = "Despesas registadas: %d. Eu trato das contas.";
+
+/* Saldos con deudas: cuántos pagos faltan. %d = número de pagos. */
+"mascotadentro.pagos" = "Pagamentos que faltam para ficarem quites: %d.";
+
+/* Saldos en cero, cuando «Cuentas claras» ya se dijo. */
+"mascotadentro.aldia" = "Por agora não há nada para acertar.";
+
+/* Estadísticas: %1$@ = categoría, %2$@ = su parte (45 %). */
+"mascotadentro.categoria" = "A categoria com mais despesas: %1$@ (%2$@).";
+
+/* Estadísticas de un período sin gastos. */
+"mascotadentro.periodovacio" = "Ainda não há despesas neste período.";

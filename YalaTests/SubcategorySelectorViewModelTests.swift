@@ -77,7 +77,7 @@ struct SubcategorySelectorViewModelTests {
     // El flow J requiere `makeTestContext()` para verificar el path completo
     // (seed + loadData + groupedSubcategories repobladas), lo cual hits el
     // flake R8 conocido en suite paralela. La verificación del flow se hace
-    // vía Device QA escenario A3-05-bis (QA-SCENARIOS.md).
+    // vía Device QA escenario A3-05-bis.
     //
     // Lo que SÍ podemos testear pure-logic: el callback del CTA invoca
     // `viewModel.loadData()` que es referencialmente accesible (internal).

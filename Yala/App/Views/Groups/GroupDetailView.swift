@@ -771,7 +771,8 @@ struct GroupDetailView: View {
                 budgetProgress: viewModel.budgetProgress,
                 budgetColorHex: group.colorHex,
                 showsFloatingNew: $showFloatingNew,
-                offersSearch: true
+                offersSearch: true,
+                hablaMascota: true
             )
 
         case .balances:
@@ -808,7 +809,8 @@ struct GroupDetailView: View {
                 members: viewModel.members,
                 settlements: viewModel.settlements,
                 currentUserMemberID: viewModel.currentUserMember?.id.uuidString,
-                currencyCode: group.currencyCode
+                currencyCode: group.currencyCode,
+                hablaMascota: true
             )
         }
     }

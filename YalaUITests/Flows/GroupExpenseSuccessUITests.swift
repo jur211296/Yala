@@ -31,7 +31,7 @@ final class GroupExpenseSuccessUITests: XCTestCase {
     /// (`5c84df88`) — de ahí su rojo en `openGroups`, no una regresión de producto. **Ya se probó y
     /// NO funciona** ni subir el contador de swipes ni scrollear-hasta-la-condición en vez de un
     /// `for` fijo: 30 s de scroll con asentamiento entre gestos siguen dando 1/8. Detalle en
-    /// `.claude/rules/testing.md` y en la Lista Negra de TESTING-STRATEGY.md.
+    /// `.claude/rules/testing.md`.
     ///
     /// Lo que este test verifica es la PANTALLA DE ÉXITO del gasto, no cómo se llega al tab, así
     /// que el deeplink prueba exactamente lo suyo. NO hace falta fingir sesión de nube

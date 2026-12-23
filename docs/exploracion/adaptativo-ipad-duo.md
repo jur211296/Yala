@@ -3,7 +3,7 @@ fecha: 2026-09-27
 estado: plan vigente. Dirección y §5.1 de ipad-nativo.md aprobadas por Jürgen el 2026-09-27. Sin código
 sustituye: el §8 (plan por fases) de docs/exploracion/ipad-nativo.md; el resto de aquel documento sigue valiendo como medición
 decisión: docs/DECISIONS.md, «[2026-09-27] Yala se adapta por espacio, no por dispositivo»
-ticket: tickets/backlog/ipad-native-app.md (paraguas) y los de la tabla del §7
+ticket: tickets/done/ipad-native-app.md (paraguas) y los de la tabla del §7
 ---
 
 # Yala adaptativa: iPad, iPhone Duo y los iPhone de siempre

@@ -58,7 +58,7 @@ tags: [modo-nube, decision, release, 2.1]
 
 - Los **3 vectores de no-regresión de 2.x** siguen vigentes y son más importantes que antes: la rama `.icloud` de un usuario que no migra debe quedar **byte-idéntica**. «Todo ON» significa que la nube está *disponible y funcional*, no que todo el mundo se mueva.
 - **D-A3** (borrar la zona del container privado personal al cerrar el cutover) sigue en pie, con su orden obligatorio `zona → verificar → mapa`.
-- El **ratchet de `qa/coverage-index.json`** y la paridad de l10n en 16 locales siguen siendo obligaciones del repo.
+- El **ratchet de `qa/coverage/`** y la paridad de l10n en 16 locales siguen siendo obligaciones del repo.
 
 ## Migración de los usuarios actuales: **opt-in silencioso** (decisión owner, 2026-07-28)
 
@@ -528,7 +528,7 @@ Archivos: `Yala/Services/CloudSync/Groups/GroupsSyncClient.swift` (el bucle del 
 `YalaTests/CloudSync/GroupsDrainHistoryStoreAnchorTests.swift` (+6 tests, §«Device que solo RECIBE», uno de
 ellos un contrato MEDIDO de plataforma: un `save()` que toca dos stores produce DOS transacciones, una por
 store — que es la premisa de todo lo anterior) · `.claude/rules/swiftdata-cloudkit.md` (la regla durable) ·
-`qa/coverage-index.json`. **2 mutaciones, exit 65 las dos**: reponer el `continue` del eco antes del avance
+`qa/coverage/`. **2 mutaciones, exit 65 las dos**: reponer el `continue` del eco antes del avance
 (2 rojos: el ancla y el suelo) y quitar el guard de store (7 rojos, incluido el del drain ocioso — el que
 prueba que no hay bucle).
 

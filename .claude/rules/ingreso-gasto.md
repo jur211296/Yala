@@ -188,6 +188,10 @@ de Grupos vive en una cuenta que suma (se mira la cuenta, no la lista de movimie
 una devolución de algo que vive en una cuenta de Grupos pregunta primero si ese saldo ya suma. Y **no va como pago
 pendiente** (`occurrences`): sin categoría y con un monto parecido, taparía el sueldo detectado. Sin fecha acordada se
 enseña en gris y no suma. Pin: `YalaTests/PrestamosFlujo20261221/`.
+**Con fecha por delante, el préstamo o el abono mueve el saldo de su mes y cuenta como hecho (YAL-698, 22-dic-2026).** Lo
+proyecta una sola pieza, `PrestamosEnFlujo.fechados`, para los dos motores; `futureDatedFlows` y el motor del mes lo siguen
+saltando, porque no es ingreso ni gasto. Va unido a `filas`: si un pago se proyecta, su regreso se espera y su abono salda; si
+su dinero espera en la Bandeja, ni una cosa ni la otra. Cambiar una mitad sola cuenta el dinero dos veces o lo pierde.
 
 **El saldo al empezar el mes es una cifra, la de «Empezaste con» (decisión de Jürgen del 19-nov-2026, 14:04).** La fila
 del gráfico de saldo del Panel («1 nov S/ … → hoy S/ … · %») parte de lo que había ANTES del primer instante del período,

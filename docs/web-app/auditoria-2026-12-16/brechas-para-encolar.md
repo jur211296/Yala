@@ -95,7 +95,7 @@ Hoy la Bandeja se queda cargando para siempre si falla la red, Estadísticas pue
 - **Filas del mapa que cierra:** Datos al día al volver a la app; Avisos del Panel; Error al cargar; Monto; Cargar con la red caída; Cambiar de período rápido; Lista al día tras guardar; Nota de la lista; Mensaje al cerrar una sesión.
 
 ```yaml
-toca: webapp/src/client/app/Shell.tsx, webapp/src/client/app/Bandeja.tsx, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Apuntar.tsx, webapp/src/client/app/Configurar.tsx, webapp/src/client/app/importe.ts, webapp/src/client/i18n/areas/comun.ts, webapp/src/worker/rutas.ts, webapp/src/worker/app.ts, webapp/test/idiomas.test.ts, webapp/test/arreglos.test.ts, tickets/backlog/2026-12-16-web-app-lo-roto-y-base.md, tickets/done/2026-12-16-web-app-lo-roto-y-base.md
+toca: webapp/src/client/app/Shell.tsx, webapp/src/client/app/Bandeja.tsx, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Apuntar.tsx, webapp/src/client/app/Configurar.tsx, webapp/src/client/app/importe.ts, webapp/src/client/i18n/areas/comun.ts, webapp/src/worker/rutas.ts, webapp/src/worker/app.ts, webapp/test/idiomas.test.ts, webapp/test/arreglos.test.ts, tickets/done/2026-12-16-web-app-lo-roto-y-base.md, tickets/done/2026-12-16-web-app-lo-roto-y-base.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -130,7 +130,7 @@ Dentro de un grupo en el celular, «Atrás» te saca de Grupos en vez de volver 
 - **Filas del mapa que cierra:** Atrás y Adelante dentro de una sección; Abrir un detalle por enlace; Volver a los resultados; Contraste; Foco en las hojas; Nuevo registro con teclado en el celular.
 
 ```yaml
-toca: webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/Hoja.tsx, webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Apuntar.tsx, webapp/src/client/app/Busqueda.tsx, webapp/src/client/app/Bandeja.tsx, webapp/src/client/app.css, webapp/src/client/styles.css, webapp/src/client/i18n/areas/navegacion.ts, webapp/test/navegacion.test.ts, webapp/test/hoja.test.ts, tickets/backlog/2026-12-16-web-app-direcciones-foco-y-contraste.md, tickets/done/2026-12-16-web-app-direcciones-foco-y-contraste.md
+toca: webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/Hoja.tsx, webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Apuntar.tsx, webapp/src/client/app/Busqueda.tsx, webapp/src/client/app/Bandeja.tsx, webapp/src/client/app.css, webapp/src/client/styles.css, webapp/src/client/i18n/areas/navegacion.ts, webapp/test/navegacion.test.ts, webapp/test/hoja.test.ts, tickets/done/2026-12-16-web-app-direcciones-foco-y-contraste.md, tickets/done/2026-12-16-web-app-direcciones-foco-y-contraste.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -166,7 +166,7 @@ Registros solo deja elegir tres períodos, una cuenta y una categoría, y busca 
 - **Filas del mapa que cierra:** Períodos; Filtros; Resumen con filtros; Buscar en todos los campos; Abrir una subcategoría desde la búsqueda; Buscar en todo; Búsquedas recientes y chips de campo.
 
 ```yaml
-toca: webapp/src/client/app/Registros.tsx, webapp/src/client/app/RegistrosFiltros.tsx, webapp/src/client/app/registros-filtros.css, webapp/src/client/app/Busqueda.tsx, webapp/src/client/app/api.ts, webapp/src/worker/lecturas/periodos.ts, webapp/src/worker/lecturas/registros.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/registros.ts, webapp/test/registros-filtros.test.ts, webapp/test/fakes.ts, tickets/backlog/2026-12-16-web-app-registros-filtros-y-busqueda.md, tickets/done/2026-12-16-web-app-registros-filtros-y-busqueda.md
+toca: webapp/src/client/app/Registros.tsx, webapp/src/client/app/RegistrosFiltros.tsx, webapp/src/client/app/registros-filtros.css, webapp/src/client/app/Busqueda.tsx, webapp/src/client/app/api.ts, webapp/src/worker/lecturas/periodos.ts, webapp/src/worker/lecturas/registros.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/registros.ts, webapp/test/registros-filtros.test.ts, webapp/test/fakes.ts, tickets/done/2026-12-16-web-app-registros-filtros-y-busqueda.md, tickets/done/2026-12-16-web-app-registros-filtros-y-busqueda.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -202,7 +202,7 @@ Estadísticas ofrece tres períodos y no deja tocar nada: no se sabe qué hay de
 - **Filas del mapa que cierra:** Resumen; Períodos; Distribución; Detalle de una categoría y filtros.
 
 ```yaml
-toca: webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/estadisticas/Distribucion.tsx, webapp/src/client/app/estadisticas/DetalleCategoria.tsx, webapp/src/client/app/estadisticas/estadisticas.css, webapp/src/client/app/estadisticas/tipos.ts, webapp/src/client/app/Panel.tsx, webapp/src/worker/lecturas/estadisticas.ts, webapp/src/worker/lecturas/hormiga.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/estadisticas.ts, webapp/test/estadisticas-categorias.test.ts, tickets/backlog/2026-12-16-web-app-estadisticas-periodos-y-categorias.md, tickets/done/2026-12-16-web-app-estadisticas-periodos-y-categorias.md
+toca: webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/estadisticas/Distribucion.tsx, webapp/src/client/app/estadisticas/DetalleCategoria.tsx, webapp/src/client/app/estadisticas/estadisticas.css, webapp/src/client/app/estadisticas/tipos.ts, webapp/src/client/app/Panel.tsx, webapp/src/worker/lecturas/estadisticas.ts, webapp/src/worker/lecturas/hormiga.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/estadisticas.ts, webapp/test/estadisticas-categorias.test.ts, tickets/done/2026-12-16-web-app-estadisticas-periodos-y-categorias.md, tickets/done/2026-12-16-web-app-estadisticas-periodos-y-categorias.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -236,7 +236,7 @@ Cuotas es un apartado entero de Planificación en la 2.4 y en la web no existe. 
 - **Filas del mapa que cierra:** Compras en cuotas; Préstamos del banco y su calendario; Ventas en cuotas.
 
 ```yaml
-toca: webapp/src/client/app/Cuotas.tsx, webapp/src/client/app/cuotas.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/icons.tsx, webapp/src/worker/lecturas/cuotas.ts, webapp/src/worker/lecturas/cuotasCalculo.ts, webapp/src/worker/lecturas/ventasCuotas.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/cuotas.ts, webapp/test/cuotas.test.ts, webapp/test/navegacion.test.ts, tickets/backlog/2026-12-16-web-app-cuotas-prestamos-y-ventas.md, tickets/done/2026-12-16-web-app-cuotas-prestamos-y-ventas.md
+toca: webapp/src/client/app/Cuotas.tsx, webapp/src/client/app/cuotas.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/icons.tsx, webapp/src/worker/lecturas/cuotas.ts, webapp/src/worker/lecturas/cuotasCalculo.ts, webapp/src/worker/lecturas/ventasCuotas.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/cuotas.ts, webapp/test/cuotas.test.ts, webapp/test/navegacion.test.ts, tickets/done/2026-12-16-web-app-cuotas-prestamos-y-ventas.md, tickets/done/2026-12-16-web-app-cuotas-prestamos-y-ventas.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -270,7 +270,7 @@ Las cuentas del Panel no se pueden tocar. No se ve el detalle, ni el pago de una
 - **Filas del mapa que cierra:** «Tu saldo hoy» con «?»; Carrusel de cuentas; Lista de cuentas y archivadas; Detalle de una cuenta; Tarjeta: corte, pago y disponible.
 
 ```yaml
-toca: webapp/src/client/app/Cuentas.tsx, webapp/src/client/app/CuentaDetalle.tsx, webapp/src/client/app/cuentas.css, webapp/src/client/app/Panel.tsx, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/lecturas/cuentas.ts, webapp/src/worker/lecturas/tarjeta.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/cuentas.ts, webapp/test/cuentas.test.ts, webapp/test/navegacion.test.ts, tickets/backlog/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md, tickets/done/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md
+toca: webapp/src/client/app/Cuentas.tsx, webapp/src/client/app/CuentaDetalle.tsx, webapp/src/client/app/cuentas.css, webapp/src/client/app/Panel.tsx, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/lecturas/cuentas.ts, webapp/src/worker/lecturas/tarjeta.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/cuentas.ts, webapp/test/cuentas.test.ts, webapp/test/navegacion.test.ts, tickets/done/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md, tickets/done/2026-12-16-web-app-cuentas-detalle-y-tarjetas.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -304,7 +304,7 @@ En la app, Compartido tiene «Grupos» y «Personas». La web no tiene Personas 
 - **Filas del mapa que cierra:** Personas mezcladas con los grupos; Pestaña Personas, detalle y préstamos.
 
 ```yaml
-toca: webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Personas.tsx, webapp/src/client/app/personas.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/groups.ts, webapp/src/worker/lecturas/personas.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/personas.ts, webapp/test/personas.test.ts, webapp/test/fakes.ts, tickets/backlog/2026-12-16-web-app-grupos-personas.md, tickets/done/2026-12-16-web-app-grupos-personas.md
+toca: webapp/src/client/app/Grupos.tsx, webapp/src/client/app/Personas.tsx, webapp/src/client/app/personas.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/groups.ts, webapp/src/worker/lecturas/personas.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/personas.ts, webapp/test/personas.test.ts, webapp/test/fakes.ts, tickets/done/2026-12-16-web-app-grupos-personas.md, tickets/done/2026-12-16-web-app-grupos-personas.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -339,7 +339,7 @@ La web enseña 30 días hacia delante y nada más: no se ve un mes completo, ni 
 - **Filas del mapa que cierra:** Mes, calendario y vencidos; Filtros por tipo, pausados y terminados; Detalle e historial de pagos.
 
 ```yaml
-toca: webapp/src/client/app/Pagos.tsx, webapp/src/client/app/PagosCalendario.tsx, webapp/src/client/app/PagoDetalle.tsx, webapp/src/client/app/pagos.css, webapp/src/worker/lecturas/pagos.ts, webapp/src/worker/paid.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/pagos.ts, webapp/test/pagos-calendario.test.ts, tickets/backlog/2026-12-16-web-app-pagos-calendario-y-detalle.md, tickets/done/2026-12-16-web-app-pagos-calendario-y-detalle.md
+toca: webapp/src/client/app/Pagos.tsx, webapp/src/client/app/PagosCalendario.tsx, webapp/src/client/app/PagoDetalle.tsx, webapp/src/client/app/pagos.css, webapp/src/worker/lecturas/pagos.ts, webapp/src/worker/paid.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/pagos.ts, webapp/test/pagos-calendario.test.ts, tickets/done/2026-12-16-web-app-pagos-calendario-y-detalle.md, tickets/done/2026-12-16-web-app-pagos-calendario-y-detalle.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -373,7 +373,7 @@ Un presupuesto es una tarjeta que no se abre: no se ve qué registros lo compone
 - **Filas del mapa que cierra:** «Último día» y «Cerrado»; Detalle, registros y desglose; Gráficas y períodos anteriores; Favoritos y orden.
 
 ```yaml
-toca: webapp/src/client/app/Presupuestos.tsx, webapp/src/client/app/PresupuestoDetalle.tsx, webapp/src/client/app/presupuestos.css, webapp/src/worker/lecturas/presupuestos.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/presupuestos.ts, webapp/test/presupuestos-detalle.test.ts, tickets/backlog/2026-12-16-web-app-presupuestos-detalle.md, tickets/done/2026-12-16-web-app-presupuestos-detalle.md
+toca: webapp/src/client/app/Presupuestos.tsx, webapp/src/client/app/PresupuestoDetalle.tsx, webapp/src/client/app/presupuestos.css, webapp/src/worker/lecturas/presupuestos.ts, webapp/src/worker/data.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/presupuestos.ts, webapp/test/presupuestos-detalle.test.ts, tickets/done/2026-12-16-web-app-presupuestos-detalle.md, tickets/done/2026-12-16-web-app-presupuestos-detalle.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -407,7 +407,7 @@ Un gasto de grupo no se abre: no se sabe cuánto le tocó a cada uno. En el celu
 - **Filas del mapa que cierra:** «Por persona» en el celular; Detalle de un gasto con su reparto; Buscar dentro de un grupo; Archivados plegables.
 
 ```yaml
-toca: webapp/src/client/app/Grupos.tsx, webapp/src/client/app/GastoGrupo.tsx, webapp/src/client/app/grupos-detalle.css, webapp/src/client/app/api.ts, webapp/src/worker/groups.ts, webapp/src/client/i18n/areas/grupos.ts, webapp/test/grupos-detalle.test.ts, tickets/backlog/2026-12-16-web-app-grupos-detalle-completo.md, tickets/done/2026-12-16-web-app-grupos-detalle-completo.md
+toca: webapp/src/client/app/Grupos.tsx, webapp/src/client/app/GastoGrupo.tsx, webapp/src/client/app/grupos-detalle.css, webapp/src/client/app/api.ts, webapp/src/worker/groups.ts, webapp/src/client/i18n/areas/grupos.ts, webapp/test/grupos-detalle.test.ts, tickets/done/2026-12-16-web-app-grupos-detalle-completo.md, tickets/done/2026-12-16-web-app-grupos-detalle-completo.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -441,7 +441,7 @@ Si en el iPhone quitaste los decimales, escondiste secciones del Panel o usas «
 - **Filas del mapa que cierra:** Modo «Solo gastos»; Ocultar y ordenar secciones; Ocultar variaciones; Perfil; Formato, decimales, período y primer día.
 
 ```yaml
-toca: webapp/src/client/app/preferencias.ts, webapp/src/client/app/format.ts, webapp/src/client/app/Monto.tsx, webapp/src/client/app/Panel.tsx, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/Shell.tsx, webapp/src/client/app/Configurar.tsx, webapp/src/worker/lecturas/preferencias.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/preferencias.ts, webapp/test/preferencias.test.ts, tickets/backlog/2026-12-16-web-app-preferencias-de-tu-app.md, tickets/done/2026-12-16-web-app-preferencias-de-tu-app.md
+toca: webapp/src/client/app/preferencias.ts, webapp/src/client/app/format.ts, webapp/src/client/app/Monto.tsx, webapp/src/client/app/Panel.tsx, webapp/src/client/app/Registros.tsx, webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/Shell.tsx, webapp/src/client/app/Configurar.tsx, webapp/src/worker/lecturas/preferencias.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/preferencias.ts, webapp/test/preferencias.test.ts, tickets/done/2026-12-16-web-app-preferencias-de-tu-app.md, tickets/done/2026-12-16-web-app-preferencias-de-tu-app.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -475,7 +475,7 @@ Tendencias es una gráfica fija de seis meses. En la app se ve el saldo en el ti
 - **Filas del mapa que cierra:** Tendencias; Comparación, por cuenta, por divisa y día de la semana.
 
 ```yaml
-toca: webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/estadisticas/Tendencias.tsx, webapp/src/client/app/estadisticas/Grafica.tsx, webapp/src/client/app/estadisticas/tendencias.css, webapp/src/worker/lecturas/tendencias.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/tendencias.ts, webapp/test/tendencias.test.ts, tickets/backlog/2026-12-16-web-app-tendencias-y-comparacion.md, tickets/done/2026-12-16-web-app-tendencias-y-comparacion.md
+toca: webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/estadisticas/Tendencias.tsx, webapp/src/client/app/estadisticas/Grafica.tsx, webapp/src/client/app/estadisticas/tendencias.css, webapp/src/worker/lecturas/tendencias.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/tendencias.ts, webapp/test/tendencias.test.ts, tickets/done/2026-12-16-web-app-tendencias-y-comparacion.md, tickets/done/2026-12-16-web-app-tendencias-y-comparacion.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -507,7 +507,7 @@ Metas es el cuarto apartado de Planificación en la 2.4 y en la web no existe.
 - **Filas del mapa que cierra:** Metas: lista y detalle.
 
 ```yaml
-toca: webapp/src/client/app/Metas.tsx, webapp/src/client/app/metas.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/icons.tsx, webapp/src/worker/lecturas/metas.ts, webapp/src/worker/lecturas/metasCalculo.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/metas.ts, webapp/test/metas.test.ts, webapp/supabase/web4_01_metas_lectura.sql, webapp/supabase/web4_01_rollback.sql, tickets/backlog/2026-12-16-web-app-metas.md, tickets/done/2026-12-16-web-app-metas.md
+toca: webapp/src/client/app/Metas.tsx, webapp/src/client/app/metas.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/icons.tsx, webapp/src/worker/lecturas/metas.ts, webapp/src/worker/lecturas/metasCalculo.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/metas.ts, webapp/test/metas.test.ts, webapp/supabase/web4_01_metas_lectura.sql, webapp/supabase/web4_01_rollback.sql, tickets/done/2026-12-16-web-app-metas.md, tickets/done/2026-12-16-web-app-metas.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -542,7 +542,7 @@ La Bandeja de la web llama «Manual» a lo que trajo tu IA o un estado de cuenta
 - **Filas del mapa que cierra:** Lista de pendientes; Origen de cada gasto; Qué falta completar; Detalle, evidencia, unidos y duplicados; Borradores de grupo; Archivados.
 
 ```yaml
-toca: webapp/src/client/app/Bandeja.tsx, webapp/src/client/app/BandejaDetalle.tsx, webapp/src/client/app/bandeja.css, webapp/src/worker/lecturas/bandeja.ts, webapp/src/worker/data.ts, webapp/src/worker/app.ts, webapp/src/client/i18n/areas/bandeja.ts, webapp/test/bandeja.test.ts, webapp/test/fakes.ts, webapp/supabase/web5_01_bandeja_columnas.sql, webapp/supabase/web5_01_rollback.sql, tickets/backlog/2026-12-16-web-app-bandeja-completa.md, tickets/done/2026-12-16-web-app-bandeja-completa.md
+toca: webapp/src/client/app/Bandeja.tsx, webapp/src/client/app/BandejaDetalle.tsx, webapp/src/client/app/bandeja.css, webapp/src/worker/lecturas/bandeja.ts, webapp/src/worker/data.ts, webapp/src/worker/app.ts, webapp/src/client/i18n/areas/bandeja.ts, webapp/test/bandeja.test.ts, webapp/test/fakes.ts, webapp/supabase/web5_01_bandeja_columnas.sql, webapp/supabase/web5_01_rollback.sql, tickets/done/2026-12-16-web-app-bandeja-completa.md, tickets/done/2026-12-16-web-app-bandeja-completa.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -575,7 +575,7 @@ El detalle no dice a qué cuenta fue una transferencia ni con qué tasa se convi
 - **Filas del mapa que cierra:** Total del día con «mi parte» en gastos de grupo; Vista calendario; Detalle del registro; Exportar.
 
 ```yaml
-toca: webapp/src/client/app/Registros.tsx, webapp/src/client/app/RegistrosCalendario.tsx, webapp/src/client/app/FilaRegistro.tsx, webapp/src/client/app/registro.ts, webapp/src/client/app/calendario.css, webapp/src/client/app/csv.ts, webapp/src/client/app/xlsx.ts, webapp/src/client/app/api.ts, webapp/src/worker/lecturas/registros.ts, webapp/src/client/i18n/areas/registros-detalle.ts, webapp/test/registros-detalle.test.ts, webapp/test/xlsx.test.ts, tickets/backlog/2026-12-16-web-app-registros-detalle-calendario-y-excel.md, tickets/done/2026-12-16-web-app-registros-detalle-calendario-y-excel.md
+toca: webapp/src/client/app/Registros.tsx, webapp/src/client/app/RegistrosCalendario.tsx, webapp/src/client/app/FilaRegistro.tsx, webapp/src/client/app/registro.ts, webapp/src/client/app/calendario.css, webapp/src/client/app/csv.ts, webapp/src/client/app/xlsx.ts, webapp/src/client/app/api.ts, webapp/src/worker/lecturas/registros.ts, webapp/src/client/i18n/areas/registros-detalle.ts, webapp/test/registros-detalle.test.ts, webapp/test/xlsx.test.ts, tickets/done/2026-12-16-web-app-registros-detalle-calendario-y-excel.md, tickets/done/2026-12-16-web-app-registros-detalle-calendario-y-excel.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -609,7 +609,7 @@ El Panel de la web tiene 5 bloques; el de la app, 14 tarjetas en cuatro seccione
 - **Filas del mapa que cierra:** Selector de período del Panel; Filtros del Panel (cuentas, necesidad, etiquetas, divisas); Tendencias (saldo, entradas y salidas, día de la semana); Distribución (categorías, subcategorías, etiquetas, necesidad, gasto del mes); Planificación del Panel.
 
 ```yaml
-toca: webapp/src/client/app/Panel.tsx, webapp/src/client/app/panel/Tarjetas.tsx, webapp/src/client/app/panel/panel.css, webapp/src/worker/lecturas/panel.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/panel.ts, webapp/test/panel-tarjetas.test.ts, tickets/backlog/2026-12-16-web-app-panel-widgets.md, tickets/done/2026-12-16-web-app-panel-widgets.md
+toca: webapp/src/client/app/Panel.tsx, webapp/src/client/app/panel/Tarjetas.tsx, webapp/src/client/app/panel/panel.css, webapp/src/worker/lecturas/panel.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/panel.ts, webapp/test/panel-tarjetas.test.ts, tickets/done/2026-12-16-web-app-panel-widgets.md, tickets/done/2026-12-16-web-app-panel-widgets.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -642,7 +642,7 @@ Ajustes de la web solo tiene cuenta, sesiones, tema e idioma. No dice si tienes 
 - **Filas del mapa que cierra:** «Más» con Informes y herramientas; Categorías y etiquetas: verlas; Yala Pro: tu plan; Preguntas, contacto, novedades, privacidad y términos.
 
 ```yaml
-toca: webapp/src/client/app/Configurar.tsx, webapp/src/client/app/ajustes/Listas.tsx, webapp/src/client/app/ajustes/ajustes.css, webapp/src/client/app/Shell.tsx, webapp/src/client/app/navegacion.ts, webapp/src/worker/lecturas/plan.ts, webapp/src/worker/lecturas/catalogos.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/ajustes.ts, webapp/test/ajustes.test.ts, webapp/test/fakes.ts, tickets/backlog/2026-12-16-web-app-ajustes-cuentas-categorias-y-pro.md, tickets/done/2026-12-16-web-app-ajustes-cuentas-categorias-y-pro.md
+toca: webapp/src/client/app/Configurar.tsx, webapp/src/client/app/ajustes/Listas.tsx, webapp/src/client/app/ajustes/ajustes.css, webapp/src/client/app/Shell.tsx, webapp/src/client/app/navegacion.ts, webapp/src/worker/lecturas/plan.ts, webapp/src/worker/lecturas/catalogos.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/ajustes.ts, webapp/test/ajustes.test.ts, webapp/test/fakes.ts, tickets/done/2026-12-16-web-app-ajustes-cuentas-categorias-y-pro.md, tickets/done/2026-12-16-web-app-ajustes-cuentas-categorias-y-pro.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -677,7 +677,7 @@ Apuntar desde la web obliga a empezar de cero cada vez y no deja elegir la divis
 - **Filas del mapa que cierra:** Calculadora en el monto; Fecha con atajos; Divisa y tasa; Descripción con sugerencias; Categoría con buscador; Registrar otro.
 
 ```yaml
-toca: webapp/src/client/app/Apuntar.tsx, webapp/src/client/app/apuntar/SelectorCategoria.tsx, webapp/src/client/app/apuntar/sugerencias.ts, webapp/src/client/app/apuntar/apuntar.css, webapp/src/client/app/importe.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/drafts.ts, webapp/src/worker/app.ts, webapp/src/client/i18n/areas/apuntar.ts, webapp/test/apuntar.test.ts, tickets/backlog/2026-12-16-web-app-nuevo-registro-rapido.md, tickets/done/2026-12-16-web-app-nuevo-registro-rapido.md
+toca: webapp/src/client/app/Apuntar.tsx, webapp/src/client/app/apuntar/SelectorCategoria.tsx, webapp/src/client/app/apuntar/sugerencias.ts, webapp/src/client/app/apuntar/apuntar.css, webapp/src/client/app/importe.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/drafts.ts, webapp/src/worker/app.ts, webapp/src/client/i18n/areas/apuntar.ts, webapp/test/apuntar.test.ts, tickets/done/2026-12-16-web-app-nuevo-registro-rapido.md, tickets/done/2026-12-16-web-app-nuevo-registro-rapido.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -710,7 +710,7 @@ La web no tiene Reportes. En una pantalla grande, la tabla comparativa es donde 
 - **Filas del mapa que cierra:** Comparativa.
 
 ```yaml
-toca: webapp/src/client/app/Reportes.tsx, webapp/src/client/app/reportes.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/icons.tsx, webapp/src/worker/lecturas/comparativa.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/reportes.ts, webapp/test/comparativa.test.ts, webapp/test/navegacion.test.ts, tickets/backlog/2026-12-16-web-app-reportes-comparativa.md, tickets/done/2026-12-16-web-app-reportes-comparativa.md
+toca: webapp/src/client/app/Reportes.tsx, webapp/src/client/app/reportes.css, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/client/app/icons.tsx, webapp/src/worker/lecturas/comparativa.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/reportes.ts, webapp/test/comparativa.test.ts, webapp/test/navegacion.test.ts, tickets/done/2026-12-16-web-app-reportes-comparativa.md, tickets/done/2026-12-16-web-app-reportes-comparativa.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -742,7 +742,7 @@ La app tiene una pestaña Estadísticas por grupo, un presupuesto y un resumen p
 - **Filas del mapa que cierra:** Estadísticas del grupo; Presupuesto del grupo; Resumen para compartir y exportar.
 
 ```yaml
-toca: webapp/src/client/app/Grupos.tsx, webapp/src/client/app/GrupoEstadisticas.tsx, webapp/src/client/app/GrupoResumen.tsx, webapp/src/client/app/grupo-estadisticas.css, webapp/src/client/app/api.ts, webapp/src/worker/groups.ts, webapp/src/worker/lecturas/grupoEstadisticas.ts, webapp/src/client/i18n/areas/grupo-estadisticas.ts, webapp/test/grupo-estadisticas.test.ts, tickets/backlog/2026-12-16-web-app-grupos-estadisticas-y-resumen.md, tickets/done/2026-12-16-web-app-grupos-estadisticas-y-resumen.md
+toca: webapp/src/client/app/Grupos.tsx, webapp/src/client/app/GrupoEstadisticas.tsx, webapp/src/client/app/GrupoResumen.tsx, webapp/src/client/app/grupo-estadisticas.css, webapp/src/client/app/api.ts, webapp/src/worker/groups.ts, webapp/src/worker/lecturas/grupoEstadisticas.ts, webapp/src/client/i18n/areas/grupo-estadisticas.ts, webapp/test/grupo-estadisticas.test.ts, tickets/done/2026-12-16-web-app-grupos-estadisticas-y-resumen.md, tickets/done/2026-12-16-web-app-grupos-estadisticas-y-resumen.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -773,7 +773,7 @@ La puntuación de salud financiera está en el Panel y en Estadísticas de la ap
 - **Filas del mapa que cierra:** Salud financiera.
 
 ```yaml
-toca: webapp/src/client/app/Panel.tsx, webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/SaludFinanciera.tsx, webapp/src/client/app/salud-financiera.css, webapp/src/worker/lecturas/saludFinanciera.ts, webapp/src/worker/lecturas/saludCalculo.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/salud-financiera.ts, webapp/test/salud-financiera.test.ts, tickets/backlog/2026-12-16-web-app-salud-financiera.md, tickets/done/2026-12-16-web-app-salud-financiera.md
+toca: webapp/src/client/app/Panel.tsx, webapp/src/client/app/Estadisticas.tsx, webapp/src/client/app/SaludFinanciera.tsx, webapp/src/client/app/salud-financiera.css, webapp/src/worker/lecturas/saludFinanciera.ts, webapp/src/worker/lecturas/saludCalculo.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/salud-financiera.ts, webapp/test/salud-financiera.test.ts, tickets/done/2026-12-16-web-app-salud-financiera.md, tickets/done/2026-12-16-web-app-salud-financiera.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -805,7 +805,7 @@ El diagrama de flujo de Distribución es de lo más vistoso de la app y una pant
 - **Filas del mapa que cierra:** Flujo (Sankey).
 
 ```yaml
-toca: webapp/src/client/app/estadisticas/Distribucion.tsx, webapp/src/client/app/estadisticas/Sankey.tsx, webapp/src/client/app/estadisticas/sankey.css, webapp/src/worker/lecturas/sankey.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/sankey.ts, webapp/test/sankey.test.ts, tickets/backlog/2026-12-16-web-app-flujo-sankey.md, tickets/done/2026-12-16-web-app-flujo-sankey.md
+toca: webapp/src/client/app/estadisticas/Distribucion.tsx, webapp/src/client/app/estadisticas/Sankey.tsx, webapp/src/client/app/estadisticas/sankey.css, webapp/src/worker/lecturas/sankey.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/sankey.ts, webapp/test/sankey.test.ts, tickets/done/2026-12-16-web-app-flujo-sankey.md, tickets/done/2026-12-16-web-app-flujo-sankey.md
 cierre: cierra-sola
 esfuerzo: high
 ```
@@ -837,7 +837,7 @@ La web convierte todo a tu divisa y no dice con qué tasa.
 - **Filas del mapa que cierra:** Tipo de cambio y ganancia o pérdida cambiaria; Divisa y tasas.
 
 ```yaml
-toca: webapp/src/client/app/Divisas.tsx, webapp/src/client/app/divisas.css, webapp/src/client/app/Panel.tsx, webapp/src/client/app/Configurar.tsx, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/lecturas/divisas.ts, webapp/src/worker/lecturas/cambio.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/divisas.ts, webapp/test/divisas.test.ts, tickets/backlog/2026-12-16-web-app-divisas-y-tasas.md, tickets/done/2026-12-16-web-app-divisas-y-tasas.md
+toca: webapp/src/client/app/Divisas.tsx, webapp/src/client/app/divisas.css, webapp/src/client/app/Panel.tsx, webapp/src/client/app/Configurar.tsx, webapp/src/client/app/navegacion.ts, webapp/src/client/app/Shell.tsx, webapp/src/worker/lecturas/divisas.ts, webapp/src/worker/lecturas/cambio.ts, webapp/src/worker/rutas.ts, webapp/src/client/i18n/areas/divisas.ts, webapp/test/divisas.test.ts, tickets/done/2026-12-16-web-app-divisas-y-tasas.md, tickets/done/2026-12-16-web-app-divisas-y-tasas.md
 cierre: cierra-sola
 esfuerzo: high
 ```

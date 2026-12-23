@@ -109,3 +109,13 @@ Medido el 2026-12-15 (pieza 1 de la mascota, Max, iPhone 14 iOS 27.2.1 por USB):
   una medida, mejor un texto en pantalla con id y leerlo con `list_elements` (leer el árbol sube la CPU esa lectura).
 - **Yala Dev en el iPhone de pruebas puede estar en la bienvenida, sin sesión**: una pantalla de depuración que se
   presenta encima queda tapada. Una que sustituye a la raíz con un argumento de lanzamiento no depende del estado.
+
+Medido el 2026-12-22 (prueba de widgets retirados, Mini, iPhone 14 iOS 27.2.1 por cable):
+
+- **El aparato por defecto de Device MCP puede ser el iPhone 18 PERSONAL de Jürgen** (Wi-Fi, marcado `*` en
+  `list_devices`): un `batch_commands` con `then: elements` que falló en `select_device` devolvió igual su pantalla. Corre
+  `list_devices` primero, pasa `device` con el UDID en CADA paso y no uses `then` hasta tener seleccionado el 14.
+- **Tras reiniciarlo no responde por cable hasta que alguien pone el código** (`not currently reachable`): avisa y espera
+  con un `until` sobre `devicectl device info lockState` en segundo plano.
+- **Bloquear y mirar sin desbloquear:** `press_button lock` y luego `home` enciende la pantalla bloqueada; la captura sale.
+- **Galería de inicio sin ver apps personales:** su buscador («Buscar widgets»). La de bloqueo no tiene buscador.

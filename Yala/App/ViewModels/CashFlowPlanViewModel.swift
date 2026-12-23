@@ -721,9 +721,14 @@ final class CashFlowPlanViewModel {
             context: modelContext, divisa: currencyCode, converter: converter,
             ahora: now, ultimoMes: lastMonth, calendar: calendar
         )
+        let cuentasDelSaldo = EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID)))
         let prestamos = PrestamosEnFlujo.filas(
             context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
-            cuentasDelSaldo: EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID))),
+            cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
+        )
+        let prestamosFechados = scope == nil ? [] : PrestamosEnFlujo.fechados(
+            context: modelContext, divisa: currencyCode, converter: converter, ahora: now,
+            hasta: PrestamosLogic.finDelMes(lastMonth, calendar: calendar), cuentasDelSaldo: cuentasDelSaldo,
             calendar: calendar
         )
         projection = CashFlowProjectionCalculator.calculate(
@@ -741,6 +746,7 @@ final class CashFlowPlanViewModel {
             balance: balance,
             occurrences: occurrences,
             prestamos: prestamos,
+            prestamosFechados: prestamosFechados,
             historyTransactions: transactions,
             now: now,
             calendar: calendar
@@ -847,9 +853,14 @@ final class CashFlowPlanViewModel {
                 context: modelContext, divisa: currencyCode, converter: converter,
                 ahora: now, ultimoMes: lastMonth, calendar: calendar
             )
+            let cuentasDelSaldo = EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID)))
             let prestamos = PrestamosEnFlujo.filas(
                 context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
-                cuentasDelSaldo: EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID))),
+                cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
+            )
+            let prestamosFechados = scope == nil ? [] : PrestamosEnFlujo.fechados(
+                context: modelContext, divisa: currencyCode, converter: converter, ahora: now,
+                hasta: PrestamosLogic.finDelMes(lastMonth, calendar: calendar), cuentasDelSaldo: cuentasDelSaldo,
                 calendar: calendar
             )
             try await cesion.ceder()
@@ -892,6 +903,7 @@ final class CashFlowPlanViewModel {
                 balance: balance,
                 occurrences: occurrences,
                 prestamos: prestamos,
+                prestamosFechados: prestamosFechados,
                 historyTransactions: transactions,
                 movimientosCalculados: movimientos,
                 historiaCalculada: historia,

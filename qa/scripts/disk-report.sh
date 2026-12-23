@@ -8,8 +8,8 @@
 #
 # Por qué existe: con el disco casi lleno, CoreSimulator no consigue lanzar apps en los
 # clones que crea xcodebuild y los XCUITest fallan con errores que NO mencionan el disco
-# (`RequestDenied (SBMainWorkspace)`). Ese diagnóstico costó 11 días una vez. Ver la
-# entrada cerrada del 2026-07-24 en TESTING-STRATEGY.md.
+# (`RequestDenied (SBMainWorkspace)`). Ese diagnóstico costó 11 días una vez
+# (`CLAUDE.md`, «Corrección de errores»).
 
 set -uo pipefail
 

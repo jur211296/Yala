@@ -15,6 +15,14 @@ YalaWiki en GitHub está archived. No escribas al vault de Obsidian.
 
 `_archive/` es el espejo histórico del vault. No editar. No es SSOT.
 
+## Documentos citados que no están en el repo
+
+Los textos de esta carpeta, de `qa/cloud/README.md` y algunos comentarios del código citan documentos del vault de
+Obsidian que nunca se versionaron: `MODO-NUBE-ARQUITECTURA`, `MODO-NUBE-MAPA`, `MODO-NUBE-GESTION-DATOS-UX`,
+`MODO-NUBE-SPEC-RELAUNCH-CERO`, los guiones `…-GUION-DEVICE`, los inventarios `inv-*`, `gap-*` y los `BRIEF-*`. La cita dice de
+dónde salió una decisión; no hay fichero que abrir. Tampoco están los `MAP-*`, `ESC-*`, `VER-*` y `CRITICO-*` de la
+auditoría de escenarios: vivían en una carpeta temporal.
+
 ## Dónde está el resto
 
 - Atlas / storyboard: `docs/flows/modo-nube/` (no se mueve).

@@ -31,7 +31,7 @@
 //  botón «Volver» y un copy que ofrecía «crea el grupo desde la app que ya usas» — que es ÉSTA. Jürgen
 //  lo midió en su móvil el 2026-09-09 sobre su PROPIO corpus: la puerta bloqueaba al dueño de los datos
 //  y no había salida. Lo que manda es la **fila B de la matriz del ADR**
-//  (`docs/sessions/2026-09-09-matriz-escenarios-sesiones.md`: «Vengo por un grupo → **sin bloqueo**: vuelta
+//  (`docs/sessions/_archive/2026-09-09-matriz-escenarios-sesiones.md`: «Vengo por un grupo → **sin bloqueo**: vuelta
 //  al neutro (borra local, iCloud intacto, relanza) y sigue»), y se cita ella y no el §2 a propósito: el §2
 //  declara VÁLIDA la celda «privada + grupos asociados», cuyo camino de asociación no borra nada, así que
 //  apoyar «hay corpus ⇒ borrar» en el §2 invitaría a extenderlo a una puerta donde sería destructivo.

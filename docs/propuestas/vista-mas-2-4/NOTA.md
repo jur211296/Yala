@@ -12,4 +12,4 @@ La elección se guarda en la base del artifact, colección `decisiones`: `propue
 ## Recomendación
 
 **B**: Panel y Registros como dos tarjetas grandes lado a lado; el resto en bloques de filas de
-solo título. En Personalizar se elige qué dos van arriba. Ticket: `tickets/backlog/2026-12-11-vista-mas.md`.
+solo título. En Personalizar se elige qué dos van arriba. Ticket: `tickets/done/2026-12-11-vista-mas.md`.

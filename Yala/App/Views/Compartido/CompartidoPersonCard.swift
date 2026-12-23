@@ -21,6 +21,7 @@ struct CompartidoPersonCard: View {
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.amountsHidden) private var amountsHidden
 
     var body: some View {
         if let onOpen {
@@ -78,7 +79,7 @@ struct CompartidoPersonCard: View {
                         .foregroundStyle(.primary)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 } trailing: {
-                    Text(amount(row))
+                    Text(AmountPrivacy.text(amount(row), hidden: amountsHidden))
                         .font(DS.Typography.subheadlineEmphasized)
                         .foregroundStyle(row.perspective == .iOwe ? Color.groupOweAmount : Color.groupOwedAmount)
                         .lineLimit(1)
@@ -116,7 +117,7 @@ struct CompartidoPersonCard: View {
     private var accessibilityText: String {
         var parts = [person.name, subtitle]
         if hasOpenLoan { parts.append(PrestamosTexto.chip) }
-        for row in person.rows { parts.append("\(label(row)) \(amount(row))") }
+        for row in person.rows { parts.append("\(label(row)) \(AmountPrivacy.spoken(amount(row), hidden: amountsHidden))") }
         return parts.joined(separator: ", ")
     }
 }

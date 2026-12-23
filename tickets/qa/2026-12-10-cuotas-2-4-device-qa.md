@@ -6,7 +6,7 @@ priority: medium
 area: planning
 created: 2026-12-10
 updated: 2026-12-10
-source: Lote P04 de Cuotas 2.4 (encargo 2026-12-10-cuotas-2-4-construir). Card `tablero-pagos-en-cuotas-registrar-una-compra-a-p-7jy1`. Ticket padre tickets/backlog/2026-12-07-maquetas-cuotas-y-ahorros-2-4.md
+source: Lote P04 de Cuotas 2.4 (encargo 2026-12-10-cuotas-2-4-construir). Card `tablero-pagos-en-cuotas-registrar-una-compra-a-p-7jy1`. Ticket padre tickets/done/2026-12-07-maquetas-cuotas-y-ahorros-2-4.md
 ---
 
 # Cuotas 2.4 en el iPhone: una compra en cuotas y su aviso de tarjeta

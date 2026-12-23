@@ -86,7 +86,7 @@ de sync promete y que nadie publica salvo una pantalla que se ve una vez en la v
 
 ### Por qué llega aquí ahora
 
-Este caso **no tenía ticket**. Vivía dentro de otro: `tickets/blocked/apppreferences-rewritten-on-launch.md:152`
+Este caso **no tenía ticket**. Vivía dentro de otro: `tickets/done/apppreferences-rewritten-on-launch.md:152`
 lo declara residual abierto y lo marca literalmente «**Sin ticket**». Ese ticket **acaba de moverse a
 `blocked`** en este mismo commit, y un residual dentro de un ticket bloqueado es un residual que nadie
 vuelve a leer. La decisión, en cambio, no depende de que se desbloquee nada: no necesita móvil, ni
@@ -145,7 +145,7 @@ viaje falta.
   `tickets/discarded/synced-prefs-outside-prefsynckey.md` en este mismo commit. Este es el dueño; si
   vuelve a aparecer una tercera vez, es que el residual se está leyendo desde
   `docs/aprendizajes-tecnicos.md` sin pasar por el tablero.
-- Origen del sexto caso: `tickets/blocked/apppreferences-rewritten-on-launch.md:152`, donde figuraba
+- Origen del sexto caso: `tickets/done/apppreferences-rewritten-on-launch.md:152`, donde figuraba
   como residual «Sin ticket».
 
 migrated from YalaWiki Bugs/prefs-cinco-keys-synced-suben-y-no-vuelven.md @ 1934e8ad
