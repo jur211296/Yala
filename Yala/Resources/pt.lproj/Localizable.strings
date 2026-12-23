@@ -8416,7 +8416,7 @@
 "l15.faq.faceID.q" = "Posso proteger o Yala com Face ID?";
 "l15.faq.faceID.a" = "Sim, com o bloqueio do iOS: mantenha pressionado o ícone do Yala na sua Tela de Início e toque em “Exigir Face ID”. O Yala nunca vê seu rosto: quem verifica é o iOS. O guia está em Ajustes > Proteger com Face ID.";
 "l15.faq.widgets.q" = "Como adiciono um widget do Yala?";
-"l15.faq.widgets.a" = "Mantenha pressionado um espaço vazio da sua Tela de Início, toque em “Editar” > “Adicionar Widget” e busque Yala. Há widgets de saldo, gastos, categorias, resumo do mês e últimos registros, e também para a Tela Bloqueada.";
+"l15.faq.widgets.a" = "Mantenha pressionado um espaço vazio da sua Tela de Início, toque em “Editar” > “Adicionar Widget” e busque Yala. Há um para registrar com um toque e outros com seu saldo, orçamentos, despesas, onde você gasta, pagamentos agendados, grupos e o resumo do mês. Também há para a Tela Bloqueada.";
 "l15.support.sendFooter" = "Seu e-mail abre para enviar a mensagem a %@. Ela vai com a versão do Yala e do iOS, o modelo do seu dispositivo, o tema e o idioma, para podermos ajudar melhor.";
 "l15.removeData.noCopyConfirm" = "Remover e apagar";
 "l15.removeData.exportDiscard" = "Remover meus dados mesmo assim";
@@ -9812,7 +9812,7 @@
 "pasos23.home.widget.subtitle" = "Você mesmo coloca na tela de início. Leva meio minuto.";
 "pasos23.home.widget.step1" = "Mantenha pressionado um espaço vazio da tela de início.";
 "pasos23.home.widget.step2" = "Toque em “Editar” e depois em “Adicionar Widget”.";
-"pasos23.home.widget.step3" = "Busque “Yala” e escolha “Novo registro”.";
+"pasos23.home.widget.step3" = "Busque “Yala” e escolha “Registrar”.";
 "pasos23.home.widget.step4" = "Toque em “Adicionar Widget” e coloque onde quiser.";
 "pasos23.home.widget.done" = "Pronto, já coloquei";
 "pasos23.home.applePay.done" = "Já configurei";

@@ -853,6 +853,8 @@ final class AppPreferences {
         didSet {
             guard oldValue != panelAmountsHidden else { return }
             persistBool(panelAmountsHidden, forKey: Keys.panelAmountsHidden, synced: false)
+            // Los widgets leen del App Group, no de aquí: sin esto seguirían enseñando la cifra recién ocultada.
+            if publishesToSync { WidgetDataCache.mirrorAmountsHidden(panelAmountsHidden) }
         }
     }
 

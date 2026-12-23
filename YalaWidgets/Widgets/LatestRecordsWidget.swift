@@ -4,7 +4,8 @@
 //
 //  Widget showing the latest transactions.
 //  Medium: 3 records. Large: 7 (misma fila, más alto).
-//
+//  Retirado de la galería de inicio (card YAL-690): lo último registrado va en «Registrar» grande. No se borra: el que ya
+//  está puesto se quedaría congelado con una cifra vieja.
 //
 
 import WidgetKit
@@ -40,7 +41,7 @@ struct LatestRecordsEntry: TimelineEntry {
                     currencyCode: "PEN",
                     note: "Almuerzo",
                     categoryName: "Alimentación",
-                    categoryColor: "#FF6B6B",
+                    categoryColor: "#22C55E",
                     categoryIcon: "fork.knife",
                     subcategoryIcon: "fork.knife",
                     subcategoryName: "Restaurantes",
@@ -55,7 +56,7 @@ struct LatestRecordsEntry: TimelineEntry {
                     currencyCode: "PEN",
                     note: "Uber",
                     categoryName: "Transporte",
-                    categoryColor: "#4ECDC4",
+                    categoryColor: "#00C2CB",
                     categoryIcon: "car.fill",
                     subcategoryIcon: "car.fill",
                     subcategoryName: "Taxi",
@@ -66,16 +67,16 @@ struct LatestRecordsEntry: TimelineEntry {
                 WidgetTransaction(
                     id: "3",
                     date: Date().addingTimeInterval(-7200),
-                    amount: 2500.00,
+                    amount: 5000.00,
                     currencyCode: "PEN",
                     note: "Salario",
                     categoryName: "Ingresos",
-                    categoryColor: "#00C2CB",
+                    categoryColor: "#0F7A80",
                     categoryIcon: "banknote",
                     subcategoryIcon: "banknote",
                     subcategoryName: "Salario",
                     isIncome: true,
-                    amountInPreferredCurrency: 2500.00,
+                    amountInPreferredCurrency: 5000.00,
                     isExchangeRateProvisional: false
                 ),
                 WidgetTransaction(
@@ -85,7 +86,7 @@ struct LatestRecordsEntry: TimelineEntry {
                     currencyCode: "PEN",
                     note: "Supermercado",
                     categoryName: "Alimentación",
-                    categoryColor: "#FF6B6B",
+                    categoryColor: "#22C55E",
                     categoryIcon: "cart.fill",
                     subcategoryIcon: "cart.fill",
                     subcategoryName: "Supermercado",
@@ -130,7 +131,7 @@ struct LatestRecordsEntry: TimelineEntry {
                     currencyCode: "PEN",
                     note: "Café",
                     categoryName: "Alimentación",
-                    categoryColor: "#FF6B6B",
+                    categoryColor: "#22C55E",
                     categoryIcon: "cup.and.saucer.fill",
                     subcategoryIcon: "cup.and.saucer.fill",
                     subcategoryName: "Cafetería",
@@ -383,6 +384,7 @@ struct LatestRecordsWidget: Widget {
         .configurationDisplayName("widget.gallery.latestRecords")
         .description("widget.gallery.latestRecords.desc")
         .supportedFamilies([.systemMedium, .systemLarge])
+        .disfavoredLocations([.homeScreen], for: [.systemMedium, .systemLarge])
     }
 }
 

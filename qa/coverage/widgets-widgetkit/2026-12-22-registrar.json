@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-690-WIDGET-REGISTRAR"
+  ],
+  "coverage": "2026-12-22 (card YAL-690): «Registrar» es el primero de la galería, con pequeño (elige a mano, voz o foto), mediano y grande (las tres vías y los tres últimos registros); voz, foto y Últimos registros se ocultan solo de la galería de inicio y siguen vivos. unit:YalaTests/WidgetRegistrar/WidgetRegistrarTests (orden, kind, tamaños, retirados, pantalla bloqueada intacta, opción, grande, 16 idiomas). Capturas con qa/widget-render y actualización con widgets puestos en el simulador, no con XCUITest. manual: lo mismo en un iPhone.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "YalaWidgets/Widgets/QuickEntryWidgets.swift",
+    "YalaWidgets/Widgets/LatestRecordsWidget.swift",
+    "YalaWidgets/Intents/WidgetConfigOptions.swift",
+    "YalaWidgets/YalaWidgetsBundle.swift"
+  ]
+}

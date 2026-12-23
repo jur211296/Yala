@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Zaplanowane płatności";
 "widget.gallery.scheduledPayments.desc" = "Twoje najbliższe płatności i subskrypcje. Dotknij, aby zobaczyć Zaplanowane płatności.";
-"widget.gallery.quickManual" = "Nowy wpis";
-"widget.gallery.quickManual.desc" = "Zapisz wydatek lub wpływ ręcznie. Dotknij, aby otworzyć Nowy wpis.";
+"widget.gallery.quickManual" = "Dodaj";
+"widget.gallery.quickManual.desc" = "Dodaj wpis ręcznie, głosem lub zdjęciem. W dużym rozmiarze widzisz też ostatnie wpisy.";
 "widget.gallery.quickVoice" = "Zapisz głosem";
 "widget.gallery.quickVoice.desc" = "Podyktuj wydatek lub wpływ. Dotknij, aby zacząć dyktować.";
 "widget.gallery.quickImage" = "Zdjęcie lub plik";
@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Na jakie kategorie idą twoje pieniądze. Dotknij, aby zobaczyć Rozkład.";
 "widget.gallery.subcategoriesPie" = "Podkategorie na kole";
 "widget.gallery.subcategoriesPie.desc" = "Na jakie podkategorie idą twoje pieniądze. Dotknij, aby zobaczyć Rozkład według podkategorii.";
+"widget.spending.title" = "Na co wydajesz";
+"widget.spending.desc" = "Na co idą twoje pieniądze, jako lista lub koło. Dotknij, aby zobaczyć Rozkład.";
+"widget.spending.by" = "Pokaż według";
 "widget.gallery.topCategories" = "Kategorie z największymi wydatkami";
 "widget.gallery.topCategories.desc" = "Twoje kategorie z największymi wydatkami. Dotknij, aby zobaczyć Rozkład.";
 "widget.gallery.topSubcategories" = "Podkategorie z największymi wydatkami";
@@ -73,8 +76,8 @@
 "widget.intent.accessoryBudget.desc" = "Najczęściej używany budżet";
 "widget.intent.accessoryPayment.title" = "Następna płatność";
 "widget.intent.accessoryPayment.desc" = "Następna zaplanowana płatność";
-"widget.intent.quickEntry.title" = "Nowy wpis";
-"widget.intent.quickEntry.desc" = "Konfiguruj widżety szybkich akcji do dodawania wpisów";
+"widget.intent.quickEntry.title" = "Dodaj";
+"widget.intent.quickEntry.desc" = "Wybierz, co otwiera mały rozmiar";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Pokaż";
@@ -99,6 +102,7 @@
 "widget.ui.income" = "Dochód";
 "widget.ui.expenses" = "Wydatki";
 "widget.ui.balance" = "Saldo";
+"widget.ui.amountHidden" = "Kwota ukryta";
 "widget.ui.netFlow" = "Przepływ netto";
 "widget.ui.spent" = "Wydano";
 "widget.ui.cashFlow" = "Wpływy i wydatki";
@@ -185,9 +189,11 @@
 "widget.expense.previousToDate" = "Do tego dnia (%1$@): %2$@";
 "widget.expense.previousToDate.year" = "Do tego dnia (%1$@): %2$@";
 "widget.expense.perDay" = "%@ dziennie";
+"widget.expense.moneyIn" = "Wpływy";
 "widget.expense.comparison.a11y" = "%1$@ w porównaniu z %2$@ do tego dnia";
 "widget.budgets.exceeded.one" = "1 przekroczony";
 "widget.budgets.exceeded.other" = "Przekroczone: %d";
+"widget.payments.next" = "Najbliższa";
 "widget.payments.inDays" = "Za %d dni";
 "widget.payments.leftShort" = "Pozostało %@";
 "widget.payments.markPaid" = "Zapłacone";
@@ -204,6 +210,8 @@
 "widget.quick.manual" = "Ręcznie";
 "widget.quick.voice" = "Głosem";
 "widget.quick.photo" = "Zdjęciem";
+"widget.quick.opens" = "Otwiera";
+"widget.quick.latest" = "Ostatnie";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Netto do tego dnia (%1$@): %2$@";

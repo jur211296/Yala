@@ -109,13 +109,13 @@ struct BalanceEntry: TimelineEntry {
             trendData: Self.sampleTrend(ending: 12_500),
             isPlaceholder: true,
             period: .thisMonth,
-            change: 640
+            change: 1_750
         )
     }
 
-    /// Curva de ejemplo para la galería: tres semanas que acaban en `ending`.
+    /// Curva de ejemplo para la galería: tres semanas que suben 1,750 y acaban en `ending`.
     static func sampleTrend(ending: Double) -> [WidgetTrendPoint] {
-        let deltas: [Double] = [0, -120, -80, 40, -260, -30, 900, -140, -60, -20, 310, -90, -45, -180, 20, -60, 450, -70, -20, -40, 95]
+        let deltas: [Double] = [0, -120, -80, 40, -260, -30, 2_050, -140, -60, -20, 310, -90, -45, -180, 20, -60, 450, -70, -20, -40, 95]
         var value = ending - deltas.reduce(0, +)
         return deltas.enumerated().map { index, delta in
             value += delta
@@ -349,11 +349,11 @@ struct MediumBalanceView: View {
                     )
                     BalanceChangeLine(entry: entry, showsPeriod: false)
                     if let end = WidgetInsightsLogic.projectedEnd(entry.projected.map { (date: $0.date, value: $0.balance) }) {
-                        WidgetProjectedEndLine(end: end, amountText: WidgetAmountSplitter.split(
+                        WidgetProjectedEndLine(end: end, amountText: WidgetAmountPrivacy.text(
                             value: end.value,
                             symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
                             fractionDigits: 0
-                        ).accessibilityFormatted)
+                        ))
                     }
                     WidgetFreshnessNote(lastUpdated: entry.lastUpdated, now: entry.date)
                 }
@@ -384,26 +384,27 @@ private struct BalanceChangeLine: View {
     var body: some View {
         HStack(spacing: WidgetDS.Spacing.xs) {
             if entry.isExpensesOnly {
-                Text(String(format: String(localized: "widget.expense.perDay", bundle: .main), dailyAverageText))
+                WidgetAmountPhrase(String(format: String(localized: "widget.expense.perDay", bundle: .main), dailyAverageText))
                     .font(WidgetDS.Typography.captionSmall)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             } else if let change = entry.change {
-                let runs = WidgetAmountSplitter.split(
+                let amount = WidgetAmountPrivacy.text(
                     value: abs(change),
                     symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
                     fractionDigits: 0
                 )
                 WidgetPill(
-                    text: runs.accessibilityFormatted,
+                    text: amount,
                     systemImage: entry.changeDirection == 0 ? "equal" : (entry.changeDirection > 0 ? "arrow.up" : "arrow.down"),
                     tone: entry.changeTone
                 )
-                .accessibilityLabel(Text(String(format: String(localized: "widget.balance.change.a11y", bundle: .main),
-                                                 (entry.changeDirection > 0 ? "+" : entry.changeDirection < 0 ? "-" : "")
-                                                    + runs.accessibilityFormatted,
-                                                 entry.periodName)))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(WidgetAmountPrivacy.spoken(String(
+                    format: String(localized: "widget.balance.change.a11y", bundle: .main),
+                    (entry.changeDirection > 0 ? "+" : entry.changeDirection < 0 ? "-" : "") + amount,
+                    entry.periodName))))
             }
             if showsPeriod && !entry.isExpensesOnly {
                 Text(entry.periodName)
@@ -419,11 +420,11 @@ private struct BalanceChangeLine: View {
 private extension BalanceChangeLine {
     /// «S/ 42» del promedio diario de «Solo gastos», sin decimales, como el widget de flujo.
     var dailyAverageText: String {
-        WidgetAmountSplitter.split(
+        WidgetAmountPrivacy.text(
             value: entry.dailyAverage,
             symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
             fractionDigits: 0
-        ).accessibilityFormatted
+        )
     }
 }
 
@@ -435,11 +436,7 @@ struct BalanceTrendChart: View {
     var projected: [WidgetTrendPoint] = []
 
     private var domain: ClosedRange<Double> {
-        let values = points.map(\.balance) + projected.map(\.balance)
-        let low = values.min() ?? 0
-        let high = values.max() ?? 0
-        let pad = max((high - low) * 0.15, 1)
-        return (low - pad)...(high + pad)
+        WidgetInsightsLogic.balanceChartDomain(points.map(\.balance) + projected.map(\.balance))
     }
 
     var body: some View {

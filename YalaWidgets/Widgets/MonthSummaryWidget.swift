@@ -44,27 +44,29 @@ struct MonthSummaryEntry: TimelineEntry {
     /// Presupuestos que caben en su columna a la altura del extragrande de iPad.
     static let budgetLimit = 4
 
+    /// Las cifras de la galería cuadran entre widgets: saldo, gasto, categorías e ingresos son los de las muestras de
+    /// Saldo, Gastos y En qué gastas (`GaleriaDeInicioTests`).
     static var placeholder: MonthSummaryEntry {
         MonthSummaryEntry(
             date: Date(),
-            balance: 12_480,
+            balance: 12_500,
             balanceIsApproximate: false,
             totalExpense: 3_250,
             expenseIsApproximate: false,
             categories: [
-                WidgetCategory(id: "1", name: "Alimentación", iconName: "fork.knife", colorHex: "6366F1", amount: 1_100, percentage: 34),
-                WidgetCategory(id: "2", name: "Transporte", iconName: "car.fill", colorHex: "FF0080", amount: 650, percentage: 20),
-                WidgetCategory(id: "3", name: "Servicios", iconName: "bolt.fill", colorHex: "00C2CB", amount: 520, percentage: 16),
-                WidgetCategory(id: "4", name: "Entretenimiento", iconName: "gamecontroller.fill", colorHex: "F59E0B", amount: 430, percentage: 13),
-                WidgetCategory(id: "5", name: "Salud", iconName: "heart.fill", colorHex: "EF4444", amount: 300, percentage: 9),
-                WidgetCategory(id: "others", name: "Otros", iconName: "ellipsis.circle", colorHex: "6B7280", amount: 250, percentage: 8)
+                WidgetCategory(id: "1", name: "Alimentación", iconName: "fork.knife", colorHex: "22C55E", amount: 1_040, percentage: 32),
+                WidgetCategory(id: "2", name: "Hogar", iconName: "house.fill", colorHex: "6366F1", amount: 780, percentage: 24),
+                WidgetCategory(id: "3", name: "Transporte", iconName: "car.fill", colorHex: "00C2CB", amount: 520, percentage: 16),
+                WidgetCategory(id: "4", name: "Entretenimiento", iconName: "gamecontroller.fill", colorHex: "F59E0B", amount: 390, percentage: 12),
+                WidgetCategory(id: "5", name: "Salud", iconName: "heart.fill", colorHex: "FF0080", amount: 325, percentage: 10),
+                WidgetCategory(id: "others", name: "Otros", iconName: "ellipsis.circle", colorHex: "6B7280", amount: 195, percentage: 6)
             ],
             budgets: Array(BudgetsEntry.placeholder.budgets.prefix(budgetLimit)),
             currencyCode: "PEN",
             currencyDisplayFormat: "symbol",
             isPlaceholder: true,
-            totalIncome: 5_200,
-            netCashFlow: 1_950
+            totalIncome: 5_000,
+            netCashFlow: 1_750
         )
     }
 }

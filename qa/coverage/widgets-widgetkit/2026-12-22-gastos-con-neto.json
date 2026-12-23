@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-692-WIDGET-GASTOS-CON-NETO"
+  ],
+  "coverage": "2026-12-22 (card YAL-692): Gastos mediano suma lo que entró y el neto (no en «Solo gastos») y «Entradas y salidas» se oculta solo de la galería de inicio y sigue vivo; la pantalla bloqueada no cambia. unit:YalaTests/WidgetGastosYSaldo/WidgetGastosConNetoTests (neto contra CashFlowCalculator en tres períodos, Solo gastos, montos por WidgetAmountText, tamaños, retirado, pantalla bloqueada intacta, 16 idiomas). Capturas con qa/widget-render, no con XCUITest. manual: lo mismo en un iPhone.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "YalaWidgets/Widgets/ExpenseWidget.swift",
+    "YalaWidgets/Widgets/CashFlowWidget.swift"
+  ]
+}

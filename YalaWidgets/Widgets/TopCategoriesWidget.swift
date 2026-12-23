@@ -3,6 +3,8 @@
 //  YalaWidgets
 //
 //  Mediano: las tres categorías que más gastan, en ranking con barras.
+//  Retirado de la galería de inicio (card YAL-691): lo reemplaza «En qué gastas». No se borra: el que ya está puesto se
+//  quedaría congelado con una cifra vieja.
 //
 
 import WidgetKit
@@ -144,6 +146,7 @@ struct TopCategoriesWidget: Widget {
         .configurationDisplayName("widget.gallery.topCategories")
         .description("widget.gallery.topCategories.desc")
         .supportedFamilies([.systemMedium])
+        .disfavoredLocations([.homeScreen], for: [.systemMedium])
     }
 }
 

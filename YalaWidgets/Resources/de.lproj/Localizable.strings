@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Geplante Zahlungen";
 "widget.gallery.scheduledPayments.desc" = "Deine nächsten Zahlungen und Abos. Tippe, um Geplante Zahlungen zu sehen.";
-"widget.gallery.quickManual" = "Neuer Eintrag";
-"widget.gallery.quickManual.desc" = "Erfasse eine Ausgabe oder Einnahme von Hand. Tippe, um Neuer Eintrag zu öffnen.";
+"widget.gallery.quickManual" = "Erfassen";
+"widget.gallery.quickManual.desc" = "Erfasse manuell, per Sprache oder per Foto. In Groß siehst du auch deine letzten Einträge.";
 "widget.gallery.quickVoice" = "Per Sprache aufzeichnen";
 "widget.gallery.quickVoice.desc" = "Diktiere deine Ausgabe oder Einnahme. Tippe, um mit dem Diktieren zu beginnen.";
 "widget.gallery.quickImage" = "Foto oder Datei";
@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Für welche Kategorien dein Geld draufgeht. Tippe, um Verteilung zu sehen.";
 "widget.gallery.subcategoriesPie" = "Unterkategorien im Kreis";
 "widget.gallery.subcategoriesPie.desc" = "Für welche Unterkategorien dein Geld draufgeht. Tippe, um Verteilung nach Unterkategorie zu sehen.";
+"widget.spending.title" = "Wofür du ausgibst";
+"widget.spending.desc" = "Wohin dein Geld geht, als Liste oder als Kreis. Tippe, um Verteilung zu sehen.";
+"widget.spending.by" = "Anzeigen nach";
 "widget.gallery.topCategories" = "Kategorien mit den meisten Ausgaben";
 "widget.gallery.topCategories.desc" = "Deine Kategorien mit den meisten Ausgaben. Tippe, um Verteilung zu sehen.";
 "widget.gallery.topSubcategories" = "Unterkategorien mit den meisten Ausgaben";
@@ -73,8 +76,8 @@
 "widget.intent.accessoryBudget.desc" = "Meistgenutztes Budget";
 "widget.intent.accessoryPayment.title" = "Nächste Zahlung";
 "widget.intent.accessoryPayment.desc" = "Nächste geplante Zahlung";
-"widget.intent.quickEntry.title" = "Neuer Eintrag";
-"widget.intent.quickEntry.desc" = "Schnellzugriff-Widgets zum Hinzufügen von Einträgen konfigurieren";
+"widget.intent.quickEntry.title" = "Erfassen";
+"widget.intent.quickEntry.desc" = "Wähle, was die kleine Größe öffnet";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Anzeigen";
@@ -99,6 +102,7 @@
 "widget.ui.income" = "Einnahmen";
 "widget.ui.expenses" = "Ausgaben";
 "widget.ui.balance" = "Kontostand";
+"widget.ui.amountHidden" = "Betrag ausgeblendet";
 "widget.ui.netFlow" = "Netto-Fluss";
 "widget.ui.spent" = "Ausgegeben";
 "widget.ui.cashFlow" = "Einnahmen und Ausgaben";
@@ -185,9 +189,11 @@
 "widget.expense.previousToDate" = "Bis zu diesem Tag im %1$@: %2$@";
 "widget.expense.previousToDate.year" = "Im Jahr %1$@ bis zu diesem Tag: %2$@";
 "widget.expense.perDay" = "%@ pro Tag";
+"widget.expense.moneyIn" = "Eingänge";
 "widget.expense.comparison.a11y" = "%1$@ gegenüber %2$@ bis zu diesem Tag";
 "widget.budgets.exceeded.one" = "1 überschritten";
 "widget.budgets.exceeded.other" = "%d überschritten";
+"widget.payments.next" = "Als Nächstes";
 "widget.payments.inDays" = "In %d Tagen";
 "widget.payments.leftShort" = "Noch %@";
 "widget.payments.markPaid" = "Bezahlt";
@@ -204,6 +210,8 @@
 "widget.quick.manual" = "Manuell";
 "widget.quick.voice" = "Per Sprache";
 "widget.quick.photo" = "Per Foto";
+"widget.quick.opens" = "Öffnet";
+"widget.quick.latest" = "Zuletzt erfasst";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Netto bis zu diesem Tag im %1$@: %2$@";

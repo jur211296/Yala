@@ -185,6 +185,42 @@ nonisolated enum WidgetInsightsLogic {
         return upper == lower ? -1...1 : lower...upper
     }
 
+    // MARK: - Curva de saldo
+
+    /// Lo mínimo que abarca la curva, como parte de lo que vale el saldo: con un quinto, un cambio de 0,2 % ocupa el 1 %
+    /// del alto y uno del 15 % o más, casi todo.
+    static let balanceChartMinimumSpan = 0.2
+
+    /// La escala vertical de la curva de saldo: lo que cambió con su aire, pero nunca menos de un quinto de lo que vale
+    /// el saldo. Ajustada solo al mínimo y al máximo, una baja de S/ 169 sobre S/ 79,435 se dibujaba como un desplome.
+    /// Lo que sobra se reparte a los dos lados: una serie plana queda a media altura. El valor se mira en absoluto, así
+    /// que una deuda se escala igual que un saldo a favor; con todo en cero, -1…1.
+    static func balanceChartDomain(_ values: [Double]) -> ClosedRange<Double> {
+        let low = values.min() ?? 0
+        let high = values.max() ?? 0
+        let span = max((high - low) * 1.3, max(abs(low), abs(high)) * balanceChartMinimumSpan, 2)
+        let middle = low + (high - low) / 2
+        return (middle - span / 2)...(middle + span / 2)
+    }
+
+    // MARK: - Montos ocultos
+
+    /// Lo que se pinta en el sitio de la cifra con el ojo cerrado: la máscara de la app (`AmountPrivacy.mask`), siempre
+    /// del mismo largo para que el ancho no delate cuántos dígitos hay.
+    static let amountMask = "•••••"
+
+    /// Un monto oculto: se queda el símbolo («S/ •••••», «≈ USD •••••») y no sale el signo. Sin símbolo, solo la máscara.
+    /// Los espacios no se parten: en una frase de dos líneas el símbolo se quedaba arriba y la máscara abajo.
+    static func hiddenAmount(symbol: String, isEstimate: Bool = false) -> String {
+        [isEstimate ? "≈" : "", symbol, amountMask].filter { !$0.isEmpty }.joined(separator: "\u{00A0}")
+    }
+
+    /// Lo que lee VoiceOver de un texto con montos ocultos: `label` («Monto oculto») donde se ve la máscara, que si no se
+    /// leería viñeta a viñeta. Un texto sin máscara sale igual.
+    static func spokenHiddenAmounts(_ text: String, label: String) -> String {
+        text.replacingOccurrences(of: amountMask, with: label)
+    }
+
     /// Días de calendario desde `start` hasta `now`, contando los dos (el día 1 a cualquier hora es 1).
     static func daysElapsed(from start: Date, to now: Date, calendar: Calendar) -> Int {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now)).day ?? 0

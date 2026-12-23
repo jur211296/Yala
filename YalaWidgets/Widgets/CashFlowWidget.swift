@@ -10,6 +10,9 @@
 //
 //  En «Solo gastos» la cifra grande es lo gastado y no hay ingresos ni comparación del neto: va el promedio diario.
 //
+//  Retirado de la galería de inicio (card YAL-692): lo que entró y el neto van en Gastos. No se borra: el que ya está
+//  puesto se quedaría congelado con una cifra vieja.
+//
 
 import WidgetKit
 import SwiftUI
@@ -251,20 +254,22 @@ extension CashFlowEntry {
     }
 
     func amountText(_ value: Double, forceSign: Bool = false) -> String {
-        WidgetAmountSplitter.split(
+        WidgetAmountPrivacy.text(
             value: value,
             symbol: CurrencySymbols.display(for: currencyCode, format: currencyDisplayFormat),
             fractionDigits: 0,
             forceSign: forceSign
-        ).accessibilityFormatted
+        )
     }
 
     /// Una cifra con signo dentro de una frase, en el orden de la cifra grande (`WidgetAmountText`: símbolo, signo y
     /// número, «S/ +3,334»), para que las dos formas no convivan en el mismo widget.
     func signedText(_ value: Double) -> String {
+        let symbol = CurrencySymbols.display(for: currencyCode, format: currencyDisplayFormat)
+        guard !WidgetAmountPrivacy.isHidden else { return WidgetInsightsLogic.hiddenAmount(symbol: symbol) }
         let runs = WidgetAmountSplitter.split(
             value: value,
-            symbol: CurrencySymbols.display(for: currencyCode, format: currencyDisplayFormat),
+            symbol: symbol,
             fractionDigits: 0,
             forceSign: true
         )
@@ -312,11 +317,12 @@ struct CashFlowComparisonLine: View {
                     .minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(String(
+            .accessibilityLabel(Text(WidgetAmountPrivacy.spoken(String(
                 format: String(localized: "widget.flow.comparison.a11y", bundle: .main),
-                entry.amountText(change, forceSign: true), comparison.previousLabel)))
+                (entry.changeDirection > 0 ? "+" : entry.changeDirection < 0 ? "-" : "") + entry.amountText(abs(change)),
+                comparison.previousLabel))))
         } else if entry.isExpensesOnly {
-            Text(String(format: String(localized: "widget.expense.perDay", bundle: .main), entry.amountText(entry.dailyAverage)))
+            WidgetAmountPhrase(String(format: String(localized: "widget.expense.perDay", bundle: .main), entry.amountText(entry.dailyAverage)))
                 .font(WidgetDS.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -331,7 +337,7 @@ struct CashFlowPreviousNote: View {
 
     var body: some View {
         if let comparison = entry.comparison {
-            Text(String(
+            WidgetAmountPhrase(String(
                 format: comparison.previousIsYear
                     ? String(localized: "widget.flow.previousToDate.year", bundle: .main)
                     : String(localized: "widget.flow.previousToDate", bundle: .main),
@@ -621,6 +627,8 @@ struct LargeCashFlowView: View {
 struct CashFlowWidget: Widget {
     let kind: String = "CashFlowWidget"
 
+    private static let families = WidgetFamilies.addingExtraLargePortrait([.systemSmall, .systemMedium, .systemLarge])
+
     var body: some WidgetConfiguration {
         AppIntentConfiguration(
             kind: kind,
@@ -634,7 +642,8 @@ struct CashFlowWidget: Widget {
         }
         .configurationDisplayName("widget.gallery.cashFlow")
         .description("widget.gallery.cashFlow.desc")
-        .supportedFamilies(WidgetFamilies.addingExtraLargePortrait([.systemSmall, .systemMedium, .systemLarge]))
+        .supportedFamilies(Self.families)
+        .disfavoredLocations([.homeScreen], for: Self.families)
     }
 }
 

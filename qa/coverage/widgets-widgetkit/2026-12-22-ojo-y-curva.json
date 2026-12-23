@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-688-WIDGETS-OJO-Y-CURVA"
+  ],
+  "coverage": "2026-12-22 (card YAL-688): con el ojo de «Ocultar montos» cerrado, ningún widget enseña una cifra ni la lee VoiceOver, y la curva de Saldo se dibuja en proporción al saldo. unit:YalaTests/WidgetsOjoYCurva/WidgetsOjoCerradoTests (copia al App Group al tocarlo y en cada foto, el borrado de datos la quita, máscara y VoiceOver, ningún widget escribe un monto por su cuenta, 16 idiomas) y CurvaDeSaldoEnProporcionTests (0,2 % casi plano, cambio grande, cero, negativo, plana, solo gastos). Capturas con qa/widget-render, no con XCUITest. manual: tocar el ojo con los widgets puestos en un iPhone.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "YalaWidgets/Views/WidgetAmountPrivacy.swift",
+    "YalaWidgets/Views/WidgetAmountText.swift",
+    "Yala/App/Services/AppPreferences.swift"
+  ]
+}

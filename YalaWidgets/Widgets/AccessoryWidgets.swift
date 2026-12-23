@@ -19,7 +19,7 @@ import AppIntents
 /// En un aro de dos o tres glifos, un «≈» delante se lee como parte de la cifra y compite por el espacio con ella. Que el
 /// número sea aproximado se ve en el widget grande del mismo dato, que sí trae divisa.
 private func formatCompact(_ value: Double) -> String {
-    WidgetInsightsLogic.compactAmount(value, locale: .current)
+    WidgetAmountPrivacy.compact(value)
 }
 
 /// El aro de la pantalla bloqueada: fondo del sistema, icono arriba, la cifra y su rótulo.
@@ -34,7 +34,7 @@ private struct AccessoryFigure: View {
             VStack(spacing: WidgetDS.Spacing.none) {
                 Image(systemName: systemImage)
                     .font(WidgetDS.Typography.captionSmall)
-                Text(value)
+                WidgetAmountPhrase(value)
                     .font(WidgetDS.Typography.headline)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -283,12 +283,12 @@ struct AccessoryBudgetWidgetView: View {
                     Text(name)
                         .font(WidgetDS.Typography.headline)
                         .lineLimit(1)
-                    Text((isOver ? String(localized: "widget.budgets.over", bundle: .main)
+                    WidgetAmountPhrase((isOver ? String(localized: "widget.budgets.over", bundle: .main)
                                  : String(localized: "widget.budgets.remaining", bundle: .main))
-                         + " " + WidgetAmountSplitter.split(
+                         + " " + WidgetAmountPrivacy.text(
                             value: abs(entry.remaining),
                             symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
-                            fractionDigits: 0).accessibilityFormatted)
+                            fractionDigits: 0))
                         .font(WidgetDS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -426,12 +426,12 @@ struct AccessoryNextPaymentWidgetView: View {
                     Text(name)
                         .font(WidgetDS.Typography.headline)
                         .lineLimit(1)
-                    Text(WidgetAmountSplitter.split(
+                    WidgetAmountPhrase(WidgetAmountPrivacy.text(
                         value: entry.isIncome ? abs(entry.amount) : -abs(entry.amount),
                         symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
                         fractionDigits: 2,
                         forceSign: true,
-                        isEstimate: entry.isVariableAmount).accessibilityFormatted)
+                        isEstimate: entry.isVariableAmount))
                         .font(WidgetDS.Typography.caption)
                         .monospacedDigit()
                         .lineLimit(1)

@@ -8,8 +8,8 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Geplande betalingen";
 "widget.gallery.scheduledPayments.desc" = "Je volgende betalingen en abonnementen. Tik om Geplande betalingen te zien.";
-"widget.gallery.quickManual" = "Nieuwe boeking";
-"widget.gallery.quickManual.desc" = "Boek een uitgave of inkomst met de hand. Tik om Nieuwe boeking te openen.";
+"widget.gallery.quickManual" = "Toevoegen";
+"widget.gallery.quickManual.desc" = "Voeg handmatig, met je stem of met een foto toe. In het groot zie je ook je recente boekingen.";
 "widget.gallery.quickVoice" = "Boeken via spraak";
 "widget.gallery.quickVoice.desc" = "Spreek je uitgave of inkomst in. Tik om te beginnen met inspreken.";
 "widget.gallery.quickImage" = "Foto of bestand";
@@ -29,6 +29,9 @@
 "widget.gallery.categoriesPie.desc" = "Aan welke categorieën je geld opgaat. Tik om Verdeling te zien.";
 "widget.gallery.subcategoriesPie" = "Subcategorieën in een cirkel";
 "widget.gallery.subcategoriesPie.desc" = "Aan welke subcategorieën je geld opgaat. Tik om Verdeling per subcategorie te zien.";
+"widget.spending.title" = "Waar je geld heen gaat";
+"widget.spending.desc" = "Waar je geld heen gaat, als lijst of als cirkel. Tik om Verdeling te zien.";
+"widget.spending.by" = "Tonen per";
 "widget.gallery.topCategories" = "Categorieën met de meeste uitgaven";
 "widget.gallery.topCategories.desc" = "Je categorieën met de meeste uitgaven. Tik om Verdeling te zien.";
 "widget.gallery.topSubcategories" = "Subcategorieën met de meeste uitgaven";
@@ -73,8 +76,8 @@
 "widget.intent.accessoryBudget.desc" = "Meest gebruikte budget";
 "widget.intent.accessoryPayment.title" = "Volgende betaling";
 "widget.intent.accessoryPayment.desc" = "Volgende geplande betaling";
-"widget.intent.quickEntry.title" = "Nieuwe boeking";
-"widget.intent.quickEntry.desc" = "Stel widgets in voor snelle acties om boekingen toe te voegen";
+"widget.intent.quickEntry.title" = "Toevoegen";
+"widget.intent.quickEntry.desc" = "Kies wat het kleine formaat opent";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Tonen";
@@ -99,6 +102,7 @@
 "widget.ui.income" = "Inkomsten";
 "widget.ui.expenses" = "Uitgaven";
 "widget.ui.balance" = "Saldo";
+"widget.ui.amountHidden" = "Bedrag verborgen";
 "widget.ui.netFlow" = "Nettostroom";
 "widget.ui.spent" = "Uitgegeven";
 "widget.ui.cashFlow" = "In en uit";
@@ -185,9 +189,11 @@
 "widget.expense.previousToDate" = "Op deze datum in %1$@: %2$@";
 "widget.expense.previousToDate.year" = "Op deze datum in %1$@: %2$@";
 "widget.expense.perDay" = "%@ per dag";
+"widget.expense.moneyIn" = "In";
 "widget.expense.comparison.a11y" = "%1$@ ten opzichte van %2$@ op deze datum";
 "widget.budgets.exceeded.one" = "1 overschreden";
 "widget.budgets.exceeded.other" = "%d overschreden";
+"widget.payments.next" = "Volgende";
 "widget.payments.inDays" = "Over %d dagen";
 "widget.payments.leftShort" = "Nog %@";
 "widget.payments.markPaid" = "Betaald";
@@ -204,6 +210,8 @@
 "widget.quick.manual" = "Handmatig";
 "widget.quick.voice" = "Met stem";
 "widget.quick.photo" = "Met foto";
+"widget.quick.opens" = "Opent";
+"widget.quick.latest" = "Recent";
 
 /* Rediseño de los widgets 2.2, tanda 2 (S35f1): comparación del neto en Entradas y salidas */
 "widget.flow.previousToDate" = "Netto op deze datum in %1$@: %2$@";
