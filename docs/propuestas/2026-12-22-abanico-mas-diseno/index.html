@@ -29,7 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nota ul{margin:8px 0 0;padding-left:20px}.nota li{margin:4px 0}
 .muro{margin-top:56px;display:grid;gap:44px}
 .fila{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}
-figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+figure{margin:0}.real{width:100%;display:block;border-radius:20px;box-shadow:0 0 0 1px var(--line)}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
 .refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin-top:12px}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:20px}.lado{position:static}.marco{margin:auto;width:100%;max-width:402px}.fila{grid-template-columns:repeat(2,minmax(0,1fr))}.refs{grid-template-columns:1fr}}
 
@@ -117,6 +117,19 @@ figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
 <div class="grupo"><span>Nombres</span><div class="seg" id="s-l"></div></div>
 <div class="grupo"><span>Teléfono y letra</span><div class="seg" id="s-z"></div></div>
 <div class="nota" id="nota"></div>
+</div>
+</section>
+
+<section class="muro">
+<div>
+<h2>Aprobada: la A, así quedó en la app</h2>
+<p>Aprobada el 22 de diciembre de 2026. Estas son capturas reales del simulador, no el prototipo.</p>
+<div class="fila">
+<figure><img class="real" src="app-claro.jpg" alt="Abanico abierto en claro"><figcaption>Claro</figcaption></figure>
+<figure><img class="real" src="app-oscuro.jpg" alt="Abanico abierto en oscuro"><figcaption>Oscuro</figcaption></figure>
+<figure><img class="real" src="app-voz-claro.jpg" alt="Voz resaltada al deslizar"><figcaption>Deslizando sobre Voz</figcaption></figure>
+<figure><img class="real" src="app-letra-grande-claro.jpg" alt="Abanico con letra grande"><figcaption>Letra grande</figcaption></figure>
+</div>
 </div>
 </section>
 
