@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-729-ME-ESTAN-DEVOLVIENDO"
+  ],
+  "coverage": "2026-12-23 (card YAL-729): las cuotas por cobrar de «Me están devolviendo» no son ingreso en el Flujo de caja ni en la foto de los widgets; el cierre del mes, «Al 30» y el widget de Saldo no cambian. unit:YalaTests/DineroDevoluciones/MeEstanDevolviendoProyectadoTests.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/VentasEnCuotas24/VentasEnFlujo.swift",
+    "Yala/App/Logic/Calculators/ProjectedFlowBuilder.swift",
+    "YalaWidgets/Widgets/BalanceWidget.swift"
+  ]
+}

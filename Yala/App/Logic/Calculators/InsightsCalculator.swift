@@ -77,9 +77,9 @@ struct QuickStats {
     var antExpenses: AntExpensesSummary? = nil
 
     /// La mayor categoría REAL: el trozo «Sin categoría» suma en el ranking, pero no es una categoría que nombrar.
-    var topCategory: CategorySpendingSummary? { topCategories.first { !$0.isUncategorized } }
+    var topCategory: CategorySpendingSummary? { topCategories.first { !$0.isUncategorized && $0.amount > 0 } }
     /// Ídem: la fila «Sin categoría» del ranking de subcategorías es la única sin categoría padre.
-    var topSubcategory: SubcategorySpendingSummary? { topSubcategories.first { !$0.isUncategorized } }
+    var topSubcategory: SubcategorySpendingSummary? { topSubcategories.first { !$0.isUncategorized && $0.amount > 0 } }
 }
 
 struct HighestExpenseInfo {
@@ -1245,7 +1245,7 @@ struct InsightsCalculator {
 
         // Rule 1: Top category dominance
         // «Sin categoría» suma en el ranking pero no se nombra como categoría.
-        if let top = topCategories.first(where: { !$0.isUncategorized }), top.percentage > topCategoryThreshold {
+        if let top = topCategories.first(where: { !$0.isUncategorized && $0.amount > 0 }), top.percentage > topCategoryThreshold {
             let text = AttributedString(L10n.Insights.ruleTopCategory(top.name, Int(top.percentage), tone: tone))
             let tip = AttributedString(L10n.Insights.tipTopCategory(top.name))
             insights.append(InsightResult(

@@ -159,12 +159,12 @@ struct BalanceWidgetProvider: AppIntentTimelineProvider {
         let asOf = lastUpdated ?? now
         let calendar = WidgetDataService.widgetConfiguredCalendar()
         let interval = period.dateInterval(now: asOf)
-        // «Mostrar proyectado»: ingreso − gasto esperado por día, acumulado sobre la cifra del saldo.
+        // «Mostrar proyectado»: ingreso − gasto esperado por día, más lo que solo mueve el saldo, acumulado sobre su cifra.
         let projected: [WidgetTrendPoint]
         if configuration.showProjected, let flow = WidgetDataService.getProjectedFlow() {
             projected = WidgetInsightsLogic.projectedCumulative(
                 anchor: balance,
-                deltas: flow.days.map { (date: $0.date, value: $0.income - $0.expense) },
+                deltas: flow.days.map { (date: $0.date, value: $0.income - $0.expense + ($0.balanceOnly ?? 0)) },
                 asOf: asOf,
                 end: ExpenseWidgetProvider.fullPeriodEnd(for: period, interval: interval, asOf: asOf, calendar: calendar),
                 calendar: calendar

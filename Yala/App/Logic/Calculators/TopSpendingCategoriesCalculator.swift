@@ -88,27 +88,22 @@ struct TopSpendingCategoriesCalculator {
             categoryMap[categoryID] = category
         }
 
-        // Cada trozo: su clave (`nil` = «Sin categoría»), su importe con signo (para el total) y su magnitud (lo que se
-        // pinta). En una categoría la magnitud es la del neto; en «Sin categoría», la suma de las de cada lado.
-        var entries: [(id: PersistentIdentifier?, signed: Double, magnitude: Double)] = categoryTotals.map {
-            (id: $0.key, signed: $0.value, magnitude: abs($0.value))
+        // Cada trozo: su clave (`nil` = «Sin categoría») y su importe con el signo de su lado (`BreakdownSide`): una
+        // categoría en la que devolvieron más de lo que se gastó queda en negativo. «Sin categoría» suma lo de cada lado.
+        var entries: [(id: PersistentIdentifier?, amount: Double)] = categoryTotals.map { id, signed in
+            (id: id, amount: BreakdownSide.amount(signed: signed, isIncome: categoryMap[id]?.isIncome == true))
         }
         if uncategorizedIncome != 0 || uncategorizedExpense != 0 {
-            entries.append((
-                id: nil,
-                signed: uncategorizedIncome + uncategorizedExpense,
-                magnitude: abs(uncategorizedIncome) + abs(uncategorizedExpense)
-            ))
+            entries.append((id: nil, amount: abs(uncategorizedIncome) + abs(uncategorizedExpense)))
         }
 
-        // 3. Calculate Total Expense (Using ABS of the net negative sum)
-        let netTotalSigned = entries.reduce(0) { $0 + $1.signed }
-        let totalExpense = abs(netTotalSigned)
+        // 3. Lo que se reparte en porcentajes: los trozos que suman (una devolución neta no es parte de nada).
+        let shareBase = BreakdownSide.base(entries.map(\.amount))
 
         // 4. Sort (All categories)
         // Sort by magnitude; a igual importe, «Sin categoría» detrás de cualquier categoría.
         let sortedCategories = entries.sorted {
-            if $0.magnitude != $1.magnitude { return $0.magnitude > $1.magnitude }
+            if abs($0.amount) != abs($1.amount) { return abs($0.amount) > abs($1.amount) }
             return $0.id != nil && $1.id == nil
         }
 
@@ -125,17 +120,15 @@ struct TopSpendingCategoriesCalculator {
                 category = nil
             }
 
-            let absAmount = entry.magnitude
-            let percentage = totalExpense > 0 ? (absAmount / totalExpense) * 100 : 0
             // La marca de la FILA se mide con lo suyo contra lo que la fila enseña: una categoría exacta no se marca
             // aunque el total del desglose sí (lote L19, YAL-69).
             let approximate = entry.id.map { categoryApproximates[$0, default: 0] } ?? uncategorizedApproximate
 
             return CategorySpendingSummary(
                 category: category,
-                amount: absAmount,
-                percentage: percentage,
-                isApproximate: ApproximateMarkThreshold.marks(approximate: approximate, total: absAmount)
+                amount: entry.amount,
+                percentage: BreakdownSide.percentage(entry.amount, of: shareBase),
+                isApproximate: ApproximateMarkThreshold.marks(approximate: approximate, total: abs(entry.amount))
             )
         }
     }

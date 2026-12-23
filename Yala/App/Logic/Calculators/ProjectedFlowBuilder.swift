@@ -223,10 +223,15 @@ enum ProjectedFlowBuilder {
                 // Ventas en cuotas 2.4: cuota a cuota con lo que falta de cada una, como el Flujo de caja (YAL-132).
                 let ventas = ProjectedFlowBuilder.saleOccurrences(inputs, context: context)
                 occurrences += ventas.occurrences
-                for (day, amount) in ventas.repayments { repaymentIncome[day, default: 0] += amount }
                 for occurrence in occurrences {
                     flows[occurrence.day, default: DayFlow()] += occurrence.flow
                     if occurrence.isApproximate { isApproximate = true }
+                }
+                // Las cuotas de «Me están devolviendo»: solo el saldo. Fuera de `occurrences`, como los préstamos de abajo.
+                for repayment in ventas.repayments {
+                    flows[repayment.dia, default: DayFlow()] += DayFlow(income: repayment.importe)
+                    repaymentIncome[repayment.dia, default: 0] += repayment.importe
+                    if repayment.esAproximado { repaymentIsApproximate = true }
                 }
                 // Préstamos con personas (YAL-126). Fuera de `occurrences`: un cobro sin categoría de monto parecido al
                 // sueldo lo daría por cubierto (`FlujoProyeccionInteligente.cubre`).
@@ -387,39 +392,42 @@ enum ProjectedFlowBuilder {
     /// Las cuotas por cobrar de las ventas en cuotas, con lo que falta de cada una (`VentasEnFlujo`, la pieza del Flujo de
     /// caja), dibujadas como un pago planificado: en su día, o mañana si ya vencieron sin cobrarse. Respetan los filtros de
     /// cuenta, categoría y subcategoría de los pagos. `repayments` son las de «Me están devolviendo»: entran al saldo, no
-    /// a ingresos (YAL-132).
+    /// a ingresos (YAL-132), y no van en `occurrences`, donde taparían un ingreso fijo de monto parecido.
     static func saleOccurrences(
         _ inputs: Inputs, context: ModelContext?
-    ) -> (occurrences: [Occurrence], repayments: [Date: Double]) {
+    ) -> (occurrences: [Occurrence], repayments: [PrestamosEnFlujo.Fechado]) {
         let calendar = inputs.calendar
         let ventasDelPlan = inputs.scheduledPayments.filter {
             $0.saleTotal != nil && !$0.isDeleted && inputs.paymentFilter.matches($0)
         }
         guard !ventasDelPlan.isEmpty, let lastDay = inputs.days.last,
-              let horizonEnd = calendar.date(byAdding: .day, value: 1, to: lastDay) else { return ([], [:]) }
+              let horizonEnd = calendar.date(byAdding: .day, value: 1, to: lastDay) else { return ([], []) }
         var ventas: [VentaCuotasLogic.Venta] = []
         for payment in ventasDelPlan {
             guard let ctx = payment.modelContext ?? context,
                   let venta = VentaCuotasService.venta(of: payment, context: ctx) else { continue }
             ventas.append(venta)
         }
-        let devoluciones = Set(ventas.filter { $0.modo == .devolucion }.map(\.id))
-        let cuotas = VentasEnFlujo.ocurrencias(
-            ventas, divisa: inputs.currencyCode, converter: inputs.converter, hoy: inputs.today,
-            desde: calendar.startOfDay(for: inputs.overdueWindowStart), hasta: horizonEnd.addingTimeInterval(-1),
-            calendar: calendar
-        )
-        var occurrences: [Occurrence] = []
-        var repayments: [Date: Double] = [:]
-        for cuota in cuotas {
-            guard let drawing = ProjectedFlowCalculator.drawingDay(
-                forOccurrence: cuota.day, today: inputs.today, calendar: calendar
-            ), drawing < horizonEnd else { continue }
-            occurrences.append(Occurrence(
+        let desde = calendar.startOfDay(for: inputs.overdueWindowStart), hasta = horizonEnd.addingTimeInterval(-1)
+        func dibujo(_ day: Date) -> Date? {
+            ProjectedFlowCalculator.drawingDay(forOccurrence: day, today: inputs.today, calendar: calendar)
+                .flatMap { $0 < horizonEnd ? $0 : nil }
+        }
+        let occurrences = VentasEnFlujo.ocurrencias(
+            ventas, divisa: inputs.currencyCode, converter: inputs.converter, hoy: inputs.today, desde: desde,
+            hasta: hasta, calendar: calendar
+        ).compactMap { cuota -> Occurrence? in
+            guard let day = dibujo(cuota.day) else { return nil }
+            return Occurrence(
                 paymentID: cuota.paymentID, subcategoryID: nil, categoryID: nil, monthStart: cuota.monthStart,
-                day: drawing, flow: cuota.flow, isApproximate: cuota.isApproximate
-            ))
-            if devoluciones.contains(cuota.paymentID) { repayments[drawing, default: 0] += cuota.flow.income }
+                day: day, flow: cuota.flow, isApproximate: cuota.isApproximate)
+        }
+        let repayments = VentasEnFlujo.devoluciones(
+            ventas, divisa: inputs.currencyCode, converter: inputs.converter, hoy: inputs.today, desde: desde,
+            hasta: hasta, calendar: calendar
+        ).compactMap { cuota -> PrestamosEnFlujo.Fechado? in
+            guard let day = dibujo(cuota.dia) else { return nil }
+            return PrestamosEnFlujo.Fechado(dia: day, importe: cuota.importe, esAproximado: cuota.esAproximado)
         }
         return (occurrences, repayments)
     }

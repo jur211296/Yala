@@ -679,6 +679,8 @@ final class CashFlowPlanViewModel {
         migrarLimitesSembradosSiHaceFalta(transactions: transactions, currencyCode: currencyCode)
 
         let lines = (plan.lines ?? []).filter(\.isEnabled)
+        // «Al 30 tendrías» recibe los pagos con sus ventas: su proyección ya las pone cuota a cuota, como el cierre del mes.
+        let pagosConVentas = scheduledPayments
         // Ventas en cuotas 2.4: entran cuota a cuota por `VentasEnFlujo`, no como un pago mensual.
         let scheduledPayments = VentasEnFlujo.sinVentas(scheduledPayments)
 
@@ -726,11 +728,17 @@ final class CashFlowPlanViewModel {
             context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
             cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
         )
-        let prestamosFechados = scope == nil ? [] : PrestamosEnFlujo.fechados(
+        let fechadosConPersonas = scope == nil ? [] : PrestamosEnFlujo.fechados(
             context: modelContext, divisa: currencyCode, converter: converter, ahora: now,
             hasta: PrestamosLogic.finDelMes(lastMonth, calendar: calendar), cuentasDelSaldo: cuentasDelSaldo,
             calendar: calendar
         )
+        // «Me están devolviendo»: sube el cierre y no es ingreso, como la cuota ya cobrada.
+        let devoluciones = scope == nil ? [] : VentasEnFlujo.devoluciones(
+            context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
+            cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
+        )
+        let prestamosFechados = fechadosConPersonas + devoluciones
         projection = CashFlowProjectionCalculator.calculate(
             plan: plan,
             lines: lines,
@@ -754,7 +762,7 @@ final class CashFlowPlanViewModel {
         monthEnd = MonthEndBalanceLogic.compute(
             accounts: accounts,
             transactions: transactions,
-            scheduledPayments: scheduledPayments,
+            scheduledPayments: pagosConVentas,
             currencyCode: currencyCode,
             includeGroups: includeGroups,
             adjustment: adjustment,
@@ -819,6 +827,8 @@ final class CashFlowPlanViewModel {
             try await cesion.ceder()
 
             let lines = (plan.lines ?? []).filter(\.isEnabled)
+            // «Al 30 tendrías» recibe los pagos con sus ventas: su proyección ya las pone cuota a cuota, como el cierre del mes.
+            let pagosConVentas = scheduledPayments
             // Ventas en cuotas 2.4: entran cuota a cuota por `VentasEnFlujo`, no como un pago mensual.
             let scheduledPayments = VentasEnFlujo.sinVentas(scheduledPayments)
             let monthsAhead = plan.defaultMonthsAhead
@@ -858,11 +868,17 @@ final class CashFlowPlanViewModel {
                 context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
                 cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
             )
-            let prestamosFechados = scope == nil ? [] : PrestamosEnFlujo.fechados(
+            let fechadosConPersonas = scope == nil ? [] : PrestamosEnFlujo.fechados(
                 context: modelContext, divisa: currencyCode, converter: converter, ahora: now,
                 hasta: PrestamosLogic.finDelMes(lastMonth, calendar: calendar), cuentasDelSaldo: cuentasDelSaldo,
                 calendar: calendar
             )
+            // «Me están devolviendo»: sube el cierre y no es ingreso, como la cuota ya cobrada.
+            let devoluciones = scope == nil ? [] : VentasEnFlujo.devoluciones(
+                context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
+                cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
+            )
+            let prestamosFechados = fechadosConPersonas + devoluciones
             try await cesion.ceder()
 
             // Los movimientos de lo real y de la historia, por tramos (lo más caro del cálculo: ~210 ms en el teléfono).
@@ -918,7 +934,7 @@ final class CashFlowPlanViewModel {
             let finDeMes = try await MonthEndBalanceLogic.compute(
                 accounts: accounts,
                 transactions: transactions,
-                scheduledPayments: scheduledPayments,
+                scheduledPayments: pagosConVentas,
                 currencyCode: currencyCode,
                 includeGroups: includeGroups,
                 adjustment: adjustment,

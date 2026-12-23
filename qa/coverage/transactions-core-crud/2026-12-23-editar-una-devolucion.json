@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-729-EDITAR-DEVOLUCION"
+  ],
+  "coverage": "2026-12-23 (card YAL-729): editar una devolución (un importe contrario a su categoría) conserva su signo; cambiar de tipo, un gasto, un ingreso, uno sin categoría, uno nuevo y una pata de transferencia guardan como siempre. unit:YalaTests/DineroDevoluciones/EditarDevolucionTests. Web: webapp/test/dinero-devoluciones/editar-devolucion.test.ts.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/ViewModels/NewTransactionViewModel.swift"
+  ]
+}

@@ -378,7 +378,7 @@ struct CategoriesTabView: View {
 
     private var heroSummary: some View {
         // Fuera de `isBalanceMode` (filtro de categoría, «Solo gastos», un chip) la cifra es la suma de la tarta.
-        let hasRecords = totalAmount > 0
+        let hasRecords = totalAmount != 0
         let summary = insightsViewModel.insightData?.periodSummary
         let caption = StatsHeroCaptionLogic.distribution(
             isBalanceMode: isBalanceMode,
@@ -1393,7 +1393,7 @@ struct CategoriesTabView: View {
                 variation: $0.variation
             )
         }
-        let topSub: DistributionTopSubInput? = subcategorySpending.first(where: { !$0.isUncategorized }).map {
+        let topSub: DistributionTopSubInput? = subcategorySpending.first(where: { !$0.isUncategorized && $0.amount > 0 }).map {
             DistributionTopSubInput(
                 name: $0.subcategoryName,
                 parent: $0.category?.name ?? "",
@@ -2005,7 +2005,7 @@ private struct AllCategoriesListContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            if let maxAmount = displayedCategories.first?.amount {
+            if let maxAmount = displayedCategories.map(\.amount).max() {
                 ForEach(displayedCategories) { summary in
                     let isSelected = summary.isSelected(in: selectedCategoryIDs)
                     let isAnySelected = !selectedCategoryIDs.isEmpty
@@ -2088,7 +2088,7 @@ private struct AllSubcategoriesListContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            if let maxAmount = displayedSubcategories.first?.amount {
+            if let maxAmount = displayedSubcategories.map(\.amount).max() {
                 ForEach(displayedSubcategories) { summary in
                     let isSelected = summary.persistentID.map { selectedSubcategoryIDs.contains($0) } ?? false
                     let isAnySelected = !selectedSubcategoryIDs.isEmpty
@@ -2213,7 +2213,7 @@ private struct CategoryRowView: View {
                     // Bar
                     GeometryReader { geo in
                         let width =
-                            maxAmount > 0 ? (summary.amount / maxAmount) * geo.size.width : 0
+                            maxAmount > 0 ? max(0, summary.amount / maxAmount) * geo.size.width : 0
 
                         ZStack(alignment: .leading) {
                             Capsule()
@@ -2316,7 +2316,7 @@ struct SubcategoryRowView: View {
                     // Bar
                     GeometryReader { geo in
                         let width =
-                            maxAmount > 0 ? (summary.amount / maxAmount) * geo.size.width : 0
+                            maxAmount > 0 ? max(0, summary.amount / maxAmount) * geo.size.width : 0
 
                         ZStack(alignment: .leading) {
                             Capsule()

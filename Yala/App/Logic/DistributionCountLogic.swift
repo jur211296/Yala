@@ -27,6 +27,7 @@ enum DistributionCountLogic {
     }
 
     private static func hasAmount(_ amount: Double) -> Bool {
-        amount.isFinite && amount > 0
+        // Negativo cuenta: devolvieron más de lo que se gastó, y su fila se ve.
+        amount.isFinite && amount != 0
     }
 }

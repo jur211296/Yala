@@ -324,8 +324,9 @@ nonisolated enum WidgetInsightsLogic {
 
     // MARK: - Desglose del gasto
 
-    /// Los trozos de un desglose de gasto por categoría o subcategoría: lo gastado en NETO por clave, como la tarta de
-    /// Estadísticas (`TopSpendingCategoriesCalculator`), donde una devolución resta de su categoría. Cada `expense` es lo
+    /// Los trozos de un desglose de gasto por categoría o subcategoría: lo gastado en NETO por clave: una devolución resta de
+    /// su categoría. Si queda a favor, aquí sale su magnitud; la app la enseña en negativo desde el 23-dic-2026
+    /// (`BreakdownSide`; ticket `widgets-de-inicio-categoria-con-mas-devoluciones-sin-signo`). Cada `expense` es lo
     /// que el movimiento aporta al gasto: positivo si gasta, negativo si es una devolución. El trozo es la magnitud del
     /// neto, y uno que queda en cero no sale. Van de mayor a menor y, a igual importe, en el orden en que aparecen.
     ///
@@ -356,7 +357,7 @@ nonisolated enum WidgetInsightsLogic {
     /// El total de un desglose: la suma de TODOS sus trozos, también los que no caben en el widget. Es la cifra del centro
     /// de la tarta y el denominador de cada porcentaje, así que los porcentajes suman 100 % y el centro coincide con las
     /// filas. Es el gasto del período salvo que una categoría quede a favor (le devolvieron más de lo que se gastó en
-    /// ella): entonces su trozo cuenta su magnitud, como en Estadísticas.
+    /// ella): entonces su trozo cuenta su magnitud.
     static func breakdownTotal(_ amounts: [Double]) -> Double {
         amounts.reduce(0, +)
     }

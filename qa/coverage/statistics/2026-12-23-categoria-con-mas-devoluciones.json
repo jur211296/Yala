@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-729-CATEGORIA-A-FAVOR"
+  ],
+  "coverage": "2026-12-23 (card YAL-729): una categoría o subcategoría en la que devolvieron más de lo que se gastó sale en negativo con 0 %, y los porcentajes de las demás no pasan de 100. unit:YalaTests/DineroDevoluciones/CategoriaConMasDevolucionesTests. Mismo caso en la web y el núcleo compartido: webapp/test/dinero-devoluciones/categoria-con-mas-devoluciones.test.ts.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/BreakdownSide.swift",
+    "Yala/App/Logic/Calculators/TopSpendingCategoriesCalculator.swift",
+    "Yala/App/Logic/Calculators/TopSubcategoriesCalculator.swift",
+    "Yala/App/Logic/Calculators/PieTotalApproximateMark.swift"
+  ]
+}
