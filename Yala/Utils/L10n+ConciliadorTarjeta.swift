@@ -46,6 +46,14 @@ extension L10n {
             "same.why.lessOtherName", "same.why.rate", "same.why.varies", "same.keeps",
             "same.done.same.one", "same.done.same.other", "same.done.apart.one", "same.done.apart.other",
             "ai.title", "ai.message", "ai.allow", "ai.notNow",
+            "purchases.missing.title", "purchases.missing.from", "purchases.missing.around", "purchases.progress",
+            "purchases.month", "purchases.interest", "purchases.noInterest", "purchases.whole",
+            "purchases.single", "purchases.warn.loose.one", "purchases.warn.loose.other", "purchases.warn.before", "purchases.warn.similar",
+            "purchases.warn.noTotal", "purchases.own.title", "purchases.own.from", "purchases.own.convert",
+            "purchases.own.keep", "purchases.own.yes", "purchases.own.no", "purchases.own.same",
+            "purchases.own.sameInterest", "purchases.own.kept", "purchases.own.ask", "purchases.own.apart",
+            "purchases.edit.section", "purchases.edit.total", "purchases.edit.date", "purchases.done.one",
+            "purchases.done.other",
         ]
 
         // MARK: - El ciclo
@@ -106,6 +114,44 @@ extension L10n {
         static var avisoCuota: String { t("installments.warning") }
         /// VoiceOver: «Cuota 2 de 6 · Televisor. Ya registrada en cuotas».
         static func cuotaVoz(_ marca: String) -> String { t("installments.a11y", marca) }
+
+        // MARK: - Compras en cuotas que faltan o que ya son un gasto (YAL-715)
+
+        static var comprasQueFaltan: String { t("purchases.missing.title") }
+        /// «Compra del 14 sep»; «Hacia el 14 sep» si el banco no dice la fecha.
+        static func compraDel(_ fecha: String) -> String { t("purchases.missing.from", fecha) }
+        static func compraHacia(_ fecha: String) -> String { t("purchases.missing.around", fecha) }
+        /// «Cuota 3 de 12».
+        static func cuotaDe(_ numero: Int, de total: Int) -> String { t("purchases.progress", numero, total) }
+        /// «S/ 234.34 este mes».
+        static func esteMes(_ monto: String) -> String { t("purchases.month", monto) }
+        static func incluyeInteres(_ monto: String) -> String { t("purchases.interest", monto) }
+        static var sinIntereses: String { t("purchases.noInterest") }
+        static var compraCompleta: String { t("purchases.whole") }
+        static var soloEstaCuota: String { t("purchases.single") }
+        static func avisoCuotasSueltas(_ n: Int) -> String {
+            n == 1 ? t("purchases.warn.loose.one") : t("purchases.warn.loose.other", n)
+        }
+        static var avisoAntesDelSaldo: String { t("purchases.warn.before") }
+        static var avisoRegistroParecido: String { t("purchases.warn.similar") }
+        static var avisoSinTotal: String { t("purchases.warn.noTotal") }
+        static var yaSonGasto: String { t("purchases.own.title") }
+        static func tuGastoDel(_ fecha: String) -> String { t("purchases.own.from", fecha) }
+        static var pasarla: String { t("purchases.own.convert") }
+        static var dejarla: String { t("purchases.own.keep") }
+        static var siPasarla: String { t("purchases.own.yes") }
+        static var noEsEsta: String { t("purchases.own.no") }
+        static var mismoGastoEnCuotas: String { t("purchases.own.same") }
+        static var mismoGastoConInteres: String { t("purchases.own.sameInterest") }
+        static var sigueComoGasto: String { t("purchases.own.kept") }
+        static var esEstaCompra: String { t("purchases.own.ask") }
+        /// «Dijiste que Muebles Nogal no es tu gasto».
+        static func noEraTuGasto(_ nombre: String) -> String { t("purchases.own.apart", nombre) }
+        static var editarCompra: String { t("purchases.edit.section") }
+        static var editarTotal: String { t("purchases.edit.total") }
+        static var editarFecha: String { t("purchases.edit.date") }
+        /// «1 gasto pasó a cuotas».
+        static func listoPasados(_ n: Int) -> String { n == 1 ? t("purchases.done.one") : t("purchases.done.other", n) }
 
         // MARK: - ¿Son el mismo gasto? (YAL-712, también en cuentas)
 

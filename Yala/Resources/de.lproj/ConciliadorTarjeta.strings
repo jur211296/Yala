@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Um zu finden, was du schon unter anderem Namen, an einem anderen Tag oder mit fast gleichem Betrag hast, sendet Yala nur das, was ohne Gegenstück blieb, an einen KI-Dienst: Datum, Betrag, Name, Kategorie und Notiz. Nie deine Salden oder was schon übereinstimmt. Es wird nicht zum Trainieren der KI verwendet.";
 "conciliadorTarjeta.ai.allow" = "KI nutzen";
 "conciliadorTarjeta.ai.notNow" = "Nicht jetzt";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Ratenkäufe, die fehlen";
+"conciliadorTarjeta.purchases.missing.from" = "Kauf vom %@";
+"conciliadorTarjeta.purchases.missing.around" = "Etwa am %@";
+"conciliadorTarjeta.purchases.progress" = "Rate %1$d von %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ diesen Monat";
+"conciliadorTarjeta.purchases.interest" = "Enthält %@ Zinsen";
+"conciliadorTarjeta.purchases.noInterest" = "Ohne Zinsen";
+"conciliadorTarjeta.purchases.whole" = "Ganzer Kauf";
+"conciliadorTarjeta.purchases.single" = "Nur diese Rate";
+"conciliadorTarjeta.purchases.warn.loose.one" = "1 Rate ist schon als Ausgabe erfasst. Mit dem ganzen Kauf würde sie doppelt zählen.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "%d Raten sind schon als Ausgaben erfasst. Mit dem ganzen Kauf würden sie doppelt zählen.";
+"conciliadorTarjeta.purchases.warn.before" = "Der Kauf liegt vor deinem Anfangssaldo oder der letzten Anpassung und ist dort vielleicht schon enthalten.";
+"conciliadorTarjeta.purchases.warn.similar" = "Du hast in Yala schon einen ähnlichen Eintrag. Prüfe, ob es derselbe Kauf ist.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Deine Bank nennt die Summe nicht, wir haben sie aus der Rate berechnet. Tippe auf den Namen, um sie zu korrigieren.";
+"conciliadorTarjeta.purchases.own.title" = "Schon als eine einzige Ausgabe erfasst";
+"conciliadorTarjeta.purchases.own.from" = "Deine Ausgabe vom %@";
+"conciliadorTarjeta.purchases.own.convert" = "Auf Raten umstellen";
+"conciliadorTarjeta.purchases.own.keep" = "So lassen";
+"conciliadorTarjeta.purchases.own.yes" = "Ja, umstellen";
+"conciliadorTarjeta.purchases.own.no" = "Nicht diese";
+"conciliadorTarjeta.purchases.own.same" = "Dieselbe Ausgabe, jetzt mit ihren Raten.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "Dieselbe Ausgabe, jetzt mit Raten und Zinsen.";
+"conciliadorTarjeta.purchases.own.kept" = "Bleibt eine einzige Ausgabe. Die Rate wird nicht hinzugefügt.";
+"conciliadorTarjeta.purchases.own.ask" = "Ist das der Kauf zu dieser Rate? Der Betrag passt, aber wir sind nicht sicher.";
+"conciliadorTarjeta.purchases.own.apart" = "Du hast gesagt, %@ ist nicht deine Ausgabe";
+"conciliadorTarjeta.purchases.edit.section" = "Ratenkauf";
+"conciliadorTarjeta.purchases.edit.total" = "Kaufsumme";
+"conciliadorTarjeta.purchases.edit.date" = "Kaufdatum";
+"conciliadorTarjeta.purchases.done.one" = "1 Ausgabe auf Raten umgestellt.";
+"conciliadorTarjeta.purchases.done.other" = "%d Ausgaben auf Raten umgestellt.";

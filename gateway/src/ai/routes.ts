@@ -1,4 +1,4 @@
-import { BUDGETS_SUGGEST_SCHEMA, CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, STATEMENT_MATCH_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
+import { BUDGETS_SUGGEST_SCHEMA, CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, STATEMENT_MATCH_SCHEMA, TEXT_PARSE_SCHEMA, withInstallments } from "./schemas";
 import type { TaskId } from "./tasks";
 
 /**
@@ -153,6 +153,9 @@ const PHOTO_SCHEMA = {
   },
 } as const;
 
+/** Una página de un estado de cuenta: lo de la foto más la tabla de compras en cuotas (YAL-715). */
+export const STATEMENT_SCHEMA = withInstallments(PHOTO_SCHEMA, PHOTO_SCHEMA.schema.properties.transactions.items.properties.merchantKind);
+
 const INTENT_SCHEMA = {
   name: "chat_intent",
   schema: {
@@ -228,7 +231,7 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     params: {
       reasoningEffort: "low",
       responseFormat: "json_object",
-      jsonSchema: PHOTO_SCHEMA,
+      jsonSchema: STATEMENT_SCHEMA,
       image: { detail: "high", maxEdge: 1536 },
       maxOutputTokens: 12000,
     },

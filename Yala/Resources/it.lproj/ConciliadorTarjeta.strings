@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Per trovare quelli che hai già con un altro nome, un'altra data o quasi lo stesso importo, Yala invia a un servizio di IA solo ciò che è rimasto senza corrispondenza: data, importo, nome, categoria e nota. Mai i tuoi saldi né ciò che già coincide. Non viene usato per addestrare l'IA.";
 "conciliadorTarjeta.ai.allow" = "Usa l'IA";
 "conciliadorTarjeta.ai.notNow" = "Non ora";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Acquisti a rate che mancano";
+"conciliadorTarjeta.purchases.missing.from" = "Acquisto del %@";
+"conciliadorTarjeta.purchases.missing.around" = "Verso il %@";
+"conciliadorTarjeta.purchases.progress" = "Rata %1$d di %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ questo mese";
+"conciliadorTarjeta.purchases.interest" = "Include %@ di interessi";
+"conciliadorTarjeta.purchases.noInterest" = "Senza interessi";
+"conciliadorTarjeta.purchases.whole" = "Acquisto intero";
+"conciliadorTarjeta.purchases.single" = "Solo questa rata";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Hai già 1 rata registrata come spesa. Con l’acquisto intero conterebbe due volte.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Hai già %d rate registrate come spese. Con l’acquisto intero conterebbero due volte.";
+"conciliadorTarjeta.purchases.warn.before" = "È di prima del saldo iniziale o dell’ultimo aggiustamento, che potrebbe già includerlo.";
+"conciliadorTarjeta.purchases.warn.similar" = "Hai già in Yala una registrazione simile. Controlla che non sia lo stesso acquisto.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "La banca non indica il totale: l’abbiamo calcolato dalla rata. Tocca il nome per correggerlo.";
+"conciliadorTarjeta.purchases.own.title" = "Li hai già come un’unica spesa";
+"conciliadorTarjeta.purchases.own.from" = "La tua spesa del %@";
+"conciliadorTarjeta.purchases.own.convert" = "Passa a rate";
+"conciliadorTarjeta.purchases.own.keep" = "Lascia così";
+"conciliadorTarjeta.purchases.own.yes" = "Sì, passa a rate";
+"conciliadorTarjeta.purchases.own.no" = "Non è questa";
+"conciliadorTarjeta.purchases.own.same" = "È la stessa spesa, ora con le sue rate.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "È la stessa spesa, ora con rate e interessi.";
+"conciliadorTarjeta.purchases.own.kept" = "Resta un’unica spesa. La rata non viene aggiunta.";
+"conciliadorTarjeta.purchases.own.ask" = "È l’acquisto di questa rata? L’importo torna, ma non ne siamo sicuri.";
+"conciliadorTarjeta.purchases.own.apart" = "Hai detto che %@ non è la tua spesa";
+"conciliadorTarjeta.purchases.edit.section" = "Acquisto a rate";
+"conciliadorTarjeta.purchases.edit.total" = "Totale dell’acquisto";
+"conciliadorTarjeta.purchases.edit.date" = "Data dell’acquisto";
+"conciliadorTarjeta.purchases.done.one" = "1 spesa passata a rate.";
+"conciliadorTarjeta.purchases.done.other" = "%d spese passate a rate.";

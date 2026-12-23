@@ -57,6 +57,7 @@ export const TASKS = {
   // Una página de un estado de cuenta (2.4, YAL-707): su texto digital si el PDF lo trae, o su imagen si está escaneado.
   // Mismas reglas, misma respuesta y mismo cubo que `photo.read`; lo distinto (más salida y un reintento) vive en su fila.
   // Siempre llega con cabecera: las versiones instaladas siguen mandando la imagen a `photo.read`.
+  // La respuesta añade `installments`, la tabla aparte de compras en cuotas (YAL-715), que la foto no lleva.
   "statement.read": { category: "vision", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ImageVisionService.analyzeStatementPage", maxBodyBytes: 32 * MB, textOnlyMaxBytes: 256 * KB },
   "chat.intent": { category: "suggestions", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ChatIntentClassifierService.classifyWithLLM", maxBodyBytes: 32 * KB },
   "chat.suggestions": { category: "suggestions", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ChatSuggestionsLLMService.generate", maxBodyBytes: 128 * KB },

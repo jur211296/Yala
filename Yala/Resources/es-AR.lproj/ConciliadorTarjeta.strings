@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Para encontrar los que ya tenés con otro nombre, otra fecha o casi el mismo monto, Yala envía a un servicio de IA solo lo que quedó sin pareja: fecha, monto, nombre, categoría y nota. Nunca tus saldos ni lo que ya coincide. No se usa para entrenar a la IA.";
 "conciliadorTarjeta.ai.allow" = "Usar la IA";
 "conciliadorTarjeta.ai.notNow" = "Ahora no";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Compras en cuotas que faltan";
+"conciliadorTarjeta.purchases.missing.from" = "Compra del %@";
+"conciliadorTarjeta.purchases.missing.around" = "Hacia el %@";
+"conciliadorTarjeta.purchases.progress" = "Cuota %1$d de %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ este mes";
+"conciliadorTarjeta.purchases.interest" = "Incluye %@ de interés";
+"conciliadorTarjeta.purchases.noInterest" = "Sin intereses";
+"conciliadorTarjeta.purchases.whole" = "Compra completa";
+"conciliadorTarjeta.purchases.single" = "Solo esta cuota";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Ya tenés 1 cuota registrada como gasto. Con la compra completa contaría dos veces.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Ya tenés %d cuotas registradas como gastos. Con la compra completa contarían dos veces.";
+"conciliadorTarjeta.purchases.warn.before" = "Es de antes de tu saldo inicial o de tu último ajuste, que ya puede incluirla.";
+"conciliadorTarjeta.purchases.warn.similar" = "Ya tenés en Yala un registro parecido. Revisá que no sea la misma compra.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Tu banco no dice el total: lo calculamos con la cuota. Tocá el nombre para corregirlo.";
+"conciliadorTarjeta.purchases.own.title" = "Ya las tenés como un solo gasto";
+"conciliadorTarjeta.purchases.own.from" = "Tu gasto del %@";
+"conciliadorTarjeta.purchases.own.convert" = "Pasarla a cuotas";
+"conciliadorTarjeta.purchases.own.keep" = "Dejarla como está";
+"conciliadorTarjeta.purchases.own.yes" = "Sí, pasarla a cuotas";
+"conciliadorTarjeta.purchases.own.no" = "No es esta";
+"conciliadorTarjeta.purchases.own.same" = "Es el mismo gasto, ahora con sus cuotas.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "Es el mismo gasto, ahora con sus cuotas e interés.";
+"conciliadorTarjeta.purchases.own.kept" = "Sigue como un solo gasto. La cuota no se agrega.";
+"conciliadorTarjeta.purchases.own.ask" = "¿Es la compra de esta cuota? El monto encaja, pero no estamos seguros.";
+"conciliadorTarjeta.purchases.own.apart" = "Dijiste que %@ no es tu gasto";
+"conciliadorTarjeta.purchases.edit.section" = "Compra en cuotas";
+"conciliadorTarjeta.purchases.edit.total" = "Total de la compra";
+"conciliadorTarjeta.purchases.edit.date" = "Fecha de compra";
+"conciliadorTarjeta.purchases.done.one" = "1 gasto pasó a cuotas.";
+"conciliadorTarjeta.purchases.done.other" = "%d gastos pasaron a cuotas.";

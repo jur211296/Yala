@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Om te vinden wat je al hebt onder een andere naam, op een andere datum of voor bijna hetzelfde bedrag, stuurt Yala alleen wat zonder match bleef naar een AI-dienst: datum, bedrag, naam, categorie en notitie. Nooit je saldi of wat al klopt. Het wordt niet gebruikt om de AI te trainen.";
 "conciliadorTarjeta.ai.allow" = "AI gebruiken";
 "conciliadorTarjeta.ai.notNow" = "Niet nu";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Aankopen in termijnen die ontbreken";
+"conciliadorTarjeta.purchases.missing.from" = "Aankoop van %@";
+"conciliadorTarjeta.purchases.missing.around" = "Rond %@";
+"conciliadorTarjeta.purchases.progress" = "Termijn %1$d van %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ deze maand";
+"conciliadorTarjeta.purchases.interest" = "Inclusief %@ rente";
+"conciliadorTarjeta.purchases.noInterest" = "Zonder rente";
+"conciliadorTarjeta.purchases.whole" = "Hele aankoop";
+"conciliadorTarjeta.purchases.single" = "Alleen deze";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Je hebt al 1 termijn als uitgave geboekt. Met de hele aankoop telt die dubbel.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Je hebt al %d termijnen als uitgaven geboekt. Met de hele aankoop tellen die dubbel.";
+"conciliadorTarjeta.purchases.warn.before" = "Deze aankoop is van vóór je beginsaldo of laatste correctie, die hem misschien al bevat.";
+"conciliadorTarjeta.purchases.warn.similar" = "Je hebt al een vergelijkbare boeking in Yala. Controleer of het niet dezelfde aankoop is.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Je bank noemt het totaal niet: we hebben het uit de termijn berekend. Tik op de naam om het aan te passen.";
+"conciliadorTarjeta.purchases.own.title" = "Al geboekt als één uitgave";
+"conciliadorTarjeta.purchases.own.from" = "Je uitgave van %@";
+"conciliadorTarjeta.purchases.own.convert" = "In termijnen zetten";
+"conciliadorTarjeta.purchases.own.keep" = "Zo laten";
+"conciliadorTarjeta.purchases.own.yes" = "Ja, in termijnen";
+"conciliadorTarjeta.purchases.own.no" = "Niet deze";
+"conciliadorTarjeta.purchases.own.same" = "Het is dezelfde uitgave, nu met termijnen.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "Het is dezelfde uitgave, nu met termijnen en rente.";
+"conciliadorTarjeta.purchases.own.kept" = "Blijft één uitgave. De termijn wordt niet toegevoegd.";
+"conciliadorTarjeta.purchases.own.ask" = "Is dit de aankoop van deze termijn? Het bedrag klopt, maar we weten het niet zeker.";
+"conciliadorTarjeta.purchases.own.apart" = "Je zei dat %@ niet jouw uitgave is";
+"conciliadorTarjeta.purchases.edit.section" = "Aankoop in termijnen";
+"conciliadorTarjeta.purchases.edit.total" = "Totaal van de aankoop";
+"conciliadorTarjeta.purchases.edit.date" = "Aankoopdatum";
+"conciliadorTarjeta.purchases.done.one" = "1 uitgave in termijnen gezet.";
+"conciliadorTarjeta.purchases.done.other" = "%d uitgaven in termijnen gezet.";

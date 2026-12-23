@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Para achar os que você já tem com outro nome, outra data ou quase o mesmo valor, o Yala envia a um serviço de IA só o que ficou sem par: data, valor, nome, categoria e nota. Nunca seus saldos nem o que já coincide. Não é usado para treinar a IA.";
 "conciliadorTarjeta.ai.allow" = "Usar a IA";
 "conciliadorTarjeta.ai.notNow" = "Agora não";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Compras parceladas que faltam";
+"conciliadorTarjeta.purchases.missing.from" = "Compra de %@";
+"conciliadorTarjeta.purchases.missing.around" = "Por volta de %@";
+"conciliadorTarjeta.purchases.progress" = "Parcela %1$d de %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ este mês";
+"conciliadorTarjeta.purchases.interest" = "Inclui %@ de juros";
+"conciliadorTarjeta.purchases.noInterest" = "Sem juros";
+"conciliadorTarjeta.purchases.whole" = "Compra completa";
+"conciliadorTarjeta.purchases.single" = "Só esta parcela";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Você já tem 1 parcela registrada como gasto. Com a compra completa, ela contaria duas vezes.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Você já tem %d parcelas registradas como gastos. Com a compra completa, elas contariam duas vezes.";
+"conciliadorTarjeta.purchases.warn.before" = "É de antes do seu saldo inicial ou do último ajuste, que já pode incluí-la.";
+"conciliadorTarjeta.purchases.warn.similar" = "Você já tem no Yala um registro parecido. Confira se não é a mesma compra.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Seu banco não informa o total: calculamos com a parcela. Toque no nome para corrigir.";
+"conciliadorTarjeta.purchases.own.title" = "Você já tem como um único gasto";
+"conciliadorTarjeta.purchases.own.from" = "Seu gasto de %@";
+"conciliadorTarjeta.purchases.own.convert" = "Passar para parcelas";
+"conciliadorTarjeta.purchases.own.keep" = "Deixar como está";
+"conciliadorTarjeta.purchases.own.yes" = "Sim, parcelar";
+"conciliadorTarjeta.purchases.own.no" = "Não é esta";
+"conciliadorTarjeta.purchases.own.same" = "É o mesmo gasto, agora com as parcelas.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "É o mesmo gasto, agora com parcelas e juros.";
+"conciliadorTarjeta.purchases.own.kept" = "Continua como um único gasto. A parcela não é adicionada.";
+"conciliadorTarjeta.purchases.own.ask" = "É a compra desta parcela? O valor bate, mas não temos certeza.";
+"conciliadorTarjeta.purchases.own.apart" = "Você disse que %@ não é o seu gasto";
+"conciliadorTarjeta.purchases.edit.section" = "Compra parcelada";
+"conciliadorTarjeta.purchases.edit.total" = "Total da compra";
+"conciliadorTarjeta.purchases.edit.date" = "Data da compra";
+"conciliadorTarjeta.purchases.done.one" = "1 gasto passou para parcelas.";
+"conciliadorTarjeta.purchases.done.other" = "%d gastos passaram para parcelas.";

@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "To find the ones you already have under another name, on another date or for almost the same amount, Yala sends an AI service only what was left unmatched: date, amount, name, category and note. Never your balances or what already matches. It isn't used to train the AI.";
 "conciliadorTarjeta.ai.allow" = "Use AI";
 "conciliadorTarjeta.ai.notNow" = "Not now";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Instalment purchases you're missing";
+"conciliadorTarjeta.purchases.missing.from" = "Purchase from %@";
+"conciliadorTarjeta.purchases.missing.around" = "Around %@";
+"conciliadorTarjeta.purchases.progress" = "Instalment %1$d of %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ this month";
+"conciliadorTarjeta.purchases.interest" = "Includes %@ in interest";
+"conciliadorTarjeta.purchases.noInterest" = "No interest";
+"conciliadorTarjeta.purchases.whole" = "Full purchase";
+"conciliadorTarjeta.purchases.single" = "Just this one";
+"conciliadorTarjeta.purchases.warn.loose.one" = "You already have 1 instalment recorded as an expense. The full purchase would count it twice.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "You already have %d instalments recorded as expenses. The full purchase would count them twice.";
+"conciliadorTarjeta.purchases.warn.before" = "It's from before your opening balance or last adjustment, which may already include it.";
+"conciliadorTarjeta.purchases.warn.similar" = "You already have a similar record in Yala. Check it isn't the same purchase.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Your bank doesn't show the total, so we worked it out from the instalment. Tap the name to correct it.";
+"conciliadorTarjeta.purchases.own.title" = "You already have these as a single expense";
+"conciliadorTarjeta.purchases.own.from" = "Your expense from %@";
+"conciliadorTarjeta.purchases.own.convert" = "Switch to instalments";
+"conciliadorTarjeta.purchases.own.keep" = "Leave it as is";
+"conciliadorTarjeta.purchases.own.yes" = "Yes, switch it";
+"conciliadorTarjeta.purchases.own.no" = "Not this one";
+"conciliadorTarjeta.purchases.own.same" = "It's the same expense, now with its instalments.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "It's the same expense, now with its instalments and interest.";
+"conciliadorTarjeta.purchases.own.kept" = "It stays a single expense. The instalment isn't added.";
+"conciliadorTarjeta.purchases.own.ask" = "Is this the purchase behind this instalment? The amount fits, but we're not sure.";
+"conciliadorTarjeta.purchases.own.apart" = "You said %@ isn't your expense";
+"conciliadorTarjeta.purchases.edit.section" = "Instalment purchase";
+"conciliadorTarjeta.purchases.edit.total" = "Purchase total";
+"conciliadorTarjeta.purchases.edit.date" = "Purchase date";
+"conciliadorTarjeta.purchases.done.one" = "1 expense switched to instalments.";
+"conciliadorTarjeta.purchases.done.other" = "%d expenses switched to instalments.";

@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "conciliacion-cuotas"
+  ],
+  "coverage": "xcuitest:YalaUITests/ConciliacionCuotas/ConciliacionCuotasUITests (lo que viene elegido, «No es esta» con «Deshacer», «Compra completa» y «Solo esta cuota», corregir el total y guardar) — YAL-715, con estado de cuenta y registros inventados. unit:YalaTests/ConciliacionCuotas (ConciliacionCuotasMotorTests: la tabla y «CUOTA 03/12» con y sin interés contra compras registradas, el gasto entero, la compra propuesta y los dos saldos; TablaDeCuotasLecturaTests: los campos, la respuesta sin tabla y la cuota repetida entre los movimientos; ConciliacionCuotasModeloTests: leer, elegir y guardar en SwiftData). gateway:test/ai.conciliacion-cuotas.test.ts. Banco: gateway/bench/cases/conciliacion-cuotas.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorCuotasView.swift"
+  ]
+}

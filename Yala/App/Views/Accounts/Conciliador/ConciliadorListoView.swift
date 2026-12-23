@@ -156,6 +156,7 @@ struct ConciliadorListoView: View {
         }
         if resumen.aBandeja > 0 { lineas.append(ConciliadorTexto.listoBandeja(resumen.aBandeja)) }
         if resumen.montosCambiados > 0 { lineas.append(ConciliadorTexto.listoMontos(resumen.montosCambiados)) }
+        if resumen.pasadosACuotas > 0 { lineas.append(L10n.ConciliadorTarjeta.listoPasados(resumen.pasadosACuotas)) }
         if resumen.movidos > 0 { lineas.append(ConciliadorTexto.listoMovidos(resumen.movidos)) }
         // Con varias monedas, cada saldo va en el bloque de su línea.
         guard !porLinea(resumen) else { return lineas }

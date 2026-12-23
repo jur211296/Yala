@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Para encontrar as que já tens com outro nome, outra data ou quase o mesmo valor, o Yala envia a um serviço de IA só o que ficou sem par: data, valor, nome, categoria e nota. Nunca os teus saldos nem o que já coincide. Não é usado para treinar a IA.";
 "conciliadorTarjeta.ai.allow" = "Usar a IA";
 "conciliadorTarjeta.ai.notNow" = "Agora não";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Compras em prestações em falta";
+"conciliadorTarjeta.purchases.missing.from" = "Compra de %@";
+"conciliadorTarjeta.purchases.missing.around" = "Por volta de %@";
+"conciliadorTarjeta.purchases.progress" = "Prestação %1$d de %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ este mês";
+"conciliadorTarjeta.purchases.interest" = "Inclui %@ de juros";
+"conciliadorTarjeta.purchases.noInterest" = "Sem juros";
+"conciliadorTarjeta.purchases.whole" = "Compra completa";
+"conciliadorTarjeta.purchases.single" = "Só esta";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Já tens 1 prestação registada como despesa. Com a compra completa, contaria duas vezes.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Já tens %d prestações registadas como despesas. Com a compra completa, contariam duas vezes.";
+"conciliadorTarjeta.purchases.warn.before" = "É de antes do teu saldo inicial ou do último ajuste, que já pode incluí-la.";
+"conciliadorTarjeta.purchases.warn.similar" = "Já tens no Yala um registo parecido. Confirma que não é a mesma compra.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "O teu banco não indica o total: calculámo-lo com a prestação. Toca no nome para o corrigir.";
+"conciliadorTarjeta.purchases.own.title" = "Já as tens como uma única despesa";
+"conciliadorTarjeta.purchases.own.from" = "A tua despesa de %@";
+"conciliadorTarjeta.purchases.own.convert" = "Passar a prestações";
+"conciliadorTarjeta.purchases.own.keep" = "Deixar como está";
+"conciliadorTarjeta.purchases.own.yes" = "Sim, passar";
+"conciliadorTarjeta.purchases.own.no" = "Não é esta";
+"conciliadorTarjeta.purchases.own.same" = "É a mesma despesa, agora com as prestações.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "É a mesma despesa, agora com prestações e juros.";
+"conciliadorTarjeta.purchases.own.kept" = "Continua como uma única despesa. A prestação não é adicionada.";
+"conciliadorTarjeta.purchases.own.ask" = "É a compra desta prestação? O valor bate certo, mas não temos a certeza.";
+"conciliadorTarjeta.purchases.own.apart" = "Disseste que %@ não é a tua despesa";
+"conciliadorTarjeta.purchases.edit.section" = "Compra em prestações";
+"conciliadorTarjeta.purchases.edit.total" = "Total da compra";
+"conciliadorTarjeta.purchases.edit.date" = "Data da compra";
+"conciliadorTarjeta.purchases.done.one" = "1 despesa passou a prestações.";
+"conciliadorTarjeta.purchases.done.other" = "%d despesas passaram a prestações.";

@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "別の名前、別の日付、ほぼ同じ金額ですでにある記録を見つけるため、Yalaは一致しなかったものだけをAIサービスに送ります：日付、金額、名前、カテゴリ、メモ。残高や一致済みのものは送りません。AIの学習には使われません。";
 "conciliadorTarjeta.ai.allow" = "AIを使う";
 "conciliadorTarjeta.ai.notNow" = "今はしない";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "未記録の分割払い";
+"conciliadorTarjeta.purchases.missing.from" = "%@の購入";
+"conciliadorTarjeta.purchases.missing.around" = "%@ごろ";
+"conciliadorTarjeta.purchases.progress" = "%2$d回中%1$d回目";
+"conciliadorTarjeta.purchases.month" = "今月 %@";
+"conciliadorTarjeta.purchases.interest" = "うち利息 %@";
+"conciliadorTarjeta.purchases.noInterest" = "利息なし";
+"conciliadorTarjeta.purchases.whole" = "購入全体";
+"conciliadorTarjeta.purchases.single" = "今回の分だけ";
+"conciliadorTarjeta.purchases.warn.loose.one" = "すでに1回分が支出として記録されています。購入全体を記録すると二重になります。";
+"conciliadorTarjeta.purchases.warn.loose.other" = "すでに%d回分が支出として記録されています。購入全体を記録すると二重になります。";
+"conciliadorTarjeta.purchases.warn.before" = "開始残高または最後の残高調整より前の購入です。すでに含まれている可能性があります。";
+"conciliadorTarjeta.purchases.warn.similar" = "似た記録がすでにYalaにあります。同じ購入でないか確認してください。";
+"conciliadorTarjeta.purchases.warn.noTotal" = "銀行の明細に合計がないため、1回分の金額から計算しました。名前をタップすると修正できます。";
+"conciliadorTarjeta.purchases.own.title" = "1つの支出として記録済み";
+"conciliadorTarjeta.purchases.own.from" = "%@の支出";
+"conciliadorTarjeta.purchases.own.convert" = "分割払いにする";
+"conciliadorTarjeta.purchases.own.keep" = "このままにする";
+"conciliadorTarjeta.purchases.own.yes" = "はい、分割にする";
+"conciliadorTarjeta.purchases.own.no" = "これではない";
+"conciliadorTarjeta.purchases.own.same" = "同じ支出に分割回数を追加します。";
+"conciliadorTarjeta.purchases.own.sameInterest" = "同じ支出に分割回数と利息を追加します。";
+"conciliadorTarjeta.purchases.own.kept" = "1つの支出のままです。今回の分は追加されません。";
+"conciliadorTarjeta.purchases.own.ask" = "この分割払いの購入ですか？金額は合っていますが、確実ではありません。";
+"conciliadorTarjeta.purchases.own.apart" = "%@は自分の支出ではないと回答しました";
+"conciliadorTarjeta.purchases.edit.section" = "分割払いの購入";
+"conciliadorTarjeta.purchases.edit.total" = "購入の合計";
+"conciliadorTarjeta.purchases.edit.date" = "購入日";
+"conciliadorTarjeta.purchases.done.one" = "1件の支出を分割払いにしました。";
+"conciliadorTarjeta.purchases.done.other" = "%d件の支出を分割払いにしました。";

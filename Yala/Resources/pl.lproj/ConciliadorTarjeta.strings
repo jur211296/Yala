@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Aby znaleźć to, co już masz pod inną nazwą, z inną datą lub na prawie tę samą kwotę, Yala wysyła do usługi AI tylko to, co zostało bez pary: datę, kwotę, nazwę, kategorię i notatkę. Nigdy sald ani tego, co już się zgadza. Dane nie służą do trenowania AI.";
 "conciliadorTarjeta.ai.allow" = "Użyj AI";
 "conciliadorTarjeta.ai.notNow" = "Nie teraz";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Brakujące zakupy na raty";
+"conciliadorTarjeta.purchases.missing.from" = "Zakup z %@";
+"conciliadorTarjeta.purchases.missing.around" = "Około %@";
+"conciliadorTarjeta.purchases.progress" = "Rata %1$d z %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ w tym miesiącu";
+"conciliadorTarjeta.purchases.interest" = "W tym %@ odsetek";
+"conciliadorTarjeta.purchases.noInterest" = "Bez odsetek";
+"conciliadorTarjeta.purchases.whole" = "Cały zakup";
+"conciliadorTarjeta.purchases.single" = "Tylko ta rata";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Masz już 1 ratę zapisaną jako wydatek. Z całym zakupem policzy się dwa razy.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Masz już raty zapisane jako wydatki (%d). Z całym zakupem policzą się dwa razy.";
+"conciliadorTarjeta.purchases.warn.before" = "Zakup jest sprzed salda początkowego lub ostatniej korekty, które mogą go już zawierać.";
+"conciliadorTarjeta.purchases.warn.similar" = "Masz już w Yala podobny wpis. Sprawdź, czy to nie ten sam zakup.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Bank nie podaje sumy: obliczyliśmy ją z raty. Dotknij nazwy, aby ją poprawić.";
+"conciliadorTarjeta.purchases.own.title" = "Masz je już jako jeden wydatek";
+"conciliadorTarjeta.purchases.own.from" = "Twój wydatek z %@";
+"conciliadorTarjeta.purchases.own.convert" = "Rozłóż na raty";
+"conciliadorTarjeta.purchases.own.keep" = "Zostaw bez zmian";
+"conciliadorTarjeta.purchases.own.yes" = "Tak, rozłóż na raty";
+"conciliadorTarjeta.purchases.own.no" = "To nie ten";
+"conciliadorTarjeta.purchases.own.same" = "To ten sam wydatek, teraz z ratami.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "To ten sam wydatek, teraz z ratami i odsetkami.";
+"conciliadorTarjeta.purchases.own.kept" = "Pozostaje jednym wydatkiem. Rata nie zostanie dodana.";
+"conciliadorTarjeta.purchases.own.ask" = "Czy to zakup z tej raty? Kwota pasuje, ale nie mamy pewności.";
+"conciliadorTarjeta.purchases.own.apart" = "%@: to nie Twój wydatek, jak zaznaczono";
+"conciliadorTarjeta.purchases.edit.section" = "Zakup na raty";
+"conciliadorTarjeta.purchases.edit.total" = "Suma zakupu";
+"conciliadorTarjeta.purchases.edit.date" = "Data zakupu";
+"conciliadorTarjeta.purchases.done.one" = "1 wydatek rozłożono na raty.";
+"conciliadorTarjeta.purchases.done.other" = "Wydatki rozłożone na raty: %d.";

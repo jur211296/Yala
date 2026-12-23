@@ -56,3 +56,35 @@
 "conciliadorTarjeta.ai.message" = "Pour trouver ce que tu as déjà sous un autre nom, à une autre date ou pour presque le même montant, Yala envoie à un service d'IA seulement ce qui est resté sans correspondance : date, montant, nom, catégorie et note. Jamais tes soldes ni ce qui concorde déjà. Ce n'est pas utilisé pour entraîner l'IA.";
 "conciliadorTarjeta.ai.allow" = "Utiliser l'IA";
 "conciliadorTarjeta.ai.notNow" = "Pas maintenant";
+
+/* Compras en cuotas que faltan o que ya son un gasto (YAL-715). */
+"conciliadorTarjeta.purchases.missing.title" = "Achats en plusieurs fois manquants";
+"conciliadorTarjeta.purchases.missing.from" = "Achat du %@";
+"conciliadorTarjeta.purchases.missing.around" = "Vers le %@";
+"conciliadorTarjeta.purchases.progress" = "Échéance %1$d sur %2$d";
+"conciliadorTarjeta.purchases.month" = "%@ ce mois-ci";
+"conciliadorTarjeta.purchases.interest" = "Dont %@ d’intérêts";
+"conciliadorTarjeta.purchases.noInterest" = "Sans intérêts";
+"conciliadorTarjeta.purchases.whole" = "Achat complet";
+"conciliadorTarjeta.purchases.single" = "Cette échéance";
+"conciliadorTarjeta.purchases.warn.loose.one" = "Tu as déjà 1 échéance enregistrée comme dépense. Avec l’achat complet, elle compterait deux fois.";
+"conciliadorTarjeta.purchases.warn.loose.other" = "Tu as déjà %d échéances enregistrées comme dépenses. Avec l’achat complet, elles compteraient deux fois.";
+"conciliadorTarjeta.purchases.warn.before" = "L’achat date d’avant ton solde initial ou ton dernier ajustement, qui l’inclut peut-être déjà.";
+"conciliadorTarjeta.purchases.warn.similar" = "Tu as déjà une opération similaire dans Yala. Vérifie que ce n’est pas le même achat.";
+"conciliadorTarjeta.purchases.warn.noTotal" = "Ta banque n’indique pas le total : on l’a calculé avec l’échéance. Touche le nom pour le corriger.";
+"conciliadorTarjeta.purchases.own.title" = "Déjà enregistrés comme une seule dépense";
+"conciliadorTarjeta.purchases.own.from" = "Ta dépense du %@";
+"conciliadorTarjeta.purchases.own.convert" = "Passer en échéances";
+"conciliadorTarjeta.purchases.own.keep" = "Laisser tel quel";
+"conciliadorTarjeta.purchases.own.yes" = "Oui, la passer";
+"conciliadorTarjeta.purchases.own.no" = "Pas celle-ci";
+"conciliadorTarjeta.purchases.own.same" = "C’est la même dépense, avec ses échéances.";
+"conciliadorTarjeta.purchases.own.sameInterest" = "C’est la même dépense, avec ses échéances et ses intérêts.";
+"conciliadorTarjeta.purchases.own.kept" = "Reste une seule dépense. L’échéance n’est pas ajoutée.";
+"conciliadorTarjeta.purchases.own.ask" = "Est-ce l’achat de cette échéance ? Le montant correspond, mais on n’en est pas sûrs.";
+"conciliadorTarjeta.purchases.own.apart" = "Tu as dit que %@ n’est pas ta dépense";
+"conciliadorTarjeta.purchases.edit.section" = "Achat en plusieurs fois";
+"conciliadorTarjeta.purchases.edit.total" = "Total de l’achat";
+"conciliadorTarjeta.purchases.edit.date" = "Date d’achat";
+"conciliadorTarjeta.purchases.done.one" = "1 dépense passée en échéances.";
+"conciliadorTarjeta.purchases.done.other" = "%d dépenses passées en échéances.";
