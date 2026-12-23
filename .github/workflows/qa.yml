@@ -1371,6 +1371,13 @@ jobs:
   # Ver «UN SOLO BUILD PARA TODAS LAS TANDAS». Solo espera a `changes` (segundos; desde el 2026-11-21, por el respaldo de la nocturna) y arranca a la vez que `build`. Tercera
   # aparicion de la condicion de UI_TOCABA (ver el `env:` del job `tests`); la cuarta es la del job
   # `ui`, que depende de este.
+  #
+  # XCODE 27.2 SOLO EN LA INTERFAZ (2026-12-23, YAL-713). La imagen 20261216.0451.1 atasca la maquina con el
+  # simulador iOS 27.0 (actions/runner-images#15374): del 18 al 23-dic la nocturna corrio entre 0 y 99 casos
+  # de ~1.400. El 27.2 de esa misma imagen va bien, pero el paquete de UI compilado con Xcode 27.1 no carga
+  # ahi. Por eso `ui-build` y `ui` usan Xcode 27.2 (27B52): compilan y corren con el par 27.2 + iOS 27.2, que
+  # `ci-simulador.sh` elige solo porque casa con el SDK. Los dos jobs llevan SIEMPRE el mismo Xcode. Los unit
+  # siguen en 27.1, el compilador que frena los PR. La UI es advisory: esto no cambia que se mergea.
   ui-build:
     name: UI tests (build compartido)
     # `changes` dice si este run es un respaldo de la nocturna que sobra (2026-11-21, ver el cron).
@@ -1380,10 +1387,14 @@ jobs:
       && needs.changes.outputs.nocturna != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 75
+    env:
+      # Ver «XCODE 27.2 SOLO EN LA INTERFAZ». El mismo par en `ui`.
+      XCODE_APP: /Applications/Xcode_27.2.app
+      XCODE_BUILD: 27B52
     steps:
       - uses: actions/checkout@v4
-      # Mismo paso y mismo porque que en el job `tests`.
-      - name: Seleccionar Xcode 27.1
+      # Mismo paso que en el job `build`, con el Xcode del `env:` de este job.
+      - name: Seleccionar Xcode 27.2
         run: bash qa/scripts/ci-xcode.sh
       - name: Crear Secrets.xcconfig (placeholder para CI)
         run: cp Secrets.xcconfig.template Secrets.xcconfig
@@ -1437,6 +1448,9 @@ jobs:
         tanda: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     env:
       TEST_RUNNER_TZ: America/Lima
+      # Ver «XCODE 27.2 SOLO EN LA INTERFAZ». El mismo par en `ui-build`.
+      XCODE_APP: /Applications/Xcode_27.2.app
+      XCODE_BUILD: 27B52
     # Una salida por tanda, con nombre fijo. En una matriz, si dos patas escriben la MISMA salida
     # gana la ultima en acabar; por eso cada pata escribe solo la suya. Si una llega vacia al
     # aviso, el aviso lo lee como «no llego a correr» (falla cerrado).
@@ -1472,13 +1486,13 @@ jobs:
       uiq_14: ${{ steps.salida.outputs.uiq_14 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Mismo paso y mismo porque que en el job `tests`.
-      - name: Seleccionar Xcode 27.1
+      # Mismo paso que en el job `build`, con el Xcode del `env:` de este job.
+      - name: Seleccionar Xcode 27.2
         run: bash qa/scripts/ci-xcode.sh
       # Mismo paso que en el job `tests`, pero ESTRICTO (2026-11-07): aqui un runtime mas nuevo que
-      # el SDK del Xcode no es un mal menor. El paquete de UI de Xcode 27.1 no carga en el iOS 27.2
-      # (`AppIntentsTesting` pide un simbolo que ese runtime ya no tiene) y la tanda corre cero
-      # tests. Con `SIM_HASTA_SDK=si` el paso falla con el motivo antes de gastar el runner.
+      # el SDK del Xcode no es un mal menor. El paquete de UI de Xcode 27.1 no cargaba en el iOS 27.2
+      # (`AppIntentsTesting` pide un simbolo que ese runtime ya no tiene) y la tanda corria cero
+      # tests; con el 27.2 de hoy pasaria igual en un 27.3. Con `SIM_HASTA_SDK=si` el paso falla con el motivo antes de gastar el runner.
       - name: Simulador del runner
         id: sim
         timeout-minutes: 25
