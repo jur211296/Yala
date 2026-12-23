@@ -683,7 +683,8 @@ struct CategoriesPieWidget: View {
         // For Medium, show all categories (no grouping). For Large, allow more slices.
         let threshold = size == .large ? 12 : 20
 
-        let visibleCategories: [CategorySpendingSummary] = categories
+        // Una categoría en negativo (devolvieron más de lo que se gastó) no tiene trozo, como en la de subcategorías.
+        let visibleCategories = categories.filter { $0.amount.isFinite && $0.amount > 0 }
         // Recalculate total from visible items only
         let visibleTotal = visibleCategories.reduce(0) { $0 + $1.amount }
 

@@ -297,7 +297,7 @@ struct TopSubcategoriesWidget: View {
             let visibleSubcategories: [SubcategorySpendingSummary] = filteredSubcategories
 
             // Find max amount for bar scaling from visible list
-            if let maxAmount = visibleSubcategories.first?.amount {
+            if let maxAmount = visibleSubcategories.map(\.amount).max() {
                 let displayed = Array(visibleSubcategories.prefix(limit))
                 ForEach(displayed) { summary in
                     let isSelected = summary.persistentID.map { selectedSubcategoryIDs.contains($0) } ?? false
@@ -541,7 +541,7 @@ private struct SubcategoryRow: View {
                         // Bar
                         // El relleno, en `overlay` del carril, como en `TopCategoriesWidget`: en un `ZStack` el de la
                         // primera fila fijaba el ancho medido y la barra no encogía al estrechar la ventana.
-                        let width = maxAmount > 0 ? (summary.amount / maxAmount) * barWidth : 0
+                        let width = maxAmount > 0 ? max(0, summary.amount / maxAmount) * barWidth : 0
                         Capsule().fill(DS.Semantic.neutralBackground)
                             .frame(maxWidth: .infinity)
                             .frame(height: 6)

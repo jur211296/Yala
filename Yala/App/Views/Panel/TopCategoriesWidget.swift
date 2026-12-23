@@ -190,7 +190,7 @@ struct TopCategoriesWidget: View {
         VStack(spacing: DS.Spacing.lg) {
             let visibleCategories: [CategorySpendingSummary] = categories
 
-            if let maxAmount = visibleCategories.first?.amount {
+            if let maxAmount = visibleCategories.map(\.amount).max() {
                 let displayedCategories =
                     limit >= visibleCategories.count ? visibleCategories : Array(visibleCategories.prefix(limit))
                 ForEach(displayedCategories) { summary in
@@ -417,7 +417,7 @@ private struct CategoryRow: View {
                     // Bar
                     // El relleno, en `overlay` del carril: en un `ZStack` el de la primera fila (al 100 %) fijaba el
                     // ancho medido y la barra no encogía al estrechar la ventana (iPhone Duo, iPad).
-                    let width = maxAmount > 0 ? (summary.amount / maxAmount) * barWidth : 0
+                    let width = maxAmount > 0 ? max(0, summary.amount / maxAmount) * barWidth : 0
                     Capsule()
                         .fill(DS.Semantic.neutralBackground)
                         .frame(maxWidth: .infinity)

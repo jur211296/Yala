@@ -438,7 +438,9 @@ struct CategorySpendingSummary: Identifiable, Equatable {
     /// `nil` es el trozo «Sin categoría»: los movimientos sin categoría del lado que dice su signo, para que el desglose
     /// sume el total del período (decisión A de Jürgen, 2026-10-23). No se puede seleccionar como filtro.
     let category: Category?
+    /// Con el signo de su lado: negativo si devolvieron más de lo que se gastó (`BreakdownSide`).
     let amount: Double
+    /// Entre 0 y 100, sobre los trozos que suman; 0 si `amount` es negativo.
     let percentage: Double
     var previousAmount: Double? = nil  // For period comparison
     /// «≈» de ESTA fila (lote L19, YAL-69): su parte convertida con una tasa dudosa contra su propio importe
@@ -497,6 +499,7 @@ struct TagSpendingSummary: Identifiable, Equatable {
 struct SubcategorySpendingSummary: Identifiable, Equatable {
     let subcategoryName: String
     let colorHex: String?
+    /// Con el signo de su lado, como `CategorySpendingSummary.amount`.
     let amount: Double
     let percentageOfTotal: Double
     let percentageOfCategory: Double

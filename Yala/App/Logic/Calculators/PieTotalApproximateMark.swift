@@ -27,22 +27,13 @@ enum PieTotalApproximateMark {
         case tags
     }
 
-    /// La clave de un trozo: la misma partición que la calculadora. «Sin categoría» va por lado: su fila suma la
-    /// magnitud de cada lado, y un ingreso y un gasto sin categoría no se restan entre sí.
-    private enum SliceKey: Hashable {
-        case uncategorized(isIncome: Bool)
-        case category(PersistentIdentifier)
-        case subcategory(PersistentIdentifier)
-        case noSubcategory(category: PersistentIdentifier)
-    }
-
     /// ¿Lleva «≈» el total de la tarta?
     ///
     /// El numerador suma MAGNITUDES dudosas (`ApproximateMarkThreshold`: dos errores no se cancelan). El denominador es
-    /// el número que se pinta: en categorías y subcategorías, `Σ|neto de cada trozo|`, porque un reembolso resta dentro
-    /// de su trozo; con la suma de magnitudes de cada movimiento, un gasto y su devolución inflaban el denominador y la
-    /// marca se perdía (lo cazó el revisor con checklist del 2026-11-23). En etiquetas, la suma de magnitudes por
-    /// etiqueta, que es lo que suma su calculadora.
+    /// el número que se pinta: en categorías y subcategorías, la suma de los trozos con el signo de su lado
+    /// (`BreakdownSide`), porque un reembolso resta; con la suma de magnitudes de cada movimiento, un gasto y su
+    /// devolución inflaban el denominador y la marca se perdía (lo cazó el revisor con checklist del 2026-11-23). En
+    /// etiquetas, la suma de magnitudes por etiqueta, que es lo que suma su calculadora.
     ///
     /// - Parameters:
     ///   - transactions: las que recibe la calculadora de la tarta (ya con los filtros de la pantalla).
@@ -60,7 +51,7 @@ enum PieTotalApproximateMark {
     ) -> Bool {
         let naturesToInclude = natures ?? [.expense]
         var approximate = 0.0
-        var signedBySlice: [SliceKey: Double] = [:]
+        var sideTotal = 0.0
         var tagTotal = 0.0
         for tx in transactions {
             // El criterio de entrada de `TopSpendingCategoriesCalculator`, `TopSubcategoriesCalculator` y
@@ -80,17 +71,10 @@ enum PieTotalApproximateMark {
                 tagTotal += abs(resolved.value) * times
             case .categories, .subcategories:
                 approximate += resolved.approximateMagnitude
-                signedBySlice[sliceKey(tx, slices: slices, isIncome: isIncome), default: 0] += resolved.value
+                sideTotal += isIncome ? resolved.value : -resolved.value
             }
         }
-        let total = slices == .tags ? tagTotal : signedBySlice.values.reduce(0) { $0 + abs($1) }
+        let total = slices == .tags ? tagTotal : abs(sideTotal)
         return ApproximateMarkThreshold.marks(approximate: approximate, total: total)
-    }
-
-    private static func sliceKey(_ tx: TransactionItem, slices: Slices, isIncome: Bool) -> SliceKey {
-        guard let category = tx.category else { return .uncategorized(isIncome: isIncome) }
-        guard slices == .subcategories else { return .category(category.persistentModelID) }
-        if let sub = tx.subcategory { return .subcategory(sub.persistentModelID) }
-        return .noSubcategory(category: category.persistentModelID)
     }
 }
