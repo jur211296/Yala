@@ -4,7 +4,8 @@
 //
 //  «Ocultar montos» del Panel (card «Ojo para ocultar montos en el Panel», 2026-11-06): un ojo junto a la cifra grande del
 //  hero cambia `AppPreferences.panelAmountsHidden`, y el Panel lo baja a su contenido con
-//  `.environment(\.amountsHidden, …)`. Fuera del Panel el valor es `false` y nada cambia.
+//  `.environment(\.amountsHidden, …)`. La lista de Compartido hace lo mismo (YAL-698). Fuera de ahí el valor es `false` y
+//  nada cambia.
 //
 //  Quién lo lee:
 //  - `AmountText` pinta el símbolo de la moneda y `•••••` en vez de la cifra, y VoiceOver dice «Monto oculto».
@@ -49,6 +50,6 @@ enum AmountPrivacy {
 }
 
 extension EnvironmentValues {
-    /// `true` en el contenido del Panel con «Ocultar montos» puesto. Ver `AmountPrivacy`.
+    /// `true` en el contenido del Panel y en la lista de Compartido con «Ocultar montos» puesto. Ver `AmountPrivacy`.
     @Entry var amountsHidden: Bool = false
 }

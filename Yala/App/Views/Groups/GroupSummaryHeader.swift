@@ -77,7 +77,7 @@ struct GroupSummaryHeader: View {
             HeroHeaderLabel(text: GroupsListBalanceLogic.netCaption(
                 net.direction, currencySymbol: appPreferences.currencyIdentifier(for: net.currencyCode)))
                 .dynamicTypeSize(...Self.sidesMaxTypeSize)
-            Text(formatted(net.amount, net.currencyCode, isEstimate: net.isEstimate))
+            amountLabel(formatted(net.amount, net.currencyCode, isEstimate: net.isEstimate))
                 .font(netFont)
                 .foregroundStyle(Self.netColor(net.direction))
                 .lineLimit(1)
@@ -158,13 +158,13 @@ struct GroupSummaryHeader: View {
             }
             .font(DS.Typography.subheadline)
             if lines.shown.isEmpty {
-                Text(formatted(0, mainCurrency))
+                amountLabel(formatted(0, mainCurrency))
                     .font(DS.Typography.headline)
                     // Gris secundario, no terciario: en terciario el lado vacío medía 1,7:1 en claro y casi se borraba.
                     .foregroundStyle(.secondary)
             }
             ForEach(lines.shown, id: \.currencyCode) { item in
-                Text(formatted(item.amount, item.currencyCode))
+                amountLabel(formatted(item.amount, item.currencyCode))
                     .font(DS.Typography.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -189,7 +189,7 @@ struct GroupSummaryHeader: View {
         if appPreferences.muestraMascota(en: .grupos),
            let frase = MascotaGruposFrase.frase(
                grupos: gruposMascota,
-               montosOcultos: amountsHidden || appPreferences.panelAmountsHidden,
+               montosOcultos: amountsHidden,
                formato: { formatted($0, $1) }) {
             GotaQueHabla(sitio: .grupos, dice: GotaDice(
                 id: "grupos-quien-debe", estado: .cuentaSinTomarPartido, partes: [.texto(frase)],
@@ -216,6 +216,12 @@ struct GroupSummaryHeader: View {
         }
     }
 
+    /// Una cifra de la cabecera. Con el ojo del Panel cerrado, el símbolo y `•••••`; VoiceOver dice «Monto oculto».
+    private func amountLabel(_ formatted: String) -> Text {
+        Text(AmountPrivacy.text(formatted, hidden: amountsHidden))
+            .accessibilityLabel(AmountPrivacy.spoken(formatted, hidden: amountsHidden))
+    }
+
     private func formatted(_ amount: Double, _ currencyCode: String, isEstimate: Bool = false) -> String {
         appPreferences.currency(amount, currencyCode: currencyCode, forceFullPrecision: true, isEstimate: isEstimate)
     }
@@ -234,14 +240,16 @@ struct GroupSummaryHeader: View {
 /// en los archivados no pinta nada.
 struct ArchivedDebtLine: View {
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.amountsHidden) private var amountsHidden
 
     let summary: GroupGlobalSummary
 
-    private func amounts(_ byCurrency: [String: Double]) -> String? {
+    private func amounts(_ byCurrency: [String: Double], spoken: Bool = false) -> String? {
         let items = byCurrency
             .filter { $0.value > 0.01 }
             .sorted { $0.key < $1.key }
             .map { appPreferences.currency($0.value, currencyCode: $0.key) }
+            .map { spoken ? AmountPrivacy.spoken($0, hidden: amountsHidden) : AmountPrivacy.text($0, hidden: amountsHidden) }
         return items.isEmpty ? nil : GroupDebtCopyLogic.joined(items)
     }
 
@@ -252,9 +260,11 @@ struct ArchivedDebtLine: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 if let owed {
                     Text(L10n.UXL19.archivedOwedLine(owed))
+                        .accessibilityLabel(L10n.UXL19.archivedOwedLine(amounts(summary.totalOwedToMe, spoken: true) ?? owed))
                 }
                 if let owe {
                     Text(L10n.UXL19.archivedOweLine(owe))
+                        .accessibilityLabel(L10n.UXL19.archivedOweLine(amounts(summary.totalIOwe, spoken: true) ?? owe))
                 }
             }
             .font(DS.Typography.caption)

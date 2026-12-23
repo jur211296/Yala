@@ -232,18 +232,9 @@ final class BudgetAlertService {
             return await override(budgetName, threshold, spent, limit, currencyCode)
         }
 
-        let symbol = CurrencyUtils.symbol(for: currencyCode)
-        let spentStr = "\(symbol)\(spent.formatted(.number.precision(.fractionLength(0...2))))"
-        let limitStr = "\(symbol)\(limit.formatted(.number.precision(.fractionLength(0...2))))"
-
-        let message: String
-        switch threshold {
-        case 50: message = L10n.Budgets.alertMessage50(budgetName, spentStr, limitStr)
-        case 75: message = L10n.Budgets.alertMessage75(budgetName, spentStr, limitStr)
-        case 90: message = L10n.Budgets.alertMessage90(budgetName, spentStr, limitStr)
-        case 100: message = L10n.Budgets.alertMessage100(budgetName, spentStr, limitStr)
-        default: message = "\(budgetName): \(threshold)%"
-        }
+        let message = Self.notificationBody(
+            budgetName: budgetName, threshold: threshold, spent: spent, limit: limit, currencyCode: currencyCode,
+            approximateMagnitude: approximateMagnitude, limitApproximateMagnitude: limitApproximateMagnitude)
 
         // Live Activities 2.4: con la app delante, la tarjeta del presupuesto con su barra, y esta alerta 5 minutos
         // detrás como respaldo. Si no se puede abrir, la alerta de siempre.
@@ -264,6 +255,29 @@ final class BudgetAlertService {
             body: message,
             deepLink: BudgetAlertRouting.deepLink(for: budgetID)
         )
+    }
+
+    /// El texto del aviso. Lo gastado y el límite llevan «≈» si lo que salió de una tasa aproximada pesa en su cifra: la
+    /// regla de la fila de Presupuestos (`ApproximateMarkThreshold`, YAL-698).
+    static func notificationBody(
+        budgetName: String, threshold: Int, spent: Double, limit: Double, currencyCode: String,
+        approximateMagnitude: Double, limitApproximateMagnitude: Double
+    ) -> String {
+        let symbol = CurrencyUtils.symbol(for: currencyCode)
+        func amount(_ value: Double, approximate: Double) -> String {
+            let mark = ApproximateMarkThreshold.marks(approximate: approximate, total: value) ? "≈ " : ""
+            return "\(mark)\(symbol)\(value.formatted(.number.precision(.fractionLength(0...2))))"
+        }
+        let spentStr = amount(spent, approximate: approximateMagnitude)
+        let limitStr = amount(limit, approximate: limitApproximateMagnitude)
+
+        switch threshold {
+        case 50: return L10n.Budgets.alertMessage50(budgetName, spentStr, limitStr)
+        case 75: return L10n.Budgets.alertMessage75(budgetName, spentStr, limitStr)
+        case 90: return L10n.Budgets.alertMessage90(budgetName, spentStr, limitStr)
+        case 100: return L10n.Budgets.alertMessage100(budgetName, spentStr, limitStr)
+        default: return "\(budgetName): \(threshold)%"
+        }
     }
 
     /// El título de toda alerta de presupuesto.

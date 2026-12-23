@@ -1,6 +1,6 @@
 ---
 id: compartido-people-uitest-needs-scroll-to-reach-ana
-status: backlog
+status: done
 priority: low
 area: compartido
 created: 2026-12-22
@@ -22,3 +22,7 @@ No es un fallo para quien usa la app: Ana aparece al desplazarse.
 ## Qué hacer
 
 - Que la prueba se desplace hasta la tarjeta de Ana antes de leerla, sin perder el aserto de que sale una sola vez.
+
+## Resolución (2026-12-22, YAL-698)
+
+La prueba baja por la lista hasta la tarjeta de Ana y sigue comprobando que sale una sola vez.
