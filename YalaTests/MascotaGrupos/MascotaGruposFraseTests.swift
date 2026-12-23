@@ -14,7 +14,7 @@ import Testing
 @testable import Yala
 
 @MainActor
-@Suite
+@Suite(.serialized, .appLanguageStateIsolated)
 struct MascotaGruposFraseTests {
 
     private func fila(_ nombre: String, _ monto: Double, _ lado: GroupsViewModel.Perspective,
@@ -38,8 +38,11 @@ struct MascotaGruposFraseTests {
     }
 
     /// La frase en español, sea cual sea el idioma del simulador: lo que se fija es cómo se lee.
+    /// El `locale` de `frase` solo une los nombres («Beto y Ana»); el texto sale del idioma de la app, y el simulador del
+    /// CI está en inglés: por eso se fija aquí y la suite lo restaura.
     private func frase(_ grupos: [MascotaGruposFrase.Grupo], ocultos: Bool = false) throws -> String {
-        try #require(MascotaGruposFrase.frase(grupos: grupos, montosOcultos: ocultos, locale: es, formato: formato))
+        LanguageManager.overrideLanguage = "es"
+        return try #require(MascotaGruposFrase.frase(grupos: grupos, montosOcultos: ocultos, locale: es, formato: formato))
             .replacingOccurrences(of: "\u{00A0}", with: " ")
     }
 
