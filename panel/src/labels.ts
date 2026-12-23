@@ -46,6 +46,7 @@ function placedWidgetLabels(): Record<string, string> {
     BudgetsWidget: "Presupuestos",
     GroupsWidget: "Grupos",
     MonthSummaryWidget: "Resumen del mes",
+    EnQueGastasWidget: "En qué gastas",
     AccessoryBalanceWidget: "Saldo (bloqueo)",
     AccessoryExpenseWidget: "Gastos (bloqueo)",
     AccessoryBudgetWidget: "Presupuesto (bloqueo)",
