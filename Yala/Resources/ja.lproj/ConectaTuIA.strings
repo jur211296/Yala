@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "すぐに読み取りと記録を停止します。確認済みの内容はYalaに残ります。";
 "conectaTuIA.disconnect.failed" = "接続を解除できませんでした。もう一度お試しください。";
 "conectaTuIA.inbox.title" = "AIから記録";
-"conectaTuIA.inbox.message" = "Claudeに「ランチに25と記録して」と頼むと、ここに届きます。";
+"conectaTuIA.inbox.message" = "Claude、ChatGPT、Grokに「ランチに25と記録して」と頼むと、ここに届きます。";
 "conectaTuIA.inbox.button" = "接続";
 "conectaTuIA.filter.fromAI" = "AIから";
 "conectaTuIA.paso7.name" = "あなたのAI";

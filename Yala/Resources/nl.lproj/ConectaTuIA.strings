@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "Ze stopt meteen met lezen en noteren. Wat je al bevestigd hebt, blijft in Yala.";
 "conectaTuIA.disconnect.failed" = "Loskoppelen is niet gelukt. Probeer het opnieuw.";
 "conectaTuIA.inbox.title" = "Noteer via je AI";
-"conectaTuIA.inbox.message" = "Zeg tegen Claude ‘noteer 25 voor lunch’ en het komt hier binnen.";
+"conectaTuIA.inbox.message" = "Zeg tegen Claude, ChatGPT of Grok ‘noteer 25 voor lunch’ en het komt hier binnen.";
 "conectaTuIA.inbox.button" = "Koppelen";
 "conectaTuIA.filter.fromAI" = "Van je AI";
 "conectaTuIA.paso7.name" = "Jouw AI";

@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "它会立即停止读取和记录。你已确认的内容会保留在 Yala 中。";
 "conectaTuIA.disconnect.failed" = "无法断开连接。请重试。";
 "conectaTuIA.inbox.title" = "用 AI 记账";
-"conectaTuIA.inbox.message" = "对 Claude 说“记一笔午餐 25”，就会出现在这里。";
+"conectaTuIA.inbox.message" = "对 Claude、ChatGPT 或 Grok 说“记一笔午餐 25”，就会出现在这里。";
 "conectaTuIA.inbox.button" = "连接";
 "conectaTuIA.filter.fromAI" = "来自 AI";
 "conectaTuIA.paso7.name" = "你的 AI";

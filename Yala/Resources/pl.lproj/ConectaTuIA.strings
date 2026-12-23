@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "Od razu przestaje czytać i zapisywać. To, co już potwierdziłeś, zostaje w Yala.";
 "conectaTuIA.disconnect.failed" = "Nie udało się odłączyć. Spróbuj ponownie.";
 "conectaTuIA.inbox.title" = "Zapisuj przez AI";
-"conectaTuIA.inbox.message" = "Powiedz Claude „zapisz 25 za obiad”, a trafi tutaj.";
+"conectaTuIA.inbox.message" = "Powiedz Claude, ChatGPT lub Grok „zapisz 25 za obiad”, a trafi tutaj.";
 "conectaTuIA.inbox.button" = "Połącz";
 "conectaTuIA.filter.fromAI" = "Od Twojej AI";
 "conectaTuIA.paso7.name" = "Twoja AI";
