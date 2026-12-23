@@ -81,6 +81,11 @@ export const TASKS = {
   // la persona y los planificados cercanos; devuelve el nombre limpio, la categoría, la cuenta y con qué planificado se
   // junta. Siempre llega con cabecera: ninguna versión instalada la manda. Detrás del interruptor `BANDEJA_IA`.
   "inbox.enrich": { category: "inbox", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "BandejaIAServicio.ordenar", maxBodyBytes: 64 * KB },
+  // Conciliador (2.4, YAL-712): qué cobros del banco sin pareja son un registro de Yala con otra fecha, otro nombre o casi
+  // el mismo monto. Solo viaja lo que sobró de la comparación, nunca lo que ya cuadró. En el cubo `inbox` (casar cargos,
+  // gratis con cupo diario): en `vision` gastaría una de las 5 fotos de prueba de quien usa su conciliación de regalo. Sin
+  // el interruptor `BANDEJA_IA`, que es solo de `inbox.enrich`. Siempre llega con cabecera.
+  "statement.match": { category: "inbox", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "ConciliadorIAServicio.pedir", maxBodyBytes: 64 * KB },
   "insights.cards": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateInsights", maxBodyBytes: 256 * KB },
   "insights.cashflow": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateCashFlowInsight", maxBodyBytes: 128 * KB },
   "insights.deviation": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateDeviationInsight", maxBodyBytes: 128 * KB },

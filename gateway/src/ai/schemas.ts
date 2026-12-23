@@ -157,6 +157,39 @@ export const BUDGETS_SUGGEST_SCHEMA = {
   },
 } as const;
 
+/**
+ * `ConciliadorIA.Respuesta` de la app (conciliador 2.4, YAL-712, `statement.match`). La app manda solo lo que quedó sin
+ * pareja al comparar el estado de cuenta: cobros del banco (`b…`) y registros de Yala (`y…`). La IA devuelve qué pares
+ * pueden ser el mismo gasto, con su confianza y un motivo de una lista cerrada: la frase la escribe la app en su idioma. La
+ * app descarta los ids que no mandó, los repetidos y los pares que no cumplen sus reglas de fecha y monto.
+ */
+export const STATEMENT_MATCH_REASONS = ["settlement_delay", "merchant_alias", "tip_or_adjustment", "exchange_rate"] as const;
+
+export const STATEMENT_MATCH_SCHEMA = {
+  name: "statement_match",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["pairs"],
+    properties: {
+      pairs: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["bank_id", "yala_id", "confidence", "reason"],
+          properties: {
+            bank_id: { type: "string" },
+            yala_id: { type: "string" },
+            confidence: { type: "number" },
+            reason: { type: "string", enum: [...STATEMENT_MATCH_REASONS] },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 export const CHAT_AND_NOTE_SCHEMAS = {
   "text.parse": TEXT_PARSE_SCHEMA,
   "chat.rewrite": CHAT_REWRITE_SCHEMA,
@@ -164,4 +197,5 @@ export const CHAT_AND_NOTE_SCHEMAS = {
   "receipt.voice": RECEIPT_SPLIT_SCHEMA,
   "inbox.enrich": INBOX_ENRICH_SCHEMA,
   "budgets.suggest": BUDGETS_SUGGEST_SCHEMA,
+  "statement.match": STATEMENT_MATCH_SCHEMA,
 } as const;
