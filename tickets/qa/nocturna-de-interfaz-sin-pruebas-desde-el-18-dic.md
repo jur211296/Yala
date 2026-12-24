@@ -1,10 +1,10 @@
 ---
 id: nocturna-de-interfaz-sin-pruebas-desde-el-18-dic
-status: backlog
+status: qa
 priority: high
 area: "ci, qa, pruebas de interfaz"
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 card: YAL-713
 source: YAL-700
 ---
@@ -24,6 +24,7 @@ La nocturna es la única que corre todas las pruebas de interfaz. Desde el 18-di
 | 20-dic | 20261216.0451.1 | 0 |
 | 21-dic | 20261216.0451.1 | 6 |
 | 22-dic | 20261216.0451.1 | 0 |
+| 23-dic | 20261216.0451.1 | 1 (y 8 de las 14 tandas sin máquina) |
 
 Contado en los registros de las tandas (`Test Case … passed|failed`); los registros de las tandas canceladas no se
 pueden leer.
@@ -45,3 +46,9 @@ datos lo desmienten.
 ## Hecho cuando
 
 Una nocturna vuelve a correr las 14 tandas de interfaz con más de 1.300 casos.
+
+## Estado (23-dic)
+
+Arreglo puesto: la interfaz va con Xcode 27.2 e iOS 27.2 (`tickets/done/nocturna-interfaz-vuelve-a-correr.md`). Pasa a
+`done` cuando una nocturna corra las 14 tandas con más de 1.300 casos. Si faltan tandas, mira antes si fue por falta
+de máquina («was not acquired by Runner»): eso no es de este ticket.

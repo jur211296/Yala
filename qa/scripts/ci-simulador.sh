@@ -64,8 +64,10 @@
 # tanda en 17 min. GitHub lo
 # reconoce y recomienda el 27.2 (actions/runner-images#15374). Por eso:
 #   - `SIM_RUNTIMES_ATASCADOS` lista parejas `versión-de-imagen=runtime`. En esa imagen, ese runtime
-#     se descarta, salvo en modo estricto (job `ui`): ahí el 27.2 no carga el paquete de UI, y el
-#     27.0 sí corre casi siempre. En una imagen que no esté en la lista no cambia nada;
+#     se descarta, salvo en modo estricto (job `ui`). El 17-dic se creyó que la UI en el 27.0 de esa imagen
+#     corría casi siempre: no (del 18 al 23-dic, de 0 a 99 casos por noche de ~1.400). Desde el 2026-12-23
+#     (YAL-713) la UI compila y corre con Xcode 27.2, y el nivel 1 de arriba («casa con el SDK») le da el
+#     27.2 sin tocar esta lista. En una imagen que no esté en la lista no cambia nada;
 #   - `SIM_EXCLUIR` descarta runtimes a mano. Lo usa `ci-simulador-fondo.sh otro` cuando una tanda se
 #     corta sin pruebas en una imagen que aún no está en la lista.
 # Si lo descartado deja sin ningún runtime, falla como siempre: no hay verde sin simulador.
