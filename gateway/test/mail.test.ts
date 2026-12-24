@@ -16,6 +16,7 @@ import { MAX_TEXT_CHARS, parseMail, textForModel } from "../src/mail/mime";
 import { MAIL_READ_MAX_OUTPUT_TOKENS, parseReading, readBankEmail, type ReadOutcome } from "../src/mail/read";
 import { processIncomingMail, MAX_RAW_BYTES, MAIL_USAGE_TASK, type IncomingMail } from "../src/mail/email";
 import type { AIUsageRecord } from "../src/ai/usage";
+import { BANK_MAIL_SUGGESTION_MIN_CONFIDENCE } from "../src/mail/notify";
 import { getOrCreateAddress } from "../src/mail/store";
 import { makeMailD1 } from "./mail.fakeD1";
 
@@ -189,6 +190,52 @@ describe("la lectura con IA", () => {
     const long = parseReading(JSON.stringify({ is_transaction: true, merchant: "X", merchant_name: "A".repeat(90) }));
     expect(long?.merchantName).toHaveLength(40);
     expect(parseReading(JSON.stringify({ kind: "expense" }))).toBeNull();
+  });
+});
+
+describe("la cuenta, por el banco del aviso (YAL-760)", () => {
+  const cuenta = (name: string, kind = "bank account") => ({ name, kind, currency: "PEN" });
+  const leer = (accounts: ReturnType<typeof cuenta>[], over: Record<string, unknown> = {}) => {
+    const r = parseReading(
+      JSON.stringify({ is_transaction: true, kind: "expense", amount: 66.68, currency: "PEN", merchant: "PVEA", bank: "Sip", account: null, account_confidence: 0, ...over }),
+      { expenseSubcategories: [], incomeSubcategories: [], accounts },
+    )!;
+    return [r.account, r.accountConfidence];
+  };
+
+  it("el gasto de S/ 66.68: la IA leyó «Sip» y dejó la cuenta vacía; se propone la cuenta Sip con confianza de sobra", () => {
+    const [nombre, confianza] = leer([cuenta("BCP"), cuenta("Sip")]);
+    expect(nombre).toBe("Sip");
+    expect(confianza).toBeGreaterThanOrEqual(BANK_MAIL_SUGGESTION_MIN_CONFIDENCE);
+  });
+
+  it("el nombre puede llevar más palabras, tildes o la palabra banco", () => {
+    expect(leer([cuenta("SIP Sueldo")])[0]).toBe("SIP Sueldo");
+    expect(leer([cuenta("Visa Falabella", "credit card")], { bank: "Banco Falabella" })[0]).toBe("Visa Falabella");
+    expect(leer([cuenta("Caja Arequípa")], { bank: "Caja Arequipa" })[0]).toBe("Caja Arequípa");
+  });
+
+  it("lo que eligió la IA manda, con su propia confianza", () => {
+    expect(leer([cuenta("Sip"), cuenta("BCP")], { account: "BCP", account_confidence: 0.3 })).toEqual(["BCP", 0.3]);
+  });
+
+  it("con dos cuentas del banco no se elige, aunque el tipo apunte a una", () => {
+    expect(leer([cuenta("Sip Crédito", "credit card"), cuenta("Sip Débito")], { account_kind: "credit_card" })).toEqual([null, 0]);
+  });
+
+  it("si el tipo o los 4 dígitos contradicen, vacía", () => {
+    expect(leer([cuenta("Sip")], { account_kind: "credit_card" })).toEqual([null, 0]);
+    expect(leer([cuenta("Sip", "credit card")], { account_kind: "debit_card" })).toEqual([null, 0]);
+    expect(leer([cuenta("Sip 1234")], { account_last4: "9523" })).toEqual([null, 0]);
+    expect(leer([cuenta("Sip 9523")], { account_last4: "9523", account_kind: "debit_card" })[0]).toBe("Sip 9523");
+  });
+
+  it("sin banco, sin cuenta que lo nombre, con el nombre dentro de otra palabra o sin lista: vacía", () => {
+    expect(leer([cuenta("Sip")], { bank: null })).toEqual([null, 0]);
+    expect(leer([cuenta("Sip")], { bank: "Banco" })).toEqual([null, 0]);
+    expect(leer([cuenta("BCP")])).toEqual([null, 0]);
+    expect(leer([cuenta("Sipán")])).toEqual([null, 0]);
+    expect(leer([])).toEqual([null, 0]);
   });
 });
 

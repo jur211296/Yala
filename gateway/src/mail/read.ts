@@ -256,7 +256,12 @@ export function parseReading(content: string, personContext: MailContext | null 
     ...(personContext?.expenseSubcategories ?? []),
     ...(personContext?.incomeSubcategories ?? []),
   ]);
-  const account = pickListed(str(raw.account), personContext?.accounts.map((a) => a.name) ?? []);
+  const bank = str(raw.bank, 40);
+  const accountLast4 = last4 && LAST4.test(last4) ? last4 : null;
+  const picked = pickListed(str(raw.account), personContext?.accounts.map((a) => a.name) ?? []);
+  // La IA a veces lee el banco y deja la cuenta vacía (YAL-760: «Sip», con una cuenta «Sip»).
+  const byBank = picked ? null : accountByBank(bank, accountKind, accountLast4, personContext?.accounts ?? []);
+  const account = picked ?? byBank;
   return {
     isTransaction: raw.is_transaction,
     kind: raw.is_transaction ? kind : null,
@@ -265,13 +270,13 @@ export function parseReading(content: string, personContext: MailContext | null 
     merchant: str(raw.merchant),
     merchantName: str(raw.merchant) ? limpiarNombre(str(raw.merchant_name, 40)) : null,
     date: date && ISO_DATE.test(date) ? date : null,
-    bank: str(raw.bank, 40),
-    accountLast4: last4 && LAST4.test(last4) ? last4 : null,
+    bank,
+    accountLast4,
     accountKind,
     subcategory,
     subcategoryConfidence: subcategory ? confidence(raw.subcategory_confidence) : 0,
     account,
-    accountConfidence: account ? confidence(raw.account_confidence) : 0,
+    accountConfidence: byBank ? BANK_ACCOUNT_CONFIDENCE : picked ? confidence(raw.account_confidence) : 0,
   };
 }
 
@@ -284,6 +289,46 @@ function pickListed(name: string | null, list: string[]): string | null {
   if (!name) return null;
   const wanted = name.trim().toLocaleLowerCase("es");
   return list.find((n) => n.trim().toLocaleLowerCase("es") === wanted) ?? null;
+}
+
+/**
+ * La confianza de una cuenta deducida por el banco: pasa el umbral con que la tarjeta y el aviso la enseñan
+ * (`BANK_MAIL_SUGGESTION_MIN_CONFIDENCE`, 0.5) sin fingir la seguridad de una que eligió la IA.
+ */
+export const BANK_ACCOUNT_CONFIDENCE = 0.6;
+
+/** Palabras sueltas en minúsculas y sin tildes, sin «banco» ni «bank»: «Banco Falabella» → [falabella]. */
+function bankWords(s: string): string[] {
+  const plain = s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return (plain.match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w !== "banco" && w !== "bank");
+}
+
+/** Lo que la clase de la cuenta tiene que ser según lo que dice el aviso. Una billetera puede estar en cualquier clase. */
+const KINDS_THAT_FIT: Record<AccountKind, readonly string[] | null> = {
+  credit_card: ["credit card", "other"],
+  debit_card: ["bank account", "other"],
+  account: ["bank account", "other"],
+  wallet: null,
+};
+
+/**
+ * La cuenta que lleva el nombre del banco del aviso, solo si es UNA. Con dos («BCP Crédito» y «BCP Débito») no se elige,
+ * aunque el tipo apunte a una: eso ya lo intentó la IA. Tampoco si el tipo la contradice, o si su nombre trae otros 4 dígitos.
+ */
+function accountByBank(bank: string | null, kind: AccountKind | null, last4: string | null, accounts: MailContext["accounts"]): string | null {
+  const wanted = bank ? bankWords(bank) : [];
+  if (wanted.length === 0) return null;
+  const matches = accounts.filter((a) => {
+    const words = bankWords(a.name);
+    return words.some((_, i) => wanted.every((w, j) => words[i + j] === w));
+  });
+  if (matches.length !== 1) return null;
+  const [only] = matches;
+  const fits = kind ? KINDS_THAT_FIT[kind] : null;
+  if (fits && !fits.includes(only.kind)) return null;
+  const digits = only.name.match(/(?<!\d)\d{4}(?!\d)/g);
+  if (last4 && digits && !digits.includes(last4)) return null;
+  return only.name;
 }
 
 /**
