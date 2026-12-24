@@ -39,6 +39,8 @@ struct InboxView: View {
     /// por apertura, al aparecer, y después vive detrás del (i) del título.
     @State private var muestraTextoExplicativo = false
     @State private var textoExplicativoDecidido = false
+    /// Las fichas de la Bandeja vacía ya cayeron en esta visita (card YAL-725).
+    @State private var fichasYaCayeron = false
     /// El toque de una notificación de algo de la Bandeja deja su fila a la vista y resaltada (YAL-364).
     @State private var filaALaVista = BandejaFilaALaVista()
     @State private var selectedDraft: InboxDraft?
@@ -1284,8 +1286,9 @@ struct InboxView: View {
                 if let estadoAviso = estadoAvisoBanco {
                     BuscandoAvisoBancoView(forma: .vacio, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
                 } else {
-                    // Bandeja al día: Yala IA en reposo en el sitio del icono (punto 8, card YAL-457).
-                    BandejaVaciaConMascota(title: L10n.Inbox.noPending, message: L10n.Inbox.noPendingDescription)
+                    // Bandeja al día: «Todo cae en la alcancía» (card YAL-725).
+                    BandejaVaciaConMascota(title: L10n.Inbox.noPending, message: L10n.Inbox.noPendingDescription,
+                                           yaCayeron: $fichasYaCayeron)
                 }
                 // «Conecta tu IA» (decisión D8): la puerta en la Bandeja vacía, hasta que una IA apunte algo.
                 if ConectaTuIALogic.showsInboxDoor(isPendingFilter: selectedFilter == .pending,

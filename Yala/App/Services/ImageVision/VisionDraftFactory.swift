@@ -54,6 +54,7 @@ import SwiftData
         return response.transactions.map { transaction in
             createDraft(
                 from: transaction,
+                esLista: response.imageType.lowercased() == "list",
                 sourceType: sourceType,
                 rawText: rawText,
                 confidence: response.confidence,
@@ -68,6 +69,7 @@ import SwiftData
 
     private static func createDraft(
         from transaction: VisionTransaction,
+        esLista: Bool,
         sourceType: DraftSourceType,
         rawText: String?,
         confidence: VisionConfidence,
@@ -126,7 +128,7 @@ import SwiftData
 
         // Create the draft
         let draft = InboxDraft(
-            note: note,
+            note: note.isEmpty ? nombreSinNombre(transaction, esLista: esLista) : note,
             amount: transaction.amount,
             date: parsedDate,
             subcategory: matchedSubcategory,
@@ -184,5 +186,16 @@ import SwiftData
     /// `VisionNoteCleaner`, también de las respuestas que el prompt nuevo no evite.
     static func buildNote(merchant: String?, note: String?) -> String {
         VisionNoteCleaner.note(merchant: merchant, note: note)
+    }
+
+    /// El nombre de un movimiento que llegó sin comercio ni nota: «Transferencia» si lo parece, o vacío como antes. El
+    /// modelo deja así algunas transferencias de un estado de cuenta (card YAL-732) y la respuesta no trae un campo que
+    /// lo diga: cuenta que lo diga el medio de pago o el tipo o que, en una LISTA, venga sin tipo de comercio, que es lo
+    /// que el prompt pide para una persona o una transferencia. Un recibo sin nombre legible sigue vacío.
+    /// Solo es el texto: la categoría se busca con la nota leída, no con este nombre.
+    static func nombreSinNombre(_ transaction: VisionTransaction, esLista: Bool) -> String {
+        let loDice = [transaction.merchantKind, transaction.payment].contains { $0?.lowercased().contains("transf") == true }
+        let sinTipo = VisionMerchantKind.parse(transaction.merchantKind) == nil
+        return loDice || (esLista && sinTipo) ? LoteChicoConciliacionBandejaTexto.transferencia : ""
     }
 }

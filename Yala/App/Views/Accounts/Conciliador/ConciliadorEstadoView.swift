@@ -40,6 +40,8 @@ struct ConciliadorEstadoView: View {
                         .foregroundStyle(.thSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // Desde «vacío» se guarda sin pasar por la lista: el aviso de signos va también aquí.
+                if pantalla == .vacio { ConciliadorAvisoSignos(modelo: modelo) }
             }
             .padding(DS.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)

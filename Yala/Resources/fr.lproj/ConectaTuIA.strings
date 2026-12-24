@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "Elle arrête de lire et de noter tout de suite. Ce que tu as déjà confirmé reste dans Yala.";
 "conectaTuIA.disconnect.failed" = "Impossible de déconnecter. Réessaie.";
 "conectaTuIA.inbox.title" = "Note depuis ton IA";
-"conectaTuIA.inbox.message" = "Dis à Claude « note 25 pour le déjeuner » et ça arrive ici.";
+"conectaTuIA.inbox.message" = "Dis à Claude, ChatGPT ou Grok « note 25 pour le déjeuner » et ça arrive ici.";
 "conectaTuIA.inbox.button" = "Connecter";
 "conectaTuIA.filter.fromAI" = "De ton IA";
 "conectaTuIA.paso7.name" = "Ton IA";

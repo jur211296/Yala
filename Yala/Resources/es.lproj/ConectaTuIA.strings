@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "Deja de leer y de apuntar al momento. Lo que ya confirmaste se queda en Yala.";
 "conectaTuIA.disconnect.failed" = "No se pudo desconectar. Inténtalo de nuevo.";
 "conectaTuIA.inbox.title" = "Apunta desde tu IA";
-"conectaTuIA.inbox.message" = "Dile a Claude «apunta 25 de almuerzo» y llega aquí.";
+"conectaTuIA.inbox.message" = "Dile a Claude, ChatGPT o Grok «apunta 25 de almuerzo» y llega aquí.";
 "conectaTuIA.inbox.button" = "Conectar";
 "conectaTuIA.filter.fromAI" = "De tu IA";
 "conectaTuIA.paso7.name" = "Tu IA";

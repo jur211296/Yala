@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "Sie hört sofort auf zu lesen und einzutragen. Was du schon bestätigt hast, bleibt in Yala.";
 "conectaTuIA.disconnect.failed" = "Trennen hat nicht geklappt. Versuch es noch einmal.";
 "conectaTuIA.inbox.title" = "Aus deiner KI eintragen";
-"conectaTuIA.inbox.message" = "Sag Claude „trag 25 fürs Mittagessen ein“ und es landet hier.";
+"conectaTuIA.inbox.message" = "Sag Claude, ChatGPT oder Grok „trag 25 fürs Mittagessen ein“ und es landet hier.";
 "conectaTuIA.inbox.button" = "Verbinden";
 "conectaTuIA.filter.fromAI" = "Von deiner KI";
 "conectaTuIA.paso7.name" = "Deine KI";

@@ -183,6 +183,7 @@ struct ImportarUltimoMesView: View {
     private var pasoLeer: some View {
         Importar24PasoLeer(
             archivo: archivo, detalleArchivo: detalleArchivo, tipo: tipo, lineas: lineasDeAvance,
+            avance: Importar24Avance(lector),
             nota: notaDeLectura, notaEsError: notaEsError,
             alTenerProblemas: { muestraProblemas = true })
     }
@@ -214,7 +215,9 @@ struct ImportarUltimoMesView: View {
         case .completo(let registros):
             lineas.append(.init(id: "result", texto: L10n.Importar24.readRecords(registros), estado: .hecha))
         case .parcial(_, _, let fallidas):
-            lineas.append(.init(id: "result", texto: L10n.Importar24.pagesFailed(fallidas), estado: .aviso))
+            lineas.append(.init(id: "result",
+                                texto: L10n.Importar24.failedLine(fallidas, timedOut: lector.paginasPorTiempo),
+                                estado: .aviso))
         case .nada:
             lineas.append(.init(id: "result", texto: L10n.Importar24.nothingTitle, estado: .aviso))
         case .fallo:
@@ -234,7 +237,7 @@ struct ImportarUltimoMesView: View {
         case .nada:
             return L10n.Importar24.nothingBody
         case .fallo(let fallo):
-            return mensaje(fallo)
+            return L10n.Importar24.timedOutNote(fallo, timedOut: lector?.paginasPorTiempo ?? []) ?? mensaje(fallo)
         case .completo:
             guard let fuera = lector?.paginasFuera, fuera > 0 else { return nil }
             return L10n.Importar24.pagesLeftOut(lector?.paginas.count ?? 0)

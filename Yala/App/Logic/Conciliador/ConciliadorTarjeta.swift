@@ -13,6 +13,9 @@
 //     sube una vez y sus filas se reparten por moneda: cada línea se compara aparte, con sus registros y su saldo.
 //  3. Las cuotas: el banco lista cada mes «CUOTA 02/06» de una compra que Yala guardó UNA vez, entera, el día de la
 //     compra (`CompraEnCuotasLogic`). Aquí se reconoce ese texto; el emparejamiento lo hace el motor.
+//  4. La tabla aparte de compras en cuotas de algunos bancos (YAL-715): cada fila llega con sus campos (`CuotaDelBanco`), sin
+//     repetir la que el banco ya listó entre los movimientos, y de una cuota sin compra en Yala sale la compra completa que se
+//     propone (`CompraPropuesta`).
 //
 
 import Foundation
@@ -147,6 +150,10 @@ enum ConciliadorTarjeta {
         let saldoInicial: Double
         /// Las compras en cuotas de esta línea anteriores al período (sus cuotas llegan en este estado de cuenta).
         var cuotasAnteriores: [ConciliadorMotor.RegistroYala] = []
+        /// Los registros de los últimos días de antes del período, que el banco pudo asentar ya dentro.
+        var previos: [ConciliadorMotor.RegistroYala] = []
+        /// Lo de antes del período y si se proponen compras en cuotas (solo en tarjetas).
+        var cuotas = ConciliadorMotor.ContextoDeCuotas()
     }
 
     struct ResultadoLinea: Equatable {
@@ -168,7 +175,8 @@ enum ConciliadorTarjeta {
             var resultado = ConciliadorMotor.conciliar(
                 banco: reparto.porLinea[entrada.linea.id] ?? [], yala: entrada.yala, mes: periodo,
                 monedaCuenta: entrada.linea.moneda, saldoInicial: entrada.saldoInicial,
-                cuotasAnteriores: entrada.cuotasAnteriores, pagoDelPeriodo: pagoDelPeriodo, calendar: calendar)
+                cuotasAnteriores: entrada.cuotasAnteriores, pagoDelPeriodo: pagoDelPeriodo, previos: entrada.previos,
+                contexto: entrada.cuotas, calendar: calendar)
             if indice == 0 { resultado.otraMoneda += reparto.otraMoneda }
             return ResultadoLinea(linea: entrada.linea, resultado: resultado)
         }
@@ -204,8 +212,211 @@ enum ConciliadorTarjeta {
 
     /// La marca de una fila: en el texto crudo del banco o en el nombre sugerido (la que trae números gana).
     static func marcaDeCuota(_ fila: ConciliadorMotor.FilaBanco) -> MarcaDeCuota? {
+        if let cuota = fila.cuota { return MarcaDeCuota(numero: cuota.numero, de: cuota.de) }
         let crudo = marcaDeCuota(fila.crudo)
         if let crudo, crudo.numero != nil { return crudo }
         return marcaDeCuota(fila.nombre) ?? crudo
+    }
+
+    // MARK: - La tabla de compras en cuotas (YAL-715)
+
+    /// Lo que el banco dice de una cuota en su tabla aparte. Lo que la tabla no trae es `nil`.
+    struct CuotaDelBanco: Equatable {
+        /// La cuota `numero` de `de`, o los dos `nil` si la tabla no lo dice o no tiene sentido.
+        let numero: Int?
+        let de: Int?
+        var fechaCompra: Date?
+        /// La compra entera.
+        var montoOriginal: Double?
+        var capital: Double?
+        var interes: Double?
+        /// Lo que se cobra este mes: capital más interés.
+        let delMes: Double
+    }
+
+    /// Una fila de la tabla lista para comparar: con cuánto entra y si su interés va en otra fila del banco.
+    struct CuotaLeida: Equatable {
+        let origen: VisionInstallment
+        let importe: Double
+        /// Si el banco la lista también entre los movimientos.
+        var enMovimientos = false
+    }
+
+    struct Union: Equatable {
+        /// Las posiciones de los movimientos que son una fila de la tabla: no se comparan dos veces.
+        var repetidos = Set<Int>()
+        var cuotas: [CuotaLeida] = []
+    }
+
+    /// Junta la tabla de cuotas con los movimientos. El banco suele listar la misma cuota en los dos sitios: manda la tabla,
+    /// que dice más. Si entre los movimientos va solo el capital, la cuota entra por el capital: el interés es otra fila.
+    static func unir(_ cuotas: [VisionInstallment], con movimientos: [VisionTransaction]) -> Union {
+        var union = Union()
+        for cuota in cuotas {
+            guard let delMes = cuota.importeDelMes else { continue }
+            let libres = movimientos.indices.filter { !union.repetidos.contains($0) }
+            let indice = libres.first { cuota.esLaMisma(que: movimientos[$0]) }
+                ?? libres.first { cuota.esLaMismaConCargo(que: movimientos[$0]) }
+            var importe = delMes
+            if let indice {
+                union.repetidos.insert(indice)
+                importe = abs(movimientos[indice].amount ?? delMes)
+            }
+            union.cuotas.append(CuotaLeida(origen: cuota, importe: importe, enMovimientos: indice != nil))
+        }
+        return union
+    }
+
+    /// Los campos de la tabla con su fecha y sus números comprobados.
+    static func cuotaDelBanco(_ cuota: VisionInstallment, fechaCompra: Date?) -> CuotaDelBanco? {
+        guard let delMes = cuota.importeDelMes else { return nil }
+        var numeros: (Int, Int)?
+        if let k = cuota.current, let n = cuota.total, k >= 1, k <= n, CuotasCalculo.cuotasRange.contains(n) { numeros = (k, n) }
+        func positivo(_ valor: Double?) -> Double? { valor.map(abs).flatMap { $0 > 0 && $0.isFinite ? $0 : nil } }
+        return CuotaDelBanco(numero: numeros?.0, de: numeros?.1, fechaCompra: fechaCompra,
+                             montoOriginal: positivo(cuota.originalAmount), capital: positivo(cuota.principal),
+                             interes: positivo(cuota.interest), delMes: delMes)
+    }
+
+    /// El día con el que entran las filas de la tabla, que no traen el del cobro: el último del período, o el último del
+    /// documento si ninguno de sus movimientos es de este período (es el estado de cuenta de otro mes).
+    static func diaDeLasCuotas(_ periodo: DateInterval, movimientos: [Date], calendar: Calendar) -> Date {
+        if let ultimo = movimientos.max(), !movimientos.contains(where: periodo.contains) { return ultimo }
+        return calendar.startOfDay(for: periodo.end)
+    }
+
+    /// Algunos bancos fechan «CUOTA 03/12» el día de la COMPRA, meses antes: por su fecha quedaría fuera del período. Es una
+    /// cuota de este período si los meses desde esa fecha dan ese número; `dia` es el del período (`diaDeLasCuotas`: si el
+    /// documento es de otro mes, cae fuera y no se toca nada).
+    static func cuotaConFechaDeCompra(_ movimiento: VisionTransaction, fecha: Date?, periodo: DateInterval, dia: Date,
+                                      calendar: Calendar) -> CuotaDelBanco? {
+        guard let monto = movimiento.amount, monto < 0, let fecha, fecha < periodo.start, periodo.contains(dia),
+              let marca = [movimiento.note, movimiento.merchant].compactMap({ $0 }).compactMap({ marcaDeCuota($0) })
+                  .first(where: { $0.numero != nil }),
+              let k = marca.numero, k >= 2,
+              (k - 1...k + 1).contains(CuotasCalculo.meses(desde: fecha, hasta: periodo.end, calendar: calendar))
+        else { return nil }
+        return CuotaDelBanco(numero: k, de: marca.de, fechaCompra: fecha, delMes: -monto)
+    }
+
+    // MARK: - La compra que se propone
+
+    /// La compra en cuotas completa detrás de una cuota que Yala no tiene.
+    struct CompraPropuesta: Equatable {
+        /// Por qué conviene registrar solo la cuota: la compra completa contaría algo dos veces.
+        enum Aviso: Equatable {
+            /// Yala ya tiene esas cuotas anteriores como gastos sueltos.
+            case cuotasComoGastos(Int)
+            /// La compra es de antes del saldo inicial de la tarjeta o de su último ajuste, que ya puede incluirla.
+            case antesDelSaldo
+            /// Yala tiene una compra en cuotas parecida, o un gasto de grupo que es esa compra.
+            case registroParecido
+        }
+
+        /// El total de la compra, positivo.
+        var monto: Double
+        /// El banco no dice el total: sale de la cuota.
+        var montoAproximado: Bool
+        var fecha: Date
+        var fechaAproximada: Bool
+        let numero: Int
+        let cuotas: Int
+        /// Fracción; 0 sin intereses.
+        var tea: Double
+        let primerPago: Date
+        let cuotaDelMes: Double
+        let interesDelMes: Double?
+        var aviso: Aviso?
+
+        var terminos: CompraEnCuotasLogic.Terminos {
+            CompraEnCuotasLogic.Terminos(monto: monto, cuotas: cuotas, tea: tea, primerPago: primerPago)
+        }
+
+        /// Con el total y la fecha que escribe la persona; la tasa, la que da la cuota del banco con ese total.
+        func corregida(monto: Double, fecha: Date) -> CompraPropuesta {
+            var nueva = self
+            nueva.fecha = fecha
+            nueva.fechaAproximada = false
+            guard monto != self.monto else { return nueva }
+            nueva.monto = monto
+            nueva.montoAproximado = false
+            nueva.tea = 0
+            if case .tea(let tasa) = InteresCuotasLogic.teaDesdeCuota(monto: monto, cuota: cuotaDelMes, cuotas: cuotas) {
+                nueva.tea = tasa
+            }
+            return nueva
+        }
+
+        /// Lo que Yala tendrá al final del período si se registra: la compra entera y el interés de las cuotas ya cobradas
+        /// (`InteresCuotasService` los apunta al guardarla). Negativo.
+        var montoEnYala: Double {
+            let intereses = (terminos.plan?.filas.prefix(numero) ?? []).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.interes) }
+            return -(monto + Double(intereses) / 100)
+        }
+    }
+
+    /// Reconstruye la compra de una fila «cuota k de n». Con el total del banco, la TEA sale de su cuota. Sin él: del capital y
+    /// el interés si los dice (la cuota francesa los fija), o de multiplicar la cuota por `n`. `nil` si no se sabe k o n, o si
+    /// es una sola cuota.
+    static func propuesta(_ fila: ConciliadorMotor.FilaBanco, pago: Date?, hasta fin: Date,
+                          calendar: Calendar) -> CompraPropuesta? {
+        // «INTERES CUOTA 03/12» es el interés de otra fila, no una compra.
+        guard fila.monto < 0, fila.cuota != nil || !ConciliadorMotor.esFilaDeIntereses(fila), let marca = marcaDeCuota(fila),
+              let k = marca.numero, let n = marca.de, n >= 2 else { return nil }
+        let banco = fila.cuota
+        let cuota = banco?.delMes ?? abs(fila.monto)
+        var monto = cuota * Double(n), tea = 0.0
+        if let original = banco?.montoOriginal {
+            monto = original
+            if case .tea(let tasa) = InteresCuotasLogic.teaDesdeCuota(monto: original, cuota: cuota, cuotas: n) { tea = tasa }
+        } else if let capital = banco?.capital, let interes = banco?.interes, capital > 0, interes > 0 {
+            // En la cuota francesa, capital(k) = cuota / (1 + i)^(n − k + 1).
+            let i = pow((capital + interes) / capital, 1 / Double(n - k + 1)) - 1
+            monto = (capital + interes) * (1 - pow(1 + i, -Double(n))) / i
+            tea = pow(1 + i, 12) - 1
+        }
+        guard monto.isFinite, tea.isFinite, monto > 0 else { return nil }
+        func antes(_ fecha: Date) -> Date { calendar.date(byAdding: .month, value: 1 - k, to: fecha) ?? fecha }
+        return CompraPropuesta(
+            monto: Double(CuotasCalculo.cents(monto)) / 100, montoAproximado: banco?.montoOriginal == nil,
+            fecha: min(banco?.fechaCompra ?? antes(fila.fecha), fin), fechaAproximada: banco?.fechaCompra == nil,
+            numero: k, cuotas: n, tea: tea, primerPago: calendar.startOfDay(for: antes(pago ?? fila.fecha)),
+            cuotaDelMes: cuota, interesDelMes: banco?.interes)
+    }
+}
+
+extension VisionInstallment {
+    /// Lo que se cobra este mes, positivo. Si la columna «cuota» es solo el capital y el interés va al lado, se suman.
+    var importeDelMes: Double? {
+        let capital = principal.map(abs), interes = abs(interest ?? 0)
+        let suma = capital.map { $0 + interes }
+        guard let mes = monthlyAmount.map(abs) ?? suma, mes.isFinite, mes > 0 else { return nil }
+        if let capital, let suma, interes > 0, ConciliadorMotor.mismoMonto(mes, capital) { return suma }
+        return mes
+    }
+
+    /// Si un movimiento del estado de cuenta es esta misma cuota: un cargo por la cuota o por su capital, con el mismo «k/n» o,
+    /// si el movimiento no lo dice, un nombre parecido.
+    func esLaMisma(que movimiento: VisionTransaction) -> Bool {
+        guard let monto = movimiento.amount, monto < 0, let mes = importeDelMes,
+              ConciliadorMotor.mismoMonto(-monto, mes) || principal.map({ ConciliadorMotor.mismoMonto(-monto, abs($0)) }) == true
+        else { return false }
+        let textos = [movimiento.note, movimiento.merchant].compactMap { $0 }
+        let parecido = textos.contains { ConciliadorMotor.nombresCasan(merchant ?? "", $0) }
+        if let marca = textos.compactMap({ ConciliadorTarjeta.marcaDeCuota($0) }).first(where: { $0.numero != nil }),
+           let current, let total {
+            return marca.numero == current && marca.de == total
+        }
+        return parecido
+    }
+
+    /// La misma cuota con un monto algo distinto en los movimientos (un seguro, un redondeo): el mismo «k/n», un nombre parecido
+    /// y como mucho un 5 % de diferencia.
+    func esLaMismaConCargo(que movimiento: VisionTransaction) -> Bool {
+        guard let monto = movimiento.amount, monto < 0, let mes = importeDelMes, abs(-monto - mes) <= mes * 0.05,
+              let current, let total else { return false }
+        let textos = [movimiento.note, movimiento.merchant].compactMap { $0 }
+        return textos.compactMap { ConciliadorTarjeta.marcaDeCuota($0) }.contains { $0.numero == current && $0.de == total }
+            && textos.contains { ConciliadorMotor.nombresCasan(merchant ?? "", $0) }
     }
 }

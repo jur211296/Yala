@@ -10,6 +10,11 @@
 //  del banco de compras que Yala ya tiene en cuotas salen aparte, plegadas y desmarcadas. Una cuenta o una tarjeta de una
 //  sola moneda se ven como siempre.
 //
+//  Antes de lo que falta va «¿Son el mismo gasto?» (YAL-712): lo que quizá ya está en Yala con otra fecha, otro nombre o
+//  casi el mismo monto. Sin contestar no se registra ni cuenta como falta.
+//
+//  Las compras en cuotas (YAL-715) van en su tarjeta, antes de los días: `ConciliadorCuotasView`.
+//
 
 import SwiftData
 import SwiftUI
@@ -43,7 +48,7 @@ struct ConciliadorResultadoView: View {
 
     /// El saldo de la línea a la vista con lo marcado, y el del banco.
     private var saldoFinal: Double { modelo.saldoFinal(resultado) }
-    private var saldoBanco: Double { resultado.saldoBanco }
+    private var saldoBanco: Double { modelo.saldoBanco(resultado) }
     private var cuadraAhora: Bool { ConciliadorMotor.cuadra(saldoFinal, saldoBanco) }
 
     /// Todo lo que falta, en todas las líneas: lo que marca «Marcar todos».
@@ -62,7 +67,13 @@ struct ConciliadorResultadoView: View {
             LazyVStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 if variasMonedas { selectorDeMoneda }
                 cabecera
-                ForEach(ConciliadorLogica.faltasPorDia(resultado.faltan)) { dia in
+                ConciliadorAvisoSignos(modelo: modelo)
+                if preguntas.total > 0 { mismoGasto }
+                if let lineaVisible, hayCuotas {
+                    ConciliadorCuotasView(modelo: modelo, linea: lineaVisible, alEditar: alEditar)
+                        .id(lineaVisible.linea.id)
+                }
+                ForEach(ConciliadorLogica.faltasPorDia(resultado.faltan.filter { resultado.propuestas[$0.id] == nil })) { dia in
                     seccionDia(dia)
                 }
                 if !resultado.cuotasRegistradas.isEmpty { seccionCuotas }
@@ -94,13 +105,47 @@ struct ConciliadorResultadoView: View {
                 .accessibilityIdentifier("conciliador_toggle_all")
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
+        .safeAreaBar(edge: .bottom, spacing: DS.Spacing.none) {
             if !barraEnLaLista {
                 barra
                     .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.top, DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.sm)
+                    .background { panelDeLaBarra }
             }
         }
+        // El panel ya separa la barra de la lista: el difuminado del sistema dejaba ver las tarjetas por debajo.
+        .scrollEdgeEffectHidden(true, for: .bottom)
+    }
+
+    /// El fondo de la barra: sólido y hasta el borde de la pantalla (Jürgen, 23-dic-2026: transparente se veía «sobrepuesta»).
+    /// Debajo del color de tarjeta va el de la pantalla: en los temas oscuros el de tarjeta es translúcido.
+    private var panelDeLaBarra: some View {
+        let forma = UnevenRoundedRectangle(topLeadingRadius: DS.Radius.xl, topTrailingRadius: DS.Radius.xl, style: .continuous)
+        return forma
+            .fill(theme.background)
+            .shadow(color: .black.opacity(0.10), radius: 12, y: -2)
+            .overlay { forma.fill(theme.card) }
+            .overlay { forma.stroke(theme.primaryText.opacity(0.08), lineWidth: 0.5) }
+            .ignoresSafeArea(edges: .bottom)
+    }
+
+    // MARK: - ¿Son el mismo gasto?
+
+    private var preguntas: ConciliadorModelo.Preguntas { modelo.preguntas(en: lineaVisible?.linea.id) }
+
+    private var mismoGasto: some View {
+        ConciliadorMismoGastoView(pares: resultado.posibles, preguntas: preguntas, moneda: moneda,
+                                  categoria: { modelo.categoria(de: $0) },
+                                  alResponder: { modelo.responder($0, $1) },
+                                  alDeshacer: { modelo.deshacerRespuesta(en: lineaVisible?.linea.id) })
+            // Otra moneda, otras preguntas: sin animar de una a otra.
+            .id(lineaVisible?.linea.id)
+    }
+
+    /// Alguna compra en cuotas que falta o que ya está como un solo gasto.
+    private var hayCuotas: Bool {
+        !resultado.convertibles.isEmpty || resultado.faltan.contains { resultado.propuestas[$0.id] != nil }
     }
 
     private var todasMarcadas: Bool {
@@ -117,7 +162,7 @@ struct ConciliadorResultadoView: View {
                     nombre: ConciliadorTexto.nombreDeMoneda(linea.linea.moneda),
                     faltan: linea.resultado.faltan.count,
                     cuadra: linea.resultado.faltan.isEmpty
-                        && ConciliadorMotor.cuadra(modelo.saldoFinal(linea.resultado), linea.resultado.saldoBanco))
+                        && ConciliadorMotor.cuadra(modelo.saldoFinal(linea.resultado), modelo.saldoBanco(linea.resultado)))
             },
             elegida: lineaVisible?.linea.id,
             alElegir: { lineaElegida = $0 })
@@ -481,15 +526,18 @@ struct ConciliadorResultadoView: View {
     // MARK: - La barra de abajo
 
     private var barra: some View {
-        VStack(spacing: DS.Spacing.sm) {
+        VStack(spacing: DS.Spacing.md) {
             AdaptiveRowStack {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text(esDeuda ? L10n.ConciliadorTarjeta.deudaTerminaria : ConciliadorTexto.saldoTerminaria)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
                     AmountText(value: esDeuda ? abs(saldoFinal) : saldoFinal, currencyCode: moneda,
-                               font: DS.Typography.headline, animatesValue: true)
-                    Text(ConciliadorTexto.bancoDice(monto(esDeuda ? abs(saldoBanco) : saldoBanco)))
+                               font: DS.Typography.headline, isEstimate: modelo.esAproximado(resultado, delBanco: false),
+                               animatesValue: true)
+                    Text(ConciliadorTexto.bancoDice(appPreferences.currency(
+                        esDeuda ? abs(saldoBanco) : saldoBanco, currencyCode: moneda, 
+                        isEstimate: modelo.esAproximado(resultado, delBanco: true))))
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
                 }
@@ -510,8 +558,7 @@ struct ConciliadorResultadoView: View {
                     alConfirmar(.bandeja)
                 }
                 .accessibilityIdentifier("conciliador_to_inbox")
-                YalaPrimaryButton(ConciliadorTexto.registrar(max(marcadasTodas, 1),
-                                                             todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty),
+                YalaPrimaryButton(tituloRegistrar,
                                   isDisabled: !puedeRegistrar, keepsDisabledToneInBar: true) {
                     alConfirmar(.registrar)
                 }
@@ -525,10 +572,17 @@ struct ConciliadorResultadoView: View {
         barraEnLaLista ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
     }
 
+    /// «Registrar los N»; «Guardar» si no hay nada que registrar y solo quedan pares contestados.
+    private var tituloRegistrar: String {
+        if marcadasTodas == 0, modelo.hayIgualesPorGuardar || !modelo.convertidos.isEmpty { return L10n.Action.save }
+        return ConciliadorTexto.registrar(max(marcadasTodas, 1), todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty)
+    }
+
     /// «Registrar» con nada marcado solo tiene sentido si hay montos o movimientos que aplicar.
     private var puedeRegistrar: Bool {
         guard modelo.marcadasSinCategoria == 0 else { return false }
-        return marcadasTodas > 0 || !modelo.corregidos.isEmpty || !modelo.movidos.isEmpty
+        return marcadasTodas > 0 || !modelo.corregidos.isEmpty || !modelo.movidos.isEmpty || modelo.hayIgualesPorGuardar
+            || !modelo.convertidos.isEmpty
     }
 
     private var etiquetaSaldo: some View {

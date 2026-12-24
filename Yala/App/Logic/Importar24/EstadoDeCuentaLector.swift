@@ -166,11 +166,13 @@ final class EstadoDeCuentaLector {
         guard let contenido = paginas.first(where: { $0.numero == numero })?.contenido else { return nil }
         do {
             let respuesta = try await lectura(contenido, numero)
-            let utiles = respuesta.transactions.filter { $0.amount != nil }
-            if respuesta.imageType == "unknown" || utiles.isEmpty {
+            let utiles = respuesta.imageType == "unknown" ? [] : respuesta.transactions.filter { $0.amount != nil }
+            // Una página puede traer solo la tabla de compras en cuotas (YAL-715).
+            let registros = utiles.count + respuesta.installments.filter { $0.importeDelMes != nil }.count
+            if registros == 0 {
                 anotar(numero, estado: .vacia)
             } else {
-                anotar(numero, estado: .leida(registros: utiles.count), respuesta: respuesta)
+                anotar(numero, estado: .leida(registros: registros), respuesta: respuesta)
             }
             return nil
         } catch {
@@ -218,19 +220,46 @@ final class EstadoDeCuentaLector {
         Importar24Logica.desenlace(paginas.map { $0.estado ?? .vacia })
     }
 
-    /// Las respuestas leídas, ya con la moneda del documento heredada.
+    /// Las respuestas leídas, ya con la moneda del documento heredada (también sus cuotas, que la herencia no conoce).
     var respuestas: [VisionResponse] {
-        PDFPageImport.inheritingDocumentCurrency(paginas.compactMap(\.respuesta))
+        let leidas = paginas.compactMap(\.respuesta)
+        let moneda = PDFPageImport.documentCurrency(leidas)
+        return zip(leidas, PDFPageImport.inheritingDocumentCurrency(leidas)).map { leida, heredada in
+            var respuesta = heredada
+            respuesta.installments = leida.installments.map { cuota in
+                var cuota = cuota
+                if (cuota.currency ?? "").trimmingCharacters(in: .whitespaces).isEmpty { cuota.currency = moneda }
+                return cuota
+            }
+            return respuesta
+        }
     }
+
+    /// Las filas de la tabla de compras en cuotas de todas las páginas.
+    var cuotas: [VisionInstallment] { respuestas.flatMap(\.installments) }
 
     /// La moneda que escribe el documento, si es una sola.
     var monedaDelDocumento: String? {
         PDFPageImport.documentCurrency(paginas.compactMap(\.respuesta))
     }
 
-    /// Los borradores de lo leído, sin insertar: el que llama decide dónde van.
+    /// Los borradores de lo leído, sin insertar: el que llama decide dónde van. «Empieza con tu último mes» no compara
+    /// nada: ahí la cuota del mes de la tabla de cuotas entra como un gasto más, salvo que ya esté entre los movimientos.
     func borradores(context: ModelContext) -> [InboxDraft] {
-        respuestas.flatMap { VisionDraftFactory.makeDrafts(from: $0, rawText: nil, context: context) }
+        let respuestas = respuestas
+        var borradores = respuestas.flatMap { VisionDraftFactory.makeDrafts(from: $0, rawText: nil, context: context) }
+        let movimientos = respuestas.flatMap(\.transactions)
+        let sueltas = ConciliadorTarjeta.unir(cuotas, con: movimientos).cuotas.filter { !$0.enMovimientos }.map { cuota in
+            VisionTransaction(
+                amount: -cuota.importe, date: movimientos.compactMap(\.date).max() ?? cuota.origen.purchaseDate,
+                merchant: cuota.origen.merchant, note: nil, currency: cuota.origen.currency, merchantKind: cuota.origen.merchantKind)
+        }
+        if let confianza = respuestas.first?.confidence, !sueltas.isEmpty {
+            borradores += VisionDraftFactory.makeDrafts(
+                from: VisionResponse(imageType: "list", transactions: sueltas, confidence: confianza), rawText: nil,
+                context: context)
+        }
+        return borradores
     }
 
     /// Las fechas leídas, para «Del 1 al 30 de noviembre».

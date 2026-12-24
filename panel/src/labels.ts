@@ -147,6 +147,7 @@ export const TASK_LABELS: Record<string, string> = {
   "receipt.photo": "Repartir un recibo (foto)",
   "receipt.voice": "Repartir un recibo (voz)",
   "statement.read": "Leer una página de estado de cuenta",
+  "statement.match": "Casar cobros del banco con registros",
   "text.parse": "Entender una frase",
   "trends.summary": "Resumen de tendencias",
   "voice.transcribe": "Transcribir una nota de voz",

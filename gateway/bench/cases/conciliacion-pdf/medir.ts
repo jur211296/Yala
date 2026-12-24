@@ -44,7 +44,9 @@ function cuerpo(c: Caso, forma: string): Record<string, unknown> {
   const dia = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${c.today}T12:00:00Z`));
   // En Swift, «\\» al final de línea une las dos líneas: aquí también.
   const plantilla = swiftMultilineAfter(readRepoFile("Yala/App/Services/ImageVision/ImageVisionService.swift"), "func makeStatementTextQuery(").replace(/\\\n/g, "");
+  const cuotas = swiftMultilineAfter(readRepoFile("Yala/App/Services/ImageVision/ImageVisionService.swift"), "static let installmentRules").replace(/\\\n/g, "");
   const user = interpolate(plantilla, {
+    "Self.installmentRules": cuotas,
     "currentDayAndDateString()": `${dia}, ${c.today}`,
     text: readFileSync(new URL(`${c.id}.txt`, AQUI), "utf8"),
   });

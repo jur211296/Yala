@@ -9,6 +9,7 @@ import { insightsCashflowTask } from "./insights.cashflow";
 import { insightsDeviationTask } from "./insights.deviation";
 import { trendsSummaryTask } from "./trends.summary";
 import { inboxEnrichTask } from "./inbox.enrich";
+import { statementMatchTask } from "./statement.match";
 import type { BenchTask } from "./types";
 
 /**
@@ -32,6 +33,8 @@ export const TASK_REGISTRY: readonly BenchTask<any>[] = [
   trendsSummaryTask,
   // --- 2.3.1 · capa de IA liviana de la Bandeja ---
   inboxEnrichTask,
+  // --- 2.4 · conciliador con IA ---
+  statementMatchTask,
 ];
 
 export function taskByName(name: string): BenchTask {

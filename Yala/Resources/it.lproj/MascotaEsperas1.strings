@@ -1,0 +1,42 @@
+/*
+  MascotaEsperas1.strings
+  La Bandeja vacía y las dos primeras esperas con la Gota (card YAL-725): «Conciliar con tu banco» y «Empieza con tu
+  último mes». Se leen con `MascotaEsperas1Texto`. Las formas `.one` no llevan número con formato.
+*/
+
+/* La Bandeja vacía: qué llega ahí, en primera persona (lo dice Yala IA) */
+"mascotaEsperas1.bandeja.vacio" = "Qui arriva quello che ho registrato per te: voce, foto, email, Apple Pay, Siri e pagamenti pianificati.";
+
+/* Paso «leer», ya hecho */
+"mascotaEsperas1.paginas.hecho.one" = "Ho letto la pagina";
+"mascotaEsperas1.paginas.hecho.other" = "Ho letto le %d pagine";
+
+/* Paso «leer», por empezar */
+"mascotaEsperas1.paginas.falta.one" = "Leggere la pagina";
+"mascotaEsperas1.paginas.falta.other" = "Leggere le %d pagine";
+"mascotaEsperas1.paginas.falta.sinNumero" = "Leggere le pagine";
+
+/* Debajo del paso «leyendo», mientras no hay cifra */
+"mascotaEsperas1.conciliar.leer.espera" = "Possono volerci alcuni secondi";
+"mascotaEsperas1.conciliar.leer.van.one" = "1 movimento finora";
+"mascotaEsperas1.conciliar.leer.van.other" = "%d movimenti finora";
+
+/* Conciliar con tu banco: los otros pasos, por empezar, en curso y hechos */
+"mascotaEsperas1.conciliar.contar.falta" = "Contare i movimenti";
+"mascotaEsperas1.conciliar.comparar.falta" = "Confrontare con le tue registrazioni";
+"mascotaEsperas1.conciliar.comparar.activo" = "Confronto con le tue registrazioni";
+"mascotaEsperas1.conciliar.comparar.hecho" = "Ho confrontato con le tue registrazioni";
+
+/* De qué día a qué día se compara */
+"mascotaEsperas1.conciliar.comparar.rango" = "Dal %1$@ al %2$@";
+"mascotaEsperas1.conciliar.nombres.falta" = "Cercare lo stesso pagamento con un altro nome";
+"mascotaEsperas1.conciliar.nombres.hecho" = "Ho cercato altri nomi";
+
+/* Un ejemplo de comercio que el banco escribe distinto */
+"mascotaEsperas1.conciliar.nombres.ejemplo" = "Per esempio, «PYU*Rappi» e «Rappi»";
+
+/* Empieza con tu último mes: los tres pasos. %@ es el nombre del archivo */
+"mascotaEsperas1.mes.abrir.hecho" = "Ho aperto %@";
+"mascotaEsperas1.mes.contar.falta" = "Contare le registrazioni";
+"mascotaEsperas1.mes.leer.van.one" = "1 registrazione finora";
+"mascotaEsperas1.mes.leer.van.other" = "%d registrazioni finora";
