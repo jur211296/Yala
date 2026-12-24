@@ -454,7 +454,7 @@ struct TrendDataProcessor {
                     if fuera { continue }
                 }
                 filas.append(FilaSaldo(
-                    fecha: transaction.date, moneda: transaction.currencyCode, monto: Decimal(transaction.amount)
+                    fecha: transaction.date, moneda: transaction.currencyCode, monto: transaction.summableAmount
                 ))
             }
             return filas

@@ -87,6 +87,8 @@ import SwiftData
     /// Creates or updates an initial balance transaction for an account
     /// Note: We delete and recreate instead of modifying in-place to ensure
     /// SwiftData's @Query observers detect the change.
+    /// Un monto que no es un número (`AmountInputHelper.representable`) no sustituye al saldo inicial que hubiera; sin
+    /// ninguno, nace en 0.
     static func setInitialBalance(
         amount: Double,
         for account: Account,
@@ -103,6 +105,9 @@ import SwiftData
             $0.account?.persistentModelID == account.persistentModelID
                 && $0.balanceAdjustmentType == typeInitialBalance
         }
+        let isValidAmount = AmountInputHelper.representable(amount) != nil
+        if !isValidAmount, let existing = zombies.first { return existing }
+        let amount = isValidAmount ? amount : 0
         // Editar el importe borra y vuelve a crear el movimiento, pero la tarjeta sigue apuntada desde el mismo día: el
         // estado de cuenta lo mira para saber qué corte ya traía esta deuda (`CreditCardStatementLogic`).
         let recordedAt = zombies.map(\.createdAt).min()
@@ -145,7 +150,9 @@ import SwiftData
         date: Date,
         context: ModelContext
     ) -> TransactionItem {
-        let adjustmentAmount = targetBalance - currentBalance
+        // Una diferencia que no es un número (`AmountInputHelper.representable`) no mueve el saldo.
+        let difference = targetBalance - currentBalance
+        let adjustmentAmount = AmountInputHelper.representable(difference) == nil ? 0 : difference
 
         let dateFormatter = DateFormatter()
         dateFormatter.locale = AppLocale.current

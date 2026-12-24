@@ -16,3 +16,7 @@ lo ejerce (monta con espejo). La sesión de QA de la tarde tenía el primer `.ip
 **How to apply:** en bugs de «se cierra la app» del cambio de almacén en caliente o del arranque, el criterio de hecho
 es el gesto repetido en el iPhone 14 sin `.ips` nuevo. Relacionado: [[sentry-vacio-no-descarta-un-crash]],
 [[el-iphone-de-pruebas-es-el-14-por-cable]].
+
+Otra vez el 2026-12-22 (YAL-696): con las pruebas unitarias ya en verde, abrir la app con el dato malo guardado sacó un
+segundo cierre, dentro de Swift Charts. Para un cierre por datos, siembra la fila mala en el almacén `*-UITest.store` del
+simulador con `sqlite3` (app cerrada) y abre la app: tarda un minuto y no depende de toques.

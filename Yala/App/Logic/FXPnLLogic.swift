@@ -250,7 +250,7 @@ enum FXPnLLogic {
         var consumedIndex = 0
 
         for tx in txs.sorted(by: { $0.date < $1.date }) {
-            let native = Decimal(tx.amount)
+            let native = tx.summableAmount
             guard native != 0 else { continue }
             let magnitude = abs(native)
 
