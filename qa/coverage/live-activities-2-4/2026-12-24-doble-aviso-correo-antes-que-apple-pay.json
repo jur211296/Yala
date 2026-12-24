@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "2026-12-24-doble-aviso-correo-antes-que-apple-pay"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24ApplePay.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Gestor.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24PushToken.swift",
+    "Yala/Services/BankEmail/BankEmailClient.swift"
+  ],
+  "coverage": "2026-12-24 (YAL-661): con `retirada_por_correo` el aviso del teléfono se aplaza a 10 minutos de abrirse la tarjeta, llegue la respuesta antes, mientras o después de programarlo; repetirla no lo corre; no revive uno que ya salió ni el de un gasto resuelto; el del correo lo encuentra programado y suena, y si falla suena el del teléfono; sin la respuesta, 5 minutos como siempre. unit:YalaTests/DobleAvisoCorreoAntesApplePay/DobleAvisoCorreoAntesApplePayTests. manual: tickets/qa/liveactivity-doble-aviso-correo-antes-que-apple-pay.md.",
+  "lastVerified": "2026-12-24"
+}

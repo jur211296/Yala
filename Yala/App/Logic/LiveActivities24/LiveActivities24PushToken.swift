@@ -96,7 +96,8 @@ enum LiveActivities24PushToken {
             guard let cuerpo = cuerpo(registro: registro, token: token, sandbox: esSandbox,
                                       confirmado: confirmado, vencido: vencido, venceEn: venceEn) else { return false }
             let cliente = client()
-            let cierra = await cliente.registerLiveActivityToken(cuerpo)
+            let cierra = await cliente.registerLiveActivityToken(
+                cuerpo, retiradaPorCorreo: avisaElCorreo(registro, venceEn: venceEn))
             if cierra { seguirRotacion(actividad, ultimo: token, registro: registro, confirmado: confirmado,
                                        vencido: vencido, venceEn: venceEn, client: cliente) }
             return cierra
@@ -126,8 +127,18 @@ enum LiveActivities24PushToken {
                 anterior = token
                 guard let cuerpo = cuerpo(registro: registro, token: token, sandbox: esSandbox,
                                           confirmado: confirmado, vencido: vencido, venceEn: venceEn) else { continue }
-                _ = await client.registerLiveActivityToken(cuerpo)
+                _ = await client.registerLiveActivityToken(
+                    cuerpo, retiradaPorCorreo: avisaElCorreo(registro, venceEn: venceEn))
             }
+        }
+    }
+
+    /// Lo que se hace si el servidor dice que la tarjeta del correo ya cubre este gasto (YAL-661). La espera se cuenta desde
+    /// que se abrió la tarjeta, que venció a los `vidaSinUsar` de abrirse, no desde la respuesta.
+    private static func avisaElCorreo(_ registro: ApplePayPendienteRegistro, venceEn: Date) -> @MainActor () async -> Void {
+        {
+            await LiveActivities24ApplePay.loAvisaElCorreo(
+                referencia: registro.id, abierta: venceEn.addingTimeInterval(-LiveActivities24Gestor.vidaSinUsar))
         }
     }
 }

@@ -201,13 +201,21 @@ final class BankEmailClient {
     /// vencimiento, en el mismo registro de la 2a (`cuerpo` de `LiveActivities24PushToken.cuerpo`). Devuelve si el
     /// servidor cerrará la tarjeta por push (`cierre_por_push`); ausente, un error o el límite vencido son `false`, y la
     /// app la termina como siempre. Solo con la sesión y con el mismo límite que el registro. Nunca lanza.
-    func registerLiveActivityToken(_ cuerpo: [String: Any], limit: Duration = ApplePayPendienteServidor.limite) async -> Bool {
+    ///
+    /// `retiradaPorCorreo` corre si el servidor dice que la tarjeta del correo del mismo gasto retiró la de Apple Pay
+    /// (`retirada_por_correo`, YAL-661), antes de devolver la respuesta.
+    func registerLiveActivityToken(
+        _ cuerpo: [String: Any], limit: Duration = ApplePayPendienteServidor.limite,
+        retiradaPorCorreo: @escaping @MainActor () async -> Void = {}
+    ) async -> Bool {
         let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
         let work = Task { @MainActor () -> Bool in
             do {
                 let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: cuerpo, timeout: seconds, includeAttest: false)
-                struct Respuesta: Decodable { let cierre_por_push: Bool? }
-                return try self.decode(Respuesta.self, from: data).cierre_por_push == true
+                struct Respuesta: Decodable { let cierre_por_push: Bool?; let retirada_por_correo: Bool? }
+                let respuesta = try self.decode(Respuesta.self, from: data)
+                if respuesta.retirada_por_correo == true { await retiradaPorCorreo() }
+                return respuesta.cierre_por_push == true
             } catch {
                 #if DEBUG
                 print("BankEmailClient: Error: \(error)")

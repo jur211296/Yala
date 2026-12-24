@@ -13,6 +13,7 @@
  *     La notificación única de Apple Pay + correo hace lo mismo a la hora en que sale (YAL-666).
  *  4. **Si el registro de Apple Pay del mismo pago llega después** (`retirarApplePayRepetida`, desde
  *     `POST /mail/applepay-pendiente`): la tarjeta de Apple Pay repetida se retira y esta se queda, con su hora de salida.
+ *     Su aviso pasa a llevar el identificador de la notificación de respaldo de Apple Pay, para que quede una sola (YAL-661).
  *
  * La fila se escribe ANTES del push: iOS despierta a la app y su token puede llegar al instante, y si el Worker muere a
  * mitad, el cron manda el aviso igual. Todo depende de `LIVEACTIVITY_CORREO = "on"` y de la llave de APNs. Apagada, no toca
@@ -205,7 +206,12 @@ export const AVISO_UNICO_ADELANTO_MS = 60 * 1000;
 const AVISO_UNICO_BUSQUEDA_MS = 10 * 60 * 1000;
 const APPLEPAY_PREFIJO = "applepay:";
 
-/** Lo que se guarda en `correo_tarjeta.aviso` de una notificación única: el borrador del correo y de qué pago es. */
+/**
+ * Lo que se guarda en `correo_tarjeta.aviso` de una notificación única: el borrador del correo y de qué pago es. Lo llevan dos
+ * filas distintas: la propia de la notificación única (`draft_id` = uuid del pago, `prepararAvisosUnicos`) y la de una tarjeta
+ * del correo que cubrió un Apple Pay tardío (`draft_id` = `mail_draft_id`, `retirarApplePayRepetida`). Las separa
+ * `esFilaDeAvisoUnico`: la segunda conserva la hora y las reglas de la tarjeta del correo.
+ */
 interface AvisoGuardado extends DraftPayload {
   aviso_unico?: { referencia: string; mail_draft_id: string };
 }
@@ -354,6 +360,26 @@ function leerAviso(aviso: string): { payload: DraftPayload; draftId?: string; un
   return { payload, draftId: aviso_unico.mail_draft_id, unico: { referencia: aviso_unico.referencia } };
 }
 
+/** El `aviso_unico` guardado, o `null` si no lo lleva o el aviso no se puede leer. */
+function avisoUnicoDe(aviso: string | null): NonNullable<AvisoGuardado["aviso_unico"]> | null {
+  if (!aviso?.includes('"aviso_unico"')) return null;
+  try {
+    return (JSON.parse(aviso) as AvisoGuardado).aviso_unico ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ¿Es la fila propia de la notificación única (sin tarjeta del correo detrás)? Solo esa sale antes de vencer y solo esa se calla
+ * si la app ya se llevó el correo. La tarjeta del correo que cubrió un Apple Pay tardío (YAL-661) lleva `aviso_unico` con su
+ * propio `draft_id`: sale a su hora y siempre, porque el teléfono ya no cuenta con su aviso de Apple Pay.
+ */
+function esFilaDeAvisoUnico(draftId: string, aviso: string | null): boolean {
+  const unico = avisoUnicoDe(aviso);
+  return unico !== null && unico.mail_draft_id !== draftId;
+}
+
 /**
  * El cron de cada minuto: las vencidas sin usar se retiran y mandan su aviso, cada cosa una sola vez (se reclama antes de
  * mandar). Lo pasajero se suelta y se reintenta al minuto siguiente, hasta 30 min después de vencer. Nunca lanza.
@@ -373,7 +399,7 @@ export async function cerrarTarjetasCorreoVencidas(
     // aparato, en cuanto llegan, para retirarlas de los demás (YAL-651).
     const vencidas = await filasVencidas(env, now + AVISO_UNICO_ADELANTO_MS, LIVEACTIVITY_LOTE);
     for (const fila of vencidas) {
-      const unica = fila.aviso?.includes('"aviso_unico"') === true;
+      const unica = esFilaDeAvisoUnico(fila.draft_id, fila.aviso);
       if (!unica && fila.usada_en === null && Number(fila.vence_en) > now) continue;
       const { user_id: userId, draft_id: draftId } = fila;
       const reintenta = now - Number(fila.vence_en) < LIVEACTIVITY_REINTENTO_MAX_MS;
@@ -407,7 +433,8 @@ export async function cerrarTarjetasCorreoVencidas(
         const leido = leerAviso(fila.aviso);
         // La única no sale si la app ya se llevó el correo de la cola: tocar la tarjeta completada (YAL-647) abre la Bandeja
         // por `inbox/mail/<borrador>`, que no pasa por `/usada`. Entonces suena la del teléfono, como hoy, o ninguna.
-        if (leido.unico && !(await sigueEnLaCola(env, userId, leido.draftId ?? draftId))) {
+        // La de una tarjeta del correo sale siempre, como sin Apple Pay.
+        if (unica && !(await sigueEnLaCola(env, userId, leido.draftId ?? draftId))) {
           await olvidarAviso(env, userId, draftId);
           continue;
         }
@@ -517,11 +544,71 @@ export type RetiroApplePay =
   | "ocupado"
   | ResultadoEnvio;
 
+/** ¿La tarjeta de Apple Pay ya no está por culpa de la del correo? Con un token muerto tampoco queda nada que cerrar. */
+export function retiroHecho(r: RetiroApplePay): boolean {
+  return r === "enviado" || r === "token_invalido";
+}
+
+/**
+ * La tarjeta del correo cubre el pago de Apple Pay que se acaba de retirar: su aviso saldrá con el identificador de la
+ * notificación de respaldo del teléfono, y la extensión del iPhone deja una sola (YAL-661). Se escribe solo si el aviso sigue
+ * siendo el que se leyó y nadie lo usó ni lo mandó, y nunca encima de un `aviso_unico` ya puesto. La hora no se toca. Nunca
+ * lanza: la tarjeta de Apple Pay ya se retiró y eso no se deshace por no poder apuntarlo.
+ */
+async function apuntarAvisoUnico(env: Env, userId: string, pagoId: string, draftId: string, aviso: string): Promise<void> {
+  try {
+    const guardado = JSON.parse(aviso) as AvisoGuardado;
+    if (guardado.aviso_unico || !filaAvisoUnico(pagoId)) return;
+    const nuevo: AvisoGuardado = { ...guardado, aviso_unico: { referencia: pagoId.toLowerCase(), mail_draft_id: draftId } };
+    await conReintentoD1(
+      () =>
+        env.DB.prepare(
+          `UPDATE correo_tarjeta SET aviso = ?
+            WHERE user_id = ? AND draft_id = ? AND aviso = ? AND usada_en IS NULL AND aviso_en IS NULL`,
+        )
+          .bind(JSON.stringify(nuevo), userId, draftId, aviso)
+          .run(),
+      { etiqueta: "correo-tarjeta-pareja-aviso" },
+    );
+  } catch (err) {
+    fallo("applepay tardio aviso", err);
+  }
+}
+
+/**
+ * ¿La tarjeta del correo ya cubrió este pago en una llamada anterior? iOS puede rotar el token de la tarjeta de Apple Pay y la
+ * app repite el registro con el pago ya cerrado (YAL-661). `cerrado_en` solo no basta: también lo pone el cierre de los 5
+ * minutos. Deja de saberse cuando el aviso del correo sale o la tarjeta se usa, y entonces ya no hace falta. Nunca lanza.
+ */
+export async function retiradaPorCorreo(env: Env, userId: string, pagoId: string): Promise<boolean> {
+  if (!tarjetaCorreoEncendida(env)) return false;
+  try {
+    const res = await conReintentoD1(
+      () =>
+        env.DB.prepare(
+          `SELECT draft_id, aviso FROM correo_tarjeta
+            WHERE user_id = ? AND usada_en IS NULL AND aviso IS NOT NULL ORDER BY abierta_en DESC LIMIT ?`,
+        )
+          .bind(userId, PAREJA_LIMITE)
+          .all<{ draft_id: string; aviso: string }>(),
+      { etiqueta: "correo-tarjeta-pareja-cubierta" },
+    );
+    const referencia = pagoId.toLowerCase();
+    return (res.results ?? []).some((t) => {
+      const unico = avisoUnicoDe(t.aviso);
+      return unico?.referencia === referencia && unico.mail_draft_id === t.draft_id;
+    });
+  } catch (err) {
+    fallo("applepay cubierta", err);
+    return false;
+  }
+}
+
 /**
  * El registro del pago `pagoId` llega al servidor cuando la tarjeta del correo del mismo pago ya está en pantalla. Si el
  * teléfono abrió además la tarjeta de Apple Pay (su token está guardado), hay dos tarjetas del mismo gasto: se retira la de
  * Apple Pay y se queda la del correo, que ya trae los datos completos y conserva su hora de salida (no se tocan sus 5
- * minutos ni su aviso).
+ * minutos). Su aviso queda apuntado como notificación única de ese pago (`apuntarAvisoUnico`, YAL-661).
  *
  * Solo con una pareja SIN DUDA: la regla fuerte de siempre (`esMismoPago`), una sola tarjeta del correo viva que case con el
  * pago y un solo pago vivo de la cuenta que case con esa tarjeta. Con cualquier duda, o sin tarjeta de Apple Pay viva, no
@@ -580,11 +667,11 @@ export async function retirarApplePayRepetida(
         )
       ).results ?? [];
     const casan = tarjetas
-      .map((t) => movimientoDe(t.aviso, Number(t.abierta_en)))
-      .filter((m): m is MovimientoCorreo => m !== null && esMismoPago(pagoDe(pago), m));
+      .map((tarjeta) => ({ tarjeta, mov: movimientoDe(tarjeta.aviso, Number(tarjeta.abierta_en)) }))
+      .filter((c): c is { tarjeta: (typeof tarjetas)[number]; mov: MovimientoCorreo } => c.mov !== null && esMismoPago(pagoDe(pago), c.mov));
     if (casan.length === 0) return "sin_pareja";
     // Duda: dos correos vivos que casan con el pago, u otro pago de la cuenta (confirmado o no) que casa con ese correo.
-    if (casan.length > 1 || pagos.some((p) => p.id !== pagoId && esMismoPago(pagoDe(p), casan[0]))) {
+    if (casan.length > 1 || pagos.some((p) => p.id !== pagoId && esMismoPago(pagoDe(p), casan[0].mov))) {
       console.log("[correo-tarjeta] applepay tardio resultado=duda");
       return "duda";
     }
@@ -621,6 +708,8 @@ export async function retirarApplePayRepetida(
         { etiqueta: "correo-tarjeta-pareja-soltar" },
       );
     }
+    const { draft_id: draftId, aviso } = casan[0].tarjeta;
+    if (retiroHecho(resultado) && aviso !== null) await apuntarAvisoUnico(env, userId, pagoId, draftId, aviso);
     console.log(`[correo-tarjeta] applepay tardio resultado=${resultado}`);
     return resultado;
   } catch (err) {
