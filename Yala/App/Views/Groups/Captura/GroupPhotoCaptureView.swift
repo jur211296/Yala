@@ -269,8 +269,11 @@ struct GroupPhotoCaptureView: View {
                     .font(DS.Typography.title3)
                     .foregroundStyle(.thPrimaryText)
                 HStack(spacing: DS.Spacing.sm) {
-                    ProgressView()
-                        .controlSize(.small)
+                    // Con la Gota pensando sobre la foto, la rueda sobra (maqueta C4, card YAL-727).
+                    if !appPreferences.muestraMascota(en: .ia) {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
                     Text(L10n.GruposCaptura.readingStep)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.secondary)
@@ -278,7 +281,10 @@ struct GroupPhotoCaptureView: View {
             }
             .accessibilityElement(children: .combine)
 
-            if let image = model.readingPhoto {
+            if appPreferences.muestraMascota(en: .ia) {
+                FotoConGota(image: model.readingPhoto)
+                    .padding(.top, DS.Spacing.md)
+            } else if let image = model.readingPhoto {
                 GroupCaptureReadingPhoto(image: image, accent: theme.accent, reduceMotion: reduceMotion)
                     .padding(.top, DS.Spacing.xs)
             }

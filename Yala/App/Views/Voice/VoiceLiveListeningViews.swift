@@ -18,7 +18,7 @@ struct VoiceWaveform: View {
 
     private let barWidth: CGFloat = 3 // A11Y-DT: grosor de cada barra de la onda
     private let barGap: CGFloat = 3 // A11Y-DT: aire entre barras
-    private let height: CGFloat = 64 // A11Y-DT: alto de la onda
+    var height: CGFloat = 64 // A11Y-DT: alto de la onda
 
     var body: some View {
         Canvas { context, size in
@@ -80,6 +80,8 @@ struct VoiceRecordingTimeLabel: View {
 /// siempre se vea lo último que dijiste. Sin texto ocupa su sitio igual, para que la hoja no salte al llegar.
 struct VoiceLiveTranscriptText: View {
     let text: String
+    /// El sitio reservado para la frase en vivo: tres líneas, o dos con la Gota grande encima.
+    var reservedHeight: CGFloat = 66
 
     var body: some View {
         let parts = VoiceLiveListeningLogic.split(text)
@@ -91,7 +93,7 @@ struct VoiceLiveTranscriptText: View {
             .lineLimit(3)
             .truncationMode(.head)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 66, alignment: .top) // A11Y-DT: sitio reservado para la frase en vivo
+            .frame(minHeight: reservedHeight, alignment: .top) // A11Y-DT: sitio reservado para la frase en vivo
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.Voice.liveTranscriptAccessibility)
             .accessibilityValue(text)

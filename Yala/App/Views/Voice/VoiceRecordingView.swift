@@ -45,6 +45,11 @@ struct VoiceRecordingView: View {
     @State private var demoDuration: TimeInterval = 0
     @State private var demoText = ""
     @State private var demoTask: Task<Void, Never>?
+    /// La frase en vivo tal como quedó al tocar «Listo»: la Gota la enseña mientras se procesa (card YAL-727).
+    @State private var fraseDicha = ""
+    /// El alto de la hoja sin sus botones y el de su cabecera: la Gota toma el sitio que queda.
+    @State private var altoDeLaHoja: CGFloat = 0
+    @State private var altoDeLaCabecera: CGFloat = 0
 
     @State private var phase: Phase = .starting
     @State private var processingStep = 0
@@ -176,6 +181,7 @@ struct VoiceRecordingView: View {
                     column.frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: proxy.size.height, initial: true) { _, alto in altoDeLaHoja = alto }
             }
             // Los botones de la fase no se desplazan: en un iPhone SE a media altura «Cancelar» y «Listo» quedaban
             // cortados por el borde de abajo (YAL-103).
@@ -210,7 +216,8 @@ struct VoiceRecordingView: View {
 
     private var column: some View {
         VStack(spacing: DS.Spacing.none) {
-            header
+            VStack(spacing: DS.Spacing.none) { header }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoDeLaCabecera = $0 }
             content
         }
         .padding(.horizontal, DS.Spacing.xl)
@@ -242,7 +249,13 @@ struct VoiceRecordingView: View {
         }
         if !Self.headerRowIsEmpty(
             hasCourtesyStrip: courtesyTrialText != nil, phase: phase, returnsToReview: returnsToReview) {
-            headerRow
+            // Sin botones que enseñar, el sitio de la fila es para la Gota grande.
+            if conGota, phase == .starting || phase == .listening || phase == .processing,
+               !returnsToReview, onSetupTrialSkipped == nil {
+                Color.clear.frame(height: DS.Spacing.xl)
+            } else {
+                headerRow
+            }
         }
     }
 
@@ -375,12 +388,17 @@ struct VoiceRecordingView: View {
     private var listeningContent: some View {
         VStack(spacing: DS.Spacing.md) {
             VStack(spacing: DS.Spacing.xs) {
-                // Mascota, punto 5: Yala IA pone la oreja junto a «Escuchando…» y se mueve con la voz.
-                YalaIAEscuchaTitulo(
-                    texto: pausedInBackground ? LiveActivities24Texto.Voz.pausa : L10n.Chat.listening,
-                    font: DS.Typography.title3,
-                    nivel: pausedInBackground ? 0 : waveLevels.last ?? 0
-                )
+                // La Gota grande pone la oreja y se mueve con la voz (maqueta D1, card YAL-727).
+                if conGota {
+                    GotaDeVozYFoto(estado: .escucha, lado: ladoDeLaGota(GotaDeVozYFotoLogica.ladoEscucha, resto: GotaDeVozYFotoLogica.restoEscucha),
+                                   nivel: nivelDeLaVoz)
+                        .mascotaContexto(.bienvenida)
+                    Text(tituloEscuchando)
+                        .font(DS.Typography.title3)
+                        .foregroundStyle(.thPrimaryText)
+                } else {
+                    YalaIAEscuchaTitulo(texto: tituloEscuchando, font: DS.Typography.title3, nivel: nivelDeLaVoz)
+                }
                 Text(returnsToReview ? L10n.EstoLei.appendNoteVoice : L10n.Chat.voiceHint)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
@@ -389,17 +407,32 @@ struct VoiceRecordingView: View {
             .accessibilityElement(children: .combine)
 
             VStack(spacing: DS.Spacing.sm) {
-                VoiceWaveform(levels: waveLevels, accent: theme.accent, reduceMotion: reduceMotion)
+                VoiceWaveform(levels: waveLevels, accent: theme.accent, reduceMotion: reduceMotion,
+                              height: conGota ? GotaDeVozYFotoLogica.altoOnda : 64)
                 VoiceRecordingTimeLabel(duration: listeningDuration, reduceMotion: reduceMotion)
             }
-            .padding(.top, DS.Spacing.sm)
+            .padding(.top, conGota ? DS.Spacing.none : DS.Spacing.sm)
 
-            VoiceLiveTranscriptText(text: liveText)
+            VoiceLiveTranscriptText(text: liveText, reservedHeight: conGota ? GotaDeVozYFotoLogica.altoFrase : 66)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voice_listening_panel")
         .onChange(of: recorder.recordingDuration) { _, _ in recordWaveLevel() }
     }
+
+    /// La Gota grande de la hoja. Con la mascota apagada, el título y el micro de siempre.
+    private var conGota: Bool { appPreferences.muestraMascota(en: .ia) }
+
+    private func ladoDeLaGota(_ base: CGFloat, resto: CGFloat) -> CGFloat {
+        GotaDeVozYFotoLogica.lado(base: base, alto: altoDeLaHoja, cabecera: altoDeLaCabecera, resto: resto,
+                                  tipoDeLetra: dynamicTypeSize)
+    }
+
+    private var tituloEscuchando: String {
+        pausedInBackground ? LiveActivities24Texto.Voz.pausa : L10n.Chat.listening
+    }
+
+    private var nivelDeLaVoz: Double { pausedInBackground ? 0 : waveLevels.last ?? 0 }
 
     private var listeningButtons: some View {
         buttonsRow {
@@ -469,19 +502,24 @@ struct VoiceRecordingView: View {
 
     private var processingContent: some View {
         VStack(spacing: DS.Spacing.md) {
-            Text(processingTitle)
-                .font(DS.Typography.title3)
-                .foregroundStyle(.thPrimaryText)
-                .contentTransition(.opacity)
+            if conGota {
+                VozProcesandoConGota(paso: processingStep, titulo: processingTitle, frase: fraseDicha,
+                                     lado: ladoDeLaGota(GotaDeVozYFotoLogica.ladoProcesa, resto: GotaDeVozYFotoLogica.restoProcesa))
+            } else {
+                Text(processingTitle)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(.thPrimaryText)
+                    .contentTransition(.opacity)
 
-            VoiceListeningOrb(
-                isTranscribing: true,
-                duration: recordedDuration,
-                level: 0,
-                accent: theme.accent,
-                reduceMotion: reduceMotion
-            )
-            .padding(.top, DS.Spacing.sm)
+                VoiceListeningOrb(
+                    isTranscribing: true,
+                    duration: recordedDuration,
+                    level: 0,
+                    accent: theme.accent,
+                    reduceMotion: reduceMotion
+                )
+                .padding(.top, DS.Spacing.sm)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voice_processing")
@@ -865,6 +903,8 @@ struct VoiceRecordingView: View {
 
     private func finishListening() async {
         recordedDuration = listeningDuration
+        // En pausa la frase en vivo ya se borró: no hay ninguna que enseñar.
+        fraseDicha = liveText
         pausedInBackground = false
         stopLivePreview()
         #if DEBUG
@@ -1082,11 +1122,14 @@ struct VoiceRecordingView: View {
                 return
             }
 
+            processingStep = 2
+            await dejarVerElPapel()
+            guard !Task.isCancelled else { return }
+
             // Foto de los pendientes ANTES de crear los nuevos, para que el auto-insert de SwiftData no se cuele en la
             // deduplicación.
             let existingDrafts = fetchPendingDrafts()
 
-            processingStep = 2
             let newDrafts = validTransactions.map { parsed in
                 createInboxDraft(from: parsed, transcription: text, insertInContext: false, batchCount: validTransactions.count)
             }
@@ -1141,6 +1184,17 @@ struct VoiceRecordingView: View {
             print("VoiceRecordingView: Error processing audio: \(error)")
             #endif
             phase = .failure(VoiceEntryFlowLogic.failure(forUnknownErrorWhenConnected: networkMonitor.isConnected))
+        }
+    }
+
+    /// La Gota trae el papel: preparar el registro es instantáneo y sin esto no se vería. Va antes de crear los borradores,
+    /// así cancelar aquí no deja nada en la Bandeja. Con la mascota apagada, sin espera.
+    private func dejarVerElPapel() async {
+        guard conGota else { return }
+        do {
+            try await Task.sleep(for: GotaDeVozYFotoLogica.pausaAlTraerElPapel)
+        } catch {
+            // Cancelado: quien llama lo mira.
         }
     }
 

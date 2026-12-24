@@ -661,8 +661,11 @@ struct ImageSelectionView: View {
                     .font(DS.Typography.title3)
                     .foregroundStyle(.thPrimaryText)
                 HStack(spacing: DS.Spacing.sm) {
-                    ProgressView()
-                        .controlSize(.small)
+                    // Con la Gota pensando sobre la foto, la rueda sobra (maqueta C4, card YAL-727).
+                    if !appPreferences.muestraMascota(en: .ia) {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
                     Text(readingStepText)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.secondary)
@@ -671,7 +674,10 @@ struct ImageSelectionView: View {
             }
             .accessibilityElement(children: .combine)
 
-            if let image = currentReadingImage {
+            if appPreferences.muestraMascota(en: .ia) {
+                FotoConGota(image: currentReadingImage)
+                    .padding(.top, DS.Spacing.md)
+            } else if let image = currentReadingImage {
                 ImageReadingPhoto(image: image, accent: theme.accent, reduceMotion: reduceMotion)
                     .id(readingIndex)
                     .padding(.top, DS.Spacing.xs)

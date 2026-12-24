@@ -126,7 +126,7 @@ struct MascotaPestanasTests {
         #expect(bandeja.contains("identificador: \"inbox_explainer\""))
         #expect(bandeja.contains("} else if muestraTextoExplicativo {\n            Text(L10n.Inbox.explainer)"),
                 "Apagada, el texto de las tres primeras aperturas.")
-        #expect(bandeja.contains("if !emptyStateSpeaks {"), "Con el vacío hablando, una sola Gota.")
+        #expect(bandeja.contains("hablaElVacio: emptyStateSpeaks) {"), "Con el vacío hablando, una sola Gota.")
     }
 
     /// Ninguna de las Gotas que hablan se anima sin parar: la única es la del «+». Las que hablan saludan una vez.
