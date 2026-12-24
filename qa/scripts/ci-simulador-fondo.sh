@@ -33,6 +33,9 @@ DIR="${SIM_FONDO_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/sim-fondo}"
 
 uso() { echo "uso: bash qa/scripts/ci-simulador-fondo.sh lanzar [--arrancar] | esperar [--tope S] | otro | udid | foto" >&2; exit 2; }
 
+# Con SIM_ALIGERAR=1, sin los servicios de iOS que Yala no usa; hay que hacerlo antes del primer arranque.
+aligerar() { [ "${SIM_ALIGERAR:-}" != 1 ] || [ -z "$1" ] || bash "$AQUI/ci-simulador-aligerar.sh" "$1"; }
+
 lanzar() {
   local arrancar=no
   [ "${1:-}" = "--arrancar" ] && arrancar=si
@@ -40,8 +43,9 @@ lanzar() {
   (
     GITHUB_OUTPUT="$DIR/salidas" GITHUB_STEP_SUMMARY="$DIR/resumen" bash "$SCRIPT" > "$DIR/log" 2>&1 < /dev/null
     rc=$?
+    udid=$(sed -n 's/^udid=//p' "$DIR/salidas" 2>/dev/null | tail -1)
+    [ "$rc" != 0 ] || aligerar "$udid" >> "$DIR/log" 2>&1
     if [ "$rc" = 0 ] && [ "$arrancar" = si ]; then
-      udid=$(sed -n 's/^udid=//p' "$DIR/salidas" | tail -1)
       t0=$(date +%s)
       if [ -n "$udid" ] && xcrun simctl boot "$udid" >> "$DIR/log" 2>&1 \
          && xcrun simctl bootstatus "$udid" >> "$DIR/log" 2>&1; then
@@ -97,6 +101,7 @@ otro() {
   if SIM_INTENTOS="${SIM_INTENTOS:-2}" SIM_DESCARGA_TRAS=99 SIM_EXCLUIR="${SIM_EXCLUIR:-} $rt" \
        GITHUB_OUTPUT="$sal" GITHUB_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}" bash "$SCRIPT" < /dev/null 2>&1; then
     udid=$(sed -n 's/^udid=//p' "$sal" | tail -1)
+    aligerar "$udid"
     cat "$sal" >> "$DIR/salidas"
   else
     echo "ci-simulador-fondo: no hay otro runtime que sirva; se reinicia $viejo"
