@@ -43,6 +43,20 @@ export interface Asiento {
   ajuste: boolean;
   /** Una compra en cuotas, que el banco cobra por partes. */
   cuotas?: Terminos | null;
+  /** Solo en el saldo inicial y en lo pasado a cuotas de él: qué día se apuntó la tarjeta en Yala. */
+  apuntada?: Day | null;
+}
+
+/**
+ * Si entra en la deuda del corte (`CreditCardStatementLogic.Entry.isInStatement`). Un movimiento entra por su fecha. El saldo
+ * inicial de una tarjeta apuntada después del corte también, mientras el pago de ese corte siga abierto, su mismo día
+ * incluido: esa deuda ya venía en el estado de cuenta del banco. Con el pago ya pasado no: saldría «Venció» en una tarjeta
+ * recién creada.
+ */
+function entraEnElCorte(a: Asiento, ciclo: Ciclo): boolean {
+  if (a.dia === null || a.dia <= ciclo.corte) return true;
+  if (!a.apuntada) return false;
+  return (a.dia > a.apuntada ? a.dia : a.apuntada) <= ciclo.pago;
 }
 
 export interface EstadoDeCuenta {
@@ -79,7 +93,7 @@ export function estadoDeCuenta(asientos: readonly Asiento[], ciclo: Ciclo, hoy: 
   for (const a of asientos) {
     if (a.dia !== null && a.dia > hoy) continue;
     const v = entero(a.importe);
-    const enElCorte = a.dia === null || a.dia <= ciclo.corte;
+    const enElCorte = entraEnElCorte(a, ciclo);
     total += v;
     if (enElCorte) alCorte += v;
     else if (v > 0 && !a.ajuste) pagado += v;
