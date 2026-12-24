@@ -154,6 +154,7 @@ struct WelcomeCloudSignInView: View {
     /// contexto. Es el mismo `mainContext` que el bootstrap le pasa en el paso 14.7.
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
+    @Environment(AppPreferences.self) private var appPreferences
 
     @State private var phase: CloudWelcomeSignInPhase = .intro
     @State private var showConsent = false
@@ -564,9 +565,9 @@ struct WelcomeCloudSignInView: View {
         case .confirmLoad:
             confirmLoadContent
         case .checking:
-            progressContent(L10n.Welcome.Cloud.checking, hint: nil)
+            progressContent(L10n.Welcome.Cloud.checking, hint: nil, espera: .verificar)
         case .creating:
-            progressContent(L10n.Welcome.BornCloud.creating, hint: nil)
+            progressContent(L10n.Welcome.BornCloud.creating, hint: nil, espera: .crear)
         case .adopting(let fraction):
             adoptingContent(fraction: fraction)
         case .waitingLeader:
@@ -702,7 +703,7 @@ struct WelcomeCloudSignInView: View {
             WelcomeFlowScreen { logoTopSpacing in
                 VStack(spacing: 0) {
                     Spacer(minLength: logoTopSpacing)
-                    progressContent(L10n.Welcome.Cloud.checking, hint: nil)
+                    progressContent(L10n.Welcome.Cloud.checking, hint: nil, espera: .verificar)
                     Spacer(minLength: DS.Spacing.xl)
                 }
             }
@@ -1004,15 +1005,23 @@ struct WelcomeCloudSignInView: View {
         }
     }
 
-    private func progressContent(_ text: String, hint: String?) -> some View {
+    /// La Gota en las esperas de entrar a la cuenta (card YAL-728); con la mascota apagada, la ruedita y la barra de siempre.
+    private var conMascota: Bool { appPreferences.muestraMascota(en: .bienvenida) }
+
+    private func progressContent(_ text: String, hint: String?, espera: EsperaDeCuenta) -> some View {
         VStack(spacing: DS.Spacing.md) {
-            ProgressView()
-                .tint(.white)
-                .scaleEffect(1.4)
-            Text(text)
-                .font(DS.Typography.headline)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+            if conMascota {
+                EsperaDeCuentaConGota(espera: espera, texto: text)
+                    .cercaDelLogo()
+            } else {
+                ProgressView()
+                    .tint(.white)
+                    .scaleEffect(1.4)
+                Text(text)
+                    .font(DS.Typography.headline)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+            }
             if let hint {
                 Text(hint)
                     .font(DS.Typography.caption)
@@ -1025,6 +1034,9 @@ struct WelcomeCloudSignInView: View {
 
     private func adoptingContent(fraction: Double) -> some View {
         VStack(spacing: DS.Spacing.md) {
+            if conMascota {
+                EsperaDeCuentaConGota(espera: .conectar(fraction), texto: L10n.Welcome.Cloud.adopting)
+            }
             ProgressView(value: fraction)
                 .tint(.white)
                 .padding(.horizontal, DS.Spacing.xl)
@@ -1036,10 +1048,12 @@ struct WelcomeCloudSignInView: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .contentTransition(.numericText())
                 .accessibilityIdentifier("welcome_cloud_adopt_percent")
-            Text(L10n.Welcome.Cloud.adopting)
-                .font(DS.Typography.headline)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+            if !conMascota {
+                Text(L10n.Welcome.Cloud.adopting)
+                    .font(DS.Typography.headline)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+            }
             if adoptSlowHintVisible {
                 Text(L10n.Welcome.Cloud.adoptingHint)
                     .font(DS.Typography.caption)
@@ -1081,6 +1095,7 @@ struct WelcomeCloudSignInView: View {
                     .accessibilityIdentifier("welcome_cloud_adopt_cancelling")
             }
         }
+        .cercaDelLogo(aire: conMascota ? CercaDelLogo.aireConBarra : 0)
         .accessibilityIdentifier("welcome_cloud_adopting")
         .task {
             // La pista sale si la conexión sigue aquí pasado el plazo. La `.task` muere con la pantalla, así que una

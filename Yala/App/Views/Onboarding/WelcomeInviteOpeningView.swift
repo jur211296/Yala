@@ -11,6 +11,7 @@
 import SwiftUI
 
 struct WelcomeInviteOpeningView: View {
+    @Environment(AppPreferences.self) private var appPreferences
 
     var body: some View {
         WelcomeFlowScreen { logoTopSpacing in
@@ -27,15 +28,22 @@ struct WelcomeInviteOpeningView: View {
                 Spacer(minLength: DS.Spacing.lg)
 
                 VStack(spacing: DS.Spacing.lg) {
-                    ProgressView()
-                        .controlSize(.large)
-                        .tint(.white)
+                    // La Gota trae el sobre (maqueta C6, card YAL-728); con la mascota apagada, la ruedita.
+                    if appPreferences.muestraMascota(en: .bienvenida) {
+                        GotaTrabajando(estado: .invita, lado: GotaTrabajandoLado.invitacion, enLaBienvenida: true)
+                            .mascotaContexto(.bienvenida)
+                    } else {
+                        ProgressView()
+                            .controlSize(.large)
+                            .tint(.white)
+                    }
                     Text(L10n.Welcome.InviteOpening.title)
                         .font(DS.Typography.title3)
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, DS.Spacing.xl)
                 }
+                .cercaDelLogo(aire: appPreferences.muestraMascota(en: .bienvenida) ? CercaDelLogo.aire : 0)
                 .accessibilityElement(children: .combine)
                 // El id va en el bloque del texto y no en la raíz: en la raíz lo heredaba también el logo.
                 .accessibilityIdentifier("welcome_invite_opening")
