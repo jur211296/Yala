@@ -11,6 +11,8 @@
 //    por lo que cada meta tiene en la cuenta (`MetasCalculo.repartoDeInteres`).
 //  · «cuotaInteres:<ms>:<k>»: no es de metas. Es el interés de la cuota k de una compra en cuotas, que Yala apunta solo
 //    el día del corte (card YAL-400); lo lee y lo escribe `InteresCuotasLogic`. Los dos de arriba no lo confunden.
+//  · «saldoInicial:…» y «saldoEnCuotas:…»: tampoco son de metas. Qué partes tiene ya descontadas el saldo inicial de una
+//    tarjeta y cuánto salió de él para cada una (card YAL-741); los lee y los escribe `SaldoInicialEnCuotasLogic`.
 //
 
 import Foundation

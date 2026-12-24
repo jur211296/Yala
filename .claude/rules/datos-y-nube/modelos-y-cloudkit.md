@@ -106,3 +106,11 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   la retiran guardar y descartar, y si sigue puesta al abrir Categorías o al arrancar (detrás de
   `awaitPersonalStoreReady`) borra el borrador sin nombre y sin registros. Hoy es la única alta así en `Yala/App`; una
   nueva que inserte antes de guardar necesita su marca o no insertar hasta el guardado.
+
+- **Un importe que guarda «lo que queda» pierde lo que restó el otro teléfono al sincronizar: anota al lado qué tiene ya
+  descontado (2026-12-24, card YAL-741).** De una fila sobrevive un solo guardado, y dos teléfonos que restan a la vez
+  escriben cada uno su cifra: con 4.000 de saldo inicial, pasar 1.000 y 500 a cuotas dejaba 5.000 o 4.500 de deuda. El
+  saldo inicial de una tarjeta lleva en `metaRef` la lista de partes descontadas y cada parte cuánto salió, así que el
+  guardado que gane basta para completar el otro (`SaldoInicialEnCuotasLogic.pendiente`). Tres condiciones: la lista y el
+  importe se escriben SIEMPRE en el mismo guardado; una fila sin lista ya cuadra y no se toca; y una parte anotada que no
+  está no se repone (la persona la borró, o aún no llegó).

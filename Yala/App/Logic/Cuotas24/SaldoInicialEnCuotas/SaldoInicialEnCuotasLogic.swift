@@ -13,6 +13,13 @@
 //  Ningún ajuste normal lleva cuotas (el detalle y el chip de cuotas los excluyen), así que la marca no necesita campo
 //  nuevo. Comparte la fecha del saldo inicial.
 //
+//  Dos teléfonos sin conexión (card YAL-741): el importe del saldo inicial es «lo que queda», y dos teléfonos que pasan
+//  partes distintas guardan cada uno el suyo; al sincronizar gana uno solo y la parte del otro quedaba sin descontar. Por
+//  eso el saldo inicial lleva en `metaRef` qué partes tiene YA descontadas y por cuánto, y cada parte, cuánto salió de él.
+//  Todo lo que se debía es siempre «lo que queda + lo descontado», gane el guardado que gane, y la parte que falte se
+//  descuenta después (`pendiente`). El importe sigue siendo lo que queda: lo suman la web, los widgets y las versiones
+//  anteriores.
+//
 //  Pura: recibe los datos, no lee SwiftData ni la hora.
 //
 
@@ -80,6 +87,87 @@ nonisolated enum SaldoInicialEnCuotasLogic {
     /// Lo que queda al devolver la parte entera al saldo inicial.
     static func alDevolver(saldoInicial: Double, parte: Double) -> Double {
         dinero(centavos(saldoInicial) + centavos(parte))
+    }
+
+    // MARK: - Lo ya descontado (viaja en `metaRef`)
+
+    /// Lo que una parte dice de sí misma: de qué cuenta es el saldo inicial del que salió, su clave y cuánto salió de él.
+    /// Editar la parte como un registro cualquiera cambia su importe, pero no esto: ahí la deuda cambia a propósito.
+    /// «saldoEnCuotas:<cuenta>:<clave>:<céntimos>».
+    struct Marca: Equatable, Sendable {
+        let cuenta: UUID
+        let clave: String
+        let centavos: Int64
+
+        static let prefijo = "saldoEnCuotas:"
+
+        var texto: String { "\(Self.prefijo)\(cuenta.uuidString):\(clave):\(centavos)" }
+
+        init(cuenta: UUID, clave: String, centavos: Int64) {
+            self.cuenta = cuenta
+            self.clave = clave
+            self.centavos = centavos
+        }
+
+        init?(_ metaRef: String?) {
+            guard let metaRef, metaRef.hasPrefix(Self.prefijo) else { return nil }
+            let campos = metaRef.dropFirst(Self.prefijo.count).split(separator: ":")
+            guard campos.count == 3, let cuenta = UUID(uuidString: String(campos[0])), let centavos = Int64(campos[2])
+            else { return nil }
+            self.init(cuenta: cuenta, clave: String(campos[1]), centavos: centavos)
+        }
+    }
+
+    /// Lo que un saldo inicial tiene ya descontado: clave de la parte → céntimos.
+    /// «saldoInicial:<clave>=<céntimos>,<clave>=<céntimos>», en orden: dos teléfonos con lo mismo escriben lo mismo.
+    struct Descontado: Equatable, Sendable {
+        var partes: [String: Int64] = [:]
+
+        static let prefijo = "saldoInicial:"
+
+        var texto: String {
+            Self.prefijo + partes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+        }
+
+        init(partes: [String: Int64] = [:]) { self.partes = partes }
+
+        /// `nil` = un saldo inicial de antes (o sin partes): su importe ya cuadra con las partes que hay.
+        init?(_ metaRef: String?) {
+            guard let metaRef, metaRef.hasPrefix(Self.prefijo) else { return nil }
+            for par in metaRef.dropFirst(Self.prefijo.count).split(separator: ",") {
+                let campos = par.split(separator: "=")
+                // Un texto que no se entiende no se adivina: sin él no se toca ningún importe.
+                guard campos.count == 2, let centavos = Int64(campos[1]) else { return nil }
+                partes[String(campos[0])] = centavos
+            }
+        }
+    }
+
+    static func claveNueva() -> String { String(UUID().uuidString.prefix(8)) }
+
+    /// La clave de una parte guardada antes de que llevara la suya: el segundo en que se creó, que es el mismo en todos los
+    /// teléfonos (los milisegundos pueden no serlo).
+    static func claveAntigua(creada: Date) -> String {
+        let segundos = creada.timeIntervalSince1970.rounded(.down)
+        guard segundos.isFinite, abs(segundos) < 9e15 else { return "a0" }
+        return "a\(Int64(segundos))"
+    }
+
+    /// Lo que falta descontar del saldo inicial, en céntimos (positivo: lo que queda baja), y cómo queda la lista. `nil` si
+    /// no falta nada. Una parte descontada que no está (borrada, o que aún no llegó) no cambia nada.
+    static func pendiente(descontado: Descontado, partes: [Marca]) -> (centavos: Int64, descontado: Descontado)? {
+        var lista = descontado
+        var falta: Int64 = 0
+        for parte in partes where lista.partes[parte.clave] != parte.centavos {
+            falta += parte.centavos - (lista.partes[parte.clave] ?? 0)
+            lista.partes[parte.clave] = parte.centavos
+        }
+        return lista == descontado ? nil : (falta, lista)
+    }
+
+    /// Lo que queda del saldo inicial al descontarle `centavos`.
+    static func alDescontar(saldoInicial: Double, centavos descuento: Int64) -> Double {
+        dinero(centavos(saldoInicial) + descuento)
     }
 
     // MARK: - El monto y la cuota
