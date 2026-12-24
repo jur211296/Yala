@@ -597,8 +597,8 @@ jobs:
   # tardaron 11-42 min de mediana. Con cuatro peticiones, un PR salía entero a la primera ~1 de cada 12 veces, y la
   # tanda sin máquina no se relanzaba hasta que acababan las otras. Mediana de un PR verde con código: 71 min del
   # 18 al 21-dic, 361 del 22 al 24.
-  # Por qué no dos fijos: con GitHub sin Mac, un PR esperaría a los dos. Por qué no uno solo: en un día normal tardaría
-  # más que antes (77 min estimados, frente a 71 medidos).
+  # Por qué no dos fijos: con GitHub sin Mac, un PR esperaría a los dos. Por qué no uno solo: en un día normal no
+  # mejoraría lo de antes (72 min estimados, frente a 71 medidos; con dos, 57).
   # NO SE PARTE DENTRO DEL MAC: dos o tres simuladores a la vez en este runner (3 núcleos, 7,5 GB) acaban MÁS tarde que
   # uno. Medido con el simulador aligerado: tres → 8 094 de 20 357 pruebas en 45 min; dos → 18 474; una → todas en 39-45.
   # Antes, después y lo que no sirvió: `tickets/done/yala-ci-bajo-60-minutos.md`.
@@ -809,7 +809,7 @@ jobs:
       # son agentic, fuera de CI).
       - name: Crear Secrets.xcconfig (placeholder para CI)
         run: cp Secrets.xcconfig.template Secrets.xcconfig
-      # Spotlight, spindump y ReportCrash compiten con las pruebas por un Mac de 3 núcleos: 32 min frente a 39-45 sin ellos.
+      # Spotlight, spindump y ReportCrash compiten con las pruebas por un Mac de 3 núcleos (medido en `ci-callar-mac.sh`).
       - name: Callar el Mac
         run: bash qa/scripts/ci-callar-mac.sh
       # EL SIMULADOR SE PIDE, NO SE SUPONE (2026-10-02). Hasta aqui los cuatro `xcodebuild`

@@ -5,7 +5,7 @@
 #
 # POR QUÉ. Spotlight indexa lo que se compila, y `spindump` y ReportCrash cargan los símbolos de la app cada vez que algo
 # tarda (350 MB en un Mac de 7,5 GB). Medido con la suite entera y el simulador aligerado: 32 min frente a 39 y 45, y el
-# Mac de los 32 fue el que más tardó en compilar (29 min frente a 24 y 27). Es una sola corrida.
+# Mac de los 32 fue el que más tardó en compilar (29 min frente a 24 y 27). En el PR, 37 frente a 41. Una corrida de cada.
 #
 # SOLO EN EL CI: apaga servicios del sistema. Fuera de GitHub Actions no hace nada. Un fallo no rompe el job: solo tarda más.
 # LO QUE SE PIERDE: un cierre inesperado ya no deja su informe `.ips` en el runner; el nombre de la prueba y el error salen

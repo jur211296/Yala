@@ -6,6 +6,9 @@
 LA CUENTA: de las últimas 60 corridas de `qa.yml`, las de PR que acabaron en verde, de que nacen a que terminan
 (`created_at` → `updated_at`). Incluye la cola y los relanzamientos. Las horas van en UTC.
 
+DESDE YAL-738 UN VERDE PUEDE LLEVAR EL RUN EN `failure`: a un PR le basta uno de los dos Mac, y GitHub marca así el run si no dio
+el otro. Si los tres checks que exige la rama salieron en verde, cuenta como verde y acaba cuando acaba el último de ellos.
+
 DOS AVISOS AL COMPARAR.
 - Mezcla los PR de solo documentos, que acaban en ~3 min sin pedir ningún Mac: si ese día hay muchos, la mediana
   baja sin que el CI mejore. Por eso saca aparte los PR con código, que son los que dicen algo.
@@ -15,15 +18,23 @@ import argparse
 import json
 import statistics
 import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 REPO = "jur211296/Yala"
+EXIGIDOS = ("tests", "coverage-index", "gateway")
 
 
 def gh(ruta, jq):
-    r = subprocess.run(["gh", "api", ruta, "--jq", jq], capture_output=True, text=True, check=True)
-    return [json.loads(x) for x in r.stdout.splitlines()]
+    # Son cientos de llamadas: alguna falla suelta.
+    for espera in (2, 10, None):
+        r = subprocess.run(["gh", "api", ruta, "--jq", jq], capture_output=True, text=True)
+        if r.returncode == 0:
+            return [json.loads(x) for x in r.stdout.splitlines()]
+        if espera is None:
+            raise SystemExit(f"la API no contesta: {ruta}: {r.stderr.strip()}")
+        time.sleep(espera)
 
 
 def minutos(a, b):
@@ -58,12 +69,20 @@ while len(runs) < a.corridas and pagina <= 10:
 runs = runs[:a.corridas]
 if not runs:
     raise SystemExit("ninguna corrida en esa ventana")
-verdes = [r for r in runs if r["event"] == "pull_request" and r["conclusion"] == "success"]
+candidatas = [r for r in runs if r["event"] == "pull_request" and r["conclusion"] in ("success", "failure")]
 codigo, docs, sin_maquina, pedidas = [], [], 0, 0
 with ThreadPoolExecutor(8) as ej:
     todos = list(ej.map(lambda r: gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?filter=all&per_page=100",
-                                     ".jobs[]|{name,labels,runner_name,conclusion,started_at}"), verdes))
-for r, jobs in zip(verdes, todos):
+                                     ".jobs[]|{name,labels,runner_name,conclusion,started_at,completed_at}"), candidatas))
+for r, jobs in zip(candidatas, todos):
+    if r["conclusion"] == "failure":
+        ultimo = {}
+        for j in sorted(jobs, key=lambda j: j["started_at"] or ""):
+            ultimo[j["name"]] = j
+        checks = [ultimo.get(n, {}) for n in EXIGIDOS]
+        if any(c.get("conclusion") != "success" for c in checks):
+            continue
+        r["updated_at"] = max(c["completed_at"] for c in checks)
     # Un relanzamiento repite en la lista los jobs que ya estaban en verde, con las mismas horas.
     mac = {(j["name"], j["started_at"]): j for j in jobs
            if "xcode-27" in (j["labels"] or []) and j["conclusion"] != "skipped"}.values()
