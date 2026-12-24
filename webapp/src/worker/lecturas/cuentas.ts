@@ -418,13 +418,17 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   const suya = <T>(columnas: string) => reader.one<T>("accounts", [["select", columnas], NOT_DELETED, ["sync_id", `eq.${grupo.cuenta.sync_id}`]], 1).then((r) => r[0] ?? null);
   const leerCuotas = (extra: string) =>
     reader.all<CuotasRow>("tx_items", [["select", `sync_id,installment_count,installment_annual_rate,installment_first_due_date${extra}`], NOT_DELETED, ["account_ref", enLista(ids)], ["installment_count", "not.is.null"], POR_ID]);
-  const [txs, ahorro, dias, limite, cuotas] = await Promise.all([
+  const [txs, ahorro, dias, limite, cuotas, ajustes] = await Promise.all([
     reader.all<TxRow>("tx_items", [["select", COLUMNS.tx], NOT_DELETED, ["account_ref", enLista(ids)], ["order", "date.desc,sync_id.desc"]]),
     suya<{ annual_yield_rate: number | string | null; term_deposit_maturity: string | null }>("annual_yield_rate,term_deposit_maturity").catch(() => null),
     esTarjeta ? suya<{ credit_card_statement_day: number | null; credit_card_payment_day: number | null }>("credit_card_statement_day,credit_card_payment_day").catch(() => "fallo" as const) : null,
     esTarjeta ? suya<{ credit_limit: number | string | null }>("credit_limit").then((r) => num(r?.credit_limit), () => null) : null,
     esTarjeta
       ? conAdelantadas(leerCuotas).catch(() => "fallo" as const)
+      : null,
+    // Cuándo se apuntó el saldo inicial: decide si ya venía en el último corte (`entraEnElCorte`).
+    esTarjeta
+      ? reader.all<{ sync_id: string; created_at: string | null }>("tx_items", [["select", "sync_id,created_at"], NOT_DELETED, ["account_ref", enLista(ids)], ["balance_adjustment_type", enLista(AJUSTES)], POR_ID]).catch(() => "fallo" as const)
       : null,
   ]);
 
@@ -459,7 +463,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
       ...r, id: vista.id, divisa: vista.divisa, saldo: vista.saldo, serie: soloCambios(saldoPorDia(apuntes, lim, hoy)),
       categorias: trozos(r.categorias, lookup), mayores: enFilas(r.mayores), ultimos: enFilas(r.ultimos),
     })),
-    tarjeta: !esTarjeta ? null : dias === "fallo" || cuotas === "fallo" || !cuotas ? { tipo: "fallo" } : tarjeta(),
+    tarjeta: !esTarjeta ? null : dias === "fallo" || cuotas === "fallo" || !cuotas || ajustes === "fallo" || !ajustes ? { tipo: "fallo" } : tarjeta(),
     ahorro: (trea !== null && trea > 0) || vence ? { trea: trea !== null && trea > 0 ? trea : null, vence } : null,
     incompleto: txs.truncated,
   };
@@ -481,10 +485,20 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
     };
     const uso = usoDeLinea(partes.map(({ vista }) => ({ divisa: vista.divisa, importe: -vista.saldo })), limite, cuenta.divisa, convertir);
     if (!ciclo) return { tipo: "sin_fechas", uso };
-    const lineas = partes.map(({ vista, apuntes }) => ({
-      divisa: vista.divisa,
-      ...estadoDeCuenta(apuntes.map((a) => ({ dia: a.dia, importe: a.importe, ajuste: AJUSTES.includes(a.ajuste ?? ""), cuotas: terminosDe(a) })), ciclo, hoy),
-    }));
+    const creados = new Map((ajustes as { rows: { sync_id: string; created_at: string | null }[] }).rows.map((r) => [r.sync_id, r.created_at]));
+    const lineas = partes.map(({ vista, apuntes }) => {
+      // Lo pasado a cuotas puede apuntarse semanas después que el saldo del que sale: cuenta lo primero que se apuntó.
+      const esInicial = (a: Apunte) => a.ajuste === INICIAL || (a.ajuste === "adjustment" && deCuotas.has(a.id));
+      const primero = Math.min(...apuntes.filter(esInicial).map((a) => Date.parse(creados.get(a.id) ?? "")).filter(Number.isFinite));
+      const apuntada = Number.isFinite(primero) ? dayInZone(new Date(primero).toISOString(), tz) : null;
+      return {
+        divisa: vista.divisa,
+        ...estadoDeCuenta(
+          apuntes.map((a) => ({ dia: a.dia, importe: a.importe, ajuste: AJUSTES.includes(a.ajuste ?? ""), cuotas: terminosDe(a), apuntada: esInicial(a) ? apuntada : null })),
+          ciclo, hoy,
+        ),
+      };
+    });
     const tx = new Map(txs.rows.map((t) => [t.sync_id, t]));
     const compras = partes.flatMap(({ vista, apuntes }) =>
       apuntes.flatMap((a): CompraLeida[] => {

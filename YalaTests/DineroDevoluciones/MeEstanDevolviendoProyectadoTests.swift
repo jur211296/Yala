@@ -96,7 +96,7 @@ struct MeEstanDevolviendoProyectadoTests {
             try conMundo(modo) { m in
                 let total = VentasEnFlujo.ocurrencias(
                     context: m.context, divisa: "PEN", converter: Identidad(), ahora: ahora,
-                    ultimoMes: dia(2027, 1, 15), calendar: cal
+                    ultimoMes: dia(2027, 1, 15), filtro: .none, calendar: cal
                 ).reduce(0) { $0 + $1.flow.income }
                 #expect(total == esperado, "\(modo): dic y ene")
             }
@@ -136,7 +136,9 @@ struct MeEstanDevolviendoProyectadoTests {
                 accounts: alcance.accounts, transactions: alcance.transactions, currencyCode: "PEN",
                 converter: Identidad()),
             occurrences: VentasEnFlujo.ocurrencias(
-                context: m.context, divisa: "PEN", converter: Identidad(), ahora: ahora, ultimoMes: ultimo, calendar: cal),
+                context: m.context, divisa: "PEN", converter: Identidad(), ahora: ahora, ultimoMes: ultimo,
+                filtro: .init(accounts: EntityFilter(included: Set(alcance.accounts.map(\.persistentModelID)))),
+                calendar: cal),
             prestamosFechados: VentasEnFlujo.devoluciones(
                 context: m.context, divisa: "PEN", converter: Identidad(), ahora: ahora, ultimoMes: ultimo,
                 cuentasDelSaldo: EntityFilter(included: Set(alcance.accounts.map(\.persistentModelID))), calendar: cal),
@@ -175,7 +177,7 @@ struct MeEstanDevolviendoProyectadoTests {
             let c = try cifras(m)
             #expect(c.meses.map(\.accumulatedBalance) == [1_200, 1_400])
             #expect(c.meses.map(\.totalIncome) == [0, 0])
-            #expect(c.meses.first?.balanceAdjustment?.grupos == 200, "misma partida, cobrada o por cobrar")
+            #expect(c.meses.first?.balanceAdjustment?.ventas == 200, "misma partida, cobrada o por cobrar")
         }
     }
 
@@ -197,9 +199,10 @@ struct MeEstanDevolviendoProyectadoTests {
         #expect(widget.contains("$0.income - $0.expense + ($0.balanceOnly ?? 0)"))
     }
 
-    @Test("Si se cobra en una cuenta que no suma, no mueve el saldo, como «Al 30»")
-    func cuentaQueNoSuma() throws {
-        try conMundo(.devolucion) { m in
+    @Test("Si se cobra en una cuenta que no suma, no mueve el saldo, como «Al 30», cuente o no como ingreso",
+          arguments: [VentaCuotasLogic.Modo.devolucion, .ingreso])
+    func cuentaQueNoSuma(_ modo: VentaCuotasLogic.Modo) throws {
+        try conMundo(modo) { m in
             let excluida = Account(name: "Aparte", currencyCode: "PEN", colorHex: "#222222", iconName: "banknote",
                                    type: "bank")
             excluida.excludeFromStatistics = true
@@ -208,6 +211,7 @@ struct MeEstanDevolviendoProyectadoTests {
             try m.context.save()
             let c = try cifras(m)
             #expect(c.meses.map(\.accumulatedBalance) == [1_000, 1_000])
+            #expect(c.meses.map(\.totalIncome) == [0, 0])
             #expect(c.alTreinta.closing == 1_000)
         }
     }

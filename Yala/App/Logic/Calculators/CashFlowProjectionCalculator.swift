@@ -527,7 +527,7 @@ struct CashFlowProjectionCalculator {
 
         let fechadosPorMes = Dictionary(grouping: prestamosFechados) {
             calendar.dateInterval(of: .month, for: $0.dia)?.start ?? $0.dia
-        }.mapValues { $0.reduce(0.0) { $0 + $1.importe } }
+        }
 
         var projectedMonths: [CashFlowMonth] = []
         var totalProjectedIncome: Double = 0
@@ -541,7 +541,9 @@ struct CashFlowProjectionCalculator {
             let totalIncome = result.ingresos.total + conFecha.reduce(0.0) { $0 + $1.entra }
             let totalExpense = result.gastos.total + conFecha.reduce(0.0) { $0 + $1.sale }
             let yaEnElSaldo = conFecha.filter(\.yaEnElSaldo).reduce(0.0) { $0 + $1.entra - $1.sale }
-            let fechado = result.esPasado ? 0 : fechadosPorMes[month] ?? 0
+            let fechados = result.esPasado ? [] : fechadosPorMes[month] ?? []
+            let fechado = fechados.reduce(0.0) { $0 + $1.importe }
+            let deVentas = fechados.filter(\.esVenta).reduce(0.0) { $0 + $1.importe }
             let mueveElSaldo = conFecha.reduce(0.0) { $0 + $1.entra - $1.sale } - yaEnElSaldo + fechado
             let closing: Double?
             if result.esPasado {
@@ -569,7 +571,8 @@ struct CashFlowProjectionCalculator {
             if balance != nil, let opening, let closing {
                 var explicado = explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida()
                 explicado.prestamos = -yaEnElSaldo
-                explicado.grupos += fechado
+                explicado.grupos += fechado - deVentas
+                explicado.ventas += deVentas
                 partida = FlujoPartidaDeSaldo.cuadrar(
                     explicado,
                     diferencia: closing - (opening + totalIncome - totalExpense)

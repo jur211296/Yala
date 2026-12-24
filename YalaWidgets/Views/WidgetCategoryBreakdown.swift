@@ -259,8 +259,9 @@ struct WidgetPieBreakdown: View {
         let rows = legend.shown + (legend.others.map { [Self.othersItem($0)] } ?? [])
 
         VStack(spacing: WidgetDS.Spacing.md) {
-            // El aro pinta las MISMAS filas que la leyenda (`rows`), no los trozos sueltos.
-            WidgetDonut(slices: rows.map { WidgetDonutSlice(id: $0.id, value: $0.amount, color: $0.color) }) {
+            // El aro pinta las MISMAS filas que la leyenda (`rows`), no los trozos sueltos, y cada arco mide su
+            // porcentaje: una categoría a favor (0 %) no tiene arco.
+            WidgetDonut(slices: rows.map { WidgetDonutSlice(id: $0.id, value: $0.percentage, color: $0.color) }) {
                 GeometryReader { geo in
                     center(diameter: min(geo.size.width, geo.size.height))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

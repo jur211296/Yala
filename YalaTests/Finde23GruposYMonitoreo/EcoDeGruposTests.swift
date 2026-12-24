@@ -347,6 +347,41 @@ struct EcoDeGruposTests {
         #expect(pendingBridge().contains(expense.id), "el reparto cambió y el gasto no se volvió a puentear")
     }
 
+    /// Con dos ediciones a la vez pueden bajar solo los repartos, sin su gasto (YAL-740): el registro personal sigue al
+    /// reparto. Y un reparto sin gasto aquí no pide un puente que no puede atenderse.
+    @Test func changedShareWithoutItsExpenseInThePage_isBridgedAgain() async throws {
+        let restore = isolateWorld(); defer { restore() }
+        let dir = try freshDir(); defer { discardTestStoreDirectory(dir) }
+        let context = try makeContext(dir)
+        let server = EchoGroupsServer(memberships: [zone])
+        let bumps = Counter()
+        let client = makeClient(server, bumps: bumps)
+
+        let expense = try saveGroupExpense(context)
+        try bridgeLocally(expense, context)
+        await upload(client, context)
+        _ = await client.pullUntilExhausted(context: context)
+        #expect(pendingBridge().isEmpty)
+
+        let share = try #require(server.stored.last {
+            ($0.delta["entity_type"] as? String) == GroupEntityEmissionMap.splitShare.table
+        })
+        var delta = share.delta
+        var fields = delta["fields"] as? [String: Any] ?? [:]
+        fields["amount"] = "33"
+        delta["fields"] = fields
+        delta["hlc"] = "2026-11-28T20:02:00.000Z-0000-00000000000000ee"
+        server.inject(delta)
+        let orphan = UUID()
+        fields["expense_id"] = orphan.uuidString.lowercased()
+        delta["fields"] = fields
+        delta["sync_id"] = UUID().uuidString.lowercased()
+        server.inject(delta)
+
+        _ = await client.pullUntilExhausted(context: context)
+        #expect(pendingBridge() == [expense.id])
+    }
+
     // MARK: - (5) El eco que el puente no ha atendido vuelve al puente (revisor del gate)
 
     /// Escenario B del revisor: el puente no estaba listo al guardar y no dejó ninguna marca. El eco de la subida era lo que

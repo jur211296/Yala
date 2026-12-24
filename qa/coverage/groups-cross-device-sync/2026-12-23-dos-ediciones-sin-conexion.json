@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-740-DOS-EDICIONES"
+  ],
+  "coverage": "2026-12-23 (YAL-740): dos teléfonos editan el mismo gasto de grupo sin conexión y queda un solo reparto por persona, entero, el de la última edición; Balances y «Tu parte» lo cuentan una vez. También al añadir los dos a la misma persona, y si uno solo cambió el concepto. unit:YalaTests/LoteDinero3/DosPersonasEditanElMismoGastoTests (servicio y cliente reales en dos almacenes, servidor simulado). Sin cubrir: la web, versiones anteriores y añadir a alguien a la vez (ticket editar-un-gasto-de-grupo-a-la-vez-desde-la-web-o-con-otra-gente).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/Services/Groups/GroupExpenseService.swift",
+    "Yala/Services/CloudSync/Groups/GroupsSyncClient.swift"
+  ]
+}

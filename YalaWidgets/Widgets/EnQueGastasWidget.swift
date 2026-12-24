@@ -43,7 +43,7 @@ struct EnQueGastasEntry: TimelineEntry {
     var lastUpdated: Date? = nil
 
     /// Sin filas pero con total, el gasto es todo sin subcategoría: va entero a «Otros», no es un período sin gastos.
-    var isEmpty: Bool { items.isEmpty && total <= 0 }
+    var isEmpty: Bool { items.isEmpty && abs(total) < WidgetInsightsLogic.breakdownNoiseFloor }
 
     static var placeholder: EnQueGastasEntry {
         EnQueGastasEntry(

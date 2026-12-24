@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-740-WIDGETS-CON-SIGNO"
+  ],
+  "coverage": "2026-12-23 (YAL-740): una categoría con más devoluciones que gastos sale en negativo y con 0 % en los widgets de inicio, con las mismas filas que Estadísticas; centro, «Otros» y porcentajes cuadran. unit:YalaTests/LoteDinero3/WidgetsConSignoTests. Capturas de antes y después con qa/widget-render.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/Helpers/WidgetInsightsLogic.swift",
+    "Yala/Services/WidgetDataCache.swift",
+    "YalaWidgets/Services/WidgetDataService.swift",
+    "YalaWidgets/Views/WidgetCategoryBreakdown.swift"
+  ]
+}

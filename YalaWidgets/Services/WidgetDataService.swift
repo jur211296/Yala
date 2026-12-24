@@ -239,11 +239,11 @@ struct WidgetPeriodSummary: Codable {
 }
 
 extension WidgetPeriodSummary {
-    /// Contra lo que mide la tarta de subcategorías: su propio total y, en una foto sin él, el de categorías.
+    /// El centro de la tarta de subcategorías: su propio total y, en una foto sin él, el de categorías.
     var subcategoryBreakdownTotal: Double { expenseSubcategoryBreakdownTotal ?? breakdownTotal }
 
-    /// Contra lo que miden las tartas su centro, su «Otros» y los porcentajes: el total del desglose y, en una foto
-    /// vieja, el gasto del período (lo de antes). Fuera de la struct: no es una clave de la foto.
+    /// El centro de las tartas y de donde sale su «Otros»: el total del desglose y, en una foto vieja, el gasto del
+    /// período (lo de antes). Fuera de la struct: no es una clave de la foto.
     var breakdownTotal: Double { expenseBreakdownTotal ?? totalExpense }
 }
 
@@ -655,7 +655,7 @@ enum WidgetDataService {
         // Con signo, como los totales que precalcula la app (`WidgetDataCache.buildPeriodSummary`): una devolución en una
         // categoría de gasto resta del gasto. `isIncome` ya llega con la regla de la app.
         // Denominadores del umbral «≈»: magnitudes por lado, como la app. Los porcentajes de las categorías se miden contra
-        // el total del desglose (`expenseBreakdownTotal`, card znu5).
+        // lo que suma el desglose (`WidgetInsightsLogic.breakdownBase`).
         var incomeTotalMagnitude: Double = 0
         var expenseTotalMagnitude: Double = 0
         for tx in transactions {
@@ -677,7 +677,8 @@ enum WidgetDataService {
         // Las categorías en neto y su total, con la misma regla que la foto (`WidgetDataCache.categoryExpenseSlices`).
         let categorySlices = categoryExpenseSlices(from: transactions)
         let expenseBreakdownTotal = WidgetInsightsLogic.breakdownTotal(categorySlices.map(\.amount))
-        let topCategories = Self.topCategories(from: categorySlices, breakdownTotal: expenseBreakdownTotal)
+        let topCategories = Self.topCategories(
+            from: categorySlices, base: WidgetInsightsLogic.breakdownBase(categorySlices.map(\.amount)))
 
         // Las subcategorías con el total de su propio desglose, como la foto (`WidgetDataCache.subcategoryExpenseBreakdown`).
         let subcategoryBreakdown = subcategoryExpenseBreakdown(from: transactions)
@@ -753,7 +754,7 @@ enum WidgetDataService {
 
     private static func topCategories(
         from slices: [(name: String, icon: String, color: String, amount: Double)],
-        breakdownTotal: Double,
+        base: Double,
         limit: Int = 20
     ) -> [WidgetCategory] {
         slices.prefix(limit).enumerated().map { index, item in
@@ -763,7 +764,7 @@ enum WidgetDataService {
                 iconName: item.icon,
                 colorHex: item.color,
                 amount: item.amount,
-                percentage: WidgetInsightsLogic.breakdownPercentage(item.amount, of: breakdownTotal)
+                percentage: WidgetInsightsLogic.breakdownPercentage(item.amount, of: base)
             )
         }
     }
@@ -796,6 +797,7 @@ enum WidgetDataService {
 
         let slices = WidgetInsightsLogic.netExpenseSlices(contributions)
         let total = WidgetInsightsLogic.breakdownTotal(slices.map(\.amount))
+        let base = WidgetInsightsLogic.breakdownBase(slices.map(\.amount))
         let named = slices.compactMap { slice -> (item: (name: String, categoryName: String, icon: String?, color: String), amount: Double)? in
             guard let item = subcategories[slice.key] else { return nil }
             return (item, slice.amount)
@@ -808,7 +810,7 @@ enum WidgetDataService {
                 iconName: entry.item.icon,
                 colorHex: entry.item.color,
                 amount: entry.amount,
-                percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: total)
+                percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: base)
             )
         }
         return (rows, total)

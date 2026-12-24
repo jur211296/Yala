@@ -1,6 +1,6 @@
 ---
 id: flujo-de-caja-partida-nombra-grupos-lo-que-te-devuelven-de-una-venta
-status: backlog
+status: done
 priority: low
 area: "cash-flow"
 created: 2026-12-23
@@ -17,3 +17,8 @@ no usa grupos. Ya pasaba con la cuota cobrada; desde el 23-dic-2026 también con
 ## Hecho cuando
 
 Lo que te devuelven de una venta tiene su propio nombre en la partida, en los 16 idiomas, cobrado o por cobrar.
+
+## Cómo quedó (YAL-740, 23-dic-2026)
+
+La partida tiene un motivo propio, `ventas`: «Lo que te devuelven de una venta», cobrado o por cobrar, en los 16 idiomas
+(`LoteDinero3.strings`). Pruebas: `VentasEnElFlujoTests` y `MeEstanDevolviendoProyectadoTests`.
