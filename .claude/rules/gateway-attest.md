@@ -97,6 +97,12 @@ inyectan el proveedor — no el cliente entero.
   actualiza este mapa. Si la ruta es de las estrictas, el cliente que la llame necesita el proveedor y su
   construcción tiene que entrar en el conteo del test.
 
+- **Una ruta `requireUser` que corre con el iPhone bloqueado no solo no manda el header: no llama al proveedor.** Con la
+  llave ilegible, `attestProvider()` arranca un registro que gasta el límite del envío y la petición no sale (YAL-714: el
+  gateway ya no lo exigía, la app lo seguía pidiendo y salían dos tarjetas del mismo gasto). En `BankEmailClient`,
+  `send(includeAttest: false)`; lo fija `YalaTests/LiveActivitySinAttestBloqueado/`. Relajar una guard en el gateway
+  obliga a mirar también su cliente.
+
 ## Cómo se verifica un fix de esta familia
 
 1. **No sirve staging** (`observe` deja pasar el request roto) y **no se puede llamar a producción desde un
