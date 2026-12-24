@@ -145,6 +145,8 @@ struct WelcomeGroupsGateView: View {
     /// de iCloud y qué del store) y aquí no: son tres llamadas al mismo coordinador con el mismo contexto.
     @Environment(\.modelContext) private var modelContext
 
+    @Environment(AppPreferences.self) private var appPreferences
+
     @State private var phase: Phase = .checking
 
     /// El `intento` de las tres fases de trabajo **no es decorativo**: `.task(id:)` solo re-arranca cuando el
@@ -274,7 +276,7 @@ struct WelcomeGroupsGateView: View {
             // `.proceed` no pinta nada propio: el step se desmonta en la misma vuelta en que se decide,
             // así que enseñar una pantalla de éxito sería un parpadeo.
             progressContent(text: L10n.Welcome.Groups.checking,
-                            identifier: "welcome_groups_gate_checking")
+                            identifier: "welcome_groups_gate_checking", espera: .comprobar)
         case .cancellingStaleMigration:
             progressContent(text: L10n.Welcome.Groups.cloudAsideWorking,
                             identifier: "welcome_groups_gate_cancelling_stale_migration")
@@ -669,16 +671,24 @@ struct WelcomeGroupsGateView: View {
             ? L10n.Welcome.Groups.neutralStalledBody(pending) : L10n.Welcome.Groups.neutralStalledBodyUnknown
     }
 
-    private func progressContent(text: String, identifier: String) -> some View {
-        VStack(spacing: DS.Spacing.lg) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(.white)
-            Text(text)
-                .font(DS.Typography.subheadline)
-                .foregroundStyle(.white.opacity(0.7))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, DS.Spacing.xl)
+    /// `espera` pone la Gota (card YAL-728). Sin ella, la ruedita: las esperas que cierran la sesión van sin mascota.
+    private func progressContent(text: String, identifier: String, espera: EsperaDeCuenta? = nil) -> some View {
+        Group {
+            if let espera, appPreferences.muestraMascota(en: .bienvenida) {
+                EsperaDeCuentaConGota(espera: espera, texto: text)
+                    .cercaDelLogo()
+            } else {
+                VStack(spacing: DS.Spacing.lg) {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(.white)
+                    Text(text)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, DS.Spacing.xl)
+                }
+            }
         }
         .accessibilityIdentifier(identifier)
     }

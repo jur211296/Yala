@@ -321,13 +321,12 @@ struct GroupBridgeStatsAdjustment {
         context: ModelContext,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> GroupBridgeStatsAdjustment {
-        let sinIngresoNiGasto = PrestamosEnEstadisticas.filas(de: transactions, context: context)
+        let sinIngresoNiGasto = PrestamosEnEstadisticas.filasYVentas(de: transactions, context: context)
         return build(
             from: transactions,
             loanToGroupsSubcatIDs: GroupBridgeSystemEntities.loanToGroupsSubcategoryIDs(context: context),
-            personLoanLegIDs: sinIngresoNiGasto,
-            saleRepaymentIDs: sinIngresoNiGasto.isEmpty ? [] : PrestamosEnEstadisticas.filasDeVentasQueDevuelven(
-                de: transactions.filter { sinIngresoNiGasto.contains($0.persistentModelID) }, context: context),
+            personLoanLegIDs: sinIngresoNiGasto.todas,
+            saleRepaymentIDs: sinIngresoNiGasto.ventas,
             converter: converter
         )
     }

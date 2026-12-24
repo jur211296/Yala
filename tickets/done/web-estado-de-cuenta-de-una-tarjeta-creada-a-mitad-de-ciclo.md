@@ -1,6 +1,6 @@
 ---
 id: web-estado-de-cuenta-de-una-tarjeta-creada-a-mitad-de-ciclo
-status: backlog
+status: done
 priority: medium
 area: "web, credit-cards"
 created: 2026-12-23
@@ -16,3 +16,7 @@ en `estadoDeCuenta` (`webapp/src/worker/lecturas/tarjeta.ts`) con la regla anter
 ## Qué hacer
 
 Portar `CreditCardStatementLogic.Entry.isInStatement`. Comprobar antes que el día de alta del saldo (`createdAt`) llega a la web.
+
+## Resuelto
+
+Lo hizo el lote de dinero 3 (https://github.com/jur211296/Yala/pull/1693, YAL-740), que entró en 2.4 junto con #1685.

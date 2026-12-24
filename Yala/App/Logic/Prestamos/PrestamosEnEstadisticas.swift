@@ -54,8 +54,15 @@ enum PrestamosEnEstadisticas {
     /// Las filas de `transactions` que son de un préstamo, más los cobros de una venta en cuotas que cuenta como «Me
     /// están devolviendo» (Ventas en cuotas 2.4): suben la cuenta, pero no son ingreso.
     static func filas(de transactions: [TransactionItem], context: ModelContext) -> Set<PersistentIdentifier> {
-        filasDePrestamos(de: transactions, context: context)
-            .union(filasDeVentasQueDevuelven(de: transactions, context: context))
+        filasYVentas(de: transactions, context: context).todas
+    }
+
+    /// Lo mismo que `filas`, con las de las ventas también aparte. Las ventas se leen una sola vez: si la lectura falla,
+    /// el fallo se anota una vez.
+    static func filasYVentas(de transactions: [TransactionItem], context: ModelContext)
+        -> (todas: Set<PersistentIdentifier>, ventas: Set<PersistentIdentifier>) {
+        let ventas = filasDeVentasQueDevuelven(de: transactions, context: context)
+        return (filasDePrestamos(de: transactions, context: context).union(ventas), ventas)
     }
 
     /// Los cobros (registros enlazados por `scheduledPaymentID`) de las ventas en modo devolución. Vacío, con una sola

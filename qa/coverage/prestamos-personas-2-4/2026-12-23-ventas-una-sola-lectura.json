@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-735-VENTAS-UNA-LECTURA"
+  ],
+  "coverage": "unit:YalaTests/DineroGruposVentasTarjetas/LecturaFallidaEnEstadisticasTests y GroupBridgeStatsAdjustmentTests (los cobros de ventas se leen una sola vez para apartarlos y para nombrarlos en el Flujo: un fallo de lectura deja un solo aviso y las cifras no cambian).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/Prestamos/PrestamosEnEstadisticas.swift",
+    "Yala/App/Logic/GroupBridgeStatsAdjustment.swift"
+  ]
+}
