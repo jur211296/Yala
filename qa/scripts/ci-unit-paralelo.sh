@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Corre las N tandas de los unit A LA VEZ en UN SOLO Mac, cada una en su propio simulador.
 #
-#   bash qa/scripts/ci-unit-paralelo.sh preparar <N>   # crea los N simuladores (sin arrancarlos)
-#   bash qa/scripts/ci-unit-paralelo.sh arrancar <N>   # los arranca, a la vez
+#   bash qa/scripts/ci-unit-paralelo.sh lanzar <N>     # crea los N simuladores en segundo plano, sin arrancarlos
+#   bash qa/scripts/ci-unit-paralelo.sh esperar        # los recoge: su log, `udid` y `runtime` del primero
+#   bash qa/scripts/ci-unit-paralelo.sh arrancar <N>   # los arranca, a la vez (después de compilar)
 #   bash qa/scripts/ci-unit-paralelo.sh correr <N> [--cuarentena F] -- <comunes de xcodebuild>
 #   bash qa/scripts/ci-unit-paralelo.sh udid <k>       # el simulador en uso de la tanda k
 #
@@ -42,7 +43,7 @@ DERIVED="${DERIVED:-.ddp}"
 SIM_BASE="${SIM_NAME:-iPhone 17 Pro}"
 LATIDO="${PARALELO_LATIDO:-60}"
 
-uso() { echo "uso: $0 preparar N | arrancar N | correr N [--cuarentena F] -- <comunes> | udid K" >&2; exit 2; }
+uso() { echo "uso: $0 lanzar N | esperar [--tope S] | arrancar N | correr N [--cuarentena F] -- <comunes> | udid K" >&2; exit 2; }
 numero() { case "${1:-}" in ''|*[!0-9]*|0) uso ;; esac; }
 
 fondo() { # fondo <k> <args de ci-simulador-fondo.sh…>
@@ -58,8 +59,35 @@ preparar() {
   mkdir -p "$DIR"
   for k in $(seq 1 "$n"); do
     fondo "$k" lanzar || return 1
-    GITHUB_OUTPUT="" fondo "$k" esperar || { echo "::error title=Simulador del runner::La tanda $k se quedó sin simulador."; return 1; }
+    GITHUB_OUTPUT="" GITHUB_STEP_SUMMARY="" fondo "$k" esperar || { echo "::error title=Simulador del runner::La tanda $k se quedó sin simulador."; return 1; }
   done
+}
+
+lanzar() {
+  rm -rf "$DIR"; mkdir -p "$DIR" || { echo "ci-unit-paralelo: no puedo crear $DIR" >&2; return 1; }
+  ( preparar "$1" > "$DIR/preparar.log" 2>&1 < /dev/null; echo "$?" > "$DIR/preparar.rc" ) > /dev/null 2>&1 < /dev/null &
+  echo "$!" > "$DIR/preparar.pid"
+  echo "ci-unit-paralelo: preparando $1 simulador(es) en segundo plano (pid $!)"
+}
+
+# Falla cerrado: sin `lanzar`, con la preparación muerta sin código o pasada de tope, sale en rojo.
+esperar() {
+  local tope=1440 pid desde rc=""
+  [ "${1:-}" = "--tope" ] && tope="${2:?--tope necesita segundos}"
+  [ -f "$DIR/preparar.pid" ] || { echo "::error title=Simulador del runner::No se lanzó la preparación."; return 1; }
+  pid=$(cat "$DIR/preparar.pid"); desde=$(date +%s)
+  while [ ! -f "$DIR/preparar.rc" ] && kill -0 "$pid" 2>/dev/null && [ $(( $(date +%s) - desde )) -lt "$tope" ]; do sleep 1; done
+  [ -f "$DIR/preparar.rc" ] || sleep 1
+  cat "$DIR/preparar.log" 2>/dev/null
+  [ -f "$DIR/preparar.rc" ] && rc=$(tr -dc '0-9' < "$DIR/preparar.rc")
+  if [ -z "$rc" ]; then
+    kill "$pid" 2>/dev/null
+    echo "::error title=Simulador del runner::La preparación no terminó (tope ${tope} s) o murió sin código."; return 1
+  fi
+  echo "ci-unit-paralelo: listos tras esperar $(( $(date +%s) - desde )) s (código $rc)"
+  [ -z "${GITHUB_OUTPUT:-}" ] || cat "$DIR/sim-1/salidas" >> "$GITHUB_OUTPUT" 2>/dev/null
+  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || cat "$DIR/sim-1/resumen" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+  return "$rc"
 }
 
 # Un arranque fallido no es un error: el primer `xcodebuild` de esa tanda lo intenta otra vez.
@@ -151,6 +179,8 @@ correr() {
 
 accion="${1:-}"; [ $# -gt 0 ] && shift
 case "$accion" in
+  lanzar)   numero "${1:-}"; lanzar "$1" ;;
+  esperar)  esperar "$@" ;;
   preparar) numero "${1:-}"; preparar "$1" ;;
   arrancar) numero "${1:-}"; arrancar "$1" ;;
   correr)   numero "${1:-}"; correr "$@" ;;
