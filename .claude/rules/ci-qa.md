@@ -48,6 +48,8 @@ empezado (`ci-unit-relevo.py`). Si GitHub solo da uno, ese lo corre todo. Antes 
   usa se apagan antes del primer arranque. Si una prueba nueva necesita uno, quítalo de esa lista. **No apagues**
   `nanoregistryd` (el arranque no acaba nunca) ni `sleepd` (SpringBoard gira sin parar). Pruébalo en local:
   crea un simulador, `ci-simulador-aligerar.sh <udid>`, `simctl boot` y `bootstatus`. No está en el job `ui`.
+- **El Mac corre callado** (`ci-callar-mac.sh`: sin Spotlight, spindump ni ReportCrash): 32 min la suite entera frente a
+  39-45. Un cierre inesperado no deja informe `.ips`; si lo necesitas, quita el paso en la rama que lo investigue.
 - **La mediana se mide con** `docs/ci-macos-propuesta/medicion/mediana_pr.py`, que separa los PR de solo documentos de los
   que llevan código: juntos, la cifra depende más de cuántos fueron de documentos que del CI.
 - Las secciones de abajo que hablan de «el job `build`» y «las tandas del job `unit`» valen para los pasos de este job.

@@ -809,6 +809,9 @@ jobs:
       # son agentic, fuera de CI).
       - name: Crear Secrets.xcconfig (placeholder para CI)
         run: cp Secrets.xcconfig.template Secrets.xcconfig
+      # Spotlight, spindump y ReportCrash compiten con las pruebas por un Mac de 3 núcleos: 32 min frente a 39-45 sin ellos.
+      - name: Callar el Mac
+        run: bash qa/scripts/ci-callar-mac.sh
       # EL SIMULADOR SE PIDE, NO SE SUPONE (2026-10-02). Hasta aqui los cuatro `xcodebuild`
       # pedian `name=iPhone 17 Pro` y confiaban en que el runner ya lo tuviera listo. Casi
       # siempre lo tiene, pero 8 corridas (la primera el 2026-08-18, la ultima la 37034199942)

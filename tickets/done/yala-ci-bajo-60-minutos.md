@@ -26,6 +26,8 @@ min de mediana. Un job sin máquina, además, no se relanza hasta que acaba todo
   que acaba coge lo que falte. Si GitHub solo da uno, ese lo corre todo y el PR sale igual.
 - **El simulador arranca sin 136 servicios de iOS** que Yala no usa (fondos, widgets, Siri, Salud, Noticias…).
 - **Las pruebas son las mismas**: mismo reparto (`ci-unit-tandas.sh`), mismos reintentos y mismo veredicto en `tests`.
+- **El Mac del CI corre callado**: sin Spotlight ni los servicios que analizan cierres. La suite entera tardó 32 min frente a
+  39 y 45, en el Mac que más tardó en compilar. Es una sola corrida.
 - El relanzador de jobs sin máquina solo actúa si faltaron los dos.
 
 ## La cuenta
