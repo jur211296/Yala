@@ -187,7 +187,7 @@ struct MarcaAproximadoInformesYGraficasTests {
         ))
     }
 
-    /// El total de la tarta es `Σ|neto de cada trozo|`: un reembolso resta dentro de su categoría. 50 USD dudosos
+    /// El total de la tarta es la suma de sus trozos con el signo de su lado: un reembolso resta. 50 USD dudosos
     /// (187,5) en Food; en Travel, 10.000 de gasto y 9.800 de devolución, exactos ⇒ la tarta pinta 387,5 y lo dudoso es
     /// el 48 %. Con la suma de magnitudes de cada movimiento (19.987,5) sería el 0,9 % y no marcaría.
     @Test("Un reembolso no diluye la marca de la tarta: el denominador es el total que se pinta")

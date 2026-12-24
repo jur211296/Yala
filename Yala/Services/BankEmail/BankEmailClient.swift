@@ -11,13 +11,17 @@
 //                                 `AvisoBancoContexto`).
 //    - `POST /mail/applepay-pendiente` → el pago de Apple Pay que acaba de llegar, para que el correo del banco del mismo
 //                                 pago no avise otra vez (2.4, `ApplePayPendienteServidor`, abajo).
+//    - `POST /mail/liveactivity/*` → la tarjeta del correo del banco (2.4, `RutaTarjetaCorreo`).
 //
 //  La cola es COMÚN (decisión D9 del plan de Yala web): por `/mail/drafts` llega también lo apuntado en Yala web
 //  (`source: "web"`) y lo que apuntó la IA de la persona por el conector (`source: "ai"`, `apuntar_movimiento`).
 //
-//  Las cinco rutas pasan por `requireUserAndAttest` (`gateway/src/mail/routes.ts`, que reusa la guard de
-//  `groups/routes.ts`): producción pasa `AttestSessionProvider.live`; el default `{ nil }` es solo para tests
-//  (`AttestWiringTests` cuenta la construcción). Sin logging de datos: logs bajo `#if DEBUG`.
+//  App Attest (`send(includeAttest:)`): `address`, `drafts`, `ack`, `context` y `liveactivity/usada` pasan por
+//  `requireUserAndAttest` y lo llevan. `applepay-pendiente`, `liveactivity/inicio-token` y `liveactivity/actividad-token`
+//  van solo con la sesión (`requireUser`, decisión 6C del 21-dic-2026) y NI LO PIDEN: corren con el iPhone bloqueado,
+//  donde la llave de App Attest no se lee y pedirla gastaba el límite del envío antes de salir del teléfono (YAL-714).
+//  Producción pasa `AttestSessionProvider.live`; el default `{ nil }` es solo para tests (`AttestWiringTests` cuenta la
+//  construcción). Sin logging de datos: logs bajo `#if DEBUG`.
 //
 
 import Foundation
@@ -131,8 +135,8 @@ final class BankEmailClient {
     private let attestProvider: @MainActor () async -> String?
     private let urlSession: SyncHTTPSession
 
-    /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: las cinco rutas exigen attest
-    /// (`gateway/src/mail/routes.ts`, `requireUserAndAttest`). Producción pasa `AttestSessionProvider.live`.
+    /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: la mayoría de las rutas exige attest
+    /// (`requireUserAndAttest`; cuáles no, en la cabecera). Producción pasa `AttestSessionProvider.live`.
     init(
         baseURL: URL = ProxyConfig.baseURL,
         tokenProvider: @escaping @MainActor () async -> String? = { await CloudAuthService.shared.accessToken() },
@@ -168,15 +172,16 @@ final class BankEmailClient {
     }
 
     /// Registra en el gateway el pago de Apple Pay que acaba de llegar (2.4, apple-pay-banco-sin-doble-aviso), para que
-    /// el correo del banco del mismo pago no mande su notificación. Pasa por el mismo `send`, así que lleva el attest.
+    /// el correo del banco del mismo pago no mande su notificación. Va solo con la sesión, sin pedir App Attest: el intent
+    /// corre a menudo con el iPhone bloqueado.
     ///
-    /// **Nunca tarda más de `limit`**, cuente lo que cuente: el token de sesión, el attest y la red. El intent de Apple Pay
+    /// **Nunca tarda más de `limit`**, cuente lo que cuente: el token de sesión y la red. El intent de Apple Pay
     /// tiene poco presupuesto. Vencido el límite, la petición se cancela y el resultado es `.reintentar`. Nunca lanza.
     func registerApplePayPending(_ registro: ApplePayPendienteRegistro, limit: Duration = ApplePayPendienteServidor.limite) async -> ApplePayPendienteEnvio {
         let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
         let work = Task { @MainActor () -> ApplePayPendienteEnvio in
             do {
-                let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: registro.cuerpo, timeout: seconds)
+                let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: registro.cuerpo, timeout: seconds, includeAttest: false)
                 struct Respuesta: Decodable { let registered: Bool?; let expired: Bool? }
                 let respuesta = try self.decode(Respuesta.self, from: data)
                 return respuesta.expired == true ? .caducado : .registrado
@@ -195,12 +200,12 @@ final class BankEmailClient {
     /// Pieza 2b (YAL-408): manda al gateway el token de la Live Activity de Apple Pay con sus dos estados y su
     /// vencimiento, en el mismo registro de la 2a (`cuerpo` de `LiveActivities24PushToken.cuerpo`). Devuelve si el
     /// servidor cerrará la tarjeta por push (`cierre_por_push`); ausente, un error o el límite vencido son `false`, y la
-    /// app la termina como siempre. Mismo `send` (attest) y mismo límite que el registro. Nunca lanza.
+    /// app la termina como siempre. Solo con la sesión y con el mismo límite que el registro. Nunca lanza.
     func registerLiveActivityToken(_ cuerpo: [String: Any], limit: Duration = ApplePayPendienteServidor.limite) async -> Bool {
         let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
         let work = Task { @MainActor () -> Bool in
             do {
-                let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: cuerpo, timeout: seconds)
+                let data = try await self.send(method: "POST", path: "mail/applepay-pendiente", body: cuerpo, timeout: seconds, includeAttest: false)
                 struct Respuesta: Decodable { let cierre_por_push: Bool? }
                 return try self.decode(Respuesta.self, from: data).cierre_por_push == true
             } catch {
@@ -219,7 +224,9 @@ final class BankEmailClient {
     /// «no había nada que hacer» y no se reintenta. Nunca lanza: la tarjeta funciona igual sin estas llamadas.
     func avisarTarjetaCorreo(_ ruta: RutaTarjetaCorreo, _ cuerpo: [String: Any], limite: TimeInterval = 10) async -> Bool? {
         do {
-            let data = try await send(method: "POST", path: "mail/liveactivity/" + ruta.rawValue, body: cuerpo, timeout: limite)
+            let data = try await send(
+                method: "POST", path: "mail/liveactivity/" + ruta.rawValue, body: cuerpo, timeout: limite,
+                includeAttest: ruta.exigeAttest)
             struct Respuesta: Decodable { let ok: Bool }
             return try decode(Respuesta.self, from: data).ok
         } catch {
@@ -234,6 +241,15 @@ final class BankEmailClient {
         case inicio = "inicio-token"
         case actividad = "actividad-token"
         case usada
+
+        /// La guard de cada ruta en el gateway (`liveactivityCorreo/rutas.ts`). Los dos tokens llegan con el iPhone
+        /// bloqueado y van solo con la sesión; `usada` se manda con Yala abierta y exige App Attest.
+        var exigeAttest: Bool {
+            switch self {
+            case .inicio, .actividad: false
+            case .usada: true
+            }
+        }
     }
 
     // MARK: - Red
@@ -249,13 +265,17 @@ final class BankEmailClient {
         }
     }
 
-    private func send(method: String, path: String, body: [String: Any]?, timeout: TimeInterval? = nil) async throws -> Data {
+    /// `includeAttest: false` no llama a `attestProvider()`: no basta con quitar la cabecera, porque lo que se cuelga con el
+    /// iPhone bloqueado es pedir el token. Solo para rutas con `requireUser` en el gateway; con attest exigido sería un 401.
+    private func send(
+        method: String, path: String, body: [String: Any]?, timeout: TimeInterval? = nil, includeAttest: Bool = true
+    ) async throws -> Data {
         guard let token = await tokenProvider(), !token.isEmpty else { throw BankEmailClientError.sessionExpired }
         var request = URLRequest(url: baseURL.appendingPathComponent(path))
         request.httpMethod = method
         if let timeout { request.timeoutInterval = timeout }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        if let attest = await attestProvider(), !attest.isEmpty {
+        if includeAttest, let attest = await attestProvider(), !attest.isEmpty {
             request.setValue("Bearer \(attest)", forHTTPHeaderField: "X-Yala-Attest-Session")
         }
         if let body {
@@ -353,7 +373,7 @@ enum ApplePayPendienteEnvio: Equatable, Sendable {
     case caducado
     /// 4xx que no es de sesión: el gateway no lo va a aceptar nunca. No se reintenta.
     case rechazado(status: Int)
-    /// Sin red, sin attest (el teléfono bloqueado), 5xx, la migración sin aplicar o el límite vencido.
+    /// Sin red, sin sesión, 5xx, la migración sin aplicar o el límite vencido.
     case reintentar
 
     var sigueEnCola: Bool { self == .reintentar }
@@ -414,16 +434,16 @@ nonisolated enum ApplePayPendienteServidorCola {
 ///
 /// **Paso 0, medido en código (12-dic)**: la sesión de la nube se lee con el teléfono bloqueado (refresh token con
 /// `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `CloudAuthKeychainStorage`), pero el `keyId` de App Attest no
-/// (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, `KeychainService`). Con el teléfono desbloqueado o con el token de
-/// attest aún en memoria se registra en el acto. Si no, el registro queda en la cola del App Group y lo manda la
-/// siguiente ejecución del intent: en ese caso el aviso del banco de ESTE pago sale como hoy, y el respaldo de la
-/// extensión `YalaNotificacionSinDuplicar` sigue cambiando su texto.
+/// (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, `KeychainService`). Por eso esta ruta va solo con la sesión y no pide
+/// App Attest (YAL-714): se registra en el acto también con el teléfono bloqueado. Si no hay red o vence el límite, el
+/// registro queda en la cola del App Group y lo manda la siguiente ejecución del intent: en ese caso el aviso del banco de
+/// ESTE pago sale como hoy, y el respaldo de la extensión `YalaNotificacionSinDuplicar` sigue cambiando su texto.
 ///
 /// Sin correo del banco configurado, sin la nube o sin sesión no se registra nada: el gateway no tiene correo que
 /// callar. Cualquier fallo deja todo como hoy.
 @MainActor
 enum ApplePayPendienteServidor {
-    /// El tope de todo el registro (sesión, attest y red). El intent no espera más que esto, y la tarjeta y el aviso de
+    /// El tope de todo el registro (sesión y red). El intent no espera más que esto, y la tarjeta y el aviso de
     /// Apple Pay no esperan nada: salen antes.
     nonisolated static let limite: Duration = .milliseconds(2500)
 
@@ -463,7 +483,7 @@ enum ApplePayPendienteServidor {
             let envio = await client.registerApplePayPending(item, limit: resto)
             resultados[item.id] = envio
             if !envio.sigueEnCola { ApplePayPendienteServidorCola.quitar(id: item.id, defaults: defaults, now: now) }
-            // Sin red o sin attest, lo de antes tampoco va a salir ahora: no gastar el resto del tiempo.
+            // Sin red o sin sesión, lo de antes tampoco va a salir ahora: no gastar el resto del tiempo.
             if envio == .reintentar { break }
         }
         return resultados

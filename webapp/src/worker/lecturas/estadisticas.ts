@@ -10,9 +10,9 @@
  *   `TopSubcategoriesCalculator`, `TagSpendingCalculator` y `NeedTrendHelper`.
  * - Los filtros, que son `EntityFilter`: si hay «solo estas», tiene que estar; nunca en «sin estas».
  *
- * Dos diferencias a propósito con la app, que solo se ven si en una categoría se devolvió más de lo que se gastó: aquí sale
- * en negativo (allí, sin signo) y no cuenta como parte del total (allí los porcentajes pasan de 100). Así las
- * subcategorías suman su categoría, y las categorías, el gasto del Resumen. Las etiquetas suman magnitudes, como la app.
+ * Si en una categoría se devolvió más de lo que se gastó, sale en negativo y no cuenta como parte del total, como en la app
+ * (`BreakdownSide`, desde el 23-dic-2026). Así las subcategorías suman su categoría, y las categorías, el gasto del Resumen.
+ * Las etiquetas suman magnitudes, como la app.
  */
 import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";

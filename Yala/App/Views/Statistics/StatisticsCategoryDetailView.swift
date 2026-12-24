@@ -90,7 +90,7 @@ struct StatisticsCategoryDetailView: View {
 
     @ViewBuilder
     private var subcategoriesSection: some View {
-        if let maxAmount = detail.subcategories.first?.amount {
+        if let maxAmount = detail.subcategories.map(\.amount).max() {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 Text(L10n.ListViewType.subcategories)
                     .font(DS.Typography.headline)

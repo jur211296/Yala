@@ -58,11 +58,23 @@ hero del Panel y los widgets de inicio. `ingresos − gastos` es entonces la sum
 de un lado al otro sin tocar el neto. Un lado puede salir negativo (devolvieron más de lo que se gastó): se enseña tal cual.
 
 Lo que deja de poder leerse de la cifra, y ya no se lee: «no hubo movimientos» (`ingresos == 0 && gastos == 0` con un
-gasto y su devolución; el hero usa `periodHasAnyTx`), el denominador de la marca «≈» de cada lado y el de los porcentajes
-de un desglose, que son la suma de MAGNITUDES del lado (como `CashFlowCalculator`), no el total con signo.
+gasto y su devolución; el hero usa `periodHasAnyTx`) y el denominador de la marca «≈» de cada lado, que es la suma de
+MAGNITUDES del lado (como `CashFlowCalculator`), no el total con signo.
 
-Los desgloses que suman magnitudes (día de la semana, etiquetas, tartas, presupuestos) no son totales del período y no se
-tocaron: si alguno pasa a pintarse como el total del mes, alinéalo antes.
+**Un desglose por categoría o subcategoría también va con signo, por `BreakdownSide` (23-dic-2026).** Una categoría en la que
+devolvieron más de lo que se gastó sale en negativo, con 0 %, y los porcentajes se reparten entre los trozos que suman: ninguno
+pasa de 100. Lo siguen `TopSpendingCategoriesCalculator`, `TopSubcategoriesCalculator`, `distribution` de `shared-core` y Yala
+web. ⇒ **quien pinte esas filas cuenta con importes negativos**: la barra se mide contra el `max()` de las filas, no contra la
+primera (van por magnitud), con ancho mínimo 0, y una tarta solo pinta lo positivo. Pin: `YalaTests/DineroDevoluciones/`.
+
+Los desgloses que suman magnitudes (día de la semana, etiquetas, Sankey, presupuestos y las categorías de los widgets de
+inicio, `WidgetInsightsLogic.netExpenseSlices`) no son totales del período y no se tocaron: si alguno pasa a pintarse como el
+total del mes, alinéalo antes.
+
+**Editar una devolución conserva su signo (23-dic-2026).** El formulario enseña el importe sin signo, así que ponerlo solo por el
+tipo la volvía un gasto. Lo decide `NewTransactionViewModel.signedAmountToSave` y, en la web, `esDevolucion`
+(`escrituraMovimientos.ts`): si el importe iba al revés que su categoría y sigue en ese lado, sigue al revés. Un editor nuevo
+de un registro que ya existe hace lo mismo.
 
 ## Qué filas entran en un saldo: `LiveBalanceCalculator.entersBalance`
 
@@ -188,6 +200,10 @@ de Grupos vive en una cuenta que suma (se mira la cuenta, no la lista de movimie
 una devolución de algo que vive en una cuenta de Grupos pregunta primero si ese saldo ya suma. Y **no va como pago
 pendiente** (`occurrences`): sin categoría y con un monto parecido, taparía el sueldo detectado. Sin fecha acordada se
 enseña en gris y no suma. Pin: `YalaTests/PrestamosFlujo20261221/`.
+**Las cuotas de una venta «Me están devolviendo» tampoco son ingreso antes de cobrarse (23-dic-2026).** Salen de
+`VentasEnFlujo.devoluciones`, nunca de `ocurrencias`, y los dos motores las suman solo al saldo; en el flujo de caja caen en la
+misma partida que la cuota ya cobrada (`grupos`). La foto de los widgets lleva aparte lo que solo mueve el saldo
+(`WidgetProjectedDay.balanceOnly`): el de Saldo lo suma; el de Gasto, no.
 **Con fecha por delante, el préstamo o el abono mueve el saldo de su mes y cuenta como hecho (YAL-698, 22-dic-2026).** Lo
 proyecta una sola pieza, `PrestamosEnFlujo.fechados`, para los dos motores; `futureDatedFlows` y el motor del mes lo siguen
 saltando, porque no es ingreso ni gasto. Va unido a `filas`: si un pago se proyecta, su regreso se espera y su abono salda; si

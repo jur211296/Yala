@@ -182,7 +182,7 @@ struct CashFlowCalculator {
     ) -> (value: Double, approximateMagnitude: Double) {
         // Convert using the transaction's date for accurate historical rate.
         let outcome = converter.convertChecked(
-            Decimal(abs(native)),
+            AmountInputHelper.representable(abs(native)) ?? 0,
             from: from,
             to: currencyCode,
             on: date

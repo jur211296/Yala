@@ -102,7 +102,7 @@ final class CurrencyChangeService {
             // `isExchangeRateProvisional` intacto en su `false`: sellada como definitiva y fuera del
             // alcance del reparador, cuyo `#Predicate` solo busca `== true`.
             let outcome = CurrencyConverter.shared.convertChecked(
-                Decimal(transaction.amount),
+                transaction.summableAmount,
                 from: transaction.currencyCode,
                 to: newCurrencyCode,
                 on: transaction.date,

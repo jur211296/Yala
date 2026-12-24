@@ -109,11 +109,11 @@ describe("devoluciones", () => {
     expect(r.total).toBe(105);
     for (const lista of [r.categorias, r.subcategorias, r.necesidades]) expect(lista.reduce((s, x) => s + x.importe, 0)).toBeCloseTo(r.total, 2);
   });
-  it("sin el signo, las cifras y el orden son los del núcleo (la app)", () => {
+  it("las cifras, con su signo, los porcentajes y el orden son los del núcleo (la app)", () => {
     const conCuenta = buildLookup({ accounts: [{ sync_id: "c", name: "c" } as never], categories: [...lookup.categories.values()] });
     const suyas = txs.map((t) => ({ ...t, account_ref: "c" }));
     const app = distribution(suyas, conCuenta, { ...lim, etiqueta: "" }, ctx());
-    expect(r.categorias.map((c) => [c.id, Math.abs(c.importe), c.movimientos])).toEqual(app.categorias.map((c) => [c.id, c.importe, c.movimientos]));
+    expect(r.categorias.map((c) => [c.id, c.importe, c.porcentaje, c.movimientos])).toEqual(app.categorias.map((c) => [c.id, c.importe, c.porcentaje, c.movimientos]));
   });
   it("con los dos lados, «Sin categoría» suma cada lado sin restarlos", () => {
     expect(reparto([tx(-40), tx(100)], "ambos")).toMatchObject({ total: 140, categorias: [{ id: null, importe: 140, movimientos: 2 }] });

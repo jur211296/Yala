@@ -271,3 +271,13 @@ Un verde no prueba nada aquí: hasta el 2026-09-03 **53 pruebas tocaban FX y nin
 roja** por el bug de la fila parcial, porque ningún fixture omitía una divisa. Antes de dar por bueno
 un cambio, **muta y exige rojo** — y el fixture tiene que poder construir la fila incompleta, la fila
 de ayer y la tasa cero, o la suite es ciega al único modo en que este módulo falla.
+
+## Un monto imposible no llega a `Decimal(_:)`
+
+`Decimal(Double)` **cierra la app** con un infinito y da NaN, sin avisar, con un `Double` desde ~1e145. Un NaN cierra
+después `lowerBound...upperBound` y también Swift Charts. Los dos salieron en 2.3.1 de un campo de monto sin tope
+(YALA-IOS-1H y 1J, 2026-12-22). La definición es una, `AmountInputHelper.representable`:
+
+- lo escrito pasa por `AmountInputHelper.parseDecimal`, que lee lo imposible como 0;
+- un saldo o una curva suma `TransactionItem.summableAmount`, nunca `Decimal(tx.amount)`;
+- un rango de gráfico se arma solo con valores finitos.

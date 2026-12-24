@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-22-sin-attest-con-el-iphone-bloqueado"
+  ],
+  "codeGlobs": [
+    "Yala/Services/BankEmail/BankEmailClient.swift"
+  ],
+  "coverage": "2026-12-22 (YAL-714): con el iPhone bloqueado, el pago de Apple Pay y los tokens de las tarjetas en vivo salen solo con la sesión, sin pedir App Attest, y el correo del mismo pago ya no abre una segunda tarjeta. `usada`, la dirección, la cola, el ack y el contexto lo siguen pidiendo y mandando. Unit: YalaTests/LiveActivitySinAttestBloqueado (las 4 llamadas sin attest, las 5 con attest, y un App Attest colgado que no frena el envío).",
+  "lastVerified": "2026-12-22"
+}

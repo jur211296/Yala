@@ -93,7 +93,7 @@ extension MetasEntradas.Fila {
         let monto: Double
         if let account = tx.account {
             let enCuenta = AccountBalanceCalculator.amountInAccountCurrency(
-                Decimal(tx.amount), currencyCode: tx.currencyCode, accountCurrencyCode: account.currencyCode,
+                tx.summableAmount, currencyCode: tx.currencyCode, accountCurrencyCode: account.currencyCode,
                 date: tx.date, converter: converter
             )
             monto = NSDecimalNumber(decimal: enCuenta).doubleValue

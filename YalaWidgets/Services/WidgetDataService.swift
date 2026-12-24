@@ -88,6 +88,9 @@ struct WidgetProjectedDay: Codable {
     let date: Date
     let income: Double
     let expense: Double
+    /// Lo que mueve el saldo sin ser ingreso ni gasto, con signo: las cuotas de «Me están devolviendo» y los préstamos con
+    /// personas. Solo lo suma el widget de Saldo. `nil` sin nada de eso, o en una foto de antes del 23-dic-2026.
+    var balanceOnly: Double? = nil
 }
 
 struct WidgetProjectedFlow: Codable {
