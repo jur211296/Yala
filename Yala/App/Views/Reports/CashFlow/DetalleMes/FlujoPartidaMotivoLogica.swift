@@ -65,6 +65,7 @@ enum FlujoPartidaMotivoLogica {
         case .ajustes: "adjustments"
         case .transferencias: "transfers"
         case .grupos: "groups"
+        case .ventas: "sales"
         case .prestamos: "loans"
         case .tipoDeCambio: "exchangeRate"
         }

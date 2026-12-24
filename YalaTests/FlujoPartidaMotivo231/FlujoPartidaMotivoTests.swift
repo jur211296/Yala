@@ -50,6 +50,7 @@ struct FlujoPartidaMotivoLogicaTests {
         case .ajustes: p.ajustes = -592.03
         case .transferencias: p.transferencias = -592.03
         case .grupos: p.grupos = -592.03
+        case .ventas: p.ventas = -592.03
         case .prestamos: p.prestamos = -592.03
         case .tipoDeCambio: p.tipoDeCambio = -592.03
         }
@@ -190,7 +191,8 @@ struct FlujoPartidaMotivoTextosTests {
         for texto in textos {
             #expect(!texto.hasPrefix("flujoPartidaMotivo."), "Clave sin texto: \(texto)")
         }
-        #expect(textos.count == Self.claves.count)
+        // «Lo que te devuelven de una venta» vive en su tabla (`LoteDinero3`).
+        #expect(textos.count == Self.claves.count + 1)
     }
 
     @Test(arguments: locales)

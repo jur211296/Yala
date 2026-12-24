@@ -711,17 +711,18 @@ final class CashFlowPlanViewModel {
         let lastMonth = calendar.date(
             byAdding: .month, value: monthsAhead, to: calendar.dateInterval(of: .month, for: now)?.start ?? now
         ) ?? now
+        let filtroDePagos = scope.map {
+            ProjectedFlowBuilder.PaymentFilter(accounts: EntityFilter(included: Set($0.accounts.map(\.persistentModelID))))
+        } ?? .none
         let occurrences = FlujoMotorMesEntrada.ocurrencias(
             allTransactions: transactions,
             scheduledPayments: scheduledPayments,
-            paymentFilter: scope.map {
-                ProjectedFlowBuilder.PaymentFilter(accounts: EntityFilter(included: Set($0.accounts.map(\.persistentModelID))))
-            } ?? .none,
+            paymentFilter: filtroDePagos,
             currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             lastMonth: lastMonth, now: now, calendar: calendar
         ) + VentasEnFlujo.ocurrencias(
             context: modelContext, divisa: currencyCode, converter: converter,
-            ahora: now, ultimoMes: lastMonth, calendar: calendar
+            ahora: now, ultimoMes: lastMonth, filtro: filtroDePagos, calendar: calendar
         )
         let cuentasDelSaldo = EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID)))
         let prestamos = PrestamosEnFlujo.filas(
@@ -851,17 +852,18 @@ final class CashFlowPlanViewModel {
             let lastMonth = calendar.date(
                 byAdding: .month, value: monthsAhead, to: calendar.dateInterval(of: .month, for: now)?.start ?? now
             ) ?? now
+            let filtroDePagos = scope.map {
+                ProjectedFlowBuilder.PaymentFilter(accounts: EntityFilter(included: Set($0.accounts.map(\.persistentModelID))))
+            } ?? .none
             let occurrences = FlujoMotorMesEntrada.ocurrencias(
                 allTransactions: transactions,
                 scheduledPayments: scheduledPayments,
-                paymentFilter: scope.map {
-                    ProjectedFlowBuilder.PaymentFilter(accounts: EntityFilter(included: Set($0.accounts.map(\.persistentModelID))))
-                } ?? .none,
+                paymentFilter: filtroDePagos,
                 currencyCode: currencyCode, adjustment: adjustment, converter: converter,
                 lastMonth: lastMonth, now: now, calendar: calendar
             ) + VentasEnFlujo.ocurrencias(
                 context: modelContext, divisa: currencyCode, converter: converter,
-                ahora: now, ultimoMes: lastMonth, calendar: calendar
+                ahora: now, ultimoMes: lastMonth, filtro: filtroDePagos, calendar: calendar
             )
             let cuentasDelSaldo = EntityFilter(included: Set((scope?.accounts ?? []).map(\.persistentModelID)))
             let prestamos = PrestamosEnFlujo.filas(

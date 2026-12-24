@@ -13,7 +13,9 @@ extension L10n {
     enum FlujoPartidaMotivo {
         static let tabla = "FlujoPartidaMotivo"
 
-        static func string(_ key: String, resolution: LocaleResolution = LanguageManager.resolved) -> String {
+        static func string(
+            _ key: String, tabla: String = tabla, resolution: LocaleResolution = LanguageManager.resolved
+        ) -> String {
             let sentinel = "__YALA_MISSING__"
             var value = resolution.bundle.localizedString(forKey: key, value: sentinel, table: tabla)
             if value == sentinel, let parent = resolution.parentBundle {
@@ -28,9 +30,9 @@ extension L10n {
         private static func s(_ key: String) -> String { string("flujoPartidaMotivo.\(key)") }
 
         /// El nombre de un motivo: «Tipo de cambio», «Ajustes de saldo», «Transferencias con cuentas que no suman»,
-        /// «Parte de gastos de grupo que no es tuya».
+        /// «Parte de gastos de grupo que no es tuya», «Lo que te devuelven de una venta» (`LoteDinero3.strings`).
         static func motivo(_ motivo: FlujoPartidaDeSaldo.Motivo) -> String {
-            s(FlujoPartidaMotivoLogica.clave(motivo))
+            motivo == .ventas ? L10n.LoteDinero3.partidaVentas : s(FlujoPartidaMotivoLogica.clave(motivo))
         }
         /// «Otros movimientos del saldo»: la fila con dos o más motivos.
         static var varios: String { s("several") }
@@ -38,5 +40,13 @@ extension L10n {
         static var verReparto: String { s("showBreakdown") }
         /// Pista de VoiceOver de la fila con el reparto abierto.
         static var ocultarReparto: String { s("hideBreakdown") }
+    }
+
+    /// Los textos del lote de dinero 3 (YAL-740), en su tabla propia.
+    enum LoteDinero3 {
+        static let tabla = "LoteDinero3"
+
+        /// «Lo que te devuelven de una venta»: las cuotas de una venta «Me están devolviendo», cobradas o por cobrar.
+        static var partidaVentas: String { FlujoPartidaMotivo.string("loteDinero3.partida.sales", tabla: tabla) }
     }
 }

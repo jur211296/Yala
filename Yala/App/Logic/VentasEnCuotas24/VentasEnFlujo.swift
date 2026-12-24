@@ -9,7 +9,7 @@
 //
 //  «Me están devolviendo» sube la cuenta y no es ingreso, tampoco antes de cobrarse: sus cuotas van aparte
 //  (`devoluciones`), como un préstamo con fecha por delante (`PrestamosEnFlujo.Fechado`). Mueven el cierre del mes y la
-//  partida de saldo, donde ya cae la cuota cobrada.
+//  partida de saldo (`ventas`), donde ya cae la cuota cobrada.
 //
 
 import Foundation
@@ -39,7 +39,7 @@ enum VentasEnFlujo {
     ) -> [PrestamosEnFlujo.Fechado] {
         cuotas(ventas.filter { $0.modo == .devolucion }, divisa: divisa, converter: converter, hoy: hoy, desde: desde,
                hasta: hasta, calendar: calendar).map {
-            PrestamosEnFlujo.Fechado(dia: $0.day, importe: $0.flow.income, esAproximado: $0.isApproximate)
+            PrestamosEnFlujo.Fechado(dia: $0.day, importe: $0.flow.income, esAproximado: $0.isApproximate, esVenta: true)
         }
     }
 
@@ -67,12 +67,14 @@ enum VentasEnFlujo {
     }
 
     /// Lee las ventas y devuelve sus cuotas del horizonte: del inicio del mes en curso al último instante de `ultimoMes`.
+    /// `filtro` es el de los demás pagos del plan, el mismo de «Al 30 tendrías»: cobrada en una cuenta que no suma, la
+    /// cuota no mueve el saldo.
     static func ocurrencias(
         context: ModelContext?, divisa: String, converter: any CurrencyConverting,
-        ahora: Date, ultimoMes: Date, calendar: Calendar
+        ahora: Date, ultimoMes: Date, filtro: ProjectedFlowBuilder.PaymentFilter, calendar: Calendar
     ) -> [ProjectedFlowBuilder.Occurrence] {
-        guard let (ventas, desde, hasta) = leer(context, ahora: ahora, ultimoMes: ultimoMes, calendar: calendar)
-        else { return [] }
+        guard let (ventas, desde, hasta) = leer(
+            context, ahora: ahora, ultimoMes: ultimoMes, calendar: calendar, cuenta: filtro.matches) else { return [] }
         return ocurrencias(ventas, divisa: divisa, converter: converter, hoy: ahora, desde: desde, hasta: hasta,
                            calendar: calendar)
     }
@@ -92,7 +94,7 @@ enum VentasEnFlujo {
 
     private static func leer(
         _ context: ModelContext?, ahora: Date, ultimoMes: Date, calendar: Calendar,
-        cuenta: (ScheduledPayment) -> Bool = { _ in true }
+        cuenta: (ScheduledPayment) -> Bool
     ) -> (ventas: [VentaCuotasLogic.Venta], desde: Date, hasta: Date)? {
         guard let context,
               let desde = calendar.dateInterval(of: .month, for: ahora)?.start,
