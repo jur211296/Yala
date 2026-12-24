@@ -30,6 +30,11 @@ paths:
   Lo que salga rojo SOLO por la zona —fixtures con calendario de Lima— se separa con un control en Lima y otro a mediodía
   en otra zona: no depende del día (card `orwz`).
 
+**Y a las 23:59:59 un gasto fechado con `Date()` desaparece (2026-12-23, YAL-733).** Los períodos cierran a las
+23:59:59.0, así que lo fechado en ese último segundo no entra ni en «Todo el tiempo». Dos casos de
+`GroupBridgeApproximateMarkTests` cayeron así una sola vez, con `expense == 0`, el mismo síntoma que la contaminación entre
+suites. Antes de buscar qué suite ensucia, mira la hora del rojo.
+
 ## §2 · Un XCUITest no cabe en los 5 s del aviso con «Deshacer» si encadena dos gestos (medido el 2026-10-25, iOS 27.0, lote 12.5)
 
 > Archivada el 2026-11-17 desde `.claude/rules/testing.md` (líneas 187-200 de `origin/2.3` ese día). **Cubierta por la checklist de confiabilidad**: `aviso-deshacer-no-cabe-en-5s` (`qa/checklist-confiabilidad.yaml`).

@@ -24,7 +24,6 @@ y filtrar en Python (tipo `capturada`, proyecto Yala o «yala», quitar los `sus
 `ssh mini 'python3 ~/.claude/scripts/coordinador.py estado'` y los briefs de `~/Claude/flota/borradores/`. El registro de Yala
 empieza el 7-nov.
 
-**21-nov: no corras `indexar_doc.py --apply` sobre `docs/DECISIONS.md` en una rama.** Reordenó ~20 líneas del índice que
-no eran mías (entradas del mismo día cambian de sitio) y el diff pasó de 9 a 48 líneas: choque seguro con otra sesión.
-Inserta la entrada y su línea del índice a mano (y sube «Índice (N entradas)»).
-
+**`indexar_doc.py --apply` sobre `docs/DECISIONS.md` ya no reordena (23-dic, YAL-733).** Hasta ese día movía decenas de
+líneas del mismo día y había que poner la línea a mano; ahora respeta el orden que hay. En una rama anterior a ese arreglo,
+sigue valiendo a mano.
