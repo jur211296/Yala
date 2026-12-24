@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-730-TARJETA-A-MITAD-DE-CICLO"
+  ],
+  "coverage": "unit:YalaTests/DineroGruposVentasTarjetas/TarjetaCreadaAMitadDeCicloTests (pago abierto, mismo día del pago, pago pasado sin «Venció», saldo anterior al corte, editar el importe, pasar una parte a cuotas después; con y sin cuotas) y DosTelefonosSaldoInicialMedicionTests (medición de dos teléfonos sin conexión).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/CreditCardStatementLogic.swift",
+    "Yala/Services/CreditCardReminderScheduler.swift",
+    "Yala/Services/InitialBalanceService.swift"
+  ]
+}

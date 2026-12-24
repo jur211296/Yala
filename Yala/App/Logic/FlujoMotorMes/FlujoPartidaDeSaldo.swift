@@ -26,6 +26,8 @@ enum FlujoPartidaDeSaldo {
         var transferencias: Double = 0
         /// Gastos de grupo: el saldo mueve lo que pagaste; el flujo cuenta solo tu parte, y no la pata de préstamo.
         var grupos: Double = 0
+        /// Cuotas de una venta «Me están devolviendo», cobradas o por cobrar: suben tu cuenta y no son ingreso (YAL-740).
+        var ventas: Double = 0
         /// Préstamos con personas que el mes espera cobrar o devolver y el saldo ya cuenta en la cuenta de Grupos: entran
         /// en Ingresos o Gastos y no mueven el cierre (YAL-126).
         var prestamos: Double = 0
@@ -34,7 +36,7 @@ enum FlujoPartidaDeSaldo {
         var tipoDeCambio: Double = 0
 
         /// Lo que la partida suma al cierre.
-        var total: Double { ajustes + transferencias + grupos + prestamos + tipoDeCambio }
+        var total: Double { ajustes + transferencias + grupos + ventas + prestamos + tipoDeCambio }
 
         /// Los motivos que se ven (los que no se pintarían como cero), en orden fijo.
         var motivos: [Motivo] {
@@ -49,6 +51,7 @@ enum FlujoPartidaDeSaldo {
             case .ajustes: return ajustes
             case .transferencias: return transferencias
             case .grupos: return grupos
+            case .ventas: return ventas
             case .prestamos: return prestamos
             case .tipoDeCambio: return tipoDeCambio
             }
@@ -56,7 +59,7 @@ enum FlujoPartidaDeSaldo {
     }
 
     enum Motivo: CaseIterable, Equatable {
-        case ajustes, transferencias, grupos, prestamos, tipoDeCambio
+        case ajustes, transferencias, grupos, ventas, prestamos, tipoDeCambio
     }
 
     /// Lo que explica cada movimiento, por mes (sin el tipo de cambio): los movimientos de una cuenta que suma, desde
@@ -95,6 +98,8 @@ enum FlujoPartidaDeSaldo {
             } else if tipo != nil {
                 // Saldo inicial, ajuste o cualquier otro tipo: el motor deja fuera todo lo que lleva tipo.
                 partida.ajustes += entero
+            } else if adjustment.isSaleRepayment(tx) {
+                partida.ventas += entero
             } else if suprimida {
                 partida.grupos += entero
             } else {
@@ -113,7 +118,7 @@ enum FlujoPartidaDeSaldo {
     static func cuadrar(_ explicado: Partida, diferencia: Double) -> Partida {
         var partida = explicado
         partida.tipoDeCambio = diferencia
-            - (explicado.ajustes + explicado.transferencias + explicado.grupos + explicado.prestamos)
+            - (explicado.ajustes + explicado.transferencias + explicado.grupos + explicado.ventas + explicado.prestamos)
         return partida
     }
 }

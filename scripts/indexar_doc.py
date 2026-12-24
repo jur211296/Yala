@@ -58,6 +58,36 @@ def tema(t):
             return nom
     return 'Otros'
 
+def anclas_del_indice(s):
+    """Las anclas del indice que el documento trae ahora, en su orden."""
+    m = re.search(r'(?s)<!-- INDICE:inicio.*?<!-- INDICE:fin -->', s)
+    return re.findall(r'(?m)^- `[^`]*` \[.*\]\(#(.*)\)$', m.group(0)) if m else []
+
+
+def orden_estable(ents, viejas):
+    """Entradas [(fecha, titulo, ancla)] por fecha, la mas nueva arriba, sin mover las que ya estaban en el indice.
+
+    Las del mismo dia conservan el orden del indice anterior; una nueva entra justo encima de la siguiente del
+    documento que ya estaba ese dia, o al final del dia. Hasta el 2026-12-23 las del mismo dia se ordenaban por el
+    tema de la primera entrada del documento: anadir una decision arriba cambiaba ese tema y movia decenas de lineas
+    ajenas, y dos ramas chocaban en cada una.
+    """
+    pos = {a: i for i, a in enumerate(viejas)}
+    dias = collections.OrderedDict()
+    for e in ents:
+        dias.setdefault(e[0], []).append(e)
+    out = []
+    for fecha in sorted(dias, reverse=True):
+        dia = dias[fecha]
+        fila = sorted([e for e in dia if e[2] in pos], key=lambda e: pos[e[2]])
+        for i in range(len(dia) - 1, -1, -1):     # de abajo arriba: la siguiente ya esta colocada
+            if dia[i][2] in pos:
+                continue
+            fila.insert(fila.index(dia[i + 1]) if i + 1 < len(dia) else len(fila), dia[i])
+        out += fila
+    return out
+
+
 def indice_vinetas(f, s, vin, apply):
     """Indice de un documento cuya estructura son vinetas '- **Titulo:**', no encabezados."""
     lineas = s[:0]
@@ -104,6 +134,7 @@ def main():
     f = sys.argv[1]
     apply = '--apply' in sys.argv
     s = io.open(f, encoding='utf-8').read()
+    viejas = anclas_del_indice(s)
     s = re.sub(r'(?s)<!-- INDICE:inicio.*?<!-- INDICE:fin -->\n*', '', s)  # idempotente
 
     global _ACTIVOS
@@ -157,9 +188,7 @@ def main():
         b += ['## Índice (%d entradas)' % len(ents), '',
               '> **No hace falta leer este fichero entero** — son %d KB. Localiza la entrada' % kb,
               '> aquí y salta a ella.', '']
-        for _t, fe, ti, an in [(t, f_, ti_, an_) for t in orden if t in por for f_, ti_, an_ in por[t]]:
-            pass
-        for fe, ti, an in sorted([e for t in por for e in por[t]], key=lambda x: x[0], reverse=True):
+        for fe, ti, an in orden_estable([e[1:] for e in ents], viejas):
             b.append('- `%s` [%s](#%s)' % (fe, ti[:100], an))
         b.append('')
     else:

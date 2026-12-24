@@ -219,7 +219,7 @@ IMG1216="{\"runtimes\":[$RT27_1_DUO,$RT27_2_17PRO,$RT27_2_DUO,$RT27_0_B],\"devic
 IMAGEN=20261216.0451.1 LOG_TIENE="atasca la máquina con com.apple.CoreSimulator.SimRuntime.iOS-27-0" \
 SALIDA_TIENE="runtime_id=com.apple.CoreSimulator.SimRuntime.iOS-27-2" \
 caso imagen-1216-va-al-27-2 27.1 0 CREADO-iOS-27-2 0 1 0 "$IMG1216"
-# En modo estricto (job `ui`) se queda en el 27.0: en el 27.2 el paquete de UI no carga.
+# En modo estricto con el SDK 27.1 se queda en el 27.0: en el 27.2 ese paquete de UI no carga.
 IMAGEN=20261216.0451.1 HASTA_SDK=si \
 caso imagen-1216-ui-sigue-en-27-0 27.1 0 CREADO-iOS-27-0 0 1 0 "$IMG1216"
 # Otra imagen, anterior o posterior, no cambia.
@@ -228,6 +228,11 @@ caso otra-imagen-sigue-en-27-0 27.1 0 CREADO-iOS-27-0 0 1 0 "$IMG1216"
 # SIM_EXCLUIR: lo que usa `ci-simulador-fondo.sh otro` tras un corte en una imagen sin apuntar.
 IMAGEN=20270101.0001.1 EXCLUIR=com.apple.CoreSimulator.SimRuntime.iOS-27-0 \
 caso excluir-a-mano 27.1 0 CREADO-iOS-27-2 0 1 0 "$IMG1216"
+# 27. La UI desde el 2026-12-23 (YAL-713): con el SDK 27.2, el modo estricto elige el 27.2 de esa imagen
+#     (no el 27.0, que la atasca) y el runtime 27.2 que solo trae el Duo no estorba.
+IMAGEN=20261216.0451.1 HASTA_SDK=si LOG_TIENE="casa con el SDK" \
+SALIDA_TIENE="runtime_id=com.apple.CoreSimulator.SimRuntime.iOS-27-2" \
+caso imagen-1216-ui-con-sdk-27-2 27.2 0 CREADO-iOS-27-2 0 1 0 "$IMG1216"
 
 echo
-if [ "$fallos" -eq 0 ]; then echo "ci-simulador: 26/26 verdes"; else echo "ci-simulador: $fallos en rojo"; exit 1; fi
+if [ "$fallos" -eq 0 ]; then echo "ci-simulador: 27/27 verdes"; else echo "ci-simulador: $fallos en rojo"; exit 1; fi

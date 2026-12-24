@@ -81,6 +81,9 @@
 /* Subtítulo de la entrada en Presupuestos. */
 "presupuestosIA.paraTi.entrada" = "AIが提案する調整と新しい予算";
 
+/* VoiceOver: la × de la tarjeta, que pospone la propuesta hasta el mes siguiente. */
+"presupuestosIA.paraTi.descartar" = "提案を閉じる";
+
 /* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
 "presupuestosIA.paraTi.ajuste" = "調整・現在%@";
 

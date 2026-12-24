@@ -17,6 +17,7 @@ import SwiftUI
 
 struct CambioDeDivisaPantalla: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(AppPreferences.self) private var appPreferences
     let avance: CambioDeDivisaAvance
     let onCancel: () -> Void
     let onClose: () -> Void
@@ -27,6 +28,7 @@ struct CambioDeDivisaPantalla: View {
                 VStack(spacing: DS.Spacing.lg) {
                     Spacer(minLength: DS.Spacing.xl)
                     tarjeta
+                        .gotaSentada(conMascota ? DivisaConGota.estado(avance.fase) : nil)
                     Spacer(minLength: DS.Spacing.xl)
                 }
                 .padding(.horizontal, DS.Spacing.lg)
@@ -38,6 +40,9 @@ struct CambioDeDivisaPantalla: View {
         .yalaScreenBackground(.subtle)
         .accessibilityIdentifier("account_currency_converting")
     }
+
+    /// La Gota sentada en la tarjeta (maqueta C2, card YAL-728).
+    private var conMascota: Bool { appPreferences.muestraMascota(en: .vaciosErroresCarga) }
 
     @ViewBuilder
     private var tarjeta: some View {
@@ -137,7 +142,7 @@ struct CambioDeDivisaPantalla: View {
 
     private func nombreDePaso(_ paso: CambioDeDivisaAvance.Paso, estado: CambioDeDivisaAvance.EstadoPaso) -> some View {
         Text(nombre(paso))
-            .font(DS.Typography.subheadline)
+            .font(conMascota && estado == .enCurso ? DS.Typography.subheadlineEmphasized : DS.Typography.subheadline)
             .foregroundStyle(estado == .pendiente ? .secondary : .primary)
     }
 
@@ -201,10 +206,13 @@ struct CambioDeDivisaPantalla: View {
 
     private func terminada(_ resumen: CambioDeDivisaAvance.Resumen) -> some View {
         VStack(spacing: DS.Spacing.md) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 44)) // A11Y-DT: icono de estado, no texto
-                .foregroundStyle(DS.Semantic.successForeground)
-                .accessibilityHidden(true)
+            // Con la mascota, la Gota celebra en lugar del ✓.
+            if !conMascota {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 44)) // A11Y-DT: icono de estado, no texto
+                    .foregroundStyle(DS.Semantic.successForeground)
+                    .accessibilityHidden(true)
+            }
 
             Text(CambioDeDivisaTexto.Terminada.titulo(cuenta: avance.nombreCuenta, hacia: avance.hacia))
                 .font(DS.Typography.headline)

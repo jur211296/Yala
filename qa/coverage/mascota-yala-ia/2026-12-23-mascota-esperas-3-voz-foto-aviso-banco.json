@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-23-mascota-esperas-3-voz-foto-aviso-banco"
+  ],
+  "codeGlobs": [
+    "Yala/App/DesignSystem/MascotaEsperas3/*.swift",
+    "Yala/App/Views/Inbox/BandejaDesdeNotificacion/BuscandoAvisoBancoView.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaEsperas3/MascotaEsperas3Tests + xcuitest:YalaUITests/BandejaDesdeNotificacionUITests | 2026-12-23 (Mascota 3/4, card YAL-727): en el registro por voz la Gota grande escucha, piensa y trae el papel, con la frase dicha a la vista y sin tapar la frase en vivo a media altura; la foto, la foto en grupo, «Dividir una boleta» y la foto de práctica llevan la misma pieza, con la Gota asomada y sin ruedita; al buscar el aviso del banco la Gota duerme en su bandeja, despierta con «¡Llegó!» o queda despierta con «Reintentar», y nunca sale junto a la que explica la Bandeja. Mascota apagada, las pantallas de siempre. Textos en los 16 idiomas. Capturas de antes y después en claro y oscuro, y con texto grande, en capturas/2026-12-23-mascota-esperas-3/.",
+  "lastVerified": "2026-12-23"
+}

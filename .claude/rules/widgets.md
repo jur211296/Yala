@@ -69,8 +69,10 @@ Desde el rediseño 2.2 (S35f, `docs/widgets/AUDITORIA-WIDGETS-2-2.md`). Lo que e
   subcategoría, y sin eso cinco filas sumaban el 95 % del centro y ningún arco medía su porcentaje (review de S35f2). **El
   total de una tarta de categorías es el del desglose, no el gasto con signo (card znu5, 2026-11-03)**: cada trozo es el
   neto de su categoría (`WidgetInsightsLogic.netExpenseSlices`, como la tarta de Estadísticas: la devolución resta de su
-  trozo), y centro, «Otros» y porcentajes se miden contra la suma de TODOS los trozos (`expenseBreakdownTotal` de la
-  foto, que la extensión lee con `breakdownTotal`). Antes un gasto de 100 y su devolución de 30 daban un trozo de 130
+  trozo, y si queda a favor va en negativo), y el centro es la suma de TODOS los trozos (`expenseBreakdownTotal` de la
+  foto, que la extensión lee con `breakdownTotal`). **Los porcentajes, desde YAL-740 (23-dic-2026), contra lo que suma**
+  (`breakdownBase`): un trozo a favor es 0 %, «Otros» lleva lo que falta para 100 y su importe puede ser negativo, y el aro
+  mide porcentajes, no importes. Antes un gasto de 100 y su devolución de 30 daban un trozo de 130
   contra un centro de 70. Las subcategorías tienen SU total (`expenseSubcategoryBreakdownTotal`, leído con
   `subcategoryBreakdownTotal`): sus filas más el neto de lo que no tiene subcategoría, por categoría. Con el de categorías,
   un gasto de 100 en Restaurante y una devolución de 80 en Comida sin subcategoría daban una fila del 500 %. Una cifra

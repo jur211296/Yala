@@ -868,6 +868,14 @@ final class UITestHooks {
     /// nada: los cargos entran por la unión de producción (`InboxArrivalJoin`).
     nonisolated static var seedInboxPlannedMatch: Bool { hasArg("-uitest-inbox-planned-match") }
 
+    /// `-uitest-inbox-group-planned [exact]`: la semilla de borradores añade el grupo «Casa» con «Internet» planificado
+    /// (S/ 89.00, tu cuota S/ 44.50; con `exact`, en montos exactos) y el correo de Movistar por S/ 89.90, con la pareja
+    /// que diría la IA liviana ya apuntada (YAL-705). No decide nada: la pregunta y la unión son las de producción.
+    nonisolated static var seedInboxGroupPlanned: Bool { hasArg("-uitest-inbox-group-planned") }
+    nonisolated static var seedInboxGroupPlannedExact: Bool {
+        parseValue(after: "-uitest-inbox-group-planned", from: ProcessInfo.processInfo.arguments) == "exact"
+    }
+
     /// `-uitest-bandeja-ia-apple`: la semilla de borradores añade Apple One (−14,58) e iCloud (−12,76), fijos y que vencen
     /// hoy, y dos cargos de Apple Pay «APPLE.COM/BILL» de −14,80 y −12,72 (el caso de la card de la capa de IA liviana,
     /// 2-dic-2026). No decide nada: los cargos entran por la unión de producción.

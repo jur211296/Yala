@@ -1,0 +1,11 @@
+/*
+  LoteChicoConciliacionBandeja.strings
+  Lote chico de conciliación y Bandeja (card YAL-732). Se leen con `LoteChicoConciliacionBandejaTexto`.
+*/
+
+/* Aviso al conciliar una tarjeta cuando casi todo lo leído entró como ingreso. «Bandeja» es la de Yala */
+"loteChicoConciliacionBandeja.signos.titulo" = "请检查正负号";
+"loteChicoConciliacionBandeja.signos.texto" = "很多交易被读成了收入，而信用卡上的交易通常几乎都是支出。如果是消费，请送到收件箱并在那里改为支出。";
+
+/* El nombre de una transferencia leída del estado de cuenta que llegó sin comercio ni nota */
+"loteChicoConciliacionBandeja.transferencia" = "转账";

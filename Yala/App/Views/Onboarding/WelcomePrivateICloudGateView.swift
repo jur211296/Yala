@@ -140,6 +140,8 @@ struct WelcomePrivateICloudGateView: View {
         return deviceWipeHandoffArmed
     }
 
+    @Environment(AppPreferences.self) private var appPreferences
+
     @State private var phase: Phase = .checking
 
     private enum Phase: Equatable {
@@ -248,7 +250,7 @@ struct WelcomePrivateICloudGateView: View {
                                 identifier: "welcome_private_icloud_wiping_device")
             } else {
                 progressContent(text: L10n.Welcome.PrivateICloud.checking,
-                                identifier: "welcome_private_icloud_checking")
+                                identifier: "welcome_private_icloud_checking", espera: .revisarICloud)
             }
         case .wiping:
             progressContent(text: L10n.Welcome.PrivateICloud.wiping,
@@ -522,16 +524,24 @@ struct WelcomePrivateICloudGateView: View {
         }
     }
 
-    private func progressContent(text: String, identifier: String) -> some View {
-        VStack(spacing: DS.Spacing.lg) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(.white)
-            Text(text)
-                .font(DS.Typography.subheadline)
-                .foregroundStyle(.white.opacity(0.7))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, DS.Spacing.xl)
+    /// `espera` pone la Gota (card YAL-728). Sin ella, la ruedita: los borrados van sin mascota.
+    private func progressContent(text: String, identifier: String, espera: EsperaDeCuenta? = nil) -> some View {
+        Group {
+            if let espera, appPreferences.muestraMascota(en: .bienvenida) {
+                EsperaDeCuentaConGota(espera: espera, texto: text)
+                    .cercaDelLogo()
+            } else {
+                VStack(spacing: DS.Spacing.lg) {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(.white)
+                    Text(text)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, DS.Spacing.xl)
+                }
+            }
         }
         .accessibilityIdentifier(identifier)
     }

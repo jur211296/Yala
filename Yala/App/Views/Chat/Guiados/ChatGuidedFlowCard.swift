@@ -2,9 +2,9 @@
 //  ChatGuidedFlowCard.swift
 //  Yala
 //
-//  La tarjeta de un guiado de Yala IA dentro del hilo: la cabecera con sus puntos, la tarjeta del presupuesto o del
-//  pago llenándose arriba (las de Primeros pasos), la pregunta y sus respuestas (las piezas de `TutorialQuestionPieces`),
-//  la confirmación con «Cambiar» en cada respuesta y, al crear, la tarjeta de éxito con acceso a lo creado.
+//  Un guiado de Yala IA dentro del hilo, con la pieza «La Gota pregunta»: la tarjeta de lo que se crea con sus tramos
+//  (`MascotaPreguntaTira`), la Gota que pregunta (`MascotaPregunta`) y sus respuestas (las de `TutorialQuestionPieces`),
+//  la confirmación con «Cambiar» en cada respuesta y, al crear, la Gota celebrando con acceso a lo creado.
 //
 //  La tarjeta no decide nada: cada toque contesta por el ViewModel del chat y el motor (`ChatGuidedEngine`) elige la
 //  siguiente pregunta. Lo que se escribe en un campo vive aquí solo hasta enviarlo.
@@ -17,6 +17,8 @@ struct ChatGuidedFlowCard: View {
     let messageID: UUID
     let state: ChatGuidedFlowState
     @Bindable var viewModel: ChatAssistantViewModel
+    /// La frase con la que arranca el guiado, si va dentro del globo de la primera pregunta (`ChatMessageBubble`).
+    var intro: [String] = []
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
@@ -89,9 +91,9 @@ struct ChatGuidedFlowCard: View {
         case .inProgress:
             // Cuenta, categoría y favorito tienen su propia tarjeta, con el mismo molde.
             if Self.isGroupKind(state.kind) {
-                ChatGuidedGroupFlowCard(messageID: messageID, state: state, viewModel: viewModel)
+                ChatGuidedGroupFlowCard(messageID: messageID, state: state, viewModel: viewModel, intro: intro)
             } else if Self.hasOwnCard(state.kind) {
-                ChatGuidedCreateFlowCard(messageID: messageID, state: state, viewModel: viewModel)
+                ChatGuidedCreateFlowCard(messageID: messageID, state: state, viewModel: viewModel, intro: intro)
             } else {
                 inProgress
             }
@@ -112,22 +114,12 @@ struct ChatGuidedFlowCard: View {
     private var inProgress: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             header
-            preview
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text(questionTitle)
-                    .font(DS.Typography.title3.weight(.bold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("chat_guided_question")
-                if let detail = questionDetail {
-                    Text(detail)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .id(state.step)
-            .transition(.opacity)
+            MascotaPregunta(
+                sitio: .ia, momento: state.step == .confirm ? .resumen : .pregunta,
+                entrada: state.history.isEmpty ? intro : [], pregunta: questionTitle, detalle: questionDetail,
+                identidad: "\(state.step)", identificador: "chat_guided_question")
+                .id(state.step)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             dock
             if state.step.isAdvancedOption {
                 Button(G.skip) { answer { _ in } }
@@ -150,80 +142,52 @@ struct ChatGuidedFlowCard: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("chat_guided_cancel")
         }
-        .padding(DS.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-        )
         .animation(reduceMotion ? nil : DS.Animation.appear, value: state.step)
     }
 
-    private var header: some View {
+    /// Por qué pregunta va el guiado: las contestadas y la de ahora; en el resumen, todas.
+    static func avance(_ state: ChatGuidedFlowState) -> MascotaPreguntaAvance {
         let progress = ChatGuidedEngine.progress(state)
-        return HStack(spacing: DS.Spacing.sm) {
-            if !state.history.isEmpty {
-                YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back) {
-                    errorText = nil
-                    viewModel.guidedBack(messageID: messageID)
-                }
-                .accessibilityIdentifier("chat_guided_back")
-            }
-            Image(systemName: state.kind == .budget ? "chart.pie.fill" : "calendar.badge.clock")
-                .font(DS.Typography.body.weight(.semibold))
-                .foregroundStyle(theme.accentText)
-                .accessibilityHidden(true)
-            // El id va en el título y no en la tarjeta: puesto en un contenedor pisa el de sus botones.
-            Text(state.kind == .budget ? G.budgetHeader : G.paymentHeader)
-                .font(DS.Typography.headline)
-                .accessibilityIdentifier("chat_guided_header")
-            Spacer(minLength: DS.Spacing.sm)
-            HStack(spacing: DS.Spacing.xxs) {
-                ForEach(0..<progress.total, id: \.self) { offset in
-                    Circle()
-                        .fill(offset < progress.answered ? theme.accent : Color.primary.opacity(0.2))
-                        .frame(width: 6, height: 6)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.PrimerosPasos23.partOf(min(progress.answered + 1, progress.total), progress.total))
-        }
+        return MascotaPreguntaAvance(indice: progress.answered, total: progress.total, terminado: state.step == .confirm)
     }
 
-    // MARK: - La tarjeta de arriba
-
+    /// Lo que se crea, llenándose, con su avance dentro.
     @ViewBuilder
-    private var preview: some View {
-        switch state.kind {
-        case .budget:
-            if answers.allExpenses != nil || answers.amount != nil {
-                FirstBudgetCardPreview(
-                    name: budgetName,
-                    isNamePlaceholder: answers.allExpenses == nil,
-                    look: budgetLook,
-                    caption: budgetCaption,
-                    limit: answers.amount,
-                    spent: budgetSpent,
-                    currencyCode: currency,
-                    alert: nil
-                )
+    private var header: some View {
+        if state.kind == .budget { budgetStrip } else { paymentStrip }
+    }
+
+    private var budgetStrip: some View {
+        let left = answers.amount.map { $0 - budgetSpent }
+        return MascotaPreguntaTira(
+            icono: budgetLook.icon, color: budgetLook.color, titulo: G.budgetHeader,
+            nombre: budgetName.isEmpty ? nil : budgetName,
+            detalle: answers.allExpenses == nil && answers.amount == nil
+                ? answers.period.map { periodTitle($0) } : budgetCaption,
+            rotulo: left.map { $0 < 0 ? Plan.youWentOver : Plan.youHaveLeft },
+            cifra: left.map { money(abs($0)) }, colorCifra: (left ?? 0) < 0 ? Color.overBudgetText : nil,
+            avance: Self.avance(state),
+            alVolver: state.history.isEmpty ? nil : {
+                errorText = nil
+                viewModel.guidedBack(messageID: messageID)
             }
-        case .scheduledPayment:
-            if answers.paymentName != nil || answers.amount != nil {
-                FirstPaymentCardPreview(
-                    name: answers.paymentName ?? "",
-                    look: paymentLook,
-                    due: paymentDue.map { TutorialPlanningMath.dueInText($0) },
-                    amount: answers.amount.map(money),
-                    isEstimate: answers.isVariableAmount,
-                    subcategoryName: data?.subcategory(answers.subcategoryID)?.name,
-                    accountName: data?.account(answers.accountID)?.name ?? "",
-                    isSubscription: answers.isSubscription,
-                    summary: paymentSummary
-                )
+        ) { EmptyView() }
+    }
+
+    private var paymentStrip: some View {
+        let caption = [paymentDue.map { TutorialPlanningMath.dueInText($0) },
+                       data?.subcategory(answers.subcategoryID)?.name, data?.account(answers.accountID)?.name]
+            .compactMap { $0 }.joined(separator: " · ")
+        return MascotaPreguntaTira(
+            icono: paymentLook.icon, color: paymentLook.color, titulo: G.paymentHeader,
+            nombre: answers.paymentName, detalle: paymentSummary ?? caption,
+            cifra: answers.amount.map(money),
+            avance: Self.avance(state),
+            alVolver: state.history.isEmpty ? nil : {
+                errorText = nil
+                viewModel.guidedBack(messageID: messageID)
             }
-        case .account, .category, .favorite, .group, .groupOpeningBalance, .groupExpense:
-            EmptyView()
-        }
+        ) { EmptyView() }
     }
 
     // MARK: - La pregunta
@@ -539,7 +503,7 @@ struct ChatGuidedFlowCard: View {
                 .onSubmit { if !trimmed.isEmpty { answerName(trimmed) } }
                 .padding(.horizontal, DS.Spacing.md)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .mascotaPreguntaCampo()
                 .accessibilityLabel(G.rowName)
                 .accessibilityIdentifier("chat_guided_name")
             TutorialSendButton(enabled: !trimmed.isEmpty, id: "chat_guided_name_send") { answerName(trimmed) }
@@ -643,7 +607,7 @@ struct ChatGuidedFlowCard: View {
                         .focused($dayFocused)
                         .padding(.horizontal, DS.Spacing.md)
                         .frame(minHeight: 48)
-                        .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                        .mascotaPreguntaCampo()
                         .accessibilityLabel(G.paymentWhenMonthly)
                         .accessibilityIdentifier("chat_guided_day_field")
                     TutorialSendButton(enabled: typedDay != nil, id: "chat_guided_day_send") {
@@ -747,7 +711,7 @@ struct ChatGuidedFlowCard: View {
                 .onSubmit { if !trimmed.isEmpty { answerBudgetName(trimmed) } }
                 .padding(.horizontal, DS.Spacing.md)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .mascotaPreguntaCampo()
                 .accessibilityLabel(G.rowName)
                 .accessibilityIdentifier("chat_guided_budget_name")
             TutorialSendButton(enabled: !trimmed.isEmpty, id: "chat_guided_budget_name_send") {
@@ -855,7 +819,7 @@ struct ChatGuidedFlowCard: View {
                 .onSubmit { if !trimmed.isEmpty { answer { $0.note = trimmed } } }
                 .padding(.horizontal, DS.Spacing.md)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .mascotaPreguntaCampo()
                 .accessibilityLabel(G.rowNote)
                 .accessibilityIdentifier("chat_guided_note")
             TutorialSendButton(enabled: !trimmed.isEmpty, id: "chat_guided_note_send") {
@@ -1377,6 +1341,7 @@ struct ChatGuidedSuccessCard: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
     @State private var listSheet: ChatGuidedCreatedList?
@@ -1384,13 +1349,39 @@ struct ChatGuidedSuccessCard: View {
 
     private typealias G = L10n.IAGuiados
 
+    private var showsMascota: Bool {
+        MascotaPreguntaLogic.seVe(muestraMascota: appPreferences.muestraMascota(en: .ia), tipoDeLetra: dynamicTypeSize)
+    }
+
     var body: some View {
+        Group {
+            if showsMascota {
+                // La Gota celebra en lugar del ✓.
+                MascotaPreguntaGlobo(momento: .logrado, lado: MascotaPreguntaLogic.ladoExito, identidad: "created") {
+                    details
+                }
+            } else {
+                details
+                    .padding(DS.Spacing.md)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: DS.Radius.card).fill(theme.card))
+            }
+        }
+        .sheet(item: $listSheet) { list in ChatGuidedCreatedListSheet(list: list) }
+        .sheet(item: $inviteTarget) { target in
+            GroupCreatedInviteSheet(group: target.group, members: target.members)
+        }
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             HStack(spacing: DS.Spacing.sm) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(DS.Typography.title3)
-                    .foregroundStyle(theme.onAccent, theme.accent)
-                    .accessibilityHidden(true)
+                if !showsMascota {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(DS.Typography.title3)
+                        .foregroundStyle(theme.onAccent, theme.accent)
+                        .accessibilityHidden(true)
+                }
                 Text(title)
                     .font(DS.Typography.headline)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1419,13 +1410,6 @@ struct ChatGuidedSuccessCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("chat_guided_open")
-        }
-        .padding(DS.Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.card).fill(theme.card))
-        .sheet(item: $listSheet) { list in ChatGuidedCreatedListSheet(list: list) }
-        .sheet(item: $inviteTarget) { target in
-            GroupCreatedInviteSheet(group: target.group, members: target.members)
         }
     }
 

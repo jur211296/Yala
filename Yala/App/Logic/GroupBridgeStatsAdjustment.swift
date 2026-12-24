@@ -77,13 +77,19 @@ struct GroupBridgeStatsAdjustment {
     private let adjustedReal: [PersistentIdentifier: AdjustedAmounts]
     /// Patas de préstamo derivadas a EXCLUIR en superficies income-aware.
     private let suppressed: Set<PersistentIdentifier>
+    /// De lo excluido, los cobros de una venta «Me están devolviendo»: el Flujo de caja los nombra aparte (YAL-740).
+    private let saleRepayments: Set<PersistentIdentifier>
 
     // `nonisolated`: solo asigna datos Sendable → usable desde el inicializador nonisolated de
     // `none` y como valor de default-param (que se chequea en contexto nonisolated bajo
     // SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor). Los accessors que leen props `@Model` sí son MainActor.
-    nonisolated private init(adjustedReal: [PersistentIdentifier: AdjustedAmounts], suppressed: Set<PersistentIdentifier>) {
+    nonisolated private init(
+        adjustedReal: [PersistentIdentifier: AdjustedAmounts], suppressed: Set<PersistentIdentifier>,
+        saleRepayments: Set<PersistentIdentifier> = []
+    ) {
         self.adjustedReal = adjustedReal
         self.suppressed = suppressed
+        self.saleRepayments = saleRepayments
     }
 
     /// Identidad: no cambia nada. Default para callers/tests no cableados (byte-idéntico al previo).
@@ -106,6 +112,11 @@ struct GroupBridgeStatsAdjustment {
     /// a 0 los dos valores coinciden y la fila parecía suelta.
     func isAdjusted(_ tx: TransactionItem) -> Bool {
         adjustedReal[tx.persistentModelID] != nil
+    }
+
+    /// `true` si la TX es el cobro de una venta «Me están devolviendo»: sube la cuenta y no es ingreso.
+    func isSaleRepayment(_ tx: TransactionItem) -> Bool {
+        saleRepayments.contains(tx.persistentModelID)
     }
 
     /// `true` si la TX es una pata de préstamo derivada que NO debe contarse como ingreso/gasto
@@ -177,6 +188,7 @@ struct GroupBridgeStatsAdjustment {
         from transactions: [TransactionItem],
         loanToGroupsSubcatIDs: Set<PersistentIdentifier> = [],
         personLoanLegIDs: Set<PersistentIdentifier> = [],
+        saleRepaymentIDs: Set<PersistentIdentifier> = [],
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> GroupBridgeStatsAdjustment {
         // Agrupar SOLO gastos bridgeados. Settlements usan `splitSettlementID` (splitExpenseID nil)
@@ -260,7 +272,8 @@ struct GroupBridgeStatsAdjustment {
             suppressed.insert(id)
         }
 
-        return GroupBridgeStatsAdjustment(adjustedReal: adjustedReal, suppressed: suppressed)
+        return GroupBridgeStatsAdjustment(
+            adjustedReal: adjustedReal, suppressed: suppressed, saleRepayments: saleRepaymentIDs)
     }
 
     /// Lo que UNA pata aporta al importe sintetizado, en `target`, y la magnitud dudosa que lleva.
@@ -308,10 +321,12 @@ struct GroupBridgeStatsAdjustment {
         context: ModelContext,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> GroupBridgeStatsAdjustment {
-        build(
+        let sinIngresoNiGasto = PrestamosEnEstadisticas.filasYVentas(de: transactions, context: context)
+        return build(
             from: transactions,
             loanToGroupsSubcatIDs: GroupBridgeSystemEntities.loanToGroupsSubcategoryIDs(context: context),
-            personLoanLegIDs: PrestamosEnEstadisticas.filas(de: transactions, context: context),
+            personLoanLegIDs: sinIngresoNiGasto.todas,
+            saleRepaymentIDs: sinIngresoNiGasto.ventas,
             converter: converter
         )
     }

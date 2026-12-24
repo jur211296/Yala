@@ -47,6 +47,29 @@ final class AdaptiveNavigationUITests: XCTestCase {
         return app
     }
 
+    /// Desplaza la lista con arrastres cortos hasta que `element` quede entero entre la cabecera y la barra de pestañas.
+    /// En iPhone lo de más abajo nace tapado por la barra, o ni existe todavía (la lista es perezosa): la burbuja de la
+    /// mascota ocupa sitio arriba desde el 19-dic-2026. Baja primero; si no aparece, sube.
+    private func scrollIntoReach(_ element: XCUIElement, in app: XCUIApplication) {
+        guard !expectsWideWindow else { return }
+        let window = app.windows.firstMatch.frame
+        let top = window.minY + window.height * 0.2
+        let bottom = app.compactTabBar.exists ? app.compactTabBar.frame.minY : window.maxY
+        let maxDrags = 8
+        for step in 0..<(maxDrags * 2) {
+            var goesDown = step < maxDrags
+            // El marco antes que `isHittable`, que lanza si el elemento está entero fuera de la pantalla.
+            if element.exists {
+                let frame = element.frame
+                if frame.minY >= top, frame.maxY <= bottom, element.isHittable { return }
+                goesDown = frame.minY >= top
+            }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.7 : 0.45))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: goesDown ? 0.45 : 0.7))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+    }
+
     /// Barra lateral: las seis páginas a la vista, sin pasar por Más. En iPhone, la barra de pestañas con Más.
     func test_rootShowsSidebarInWideWindow_andTabBarInCompact() {
         // En vertical el iPad pinta las pestañas arriba (y esconde las últimas tras «›»); la barra lateral
@@ -176,11 +199,15 @@ final class AdaptiveNavigationUITests: XCTestCase {
 
         /// Abre la fila `index` y comprueba que el gastado del detalle es el que dice la fila.
         func openAndExpectItsSpent(_ index: Int) {
-            if !expectsWideWindow, !budgetRows.element(boundBy: index).isHittable {
+            if !expectsWideWindow, app.scrollViews["budget_detail"].exists {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
+                XCTAssertTrue(budgetRows.firstMatch.waitForHittable(timeout: 10), "Atrás no volvió a la lista.")
             }
+            scrollIntoReach(budgetRows.element(boundBy: index), in: app)
             let row = budgetRows.element(boundBy: index)
-            XCTAssertTrue(row.waitForHittable(timeout: 10), "No se ve la fila \(index) de presupuestos.")
+            XCTAssertTrue(
+                row.waitForExistence(timeout: 5) && row.waitForHittable(timeout: 5),
+                "No se ve la fila \(index) de presupuestos.")
             let rowLabel = row.label
             row.tap()
             XCTAssertTrue(spent.waitForExistence(timeout: 10), "No se abrió el detalle del presupuesto.")
@@ -289,13 +316,15 @@ final class AdaptiveNavigationUITests: XCTestCase {
                 app.buttons["group_detail_back"].tap()
             }
             let target = card(name)
-            // Desde el 26-nov-2026 «Dividir una boleta» va bajo la fila de Grupos y en iPhone la tercera tarjeta queda
-            // bajo la barra de pestañas: se baja con arrastres cortos hasta poder tocarla.
-            for _ in 0..<4 where target.exists && !target.isHittable {
-                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
-            }
-            XCTAssertTrue(target.waitForHittable(timeout: 10), "No se ve la tarjeta de «\(name)» en la lista.")
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(identifier: "group_card").firstMatch.waitForExistence(timeout: 15),
+                "No hay grupos sembrados.")
+            // «Dividir una boleta» y la burbuja de la mascota van encima: en iPhone la tercera tarjeta nace bajo la barra
+            // de pestañas, o sin crear todavía.
+            scrollIntoReach(target, in: app)
+            XCTAssertTrue(
+                target.waitForExistence(timeout: 5) && target.waitForHittable(timeout: 5),
+                "No se ve la tarjeta de «\(name)» en la lista.")
             target.tap()
             XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10), "El título no pasó a «\(name)».")
         }

@@ -2,14 +2,15 @@
 //  TutorialQuestionPieces.swift
 //  Yala
 //
-//  Las piezas de las preguntas de Yala de los pasos 3, 4 y 5 de Primeros pasos 2.3 (prototipo oficial v35: la cabecera
-//  «Yala · Tu primer …» con sus puntos, la tarjeta que se llena arriba, la pregunta y lo de abajo). Mismo aspecto que las
+//  Las piezas de las preguntas de Yala de los pasos 3, 4 y 5 de Primeros pasos 2.3 (la forma de
+//  «La Gota pregunta»: la cabecera con sus tramos, la tarjeta que se llena arriba, la Gota con la pregunta y lo de abajo). Mismo aspecto que las
 //  del paso 1 (`FirstAccountFlowView`), que las lleva dentro de su vista; aquí se comparten entre los tres pasos.
 //
 
 import SwiftUI
 
-/// La pantalla de una pregunta: cabecera, tarjeta (opcional), pregunta y lo de abajo, que se funde al cambiar de pregunta.
+/// La pantalla de una pregunta: cabecera con sus tramos, tarjeta (opcional), la Gota que pregunta y lo de abajo, que se
+/// funde al cambiar de pregunta. Al final la Gota celebra (`MascotaPreguntaFinal`).
 struct TutorialQuestionScreen<Card: View, Dock: View>: View {
     let subtitle: String
     let stepCount: Int
@@ -25,32 +26,29 @@ struct TutorialQuestionScreen<Card: View, Dock: View>: View {
     @ViewBuilder let dock: () -> Dock
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.yalaTheme) private var theme
 
     var body: some View {
-        VStack(spacing: DS.Spacing.md) {
-            header
+        VStack(spacing: DS.Spacing.none) {
+            TutorialQuestionHeader(
+                title: subtitle, progress: MascotaPreguntaAvance(indice: stepIndex, total: stepCount, terminado: isDone),
+                backID: backID, onBack: onBack)
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                     card()
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        Text(question)
-                            .font(DS.Typography.title2.weight(.bold))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("tutorial_question")
-                        if let detail, !detail.isEmpty {
-                            Text(detail)
-                                .font(DS.Typography.body)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                    Group {
+                        if isDone {
+                            MascotaPreguntaFinal(titulo: question, detalle: detail, identificador: "tutorial_question")
+                        } else {
+                            MascotaPregunta(pregunta: question, detalle: detail, identidad: identity,
+                                            identificador: "tutorial_question")
                         }
                     }
                     .id(identity)
-                    .transition(.opacity)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
                     dock()
                 }
                 .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.xs)
                 .padding(.bottom, DS.Spacing.xl)
                 .animation(reduceMotion ? nil : DS.Animation.appear, value: identity)
             }
@@ -58,34 +56,30 @@ struct TutorialQuestionScreen<Card: View, Dock: View>: View {
             .scrollDismissesKeyboard(.interactively)
         }
     }
+}
 
-    private var header: some View {
-        HStack(spacing: DS.Spacing.sm) {
-            YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back, action: onBack)
+/// La cabecera de una pregunta de Primeros pasos: volver, lo que se crea con «2 de 4» y los tramos.
+struct TutorialQuestionHeader: View {
+    let title: String
+    let progress: MascotaPreguntaAvance
+    let backID: String
+    let onBack: () -> Void
+
+    var body: some View {
+        MascotaPreguntaCabecera(
+            titulo: title,
+            subtitulo: progress.terminado ? L10n.Conversation.ready : MascotaPreguntaTexto.deTotal(progress),
+            avance: progress,
+            etiqueta: "\(title), \(L10n.PrimerosPasos23.partOf(progress.actual, progress.total))",
+            identificador: "tutorial_progress"
+        ) {
+            MascotaPreguntaBotonCabecera(icono: "chevron.left", etiqueta: L10n.Action.back, accion: onBack)
                 .accessibilityIdentifier(backID)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: "Yala").font(DS.Typography.headline)
-                Text(subtitle)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            HStack(spacing: DS.Spacing.xxs) {
-                ForEach(0..<stepCount, id: \.self) { offset in
-                    Circle()
-                        .fill(offset < stepIndex || isDone ? theme.accent : Color.primary.opacity(0.2))
-                        .frame(width: 6, height: 6)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.PrimerosPasos23.partOf(min(stepIndex + 1, stepCount), stepCount))
         }
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.top, DS.Spacing.sm)
     }
 }
 
-/// Una respuesta: título, frase debajo, icono opcional y la flecha. La destacada lleva borde del acento.
+/// Una respuesta que contesta y avanza: la fila común (`MascotaPreguntaOpcion`). La destacada lleva borde del acento.
 struct TutorialOptionButton: View {
     let title: String
     var subtitle: String? = nil
@@ -97,48 +91,9 @@ struct TutorialOptionButton: View {
     let id: String
     let action: () -> Void
 
-    @Environment(\.yalaTheme) private var theme
-
     var body: some View {
-        Button {
-            if vibrates { DS.Haptic.selection() }
-            action()
-        } label: {
-            HStack(spacing: DS.Spacing.md) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(DS.Typography.body.weight(.semibold))
-                        .foregroundStyle(tint ?? theme.accentText)
-                        .frame(width: 28)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(title).font(DS.Typography.body.weight(.semibold)).foregroundStyle(.primary)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(DS.Typography.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: DS.Spacing.sm)
-                Image(systemName: "chevron.right")
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(DS.Spacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.lg)
-                .fill(theme.card)
-                .overlay(
-                    RoundedRectangle(cornerRadius: DS.Radius.lg)
-                        .strokeBorder(highlighted ? theme.accent.opacity(0.6) : .clear, lineWidth: 1.5)
-                )
-        )
-        .accessibilityIdentifier(id)
+        MascotaPreguntaOpcion(titulo: title, detalle: subtitle, icono: icon, tinte: tint, sugerida: highlighted,
+                              vibra: vibrates, id: id, accion: action)
     }
 }
 
@@ -294,7 +249,7 @@ struct TutorialAmountField: View {
         }
         .padding(.horizontal, DS.Spacing.md)
         .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+        .mascotaPreguntaCampo()
     }
 }
 

@@ -81,6 +81,21 @@ enum MascotaDibujo {
         }
     }
 
+    /// La Gota sin sombra ni objeto, con la cara que se pida, en el lienzo de 200 × 200. Para las escenas que ponen a la Gota
+    /// dentro de otro dibujo: «dormido» no lo usa ningún estado.
+    static func pintarPersonaje(_ ctx: inout GraphicsContext, cara: MascotaCara, pose: MascotaPose, paleta: MascotaPaleta) {
+        var todo = ctx
+        todo.translateBy(x: 100, y: 200 + pose.desplazamientoY)
+        todo.scaleBy(x: pose.escalaX, y: pose.escalaY)
+        todo.rotate(by: .degrees(pose.giro))
+        var cuerpo = todo
+        cuerpo.scaleBy(x: pose.cuerpoEscalaX, y: pose.cuerpoEscalaY)
+        cuerpo.translateBy(x: -100, y: -200)
+        pintarCuerpo(&cuerpo, paleta: paleta)
+        todo.translateBy(x: -100, y: -200)
+        pintarCara(&todo, cara, ojosEscalaY: pose.ojosEscalaY, tinta: paleta.tinta)
+    }
+
     // MARK: - Cuerpo
 
     /// `GOTA` de formas.py: M100 28 C115 52 158 84 158 124 C158 158 132 182 100 182 C68 182 42 158 42 124 C42 84 85 52 100 28 Z

@@ -351,10 +351,13 @@ final class GroupsSyncClient {
     /// `drainOnce` lo devuelve como captura sin terminar (ticket `groups-drain-failure-reads-as-nothing-pending`). SOLO tests.
     var _testThrowOnDrainSave = false
 
-    /// Hace que el estampado del HLC lance al traducir, como un año fuera de rango: es lo único que aún puede cortar la
+    /// Hace que el estampado del HLC lance al traducir, como un año fuera de rango: con la lectura de repartos, lo que puede cortar la
     /// traducción desde que el drain estampa con `sendLocal`, y en un iPhone no se alcanza. Para seguir fijando qué hace la
     /// vuelta cortada (devuelve `false`, no re-ancla). SOLO tests.
     var _testThrowOnClockStamp = false
+    /// Seam de tests (YAL-740): lanzan las lecturas de repartos y gastos que hacen el drenaje (`appendRestOfEditedSplits`) y
+    /// la bajada (`keepOnlySharesOfKnownExpenses`).
+    var _testThrowOnSplitFetch = false
 
     // MARK: Init
 
@@ -1328,11 +1331,15 @@ final class GroupsSyncClient {
                             try translate(change, entityName: entityName, tx: tx, lookups: lookups,
                                           backendZoneIDs: backendZoneIDs, rows: &rows, seen: &seen)
                         }
+                        try appendRestOfEditedSplits(
+                            tx, lookups: lookups, backendZoneIDs: backendZoneIDs, context: context, rows: &rows,
+                            seen: &seen)
                     } catch {
-                        // El estampado del HLC lanzó: abortar en la FRONTERA de esta transacción. Desde que se estampa con
+                        // Lanzó la lectura de los repartos (`appendRestOfEditedSplits`) o el estampado del HLC: abortar en
+                        // la FRONTERA de esta transacción; la vuelta siguiente la repite entera. Desde que se estampa con
                         // `sendLocal` ni la deriva ni el contador agotado cortan aquí; solo un año fuera de 0001–9999.
                         #if DEBUG
-                        logger.error("GroupsSync: el HLC no se pudo estampar al traducir tx: \(error)")
+                        logger.error("GroupsSync: traducción cortada en una tx: \(error)")
                         #endif
                         translationAborted = true
                         break
@@ -1592,6 +1599,74 @@ final class GroupsSyncClient {
 
         @unknown default:
             return
+        }
+    }
+
+    /// **Un reparto viaja entero.** Al cambiar el reparto de alguien, o el importe o la moneda del gasto, salen también
+    /// los demás repartos y el importe, aunque no cambiaran: el servidor resuelve fila a fila, y con solo lo cambiado dos
+    /// ediciones sin conexión dejaban partes de una y partes de la otra, que no suman el gasto. Guardar el mismo valor no
+    /// deja rastro en el History, así que se añade aquí. Un gasto nuevo ya sale entero.
+    private func appendRestOfEditedSplits(
+        _ tx: DefaultHistoryTransaction,
+        lookups: Lookups,
+        backendZoneIDs: Set<String>,
+        context: ModelContext,
+        rows: inout [PendingGroupRow],
+        seen: inout Set<String>
+    ) throws {
+        var emitted = Set<PersistentIdentifier>()
+        var expenseIDs = Set<UUID>()
+        for change in tx.changes {
+            let id = change.changedPersistentIdentifier
+            switch change {
+            case .insert:
+                emitted.insert(id)
+                if let share = lookups.splitShare[id] { expenseIDs.insert(share.expenseID) }
+            case .update(let update):
+                if let typed = update as? DefaultHistoryUpdate<SplitShare>,
+                   typed.updatedAttributes.contains(where: { $0 as PartialKeyPath<SplitShare> == \.amount }),
+                   let share = lookups.splitShare[id] {
+                    emitted.insert(id)
+                    expenseIDs.insert(share.expenseID)
+                } else if let typed = update as? DefaultHistoryUpdate<SplitExpense>,
+                          typed.updatedAttributes.contains(where: {
+                              let keyPath = $0 as PartialKeyPath<SplitExpense>
+                              return keyPath == \.amount || keyPath == \.currencyCode
+                          }),
+                          let expense = lookups.splitExpense[id] {
+                    emitted.insert(id)
+                    expenseIDs.insert(expense.id)
+                }
+            default:
+                continue
+            }
+        }
+        guard !expenseIDs.isEmpty else { return }
+        // El gasto que nace en esta transacción ya salió con todos sus repartos.
+        let born = Set(tx.changes.compactMap { change -> PersistentIdentifier? in
+            guard case .insert = change else { return nil }
+            return change.changedPersistentIdentifier
+        })
+        let expenses = lookups.splitExpense.values.filter {
+            expenseIDs.contains($0.id) && !born.contains($0.persistentModelID) && backendZoneIDs.contains($0.groupZoneID)
+        }
+        let editedIDs = Set(expenses.map(\.id))
+        guard !editedIDs.isEmpty else { return }
+        for expense in expenses.filter({ !emitted.contains($0.persistentModelID) }).sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
+            try appendUpsert(model: expense, emission: GroupEntityEmissionMap.splitExpense, syncID: expense.id,
+                             groupID: expense.groupZoneID, entityType: GroupSyncEntityType.splitExpense,
+                             changedColumns: ["amount"], tx: tx, rows: &rows, seen: &seen)
+        }
+        // Con solo la moneda cambiada, la ventana no trae repartos y su índice no está cargado: se leen los de estos gastos.
+        if _testThrowOnSplitFetch { throw CocoaError(.fileReadUnknown) }
+        let shares = lookups.splitShare.isEmpty
+            ? try context.fetch(FetchDescriptor<SplitShare>(predicate: #Predicate { editedIDs.contains($0.expenseID) }))
+            : lookups.splitShare.values.filter { editedIDs.contains($0.expenseID) }
+        let rest = shares.filter { !emitted.contains($0.persistentModelID) }
+        for share in rest.sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
+            try appendUpsert(model: share, emission: GroupEntityEmissionMap.splitShare, syncID: share.id,
+                             groupID: share.groupZoneID, entityType: GroupSyncEntityType.splitShare,
+                             changedColumns: ["amount"], tx: tx, rows: &rows, seen: &seen)
         }
     }
 
@@ -3172,6 +3247,8 @@ final class GroupsSyncClient {
                 // o si su puente sigue pendiente (`GroupsPendingBridgeIntent`): lo no atendido no se pierde.
                 // Un eco que vuelve al puente reescribe sus transacciones personales: entonces la página SÍ cambió lo que
                 // la app enseña y avisa (revisor del gate, ronda 2), o una pantalla se quedaría con objetos ya borrados.
+                if _testThrowOnSplitFetch { throw CocoaError(.fileReadUnknown) }
+                try echo.keepOnlySharesOfKnownExpenses(context: context)
                 if echo.addBackStillNeeded(to: &bridgeExpenseIDs, settlements: &bridgeSettlementIDs,
                                            pending: GroupsPendingBridgeIntent.pending,
                                            unbridged: echoesWithoutBridge(echo, context: context),
@@ -4909,7 +4986,8 @@ struct GroupPageEchoTally {
     /// Gastos con un reparto nuevo, distinto o borrado en esta página: su puente sí cambia.
     var changedShareExpenseIDs: Set<UUID> = []
 
-    /// Devuelve al puente los ecos que lo siguen necesitando: un reparto suyo cambió en esta página, su puente quedó pendiente
+    /// Devuelve al puente los ecos que lo siguen necesitando: un reparto suyo cambió en esta página —aunque el gasto no
+    /// venga en ella: con dos ediciones a la vez pueden bajar solo los repartos (YAL-740)—, su puente quedó pendiente
     /// (`GroupsPendingBridgeIntent`), o el puente no lo ha atendido nunca (`unbridged`: sin transacción ni borrador
     /// enlazado, o con `bridgePending`). Lo que esta misma página borra (`removedInPage`) no vuelve: el tombstone gana.
     /// Devuelve si devolvió alguno: ese eco va a reescribir sus transacciones, y la página tiene que avisar.
@@ -4920,7 +4998,7 @@ struct GroupPageEchoTally {
         removedInPage: (expenses: Set<UUID>, settlements: Set<UUID>) = ([], [])
     ) -> Bool {
         let before = expenses.count + settlements.count
-        for id in unchangedExpenseIDs.sorted(by: { $0.uuidString < $1.uuidString })
+        for id in unchangedExpenseIDs.union(changedShareExpenseIDs).sorted(by: { $0.uuidString < $1.uuidString })
         where (changedShareExpenseIDs.contains(id) || pending.expenseIDs.contains(id) || unbridged.expenses.contains(id))
             && !removedInPage.expenses.contains(id) && !expenses.contains(id) {
             expenses.append(id)
@@ -4931,6 +5009,17 @@ struct GroupPageEchoTally {
             settlements.append(id)
         }
         return expenses.count + settlements.count > before
+    }
+
+    /// Un reparto puede bajar antes que su gasto o quedar huérfano de uno borrado: sin gasto aquí no hay nada que puentear, y
+    /// pedirlo gastaría los intentos de `GroupsPendingBridgeIntent`. Cuando el gasto llegue, se puentea por él mismo.
+    @MainActor
+    mutating func keepOnlySharesOfKnownExpenses(context: ModelContext) throws {
+        let ids = changedShareExpenseIDs.subtracting(unchangedExpenseIDs)
+        guard !ids.isEmpty else { return }
+        let known = Set(try context.fetch(FetchDescriptor<SplitExpense>(
+            predicate: #Predicate { ids.contains($0.id) })).map(\.id))
+        changedShareExpenseIDs.subtract(ids.subtracting(known))
     }
 
     /// El milisegundo que viaja. Las fechas suben TRUNCADAS (`CanonicalTime.physicalMillis`): la de este teléfono lleva más

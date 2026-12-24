@@ -500,7 +500,7 @@ struct ScheduledPaymentDraftService {
             if drafts.contains(where: { $0.statusRaw == "pending" }) { return true }
             // Los APPROVED se filtran por fecha: uno viejo no debe bloquear una ocurrencia nueva.
             return drafts.contains { draft in
-                guard let draftDate = draft.date else { return false }
+                guard !isLearnedMark(draft), let draftDate = draft.date else { return false }
                 return calendar.isDate(draftDate, inSameDayAs: date)
             }
         } catch {
@@ -587,7 +587,7 @@ struct ScheduledPaymentDraftService {
 
     /// Evalúa el estado del grupo/membresía de un pago planificado de grupo (fetch concreto + do/catch).
     /// La decisión (proceder / reintentar / pausar) es pure-logic en `GroupScheduledPaymentGate`.
-    private static func groupGateDecision(for payment: ScheduledPayment, context: ModelContext) -> GroupScheduledPaymentGate.Decision {
+    static func groupGateDecision(for payment: ScheduledPayment, context: ModelContext) -> GroupScheduledPaymentGate.Decision {
         guard let zone = payment.groupZoneID else { return .proceed }
 
         let group: SplitGroup?
@@ -746,7 +746,7 @@ struct ScheduledPaymentDraftService {
             let existingDrafts = try context.fetch(descriptor)
 
             // Check if any existing draft falls within the same month
-            for draft in existingDrafts {
+            for draft in existingDrafts where !isLearnedMark(draft) {
                 let draftDate = draft.date ?? draft.createdAt
                 if draftDate >= monthStart && draftDate < monthEnd {
                     return // Already has a draft for this month
@@ -929,8 +929,14 @@ struct ScheduledPaymentDraftService {
     /// de pago nunca retrocede. Llamar ANTES de enlazar la transacción del borrador.
     private static func recordPaidOccurrence(of draft: InboxDraft, on payment: ScheduledPayment, context: ModelContext) {
         let paidDate = draft.date ?? Date.now
+        // Un gasto de grupo que absorbió un cargo lleva la fecha del banco: la ocurrencia es la de antes de unir (YAL-705).
+        var occurrenceDate = paidDate
+        if draft.sourceType == .groupScheduledExpense,
+           case .record(let record) = InboxJoinRecord.read(draft.joinRecordRaw), record.holderIsPlanned {
+            occurrenceDate = record.holderBefore.date ?? paidDate
+        }
         let advances = ScheduledDraftOccurrenceLogic.approvalAdvancesPointer(
-            draftDate: paidDate, schedule: payment.occurrenceSchedule,
+            draftDate: occurrenceDate, schedule: payment.occurrenceSchedule,
             isAccountedFor: { day in
                 payment.isDateSkipped(day) || hasLinkedTransaction(for: payment, on: day, context: context)
             }
@@ -940,10 +946,12 @@ struct ScheduledPaymentDraftService {
         payment.lastPaidDate = max(previousPaidDate ?? paidDate, paidDate)
         if advances {
             advanceToNextDueDate(payment: payment)
-            if let lastPaid = payment.lastPaidDate {
-                payment.lastPaidDate = paidDateBelowNextDue(
-                    lastPaid, previous: previousPaidDate, resolved: resolvedOccurrence, nextDue: payment.nextDueDate)
-            }
+        }
+        // También sin avanzar: un atrasado que absorbió un cargo del día de la próxima fecha la daría por pagada (YAL-705).
+        if let lastPaid = payment.lastPaidDate {
+            payment.lastPaidDate = paidDateBelowNextDue(
+                lastPaid, previous: previousPaidDate, resolved: advances ? resolvedOccurrence : occurrenceDate,
+                nextDue: payment.nextDueDate)
         }
     }
 
@@ -996,7 +1004,7 @@ struct ScheduledPaymentDraftService {
             }
         }
 
-        context.delete(draft)
+        if !keepAsLearnedMark(draft) { context.delete(draft) }
         do {
             try context.save()
         } catch {
@@ -1007,5 +1015,25 @@ struct ScheduledPaymentDraftService {
 
         // Re-plan de las summaries agendadas (misma razón que handleDraftApproved).
         ScheduledPaymentNotificationService.shared.requestSummaryReplan()
+    }
+
+    /// La marca de `keepAsLearnedMark`: no es una ocurrencia con borrador, así que no tapa ninguna (el pago hecho lo dice su
+    /// transacción, `hasLinkedTransaction`).
+    private static func isLearnedMark(_ draft: InboxDraft) -> Bool {
+        draft.sourceType == .groupScheduledExpense && draft.status == .approved
+    }
+
+    /// El borrador de un gasto de grupo se borra al aprobarlo, y con él se iría lo aprendido: qué comercio cobra ese gasto y
+    /// por cuánto (YAL-705). Si absorbió un cargo, se queda como marca aprobada, igual que el de un pago personal: sin
+    /// cuenta cacheada no sale en Archivados, sin zona no entra en la baja de un grupo, y no cuenta como pago hecho
+    /// (`ScheduledPaymentPaidStatusHelper`; el pago lo dice su transacción). Devuelve si se quedó.
+    private static func keepAsLearnedMark(_ draft: InboxDraft) -> Bool {
+        guard case .record(let record) = InboxJoinRecord.read(draft.joinRecordRaw), record.holderIsPlanned else { return false }
+        draft.status = .approved
+        draft.cachedAccountName = nil
+        draft.account = nil
+        draft.splitGroupZoneID = nil
+        draft.updatedAt = Date.now
+        return true
     }
 }

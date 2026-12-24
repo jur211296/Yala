@@ -31,7 +31,7 @@ struct AsistenteOpcionContrasteTests {
     private let lavanda = (223.0, 224.0, 245.0)
 
     @Test func laFraseElegida_pasaAA() {
-        let alfa = AsistenteOpcion.opacidadDetalleElegidaClaro
+        let alfa = MascotaPreguntaOpcion.opacidadDetalleElegidaClaro
         // Negro (texto principal en claro) al `alfa` sobre el lavanda.
         let texto = (lavanda.0 * (1 - alfa), lavanda.1 * (1 - alfa), lavanda.2 * (1 - alfa))
         #expect(contraste(texto, lavanda) >= 4.5)
@@ -46,8 +46,8 @@ struct AsistenteOpcionContrasteTests {
         let raiz = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
         let fuente = try String(contentsOf: raiz.appendingPathComponent(
-            "Yala/App/Views/Shared/AsistenteCreacion/AsistenteCreacionPiezas.swift"), encoding: .utf8)
-        #expect(fuente.contains("guard elegida, colorScheme == .light else { return AnyShapeStyle(.secondary) }"))
-        #expect(fuente.contains(".foregroundStyle(estiloDetalle)"))
+            "Yala/App/Views/Shared/MascotaPregunta/MascotaPreguntaOpcion.swift"), encoding: .utf8)
+        #expect(fuente.contains("guard marcada, colorScheme == .light else { return estilo.secundario }"))
+        #expect(fuente.contains(".foregroundStyle(colorDetalle(estilo))"))
     }
 }

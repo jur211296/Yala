@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-705-FILA-CICLO"
+  ],
+  "coverage": "2026-12-22 (card YAL-705): la fila «Ciclo» de «Conciliar con tu banco» va en una línea y alineada con «Cuenta», y el menú cambia el período. UI:YalaUITests/CruceCorreoGastoGrupo/CruceCorreoGastoGrupoUITests#test_ciclo_enUnaLinea_yCambiaDePeriodo.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorAjustesView.swift"
+  ]
+}

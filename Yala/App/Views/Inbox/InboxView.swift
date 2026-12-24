@@ -43,7 +43,13 @@ struct InboxView: View {
     @State private var fichasYaCayeron = false
     /// El toque de una notificación de algo de la Bandeja deja su fila a la vista y resaltada (YAL-364).
     @State private var filaALaVista = BandejaFilaALaVista()
+    /// El movimiento del banco que se estaba buscando a la vista acaba de llegar: la Gota lo dice un momento (YAL-727).
+    /// `seVioBuscarAviso` es el aviso cuya búsqueda se enseñó: si el que aparece es otro, no hay nada que celebrar.
+    @State private var seVioBuscarAviso: String?
+    @State private var avisoLlego = false
     @State private var selectedDraft: InboxDraft?
+    /// El gasto de grupo en el que se tocó «Separar»: se separa al cerrarse su formulario (YAL-705).
+    @State private var groupDraftToSeparate: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
     // Selection mode
@@ -142,10 +148,30 @@ struct InboxView: View {
 
         // `effectiveDate` y no `date`: éste es opcional y su fallback (`createdAt`) es el que el resto
         // del Inbox ya usa para mostrar y ordenar. Por qué la del draft y no la del pago: en la lógica.
+        // Si absorbió el cargo del banco, el total es el real y no el planificado (YAL-705).
+        var realTotal: Double?
+        if case .record(let record) = InboxJoinRecord.read(draft.joinRecordRaw) { realTotal = record.groupRealTotal }
         let template = GroupScheduledExpenseTemplateLogic.buildTemplate(
-            payment: payment, draftDate: draft.effectiveDate
+            payment: payment, draftDate: draft.effectiveDate, realTotal: realTotal, fallbackAccount: draft.account
         )
         return (group, members, lookup, template)
+    }
+
+    /// «Separar» desde el formulario de un gasto de grupo (YAL-705), ya cerrada la hoja: separar puede borrar el borrador
+    /// que la hoja está leyendo.
+    private func separateGroupDraftIfAsked() {
+        guard let draft = groupDraftToSeparate else { return }
+        groupDraftToSeparate = nil
+        guard draft.isReadableInInbox else { return }
+        let paymentID = draft.sourceScheduledPaymentID.flatMap(UUID.init(uuidString:))
+        guard let separated = InboxArrivalJoin.separate(draft, context: modelContext) else {
+            DS.Haptic.error()
+            return
+        }
+        InboxSameExpenseDistinct.markDistinct([draft] + separated, viewModel.distinctDefaults)
+        if let paymentID { InboxPlannedDistinct.markDistinct(separated, paymentID: paymentID, viewModel.distinctDefaults) }
+        DS.Haptic.success()
+        sessionState.incrementDataVersion()
     }
 
     private func finalizeGroupScheduledExpense(draft: InboxDraft, expenseID: String) {
@@ -345,6 +371,7 @@ struct InboxView: View {
             }
             .tint(.primary)
             .sheet(item: $selectedDraft, onDismiss: {
+                separateGroupDraftIfAsked()
                 if shouldDismissAfterApproval {
                     shouldDismissAfterApproval = false
                     dismissIfNoPendingDrafts()
@@ -404,7 +431,12 @@ struct InboxView: View {
                             onExpenseCreated: { expenseID in
                                 finalizeGroupScheduledExpense(draft: draft, expenseID: expenseID)
                             },
-                            presentsSuccessScreen: false
+                            presentsSuccessScreen: false,
+                            joinedSources: draft.joinedSources?.map(\.name) ?? [],
+                            onSeparate: {
+                                groupDraftToSeparate = draft
+                                selectedDraft = nil
+                            }
                         )
                     } else {
                         // Grupo/pago no disponible (borrado o sync pendiente): degradar al editor
@@ -603,9 +635,41 @@ struct InboxView: View {
     /// Qué enseña la Bandeja del movimiento del banco cuya notificación se tocó: buscando, que no llegó, o nada.
     private var estadoAvisoBanco: BuscandoAvisoBancoView.Estado? {
         let busqueda = BusquedaAvisoBanco.shared
-        if busqueda.buscando != nil { return .buscando }
-        if busqueda.sinLlegar != nil { return .sinLlegar }
-        return nil
+        return GotaDelAvisoLogica.estado(buscando: busqueda.buscando != nil, sinLlegar: busqueda.sinLlegar != nil,
+                                         llego: avisoLlego)
+    }
+
+    /// La Gota del aviso del banco está en pantalla: la que explica la Bandeja se calla (nunca dos a la vez).
+    private var avisoBancoConGotaALaVista: Bool {
+        appPreferences.muestraMascota(en: BuscandoAvisoBancoView.sitio) && GotaDelAvisoLogica.seVe(
+            hayAviso: estadoAvisoBanco != nil, listaVacia: filteredDrafts.isEmpty,
+            vacioDePendientes: selectedFilter == .pending || selectedFilter == .fromAI, enSeleccion: isSelectionMode)
+    }
+
+    private func avisoDelBanco(_ forma: BuscandoAvisoBancoView.Forma, _ estado: BuscandoAvisoBancoView.Estado) -> some View {
+        BuscandoAvisoBancoView(forma: forma, estado: estado) { BusquedaAvisoBanco.shared.reintentar() }
+            .onChange(of: estado, initial: true) { _, nuevo in
+                guard nuevo != .llego else { return }
+                seVioBuscarAviso = BusquedaAvisoBanco.shared.buscando ?? BusquedaAvisoBanco.shared.sinLlegar
+            }
+            .task(id: avisoLlego) { await soltarLlegadaDelAviso() }
+    }
+
+    /// «¡Llegó!», solo si la búsqueda se llegó a ver y con la mascota encendida.
+    private func celebrarLlegadaDelAviso(_ mailDraftID: String) {
+        guard seVioBuscarAviso == mailDraftID else { return }
+        seVioBuscarAviso = nil
+        avisoLlego = appPreferences.muestraMascota(en: BuscandoAvisoBancoView.sitio)
+    }
+
+    private func soltarLlegadaDelAviso() async {
+        guard avisoLlego else { return }
+        do {
+            try await Task.sleep(for: .seconds(GotaDelAvisoLogica.duracionLlego))
+        } catch {
+            return
+        }
+        dsWithAnimation(reduceMotion) { avisoLlego = false }
     }
 
     /// Tocar la notificación de un aviso del banco (2.3) deja ESE borrador a la vista en la Bandeja, resaltado, para poder
@@ -620,11 +684,13 @@ struct InboxView: View {
         case .noLlego:
             return
         case .resuelto:
+            seVioBuscarAviso = nil
             AvisoBancoApertura.shared.consumir()
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
         case .pendiente(let id):
             AvisoBancoApertura.shared.consumir()
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
+            celebrarLlegadaDelAviso(mailDraftID)
             filaALaVista.pedir(id)
         }
     }
@@ -815,7 +881,7 @@ struct InboxView: View {
             // El movimiento del banco cuya notificación se tocó todavía no llegó: se dice encima de lo que ya hay, también
             // cuando la búsqueda se acabó sin encontrarlo (con «Reintentar»).
             if let estadoAviso = estadoAvisoBanco, !filteredDrafts.isEmpty && !isSelectionMode {
-                BuscandoAvisoBancoView(forma: .aviso, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
+                avisoDelBanco(.aviso, estadoAviso)
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.sm)
             }
@@ -858,7 +924,7 @@ struct InboxView: View {
         if isSelectionMode {
             EmptyView()
         } else if appPreferences.muestraMascota(en: .ia) {
-            if !emptyStateSpeaks {
+            if GotaDelAvisoLogica.explicaLaBandeja(avisoConGotaALaVista: avisoBancoConGotaALaVista, hablaElVacio: emptyStateSpeaks) {
                 GotaQueHabla(sitio: .ia, dice: GotaDice(
                     id: "bandeja-explicacion", partes: [.texto(MascotaBandejaText.Pestanas.bandejaExplicacion)],
                     identificador: "inbox_explainer"))
@@ -1256,7 +1322,7 @@ struct InboxView: View {
                 // Tras tocar la notificación de un movimiento del banco que aún no llegó: «Buscando…», no un vacío mudo; y si
                 // la búsqueda se acaba sin encontrarlo, que no llegó, con «Reintentar».
                 if let estadoAviso = estadoAvisoBanco {
-                    BuscandoAvisoBancoView(forma: .vacio, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
+                    avisoDelBanco(.vacio, estadoAviso)
                 } else {
                     // Bandeja al día: «Todo cae en la alcancía» (card YAL-725).
                     BandejaVaciaConMascota(title: L10n.Inbox.noPending, message: L10n.Inbox.noPendingDescription,

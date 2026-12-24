@@ -167,7 +167,7 @@ final class GroupExpenseService {
         return expense
     }
 
-    /// Update an existing expense. Deletes old shares and creates new ones.
+    /// Update an existing expense. Cada persona conserva su reparto y solo cambia su importe (`reconcileShares`).
     /// M6: `accountForCurrentUser` propaga al bridge — preserve+update TX cuenta real Caso A.
     func updateExpense(
         _ expense: SplitExpense,
@@ -197,16 +197,13 @@ final class GroupExpenseService {
         // `await` entre los dos.
         try saveWhatIsPendingBeforeAGesture(context)
 
-        // Delete old shares
         let oldShares = try fetchShares(for: expense)
         try validateMembersAreSelectable(
             in: group,
             memberIDs: Set(shares.map { $0.memberID } + [paidByMemberID]),
             additionalAllowedMemberIDs: Set(oldShares.map(\.memberID) + [expense.paidByMemberID])
         )
-        for oldShare in oldShares {
-            context.delete(oldShare)
-        }
+        reconcileShares(of: expense, existing: oldShares, with: shares, in: context)
 
         // Update expense fields
         expense.amount = amount
@@ -222,17 +219,6 @@ final class GroupExpenseService {
         // Hora de esta edición (2.4, parte 3): editar hoy un gasto viejo cambia la deuda hoy, y el recordatorio de deuda
         // cuenta desde aquí. Cubre también los dos caminos del saldo inicial, que editan por este método.
         expense.editedAt = Date.now
-
-        // Create new shares
-        for share in shares {
-            let splitShare = SplitShare(
-                expenseID: expense.id,
-                memberID: share.memberID,
-                amount: share.amount,
-                groupZoneID: expense.groupZoneID
-            )
-            context.insert(splitShare)
-        }
 
         do {
             #if DEBUG
@@ -263,6 +249,40 @@ final class GroupExpenseService {
                 surfaceBridgeError(error, expense: expense, context: context, messageKey: "groups.bridge.errorTransactionUpdate")
             }
         }
+    }
+
+    /// Deja un reparto por persona al editar, reutilizando el que ya tenía. Borrarlos y crear otros con id nuevo hacía que
+    /// dos ediciones sin conexión dejaran los dos juegos, y Balances y Estadísticas los sumaban: con la misma fila, los dos
+    /// teléfonos escriben en el mismo sitio y gana la última edición. De los repetidos que ya hubiera queda el de menor
+    /// `id`, que es el que elige cualquier teléfono. Quien entra al gasto lleva un `id` que sale del gasto y de la
+    /// persona, así que dos teléfonos que la añadan a la vez crean la misma fila.
+    private func reconcileShares(
+        of expense: SplitExpense, existing: [SplitShare], with shares: [(memberID: String, amount: Double)],
+        in context: ModelContext
+    ) {
+        var amounts: [String: Double] = [:]
+        for share in shares { amounts[share.memberID, default: 0] += share.amount }
+        var kept = Set<String>()
+        for share in existing.sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
+            guard let amount = amounts[share.memberID], kept.insert(share.memberID).inserted else {
+                context.delete(share)
+                continue
+            }
+            if share.amount != amount { share.amount = amount }
+            if share.isPaid { share.isPaid = false }
+        }
+        for (memberID, amount) in amounts where !kept.contains(memberID) {
+            let share = SplitShare(
+                expenseID: expense.id, memberID: memberID, amount: amount, groupZoneID: expense.groupZoneID)
+            share.id = Self.shareID(expenseID: expense.id, memberID: memberID)
+            context.insert(share)
+        }
+    }
+
+    /// El `id` del reparto de quien entra a un gasto al editarlo: el mismo en cualquier teléfono.
+    static func shareID(expenseID: UUID, memberID: String) -> UUID {
+        GroupUserIdentityService.deterministicUUID(
+            namespace: "SplitShare", name: "\(expenseID.uuidString):\(memberID)")
     }
 
     // MARK: - Pasar un registro personal a un grupo (2.3)

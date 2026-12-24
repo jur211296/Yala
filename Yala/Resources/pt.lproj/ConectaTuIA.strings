@@ -46,7 +46,7 @@
 "conectaTuIA.disconnect.confirmBody" = "Ela para de ler e de anotar na hora. O que você já confirmou fica no Yala.";
 "conectaTuIA.disconnect.failed" = "Não foi possível desconectar. Tente de novo.";
 "conectaTuIA.inbox.title" = "Anote pela sua IA";
-"conectaTuIA.inbox.message" = "Diga ao Claude “anota 25 de almoço” e chega aqui.";
+"conectaTuIA.inbox.message" = "Diga ao Claude, ChatGPT ou Grok “anota 25 de almoço” e chega aqui.";
 "conectaTuIA.inbox.button" = "Conectar";
 "conectaTuIA.filter.fromAI" = "Da sua IA";
 "conectaTuIA.paso7.name" = "Sua IA";

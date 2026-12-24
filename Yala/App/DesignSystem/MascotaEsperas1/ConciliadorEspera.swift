@@ -4,7 +4,8 @@
 //
 //  Comparar es casi instantáneo y sin una espera los gestos de los tres últimos pasos de «Conciliar con tu banco» no se
 //  ven. Cada uno dura al menos 0,8 s, 2,4 s en total como mucho (decisión de Jürgen del 22-dic-2026, card YAL-725). Lo que
-//  un paso ya tardó cuenta: si pasó de 0,8 s, no se añade nada.
+//  un paso ya tardó cuenta: si pasó de 0,8 s, no se añade nada. Detrás, el gesto de «lo hizo» se ve otros 0,8 s antes del
+//  resultado (card YAL-732), salvo con «Reducir movimiento», donde no hay gesto que ver.
 //
 //  Quién manda es la pantalla: `ConciliadorLecturaView` avisa de que se ve con la Gota (`entra`) y de que se fue (`sale`).
 //  Sin eso no hay espera. Así, con la mascota apagada, al cerrar la hoja o en las pruebas del modelo todo va como siempre.
@@ -23,6 +24,7 @@ final class ConciliadorEspera {
     nonisolated static let tramo: Duration = .milliseconds(50)
 
     private var aLaVista: Set<UUID> = []
+    private var sinGestoFinal: Set<UUID> = []
     private let ahora: () -> ContinuousClock.Instant
     private let dormir: (Duration) async throws -> Void
 
@@ -32,8 +34,14 @@ final class ConciliadorEspera {
         self.dormir = dormir
     }
 
-    func entra(_ id: UUID) { aLaVista.insert(id) }
-    func sale(_ id: UUID) { aLaVista.remove(id) }
+    func entra(_ id: UUID, reducirMovimiento: Bool = false) {
+        aLaVista.insert(id)
+        if reducirMovimiento { sinGestoFinal.insert(id) } else { sinGestoFinal.remove(id) }
+    }
+    func sale(_ id: UUID) {
+        aLaVista.remove(id)
+        sinGestoFinal.remove(id)
+    }
 
     /// Los tres últimos pasos de una lectura. Se pide al terminar de leer.
     func pasos(de id: UUID, desenlace: Importar24Logica.Desenlace) -> Pasos {
@@ -69,6 +77,12 @@ final class ConciliadorEspera {
                 }
             }
             inicio = espera.ahora()
+        }
+
+        /// El «lo hizo» del final, con el mismo mínimo que un paso. Con «Reducir movimiento» no se espera.
+        func gestoFinal() async {
+            guard !espera.sinGestoFinal.contains(id) else { return }
+            await completar()
         }
     }
 }

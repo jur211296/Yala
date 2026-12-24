@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2026-12-23-lote-chico-conciliacion-bandeja"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/Conciliador/ConciliadorSignosTarjeta.swift",
+    "Yala/App/Logic/Conciliador/LoteChicoConciliacionBandejaTexto.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorAvisoSignos.swift",
+    "Yala/App/Services/ImageVision/VisionDraftFactory.swift",
+    "Yala/App/DesignSystem/MascotaEsperas1/ConciliadorEspera.swift"
+  ],
+  "coverage": "unit:YalaTests/LoteChicoConciliacionBandeja/LoteChicoConciliacionBandejaTests + ui:YalaUITests/LoteChicoConciliacionBandeja/LoteChicoConciliacionBandejaUITests | 2026-12-23 (card YAL-732): al conciliar una tarjeta de crédito, si más del 80 % de 5 o más movimientos (en total o en una página) entró como ingreso, sale «Revisa los signos» antes de guardar; en otra cuenta, nunca. Una transferencia leída sin comercio ni nota sale como «Transferencia», sin pisar un nombre leído. «Empieza con tu último mes» dice que una página tardó demasiado cuando fue eso. El gesto final de la Gota al conciliar se ve 0,8 s, sin demora con «Reducir movimiento». «Apunta desde tu IA» nombra a Claude, ChatGPT o Grok en los 16 idiomas. La Bandeja vacía cabe o se desplaza con la letra más grande también en un iPhone SE, en capturas (capturas/2026-12-23-lote-chico-conciliacion-bandeja/).",
+  "lastVerified": "2026-12-23"
+}

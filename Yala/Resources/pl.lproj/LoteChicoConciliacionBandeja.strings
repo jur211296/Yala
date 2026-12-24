@@ -1,0 +1,11 @@
+/*
+  LoteChicoConciliacionBandeja.strings
+  Lote chico de conciliación y Bandeja (card YAL-732). Se leen con `LoteChicoConciliacionBandejaTexto`.
+*/
+
+/* Aviso al conciliar una tarjeta cuando casi todo lo leído entró como ingreso. «Bandeja» es la de Yala */
+"loteChicoConciliacionBandeja.signos.titulo" = "Sprawdź znaki kwot";
+"loteChicoConciliacionBandeja.signos.texto" = "Wiele transakcji odczytano jako dochody, a na karcie prawie wszystko to zwykle wydatki. Jeśli to zakupy, wyślij je do skrzynki i zmień tam na wydatki.";
+
+/* El nombre de una transferencia leída del estado de cuenta que llegó sin comercio ni nota */
+"loteChicoConciliacionBandeja.transferencia" = "Przelew";

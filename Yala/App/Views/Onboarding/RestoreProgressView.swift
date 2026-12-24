@@ -66,22 +66,33 @@ struct RestoreProgressView: View {
         self.onSettled = onSettled
     }
 
-    var body: some View {
-        VStack(spacing: DS.Spacing.xxl) {
-            Spacer()
-            processingCircle
-            VStack(spacing: DS.Spacing.md) {
-                Text(phaseLabel)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.center)
-                    .contentTransition(.opacity)
-                progressBar
-                liveCounts
+    /// La Gota trae los datos (maqueta C1, card YAL-728); con la mascota apagada, el círculo y las cifras de siempre. La
+    /// espera y sus dos `Task` cuelgan de fuera: son los mismos con y sin ella.
+    @ViewBuilder
+    private var espera: some View {
+        if appPreferences.muestraMascota(en: .bienvenida) {
+            RestaurarConGota(fase: phase, cifras: counts, textoDeFase: phaseLabel) { progressBar }
+        } else {
+            VStack(spacing: DS.Spacing.xxl) {
+                Spacer()
+                processingCircle
+                VStack(spacing: DS.Spacing.md) {
+                    Text(phaseLabel)
+                        .font(DS.Typography.headline)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.center)
+                        .contentTransition(.opacity)
+                    progressBar
+                    liveCounts
+                }
+                .padding(.horizontal, DS.Spacing.xl)
+                Spacer()
             }
-            .padding(.horizontal, DS.Spacing.xl)
-            Spacer()
         }
+    }
+
+    var body: some View {
+        espera
         .task { startFlow() }
         // **Este desmontaje apaga los dos `Task` y NO suelta la titularidad de la ventana**, y esa
         // segunda mitad se mudó a `WelcomeRestoreView` el 2026-09-21

@@ -60,11 +60,15 @@ enum ScheduledPaymentPaidStatusHelper {
                         && draft.createdAt >= intervalStart && draft.createdAt < intervalEnd
                 }
             )
-            draftDescriptor.propertiesToFetch = [\.sourceScheduledPaymentID, \.date, \.amount, \.createdAt, \.cachedCurrencyCode]
+            draftDescriptor.propertiesToFetch = [
+                \.sourceScheduledPaymentID, \.date, \.amount, \.createdAt, \.cachedCurrencyCode, \.sourceTypeRaw
+            ]
             let approvedDrafts = try context.fetch(draftDescriptor)
 
             for draft in approvedDrafts {
                 guard let spID = draft.sourceScheduledPaymentID, paymentIDs.contains(spID) else { continue }
+                // El de un gasto de grupo solo guarda lo aprendido (YAL-705): el pago lo cuenta su transacción.
+                guard draft.sourceTypeRaw != DraftSourceType.groupScheduledExpense.rawValue else { continue }
                 let draftDate = draft.date ?? draft.createdAt
                 if draftDate >= intervalStart && draftDate < intervalEnd {
                     let realAmount = draft.amount.map { abs($0) }

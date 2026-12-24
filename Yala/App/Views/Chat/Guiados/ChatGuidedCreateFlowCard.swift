@@ -15,6 +15,8 @@ struct ChatGuidedCreateFlowCard: View {
     let messageID: UUID
     let state: ChatGuidedFlowState
     @Bindable var viewModel: ChatAssistantViewModel
+    /// La frase con la que arranca el guiado, si va dentro del globo de la primera pregunta (`ChatMessageBubble`).
+    var intro: [String] = []
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
@@ -70,22 +72,12 @@ struct ChatGuidedCreateFlowCard: View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             // Fuera de la cadena del `body`, que ya va justa para el compilador del CI.
             header.tutorialRemindMeDeniedAlert($remindMeDenied)
-            preview
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text(questionTitle)
-                    .font(DS.Typography.title3.weight(.bold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("chat_guided_question")
-                if let detail = questionDetail {
-                    Text(detail)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .id(state.step)
-            .transition(.opacity)
+            MascotaPregunta(
+                sitio: .ia, momento: state.step == .confirm ? .resumen : .pregunta,
+                entrada: state.history.isEmpty ? intro : [], pregunta: questionTitle, detalle: questionDetail,
+                identidad: "\(state.step)", identificador: "chat_guided_question")
+                .id(state.step)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             dock
             if state.step.isAdvancedOption {
                 Button(G.skip) { answer { _ in } }
@@ -108,11 +100,6 @@ struct ChatGuidedCreateFlowCard: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("chat_guided_cancel")
         }
-        .padding(DS.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.card)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-        )
         .animation(reduceMotion ? nil : DS.Animation.appear, value: state.step)
         .task(id: state.id) { loadIfNeeded() }
         .onAppear(perform: syncFields)
@@ -132,34 +119,91 @@ struct ChatGuidedCreateFlowCard: View {
 
     // MARK: - Cabecera
 
+    /// Lo que se crea, llenándose, con su avance dentro.
+    @ViewBuilder
     private var header: some View {
-        let progress = ChatGuidedEngine.progress(state)
-        return HStack(spacing: DS.Spacing.sm) {
-            if !state.history.isEmpty {
-                YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back) {
-                    errorText = nil
-                    viewModel.guidedBack(messageID: messageID)
-                }
-                .accessibilityIdentifier("chat_guided_back")
-            }
-            Image(systemName: Self.headerIcon(state.kind))
-                .font(DS.Typography.body.weight(.semibold))
-                .foregroundStyle(theme.accentText)
-                .accessibilityHidden(true)
-            Text(headerTitle)
-                .font(DS.Typography.headline)
-                .accessibilityIdentifier("chat_guided_header")
-            Spacer(minLength: DS.Spacing.sm)
-            HStack(spacing: DS.Spacing.xxs) {
-                ForEach(0..<progress.total, id: \.self) { offset in
-                    Circle()
-                        .fill(offset < progress.answered ? theme.accent : Color.primary.opacity(0.2))
-                        .frame(width: 6, height: 6)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.PrimerosPasos23.partOf(min(progress.answered + 1, progress.total), progress.total))
+        switch state.kind {
+        case .account: accountStrip
+        case .category: categoryStrip
+        default: favoriteStrip
         }
+    }
+
+    private var goBack: (() -> Void)? {
+        guard !state.history.isEmpty else { return nil }
+        return {
+            errorText = nil
+            viewModel.guidedBack(messageID: messageID)
+        }
+    }
+
+    private var accountStrip: some View {
+        let draft = accountDraft
+        let main = draft.currencies.first ?? mainCurrency
+        let symbols = draft.currencies.map { CurrencyCode(rawValue: $0)?.symbol ?? $0 }.joined(separator: " + ")
+        let isCard = draft.kind?.isCard == true
+        return MascotaPreguntaTira(
+            icono: draft.kind.map { iconName(for: $0.accountType) } ?? Self.headerIcon(.account),
+            color: draft.kind.map { Color(hex: $0.colorHex) } ?? theme.accent, titulo: headerTitle,
+            nombre: draft.name.isEmpty ? nil : draft.name,
+            detalle: draft.kind.map { "\($0.accountType.localizedName) · \(symbols)" },
+            rotulo: draft.balances[main] == nil ? nil : (isCard ? T.cardOwe : T.cardBalance),
+            cifra: draft.balances[main].map { balanceText($0, code: main, isCard: isCard) },
+            avance: ChatGuidedFlowCard.avance(state), alVolver: goBack
+        ) {
+            ForEach(Array(draft.currencies.dropFirst()), id: \.self) { code in
+                HStack {
+                    Text(T.cardLine((CurrencyCode(rawValue: code) ?? .usd).shortPluralName)).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(draft.balances[code].map { balanceText($0, code: code, isCard: isCard) } ?? "—").fontWeight(.semibold)
+                }
+                .font(DS.Typography.subheadline)
+            }
+        }
+    }
+
+    private func balanceText(_ value: Double, code: String, isCard: Bool) -> String {
+        (!isCard && value < 0 ? "−" : "") + appPreferences.currency(abs(value), currencyCode: code)
+    }
+
+    private var categoryStrip: some View {
+        let parent = data?.parent(answers.parentCategoryID)
+        let isSubcategories = answers.categoryMode == .subcategories
+        let icon = isSubcategories ? parent?.icon ?? Self.headerIcon(.category) : (answers.categoryIcon ?? iconValue)
+        let color = Color(hex: isSubcategories
+            ? parent?.colorHex ?? ChatGuidedCategoryLook.colors[0] : (answers.categoryColorHex ?? colorValue))
+        return MascotaPreguntaTira(
+            icono: icon, color: color, titulo: headerTitle, nombre: categoryPreviewName, llevaCifra: false,
+            avance: ChatGuidedFlowCard.avance(state), alVolver: goBack
+        ) {
+            if !currentNames.isEmpty {
+                FlowLayout(spacing: DS.Spacing.xs) {
+                    ForEach(currentNames, id: \.self) { name in
+                        Text(name)
+                            .font(DS.Typography.caption.weight(.semibold))
+                            .padding(.horizontal, DS.Spacing.sm)
+                            .padding(.vertical, DS.Spacing.xxs)
+                            .background(Capsule().fill(color.opacity(0.15)))
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private var favoriteStrip: some View {
+        let subcategory = data?.favoriteSubcategory(answers.subcategoryID)
+        let isTransfer = favoriteType == .transfer
+        let caption = [subcategory?.name, data?.account(answers.accountID)?.name,
+                       isTransfer ? data?.account(answers.destinationAccountID).map { "→ \($0.name)" } : nil]
+            .compactMap { $0 }.joined(separator: " · ")
+        return MascotaPreguntaTira(
+            icono: isTransfer ? "arrow.left.arrow.right" : subcategory?.icon ?? Self.headerIcon(.favorite),
+            color: subcategory.map { Color(hex: $0.colorHex) } ?? theme.accent, titulo: headerTitle,
+            nombre: answers.favoriteName, detalle: caption,
+            cifra: favoriteAmountText.isEmpty ? nil : favoriteAmountText,
+            avance: ChatGuidedFlowCard.avance(state), alVolver: goBack
+        ) { EmptyView() }
     }
 
     static func headerIcon(_ kind: ChatGuidedKind) -> String {
@@ -182,92 +226,6 @@ struct ChatGuidedCreateFlowCard: View {
         case .scheduledPayment: G.paymentHeader
         case .group, .groupOpeningBalance, .groupExpense: ChatGuidedGroupFlowCard.headerTitle(state.kind)
         }
-    }
-
-    // MARK: - Lo creado, llenándose arriba
-
-    @ViewBuilder
-    private var preview: some View {
-        switch state.kind {
-        case .account:
-            if accountKind != nil {
-                FirstAccountCardPreview(draft: accountDraft, suggestedName: suggestedAccountName)
-            }
-        case .category:
-            if answers.categoryMode != nil, categoryPreviewName != nil || !currentNames.isEmpty {
-                categoryPreview
-            }
-        case .favorite:
-            if favoriteType != nil { favoritePreview }
-        case .budget, .scheduledPayment, .group, .groupOpeningBalance, .groupExpense:
-            EmptyView()
-        }
-    }
-
-    private var categoryPreview: some View {
-        let parent = data?.parent(answers.parentCategoryID)
-        let icon = answers.categoryMode == .subcategories ? parent?.icon ?? "tag.fill" : (answers.categoryIcon ?? iconValue)
-        let color = answers.categoryMode == .subcategories
-            ? parent?.colorHex ?? ChatGuidedCategoryLook.colors[0] : (answers.categoryColorHex ?? colorValue)
-        return VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            HStack(spacing: DS.Spacing.md) {
-                Image(systemName: icon)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(theme.onFill(Color(hex: color)))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color(hex: color)))
-                Text(categoryPreviewName ?? G.categoryHeader)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(categoryPreviewName == nil ? .secondary : .primary)
-            }
-            if !currentNames.isEmpty {
-                FlowLayout(spacing: DS.Spacing.xs) {
-                    ForEach(currentNames, id: \.self) { name in
-                        Text(name)
-                            .font(DS.Typography.caption.weight(.semibold))
-                            .padding(.horizontal, DS.Spacing.sm)
-                            .padding(.vertical, DS.Spacing.xxs)
-                            .background(Capsule().fill(Color(hex: color).opacity(0.15)))
-                    }
-                }
-            }
-        }
-        .padding(DS.Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.card).fill(theme.card))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var favoritePreview: some View {
-        let subcategory = data?.favoriteSubcategory(answers.subcategoryID)
-        let isTransfer = favoriteType == .transfer
-        let color = isTransfer ? Color.secondary : subcategory.map { Color(hex: $0.colorHex) } ?? Color.secondary.opacity(0.3)
-        let caption = [subcategory?.name, data?.account(answers.accountID)?.name,
-                       isTransfer ? data?.account(answers.destinationAccountID).map { "→ \($0.name)" } : nil]
-            .compactMap { $0 }.joined(separator: " · ")
-        return HStack(spacing: DS.Spacing.md) {
-            Image(systemName: isTransfer ? "arrow.left.arrow.right" : subcategory?.icon ?? "star.fill")
-                .font(DS.Typography.headline)
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.md).fill(color))
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(answers.favoriteName ?? subcategory?.name ?? G.favoriteHeader)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(answers.favoriteName == nil ? .secondary : .primary)
-                if !caption.isEmpty {
-                    Text(caption).font(DS.Typography.caption).foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: DS.Spacing.sm)
-            Text(favoriteAmountText)
-                .font(DS.Typography.headline)
-                .foregroundStyle(answers.favoriteWithoutAmount == true ? .secondary : .primary)
-        }
-        .padding(DS.Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.card).fill(theme.card))
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - La pregunta
@@ -668,7 +626,7 @@ struct ChatGuidedCreateFlowCard: View {
                     .onSubmit(addSubcategory)
                     .padding(.horizontal, DS.Spacing.md)
                     .frame(minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                    .mascotaPreguntaCampo()
                     .accessibilityLabel(G.subcategoryAdd)
                     .accessibilityIdentifier("chat_guided_subcategory_field")
                 Button(action: addSubcategory) {
@@ -887,7 +845,7 @@ struct ChatGuidedCreateFlowCard: View {
                 .onSubmit { if !trimmed.isEmpty { send(trimmed) } }
                 .padding(.horizontal, DS.Spacing.md)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .mascotaPreguntaCampo()
                 .accessibilityLabel(questionTitle)
                 .accessibilityIdentifier(id)
             TutorialSendButton(enabled: !trimmed.isEmpty, id: "\(id)_send") { send(trimmed) }

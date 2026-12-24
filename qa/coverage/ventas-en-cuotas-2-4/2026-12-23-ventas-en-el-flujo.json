@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-740-VENTAS-EN-EL-FLUJO"
+  ],
+  "coverage": "2026-12-23 (YAL-740): en el Flujo de caja, lo que te devuelven de una venta tiene su nombre en la partida del mes, en los 16 idiomas, y una venta que cuenta como ingreso y se cobra en una cuenta que no suma no sube el cierre, como «Al 30 tendrías». unit:YalaTests/LoteDinero3/VentasEnElFlujoTests y YalaTests/DineroDevoluciones/MeEstanDevolviendoProyectadoTests.",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/Logic/VentasEnCuotas24/VentasEnFlujo.swift",
+    "Yala/App/Logic/FlujoMotorMes/FlujoPartidaDeSaldo.swift",
+    "Yala/App/ViewModels/CashFlowPlanViewModel.swift"
+  ]
+}

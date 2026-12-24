@@ -21,6 +21,9 @@
 //
 //  El alias se aprende sin campo nuevo (D5): son los comercios de lo que ya se unió a los borradores de ese planificado.
 //
+//  Un gasto de grupo planificado (YAL-705) entra con el total del grupo, no con tu cuota. Y un importe que la persona ya
+//  confirmó para ese gasto (`confirmedAmounts`) vale como fuerte: así el mes siguiente se une solo.
+//
 //  Lote L09 (3-dic): un cobro de Apple («APPLE.COM/BILL») casa como dudoso con cualquier planificado de Apple
 //  (`billerFamilies`), y entre parejas del mismo nivel elige el importe, no el día (`isBetter`, `improvedBySwaps`).
 //
@@ -57,10 +60,12 @@ nonisolated enum BandejaPlanificadoMatchLogic {
         let occurrence: Date
         /// Las fuentes que su borrador ya absorbió: una que ya está no entra otra vez (uno a uno).
         let occupiedSources: Set<InboxMatchLogic.Source>
+        /// Solo en gastos de grupo: los totales, sin signo, de los cargos que ya se unieron a él.
+        let confirmedAmounts: [Double]
 
         init(paymentID: UUID, name: String, aliases: [String] = [], amount: Double, currencyCode: String?,
              isEstimate: Bool, accountID: UUID? = nil, occurrence: Date,
-             occupiedSources: Set<InboxMatchLogic.Source> = []) {
+             occupiedSources: Set<InboxMatchLogic.Source> = [], confirmedAmounts: [Double] = []) {
             self.paymentID = paymentID
             self.name = name
             self.aliases = aliases
@@ -70,6 +75,7 @@ nonisolated enum BandejaPlanificadoMatchLogic {
             self.accountID = accountID
             self.occurrence = occurrence
             self.occupiedSources = occupiedSources
+            self.confirmedAmounts = confirmedAmounts
         }
     }
 
@@ -210,7 +216,8 @@ nonisolated enum BandejaPlanificadoMatchLogic {
         if planned.isEstimate {
             let ratio = real / expected
             level = ratio >= estimateMinRatio - 1e-9 && ratio <= estimateMaxRatio + 1e-9 ? .strong : .none
-        } else if abs(real - expected) <= strongAmountTolerance + 1e-9 {
+        } else if abs(real - expected) <= strongAmountTolerance + 1e-9
+                    || planned.confirmedAmounts.contains(where: { abs(real - $0) <= strongAmountTolerance + 1e-9 }) {
             level = .strong
         } else {
             level = gap <= fixedAskFraction + 1e-9 ? .doubtful : .none

@@ -219,8 +219,8 @@ struct WidgetDataCacheTests {
     }
 
     /// Una devolución en la categoría SIN subcategoría: el trozo de Comida neta 20, pero la fila de Restaurante sigue en
-    /// 100. Las subcategorías se miden contra su propio desglose (Restaurante 100 + el resto de Comida 80 = 180), así que
-    /// la fila no pasa del 100 % ni de su centro. Lo cazó la review de la card znu5 (salía 500 %).
+    /// 100. El total de las subcategorías es el gasto (20) y la fila no pasa del 100 %, porque se mide contra lo que suma;
+    /// los −80 sin subcategoría van a «Otros». Lo cazó la review de la card znu5 (salía 500 %).
     @Test func periodSummary_aRefundWithoutSubcategoryDoesNotPushTheSubcategoryRowsOverTheirTotal() {
         let restaurant = Subcategory(name: "Restaurant", category: expenseCategory)
         let dinner = makeTx(amount: -100, category: expenseCategory)
@@ -235,15 +235,12 @@ struct WidgetDataCacheTests {
         )
 
         #expect(summary.expenseBreakdownTotal == 20)
-        #expect(summary.expenseSubcategoryBreakdownTotal == 180)
+        #expect(summary.expenseSubcategoryBreakdownTotal == 20)
         #expect(summary.topSubcategories.map(\.amount) == [100])
-        let percentage = summary.topSubcategories.first?.percentage ?? 0
-        #expect(abs(percentage - 100.0 / 180.0 * 100) < 1e-9)
-        #expect(summary.topSubcategories.reduce(0) { $0 + $1.amount } <= (summary.expenseSubcategoryBreakdownTotal ?? 0))
+        #expect(summary.topSubcategories.map(\.percentage) == [100])
     }
 
-    /// Una categoría a favor: los porcentajes siguen sumando 100 % (se miden contra la suma de los trozos) aunque el gasto
-    /// con signo del período sea menor que esa suma.
+    /// Una categoría a favor: los porcentajes siguen sumando 100 % (se miden contra lo que suma) y el centro es el gasto.
     @Test func periodSummary_aCategoryInFavorStillAddsUpTo100() {
         let food = makeTx(amount: -10, category: expenseCategory)
         let bigRefund = makeTx(amount: 30, category: expenseCategory)
@@ -257,7 +254,8 @@ struct WidgetDataCacheTests {
         )
 
         #expect(summary.totalExpense == 30)
-        #expect(summary.expenseBreakdownTotal == 70)
+        #expect(summary.expenseBreakdownTotal == 30)
+        #expect(summary.topCategories.map(\.amount) == [50, -20])
         let percentages = summary.topCategories.reduce(0) { $0 + $1.percentage }
         #expect(abs(percentages - 100) < 1e-9)
     }

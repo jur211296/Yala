@@ -236,12 +236,14 @@ struct MetricsServiceTests {
     @Test func sinStart_todoEsNoOp() {
         MetricsService._testReset()
         let defaults = makeIsolatedDefaults()
+        // Una apertura normal de Yala Dev en el mismo simulador deja aquí sus eventos: se compara con lo que había.
+        let before = MetricsSpool.pending(.standard)
         // Sin start: ni canary ni ping escriben NADA (paridad isConfigured del viejo servicio).
         MetricsService.canary(.cloudSyncMerkleDivergence, detail: "tx_items")
         MetricsService.dailyActivePingIfNeeded()
         MetricsService.localRegistrationCompleted(mode: "full")
         #expect(MetricsSpool.pending(defaults).isEmpty)
-        #expect(MetricsSpool.pending(.standard).isEmpty, "jamás contamina .standard sin start")
+        #expect(MetricsSpool.pending(.standard) == before, "jamás contamina .standard sin start")
     }
 
     /// Desde un App Intent con el servicio en marcha: el canario normal, con su detalle y su valor.

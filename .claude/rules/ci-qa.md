@@ -304,8 +304,8 @@ completo; con el Xcode 27.1 del CI, `ci-simulador.sh` lo elegía por ser «el m�
   `Runner Image → Version`, y el paso «Simulador del runner» imprime la línea `Entorno:` con imagen,
   Xcode, SDK y runtime con su build. Dos runs del mismo commit con imágenes distintas no prueban
   nada del código.
-- Subir el CI a Xcode 27.2 (o al que traiga el runtime nuevo) va con la release, no con un
-  incidente: cambia el compilador de los unit que bloquean el merge.
+- Subir **los unit** a Xcode 27.2 (o al que traiga el runtime nuevo) va con la release, no con un
+  incidente: cambia el compilador de lo que bloquea el merge. La UI, que no bloquea, ya va en 27.2.
 
 ## Una imagen del runner puede atascar la máquina con un runtime que arranca bien (2026-12-17)
 
@@ -316,9 +316,12 @@ imagen anterior, todas. Con el runtime 27.2 de la misma imagen la tanda corre en
 actions/runner-images#15374. Dejar reposar el simulador no lo arregla, y el runtime no se desmonta.
 
 - **La lista de imágenes con un runtime que atasca vive en `ci-simulador.sh`** (`SIM_RUNTIMES_ATASCADOS`,
-  parejas `imagen=runtime`). Solo vale en modo tolerante (los unit). El job `ui` sigue en el 27.0: en el 27.2
-  su paquete no carga, y en el 27.0 de esa imagen casi siempre corre. Una imagen nueva no hereda la lista: si
+  parejas `imagen=runtime`). Solo vale en modo tolerante (los unit). Una imagen nueva no hereda la lista: si
   también se atasca, se añade su versión; cuando GitHub retire la mala, la línea se borra.
+- **La UI compila y corre con Xcode 27.2 e iOS 27.2 desde el 2026-12-23** (`XCODE_APP` y `XCODE_BUILD` en los
+  jobs `ui-build` y `ui`, siempre los dos a la vez; los unit siguen en 27.1). En el 27.0 de esa imagen la UI no
+  corre: del 18 al 23-dic hubo entre 0 y 99 casos por noche de ~1.400. El 27.2 no servía con el Xcode 27.1
+  porque su paquete no cargaba ahí.
 - **Una tanda sin pruebas se corta a los 6 min** (`ci-reintentar-rojos.sh --primera-prueba 360`), imprime qué
   ocupa la máquina y sigue en otro runtime (`ci-simulador-fondo.sh otro`). En 56 tandas sanas la primera prueba
   salió entre 65 y 211 s. Solo vigila hasta la primera prueba: a mitad de la suite hay huecos sanos de 11 min.

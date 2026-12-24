@@ -106,18 +106,16 @@ struct FirstBudgetFlowView: View {
             backID: "first_budget_back",
             onBack: goBack,
             card: {
-                if step != .categories && step != .subcategories {
-                    FirstBudgetCardPreview(
-                        name: draft.name.isEmpty ? (draft.scope == nil ? "" : suggestedName) : draft.name,
-                        isNamePlaceholder: draft.name.isEmpty,
-                        look: cardLook,
-                        caption: cardCaption,
-                        limit: draft.limit,
-                        spent: spentInDraft,
-                        currencyCode: draft.currencyCode,
-                        alert: draft.alert
-                    )
-                }
+                FirstBudgetCardPreview(
+                    name: draft.name.isEmpty ? (draft.scope == nil ? "" : suggestedName) : draft.name,
+                    isNamePlaceholder: draft.name.isEmpty,
+                    look: cardLook,
+                    caption: cardCaption,
+                    limit: draft.limit,
+                    spent: spentInDraft,
+                    currencyCode: draft.currencyCode,
+                    alert: draft.alert
+                )
             },
             dock: { dock }
         )
@@ -343,7 +341,7 @@ struct FirstBudgetFlowView: View {
                     .onSubmit { if !trimmed.isEmpty { chooseName(trimmed) } }
                     .padding(.horizontal, DS.Spacing.md)
                     .frame(minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                    .mascotaPreguntaCampo()
                     .accessibilityIdentifier("first_budget_name_field")
                 TutorialSendButton(enabled: !trimmed.isEmpty, id: "first_budget_name_send") { chooseName(trimmed) }
             }

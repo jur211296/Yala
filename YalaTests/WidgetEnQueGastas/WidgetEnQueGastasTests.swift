@@ -97,7 +97,8 @@ struct WidgetEnQueGastasTests {
 
     /// Todo el gasto sin subcategoría no es «Sin gastos».
     @Test func sinFilasPeroConTotal_noEstaVacio() throws {
-        #expect(try Self.code(Self.widget).contains("var isEmpty: Bool { items.isEmpty && total <= 0 }"))
+        #expect(try Self.code(Self.widget).contains(
+            "var isEmpty: Bool { items.isEmpty && abs(total) < WidgetInsightsLogic.breakdownNoiseFloor }"))
     }
 
     // MARK: - La galería

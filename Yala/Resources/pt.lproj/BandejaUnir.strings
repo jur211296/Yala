@@ -38,3 +38,9 @@
 "bandejaUnir.planned.ask.detail" = "Planeado: %1$@ · vence a %2$@";
 "bandejaUnir.planned.amount.estimate" = "%@ estimado";
 "bandejaUnir.planned.before.estimate" = "Antes %@ estimado";
+
+/* YAL-705: un cargo frente a un gasto de grupo planificado */
+"bandejaUnir.group.ask.title" = "É a tua despesa de grupo «%@»?";
+"bandejaUnir.group.ask.detail" = "Total real: %1$@ · a tua nova parte: %2$@";
+"bandejaUnir.group.ask.detail.exact" = "Total real: %1$@ · a tua parte continua em %2$@";
+"bandejaUnir.group.exact.notice" = "O total mudou de %1$@ para %2$@. Ajusta o valor de cada pessoa para somar o novo total.";

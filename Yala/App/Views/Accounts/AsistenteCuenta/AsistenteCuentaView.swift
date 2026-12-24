@@ -56,11 +56,14 @@ struct AsistenteCuentaView: View {
             tieneRespuestas: estado.navegador.tieneRespuestas,
             tituloDescartar: A.descartarTitulo,
             ocupado: creando,
+            celebracion: estado.navegador.creado ? L10n.IAGuiados.doneAccount : nil,
             alSeguir: seguir,
             alRetroceder: retroceder,
             alUsarFormulario: { estado.usarFormulario() },
             alCerrar: alCerrar
         ) {
+            tarjeta
+        } contenido: {
             respuesta
         }
         .onChange(of: paso) { _, nuevo in alEntrar(en: nuevo) }
@@ -171,7 +174,7 @@ struct AsistenteCuentaView: View {
 
     private var nombre: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            AsistenteTarjeta {
+            AsistenteTarjeta(esCampo: true) {
                 TextField("", text: $estado.nombre, prompt: Text(T.namePlaceholder).yalaFieldPrompt())
                     .font(DS.Typography.title3)
                     .yalaFieldText()
@@ -196,7 +199,7 @@ struct AsistenteCuentaView: View {
     }
 
     private var saldo: some View {
-        AsistenteTarjeta {
+        AsistenteTarjeta(esCampo: true) {
             HStack(alignment: .center, spacing: DS.Spacing.sm) {
                 // En tarjeta lo escrito es siempre lo que se debe: sin signo.
                 if !esTarjeta {
@@ -275,32 +278,34 @@ struct AsistenteCuentaView: View {
 
     // MARK: - Resumen
 
+    /// La cuenta que se arma, a la vista en todas las preguntas.
+    private var tarjeta: some View {
+        FirstAccountCardPreview(
+            draft: Logica.borrador(estado.respuestas),
+            suggestedName: Logica.nombreLimpio(estado.nombre),
+            showsBalance: !estado.soloGastos
+        )
+    }
+
     private var resumen: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            FirstAccountCardPreview(
-                draft: Logica.borrador(estado.respuestas),
-                suggestedName: Logica.nombreLimpio(estado.nombre),
-                showsBalance: !estado.soloGastos
-            )
-            AsistenteTarjeta {
-                fila(.tipo, A.resumenTipo, FirstAccountFlowView.kindTitle(estado.tipo))
+        AsistenteTarjeta {
+            fila(.tipo, A.resumenTipo, FirstAccountFlowView.kindTitle(estado.tipo))
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.moneda, A.resumenMoneda, valorMoneda)
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.nombre, A.resumenNombre, Logica.nombreLimpio(estado.nombre))
+            if !estado.soloGastos {
                 Divider().padding(.leading, DS.Spacing.lg)
-                fila(.moneda, A.resumenMoneda, valorMoneda)
+                fila(.saldo, esTarjeta ? A.resumenDeuda : A.resumenSaldo, valorSaldo)
+            }
+            if esTarjeta {
                 Divider().padding(.leading, DS.Spacing.lg)
-                fila(.nombre, A.resumenNombre, Logica.nombreLimpio(estado.nombre))
-                if !estado.soloGastos {
+                fila(.cierre, A.resumenCierre, valorDia(estado.diaDeCierre))
+                Divider().padding(.leading, DS.Spacing.lg)
+                fila(.pago, A.resumenPago, valorDia(estado.diaDePago))
+                if estado.diaDePago != nil {
                     Divider().padding(.leading, DS.Spacing.lg)
-                    fila(.saldo, esTarjeta ? A.resumenDeuda : A.resumenSaldo, valorSaldo)
-                }
-                if esTarjeta {
-                    Divider().padding(.leading, DS.Spacing.lg)
-                    fila(.cierre, A.resumenCierre, valorDia(estado.diaDeCierre))
-                    Divider().padding(.leading, DS.Spacing.lg)
-                    fila(.pago, A.resumenPago, valorDia(estado.diaDePago))
-                    if estado.diaDePago != nil {
-                        Divider().padding(.leading, DS.Spacing.lg)
-                        fila(.recordatorio, A.resumenRecordatorio, valorRecordatorio)
-                    }
+                    fila(.recordatorio, A.resumenRecordatorio, valorRecordatorio)
                 }
             }
         }
@@ -413,7 +418,7 @@ struct AsistenteCuentaView: View {
             return
         }
         DS.Haptic.success()
-        alCerrar()
+        estado.navegador.terminar()
     }
 }
 

@@ -67,9 +67,10 @@ pasa de 100. Lo siguen `TopSpendingCategoriesCalculator`, `TopSubcategoriesCalcu
 web. ⇒ **quien pinte esas filas cuenta con importes negativos**: la barra se mide contra el `max()` de las filas, no contra la
 primera (van por magnitud), con ancho mínimo 0, y una tarta solo pinta lo positivo. Pin: `YalaTests/DineroDevoluciones/`.
 
-Los desgloses que suman magnitudes (día de la semana, etiquetas, Sankey, presupuestos y las categorías de los widgets de
-inicio, `WidgetInsightsLogic.netExpenseSlices`) no son totales del período y no se tocaron: si alguno pasa a pintarse como el
-total del mes, alinéalo antes.
+**Los widgets de inicio, igual (YAL-740, 23-dic-2026)**: `WidgetInsightsLogic.netExpenseSlices` va con signo, el centro es el gasto
+del período y el porcentaje se mide contra `breakdownBase`, la copia de `BreakdownSide.base` para la extensión. Pin:
+`WidgetsConSignoTests`. Los desgloses que suman magnitudes (día de la semana, etiquetas, Sankey y presupuestos) no son totales
+del período y no se tocaron: si alguno pasa a pintarse como el total del mes, alinéalo antes.
 
 **Editar una devolución conserva su signo (23-dic-2026).** El formulario enseña el importe sin signo, así que ponerlo solo por el
 tipo la volvía un gasto. Lo decide `NewTransactionViewModel.signedAmountToSave` y, en la web, `esDevolucion`
@@ -202,7 +203,9 @@ pendiente** (`occurrences`): sin categoría y con un monto parecido, taparía el
 enseña en gris y no suma. Pin: `YalaTests/PrestamosFlujo20261221/`.
 **Las cuotas de una venta «Me están devolviendo» tampoco son ingreso antes de cobrarse (23-dic-2026).** Salen de
 `VentasEnFlujo.devoluciones`, nunca de `ocurrencias`, y los dos motores las suman solo al saldo; en el flujo de caja caen en la
-misma partida que la cuota ya cobrada (`grupos`). La foto de los widgets lleva aparte lo que solo mueve el saldo
+misma partida que la cuota ya cobrada (`ventas`, «Lo que te devuelven de una venta»). Las que cuentan como ingreso pasan por el
+mismo filtro de cuentas que los demás pagos del plan (`ocurrencias(filtro:)`): sin él, una cobrada en una cuenta que no suma subía
+el cierre y no «Al 30 tendrías». La foto de los widgets lleva aparte lo que solo mueve el saldo
 (`WidgetProjectedDay.balanceOnly`): el de Saldo lo suma; el de Gasto, no.
 **Con fecha por delante, el préstamo o el abono mueve el saldo de su mes y cuenta como hecho (YAL-698, 22-dic-2026).** Lo
 proyecta una sola pieza, `PrestamosEnFlujo.fechados`, para los dos motores; `futureDatedFlows` y el motor del mes lo siguen

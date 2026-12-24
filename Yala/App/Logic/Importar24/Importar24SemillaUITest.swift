@@ -6,9 +6,10 @@
 //
 //  - `-uitest-importar24`: el Panel puede abrir el paso al llegar (bajo `-uitest` está callado, para que los demás
 //    XCUITest con el mazo no lo vean).
-//  - `-uitest-importar24-lectura <completa|parcial|vacia|clave>`: «Elegir el archivo» no abre Archivos. Usa un estado de
+//  - `-uitest-importar24-lectura <completa|parcial|vacia|clave|tiempo|tiempoTodas>`: «Elegir el archivo» no abre Archivos. Usa un estado de
 //    cuenta INVENTADO de 3 páginas («BANCO DE PRUEBA»), con contraseña `1234` en `clave`, y cada página «se lee» con los
-//    registros de abajo. En `parcial` la página 3 falla; en `vacia`, ninguna trae registros. La página 1 escribe «PEN» y
+//    registros de abajo. En `parcial` la página 3 falla; en `vacia`, ninguna trae registros; en
+//    `tiempo` a la 3 se le agota la espera, y en `tiempoTodas`, a las tres (card YAL-732). La página 1 escribe «PEN» y
 //    las otras dos no: la herencia de moneda entre páginas también se ve.
 //  - `-uitest-importar24-tabla`: lo mismo con un CSV inventado en el formato de Yala.
 //
@@ -26,7 +27,7 @@ enum Importar24SemillaUITest {
     static let clave = "1234"
 
     enum Perfil: String {
-        case completa, parcial, vacia, clave
+        case completa, parcial, vacia, clave, tiempo, tiempoTodas
     }
 
     private static var argumentos: [String] { ProcessInfo.processInfo.arguments }
@@ -131,6 +132,7 @@ enum Importar24SemillaUITest {
     static func respuesta(pagina: Int, perfil: Perfil) throws -> VisionResponse {
         let confianza = VisionConfidence(overall: 0.9, imageType: 0.9)
         if perfil == .vacia { return VisionResponse(imageType: "unknown", transactions: [], confidence: confianza) }
+        if perfil == .tiempoTodas { throw VisionError.networkError(URLError(.timedOut)) }
         switch pagina {
         case 1:
             return VisionResponse(imageType: "list", transactions: [
@@ -146,6 +148,7 @@ enum Importar24SemillaUITest {
             ], confidence: confianza)
         default:
             if perfil == .parcial { throw VisionError.invalidResponse }
+            if perfil == .tiempo { throw VisionError.networkError(URLError(.timedOut)) }
             return VisionResponse(imageType: "list", transactions: [
                 movimiento("PRUEBA Streaming", -44.90, dia: 30, tipo: "subscription", moneda: nil),
                 movimiento("PRUEBA Restaurante", -27.90, dia: 30, tipo: "restaurant", moneda: nil),

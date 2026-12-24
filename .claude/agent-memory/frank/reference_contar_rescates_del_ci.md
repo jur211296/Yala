@@ -25,3 +25,8 @@ revienta con «no matches found».
 Para repetir una familia de Swift Testing N veces, `-test-iterations` NO sirve (Xcode 27.2: corrió cada prueba una vez):
 hacen falta N invocaciones de `xcodebuild test-without-building`, y con 10 núcleos ocupados en bucle se parece más al
 runner lento. Ver [[un-timeout-tapa-el-rojo-de-detras]].
+
+**`gh run view <run> --log` puede dejar un fichero de 0 bytes sin error** (medido el 23-dic-2026, diez corridas seguidas): un
+`grep` sin resultados sobre eso parece «no falla nunca». Mira el tamaño antes de creerlo y baja el log por trabajo:
+`gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. En los push a la rama solo se compila: las pruebas están en las corridas
+de PR.

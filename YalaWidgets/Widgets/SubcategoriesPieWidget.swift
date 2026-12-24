@@ -97,9 +97,7 @@ struct SubcategoriesPieWidgetProvider: AppIntentTimelineProvider {
         if subcategories.count > 12 {
             let top12 = Array(subcategories.prefix(12))
             let othersAmount = subcategories.dropFirst(12).reduce(0) { $0 + $1.amount }
-            let othersPercentage = WidgetInsightsLogic.breakdownPercentage(
-                othersAmount, of: summary?.subcategoryBreakdownTotal ?? 0
-            )
+            let othersPercentage = subcategories.dropFirst(12).reduce(0) { $0 + $1.percentage }
 
             subcategories = top12 + [
                 WidgetSubcategory(

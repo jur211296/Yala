@@ -366,7 +366,7 @@ struct WidgetInsightsLogicTests {
 
     /// Con los trozos justos para la leyenda, van todos y no hay «Otros».
     @Test func laTartaConCincoTrozosLosEnsenaTodos() {
-        let slices = (1...5).map { Slice(id: "\($0)", amount: Double(10 * $0), percentage: Double($0)) }
+        let slices = (1...5).map { Slice(id: "\($0)", amount: Double(10 * $0), percentage: Double($0) / 15 * 100) }
         let result = Self.legend(slices)
         #expect(result.shown.map(\.id) == ["1", "2", "3", "4", "5"])
         #expect(result.others == nil)
@@ -417,13 +417,10 @@ struct WidgetInsightsLogicTests {
         #expect(shownTotal == 1_000)
     }
 
-    /// Lo que la app redondea no es gasto sin trozo: no sale un «Otros» de céntimos. Y si los trozos suman MÁS que el
-    /// centro (una foto de antes de la card znu5, en la que la devolución restaba del total y no del trozo), no se inventa
-    /// un resto negativo.
-    @Test func laTartaNoInventaRestosDeRedondeoNiNegativos() {
+    /// Lo que la app redondea no es gasto sin trozo: no sale un «Otros» de céntimos.
+    @Test func laTartaNoInventaRestosDeRedondeo() {
         let slices = [Slice(id: "a", amount: 600, percentage: 60), Slice(id: "b", amount: 399.6, percentage: 40)]
         #expect(Self.legend(slices, total: 1_000).others == nil)
-        #expect(Self.legend(slices, total: 900).others == nil)
     }
 
     // MARK: - Desglose del gasto (card znu5)
@@ -456,18 +453,17 @@ struct WidgetInsightsLogicTests {
         #expect(legend.shown.reduce(0) { $0 + $1.amount } == total)
     }
 
-    /// Una categoría a favor (le devolvieron más de lo que se gastó en ella) cuenta su magnitud, como en Estadísticas, y
-    /// los porcentajes siguen sumando 100 % porque se miden contra la suma de los trozos, no contra el gasto con signo.
-    @Test func unaCategoriaAFavorCuentaSuMagnitudYLosPorcentajesSiguenSumando100() {
+    /// Una categoría a favor (le devolvieron más de lo que se gastó en ella) va en negativo y con 0 %, como en
+    /// Estadísticas; los porcentajes siguen sumando 100 % porque se miden contra lo que suma.
+    @Test func unaCategoriaAFavorVaEnNegativoYLosPorcentajesSiguenSumando100() {
         let slices = WidgetInsightsLogic.netExpenseSlices([
             (key: "comida", expense: 10), (key: "comida", expense: -30), (key: "transporte", expense: 50),
         ])
         #expect(slices.map(\.key) == ["transporte", "comida"])
-        #expect(slices.map(\.amount) == [50, 20])
-        let total = WidgetInsightsLogic.breakdownTotal(slices.map(\.amount))
-        #expect(total == 70)
-        let sum = slices.map { WidgetInsightsLogic.breakdownPercentage($0.amount, of: total) }.reduce(0, +)
-        #expect(abs(sum - 100) < 1e-9)
+        #expect(slices.map(\.amount) == [50, -20])
+        #expect(WidgetInsightsLogic.breakdownTotal(slices.map(\.amount)) == 30)
+        let base = WidgetInsightsLogic.breakdownBase(slices.map(\.amount))
+        #expect(slices.map { WidgetInsightsLogic.breakdownPercentage($0.amount, of: base) } == [100, 0])
     }
 
     /// Un gasto y su devolución entera no dejan un trozo de cero en la leyenda; un neto de redondeo, tampoco.

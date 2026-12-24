@@ -248,7 +248,9 @@ struct CamposLegiblesTests {
     func neighboursShareHeight() throws {
         let flow = try PulidoSource.code("Yala/App/Views/Onboarding/PrimerosPasos/FirstAccountFlowView.swift")
         #expect(flow.contains("HStack(spacing: DS.Spacing.sm) { dayNoButtons(fillsRow: true) }\n                        .fixedSize(horizontal: false, vertical: true)"))
-        #expect(flow.contains("maxHeight: fillsHeight ? .infinity : nil"))
+        #expect(flow.contains("llenaAlto: fillsHeight"))
+        let option = try PulidoSource.code("Yala/App/Views/Shared/MascotaPregunta/MascotaPreguntaOpcion.swift")
+        #expect(option.contains("maxHeight: llenaAlto ? .infinity : nil"))
         let pieces = try PulidoSource.code("Yala/App/Views/Onboarding/PrimerosPasos/TutorialQuestionPieces.swift")
         #expect(pieces.contains("minHeight: 104, maxHeight: .infinity"))
     }

@@ -62,11 +62,14 @@ struct AsistentePresupuestoView: View {
             tieneRespuestas: estado.navegador.tieneRespuestas,
             tituloDescartar: L10n.AsistentePresupuesto.descartarTitulo,
             ocupado: creando,
+            celebracion: estado.navegador.creado ? L10n.IAGuiados.doneBudget : nil,
             alSeguir: seguir,
             alRetroceder: retroceder,
             alUsarFormulario: usarFormulario,
             alCerrar: alCerrar
         ) {
+            tarjeta
+        } contenido: {
             respuesta
         }
         .onAppear(perform: cargar)
@@ -233,7 +236,7 @@ struct AsistentePresupuestoView: View {
 
     private var tope: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            AsistenteTarjeta {
+            AsistenteTarjeta(esCampo: true) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
                     Text(CurrencyCode(rawValue: moneda)?.symbol ?? moneda)
                         .font(DS.Typography.title2)
@@ -289,7 +292,7 @@ struct AsistentePresupuestoView: View {
     }
 
     private var nombre: some View {
-        AsistenteTarjeta {
+        AsistenteTarjeta(esCampo: true) {
             TextField("", text: $estado.nombre, prompt: Text(T.namePlaceholder).yalaFieldPrompt())
                 .font(DS.Typography.title3)
                 .yalaFieldText()
@@ -324,33 +327,37 @@ struct AsistentePresupuestoView: View {
 
     // MARK: - Resumen
 
+    /// El presupuesto que se arma, a la vista en todas las preguntas. El aviso se enseña desde que se pregunta.
+    private var tarjeta: some View {
+        let nombre = Logica.nombreLimpio(estado.nombre)
+        let conAviso = paso == .aviso || estado.navegador.respondidos.contains(.aviso)
+        return FirstBudgetCardPreview(
+            name: nombre,
+            isNamePlaceholder: nombre.isEmpty,
+            look: aspecto,
+            caption: leyendaTarjeta,
+            limit: estado.tope,
+            spent: gastadoActual,
+            currencyCode: moneda,
+            alert: conAviso ? estado.aviso : nil
+        )
+    }
+
     private var resumen: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            FirstBudgetCardPreview(
-                name: Logica.nombreLimpio(estado.nombre),
-                isNamePlaceholder: false,
-                look: aspecto,
-                caption: leyendaTarjeta,
-                limit: estado.tope,
-                spent: gastadoActual,
-                currencyCode: moneda,
-                alert: estado.aviso
-            )
-            AsistenteTarjeta {
-                fila(.alcance, L10n.AsistentePresupuesto.resumenCuenta, valorAlcance)
+        AsistenteTarjeta {
+            fila(.alcance, L10n.AsistentePresupuesto.resumenCuenta, valorAlcance)
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.periodo, L10n.AsistentePresupuesto.resumenPeriodo, nombrePeriodo)
+            if estado.periodo == .unique {
                 Divider().padding(.leading, DS.Spacing.lg)
-                fila(.periodo, L10n.AsistentePresupuesto.resumenPeriodo, nombrePeriodo)
-                if estado.periodo == .unique {
-                    Divider().padding(.leading, DS.Spacing.lg)
-                    fila(.fechas, L10n.AsistentePresupuesto.resumenFechas, valorFechas)
-                }
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.tope, L10n.AsistentePresupuesto.resumenTope, estado.tope.map(dinero) ?? "—")
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.nombre, L10n.AsistentePresupuesto.resumenNombre, Logica.nombreLimpio(estado.nombre))
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.aviso, L10n.AsistentePresupuesto.resumenAviso, valorAviso)
+                fila(.fechas, L10n.AsistentePresupuesto.resumenFechas, valorFechas)
             }
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.tope, L10n.AsistentePresupuesto.resumenTope, estado.tope.map(dinero) ?? "—")
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.nombre, L10n.AsistentePresupuesto.resumenNombre, Logica.nombreLimpio(estado.nombre))
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.aviso, L10n.AsistentePresupuesto.resumenAviso, valorAviso)
         }
     }
 
@@ -399,7 +406,9 @@ struct AsistentePresupuestoView: View {
     }
 
     private var leyendaTarjeta: String {
-        guard let limite = estado.tope else { return nombrePeriodo }
+        guard let limite = estado.tope else {
+            return estado.alcance == .categories ? nombrePeriodo : T.cardCountsAll + " · " + nombrePeriodo
+        }
         return P.spentOfLimit(dinero(gastadoActual), dinero(limite)) + " · " + nombrePeriodo
     }
 
@@ -619,7 +628,7 @@ struct AsistentePresupuestoView: View {
         if estado.aviso.isEnabled, estado.avisosPermitidos { appPreferences.budgetAlertsEnabled = true }
         sessionState.needsBudgetsWidgetRefresh = true
         BudgetEditorView.noteCreated(name: nombre, savedID: guardado, in: modelContext)
-        alCerrar()
+        estado.navegador.terminar()
     }
 }
 

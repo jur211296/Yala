@@ -1,0 +1,5 @@
+/* «La Gota pregunta»: por qué pregunta va («2 de 4»). */
+"mascotaPregunta.stepOf" = "%1$d de %2$d";
+
+/* La Gota celebra un préstamo recién creado. */
+"mascotaPregunta.done.loan" = "Pronto! Seu empréstimo foi criado.";

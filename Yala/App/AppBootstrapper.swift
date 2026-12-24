@@ -116,6 +116,9 @@ final class AppBootstrapper {
         defer { SessionState.shared.isBootstrapSettled = true }
 
         let context = container.mainContext
+        // Antes de la primera espera: el Panel ya calcula mientras el arranque sigue, y sin el almacén el conversor usa la
+        // tabla de reserva (el saldo salía a 3,72 en vez de al tipo de cambio guardado, y nada lo recalculaba).
+        currencyConverter.setContext(context)
         // Tarjeta con varias divisas (entrega 3): el filtro de cuentas de sesión incluye las líneas de la tarjeta elegida, y
         // para eso necesita leer las cuentas del contenedor montado. Antes de nada que pueda escribir un filtro.
         SessionState.shared.installAccountLinesSource(context)
@@ -363,7 +366,7 @@ final class AppBootstrapper {
         SharedContainerService.clearOldPendingImages(olderThan: 86400)
 
         // 8. Initialize services with context
-        currencyConverter.setContext(context)
+        // (El conversor recibió el almacén al empezar, antes de la primera espera.)
         budgetAlertService.setContext(context)
         // DraftService se usa fuera del flujo del Inbox (opt-in de gastos/liquidaciones de
         // grupo), por lo que necesita el contexto desde el arranque y no solo just-in-time

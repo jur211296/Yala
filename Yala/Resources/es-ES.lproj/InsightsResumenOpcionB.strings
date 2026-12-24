@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "Ponerle un tope";
 "resumenB.ant.rowHint" = "Abre sus registros";
 "resumenB.figures.weight" = "Lo que más pesa: %1$@ %2$@";
-"resumenB.goTo.title" = "Ir a";
 "resumenB.records.only" = "Solo %@";
 "resumenB.records.clear" = "Quitar el filtro de %@";

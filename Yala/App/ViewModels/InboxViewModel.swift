@@ -810,6 +810,10 @@ struct InboxPlannedQuestion: Identifiable, Equatable {
     let paymentName: String
     /// «S/ 120.00 estimado · vence el 15 nov», para cuando el planificado aún no tiene borrador.
     let plannedDetail: String
+    /// Si es un gasto de grupo (YAL-705): «¿Es tu gasto de grupo «Internet»?».
+    var isGroup = false
+    /// «Total real: S/ 89.90 · tu nueva cuota: S/ 44.95». `nil` si no es de grupo o el cargo vino en otra moneda.
+    var groupDetail: String?
 
     var id: ID { ID(arriving: arriving.persistentModelID, paymentID: paymentID) }
 
@@ -820,15 +824,18 @@ struct InboxPlannedQuestion: Identifiable, Equatable {
 
     var withoutPlannedDraft: InboxPlannedQuestion {
         InboxPlannedQuestion(arriving: arriving, plannedDraft: nil, paymentID: paymentID, paymentName: paymentName,
-                             plannedDetail: plannedDetail)
+                             plannedDetail: plannedDetail, isGroup: isGroup, groupDetail: groupDetail)
     }
 
-    init(arriving: InboxDraft, plannedDraft: InboxDraft?, paymentID: UUID, paymentName: String, plannedDetail: String) {
+    init(arriving: InboxDraft, plannedDraft: InboxDraft?, paymentID: UUID, paymentName: String, plannedDetail: String,
+         isGroup: Bool = false, groupDetail: String? = nil) {
         self.arriving = arriving
         self.plannedDraft = plannedDraft
         self.paymentID = paymentID
         self.paymentName = paymentName
         self.plannedDetail = plannedDetail
+        self.isGroup = isGroup
+        self.groupDetail = groupDetail
     }
 
     @MainActor
@@ -841,12 +848,28 @@ struct InboxPlannedQuestion: Identifiable, Equatable {
             arriving: arriving, plannedDraft: plannedDraft, paymentID: planned.paymentID, paymentName: target.payment.name,
             plannedDetail: L10n.BandejaUnir.planificadoDetalle(
                 importe: planned.isEstimate ? L10n.BandejaUnir.importeEstimado(amount) : amount,
-                fecha: InboxDuplicateCheck.twinDateText(planned.occurrence)))
+                fecha: InboxDuplicateCheck.twinDateText(planned.occurrence)),
+            isGroup: target.payment.isGroupPayment,
+            groupDetail: Self.groupDetail(arriving: arriving, payment: target.payment))
+    }
+
+    /// El total que dice el cargo y la cuota que te tocaría con él; en montos exactos la cuota no cambia sola.
+    @MainActor
+    private static func groupDetail(arriving: InboxDraft, payment: ScheduledPayment) -> String? {
+        guard let group = InboxPlannedTargets.group(of: payment),
+              let money = InboxArrivalJoin.consumption(of: arriving)?.resolved.money,
+              let total = group.realTotal(from: money) else { return nil }
+        func text(_ value: Double) -> String {
+            YalaFormatterStatic.currency(value: value, currencyCode: group.currencyCode, forceFullPrecision: true)
+        }
+        return L10n.BandejaUnir.grupoDetalle(
+            total: text(total), cuota: text(group.share(planned: payment.amount, realTotal: total)), exacto: group.isExact)
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id && lhs.plannedDraft?.persistentModelID == rhs.plannedDraft?.persistentModelID
             && lhs.plannedDetail == rhs.plannedDetail && lhs.paymentName == rhs.paymentName
+            && lhs.isGroup == rhs.isGroup && lhs.groupDetail == rhs.groupDetail
     }
 }
 

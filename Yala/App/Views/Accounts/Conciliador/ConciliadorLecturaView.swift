@@ -6,7 +6,7 @@
 //  grande con un gesto por paso, el título y la cuenta centrados, y los cuatro pasos con el activo en negrita y un detalle
 //  debajo. Con la mascota apagada, la lista de pasos de siempre.
 //
-//  Mientras se ve con la Gota, los tres últimos pasos duran lo justo para verse (`ConciliadorEspera`).
+//  Mientras se ve con la Gota, los tres últimos pasos y el gesto final duran lo justo para verse (`ConciliadorEspera`).
 //
 
 import SwiftUI
@@ -15,11 +15,12 @@ struct ConciliadorLecturaView: View {
     let modelo: ConciliadorModelo
 
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     var body: some View {
         if appPreferences.muestraMascota(en: .vaciosErroresCarga) {
             ConciliadorLecturaConGota(modelo: modelo)
-                .onAppear { ConciliadorEspera.shared.entra(modelo.id) }
+                .onAppear { ConciliadorEspera.shared.entra(modelo.id, reducirMovimiento: reducirMovimiento) }
                 .onDisappear { ConciliadorEspera.shared.sale(modelo.id) }
         } else {
             ConciliadorLecturaSinGota(modelo: modelo)

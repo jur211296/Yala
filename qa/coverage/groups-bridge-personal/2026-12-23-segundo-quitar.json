@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-730-SEGUNDO-QUITAR"
+  ],
+  "coverage": "unit:YalaTests/DineroGruposVentasTarjetas/SegundoQuitarConservaElRegistroTests (desasociar con «Conservar» y después con «Quitar»: lo conservado sigue en el registro; lo quitado sale de él; el registro de otra cuenta se vacía).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/Services/Groups/GroupsAssociationDetach.swift"
+  ]
+}

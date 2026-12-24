@@ -70,6 +70,11 @@ paths:
   `UIApplication.didBecomeActiveNotification` en `PanelActivationObserver`). `RecalculationDebouncer` (Grupos) tiene el
   mismo freno sin repetición; en las capturas del barrido Grupos sí cargó al relanzar en el iPad (no se buscó la carrera
   a propósito). Pin: `PanelColdLaunchActivationTests`.
+- **Un `.frame(height:)` no recorta: lo que no cabe se pinta centrado encima de sus vecinos (22-dic-2026, build 7).** La
+  ayuda de los widgets metía la vista previa en 280 pt y «Tendencia de saldo» (292, más con «Ver proyectado») pisaba la
+  burbuja de la Gota y «Con tus datos». ⇒ una vista previa reserva el alto natural de lo que enseña
+  (`WidgetInfoPreviewBox`). Y `sizeThatFits` no ve el desborde de un widget pequeño, que lleva su propio alto fijo de
+  192 pt: ese se mira en captura, con texto grande y con el máximo de filas. Pin: `Build7Lote1AyudaWidgetsYAjustesTests`.
 - **Dos botones en la MISMA fila de una `List` llevan cada uno estilo propio (`.plain`, `.borderless`), nunca el automático
   (medido el 2026-11-16, iPhone 14, card lplc).** Con el estilo automático, la fila entera pasa a ser zona de toque y el
   centro de «Vaciar mis datos» abría «Exportar una copia antes» (3 de 3). **El simulador no lo reproduce**: un XCUITest

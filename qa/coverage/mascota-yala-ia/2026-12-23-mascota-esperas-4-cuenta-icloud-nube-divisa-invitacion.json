@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "2026-12-23-mascota-esperas-4-cuenta-icloud-nube-divisa-invitacion"
+  ],
+  "codeGlobs": [
+    "Yala/App/DesignSystem/MascotaEsperas4/**",
+    "Yala/App/Views/Onboarding/RestoreProgressView.swift",
+    "Yala/App/Views/Onboarding/WelcomeInviteOpeningView.swift",
+    "Yala/App/Views/Settings/CloudProgressStepsView.swift",
+    "Yala/App/Views/Accounts/CambioDeDivisa/CambioDeDivisaPantalla.swift",
+    "Yala/App/Views/Groups/FullModeActivationFinaleView.swift"
+  ],
+  "coverage": "unit:YalaTests/MascotaEsperas4/MascotaEsperas4Tests | 2026-12-23 (card YAL-728): la Gota en las esperas de entrar a la cuenta (un gesto por espera y celebra al 100 %), Restaurar desde iCloud (cifras con nombre; «¡Tus datos volvieron!» solo si iCloud terminó y trajo algo; un cero solo al terminar), activar la nube o volver a iCloud (baja al paso en marcha), cambiar la divisa (sentada en la tarjeta) y abrir una invitación. Sin Gota al borrar datos, al cerrar sesión ni mientras se borra de iCloud lo de antes. Con la mascota apagada, la espera de siempre en las ocho pantallas; con «Reducir movimiento», quieta. Texto nuevo en los 16 idiomas. Los pasos, la conversión y la invitación siguen cubiertos por CloudProgressStepsUITests, CambioDeDivisa24UITests y WelcomeInviteOpeningUITests. Capturas en capturas/2026-12-23-mascota-esperas-4/.",
+  "lastVerified": "2026-12-23"
+}

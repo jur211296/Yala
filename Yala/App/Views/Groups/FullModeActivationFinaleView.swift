@@ -45,6 +45,7 @@ struct FullModeActivationFinaleView: View {
     /// abre Ajustes encima de esta pantalla, que es donde vive «Cerrar sesión» (ProfileView es el dueño único de ese
     /// flujo, con sus hojas de alcance y su terminal: abrirlo es reusar el camino que ya existe, no duplicarlo).
     @State private var showsSettingsForSignOut = false
+    @Environment(AppPreferences.self) private var appPreferences
 
     var body: some View {
         OnboardingFlowScreen(style: .themedPanel) { logoTopSpacing in
@@ -70,13 +71,20 @@ struct FullModeActivationFinaleView: View {
         case .history:
             history
         case .promoting:
-            VStack(spacing: DS.Spacing.lg) {
-                ProgressView()
-                    .controlSize(.large)
-                Text(L10n.Groups.FullActivation.promoting)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+            Group {
+                if appPreferences.muestraMascota(en: .bienvenida) {
+                    EsperaDeCuentaConGota(espera: .activar, texto: L10n.Groups.FullActivation.promoting,
+                                          enLaBienvenida: false)
+                } else {
+                    VStack(spacing: DS.Spacing.lg) {
+                        ProgressView()
+                            .controlSize(.large)
+                        Text(L10n.Groups.FullActivation.promoting)
+                            .font(DS.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("full_activation_promoting")

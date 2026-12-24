@@ -148,6 +148,8 @@ enum PrestamosEnFlujo {
         /// Con el signo del saldo: positivo si entra.
         let importe: Double
         let esAproximado: Bool
+        /// Una cuota de una venta «Me están devolviendo»: la partida del mes la nombra aparte.
+        var esVenta = false
     }
 
     /// Los préstamos y abonos con fecha de mañana a `hasta` (incluido) que mueven el saldo, uno por pago y día. Es la ÚNICA

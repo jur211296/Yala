@@ -103,19 +103,17 @@ struct FirstScheduledPaymentFlowView: View {
             backID: "first_payment_back",
             onBack: goBack,
             card: {
-                if step != .kind || !draft.name.isEmpty {
-                    FirstPaymentCardPreview(
-                        name: draft.name,
-                        look: look,
-                        due: dueText,
-                        amount: draft.amount.map { appPreferences.currency($0, currencyCode: currencyCode) },
-                        isEstimate: draft.isVariableAmount,
-                        subcategoryName: selectedSubcategory?.name,
-                        accountName: accountName,
-                        isSubscription: draft.isSubscription,
-                        summary: summary
-                    )
-                }
+                FirstPaymentCardPreview(
+                    name: draft.name,
+                    look: look,
+                    due: dueText,
+                    amount: draft.amount.map { appPreferences.currency($0, currencyCode: currencyCode) },
+                    isEstimate: draft.isVariableAmount,
+                    subcategoryName: selectedSubcategory?.name,
+                    accountName: accountName,
+                    isSubscription: draft.isSubscription,
+                    summary: summary
+                )
             },
             dock: { dock }
         )
@@ -393,7 +391,7 @@ struct FirstScheduledPaymentFlowView: View {
                     .focused($dayFocused)
                     .padding(.horizontal, DS.Spacing.md)
                     .frame(minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                    .mascotaPreguntaCampo()
                     .accessibilityLabel(T.whenDayOfMonth)
                     .accessibilityIdentifier("first_payment_day_field")
                     .onChange(of: otherDayText) { _, text in

@@ -67,6 +67,7 @@ struct ConciliadorResultadoView: View {
             LazyVStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 if variasMonedas { selectorDeMoneda }
                 cabecera
+                ConciliadorAvisoSignos(modelo: modelo)
                 if preguntas.total > 0 { mismoGasto }
                 if let lineaVisible, hayCuotas {
                     ConciliadorCuotasView(modelo: modelo, linea: lineaVisible, alEditar: alEditar)

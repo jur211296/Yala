@@ -28,7 +28,6 @@ struct TextoSinPartirPalabrasTests {
         ("Yala/App/Views/Panel/Components/PanelSmallWidgetHeader.swift", "TextoSinPartirPalabras(texto: title"),
         ("Yala/App/Views/Panel/Components/PanelSection.swift", "TextoSinPartirPalabras(texto: title"),
         ("Yala/App/Views/Shared/ContextualGuideBanner.swift", "TextoSinPartirPalabras(texto: title"),
-        ("Yala/App/Views/Statistics/ResumenOpcionB/ResumenOpcionBViews.swift", "TextoSinPartirPalabras(texto: destination.title"),
     ])
     func losTitulosUsanLaPieza(fichero: String, llamada: String) throws {
         let raiz = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

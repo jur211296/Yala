@@ -183,11 +183,20 @@ final class CreditCardReminderScheduler {
     /// Los movimientos de una línea para el estado de cuenta. Lo que espera su borrado con «Deshacer» no cuenta, como en
     /// la ficha.
     static func entries(of account: Account) -> [CreditCardStatementLogic.Entry] {
-        RecordPendingDeletion.shared.visible(account.transactions ?? []).map {
+        let items = RecordPendingDeletion.shared.visible(account.transactions ?? [])
+        // Lo pasado a cuotas puede apuntarse semanas después que el saldo del que sale: cuenta lo primero que se apuntó.
+        let openingRecordedAt = items.filter(isOpeningBalance).map(\.createdAt).min()
+        return items.map {
             CreditCardStatementLogic.Entry(date: $0.date, amount: $0.amount,
                                            isBalanceAdjustment: isBalanceAdjustment($0.balanceAdjustmentType),
-                                           installments: installmentTerms(of: $0))
+                                           installments: installmentTerms(of: $0),
+                                           openingRecordedAt: isOpeningBalance($0) ? openingRecordedAt : nil)
         }
+    }
+
+    /// El saldo inicial de la cuenta o una parte suya pasada a cuotas.
+    private static func isOpeningBalance(_ item: TransactionItem) -> Bool {
+        item.balanceAdjustmentType == InitialBalanceService.typeInitialBalance || SaldoInicialEnCuotasService.esParte(item)
     }
 
     /// Las condiciones de una compra en cuotas (Cuotas 2.4), o `nil` si el gasto no es una.

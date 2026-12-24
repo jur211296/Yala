@@ -198,6 +198,7 @@ final class ConciliadorModelo: Identifiable {
         if let espera { await espera.completar() }
         guard vuelta == estaVuelta else { return }
         paso = 4
+        if let espera { await espera.gestoFinal() }
         fase = .resultado
     }
 
@@ -212,6 +213,9 @@ final class ConciliadorModelo: Identifiable {
         }
         guard vuelta == estaVuelta else { return }
         paso = 4
+        // La espera de la lectura terminó al pedir el permiso: el «lo hizo» empieza a contar aquí.
+        let espera = ConciliadorEspera.shared.pasos(de: id, desenlace: lector.desenlace)
+        await espera.gestoFinal()
         fase = .resultado
     }
 
@@ -507,7 +511,8 @@ final class ConciliadorModelo: Identifiable {
                 subcategoriaAprendida: aprendidas[MerchantCanonicalizer.canonicalize(crudo)], cuota: cuota))
             let sola = VisionResponse(imageType: "list", transactions: [movimiento], confidence: confianza)
             if let borrador = VisionDraftFactory.makeDrafts(from: sola, rawText: nil, context: context).first {
-                borrador.note = nombre
+                // Sin nombre leído se queda el que puso la fábrica («Transferencia», card YAL-732).
+                if !nombre.isEmpty { borrador.note = nombre }
                 borrador.evidence = crudo
                 borrador.sourceType = .bankStatement
                 borrador.account = nil

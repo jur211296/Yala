@@ -71,17 +71,14 @@ final class AsistenteGrupoUITests: XCTestCase {
         pregunta(app, es: "¿Lo creamos así?")
         XCTAssertTrue(fila(app, "reparto").label.contains("Porcentaje"), "El cambio no llegó al resumen.")
 
-        // Atrás desde el resumen vuelve a la que se acaba de cambiar; desde ahí se sigue en orden, con lo respondido.
+        // Atrás desde el resumen vuelve a la que se acaba de cambiar; «Siguiente» regresa a él, que lo demás ya está
+        // contestado (desde el 2026-12-07).
         app.buttons["asistente_back"].tap()
         pregunta(app, es: "¿Cómo suelen dividir los gastos?")
         XCTAssertTrue(app.buttons["asistente_grupo_reparto_percentage"].isSelected, "Atrás perdió la respuesta.")
         siguiente(app)
-        pregunta(app, es: "¿Juntamos las deudas para que haya menos pagos?")
-        XCTAssertTrue(app.buttons["asistente_grupo_deudas_no"].isSelected, "Atrás perdió la respuesta de las deudas.")
-        siguiente(app)
-        pregunta(app, es: "¿Cómo ven lo que se deben?")
-        siguiente(app)
         pregunta(app, es: "¿Lo creamos así?")
+        XCTAssertTrue(fila(app, "deudas").label.contains("No, cada deuda aparte"), "Atrás perdió la respuesta de las deudas.")
 
         // El último gesto: «Crear grupo». En el simulador no hay sesión real, así que el canal falla: el asistente
         // tiene que decirlo y quedarse con lo respondido, no cerrarse en silencio.
