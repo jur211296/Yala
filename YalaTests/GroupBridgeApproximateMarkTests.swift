@@ -283,11 +283,14 @@ struct GroupBridgeApproximateMarkTests {
     /// Este va por el camino real (`applyFilters`), que construye el ajuste él solo desde el
     /// `ModelContext`: es lo único que demuestra que el cableado llega a la pantalla y no solo al
     /// calculador.
+    ///
+    /// Con fecha fija y no `Date()`: «Todo el tiempo» cierra hoy a las 23:59:59.0, y un gasto fechado
+    /// en ese último segundo queda fuera. A las 23:59:59 el resumen daba 0 y caían los dos casos.
     @Test("Registros: la pata de préstamo dudosa marca el gasto")
     func recordsSummary_provisionalLentLeg_marksTheExpense() throws {
         try conEstadoDeRegistros {
             let context = try makeTestContext()
-            let e = try escenario(context, fecha: Date(), lentProvisional: true)
+            let e = try escenario(context, fecha: day(2026, 4, 10), lentProvisional: true)
 
             let vm = RecordsViewModel()
             vm.applyFilters(
@@ -305,7 +308,7 @@ struct GroupBridgeApproximateMarkTests {
     func recordsSummary_exactLegs_doNotMark() throws {
         try conEstadoDeRegistros {
             let context = try makeTestContext()
-            let e = try escenario(context, fecha: Date(), lentProvisional: false)
+            let e = try escenario(context, fecha: day(2026, 4, 10), lentProvisional: false)
 
             let vm = RecordsViewModel()
             vm.applyFilters(
