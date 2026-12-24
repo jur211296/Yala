@@ -114,6 +114,9 @@ struct WidgetProjectedDay: Codable {
     let date: Date
     let income: Double
     let expense: Double
+    /// Lo que mueve el saldo sin ser ingreso ni gasto, con signo: las cuotas de «Me están devolviendo» y los préstamos con
+    /// personas. Solo lo suma el widget de Saldo. `nil` sin nada de eso, o en una foto de antes del 23-dic-2026.
+    var balanceOnly: Double? = nil
 }
 
 struct WidgetProjectedFlow: Codable {
@@ -1333,10 +1336,13 @@ enum WidgetDataCache {
             } else {
                 built = ProjectedFlowBuilder.build(inputs, context: context, motor: precalculo?.resultado)
             }
+            let incomeFlows = built.flows(for: .income), expenseFlows = built.flows(for: .expense)
             return WidgetProjectedFlow(
                 days: days.map { day in
-                    let flow = built.flows[day] ?? ProjectedFlowCalculator.DayFlow()
-                    return WidgetProjectedDay(date: day, income: flow.income, expense: flow.expense)
+                    let balanceOnly = (built.repaymentIncome[day] ?? 0) - (built.repaymentExpense[day] ?? 0)
+                    return WidgetProjectedDay(
+                        date: day, income: incomeFlows[day]?.income ?? 0, expense: expenseFlows[day]?.expense ?? 0,
+                        balanceOnly: balanceOnly == 0 ? nil : balanceOnly)
                 },
                 isApproximate: built.isApproximate
             )

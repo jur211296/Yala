@@ -1071,6 +1071,19 @@ final class NewTransactionViewModel {
         }
     }
 
+    /// El importe con el signo que se guarda: lo pone el tipo, salvo al editar una DEVOLUCIÓN (un importe contrario a su
+    /// categoría, +30 en Comida) que sigue en su lado. El formulario la enseña sin signo, y ponerlo por el tipo la
+    /// convertía en un gasto con solo abrirla y guardarla. Se lee antes de tocar el registro. Una pata de transferencia no
+    /// es una devolución: su signo dice si entra o sale.
+    private func signedAmountToSave() -> Double {
+        let byType = transactionType.isNegative ? -amount : amount
+        guard let editing = editingTransaction,
+              editing.balanceAdjustmentType != TransactionItem.adjustmentTypeTransfer else { return byType }
+        let wasIncome = TransactionClassificationLogic.isIncome(editing)
+        let isRefund = wasIncome ? editing.amount < 0 : editing.amount > 0
+        return isRefund && wasIncome == (transactionType == .income) ? -byType : byType
+    }
+
     private func saveNormalTransaction(context: ModelContext) throws -> TransactionItem {
         guard let account = selectedAccount,
             let subcategory = selectedSubcategory
@@ -1078,7 +1091,7 @@ final class NewTransactionViewModel {
             throw TransactionSaveError.missingRequiredFields
         }
 
-        let finalAmount = transactionType.isNegative ? -amount : amount
+        let finalAmount = signedAmountToSave()
         let preferredCode = CurrencyDefaults.currentPreferred
         // Se lee ANTES de tocar `editingTransaction`: es la divisa en la que la pantalla enseñaba el
         // importe, y es la que se guarda.

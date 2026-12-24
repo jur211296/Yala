@@ -4,6 +4,7 @@
  *
  * El cuerpo llega en el idioma de la página (`tipo: gasto | ingreso | transferencia`, también `expense | income |
  * transfer`) con el importe SIEMPRE positivo: el signo lo pone el Worker, como la app (gasto negativo, ingreso positivo).
+ * Al editar una devolución (un importe contrario a su categoría) sin cambiarla de tipo, conserva su signo.
  *
  * Lo que la app guarda junto al importe, y la web también (grupo de coherencia `money`: va entero o no va):
  * - `amount_in_preferred_currency`: el importe en tu divisa principal, con la tasa del día UTC de la fecha.
@@ -201,6 +202,7 @@ interface TxExistente {
   amount: number | string | null;
   currency_code: string | null;
   note: string | null;
+  category_ref: string | null;
   subcategory_ref: string | null;
   account_ref: string | null;
   transfer_pair_id: string | null;
@@ -210,7 +212,7 @@ interface TxExistente {
   split_group_zone_id: string | null;
 }
 const COLS_TX =
-  "sync_id,date,local_day,amount,currency_code,note,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id";
+  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id";
 const COLS_SUB = "sync_id,name,category_ref,is_system,is_default_seed";
 
 async function leerCuentas(ctx: ToolContext, ids: string[]): Promise<Map<string, CuentaFila>> {
@@ -228,6 +230,21 @@ async function leerSubcategoria(ctx: ToolContext, id: string): Promise<{ categor
   if (!sub?.category_ref) return null;
   const [cat] = await ctx.reader.one<CatFila>("categories", [["select", "sync_id,is_income"], NOT_DELETED, ["sync_id", `eq.${sub.category_ref}`]], 1);
   return cat ? { categoria: sub.category_ref.toLowerCase(), esIngreso: cat.is_income === true } : null;
+}
+
+/**
+ * ¿El registro es una devolución del lado `tipo`? Su importe va al revés que su categoría: +30 en Comida, que resta de
+ * los gastos. Sin categoría manda el signo, así que nunca lo es. Solo se lee la categoría si el signo no cuadra.
+ */
+async function esDevolucion(ctx: ToolContext, tx: TxExistente, tipo: Tipo): Promise<boolean> {
+  const importe = num(tx.amount) ?? 0;
+  if (importe === 0 || importe > 0 === (tipo === "ingreso")) return false;
+  if (!tx.category_ref) {
+    const s = tx.subcategory_ref ? await leerSubcategoria(ctx, tx.subcategory_ref.toLowerCase()) : null;
+    return s !== null && s.esIngreso === (tipo === "ingreso");
+  }
+  const [cat] = await ctx.reader.one<CatFila>("categories", [["select", "sync_id,is_income"], NOT_DELETED, ["sync_id", `eq.${tx.category_ref}`]], 1);
+  return cat !== undefined && (cat.is_income === true) === (tipo === "ingreso");
 }
 
 /** Las subcategorías de transferencia que ya existen: la de gasto (salida) y la de ingreso (entrada). */
@@ -461,7 +478,12 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!cuenta || (cambiaCuenta && cuenta.is_archived === true)) return entrada("cuenta");
   const divisaAntes = (tx.currency_code ?? "").toUpperCase();
   const divisa = d.divisa ?? (divisaAntes || (cuenta.currency_code ?? c.preferida).toUpperCase());
-  const amount = d.tipo === "gasto" ? -d.importe : d.importe;
+  // Una devolución que sigue en su lado conserva su signo: la página manda el importe siempre en positivo. Si se queda sin
+  // categoría deja de serlo (ahí manda el signo, y un gasto en positivo contaría como ingreso).
+  const pierdeCategoria = d.subcategoria === null && !!tx.subcategory_ref;
+  const devolucion = !pierdeCategoria && (await esDevolucion(ctx, tx, d.tipo));
+  const signo = (d.tipo === "gasto" ? -1 : 1) * (devolucion ? -1 : 1);
+  const amount = signo * d.importe;
   if (!mismoImporte(tx.amount, amount) || divisa !== divisaAntes || cambiaFecha) {
     // Otro importe, otra divisa u otro día: el grupo `money` entero, con la tasa del día nuevo.
     if (!KNOWN_CURRENCIES.has(divisa)) return entrada("divisa");

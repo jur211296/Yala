@@ -9,7 +9,7 @@
 //   - el cuerpo: el de la 2a (mismo `id`) más el token en hex, el sandbox, los dos estados como objetos y `vence_en` en ms;
 //   - el estado viaja con la codificación que ActivityKit lee de un push (vuelve igual con el `JSONDecoder` por defecto);
 //   - los dos estados: «El banco lo confirmó» con los botones de la propuesta, y el vencido sin botones;
-//   - el par de transporte del método nuevo (regla `gateway-attest.md`).
+//   - el transporte: solo la sesión, sin la cabecera de App Attest aunque haya uno vivo (YAL-714).
 //
 
 import Foundation
@@ -198,20 +198,17 @@ struct LiveActivities24PushTokenTests {
         #expect(session.requests.isEmpty)
     }
 
-    @Test func parDeTransporte_attestVivoLlevaCabecera_yNilNo() async throws {
+    @Test func vaSoloConLaSesion_aunqueHayaAttestVivo() async throws {
         let session = PushTokenStubSession()
         let con = BankEmailClient(baseURL: base, tokenProvider: { "jwt" }, attestProvider: { "tok" }, urlSession: session)
         _ = await con.registerLiveActivityToken(["id": "applepay:uno", "activity_push_token": "0aff01"])
         let enviada = try #require(session.requests.last)
         #expect(enviada.httpMethod == "POST")
         #expect(enviada.url?.path.hasSuffix("mail/applepay-pendiente") == true)
-        #expect(enviada.value(forHTTPHeaderField: "X-Yala-Attest-Session") == "Bearer tok")
+        #expect(enviada.value(forHTTPHeaderField: "Authorization") == "Bearer jwt")
+        #expect(enviada.value(forHTTPHeaderField: "X-Yala-Attest-Session") == nil)
         let data = try #require(enviada.httpBody)
         let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(body["activity_push_token"] as? String == "0aff01")
-
-        let sin = BankEmailClient(baseURL: base, tokenProvider: { "jwt" }, attestProvider: { nil }, urlSession: session)
-        _ = await sin.registerLiveActivityToken(["id": "applepay:uno"])
-        #expect(session.requests.last?.value(forHTTPHeaderField: "X-Yala-Attest-Session") == nil)
     }
 }

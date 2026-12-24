@@ -4,10 +4,10 @@
 //
 //  Apple Pay y banco sin doble aviso (2.4, 12-dic): el intent registra el pago en el gateway para que el correo del banco
 //  del mismo pago no mande su notificación. Lo que fija, por gravedad si se rompiera:
-//   - el registro nunca tarda más que su límite, aunque la red o el attest se cuelguen (el intent tiene poco presupuesto);
+//   - el registro nunca tarda más que su límite, aunque la red se cuelgue, y no espera a App Attest (el intent tiene poco presupuesto);
 //   - sin el reenvío del banco, sin la nube o sin sesión no se registra nada, y sin token no sale ninguna petición;
 //   - el cuerpo: importe con signo, moneda ambigua = null, últimos 4 (nunca el nombre de la tarjeta), huso del teléfono;
-//   - el par de transporte del método nuevo (regla `gateway-attest.md`): attest vivo ⇒ cabecera, nil ⇒ sin ella;
+//   - el transporte: solo la sesión, sin la cabecera de App Attest aunque haya uno vivo (YAL-714);
 //   - lo que no salió se queda en la cola del App Group y sale en la siguiente ejecución; lo de más de 6 h se descarta.
 //
 
@@ -112,19 +112,16 @@ struct ApplePayPendienteServidorTests {
 
     // MARK: - El transporte
 
-    @Test func vaAlaRutaNueva_yElAttestVivo_viajaEnLaCabecera_yNil_noViaja() async throws {
+    @Test func vaAlaRutaNueva_soloConLaSesion_aunqueHayaAttestVivo() async throws {
         let session = ApplePayStubSession()
         let con = BankEmailClient(baseURL: base, tokenProvider: { "jwt" }, attestProvider: { "tok" }, urlSession: session)
         #expect(await con.registerApplePayPending(registro()) == .registrado)
         let enviada = try #require(session.requests.last)
         #expect(enviada.httpMethod == "POST")
         #expect(enviada.url?.path.hasSuffix("mail/applepay-pendiente") == true)
-        #expect(enviada.value(forHTTPHeaderField: "X-Yala-Attest-Session") == "Bearer tok")
+        #expect(enviada.value(forHTTPHeaderField: "X-Yala-Attest-Session") == nil)
         #expect(enviada.value(forHTTPHeaderField: "Authorization") == "Bearer jwt")
         #expect(enviada.timeoutInterval <= 2.5)
-        let sin = BankEmailClient(baseURL: base, tokenProvider: { "jwt" }, attestProvider: { nil }, urlSession: session)
-        _ = await sin.registerApplePayPending(registro())
-        #expect(session.requests.last?.value(forHTTPHeaderField: "X-Yala-Attest-Session") == nil)
     }
 
     @Test func sinSesion_noSaleNingunaPeticion_yQuedaParaReintentar() async {
@@ -163,7 +160,7 @@ struct ApplePayPendienteServidorTests {
         #expect(inicio.duration(to: reloj.now) < .seconds(2))
     }
 
-    @Test func unAttestColgado_tampocoPasaDelLimite() async {
+    @Test func unAttestColgado_noFrenaElRegistro() async {
         let session = ApplePayStubSession()
         let client = BankEmailClient(
             baseURL: base, tokenProvider: { "jwt" },
@@ -172,10 +169,8 @@ struct ApplePayPendienteServidorTests {
                 return nil
             },
             urlSession: session)
-        let reloj = ContinuousClock()
-        let inicio = reloj.now
-        #expect(await client.registerApplePayPending(registro(), limit: .milliseconds(300)) == .reintentar)
-        #expect(inicio.duration(to: reloj.now) < .seconds(2))
+        #expect(await client.registerApplePayPending(registro()) == .registrado)
+        #expect(session.requests.count == 1)
     }
 
     @Test func elLimitePorDefecto_esCorto() {

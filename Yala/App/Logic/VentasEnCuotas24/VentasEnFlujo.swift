@@ -7,6 +7,10 @@
 //  que proyectarlo como un pago mensual más repetiría ese importe en todos los meses: la venta sale de la proyección
 //  genérica (`sinVentas`) y entra aquí. Una cuota atrasada se espera hoy: el dinero sigue por llegar.
 //
+//  «Me están devolviendo» sube la cuenta y no es ingreso, tampoco antes de cobrarse: sus cuotas van aparte
+//  (`devoluciones`), como un préstamo con fecha por delante (`PrestamosEnFlujo.Fechado`). Mueven el cierre del mes y la
+//  partida de saldo, donde ya cae la cuota cobrada.
+//
 
 import Foundation
 import SwiftData
@@ -19,8 +23,27 @@ enum VentasEnFlujo {
         payments.filter { $0.saleTotal == nil }
     }
 
-    /// Las cuotas por cobrar dentro de `[desde, hasta]`, en la divisa del plan. Puro.
+    /// Las cuotas por cobrar que cuentan como ingreso, dentro de `[desde, hasta]` y en la divisa del plan. Puro.
     static func ocurrencias(
+        _ ventas: [VentaCuotasLogic.Venta], divisa: String, converter: any CurrencyConverting,
+        hoy: Date, desde: Date, hasta: Date, calendar: Calendar
+    ) -> [ProjectedFlowBuilder.Occurrence] {
+        cuotas(ventas.filter { $0.modo == .ingreso }, divisa: divisa, converter: converter, hoy: hoy, desde: desde,
+               hasta: hasta, calendar: calendar)
+    }
+
+    /// Las cuotas por cobrar de «Me están devolviendo»: entran al saldo, nunca a ingresos. Puro.
+    static func devoluciones(
+        _ ventas: [VentaCuotasLogic.Venta], divisa: String, converter: any CurrencyConverting,
+        hoy: Date, desde: Date, hasta: Date, calendar: Calendar
+    ) -> [PrestamosEnFlujo.Fechado] {
+        cuotas(ventas.filter { $0.modo == .devolucion }, divisa: divisa, converter: converter, hoy: hoy, desde: desde,
+               hasta: hasta, calendar: calendar).map {
+            PrestamosEnFlujo.Fechado(dia: $0.day, importe: $0.flow.income, esAproximado: $0.isApproximate)
+        }
+    }
+
+    private static func cuotas(
         _ ventas: [VentaCuotasLogic.Venta], divisa: String, converter: any CurrencyConverting,
         hoy: Date, desde: Date, hasta: Date, calendar: Calendar
     ) -> [ProjectedFlowBuilder.Occurrence] {
@@ -48,12 +71,33 @@ enum VentasEnFlujo {
         context: ModelContext?, divisa: String, converter: any CurrencyConverting,
         ahora: Date, ultimoMes: Date, calendar: Calendar
     ) -> [ProjectedFlowBuilder.Occurrence] {
+        guard let (ventas, desde, hasta) = leer(context, ahora: ahora, ultimoMes: ultimoMes, calendar: calendar)
+        else { return [] }
+        return ocurrencias(ventas, divisa: divisa, converter: converter, hoy: ahora, desde: desde, hasta: hasta,
+                           calendar: calendar)
+    }
+
+    /// Lo mismo para «Me están devolviendo», solo las que se cobran en una cuenta del saldo: solo mueven eso.
+    static func devoluciones(
+        context: ModelContext?, divisa: String, converter: any CurrencyConverting, ahora: Date, ultimoMes: Date,
+        cuentasDelSaldo: EntityFilter<PersistentIdentifier>, calendar: Calendar
+    ) -> [PrestamosEnFlujo.Fechado] {
+        guard let (ventas, desde, hasta) = leer(
+            context, ahora: ahora, ultimoMes: ultimoMes, calendar: calendar,
+            cuenta: { $0.account.map { cuentasDelSaldo.matches($0.persistentModelID) } ?? false })
+        else { return [] }
+        return devoluciones(ventas, divisa: divisa, converter: converter, hoy: ahora, desde: desde, hasta: hasta,
+                            calendar: calendar)
+    }
+
+    private static func leer(
+        _ context: ModelContext?, ahora: Date, ultimoMes: Date, calendar: Calendar,
+        cuenta: (ScheduledPayment) -> Bool = { _ in true }
+    ) -> (ventas: [VentaCuotasLogic.Venta], desde: Date, hasta: Date)? {
         guard let context,
               let desde = calendar.dateInterval(of: .month, for: ahora)?.start,
-              let fin = calendar.dateInterval(of: .month, for: ultimoMes)?.end else { return [] }
-        let ventas = VentaCuotasService.ventas(context: context).map(\.venta)
-        guard !ventas.isEmpty else { return [] }
-        return ocurrencias(ventas, divisa: divisa, converter: converter, hoy: ahora, desde: desde,
-                           hasta: fin.addingTimeInterval(-1), calendar: calendar)
+              let fin = calendar.dateInterval(of: .month, for: ultimoMes)?.end else { return nil }
+        let ventas = VentaCuotasService.ventas(context: context).filter { cuenta($0.payment) }.map(\.venta)
+        return ventas.isEmpty ? nil : (ventas, desde, fin.addingTimeInterval(-1))
     }
 }

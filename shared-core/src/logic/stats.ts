@@ -13,8 +13,8 @@
  *     (`summarize.gasto_medio_diario`), el día de hoy SÍ cuenta: el período en curso cierra hoy a las 23:59:59;
  *   - gasto más alto: `findHighestExpense`, el gasto (no ingreso, no ajuste) de mayor MAGNITUD en la divisa preferida.
  * - Distribución = `TopSpendingCategoriesCalculator.calculateTopSpending` con los filtros por defecto (solo gasto):
- *   importe con signo por categoría, «Sin categoría» como trozo propio (suma de magnitudes de cada lado), porcentaje
- *   sobre el valor absoluto del gasto NETO con signo (no sobre la suma de magnitudes), orden por magnitud y, a igual
+ *   lo gastado por categoría con signo (negativo si devolvieron más), «Sin categoría» como trozo propio, porcentaje
+ *   sobre la suma de los trozos que suman (`BreakdownSide`: lo devuelto de más es el 0 %), orden por magnitud y, a igual
  *   importe, «Sin categoría» detrás. Sin agrupar en «Otros».
  * - Tendencias › Entradas y salidas = `CashFlowCalculator` mes a mes.
  *
@@ -104,7 +104,7 @@ export interface DistributionEntry {
 
 export interface DistributionResult {
   divisa: string;
-  /** Valor absoluto del gasto neto (el denominador de los porcentajes). */
+  /** El gasto neto: la suma de los trozos, con signo. */
   total: number;
   categorias: DistributionEntry[];
   sin_convertir: number;
@@ -113,8 +113,6 @@ export interface DistributionResult {
 export function distribution(txs: TxRow[], lookup: Lookup, period: Period, ctx: StatsContext): DistributionResult {
   const groups = ctx.groups ?? NO_GROUP_ADJUSTMENT;
   const byCategory = new Map<string, { nombre: string; signed: number; movimientos: number }>();
-  // La app separa «Sin categoría» por lado; con el filtro por defecto (solo gasto) el de ingresos queda en 0.
-  const uncategorizedIncome = 0;
   let uncategorizedExpense = 0;
   let uncategorizedCount = 0;
   let unconvertible = 0;
@@ -142,21 +140,15 @@ export function distribution(txs: TxRow[], lookup: Lookup, period: Period, ctx: 
     byCategory.set(category.sync_id, c);
   }
 
-  const entries: { id: string | null; nombre: string | null; signed: number; magnitude: number; movimientos: number }[] = [
-    ...[...byCategory.entries()].map(([id, v]) => ({ id, nombre: v.nombre, signed: v.signed, magnitude: Math.abs(v.signed), movimientos: v.movimientos })),
+  // Lo gastado, en positivo; en negativo si devolvieron más de lo que se gastó.
+  const entries: { id: string | null; nombre: string | null; importe: number; movimientos: number }[] = [
+    ...[...byCategory.entries()].map(([id, v]) => ({ id, nombre: v.nombre, importe: 0 - v.signed, movimientos: v.movimientos })),
   ];
-  if (uncategorizedIncome !== 0 || uncategorizedExpense !== 0) {
-    entries.push({
-      id: null,
-      nombre: null,
-      signed: uncategorizedIncome + uncategorizedExpense,
-      magnitude: Math.abs(uncategorizedIncome) + Math.abs(uncategorizedExpense),
-      movimientos: uncategorizedCount,
-    });
-  }
-  const total = Math.abs(entries.reduce((s, e) => s + e.signed, 0));
+  if (uncategorizedExpense !== 0) entries.push({ id: null, nombre: null, importe: 0 - uncategorizedExpense, movimientos: uncategorizedCount });
+  const total = entries.reduce((s, e) => s + e.importe, 0);
+  const suma = entries.reduce((s, e) => s + Math.max(0, e.importe), 0);
   entries.sort((a, b) => {
-    if (a.magnitude !== b.magnitude) return b.magnitude - a.magnitude;
+    if (Math.abs(a.importe) !== Math.abs(b.importe)) return Math.abs(b.importe) - Math.abs(a.importe);
     if (a.id === null && b.id !== null) return 1;
     if (a.id !== null && b.id === null) return -1;
     // Orden estable entre empates: por nombre, para que la web no baile entre cargas (la app usa el de su diccionario).
@@ -169,8 +161,8 @@ export function distribution(txs: TxRow[], lookup: Lookup, period: Period, ctx: 
     categorias: entries.map((e) => ({
       id: e.id,
       categoria: e.nombre,
-      importe: round2(e.magnitude),
-      porcentaje: total > 0 ? round2((e.magnitude / total) * 100) : 0,
+      importe: round2(e.importe),
+      porcentaje: suma > 0 ? round2((Math.max(0, e.importe) / suma) * 100) : 0,
       movimientos: e.movimientos,
     })),
     sin_convertir: unconvertible,
