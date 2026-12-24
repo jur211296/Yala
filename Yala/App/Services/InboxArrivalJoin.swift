@@ -190,7 +190,7 @@ enum InboxArrivalJoin {
     static func join(
         _ arrivingDraft: InboxDraft, members newMembers: [InboxJoinRecord.Member], into holder: InboxDraft,
         holderFacts: InboxJoinRecord.SourceFacts?, resolved: InboxMatchLogic.Resolved, holderIsArrival: Bool,
-        plannedRecord: (createdByJoin: Bool, isEstimate: Bool)? = nil, now: Date, outcome: inout Outcome
+        plannedRecord: (createdByJoin: Bool, isEstimate: Bool, group: GastoDeGrupoPlanificado?)? = nil, now: Date, outcome: inout Outcome
     ) -> Bool {
         let current = fields(of: holder)
         var record: InboxJoinRecord
@@ -204,10 +204,21 @@ enum InboxArrivalJoin {
             record = InboxJoinRecord(version: InboxJoinRecord.currentVersion, holderSource: holderFacts,
                                      holderBefore: current, holderAfter: current, members: [],
                                      holderCreatedByJoin: plannedRecord.map(\.createdByJoin),
-                                     holderIsEstimate: plannedRecord.map(\.isEstimate))
+                                     holderIsEstimate: plannedRecord.map(\.isEstimate),
+                                     holderGroup: plannedRecord?.group)
         }
 
-        let merged = InboxJoinLogic.mergedFields(holder: current, arriving: fields(of: arrivingDraft), resolved: resolved)
+        var merged = InboxJoinLogic.mergedFields(holder: current, arriving: fields(of: arrivingDraft), resolved: resolved)
+        // Un gasto de grupo se queda con tu cuota, en la moneda del gasto: el total real vive en el registro (YAL-705).
+        var arrivingAccount = arrivingDraft.account
+        if let group = record.holderGroup {
+            merged.amount = record.holderBefore.amount.map {
+                -group.share(planned: $0, realTotal: group.realTotal(from: resolved.money))
+            }
+            if arrivingAccount?.currencyCode != group.currencyCode { arrivingAccount = nil }
+            merged.accountShortcutID = current.accountShortcutID ?? arrivingAccount?.shortcutID
+            merged.cachedCurrencyCode = current.cachedCurrencyCode ?? group.currencyCode
+        }
         record.members.append(contentsOf: newMembers)
         record.holderAfter = merged
         guard let raw = record.encoded() else { return false }
@@ -222,14 +233,13 @@ enum InboxArrivalJoin {
         holder.note = merged.note
         holder.amount = merged.amount
         holder.date = merged.date
-        if holder.account == nil, let account = arrivingDraft.account { holder.account = account }
+        if holder.account == nil, let arrivingAccount { holder.account = arrivingAccount }
         if holder.subcategory == nil, let subcategory = arrivingDraft.subcategory {
             holder.subcategory = subcategory
             holder.confidenceSubcategory = arrivingDraft.confidenceSubcategory
         }
         holder.cachedCurrencyCode = holder.account?.currencyCode ?? merged.cachedCurrencyCode
-        holder.needsUserInput = DraftBuilder.computeNeedsUserInput(
-            hasAmount: holder.amount != nil, hasAccount: holder.account != nil, hasSubcategory: holder.subcategory != nil)
+        holder.needsUserInput = missingFields(of: holder)
         holder.joinRecordRaw = raw
         holder.updatedAt = now
         return true
@@ -311,8 +321,7 @@ enum InboxArrivalJoin {
             // Una categoría que solo trajo la unión se va con su confianza.
             if draft.subcategory == nil { draft.confidenceSubcategory = nil }
             draft.cachedCurrencyCode = restored.cachedCurrencyCode
-            draft.needsUserInput = DraftBuilder.computeNeedsUserInput(
-                hasAmount: draft.amount != nil, hasAccount: draft.account != nil, hasSubcategory: draft.subcategory != nil)
+            draft.needsUserInput = missingFields(of: draft)
             draft.joinRecordRaw = nil
             draft.updatedAt = now
 
@@ -405,6 +414,13 @@ enum InboxArrivalJoin {
     }
 
     // MARK: - Lo que se compara
+
+    /// Lo que le falta a un borrador para guardarse. Al gasto de grupo planificado no le falta nada: lo pide su formulario.
+    private static func missingFields(of draft: InboxDraft) -> [String] {
+        guard draft.sourceType != .groupScheduledExpense else { return [] }
+        return DraftBuilder.computeNeedsUserInput(
+            hasAmount: draft.amount != nil, hasAccount: draft.account != nil, hasSubcategory: draft.subcategory != nil)
+    }
 
     static func fields(of draft: InboxDraft) -> InboxJoinRecord.Fields {
         InboxJoinRecord.Fields(

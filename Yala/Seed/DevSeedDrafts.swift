@@ -133,12 +133,52 @@ struct DevSeedDrafts {
         if UITestHooks.seedInboxPlannedMatch {
             seedPlannedMatch(account: account, subcategory: fallback, in: context)
         }
+        if UITestHooks.seedInboxGroupPlanned {
+            seedGroupPlanned(account: account, subcategory: fallback, in: context)
+        }
         if UITestHooks.seedBandejaIAApple {
             seedBandejaIAApple(account: account, subcategory: fallback, in: context)
         }
         if UITestHooks.seedInboxApplePair {
             seedApplePair(account: account, subcategory: fallback, in: context)
         }
+    }
+
+    /// `-uitest-inbox-group-planned` (YAL-705): «Internet» de la casa, S/ 89.00 entre dos, y el correo de Movistar por el
+    /// total real, S/ 89.90. Los nombres no se parecen: la pareja la apunta aquí lo que en producción apunta la IA liviana.
+    @MainActor
+    private static func seedGroupPlanned(account: Account, subcategory: Subcategory, in context: ModelContext) {
+        let group = SplitGroup(name: "Casa", iconName: "house", currencyCode: account.currencyCode, isOwner: true)
+        group.isBackendGroup = true
+        context.insert(group)
+        let zone = group.cloudKitZoneID
+        let me = SplitMember(
+            groupZoneID: zone, displayName: "Lucía", cloudKitUserRecordID: "uitest-current-user",
+            role: "admin", status: .active, isGroupOwner: true, isCurrentUser: true)
+        let other = SplitMember(
+            groupZoneID: zone, displayName: "Diego", cloudKitUserRecordID: "uitest-member-diego", status: .active)
+        for member in [me, other] { context.insert(member) }
+
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        let internet = ScheduledPayment(
+            name: "Internet", amount: 44.50, currencyCode: account.currencyCode, account: account,
+            subcategory: subcategory, nextDueDate: today, dayOfMonth: calendar.component(.day, from: today))
+        internet.groupZoneID = zone
+        internet.splitTotalAmount = 89
+        internet.splitType = (UITestHooks.seedInboxGroupPlannedExact ? SplitType.exact : .equal).rawValue
+        internet.setSplitConfig(
+            participantIDs: [me.id, other.id],
+            values: UITestHooks.seedInboxGroupPlannedExact ? [me.id: 44.50, other.id: 44.50] : [:])
+        context.insert(internet)
+        _ = ScheduledPaymentDraftService.createDraftForOccurrence(from: internet, date: today, context: context)
+
+        let email = InboxDraft(
+            note: "MOVISTAR", amount: -89.90, date: today.addingTimeInterval(12 * 3600), account: account,
+            sourceType: .emailAlert, rawText: "BCP · ****4821", evidence: "BCP · ****4821", confidenceAmount: 0.9,
+            confidenceDate: 0.9, needsUserInput: [DraftInputRequirement.subcategory], status: .pending)
+        context.insert(email)
+        BandejaIAParejas.apuntar(draftKey: BandejaIAParejas.clave(of: email), paymentID: internet.id)
     }
 
     /// `-uitest-bandeja-ia-apple` (capa de IA liviana, 2.3.1): Apple One (−14,58) e iCloud (−12,76), fijos y que vencen hoy.

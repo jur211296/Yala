@@ -27,6 +27,7 @@
 //  | Fuentes  | distintas, y libre en el consumo                      | —                                               |
 //
 //  Grupos y cuentas compartidas quedan fuera (decisión 7): sus borradores no tienen `Source` y no entran.
+//  La excepción es el gasto de grupo planificado, que entra como los demás planificados (`InboxPlannedJoin`, YAL-705).
 //
 
 import Foundation

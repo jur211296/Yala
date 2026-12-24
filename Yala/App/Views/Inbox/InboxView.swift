@@ -42,6 +42,8 @@ struct InboxView: View {
     /// El toque de una notificación de algo de la Bandeja deja su fila a la vista y resaltada (YAL-364).
     @State private var filaALaVista = BandejaFilaALaVista()
     @State private var selectedDraft: InboxDraft?
+    /// El gasto de grupo en el que se tocó «Separar»: se separa al cerrarse su formulario (YAL-705).
+    @State private var groupDraftToSeparate: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
     // Selection mode
@@ -140,10 +142,30 @@ struct InboxView: View {
 
         // `effectiveDate` y no `date`: éste es opcional y su fallback (`createdAt`) es el que el resto
         // del Inbox ya usa para mostrar y ordenar. Por qué la del draft y no la del pago: en la lógica.
+        // Si absorbió el cargo del banco, el total es el real y no el planificado (YAL-705).
+        var realTotal: Double?
+        if case .record(let record) = InboxJoinRecord.read(draft.joinRecordRaw) { realTotal = record.groupRealTotal }
         let template = GroupScheduledExpenseTemplateLogic.buildTemplate(
-            payment: payment, draftDate: draft.effectiveDate
+            payment: payment, draftDate: draft.effectiveDate, realTotal: realTotal, fallbackAccount: draft.account
         )
         return (group, members, lookup, template)
+    }
+
+    /// «Separar» desde el formulario de un gasto de grupo (YAL-705), ya cerrada la hoja: separar puede borrar el borrador
+    /// que la hoja está leyendo.
+    private func separateGroupDraftIfAsked() {
+        guard let draft = groupDraftToSeparate else { return }
+        groupDraftToSeparate = nil
+        guard draft.isReadableInInbox else { return }
+        let paymentID = draft.sourceScheduledPaymentID.flatMap(UUID.init(uuidString:))
+        guard let separated = InboxArrivalJoin.separate(draft, context: modelContext) else {
+            DS.Haptic.error()
+            return
+        }
+        InboxSameExpenseDistinct.markDistinct([draft] + separated, viewModel.distinctDefaults)
+        if let paymentID { InboxPlannedDistinct.markDistinct(separated, paymentID: paymentID, viewModel.distinctDefaults) }
+        DS.Haptic.success()
+        sessionState.incrementDataVersion()
     }
 
     private func finalizeGroupScheduledExpense(draft: InboxDraft, expenseID: String) {
@@ -343,6 +365,7 @@ struct InboxView: View {
             }
             .tint(.primary)
             .sheet(item: $selectedDraft, onDismiss: {
+                separateGroupDraftIfAsked()
                 if shouldDismissAfterApproval {
                     shouldDismissAfterApproval = false
                     dismissIfNoPendingDrafts()
@@ -402,7 +425,12 @@ struct InboxView: View {
                             onExpenseCreated: { expenseID in
                                 finalizeGroupScheduledExpense(draft: draft, expenseID: expenseID)
                             },
-                            presentsSuccessScreen: false
+                            presentsSuccessScreen: false,
+                            joinedSources: draft.joinedSources?.map(\.name) ?? [],
+                            onSeparate: {
+                                groupDraftToSeparate = draft
+                                selectedDraft = nil
+                            }
                         )
                     } else {
                         // Grupo/pago no disponible (borrado o sync pendiente): degradar al editor

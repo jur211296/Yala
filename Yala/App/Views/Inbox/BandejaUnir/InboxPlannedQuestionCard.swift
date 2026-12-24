@@ -23,7 +23,9 @@ struct InboxPlannedQuestionCard: View {
     var body: some View {
         if question.drafts.allSatisfy(\.isReadableInInbox) {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                Label(L10n.BandejaUnir.planificadoTitulo(question.paymentName), systemImage: "calendar.badge.checkmark")
+                Label(question.isGroup ? L10n.BandejaUnir.grupoTitulo(question.paymentName)
+                        : L10n.BandejaUnir.planificadoTitulo(question.paymentName),
+                      systemImage: question.isGroup ? "person.2" : "calendar.badge.checkmark")
                     .font(DS.Typography.subheadlineEmphasized)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -40,6 +42,15 @@ struct InboxPlannedQuestionCard: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("inbox_planned_question_detail")
+                }
+
+                // Un gasto de grupo: lo que cobró el banco es el total, y tu cuota cambia con él (YAL-705).
+                if let groupDetail = question.groupDetail {
+                    Text(groupDetail)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("inbox_planned_question_group_detail")
                 }
 
                 ViewThatFits(in: .horizontal) {

@@ -54,13 +54,11 @@ struct BandejaCasarConPlanificadosTests {
     }
 
     private func payment(
-        _ name: String, amount: Double, estimate: Bool, due: Date, account: Account, context: ModelContext,
-        group: Bool = false
+        _ name: String, amount: Double, estimate: Bool, due: Date, account: Account, context: ModelContext
     ) -> ScheduledPayment {
         let payment = ScheduledPayment(name: name, amount: amount, currencyCode: account.currencyCode, account: account,
                                        nextDueDate: due, dayOfMonth: Calendar.current.component(.day, from: due),
                                        isVariableAmount: estimate)
-        if group { payment.groupZoneID = "zona-de-grupo" }
         context.insert(payment)
         return payment
     }
@@ -262,22 +260,6 @@ struct BandejaCasarConPlanificadosTests {
     }
 
     // MARK: - Lo que no casa
-
-    @Test("Un pago planificado de grupo queda fuera (decisión 7)")
-    func groupPayment_isIgnored() throws {
-        let context = try makeTestContext()
-        let visa = makeTestAccount(context: context, name: "BCP Visa", currencyCode: "PEN")
-        let rent = payment("Alquiler", amount: 1_500, estimate: false, due: nov(20), account: visa, context: context,
-                           group: true)
-        try context.save()
-        try learn("ALQUILER", for: rent, context: context)
-
-        #expect(email(1_500, merchant: "ALQUILER", date: "2026-11-20", context: context) == 1)
-        let drafts = try pending(context)
-        #expect(drafts.count == 1)
-        #expect(drafts.first?.sourceType == .emailAlert, "no se adelantó nada del grupo")
-        #expect(viewModel(context, defaults: makeIsolatedDefaults()).plannedQuestions.isEmpty)
-    }
 
     @Test("«No es ese pago»: no se vuelve a preguntar")
     func deny_hidesTheQuestion() throws {

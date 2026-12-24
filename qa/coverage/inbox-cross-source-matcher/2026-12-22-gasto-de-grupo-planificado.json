@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "YAL-705-CRUCE-GASTO-DE-GRUPO"
+  ],
+  "coverage": "2026-12-22 (card YAL-705): el cargo del banco frente a un gasto de grupo planificado. unit:YalaTests/CruceCorreoGastoGrupo/CruceCorreoGastoGrupoTests (Movistar 89.90 frente a Internet 89.00 pregunta con total y cuota nueva, «Sí» une y prellena, el mes siguiente se une solo, «No» no repite, montos exactos con aviso, «Separar») + UI:YalaUITests/CruceCorreoGastoGrupo/CruceCorreoGastoGrupoUITests.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Logic/GastoDeGrupoPlanificado.swift",
+    "Yala/App/Logic/BandejaPlanificadoMatchLogic.swift",
+    "Yala/App/Services/InboxPlannedJoin.swift",
+    "Yala/App/Services/InboxArrivalJoin.swift",
+    "Yala/App/Logic/GroupScheduledExpenseTemplateLogic.swift",
+    "Yala/App/Views/Inbox/BandejaUnir/InboxPlannedQuestionCard.swift"
+  ]
+}

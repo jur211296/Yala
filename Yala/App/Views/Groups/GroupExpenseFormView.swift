@@ -51,6 +51,8 @@ struct GroupExpensePrefillTemplate {
     /// la persona ya había elegido (ticket `shared-scheduled-expense-shows-twice-in-inbox`). `nil` es una
     /// respuesta válida —el origen no tenía categoría y el puente la pedirá—, pero la decide cada productor.
     let subcategory: Subcategory?
+    /// El total planificado, si `totalAmount` es otro porque el banco cobró distinto (YAL-705). Solo lo pone la Bandeja.
+    var totalBeforeCharge: Double?
 }
 
 struct GroupExpenseFormView: View {
@@ -98,6 +100,10 @@ struct GroupExpenseFormView: View {
     /// El reparto de un recibo leído con Voz o Foto de Grupos (2026-11-14): se aplica al abrir, como lo escrito, y la
     /// persona sigue aquí (quién pagó, cuenta) y guarda como siempre.
     let receiptSplit: GroupExpensePrefillTemplate?
+    /// Las fuentes que la Bandeja unió en el borrador del que sale este gasto, y «Separar» (YAL-705). Solo las pasa la
+    /// Bandeja, que cierra el formulario y separa.
+    let joinedSources: [String]
+    let onSeparate: (() -> Void)?
 
     // MARK: - State
 
@@ -180,6 +186,8 @@ struct GroupExpenseFormView: View {
         conversionSource: TransactionItem? = nil,
         carriedOver: GroupExpenseCarryOver? = nil,
         receiptSplit: GroupExpensePrefillTemplate? = nil,
+        joinedSources: [String] = [],
+        onSeparate: (() -> Void)? = nil,
         onDelete: ((SplitExpense) -> Void)? = nil
     ) {
         self.group = group
@@ -196,6 +204,8 @@ struct GroupExpenseFormView: View {
         self.conversionSource = conversionSource
         self.carriedOver = carriedOver
         self.receiptSplit = receiptSplit
+        self.joinedSources = joinedSources
+        self.onSeparate = onSeparate
         self.onDelete = onDelete
 
         let vm = GroupExpenseViewModel(group: group, members: members, memberNameLookup: memberNameLookup)
@@ -262,6 +272,29 @@ struct GroupExpenseFormView: View {
         .accessibilityIdentifier("group_expense_conversion_notice")
     }
 
+    /// YAL-705: el banco cobró un total distinto y el reparto va en montos exactos: los ajusta la persona.
+    private var exactTotalNotice: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.sm) {
+            noticeInfoIcon
+            Text(L10n.BandejaUnir.grupoAvisoExacto(
+                antes: noticeAmount(initialTemplate?.totalBeforeCharge ?? 0),
+                ahora: noticeAmount(initialTemplate?.totalAmount ?? 0)))
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.thPrimaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCard(padding: 0, radius: DS.Radius.lg)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("group_expense_exact_total_notice")
+    }
+
+    private func noticeAmount(_ value: Double) -> String {
+        appPreferences.currency(value, currencyCode: initialTemplate?.currencyCode ?? "", forceFullPrecision: true)
+    }
+
     private var formView: some View {
         NavigationStack {
             // Registro unificado (opción A, 2026-10-31): el mismo molde que Nuevo registro. Arriba, en el sitio del control
@@ -288,6 +321,21 @@ struct GroupExpenseFormView: View {
 
                         if carriedOver?.hasContent == true {
                             groupChangedNotice
+                                .padding(.horizontal, DS.Spacing.lg)
+                                .padding(.top, DS.Spacing.lg)
+                        }
+
+                        if let onSeparate, !joinedSources.isEmpty {
+                            InboxJoinedSourcesSection(names: joinedSources, onSeparate: onSeparate)
+                                .padding(DS.Spacing.md)
+                                .solidCard(padding: 0, radius: DS.Radius.lg)
+                                .padding(.horizontal, DS.Spacing.lg)
+                                .padding(.top, DS.Spacing.lg)
+                        }
+
+                        if GroupScheduledExpenseTemplateLogic.showsExactTotalNotice(
+                            initialTemplate, splitType: viewModel.splitType, isBalanced: viewModel.isSharesBalanced) {
+                            exactTotalNotice
                                 .padding(.horizontal, DS.Spacing.lg)
                                 .padding(.top, DS.Spacing.lg)
                         }
