@@ -14,6 +14,10 @@
  *  4. **Si el registro de Apple Pay del mismo pago llega después** (`retirarApplePayRepetida`, desde
  *     `POST /mail/applepay-pendiente`): la tarjeta de Apple Pay repetida se retira y esta se queda, con su hora de salida.
  *     Su aviso pasa a llevar el identificador de la notificación de respaldo de Apple Pay, para que quede una sola (YAL-661).
+ *  5. **Por canal** (YAL-761, `LIVEACTIVITY_CORREO_CANAL = "on"`): la tarjeta nace suscrita a un canal de difusión propio y
+ *     se retira con un solo `end` a ese canal, sin esperar a que cada teléfono mande su token: con Yala cerrada
+ *     deslizándola, ese token no llega nunca. Si el canal no se puede crear, todo va por token, como antes. El canal se borra
+ *     tras el cierre; `limpiarCanales` reintenta los que quedaron y `limpiarCanalesHuerfanos` barre una vez al día.
  *
  * La fila se escribe ANTES del push: iOS despierta a la app y su token puede llegar al instante, y si el Worker muere a
  * mitad, el cron manda el aviso igual. Todo depende de `LIVEACTIVITY_CORREO = "on"` y de la llave de APNs. Apagada, no toca
@@ -22,6 +26,7 @@
 import { conReintentoD1 } from "../../d1-reintento";
 import type { Env } from "../../env";
 import { sendPush } from "../../push/apns";
+import { CANAL_GUARDADO_MAX_S, canalNoExiste, CANALES_APNS, falloPasajero, type CanalesApns } from "../../push/apnsCanales";
 import {
   clasificarRespuesta,
   enviarEventoTarjeta,
@@ -41,22 +46,33 @@ import {
   asentarCierre,
   avisoDe,
   borrarFila,
+  canalParaGuardar,
   crearFila,
   enSilencio,
+  filasConCanal,
   filasVencidas,
   guardarActividad,
+  guardarCanal,
+  leerCanalGuardado,
   listarTokensInicio,
   olvidarActividad,
   olvidarAviso,
+  olvidarCanal,
   olvidarTokenInicio,
   reclamar,
   soltar,
+  type Canal,
   type TokenInicioConSilencio,
 } from "./guardado";
 
 /** La bandera vive en `[vars]` de `wrangler.toml`; no está en `Env`, como `LIVEACTIVITY_PUSH`. */
 export function tarjetaCorreoEncendida(env: Env): boolean {
   return (env as Env & { LIVEACTIVITY_CORREO?: string }).LIVEACTIVITY_CORREO === "on" && !!env.APNS_AUTH_KEY && !!env.APNS_KEY_ID;
+}
+
+/** ¿Se abren las tarjetas por canal? Las que ya tienen uno se cierran por él aunque la bandera se apague después. */
+export function canalCorreoEncendido(env: Env): boolean {
+  return tarjetaCorreoEncendida(env) && env.LIVEACTIVITY_CORREO_CANAL === "on";
 }
 
 function fallo(donde: string, err: unknown): void {
@@ -77,9 +93,11 @@ export async function abrirTarjetaCorreo(
   now = Date.now(),
   send: LiveActivitySender = sendPush,
   avisarCallado: AvisoSender = (e, u, d, p) => sendBankMailNotice(e, u, d, p, send, { callado: true }),
+  canales: CanalesApns = CANALES_APNS,
 ): Promise<boolean> {
   if (!tarjetaCorreoEncendida(env) || !isBankMailExpense(payload)) return false;
   let callados = 0;
+  let canal: Canal | null = null;
   try {
     const pushes: { t: TokenInicioConSilencio; req: NonNullable<ReturnType<typeof pushDeInicio>> }[] = [];
     for (const t of await listarTokensInicio(env, userId)) {
@@ -100,20 +118,118 @@ export async function abrirTarjetaCorreo(
       return true;
     }
     await crearFila(env, userId, draftId, payload, now, now + CORREO_TARJETA_VIDA_MS);
-    let abiertas = 0;
-    for (const { t, req } of pushes) {
-      const resultado = await send(env, req).then(clasificarRespuesta, () => "reintentar" as const);
-      if (resultado === "enviado") abiertas++;
-      else if (resultado === "token_invalido") await olvidarTokenInicio(env, userId, t.token).catch((e) => fallo("olvidar token", e));
+    if (canalCorreoEncendido(env)) {
+      // Un canal es de un solo entorno de APNs. Manda producción; un build de desarrollo de la misma cuenta va por token.
+      canal = await prepararCanal(env, userId, draftId, pushes.every(({ t }) => t.sandbox), canales);
     }
-    console.log(`[correo-tarjeta] abrir enviadas=${abiertas} de=${pushes.length} silencio=${callados}`);
-    if (abiertas > 0) return true;
+    let abiertas = 0;
+    let porCanal = 0;
+    let escuchan = false;
+    for (const { t, req } of pushes) {
+      // Con canal, el push de inicio lleva el id; si así no cupiera, ese teléfono abre con su token.
+      const conCanal = canal?.sandbox === t.sandbox ? pushDeInicio(draftId, payload, t, now, canal.canalId) : null;
+      const resultado = await send(env, conCanal ?? req).then(clasificarRespuesta, () => "reintentar" as const);
+      // Sin respuesta de APNs, la tarjeta pudo abrirse igual: ese canal se conserva.
+      if (conCanal && (resultado === "enviado" || resultado === "reintentar")) escuchan = true;
+      if (resultado === "enviado") {
+        abiertas++;
+        if (conCanal) porCanal++;
+      } else if (resultado === "token_invalido") await olvidarTokenInicio(env, userId, t.token).catch((e) => fallo("olvidar token", e));
+    }
+    const detalle = canalCorreoEncendido(env) ? ` porCanal=${porCanal}` : "";
+    console.log(`[correo-tarjeta] abrir enviadas=${abiertas} de=${pushes.length} silencio=${callados}${detalle}`);
+    if (abiertas > 0) {
+      // Solo la abrieron teléfonos con token: un `end` a un canal sin nadie contaría como cierre y no retiraría nada.
+      if (canal && !escuchan) await borrarCanalDe(env, userId, draftId, canalParaGuardar(canal), canales);
+      return true;
+    }
   } catch (err) {
     fallo("abrir", err);
   }
+  // Nadie escucha ese canal. Si no se pudiera borrar, lo barre la limpieza diaria: su fila se va ahora.
+  if (canal) await canales.borrar(env, canal).catch((e) => fallo("borrar canal", e));
   // Ninguna salió: la fila sobra, porque el aviso va ahora. Si no se pudiera borrar, el cron lo repetiría a los 5 minutos.
   await borrarFila(env, userId, draftId).catch((e) => fallo("borrar fila", e));
   return false;
+}
+
+/**
+ * Crea el canal de la tarjeta y lo anota en su fila ANTES de abrirla: un canal que no está anotado no lo cerraría nadie.
+ * `null` si algo falla: la tarjeta se abre con el token de cada teléfono, como siempre. Nunca lanza.
+ */
+async function prepararCanal(env: Env, userId: string, draftId: string, sandbox: boolean, canales: CanalesApns): Promise<Canal | null> {
+  try {
+    // Guardado `1`: un teléfono sin red a los 5 minutos recibe el cierre cuando la recupera.
+    const r = await canales.crear(env, { sandbox, guardado: 1 });
+    if (!r.ok || !r.canalId) {
+      console.log(`[correo-tarjeta] canal sin crear status=${r.status ?? "-"} motivo=${r.reason ?? (r.transportError ? "transporte" : "-")} ms=${r.ms}`);
+      return null;
+    }
+    const canal: Canal = { canalId: r.canalId, sandbox };
+    const anotado = await guardarCanal(env, userId, draftId, canalParaGuardar(canal)).catch((err) => {
+      fallo("anotar canal", err);
+      return false;
+    });
+    if (anotado) return canal;
+    await canales.borrar(env, canal);
+  } catch (err) {
+    fallo("canal", err);
+  }
+  return null;
+}
+
+/** Borra el canal en APNs y lo olvida en la fila. `false`: sigue ahí y lo reintenta `limpiarCanales`. Nunca lanza. */
+async function borrarCanalDe(env: Env, userId: string, draftId: string, guardado: string, canales: CanalesApns): Promise<boolean> {
+  try {
+    const r = await canales.borrar(env, leerCanalGuardado(guardado));
+    if (!r.ok && !canalNoExiste(r)) return false;
+    await olvidarCanal(env, userId, draftId);
+    return true;
+  } catch (err) {
+    fallo("borrar canal", err);
+    return false;
+  }
+}
+
+/**
+ * Retira la tarjeta de todos los teléfonos: un solo `end` a su canal y, si algún teléfono la abrió con token (sin canal, o de
+ * otro entorno de APNs), el suyo. Después borra el canal, salvo que el `end` fallara por algo pasajero. Un canal que ya no
+ * existe no se reintenta. `habia`: había por dónde cerrarla. Quien llama ya reclamó el cierre.
+ */
+export async function retirarTarjeta(
+  env: Env,
+  userId: string,
+  draftId: string,
+  canalGuardado: string | null,
+  aviso: string | null,
+  now: number,
+  send: LiveActivitySender,
+  canales: CanalesApns,
+): Promise<{ habia: boolean; pendiente: boolean; enviados: number }> {
+  let pendiente = false;
+  let enviados = 0;
+  // El canal va primero: leer los tokens puede fallar y no debe dejar la tarjeta en pantalla.
+  if (canalGuardado) {
+    const r = await canales.enviar(env, {
+      ...leerCanalGuardado(canalGuardado),
+      event: "end",
+      contentState: JSON.parse(await estadoAlRetirar(env, userId, draftId, aviso)),
+      timestamp: now / 1000,
+      dismissalDate: (now - RETIRO_EN_EL_ACTO_MS) / 1000,
+      expirationSeconds: CANAL_GUARDADO_MAX_S,
+    });
+    if (r.ok) enviados++;
+    else console.log(`[correo-tarjeta] canal cierre status=${r.status ?? "-"} motivo=${r.reason ?? (r.transportError ? "transporte" : "-")}`);
+    if (falloPasajero(r)) pendiente = true;
+    else await borrarCanalDe(env, userId, draftId, canalGuardado, canales);
+  }
+  const actividades = await actividadesDe(env, userId, draftId);
+  const porToken = await cerrarActividades(env, userId, draftId, actividades, aviso, now, send);
+  return {
+    habia: canalGuardado !== null || actividades.length > 0,
+    pendiente: pendiente || porToken.pendiente,
+    enviados: enviados + porToken.enviados,
+  };
 }
 
 /**
@@ -183,6 +299,11 @@ export interface ResumenTarjetasCorreo {
    * puede seguir en pantalla. No suman en `cerradas` (YAL-633). Si el token llega después, `registrarActividad` la retira.
    */
   sinPermiso: number;
+  /**
+   * Canales de difusión que siguen vivos al terminar el minuto: los de las tarjetas abiertas y los que no se pudieron borrar.
+   * Si no baja, hay una fuga (Apple admite 10.000). Ausente si no hay ninguno.
+   */
+  canales?: number;
 }
 
 export type AvisoSender = (
@@ -389,6 +510,7 @@ export async function cerrarTarjetasCorreoVencidas(
   now = Date.now(),
   send: LiveActivitySender = sendPush,
   avisar: AvisoSender = (e, u, d, p, unico, callado) => sendBankMailNotice(e, u, d, p, send, { unico, callado }),
+  canales: CanalesApns = CANALES_APNS,
 ): Promise<ResumenTarjetasCorreo> {
   const resumen: ResumenTarjetasCorreo = { cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 };
   if (!tarjetaCorreoEncendida(env)) return resumen;
@@ -406,14 +528,13 @@ export async function cerrarTarjetasCorreoVencidas(
       // Cada fila por su lado: una que falle no deja sin aviso a las demás.
       try {
         if (fila.cerrada_en === null && (await reclamar(env, userId, draftId, "cerrada_en", now))) {
-          const actividades = await actividadesDe(env, userId, draftId);
-          if (actividades.length === 0) {
-            // Sin token de la tarjeta no hay nada que mandar: no es un cierre, y contarlo como tal escondía el fallo. La
-            // fila queda reclamada igual, para que un token tardío la retire en el acto (`registrarActividad`).
+          const { habia, pendiente, enviados } = await retirarTarjeta(env, userId, draftId, fila.canal_id, fila.aviso, now, send, canales);
+          if (!habia) {
+            // Sin canal ni token de la tarjeta no hay nada que mandar: no es un cierre, y contarlo como tal escondía el fallo.
+            // La fila queda reclamada igual, para que un token tardío la retire en el acto (`registrarActividad`).
             resumen.sinPermiso++;
             await asentarCierre(env, userId, draftId, "sin_permiso");
           } else {
-            const { pendiente, enviados } = await cerrarActividades(env, userId, draftId, actividades, fila.aviso, now, send);
             if (enviados > 0) await asentarCierre(env, userId, draftId, "enviado");
             if (pendiente && reintenta) {
               await soltar(env, userId, draftId, "cerrada_en");
@@ -455,12 +576,95 @@ export async function cerrarTarjetasCorreoVencidas(
   } catch (err) {
     fallo("cron", err);
   }
-  if (resumen.cerradas + resumen.avisos + resumen.reintentar + resumen.sinPermiso > 0) {
+  const vivos = await limpiarCanales(env, now, canales);
+  if (vivos > 0) resumen.canales = vivos;
+  if (resumen.cerradas + resumen.avisos + resumen.reintentar + resumen.sinPermiso + vivos > 0) {
+    const detalle = vivos > 0 ? ` canales=${vivos}` : "";
     console.log(
-      `[correo-tarjeta] cron cerradas=${resumen.cerradas} sinPermiso=${resumen.sinPermiso} avisos=${resumen.avisos} reintentar=${resumen.reintentar}`,
+      `[correo-tarjeta] cron cerradas=${resumen.cerradas} sinPermiso=${resumen.sinPermiso} avisos=${resumen.avisos} reintentar=${resumen.reintentar}${detalle}`,
     );
   }
   return resumen;
+}
+
+// --- La limpieza de canales (YAL-761) --------------------------------------------------------------------------------------
+
+/**
+ * Solo se limpian tarjetas cuyo cierre se reclamó hace más de esto. Reclamar va ANTES de mandar el `end`: borrar el canal
+ * entre las dos cosas dejaría la tarjeta en pantalla.
+ */
+export const CANAL_LIMPIEZA_MARGEN_MS = 5 * 60 * 1000;
+
+/**
+ * Reintenta borrar los canales de tarjetas ya cerradas. Corre cada minuto, también con la bandera del canal apagada: puede
+ * quedar alguno de antes. Devuelve cuántos canales siguen vivos. Nunca lanza.
+ */
+async function limpiarCanales(env: Env, now: number, canales: CanalesApns): Promise<number> {
+  try {
+    const filas = await filasConCanal(env);
+    let vivos = filas.length;
+    const cerradas = filas.filter((f) => f.cerrada_en !== null && Number(f.cerrada_en) <= now - CANAL_LIMPIEZA_MARGEN_MS);
+    for (const f of cerradas.slice(0, LIVEACTIVITY_LOTE)) {
+      if (await borrarCanalDe(env, f.user_id, f.draft_id, f.canal_id, canales)) vivos--;
+    }
+    return vivos;
+  } catch (err) {
+    fallo("limpiar canales", err);
+    return 0;
+  }
+}
+
+/** A qué minuto del día (UTC) corre la limpieza diaria: 9:17, las 4:17 en Lima. */
+export const CANAL_HUERFANOS_MINUTO_UTC = 9 * 60 + 17;
+/**
+ * Entre pedir la lista a Apple y leer D1. Un canal recién creado sale en la lista antes de quedar anotado en su fila; pasada
+ * esta espera, uno que siga sin fila no es de ninguna tarjeta que se esté abriendo.
+ */
+export const CANAL_HUERFANOS_ESPERA_MS = 30_000;
+/** Huérfanos que se borran por día y entorno, como mucho: cada uno es una llamada del mismo Worker. */
+export const CANAL_HUERFANOS_LOTE = 400;
+
+/**
+ * Una vez al día, borra los canales que Apple tiene y ninguna tarjeta recuerda: los de un Worker que murió entre crear el
+ * canal y anotarlo, o los de una fila o una cuenta que se borró antes. Solo con la bandera del canal encendida. Si la lista o
+ * D1 no se pueden leer, no borra nada. Devuelve cuántos borró, o `null` si no tocaba. Nunca lanza.
+ */
+export async function limpiarCanalesHuerfanos(
+  env: Env,
+  now = Date.now(),
+  canales: CanalesApns = CANALES_APNS,
+  esperar: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<number | null> {
+  if (!canalCorreoEncendido(env)) return null;
+  const hoy = new Date(now);
+  if (hoy.getUTCHours() * 60 + hoy.getUTCMinutes() !== CANAL_HUERFANOS_MINUTO_UTC) return null;
+  let borrados = 0;
+  for (const sandbox of [false, true]) {
+    const entorno = sandbox ? "sandbox" : "produccion";
+    try {
+      const lista = await canales.listar(env, { sandbox });
+      if (!lista.ok || !lista.canales) {
+        console.log(`[correo-tarjeta] huerfanos entorno=${entorno} sin lista status=${lista.status ?? "-"} motivo=${lista.reason ?? "-"}`);
+        continue;
+      }
+      if (lista.canales.length === 0) continue;
+      await esperar(CANAL_HUERFANOS_ESPERA_MS);
+      const enUso = new Set((await filasConCanal(env)).map((f) => f.canal_id));
+      const huerfanos = lista.canales.filter((canalId) => !enUso.has(canalParaGuardar({ canalId, sandbox })));
+      let deEste = 0;
+      for (const canalId of huerfanos.slice(0, CANAL_HUERFANOS_LOTE)) {
+        const r = await canales.borrar(env, { sandbox, canalId });
+        if (r.ok || canalNoExiste(r)) deEste++;
+        // Apple pide aflojar, o no contesta: mañana sigue.
+        else if (falloPasajero(r)) break;
+      }
+      borrados += deEste;
+      console.log(`[correo-tarjeta] huerfanos entorno=${entorno} canales=${lista.canales.length} huerfanos=${huerfanos.length} borrados=${deEste}`);
+    } catch (err) {
+      fallo(`huerfanos ${entorno}`, err);
+    }
+  }
+  return borrados;
 }
 
 /**

@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
 import type { ApnsPushRequest, ApnsPushResult } from "../src/push/apns";
+import type { CanalesApns, EnvioPorCanal } from "../src/push/apnsCanales";
 import type { DraftPayload } from "../src/mail/store";
 
 const SUB = "11111111-2222-3333-4444-555555555555";
@@ -30,6 +31,7 @@ const { default: worker } = await import("../src/index");
 const contrato = await import("../src/mail/liveactivityCorreo/contrato");
 const guardado = await import("../src/mail/liveactivityCorreo/guardado");
 const tarjeta = await import("../src/mail/liveactivityCorreo/tarjeta");
+const { usarTarjeta } = await import("../src/mail/liveactivityCorreo/rutas");
 const { processIncomingMail } = await import("../src/mail/email");
 const { BANK_MAIL_EXPENSE_CATEGORY, bankMailPushPayload } = await import("../src/mail/notify");
 const { deleteMailData, getOrCreateAddress, rememberMailPushToken } = await import("../src/mail/store");
@@ -704,6 +706,352 @@ describe("el canal y el resultado del cierre (YAL-760)", () => {
   });
 });
 
+describe("por canal de difusión (YAL-761)", () => {
+  const vence = AHORA + 5 * MIN;
+  const CANAL = "dHN0LXNyY2gtY2hubA==";
+  const OK = { ok: true, status: 200, host: "h", ms: 1 };
+  const mal = (status: number | undefined, reason?: string) => ({ ok: false, status, reason, host: "h", ms: 1, ...(status ? {} : { transportError: "x" }) });
+  type R = ReturnType<typeof mal> | typeof OK;
+
+  /** Un Apple de mentira que guarda sus canales por entorno, y apunta los `end` que recibe. */
+  function apple(falla: { crear?: () => R | null; enviar?: () => R | null; borrar?: () => R | null; listar?: () => R | null } = {}) {
+    const vivos = { sandbox: new Set<string>(), produccion: new Set<string>() };
+    const de = (sandbox: boolean) => (sandbox ? vivos.sandbox : vivos.produccion);
+    const ends: EnvioPorCanal[] = [];
+    let n = 0;
+    const canales: CanalesApns = {
+      crear: vi.fn(async (_e, o) => {
+        const f = falla.crear?.();
+        if (f) return f;
+        const canalId = n++ === 0 ? CANAL : `${CANAL}${n}`;
+        de(o.sandbox).add(canalId);
+        return { ...OK, status: 201, canalId };
+      }),
+      enviar: vi.fn(async (_e, e) => {
+        ends.push(e);
+        return falla.enviar?.() ?? (de(e.sandbox).has(e.canalId) ? OK : mal(400, "ChannelNotRegistered"));
+      }),
+      borrar: vi.fn(async (_e, o) => {
+        const f = falla.borrar?.();
+        if (f) return f;
+        return de(o.sandbox).delete(o.canalId) ? { ...OK, status: 204 } : mal(400, "ChannelNotRegistered");
+      }),
+      listar: vi.fn(async (_e, o) => falla.listar?.() ?? { ...OK, canales: [...de(o.sandbox)] }),
+    };
+    return { canales, vivos, ends };
+  }
+
+  function conCanal(opts?: Parameters<typeof makeEnv>[0]) {
+    const m = makeEnv(opts);
+    (m.env as unknown as Record<string, string>).LIVEACTIVITY_CORREO_CANAL = "on";
+    return m;
+  }
+
+  async function abierta(ap = apple(), opts?: Parameters<typeof makeEnv>[0]) {
+    const m = conCanal(opts);
+    await registrarInicio(m.env);
+    await registrarInicio(m.env, INICIO_B);
+    await rememberMailPushToken(m.env, SUB, AVISO_TOKEN, "ios-prod");
+    const a = apnsFalso();
+    expect(await tarjeta.abrirTarjetaCorreo(m.env, SUB, DRAFT_ID, GASTO, AHORA, a.send, undefined, ap.canales)).toBe(true);
+    return { ...m, ...ap, a };
+  }
+  const cron = (env: Env, now: number, a: ReturnType<typeof apnsFalso>, canales: CanalesApns) =>
+    tarjeta.cerrarTarjetasCorreoVencidas(env, now, a.send, undefined, canales);
+
+  it("apagada, el push de inicio es byte a byte el de siempre y no se llama a los canales", async () => {
+    const pedir = async (bandera?: string) => {
+      const { env } = makeEnv();
+      if (bandera) (env as unknown as Record<string, string>).LIVEACTIVITY_CORREO_CANAL = bandera;
+      await registrarInicio(env);
+      const a = apnsFalso();
+      const ap = apple();
+      await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send, undefined, ap.canales);
+      expect(ap.canales.crear).not.toHaveBeenCalled();
+      return JSON.stringify(a.enviados);
+    };
+    const hoy = await pedir();
+    expect(hoy).toContain('"input-push-token":1');
+    expect(await pedir("off")).toBe(hoy);
+    expect(await pedir("si")).toBe(hoy);
+  });
+
+  it("encendida: crea un canal con guardado 1, lo anota antes de abrir, y cada teléfono nace suscrito a él y sin token", async () => {
+    const { env } = conCanal();
+    await registrarInicio(env);
+    await registrarInicio(env, INICIO_B);
+    const ap = apple();
+    const a = apnsFalso();
+    const anotados: (string | null)[] = [];
+    const send = async (e: Env, r: ApnsPushRequest) => {
+      anotados.push(await guardado.canalDe(env, SUB, DRAFT_ID));
+      return a.send(e, r);
+    };
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, send, undefined, ap.canales)).toBe(true);
+    expect(ap.canales.crear).toHaveBeenCalledTimes(1);
+    expect(ap.canales.crear).toHaveBeenCalledWith(env, { sandbox: false, guardado: 1 });
+    expect(anotados).toEqual([CANAL, CANAL]);
+    const deHoy = contrato.pushDeInicio(DRAFT_ID, GASTO, { token: INICIO_A, sandbox: false, plantilla: PLANTILLA }, AHORA)!;
+    const { "input-push-token": _token, ...resto } = (deHoy.payload as { aps: Record<string, unknown> }).aps;
+    for (const i of [0, 1]) expect(a.aps(i)).toEqual({ ...resto, "input-push-channel": CANAL });
+    // El id no va al registro.
+    expect(logs.join("\n")).toContain("porCanal=2");
+    expect(logs.join("\n")).not.toContain(CANAL);
+  });
+
+  it("si el canal no se puede crear o anotar, la tarjeta se abre con el token, como hoy", async () => {
+    for (const r of [mal(400, "CannotCreateChannelConfig"), mal(400, "FeatureNotEnabled"), mal(503), mal(undefined)]) {
+      const { a, env, canales } = await abierta(apple({ crear: () => r }));
+      expect(a.aps(0)["input-push-token"]).toBe(1);
+      expect(a.aps(0)).not.toHaveProperty("input-push-channel");
+      expect(await guardado.canalDe(env, SUB, DRAFT_ID)).toBeNull();
+      // Y se cierra como hoy.
+      await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+      const b = apnsFalso();
+      expect(await cron(env, vence, b, canales)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0 });
+      expect(b.eventos()).toEqual(["end", "aviso"]);
+      expect(canales.enviar).not.toHaveBeenCalled();
+    }
+    // Sin la migración 0012 no hay dónde anotarlo: el canal recién creado se borra.
+    const sin = await abierta(apple(), { canales: false });
+    expect(sin.a.aps(0)["input-push-token"]).toBe(1);
+    expect(sin.vivos.produccion.size).toBe(0);
+  });
+
+  it("si ningún teléfono la abre, el canal se borra y no queda fila", async () => {
+    const { env, sqlite } = conCanal();
+    await registrarInicio(env);
+    const ap = apple();
+    const a = apnsFalso({ [INICIO_A]: respuesta(410, "Unregistered") });
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send, undefined, ap.canales)).toBe(false);
+    expect(ap.vivos.produccion.size).toBe(0);
+    expect(fila(sqlite)).toBeUndefined();
+  });
+
+  it("a los 5 minutos: un solo end al canal sin ningún token, el aviso una vez, y el canal borrado", async () => {
+    const { env, sqlite, canales, vivos, ends } = await abierta();
+    const a = apnsFalso();
+    expect(await cron(env, vence - 1, a, canales)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0, canales: 1 });
+    expect(ends).toEqual([]);
+
+    expect(await cron(env, vence, a, canales)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0 });
+    expect(a.eventos()).toEqual(["aviso"]);
+    expect(ends).toEqual([
+      {
+        canalId: CANAL,
+        sandbox: false,
+        event: "end",
+        contentState: contrato.estadoTarjetaCorreo(DRAFT_ID, GASTO, PLANTILLA),
+        timestamp: vence / 1000,
+        dismissalDate: vence / 1000 - 3600,
+        expirationSeconds: 8 * 3600,
+      },
+    ]);
+    expect(vivos.produccion.size).toBe(0);
+    expect(fila(sqlite)).toMatchObject({ canal_id: null, cierre: "enviado", cerrada_en: vence });
+
+    // Nada se repite ni se cuenta dos veces.
+    expect(await cron(env, vence + MIN, a, canales)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 });
+    expect(ends).toHaveLength(1);
+    expect(a.eventos()).toEqual(["aviso"]);
+  });
+
+  it("dos crons a la vez, o el cron y quien la usa, mandan un solo end", async () => {
+    const x = await abierta();
+    const a = apnsFalso();
+    const [r1, r2] = await Promise.all([cron(x.env, vence, a, x.canales), cron(x.env, vence, a, x.canales)]);
+    expect(x.ends).toHaveLength(1);
+    expect(r1.cerradas + r2.cerradas).toBe(1);
+
+    const y = await abierta();
+    await Promise.all([cron(y.env, vence, a, y.canales), usarTarjeta(y.env, SUB, DRAFT_ID, "guardado", vence, a.send, y.canales)]);
+    expect(y.ends).toHaveLength(1);
+    expect(y.vivos.produccion.size).toBe(0);
+  });
+
+  it("al guardarla desde un teléfono: un end al canal en el acto, sin aviso después", async () => {
+    const { env, sqlite, canales, vivos, ends } = await abierta();
+    const a = apnsFalso();
+    expect(await usarTarjeta(env, SUB, DRAFT_ID, "guardado", AHORA + MIN, a.send, canales)).toBe(true);
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toMatchObject({ event: "end", dismissalDate: (AHORA + MIN) / 1000 - 3600 });
+    expect(vivos.produccion.size).toBe(0);
+    await cron(env, vence, a, canales);
+    expect(ends).toHaveLength(1);
+    expect(a.eventos()).toEqual([]);
+    expect(fila(sqlite)).toMatchObject({ canal_id: null, cierre: null, resultado: "guardado" });
+  });
+
+  it("si el end falla por algo pasajero, el cron lo reintenta: también en una ya usada, que no tiene ningún token", async () => {
+    let caido: R | null = mal(503);
+    const x = await abierta(apple({ enviar: () => caido }));
+    const a = apnsFalso();
+    expect(await cron(x.env, vence, a, x.canales)).toEqual({ cerradas: 0, avisos: 1, reintentar: 1, sinPermiso: 0, canales: 1 });
+    expect(x.vivos.produccion.size).toBe(1);
+    expect(fila(x.sqlite)).toMatchObject({ cierre: null, cerrada_en: null, canal_id: CANAL });
+    caido = null;
+    expect(await cron(x.env, vence + MIN, a, x.canales)).toEqual({ cerradas: 1, avisos: 0, reintentar: 0, sinPermiso: 0 });
+    expect(fila(x.sqlite)).toMatchObject({ cierre: "enviado", canal_id: null });
+
+    caido = mal(undefined);
+    const y = await abierta(apple({ enviar: () => caido }));
+    const b = apnsFalso();
+    await usarTarjeta(y.env, SUB, DRAFT_ID, "editado", AHORA + MIN, b.send, y.canales);
+    expect(y.vivos.produccion.size).toBe(1);
+    caido = null;
+    await cron(y.env, AHORA + 2 * MIN, b, y.canales);
+    expect(y.ends).toHaveLength(2);
+    expect(y.vivos.produccion.size).toBe(0);
+    expect(b.eventos()).toEqual([]);
+  });
+
+  it("pasados 30 minutos deja de reintentar, queda fallido y el canal se limpia", async () => {
+    const { env, sqlite, canales, vivos } = await abierta(apple({ enviar: () => mal(503) }));
+    const a = apnsFalso();
+    await cron(env, vence, a, canales);
+    const tarde = vence + 30 * MIN;
+    expect(await cron(env, tarde, a, canales)).toMatchObject({ reintentar: 0, canales: 1 });
+    expect(fila(sqlite)).toMatchObject({ cierre: "fallido", cerrada_en: tarde });
+    await cron(env, tarde + 5 * MIN, a, canales);
+    expect(canales.enviar).toHaveBeenCalledTimes(2);
+    expect(vivos.produccion.size).toBe(0);
+  });
+
+  it("si el canal ya no existe, se da por terminada sin reintentar", async () => {
+    const { env, sqlite, canales, vivos } = await abierta();
+    vivos.produccion.clear();
+    const a = apnsFalso();
+    expect(await cron(env, vence, a, canales)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0 });
+    expect(fila(sqlite)).toMatchObject({ canal_id: null, cierre: "fallido" });
+    await cron(env, vence + MIN, a, canales);
+    expect(canales.enviar).toHaveBeenCalledTimes(1);
+  });
+
+  it("un canal que no se pudo borrar se reintenta, sin repetir el end, y se ve en el registro", async () => {
+    let roto = true;
+    const { env, canales, vivos, ends } = await abierta(apple({ borrar: () => (roto ? mal(503) : null) }));
+    const a = apnsFalso();
+    expect(await cron(env, vence, a, canales)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0, canales: 1 });
+    expect(logs.some((l) => l.endsWith("reintentar=0 canales=1"))).toBe(true);
+    roto = false;
+    // Antes del margen no se toca: otro Worker podría estar a mitad de un cierre.
+    await cron(env, vence + 4 * MIN, a, canales);
+    expect(vivos.produccion.size).toBe(1);
+    // También con la bandera ya apagada: es un canal de antes.
+    (env as unknown as Record<string, string>).LIVEACTIVITY_CORREO_CANAL = "off";
+    expect(await cron(env, vence + 5 * MIN, a, canales)).toEqual({ cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 });
+    expect(vivos.produccion.size).toBe(0);
+    expect(ends).toHaveLength(1);
+  });
+
+  it("la limpieza no borra el canal de una tarjeta que se está cerrando", async () => {
+    const { env, canales, vivos } = await abierta();
+    await guardado.reclamar(env, SUB, DRAFT_ID, "cerrada_en", vence);
+    await cron(env, vence, apnsFalso(), canales);
+    expect(canales.borrar).not.toHaveBeenCalled();
+    expect(vivos.produccion.size).toBe(1);
+  });
+
+  it("si la bandera se apaga con la tarjeta abierta, se cierra igual por su canal", async () => {
+    const { env, canales, ends } = await abierta();
+    (env as unknown as Record<string, string>).LIVEACTIVITY_CORREO_CANAL = "off";
+    expect(await cron(env, vence, apnsFalso(), canales)).toMatchObject({ cerradas: 1, sinPermiso: 0 });
+    expect(ends).toHaveLength(1);
+  });
+
+  it("una cuenta con un build de desarrollo y uno de la tienda: el canal es de producción y el otro va por token", async () => {
+    const { env, sqlite } = conCanal();
+    await registrarInicio(env, INICIO_A);
+    await guardado.guardarTokenInicio(env, SUB, INICIO_B, true, PLANTILLA, AHORA);
+    const ap = apple();
+    const a = apnsFalso();
+    await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send, undefined, ap.canales);
+    expect(a.aps(0)["input-push-channel"]).toBe(CANAL);
+    expect(a.aps(1)["input-push-token"]).toBe(1);
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, guardado.canalParaGuardar({ canalId: ACTIVIDAD, sandbox: true }), AHORA, a.send);
+    const b = apnsFalso();
+    expect(await cron(env, vence, b, ap.canales)).toMatchObject({ cerradas: 1 });
+    expect(ap.ends).toHaveLength(1);
+    expect(b.enviados[0]).toMatchObject({ deviceToken: ACTIVIDAD, sandbox: true });
+    expect(fila(sqlite)).toMatchObject({ cierre: "enviado" });
+  });
+
+  it("solo builds de desarrollo: el canal es de sandbox, y se cierra y se borra en sandbox", async () => {
+    const { env, sqlite } = conCanal();
+    await guardado.guardarTokenInicio(env, SUB, INICIO_A, true, PLANTILLA, AHORA);
+    const ap = apple();
+    await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, apnsFalso().send, undefined, ap.canales);
+    expect(fila(sqlite)).toMatchObject({ canal_id: `sandbox:${CANAL}` });
+    await cron(env, vence, apnsFalso(), ap.canales);
+    expect(ap.ends[0]).toMatchObject({ canalId: CANAL, sandbox: true });
+    expect(ap.vivos.sandbox.size).toBe(0);
+  });
+
+  it("si solo la abrió un teléfono con token, el canal sin nadie se borra y no cuenta como cierre", async () => {
+    const { env, sqlite } = conCanal();
+    await registrarInicio(env, INICIO_A);
+    await guardado.guardarTokenInicio(env, SUB, INICIO_B, true, PLANTILLA, AHORA);
+    const ap = apple();
+    const a = apnsFalso({ [INICIO_A]: respuesta(400, "BadDeviceToken") });
+    expect(await tarjeta.abrirTarjetaCorreo(env, SUB, DRAFT_ID, GASTO, AHORA, a.send, undefined, ap.canales)).toBe(true);
+    expect(ap.vivos.produccion.size).toBe(0);
+    expect(await cron(env, vence, apnsFalso(), ap.canales)).toMatchObject({ cerradas: 0, sinPermiso: 1 });
+    expect(fila(sqlite)).toMatchObject({ cierre: "sin_permiso" });
+  });
+
+  describe("la limpieza diaria", () => {
+    const HORA = Date.parse("2026-12-18T09:17:00Z");
+    const diaria = (env: Env, canales: CanalesApns, now = HORA, esperar = async () => {}) =>
+      tarjeta.limpiarCanalesHuerfanos(env, now, canales, esperar);
+
+    it("borra solo los que no son de ninguna tarjeta, en los dos entornos", async () => {
+      const { env, canales, vivos } = await abierta();
+      vivos.produccion.add("aHVlcmZhbm8=");
+      // El mismo id en el otro entorno es otro canal.
+      vivos.sandbox.add(CANAL);
+      expect(await diaria(env, canales)).toBe(2);
+      expect([...vivos.produccion]).toEqual([CANAL]);
+      expect([...vivos.sandbox]).toEqual([]);
+    });
+
+    it("corre una vez al día y solo con la bandera encendida", async () => {
+      const { env, canales } = await abierta();
+      let veces = 0;
+      for (let m = 0; m < 24 * 60; m++) if ((await diaria(env, canales, HORA + m * MIN)) !== null) veces++;
+      expect(veces).toBe(1);
+      (env as unknown as Record<string, string>).LIVEACTIVITY_CORREO_CANAL = "off";
+      expect(await diaria(env, canales)).toBeNull();
+    });
+
+    it("no toca el canal de una tarjeta que se abre mientras corre", async () => {
+      const { env, canales, vivos } = await abierta();
+      const otro = DRAFT_ID.replace(/1$/, "2");
+      vivos.produccion.add("bnVldm8=");
+      await guardado.crearFila(env, SUB, otro, GASTO, AHORA, vence);
+      // Apple ya lo lista; se anota en D1 un instante después.
+      expect(await diaria(env, canales, HORA, async () => void (await guardado.guardarCanal(env, SUB, otro, "bnVldm8=")))).toBe(0);
+      expect(vivos.produccion.size).toBe(2);
+    });
+
+    it("si la lista o D1 no se pueden leer, no borra nada", async () => {
+      const x = await abierta(apple({ listar: () => mal(503) }));
+      expect(await diaria(x.env, x.canales)).toBe(0);
+      const y = await abierta();
+      y.sqlite.exec("DROP TABLE correo_tarjeta");
+      expect(await diaria(y.env, y.canales)).toBe(0);
+      expect(x.canales.borrar).not.toHaveBeenCalled();
+      expect(y.canales.borrar).not.toHaveBeenCalled();
+    });
+
+    it("si Apple frena, para y sigue otro día", async () => {
+      const { env, canales, vivos } = await abierta(apple({ borrar: () => mal(429, "TooManyRequests") }));
+      for (const c of ["YQ==", "Yg==", "Yw=="]) vivos.produccion.add(c);
+      expect(await diaria(env, canales)).toBe(0);
+      expect(canales.borrar).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
 describe("las rutas", () => {
   it("inicio-token guarda el token con su plantilla 60 días y dice si está encendida", async () => {
     const { env, store } = makeEnv();
@@ -870,12 +1218,14 @@ describe("el aviso del gasto", () => {
 describe("wrangler.toml", () => {
   // Nació apagada; se encendió en staging y producción con el despliegue del 18-dic-2026 y el repo lo refleja (YAL-629).
   // La de Apple Pay por push sigue apagada: encender una no enciende la otra.
-  it("encendida en los dos entornos, la de Apple Pay sigue apagada, y los dos tienen el cron de cada minuto", () => {
+  // La de canales entra apagada en los dos: en staging falta medirla (`/v1/debug/canales`) y en producción, la QA (YAL-761).
+  it("encendida en los dos entornos, la de Apple Pay y la de canales siguen apagadas, y los dos tienen el cron de cada minuto", () => {
     const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
     const seccion = (nombre: string) => toml.split(`\n[${nombre}]\n`)[1].split(/\n\[/)[0];
     for (const s of ["vars", "env.production.vars"]) {
       expect(seccion(s)).toMatch(/^LIVEACTIVITY_CORREO = "on"$/m);
       expect(seccion(s)).toMatch(/^LIVEACTIVITY_PUSH = "off"$/m);
+      expect(seccion(s)).toMatch(/^LIVEACTIVITY_CORREO_CANAL = "off"$/m);
     }
     for (const s of ["triggers", "env.production.triggers"]) expect(seccion(s)).toContain('crons = ["* * * * *"]');
   });
