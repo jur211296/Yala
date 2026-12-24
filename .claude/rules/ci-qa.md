@@ -24,21 +24,24 @@ de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
 |---|---|---|
-| Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `unit` (un Mac: compila y corre todo) → `tests` |
+| Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `unit` y `unit-ayudante` → `tests` |
 | UI (XCUITest) | No: advisory y solo en la nocturna | job `ui` |
 | UI de lo tocado | No corre en el CI: solo en el paso 3 de `/gate`, en local | `qa/scripts/interfaz-de-lo-tocado.py` |
 | Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de la rama base) |
 | El aviso a Grok | No, salvo que no quede ningún canal | job `aviso` |
 
-## Un PR pide un solo Mac (2026-12-24, YAL-738)
+## Un PR necesita un Mac, y pide un ayudante (2026-12-24, YAL-738)
 
-El job `unit` compila y, en la misma máquina, corre pure-logic entero y después context-based. Antes eran cuatro Mac:
-`build` y una matriz de tres.
+`unit` y `unit-ayudante` tienen los mismos pasos (ancla `pasos_unit`). Los dos compilan; `unit` corre la primera mitad de
+pure-logic y context-based, y la segunda mitad es de quien llegue antes (`ci-unit-relevo.py`). Si GitHub no da el
+ayudante, `unit` lo corre todo y nadie lo espera. Antes eran cuatro Mac obligatorios: `build` y una matriz de tres.
 
-- **Lo que manda es cuántas máquinas se piden.** Del 22 al 24-dic GitHub no dio Mac al 47 % de los jobs que lo pidieron
-  (actions/runner-images#15291) y los demás esperaron 11-42 min de mediana. **No añadas un job `xcode-27` a los PR**
-  para ganar minutos: cada petición más puede dejar el PR entero esperando un relanzamiento.
-- **Tampoco se parte dentro del Mac.** El límite del runner es la memoria (7,5 GB), no los núcleos: dos o tres
+- **Lo que manda es cuántas máquinas hacen falta para salir en verde.** Del 22 al 24-dic GitHub no dio Mac al 47 % de los
+  jobs que lo pidieron (actions/runner-images#15291) y los demás esperaron 11-42 min de mediana. **No añadas un job
+  `xcode-27` del que dependa `tests`**: cada uno puede dejar el PR entero esperando un relanzamiento.
+- **Un verde del ayudante no prueba nada por sí solo**: su job sale verde también cuando se saltó la mitad. `tests` mira el
+  paso, no el job. Si renombras el paso o los jobs, cambia las constantes de `ci-unit-relevo.py` (el banco lo caza).
+- **No se parte dentro del Mac.** El límite del runner es la memoria (7,5 GB), no los núcleos: dos o tres
   simuladores a la vez tardan más que uno, también aligerados. Medido en `tickets/done/yala-ci-bajo-60-minutos.md`.
 - **El simulador arranca aligerado** (`SIM_ALIGERAR=1` → `ci-simulador-aligerar.sh`): 136 servicios de iOS que Yala no
   usa se apagan antes del primer arranque. Si una prueba nueva necesita uno, quítalo de esa lista. **No apagues**
@@ -48,7 +51,7 @@ El job `unit` compila y, en la misma máquina, corre pure-logic entero y despué
   que llevan código: juntos, la cifra depende más de cuántos fueron de documentos que del CI.
 - Las secciones de abajo que hablan de «el job `build`» y «las tandas del job `unit`» valen para los pasos de este job.
 
-## Compilar, repartir y juzgar los unit (2026-11-21; en un solo job desde el 2026-12-24)
+## Compilar, repartir y juzgar los unit (2026-11-21)
 
 Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR que compilaba tardaba
 ~66 min en el p50: build desde cero (~27), pure-logic (~23) y context-based (~4) en serie en un runner.

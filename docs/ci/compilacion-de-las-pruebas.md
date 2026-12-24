@@ -1,6 +1,6 @@
 # Cómo compila el CI las pruebas de un PR (16-dic-2026)
 
-Para quien toque cómo compila el job `unit` (hasta el 24-dic, el job `build`) de `.github/workflows/qa.yml`. Medido en el runner del CI (M1 virtual, 3 núcleos,
+Para quien toque cómo compila el job `unit` (hasta el 24-dic, el job `build`; hoy también `unit-ayudante`, con los mismos pasos) de `.github/workflows/qa.yml`. Medido en el runner del CI (M1 virtual, 3 núcleos,
 7,5 GB, Xcode 27.1) y en la Max (M6, Xcode 27.3, `-jobs 2`). Lote L25, card YAL-39.
 
 ## Lo que se medía y lo que era

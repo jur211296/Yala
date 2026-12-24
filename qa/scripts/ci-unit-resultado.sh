@@ -12,12 +12,12 @@
 # nada quedó en rojo. Por eso falla cerrado: un resultado vacío (tanda cancelada, salida perdida,
 # build caído) es rojo, nunca «no aplica».
 #
-# DESDE EL 2026-12-24 (YAL-738) el job `unit` compila y corre pure-logic entero en un Mac: `qa.yml` pasa
-# `TANDAS="1"` y `BUILD` es el `outcome` del paso de compilar.
+# DESDE EL 2026-12-24 (YAL-738) `BUILD` es el `outcome` de compilar en el job `unit`, y las tandas son dos mitades:
+# la segunda la corre `unit` o su ayudante (`ci-unit-relevo.py`), y aquí llega su resultado venga de donde venga.
 #
 # Entorno:
 #   BUILD, UNIT            el resultado de compilar y `needs.unit.result`
-#   TANDAS                 los resultados de pure-logic que hay que mirar, separados por espacios
+#   TANDAS                 las tandas que hay que mirar, separadas por espacios («1 2»)
 #   PURE_<k>, ROJOS_<k>    `outcome` del paso pure-logic de la tanda k y los tests que siguen en rojo
 #   CONTEXTO, CONTEXTO_ROJOS   lo mismo, del paso context-based (corre en la tanda 1)
 #
@@ -43,14 +43,12 @@ for k in $TANDAS; do
     *) pure="" ;;
   esac
   [ -z "$rj" ] || rojos="$rojos${rojos:+ }$rj"
-  # Con una sola entrada (lo normal desde el 2026-12-24) es el conjunto: el número sobra.
-  paso="pure-logic, tanda $k"; [ "$k" != "$TANDAS" ] || paso="pure-logic (entero)"
-  filas="$filas| $paso | ${r:-sin resultado} | ${rj:-} |\n"
+  filas="$filas| pure-logic, tanda $k | ${r:-sin resultado} | ${rj:-} |\n"
 done
 
 contexto="${CONTEXTO:-}"
 case "$contexto" in success|failure) ;; *) contexto="" ;; esac
-filas="$filas| context-based | ${contexto:-sin resultado} | ${CONTEXTO_ROJOS:-} |\n"
+filas="$filas| context-based (tanda 1) | ${contexto:-sin resultado} | ${CONTEXTO_ROJOS:-} |\n"
 
 {
   echo "unit_pure=$pure"

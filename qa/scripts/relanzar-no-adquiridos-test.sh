@@ -203,6 +203,18 @@ for n in $(python3 -c "import importlib.util as u,sys; s=u.spec_from_file_locati
   caso "VEREDICTOS «${nombre}» existe en qa.yml" "$c" 1
 done
 
+# El ayudante de los unit (2026-12-24): si falta él solo no se relanza; si faltan los dos, se piden los dos.
+AYUDA="16:Unit tests (ayudante):cancelled:0:-:a"
+escenario soloayuda pull_request 1 "11:Unit tests:success:20:r,12:tests:success:6:r,$AYUDA"
+correr soloayuda >/dev/null; caso "solo faltó el ayudante: nada" "$(posts soloayuda)" ""
+escenario faltanambos pull_request 1 "11:Unit tests:cancelled:0:-:a,$AYUDA,$TESTS"
+correr faltanambos >/dev/null; caso "faltan los dos: relanza los fallidos" "$(posts faltanambos)" "repos/o/r/actions/runs/900/rerun-failed-jobs"
+escenario ayudayrojo pull_request 1 "11:Unit tests:failure:20:r,$AYUDA,$TESTS"
+correr ayudayrojo >/dev/null; caso "falta el ayudante y hay un rojo real: nada" "$(posts ayudayrojo)" ""
+escenario ayudaenrojo pull_request 1 "11:Unit tests:cancelled:0:-:a,17:Unit tests (tanda 9):cancelled:0:-:a,16:Unit tests (ayudante):failure:20:r,$TESTS"
+correr ayudaenrojo >/dev/null; caso "varios sin máquina y el ayudante en rojo: a mano" "$(posts ayudaenrojo)" ""
+caso "PRESCINDIBLES existe en qa.yml" "$(grep -cxF '    name: Unit tests (ayudante)' "$RAIZ/.github/workflows/qa.yml")" 1
+
 # El workflow que lo llama: dispara al acabar QA y pide permiso para relanzar.
 W="$RAIZ/.github/workflows/relanzar-no-adquiridos.yml"
 caso "el workflow escucha a QA" "$(grep -cE "workflows: \[ *'?QA'? *\]" "$W")" 1

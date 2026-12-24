@@ -27,6 +27,9 @@ QUÉ RELANZA, Y SOLO ESO:
   con él los que dependen de él) y el rojo de verdad sigue rojo. Con otro rojo de verdad y varios no
   adquiridos no relanza nada en un PR o un push: lo dice, y se decide a mano.
 
+EL AYUDANTE DE LOS UNIT NO SE RELANZA (2026-12-24, YAL-738): sin él, el Mac principal corre toda la suite y `tests` da
+el veredicto igual. Si faltaron los dos, relanzar los fallidos del run vuelve a pedir ambos.
+
 POR QUÉ 6 (2026-12-23, Jürgen; medición en el PR 1688). El 22 y el 23-dic GitHub no dio máquina al 48 % de los
 jobs de PR, y el segundo intento caía igual. Con un relanzamiento pasaba solo ~35 % de los PR; con 6 intentos,
 ~95 % (estimado). Un job que no arranca no gasta minutos.
@@ -58,6 +61,8 @@ NOCTURNA_HORAS = 12
 # Jobs de `qa.yml` que solo juzgan el resultado de otros (`needs`): su rojo es consecuencia del job no
 # adquirido y se relanzan con él. El banco comprueba que estos nombres siguen existiendo en `qa.yml`.
 VEREDICTOS = ("tests", "¿Se ha enterado alguien de los rojos de test?")
+# Un Mac que ayuda si llega: que falte él solo no es motivo para relanzar. El banco comprueba el nombre en `qa.yml`.
+PRESCINDIBLES = ("Unit tests (ayudante)",)
 ROJOS = ("failure", "cancelled", "timed_out")
 
 
@@ -102,6 +107,8 @@ def decidir(run, jobs, anotaciones_de, cabeza_vigente, rama_por_defecto, ahora):
     sin_runner = [j for j in rojos if no_adquirido(j, anotaciones.get(j["id"], []))]
     if not sin_runner:
         return None, "ningún job no adquirido: el rojo es de otra cosa"
+    if all(j.get("name") in PRESCINDIBLES for j in sin_runner):
+        return None, f"solo faltó {sin_runner[0]['name']}, que no hace falta: `tests` ya dio el veredicto"
     nombres = ", ".join(j["name"] for j in sin_runner)
     if nocturna:
         if any(CANCELADO_A_MANO in (a.get("message") or "") for lista in anotaciones.values() for a in lista):
@@ -113,6 +120,8 @@ def decidir(run, jobs, anotaciones_de, cabeza_vigente, rama_por_defecto, ahora):
         return None, f"no adquirido ({nombres}), pero el commit ya no es el vigente: no se relanza"
     vez = f"relanzamiento {intento} de {RELANZAMIENTOS}"
     reales = [j for j in rojos if j.get("steps") and j.get("name") not in VEREDICTOS]
+    if reales:
+        sin_runner = [j for j in sin_runner if j.get("name") not in PRESCINDIBLES]
     if not reales:
         return ("run", run["id"]), f"relanzo los fallidos del run ({vez}): no adquirido(s) {nombres}"
     otros = ", ".join(j["name"] for j in reales)
