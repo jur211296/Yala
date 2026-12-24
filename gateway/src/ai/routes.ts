@@ -1,4 +1,4 @@
-import { BUDGETS_SUGGEST_SCHEMA, CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
+import { BUDGETS_SUGGEST_SCHEMA, CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, STATEMENT_MATCH_SCHEMA, TEXT_PARSE_SCHEMA, withInstallments } from "./schemas";
 import type { TaskId } from "./tasks";
 
 /**
@@ -153,6 +153,9 @@ const PHOTO_SCHEMA = {
   },
 } as const;
 
+/** Una página de un estado de cuenta: lo de la foto más la tabla de compras en cuotas (YAL-715). */
+export const STATEMENT_SCHEMA = withInstallments(PHOTO_SCHEMA, PHOTO_SCHEMA.schema.properties.transactions.items.properties.merchantKind);
+
 const INTENT_SCHEMA = {
   name: "chat_intent",
   schema: {
@@ -228,7 +231,7 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     params: {
       reasoningEffort: "low",
       responseFormat: "json_object",
-      jsonSchema: PHOTO_SCHEMA,
+      jsonSchema: STATEMENT_SCHEMA,
       image: { detail: "high", maxEdge: 1536 },
       maxOutputTokens: 12000,
     },
@@ -413,6 +416,15 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     provider: "openai",
     model: "gpt-6-luna",
     params: { reasoningEffort: "low", responseFormat: "json_object", maxOutputTokens: 800 },
+    retries: 0,
+  },
+  // 97,9 % en 32 casos inventados × 3 (23-dic-2026), 0 pares inventados y 2 perdidos; p95 2,8 s contra los 12 s que espera la
+  // app; 0,11 USD por 1 000. Sin reintento.
+  "statement.match": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: { reasoningEffort: "low", responseFormat: "json_object", jsonSchema: STATEMENT_MATCH_SCHEMA, strictSchema: true, maxOutputTokens: 2500 },
     retries: 0,
   },
   // Presupuestos y avisos con IA (2.4, lote 3): SIN banco todavía. Misma familia que insights.ants (leer agregados, elegir

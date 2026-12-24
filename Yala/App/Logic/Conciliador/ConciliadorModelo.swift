@@ -11,6 +11,7 @@
 //    «Estado de cuenta» («A la Bandeja»); lo no marcado no se guarda;
 //  - «Usar el del banco» cambia el monto del registro de Yala;
 //  - lo que está solo en Yala y la persona mueve, pasa a la otra cuenta;
+//  - «Sí, es el mismo» (YAL-712) cambia el monto del registro si el banco cobró otro;
 //  - las parejas con otro nombre enseñan a Yala el nombre del banco (`MerchantMemoryService`, sin aporte a «Comercios en
 //    común»).
 //
@@ -18,6 +19,9 @@
 //  otra divisa): las filas leídas se reparten por moneda (`ConciliadorTarjeta`), cada línea tiene su resultado y su saldo,
 //  y cada fila se guarda en su línea. `resultado` es el de la principal; `resultados`, todos. Una cuenta normal es un
 //  grupo de una línea y se comporta como siempre.
+//
+//  Las cuotas (YAL-715): una cuota sin compra en Yala se registra como la compra completa (`comprasCompletas`) o sola; y si la
+//  compra ya está como un solo gasto, ese gasto pasa a cuotas (`convertidos`) en vez de crear otro.
 //
 
 import Foundation
@@ -46,6 +50,8 @@ final class ConciliadorModelo: Identifiable {
         let destino: ConciliadorLogica.Destino
         let fueRegalo: Bool
         var ajustado = false
+        /// Gastos que ya estaban y pasaron a cuotas.
+        var pasadosACuotas = 0
         /// Una entrada por línea de la tarjeta, la principal primero (una sola en una cuenta normal).
         var lineas: [ResumenLinea] = []
 
@@ -82,6 +88,12 @@ final class ConciliadorModelo: Identifiable {
     var resultado: ConciliadorMotor.Resultado? { resultados.first?.resultado }
     /// Un resultado por línea de la tarjeta, la principal primero.
     private(set) var resultados: [ConciliadorTarjeta.ResultadoLinea] = []
+    /// Lo que salió de comparar, antes de que la persona conteste «¿Son el mismo gasto?». `resultados` es esto con sus
+    /// respuestas puestas, y por eso deshacer es quitar la última.
+    @ObservationIgnored private var comparado: [ConciliadorTarjeta.ResultadoLinea] = []
+    /// Lo contestado, por cobro y registro, y en qué orden.
+    private(set) var respuestas: [ConciliadorMotor.Pregunta: ConciliadorMotor.Respuesta] = [:]
+    private(set) var ordenDeRespuestas: [ConciliadorMotor.Pregunta] = []
     /// Las cuentas de cada línea, en el orden de `resultados`.
     private(set) var lineas: [Account] = []
     private(set) var pantalla: ConciliadorLogica.Pantalla?
@@ -91,17 +103,29 @@ final class ConciliadorModelo: Identifiable {
     var marcadas: Set<Int> = []
     /// Cuotas ya registradas que la persona marca igual: salen desmarcadas.
     var cuotasMarcadas: Set<Int> = []
+    /// Lo que falta y se registra como su compra en cuotas completa, no solo la cuota del mes.
+    private(set) var comprasCompletas: Set<Int> = []
+    /// Gastos que ya están en Yala y pasan a cuotas al guardar (por la fila del banco).
+    private(set) var convertidos: Set<Int> = []
+    /// Las dudosas a las que la persona dijo «Sí, pasarla a cuotas».
+    private(set) var reconocidas: Set<Int> = []
+    /// Las filas que «no son» el gasto que la app creía, en orden.
+    private(set) var separadas: [Int] = []
     /// Montos distintos en los que se usa el del banco.
     var corregidos: Set<Int> = []
     /// Registros solo en Yala que se mueven a otra cuenta.
     var movidos: [String: Account] = [:]
     var verCoinciden = false
+    /// Enseña el permiso de IA del conciliador (solo con los datos en iCloud privado).
+    var pidePermisoIA = false
 
     let lector: EstadoDeCuentaLector
     @ObservationIgnored private(set) var borradores: [Int: InboxDraft] = [:]
     @ObservationIgnored private var registros: [String: TransactionItem] = [:]
     /// En qué línea va cada fila del banco (por su id), para guardarla ahí.
     @ObservationIgnored private var lineaDeLaFila: [Int: Account] = [:]
+    /// Sube con cada comparación: una respuesta de la IA de otra vuelta no se aplica.
+    @ObservationIgnored private var vuelta = 0
     @ObservationIgnored private var seguirConLoLeido = false
     @ObservationIgnored private var verLaLista = false
     @ObservationIgnored private var aceptaLaCuenta = false
@@ -150,9 +174,47 @@ final class ConciliadorModelo: Identifiable {
         paso = 2
         comparar(context: context)
         await espera.completar()
+        await segundaPasada(espera: espera)
+    }
+
+    /// Los pares de la IA llegan antes de enseñar la lista: después, moverían las filas bajo el dedo. Si hace falta el
+    /// permiso, se para en «Buscando los que tienen otro nombre» hasta que la persona contesta (`contestarPermisoIA`).
+    /// `espera` es el mínimo del paso para que se vea la Gota (card YAL-725): lo que tarde la IA ya cuenta.
+    private func segundaPasada(espera: ConciliadorEspera.Pasos? = nil) async {
+        fase = .leyendo
         paso = 3
-        await espera.completar()
+        let estaVuelta = vuelta
+        if !peticionesDeIA().isEmpty {
+            switch ConciliadorIAServicio.permisoActual() {
+            case .falta:
+                pidePermisoIA = true
+                return
+            case .concedido:
+                await proponerConIA()
+            case .no:
+                break
+            }
+        }
+        if let espera { await espera.completar() }
+        guard vuelta == estaVuelta else { return }
         paso = 4
+        if let espera { await espera.gestoFinal() }
+        fase = .resultado
+    }
+
+    /// «Usar la IA» o «Ahora no». Con «Ahora no» sigue con lo que vio la app, y la próxima conciliación vuelve a preguntar.
+    func contestarPermisoIA(_ acepta: Bool) async {
+        pidePermisoIA = false
+        guard fase == .leyendo else { return }
+        let estaVuelta = vuelta
+        if acepta {
+            ConciliadorIAServicio.aceptarPermiso()
+            await proponerConIA()
+        }
+        guard vuelta == estaVuelta else { return }
+        paso = 4
+        // La espera de la lectura terminó al pedir el permiso: el «lo hizo» empieza a contar aquí.
+        let espera = ConciliadorEspera.shared.pasos(de: id, desenlace: lector.desenlace)
         await espera.gestoFinal()
         fase = .resultado
     }
@@ -173,11 +235,16 @@ final class ConciliadorModelo: Identifiable {
     func aceptarEstaCuenta(context: ModelContext) {
         aceptaLaCuenta = true
         comparar(context: context)
+        guard !peticionesDeIA().isEmpty else { return }
+        Task { @MainActor in await segundaPasada() }
     }
 
     /// «Cambiar el archivo»: vuelve al principio con el mismo mes.
     func volverAEmpezar() {
         descartarBorradores()
+        vuelta += 1
+        comparado = []
+        olvidarRespuestas()
         resultados = []
         pantalla = nil
         seguirConLoLeido = false
@@ -198,17 +265,201 @@ final class ConciliadorModelo: Identifiable {
         }
         let pago = ConciliadorTarjeta.pagoDelPeriodo(mes, statementDay: principal.creditCardStatementDay,
                                                       paymentDay: principal.creditCardPaymentDay, calendar: calendar)
-        resultados = ConciliadorTarjeta.conciliar(banco: filas, entradas: entradas, periodo: mes, pagoDelPeriodo: pago,
-                                                  calendar: calendar)
+        vuelta += 1
+        olvidarRespuestas()
+        comparado = ConciliadorTarjeta.conciliar(banco: filas, entradas: entradas, periodo: mes, pagoDelPeriodo: pago,
+                                                 calendar: calendar)
+        resultados = comparado
         lineaDeLaFila = [:]
         for (linea, r) in zip(lineas, resultados.map(\.resultado)) {
-            let ids = r.faltan.map(\.id) + r.cuotasRegistradas.map(\.banco.id)
+            let ids = r.faltan.map(\.id) + r.cuotasRegistradas.map(\.banco.id) + r.posibles.map(\.banco.id)
+                + r.convertibles.map(\.banco.id)
             for id in ids { lineaDeLaFila[id] = linea }
         }
         marcadas = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
         cuotasMarcadas = []
         corregidos = Set(resultados.flatMap { $0.resultado.montoDistinto.map(\.banco.id) })
         movidos = [:]
+        comprasCompletas = []
+        reconocidas = []
+        separadas = []
+        convertidos = Set(resultados.flatMap { $0.resultado.convertibles.filter(\.segura).map(\.banco.id) })
+        elegirCompletas(entre: marcadas)
+        quitarInteresesIncluidos()
+        recalcularPantalla()
+    }
+
+    // MARK: - Compras en cuotas
+
+    /// El interés que el banco lista aparte de una compra que se guarda completa ya va con ella: no falta.
+    private func quitarInteresesIncluidos() {
+        resultados = resultados.map {
+            .init(linea: $0.linea, resultado: ConciliadorMotor.sinInteresesIncluidos($0.resultado, comprasCompletas: completas))
+        }
+        marcadas.formIntersection(resultados.flatMap { $0.resultado.faltan.map(\.id) })
+    }
+
+    /// «Compra completa» viene elegida, salvo que contara algo dos veces (`CompraPropuesta.aviso`).
+    private func elegirCompletas(entre filas: Set<Int>) {
+        for r in resultados.map(\.resultado) {
+            for fila in r.faltan where filas.contains(fila.id) {
+                if let propuesta = r.propuestas[fila.id], propuesta.aviso == nil { comprasCompletas.insert(fila.id) }
+            }
+        }
+    }
+
+    /// «Compra completa» o «Solo esta cuota».
+    func elegirCompra(_ fila: Int, completa: Bool) {
+        if completa { comprasCompletas.insert(fila) } else { comprasCompletas.remove(fila) }
+        aplicarRespuestas()
+    }
+
+    /// «Pasarla a cuotas» o «Dejarla como está». En una dudosa, elegir también la reconoce.
+    func convertir(_ fila: Int, _ pasa: Bool) {
+        reconocidas.insert(fila)
+        if pasa { convertidos.insert(fila) } else { convertidos.remove(fila) }
+        aplicarRespuestas()
+    }
+
+    /// «No es esta»: la cuota pasa a faltar, con su compra propuesta.
+    func separar(_ fila: Int) {
+        guard !separadas.contains(fila) else { return }
+        separadas.append(fila)
+        convertidos.remove(fila)
+        aplicarRespuestas()
+    }
+
+    func deshacerSeparar(_ fila: Int) {
+        separadas.removeAll { $0 == fila }
+        comprasCompletas.remove(fila)
+        aplicarRespuestas()
+    }
+
+    /// Las que la persona separó en esta línea, con el gasto que la app creía.
+    func separadas(en linea: UUID?) -> [ConciliadorMotor.Convertible] {
+        (comparado.first { $0.linea.id == linea }?.resultado.convertibles ?? []).filter { separadas.contains($0.banco.id) }
+    }
+
+    func propuesta(_ fila: Int) -> ConciliadorTarjeta.CompraPropuesta? {
+        comparado.lazy.compactMap { $0.resultado.propuestas[fila] }.first
+    }
+
+    /// El total y la fecha que corrige la persona. La tasa sale de la cuota del banco con ese total.
+    func corregirCompra(_ fila: Int, monto: Double, fecha: Date) {
+        guard monto.isFinite, monto > 0, let indice = comparado.firstIndex(where: { $0.resultado.propuestas[fila] != nil }),
+              let antes = comparado[indice].resultado.propuestas[fila], antes.monto != monto || antes.fecha != fecha
+        else { return }
+        var resultado = comparado[indice].resultado
+        resultado.propuestas[fila] = antes.corregida(monto: monto, fecha: fecha)
+        comparado[indice] = .init(linea: comparado[indice].linea, resultado: resultado)
+        aplicarRespuestas()
+    }
+
+    /// Todo lo que se guarda como compra en cuotas completa, falte o ya esté.
+    private var completas: Set<Int> { comprasCompletas.union(convertidos) }
+
+    // MARK: - ¿Son el mismo gasto?
+
+    /// Lo contestado en una línea y cuántas preguntas son: «2 de 3», y el resumen al terminar. Un «No» puede traer otra
+    /// pregunta (otro registro del mismo monto), así que `aparte` cuenta los cobros que quedaron aparte, no los «No».
+    struct Preguntas: Equatable {
+        let total: Int
+        let contestadas: Int
+        let iguales: Int
+        let aparte: Int
+    }
+
+    func preguntas(en linea: UUID?) -> Preguntas {
+        let cobros = cobrosPreguntados(en: linea)
+        let dichas = respuestas.filter { cobros.contains($0.key.banco) }
+        let pendientes = resultados.first { $0.linea.id == linea }?.resultado.posibles.map(\.banco.id) ?? []
+        let iguales = Set(dichas.filter { $0.value == .esElMismo }.map(\.key.banco))
+        return Preguntas(total: dichas.count + pendientes.count, contestadas: dichas.count, iguales: iguales.count,
+                         aparte: Set(dichas.keys.map(\.banco)).subtracting(iguales).subtracting(pendientes).count)
+    }
+
+    private func cobrosPreguntados(en linea: UUID?) -> Set<Int> {
+        guard let r = comparado.first(where: { $0.linea.id == linea })?.resultado else { return [] }
+        // También los que faltaban: un registro que se suelta puede traerles una pregunta.
+        return Set(r.posibles.map(\.banco.id) + r.faltan.map(\.id))
+    }
+
+    /// Algún «Sí, es el mismo» por guardar: aprende el nombre o cambia el monto aunque no quede nada que registrar.
+    var hayIgualesPorGuardar: Bool { respuestas.values.contains(.esElMismo) }
+
+    /// La categoría de un registro de Yala, para la tarjeta de la pregunta.
+    func categoria(de registro: ConciliadorMotor.RegistroYala) -> String? { registros[registro.id]?.subcategory?.name }
+
+    /// «Sí, es el mismo» o «No, agregar aparte». Lo que va aparte queda marcado para registrar, como todo lo que falta.
+    func responder(_ pregunta: ConciliadorMotor.Pregunta, _ respuesta: ConciliadorMotor.Respuesta) {
+        guard resultados.contains(where: { $0.resultado.posibles.contains { $0.pregunta == pregunta } }) else { return }
+        respuestas[pregunta] = respuesta
+        ordenDeRespuestas.append(pregunta)
+        aplicarRespuestas()
+    }
+
+    /// Vuelve a preguntar por la última contestada de esta línea.
+    func deshacerRespuesta(en linea: UUID?) {
+        let cobros = cobrosPreguntados(en: linea)
+        guard let indice = ordenDeRespuestas.lastIndex(where: { cobros.contains($0.banco) }) else { return }
+        let pregunta = ordenDeRespuestas.remove(at: indice)
+        respuestas[pregunta] = nil
+        aplicarRespuestas()
+    }
+
+    private func aplicarRespuestas() {
+        let faltaban = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
+        resultados = comparado.map {
+            .init(linea: $0.linea,
+                  resultado: ConciliadorMotor.responder(
+                    respuestas, en: ConciliadorMotor.separando(Set(separadas), en: $0.resultado), calendar: calendar))
+        }
+        // Lo que entra en «falta» llega marcado y lo que sale deja de estarlo: contestar un cobro puede mover otro.
+        let faltan = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
+        marcadas = marcadas.intersection(faltan).union(faltan.subtracting(faltaban))
+        elegirCompletas(entre: faltan.subtracting(faltaban))
+        quitarInteresesIncluidos()
+        // Un registro que vuelve a la pregunta ya no está solo en Yala: si se iba a mover de cuenta, no se mueve.
+        let solos = Set(resultados.flatMap { $0.resultado.soloEnYala.map(\.id) })
+        movidos = movidos.filter { solos.contains($0.key) }
+    }
+
+    private func olvidarRespuestas() {
+        respuestas = [:]
+        ordenDeRespuestas = []
+    }
+
+    /// Lo que se le preguntaría a la IA, por índice de línea. Vacío si nada de lo que sobra se parece.
+    private func peticionesDeIA() -> [(indice: Int, peticion: ConciliadorIA.Peticion)] {
+        guard pantalla == .resultado || esParcial else { return [] }
+        return comparado.enumerated().compactMap { indice, linea in
+            ConciliadorIA.peticion(linea.resultado, moneda: linea.linea.moneda, detalle: { [registros] id in
+                .init(categoria: registros[id]?.subcategory?.name, nota: registros[id]?.note)
+            }, calendar: calendar).map { (indice, $0) }
+        }
+    }
+
+    private var esParcial: Bool {
+        if case .paginasFallidas = pantalla { return true }
+        return false
+    }
+
+    /// La segunda pasada: la IA mira lo que sobró. Un fallo o una espera larga deja la comparación como estaba.
+    private func proponerConIA() async {
+        let estaVuelta = vuelta
+        for (indice, peticion) in peticionesDeIA() {
+            let respuesta = await ConciliadorIAServicio.pares(peticion)
+            // Mientras contestaba, la persona pudo cambiar de archivo o cerrar.
+            guard vuelta == estaVuelta, comparado.indices.contains(indice) else { return }
+            guard let respuesta else { continue }
+            let linea = comparado[indice]
+            comparado[indice] = .init(linea: linea.linea,
+                                      resultado: ConciliadorIA.aplicar(respuesta, a: linea.resultado, calendar: calendar))
+        }
+        resultados = comparado
+        marcadas = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
+        elegirCompletas(entre: marcadas)
+        quitarInteresesIncluidos()
         recalcularPantalla()
     }
 
@@ -246,30 +497,69 @@ final class ConciliadorModelo: Identifiable {
     private func filasDelBanco(context: ModelContext) -> [ConciliadorMotor.FilaBanco] {
         descartarBorradores()
         var filas: [ConciliadorMotor.FilaBanco] = []
-        var siguiente = 0
-        for respuesta in lector.respuestas {
-            for movimiento in respuesta.transactions {
-                guard let monto = movimiento.amount else { continue }
-                let fecha = Self.fecha(movimiento.date, calendar: calendar)
-                let nombre = Self.nombre(movimiento)
-                let crudo = Self.crudo(movimiento, nombre: nombre)
-                let id = siguiente
-                siguiente += 1
-                filas.append(ConciliadorMotor.FilaBanco(
-                    id: id, fecha: fecha ?? .distantPast, monto: monto, nombre: nombre, crudo: crudo,
-                    moneda: aceptaLaCuenta ? nil : movimiento.currency))
-                let sola = VisionResponse(imageType: "list", transactions: [movimiento], confidence: respuesta.confidence)
-                if let borrador = VisionDraftFactory.makeDrafts(from: sola, rawText: nil, context: context).first {
-                    // Sin nombre leído se queda el que puso la fábrica («Transferencia», card YAL-732).
-                    if !nombre.isEmpty { borrador.note = nombre }
-                    borrador.evidence = crudo
-                    borrador.sourceType = .bankStatement
-                    borrador.account = nil
-                    borradores[id] = borrador
-                }
+        let aprendidas = subcategoriasAprendidas(context: context)
+        let respuestas = lector.respuestas
+        func agregar(_ movimiento: VisionTransaction, confianza: VisionConfidence, fecha: Date? = nil,
+                     cuota: ConciliadorTarjeta.CuotaDelBanco? = nil) {
+            guard let monto = movimiento.amount else { return }
+            let nombre = Self.nombre(movimiento)
+            let crudo = Self.crudo(movimiento, nombre: nombre)
+            let id = filas.count
+            filas.append(ConciliadorMotor.FilaBanco(
+                id: id, fecha: fecha ?? Self.fecha(movimiento.date, calendar: calendar) ?? .distantPast, monto: monto,
+                nombre: nombre, crudo: crudo, moneda: aceptaLaCuenta ? nil : movimiento.currency,
+                subcategoriaAprendida: aprendidas[MerchantCanonicalizer.canonicalize(crudo)], cuota: cuota))
+            let sola = VisionResponse(imageType: "list", transactions: [movimiento], confidence: confianza)
+            if let borrador = VisionDraftFactory.makeDrafts(from: sola, rawText: nil, context: context).first {
+                // Sin nombre leído se queda el que puso la fábrica («Transferencia», card YAL-732).
+                if !nombre.isEmpty { borrador.note = nombre }
+                borrador.evidence = crudo
+                borrador.sourceType = .bankStatement
+                borrador.account = nil
+                if let fecha { borrador.date = Calendar.current.date(byAdding: .hour, value: 12, to: fecha) ?? fecha }
+                borradores[id] = borrador
             }
         }
+        // La cuota que el banco lista en su tabla y entre los movimientos entra una vez (YAL-715).
+        let movimientos = respuestas.flatMap { r in r.transactions.map { (movimiento: $0, confianza: r.confidence) } }
+        let union = ConciliadorTarjeta.unir(lector.cuotas, con: movimientos.map(\.movimiento))
+        let fechas = movimientos.compactMap { Self.fecha($0.movimiento.date, calendar: calendar) }
+        let dia = ConciliadorTarjeta.diaDeLasCuotas(mes, movimientos: fechas, calendar: calendar)
+        let esTarjeta = CompraEnCuotasService.esTarjeta(cuenta)
+        for (indice, m) in movimientos.enumerated() where !union.repetidos.contains(indice) {
+            let movimiento = m.movimiento
+            if esTarjeta, let cuota = ConciliadorTarjeta.cuotaConFechaDeCompra(
+                movimiento, fecha: Self.fecha(movimiento.date, calendar: calendar), periodo: mes, dia: dia, calendar: calendar) {
+                agregar(movimiento, confianza: m.confianza, fecha: dia, cuota: cuota)
+            } else {
+                agregar(movimiento, confianza: m.confianza)
+            }
+        }
+        guard let confianza = respuestas.first?.confidence else { return filas }
+        for leida in union.cuotas {
+            let origen = leida.origen
+            let cuota = ConciliadorTarjeta.cuotaDelBanco(origen, fechaCompra: Self.fecha(origen.purchaseDate, calendar: calendar))
+            agregar(VisionTransaction(amount: -leida.importe, date: Self.texto(dia, calendar: calendar), merchant: origen.merchant,
+                                      note: nil, currency: origen.currency, merchantKind: origen.merchantKind),
+                    confianza: confianza, fecha: dia, cuota: cuota)
+        }
         return filas
+    }
+
+    /// Los textos del banco ya enlazados en otra conciliación, con su subcategoría: los que la persona confirmó y los que
+    /// coincidieron solos con otro nombre. `MerchantMemoryService.suggest` no propone nada hasta la tercera vez; aquí basta
+    /// una, porque además se pide el mismo monto, la misma subcategoría y que no haya otra pareja posible.
+    private func subcategoriasAprendidas(context: ModelContext) -> [String: UUID] {
+        do {
+            return Dictionary(try context.fetch(FetchDescriptor<MerchantMemory>()).compactMap { memoria in
+                memoria.subcategory.map { (memoria.merchantCanonical, $0.shortcutID) }
+            }, uniquingKeysWith: { primera, _ in primera })
+        } catch {
+            #if DEBUG
+            print("ConciliadorModelo: Error: leyendo la memoria de comercios: \(error)")
+            #endif
+            return [:]
+        }
     }
 
     /// Lo que una línea pone en el motor: sus registros del período (con sus compras en cuotas), el saldo con el que
@@ -290,16 +580,42 @@ final class ConciliadorModelo: Identifiable {
         let esTarjeta = CompraEnCuotasService.esTarjeta(linea)
         var delPeriodo: [ConciliadorMotor.RegistroYala] = []
         var anteriores: [ConciliadorMotor.RegistroYala] = []
+        var previos: [ConciliadorMotor.RegistroYala] = []
+        let desdePrevios = calendar.date(byAdding: .day, value: -ConciliadorMotor.diasLiquidacion, to: mes.start) ?? mes.start
         var inicial = 0.0
+        let saldos = todos.filter {
+            ConciliadorLogica.esAjuste(tipo: $0.balanceAdjustmentType)
+                && $0.balanceAdjustmentType != TransactionItem.adjustmentTypeReceivable && $0.date <= mes.end
+        }
+        var contexto = ConciliadorMotor.ContextoDeCuotas(
+            cuentaDesde: todos.map(\.date).min(), ultimoAjuste: saldos.map(\.date).max(), propone: esTarjeta)
+        let claveDe = { (indice: Int) in "\(prefijo)y\(indice)" }
+        let compras = esTarjeta ? todos.enumerated().filter { $0.element.installmentCount != nil } : []
         for (indice, tx) in todos.enumerated() {
             let cuotas = esTarjeta ? CreditCardReminderScheduler.installmentTerms(of: tx) : nil
-            let clave = "\(prefijo)y\(indice)"
-            let registro = ConciliadorMotor.RegistroYala(
+            // El interés que Yala apuntó de una cuota va con su compra.
+            let interes = InteresCuotasLogic.leer(tx.metaRef).flatMap { ref in
+                compras.first { InteresCuotasLogic.esDeLaCompra(ref, creada: $0.element.createdAt) }
+                    .map { ConciliadorMotor.InteresDeCuota(compra: claveDe($0.offset), numero: ref.cuota) }
+            }
+            let clave = claveDe(indice)
+            var registro = ConciliadorMotor.RegistroYala(
                 id: clave, fecha: tx.date, monto: tx.amount, nombre: Self.nombre(de: tx),
-                esAjuste: ConciliadorLogica.esAjuste(tipo: tx.balanceAdjustmentType), cuotas: cuotas)
+                esAjuste: ConciliadorLogica.esAjuste(tipo: tx.balanceAdjustmentType), cuotas: cuotas,
+                subcategoria: tx.subcategory?.shortcutID, interesDe: interes)
+            registro.admiteCuotas = tx.balanceAdjustmentType == nil && tx.splitExpenseID == nil && tx.splitSettlementID == nil
             if tx.date < mes.start {
                 inicial += tx.amount
-                if cuotas != nil { anteriores.append(registro) }
+                if esTarjeta, cuotas == nil, interes == nil {
+                    registros[clave] = tx
+                    contexto.historial.append(registro)
+                }
+                if cuotas != nil {
+                    anteriores.append(registro)
+                } else if tx.date >= desdePrevios {
+                    registros[clave] = tx
+                    previos.append(registro)
+                }
             } else if mes.contains(tx.date) {
                 registros[clave] = tx
                 delPeriodo.append(registro)
@@ -307,7 +623,8 @@ final class ConciliadorModelo: Identifiable {
         }
         return ConciliadorTarjeta.EntradaLinea(
             linea: ConciliadorTarjeta.Linea(id: linea.shortcutID, moneda: linea.currencyCode),
-            yala: delPeriodo, saldoInicial: inicial, cuotasAnteriores: anteriores)
+            yala: delPeriodo, saldoInicial: inicial, cuotasAnteriores: anteriores, previos: previos,
+            cuotas: contexto)
     }
 
     // MARK: - Lo que se ve
@@ -321,16 +638,40 @@ final class ConciliadorModelo: Identifiable {
     /// El saldo final de una línea según lo marcado (los ids son únicos entre líneas: marcar en una no mueve otra).
     func saldoFinal(_ resultado: ConciliadorMotor.Resultado) -> Double {
         ConciliadorMotor.saldoFinal(resultado, faltasMarcadas: marcadas, montosCorregidos: corregidos,
-                                    soloMovidos: Set(movidos.keys), cuotasMarcadas: cuotasMarcadas)
+                                    soloMovidos: Set(movidos.keys), cuotasMarcadas: cuotasMarcadas,
+                                    comprasCompletas: completas)
     }
 
-    var saldoBanco: Double { resultado?.saldoBanco ?? 0 }
+    /// Si el saldo que se enseña lleva «≈»: lo que Yala calculó de compras sin total llega al umbral de siempre. El de Yala
+    /// cuenta solo lo marcado; el del banco, todas las completas.
+    func esAproximado(_ resultado: ConciliadorMotor.Resultado, delBanco: Bool) -> Bool {
+        let calculado = resultado.faltan
+            .filter { comprasCompletas.contains($0.id) && (delBanco || marcadas.contains($0.id)) }
+            .compactMap { resultado.propuestas[$0.id] }.filter(\.montoAproximado).map(\.monto).reduce(0, +)
+        return ApproximateMarkThreshold.marks(approximate: calculado,
+                                              total: abs(delBanco ? saldoBanco(resultado) : saldoFinal(resultado)))
+    }
+
+    /// Lo que dice el banco en una línea, con las compras en cuotas que se registran completas contadas enteras.
+    func saldoBanco(_ resultado: ConciliadorMotor.Resultado) -> Double {
+        ConciliadorMotor.saldoBanco(resultado, comprasCompletas: completas)
+    }
+
+    var saldoBanco: Double { resultado.map(saldoBanco) ?? 0 }
 
     var cuadraAhora: Bool { ConciliadorMotor.cuadra(saldoFinal, saldoBanco) }
 
     /// Los marcados sin categoría: no se pueden registrar hasta elegirla (sí pueden ir a la Bandeja).
     var marcadasSinCategoria: Int {
         marcadas.union(cuotasMarcadas).filter { borradores[$0]?.subcategory == nil }.count
+    }
+
+    /// Una fila de lo que falta, sea de la línea que sea.
+    func filaQueFalta(_ id: Int) -> (fila: ConciliadorMotor.FilaBanco, moneda: String)? {
+        for linea in resultados {
+            if let fila = linea.resultado.faltan.first(where: { $0.id == id }) { return (fila, linea.linea.moneda) }
+        }
+        return nil
     }
 
     func borrador(_ fila: ConciliadorMotor.FilaBanco) -> InboxDraft? { borradores[fila.id] }
@@ -376,6 +717,7 @@ final class ConciliadorModelo: Identifiable {
                 + r.cuotasRegistradas.map(\.banco).filter { cuotasMarcadas.contains($0.id) }
         }
         var elegidos: [InboxDraft] = []
+        var compras: [ObjectIdentifier: ConciliadorTarjeta.CompraPropuesta] = [:]
         for fila in filasElegidas {
             guard let borrador = borradores[fila.id] else { continue }
             if borrador.modelContext == nil { context.insert(borrador) }
@@ -383,11 +725,25 @@ final class ConciliadorModelo: Identifiable {
             borrador.account = lineaDeLaFila[fila.id] ?? cuenta
             borrador.needsUserInput.removeAll { $0 == DraftInputRequirement.account }
             borrador.sourceType = .bankStatement
+            // El de la fila: el interés que ya va con una compra completa se le restó.
+            borrador.amount = fila.monto
+            if comprasCompletas.contains(fila.id), let compra = propuesta(fila.id) {
+                borrador.amount = -compra.monto
+                borrador.date = compra.fecha
+                compras[ObjectIdentifier(borrador)] = compra
+            }
             elegidos.append(borrador)
         }
 
         var montosCambiados = 0
         for pareja in todos.flatMap(\.montoDistinto) where corregidos.contains(pareja.banco.id) {
+            guard let tx = registros[pareja.yala.id] else { continue }
+            tx.amount = pareja.banco.monto
+            tx.recalculatePreferredCurrency(context: context)
+            montosCambiados += 1
+        }
+        // «Sí, es el mismo» con otro monto: el registro toma el del banco.
+        for pareja in todos.flatMap(\.coinciden) where pareja.tomaMontoDelBanco {
             guard let tx = registros[pareja.yala.id] else { continue }
             tx.amount = pareja.banco.monto
             tx.recalculatePreferredCurrency(context: context)
@@ -402,14 +758,28 @@ final class ConciliadorModelo: Identifiable {
         for r in todos { aprenderNombres(r, context: context) }
 
         var registrados = 0
+        var pasadosACuotas = 0
         do {
             try context.save()
+            for par in todos.flatMap(\.convertibles) where convertidos.contains(par.banco.id) {
+                guard let tx = registros[par.yala.id] else { continue }
+                if CompraEnCuotasService.aplicar(tx, cuotas: par.compra.cuotas, tea: par.compra.tea,
+                                                 primerPago: par.compra.primerPago, context: context, calendar: calendar) {
+                    pasadosACuotas += 1
+                }
+            }
             if destino == .registrar {
                 DraftService.shared.setContext(context)
                 for borrador in elegidos where borrador.isReadyToApprove {
+                    // Antes de aprobar: aprobar borra el borrador.
+                    let compra = compras[ObjectIdentifier(borrador)]
                     do {
-                        _ = try DraftService.shared.approveDraft(borrador, currencyConverter: currencyConverter)
+                        let tx = try DraftService.shared.approveDraft(borrador, currencyConverter: currencyConverter)
                         registrados += 1
+                        if let compra {
+                            CompraEnCuotasService.aplicar(tx, cuotas: compra.cuotas, tea: compra.tea,
+                                                          primerPago: compra.primerPago, context: context, calendar: calendar)
+                        }
                     } catch {
                         #if DEBUG
                         print("ConciliadorModelo: Error: registrando un movimiento del banco: \(error)")
@@ -428,12 +798,13 @@ final class ConciliadorModelo: Identifiable {
         let aBandeja = destino == .bandeja ? elegidos.count : elegidos.count - registrados
         let porLinea = zip(lineas, todos).map { linea, r in
             ResumenLinea(lineaID: linea.shortcutID, moneda: linea.currencyCode, saldoFinal: saldoFinal(r),
-                         saldoBanco: r.saldoBanco)
+                         saldoBanco: saldoBanco(r))
         }
         resumen = Resumen(
             registrados: registrados, aBandeja: aBandeja, montosCambiados: montosCambiados, movidos: movidosHechos,
             saldoFinal: saldoFinal,
-            saldoBanco: resultado.saldoBanco, destino: destino, fueRegalo: acceso == .regalo, lineas: porLinea)
+            saldoBanco: saldoBanco(resultado), destino: destino, fueRegalo: acceso == .regalo,
+            pasadosACuotas: pasadosACuotas, lineas: porLinea)
         fase = .listo
     }
 
@@ -499,6 +870,12 @@ final class ConciliadorModelo: Identifiable {
         formato.locale = Locale(identifier: "en_US_POSIX")
         formato.dateFormat = "yyyy-MM-dd"
         return formato.date(from: texto)
+    }
+
+    /// `fecha` al revés, con el mismo calendario.
+    static func texto(_ fecha: Date, calendar: Calendar) -> String {
+        let partes = calendar.dateComponents([.year, .month, .day], from: fecha)
+        return String(format: "%04d-%02d-%02d", partes.year ?? 0, partes.month ?? 0, partes.day ?? 0)
     }
 
     /// El nombre que sugiere la lectura: el comercio limpio, o el detalle si no hay comercio.

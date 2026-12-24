@@ -160,6 +160,27 @@ nombres en iCloud privado) y la hoja de la foto le vuelve a pedir el permiso UNA
   impide chatear con el cubo de visión. Si cambia la primera frase de `systemPrompt(currency:)`, cambia la huella.
 - **La espera de 90 s es solo de esta tarea** (`ImageVisionService.statementTimeout`) y su fila lleva un reintento. Subir el
   modelo o el esfuerzo de `photo.read` no arrastra a esta fila: la prueba que las compara se pone roja a propósito.
+- **La tabla aparte de compras en cuotas va en `installments`, nunca en `transactions`** (YAL-715, 2026-12-23): el monto original
+  no es un gasto del mes. Las reglas van en el mensaje de la página (`ImageVisionService.installmentRules`), en texto y en
+  imagen, no en el de sistema, que es también el de la foto. El campo no es obligatorio: sin él, la página se lee como antes.
+  Un campo nuevo va en `VisionInstallment` y en `STATEMENT_INSTALLMENT_FIELDS`, en el mismo orden (lo compara un test).
+- **La fila de la tabla no trae la fecha del cobro, sino la de la compra.** Entra con el último día del período
+  (`ConciliadorTarjeta.diaDeLasCuotas`); compararla por su fecha la dejaría fuera del mes.
+
+## Casar cobros del banco con registros (`statement.match`, 2.4, 2026-12-23)
+
+- **Solo viaja lo que sobró** de comparar y tiene al otro lado una pareja posible (`ConciliadorIA.paraLaIA`,
+  `sobrantes`). Lo que ya cuadró, los saldos y la cuenta no viajan nunca.
+- **La IA propone, la app pone las reglas y la persona decide.** Un par nuevo pasa por `ConciliadorMotor.sePuedePreguntar`, y
+  la frase del motivo la escribe la app (16 idiomas): la IA elige de `STATEMENT_MATCH_REASONS`.
+- **En iCloud privado hace falta el permiso propio del conciliador** (`ConciliadorIAServicio.permiso`), porque el de voz y foto
+  no dice que viajen registros. No se resuelve subiendo `AIConsentRevision.processing`: apagaría la Bandeja con IA a quien
+  no lo volviera a aceptar. Retirar el permiso general retira también este.
+- **Cubo `inbox`, no `vision`**: en Free, `vision` son 5 fotos de prueba en total. Sin el interruptor `BANDEJA_IA`.
+- **Los pares llegan antes de enseñar la lista** (12 s como mucho): después moverían las filas bajo el dedo.
+- **Callar un par cuesta más que preguntar de más**: el gasto se duplica. Con «ante la duda, no lo propongas» la IA perdía
+  10 de 60 pares y no inventaba ninguno; con «tú propones y la persona confirma», 2 de 96 y tampoco. Cambiar el prompt o el
+  modelo se mide con `npm run bench -- --task statement.match` (32 casos inventados).
 
 ## La lectura de una frase (`text.parse`, 2026-10-09)
 

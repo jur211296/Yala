@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (167 entradas)
+## Índice (168 entradas)
 
 > **No hace falta leer este fichero entero** — son 391 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-23` [Lote del 23-dic (08:57-10:24): las IA de la Bandeja, las tiendas de Claude y OpenAI, el modelo de lo](#2026-12-23-lote-del-23-dic-0857-1024-las-ia-de-la-bandeja-las-tiendas-de-claude-y-openai-el-modelo-de-los-estados-de-cuenta-y-el-cierre-de-24)
 - `2026-12-22` [Lote del 22-dic (16:31): los despliegues de las sesiones de Yala pasan solos a Dan](#2026-12-22-lote-del-22-dic-1631-los-despliegues-de-las-sesiones-de-yala-pasan-solos-a-dan)
 - `2026-12-22` [El diseño visual de Yala puede ir en sesión manual, cuando Jürgen lo indique](#2026-12-22-el-diseo-visual-de-yala-puede-ir-en-sesin-manual-cuando-jrgen-lo-indique)
 - `2026-12-22` [Lote del 22-dic (07:18): los nombres en el abanico del «+» y el recorte de los widgets de iOS](#2026-12-22-lote-del-22-dic-0718-los-nombres-en-el-abanico-del--y-el-recorte-de-los-widgets-de-ios)
@@ -193,6 +194,18 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-23] Lote del 23-dic (08:57-10:24): las IA de la Bandeja, las tiendas de Claude y OpenAI, el modelo de los estados de cuenta y el cierre de 2.4
+**Contexto:** cinco decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de las cuotas en la conciliación (YAL-715), que no ejecuta ninguna.
+**Decisión:**
+- «Apunta desde tu IA», en la Bandeja, no nombra solo a Claude: dice «Claude, ChatGPT o Grok».
+- Autoriza encargarse de todo para subir Yala a la tienda de OpenAI: inicio de sesión con correo en Supabase de producción para la lista de revisores, cuenta demo con datos, desplegar el conector, el token de dominio, el video de 90 s y el ZIP.
+- En el directorio de Claude, primero verificar el dominio yala-app.pe y apelar, sin editar la ficha antes.
+- Los estados de cuenta se leen con `gpt-6-luna` en razonamiento bajo, en PDF digital y escaneado. Gemini queda fuera por ahora.
+- Cierre de 2.4 en orden: lote chico de conciliación y Bandeja, lote de 5 pruebas y 2 temas del repo, barrido de 2.4, y una sesión final que espera a que entre todo, resuelve conflictos, cierra 2.4 y sube a TestFlight.
+**Razones:** no las dio.
+**Consecuencias:** la cuarta ya es la fila `statement.read` de `gateway/src/ai/routes.ts`. Las demás quedan por ejecutar.
+**Estado:** Activa
 
 ### [2026-12-22] Lote del 22-dic (16:31): los despliegues de las sesiones de Yala pasan solos a Dan
 **Contexto:** decisión de Jürgen en el chat de Frank del 22-dic (16:31, Lima), capturada por el bot dueño (ADR-082 de casa). La registra la sesión del rediseño del abanico del «+» (YAL-710), que no despliega nada.

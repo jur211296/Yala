@@ -157,6 +157,82 @@ export const BUDGETS_SUGGEST_SCHEMA = {
   },
 } as const;
 
+/**
+ * `ConciliadorIA.Respuesta` de la app (conciliador 2.4, YAL-712, `statement.match`). La app manda solo lo que quedó sin
+ * pareja al comparar el estado de cuenta: cobros del banco (`b…`) y registros de Yala (`y…`). La IA devuelve qué pares
+ * pueden ser el mismo gasto, con su confianza y un motivo de una lista cerrada: la frase la escribe la app en su idioma. La
+ * app descarta los ids que no mandó, los repetidos y los pares que no cumplen sus reglas de fecha y monto.
+ */
+export const STATEMENT_MATCH_REASONS = ["settlement_delay", "merchant_alias", "tip_or_adjustment", "exchange_rate"] as const;
+
+export const STATEMENT_MATCH_SCHEMA = {
+  name: "statement_match",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["pairs"],
+    properties: {
+      pairs: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["bank_id", "yala_id", "confidence", "reason"],
+          properties: {
+            bank_id: { type: "string" },
+            yala_id: { type: "string" },
+            confidence: { type: "number" },
+            reason: { type: "string", enum: [...STATEMENT_MATCH_REASONS] },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+/**
+ * `VisionInstallment` de la app (cuotas de la conciliación, 2.4, YAL-715): una fila de la tabla aparte de compras en cuotas
+ * que traen algunos estados de cuenta de tarjeta. Van en `installments`, nunca en `transactions`: el importe original no es
+ * un gasto del mes. Lo que la tabla no dice es `null`; la app no inventa el interés ni la fecha.
+ */
+export const STATEMENT_INSTALLMENT_FIELDS = [
+  "purchaseDate", "merchant", "originalAmount", "current", "total", "principal", "interest", "monthlyAmount", "currency", "merchantKind",
+] as const;
+
+/**
+ * El esquema de `statement.read`: el de la foto más `installments`. No es obligatorio: una respuesta sin él se lee como
+ * antes, y la foto suelta (`photo.read`) no lo lleva.
+ */
+export function withInstallments<S extends { readonly schema: { readonly properties: Record<string, unknown> } }>(photo: S, merchantKind: unknown) {
+  const text = { type: ["string", "null"] };
+  const number = { type: ["number", "null"] };
+  const fields: Record<(typeof STATEMENT_INSTALLMENT_FIELDS)[number], unknown> = {
+    purchaseDate: text,
+    merchant: text,
+    originalAmount: number,
+    current: { type: ["integer", "null"] },
+    total: { type: ["integer", "null"] },
+    principal: number,
+    interest: number,
+    monthlyAmount: number,
+    currency: text,
+    merchantKind,
+  };
+  return {
+    name: "statement_read",
+    schema: {
+      ...photo.schema,
+      properties: {
+        ...photo.schema.properties,
+        installments: {
+          type: ["array", "null"],
+          items: { type: "object", additionalProperties: false, required: [...STATEMENT_INSTALLMENT_FIELDS], properties: fields },
+        },
+      },
+    },
+  };
+}
+
 export const CHAT_AND_NOTE_SCHEMAS = {
   "text.parse": TEXT_PARSE_SCHEMA,
   "chat.rewrite": CHAT_REWRITE_SCHEMA,
@@ -164,4 +240,5 @@ export const CHAT_AND_NOTE_SCHEMAS = {
   "receipt.voice": RECEIPT_SPLIT_SCHEMA,
   "inbox.enrich": INBOX_ENRICH_SCHEMA,
   "budgets.suggest": BUDGETS_SUGGEST_SCHEMA,
+  "statement.match": STATEMENT_MATCH_SCHEMA,
 } as const;
