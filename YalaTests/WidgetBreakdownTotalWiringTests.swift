@@ -47,7 +47,7 @@ struct WidgetBreakdownTotalWiringTests {
         for line in [
             "let categorySlices = categoryExpenseSlices(from: transactions)",
             "let expenseBreakdownTotal = WidgetInsightsLogic.breakdownTotal(categorySlices.map(\\.amount))",
-            "let topCategories = Self.topCategories(from: categorySlices, breakdownTotal: expenseBreakdownTotal)",
+            "from: categorySlices, base: WidgetInsightsLogic.breakdownBase(categorySlices.map(\\.amount)))",
             "let subcategoryBreakdown = subcategoryExpenseBreakdown(from: transactions)",
             "let topSubcategories = subcategoryBreakdown.rows",
             "expenseBreakdownTotal: expenseBreakdownTotal,",
@@ -75,8 +75,8 @@ struct WidgetBreakdownTotalWiringTests {
                 "Categorías y subcategorías miden el porcentaje con `breakdownPercentage` (dos veces)")
         #expect(builders.contains("key = \"\\u{1}rest_\\(categoryName)\""),
                 "Lo que no tiene subcategoría entra en el total de subcategorías, por categoría")
-        #expect(builders.contains("percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: total)"),
-                "Las subcategorías se miden contra su propio total")
+        #expect(builders.contains("percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: base)"),
+                "Las subcategorías se miden contra lo que suma su propio desglose")
         #expect(!builders.contains("abs(tx.amountInPreferredCurrency)"), """
             Sumar la magnitud de cada movimiento es el bug: un gasto de 100 y su devolución de 30 daban un trozo de 130.
             """)
@@ -93,29 +93,28 @@ struct WidgetBreakdownTotalWiringTests {
         ))
     }
 
-    @Test("Las dos tartas ponen en el centro y miden «Otros» contra el total de su desglose")
+    @Test("Las dos tartas ponen en el centro el total de su desglose, y «Otros» suma los porcentajes de sus filas")
     func piesUseTheBreakdownTotal() throws {
         let categories = Self.codeOnly(try Self.source("YalaWidgets/Widgets/CategoriesPieWidget.swift"))
         #expect(categories.contains("totalExpense: summary?.breakdownTotal ?? 0,"), "Categorías: el centro no es el total del desglose")
         #expect(categories.contains(
-            "let othersPercentage = WidgetInsightsLogic.breakdownPercentage(othersAmount, of: summary?.breakdownTotal ?? 0)"
-        ), "Categorías: «Otros» no se mide contra el total del desglose")
+            "let othersPercentage = categories.dropFirst(12).reduce(0) { $0 + $1.percentage }"
+        ), "Categorías: «Otros» no suma los porcentajes de sus filas")
         #expect(!categories.contains("summary?.totalExpense"), "Categorías: lee el gasto con signo")
 
         let subcategories = Self.codeOnly(try Self.source("YalaWidgets/Widgets/SubcategoriesPieWidget.swift"))
         #expect(subcategories.contains("totalExpense: summary?.subcategoryBreakdownTotal ?? 0,"),
                 "Subcategorías: el centro no es el total de su desglose")
-        #expect(subcategories.contains("othersAmount, of: summary?.subcategoryBreakdownTotal ?? 0"),
-                "Subcategorías: «Otros» no se mide contra el total de su desglose")
+        #expect(subcategories.contains("let othersPercentage = subcategories.dropFirst(12).reduce(0) { $0 + $1.percentage }"),
+                "Subcategorías: «Otros» no suma los porcentajes de sus filas")
         #expect(!subcategories.contains("summary?.totalExpense"), "Subcategorías: lee el gasto con signo")
     }
 
-    @Test("El resumen del mes mide «Otros» contra el total del desglose y su «Gastado» sigue siendo el gasto")
-    func monthSummaryUsesTheBreakdownTotalForOthers() throws {
+    @Test("En el resumen del mes «Otros» suma los porcentajes de sus filas y «Gastado» sigue siendo el gasto")
+    func monthSummaryAddsUpOthers() throws {
         let code = Self.codeOnly(try Self.source("YalaWidgets/Widgets/MonthSummaryWidget.swift"))
-        #expect(code.contains(
-            "categories: Self.groupCategories(summary?.topCategories ?? [], totalExpense: summary?.breakdownTotal ?? 0),"
-        ))
+        #expect(code.contains("categories: Self.groupCategories(summary?.topCategories ?? []),"))
+        #expect(code.contains("let othersPercentage = categories.dropFirst(limit).reduce(0) { $0 + $1.percentage }"))
         #expect(code.contains("let totalExpense = summary?.totalExpense ?? 0"))
     }
 }

@@ -139,7 +139,9 @@ enum ReferenciaFotoPreLote7 {
             transactions: periodTransactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter
         )
         let topCategories = WidgetDataCache.topCategories(
-            from: categorySlices, breakdownTotal: expenseBreakdownTotal, limit: 20, approximateByKey: categoryApproximates
+            // YAL-740: los porcentajes se miden contra lo que suma, una regla nueva a propósito.
+            from: categorySlices, base: WidgetInsightsLogic.breakdownBase(categorySlices.map(\.amount)), limit: 20,
+            approximateByKey: categoryApproximates
         )
 
         // Las subcategorías, con el total de su propio desglose (top 20 para las tartas grandes).
@@ -287,6 +289,7 @@ enum ReferenciaFotoPreLote7 {
 
         let slices = WidgetInsightsLogic.netExpenseSlices(contributions)
         let total = WidgetInsightsLogic.breakdownTotal(slices.map(\.amount))
+        let base = WidgetInsightsLogic.breakdownBase(slices.map(\.amount))
         let rows: [WidgetSubcategory] = slices.compactMap { slice in
             guard let item = subcategories[slice.key] else { return nil }
             return WidgetSubcategory(
@@ -296,7 +299,7 @@ enum ReferenciaFotoPreLote7 {
                 iconName: item.subcategory.iconName ?? item.category.iconName,
                 colorHex: item.category.colorHex,
                 amount: slice.amount,
-                percentage: WidgetInsightsLogic.breakdownPercentage(slice.amount, of: total)
+                percentage: WidgetInsightsLogic.breakdownPercentage(slice.amount, of: base)
             )
         }
         return (Array(rows.prefix(limit)), total)

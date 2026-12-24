@@ -324,15 +324,14 @@ nonisolated enum WidgetInsightsLogic {
 
     // MARK: - Desglose del gasto
 
-    /// Los trozos de un desglose de gasto por categoría o subcategoría: lo gastado en NETO por clave: una devolución resta de
-    /// su categoría. Si queda a favor, aquí sale su magnitud; la app la enseña en negativo desde el 23-dic-2026
-    /// (`BreakdownSide`; ticket `widgets-de-inicio-categoria-con-mas-devoluciones-sin-signo`). Cada `expense` es lo
-    /// que el movimiento aporta al gasto: positivo si gasta, negativo si es una devolución. El trozo es la magnitud del
-    /// neto, y uno que queda en cero no sale. Van de mayor a menor y, a igual importe, en el orden en que aparecen.
+    /// Los trozos de un desglose de gasto por categoría o subcategoría: lo gastado en NETO por clave, con signo, como
+    /// Estadísticas (`BreakdownSide`): una devolución resta de su categoría, y si te devolvieron más de lo que gastaste, el
+    /// trozo queda en negativo. Cada `expense` es lo que el movimiento aporta al gasto: positivo si gasta, negativo si es
+    /// una devolución. Uno que queda en cero no sale. Van de mayor a menor magnitud y, a igual importe, en el orden en
+    /// que aparecen.
     ///
-    /// Hasta la card znu5 (2026-11-03) cada trozo sumaba la magnitud de cada movimiento: un gasto de 100 y su devolución
-    /// de 30 daban un trozo de 130 contra un total de 70. Los porcentajes pasaban del 100 % y el centro de la tarta era
-    /// menor que la suma de sus filas.
+    /// Hasta la card znu5 (2026-11-03) cada trozo sumaba la magnitud de cada movimiento, y hasta YAL-740 (2026-12-23) la
+    /// de su neto: con 100 en Comida y 60 a favor en Viajes, el widget decía Viajes 60 y un centro de 160.
     static func netExpenseSlices<Key: Hashable>(_ contributions: [(key: Key, expense: Double)]) -> [(key: Key, amount: Double)] {
         var order: [Key] = []
         var net: [Key: Double] = [:]
@@ -342,11 +341,11 @@ nonisolated enum WidgetInsightsLogic {
         }
         var slices: [(index: Int, key: Key, amount: Double)] = []
         for (index, key) in order.enumerated() {
-            let amount = abs(net[key] ?? 0)
-            if amount >= breakdownNoiseFloor { slices.append((index: index, key: key, amount: amount)) }
+            let amount = net[key] ?? 0
+            if abs(amount) >= breakdownNoiseFloor { slices.append((index: index, key: key, amount: amount)) }
         }
         slices.sort { lhs, rhs in
-            lhs.amount != rhs.amount ? lhs.amount > rhs.amount : lhs.index < rhs.index
+            abs(lhs.amount) != abs(rhs.amount) ? abs(lhs.amount) > abs(rhs.amount) : lhs.index < rhs.index
         }
         return slices.map { (key: $0.key, amount: $0.amount) }
     }
@@ -354,17 +353,21 @@ nonisolated enum WidgetInsightsLogic {
     /// Por debajo de medio céntimo, un neto es el redondeo de un gasto y su devolución, no un trozo.
     static let breakdownNoiseFloor = 0.005
 
-    /// El total de un desglose: la suma de TODOS sus trozos, también los que no caben en el widget. Es la cifra del centro
-    /// de la tarta y el denominador de cada porcentaje, así que los porcentajes suman 100 % y el centro coincide con las
-    /// filas. Es el gasto del período salvo que una categoría quede a favor (le devolvieron más de lo que se gastó en
-    /// ella): entonces su trozo cuenta su magnitud.
+    /// El total de un desglose: la suma con signo de TODOS sus trozos, también los que no caben en el widget. Es la cifra
+    /// del centro de la tarta y el gasto del período, y coincide con la suma de las filas.
     static func breakdownTotal(_ amounts: [Double]) -> Double {
         amounts.reduce(0, +)
     }
 
-    /// El porcentaje de un trozo sobre el total del desglose; 0 sin total.
-    static func breakdownPercentage(_ amount: Double, of total: Double) -> Double {
-        total > 0 ? amount / total * 100 : 0
+    /// Lo que se reparte en porcentajes: la suma de los trozos que suman. Una categoría a favor no es parte del gasto. La
+    /// misma cuenta que `BreakdownSide.base`, que la extensión no compila; la paridad la fija `WidgetsConSignoTests`.
+    static func breakdownBase(_ amounts: [Double]) -> Double {
+        amounts.reduce(0) { $0 + max(0, $1) }
+    }
+
+    /// El porcentaje de un trozo sobre `breakdownBase`, entre 0 y 100; 0 sin base y para un trozo a favor.
+    static func breakdownPercentage(_ amount: Double, of base: Double) -> Double {
+        base > 0 ? max(0, amount) / base * 100 : 0
     }
 
     // MARK: - Reparto en tarta
@@ -389,23 +392,26 @@ nonisolated enum WidgetInsightsLogic {
     /// `total` es la cifra que el widget enseña en el centro (el total del desglose, `breakdownTotal`). Lo que los trozos no cubren va
     /// también a «Otros»: en Subcategorías, el gasto sin subcategoría; en Categorías, lo que pasa del tope de filas que
     /// escribe la app. Sin eso el aro repartía el círculo entre una parte del total y sus arcos no medían su porcentaje
-    /// (lo cazó la review de S35f2: cinco filas que sumaban el 95 % del centro). El porcentaje de «Otros» se mide contra
-    /// `total`, como el de los trozos.
+    /// (lo cazó la review de S35f2: cinco filas que sumaban el 95 % del centro). Ese resto lleva su signo: una devolución
+    /// sin subcategoría deja «Otros» en negativo. Su porcentaje es lo que falta para 100, porque el de los trozos ya viene
+    /// medido contra lo que suma (`breakdownBase`); sin nada que sume, 0.
     static func pieLegend<Item>(
         _ items: [Item], maxRows: Int, total: Double, amount: (Item) -> Double, percentage: (Item) -> Double
     ) -> PieLegend<Item> {
         let rows = max(maxRows, 2)
         let covered = items.reduce(0) { $0 + amount($1) }
         // Una milésima del total es redondeo de la app, no gasto sin trozo.
-        let uncovered = total - covered > total * 0.001 ? total - covered : 0
-        let needsOthers = items.count > rows || (uncovered > 0 && items.count >= rows)
+        let missing = total - covered
+        // Lo que falta puede cancelarse entre sí (un gasto y una devolución sin fila): su importe es 0 y su parte no.
+        let share = items.reduce(0) { $0 + percentage($1) }
+        let hasUncovered = abs(missing) > max(abs(total), abs(covered)) * 0.001 || (share > 0 && share < 99.9)
+        let needsOthers = items.count > rows || (hasUncovered && items.count >= rows)
         let shown = needsOthers ? Array(items.prefix(rows - 1)) : items
         let rest = items.dropFirst(shown.count)
-        let othersAmount = rest.reduce(0) { $0 + amount($1) } + uncovered
-        guard othersAmount > 0 else { return PieLegend(shown: shown, others: nil) }
-        let othersPercentage = total > 0
-            ? othersAmount / total * 100
-            : rest.reduce(0) { $0 + percentage($1) }
+        guard !rest.isEmpty || hasUncovered else { return PieLegend(shown: shown, others: nil) }
+        let othersAmount = rest.reduce(0) { $0 + amount($1) } + (hasUncovered ? missing : 0)
+        let addsUp = othersAmount > 0 || share > 0
+        let othersPercentage = addsUp ? min(max(100 - shown.reduce(0) { $0 + percentage($1) }, 0), 100) : 0
         return PieLegend(
             shown: shown,
             others: PieOthers(amount: othersAmount, percentage: othersPercentage, count: rest.count)
