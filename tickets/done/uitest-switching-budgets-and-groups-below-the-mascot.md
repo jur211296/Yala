@@ -1,6 +1,6 @@
 ---
 id: uitest-switching-budgets-and-groups-below-the-mascot
-status: backlog
+status: done
 priority: medium
 area: "tests, mascot, planning, groups"
 created: 2026-12-23
@@ -22,3 +22,9 @@ queda bajo la barra de pestañas y «Viaje a Oaxaca», más abajo todavía. La a
 
 **Inferido, sin medir:** basta con que la prueba baje la lista hasta la fila antes de tocarla. La de grupos ya arrastra,
 pero solo si la tarjeta existe en el árbol, y la lista perezosa todavía no la creó. Falta saber qué cambio las puso en rojo.
+
+## Resuelto (23-dic-2026, YAL-733)
+
+Las puso en rojo `78e3c5e32` (19-dic), que añadió la burbuja en cada pestaña. La nocturna de interfaz no las vio porque no
+corría pruebas desde el 18-dic. Las dos bajan ahora la lista hasta la fila antes de tocarla (`scrollIntoReach` en
+`AdaptiveNavigationUITests`), también si la tarjeta aún no existe. Verdes en iPhone 17 Pro, iOS 27.2.
