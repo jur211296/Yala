@@ -53,7 +53,7 @@ struct AsistentePasosPrestamo: View {
     private var tasa: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             if !estado.prestamo.sinIntereses {
-                AsistenteTarjeta {
+                AsistenteTarjeta(esCampo: true) {
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
                         TextField("", text: $estado.prestamo.teaTexto, prompt: Text(verbatim: "0.0").yalaFieldPrompt())
                             .font(DS.Typography.largeTitle.weight(.bold))
@@ -196,7 +196,7 @@ struct AsistentePasosPrestamo: View {
 
     private var cuotaBanco: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            AsistenteTarjeta {
+            AsistenteTarjeta(esCampo: true) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
                     Text(CurrencyCode(rawValue: moneda)?.symbol ?? moneda)
                         .font(DS.Typography.title2)

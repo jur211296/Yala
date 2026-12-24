@@ -224,7 +224,7 @@ struct AsistenteGrupoCableadoTests {
         #expect(backend.contains("NudgeService.shared.recordGroupJoinIfNeeded()"))
         #expect(backend.contains("estado.importacion?.start(in: creado)"))
         let avisa = try #require(backend.range(of: "alCrear(creado)"))
-        let cierra = try #require(backend.range(of: "alCerrar()"))
+        let cierra = try #require(backend.range(of: "estado.navegador.terminar()"))
         #expect(avisa.lowerBound < cierra.lowerBound, "La hoja se cierra antes de apuntar el grupo para invitar.")
         #expect(vista.contains("GroupActionErrorLogic.message(for: error)"), "El error al crear sale crudo.")
     }

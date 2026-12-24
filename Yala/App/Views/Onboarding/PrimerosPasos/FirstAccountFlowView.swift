@@ -103,31 +103,18 @@ struct FirstAccountFlowView: View {
     // MARK: - Preguntas
 
     private var questions: some View {
-        VStack(spacing: DS.Spacing.md) {
+        VStack(spacing: DS.Spacing.none) {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                    if !(showsHelper && focusedField != nil) {
-                        FirstAccountCardPreview(draft: draft, suggestedName: suggestedName, showsBalance: asksBalance)
-                    }
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        Text(questionTitle)
-                            .font(DS.Typography.title2.weight(.bold))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("first_account_question")
-                        if let subtitle = questionSubtitle {
-                            Text(subtitle)
-                                .font(DS.Typography.body)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .id(questionIdentity)
-                    .transition(.opacity)
+                    FirstAccountCardPreview(draft: draft, suggestedName: suggestedName, showsBalance: asksBalance)
+                    question
+                        .id(questionIdentity)
+                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
                     dock
                 }
                 .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.xs)
                 .padding(.bottom, DS.Spacing.xl)
                 .animation(reduceMotion ? nil : DS.Animation.appear, value: questionIdentity)
             }
@@ -136,35 +123,22 @@ struct FirstAccountFlowView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: DS.Spacing.sm) {
-            YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back) { goBack() }
-                .accessibilityIdentifier("first_account_back")
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: "Yala").font(DS.Typography.headline)
-                Text(L10n.PrimerosPasos23.Account.chatSubtitle)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            progressDots
+    @ViewBuilder
+    private var question: some View {
+        if step == .done {
+            MascotaPreguntaFinal(titulo: questionTitle, detalle: questionSubtitle, identificador: "first_account_question")
+        } else {
+            MascotaPregunta(pregunta: questionTitle, detalle: questionSubtitle, identidad: questionIdentity,
+                            identificador: "first_account_question")
         }
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.top, DS.Spacing.sm)
     }
 
-    private var progressDots: some View {
-        let all = allSteps
-        let index = all.firstIndex(of: step) ?? 0
-        return HStack(spacing: DS.Spacing.xxs) {
-            ForEach(Array(all.enumerated()), id: \.offset) { offset, _ in
-                Circle()
-                    .fill(offset < index || step == .done ? theme.accent : Color.primary.opacity(0.2))
-                    .frame(width: 6, height: 6)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.PrimerosPasos23.partOf(index + 1, all.count))
+    private var header: some View {
+        TutorialQuestionHeader(
+            title: L10n.PrimerosPasos23.Account.chatSubtitle,
+            progress: MascotaPreguntaAvance(indice: allSteps.firstIndex(of: step) ?? 0, total: allSteps.count,
+                                            terminado: step == .done),
+            backID: "first_account_back", onBack: goBack)
     }
 
     private var allSteps: [Logic.Step] {
@@ -456,8 +430,8 @@ struct FirstAccountFlowView: View {
                 .accessibilityIdentifier("first_account_amount")
         }
         .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+        .frame(minHeight: 54)
+        .mascotaPreguntaCampo()
     }
 
     // MARK: Ayuda del saldo
@@ -608,8 +582,8 @@ struct FirstAccountFlowView: View {
                         .accessibilityIdentifier("first_account_day")
                 }
                 .padding(.horizontal, DS.Spacing.md)
-                .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .frame(minHeight: 54)
+                .mascotaPreguntaCampo()
                 sendButton(enabled: day.map(Logic.isValidDay) ?? false) {
                     guard let day, Logic.isValidDay(day) else { return }
                     answerDay(.day(day))
@@ -692,41 +666,8 @@ struct FirstAccountFlowView: View {
         title: String, subtitle: String? = nil, icon: String? = nil, tint: Color? = nil,
         highlighted: Bool = false, fillsHeight: Bool = false, id: String, action: @escaping () -> Void
     ) -> some View {
-        Button {
-            DS.Haptic.selection()
-            action()
-        } label: {
-            HStack(spacing: DS.Spacing.md) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(DS.Typography.body.weight(.semibold))
-                        .foregroundStyle(tint ?? theme.accentText)
-                        .frame(width: 28)
-                }
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(title).font(DS.Typography.body.weight(.semibold)).foregroundStyle(.primary)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(DS.Typography.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: DS.Spacing.sm)
-                Image(systemName: "chevron.right").font(DS.Typography.caption).foregroundStyle(.tertiary)
-            }
-            .padding(DS.Spacing.md)
-            .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.lg)
-                .fill(theme.card)
-                .overlay(
-                    RoundedRectangle(cornerRadius: DS.Radius.lg)
-                        .strokeBorder(highlighted ? theme.accent.opacity(0.6) : .clear, lineWidth: 1.5)
-                )
-        )
-        .accessibilityIdentifier(id)
+        MascotaPreguntaOpcion(titulo: title, detalle: subtitle, icono: icon, tinte: tint, sugerida: highlighted,
+                              llenaAlto: fillsHeight, id: id, accion: action)
     }
 
     private func textEntry(
@@ -740,8 +681,8 @@ struct FirstAccountFlowView: View {
                 .submitLabel(.done)
                 .onSubmit { if canSend { send() } }
                 .padding(.horizontal, DS.Spacing.md)
-                .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
+                .frame(minHeight: 54)
+                .mascotaPreguntaCampo()
                 .accessibilityIdentifier("first_account_name_field")
             sendButton(enabled: canSend, action: send)
         }
@@ -755,7 +696,7 @@ struct FirstAccountFlowView: View {
             Image(systemName: "arrow.up")
                 .font(DS.Typography.body.weight(.bold))
                 .foregroundStyle(enabled ? theme.onAccent : Color.secondary)
-                .frame(width: 48, height: 48)
+                .frame(width: 54, height: 54)
                 .background(Circle().fill(enabled ? theme.accent : Color.primary.opacity(0.1)))
         }
         .buttonStyle(.plain)
@@ -972,33 +913,19 @@ struct FirstAccountCardPreview: View {
 
     var body: some View {
         let main = draft.currencies.first ?? "USD"
-        let kindColor = draft.kind.map { Color(hex: $0.colorHex) } ?? Color.secondary.opacity(0.3)
+        let kindColor = draft.kind.map { Color(hex: $0.colorHex) } ?? Color(.systemGray)
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            HStack(spacing: DS.Spacing.md) {
-                Image(systemName: draft.kind.map { iconName(for: $0.accountType) } ?? "questionmark")
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.md).fill(kindColor))
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(draft.name.isEmpty ? T.cardPlaceholderName : draft.name)
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(draft.name.isEmpty ? .secondary : .primary)
-                    Text(typeLine)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            MascotaPreguntaLinea(
+                icono: draft.kind.map { iconName(for: $0.accountType) } ?? "creditcard",
+                color: kindColor,
+                nombre: draft.name.isEmpty ? T.cardPlaceholderName : draft.name,
+                esProvisional: draft.name.isEmpty,
+                detalle: typeLine,
+                rotulo: showsBalance ? balanceCaption(main) : nil,
+                cifra: showsBalance ? amountText(main) : nil,
+                colorCifra: isCard && (draft.balances[main] ?? 0) != 0 ? Color.hotPink : nil
+            )
             if showsBalance {
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(balanceCaption(main))
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                    Text(amountText(main))
-                        .font(DS.Typography.title2.weight(.bold))
-                        .foregroundStyle(isCard && (draft.balances[main] ?? 0) != 0 ? Color.hotPink : .primary)
-                        .contentTransition(.numericText())
-                }
                 ForEach(Array(draft.currencies.dropFirst()), id: \.self) { code in
                     HStack {
                         Text(T.cardLine((CurrencyCode(rawValue: code) ?? .usd).shortPluralName))

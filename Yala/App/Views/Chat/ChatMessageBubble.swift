@@ -17,6 +17,8 @@ struct ChatMessageBubble: View {
     var viewModel: ChatAssistantViewModel?
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.chatMuestraAvatarYalaIA) private var muestraAvatar
+    @Environment(\.dynamicTypeSize) private var tipoDeLetra
 
     private var isUser: Bool { message.role == .user }
 
@@ -32,35 +34,46 @@ struct ChatMessageBubble: View {
         return nil
     }
 
+    /// Con la Gota a la vista, la frase de entrada del guiado va dentro del globo de su primera pregunta: una Gota, no la
+    /// firma y otra más. Cancelado, o sin la Gota, la burbuja de siempre.
+    private var guidedSpeaksInItsBubble: Bool {
+        guard let guidedState, viewModel != nil, columnAttachments.isEmpty else { return false }
+        return guidedState.status != .cancelled
+            && MascotaPreguntaLogic.seVe(muestraMascota: muestraAvatar, tipoDeLetra: tipoDeLetra)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            HStack {
-                if isUser { Spacer(minLength: DS.Spacing.xxxl) }
+            if !guidedSpeaksInItsBubble {
+                HStack {
+                    if isUser { Spacer(minLength: DS.Spacing.xxxl) }
 
-                ChatYalaIARow(isUser: isUser, conNombre: true) {
-                    VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Spacing.sm) {
-                        bubbleText
-                            .padding(.horizontal, DS.Spacing.lg)
-                            .padding(.vertical, DS.Spacing.md)
-                            .background(isUser ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.thCard))
-                            .clipShape(ChatBubbleShape())
+                    ChatYalaIARow(isUser: isUser, conNombre: true) {
+                        VStack(alignment: isUser ? .trailing : .leading, spacing: DS.Spacing.sm) {
+                            bubbleText
+                                .padding(.horizontal, DS.Spacing.lg)
+                                .padding(.vertical, DS.Spacing.md)
+                                .background(isUser ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.thCard))
+                                .clipShape(ChatBubbleShape())
 
-                        if !columnAttachments.isEmpty, let viewModel {
-                            ChatAttachmentsView(
-                                messageID: message.id,
-                                attachments: columnAttachments,
-                                viewModel: viewModel
-                            )
+                            if !columnAttachments.isEmpty, let viewModel {
+                                ChatAttachmentsView(
+                                    messageID: message.id,
+                                    attachments: columnAttachments,
+                                    viewModel: viewModel
+                                )
+                            }
                         }
                     }
-                }
 
-                if !isUser { Spacer(minLength: DS.Spacing.xxxl) }
+                    if !isUser { Spacer(minLength: DS.Spacing.xxxl) }
+                }
             }
 
             // El guiado ocupa el ancho del hilo, como las pantallas de Primeros pasos.
             if let guidedState, let viewModel {
-                ChatGuidedFlowCard(messageID: message.id, state: guidedState, viewModel: viewModel)
+                ChatGuidedFlowCard(messageID: message.id, state: guidedState, viewModel: viewModel,
+                                   intro: guidedSpeaksInItsBubble ? ChatBubbleText.paragraphs(of: message.text) : [])
             }
         }
     }

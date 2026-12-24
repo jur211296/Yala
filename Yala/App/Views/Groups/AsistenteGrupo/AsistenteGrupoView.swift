@@ -49,11 +49,14 @@ struct AsistenteGrupoView: View {
             tieneRespuestas: estado.tieneAlgo,
             tituloDescartar: T.descartarTitulo,
             ocupado: creando,
+            celebracion: estado.navegador.creado ? L10n.IAGuiados.doneGroup : nil,
             alSeguir: seguir,
             alRetroceder: { estado.navegador.retroceder(en: estado.pasos) },
             alUsarFormulario: estado.usarFormulario,
             alCerrar: alCerrar
         ) {
+            tarjeta
+        } contenido: {
             respuesta
         }
         .modifier(AsistenteGrupoPresentaciones(
@@ -102,7 +105,7 @@ struct AsistenteGrupoView: View {
 
     private var nombre: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            AsistenteTarjeta {
+            AsistenteTarjeta(esCampo: true) {
                 TextField("", text: $estado.respuestas.nombre,
                           prompt: Text(L10n.GroupsCreate.namePlaceholder).foregroundStyle(.tertiary))
                     .font(DS.Typography.title3)
@@ -203,36 +206,45 @@ struct AsistenteGrupoView: View {
 
     // MARK: - Resumen
 
-    private var resumen: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+    /// El grupo que se arma, a la vista en todas las preguntas. En el resumen, tocarlo cambia el icono.
+    @ViewBuilder
+    private var tarjeta: some View {
+        if paso == .resumen, !estado.navegador.creado {
             Button {
                 DS.Haptic.selection()
                 estado.navegador.cambiar(.icono, desde: .resumen)
             } label: {
-                HStack(spacing: DS.Spacing.md) {
-                    AsistenteGrupoIconoGrande(icono: estado.respuestas.icono, color: estado.respuestas.color,
-                                              tamano: 56)
-                    Text(Logica.nombreLimpio(estado.respuestas.nombre))
-                        .font(DS.Typography.title3.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: DS.Spacing.sm)
-                }
-                .contentShape(Rectangle())
+                tarjetaDelGrupo
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityHint(T.resumenIconoPista)
             .accessibilityIdentifier("asistente_grupo_resumen_icono")
-            AsistenteTarjeta {
-                fila(.nombre, T.resumenNombre, Logica.nombreLimpio(estado.respuestas.nombre))
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.reparto, T.resumenReparto, estado.respuestas.reparto.displayName)
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.deudas, T.resumenDeudas, estado.respuestas.menosPagos ? T.deudasSi : T.deudasNo)
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.moneda, T.resumenMoneda, estado.respuestas.unaSolaMoneda ? textoMoneda : T.monedaCada)
-            }
+        } else {
+            tarjetaDelGrupo
+        }
+    }
+
+    private var tarjetaDelGrupo: some View {
+        let nombre = Logica.nombreLimpio(estado.respuestas.nombre)
+        let conReparto = estado.navegador.respondidos.contains(.reparto) || paso == .reparto
+        return MascotaPreguntaTarjeta(
+            linea: MascotaPreguntaLinea(
+                icono: estado.respuestas.icono, color: Color(hex: estado.respuestas.color),
+                nombre: nombre.isEmpty ? T.titulo : nombre, esProvisional: nombre.isEmpty,
+                detalle: conReparto ? estado.respuestas.reparto.displayName : nil),
+            identificador: "asistente_grupo_tarjeta")
+    }
+
+    private var resumen: some View {
+        AsistenteTarjeta {
+            fila(.nombre, T.resumenNombre, Logica.nombreLimpio(estado.respuestas.nombre))
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.reparto, T.resumenReparto, estado.respuestas.reparto.displayName)
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.deudas, T.resumenDeudas, estado.respuestas.menosPagos ? T.deudasSi : T.deudasNo)
+            Divider().padding(.leading, DS.Spacing.lg)
+            fila(.moneda, T.resumenMoneda, estado.respuestas.unaSolaMoneda ? textoMoneda : T.monedaCada)
         }
     }
 
@@ -306,7 +318,7 @@ struct AsistenteGrupoView: View {
                 estado.importacion?.start(in: creado)
                 alCrear(creado)
                 DS.Haptic.success()
-                alCerrar()
+                estado.navegador.terminar()
             } catch {
                 #if DEBUG
                 print("AsistenteGrupoView: Error creating group: \(error)")

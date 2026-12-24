@@ -112,6 +112,7 @@ final class AsistentePagoCompartidoUITests: XCTestCase {
         pregunta(app, es: "¿Lo creamos así?")
 
         app.buttons["asistente_next"].tap()
+        app.esperarCierreDelAsistente()
         let pago = app.buttons.matching(NSPredicate(format: "identifier == 'scheduled_payment_row' AND label BEGINSWITH 'Luz compartida'")).firstMatch
         XCTAssertTrue(pago.waitForExistence(timeout: 10), "El pago compartido no aparece en la lista.")
         // Se guarda tu parte: 60.

@@ -1,0 +1,5 @@
+/* «La Gota pregunta»: por qué pregunta va («2 de 4»). */
+"mascotaPregunta.stepOf" = "第 %1$d 步，共 %2$d 步";
+
+/* La Gota celebra un préstamo recién creado. */
+"mascotaPregunta.done.loan" = "完成！你的贷款已创建。";

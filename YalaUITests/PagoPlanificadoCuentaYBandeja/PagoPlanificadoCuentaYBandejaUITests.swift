@@ -70,7 +70,7 @@ final class PagoPlanificadoCuentaYBandejaUITests: XCTestCase {
                       "El resumen no dice cuenta y moneda: «\(filaCuenta.label)».")
         adjuntar(app, "4-resumen")
         app.buttons["asistente_next"].tap()
-        XCTAssertTrue(app.buttons["asistente_next"].waitForNonExistence(timeout: 10), "La hoja no se cerró al crear.")
+        app.esperarCierreDelAsistente()
 
         let fila = app.staticTexts["PRUEBA-Netflix"].firstMatch
         XCTAssertTrue(fila.waitForExistence(timeout: 10), "El pago creado no sale en la lista.")
@@ -112,7 +112,7 @@ final class PagoPlanificadoCuentaYBandejaUITests: XCTestCase {
         siguiente(app)   // ¿Algo más?
         pregunta(app, es: "¿Lo creamos así?")
         app.buttons["asistente_next"].tap()
-        XCTAssertTrue(app.buttons["asistente_next"].waitForNonExistence(timeout: 10), "La hoja no se cerró al crear.")
+        app.esperarCierreDelAsistente()
         adjuntar(app, "6-pago-creado")
 
         // A la Bandeja, sin cerrar la app.
