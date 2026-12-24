@@ -48,6 +48,10 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   temporal o por la vuelta por JSON. ⇒ **lo que tenga que sobrevivir a la sesión se identifica por un campo del modelo**
   (`shortcutID`, `Tag.id`, y para un movimiento su `createdAt` exacto con fecha e importe; molde
   `ImportUndoRecord`), y nunca se resuelve con `model(for:)`, que fabrica el objeto aunque no exista.
+  **Y «`createdAt` exacto» no sobrevive a un JSON en milisegundos (medido el 2026-12-22, YAL-716):** el registro de unión
+  (`InboxJoinRecord`) devuelve la fecha con otros últimos bits en ~48 % de los casos, así que `ClaveBorrador` ya no
+  coincide y el aviso o la tarjeta del absorbido se quedaba. ⇒ una clave sacada de una fecha guardada así va con sus
+  vecinas (`ClavesDeAbsorbidos`, en `DraftService.swift`); una clave nueva guarda los bits, no la fecha.
 
 - **Mover, borrar o insertar miles de registros va por `RelacionesEnLote` (medido el 2026-12-16, lote L30).**
   SwiftData mantiene la lista inversa (`Account/Category/Subcategory/Tag.transactions`) sacando
