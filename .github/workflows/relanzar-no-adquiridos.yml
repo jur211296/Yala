@@ -7,10 +7,14 @@ name: Relanzar jobs no adquiridos
 # by Runner of type hosted even after multiple attempts». El check `tests` sale rojo, el auto-merge se para y
 # nadie lo relanza: hasta hoy se hacia a mano con `gh run rerun --failed`, y salia verde.
 #
-# Cuando un run de QA acaba en `failure`, este workflow mira si el rojo es ese caso y, si lo es, lo relanza
-# UNA vez. Que relanza y que no lo decide `qa/scripts/relanzar-no-adquiridos.py` (cabecera), con su banco en
-# el job `coverage-index` de `qa.yml`: solo PR y push, solo el intento 1, solo el commit vigente, y nunca un
-# rojo de verdad.
+# Cuando un run de QA acaba en rojo, este workflow mira si el rojo es ese caso y, si lo es, lo relanza, hasta
+# SEIS veces por run (una sola hasta el 2026-12-23). Que relanza y que no lo decide
+# `qa/scripts/relanzar-no-adquiridos.py` (cabecera), con su banco en el job `coverage-index` de `qa.yml`: PR y
+# push con el commit vigente, la nocturna en sus primeras 12 h, y nunca un rojo de verdad.
+#
+# El `if` solo ahorra el runner cuando seguro que no toca: `run_attempt <= 6` repite RELANZAMIENTOS del script
+# (el banco vigila que coincidan), y `cancelled` entra solo para la nocturna, que algunas noches acaba asi sin
+# que nadie la cancele. Un PR cancelado es casi siempre un push nuevo que lo sustituyo.
 #
 # `workflow_run` solo dispara con el fichero de la RAMA POR DEFECTO (hoy `2.4`): un cambio aqui no se
 # estrena en su propio PR, sino cuando entra en la rama por defecto.
@@ -34,7 +38,10 @@ concurrency:
 jobs:
   relanzar:
     name: ¿Algun job se quedo sin runner?
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 2 }}
+    if: >-
+      ${{ github.event.workflow_run.run_attempt <= 6 && (github.event.workflow_run.conclusion == 'failure'
+      || (github.event.workflow_run.conclusion == 'cancelled'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

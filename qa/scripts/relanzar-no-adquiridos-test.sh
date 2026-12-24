@@ -23,11 +23,12 @@ metodo=GET; [ "${1:-}" = -X ] && { metodo="$2"; shift 2; }
 url="$1"
 if [ "$metodo" = POST ]; then echo "$url" >> "$D/post.log"; [ -f "$D/post-falla" ] && { echo "HTTP 403" >&2; exit 1; }; exit 0; fi
 case "$url" in
-  */actions/runs/*/attempts/*/jobs*) f=jobs ;;
+  */actions/runs/*/attempts/*/jobs*) n="${url#*/attempts/}"; f="jobs-${n%%/*}"; [ -f "$D/$f.json" ] || f=jobs ;;
   */actions/runs/*)                  f=run ;;
   */check-runs/*/annotations)        id="${url%/annotations}"; f="ann-${id##*/}" ;;
   */pulls/*)                         f=pull ;;
   */branches/*)                      f=branch ;;
+  repos/o/r)                         echo '{"default_branch": "2.4"}'; exit 0 ;;
   *) echo "gh falso: url desconocida $url" >&2; exit 9 ;;
 esac
 [ -f "$D/$f.json" ] || { [ "${f%%-*}" = ann ] && { echo '[]'; exit 0; }; echo "gh falso: falta $f.json" >&2; exit 1; }
@@ -35,26 +36,30 @@ cat "$D/$f.json"
 FAKE
 chmod +x "$T/bin/gh"
 
-# escenario NOMBRE EVENTO INTENTO JOBS [--pr-sha S] [--pr-state S] [--rama-sha S]
-# JOBS: lista «id:nombre:conclusion:pasos:runner[:anotada]» separada por comas.
+# escenario NOMBRE EVENTO INTENTO JOBS [--pr-sha S] [--pr-state S] [--rama-sha S] [--rama R] [--horas H]
+# JOBS: lista «id:nombre:conclusion:pasos:runner[:anotada]» separada por comas. `anotada`: `a` = no adquirido,
+# `m` = cancelado a mano, otra cosa = otro mensaje. `--horas` es hace cuánto nació el run (2 por defecto).
 escenario() {
   local d="$T/$1"; mkdir -p "$d"
   python3 - "$d" "$@" <<'PY'
-import json, sys
+import datetime, json, sys
 d, nombre, evento, intento, jobs = sys.argv[1:6]
 opts = dict(zip(sys.argv[6::2], sys.argv[7::2]))
 json.dump({"id": 900, "event": evento, "run_attempt": int(intento), "conclusion": opts.get("--conclusion", "failure"),
-           "head_sha": "abc", "head_branch": "encargo/x" if evento == "pull_request" else "2.3.1",
+           "head_sha": "abc", "head_branch": opts.get("--rama", "encargo/x" if evento == "pull_request" else "2.4"),
+           "created_at": (datetime.datetime.now(datetime.timezone.utc)
+                          - datetime.timedelta(hours=float(opts.get("--horas", 2)))).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "pull_requests": [] if opts.get("--sin-pr") else [{"number": 7}]}, open(f"{d}/run.json", "w"))
 lista = []
 for j in jobs.split(","):
     p = j.split(":")
     jid, jn, concl, pasos, runner = p[:5]
-    lista.append({"id": int(jid), "name": jn, "conclusion": concl,
+    lista.append({"id": int(jid), "name": jn, "started_at": f"t-{jn}", "completed_at": f"t-{jn}", "conclusion": concl,
                   "steps": [{"name": "x"}] * int(pasos), "runner_id": 0 if runner == "-" else 5,
                   "runner_name": "" if runner == "-" else "GitHub Actions 1"})
     if len(p) > 5:
-        msg = p[5] == "a" and "The job was not acquired by Runner of type hosted even after multiple attempts" or "otra cosa"
+        msg = {"a": "The job was not acquired by Runner of type hosted even after multiple attempts",
+               "m": "The run was canceled by @alguien."}.get(p[5], "otra cosa")
         json.dump([{"annotation_level": "failure", "message": msg, "path": ".github"}], open(f"{d}/ann-{jid}.json", "w"))
 json.dump({"jobs": lista}, open(f"{d}/jobs.json", "w"))
 json.dump({"state": opts.get("--pr-state", "open"), "head": {"sha": opts.get("--pr-sha", "abc")}}, open(f"{d}/pull.json", "w"))
@@ -73,9 +78,21 @@ escenario real pull_request 1 "$VERDES,$NOADQ,$TESTS"
 caso "el caso medido sale 0" "$(correr real)" 0
 caso "y relanza los fallidos del run, una llamada" "$(posts real)" "repos/o/r/actions/runs/900/rerun-failed-jobs"
 
-escenario intento2 pull_request 2 "$VERDES,$NOADQ,$TESTS"
-correr intento2 >/dev/null; caso "intento 2: no relanza (una sola vez)" "$(posts intento2)" ""
-caso "y lo dice" "$(grep -c 'una sola vez' "$T/intento2/salida")" 1
+for n in 2 3 4 5 6; do
+  escenario "intento$n" pull_request "$n" "$VERDES,$NOADQ,$TESTS"
+  correr "intento$n" >/dev/null; caso "intento $n sin máquina: relanza" "$(posts "intento$n")" "repos/o/r/actions/runs/900/rerun-failed-jobs"
+done
+caso "y dice cuántos lleva" "$(grep -c 'relanzamiento 6 de 6' "$T/intento6/salida")" 1
+escenario intento7 pull_request 7 "$VERDES,$NOADQ,$TESTS"
+caso "intento 7: ya no relanza, sale 0" "$(correr intento7)" 0
+caso "y no llama a GitHub" "$(posts intento7)" ""
+caso "y lo dice" "$(grep -c '6 veces como mucho' "$T/intento7/salida")" 1
+
+# Un rojo de verdad no se relanza en ningún intento, tampoco cuando el anterior cayó por falta de máquina.
+for n in 1 2 6; do
+  escenario "soloreal$n" pull_request "$n" "$VERDES,11:Unit tests (tanda 1):failure:17:r:o,$TESTS"
+  correr "soloreal$n" >/dev/null; caso "fallo real en el intento $n: nada" "$(posts "soloreal$n")" ""
+done
 
 escenario sinanot pull_request 1 "$VERDES,11:Unit tests (tanda 1):cancelled:0:-,$TESTS"
 correr sinanot >/dev/null; caso "sin anotación (cancelado de verdad): nada" "$(posts sinanot)" ""
@@ -118,11 +135,44 @@ correr push >/dev/null; caso "push a la rama, commit vigente: relanza" "$(posts 
 escenario pushviejo push 1 "$VERDES,$NOADQ,$TESTS" --rama-sha def
 correr pushviejo >/dev/null; caso "push con la rama ya movida: nada" "$(posts pushviejo)" ""
 
-escenario nocturna schedule 1 "$VERDES,$NOADQ,$TESTS"
-correr nocturna >/dev/null; caso "nocturna: nada" "$(posts nocturna)" ""
+# La nocturna. La lanza el vigilante con `workflow_dispatch` sobre la rama por defecto; `schedule` es el respaldo.
+UI6="21:UI tests (tanda 6):cancelled:0:-:a"
+UI9="22:UI tests (tanda 9):cancelled:0:-:a"
+UIREAL="23:UI tests (tanda 5):failure:14:r:o"
+TODOS="repos/o/r/actions/runs/900/rerun-failed-jobs"
+for ev in schedule workflow_dispatch; do
+  escenario "noct-$ev" "$ev" 1 "$VERDES,$UI6,$UI9" --rama-sha def
+  correr "noct-$ev" >/dev/null; caso "nocturna ($ev) sin máquina, con la rama ya movida: relanza" "$(posts "noct-$ev")" "$TODOS"
+done
+escenario noctunit workflow_dispatch 1 "$VERDES,$NOADQ,$TESTS"
+correr noctunit >/dev/null; caso "nocturna, unit sin máquina: relanza" "$(posts noctunit)" "$TODOS"
+escenario noct6 workflow_dispatch 6 "$VERDES,$UI6"
+correr noct6 >/dev/null; caso "nocturna, intento 6: relanza" "$(posts noct6)" "$TODOS"
+escenario noct7 workflow_dispatch 7 "$VERDES,$UI6"
+correr noct7 >/dev/null; caso "nocturna, intento 7: nada" "$(posts noct7)" ""
+escenario noctcanc workflow_dispatch 1 "$VERDES,$UI6" --conclusion cancelled
+correr noctcanc >/dev/null; caso "nocturna que acaba «cancelled» sola: relanza" "$(posts noctcanc)" "$TODOS"
+escenario noctmano workflow_dispatch 1 "$VERDES,$UI6,24:UI tests (tanda 1):cancelled:9:r:m" --conclusion cancelled
+correr noctmano >/dev/null; caso "nocturna cancelada por una persona: nada" "$(posts noctmano)" ""
+escenario noctreal workflow_dispatch 1 "$VERDES,$UIREAL"
+correr noctreal >/dev/null; caso "nocturna con un fallo real y nada más: nada" "$(posts noctreal)" ""
+escenario noctmixta workflow_dispatch 1 "$VERDES,$UIREAL,$UI6,$UI9"
+correr noctmixta >/dev/null; caso "nocturna, fallo real + dos sin máquina: solo la primera sin máquina" "$(posts noctmixta)" "repos/o/r/actions/jobs/21/rerun"
+caso "y dice cuál va después" "$(grep -c 'después van UI tests (tanda 9)' "$T/noctmixta/salida")" 1
+# Al relanzar la 6, GitHub copia la 9 al intento 2 con otro id; si llega sin anotación, vale la del original.
+escenario noctcopia workflow_dispatch 1 "$VERDES,$UIREAL,$UI6,$UI9"; mv "$T/noctcopia/jobs.json" "$T/noctcopia/jobs-1.json"
+escenario noctcopia workflow_dispatch 2 "$VERDES,33:UI tests (tanda 5):failure:14:r,31:UI tests (tanda 6):success:15:r,32:UI tests (tanda 9):cancelled:0:-"
+correr noctcopia >/dev/null; caso "nocturna, intento 2: sigue con la copia sin anotación" "$(posts noctcopia)" "repos/o/r/actions/jobs/32/rerun"
+escenario noctjoven workflow_dispatch 2 "$VERDES,$UI6" --horas 11.9
+correr noctjoven >/dev/null; caso "nocturna de hace 11,9 h: relanza" "$(posts noctjoven)" "$TODOS"
+escenario noctvieja workflow_dispatch 2 "$VERDES,$UI6" --horas 12.1
+correr noctvieja >/dev/null; caso "nocturna de hace 12,1 h: nada, ya es de día" "$(posts noctvieja)" ""
 
-escenario amano workflow_dispatch 1 "$VERDES,$NOADQ,$TESTS"
-correr amano >/dev/null; caso "lanzamiento a mano: nada" "$(posts amano)" ""
+escenario amano workflow_dispatch 1 "$VERDES,$NOADQ,$TESTS" --rama prueba/x
+correr amano >/dev/null; caso "lanzamiento a mano en otra rama: nada" "$(posts amano)" ""
+
+escenario prcanc pull_request 1 "$VERDES,$NOADQ" --conclusion cancelled
+correr prcanc >/dev/null; caso "PR cancelado (push nuevo): nada" "$(posts prcanc)" ""
 
 escenario verde pull_request 1 "$VERDES,$NOADQ,$TESTS" --conclusion success
 correr verde >/dev/null; caso "run en verde: nada" "$(posts verde)" ""
@@ -157,6 +207,8 @@ done
 W="$RAIZ/.github/workflows/relanzar-no-adquiridos.yml"
 caso "el workflow escucha a QA" "$(grep -cE "workflows: \[ *'?QA'? *\]" "$W")" 1
 caso "con permiso actions: write" "$(grep -c 'actions: write' "$W")" 1
+caso "con el mismo tope que el script" "$(grep -oE 'workflow_run.run_attempt <= [0-9]+' "$W")" "workflow_run.run_attempt <= $(sed -nE 's/^RELANZAMIENTOS = ([0-9]+).*/\1/p' "$SCRIPT")"
+caso "deja pasar a la nocturna cancelada" "$(grep -c '\["schedule", "workflow_dispatch"\]' "$W")" 1
 caso "y llama a este script" "$(grep -c 'run: python3 qa/scripts/relanzar-no-adquiridos.py' "$W")" 1
 caso "QA se sigue llamando QA" "$(head -1 "$RAIZ/.github/workflows/qa.yml")" "name: QA"
 
