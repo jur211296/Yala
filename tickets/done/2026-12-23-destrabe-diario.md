@@ -41,7 +41,7 @@ bloqueado deja una sola tarjeta. Los otros 13 siguen en su CI, con auto-merge.
 | [#1688](https://github.com/jur211296/Yala/pull/1688) | La nocturna vuelve a probar la interfaz | Relanzado | En cola: faltan 3 tandas |
 | [#1683](https://github.com/jur211296/Yala/pull/1683) | La Gota en voz, foto y aviso del banco | Relanzado | En cola: corrida entera |
 | [#1681](https://github.com/jur211296/Yala/pull/1681) | La Gota hace las preguntas | Relanzado | En cola: corrida entera |
-| [#1680](https://github.com/jur211296/Yala/pull/1680) | «¿Son el mismo gasto?» | Lo relanzó otro proceso a las 21:41. Va dentro de #1682 y #1689 | En cola |
+| [#1680](https://github.com/jur211296/Yala/pull/1680) | «¿Son el mismo gasto?» | Lo relanzó otro proceso a las 21:41 y a las 22:05 volvió a caer sin máquina. No se relanza: va entero dentro de #1682 y #1689 | En rojo falso; entra con cualquiera de esos dos |
 | [#1679](https://github.com/jur211296/Yala/pull/1679) | La Gota en la Bandeja vacía y al conciliar | Lo relanzó otro proceso a las 21:41. Va dentro de #1680, #1682 y #1689 | En cola |
 
 Fuera de la lista: #1692 (la mascota 4/4) se canceló durante la sesión y el automático lo relanzó. #1693 (lote de dinero 3)
