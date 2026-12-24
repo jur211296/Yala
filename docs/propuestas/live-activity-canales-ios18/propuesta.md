@@ -5,6 +5,11 @@
 > Esta pieza solo mide y prepara: no cambia código ni despliega nada.
 > Código leído en la rama 2.4, punta del 21-dic-2026 (merge del PR #1632). Documentación de Apple leída el 21-dic-2026.
 
+> **Estado, 24-dic-2026 (YAL-760):** Jürgen decidió ir directo a los canales, sin medir antes si bastaba el permiso de
+> cierre: «Quiero solucion definitiva, no parches». La capacidad de difusión está activada en los dos App ID (pieza 0,
+> confirmado por Dan). Las piezas 1 y 2 están en el código, sin desplegar. Las piezas 3 y 4 van en YAL-761. Lo medido y lo
+> que falta medir: «Medición del 24-dic-2026».
+
 ## En una frase
 
 Con un canal por tarjeta, el servidor puede cerrar la tarjeta del correo en todos los teléfonos de la cuenta sin
@@ -95,6 +100,58 @@ suscriptores, y no publica cifras.
 - Cifras del cupo, por canal o por app.
 - Qué hace `pushTokenUpdates` en una tarjeta abierta con canal. Lo esperable es que no emita nada, pero no está escrito.
 - Cuál de los dos hosts de envío es el bueno.
+
+## Medición del 24-dic-2026
+
+### Medido, desde la Max y sin credenciales
+
+Con `curl` y un token falso contra los hosts de Apple. No se creó ningún canal.
+
+| Qué | Resultado |
+|---|---|
+| Gestión, sandbox `:2195` y producción `:2196` | Contestan por HTTP/2: `403 InvalidProviderToken`, en unos 0,5 s |
+| Los mismos hosts por HTTP/1.1 | No contestan: APNs exige HTTP/2 también en esos puertos |
+| `api.sandbox.push.apple.com` y `api-broadcast.sandbox.push.apple.com` | Los dos contestan `403 InvalidProviderToken` a `POST /4/broadcasts/apps/<bundleId>` |
+| DNS de esos dos hosts | Los dos son alias de `api-sand-vs.push-apple.com.akadns.net` |
+
+**Host de envío:** en sandbox los dos nombres llevan al mismo servidor, así que la contradicción de la documentación no
+cambia nada. El código usa `api.sandbox.push.apple.com` y `api.push.apple.com`, los que ya usa `sendPush`. El `403` llega
+antes de que APNs mire la ruta y el canal: que acepten un envío de verdad se confirma con la medición de abajo.
+
+### Falta medir, y necesita staging desplegado
+
+La llave `.p8` solo vive en Cloudflare, así que lo siguiente no se puede medir desde un Mac:
+
+1. Que un Worker negocia HTTP/2 en el puerto 2195. En el 443 ya se comprobó (spike G0).
+2. Que la capacidad está activa para `com.jurgenschmidt.yala.dev`: 201 al crear, 200 al leer y listar, 204 al borrar.
+3. Que el envío por canal responde 200, y cuánto tarda cada llamada.
+
+Se mide con una sola petición, tras desplegar el Gateway en staging:
+
+```sh
+curl -sS -X POST -H "X-Yala-Dev-Secret: $DEV_SHARED_SECRET" \
+  https://yala-gateway-staging.misty-surf-6866.workers.dev/v1/debug/canales
+```
+
+La ruta crea un canal en sandbox, lo lee, lista, manda un `end` por los dos hosts, lo borra y vuelve a listar. El canal nace
+sin suscriptores: ningún teléfono recibe nada. No enseña ids. En producción responde 404.
+
+| Lo que sale | Qué significa |
+|---|---|
+| `ok: true` | Todo respondió como Apple documenta y el canal se borró. La pieza 2 se puede desplegar. `quedan` debería ser 0 |
+| `crear.transportError` | El Worker no llega o no negocia HTTP/2 en 2195. La gestión necesita otro sitio: decisión nueva, no se improvisa |
+| `crear.status` 403 o 400, con `reason` | La capacidad o la llave no valen para ese App ID |
+| `enviar.ok: false` y `enviarAlterno.ok: true` | El host bueno es el otro: se cambia `hostDeEnvio` en `apnsCanales.ts` |
+| `borrar.ok: false` | Quedó un canal de prueba sin borrar: repetir y mirar `quedan` |
+
+### Cuántas tarjetas se quedan sin permiso
+
+Con la migración 0012 aplicada, `correo_tarjeta.cierre` dice cómo terminó cada tarjeta que nadie usó: `enviado`,
+`sin_permiso`, `enviado_tarde` o `fallido`. Las filas se borran a las 24 h de vencer, así que la consulta cuenta el último día:
+
+```sql
+SELECT cierre, COUNT(*) FROM correo_tarjeta WHERE cierre IS NOT NULL GROUP BY cierre;
+```
 
 ## Lo que hay hoy en el código
 
@@ -199,7 +256,8 @@ seguidor de `pushTokenUpdates` diera problemas, saldría una pieza chica en `Liv
 
 ## Preguntas para Jürgen
 
-Ninguna frena esta pieza. Son para antes de lanzar la pieza 0.
+**Contestadas el 24-dic-2026:** 1B (construir los canales ya), 2B (la capacidad, en los dos App ID) y 3A (ir por canal). Se
+dejan como registro.
 
 **1. ¿Medimos primero si la primera parte de 6C ya basta?** Las piezas de solo sesión y del reintento ya están en
 2.4. Si con ellas casi todas las tarjetas reciben su permiso de cierre, los canales solo cubren el caso de Yala

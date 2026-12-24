@@ -81,9 +81,9 @@ export interface LiveActivityPayloadInput {
   event: LiveActivityEvent;
   /** Segundos unix del cambio. iOS descarta un push con un `timestamp` más viejo que el último que aplicó. */
   timestamp: number;
-  /** El `ContentState` de la tarjeta, ya codificado como la app lo decodifica. Sin él, `end` deja el último contenido. */
+  /** El `ContentState` de la tarjeta, ya codificado como la app lo decodifica. Apple lo pide en todo evento, también en `end`. */
   contentState?: unknown;
-  /** Segundos unix en que iOS retira la tarjeta terminada. Solo con `end`; en el pasado o ahora = en el acto. */
+  /** Segundos unix en que iOS retira la tarjeta terminada. Solo con `end`; en el pasado = en el acto (`RETIRO_EN_EL_ACTO_MS`). */
   dismissalDate?: number;
   /** Segundos unix en que la tarjeta pasa a «desactualizada». Opcional. */
   staleDate?: number;
@@ -153,7 +153,8 @@ export function _resetJwtCacheForTests(): void {
   jwtCache = null;
 }
 
-async function getApnsJwt(env: Env): Promise<string> {
+/** El JWT de provider en caché. Lo comparte `apnsCanales.ts`: Apple pide no firmar uno nuevo más de una vez cada 20 min. */
+export async function getApnsJwt(env: Env): Promise<string> {
   const now = Date.now();
   if (jwtCache && jwtCache.keyId === env.APNS_KEY_ID && now - jwtCache.issuedAtMs < JWT_TTL_MS) {
     return jwtCache.token;
