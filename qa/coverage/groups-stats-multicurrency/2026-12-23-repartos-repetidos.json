@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-730-REPARTO-REPETIDO"
+  ],
+  "coverage": "unit:YalaTests/DineroGruposVentasTarjetas/RepartosRepetidosEnEstadisticasTests (el mismo reparto dos veces cuenta una en «Tu parte», también con el gasto repetido; control: dos repartos distintos suman).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/ViewModels/GroupStatsViewModel.swift"
+  ]
+}

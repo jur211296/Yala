@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-730-CONVERSION-AL-ABRIR"
+  ],
+  "coverage": "unit:YalaTests/DineroGruposVentasTarjetas/PanelAlAbrirConversionTests (sin el almacén el saldo sale con la tabla de reserva y con él con el tipo guardado; el arranque da el almacén al conversor antes de su primera espera).",
+  "lastVerified": "2026-12-23",
+  "codeGlobs": [
+    "Yala/App/AppBootstrapper.swift"
+  ]
+}

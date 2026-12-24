@@ -14,6 +14,8 @@
 //  - La deuda al corte es el saldo al terminar el día de corte. El límite es EXCLUSIVO (`< inicio del día siguiente`):
 //    así un movimiento fechado a medianoche del día después no cae en los dos lados (la trampa del `DateInterval`
 //    cerrado del `CLAUDE.md`), y uno fechado a medianoche del día de corte sí entra en el corte.
+//  - El saldo inicial de una tarjeta apuntada después del corte entra en ese corte mientras su pago siga abierto: el
+//    banco ya lo facturó (`Entry.isInStatement`). Con el pago ya pasado va como gastado desde el corte.
 //  - Lo pagado desde el corte son las ENTRADAS a la tarjeta después del corte y hasta hoy (transferencias, ingresos,
 //    devoluciones), sin los ajustes de saldo: un ajuste corrige el saldo, no paga nada.
 //  - Facturado = deuda al corte − lo pagado, sin bajar de 0 y sin pasar de la deuda de hoy. Por facturar = lo que
@@ -127,13 +129,26 @@ nonisolated enum CreditCardStatementLogic {
         let isBalanceAdjustment: Bool
         /// Una compra en cuotas (Cuotas 2.4): la tarjeta la factura por partes, no entera en su corte.
         let installments: CompraEnCuotasLogic.Terminos?
+        /// Solo en el saldo inicial y en lo pasado a cuotas de él: cuándo se apuntó la tarjeta en Yala.
+        let openingRecordedAt: Date?
 
         init(date: Date, amount: Double, isBalanceAdjustment: Bool,
-             installments: CompraEnCuotasLogic.Terminos? = nil) {
+             installments: CompraEnCuotasLogic.Terminos? = nil, openingRecordedAt: Date? = nil) {
             self.date = date
             self.amount = amount
             self.isBalanceAdjustment = isBalanceAdjustment
             self.installments = installments
+            self.openingRecordedAt = openingRecordedAt
+        }
+
+        /// Si entra en la deuda del corte de `cycle`. Un movimiento entra por su fecha. El saldo inicial de una tarjeta
+        /// apuntada después del corte también, mientras el pago de ese corte siga abierto (su mismo día incluido): esa
+        /// deuda ya venía en el estado de cuenta del banco. Con el pago ya pasado no entra: saldría «Venció» en una
+        /// tarjeta recién creada.
+        func isInStatement(of cycle: Cycle, calendar: Calendar) -> Bool {
+            if date < cycle.statementClosesAt { return true }
+            guard let openingRecordedAt else { return false }
+            return calendar.startOfDay(for: max(date, openingRecordedAt)) <= cycle.paymentDate
         }
     }
 
@@ -204,8 +219,9 @@ nonisolated enum CreditCardStatementLogic {
         let nextPayment = calendar.date(byAdding: .month, value: 1, to: cycle.paymentDate) ?? cycle.paymentDate
         for entry in entries where entry.date < startOfTomorrow {
             let amount = Decimal(entry.amount)
+            let inStatement = entry.isInStatement(of: cycle, calendar: calendar)
             today += amount
-            if entry.date < cycle.statementClosesAt {
+            if inStatement {
                 atStatement += amount
             } else if entry.amount > 0 && !entry.isBalanceAdjustment {
                 paid += amount
@@ -215,7 +231,7 @@ nonisolated enum CreditCardStatementLogic {
                     terms, despuesDelPagoDe: cycle.paymentDate, calendar: calendar))
                 let afterNext = Decimal(CompraEnCuotasLogic.capitalPorFacturar(
                     terms, despuesDelPagoDe: nextPayment, calendar: calendar))
-                if entry.date < cycle.statementClosesAt {
+                if inStatement {
                     deferredAtStatement += afterThis
                 }
                 upcoming += afterNext

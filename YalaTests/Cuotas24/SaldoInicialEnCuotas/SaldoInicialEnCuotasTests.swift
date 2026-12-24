@@ -213,18 +213,19 @@ struct SaldoInicialEnCuotasCorteTests {
     }
 
     /// El saldo inicial y su parte, como los deja el reparto.
-    private func entradas(saldoInicial: Double, fecha: Date, parte: (monto: Double, cuotas: Int, proxima: Date)?)
-        -> [CreditCardStatementLogic.Entry] {
+    private func entradas(saldoInicial: Double, fecha: Date, parte: (monto: Double, cuotas: Int, proxima: Date)?,
+                          creada: Date? = nil) -> [CreditCardStatementLogic.Entry] {
         guard let parte else {
-            return [.init(date: fecha, amount: saldoInicial, isBalanceAdjustment: true)]
+            return [.init(date: fecha, amount: saldoInicial, isBalanceAdjustment: true, openingRecordedAt: creada)]
         }
         let r = SaldoInicialEnCuotasLogic.reparto(saldoInicial: saldoInicial, monto: parte.monto)
         let terms = CompraEnCuotasLogic.terminos(amount: r.parte, installmentCount: parte.cuotas, annualRate: nil,
                                                  firstDueDate: parte.proxima)
         #expect(terms != nil)
         return [
-            .init(date: fecha, amount: r.saldoInicial, isBalanceAdjustment: true),
-            .init(date: fecha, amount: r.parte, isBalanceAdjustment: true, installments: terms),
+            .init(date: fecha, amount: r.saldoInicial, isBalanceAdjustment: true, openingRecordedAt: creada),
+            .init(date: fecha, amount: r.parte, isBalanceAdjustment: true, installments: terms,
+                  openingRecordedAt: creada),
         ]
     }
 
@@ -282,17 +283,17 @@ struct SaldoInicialEnCuotasCorteTests {
         }
     }
 
-    @Test func unSaldoInicialPosteriorAlCorte_seLeeComoGastadoDesdeElCorte_yLaDeudaCuadra() {
+    @Test func unSaldoInicialPosteriorAlCorte_conElPagoAbierto_yaEstaFacturado_yCuadraConElBanco() {
         // Tarjeta creada el 3 de diciembre, después de su corte del 20 de noviembre: el saldo inicial queda el 1 de
-        // diciembre. Con la parte en cuotas, igual que sin ella, nada sale en «Pagas en el corte» (el banco sí cobra la
-        // cuota del 5 de diciembre): la diferencia viene de la fecha del saldo inicial, no del reparto. Lo que debes
-        // y el uso de línea sí cuadran.
+        // diciembre, pero el pago del 5 sigue abierto y el banco ya lo facturó. Sin cuotas se paga entero; con 3,600 en
+        // cuotas, los 400 al contado y la cuota del 5 de diciembre. Los demás casos: `TarjetaCreadaAMitadDeCicloTests`.
         let inicio = date(2026, 12, 1)
         let momento = date(2026, 12, 3, 12)
-        let sin = yala(entradas(saldoInicial: -4_000, fecha: inicio, parte: nil), momento: momento)
+        let sin = yala(entradas(saldoInicial: -4_000, fecha: inicio, parte: nil, creada: momento), momento: momento)
         let con = yala(entradas(saldoInicial: -4_000, fecha: inicio,
-                                parte: (monto: 3_600, cuotas: 6, proxima: date(2026, 12, 5))), momento: momento)
-        #expect(sin.billed == 0 && con.billed == 0)
+                                parte: (monto: 3_600, cuotas: 6, proxima: date(2026, 12, 5)), creada: momento),
+                       momento: momento)
+        #expect(sin.billed == 4_000 && con.billed == 1_000)
         #expect(sin.debtToday == 4_000 && con.debtToday == 4_000)
         #expect(abs(con.billed + con.unbilled + con.upcomingInstallments - 4_000) < 0.005)
         // De lo que va en cuotas, solo lo que se paga hasta el pago del corte siguiente (5 dic y 5 ene) sale de «por venir».
