@@ -233,6 +233,21 @@ enum CompraEnCuotasService {
         escribir(item, cuotas: elegidas.cuotas, tea: elegidas.tea, primerPago: primero, calendar: calendar)
     }
 
+    /// Las de un borrador de la conciliación, con el primer pago del banco. SIN guardar.
+    static func escribir(_ cuotas: CuotasDelBorrador, en item: TransactionItem, calendar: Calendar = .current) {
+        escribir(item, cuotas: cuotas.cuotas, tea: cuotas.tea, primerPago: cuotas.primerPago, calendar: calendar)
+    }
+
+    /// Lo que sigue a guardar compras cuyas cuotas escribió otro (la Bandeja al aprobar): los intereses de los cortes que ya
+    /// pasaron y el aviso de la tarjeta.
+    static func trasGuardar(_ compras: [TransactionItem], context: ModelContext) {
+        guard !compras.isEmpty else { return }
+        for compra in compras {
+            InteresCuotasService.reconciliar(context: context, avisa: false, recienGuardada: compra)
+        }
+        CreditCardReminderScheduler.shared.requestReplan()
+    }
+
     /// Lo que pide el chip al guardar el formulario: poner, quitar o dejar las cuotas como estaban.
     @discardableResult
     static func aplicar(_ accion: CuotasChipLogic.AccionAlGuardar, en item: TransactionItem, yaGuardada: Bool,

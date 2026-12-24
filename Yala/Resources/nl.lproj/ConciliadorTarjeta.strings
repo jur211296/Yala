@@ -48,6 +48,7 @@
 "conciliadorTarjeta.same.why.rate" = "Het verschil van %@ kan de wisselkoers zijn.";
 "conciliadorTarjeta.same.why.varies" = "Het bedrag van de bank wijkt %@ af.";
 "conciliadorTarjeta.same.keeps" = "Als het dezelfde is, wordt het %@.";
+"conciliadorTarjeta.same.undoesAdjustment" = "Als het dezelfde is, wordt ook de saldoaanpassing gecorrigeerd waarmee je de vorige periode hebt afgesloten.";
 "conciliadorTarjeta.same.done.same.one" = "1 was dezelfde uitgave";
 "conciliadorTarjeta.same.done.same.other" = "%d waren dezelfde uitgave";
 "conciliadorTarjeta.same.done.apart.one" = "1 wordt apart toegevoegd";

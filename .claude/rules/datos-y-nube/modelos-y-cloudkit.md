@@ -106,3 +106,9 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   la retiran guardar y descartar, y si sigue puesta al abrir Categorías o al arrancar (detrás de
   `awaitPersonalStoreReady`) borra el borrador sin nombre y sin registros. Hoy es la única alta así en `Yala/App`; una
   nueva que inserte antes de guardar necesita su marca o no insertar hasta el guardado.
+
+- **`InboxDraft.evidence` de un borrador de `.bankStatement` lleva también sus cuotas (2026-12-24, YAL-742).** Última línea,
+  «cuotas:12:0.349:2026-10-10», que lee y escribe solo `CuotasDelBorrador`. Va ahí para no estrenar columna (esquema de iCloud y
+  servidor antes de publicar), y no en `rawText`, que es parte del ancla de `SyncContentAnchor.inboxDraft` y no puede cambiar tras
+  crear el borrador. ⇒ quien reescriba `evidence` de un borrador del conciliador conserva esa línea, y todo camino nuevo que
+  apruebe un borrador personal llama a `CuotasDelBorrador.de` antes de insertar y a `CompraEnCuotasService.trasGuardar` después.

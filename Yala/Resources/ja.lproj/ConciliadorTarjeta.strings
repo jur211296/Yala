@@ -48,6 +48,7 @@
 "conciliadorTarjeta.same.why.rate" = "%@の差は為替レートかもしれません。";
 "conciliadorTarjeta.same.why.varies" = "銀行の金額は%@違います。";
 "conciliadorTarjeta.same.keeps" = "同じなら、金額は%@になります。";
+"conciliadorTarjeta.same.undoesAdjustment" = "同じなら、前の期間を締めたときの残高調整も修正されます。";
 "conciliadorTarjeta.same.done.same.one" = "1件は同じ支出";
 "conciliadorTarjeta.same.done.same.other" = "%d件は同じ支出";
 "conciliadorTarjeta.same.done.apart.one" = "1件は別に追加";

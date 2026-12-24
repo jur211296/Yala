@@ -43,7 +43,7 @@ extension L10n {
             "same.yala", "same.yes", "same.yes.hint", "same.no",
             "same.no.hint", "same.why.days.zero", "same.why.days.one", "same.why.days.other",
             "same.why.processor", "same.why.more", "same.why.moreOtherName", "same.why.less",
-            "same.why.lessOtherName", "same.why.rate", "same.why.varies", "same.keeps",
+            "same.why.lessOtherName", "same.why.rate", "same.why.varies", "same.keeps", "same.undoesAdjustment",
             "same.done.same.one", "same.done.same.other", "same.done.apart.one", "same.done.apart.other",
             "ai.title", "ai.message", "ai.allow", "ai.notNow",
             "purchases.missing.title", "purchases.missing.from", "purchases.missing.around", "purchases.progress",
@@ -190,6 +190,8 @@ extension L10n {
         static func mismoVaria(_ diferencia: String) -> String { t("same.why.varies", diferencia) }
         /// «Si es el mismo, quedará en S/ 52.00.»
         static func mismoQuedaEn(_ monto: String) -> String { t("same.keeps", monto) }
+        /// «Si es el mismo, también se corrige el ajuste de saldo con el que cerraste el período anterior.»
+        static var mismoDeshaceAjuste: String { t("same.undoesAdjustment") }
         /// «2 eran el mismo gasto · 1 se agrega aparte».
         static func mismoResumen(iguales: Int, aparte: Int) -> String {
             var partes: [String] = []

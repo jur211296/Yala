@@ -92,6 +92,14 @@ interface InboxRow {
 /** Los orígenes del puente de Grupos (`DraftSourceType.isFromGroup` y el pago planificado de grupo). Fuera de esta tanda. */
 const GROUP_SOURCES = new Set(["groupExpense", "groupSettlement", "groupScheduledExpense"]);
 
+/**
+ * Lo que escribió el banco. En una compra en cuotas que mandó la conciliación, la app guarda sus cuotas en la última línea
+ * («cuotas:12:0.349:2026-10-10», `CuotasDelBorrador`): es un dato suyo y no se enseña.
+ */
+function loQueLlego(evidence: string | null): string | null {
+  return evidence?.replace(/(^|\n)cuotas:[^\n]*$/, "").trim() || null;
+}
+
 /** De dónde vino un borrador, en palabras (molde de `InboxDraft.sourceDisplayName` de la app). */
 export function inboxSourceLabel(raw: string | null, evidence: string | null): string {
   switch (raw) {
@@ -236,7 +244,7 @@ export async function runInboxTool(ctx: ToolContext, deps: { queue: QueueReader;
     const amount = num(r.amount);
     return {
       fuente: inboxSourceLabel(r.source_type_raw, r.evidence),
-      detalle: r.evidence?.trim() || null,
+      detalle: loQueLlego(r.evidence),
       tipo: amount === null ? null : amount < 0 ? "gasto" : "ingreso",
       importe: amount === null ? null : round2(Math.abs(amount)),
       divisa: r.cached_currency_code?.toUpperCase() ?? null,

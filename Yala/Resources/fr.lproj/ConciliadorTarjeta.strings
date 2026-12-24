@@ -48,6 +48,7 @@
 "conciliadorTarjeta.same.why.rate" = "La différence de %@ peut venir du taux de change.";
 "conciliadorTarjeta.same.why.varies" = "Le montant de la banque diffère de %@.";
 "conciliadorTarjeta.same.keeps" = "Si c'est la même, elle passera à %@.";
+"conciliadorTarjeta.same.undoesAdjustment" = "Si c'est la même, l'ajustement de solde avec lequel tu as clôturé la période précédente est aussi corrigé.";
 "conciliadorTarjeta.same.done.same.one" = "1 était la même dépense";
 "conciliadorTarjeta.same.done.same.other" = "%d étaient la même dépense";
 "conciliadorTarjeta.same.done.apart.one" = "1 est ajoutée à part";

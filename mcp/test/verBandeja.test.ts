@@ -52,7 +52,7 @@ function rows(extra: Record<string, unknown[]> = {}) {
       { key: "timeZoneIdentifier", value: "America/Lima" },
     ],
     inbox_drafts: [
-      inbox({ note: "Starbucks", amount: -42.5, cached_account_name: "BCP Visa", evidence: "Starbucks" }),
+      inbox({ note: "Starbucks", amount: -42.5, cached_account_name: "BCP Visa", evidence: "Starbucks\ncuotas:12:0.349:2026-10-10" }),
       inbox({ note: "Sueldo", amount: 3500, source_type_raw: "emailAlert", evidence: "BCP · ****4321", needs_user_input: ["subcategory"] }),
       inbox({ note: "Cena del grupo", amount: -80, source_type_raw: "groupExpense" }),
       inbox({ note: "Ya confirmado", amount: -5, status_raw: "approved" }),
@@ -133,7 +133,7 @@ describe("ver_bandeja", () => {
     const out = parse((await callTool(w, token, "ver_bandeja", {})).body);
     expect(out.isError, out.text).toBe(false);
     expect(out.data.pendientes).toEqual([
-      expect.objectContaining({ fuente: "Apple Pay", tipo: "gasto", importe: 42.5, divisa: "PEN", nota: "Starbucks", fecha: "2026-11-15", cuenta: "BCP Visa", falta: [] }),
+      expect.objectContaining({ fuente: "Apple Pay", detalle: "Starbucks", tipo: "gasto", importe: 42.5, divisa: "PEN", nota: "Starbucks", fecha: "2026-11-15", cuenta: "BCP Visa", falta: [] }),
       expect.objectContaining({ fuente: "Correo del banco", detalle: "BCP · ****4321", tipo: "ingreso", importe: 3500, falta: ["categoría"] }),
     ]);
     expect(out.data.en_cola).toEqual([

@@ -143,6 +143,12 @@ struct InboxDraftEditSheet: View {
     @State private var showsSharedSheet = false
     /// Chip de cuotas (2A, 11-dic-2026): las cuotas elegidas antes de aprobar y su formulario abierto.
     @State private var cuotasElegidas: CuotasElegidas?
+    /// Las que trajo la conciliación (`CuotasDelBorrador`), cómo las enseña el chip y, mientras la cuenta elegida no sea una
+    /// tarjeta de crédito, las que esperan a que vuelva a serlo.
+    @State private var cuotasGuardadas: CuotasDelBorrador?
+    @State private var cuotasDeOrigen: CuotasElegidas?
+    @State private var cuotasEnPausa: CuotasElegidas?
+    @State private var initialCuotas: CuotasElegidas?
     @State private var cuotasPrevia: CompraEnCuotasEditorView.CuotasPrevia?
 
     // Callbacks
@@ -1335,11 +1341,25 @@ struct InboxDraftEditSheet: View {
         }
     }
 
+    /// Las cuotas con las que queda el borrador, o el registro que sale de él.
+    private var cuotasAlCerrar: CuotasDelBorrador? {
+        CuotasDelBorrador.alCerrar(cuotasElegidas ?? cuotasEnPausa, iniciales: cuotasDeOrigen, guardadas: cuotasGuardadas,
+                                   fechaCompra: transactionDate, tarjeta: selectedAccount)
+    }
+
     /// Una cuenta que no es de crédito no lleva cuotas: el chip vuelve a 1 y lo dice.
+    /// Las que trajo la conciliación no se pierden: vuelven con una cuenta que sí lo sea.
     private func accountChangedForInstallments() {
-        let result = CuotasChipLogic.alCambiarCuenta(
-            cuotasElegidas, nuevaEsTarjeta: CompraEnCuotasService.esTarjeta(selectedAccount))
+        // Los meses de gracia se cuentan con los días de la tarjeta a la que vuelven.
+        if CompraEnCuotasService.esTarjeta(selectedAccount), cuotasEnPausa != nil, cuotasEnPausa == cuotasDeOrigen {
+            cuotasDeOrigen = cuotasGuardadas?.elegidas(fechaCompra: transactionDate, tarjeta: selectedAccount)
+            cuotasEnPausa = cuotasDeOrigen
+        }
+        let result = CuotasDelBorrador.alCambiarCuenta(
+            elegidas: cuotasElegidas, enPausa: cuotasEnPausa, guardadas: cuotasGuardadas,
+            nuevaEsTarjeta: CompraEnCuotasService.esTarjeta(selectedAccount))
         cuotasElegidas = result.elegidas
+        cuotasEnPausa = result.enPausa
         if result.avisa {
             DraftDiscardUndoNotice.show(
                 message: CuotasChipText.soloCredito, systemImage: "creditcard",
@@ -1506,8 +1526,13 @@ struct InboxDraftEditSheet: View {
 
     private func prefillFromDraft() {
         initialStatus = draft.status
-        // Cada borrador empieza en 1 cuota («Aprobar siguiente» reusa el editor).
-        cuotasElegidas = nil
+        // Cada borrador empieza en 1 cuota («Aprobar siguiente» reusa el editor), salvo la compra de la conciliación.
+        cuotasGuardadas = draft.sourceType == .bankStatement ? CuotasDelBorrador.leer(draft.evidence) : nil
+        cuotasDeOrigen = cuotasGuardadas?.elegidas(fechaCompra: draft.effectiveDate, tarjeta: draft.account)
+        let esTarjeta = CompraEnCuotasService.esTarjeta(draft.account)
+        initialCuotas = esTarjeta ? cuotasDeOrigen : nil
+        cuotasEnPausa = esTarjeta ? nil : cuotasDeOrigen
+        cuotasElegidas = initialCuotas
         note = draft.note
         transactionDate = draft.effectiveDate
         selectedAccount = draft.account
@@ -1594,6 +1619,7 @@ struct InboxDraftEditSheet: View {
         if isTransfer != initialIsTransfer { return true }
         if counterpartyAccount?.persistentModelID != initialCounterparty?.persistentModelID { return true }
         if chosenGroupID != initialChosenGroupID { return true }
+        if draft.sourceType == .bankStatement, cuotasElegidas != initialCuotas { return true }
 
         // Compare tags by ID
         let currentTagIDs = Set(selectedTags.map { $0.persistentModelID })
@@ -1614,6 +1640,9 @@ struct InboxDraftEditSheet: View {
         // El grupo elegido (o el guardado, si los elegibles aún no se resolvieron: `reconcileRestoredGroup` lo suelta si ya
         // no se puede elegir). Sin grupo, `nil`: el borrador es personal.
         draft.chosenGroupID = BandejaGrupoGuardadoLogic.storedValue(for: chosenGroupID)
+        if draft.sourceType == .bankStatement {
+            draft.evidence = CuotasDelBorrador.escribir(cuotasAlCerrar, en: draft.evidence)
+        }
 
         draftService.setContext(modelContext)
         do {
@@ -1731,7 +1760,11 @@ struct InboxDraftEditSheet: View {
         let installmentsAction = CuotasChipLogic.accionAlGuardar(
             elegidas: cuotasElegidas, iniciales: nil, muestraChip: showsInstallmentsChip, teniaCuotas: false)
         if case .poner(let elegidas) = installmentsAction {
-            CompraEnCuotasService.escribir(elegidas, en: transaction, yaGuardada: false)
+            if let cuotas = cuotasAlCerrar, cuotasGuardadas != nil {
+                CompraEnCuotasService.escribir(cuotas, en: transaction)
+            } else {
+                CompraEnCuotasService.escribir(elegidas, en: transaction, yaGuardada: false)
+            }
         }
 
         modelContext.insert(transaction)
@@ -1775,9 +1808,9 @@ struct InboxDraftEditSheet: View {
 
         do {
             try modelContext.save()
+            if installmentsAction != .nada { CompraEnCuotasService.trasGuardar([transaction], context: modelContext) }
             WidgetDataCache.updateCache(context: modelContext)
             SessionState.shared.incrementDataVersion()
-            if installmentsAction != .nada { CreditCardReminderScheduler.shared.requestReplan() }
             // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba. Este
             // «Aprobar» crea el registro aquí mismo, sin pasar por `DraftService.approveDraft`.
             if createsAnOwnRecord { NewUserMetrics.created(.firstExpense) }

@@ -48,6 +48,7 @@
 "conciliadorTarjeta.same.why.rate" = "%@ 的差额可能是汇率造成的。";
 "conciliadorTarjeta.same.why.varies" = "银行的金额相差 %@。";
 "conciliadorTarjeta.same.keeps" = "如果是同一笔，金额将改为 %@。";
+"conciliadorTarjeta.same.undoesAdjustment" = "如果是同一笔，你结清上一周期时所做的余额调整也会一并更正。";
 "conciliadorTarjeta.same.done.same.one" = "1 笔是同一笔支出";
 "conciliadorTarjeta.same.done.same.other" = "%d 笔是同一笔支出";
 "conciliadorTarjeta.same.done.apart.one" = "1 笔单独添加";
