@@ -28,7 +28,7 @@ extension View {
     func gotaSentada(_ estado: MascotaEstado?) -> some View {
         VStack(spacing: -DivisaConGota.asiento) {
             if let estado {
-                GotaTrabajando(estado: estado, lado: GotaTrabajandoLado.divisa, repite: estado != .loHizo)
+                GotaDeEspera(estado: estado, lado: GotaDeEsperaLado.divisa, sigue: estado != .loHizo, luz: .cuenta)
                     .mascotaContexto(.bienvenida)
                     .zIndex(1)
             }

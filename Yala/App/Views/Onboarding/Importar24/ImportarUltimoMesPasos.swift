@@ -176,7 +176,7 @@ struct Importar24PasoLeer: View {
     private var conGota: some View {
         let gesto = Importar24LeerPasos.gesto(lineas: lineas, notaEsError: notaEsError)
         return VStack(spacing: DS.Spacing.lg) {
-            GotaDeEspera(estado: gesto, lado: MascotaEsperas1Lado.conArchivo,
+            GotaDeEspera(estado: gesto, lado: GotaDeEsperaLado.conArchivo,
                          sigue: Importar24LeerPasos.sigue(lineas: lineas))
                 .mascotaContexto(.bienvenida)
             Text(L10n.Importar24.readTitle)

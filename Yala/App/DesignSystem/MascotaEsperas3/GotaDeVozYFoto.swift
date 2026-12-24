@@ -5,20 +5,13 @@
 //  La Gota grande del registro por voz y la que se asoma a la foto que se lee (maquetas D1, C4 y D2 de
 //  `docs/propuestas/2026-12-22-maquetas-bandeja-y-esperas/`, card YAL-727).
 //
-//  Por qué no es `MascotaGota`: allí el gesto sigue el reloj de la app y, como cada paso dura poco, podía caer en el tramo
-//  del ciclo en que la Gota está en reposo y sin su objeto. Aquí el gesto empieza a contar al cambiar de estado.
-//
-//  Con «Reducir movimiento», o dentro de `.mascotaSinAnimar()`, quieta con la cara y el objeto del gesto. Para VoiceOver es
-//  decoración. Los tamaños pasan de 64 pt: va con `.mascotaContexto(.bienvenida)`.
+//  La pieza es `GotaDeEspera`, la de todas las esperas (YAL-742); aquí va lo que es de la voz y de la foto.
 //
 
 import SwiftUI
 
 /// Lo que se decide sin pantalla.
 enum GotaDeVozYFotoLogica {
-    /// En qué segundo de su ciclo empieza el gesto: justo antes de que asome el objeto.
-    static let adelanto: Double = 0.7
-
     static let ladoEscucha: CGFloat = 120
     static let ladoProcesa: CGFloat = 150
     /// Por debajo de esto ya no se le leen los gestos: antes que encoger más, la hoja se desplaza.
@@ -45,81 +38,6 @@ enum GotaDeVozYFotoLogica {
         guard alto > 0 else { return base }
         return min(base, max(ladoMinimo, alto - cabecera - resto))
     }
-
-    static func pose(_ estado: MascotaEstado, segundo t: Double) -> MascotaPose {
-        MascotaPose.en(estado, segundo: max(0, t) + adelanto)
-    }
-}
-
-/// La Gota en un gesto, desde su principio, con su luz detrás.
-struct GotaDeVozYFoto: View {
-    let estado: MascotaEstado
-    let lado: CGFloat
-    /// Nivel de la voz, de 0 a 1: la Gota crece un poco con él.
-    var nivel: Double = 0
-
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @Environment(\.dynamicTypeSize) private var tipoDeLetra
-    @Environment(\.mascotaContexto) private var contexto
-
-    var body: some View {
-        if let visible = MascotaReglas.ladoVisible(base: lado, contexto: contexto, tipoDeLetra: tipoDeLetra) {
-            GestoDeVozYFoto(estado: estado, lado: visible)
-                // Cada gesto, su propio reloj.
-                .id(estado)
-                .scaleEffect(EscuchaConLaVoz.escala(nivel: nivel, reducirMovimiento: reducirMovimiento), anchor: .bottom)
-                .animation(reducirMovimiento ? nil : .easeOut(duration: 0.12), value: nivel)
-                .background { HaloDeEspera(ancho: visible * 1.75, alto: visible * 1.1) }
-                .accessibilityHidden(true)
-        }
-    }
-}
-
-private struct GestoDeVozYFoto: View {
-    let estado: MascotaEstado
-    let lado: CGFloat
-
-    @Environment(\.yalaTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @Environment(\.mascotaAnimacionPermitida) private var animacionPermitida
-    @State private var desde = Date()
-
-    var body: some View {
-        Group {
-            if MascotaGota.anima(pedida: true, permitida: animacionPermitida, reducirMovimiento: reducirMovimiento) {
-                TimelineView(.animation(minimumInterval: MascotaGota.intervalo)) { linea in
-                    lienzo(GotaDeVozYFotoLogica.pose(estado, segundo: linea.date.timeIntervalSince(desde)))
-                }
-            } else {
-                lienzo(.quieta(estado))
-            }
-        }
-        .frame(width: lado, height: lado)
-    }
-
-    private func lienzo(_ pose: MascotaPose) -> some View {
-        Canvas { ctx, _ in
-            MascotaDibujo.pintar(&ctx, lado: lado, estado: estado, pose: pose, paleta: MascotaPaleta(tema: theme),
-                                 sombra: true, encuadre: .completo)
-        }
-    }
-}
-
-/// La luz suave detrás de la Gota, del color del tema.
-struct HaloDeEspera: View {
-    let ancho: CGFloat
-    let alto: CGFloat
-
-    @Environment(\.yalaTheme) private var theme
-    @Environment(\.colorScheme) private var esquema
-
-    var body: some View {
-        EllipticalGradient(colors: [theme.accent.opacity(esquema == .dark ? 0.26 : 0.16), theme.accent.opacity(0)],
-                           center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
-            .frame(width: ancho, height: alto)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
 }
 
 // MARK: - La voz
@@ -134,7 +52,7 @@ struct VozProcesandoConGota: View {
 
     var body: some View {
         VStack(spacing: DS.Spacing.sm) {
-            GotaDeVozYFoto(estado: GotaDeVozYFotoLogica.gestoProcesando(paso: paso), lado: lado)
+            GotaDeEspera(estado: GotaDeVozYFotoLogica.gestoProcesando(paso: paso), lado: lado, luz: .vozYFoto)
                 .padding(.top, DS.Spacing.sm)
             Text(titulo)
                 .font(DS.Typography.title3)
@@ -217,7 +135,7 @@ struct FotoConGota: View {
 
     @ViewBuilder
     private func conjunto(escala: CGFloat) -> some View {
-        let gota = GotaDeVozYFoto(estado: .pensando, lado: FotoConGotaMedidas.ladoGota)
+        let gota = GotaDeEspera(estado: .pensando, lado: FotoConGotaMedidas.ladoGota, luz: .vozYFoto, cedeAlTexto: false)
         if let image {
             let medidas = FotoConGotaMedidas(imagen: image.size)
             ZStack(alignment: .topLeading) {
