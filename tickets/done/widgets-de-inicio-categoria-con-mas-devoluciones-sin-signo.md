@@ -1,6 +1,6 @@
 ---
 id: widgets-de-inicio-categoria-con-mas-devoluciones-sin-signo
-status: backlog
+status: done
 priority: low
 area: "widgets, statistics"
 created: 2026-12-23
@@ -17,3 +17,9 @@ pinta Viajes 60 y un centro de 160, y la app dice −60 y 40. Los porcentajes no
 ## Hecho cuando
 
 El widget da las mismas cifras que Estadísticas, con el centro, «Otros» y los porcentajes cuadrando.
+
+## Cómo quedó (YAL-740, 23-dic-2026)
+
+El trozo va con signo (`WidgetInsightsLogic.netExpenseSlices`), el centro es el gasto del período y los porcentajes se miden contra
+lo que suma (`breakdownBase`). «Otros» lleva su signo y lo que falta para 100. Los aros miden el porcentaje: una categoría a favor
+no tiene arco. Pruebas: `WidgetsConSignoTests`, con las mismas filas que Estadísticas.

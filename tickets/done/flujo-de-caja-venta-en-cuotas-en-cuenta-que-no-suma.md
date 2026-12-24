@@ -1,6 +1,6 @@
 ---
 id: flujo-de-caja-venta-en-cuotas-en-cuenta-que-no-suma
-status: backlog
+status: done
 priority: low
 area: "cash-flow, installment-sales"
 created: 2026-12-23
@@ -17,3 +17,8 @@ cuentan como ingreso: las de «Me están devolviendo» ya miran la cuenta desde 
 ## Hecho cuando
 
 El cierre del mes y «Al 30 tendrías» dan la misma cifra con una venta en una cuenta que no suma.
+
+## Cómo quedó (YAL-740, 23-dic-2026)
+
+`VentasEnFlujo.ocurrencias` usa el filtro de cuentas de los demás pagos del plan, el mismo de «Al 30 tendrías». Prueba:
+`MeEstanDevolviendoProyectadoTests.cuentaQueNoSuma`, con los dos modos de venta.
