@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "presupuesto-al-crear-marca-aproximado"
+  ],
+  "coverage": "unit:YalaTests/LoteConciliacionBandejaPostTF/PresupuestoAproximadoAlCrearTests (la marca «≈» con tasa provisional y exacta, y las tres tarjetas que la pintan) — YAL-742.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/PrimerosPasos/TutorialQuestionPieces.swift"
+  ]
+}
