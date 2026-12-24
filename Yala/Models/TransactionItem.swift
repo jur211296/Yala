@@ -150,6 +150,13 @@ final class TransactionItem {
         return subcategory?.need ?? .unclassified
     }
 
+    // MARK: - Importe para sumar
+
+    /// `amount` en `Decimal`, para los saldos y las curvas. Un monto guardado que no es un número
+    /// (`AmountInputHelper.representable`) cuenta 0: sumado, dejaba en NaN el saldo entero, y tanto el rango del gráfico
+    /// como Swift Charts cierran la app con un NaN (YALA-IOS-1H).
+    nonisolated var summableAmount: Decimal { AmountInputHelper.representable(amount) ?? 0 }
+
     // MARK: - Currency Recalculation
 
     /// Recalculates exchangeRate, amountInPreferredCurrency, and preferredCurrencyCode
@@ -165,8 +172,17 @@ final class TransactionItem {
     @MainActor
     func recalculatePreferredCurrency(context: ModelContext) {
         let preferredCode = CurrencyDefaults.currentPreferred
+        // Un monto que no es un número (NaN, infinito o demasiado grande para `Decimal`) no se convierte: con infinito,
+        // `Decimal(_:)` cierra la app (YALA-IOS-1J). Vale 0 y no queda provisional: ninguna tasa futura lo arregla.
+        guard let decimalAmount = AmountInputHelper.representable(amount) else {
+            if exchangeRate != 1 { exchangeRate = 1 }
+            if amountInPreferredCurrency != 0 { amountInPreferredCurrency = 0 }
+            if preferredCurrencyCode != preferredCode { preferredCurrencyCode = preferredCode }
+            if isExchangeRateProvisional { isExchangeRateProvisional = false }
+            return
+        }
         let outcome = CurrencyConverter.shared.convertChecked(
-            Decimal(amount),
+            decimalAmount,
             from: currencyCode,
             to: preferredCode,
             on: date,

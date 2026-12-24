@@ -35,7 +35,7 @@ struct FilaFotoWidget {
     let cuentaID: PersistentIdentifier?
     /// `LiveBalanceCalculator.entersBalance(tx)`.
     let entraEnSaldo: Bool
-    /// Lo que `LiveBalanceCalculator.addNative(tx, to:)` suma: `tx.currencyCode` y `Decimal(tx.amount)`.
+    /// Lo que `LiveBalanceCalculator.addNative(tx, to:)` suma: `tx.currencyCode` y `tx.summableAmount`.
     let monedaNativa: String
     let montoNativo: Decimal
     /// `tx.category` y `tx.subcategory`, con su nombre (leído una vez por objeto, no por fila).
@@ -94,7 +94,7 @@ final class LectorFilasFotoWidget {
             cuentaID: cuenta?.persistentModelID,
             entraEnSaldo: LiveBalanceCalculator.entersBalance(tx),
             monedaNativa: tx.currencyCode,
-            montoNativo: Decimal(tx.amount),
+            montoNativo: tx.summableAmount,
             categoria: categoria,
             categoriaNombre: categoria.map(nombre),
             subcategoria: subcategoria,

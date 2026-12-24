@@ -100,10 +100,10 @@ struct AccountBalanceCalculator {
             // Solo los fechados hasta hoy, y solo en una cuenta del mapa.
             guard cutoff.counts(transaction.date), let account = transaction.account else { return }
             sumar(cuentaID: account.persistentModelID, fecha: transaction.date,
-                  moneda: transaction.currencyCode, monto: Decimal(transaction.amount))
+                  moneda: transaction.currencyCode, monto: transaction.summableAmount)
         }
 
-        /// La regla, sobre lo ya leído de la fila: `moneda` y `monto` son `tx.currencyCode` y `Decimal(tx.amount)`.
+        /// La regla, sobre lo ya leído de la fila: `moneda` y `monto` son `tx.currencyCode` y `tx.summableAmount`.
         mutating func sumar(cuentaID: PersistentIdentifier?, fecha: Date, moneda: String, monto: Decimal) {
             guard cutoff.counts(fecha), let cuentaID, let current = saldos[cuentaID],
                   let divisaCuenta = divisaDeCuenta[cuentaID]
@@ -128,7 +128,7 @@ struct AccountBalanceCalculator {
     /// Solo cuando las dos divisas son del catálogo: una divisa vacía o desconocida se sigue sumando tal cual, en vez de
     /// tomarla por dólares (`recognizedCurrencyCode`). Sin cuenta no hay divisa de destino: tal cual.
     private static func amountInAccountCurrency(_ item: TransactionItem, converter: CurrencyConverting) -> Decimal {
-        let amount = Decimal(item.amount)
+        let amount = item.summableAmount
         guard let account = item.account else { return amount }
         return amountInAccountCurrency(
             amount, currencyCode: item.currencyCode, accountCurrencyCode: account.currencyCode, date: item.date,

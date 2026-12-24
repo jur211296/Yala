@@ -577,13 +577,13 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
         let vivo = try Self.code("Yala/App/Logic/Calculators/LiveBalanceCalculator.swift")
         // Desde el lote 8 de eficiencia (27-nov-2026) `addNative(_:to:)` delega en `addNative(moneda:monto:to:)`, que es la
         // que suma también el saldo vivo sobre lo ya leído (`SumaSaldoVivo`).
-        #expect(vivo.contains("addNative(moneda: transaction.currencyCode, monto: Decimal(transaction.amount), to: &nativeBalances)"))
+        #expect(vivo.contains("addNative(moneda: transaction.currencyCode, monto: transaction.summableAmount, to: &nativeBalances)"))
         #expect(vivo.contains("nativeBalances[moneda, default: 0] += monto"), """
             `addNative` cambió: `FilaFotoWidget.sumarNativo` es su espejo y tiene que cambiar con él.
             """)
         #expect(fila.contains("saldos[monedaNativa, default: 0] += montoNativo"))
         #expect(fila.contains("monedaNativa: tx.currencyCode,"))
-        #expect(fila.contains("montoNativo: Decimal(tx.amount),"))
+        #expect(fila.contains("montoNativo: tx.summableAmount,"))
         #expect(fila.contains("entraEnSaldo: LiveBalanceCalculator.entersBalance(tx),"))
         #expect(saldo.contains("let converted = valuation.value(native, at: closing)"), """
             Y se valora al cierre del período con `BalanceValuation`: la tasa de ese día, o la regla del saldo vivo si
