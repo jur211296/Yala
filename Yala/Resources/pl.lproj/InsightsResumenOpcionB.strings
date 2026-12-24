@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "Ustaw limit";
 "resumenB.ant.rowHint" = "Otwiera jego wpisy";
 "resumenB.figures.weight" = "Najwięcej waży: %1$@ %2$@";
-"resumenB.goTo.title" = "Przejdź do";
 "resumenB.records.only" = "Tylko %@";
 "resumenB.records.clear" = "Usuń filtr %@";

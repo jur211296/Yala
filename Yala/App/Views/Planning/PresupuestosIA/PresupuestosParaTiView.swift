@@ -62,8 +62,34 @@ struct PresupuestosParaTiEntrada: View {
                              texto: propuesta == nil ? MascotaBandejaText.Pestanas.verSugerencias
                                                      : MascotaBandejaText.Pestanas.verPropuesta,
                              identificador: "presupuestosIA_paraTi_entrada", hacer: onTap)],
-            identificador: "presupuestosIA_paraTi_entrada_texto"))
+            identificador: "presupuestosIA_paraTi_entrada_texto")) {
+            // Aparta el texto de la ×, que va encima en la esquina con su zona de 44 pt.
+            if propuesta != nil { Color.clear.frame(width: DS.Spacing.lg, height: 1) }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
+            if let propuesta { botonDescartar(propuesta) }
+        }
+    }
+
+    /// La × de la esquina (Jürgen, build 7): solo con una propuesta a la vista. Hace lo mismo que «Ahora no» del detalle.
+    private func botonDescartar(_ c: CandidataPresupuesto) -> some View {
+        Button {
+            DS.Haptic.selection()
+            MascotaParaTiPropuesta.descartar(c)
+            Task { await buscarPropuesta() }
+        } label: {
+            Image(systemName: "xmark")
+                .font(DS.Typography.caption.weight(.semibold))
+                .foregroundStyle(.thSecondaryText)
+                // La × no crece más que su zona de toque: el texto ya le deja el sitio justo.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(PresupuestosIAAvisosText.ParaTi.descartar)
+        .accessibilityIdentifier("presupuestosIA_paraTi_descartar")
     }
 
     /// Sin la mascota, la entrada de siempre con la chispa.
@@ -140,9 +166,22 @@ enum MascotaParaTiPropuesta {
                                                        nombre: c.nombre)
     }
 
-    @MainActor static func guardada(dataVersion: Int) -> Guardada? {
+    /// `nil` también si lo guardado se pospuso después (la × de la tarjeta o «Ahora no» del detalle): ninguna de las dos
+    /// sube `dataVersion`, y la tarjeta seguiría proponiéndolo.
+    @MainActor static func guardada(dataVersion: Int, pospuestas pospuestasPedidas: SugerenciasPospuestas? = nil,
+                                    now: Date = .now) -> Guardada? {
+        let pospuestas = pospuestasPedidas ?? SugerenciasPospuestas()
         guard let memoria, memoria.dataVersion == dataVersion else { return nil }
+        if let id = memoria.propuesta?.id, pospuestas.estaPospuesta(id, now: now) { return nil }
         return memoria
+    }
+
+    /// La × de la tarjeta: no se vuelve a proponer hasta el mes siguiente, como «Ahora no».
+    @MainActor static func descartar(_ c: CandidataPresupuesto,
+                                     pospuestas pospuestasPedidas: SugerenciasPospuestas? = nil,
+                                     now: Date = .now, calendar: Calendar? = nil) {
+        let pospuestas = pospuestasPedidas ?? SugerenciasPospuestas()
+        pospuestas.posponer(c.id, now: now, calendar: calendar)
     }
 
     @MainActor static func guardar(_ c: CandidataPresupuesto?, dataVersion: Int) {

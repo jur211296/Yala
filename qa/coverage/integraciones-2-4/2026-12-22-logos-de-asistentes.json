@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "INT24-LOGOS-IA"
+  ],
+  "coverage": "unit:YalaTests/Build7Lote1AyudaWidgetsYAjustes/Build7Lote1AyudaWidgetsYAjustesTests (logos) — Claude, ChatGPT y Grok llevan su logo real como plantilla teñible; las demás integraciones siguen con su símbolo.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Logic/Integraciones/IntegracionKind.swift",
+    "Yala/App/Views/Settings/Integraciones/IntegracionComponentes.swift"
+  ]
+}

@@ -112,7 +112,7 @@ struct IntegracionChipView: View {
     }
 }
 
-/// El ícono de una integración: el símbolo blanco sobre su color, del tamaño de las filas de Ajustes; con los íconos de
+/// El ícono de una integración: el símbolo (o el logo del asistente) blanco sobre su color, del tamaño de las filas de Ajustes; con los íconos de
 /// color apagados (o un tema que los fuerza en un tono), el símbolo solo, como las demás filas.
 struct IntegracionIcono: View {
     let kind: IntegracionKind
@@ -123,23 +123,40 @@ struct IntegracionIcono: View {
 
     private var deColor: Bool { theme.forcesMonochromeIcons ? false : appPreferences.colorfulIcons }
 
+    /// Cuánto crece el texto: el logo suelto lo sigue como un símbolo, sin pasar de su columna.
+    @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
+
+    private var esGrande: Bool { lado > 30 }
+
     var body: some View {
         if deColor {
-            Image(systemName: kind.icono)
-                .font(lado > 30 ? DS.Typography.title3 : DS.Typography.subheadline)
+            glifo(fuente: esGrande ? DS.Typography.title3 : DS.Typography.subheadline, ladoLogo: lado * 0.6)
                 .fontWeight(.medium)
                 .foregroundStyle(.white)
                 // El símbolo no crece más que su cuadrado: a AX5 se salía de él (medido en el simulador, 8-dic).
                 .dynamicTypeSize(...DynamicTypeSize.large)
                 .frame(width: lado, height: lado)
-                .background(RoundedRectangle(cornerRadius: lado > 30 ? DS.Radius.md : 6).fill(kind.color))
+                .background(RoundedRectangle(cornerRadius: esGrande ? DS.Radius.md : 6).fill(kind.color))
                 .accessibilityHidden(true)
         } else {
-            Image(systemName: kind.icono)
-                .font(lado > 30 ? DS.Typography.title3 : DS.Typography.body)
+            glifo(fuente: esGrande ? DS.Typography.title3 : DS.Typography.body,
+                  ladoLogo: min(lado, (esGrande ? 24 : 20) * escala))
                 .foregroundStyle(.primary)
                 .frame(width: lado)
                 .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private func glifo(fuente: Font, ladoLogo: CGFloat) -> some View {
+        if let logo = kind.logo {
+            Image(logo)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: ladoLogo, height: ladoLogo)
+        } else {
+            Image(systemName: kind.icono).font(fuente)
         }
     }
 }

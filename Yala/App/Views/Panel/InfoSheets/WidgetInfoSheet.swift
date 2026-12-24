@@ -106,20 +106,13 @@ struct WidgetInfoSheet<Preview: View>: View {
     /// apariencia half-pair del grid del Panel; medium/large ocupan ancho
     /// completo. `.allowsHitTesting(false)` centraliza el invariante "preview
     /// no acepta gestos" — sin esto, taps filtrarían el Panel real por debajo.
-    @ViewBuilder
     private var previewBox: some View {
-        let isSmall = shownSize == .small
-        let smallWidth = max(0, contentWidth * 0.5)
-        ZStack {
+        WidgetInfoPreviewBox(isSmall: shownSize == .small, availableWidth: contentWidth) {
             previewContent(shownSize)
                 .environment(\.isWidgetPreviewMode, true)
                 .environment(\.amountsHidden, masksAmounts)
                 .environment(appPreferences)
-                .frame(width: isSmall && smallWidth > 0 ? smallWidth : nil)
-                .allowsHitTesting(false)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: kind.previewBoxHeight)
     }
 
     @ViewBuilder
@@ -225,6 +218,31 @@ struct WidgetInfoSheet<Preview: View>: View {
         case .budgets, .recentRecords, .exchangeRate, .expensesByNeed, .sankey:
             return nil
         }
+    }
+}
+
+/// La caja de la vista previa: mide lo que mide el widget. Hasta el 22-dic-2026 llevaba un alto fijo por tipo (280, 320
+/// o 380 pt) y no recortaba: un widget más alto se pintaba centrado y pisaba la burbuja de la Gota y «Con tus datos»
+/// (Jürgen, build 7). Pide el alto natural, que es el que el widget toma en el scroll del Panel.
+///
+/// La miniatura pequeña topa su letra en `letraMaximaPequena`: esa tarjeta mide 192 pt fijos (`WidgetSize.smallHeight`) y
+/// con texto más grande su contenido se sale de ella (medido el 22-dic-2026: «Necesidades» y «Top subcategorías», ya con
+/// `xxxLarge`). Lo que hay que leer está debajo, al tamaño pedido.
+struct WidgetInfoPreviewBox<Content: View>: View {
+    let isSmall: Bool
+    let availableWidth: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    static var letraMaximaPequena: DynamicTypeSize { .xLarge }
+
+    var body: some View {
+        let smallWidth = max(0, availableWidth * 0.5)
+        content()
+            .dynamicTypeSize(...(isSmall ? Self.letraMaximaPequena : .accessibility5))
+            .frame(width: isSmall && smallWidth > 0 ? smallWidth : nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .allowsHitTesting(false)
+            .frame(maxWidth: .infinity)
     }
 }
 

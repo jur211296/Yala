@@ -98,11 +98,6 @@ enum ResumenOpcionBText {
         static func weight(_ name: String, percent: String) -> String { format("figures.weight", name, percent) }
     }
 
-    /// La fila de accesos.
-    enum GoTo {
-        static var title: String { string("goTo.title") }
-    }
-
     /// La cápsula de Registros filtrados por comercio.
     enum Records {
         /// «Solo Starbucks».

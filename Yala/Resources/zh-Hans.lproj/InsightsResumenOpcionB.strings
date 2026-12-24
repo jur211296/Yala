@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "设置上限";
 "resumenB.ant.rowHint" = "打开相关记录";
 "resumenB.figures.weight" = "占比最大：%1$@ %2$@";
-"resumenB.goTo.title" = "前往";
 "resumenB.records.only" = "仅 %@";
 "resumenB.records.clear" = "移除 %@ 筛选";

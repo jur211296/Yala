@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "Een limiet instellen";
 "resumenB.ant.rowHint" = "Opent de transacties";
 "resumenB.figures.weight" = "Wat het zwaarst weegt: %1$@ %2$@";
-"resumenB.goTo.title" = "Ga naar";
 "resumenB.records.only" = "Alleen %@";
 "resumenB.records.clear" = "Filter %@ weghalen";

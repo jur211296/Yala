@@ -32,6 +32,5 @@
 "resumenB.ant.setCap" = "上限を決める";
 "resumenB.ant.rowHint" = "記録を開きます";
 "resumenB.figures.weight" = "いちばん大きい：%1$@ %2$@";
-"resumenB.goTo.title" = "移動";
 "resumenB.records.only" = "%@のみ";
 "resumenB.records.clear" = "%@の絞り込みを外す";

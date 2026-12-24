@@ -142,9 +142,6 @@ struct InsightsTabView: View {
                                     .padding(.vertical, DS.Spacing.lg)
                                     .spansAllColumns()
                             }
-
-                            ResumenIrA(onSelect: goTo)
-                                .spansAllColumns()
                         }
                         .frame(maxWidth: .infinity)
                         // 12 + 8 = 20 pt sobre la primera sección, el mismo aire que entre tarjetas: con 12 el título
@@ -459,15 +456,6 @@ struct InsightsTabView: View {
         case .budgets: navigation.navigateToBudgets()
         case .scheduledPayments: navigation.navigateToScheduledPayments()
         case .trends: navigation.navigateToDetail(.trends)
-        }
-    }
-
-    private func goTo(_ destination: ResumenIrADestino) {
-        switch destination {
-        case .distribution: navigation.navigateToDetail(.categories)
-        case .trends: navigation.navigateToDetail(.trends)
-        case .records: navigation.navigateToDetail(.records)
-        case .budgets: navigation.navigateToBudgets()
         }
     }
 

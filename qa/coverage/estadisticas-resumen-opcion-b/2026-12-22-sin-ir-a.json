@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "P23-RESUMEN-B-SIN-IR-A"
+  ],
+  "coverage": "unit:YalaTests/Build7Lote1AyudaWidgetsYAjustes/Build7Lote1AyudaWidgetsYAjustesTests (resumen_sinIrA) — Resumen ya no termina en la fila «Ir a» (Distribución, Tendencias, Registros, Presupuestos), retirada a pedido de Jürgen en la build 7.",
+  "lastVerified": "2026-12-22",
+  "codeGlobs": [
+    "Yala/App/Views/Statistics/InsightsTabView.swift",
+    "Yala/App/Views/Statistics/ResumenOpcionB/ResumenOpcionBViews.swift"
+  ]
+}

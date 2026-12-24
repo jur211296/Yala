@@ -96,6 +96,8 @@ enum PresupuestosIAAvisosText {
     enum ParaTi {
         static var titulo: String { string("paraTi.titulo") }
         static var entrada: String { string("paraTi.entrada") }
+        /// La × de la tarjeta de entrada, para VoiceOver.
+        static var descartar: String { string("paraTi.descartar") }
         static func ajuste(hoy limite: String) -> String { format("paraTi.ajuste", limite) }
         static var nuevo: String { string("paraTi.nuevo") }
         /// «Crear 2 y ajustar 1», «Crear 2», «Ajustar 1» o «Elige al menos uno».
