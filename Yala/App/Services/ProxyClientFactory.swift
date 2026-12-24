@@ -21,6 +21,9 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
     /// Una página de un estado de cuenta (2.4, YAL-707): su texto digital o, si está escaneada, su imagen. Gasta lo mismo
     /// que una foto. Un gateway que no la conoce lee la imagen como `photoRead` y rechaza el texto con un 400.
     case statementRead = "statement.read"
+    /// Conciliador (2.4, YAL-712): qué cobros del banco sin pareja son un registro de Yala con otra fecha, otro nombre o
+    /// casi el mismo monto. Solo recibe lo que sobró de la comparación. Cubo `inbox`: no gasta fotos de prueba.
+    case statementMatch = "statement.match"
     case chatIntent = "chat.intent"
     case chatSuggestions = "chat.suggestions"
     case chatAnswer = "chat.answer"
@@ -60,7 +63,7 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
         case .chatAnswer, .chatExplore: .chat
         case .textParse, .voiceTranscribe: .voice
         case .receiptPhoto, .receiptVoice, .receiptTranscribe: .receipt
-        case .inboxEnrich: .inbox
+        case .inboxEnrich, .statementMatch: .inbox
         case .insightsCards, .insightsCashflow, .insightsDeviation, .trendsSummary, .insightsAnts, .budgetsSuggest: .insights
         }
     }

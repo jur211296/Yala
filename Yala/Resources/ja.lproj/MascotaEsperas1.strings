@@ -1,0 +1,42 @@
+/*
+  MascotaEsperas1.strings
+  La Bandeja vacía y las dos primeras esperas con la Gota (card YAL-725): «Conciliar con tu banco» y «Empieza con tu
+  último mes». Se leen con `MascotaEsperas1Texto`. Las formas `.one` no llevan número con formato.
+*/
+
+/* La Bandeja vacía: qué llega ahí, en primera persona (lo dice Yala IA) */
+"mascotaEsperas1.bandeja.vacio" = "私が代わりに記録したもの（音声・写真・メール・Apple Pay・Siri・予定支払い）がここに届きます。";
+
+/* Paso «leer», ya hecho */
+"mascotaEsperas1.paginas.hecho.one" = "ページを読み取りました";
+"mascotaEsperas1.paginas.hecho.other" = "%dページすべてを読み取りました";
+
+/* Paso «leer», por empezar */
+"mascotaEsperas1.paginas.falta.one" = "ページを読み取る";
+"mascotaEsperas1.paginas.falta.other" = "%dページを読み取る";
+"mascotaEsperas1.paginas.falta.sinNumero" = "ページを読み取る";
+
+/* Debajo del paso «leyendo», mientras no hay cifra */
+"mascotaEsperas1.conciliar.leer.espera" = "数秒かかることがあります";
+"mascotaEsperas1.conciliar.leer.van.one" = "これまでに1件の取引";
+"mascotaEsperas1.conciliar.leer.van.other" = "これまでに%d件の取引";
+
+/* Conciliar con tu banco: los otros pasos, por empezar, en curso y hechos */
+"mascotaEsperas1.conciliar.contar.falta" = "取引を数える";
+"mascotaEsperas1.conciliar.comparar.falta" = "あなたの記録と照合する";
+"mascotaEsperas1.conciliar.comparar.activo" = "あなたの記録と照合しています";
+"mascotaEsperas1.conciliar.comparar.hecho" = "あなたの記録と照合しました";
+
+/* De qué día a qué día se compara */
+"mascotaEsperas1.conciliar.comparar.rango" = "%1$@〜%2$@";
+"mascotaEsperas1.conciliar.nombres.falta" = "別の名前の同じ支払いを探す";
+"mascotaEsperas1.conciliar.nombres.hecho" = "別の名前を探しました";
+
+/* Un ejemplo de comercio que el banco escribe distinto */
+"mascotaEsperas1.conciliar.nombres.ejemplo" = "例：「PYU*Rappi」と「Rappi」";
+
+/* Empieza con tu último mes: los tres pasos. %@ es el nombre del archivo */
+"mascotaEsperas1.mes.abrir.hecho" = "%@を開きました";
+"mascotaEsperas1.mes.contar.falta" = "記録を数える";
+"mascotaEsperas1.mes.leer.van.one" = "これまでに記録1件";
+"mascotaEsperas1.mes.leer.van.other" = "これまでに記録%d件";

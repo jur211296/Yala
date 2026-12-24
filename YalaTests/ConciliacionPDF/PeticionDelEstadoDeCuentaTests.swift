@@ -79,6 +79,8 @@ struct PeticionDelEstadoDeCuentaTests {
         #expect(salida.request.timeoutInterval == 90)
         #expect(salida.cuerpo.contains("COMERCIO INVENTADO 1   11.50"))
         #expect(!salida.cuerpo.contains("image_url"))
+        // La tabla de compras en cuotas se pide aparte (YAL-715).
+        #expect(salida.cuerpo.contains("installments"))
         // Lo que el gateway exige a una página sin imagen, y la regla del «$» de la foto.
         let json = try #require(try JSONSerialization.jsonObject(with: Data(salida.cuerpo.utf8)) as? [String: Any])
         let mensajes = try #require(json["messages"] as? [[String: Any]])
@@ -93,6 +95,7 @@ struct PeticionDelEstadoDeCuentaTests {
         }
         #expect(salidas.count == 1)
         #expect(salidas.first?.cuerpo.contains("image_url") == true)
+        #expect(salidas.first?.cuerpo.contains("installments") == true)
         #expect(salidas.first?.request.timeoutInterval == 90)
         #expect(salidas.first?.request.value(forHTTPHeaderField: "X-Yala-Task") == "statement.read")
     }
@@ -110,5 +113,6 @@ struct PeticionDelEstadoDeCuentaTests {
         #expect(salidas.first?.request.timeoutInterval == 20)
         #expect(salidas.first?.request.value(forHTTPHeaderField: "X-Yala-Task") == "photo.read")
         #expect(ProxyClientFactory.defaultTimeout == 20)
+        #expect(salidas.first?.cuerpo.contains("installments") == false)
     }
 }

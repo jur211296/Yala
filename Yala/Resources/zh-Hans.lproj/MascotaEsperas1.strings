@@ -1,0 +1,42 @@
+/*
+  MascotaEsperas1.strings
+  La Bandeja vacía y las dos primeras esperas con la Gota (card YAL-725): «Conciliar con tu banco» y «Empieza con tu
+  último mes». Se leen con `MascotaEsperas1Texto`. Las formas `.one` no llevan número con formato.
+*/
+
+/* La Bandeja vacía: qué llega ahí, en primera persona (lo dice Yala IA) */
+"mascotaEsperas1.bandeja.vacio" = "我替你记下的内容会出现在这里：语音、照片、邮件、Apple Pay、Siri 和计划付款。";
+
+/* Paso «leer», ya hecho */
+"mascotaEsperas1.paginas.hecho.one" = "已读取这一页";
+"mascotaEsperas1.paginas.hecho.other" = "已读取全部 %d 页";
+
+/* Paso «leer», por empezar */
+"mascotaEsperas1.paginas.falta.one" = "读取这一页";
+"mascotaEsperas1.paginas.falta.other" = "读取 %d 页";
+"mascotaEsperas1.paginas.falta.sinNumero" = "读取各页";
+
+/* Debajo del paso «leyendo», mientras no hay cifra */
+"mascotaEsperas1.conciliar.leer.espera" = "可能需要几秒钟";
+"mascotaEsperas1.conciliar.leer.van.one" = "目前 1 笔交易";
+"mascotaEsperas1.conciliar.leer.van.other" = "目前 %d 笔交易";
+
+/* Conciliar con tu banco: los otros pasos, por empezar, en curso y hechos */
+"mascotaEsperas1.conciliar.contar.falta" = "统计交易";
+"mascotaEsperas1.conciliar.comparar.falta" = "与你的记录比对";
+"mascotaEsperas1.conciliar.comparar.activo" = "正在与你的记录比对";
+"mascotaEsperas1.conciliar.comparar.hecho" = "已与你的记录比对";
+
+/* De qué día a qué día se compara */
+"mascotaEsperas1.conciliar.comparar.rango" = "%1$@至%2$@";
+"mascotaEsperas1.conciliar.nombres.falta" = "查找名称不同的同一笔付款";
+"mascotaEsperas1.conciliar.nombres.hecho" = "已查找其他名称";
+
+/* Un ejemplo de comercio que el banco escribe distinto */
+"mascotaEsperas1.conciliar.nombres.ejemplo" = "例如“PYU*Rappi”和“Rappi”";
+
+/* Empieza con tu último mes: los tres pasos. %@ es el nombre del archivo */
+"mascotaEsperas1.mes.abrir.hecho" = "已打开 %@";
+"mascotaEsperas1.mes.contar.falta" = "统计记录";
+"mascotaEsperas1.mes.leer.van.one" = "目前 1 条记录";
+"mascotaEsperas1.mes.leer.van.other" = "目前 %d 条记录";

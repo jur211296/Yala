@@ -175,6 +175,7 @@ struct AIPrivacySettingsView: View {
         ) {
             Button(L10n.AIPrivacy.revokeConfirmAction, role: .destructive) {
                 appPreferences.aiDataConsentAccepted = false
+                ConciliadorIAServicio.retirarPermiso()
             }
             Button(L10n.Action.cancel, role: .cancel) {
                 dataToggle = true

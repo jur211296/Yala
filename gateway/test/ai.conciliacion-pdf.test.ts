@@ -124,10 +124,11 @@ describe("statement.read · una página de un estado de cuenta", () => {
     expect(sent[0].max_completion_tokens).toBe(12000);
   });
 
-  it("mismo modelo, esfuerzo, esquema y lado mayor que photo.read", () => {
+  it("mismo modelo, esfuerzo y lado mayor que photo.read (el esquema añade las cuotas: ai.conciliacion-cuotas)", () => {
     const statement = ROUTES["statement.read"] as ManagedRoute;
     const photo = ROUTES["photo.read"] as ManagedRoute;
-    expect({ ...statement, retries: 0, params: { ...statement.params, maxOutputTokens: 0 } }).toEqual({ ...photo, retries: 0, params: { ...photo.params, maxOutputTokens: 0 } });
+    const comun = (r: ManagedRoute) => ({ ...r, retries: 0, params: { ...r.params, maxOutputTokens: 0, jsonSchema: undefined } });
+    expect(comun(statement)).toEqual(comun(photo));
   });
 
   it.each([[0], [429], [503]])("un fallo pasajero (%i) se reintenta una vez y no gasta dos usos", async (first) => {
