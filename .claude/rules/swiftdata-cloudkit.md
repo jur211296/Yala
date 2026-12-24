@@ -40,7 +40,7 @@ paths:
 
 <!-- PARTES:inicio — generado por scripts/reglas_partidas.py, no editar a mano -->
 
-## Las partes (130 reglas en 7 archivos)
+## Las partes (132 reglas en 7 archivos)
 
 > Cada parte se carga sola al tocar un archivo de sus rutas. **Si tu tarea es de un tema cuya parte no
 > se ha cargado, ábrela entera con `Read`**: caben sin cortarse. Una cita del tipo «regla «X» de este
@@ -104,6 +104,7 @@ SwiftData, esquema de CloudKit, columnas de sync, `#Predicate`, espejo CSV y lec
 - El enlace de una tarjeta con varias divisas es el `shortcutID` CRUDO de la principal (`Account.parentAccountID`), no una…
 - Fundir duplicados que llegan de dos dispositivos: los dos eligen el MISMO superviviente, o entre los dos no queda ninguno…
 - La categoría de tu registro de un gasto de grupo la decide `GroupBridgeChosenCategoryLogic`, y el apunte es lo que dice «no la…
+- Editar un gasto de grupo conserva la fila del reparto de cada persona, y el reparto sube entero (YAL-740, 23-dic-2026).
 - `#Predicate` GENÉRICO-PROTOCOLO crashea (`DataUtilities.swift:85`) — usa concreto por tipo:
 - Un `PersistentIdentifier` guardado en disco no vuelve a encontrar el objeto (medido el 2026-11-22).
 - Mover, borrar o insertar miles de registros va por `RelacionesEnLote` (medido el 2026-12-16, lote L30).
@@ -118,6 +119,7 @@ SwiftData, esquema de CloudKit, columnas de sync, `#Predicate`, espejo CSV y lec
 - Un gate por ZONA calculado sobre filas VIVAS es la herramienta equivocada para un tombstone por FILA — y con un duplicado deja de…
 - Un campo Codable NUEVO y no opcional en el snapshot del App Group apaga TODOS los widgets, y el DTO está DUPLICADO en dos targets…
 - Un alta que INSERTA antes de que la persona guarde queda en disco con el primer guardado de otro (medido el 2026-11-10, lote 09…
+- Un importe que guarda «lo que queda» pierde lo que restó el otro teléfono al sincronizar: anota al lado qué tiene ya descontado…
 
 ### [`datos-y-nube/nube-adopt-y-relevo.md`](datos-y-nube/nube-adopt-y-relevo.md)
 

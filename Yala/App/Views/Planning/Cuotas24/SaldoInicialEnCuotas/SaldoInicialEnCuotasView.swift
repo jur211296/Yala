@@ -337,6 +337,8 @@ struct SaldoInicialEnCuotasView: View {
     private func cargar() {
         guard !cargado else { return }
         hoy = .now
+        // Lo que otro teléfono pasó a cuotas, descontado antes de enseñar cuánto queda (card YAL-741).
+        SaldoInicialEnCuotasService.completarPendientes(de: tarjeta, context: modelContext)
         if let parte = parteActual, let terms = CreditCardReminderScheduler.installmentTerms(of: parte) {
             cuotas = min(max(terms.cuotas, SaldoInicialEnCuotasLogic.cuotasRange.lowerBound),
                          SaldoInicialEnCuotasLogic.cuotasRange.upperBound)

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-741-SALDO-INICIAL-DOS-TELEFONOS"
+  ],
+  "coverage": "unit:YalaTests/SaldoInicialTarjetaCuotasOffline/SaldoInicialTarjetaCuotasOfflineTests (dos teléfonos sin conexión pasan, cambian o devuelven partes del mismo saldo inicial y la deuda no se mueve, gane quien gane; llegada a medias, un solo teléfono, lo hecho desde Registros, otra tarjeta y saldos guardados con el formato anterior).",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Cuotas24/SaldoInicialEnCuotas/*.swift",
+    "Yala/App/Views/Planning/Cuotas24/SaldoInicialEnCuotas/*.swift"
+  ]
+}

@@ -3811,6 +3811,8 @@ final class AppBootstrapper {
         _ = ScheduledPaymentDraftService.processDuePayments(context: context)
         // El interés de las cuotas cuyo corte ya llegó (card YAL-400): con la misma espera al almacén que los pagos.
         InteresCuotasService.reconciliar(context: context)
+        // Lo que otro teléfono pasó a cuotas del saldo inicial de una tarjeta, sin conexión (card YAL-741).
+        SaldoInicialEnCuotasService.completarPendientes(context: context)
         lastProcessDuePaymentsDate = Date.now
     }
 
@@ -4149,6 +4151,9 @@ final class AppBootstrapper {
         Task { @MainActor in
             // El contexto pudo soltarse en un cambio de almacén mientras la tarea esperaba turno.
             guard context === remoteChangeModelContext else { return }
+            // Un saldo inicial de tarjeta repartido en dos teléfonos sin conexión se completa aquí, con la app abierta
+            // (card YAL-741). Barato si no hay ninguno; si guarda, la vuelta siguiente no encuentra nada que hacer.
+            SaldoInicialEnCuotasService.completarPendientes(context: context)
             await NotificationService.shared.reprogramarAvisosCambiadosDesdeLaNube(context: context)
         }
     }
