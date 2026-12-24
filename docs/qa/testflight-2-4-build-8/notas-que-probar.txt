@@ -1,0 +1,29 @@
+Yala 2.4 (8). Conciliar con tu banco ya no duplica gastos y entiende las compras en cuotas. Además: la mascota te acompaña en las esperas y te hace las preguntas, los widgets quedan en ocho y varias cifras de dinero se corrigen.
+
+Frente a la build 7
+- Conciliar con tu banco: lee bien los PDF con muchas páginas. Si un cobro se parece a un gasto que ya tienes, pregunta «¿Son el mismo gasto?». Las compras en cuotas salen completas, con su interés, y avisa si los signos parecen al revés.
+- Mascota: flota separada del «+» y hace las preguntas en la bienvenida, en «Nuevo…» y en el chat. También aparece al registrar por voz o con foto, al conciliar, al entrar a tu cuenta, al restaurar de iCloud y al cambiar de divisa.
+- El «+»: al mantenerlo pulsado, cada opción dice su nombre.
+- Widgets: ocho en la galería. «Registrar» y «En qué gastas» reemplazan a siete, y Presupuestos y Pagos planificados tienen tamaño pequeño. Todos obedecen al ojo de ocultar montos. Los que ya tenías puestos siguen al día.
+- Devoluciones: editarlas ya no las convierte en gasto, y una categoría con más devuelto que gastado sale en negativo.
+- Compartido: si dos personas editan el mismo gasto sin conexión, queda un solo reparto. También obedece al ojo.
+- Correo del banco: si es un gasto que ya planificaste en un grupo, pregunta una vez y recalcula tu cuota.
+- Bandeja: «Es el mismo» quita las tarjetas y los avisos de los dos gastos.
+- Flujo de caja: cada préstamo tiene su fila y no se cuenta dos veces.
+- Tarjeta de crédito: lo que ya debías al crearla sale en «Pagas en el corte» si ese pago sigue abierto.
+- Presupuestos: pasarte da un solo aviso.
+- Un monto imposible ya no cierra la app.
+
+Qué probar primero (unos 10 min)
+1. Bandeja › Conciliar con tu banco: usa el PDF de tu tarjeta. Responde «¿Son el mismo gasto?» y revisa que lo que ya tenías no se repita y que la deuda final cuadre.
+2. Mantén pulsado el «+» y elige Voz. Di un gasto y mira a la mascota mientras lo prepara. Luego crea un presupuesto en «Nuevo…» y responde sus preguntas.
+3. Añade los widgets «Registrar» y «En qué gastas». Cierra el ojo del Panel: los montos del widget se tapan.
+4. Edita la nota de una devolución. Sigue siendo devolución y el saldo no cambia.
+5. Paga con Apple Pay con el iPhone bloqueado. Cuando llegue el correo del banco, debe quedar una sola tarjeta.
+
+Conocido, no frena
+- Hasta el próximo cambio del servidor, al conciliar solo preguntan las reglas del teléfono, sin la IA, y las compras en cuotas de la tabla del banco todavía no se leen.
+- En la web, editar una devolución todavía la guarda como gasto.
+- Al conciliar puede decir «1 coinciden», y «Registrar 1» sin nada marcado. En un iPhone SE, el título del ciclo se corta.
+
+Si algo falla, envía una captura desde TestFlight.
