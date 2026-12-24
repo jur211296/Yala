@@ -1107,16 +1107,19 @@ struct InboxView: View {
             viewModel.loadData()
             return
         }
-        // Unidos, sus tarjetas (Apple Pay y correo) se cierran, su respaldo se cancela y el servidor del correo se entera.
+        // Unidos, sus tarjetas (Apple Pay y correo) se cierran, su respaldo se cancela y el servidor se entera de los dos.
         LiveActivities24CierreBandeja.cerrar(deBorradores: liveCardKeys, aprobado: false)
+        // Y sus notificaciones, entregadas y agendadas, se retiran ya, sin esperar al observador de la Bandeja (YAL-716).
+        Task { await NotificationService.shared.limpiarAvisos(deBorradores: liveCardKeys) }
         DS.Haptic.success()
         dsWithAnimation(reduceMotion) { viewModel.loadData() }
         sessionState.incrementDataVersion()
     }
 
-    /// Las claves de los dos borradores de «Es el mismo», el que llega y el que se queda, para cerrar sus tarjetas.
+    /// Las claves de los dos borradores de «Es el mismo», el que llega y el que se queda (y de lo que ya tuviera unido),
+    /// para cerrar sus tarjetas y retirar sus avisos.
     static func liveCardKeys(of pair: InboxSameExpensePair) -> Set<String> {
-        [ClaveBorrador.de(pair.arriving.createdAt), ClaveBorrador.de(pair.holder.createdAt)]
+        DraftService.draftKeys([pair.arriving, pair.holder])
     }
 
     /// «Son distintos»: quedan como dos pendientes y no se vuelve a preguntar en este teléfono.

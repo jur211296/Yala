@@ -266,10 +266,10 @@ final class DraftService {
     ) throws -> TransactionItem {
         // Antes de aprobar: el borrador se borra al aprobarlo, y leer un `@Model` borrado aborta.
         let createsAnOwnRecord = Self.approvalCreatesAnOwnRecord(draft)
-        let noticeKey = ClaveBorrador.de(draft.createdAt)
+        let keys = Self.draftKeys([draft])
         let transaction = try approveDraftCore(draft, currencyConverter: currencyConverter, splitLines: splitLines)
-        clearNotices(ofDraftKeys: [noticeKey])
-        closeLiveCards(ofDraftKeys: [noticeKey], approved: true)
+        clearNotices(ofDraftKeys: keys)
+        closeLiveCards(ofDraftKeys: keys, approved: true)
         // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba.
         if createsAnOwnRecord { NewUserMetrics.created(.firstExpense) }
         return transaction
@@ -864,8 +864,7 @@ final class DraftService {
         currencyConverter: CurrencyConverter
     ) throws -> TransactionItem {
         let context = try requireContext()
-        var keys: Set<String> = [ClaveBorrador.de(draft.createdAt)]
-        if let partner { keys.insert(ClaveBorrador.de(partner.createdAt)) }
+        let keys = Self.draftKeys([draft, partner].compactMap { $0 })
         let transaction = try insertTransferApproval(
             draft, counterparty: counterparty, partner: partner, currencyConverter: currencyConverter, context: context)
         try context.save()
@@ -1100,8 +1099,9 @@ final class DraftService {
         draft.updatedAt = Date.now
 
         try context.save()
-        clearNotices(ofDraftKeys: [ClaveBorrador.de(draft.createdAt)])
-        closeLiveCards(ofDraftKeys: [ClaveBorrador.de(draft.createdAt)], approved: false)
+        let keys = Self.draftKeys([draft])
+        clearNotices(ofDraftKeys: keys)
+        closeLiveCards(ofDraftKeys: keys, approved: false)
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -1138,13 +1138,13 @@ final class DraftService {
         }
         let context = try requireContext()
         let skipped = dismissScheduledOccurrence(of: draft, in: context)
-        let noticeKey = ClaveBorrador.de(draft.createdAt)
+        let keys = Self.draftKeys([draft])
         // Poda la fila ANTES de borrar: desde el editor («Eliminar para siempre», lote 4) la fila sigue montada bajo la
         // hoja, y leía el `InboxDraft` borrado al volver a pintarse (crash de TestFlight 2.2 (2), card f8rj).
         deleteInboxDraftPruningRow(draft, in: context)
         try context.save()
-        clearNotices(ofDraftKeys: [noticeKey])
-        closeLiveCards(ofDraftKeys: [noticeKey], approved: false)
+        clearNotices(ofDraftKeys: keys)
+        closeLiveCards(ofDraftKeys: keys, approved: false)
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -1314,8 +1314,17 @@ final class DraftService {
 
     // MARK: - Avisos que se limpian solos (2.3)
 
+    #if DEBUG
+    /// Solo pruebas: qué claves van a la limpieza de avisos y al cierre de tarjetas, que en los unit tests no corren.
+    @ObservationIgnored var onNoticeKeysForTests: ((Set<String>) -> Void)?
+    @ObservationIgnored var onLiveCardKeysForTests: ((Set<String>) -> Void)?
+    #endif
+
     /// Retira los avisos de estos borradores (Centro de Notificaciones y agendados). Best-effort, fuera del guardado.
     private func clearNotices(ofDraftKeys keys: Set<String>) {
+        #if DEBUG
+        onNoticeKeysForTests?(keys)
+        #endif
         guard !SwiftDataConfiguration.isRunningTests else { return }
         Task { await NotificationService.shared.limpiarAvisos(deBorradores: keys) }
     }
@@ -1332,13 +1341,16 @@ final class DraftService {
     /// Cierra las tarjetas (Apple Pay y correo) de estos borradores resueltos y cancela su respaldo. Best-effort, fuera
     /// del guardado. Guardar editado no las cierra: el gasto sigue pendiente y conserva su tarjeta.
     private func closeLiveCards(ofDraftKeys keys: Set<String>, approved: Bool) {
+        #if DEBUG
+        onLiveCardKeysForTests?(keys)
+        #endif
         guard !SwiftDataConfiguration.isRunningTests else { return }
         LiveActivities24CierreBandeja.cerrar(deBorradores: keys, aprobado: approved)
     }
 
     /// Tras un lote: solo los que ya no están pendientes. Los que el lote dejó en la Bandeja conservan su tarjeta.
     private func closeLiveCards(ofResolvedAmong keys: Set<String>, approved: Bool, context: ModelContext) {
-        guard !SwiftDataConfiguration.isRunningTests, !keys.isEmpty else { return }
+        guard !keys.isEmpty else { return }
         let pendingRaw = DraftStatus.pending.rawValue
         let descriptor = FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> { $0.statusRaw == pendingRaw })
         do {
@@ -1352,9 +1364,14 @@ final class DraftService {
         }
     }
 
-    /// Las claves (`ClaveBorrador`) de estos borradores. Se leen ANTES de aprobar o borrar.
+    /// Las claves (`ClaveBorrador`) de estos borradores y de los que absorbieron al unirse («Es el mismo» o la unión al
+    /// llegar): sus tarjetas y avisos nacieron con la clave del absorbido, que ya no existe. Se leen ANTES de aprobar o
+    /// borrar.
     static func draftKeys(_ drafts: [InboxDraft]) -> Set<String> {
-        Set(drafts.map { ClaveBorrador.de($0.createdAt) })
+        drafts.reduce(into: Set<String>()) { keys, draft in
+            keys.insert(ClaveBorrador.de(draft.createdAt))
+            keys.formUnion(ClavesDeAbsorbidos.de(joinRecordRaw: draft.joinRecordRaw))
+        }
     }
 
     /// De las claves de un lote, las que ya no siguen pendientes.
@@ -2201,5 +2218,33 @@ enum DraftServiceError: LocalizedError {
         case .transferSameAccount:
             return L10n.UXL2.chooseTwoDifferentAccounts
         }
+    }
+}
+
+// MARK: - Las claves de los borradores absorbidos (YAL-716)
+
+/// Las claves de los borradores que una unión absorbió, desde su registro (`InboxDraft.joinRecordRaw`).
+nonisolated enum ClavesDeAbsorbidos {
+    /// El registro guarda la fecha como milisegundos desde 1970, y ese viaje no devuelve siempre los mismos 64 bits que
+    /// usa `ClaveBorrador`: medido, cambia en la mitad de las fechas, hasta 3 valores consecutivos de `Double` arriba o
+    /// abajo, y repetirlo no lo aumenta. Por eso se dan también las vecinas: 4 a cada lado son medio microsegundo.
+    static let vecinas = 4
+
+    static func de(joinRecordRaw raw: String?) -> Set<String> {
+        guard case .record(let record) = InboxJoinRecord.read(raw) else { return [] }
+        return record.members.reduce(into: Set<String>()) { $0.formUnion(claves(deFechaGuardada: $1.createdAt)) }
+    }
+
+    static func claves(deFechaGuardada fecha: Date) -> Set<String> {
+        var claves: Set<String> = [ClaveBorrador.de(fecha)]
+        var arriba = fecha.timeIntervalSinceReferenceDate
+        var abajo = arriba
+        for _ in 0..<vecinas {
+            arriba = arriba.nextUp
+            abajo = abajo.nextDown
+            claves.insert(ClaveBorrador.de(Date(timeIntervalSinceReferenceDate: arriba)))
+            claves.insert(ClaveBorrador.de(Date(timeIntervalSinceReferenceDate: abajo)))
+        }
+        return claves
     }
 }

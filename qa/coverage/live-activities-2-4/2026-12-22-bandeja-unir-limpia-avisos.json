@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-22-bandeja-unir-limpia-avisos"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Inbox/InboxView.swift",
+    "Yala/Services/DraftService.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Gestor.swift"
+  ],
+  "coverage": "2026-12-22 (YAL-716): unir dos gastos con «Es el mismo» es definitivo. Al unir y al aprobar, transferir, descartar o borrar el unido (uno a uno o en lote) se cierran las tarjetas de los dos, se retiran sus notificaciones y el servidor se entera por el correo y por Apple Pay. unit:YalaTests/BandejaUnirLimpiaAvisos/BandejaUnirClavesDeAbsorbidosTests,BandejaUnirYResolverTests,BandejaUnirAvisoAlServidorTests,BandejaUnirCableadoTests (la clave del absorbido sobrevive al redondeo de su fecha en el registro; un gasto y cero pendientes tras unir y aprobar; claves de los dos en cada camino; a quién se avisa; cableado de «Es el mismo» y del cierre).",
+  "lastVerified": "2026-12-22"
+}
