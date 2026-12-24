@@ -53,7 +53,8 @@ Termina con `/cerrar-total`: deja el PR en auto-merge y cierra en cuanto esté a
   Reproducida exacta (18 PR, 102,8 min, máximo 493). Como 7 de esos 18 eran PR de solo documentos (3 min), doy
   siempre al lado la de los PR con código, que es la que dice si el CI mejora.
 - **¿Dónde está el tiempo?** En pedir máquinas a GitHub, no en las pruebas: desde el 22-dic no da Mac a casi la mitad de los jobs.
-- **¿Qué recorto?** Las peticiones: de cuatro Mac por PR a uno, con las mismas pruebas. Asumido, reversible.
+- **¿Qué recorto?** Las peticiones: de cuatro Mac necesarios por PR a uno, con las mismas pruebas; pide dos y le vale cualquiera, porque
+  uno solo empeoraba los días normales. Asumido, reversible.
 - **Ficheros fuera de `toca`:** hacen falta `qa/scripts/ci-unit-*`, sus bancos, la tabla de tiempos y la regla `ci-qa.md`. Ninguna
   otra sesión los toca y no están en «Qué NO hay que tocar»: sigo.
 - **¿Toco la nocturna?** No: `max-parallel: 4` lo decidió Jürgen el 1-dic. Va como propuesta.

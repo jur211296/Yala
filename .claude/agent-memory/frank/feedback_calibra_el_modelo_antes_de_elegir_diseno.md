@@ -11,7 +11,7 @@ Una simulación sirve para elegir diseño solo si reproduce lo que ya mediste, y
 
 **Why:** 2026-12-24, YAL-738. La primera simulación de la cola del CI mezclaba días normales y días sin Mac y decía que
 un solo Mac por PR ganaba siempre (72 frente a 90 min). Al calibrarla contra lo medido (71 min reales en días normales),
-un solo Mac salía **peor** que lo de antes, y el diseño cambió a «un Mac más un ayudante opcional» cuando ya estaba todo escrito.
+un solo Mac salía **peor** que lo de antes, y el diseño cambió a «pide dos Mac y le basta uno» cuando ya estaba todo escrito.
 También se perdieron dos corridas de 45 min intentando 2 y 3 simuladores a la vez: el límite del runner es la memoria.
 
 **How to apply:** antes de escribir el cambio, corre el modelo con el diseño de HOY y compáralo con la mediana medida de

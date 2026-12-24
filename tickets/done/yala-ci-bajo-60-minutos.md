@@ -22,11 +22,11 @@ min de mediana. Un job sin máquina, además, no se relanza hasta que acaba todo
 
 ## Qué cambia
 
-- **Un Mac basta para el verde.** `unit` compila, corre la primera mitad de pure-logic y context-based. `unit-ayudante`
-  compila a la vez y se queda la segunda mitad si llega antes; si GitHub no lo da, `unit` la corre y nadie lo espera.
+- **Un PR pide dos Mac y le basta uno.** Los dos compilan. Uno empieza por una mitad de las pruebas y el otro por la otra; el
+  que acaba coge lo que falte. Si GitHub solo da uno, ese lo corre todo y el PR sale igual.
 - **El simulador arranca sin 136 servicios de iOS** que Yala no usa (fondos, widgets, Siri, Salud, Noticias…).
 - **Las pruebas son las mismas**: mismo reparto (`ci-unit-tandas.sh`), mismos reintentos y mismo veredicto en `tests`.
-- El relanzador de jobs sin máquina ya no gasta intentos en el ayudante.
+- El relanzador de jobs sin máquina solo actúa si faltaron los dos.
 
 ## La cuenta
 
@@ -36,10 +36,10 @@ así que se mira siempre también la de los PR con código.
 
 | | Medido antes | Estimado con el cambio |
 |---|---:|---:|
-| Días normales (18-21 dic), PR con código | 71 min (40 PR) | 64 |
-| Días normales, con 7 de 18 PR de documentos | 61 (modelo) | **56** |
-| GitHub sin Mac (22-24 dic), PR con código | 361 min (33 PR) | 115 |
-| GitHub sin Mac, con 7 de 18 PR de documentos | 188 (modelo) | **76** |
+| Días normales (18-21 dic), PR con código | 71 min (40 PR) | 62 |
+| Días normales, con 7 de 18 PR de documentos | 61 (modelo) | **50** |
+| GitHub sin Mac (22-24 dic), PR con código | 361 min (33 PR) | 105 |
+| GitHub sin Mac, con 7 de 18 PR de documentos | 188 (modelo) | **72** |
 
 La estimación sortea esperas, fallos de máquina y tiempos de compilar medidos en esos mismos días. Es algo pesimista en días
 normales: da 85 donde se midió 71.
@@ -48,7 +48,7 @@ normales: da 85 donde se midió 71.
 suman eso. Haría falta un Mac propio o de pago, que quedaba fuera del encargo.
 
 **Medido en el propio PR ([1704][pr]), con GitHub todavía corto de Mac.** Con un solo Mac: verde en 57 min ([run][r1]; 5 de
-espera, 3 de compilar porque el PR no toca Swift, 41 de pure-logic y 4 de context-based). La corrida con ayudante está en la
+espera, 3 de compilar porque el PR no toca Swift, 41 de pure-logic y 4 de context-based). La del diseño final está en la
 descripción del PR y en la página del antes y después.
 
 [pr]: https://github.com/jur211296/Yala/pull/1704
@@ -62,8 +62,9 @@ descripción del PR y en la página del antes y después.
 | 2 simuladores a la vez | 18 474 en 45 min |
 | 1 simulador, todo seguido | todas en 39-46 min: es lo que se queda |
 | Compilar sin información de depuración | En la Mini, 534 s frente a 475; la memoria, casi igual |
-| Dos Mac fijos por PR | Modelo: 66 min en días normales, 177 con escasez (el ayudante, 64 y 115) |
-| Un solo Mac | Modelo: 79 y 125. En un día normal sería peor que lo de antes |
+| Dos Mac obligatorios por PR | Modelo, PR con código: 64 min en días normales, 173 con escasez (lo elegido, 62 y 105) |
+| Un solo Mac | Modelo: 78 y 123. En un día normal sería peor que lo de antes |
+| Un Mac fijo y otro que solo ayuda | A la primera corrida, GitHub dio el ayudante y no el fijo, y el PR se quedó esperando: por eso vale cualquiera |
 | Quitarle trabajo a la app durante las pruebas | El 99 % de la CPU son las pruebas; no pinta casi nada |
 
 ## Lo que queda

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Banco de qa/scripts/ci-unit-relevo.py (2026-12-24, YAL-738). No llama a GitHub: un `gh` falso contesta lo que diga
-# `jobs.json`. Lo que vigila: que nunca se dé por corrida una mitad que no corrió nadie.
+# `jobs-N.json`. Lo que vigila: que nunca se dé por corrida una pieza que no corrió nadie, y que baste con un Mac.
 set -uo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 S="$AQUI/ci-unit-relevo.py"; W="$AQUI/../../.github/workflows/qa.yml"
@@ -17,67 +17,86 @@ n=$(( $(cat "$T/n" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$T/n"
 cat "$T/jobs-$n.json"
 F
 chmod +x "$T/bin/gh"
-PASO="Unit tests (YalaTests pure-logic, segunda mitad)"
-# job NOMBRE ESTADO CONCLUSION [PASO-ESTADO PASO-CONCLUSION] [MIN-COMPILAR]
-job() { python3 - "$PASO" "$@" <<'P'
+# estado N JOB… ; JOB = «cual:estado:conclusion[:pieza=x …]», cual u|a|o (unit, ayudante, otro). Pieza b, 1, 2 o c, y x:
+# v verde, r rojo, s saltada, k cancelada, m corriendo, p pendiente; en b, un número = verde en esos minutos.
+estado() { python3 - "$@" > "$T/jobs-$1.json" <<'PY'
 import json, sys
-paso, n, e, c, pe, pc, m = (sys.argv[1:] + [""] * 7)[:7]
-p = []
-if m: p.append({"name": "Build for testing", "status": "completed", "conclusion": "success",
-                "started_at": "2026-12-24T10:00:00Z", "completed_at": f"2026-12-24T10:{int(m):02d}:00Z"})
-if pe: p.append({"name": paso, "status": pe, "conclusion": pc or None})
-print(json.dumps({"jobs": [{"name": n, "status": e, "conclusion": c or None, "steps": p, "html_url": "u"}]}))
-P
+N = {"u": "Unit tests", "a": "Unit tests (ayudante)", "o": "tests"}
+P = {"b": "Build for testing", "1": "Unit tests (YalaTests pure-logic, primera mitad)",
+     "2": "Unit tests (YalaTests pure-logic, segunda mitad)", "c": "Unit tests (YalaTests context-based)"}
+C = {"v": "success", "r": "failure", "s": "skipped", "k": "cancelled"}
+out = []
+for j in sys.argv[2:]:
+    cual, est, con, *piezas = j.split(":")
+    pasos = []
+    for x in (piezas[0].split() if piezas else []):
+        k, v = x.split("=")
+        p = {"name": P[k], "status": {"m": "in_progress", "p": "pending"}.get(v, "completed"), "conclusion": C.get(v)}
+        if v.isdigit():
+            p.update(conclusion="success", started_at="2026-12-24T10:00:00Z", completed_at=f"2026-12-24T10:{int(v):02d}:00Z")
+        pasos.append(p)
+    out.append({"name": N[cual], "status": est, "conclusion": con or None, "steps": pasos})
+print(json.dumps({"jobs": out}))
+PY
 }
-pon() { rm -f "$T"/jobs-*.json "$T/n" "$T/caida"; job "$@" > "$T/jobs-1.json"; }
+pon() { rm -f "$T"/jobs-*.json "$T/n" "$T/caida"; estado 1 "$@"; }
 corre() { : > "$T/out"; PATH="$T/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 GITHUB_OUTPUT="$T/out" \
-  MITAD="${MITAD:-1}" python3 "$S" "$@" > "$T/log" 2>&1; cat "$T/out"; }
-A="Unit tests (ayudante)"; P="Unit tests"
+  MITAD="${MITAD:-1}" python3 "$S" "$@" > "$T/log" 2>&1; paste -sd ' ' "$T/out"; }
 
-echo "── libre: ¿corro yo la segunda mitad?"
-pon "$A" queued "";                              caso "el ayudante sigue en cola: la corro yo" "$(corre libre)" "correr=si"
-pon "$A" in_progress "" pending "";              caso "el ayudante aún compila: la corro yo" "$(corre libre)" "correr=si"
-pon "$A" in_progress "" in_progress "";          caso "el ayudante ya está en ella: no" "$(corre libre)" "correr=no"
-pon "$A" completed success completed success;    caso "la acabó en verde: no" "$(corre libre)" "correr=no"
-pon "$A" completed success completed failure;    caso "la acabó en rojo: no, el rojo cuenta" "$(corre libre)" "correr=no"
-pon "$A" completed success completed skipped;    caso "se la saltó: la corro yo" "$(corre libre)" "correr=si"
-pon "$A" completed cancelled;                    caso "sin máquina: la corro yo" "$(corre libre)" "correr=si"
-pon "$A" completed failure in_progress "";       caso "murió a medias: la corro yo" "$(corre libre)" "correr=si"
-pon "otro" completed success;                    caso "sin ayudante (nocturna, 1.0): la corro yo" "$(corre libre)" "correr=si"
-touch "$T/caida";                                caso "la API caída: la corro yo" "$(corre libre)" "correr=si"
-pon "$P" in_progress "" in_progress "";          caso "el ayudante mira al principal" "$(MITAD=2 corre libre)" "correr=no"
-
-echo "── sobra: ¿el ayudante se va sin compilar?"
-export MITAD=2
-pon "$P" queued "";                              caso "el principal no tiene máquina: hace falta" "$(corre sobra)" "sobra=no"
-pon "$P" in_progress "" pending "";              caso "el principal compila: hace falta" "$(corre sobra)" "sobra=no"
-pon "$P" in_progress "" pending "" 3;            caso "compiló en 3 min: aún llega" "$(corre sobra)" "sobra=no"
-pon "$P" in_progress "" pending "" 25;           caso "compiló en 25 min y ya prueba: no llega" "$(corre sobra)" "sobra=si"
-pon "$P" in_progress "" in_progress "";          caso "el principal ya está en la segunda mitad" "$(corre sobra)" "sobra=si"
-pon "$P" completed success;                      caso "el principal acabó en verde" "$(corre sobra)" "sobra=si"
-pon "$P" completed cancelled;                    caso "el principal se quedó sin máquina: hace falta" "$(corre sobra)" "sobra=no"
-touch "$T/caida";                                caso "la API caída: hace falta" "$(corre sobra)" "sobra=no"
-unset MITAD
-
-echo "── esperar: el veredicto de lo que corrió el ayudante"
-E="esperar --cada 0 --tope 2"
+echo "── libre: ¿corro yo esa mitad?"
+L="libre --mitad 2"
 # shellcheck disable=SC2086
 {
-pon "$A" completed success completed success;    caso "verde" "$(corre $E)" "resultado=success"
-pon "$A" completed success completed failure;    caso "rojo, aunque el job salga verde" "$(corre $E)" "resultado=failure"
-pon "$A" completed success completed skipped;    caso "job verde que no la corrió: vacío (rojo)" "$(corre $E)" "resultado="
-pon "$A" completed cancelled in_progress "";     caso "murió a medias: vacío (rojo)" "$(corre $E)" "resultado="
-pon "otro" completed success;                    caso "no hay ayudante: vacío (rojo)" "$(corre $E)" "resultado="
-pon "$A" in_progress "" in_progress "";          caso "no acaba: vacío (rojo) al llegar al tope" "$(corre $E)" "resultado="
-pon "$A" in_progress "" in_progress ""; job "$A" in_progress "" completed success > "$T/jobs-3.json"; cp "$T/jobs-1.json" "$T/jobs-2.json"
-caso "espera y lo recoge cuando acaba" "$(corre $E)" "resultado=success"
-pon "$A" completed success completed success; touch "$T/caida"; caso "la API caída hasta el tope: vacío (rojo)" "$(corre $E)" "resultado="
+pon a:queued:;                        caso "el otro sigue en cola: sí" "$(corre $L)" "correr=si"
+pon "a:in_progress::b=m 2=p";         caso "el otro aún compila: sí" "$(corre $L)" "correr=si"
+pon "a:in_progress::b=v 2=m";         caso "el otro está en ella: no" "$(corre $L)" "correr=no"
+pon "a:completed:success:2=v";        caso "la acabó en verde: no" "$(corre $L)" "correr=no"
+pon "a:completed:failure:2=r";        caso "la acabó en rojo: no, el rojo cuenta" "$(corre $L)" "correr=no"
+pon "a:completed:success:2=s";        caso "se la saltó: sí" "$(corre $L)" "correr=si"
+pon "a:completed:cancelled";          caso "sin máquina: sí" "$(corre $L)" "correr=si"
+pon "a:completed:failure:2=m";        caso "murió a medias: sí" "$(corre $L)" "correr=si"
+pon "a:in_progress::1=m 2=s";         caso "está en la otra mitad: sí" "$(corre $L)" "correr=si"
+pon "o:completed:success";            caso "no hay otro Mac (nocturna, 1.0): sí" "$(corre $L)" "correr=si"
+touch "$T/caida";                     caso "la API caída: sí" "$(corre $L)" "correr=si"
 }
+pon "u:in_progress::1=m";             caso "el ayudante mira a unit" "$(MITAD=2 corre libre --mitad 1)" "correr=no"
+pon "a:in_progress::1=s 2=v 1=m";     caso "la primera, corriendo en la segunda vuelta del ayudante: no" "$(corre libre --mitad 1)" "correr=no"
+corre libre > /dev/null;              caso "sin --mitad: error, no una respuesta" "$(cat "$T/out")" ""
+
+echo "── sobra: ¿me voy sin compilar?"
+export MITAD=2
+pon u:queued:;                        caso "el otro no tiene máquina: me quedo" "$(corre sobra)" "sobra=no"
+pon "u:in_progress::b=m";             caso "el otro compila: me quedo" "$(corre sobra)" "sobra=no"
+pon "u:in_progress::b=3 1=m";         caso "compiló en 3 min: aún llego" "$(corre sobra)" "sobra=no"
+pon "u:in_progress::b=25 1=m";        caso "compiló en 25 y ya prueba: no llego" "$(corre sobra)" "sobra=si"
+pon "u:in_progress::b=3 1=v 2=m";     caso "el otro ya tiene las dos" "$(corre sobra)" "sobra=si"
+pon "u:completed:cancelled";          caso "el otro se quedó sin máquina: me quedo" "$(corre sobra)" "sobra=no"
+pon "u:completed:failure:b=25 1=k";   caso "el otro murió a medias: me quedo" "$(corre sobra)" "sobra=no"
+touch "$T/caida";                     caso "la API caída: me quedo" "$(corre sobra)" "sobra=no"
+unset MITAD
+
+echo "── veredicto"
+v() { corre veredicto --cada 0 --tope 2; }
+VERDE="build=success pure_1=success pure_2=success contexto=success"
+pon "u:completed:success:b=v 1=v c=v 2=s" "a:completed:success:b=v 2=v 1=s c=s";  caso "una mitad cada uno" "$(v)" "$VERDE"
+pon "u:completed:success:b=v 1=v c=v 2=v" "a:completed:cancelled";                caso "solo llegó unit" "$(v)" "$VERDE"
+pon "u:completed:cancelled" "a:completed:success:b=v 1=s c=s 2=v 1=v c=v";        caso "solo llegó el ayudante" "$(v)" "$VERDE"
+pon "u:completed:success:b=v 1=v c=v 2=v";                                        caso "sin ayudante (nocturna)" "$(v)" "$VERDE"
+pon "u:completed:cancelled" "a:completed:cancelled";                              caso "ninguno llegó: todo vacío (rojo)" "$(v)" "build= pure_1= pure_2= contexto="
+pon "u:completed:success:b=v 1=v c=v 2=s" "a:completed:success:b=v 2=s";          caso "dos jobs verdes y nadie corrió la segunda: vacía (rojo)" "$(v)" "build=success pure_1=success pure_2= contexto=success"
+pon "u:completed:success:b=v 1=v c=v 2=s" "a:completed:failure:b=v 2=r";          caso "rojo en el ayudante" "$(v)" "build=success pure_1=success pure_2=failure contexto=success"
+pon "u:completed:success:b=v 1=v c=v 2=v" "a:completed:failure:b=v 2=r";          caso "la corrieron los dos y uno en rojo: rojo" "$(v)" "build=success pure_1=success pure_2=failure contexto=success"
+pon "u:completed:failure:b=r" "a:completed:success:b=v 2=v 1=v c=v";              caso "unit no compiló y el ayudante lo corrió todo" "$(v)" "$VERDE"
+pon "u:completed:success:b=v 1=v c=v 2=s" "a:in_progress::b=v 2=m";               caso "el ayudante no acaba: vacía (rojo) al llegar al tope" "$(v)" "build=success pure_1=success pure_2= contexto=success"
+estado 3 "u:completed:success:b=v 1=v c=v 2=s" "a:in_progress::b=v 2=v 1=p"; cp "$T/jobs-1.json" "$T/jobs-2.json"; rm -f "$T/n"
+caso "lo espera, y no espera a que cierre el job" "$(v)" "$VERDE"
+pon "u:completed:success:b=v 1=v c=v 2=v"; touch "$T/caida";                      caso "la API caída hasta el tope: todo vacío (rojo)" "$(v)" "build= pure_1= pure_2= contexto="
 
 echo "── los nombres son los de qa.yml"
-for n in "    name: $P" "    name: $A" "      - name: $PASO"; do
-  caso "«${n#"${n%%[! ]*}"}»" "$(grep -cxF -- "$n" "$W")" 1
+for n in "2:      - name: Unit tests (YalaTests pure-logic, primera mitad)" "1:      - name: Unit tests (YalaTests pure-logic, segunda mitad)" \
+         "2:      - name: Unit tests (YalaTests context-based)" "1:    name: Unit tests" "1:    name: Unit tests (ayudante)"; do
+  caso "${n#*name: }" "$(grep -cxF -- "${n#*:}" "$W")" "${n%%:*}"
 done
-caso "el paso de compilar" "$(sed -n '/^  unit:$/,/^  unit-ayudante:$/p' "$W" | grep -cxF "      - name: Build for testing")" 1
+caso "Build for testing" "$(sed -n '/^  unit:$/,/^  unit-ayudante:$/p' "$W" | grep -cxF "      - name: Build for testing")" 1
 echo
 [ "$fallos" = 0 ] && echo "ci-unit-relevo: todo en orden" || { echo "ci-unit-relevo: $fallos caso(s) MAL"; exit 1; }

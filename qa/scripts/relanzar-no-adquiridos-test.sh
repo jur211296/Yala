@@ -203,17 +203,21 @@ for n in $(python3 -c "import importlib.util as u,sys; s=u.spec_from_file_locati
   caso "VEREDICTOS «${nombre}» existe en qa.yml" "$c" 1
 done
 
-# El ayudante de los unit (2026-12-24): si falta él solo no se relanza; si faltan los dos, se piden los dos.
-AYUDA="16:Unit tests (ayudante):cancelled:0:-:a"
-escenario soloayuda pull_request 1 "11:Unit tests:success:20:r,12:tests:success:6:r,$AYUDA"
-correr soloayuda >/dev/null; caso "solo faltó el ayudante: nada" "$(posts soloayuda)" ""
-escenario faltanambos pull_request 1 "11:Unit tests:cancelled:0:-:a,$AYUDA,$TESTS"
+# Los dos Mac de los unit (2026-12-24): si llegó uno, no se relanza; si faltan los dos, se piden los dos.
+SINU="11:Unit tests:cancelled:0:-:a"; SINA="16:Unit tests (ayudante):cancelled:0:-:a"
+escenario soloayuda pull_request 1 "11:Unit tests:success:20:r,12:tests:success:6:r,$SINA"
+correr soloayuda >/dev/null; caso "faltó el ayudante: nada" "$(posts soloayuda)" ""
+escenario solounit pull_request 1 "$SINU,16:Unit tests (ayudante):success:20:r,12:tests:success:6:r"
+correr solounit >/dev/null; caso "faltó unit y el ayudante lo corrió: nada" "$(posts solounit)" ""
+escenario unityrojo pull_request 1 "$SINU,16:Unit tests (ayudante):failure:20:r,$TESTS"
+correr unityrojo >/dev/null; caso "faltó unit y el ayudante dio rojo: nada, es de verdad" "$(posts unityrojo)" ""
+escenario faltanambos pull_request 1 "$SINU,$SINA,$TESTS"
 correr faltanambos >/dev/null; caso "faltan los dos: relanza los fallidos" "$(posts faltanambos)" "repos/o/r/actions/runs/900/rerun-failed-jobs"
-escenario ayudayrojo pull_request 1 "11:Unit tests:failure:20:r,$AYUDA,$TESTS"
-correr ayudayrojo >/dev/null; caso "falta el ayudante y hay un rojo real: nada" "$(posts ayudayrojo)" ""
-escenario ayudaenrojo pull_request 1 "11:Unit tests:cancelled:0:-:a,17:Unit tests (tanda 9):cancelled:0:-:a,16:Unit tests (ayudante):failure:20:r,$TESTS"
-correr ayudaenrojo >/dev/null; caso "varios sin máquina y el ayudante en rojo: a mano" "$(posts ayudaenrojo)" ""
-caso "PRESCINDIBLES existe en qa.yml" "$(grep -cxF '    name: Unit tests (ayudante)' "$RAIZ/.github/workflows/qa.yml")" 1
+escenario empuja push 1 "$SINU,16:Unit tests (ayudante):skipped:0:-,$TESTS"
+correr empuja >/dev/null; caso "un push, sin ayudante: relanza unit" "$(posts empuja)" "repos/o/r/actions/runs/900/rerun-failed-jobs"
+for n in "Unit tests" "Unit tests (ayudante)"; do
+  caso "PAREJA «${n}» existe en qa.yml" "$(grep -cxF "    name: $n" "$RAIZ/.github/workflows/qa.yml")" 1
+done
 
 # El workflow que lo llama: dispara al acabar QA y pide permiso para relanzar.
 W="$RAIZ/.github/workflows/relanzar-no-adquiridos.yml"

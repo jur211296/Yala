@@ -30,17 +30,18 @@ de `qa.yml`).
 | Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de la rama base) |
 | El aviso a Grok | No, salvo que no quede ningún canal | job `aviso` |
 
-## Un PR necesita un Mac, y pide un ayudante (2026-12-24, YAL-738)
+## Un PR pide dos Mac y le basta uno (2026-12-24, YAL-738)
 
-`unit` y `unit-ayudante` tienen los mismos pasos (ancla `pasos_unit`). Los dos compilan; `unit` corre la primera mitad de
-pure-logic y context-based, y la segunda mitad es de quien llegue antes (`ci-unit-relevo.py`). Si GitHub no da el
-ayudante, `unit` lo corre todo y nadie lo espera. Antes eran cuatro Mac obligatorios: `build` y una matriz de tres.
+`unit` y `unit-ayudante` tienen los mismos pasos (ancla `pasos_unit`). Los dos compilan; `unit` empieza por la primera
+mitad de pure-logic y context-based, y `unit-ayudante` por la segunda; el que acaba la suya coge la otra si nadie la ha
+empezado (`ci-unit-relevo.py`). Si GitHub solo da uno, ese lo corre todo. Antes hacían falta cuatro: `build` y tres tandas.
 
 - **Lo que manda es cuántas máquinas hacen falta para salir en verde.** Del 22 al 24-dic GitHub no dio Mac al 47 % de los
   jobs que lo pidieron (actions/runner-images#15291) y los demás esperaron 11-42 min de mediana. **No añadas un job
   `xcode-27` del que dependa `tests`**: cada uno puede dejar el PR entero esperando un relanzamiento.
-- **Un verde del ayudante no prueba nada por sí solo**: su job sale verde también cuando se saltó la mitad. `tests` mira el
-  paso, no el job. Si renombras el paso o los jobs, cambia las constantes de `ci-unit-relevo.py` (el banco lo caza).
+- **El verde de esos dos jobs no prueba nada; el de `tests`, sí.** Salen verdes también cuando se saltaron sus pruebas, y
+  llevan `continue-on-error`. `tests` mira los PASOS de los dos: una pieza que nadie corrió es roja. Si renombras un paso o
+  un job, cambia las constantes de `ci-unit-relevo.py` y `PAREJA` de `relanzar-no-adquiridos.py` (los bancos lo cazan).
 - **No se parte dentro del Mac.** El límite del runner es la memoria (7,5 GB), no los núcleos: dos o tres
   simuladores a la vez tardan más que uno, también aligerados. Medido en `tickets/done/yala-ci-bajo-60-minutos.md`.
 - **El simulador arranca aligerado** (`SIM_ALIGERAR=1` → `ci-simulador-aligerar.sh`): 136 servicios de iOS que Yala no

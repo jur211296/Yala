@@ -220,8 +220,8 @@ jobs:
       # el auto-merge mergearía con unit en rojo o sin correr.
       - name: Veredicto de los unit (ci-unit-resultado.sh)
         run: bash qa/scripts/ci-unit-resultado-test.sh
-      # Quién corre la segunda mitad de los unit (2026-12-24, YAL-738). Si se rompe hacia el verde, un PR entra sin media suite.
-      - name: Relevo de la segunda mitad (ci-unit-relevo.py)
+      # Quién corre cada mitad de los unit (2026-12-24, YAL-738). Si se rompe hacia el verde, un PR entra sin media suite.
+      - name: Reparto de los unit entre los dos Mac (ci-unit-relevo.py)
         run: bash qa/scripts/ci-unit-relevo-test.sh
       # El reparto de pure-logic en tandas y su tabla de tiempos. Si se rompe no da error: deja suites
       # sin correr en el PR, o las corre dos veces. El banco lo comprueba sobre el árbol real.
@@ -587,11 +587,11 @@ jobs:
   # no es la rama por defecto y sigue corriendo todo: ninguna nocturna
   # cubre esa rama. Desde el 2026-12-09 la rama por defecto es `2.4`: su push solo compila.
   #
-  # UN MAC POR PR, Y UN AYUDANTE SI LLEGA (2026-12-24, YAL-738). Los jobs `build` y `unit` (matriz de 3) son ahora
-  # `unit` y `unit-ayudante`, con los MISMOS pasos (ancla `pasos_unit`; `MITAD` dice cuál es). Los dos compilan. `unit`
-  # corre la primera mitad de pure-logic y context-based; la segunda mitad es de quien llegue antes
-  # (`ci-unit-relevo.py`). Si GitHub no da el ayudante, `unit` lo corre todo y nadie lo espera: `tests` no lo necesita.
-  # Las mismas pruebas y los mismos reintentos. El ayudante solo existe en los PR.
+  # DOS MAC POR PR, Y BASTA CON UNO (2026-12-24, YAL-738). Los jobs `build` y `unit` (matriz de 3) son ahora `unit` y
+  # `unit-ayudante`, con los MISMOS pasos (ancla `pasos_unit`; `MITAD` dice cuál es). Los dos compilan. `unit` empieza por
+  # la primera mitad de pure-logic y context-based, y `unit-ayudante` por la segunda; el que acaba la suya coge la otra si
+  # nadie la ha empezado (`ci-unit-relevo.py`). Si GitHub solo da uno, ese lo corre todo. Las mismas pruebas y los mismos
+  # reintentos. El ayudante solo existe en los PR.
   # Lo que manda es cuántos Mac se piden, no cuánto tarda cada uno. Medido sobre los PR del 22 al 24-dic: GitHub no
   # dio máquina al 47 % de los jobs que la pidieron (le faltan Mac: actions/runner-images#15291) y las que dio
   # tardaron 11-42 min de mediana. Con cuatro peticiones, un PR salía entero a la primera ~1 de cada 12 veces, y la
@@ -607,6 +607,9 @@ jobs:
   unit:
     name: Unit tests
     needs: changes
+    # Que GitHub no le dé máquina no es un rojo si el otro lo corrió todo. El rojo de las pruebas lo da `tests`, que mira
+    # los pasos de los dos y falla cerrado.
+    continue-on-error: true
     # Fail closed también aquí: si `changes` peta, su output llega vacío y '' != 'false',
     # así que la suite corre igual. Solo un 'false' explícito la salta.
     if: ${{ !cancelled() && needs.changes.outputs.run_tests != 'false' }}
@@ -736,7 +739,6 @@ jobs:
       build: ${{ steps.build.outcome }}
       pure_1: ${{ steps.unit_pure.outcome }}
       rojos_1: ${{ steps.unit_pure.outputs.rojos }}
-      # Vacía o `skipped` = la corrió el ayudante; `tests` va a mirar cómo le fue.
       pure_2: ${{ steps.unit_pure_2.outcome }}
       rojos_2: ${{ steps.unit_pure_2.outputs.rojos }}
       contexto: ${{ steps.unit_context.outcome }}
@@ -769,7 +771,7 @@ jobs:
       actions: read
     env:
       TEST_RUNNER_TZ: America/Lima
-      # 1 = principal, 2 = `unit-ayudante`.
+      # Por qué mitad empieza: 1 aquí, 2 en `unit-ayudante`.
       MITAD: "1"
       # El simulador arranca sin los servicios de iOS que Yala no usa (`ci-simulador-aligerar.sh`).
       SIM_ALIGERAR: "1"
@@ -777,10 +779,9 @@ jobs:
       SOLO_COMPILA: ${{ needs.changes.outputs.solo_compila }}
     steps: &pasos_unit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Si GitHub le da la máquina tarde, el ayudante se va sin compilar.
-      - name: ¿Hace falta el ayudante?
+      # Si GitHub le da la máquina tarde y el otro ya lo tiene, se va sin compilar.
+      - name: ¿Hace falta este Mac?
         id: ayuda
-        if: ${{ env.MITAD == '2' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 qa/scripts/ci-unit-relevo.py sobra
@@ -993,6 +994,13 @@ jobs:
             printf 'ILEGIBLE: git fetch origin %s falló 3 veces\n' "$base" > "$dest"
           fi
           bash qa/scripts/ci-reintentar-rojos.sh --informe-cuarentena "$dest" || true
+      # Este Mac pudo llegar tarde: si el ayudante ya cogió la primera mitad, no se repite.
+      - name: ¿Quién corre la primera mitad?
+        id: libre_1
+        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py libre --mitad 1
       # YalaTests SALVO las 7 clases que crean un ModelContext (van en el paso siguiente).
       # BLOQUEANTE desde el 2026-10-10: sin `continue-on-error`, un rojo que siga rojo tras sus
       # reintentos pone `tests` en rojo y el auto-merge no mergea (ver «LOS UNIT BLOQUEAN» arriba
@@ -1013,15 +1021,15 @@ jobs:
       # pero si una imagen lo trae, tres vueltas volverían a rozar el tope. Nadie sube esos
       # diagnósticos: el `.xcresult` y el log bastan.
       #
-      # EN DOS MITADES DESDE EL 2026-12-24 (`ci-unit-tandas.sh 1 2` y `2 2`, por tiempos; ver «UN MAC POR PR, Y UN AYUDANTE»).
+      # EN DOS MITADES DESDE EL 2026-12-24 (`ci-unit-tandas.sh 1 2` y `2 2`, por tiempos; ver «DOS MAC POR PR»).
       # `--primera-prueba 900` (YAL-556: cortar la vuelta que no arranca; era 360 en los Mac que no compilaban):
       # recién compilado, la primera prueba salió entre 4 y 8 min.
       # 45 de tope por mitad: las dos juntas, medidas entre 39 y 46 min, más la holgura de una vuelta de rescate.
       - name: Unit tests (YalaTests pure-logic, primera mitad)
         id: unit_pure
-        if: ${{ env.MITAD == '1' && needs.changes.outputs.solo_compila != 'true' }}
+        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1.outputs.correr != 'no' }}
         timeout-minutes: 45
-        run: |
+        run: &correr_mitad_1 |
           set -euo pipefail
           seleccion=$(bash qa/scripts/ci-unit-tandas.sh 1 2)
           [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de pure-logic llegó vacía."; exit 1; }
@@ -1052,9 +1060,9 @@ jobs:
       #
       - name: Unit tests (YalaTests context-based)
         id: unit_context
-        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
+        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1.outputs.correr != 'no' }}
         timeout-minutes: 10
-        run: |
+        run: &correr_contexto |
           set -euo pipefail
           seleccion=$(bash qa/scripts/ci-unit-tandas.sh contexto)
           [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de context-based llegó vacía."; exit 1; }
@@ -1075,14 +1083,14 @@ jobs:
             $seleccion
       # La segunda mitad es de quien llegue antes. Corre aunque la primera haya salido en rojo, para dar todos los rojos.
       - name: ¿Quién corre la segunda mitad?
-        id: relevo
+        id: libre_2
         if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 qa/scripts/ci-unit-relevo.py libre
+        run: python3 qa/scripts/ci-unit-relevo.py libre --mitad 2
       - name: Unit tests (YalaTests pure-logic, segunda mitad)
         id: unit_pure_2
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.relevo.outputs.correr != 'no' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_2.outputs.correr != 'no' }}
         timeout-minutes: 45
         run: |
           set -euo pipefail
@@ -1106,6 +1114,23 @@ jobs:
             -collect-test-diagnostics never \
             --- \
             $seleccion
+      # El ayudante, si acabó lo suyo y el principal no ha empezado (GitHub no le dio máquina): la primera mitad y context-based.
+      - name: ¿Le falta la primera mitad al otro Mac?
+        id: libre_1b
+        if: ${{ !cancelled() && env.MITAD == '2' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py libre --mitad 1
+      - name: Unit tests (YalaTests pure-logic, primera mitad)
+        id: unit_pure_b
+        if: ${{ !cancelled() && env.MITAD == '2' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1b.outputs.correr != 'no' }}
+        timeout-minutes: 45
+        run: *correr_mitad_1
+      - name: Unit tests (YalaTests context-based)
+        id: unit_context_b
+        if: ${{ !cancelled() && env.MITAD == '2' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1b.outputs.correr != 'no' }}
+        timeout-minutes: 10
+        run: *correr_contexto
       # Lo que tardó cada suite, sacado del `.xcresult` de la primera vuelta. Con estos ficheros se
       # regenera la tabla del reparto (`ci-unit-tiempos.py generar <run>`). Advisory. Tope de 5 min (2026-12-17):
       # con la máquina atascada, leer el `.xcresult` tardó 18-22 min y el job moría por su tope sin registro.
@@ -1130,11 +1155,10 @@ jobs:
           retention-days: 30
           overwrite: true
 
-  # El check que exige el ruleset de 2.3 (NO cambiar el nombre). Ver «UN MAC POR PR, Y UN AYUDANTE» arriba de `unit`.
+  # El check que exige el ruleset de 2.3 (NO cambiar el nombre). Ver «DOS MAC POR PR» arriba de `unit`.
   # Ubuntu: solo junta resultados. Corre aunque el build o una tanda fallen (`!cancelled()`), para dar el
   # rojo con su motivo; si el diff es solo docs se salta, como antes, y el ruleset lo da por bueno.
-  # El segundo Mac de un PR: los mismos pasos que `unit`. `tests` no lo espera, salvo que `unit` le haya dejado la segunda
-  # mitad. `continue-on-error`: que GitHub no le dé máquina no es un rojo del PR; el rojo de sus pruebas lo da `tests`.
+  # El segundo Mac de un PR: los mismos pasos que `unit`, empezando por la otra mitad. Ver «DOS MAC POR PR».
   unit-ayudante:
     name: Unit tests (ayudante)
     needs: changes
@@ -1156,8 +1180,8 @@ jobs:
     needs: [changes, unit]
     if: ${{ !cancelled() && needs.changes.outputs.run_tests != 'false' }}
     runs-on: ubuntu-latest
-    # 75: puede esperar hasta 60 min a que el ayudante acabe la segunda mitad (paso «Segunda mitad…»).
-    timeout-minutes: 75
+    # 100: si `unit` se quedó sin máquina, espera hasta 90 min a que el ayudante lo corra todo (Linux, sin coste).
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
@@ -1196,13 +1220,13 @@ jobs:
         id: contexto
         run: echo "ui_tocaba=$UI_TOCABA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Si `unit` corrió la segunda mitad, vale lo suyo. Si se la dejó al ayudante, aquí se espera a su paso.
-      - name: Segunda mitad, corrida por el ayudante
-        id: ayudante
-        if: ${{ needs.unit.outputs.build == 'success' && needs.unit.outputs.pure_2 == 'skipped' && needs.changes.outputs.solo_compila != 'true' }}
+      # Cómo acabó cada pieza, la corriera el Mac que la corriera. Si falta alguna y el ayudante sigue vivo, lo espera.
+      - name: Qué corrió cada Mac (ci-unit-relevo.py)
+        id: piezas
+        if: ${{ needs.changes.outputs.solo_compila != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 qa/scripts/ci-unit-relevo.py esperar --tope 3600
+        run: python3 qa/scripts/ci-unit-relevo.py veredicto --tope 5400
       # Falla cerrado: rojo si el build o cualquier tanda no corrió o no salió en verde. Banco:
       # `ci-unit-resultado-test.sh`; `ci-unit-bloqueante-test.sh` vigila que este paso siga aquí.
       - name: Veredicto de los unit (ci-unit-resultado.sh)
@@ -1210,14 +1234,14 @@ jobs:
         if: ${{ needs.changes.outputs.solo_compila != 'true' }}
         env:
           TANDAS: "1 2"
-          BUILD: ${{ needs.unit.outputs.build }}
-          UNIT: ${{ needs.unit.result }}
-          PURE_1: ${{ needs.unit.outputs.pure_1 }}
-          ROJOS_1: ${{ needs.unit.outputs.rojos_1 }}
-          PURE_2: ${{ steps.ayudante.outcome == 'skipped' && needs.unit.outputs.pure_2 || steps.ayudante.outputs.resultado }}
-          ROJOS_2: ${{ needs.unit.outputs.rojos_2 || (steps.ayudante.outputs.resultado == 'failure' && '(en el job del ayudante)' || '') }}
-          CONTEXTO: ${{ needs.unit.outputs.contexto }}
-          CONTEXTO_ROJOS: ${{ needs.unit.outputs.contexto_rojos }}
+          BUILD: ${{ steps.piezas.outputs.build }}
+          UNIT: ${{ steps.piezas.outcome }}
+          PURE_1: ${{ steps.piezas.outputs.pure_1 }}
+          ROJOS_1: ${{ needs.unit.outputs.rojos_1 || (steps.piezas.outputs.pure_1 == 'failure' && '(en el job del ayudante)' || '') }}
+          PURE_2: ${{ steps.piezas.outputs.pure_2 }}
+          ROJOS_2: ${{ needs.unit.outputs.rojos_2 || (steps.piezas.outputs.pure_2 == 'failure' && '(en el job del ayudante)' || '') }}
+          CONTEXTO: ${{ steps.piezas.outputs.contexto }}
+          CONTEXTO_ROJOS: ${{ needs.unit.outputs.contexto_rojos || (steps.piezas.outputs.contexto == 'failure' && '(en el job del ayudante)' || '') }}
         run: bash qa/scripts/ci-unit-resultado.sh
       # El push a la rama de trabajo solo compila: el veredicto es el del build. Falla cerrado igual:
       # cualquier cosa que no sea `success` es rojo.
@@ -1225,7 +1249,7 @@ jobs:
         id: solo_compila
         if: ${{ needs.changes.outputs.solo_compila == 'true' }}
         env:
-          BUILD: ${{ needs.unit.result }}
+          BUILD: ${{ needs.unit.outputs.build }}
         run: |
           {
             echo "### Unit tests"
