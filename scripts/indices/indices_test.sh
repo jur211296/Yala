@@ -1,7 +1,8 @@
 #!/bin/bash
 # Banco de los índices generados (2026-12-04): el índice de memoria (scripts/indice_memoria.py), el punto
 # único (scripts/indices/generar.py) y la promesa entera: dos ramas que añaden a la vez un ticket, un área de
-# cobertura y una nota de memoria se fusionan SIN merge drivers. Sin red ni simulador; corre en /gate (paso 5).
+# cobertura y una nota de memoria se fusionan SIN merge drivers. Y que regenerar el índice de docs/DECISIONS.md no mueva
+# las líneas que ya están (scripts/indexar_doc.py). Sin red ni simulador; corre en /gate (paso 5).
 set -u
 export LC_ALL=C
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -75,6 +76,39 @@ caso "y el merge trae las dos de cada cosa" "$(ls tickets/backlog | tr '\n' ' ')
 caso "el índice de memoria fusionado = el generado" "$(G verificar --arbol 2>/dev/null | grep -c memoria)" 0
 G escribir --solo-ignorados >/dev/null   # lo que hace el hook post-merge
 caso "tras el hook post-merge, todo cuadra" "$(G verificar --arbol >/dev/null; echo $?)" 0
+
+echo "── índice de decisiones (scripts/indexar_doc.py): regenerar no mueve lo que ya está"
+IDX="$RAIZ/scripts/indexar_doc.py"
+lineas() { grep '^- `[0-9]' "$1"; }              # las líneas de entrada del índice
+movidas() {  # $1 antes, $2 después: líneas comunes que cambiaron de sitio (una altera al menos dos)
+  python3 -I - "$1" "$2" <<'PY'
+import sys
+a, b = [open(p, encoding="utf-8").read().splitlines() for p in sys.argv[1:3]]
+a, b = [x for x in a if x in set(b)], [x for x in b if x in set(a)]
+print(sum(1 for x, y in zip(a, b) if x != y))
+PY
+}
+cp "$RAIZ/docs/DECISIONS.md" "$T/D.md"; lineas "$T/D.md" > "$T/antes"
+python3 "$IDX" "$T/D.md" --apply >/dev/null; lineas "$T/D.md" > "$T/despues"
+caso "docs/DECISIONS.md: hay líneas que comparar" "$([ "$(wc -l < "$T/antes")" -gt 100 ] && echo si)" si
+caso "docs/DECISIONS.md: ninguna línea cambia de sitio" "$(movidas "$T/antes" "$T/despues")" 0
+# Mismo día, temas mezclados, y un índice puesto a mano en otro orden que el del documento.
+{ printf '# Decisiones\n\n'; for n in "swiftdata uno" "zz dos" "widget tres" "zz cuatro" "test cinco" "zz seis" "zz siete" "zz ocho"; do
+    printf '### 2026-12-22 — %s\n\nTexto.\n\n' "$n"; done; } > "$T/S.md"
+python3 "$IDX" "$T/S.md" --apply >/dev/null
+caso "sin índice previo, el orden es el del documento" "$(lineas "$T/S.md" | grep -o '\[[^]]*' | tr -d '[\n' )" "swiftdata unozz doswidget treszz cuatrotest cincozz seiszz sietezz ocho"
+python3 -I - "$T/S.md" <<'PY'
+import sys
+s = open(sys.argv[1], encoding="utf-8").read().split("\n")
+i = next(k for k, l in enumerate(s) if l.startswith("- `")); s[i], s[i + 3] = s[i + 3], s[i]
+j = next(k for k, l in enumerate(s) if l.startswith("### 2026"))
+open(sys.argv[1], "w", encoding="utf-8").write("\n".join(s[:j] + ["### 2026-12-22 — widget nueva", "", "Texto.", ""] + s[j:]))
+PY
+lineas "$T/S.md" > "$T/antes"; python3 "$IDX" "$T/S.md" --apply >/dev/null; lineas "$T/S.md" > "$T/despues"
+caso "una decisión nueva de otro tema añade su línea…" "$(diff "$T/antes" "$T/despues" | grep -c '^>')" 1
+caso "…y no quita ni mueve ninguna" "$(diff "$T/antes" "$T/despues" | grep -c '^<')$(movidas "$T/antes" "$T/despues")" 00
+cp "$T/S.md" "$T/S2.md"; python3 "$IDX" "$T/S2.md" --apply >/dev/null
+caso "idempotente" "$(cmp -s "$T/S.md" "$T/S2.md" && echo si)" si
 
 echo "── control: el formato viejo SÍ choca"
 git checkout -q base 2>/dev/null; git checkout -q -b viejo-base
