@@ -95,9 +95,9 @@ function makeKV() {
   return { kv, store };
 }
 
-function makeEnv(opts: { encendida?: boolean; migrada?: boolean; llave?: boolean } = {}) {
-  const { encendida = true, migrada = true, llave = true } = opts;
-  const { db, sqlite } = makeMailD1([], ["0009_applepay_pendiente.sql", ...(migrada ? ["0010_correo_tarjeta.sql"] : [])]);
+function makeEnv(opts: { encendida?: boolean; migrada?: boolean; llave?: boolean; canales?: boolean } = {}) {
+  const { encendida = true, migrada = true, llave = true, canales = true } = opts;
+  const { db, sqlite } = makeMailD1([], ["0009_applepay_pendiente.sql", ...(migrada ? ["0010_correo_tarjeta.sql", ...(canales ? ["0012_correo_tarjeta_canal.sql"] : [])] : [])]);
   const { kv, store } = makeKV();
   const env = {
     DB: db,
@@ -422,7 +422,15 @@ describe("a los 5 minutos", () => {
     expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, t, a.send)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0 });
     expect(a.eventos()).toEqual(["end", "end", "aviso"]);
     expect(a.enviados.slice(0, 2).map((r) => r.deviceToken).sort()).toEqual([ACTIVIDAD, ACTIVIDAD_2]);
-    expect(a.aps(0)).toEqual({ timestamp: t / 1000, event: "end", "dismissal-date": t / 1000 });
+    // Con lo último que enseñaba y una fecha de retiro claramente en el pasado: iOS la retira en el acto (YAL-760).
+    for (const i of [0, 1]) {
+      expect(a.aps(i)).toEqual({
+        timestamp: t / 1000,
+        event: "end",
+        "content-state": contrato.estadoTarjetaCorreo(DRAFT_ID, GASTO, PLANTILLA),
+        "dismissal-date": t / 1000 - 3600,
+      });
+    }
     expect(a.enviados[2]).toMatchObject({ deviceToken: AVISO_TOKEN, sandbox: false, payload: bankMailPushPayload(DRAFT_ID, GASTO) });
     expect(a.aps(2)).toMatchObject({ category: "yala.avisos24.correoBanco", "mutable-content": 1, "thread-id": "bank-mail" });
 
@@ -602,6 +610,97 @@ describe("el token de la tarjeta", () => {
     const { env, sqlite } = await conTarjetaAbierta();
     expect((await post(env, "actividad-token", { draftId: DRAFT_ID, token: ACTIVIDAD.toUpperCase(), sandbox: true })).json).toEqual({ ok: true });
     expect(tokensActividad(sqlite)).toEqual([`sandbox:${ACTIVIDAD}`]);
+  });
+});
+
+describe("el canal y el resultado del cierre (YAL-760)", () => {
+  const vence = AHORA + 5 * MIN;
+  const cierre = (env: Env) => guardado.cierreDe(env, SUB, DRAFT_ID);
+
+  it("el canal se guarda, se lee y se olvida, sin tocar el de otra cuenta", async () => {
+    const { env } = await conTarjetaAbierta();
+    expect(await guardado.canalDe(env, SUB, DRAFT_ID)).toBeNull();
+    expect(await guardado.guardarCanal(env, OTRO, DRAFT_ID, "b3Rybw==")).toBe(false);
+    expect(await guardado.guardarCanal(env, SUB, DRAFT_ID, "dHN0LXNyY2gtY2hubA==")).toBe(true);
+    expect(await guardado.canalDe(env, SUB, DRAFT_ID)).toBe("dHN0LXNyY2gtY2hubA==");
+    expect(await guardado.canalDe(env, OTRO, DRAFT_ID)).toBeNull();
+    await guardado.olvidarCanal(env, SUB, DRAFT_ID);
+    expect(await guardado.canalDe(env, SUB, DRAFT_ID)).toBeNull();
+  });
+
+  it("con permiso y el end enviado: enviado", async () => {
+    const { env } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    expect(await cierre(env)).toBeNull();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, vence, apnsFalso().send);
+    expect(await cierre(env)).toBe("enviado");
+    // Otro teléfono que llega tarde no cambia que esta se cerró a tiempo.
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD_2, vence + MIN, apnsFalso().send);
+    expect(await cierre(env)).toBe("enviado");
+  });
+
+  it("sin permiso: sin_permiso; si llega después y la retira, enviado_tarde, con un estado legible y sin importe", async () => {
+    const { env } = await conTarjetaAbierta();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, vence, apnsFalso().send);
+    expect(await cierre(env)).toBe("sin_permiso");
+    const a = apnsFalso();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, vence + MIN, a.send);
+    expect(await cierre(env)).toBe("enviado_tarde");
+    // El aviso ya salió y con él se fue el importe: el estado lleva todos los campos obligatorios, pero ningún dato.
+    const estado = a.aps(0)["content-state"] as Record<string, unknown>;
+    expect(Object.keys(estado).sort()).toEqual(Object.keys(contrato.estadoTarjetaCorreo(DRAFT_ID, GASTO, PLANTILLA)).sort());
+    expect(estado).toMatchObject({ cabecera: PLANTILLA.cabecera, cifra: "", detalle: "", compacto: "", pildoras: [], botones: [] });
+    expect(a.aps(0)["dismissal-date"]).toBe((vence + MIN) / 1000 - 3600);
+  });
+
+  it("si el permiso tardío falla por algo pasajero y lo termina el cron, sigue contando como tarde", async () => {
+    const { env } = await conTarjetaAbierta();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, vence, apnsFalso().send);
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, vence + MIN, apnsFalso({ [ACTIVIDAD]: respuesta(503) }).send);
+    expect(await cierre(env)).toBe("sin_permiso");
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, vence + 2 * MIN, apnsFalso().send);
+    expect(await cierre(env)).toBe("enviado_tarde");
+  });
+
+  it("el cron que asienta sin_permiso a la vez que llega el permiso no pisa lo que hizo el permiso", async () => {
+    const { env } = await conTarjetaAbierta();
+    await guardado.asentarCierre(env, SUB, DRAFT_ID, "enviado_tarde");
+    await guardado.asentarCierre(env, SUB, DRAFT_ID, "sin_permiso");
+    expect(await cierre(env)).toBe("enviado_tarde");
+  });
+
+  it("con permiso pero APNs lo rechaza: fallido; mientras se reintenta, nada", async () => {
+    const { env } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, vence, apnsFalso({ [ACTIVIDAD]: respuesta(503) }).send);
+    expect(await cierre(env)).toBeNull();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, vence + MIN, apnsFalso({ [ACTIVIDAD]: respuesta(410, "Unregistered") }).send);
+    expect(await cierre(env)).toBe("fallido");
+  });
+
+  it("una usada no cuenta como cierre, aunque el cron termine de retirarla de otro teléfono", async () => {
+    const { env } = await conTarjetaAbierta();
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    await guardado.marcarUsada(env, SUB, DRAFT_ID, "guardado", AHORA + MIN);
+    const a = apnsFalso();
+    await tarjeta.cerrarTarjetasCorreoVencidas(env, AHORA + 2 * MIN, a.send);
+    expect(a.eventos()).toEqual(["end"]);
+    expect(await cierre(env)).toBeNull();
+  });
+
+  it("sin la migración 0012 aplicada, el cierre y el aviso salen igual", async () => {
+    const { env } = await conTarjetaAbierta({ canales: false });
+    await tarjeta.registrarActividad(env, SUB, DRAFT_ID, ACTIVIDAD, AHORA, apnsFalso().send);
+    const a = apnsFalso();
+    expect(await tarjeta.cerrarTarjetasCorreoVencidas(env, vence, a.send)).toEqual({ cerradas: 1, avisos: 1, reintentar: 0, sinPermiso: 0 });
+    expect(a.eventos()).toEqual(["end", "aviso"]);
+  });
+
+  it("sin los textos del teléfono, el estado sigue siendo legible", async () => {
+    const { env } = makeEnv();
+    const estado = JSON.parse(await tarjeta.estadoAlRetirar(env, SUB, DRAFT_ID, JSON.stringify(GASTO))) as Record<string, unknown>;
+    expect(Object.keys(estado).sort()).toEqual(Object.keys(contrato.estadoTarjetaCorreo(DRAFT_ID, GASTO, PLANTILLA)).sort());
+    expect(estado).toMatchObject({ cabecera: "Yala", cifra: "" });
   });
 });
 

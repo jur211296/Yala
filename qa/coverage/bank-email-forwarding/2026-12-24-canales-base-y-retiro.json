@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "F-MAIL-LA-SERVIDOR"
+  ],
+  "coverage": "gateway:test/apns-canales.test.ts, test/liveactivity-correo.test.ts y test/mail.test.ts — 2026-12-24 (YAL-760): el end de la tarjeta del correo y el de Apple Pay repetida llevan su estado y una fecha de retiro en el pasado; cada tarjeta deja asentado cómo terminó su cierre (enviado, sin_permiso, enviado_tarde, fallido) y puede guardar su canal; sin la migración 0012 el cierre y el aviso salen igual. El cliente de canales de APNs se compara con la documentación de Apple y su ruta de diagnóstico no existe en producción ni deja canales. Si la IA lee el banco y deja la cuenta vacía, se propone la única cuenta con ese nombre. La respuesta real de APNs a los canales, en staging con /v1/debug/canales.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "gateway/src/mail/liveactivityCorreo/**",
+    "gateway/src/push/apnsCanales.ts"
+  ]
+}

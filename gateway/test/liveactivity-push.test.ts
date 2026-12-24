@@ -429,7 +429,7 @@ describe("el cron de cada minuto", () => {
     expect((await la.cerrarTarjetasVencidas(env, VENCE + 30_000, send)).enviadas).toBe(1);
     expect(enviados[0]).toMatchObject({ deviceToken: TOKEN, sandbox: false, pushType: "liveactivity" });
     expect(enviados[0].payload).toEqual({
-      aps: { timestamp: (VENCE + 30_000) / 1000, event: "end", "content-state": VENCIDO, "dismissal-date": (VENCE + 30_000) / 1000 },
+      aps: { timestamp: (VENCE + 30_000) / 1000, event: "end", "content-state": VENCIDO, "dismissal-date": (VENCE + 30_000 - la.RETIRO_EN_EL_ACTO_MS) / 1000 },
     });
     expect(fila(sqlite).cerrado_en).toBe(VENCE + 30_000);
   });

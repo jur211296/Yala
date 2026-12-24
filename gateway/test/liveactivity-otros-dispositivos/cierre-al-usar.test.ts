@@ -24,6 +24,7 @@ const { default: worker } = await import("../../src/index");
 const guardado = await import("../../src/mail/liveactivityCorreo/guardado");
 const tarjeta = await import("../../src/mail/liveactivityCorreo/tarjeta");
 const rutas = await import("../../src/mail/liveactivityCorreo/rutas");
+const { estadoTarjetaCorreo } = await import("../../src/mail/liveactivityCorreo/contrato");
 const { rememberMailPushToken } = await import("../../src/mail/store");
 const { makeMailD1 } = await import("../mail.fakeD1");
 
@@ -142,8 +143,11 @@ describe("usar la tarjeta en un aparato la retira de los demás", () => {
       [ESTE, "end"],
       [OTRO_APARATO, "end"],
     ]);
-    // Retiro inmediato: la fecha de retiro es el momento en que se usó.
-    expect(a.aps(0)["dismissal-date"]).toBe(Math.floor((AHORA + MIN) / 1000));
+    // Retiro en el acto: la fecha de retiro queda claramente en el pasado y va con lo último que enseñaba (YAL-760).
+    for (const i of [0, 1]) {
+      expect(a.aps(i)["dismissal-date"]).toBe((AHORA + MIN) / 1000 - 3600);
+      expect(a.aps(i)["content-state"]).toEqual(estadoTarjetaCorreo(DRAFT_ID, GASTO, PLANTILLA));
+    }
     expect(tokens(sqlite)).toEqual([]);
     expect(fila(sqlite)).toMatchObject({ usada_en: AHORA + MIN, resultado: "guardado", aviso: null });
 

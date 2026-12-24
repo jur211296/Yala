@@ -192,6 +192,76 @@ export async function filasVencidas(env: Env, now: number, limite: number): Prom
   return res.results ?? [];
 }
 
+// --- El canal de difusión y el resultado del cierre (YAL-760, `migrations/0012_correo_tarjeta_canal.sql`) ------------------
+
+/** Anota el canal de la tarjeta. `false` si la fila no existe. */
+export async function guardarCanal(env: Env, userId: string, draftId: string, canalId: string): Promise<boolean> {
+  const r = await d1("canal", () =>
+    env.DB.prepare("UPDATE correo_tarjeta SET canal_id = ? WHERE user_id = ? AND draft_id = ?").bind(canalId, userId, draftId).run(),
+  );
+  return (r.meta?.changes ?? 0) > 0;
+}
+
+/** El canal ya se borró en APNs: su id no vuelve a servir. */
+export async function olvidarCanal(env: Env, userId: string, draftId: string): Promise<void> {
+  await d1("olvidar-canal", () =>
+    env.DB.prepare("UPDATE correo_tarjeta SET canal_id = NULL WHERE user_id = ? AND draft_id = ?").bind(userId, draftId).run(),
+  );
+}
+
+/** El canal de la tarjeta, o `null` si no tiene (o si no hay tarjeta). */
+export async function canalDe(env: Env, userId: string, draftId: string): Promise<string | null> {
+  const fila = await d1("leer-canal", () =>
+    env.DB.prepare("SELECT canal_id FROM correo_tarjeta WHERE user_id = ? AND draft_id = ?")
+      .bind(userId, draftId)
+      .first<{ canal_id: string | null }>(),
+  );
+  return fila?.canal_id ?? null;
+}
+
+/** Cómo terminó el cierre por push de una tarjeta que nadie usó. Qué dice cada uno: la migración 0012. */
+export type Cierre = "enviado" | "enviado_tarde" | "sin_permiso" | "fallido";
+
+/**
+ * Asienta cómo terminó el cierre. El primero que se escribe se queda, con una excepción: si venció sin poder cerrarse y
+ * después un `end` sí salió, pasa a `enviado_tarde`. Así el cron que asienta `sin_permiso` a la vez que llega el permiso no
+ * pisa lo que hizo el permiso, y una tarjeta que venció sin permiso nunca se cuenta como cerrada a tiempo.
+ *
+ * Nunca lanza: es una medición, y sin la migración 0012 aplicada el cierre y el aviso tienen que salir igual.
+ */
+export async function asentarCierre(env: Env, userId: string, draftId: string, cierre: Cierre): Promise<void> {
+  try {
+    await d1("cierre", () =>
+      env.DB.prepare(
+        `UPDATE correo_tarjeta SET cierre = CASE
+            WHEN cierre IS NULL THEN ?1
+            WHEN cierre IN ('sin_permiso', 'fallido') AND ?1 IN ('enviado', 'enviado_tarde') THEN 'enviado_tarde'
+            ELSE cierre END
+          WHERE user_id = ?2 AND draft_id = ?3 AND usada_en IS NULL`,
+      )
+        .bind(cierre, userId, draftId)
+        .run(),
+    );
+  } catch (err) {
+    console.log(`[correo-tarjeta] asentar cierre fallo: ${String(err).slice(0, 80)}`);
+  }
+}
+
+export async function cierreDe(env: Env, userId: string, draftId: string): Promise<Cierre | null> {
+  const fila = await d1("leer-cierre", () =>
+    env.DB.prepare("SELECT cierre FROM correo_tarjeta WHERE user_id = ? AND draft_id = ?").bind(userId, draftId).first<{ cierre: Cierre | null }>(),
+  );
+  return fila?.cierre ?? null;
+}
+
+/** Lo que dice el aviso guardado, o `null` si ya no hace falta y se borró. Con él se rehace el último estado de la tarjeta. */
+export async function avisoDe(env: Env, userId: string, draftId: string): Promise<string | null> {
+  const fila = await d1("leer-aviso", () =>
+    env.DB.prepare("SELECT aviso FROM correo_tarjeta WHERE user_id = ? AND draft_id = ?").bind(userId, draftId).first<{ aviso: string | null }>(),
+  );
+  return fila?.aviso ?? null;
+}
+
 /** Las dos cosas que se mandan una sola vez por tarjeta. */
 export type Paso = "cerrada_en" | "aviso_en";
 

@@ -215,9 +215,9 @@ describe("la ruta: el registro de Apple Pay llega con la tarjeta del correo abie
     expect(apns.enviados[0].deviceToken).toBe(TOKEN_APPLEPAY);
     expect(apns.enviados[0].pushType).toBe("liveactivity");
     expect(aps(0).event).toBe("end");
-    // Sin contenido: iOS la retira en el acto con lo último que enseñaba.
-    expect(aps(0)["content-state"]).toBeUndefined();
-    expect(Math.abs(Number(aps(0)["dismissal-date"]) - Math.floor(Date.now() / 1000))).toBeLessThanOrEqual(2);
+    // Con el estado de vencer de la app y una fecha de retiro en el pasado: iOS la retira en el acto (YAL-760).
+    expect(aps(0)["content-state"]).toEqual(ESTADO);
+    expect(Math.abs(Number(aps(0)["dismissal-date"]) - (Math.floor(Date.now() / 1000) - 3600))).toBeLessThanOrEqual(2);
 
     // La tarjeta del correo, intacta: no se reinician sus 5 minutos ni se toca su aviso.
     expect(filaCorreo(m)).toEqual(antes);

@@ -49,6 +49,11 @@ export const LIVEACTIVITY_CONFIRMADO_VISIBLE_MS = 2 * 60 * 1000;
 export const LIVEACTIVITY_REINTENTO_MAX_MS = 30 * 60 * 1000;
 /** Cierres por minuto, como mucho. */
 export const LIVEACTIVITY_LOTE = 100;
+/**
+ * Cuánto antes de ahora va la `dismissal-date` de un cierre que retira la tarjeta en el acto (YAL-760). Apple pide una fecha
+ * en el pasado; «ahora» puede quedar en el futuro para un teléfono con el reloj algo atrasado.
+ */
+export const RETIRO_EN_EL_ACTO_MS = 60 * 60 * 1000;
 /** Cuánto guarda APNs un cierre si el teléfono no está alcanzable. */
 const END_EXPIRATION_S = 60 * 60;
 
@@ -388,7 +393,7 @@ export async function cerrarTarjetasVencidas(env: Env, now = Date.now(), send: L
       if (!(await reclamar(env, fila.user_id, fila.id, now))) continue;
       const resultado = await enviarEventoTarjeta(
         env,
-        { guardado: fila.activity_push_token, event: "end", estadoJson: fila.estado_vencido, retiroEn: now, now },
+        { guardado: fila.activity_push_token, event: "end", estadoJson: fila.estado_vencido, retiroEn: now - RETIRO_EN_EL_ACTO_MS, now },
         send,
       );
       const soltar = now - Number(fila.vence_en) < LIVEACTIVITY_REINTENTO_MAX_MS;

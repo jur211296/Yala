@@ -27,15 +27,18 @@ import {
   LIVEACTIVITY_APPLEPAY_VIDA_MS,
   LIVEACTIVITY_LOTE,
   LIVEACTIVITY_REINTENTO_MAX_MS,
+  RETIRO_EN_EL_ACTO_MS,
   type LiveActivitySender,
   type ResultadoEnvio,
 } from "../liveactivity";
 import { esMismoPago, type MovimientoCorreo, type PagoApplePay } from "../match";
 import { isBankMailExpense, sendBankMailNotice, type AvisoUnico, type BankMailNoticeResult } from "../notify";
 import type { DraftPayload } from "../store";
-import { CORREO_TARJETA_VIDA_MS, pushDeInicio } from "./contrato";
+import { CORREO_TARJETA_ICONO, CORREO_TARJETA_VIDA_MS, enlaceCorreo, estadoTarjetaCorreo, pushDeInicio, type EstadoTarjetaCorreo } from "./contrato";
 import {
   actividadesDe,
+  asentarCierre,
+  avisoDe,
   borrarFila,
   crearFila,
   enSilencio,
@@ -112,23 +115,61 @@ export async function abrirTarjetaCorreo(
   return false;
 }
 
-/** Manda el `end` a cada token y olvida los que ya no hacen falta. `true` si alguno queda por reintentar. */
-async function cerrarActividades(
+/**
+ * El `content-state` del `end` que retira la tarjeta (YAL-760). Apple lo pide en todo evento, y sin él la tarjeta podía
+ * quedarse en pantalla. Es el último que enseñó, rehecho con lo que guarda la fila (`aviso`) y los textos del teléfono: no se
+ * guarda otra copia del importe. Si el aviso ya se borró (la tarjeta se usó o el aviso salió), va uno sin datos: iOS la retira
+ * en el acto y solo necesita poder leerlo. Lleva siempre los campos obligatorios de `TarjetaVivaEstado`. Nunca lanza.
+ */
+export async function estadoAlRetirar(env: Env, userId: string, draftId: string, aviso: string | null): Promise<string> {
+  let textos: TokenInicioConSilencio["plantilla"] | undefined;
+  try {
+    textos = (await listarTokensInicio(env, userId))[0]?.plantilla;
+    if (textos && aviso) return JSON.stringify(estadoTarjetaCorreo(draftId, leerAviso(aviso).payload, textos));
+  } catch (err) {
+    fallo("estado al retirar", err);
+  }
+  const vacio: EstadoTarjetaCorreo = {
+    cabecera: textos?.cabecera ?? "Yala",
+    icono: CORREO_TARJETA_ICONO,
+    tono: "accion",
+    titulo: textos?.titulo ?? "",
+    cifra: "",
+    detalle: "",
+    pildoras: [],
+    botones: [],
+    compacto: "",
+    terminado: false,
+    enlace: enlaceCorreo(draftId),
+    resumenAccesible: textos?.titulo ?? "Yala",
+  };
+  return JSON.stringify(vacio);
+}
+
+/**
+ * Manda el `end` a cada token, con su estado y retiro en el acto, y olvida los que ya no hacen falta. `pendiente`: alguno
+ * falló por algo pasajero y se reintenta. `enviados`: cuántos aceptó APNs.
+ */
+export async function cerrarActividades(
   env: Env,
   userId: string,
   draftId: string,
   guardados: string[],
+  aviso: string | null,
   now: number,
   send: LiveActivitySender,
-): Promise<boolean> {
+): Promise<{ pendiente: boolean; enviados: number }> {
   let pendiente = false;
+  let enviados = 0;
+  if (guardados.length === 0) return { pendiente, enviados };
+  const estadoJson = await estadoAlRetirar(env, userId, draftId, aviso);
   for (const guardado of guardados) {
-    // Sin estado: iOS deja lo último que enseñaba y la retira en el acto.
-    const resultado = await enviarEventoTarjeta(env, { guardado, event: "end", estadoJson: null, retiroEn: now, now }, send);
+    const resultado = await enviarEventoTarjeta(env, { guardado, event: "end", estadoJson, retiroEn: now - RETIRO_EN_EL_ACTO_MS, now }, send);
+    if (resultado === "enviado") enviados++;
     if (resultado === "reintentar") pendiente = true;
     else await olvidarActividad(env, userId, draftId, guardado);
   }
-  return pendiente;
+  return { pendiente, enviados };
 }
 
 export interface ResumenTarjetasCorreo {
@@ -344,12 +385,17 @@ export async function cerrarTarjetasCorreoVencidas(
             // Sin token de la tarjeta no hay nada que mandar: no es un cierre, y contarlo como tal escondía el fallo. La
             // fila queda reclamada igual, para que un token tardío la retire en el acto (`registrarActividad`).
             resumen.sinPermiso++;
+            await asentarCierre(env, userId, draftId, "sin_permiso");
           } else {
-            const pendiente = await cerrarActividades(env, userId, draftId, actividades, now, send);
+            const { pendiente, enviados } = await cerrarActividades(env, userId, draftId, actividades, fila.aviso, now, send);
+            if (enviados > 0) await asentarCierre(env, userId, draftId, "enviado");
             if (pendiente && reintenta) {
               await soltar(env, userId, draftId, "cerrada_en");
               resumen.reintentar++;
-            } else if (!pendiente) resumen.cerradas++;
+            } else {
+              if (enviados === 0) await asentarCierre(env, userId, draftId, "fallido");
+              if (!pendiente) resumen.cerradas++;
+            }
           }
         }
       } catch (err) {
@@ -392,7 +438,8 @@ export async function cerrarTarjetasCorreoVencidas(
 
 /**
  * El token de una tarjeta abierta, para poder retirarla. Si llega cuando el cron ya la dio por cerrada (el teléfono tardó
- * en despertar), se retira en el acto: si no, quedaría en pantalla junto al aviso. Devuelve si sirvió.
+ * en despertar), se retira en el acto: si no, quedaría en pantalla junto al aviso. Queda asentado como `enviado_tarde`.
+ * Devuelve si sirvió.
  */
 export async function registrarActividad(
   env: Env,
@@ -404,8 +451,10 @@ export async function registrarActividad(
 ): Promise<boolean> {
   const estado = await guardarActividad(env, userId, draftId, guardado, now);
   if (estado === "sin_tarjeta") return false;
-  if (estado === "cerrada" && (await cerrarActividades(env, userId, draftId, [guardado], now, send))) {
-    await soltar(env, userId, draftId, "cerrada_en");
+  if (estado === "cerrada") {
+    const { pendiente, enviados } = await cerrarActividades(env, userId, draftId, [guardado], await avisoDe(env, userId, draftId), now, send);
+    if (enviados > 0) await asentarCierre(env, userId, draftId, "enviado_tarde");
+    if (pendiente) await soltar(env, userId, draftId, "cerrada_en");
   }
   return true;
 }
@@ -425,6 +474,7 @@ interface FilaPagoPareja {
   paid_at: number;
   utc_offset_min: number;
   activity_push_token: string | null;
+  estado_vencido: string | null;
   confirmado_en: number | null;
   cerrado_en: number | null;
 }
@@ -495,7 +545,8 @@ export async function retirarApplePayRepetida(
         await conReintentoD1(
           () =>
             env.DB.prepare(
-              `SELECT id, amount, currency, merchant, last4, paid_at, utc_offset_min, activity_push_token, confirmado_en, cerrado_en
+              `SELECT id, amount, currency, merchant, last4, paid_at, utc_offset_min, activity_push_token, estado_vencido,
+                      confirmado_en, cerrado_en
                  FROM applepay_pendiente WHERE user_id = ? AND expires_at > ? ORDER BY paid_at DESC LIMIT ?`,
             )
               .bind(userId, now, PAREJA_LIMITE)
@@ -549,10 +600,10 @@ export async function retirarApplePayRepetida(
     );
     // Otro (un correo, el cron) se adelantó entre la lectura y el reclamo: esa tarjeta ya tiene quien la cierre.
     if ((reclamo.meta?.changes ?? 0) === 0) return "ocupado";
-    // Sin estado: iOS deja lo último que enseñaba y la retira en el acto.
+    // Con el estado de vencer que mandó la app, como el cierre de los 5 minutos, y retiro en el acto (YAL-760).
     const resultado = await enviarEventoTarjeta(
       env,
-      { guardado: pago.activity_push_token, event: "end", estadoJson: null, retiroEn: now, now },
+      { guardado: pago.activity_push_token, event: "end", estadoJson: pago.estado_vencido, retiroEn: now - RETIRO_EN_EL_ACTO_MS, now },
       send,
     );
     if (resultado === "token_invalido") {

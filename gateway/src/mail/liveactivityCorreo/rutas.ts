@@ -28,10 +28,10 @@ import { jsonError } from "../../errors";
 import { requireUserAndAttest } from "../../groups/routes";
 import { requireUser } from "../../sync/account";
 import { sendPush } from "../../push/apns";
-import { enviarEventoTarjeta, guardarToken, type LiveActivitySender } from "../liveactivity";
+import { guardarToken, type LiveActivitySender } from "../liveactivity";
 import { parsePlantilla } from "./contrato";
-import { actividadesDe, guardarTokenInicio, marcarUsada, olvidarActividad, parseSilencio, soltar } from "./guardado";
-import { registrarActividad, tarjetaCorreoEncendida } from "./tarjeta";
+import { actividadesDe, avisoDe, guardarTokenInicio, marcarUsada, parseSilencio, soltar } from "./guardado";
+import { cerrarActividades, registrarActividad, tarjetaCorreoEncendida } from "./tarjeta";
 
 type Ctx = Context<{ Bindings: Env }>;
 
@@ -115,14 +115,11 @@ export async function usarTarjeta(
   now: number,
   send: LiveActivitySender = sendPush,
 ): Promise<boolean> {
+  // Antes de marcarla, que borra el aviso: con él se rehace el estado que lleva el cierre. Sin él, va uno sin datos.
+  const aviso = await avisoDe(env, userId, draftId).catch(() => null);
   if (!(await marcarUsada(env, userId, draftId, resultado, now))) return false;
   try {
-    let pendiente = false;
-    for (const guardado of await actividadesDe(env, userId, draftId)) {
-      const envio = await enviarEventoTarjeta(env, { guardado, event: "end", estadoJson: null, retiroEn: now, now }, send);
-      if (envio === "reintentar") pendiente = true;
-      else await olvidarActividad(env, userId, draftId, guardado);
-    }
+    const { pendiente } = await cerrarActividades(env, userId, draftId, await actividadesDe(env, userId, draftId), aviso, now, send);
     // Si el cron ya había reclamado el cierre, se suelta para que vuelva a intentarlo con lo que quedó.
     if (pendiente) await soltar(env, userId, draftId, "cerrada_en");
     console.log(`[correo-tarjeta] usada cierre pendiente=${pendiente}`);

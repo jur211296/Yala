@@ -23,6 +23,7 @@ import { handleGroupsMerkle, handleGroupsPull, handleGroupsPush } from "./groups
 import { handleGroupsRpc } from "./groups/rpc";
 import { handleInvitarPorCorreo } from "./groups/invitarPorCorreo/ruta";
 import { handleDebugPush } from "./push/routes";
+import { handleDebugCanales } from "./push/apnsCanales";
 import { handleDebugSentry } from "./debugSentry";
 import { sentryOptions } from "./sentry";
 import { handlePushRegister, handlePushUnregister } from "./push/register";
@@ -64,6 +65,8 @@ app.post("/v1/attest/dev", handleDevToken); // bypass dev/test (solo staging + D
 
 // --- Push (spike G0 Grupos→backend): prueba de APNs desde el Worker — mismo gate que /v1/attest/dev ---
 app.post("/v1/debug/push", handleDebugPush);
+// --- Canales de difusión de APNs (YAL-760): crea, envía y borra un canal de prueba en sandbox — mismo gate ---
+app.post("/v1/debug/canales", handleDebugCanales);
 // --- Sentry: error de prueba para comprobar que el aviso llega y sin datos personales — mismo gate ---
 app.post("/v1/debug/sentry", handleDebugSentry);
 
