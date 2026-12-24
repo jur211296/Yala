@@ -23,3 +23,11 @@ PR suelto no vio.
 - Merge commit, nunca squash. Los arreglos del barrido van en el mismo PR; el informe, en otro solo de documentos, que
   no gasta macOS.
 - La nocturna no se cancela sin OK de Jürgen. Ver [[feedback-cola-de-ci-se-ordena-no-se-espera]].
+
+**Segunda vez, 24-dic-2026 (cierre de 2.4, 15 PR esperando máquina macOS, sin rojos):**
+- Si un PR contenido entra por su cuenta, GitHub puede marcar la integración como `CONFLICTING` aunque `git merge-tree` salga limpio
+  (varias bases de merge). Se arregla mergeando la base en la rama, y eso reinicia el CI. Para que no se repita, quita el auto-merge a
+  los contenidos (`gh pr merge <n> --disable-auto`) **al abrir la integración**, no después.
+- El número de build va dentro de la integración: la build se archiva desde su punta mientras el CI hace cola y se sube al entrar, si
+  `git rev-parse origin/<rama>^{tree}` es el mismo. Ahorra un CI de iOS y una hora.
+- La espera de fondo no debe salir con una tanda `CANCELLED`: es GitHub sin máquina y el relanzador la repite.
