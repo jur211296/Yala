@@ -12,8 +12,8 @@
 # nada quedó en rojo. Por eso falla cerrado: un resultado vacío (tanda cancelada, salida perdida,
 # build caído) es rojo, nunca «no aplica».
 #
-# DESDE EL 2026-12-24 (YAL-738) el job `unit` compila y corre todas las tandas en un Mac, y su paso de pure-logic
-# ya sale en rojo si cae cualquiera: `qa.yml` pasa `TANDAS="1"` y `BUILD` es el `outcome` del paso de compilar.
+# DESDE EL 2026-12-24 (YAL-738) el job `unit` compila y corre pure-logic entero en un Mac: `qa.yml` pasa
+# `TANDAS="1"` y `BUILD` es el `outcome` del paso de compilar.
 #
 # Entorno:
 #   BUILD, UNIT            el resultado de compilar y `needs.unit.result`
@@ -44,7 +44,7 @@ for k in $TANDAS; do
   esac
   [ -z "$rj" ] || rojos="$rojos${rojos:+ }$rj"
   # Con una sola entrada (lo normal desde el 2026-12-24) es el conjunto: el número sobra.
-  paso="pure-logic, tanda $k"; [ "$k" != "$TANDAS" ] || paso="pure-logic (todas las tandas)"
+  paso="pure-logic, tanda $k"; [ "$k" != "$TANDAS" ] || paso="pure-logic (entero)"
   filas="$filas| $paso | ${r:-sin resultado} | ${rj:-} |\n"
 done
 

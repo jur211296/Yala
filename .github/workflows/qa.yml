@@ -222,9 +222,6 @@ jobs:
         run: bash qa/scripts/ci-unit-resultado-test.sh
       # El reparto de pure-logic en tandas y su tabla de tiempos. Si se rompe no da error: deja suites
       # sin correr en el PR, o las corre dos veces. El banco lo comprueba sobre el árbol real.
-      # Las tandas a la vez en un solo Mac (2026-12-24, YAL-738): una tanda en rojo, muerta o sin selección es rojo.
-      - name: Tandas de unit a la vez (ci-unit-paralelo.sh)
-        run: bash qa/scripts/ci-unit-paralelo-test.sh
       - name: Reparto de los unit en tandas (ci-unit-tandas.sh + ci-unit-tiempos.py)
         run: bash qa/scripts/ci-unit-tandas-test.sh
       # El simulador preparado en segundo plano (`build` y `unit`). Un `xcrun` falso, sin simulador.
@@ -587,16 +584,18 @@ jobs:
   # no es la rama por defecto y sigue corriendo todo: ninguna nocturna
   # cubre esa rama. Desde el 2026-12-09 la rama por defecto es `2.4`: su push solo compila.
   #
-  # UN SOLO MAC POR PR (2026-12-24, YAL-738). Los jobs `build` y `unit` (matriz de 3) son ahora UNO: compila y,
-  # en la misma máquina, corre las tandas A LA VEZ, cada una en su simulador (`ci-unit-paralelo.sh`).
+  # UN SOLO MAC POR PR (2026-12-24, YAL-738). Los jobs `build` y `unit` (matriz de 3) son ahora UNO: compila y, en la
+  # misma máquina, corre pure-logic entero y después context-based. Las mismas pruebas y los mismos reintentos.
   # Lo que manda es cuántos Mac se piden, no cuánto tarda cada uno. Medido sobre los PR del 22 al 24-dic: GitHub no
   # dio máquina al 47 % de los jobs que la pidieron (le faltan Mac: actions/runner-images#15291) y las que dio
   # tardaron 11-42 min de mediana. Con cuatro peticiones, un PR salía entero a la primera ~1 de cada 12 veces, y la
-  # tanda sin máquina no se relanzaba hasta que acababan las otras. Mediana de un PR verde con código: 70 min el
-  # 21-dic, 342-466 del 22 al 24. Antes y después: `tickets/done/yala-ci-bajo-60-minutos.md`.
+  # tanda sin máquina no se relanzaba hasta que acababan las otras. Mediana de un PR verde con código: 71 min del
+  # 18 al 21-dic, 361 del 22 al 24.
+  # NO SE PARTE DENTRO DEL MAC: dos o tres simuladores a la vez en este runner (3 núcleos, 7,5 GB) acaban MÁS tarde que
+  # uno. Medido con el simulador aligerado: tres → 8 094 de 20 357 pruebas en 45 min; dos → 18 474; una → todas en 39-45.
+  # Antes, después y lo que no sirvió: `tickets/done/yala-ci-bajo-60-minutos.md`.
   # Lo que dicen abajo los comentarios fechados antes de ese día sobre «el job `build`» y «las tandas de
-  # `unit`» vale hoy para los pasos de este job. Se corren las mismas pruebas, con el mismo reparto y los mismos
-  # reintentos; `UNIT_TANDAS` es el único sitio donde se dice cuántas tandas hay.
+  # `unit`» vale hoy para los pasos de este job.
   unit:
     name: Unit tests
     needs: changes
@@ -722,8 +721,8 @@ jobs:
     # build 50 + subir ~1. Tope 80. Las tandas (`unit`) llevan el suyo. Re-medido con los runs del
     # PR que lo partió: ver la auditoría.
     #
-    # DESDE EL 2026-12-24 vuelve a hacerlo todo: simulador hasta 25 (en segundo plano) + build 50 + las tandas a la
-    # vez 70 + context-based 10. Tope 150.
+    # DESDE EL 2026-12-24 vuelve a hacerlo todo: simulador (en segundo plano) + build 50 + pure-logic 75 +
+    # context-based 10. Tope 150; un job medido entero, 82 min.
     timeout-minutes: 150
     outputs:
       build: ${{ steps.build.outcome }}
@@ -755,8 +754,8 @@ jobs:
     # aplicarlo es exactamente el modo de fallo que este bloque arregla.
     env:
       TEST_RUNNER_TZ: America/Lima
-      # Cuántas tandas corren a la vez en este Mac, cada una en su simulador. Es el único sitio donde se dice.
-      UNIT_TANDAS: "3"
+      # El simulador arranca sin los servicios de iOS que Yala no usa (`ci-simulador-aligerar.sh`).
+      SIM_ALIGERAR: "1"
       # Lo pone `changes`: en el push a la rama de trabajo solo se compila. Vacío = corren (falla cerrado).
       SOLO_COMPILA: ${{ needs.changes.outputs.solo_compila }}
     steps:
@@ -816,15 +815,12 @@ jobs:
       # lo hacía a la vez que el restore extraía la caché en esa misma carpeta: en el run
       # 44924790889 del PR 1105 `tar` acabó con exit 2 (`Cannot utime: No such file or directory`
       # en `.ddp/SourcePackages/checkouts/*/.swiftpm`) y la acción dio la caché por no encontrada.
-      # UNO POR TANDA desde el 2026-12-24, creados uno detrás de otro (`ci-unit-paralelo.sh preparar`). El push que
-      # solo compila necesita uno. Ya no se vacía `SIM_RUNTIMES_ATASCADOS`: los simuladores que ven compilar son
-      # los que corren las pruebas, y ahí el runtime que atasca la máquina no vale (YAL-556).
-      - name: Simuladores del runner, en segundo plano
+      # Desde el 2026-12-24 ya no se vacía `SIM_RUNTIMES_ATASCADOS`: el simulador que ve compilar es el que corre las
+      # pruebas, y ahí el runtime que atasca la máquina no vale (YAL-556). Se arranca después de compilar.
+      - name: Simulador del runner, en segundo plano
         env:
           SIM_DERIVED: ${{ runner.temp }}/dd-simulador
-        run: |
-          [ "$SOLO_COMPILA" != true ] || UNIT_TANDAS=1
-          bash qa/scripts/ci-unit-paralelo.sh lanzar "$UNIT_TANDAS"
+        run: bash qa/scripts/ci-simulador-fondo.sh lanzar
       # CACHÉ DE COMPILACIÓN (2026-11-21). Hasta ese día cada run compilaba desde cero (~27 min en el
       # p50). Se guarda el DerivedData de CI (`.ddp`) menos el índice y los logs, con la caché de
       # compilación de Xcode encendida (`COMPILATION_CACHE_ENABLE_CACHING`). Medido en la Max con
@@ -892,10 +888,10 @@ jobs:
           CLAVE: ${{ steps.cache.outputs.cache-matched-key }}
         run: python3 qa/scripts/ci-fechas-desde-cache.py --clave "$CLAVE" --registro .ddp/fechas-fuentes.json Secrets.xcconfig
       # Tope de 25, el mismo que tenía el paso cuando corría en primer plano.
-      - name: Simuladores del runner
+      - name: Simulador del runner
         id: sim
         timeout-minutes: 25
-        run: bash qa/scripts/ci-unit-paralelo.sh esperar
+        run: bash qa/scripts/ci-simulador-fondo.sh esperar
       - name: Build for testing
         id: build
         # 50 desde el 2026-11-19 (era 40 y el maximo verde llego a 33,4; 30 hasta el 26-oct, 25 hasta
@@ -968,10 +964,6 @@ jobs:
             printf 'ILEGIBLE: git fetch origin %s falló 3 veces\n' "$base" > "$dest"
           fi
           bash qa/scripts/ci-reintentar-rojos.sh --informe-cuarentena "$dest" || true
-      - name: Arrancar los simuladores
-        if: ${{ needs.changes.outputs.solo_compila != 'true' }}
-        timeout-minutes: 15
-        run: bash qa/scripts/ci-unit-paralelo.sh arrancar "$UNIT_TANDAS"
       # YalaTests SALVO las 7 clases que crean un ModelContext (van en el paso siguiente).
       # BLOQUEANTE desde el 2026-10-10: sin `continue-on-error`, un rojo que siga rojo tras sus
       # reintentos pone `tests` en rojo y el auto-merge no mergea (ver «LOS UNIT BLOQUEAN» arriba
@@ -992,22 +984,33 @@ jobs:
       # pero si una imagen lo trae, tres vueltas volverían a rozar el tope. Nadie sube esos
       # diagnósticos: el `.xcresult` y el log bastan.
       #
-      # EN TANDAS A LA VEZ EN ESTE MAC (2026-12-24): `ci-unit-paralelo.sh` lanza una por simulador, con el reparto de
-      # `ci-unit-tandas.sh` (por tiempos; la última corre «todo menos lo de las otras») y, cada una, su
-      # `ci-reintentar-rojos.sh`. Una tanda en rojo no corta a las otras, y el paso sale en verde solo si todas
-      # dejaron un 0. `--primera-prueba` (YAL-556: cortar la tanda que no arranca) lo pone el script.
+      # DE UNA VEZ DESDE EL 2026-12-24: `ci-unit-tandas.sh 1 1` es pure-logic entero (ver «UN SOLO MAC POR PR»).
+      # `--primera-prueba 900` (YAL-556: cortar la vuelta que no arranca; era 360 en los Mac que no compilaban):
+      # recién compilado, la primera prueba salió entre 4 y 8 min.
+      # 75 de tope: medido entre 39 y 46 min, más la holgura de una vuelta de rescate.
       - name: Unit tests (YalaTests pure-logic)
         id: unit_pure
         if: ${{ needs.changes.outputs.solo_compila != 'true' }}
-        timeout-minutes: 70
+        timeout-minutes: 75
         run: |
-          bash qa/scripts/ci-unit-paralelo.sh correr "$UNIT_TANDAS" \
+          set -euo pipefail
+          seleccion=$(bash qa/scripts/ci-unit-tandas.sh 1 1)
+          [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de pure-logic llegó vacía."; exit 1; }
+          # Un argumento por línea y sin espacios (nombres de tipo): el troceo es el buscado.
+          # shellcheck disable=SC2086
+          bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 --primera-prueba 900 \
+            --al-cortar "bash qa/scripts/ci-simulador-fondo.sh foto" \
+            --tras-corte "bash qa/scripts/ci-simulador-fondo.sh otro" \
             --cuarentena "$RUNNER_TEMP/cuarentena-2.3.json" -- \
             test-without-building \
             -scheme "Yala Dev" \
             -project Yala.xcodeproj \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath .ddp \
             -parallel-testing-enabled NO \
-            -collect-test-diagnostics never
+            -collect-test-diagnostics never \
+            --- \
+            $seleccion
       # Las 7 clases context-based (crean ModelContext in-memory). BLOQUEANTE desde el 2026-10-10,
       # como pure-logic y con el mismo reintento acotado: hasta entonces usaba
       # `-retry-tests-on-failure`, que con Swift Testing repite la seleccion entera.
@@ -1026,7 +1029,7 @@ jobs:
           seleccion=$(bash qa/scripts/ci-unit-tandas.sh contexto)
           [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de context-based llegó vacía."; exit 1; }
           # El simulador en uso: pure-logic puede haber cambiado de runtime tras un corte.
-          udid=$(bash qa/scripts/ci-unit-paralelo.sh udid 1)
+          udid=$(bash qa/scripts/ci-simulador-fondo.sh udid)
           # shellcheck disable=SC2086
           bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 \
             --dir "$RUNNER_TEMP/reintentar-rojos-context" \
@@ -1040,7 +1043,7 @@ jobs:
             -collect-test-diagnostics never \
             --- \
             $seleccion
-      # Lo que tardó cada suite, sacado del `.xcresult` de la primera vuelta de cada tanda. Con estos ficheros se
+      # Lo que tardó cada suite, sacado del `.xcresult` de la primera vuelta. Con estos ficheros se
       # regenera la tabla del reparto (`ci-unit-tiempos.py generar <run>`). Advisory. Tope de 5 min (2026-12-17):
       # con la máquina atascada, leer el `.xcresult` tardó 18-22 min y el job moría por su tope sin registro.
       - name: Tiempos por suite
@@ -1049,10 +1052,8 @@ jobs:
         timeout-minutes: 5
         run: |
           mkdir -p unit-tiempos
-          for k in $(seq 1 "$UNIT_TANDAS"); do
-            python3 qa/scripts/ci-unit-tiempos.py extraer \
-              "$RUNNER_TEMP/unit-paralelo/tanda-$k/vuelta-1.xcresult" "unit-tiempos/unit-tiempos-$k.json"
-          done
+          python3 qa/scripts/ci-unit-tiempos.py extraer \
+            "$RUNNER_TEMP/reintentar-rojos/vuelta-1.xcresult" unit-tiempos/unit-tiempos-1.json
       - name: Subir los tiempos por suite
         if: ${{ !cancelled() && steps.unit_pure.outcome != 'skipped' }}
         continue-on-error: true
@@ -1113,7 +1114,7 @@ jobs:
         id: veredicto
         if: ${{ needs.changes.outputs.solo_compila != 'true' }}
         env:
-          # Un solo resultado: `ci-unit-paralelo.sh` sale en verde solo si TODAS sus tandas salieron en verde.
+          # Un solo resultado: pure-logic corre entero en un paso.
           TANDAS: "1"
           BUILD: ${{ needs.unit.outputs.build }}
           UNIT: ${{ needs.unit.result }}

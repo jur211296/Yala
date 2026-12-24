@@ -10,13 +10,13 @@
 # PR en cola entraba con un unit en rojo. Volver a ponerlo no da ningún error —el CI sigue verde—,
 # y por eso lo vigila este banco. Ticket: `ci-warns-but-does-not-block`.
 #
-# DESDE EL 2026-12-24 (YAL-738) el job `unit` compila y corre las tandas a la vez en un solo Mac
-# (`ci-unit-paralelo.sh`); del 2026-11-21 a ese día eran `build` y una matriz de tandas. El check `tests` es un
+# DESDE EL 2026-12-24 (YAL-738) el job `unit` compila y corre pure-logic entero en un solo Mac; del
+# 2026-11-21 a ese día eran `build` y una matriz de tandas. El check `tests` es un
 # job aparte que junta sus resultados (`ci-unit-resultado.sh`). Las reglas 1-4 miran los pasos del
 # job `unit`; la 5, que `tests` siga siendo el veredicto de verdad.
 #
 # Lo que comprueba:
-#   1. Ningún paso que corra tests (`test-without-building`, el script de tandas o el de reintentos) lleva
+#   1. Ningún paso que corra tests (`test-without-building` o el script de reintentos) lleva
 #      `continue-on-error`, en ninguna de sus formas (`true`, una expresión `${{ }}`…). Solo
 #      `false` explícito pasa.
 #   2. Los dos pasos de unit existen (`id: unit_pure`, `id: unit_context`), corren tests, y en el job
@@ -28,9 +28,8 @@
 #      ese flag repite TODA la selección hasta 3 veces (ver `ci-reintentar-rojos.sh`), y un rojo
 #      triplicado se come el tope del job.
 #   5. El job `tests` existe, espera a `unit`, corre `ci-unit-resultado.sh` sin `continue-on-error`, y lee el
-#      `outcome` del build y de los dos pasos de unit. `unit_pure` corre `UNIT_TANDAS` tandas, el mismo número
-#      que se prepara y se arranca, y `UNIT_TANDAS` se dice una sola vez. Si no cuadran, una tanda podría
-#      quedar sin correr o sin mirar.
+#      `outcome` del build y de los dos pasos de unit. `unit_pure` corre el reparto `1 1` (todo) y `unit_context`
+#      el resto: con otro reparto quedarían suites sin correr y el check saldría verde.
 #   6. Las pruebas solo se saltan en el push que solo compila, nunca por otra condición.
 set -uo pipefail
 
@@ -95,7 +94,7 @@ def cuerpo(paso):
     return "\n".join(l for l in paso if not l.lstrip().startswith("#"))
 
 motivos = []
-de_test = [p for p in pasos if re.search(r"test-without-building|ci-reintentar-rojos\.sh|ci-unit-paralelo\.sh correr", cuerpo(p))]
+de_test = [p for p in pasos if re.search(r"test-without-building|ci-reintentar-rojos\.sh", cuerpo(p))]
 if len(de_test) < 2:
     motivos.append(f"solo {len(de_test)} paso(s) de test en el job `unit` (se esperan al menos 2)")
 
@@ -140,12 +139,9 @@ for p in veredicto:
         motivos.append(f"el veredicto lleva continue-on-error: {coe}")
 texto_job = "\n".join(l for l in job if not l.lstrip().startswith("#"))
 texto_final = "\n".join(l for l in final if not l.lstrip().startswith("#"))
-n = re.findall(r'^      UNIT_TANDAS:\s*"([0-9]+)"\s*$', texto_job, re.M)
-if len(n) != 1 or int(n[0]) < 1:
-    motivos.append(f"UNIT_TANDAS tiene que decirse una vez en el `env` del job `unit`, con un número ({n})")
-for accion in ("lanzar", "arrancar", "correr"):
-    if not re.search(r'ci-unit-paralelo\.sh ' + accion + r' "\$UNIT_TANDAS"', texto_job):
-        motivos.append(f"`{accion}` no usa $UNIT_TANDAS: el número de tandas podría no cuadrar")
+for paso, reparto in (("unit_pure", "1 1"), ("unit_context", "contexto")):
+    if paso in ids and f"seleccion=$(bash qa/scripts/ci-unit-tandas.sh {reparto})" not in cuerpo(ids[paso]):
+        motivos.append(f"`{paso}` no corre el reparto `{reparto}`: quedarían suites sin correr")
 for salida, fuente in (("build", "steps.build.outcome"), ("pure_1", "steps.unit_pure.outcome"),
                        ("contexto", "steps.unit_context.outcome")):
     if not re.search(rf"^      {salida}: \$\{{\{{ {re.escape(fuente)} \}}\}}$", texto_job, re.M):
@@ -238,8 +234,8 @@ caso "el veredicto ya no corre el script"   "ya no corre" \
   cambia '^        run: bash qa/scripts/ci-unit-resultado\.sh$' '        run: echo verde'
 caso "tests deja de esperar a unit"         'no espera a `unit`' \
   cambia '^    needs: \[changes, unit\]$' '    needs: [changes]'
-caso "se corren menos tandas de las repartidas" "no usa \$UNIT_TANDAS" \
-  cambia 'ci-unit-paralelo\.sh correr "\$UNIT_TANDAS"' '          bash qa/scripts/ci-unit-paralelo.sh correr 2 \\'
+caso "pure-logic corre solo una parte" 'no corre el reparto `1 1`' \
+  cambia 'ci-unit-tandas\.sh 1 1\)' '          seleccion=$(bash qa/scripts/ci-unit-tandas.sh 1 3)'
 caso "pure-logic se salta en los PR"        "se salta por otra condición" \
   tras '^        id: unit_pure$' "        if: \${{ github.event_name != 'pull_request' }}"
 caso "el veredicto no mira pure-logic"      "no lee PURE_1" \

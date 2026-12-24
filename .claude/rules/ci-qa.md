@@ -24,7 +24,7 @@ de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
 |---|---|---|
-| Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `unit` (un Mac: compila y corre las tandas a la vez) → `tests` |
+| Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `unit` (un Mac: compila y corre todo) → `tests` |
 | UI (XCUITest) | No: advisory y solo en la nocturna | job `ui` |
 | UI de lo tocado | No corre en el CI: solo en el paso 3 de `/gate`, en local | `qa/scripts/interfaz-de-lo-tocado.py` |
 | Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de la rama base) |
@@ -32,18 +32,20 @@ de `qa.yml`).
 
 ## Un PR pide un solo Mac (2026-12-24, YAL-738)
 
-El job `unit` compila y, en la misma máquina, corre las tandas a la vez, cada una en su simulador
-(`qa/scripts/ci-unit-paralelo.sh`; cuántas, en `UNIT_TANDAS`). Antes eran cuatro Mac: `build` y una matriz de tres.
+El job `unit` compila y, en la misma máquina, corre pure-logic entero y después context-based. Antes eran cuatro Mac:
+`build` y una matriz de tres.
 
 - **Lo que manda es cuántas máquinas se piden.** Del 22 al 24-dic GitHub no dio Mac al 47 % de los jobs que lo pidieron
   (actions/runner-images#15291) y los demás esperaron 11-42 min de mediana. **No añadas un job `xcode-27` a los PR**
   para ganar minutos: cada petición más puede dejar el PR entero esperando un relanzamiento.
-- **Dentro de una tanda las pruebas siguen en serie** (`-parallel-testing-enabled NO`): las suites comparten estado del
-  proceso. Lo que va a la vez son procesos en simuladores distintos.
-- **Una prueba no puede suponer que está sola en la máquina**: un límite de reloj ajustado falla con las otras tandas al lado.
-- **Verde = todas las tandas dejaron un 0.** Una tanda muerta, sin selección o sin simulador es rojo. Bancos:
-  `ci-unit-paralelo-test.sh` y `ci-unit-bloqueante-test.sh`.
-- **Cambiar cuántas** es cambiar `UNIT_TANDAS`, con el tope de paso y de job medidos otra vez.
+- **Tampoco se parte dentro del Mac.** El límite del runner es la memoria (7,5 GB), no los núcleos: dos o tres
+  simuladores a la vez tardan más que uno, también aligerados. Medido en `tickets/done/yala-ci-bajo-60-minutos.md`.
+- **El simulador arranca aligerado** (`SIM_ALIGERAR=1` → `ci-simulador-aligerar.sh`): 136 servicios de iOS que Yala no
+  usa se apagan antes del primer arranque. Si una prueba nueva necesita uno, quítalo de esa lista. **No apagues**
+  `nanoregistryd` (el arranque no acaba nunca) ni `sleepd` (SpringBoard gira sin parar). Pruébalo en local:
+  crea un simulador, `ci-simulador-aligerar.sh <udid>`, `simctl boot` y `bootstatus`. No está en el job `ui`.
+- **La mediana se mide con** `docs/ci-macos-propuesta/medicion/mediana_pr.py`, que separa los PR de solo documentos de los
+  que llevan código: juntos, la cifra depende más de cuántos fueron de documentos que del CI.
 - Las secciones de abajo que hablan de «el job `build`» y «las tandas del job `unit`» valen para los pasos de este job.
 
 ## Compilar, repartir y juzgar los unit (2026-11-21; en un solo job desde el 2026-12-24)
