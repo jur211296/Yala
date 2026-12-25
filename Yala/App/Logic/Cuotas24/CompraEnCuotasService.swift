@@ -15,7 +15,7 @@ import SwiftData
 enum CompraEnCuotasService {
 
     /// Una tarjeta de crédito se reconoce por su tipo.
-    static func esTarjeta(_ account: Account?) -> Bool {
+    nonisolated static func esTarjeta(_ account: Account?) -> Bool {
         account?.type == AccountType.creditCard.rawValue
     }
 

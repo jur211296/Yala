@@ -127,7 +127,9 @@ struct EntradaDeConversionSinRecalcularTests {
     // MARK: - El barrido
 
     private static let escritura = #/\b([A-Za-z_][A-Za-z0-9_]*)\.(amount|currencyCode|date)\s*=(?!=)/#
-    private static let reconversion = #/recalculatePreferredCurrency\(|amountInPreferredCurrency\s*=(?!=)/#
+    /// `recalcular(` es el cierre obligatorio con el que quien llama dice cómo se reconvierte (YAL-102: el import, fuera del
+    /// hilo principal, lo apunta para convertirlo todo junto; los demás pasan `recalculatePreferredCurrency`).
+    private static let reconversion = #/recalculatePreferredCurrency\(|\brecalcular\(|amountInPreferredCurrency\s*=(?!=)/#
     private static let pistaDeNombre = #/^(tx|[a-z][A-Za-z0-9]*Tx|transaction|[a-z][A-Za-z0-9]*Transaction)$/#
     private static let declaracionTipada = #/\b([a-z][A-Za-z0-9_]*)\s*:\s*\[?TransactionItem\b/#
     private static let declaracionAsignada = #/\b(?:let|var)\s+([a-z][A-Za-z0-9_]*)\s*(?::[^=]*)?=\s*(.*)/#

@@ -6,7 +6,7 @@ import SwiftUI
 
 /// Returns a Calendar configured with the user's preferred first day of week.
 /// `defaults` is injectable for tests; production callers use the default `.standard`.
-func userConfiguredCalendar(defaults: UserDefaults = .standard) -> Calendar {
+nonisolated func userConfiguredCalendar(defaults: UserDefaults = .standard) -> Calendar {
     var calendar = Calendar.current
     // 1 = Sunday, 2 = Monday (default to Monday if not set)
     let firstWeekday = defaults.integer(forKey: "firstWeekday")
@@ -47,7 +47,7 @@ enum AutoFocusField: String, CaseIterable, Identifiable {
 }
 
 /// Naturaleza de subcategoría (esencial, prioritaria, opcional, sin clasificar)
-enum SubcategoryNeed: String, CaseIterable, Identifiable {
+nonisolated enum SubcategoryNeed: String, CaseIterable, Identifiable {
     case essential = "esencial"
     case priority = "prioritaria"
     case optional = "opcional"
@@ -77,7 +77,7 @@ enum SubcategoryNeed: String, CaseIterable, Identifiable {
 }
 
 /// Acceso cómodo a la naturaleza desde el modelo SwiftData
-extension Subcategory {
+nonisolated extension Subcategory {
     var need: SubcategoryNeed {
         get {
             SubcategoryNeed(rawValue: natureRawValue ?? "") ?? .unclassified

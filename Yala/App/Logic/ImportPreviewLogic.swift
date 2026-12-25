@@ -10,7 +10,7 @@ import Foundation
 
 /// La vista previa de una importación: cuántos registros entran, en qué cuenta, entre qué fechas, cuánto
 /// suman, las primeras filas y las que no van a entrar.
-struct ImportPreview: Equatable {
+nonisolated struct ImportPreview: Equatable {
 
     struct Row: Equatable {
         let date: Date
@@ -107,7 +107,7 @@ struct ImportPreview: Equatable {
     var canImport: Bool { count > 0 || !initialBalances.isEmpty }
 }
 
-enum ImportPreviewLogic {
+nonisolated enum ImportPreviewLogic {
 
     /// Cuántas filas de muestra enseña la vista previa.
     static let sampleLimit = 3
@@ -232,7 +232,7 @@ enum ImportPreviewLogic {
     // MARK: - Cuentas nuevas y el plan gratuito (H7)
 
     /// Cuántas cuentas nuevas caben, o `nil` si no hay límite (Pro).
-    static func newAccountSlots(isPro: Bool, existingBillableAccounts: Int) -> Int? {
+    @MainActor static func newAccountSlots(isPro: Bool, existingBillableAccounts: Int) -> Int? {
         guard !isPro, let limit = ProFeature.accounts.freeLimit else { return nil }
         return max(0, limit - existingBillableAccounts)
     }

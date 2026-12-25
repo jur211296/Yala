@@ -11,7 +11,7 @@ import Foundation
 // MARK: - Continent Enum
 
 /// Enum de continentes para agrupar divisas en la UI.
-enum Continent: String, CaseIterable, Identifiable {
+nonisolated enum Continent: String, CaseIterable, Identifiable {
     case latinAmerica
     case europe
     case asia
@@ -56,7 +56,7 @@ enum Continent: String, CaseIterable, Identifiable {
 /// 2. Implementa las propiedades computadas (flag, symbol, aliases, etc.)
 /// 3. Añade la key de localización en L10n.Currency
 /// 4. Opcionalmente, añade mapeo de región en `regionMappings`
-enum CurrencyCode: String, CaseIterable, Identifiable, Hashable, Equatable {
+nonisolated enum CurrencyCode: String, CaseIterable, Identifiable, Hashable, Equatable {
     // Latinoamérica
     case pen = "PEN"
     case usd = "USD"
@@ -752,7 +752,7 @@ enum CurrencyCode: String, CaseIterable, Identifiable, Hashable, Equatable {
 /// - "S/", "s/.", "SOL", "soles" → "PEN"
 /// - "$", "US$", "usd" → "USD"
 /// - "€", "eur" → "EUR"
-func normalizeCurrencyCode(_ raw: String) -> String {
+nonisolated func normalizeCurrencyCode(_ raw: String) -> String {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     if trimmed.isEmpty {
         return CurrencyDefaults.fallbackCode
@@ -825,7 +825,7 @@ func rateToPEN(_ rawCode: String) -> Decimal {
 
 /// Centralized default currency settings.
 /// Use these constants instead of hardcoding currency codes throughout the codebase.
-enum CurrencyDefaults {
+nonisolated enum CurrencyDefaults {
     /// The fallback currency code when region detection fails (USD - US Dollar)
     static let fallbackCode = "USD"
 

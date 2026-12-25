@@ -11,7 +11,7 @@ import Foundation
 
 extension L10n {
     enum FlujoPartidaMotivo {
-        static let tabla = "FlujoPartidaMotivo"
+        nonisolated static let tabla = "FlujoPartidaMotivo"
 
         static func string(
             _ key: String, tabla: String = tabla, resolution: LocaleResolution = LanguageManager.resolved

@@ -9,7 +9,7 @@
 
 import Foundation
 
-enum SupportedLocale: String, CaseIterable, Identifiable, Hashable {
+nonisolated enum SupportedLocale: String, CaseIterable, Identifiable, Hashable {
     case es = "es"            // Alias catch-all — copia idéntica de es-419
     case es419 = "es-419"     // LatAm neutro (base hispana de Yala)
     case esES = "es-ES"       // España (overrides peninsulares)

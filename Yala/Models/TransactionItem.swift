@@ -172,13 +172,8 @@ final class TransactionItem {
     @MainActor
     func recalculatePreferredCurrency(context: ModelContext) {
         let preferredCode = CurrencyDefaults.currentPreferred
-        // Un monto que no es un número (NaN, infinito o demasiado grande para `Decimal`) no se convierte: con infinito,
-        // `Decimal(_:)` cierra la app (YALA-IOS-1J). Vale 0 y no queda provisional: ninguna tasa futura lo arregla.
         guard let decimalAmount = AmountInputHelper.representable(amount) else {
-            if exchangeRate != 1 { exchangeRate = 1 }
-            if amountInPreferredCurrency != 0 { amountInPreferredCurrency = 0 }
-            if preferredCurrencyCode != preferredCode { preferredCurrencyCode = preferredCode }
-            if isExchangeRateProvisional { isExchangeRateProvisional = false }
+            leaveUnconverted(preferredCode: preferredCode)
             return
         }
         let outcome = CurrencyConverter.shared.convertChecked(
@@ -188,7 +183,21 @@ final class TransactionItem {
             on: date,
             context: context
         )
-        let amountInPreferred = outcome.amount
+        applyConversion(outcome.amount, isExact: outcome.quality.isExact, preferredCode: preferredCode)
+    }
+
+    /// Un monto que no es un número (NaN, infinito o demasiado grande para `Decimal`) no se convierte: con infinito,
+    /// `Decimal(_:)` cierra la app (YALA-IOS-1J). Vale 0 y no queda provisional: ninguna tasa futura lo arregla.
+    nonisolated func leaveUnconverted(preferredCode: String) {
+        if exchangeRate != 1 { exchangeRate = 1 }
+        if amountInPreferredCurrency != 0 { amountInPreferredCurrency = 0 }
+        if preferredCurrencyCode != preferredCode { preferredCurrencyCode = preferredCode }
+        if isExchangeRateProvisional { isExchangeRateProvisional = false }
+    }
+
+    /// Escribe el importe ya convertido. Aparte de `recalculatePreferredCurrency` porque el import convierte en el hilo
+    /// principal y escribe en su propio contexto, fuera de él (YAL-102).
+    nonisolated func applyConversion(_ amountInPreferred: Decimal, isExact: Bool, preferredCode: String) {
         let effectiveRate: Double
         if abs(amount) > 0.0001 {
             effectiveRate = (amountInPreferred as NSDecimalNumber).doubleValue / amount
@@ -198,7 +207,7 @@ final class TransactionItem {
         // Solo una tasa EXACTA puede sellarse como definitiva. Una arrastrada de otro día o salida de
         // la tabla estática da un número del orden correcto, pero sigue esperando la tasa real: dejar
         // el flag en `false` es lo que hacía que un monto aproximado se quedara para siempre.
-        let newProvisional = !outcome.quality.isExact
+        let newProvisional = !isExact
         let newRate = abs(effectiveRate)
         let newAmountInPreferred = (amountInPreferred as NSDecimalNumber).doubleValue
 

@@ -151,7 +151,7 @@ enum Importar24Logica {
     }
 
     /// La moneda de la cuenta nueva: la del documento si escribe una sola; si no, la principal.
-    static func monedaDeLaCuenta(documento: String?, principal: String) -> String {
+    nonisolated static func monedaDeLaCuenta(documento: String?, principal: String) -> String {
         guard let documento, CurrencyCode(rawValue: documento) != nil else { return principal }
         return documento
     }

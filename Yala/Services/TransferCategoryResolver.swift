@@ -11,7 +11,7 @@
 import Foundation
 import SwiftData
 
-enum TransferCategoryResolver {
+nonisolated enum TransferCategoryResolver {
 
     /// Entre las que existen, la del idioma actual si la hay; si no, la de nombre más estable (orden alfabético, y el
     /// `shortcutID` para desempatar), para que dos llamadas seguidas devuelvan la misma.

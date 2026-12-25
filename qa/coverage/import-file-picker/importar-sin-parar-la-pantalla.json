@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-102-IMPORTAR-SIN-PARAR"
+  ],
+  "coverage": "2026-12-25 (card YAL-102): «Importar» y su vista previa leen, validan, crean y guardan fuera del hilo principal, en un contexto propio que guarda una sola vez. Con 10.000 filas la pantalla pasa de 2,7 s quieta a menos de 0,03 s (simulador). Todo o nada aunque otro guarde en medio; si otro cambia la misma cuenta, se repite la pasada y no se pisa nada. unit:YalaTests/ImportarSinPararLaPantalla/ImportarSinPararLaPantallaTests (la medición, gateada con YALA_MEDIR_YAL102=1, en ImportarSinPararMedicionTests) · ui:YalaUITests/ImportarLote1/ImportarLote1UITests.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/Services/ImportFueraDelHilo.swift"
+  ]
+}

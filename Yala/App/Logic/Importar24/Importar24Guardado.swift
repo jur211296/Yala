@@ -162,7 +162,7 @@ enum Importar24Guardado {
     // MARK: - Excel o CSV
 
     /// Una fila de la tabla, para «Esto leí».
-    struct FilaDeTabla: Equatable, Identifiable {
+    nonisolated struct FilaDeTabla: Equatable, Identifiable {
         let id: Int
         let fecha: Date
         let monto: Double
@@ -173,34 +173,38 @@ enum Importar24Guardado {
 
     /// Lo que se lee de un Excel o CSV antes de guardar nada: las filas válidas, con la importación de hoy en un
     /// contexto aparte que se tira (el molde de `ImportPreviewService`).
-    struct VistaDeTabla {
+    nonisolated struct VistaDeTabla {
         let tabla: ImportTable
         let filas: [FilaDeTabla]
         let moneda: String
     }
 
-    static func leerTabla(url: URL, monedaPrincipal: String, container: ModelContainer) throws -> VistaDeTabla {
-        let tabla = try ImportFileReader.readTable(from: url)
-        guard !tabla.rows.isEmpty else { throw ImportError.emptyFile }
-        let monedas = tabla.rows.map { TransactionCSVImportService.normalizeCurrencyInput($0.currency) }.filter { !$0.isEmpty }
-        let masUsada = Dictionary(grouping: monedas, by: { $0 }).max { $0.value.count < $1.value.count }?.key
-        let moneda = Importar24Logica.monedaDeLaCuenta(documento: masUsada, principal: monedaPrincipal)
+    /// Lee y valida fuera del hilo principal (YAL-102): el contexto aparte nace y muere ahí.
+    static func leerTabla(url: URL, monedaPrincipal: String, container: ModelContainer) async throws -> VistaDeTabla {
+        let preferida = CurrencyDefaults.currentPreferred
+        return try await Task.detached(priority: .userInitiated) {
+            let tabla = try ImportFileReader.readTable(from: url)
+            guard !tabla.rows.isEmpty else { throw ImportError.emptyFile }
+            let monedas = tabla.rows.map { TransactionCSVImportService.normalizeCurrencyInput($0.currency) }.filter { !$0.isEmpty }
+            let masUsada = Dictionary(grouping: monedas, by: { $0 }).max { $0.value.count < $1.value.count }?.key
+            let moneda = Importar24Logica.monedaDeLaCuenta(documento: masUsada, principal: monedaPrincipal)
 
-        let aparte = ModelContext(container)
-        aparte.autosaveEnabled = false
-        defer { aparte.rollback() }
-        let provisional = Account(name: "", currencyCode: moneda, colorHex: "6366F1", iconName: "building.columns", type: AccountType.savings.rawValue)
-        aparte.insert(provisional)
-        let resultado = try TransactionCSVImportService.importTable(
-            tabla, destination: .account(provisional), in: aparte,
-            allowCreatingNewCategories: true, skippingInvalidRows: true, insertsTransactions: false)
-        let filas = resultado.drafts.enumerated().map { indice, fila in
-            FilaDeTabla(
-                id: indice, fecha: fila.date, monto: NSDecimalNumber(decimal: fila.amount).doubleValue,
-                nota: fila.note ?? fila.subcategory.name, categoria: fila.subcategory.name,
-                moneda: fila.normalizedCurrencyCode)
-        }
-        return VistaDeTabla(tabla: tabla, filas: filas, moneda: moneda)
+            let aparte = ModelContext(container)
+            aparte.autosaveEnabled = false
+            defer { aparte.rollback() }
+            let provisional = Account(name: "", currencyCode: moneda, colorHex: "6366F1", iconName: "building.columns", type: AccountType.savings.rawValue)
+            aparte.insert(provisional)
+            let resultado = TransactionCSVImportService.result(of: try TransactionCSVImportService.plan(
+                tabla, destination: .account(provisional), in: aparte, preferredCode: preferida,
+                allowCreatingNewCategories: true, skippingInvalidRows: true))
+            let filas = resultado.drafts.enumerated().map { indice, fila in
+                FilaDeTabla(
+                    id: indice, fecha: fila.date, monto: NSDecimalNumber(decimal: fila.amount).doubleValue,
+                    nota: fila.note ?? fila.subcategory.name, categoria: fila.subcategory.name,
+                    moneda: fila.normalizedCurrencyCode)
+            }
+            return VistaDeTabla(tabla: tabla, filas: filas, moneda: moneda)
+        }.value
     }
 
     /// Crea la cuenta e importa la tabla en ella. Escribe registros (no pasa por la Bandeja).
@@ -213,12 +217,10 @@ enum Importar24Guardado {
         guard !vista.filas.isEmpty else { throw Fallo.sinNada }
         let cuenta = try crearCuenta(propuesta, context: context)
         SetupChecklistManager.shared.noteImportedRecords(vista.filas.count)
-        let resultado: TransactionImportResult
+        let resultado: ImportSummary
         do {
-            resultado = try await TransactionCSVImportService.importFile(
-                from: url, destination: .account(cuenta), in: context,
-                allowCreatingNewCategories: true, skippingInvalidRows: true, preparedTable: vista.tabla)
-            try context.save()
+            resultado = try await ImportFueraDelHilo.importAndSave(
+                from: url, destination: .account(cuenta), in: context, preparedTable: vista.tabla, remembersForUndo: false)
         } catch {
             SetupChecklistManager.shared.noteImportedRecords(-vista.filas.count)
             throw error

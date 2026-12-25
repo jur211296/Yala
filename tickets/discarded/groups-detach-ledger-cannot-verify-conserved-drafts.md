@@ -1,15 +1,17 @@
 ---
 id: groups-detach-ledger-cannot-verify-conserved-drafts
-status: backlog
+status: discarded
 priority: low
 area: "groups, modo-nube"
 created: 2026-10-01
-updated: 2026-12-08
+updated: 2026-12-25
 card: tablero-tras-soltar-y-volver-a-asociar-tu-cuenta-6dru
 source: "residual de `groups-detach-ledger-has-no-exit`"
 ---
 
 # El libro de conservados no puede comprobar un gasto que se conservó como borrador
+
+> **Descartado.** Decisión de Jürgen del 2026-12-25 (opción C, card YAL-15): se deja como está, sin cambio en iCloud ni en el código.
 
 ## El problema, en lenguaje de usuario
 

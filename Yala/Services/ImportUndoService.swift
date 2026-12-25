@@ -23,11 +23,11 @@ import Foundation
 import SwiftData
 
 /// Lo que hace falta para deshacer el último import.
-struct ImportUndoRecord: Codable, Equatable {
+nonisolated struct ImportUndoRecord: Codable, Equatable {
     /// Cuándo se guardó el import. Caduca a las 24 h.
     let importedAt: Date
-    /// La ventana de `createdAt` de los movimientos que creó: el import corre en el hilo principal sin suspenderse, así
-    /// que todo lo que creó nace dentro.
+    /// La ventana de `createdAt` de los movimientos que creó. Desde que el import corre fuera del hilo principal (YAL-102)
+    /// puede nacer dentro algo ajeno: por eso cada movimiento se reconoce además por su clave.
     let windowStart: Date
     let windowEnd: Date
     let transactions: [TransactionKey]
@@ -132,7 +132,9 @@ enum ImportUndoService {
         }
     }
 
-    static func save(_ record: ImportUndoRecord) {
+    static func save(_ record: ImportUndoRecord) { save(record, to: fileURL) }
+
+    nonisolated static func save(_ record: ImportUndoRecord, to fileURL: URL) {
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -147,7 +149,8 @@ enum ImportUndoService {
     // MARK: - Importar y apuntar
 
     /// Importa y guarda como `importAndSave` y, si entró algo, apunta lo creado para poder deshacerlo. Un import nuevo
-    /// sustituye al anterior: solo se deshace el último.
+    /// sustituye al anterior: solo se deshace el último. En el contexto que se le da; la app importa por
+    /// `ImportFueraDelHilo`, que apunta lo mismo.
     static func importAndRemember(
         in context: ModelContext,
         now: @escaping () -> Date = { .now },
@@ -158,9 +161,22 @@ enum ImportUndoService {
         let result = try await TransactionCSVImportService.importAndSave(
             in: context, beforeSave: { inserted = $0.insertedModelsArray }, work)
         let windowEnd = now()
+        if let record = record(
+            of: inserted, initialBalanceChanges: result.initialBalanceChanges,
+            windowStart: windowStart, windowEnd: windowEnd) {
+            save(record)
+        }
+        return result
+    }
+
+    /// Lo que hay que apuntar de lo que creó un import; `nil` si no creó ningún movimiento.
+    nonisolated static func record(
+        of inserted: [any PersistentModel], initialBalanceChanges: [ImportInitialBalanceChange],
+        windowStart: Date, windowEnd: Date
+    ) -> ImportUndoRecord? {
         let transactions = inserted.compactMap { $0 as? TransactionItem }
-        guard !transactions.isEmpty else { return result }
-        save(ImportUndoRecord(
+        guard !transactions.isEmpty else { return nil }
+        return ImportUndoRecord(
             importedAt: windowEnd,
             windowStart: windowStart,
             windowEnd: windowEnd,
@@ -173,12 +189,11 @@ enum ImportUndoService {
             subcategoryIDs: inserted.compactMap { ($0 as? Subcategory)?.shortcutID },
             tagIDs: inserted.compactMap { ($0 as? Tag)?.id },
             accountIDs: inserted.compactMap { ($0 as? Account)?.shortcutID },
-            initialBalanceDates: result.initialBalanceChanges.compactMap { change in
+            initialBalanceDates: initialBalanceChanges.compactMap { change in
                 guard let account = change.transaction.account else { return nil }
                 return ImportUndoRecord.InitialBalanceDate(accountID: account.shortcutID, previousDate: change.previousDate)
             }
-        ))
-        return result
+        )
     }
 
     // MARK: - Deshacer
@@ -273,7 +288,7 @@ enum ImportUndoService {
                 // Lo pasado a cuotas del saldo inicial (card YAL-399) vuelve con él.
                 if let account = transaction.account {
                     SaldoInicialEnCuotasService.alinearFechas(de: account, a: date, en: account.transactions ?? [],
-                                                              context: context)
+                                                              recalcular: { $0.recalculatePreferredCurrency(context: context) })
                 }
             }
         }

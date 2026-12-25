@@ -563,11 +563,15 @@ struct ImportarUltimoMesView: View {
         archivo = nombre ?? url.lastPathComponent
         urlTabla = url
         mover { $0.siguiente() }
-        do {
-            tabla = try Importar24Guardado.leerTabla(
-                url: url, monedaPrincipal: appPreferences.defaultCurrencyCode.rawValue, container: modelContext.container)
-        } catch {
-            falloAlAbrir = (error as? LocalizedError)?.errorDescription ?? L10n.Importar24.unreadableFile
+        leyendo = true
+        Task { @MainActor in
+            defer { leyendo = false }
+            do {
+                tabla = try await Importar24Guardado.leerTabla(
+                    url: url, monedaPrincipal: appPreferences.defaultCurrencyCode.rawValue, container: modelContext.container)
+            } catch {
+                falloAlAbrir = (error as? LocalizedError)?.errorDescription ?? L10n.Importar24.unreadableFile
+            }
         }
     }
 

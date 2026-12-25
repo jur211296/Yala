@@ -11,7 +11,7 @@ import Foundation
 
 // MARK: - XLSX Reader
 
-enum XLSXReader {
+nonisolated enum XLSXReader {
 
     // MARK: - Errors
 

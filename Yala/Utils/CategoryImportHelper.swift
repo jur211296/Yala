@@ -18,7 +18,7 @@ import SwiftData
 /// - No realiza `context.save()`. El llamador es responsable de persistir.
 /// - Evita duplicados por nombre dentro de la misma categoría.
 /// - Todas las categorías/subcategorías creadas desde aquí NO son semilla.
-enum CategoryImportHelper {
+nonisolated enum CategoryImportHelper {
 
     // MARK: - Categorías
 
@@ -257,7 +257,7 @@ nonisolated enum ImportNameMatching {
 }
 
 /// Lo que resolvió `CategoryImportHelper.resolveForImport` para una fila.
-enum ImportCategoryResolution {
+nonisolated enum ImportCategoryResolution {
     case resolved(Category, Subcategory)
     /// Modo estricto sin ninguna categoría con ese nombre.
     case unknownCategory

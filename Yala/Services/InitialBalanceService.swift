@@ -14,13 +14,13 @@ import SwiftData
 
     // MARK: - Balance Adjustment Types
 
-    static let typeInitialBalance = "initial_balance"
-    static let typeAdjustment = "adjustment"
+    nonisolated static let typeInitialBalance = "initial_balance"
+    nonisolated static let typeAdjustment = "adjustment"
 
     // MARK: - Find Operations
 
     /// Finds the initial balance transaction for an account
-    static func findInitialBalanceTransaction(
+    nonisolated static func findInitialBalanceTransaction(
         for account: Account,
         in context: ModelContext
     ) -> TransactionItem? {
@@ -57,7 +57,7 @@ import SwiftData
 
     /// Calculates the appropriate date for an initial balance transaction
     /// - Returns: 1st of the month of the earliest transaction, or 1st of current month if no transactions
-    static func calculateInitialBalanceDate(
+    nonisolated static func calculateInitialBalanceDate(
         for account: Account,
         allTransactions: [TransactionItem]
     ) -> Date {
@@ -95,6 +95,21 @@ import SwiftData
         subcategory: Subcategory,
         allTransactions: [TransactionItem],
         context: ModelContext
+    ) -> TransactionItem {
+        setInitialBalance(
+            amount: amount, for: account, subcategory: subcategory, allTransactions: allTransactions, context: context,
+            recalcular: { $0.recalculatePreferredCurrency(context: context) })
+    }
+
+    /// Lo mismo, con quién convierte cada movimiento a la moneda preferida. El import lo llama fuera del hilo principal y
+    /// solo apunta cuáles hay que convertir (YAL-102); los demás convierten en el acto.
+    nonisolated static func setInitialBalance(
+        amount: Double,
+        for account: Account,
+        subcategory: Subcategory,
+        allTransactions: [TransactionItem],
+        context: ModelContext,
+        recalcular: (TransactionItem) -> Void
     ) -> TransactionItem {
         let date = calculateInitialBalanceDate(for: account, allTransactions: allTransactions)
 
@@ -139,9 +154,9 @@ import SwiftData
         transaction.metaRef = anotacion
 
         context.insert(transaction)
-        transaction.recalculatePreferredCurrency(context: context)
+        recalcular(transaction)
         // Lo pasado a cuotas del saldo inicial (card YAL-399) comparte su fecha.
-        SaldoInicialEnCuotasService.alinearFechas(de: account, a: date, en: allTransactions, context: context)
+        SaldoInicialEnCuotasService.alinearFechas(de: account, a: date, en: allTransactions, recalcular: recalcular)
         return transaction
     }
 
@@ -191,7 +206,7 @@ import SwiftData
     /// la sembrada en cualquier idioma (la app cambió de idioma, o llegó de otro aparato) y una del usuario con el mismo
     /// nombre no recibe ajustes. Con varias, la del idioma actual y luego la de nombre e identidad menores, como el
     /// fusionador de duplicados (`CloudSyncReconciler.mergeBalanceAdjustmentSubcategories`).
-    static func findBalanceAdjustmentSubcategory(context: ModelContext) -> Subcategory? {
+    nonisolated static func findBalanceAdjustmentSubcategory(context: ModelContext) -> Subcategory? {
         do {
             let candidates = try context.fetch(FetchDescriptor<Subcategory>())
                 .filter { $0.systemRole == .balanceAdjustment }
@@ -207,7 +222,7 @@ import SwiftData
     /// Ensures a balance adjustment subcategory exists, creating minimal "Otros" category if needed.
     /// Used when user skips seed categories but needs initial balance support.
     @discardableResult
-    static func ensureBalanceAdjustmentSubcategoryExists(context: ModelContext) -> Subcategory? {
+    nonisolated static func ensureBalanceAdjustmentSubcategoryExists(context: ModelContext) -> Subcategory? {
         if let existing = findBalanceAdjustmentSubcategory(context: context) {
             return existing
         }
@@ -259,6 +274,18 @@ import SwiftData
         allTransactions: [TransactionItem],
         context: ModelContext
     ) {
+        updateInitialBalanceDateIfNeeded(
+            for: account, allTransactions: allTransactions, context: context,
+            recalcular: { $0.recalculatePreferredCurrency(context: context) })
+    }
+
+    /// Lo mismo, con quién convierte (ver `setInitialBalance(…recalcular:)`).
+    nonisolated static func updateInitialBalanceDateIfNeeded(
+        for account: Account,
+        allTransactions: [TransactionItem],
+        context: ModelContext,
+        recalcular: (TransactionItem) -> Void
+    ) {
         guard let initialBalanceTx = findInitialBalanceTransaction(for: account, in: context)
         else {
             return
@@ -272,9 +299,9 @@ import SwiftData
             // Sin recalcular, las cuatro columnas de dinero se quedaban con la tasa del día viejo y selladas como
             // definitivas (ticket `initial-balance-date-move-leaves-converted-amount-stale`). Sin `save()`: lo hace el
             // llamador, como con la fecha. Si la tasa del día nuevo aún no está, sale provisional y el reparador la cura.
-            initialBalanceTx.recalculatePreferredCurrency(context: context)
+            recalcular(initialBalanceTx)
             // Lo pasado a cuotas del saldo inicial (card YAL-399) se mueve con él.
-            SaldoInicialEnCuotasService.alinearFechas(de: account, a: newDate, en: allTransactions, context: context)
+            SaldoInicialEnCuotasService.alinearFechas(de: account, a: newDate, en: allTransactions, recalcular: recalcular)
         }
     }
 }

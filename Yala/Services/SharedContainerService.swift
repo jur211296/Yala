@@ -6,7 +6,7 @@ enum SharedContainerService {
 
     /// App Group identifier read from Info.plist (set via Build Settings)
     /// Falls back to production value for migration safety
-    static var appGroupIdentifier: String {
+    nonisolated static var appGroupIdentifier: String {
         Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_IDENTIFIER") as? String
             ?? "group.com.jurgenschmidt.yala"
     }

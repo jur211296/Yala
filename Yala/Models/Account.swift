@@ -132,7 +132,7 @@ final class Account {
 
 // MARK: - Free-limit billing
 
-extension Account {
+nonisolated extension Account {
     /// Cuenta de USUARIO que consume el límite Free de cuentas.
     /// Las cuentas de sistema del bridge de grupos (`isSystemAccount`) NO cuentan:
     /// el usuario no las creó y no puede eliminarlas. Las archivadas tampoco.
@@ -146,7 +146,7 @@ extension Account {
     var isBillableUserAccount: Bool { !isArchived && !isSystemAccount && parentAccountID == nil }
 }
 
-extension Array where Element == Account {
+nonisolated extension Array where Element == Account {
     /// Cuentas que consumen el límite Free (ver `isBillableUserAccount`). Una cuenta con enlace cuenta si
     /// `AccountLineLogic` no la reconoce como línea entre las cuentas de ESTA lista: falla cerrado.
     var billableUserAccounts: [Account] {

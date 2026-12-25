@@ -14,7 +14,7 @@
 import Foundation
 
 /// Las columnas que el import entiende.
-enum ImportField: String, CaseIterable {
+nonisolated enum ImportField: String, CaseIterable {
     case date
     case amount
     case currency
@@ -37,7 +37,7 @@ enum ImportField: String, CaseIterable {
 }
 
 /// Dónde está cada columna conocida y qué columnas se ignoran.
-struct ImportHeader: Equatable {
+nonisolated struct ImportHeader: Equatable {
     let indexByField: [ImportField: Int]
     /// Las columnas que el import no usa, como estaban escritas.
     let ignoredColumns: [String]
@@ -102,7 +102,7 @@ struct ImportHeader: Equatable {
 }
 
 /// Un archivo leído: sus filas y las columnas que se ignoran.
-struct ImportTable {
+nonisolated struct ImportTable {
     let rows: [RawImportRow]
     let ignoredColumns: [String]
     /// La columna `account` existe y alguna fila la rellena: cada fila va a la cuenta que nombra.
@@ -113,12 +113,12 @@ struct ImportTable {
 }
 
 /// Lo que hace falta saber de un archivo antes de elegir a dónde va.
-struct ImportScan: Equatable {
+nonisolated struct ImportScan: Equatable {
     let currencies: Set<String>
     let usesAccountColumn: Bool
 }
 
-enum ImportFileReader {
+nonisolated enum ImportFileReader {
 
     /// Lee un CSV o un Excel.
     static func readTable(from url: URL) throws -> ImportTable {
