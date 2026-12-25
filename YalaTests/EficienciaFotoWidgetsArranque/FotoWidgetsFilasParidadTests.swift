@@ -90,6 +90,19 @@ enum FotoFilasFixture {
         return try encoder.encode(value)
     }
 
+    /// El JSON sin los campos de «≈» que YAL-703 añadió a la foto: la referencia es de antes y no los trae.
+    static func sinLasMarcasDeYAL703<T: Encodable>(_ value: T) throws -> NSObject {
+        let nuevas: Set<String> = ["approximateMagnitude", "expenseApproximateMagnitude", "expenseBreakdownIsApproximate",
+                                   "expenseSubcategoryBreakdownIsApproximate"]
+        func limpiar(_ json: Any) -> Any {
+            if let objeto = json as? [String: Any] {
+                return objeto.filter { !nuevas.contains($0.key) }.mapValues(limpiar)
+            }
+            return (json as? [Any])?.map(limpiar) ?? json
+        }
+        return try #require(limpiar(try JSONSerialization.jsonObject(with: encoded(value))) as? NSObject)
+    }
+
     /// Los movimientos elegibles como los armaba la foto antes del lote 7.
     static func elegiblesComoAntes(_ context: ModelContext) throws -> [TransactionItem] {
         let todos = try context.fetch(FetchDescriptor<TransactionItem>(sortBy: [
@@ -127,7 +140,7 @@ struct FotoWidgetsFilasParidadTests {
                 allTransactionsForBalance: elegibles, adjustment: adjustment, converter: CurrencyConverter.shared
             )
             let hoy = try #require(foto.periodSummaries[periodo.rawValue])
-            #expect(try FotoFilasFixture.encoded(hoy) == FotoFilasFixture.encoded(referencia),
+            #expect(try FotoFilasFixture.sinLasMarcasDeYAL703(hoy) == FotoFilasFixture.sinLasMarcasDeYAL703(referencia),
                     "el resumen de \(periodo.rawValue) cambió")
         }
         // El fixture no es trivial: hay gasto, ingreso, categorías, subcategorías y reparto por cuenta en el año.
@@ -156,7 +169,7 @@ struct FotoWidgetsFilasParidadTests {
         let antes = ReferenciaFotoPreLote7.buildPeriodSummary(
             transactions: elegibles, periodStart: intervalo.start, periodEnd: intervalo.end, currencyCode: "PEN",
             allTransactionsForBalance: elegibles)
-        #expect(try FotoFilasFixture.encoded(hoy) == FotoFilasFixture.encoded(antes))
+        #expect(try FotoFilasFixture.sinLasMarcasDeYAL703(hoy) == FotoFilasFixture.sinLasMarcasDeYAL703(antes))
 
         let cashHoy = WidgetDataCache.buildCashFlowByDay(
             transactions: elegibles, periodStart: intervalo.start, periodEnd: intervalo.end, currencyCode: "PEN")
@@ -167,7 +180,7 @@ struct FotoWidgetsFilasParidadTests {
         let subHoy = WidgetDataCache.subcategoryExpenseBreakdown(transactions: elegibles, limit: 20, currencyCode: "PEN")
         let subAntes = ReferenciaFotoPreLote7.subcategoryExpenseBreakdown(transactions: elegibles, limit: 20,
                                                                           currencyCode: "PEN")
-        #expect(try FotoFilasFixture.encoded(subHoy.rows) == FotoFilasFixture.encoded(subAntes.rows))
+        #expect(try FotoFilasFixture.sinLasMarcasDeYAL703(subHoy.rows) == FotoFilasFixture.sinLasMarcasDeYAL703(subAntes.rows))
         #expect(subHoy.total == subAntes.total)
 
         let catHoy = WidgetDataCache.categoryExpenseSlices(transactions: elegibles, currencyCode: "PEN")

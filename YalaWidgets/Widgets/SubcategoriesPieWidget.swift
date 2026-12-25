@@ -36,6 +36,8 @@ struct SubcategoriesPieEntry: TimelineEntry {
     /// Marca «≈» del TOTAL. Las tajadas del pie no la llevan: son subconjuntos del gasto y su
     /// calculador no acumula calidad de conversión (`fx-category-totals-unmarked`).
     var expenseIsApproximate: Bool = false
+    /// Lo aproximado del desglose entero, para la marca de «Otros».
+    var approximateMagnitude: Double? = nil
     /// Hora de la foto de la app, para el pie «Actualizado ayer» (`WidgetFreshnessNote`).
     var lastUpdated: Date? = nil
 
@@ -122,7 +124,8 @@ struct SubcategoriesPieWidgetProvider: AppIntentTimelineProvider {
             currencyDisplayFormat: displayFormat,
             isPlaceholder: false,
             period: configuration.period,
-            expenseIsApproximate: summary?.expenseIsApproximate ?? false,
+            expenseIsApproximate: summary?.subcategoryBreakdownIsApproximate ?? false,
+            approximateMagnitude: summary?.expenseApproximateMagnitude,
             lastUpdated: WidgetDataService.getLastUpdated()
         )
     }
@@ -138,7 +141,8 @@ struct SubcategoriesPieWidgetView: View {
     private var items: [WidgetBreakdownItem] {
         entry.subcategories.map {
             WidgetBreakdownItem(id: $0.id, name: $0.name, iconName: $0.iconName ?? "tag.fill", colorHex: $0.colorHex,
-                                amount: $0.amount, percentage: $0.percentage)
+                                amount: $0.amount, percentage: $0.percentage,
+                                approximateMagnitude: $0.approximateMagnitude)
         }
     }
 
@@ -160,6 +164,7 @@ struct SubcategoriesPieWidgetView: View {
                     items: items,
                     total: entry.totalExpense,
                     isEstimate: entry.expenseIsApproximate,
+                    approximateMagnitude: entry.approximateMagnitude,
                     currencyCode: entry.currencyCode,
                     displayFormat: entry.currencyDisplayFormat
                 )

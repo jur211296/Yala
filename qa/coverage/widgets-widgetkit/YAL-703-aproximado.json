@@ -1,0 +1,18 @@
+{
+  "scenarioIDs": [
+    "YAL-703-APROXIMADO-EN-WIDGETS"
+  ],
+  "coverage": "2026-12-25 (card YAL-703): «≈» en «Otros» de «En qué gastas», en el total de los círculos medido contra el neto que enseñan, y en lo que queda, lo gastado y el límite de los presupuestos, con la regla de la app. unit:YalaTests/AproximadoEnWidgetsTests (devolución grande, paridad con Distribución, «Otros», foto vieja, presupuestos) y YalaTests/AproximadoEnWidgetsCableadoTests (la extensión). Capturas antes/después con qa/widget-render. manual: un movimiento con tasa provisional en un iPhone.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/Services/WidgetDataCache.swift",
+    "Yala/App/Logic/Helpers/WidgetInsightsLogic.swift",
+    "YalaWidgets/Services/WidgetDataService.swift",
+    "YalaWidgets/Views/WidgetCategoryBreakdown.swift",
+    "YalaWidgets/Widgets/EnQueGastasWidget.swift",
+    "YalaWidgets/Widgets/CategoriesPieWidget.swift",
+    "YalaWidgets/Widgets/SubcategoriesPieWidget.swift",
+    "YalaWidgets/Widgets/BudgetsWidget.swift",
+    "YalaWidgets/Widgets/AccessoryWidgets.swift"
+  ]
+}

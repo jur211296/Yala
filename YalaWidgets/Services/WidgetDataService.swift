@@ -57,6 +57,12 @@ struct WidgetBudget: Codable {
     let percentUsed: Double
     let iconName: String?   // Optional for backwards compatibility - fallback: "chart.pie.fill"
     let colorHex: String?   // Optional for backwards compatibility - fallback: "#6366F1"
+    /// «≈» de lo gastado, de lo que queda (o lo que te pasaste) y del límite, con la regla de la fila del Panel
+    /// (`BudgetsViewModel.rowApproximateMarks`, YAL-703). **Opcionales y con default**: una foto escrita antes no las trae
+    /// y tiene que decodificar igual; sin ellas, el widget no marca. La gemela del otro target las declara igual.
+    var spentIsApproximate: Bool? = nil
+    var remainingIsApproximate: Bool? = nil
+    var limitIsApproximate: Bool? = nil
 }
 
 /// Lightweight scheduled payment data for widgets
@@ -128,6 +134,9 @@ struct WidgetCategory: Codable {
     /// «≈» de ESTA fila (lote L19, YAL-69): la escribe la app (`WidgetDataCache.topCategories`). Opcional: una foto
     /// vieja no la trae.
     var isApproximate: Bool? = nil
+    /// Cuánto de esta fila salió de una tasa aproximada (suma de magnitudes, YAL-703). Con él «Otros» sabe cuánto le toca:
+    /// lo del desglose menos lo de las filas que se ven. **Opcional y con default**, como las demás claves añadidas.
+    var approximateMagnitude: Double? = nil
 }
 
 /// Subcategory with aggregated data for widgets
@@ -139,6 +148,9 @@ struct WidgetSubcategory: Codable {
     let colorHex: String
     let amount: Double
     let percentage: Double
+    /// Cuánto de esta fila salió de una tasa aproximada (suma de magnitudes, YAL-703). Con él «Otros» sabe cuánto le toca:
+    /// lo del desglose menos lo de las filas que se ven. **Opcional y con default**, como las demás claves añadidas.
+    var approximateMagnitude: Double? = nil
 }
 
 /// Cash flow point for bidirectional charts
@@ -236,6 +248,14 @@ struct WidgetPeriodSummary: Codable {
     /// El total del desglose por subcategorías, tal como lo escribió `WidgetDataCache`. **Opcional y con default**. Se
     /// lee con `subcategoryBreakdownTotal`.
     var expenseSubcategoryBreakdownTotal: Double? = nil
+
+    /// «≈» del total de cada desglose, medida contra el neto que enseña el centro del círculo, no contra la suma de
+    /// movimientos: con una devolución grande el neto es pequeño y la misma duda pesa más (YAL-703, la regla de
+    /// `PieTotalApproximateMark`). El «Gastado» del período sigue con `expenseIsApproximate`. **Opcionales y con default.**
+    var expenseBreakdownIsApproximate: Bool? = nil
+    var expenseSubcategoryBreakdownIsApproximate: Bool? = nil
+    /// Cuánto del gasto del período salió de una tasa aproximada (suma de magnitudes): lo que reparten las filas y «Otros».
+    var expenseApproximateMagnitude: Double? = nil
 }
 
 extension WidgetPeriodSummary {
@@ -245,6 +265,10 @@ extension WidgetPeriodSummary {
     /// El centro de las tartas y de donde sale su «Otros»: el total del desglose y, en una foto vieja, el gasto del
     /// período (lo de antes). Fuera de la struct: no es una clave de la foto.
     var breakdownTotal: Double { expenseBreakdownTotal ?? totalExpense }
+
+    /// «≈» del centro de cada círculo; una foto vieja sin la marca del desglose cae a la del gasto del período.
+    var breakdownIsApproximate: Bool { expenseBreakdownIsApproximate ?? expenseIsApproximate ?? false }
+    var subcategoryBreakdownIsApproximate: Bool { expenseSubcategoryBreakdownIsApproximate ?? breakdownIsApproximate }
 }
 
 /// Complete widget data snapshot
@@ -639,6 +663,13 @@ enum WidgetDataService {
         return approximateMagnitude >= fraction * totalMagnitude * (1 - 1e-9)
     }
 
+    /// «≈» de la fila «Otros»: lo aproximado que no enseñan las filas de arriba, contra el importe que ella enseña
+    /// (YAL-703). Con una foto vieja, sin magnitudes, no se marca.
+    static func othersIsApproximate(total: Double?, shown: [Double?], amount: Double) -> Bool {
+        guard let approximate = WidgetInsightsLogic.othersApproximateMagnitude(total: total, shown: shown) else { return false }
+        return marksApproximate(approximate: approximate, total: abs(amount))
+    }
+
     /// Builds a period summary from filtered transactions
     private static func buildPeriodSummary(from transactions: [WidgetTransaction]) -> WidgetPeriodSummary {
         var totalIncome: Double = 0
@@ -710,7 +741,14 @@ enum WidgetDataService {
             ),
             periodBalanceIsApproximate: nil,  // sin `periodBalance` no hay número que marcar
             expenseBreakdownTotal: expenseBreakdownTotal,
-            expenseSubcategoryBreakdownTotal: subcategoryBreakdown.total
+            expenseSubcategoryBreakdownTotal: subcategoryBreakdown.total,
+            expenseBreakdownIsApproximate: marksApproximate(
+                approximate: expenseApproximateMagnitude, total: expenseBreakdownTotal
+            ),
+            expenseSubcategoryBreakdownIsApproximate: marksApproximate(
+                approximate: expenseApproximateMagnitude, total: subcategoryBreakdown.total
+            ),
+            expenseApproximateMagnitude: expenseApproximateMagnitude
         )
     }
 
@@ -725,8 +763,9 @@ enum WidgetDataService {
     /// categoría» en gris, para que el desglose sume el gasto del período.
     private static func categoryExpenseSlices(
         from transactions: [WidgetTransaction]
-    ) -> [(name: String, icon: String, color: String, amount: Double)] {
+    ) -> [(name: String, icon: String, color: String, amount: Double, approximate: Double)] {
         var categories: [String: (name: String, icon: String, color: String)] = [:]
+        var approximates: [String: Double] = [:]
         var contributions: [(key: String, expense: Double)] = []
 
         for tx in transactions where !tx.isIncome {
@@ -742,18 +781,20 @@ enum WidgetDataService {
                     )
                 }
             }
+            if tx.isExchangeRateProvisional ?? false { approximates[key, default: 0] += abs(tx.amountInPreferredCurrency) }
             // Con signo, como el total: el gasto aporta en positivo y la devolución resta.
             contributions.append((key: key, expense: -tx.amountInPreferredCurrency))
         }
 
         return WidgetInsightsLogic.netExpenseSlices(contributions).compactMap { slice in
             guard let item = categories[slice.key] else { return nil }
-            return (name: item.name, icon: item.icon, color: item.color, amount: slice.amount)
+            return (name: item.name, icon: item.icon, color: item.color, amount: slice.amount,
+                    approximate: approximates[slice.key, default: 0])
         }
     }
 
     private static func topCategories(
-        from slices: [(name: String, icon: String, color: String, amount: Double)],
+        from slices: [(name: String, icon: String, color: String, amount: Double, approximate: Double)],
         base: Double,
         limit: Int = 20
     ) -> [WidgetCategory] {
@@ -764,7 +805,9 @@ enum WidgetDataService {
                 iconName: item.icon,
                 colorHex: item.color,
                 amount: item.amount,
-                percentage: WidgetInsightsLogic.breakdownPercentage(item.amount, of: base)
+                percentage: WidgetInsightsLogic.breakdownPercentage(item.amount, of: base),
+                isApproximate: marksApproximate(approximate: item.approximate, total: abs(item.amount)),
+                approximateMagnitude: item.approximate
             )
         }
     }
@@ -777,6 +820,7 @@ enum WidgetDataService {
         limit: Int = 20
     ) -> (rows: [WidgetSubcategory], total: Double) {
         var subcategories: [String: (name: String, categoryName: String, icon: String?, color: String)] = [:]
+        var approximates: [String: Double] = [:]
         var contributions: [(key: String, expense: Double)] = []
 
         for tx in transactions where !tx.isIncome {
@@ -792,15 +836,16 @@ enum WidgetDataService {
             } else {
                 key = uncategorizedKey
             }
+            if tx.isExchangeRateProvisional ?? false { approximates[key, default: 0] += abs(tx.amountInPreferredCurrency) }
             contributions.append((key: key, expense: -tx.amountInPreferredCurrency))
         }
 
         let slices = WidgetInsightsLogic.netExpenseSlices(contributions)
         let total = WidgetInsightsLogic.breakdownTotal(slices.map(\.amount))
         let base = WidgetInsightsLogic.breakdownBase(slices.map(\.amount))
-        let named = slices.compactMap { slice -> (item: (name: String, categoryName: String, icon: String?, color: String), amount: Double)? in
+        let named = slices.compactMap { slice -> (item: (name: String, categoryName: String, icon: String?, color: String), amount: Double, approximate: Double)? in
             guard let item = subcategories[slice.key] else { return nil }
-            return (item, slice.amount)
+            return (item, slice.amount, approximates[slice.key, default: 0])
         }
         let rows = named.prefix(limit).enumerated().map { index, entry in
             WidgetSubcategory(
@@ -810,7 +855,8 @@ enum WidgetDataService {
                 iconName: entry.item.icon,
                 colorHex: entry.item.color,
                 amount: entry.amount,
-                percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: base)
+                percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: base),
+                approximateMagnitude: entry.approximate
             )
         }
         return (rows, total)

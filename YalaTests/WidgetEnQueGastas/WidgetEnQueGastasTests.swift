@@ -80,7 +80,10 @@ struct WidgetEnQueGastasTests {
     @Test func laLista_agrupaContraElTotalYPintaOtros() throws {
         let list = try Self.body(of: "WidgetSpendingList: View", in: Self.pieces)
         #expect(list.contains("items, maxRows: maxRows, total: total, amount: \\.amount, percentage: \\.percentage"))
-        #expect(list.contains("legend.shown + (legend.others.map { [WidgetPieBreakdown.othersItem($0)] } ?? [])"))
+        #expect(list.contains("""
+            legend.shown + (legend.others.map { \
+            [WidgetPieBreakdown.othersItem($0, shown: legend.shown, approximateMagnitude: approximateMagnitude)] } ?? [])
+            """))
         #expect(try Self.body(of: "EnQueGastasWidgetView: View", in: Self.widget)
             .contains("WidgetSpendingList(items: entry.items, total: entry.total,"))
     }
@@ -159,7 +162,13 @@ struct WidgetEnQueGastasTests {
     /// La marca «≈» que trae la foto llega al centro del círculo y a cada fila de categoría.
     @Test func laMarcaDeAproximadoLlegaAlTotalYALasFilas() throws {
         let source = try Self.code(Self.widget)
-        #expect(source.contains("totalIsApproximate: summary?.expenseIsApproximate ?? false"))
+        let seguido = source.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(seguido.contains("total = summary?.breakdownTotal ?? 0 totalIsApproximate = summary?.breakdownIsApproximate ?? false"))
+        #expect(seguido.contains("""
+            total = summary?.subcategoryBreakdownTotal ?? 0 \
+            totalIsApproximate = summary?.subcategoryBreakdownIsApproximate ?? false
+            """))
+        #expect(source.contains("totalIsApproximate: totalIsApproximate,"))
         #expect(source.contains("isEstimate: entry.totalIsApproximate"))
         #expect(source.contains("isApproximate: $0.isApproximate ?? false"))
         #expect(try Self.body(of: "WidgetSpendingRow: View", in: Self.pieces).contains("isEstimate: item.isApproximate"))

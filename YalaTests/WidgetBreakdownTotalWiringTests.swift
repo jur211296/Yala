@@ -77,7 +77,10 @@ struct WidgetBreakdownTotalWiringTests {
                 "Lo que no tiene subcategoría entra en el total de subcategorías, por categoría")
         #expect(builders.contains("percentage: WidgetInsightsLogic.breakdownPercentage(entry.amount, of: base)"),
                 "Las subcategorías se miden contra lo que suma su propio desglose")
-        #expect(!builders.contains("abs(tx.amountInPreferredCurrency)"), """
+        // La magnitud solo vale para lo dudoso (`approximates`, YAL-703): dos errores no se cancelan.
+        let dudosos = "if tx.isExchangeRateProvisional ?? false { approximates[key, default: 0] += abs(tx.amountInPreferredCurrency) }"
+        #expect(builders.components(separatedBy: dudosos).count == 3)
+        #expect(!builders.replacingOccurrences(of: dudosos, with: "").contains("abs(tx.amountInPreferredCurrency)"), """
             Sumar la magnitud de cada movimiento es el bug: un gasto de 100 y su devolución de 30 daban un trozo de 130.
             """)
     }

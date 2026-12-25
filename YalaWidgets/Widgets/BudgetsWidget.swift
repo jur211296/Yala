@@ -324,7 +324,8 @@ struct SmallBudgetView: View {
                 displayFormat: displayFormat,
                 font: WidgetDS.Typography.panelHeroAmount,
                 secondaryFont: WidgetDS.Typography.panelHeroAmountSecondary,
-                tint: isOver ? .color(WidgetColors.alertText) : .primary
+                tint: isOver ? .color(WidgetColors.alertText) : .primary,
+                isEstimate: budget.remainingIsApproximate ?? false
             )
             .widgetNumericTransition(remaining)
 
@@ -337,7 +338,8 @@ struct SmallBudgetView: View {
             .padding(.top, WidgetDS.Spacing.xs)
 
             WidgetAmountPhrase(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
-                                      amountString(budget.spentAmount), amountString(budget.limitAmount)))
+                                      amountString(budget.spentAmount, isEstimate: budget.spentIsApproximate),
+                                      amountString(budget.limitAmount, isEstimate: budget.limitIsApproximate)))
                 .font(WidgetDS.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -366,11 +368,12 @@ struct SmallBudgetView: View {
         }
     }
 
-    private func amountString(_ value: Double) -> String {
+    private func amountString(_ value: Double, isEstimate: Bool?) -> String {
         WidgetAmountPrivacy.text(
             value: value,
             symbol: CurrencySymbols.display(for: budget.currencyCode, format: displayFormat),
-            fractionDigits: 0)
+            fractionDigits: 0,
+            isEstimate: isEstimate ?? false)
     }
 }
 
@@ -415,7 +418,8 @@ struct BudgetRowView: View {
                 if isLarge {
                     HStack(alignment: .firstTextBaseline, spacing: WidgetDS.Spacing.xs) {
                         WidgetAmountPhrase(String(format: String(localized: "widget.budgets.spentOfLimit", bundle: .main),
-                                    amountString(budget.spentAmount), amountString(budget.limitAmount))
+                                    amountString(budget.spentAmount, isEstimate: budget.spentIsApproximate),
+                                      amountString(budget.limitAmount, isEstimate: budget.limitIsApproximate))
                              + " · " + percentString)
                             .font(WidgetDS.Typography.captionSmall)
                             .foregroundStyle(.secondary)
@@ -452,7 +456,8 @@ struct BudgetRowView: View {
             displayFormat: displayFormat,
             font: WidgetDS.Typography.subheadlineEmphasized,
             secondaryFont: WidgetDS.Typography.captionSmall,
-            tint: isOver ? .color(WidgetColors.alertText) : .primary
+            tint: isOver ? .color(WidgetColors.alertText) : .primary,
+            isEstimate: budget.remainingIsApproximate ?? false
         )
         .fixedSize()
     }
@@ -461,8 +466,8 @@ struct BudgetRowView: View {
         CurrencySymbols.display(for: budget.currencyCode, format: displayFormat)
     }
 
-    private func amountString(_ value: Double) -> String {
-        WidgetAmountPrivacy.text(value: value, symbol: symbol, fractionDigits: 0)
+    private func amountString(_ value: Double, isEstimate: Bool?) -> String {
+        WidgetAmountPrivacy.text(value: value, symbol: symbol, fractionDigits: 0, isEstimate: isEstimate ?? false)
     }
 
     private var percentString: String {

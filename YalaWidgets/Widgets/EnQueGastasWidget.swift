@@ -39,6 +39,8 @@ struct EnQueGastasEntry: TimelineEntry {
     let period: WidgetPeriodOption
     /// Marca «≈» del TOTAL. La de cada fila va en su `WidgetBreakdownItem`.
     var totalIsApproximate: Bool = false
+    /// Lo aproximado del desglose entero, para la marca de «Otros».
+    var approximateMagnitude: Double? = nil
     /// Hora de la foto de la app, para el pie «Actualizado ayer» (`WidgetFreshnessNote`).
     var lastUpdated: Date? = nil
 
@@ -93,19 +95,24 @@ struct EnQueGastasWidgetProvider: AppIntentTimelineProvider {
         let summary = WidgetDataService.calculateSummary(for: configuration.period.toWidgetPeriod)
         let items: [WidgetBreakdownItem]
         let total: Double
+        let totalIsApproximate: Bool
         switch configuration.breakdown {
         case .categories:
             items = (summary?.topCategories ?? []).map {
                 WidgetBreakdownItem(id: $0.id, name: $0.name, iconName: $0.iconName, colorHex: $0.colorHex,
-                                    amount: $0.amount, percentage: $0.percentage, isApproximate: $0.isApproximate ?? false)
+                                    amount: $0.amount, percentage: $0.percentage, isApproximate: $0.isApproximate ?? false,
+                                    approximateMagnitude: $0.approximateMagnitude)
             }
             total = summary?.breakdownTotal ?? 0
+            totalIsApproximate = summary?.breakdownIsApproximate ?? false
         case .subcategories:
             items = (summary?.topSubcategories ?? []).map {
                 WidgetBreakdownItem(id: $0.id, name: $0.name, iconName: $0.iconName ?? "tag.fill", colorHex: $0.colorHex,
-                                    amount: $0.amount, percentage: $0.percentage)
+                                    amount: $0.amount, percentage: $0.percentage,
+                                    approximateMagnitude: $0.approximateMagnitude)
             }
             total = summary?.subcategoryBreakdownTotal ?? 0
+            totalIsApproximate = summary?.subcategoryBreakdownIsApproximate ?? false
         }
 
         return EnQueGastasEntry(
@@ -117,7 +124,8 @@ struct EnQueGastasWidgetProvider: AppIntentTimelineProvider {
             currencyDisplayFormat: WidgetDataService.getCurrencyDisplayFormat(),
             isPlaceholder: false,
             period: configuration.period,
-            totalIsApproximate: summary?.expenseIsApproximate ?? false,
+            totalIsApproximate: totalIsApproximate,
+            approximateMagnitude: summary?.expenseApproximateMagnitude,
             lastUpdated: WidgetDataService.getLastUpdated()
         )
     }
@@ -147,7 +155,7 @@ struct EnQueGastasWidgetView: View {
             if entry.isEmpty {
                 WidgetBreakdownEmpty()
             } else {
-                WidgetSpendingList(items: entry.items, total: entry.total,
+                WidgetSpendingList(items: entry.items, total: entry.total, approximateMagnitude: entry.approximateMagnitude,
                                    currencyCode: entry.currencyCode, displayFormat: entry.currencyDisplayFormat)
             }
         }
@@ -163,6 +171,7 @@ struct EnQueGastasWidgetView: View {
                     items: entry.items,
                     total: entry.total,
                     isEstimate: entry.totalIsApproximate,
+                    approximateMagnitude: entry.approximateMagnitude,
                     currencyCode: entry.currencyCode,
                     displayFormat: entry.currencyDisplayFormat
                 )
