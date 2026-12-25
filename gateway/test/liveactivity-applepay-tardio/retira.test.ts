@@ -3,7 +3,7 @@
  * 21-dic-2026). El correo ya abrió su tarjeta y el teléfono abrió la de Apple Pay: hay dos tarjetas del mismo gasto. Lo que
  * fija, por gravedad si se rompiera:
  *  - con la pareja clara, UN `end` a la tarjeta de Apple Pay, que se retira en el acto, y la del correo queda intacta: su
- *    hora de salida, su aviso y su cierre a los 5 minutos son los de siempre;
+ *    hora de salida, los datos de su aviso y su cierre a los 5 minutos son los de siempre;
  *  - con duda (dos correos, otro pago que casa) o sin pareja, nada se manda ni se marca;
  *  - sin tarjeta de Apple Pay abierta (sin token, vencida, ya cerrada), nada;
  *  - si el push no sale, el pago queda como estaba; un token muerto se olvida;
@@ -209,7 +209,7 @@ describe("la ruta: el registro de Apple Pay llega con la tarjeta del correo abie
     const antes = filaCorreo(m);
 
     const r = await post(m.env, pagoConTarjeta());
-    expect(r).toEqual({ status: 200, json: { registered: true, expired: false, cierre_por_push: false } });
+    expect(r).toEqual({ status: 200, json: { registered: true, expired: false, cierre_por_push: false, retirada_por_correo: true } });
 
     expect(apns.enviados).toHaveLength(1);
     expect(apns.enviados[0].deviceToken).toBe(TOKEN_APPLEPAY);
@@ -219,8 +219,9 @@ describe("la ruta: el registro de Apple Pay llega con la tarjeta del correo abie
     expect(aps(0)["content-state"]).toEqual(ESTADO);
     expect(Math.abs(Number(aps(0)["dismissal-date"]) - (Math.floor(Date.now() / 1000) - 3600))).toBeLessThanOrEqual(2);
 
-    // La tarjeta del correo, intacta: no se reinician sus 5 minutos ni se toca su aviso.
-    expect(filaCorreo(m)).toEqual(antes);
+    // La tarjeta del correo, intacta: no se reinician sus 5 minutos. A su aviso solo se le apunta de qué pago es (YAL-661).
+    const aviso = { ...JSON.parse(antes.aviso!), aviso_unico: { referencia: ID_PAGO, mail_draft_id: "borrador-1" } };
+    expect(filaCorreo(m)).toEqual({ ...antes, aviso: JSON.stringify(aviso) });
     expect(antes.vence_en).toBe(CORREO_LLEGA + VIDA);
     // Cerrado, pero NO confirmado: «confirmado» es «un correo lo calló al llegar» y prepararía otro aviso (YAL-649).
     const pago = filaPago(m);

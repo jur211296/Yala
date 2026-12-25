@@ -94,6 +94,11 @@ export interface LiveActivityPayloadInput {
   attributes?: Record<string, unknown>;
   /** `input-push-token: 1` (iOS 18): iOS da a la app un token para cambiar o cerrar la tarjeta que abre este push. */
   inputPushToken?: boolean;
+  /**
+   * `input-push-channel` (iOS 18): la tarjeta nace suscrita a ese canal de difusión y escucha por ahí sus cambios y su cierre.
+   * Sustituye a `inputPushToken`: una tarjeta lleva un solo tipo de push. Si el id no es un canal válido, iOS no la abre.
+   */
+  inputPushChannel?: string;
   /** El aviso con que iOS anuncia la tarjeta. Textos ya resueltos. */
   alert?: { title: string; body: string; sound?: string };
 }
@@ -101,7 +106,7 @@ export interface LiveActivityPayloadInput {
 /**
  * El cuerpo `aps` de un push de Live Activity (Apple, «Starting and updating Live Activities with ActivityKit push
  * notifications»): `timestamp`, `event`, `content-state`, al cerrar `dismissal-date` y, al abrir, el tipo, los atributos, el
- * aviso y `input-push-token`. Nada fuera de `aps`.
+ * aviso y `input-push-token` o, si va por canal, `input-push-channel`. Nada fuera de `aps`.
  */
 export function liveActivityPayload(input: LiveActivityPayloadInput): Record<string, unknown> {
   const aps: Record<string, unknown> = { timestamp: Math.floor(input.timestamp), event: input.event };
@@ -111,7 +116,8 @@ export function liveActivityPayload(input: LiveActivityPayloadInput): Record<str
   if (input.event === "start") {
     if (input.attributesType !== undefined) aps["attributes-type"] = input.attributesType;
     if (input.attributes !== undefined) aps.attributes = input.attributes;
-    if (input.inputPushToken) aps["input-push-token"] = 1;
+    if (input.inputPushChannel) aps["input-push-channel"] = input.inputPushChannel;
+    else if (input.inputPushToken) aps["input-push-token"] = 1;
     if (input.alert !== undefined) aps.alert = input.alert;
   }
   return { aps };

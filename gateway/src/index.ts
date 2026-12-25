@@ -32,7 +32,7 @@ import { handleEmail } from "./mail/email";
 import { handleApplePayPendiente } from "./mail/applepay-pendiente";
 import { cerrarTarjetasVencidas } from "./mail/liveactivity";
 import { handleActividadToken, handleInicioToken, handleTarjetaUsada } from "./mail/liveactivityCorreo/rutas";
-import { cerrarTarjetasCorreoVencidas } from "./mail/liveactivityCorreo/tarjeta";
+import { cerrarTarjetasCorreoVencidas, limpiarCanalesHuerfanos } from "./mail/liveactivityCorreo/tarjeta";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
 
@@ -173,12 +173,14 @@ app.onError((err, c) => {
 //
 // `scheduled` (2.4, pieza 2b): el cron de cada minuto de `wrangler.toml` cierra por push las tarjetas de Apple Pay que
 // vencieron sin que nadie las tocara (src/mail/liveactivity.ts). Con `LIVEACTIVITY_PUSH` apagado no hace nada. También
-// retira las del correo del banco y manda su aviso (src/mail/liveactivityCorreo/tarjeta.ts), con `LIVEACTIVITY_CORREO`.
+// retira las del correo del banco y manda su aviso (src/mail/liveactivityCorreo/tarjeta.ts), con `LIVEACTIVITY_CORREO`. Una
+// vez al día, con `LIVEACTIVITY_CORREO_CANAL`, borra los canales de difusión que ya no son de ninguna tarjeta.
 const worker = Object.assign(app, {
   email: (message: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext) => handleEmail(message, env),
   scheduled: (controller: ScheduledController, env: Env, ctx: ExecutionContext) => {
     ctx.waitUntil(cerrarTarjetasVencidas(env, controller.scheduledTime));
     ctx.waitUntil(cerrarTarjetasCorreoVencidas(env, controller.scheduledTime));
+    ctx.waitUntil(limpiarCanalesHuerfanos(env, controller.scheduledTime));
   },
 });
 export default Sentry.withSentry((env: Env) => sentryOptions(env), worker);

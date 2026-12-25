@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "F-MAIL-LA-SERVIDOR"
+  ],
+  "coverage": "gateway:test/liveactivity-correo.test.ts y test/apns-canales.test.ts — 2026-12-24 (YAL-761): con LIVEACTIVITY_CORREO_CANAL la tarjeta del correo nace suscrita a un canal propio y se retira con un solo end a ese canal, a los 5 minutos o al usarla en otro teléfono, sin token; apagada, el push es byte a byte el de antes; si el canal no se puede crear o anotar, va por token; lo pasajero se reintenta, un canal que ya no existe no; los canales sin borrar se reintentan y la limpieza diaria borra solo huérfanos, sin tocar una tarjeta que se está abriendo. En el teléfono: tickets/qa/liveactivity-canales-iphone-14.md.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "gateway/src/mail/liveactivityCorreo/**",
+    "gateway/src/push/apnsCanales.ts"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-24-doble-aviso-correo-antes-que-apple-pay-servidor"
+  ],
+  "codeGlobs": [
+    "gateway/src/mail/applepay-pendiente.ts",
+    "gateway/src/mail/liveactivityCorreo/tarjeta.ts"
+  ],
+  "coverage": "2026-12-24 (YAL-661): el correo llega antes que el registro de Apple Pay; al retirar su tarjeta, el aviso del correo sale una vez, a su hora, con el identificador del aviso del teléfono y aunque el borrador ya no esté en la cola; la ruta contesta `retirada_por_correo` en la llamada que retira y en las rotaciones; con duda, sin pareja, con el push fallido o en el orden normal, nada cambia. gateway:test/doble-aviso-correo-antes-applepay/doble-aviso.test.ts.",
+  "lastVerified": "2026-12-24"
+}

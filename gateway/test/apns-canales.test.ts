@@ -6,7 +6,7 @@ import { exportPKCS8, generateKeyPair } from "jose";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
 import { _resetJwtCacheForTests } from "../src/push/apns";
-import { borrarCanal, crearCanal, enviarPorCanal, leerCanal, listarCanales } from "../src/push/apnsCanales";
+import { borrarCanal, canalNoExiste, crearCanal, enviarPorCanal, falloPasajero, leerCanal, listarCanales } from "../src/push/apnsCanales";
 import worker from "../src/index";
 
 const CANAL = "dHN0LXNyY2gtY2hubA==";
@@ -110,6 +110,30 @@ describe("gestionar canales", () => {
     expect(r).toMatchObject({ ok: false, host: SANDBOX });
     expect(r.status).toBeUndefined();
     expect(r.transportError).toContain("ALPN");
+  });
+});
+
+describe("qué hacer con un fallo", () => {
+  const r = (status?: number, reason?: string) => ({ ok: false, status, reason, host: "h", ms: 0 });
+
+  it("solo lo que Apple llama «no existe» da el canal por perdido", () => {
+    for (const x of [r(400, "ChannelNotRegistered"), r(400, "BadChannelId"), r(410)]) expect(canalNoExiste(x)).toBe(true);
+    for (const x of [r(400, "MissingChannelId"), r(403, "InvalidProviderToken"), r(404, "BadPath"), r(503), r()]) expect(canalNoExiste(x)).toBe(false);
+    expect(canalNoExiste({ ...r(200), ok: true })).toBe(false);
+  });
+
+  it("se reintenta sin respuesta, con 429 y con 5xx; un rechazo no", () => {
+    for (const x of [r(), r(429), r(500), r(503)]) expect(falloPasajero(x)).toBe(true);
+    for (const x of [r(400, "ChannelNotRegistered"), r(403)]) expect(falloPasajero(x)).toBe(false);
+  });
+
+  it("una llamada que no contesta se corta y cuenta como fallo de transporte", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort(new Error("sin respuesta")));
+    vi.stubGlobal("fetch", (_u: string, init: RequestInit) => new Promise((_, no) => (init.signal!.aborted ? no(init.signal!.reason) : undefined)));
+    const x = await crearCanal(makeEnv(), { sandbox: true });
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(5000);
+    expect(x.transportError).toContain("sin respuesta");
+    expect(falloPasajero(x)).toBe(true);
   });
 });
 

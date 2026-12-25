@@ -7,8 +7,9 @@
 
 > **Estado, 24-dic-2026 (YAL-760):** Jürgen decidió ir directo a los canales, sin medir antes si bastaba el permiso de
 > cierre: «Quiero solucion definitiva, no parches». La capacidad de difusión está activada en los dos App ID (pieza 0,
-> confirmado por Dan). Las piezas 1 y 2 están en el código, sin desplegar. Las piezas 3 y 4 van en YAL-761. Lo medido y lo
-> que falta medir: «Medición del 24-dic-2026».
+> confirmado por Dan). Las piezas 1 a 4 están en el código, sin desplegar (YAL-760 y YAL-761), con la bandera
+> `LIVEACTIVITY_CORREO_CANAL` apagada en staging y en producción: la medición contra APNs sigue pendiente. Lo medido y lo que
+> falta medir: «Medición del 24-dic-2026». Lo construido: «Construido en YAL-761».
 
 ## En una frase
 
@@ -253,6 +254,26 @@ Cada pieza es un encargo propio, chico y con su prueba. Ninguna empieza sin la r
 
 La app no tiene pieza: con el canal no hace falta cambiarla (ver «Lo que hay hoy en el código»). Si en la pieza 5 el
 seguidor de `pushTokenUpdates` diera problemas, saldría una pieza chica en `LiveActivities24Correo.swift`.
+
+## Construido en YAL-761
+
+Las piezas 3 y 4, como en «El recorrido», con estas concreciones:
+
+| Tema | Cómo quedó |
+|---|---|
+| Entornos | Un canal es de sandbox o de producción. Si la cuenta tiene teléfonos de los dos, el canal es de producción y los demás abren con token. `canal_id` guarda el entorno con el prefijo `sandbox:`, como los tokens |
+| Respaldo | Se abre con token si crear el canal falla, si tarda más de 5 s o si no se puede anotar en D1 |
+| Canal sin nadie | Si solo abrieron teléfonos con token, el canal se borra en el acto: cerrarlo contaría como `enviado` sin retirar nada |
+| Cierre | `end` con el último estado, `dismissal-date` una hora atrás, prioridad 10 y guardado de 8 h. Después se borra el canal |
+| Reintentos | Sin respuesta, 429 o 5xx: el cron, cada minuto, hasta 30 min. `ChannelNotRegistered` o `BadChannelId`: terminado, y `cierre` queda en `fallido` |
+| Limpieza de cada minuto | Canales de tarjetas cerradas hace más de 5 min, para no cruzarse con un `end` en curso |
+| Limpieza diaria | 9:17 UTC. Lista en Apple, espera 30 s y lee D1, para no borrar el canal de una tarjeta que se está abriendo. Hasta 400 por entorno |
+| Registro | `abrir … porCanal=N`; `cron … canales=N` con los que siguen vivos; `huerfanos …` una vez al día |
+| Apagar la bandera | Las tarjetas ya abiertas por canal se cierran por él. La limpieza diaria para |
+
+**Por confirmar en el iPhone:** borrar el canal justo después del `end` es lo acordado, pero Apple solo dice que «may still
+deliver stored messages». Si un iPhone sin red a los 5 minutos no recibe el cierre al volver, el canal tiene que vivir las 8 h
+del guardado. Es el caso 3 de `tickets/qa/liveactivity-canales-iphone-14.md`.
 
 ## Preguntas para Jürgen
 

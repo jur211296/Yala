@@ -28,7 +28,10 @@
  * Las columnas de la pieza 2b (token de la Live Activity, estados JSON, `vence_en`, `cerrado_en`) se aceptan y se guardan
  * tal cual, sin interpretar los estados: las usa el push que actualiza y cierra la tarjeta (`liveactivity.ts`). El token
  * de un build de desarrollo (`activity_push_sandbox: true`) se guarda con el prefijo `sandbox:`. La respuesta dice si el
- * servidor cerrará la tarjeta por push (`cierre_por_push`); si no, la app la da por terminada en el acto.
+ * servidor cerrará la tarjeta por push (`cierre_por_push`); si no, la app la da por terminada en el acto. Y si la tarjeta del
+ * correo del mismo gasto la retiró, en esta llamada o en una anterior, lo dice con `retirada_por_correo: true` (YAL-661): el
+ * aviso del gasto es el del correo y el teléfono no hace sonar el suyo. Ausente es `false`. Solo en la llamada con token: el
+ * registro sin él sale antes de que haya tarjeta que retirar, y no retira nada.
  */
 import type { Context } from "hono";
 import { conReintentoD1 } from "../d1-reintento";
@@ -36,7 +39,7 @@ import type { Env } from "../env";
 import { jsonError } from "../errors";
 import { requireUser } from "../sync/account";
 import { cierrePorPushListo, guardarToken } from "./liveactivity";
-import { retirarApplePayRepetida } from "./liveactivityCorreo/tarjeta";
+import { retiradaPorCorreo, retirarApplePayRepetida, retiroHecho } from "./liveactivityCorreo/tarjeta";
 import { esMismoPago, normalizedLast4, strongTimeGap, type MovimientoCorreo, type PagoApplePay } from "./match";
 
 type Ctx = Context<{ Bindings: Env }>;
@@ -310,15 +313,18 @@ export async function handleApplePayPendiente(c: Ctx): Promise<Response> {
   // app lee la clave ausente como `false`.
   if (!body.activityPushToken) return c.json(respuesta);
   let cierrePorPush = false;
+  let retirada = false;
   if (outcome === "registered") {
     // El correo del mismo pago llegó antes y su tarjeta sigue en pantalla: la de Apple Pay sobra y se retira (YAL-648). Va
     // antes de `cierrePorPushListo`: si se retiró, el pago queda cerrado y la app no espera otro cierre. Nunca lanza.
-    await retirarApplePayRepetida(c.env, auth.sub, body.id);
+    const retiro = await retirarApplePayRepetida(c.env, auth.sub, body.id);
+    // `sin_tarjeta_applepay` es también el pago ya cerrado: una rotación del token después de la retirada.
+    retirada = retiroHecho(retiro) || (retiro === "sin_tarjeta_applepay" && (await retiradaPorCorreo(c.env, auth.sub, body.id)));
     try {
       cierrePorPush = await cierrePorPushListo(c.env, auth.sub, body.id);
     } catch (err) {
       console.log(`[applepay] cierre por push sin leer: ${String(err).slice(0, 80)}`);
     }
   }
-  return c.json({ ...respuesta, cierre_por_push: cierrePorPush });
+  return c.json({ ...respuesta, cierre_por_push: cierrePorPush, ...(retirada ? { retirada_por_correo: true } : {}) });
 }

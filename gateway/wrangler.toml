@@ -83,6 +83,10 @@ LIVEACTIVITY_PUSH = "off"
 # aplicada ANTES. En producción, además, un build de TestFlight con YAL-561. Con "off", el aviso de siempre en el acto.
 # Encendida en staging y en producción desde el despliegue del 18-dic-2026 (YAL-629: el repo lo refleja).
 LIVEACTIVITY_CORREO = "on"
+# Esa tarjeta, por canal de difusión de iOS 18 (YAL-761): se retira a los 5 min aunque Yala esté cerrada deslizándola. Pide la
+# migración 0012 y que `POST /v1/debug/canales` responda `ok: true` en staging, que al entrar esto no se había medido. Con
+# "off", con el token de cada teléfono, como antes. Las tarjetas ya abiertas por canal se cierran por él aunque se apague.
+LIVEACTIVITY_CORREO_CANAL = "off"
 # Forzado de actualización (min-version): build por debajo del cual el cliente bloquea. 0 = desactivado.
 # STAGING también en 0 a propósito: un valor > 0 BLOQUEARÍA la app de dogfooding/QA (≠ percents, que
 # encienden superficie). Se sube conscientemente al probar el flujo end-to-end.
@@ -256,6 +260,8 @@ WEB_MAIL_SETTINGS = "on"
 LIVEACTIVITY_PUSH = "off"
 # Live Activity de un gasto del correo del banco (2.4, YAL-560; ver la nota de staging). Encendida desde el 18-dic-2026.
 LIVEACTIVITY_CORREO = "on"
+# Por canal de difusión (YAL-761; ver la nota de staging). Se enciende cuando pase la QA del iPhone 14 contra staging.
+LIVEACTIVITY_CORREO_CANAL = "off"
 
 # Cron de cada minuto (2.4, pieza 2b): cierra las tarjetas de Apple Pay vencidas. No hace nada con LIVEACTIVITY_PUSH="off".
 [env.production.triggers]

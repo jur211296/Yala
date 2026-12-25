@@ -54,6 +54,12 @@ export interface Env {
   APNS_KEY_ID?: string; // Var (wrangler.toml): Key ID de 10 chars. NO es secreto (viaja en el header kid del JWT).
   APNS_AUTH_KEY?: string; // Secret (wrangler secret put): contenido PEM del AuthKey_<KEYID>.p8.
 
+  /**
+   * `"on"`: la tarjeta del correo del banco se abre y se cierra por un canal de difusión de APNs (YAL-761). Solo cuenta con
+   * `LIVEACTIVITY_CORREO = "on"` y la migración 0012 aplicada. Otro valor o ausente: con el token de cada teléfono, como antes.
+   */
+  LIVEACTIVITY_CORREO_CANAL?: string;
+
   // --- Sign in with Apple (B1, gate §12 — revoke 5.1.1(v)): canje del authorization_code + revoke ---
   // Ausentes → /account/siwa/exchange y /account/siwa/revoke responden 503 yala_siwa_not_configured.
   SIWA_KEY_ID?: string; // Var (wrangler.toml): Key ID de la .p8 de SIWA (PQ53RQ5D3G). NO es secreto (viaja en el kid).
