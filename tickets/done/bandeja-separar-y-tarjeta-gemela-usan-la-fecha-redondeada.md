@@ -1,11 +1,11 @@
 ---
 id: bandeja-separar-y-tarjeta-gemela-usan-la-fecha-redondeada
-status: backlog
+status: done
 card: YAL-722
 priority: low
 area: "bandeja, live-activities"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 source: "hallazgo de YAL-716, leído en el código; el redondeo, medido el 2026-12-22"
 ---
 
@@ -22,3 +22,10 @@ cubrió al guardar, descartar y borrar. Quedan dos sitios, leídos en el código
 
 **Salida barata:** usar `ClavesDeAbsorbidos` (`Yala/Services/DraftService.swift`) en la segunda. En la primera, guardar los
 bits de la fecha en el registro de unión, con el campo opcional para leer los registros de antes.
+
+## Resolución (2026-12-25)
+
+Los dos casos se reprodujeron con una prueba (4 fallos con el código de antes) y quedan cerrados. El registro de una unión
+guarda además la fecha exacta (`InboxJoinRecord.Member.createdAtBits`, opcional) y «Separar» recrea el gasto con ella; la
+tarjeta gemela busca con `ClavesDeAbsorbidos`. Un registro de antes no trae el campo: se lee igual y conserva la fecha en
+milisegundos. Pruebas: `YalaTests/LoteChicoBandejaPrestamosWidget/SepararConFechaExactaTests.swift`.

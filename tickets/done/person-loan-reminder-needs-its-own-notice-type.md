@@ -1,10 +1,10 @@
 ---
 id: person-loan-reminder-needs-its-own-notice-type
-status: backlog
+status: done
 priority: low
 area: notifications
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-25
 card: tablero-el-recordatorio-de-un-prestamo-con-perso-8swo
 source: "Encargo prestamos-personas-2-4 (10-dic-2026), criterio 6. Hijo de 2026-12-07-maquetas-prestamos-personas-2-4"
 ---
@@ -24,7 +24,11 @@ porque el catálogo de tipos (`TipoAviso24.swift`) estaba fuera del `toca:` del 
   programados o guardados con ese enlace abren Compartido, y los programados se renuevan al volver a la app.
 - Su captura en la Bandeja: `-uitest-avisos24 prestamo` con `-uitest-seed-person-loans` siembra el recordatorio.
 
-## Falta
+## Hecho el 25-dic-2026
 
-- En la Bandeja, «Mandarle recordatorio» y «Mover fecha» (maqueta). Hoy se hacen desde la ficha de la persona, que es lo
-  que el aviso abre.
+- En Bandeja › Avisos, el recordatorio trae «Mandarle recordatorio» (la imagen para compartir) y «Mover fecha» mientras te
+  lo deban. Si ya se saldó o se borró, no salen; si cambia con la tarjeta a la vista, se retiran al tocar.
+- Mover la fecha a otro día retira el aviso de hoy y programa el nuevo.
+- Captura: `-uitest-avisos24 prestamoAbierto` con `-uitest-seed-person-loans -uitest-seed-person-loans-flujo`.
+
+Queda por ver en un iPhone el recordatorio que manda iOS de verdad.
