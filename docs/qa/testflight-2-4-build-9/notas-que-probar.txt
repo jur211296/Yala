@@ -1,0 +1,26 @@
+Yala 2.4 (9). Las compras en cuotas pasan por la Bandeja sin perder sus cuotas, conciliar cuadra mejor y varias cuentas de grupos y tarjetas dejan de descuadrarse cuando dos teléfonos cambian lo mismo.
+
+Frente a la build 8
+- Cuotas en la Bandeja: una compra en cuotas que mandas desde «Conciliar con tu banco» llega con su etiqueta «12 cuotas» y se guarda en cuotas, con su primer pago y sus intereses.
+- Conciliar con tu banco: el interés de varias compras juntas se cuenta una sola vez. Con varios cobros iguales, lo que ya confirmaste no se vuelve a preguntar. Si respondes «Sí, es el mismo», se deshace el ajuste del mes anterior que existía por ese gasto.
+- Textos y pantalla chica: «1 coincide» en singular, «Registrar» apagado si no marcaste nada y las fechas del ciclo de la tarjeta completas.
+- Presupuestos: al crear uno, «Te quedan» lleva «≈» si depende de un tipo de cambio provisional.
+- Pagos de grupo: si descartas o borras un pago atrasado que ya se unió a un cargo del banco, Yala ya no se salta el mes siguiente.
+- Compartido: si dos personas editan el mismo gasto a la vez, queda un solo reparto, el de la última edición.
+- Tarjeta de crédito: si dos teléfonos sin conexión pasan a cuotas partes del saldo inicial, la deuda ya no crece.
+- Lo que apuntas en el último segundo del día cuenta en su día, su mes y su año.
+
+Qué probar primero (unos 10 min)
+1. Bandeja › Conciliar con tu banco: usa el PDF de una tarjeta con una compra en cuotas. Mándala a la Bandeja: la fila debe decir cuántas cuotas son. Guárdala y revisa que la deuda de la tarjeta coincida con la del banco.
+2. En esa misma conciliación, quita todas las marcas: «Registrar» se apaga. Mira también que las fechas del ciclo salgan completas.
+3. Crea un presupuesto en «Nuevo…» para una categoría con gastos en otra divisa y mira «Te quedan».
+4. En Compartido, edita el reparto de un gasto desde dos teléfonos casi a la vez. Debe quedar una sola parte por persona.
+5. Paga con Apple Pay con el iPhone bloqueado. Cuando llegue el correo del banco, debe quedar una sola tarjeta.
+
+Conocido, no frena
+- Yala web todavía no está actualizada: aprobar ahí una compra en cuotas la guarda sin cuotas. Apruébala en el iPhone.
+- Si el servidor tampoco está actualizado, pueden sonar dos avisos cuando el correo del banco llega antes que Apple Pay.
+- La mascota puede tapar un importe o un botón al abrir algunas pantallas. Al desplazar se ve todo.
+- En portugués con letra grande, el mes se corta al conciliar.
+
+Si algo falla, envía una captura desde TestFlight.
