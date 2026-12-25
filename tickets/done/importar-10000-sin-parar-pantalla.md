@@ -46,5 +46,6 @@ hasta ese guardado, así que un fallo no deja nada aunque la nube guarde en medi
 
 ## Lo que queda
 
+- **Sin medir en el iPhone 14**: Device MCP agotó sus 15 minutos gratuitos de esa tarde y el teléfono solo se usa con su candado.
 - Un cambio ajeno a la misma cuenta que caiga durante el propio guardado (~1 s con 10.000 filas) todavía se pisaría.
 - La primera vez que una pantalla recorre los 10.000 movimientos recién importados tarda 0,2 s, igual que antes.
