@@ -40,7 +40,7 @@ esa fila sigue volviendo. Ver «Residual: lo borrado sin identidad» más abajo 
 - Base: la punta de la rama de la opción B (su PR seguía abierto), rebasada una vez sobre `origin/2.4`.
 - Fuera del `toca:`, aprobado por Frank (bot) en la sesión: `YalaTests/CloudSync/MigrationWorkExecutorTests.swift`, solo la expectativa final de `forwardLineage_rowDeletedHereDuringTheWait_doesNotBlock`, que pedía el outbox vacío y ahora pide el tombstone del movimiento borrado (el comportamiento que pidió Jürgen).
 
-## Residual: lo borrado sin identidad (sin decidir)
+## Residual: lo borrado sin identidad (decidido el 25-dic-2026: se queda así, YAL-124)
 
 Activas la nube en el segundo teléfono con el primero callado. Si borraste un movimiento (o un borrador, un favorito, un
 comercio o una categoría semilla) que llegó desde el primero ANTES de que le llegara su identificación de la nube, al
