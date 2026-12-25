@@ -5313,6 +5313,8 @@
 "prestamos.aviso.cuerpo" = "Ti deve %1$@ dei %2$@ del %3$@.";
 "prestamos.bandeja.titulo" = "%1$@ ti deve %2$@";
 "prestamos.bandeja.cuerpo" = "Oggi era la data concordata. Questo promemoria arriva solo a te.";
+"prestamos.bandeja.mandarRecordatorio" = "Manda un promemoria";
+"prestamos.bandeja.moverFecha" = "Sposta la data";
 "prestamos.imagen.titulo" = "%1$@ ti ha prestato %2$@";
 "prestamos.imagen.faltan" = "Mancano %@";
 "prestamos.imagen.abonaste" = "Hai restituito %1$@ il %2$@";

@@ -5,7 +5,7 @@
 //  Solo XCUITest. Siembra el estado de Bandeja › Avisos y de Perfil › Notificaciones sin tocar `UITestHooks`: la
 //  llaman la Bandeja y los ajustes al aparecer, una vez por proceso.
 //
-//  - `-uitest-avisos24 <noLeidos|vacio|vencido|prestamo|pagoAutomatico|pagoIncompleto>`: lo que hay en Bandeja ›
+//  - `-uitest-avisos24 <noLeidos|vacio|vencido|prestamo|prestamoAbierto|pagoAutomatico|pagoIncompleto>`: lo que hay en Bandeja ›
 //    Avisos; `prestamo` pide además `-uitest-seed-person-loans` (el aviso abre la ficha de Diego). Para los dos
 //    últimos, un borrador de pago automático con clave fija (`claveBorradorFija`), que el toque fingido abre con
 //    `-uitest-inbox-notification-tap cold -uitest-notification-tap-link inbox/draft/<clave>`.
@@ -59,6 +59,8 @@ enum Avisos24Siembra {
                     destino: "scheduledPayments", haceMinutos: 5, leido: false, ahora: ahora)
         case "prestamo":
             sembrarPrestamo(context: context, ahora: ahora)
+        case "prestamoAbierto":
+            sembrarPrestamoAbierto(context: context, ahora: ahora)
         case "pagoAutomatico":
             sembrarBorrador(completo: true, context: context, ahora: ahora)
         case "pagoIncompleto":
@@ -98,6 +100,32 @@ enum Avisos24Siembra {
             agregar(.prestamoPersona, "PRUEBA-Hoy \(persona.name) te devuelve S/ 350.00", PrestamosTexto.bandejaCuerpo,
                     destino: GroupSettlementReminderService.enlacePrestamo(grupoID: persona.id),
                     haceMinutos: 5, leido: false, ahora: ahora)
+        } catch {
+            #if DEBUG
+            print("Avisos24Siembra: Error: \(error)")
+            #endif
+        }
+    }
+
+    /// El recordatorio de verdad de un préstamo por cobrar (`-uitest-seed-person-loans-flujo`): su id es el del préstamo,
+    /// así que la tarjeta trae sus dos botones (YAL-127).
+    private static func sembrarPrestamoAbierto(context: ModelContext, ahora: Date) {
+        do {
+            let personas = try context.fetch(FetchDescriptor<SplitGroup>(predicate: #Predicate { $0.isPerson == true }))
+            let pagos = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate { $0.isLoan == true }))
+            guard let persona = personas.first(where: { $0.name == UITestHooks.seededLoanPersonName }),
+                  let prestamo = pagos.first(where: { $0.groupZoneID == persona.cloudKitZoneID && $0.amount == 500 })
+            else { return }
+            prestamo.loanDueDate = Calendar.current.startOfDay(for: ahora)
+            prestamo.loanRemindMe = true
+            try context.save()
+            AvisosGuardados24Almacen.agregar(
+                AvisoGuardado24(
+                    id: GroupSettlementReminderService.idPrestamo(prestamo.id), tipoRaw: TipoAviso24.prestamoPersona.rawValue,
+                    titulo: "PRUEBA-Hoy \(persona.name) te devuelve S/ 350.00", cuerpo: PrestamosTexto.bandejaCuerpo,
+                    destino: GroupSettlementReminderService.enlacePrestamo(grupoID: persona.id),
+                    fecha: ahora.addingTimeInterval(-300), leido: false),
+                ahora: ahora)
         } catch {
             #if DEBUG
             print("Avisos24Siembra: Error: \(error)")

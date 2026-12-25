@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-127-ACCIONES-DEL-AVISO"
+  ],
+  "coverage": "2026-12-25 (card YAL-127): el recordatorio de un préstamo en Bandeja › Avisos trae «Mandarle recordatorio» y «Mover fecha» mientras te lo deban. unit:YalaTests/AvisoDePrestamoAccionesTests (por cobrar, saldado, borrado, prestado a ti, id del aviso, mover la fecha programa el nuevo y retira el de hoy). ui:YalaUITests/AvisoDePrestamoAccionesUITests (abre la imagen, mueve la fecha y el aviso se va). manual: el aviso de verdad en un iPhone.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Views/Inbox/Avisos24/Avisos24PrestamoAcciones.swift",
+    "Yala/App/Views/Inbox/Avisos24/Avisos24ChipLista.swift",
+    "Yala/App/Logic/Avisos24/Avisos24Siembra.swift",
+    "Yala/App/Views/Compartido/PrestamosTexto.swift"
+  ]
+}

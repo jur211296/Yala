@@ -5312,6 +5312,8 @@
 "prestamos.aviso.cuerpo" = "%3$@ 的 %2$@ 中，还欠你 %1$@。";
 "prestamos.bandeja.titulo" = "%1$@ 欠你 %2$@";
 "prestamos.bandeja.cuerpo" = "今天是约定的日期。此提醒仅发送给你。";
+"prestamos.bandeja.mandarRecordatorio" = "发送提醒";
+"prestamos.bandeja.moverFecha" = "更改日期";
 "prestamos.imagen.titulo" = "%1$@ 借给你 %2$@";
 "prestamos.imagen.faltan" = "还差 %@";
 "prestamos.imagen.abonaste" = "你于 %2$@ 还了 %1$@";

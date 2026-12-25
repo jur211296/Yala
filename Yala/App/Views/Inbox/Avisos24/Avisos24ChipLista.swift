@@ -37,6 +37,8 @@ struct Avisos24ChipLista<Cabecera: View>: View {
     @ViewBuilder let cabecera: () -> Cabecera
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Lo que abre un botón del recordatorio de un préstamo (YAL-127).
+    @State private var hojaPrestamo: Avisos24PrestamoHoja?
 
     var body: some View {
         let grupos = modelo.porDia
@@ -55,7 +57,8 @@ struct Avisos24ChipLista<Cabecera: View>: View {
                         Avisos24SeccionLista(
                             titulo: Avisos24ChipTexto.dia(grupo.dia),
                             identificador: "avisos24_dia_\(grupo.dia.rawValue)",
-                            avisos: grupo.avisos, ahora: modelo.ahora, onOpen: onOpen)
+                            avisos: grupo.avisos, ahora: modelo.ahora, onOpen: onOpen,
+                            onPrestamo: { hojaPrestamo = $0 })
                     }
                 }
                 .listStyle(.plain)
@@ -63,6 +66,7 @@ struct Avisos24ChipLista<Cabecera: View>: View {
             }
         }
         .dsAnimation(DS.Animation.appear, value: grupos.map(\.avisos), reduceMotion: reduceMotion)
+        .modifier(Avisos24PrestamoHojas(hoja: $hojaPrestamo))
     }
 
     /// «Todo al día», centrado; se desplaza con la cabecera si la lleva.
@@ -96,13 +100,15 @@ struct Avisos24SeccionLista: View {
     let avisos: [AvisoGuardado24]
     let ahora: Date
     let onOpen: (AvisoGuardado24) -> Void
+    /// Los botones del recordatorio de un préstamo; sin él, su fila es como las demás.
+    var onPrestamo: ((Avisos24PrestamoHoja) -> Void)? = nil
 
     @Environment(\.yalaTheme) private var theme
 
     var body: some View {
         Section {
             ForEach(avisos) { aviso in
-                Avisos24Fila(aviso: aviso, ahora: ahora) { onOpen(aviso) }
+                fila(aviso)
                     .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: DS.Spacing.lg,
                                               bottom: DS.Spacing.xs, trailing: DS.Spacing.lg))
                     .listRowBackground(Color.clear)
@@ -133,6 +139,33 @@ struct Avisos24SeccionLista: View {
             Avisos24EncabezadoSeccion(titulo: titulo, identificador: identificador)
         }
     }
+
+    @ViewBuilder private func fila(_ aviso: AvisoGuardado24) -> some View {
+        if let onPrestamo, Avisos24Prestamo.id(de: aviso) != nil {
+            Avisos24FilaPrestamo(aviso: aviso, ahora: ahora, onOpen: { onOpen(aviso) }, onHoja: onPrestamo)
+        } else {
+            Avisos24Fila(aviso: aviso, ahora: ahora) { onOpen(aviso) }
+        }
+    }
+}
+
+/// La superficie de una tarjeta de aviso; sin leer, un tinte muy suave del acento encima.
+struct Avisos24Tarjeta: ViewModifier {
+    let leido: Bool
+    @Environment(\.yalaTheme) private var theme
+
+    func body(content: Content) -> some View {
+        let forma = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        content
+            .background {
+                ZStack {
+                    forma.fill(.thCard)
+                    forma.fill(theme.accent.opacity(leido ? 0 : 0.06))
+                }
+            }
+            .clipShape(forma)
+            .shadow(color: Color.black.opacity(theme.shadowOpacity), radius: 6, x: 0, y: 3)
+    }
 }
 
 /// «Hoy», «Por vencer»: el encabezado de una sección de avisos, como las fechas de Pendientes y Archivados.
@@ -157,6 +190,8 @@ struct Avisos24EncabezadoSeccion: View {
 struct Avisos24Fila: View {
     let aviso: AvisoGuardado24
     let ahora: Date
+    /// `false` si la tarjeta la pone quien la envuelve (`Avisos24FilaPrestamo`, con sus botones dentro).
+    var enTarjeta = true
     let onOpen: () -> Void
 
     @Environment(\.yalaTheme) private var theme
@@ -173,6 +208,14 @@ struct Avisos24Fila: View {
     private var usaAnchoEntero: Bool { dynamicTypeSize >= .xxLarge }
 
     var body: some View {
+        if enTarjeta {
+            boton.modifier(Avisos24Tarjeta(leido: aviso.leido))
+        } else {
+            boton
+        }
+    }
+
+    private var boton: some View {
         Button(action: onOpen) {
             Group {
                 if usaAnchoEntero {
@@ -208,9 +251,6 @@ struct Avisos24Fila: View {
             .padding(.vertical, DS.ListRow.paddingV)
             .padding(.horizontal, DS.ListRow.paddingH)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tarjeta)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-            .shadow(color: Color.black.opacity(theme.shadowOpacity), radius: 6, x: 0, y: 3)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -218,15 +258,6 @@ struct Avisos24Fila: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(aviso.destino == nil ? "" : Avisos24Text.Bandeja.abrir)
         .accessibilityIdentifier("avisos24_fila_\(aviso.id)")
-    }
-
-    /// La superficie de la tarjeta; sin leer, un tinte muy suave del acento encima.
-    private var tarjeta: some View {
-        let forma = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
-        return ZStack {
-            forma.fill(.thCard)
-            forma.fill(theme.accent.opacity(aviso.leido ? 0 : 0.06))
-        }
     }
 
     private var icono: some View {
