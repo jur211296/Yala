@@ -530,6 +530,9 @@ final class DraftService {
         transaction.amountInPreferredCurrency = (amountInPreferred as NSDecimalNumber).doubleValue
         transaction.preferredCurrencyCode = preferredCode
         transaction.isExchangeRateProvisional = !outcome.quality.isExact
+        // La compra en cuotas que mandó la conciliación (YAL-742).
+        let cuotas = CuotasDelBorrador.de(draft)
+        if let cuotas { CompraEnCuotasService.escribir(cuotas, en: transaction) }
 
         context.insert(transaction)
 
@@ -556,6 +559,7 @@ final class DraftService {
         ScheduledPaymentDraftService.handleDraftApproved(draft: draft, context: context)
 
         try context.save()
+        if cuotas != nil { CompraEnCuotasService.trasGuardar([transaction], context: context) }
 
         // Count approved draft toward transaction total (for review prompt)
         let txCount = UserDefaults.standard.integer(forKey: "transactionsSavedCount") + 1
@@ -615,6 +619,8 @@ final class DraftService {
         let liveCardKeys = Self.draftKeys(drafts)
         var transactions: [TransactionItem] = []
         var genericApprovedCount = 0
+        /// Las compras en cuotas de este lote: sus intereses y su aviso se ponen al día al guardar.
+        var comprasEnCuotas: [TransactionItem] = []
         var skippedPossibleDuplicates: [InboxDraft] = []
         var transferApprovedCount = 0
         let preferredCode = CurrencyDefaults.currentPreferred
@@ -759,6 +765,10 @@ final class DraftService {
             transaction.amountInPreferredCurrency = (amountInPreferred as NSDecimalNumber).doubleValue
             transaction.preferredCurrencyCode = preferredCode
             transaction.isExchangeRateProvisional = !outcome.quality.isExact
+            if let cuotas = CuotasDelBorrador.de(draft) {
+                CompraEnCuotasService.escribir(cuotas, en: transaction)
+                comprasEnCuotas.append(transaction)
+            }
 
             context.insert(transaction)
 
@@ -789,6 +799,7 @@ final class DraftService {
         }
 
         try context.save()
+        CompraEnCuotasService.trasGuardar(comprasEnCuotas, context: context)
 
         // Count approved drafts toward transaction total — SOLO los personales inline.
         // Los drafts de grupo delegados a approveDraft NO cuentan (sus branches de grupo no

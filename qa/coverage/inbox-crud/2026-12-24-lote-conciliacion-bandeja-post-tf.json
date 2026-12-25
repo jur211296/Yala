@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "bandeja-conserva-cuotas-de-la-conciliacion"
+  ],
+  "coverage": "unit:YalaTests/LoteConciliacionBandejaPostTF/CuotasEnLaBandejaTests (de la conciliación a la Bandeja y al registro, de una en una y en lote; el chip del editor; ida y vuelta del texto) — YAL-742.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Cuotas24/CuotasDelBorrador.swift"
+  ]
+}

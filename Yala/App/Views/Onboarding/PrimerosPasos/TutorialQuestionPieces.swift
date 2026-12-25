@@ -416,6 +416,24 @@ enum TutorialPlanningMath {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> Double {
+        budgetSpentChecked(subcategoryIDs: subcategoryIDs, period: period, currencyCode: currencyCode,
+                           transactions: transactions, startDate: startDate, endDate: endDate, now: now,
+                           calendar: calendar).spent
+    }
+
+    /// `budgetSpent` y cuánto de lo gastado salió de una tasa aproximada: con ello la tarjeta decide su «≈», como la fila de
+    /// Planificación (`BudgetsViewModel.rowApproximateMarks`).
+    static func budgetSpentChecked(
+        subcategoryIDs: [UUID],
+        period: BudgetPeriodType,
+        currencyCode: String,
+        transactions: [TransactionItem],
+        startDate: Date? = nil,
+        endDate: Date? = nil,
+        now: Date = .now,
+        calendar: Calendar = .current,
+        converter: CurrencyConverting? = nil
+    ) -> BudgetSpent {
         // Sin nombre a propósito: un presupuesto sin filtros CON nombre dispara el canario `budgetFiltersAppearEmpty`.
         let probe = Budget(
             currencyCode: currencyCode,
@@ -426,7 +444,22 @@ enum TutorialPlanningMath {
             subcategoryIDs: CSVMirrorCodec.encode(subcategoryIDs)
         )
         let interval = BudgetPeriodInterval.current(for: probe, now: now, calendar: calendar)
-        return BudgetsViewModel.calculateSpending(budget: probe, transactions: transactions, interval: interval)
+        let checked = BudgetsViewModel.calculateSpendingChecked(
+            budget: probe, transactions: transactions, interval: interval, converter: converter)
+        return BudgetSpent(spent: checked.spent, approximateMagnitude: checked.approximateMagnitude)
+    }
+
+    /// Lo gastado en el presupuesto que se está creando y qué cifras de su tarjeta llevan «≈».
+    struct BudgetSpent: Equatable {
+        var spent: Double = 0
+        var approximateMagnitude: Double = 0
+
+        /// Sin límite todavía, solo se enseña lo gastado.
+        func marks(limit: Double?) -> (spent: Bool, remaining: Bool) {
+            let marks = BudgetsViewModel.rowApproximateMarks(
+                limit: limit ?? 0, spent: spent, approximateMagnitude: approximateMagnitude)
+            return (marks.spent, limit != nil && marks.remaining)
+        }
     }
 
     /// La fecha del primer pago (la misma cuenta que el editor).

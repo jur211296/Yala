@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "mascota-una-sola-gota-de-espera"
+  ],
+  "coverage": "unit:YalaTests/MascotaEsperas1, MascotaEsperas3 y MascotaEsperas4 (el gesto, los tamaños y las pantallas que la montan, ahora con una sola pieza). Capturas idénticas antes y después: YalaTests/LoteConciliacionBandejaPostTF/GotaDeEsperaCapturas (apagada salvo con TEST_RUNNER_CAPTURAS_GOTA) — YAL-742.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/MascotaEsperas1/GotaDeEspera.swift"
+  ]
+}

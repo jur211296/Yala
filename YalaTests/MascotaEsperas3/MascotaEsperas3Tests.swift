@@ -32,10 +32,10 @@ struct MascotaEsperas3Tests {
         typealias L = GotaDeVozYFotoLogica
         let pausa = Double(L.pausaAlTraerElPapel.components.seconds)
             + Double(L.pausaAlTraerElPapel.components.attoseconds) / 1e18
-        #expect(L.pose(.propone, segundo: 0).objetoOpacidad < 0.1, "Empieza sin él, para que se vea entrar.")
-        #expect(L.pose(.propone, segundo: pausa * 0.75).objetoOpacidad == 1, "Entero antes de pasar a lo entendido.")
+        #expect(MascotaEsperaPose.pose(.propone, segundo: 0, sigue: true).objetoOpacidad < 0.1, "Empieza sin él, para que se vea entrar.")
+        #expect(MascotaEsperaPose.pose(.propone, segundo: pausa * 0.75, sigue: true).objetoOpacidad == 1, "Entero antes de pasar a lo entendido.")
         // Los puntos de «pensando» están desde el primer instante.
-        #expect(L.pose(.pensando, segundo: 0).puntosOpacidad.allSatisfy { $0 >= 0.4 })
+        #expect(MascotaEsperaPose.pose(.pensando, segundo: 0, sigue: true).puntosOpacidad.allSatisfy { $0 >= 0.4 })
     }
 
     @Test
@@ -195,7 +195,7 @@ struct MascotaEsperas3Tests {
     @Test
     func laVoz_apagadaEsLaDeSiempre_yLaPausaVaAntesDeCrearLosBorradores() throws {
         let voz = try Self.codigo("Yala/App/Views/Voice/VoiceRecordingView.swift")
-        #expect(voz.contains("GotaDeVozYFoto(estado: .escucha"))
+        #expect(voz.contains("GotaDeEspera(estado: .escucha"))
         #expect(voz.contains("VozProcesandoConGota(paso: processingStep"))
         #expect(voz.contains("VoiceListeningOrb("))
         #expect(voz.contains("guard conGota else { return }"), "Apagada, sin espera.")

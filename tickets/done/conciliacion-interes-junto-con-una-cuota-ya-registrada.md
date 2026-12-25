@@ -1,10 +1,10 @@
 ---
 id: conciliacion-interes-junto-con-una-cuota-ya-registrada
-status: backlog
+status: done
 priority: low
 area: "conciliador, cuotas"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: "revisor con checklist de YAL-715, ronda 3"
 ---
 
@@ -25,3 +25,7 @@ Yala apunta además los 51.74 con la compra nueva. La app no dice «cuadra»: qu
 
 Contarlas también al buscar la suma, restar siempre su interés de la fila y pasar el que ya apuntó Yala de «solo en Yala» al
 saldo del banco.
+
+## Hecho
+
+En el lote `lote-conciliacion-bandeja-post-tf` (YAL-742).

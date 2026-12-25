@@ -114,6 +114,9 @@ enum ConciliadorMotor {
         var interesDe: InteresDeCuota?
         /// Un gasto de grupo o una transferencia no se pasan a cuotas (la regla de la ficha del registro).
         var admiteCuotas = true
+        /// Un registro de antes del período que el banco aún no había asentado cuando se cerró con «Ajustar»: el id del ajuste
+        /// que lo compensó.
+        var ajusteQueLoCompensa: String?
 
         init(id: String, fecha: Date, monto: Double, nombre: String, esAjuste: Bool = false,
              cuotas: CompraEnCuotasLogic.Terminos? = nil, subcategoria: UUID? = nil, interesDe: InteresDeCuota? = nil) {
@@ -139,6 +142,9 @@ enum ConciliadorMotor {
         var enCuotas = false
         /// La persona dijo «Sí, es el mismo» con otro monto: al guardar, el registro toma el del banco.
         var tomaMontoDelBanco = false
+        /// La persona dijo «Sí, es el mismo» de un registro que el ajuste del período anterior ya había compensado: al guardar,
+        /// esa parte del ajuste se deshace.
+        var deshaceAjuste = false
     }
 
     /// Un cobro del banco y un registro de Yala que pueden ser el mismo gasto: se pregunta antes de darlo por nuevo.
@@ -148,6 +154,8 @@ enum ConciliadorMotor {
         let motivo: Motivo
         /// El registro es de los últimos días del período anterior: ya cuenta en el saldo inicial.
         var previo = false
+        /// Con un «Sí», el ajuste del período anterior deja de compensar este registro.
+        var deshaceAjuste: Bool { previo && yala.ajusteQueLoCompensa != nil }
         var pregunta: Pregunta { Pregunta(banco: banco.id, yala: yala.id) }
         var id: Pregunta { pregunta }
     }
@@ -344,9 +352,9 @@ enum ConciliadorMotor {
                 compraUsada.insert(compra.id)
                 bancoUsado.insert(b.id)
                 let suyos = emparejables.filter { $0.interesDe?.compra == compra.id && !yalaUsado.contains($0.id) }
-                let soloCapital = compra.cuotas?.plan?.filas.contains {
+                let soloCapital = interesFueraDeLaFila(b) != nil || compra.cuotas?.plan?.filas.contains {
                     $0.numero == numero && $0.interes > 0 && mismoMonto(-b.monto, $0.capital)
-                } ?? false
+                } == true
                 let interes = soloCapital ? nil : suyos.first { $0.interesDe?.numero == numero } ?? suyos.first
                 if let interes { yalaUsado.insert(interes.id) }
                 if emparejables.contains(where: { $0.id == compra.id }), !yalaUsado.contains(compra.id) {
@@ -605,32 +613,63 @@ enum ConciliadorMotor {
     /// El resultado con lo que la persona contestó. Parte siempre del original, así que deshacer es quitar la respuesta. «Es
     /// el mismo» pasa a «coinciden» y toma el monto del banco. «Aparte» suelta el registro y deja el cobro en lo que falta,
     /// y entonces `preguntandoIguales` mira si queda otro que encaje, para ese cobro o para cualquiera.
+    ///
+    /// Los «Sí» van antes que los «No» (YAL-742): con varios cobros idénticos, un «No» que soltaba un registro ya confirmado
+    /// para otro cobro lo ponía en otra pregunta, y la persona tenía que contestar dos veces lo mismo.
     static func responder(_ respuestas: [Pregunta: Respuesta], en resultado: Resultado,
                           calendar: Calendar = .current) -> Resultado {
         var r = resultado
-        // Cada vuelta gasta al menos una respuesta, así que termina.
-        while let indice = r.posibles.firstIndex(where: { respuestas[$0.pregunta] != nil }) {
-            let par = r.posibles.remove(at: indice)
-            if respuestas[par.pregunta] == .esElMismo {
-                let cambia = par.motivo.deMas != 0
-                r.coinciden.append(Pareja(banco: par.banco, yala: par.yala, otroNombre: par.motivo.otroNombre,
-                                          tomaMontoDelBanco: cambia))
-                if cambia { r.saldoYala += par.banco.monto - par.yala.monto }
+        var cambia = false
+        /// Deshace una pregunta: el cobro vuelve a faltar y el registro queda libre.
+        func soltar(_ par: ParPosible) {
+            r.posibles.removeAll { $0.pregunta == par.pregunta }
+            r.faltan.append(par.banco)
+            if par.previo {
+                r.previosLibres.append(par.yala)
+                r.saldoBanco += par.banco.monto
             } else {
-                r.faltan.append(par.banco)
-                if par.previo {
-                    r.previosLibres.append(par.yala)
-                    r.saldoBanco += par.banco.monto
-                } else {
-                    r.soloEnYala.append(par.yala)
-                }
+                r.soloEnYala.append(par.yala)
             }
-            r = preguntandoIguales(en: r, respuestas: respuestas, calendar: calendar)
+            cambia = true
         }
+        let confirmadas = respuestas.filter { $0.value == .esElMismo }.map(\.key)
+            .sorted { ($0.banco, $0.yala) < ($1.banco, $1.yala) }
+        for pregunta in confirmadas {
+            let preguntado = r.posibles.first { $0.pregunta == pregunta }
+            for par in r.posibles where par.banco.id == pregunta.banco || par.yala.id == pregunta.yala { soltar(par) }
+            guard let banco = r.faltan.first(where: { $0.id == pregunta.banco }) else { continue }
+            let previo = r.previosLibres.first { $0.id == pregunta.yala }
+            guard let yala = previo ?? r.soloEnYala.first(where: { $0.id == pregunta.yala }) else { continue }
+            r.faltan.removeAll { $0.id == banco.id }
+            r.previosLibres.removeAll { $0.id == yala.id }
+            r.soloEnYala.removeAll { $0.id == yala.id }
+            confirmar(preguntado ?? ParPosible(banco: banco, yala: yala, motivo: motivo(banco, yala, calendar: calendar),
+                                               previo: previo != nil), en: &r)
+            cambia = true
+        }
+        for par in r.posibles where respuestas[par.pregunta] == .aparte { soltar(par) }
+        if cambia { r = preguntandoIguales(en: r, respuestas: respuestas, calendar: calendar) }
         r.faltan.sort(by: porFecha)
         r.soloEnYala.sort { $0.fecha < $1.fecha }
         r.coinciden.sort { porFecha($0.banco, $1.banco) }
         return r
+    }
+
+    /// «Sí, es el mismo», con el cobro y el registro ya sacados de donde estaban.
+    private static func confirmar(_ par: ParPosible, en r: inout Resultado) {
+        let cambia = par.motivo.deMas != 0
+        r.coinciden.append(Pareja(banco: par.banco, yala: par.yala, otroNombre: par.motivo.otroNombre,
+                                  tomaMontoDelBanco: cambia, deshaceAjuste: par.deshaceAjuste))
+        if cambia { r.saldoYala += par.banco.monto - par.yala.monto }
+        guard par.previo else { return }
+        if par.deshaceAjuste {
+            // El período anterior se cerró con el saldo del banco, que aún no tenía este cobro: el ajuste lo sacó de Yala. Ahora
+            // que el banco lo asentó, los dos empiezan sin contarlo dos veces ni perderlo.
+            r.saldoInicial += par.yala.monto
+            r.saldoYala += par.yala.monto
+        } else {
+            r.saldoBanco -= par.banco.monto
+        }
     }
 
     /// Ningún cobro se da por nuevo mientras quede libre un registro del mismo monto que la persona no haya descartado para
@@ -791,41 +830,117 @@ enum ConciliadorMotor {
         return ["interes", "interet", "juros", "financ", "zins", "rente", "odsetk", "利息", "手数料"].contains { texto.contains($0) }
     }
 
-    /// El resultado sin el interés de las compras que se guardan completas. El banco cobró la cuota en dos filas, capital e
-    /// interés, y Yala apunta ese interés con la compra. Una fila por cuota sale entera; una sola con el interés de varias se
-    /// queda con el de las que no se guardan completas.
+    /// Una cuota que entró por su capital: el banco lista su interés en otra fila.
+    private struct InteresAparte {
+        let banco: Int
+        let interes: Double
+        /// El interés que Yala ya apuntó de esa cuota y que ninguna fila del banco usó. Solo si la compra ya está en cuotas.
+        var enYala: RegistroYala?
+
+        /// Yala ya lleva este interés, o lo llevará al guardar la compra completa.
+        func vaConSuCompra(_ comprasCompletas: Set<Int>) -> Bool { comprasCompletas.contains(banco) || enYala != nil }
+    }
+
+    /// El resultado sin el interés que ya va con su compra. El banco cobró la cuota en dos filas, capital e interés, y Yala
+    /// apunta ese interés con la compra que se guarda completa, o ya lo apuntó si la compra estaba en cuotas. Una fila por cuota
+    /// sale entera; una sola con el interés de varias se queda con el de las que Yala no apunta.
     static func sinInteresesIncluidos(_ resultado: Resultado, comprasCompletas: Set<Int>) -> Resultado {
-        let aparte = (resultado.faltan + resultado.convertibles.map(\.banco)).compactMap { fila -> (id: Int, interes: Double)? in
-            guard let cuota = fila.cuota, let interes = cuota.interes, let capital = cuota.capital,
-                  mismoMonto(-fila.monto, capital), !mismoMonto(-fila.monto, cuota.delMes) else { return nil }
-            return (fila.id, interes)
-        }
-        guard aparte.contains(where: { comprasCompletas.contains($0.id) }) else { return resultado }
+        if let junto = sinInteresJunto(resultado, comprasCompletas) { return junto }
         var r = resultado
-        /// Le resta `interes` a la fila; si no queda nada, deja de faltar.
-        func restar(_ interes: Double, a id: Int) {
-            guard let indice = r.faltan.firstIndex(where: { $0.id == id }) else { return }
-            let fila = r.faltan[indice], queda = fila.monto + interes
-            if abs(queda) <= toleranciaMonto {
-                r.faltan.remove(at: indice)
-                r.saldoBanco -= fila.monto
-            } else {
-                r.faltan[indice] = fila.conMonto(queda)
-                r.saldoBanco += interes
-            }
-        }
-        var libres = resultado.faltan.filter { $0.cuota == nil && $0.monto < 0 && esFilaDeIntereses($0) }
-        let suma = aparte.map(\.interes).reduce(0, +)
-        if aparte.count > 1, let junta = libres.first(where: { mismoMonto(-$0.monto, suma) }) {
-            restar(aparte.filter { comprasCompletas.contains($0.id) }.map(\.interes).reduce(0, +), a: junta.id)
-            return r
-        }
-        for cuota in aparte {
-            guard let indice = libres.firstIndex(where: { mismoMonto(-$0.monto, cuota.interes) }) else { continue }
+        var libres = r.faltan.filter { esInteresSuelto($0) }
+        for aparte in interesesPorGuardar(r) + interesesDeLasRegistradas(r) {
+            guard let indice = libres.firstIndex(where: { mismoMonto(-$0.monto, aparte.interes) }) else { continue }
             let fila = libres.remove(at: indice)
-            if comprasCompletas.contains(cuota.id) { restar(-fila.monto, a: fila.id) }
+            guard aparte.vaConSuCompra(comprasCompletas) else { continue }
+            quitar([aparte], a: fila, resta: -fila.monto, en: &r)
         }
         return r
+    }
+
+    /// Una sola fila del banco con el interés de varias cuotas, o `nil` si no la hay. La suma es la de todas o, si no cuadra, sin
+    /// las registradas cuyo interés Yala no apuntó (o el banco ya cobró en su propia fila), o solo la de las que faltan.
+    private static func sinInteresJunto(_ resultado: Resultado, _ comprasCompletas: Set<Int>) -> Resultado? {
+        var r = resultado
+        // La fila junta y el interés que apuntó Yala se llaman parecido, y sale «monto distinto»: no son el mismo cobro.
+        let confundidos = resultado.montoDistinto.filter { $0.yala.interesDe != nil && esInteresSuelto($0.banco) }
+        r.montoDistinto.removeAll { confundidos.contains($0) }
+        r.faltan += confundidos.map(\.banco)
+        r.soloEnYala += confundidos.map(\.yala)
+        let porGuardar = interesesPorGuardar(r), registradas = interesesDeLasRegistradas(r)
+        for juntas in [porGuardar + registradas, porGuardar + registradas.filter { $0.enYala != nil }, porGuardar]
+        where juntas.count > 1 {
+            let suma = juntas.map(\.interes).reduce(0, +)
+            guard let junta = r.faltan.first(where: { esInteresSuelto($0) && mismoMonto(-$0.monto, suma) }) else { continue }
+            let suyos = juntas.filter { $0.vaConSuCompra(comprasCompletas) }
+            guard !suyos.isEmpty else { return resultado }
+            quitar(suyos, a: junta, resta: suyos.map(\.interes).reduce(0, +), en: &r)
+            // Los demás «monto distinto» se quedan como estaban.
+            for par in confundidos where par.banco.id != junta.id && r.soloEnYala.contains(par.yala) {
+                r.faltan.removeAll { $0.id == par.banco.id }
+                r.soloEnYala.removeAll { $0.id == par.yala.id }
+                r.montoDistinto.append(par)
+            }
+            r.montoDistinto.sort { porFecha($0.banco, $1.banco) }
+            r.faltan.sort(by: porFecha)
+            r.soloEnYala.sort { $0.fecha < $1.fecha }
+            return r
+        }
+        return nil
+    }
+
+    /// Le quita `resta` a la fila de intereses (si no queda nada, deja de faltar) y da por cobrado el interés que Yala ya había
+    /// apuntado: deja de estar «solo en Yala».
+    private static func quitar(_ intereses: [InteresAparte], a fila: FilaBanco, resta: Double, en r: inout Resultado) {
+        guard let indice = r.faltan.firstIndex(where: { $0.id == fila.id }) else { return }
+        let queda = fila.monto + resta
+        if abs(queda) <= toleranciaMonto {
+            r.faltan.remove(at: indice)
+            r.saldoBanco -= fila.monto
+        } else {
+            r.faltan[indice] = fila.conMonto(queda)
+            r.saldoBanco += resta
+        }
+        for registro in intereses.compactMap(\.enYala) {
+            r.soloEnYala.removeAll { $0.id == registro.id }
+            r.saldoBanco += registro.monto
+        }
+    }
+
+    private static func esInteresSuelto(_ fila: FilaBanco) -> Bool {
+        fila.cuota == nil && fila.monto < 0 && esFilaDeIntereses(fila)
+    }
+
+    /// Las cuotas que faltan (o cuyo gasto puede pasar a cuotas) y entraron por su capital.
+    private static func interesesPorGuardar(_ r: Resultado) -> [InteresAparte] {
+        (r.faltan + r.convertibles.map(\.banco)).compactMap { fila in
+            interesFueraDeLaFila(fila).map { InteresAparte(banco: fila.id, interes: $0) }
+        }
+    }
+
+    /// El interés que la tabla dice de una cuota que entró solo por su capital; `nil` si la fila ya lo trae.
+    private static func interesFueraDeLaFila(_ fila: FilaBanco) -> Double? {
+        guard let cuota = fila.cuota, let interes = cuota.interes, let capital = cuota.capital,
+              mismoMonto(-fila.monto, capital), !mismoMonto(-fila.monto, cuota.delMes) else { return nil }
+        return interes
+    }
+
+    /// Las cuotas de compras que ya están en cuotas y entraron por su capital: las de antes del período y las de este. El
+    /// interés, el que dice la tabla del banco o el del plan de Yala.
+    private static func interesesDeLasRegistradas(_ r: Resultado) -> [InteresAparte] {
+        let cuotas = r.cuotasRegistradas.filter { $0.interes == nil }.map { (banco: $0.banco, compra: $0.compra, numero: $0.numero) }
+            + r.coinciden.filter(\.enCuotas).map {
+                (banco: $0.banco, compra: $0.yala, numero: ConciliadorTarjeta.marcaDeCuota($0.banco)?.numero)
+            }
+        return cuotas.compactMap { cuota -> InteresAparte? in
+            let delPlan = cuota.compra.cuotas?.plan?.filas.first {
+                (cuota.numero == nil || $0.numero == cuota.numero) && $0.interes > 0 && mismoMonto(-cuota.banco.monto, $0.capital)
+            }
+            guard let interes = interesFueraDeLaFila(cuota.banco) ?? delPlan?.interes else { return nil }
+            let suyos = r.soloEnYala.filter { $0.interesDe?.compra == cuota.compra.id }
+            let numero = cuota.numero ?? delPlan?.numero
+            return InteresAparte(banco: cuota.banco.id, interes: interes,
+                                 enYala: suyos.first { $0.interesDe?.numero == numero } ?? suyos.first)
+        }
     }
 
     /// Si registrar la compra completa contaría algo dos veces.

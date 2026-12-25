@@ -112,7 +112,8 @@ struct FirstBudgetFlowView: View {
                     look: cardLook,
                     caption: cardCaption,
                     limit: draft.limit,
-                    spent: spentInDraft,
+                    spent: spentInDraft.spent,
+                    remainingIsApproximate: spentInDraft.marks(limit: draft.limit).remaining,
                     currencyCode: draft.currencyCode,
                     alert: draft.alert
                 )
@@ -394,14 +395,15 @@ struct FirstBudgetFlowView: View {
     private var cardCaption: String {
         var caption: String
         if let limit = draft.limit {
-            caption = P.spentOfLimit(money(spentInDraft), money(limit))
+            caption = P.spentOfLimit(
+                money(spentInDraft.spent, isEstimate: spentInDraft.marks(limit: limit).spent), money(limit))
         } else {
             switch draft.scope {
             case .all: caption = T.cardCountsAll
             case .categories:
                 caption = chosenCategories.isEmpty
                     ? T.cardPickCategories
-                    : T.categoriesSpent(money(spentThisMonth(subcategoryIDs: currentSubcategoryIDs)))
+                    : T.categoriesSpent(moneySpentThisMonth)
             case nil: caption = T.scopeQuestion
             }
         }
@@ -413,8 +415,8 @@ struct FirstBudgetFlowView: View {
 
     // MARK: - Lo gastado
 
-    private var spentInDraft: Double {
-        guard let scope = draft.scope else { return 0 }
+    private var spentInDraft: TutorialPlanningMath.BudgetSpent {
+        guard let scope = draft.scope else { return .init() }
         let ids = scope == .all ? [] : currentSubcategoryIDs
         return spent(subcategoryIDs: ids, period: draft.period ?? .monthly)
     }
@@ -422,17 +424,23 @@ struct FirstBudgetFlowView: View {
     /// Lo gastado este mes con estas subcategorías (vacío = todos los gastos): la misma regla que Planificación
     /// (`BudgetsViewModel.calculateSpending`), sobre un presupuesto de prueba que no se guarda.
     private func spentThisMonth(subcategoryIDs: [UUID]) -> Double {
-        spent(subcategoryIDs: subcategoryIDs, period: .monthly)
+        spent(subcategoryIDs: subcategoryIDs, period: .monthly).spent
     }
 
-    private func spent(subcategoryIDs: [UUID], period: BudgetPeriodType) -> Double {
-        TutorialPlanningMath.budgetSpent(
+    /// Lo gastado este mes con lo elegido, con «≈» si pesa lo que salió de una tasa provisional.
+    private var moneySpentThisMonth: String {
+        let month = spent(subcategoryIDs: currentSubcategoryIDs, period: .monthly)
+        return money(month.spent, isEstimate: month.marks(limit: nil).spent)
+    }
+
+    private func spent(subcategoryIDs: [UUID], period: BudgetPeriodType) -> TutorialPlanningMath.BudgetSpent {
+        TutorialPlanningMath.budgetSpentChecked(
             subcategoryIDs: subcategoryIDs, period: period, currencyCode: draft.currencyCode,
             transactions: transactions, startDate: draft.startDate, endDate: draft.endDate)
     }
 
-    private func money(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: draft.currencyCode)
+    private func money(_ value: Double, isEstimate: Bool = false) -> String {
+        appPreferences.currency(value, currencyCode: draft.currencyCode, isEstimate: isEstimate)
     }
 
     // MARK: - Avance
@@ -653,6 +661,8 @@ struct FirstBudgetCardPreview: View {
     let caption: String
     let limit: Double?
     let spent: Double
+    /// «Te quedan» lleva «≈»: lo gastado salió en parte de una tasa provisional (`TutorialPlanningMath.BudgetSpent`).
+    var remainingIsApproximate = false
     let currencyCode: String
     let alert: FirstBudgetFlowLogic.Alert?
     var header: String? = nil
@@ -693,7 +703,8 @@ struct FirstBudgetCardPreview: View {
                     Text(isOver ? P.youWentOver : P.youHaveLeft)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
-                    Text(limit.map { appPreferences.currency(abs($0 - spent), currencyCode: currencyCode) } ?? "—")
+                    Text(limit.map { appPreferences.currency(
+                        abs($0 - spent), currencyCode: currencyCode, isEstimate: remainingIsApproximate) } ?? "—")
                         .font(DS.Typography.headline)
                         .foregroundStyle(isOver ? Color.overBudgetText : .primary)
                 }

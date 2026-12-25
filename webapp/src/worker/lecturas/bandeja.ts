@@ -178,6 +178,14 @@ function numero(v: number | string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Lo que escribió el banco. En una compra en cuotas que mandó la conciliación, la app guarda sus cuotas en la última línea
+ * («cuotas:12:0.349:2026-10-10», `CuotasDelBorrador`): es un dato suyo y no se enseña.
+ */
+export function loQueLlego(evidence: string | null | undefined): string | null {
+  return evidence?.replace(/(^|\n)cuotas:[^\n]*$/, "") || null;
+}
+
 /** `InboxDraft.sourceDisplayName`, sin texto: el cliente lo dice en su idioma. */
 export function origenDe(sourceRaw: string | null | undefined, evidence: string | null | undefined, hayImporte: boolean): Origen {
   if (sourceRaw === "aiConnector") {
@@ -372,6 +380,7 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, princ
   const elegir = (vivo: string | null | undefined, guardado: string | null | undefined) => (pendiente ? vivo || guardado : guardado || vivo) || null;
   return {
     ...f,
+    evidence: loQueLlego(f.evidence),
     origen: origenDe(f.source_type_raw, f.evidence, importe != null),
     dia: Number.isFinite(ef) ? dayInZone(new Date(ef), tz) : null,
     falta: pendiente ? faltaDe(f.needs_user_input, importe != null, !!f.date) : [],

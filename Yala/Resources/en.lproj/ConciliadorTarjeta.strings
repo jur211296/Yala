@@ -48,6 +48,7 @@
 "conciliadorTarjeta.same.why.rate" = "The %@ difference may be the exchange rate.";
 "conciliadorTarjeta.same.why.varies" = "The bank's amount differs by %@.";
 "conciliadorTarjeta.same.keeps" = "If it's the same, it will be %@.";
+"conciliadorTarjeta.same.undoesAdjustment" = "If it's the same, the balance adjustment you closed the previous period with is corrected too.";
 "conciliadorTarjeta.same.done.same.one" = "1 was the same expense";
 "conciliadorTarjeta.same.done.same.other" = "%d were the same expense";
 "conciliadorTarjeta.same.done.apart.one" = "1 is added separately";

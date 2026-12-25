@@ -337,7 +337,8 @@ struct AsistentePresupuestoView: View {
             look: aspecto,
             caption: leyendaTarjeta,
             limit: estado.tope,
-            spent: gastadoActual,
+            spent: gastadoActual.spent,
+            remainingIsApproximate: gastadoActual.marks(limit: estado.tope).remaining,
             currencyCode: moneda,
             alert: conAviso ? estado.aviso : nil
         )
@@ -353,7 +354,7 @@ struct AsistentePresupuestoView: View {
                 fila(.fechas, L10n.AsistentePresupuesto.resumenFechas, valorFechas)
             }
             Divider().padding(.leading, DS.Spacing.lg)
-            fila(.tope, L10n.AsistentePresupuesto.resumenTope, estado.tope.map(dinero) ?? "—")
+            fila(.tope, L10n.AsistentePresupuesto.resumenTope, estado.tope.map { dinero($0) } ?? "—")
             Divider().padding(.leading, DS.Spacing.lg)
             fila(.nombre, L10n.AsistentePresupuesto.resumenNombre, Logica.nombreLimpio(estado.nombre))
             Divider().padding(.leading, DS.Spacing.lg)
@@ -409,7 +410,8 @@ struct AsistentePresupuestoView: View {
         guard let limite = estado.tope else {
             return estado.alcance == .categories ? nombrePeriodo : T.cardCountsAll + " · " + nombrePeriodo
         }
-        return P.spentOfLimit(dinero(gastadoActual), dinero(limite)) + " · " + nombrePeriodo
+        return P.spentOfLimit(
+            dinero(gastadoActual.spent, aproximado: gastadoActual.marks(limit: limite).spent), dinero(limite)) + " · " + nombrePeriodo
     }
 
     // MARK: - Lo gastado
@@ -439,29 +441,30 @@ struct AsistentePresupuestoView: View {
         subcategoriasVisibles(de: categoria).map(\.shortcutID)
     }
 
-    private func gastado(subcategorias: [UUID], periodo: BudgetPeriodType, ahora: Date = .now) -> Double {
-        TutorialPlanningMath.budgetSpent(
+    private func gastado(subcategorias: [UUID], periodo: BudgetPeriodType, ahora: Date = .now)
+        -> TutorialPlanningMath.BudgetSpent {
+        TutorialPlanningMath.budgetSpentChecked(
             subcategoryIDs: subcategorias, period: periodo, currencyCode: moneda, transactions: movimientos,
             startDate: estado.inicio, endDate: estado.fin, now: ahora)
     }
 
     private func gastadoEsteMes(subcategorias: [UUID]) -> Double {
-        gastado(subcategorias: subcategorias, periodo: .monthly)
+        gastado(subcategorias: subcategorias, periodo: .monthly).spent
     }
 
     /// Lo gastado en el período en curso con lo elegido (la barra de la tarjeta del resumen).
-    private var gastadoActual: Double {
+    private var gastadoActual: TutorialPlanningMath.BudgetSpent {
         gastado(subcategorias: subcategoriasElegidas, periodo: estado.periodo)
     }
 
     /// Lo gastado el período anterior con lo elegido: de ahí salen los topes sugeridos.
     private var gastadoAnterior: Double {
         guard let fecha = Logica.fechaDelPeriodoAnterior(estado.periodo) else { return 0 }
-        return gastado(subcategorias: subcategoriasElegidas, periodo: estado.periodo, ahora: fecha)
+        return gastado(subcategorias: subcategoriasElegidas, periodo: estado.periodo, ahora: fecha).spent
     }
 
-    private func dinero(_ valor: Double) -> String {
-        appPreferences.currency(valor, currencyCode: moneda)
+    private func dinero(_ valor: Double, aproximado: Bool = false) -> String {
+        appPreferences.currency(valor, currencyCode: moneda, isEstimate: aproximado)
     }
 
     // MARK: - Avance

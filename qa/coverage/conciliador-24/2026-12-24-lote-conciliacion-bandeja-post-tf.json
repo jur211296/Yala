@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "conciliador-interes-junto-cobros-identicos-y-ajuste-anterior"
+  ],
+  "coverage": "unit:YalaTests/LoteConciliacionBandejaPostTF (InteresJuntoTests: una fila de intereses para varias compras con una ya en cuotas; CobrosIdenticosTests: todas las formas de contestar sin que un «Sí» se vuelva a preguntar; AjusteDelCierreTests: el ajuste del período anterior se deshace una sola vez, de punta a punta en SwiftData) — YAL-742, datos inventados. El aviso de la tarjeta, por captura (GotaDeEsperaCapturas).",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Conciliador/AjusteDelCierre.swift"
+  ]
+}

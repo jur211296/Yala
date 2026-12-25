@@ -66,8 +66,8 @@ struct RestaurarConGota<Barra: View>: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: DS.Spacing.lg) {
-                    GotaTrabajando(estado: RestaurarConGotaLogica.estado(fase: fase, cifras: cifras),
-                                   lado: GotaTrabajandoLado.restaurar, repite: !terminado)
+                    GotaDeEspera(estado: RestaurarConGotaLogica.estado(fase: fase, cifras: cifras),
+                                 lado: GotaDeEsperaLado.restaurar, sigue: !terminado, luz: .cuenta)
                         .mascotaContexto(.bienvenida)
                     textos
                     barra

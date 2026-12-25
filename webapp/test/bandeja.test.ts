@@ -184,7 +184,7 @@ function sembrar(w: World, u: TestUser) {
     // De tu IA, de hoy (15-dic en Lima), sin categoría.
     { sync_id: "ia", note: "Cena", amount: -60, date: "2026-12-15T23:00:00Z", created_at: "2026-12-16T01:00:00Z", status_raw: "pending", source_type_raw: "aiConnector", evidence: "Claude", needs_user_input: ["subcategory"], account_ref: C1, cached_account_name: "Vieja", confidence_amount: "0.62" },
     // Estado de cuenta, el día anterior: «Ya registrado» con el registro de las 10:00.
-    { sync_id: "estado", note: "Wong", amount: -42.5, date: "2026-12-15T17:00:00Z", created_at: "2026-12-16T02:00:00Z", status_raw: "pending", source_type_raw: "bankStatement", evidence: "WONG SAN ISIDRO", account_ref: C1, subcategory_ref: S1, tag_refs: [T1], needs_user_input: [] },
+    { sync_id: "estado", note: "Wong", amount: -42.5, date: "2026-12-15T17:00:00Z", created_at: "2026-12-16T02:00:00Z", status_raw: "pending", source_type_raw: "bankStatement", evidence: "WONG SAN ISIDRO\ncuotas:12:0.349:2026-10-10", account_ref: C1, subcategory_ref: S1, tag_refs: [T1], needs_user_input: [] },
     // Unido: Apple Pay que absorbió el correo.
     { sync_id: "unido", note: "Wong", amount: -42.5, date: "2026-12-14T17:00:00Z", created_at: "2026-12-14T17:00:00Z", status_raw: "pending", source_type_raw: "applePay", join_record_raw: unido, needs_user_input: ["account"] },
     // De un grupo, sin monto ni fecha.
@@ -237,6 +237,7 @@ describe("/api/bandeja", () => {
     const estado = porId.get("estado")!;
     expect(estado.origen).toEqual({ tipo: "bankStatement" });
     expect(estado.categoria).toBe("Restaurantes");
+    expect(estado.evidence).toBe("WONG SAN ISIDRO"); // sin la línea en que la app guarda las cuotas
     expect(estado.etiquetas).toEqual(["Viaje"]);
     expect(estado.yaRegistrado).toEqual({ dia: "2026-12-15", nota: "Wong", importe: -42.5, divisa: "PEN" });
 
