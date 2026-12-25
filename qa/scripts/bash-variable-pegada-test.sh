@@ -3,8 +3,8 @@
 #
 #   bash qa/scripts/bash-variable-pegada-test.sh
 #
-# Siete casos con ficheros de juguete, el repo real (tiene que salir limpio) y, si la máquina tiene
-# el bash 3.x de macOS, la prueba del fenómeno: el script de juguete muere de verdad con
+# Siete casos con ficheros de juguete, un repo de juguete con scripts sin añadir a Git, el repo real (tiene
+# que salir limpio) y, si la máquina tiene el bash 3.x de macOS, la prueba del fenómeno: el script de juguete muere con
 # «unbound variable» en en_US.UTF-8 y su versión con llaves no. En Linux ese último caso se salta
 # y lo dice: allí el bash 5 no tiene el fallo, que es justo por lo que hace falta el detector.
 set -uo pipefail
@@ -35,6 +35,22 @@ caso con-espacio     0 ""            $'#!/bin/bash\nX=1\necho "$X — bien"'
 caso comentario      0 ""            $'#!/bin/bash\n  # un ejemplo: "$X»" no vale\ntrue'  # variable-pegada: literal
 caso literal-marcado 0 ""            $'#!/bin/bash\necho \'$X»\'  # variable-pegada: literal'
 caso sintaxis        1 "SINTAXIS"    $'#!/bin/bash\nif true; then\necho sin fi'
+
+# Un script recién creado, sin `git add`: el gate corre antes de añadirlo y tiene que verlo. Lo ignorado y marketing/, no.
+R="$T/repo"; mkdir -p "$R/marketing" "$R/hooks"
+git -C "$R" init -q 2>/dev/null
+printf '%s\n' '#!/bin/bash' 'true' > "$R/limpio.sh"
+printf '%s\n' 'ignorado.sh' > "$R/.gitignore"
+git -C "$R" add limpio.sh .gitignore
+printf '%s\n' '#!/bin/bash' 'echo "$X»"' | tee "$R/ignorado.sh" "$R/marketing/ajeno.sh" >/dev/null  # variable-pegada: literal
+salida=$(cd "$R" && bash "$S" 2>&1); rc=$?
+if [ "$rc" = 0 ]; then ok "lo ignorado y marketing/ no se miran"; else mal "lo ignorado y marketing/ no se miran" "$salida"; fi
+for nuevo in nuevo.sh hooks/nuevo; do
+  printf '%s\n' '#!/bin/bash' 'echo "$X»"' > "$R/$nuevo"  # variable-pegada: literal
+  salida=$(cd "$R" && bash "$S" 2>&1); rc=$?
+  if [ "$rc" = 1 ] && [[ "$salida" == *"PEGADA ${nuevo}:2:"* ]]; then ok "sin añadir: ${nuevo}"; else mal "sin añadir: ${nuevo}" "rc ${rc}: ${salida}"; fi
+  rm -f "$R/$nuevo"
+done
 
 # El repo real: ningún script de qa/ ni de los hooks puede tener una.
 salida=$(cd "$AQUI" && bash "$S" 2>&1); rc=$?
