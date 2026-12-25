@@ -93,6 +93,17 @@ struct TransactionDetailSheet: View {
     }
 
     var body: some View {
+        // El registro puede irse con la ficha abierta (otro dispositivo, o el saldo inicial que se reemplaza al editarlo): en
+        // iOS 27 leer un `@Model` borrado aborta.
+        if transaction.isDeleted || transaction.modelContext == nil {
+            Color.clear
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch presentation {
         case .sheet:
             detailContent

@@ -111,6 +111,9 @@ import SwiftData
         // Editar el importe borra y vuelve a crear el movimiento, pero la tarjeta sigue apuntada desde el mismo día: el
         // estado de cuenta lo mira para saber qué corte ya traía esta deuda (`CreditCardStatementLogic`).
         let recordedAt = zombies.map(\.createdAt).min()
+        // En una tarjeta, la fila nueva dice que se editó y qué partes tiene ya descontadas: si otro teléfono pasó una a
+        // cuotas sin conexión, ninguno de los dos cambios se pierde (YAL-748). Antes de borrar las de antes.
+        let anotacion = SaldoInicialEnCuotasService.anotacionAlEditar(account, anteriores: zombies)
         for zombie in zombies {
             context.delete(zombie)
         }
@@ -133,6 +136,7 @@ import SwiftData
         transaction.subcategory = subcategory
         transaction.balanceAdjustmentType = typeInitialBalance
         if let recordedAt { transaction.createdAt = recordedAt }
+        transaction.metaRef = anotacion
 
         context.insert(transaction)
         transaction.recalculatePreferredCurrency(context: context)

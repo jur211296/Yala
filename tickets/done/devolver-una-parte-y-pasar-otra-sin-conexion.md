@@ -1,10 +1,11 @@
 ---
 id: devolver-una-parte-y-pasar-otra-sin-conexion
-status: backlog
+status: done
 priority: low
 area: "credit-cards, sync"
 created: 2026-12-24
 updated: 2026-12-24
+card: YAL-748
 source: "encargo 2026-12-24-saldo-inicial-tarjeta-cuotas-offline (YAL-741)"
 ---
 
@@ -20,3 +21,7 @@ que la persona borró en Registros, que sí debe bajar la deuda. No se ha visto 
 ## Propuesta
 
 Que «Devolver al saldo inicial» deje constancia de que la parte volvió, sin un registro a la vista ni campos nuevos.
+
+## Resuelto (2026-12-24, YAL-748)
+
+Devolver una parte cambia la fila del saldo inicial por otra que recuerda que volvió. El detalle, en `grupos-y-saldo-de-tarjeta`.

@@ -52,6 +52,8 @@ final class ConciliadorModelo: Identifiable {
         var ajustado = false
         /// Gastos que ya estaban y pasaron a cuotas.
         var pasadosACuotas = 0
+        /// Qué cifras de la principal llevan «≈».
+        var aproximado = Aproximado()
         /// Una entrada por línea de la tarjeta, la principal primero (una sola en una cuenta normal).
         var lineas: [ResumenLinea] = []
 
@@ -61,12 +63,22 @@ final class ConciliadorModelo: Identifiable {
         }
     }
 
+    /// Las cifras del cierre que salen de un total que Yala calculó (una compra en cuotas sin total): llevan «≈», como en
+    /// la pantalla anterior (YAL-748).
+    struct Aproximado: Equatable {
+        var final = false
+        var banco = false
+        /// La diferencia entre los dos: lo calculado que se marcó está en ambos y se anula.
+        var diferencia = false
+    }
+
     /// El cierre de una línea: su saldo y si se ajustó.
     struct ResumenLinea: Equatable {
         let lineaID: UUID
         let moneda: String
         let saldoFinal: Double
         let saldoBanco: Double
+        var aproximado = Aproximado()
         var ajustado = false
 
         var cuadra: Bool { ajustado || ConciliadorMotor.cuadra(saldoFinal, saldoBanco) }
@@ -645,11 +657,27 @@ final class ConciliadorModelo: Identifiable {
     /// Si el saldo que se enseña lleva «≈»: lo que Yala calculó de compras sin total llega al umbral de siempre. El de Yala
     /// cuenta solo lo marcado; el del banco, todas las completas.
     func esAproximado(_ resultado: ConciliadorMotor.Resultado, delBanco: Bool) -> Bool {
-        let calculado = resultado.faltan
-            .filter { comprasCompletas.contains($0.id) && (delBanco || marcadas.contains($0.id)) }
+        ApproximateMarkThreshold.marks(
+            approximate: calculado(resultado) { delBanco || marcadas.contains($0) },
+            total: abs(delBanco ? saldoBanco(resultado) : saldoFinal(resultado)))
+    }
+
+    /// Lo mismo, para lo que falta entre los dos: solo cuenta lo calculado que NO se marcó, que está en el del banco y no en
+    /// el de Yala.
+    private func diferenciaEsAproximada(_ resultado: ConciliadorMotor.Resultado) -> Bool {
+        ApproximateMarkThreshold.marks(approximate: calculado(resultado) { !marcadas.contains($0) },
+                                       total: abs(saldoBanco(resultado) - saldoFinal(resultado)))
+    }
+
+    /// Lo que Yala calculó de las compras completas que cumplen `cuenta`.
+    private func calculado(_ resultado: ConciliadorMotor.Resultado, cuenta: (Int) -> Bool) -> Double {
+        resultado.faltan.filter { comprasCompletas.contains($0.id) && cuenta($0.id) }
             .compactMap { resultado.propuestas[$0.id] }.filter(\.montoAproximado).map(\.monto).reduce(0, +)
-        return ApproximateMarkThreshold.marks(approximate: calculado,
-                                              total: abs(delBanco ? saldoBanco(resultado) : saldoFinal(resultado)))
+    }
+
+    private func aproximado(_ resultado: ConciliadorMotor.Resultado) -> Aproximado {
+        Aproximado(final: esAproximado(resultado, delBanco: false), banco: esAproximado(resultado, delBanco: true),
+                   diferencia: diferenciaEsAproximada(resultado))
     }
 
     /// Lo que dice el banco en una línea, con las compras en cuotas que se registran completas contadas enteras.
@@ -798,13 +826,13 @@ final class ConciliadorModelo: Identifiable {
         let aBandeja = destino == .bandeja ? elegidos.count : elegidos.count - registrados
         let porLinea = zip(lineas, todos).map { linea, r in
             ResumenLinea(lineaID: linea.shortcutID, moneda: linea.currencyCode, saldoFinal: saldoFinal(r),
-                         saldoBanco: saldoBanco(r))
+                         saldoBanco: saldoBanco(r), aproximado: aproximado(r))
         }
         resumen = Resumen(
             registrados: registrados, aBandeja: aBandeja, montosCambiados: montosCambiados, movidos: movidosHechos,
             saldoFinal: saldoFinal,
             saldoBanco: saldoBanco(resultado), destino: destino, fueRegalo: acceso == .regalo,
-            pasadosACuotas: pasadosACuotas, lineas: porLinea)
+            pasadosACuotas: pasadosACuotas, aproximado: aproximado(resultado), lineas: porLinea)
         fase = .listo
     }
 

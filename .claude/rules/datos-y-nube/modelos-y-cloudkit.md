@@ -46,8 +46,15 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   de menor `id`) y quien entra lleva `shareID(expenseID:memberID:)`, el mismo en todo teléfono. Con la misma fila hace falta la otra
   mitad: `GroupsSyncClient.appendRestOfEditedSplits` sube también los repartos que no cambiaron y el importe del gasto, porque
   reescribir un valor idéntico no emite y quedaban partes de una edición con partes de la otra. ⇒ un camino nuevo que cambie repartos
-  pasa por `updateExpense`. Lo fija `DosPersonasEditanElMismoGastoTests`; lo que no cubre (la web, versiones anteriores, añadir a
-  alguien a la vez), en `editar-un-gasto-de-grupo-a-la-vez-desde-la-web-o-con-otra-gente`.
+  pasa por `updateExpense`. Lo fija `DosPersonasEditanElMismoGastoTests`.
+  **Y las partes que deja una edición anterior se quitan al bajar la que manda (YAL-748, 24-dic-2026).** Si una persona añade a
+  alguien y otra cambia el reparto sin él, o una edita desde una versión que borra y crea, quedaban partes de más. Como una edición
+  sube entera, sus partes llevan en el HLC el mismo instante y teléfono que el importe del gasto: `RepartoDeLaUltimaEdicion` quita
+  las demás solo si esas, por sí solas, suman el gasto, y el borrado sale con el HLC de esa edición, no con el de ahora, para que
+  una posterior lo gane. Las que llegan sin su gasto no se juzgan: con `editedAt`, que también cambia al editar solo el concepto, se borraba una buena. ⇒ **un camino nuevo que escriba el importe de un gasto sube con él todas sus partes en el mismo
+  guardado**; si no, esa regla no lo reconoce. No cubre una edición partida entre dos páginas del pull ni la que el servidor
+  recortó por venir con la hora adelantada. La web reutiliza la cuota de cada persona (`editWebExpense`, con
+  `web8_03` en la base). Lo fija `RepartosEditadosALaVezTests`.
 
 - **`#Predicate` GENÉRICO-PROTOCOLO crashea (`DataUtilities.swift:85`) — usa concreto por tipo:** NUNCA un fetch genérico `func f<T: SomeProto>(…) { FetchDescriptor<T>(predicate: #Predicate { $0.id == id }) }` donde `id` es un **requisito del protocolo** — `$0.id` resuelve al keypath del **witness del protocolo**, que SwiftData NO puede casar con el keypath concreto `\ConcreteType.id` del schema → `Fatal error: Couldn't find \X.<computed …> on X` al EJECUTAR el fetch (SIGTRAP, no atrapable). Síntoma: dos keypaths distintos para `id` en el mensaje. SIEMPRE `#Predicate<ConcreteType> { $0.id == id }` **concreto por tipo** (los concretos resuelven en CUALQUIER `ModelContext`; si necesitas DRY, un genérico que solo EJECUTE un `FetchDescriptor<T>` ya construido concretamente es seguro). Costó el crash de "generar enlace / forzar sync" en Grupos (`fetchByID<T: HasUUID>`/`deleteModel` → 5 helpers concretos `splitGroup/Expense/…(byID:in:)`, protocolo `HasUUID` ELIMINADO como footgun; commit `c74349fc`). El `ModelContext(container)` dedicado NO era la causa (los `#Predicate` concretos del mismo archivo nunca crashearon ahí). **Variante 2 (device, 2026-07-09, spike S6): `localizedStandardContains` sobre una propiedad OPCIONAL coalescada (`(x.note ?? "").localizedStandardContains(y)`) genera `TERNARY(...) CONTAINS[cdl]` que el SQL de SwiftData NO implementa → `NSInvalidArgumentException` en SQL generation, excepción ObjC que el `do/catch` de Swift NO atrapa (crash).** Compila limpio; solo revienta al EJECUTAR contra el store. Patrón seguro probado en device: igualdad exacta (`$0.note == x`, disjunción de variantes conocidas si hace falta). Si necesitas substring de verdad sobre opcional, testéalo en device ANTES de confiar en él (commit `4a270b4a`).
 
@@ -113,4 +120,10 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   saldo inicial de una tarjeta lleva en `metaRef` la lista de partes descontadas y cada parte cuánto salió, así que el
   guardado que gane basta para completar el otro (`SaldoInicialEnCuotasLogic.pendiente`). Tres condiciones: la lista y el
   importe se escriben SIEMPRE en el mismo guardado; una fila sin lista ya cuadra y no se toca; y una parte anotada que no
-  está no se repone (la persona la borró, o aún no llegó).
+  está no se repone (la persona la borró, o aún no llegó), salvo que conste devuelta.
+  **Lo que no puede perder contra el guardado del otro no se escribe en esa fila: se reemplaza por otra (YAL-748).** Devolver una
+  parte y editar el saldo inicial borran la fila y crean una igual con otra identidad (`SaldoInicialEnCuotasService.rehacer`,
+  `InitialBalanceService.setInitialBalance`): el guardado del otro cae sobre la vieja y la nueva trae la constancia en su
+  `metaRef`. Si el choque revive la vieja, `fundir` deja una con una regla que solo mira lo guardado (edición, versión y un
+  número al azar que desempata), la misma en todos los teléfonos. ⇒ un escritor nuevo del saldo inicial de una tarjeta que cambie
+  lo que se debe pasa por esos caminos, no por `saldo.amount = …`. Lo fija `SaldoInicialDosTelefonosTests`.

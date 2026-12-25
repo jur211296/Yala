@@ -3208,7 +3208,13 @@ final class GroupsSyncClient {
         // El reloj del pull parte del persistido si va por delante del de memoria: el drain lo carga, pero un pull que llegue
         // sin drain previo en este proceso escribiría abajo (`clockLatestHLC`) un reloj fresco encima del adelantado.
         adoptPersistedClockIfAhead(cursor)
+        // Lo que la persona guardó mientras la página venía sigue en el historial: sin capturarlo, sus partes recién escritas
+        // parecerían de una edición anterior. Si no se puede capturar, no se retira nada.
+        let retiresOldShares = page.deltas.contains {
+            $0.op == .upsert && $0.entityType == GroupEntityEmissionMap.splitShare.table
+        } && drainOnce(context: context)
         var clockRejections: (count: Int, firstReason: String?) = (0, nil)
+        var retiredShares: [GroupSyncOutbox] = []
         do {
             try saveWithAuthor(context) {
                 for delta in page.deltas {
@@ -3248,6 +3254,9 @@ final class GroupsSyncClient {
                 // Un eco que vuelve al puente reescribe sus transacciones personales: entonces la página SÍ cambió lo que
                 // la app enseña y avisa (revisor del gate, ronda 2), o una pantalla se quedaría con objetos ya borrados.
                 if _testThrowOnSplitFetch { throw CocoaError(.fileReadUnknown) }
+                if retiresOldShares {
+                    retiredShares = try retireSharesOfOlderEdits(page, context: context, echo: &echo)
+                }
                 try echo.keepOnlySharesOfKnownExpenses(context: context)
                 if echo.addBackStillNeeded(to: &bridgeExpenseIDs, settlements: &bridgeSettlementIDs,
                                            pending: GroupsPendingBridgeIntent.pending,
@@ -3306,6 +3315,7 @@ final class GroupsSyncClient {
         // esta línea las filas YA están en disco con el cursor avanzado: cualquier hueco entre ambas cosas
         // es una ventana donde el gasto existe y su intención no.
         armBridgeIntent(expenseIDs: bridgeExpenseIDs, settlementIDs: bridgeSettlementIDs)
+        for row in retiredShares { writeMirrorEntry(for: row) }
         if clockRejections.count > 0 {
             GroupsSyncBreadcrumb.groupsClockReceiveRejected(count: clockRejections.count,
                                                             reason: clockRejections.firstReason ?? "")
@@ -3951,6 +3961,57 @@ final class GroupsSyncClient {
         echo.changedData = true
         echo.changedShareExpenseIDs.insert(model.expenseID)
         if let previous = before?.expenseID { echo.changedShareExpenseIDs.insert(previous) }
+    }
+
+    /// Quita las partes que dejó una edición anterior de un gasto que baja en esta página (`RepartoDeLaUltimaEdicion`,
+    /// YAL-748) y encola su borrado, para que el servidor y los demás teléfonos queden igual. El borrado lleva el reloj de
+    /// la edición que manda, no el de ahora: es como si lo hubiera hecho ella, y una edición posterior que vuelva a contar
+    /// con esa persona la gana. Sin sesión, o con un cambio de este teléfono sin subir en ese gasto, no se decide.
+    private func retireSharesOfOlderEdits(
+        _ page: GroupPulledPage, context: ModelContext, echo: inout GroupPageEchoTally
+    ) throws -> [GroupSyncOutbox] {
+        guard let owner = currentUserIDProvider(), !owner.isEmpty else { return [] }
+        var clocks: [UUID: String] = [:]
+        var edited: [UUID: GroupPulledDelta] = [:]
+        for delta in page.deltas where delta.op == .upsert {
+            guard let id = delta.syncID else { continue }
+            if delta.entityType == GroupEntityEmissionMap.splitShare.table {
+                clocks[id] = delta.fieldHlcs["gshare"]
+            } else if delta.entityType == GroupEntityEmissionMap.splitExpense.table, delta.fieldHlcs["gmoney"] != nil {
+                edited[id] = delta
+            }
+        }
+        guard !edited.isEmpty, !clocks.isEmpty else { return [] }
+        let ids = Array(edited.keys)
+        let shares = Dictionary(grouping: try context.fetch(FetchDescriptor<SplitShare>(
+            predicate: #Predicate { ids.contains($0.expenseID) })).filter { !$0.isDeleted }, by: \.expenseID)
+
+        var rows: [GroupSyncOutbox] = []
+        for (id, delta) in edited.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
+            guard let clock = delta.fieldHlcs["gmoney"], let suyas = shares[id],
+                  let expense = try fetchSplitExpense(id: id, context: context) else { continue }
+            let leftovers = Set(RepartoDeLaUltimaEdicion.sobrantes(
+                importe: expense.amount, relojDelGasto: clock,
+                partes: suyas.map { .init(id: $0.id, importe: $0.amount, reloj: clocks[$0.id]) }))
+            guard !leftovers.isEmpty else { continue }
+            let touched = suyas.map(\.id) + [id]
+            let unsent = try context.fetchCount(FetchDescriptor<GroupSyncOutbox>(
+                predicate: #Predicate { touched.contains($0.syncID) && $0.rejectedReason == nil }))
+            guard unsent == 0 else { continue }
+            for share in suyas where leftovers.contains(share.id) {
+                let row = GroupSyncOutbox(
+                    syncID: share.id, groupID: share.groupZoneID, entityType: GroupSyncEntityType.splitShare,
+                    op: .tombstone, hlc: clock, fieldsJSON: "{}", author: Self.outboxSaveAuthor,
+                    tombstoneReason: SyncTombstoneReason.user.rawValue, createdAt: now(),
+                    ownerUserID: owner)
+                context.insert(row)
+                rows.append(row)
+                context.delete(share)
+            }
+            echo.changedData = true
+            echo.changedShareExpenseIDs.insert(id)
+        }
+        return rows
     }
 
     private func applySettlement(

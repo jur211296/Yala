@@ -35,6 +35,8 @@ descuadró antes de este arreglo no se puede reconocer: se corrige editando el s
 
 ## Lo que no cubre
 
+Los dos primeros se resolvieron el mismo día en `grupos-y-saldo-de-tarjeta` (YAL-748).
+
 - Un teléfono devuelve una parte entera al saldo inicial y otro, sin conexión, pasa otra: si el segundo guarda el último, la
   parte devuelta se pierde de la deuda. Ya pasaba, y no se distingue de borrar la parte en Registros.
 - Editar el saldo inicial de la cuenta en un teléfono mientras otro, sin conexión, pasa una parte.

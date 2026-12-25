@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CONCILIADOR-LISTO-APROXIMADO"
+  ],
+  "coverage": "unit:YalaTests/ConciliadorListoAproximadoTests — 2026-12-24 (YAL-748): «Listo» marca con «≈» el saldo, lo que dice el banco y la diferencia cuando salen de un total que Yala calculó en una compra en cuotas, como la pantalla anterior.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Conciliador/ConciliadorModelo.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorListoView.swift"
+  ]
+}

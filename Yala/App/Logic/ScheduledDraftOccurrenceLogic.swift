@@ -75,7 +75,8 @@ enum ScheduledDraftOccurrenceLogic {
     /// si la persona la editó) y el que retiene esa ocurrencia. La fecha que llega no se reinterpreta: con un pago de
     /// lunes y jueves, leer un jueves como la próxima fecha retiraba el pendiente del lunes (revisor con checklist,
     /// ronda 2). Un pendiente fechado en una ocurrencia anterior ya cubierta (pagada ese día o saltada) es un adelanto de
-    /// la próxima fecha, como en `approvalAdvancesPointer`.
+    /// la próxima fecha, como en `approvalAdvancesPointer`. `draftDate` es la que dice qué ocurrencia es
+    /// (`InboxDraft.scheduledOccurrenceDate`): un pendiente unido a un cargo lleva además la del banco, que aquí no cuenta.
     static func retiresOnResolving(
         draftDate: Date, occurrence: Date, schedule: Schedule,
         isAccountedFor: (Date) -> Bool = { _ in false }, calendar: Calendar = .current
@@ -246,6 +247,32 @@ enum ScheduledDraftOccurrenceLogic {
                 calendar: calendar
             ) ?? shifted
         }
+    }
+}
+
+extension InboxDraft {
+    /// La fecha con la que este borrador dice QUÉ ocurrencia de su pago es. Al unirse a un cargo del banco el borrador toma la
+    /// fecha del cargo, que no es una fecha del pago: la suya es la de antes de unir (YAL-705, YAL-748). La leen aprobar,
+    /// descartar, devolver a pendientes y los barridos: con `date` a secas, un atrasado ya unido se leía como la próxima
+    /// fecha y se la llevaba.
+    var scheduledOccurrenceDate: Date {
+        if case .record(let record) = InboxJoinRecord.read(joinRecordRaw), record.holderIsPlanned,
+           let planned = record.holderBefore.date {
+            return planned
+        }
+        return effectiveDate
+    }
+
+    /// Fija la ocurrencia de este borrador al descartarlo. En uno unido va en lo de antes de unir, y conserva la fecha del
+    /// cargo; en los demás es su fecha.
+    func setScheduledOccurrenceDate(_ occurrence: Date) {
+        guard case .record(var record) = InboxJoinRecord.read(joinRecordRaw), record.holderIsPlanned else {
+            date = occurrence
+            return
+        }
+        record.holderBefore.date = occurrence
+        // Sin poder escribirlo se queda como estaba: el registro guarda lo que «Separar» devuelve.
+        if let raw = record.encoded() { joinRecordRaw = raw }
     }
 }
 

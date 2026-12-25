@@ -242,9 +242,12 @@ final class DraftService {
     /// avanzar: solo se borra el draft y se refresca. NO invoca `approveDraft` (no crea una
     /// `TransactionItem` personal — el gasto ya vive en el grupo).
     func handleDraftConvertedToGroupExpense(_ draft: InboxDraft, context: ModelContext) {
+        // Antes de borrar: leer un `@Model` borrado aborta.
+        let keys = Self.draftKeys([draft])
         do {
             deleteInboxDraftPruningRow(draft, in: context)
             try context.save()
+            closeAlertsOfResolvedDraft(keys: keys)
             SessionState.shared.incrementDataVersion()
             WidgetDataCache.updateCache(context: context)
         } catch {
@@ -1191,7 +1194,7 @@ final class DraftService {
         guard draft.status == .pending,
               ScheduledDraftOccurrenceLogic.holdsAnOccurrence(draft.sourceType),
               let payment = scheduledPayment(of: draft, in: context) else { return false }
-        let draftDate = draft.date ?? draft.createdAt
+        let draftDate = draft.scheduledOccurrenceDate
         let schedule = payment.occurrenceSchedule
         guard let occurrence = ScheduledDraftOccurrenceLogic.occurrenceToSkipOnDismiss(
             draftDate: draftDate, schedule: schedule
@@ -1213,7 +1216,7 @@ final class DraftService {
                 other.persistentModelID != draftID && !other.isDeleted && other.status == .pending
                     && ScheduledDraftOccurrenceLogic.holdsAnOccurrence(other.sourceType)
                     && ScheduledDraftOccurrenceLogic.heldOccurrence(
-                        draftDate: other.date ?? other.createdAt, schedule: schedule
+                        draftDate: other.scheduledOccurrenceDate, schedule: schedule
                     ) == occurrence
             }
             if stillHeld { return false }
@@ -1228,7 +1231,7 @@ final class DraftService {
         let today = Calendar.current.startOfDay(for: Date.now)
         if keepsTheOccurrenceDate, occurrence <= today,
            !Calendar.current.isDate(draftDate, inSameDayAs: occurrence) {
-            draft.date = occurrence
+            draft.setScheduledOccurrenceDate(occurrence)
         }
         if Calendar.current.isDate(occurrence, inSameDayAs: schedule.nextDueDate), occurrence <= today {
             ScheduledPaymentDraftService.advanceToNextDueDate(payment: payment)
@@ -1260,7 +1263,7 @@ final class DraftService {
         guard ScheduledDraftOccurrenceLogic.holdsAnOccurrence(draft.sourceType),
               let payment = scheduledPayment(of: draft, in: context),
               let occurrence = ScheduledDraftOccurrenceLogic.occurrenceToRestoreOnReturn(
-                draftDate: draft.date ?? draft.createdAt, schedule: payment.occurrenceSchedule,
+                draftDate: draft.scheduledOccurrenceDate, schedule: payment.occurrenceSchedule,
                 isSkipped: payment.isDateSkipped
               ) else { return false }
         payment.unskipDate(occurrence)
@@ -1327,6 +1330,14 @@ final class DraftService {
         #endif
         guard !SwiftDataConfiguration.isRunningTests else { return }
         Task { await NotificationService.shared.limpiarAvisos(deBorradores: keys) }
+    }
+
+    /// Cierra el aviso y la tarjeta de un borrador que se guardó como gasto de grupo, y los de los cargos que absorbió
+    /// (YAL-748). Lo mismo que `approveDraft`, para los dos caminos que no pasan por él: el formulario de grupo de un pago
+    /// planificado y el de un gasto personal convertido. `keys` sale de `draftKeys`, leído ANTES de borrar.
+    func closeAlertsOfResolvedDraft(keys: Set<String>) {
+        clearNotices(ofDraftKeys: keys)
+        closeLiveCards(ofDraftKeys: keys, approved: true)
     }
 
     /// Tras un lote: retira los avisos de los borradores que ya no están pendientes. Los que el lote dejó en la Bandeja

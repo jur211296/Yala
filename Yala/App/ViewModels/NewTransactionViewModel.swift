@@ -1132,8 +1132,9 @@ final class NewTransactionViewModel {
             effectiveRate = 1.0
         }
 
-        let transaction: TransactionItem
+        var transaction: TransactionItem
         if let existing = editingTransaction {
+            let previous = (amount: existing.amount, account: existing.account)
             // Si esta TX venía de una transferencia y el usuario cambió el tipo a gasto/ingreso,
             // el partner (inflow) quedaría huérfano con balanceAdjustmentType == transfer y el mismo
             // transferPairID, inflando el saldo de la cuenta destino sin posibilidad de auto-cura
@@ -1163,6 +1164,10 @@ final class NewTransactionViewModel {
             transaction.isExchangeRateProvisional = !isExactConversion
             // Save need override if different from subcategory's need
             transaction.needOverride = selectedNeed?.rawValue
+            // El saldo inicial de una tarjeta pasa a otra fila, como al editarlo desde la cuenta (YAL-748).
+            if transaction.amount != previous.amount, transaction.account === previous.account {
+                transaction = SaldoInicialEnCuotasService.reemplazarAlEditar(transaction, context: context)
+            }
         } else {
             transaction = TransactionItem(
                 date: transactionDate,

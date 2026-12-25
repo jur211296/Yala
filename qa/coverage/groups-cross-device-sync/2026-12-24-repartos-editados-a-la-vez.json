@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "GRUPOS-REPARTO-DE-LA-ULTIMA-EDICION",
+    "GRUPOS-WEB-CONSERVA-LA-CUOTA"
+  ],
+  "coverage": "unit:YalaTests/RepartosEditadosALaVezTests + gateway:test/grupos-y-saldo-tarjeta-24 + sql:webapp/test/paridad/sql/grupos_gestion.sh — 2026-12-24 (YAL-748): con dos ediciones a la vez del mismo gasto (una añade a alguien, o una viene de la web o de una versión que borra y crea) queda el reparto de la última, que suma el gasto y tiene una parte por persona; y la web conserva la fila de la cuota de cada persona. Rojo sin el arreglo.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/Groups/GroupsSyncClient.swift",
+    "Yala/App/Logic/RepartosDeGrupo/**",
+    "gateway/src/web/groupsWriter.ts"
+  ]
+}

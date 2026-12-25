@@ -1,10 +1,10 @@
 ---
 id: cierre-2-4-hallazgos-del-revisor-de-la-integracion
-status: backlog
+status: done
 priority: medium
 area: "inbox, scheduled-payments, groups, conciliador"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 card: YAL-748
 source: "revisor con checklist sobre la integración de 15 PR del cierre de 2.4 (YAL-735)"
 ---
@@ -25,3 +25,7 @@ Leídos en el código, sin reproducir. Ninguno borra un registro ni cuenta diner
    compra en cuotas se calculó. `ConciliadorListoView.monto`: guardar `esAproximado` en `Resumen` y `ResumenLinea`.
 4. **Si falla la primera lectura de las ventas, el Flujo de caja llama «Lo que te devuelven de una venta» a cualquier cobro con pago
    enlazado**, hasta la siguiente lectura buena. `PrestamosEnEstadisticas`, el respaldo.
+
+## Resuelto (2026-12-24, YAL-748)
+
+Los cuatro, con prueba. El detalle, en `grupos-y-saldo-de-tarjeta`.

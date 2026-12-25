@@ -255,7 +255,7 @@ struct ScheduledPaymentDraftService {
             guard let paymentID = draft.sourceScheduledPaymentID, let payment = paymentsByID[paymentID],
                   !payment.skippedDatesRaw.isEmpty,
                   ScheduledDraftOccurrenceLogic.belongsToADismissedOccurrence(
-                    draftDate: draft.date ?? draft.createdAt, schedule: payment.occurrenceSchedule,
+                    draftDate: draft.scheduledOccurrenceDate, schedule: payment.occurrenceSchedule,
                     isSkipped: payment.isDateSkipped
                   ) else { continue }
             DraftService.cacheArchiveDisplayValues(draft)
@@ -396,7 +396,7 @@ struct ScheduledPaymentDraftService {
                 paymentID: paymentID,
                 sourceTypeRaw: draft.sourceTypeRaw,
                 occurrence: ScheduledDraftOccurrenceLogic.heldOccurrence(
-                    draftDate: draftDate, schedule: payment.occurrenceSchedule, calendar: calendar),
+                    draftDate: draft.scheduledOccurrenceDate, schedule: payment.occurrenceSchedule, calendar: calendar),
                 day: calendar.startOfDay(for: draftDate),
                 amount: draft.amount,
                 note: draft.note,
@@ -929,12 +929,9 @@ struct ScheduledPaymentDraftService {
     /// de pago nunca retrocede. Llamar ANTES de enlazar la transacción del borrador.
     private static func recordPaidOccurrence(of draft: InboxDraft, on payment: ScheduledPayment, context: ModelContext) {
         let paidDate = draft.date ?? Date.now
-        // Un gasto de grupo que absorbió un cargo lleva la fecha del banco: la ocurrencia es la de antes de unir (YAL-705).
-        var occurrenceDate = paidDate
-        if draft.sourceType == .groupScheduledExpense,
-           case .record(let record) = InboxJoinRecord.read(draft.joinRecordRaw), record.holderIsPlanned {
-            occurrenceDate = record.holderBefore.date ?? paidDate
-        }
+        // Un pago que absorbió un cargo lleva la fecha del banco: la ocurrencia es la de antes de unir (YAL-705 en los de
+        // grupo, YAL-748 en los personales).
+        let occurrenceDate = draft.scheduledOccurrenceDate
         let advances = ScheduledDraftOccurrenceLogic.approvalAdvancesPointer(
             draftDate: occurrenceDate, schedule: payment.occurrenceSchedule,
             isAccountedFor: { day in
@@ -975,6 +972,8 @@ struct ScheduledPaymentDraftService {
     /// del form. A diferencia de `handleDraftApproved`, el resultado es un SplitExpense (+ TX
     /// bridgeadas), no una `approvedTransaction` en el draft.
     static func handleGroupScheduledExpenseApproved(draft: InboxDraft, expenseID: String, context: ModelContext) {
+        // Antes de borrarlo: las claves del borrador y de los cargos que absorbió.
+        let keys = DraftService.draftKeys([draft])
         if let paymentIDString = draft.sourceScheduledPaymentID,
            let paymentUUID = UUID(uuidString: paymentIDString) {
             var descriptor = FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == paymentUUID })
@@ -1007,6 +1006,7 @@ struct ScheduledPaymentDraftService {
         if !keepAsLearnedMark(draft) { context.delete(draft) }
         do {
             try context.save()
+            DraftService.shared.closeAlertsOfResolvedDraft(keys: keys)
         } catch {
             #if DEBUG
             print("ScheduledPaymentDraftService: error saving after group scheduled approval: \(error)")

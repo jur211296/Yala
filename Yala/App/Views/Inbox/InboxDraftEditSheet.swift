@@ -1008,7 +1008,7 @@ struct InboxDraftEditSheet: View {
             guard let payment = try modelContext.fetch(descriptor).first else { return }
             linkExistingViewModel.setContext(modelContext)
             didLinkExisting = false
-            linkExistingTarget = InboxLinkExistingTarget(payment: payment, occurrence: draft.effectiveDate)
+            linkExistingTarget = InboxLinkExistingTarget(payment: payment, occurrence: draft.scheduledOccurrenceDate)
         } catch {
             #if DEBUG
             print("InboxDraftEditSheet: Error fetching the planned payment to link: \(error)")

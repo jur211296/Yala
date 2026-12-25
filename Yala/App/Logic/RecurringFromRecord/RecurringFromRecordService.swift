@@ -387,7 +387,7 @@ enum RecurringFromRecordService {
         for draft in drafts where !draft.isDeleted && draft.status == .pending
             && ScheduledDraftOccurrenceLogic.holdsAnOccurrence(draft.sourceType) {
             let held = ScheduledDraftOccurrenceLogic.heldOccurrence(
-                draftDate: draft.date ?? draft.createdAt, schedule: schedule)
+                draftDate: draft.scheduledOccurrenceDate, schedule: schedule)
             guard coveredDays.contains(held) else { continue }
             DraftService.cacheArchiveDisplayValues(draft)
             draft.status = .rejected

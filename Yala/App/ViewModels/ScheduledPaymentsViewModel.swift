@@ -303,7 +303,7 @@ final class ScheduledPaymentsViewModel {
             let drafts = try context.fetch(descriptor)
             for draft in drafts where draft.sourceScheduledPaymentID == paymentID
                 && ScheduledDraftOccurrenceLogic.retiresOnResolving(
-                    draftDate: draft.effectiveDate, occurrence: occurrence, schedule: schedule,
+                    draftDate: draft.scheduledOccurrenceDate, occurrence: occurrence, schedule: schedule,
                     isAccountedFor: { skippedBefore.contains(ScheduledPayment.dateKey(for: $0)) }) {
                 draft.statusRaw = "rejected"
             }

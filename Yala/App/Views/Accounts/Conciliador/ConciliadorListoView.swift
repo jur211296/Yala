@@ -32,7 +32,8 @@ struct ConciliadorListoView: View {
     private func titulo(_ resumen: ConciliadorModelo.Resumen) -> String {
         if cuadraTodo(resumen) { return ConciliadorTexto.listoCuadra(modelo.mes) }
         if porLinea(resumen) { return L10n.ConciliadorTarjeta.listoAlgunaNoCuadra }
-        return ConciliadorTexto.listoA(monto(abs(resumen.saldoBanco - resumen.saldoFinal)))
+        return ConciliadorTexto.listoA(monto(abs(resumen.saldoBanco - resumen.saldoFinal),
+                                               aproximado: resumen.aproximado.diferencia))
     }
 
     var body: some View {
@@ -95,7 +96,8 @@ struct ConciliadorListoView: View {
     private var botones: some View {
         VStack(spacing: DS.Spacing.sm) {
             if let resumen = modelo.resumen, !porLinea(resumen), resumen.ofreceAjuste {
-                YalaSecondaryButton(ConciliadorTexto.ajustar(monto(resumen.saldoBanco - resumen.saldoFinal))) {
+                YalaSecondaryButton(ConciliadorTexto.ajustar(monto(resumen.saldoBanco - resumen.saldoFinal,
+                                                                   aproximado: resumen.aproximado.diferencia))) {
                     modelo.ajustar(context: modelContext)
                 }
                 .accessibilityIdentifier("conciliador_adjust")
@@ -116,15 +118,17 @@ struct ConciliadorListoView: View {
                              aBandeja: Int) -> some View {
         let nombre = ConciliadorTexto.nombreDeMoneda(linea.moneda)
         let saldo = linea.ajustado ? linea.saldoBanco : linea.saldoFinal
+        let aproximado = linea.ajustado ? linea.aproximado.banco : linea.aproximado.final
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             Label(linea.cuadra ? L10n.ConciliadorTarjeta.lineaCuadra(nombre)
                                : L10n.ConciliadorTarjeta.lineaA(nombre, monto: monto(abs(linea.saldoBanco - linea.saldoFinal),
-                                                                                     moneda: linea.moneda)),
+                                                                                     moneda: linea.moneda,
+                                                                                     aproximado: linea.aproximado.diferencia)),
                   systemImage: linea.cuadra ? "checkmark.circle.fill" : "equal.circle")
                 .font(DS.Typography.bodyBold)
                 .foregroundStyle(.thPrimaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(comoQuedo(saldo, moneda: linea.moneda, aBandeja: aBandeja))
+            Text(comoQuedo(saldo, moneda: linea.moneda, aproximado: aproximado, aBandeja: aBandeja))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.thSecondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -136,7 +140,8 @@ struct ConciliadorListoView: View {
                     .accessibilityIdentifier("conciliador_adjusted_\(linea.moneda)")
             } else if linea.ofreceAjuste(destino: destino) {
                 YalaSecondaryButton(ConciliadorTexto.ajustar(monto(linea.saldoBanco - linea.saldoFinal,
-                                                                   moneda: linea.moneda))) {
+                                                                   moneda: linea.moneda,
+                                                                   aproximado: linea.aproximado.diferencia))) {
                     modelo.ajustar(linea: linea.lineaID, context: modelContext)
                 }
                 .accessibilityIdentifier("conciliador_adjust_\(linea.moneda)")
@@ -160,18 +165,19 @@ struct ConciliadorListoView: View {
         if resumen.movidos > 0 { lineas.append(ConciliadorTexto.listoMovidos(resumen.movidos)) }
         // Con varias monedas, cada saldo va en el bloque de su línea.
         guard !porLinea(resumen) else { return lineas }
-        let saldo = resumen.aBandeja == 0 && resumen.ajustado ? resumen.saldoBanco : resumen.saldoFinal
-        lineas.append(comoQuedo(saldo, moneda: nil, aBandeja: resumen.aBandeja))
+        let delBanco = resumen.aBandeja == 0 && resumen.ajustado
+        lineas.append(comoQuedo(delBanco ? resumen.saldoBanco : resumen.saldoFinal, moneda: nil,
+                                aproximado: delBanco ? resumen.aproximado.banco : resumen.aproximado.final, aBandeja: resumen.aBandeja))
         return lineas
     }
 
-    private func comoQuedo(_ saldo: Double, moneda: String?, aBandeja: Int) -> String {
+    private func comoQuedo(_ saldo: Double, moneda: String?, aproximado: Bool, aBandeja: Int) -> String {
         ConciliadorTexto.listoComoQuedo(
             saldo, esTarjeta: AccountType(rawValue: modelo.cuenta.type) == .creditCard, aBandeja: aBandeja > 0,
-            monto: { monto($0, moneda: moneda) })
+            monto: { monto($0, moneda: moneda, aproximado: aproximado) })
     }
 
-    private func monto(_ valor: Double, moneda: String? = nil) -> String {
-        appPreferences.currency(valor, currencyCode: moneda ?? modelo.monedaCuenta)
+    private func monto(_ valor: Double, moneda: String? = nil, aproximado: Bool = false) -> String {
+        appPreferences.currency(valor, currencyCode: moneda ?? modelo.monedaCuenta, isEstimate: aproximado)
     }
 }
