@@ -26,7 +26,7 @@ import { ArrowLeftRight, ChevronDown, ChevronLeft, CircleAlert, Pencil, Plus, Re
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, getJson, porDia, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
-import { dayLabel, money, moneyParts, shortDate, todayKey } from "./format";
+import { dayLabel, instantFor, money, moneyParts, shortDate, todayKey } from "./format";
 import { cerrarAvisoDeEnvio, enviarDesdeHoja, envioFallidoActual, seguirEnvio, useHojaViva } from "./envioDesdeHoja";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
@@ -269,12 +269,6 @@ function List({ data, viejo, open, onOpen, onNuevo }: { data: ListaGrupos; viejo
 // ─── Escribir (opción A) ───────────────────────────────────────────────────────────────────────────────────────
 
 type Miembro = GrupoDetalle["miembros"][number];
-
-/** El instante que se guarda: hoy, ahora; otro día, a mediodía local (no cambia de día en ningún huso cercano). */
-export function instantFor(day: string): string {
-  if (day === todayKey()) return new Date().toISOString();
-  return new Date(`${day}T12:00:00`).toISOString();
-}
 
 /** Un id por formulario abierto: si el envío se repite (red lenta, doble toque), el gateway no lo duplica. */
 export function useOnceId(): string {

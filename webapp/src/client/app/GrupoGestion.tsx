@@ -13,11 +13,11 @@ import { Check, Copy, Settings, Trash2 } from "lucide-react";
 import { texts } from "../i18n";
 import { tGestion as tx } from "../i18n/areas/grupos";
 import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
-import { money, shortDate, todayKey } from "./format";
+import { instantFor, money, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
-import { AmountField, instantFor, Sheet, useOnceId, who } from "./Grupos";
+import { AmountField, Sheet, useOnceId, who } from "./Grupos";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import "./grupos-detalle.css";
 
