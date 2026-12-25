@@ -84,6 +84,10 @@ nonisolated struct InboxJoinRecord: Codable, Equatable, Sendable {
         var fields: Fields
         var sourceTypeRaw: String
         var createdAt: Date
+        /// `createdAt` al bit (`ClaveBorrador`): el registro guarda las fechas en milisegundos y la mitad vuelve con otros
+        /// bits. «Separar» recrea el gasto con ella, y así su aviso y su tarjeta se encuentran (YAL-722). Opcional: los
+        /// registros de antes no la traen.
+        var createdAtBits: String? = nil
         var rawText: String?
         var evidence: String?
         var confidenceAmount: Double?
@@ -91,6 +95,14 @@ nonisolated struct InboxJoinRecord: Codable, Equatable, Sendable {
         var confidenceMerchant: Double?
         var confidenceSubcategory: Double?
         var joinedAt: Date
+
+        /// La fecha de llegada exacta si el registro la trae; si no, la guardada en milisegundos. Unos bits que no sean de
+        /// esa misma fecha no se usan.
+        var createdAtExacta: Date {
+            guard let bits = createdAtBits.flatMap({ UInt64($0, radix: 16) }) else { return createdAt }
+            let exacta = Date(timeIntervalSinceReferenceDate: Double(bitPattern: bits))
+            return abs(exacta.timeIntervalSince(createdAt)) < 0.001 ? exacta : createdAt
+        }
     }
 
     // MARK: - Leer y escribir

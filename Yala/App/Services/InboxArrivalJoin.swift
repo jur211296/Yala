@@ -351,7 +351,7 @@ enum InboxArrivalJoin {
                 // El origen tal cual (también uno que este build no conozca) y el instante de llegada: con él, otro
                 // aparato reconoce el borrador de la IA (`AIConnectorDraftLogic.alreadyMaterialized`).
                 separated.sourceTypeRaw = member.sourceTypeRaw
-                separated.createdAt = member.createdAt
+                separated.createdAt = member.createdAtExacta
                 separated.cachedCurrencyCode = account?.currencyCode ?? member.fields.cachedCurrencyCode
                 context.insert(separated)
                 created.append(separated)
@@ -407,7 +407,7 @@ enum InboxArrivalJoin {
             }
             for member in record.members where member.sourceTypeRaw == DraftSourceType.aiConnector.rawValue {
                 known.append(AIConnectorDraftLogic.Existing(
-                    createdAt: member.createdAt, amount: member.fields.amount, note: member.fields.note))
+                    createdAt: member.createdAtExacta, amount: member.fields.amount, note: member.fields.note))
             }
         }
         return known
@@ -499,6 +499,7 @@ enum InboxArrivalJoin {
             fields: fields(of: draft),
             sourceTypeRaw: draft.sourceTypeRaw,
             createdAt: draft.createdAt,
+            createdAtBits: ClaveBorrador.de(draft.createdAt),
             rawText: draft.rawText,
             evidence: draft.evidence,
             confidenceAmount: draft.confidenceAmount,

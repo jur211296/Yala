@@ -259,7 +259,7 @@ enum LiveActivities24TarjetaGemela {
     }
 
     /// Los borradores donde puede estar el de una tarjeta: los de los últimos días y los que sostienen una unión.
-    private static func borradoresRecientes(_ context: ModelContext) -> [Borrador] {
+    static func borradoresRecientes(_ context: ModelContext) -> [Borrador] {
         let desde = Date.now.addingTimeInterval(-3 * 24 * 3600)
         let descriptor = FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
             $0.createdAt >= desde || $0.joinRecordRaw != nil
@@ -267,9 +267,8 @@ enum LiveActivities24TarjetaGemela {
         do {
             return try context.fetch(descriptor).map { draft in
                 var claves: Set<String> = [ClaveBorrador.de(draft.createdAt)]
-                if case .record(let registro) = InboxJoinRecord.read(draft.joinRecordRaw) {
-                    claves.formUnion(registro.members.map { ClaveBorrador.de($0.createdAt) })
-                }
+                // Con las vecinas: el registro guarda la fecha en milisegundos y vuelve con otros bits (YAL-722).
+                claves.formUnion(ClavesDeAbsorbidos.de(joinRecordRaw: draft.joinRecordRaw))
                 return Borrador(claves: claves, syncID: draft.syncID)
             }
         } catch {
