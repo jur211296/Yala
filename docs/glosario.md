@@ -83,10 +83,10 @@
 
 <!-- GLOSARIO:generado:inicio - no editar a mano -->
 
-## Dónde se decide cada término (183)
+## Dónde se decide cada término (184)
 
 > **No leas este bloque entero** — está ordenado alfabéticamente para buscar dentro
-> (`grep -i termino docs/glosario.md`), no para leerse. Sale de las 155 decisiones del
+> (`grep -i termino docs/glosario.md`), no para leerse. Sale de las 170 decisiones del
 > repo con `python3 scripts/glosario.py --repo . --apply`, así que **no se edita a mano**:
 > lo que escribas aquí se pierde en la siguiente regeneración. Regenerar **une**: un término que
 > ya está no se borra ni se reescribe, solo se añaden los nuevos. La parte que se mantiene
@@ -271,6 +271,7 @@
 - **VERDE** — [2026-07-24](docs/DECISIONS.md#tanda-2026-07-24-fase-205--36-entradas-2026-07-08--2026-07-22), [2026-07-24](docs/DECISIONS.md#tanda-2026-07-24-cierre-ltimas-5-entradas-de-la-fase-205)
 - **WeekdayBarChart** — [2026-04-16](docs/DECISIONS.md#2026-04-1604-20-pico-panel-20-p20-01p20-11), [2026-04-24](docs/DECISIONS.md#2026-04-24-pp2-06c-widgets-small-chart-based)
 - **WelcomeFlowContainer** — [2026-05-07](docs/DECISIONS.md#2026-05-07-a4-v32--welcome-hero--chooser-fix-unificado-sprint-221-polish-visual), [2026-05-09](docs/DECISIONS.md#2026-05-09-onboarding-completo-restyling--welcome-herochooser--yala-ai--8-steps)
+- **YAL** — [2026-12-25](docs/DECISIONS.md#2026-12-25-lote-del-25-dic-1108-1123-marketing-sobre-acciones-del-da-a-da-el-video-de-chatgpt-el-lunes-28-y-el-backlog-de-24-a-la-cola), [2026-12-23](docs/DECISIONS.md#2026-12-23-lote-del-23-dic-0857-1024-las-ia-de-la-bandeja-las-tiendas-de-claude-y-openai-el-modelo-de-los-estados-de-cuenta-y-el-cierre-de-24), [2026-12-23](docs/DECISIONS.md#2026-12-23-lote-del-23-dic-1841-qu-se-encola-antes-y-despus-del-testflight-de-24-y-el-video-del-plugin-de-chatgpt), [2026-12-22](docs/DECISIONS.md#2026-12-22-lote-del-22-dic-1631-los-despliegues-de-las-sesiones-de-yala-pasan-solos-a-dan), [2026-12-22](docs/DECISIONS.md#2026-12-22-el-diseo-visual-de-yala-puede-ir-en-sesin-manual-cuando-jrgen-lo-indique), [2026-12-22](docs/DECISIONS.md#2026-12-22-lote-del-22-dic-0718-los-nombres-en-el-abanico-del--y-el-recorte-de-los-widgets-de-ios) +2
 - **Yala** — [2026-09-30](docs/DECISIONS.md#2026-09-30-el-estado-de-yala-se-lee-de-donde-se-escribe-solo-se-retira-docsestadomd), [2026-07-24](docs/DECISIONS.md#tanda-2026-07-24-fase-205--36-entradas-2026-07-08--2026-07-22)
 - **yala-502622** — [2026-11-09](docs/DECISIONS.md#2026-11-09-verificacin-de-google-de-conectar-gmail-se-pide-con-la-lectura-en-el-telfono), [2026-07-24](docs/DECISIONS.md#tanda-2026-07-24-fase-205--36-entradas-2026-07-08--2026-07-22)
 - **YalaGroups** — [2026-09-09](docs/DECISIONS.md#2026-09-09-sesiones--dos-ejes-privada--nube-un-verbo-por-sesin-y-grupos-como-mini-app), [2026-07-24](docs/DECISIONS.md#tanda-2026-07-24-fase-205--36-entradas-2026-07-08--2026-07-22)
