@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "VENTAS-SIN-LEER-NO-SE-LLAMAN-VENTA"
+  ],
+  "coverage": "unit:YalaTests/VentasSinLeerTests — 2026-12-24 (YAL-748): si falla la primera lectura de las ventas, los cobros con pago enlazado siguen fuera de ingresos y el Flujo de caja no los llama «Lo que te devuelven de una venta». Rojo sin el arreglo.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Prestamos/PrestamosEnEstadisticas.swift"
+  ]
+}

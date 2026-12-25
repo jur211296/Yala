@@ -20,6 +20,11 @@
 //  descuenta después (`pendiente`). El importe sigue siendo lo que queda: lo suman la web, los widgets y las versiones
 //  anteriores.
 //
+//  Devolver una parte y editar el saldo inicial (YAL-748) no caben en esa fila: si el otro teléfono guarda el último, su
+//  guardado se los lleva. Por eso los dos REEMPLAZAN la fila del saldo inicial por otra (`SaldoInicialEnCuotasService
+//  .rehacer`): el guardado del otro cae sobre la fila vieja, y la nueva trae qué se devolvió y cuándo se editó. Si las dos
+//  llegan a convivir, `fundir` deja una.
+//
 //  Pura: recibe los datos, no lee SwiftData ni la hora.
 //
 
@@ -120,13 +125,33 @@ nonisolated enum SaldoInicialEnCuotasLogic {
 
     /// Lo que un saldo inicial tiene ya descontado: clave de la parte → céntimos.
     /// «saldoInicial:<clave>=<céntimos>,<clave>=<céntimos>», en orden: dos teléfonos con lo mismo escriben lo mismo.
+    /// Lo demás que guarda va en la misma lista con claves que ninguna parte usa: una versión anterior lo conserva y no lo
+    /// cuenta, porque solo mira las claves de las partes que ve.
     struct Descontado: Equatable, Sendable {
         var partes: [String: Int64] = [:]
+        /// Las partes devueltas al saldo inicial. Una que falta y está aquí se repone; una que falta y no está, la borró la
+        /// persona en Registros y la deuda baja.
+        var devueltas: Set<String> = []
+        /// Cuándo se escribió a mano lo que se debía, en milisegundos. 0 = nunca.
+        var edicion: Int64 = 0
+        /// Cuándo nació esta fila en lugar de otra, en milisegundos, y un número al azar que desempata igual en todos los
+        /// teléfonos. 0 = es la fila de siempre.
+        var version: Int64 = 0
+        var desempate: Int64 = 0
 
         static let prefijo = "saldoInicial:"
+        private static let claveEdicion = "edicion"
+        private static let claveVersion = "version"
+        private static let claveDesempate = "desempate"
+        private static let prefijoDevuelta = "v"
 
         var texto: String {
-            Self.prefijo + partes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+            var todo = partes
+            for clave in devueltas { todo[Self.prefijoDevuelta + clave] = 1 }
+            if edicion != 0 { todo[Self.claveEdicion] = edicion }
+            if version != 0 { todo[Self.claveVersion] = version }
+            if desempate != 0 { todo[Self.claveDesempate] = desempate }
+            return Self.prefijo + todo.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
         }
 
         init(partes: [String: Int64] = [:]) { self.partes = partes }
@@ -138,7 +163,14 @@ nonisolated enum SaldoInicialEnCuotasLogic {
                 let campos = par.split(separator: "=")
                 // Un texto que no se entiende no se adivina: sin él no se toca ningún importe.
                 guard campos.count == 2, let centavos = Int64(campos[1]) else { return nil }
-                partes[String(campos[0])] = centavos
+                let clave = String(campos[0])
+                switch clave {
+                case Self.claveEdicion: edicion = centavos
+                case Self.claveVersion: version = centavos
+                case Self.claveDesempate: desempate = centavos
+                case _ where clave.hasPrefix(Self.prefijoDevuelta): devueltas.insert(String(clave.dropFirst()))
+                default: partes[clave] = centavos
+                }
             }
         }
     }
@@ -154,15 +186,37 @@ nonisolated enum SaldoInicialEnCuotasLogic {
     }
 
     /// Lo que falta descontar del saldo inicial, en céntimos (positivo: lo que queda baja), y cómo queda la lista. `nil` si
-    /// no falta nada. Una parte descontada que no está (borrada, o que aún no llegó) no cambia nada.
-    static func pendiente(descontado: Descontado, partes: [Marca]) -> (centavos: Int64, descontado: Descontado)? {
+    /// no falta nada. Una parte descontada que no está (borrada, o que aún no llegó) no cambia nada, salvo que conste
+    /// devuelta: entonces vuelve al saldo inicial. `presentes` son las claves de TODAS las partes de la cuenta, también las
+    /// que no llevan marca: una que sigue ahí no se da por devuelta (su borrado aún no llegó).
+    static func pendiente(descontado: Descontado, partes: [Marca],
+                          presentes: Set<String> = []) -> (centavos: Int64, descontado: Descontado)? {
         var lista = descontado
         var falta: Int64 = 0
         for parte in partes where lista.partes[parte.clave] != parte.centavos {
             falta += parte.centavos - (lista.partes[parte.clave] ?? 0)
             lista.partes[parte.clave] = parte.centavos
         }
+        let vivas = presentes.union(partes.map(\.clave))
+        for clave in lista.devueltas where !vivas.contains(clave) {
+            if let centavos = lista.partes.removeValue(forKey: clave) { falta -= centavos }
+        }
         return lista == descontado ? nil : (falta, lista)
+    }
+
+    /// Con varios saldos iniciales en la cuenta, cuál se queda (su posición) y su lista, con lo que los demás dicen que se
+    /// devolvió. Se queda el editado más tarde; sin ediciones, el que nació después. La regla solo mira lo guardado: todos
+    /// los teléfonos eligen el mismo. `nil` si no son el mismo saldo inicial (`creados`: el reemplazo conserva cuándo nació el
+    /// primero; dos cuentas fundidas traen cada una el suyo) o si ninguno nació en lugar de otro: no se adivina.
+    static func fundir(_ listas: [Descontado?], creados: [Date]) -> (posicion: Int, descontado: Descontado)? {
+        guard let primero = creados.min(), let ultimo = creados.max(), ultimo.timeIntervalSince(primero) < 1 else { return nil }
+        let candidatas = listas.enumerated().compactMap { i, lista in lista.map { (i, $0) } }.filter { $0.1.version != 0 }
+        guard let (posicion, elegida) = candidatas.max(by: {
+            ($0.1.edicion, $0.1.version, $0.1.desempate) < ($1.1.edicion, $1.1.version, $1.1.desempate)
+        }) else { return nil }
+        var lista = elegida
+        for otra in listas { lista.devueltas.formUnion(otra?.devueltas ?? []) }
+        return (posicion, lista)
     }
 
     /// Lo que queda del saldo inicial al descontarle `centavos`.

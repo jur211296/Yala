@@ -57,18 +57,27 @@ enum PrestamosEnEstadisticas {
         filasYVentas(de: transactions, context: context).todas
     }
 
-    /// Lo mismo que `filas`, con las de las ventas también aparte. Las ventas se leen una sola vez: si la lectura falla,
-    /// el fallo se anota una vez.
+    /// Lo mismo que `filas`, con las que se sabe que son de una venta también aparte. Las ventas se leen una sola vez: si la
+    /// lectura falla, el fallo se anota una vez.
     static func filasYVentas(de transactions: [TransactionItem], context: ModelContext)
         -> (todas: Set<PersistentIdentifier>, ventas: Set<PersistentIdentifier>) {
-        let ventas = filasDeVentasQueDevuelven(de: transactions, context: context)
-        return (filasDePrestamos(de: transactions, context: context).union(ventas), ventas)
+        let (apartadas, ventas) = leerFilasDeVentas(de: transactions, context: context)
+        return (filasDePrestamos(de: transactions, context: context).union(apartadas), ventas)
     }
 
-    /// Los cobros (registros enlazados por `scheduledPaymentID`) de las ventas en modo devolución. Vacío, con una sola
-    /// lectura, si no hay ninguna. Si las ventas no se dejan leer, ver «Cuando una lectura falla».
+    /// Los cobros (registros enlazados por `scheduledPaymentID`) que no cuentan como ingreso por una venta en modo
+    /// devolución. Vacío, con una sola lectura, si no hay ninguna. Si las ventas no se dejan leer, ver «Cuando una lectura
+    /// falla».
     static func filasDeVentasQueDevuelven(de transactions: [TransactionItem],
                                           context: ModelContext) -> Set<PersistentIdentifier> {
+        leerFilasDeVentas(de: transactions, context: context).apartadas
+    }
+
+    /// `apartadas` no cuentan como ingreso; `ventas` son las que se sabe que son de una venta, y las únicas que el Flujo de
+    /// caja llama «Lo que te devuelven de una venta». Solo difieren sin ninguna lectura buena: ahí se aparta todo cobro
+    /// con enlace, y no se dice que sea de una venta (YAL-748).
+    private static func leerFilasDeVentas(de transactions: [TransactionItem], context: ModelContext)
+        -> (apartadas: Set<PersistentIdentifier>, ventas: Set<PersistentIdentifier>) {
         let devolucion: String? = VentaCuotasLogic.Modo.devolucion.rawValue
         let ids: Set<String>
         do {
@@ -80,18 +89,18 @@ enum PrestamosEnEstadisticas {
         } catch {
             guard let ultimas = recuerdo(de: context)?.ventas else {
                 anotarFallo(.ventas, error, respaldo: "sin-memoria")
-                return Set(transactions.filter { !$0.isDeleted && $0.amount > 0 && $0.scheduledPaymentID != nil }
-                    .map(\.persistentModelID))
+                return (Set(transactions.filter { !$0.isDeleted && $0.amount > 0 && $0.scheduledPaymentID != nil }
+                    .map(\.persistentModelID)), [])
             }
             anotarFallo(.ventas, error, respaldo: "ultima-lectura")
             ids = ultimas
         }
-        guard !ids.isEmpty else { return [] }
+        guard !ids.isEmpty else { return ([], []) }
         var filas: Set<PersistentIdentifier> = []
         for tx in transactions where !tx.isDeleted {
             if let sid = tx.scheduledPaymentID, ids.contains(sid) { filas.insert(tx.persistentModelID) }
         }
-        return filas
+        return (filas, filas)
     }
 
     private static func filasDePrestamos(de transactions: [TransactionItem],

@@ -676,14 +676,26 @@ export async function updateWebGroup(env: Env, token: string, input: WebUpdateGr
   return { ok: true, status: "applied" };
 }
 
-/** El `sync_id` de una cuota nueva al EDITAR: sale del gasto, del intento y del miembro. */
+/** El `sync_id` de una cuota nueva al EDITAR en una base sin web8_03: sale del gasto, del intento y del miembro. */
 async function editShareId(expenseId: string, editId: string, memberKey: string): Promise<string> {
   return shareId(`${expenseId}|edit|${editId}`, memberKey);
 }
 
 /**
+ * El `sync_id` de la cuota de quien ENTRA a un gasto al editarlo: el mismo que le da la app
+ * (`GroupExpenseService.shareID`), para que dos ediciones a la vez que añadan a la misma persona escriban una sola fila.
+ */
+export async function appShareId(expenseId: string, memberRef: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`SplitShare:${expenseId.toUpperCase()}:${memberRef}`)));
+  const h = [...d.slice(0, 16)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
  * Editar un gasto: importe y divisa, descripción, fecha, quién pagó y el reparto (`GroupExpenseService.updateExpense`).
- * Las cuotas viejas se borran y nacen otras, todo en una transacción. El saldo inicial no se edita desde la web.
+ * Cada persona conserva su cuota (YAL-748): con otra nueva, un iPhone que hubiera editado sin conexión revivía las suyas al
+ * subir y quedaban los dos juegos. Quien sale pierde la suya. Todo en una transacción. El saldo inicial no se edita desde la
+ * web.
  */
 export async function editWebExpense(env: Env, token: string, input: WebEditExpenseInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
   const ctx = await open(env, token, input?.groupId);
@@ -728,47 +740,66 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
     if (!parts) return { ok: false, error: "invalid", detail: "amount" };
   }
 
-  // Un reenvío del mismo intento: las cuotas vivas ya son las de este `editId`.
+  const ref = (key: string) => appMemberRef(g.group_id, key);
+  const refs = await Promise.all(parts.map((p) => ref(p.member)));
   const live = g.shares.filter((s) => str(s.expense_id) === id);
-  const ids = await Promise.all(parts.map((p) => editShareId(id, editId, p.member)));
-  if (live.length === ids.length && live.every((s) => ids.includes(str(s.sync_id)))) return { ok: true, status: "already" };
+  // De las repetidas que ya hubiera, la de menor id: la misma que elige la app (`reconcileShares`).
+  const own = (memberRef: string) =>
+    live.filter((s) => str(s.member_key).toUpperCase() === memberRef.toUpperCase()).map((s) => str(s.sync_id)).sort()[0];
+  const ids = await Promise.all(refs.map(async (r) => own(r) ?? (await appShareId(id, r))));
+  const paidBy = await ref(str(input.paidBy));
+  const cents = (n: unknown) => Math.round(Number(n) * 100);
+  // Un reenvío del mismo intento: el gasto y sus cuotas ya están como los manda.
+  const already = live.length === ids.length
+    && live.every((s) => { const i = ids.indexOf(str(s.sync_id)); return i >= 0 && cents(s.amount) === cents(parts[i]!.amount); })
+    && cents(current.amount) === cents(input.amount) && str(current.currency_code) === currency
+    && str(current.expense_description) === description && Date.parse(str(current.date)) === Date.parse(date)
+    && str(current.paid_by_member_key).toUpperCase() === paidBy.toUpperCase() && str(current.split_type) === splitType;
+  if (already) return { ok: true, status: "already" };
 
   const hlc = webHlc(nowMs, randomNode());
-  const ref = (key: string) => appMemberRef(g.group_id, key);
   const expense = delta("split_expenses", g.group_id, id, {
     amount: input.amount,
     currency_code: currency,
     expense_description: description,
     date,
-    paid_by_member_key: await ref(str(input.paidBy)),
+    paid_by_member_key: paidBy,
     split_type: splitType,
     last_edited_by_member_key: await ref(str(ctx.me.member_key)),
     edited_at: new Date(nowMs).toISOString(),
   }, hlc);
-  const shares: GroupSyncDelta[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i]!;
-    shares.push(delta("split_shares", g.group_id, ids[i]!, { expense_id: id, member_key: await ref(p.member), amount: p.amount, is_paid: false }, hlc));
-  }
   const e = shaped(expense);
-  const ss = shares.map(shaped);
-  if (!e || ss.some((s) => s === null)) return { ok: false, error: "invalid", detail: "shape" };
-  const r = await manage(env, token, "web_update_group_expense", {
-    p_group_id: g.group_id,
-    p_expense_id: id,
-    p_fields: e.fields,
-    p_field_hlcs: e.field_hlcs,
-    p_shares: shares.map((s, i) => ({ sync_id: s.sync_id, fields: ss[i]!.fields, field_hlcs: ss[i]!.field_hlcs })),
-    p_key: ctx.key,
-    p_row_hlc: hlc,
-  }, "expense-edit", "id");
+  const sharesWith = (shareIds: string[]) => parts.map((p, i) =>
+    delta("split_shares", g.group_id, shareIds[i]!, { expense_id: id, member_key: refs[i]!, amount: p.amount, is_paid: false }, hlc));
+  const send = async (shares: GroupSyncDelta[]) => {
+    const ss = shares.map(shaped);
+    if (!e || ss.some((s) => s === null)) return { ok: false, error: "invalid", detail: "shape" } as Refused;
+    return manage(env, token, "web_update_group_expense", {
+      p_group_id: g.group_id,
+      p_expense_id: id,
+      p_fields: e.fields,
+      p_field_hlcs: e.field_hlcs,
+      p_shares: shares.map((s, i) => ({ sync_id: s.sync_id, fields: ss[i]!.fields, field_hlcs: ss[i]!.field_hlcs })),
+      p_key: ctx.key,
+      p_row_hlc: hlc,
+    }, "expense-edit", "id");
+  };
+  let shares = sharesWith(ids);
+  let r = await send(shares);
+  if (!r.ok && r.error === "invalid" && r.detail === "id") {
+    // Una base sin web8_03 no admite un id ya usado: cuotas nuevas, como antes. La app quita las que queden de más.
+    shares = sharesWith(await Promise.all(parts.map((p) => editShareId(id, editId, p.member))));
+    r = await send(shares);
+  }
   if (!r.ok) return r;
 
-  const dropped: GroupSyncDelta[] = live.map((s) => ({ entity_type: "split_shares", group_id: g.group_id, sync_id: str(s.sync_id), op: "tombstone", hlc, schema_version: 1 }) as GroupSyncDelta);
+  const kept = new Set(shares.map((s) => String(s.sync_id)));
+  const born = new Set([...kept].filter((k) => !live.some((s) => str(s.sync_id) === k)));
+  const dropped: GroupSyncDelta[] = live.filter((s) => !kept.has(str(s.sync_id))).map((s) => ({ entity_type: "split_shares", group_id: g.group_id, sync_id: str(s.sync_id), op: "tombstone", hlc, schema_version: 1 }) as GroupSyncDelta);
   const all = [expense, ...dropped, ...shares];
   const rows: Record<string, Record<string, string>> = { [id]: { concept: description, amount: formatAmount(input.amount, currency) } };
   for (const s of shares) rows[String(s.sync_id)] = { parent: id };
-  notify(env, ctx, all, all.map((d) => ({ sync_id: String(d.sync_id), status: "applied" as const, outcome: { inserted: d.entity_type === "split_shares" && d.op !== "tombstone" } })), rows, defer);
+  notify(env, ctx, all, all.map((d) => ({ sync_id: String(d.sync_id), status: "applied" as const, outcome: { inserted: born.has(String(d.sync_id)) } })), rows, defer);
   return { ok: true, status: "applied" };
 }
 

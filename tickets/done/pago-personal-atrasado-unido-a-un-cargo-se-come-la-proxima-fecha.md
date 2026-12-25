@@ -1,10 +1,11 @@
 ---
 id: pago-personal-atrasado-unido-a-un-cargo-se-come-la-proxima-fecha
-status: backlog
+status: done
 priority: medium
 area: "scheduled-payments, inbox"
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
+card: YAL-748
 source: "revisor con checklist de YAL-705"
 ---
 
@@ -24,3 +25,8 @@ encargo pedía no cambiarlos.
 En `ScheduledPaymentDraftService.recordPaidOccurrence`, quitar la condición `.groupScheduledExpense`: con un registro de unión
 cuyo `holderIsPlanned`, la ocurrencia es `holderBefore.date` también en los personales. Moldes de prueba, en
 `CruceCorreoGastoGrupoTests`: `atrasado_noAvanzaLaProxima` y `atrasadoConElCargoDeLaProximaFecha` (varios días por semana).
+
+## Resuelto (2026-12-24, YAL-748)
+
+La fecha que dice qué ocurrencia es un borrador sale de un solo sitio (`InboxDraft.scheduledOccurrenceDate`) en los personales y en
+los de grupo. El detalle, en `grupos-y-saldo-de-tarjeta`.

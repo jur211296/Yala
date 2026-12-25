@@ -1,0 +1,16 @@
+{
+  "scenarioIDs": [
+    "PAGO-UNIDO-A-UN-CARGO-SU-FECHA",
+    "GASTO-DE-GRUPO-CIERRA-AVISO-DEL-CARGO"
+  ],
+  "coverage": "unit:YalaTests/PagoUnidoAUnCargoTests — 2026-12-24 (YAL-748): un pago atrasado, de grupo o personal, que ya absorbió el cargo del banco se descarta, borra, devuelve y aprueba por su fecha y no por la del cargo, así que la próxima no se pierde; y guardarlo como gasto de grupo, o convertir uno personal, cierra el aviso y la tarjeta del cargo. Rojo sin el arreglo.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/Services/DraftService.swift",
+    "Yala/App/Services/ScheduledPaymentDraftService.swift",
+    "Yala/App/Logic/ScheduledDraftOccurrenceLogic.swift",
+    "Yala/App/ViewModels/ScheduledPaymentsViewModel.swift",
+    "Yala/App/Logic/RecurringFromRecord/RecurringFromRecordService.swift",
+    "Yala/App/Logic/PrestamoTerminar/PrestamoTerminarService.swift"
+  ]
+}

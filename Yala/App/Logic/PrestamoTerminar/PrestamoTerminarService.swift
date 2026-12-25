@@ -53,7 +53,7 @@ enum PrestamoTerminarService {
         let vigente = calendar.startOfDay(for: payment.nextDueDate)
         let pendientes = try pendingDrafts(of: payment, context: context).filter { pendiente in
             let ocurrencia = ScheduledDraftOccurrenceLogic.heldOccurrence(
-                draftDate: pendiente.date ?? today, schedule: schedule, calendar: calendar)
+                draftDate: pendiente.date == nil ? today : pendiente.scheduledOccurrenceDate, schedule: schedule, calendar: calendar)
             return calendar.startOfDay(for: ocurrencia) >= vigente
         }
         let draft = ScheduledPaymentDraftService.createDraftForOccurrence(from: payment, date: today, context: context)

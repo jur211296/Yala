@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "SALDO-INICIAL-DEVOLVER-Y-PASAR",
+    "SALDO-INICIAL-EDITAR-Y-PASAR"
+  ],
+  "coverage": "unit:YalaTests/SaldoInicialDosTelefonosTests — 2026-12-24 (YAL-748): dos teléfonos, uno sin conexión, devuelven una parte o editan el saldo inicial mientras el otro pasa una; gane quien gane, y tanto si el borrado manda como si el cambio revive la fila, los dos terminan con la misma deuda y los dos cambios. Rojo sin el arreglo.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Cuotas24/SaldoInicialEnCuotas/**",
+    "Yala/Services/InitialBalanceService.swift",
+    "Yala/App/ViewModels/NewTransactionViewModel.swift",
+    "Yala/App/Views/Records/TransactionDetailSheet.swift"
+  ]
+}

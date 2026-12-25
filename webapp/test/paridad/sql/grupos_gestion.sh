@@ -58,6 +58,15 @@ for i in 1 2; do
   corre "$SQL" "web7_02 (vuelta $i)"; grep -q "web7_02 OK" "$TMP/ultima" || { echo "FALLO: web7_02 (vuelta $i) sin su OK"; exit 1; }
 done
 corre "$D/grupos_gestion_casos.sql" "casos"; grep -q "casos web7_02: verdes" "$TMP/ultima" || { echo "FALLO: los casos no llegaron al final"; exit 1; }
+# web8_03: editar conserva la cuota de cada persona. Encima de web7_02, y su marcha atrás la deja como estaba.
+S3="$SQLD/web8_03_editar_gasto_conserva_cuotas.sql"; R3="$SQLD/web8_03_rollback.sql"
+for i in 1 2; do
+  corre "$S3" "web8_03 (vuelta $i)"; grep -q "web8_03 OK" "$TMP/ultima" || { echo "FALLO: web8_03 (vuelta $i) sin su OK"; exit 1; }
+done
+corre "$D/grupos_edicion_cuotas_casos.sql" "casos web8_03"; grep -q "casos web8_03: verdes" "$TMP/ultima" || { echo "FALLO: los casos de web8_03 no llegaron al final"; exit 1; }
+for i in 1 2; do
+  corre "$R3" "marcha atrás de web8_03 (vuelta $i)"; grep -q "web8_03_rollback OK" "$TMP/ultima" || { echo "FALLO: la marcha atrás de web8_03 (vuelta $i) sin su OK"; exit 1; }
+done
 for i in 1 2; do
   corre "$RB" "marcha atrás (vuelta $i)"; grep -q "web7_02_rollback OK" "$TMP/ultima" || { echo "FALLO: la marcha atrás (vuelta $i) sin su OK"; exit 1; }
 done

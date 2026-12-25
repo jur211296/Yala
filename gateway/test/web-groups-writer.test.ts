@@ -4,7 +4,7 @@
  *
  * Lo que fija: cada operación llama a SU función cerrada de web7_02 con los argumentos que espera; solo el rol de la web;
  * quién puede (administrador para ajustes, miembros y enlaces; el grupo archivado solo se desarchiva o se deja); editar
- * un gasto reemplaza sus cuotas con ids que salen del intento (un reenvío es «ya estaba»); borrar respeta la regla de la
+ * un gasto conserva la cuota de cada persona (un reenvío es «ya estaba»; el detalle, en `grupos-y-saldo-tarjeta-24/`); borrar respeta la regla de la
  * app de los pagos confirmados posteriores; y los rechazos de la base llegan a la web con su motivo.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -233,7 +233,7 @@ describe("editar un gasto", () => {
     ...over,
   });
 
-  it("manda el gasto con autor y hora de la edición y cuotas nuevas que suman el importe", async () => {
+  it("manda el gasto con autor y hora de la edición y cuotas que suman el importe", async () => {
     const calls = stub(await world());
     expect(await W.editWebExpense(env(), WEB, edit(), defer, NOW)).toEqual({ ok: true, status: "applied" });
     expect(calls.map((c) => c.fn)).toEqual(["web_update_group_expense"]);
@@ -248,13 +248,8 @@ describe("editar un gasto", () => {
     const shares = b.p_shares as { sync_id: string; fields: { gshare: { amount: number; member_key: string; expense_id: string } } }[];
     expect(shares.map((s) => s.fields.gshare.amount)).toEqual([33.34, 33.33, 33.33]);
     expect(shares.every((s) => s.fields.gshare.expense_id === EXP)).toBe(true);
-    // Ids nuevos, del intento: ni los de las cuotas viejas ni los del alta.
-    expect(shares.map((s) => s.sync_id)).toEqual([
-      await W.shareId(`${EXP}|edit|${EDIT}`, "m-ana"),
-      await W.shareId(`${EXP}|edit|${EDIT}`, "m-beto"),
-      await W.shareId(`${EXP}|edit|${EDIT}`, "m-caro"),
-    ]);
-    expect(shares.map((s) => s.sync_id)).not.toContain(await W.shareId(EXP, "m-ana"));
+    // Ana y Beto conservan su cuota; Caro, que entra, lleva la que le daría la app.
+    expect(shares.map((s) => s.sync_id)).toEqual(["s-1", "s-2", await W.appShareId(EXP, await ref("m-caro"))]);
     expect(fanOut).toHaveBeenCalledTimes(1);
   });
 
@@ -269,7 +264,12 @@ describe("editar un gasto", () => {
 
   it("un reenvío del mismo intento es «ya estaba»", async () => {
     const w = await world();
-    w.shares = await Promise.all(["m-ana", "m-beto", "m-caro"].map(async (m, i) => ({ sync_id: await W.shareId(`${EXP}|edit|${EDIT}`, m), expense_id: EXP, member_key: await ref(m), amount: i === 0 ? "33.3400" : "33.3300" })));
+    w.expenses[0] = { ...w.expenses[0], amount: "100.0000", expense_description: "Cena con postre", paid_by_member_key: await ref("m-beto"), split_type: "equal" };
+    w.shares = [
+      { sync_id: "s-1", expense_id: EXP, member_key: await ref("m-ana"), amount: "33.3400" },
+      { sync_id: "s-2", expense_id: EXP, member_key: await ref("m-beto"), amount: "33.3300" },
+      { sync_id: await W.appShareId(EXP, await ref("m-caro")), expense_id: EXP, member_key: await ref("m-caro"), amount: "33.3300" },
+    ];
     const calls = stub(w);
     expect(await W.editWebExpense(env(), WEB, edit(), defer, NOW)).toEqual({ ok: true, status: "already" });
     expect(calls).toHaveLength(0);

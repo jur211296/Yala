@@ -439,8 +439,12 @@ struct SaldoInicialEnCuotasServiceTests {
         let antes = total(e)
         let parte = try #require(SaldoInicialEnCuotasService.pasar(
             de: e.saldoInicial, monto: 3_600, cuotas: 9, proximaCuota: date(2026, 11, 5), context: e.context))
+        let creado = e.saldoInicial.createdAt, fecha = e.saldoInicial.date
         #expect(SaldoInicialEnCuotasService.devolver(parte, context: e.context))
-        #expect(e.saldoInicial.amount == -4_000)
+        // Otra fila en lugar de la de antes (YAL-748), con la misma fecha y apuntada el mismo día.
+        let saldo = try #require(SaldoInicialEnCuotasService.saldoInicial(de: e.tarjeta))
+        #expect(saldo.amount == -4_000 && saldo.createdAt == creado && saldo.date == fecha)
+        #expect(saldo.balanceAdjustmentType == SaldoInicialEnCuotasLogic.tipoSaldoInicial)
         #expect(SaldoInicialEnCuotasService.partes(de: e.tarjeta).isEmpty)
         #expect(total(e) == antes)
     }
