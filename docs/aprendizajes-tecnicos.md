@@ -16,9 +16,9 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (49 entradas)
+## Índice (50 entradas)
 
-> **No hace falta leer este fichero entero** — son 232 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 233 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `—` [Sync de Grupos (CKSyncEngine) NO debe arrancar/`save()` sobre el `mainContext` compartido antes](#sync-de-grupos-cksyncengine-no-debe-arrancarsave-sobre-el-maincontext-compartido-antes)
@@ -40,6 +40,7 @@
 - `—` [`accessibilityIdentifier` NO se propaga dentro de un `.alert` de SwiftUI: el botón existe en pantall](#accessibilityidentifier-no-se-propaga-dentro-de-un-alert-de-swiftui-el-botn-existe-en-pantalla-y-el-id-llega-vaco-al-rbol)
 - `—` [`xcodebuild test` REINSTALA la app del simulador: el QA que corres después del gate no mira tu](#xcodebuild-test-reinstala-la-app-del-simulador-el-qa-que-corres-despus-del-gate-no-mira-tu)
 - `—` [El árbol de accesibilidad del simulador se degrada tras muchos ciclos launch/stop y solo lo cura](#el-rbol-de-accesibilidad-del-simulador-se-degrada-tras-muchos-ciclos-launchstop-y-solo-lo-cura)
+- `2026-12-24` [`#expect(x.contains(where: \.y))` no compila: «call can throw, but it is not marked with 'try'» (202](#expectxcontainswhere-y-no-compila-call-can-throw-but-it-is-not-marked-with-try-2026-12-24)
 - `2026-12-15` [Una extensión de vista de avisos que no enlaza `UserNotificationsUI` a mano se abre como un recuadro](#una-extensin-de-vista-de-avisos-que-no-enlaza-usernotificationsui-a-mano-se-abre-como-un-recuadro-vaco-2026-12-15)
 - `2026-11-29` [Vídeo: contar fotogramas de `simctl io recordVideo` cuenta el parpadeo del cursor (2026-11-29)](#vdeo-contar-fotogramas-de-simctl-io-recordvideo-cuenta-el-parpadeo-del-cursor-2026-11-29)
 - `2026-11-28` [El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pi](#el-ndice-de-analytics-engine-es-la-clave-de-muestreo-con-la-instalacin-como-ndice-una-rfaga-pierde-eventos-2026-11-28)
@@ -873,6 +874,18 @@ Dev abre el almacén real, no el de pruebas: un argumento que no llega no es un 
   internas del teclado; la corrida que iba a engancharse a ellas no llegó a lanzar la app. Si vuelve a salir, ese es
   el siguiente paso (`+[UIWindow allWindowsIncludingInternalWindows:onlyVisibleWindows:]` en el cuelgue), y no se
   persigue en el código de la pantalla.
+
+### `#expect(x.contains(where: \.y))` no compila: «call can throw, but it is not marked with 'try'» (2026-12-24)
+
+**Qué se veía.** El build de pruebas caía a los 4-9 minutos con ese error dentro de «macro expansion #expect», sin línea del
+fichero: con `texto.contains(where: \.isNumber)` y con `paginas.allSatisfy(\.yaLeida)`. Con `-jobs 2`, dos recompilaciones.
+
+**La causa.** La función es `rethrows` y el macro recibe el `\.y` ya convertido en un cierre que puede lanzar. Con un cierre
+escrito (`{ $0.y }`) compila.
+
+**Para no repetirlo.** Saca el valor antes (`let sinLeer = paginas.filter { !$0.yaLeida }.count; #expect(sinLeer == 0)`). Para
+hallar la línea, en el log de `xcodebuild` busca «expanded code originates here» antes del error. Y una comparación larga de dos
+`map(…).sorted()` dentro de `#expect` agota al compilador: dos constantes con tipo.
 
 ## Telemetría · Analytics Engine
 

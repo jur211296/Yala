@@ -1,10 +1,10 @@
 ---
 id: last-second-of-the-day-falls-out-of-every-period
-status: backlog
+status: done
 priority: low
 area: "periods, records, panel, widgets"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: "Lote de pruebas y repo 2.4 (YAL-733): dos pruebas de la marca «aproximado» caían a las 23:59:59"
 ---
 
@@ -37,3 +37,10 @@ los sitios que leen el final del período, incluidos los widgets.
 
 `RecordsSummaryCurrencyParityTests` y `ApproximateAmountMarkTests` crean gastos con `Date()` y leen el resumen de Registros.
 Solo caen si corren en ese segundo, y el arreglo de la app las cura.
+
+## Cierre (2026-12-24, YAL-747)
+
+Lo apuntado entre las 23:59:59 y la medianoche se guarda a las 23:59:59 en punto (`FechaDeRegistro.guardable`; en la web,
+`instanteGuardable`; los gastos de grupo de la web, `instantFor`, en segundos justos). Los períodos no se tocan, así que lo de medianoche sigue contando una sola vez. Lo ya guardado en ese segundo no
+se repara: se arregla solo si se vuelve a guardar el registro. Pruebas: `UltimoSegundoDelDiaTests`, que cubre también el cierre de mes
+y los demás períodos en curso.
