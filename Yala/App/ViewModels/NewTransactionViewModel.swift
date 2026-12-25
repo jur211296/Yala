@@ -1148,7 +1148,7 @@ final class NewTransactionViewModel {
             }
 
             transaction = existing
-            transaction.date = transactionDate
+            transaction.date = FechaDeRegistro.guardable(transactionDate)
             transaction.amount = finalAmount
             transaction.currencyCode = stampedCurrency
             transaction.note = note.isEmpty ? nil : note
@@ -1218,7 +1218,7 @@ final class NewTransactionViewModel {
         let inTransaction = pair.in
 
         // Update Out (Otros/Transferencia entre cuentas)
-        outTransaction.date = transactionDate
+        outTransaction.date = FechaDeRegistro.guardable(transactionDate)
         outTransaction.amount = legs.outAmount
         outTransaction.currencyCode = source.currencyCode
         outTransaction.note = note.isEmpty ? L10n.Transfer.transferTo(dest.name) : note
@@ -1233,7 +1233,7 @@ final class NewTransactionViewModel {
         outTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
 
         // Update In (Ingresos/Transferencia entre cuentas)
-        inTransaction.date = transactionDate
+        inTransaction.date = FechaDeRegistro.guardable(transactionDate)
         inTransaction.amount = legs.inAmount
         inTransaction.currencyCode = dest.currencyCode
         inTransaction.note = note.isEmpty ? L10n.Transfer.transferFrom(source.name) : note

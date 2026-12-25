@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-747-PASO-DE-PAGINAS-HECHO"
+  ],
+  "coverage": "2026-12-24 (card YAL-747): el paso de las páginas, ya hecho, dice «Leí 2 de 3 páginas» y no «Leyendo 3 páginas». unit:YalaTests/DetallesConciliacionBandeja24Tests; UI:YalaUITests/DetallesConciliacionBandeja24/DetallesConciliacionBandejaUITests#test_ultimoMes_elPasoHechoNoSigueLeyendo.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/Importar24/ImportarUltimoMesView.swift"
+  ]
+}

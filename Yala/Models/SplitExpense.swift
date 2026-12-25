@@ -70,7 +70,7 @@ final class SplitExpense {
         self.currencyCode = currencyCode
         self.expenseDescription = expenseDescription
         self.note = note
-        self.date = date
+        self.date = FechaDeRegistro.guardable(date)
         self.paidByMemberID = paidByMemberID
         self.splitType = splitType
         self.subcategoryName = subcategoryName

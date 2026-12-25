@@ -210,7 +210,7 @@ final class GroupExpenseService {
         expense.currencyCode = currencyCode
         expense.expenseDescription = description
         expense.note = note
-        expense.date = date
+        expense.date = FechaDeRegistro.guardable(date)
         expense.paidByMemberID = paidByMemberID
         expense.splitType = splitType
         expense.subcategoryName = subcategoryName

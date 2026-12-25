@@ -214,7 +214,8 @@ extension GroupTransactionBridge {
 
         func shape(_ leg: TransactionItem, amount: Double, date: Date, adjustmentType: String?, marker: String?) {
             if leg.amount != amount { leg.amount = amount }
-            if leg.date != date { leg.date = date }
+            let fecha = FechaDeRegistro.guardable(date)
+            if leg.date != fecha { leg.date = fecha }
             if leg.note != note { leg.note = note }
             if leg.currencyCode != sale.currencyCode { leg.currencyCode = sale.currencyCode }
             if leg.account?.persistentModelID != virtualAccount.persistentModelID { leg.account = virtualAccount }

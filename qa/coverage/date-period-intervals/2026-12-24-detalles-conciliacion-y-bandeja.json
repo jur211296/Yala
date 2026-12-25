@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-747-ULTIMO-SEGUNDO-DEL-DIA"
+  ],
+  "coverage": "2026-12-24 (card YAL-747): lo apuntado entre las 23:59:59 y la medianoche se guarda a las 23:59:59 y cae en un período y solo en uno. unit:YalaTests/UltimoSegundoDelDiaTests; web: webapp/test/detalles-conciliacion-bandeja-24/ultimo-segundo-del-dia.test.ts.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/DetallesConciliacionBandeja24/FechaDeRegistro.swift",
+    "Yala/Models/TransactionItem.swift",
+    "Yala/Models/SplitExpense.swift"
+  ]
+}

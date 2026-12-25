@@ -38,6 +38,10 @@ struct ConciliadorResultadoView: View {
     /// falta (mismo criterio que `ReturnToICloudSheet`). A tamaño normal, fija al pie.
     private var barraEnLaLista: Bool { dynamicTypeSize.isAccessibilitySize }
 
+    /// Con letra más grande que la de fábrica, el aviso de categorías entero hacía que la barra pasara de un tercio de un
+    /// iPhone SE: sube a la cabecera y en la barra queda lo justo para saber por qué el botón está apagado.
+    private var avisoEnLaLista: Bool { dynamicTypeSize > .large && !barraEnLaLista }
+
     /// El resultado de la línea a la vista (el de la cuenta, en una cuenta normal).
     private var lineaVisible: ConciliadorTarjeta.ResultadoLinea? {
         modelo.resultados.first { $0.linea.id == lineaElegida } ?? modelo.resultados.first
@@ -96,7 +100,7 @@ struct ConciliadorResultadoView: View {
             .padding(DS.Spacing.lg)
             .readableColumn()
         }
-        .navigationTitle(ConciliadorTexto.mesTitulo(modelo.mes))
+        .navigationTitle(ConciliadorTexto.tituloDelResultado(modelo.mes))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 YalaToolbarTextButton(todasMarcadas ? ConciliadorTexto.quitarTodos : ConciliadorTexto.marcarTodos) {
@@ -172,6 +176,13 @@ struct ConciliadorResultadoView: View {
 
     private var cabecera: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            if ConciliadorTexto.esCiclo(modelo.mes) {
+                Text(ConciliadorTexto.rango(modelo.mes))
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.thSecondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("conciliador_result_cycle")
+            }
             Text(ConciliadorTexto.faltan(resultado.faltan.count))
                 .font(DS.Typography.title2)
                 .foregroundStyle(.thPrimaryText)
@@ -184,6 +195,14 @@ struct ConciliadorResultadoView: View {
                 .foregroundStyle(.thSecondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("conciliador_result_summary")
+            if avisoEnLaLista, modelo.marcadasSinCategoria > 0 {
+                Text(ConciliadorTexto.faltaCategoria)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(Color.conciliadorAmbarTexto)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, DS.Spacing.xs)
+                    .accessibilityIdentifier("conciliador_need_category_detail")
+            }
         }
     }
 
@@ -547,10 +566,11 @@ struct ConciliadorResultadoView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("conciliador_balance_bar")
             if modelo.marcadasSinCategoria > 0 {
-                Text(ConciliadorTexto.faltaCategoria)
+                Text(avisoEnLaLista ? ConciliadorTexto.eligeCategoria : ConciliadorTexto.faltaCategoria)
                     .font(DS.Typography.caption)
                     .foregroundStyle(Color.conciliadorAmbarTexto)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: avisoEnLaLista ? .infinity : nil, alignment: .leading)
                     .accessibilityIdentifier("conciliador_need_category")
             }
             botones {
@@ -572,10 +592,11 @@ struct ConciliadorResultadoView: View {
         barraEnLaLista ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
     }
 
-    /// «Registrar los N»; «Guardar» si no hay nada que registrar y solo quedan pares contestados.
+    /// «Registrar los N»; sin nada marcado, «Guardar» si queda algo que aplicar (un monto, un movimiento, un par) y
+    /// «Registrar», apagado, si no.
     private var tituloRegistrar: String {
-        if marcadasTodas == 0, modelo.hayIgualesPorGuardar || !modelo.convertidos.isEmpty { return L10n.Action.save }
-        return ConciliadorTexto.registrar(max(marcadasTodas, 1), todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty)
+        if marcadasTodas == 0, puedeRegistrar { return L10n.Action.save }
+        return ConciliadorTexto.registrar(marcadasTodas, todos: todasMarcadas && modelo.cuotasMarcadas.isEmpty)
     }
 
     /// «Registrar» con nada marcado solo tiene sentido si hay montos o movimientos que aplicar.

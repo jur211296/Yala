@@ -128,6 +128,7 @@ struct InboxDraftRowView: View {
             ?? draft.sourceDisplayName
         var base = L10n.Accessibility.draftRow(shownNote, draft.amount.map { appPreferences.currency(shownAmount($0), currencyCode: currencyCode) } ?? L10n.Inbox.noAmount, L10n.Inbox.status(draft.status)) + ", " + origin
         if let before = draft.plannedEstimateBeforeText { base += ", " + L10n.BandejaUnir.antesEstimado(before) }
+        if let installments { base += ", " + CuotasChipText.valor(installments) }
         guard let detail = settlementAmountChangeDetail else { return base }
         return "\(base), \(detail)"
     }
@@ -230,6 +231,11 @@ struct InboxDraftRowView: View {
         } else {
             originCapsule(name: draft.sourceDisplayName, icon: draft.sourceIcon)
         }
+        // La compra que la conciliación mandó en cuotas (YAL-747): sin esto solo se veía al abrirla.
+        if let installments {
+            originCapsule(name: CuotasChipText.valor(installments), icon: "creditcard.and.123",
+                          identifier: "inbox_draft_installments")
+        }
         // Lo que propuso Yala IA en un aviso del banco o un Apple Pay (2.3), mientras siga puesto (`AvisoBancoSugeridos`).
         if showsAISuggestion {
             aiSuggestionCapsule
@@ -262,7 +268,10 @@ struct InboxDraftRowView: View {
         .accessibilityIdentifier("inbox_draft_ai_suggested")
     }
 
-    private func originCapsule(name: String, icon: String) -> some View {
+    /// En cuántas cuotas entrará al aprobarla; `nil` si va de una sola vez.
+    private var installments: Int? { CuotasDelBorrador.de(draft)?.cuotas }
+
+    private func originCapsule(name: String, icon: String, identifier: String = "inbox_draft_origin") -> some View {
         HStack(spacing: DS.Spacing.xxs) {
             Image(systemName: icon)
                 .font(DS.Typography.captionSmall)
@@ -275,7 +284,7 @@ struct InboxDraftRowView: View {
         .padding(.horizontal, DS.Spacing.sm)
         .padding(.vertical, DS.Spacing.xxs)
         .background(Capsule().fill(Color.secondary.opacity(0.12)))
-        .accessibilityIdentifier("inbox_draft_origin")
+        .accessibilityIdentifier(identifier)
     }
 
     /// Segunda línea del aviso de importe cambiado: la cuenta de la transacción y lo que tiene ahora, leídos por la marca

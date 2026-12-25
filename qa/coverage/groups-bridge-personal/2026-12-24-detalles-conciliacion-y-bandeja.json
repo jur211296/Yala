@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-747-FECHA-DEL-PUENTE"
+  ],
+  "coverage": "2026-12-24 (card YAL-747): el puente de un gasto de grupo escribe la fecha ajustada, así que sincronizar no devuelve la fracción del último segundo. unit:YalaTests/UltimoSegundoDelDiaTests#losQueLaEscriben.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/Services/Groups/GroupTransactionBridge.swift",
+    "Yala/Services/Groups/GroupTransactionBridge+SplitLines.swift",
+    "Yala/Services/Groups/GroupTransactionBridge+Receivables.swift",
+    "Yala/Services/Groups/GroupExpenseService.swift"
+  ]
+}

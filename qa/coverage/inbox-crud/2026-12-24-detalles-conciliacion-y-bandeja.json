@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-747-FILA-CON-CUOTAS"
+  ],
+  "coverage": "2026-12-24 (card YAL-747): la fila de una compra que la conciliación mandó en cuotas dice «12 cuotas», también a VoiceOver. UI:YalaUITests/DetallesConciliacionBandeja24/DetallesConciliacionBandejaUITests#test_bandeja_laFilaDiceLasCuotas. En Yala web: webapp/test/detalles-conciliacion-bandeja-24/cuotas-de-la-bandeja.test.ts.",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Views/Inbox/InboxDraftRowView.swift"
+  ]
+}
