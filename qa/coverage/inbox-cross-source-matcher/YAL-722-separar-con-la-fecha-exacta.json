@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-722-SEPARAR-FECHA-EXACTA"
+  ],
+  "coverage": "2026-12-25 (card YAL-722): el registro de una unión guarda la fecha de llegada al bit, así que tras «Separar» el aviso y la tarjeta en vivo del gasto recreado se van al resolverlo; la tarjeta gemela reconoce la unión con la fecha redondeada. unit:YalaTests/SepararConFechaExactaTests (fecha que cambia al guardarse, gemela, registro de antes sin el campo, bits ajenos).",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Logic/InboxJoinRecord.swift",
+    "Yala/App/Services/InboxArrivalJoin.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Puente.swift"
+  ]
+}

@@ -59,6 +59,12 @@ struct WidgetBudget: Codable {
     let percentUsed: Double
     let iconName: String
     let colorHex: String
+    /// «≈» de lo gastado, de lo que queda (o lo que te pasaste) y del límite, con la regla de la fila del Panel
+    /// (`BudgetsViewModel.rowApproximateMarks`, YAL-703). **Opcionales y con default**: una foto escrita antes no las trae
+    /// y tiene que decodificar igual; sin ellas, el widget no marca. La gemela del otro target las declara igual.
+    var spentIsApproximate: Bool? = nil
+    var remainingIsApproximate: Bool? = nil
+    var limitIsApproximate: Bool? = nil
 }
 
 /// Lightweight scheduled payment data for widgets
@@ -154,6 +160,9 @@ struct WidgetCategory: Codable {
     /// «≈» de ESTA fila (lote L19, YAL-69). **Opcional y con default**, como las demás claves añadidas a la foto: una foto
     /// escrita antes no la trae y tiene que decodificar igual. La gemela de `YalaWidgets` la declara igual.
     var isApproximate: Bool? = nil
+    /// Cuánto de esta fila salió de una tasa aproximada (suma de magnitudes, YAL-703). Con él «Otros» sabe cuánto le toca:
+    /// lo del desglose menos lo de las filas que se ven. **Opcional y con default**, como las demás claves añadidas.
+    var approximateMagnitude: Double? = nil
 }
 
 /// Subcategory with aggregated data for widgets
@@ -165,6 +174,9 @@ struct WidgetSubcategory: Codable {
     let colorHex: String
     let amount: Double
     let percentage: Double
+    /// Cuánto de esta fila salió de una tasa aproximada (suma de magnitudes, YAL-703). Con él «Otros» sabe cuánto le toca:
+    /// lo del desglose menos lo de las filas que se ven. **Opcional y con default**, como las demás claves añadidas.
+    var approximateMagnitude: Double? = nil
 }
 
 /// Cash flow point for bidirectional charts
@@ -281,6 +293,14 @@ struct WidgetPeriodSummary: Codable {
     /// (`WidgetDataCache.subcategoryExpenseBreakdown`). La tarta de subcategorías lo pone en el centro. **Opcional y con
     /// default**, como el de categorías.
     var expenseSubcategoryBreakdownTotal: Double? = nil
+
+    /// «≈» del total de cada desglose, medida contra el neto que enseña el centro del círculo, no contra la suma de
+    /// movimientos: con una devolución grande el neto es pequeño y la misma duda pesa más (YAL-703, la regla de
+    /// `PieTotalApproximateMark`). El «Gastado» del período sigue con `expenseIsApproximate`. **Opcionales y con default.**
+    var expenseBreakdownIsApproximate: Bool? = nil
+    var expenseSubcategoryBreakdownIsApproximate: Bool? = nil
+    /// Cuánto del gasto del período salió de una tasa aproximada (suma de magnitudes): lo que reparten las filas y «Otros».
+    var expenseApproximateMagnitude: Double? = nil
 }
 
 /// Complete widget data snapshot
@@ -946,10 +966,16 @@ enum WidgetDataCache {
                 } else {
                     transactionsForBudget = recentTransactions
                 }
-                let spent = calculateBudgetSpent(budget: budget, transactions: transactionsForBudget, adjustment: adjustment)
+                let gastado = calculateBudgetSpent(budget: budget, transactions: transactionsForBudget, adjustment: adjustment)
+                let spent = gastado.spent
                 // El límite del período en curso con la regla del presupuesto (`LimiteDelPresupuesto`): la misma cifra
-                // que Planificación y el Panel. Va en el `limitAmount` de siempre: el DTO del widget no cambia.
-                let limite = LimiteDelPresupuesto.limiteEnCurso(budget)
+                // que Planificación y el Panel. Va en el `limitAmount` de siempre.
+                let limiteResultado = LimiteDelPresupuesto.enCurso(budget)
+                let limite = limiteResultado.limite
+                // «≈» con la regla de la fila del Panel (YAL-703).
+                let marcas = BudgetsViewModel.rowApproximateMarks(
+                    limit: limite, spent: spent, approximateMagnitude: gastado.approximateMagnitude,
+                    limitApproximateMagnitude: limiteResultado.magnitudAproximada)
                 let percentUsed = limite > 0 ? (spent / limite) * 100 : 0
                 // CSV mirror SSOT con fallback M2M para legacy budgets pre-deploy.
                 let (icon, color) = Budget.computeDisplayProperties(for: budget, in: context)
@@ -963,7 +989,10 @@ enum WidgetDataCache {
                     periodType: budget.periodType,
                     percentUsed: percentUsed,
                     iconName: icon,
-                    colorHex: color
+                    colorHex: color,
+                    spentIsApproximate: marcas.spent,
+                    remainingIsApproximate: marcas.remaining,
+                    limitIsApproximate: limiteResultado.esAproximado
                 ))
             }
             guard terminados else { return false }
@@ -1197,12 +1226,12 @@ enum WidgetDataCache {
         return terminar()
     }
 
-    /// Spent del budget vía SSOT `BudgetsViewModel.calculateSpending`.
+    /// Spent del budget vía SSOT `BudgetsViewModel.calculateSpendingChecked`, con la parte que salió de una tasa aproximada.
     static func calculateBudgetSpent(
         budget: Budget,
         transactions: [TransactionItem],
         adjustment: GroupBridgeStatsAdjustment = .none
-    ) -> Double {
+    ) -> (spent: Double, approximateMagnitude: Double) {
         let calendar = Calendar.current
         let now = Date.now
         let interval: DateInterval
@@ -1225,7 +1254,7 @@ enum WidgetDataCache {
             )
         }
 
-        return BudgetsViewModel.calculateSpending(
+        return BudgetsViewModel.calculateSpendingChecked(
             budget: budget,
             transactions: transactions,
             interval: interval,
@@ -1861,7 +1890,15 @@ enum WidgetDataCache {
                 : false,
             accountFlows: accountFlows,
             expenseBreakdownTotal: expenseBreakdownTotal,
-            expenseSubcategoryBreakdownTotal: subcategoryBreakdown.total
+            expenseSubcategoryBreakdownTotal: subcategoryBreakdown.total,
+            // Contra el neto que enseña cada círculo (`PieTotalApproximateMark`), no contra la suma de movimientos.
+            expenseBreakdownIsApproximate: ApproximateMarkThreshold.marks(
+                approximate: expenseApproximateMagnitude, total: expenseBreakdownTotal
+            ),
+            expenseSubcategoryBreakdownIsApproximate: ApproximateMarkThreshold.marks(
+                approximate: expenseApproximateMagnitude, total: subcategoryBreakdown.total
+            ),
+            expenseApproximateMagnitude: expenseApproximateMagnitude
         )
     }
 
@@ -1945,10 +1982,8 @@ enum WidgetDataCache {
         slices.prefix(limit).map { item in
             let percentage = WidgetInsightsLogic.breakdownPercentage(item.amount, of: base)
             // La marca de la fila (lote L19, YAL-69), con la clave de `categoryExpenseSlices`.
-            let isApproximate = ApproximateMarkThreshold.marks(
-                approximate: approximateByKey[item.category?.name ?? uncategorizedWidgetKey, default: 0],
-                total: abs(item.amount)
-            )
+            let approximate = approximateByKey[item.category?.name ?? uncategorizedWidgetKey, default: 0]
+            let isApproximate = ApproximateMarkThreshold.marks(approximate: approximate, total: abs(item.amount))
             guard let category = item.category else {
                 return WidgetCategory(
                     id: uncategorizedWidgetKey,
@@ -1957,7 +1992,8 @@ enum WidgetDataCache {
                     colorHex: AppConstants.uncategorizedColorHex,
                     amount: item.amount,
                     percentage: percentage,
-                    isApproximate: isApproximate
+                    isApproximate: isApproximate,
+                    approximateMagnitude: approximate
                 )
             }
             return WidgetCategory(
@@ -1967,7 +2003,8 @@ enum WidgetDataCache {
                 colorHex: category.colorHex,
                 amount: item.amount,
                 percentage: percentage,
-                isApproximate: isApproximate
+                isApproximate: isApproximate,
+                approximateMagnitude: approximate
             )
         }
     }
@@ -1998,6 +2035,7 @@ enum WidgetDataCache {
     /// Lo mismo sobre filas ya leídas (`FilaFotoWidget`).
     static func subcategoryExpenseBreakdown(filas: [FilaFotoWidget], limit: Int) -> (rows: [WidgetSubcategory], total: Double) {
         var subcategories: [String: (subcategory: Subcategory, category: Category)] = [:]
+        var approximates: [String: Double] = [:]
         var contributions: [(key: String, expense: Double)] = []
 
         for tx in filas {
@@ -2019,6 +2057,7 @@ enum WidgetDataCache {
             }
             let value = tx.resuelto.value
             contributions.append((key: key, expense: -value))
+            approximates[key, default: 0] += tx.resuelto.approximateMagnitude
         }
 
         let slices = WidgetInsightsLogic.netExpenseSlices(contributions)
@@ -2033,7 +2072,8 @@ enum WidgetDataCache {
                 iconName: item.subcategory.iconName ?? item.category.iconName,
                 colorHex: item.category.colorHex,
                 amount: slice.amount,
-                percentage: WidgetInsightsLogic.breakdownPercentage(slice.amount, of: base)
+                percentage: WidgetInsightsLogic.breakdownPercentage(slice.amount, of: base),
+                approximateMagnitude: approximates[slice.key, default: 0]
             )
         }
         return (Array(rows.prefix(limit)), total)

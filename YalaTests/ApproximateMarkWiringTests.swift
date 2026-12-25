@@ -348,9 +348,9 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
         let build = try #require(cache.range(of: "static func buildPeriodSummary("))
         let scope = String(cache[build.lowerBound...])
         let medidas = scope.components(separatedBy: "ApproximateMarkThreshold.marks(").count - 1
-        #expect(medidas == 5, """
-            Se esperaban 5 (ingreso, gasto, neto, saldo y, desde el lote L19, cada fila de categoría en
-            `topCategories`, que va después en el fichero) y hay \(medidas). `buildPeriodSummary`
+        #expect(medidas == 7, """
+            Se esperaban 7 (ingreso, gasto, neto, saldo, los totales de los dos círculos desde YAL-703 y, desde el lote
+            L19, cada fila de categoría en `topCategories`, que va después en el fichero) y hay \(medidas). `buildPeriodSummary`
             tiene que MEDIR la proporción con el umbral compartido, no comparar a mano ni hacer un OR.
             """)
         #expect(scope.contains("approximate: balanceApproximateMagnitude, total: periodBalance"), """

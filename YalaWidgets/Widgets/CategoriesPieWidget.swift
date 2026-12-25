@@ -36,6 +36,8 @@ struct CategoriesPieEntry: TimelineEntry {
     /// Marca «≈» del TOTAL. Cada fila de la leyenda lleva la suya, medida con sus conversiones
     /// (`WidgetCategory.isApproximate`, lote L19).
     var expenseIsApproximate: Bool = false
+    /// Lo aproximado del desglose entero, para la marca de «Otros».
+    var approximateMagnitude: Double? = nil
     /// Hora de la foto de la app, para el pie «Actualizado ayer» (`WidgetFreshnessNote`).
     var lastUpdated: Date? = nil
 
@@ -121,7 +123,8 @@ struct CategoriesPieWidgetProvider: AppIntentTimelineProvider {
             currencyDisplayFormat: displayFormat,
             isPlaceholder: false,
             period: configuration.period,
-            expenseIsApproximate: summary?.expenseIsApproximate ?? false,
+            expenseIsApproximate: summary?.breakdownIsApproximate ?? false,
+            approximateMagnitude: summary?.expenseApproximateMagnitude,
             lastUpdated: WidgetDataService.getLastUpdated()
         )
     }
@@ -137,7 +140,8 @@ struct CategoriesPieWidgetView: View {
     private var items: [WidgetBreakdownItem] {
         entry.categories.map {
             WidgetBreakdownItem(id: $0.id, name: $0.name, iconName: $0.iconName, colorHex: $0.colorHex,
-                                amount: $0.amount, percentage: $0.percentage, isApproximate: $0.isApproximate ?? false)
+                                amount: $0.amount, percentage: $0.percentage, isApproximate: $0.isApproximate ?? false,
+                                approximateMagnitude: $0.approximateMagnitude)
         }
     }
 
@@ -159,6 +163,7 @@ struct CategoriesPieWidgetView: View {
                     items: items,
                     total: entry.totalExpense,
                     isEstimate: entry.expenseIsApproximate,
+                    approximateMagnitude: entry.approximateMagnitude,
                     currencyCode: entry.currencyCode,
                     displayFormat: entry.currencyDisplayFormat
                 )

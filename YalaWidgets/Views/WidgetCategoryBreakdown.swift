@@ -27,9 +27,11 @@ struct WidgetBreakdownItem: Identifiable {
     let percentage: Double
     /// Un color que no sale de un hex de la foto: el gris de «Otros».
     var fixedColor: Color? = nil
-    /// «≈» de ESTA fila, medida por la app con lo suyo (`WidgetCategory.isApproximate`, lote L19). «Otros» y las
-    /// subcategorías no la traen.
+    /// «≈» de ESTA fila, medida por la app con lo suyo (`WidgetCategory.isApproximate`, lote L19); la de «Otros», con lo
+    /// que las filas no enseñan. Las subcategorías no la traen, como en Distribución.
     var isApproximate: Bool = false
+    /// Cuánto de la fila salió de una tasa aproximada; `nil` con una foto vieja. De aquí sale la marca de «Otros».
+    var approximateMagnitude: Double? = nil
 
     /// El mismo para la porción del aro, la insignia, la barra y el punto de la leyenda.
     var color: Color { fixedColor ?? WidgetColors.fill(hex: colorHex) }
@@ -156,6 +158,8 @@ struct WidgetSpendingList: View {
 
     let items: [WidgetBreakdownItem]
     let total: Double
+    /// Lo aproximado de todo el desglose, para la marca de «Otros».
+    let approximateMagnitude: Double?
     let currencyCode: String
     let displayFormat: String
 
@@ -173,7 +177,7 @@ struct WidgetSpendingList: View {
         let legend = WidgetInsightsLogic.pieLegend(
             items, maxRows: maxRows, total: total, amount: \.amount, percentage: \.percentage
         )
-        let rows = legend.shown + (legend.others.map { [WidgetPieBreakdown.othersItem($0)] } ?? [])
+        let rows = legend.shown + (legend.others.map { [WidgetPieBreakdown.othersItem($0, shown: legend.shown, approximateMagnitude: approximateMagnitude)] } ?? [])
 
         return VStack(alignment: .leading, spacing: WidgetDS.Spacing.none) {
             ForEach(0..<maxRows, id: \.self) { index in
@@ -249,6 +253,8 @@ struct WidgetPieBreakdown: View {
     let items: [WidgetBreakdownItem]
     let total: Double
     let isEstimate: Bool
+    /// Lo aproximado de todo el desglose, para la marca de «Otros».
+    let approximateMagnitude: Double?
     let currencyCode: String
     let displayFormat: String
 
@@ -256,7 +262,7 @@ struct WidgetPieBreakdown: View {
         let legend = WidgetInsightsLogic.pieLegend(
             items, maxRows: Self.maxLegendRows, total: total, amount: \.amount, percentage: \.percentage
         )
-        let rows = legend.shown + (legend.others.map { [Self.othersItem($0)] } ?? [])
+        let rows = legend.shown + (legend.others.map { [Self.othersItem($0, shown: legend.shown, approximateMagnitude: approximateMagnitude)] } ?? [])
 
         VStack(spacing: WidgetDS.Spacing.md) {
             // El aro pinta las MISMAS filas que la leyenda (`rows`), no los trozos sueltos, y cada arco mide su
@@ -309,7 +315,9 @@ struct WidgetPieBreakdown: View {
         .accessibilityElement(children: .combine)
     }
 
-    static func othersItem(_ others: WidgetInsightsLogic.PieOthers) -> WidgetBreakdownItem {
+    static func othersItem(
+        _ others: WidgetInsightsLogic.PieOthers, shown: [WidgetBreakdownItem], approximateMagnitude: Double?
+    ) -> WidgetBreakdownItem {
         WidgetBreakdownItem(
             id: "\u{1}legend-others",
             name: String(localized: "widget.ui.others", bundle: .main),
@@ -317,7 +325,9 @@ struct WidgetPieBreakdown: View {
             colorHex: "",
             amount: others.amount,
             percentage: others.percentage,
-            fixedColor: WidgetColors.othersFill
+            fixedColor: WidgetColors.othersFill,
+            isApproximate: WidgetDataService.othersIsApproximate(
+                total: approximateMagnitude, shown: shown.map(\.approximateMagnitude), amount: others.amount)
         )
     }
 }

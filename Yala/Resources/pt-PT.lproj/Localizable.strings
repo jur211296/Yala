@@ -4933,6 +4933,8 @@
 "prestamos.aviso.cuerpo" = "Deve-te %1$@ dos %2$@ de %3$@.";
 "prestamos.bandeja.titulo" = "%1$@ deve-te %2$@";
 "prestamos.bandeja.cuerpo" = "Hoje era a data combinada. Só tu recebes este aviso.";
+"prestamos.bandeja.mandarRecordatorio" = "Enviar lembrete";
+"prestamos.bandeja.moverFecha" = "Mudar a data";
 "prestamos.imagen.titulo" = "%1$@ emprestou-te %2$@";
 "prestamos.imagen.faltan" = "Faltam %@";
 "prestamos.imagen.abonaste" = "Pagaste %1$@ a %2$@";

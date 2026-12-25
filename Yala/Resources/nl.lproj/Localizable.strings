@@ -5312,6 +5312,8 @@
 "prestamos.aviso.cuerpo" = "Is je %1$@ schuldig van de %2$@ van %3$@.";
 "prestamos.bandeja.titulo" = "%1$@ is je %2$@ schuldig";
 "prestamos.bandeja.cuerpo" = "Vandaag was de afgesproken datum. Alleen jij krijgt deze melding.";
+"prestamos.bandeja.mandarRecordatorio" = "Herinnering sturen";
+"prestamos.bandeja.moverFecha" = "Datum verplaatsen";
 "prestamos.imagen.titulo" = "%1$@ leende je %2$@";
 "prestamos.imagen.faltan" = "Nog %@";
 "prestamos.imagen.abonaste" = "Je betaalde %1$@ terug op %2$@";

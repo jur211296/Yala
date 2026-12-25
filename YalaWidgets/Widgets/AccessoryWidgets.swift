@@ -214,6 +214,8 @@ struct AccessoryBudgetEntry: TimelineEntry {
     let isPlaceholder: Bool
     /// Lo que queda (negativo = te pasaste), en la divisa del presupuesto.
     var remaining: Double = 0
+    /// «≈» de lo que queda, la que trae la foto (`WidgetBudget.remainingIsApproximate`).
+    var remainingIsApproximate: Bool = false
     var currencyCode: String = "PEN"
     var currencyDisplayFormat: String = "symbol"
     var periodType: String = "monthly"
@@ -251,6 +253,7 @@ struct AccessoryBudgetProvider: AppIntentTimelineProvider {
             percentUsed: top.percentUsed,
             isPlaceholder: false,
             remaining: WidgetInsightsLogic.budgetRemaining(limit: top.limitAmount, spent: top.spentAmount),
+            remainingIsApproximate: top.remainingIsApproximate ?? false,
             currencyCode: top.currencyCode,
             currencyDisplayFormat: WidgetDataService.getCurrencyDisplayFormat(),
             periodType: top.periodType,
@@ -288,7 +291,8 @@ struct AccessoryBudgetWidgetView: View {
                          + " " + WidgetAmountPrivacy.text(
                             value: abs(entry.remaining),
                             symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
-                            fractionDigits: 0))
+                            fractionDigits: 0,
+                            isEstimate: entry.remainingIsApproximate))
                         .font(WidgetDS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

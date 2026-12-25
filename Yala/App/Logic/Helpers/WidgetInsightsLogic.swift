@@ -418,6 +418,19 @@ nonisolated enum WidgetInsightsLogic {
         )
     }
 
+    /// Cuánto de «Otros» salió de una tasa aproximada: lo de todo el desglose menos lo de las filas que se ven (YAL-703).
+    /// Así cubre también lo que no tiene fila en la foto, como el gasto sin subcategoría. `nil` si la foto es de antes y no
+    /// trae las magnitudes: entonces no se sabe y no se marca.
+    static func othersApproximateMagnitude(total: Double?, shown: [Double?]) -> Double? {
+        guard let total else { return nil }
+        var rest = total
+        for magnitude in shown {
+            guard let magnitude else { return nil }
+            rest -= magnitude
+        }
+        return max(rest, 0)
+    }
+
     // MARK: - Grupos
 
     /// El lado de una fila del widget «Grupos».

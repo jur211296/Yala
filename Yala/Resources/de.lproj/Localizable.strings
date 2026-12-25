@@ -5307,6 +5307,8 @@
 "prestamos.aviso.cuerpo" = "Schuldet dir %1$@ von den %2$@ vom %3$@.";
 "prestamos.bandeja.titulo" = "%1$@ schuldet dir %2$@";
 "prestamos.bandeja.cuerpo" = "Heute war der vereinbarte Tag. Nur du bekommst diese Erinnerung.";
+"prestamos.bandeja.mandarRecordatorio" = "Erinnerung senden";
+"prestamos.bandeja.moverFecha" = "Datum verschieben";
 "prestamos.imagen.titulo" = "%1$@ hat dir %2$@ geliehen";
 "prestamos.imagen.faltan" = "Noch %@";
 "prestamos.imagen.abonaste" = "Du hast am %2$@ %1$@ zurückgezahlt";

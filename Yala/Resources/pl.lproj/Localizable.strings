@@ -5312,6 +5312,8 @@
 "prestamos.aviso.cuerpo" = "Do oddania: %1$@ z %2$@ (pożyczka z %3$@).";
 "prestamos.bandeja.titulo" = "%1$@ – do oddania %2$@";
 "prestamos.bandeja.cuerpo" = "Dziś mijał uzgodniony termin. To przypomnienie dostajesz tylko ty.";
+"prestamos.bandeja.mandarRecordatorio" = "Wyślij przypomnienie";
+"prestamos.bandeja.moverFecha" = "Przesuń datę";
 "prestamos.imagen.titulo" = "%1$@ pożycza ci %2$@";
 "prestamos.imagen.faltan" = "Zostało %@";
 "prestamos.imagen.abonaste" = "Twoja spłata: %1$@, %2$@";

@@ -5308,6 +5308,8 @@
 "prestamos.aviso.cuerpo" = "Te doit %1$@ sur les %2$@ du %3$@.";
 "prestamos.bandeja.titulo" = "%1$@ te doit %2$@";
 "prestamos.bandeja.cuerpo" = "C'était aujourd'hui la date convenue. Ce rappel n'est envoyé qu'à toi.";
+"prestamos.bandeja.mandarRecordatorio" = "Lui envoyer un rappel";
+"prestamos.bandeja.moverFecha" = "Déplacer la date";
 "prestamos.imagen.titulo" = "%1$@ t'a prêté %2$@";
 "prestamos.imagen.faltan" = "Reste %@";
 "prestamos.imagen.abonaste" = "Tu as remboursé %1$@ le %2$@";

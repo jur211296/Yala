@@ -31,6 +31,9 @@ enum PrestamosTexto {
     static var mePresto: String { string("boton.mePresto") }
     static var registrarAbono: String { string("boton.abono") }
     static var recordarle: String { string("boton.recordarle") }
+    /// Los dos botones del recordatorio en Bandeja › Avisos (YAL-127).
+    static var mandarRecordatorio: String { string("bandeja.mandarRecordatorio") }
+    static var moverFecha: String { string("bandeja.moverFecha") }
     static var chip: String { string("chip") }
     /// La fila de un préstamo en la lista de movimientos del grupo de la persona: «Lucía le prestó a Diego».
     static func filaPrestamo(_ quien: String, _ aQuien: String) -> String { f("filaPrestamo", quien, aQuien) }
