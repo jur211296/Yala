@@ -94,9 +94,6 @@ enum TransferPairFactory {
             amount: legs.outAmount,
             currencyCode: source.currencyCode,
             note: note.isEmpty ? L10n.Transfer.transferTo(destination.name) : note,
-            category: legs.outflowSubcategory.safeCategory,
-            subcategory: legs.outflowSubcategory,
-            account: source,
             tags: tags,
             exchangeRate: abs(legs.outRate),
             amountInPreferredCurrency: legs.outAmountInPreferred,
@@ -110,9 +107,6 @@ enum TransferPairFactory {
             amount: legs.inAmount,
             currencyCode: destination.currencyCode,
             note: note.isEmpty ? L10n.Transfer.transferFrom(source.name) : note,
-            category: legs.inflowSubcategory.safeCategory,
-            subcategory: legs.inflowSubcategory,
-            account: destination,
             tags: tags,
             exchangeRate: abs(legs.inRate),
             amountInPreferredCurrency: legs.inAmountInPreferred,
@@ -121,8 +115,12 @@ enum TransferPairFactory {
         )
         inTransaction.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer
 
-        context.insert(outTransaction)
-        context.insert(inTransaction)
+        AltaDeMovimiento.insertar(
+            outTransaction, cuenta: source, categoria: legs.outflowSubcategory.safeCategory,
+            subcategoria: legs.outflowSubcategory, en: context)
+        AltaDeMovimiento.insertar(
+            inTransaction, cuenta: destination, categoria: legs.inflowSubcategory.safeCategory,
+            subcategoria: legs.inflowSubcategory, en: context)
 
         let pairID = NewTransactionViewModel.resolveTransferPairID(candidates: [])
         outTransaction.transferPairID = pairID

@@ -1024,8 +1024,13 @@ final class NewTransactionViewModel {
             // Memoria per-device (App Group) para fallback de QuickExpenseIntent.
             if let savedAccount = result.first?.account {
                 LastUsedAccountStore.write(savedAccount.shortcutID.uuidString)
-                // Con la última cuenta usada cambia la moneda de la notificación de Apple Pay (L15-8).
-                ApplePayDraftService.refreshCurrencyHint(context: context)
+                // Con la última cuenta usada cambia la moneda de la notificación de Apple Pay (L15-8). Una vuelta después:
+                // relee cuentas y borradores (~10 ms) y nadie lo espera para cerrar el formulario (YAL-120).
+                // La tarea retiene el contenedor: un contexto cuyo contenedor ya se soltó tumba el proceso al leer.
+                let container = context.container
+                Task {
+                    withExtendedLifetime(container) { ApplePayDraftService.refreshCurrencyHint(context: context) }
+                }
             }
 
             // Update widget cache deferred — don't block save UI
@@ -1174,9 +1179,6 @@ final class NewTransactionViewModel {
                 amount: finalAmount,
                 currencyCode: stampedCurrency,
                 note: note.isEmpty ? nil : note,
-                category: subcategory.category,
-                subcategory: subcategory,
-                account: account,
                 tags: selectedTags,
                 exchangeRate: abs(effectiveRate),
                 amountInPreferredCurrency: (amountInPreferred as NSDecimalNumber).doubleValue,
@@ -1185,7 +1187,9 @@ final class NewTransactionViewModel {
             )
             // Save need override for new transactions
             transaction.needOverride = selectedNeed?.rawValue
-            context.insert(transaction)
+            // La cuenta y la categoría van por el alta directa: asignarlas aquí cargaba todos sus movimientos (YAL-120).
+            AltaDeMovimiento.insertar(
+                transaction, cuenta: account, categoria: subcategory.category, subcategoria: subcategory, en: context)
         }
 
         // Persist split data (same for both edit and new)

@@ -5,7 +5,7 @@ priority: medium
 area: tooling
 created: 2026-12-03
 updated: 2026-12-03
-source: hallazgos de cierres aprobados por Jürgen el 3-dic para 2.3.1 (card tablero-hallazgos-de-cierres-lote-c-limpieza-tec-4m4l; el punto que queda fuera: tickets/backlog/2026-12-03-insertar-en-cuenta-grande-reescribe-la-lista-inversa.md)
+source: hallazgos de cierres aprobados por Jürgen el 3-dic para 2.3.1 (card tablero-hallazgos-de-cierres-lote-c-limpieza-tec-4m4l; el punto que queda fuera: tickets/done/insertar-en-cuenta-grande-sin-congelar.md)
 ---
 
 # Lote C de hallazgos de 2.3.1: limpieza técnica
