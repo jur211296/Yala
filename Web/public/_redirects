@@ -2,3 +2,10 @@
 # Las que dependen del host (yala-pe.com, yala-app.com.pe) siguen en Vercel: su DNS no está en Cloudflare.
 # La de idioma de la portada depende de Accept-Language y de una cookie: va en src/worker.ts.
 /privacy_content /privacy 308
+# Guías que cambiaron de nombre en 2.4 (YAL-55): la página, con y sin barra final, y su PDF. También en vercel.json.
+/guias/aviso-del-banco /guias/avisos-de-apps/ 308
+/guias/aviso-del-banco/ /guias/avisos-de-apps/ 308
+/guias/aviso-del-banco-es.pdf /guias/avisos-de-apps-es.pdf 308
+/guias/correo-del-banco /guias/correos/ 308
+/guias/correo-del-banco/ /guias/correos/ 308
+/guias/correo-del-banco-es.pdf /guias/correos-es.pdf 308

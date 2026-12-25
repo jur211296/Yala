@@ -93,6 +93,10 @@ enum RouterConsumerGateLogic {
              .presentGroupsInviteNeutralGate,
              .presentDowngradeResolution, .presentTrialExpired, .presentMilestoneUpgrade:
             return true
+        // YAL-55: el QR de una guía de la web. Con un formulario a medias espera a que se cierre; con Ajustes delante no
+        // espera, lo cierra (`closesSettingsFirst`).
+        case .presentIntegrationGuide:
+            return true
         // Críticos: integridad de la cuenta o de los datos.
         case .remoteWipe, .iCloudMismatch, .appleIDChangedClosePrivate, .presentRemoteWipeNotice,
              .presentLateICloudMirrorNotice, .remoteOnboardingCompleted:
@@ -135,6 +139,10 @@ enum RouterConsumerGateLogic {
         switch intent {
         case .remoteWipe, .presentRemoteWipeNotice, .appleIDChangedClosePrivate, .iCloudMismatch,
              .presentLateICloudMirrorNotice:
+            return true
+        // YAL-55: no es un aviso, pero su hoja ES Ajustes. Quien sigue la guía en la computadora escanea el código del
+        // paso siguiente con Ajustes —o la propia guía— abierto: sin esto, el código no haría nada hasta cerrarlo.
+        case .presentIntegrationGuide:
             return true
         case .remoteOnboardingCompleted, .showGroupSyncError, .presentFullModeActivation, .presentGroupsOrganizerStep,
              .presentStorageSettings, .showInboxAlert, .presentTrialOffer, .presentWhatsNew, .showInviteError, .showGroupArchivedNotice,

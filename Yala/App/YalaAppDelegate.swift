@@ -184,6 +184,16 @@ class YalaAppDelegate: NSObject, UIApplicationDelegate {
             return true
         }
 
+        // YAL-55 · El QR de una guía de la web: esa guía, en ese paso. Deduplica como el de Pro.
+        if let destino = IntegracionGuiaEnlace.destino(url) {
+            Task { @MainActor in
+                IntegracionGuiaEnlace.pedir(destino, sesionSoloGrupos: SessionState.shared.isGroupsFocusedShell) {
+                    RouterEntryGate.shared.submit($0)
+                }
+            }
+            return true
+        }
+
         // YAL-638 · El enlace universal de Yala Pro (`yala-app.pe/pro`): la página de Pro, por el router. Si la ventana
         // también lo recibe por `onOpenURL`, el router lo deduplica (mismo `id`).
         guard EnlaceUniversalProLogic.esEnlacePro(url, esquemaApp: WidgetURLHelper.urlScheme) else { return false }

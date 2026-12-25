@@ -1440,6 +1440,10 @@ struct ProfileView: View {
                 IntegracionDetalleView(kind: kind)
             case .integracionGuiaApplePay:
                 ApplePayAutomationGuideView()
+            case .integracionGuia(let destino):
+                IntegracionGuiaView(destino.guia, paso: destino.paso, eleccion: { eleccion in
+                    if let ia = destino.ia { eleccion.ia = ia }
+                })
             case .integracionCuentaApp(let bank):
                 BankNoticeBankView(bank: bank)
             case .recurringProposals:
@@ -1507,7 +1511,8 @@ struct ProfileView: View {
         switch destination {
         case .accounts, .categories, .tags, .themes, .personalization, .appIcon, .notifications, .budgets,
              .subscription, .tips, .faq, .siriShortcuts, .bankEmail, .bankNotices, .permissions, .usageMode,
-             .integraciones, .integracion, .conectaTuIA, .integracionGuiaApplePay:
+             .integraciones, .integracion, .conectaTuIA, .integracionGuiaApplePay,
+             .integracionGuia:
             true
         case .currency, .favorites, .userDataReset, .faceIDProtectionGuide, .iCloudSync, .aiPrivacy, .comerciosEnComun,
              .storageMode, .recurringProposals, .integracionCuentaApp,

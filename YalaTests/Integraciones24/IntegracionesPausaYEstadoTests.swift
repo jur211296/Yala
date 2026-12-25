@@ -141,15 +141,15 @@ struct IntegracionesPausaYEstadoTests {
     // MARK: Guías de la web
 
     @Test func guiasWeb_unaTabla_ySiriVaAlIndice() {
-        #expect(IntegracionesGuiasWeb.guia(.avisos)?.absoluteString == "https://yala-app.pe/guias/aviso-del-banco/")
+        #expect(IntegracionesGuiasWeb.guia(.avisos)?.absoluteString == "https://yala-app.pe/guias/avisos-de-apps/")
         #expect(IntegracionesGuiasWeb.guia(.applePay)?.absoluteString == "https://yala-app.pe/guias/apple-pay/")
-        #expect(IntegracionesGuiasWeb.guia(.correos)?.absoluteString == "https://yala-app.pe/guias/correo-del-banco/")
+        #expect(IntegracionesGuiasWeb.guia(.correos)?.absoluteString == "https://yala-app.pe/guias/correos/")
         for ia in [IntegracionKind.claude, .chatgpt, .grok] {
             #expect(IntegracionesGuiasWeb.guia(ia)?.absoluteString == "https://yala-app.pe/guias/conecta-tu-ia/")
         }
         #expect(IntegracionesGuiasWeb.guia(.siri)?.absoluteString == "https://yala-app.pe/guias/")
         #expect(IntegracionesGuiasWeb.pdf(.siri) == nil)
-        #expect(IntegracionesGuiasWeb.pdf(.avisos)?.absoluteString == "https://yala-app.pe/guias/aviso-del-banco-es.pdf")
+        #expect(IntegracionesGuiasWeb.pdf(.avisos)?.absoluteString == "https://yala-app.pe/guias/avisos-de-apps-es.pdf")
     }
 
     // MARK: Plurales

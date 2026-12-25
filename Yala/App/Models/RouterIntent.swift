@@ -112,6 +112,9 @@ enum RouterIntent: Identifiable, Equatable {
     /// (`GroupsAccountIsCompleteBlockView`): «usar esa cuenta para tus finanzas» se decide en esa fila, y hasta este
     /// lote no había forma de llegar a ella salvo a mano. Lo drena `ContentView` con su hoja de Ajustes.
     case presentStorageSettings
+    /// YAL-55: abrir Ajustes en la guía de una integración, en un paso. Lo pide el enlace del QR de las guías de la web
+    /// (`IntegracionGuiaEnlace`). Lo drena `ContentView` con la misma hoja que `.presentStorageSettings`.
+    case presentIntegrationGuide(IntegracionGuiaDestino)
 
     // D) Tab navigation
     case navigate(DeepLinkDestination)
@@ -164,7 +167,7 @@ extension RouterIntent {
         switch self {
         case .presentGroupsConsent, .presentGroupsSignIn, .presentFullModeActivation, .presentGroupsOrganizerStep,
              .presentGroupsInviteNeutralGate, .presentGroupBackendInviteOnboarding, .showInviteError,
-             .showGroupArchivedNotice:
+             .showGroupArchivedNotice, .presentIntegrationGuide:
             return true
         default:
             return false
@@ -182,7 +185,7 @@ extension RouterIntent {
              .showGroupArchivedNotice,
              .iCloudMismatch, .remoteWipe, .remoteOnboardingCompleted,
              .appleIDChangedClosePrivate, .presentRemoteWipeNotice,
-             .presentFullModeActivation, .presentStorageSettings:
+             .presentFullModeActivation, .presentStorageSettings, .presentIntegrationGuide:
             return .contentView
 
         case .presentInboxSheet, .presentSharedImage, .presentNewTransaction,
@@ -234,7 +237,7 @@ extension RouterIntent {
         case .presentInboxSheet, .presentNewTransaction, .presentNewTransactionFromChatDraft,
              .presentVoiceEntry, .presentImageEntry, .presentUpgradeSheet,
              .presentMilestoneUpgrade,
-             .presentFullModeActivation, .presentStorageSettings, .navigate,
+             .presentFullModeActivation, .presentStorageSettings, .presentIntegrationGuide, .navigate,
              .presentGroupsConsent, .presentGroupsSignIn, .presentGroupBackendInviteOnboarding,
              .presentGroupsOrganizerStep, .presentGroupsInviteNeutralGate,
              .presentTrialOffer, .autoOpenBudgetEditor, .autoOpenScheduledEditor:
@@ -296,6 +299,9 @@ extension RouterIntent {
             return "fullMode"
         case .presentStorageSettings:
             return "storageSettings"
+        // Clave FIJA: dos códigos escaneados seguidos son la misma petición, y manda el último paso.
+        case .presentIntegrationGuide:
+            return "integrationGuide"
         case .presentGroupsConsent(let pendingJoin):
             return "groupsConsent:\(pendingJoin)"
         case .presentGroupsSignIn(let pendingJoin):

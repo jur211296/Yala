@@ -803,7 +803,9 @@ struct ContentView: View {
             activeInviteError: $activeInviteError,
             activeGroupSyncError: $activeGroupSyncError
         ))
-        .sheet(isPresented: $showSyncSettingsSheet) {
+        // El destino va en la lista de captura para que el `body` lo lea: sin eso la hoja puede salir con el de antes
+        // (`.claude/rules/diseno/presentaciones.md`, `.sheet(isPresented:)` con el contenido de otro `@State`).
+        .sheet(isPresented: $showSyncSettingsSheet) { [syncSettingsDestination] in
             ProfileView(initialDestination: syncSettingsDestination)
                 .environment(SessionState.shared)
         }
@@ -1625,6 +1627,10 @@ struct ContentView: View {
             // L24b · YAL-72: la segunda salida del bloqueo de Grupos. Misma hoja que el banner de sincronización (ya en
             // la matriz de readiness), abierta en «Dónde viven tus datos».
             syncSettingsDestination = .storageMode
+            showSyncSettingsSheet = true
+        case .presentIntegrationGuide(let destino):
+            // YAL-55: el QR de una guía de la web. La misma hoja, abierta en esa guía y en ese paso.
+            syncSettingsDestination = .integracionGuia(destino)
             showSyncSettingsSheet = true
         case .presentFullModeActivation:
             // Card p0iu: con la sesión privada viva y «Solo grupos» elegido, el intent es la VUELTA, no la activación

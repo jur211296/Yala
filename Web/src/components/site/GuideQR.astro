@@ -1,0 +1,90 @@
+---
+// El QR de una guía (YAL-55): quien la sigue en la computadora lo escanea y Yala abre esa guía en el paso que elija.
+// Solo en pantallas anchas con ratón, como el de `/pro`: en el teléfono no hay a quién escanear.
+//
+// El enlace es el que lee la app (`IntegracionGuiaEnlace`): `https://yala-app.pe/guias/<guía>/?paso=N`, con el paso de
+// la APP (`guide.appSteps`). Una guía que la app no tiene lleva un solo QR, que abre esta página en el teléfono: el
+// archivo de asociación del sitio no la incluye.
+import qrcode from 'qrcode-generator';
+import type { Guide } from '../../content/guides';
+
+interface Props { guide: Guide }
+const { guide } = Astro.props;
+
+const pasos = (guide.appSteps ?? [1]).map((paso) => {
+  const qr = qrcode(0, 'M');
+  qr.addData(`https://yala-app.pe/guias/${guide.slug}/?paso=${paso}`);
+  qr.make();
+  // Un tramo por cada fila seguida de módulos: pesa varias veces menos que `createSvgTag`, y aquí van hasta seis.
+  const lado = qr.getModuleCount();
+  let d = '';
+  for (let y = 0; y < lado; y++) {
+    for (let x = 0; x < lado; x++) {
+      if (!qr.isDark(y, x)) continue;
+      const desde = x;
+      while (x < lado && qr.isDark(y, x)) x++;
+      d += `M${desde} ${y}h${x - desde}v1h-${x - desde}z`;
+    }
+  }
+  return { lado, d };
+});
+const enApp = Boolean(guide.appSteps);
+---
+
+<aside class="y-qr" aria-labelledby="guia-qr-titulo" data-guia-qr>
+  <div class="y-qr-code">
+    {pasos.map(({ lado, d }, i) => (
+      <svg viewBox={`-2 -2 ${lado + 4} ${lado + 4}`} role="img" shape-rendering="crispEdges" hidden={i > 0} data-qr={i}
+        aria-label={enApp ? `Código QR: abre el paso ${i + 1} de esta guía en Yala` : 'Código QR: abre esta guía en tu teléfono'}>
+        <path d={d} fill="#000" />
+      </svg>
+    ))}
+  </div>
+  <div>
+    <h2 id="guia-qr-titulo" class="y-h3">Síguela en tu iPhone</h2>
+    <p class="y-small">{enApp
+      ? 'Escanea el código con la cámara y Yala abre esta guía en el paso donde vas.'
+      : 'Escanea el código con la cámara y sigue esta guía desde el teléfono.'}</p>
+    {enApp && (
+      <!-- Sin JavaScript queda el código del primer paso, sin selector. -->
+      <fieldset class="y-qr-steps" hidden>
+        <legend class="y-small">Voy en el paso</legend>
+        <div>
+          {pasos.map((_, i) => (
+            <label><input type="radio" name="guia-qr-paso" value={i} checked={i === 0} class="sr-only" /><span>{i + 1}</span></label>
+          ))}
+        </div>
+      </fieldset>
+    )}
+  </div>
+</aside>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-guia-qr]').forEach((qr) => {
+    const selector = qr.querySelector('fieldset');
+    if (!selector) return;
+    selector.hidden = false;
+    const enseñar = () => {
+      const paso = selector.querySelector<HTMLInputElement>('input:checked')?.value ?? '0';
+      qr.querySelectorAll('[data-qr]').forEach((s) => s.toggleAttribute('hidden', s.getAttribute('data-qr') !== paso));
+    };
+    selector.addEventListener('change', enseñar);
+    enseñar(); // el navegador puede restaurar la elección al volver atrás
+  });
+</script>
+
+<style>
+  .y-qr { display: none; }
+  @media (min-width: 900px) and (hover: hover) {
+    .y-qr { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.5rem; align-items: center; margin-bottom: 3rem; }
+  }
+  .y-qr-code { width: 9.5rem; height: 9.5rem; padding: 0.375rem; border-radius: 0.875rem; background: #fff; box-shadow: 0 0 0 1px var(--y-line); }
+  .y-qr-code svg { display: block; width: 100%; height: 100%; }
+  .y-qr-code svg[hidden] { display: none; }
+  .y-qr p { margin-top: 0.25rem; }
+  .y-qr-steps { margin: 0.75rem 0 0; padding: 0; border: 0; }
+  .y-qr-steps div { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
+  .y-qr-steps span { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; background: var(--y-tag); color: var(--y-ink); font-weight: 600; cursor: pointer; }
+  .y-qr-steps input:checked + span { background: var(--y-action); color: #fff; }
+  .y-qr-steps input:focus-visible + span { outline: 2px solid var(--y-link); outline-offset: 2px; }
+</style>

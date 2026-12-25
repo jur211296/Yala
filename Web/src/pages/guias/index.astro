@@ -4,11 +4,11 @@ import SiteShell from '../../components/site/SiteShell.astro';
 import { guides } from '../../content/guides';
 
 // De lo que primero promete la portada a lo que menos.
-const orden = ['apple-pay', 'aviso-del-banco', 'correo-del-banco', 'la-bandeja', 'dividir-una-boleta', 'conecta-tu-ia'];
+const orden = ['apple-pay', 'avisos-de-apps', 'correos', 'la-bandeja', 'dividir-una-boleta', 'conecta-tu-ia'];
 const lista = [...guides].sort((x, y) => orden.indexOf(x.slug) - orden.indexOf(y.slug));
 
 const title = 'Guías de Yala: paso a paso, en video y en PDF';
-const description = 'Las funciones de Yala con más pasos, explicadas con un video corto de la app y un PDF para imprimir o reenviar: dividir una boleta, la Bandeja, Apple Pay, el aviso y el correo del banco, y conectar tu IA.';
+const description = 'Las funciones de Yala con más pasos, explicadas con un video corto de la app y un PDF para imprimir o reenviar: dividir una boleta, la Bandeja, Apple Pay, los avisos de apps, los correos, y conectar tu IA.';
 ---
 
 <Layout title={title} description={description} lang="es" alternates={[{ l: 'es', href: 'https://yala-app.pe/guias/' }]} v4>
