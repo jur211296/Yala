@@ -8,6 +8,7 @@
  * - la fecha no puede ser futura, por día (`DraftFutureDateLogic`); si el día es el del borrador se conserva su instante
  *   (`effectiveDate` = `date ?? created_at`); otro día, a mediodía de tu zona, como al crear un registro (parte 2);
  * - la nota y las etiquetas del borrador si la página no manda otras;
+ * - las cuotas de una compra con tarjeta que trajo la conciliación (`cuotasAlGuardar`);
  * - el grupo `money` con la tasa del día, el mismo de la parte 2 (`grupoMoney`);
  * - antes de aprobar, las copias para pintar del borrador (`cacheDisplayValues`): Archivados las necesita.
  *
@@ -26,8 +27,8 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
-import { grupoMoney, leerDatos, NOMBRES_TRANSFERENCIA, NOTA_MAX } from "./escrituraMovimientos";
-import { borradorPorId, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
+import { grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA, NOTA_MAX } from "./escrituraMovimientos";
+import { borradorPorId, cuotasAlGuardar, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +58,7 @@ interface CuentaFila {
   sync_id: string;
   name: string | null;
   currency_code: string | null;
+  type: string | null;
   is_archived: boolean | null;
 }
 
@@ -71,7 +73,7 @@ interface SubLeida {
 }
 
 async function leerCuenta(ctx: ToolContext, id: string): Promise<CuentaFila | null> {
-  const [f] = await ctx.reader.one<CuentaFila>("accounts", [["select", "sync_id,name,currency_code,is_archived"], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
+  const [f] = await ctx.reader.one<CuentaFila>("accounts", [["select", "sync_id,name,currency_code,type,is_archived"], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
   return f ?? null;
 }
 
@@ -133,7 +135,7 @@ function fechaPermitida(fecha: string, c: Contexto): boolean {
 
 /** El instante de un día elegido a mano: hoy, ahora; otro día, a mediodía de tu zona. */
 function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
-  if (fecha === c.hoy) return new Date(nowMs).toISOString();
+  if (fecha === c.hoy) return instanteGuardable(nowMs, c.tz);
   return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
 }
 
@@ -180,11 +182,15 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const c = await contexto(ctx, p.nowMs, [cuenta.currency_code]);
   if (!fechaPermitida(d.fecha, c)) return entrada("fecha");
   const ef = efectivaMs(b);
-  const instante = Number.isFinite(ef) && dayInZone(new Date(ef), c.tz) === d.fecha ? new Date(ef).toISOString() : instanteDe(d.fecha, c, p.nowMs);
+  const instante = Number.isFinite(ef) && dayInZone(new Date(ef), c.tz) === d.fecha ? instanteGuardable(ef, c.tz) : instanteDe(d.fecha, c, p.nowMs);
   const book = await loadRates(ctx, utcDateKey(instante) ?? instante.slice(0, 10));
   const amount = d.tipo === "gasto" ? -d.importe : d.importe;
   const nota = d.nota !== undefined ? d.nota : (b.note ?? "").trim();
   const etiquetas = d.etiquetas ?? (b.tag_refs ?? []).map((t) => uuid(t)).filter((t): t is string => !!t);
+
+  // Las cuotas que trajo la conciliación, con el primer pago exacto del banco (`CuotasDelBorrador.de` en el iPhone).
+  const cuotas = cuotasAlGuardar(b, d.tipo === "gasto", cuenta.type);
+  const tea = cuotas ? Math.round(cuotas.tea * 1e8) / 1e8 : 0;
 
   const paquete = empaquetar("tx_items", {
     date: instante,
@@ -196,6 +202,13 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     subcategory_ref: sub.id,
     account_ref: d.cuenta,
     ...(etiquetas.length ? { tag_refs: etiquetas } : {}),
+    ...(cuotas
+      ? {
+          installment_count: cuotas.cuotas,
+          installment_annual_rate: tea > 0 ? tea : null,
+          installment_first_due_date: zonedDayStartUtc(cuotas.primerPago, c.tz).toISOString(),
+        }
+      : {}),
     created_at: new Date(p.nowMs).toISOString(),
   });
   if (!paquete.ok) return entrada(paquete.campo);

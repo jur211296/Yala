@@ -204,6 +204,7 @@ export function BandejaDetalle({
         )}
       </div>
 
+      {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
       {falta ? <p className="band-falta">{falta}</p> : null}
       {unido ? <p className="bd-linea">{unido}</p> : null}
       {ya ? (

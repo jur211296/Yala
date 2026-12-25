@@ -22,12 +22,14 @@
 }
 /* Lo que falta, los unidos y «Ya registrado» se leen enteros: pasan a otra línea en vez de cortarse. */
 .band-b .fila-t > span.band-falta,
+.band-b .fila-t > span.band-cuotas,
 .band-b .fila-t > span.band-unido,
 .band-b .fila-t > span.band-ya,
 .band-b .fila-t > span.band-estado {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.band-cuotas,
 .band-unido,
 .band-estado {
   color: var(--ink2);

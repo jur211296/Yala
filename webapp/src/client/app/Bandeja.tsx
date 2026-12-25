@@ -334,6 +334,7 @@ function FilaBorrador({ b, cats, onOpen }: { b: Borrador; cats: readonly Categor
       <span className="fila-t">
         <b>{titulo}</b>
         {linea ? <span>{linea}</span> : null}
+        {b.cuotas ? <span className="band-cuotas">{tb.enCuotas(b.cuotas)}</span> : null}
         {falta ? <span className="band-falta">{falta}</span> : null}
         {unido ? <span className="band-unido">{unido}</span> : null}
         {ya ? (
