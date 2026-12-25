@@ -23,6 +23,8 @@ avisa() { printf '{"systemMessage": "%s"}\n' "$1"; exit 0; }
 pendientes="$(git rev-list --count '@{u}..HEAD' 2>/dev/null)" || exit 0   # sin rama que seguir, nada
 [ "$pendientes" -gt 0 ] || exit 0
 rama="$(git symbolic-ref --quiet --short HEAD)" || exit 0
+# Las ramas de `lanzar-sesion` siguen a `origin/2.4`, así que «sin subir» se mira también contra su propia copia.
+git merge-base --is-ancestor HEAD "refs/remotes/origin/$rama" 2>/dev/null && exit 0
 
 if ! prs="$("$GH" pr list --head "$rama" --state open --json number,autoMergeRequest,isCrossRepository \
      --jq '[.[] | select(.autoMergeRequest != null and (.isCrossRepository | not)) | .number] | join(", ")' 2>/dev/null)"; then

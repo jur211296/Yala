@@ -35,6 +35,8 @@ git commit -q --allow-empty -m uno; echo '[]' > "$T/prs.json"
 corre; caso "rama nueva sin PR: se guarda en GitHub" "$? $(remota)" "0 $(git rev-parse HEAD)"
 caso "  y pregunta por el nombre de la rama" "$(grep -c -- '--head encargo/x' "$T/gh.log")" 1
 
+corre; caso "ya subida, aunque siga a origin/2.4: ni pregunta ni avisa" "$? $(wc -l < "$T/gh.log" | tr -d ' ') $(cat "$T/salida")" "0 0 "
+
 git commit -q --allow-empty -m dos; antes="$(remota)"
 echo '[{"number": 7, "autoMergeRequest": {"mergeMethod": "MERGE"}, "isCrossRepository": false}]' > "$T/prs.json"
 corre; caso "PR en auto-merge: no se sube" "$? $(remota)" "0 $antes"
