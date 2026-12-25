@@ -1,10 +1,10 @@
 ---
 id: presupuesto-al-crear-sin-marca-de-aproximado
-status: backlog
+status: done
 priority: low
 area: "budget-creation-wizard, yala-ia-guiados"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: "revisor con checklist del PR de «La Gota pregunta» (YAL-726)"
 ---
 
@@ -16,3 +16,7 @@ mientras se crea uno no: ni en Primeros pasos y «Nuevo presupuesto» (`FirstBud
 primera pregunta.
 
 **Qué haría falta:** pasar a esas dos tarjetas si lo gastado incluye tasas provisionales y pintarlo con la marca común.
+
+## Hecho
+
+En el lote `lote-conciliacion-bandeja-post-tf` (YAL-742).

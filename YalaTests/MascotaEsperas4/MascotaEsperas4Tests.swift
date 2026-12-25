@@ -17,31 +17,31 @@ import Testing
 // MARK: - El gesto
 
 @Suite
-struct GotaTrabajandoTests {
+struct GotaDeEsperaTests {
 
     /// Al empezar la espera el objeto asoma enseguida, no segundos después.
     @Test(arguments: [MascotaEstado.ayuda, .propone, .loHizo, .invita])
     func elObjeto_seVeEnseguida(estado: MascotaEstado) {
-        #expect(GotaTrabajandoGesto.pose(estado, segundo: 0.6, repite: true).objetoOpacidad > 0.95)
+        #expect(MascotaEsperaPose.pose(estado, segundo: 0.6, sigue: true).objetoOpacidad > 0.95)
     }
 
     /// Lo que se hace una vez termina con la cara y el objeto a la vista, y ya no se mueve.
     @Test
     func laCelebracion_seHaceUnaVez_yQuedaQuieta() {
-        let fin = GotaTrabajandoGesto.pose(.loHizo, segundo: GotaTrabajandoGesto.duracionUnaVez, repite: false)
+        let fin = MascotaEsperaPose.pose(.loHizo, segundo: MascotaEsperaPose.duracionUnaVez, sigue: false)
         #expect(fin.objetoOpacidad == 1)
         #expect(fin.caraPrincipal == 1)
         #expect(fin.desplazamientoY == 0)
         for t in [5.0, 9.6, 60] {
-            #expect(GotaTrabajandoGesto.pose(.loHizo, segundo: t, repite: false) == fin)
+            #expect(MascotaEsperaPose.pose(.loHizo, segundo: t, sigue: false) == fin)
         }
     }
 
     @Test
     func conTextoDeAccesibilidad_baja_yATamanoNormalNo() {
-        #expect(GotaTrabajandoLado.visible(180, tipoDeLetra: .large) == 180)
-        #expect(GotaTrabajandoLado.visible(180, tipoDeLetra: .xxxLarge) == 180)
-        #expect(GotaTrabajandoLado.visible(180, tipoDeLetra: .accessibility1) == MascotaLado.grande)
+        #expect(GotaDeEsperaLado.visible(180, tipoDeLetra: .large) == 180)
+        #expect(GotaDeEsperaLado.visible(180, tipoDeLetra: .xxxLarge) == 180)
+        #expect(GotaDeEsperaLado.visible(180, tipoDeLetra: .accessibility1) == MascotaLado.grande)
     }
 }
 
@@ -214,7 +214,7 @@ struct MascotaEsperas4CableadoTests {
         ("Yala/App/Views/Accounts/CambioDeDivisa/CambioDeDivisaPantalla.swift", "muestraMascota(en: .vaciosErroresCarga)",
          ".gotaSentada(", "checkmark.circle.fill"),
         ("Yala/App/Views/Onboarding/WelcomeInviteOpeningView.swift", "muestraMascota(en: .bienvenida)",
-         "GotaTrabajando(", "ProgressView()"),
+         "GotaDeEspera(", "ProgressView()"),
     ])
     func cadaPantalla_miraElInterruptor_yConservaLaDeHoy(ruta: String, interruptor: String, gota: String, hoy: String) throws {
         let fuente = try Self.codigo(ruta)
@@ -227,9 +227,9 @@ struct MascotaEsperas4CableadoTests {
     @Test
     func conReducirMovimiento_laGotaVaQuieta() throws {
         #expect(!MascotaGota.anima(pedida: true, permitida: true, reducirMovimiento: true))
-        let grande = try Self.codigo("Yala/App/DesignSystem/MascotaEsperas4/GotaTrabajando.swift")
-        #expect(grande.contains("MascotaGota.anima(pedida: true, permitida: animacionPermitida, reducirMovimiento: reducirMovimiento)"))
-        #expect(grande.contains("if !seMueve {\n                lienzo(.quieta(estado))"))
+        let grande = try Self.codigo("Yala/App/DesignSystem/MascotaEsperas1/GotaDeEspera.swift")
+        #expect(grande.contains("MascotaGota.anima(pedida: !terminado, permitida: animacionPermitida, reducirMovimiento: reducirMovimiento)"))
+        #expect(grande.contains("guard terminado, animacionPermitida, !reducirMovimiento else { return .quieta(estado) }"))
         let hilo = try Self.codigo("Yala/App/DesignSystem/MascotaEsperas4/HiloDeLaNube.swift")
         #expect(hilo.contains("MascotaGota(estado: parada.estado"))
         #expect(hilo.contains("reduceMotion: reducirMovimiento"))

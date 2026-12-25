@@ -12,6 +12,7 @@
 //  - «Usar el del banco» cambia el monto del registro de Yala;
 //  - lo que está solo en Yala y la persona mueve, pasa a la otra cuenta;
 //  - «Sí, es el mismo» (YAL-712) cambia el monto del registro si el banco cobró otro;
+//  - si ese registro ya lo había compensado el ajuste del mes anterior, esa parte del ajuste se deshace (`AjusteDelCierre`);
 //  - las parejas con otro nombre enseñan a Yala el nombre del banco (`MerchantMemoryService`, sin aporte a «Comercios en
 //    común»).
 //
@@ -273,7 +274,7 @@ final class ConciliadorModelo: Identifiable {
         lineaDeLaFila = [:]
         for (linea, r) in zip(lineas, resultados.map(\.resultado)) {
             let ids = r.faltan.map(\.id) + r.cuotasRegistradas.map(\.banco.id) + r.posibles.map(\.banco.id)
-                + r.convertibles.map(\.banco.id)
+                + r.convertibles.map(\.banco.id) + r.montoDistinto.map(\.banco.id)
             for id in ids { lineaDeLaFila[id] = linea }
         }
         marcadas = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
@@ -286,17 +287,20 @@ final class ConciliadorModelo: Identifiable {
         convertidos = Set(resultados.flatMap { $0.resultado.convertibles.filter(\.segura).map(\.banco.id) })
         elegirCompletas(entre: marcadas)
         quitarInteresesIncluidos()
+        marcadas = faltanAhora
         recalcularPantalla()
     }
 
+    private var faltanAhora: Set<Int> { Set(resultados.flatMap { $0.resultado.faltan.map(\.id) }) }
+
     // MARK: - Compras en cuotas
 
-    /// El interés que el banco lista aparte de una compra que se guarda completa ya va con ella: no falta.
+    /// El interés que el banco lista aparte de una compra que se guarda completa, o que ya está en cuotas, va con ella: no
+    /// falta. Quien llama rehace `marcadas` después: una fila de intereses puede salir de lo que falta o entrar.
     private func quitarInteresesIncluidos() {
         resultados = resultados.map {
             .init(linea: $0.linea, resultado: ConciliadorMotor.sinInteresesIncluidos($0.resultado, comprasCompletas: completas))
         }
-        marcadas.formIntersection(resultados.flatMap { $0.resultado.faltan.map(\.id) })
     }
 
     /// «Compra completa» viene elegida, salvo que contara algo dos veces (`CompraPropuesta.aviso`).
@@ -408,17 +412,17 @@ final class ConciliadorModelo: Identifiable {
     }
 
     private func aplicarRespuestas() {
-        let faltaban = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
+        let faltaban = faltanAhora
         resultados = comparado.map {
             .init(linea: $0.linea,
                   resultado: ConciliadorMotor.responder(
                     respuestas, en: ConciliadorMotor.separando(Set(separadas), en: $0.resultado), calendar: calendar))
         }
         // Lo que entra en «falta» llega marcado y lo que sale deja de estarlo: contestar un cobro puede mover otro.
-        let faltan = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
-        marcadas = marcadas.intersection(faltan).union(faltan.subtracting(faltaban))
-        elegirCompletas(entre: faltan.subtracting(faltaban))
+        elegirCompletas(entre: faltanAhora.subtracting(faltaban))
         quitarInteresesIncluidos()
+        let faltan = faltanAhora
+        marcadas = marcadas.intersection(faltan).union(faltan.subtracting(faltaban))
         // Un registro que vuelve a la pregunta ya no está solo en Yala: si se iba a mover de cuenta, no se mueve.
         let solos = Set(resultados.flatMap { $0.resultado.soloEnYala.map(\.id) })
         movidos = movidos.filter { solos.contains($0.key) }
@@ -457,9 +461,9 @@ final class ConciliadorModelo: Identifiable {
                                       resultado: ConciliadorIA.aplicar(respuesta, a: linea.resultado, calendar: calendar))
         }
         resultados = comparado
-        marcadas = Set(resultados.flatMap { $0.resultado.faltan.map(\.id) })
-        elegirCompletas(entre: marcadas)
+        elegirCompletas(entre: faltanAhora)
         quitarInteresesIncluidos()
+        marcadas = faltanAhora
         recalcularPantalla()
     }
 
@@ -590,6 +594,9 @@ final class ConciliadorModelo: Identifiable {
         var contexto = ConciliadorMotor.ContextoDeCuotas(
             cuentaDesde: todos.map(\.date).min(), ultimoAjuste: saldos.map(\.date).max(), propone: esTarjeta)
         let claveDe = { (indice: Int) in "\(prefijo)y\(indice)" }
+        let ajustesDelCierre = todos.enumerated().filter {
+            AjusteDelCierre.esDelPeriodoAnterior($0.element, a: mes, calendar: calendar)
+        }
         let compras = esTarjeta ? todos.enumerated().filter { $0.element.installmentCount != nil } : []
         for (indice, tx) in todos.enumerated() {
             let cuotas = esTarjeta ? CreditCardReminderScheduler.installmentTerms(of: tx) : nil
@@ -614,6 +621,9 @@ final class ConciliadorModelo: Identifiable {
                     anteriores.append(registro)
                 } else if tx.date >= desdePrevios {
                     registros[clave] = tx
+                    if !registro.esAjuste, let ajuste = AjusteDelCierre.elQueCompenso(tx, entre: ajustesDelCierre.map(\.element)) {
+                        registro.ajusteQueLoCompensa = ajustesDelCierre.first { $0.element === ajuste }.map { claveDe($0.offset) }
+                    }
                     previos.append(registro)
                 }
             } else if mes.contains(tx.date) {
@@ -730,6 +740,10 @@ final class ConciliadorModelo: Identifiable {
             if comprasCompletas.contains(fila.id), let compra = propuesta(fila.id) {
                 borrador.amount = -compra.monto
                 borrador.date = compra.fecha
+                // Si se queda en la Bandeja, al confirmarla entra con sus cuotas.
+                borrador.evidence = CuotasDelBorrador.escribir(
+                    .init(cuotas: compra.cuotas, tea: compra.tea, primerPago: compra.primerPago), en: borrador.evidence,
+                    calendar: calendar)
                 compras[ObjectIdentifier(borrador)] = compra
             }
             elegidos.append(borrador)
@@ -749,6 +763,7 @@ final class ConciliadorModelo: Identifiable {
             tx.recalculatePreferredCurrency(context: context)
             montosCambiados += 1
         }
+        deshacerAjustes(todos.flatMap(\.coinciden).filter(\.deshaceAjuste).map(\.yala), context: context)
         var movidosHechos = 0
         for (clave, destinoCuenta) in movidos {
             guard let tx = registros[clave] else { continue }
@@ -806,6 +821,31 @@ final class ConciliadorModelo: Identifiable {
             saldoBanco: saldoBanco(resultado), destino: destino, fueRegalo: acceso == .regalo,
             pasadosACuotas: pasadosACuotas, lineas: porLinea)
         fase = .listo
+    }
+
+    /// Lo que el ajuste del período anterior sacó del saldo por no estar aún en el banco, y ya está. Un ajuste que se queda en
+    /// cero se borra. Los demás del mismo cierre también lo apuntan: si no, la próxima vez se le descontaría a otro.
+    private func deshacerAjustes(_ compensados: [ConciliadorMotor.RegistroYala], context: ModelContext) {
+        var tocados: [TransactionItem] = []
+        for registro in compensados {
+            guard let tx = registros[registro.id], let ajuste = registro.ajusteQueLoCompensa.flatMap({ registros[$0] })
+            else { continue }
+            ajuste.amount += tx.amount
+            let cuentaID = tx.account?.persistentModelID
+            for otro in registros.values where otro.account?.persistentModelID == cuentaID
+                && AjusteDelCierre.esDelPeriodoAnterior(otro, a: mes, calendar: calendar) {
+                AjusteDelCierre.apuntar(tx, en: otro)
+            }
+            if !tocados.contains(where: { $0 === ajuste }) { tocados.append(ajuste) }
+        }
+        for ajuste in tocados {
+            if abs(ajuste.amount) < ConciliadorMotor.toleranciaSaldo {
+                registros = registros.filter { $0.value !== ajuste }
+                context.delete(ajuste)
+            } else {
+                ajuste.recalculatePreferredCurrency(context: context)
+            }
+        }
     }
 
     /// «Ajustar X»: un ajuste de saldo en la principal por lo que queda, el último día del período (en una tarjeta con

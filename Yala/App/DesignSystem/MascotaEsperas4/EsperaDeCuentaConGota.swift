@@ -60,8 +60,8 @@ struct EsperaDeCuentaConGota: View {
 
     var body: some View {
         VStack(spacing: DS.Spacing.md) {
-            GotaTrabajando(estado: espera.estado, lado: GotaTrabajandoLado.cuenta, repite: espera.repite,
-                           enLaBienvenida: enLaBienvenida)
+            GotaDeEspera(estado: espera.estado, lado: GotaDeEsperaLado.cuenta, sigue: espera.repite, luz: .cuenta,
+                         enLaBienvenida: enLaBienvenida)
                 .mascotaContexto(.bienvenida)
             Text(texto)
                 .font(DS.Typography.title3)

@@ -158,14 +158,15 @@ struct ChatGuidedFlowCard: View {
     }
 
     private var budgetStrip: some View {
-        let left = answers.amount.map { $0 - budgetSpent }
+        let spent = budgetSpent
+        let left = answers.amount.map { $0 - spent.spent }
         return MascotaPreguntaTira(
             icono: budgetLook.icon, color: budgetLook.color, titulo: G.budgetHeader,
             nombre: budgetName.isEmpty ? nil : budgetName,
             detalle: answers.allExpenses == nil && answers.amount == nil
                 ? answers.period.map { periodTitle($0) } : budgetCaption,
             rotulo: left.map { $0 < 0 ? Plan.youWentOver : Plan.youHaveLeft },
-            cifra: left.map { money(abs($0)) }, colorCifra: (left ?? 0) < 0 ? Color.overBudgetText : nil,
+            cifra: left.map { money(abs($0), isEstimate: spent.marks(limit: answers.amount).remaining) }, colorCifra: (left ?? 0) < 0 ? Color.overBudgetText : nil,
             avance: Self.avance(state),
             alVolver: state.history.isEmpty ? nil : {
                 errorText = nil
@@ -1161,8 +1162,11 @@ struct ChatGuidedFlowCard: View {
     }
 
     private func money(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: currency, isEstimate: state.kind == .scheduledPayment
-            && answers.isVariableAmount)
+        money(value, isEstimate: state.kind == .scheduledPayment && answers.isVariableAmount)
+    }
+
+    private func money(_ value: Double, isEstimate: Bool) -> String {
+        appPreferences.currency(value, currencyCode: currency, isEstimate: isEstimate)
     }
 
     private func currencyTitle(_ code: String) -> String {
@@ -1227,12 +1231,12 @@ struct ChatGuidedFlowCard: View {
 
     private var budgetSubcategoryIDs: [UUID] { data?.budgetSubcategoryIDs(answers) ?? [] }
 
-    private var budgetSpent: Double {
+    private var budgetSpent: TutorialPlanningMath.BudgetSpent {
         guard let data, let period = answers.period,
-              let type = BudgetPeriodType(rawValue: period.budgetPeriodRaw) else { return 0 }
-        return TutorialPlanningMath.budgetSpent(subcategoryIDs: budgetSubcategoryIDs, period: type,
-                                                currencyCode: currency, transactions: data.transactions,
-                                                startDate: answers.budgetStart, endDate: answers.budgetEnd)
+              let type = BudgetPeriodType(rawValue: period.budgetPeriodRaw) else { return .init() }
+        return TutorialPlanningMath.budgetSpentChecked(subcategoryIDs: budgetSubcategoryIDs, period: type,
+                                                       currencyCode: currency, transactions: data.transactions,
+                                                       startDate: answers.budgetStart, endDate: answers.budgetEnd)
     }
 
     private var budgetAverage: Double {
@@ -1241,16 +1245,22 @@ struct ChatGuidedFlowCard: View {
                                                  transactions: data.transactions)
     }
 
+    /// Lo gastado, con «≈» si pesa lo que salió de una tasa provisional.
+    private var moneySpent: String {
+        let spent = budgetSpent
+        return money(spent.spent, isEstimate: spent.marks(limit: answers.amount).spent)
+    }
+
     private var budgetCaption: String {
         var caption: String
         if let limit = answers.amount {
-            caption = Plan.spentOfLimit(money(budgetSpent), money(limit))
+            caption = Plan.spentOfLimit(moneySpent, money(limit))
         } else if answers.allExpenses == true {
             caption = B.cardCountsAll
         } else if answers.categoryIDs.isEmpty {
             caption = B.cardPickCategories
         } else {
-            caption = B.categoriesSpent(money(budgetSpent))
+            caption = B.categoriesSpent(moneySpent)
         }
         if answers.period != nil { caption += " · " + periodTitle(answers.period) }
         return caption

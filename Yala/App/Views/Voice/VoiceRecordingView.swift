@@ -390,8 +390,8 @@ struct VoiceRecordingView: View {
             VStack(spacing: DS.Spacing.xs) {
                 // La Gota grande pone la oreja y se mueve con la voz (maqueta D1, card YAL-727).
                 if conGota {
-                    GotaDeVozYFoto(estado: .escucha, lado: ladoDeLaGota(GotaDeVozYFotoLogica.ladoEscucha, resto: GotaDeVozYFotoLogica.restoEscucha),
-                                   nivel: nivelDeLaVoz)
+                    GotaDeEspera(estado: .escucha, lado: ladoDeLaGota(GotaDeVozYFotoLogica.ladoEscucha, resto: GotaDeVozYFotoLogica.restoEscucha),
+                                 luz: .vozYFoto, nivel: nivelDeLaVoz)
                         .mascotaContexto(.bienvenida)
                     Text(tituloEscuchando)
                         .font(DS.Typography.title3)

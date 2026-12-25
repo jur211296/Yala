@@ -2,8 +2,10 @@
 //  GotaDeEspera.swift
 //  Yala
 //
-//  La Gota grande de una espera: un gesto por paso (maquetas B1 y U1 de
-//  `docs/propuestas/2026-12-22-maquetas-bandeja-y-esperas/`, card YAL-725).
+//  La Gota grande de una espera, la única: un gesto por paso (maquetas de
+//  `docs/propuestas/2026-12-22-maquetas-bandeja-y-esperas/`). La usan conciliar y «Empieza con tu último mes» (YAL-725), la
+//  voz y la foto (YAL-727), y la cuenta, iCloud, la divisa y la invitación (YAL-728). Hasta YAL-742 eran tres piezas casi
+//  iguales; lo que las distinguía son hoy parámetros.
 //
 //  Por qué no es `MascotaGota`: allí el gesto sigue el reloj de la app, así que un paso de 0,8 s puede caer en el tramo del
 //  ciclo en que la Gota está en reposo y sin su objeto. Aquí cada gesto empieza a contar al cambiar de estado, justo antes
@@ -16,12 +18,16 @@
 
 import SwiftUI
 
-/// Los tamaños de la Gota de estas pantallas.
-enum MascotaEsperas1Lado {
+/// Los tamaños de la Gota de espera, los de las maquetas. Los de la voz dependen de la hoja (`GotaDeVozYFotoLogica`).
+enum GotaDeEsperaLado {
     /// La Bandeja vacía y «Conciliar con tu banco».
     static let enorme: CGFloat = 160
     /// «Empieza con tu último mes», que además lleva la tarjeta del archivo.
     static let conArchivo: CGFloat = 150
+    static let cuenta: CGFloat = 180
+    static let restaurar: CGFloat = 160
+    static let divisa: CGFloat = 150
+    static let invitacion: CGFloat = 190
 
     /// Con texto de accesibilidad el sitio es para el texto: la Gota baja al «grande» de siempre.
     static func visible(_ base: CGFloat, tipoDeLetra: DynamicTypeSize) -> CGFloat {
@@ -46,21 +52,50 @@ enum MascotaEsperaPose {
     static let duracionUnaVez: Double = reposoDelGesto - adelanto
 }
 
+/// Cuánto se extiende la luz de detrás, en veces el lado de la Gota.
+struct LuzDeLaGota: Equatable {
+    let ancho: CGFloat
+    let alto: CGFloat
+
+    static let lectura = LuzDeLaGota(ancho: 1.75, alto: 1.25)
+    static let vozYFoto = LuzDeLaGota(ancho: 1.75, alto: 1.1)
+    static let cuenta = LuzDeLaGota(ancho: 1.7, alto: 1.2)
+}
+
 struct GotaDeEspera: View {
     let estado: MascotaEstado
-    var lado: CGFloat = MascotaEsperas1Lado.enorme
+    var lado: CGFloat = GotaDeEsperaLado.enorme
     var sigue: Bool = true
+    var luz: LuzDeLaGota = .lectura
+    /// Nivel de la voz, de 0 a 1: la Gota crece un poco con él.
+    var nivel: Double = 0
+    /// Con texto de accesibilidad baja al «grande» de siempre. `false` si quien la monta ya la encoge con lo que la rodea.
+    var cedeAlTexto: Bool = true
+    /// En la bienvenida el fondo es fijo y la Gota va en el índigo de la marca; en lo demás, del color del tema.
+    var enLaBienvenida: Bool = false
 
+    @Environment(\.yalaTheme) private var theme
+    @Environment(\.colorScheme) private var esquema
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var tipoDeLetra
     @Environment(\.mascotaContexto) private var contexto
 
+    private var cuerpo: Color { enLaBienvenida ? .electricIndigo : theme.accent }
+
     var body: some View {
         if let visible = MascotaReglas.ladoVisible(
-            base: MascotaEsperas1Lado.visible(lado, tipoDeLetra: tipoDeLetra), contexto: contexto, tipoDeLetra: tipoDeLetra) {
-            GotaDeEsperaGesto(estado: estado, lado: visible, sigue: sigue)
+            base: cedeAlTexto ? GotaDeEsperaLado.visible(lado, tipoDeLetra: tipoDeLetra) : lado, contexto: contexto,
+            tipoDeLetra: tipoDeLetra) {
+            GotaDeEsperaGesto(estado: estado, lado: visible, paleta: MascotaPaleta(cuerpo: cuerpo), sigue: sigue)
                 // Cada gesto, su propio reloj.
                 .id(estado)
-                .background { HaloDeLaGota(ancho: visible * 1.75, alto: visible * 1.25) }
+                .scaleEffect(EscuchaConLaVoz.escala(nivel: nivel, reducirMovimiento: reducirMovimiento), anchor: .bottom)
+                .animation(reducirMovimiento ? nil : .easeOut(duration: 0.12), value: nivel)
+                .background {
+                    HaloDeLaGota(ancho: visible * luz.ancho, alto: visible * luz.alto, color: cuerpo,
+                                 sobreOscuro: enLaBienvenida || esquema == .dark)
+                }
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
     }
@@ -70,9 +105,9 @@ struct GotaDeEspera: View {
 private struct GotaDeEsperaGesto: View {
     let estado: MascotaEstado
     let lado: CGFloat
+    let paleta: MascotaPaleta
     let sigue: Bool
 
-    @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.mascotaAnimacionPermitida) private var animacionPermitida
     @State private var desde = Date()
@@ -88,12 +123,12 @@ private struct GotaDeEsperaGesto: View {
         Group {
             if MascotaGota.anima(pedida: !terminado, permitida: animacionPermitida, reducirMovimiento: reducirMovimiento) {
                 TimelineView(.animation(minimumInterval: MascotaGota.intervalo)) { linea in
-                    LienzoDeLaGota(estado: estado, lado: lado, paleta: MascotaPaleta(tema: theme),
+                    LienzoDeLaGota(estado: estado, lado: lado, paleta: paleta,
                                    pose: MascotaEsperaPose.pose(estado, segundo: linea.date.timeIntervalSince(desde),
                                                                 sigue: sigue))
                 }
             } else {
-                LienzoDeLaGota(estado: estado, lado: lado, paleta: MascotaPaleta(tema: theme), pose: poseParada)
+                LienzoDeLaGota(estado: estado, lado: lado, paleta: paleta, pose: poseParada)
             }
         }
         .frame(width: lado, height: lado)
@@ -125,16 +160,15 @@ struct LienzoDeLaGota: View {
     }
 }
 
-/// La luz suave detrás de la Gota grande, del color del tema.
+/// La luz suave detrás de la Gota grande.
 struct HaloDeLaGota: View {
     let ancho: CGFloat
     let alto: CGFloat
-
-    @Environment(\.yalaTheme) private var theme
-    @Environment(\.colorScheme) private var esquema
+    let color: Color
+    let sobreOscuro: Bool
 
     var body: some View {
-        EllipticalGradient(colors: [theme.accent.opacity(esquema == .dark ? 0.26 : 0.16), theme.accent.opacity(0)],
+        EllipticalGradient(colors: [color.opacity(sobreOscuro ? 0.26 : 0.16), color.opacity(0)],
                            center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
             .frame(width: ancho, height: alto)
             .allowsHitTesting(false)

@@ -62,6 +62,12 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   coincide y el aviso o la tarjeta del absorbido se quedaba. ⇒ una clave sacada de una fecha guardada así va con sus
   vecinas (`ClavesDeAbsorbidos`, en `DraftService.swift`); una clave nueva guarda los bits, no la fecha.
 
+- **`InboxDraft.evidence` de un borrador de `.bankStatement` lleva también sus cuotas (2026-12-24, YAL-742).** Última línea,
+  «cuotas:12:0.349:2026-10-10», que lee y escribe solo `CuotasDelBorrador`. Va ahí para no estrenar columna (esquema de iCloud y
+  servidor antes de publicar), y no en `rawText`, que es parte del ancla de `SyncContentAnchor.inboxDraft` y no puede cambiar tras
+  crear el borrador. ⇒ quien reescriba `evidence` de un borrador del conciliador conserva esa línea, y todo camino nuevo que
+  apruebe un borrador personal llama a `CuotasDelBorrador.de` antes de insertar y a `CompraEnCuotasService.trasGuardar` después.
+
 - **Mover, borrar o insertar miles de registros va por `RelacionesEnLote` (medido el 2026-12-16, lote L30).**
   SwiftData mantiene la lista inversa (`Account/Category/Subcategory/Tag.transactions`) sacando
   cada registro de la de su dueño uno a uno, y crece con el cuadrado: con 10.000 registros, `tx.subcategory = otra` en

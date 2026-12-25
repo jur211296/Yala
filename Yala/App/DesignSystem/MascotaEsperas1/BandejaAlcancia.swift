@@ -57,7 +57,7 @@ enum FichaDeLaBandeja: Int, CaseIterable, Identifiable, Sendable {
 enum CaidaEnLaAlcancia {
     static let escena = CGSize(width: 312, height: 258)
     static let ladoFicha: CGFloat = 48
-    static let ladoGota: CGFloat = MascotaEsperas1Lado.enorme
+    static let ladoGota: CGFloat = GotaDeEsperaLado.enorme
     static let sitioGota = CGPoint(x: 76, y: 92)
     /// La ranura de la Gota, en la escena.
     static let ranura = CGPoint(x: 156, y: 157)
@@ -184,10 +184,11 @@ private struct BandejaAlcanciaEscena: View {
     let segundo: Double
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.colorScheme) private var esquema
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            HaloDeLaGota(ancho: 300, alto: 240)
+            HaloDeLaGota(ancho: 300, alto: 240, color: theme.accent, sobreOscuro: esquema == .dark)
                 .offset(x: 6, y: 20)
             LienzoDeLaGota(estado: .loHizo, lado: CaidaEnLaAlcancia.ladoGota, paleta: MascotaPaleta(tema: theme),
                            pose: CaidaEnLaAlcancia.gota(segundo: segundo))

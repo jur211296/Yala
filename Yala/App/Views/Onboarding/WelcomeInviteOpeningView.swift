@@ -30,7 +30,7 @@ struct WelcomeInviteOpeningView: View {
                 VStack(spacing: DS.Spacing.lg) {
                     // La Gota trae el sobre (maqueta C6, card YAL-728); con la mascota apagada, la ruedita.
                     if appPreferences.muestraMascota(en: .bienvenida) {
-                        GotaTrabajando(estado: .invita, lado: GotaTrabajandoLado.invitacion, enLaBienvenida: true)
+                        GotaDeEspera(estado: .invita, lado: GotaDeEsperaLado.invitacion, luz: .cuenta, enLaBienvenida: true)
                             .mascotaContexto(.bienvenida)
                     } else {
                         ProgressView()

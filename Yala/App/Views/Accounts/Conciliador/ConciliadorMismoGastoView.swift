@@ -171,7 +171,9 @@ struct ConciliadorMismoGastoView: View {
     private func motivo(_ par: ConciliadorMotor.ParPosible) -> String {
         let m = par.motivo
         guard m.deMas != 0 else {
-            return m.intermediario ? Texto.mismoPorIntermediario : Texto.mismoPorDias(max(m.dias, 0))
+            let porque = m.intermediario ? Texto.mismoPorIntermediario : Texto.mismoPorDias(max(m.dias, 0))
+            // El «Sí» cambia un registro de la persona: se dice antes de que conteste.
+            return par.deshaceAjuste ? "\(porque) \(Texto.mismoDeshaceAjuste)" : porque
         }
         let diferencia = dinero(abs(m.deMas))
         let porque: String
