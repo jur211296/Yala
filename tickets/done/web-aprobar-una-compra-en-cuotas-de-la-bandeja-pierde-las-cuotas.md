@@ -1,6 +1,6 @@
 ---
 id: web-aprobar-una-compra-en-cuotas-de-la-bandeja-pierde-las-cuotas
-status: backlog
+status: done
 priority: low
 area: "yala-web, bandeja, cuotas"
 created: 2026-12-24
@@ -23,3 +23,9 @@ las guardaba; ahora en el iPhone entra con sus cuotas.
 
 Leer esa línea al aprobar un borrador de `bankStatement` a una tarjeta de crédito y mandar los tres campos, como
 `escrituraCuotas.ts`. Hay que ver si `web_approve_inbox_draft` los acepta; si no, es una migración.
+
+## Cierre (2026-12-24, YAL-747)
+
+Al aprobar en Yala web, la compra entra con sus cuotas, su interés y su primer pago, y la fila de la Bandeja dice «12 cuotas» en la web
+y en el iPhone. `web_approve_inbox_draft` ya aceptaba los tres campos: no hizo falta migración. Funciona cuando se despliegue Yala web.
+Pruebas: `webapp/test/detalles-conciliacion-bandeja-24/cuotas-de-la-bandeja.test.ts`.

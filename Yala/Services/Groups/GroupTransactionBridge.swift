@@ -614,7 +614,7 @@ final class GroupTransactionBridge {
             if realTx.currencyCode == expense.currencyCode {
                 // PRESERVE+UPDATE: actualizar SOLO campos del grupo.
                 realTx.amount = -totalAmount
-                realTx.date = expense.date
+                realTx.date = FechaDeRegistro.guardable(expense.date)
                 realTx.splitTotalAmount = totalAmount
                 realTx.splitType = expense.splitType
                 // Card 8933: la única excepción a «nunca pisar la cuenta» es la cuenta que la persona eligió al editar.
@@ -827,7 +827,7 @@ final class GroupTransactionBridge {
             context.insert(receivable)
         }
         receivable.amount = amount
-        receivable.date = expense.date
+        receivable.date = FechaDeRegistro.guardable(expense.date)
         receivable.note = note
         receivable.account = virtualAccount
         receivable.subcategory = saleSubcategory
@@ -916,7 +916,7 @@ final class GroupTransactionBridge {
         }
         if let realTx {
             realTx.amount = -totalAmount
-            realTx.date = expense.date
+            realTx.date = FechaDeRegistro.guardable(expense.date)
             realTx.splitTotalAmount = totalAmount
             realTx.splitType = expense.splitType
             // La categoría, con la misma regla que `bridgeExpense`: sigue la del gasto si no la tocaste.
@@ -1080,7 +1080,7 @@ final class GroupTransactionBridge {
             // UPDATE preserve: SOLO campos del grupo (jamás cuenta/tags/subcat ya puesta/
             // needOverride). Nota derivada del gasto (no editable en Caso B).
             existing.amount = -myShareAmount
-            existing.date = expense.date
+            existing.date = FechaDeRegistro.guardable(expense.date)
             existing.note = derivedNote
             existing.splitTotalAmount = expense.amount
             existing.splitType = expense.splitType

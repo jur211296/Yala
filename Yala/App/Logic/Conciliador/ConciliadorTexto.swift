@@ -85,7 +85,13 @@ enum ConciliadorTexto {
         return formato.string(from: mes.start)
     }
 
-    /// «Noviembre»: el título de las pantallas del resultado; en un ciclo, «21 nov – 20 dic».
+    /// El título de la barra en el resultado: «Noviembre», o «Ciclo» en una tarjeta. Las fechas del ciclo van en la cabecera:
+    /// al lado de «Quitar todos» se cortaban («21 de nov – 20 d…»).
+    static func tituloDelResultado(_ periodo: DateInterval) -> String {
+        esCiclo(periodo) ? rotuloPeriodo(periodo) : mesTitulo(periodo)
+    }
+
+    /// «Noviembre», el mes dentro de una frase o de un título; en un ciclo, «21 nov – 20 dic».
     static func mesTitulo(_ mes: DateInterval) -> String {
         if esCiclo(mes) { return rango(mes) }
         return mesSolo(mes).capitalized(with: LanguageManager.resolved.locale)
@@ -159,7 +165,10 @@ enum ConciliadorTexto {
 
     static func faltan(_ n: Int) -> String { plural("result.title", n) }
     static func resumen(coinciden: Int, montoDistinto: Int, soloEnYala: Int) -> String {
-        format("result.summary", coinciden, montoDistinto, soloEnYala)
+        // «1 coincide», no «1 coinciden».
+        coinciden == 1
+            ? DetallesConciliacionBandejaTexto.resumenConUno(montoDistinto: montoDistinto, soloEnYala: soloEnYala)
+            : format("result.summary", coinciden, montoDistinto, soloEnYala)
     }
     static var marcarTodos: String { s("result.markAll") }
     static var quitarTodos: String { s("result.unmarkAll") }
@@ -191,6 +200,7 @@ enum ConciliadorTexto {
     static func aDiferencia(_ monto: String) -> String { format("result.balance.off", monto) }
     static var aLaBandeja: String { s("result.toInbox") }
     static func registrar(_ n: Int, todos: Bool) -> String {
+        if n == 0 { return DetallesConciliacionBandejaTexto.registrarNada }
         if n == 1 { return s("result.register.one") }
         return todos ? format("result.register.all", n) : format("result.register.some", n)
     }

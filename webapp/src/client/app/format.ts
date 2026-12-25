@@ -76,6 +76,13 @@ export function todayKey(): string {
   return localDay(new Date());
 }
 
+/** El instante que se guarda: hoy, ahora; otro día, a mediodía local (no cambia de día en ningún huso cercano).
+ *  «Ahora» va en segundos justos: un período acaba a las 23:59:59.0 y lo de después no caía en ninguno (YAL-747). */
+export function instantFor(day: string): string {
+  if (day === todayKey()) return new Date(Math.floor(Date.now() / 1000) * 1000).toISOString();
+  return new Date(`${day}T12:00:00`).toISOString();
+}
+
 /** «Hoy», «Ayer» o «lunes 10 de noviembre» para un día `YYYY-MM-DD`. */
 export function dayLabel(day: string | null): string {
   if (!day) return "";

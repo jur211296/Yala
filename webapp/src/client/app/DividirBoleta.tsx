@@ -39,7 +39,7 @@ import { tBoleta as tb } from "../i18n/areas/grupos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
-import { money, todayKey } from "./format";
+import { instantFor, money, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
 import { Monto } from "./Monto";
@@ -305,7 +305,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
       importe: total / 100,
       divisa,
       pagadoPor,
-      fecha: fecha === todayKey() ? new Date().toISOString() : new Date(`${fecha}T12:00:00`).toISOString(),
+      fecha: instantFor(fecha),
       cuotas: reparto.map((x) => ({
         persona: x.persona,
         importe: x.centimos / 100,

@@ -195,9 +195,10 @@ struct ImportarUltimoMesView: View {
     }
 
     private var lineasDeAvance: [Importar24LineaDeAvance] {
-        var lineas = [Importar24LineaDeAvance(id: "open", texto: L10n.Importar24.opening(archivo),
-                                              estado: falloAlAbrir == nil && (lector?.paginas.isEmpty == false || tabla != nil)
-                                                  ? .hecha : (falloAlAbrir == nil ? .enCurso : .aviso))]
+        let abierto = falloAlAbrir == nil && (lector?.paginas.isEmpty == false || tabla != nil)
+        var lineas = [Importar24LineaDeAvance(id: "open", texto: abierto ? MascotaEsperas1Texto.archivoAbierto(archivo)
+                                                  : L10n.Importar24.opening(archivo),
+                                              estado: abierto ? .hecha : (falloAlAbrir == nil ? .enCurso : .aviso))]
         if tipo == .tabla {
             if let tabla {
                 lineas.append(.init(id: "result", texto: L10n.Importar24.readRecords(tabla.filas.count),
@@ -207,10 +208,12 @@ struct ImportarUltimoMesView: View {
         }
         guard let lector, !lector.paginas.isEmpty else { return lineas }
         let total = lector.paginas.count
+        // Hecho el paso, dice lo que leyó: «Leyendo 3 páginas» con su ✓ parecía seguir en curso (YAL-747).
+        let leidas = lector.paginas.count { $0.yaLeida }
         let lectura = leyendo
             ? L10n.Importar24.readingPage(paginaEnCurso ?? 1, of: total)
-            : L10n.Importar24.readingPages(total)
-        lineas.append(.init(id: "pages", texto: lectura, estado: leyendo ? .enCurso : .hecha))
+            : DetallesConciliacionBandejaTexto.paginas(leidas: leidas, de: total + lector.paginasFuera)
+        lineas.append(.init(id: "pages", texto: lectura, estado: leyendo ? .enCurso : (leidas == 0 ? .aviso : .hecha)))
         switch desenlace {
         case .completo(let registros):
             lineas.append(.init(id: "result", texto: L10n.Importar24.readRecords(registros), estado: .hecha))

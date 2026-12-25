@@ -27,9 +27,12 @@
  * id, etiquetas, confianza, grupo, unidos ni «Ya registrado». El texto crudo de un borrador no se pide nunca.
  */
 import { NOT_DELETED, UpstreamError } from "../../../../shared-core/src/data";
-import { addDays, dayInZone, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
+import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
 import { hexColor, loadLookup, loadPrefs, resolvePreferredCurrency, sfSymbol, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
+
+/** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
+const TARJETA_DE_CREDITO = "Tarjeta de crédito";
 
 /** Cuántos pendientes y cuántos archivados se leen, como mucho (los más recientes). */
 export const TOPE = 200;
@@ -145,6 +148,8 @@ export interface Borrador extends FilaBorrador {
   icono: string | null;
   color: string | null;
   etiquetas: string[];
+  /** En cuántas cuotas va la compra (la conciliación la trajo así); `null` si va de una vez o ya no está pendiente. */
+  cuotas: number | null;
   confianza: { monto: number | null; fecha: number | null; comercio: number | null; categoria: number | null };
   grupo: { nombre: string | null; quien: string | null; motivo: string | null } | null;
   /** `guardado` o `descartado` en Archivados; `null` en un pendiente. */
@@ -176,6 +181,36 @@ function numero(v: number | string | null | undefined): number | null {
   if (v == null || v === "") return null;
   const n = typeof v === "string" ? Number(v) : v;
   return Number.isFinite(n) ? n : null;
+}
+
+export interface CuotasDelBorrador {
+  cuotas: number;
+  /** En fracción; 0 sin intereses. */
+  tea: number;
+  /** El día de pago de la primera cuota, el que dijo el banco. */
+  primerPago: Day;
+}
+
+/** Las cuotas que la conciliación guardó en la evidencia, o `null`. Espejo de `CuotasDelBorrador.leer` del iPhone. */
+export function cuotasDe(evidence: string | null | undefined): CuotasDelBorrador | null {
+  const m = /(?:^|\n)cuotas:(\d{1,3}):([^:\n]+):(\d{4}-\d{2}-\d{2})$/.exec(evidence ?? "");
+  if (!m) return null;
+  const cuotas = Number(m[1]);
+  const tea = Number(m[2]);
+  const ms = Date.parse(`${m[3]}T00:00:00Z`);
+  if (cuotas < 2 || cuotas > 360 || !Number.isFinite(tea) || tea < 0) return null;
+  // «2026-02-30» se corre a marzo en vez de fallar: solo vale si vuelve a dar el mismo día.
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== m[3]) return null;
+  return { cuotas, tea, primerPago: m[3] as Day };
+}
+
+/** Las cuotas con las que se guarda un borrador: solo un gasto del estado de cuenta en una tarjeta de crédito. */
+export function cuotasAlGuardar(
+  b: { source_type_raw?: string | null; evidence?: string | null },
+  esGasto: boolean,
+  tipoDeCuenta: string | null | undefined,
+): CuotasDelBorrador | null {
+  return b.source_type_raw === "bankStatement" && esGasto && tipoDeCuenta === TARJETA_DE_CREDITO ? cuotasDe(b.evidence) : null;
 }
 
 /**
@@ -381,6 +416,7 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, princ
   return {
     ...f,
     evidence: loQueLlego(f.evidence),
+    cuotas: pendiente ? (cuotasAlGuardar(f, (importe ?? 0) < 0, cuenta?.type)?.cuotas ?? null) : null,
     origen: origenDe(f.source_type_raw, f.evidence, importe != null),
     dia: Number.isFinite(ef) ? dayInZone(new Date(ef), tz) : null,
     falta: pendiente ? faltaDe(f.needs_user_input, importe != null, !!f.date) : [],

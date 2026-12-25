@@ -19,3 +19,7 @@ segunda corrida, igual, funcionó; (2) **la configuración se queda en el simula
 seguía cargando precios, y el XCUITest de «sin precios» habría salido rojo — `simctl erase` antes del gate; (3) en
 Yala Dev una compra real nunca activa Pro (rama `.dev` de `updateSubscriptionStatus`), así que la bienvenida y la
 prueba en curso se ven con maqueta, no comprando. Relacionado: [[el-final-del-ciclo-borra-la-prueba]].
+
+**También en la suite unitaria (medido el 2026-12-24):** en un simulador recién creado o recién arrancado,
+`VolverAProSandboxTests` cayó 3 de 3 (sin productos) y luego 1 de 3; la corrida siguiente, sin tocar nada, verde. Antes de
+mirar el código, repite solo esa suite.

@@ -1,0 +1,8 @@
+/*
+  DetallesConciliacionBandeja.strings
+  Los detalles de la conciliación y de «Empieza con tu último mes» (card YAL-747). Se leen con
+  `DetallesConciliacionBandejaTexto`. `resumen.uno` es `conciliador.result.summary` cuando coincide uno solo.
+*/
+"detallesConciliacionBandeja.resumen.uno" = "一致 %1$d · 金額違い %2$d · Yalaのみ %3$d";
+"detallesConciliacionBandeja.registrar.vacio" = "記録";
+"detallesConciliacionBandeja.paginas.leidas" = "%2$dページ中%1$dページを読み取りました";

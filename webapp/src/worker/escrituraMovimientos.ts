@@ -287,9 +287,18 @@ export function fechaPermitida(fecha: string, c: Contexto): boolean {
   return fecha <= addDays(c.hoy, 1) && fecha >= addDays(c.hoy, -3650);
 }
 
+/**
+ * El instante de un registro como lo guarda la app (`FechaDeRegistro`): sus períodos acaban a las 23:59:59 en punto y el
+ * siguiente empieza a las 00:00, así que lo apuntado entre medias no caía en ninguno.
+ */
+export function instanteGuardable(ms: number, tz: string): string {
+  const cierre = zonedDayStartUtc(addDays(dayInZone(new Date(ms), tz), 1), tz).getTime() - 1000;
+  return new Date(Math.min(ms, cierre)).toISOString();
+}
+
 /** El instante que se guarda: hoy, ahora; otro día, a mediodía de tu zona. */
 export function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
-  if (fecha === c.hoy) return new Date(nowMs).toISOString();
+  if (fecha === c.hoy) return instanteGuardable(nowMs, c.tz);
   return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
 }
 

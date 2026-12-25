@@ -263,7 +263,7 @@ extension GroupTransactionBridge {
         context: ModelContext
     ) throws {
         leg.amount = -GroupSplitLinesBridgeLogic.double(line.amount)
-        leg.date = expense.date
+        leg.date = FechaDeRegistro.guardable(expense.date)
         leg.currencyCode = expense.currencyCode
         leg.note = expense.expenseDescription.isEmpty ? nil : expense.expenseDescription
         if leg.account?.persistentModelID != virtualAccount.persistentModelID { leg.account = virtualAccount }
@@ -311,7 +311,7 @@ extension GroupTransactionBridge {
         }
         let inflow = try TransferCategoryResolver.inflow(context: context)
         entry.amount = GroupSplitLinesBridgeLogic.double(line.amount)
-        entry.date = expense.date
+        entry.date = FechaDeRegistro.guardable(expense.date)
         entry.currencyCode = expense.currencyCode
         entry.note = expense.expenseDescription.isEmpty ? nil : expense.expenseDescription
         if entry.account?.persistentModelID != destination.persistentModelID { entry.account = destination }

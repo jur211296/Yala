@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-747-DETALLES-CONCILIACION"
+  ],
+  "coverage": "2026-12-24 (card YAL-747): «1 coincide» en singular, «Registrar» sin número con nada marcado, las fechas del ciclo enteras en la cabecera y, con letra grande, el aviso de categorías fuera del panel. unit:YalaTests/DetallesConciliacionBandeja24Tests; UI:YalaUITests/DetallesConciliacionBandeja24/DetallesConciliacionBandejaUITests#test_tarjeta_cicloEnteroYBotonSinMarcar y #test_avisoDeCategoria_laBarraNoSeComeLaLista. La lectura de un PDF contra staging, a mano: YalaTests/LecturaRealDeUnPDFTests (apagada salvo con su secreto).",
+  "lastVerified": "2026-12-24",
+  "codeGlobs": [
+    "Yala/App/Logic/DetallesConciliacionBandeja24/DetallesConciliacionBandejaTexto.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorResultadoView.swift",
+    "Yala/App/Logic/Conciliador/ConciliadorTexto.swift"
+  ]
+}

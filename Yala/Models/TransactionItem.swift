@@ -242,7 +242,7 @@ final class TransactionItem {
         isExchangeRateProvisional: Bool = false,
         tagIDs: String? = nil
     ) {
-        self.date = date
+        self.date = FechaDeRegistro.guardable(date)
         self.amount = amount
         self.currencyCode = currencyCode
         self.note = note
