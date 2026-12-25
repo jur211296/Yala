@@ -196,8 +196,17 @@ export interface TokenInicio {
   plantilla: Plantilla;
 }
 
-/** El push que abre la tarjeta en un teléfono, o `null` si no cabe en los 4 KB de APNs. */
-export function pushDeInicio(draftId: string, payload: DraftPayload, t: TokenInicio, now: number): ApnsPushRequest | null {
+/**
+ * El push que abre la tarjeta en un teléfono, o `null` si no cabe en los 4 KB de APNs. Con `canalId`, la tarjeta nace
+ * suscrita a ese canal (`input-push-channel`) y no pide un token propio; sin él, el push es el de siempre.
+ */
+export function pushDeInicio(
+  draftId: string,
+  payload: DraftPayload,
+  t: TokenInicio,
+  now: number,
+  canalId?: string,
+): ApnsPushRequest | null {
   const monto = formatNoticeAmount(payload.amount, payload.currency, t.plantilla.localeNumeros ?? LOCALE_NUMEROS_POR_DEFECTO);
   const seVaEn = (now + CORREO_TARJETA_VIDA_MS) / 1000;
   const body = liveActivityPayload({
@@ -208,7 +217,7 @@ export function pushDeInicio(draftId: string, payload: DraftPayload, t: TokenIni
     attributesType: CORREO_TARJETA_ATRIBUTOS,
     // `seVaEn` (YAL-660): la tarjeta pinta con él «Se va en m:ss». Segundos desde 1970, el mismo instante que `stale-date`.
     attributes: { referencia: referenciaCorreo(draftId), mascota: t.plantilla.mascota, seVaEn },
-    inputPushToken: true,
+    ...(canalId ? { inputPushChannel: canalId } : { inputPushToken: true }),
     alert: {
       title: t.plantilla.avisoTitulo,
       body: llenar(t.plantilla.avisoCuerpo, monto, noticeMerchant(payload)),

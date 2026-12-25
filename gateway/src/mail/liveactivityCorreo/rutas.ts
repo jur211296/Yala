@@ -28,10 +28,11 @@ import { jsonError } from "../../errors";
 import { requireUserAndAttest } from "../../groups/routes";
 import { requireUser } from "../../sync/account";
 import { sendPush } from "../../push/apns";
+import { CANALES_APNS, type CanalesApns } from "../../push/apnsCanales";
 import { guardarToken, type LiveActivitySender } from "../liveactivity";
 import { parsePlantilla } from "./contrato";
-import { actividadesDe, avisoDe, guardarTokenInicio, marcarUsada, parseSilencio, soltar } from "./guardado";
-import { cerrarActividades, registrarActividad, tarjetaCorreoEncendida } from "./tarjeta";
+import { avisoDe, canalDe, guardarTokenInicio, marcarUsada, parseSilencio, reclamar, soltar } from "./guardado";
+import { registrarActividad, retirarTarjeta, tarjetaCorreoEncendida } from "./tarjeta";
 
 type Ctx = Context<{ Bindings: Env }>;
 
@@ -106,6 +107,8 @@ export async function handleTarjetaUsada(c: Ctx): Promise<Response> {
  * tarjeta que ya cerró él mismo el `end` no le hace nada (APNs la da por terminada y el token se olvida). Lo pasajero
  * queda guardado y lo reintenta el cron de cada minuto, como los demás cierres; el aviso no sale porque la fila usada ya
  * no lo tiene. Si la tarjeta ya estaba usada o su aviso ya salió, no hace nada. Nunca lanza por el cierre.
+ *
+ * Si la tarjeta tiene canal (YAL-761), basta un `end` a ese canal: llega a todos los aparatos sin su token.
  */
 export async function usarTarjeta(
   env: Env,
@@ -114,12 +117,17 @@ export async function usarTarjeta(
   resultado: string,
   now: number,
   send: LiveActivitySender = sendPush,
+  canales: CanalesApns = CANALES_APNS,
 ): Promise<boolean> {
   // Antes de marcarla, que borra el aviso: con él se rehace el estado que lleva el cierre. Sin él, va uno sin datos.
   const aviso = await avisoDe(env, userId, draftId).catch(() => null);
   if (!(await marcarUsada(env, userId, draftId, resultado, now))) return false;
   try {
-    const { pendiente } = await cerrarActividades(env, userId, draftId, await actividadesDe(env, userId, draftId), aviso, now, send);
+    // Si no se puede leer, se cierran los tokens y el canal lo cierra el cron. El `end` por canal lo manda solo quien
+    // reclama el cierre: si el cron ya lo tiene, lo manda él.
+    let canal = await canalDe(env, userId, draftId).catch(() => null);
+    if (canal && !(await reclamar(env, userId, draftId, "cerrada_en", now))) canal = null;
+    const { pendiente } = await retirarTarjeta(env, userId, draftId, canal, aviso, now, send, canales);
     // Si el cron ya había reclamado el cierre, se suelta para que vuelva a intentarlo con lo que quedó.
     if (pendiente) await soltar(env, userId, draftId, "cerrada_en");
     console.log(`[correo-tarjeta] usada cierre pendiente=${pendiente}`);

@@ -1,11 +1,12 @@
 /**
  * Canales de difusión de APNs (iOS 18) para Live Activities: crear, leer, listar y borrar canales, y mandar un `update` o un
  * `end` a todos los teléfonos suscritos a uno (2.4, YAL-760). Diseño y mediciones:
- * `docs/propuestas/live-activity-canales-ios18/propuesta.md`. Todavía no lo usa ninguna tarjeta: la pieza 2 (YAL-761) las
- * abre y las cierra por aquí.
+ * `docs/propuestas/live-activity-canales-ios18/propuesta.md`. La tarjeta del correo del banco se abre y se cierra por aquí
+ * con `LIVEACTIVITY_CORREO_CANAL = "on"` (YAL-761, `src/mail/liveactivityCorreo/tarjeta.ts`).
  *
  * Mismo criterio que `sendPush`: ninguna función lanza. Si `fetch` RESUELVE, viajan el status y el `reason` de APNs; si
  * LANZA, es fallo de transporte (`transportError`), que es lo que se vería si el Worker no negociara HTTP/2 en 2195 o 2196.
+ * Una llamada que no contesta se corta a los `TECHO_LLAMADA_MS`: la tarjeta espera a que se cree su canal para abrirse.
  * El JWT es el de `apns.ts`: Apple acepta la misma llave `.p8`. Nunca se loguea un id de canal.
  */
 import type { Context } from "hono";
@@ -40,6 +41,11 @@ export type GuardadoCanal = 0 | 1;
 /** Cuánto guarda APNs un mensaje de un canal con guardado `1`, como mucho. */
 export const CANAL_GUARDADO_MAX_S = 8 * 60 * 60;
 
+/** Cuánto se espera a APNs en cada llamada. Pasado, cuenta como fallo de transporte. */
+export const TECHO_LLAMADA_MS = 5_000;
+/** Listar puede traer hasta 10.000 ids y nadie espera por ello. */
+const TECHO_LISTAR_MS = 30_000;
+
 export interface RespuestaCanal {
   ok: boolean;
   /** Ausente si `fetch` lanzó. */
@@ -61,6 +67,7 @@ interface Llamada {
   esperado: number;
   cabeceras?: Record<string, string>;
   cuerpo?: unknown;
+  techoMs?: number;
 }
 
 async function llamar(env: Env, l: Llamada): Promise<{ r: RespuestaCanal; headers?: Headers; json?: Record<string, unknown> }> {
@@ -75,6 +82,7 @@ async function llamar(env: Env, l: Llamada): Promise<{ r: RespuestaCanal; header
         ...l.cabeceras,
       },
       ...(l.cuerpo !== undefined ? { body: JSON.stringify(l.cuerpo) } : {}),
+      signal: AbortSignal.timeout(l.techoMs ?? TECHO_LLAMADA_MS),
     });
     const json = objeto(await res.text());
     const r: RespuestaCanal = { ok: res.status === l.esperado, status: res.status, host: l.host, ms: Date.now() - inicio };
@@ -94,6 +102,16 @@ function objeto(texto: string): Record<string, unknown> | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** APNs dice que ese canal no existe (borrado, o un id que no vale): ni reintentar ni borrar sirve de nada. */
+export function canalNoExiste(r: RespuestaCanal): boolean {
+  return !r.ok && (r.status === 410 || r.reason === "ChannelNotRegistered" || r.reason === "BadChannelId");
+}
+
+/** ¿Es un fallo pasajero? La misma regla que `clasificarRespuesta` para los envíos por token: sin respuesta, 429 o 5xx. */
+export function falloPasajero(r: RespuestaCanal): boolean {
+  return !r.ok && (r.status === undefined || r.status === 429 || r.status >= 500);
 }
 
 /** El mismo bundle que usa `sendPush`; en la ruta va a secas, sin el sufijo de Live Activity. */
@@ -154,6 +172,7 @@ export async function listarCanales(env: Env, o: { sandbox: boolean }): Promise<
     ruta: rutaDeApp(env, "all-channels"),
     metodo: "GET",
     esperado: 200,
+    techoMs: TECHO_LISTAR_MS,
   });
   if (!r.ok) return r;
   const lista = json?.channels;
@@ -208,6 +227,16 @@ export async function enviarPorCanal(env: Env, e: EnvioPorCanal): Promise<Respue
   const uniqueId = headers?.get("apns-unique-id");
   return uniqueId ? { ...r, uniqueId } : r;
 }
+
+/** Las cuatro llamadas que usa una tarjeta. Se inyectan en los tests. */
+export interface CanalesApns {
+  crear: typeof crearCanal;
+  enviar: typeof enviarPorCanal;
+  borrar: typeof borrarCanal;
+  listar: typeof listarCanales;
+}
+
+export const CANALES_APNS: CanalesApns = { crear: crearCanal, enviar: enviarPorCanal, borrar: borrarCanal, listar: listarCanales };
 
 // --- La ruta de diagnóstico (solo fuera de producción) --------------------------------------------------------------------
 

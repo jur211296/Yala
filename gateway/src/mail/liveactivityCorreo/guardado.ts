@@ -4,6 +4,7 @@
  */
 import { conReintentoD1 } from "../../d1-reintento";
 import type { Env } from "../../env";
+import { SANDBOX_PREFIX } from "../liveactivity";
 import type { DraftPayload } from "../store";
 import { parsePlantilla, type Plantilla, type TokenInicio } from "./contrato";
 
@@ -170,31 +171,59 @@ export interface FilaVencida {
   aviso_en: number | null;
   /** Cuándo se usó en algún aparato; las usadas llegan antes de vencer, a retirarse de los demás (YAL-651). */
   usada_en: number | null;
+  /** El canal de la tarjeta tal como está guardado (`leerCanalGuardado`). Sin la migración 0012, `null`. */
+  canal_id: string | null;
+}
+
+/** La migración 0012 no está aplicada: no hay canales, y todo lo demás tiene que seguir igual. */
+function sinMigracionDeCanales(err: unknown): boolean {
+  return /no such column/i.test(String(err));
 }
 
 /**
  * Las vencidas sin usar a las que les falta el cierre o el aviso, y las usadas a las que aún les queda una tarjeta por
  * retirar en otro aparato (YAL-651: su cierre falló por algo pasajero y se reintenta como los demás; su `aviso` ya es NULL,
- * así que el aviso no sale).
+ * así que el aviso no sale). Una usada con canal se retira por él, aunque no tenga ningún token guardado (YAL-761).
  */
 export async function filasVencidas(env: Env, now: number, limite: number): Promise<FilaVencida[]> {
-  const res = await d1("vencidas", () =>
-    env.DB.prepare(
-      `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en, usada_en FROM correo_tarjeta t
-        WHERE (vence_en <= ?1 AND usada_en IS NULL AND (cerrada_en IS NULL OR aviso_en IS NULL))
-           OR (usada_en IS NOT NULL AND cerrada_en IS NULL AND EXISTS (
-                SELECT 1 FROM correo_tarjeta_actividad a WHERE a.user_id = t.user_id AND a.draft_id = t.draft_id))
-        ORDER BY vence_en LIMIT ?2`,
-    )
-      .bind(now, limite)
-      .all<FilaVencida>(),
-  );
+  const leer = (canal: { columna: string; pendiente: string }) =>
+    d1("vencidas", () =>
+      env.DB.prepare(
+        `SELECT user_id, draft_id, vence_en, aviso, cerrada_en, aviso_en, usada_en, ${canal.columna} FROM correo_tarjeta t
+          WHERE (vence_en <= ?1 AND usada_en IS NULL AND (cerrada_en IS NULL OR aviso_en IS NULL))
+             OR (usada_en IS NOT NULL AND cerrada_en IS NULL AND (${canal.pendiente}EXISTS (
+                  SELECT 1 FROM correo_tarjeta_actividad a WHERE a.user_id = t.user_id AND a.draft_id = t.draft_id)))
+          ORDER BY vence_en LIMIT ?2`,
+      )
+        .bind(now, limite)
+        .all<FilaVencida>(),
+    );
+  const res = await leer({ columna: "canal_id", pendiente: "canal_id IS NOT NULL OR " }).catch((err) => {
+    if (!sinMigracionDeCanales(err)) throw err;
+    return leer({ columna: "NULL AS canal_id", pendiente: "" });
+  });
   return res.results ?? [];
 }
 
 // --- El canal de difusión y el resultado del cierre (YAL-760, `migrations/0012_correo_tarjeta_canal.sql`) ------------------
 
-/** Anota el canal de la tarjeta. `false` si la fila no existe. */
+/** Un canal de APNs. Los de sandbox y los de producción son distintos, así que el entorno viaja siempre con el id. */
+export interface Canal {
+  canalId: string;
+  sandbox: boolean;
+}
+
+/** Cómo se guarda en `canal_id`: el id tal cual y, si es de sandbox, con el prefijo de los tokens (`:` no existe en base64). */
+export function canalParaGuardar(c: Canal): string {
+  return c.sandbox ? `${SANDBOX_PREFIX}${c.canalId}` : c.canalId;
+}
+
+export function leerCanalGuardado(guardado: string): Canal {
+  const sandbox = guardado.startsWith(SANDBOX_PREFIX);
+  return { canalId: sandbox ? guardado.slice(SANDBOX_PREFIX.length) : guardado, sandbox };
+}
+
+/** Anota el canal de la tarjeta (`canalParaGuardar`). `false` si la fila no existe. */
 export async function guardarCanal(env: Env, userId: string, draftId: string, canalId: string): Promise<boolean> {
   const r = await d1("canal", () =>
     env.DB.prepare("UPDATE correo_tarjeta SET canal_id = ? WHERE user_id = ? AND draft_id = ?").bind(canalId, userId, draftId).run(),
@@ -209,14 +238,35 @@ export async function olvidarCanal(env: Env, userId: string, draftId: string): P
   );
 }
 
-/** El canal de la tarjeta, o `null` si no tiene (o si no hay tarjeta). */
+/** El canal de la tarjeta, o `null` si no tiene (o si no hay tarjeta, o falta la migración 0012). */
 export async function canalDe(env: Env, userId: string, draftId: string): Promise<string | null> {
   const fila = await d1("leer-canal", () =>
     env.DB.prepare("SELECT canal_id FROM correo_tarjeta WHERE user_id = ? AND draft_id = ?")
       .bind(userId, draftId)
       .first<{ canal_id: string | null }>(),
-  );
+  ).catch((err) => {
+    if (!sinMigracionDeCanales(err)) throw err;
+    return null;
+  });
   return fila?.canal_id ?? null;
+}
+
+export interface FilaConCanal {
+  user_id: string;
+  draft_id: string;
+  canal_id: string;
+  cerrada_en: number | null;
+}
+
+/** Todas las tarjetas cuyo canal sigue sin borrar. Son las abiertas ahora y las que no se pudieron borrar. */
+export async function filasConCanal(env: Env): Promise<FilaConCanal[]> {
+  const res = await d1("canales", () =>
+    env.DB.prepare("SELECT user_id, draft_id, canal_id, cerrada_en FROM correo_tarjeta WHERE canal_id IS NOT NULL ORDER BY cerrada_en").all<FilaConCanal>(),
+  ).catch((err) => {
+    if (!sinMigracionDeCanales(err)) throw err;
+    return { results: [] as FilaConCanal[] };
+  });
+  return res.results ?? [];
 }
 
 /** Cómo terminó el cierre por push de una tarjeta que nadie usó. Qué dice cada uno: la migración 0012. */
