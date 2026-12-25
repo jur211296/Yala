@@ -198,15 +198,51 @@ enum LiveActivities24Gestor {
 
 // MARK: - La notificación de respaldo
 
+/// Lo que el respaldo le pide a iOS. Las pruebas ponen uno de mentira y miran qué queda programado y para cuándo.
+@MainActor
+protocol CentroDeRespaldos {
+    func autorizado() async -> Bool
+    /// El contenido de la notificación si sigue programada; `nil` si ya salió, se canceló o nunca se programó.
+    func pendiente(_ identificador: String) async -> UNNotificationContent?
+    func programar(_ peticion: UNNotificationRequest) async throws
+    func quitarPendiente(_ identificador: String)
+}
+
+struct CentroDeRespaldosDeIOS: CentroDeRespaldos {
+    /// Sin aislar: es el valor por defecto de los parámetros, que Swift evalúa fuera del actor principal.
+    nonisolated init() {}
+
+    func autorizado() async -> Bool {
+        let ajustes = await UNUserNotificationCenter.current().notificationSettings()
+        return ajustes.authorizationStatus == .authorized || ajustes.authorizationStatus == .provisional
+    }
+
+    func pendiente(_ identificador: String) async -> UNNotificationContent? {
+        await UNUserNotificationCenter.current().pendingNotificationRequests()
+            .first { $0.identifier == identificador }?.content
+    }
+
+    func programar(_ peticion: UNNotificationRequest) async throws {
+        try await UNUserNotificationCenter.current().add(peticion)
+    }
+
+    func quitarPendiente(_ identificador: String) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identificador])
+    }
+}
+
 /// La notificación de hoy, 5 minutos después de abrir la tarjeta. Si la tarjeta se usa, se cancela. Lleva el mismo
 /// identificador que la de hoy, así que la limpieza de `NotificacionesQueSeLimpian` la retira igual.
 @MainActor
 enum LiveActivities24Respaldo {
+    /// Las que se cancelaron en este proceso: su gasto ya se resolvió, y aplazarla no puede devolverla. Solo cuenta para las de
+    /// Apple Pay, las únicas que se aplazan: su identificador es de un solo pago.
+    private(set) static var cancelados: Set<String> = []
 
     static func programar(
         identificador: String, titulo: String, cuerpo: String, enlace: String?, userInfo: [String: String] = [:],
         tipo tipoDado: TipoAviso24? = nil, dentroDe segundos: TimeInterval = LiveActivities24Logica.vidaSinUsar,
-        ahora: Date = .now
+        ahora: Date = .now, centro: any CentroDeRespaldos = CentroDeRespaldosDeIOS()
     ) async {
         guard !StorageModePersistence.isSignOutWipeArmed() else { return }
         let tipo = tipoDado ?? Avisos24Envio.tipo(identificador: identificador, enlace: enlace, userInfo: userInfo,
@@ -216,9 +252,7 @@ enum LiveActivities24Respaldo {
         // Dentro del silencio de noche se corre al final y llega sin sonar (parte 1).
         guard let (fecha, interrupcion) = DecidirAviso24.programado(
             tipo, para: ahora.addingTimeInterval(segundos), ajustes: Ajustes24Almacen.leer()) else { return }
-        let centro = UNUserNotificationCenter.current()
-        let ajustes = await centro.notificationSettings()
-        guard ajustes.authorizationStatus == .authorized || ajustes.authorizationStatus == .provisional else { return }
+        guard await centro.autorizado() else { return }
 
         let contenido = UNMutableNotificationContent()
         contenido.title = titulo
@@ -228,12 +262,33 @@ enum LiveActivities24Respaldo {
         if let enlace { info["deepLink"] = enlace }
         if !info.isEmpty { contenido.userInfo = info }
         Avisos24Envio.aplicar(interrupcion, tipo: tipo, a: contenido)
+        await encolar(contenido, identificador: identificador, para: fecha, ahora: ahora, centro: centro)
+    }
+
+    /// Corre a `hasta` una que sigue programada, con el mismo identificador y el mismo texto. Si ya salió o se canceló, no la
+    /// revive. `hasta` es una hora fija: repetirlo deja la misma.
+    static func aplazar(identificador: String, hasta: Date, ahora: Date = .now,
+                        centro: any CentroDeRespaldos = CentroDeRespaldosDeIOS()) async {
+        guard hasta > ahora, let actual = await centro.pendiente(identificador), !cancelados.contains(identificador),
+              let contenido = actual.mutableCopy() as? UNMutableNotificationContent else { return }
+        // El tipo lo dejó escrito `programar`. La hora nueva pasa por el mismo silencio de noche que la primera.
+        guard let tipoRaw = contenido.userInfo[Interrupcion24.claveTipo] as? String, let tipo = TipoAviso24(rawValue: tipoRaw),
+              let (fecha, interrupcion) = DecidirAviso24.programado(tipo, para: hasta, ajustes: Ajustes24Almacen.leer())
+        else { return }
+        Avisos24Envio.aplicar(interrupcion, tipo: tipo, a: contenido)
+        await encolar(contenido, identificador: identificador, para: fecha, ahora: ahora, centro: centro)
+        // Se guardó el gasto mientras iOS la volvía a programar.
+        if cancelados.contains(identificador) { centro.quitarPendiente(identificador) }
+    }
+
+    private static func encolar(_ contenido: UNNotificationContent, identificador: String, para fecha: Date, ahora: Date,
+                                centro: any CentroDeRespaldos) async {
         let espera = max(1, fecha.timeIntervalSince(ahora))
         let peticion = UNNotificationRequest(
             identifier: identificador, content: contenido,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: espera, repeats: false))
         do {
-            try await centro.add(peticion)
+            try await centro.programar(peticion)
         } catch {
             #if DEBUG
             print("LiveActivities24Respaldo: Error programando: \(error)")
@@ -243,8 +298,9 @@ enum LiveActivities24Respaldo {
 
     /// La tarjeta se usó: la notificación ya no hace falta.
     /// Y sale de Bandeja › Avisos, donde se apuntó al abrir la tarjeta: lo que avisaba ya está resuelto.
-    static func cancelar(identificador: String) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identificador])
+    static func cancelar(identificador: String, centro: any CentroDeRespaldos = CentroDeRespaldosDeIOS()) {
+        cancelados.insert(identificador)
+        centro.quitarPendiente(identificador)
         Avisos24Envio.descartar(identificador)
     }
 }

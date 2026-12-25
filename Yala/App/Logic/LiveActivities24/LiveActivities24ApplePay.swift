@@ -764,9 +764,53 @@ extension LiveActivities24ApplePay {
         let userInfo = [NotificacionesQueSeLimpian.clavePendiente: referencia]
         let tipo = Avisos24Envio.tipo(identificador: identificador, enlace: "inbox", userInfo: userInfo, cuerpo: cuerpo)
         guard LiveActivities24Gestor.permite(tipo), await abrir(pendiente: pendiente, monto: monto) else { return false }
-        await LiveActivities24Respaldo.programar(
-            identificador: identificador, titulo: titulo, cuerpo: cuerpo, enlace: "inbox", userInfo: userInfo, tipo: tipo)
+        await programarRespaldo(identificador: identificador, titulo: titulo, cuerpo: cuerpo, userInfo: userInfo, tipo: tipo)
         return true
+    }
+}
+
+// MARK: - Cuando el correo del banco llegó antes (YAL-661)
+
+extension LiveActivities24ApplePay {
+    /// Desde que se abrió la tarjeta, lo que espera el aviso del teléfono si el del correo ya cubre el gasto. El del correo
+    /// sale a los 5 minutos de su tarjeta, más el minuto del cron: tiene que encontrar este AÚN programado, porque la
+    /// extensión solo deja sonar el del correo si es ella quien cancela el del teléfono (`NotificacionUnicaApplePay.decidir`).
+    /// Por eso se aplaza y no se cancela: cancelado, el gasto no sonaría nunca. Y si el del correo no llega, suena este.
+    static let esperaAlCorreo: TimeInterval = 10 * 60
+
+    /// Los avisos que esperan al del correo, por identificador, y hasta cuándo. En memoria: la respuesta del servidor y la
+    /// programación pasan en el mismo proceso.
+    private(set) static var respaldosAplazados: [String: Date] = [:]
+
+    /// El servidor retiró la tarjeta de Apple Pay porque la del correo ya cubre el gasto (`retirada_por_correo`). Se apunta
+    /// ANTES de mirar qué hay programado: si el aviso aún no se programó, `programarRespaldo` lo lee. Una rotación del token
+    /// repite la respuesta y no lo vuelve a correr.
+    static func loAvisaElCorreo(referencia: String, abierta: Date, ahora: Date = .now,
+                                centro: any CentroDeRespaldos = CentroDeRespaldosDeIOS()) async {
+        let identificador = NotificacionesQueSeLimpian.identificador(referencia: referencia)
+        guard respaldosAplazados[identificador] == nil else { return }
+        let hasta = abierta.addingTimeInterval(esperaAlCorreo)
+        respaldosAplazados[identificador] = hasta
+        await LiveActivities24Respaldo.aplazar(identificador: identificador, hasta: hasta, ahora: ahora, centro: centro)
+    }
+
+    /// El aviso de siempre, a los 5 minutos; o a su hora aplazada si el correo ya cubre el gasto, llegue la respuesta antes o
+    /// mientras se programa.
+    static func programarRespaldo(identificador: String, titulo: String, cuerpo: String, userInfo: [String: String],
+                                  tipo: TipoAviso24, ahora: Date = .now,
+                                  centro: any CentroDeRespaldos = CentroDeRespaldosDeIOS()) async {
+        let hasta = respaldosAplazados[identificador]
+        // El gasto se resolvió mientras se esperaba al servidor: no hay nada que avisar.
+        if hasta != nil, LiveActivities24Respaldo.cancelados.contains(identificador) { return }
+        await LiveActivities24Respaldo.programar(
+            identificador: identificador, titulo: titulo, cuerpo: cuerpo, enlace: "inbox", userInfo: userInfo, tipo: tipo,
+            dentroDe: hasta?.timeIntervalSince(ahora) ?? LiveActivities24Logica.vidaSinUsar, ahora: ahora, centro: centro)
+        guard let aplazado = respaldosAplazados[identificador] else { return }
+        if LiveActivities24Respaldo.cancelados.contains(identificador) {
+            LiveActivities24Respaldo.cancelar(identificador: identificador, centro: centro)
+        } else if hasta == nil {
+            await LiveActivities24Respaldo.aplazar(identificador: identificador, hasta: aplazado, ahora: ahora, centro: centro)
+        }
     }
 }
 
