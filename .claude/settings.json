@@ -81,7 +81,7 @@
           },
           {
             "type": "command",
-            "command": "cd \"${CLAUDE_PROJECT_DIR:-/Users/jur/Yala}\" && git log @{u}..HEAD --oneline 2>/dev/null | grep -q . && git push origin HEAD 2>&1 || true",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-/Users/jur/Yala}\" && bash qa/scripts/stop-subir-rama.sh || true",
             "timeout": 30,
             "statusMessage": "Pushing unpushed commits..."
           }

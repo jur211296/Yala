@@ -1,10 +1,10 @@
 ---
 id: ci-aviso-repetido-por-cada-reintento
-status: backlog
+status: done
 priority: medium
 area: "ci"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 card: YAL-743
 source: encargo 2026-12-23-ci-reintentos-hasta-6-veces
 ---
@@ -24,3 +24,8 @@ Que `aviso` calle si el rojo es solo de trabajos sin máquina y quedan intentos,
 - Un PR que pasa en el tercer intento no manda ningún aviso.
 - Uno que agota los intentos manda uno.
 - Un fallo de verdad avisa igual que hoy, en el primer intento.
+
+## Cierre (2026-12-24)
+
+El aviso pregunta al mismo script que relanza y calla mientras vaya a relanzar. Avisa una vez, en el último intento; un fallo
+de verdad avisa en el primero. Detalle: `tickets/done/revision-nocturna-y-ci.md`.

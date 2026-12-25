@@ -239,6 +239,24 @@ hace hasta tres rondas con la sesión. No corre en el CI: es local, como la inte
 - Banco: `qa/scripts/checklist-elegir-test.sh` (repo de mentira con su rama de reglas), en
   `coverage-index`.
 
+## Sin máquina, un solo aviso: calla quien sabe que se relanza (2026-12-24, YAL-743)
+
+`relanzar-no-adquiridos.py` relanza hasta 6 veces lo que GitHub no llegó a asignar. El job `aviso` le pregunta
+(`--desde-aviso`) si va a relanzar este run y, si es así, calla; avisa el último intento.
+
+- **El criterio es uno solo, el del script que relanza.** Si cambias cuándo relanza, el aviso lo sigue solo. No
+  escribas en `qa.yml` una segunda condición («si `run_attempt` < 7…»): callaría rojos que nadie va a relanzar.
+- **Ante la duda, avisa**: la API no contesta, otro job sigue corriendo, el commit ya no es el vigente, o hay
+  cualquier rojo de verdad al lado.
+- Si el relanzamiento falla, avisa `relanzar-no-adquiridos.yml`: nadie más lo diría.
+
+## El hook que sube la rama no sube un PR en auto-merge (2026-12-24)
+
+El hook `Stop` de `.claude/settings.json` corre `qa/scripts/stop-subir-rama.sh` al acabar **cada turno**. Guarda en GitHub
+una rama nueva o un PR sin auto-merge; con el auto-merge puesto no sube y lo dice, porque lo subido entraría sin las
+pruebas locales. Ahí el push lo da la sesión. En bash con `pipefail`, `git log … | grep -q .` puede dar falso
+con commits pendientes (a `git log` le cierran la tubería): se cuenta con `git rev-list --count`.
+
 ## El tope del job cancela, y una cancelación también frena
 
 Un job `tests` que agota su tope sale `cancelled`, y un check requerido cancelado también bloquea
@@ -265,19 +283,24 @@ desde el 26-oct). Job a 110, build a 50, pure-logic a 55, con la tabla re-medida
 ## La UI se reparte en tandas, y una tanda que agota su tope no dice nada
 
 La UI de la nocturna va en tandas paralelas (job `ui`, matriz). Una tanda que agota los 110 min de
-su paso sale `failure` y el run sigue verde (advisory): **las suites que no llegó a abrir no
-aparecen en ningún sitio**. Pasó del 23 al 29-oct de 2026: las tres tandas se cortaban cada noche,
+su paso no deja `.xcresult`: **las suites que no llegó a abrir no aparecen en ningún sitio**. Desde el
+2026-12-24 su job sale en rojo y el aviso la nombra: `sin_tests` si no terminó ningún caso, `cortada` si
+terminó alguno. Antes salía en verde. Pasó del 23 al 29-oct de 2026: las tres tandas se cortaban cada noche,
 ~16 suites por tanda llevaban días sin correr, y la suite había pasado de 250 a 646 casos.
 
 - **Cuando una tanda se acerque a ~80 min de UI, primero se regenera la tabla de tiempos; si no basta,
   se añade otra tanda**, no se sube el tope. Las cifras y la simulación están en `qa.yml` («POR QUE
   OCHO», «POR QUE NUEVE»). Cambiar el número toca la matriz, las salidas `ui_N` y `UI_TANDAS` del
   aviso; `ci-ui-tandas-test.sh` falla si no cuadran.
+- **Son 22 desde el 2026-12-24** (YAL-744; antes 14): con la tabla regenerada, 68 min la más larga con la mediana y 81 en la
+  peor de cinco noches. Regenerar la tabla solo con noches sanas: una suite que el tope dejó a medias ya no cuenta
+  para esa noche (`ci-ui-tiempos.sh`), porque parecía más corta y la tabla repetía el corte. Tampoco cuenta el calentamiento
+  del runner, que está en el mismo log.
 - **El reparto pesa por MINUTOS, no por casos (2026-11-05).** Con ocho tandas iguales en casos, los
   pasos fueron de 54 a 92 min: el coste por caso va de 10 s a más de 4 min. El peso sale de
   `qa/ci-ui-tiempos.json`; se regenera con `bash qa/scripts/ci-ui-tiempos.sh <run>` desde un run con
   **todas** las tandas completas (se niega si alguna no corrió casos). Una suite que no está en la
-  tabla pesa 46 s por caso: una suite que se salta entera (vídeos, medidas de carga) tiene que estar
+  tabla pesa 54 s por caso (46 hasta el 2026-12-24): una suite que se salta entera (vídeos, medidas de carga) tiene que estar
   en la tabla, o pesa minutos que no gasta. Una tabla vieja descompensa; nunca deja una suite fuera.
   **Desde el 2026-11-19 se regenera con varios runs** (`ci-ui-tiempos.sh <run> <run> <run>`): cada suite pesa la
   mediana y cada caso cuenta como mucho 600 s. Con uno solo, un runner congelado (un caso de 29 min «passed») pesaba
@@ -319,9 +342,12 @@ completo; con el Xcode 27.1 del CI, `ci-simulador.sh` lo elegía por ser «el m�
   modo tolerante: un runtime posterior les funciona, y el estricto dejaría los PR sin CI el día
   que la imagen pierda el bueno. Banco: `ci-simulador-test.sh`, casos 13-17.
 - **Cada tanda cuenta lo que corrió** (`ci-ui-conteo.sh`, lee el `.xcresult` y el log). Si no
-  ejecutó ningún test, la tanda sale en rojo y el aviso dice «la UI no ejecutó ningún test». Es lo
-  único de la UI que pone su job en rojo: **un test en rojo sigue advisory**. Banco:
-  `ci-ui-conteo-test.sh`.
+  ejecutó ningún test, la tanda sale en rojo y el aviso dice «la UI no ejecutó ningún test». Eso y una
+  tanda cortada a medias es lo único de la UI que pone su job en rojo: **un test en rojo sigue advisory**.
+  Un runner que muere al arrancar deja su error como «1 caso» en el `.xcresult`: no cuenta (tres tandas verdes así).
+  Sin `.xcresult` manda el log: sin la línea final de `xcodebuild`, la tanda no terminó. El veredicto lo
+  juzga por su cuenta, y ni la cuarentena ni un rescate salvan a una cortada. Bancos: `ci-ui-conteo-test.sh`,
+  `ci-ui-veredicto-test.sh` y `ci-aviso-test.sh`.
 - **Antes de culpar a un test o al runner, compara la imagen.** El `Set up job` de cada tanda trae
   `Runner Image → Version`, y el paso «Simulador del runner» imprime la línea `Entorno:` con imagen,
   Xcode, SDK y runtime con su build. Dos runs del mismo commit con imágenes distintas no prueban

@@ -60,7 +60,8 @@ val() { sed -n "s/^$1=//p" "$T/out" | tail -1; }
 es() { # es <descripción> <obtenido> <esperado>
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FALLO $1: «$2» ≠ «$3»"; fallos=$((fallos+1)); fi; }
 contiene() { case "$2" in *"$3"*) echo "ok   $1" ;; *) echo "FALLO $1: «$2» no contiene «$3»"; fallos=$((fallos+1)) ;; esac; }
-nuevo() { rm -rf "$T/tanda.xcresult"; mkdir -p "$T/tanda.xcresult"; : > "$T/tanda.log"; cuarentena; }
+nuevo() { rm -rf "$T/tanda.xcresult"; mkdir -p "$T/tanda.xcresult"; echo "** TEST EXECUTE FAILED **" > "$T/tanda.log"; cuarentena; }
+hecho() { echo "Test Case '-[YalaUITests.$1 $2]' $3 (30.5 seconds)." >> "$T/tanda.log"; }
 
 # 1. Un paso verde pasa tal cual, sin leer nada.
 nuevo; corre success
@@ -127,6 +128,24 @@ es "12 cuarentena ilegible no salva" "$(val veredicto)" "failure"
 
 # 13. Otros resultados (skipped, cancelled, vacío) pasan tal cual.
 nuevo; corre skipped; es "13 skipped pasa" "$(val veredicto)" "skipped"
+
+# 15. Agotó su tope sin terminar un caso (la tanda 10 del 24-dic): no corrida, nunca verde.
+nuevo; rm -rf "$T/tanda.xcresult"; echo "Testing started" > "$T/tanda.log"; corre failure
+es "15 cortada sin casos: no corrida" "$(val veredicto)" "sin_tests"
+
+# 16. Cortada con casos hechos: ni verde ni un rojo cualquiera; dice cuántos y por dónde iba.
+nuevo; rm -rf "$T/tanda.xcresult"; : > "$T/tanda.log"; hecho Una test_a failed; hecho Una test_a passed; hecho Dos test_b passed; corre failure
+es "16 cortada a medias" "$(val veredicto)" "cortada"
+contiene "16 cuántos y el último" "$(val detalle)" "terminó 2 casos, el último Dos/test_b"
+
+# 17. Cortada con un .xcresult legible cuyo único rojo está en cuarentena: antes salía verde.
+nuevo; : > "$T/tanda.log"; hecho Lenta test_a failed; json "$T/tanda.xcresult/tests.json" Passed:Otra/test_b Failed:Lenta/test_a; corre failure
+es "17 la cuarentena no salva a una cortada" "$(val veredicto)" "cortada"
+es "17 sin reintento" "$(wc -c < "$T/xcodebuild.args" | tr -d ' ')" "0"
+
+# 18. Sin log: tampoco es verde.
+nuevo; rm "$T/tanda.log"; corre failure
+es "18 sin log, no corrida" "$(val veredicto)" "sin_tests"
 
 # 14. La cuarentena real del árbol admite el formato de UI (el lector ya lo validaba).
 nuevo; cuarentena; es "14 lector acepta YalaUITests" \

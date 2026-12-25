@@ -17,12 +17,17 @@
 #   no_cargo      el paquete no cargó y no corrió ninguno. Sale con 1: la tanda se pone en rojo.
 #   sin_tests     el `.xcresult` se lee y no corrió ninguno, sin error de carga a la vista. Sale con 1.
 #   solo_omitidos todos los casos se saltaron (`XCTSkip`). Aviso, sale con 0: no es un fallo de entorno.
-#   ilegible      no hay `.xcresult` legible (p. ej. el tope del paso lo cortó). Aviso, sale con 0:
-#                 el paso de tests ya salió `failure` y el aviso lo cuenta.
+#   cortada       el paso murió a medias (casi siempre, su tope de 110 min): no dejó `.xcresult` y el
+#                 log no llega al final de `xcodebuild`, pero terminó algún caso. Sale con 1.
+#   ilegible      `xcodebuild` acabó y corrió casos, pero su `.xcresult` no se lee. Aviso, sale con 0.
 #
-# Sale con 1 SOLO en `no_cargo` y `sin_tests`. Es la única forma en que la UI pone su job en rojo:
-# un test en rojo sigue sin hacerlo (la UI sigue advisory); una tanda que no probó nada, sí, porque
-# un verde ahí miente.
+# Sale con 1 en `no_cargo`, `sin_tests` y `cortada`. Es la única forma en que la UI pone su job en
+# rojo: un test en rojo sigue sin hacerlo (la UI sigue advisory); una tanda que no probó nada, o que
+# se quedó a medias, sí, porque un verde ahí miente.
+#
+# SIN `.xcresult` MANDA EL LOG (2026-12-24, YAL-744). Una tanda que agota su tope nunca deja un
+# `.xcresult` legible (29 de 29 en las nocturnas del 11 al 24-dic). Hasta ese día eso era `ilegible` y
+# el job salía en verde: la tanda 10 del 24-dic gastó 110 min, no terminó ni un caso y salió verde.
 #
 # Variables: TANDA (para los textos) · XCRUN (el banco pone uno falso) · GITHUB_OUTPUT ·
 # GITHUB_STEP_SUMMARY.
@@ -72,16 +77,26 @@ causa="$(grep -m1 -oE "(Symbol not found|Library not loaded)[^)]{0,200}" "$LOG" 
 
 total=0
 if [ -z "$cifras" ]; then
-  if [ "$no_cargo_log" != si ]; then
-    sal estado ilegible
-    anota warning "Tanda $TANDA: no hay un .xcresult legible en $RB; no se puede contar qué corrió. Si el paso de tests agotó su tope, el aviso ya lo cuenta como rojo." "Tanda $TANDA sin conteo"
-    exit 0
+  # Casos terminados según el log. Cuenta ejecuciones: un caso repetido por `-retry` suma dos.
+  cuenta() { local n; n="$(grep -cE "Test Case '-\[[^]]+\]' $1 \(" "$LOG" 2>/dev/null)"; echo "${n:-0}"; }
+  pasados="$(cuenta passed)"; fallados="$(cuenta failed)"; omitidos="$(cuenta skipped)"; runtime="?"
+  ejecutados=$((pasados + fallados)); total=$((ejecutados + omitidos))
+  if [ "$no_cargo_log" = si ]; then estado=no_cargo; ejecutados=0; pasados=0; fallados=0; omitidos=0
+  elif [ "$total" -eq 0 ]; then estado=sin_tests
+  elif ! grep -qE '\*\* TEST EXECUTE (SUCCEEDED|FAILED) \*\*' "$LOG"; then
+    [ "$ejecutados" -gt 0 ] && estado=cortada || estado=sin_tests
+  else estado=ilegible
   fi
-  estado=no_cargo; ejecutados=0; pasados=0; fallados=0; omitidos=0; runtime="?"
 else
   read -r pasados fallados esperados omitidos total carga_rb runtime <<< "$cifras"
   runtime="${runtime//_/ }"
   ejecutados=$((pasados + fallados + esperados))
+  # El runner que muere al arrancar deja en el `.xcresult` un «caso» rojo que es el texto del error («YalaUITests-Runner
+  # encountered an error»): 1 ejecutado, 0 de verdad. Tres tandas salieron verdes así (dos el 16-dic y una el 24-dic).
+  # Sin ningún caso verde y sin ningún caso terminado en el log, no corrió nada.
+  if [ "$pasados" -eq 0 ] && [ -s "$LOG" ] && ! grep -qE "Test Case '-\[[^]]+\]' (passed|failed|skipped) \(" "$LOG"; then
+    ejecutados=0; fallados=0
+  fi
   if [ "$ejecutados" -gt 0 ]; then estado=con_tests
   elif [ "$no_cargo_log" = si ] || [ "$carga_rb" = si ]; then estado=no_cargo
   elif [ "$total" -gt 0 ] && [ "$omitidos" -eq "$total" ]; then estado=solo_omitidos
@@ -107,7 +122,12 @@ case "$estado" in
     anota error "Tanda $TANDA: el paquete YalaUITests NO CARGÓ y no se ejecutó ningún test (runtime $runtime). No es un rojo de test ni un verde: es el entorno. ${causa:+Causa de dyld: $causa. }Si el runtime es más nuevo que el SDK del Xcode, mira qa/scripts/ci-simulador.sh." "Tanda $TANDA sin tests: el paquete no cargó"
     exit 1 ;;
   sin_tests)
-    anota error "Tanda $TANDA: el .xcresult no registra ningún test ejecutado (total $total, runtime $runtime). La selección quedó vacía o el runner murió antes del primero: esta tanda no probó nada." "Tanda $TANDA sin tests"
+    anota error "Tanda $TANDA: no se registra ningún test ejecutado (total $total, runtime $runtime). La selección quedó vacía, el runner murió antes del primero o el paso agotó su tope sin terminar ninguno: esta tanda no probó nada." "Tanda $TANDA sin tests"
     exit 1 ;;
+  cortada)
+    anota error "Tanda $TANDA CORTADA a medias: terminó $ejecutados casos y no llegó al final (casi siempre, el tope de 110 min). Las suites que no abrió no han corrido esta noche. Si se repite, regenera qa/ci-ui-tiempos.json o añade tandas." "Tanda $TANDA cortada"
+    exit 1 ;;
+  ilegible)
+    anota warning "Tanda $TANDA: xcodebuild acabó, pero no hay un .xcresult legible en $RB. Según el log, $ejecutados casos ejecutados; manda el resultado del paso de tests." "Tanda $TANDA sin conteo" ;;
 esac
 exit 0

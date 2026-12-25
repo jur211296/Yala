@@ -239,6 +239,14 @@ jobs:
       # se ejerce el día que GitHub falla; su banco lo simula con un `gh` falso y los datos medidos del 3-dic.
       - name: Relanzar jobs no adquiridos (relanzar-no-adquiridos.py)
         run: bash qa/scripts/relanzar-no-adquiridos-test.sh
+      # Lo que el aviso dice y cuándo calla (2026-12-24): una tanda cortada nunca es verde, y un rojo de verdad
+      # avisa en el primer intento. Corre los pasos tal como están escritos en este fichero.
+      - name: El aviso y el resultado de cada tanda (ci-aviso-test.sh)
+        run: bash qa/scripts/ci-aviso-test.sh
+      # El hook que sube la rama al terminar cada turno (2026-12-24): si volviera a subir una con PR en
+      # auto-merge, entraría código sin las pruebas locales y nada lo diría.
+      - name: El hook que sube la rama (stop-subir-rama.sh)
+        run: bash qa/scripts/stop-subir-rama-test.sh
       # El índice de tickets se genera y está ignorado desde el 2026-12-04: aquí no hay índice que verificar.
       # Lo que sí puede romperse al mover un ticket es dejarlo en dos carpetas (pasó el 4-dic, 16 commits
       # seguidos de 2.3.1). `--comprobar` lo pone en rojo; el banco cubre también el generador.
@@ -1364,6 +1372,17 @@ jobs:
   # test; cada tanda nueva suma ~15 min de runner de arranque. Con `max-parallel: 3` son cinco oleadas:
   # la nocturna pasa de ~6,3 h a ~7,5 h de reloj.
   #
+  # POR QUE VEINTIDOS (2026-12-24, YAL-744). Con catorce, entre 2 y 7 tandas agotaban los 110 min cada
+  # noche. Tabla regenerada con las cinco nocturnas sanas del 11 al 15-dic, sin las suites que el tope dejo
+  # a medias (contaban como cortas) ni el calentamiento del runner (sumaba 39 min a una suite): la suite
+  # suma ~1.480 min, contra 872 en noviembre, y una prueba
+  # cuesta 54 s de media. Minutos de prueba de la tanda mas larga, con la mediana y en la peor de esas
+  # noches: 14 → 106 y 124 · 20 → 74 y 86 · 22 → 68 y 81 · 24 → 62 y 77. Veintidos deja 1,6x del tope y sitio para
+  # crecer. Cada tanda nueva suma ~18 min de arranque: con cuatro a la vez, la nocturna dura ~8 h, casi
+  # lo mismo que las catorce cortadas (~7,6). Tandas mas cortas pierden menos cuando GitHub no da maquina.
+  # Medido con el Xcode 27.1; con el 27.2 una tanda suelta fue ~13 % mas rapida (23-dic).
+  # El simulador aligerado de los unit (`SIM_ALIGERAR`) NO se usa aqui: no esta medido en la interfaz.
+  #
   # TOPE POR CASO (2026-11-19). `-default-test-execution-time-allowance 600`: en esos tres runs, casos
   # de 19 y 29 min con el runner congelado acabaron «passed» y se comieron la tanda. El caso legitimo mas
   # lento mide ~6 min. Un caso que pase de 10 min lo corta XCTest (sale rojo y `-retry-tests-on-failure`
@@ -1445,7 +1464,7 @@ jobs:
         run: bash qa/scripts/ci-simulador.sh
       # 65 desde el 2026-12-23 (era 50; el job sube de 75 a 95: simulador hasta 25 + build 65). Compila en
       # frio: en las 16 corridas del 8 al 23-dic tardo de 21,9 a 45,5 min, mediana 36. Si se corta, las
-      # catorce tandas no corren esa noche.
+      # tandas no corren esa noche.
       - name: Build for testing
         timeout-minutes: 65
         run: |
@@ -1480,10 +1499,10 @@ jobs:
     strategy:
       # Una tanda que falla no puede cancelar a las otras: perderiamos su parte de la suite.
       fail-fast: false
-      # Ver «POR QUE OCHO», «POR QUE NUEVE», «POR QUE CATORCE» y «`max-parallel: 4`».
+      # Ver «POR QUE OCHO», «POR QUE NUEVE», «POR QUE CATORCE», «POR QUE VEINTIDOS» y «`max-parallel: 4`».
       max-parallel: 4
       matrix:
-        tanda: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        tanda: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
     env:
       TEST_RUNNER_TZ: America/Lima
       # Ver «XCODE 27.2 SOLO EN LA INTERFAZ». El mismo par en `ui-build`.
@@ -1507,6 +1526,14 @@ jobs:
       ui_12: ${{ steps.salida.outputs.ui_12 }}
       ui_13: ${{ steps.salida.outputs.ui_13 }}
       ui_14: ${{ steps.salida.outputs.ui_14 }}
+      ui_15: ${{ steps.salida.outputs.ui_15 }}
+      ui_16: ${{ steps.salida.outputs.ui_16 }}
+      ui_17: ${{ steps.salida.outputs.ui_17 }}
+      ui_18: ${{ steps.salida.outputs.ui_18 }}
+      ui_19: ${{ steps.salida.outputs.ui_19 }}
+      ui_20: ${{ steps.salida.outputs.ui_20 }}
+      ui_21: ${{ steps.salida.outputs.ui_21 }}
+      ui_22: ${{ steps.salida.outputs.ui_22 }}
       # Lo que el veredicto separó (cuarentena y cuelgues rescatados), una línea por tanda.
       uiq_1: ${{ steps.salida.outputs.uiq_1 }}
       uiq_2: ${{ steps.salida.outputs.uiq_2 }}
@@ -1522,6 +1549,14 @@ jobs:
       uiq_12: ${{ steps.salida.outputs.uiq_12 }}
       uiq_13: ${{ steps.salida.outputs.uiq_13 }}
       uiq_14: ${{ steps.salida.outputs.uiq_14 }}
+      uiq_15: ${{ steps.salida.outputs.uiq_15 }}
+      uiq_16: ${{ steps.salida.outputs.uiq_16 }}
+      uiq_17: ${{ steps.salida.outputs.uiq_17 }}
+      uiq_18: ${{ steps.salida.outputs.uiq_18 }}
+      uiq_19: ${{ steps.salida.outputs.uiq_19 }}
+      uiq_20: ${{ steps.salida.outputs.uiq_20 }}
+      uiq_21: ${{ steps.salida.outputs.uiq_21 }}
+      uiq_22: ${{ steps.salida.outputs.uiq_22 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Mismo paso que en el job `build`, con el Xcode del `env:` de este job.
@@ -1620,7 +1655,8 @@ jobs:
       # ¿EJECUTO TESTS LA TANDA? (2026-11-07). Del 5 al 7-nov las nueve tandas corrieron CERO tests
       # (el paquete no cargaba) y el run salia verde: el paso de arriba es `continue-on-error` y su
       # `failure` era indistinguible de una noche con un test en rojo. Este paso lee el `.xcresult`
-      # y el log, anota el conteo real, y SOLO si no se ejecuto ningun test sale con 1. Sin
+      # y el log, anota el conteo real, y SOLO si no se ejecuto ningun test, o si la tanda se quedo a
+      # medias (2026-12-24: agotar el tope salia en verde), sale con 1. Sin
       # `continue-on-error` a proposito: es lo unico de la UI que pone su job en rojo. Un test en
       # rojo sigue sin hacerlo (la UI sigue advisory). Detalle y estados: `ci-ui-conteo.sh`.
       - name: ¿Ejecutó tests la tanda?
@@ -1651,9 +1687,11 @@ jobs:
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 600 \
             -collect-test-diagnostics never
-      # `sin_tests` cubre los dos estados en rojo del conteo (`no_cargo` y `sin_tests`): para el
-      # aviso es lo mismo, una tanda que no probo nada. El veredicto solo puede cambiar un
-      # `failure` (a `success` si todos sus rojos estaban en cuarentena o eran cuelgues rescatados).
+      # `sin_tests` cubre dos estados en rojo del conteo (`no_cargo` y `sin_tests`): para el
+      # aviso es lo mismo, una tanda que no probo nada. `cortada` corrio algo y no llego al final. Los
+      # dicen el conteo y el veredicto, cada uno por su cuenta: el conteo puede agotar su tope de 5 min.
+      # El veredicto solo cambia un `failure` (a `success` si todos sus rojos estaban en cuarentena o
+      # eran cuelgues rescatados).
       - name: Resultado de la tanda
         id: salida
         if: ${{ always() }}
@@ -1664,7 +1702,8 @@ jobs:
           CONTEO: ${{ steps.conteo.outputs.estado }}
         run: |
           [ "$RESULTADO" != "failure" ] || [ "$VEREDICTO" != "success" ] || RESULTADO=success
-          case "$CONTEO" in no_cargo|sin_tests) RESULTADO=sin_tests ;; esac
+          case "$VEREDICTO" in cortada|sin_tests) RESULTADO=$VEREDICTO ;; esac
+          case "$CONTEO" in no_cargo|sin_tests) RESULTADO=sin_tests ;; cortada) RESULTADO=cortada ;; esac
           echo "ui_${{ matrix.tanda }}=$RESULTADO" >> "$GITHUB_OUTPUT"
           echo "uiq_${{ matrix.tanda }}=${DETALLE//$'\n'/ }" >> "$GITHUB_OUTPUT"
 
@@ -1727,6 +1766,10 @@ jobs:
       # El canal de respaldo escribe un issue. El permiso por defecto de Actions en este
       # repo es `read`, asi que sin esta linea el respaldo no puede entregar nada.
       issues: write
+      # Lo que lee «¿Se va a relanzar solo?»: los jobs del run, sus anotaciones y la cabeza del PR.
+      actions: read
+      checks: read
+      pull-requests: read
     steps:
       # Hace falta para poder usar la action local `.github/actions/avisar`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1752,6 +1795,14 @@ jobs:
           R_UI_12: ${{ needs.ui.outputs.ui_12 }}
           R_UI_13: ${{ needs.ui.outputs.ui_13 }}
           R_UI_14: ${{ needs.ui.outputs.ui_14 }}
+          R_UI_15: ${{ needs.ui.outputs.ui_15 }}
+          R_UI_16: ${{ needs.ui.outputs.ui_16 }}
+          R_UI_17: ${{ needs.ui.outputs.ui_17 }}
+          R_UI_18: ${{ needs.ui.outputs.ui_18 }}
+          R_UI_19: ${{ needs.ui.outputs.ui_19 }}
+          R_UI_20: ${{ needs.ui.outputs.ui_20 }}
+          R_UI_21: ${{ needs.ui.outputs.ui_21 }}
+          R_UI_22: ${{ needs.ui.outputs.ui_22 }}
           R_UIQ_1: ${{ needs.ui.outputs.uiq_1 }}
           R_UIQ_2: ${{ needs.ui.outputs.uiq_2 }}
           R_UIQ_3: ${{ needs.ui.outputs.uiq_3 }}
@@ -1766,6 +1817,14 @@ jobs:
           R_UIQ_12: ${{ needs.ui.outputs.uiq_12 }}
           R_UIQ_13: ${{ needs.ui.outputs.uiq_13 }}
           R_UIQ_14: ${{ needs.ui.outputs.uiq_14 }}
+          R_UIQ_15: ${{ needs.ui.outputs.uiq_15 }}
+          R_UIQ_16: ${{ needs.ui.outputs.uiq_16 }}
+          R_UIQ_17: ${{ needs.ui.outputs.uiq_17 }}
+          R_UIQ_18: ${{ needs.ui.outputs.uiq_18 }}
+          R_UIQ_19: ${{ needs.ui.outputs.uiq_19 }}
+          R_UIQ_20: ${{ needs.ui.outputs.uiq_20 }}
+          R_UIQ_21: ${{ needs.ui.outputs.uiq_21 }}
+          R_UIQ_22: ${{ needs.ui.outputs.uiq_22 }}
           UI_TOCABA: ${{ needs.tests.outputs.ui_tocaba }}
           RESULTADO_JOB: ${{ needs.tests.result }}
           RESULTADO_UI: ${{ needs.ui.result }}
@@ -1800,16 +1859,21 @@ jobs:
             fi
           fi
           # Una variable por tanda (`R_UI_<n>`), de la 1 a la ultima de la matriz.
-          UI_TANDAS="1 2 3 4 5 6 7 8 9 10 11 12 13 14"
+          UI_TANDAS="1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22"
           ui_resumen=""
           # `sin_tests` (2026-11-07): la tanda no ejecuto NINGUN test (el paquete no cargo, o la
           # seleccion quedo vacia). No es un rojo de test: va en su propia lista y su propio asunto.
           ui_cero=""
+          # `cortada` (2026-12-24): agoto su tope con casos hechos. Lo que no abrio no corrio.
           for k in $UI_TANDAS; do
             v="R_UI_$k"
             r="${!v:-}"
             ui_resumen="$ui_resumen${ui_resumen:+ / }'$r'"
             [ "$r" != "failure" ] || fallidos="$fallidos\n- UI tests (YalaUITests, tanda $k)"
+            if [ "$r" = "cortada" ]; then
+              q="R_UIQ_$k"
+              fallidos="$fallidos\n- UI tests (YalaUITests, tanda $k), CORTADA: ${!q:-no llego al final}"
+            fi
             [ "$r" != "sin_tests" ] || ui_cero="$ui_cero${ui_cero:+, }$k"
           done
           # Lo que el veredicto de cada tanda separo (2026-11-25): rojos en cuarentena y cuelgues
@@ -1818,6 +1882,9 @@ jobs:
           for k in $UI_TANDAS; do
             v="R_UIQ_$k"
             q="${!v:-}"
+            # El detalle de una cortada o sin tests ya sale en su propia lista.
+            v="R_UI_$k"
+            case "${!v:-}" in cortada|sin_tests) q="" ;; esac
             [ -z "$q" ] || ui_aparte="$ui_aparte\n- Tanda $k: $q"
           done
           nota_aparte=""
@@ -1826,8 +1893,8 @@ jobs:
           if [ -n "$ui_cero" ]; then
             nota_cero=$(printf '%s\n' \
               "" \
-              "Ademas, la UI NO EJECUTO NINGUN TEST en la(s) tanda(s) $ui_cero: el paquete YalaUITests no cargo" \
-              "o la seleccion quedo vacia. No es un rojo ni un verde: es el entorno. Cada tanda lo explica en" \
+              "Ademas, la UI NO EJECUTO NINGUN TEST en la(s) tanda(s) $ui_cero: el paquete YalaUITests no cargo," \
+              "la seleccion quedo vacia o agoto su tope sin terminar ninguno. Es el entorno. Cada tanda lo explica en" \
               "su anotacion «Tanda N sin tests» (runtime, conteo y causa de dyld).")
           fi
 
@@ -1860,13 +1927,17 @@ jobs:
               v="R_UI_$k"
               r="${!v:-}"
               case "$r" in
-                success|failure|sin_tests) ;;
+                success|failure|sin_tests|cortada) ;;
                 *) sin_correr="si" ;;
               esac
             done
           fi
 
+          # Lo unico que puede esperar a que se agoten los intentos: una suite que no corrio, sin
+          # ningun rojo de verdad al lado. Lo decide el paso «¿Se va a relanzar solo?».
+          puede_esperar=no
           if [ -n "$sin_correr" ]; then
+            [ -n "$fallidos$ui_cero" ] || puede_esperar=si
             asunto="la suite NO llego a correr"
             detalle=$(printf '%s\n' \
               "CI de $REPO ($RAMA): el job murio antes de los tests y la suite NO llego a correr." \
@@ -1878,6 +1949,7 @@ jobs:
               "resultado — casi siempre, su tope de tiempo." \
               "Esto NO es un verde: es un run que no probo nada." \
               "La causa esta en un paso ANTERIOR del job — mira el log." \
+              "$( [ -z "$fallidos" ] || printf 'Ademas, en rojo:%b' "$fallidos" )" \
               "$nota_cero" \
               "$nota_aparte")
           elif [ -n "$unit_rojo" ]; then
@@ -1896,7 +1968,7 @@ jobs:
             detalle=$(printf '%s\n' \
               "CI de $REPO ($RAMA): la UI NO EJECUTO NINGUN TEST en la(s) tanda(s) $ui_cero." \
               "" \
-              "El paquete YalaUITests no cargo en el simulador, o la seleccion quedo vacia. No es un test" \
+              "El paquete YalaUITests no cargo, la seleccion quedo vacia o agoto su tope. No es un test" \
               "en rojo ni un verde: esas tandas no probaron nada, y su job sale en rojo por eso." \
               "Cada tanda lo explica en su anotacion «Tanda N sin tests» (runtime, conteo y causa de dyld)." \
               "La primera vez fue del 5 al 7-nov de 2026: runtime iOS 27.2 con Xcode 27.1 (ci-simulador.sh)." \
@@ -1905,10 +1977,10 @@ jobs:
           elif [ -n "$fallidos" ]; then
             asunto="hay tests de UI en rojo"
             detalle=$(printf '%s\n' \
-              "CI de $REPO ($RAMA): hay tandas de UI en ROJO que el run marca como verde." \
+              "CI de $REPO ($RAMA): hay tandas de UI en ROJO o cortadas a medias." \
               "" \
-              "La UI es advisory a proposito (continue-on-error), asi que el run NO se pone en rojo." \
-              "Este aviso existe para que el rojo no pase inadvertido." \
+              "La UI es advisory a proposito: un test en rojo NO pone el run en rojo (una tanda cortada, si)." \
+              "Este aviso existe para que no pase inadvertido." \
               "" \
               "Pasos en rojo:$(printf '%b' "$fallidos")" \
               "$nota_aparte")
@@ -1939,14 +2011,29 @@ jobs:
           # queda con la primera linea y el aviso viaja decapitado.
           {
             echo "hay_aviso=si"
+            echo "puede_esperar=$puede_esperar"
             echo "asunto=$asunto"
             echo "texto<<FIN_DEL_AVISO"
             printf '%s\n' "$texto"
             echo "FIN_DEL_AVISO"
           } >> "$GITHUB_OUTPUT"
 
+      # UN SOLO AVISO CUANDO GITHUB NO DA MAQUINA (2026-12-24, YAL-743). Con hasta 6 relanzamientos, un PR
+      # mandaba hasta 7 veces «la suite NO llego a correr» y ninguna pedia nada mientras quedaran intentos.
+      # Este paso pregunta al MISMO script que relanza si este run se va a relanzar solo: si lo hara, el
+      # aviso calla y lo da el ultimo intento. Un rojo de verdad no pasa por aqui (`puede_esperar=no`).
+      # Si el script no puede saberlo, contesta `no` y se avisa: de mas, nunca de menos.
+      - name: ¿Se va a relanzar solo?
+        id: relanzar
+        if: ${{ steps.componer.outputs.puede_esperar == 'si' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/relanzar-no-adquiridos.py --repo "${{ github.repository }}" --run "${{ github.run_id }}" --desde-aviso
+
       - name: Entregar el aviso
-        if: ${{ steps.componer.outputs.hay_aviso == 'si' }}
+        if: ${{ steps.componer.outputs.hay_aviso == 'si' && steps.relanzar.outputs.se_relanza != 'si' }}
         uses: ./.github/actions/avisar
         with:
           webhook-url: ${{ secrets.GROK_WEBHOOK_URL }}

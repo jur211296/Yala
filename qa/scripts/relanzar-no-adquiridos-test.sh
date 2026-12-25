@@ -54,7 +54,8 @@ lista = []
 for j in jobs.split(","):
     p = j.split(":")
     jid, jn, concl, pasos, runner = p[:5]
-    lista.append({"id": int(jid), "name": jn, "started_at": f"t-{jn}", "completed_at": f"t-{jn}", "conclusion": concl,
+    lista.append({"id": int(jid), "name": jn, "started_at": f"t-{jn}",
+                  "status": "in_progress" if concl == "-" else "completed", "completed_at": f"t-{jn}", "conclusion": None if concl == "-" else concl,
                   "steps": [{"name": "x"}] * int(pasos), "runner_id": 0 if runner == "-" else 5,
                   "runner_name": "" if runner == "-" else "GitHub Actions 1"})
     if len(p) > 5:
@@ -218,6 +219,27 @@ correr empuja >/dev/null; caso "un push, sin ayudante: relanza unit" "$(posts em
 for n in "Unit tests" "Unit tests (ayudante)"; do
   caso "PAREJA «${n}» existe en qa.yml" "$(grep -cxF "    name: $n" "$RAIZ/.github/workflows/qa.yml")" 1
 done
+
+# El job `aviso` pregunta desde dentro del run si se va a relanzar solo (2026-12-24, YAL-743). Calla solo si se
+# relanzan todos los fallidos; con un rojo de verdad, sin intentos o ante cualquier duda, avisa.
+AVISO="90:¿Se ha enterado alguien de los rojos de test?:-:3:r"
+aviso() { # aviso DESCRIPCIÓN ESCENARIO ESPERADO
+  : > "$T/$2/out"
+  GITHUB_OUTPUT="$T/$2/out" ESCENARIO="$T/$2" PATH="$T/bin:$PATH" python3 "$SCRIPT" --repo o/r --run 900 --desde-aviso > "$T/$2/salida" 2>&1
+  caso "aviso, $1 → $3" "$? $(sed -n 's/^se_relanza=//p' "$T/$2/out")" "0 $3"
+  caso "  y nunca relanza él" "$(posts "$2")" ""
+}
+for n in 1 3 6; do
+  escenario "av$n" pull_request "$n" "$SINU,$SINA,$TESTS,$AVISO"; aviso "sin máquina, intento $n" "av$n" si
+done
+escenario av7 pull_request 7 "$SINU,$SINA,$TESTS,$AVISO"; aviso "sin máquina, intentos agotados" av7 no
+escenario avreal pull_request 1 "11:Unit tests:failure:20:r,16:Unit tests (ayudante):success:20:r,$TESTS,$AVISO"; aviso "fallo de verdad" avreal no
+escenario avmixto pull_request 1 "$SINU,$SINA,14:coverage-index:failure:9:r,$TESTS,$AVISO"; aviso "sin máquina y otro check en rojo" avmixto no
+escenario avpend pull_request 1 "$SINU,16:Unit tests (ayudante):-:0:-,$TESTS,$AVISO"; aviso "un Mac aún en cola" avpend no
+escenario avviejo pull_request 1 "$SINU,$SINA,$TESTS,$AVISO" --pr-sha def; aviso "commit que ya no es el vigente" avviejo no
+escenario avnoct workflow_dispatch 1 "$VERDES,$UI6,$UI9,$AVISO"; aviso "nocturna, solo tandas sin máquina" avnoct si
+escenario avnoctm workflow_dispatch 1 "$VERDES,$UIREAL,$UI6,$AVISO"; aviso "nocturna con una tanda en rojo" avnoctm no
+escenario avsinapi pull_request 1 "$SINU,$SINA,$TESTS,$AVISO"; rm "$T/avsinapi/run.json"; aviso "la API no contesta" avsinapi no
 
 # El workflow que lo llama: dispara al acabar QA y pide permiso para relanzar.
 W="$RAIZ/.github/workflows/relanzar-no-adquiridos.yml"
