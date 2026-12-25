@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-773-MES-BOTONES-Y-COMERCIO-PARTIDO"
+  ],
+  "coverage": "YAL-773: con letra grande el mes va entero en la cabecera y la barra dice «Mes»; los dos botones de abajo se reparten el ancho según su texto; un comercio que el PDF parte en dos líneas se lee en su orden y el importe no cambia de columna. unit:YalaTests/LoteCincoDetallesChicos (MesEnLaCabeceraTests, FilaDeBotonesTests, ComercioPartidoEnElPDFTests); xcuitest:YalaUITests/DetallesConciliacionBandejaUITests#test_avisoDeCategoria_laBarraNoSeComeLaLista (con TEST_RUNNER_CAPTURA_TEXTO) y ConciliadorUITests#test_regalo_pdf_resultado_registrar, que ya pasa en iPhone SE.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/FilaDeBotones.swift",
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorResultadoView.swift",
+    "Yala/App/Logic/Conciliador/ConciliadorTexto.swift",
+    "Yala/App/Logic/PDFPageImport.swift"
+  ]
+}

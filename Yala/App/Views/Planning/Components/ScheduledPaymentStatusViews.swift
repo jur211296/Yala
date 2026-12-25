@@ -35,6 +35,10 @@ extension ScheduledPaymentSummary {
             daysUntilDue: daysUntilDue
         )
     }
+
+    /// El importe es una estimación: el pago es de monto variable y todavía no hay un registro con lo que costó. Es lo que
+    /// enciende «≈» en su fila y en cada total que lo suma (YAL-773).
+    var isAmountEstimate: Bool { paidAmount == nil && payment.isVariableAmount }
 }
 
 /// La píldora rellena con el estado de una fecha.
@@ -152,6 +156,11 @@ enum ScheduledPaymentCalendarLogic {
         let isPaid: Bool
         let isSkipped: Bool
         let isOverdue: Bool
+        /// El importe es una estimación (`ScheduledPaymentSummary.isAmountEstimate`).
+        var isEstimate = false
+
+        /// Entra en los totales del mes: sin ingresos ni fechas saltadas; lo pendiente, solo si el pago está activo.
+        var counts: Bool { !isSkipped && !isIncome && (isPaid || isActive) }
     }
 
     struct MonthTotals: Equatable {
@@ -166,7 +175,7 @@ enum ScheduledPaymentCalendarLogic {
     static func monthTotals(_ items: [MonthItem], convert: (Double, String) -> Double) -> MonthTotals {
         var paid = 0.0, toPay = 0.0, overdue = 0.0
         for item in items {
-            guard !item.isSkipped, !item.isIncome, item.isPaid || item.isActive else { continue }
+            guard item.counts else { continue }
             let value = convert(abs(item.amount), item.currencyCode)
             if item.isPaid {
                 paid += value
@@ -177,6 +186,27 @@ enum ScheduledPaymentCalendarLogic {
             }
         }
         return MonthTotals(paid: paid, toPay: toPay, overdue: overdue)
+    }
+
+    /// Qué totales del mes suman algún monto estimado y llevan «≈»: los de las tres cápsulas y los de la cabecera.
+    struct MonthEstimates: Equatable {
+        var paid = false
+        var toPay = false
+        var overdue = false
+
+        /// «Te falta pagar» suma lo que está por pagar y lo vencido.
+        var pending: Bool { toPay || overdue }
+        /// «Pagaste X de Y»: Y suma lo pagado y lo que falta.
+        var total: Bool { paid || pending }
+    }
+
+    static func monthEstimates(_ items: [MonthItem]) -> MonthEstimates {
+        let estimated = items.filter { $0.counts && $0.isEstimate && $0.amount != 0 }
+        return MonthEstimates(
+            paid: estimated.contains { $0.isPaid },
+            toPay: estimated.contains { !$0.isPaid && !$0.isOverdue },
+            overdue: estimated.contains { !$0.isPaid && $0.isOverdue }
+        )
     }
 
     /// El total del día elegido, una cifra por divisa y en el orden en que aparecen: no se convierte, para que la cabecera

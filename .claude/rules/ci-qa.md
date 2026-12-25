@@ -377,6 +377,14 @@ actions/runner-images#15374. Dejar reposar el simulador no lo arregla, y el runt
 - **El aviso «Vuelta cortada sin pruebas» en un PR dice que la imagen de turno no está en la lista.** Mira su
   línea `Entorno:` y apúntala.
 - **«Test run started» no es una prueba**: sale antes de la primera, y ahí también se queda atascada.
-- **Leer el registro de un job**: `gh api --allow-escape-sequences repos/jur211296/Yala/actions/jobs/<id>/logs`.
-  Sin esa opción `gh` no imprime nada y parece un registro perdido. El 404 de verdad es el de un job cancelado
+- **Leer el registro de un job**, igual en la Mini y en la Max (medido el 2026-12-25), sin códigos de color:
+
+  ```bash
+  gh auth token | sed 's/^/Authorization: Bearer /' \
+    | curl -fsSL -H @- https://api.github.com/repos/jur211296/Yala/actions/jobs/<id>/logs \
+    | LC_ALL=C perl -pe 's/\e\[[0-9;]*[A-Za-z]//g'
+  ```
+
+  Con `gh api …/logs` depende de la versión: la 2.103 (Max) no imprime nada sin `--allow-escape-sequences` y parece un
+  registro perdido; la 2.93 (Mini) no conoce esa opción. El 404 de verdad es el de un job cancelado
   al agotar su tope; por eso «Tiempos por suite» tiene tope de 5 min (leer el `.xcresult` tardaba 22).

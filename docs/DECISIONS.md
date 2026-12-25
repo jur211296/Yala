@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (168 entradas)
+## Índice (170 entradas)
 
-> **No hace falta leer este fichero entero** — son 392 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 394 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-25` [Lote del 25-dic (11:08-11:23): marketing sobre acciones del día a día, el video de ChatGPT el lunes ](#2026-12-25-lote-del-25-dic-1108-1123-marketing-sobre-acciones-del-da-a-da-el-video-de-chatgpt-el-lunes-28-y-el-backlog-de-24-a-la-cola)
 - `2026-12-23` [Lote del 23-dic (08:57-10:24): las IA de la Bandeja, las tiendas de Claude y OpenAI, el modelo de lo](#2026-12-23-lote-del-23-dic-0857-1024-las-ia-de-la-bandeja-las-tiendas-de-claude-y-openai-el-modelo-de-los-estados-de-cuenta-y-el-cierre-de-24)
 - `2026-12-23` [Lote del 23-dic (18:41): qué se encola antes y después del TestFlight de 2.4, y el video del plugin ](#2026-12-23-lote-del-23-dic-1841-qu-se-encola-antes-y-despus-del-testflight-de-24-y-el-video-del-plugin-de-chatgpt)
 - `2026-12-22` [Lote del 22-dic (16:31): los despliegues de las sesiones de Yala pasan solos a Dan](#2026-12-22-lote-del-22-dic-1631-los-despliegues-de-las-sesiones-de-yala-pasan-solos-a-dan)
@@ -195,6 +196,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-25] Lote del 25-dic (11:08-11:23): marketing sobre acciones del día a día, el video de ChatGPT el lunes 28 y el backlog de 2.4 a la cola
+**Contexto:** decisiones de Jürgen en los chats de Lola y Frank del 25-dic (Lima), capturadas por los bots dueños (ADR-082 de casa). Las registra la sesión del lote de cinco detalles chicos (YAL-773), que es una de las encoladas.
+**Decisión:** (1) El contenido y los encargos de marketing de Yala van siempre en lenguaje claro, sin palabras internas de la app, y se centran en acciones básicas, simples y valiosas del día a día, no solo en funciones puntuales. (2) El video demo de la tienda de ChatGPT (YAL-739) se graba el lunes 28-dic-2026 con la opción A: sesión iniciada en ChatGPT, en el Chrome de la Mini, con la cuenta demo. (3) Se encolan la propuesta de posición de la mascota flotante (YAL-771) y este lote. (4) Los canales de difusión avanzan en staging y en el iPhone 14. Del backlog de producto de 2.4, lo ya decidido va directo a la cola; lo que pide algo de Jürgen va antes a maquetas con su visto bueno, y se le reportan los bloqueantes.
+**Razones:** no las dio.
+**Consecuencias:** (1) amplía «marketing en lenguaje simple» del 24-nov y lo aplica Lola. (2), (3) y (4) son órdenes de cola: esta sesión solo ejecuta su lote.
+**Estado:** Activa
 
 ### [2026-12-23] Lote del 23-dic (08:57-10:24): las IA de la Bandeja, las tiendas de Claude y OpenAI, el modelo de los estados de cuenta y el cierre de 2.4
 **Contexto:** cinco decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de las cuotas en la conciliación (YAL-715), que no ejecuta ninguna.

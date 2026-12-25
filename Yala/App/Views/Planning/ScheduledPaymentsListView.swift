@@ -182,6 +182,7 @@ struct ScheduledPaymentsListView: View {
             pending: viewModel.monthlyTotalPending(preferredCurrencyCode: currencyCode),
             paid: viewModel.monthlyTotalPaid(preferredCurrencyCode: currencyCode)
         )
+        let estimates = ScheduledPaymentCalendarLogic.monthEstimates(monthItems)
         // El hero del Panel (`HeroHeader`): rótulo, cifra y detalle a la izquierda. El mes lo dice el navegador de debajo.
         return HeroHeader {
             HeroHeaderLabel(text: L10n.UXL10.heroToPay)
@@ -194,6 +195,8 @@ struct ScheduledPaymentsListView: View {
                 currencyCode: currencyCode,
                 // Crece con el texto de accesibilidad, como la del Panel (barrido de la build 8).
                 font: heroFigureFonts.figure, secondaryFont: heroFigureFonts.secondary,
+                // Suma algún pago de monto variable sin pagar: la cifra también es una estimación (YAL-773).
+                isEstimate: estimates.pending,
                 animatesValue: true
             )
             .accessibilityIdentifier("scheduled_hero_pending")
@@ -202,8 +205,8 @@ struct ScheduledPaymentsListView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     progressBar(fraction: hero.paidFraction)
                     Text(L10n.UXL10.heroPaidOf(
-                        appPreferences.currency(hero.paid, currencyCode: currencyCode),
-                        appPreferences.currency(hero.total, currencyCode: currencyCode)
+                        appPreferences.currency(hero.paid, currencyCode: currencyCode, isEstimate: estimates.paid),
+                        appPreferences.currency(hero.total, currencyCode: currencyCode, isEstimate: estimates.total)
                     ))
                     .font(DS.Typography.label)
                     .foregroundStyle(.primary)
@@ -495,9 +498,9 @@ struct ScheduledPaymentsListView: View {
 
     // MARK: Cápsulas del mes
 
-    private var monthTotals: ScheduledPaymentCalendarLogic.MonthTotals {
-        let target = currencyCode
-        let items = monthSummaries.map { summary in
+    /// Las fechas del mes tal como cuentan en sus totales, para la cabecera y las cápsulas.
+    private var monthItems: [ScheduledPaymentCalendarLogic.MonthItem] {
+        monthSummaries.map { summary in
             ScheduledPaymentCalendarLogic.MonthItem(
                 amount: summary.displayAmount,
                 currencyCode: summary.displayCurrencyCode,
@@ -505,11 +508,16 @@ struct ScheduledPaymentsListView: View {
                 isActive: summary.payment.isActive,
                 isPaid: summary.isPaidForMonth,
                 isSkipped: summary.isSkippedForMonth,
-                isOverdue: summary.rowState == .overdue
+                isOverdue: summary.rowState == .overdue,
+                isEstimate: summary.isAmountEstimate
             )
         }
+    }
+
+    private var monthTotals: ScheduledPaymentCalendarLogic.MonthTotals {
+        let target = currencyCode
         // La misma conversión que la cabecera (`ScheduledPaymentsViewModel.ensureMonthlyTotalsCached`).
-        return ScheduledPaymentCalendarLogic.monthTotals(items) { amount, source in
+        return ScheduledPaymentCalendarLogic.monthTotals(monthItems) { amount, source in
             guard source != target, amount > 0 else { return amount }
             let converted = CurrencyConverter.shared.convertWithLatestRate(
                 Decimal(amount), from: source, to: target, context: modelContext
@@ -521,37 +529,43 @@ struct ScheduledPaymentsListView: View {
     /// Pagado, por pagar y vencido; la de vencido solo si hay algo vencido. Si no caben en una fila, una debajo de otra.
     private var monthTotalsCapsules: some View {
         let totals = monthTotals
+        let estimates = ScheduledPaymentCalendarLogic.monthEstimates(monthItems)
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: DS.Spacing.sm) { monthCapsules(totals) }
+            HStack(spacing: DS.Spacing.sm) { monthCapsules(totals, estimates) }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) { monthCapsules(totals) }
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) { monthCapsules(totals, estimates) }
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
-    private func monthCapsules(_ totals: ScheduledPaymentCalendarLogic.MonthTotals) -> some View {
+    private func monthCapsules(
+        _ totals: ScheduledPaymentCalendarLogic.MonthTotals, _ estimates: ScheduledPaymentCalendarLogic.MonthEstimates
+    ) -> some View {
         totalCapsule(
             Image(systemName: "checkmark.circle.fill"), primary: .white, secondary: theme.accent,
-            label: L10n.UXL10.statePaid, value: totals.paid, id: "scheduled_calendar_total_paid"
+            label: L10n.UXL10.statePaid, value: totals.paid, isEstimate: estimates.paid,
+            id: "scheduled_calendar_total_paid"
         )
         totalCapsule(
             Image(systemName: "circle"), primary: .secondary, secondary: .secondary,
-            label: L10n.UXL10.sectionToPay, value: totals.toPay, id: "scheduled_calendar_total_to_pay"
+            label: L10n.UXL10.sectionToPay, value: totals.toPay, isEstimate: estimates.toPay,
+            id: "scheduled_calendar_total_to_pay"
         )
         if totals.overdue > 0 {
             totalCapsule(
                 Image(systemName: "exclamationmark.circle.fill"), primary: .white, secondary: Color.hotPink,
-                label: L10n.UXL10.stateOverdue, value: totals.overdue, id: "scheduled_calendar_total_overdue"
+                label: L10n.UXL10.stateOverdue, value: totals.overdue, isEstimate: estimates.overdue,
+                id: "scheduled_calendar_total_overdue"
             )
         }
     }
 
     private func totalCapsule(
-        _ image: Image, primary: Color, secondary: Color, label: String, value: Double, id: String
+        _ image: Image, primary: Color, secondary: Color, label: String, value: Double, isEstimate: Bool, id: String
     ) -> some View {
-        let amount = appPreferences.currency(value, currencyCode: currencyCode)
+        let amount = appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate)
         return HStack(spacing: DS.Spacing.xs) {
             image
                 .font(DS.Typography.labelSmall)
@@ -782,10 +796,13 @@ struct ScheduledPaymentsListView: View {
 
     // MARK: Lista del día
 
-    /// El total del día elegido, una cifra por divisa («S/ 1,525.80 + US$ 17.99»).
+    /// El total del día elegido, una cifra por divisa («S/ 1,525.80 + US$ 17.99»). La divisa que suma algún monto
+    /// estimado lleva «≈», como sus filas.
     private func dayTotalText(_ summaries: [ScheduledPaymentSummary]) -> String {
-        ScheduledPaymentCalendarLogic.dayTotals(summaries.map { ($0.displayAmount, $0.displayCurrencyCode) })
-            .map { appPreferences.currency($0.value, currencyCode: $0.currencyCode) }
+        let estimated = Set(summaries.filter(\.isAmountEstimate).map(\.displayCurrencyCode))
+        return ScheduledPaymentCalendarLogic.dayTotals(summaries.map { ($0.displayAmount, $0.displayCurrencyCode) })
+            .map { appPreferences.currency($0.value, currencyCode: $0.currencyCode,
+                                           isEstimate: estimated.contains($0.currencyCode)) }
             .joined(separator: " + ")
     }
 

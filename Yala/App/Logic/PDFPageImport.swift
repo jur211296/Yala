@@ -103,11 +103,11 @@ enum PDFPageImport {
 
     /// El texto de la página con cada fila impresa en su línea y cada valor debajo de su columna. `PDFPage.string` a secas no
     /// vale: junta las columnas con un espacio, así que un cargo y un abono salen iguales, y si el banco dibujó la tabla por
-    /// columnas devuelve primero todas las fechas y luego todos los importes (medido el 2026-12-22 con PDF inventados).
+    /// columnas devuelve primero todas las fechas y luego todos los importes (medido el 2026-12-22 con PDF inventados). Una
+    /// descripción partida en dos líneas dentro de su celda se lee en su orden (`readingOrder`).
     /// `nil` si la página está girada o si una cifra no tiene sitio en ella: esa página se lee por imagen.
     static func columnText(of page: PDFPage) -> String? {
         guard page.rotation == 0, let raw = page.string, !raw.isEmpty else { return nil }
-        struct Word { let text: String; let box: CGRect }
         let source = raw as NSString
         var words: [Word] = []
         var start = 0
@@ -140,19 +140,81 @@ enum PDFPageImport {
                 rows.append((word.box.midY, [word]))
             }
         }
-        return rows.map { row in
-            var line = ""
-            var previousEnd: CGFloat?
-            for word in row.words.sorted(by: { $0.box.minX < $1.box.minX }) {
-                let column = Int(((word.box.minX - left) / step).rounded())
-                // Dos palabras seguidas del mismo texto llevan un espacio: las mayúsculas son más anchas que el paso.
-                let follows = previousEnd.map { word.box.minX - $0 < step * 1.5 } ?? false
-                let gap = follows ? 1 : max(line.isEmpty ? 0 : 1, column - line.count)
-                line += String(repeating: " ", count: gap) + word.text
-                previousEnd = word.box.maxX
+        return rows.flatMap { row in
+            readingOrder(of: row.words, left: left, step: step).map { words in
+                var line = ""
+                var previousEnd: CGFloat?
+                for word in words {
+                    let column = Int(((word.box.minX - left) / step).rounded())
+                    // Dos palabras seguidas del mismo texto llevan un espacio: las mayúsculas son más anchas que el paso.
+                    let follows = previousEnd.map { word.box.minX - $0 < step * 1.5 } ?? false
+                    let gap = follows ? 1 : max(line.isEmpty ? 0 : 1, column - line.count)
+                    line += String(repeating: " ", count: gap) + word.text
+                    previousEnd = word.box.maxX
+                }
+                return line
             }
-            return line
         }.joined(separator: "\n")
+    }
+
+    private struct Word { let text: String; let box: CGRect }
+
+    /// Las palabras de una fila, de izquierda a derecha y celda a celda. Una celda que el banco partió en dos líneas («CORP
+    /// PERUANA DE / RESTAURANTES SAC») cae entera en la fila, y ordenada solo por su posición salía «CORP RESTAURANTES PERUANA
+    /// DE SAC» (YAL-773): se lee línea a línea. Si seguida no cabe antes de la columna siguiente, lo que sobra va debajo, en su
+    /// propia línea: correr un importe de columna cambiaría un cargo por un abono.
+    private static func readingOrder(of row: [Word], left: CGFloat, step: CGFloat) -> [[Word]] {
+        var cells: [[Word]] = []
+        var end = -CGFloat.infinity
+        var afterAmount = false
+        for word in row.sorted(by: { $0.box.minX < $1.box.minX }) {
+            // Un importe es siempre su propia celda: nunca se junta con el texto de al lado.
+            let isAmount = word.text.contains(amountPattern)
+            if cells.isEmpty || isAmount || afterAmount || word.box.minX - end >= step * 1.5 {
+                cells.append([word])
+                end = word.box.maxX
+            } else {
+                cells[cells.count - 1].append(word)
+                end = max(end, word.box.maxX)
+            }
+            afterAmount = isAmount
+        }
+        func column(_ x: CGFloat) -> Int { Int(((x - left) / step).rounded()) }
+        var line: [Word] = []
+        var below: [[Word]] = []
+        for (index, cell) in cells.enumerated() {
+            let printed = printedLines(of: cell, step: step)
+            let length = cell.reduce(cell.count - 1) { $0 + $1.text.count }
+            let room = index + 1 < cells.count
+                ? column(cells[index + 1][0].box.minX) - column(cell[0].box.minX) : Int.max
+            if printed.count == 1 || length < room {
+                line += printed.joined()
+            } else {
+                line += printed[0]
+                below += printed.dropFirst()
+            }
+        }
+        return [line] + below
+    }
+
+    /// Las líneas impresas de una celda. Solo hay más de una si dos palabras se pisan a lo ancho: en una misma línea no pueden.
+    private static func printedLines(of cell: [Word], step: CGFloat) -> [[Word]] {
+        var end = -CGFloat.infinity
+        var overlaps = false
+        for word in cell {
+            if word.box.minX < end - step * 0.5 { overlaps = true }
+            end = max(end, word.box.maxX)
+        }
+        guard overlaps else { return [cell] }
+        var lines: [[Word]] = []
+        for word in cell.sorted(by: { $0.box.midY > $1.box.midY }) {
+            if let first = lines.last?.first, first.box.midY - word.box.midY < word.box.height * 0.2 {
+                lines[lines.count - 1].append(word)
+            } else {
+                lines.append([word])
+            }
+        }
+        return lines.map { line in line.sorted { $0.box.minX < $1.box.minX } }
     }
 
     /// ¿Sirve este texto para leer los movimientos? Tres filas o más con un importe y palabras, y que la mayoría de las filas

@@ -13,7 +13,9 @@
 # (bash 5) no pasa nunca, así que el CI de ubuntu no lo veía. Los bancos lo escribían sobre todo en
 # el mensaje de un rojo: solo morían el día que tenían algo que contar. La forma buena es `${X}»`.
 #
-# Se miran los `*.sh` versionados y los ficheros sin extensión cuyo shebang es sh o bash (los hooks).
+# Se miran los `*.sh` del árbol y los ficheros sin extensión cuyo shebang es sh o bash (los hooks): los versionados y
+# también los NUEVOS que Git no ignora. El `/gate` corre antes del `git add`, así que un script recién creado salía en
+# verde en local y caía después en GitHub (PR #1700, 24-dic-2026).
 # Las líneas de comentario no cuentan. Un literal a propósito (entre comillas simples) se marca
 # con `# variable-pegada: literal` al final de la línea.
 #
@@ -29,8 +31,8 @@ else
   cd "$RAIZ" || exit 2
   # marketing/ es de otro agente (Lola) y su CI no pasa por aquí.
   while IFS= read -r f; do FICHEROS+=("$f"); done < <(
-    { git ls-files -- '*.sh'
-      git grep -n -E '^#!.*[/ ](ba)?sh([[:space:]]|$)' -- ':!*.sh' | grep -E '^[^:]+:1:' | cut -d: -f1
+    { git ls-files --cached --others --exclude-standard -- '*.sh'
+      git grep --untracked -n -E '^#!.*[/ ](ba)?sh([[:space:]]|$)' -- ':!*.sh' | grep -E '^[^:]+:1:' | cut -d: -f1
     } | grep -v '^marketing/' | sort -u)
 fi
 
