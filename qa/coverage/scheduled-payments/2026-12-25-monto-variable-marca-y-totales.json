@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "PLAN-MONTO-VARIABLE-APROXIMADO"
+  ],
+  "coverage": "YAL-773: un pago de monto variable sin pagar se lee «≈ -S/ 90.00», y «Te falta pagar», «Pagaste X de Y», las cápsulas del calendario, el total del día y la tarjeta pequeña del Panel llevan «≈» solo si suman alguno. unit:YalaTests/LoteCincoDetallesChicos (PagosVariablesMarcaTests, TarjetaDePagosDelPanelTests); xcuitest:YalaUITests/LoteCincoDetallesChicosUITests#test_pagoVariable_laMarcaVaDelanteYElTotalLaLleva.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Views/Planning/ScheduledPaymentRowView.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentsListView.swift",
+    "Yala/App/Views/Planning/Components/ScheduledPaymentStatusViews.swift",
+    "Yala/App/Views/Panel/ScheduledPaymentsWidget.swift"
+  ]
+}

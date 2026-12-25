@@ -42,6 +42,10 @@ struct ConciliadorResultadoView: View {
     /// iPhone SE: sube a la cabecera y en la barra queda lo justo para saber por qué el botón está apagado.
     private var avisoEnLaLista: Bool { dynamicTypeSize > .large && !barraEnLaLista }
 
+    /// Con letra más grande que la de fábrica, el mes no cabe en la barra junto a «Desmarcar todos» en un iPhone SE («Nove…»,
+    /// YAL-773): sube entero a la cabecera, como el ciclo de una tarjeta, y la barra dice «Mes».
+    private var mesEnLaCabecera: Bool { dynamicTypeSize > .large }
+
     /// El resultado de la línea a la vista (el de la cuenta, en una cuenta normal).
     private var lineaVisible: ConciliadorTarjeta.ResultadoLinea? {
         modelo.resultados.first { $0.linea.id == lineaElegida } ?? modelo.resultados.first
@@ -100,7 +104,7 @@ struct ConciliadorResultadoView: View {
             .padding(DS.Spacing.lg)
             .readableColumn()
         }
-        .navigationTitle(ConciliadorTexto.tituloDelResultado(modelo.mes))
+        .navigationTitle(ConciliadorTexto.tituloDelResultado(modelo.mes, enLaCabecera: mesEnLaCabecera))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 YalaToolbarTextButton(todasMarcadas ? ConciliadorTexto.quitarTodos : ConciliadorTexto.marcarTodos) {
@@ -176,8 +180,8 @@ struct ConciliadorResultadoView: View {
 
     private var cabecera: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            if ConciliadorTexto.esCiclo(modelo.mes) {
-                Text(ConciliadorTexto.rango(modelo.mes))
+            if ConciliadorTexto.esCiclo(modelo.mes) || mesEnLaCabecera {
+                Text(ConciliadorTexto.mesTitulo(modelo.mes))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -587,9 +591,10 @@ struct ConciliadorResultadoView: View {
         }
     }
 
-    /// Lado a lado a tamaño normal; uno sobre otro con texto de accesibilidad, que si no se cortan los dos.
+    /// Lado a lado a tamaño normal, con más ancho para el que lo necesite; uno sobre otro con texto de accesibilidad, que
+    /// si no se cortan los dos.
     private var botones: AnyLayout {
-        barraEnLaLista ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+        barraEnLaLista ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(FilaDeBotones(spacing: DS.Spacing.sm))
     }
 
     /// «Registrar los N»; sin nada marcado, «Guardar» si queda algo que aplicar (un monto, un movimiento, un par) y

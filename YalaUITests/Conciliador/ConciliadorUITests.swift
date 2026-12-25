@@ -66,6 +66,25 @@ final class ConciliadorUITests: XCTestCase {
         app.buttons["conciliador_pick_pdf"].tap()
     }
 
+    /// Desplaza la lista hasta que el elemento queda entre la barra de arriba y el panel de abajo. `isHittable` no basta: en
+    /// un iPhone SE dice que sí con la fila tapada por el panel, y el toque caía en él (YAL-773).
+    private func subirSobreLaBarra(_ app: XCUIApplication, _ elemento: XCUIElement,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        let panel = app.descendants(matching: .any)["conciliador_balance_bar"].firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Falta el panel del saldo.", file: file, line: line)
+        // El panel empieza unos puntos por encima de su primer texto.
+        let techo = app.navigationBars.firstMatch.frame.maxY
+        let suelo = panel.frame.minY - 24
+        for _ in 0..<12 {
+            if elemento.exists, elemento.frame.minY >= techo, elemento.frame.maxY <= suelo { return }
+            let sube = !elemento.exists || elemento.frame.maxY > suelo
+            let centro = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(
+                CGVector(dx: 0, dy: (techo + suelo) / 2))
+            centro.press(forDuration: 0.05, thenDragTo: centro.withOffset(CGVector(dx: 0, dy: sube ? -120 : 80)))
+        }
+        XCTFail("El elemento no llegó a verse sobre el panel de abajo.", file: file, line: line)
+    }
+
     // MARK: - Casos
 
     /// Sin Pro y sin usar el regalo: la fila dice «1 gratis»; la lectura del PDF da el resultado con lo que falta ya
@@ -102,11 +121,7 @@ final class ConciliadorUITests: XCTestCase {
         XCTAssertFalse(registrar.isEnabled, "Con un marcado sin categoría, «Registrar» no se puede tocar.")
         // Desmarcarla (fila 7: la tercera de la página 2) deja registrar el resto.
         let transferencia = app.buttons["conciliador_mark_7"]
-        var bajadas = 0
-        while !(transferencia.exists && transferencia.isHittable) && bajadas < 4 {
-            app.swipeUp()
-            bajadas += 1
-        }
+        subirSobreLaBarra(app, transferencia)
         transferencia.tap()
         XCTAssertTrue(registrar.waitForExistence(timeout: 2))
         XCTAssertTrue(registrar.isEnabled, "Sin el marcado sin categoría, «Registrar» tiene que poder tocarse.")

@@ -185,18 +185,17 @@ struct ScheduledPaymentRowView: View {
 
     // MARK: - Shared formatting (lista y línea de tiempo)
 
-    /// «-S/ 45.00» (o «+» en un ingreso); con «≈» si el monto es estimado y aún no se pagó. Con «Solo gastos», un gasto
-    /// va sin el «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+    /// «-S/ 45.00» (o «+» en un ingreso); con «≈» delante de todo si el monto es estimado y aún no se pagó: «≈ -S/ 90.00»,
+    /// como el resto de la app (salía «-≈ S/ 90.00», YAL-773). Con «Solo gastos», un gasto va sin el «-»: todo lo que se ve
+    /// es gasto (lote E de la auditoría 2.4).
     static func amountText(
         _ summary: ScheduledPaymentSummary, appPreferences: AppPreferences, isExpensesOnlyMode: Bool
     ) -> String {
         let prefix = SoloGastosPulidoLogic.scheduledPrefix(
             isIncome: summary.payment.isIncome, isExpensesOnlyMode: isExpensesOnlyMode)
-        let isEstimate = summary.paidAmount == nil && summary.payment.isVariableAmount
-        return prefix + appPreferences.currency(
-            summary.displayAmount, currencyCode: summary.displayCurrencyCode,
-            forceFullPrecision: true, isEstimate: isEstimate
-        )
+        let amount = appPreferences.currency(
+            summary.displayAmount, currencyCode: summary.displayCurrencyCode, forceFullPrecision: true)
+        return (summary.isAmountEstimate ? "≈ " : "") + prefix + amount
     }
 
     /// Color de texto; rosa solo lo vencido (L10-1). Un ingreso conserva su tono, el único que se colorea en una lista

@@ -98,7 +98,8 @@ struct ScheduledPaymentsWidget: View {
                 currencyCode: currencyCode,
                 // A11Y-DT: KPI widget — escala vía minimumScaleFactor(0.7).
                 font: .system(size: 28, weight: .semibold),
-                secondaryFont: .system(size: 14)
+                secondaryFont: .system(size: 14),
+                isEstimate: data.pendingIsEstimate
             )
 
             Text(L10n.Scheduled.Widget.smallToPay)

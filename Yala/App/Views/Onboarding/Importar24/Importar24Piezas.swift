@@ -83,7 +83,7 @@ struct Importar24BotonesAbajo<Extra: View>: View {
                 VStack(spacing: DS.Spacing.sm) { seguir; atras }
             } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: DS.Spacing.md) { atras; seguir }
+                    FilaDeBotones(spacing: DS.Spacing.md) { atras; seguir }
                     VStack(spacing: DS.Spacing.sm) { seguir; atras }
                 }
             }

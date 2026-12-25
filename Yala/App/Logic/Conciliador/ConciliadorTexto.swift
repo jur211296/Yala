@@ -87,8 +87,9 @@ enum ConciliadorTexto {
 
     /// El título de la barra en el resultado: «Noviembre», o «Ciclo» en una tarjeta. Las fechas del ciclo van en la cabecera:
     /// al lado de «Quitar todos» se cortaban («21 de nov – 20 d…»).
-    static func tituloDelResultado(_ periodo: DateInterval) -> String {
-        esCiclo(periodo) ? rotuloPeriodo(periodo) : mesTitulo(periodo)
+    /// Con letra grande el mes también sube a la cabecera (`enLaCabecera`) y la barra dice «Mes».
+    static func tituloDelResultado(_ periodo: DateInterval, enLaCabecera: Bool = false) -> String {
+        esCiclo(periodo) || enLaCabecera ? rotuloPeriodo(periodo) : mesTitulo(periodo)
     }
 
     /// «Noviembre», el mes dentro de una frase o de un título; en un ciclo, «21 nov – 20 dic».

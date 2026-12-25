@@ -45,6 +45,11 @@ final class DetallesConciliacionBandejaUITests: XCTestCase {
     func test_avisoDeCategoria_laBarraNoSeComeLaLista() {
         let app = conciliar("datos", cuenta: "PRUEBA Sueldo.")
         captura(app, "3-aviso-categoria")
+        // Con letra grande el mes va entero en la cabecera: junto a «Desmarcar todos» se cortaba (YAL-773).
+        if comprueba, entorno["CAPTURA_TEXTO"] != nil {
+            let mes = app.staticTexts["conciliador_result_cycle"]
+            XCTAssertTrue(mes.exists && !mes.label.isEmpty, "El mes va entero en la cabecera.")
+        }
         let aviso = app.staticTexts["conciliador_need_category"]
         let registrar = app.buttons["conciliador_register"]
         XCTAssertTrue(aviso.waitForExistence(timeout: 5), "La semilla trae un ingreso sin categoría.")

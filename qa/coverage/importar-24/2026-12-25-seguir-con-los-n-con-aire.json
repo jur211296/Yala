@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-773-SEGUIR-CON-LOS-N"
+  ],
+  "coverage": "YAL-773: en «Empieza con tu último mes», «Seguir con los N» ya no llega al borde de su botón con letra XXL en un iPhone SE. unit:YalaTests/LoteCincoDetallesChicos (FilaDeBotonesTests); capturas con YalaUITests/DetallesConciliacionBandejaUITests#test_ultimoMes_elPasoHechoNoSigueLeyendo.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/Importar24/Importar24Piezas.swift"
+  ]
+}

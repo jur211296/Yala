@@ -115,6 +115,8 @@ struct PanelScheduledPaymentsData: Equatable {
     var paidAmount: Double = 0                  // PP2-06b polish: monto ya pagado filtered (small ring)
     var activeCount: Int = 0                    // Filtered count
     var pendingCount: Int = 0                   // PP2-06b polish: definiciones con ≥1 ocurrencia no pagada/no skipped, filtered
+    /// Lo que falta pagar suma algún monto variable: la cifra lleva «≈», como «Te falta pagar» en Planificación (YAL-773).
+    var pendingIsEstimate: Bool = false
     var displayMonth: Date = .now
     var periodLabel: String = ""
     var upcomingPayments: [ScheduledPaymentListItem] = []
@@ -4330,6 +4332,7 @@ final class PanelViewModel {
         // 3c. PP2-06b polish: pending count filtered — definiciones con ≥1 ocurrencia
         //     no pagada/no skipped en displayMonth. Income excluido (espeja accumulateMonthlyTotal).
         var pendingCount = 0
+        var pendingIsEstimate = false
         for payment in filtered where payment.transactionType != "income" {
             let dates = ScheduledPaymentDateCalculator.paymentDatesInMonth(
                 params: payment.dateCalculatorParams, month: displayMonth
@@ -4339,6 +4342,7 @@ final class PanelViewModel {
             let skippedCount = dates.count(where: { payment.isDateSkipped($0) })
             if dates.count - paidOccurrences - skippedCount > 0 {
                 pendingCount += 1
+                if payment.isVariableAmount, payment.amount != 0 { pendingIsEstimate = true }
             }
         }
 
@@ -4453,6 +4457,7 @@ final class PanelViewModel {
             paidAmount: paidAmount,
             activeCount: filtered.count,
             pendingCount: pendingCount,
+            pendingIsEstimate: pendingIsEstimate,
             displayMonth: displayMonth,
             periodLabel: Self.scheduledPaymentsPeriodLabel(for: displayMonth, locale: AppLocale.current),
             upcomingPayments: upcomingPayments,
