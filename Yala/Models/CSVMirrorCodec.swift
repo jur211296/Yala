@@ -10,7 +10,7 @@
 
 import Foundation
 
-enum CSVMirrorCodec {
+nonisolated enum CSVMirrorCodec {
 
     /// Decodifica un CSV `"uuid1,uuid2"` a `Set<UUID>`. Tokens inválidos se
     /// descartan silenciosamente. Retorna nil si el input es nil/vacío o si

@@ -20,7 +20,7 @@ import Foundation
 /// antes de cambiar la divisa Yala avisa y enseña qué se convierte; los pagos programados y los
 /// favoritos pasan a la tasa de HOY; el historial sigue convirtiéndose a la tasa de SU fecha. Los
 /// borradores pendientes van con el historial, a la tasa de su fecha (Jürgen, 2026-10-08).
-enum AccountCurrencyPlanLogic {
+nonisolated enum AccountCurrencyPlanLogic {
 
     // MARK: - Qué entra
 
@@ -48,7 +48,7 @@ enum AccountCurrencyPlanLogic {
     /// (`splitExpenseID`, `splitSettlementID`, `splitGroupZoneID`) dice lo mismo aunque el tipo diga
     /// otra cosa. Los aprobados y rechazados son historia del Inbox: guardan su propia divisa
     /// (`cachedCurrencyCode`) y no se tocan.
-    static func convertsDraft(_ draft: DraftShape) -> Bool {
+    @MainActor static func convertsDraft(_ draft: DraftShape) -> Bool {
         guard draft.isPending, draft.hasAmount else { return false }
         if draft.sourceType.isFromGroup || draft.sourceType == .groupScheduledExpense { return false }
         return !draft.hasGroupPointer

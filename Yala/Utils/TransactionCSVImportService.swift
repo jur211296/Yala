@@ -16,7 +16,7 @@ import SwiftData
 // MARK: - Tipos auxiliares
 
 /// Columnas esperadas en archivos de importación (CSV/XLSX).
-enum ImportColumn: String {
+nonisolated enum ImportColumn: String {
     case date
     case amount
     case currency
@@ -27,7 +27,7 @@ enum ImportColumn: String {
 }
 
 /// Errores de importación con detalle por fila.
-enum ImportError: LocalizedError, Equatable {
+nonisolated enum ImportError: LocalizedError, Equatable {
     case invalidFileExtension
     case unreadableFile
     case emptyFile
@@ -156,7 +156,7 @@ enum ImportError: LocalizedError, Equatable {
 
 /// Representa un registro intermedio válido luego de parsear y validar.
 /// Todavía no se ha creado ningún `TransactionItem`.
-struct ParsedTransactionDraft {
+nonisolated struct ParsedTransactionDraft {
     let date: Date
     let amount: Decimal
     let normalizedCurrencyCode: String
@@ -183,13 +183,13 @@ struct ParsedTransactionDraft {
 }
 
 /// Un saldo inicial cuya fecha retrocedió el import (para poder deshacerlo, H12).
-struct ImportInitialBalanceChange {
+nonisolated struct ImportInitialBalanceChange {
     let transaction: TransactionItem
     let previousDate: Date
 }
 
 /// Representa una fila cruda leída de un archivo CSV o XLSX antes de validación.
-struct RawImportRow {
+nonisolated struct RawImportRow {
     let rowNumber: Int
     let date: String
     let amount: String
@@ -230,7 +230,7 @@ struct RawImportRow {
 }
 
 /// Un importe que podía leerse de dos formas y entró con la lectura propuesta (H1): la vista previa lo enseña.
-struct ImportDoubtfulAmount: Equatable {
+nonisolated struct ImportDoubtfulAmount: Equatable {
     let rowNumber: Int
     let raw: String
     let amount: Double
@@ -238,7 +238,7 @@ struct ImportDoubtfulAmount: Equatable {
 }
 
 /// Una cuenta que el import crea (H7), con las filas que van a ella.
-struct ImportNewAccountSummary: Equatable {
+nonisolated struct ImportNewAccountSummary: Equatable {
     let key: String
     let name: String
     let currencyCode: String
@@ -246,7 +246,7 @@ struct ImportNewAccountSummary: Equatable {
 }
 
 /// A dónde van las filas.
-enum ImportDestination {
+nonisolated enum ImportDestination {
     /// Todas a una cuenta, que tiene que ser de su moneda.
     case account(Account)
     /// Cada moneda a su cuenta.
@@ -259,7 +259,7 @@ enum ImportDestination {
 }
 
 /// Resultado de una importación exitosa.
-struct TransactionImportResult {
+nonisolated struct TransactionImportResult {
     let createdCount: Int
     let drafts: [ParsedTransactionDraft]
     let ignoredFutureDatesCount: Int
@@ -296,7 +296,7 @@ struct TransactionImportResult {
 }
 
 /// Un saldo inicial que el import fija (H8), con la cuenta a la que va.
-struct ImportInitialBalanceSummary: Equatable {
+nonisolated struct ImportInitialBalanceSummary: Equatable {
     let rowNumber: Int
     let accountName: String
     let amount: Double
@@ -307,7 +307,7 @@ struct ImportInitialBalanceSummary: Equatable {
 
 // MARK: - Servicio principal de importación
 
-enum TransactionCSVImportService {
+nonisolated enum TransactionCSVImportService {
 
     // MARK: Entradas públicas
 
@@ -419,7 +419,7 @@ enum TransactionCSVImportService {
     }
 
     /// Una fila válida y a dónde va.
-    private enum Target {
+    fileprivate enum Target {
         case existing(Account)
         case new(key: String)
 
@@ -453,6 +453,9 @@ enum TransactionCSVImportService {
         var usedTagColors: [String] = []
     }
 
+    ///
+    /// Compone las piezas (`plan`, `create`, `result`) en el hilo principal, convirtiendo en el acto. El import de
+    /// verdad compone las mismas fuera de él (`ImportFueraDelHilo`, YAL-102): una regla nueva va en las piezas, no aquí.
     @MainActor
     static func importTable(
         _ table: ImportTable,
@@ -466,8 +469,56 @@ enum TransactionCSVImportService {
         timeZone: TimeZone = .current,
         now: Date = .now
     ) throws -> TransactionImportResult {
-        let preferredCode = CurrencyDefaults.currentPreferred
+        let plan = try plan(
+            table, destination: destination, in: context, preferredCode: CurrencyDefaults.currentPreferred,
+            allowCreatingNewCategories: allowCreatingNewCategories, skippingInvalidRows: skippingInvalidRows,
+            skippingDuplicates: skippingDuplicates, locale: locale, timeZone: timeZone, now: now)
+        guard insertsTransactions else { return result(of: plan) }
+        let creation = try create(plan, in: context)
+        creation.apply(creation.requests.map { convert($0, to: plan.preferredCode, in: context) })
+        return result(of: plan, initialBalanceChanges: creation.initialBalanceChanges)
+    }
 
+    /// Lo que el import va a crear, con cada fila ya validada. Sus objetos son del contexto con el que se hizo.
+    struct Plan {
+        let table: ImportTable
+        let destination: ImportDestination
+        let preferredCode: String
+        fileprivate let valid: [(draft: ParsedTransactionDraft, target: Target)]
+        fileprivate let initialPlans: [(draft: ParsedTransactionDraft, target: Target)]
+        let newAccountDefinitions: [ImportAccountResolver.NewAccount]
+        let notChosen: [String: Int]
+        let futureCount: Int
+        let failures: [ImportError]
+        let doubtful: [ImportDoubtfulAmount]
+        let dateDecision: ImportDateDecision?
+        let duplicateRows: [Int]
+        let skippedDuplicateCount: Int
+        let transferLegs: [(index: Int, leg: ImportTransferPairingLogic.Leg)]
+        let pairs: [ImportTransferPairingLogic.Pair]
+
+        fileprivate func name(of target: Target) -> String {
+            switch target {
+            case .existing(let account): return account.name
+            case .new(let key): return newAccountDefinitions.first { $0.key == key }?.name ?? key
+            }
+        }
+    }
+
+    /// Lee las reglas del archivo, valida cada fila y decide duplicados, transferencias y saldos iniciales. En `context`
+    /// solo crea las categorías, subcategorías y etiquetas que faltan.
+    static func plan(
+        _ table: ImportTable,
+        destination: ImportDestination,
+        in context: ModelContext,
+        preferredCode: String,
+        allowCreatingNewCategories: Bool,
+        skippingInvalidRows: Bool,
+        skippingDuplicates: Bool = false,
+        locale: Locale = .current,
+        timeZone: TimeZone = .current,
+        now: Date = .now
+    ) throws -> Plan {
         // H1: el separador decimal se decide con todo el archivo, no celda a celda.
         let convention = ImportAmountParser.fileConvention(
             for: table.rows.filter { !$0.amountIsNumber }.map(\.amount))
@@ -575,160 +626,251 @@ enum TransactionCSVImportService {
         let transferLegs = transferLegs(of: valid.map(\.draft), calendar: calendar)
         let pairs = ImportTransferPairingLogic.pairs(transferLegs.map(\.leg))
 
+        return Plan(
+            table: table, destination: destination, preferredCode: preferredCode, valid: valid,
+            initialPlans: initialPlans, newAccountDefinitions: newAccountDefinitions, notChosen: notChosen,
+            futureCount: futureCount, failures: failures, doubtful: doubtful, dateDecision: dateDecision,
+            duplicateRows: duplicateRows,
+            skippedDuplicateCount: (skippingDuplicates ? duplicateIndices.count : 0) + initialAlreadyThere.count,
+            transferLegs: transferLegs, pairs: pairs)
+    }
+
+    /// Lo creado por un import, a falta de sus importes en la moneda preferida.
+    ///
+    /// La conversión va aparte porque las tasas son del hilo principal (`CurrencyConverter`) y crear 10.000 movimientos,
+    /// no: quien importa fuera de él hace una sola ida, con `requests` por valor, y escribe lo que vuelve con `apply`.
+    final class Creation {
+        /// Lo que hay que convertir, por valor.
+        struct Request: Sendable {
+            let amount: Decimal
+            let currencyCode: String
+            let date: Date
+        }
+        struct Outcome: Sendable {
+            let amount: Decimal
+            let isExact: Bool
+        }
+
+        let preferredCode: String
+        /// Los saldos iniciales cuya fecha retrocedió (H12).
+        fileprivate(set) var initialBalanceChanges: [ImportInitialBalanceChange] = []
+        private var created: [(transaction: TransactionItem, amount: Decimal)] = []
+        private var recalculated: [TransactionItem] = []
+        private var recalculatedIDs: Set<ObjectIdentifier> = []
+
+        fileprivate init(preferredCode: String) { self.preferredCode = preferredCode }
+
+        fileprivate func convertLater(_ transaction: TransactionItem, amount: Decimal) {
+            created.append((transaction, amount))
+        }
+
+        /// Hay que volver a convertirlo: un saldo inicial o una parte en cuotas que cambió de fecha. Se apunta una vez, y se
+        /// convierte con la fecha con la que quede.
+        fileprivate func recalculate(_ transaction: TransactionItem) {
+            guard recalculatedIDs.insert(ObjectIdentifier(transaction)).inserted else { return }
+            guard AmountInputHelper.representable(transaction.amount) != nil else {
+                transaction.leaveUnconverted(preferredCode: preferredCode)
+                return
+            }
+            recalculated.append(transaction)
+        }
+
+        var requests: [Request] {
+            created.map { Request(amount: $0.amount, currencyCode: $0.transaction.currencyCode, date: $0.transaction.date) }
+                + recalculated.map { Request(amount: $0.summableAmount, currencyCode: $0.currencyCode, date: $0.date) }
+        }
+
+        /// Escribe las conversiones, en el orden de `requests`.
+        func apply(_ outcomes: [Outcome]) {
+            precondition(outcomes.count == created.count + recalculated.count)
+            for (item, outcome) in zip(created, outcomes) {
+                let transaction = item.transaction
+                let converted = (outcome.amount as NSDecimalNumber).doubleValue
+                transaction.exchangeRate = abs(transaction.amount) > 0.0001 ? abs(converted / transaction.amount) : 1.0
+                transaction.amountInPreferredCurrency = converted
+                transaction.isExchangeRateProvisional = !outcome.isExact
+            }
+            for (transaction, outcome) in zip(recalculated, outcomes.dropFirst(created.count)) {
+                transaction.applyConversion(outcome.amount, isExact: outcome.isExact, preferredCode: preferredCode)
+            }
+        }
+    }
+
+    /// Una conversión, con las tasas de `context`.
+    ///
+    /// `convertChecked` sustituye al par `hasExactRate` + `convert`: aquél decidía por que la FILA de tasas EXISTIERA, no
+    /// por que trajera la divisa del archivo, así que una fila parcial hacía nacer la transacción a 1:1 y con
+    /// `isExchangeRateProvisional = false` — número malo sellado como oficial, y el reparador nunca vuelve a mirarlo
+    /// (`fx-partial-rate-rows-silent-1to1`).
+    @MainActor
+    static func convert(_ request: Creation.Request, to preferredCode: String, in context: ModelContext) -> Creation.Outcome {
+        let outcome = CurrencyConverter.shared.convertChecked(
+            request.amount, from: request.currencyCode, to: preferredCode, on: request.date, context: context)
+        return Creation.Outcome(amount: outcome.amount, isExact: outcome.quality.isExact)
+    }
+
+    /// Crea lo del plan en `context`: cuentas nuevas, movimientos con sus relaciones, saldos iniciales y transferencias. No
+    /// guarda y no convierte: lo que falta está en `Creation.requests`.
+    static func create(_ plan: Plan, in context: ModelContext) throws -> Creation {
+        let creation = Creation(preferredCode: plan.preferredCode)
         // Las cuentas nuevas se crean solo si algo entra en ellas.
         var createdAccounts: [String: Account] = [:]
         var touchedAccounts: [Account] = []
         func remember(_ account: Account) {
             if !touchedAccounts.contains(where: { $0 === account }) { touchedAccounts.append(account) }
         }
-        var initialBalanceChanges: [ImportInitialBalanceChange] = []
         var createdInitials: Set<ObjectIdentifier> = []
-        if insertsTransactions {
-            // Alineado con `valid`: `nil` si la fila no llegó a crearse.
-            var inserted: [TransactionItem?] = []
-            inserted.reserveCapacity(valid.count)
-            func account(for target: Target) -> Account? {
-                switch target {
-                case .existing(let existing):
-                    return existing
-                case .new(let key):
-                    if let created = createdAccounts[key] { return created }
-                    guard let definition = newAccountDefinitions.first(where: { $0.key == key }) else { return nil }
-                    let created = Account(
-                        name: definition.name,
-                        currencyCode: definition.currencyCode,
-                        colorHex: AppConstants.defaultColorHex,
-                        iconName: iconName(for: .general),
-                        type: AccountType.general.rawValue,
-                        adjustmentMode: AdjustmentMode.changeInitialBalance.rawValue
-                    )
-                    context.insert(created)
-                    createdAccounts[key] = created
-                    return created
-                }
+        // Alineado con `valid`: `nil` si la fila no llegó a crearse.
+        var inserted: [TransactionItem?] = []
+        inserted.reserveCapacity(plan.valid.count)
+        func account(for target: Target) -> Account? {
+            switch target {
+            case .existing(let existing):
+                return existing
+            case .new(let key):
+                if let created = createdAccounts[key] { return created }
+                guard let definition = plan.newAccountDefinitions.first(where: { $0.key == key }) else { return nil }
+                let created = Account(
+                    name: definition.name,
+                    currencyCode: definition.currencyCode,
+                    colorHex: AppConstants.defaultColorHex,
+                    iconName: iconName(for: .general),
+                    type: AccountType.general.rawValue,
+                    adjustmentMode: AdjustmentMode.changeInitialBalance.rawValue
+                )
+                context.insert(created)
+                createdAccounts[key] = created
+                return created
             }
-            // La cuenta, la categoría, la subcategoría y las etiquetas se ponen de una vez al final (`RelacionesEnLote`):
-            // puestas fila a fila, SwiftData mantiene la lista de cada dueño con un coste que crece más que lineal, e
-            // importar 10.000 filas paraba la pantalla 10 s (lote L30).
-            var owners: [(transaction: TransactionItem, account: Account, draft: ParsedTransactionDraft)] = []
-            owners.reserveCapacity(valid.count)
-            for (draft, target) in valid {
-                guard let account = account(for: target) else {
-                    inserted.append(nil)
-                    continue
-                }
-                remember(account)
-                let transaction = insertTransaction(for: draft, preferredCode: preferredCode, in: context)
-                owners.append((transaction, account, draft))
-                inserted.append(transaction)
+        }
+        // La cuenta, la categoría, la subcategoría y las etiquetas se ponen de una vez al final (`RelacionesEnLote`):
+        // puestas fila a fila, SwiftData mantiene la lista de cada dueño con un coste que crece más que lineal, e
+        // importar 10.000 filas paraba la pantalla 10 s (lote L30).
+        var owners: [(transaction: TransactionItem, account: Account, draft: ParsedTransactionDraft)] = []
+        owners.reserveCapacity(plan.valid.count)
+        for (draft, target) in plan.valid {
+            guard let account = account(for: target) else {
+                inserted.append(nil)
+                continue
             }
-            RelacionesEnLote.reasignar(
-                owners.map { (registro: $0.transaction, a: $0.account as Account?) },
-                uno: \.account, muchos: \.transactions)
-            RelacionesEnLote.reasignar(
-                owners.map { (registro: $0.transaction, a: $0.draft.category as Category?) },
-                uno: \.category, muchos: \.transactions)
-            RelacionesEnLote.reasignar(
-                owners.map { (registro: $0.transaction, a: $0.draft.subcategory as Subcategory?) },
-                uno: \.subcategory, muchos: \.transactions)
-            RelacionesEnLote.ponerEtiquetas(
-                owners.filter { !$0.draft.tags.isEmpty }.map { (registro: $0.transaction, etiquetas: $0.draft.tags) })
+            remember(account)
+            let transaction = insertTransaction(for: draft, preferredCode: plan.preferredCode, in: context, creation: creation)
+            owners.append((transaction, account, draft))
+            inserted.append(transaction)
+        }
+        RelacionesEnLote.reasignar(
+            owners.map { (registro: $0.transaction, a: $0.account as Account?) },
+            uno: \.account, muchos: \.transactions)
+        RelacionesEnLote.reasignar(
+            owners.map { (registro: $0.transaction, a: $0.draft.category as Category?) },
+            uno: \.category, muchos: \.transactions)
+        RelacionesEnLote.reasignar(
+            owners.map { (registro: $0.transaction, a: $0.draft.subcategory as Subcategory?) },
+            uno: \.subcategory, muchos: \.transactions)
+        RelacionesEnLote.ponerEtiquetas(
+            owners.filter { !$0.draft.tags.isEmpty }.map { (registro: $0.transaction, etiquetas: $0.draft.tags) })
 
-            // H8: el saldo inicial que trae el archivo, en su fecha y sin crear un movimiento más. Solo llega aquí si la
-            // cuenta no tenía ninguno (arriba): `setInitialBalance` no tiene nada que borrar.
-            for (draft, target) in initialPlans {
-                guard let account = account(for: target) else { continue }
-                remember(account)
-                let initial = InitialBalanceService.setInitialBalance(
-                    amount: (draft.amount as NSDecimalNumber).doubleValue, for: account, subcategory: draft.subcategory,
-                    allTransactions: [], context: context)
-                initial.date = draft.date
-                initial.recalculatePreferredCurrency(context: context)
-                createdInitials.insert(ObjectIdentifier(initial))
-            }
+        // H8: el saldo inicial que trae el archivo, en su fecha y sin crear un movimiento más. Solo llega aquí si la
+        // cuenta no tenía ninguno (arriba): `setInitialBalance` no tiene nada que borrar.
+        for (draft, target) in plan.initialPlans {
+            guard let account = account(for: target) else { continue }
+            remember(account)
+            let initial = InitialBalanceService.setInitialBalance(
+                amount: (draft.amount as NSDecimalNumber).doubleValue, for: account, subcategory: draft.subcategory,
+                allTransactions: [], context: context, recalcular: creation.recalculate)
+            initial.date = draft.date
+            creation.recalculate(initial)
+            createdInitials.insert(ObjectIdentifier(initial))
+        }
 
-            // El saldo inicial va siempre antes que todo lo demás: si entró algo más antiguo, su fecha retrocede.
-            // Solo hace falta mirar las cuentas que recibieron algo, y con lo que ya tenían más lo de ahora.
-            if !touchedAccounts.isEmpty {
-                let allTransactions: [TransactionItem]
-                do {
-                    allTransactions = try context.fetch(FetchDescriptor<TransactionItem>())
-                } catch {
-                    #if DEBUG
-                    print("TransactionCSVImportService: Error fetching all transactions for initial balance update: \(error)")
-                    #endif
-                    allTransactions = []
-                }
-                if !allTransactions.isEmpty {
-                    for account in touchedAccounts {
-                        let initial = InitialBalanceService.findInitialBalanceTransaction(for: account, in: context)
-                        let before = initial?.date
-                        InitialBalanceService.updateInitialBalanceDateIfNeeded(
-                            for: account, allTransactions: allTransactions, context: context)
-                        // Uno que fijó este import no se apunta: deshacer lo borra entero.
-                        if let initial, let before, initial.date < before,
-                           !createdInitials.contains(ObjectIdentifier(initial)) {
-                            initialBalanceChanges.append(ImportInitialBalanceChange(transaction: initial, previousDate: before))
-                        }
+        // El saldo inicial va siempre antes que todo lo demás: si entró algo más antiguo, su fecha retrocede.
+        // Solo hace falta mirar las cuentas que recibieron algo, y con lo que ya tenían más lo de ahora.
+        if !touchedAccounts.isEmpty {
+            let allTransactions: [TransactionItem]
+            do {
+                allTransactions = try context.fetch(FetchDescriptor<TransactionItem>())
+            } catch {
+                #if DEBUG
+                print("TransactionCSVImportService: Error fetching all transactions for initial balance update: \(error)")
+                #endif
+                allTransactions = []
+            }
+            if !allTransactions.isEmpty {
+                for account in touchedAccounts {
+                    let initial = InitialBalanceService.findInitialBalanceTransaction(for: account, in: context)
+                    let before = initial?.date
+                    InitialBalanceService.updateInitialBalanceDateIfNeeded(
+                        for: account, allTransactions: allTransactions, context: context,
+                        recalcular: creation.recalculate)
+                    // Uno que fijó este import no se apunta: deshacer lo borra entero.
+                    if let initial, let before, initial.date < before,
+                       !createdInitials.contains(ObjectIdentifier(initial)) {
+                        creation.initialBalanceChanges.append(ImportInitialBalanceChange(transaction: initial, previousDate: before))
                     }
                 }
             }
-            for pair in pairs {
-                let pairID = UUID().uuidString
-                inserted[transferLegs[pair.outflow].index]?.transferPairID = pairID
-                inserted[transferLegs[pair.inflow].index]?.transferPairID = pairID
-            }
         }
+        for pair in plan.pairs {
+            let pairID = UUID().uuidString
+            inserted[plan.transferLegs[pair.outflow].index]?.transferPairID = pairID
+            inserted[plan.transferLegs[pair.inflow].index]?.transferPairID = pairID
+        }
+        return creation
+    }
 
+    /// Lo que se cuenta del import: lo mismo si el plan se creó o si solo era la vista previa.
+    static func result(
+        of plan: Plan, initialBalanceChanges: [ImportInitialBalanceChange] = []
+    ) -> TransactionImportResult {
         var rowsByNewKey: [String: Int] = [:]
-        for (draft, _) in valid + initialPlans {
+        for (draft, _) in plan.valid + plan.initialPlans {
             if let key = draft.newAccountKey { rowsByNewKey[key, default: 0] += 1 }
         }
-        let newSummaries = newAccountDefinitions.compactMap { definition -> ImportNewAccountSummary? in
+        let newSummaries = plan.newAccountDefinitions.compactMap { definition -> ImportNewAccountSummary? in
             guard let count = rowsByNewKey[definition.key] else { return nil }
             return ImportNewAccountSummary(
                 key: definition.key, name: definition.name, currencyCode: definition.currencyCode, rowCount: count)
         }
-        let notChosenSummaries = newAccountDefinitions.compactMap { definition -> ImportNewAccountSummary? in
-            guard let count = notChosen[definition.key] else { return nil }
+        let notChosenSummaries = plan.newAccountDefinitions.compactMap { definition -> ImportNewAccountSummary? in
+            guard let count = plan.notChosen[definition.key] else { return nil }
             return ImportNewAccountSummary(
                 key: definition.key, name: definition.name, currencyCode: definition.currencyCode, rowCount: count)
         }
 
-        let drafts = valid.map(\.draft)
+        let drafts = plan.valid.map(\.draft)
         // Los nombres de las cuentas a las que entra algo, en el orden del archivo (también en la vista previa, que no
         // crea las nuevas).
         var receivingNames: [String] = []
-        for (_, target) in valid + initialPlans {
+        for (_, target) in plan.valid + plan.initialPlans {
             let name: String?
             switch target {
             case .existing(let account): name = account.name
-            case .new(let key): name = newAccountDefinitions.first { $0.key == key }?.name
+            case .new(let key): name = plan.newAccountDefinitions.first { $0.key == key }?.name
             }
             if let name, !receivingNames.contains(name) { receivingNames.append(name) }
         }
-        failures.sort { ($0.rowNumber ?? 0) < ($1.rowNumber ?? 0) }
+        let failures = plan.failures.sorted { ($0.rowNumber ?? 0) < ($1.rowNumber ?? 0) }
         return TransactionImportResult(
             createdCount: drafts.count,
             drafts: drafts,
-            ignoredFutureDatesCount: futureCount,
+            ignoredFutureDatesCount: plan.futureCount,
             failures: failures,
-            ignoredColumns: table.ignoredColumns,
-            doubtfulAmounts: doubtful,
+            ignoredColumns: plan.table.ignoredColumns,
+            doubtfulAmounts: plan.doubtful,
             newAccounts: newSummaries,
             notChosenAccounts: notChosenSummaries,
             groupRowCount: failures.filter { if case .groupRow = $0 { return true } else { return false } }.count,
-            accountNames: accountNames(for: destination, receiving: receivingNames),
-            readSheet: table.readSheet,
-            skippedSheets: table.skippedSheets,
-            dateDecision: dateDecision,
-            duplicateRowNumbers: duplicateRows,
-            skippedDuplicateCount: (skippingDuplicates ? duplicateIndices.count : 0) + initialAlreadyThere.count,
-            looseTransferCount: transferLegs.count - pairs.count * 2,
+            accountNames: accountNames(for: plan.destination, receiving: receivingNames),
+            readSheet: plan.table.readSheet,
+            skippedSheets: plan.table.skippedSheets,
+            dateDecision: plan.dateDecision,
+            duplicateRowNumbers: plan.duplicateRows,
+            skippedDuplicateCount: plan.skippedDuplicateCount,
+            looseTransferCount: plan.transferLegs.count - plan.pairs.count * 2,
             initialBalanceChanges: initialBalanceChanges,
-            initialBalances: initialPlans.map { draft, target in
+            initialBalances: plan.initialPlans.map { draft, target in
                 ImportInitialBalanceSummary(
-                    rowNumber: draft.rowNumber, accountName: targetName(target),
+                    rowNumber: draft.rowNumber, accountName: plan.name(of: target),
                     amount: (draft.amount as NSDecimalNumber).doubleValue, currencyCode: draft.normalizedCurrencyCode,
                     newAccountKey: draft.newAccountKey)
             }
@@ -739,7 +881,6 @@ enum TransactionCSVImportService {
 
     /// Los índices de `validated` que parecen ya importados: los que van a una cuenta que ya existe y tienen un
     /// movimiento igual en ella (contando: dos iguales en el archivo y uno en la cuenta dejan uno nuevo).
-    @MainActor
     private static func findDuplicates(
         _ validated: [(draft: ParsedTransactionDraft, target: Target)], calendar: Calendar, in context: ModelContext
     ) throws -> Set<Int> {
@@ -819,7 +960,6 @@ enum TransactionCSVImportService {
     /// El orden importa: todo lo que puede dejar la fila fuera (Grupos, fecha, moneda, importe, cuenta y si su cuenta
     /// nueva se eligió) va ANTES de resolver la categoría y las etiquetas, que pueden CREAR entidades; si no, una fila
     /// que no entra dejaba sus categorías y etiquetas guardadas.
-    @MainActor
     private static func validate(
         _ row: RawImportRow,
         destination: ImportDestination,
@@ -1060,42 +1200,15 @@ enum TransactionCSVImportService {
 
     // MARK: - Crear el movimiento
 
-    /// Crea el `TransactionItem` de una fila válida, con su conversión a la moneda preferida.
-    @MainActor
-    @discardableResult
+    /// Crea el `TransactionItem` de una fila válida. Con la tasa del archivo (`exchange_rate`, H18) queda convertido, como
+    /// con la tasa escrita a mano en el formulario: es exacta por definición y la reparación de tasas provisionales no la
+    /// vuelve a tocar. Sin ella, se apunta en `creation` para convertirlo.
     private static func insertTransaction(
-        for draft: ParsedTransactionDraft, preferredCode: String, in context: ModelContext
+        for draft: ParsedTransactionDraft, preferredCode: String, in context: ModelContext, creation: Creation
     ) -> TransactionItem {
         let amountDouble = (draft.amount as NSDecimalNumber).doubleValue
-
-        // `convertChecked` sustituye al par `hasExactRate` + `convert`: aquél decidía por que la FILA de tasas
-        // EXISTIERA, no por que trajera la divisa del archivo, así que una fila parcial hacía nacer la transacción a
-        // 1:1 y con `isExchangeRateProvisional = false` — número malo sellado como oficial, y el reparador nunca
-        // vuelve a mirarlo (`fx-partial-rate-rows-silent-1to1`).
-        //
-        // Con la tasa del archivo (`exchange_rate`, H18) manda esa, como la tasa escrita a mano en el formulario: es
-        // exacta por definición y la reparación de tasas provisionales no la vuelve a tocar.
-        let amountInPreferred: Decimal
-        let isExactConversion: Bool
-        if let fixedRate = draft.fixedRate {
-            amountInPreferred = ForeignManualRateLogic.converted(amountDouble, rate: fixedRate)
-            isExactConversion = true
-        } else {
-            let rateOutcome = CurrencyConverter.shared.convertChecked(
-                draft.amount,
-                from: draft.normalizedCurrencyCode,
-                to: preferredCode,
-                on: draft.date,
-                context: context
-            )
-            amountInPreferred = rateOutcome.amount
-            isExactConversion = rateOutcome.quality.isExact
-        }
-        let effectiveRate: Double
-        if abs(amountDouble) > 0.0001 {
-            effectiveRate = (amountInPreferred as NSDecimalNumber).doubleValue / amountDouble
-        } else {
-            effectiveRate = 1.0
+        let fixed = draft.fixedRate.map {
+            (ForeignManualRateLogic.converted(amountDouble, rate: $0) as NSDecimalNumber).doubleValue
         }
 
         let transaction = TransactionItem(
@@ -1104,11 +1217,12 @@ enum TransactionCSVImportService {
             currencyCode: draft.normalizedCurrencyCode,
             note: draft.note,
             // Cuenta, categoría, subcategoría y etiquetas: las pone el llamador de una vez para todas las filas.
-            exchangeRate: abs(effectiveRate),
-            amountInPreferredCurrency: (amountInPreferred as NSDecimalNumber).doubleValue,
+            exchangeRate: fixed.map { abs(amountDouble) > 0.0001 ? abs($0 / amountDouble) : 1.0 } ?? 1.0,
+            amountInPreferredCurrency: fixed ?? 0,
             preferredCurrencyCode: preferredCode,
-            isExchangeRateProvisional: !isExactConversion
+            isExchangeRateProvisional: fixed == nil
         )
+        if fixed == nil { creation.convertLater(transaction, amount: draft.amount) }
         transaction.needOverride = draft.needOverride
 
         // Transferencias y ajustes no suman a ingresos ni a gastos (el punto de decisión de S27l).
@@ -1368,7 +1482,7 @@ enum TransactionCSVImportService {
 
 // MARK: - Movimientos de sistema y guardado atómico
 
-extension TransactionCSVImportService {
+nonisolated extension TransactionCSVImportService {
 
     /// El ÚNICO sitio donde el import decide si una fila es ajuste de saldo, transferencia o un
     /// movimiento normal (`nil`). Lo llaman las cuatro rutas (CSV y Excel, una cuenta y varias divisas).
@@ -1402,7 +1516,6 @@ extension TransactionCSVImportService {
     /// y no se crea una categoría nueva para la pata de entrada). Si el archivo nombra una categoría sin ninguna, la de
     /// las transferencias según el signo o la de ajustes, que se crean si no existen, con el interruptor de categorías
     /// como esté: son de Yala, no del usuario, y el formulario de Nuevo registro también las crea.
-    @MainActor
     static func systemSubcategory(
         for role: SubcategorySystemRole, categoryName: String, isIncome: Bool, in context: ModelContext
     ) throws -> Subcategory? {
@@ -1423,6 +1536,8 @@ extension TransactionCSVImportService {
         }
     }
 
+    /// La vía de «Importar» en la app es `ImportFueraDelHilo`, con su propio contexto; esta importa en el que se le da.
+    ///
     /// Importa y guarda en `context`; si la importación o el guardado fallan, deshace lo insertado
     /// (`rollback()`) antes de relanzar el error. Sin esto, las categorías, etiquetas y movimientos que el
     /// import ya había insertado se quedaban pendientes en el contexto principal y los guardaba el

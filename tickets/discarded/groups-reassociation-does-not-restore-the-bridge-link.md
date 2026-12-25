@@ -1,14 +1,16 @@
 ---
 id: groups-reassociation-does-not-restore-the-bridge-link
-status: backlog
+status: discarded
 priority: very-low
 area: "groups, modo-nube"
 created: 2026-09-11
 source: "paso 10 (`groups-account-association-in-storage-row`): la mitad del AC que no se pudo cumplir sin un ancla inventada"
-updated: 2026-10-08
+updated: 2026-12-25
 ---
 
 # Al re-asociar la misma cuenta, los movimientos conservados no vuelven a ENLAZARSE con su gasto de grupo
+
+> **Descartado.** Decisión de Jürgen del 2026-12-25 (opción C, card YAL-15): se deja como está, sin cambio en iCloud ni en el código.
 
 ## El problema, en lenguaje de usuario
 

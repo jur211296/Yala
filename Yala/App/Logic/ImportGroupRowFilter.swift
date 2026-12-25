@@ -16,7 +16,7 @@
 
 import Foundation
 
-enum ImportGroupRowFilter {
+nonisolated enum ImportGroupRowFilter {
 
     /// Las claves de las categorías de sistema de Grupos.
     static let categoryKeys = [

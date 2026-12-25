@@ -114,14 +114,14 @@ final class Subcategory {
 /// El papel de una subcategoría de sistema de Yala. Lo que decide si es de sistema es el papel, no el nombre (decisión de
 /// Jürgen, 2026-11-13): una subcategoría que el usuario cree con el nombre de una de éstas es normal, y la que Yala
 /// siembra para las transferencias es de sistema en todos los idiomas.
-enum SubcategorySystemRole: String, CaseIterable, Sendable {
+nonisolated enum SubcategorySystemRole: String, CaseIterable, Sendable {
     /// La subcategoría de las dos patas de una transferencia entre cuentas.
     case transfer
     /// «Ajustes de saldo»: el saldo inicial de una cuenta y sus correcciones.
     case balanceAdjustment
 }
 
-extension Subcategory {
+nonisolated extension Subcategory {
     /// Balance adjustment subcategory names (all localizations)
     static let balanceAdjustmentNames: Set<String> = [
         "Ajustes de saldo",
@@ -219,7 +219,7 @@ extension Subcategory {
 
 // MARK: - CloudKit Compatibility
 
-extension Subcategory {
+nonisolated extension Subcategory {
     /// Safe access to category. CloudKit requires optional relationships,
     /// but semantically a Subcategory always has a Category.
     /// Use this for UI/logic where category is guaranteed to exist.

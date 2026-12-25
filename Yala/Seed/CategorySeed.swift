@@ -531,7 +531,7 @@ struct SystemCategoryDefinition {
 
 /// Roles estables (independientes de localización) para identificar entidades sistema.
 /// Usados por `GroupBridgeSystemEntities.systemSubcategory(role:)` (F3).
-enum GroupBridgeSystemRole {
+nonisolated enum GroupBridgeSystemRole {
     static let categoryGroups = "groups"
     static let categoryGroupCollections = "groupCollections"
     static let subcategoryLoanToGroups = "loanToGroups"
@@ -549,7 +549,7 @@ enum GroupBridgeSystemRole {
 /// dejaría de reconocerla y sembraría la suya.
 ///
 /// pt-PT, 2026-10-26: los dos saldos iniciales decían «você» (trato de Brasil). El valor viejo sigue siendo el de pt-BR.
-enum SystemSubcategoryNameLogic {
+nonisolated enum SystemSubcategoryNameLogic {
     static let legacyNamesByRole: [String: Set<String>] = [
         GroupBridgeSystemRole.subcategoryOpeningBalanceOwed: ["Saldo inicial (devem a você)"],
         GroupBridgeSystemRole.subcategoryOpeningBalanceDebt: ["Saldo inicial (você deve)"],

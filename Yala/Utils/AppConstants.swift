@@ -49,10 +49,10 @@ enum AppConstants {
         default: return "en/"
         }
     }
-    static let supportEmail = "admin@yala-app.pe"
+    nonisolated static let supportEmail = "admin@yala-app.pe"
 
     /// Default fallback color hex for categories/budgets (Electric Indigo)
-    static let defaultColorHex = "#6366F1"
+    nonisolated static let defaultColorHex = "#6366F1"
     /// Default subcategory fallback color hex (Neutral Gray)
     static let defaultSubcategoryColorHex = "#9CA3AF"
     /// Default "Others/Remaining" color hex (System Gray)

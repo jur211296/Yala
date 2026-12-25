@@ -307,8 +307,7 @@ enum TransactionServiceError: LocalizedError {
 /// cuadrado. Cambiar la subcategoría de 10.000 registros tardaba 58 s; guardar el borrado de 5.000, 72 s. Quitar de una
 /// vez de la lista del dueño todos los que se van (una asignación por dueño) cuesta 0,04 s, y el guardado de después,
 /// 0,4 s. El resultado en la base es el mismo: cada registro acaba con el mismo dueño que fila a fila.
-@MainActor
-enum RelacionesEnLote {
+nonisolated enum RelacionesEnLote {
 
     /// Lleva cada registro a su dueño nuevo (o a ninguno, con `nil`). Los que ya lo tienen no se tocan.
     static func reasignar<Dueno: PersistentModel>(

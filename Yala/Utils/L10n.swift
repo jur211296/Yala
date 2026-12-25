@@ -17,7 +17,7 @@ extension Notification.Name {
 
 /// Single point of truth para bundle Y locale juntos. Evita divergencia entre
 /// formatters (que leen `AppLocale.current`) y strings (que leen `LanguageManager.bundle`).
-struct LocaleResolution {
+nonisolated struct LocaleResolution {
     let bundle: Bundle
     let parentBundle: Bundle?
     let locale: Locale
@@ -30,7 +30,7 @@ struct LocaleResolution {
 /// **Storage:** App Group suite (compartido con widgets) + el canal de preferencias (iCloud KV en `.icloud`, outbox en `.cloud`).
 /// Migración one-shot desde `UserDefaults.standard` ejecutada en `bootstrapMigrationIfNeeded`.
 enum LanguageManager {
-    static let overrideKey = "appLanguageOverride"
+    nonisolated static let overrideKey = "appLanguageOverride"
     private static let migrationSentinelKey = "appLanguageOverrideMigratedV1"
 
     /// App Group suite — compartido con widgets, share extension y procesos hermanos.
@@ -55,8 +55,9 @@ enum LanguageManager {
     /// texto traducido, y crear un `UserDefaults(suiteName:)` en cada lectura costaba ~110 ms del arranque solo en las
     /// etiquetas de la gráfica de tendencia (perfil de Instruments). El App Group es constante en el proceso y varias
     /// instancias del mismo dominio ven las mismas escrituras, así que guardarla no cambia ningún valor leído.
-    static var sharedDefaults: UserDefaults { cachedSharedDefaults }
-    private static let cachedSharedDefaults: UserDefaults =
+    nonisolated static var sharedDefaults: UserDefaults { cachedSharedDefaults }
+    // `(unsafe)` porque `UserDefaults` no es `Sendable`; es seguro entre hilos y aquí no se reasigna.
+    nonisolated(unsafe) private static let cachedSharedDefaults: UserDefaults =
         UserDefaults(suiteName: SharedContainerService.appGroupIdentifier) ?? .standard
 
     /// Supported locales as the typed enum. Use `.code/.nativeName/.flag` properties.
@@ -115,8 +116,11 @@ enum LanguageManager {
     /// `parentBundle` se usa en `ls()` para fallback variante→padre cuando una key
     /// no existe en la variante (iOS NO hace este fallback automáticamente al cargar
     /// `Bundle(path:)` directamente).
-    static var resolved: LocaleResolution {
-        if let override = overrideLanguage,
+    ///
+    /// Vale desde cualquier hilo: el import escribe textos (la nota del saldo inicial, los nombres de sistema) fuera del
+    /// principal (YAL-102). Por eso lee el idioma del almacén y no de `overrideLanguage`, cuyo setter es del principal.
+    nonisolated static var resolved: LocaleResolution {
+        if let override = sharedDefaults.string(forKey: overrideKey),
            let overrideLocale = SupportedLocale(rawValue: override),
            let overrideBundle = bundleFor(overrideLocale) {
             let parentBundle = overrideLocale.parent.flatMap { bundleFor($0) }
@@ -136,7 +140,7 @@ enum LanguageManager {
         return LocaleResolution(bundle: .main, parentBundle: nil, locale: systemLocale)
     }
 
-    private static func bundleFor(_ locale: SupportedLocale) -> Bundle? {
+    nonisolated private static func bundleFor(_ locale: SupportedLocale) -> Bundle? {
         guard let path = Bundle.main.path(forResource: locale.bundleResourceName, ofType: "lproj"),
               let bundle = Bundle(path: path) else { return nil }
         return bundle
@@ -191,7 +195,7 @@ enum LanguageManager {
 /// Localized string lookup con fallback chain manual: variante → padre → main → key.
 /// iOS NO hace este fallback automáticamente cuando se carga `Bundle(path:)` para
 /// una variante regional, así que componemos cada nivel manualmente.
-private func ls(_ key: String, comment: String = "") -> String {
+nonisolated private func ls(_ key: String, comment: String = "") -> String {
     let resolution = LanguageManager.resolved
     let sentinel = "__YALA_MISSING__"
 
@@ -211,7 +215,7 @@ private func ls(_ key: String, comment: String = "") -> String {
 
 // MARK: - Multi-locale lookup
 
-extension L10n {
+nonisolated extension L10n {
     /// Conjunto de TODOS los valores de `key` a través de los locales soportados.
     ///
     /// Barre cada `.lproj` directamente (no la cadena `ls()` del idioma actual), así que
@@ -236,7 +240,7 @@ extension L10n {
 
 /// Namespace for localized strings.
 /// Usage: L10n.Panel.accounts or L10n.Trend.balance
-enum L10n {
+nonisolated enum L10n {
 
     // MARK: - Panel
 
@@ -9675,7 +9679,7 @@ enum L10n {
 
 // MARK: - Cifras con el idioma de la app
 
-extension L10n {
+nonisolated extension L10n {
     /// Una frase con cifras, con el formato de número del idioma de la APP (`AppLocale`): «1,537» en un teléfono es-PE,
     /// «1537» en es-ES, «1.537» en alemán. Revisión 2.3, zona 41 (lote de mejoras necesarias 11): «Dónde viven tus datos»
     /// sacaba tres formatos en la misma subida —«650 de 1537» (idioma), «5,006 cambios» (`localizedStringWithFormat`,
@@ -9691,7 +9695,7 @@ extension L10n {
 /// Centralized locale configuration for date formatters and charts.
 /// Lee de `LanguageManager.resolved.locale` para mantener un único punto de verdad
 /// — evita divergencia entre formatters y strings.
-enum AppLocale {
+nonisolated enum AppLocale {
     /// The app's current locale for date formatting.
     /// Respects language override if set, otherwise uses system locale.
     static var current: Locale {
@@ -9716,7 +9720,7 @@ enum AppLocale {
 
 /// Los textos nuevos del lote 6 de la auditoría UX 2.2, juntos para que el lote se lea y se revise de una vez. Las
 /// claves sí van en el espacio de nombres de su pantalla (`welcome.*`, `storage.consent.*`, `groups.fullActivation.*`).
-extension L10n {
+nonisolated extension L10n {
     enum UXLote6 {
         /// L6-1 · la ayuda de «¡Hola de nuevo!» para quien no recuerda dónde guardó sus datos.
         static var existingDontRemember: String { ls("welcome.existing.dontRemember", comment: "") }

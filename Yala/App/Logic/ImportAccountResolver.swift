@@ -13,7 +13,7 @@
 import Foundation
 
 /// Lo que el resolvedor necesita de una cuenta.
-struct ImportAccountCandidate: Equatable {
+nonisolated struct ImportAccountCandidate: Equatable {
     let id: UUID
     let name: String
     let currencyCode: String
@@ -22,7 +22,7 @@ struct ImportAccountCandidate: Equatable {
     let parentID: UUID?
 }
 
-struct ImportAccountResolver {
+nonisolated struct ImportAccountResolver {
 
     /// A dónde va la fila.
     enum Outcome: Equatable {

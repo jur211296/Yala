@@ -12,6 +12,9 @@ paths:
 - SIEMPRE `@Relationship(inverse:)` en relaciones bidireccionales.
 - Verificar `deleteRule` en cada relación.
 - `@MainActor` en servicios que manipulan `ModelContext`.
+  **Excepción: `ImportFueraDelHilo` (importar un archivo, YAL-102, 2026-12-25)**, que crea miles de filas en un contexto propio fuera del hilo principal y guarda una sola vez. Quien copie el molde hereda dos trampas medidas ese día (iOS 27.2):
+  1. **Guardar escribe la fila ENTERA de lo que cambió, y a una cuenta le basta recibir un movimiento para contar como cambiada.** Un nombre o un `syncID` que otro contexto guardó en medio vuelve a su valor viejo, sin error. Antes de guardar se mira el historial (`ownersChanged`) y, si otro tocó lo mismo, se tira el contexto y se repite. Queda sin cubrir lo que otro guarde durante el propio `save()`.
+  2. **El contexto de la pantalla no actualiza sus listas ya leídas**: `account.transactions` sigue en las de antes hasta volver a consultar `Account`; consultar los movimientos no basta (`refresh`).
 
 - **CloudKit compat:** NUNCA `@Attribute(.unique)`, propiedades con default obligatorias, ni relaciones non-optional.
 

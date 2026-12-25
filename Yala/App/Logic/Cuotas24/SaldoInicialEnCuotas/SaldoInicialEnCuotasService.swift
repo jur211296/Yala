@@ -20,7 +20,7 @@ import SwiftData
 @MainActor
 enum SaldoInicialEnCuotasService {
 
-    static func esParte(_ item: TransactionItem) -> Bool {
+    nonisolated static func esParte(_ item: TransactionItem) -> Bool {
         SaldoInicialEnCuotasLogic.esParte(balanceAdjustmentType: item.balanceAdjustmentType,
                                           installmentCount: item.installmentCount)
     }
@@ -40,7 +40,7 @@ enum SaldoInicialEnCuotasService {
     }
 
     /// Las partes en cuotas de una cuenta.
-    static func partes(de account: Account?) -> [TransactionItem] {
+    nonisolated static func partes(de account: Account?) -> [TransactionItem] {
         guard let account else { return [] }
         return (account.transactions ?? []).filter { !$0.isDeleted && esParte($0) }
     }
@@ -152,7 +152,7 @@ enum SaldoInicialEnCuotasService {
         return nuevo
     }
 
-    private static func conVersionNueva(
+    nonisolated private static func conVersionNueva(
         _ lista: SaldoInicialEnCuotasLogic.Descontado
     ) -> SaldoInicialEnCuotasLogic.Descontado {
         var lista = lista
@@ -162,13 +162,13 @@ enum SaldoInicialEnCuotasService {
         return lista
     }
 
-    private static func ahora() -> Int64 { Int64(Date.now.timeIntervalSince1970 * 1_000) }
+    nonisolated private static func ahora() -> Int64 { Int64(Date.now.timeIntervalSince1970 * 1_000) }
 
     /// Lo que se anota en un saldo inicial que la persona acaba de escribir (`InitialBalanceService.setInitialBalance`), que
     /// ya es una fila nueva en lugar de `anteriores`. Tiene descontadas las partes que hay ahora, y ninguna más: lo escrito
     /// es lo que queda contando con ellas. `nil` en lo que no es una tarjeta con saldo inicial o cuotas: no hay nada que
     /// otro teléfono pueda pasar a la vez.
-    static func anotacionAlEditar(_ account: Account, anteriores: [TransactionItem]) -> String? {
+    nonisolated static func anotacionAlEditar(_ account: Account, anteriores: [TransactionItem]) -> String? {
         let suyas = partes(de: account)
         guard CompraEnCuotasService.esTarjeta(account) || !suyas.isEmpty, !anteriores.isEmpty || !suyas.isEmpty
         else { return nil }
@@ -195,7 +195,7 @@ enum SaldoInicialEnCuotasService {
 
     /// La clave de una parte y cuánto salió del saldo inicial de `account`. Una parte de antes, o traída de otra cuenta, no
     /// lo dice: vale su importe, que es lo que el saldo inicial ya no tiene.
-    private static func identidad(de parte: TransactionItem, en account: Account) -> (clave: String, centavos: Int64) {
+    nonisolated private static func identidad(de parte: TransactionItem, en account: Account) -> (clave: String, centavos: Int64) {
         let importe = CuotasCalculo.cents(abs(parte.amount))
         guard let marca = SaldoInicialEnCuotasLogic.Marca(parte.metaRef) else {
             return (SaldoInicialEnCuotasLogic.claveAntigua(creada: parte.createdAt), importe)
@@ -335,13 +335,13 @@ enum SaldoInicialEnCuotasService {
 
     /// Las partes comparten la fecha del saldo inicial: cuando este se mueve (otro primer movimiento, una importación de
     /// registros más viejos), se mueven con él. Sin guardar: lo hace quien movió el saldo inicial.
-    static func alinearFechas(de account: Account, a fecha: Date, en transacciones: [TransactionItem],
-                              context: ModelContext) {
+    nonisolated static func alinearFechas(de account: Account, a fecha: Date, en transacciones: [TransactionItem],
+                                          recalcular: (TransactionItem) -> Void) {
         let id = account.persistentModelID
         for parte in transacciones where parte.account?.persistentModelID == id && !parte.isDeleted && esParte(parte)
             && parte.date != fecha {
             parte.date = fecha
-            parte.recalculatePreferredCurrency(context: context)
+            recalcular(parte)
         }
     }
 

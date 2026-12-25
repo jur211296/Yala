@@ -10,7 +10,7 @@
 
 import Foundation
 
-extension L10n {
+nonisolated extension L10n {
     enum ExportarImportarIdaVuelta {
         static let tabla = "ExportarImportarIdaVuelta"
 

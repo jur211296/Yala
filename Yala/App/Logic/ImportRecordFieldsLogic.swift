@@ -12,7 +12,7 @@
 
 import Foundation
 
-enum ImportRecordFieldsLogic {
+nonisolated enum ImportRecordFieldsLogic {
 
     // MARK: - Hora
 

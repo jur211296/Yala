@@ -10,7 +10,7 @@ import Foundation
 
 /// La misma cadena de búsqueda que `ls()` de `L10n.swift` (variante → padre → main → key), que es
 /// `private` en su fichero. Repetirla aquí es lo que permite que este lote viva aparte.
-private func l7(_ key: String) -> String {
+nonisolated private func l7(_ key: String) -> String {
     let resolution = LanguageManager.resolved
     let sentinel = "__YALA_MISSING__"
     let variantValue = NSLocalizedString(key, bundle: resolution.bundle, value: sentinel, comment: "")
@@ -24,7 +24,7 @@ private func l7(_ key: String) -> String {
     return key
 }
 
-extension L10n {
+nonisolated extension L10n {
     enum UXL7 {
 
         // MARK: - Formulario de cuenta (L7-1 … L7-4)

@@ -248,7 +248,7 @@ enum SelectedFillContrast {
 // MARK: - L2-11 · La tasa escrita a mano
 
 /// Cuándo un gasto o ingreso en otra divisa se guarda con la tasa que la persona escribió en la cápsula, y cómo.
-enum ForeignManualRateLogic {
+nonisolated enum ForeignManualRateLogic {
 
     /// La tasa a usar, o `nil` para convertir como siempre. Solo si se escribió a mano, no es una transferencia (cada
     /// pata va en su divisa) y el importe no está ya en la preferida.

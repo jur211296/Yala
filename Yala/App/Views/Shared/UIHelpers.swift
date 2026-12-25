@@ -44,7 +44,7 @@ extension View {
 
 // MARK: - Enums de apoyo
 
-enum AccountType: String, CaseIterable, Identifiable {
+nonisolated enum AccountType: String, CaseIterable, Identifiable {
     case general = "General"
     case cash = "Efectivo"
     case checking = "Cuenta corriente"
@@ -86,7 +86,7 @@ enum AccountType: String, CaseIterable, Identifiable {
     }
 }
 
-enum AdjustmentMode: String, CaseIterable, Identifiable {
+nonisolated enum AdjustmentMode: String, CaseIterable, Identifiable {
     // Keep rawValue for backward compatibility with stored data
     case byEntry = "Ajustar por registro"
     case changeInitialBalance = "Cambiar saldo inicial"
@@ -197,7 +197,7 @@ func colorForHex(_ hex: String) -> Color {
 }
 
 /// Ícono estándar sugerido según el tipo de cuenta
-func iconName(for accountType: AccountType) -> String {
+nonisolated func iconName(for accountType: AccountType) -> String {
     switch accountType {
     case .general: return "creditcard"
     case .cash: return "banknote.fill"

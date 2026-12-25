@@ -10,7 +10,7 @@
 import Foundation
 import SwiftData
 
-enum TagResolver {
+nonisolated enum TagResolver {
 
     /// Fetch Tags whose `id` está en el set provisto.
     /// Retorna `[]` para set vacío sin emitir query (optimización del fast path).

@@ -42,7 +42,7 @@ nonisolated struct AccountLineNode: Equatable, Sendable {
     }
 }
 
-extension AccountLineNode {
+nonisolated extension AccountLineNode {
     init(_ account: Account) {
         self.init(id: account.shortcutID, parentID: account.parentAccountID, currencyCode: account.currencyCode,
                   isArchived: account.isArchived, isSystem: account.isSystemAccount)

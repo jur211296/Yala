@@ -152,6 +152,8 @@ struct ImportIntroSheet: View {
             }
         }
         .disabled(isImporting)
+        // La pantalla responde mientras importa (YAL-102): sin esto, arrastrar la hoja la cerraría sin decir qué entró.
+        .interactiveDismissDisabled(isImporting)
         // Sheets & Alerts
         .sheet(isPresented: $isShowingAccountPicker, onDismiss: runPreviewAfterDismiss) {
             ImportAccountPickerSheet(
@@ -552,51 +554,35 @@ struct ImportIntroSheet: View {
                 return
             }
 
-            // Las monedas del archivo y si trae la cuenta de cada fila (CSV o XLSX).
-            do {
-                let scan = try ImportFileReader.scan(url)
-                let currencies = scan.currencies
-                selectedFileURL = url
-                detectedCurrencies = currencies
+            isImporting = true
+            Task { await scanAndRoute(url) }
+        }
+    }
 
-                if scan.usesAccountColumn {
-                    // Cada fila va a la cuenta que nombra (H7): sin elegir cuenta ni monedas.
-                    requestPreview(of: url, target: .accountColumn(allowedNewAccountKeys: nil))
-                } else if activeAccounts.isEmpty {
-                    finish(with: ImportResult(isSuccess: false, message: L10n.Import.createAccountFirst, count: 0))
-                } else if currencies.count == 1, let singleCurrency = currencies.first {
-                    // Single currency - route to account picker or direct import
-                    let matchingAccounts = accountsForCurrency(singleCurrency)
+    /// Las monedas del archivo y si trae la cuenta de cada fila (CSV o XLSX), leídas fuera del hilo principal, y a dónde
+    /// se va con eso.
+    private func scanAndRoute(_ url: URL) async {
+        do {
+            let scan = try await Task.detached(priority: .userInitiated) { try ImportFileReader.scan(url) }.value
+            isImporting = false
+            let currencies = scan.currencies
+            selectedFileURL = url
+            detectedCurrencies = currencies
 
-                    if matchingAccounts.isEmpty {
-                        // No accounts for this currency
-                        let errorResult = ImportResult(
-                            isSuccess: false,
-                            message: L10n.Import.noAccountsForCurrency(singleCurrency),
-                            count: 0
-                        )
-                        dismiss()
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(300))
-                            self.onImportCompleted?(errorResult)
-                        }
-                    } else if matchingAccounts.count == 1, let account = matchingAccounts.first {
-                        // Only one account matches - import directly
-                        selectedAccount = account
-                        performImport(from: url, into: account)
-                    } else {
-                        // Multiple accounts - show picker filtered by currency
-                        filteredCurrencyForAccountPicker = singleCurrency
-                        isShowingAccountPicker = true
-                    }
-                } else if currencies.count > 1 {
-                    // Multiple currencies - show currency mapping sheet
-                    isShowingCurrencyMapping = true
-                } else {
-                    // No currencies found (empty file or invalid)
+            if scan.usesAccountColumn {
+                // Cada fila va a la cuenta que nombra (H7): sin elegir cuenta ni monedas.
+                requestPreview(of: url, target: .accountColumn(allowedNewAccountKeys: nil))
+            } else if activeAccounts.isEmpty {
+                finish(with: ImportResult(isSuccess: false, message: L10n.Import.createAccountFirst, count: 0))
+            } else if currencies.count == 1, let singleCurrency = currencies.first {
+                // Single currency - route to account picker or direct import
+                let matchingAccounts = accountsForCurrency(singleCurrency)
+
+                if matchingAccounts.isEmpty {
+                    // No accounts for this currency
                     let errorResult = ImportResult(
                         isSuccess: false,
-                        message: L10n.Import.noCurrenciesDetected,
+                        message: L10n.Import.noAccountsForCurrency(singleCurrency),
                         count: 0
                     )
                     dismiss()
@@ -604,11 +590,23 @@ struct ImportIntroSheet: View {
                         try? await Task.sleep(for: .milliseconds(300))
                         self.onImportCompleted?(errorResult)
                     }
+                } else if matchingAccounts.count == 1, let account = matchingAccounts.first {
+                    // Only one account matches - import directly
+                    selectedAccount = account
+                    performImport(from: url, into: account)
+                } else {
+                    // Multiple accounts - show picker filtered by currency
+                    filteredCurrencyForAccountPicker = singleCurrency
+                    isShowingAccountPicker = true
                 }
-            } catch {
+            } else if currencies.count > 1 {
+                // Multiple currencies - show currency mapping sheet
+                isShowingCurrencyMapping = true
+            } else {
+                // No currencies found (empty file or invalid)
                 let errorResult = ImportResult(
                     isSuccess: false,
-                    message: error.localizedDescription,
+                    message: L10n.Import.noCurrenciesDetected,
                     count: 0
                 )
                 dismiss()
@@ -617,8 +615,21 @@ struct ImportIntroSheet: View {
                     self.onImportCompleted?(errorResult)
                 }
             }
+        } catch {
+            isImporting = false
+            let errorResult = ImportResult(
+                isSuccess: false,
+                message: error.localizedDescription,
+                count: 0
+            )
+            dismiss()
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                self.onImportCompleted?(errorResult)
+            }
         }
     }
+
     /// Antes de importar, la vista previa (L7-15): la importación de verdad en un contexto que no se guarda.
     enum PendingPreviewRequest {
         case single(URL, Account)
@@ -721,17 +732,15 @@ struct ImportIntroSheet: View {
 
                 // Importa y guarda; si algo falla, deshace lo insertado (H6 de la auditoría del import). Con la tabla que
                 // leyó la vista previa (H14) y apuntando lo creado para poder deshacerlo (H12).
-                let result = try await ImportUndoService.importAndRemember(in: modelContext) {
-                    try await TransactionCSVImportService.importFile(
-                        from: url,
-                        destination: .account(account),
-                        in: modelContext,
-                        allowCreatingNewCategories: allowCreatingNewCategories,
-                        skippingInvalidRows: true,
-                        skippingDuplicates: !importsDuplicates,
-                        preparedTable: pending.table
-                    )
-                }
+                let result = try await ImportFueraDelHilo.importAndSave(
+                    from: url,
+                    destination: .account(account),
+                    in: modelContext,
+                    allowCreatingNewCategories: allowCreatingNewCategories,
+                    skippingDuplicates: !importsDuplicates,
+                    preparedTable: pending.table,
+                    remembersForUndo: true
+                )
 
                 let createdCount = result.createdCount
                 #if DEBUG
@@ -744,17 +753,9 @@ struct ImportIntroSheet: View {
                 print("🔵 [IMPORT] Save complete")
                 #endif
 
-                // Calculate date range of imported transactions for exchange rate fetch
-                let importedDates = result.drafts.map { $0.date }
-                let dateRange: DateInterval? = {
-                    guard let minDate = importedDates.min(),
-                          let maxDate = importedDates.max() else { return nil }
-                    return DateInterval(start: minDate, end: maxDate)
-                }()
-
                 // Fire background task to fetch exchange rates for imported date range
                 // This runs after the main import is complete to avoid @Query issues
-                if let dateRange = dateRange {
+                if let dateRange = result.dateRange {
                     Task {
                         #if DEBUG
                         print("🔵 [IMPORT] Fetching exchange rates for date range: \(dateRange)")
@@ -776,9 +777,9 @@ struct ImportIntroSheet: View {
                     message: outcomeMessage(
                         importedLine: L10n.Import.recordsImported(createdCount), failures: result.failures,
                         skippedDuplicates: result.skippedDuplicateCount,
-                        initialBalances: result.initialBalances.count),
+                        initialBalances: result.initialBalanceCount),
                     count: createdCount,
-                    offersUndo: createdCount > 0 || !result.initialBalances.isEmpty
+                    offersUndo: createdCount > 0 || result.initialBalanceCount > 0
                 )
                 #if DEBUG
                 print("🔵 [IMPORT] Dismissing sheet and notifying parent")
@@ -829,25 +830,21 @@ struct ImportIntroSheet: View {
             }
             do {
                 // Importa y guarda; si algo falla, deshace lo insertado, cuentas nuevas incluidas.
-                let result = try await ImportUndoService.importAndRemember(in: modelContext) {
-                    try await TransactionCSVImportService.importFile(
-                        from: url,
-                        destination: .accountColumn(allowedNewAccountKeys: chosenAccounts),
-                        in: modelContext,
-                        allowCreatingNewCategories: allowCreatingNewCategories,
-                        skippingInvalidRows: true,
-                        skippingDuplicates: !importsDuplicates,
-                        preparedTable: pending.table
-                    )
-                }
+                let result = try await ImportFueraDelHilo.importAndSave(
+                    from: url,
+                    destination: .accountColumn(allowedNewAccountKeys: chosenAccounts),
+                    in: modelContext,
+                    allowCreatingNewCategories: allowCreatingNewCategories,
+                    skippingDuplicates: !importsDuplicates,
+                    preparedTable: pending.table,
+                    remembersForUndo: true
+                )
 
                 WidgetDataCache.updateCache(context: modelContext)
                 SessionState.shared.incrementDataVersion()
 
                 // Las tasas del rango importado, en segundo plano, como en las otras dos rutas.
-                let importedDates = result.drafts.map(\.date)
-                if let minDate = importedDates.min(), let maxDate = importedDates.max() {
-                    let dateRange = DateInterval(start: minDate, end: maxDate)
+                if let dateRange = result.dateRange {
                     Task {
                         await exchangeRateService.ensureRates(for: dateRange, context: modelContext)
                         await TransactionUpdateService.updateProvisionalTransactions(context: modelContext)
@@ -860,9 +857,9 @@ struct ImportIntroSheet: View {
                     message: outcomeMessage(
                         importedLine: L10n.Import.recordsImported(result.createdCount), failures: result.failures,
                         skippedDuplicates: result.skippedDuplicateCount,
-                        initialBalances: result.initialBalances.count),
+                        initialBalances: result.initialBalanceCount),
                     count: result.createdCount,
-                    offersUndo: result.createdCount > 0 || !result.initialBalances.isEmpty
+                    offersUndo: result.createdCount > 0 || result.initialBalanceCount > 0
                 ))
             } catch {
                 #if DEBUG
@@ -889,17 +886,15 @@ struct ImportIntroSheet: View {
             do {
 
                 // Importa y guarda; si algo falla, deshace lo insertado (H6 de la auditoría del import).
-                let result = try await ImportUndoService.importAndRemember(in: modelContext) {
-                    try await TransactionCSVImportService.importFile(
-                        from: url,
-                        destination: .byCurrency(currencyAccountMap),
-                        in: modelContext,
-                        allowCreatingNewCategories: allowCreatingNewCategories,
-                        skippingInvalidRows: true,
-                        skippingDuplicates: !importsDuplicates,
-                        preparedTable: pending.table
-                    )
-                }
+                let result = try await ImportFueraDelHilo.importAndSave(
+                    from: url,
+                    destination: .byCurrency(currencyAccountMap),
+                    in: modelContext,
+                    allowCreatingNewCategories: allowCreatingNewCategories,
+                    skippingDuplicates: !importsDuplicates,
+                    preparedTable: pending.table,
+                    remembersForUndo: true
+                )
 
                 let createdCount = result.createdCount
                 let currencyCount = currencyAccountMap.count
@@ -913,16 +908,8 @@ struct ImportIntroSheet: View {
                 print("🔵 [IMPORT-MULTI] Save complete")
                 #endif
 
-                // Calculate date range for exchange rate fetch
-                let importedDates = result.drafts.map { $0.date }
-                let dateRange: DateInterval? = {
-                    guard let minDate = importedDates.min(),
-                          let maxDate = importedDates.max() else { return nil }
-                    return DateInterval(start: minDate, end: maxDate)
-                }()
-
                 // Fire background task to fetch exchange rates
-                if let dateRange = dateRange {
+                if let dateRange = result.dateRange {
                     Task {
                         #if DEBUG
                         print("🔵 [IMPORT-MULTI] Fetching exchange rates for date range: \(dateRange)")
@@ -942,9 +929,9 @@ struct ImportIntroSheet: View {
                     message: outcomeMessage(
                         importedLine: L10n.Import.recordsImportedMultiCurrency(createdCount, currencyCount),
                         failures: result.failures, skippedDuplicates: result.skippedDuplicateCount,
-                        initialBalances: result.initialBalances.count),
+                        initialBalances: result.initialBalanceCount),
                     count: createdCount,
-                    offersUndo: createdCount > 0 || !result.initialBalances.isEmpty
+                    offersUndo: createdCount > 0 || result.initialBalanceCount > 0
                 )
                 #if DEBUG
                 print("🔵 [IMPORT-MULTI] Dismissing sheet and notifying parent")
