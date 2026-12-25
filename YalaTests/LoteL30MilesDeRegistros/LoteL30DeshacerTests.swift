@@ -56,6 +56,7 @@ struct LoteL30DeshacerTests {
         #expect(fixture.otra.transactions?.isEmpty ?? true)
         #expect(!context.hasChanges, "el deshacer quedó sin guardar")
 
+        try vaciar(fixture.transactions, en: context)
         let referencia = TopeRelativo.mayor(referenciaAntes, try referenciaEditarSubcategoria())
         TopeRelativo.comprobar("editar", medido: editar, referencia: referencia["editar"], filas: Self.filas)
         TopeRelativo.comprobar("deshacer", medido: deshacer, referencia: referencia["deshacer"], filas: Self.filas)
@@ -85,6 +86,7 @@ struct LoteL30DeshacerTests {
         #expect(fixture.account.transactions?.count == Self.filas)
         #expect(otraCuenta.transactions?.isEmpty ?? true)
 
+        try vaciar(fixture.transactions, en: context)
         let referencia = TopeRelativo.mayor(referenciaAntes, try referenciaEditarCuenta())
         TopeRelativo.comprobar(
             "cambiar la cuenta de", medido: editar, referencia: referencia["editar"], filas: Self.filas)
@@ -126,6 +128,7 @@ struct LoteL30DeshacerTests {
         #expect(fixture.etiqueta.transactions?.isEmpty ?? true)
         #expect(fixture.transactions.allSatisfy { $0.tagIDs == nil && ($0.tags ?? []).isEmpty })
 
+        try vaciar(fixture.transactions, en: context)
         let referencia = TopeRelativo.mayor(referenciaAntes, try referenciaEtiquetar())
         TopeRelativo.comprobar(
             "añadir una etiqueta a", medido: etiquetar, referencia: referencia["etiquetar"], filas: Self.filas)
@@ -268,6 +271,7 @@ struct LoteL30DeshacerTests {
         #expect(hoja.commonIDs == [comun.persistentModelID])
         #expect(hoja.partialIDs == [fixture.etiqueta.persistentModelID])
 
+        try vaciar(fixture.transactions, en: context)
         let referencia = TopeRelativo.mayor(referenciaAntes, try referenciaLeerEtiquetas())
         TopeRelativo.comprobar(
             "leer las etiquetas de", medido: leer, referencia: referencia["leer"], filas: Self.filas)
@@ -282,6 +286,14 @@ struct LoteL30DeshacerTests {
 extension LoteL30DeshacerTests {
 
     private var filasReferencia: Int { TopeRelativo.filasReferencia }
+
+    /// Borra los registros de la prueba tras su última comprobación, soltándolos antes de sus listas. Si no, los borra uno
+    /// a uno el vaciado de `makeTestContext()`, que con 3.000 tardaba 3-5 s por prueba: el 85 % de la suite (YAL-763).
+    private func vaciar(_ transactions: [TransactionItem], en context: ModelContext) throws {
+        RelacionesEnLote.soltarAntesDeBorrar(transactions)
+        for transaction in transactions { context.delete(transaction) }
+        try context.save()
+    }
 
     private func seleccionarTodo(_ fixture: LoteL30Semilla.Fixture) -> RecordsViewModel {
         let vm = RecordsViewModel()

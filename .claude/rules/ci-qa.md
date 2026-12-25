@@ -47,7 +47,12 @@ empezado (`ci-unit-relevo.py`). Si GitHub solo da uno, ese lo corre todo. Antes 
 - **El simulador arranca aligerado** (`SIM_ALIGERAR=1` → `ci-simulador-aligerar.sh`): 136 servicios de iOS que Yala no
   usa se apagan antes del primer arranque. Si una prueba nueva necesita uno, quítalo de esa lista. **No apagues**
   `nanoregistryd` (el arranque no acaba nunca) ni `sleepd` (SpringBoard gira sin parar). Pruébalo en local:
-  crea un simulador, `ci-simulador-aligerar.sh <udid>`, `simctl boot` y `bootstatus`. No está en el job `ui`.
+  crea un simulador, `ci-simulador-aligerar.sh <udid>`, `simctl boot` y `bootstatus`.
+  **En la interfaz solo lo lleva la tanda 15** (2026-12-25, YAL-769): ahí recorta el calentamiento, no las pruebas (69 min
+  con y sin él). Se apaga con `gh variable set UI_TANDA_ALIGERADA --body 0`.
+- **Una prueba que pide algo a iOS puede tardar minutos con el simulador entero** (el primer aviso de
+  `Avisos24AprobarAplicarTests`: de 0,3 a 682 s el 21-dic). Antes de acelerar una suite lenta del CI, córrela en la Mac: si
+  ahí tarda décimas, espera al sistema y no hay nada que optimizar en ella.
 - **El Mac corre callado** (`ci-callar-mac.sh`: sin Spotlight, spindump ni ReportCrash): 32 min la suite entera frente a
   39-45 en el experimento, y 37 frente a 41 en el PR. Un cierre inesperado no deja informe `.ips`; si lo necesitas, quita el paso en la rama que lo investigue.
 - **Un run en `failure` con `tests` verde es normal**: GitHub lo marca así cuando no dio uno de los dos Mac. Mira `tests`.

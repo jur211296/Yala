@@ -1,10 +1,10 @@
 ---
 id: nocturna-interfaz-con-simulador-aligerado
-status: backlog
+status: done
 priority: low
 area: "ci, qa, pruebas de interfaz"
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 card: YAL-769
 source: YAL-744
 ---
@@ -24,3 +24,8 @@ El riesgo es que alguna prueba necesite un servicio apagado: la lista incluye `c
 ## Hecho cuando
 
 Hay cifras de una noche y la decisión tomada.
+
+## Resultado (2026-12-25)
+
+No rompe nada y ahorra poco (calentamiento, no pruebas): se queda en una sola tanda, la 15, y no se pasa a todas todavía.
+Las cifras, en `lote-chico-pruebas-unit-y-nocturna`; lo que falta, en `nocturna-aligerada-a-todas-las-tandas` (YAL-777).

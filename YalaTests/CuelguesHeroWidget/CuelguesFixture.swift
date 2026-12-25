@@ -42,6 +42,10 @@ enum CuelguesFixture {
         let salary = Category(name: "Sueldo", colorHex: "#00FF00", isIncome: true)
         context.insert(food)
         context.insert(salary)
+        var registros: [TransactionItem] = []
+        registros.reserveCapacity(count)
+        var categorias: [(registro: TransactionItem, a: Yala.Category?)] = []
+        categorias.reserveCapacity(count)
         for i in 0..<count {
             let category: Yala.Category?
             let value: Double
@@ -53,11 +57,17 @@ enum CuelguesFixture {
             default: category = food; value = -(10 + Double(i % 90))
             }
             let tx = TransactionItem(date: now.addingTimeInterval(-Double(i) * spacing), amount: value,
-                                     currencyCode: "PEN", category: category, account: account,
+                                     currencyCode: "PEN",
                                      amountInPreferredCurrency: value, preferredCurrencyCode: "PEN")
             tx.createdAt = tx.date
             context.insert(tx)
+            registros.append(tx)
+            categorias.append((registro: tx, a: category))
         }
+        // La cuenta y la categoría, de una vez: fila a fila cada registro se busca en la lista de su dueño, y sembrar
+        // 20.000 eran 33 s de los 45 del caso más lento de `CorteDelHeroTests` (YAL-763). Las filas quedan iguales.
+        RelacionesEnLote.reasignar(registros, a: account, uno: \.account, muchos: \.transactions)
+        RelacionesEnLote.reasignar(categorias, uno: \.category, muchos: \.transactions)
         try context.save()
     }
 

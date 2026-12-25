@@ -1381,7 +1381,7 @@ jobs:
   # crecer. Cada tanda nueva suma ~18 min de arranque: con cuatro a la vez, la nocturna dura ~8 h, casi
   # lo mismo que las catorce cortadas (~7,6). Tandas mas cortas pierden menos cuando GitHub no da maquina.
   # Medido con el Xcode 27.1; con el 27.2 una tanda suelta fue ~13 % mas rapida (23-dic).
-  # El simulador aligerado de los unit (`SIM_ALIGERAR`) NO se usa aqui: no esta medido en la interfaz.
+  # Una sola tanda lleva el simulador aligerado de los unit: ver «UNA TANDA CON EL SIMULADOR ALIGERADO».
   #
   # TOPE POR CASO (2026-11-19). `-default-test-execution-time-allowance 600`: en esos tres runs, casos
   # de 19 y 29 min con el runner congelado acabaron «passed» y se comieron la tanda. El caso legitimo mas
@@ -1417,6 +1417,11 @@ jobs:
   # y se comía la mañana. Con 4 son cuatro oleadas en vez de cinco: termina ~1,5-2 h antes (estimado).
   # A cambio, mientras corre la UI un PR tiene una plaza de macOS en vez de dos. Si vuelve a meterse en
   # la jornada, primero mira la hora a la que nació (vigilante) antes de subir este número.
+  #
+  # UNA TANDA CON EL SIMULADOR ALIGERADO (2026-12-25, YAL-769). La tanda 15 apaga antes del primer arranque los
+  # servicios de iOS que Yala no usa, como los unit (`ci-simulador-aligerar.sh`). Es la 15 porque lleva
+  # `SiriIntentsUITests`, lo mas expuesto a quedarse sin un servicio. Se cambia de tanda o se apaga SIN tocar este
+  # fichero, con la variable del repo: `gh variable set UI_TANDA_ALIGERADA --body 0` (0 = ninguna).
   #
   # CALENTAR EL SIMULADOR. `ci-simulador.sh` deja el device sin arrancar; lo arrancaba el primer
   # test. Y la primera corrida tras arrancar un simulador de iOS 27 falla de verdad (regla de
@@ -1572,6 +1577,10 @@ jobs:
         env:
           SIM_HASTA_SDK: si
         run: bash qa/scripts/ci-simulador.sh
+      # Ver «UNA TANDA CON EL SIMULADOR ALIGERADO». Antes de «Calentar el simulador», que es quien lo arranca.
+      - name: Aligerar el simulador (solo la tanda elegida)
+        if: ${{ format('{0}', matrix.tanda) == (vars.UI_TANDA_ALIGERADA || '15') }}
+        run: bash qa/scripts/ci-simulador-aligerar.sh "${{ steps.sim.outputs.udid }}"
       # El build lo hizo `ui-build`. Se deja en `.ddp/Build/Products`, donde lo habria dejado el
       # build local: `test-without-building` y `ci-calentar-simulador.sh` lo buscan ahi.
       - name: Bajar el build compartido
