@@ -11,6 +11,8 @@
 #   4. Si `ci-simulador.sh` sale en rojo, `esperar` sale con su código y no lo arranca.
 #   5. `esperar` sin `lanzar` → 1. Una preparación que pasa del tope → 1.
 #   6. Las anotaciones de `ci-simulador.sh` salen en el paso de `esperar`.
+#   7. Con SIM_ALIGERAR=1 deja la lista de servicios apagados ANTES de arrancar, también en `otro`; sin ella no
+#      la escribe; si no puede escribirla, avisa y sigue en verde.
 set -uo pipefail
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -105,6 +107,27 @@ MODO_SIM=rojo bash "$SCRIPT" otro > "$T/log" 2>&1; rc=$?
 [ "$rc" = 0 ] && ! grep -q '^udid=' "$T/log" && grep -q "no hay otro runtime" "$T/log" \
   && ok "sin otro runtime reinicia el mismo y lo dice" || mal "rc $rc: $(cat "$T/log")"
 grep -q "excluye:" "$T/log" && mal "no debía elegir" || ok "no inventa un udid"
+
+echo "7. aligerar (YAL-738)"
+export SIM_VAR_TMP="$T/var"
+lista() { echo "$SIM_VAR_TMP/com.apple.CoreSimulator.SimDevice.$1/disabled.plist"; }
+rm -rf "$SIM_FONDO_DIR"; bash "$SCRIPT" lanzar > /dev/null 2>&1; paso
+[ ! -e "$SIM_VAR_TMP" ] && ok "sin SIM_ALIGERAR no apaga nada" || mal "escribió sin que se lo pidieran"
+rm -f "$T/xcrun.log"; SIM_ALIGERAR=1 bash "$SCRIPT" lanzar > /dev/null 2>&1; paso; rc=$?
+[ "$rc" = 0 ] && grep -q "servicios apagados en AAAA-1111" "$T/log" && ok "lo dice en el paso" || mal "rc $rc: $(cat "$T/log")"
+plutil -lint -s "$(lista AAAA-1111)" 2>/dev/null || python3 -c 'import plistlib,sys; plistlib.load(open(sys.argv[1],"rb"))' "$(lista AAAA-1111)" \
+  && ok "la lista es un plist válido" || mal "plist roto"
+[ "$(python3 -c 'import plistlib,sys; d=plistlib.load(open(sys.argv[1],"rb")); print(len(d)>100 and all(v is True for v in d.values()))' "$(lista AAAA-1111)")" = True ] \
+  && ok "más de 100, todos apagados" || mal "lista corta o con valores raros"
+# Los tres que cuelgan o ponen a girar el simulador, y los que las pruebas usan.
+for s in nanoregistryd sleepd PosterBoard storekitd securityd usernotificationsd cloudd searchd cfprefsd.xpc.daemon testmanagerd; do
+  grep -q "<key>com.apple.$s</key>" "$(lista AAAA-1111)" && mal "apaga $s" || ok "deja $s"
+done
+SIM_ALIGERAR=1 bash "$SCRIPT" otro > "$T/log" 2>&1
+[ -f "$(lista BBBB-2222)" ] && [ "$(tail -1 "$T/log")" = "udid=BBBB-2222" ] && ok "otro también aligera, y la última línea sigue siendo el udid" || mal "otro: $(cat "$T/log")"
+: > "$T/no-es-carpeta"
+SIM_VAR_TMP="$T/no-es-carpeta" SIM_ALIGERAR=1 bash "$SCRIPT" lanzar > /dev/null 2>&1; paso; rc=$?
+[ "$rc" = 0 ] && grep -q "Simulador sin aligerar" "$T/log" && ok "si no puede, avisa y sigue" || mal "rc $rc: $(cat "$T/log")"
 
 echo
 if [ "$fallos" -eq 0 ]; then echo "ci-simulador-fondo: todo en orden"; else echo "ci-simulador-fondo: $fallos caso(s) MAL"; exit 1; fi

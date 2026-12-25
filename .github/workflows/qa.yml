@@ -220,6 +220,9 @@ jobs:
       # el auto-merge mergearía con unit en rojo o sin correr.
       - name: Veredicto de los unit (ci-unit-resultado.sh)
         run: bash qa/scripts/ci-unit-resultado-test.sh
+      # Quién corre cada mitad de los unit (2026-12-24, YAL-738). Si se rompe hacia el verde, un PR entra sin media suite.
+      - name: Reparto de los unit entre los dos Mac (ci-unit-relevo.py)
+        run: bash qa/scripts/ci-unit-relevo-test.sh
       # El reparto de pure-logic en tandas y su tabla de tiempos. Si se rompe no da error: deja suites
       # sin correr en el PR, o las corre dos veces. El banco lo comprueba sobre el árbol real.
       - name: Reparto de los unit en tandas (ci-unit-tandas.sh + ci-unit-tiempos.py)
@@ -521,6 +524,11 @@ jobs:
               # project.pbxproj (control positivo: `Utils` → 4). ACOTADO a `.md`: otra cosa que
               # aparezca ahí no está medida y sigue corriendo.
               encargos/*.md) ;;
+              # El índice de cobertura, las capturas de QA, los hooks de git y las políticas del repo (2026-12-24,
+              # YAL-738). Medido: 0 apariciones en el project.pbxproj y ningún test de la app los lee
+              # (`qa/coverage` sale solo en comentarios). Los valida `coverage-index`, que corre siempre. ACOTADO:
+              # `qa/scripts/` y `qa/validate-coverage.*` siguen disparando la suite.
+              qa/coverage/*|capturas/*|.githooks/*|SECURITY.md|REVIEW.md) ;;
               *) culprit="$file"; break ;;
             esac
           done <<< "$changed"
@@ -578,9 +586,30 @@ jobs:
   # un push, y `tests` sigue siendo el veredicto de build + tres tandas. El push a `1.0` (hotfix)
   # no es la rama por defecto y sigue corriendo todo: ninguna nocturna
   # cubre esa rama. Desde el 2026-12-09 la rama por defecto es `2.4`: su push solo compila.
-  build:
-    name: Unit tests (build)
+  #
+  # DOS MAC POR PR, Y BASTA CON UNO (2026-12-24, YAL-738). Los jobs `build` y `unit` (matriz de 3) son ahora `unit` y
+  # `unit-ayudante`, con los MISMOS pasos (ancla `pasos_unit`; `MITAD` dice cuál es). Los dos compilan. `unit` empieza por
+  # la primera mitad de pure-logic y context-based, y `unit-ayudante` por la segunda; el que acaba la suya coge la otra si
+  # nadie la ha empezado (`ci-unit-relevo.py`). Si GitHub solo da uno, ese lo corre todo. Las mismas pruebas y los mismos
+  # reintentos. El ayudante solo existe en los PR.
+  # Lo que manda es cuántos Mac se piden, no cuánto tarda cada uno. Medido sobre los PR del 22 al 24-dic: GitHub no
+  # dio máquina al 47 % de los jobs que la pidieron (le faltan Mac: actions/runner-images#15291) y las que dio
+  # tardaron 11-42 min de mediana. Con cuatro peticiones, un PR salía entero a la primera ~1 de cada 12 veces, y la
+  # tanda sin máquina no se relanzaba hasta que acababan las otras. Mediana de un PR verde con código: 71 min del
+  # 18 al 21-dic, 361 del 22 al 24.
+  # Por qué no dos fijos: con GitHub sin Mac, un PR esperaría a los dos. Por qué no uno solo: en un día normal no
+  # mejoraría lo de antes (72 min estimados, frente a 71 medidos; con dos, 57).
+  # NO SE PARTE DENTRO DEL MAC: dos o tres simuladores a la vez en este runner (3 núcleos, 7,5 GB) acaban MÁS tarde que
+  # uno. Medido con el simulador aligerado: tres → 8 094 de 20 357 pruebas en 45 min; dos → 18 474; una → todas en 39-45.
+  # Antes, después y lo que no sirvió: `tickets/done/yala-ci-bajo-60-minutos.md`.
+  # Lo que dicen abajo los comentarios fechados antes de ese día sobre «el job `build`» y «las tandas de
+  # `unit`» vale hoy para los pasos de este job.
+  unit:
+    name: Unit tests
     needs: changes
+    # Que GitHub no le dé máquina no es un rojo si el otro lo corrió todo. El rojo de las pruebas lo da `tests`, que mira
+    # los pasos de los dos y falla cerrado.
+    continue-on-error: true
     # Fail closed también aquí: si `changes` peta, su output llega vacío y '' != 'false',
     # así que la suite corre igual. Solo un 'false' explícito la salta.
     if: ${{ !cancelled() && needs.changes.outputs.run_tests != 'false' }}
@@ -702,9 +731,60 @@ jobs:
     # serie. Este job ya solo compila: simulador hasta 25 (en paralelo con la caché) + caché ~3 +
     # build 50 + subir ~1. Tope 80. Las tandas (`unit`) llevan el suyo. Re-medido con los runs del
     # PR que lo partió: ver la auditoría.
-    timeout-minutes: 80
-    steps:
+    #
+    # DESDE EL 2026-12-24 vuelve a hacerlo todo: simulador (en segundo plano) + build 50 + pure-logic 2 × 45 +
+    # context-based 10. Tope 150: los topes de los pasos suman lo mismo; un job medido entero, 82 min.
+    timeout-minutes: 150
+    outputs:
+      build: ${{ steps.build.outcome }}
+      pure_1: ${{ steps.unit_pure.outcome }}
+      rojos_1: ${{ steps.unit_pure.outputs.rojos }}
+      pure_2: ${{ steps.unit_pure_2.outcome }}
+      rojos_2: ${{ steps.unit_pure_2.outputs.rojos }}
+      contexto: ${{ steps.unit_context.outcome }}
+      contexto_rojos: ${{ steps.unit_context.outputs.rojos }}
+    # Los tests de intervalos construyen sus expectativas con un calendario fijado a
+    # America/Lima, pero el SSOT que comparan (`DetailPeriod.dateInterval`) resuelve sus
+    # fechas con `userConfiguredCalendar()` = `Calendar.current`. En la Mac del owner las
+    # dos mitades coinciden y salen verdes; bajo otra zona no coinciden y salen CUATRO rojos
+    # DETERMINISTAS —no flaky—. Llevaban asi desde el 2026-08-17.
+    #
+    # `TEST_RUNNER_` es el prefijo que `xcodebuild` retira al propagar la variable al proceso
+    # de test, asi que el proceso recibe `TZ=America/Lima`. Medido el 2026-09-03 en la Mac del
+    # owner con el mecanismo EXACTO de aqui —la variable en el ENTORNO del proceso xcodebuild,
+    # que es como la entrega el `env:` de Actions, no en la linea de comandos—: con `UTC`,
+    # `✘ Test run with 10 tests in 1 suite failed ... with 10 issues`; con `America/Lima`,
+    # `✔ Test run with 10 tests in 1 suite passed`. Mismo binario, misma maquina, solo cambia
+    # la variable. El conteo `10 tests` es el control de que la suite corrio y no cero tests.
+    #
+    # Sustituye a `sudo systemsetup -settimezone`, que estuvo aqui del 2026-09-02 al -09-03 y
+    # se retiro por NO FIABLE: aplico la zona en 3 de 9 runs medidos, con la misma imagen de
+    # runner y el mismo sudo. El `### Error:-99` de `InternetServices.m` que imprimia NO era la
+    # causa —sale identico en los runs que SI aplicaron— y la causa ultima quedo sin cerrar.
+    # Como el paso no era `continue-on-error`, cada fallo tumbaba el job entero y dejaba el CI
+    # ejecutando CERO tests: cuatro commits de codigo entraron en 2.1 sin una sola corrida.
+    # Va a nivel de JOB, no de paso, para que un paso de test nuevo lo herede — olvidarse de
+    # aplicarlo es exactamente el modo de fallo que este bloque arregla.
+    # `actions: read`: `ci-unit-relevo.py` mira cómo va el otro Mac.
+    permissions:
+      contents: read
+      actions: read
+    env:
+      TEST_RUNNER_TZ: America/Lima
+      # Por qué mitad empieza: 1 aquí, 2 en `unit-ayudante`.
+      MITAD: "1"
+      # El simulador arranca sin los servicios de iOS que Yala no usa (`ci-simulador-aligerar.sh`).
+      SIM_ALIGERAR: "1"
+      # Lo pone `changes`: en el push a la rama de trabajo solo se compila. Vacío = corren (falla cerrado).
+      SOLO_COMPILA: ${{ needs.changes.outputs.solo_compila }}
+    steps: &pasos_unit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Si GitHub le da la máquina tarde y el otro ya lo tiene, se va sin compilar.
+      - name: ¿Hace falta este Mac?
+        id: ayuda
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py sobra
       # XCODE 27.1 FIJO DESDE LA RAMA 2.2 (2026-10-18; sigue en 2.3). 2.2 usa APIs que solo existen en el SDK de
       # iOS 27 (el «Abrir cuenta» de Siri, PR #552) y con el 26.6 de `macos-26` no compilaba:
       # `SiriQueryIntents.swift:195: … has no member 'open'`, cero tests corridos. La release de 2.2
@@ -729,6 +809,9 @@ jobs:
       # son agentic, fuera de CI).
       - name: Crear Secrets.xcconfig (placeholder para CI)
         run: cp Secrets.xcconfig.template Secrets.xcconfig
+      # Spotlight, spindump y ReportCrash compiten con las pruebas por un Mac de 3 núcleos (medido en `ci-callar-mac.sh`).
+      - name: Callar el Mac
+        run: bash qa/scripts/ci-callar-mac.sh
       # EL SIMULADOR SE PIDE, NO SE SUPONE (2026-10-02). Hasta aqui los cuatro `xcodebuild`
       # pedian `name=iPhone 17 Pro` y confiaban en que el runner ya lo tuviera listo. Casi
       # siempre lo tiene, pero 8 corridas (la primera el 2026-08-18, la ultima la 37034199942)
@@ -760,12 +843,12 @@ jobs:
       # lo hacía a la vez que el restore extraía la caché en esa misma carpeta: en el run
       # 44924790889 del PR 1105 `tar` acabó con exit 2 (`Cannot utime: No such file or directory`
       # en `.ddp/SourcePackages/checkouts/*/.swiftpm`) y la acción dio la caché por no encontrada.
+      # Desde el 2026-12-24 ya no se vacía `SIM_RUNTIMES_ATASCADOS`: el simulador que ve compilar es el que corre las
+      # pruebas, y ahí el runtime que atasca la máquina no vale (YAL-556). Se arranca después de compilar.
       - name: Simulador del runner, en segundo plano
+        if: ${{ steps.ayuda.outputs.sobra != 'si' }}
         env:
           SIM_DERIVED: ${{ runner.temp }}/dd-simulador
-          # Compilar no se atasca en el 27.0 de ninguna imagen: aquí no se evita (YAL-556), y la caché
-          # no ve cambiar el destino según la máquina que toque.
-          SIM_RUNTIMES_ATASCADOS: ""
         run: bash qa/scripts/ci-simulador-fondo.sh lanzar
       # CACHÉ DE COMPILACIÓN (2026-11-21). Hasta ese día cada run compilaba desde cero (~27 min en el
       # p50). Se guarda el DerivedData de CI (`.ddp`) menos el índice y los logs, con la caché de
@@ -805,6 +888,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Restaurar la caché de compilación
         id: cache
+        if: ${{ steps.ayuda.outputs.sobra != 'si' }}
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -830,16 +914,19 @@ jobs:
       # compiló en la caché, no 1980. Volver a 1980 lo que cambió en el push anterior hacía emitir otra vez
       # los dos módulos: ~11 min de build sin un solo fichero de Swift tocado. Vive en `.ddp`.
       - name: Fechas de los ficheros desde la caché
+        if: ${{ steps.ayuda.outputs.sobra != 'si' }}
         env:
           CLAVE: ${{ steps.cache.outputs.cache-matched-key }}
         run: python3 qa/scripts/ci-fechas-desde-cache.py --clave "$CLAVE" --registro .ddp/fechas-fuentes.json Secrets.xcconfig
       # Tope de 25, el mismo que tenía el paso cuando corría en primer plano.
       - name: Simulador del runner
         id: sim
+        if: ${{ steps.ayuda.outputs.sobra != 'si' }}
         timeout-minutes: 25
         run: bash qa/scripts/ci-simulador-fondo.sh esperar
       - name: Build for testing
         id: build
+        if: ${{ steps.ayuda.outputs.sobra != 'si' }}
         # 50 desde el 2026-11-19 (era 40 y el maximo verde llego a 33,4; 30 hasta el 26-oct, 25 hasta
         # el 24-oct). Ver «TOPES DE TIEMPO». Con la caché caliente baja a minutos; el tope sigue
         # pensado para un build en frío (caché caducada o un Xcode nuevo).
@@ -867,22 +954,9 @@ jobs:
             -quiet \
             COMPILATION_CACHE_ENABLE_CACHING=NO \
             COMPILER_INDEX_STORE_ENABLE=NO
-      # En tar: el zip del artefacto no conserva los permisos de ejecución de los binarios (como
-      # `ui-build`). Lo bajan las tres tandas de `unit`.
-      - name: Empaquetar el build
-        run: tar -C .ddp/Build -cf unit-build.tar Products && ls -lh unit-build.tar
-      - name: Subir el build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unit-build
-          path: unit-build.tar
-          retention-days: 1
-          compression-level: 1
-          # Un re-run del job vuelve a subirlo con el mismo nombre.
-          overwrite: true
       - name: Guardar la caché de compilación
         if: >-
-          ${{ !cancelled() && steps.build.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
+          ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
           && (github.event_name != 'pull_request' || steps.cache.outputs.cache-matched-key == '') }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -892,101 +966,6 @@ jobs:
             !.ddp/Index.noindex
             !.ddp/Logs
           key: ${{ steps.clave.outputs.clave }}
-
-  unit:
-    name: Unit tests (tanda ${{ matrix.tanda }})
-    needs: [changes, build]
-    # Ni en el push a la rama de trabajo: solo compila (ver «EL PUSH A LA RAMA DE TRABAJO SOLO
-    # COMPILA», sobre `build`). `!= 'true'`: si `changes` no dejó la salida, las tandas corren.
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.changes.outputs.solo_compila != 'true' }}
-    runs-on: xcode-27
-    # Simulador hasta 25 (en segundo plano, a la vez que la descarga) + pure-logic 40 + context-based
-    # 10. Con un tercio de la suite, cada tanda corre ~8-10 min de tests (pure-logic entero: 23 de
-    # mediana el 21-nov).
-    #
-    # UNA TANDA «CANCELADA A LOS 15 MIN» SIN PASOS NO ES UN TOPE NI UN CUELGUE (2026-12-03, ticket
-    # `ci-rojo-2-3-1`). La tanda 2 del push a 2.3.1 del 2-dic (run 46975431507) no corrió ningún paso:
-    # GitHub la anotó «The job was not acquired by Runner of type hosted even after multiple attempts»
-    # y la canceló a los 15 min. Del 19-nov al 2-dic pasó en 11 jobs `xcode-27` de 640 runs (build y
-    # las tres tandas, en PR y pushes). Las tandas estaban equilibradas (pure-logic 11-23,5 min, la 2
-    # nunca la más pesada) y lejos de sus topes: ni re-repartir ni subir topes lo evita. Se reconoce
-    # por la anotación del job (`gh api repos/<repo>/check-runs/<job>/annotations`) y por `steps: []`.
-    # Hoy se relanza a mano (`gh run rerun <run> --failed`); el relanzamiento solo está propuesto aparte.
-    timeout-minutes: 75
-    strategy:
-      # Una tanda que falla no cancela las otras: sus rojos también tienen que salir.
-      fail-fast: false
-      # El número de tandas lo decide SOLO esta matriz: el reparto lee `strategy.job-total`. Al
-      # cambiarlo, cambian las salidas `pure_N`/`rojos_N` de abajo y `TANDAS` del job `tests`
-      # (`ci-unit-bloqueante-test.sh` falla si no cuadran).
-      matrix:
-        tanda: [1, 2, 3]
-    # Los tests de intervalos construyen sus expectativas con un calendario fijado a
-    # America/Lima, pero el SSOT que comparan (`DetailPeriod.dateInterval`) resuelve sus
-    # fechas con `userConfiguredCalendar()` = `Calendar.current`. En la Mac del owner las
-    # dos mitades coinciden y salen verdes; bajo otra zona no coinciden y salen CUATRO rojos
-    # DETERMINISTAS —no flaky—. Llevaban asi desde el 2026-08-17.
-    #
-    # `TEST_RUNNER_` es el prefijo que `xcodebuild` retira al propagar la variable al proceso
-    # de test, asi que el proceso recibe `TZ=America/Lima`. Medido el 2026-09-03 en la Mac del
-    # owner con el mecanismo EXACTO de aqui —la variable en el ENTORNO del proceso xcodebuild,
-    # que es como la entrega el `env:` de Actions, no en la linea de comandos—: con `UTC`,
-    # `✘ Test run with 10 tests in 1 suite failed ... with 10 issues`; con `America/Lima`,
-    # `✔ Test run with 10 tests in 1 suite passed`. Mismo binario, misma maquina, solo cambia
-    # la variable. El conteo `10 tests` es el control de que la suite corrio y no cero tests.
-    #
-    # Sustituye a `sudo systemsetup -settimezone`, que estuvo aqui del 2026-09-02 al -09-03 y
-    # se retiro por NO FIABLE: aplico la zona en 3 de 9 runs medidos, con la misma imagen de
-    # runner y el mismo sudo. El `### Error:-99` de `InternetServices.m` que imprimia NO era la
-    # causa —sale identico en los runs que SI aplicaron— y la causa ultima quedo sin cerrar.
-    # Como el paso no era `continue-on-error`, cada fallo tumbaba el job entero y dejaba el CI
-    # ejecutando CERO tests: cuatro commits de codigo entraron en 2.1 sin una sola corrida.
-    # Va a nivel de JOB, no de paso, para que un paso de test nuevo lo herede — olvidarse de
-    # aplicarlo es exactamente el modo de fallo que este bloque arregla.
-    # Una salida por tanda, con nombre fijo: en una matriz, si dos patas escriben la MISMA salida gana
-    # la última en acabar. Las junta el job `tests`.
-    outputs:
-      pure_1: ${{ steps.salida.outputs.pure_1 }}
-      pure_2: ${{ steps.salida.outputs.pure_2 }}
-      pure_3: ${{ steps.salida.outputs.pure_3 }}
-      rojos_1: ${{ steps.salida.outputs.rojos_1 }}
-      rojos_2: ${{ steps.salida.outputs.rojos_2 }}
-      rojos_3: ${{ steps.salida.outputs.rojos_3 }}
-      contexto: ${{ steps.salida.outputs.contexto }}
-      contexto_rojos: ${{ steps.salida.outputs.contexto_rojos }}
-    env:
-      TEST_RUNNER_TZ: America/Lima
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Seleccionar Xcode 27.1
-        run: bash qa/scripts/ci-xcode.sh
-      - name: Crear Secrets.xcconfig (placeholder para CI)
-        run: cp Secrets.xcconfig.template Secrets.xcconfig
-      # El reparto se calcula ANTES de arrancar el simulador. Medido en el primer run (21-nov): con el
-      # simulador recién arrancado el runner va tan cargado que el script, 1 s en local, tardó 1,5-3 min.
-      # Si falla, el paso falla aquí: nunca arranca `xcodebuild` sin selección.
-      - name: Reparto de la tanda (ci-unit-tandas.sh)
-        env:
-          TANDA: ${{ matrix.tanda }}
-          TOTAL: ${{ strategy.job-total }}
-        run: |
-          set -euo pipefail
-          bash qa/scripts/ci-unit-tandas.sh "$TANDA" "$TOTAL" > "$RUNNER_TEMP/seleccion-pure.txt"
-          bash qa/scripts/ci-unit-tandas.sh contexto > "$RUNNER_TEMP/seleccion-contexto.txt"
-      # Prepara y ARRANCA el simulador en segundo plano mientras se baja el build (2026-11-21): el
-      # primer `xcodebuild test` ya no paga el arranque del device. Si arrancarlo falla, lo arranca el
-      # test, como antes.
-      - name: Simulador del runner, en segundo plano
-        run: bash qa/scripts/ci-simulador-fondo.sh lanzar --arrancar
-      - name: Bajar el build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: unit-build
-      # Donde lo habría dejado el build local: `test-without-building` lo busca en `.ddp/Build/Products`.
-      - name: Desempaquetar el build
-        id: desempaquetar
-        timeout-minutes: 10
-        run: mkdir -p .ddp/Build && tar -C .ddp/Build -xf unit-build.tar && rm unit-build.tar
       # CUARENTENA (2026-11-17, propuesta P1 de verificación). Un rescate de los dos pasos de unit
       # solo vale si la prueba está en `qa/cuarentena.json`, y esa lista se lee de la RAMA BASE
       # (la del PR; en un push o la nocturna, la propia rama), NUNCA del PR: un PR no puede meterse
@@ -999,6 +978,7 @@ jobs:
       # `_meta.modo` del propio fichero en la base. Regla: `.claude/rules/ci-qa.md`.
       - name: Cuarentena de pruebas inestables (leída de la rama base)
         id: cuarentena
+        if: ${{ needs.changes.outputs.solo_compila != 'true' }}
         run: |
           dest="$RUNNER_TEMP/cuarentena-2.3.json"
           rm -f "$dest"
@@ -1017,10 +997,13 @@ jobs:
             printf 'ILEGIBLE: git fetch origin %s falló 3 veces\n' "$base" > "$dest"
           fi
           bash qa/scripts/ci-reintentar-rojos.sh --informe-cuarentena "$dest" || true
-      - name: Simulador del runner
-        id: sim
-        timeout-minutes: 25
-        run: bash qa/scripts/ci-simulador-fondo.sh esperar
+      # Este Mac pudo llegar tarde: si el ayudante ya cogió la primera mitad, no se repite.
+      - name: ¿Quién corre la primera mitad?
+        id: libre_1
+        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py libre --mitad 1
       # YalaTests SALVO las 7 clases que crean un ModelContext (van en el paso siguiente).
       # BLOQUEANTE desde el 2026-10-10: sin `continue-on-error`, un rojo que siga rojo tras sus
       # reintentos pone `tests` en rojo y el auto-merge no mergea (ver «LOS UNIT BLOQUEAN» arriba
@@ -1041,25 +1024,22 @@ jobs:
       # pero si una imagen lo trae, tres vueltas volverían a rozar el tope. Nadie sube esos
       # diagnósticos: el `.xcresult` y el log bastan.
       #
-      # EN TANDAS DESDE EL 2026-11-21: la selección sale de `ci-unit-tandas.sh` (una parte de
-      # pure-logic, por tiempos; la última tanda corre «todo menos lo de las otras»). La lista de las
-      # 7 clases context-based vive allí.
-      - name: Unit tests (YalaTests pure-logic)
+      # EN DOS MITADES DESDE EL 2026-12-24 (`ci-unit-tandas.sh 1 2` y `2 2`, por tiempos; ver «DOS MAC POR PR»).
+      # `--primera-prueba 900` (YAL-556: cortar la vuelta que no arranca; era 360 en los Mac que no compilaban):
+      # recién compilado, la primera prueba salió entre 4 y 8 min.
+      # 45 de tope por mitad: las dos juntas, medidas entre 39 y 46 min, más la holgura de una vuelta de rescate.
+      - name: Unit tests (YalaTests pure-logic, primera mitad)
         id: unit_pure
-        # 40 desde el 2026-11-21: la tanda corre un tercio de lo que tenía 55 de tope entero (máximo
-        # verde 36,9 el 19-nov), más holgura para el arranque y las vueltas de un flaky rescatado.
-        timeout-minutes: 40
-        run: |
+        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1.outputs.correr != 'no' }}
+        timeout-minutes: 45
+        run: &correr_mitad_1 |
           set -euo pipefail
-          seleccion=$(cat "$RUNNER_TEMP/seleccion-pure.txt")
-          [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de esta tanda llegó vacía."; exit 1; }
-          # `--primera-prueba 360` (2026-12-17, YAL-556): si en 6 min no ha corrido ninguna prueba, la
-          # vuelta se corta con su motivo y se relanza en otro runtime. En 56 tandas sanas la primera
-          # prueba salió entre 65 y 211 s; con la imagen 20261216 se agotaban aquí los 40 min sin
-          # ninguna. Todas las vueltas cortadas = rojo, nunca verde.
+          seleccion=$(bash qa/scripts/ci-unit-tandas.sh 1 2)
+          [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de pure-logic llegó vacía."; exit 1; }
           # Un argumento por línea y sin espacios (nombres de tipo): el troceo es el buscado.
           # shellcheck disable=SC2086
-          bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 --primera-prueba 360 \
+          bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 --primera-prueba 900 \
+            --dir "$RUNNER_TEMP/rojos-mitad-1" \
             --al-cortar "bash qa/scripts/ci-simulador-fondo.sh foto" \
             --tras-corte "bash qa/scripts/ci-simulador-fondo.sh otro" \
             --cuarentena "$RUNNER_TEMP/cuarentena-2.3.json" -- \
@@ -1081,15 +1061,13 @@ jobs:
       # aqui se leeria como «la suite no llego a correr» en vez de como el rojo de pure-logic que
       # es. Y solo cuesta minutos en corridas que ya estan en rojo.
       #
-      # SOLO EN LA TANDA 1 DESDE EL 2026-11-21, a la vez que pure-logic corre en las tandas 2 y 3. Corre
-      # aunque pure-logic de esta tanda salga en rojo; no si falta el build o el simulador.
       - name: Unit tests (YalaTests context-based)
         id: unit_context
-        if: ${{ !cancelled() && matrix.tanda == 1 && steps.desempaquetar.outcome == 'success' && steps.sim.outcome == 'success' }}
+        if: ${{ !cancelled() && env.MITAD == '1' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1.outputs.correr != 'no' }}
         timeout-minutes: 10
-        run: |
+        run: &correr_contexto |
           set -euo pipefail
-          seleccion=$(cat "$RUNNER_TEMP/seleccion-contexto.txt")
+          seleccion=$(bash qa/scripts/ci-unit-tandas.sh contexto)
           [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de context-based llegó vacía."; exit 1; }
           # El simulador en uso: pure-logic puede haber cambiado de runtime tras un corte.
           udid=$(bash qa/scripts/ci-simulador-fondo.sh udid)
@@ -1106,56 +1084,110 @@ jobs:
             -collect-test-diagnostics never \
             --- \
             $seleccion
-      # Lo que tardó cada suite de esta tanda, sacado del `.xcresult` de la primera vuelta. Con estos
-      # ficheros se regenera la tabla del reparto (`ci-unit-tiempos.py generar <run>`). Advisory: si
-      # falla, la tanda no se entera.
-      #
-      # Tope de 5 min (2026-12-17): con la máquina atascada, leer el `.xcresult` tardó 18-22 min, el job
-      # agotaba sus 75 y GitHub lo cancelaba SIN registro (404): no quedaba ni la imagen en que corrió.
+      # La segunda mitad es de quien llegue antes. Corre aunque la primera haya salido en rojo, para dar todos los rojos.
+      - name: ¿Quién corre la segunda mitad?
+        id: libre_2
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py libre --mitad 2
+      - name: Unit tests (YalaTests pure-logic, segunda mitad)
+        id: unit_pure_2
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_2.outputs.correr != 'no' }}
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          seleccion=$(bash qa/scripts/ci-unit-tandas.sh 2 2)
+          [ -n "$seleccion" ] || { echo "::error title=Reparto::La selección de la segunda mitad llegó vacía."; exit 1; }
+          # El simulador en uso: la primera mitad puede haber cambiado de runtime tras un corte.
+          udid=$(bash qa/scripts/ci-simulador-fondo.sh udid)
+          # Un argumento por línea y sin espacios (nombres de tipo): el troceo es el buscado.
+          # shellcheck disable=SC2086
+          bash qa/scripts/ci-reintentar-rojos.sh --vueltas 3 --primera-prueba 900 \
+            --dir "$RUNNER_TEMP/rojos-mitad-2" \
+            --al-cortar "bash qa/scripts/ci-simulador-fondo.sh foto" \
+            --tras-corte "bash qa/scripts/ci-simulador-fondo.sh otro" \
+            --cuarentena "$RUNNER_TEMP/cuarentena-2.3.json" -- \
+            test-without-building \
+            -scheme "Yala Dev" \
+            -project Yala.xcodeproj \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath .ddp \
+            -parallel-testing-enabled NO \
+            -collect-test-diagnostics never \
+            --- \
+            $seleccion
+      # El ayudante, si acabó lo suyo y el principal no ha empezado (GitHub no le dio máquina): la primera mitad y context-based.
+      - name: ¿Le falta la primera mitad al otro Mac?
+        id: libre_1b
+        if: ${{ !cancelled() && env.MITAD == '2' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py libre --mitad 1
+      - name: Unit tests (YalaTests pure-logic, primera mitad)
+        id: unit_pure_b
+        if: ${{ !cancelled() && env.MITAD == '2' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1b.outputs.correr != 'no' }}
+        timeout-minutes: 45
+        run: *correr_mitad_1
+      - name: Unit tests (YalaTests context-based)
+        id: unit_context_b
+        if: ${{ !cancelled() && env.MITAD == '2' && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' && steps.libre_1b.outputs.correr != 'no' }}
+        timeout-minutes: 10
+        run: *correr_contexto
+      # Lo que tardó cada suite, sacado del `.xcresult` de la primera vuelta. Con estos ficheros se
+      # regenera la tabla del reparto (`ci-unit-tiempos.py generar <run>`). Advisory. Tope de 5 min (2026-12-17):
+      # con la máquina atascada, leer el `.xcresult` tardó 18-22 min y el job moría por su tope sin registro.
       - name: Tiempos por suite
-        if: ${{ !cancelled() && steps.unit_pure.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
         continue-on-error: true
         timeout-minutes: 5
-        env:
-          TANDA: ${{ matrix.tanda }}
-        run: python3 qa/scripts/ci-unit-tiempos.py extraer "$RUNNER_TEMP/reintentar-rojos/vuelta-1.xcresult" "unit-tiempos-$TANDA.json"
+        run: |
+          mkdir -p unit-tiempos
+          for k in 1 2; do
+            x="$RUNNER_TEMP/rojos-mitad-$k/vuelta-1.xcresult"
+            [ ! -e "$x" ] || python3 qa/scripts/ci-unit-tiempos.py extraer "$x" "unit-tiempos/unit-tiempos-$k.json"
+          done
       - name: Subir los tiempos por suite
-        if: ${{ !cancelled() && steps.unit_pure.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.solo_compila != 'true' }}
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-tiempos-${{ matrix.tanda }}
-          path: unit-tiempos-${{ matrix.tanda }}.json
+          name: unit-tiempos-${{ env.MITAD }}
+          path: unit-tiempos
           if-no-files-found: ignore
           retention-days: 30
           overwrite: true
-      - name: Resultado de la tanda
-        id: salida
-        if: ${{ always() }}
-        env:
-          TANDA: ${{ matrix.tanda }}
-          PURE: ${{ steps.unit_pure.outcome }}
-          ROJOS: ${{ steps.unit_pure.outputs.rojos }}
-          CONTEXTO: ${{ steps.unit_context.outcome }}
-          CONTEXTO_ROJOS: ${{ steps.unit_context.outputs.rojos }}
-        run: |
-          {
-            echo "pure_$TANDA=$PURE"
-            echo "rojos_$TANDA=$ROJOS"
-            if [ "$TANDA" = 1 ]; then
-              echo "contexto=$CONTEXTO"
-              echo "contexto_rojos=$CONTEXTO_ROJOS"
-            fi
-          } >> "$GITHUB_OUTPUT"
 
-  # El check que exige el ruleset de 2.3 (NO cambiar el nombre). Ver «EN TRES JOBS» arriba de `build`.
-  # Ubuntu: solo junta resultados. Corre aunque `build` o una tanda fallen (`!cancelled()`), para dar el
+  # El check que exige el ruleset de 2.3 (NO cambiar el nombre). Ver «DOS MAC POR PR» arriba de `unit`.
+  # Ubuntu: solo junta resultados. Corre aunque el build o una tanda fallen (`!cancelled()`), para dar el
   # rojo con su motivo; si el diff es solo docs se salta, como antes, y el ruleset lo da por bueno.
+  # El segundo Mac de un PR: los mismos pasos que `unit`, empezando por la otra mitad. Ver «DOS MAC POR PR».
+  unit-ayudante:
+    name: Unit tests (ayudante)
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.run_tests != 'false' }}
+    continue-on-error: true
+    runs-on: xcode-27
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read
+    env:
+      TEST_RUNNER_TZ: America/Lima
+      MITAD: "2"
+      SIM_ALIGERAR: "1"
+      SOLO_COMPILA: ${{ needs.changes.outputs.solo_compila }}
+    steps: *pasos_unit
+
   tests:
-    needs: [changes, build, unit]
+    needs: [changes, unit]
     if: ${{ !cancelled() && needs.changes.outputs.run_tests != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 100: si `unit` se quedó sin máquina, espera hasta 90 min a que el ayudante lo corra todo (Linux, sin coste).
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
     # Lo que el job del aviso necesita para leer que paso de verdad. `outcome` guarda lo
     # que devolvio el comando; `conclusion` es el que `continue-on-error` pinta de verde (en
     # los unit ya coinciden: desde el 2026-10-10 no llevan `continue-on-error`).
@@ -1191,23 +1223,28 @@ jobs:
         id: contexto
         run: echo "ui_tocaba=$UI_TOCABA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Cómo acabó cada pieza, la corriera el Mac que la corriera. Si falta alguna y el ayudante sigue vivo, lo espera.
+      - name: Qué corrió cada Mac (ci-unit-relevo.py)
+        id: piezas
+        if: ${{ needs.changes.outputs.solo_compila != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/ci-unit-relevo.py veredicto --tope 5400
       # Falla cerrado: rojo si el build o cualquier tanda no corrió o no salió en verde. Banco:
       # `ci-unit-resultado-test.sh`; `ci-unit-bloqueante-test.sh` vigila que este paso siga aquí.
       - name: Veredicto de los unit (ci-unit-resultado.sh)
         id: veredicto
         if: ${{ needs.changes.outputs.solo_compila != 'true' }}
         env:
-          TANDAS: "1 2 3"
-          BUILD: ${{ needs.build.result }}
-          UNIT: ${{ needs.unit.result }}
-          PURE_1: ${{ needs.unit.outputs.pure_1 }}
-          PURE_2: ${{ needs.unit.outputs.pure_2 }}
-          PURE_3: ${{ needs.unit.outputs.pure_3 }}
-          ROJOS_1: ${{ needs.unit.outputs.rojos_1 }}
-          ROJOS_2: ${{ needs.unit.outputs.rojos_2 }}
-          ROJOS_3: ${{ needs.unit.outputs.rojos_3 }}
-          CONTEXTO: ${{ needs.unit.outputs.contexto }}
-          CONTEXTO_ROJOS: ${{ needs.unit.outputs.contexto_rojos }}
+          TANDAS: "1 2"
+          BUILD: ${{ steps.piezas.outputs.build }}
+          UNIT: ${{ steps.piezas.outcome }}
+          PURE_1: ${{ steps.piezas.outputs.pure_1 }}
+          ROJOS_1: ${{ needs.unit.outputs.rojos_1 || (steps.piezas.outputs.pure_1 == 'failure' && '(en el job del ayudante)' || '') }}
+          PURE_2: ${{ steps.piezas.outputs.pure_2 }}
+          ROJOS_2: ${{ needs.unit.outputs.rojos_2 || (steps.piezas.outputs.pure_2 == 'failure' && '(en el job del ayudante)' || '') }}
+          CONTEXTO: ${{ steps.piezas.outputs.contexto }}
+          CONTEXTO_ROJOS: ${{ needs.unit.outputs.contexto_rojos || (steps.piezas.outputs.contexto == 'failure' && '(en el job del ayudante)' || '') }}
         run: bash qa/scripts/ci-unit-resultado.sh
       # El push a la rama de trabajo solo compila: el veredicto es el del build. Falla cerrado igual:
       # cualquier cosa que no sea `success` es rojo.
@@ -1215,7 +1252,7 @@ jobs:
         id: solo_compila
         if: ${{ needs.changes.outputs.solo_compila == 'true' }}
         env:
-          BUILD: ${{ needs.build.result }}
+          BUILD: ${{ needs.unit.outputs.build }}
         run: |
           {
             echo "### Unit tests"

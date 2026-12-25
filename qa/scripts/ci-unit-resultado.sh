@@ -12,9 +12,12 @@
 # nada quedó en rojo. Por eso falla cerrado: un resultado vacío (tanda cancelada, salida perdida,
 # build caído) es rojo, nunca «no aplica».
 #
+# DESDE EL 2026-12-24 (YAL-738) `BUILD` es el `outcome` de compilar en el job `unit`, y las tandas son dos mitades:
+# la segunda la corre `unit` o su ayudante (`ci-unit-relevo.py`), y aquí llega su resultado venga de donde venga.
+#
 # Entorno:
-#   BUILD, UNIT            `needs.<job>.result` de `build` y de la matriz `unit`
-#   TANDAS                 las tandas de la matriz, separadas por espacios («1 2 3»)
+#   BUILD, UNIT            el resultado de compilar y `needs.unit.result`
+#   TANDAS                 las tandas que hay que mirar, separadas por espacios («1 2»)
 #   PURE_<k>, ROJOS_<k>    `outcome` del paso pure-logic de la tanda k y los tests que siguen en rojo
 #   CONTEXTO, CONTEXTO_ROJOS   lo mismo, del paso context-based (corre en la tanda 1)
 #

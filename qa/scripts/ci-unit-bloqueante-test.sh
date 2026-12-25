@@ -10,25 +10,27 @@
 # PR en cola entraba con un unit en rojo. Volver a ponerlo no da ningún error —el CI sigue verde—,
 # y por eso lo vigila este banco. Ticket: `ci-warns-but-does-not-block`.
 #
-# DESDE EL 2026-11-21 los unit corren en el job `unit` (matriz de tandas) y el check `tests` es un
+# DESDE EL 2026-12-24 (YAL-738) el job `unit` y `unit-ayudante`, con los mismos pasos, compilan y se
+# reparten pure-logic en dos mitades; si solo llega un Mac, lo corre todo. Del 2026-11-21 a ese día eran `build` y una matriz de tandas. El check `tests` es un
 # job aparte que junta sus resultados (`ci-unit-resultado.sh`). Las reglas 1-4 miran los pasos del
 # job `unit`; la 5, que `tests` siga siendo el veredicto de verdad.
 #
 # Lo que comprueba:
-#   1. Ningún paso que corra tests (`test-without-building` o `ci-reintentar-rojos.sh`) lleva
+#   1. Ningún paso que corra tests (`test-without-building` o el script de reintentos) lleva
 #      `continue-on-error`, en ninguna de sus formas (`true`, una expresión `${{ }}`…). Solo
 #      `false` explícito pasa.
-#   2. Los dos pasos de unit existen (`id: unit_pure`, `id: unit_context`), corren tests, y en el job
-#      hay al menos dos pasos de test: un renombrado no puede dejar el banco mirando un job vacío.
+#   2. Los pasos de unit existen (`id: unit_pure`, `unit_pure_2` y `unit_context`, y la vuelta del ayudante, `_b`), corren tests, y en el job
+#      hay al menos cinco pasos de test: un renombrado no puede dejar el banco mirando un job vacío.
 #   3. `unit_context` corre aunque `unit_pure` salga en rojo (`if:` con `!cancelled()`). Sin eso, un
 #      rojo de pure-logic lo saltaría y el job `aviso` leería ese `skipped` como «la suite no llegó
 #      a correr»: el mismo rojo contado como otro.
 #   4. Ningún paso de test repite la suite entera con `-retry-tests-on-failure`. Con Swift Testing
 #      ese flag repite TODA la selección hasta 3 veces (ver `ci-reintentar-rojos.sh`), y un rojo
 #      triplicado se come el tope del job.
-#   5. El job `tests` existe, espera a `build` y a `unit`, corre `ci-unit-resultado.sh` sin
-#      `continue-on-error`, y su `TANDAS` es exactamente la lista de la matriz de `unit`, con una salida
-#      `pure_N` en `unit` por cada tanda. Si no cuadran, una tanda podría quedar sin mirar.
+#   5. El job `tests` existe, espera a `unit`, corre `ci-unit-resultado.sh` sin `continue-on-error`, y juzga lo
+#      que `ci-unit-relevo.py veredicto` leyó de los dos Mac, sin atajos. `unit_pure` corre el reparto `1 2`, `unit_pure_2` el `2 2` y
+#      `unit_context` el resto: con otro reparto quedarían suites sin correr y el check saldría verde.
+#   6. Las pruebas solo se saltan en el push que solo compila, nunca por otra condición.
 set -uo pipefail
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -92,9 +94,15 @@ def cuerpo(paso):
     return "\n".join(l for l in paso if not l.lstrip().startswith("#"))
 
 motivos = []
-de_test = [p for p in pasos if re.search(r"test-without-building|ci-reintentar-rojos\.sh", cuerpo(p))]
-if len(de_test) < 2:
-    motivos.append(f"solo {len(de_test)} paso(s) de test en el job `unit` (se esperan al menos 2)")
+IDS = ("unit_pure", "unit_pure_2", "unit_context", "unit_pure_b", "unit_context_b")
+# Un `run: *ancla` corre lo que diga su `run: &ancla |`.
+anclas = {m.group(1): cuerpo(p) for p in pasos if (m := re.search(r"^        run: &(\w+) \|$", cuerpo(p), re.M))}
+def corre(paso):
+    alias = re.fullmatch(r"\*(\w+)", campo(paso, "run") or "")
+    return anclas.get(alias.group(1), "") if alias else cuerpo(paso)
+de_test = [p for p in pasos if re.search(r"test-without-building|ci-reintentar-rojos\.sh", corre(p))]
+if len(de_test) < 5:
+    motivos.append(f"solo {len(de_test)} paso(s) de test en el job `unit` (se esperan al menos 5)")
 
 for p in de_test:
     nombre = campo(p, "id") or campo(p, "name") or "?"
@@ -105,7 +113,7 @@ for p in de_test:
         motivos.append(f"`{nombre}` repite la suite entera con -retry-tests-on-failure")
 
 ids = {campo(p, "id"): p for p in pasos if campo(p, "id")}
-for requerido in ("unit_pure", "unit_context"):
+for requerido in IDS:
     if requerido not in ids:
         motivos.append(f"falta el paso `id: {requerido}`")
     elif not any(ids[requerido] is p for p in de_test):
@@ -125,9 +133,8 @@ def clave_job(job, nombre):
     return None
 
 needs = clave_job(final, "needs") or ""
-for requerido in ("build", "unit"):
-    if not re.search(r"\b" + requerido + r"\b", needs):
-        motivos.append(f"el job `tests` no espera a `{requerido}` (needs: {needs or 'nada'})")
+if not re.search(r"\bunit\b", needs):
+    motivos.append(f"el job `tests` no espera a `unit` (needs: {needs or 'nada'})")
 # Por el `run:`, no por el nombre del paso: el nombre también cita el script.
 veredicto = [p for p in pasos_de(final) if re.search(r"ci-unit-resultado\.sh", campo(p, "run") or "")]
 if not veredicto:
@@ -136,17 +143,41 @@ for p in veredicto:
     coe = campo(p, "continue-on-error")
     if coe is not None and coe.lower() != "false":
         motivos.append(f"el veredicto lleva continue-on-error: {coe}")
-m = re.search(r"^\s*tanda:\s*\[([^\]]*)\]", "\n".join(job), re.M)
-matriz = [x.strip() for x in m.group(1).split(",")] if m else []
-if not matriz:
-    motivos.append("no encuentro la matriz `tanda: [...]` del job `unit`")
-t = re.search(r'^\s*TANDAS:\s*"([^"]*)"', "\n".join(final), re.M)
-tandas = t.group(1).split() if t else []
-if tandas != matriz:
-    motivos.append(f"TANDAS del job `tests` ({tandas}) no es la matriz de `unit` ({matriz})")
-for k in matriz:
-    if not re.search(rf"^\s*pure_{k}:", "\n".join(job), re.M):
-        motivos.append(f"el job `unit` no expone `pure_{k}`: la tanda {k} no llegaría al veredicto")
+texto_job = "\n".join(l for l in job if not l.lstrip().startswith("#"))
+texto_final = "\n".join(l for l in final if not l.lstrip().startswith("#"))
+for paso, reparto in (("unit_pure", "1 2"), ("unit_pure_2", "2 2"), ("unit_context", "contexto"),
+                      ("unit_pure_b", "1 2"), ("unit_context_b", "contexto")):
+    if paso in ids and f"seleccion=$(bash qa/scripts/ci-unit-tandas.sh {reparto})" not in corre(ids[paso]):
+        motivos.append(f"`{paso}` no corre el reparto `{reparto}`: quedarían suites sin correr")
+if not re.search(r"^      build: \$\{\{ steps\.build\.outcome \}\}$", texto_job, re.M):
+    motivos.append("el job `unit` no expone `build` desde steps.build.outcome: el push que solo compila no se juzga")
+if not re.search(r'^          TANDAS: "1 2"$', texto_final, re.M):
+    motivos.append("el veredicto no mira las dos mitades (TANDAS)")
+for var, fuente in (("BUILD", "outputs.build"), ("UNIT", "outcome"), ("PURE_1", "outputs.pure_1"),
+                    ("PURE_2", "outputs.pure_2"), ("CONTEXTO", "outputs.contexto")):
+    if not re.search(rf"^          {var}: \$\{{\{{ steps\.piezas\.{re.escape(fuente)} \}}\}}$", texto_final, re.M):
+        motivos.append(f"el veredicto no lee {var} de steps.piezas.{fuente}")
+piezas = next((p for p in pasos_de(final) if campo(p, "id") == "piezas"), None)
+if piezas is None or not re.search(r"^python3 qa/scripts/ci-unit-relevo\.py veredicto( --tope [0-9]+)?$", campo(piezas, "run") or ""):
+    motivos.append("`tests` no pregunta qué corrió cada Mac")
+elif campo(piezas, "continue-on-error"):
+    motivos.append("`piezas` lleva continue-on-error")
+ayudante = bloque("unit-ayudante") or []
+if not any(l.rstrip() == "    steps: *pasos_unit" for l in ayudante):
+    motivos.append("el ayudante no corre los mismos pasos que `unit`")
+
+# 6. Cuándo se saltan.
+PRIMERA = ["env.MITAD=='1'", "steps.libre_1.outputs.correr!='no'"]
+AL_FINAL = ["env.MITAD=='2'", "steps.libre_1b.outputs.correr!='no'"]
+DE_CADA_UNO = {"unit_pure": PRIMERA, "unit_context": PRIMERA, "unit_pure_2": ["steps.libre_2.outputs.correr!='no'"],
+               "unit_pure_b": AL_FINAL, "unit_context_b": AL_FINAL}
+for requerido in IDS:
+    cond = campo(ids[requerido], "if") if requerido in ids else None
+    resto = re.sub(r"\s", "", cond or "").replace("${{", "").replace("}}", "")
+    for permitido in (*DE_CADA_UNO[requerido], "needs.changes.outputs.solo_compila!='true'", "!cancelled()", "steps.build.outcome=='success'"):
+        resto = resto.replace(permitido, "")
+    if resto.replace("&&", ""):
+        motivos.append(f"`{requerido}` se salta por otra condición: {cond}")
 
 for m in motivos:
     print(m)
@@ -174,6 +205,7 @@ cae() {
 # Si el patrón no casa, el mutante no existe: eso es un MAL, no un verde.
 mutar() {
   local destino="$1" modo="$2" patron="$3" texto="${4:-}"
+  [ "$modo" != cambia_tras ] || texto="$4"$'\n'"$5"
   python3 - "$REAL" "$T/$destino" "$modo" "$patron" "$texto" <<'PY'
 import re, sys
 src, dst, modo, patron, texto = sys.argv[1:]
@@ -183,6 +215,12 @@ if i is None:
     sys.exit(3)
 if modo == "tras":
     lineas.insert(i + 1, texto)
+elif modo == "cambia_tras":  # patron y, en texto, «patrón de la línea, salto, texto nuevo»: la primera que case después
+    sub, nuevo = texto.split("\n", 1)
+    k = next((k for k in range(i + 1, len(lineas)) if re.search(sub, lineas[k])), None)
+    if k is None:
+        sys.exit(3)
+    lineas[k] = nuevo
 elif modo == "borra":
     del lineas[i]
 else:
@@ -210,9 +248,9 @@ caso "continue-on-error como expresión"   'continue-on-error: ${{' \
 caso "continue-on-error: false explícito sigue valiendo" PASA \
   tras '^        id: unit_pure$' '        continue-on-error: false'
 caso "context-based sin if: !cancelled()" 'no lleva `if:` con !cancelled()' \
-  borra '^        if: .*matrix\.tanda == 1'
+  cambia_tras '^        id: unit_context$' '^        if: ' "        if: \${{ env.MITAD == '1' && steps.build.outcome == 'success' }}"
 caso "-retry-tests-on-failure en un paso de test" "-retry-tests-on-failure" \
-  tras '^            -collect-test-diagnostics never \\$' '            -retry-tests-on-failure \\'
+  tras '^            -parallel-testing-enabled NO \\$' '            -retry-tests-on-failure \\'
 caso "renombrar el id de context-based"   'falta el paso `id: unit_context`' \
   cambia '^        id: unit_context$' '        id: unit_otro'
 
@@ -221,9 +259,27 @@ caso "continue-on-error en el veredicto"    "el veredicto lleva continue-on-erro
 caso "el veredicto ya no corre el script"   "ya no corre" \
   cambia '^        run: bash qa/scripts/ci-unit-resultado\.sh$' '        run: echo verde'
 caso "tests deja de esperar a unit"         'no espera a `unit`' \
-  cambia '^    needs: \[changes, build, unit\]$' '    needs: [changes, build]'
-caso "una tanda más en la matriz y no en TANDAS" "no es la matriz" \
-  cambia '^        tanda: \[1, 2, 3\]$' '        tanda: [1, 2, 3, 4]'
+  cambia '^    needs: \[changes, unit\]$' '    needs: [changes]'
+caso "la segunda mitad corre solo una parte" 'no corre el reparto `2 2`' \
+  cambia 'ci-unit-tandas\.sh 2 2\)' '          seleccion=$(bash qa/scripts/ci-unit-tandas.sh 2 3)'
+caso "la segunda mitad se salta sin que la corra nadie" "se salta por otra condición" \
+  cambia "steps\.libre_2\.outputs\.correr != 'no'" "        if: \${{ !cancelled() && env.MITAD == '2' }}"
+caso "el ayudante deja de correr la primera cuando falta unit" 'falta el paso `id: unit_pure_b`' \
+  cambia '^        id: unit_pure_b$' '        id: otro'
+caso "el ayudante corre otra cosa en la primera" 'no corre el reparto `1 2`' \
+  cambia '^        run: \*correr_mitad_1$' '        run: *correr_contexto'
+caso "tests no pregunta qué corrió cada Mac" 'no pregunta qué corrió cada Mac' \
+  cambia 'ci-unit-relevo\.py veredicto' '        run: echo pure_2=success >> "$GITHUB_OUTPUT"'
+caso "tests da por buena la pregunta fallida" '`piezas` lleva continue-on-error' \
+  tras '^        id: piezas$' '        continue-on-error: true'
+caso "el veredicto da por buena la segunda mitad" "no lee PURE_2" \
+  cambia '^          PURE_2: ' '          PURE_2: success'
+caso "el veredicto solo mira la primera mitad" "no mira las dos mitades" \
+  cambia '^          TANDAS: ' '          TANDAS: "1"'
+caso "pure-logic se salta en los PR"        "se salta por otra condición" \
+  tras '^        id: unit_pure$' "        if: \${{ github.event_name != 'pull_request' }}"
+caso "el veredicto no mira pure-logic"      "no lee PURE_1" \
+  cambia '^          PURE_1: ' '          PURE_1: success'
 
 echo
 if [ "$fallos" -eq 0 ]; then

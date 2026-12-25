@@ -11,7 +11,7 @@
 #
 #   bash qa/scripts/ci-allowlist-test.sh
 #
-# Sale 0 si los 15 casos pasan. Al tocar la allowlist, volver a dejarlo en 15/15 y añadir
+# Sale 0 si los 19 casos pasan. Al tocar la allowlist, volver a dejarlo en 19/19 y añadir
 # el caso nuevo — con su gemelo negativo, la ruta vecina que NO debe saltarse.
 
 set -uo pipefail
@@ -48,10 +48,14 @@ t SALTA "solo documentacion"                 docs/ESTADO.md tickets/x.md README.
 t SALTA "marketing y web"                    marketing/ficha.md Web/index.html
 t SALTA "solo el encargo de la sesion"       encargos/lanzados/2026-11-04-lote-t6-ci.md
 t SALTA "encargo + ticket + docs"            encargos/lanzados/x.md tickets/done/y.md docs/z.md
+t SALTA "solo el índice de cobertura"        qa/coverage/groups/2026-12-21-x.json qa/coverage/_meta.json
+t SALTA "capturas, hooks de git y políticas" capturas/2026-12-03/a.png .githooks/pre-commit SECURITY.md REVIEW.md
 
 echo "== Sigue corriendo: esto SI decide como se construye o se verifica"
 t CORRE "qa/scripts (el vecino de qa/cloud)" qa/scripts/worktree-stamp.sh
 t CORRE "el validador del indice"            qa/validate-coverage.py
+t CORRE "vecinos de qa/coverage"             qa/cobertura.py
+t CORRE "la cuarentena"                      qa/cuarentena.json
 t CORRE "codigo de la app"                   Yala/App/Views/Panel/PanelView.swift
 t CORRE "tests de la app"                    YalaTests/CloudSync/StagingTestCredentials.swift
 t CORRE "el proyecto Xcode"                  Yala.xcodeproj/project.pbxproj

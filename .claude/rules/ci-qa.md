@@ -19,23 +19,48 @@ casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
 los lista). El de `2.2` se borró el 2026-12-04 junto con su rama.
 
 El push a la rama por defecto solo compila desde el 2026-12-01: sus unit y su UI los cubre la nocturna. Desde el
-2026-12-09 esa rama es `2.4`; el push a `1.0` corre las tandas de unit enteras (`on.push` y job `build`
+2026-12-09 esa rama es `2.4`; el push a `1.0` corre las tandas de unit enteras (`on.push` y job `unit`
 de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
 |---|---|---|
-| Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `build` → `unit` (3 tandas) → `tests` |
+| Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `unit` y `unit-ayudante` → `tests` |
 | UI (XCUITest) | No: advisory y solo en la nocturna | job `ui` |
 | UI de lo tocado | No corre en el CI: solo en el paso 3 de `/gate`, en local | `qa/scripts/interfaz-de-lo-tocado.py` |
 | Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de la rama base) |
 | El aviso a Grok | No, salvo que no quede ningún canal | job `aviso` |
 
-## Los unit van en tres jobs, y `tests` es solo su veredicto (2026-11-21)
+## Un PR pide dos Mac y le basta uno (2026-12-24, YAL-738)
+
+`unit` y `unit-ayudante` tienen los mismos pasos (ancla `pasos_unit`). Los dos compilan; `unit` empieza por la primera
+mitad de pure-logic y context-based, y `unit-ayudante` por la segunda; el que acaba la suya coge la otra si nadie la ha
+empezado (`ci-unit-relevo.py`). Si GitHub solo da uno, ese lo corre todo. Antes hacían falta cuatro: `build` y tres tandas.
+
+- **Lo que manda es cuántas máquinas hacen falta para salir en verde.** Del 22 al 24-dic GitHub no dio Mac al 47 % de los
+  jobs que lo pidieron (actions/runner-images#15291) y los demás esperaron 11-42 min de mediana. **No añadas un job
+  `xcode-27` del que dependa `tests`**: cada uno puede dejar el PR entero esperando un relanzamiento.
+- **El verde de esos dos jobs no prueba nada; el de `tests`, sí.** Salen verdes también cuando se saltaron sus pruebas, y
+  llevan `continue-on-error`. `tests` mira los PASOS de los dos: una pieza que nadie corrió es roja. Si renombras un paso o
+  un job, cambia las constantes de `ci-unit-relevo.py` y `PAREJA` de `relanzar-no-adquiridos.py` (los bancos lo cazan).
+- **No se parte dentro del Mac.** El límite del runner es la memoria (7,5 GB), no los núcleos: dos o tres
+  simuladores a la vez tardan más que uno, también aligerados. Medido en `tickets/done/yala-ci-bajo-60-minutos.md`.
+- **El simulador arranca aligerado** (`SIM_ALIGERAR=1` → `ci-simulador-aligerar.sh`): 136 servicios de iOS que Yala no
+  usa se apagan antes del primer arranque. Si una prueba nueva necesita uno, quítalo de esa lista. **No apagues**
+  `nanoregistryd` (el arranque no acaba nunca) ni `sleepd` (SpringBoard gira sin parar). Pruébalo en local:
+  crea un simulador, `ci-simulador-aligerar.sh <udid>`, `simctl boot` y `bootstatus`. No está en el job `ui`.
+- **El Mac corre callado** (`ci-callar-mac.sh`: sin Spotlight, spindump ni ReportCrash): 32 min la suite entera frente a
+  39-45 en el experimento, y 37 frente a 41 en el PR. Un cierre inesperado no deja informe `.ips`; si lo necesitas, quita el paso en la rama que lo investigue.
+- **Un run en `failure` con `tests` verde es normal**: GitHub lo marca así cuando no dio uno de los dos Mac. Mira `tests`.
+- **La mediana se mide con** `docs/ci-macos-propuesta/medicion/mediana_pr.py`, que separa los PR de solo documentos de los
+  que llevan código: juntos, la cifra depende más de cuántos fueron de documentos que del CI.
+- Las secciones de abajo que hablan de «el job `build`» y «las tandas del job `unit`» valen para los pasos de este job.
+
+## Compilar, repartir y juzgar los unit (2026-11-21)
 
 Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR que compilaba tardaba
 ~66 min en el p50: build desde cero (~27), pure-logic (~23) y context-based (~4) en serie en un runner.
 
-- **`build`** compila una vez y sube los productos. **Reusa el DerivedData del último build de su rama base**
+- **Compilar**: una vez. **Reusa el DerivedData del último build de su rama base**
   (`actions/cache`, clave = Xcode + `Package.resolved` + commit). Medido en la Max: frío 214 s; mismo
   checkout 23 s; cambio dentro de una vista 47 s; solo un test 65 s; cambio de interfaz en un fichero
   central 192 s. **La ruta tiene que ser la misma** (copiado a otra, recompila entero) y la caché de
@@ -61,18 +86,15 @@ Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR
   **Nada escribe en `.ddp` mientras se restaura**: el simulador en segundo plano valida con su propio
   DerivedData (`SIM_DERIVED`). Con `.ddp`, su `-showdestinations` resolvía paquetes en
   `.ddp/SourcePackages` a la vez que `tar` extraía ahí, y la caché salía «no encontrada» (run 44924790889).
-- **`unit`** es una matriz de 3 tandas. El reparto lo hace `qa/scripts/ci-unit-tandas.sh` por los
+- **Las tandas**: el reparto lo hace `qa/scripts/ci-unit-tandas.sh` por los
   tiempos de `qa/ci-unit-tiempos.json`; la última tanda corre «todo menos lo de las otras», así que
-  una suite nueva nunca se queda fuera. Context-based corre en la tanda 1, a la vez que las otras.
+  una suite nueva nunca se queda fuera. Context-based corre después, en el simulador de la tanda 1.
   La lista de sus 7 clases vive en ese script, en un solo sitio.
 - **`tests`** (Ubuntu) junta resultados con `ci-unit-resultado.sh` y **falla cerrado**: rojo si el
   build o cualquier tanda no corrió o no salió en verde. Es el check que exige el ruleset: **no se
-  renombra**, y nunca se le pone `continue-on-error`. `ci-unit-bloqueante-test.sh` lo vigila, junto con
-  que `TANDAS` cuadre con la matriz.
-- **Tabla de tiempos.** Cada tanda sube `unit-tiempos-N` (segundos por suite, del `.xcresult`). Cuando
+  renombra**, y nunca se le pone `continue-on-error`. `ci-unit-bloqueante-test.sh` lo vigila.
+- **Tabla de tiempos.** El job sube `unit-tiempos-todas` (segundos por suite, del `.xcresult`). Cuando
   las tandas se descompensen, `python3 qa/scripts/ci-unit-tiempos.py generar <run> <run> <run>`.
-- **Cambiar el número de tandas** toca la matriz, las salidas `pure_N`/`rojos_N` de `unit` y `TANDAS`
-  de `tests`. Ocupan 3 de los 5 macOS de la cuenta: por eso la nocturna va de noche.
 
 ## La nocturna la lanza el vigilante a hora fija (2026-11-21)
 

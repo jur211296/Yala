@@ -27,6 +27,9 @@ QUÉ RELANZA, Y SOLO ESO:
   con él los que dependen de él) y el rojo de verdad sigue rojo. Con otro rojo de verdad y varios no
   adquiridos no relanza nada en un PR o un push: lo dice, y se decide a mano.
 
+LOS DOS MAC DE LOS UNIT VALEN POR UNO (2026-12-24, YAL-738): el que llega corre toda la suite, así que si falta solo uno no
+se relanza, y un `tests` en rojo es de verdad. Si faltaron los dos, relanzar los fallidos del run vuelve a pedir ambos.
+
 POR QUÉ 6 (2026-12-23, Jürgen; medición en el PR 1688). El 22 y el 23-dic GitHub no dio máquina al 48 % de los
 jobs de PR, y el segundo intento caía igual. Con un relanzamiento pasaba solo ~35 % de los PR; con 6 intentos,
 ~95 % (estimado). Un job que no arranca no gasta minutos.
@@ -58,6 +61,8 @@ NOCTURNA_HORAS = 12
 # Jobs de `qa.yml` que solo juzgan el resultado de otros (`needs`): su rojo es consecuencia del job no
 # adquirido y se relanzan con él. El banco comprueba que estos nombres siguen existiendo en `qa.yml`.
 VEREDICTOS = ("tests", "¿Se ha enterado alguien de los rojos de test?")
+# Basta con que uno de los dos llegue a tener máquina. El banco comprueba los nombres en `qa.yml`.
+PAREJA = ("Unit tests", "Unit tests (ayudante)")
 ROJOS = ("failure", "cancelled", "timed_out")
 
 
@@ -102,6 +107,11 @@ def decidir(run, jobs, anotaciones_de, cabeza_vigente, rama_por_defecto, ahora):
     sin_runner = [j for j in rojos if no_adquirido(j, anotaciones.get(j["id"], []))]
     if not sin_runner:
         return None, "ningún job no adquirido: el rojo es de otra cosa"
+    if any(j.get("name") in PAREJA and j.get("steps") for j in jobs):
+        falto = [j["name"] for j in sin_runner if j["name"] in PAREJA]
+        sin_runner = [j for j in sin_runner if j["name"] not in PAREJA]
+        if not sin_runner:
+            return None, f"solo faltó {falto[0]}: el otro Mac lo corrió todo y `tests` ya dio el veredicto"
     nombres = ", ".join(j["name"] for j in sin_runner)
     if nocturna:
         if any(CANCELADO_A_MANO in (a.get("message") or "") for lista in anotaciones.values() for a in lista):
