@@ -1,10 +1,10 @@
 ---
 id: nocturna-interfaz-no-cabe-en-14-tandas
-status: backlog
+status: done
 priority: medium
 area: "ci, qa, pruebas de interfaz"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 card: YAL-744
 source: YAL-713
 ---
@@ -36,3 +36,8 @@ tandas, eran ~872. A 14 tandas tocan ~102 min cada una, contra un tope de 110. L
 ## Hecho cuando
 
 Una nocturna corre todas sus tandas sin que ninguna agote los 110 min.
+
+## Cierre (2026-12-24)
+
+Son 22 tandas, con la tabla de tiempos regenerada: 68 min la más larga y 81 en la peor de cinco noches, contra 110 de tope.
+Lo confirma la primera nocturna con el cambio dentro (la del 25-dic). Detalle: `tickets/done/revision-nocturna-y-ci.md`.

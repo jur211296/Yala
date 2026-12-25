@@ -20,7 +20,8 @@
 # los tiempos de esa noche, 9 tandas por casos dejaban la más larga en ~77 min de paso y 10 en ~80;
 # 9 por minutos, en ~68. El peso de un fichero sale ahora de `qa/ci-ui-tiempos.json` (segundos por
 # suite, medidos en una nocturna; se regenera con `qa/scripts/ci-ui-tiempos.sh <run>`). Una suite
-# que no esté en la tabla —nueva, o renombrada— pesa 46 s por caso, la media medida en el runner.
+# que no esté en la tabla —nueva, o renombrada— pesa 54 s por caso, la media medida en el runner
+# (46 hasta el 2026-12-24; re-medida con las cinco nocturnas del 11 al 15-dic).
 # Si la tabla envejece, las tandas se descompensan; ninguna suite se queda sin correr.
 #
 # NINGUNA SUITE SE QUEDA FUERA, POR CONSTRUCCIÓN. Las tandas 1..N-1 llevan su lista explícita
@@ -37,7 +38,7 @@ set -euo pipefail
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 DIR="${UI_TESTS_DIR:-$AQUI/../../YalaUITests}"
-# `UI_TIEMPOS` cambia la tabla de tiempos; lo usa el banco. Si no existe, todo pesa 46 s por caso.
+# `UI_TIEMPOS` cambia la tabla de tiempos; lo usa el banco. Si no existe, todo pesa 54 s por caso.
 TIEMPOS="${UI_TIEMPOS:-$AQUI/../ci-ui-tiempos.json}"
 TANDA="${1:-}"
 TOTAL="${2:-}"
@@ -55,8 +56,8 @@ python3 -I - "$DIR" "$TANDA" "$TOTAL" "$TIEMPOS" <<'PY'
 import json, os, re, sys
 
 raiz, tanda, total, ruta_tiempos = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
-# Segundos por caso de una suite que la tabla no conoce: la media medida en el runner (qa.yml, «POR QUE OCHO»).
-POR_CASO = 46
+# Segundos por caso de una suite que la tabla no conoce: la media medida en el runner (qa.yml, «POR QUE VEINTE»).
+POR_CASO = 54
 tiempos = {}
 if os.path.isfile(ruta_tiempos):
     try:

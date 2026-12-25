@@ -138,10 +138,10 @@ uno=$(UI_TESTS_DIR="$T/b" UI_TIEMPOS="$T/b.json" bash "$SCRIPT" 1 2 2>/dev/null)
 if [ "$uno" = "-only-testing:YalaUITests/LentaUITests" ]; then ok "tabla: la suite lenta va sola en su tanda"
 else mal "tabla: la suite lenta no va sola («$(tr '\n' ' ' <<<"$uno")»)"; fi
 reparto "$T/b" 2 "tabla en 2"
-# Una suite que la tabla no conoce pesa 46 s por caso: con 20 casos (920 s) pesa más que la lenta y va sola.
+# Una suite que la tabla no conoce pesa 54 s por caso: con 20 casos (1.080 s) pesa más que la lenta y va sola.
 { echo "import XCTest"; echo "final class NuevaUITests: XCTestCase {"; for i in $(seq 1 20); do echo "    func test_$i() {}"; done; echo "}"; } > "$T/b/Flows/Nueva.swift"
 uno=$(UI_TESTS_DIR="$T/b" UI_TIEMPOS="$T/b.json" bash "$SCRIPT" 1 2 2>/dev/null)
-if [ "$uno" = "-only-testing:YalaUITests/NuevaUITests" ]; then ok "tabla: una suite nueva pesa 46 s por caso"
+if [ "$uno" = "-only-testing:YalaUITests/NuevaUITests" ]; then ok "tabla: una suite nueva pesa por sus casos"
 else mal "tabla: la suite nueva no pesa por sus casos («$(tr '\n' ' ' <<<"$uno")»)"; fi
 # Una tabla rota o ausente no deja el paso sin lista: reparte por casos.
 echo "no es json" > "$T/roto.json"
@@ -152,13 +152,26 @@ else mal "sin tabla: la tanda sale sin lista"; fi
 
 echo "Generador de la tabla (ci-ui-tiempos.sh)"
 mkdir -p "$T/logs"
-{ echo "2026-11-04T00:00:00Z Test Case '-[YalaUITests.AUITests test_a]' failed (30.5 seconds)."
+{ echo "Test Case '-[YalaUITests.CalentarUITests test_x]' passed (200.0 seconds)."
+  echo '  -resultBundlePath "$RUNNER_TEMP/tanda.xcresult"'
+  echo "2026-11-04T00:00:00Z Test Case '-[YalaUITests.AUITests test_a]' failed (30.5 seconds)."
   echo "2026-11-04T00:00:00Z Test Case '-[YalaUITests.AUITests test_a]' passed (20.0 seconds)."
   echo "2026-11-04T00:00:00Z Test Case '-[YalaUITests.BUITests test_b]' skipped (0.2 seconds)."; } > "$T/logs/1.log"
 if UI_TIEMPOS_SALIDA="$T/gen.json" bash "$AQUI/ci-ui-tiempos.sh" 1 --log-dir "$T/logs" 2>/dev/null \
    && [ "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["suites"])' "$T/gen.json")" = "{'AUITests': 50, 'BUITests': 0}" ]; then
-  ok "generador: suma reintentos y cuenta las suites saltadas"
+  ok "generador: suma reintentos, cuenta las suites saltadas y no el calentamiento"
 else mal "generador: la tabla no es la esperada"; fi
+# Una suite que el tope cortó a medias en un run no cuenta en ese run; si no acabó en ninguno, queda fuera.
+mkdir -p "$T/varios/1" "$T/varios/2"
+{ echo "Test Suite 'CortadaUITests' started at x"; echo "Test Case '-[YalaUITests.CortadaUITests test_a]' passed (10.0 seconds)."
+  echo "Test Suite 'NuncaUITests' started at x"; echo "Test Case '-[YalaUITests.NuncaUITests test_a]' passed (5.0 seconds)."; } > "$T/varios/1/1.log"
+{ echo "Test Suite 'CortadaUITests' started at x"; echo "Test Case '-[YalaUITests.CortadaUITests test_a]' passed (10.0 seconds)."
+  echo "Test Case '-[YalaUITests.CortadaUITests test_b]' passed (90.0 seconds)."; echo "Test Suite 'CortadaUITests' passed at x"; } > "$T/varios/2/1.log"
+if UI_TIEMPOS_SALIDA="$T/gen3.json" bash "$AQUI/ci-ui-tiempos.sh" 1 2 --log-dir "$T/varios" 2>"$T/gen3.err" \
+   && [ "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["suites"])' "$T/gen3.json")" = "{'CortadaUITests': 100}" ] \
+   && grep -q "nunca acabaron: NuncaUITests" "$T/gen3.err"; then
+  ok "generador: una suite a medias no cuenta"
+else mal "generador: cuenta suites a medias («$(cat "$T/gen3.json" "$T/gen3.err" 2>/dev/null | tr '\n' ' ')»)"; fi
 echo "sin casos" > "$T/logs/2.log"
 if UI_TIEMPOS_SALIDA="$T/gen2.json" bash "$AQUI/ci-ui-tiempos.sh" 1 --log-dir "$T/logs" 2>/dev/null || [ -e "$T/gen2.json" ]; then
   mal "generador: acepta un run con una tanda sin casos"

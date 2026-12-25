@@ -18,9 +18,17 @@
 # Una suite que solo corrió en uno de los runs (la tanda que la llevaba agotó su tope en los otros)
 # pesa lo que sumó en ese.
 #
+# UNA SUITE A MEDIAS NO CUENTA (2026-12-24, YAL-744). El tope corta siempre dentro de alguna suite, y
+# sus casos sueltos la hacían parecer más corta: la tabla repetía el corte. Si en un run la suite se
+# abrió y no se cerró, ese run no vale para ella. Si no se cerró en ninguno, queda fuera de la tabla
+# (el reparto la pesa por casos) y se dice por la salida de errores.
+#
+# EL CALENTAMIENTO NO CUENTA (2026-12-24). El paso «Calentar el runner de XCUITest» corre antes de cada tanda un caso
+# de `PanelHealthCompactUITests`, y su línea está en el mismo log: con 14 tandas, esa suite pesaba 14 casos de más.
+# Todo lo que haya antes del paso de la tanda (el que nombra `tanda.xcresult`) se ignora.
+#
 # CUÁNDO. Cuando una tanda se descompense (una pasa de ~80 min de paso y otra va holgada) o tras
-# cambiar mucho la suite. Mejor tres runs seguidos que uno: una tanda cortada por su tope deja sus
-# suites con menos tiempo del real, y la mediana lo amortigua. El script se niega si alguna tanda de
+# cambiar mucho la suite. Mejor varios runs que uno: el runner varía mucho de una noche a otra. El script se niega si alguna tanda de
 # algún run no llegó a correr tests. Lo que tarda una suite es la suma de sus casos, reintentos
 # incluidos: es lo que gasta el paso.
 #
@@ -74,18 +82,28 @@ TOPE_CASO = 600
 # `skipped` también: una suite que se salta entera (vídeos de tutorial, medidas de carga) cuesta casi nada, y sin su
 # fila pesaría 46 s por caso y descompensaría su tanda (33 casos de `TutorialVideoRecordingUITests` = 25 min fantasma).
 caso = re.compile(r"Test Case '-\[YalaUITests\.(\w+) \w+\]' (?:passed|failed|skipped) \(([\d.]+) seconds\)")
-por_run, vacias = [], []
+abre_o_cierra = re.compile(r"Test Suite '(\w+)' (started|passed|failed) at")
+por_run, vacias, a_medias = [], [], set()
 for run in runs:
     ficheros = sorted(glob.glob(os.path.join(logs, run, "*.log")))
     if not ficheros:
         print(f"ci-ui-tiempos: no hay logs del run {run} en {logs}", file=sys.stderr); sys.exit(2)
     suites = {}
     for f in ficheros:
-        n = 0
-        for linea in open(f, encoding="utf-8", errors="replace"):
+        n, abiertas = 0, set()
+        lineas = open(f, encoding="utf-8", errors="replace").readlines()
+        # Sin esa marca (un log viejo o el del banco) vale el fichero entero.
+        for linea in lineas[next((i for i, l in enumerate(lineas) if "tanda.xcresult" in l), 0):]:
             m = caso.search(linea)
             if m:
                 suites[m.group(1)] = suites.get(m.group(1), 0) + min(float(m.group(2)), TOPE_CASO); n += 1
+                continue
+            m = abre_o_cierra.search(linea)
+            if m:
+                (abiertas.add if m.group(2) == "started" else abiertas.discard)(m.group(1))
+        for s in abiertas & suites.keys():
+            del suites[s]
+            a_medias.add(s)
         if n == 0:
             vacias.append(f"{run}/{os.path.basename(f)}")
     por_run.append(suites)
@@ -94,6 +112,8 @@ if vacias:
           file=sys.stderr)
     sys.exit(2)
 todas = sorted(set().union(*por_run))
+if a_medias - set(todas):
+    print(f"ci-ui-tiempos: fuera de la tabla, nunca acabaron: {', '.join(sorted(a_medias - set(todas)))}", file=sys.stderr)
 tabla = {
     "_meta": {
         "runs": [int(r) for r in runs],

@@ -1,10 +1,10 @@
 ---
 id: stop-hook-pushes-branches-before-the-tests
-status: backlog
+status: done
 priority: medium
 area: "tooling, hooks, git"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 source: "Lote de pruebas y repo 2.4 (YAL-733), hallazgo h-6c83a2e815"
 ---
 
@@ -49,3 +49,8 @@ interfaz solo corren ahí y en la nocturna). El CI sigue frenando lo que no comp
 3. Dejarlo y que avise de lo que subió (`systemMessage`).
 
 No se cambió nada en el lote: afecta a cómo guardan su trabajo todas las sesiones.
+
+## Cierre (2026-12-24)
+
+Ajuste 1, el recomendado: el hook llama a `qa/scripts/stop-subir-rama.sh`, que no sube una rama con PR en auto-merge y lo dice en
+pantalla. Una rama nueva se sigue guardando. Detalle: `tickets/done/revision-nocturna-y-ci.md`.

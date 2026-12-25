@@ -26,8 +26,14 @@ en el `.xcresult` del reintento, no el exit 0 (un `-only-testing` que no casa sa
 
 **Cuándo la tanda queda verde.** Si el paso de UI salió `failure` y todos sus casos en rojo están en
 la cuarentena o son cuelgues rescatados. Si queda un rojo cualquiera, `failure`, y no se reintenta
-nada (la tanda ya está roja: el reintento solo gastaría runner). Caída segura: un `.xcresult` que no
-se lee, un rojo que no nombra ningún caso o un fallo del propio script dejan el resultado tal cual.
+nada (la tanda ya está roja: el reintento solo gastaría runner). Caída segura: un rojo que no nombra
+ningún caso o un fallo del propio script dejan el resultado tal cual.
+
+**Una tanda que no llegó al final nunca es verde (2026-12-24, YAL-744).** Si el log no trae el final de
+`xcodebuild`, el paso murió a medias (casi siempre, su tope de 110 min) y las suites que no abrió no
+corrieron. El veredicto es `sin_tests` si no terminó ningún caso y `cortada` si terminó alguno, digan lo
+que digan la cuarentena y los rescates: hasta ese día, una tanda cortada cuyo único rojo estuviera en
+cuarentena podía salir verde. No se reintenta nada. Un `.xcresult` ilegible con el log completo sigue `failure`.
 Un `--resultado` distinto de `failure` pasa sin tocar.
 
 Variables: XCRUN y XCODEBUILD (el banco pone unos falsos) · HOY (fecha de la cuarentena) ·
@@ -42,6 +48,8 @@ import subprocess
 import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+FINAL = re.compile(r"\*\* TEST EXECUTE (?:SUCCEEDED|FAILED) \*\*")
+TERMINADO = re.compile(r"Test Case '-\[\w+\.(\w+ \w+)\]' (?:passed|failed) \(")
 CUELGUE = re.compile(r"Test Case '-\[(\w+)\.(\w+) (\w+)\]' exceeded execution time allowance")
 
 
@@ -105,11 +113,15 @@ def casos(xcresult):
     return out
 
 
-def cuelgues(log):
+def lee(log):
     try:
-        texto = open(log, encoding="utf-8", errors="replace").read()
+        with open(log, encoding="utf-8", errors="replace") as f:
+            return f.read()
     except OSError:
-        return set()
+        return ""
+
+
+def cuelgues(texto):
     # Sin «()»: así casa tanto si el .xcresult nombra el caso `Suite/test()` como `Suite/test`.
     return {f"{b}/{s}/{t}" for b, s, t in CUELGUE.findall(texto)}
 
@@ -170,6 +182,19 @@ def main():
         sale("detalle", "")
         return 0
 
+    log = lee(a.log)
+    if not FINAL.search(log):
+        # Casos distintos: los reintentos de `-retry-tests-on-failure` no cuentan dos veces.
+        hechos = list(dict.fromkeys(TERMINADO.findall(log)))
+        veredicto = "cortada" if hechos else "sin_tests"
+        detalle = (f"no llegó al final: terminó {len(hechos)} casos, el último {hechos[-1].replace(' ', '/')}; el resto no corrió"
+                   if hechos else "no llegó al final y no terminó ningún caso")
+        print(f"── el log no trae el final de xcodebuild: {detalle}.")
+        resumen(f"### Veredicto de la tanda {tanda}", "", f"**{veredicto}**: {detalle}.", "")
+        sale("veredicto", veredicto)
+        sale("detalle", detalle)
+        return 0
+
     todos = casos(a.xcresult)
     if todos is None:
         print("── el .xcresult no se lee: la tanda queda como salió.")
@@ -183,7 +208,7 @@ def main():
         sale("detalle", "")
         return 0
 
-    colgados = cuelgues(a.log)
+    colgados = cuelgues(log)
     dentro = juzga(a.cuarentena, rojos)
     en_cuarentena = [i for i in rojos if i in dentro]
     colgado = lambda i: i.removesuffix("()") in colgados  # noqa: E731

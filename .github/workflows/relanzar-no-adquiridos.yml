@@ -18,6 +18,9 @@ name: Relanzar jobs no adquiridos
 #
 # `workflow_run` solo dispara con el fichero de la RAMA POR DEFECTO (hoy `2.4`): un cambio aqui no se
 # estrena en su propio PR, sino cuando entra en la rama por defecto.
+#
+# SI EL RELANZAMIENTO FALLA, AVISA (2026-12-24, YAL-743). El job `aviso` de `qa.yml` calla cuando este workflow
+# va a relanzar; si aqui falla la llamada a GitHub, nadie mas lo diria y el PR se quedaria parado en rojo.
 # ---------------------------------------------------------------------------------
 
 on:
@@ -30,6 +33,7 @@ permissions:
   checks: read
   contents: read
   pull-requests: read
+  issues: write  # el respaldo de `avisar`
 
 concurrency:
   group: relanzar-${{ github.event.workflow_run.id }}
@@ -47,9 +51,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: qa/scripts/relanzar-no-adquiridos.py
+          sparse-checkout: |
+            qa/scripts/relanzar-no-adquiridos.py
+            .github/actions/avisar/action.yml
           sparse-checkout-cone-mode: false
       - name: Relanzar si GitHub no asigno runner
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 qa/scripts/relanzar-no-adquiridos.py --repo "${{ github.repository }}" --run "${{ github.event.workflow_run.id }}"
+      - name: Avisar si no se pudo relanzar
+        if: ${{ failure() }}
+        uses: ./.github/actions/avisar
+        with:
+          webhook-url: ${{ secrets.GROK_WEBHOOK_URL }}
+          sender-key: ${{ secrets.GROK_WEBHOOK_SENDER_KEY }}
+          github-token: ${{ github.token }}
+          asunto: la suite NO llego a correr y no se pudo relanzar
+          texto: |
+            CI de ${{ github.repository }}: GitHub no dio maquina a un run de QA y el relanzador fallo.
+            Hay que relanzarlo a mano: ${{ github.event.workflow_run.html_url }}
+            Log del relanzador: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

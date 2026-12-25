@@ -43,6 +43,10 @@ LA NOCTURNA, en lo que se aparta:
 - solo hasta NOCTURNA_HORAS (12) desde que nació: con la UI en marcha ocupa hasta 4 de los 5 macOS de la cuenta y
   dejaría a los PR sin máquina en plena jornada. Su build compartido, además, caduca al día.
 
+EL AVISO PREGUNTA AQUÍ (2026-12-24, YAL-743). El job `aviso` de `qa.yml` llama con `--desde-aviso` desde dentro del run,
+antes de que acabe: contesta `se_relanza=si` en $GITHUB_OUTPUT solo si este mismo criterio va a relanzar TODOS los
+fallidos (o sea, sin ningún rojo de verdad), y entonces el aviso calla. Nunca relanza ni sale en rojo: ante la duda, `no`.
+
 Sale 0 tanto si relanza como si no (lo dice en el resumen del job); 1 si la API falla o un dato no cuadra.
 """
 import argparse
@@ -60,7 +64,8 @@ RELANZAMIENTOS = 6  # el `if` del workflow lleva el mismo número; el banco comp
 NOCTURNA_HORAS = 12
 # Jobs de `qa.yml` que solo juzgan el resultado de otros (`needs`): su rojo es consecuencia del job no
 # adquirido y se relanzan con él. El banco comprueba que estos nombres siguen existiendo en `qa.yml`.
-VEREDICTOS = ("tests", "¿Se ha enterado alguien de los rojos de test?")
+AVISO = "¿Se ha enterado alguien de los rojos de test?"
+VEREDICTOS = ("tests", AVISO)
 # Basta con que uno de los dos llegue a tener máquina. El banco comprueba los nombres en `qa.yml`.
 PAREJA = ("Unit tests", "Unit tests (ayudante)")
 ROJOS = ("failure", "cancelled", "timed_out")
@@ -133,11 +138,21 @@ def decidir(run, jobs, anotaciones_de, cabeza_vigente, rama_por_defecto, ahora):
     return None, f"varios no adquiridos ({nombres}) y un rojo real ({otros}): se decide a mano"
 
 
+def contesta_al_aviso(si, detalle):
+    print(f"{'🔇 calla: ' if si else '📣 avisa: '}{detalle}")
+    ruta = os.environ.get("GITHUB_OUTPUT")
+    if ruta:
+        with open(ruta, "a", encoding="utf-8") as fh:
+            fh.write(f"se_relanza={'si' if si else 'no'}\n")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", required=True)
     ap.add_argument("--run", required=True)
     ap.add_argument("--seco", action="store_true", help="decide y lo dice, sin relanzar")
+    ap.add_argument("--desde-aviso", action="store_true", help="lo pregunta el job `aviso` con el run en marcha; no relanza")
     a = ap.parse_args(argv)
     R = f"repos/{a.repo}"
     try:
@@ -174,13 +189,24 @@ def main(argv=None):
                 return pr["head"]["sha"] if pr.get("state") == "open" else None
             return gh_api(f"{R}/branches/{run.get('head_branch')}")["commit"]["sha"]
 
-        accion, detalle = decidir(run, jobs_de(intento), anotaciones_de, cabeza_vigente, rama_por_defecto,
+        jobs = jobs_de(intento)
+        if a.desde_aviso:
+            en_marcha = [j["name"] for j in jobs if j.get("status") != "completed" and j["name"] != AVISO]
+            if en_marcha:
+                return contesta_al_aviso(False, f"aún corre {', '.join(en_marcha)}: no se sabe cómo acabará el run")
+            run["conclusion"] = "failure"  # el run sigue abierto por el propio job `aviso`
+
+        accion, detalle = decidir(run, jobs, anotaciones_de, cabeza_vigente, rama_por_defecto,
                                   datetime.datetime.now(datetime.timezone.utc))
+        if a.desde_aviso:
+            return contesta_al_aviso(bool(accion) and accion[0] == "run", detalle)
         if accion and not a.seco:
             tipo, ident = accion
             ruta = f"{R}/actions/runs/{ident}/rerun-failed-jobs" if tipo == "run" else f"{R}/actions/jobs/{ident}/rerun"
             gh_api(ruta, metodo="POST")
     except (RuntimeError, KeyError, ValueError, TypeError) as e:
+        if a.desde_aviso:
+            return contesta_al_aviso(False, f"no pude saber si se relanza ({e})")
         print(f"❌ relanzar-no-adquiridos: {e}")
         return 1
     linea = f"{'🔁' if accion else '·'} run {a.run}: {detalle}{' (seco)' if accion and a.seco else ''}"
