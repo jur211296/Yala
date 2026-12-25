@@ -90,7 +90,7 @@ mkdir -p "$(dirname "$CAPTURA")"
 xcrun simctl io "$UDID" screenshot "$CAPTURA" >/dev/null 2>&1
 echo "Captura: $CAPTURA · árbol: $TMP/arbol.json"
 if [ "${#FALTAN[@]}" -gt 0 ]; then
-  for t in "${FALTAN[@]}"; do echo "✗ en $PANTALLA no se ve «$t»"; done
+  for t in "${FALTAN[@]}"; do echo "✗ en $PANTALLA no se ve «${t}»"; done
   exit 1
 fi
 echo "✓ app en verde: $PANTALLA enseña lo que se esperaba"

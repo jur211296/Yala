@@ -52,7 +52,7 @@ sonda() {  # sonda "<qué debe pasar>" MÉTODO ruta código "<texto que debe tra
     echo "✓ $que"
   else
     FALLOS=$((FALLOS + 1))
-    echo "✗ $que — esperaba $codigo${texto:+ con «$texto»}, salió ${estado:-sin respuesta}"
+    echo "✗ $que — esperaba $codigo${texto:+ con «${texto}»}, salió ${estado:-sin respuesta}"
     printf '%s\n' "$r" | tail -3 | cut -c1-300
   fi
 }
