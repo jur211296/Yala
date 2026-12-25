@@ -11,7 +11,8 @@
 #
 # QUÉ NO SE TOCA: lo que Yala o sus pruebas pueden usar (StoreKit y App Store, llavero, avisos, iCloud y
 # CloudKit, Spotlight, fotos, calendario, contactos, ubicación, tareas en segundo plano, App Intents).
-# Solo lo pide el job de los unit (`SIM_ALIGERAR=1` en `ci-simulador-fondo.sh`): la UI corre con el iOS entero.
+# Lo piden los unit (`SIM_ALIGERAR=1` en `ci-simulador-fondo.sh`) y UNA tanda de la interfaz (YAL-769: «UNA TANDA CON
+# EL SIMULADOR ALIGERADO» en `qa.yml`); las otras tandas corren con el iOS entero.
 #
 # TRES SERVICIOS QUE PARECEN SOBRAR Y NO (medido uno a uno): sin `nanoregistryd`, `simctl bootstatus` no termina
 # nunca; sin `sleepd`, `mobiletimerd` y SpringBoard se reintentan sin parar (peor que no aligerar); y sin
