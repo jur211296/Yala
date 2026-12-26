@@ -124,6 +124,7 @@ struct TransactionDetailSheet: View {
                 compactHero
                 detailsCard
                 groupDeleteHint
+                if !Self.pinsFooter(dynamicTypeSize) { footerActions }
             }
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.top, DS.Spacing.md)
@@ -135,7 +136,7 @@ struct TransactionDetailSheet: View {
         // Duplicar y Eliminar a la vista, al pie y fuera del scroll: se ven sin descubrir la pulsación larga ni entrar
         // al editor, y Eliminar queda lejos de Editar (auditoría UX 2.2, L8-4, variante 1).
         .safeAreaInset(edge: .bottom, spacing: DS.Spacing.none) {
-            footerActions
+            if Self.pinsFooter(dynamicTypeSize) { pinnedFooter }
         }
         .alert(deleteTitle, isPresented: $isConfirmingDelete) {
             Button(L10n.Action.cancel, role: .cancel) {}
@@ -263,12 +264,19 @@ struct TransactionDetailSheet: View {
         onDuplicate != nil && RecurringFromRecordService.offersMakeRecurring(transaction)
     }
 
+    private var offersDuplicate: Bool { onDuplicate != nil && rowActions.canDuplicate }
+
+    private var offersDelete: Bool { onDelete != nil && rowActions.canDelete }
+
+    private var offersFooter: Bool { offersDuplicate || offersDelete || offersRecurring }
+
+    /// Con texto de accesibilidad los botones ocupan casi toda la media altura y, fijos, tapaban hasta el importe
+    /// (YAL-412): van al final del contenido.
+    static func pinsFooter(_ size: DynamicTypeSize) -> Bool { !size.isAccessibilitySize }
+
     @ViewBuilder
     private var footerActions: some View {
-        let offersDuplicate = onDuplicate != nil && rowActions.canDuplicate
-        let offersDelete = onDelete != nil && rowActions.canDelete
-        let offersRecurring = offersRecurring
-        if offersDuplicate || offersDelete || offersRecurring {
+        if offersFooter {
             // Los tres en una fila si caben; si no (un iPhone pequeño, texto grande), «Recurrente» arriba a todo lo ancho
             // y Duplicar y Eliminar debajo, como estaban.
             ViewThatFits(in: .horizontal) {
@@ -287,12 +295,19 @@ struct TransactionDetailSheet: View {
                     }
                 }
             }
-            .padding(.horizontal, DS.Spacing.xl)
-            .padding(.vertical, DS.Spacing.sm)
-            .frame(maxWidth: DS.Adaptive.readableWidth)
-            .frame(maxWidth: .infinity)
-            // Fijo al pie y con su cristal: sin él, las filas que suben por detrás se leían entre los dos botones.
-            .background(.ultraThinMaterial)
+        }
+    }
+
+    @ViewBuilder
+    private var pinnedFooter: some View {
+        if offersFooter {
+            footerActions
+                .padding(.horizontal, DS.Spacing.xl)
+                .padding(.vertical, DS.Spacing.sm)
+                .frame(maxWidth: DS.Adaptive.readableWidth)
+                .frame(maxWidth: .infinity)
+                // Fijo al pie y con su cristal: sin él, las filas que suben por detrás se leían entre los dos botones.
+                .background(.ultraThinMaterial)
         }
     }
 
