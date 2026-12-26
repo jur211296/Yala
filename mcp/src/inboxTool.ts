@@ -119,6 +119,8 @@ export function inboxSourceLabel(raw: string | null, evidence: string | null): s
     case "applePay":
       return "Apple Pay";
     case "automation":
+      // Lo apuntado en Yala web llega como automatización con esta marca (`DraftSourceType.yalaWebEvidence` de la app).
+      if (evidence?.trim() === "Yala web") return "Yala web";
       return "Aviso del banco o automatización";
     case "siri":
       return "Siri";

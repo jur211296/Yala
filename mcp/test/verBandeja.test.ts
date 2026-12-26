@@ -14,6 +14,7 @@ import { account, category, subcategory, tx, uuid } from "./fixtures";
 import { callTool, connect, rpc, world } from "./helpers";
 import { USER_A } from "./supabase-fake";
 import { FakeQueue } from "./fakeQueue";
+import { inboxSourceLabel } from "../src/inboxTool";
 
 const BCP = uuid(8001);
 const GRUPO = uuid(8002);
@@ -172,6 +173,16 @@ describe("ver_bandeja", () => {
     const out = parse((await callTool(w, token, "ver_bandeja", {})).body);
     expect(out.data.pendientes).toHaveLength(2);
     expect(out.data.avisos).toContain("No se pudo leer lo que espera a que la app lo recoja.");
+  });
+});
+
+describe("inboxSourceLabel", () => {
+  it("lo apuntado en Yala web dice «Yala web»; el resto de automatizaciones, lo de siempre", () => {
+    expect(inboxSourceLabel("automation", "Yala web")).toBe("Yala web");
+    expect(inboxSourceLabel("automation", " Yala web\n")).toBe("Yala web");
+    for (const evidence of [null, "", "BCP: compra en Yala web por S/ 20"]) {
+      expect(inboxSourceLabel("automation", evidence)).toBe("Aviso del banco o automatización");
+    }
   });
 });
 
