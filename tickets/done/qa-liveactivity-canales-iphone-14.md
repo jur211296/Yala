@@ -48,7 +48,8 @@ iOS preguntaba «¿Quieres seguir recibiendo notificaciones de la app Yala Dev?�
 
 La primera versión de este resultado decía que probablemente faltaba el permiso. Era falso.
 
-**Inferido, sin comprobar:** iOS le dio a Yala Dev el permiso provisional, el que no pregunta y entrega en silencio.
+No se sabe por qué estaba así. La app pide el permiso normal (`NotificationService.requestPermission`), no el provisional. En
+«Permisos de Yala» sale «Permitido» también cuando iOS entrega en silencio, así que esa pantalla no lo delata.
 
 Para la pasada D se marcó «Pantalla de bloqueo» en ese iPhone, y así quedó.
 
