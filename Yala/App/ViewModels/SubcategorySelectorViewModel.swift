@@ -59,18 +59,22 @@ final class SubcategorySelectorViewModel {
             ManualSubcategoryPickerLogic.isPickable(subcategory, for: transactionType)
         }
 
-        // Group by category
-        let grouped = Dictionary(grouping: filtered) { $0.safeCategory }
+        // Agrupa por el identificador, no por `Category`: en builds incrementales el compilador pierde a
+        // veces la conformidad `Hashable` que le da `@Model`, y el CI cae aquí sin que nadie lo toque.
+        let subcategoriesByCategoryID: [PersistentIdentifier: [Subcategory]] = Dictionary(grouping: filtered) {
+            $0.safeCategory.persistentModelID
+        }
 
         // Sort by category sortOrder, subcategories alphabetically A-Z
-        return
-            grouped
-            .sorted { $0.key.sortOrder < $1.key.sortOrder }
-            .map {
-                (category: $0.key, subcategories: $0.value.sorted {
-                    $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-                })
+        var groups: [(category: Category, subcategories: [Subcategory])] = []
+        for subcategories in subcategoriesByCategoryID.values {
+            guard let category = subcategories.first?.safeCategory else { continue }
+            let sortedSubcategories: [Subcategory] = subcategories.sorted {
+                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
             }
+            groups.append((category: category, subcategories: sortedSubcategories))
+        }
+        return groups.sorted { $0.category.sortOrder < $1.category.sortOrder }
     }
 
     var isEmpty: Bool {
