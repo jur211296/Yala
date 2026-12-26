@@ -1,4 +1,4 @@
-**NO PASA** todavía: la tarjeta se va sola en las 7 de 7 veces que se probó y el aviso llega, pero falta contar que sea uno solo por gasto y el caso 2 está sin probar.
+**PASA** en los casos 1, 3 y 4: la tarjeta se fue sola por canal las 7 veces y llega un solo aviso. El caso 2 (guardar en otro teléfono) queda sin probar: no hay un segundo iPhone de pruebas.
 
 ---
 id: qa-liveactivity-canales-iphone-14
@@ -6,7 +6,7 @@ status: done
 priority: high
 area: "live-activities, gateway, correo-del-banco"
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 card: YAL-774
 source: "Guion tickets/qa/liveactivity-canales-iphone-14.md; Jürgen, 24-dic-2026: «Quiero solucion definitiva, no parches» (t2566u)"
 ---
@@ -29,10 +29,10 @@ source: "Guion tickets/qa/liveactivity-canales-iphone-14.md; Jürgen, 24-dic-202
 
 | Caso | Qué se hizo | Sale → se cierra | Qué pasó | Registro `[correo-tarjeta]` | Resultado |
 |---|---|---|---|---|---|
-| 1, pasada A | Nadie toca nada | 18:31:20 → 18:37:08 (5 min 47 s) | La tarjeta se fue. El aviso no se vio en la pantalla bloqueada | `abrir enviadas=1 de=1 silencio=0 porCanal=1` · `cron cerradas=1 sinPermiso=0 avisos=1` | Tarjeta PASA · aviso en silencio, ver abajo |
-| 1, pasada B | Igual, y además se terminó el proceso de Yala que iOS había despertado | 18:38:11 → 18:44:08 (5 min 56 s) | Igual | Igual | Tarjeta PASA · aviso en silencio, ver abajo |
-| 1, pasada C | Nadie toca nada | 19:01:42 → 19:07:08 (5 min 25 s) | Igual | Igual | Tarjeta PASA · aviso en silencio, ver abajo |
-| 1, pasada D | Nadie toca nada, con los avisos de Yala Dev permitidos en la pantalla de bloqueo | 21:49:55 → 21:55:08 (5 min 12 s) | La tarjeta se fue y llegó un aviso de Yala Dev, agrupado por el modo Descanso. Abrir el grupo pide el código | Igual | Tarjeta PASA · aviso llega, sin contar |
+| 1, pasada A | Nadie toca nada | 18:31:20 → 18:37:08 (5 min 47 s) | La tarjeta se fue. El aviso no se vio en la pantalla bloqueada | `abrir enviadas=1 de=1 silencio=0 porCanal=1` · `cron cerradas=1 sinPermiso=0 avisos=1` | PASA · aviso en silencio, ver abajo |
+| 1, pasada B | Igual, y además se terminó el proceso de Yala que iOS había despertado | 18:38:11 → 18:44:08 (5 min 56 s) | Igual | Igual | PASA · aviso en silencio, ver abajo |
+| 1, pasada C | Nadie toca nada | 19:01:42 → 19:07:08 (5 min 25 s) | Igual | Igual | PASA · aviso en silencio, ver abajo |
+| 1, pasada D | Nadie toca nada, con los avisos de Yala Dev permitidos en la pantalla de bloqueo | 21:49:55 → 21:55:08 (5 min 12 s) | La tarjeta se fue y llegó un solo aviso, a las 21:55, contado en el teléfono | Igual | PASA |
 | 2 | No se hizo | — | No hay un segundo iPhone de pruebas | — | Sin probar |
 | 3 | Modo avión a las 18:53, con la tarjeta en pantalla | 18:52:48 → 18:58:08 en el servidor | A las 19:01 seguía en pantalla, como se esperaba. La red volvió a las 19:01:17 y la tarjeta se fue entre 7 y 12 s después, sin abrir Yala | `porCanal=1` · `cron cerradas=1 sinPermiso=0 avisos=1` | PASA |
 | 4 | Dos gastos con 2 minutos de diferencia | 18:44:44 → 18:50:08 (5 min 23 s) y 18:46:46 → 18:52:08 (5 min 21 s) | Cerrar la primera no se llevó la segunda | `porCanal=1` en las dos · `cerradas=1 … canales=1` y luego `cerradas=1` sin `canales` | PASA |
@@ -53,12 +53,18 @@ No se sabe por qué estaba así. La app pide el permiso normal (`NotificationSer
 
 Para la pasada D se marcó «Pantalla de bloqueo» en ese iPhone, y así quedó.
 
-## Lo que falta
+## Un solo aviso
 
-1. **Contar los avisos.** El servidor mandó uno por gasto (`avisos=1` las 7 veces). En el teléfono no se llegó a contar: el grupo se
-   abre con el código, y a las 22:23 el iPhone seguía bloqueado.
-2. **Caso 2 sin probar**, por falta de un segundo iPhone.
-3. **Queda 1 gasto de prueba** en la Bandeja de la cuenta de staging: S/ 71.80, «FERRETERIA PRUEBA SIETE». Los otros 6 se borraron.
+El 26-dic a las 7:13, con el iPhone desbloqueado, el Centro de notificaciones tenía **un** aviso de Yala Dev para el gasto de la
+pasada D: «Nuevo movimiento del banco, S/ 71.80 en Ferreteria Prueba Siete», de las 21:55, suelto y sin repetir.
+
+En las pasadas A, B y C no se contaron en el teléfono: el servidor mandó uno por gasto (`avisos=1`). Tampoco se vio el aviso
+encendiendo la pantalla bloqueada, porque en la pasada D el modo Descanso los agrupaba.
+
+## Lo que queda
+
+- **Caso 2 sin probar**, por falta de un segundo iPhone.
+- **Gastos de prueba:** los 7 están borrados. La Bandeja de la cuenta de staging volvió a sus 3 pendientes de antes.
 
 ## Lo que se aprendió
 
@@ -73,13 +79,6 @@ Para la pasada D se marcó «Pantalla de bloqueo» en ese iPhone, y así quedó.
 
 ## Al terminar
 
-- El registro del cron dejó de decir `canales=` a las 19:07. Tras la pasada D, `POST /v1/debug/canales` volvió a dar `quedan: 0`.
+- El registro del cron dejó de decir `canales=` a las 19:07. El 26-dic a las 7:14, `POST /v1/debug/canales`: `ok: true`, `quedan: 0`.
 - `SELECT cierre, COUNT(*) FROM correo_tarjeta WHERE cierre IS NOT NULL GROUP BY cierre;` → `enviado`, 7. Ninguna conserva canal.
 - Producción no se tocó.
-
-## Para terminar la prueba
-
-1. Desbloquear el iPhone 14.
-2. Abrir en el Centro de notificaciones el grupo de Yala Dev y ver que hay un solo aviso por gasto.
-3. Borrar de la Bandeja el gasto de S/ 71.80.
-4. Si aparece un segundo iPhone de pruebas, hacer el caso 2.
