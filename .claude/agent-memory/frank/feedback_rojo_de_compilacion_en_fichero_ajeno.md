@@ -32,3 +32,8 @@ durante un build anterior, `clean` antes de bisecar. Solo si cae también limpio
 y por id. El body había crecido con #634 y Xcode 27.1 dejó de ver ahí la conformidad. Se quitó el `Set` de modelos
 (`distinctParents`, deduplica por `persistentModelID`) y compiló. ⇒ si cae limpio, no bisecar el diff: sacar el `Set`/
 `Dictionary` de `@Model` del `body` a un helper.
+
+**Quinta vez, 2026-12-25 (PR #1718, solo en el CI, Xcode 27.1 con `.ddp` de caché):** `SubcategorySelectorViewModel.swift:63`,
+y detrás «unable to type-check this expression in reasonable time» en la 67. El encargo solo citaba el segundo error y pedía
+partir la expresión. ⇒ con ese mensaje, busca en el log el PRIMER error del mismo fichero: si es `Category`/`Hashable`, el de
+tiempo es arrastre y partir la expresión no quita la causa. Se agrupó por `persistentModelID`.
