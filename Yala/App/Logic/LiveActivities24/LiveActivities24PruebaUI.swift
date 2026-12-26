@@ -63,7 +63,8 @@ enum LiveActivities24PruebaUI {
             let cuentas = try context.fetch(FetchDescriptor<Account>())
             let subcategorias = try context.fetch(FetchDescriptor<Subcategory>())
             guard let cuenta = cuentas.first(where: { !$0.isSystemAccount && !$0.isArchived }),
-                  let sub = subcategorias.first(where: { $0.category?.isIncome == false })
+                  // Sin las de sistema: «Transferencia entre cuentas» no se guarda de un toque y la prueba caía a ratos.
+                  let sub = subcategorias.first(where: { $0.category?.isIncome == false && !$0.isAnySystem })
             else { return }
             let pendiente = ApplePayPendingExpense(rawAmount: "S/ 12.50", merchant: comercio,
                                                    savedAt: Date.now.timeIntervalSince1970)

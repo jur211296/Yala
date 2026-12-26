@@ -29,6 +29,8 @@ final class LiveActivities24Voz {
     private(set) var peticion: Peticion?
 
     private var actividad: Activity<TarjetaVozAtributos>?
+    /// La tarjeta del dictado de este proceso; `nil` si no hay ninguno.
+    var idTarjeta: String? { actividad?.id }
     private var ultimoTexto = ""
     private var ultimaActualizacion: Date = .distantPast
     /// iOS limita la frecuencia con que una tarjeta cambia: las palabras se mandan como mucho cada 2 segundos.

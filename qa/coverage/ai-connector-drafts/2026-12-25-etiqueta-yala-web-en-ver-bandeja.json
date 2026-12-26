@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-25-etiqueta-yala-web-en-ver-bandeja"
+  ],
+  "codeGlobs": [
+    "mcp/src/inboxTool.ts"
+  ],
+  "coverage": "2026-12-25 (YAL-682): ver_bandeja llama «Yala web» a lo apuntado en la web. mcp:test/verBandeja.test.ts.",
+  "lastVerified": "2026-12-25"
+}

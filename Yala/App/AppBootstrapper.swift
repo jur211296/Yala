@@ -2730,7 +2730,7 @@ final class AppBootstrapper {
 
         // Live Activities 2.4: las tarjetas que nadie tocó y ya pasaron sus 5 minutos se retiran al volver a Yala (iOS
         // no deja cerrarlas desde segundo plano); su aviso de respaldo ya salió.
-        Task { await LiveActivities24Gestor.barrer() }
+        Task { await LiveActivities24Gestor.barrer(alArrancar: !isWarmStart) }
 
         // La zona del teléfono viaja como preferencia: el conector de Claude la usa para saber qué día es hoy y dónde
         // empieza el mes. Solo escribe si cambió o si aún no llegó a esta cuenta.
