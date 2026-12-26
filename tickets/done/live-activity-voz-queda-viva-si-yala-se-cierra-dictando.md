@@ -1,11 +1,11 @@
 ---
 id: live-activity-voz-queda-viva-si-yala-se-cierra-dictando
-status: backlog
+status: done
 card: YAL-684
 priority: low
 area: "live activities, voz"
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-25
 source: "hallazgo de YAL-659, medido en la Mini el 2026-12-22"
 ---
 
@@ -22,3 +22,9 @@ Con Pro, dictar un gasto abre una tarjeta en vivo. Si la persona cierra Yala (o 
 
 Qué hacer: al arrancar Yala no hay ningún dictado en marcha, así que toda `Activity<TarjetaVozAtributos>` que exista es
 de un proceso anterior y se puede cerrar. Con su prueba.
+
+## Cerrado el 2026-12-25 (lote nocturno, YAL-781)
+
+En la primera activación de cada proceso, `LiveActivities24Gestor.barrer(alArrancar:)` cierra la tarjeta que dejó un dictado
+anterior. Visto en el simulador: la tarjeta sigue con Yala muerta y desaparece al relanzarla. Detalle en
+`tickets/done/2026-12-25-lote-nocturno.md`.

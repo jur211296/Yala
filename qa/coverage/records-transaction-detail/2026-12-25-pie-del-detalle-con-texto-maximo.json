@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-25-pie-del-detalle-con-texto-maximo"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Records/TransactionDetailSheet.swift"
+  ],
+  "coverage": "2026-12-25 (YAL-412): con texto de accesibilidad el pie va al final del contenido y no tapa la fila Cuotas; con los demás tamaños sigue fijo. xcuitest:YalaUITests/CuotasFilaDetalleUITests · unit:YalaTests/LoteNocturno20261225/PieDelDetalleTests.",
+  "lastVerified": "2026-12-25"
+}

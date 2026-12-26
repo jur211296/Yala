@@ -169,8 +169,10 @@ enum LiveActivities24Gestor {
     }
 
     /// Retira las tarjetas sin usar que pasaron sus 5 minutos, y toda tarjeta de presupuesto. Lo llama la vuelta a primer plano. La voz no entra: su
-    /// tarjeta la cierra la hoja de voz.
-    static func barrer(ahora: Date = .now) async {
+    /// tarjeta la cierra la hoja de voz. Solo con `alArrancar` se cierra la que dejó un proceso anterior: entonces no hay
+    /// ningún dictado en marcha.
+    static func barrer(alArrancar: Bool, ahora: Date = .now) async {
+        if alArrancar { await cerrarVozHuerfana() }
         // La de Apple Pay está terminada desde que se abrió y espera su retiro: si iOS no la quitó a su hora, se quita aquí.
         for actividad in Activity<TarjetaApplePayAtributos>.activities
         where LiveActivities24Logica.retirarAlVolver(
@@ -193,6 +195,22 @@ enum LiveActivities24Gestor {
         for actividad in Activity<TarjetaPresupuestoAtributos>.activities {
             await cerrar(actividad)
         }
+    }
+
+    /// Cierra la tarjeta «Escuchando…» o «En pausa» de un dictado que murió con su proceso (YAL-684): la hoja que la
+    /// cerraba ya no existe. **Solo en el arranque**, no en cada vuelta a Yala: ahí un dictado en pausa sigue vivo.
+    private static func cerrarVozHuerfana() async {
+        for actividad in Activity<TarjetaVozAtributos>.activities
+        where esVozHuerfana(enMarcha: actividad.activityState == .active || actividad.activityState == .stale,
+                            id: actividad.id, idPropio: LiveActivities24Voz.shared.idTarjeta) {
+            await cerrar(actividad)
+        }
+    }
+
+    /// `idPropio` protege el dictado que empezó en este arranque (un atajo que abre la voz). La que ya terminó («En tu
+    /// Bandeja») no es huérfana: iOS la quita sola a los 2 minutos.
+    nonisolated static func esVozHuerfana(enMarcha: Bool, id: String, idPropio: String?) -> Bool {
+        enMarcha && id != idPropio
     }
 }
 

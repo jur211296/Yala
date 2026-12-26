@@ -10,13 +10,5 @@
     "ui": "Desde el 2026-11-25 la lista vale también para la UI de la nocturna (job ui, paso «Veredicto de la tanda», qa/scripts/ci-ui-veredicto.py). La prueba corre igual; si su rojo final está en la lista, no pinta la tanda y sale aparte en el aviso con dueño, ticket y días. El modo observar/bloquear no aplica a la UI, que es advisory: solo separa. La caducidad sí: a los caducidadDias días sale de la lista o se borra la prueba.",
     "regla": ".claude/rules/ci-qa.md, sección «Cuarentena: un rescate solo vale si la prueba está en la lista»"
   },
-  "pruebas": [
-    {
-      "prueba": "YalaUITests/LiveActivities24UITests/test_applePay_saveFromTheCard_takesTheExpenseOutOfTheInbox()",
-      "dueno": "frank",
-      "ticket": "live-activities-prueba-de-guardar-elige-una-categoria-de-sistema",
-      "entrada": "2026-12-22",
-      "motivo": "Rojo 1 de 3 en local el 22-dic: el gancho que prepara la prueba toma una categoría sin orden y a veces le toca «Transferencia entre cuentas», que Yala no guarda de un toque. La app hace lo correcto. El arreglo es una línea y está en el ticket. Sale el 2027-01-05, o antes al arreglarlo."
-    }
-  ]
+  "pruebas": []
 }

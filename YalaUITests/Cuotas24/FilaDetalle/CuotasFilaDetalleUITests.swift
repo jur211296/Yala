@@ -27,12 +27,16 @@ final class CuotasFilaDetalleUITests: XCTestCase {
         add(foto)
     }
 
-    private func abrirSupermercado() -> XCUIApplication {
+    private func abrirSupermercado(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchForUITest(seed: "tarjeta-limite", deeplink: "records")
+        app.launchForUITest(seed: "tarjeta-limite", deeplink: "records", extraArguments: extraArguments)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         let fila = app.buttons.matching(NSPredicate(
             format: "identifier == 'record_row' AND label CONTAINS 'Supermercado QA'")).firstMatch
+        // Con texto de accesibilidad la lista solo monta las primeras filas: se baja hasta la suya.
+        if !fila.waitForExistence(timeout: 5) {
+            for _ in 0..<8 where !fila.exists || !fila.isHittable { app.swipeUp(velocity: .slow) }
+        }
         XCTAssertTrue(fila.waitForExistence(timeout: 15), "No está «Supermercado QA» en Registros.")
         fila.tap()
         return app
@@ -61,6 +65,30 @@ final class CuotasFilaDetalleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["cuotas_editor_save"].waitForExistence(timeout: 10),
                       "Tocar la fila Cuotas no abrió el formulario.")
         XCTAssertTrue(app.navigationBars["Pasar a cuotas"].exists, "El formulario no es el de «Pasar a cuotas».")
+    }
+
+    /// Con el texto de accesibilidad al máximo, el pie fijo ocupaba casi toda la media altura y tapaba la fila (YAL-412).
+    /// Ahora el pie va al final del contenido: la fila se toca desplazando, y el pie nunca queda encima de otra.
+    func test_filaCuotas_conTextoMaximo_elPieNoLaTapa() {
+        let app = abrirSupermercado(extraArguments: ["-UIPreferredContentSizeCategoryName",
+                                                     "UICTContentSizeCategoryAccessibilityXXXL"])
+        let cuotas = app.buttons["transaction_detail_convert_installments"]
+        XCTAssertTrue(cuotas.waitForExistence(timeout: 10), "El detalle no tiene la fila Cuotas.")
+        XCTAssertTrue(app.waitForSettledLayout(of: cuotas), "La fila Cuotas no dejó de moverse.")
+        adjuntar(app, "detalle-texto-maximo-al-abrir")
+
+        let pie = app.buttons["transaction_detail_duplicate"]
+        XCTAssertTrue(pie.exists, "El detalle no tiene Duplicar.")
+        let recurrente = app.buttons["transaction_detail_make_recurring"]
+        let topeDelPie = recurrente.exists ? min(recurrente.frame.minY, pie.frame.minY) : pie.frame.minY
+        XCTAssertLessThanOrEqual(cuotas.frame.maxY, topeDelPie, "El pie queda encima de la fila Cuotas.")
+
+        let hoja = app.scrollViews.containing(.button, identifier: "transaction_detail_convert_installments").firstMatch
+        for _ in 0..<6 where !cuotas.isHittable { hoja.swipeUp(velocity: .slow) }
+        adjuntar(app, "detalle-texto-maximo-fila-cuotas")
+        cuotas.tap()
+        XCTAssertTrue(app.buttons["cuotas_editor_save"].waitForExistence(timeout: 10),
+                      "Tocar la fila Cuotas no abrió el formulario.")
     }
 
     /// La frase del corte se queda al encender «Con intereses», y el pie de la TEA sale en su fila.

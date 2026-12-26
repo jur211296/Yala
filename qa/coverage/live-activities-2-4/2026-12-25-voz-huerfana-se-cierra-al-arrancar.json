@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-25-voz-huerfana-se-cierra-al-arrancar"
+  ],
+  "codeGlobs": [
+    "Yala/App/AppBootstrapper.swift"
+  ],
+  "coverage": "2026-12-25 (YAL-684): la tarjeta de voz de un proceso anterior se cierra en la primera activación; la del dictado propio y la terminada, no. unit:YalaTests/LoteNocturno20261225/VozHuerfanaTests. Visto en la pantalla bloqueada del simulador. YAL-685: el gancho de Apple Pay no elige categorías de sistema y la prueba sale de cuarentena.",
+  "lastVerified": "2026-12-25"
+}

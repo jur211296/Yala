@@ -1,11 +1,11 @@
 ---
 id: live-activities-prueba-de-guardar-elige-una-categoria-de-sistema
-status: backlog
+status: done
 card: YAL-685
 priority: medium
 area: "live activities, pruebas"
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-25
 source: "gate de YAL-658/659/640, medido en la Mini el 2026-12-22"
 ---
 
@@ -25,3 +25,8 @@ en el encargo que lo encontró porque quedaba fuera de su `toca:`.
 
 **Mientras tanto:** en `qa/cuarentena.json` desde el 2026-12-22, dueño frank, vence el 2027-01-05. Al arreglarlo, sacarla
 de la lista y correr la prueba varias veces: con el fallo dentro pasa la mayoría.
+
+## Cerrado el 2026-12-25 (lote nocturno, YAL-781)
+
+El gancho exige `!$0.isAnySystem` y la prueba salió de `qa/cuarentena.json`. Detalle en
+`tickets/done/2026-12-25-lote-nocturno.md`.
