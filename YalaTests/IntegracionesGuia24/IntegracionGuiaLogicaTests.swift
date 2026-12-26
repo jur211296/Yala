@@ -186,7 +186,7 @@ struct IntegracionGuiaEscuchaTests {
 @MainActor
 struct IntegracionGuiaEnlaceTests {
     @Test func leeLaGuiaYElPaso() throws {
-        let url = try #require(URL(string: "https://yala-app.pe/guias/aviso-del-banco/?paso=3"))
+        let url = try #require(URL(string: "https://yala-app.pe/guias/avisos-de-apps/?paso=3"))
         #expect(IntegracionGuiaEnlace.destino(url) == IntegracionGuiaDestino(guia: .avisos, paso: 2))
         let www = try #require(URL(string: "https://www.yala-app.pe/guias/apple-pay/"))
         #expect(IntegracionGuiaEnlace.destino(www) == IntegracionGuiaDestino(guia: .applePay, paso: 0))
@@ -195,9 +195,9 @@ struct IntegracionGuiaEnlaceTests {
     }
 
     @Test func elPasoSeRecortaALosQueHay() throws {
-        let alto = try #require(URL(string: "https://yala-app.pe/guias/correo-del-banco/?paso=99"))
+        let alto = try #require(URL(string: "https://yala-app.pe/guias/correos/?paso=99"))
         #expect(IntegracionGuiaEnlace.destino(alto)?.paso == IntegracionGuiaCatalogo.pasos(.correos).count - 1)
-        let bajo = try #require(URL(string: "https://yala-app.pe/guias/correo-del-banco/?paso=-4"))
+        let bajo = try #require(URL(string: "https://yala-app.pe/guias/correos/?paso=-4"))
         #expect(IntegracionGuiaEnlace.destino(bajo)?.paso == 0)
     }
 
@@ -212,7 +212,7 @@ struct IntegracionGuiaEnlaceTests {
 
     @Test func elEnlaceDeIdaYVuelta() throws {
         let enlace = try #require(IntegracionGuiaEnlace.enlace(.avisos, paso: 4))
-        #expect(enlace.absoluteString == "https://yala-app.pe/guias/aviso-del-banco/?paso=5")
+        #expect(enlace.absoluteString == "https://yala-app.pe/guias/avisos-de-apps/?paso=5")
         #expect(IntegracionGuiaEnlace.destino(enlace) == IntegracionGuiaDestino(guia: .avisos, paso: 4))
         #expect(IntegracionGuiaEnlace.enlace(.siri, paso: 0) == nil, "Siri no tiene guía en la web")
         let grok = try #require(IntegracionGuiaEnlace.enlace(.ia, paso: 2, ia: .grok))

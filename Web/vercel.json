@@ -60,6 +60,36 @@
       "permanent": true
     },
     {
+      "source": "/guias/aviso-del-banco",
+      "destination": "/guias/avisos-de-apps/",
+      "permanent": true
+    },
+    {
+      "source": "/guias/aviso-del-banco/",
+      "destination": "/guias/avisos-de-apps/",
+      "permanent": true
+    },
+    {
+      "source": "/guias/aviso-del-banco-es.pdf",
+      "destination": "/guias/avisos-de-apps-es.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/guias/correo-del-banco",
+      "destination": "/guias/correos/",
+      "permanent": true
+    },
+    {
+      "source": "/guias/correo-del-banco/",
+      "destination": "/guias/correos/",
+      "permanent": true
+    },
+    {
+      "source": "/guias/correo-del-banco-es.pdf",
+      "destination": "/guias/correos-es.pdf",
+      "permanent": true
+    },
+    {
       "source": "/",
       "has": [{ "type": "header", "key": "accept-language", "value": "^en(?:-[A-Za-z]+)?(?:[,;].*)?$" }],
       "missing": [{ "type": "cookie", "key": "lang" }],

@@ -59,6 +59,8 @@ enum ProfileDestination: Hashable {
     case integracion(IntegracionKind)
     /// La guía de Apple Pay de Tutoriales, abierta con «Empezar» desde el detalle de Apple Pay.
     case integracionGuiaApplePay
+    /// La guía de una integración en un paso: el QR de las guías de la web (YAL-55).
+    case integracionGuia(IntegracionGuiaDestino)
     /// La cuenta y los ajustes de una app de Avisos (la pantalla de cada banco de hoy).
     case integracionCuentaApp(BankNoticeBank)
 }

@@ -16,6 +16,36 @@
           {
             "/": "/pro",
             "comment": "Yala Pro: los candados de Yala web abren la página de Pro de la app (YAL-638)"
+          },
+          {
+            "/": "/guias/avisos-de-apps/",
+            "?": { "paso": "?*" },
+            "comment": "Guía de Avisos de apps en un paso: el QR de la web (YAL-55). Sin ?paso se abre la página; las guías que la app no tiene no van aquí"
+          },
+          {
+            "/": "/guias/correos/",
+            "?": { "paso": "?*" },
+            "comment": "Guía de Correos en un paso"
+          },
+          {
+            "/": "/guias/apple-pay/",
+            "?": { "paso": "?*" },
+            "comment": "Guía de Apple Pay en un paso"
+          },
+          {
+            "/": "/guias/conecta-tu-ia/",
+            "?": { "paso": "?*" },
+            "comment": "Guía de las IA en un paso"
+          },
+          {
+            "/": "/guias/aviso-del-banco/",
+            "?": { "paso": "?*" },
+            "comment": "Nombre viejo de Avisos de apps"
+          },
+          {
+            "/": "/guias/correo-del-banco/",
+            "?": { "paso": "?*" },
+            "comment": "Nombre viejo de Correos"
           }
         ]
       }

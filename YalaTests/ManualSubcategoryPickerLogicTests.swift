@@ -91,6 +91,25 @@ struct ManualSubcategoryPickerLogicTests {
         #expect(!vm.groupedSubcategories.flatMap(\.subcategories).contains { $0.name == "Ajustes de saldo" })
     }
 
+    /// Dos categorías con el mismo nombre son dos grupos; mandan el orden de la categoría y, dentro, el alfabético.
+    @MainActor @Test func groupsFollowCategoryOrderAndSortSubcategoriesByName() throws {
+        let context = try makeTestContext()
+        let second = YalaCategory(name: "Comida", colorHex: "#00AA00", isIncome: false, sortOrder: 2)
+        let first = YalaCategory(name: "Comida", colorHex: "#0000AA", isIncome: false, sortOrder: 1)
+        context.insert(second)
+        context.insert(first)
+        context.insert(Subcategory(name: "Restaurantes", colorHex: "#00AA00", category: second))
+        context.insert(Subcategory(name: "café", colorHex: "#00AA00", category: second))
+        context.insert(Subcategory(name: "Mercado", colorHex: "#0000AA", category: first))
+        try context.save()
+
+        let vm = SubcategorySelectorViewModel()
+        vm.setContext(context, transactionType: .expense)
+
+        #expect(vm.groupedSubcategories.map(\.category.sortOrder) == [1, 2])
+        #expect(vm.groupedSubcategories.map { $0.subcategories.map(\.name) } == [["Mercado"], ["café", "Restaurantes"]])
+    }
+
     @Test func theBangShortcutDoesNotSuggestSystemSubcategories() {
         let food = YalaCategory(name: "Alimentación", colorHex: "#00AA00", isIncome: false)
         let finances = YalaCategory(name: "Finanzas", colorHex: "#0000AA", isIncome: false)

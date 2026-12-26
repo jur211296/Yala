@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-780-SELECTOR-AGRUPA-POR-ID"
+  ],
+  "coverage": "2026-12-25 (card YAL-780): el selector de subcategorías agrupa por el identificador de la categoría y conserva el orden: categorías por su orden y subcategorías por nombre. unit:YalaTests/ManualSubcategoryPickerLogicTests.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/ViewModels/SubcategorySelectorViewModel.swift"
+  ]
+}

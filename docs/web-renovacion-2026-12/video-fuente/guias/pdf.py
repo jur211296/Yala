@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Genera el PDF de cada guía (A4, tema claro, una captura por paso) en Web/public/guias/<guía>-es.pdf.
 
-    python3 docs/web-renovacion-2026-12/video-fuente/guias/pdf.py [guía …]
+    python3 docs/web-renovacion-2026-12/video-fuente/guias/pdf.py [--sin-capturas] [guía …]
 
 Los pasos salen de Web/src/content/guides.ts (la misma fuente que la página), así el PDF y la web no divergen.
 Las capturas: <esta carpeta>/<source de la guía>/light/paso<n>-*.jpg (tema claro, 720 px de ancho). Si falta la de un paso, ese
-paso sale solo con texto. Imprime con Chrome sin cabeza; no usa el Chrome de nadie (perfil propio en /tmp).
+paso sale solo con texto; `--sin-capturas` los deja todos así (Avisos de apps y Apple Pay: sus capturas son de la app
+2.3). Imprime con Chrome sin cabeza; no usa el Chrome de nadie (perfil propio en /tmp).
 """
 import base64, html, json, pathlib, subprocess, sys, tempfile
 
@@ -49,11 +50,11 @@ ol.pasos > li p { margin: 0; color: #334155; font-size: 9.5pt; }
 footer { margin-top: 6mm; font-size: 8.5pt; color: #4B5768; display: flex; justify-content: space-between; }
 """
 
-def pagina(g) -> str:
+def pagina(g, con_capturas=True) -> str:
     font = "data:font/woff2;base64," + base64.b64encode((REPO / "Web/public/fonts/bricolage-800-latin.woff2").read_bytes()).decode()
     pasos = []
     for i, paso in enumerate(g["steps"], 1):
-        hallados = sorted((AQUI / g["source"] / "light").glob(f"paso{i}-*.jpg"))
+        hallados = sorted((AQUI / g["source"] / "light").glob(f"paso{i}-*.jpg")) if con_capturas else []
         figura = f'<img src="{data_uri(hallados[0])}" alt="">' if hallados else ""
         pasos.append(
             f'<li class="{"" if figura else "solo"}">{figura}<div><div class="n">{i}</div>'
@@ -71,14 +72,15 @@ def pagina(g) -> str:
 </body></html>"""
 
 def main():
-    quiero = set(sys.argv[1:])
+    con_capturas = "--sin-capturas" not in sys.argv
+    quiero = set(sys.argv[1:]) - {"--sin-capturas"}
     SALIDA.mkdir(parents=True, exist_ok=True)
     for g in guias():
         if quiero and g["slug"] not in quiero:
             continue
         with tempfile.TemporaryDirectory() as tmp:
             src = pathlib.Path(tmp) / "guia.html"
-            src.write_text(pagina(g), encoding="utf-8")
+            src.write_text(pagina(g, con_capturas), encoding="utf-8")
             pdf = SALIDA / f"{g['slug']}-es.pdf"
             subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={tmp}/perfil",
                             f"--print-to-pdf={pdf}", src.as_uri()], check=True, capture_output=True)

@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (170 entradas)
+## Índice (171 entradas)
 
-> **No hace falta leer este fichero entero** — son 394 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 395 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-25` [Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están](#2026-12-25-lote-del-25-dic-1337-dos-residuales-de-la-nube-y-de-grupos-se-quedan-como-estn)
 - `2026-12-25` [Lote del 25-dic (11:08-11:23): marketing sobre acciones del día a día, el video de ChatGPT el lunes ](#2026-12-25-lote-del-25-dic-1108-1123-marketing-sobre-acciones-del-da-a-da-el-video-de-chatgpt-el-lunes-28-y-el-backlog-de-24-a-la-cola)
 - `2026-12-23` [Lote del 23-dic (08:57-10:24): las IA de la Bandeja, las tiendas de Claude y OpenAI, el modelo de lo](#2026-12-23-lote-del-23-dic-0857-1024-las-ia-de-la-bandeja-las-tiendas-de-claude-y-openai-el-modelo-de-los-estados-de-cuenta-y-el-cierre-de-24)
 - `2026-12-23` [Lote del 23-dic (18:41): qué se encola antes y después del TestFlight de 2.4, y el video del plugin ](#2026-12-23-lote-del-23-dic-1841-qu-se-encola-antes-y-despus-del-testflight-de-24-y-el-video-del-plugin-de-chatgpt)
@@ -196,6 +197,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-25] Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están
+**Contexto:** decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de las guías de la web (YAL-55), que no ejecuta ninguna.
+**Decisión:** (1) YAL-124, opción B: un movimiento borrado en el segundo teléfono antes de que le llegara su identidad de la nube puede volver al activar, y se borra otra vez. No se cambian los modelos. (2) YAL-15 y `groups-reassociation-does-not-restore-the-bridge-link`, opción C: al volver a asociar la cuenta de grupos, los movimientos y borradores conservados no se enlazan de nuevo con su gasto. Sin cambio en iCloud ni en el código.
+**Razones:** no las dio.
+**Consecuencias:** las cards quedan canceladas y los dos tickets de Grupos están en `tickets/discarded/`. Si alguien reporta el caso, se reabre desde ahí.
+**Estado:** Activa
 
 ### [2026-12-25] Lote del 25-dic (11:08-11:23): marketing sobre acciones del día a día, el video de ChatGPT el lunes 28 y el backlog de 2.4 a la cola
 **Contexto:** decisiones de Jürgen en los chats de Lola y Frank del 25-dic (Lima), capturadas por los bots dueños (ADR-082 de casa). Las registra la sesión del lote de cinco detalles chicos (YAL-773), que es una de las encoladas.

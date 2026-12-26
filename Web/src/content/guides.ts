@@ -21,6 +21,10 @@ export interface Guide {
   feature: string;
   /** Carpeta del material de la guía en docs/web-renovacion-2026-12/video-fuente/guias/. */
   source: string;
+  /** La guía de la app (`IntegracionGuiaCatalogo`): a qué paso de Yala, contando desde 1, corresponde cada paso de esta
+   *  página. No se numeran igual (en la app hay un paso por pantalla). Sin guía en la app, se omite: el QR lleva a esta
+   *  página en el teléfono. */
+  appSteps?: number[];
   /** Sin video, la página enseña esta captura de `public/media/v4` (sigue el tema). */
   still?: string;
 }
@@ -77,15 +81,15 @@ export const guides: Guide[] = [
     source: 'bandeja',
   },
   {
-    slug: 'correo-del-banco',
-    title: 'Correo del banco por reenvío',
+    slug: 'correos',
+    title: 'Correos por reenvío',
     metaTitle: 'Guía: reenviar los avisos de tu banco a Yala, paso a paso',
     description: 'Cómo hacer que los avisos de consumo de tu banco lleguen solos a tu Bandeja de Yala: tu dirección de Yala y un filtro en Gmail, Outlook o iCloud Mail. Paso a paso y en PDF.',
     lede: 'Se hace una sola vez y toma unos minutos. Después, cada aviso de tu banco llega a tu Bandeja como borrador.',
     length: 'Unos minutos, una sola vez',
     plan: 'Gratis, con tu cuenta de Yala',
     steps: [
-      { title: 'Abre «Correo del banco»', text: 'En la app, ve a Ajustes y toca «Correo del banco».' },
+      { title: 'Abre «Correos»', text: 'En la app, ve a Ajustes, «Integraciones», y toca «Correos».' },
       { title: 'Copia tu dirección de Yala', text: 'Es solo tuya. Toca «Copiar dirección»: queda guardada para pegarla en tu correo.' },
       { title: 'Elige tu correo', text: 'Gmail, Outlook o iCloud Mail. La app abre una guía con cada paso y recuerda por dónde ibas.' },
       { title: 'Agrega y confirma la dirección', text: 'Se hace en la web del correo, desde una computadora o desde Safari. En Gmail, la agregas en Reenvío; Gmail manda un código y Yala te lo muestra para que lo pegues.' },
@@ -100,6 +104,7 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/correo-del-banco/',
     source: 'correo-banco',
+    appSteps: [1, 3, 2, 5, 7, 8],
   },
   {
     slug: 'apple-pay',
@@ -111,7 +116,7 @@ export const guides: Guide[] = [
     plan: 'Gratis',
     steps: [
       { title: 'Abre Atajos', text: 'Abre la app Atajos y entra en «Automatización». Si no la ves abajo, está en Biblioteca.' },
-      { title: 'Crea la automatización', text: 'Toca +, elige «Wallet» y marca las tarjetas que usas. Si te lo ofrece, elige «Ejecutar de inmediato».' },
+      { title: 'Crea la automatización', text: 'Toca +, elige «Cartera» y marca las tarjetas que usas. Si te lo ofrece, elige «Ejecutar de inmediato».' },
       { title: 'Selecciona el atajo de Yala', text: 'Si te lo pide, toca «Crear nuevo atajo». Busca Yala y elige «Registrar pago de Apple Pay».' },
       { title: 'Configura los parámetros', text: 'En Cantidad selecciona «Entrada de atajo» y luego «Cantidad». En Comercio, «Entrada de atajo» y luego «Comercio». Si aparece «Mostrar al ejecutar», desactívalo.' },
       { title: 'Conecta la tarjeta (opcional)', text: 'En la acción de Yala, toca «Mostrar más» y en «Tarjeta» elige la variable Tarjeta. Así Yala sabe con qué cuenta pagaste.' },
@@ -123,31 +128,33 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/bandeja/',
     source: 'apple-pay',
+    appSteps: [1, 2, 3, 4, 6, 7],
   },
   {
-    slug: 'aviso-del-banco',
-    title: 'Aviso del banco: de la notificación a tu Bandeja',
+    slug: 'avisos-de-apps',
+    title: 'Avisos de apps: de la notificación a tu Bandeja',
     metaTitle: 'Guía: que las notificaciones de tu banco se anoten solas en Yala',
     description: 'Cómo hacer que la notificación que te manda tu banco con cada compra deje un borrador en la Bandeja de Yala, con una automatización de la app Atajos. Paso a paso y en PDF.',
     lede: 'Tu banco te avisa de cada compra con una notificación. Una automatización de Atajos se la pasa a Yala y el gasto te espera en la Bandeja.',
     length: 'Unos minutos, una sola vez',
     plan: 'Gratis',
     steps: [
-      { title: 'Elige tu banco en Yala', text: 'En la app, ve a Ajustes, «Avisos del banco», y elige tu banco. Yala te muestra los pasos para tu versión de iOS.' },
+      { title: 'Elige tu banco en Yala', text: 'En la app, ve a Ajustes, «Integraciones», «Avisos de apps», y elige tu banco. Yala te muestra los pasos para tu versión de iOS.' },
       { title: 'Crea una automatización en Atajos', text: 'Abre la app Atajos, que viene con tu iPhone, entra en «Automatización» y crea una nueva.' },
       { title: 'Elige «Notificación» y la app de tu banco', text: 'Toca «Notificación», luego «App» y elige la app de tu banco, sin ningún filtro. Marca «Ejecutar inmediatamente».' },
       { title: 'Añade la acción de Yala', text: 'Busca «Yala» y elige «Registrar movimiento desde texto».' },
       { title: 'Dile qué leer', text: 'En «Texto», elige la variable «Notificación». En «Banco», elige tu banco. Guarda.' },
-      { title: 'Vuelve a Yala y confírmalo', text: 'Toca «Ya lo configuré». Haz una compra pequeña con tu tarjeta: la verás en «Avisos del banco» y en tu Bandeja.' },
+      { title: 'Vuelve a Yala y confírmalo', text: 'Toca «Ya lo configuré». Haz una compra pequeña con tu tarjeta: la verás en «Avisos de apps» y en tu Bandeja.' },
     ],
     notes: [
       'El texto del aviso no sale de tu iPhone: solo se guarda el gasto en tu Bandeja.',
       'Funciona también con tus datos en iCloud, sin cuenta de Yala.',
-      'Las notificaciones de tu banco tienen que mostrar su contenido: en los Ajustes del iPhone, Notificaciones, la app de tu banco, «Mostrar vista previa: Siempre».',
+      'Las notificaciones de tu banco tienen que mostrar su contenido: en los Ajustes del iPhone, Notificaciones, la app de tu banco, «Previsualización: Siempre».',
       'Las claves, promociones y avisos de saldo no dejan nada en tu Bandeja.',
     ],
     feature: '/funciones/bandeja/',
     source: 'aviso-del-banco',
+    appSteps: [1, 3, 4, 6, 7, 9],
   },
   {
     slug: 'conecta-tu-ia',
@@ -172,6 +179,7 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/tu-ia/',
     source: 'conecta-tu-ia',
+    appSteps: [1, 2, 3, 4, 5],
   },
 ];
 

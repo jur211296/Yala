@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "web-guias-renombrar-y-qr"
+  ],
+  "coverage": "xcuitest:YalaUITests/GuiasWebEnlace/GuiasWebEnlaceUITests — el enlace del QR (https://yala-app.pe/guias/<guía>/?paso=N) abre Ajustes en esa guía y en ese paso, con el nombre de hoy y con el de antes, en un arranque en frío. unit:YalaTests/GuiasWebEnlace/GuiasWebEnlaceTests — nombres nuevos y viejos, el mismo paso en iOS 26 y 27, lo que se pide al router (cierra Ajustes si está delante, espera a un formulario), y que `appSteps` de Web/src/content/guides.ts y el archivo de asociación del sitio casan con el catálogo de la app. Que iOS elija Yala al escanear se prueba en el iPhone con el sitio desplegado (YAL-55).",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Logic/IntegracionesGuia/IntegracionGuiaEnlace.swift",
+    "Yala/App/Logic/Integraciones/IntegracionesGuiasWeb.swift",
+    "Yala/App/Scenes/SceneRoot.swift",
+    "Yala/App/YalaAppDelegate.swift"
+  ]
+}

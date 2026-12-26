@@ -216,6 +216,13 @@ struct WindowURLEntry: ViewModifier {
                     abrirPaginaPro()
                     return
                 }
+                // YAL-55 · El QR de una guía de la web (`yala-app.pe/guias/<guía>/?paso=N`): esa guía, en ese paso.
+                if let destino = IntegracionGuiaEnlace.destino(url) {
+                    IntegracionGuiaEnlace.pedir(destino, sesionSoloGrupos: SessionState.shared.isGroupsFocusedShell) {
+                        RouterEntryGate.shared.submit($0)
+                    }
+                    return
+                }
                 handle(url)
             }
             // Tocar un resultado de Spotlight (card ste6) entra por el mismo camino que su enlace: la ficha de la

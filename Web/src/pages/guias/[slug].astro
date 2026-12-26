@@ -3,6 +3,7 @@
 import Layout from '../../layouts/Layout.astro';
 import SiteShell from '../../components/site/SiteShell.astro';
 import Media from '../../components/site/Media.astro';
+import GuideQR from '../../components/site/GuideQR.astro';
 import { guides, GUIDES_DIR, type Guide } from '../../content/guides';
 import { getHome } from '../../content/home';
 
@@ -45,6 +46,7 @@ const howTo = {
         </header>
 
         <div class="y-split-body">
+          <GuideQR guide={guide} />
           <section class="y-block" style="margin-top:0">
             <h2 class="y-h3">Paso a paso</h2>
             <ol class="y-steps">
