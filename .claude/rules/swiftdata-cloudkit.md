@@ -40,7 +40,7 @@ paths:
 
 <!-- PARTES:inicio — generado por scripts/reglas_partidas.py, no editar a mano -->
 
-## Las partes (132 reglas en 7 archivos)
+## Las partes (134 reglas en 7 archivos)
 
 > Cada parte se carga sola al tocar un archivo de sus rutas. **Si tu tarea es de un tema cuya parte no
 > se ha cargado, ábrela entera con `Read`**: caben sin cortarse. Una cita del tipo «regla «X» de este
@@ -107,7 +107,9 @@ SwiftData, esquema de CloudKit, columnas de sync, `#Predicate`, espejo CSV y lec
 - Editar un gasto de grupo conserva la fila del reparto de cada persona, y el reparto sube entero (YAL-740, 23-dic-2026).
 - `#Predicate` GENÉRICO-PROTOCOLO crashea (`DataUtilities.swift:85`) — usa concreto por tipo:
 - Un `PersistentIdentifier` guardado en disco no vuelve a encontrar el objeto (medido el 2026-11-22).
+- `InboxDraft.evidence` de un borrador de `.bankStatement` lleva también sus cuotas (2026-12-24, YAL-742).
 - Mover, borrar o insertar miles de registros va por `RelacionesEnLote` (medido el 2026-12-16, lote L30).
+- Un alta suelta enlaza con `AltaDeMovimiento.insertar`, no con `tx.account = cuenta` (medido el 2026-12-25, YAL-120).
 - Acciones post-accept de un CKShare = intent PERSISTENTE reconciliable, nunca one-shot (bug Pia 2026-07-11):
 - `context.hasChanges` y lo que llega al canal de sync NO son la misma señal, y confundirlas justifica guards por razones falsas…
 - Lazy M2M con CloudKit — CSV mirror:

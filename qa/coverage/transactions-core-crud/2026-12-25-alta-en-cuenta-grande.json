@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "ALTA-CUENTA-GRANDE-TRANSACTIONS-CORE-CRUD"
+  ],
+  "coverage": "unit:YalaTests/InsertarEnCuentaGrande/AltaDeMovimientoTests — guardar en una cuenta con 20.000 no carga su lista, y el movimiento, el saldo y lo que sube a la nube quedan igual que con la asignación normal.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/App/Logic/AltaEnCuentaGrande/AltaDeMovimiento.swift",
+    "Yala/App/ViewModels/NewTransactionViewModel.swift",
+    "Yala/Services/TransferPairFactory.swift",
+    "Yala/App/ViewModels/ChatAssistantViewModel.swift"
+  ]
+}

@@ -441,16 +441,14 @@ final class DraftService {
                 currencyCode: account.currencyCode
             )
             tx.note = draft.note.isEmpty ? nil : draft.note
-            tx.account = account
-            tx.subcategory = subcategory
-            tx.category = subcategory.safeCategory
+            AltaDeMovimiento.insertar(
+                tx, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory, en: context)
             tx.exchangeRate = abs(exchangeRate)
             tx.amountInPreferredCurrency = (amountInPreferred as NSDecimalNumber).doubleValue
             tx.preferredCurrencyCode = preferredCode
             tx.isExchangeRateProvisional = !outcome.quality.isExact
             // D7: NO setear tx.splitSettlementID ni tx.splitGroupZoneID — TX queda manual independiente.
 
-            context.insert(tx)
             insertSettlementApprovalMark(for: draft, transaction: tx, in: context)
             deleteInboxDraftPruningRow(draft, in: context)
             try context.save()
@@ -514,9 +512,8 @@ final class DraftService {
             currencyCode: account.currencyCode
         )
         transaction.note = draft.note.isEmpty ? nil : draft.note
-        transaction.account = account
-        transaction.subcategory = subcategory
-        transaction.category = subcategory.safeCategory
+        AltaDeMovimiento.insertar(
+            transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory, en: context)
         // Read draft tags via CSV mirror — evita perder tags si la M2M del draft
         // está lazy nil tras CloudKit sync (mismo bug que motivó el CSV mirror).
         if let draftTagIDs = draft.resolvedTagIDs(scheduleBackfill: true), !draftTagIDs.isEmpty {
@@ -536,8 +533,6 @@ final class DraftService {
         // La compra en cuotas que mandó la conciliación (YAL-742).
         let cuotas = CuotasDelBorrador.de(draft)
         if let cuotas { CompraEnCuotasService.escribir(cuotas, en: transaction) }
-
-        context.insert(transaction)
 
         // Cache display values BEFORE changing status
         cacheDisplayValues(draft)
@@ -749,9 +744,8 @@ final class DraftService {
                 currencyCode: account.currencyCode
             )
             transaction.note = draft.note.isEmpty ? nil : draft.note
-            transaction.account = account
-            transaction.subcategory = subcategory
-            transaction.category = subcategory.safeCategory
+            AltaDeMovimiento.insertar(
+                transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory, en: context)
             // Read draft tags via CSV mirror — evita perder tags si la M2M del draft
             // está lazy nil tras CloudKit sync.
             if let draftTagIDs = draft.resolvedTagIDs(scheduleBackfill: true), !draftTagIDs.isEmpty {
@@ -772,8 +766,6 @@ final class DraftService {
                 CompraEnCuotasService.escribir(cuotas, en: transaction)
                 comprasEnCuotas.append(transaction)
             }
-
-            context.insert(transaction)
 
             // Cache display values
             cacheDisplayValues(draft)
@@ -2135,18 +2127,14 @@ final class DraftService {
             currencyCode: account.currencyCode
         )
         tx.note = draft.note.isEmpty ? nil : draft.note
-        tx.account = account
-        if let subcategory = draft.subcategory {
-            tx.subcategory = subcategory
-            tx.category = subcategory.safeCategory
-        }
+        AltaDeMovimiento.insertar(
+            tx, cuenta: account, categoria: draft.subcategory?.safeCategory, subcategoria: draft.subcategory, en: context)
         tx.exchangeRate = abs(exchangeRate)
         tx.amountInPreferredCurrency = (amountInPreferred as NSDecimalNumber).doubleValue
         tx.preferredCurrencyCode = preferredCode
         tx.isExchangeRateProvisional = !outcome.quality.isExact
         // NO setear splitSettlementID / splitGroupZoneID — preserva edición independiente.
 
-        context.insert(tx)
         insertSettlementApprovalMark(for: draft, transaction: tx, in: context)
         deleteInboxDraftPruningRow(draft, in: context)
         try context.save()

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "ALTA-CUENTA-GRANDE-INBOX-CRUD"
+  ],
+  "coverage": "unit:YalaTests/InsertarEnCuentaGrande/AltaDeMovimientoTests — guardar en una cuenta con 20.000 no carga su lista, y el movimiento, el saldo y lo que sube a la nube quedan igual que con la asignación normal.",
+  "lastVerified": "2026-12-25",
+  "codeGlobs": [
+    "Yala/Services/DraftService.swift",
+    "Yala/App/Views/Inbox/InboxDraftEditSheet.swift"
+  ]
+}

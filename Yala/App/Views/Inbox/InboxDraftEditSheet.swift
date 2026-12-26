@@ -1742,9 +1742,8 @@ struct InboxDraftEditSheet: View {
             currencyCode: account.currencyCode
         )
         transaction.note = note.isEmpty ? nil : note
-        transaction.account = account
-        transaction.subcategory = subcategory
-        transaction.category = subcategory.safeCategory
+        AltaDeMovimiento.insertar(
+            transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory, en: modelContext)
         transaction.setTags(from: selectedTags)
         transaction.exchangeRate = abs(exchangeRate)
         transaction.amountInPreferredCurrency = (amountInPreferred as NSDecimalNumber).doubleValue
@@ -1766,8 +1765,6 @@ struct InboxDraftEditSheet: View {
                 CompraEnCuotasService.escribir(elegidas, en: transaction, yaGuardada: false)
             }
         }
-
-        modelContext.insert(transaction)
 
         // Update draft with current values and mark as approved
         draft.note = note
