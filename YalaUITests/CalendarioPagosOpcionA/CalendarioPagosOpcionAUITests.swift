@@ -21,16 +21,24 @@ final class CalendarioPagosOpcionAUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    /// Arrastres cortos hasta dejar el elemento en la franja central (bajo la barra de chips `isHittable` miente).
-    private func bringToMiddle(_ app: XCUIApplication, _ target: XCUIElement) {
-        let window = app.windows.firstMatch.frame
+    /// Arrastra lo justo, hacia arriba o hacia abajo, hasta dejar el elemento en la franja central (bajo la barra de chips
+    /// `isHittable` miente). Lento y con el dedo quieto al soltar, para que la lista no siga por inercia: el arrastre de
+    /// antes solo subía y, si se pasaba, los siguientes alejaban más el día (gate del 25-dic-2026).
+    private func bringToMiddle(_ app: XCUIApplication, _ target: XCUIElement,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch
+        let height = window.frame.height
         for _ in 0..<10 {
+            guard target.exists else { break }
             let frame = target.frame
-            if target.exists, frame.minY > window.height * 0.3, frame.maxY < window.height * 0.75 { return }
-            let start = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            let end = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            if frame.minY > height * 0.3, frame.maxY < height * 0.75 { return }
+            // Hasta el centro de la franja, con tope para que el dedo no salga de la lista.
+            let shift = max(-height * 0.25, min(height * 0.25, height * 0.525 - frame.midY))
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: shift < 0 ? 0.7 : 0.45))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
         }
+        XCTFail("El elemento no llegó a la franja central.", file: file, line: line)
     }
 
     func test_calendar_monthInThreeCapsules_andTheDayListCarriesItsTotal() {

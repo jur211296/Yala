@@ -17,10 +17,13 @@ import Testing
 
 @testable import Yala
 
+/// En el hilo principal, como el teclado: `TextSelection` llama a UIKit y fuera de él salta el Main Thread Checker.
+@MainActor
 @Suite("Cursor del monto en los demás campos")
 struct CursorDelMontoEnLosDemasCamposTests {
 
     /// Un campo de monto tal como lo cablean las vistas: texto, selección y la pieza común en el `onChange`.
+    @MainActor
     private struct Campo {
         var text = ""
         var selection: TextSelection?
