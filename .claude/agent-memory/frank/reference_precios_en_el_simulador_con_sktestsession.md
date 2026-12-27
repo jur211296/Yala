@@ -20,6 +20,8 @@ seguía cargando precios, y el XCUITest de «sin precios» habría salido rojo �
 Yala Dev una compra real nunca activa Pro (rama `.dev` de `updateSubscriptionStatus`), así que la bienvenida y la
 prueba en curso se ven con maqueta, no comprando. Relacionado: [[el-final-del-ciclo-borra-la-prueba]].
 
-**También en la suite unitaria (medido el 2026-12-24):** en un simulador recién creado o recién arrancado,
-`VolverAProSandboxTests` cayó 3 de 3 (sin productos) y luego 1 de 3; la corrida siguiente, sin tocar nada, verde. Antes de
-mirar el código, repite solo esa suite.
+**En la suite unitaria ya no hay que repetir (2026-12-26):** la causa era que la conexión con StoreKit se abría antes de
+guardar la configuración; `YalaTests/VolverAPro/StoreKitDePruebaAlCargar.m` la guarda al cargar las pruebas. Efecto: **toda**
+corrida de `YalaTests`, también filtrada, deja precios en el simulador para la interfaz que venga detrás; `simctl uninstall`
+de la app lo limpia. Para ver con quién habla StoreKit: `simctl spawn <udid> log show` con `process == "storekitd"` y busca
+`Sandbox` o `XcodeTest` en «Running task with context».
