@@ -56,6 +56,11 @@ struct PanelWidgetRouter: View {
     @Binding var showBudgetFavoritesSettings: Bool
 
     var body: some View {
+        widget.modifier(WidgetsAntesDelPrimerCalculo(viewModel: viewModel, type: config.type, small: config.size == .small))
+    }
+
+    @ViewBuilder
+    private var widget: some View {
         switch config.type {
         case .trend:
             PanelTrendSection(viewModel: viewModel, sessionState: sessionState, currencyCode: currencyCode, size: config.size)
@@ -94,6 +99,45 @@ struct PanelWidgetRouter: View {
             // Cuentas 2.4 · 3: dónde gastas y con qué cuenta, en una tarjeta.
             TuGastoDelMesWidget(viewModel: viewModel, sessionState: sessionState, currencyCode: currencyCode)
         }
+    }
+}
+
+// MARK: - Antes del primer cálculo
+
+/// El Panel quita su esqueleto al terminar la carga (`isReady`) y calcula después, por etapas: entre medias los widgets no
+/// tienen cifras y pintaban su vacío, «Aquí aparecerán tus datos», a quien sí tiene datos (YAL-779). «Cargando» no es «sin
+/// datos»: hasta que sale el primer cálculo, el bloque gris del esqueleto con el sitio de cada tarjeta. El widget sigue
+/// montado debajo, sin verse, leerse ni tocarse. Lee el ViewModel en su propio `body`, no en el del router.
+private struct WidgetsAntesDelPrimerCalculo: ViewModifier {
+    let viewModel: PanelViewModel
+    let type: WidgetType
+    let small: Bool
+
+    /// Cada widget espera a la etapa que publica lo suyo.
+    private var calculando: Bool {
+        switch type {
+        case .budgets, .scheduledPayments: !viewModel.hasCalculatedPlanning
+        // `hasCalculatedBalance` sube en la misma vuelta en que se publican la tendencia, el flujo y las categorías.
+        default: !viewModel.hasCalculatedBalance
+        }
+    }
+
+    func body(content: Content) -> some View {
+        let calculando = calculando
+        content
+            .opacity(calculando ? 0 : 1)
+            .allowsHitTesting(!calculando)
+            .accessibilityHidden(calculando)
+            .overlay {
+                if calculando {
+                    RoundedRectangle(
+                        cornerRadius: small ? DS.Panel.smallWidgetRadius : DS.Panel.widgetRadius, style: .continuous
+                    )
+                    .fill(.thSecondaryText.opacity(0.1))
+                    .shimmer()
+                    .accessibilityHidden(true)
+                }
+            }
     }
 }
 

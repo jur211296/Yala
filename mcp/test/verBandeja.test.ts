@@ -208,6 +208,23 @@ describe("apuntar_movimiento contra lo que ya está", () => {
     expect(queue!.options[0]!.candidatos[0]).toMatchObject({ fuente: "ai:ChatGPT" });
   });
 
+  it("lo apuntado en Yala web viaja como «web», y el aviso de duplicado lo dice; otra automatización no cambia (YAL-782)", async () => {
+    const { w, token, queue } = await connected();
+    w.supabase.rows = rows({
+      inbox_drafts: [
+        inbox({ amount: -12, source_type_raw: "automation", evidence: "Yala web" }),
+        inbox({ sync_id: "77777777-7777-4777-8777-777777777777", amount: -12, source_type_raw: "automation", evidence: "BCP" }),
+      ],
+    });
+    await callTool(w, token, "apuntar_movimiento", { importe: 12 });
+    const candidatos = queue!.options[0]!.candidatos.filter((c) => c.donde === "bandeja");
+    expect(candidatos.map((c) => c.fuente)).toEqual(["web", "automation"]);
+
+    queue!.next = { ok: false, reason: "possible_duplicate", matches: candidatos.map((c) => ({ ...c, nivel: "dudosa" as const })) };
+    const out = parse((await callTool(w, token, "apuntar_movimiento", { importe: 12 })).body);
+    expect(out.data.coincidencias.map((c: { fuente: string }) => c.fuente)).toEqual(["Yala web", "Aviso del banco o automatización"]);
+  });
+
   it("la referencia viaja recortada; con forzar no se lee nada que comparar", async () => {
     const { w, token, queue } = await connected();
     const before = w.supabase.calls.length;

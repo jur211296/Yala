@@ -148,7 +148,8 @@ struct TrendsCarouselWidget: View {
                 AmountText(
                     value: trendTotalForCurrentMetric,
                     currencyCode: currencyCode,
-                    font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                    font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                    isEstimate: trendTotalIsApproximate
                 )
 
                 TrendChartView(
@@ -200,7 +201,8 @@ struct TrendsCarouselWidget: View {
                 AmountText(
                     value: currentKPIValue,
                     currencyCode: currencyCode,
-                    font: DS.Typography.title
+                    font: DS.Typography.title,
+                    isEstimate: currentKPIIsApproximate
                 )
                 .padding(.top, DS.Spacing.xs)
 
@@ -232,7 +234,8 @@ struct TrendsCarouselWidget: View {
                         AmountText(
                             value: currentKPIValue,
                             currencyCode: currencyCode,
-                            font: DS.Typography.title
+                            font: DS.Typography.title,
+                            isEstimate: currentKPIIsApproximate
                         )
 
                         // Variation chip right of the "vs" label.
@@ -493,6 +496,17 @@ struct TrendsCarouselWidget: View {
         case .income:  return viewModel.trendTotalIncome
         case .expense: return viewModel.trendTotalExpense
         }
+    }
+
+    /// La marca «≈» de esa cifra. La del saldo es la de `finalBalance`, la misma que pinta la fila de inicio y fin (YAL-426).
+    /// El Panel no mide la de ingresos y gastos de la tendencia.
+    private var trendTotalIsApproximate: Bool {
+        viewModel.trendType == .balance && viewModel.trendFinalBalanceIsApproximate
+    }
+
+    /// Con el dedo sobre la gráfica la cifra es la de un punto, que no se mide: sin marca, como en Estadísticas.
+    private var currentKPIIsApproximate: Bool {
+        viewModel.focusedDate == nil && trendTotalIsApproximate
     }
 
 }

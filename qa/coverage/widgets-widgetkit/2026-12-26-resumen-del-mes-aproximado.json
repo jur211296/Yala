@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-26-resumen-del-mes-aproximado"
+  ],
+  "coverage": "2026-12-26 (YAL-776, YAL-417): «≈» en cada categoría y en «Otros» de «Resumen del mes», y en las filas del camino de emergencia. unit:YalaTests/LoteNocturno20261226 (lectura del código de la extensión). Capturas antes/después con qa/widget-render. manual: un movimiento con tasa provisional en un iPhone.",
+  "lastVerified": "2026-12-26",
+  "codeGlobs": [
+    "YalaWidgets/Widgets/MonthSummaryWidget.swift",
+    "YalaWidgets/Services/WidgetDataService.swift"
+  ]
+}

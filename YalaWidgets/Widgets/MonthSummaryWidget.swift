@@ -117,11 +117,16 @@ struct MonthSummaryProvider: TimelineProvider {
     }
 
     /// Las `categoryLimit` primeras y, si sobran, una tajada «Otros» con el resto — el mismo
-    /// criterio que el donut grande de Categorías, a otra escala.
+    /// criterio que el donut grande de Categorías, a otra escala. «Otros» lleva «≈» con el umbral de «En qué gastas»
+    /// (`WidgetDataService.othersIsApproximate`, YAL-776), medido sobre las MISMAS categorías que suma: la foto trae 20
+    /// como mucho, y con lo aproximado de todo el período una que no está en la cifra la marcaría.
     static func groupCategories(_ categories: [WidgetCategory]) -> [WidgetCategory] {
         let limit = MonthSummaryEntry.categoryLimit
         guard categories.count > limit else { return categories }
         let othersAmount = categories.dropFirst(limit).reduce(0) { $0 + $1.amount }
+        // Una foto vieja no trae las magnitudes: sin marca.
+        let othersMagnitudes = categories.dropFirst(limit).compactMap(\.approximateMagnitude)
+        let othersApproximate = othersMagnitudes.count == categories.count - limit ? othersMagnitudes.reduce(0, +) : nil
         let othersPercentage = categories.dropFirst(limit).reduce(0) { $0 + $1.percentage }
         return Array(categories.prefix(limit)) + [
             WidgetCategory(
@@ -130,7 +135,9 @@ struct MonthSummaryProvider: TimelineProvider {
                 iconName: "ellipsis.circle",
                 colorHex: "6B7280",
                 amount: othersAmount,
-                percentage: othersPercentage
+                percentage: othersPercentage,
+                isApproximate: WidgetDataService.othersIsApproximate(
+                    total: othersApproximate, shown: [], amount: othersAmount)
             )
         ]
     }
@@ -328,7 +335,8 @@ struct MonthSummaryCategoryRow: View {
                 currencyCode: entry.currencyCode,
                 displayFormat: entry.currencyDisplayFormat,
                 font: WidgetDS.Typography.labelSmall,
-                secondaryFont: WidgetDS.Typography.captionSmall
+                secondaryFont: WidgetDS.Typography.captionSmall,
+                isEstimate: category.isApproximate ?? false
             )
             .lineLimit(1)
             .fixedSize()

@@ -1,10 +1,10 @@
 ---
 id: widget-resumen-del-mes-sin-marca-de-aproximado
-status: backlog
+status: done
 priority: low
 area: "widgets"
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 source: "revisor con checklist del lote chico (YAL-703), leído en el código"
 ---
 
@@ -20,3 +20,7 @@ y usar `WidgetDataService.othersIsApproximate` para «Otros».
 ## Hecho cuando
 
 Las filas y «Otros» de «Resumen del mes» llevan «≈» con la misma regla que «En qué gastas».
+
+## Hecho (2026-12-26, YAL-776)
+
+Las filas y «Otros» llevan «≈» con el umbral de «En qué gastas». Detalle y prueba: `2026-12-26-lote-nocturno.md`.

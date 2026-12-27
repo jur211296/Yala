@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-26-yala-web-en-duplicados"
+  ],
+  "coverage": "2026-12-26 (YAL-782): el aviso de posible duplicado del conector dice «Yala web» y la regla recibe la fuente «web». mcp:test/verBandeja.test.ts.",
+  "lastVerified": "2026-12-26",
+  "codeGlobs": [
+    "mcp/src/inboxTool.ts"
+  ]
+}

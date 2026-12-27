@@ -100,6 +100,11 @@ function loQueLlego(evidence: string | null): string | null {
   return evidence?.replace(/(^|\n)cuotas:[^\n]*$/, "").trim() || null;
 }
 
+/** Lo apuntado en Yala web llega como automatización con esta marca (`DraftSourceType.yalaWebEvidence` de la app). */
+function esYalaWeb(raw: string | null, evidence: string | null): boolean {
+  return raw === "automation" && evidence?.trim() === "Yala web";
+}
+
 /** De dónde vino un borrador, en palabras (molde de `InboxDraft.sourceDisplayName` de la app). */
 export function inboxSourceLabel(raw: string | null, evidence: string | null): string {
   switch (raw) {
@@ -119,8 +124,7 @@ export function inboxSourceLabel(raw: string | null, evidence: string | null): s
     case "applePay":
       return "Apple Pay";
     case "automation":
-      // Lo apuntado en Yala web llega como automatización con esta marca (`DraftSourceType.yalaWebEvidence` de la app).
-      if (evidence?.trim() === "Yala web") return "Yala web";
+      if (esYalaWeb(raw, evidence)) return "Yala web";
       return "Aviso del banco o automatización";
     case "siri":
       return "Siri";
@@ -133,9 +137,13 @@ export function inboxSourceLabel(raw: string | null, evidence: string | null): s
   }
 }
 
-/** La fuente en la regla de coincidencia: la IA es `ai:<IA>`, como en la cola del gateway. */
+/**
+ * La fuente en la regla de coincidencia, con los nombres de la cola del gateway (`queueFuente`): la IA es `ai:<IA>` y lo de
+ * Yala web, `web`, esté en la cola o ya en la Bandeja. El iPhone lo trata igual (`InboxMatchLogic.source`: `.web`).
+ */
 export function inboxFuente(raw: string | null, evidence: string | null): string {
   if (raw === "aiConnector") return `ai:${evidence?.trim() ?? ""}`;
+  if (esYalaWeb(raw, evidence)) return "web";
   return raw ?? "voice";
 }
 

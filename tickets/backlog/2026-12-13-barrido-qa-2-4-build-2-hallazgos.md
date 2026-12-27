@@ -25,6 +25,7 @@ Dos hallazgos, ninguno de la app que frene la subida. Lo demás de lo nuevo desd
 
 ## H2 · Panel › Tendencias: la tarjeta «Saldo» no lleva «≈» y el saldo de arriba sí — baja, no frena
 
+- **Hecho el 2026-12-26** (`tickets/done/2026-12-26-lote-nocturno.md`).
 - Card: [YAL-426](https://linear.app/yala-pe/issue/YAL-426/panel-tendencias-la-tarjeta-saldo-no-lleva-aunque-el-saldo-de-arriba).
 - Medido en el simulador (iPhone 17 Pro, semilla `realista` + `-uitest-seed-foreign-account JPY`): el Panel dice
   «≈ S/ 108,317.95» arriba y la tarjeta «Saldo» de Tendencias, «S/ 108,317.95». En Estadísticas › Tendencias la misma
