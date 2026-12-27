@@ -4,14 +4,20 @@
 //
 //  Lote P15 · la prueba real en el sandbox local de StoreKit (StoreKit Testing, `SKTestSession` sobre
 //  `Yala/Configuration.storekit`): la señal «ya estuvo» que usa «Volver a Pro» sale de verdad de `Transaction.all`.
-//  Compra con el mes gratis, la deja vencer y comprueba que la cuenta (1) pierde el derecho a la prueba y (2) conserva
-//  la suscripción pasada sin reembolso; con un reembolso, la transacción lleva `revocationDate`. Ninguna compra real.
+//  Compra con el mes gratis, la deja vencer y comprueba que la cuenta (1) tiene la suscripción vencida y (2) la conserva
+//  en el historial sin reembolso; con un reembolso, la transacción lleva `revocationDate`. Ninguna compra real.
 //
 //  Los tres pasaban solos y a veces caían en la suite completa (YAL-658). Medido el 2026-12-22 con 360 ciclos:
 //  - `Transaction.all` cuenta la compra y el reembolso un instante después (hasta 0,1 s en reposo y 0,7 s con el hilo
 //    principal ocupado), así que una lectura única falla a ratos. ⇒ cada caso ESPERA su señal, con techo.
 //  - Con el hilo principal ocupado, a veces queda una compra del caso anterior que la sesión nueva no lista
 //    (`allTransactions()` vacío) pero `Transaction.all` sí. No se va sola; se va con otro `clearTransactions()`.
+//  Medido el 2026-12-26 en los registros de `storekitd` (YAL-603). Con la app recién instalada, como en cada corrida del
+//  CI, una conexión abierta antes de guardar la configuración queda ligada al Sandbox de Apple hasta que muere el proceso:
+//  - El producto y el historial van por la conexión que abre `StoreKitManager.shared`. `StoreKitDePruebaAlCargar.m`
+//    guarda la configuración antes; esperar más al producto no servía.
+//  - El derecho a la prueba va por otra, que abre el propio `SKTestSession` antes de guardar nada: ahí responde `true`
+//    pase lo que pase. ⇒ «venció» se comprueba con el estado de la suscripción, no con `isEligibleForIntroOffer == false`.
 //
 
 import Foundation
@@ -45,10 +51,19 @@ struct VolverAProSandboxTests {
         return latest
     }
 
+    private func monthlyProduct() async throws -> Product {
+        try #require(
+            try await Product.products(for: [StoreKitManager.proMonthlyID]).first,
+            "StoreKit no trae el producto: el proceso no está ligado a la configuración de prueba.")
+    }
+
+    private func subscriptionStates() async throws -> [Product.SubscriptionInfo.RenewalState] {
+        try await monthlyProduct().subscription?.status.map(\.state) ?? []
+    }
+
     /// El producto se lee cada vez: el derecho a la prueba es del grupo, y el ya cargado puede traer el de antes.
     private func isEligibleForTrial() async throws -> Bool? {
-        let product = try #require(try await Product.products(for: [StoreKitManager.proMonthlyID]).first)
-        return await product.subscription?.isEligibleForIntroOffer
+        try await monthlyProduct().subscription?.isEligibleForIntroOffer
     }
 
     /// Sesión vacía, y vacía también para quien la lee: sin transacciones y con derecho a la prueba. Mientras quede algo
@@ -89,15 +104,15 @@ struct VolverAProSandboxTests {
         #expect(ProPlanStatusLogic.proHistory(pastTransactions: await pastPro(), deviceSawPro: false) == .never)
     }
 
-    @Test("Venció la prueba: sin derecho a otra y con la suscripción pasada en el historial → «Volver a Pro»")
+    @Test("Venció la prueba: suscripción vencida y en el historial → «Volver a Pro»")
     func trialExpired() async throws {
         let session = try await freshSession()
         defer { session.clearTransactions() }
         let transaction = try await session.buyProduct(identifier: StoreKitManager.proMonthlyID)
         try session.expireSubscription(productIdentifier: StoreKitManager.proMonthlyID)
         #expect(transaction.offer?.type == .introductory)
-        let eligible = try await settled({ try await isEligibleForTrial() }, until: { $0 == false })
-        #expect(eligible == false)
+        let states = try await settled({ try await subscriptionStates() }, until: { $0 == [.expired] })
+        #expect(states == [.expired])
         let past = try await settled({ await pastPro() }, until: { !$0.isEmpty })
         #expect(ProPlanStatusLogic.proHistory(pastTransactions: past, deviceSawPro: false) == .returning)
     }

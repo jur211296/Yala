@@ -61,20 +61,21 @@ python3 -I "$CHECK" --raiz "$r" >/dev/null 2>&1; caso "sin guion → 2" 2 $?
 # 9. Argumento desconocido → 2.
 python3 -I "$CHECK" --nada >/dev/null 2>&1; caso "argumento desconocido → 2" 2 $?
 
-# 10. Tablero: una card nombrada por su sufijo cuenta; otra sin nombrar queda fuera; Lola no cuenta.
-r=$(repo tablero "aa-uno" "" $'# Tanda\n`aa-uno` · `k2up`')
+# 10. Tablero, con la forma del JSON de Linear: la card nombrada cuenta; la de fuera sale; ni Lola ni backlog.
+r=$(repo tablero "aa-uno" "" $'# Tanda\n`aa-uno` · [YAL-406](https://linear.app/yala-pe/issue/YAL-406/x)')
 cat > "$TMP/cards.json" <<'J'
-[{"id":"tablero-algo-largo-k2up","column":"in qa","assignee":"frank"},
- {"id":"tablero-otra-cosa-zz9x","column":"in qa","assignee":"jurgen"},
- {"id":"tablero-de-lola-ll00","column":"in qa","assignee":"lola"},
- {"id":"tablero-en-backlog-bb11","column":"backlog","assignee":"frank"}]
+[{"id":"YAL-406","titulo":"Nombrada","estado":"QA","delegado":"frank","asignado":null},
+ {"id":"YAL-40","titulo":"Prefijo de otra","estado":"QA","delegado":"frank","asignado":"jurgen"},
+ {"id":"YAL-900","titulo":"De Lola","estado":"QA","delegado":"lola","asignado":null},
+ {"id":"YAL-901","titulo":"En backlog","estado":"Backlog","delegado":"frank","asignado":null}]
 J
 out=$(python3 -I "$CHECK" --raiz "$r" --tablero-json "$TMP/cards.json"); e=$?
-echo "$out" | grep -q -- "- tablero-otra-cosa-zz9x" && ! echo "$out" | grep -q "k2up\|ll00\|bb11"
-caso "tablero: sufijo cuenta, Lola y backlog no" 1 $e $?
+echo "$out" | grep -q -- "- YAL-40$" && echo "$out" | grep -q "tablero en QA (Yala, sin Lola): 2" \
+  && ! echo "$out" | grep -q -- "- YAL-406\|YAL-900\|YAL-901"
+caso "tablero: cuenta las de QA y saca la que no está → 1" 1 $e $?
 
 # 11. Varios guiones: basta con salir en uno; el aviso va al primero.
-mkdir -p "$r/docs"; printf '# Vieja\n`zz9x`\n' > "$r/docs/vieja.md"
+mkdir -p "$r/docs"; printf '# Vieja\nYAL-40 se queda\n' > "$r/docs/vieja.md"
 python3 -I "$CHECK" --raiz "$r" --tablero-json "$TMP/cards.json" --guion qa/guion-tanda.md --guion docs/vieja.md --escribir >/dev/null; e=$?
 grep -q "Nada fuera" "$r/qa/guion-tanda.md" && ! grep -q "guion-check" "$r/docs/vieja.md"
 caso "varios guiones: unión, y aviso en el primero" 0 $e $?
@@ -82,6 +83,38 @@ caso "varios guiones: unión, y aviso en el primero" 0 $e $?
 # 12. Tablero ilegible → 2 (fail-closed: «nada fuera» sin mirar sería el silencio de siempre).
 echo "no es json" > "$TMP/roto.json"
 python3 -I "$CHECK" --raiz "$r" --tablero-json "$TMP/roto.json" >/dev/null 2>&1; caso "tablero ilegible → 2" 2 $?
+
+# 13. La forma del tablero viejo (`column`, sin `estado`) → 2, no «0 cards» (YAL-669).
+echo '[{"id":"tablero-algo-k2up","column":"in qa","assignee":"frank"}]' > "$TMP/viejo.json"
+python3 -I "$CHECK" --raiz "$r" --tablero-json "$TMP/viejo.json" >/dev/null 2>&1; caso "JSON con otra forma → 2" 2 $?
+
+# 14-18. `--tablero` en vivo, con un `tablero` de mentira delante en el PATH (aquí no hay red).
+#   QA_JSON = lo que contesta con `--estado qa` · TODO_JSON = lo que contesta sin filtro · SALE = su exit.
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/tablero" <<'T'
+#!/bin/bash
+[ "${SALE:-0}" = 0 ] || { echo "sin red" >&2; exit "$SALE"; }
+case " $* " in *" --estado qa "*) echo "$QA_JSON" ;; *) echo "$TODO_JSON" ;; esac
+T
+chmod +x "$TMP/bin/tablero"
+vivo() { PATH="$TMP/bin:$PATH" python3 -I "$CHECK" --raiz "$r" --tablero 2>&1; }
+
+export QA_JSON='[{"id":"YAL-406","estado":"QA","delegado":"frank"},{"id":"YAL-777","estado":"QA","delegado":"frank"}]' TODO_JSON='[]'
+out=$(vivo); e=$?
+echo "$out" | grep -q "tablero en QA (Yala, sin Lola): 2" && echo "$out" | grep -q -- "- YAL-777"
+caso "en vivo: cuenta las de QA; una fuera → 1" 1 $e $?
+
+export QA_JSON='[{"id":"YAL-406","estado":"QA","delegado":"frank"}]'
+vivo >/dev/null; caso "en vivo: todas en el guion → 0" 0 $?
+
+export QA_JSON='[]' TODO_JSON='[]'
+out=$(vivo); e=$?; ! echo "$out" | grep -q "OK nada"
+caso "en vivo: vacía y el proyecto también → 2" 2 $e $?
+
+export TODO_JSON='[{"id":"YAL-1","estado":"Backlog","delegado":"frank"}]'
+vivo >/dev/null; caso "en vivo: vacía de verdad (hay cards, ninguna en QA) → 0" 0 $?
+
+SALE=1 vivo >/dev/null; caso 'en vivo: «tablero» falla → 2' 2 $?
 
 echo "guion-tanda-check: $((n-fallos))/$n"
 [ "$fallos" -eq 0 ]

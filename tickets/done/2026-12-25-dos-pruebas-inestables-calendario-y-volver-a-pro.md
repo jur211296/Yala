@@ -1,10 +1,11 @@
 ---
 id: 2026-12-25-dos-pruebas-inestables-calendario-y-volver-a-pro
-status: backlog
+status: done
 priority: low
 area: "scheduled-payments, pro-paywall"
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
+card: YAL-784
 source: "gate del lote de cinco detalles chicos (YAL-773)"
 ---
 
@@ -21,3 +22,9 @@ Medido el 25-dic-2026 en la Max (iPhone 17 Pro, iOS 27.2). Ninguna falla por la 
   `tickets/done/2026-12-19-volver-a-pro-sandbox-cae-en-suite-completa.md`, dado por resuelto el 22-dic. Volvió a pasar el
   24-dic (#1709) y hoy, con la espera de 30 s agotada.
   Qué hacer: medir qué ve `Transaction.all` dentro de la suite entera, o llevarla a la cuarentena con dueño y fecha.
+
+## Resuelto (2026-12-26)
+
+- **Calendario:** `bringToMiddle` arrastra lo que falta hasta la franja, hacia arriba o hacia abajo, y suelta con el dedo
+  quieto para que la lista no siga sola. Si no llega, la prueba lo dice en vez de tocar fuera.
+- **«Volver a Pro»:** causa y arreglo en `volver-a-pro-sandbox-sin-producto-en-suite-completa.md`.
