@@ -856,6 +856,10 @@ final class PanelViewModel {
     /// por tramos del hero, que cada guardado corta y vuelve a empezar (barrido de la build 8, `PanelHeroFigureLogic.showsHero`).
     private(set) var hasCalculatedBalance = false
 
+    /// Presupuestos y pagos planificados, que se calculan una etapa después del saldo, ya salieron una vez. Hasta entonces
+    /// sus widgets no pueden decir «sin datos» (YAL-779). Sube también con esos widgets ocultos o sin nada que enseñar.
+    private(set) var hasCalculatedPlanning = false
+
     /// Si el saldo total del panorama se compuso con alguna tasa que no era la de hoy. Este número
     /// es el caso más puro de conversión en vivo —agrupa saldos por divisa nativa y los pasa al TC
     /// ACTUAL, sin ningún monto guardado en el que apoyarse—, así que su señal viene entera del
@@ -3595,6 +3599,7 @@ final class PanelViewModel {
         if scheduledVisible {
             calculateScheduledPaymentsWidget(injectedPaidAmounts: sharedPaidAmounts)
         }
+        if !hasCalculatedPlanning { hasCalculatedPlanning = true }
         guard await continuesAfterStage(context: context) else { return false }
         marcas.etapa("salud")
 

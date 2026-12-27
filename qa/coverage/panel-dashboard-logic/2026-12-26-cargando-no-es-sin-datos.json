@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-26-cargando-no-es-sin-datos"
+  ],
+  "coverage": "2026-12-26 (YAL-779, YAL-426): los widgets del Panel enseñan un bloque gris hasta el primer cálculo, no «Aquí aparecerán tus datos»; la cifra de «Saldo» en Tendencias lleva «≈» si el saldo final es aproximado. unit:YalaTests/LoteNocturno20261226. Arranque grabado en el simulador con letra normal y AX5, antes y después.",
+  "lastVerified": "2026-12-26",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/PanelWidgetSection.swift",
+    "Yala/App/Views/Panel/TrendsCarouselWidget.swift"
+  ]
+}
