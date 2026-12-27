@@ -9,9 +9,14 @@
 `--guion F` (repetible) cambia el guion: por defecto `qa/guion-tanda.md`, que dejó de escribirse el
 2026-10-04; desde entonces el guion vivo son las tandas `docs/qa/tanda-qa-jurgen-<versión>*.md` de
 `/barrido-qa`. Con varios, un ticket cuenta como nombrado si sale en cualquiera, y `--escribir`
-escribe el aviso en el PRIMERO. `--tablero` suma a lo que espera prueba las cards de Yala en «in qa»
-(sin las de Lola), que es donde vive la cola desde octubre; las tandas las nombran por el sufijo
-de cuatro letras. `--tablero-json F` lee esa lista de un fichero (el banco, o sin red).
+escribe el aviso en el PRIMERO. `--tablero` suma a lo que espera prueba las cards de Yala que están
+en QA en Linear (sin las de Lola); una card cuenta como nombrada si su id (`YAL-406`) sale en el
+guion, con o sin comillas. `--tablero-json F` lee esa lista de un fichero (el banco, o sin red).
+
+**Leer mal el tablero es un error (exit 2), nunca «0 cards».** El 2026-12-21 dijo «tablero in qa: 0»
+con 17 cards en QA: filtraba por los campos del tablero anterior a Linear (`column`, `assignee`) y
+ninguna card los traía. Ahora falla si una card no trae `id` y `estado`, y una lista vacía solo vale
+si el proyecto entero, sin filtrar por estado, sí devuelve cards y ninguna está en QA. YAL-669.
 
 **Por qué existe.** El guion agrupa por montaje los tickets que esperan prueba en el iPhone, y su
 valor es que quien hace la tanda no tenga que mirar `tickets/qa/`. Pero se mantenía a mano («al mover
@@ -85,29 +90,49 @@ def args():
     return raiz, escribir, guiones, tablero
 
 
+def listar_tablero(*filtro):
+    r = subprocess.run(["tablero", "listar", "--proyecto", "Yala", *filtro, "--json"],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+    if r.returncode != 0:
+        muere("`tablero listar` falló: " + r.stderr.decode("utf-8", "replace").strip()[:200])
+    return json.loads(r.stdout.decode("utf-8"))
+
+
+def solo_en_qa(datos):
+    """Las cards en QA de una lista de `tablero listar --json`; sale 2 si no tiene la forma de hoy."""
+    if not isinstance(datos, list):
+        muere("el tablero no devolvió una lista de cards")
+    for c in datos:
+        if not isinstance(c, dict) or not c.get("id") or not c.get("estado"):
+            muere("el tablero devolvió una card sin `id` o sin `estado`: ¿cambió la forma del JSON?")
+    return [c for c in datos if c["estado"].strip().lower() == "qa"]
+
+
 def cards_en_qa(tablero):
-    """Cards de Yala en «in qa», sin las de Lola. Fail-closed: si no se pueden leer, sale 2 —
+    """Ids de las cards de Yala en QA, sin las de Lola. Fail-closed: si no se pueden leer, sale 2 —
     un «nada fuera» sin haber mirado el tablero sería el silencio que este script vino a quitar."""
     try:
         if tablero == "vivo":
-            r = subprocess.run(["tablero", "listar", "--proyecto", "yala", "--estado", "qa", "--json"],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
-            if r.returncode != 0:
-                muere("`tablero listar` falló: " + r.stderr.decode("utf-8", "replace").strip()[:200])
-            datos = json.loads(r.stdout.decode("utf-8"))
+            datos = listar_tablero("--estado", "qa")
+            en_qa = solo_en_qa(datos)
+            if len(en_qa) != len(datos):
+                muere("pedí las cards en QA y el tablero devolvió otras: ¿cambió el nombre del estado?")
+            if not en_qa:
+                # Vacía puede ser verdad o una lectura rota: lo dice el proyecto entero.
+                todas = listar_tablero()
+                if not todas:
+                    muere("el tablero no devolvió ninguna card de Yala, en ningún estado: lectura vacía sin motivo")
+                en_qa = solo_en_qa(todas)
         else:
             with open(tablero, encoding="utf-8") as f:
                 datos = json.load(f)
+            en_qa = solo_en_qa(datos)
+            if not datos:
+                muere("la lista del tablero está vacía: no prueba que no haya nada en QA")
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         muere(f"no pude leer el tablero: {e}")
-    return sorted(c["id"] for c in datos
-                  if c.get("column") == "in qa" and c.get("assignee") != "lola" and c.get("id"))
-
-
-def card_nombrada(cid, nombrados):
-    corto = cid[len("tablero-"):] if cid.startswith("tablero-") else cid
-    sufijo = cid.rsplit("-", 1)[-1]
-    return bool({cid, corto, sufijo} & nombrados)
+    return sorted((c["id"] for c in en_qa if c.get("delegado") != "lola"),
+                  key=lambda i: (len(i), i))
 
 
 def ids_en(carpeta):
@@ -176,16 +201,17 @@ def main():
         q = partes(t)
         cuerpo = (q[0] + q[1]) if q else t
         nombrados |= set(re.findall(r"`([a-z0-9][a-z0-9-]*[a-z0-9])`", cuerpo))
+        nombrados |= set(re.findall(r"\b[A-Z]{2,}-\d+\b", cuerpo))
     fuera = sorted(en_qa - nombrados)
     sobran = sorted((nombrados & otros) - en_qa)
     total = len(en_qa)
     fuentes = "`tickets/qa/`"
     if tablero:
         cards = cards_en_qa(tablero)
-        fuera += [c for c in cards if not card_nombrada(c, nombrados)]
+        fuera += [c for c in cards if c not in nombrados]
         total += len(cards)
-        fuentes += " y las cards «in qa» del tablero"
-        print(f"tablero «in qa» (Yala, sin Lola): {len(cards)}")
+        fuentes += " y las cards en QA del tablero"
+        print(f"tablero en QA (Yala, sin Lola): {len(cards)}")
 
     print(f"tickets/qa: {len(en_qa)} · esperan prueba en total: {total} · fuera del guion: {len(fuera)}")
     if fuera:
