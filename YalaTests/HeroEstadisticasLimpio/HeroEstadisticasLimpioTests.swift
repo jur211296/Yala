@@ -3,8 +3,10 @@
 //  YalaTests
 //
 //  Hero de Estadísticas limpio (decisión de Jürgen del 20-nov-2026):
-//  1. Todas las pestañas enseñan «Tu dinero hoy», la misma cifra que el Panel; «Tu dinero al cierre» con un período
-//     cerrado. Desaparece «Te queda» (ingresos − gastos) del hero, del Sankey y de la voz.
+//  1. Todas las pestañas enseñan la cifra de las cuentas, la misma que el Panel; «al cierre» con un período cerrado.
+//     Desde el 27-dic-2026 (YAL-24) cuál es la elige la persona («Tu saldo hoy» de fábrica): lo fija
+//     `YalaTests/CifraGrande/`. Aquí se prueba «Tu dinero hoy», que sigue siendo una de las tres. «Te queda» no vuelve
+//     al Sankey ni a la voz.
 //  2. El hero solo lleva la cifra con su rótulo y, debajo, ingresos y gastos con sus flechas: sin «Ingresos»/«Gastos»
 //     escritos ni la línea de abajo.
 //  3. Un solo hero para las cuatro pestañas (Distribución igual que el resto).
@@ -25,8 +27,8 @@ import Testing
 @Suite("Hero limpio · rótulo por pestaña y estado")
 struct HeroEstadisticasLimpioCaptionTests {
 
-    @Test("Sin filtros de un lado, las cuatro pestañas dicen «Tu dinero hoy»")
-    func everyTab_saysMoneyToday() {
+    @Test("Sin filtros de un lado, las cuatro pestañas enseñan la cifra de las cuentas")
+    func everyTab_showsTheAccountsFigure() {
         #expect(StatsHeroCaptionLogic.insights(expensesOnly: false) == .moneyToday)
         #expect(StatsHeroCaptionLogic.trends(metric: .balance) == .moneyToday)
         #expect(StatsHeroCaptionLogic.distribution(isBalanceMode: true, natures: []) == .moneyToday)
@@ -57,7 +59,7 @@ struct HeroEstadisticasLimpioCaptionTests {
         #expect(!HeroEstadisticasText.moneyAtClose.hasPrefix("heroEstadisticas."))
     }
 
-    @Test("Ningún rótulo dice «Te queda»")
+    @Test("Ningún rótulo de Estadísticas dice «Te queda» por su cuenta: solo si la persona la elige")
     func noCaption_saysLeftOver() {
         for caption in StatsHeroCaption.allCases {
             for isClosed in [false, true] {
@@ -67,10 +69,10 @@ struct HeroEstadisticasLimpioCaptionTests {
         }
     }
 
-    @Test("La hoja del «?» explica «Tu dinero hoy» y su ejemplo cuadra")
+    @Test("Con «Tu dinero hoy» elegida, el ejemplo de la hoja del «?» cuadra")
     func infoSheet_explainsMoneyToday() throws {
         #expect(HeroClaroLogic.topic(for: .moneyToday) == .moneyToday)
-        let rows = HeroClaroLogic.example(for: .moneyToday)
+        let rows = HeroClaroLogic.example(for: CifraGrande.dinero)
         let result = try #require(rows.last)
         #expect(result.label == .moneyToday && result.isResult)
         #expect(result.value == rows.dropLast().map(\.value).reduce(0, +))

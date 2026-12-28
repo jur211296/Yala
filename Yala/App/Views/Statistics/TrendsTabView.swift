@@ -262,7 +262,7 @@ struct TrendsTabView: View {
 
     // MARK: - Hero Summary (el compartido de Estadísticas: `StatsHeroView`)
 
-    /// «Tu dinero hoy» con la métrica Saldo; con Ingresos o Gastos, ese lado del período. Debajo, ingresos y gastos.
+    /// La cifra que eligió la persona (`CifraGrande`) con la métrica Saldo; con Ingresos o Gastos, ese lado del período. Debajo, ingresos y gastos.
     private var heroSummary: some View {
         let summary = insightsViewModel.insightData?.periodSummary
         let hasRecords = (summary?.transactionCount ?? 0) > 0
@@ -1478,7 +1478,7 @@ struct TrendsTabView: View {
     /// distinta, **rotulada** — el rótulo lo deriva `StatsHeroCaptionLogic`.
     private func heroKPIValue(for summary: PeriodSummary) -> Double {
         switch trendsViewModel.selectedMetric {
-        // Con Saldo el hero enseña «Tu dinero hoy» (`StatsHeroView`) y no lee este valor.
+        // Con Saldo el hero enseña la cifra elegida (`StatsHeroView`) y no lee este valor.
         case .balance: return summary.netBalance
         case .income:  return summary.totalIncome
         case .expense: return summary.totalExpense

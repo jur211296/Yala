@@ -1,0 +1,25 @@
+/*
+  CifraGrande.strings
+  Yala
+
+  La cifra grande que elige la persona (opción C, 27-dic-2026, YAL-24): los nombres de cada cifra, la explicación de cada
+  opción del menú, la fila de «Configurar Panel» y las hojas del «?». Tabla propia, leída con el idioma de la app
+  (`CifraGrandeText`).
+*/
+
+"cifraGrande.balanceAtClose" = "期末の残高";
+"cifraGrande.left" = "残り";
+"cifraGrande.leftPast" = "残った額";
+"cifraGrande.leftThisWeek" = "今週の残り";
+"cifraGrande.leftThisMonth" = "今月の残り";
+"cifraGrande.leftThisYear" = "今年の残り";
+"cifraGrande.leftLastMonth" = "先月残った額";
+"cifraGrande.leftLastYear" = "去年残った額";
+"cifraGrande.balanceHint" = "すべての口座から、カードの未払い分を引いた額";
+"cifraGrande.moneyHint" = "同じ計算で、クレジットカードを除いた額";
+"cifraGrande.leftHint" = "期間の収入から支出を引いた額";
+"cifraGrande.menuTitle" = "大きく表示する数字";
+"cifraGrande.config.title" = "メインの数字";
+"cifraGrande.config.hint" = "パネル、統計、記録で大きく表示される数字です。";
+"cifraGrande.info.title" = "大きな数字";
+"cifraGrande.info.leftBody" = "選んだ期間に入ったお金から、出たお金を引いた額です。入ったお金より多く使ったときは「超過」と表示されます。";

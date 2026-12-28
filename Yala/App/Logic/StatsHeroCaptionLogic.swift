@@ -6,16 +6,16 @@
 //  cuatro pestañas de Estadísticas. Devuelve un enum; el texto se resuelve aparte
 //  para permitir tests deterministas sin Bundle lookup.
 //
-//  Desde el 20-nov-2026 (decisión de Jürgen, «hero limpio») la cifra de siempre es «Tu dinero hoy», la misma del
-//  Panel (`StatsMoneyTodayLogic`), en las cuatro pestañas. Antes Distribución enseñaba el saldo de todas las cuentas y
-//  las otras tres ingresos − gastos del período («Te queda»): Jürgen, «te queda es un tercer número que realmente no
-//  existe; confunde al usuario».
+//  La cifra de siempre es la que la persona eligió ver en grande en toda la app, la misma del Panel (`CifraGrande`,
+//  YAL-24, 27-dic-2026; de fábrica «Tu saldo hoy»). Aquí es un solo caso, `.moneyToday`, «la cifra de las cuentas»: cuál
+//  de las tres se pinta y con qué nombre lo decide `CifraGrandeLogic`. Entre el 20-nov-2026 y ese día era siempre «Tu
+//  dinero hoy», y el Panel decía una cifra y Estadísticas otra.
 //
 //  **El rótulo sigue sin ser fijo por pestaña**: hay estados en que la cifra es de un solo lado.
 //
 //  - Distribución con un filtro de categoría, en «Solo gastos» o con un chip de naturaleza enseña el flujo de lo que
 //    pinta la tarta (gasto, ingreso, o los dos sumados).
-//  - Tendencias sigue a la métrica: Ingresos o Gastos son un lado; Saldo es «Tu dinero hoy».
+//  - Tendencias sigue a la métrica: Ingresos o Gastos son un lado; Saldo es la cifra elegida.
 //  - Registros con un chip de naturaleza enseña ese lado.
 //  - «Solo gastos», en todas, el gasto del período.
 //
@@ -27,8 +27,8 @@ import Foundation
 
 /// Qué magnitud está enseñando el hero. El texto se resuelve en la vista.
 enum StatsHeroCaption: String, Equatable, CaseIterable {
-    /// Stock: «Tu dinero hoy», la misma cifra que el Panel (`StatsMoneyTodayLogic`). «Tu dinero al cierre» con un
-    /// período cerrado.
+    /// La cifra de las cuentas: la que la persona eligió ver en grande (`CifraGrande`). Su texto es el de «Tu dinero hoy»
+    /// («al cierre» con un período cerrado); el de las otras dos lo pone `CifraGrandeLogic.nombre`.
     case moneyToday
     /// Flujo: solo el lado de ingresos.
     case incomePeriod

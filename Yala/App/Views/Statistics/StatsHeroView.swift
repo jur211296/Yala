@@ -10,7 +10,8 @@
 //  Antes cada pestaña montaba su hero y Distribución tenía uno distinto, sin flechas. Uno solo para las cuatro es lo que
 //  las deja iguales al deslizar entre ellas: misma tipografía, mismo aire y misma altura.
 //
-//  La cifra grande es «Tu dinero hoy» (`StatsMoneyTodayLogic`, la misma del Panel) salvo en los estados de un solo lado
+//  La cifra grande es la que eligió la persona para toda la app (`CifraGrande`, YAL-24; de fábrica «Tu saldo hoy»), con el
+//  mismo cálculo que el Panel (`StatsMoneyTodayLogic`), salvo en los estados de un solo lado
 //  (gasto, ingreso o total), que pone la pestaña. El hero la calcula él mismo cuando cambia algo de lo que depende,
 //  como `PanelHeroSection`: no en cada repintado, porque recorre todos los movimientos.
 //
@@ -24,6 +25,8 @@ struct StatsHeroFlow: Equatable {
     var expense: Double
     var incomeIsApproximate = false
     var expenseIsApproximate = false
+    /// La marca de ingresos menos gastos («Te queda»): se mide contra el neto, no es la suma de las dos de arriba.
+    var netIsApproximate = false
     var incomeVariation: Double?
     var expenseVariation: Double?
 }
@@ -36,6 +39,7 @@ extension StatsHeroFlow {
             expense: summary.totalExpense,
             incomeIsApproximate: summary.incomeAmountsAreApproximate,
             expenseIsApproximate: summary.expenseAmountsAreApproximate,
+            netIsApproximate: summary.amountsAreApproximate,
             incomeVariation: summary.incomeVariation,
             expenseVariation: summary.expenseVariation
         )
@@ -164,13 +168,14 @@ struct StatsHeroView<Period: View>: View {
         } caption: {
             if figure != nil || emptyText != nil {
                 HStack(spacing: DS.Spacing.xs) {
-                    HeroHeaderLabel(text: caption.text(isClosed: isClosed))
-                        .accessibilityIdentifier("stats_hero_caption")
+                    captionLabel(isClosed: isClosed)
                     HeroInfoButton(identifier: "stats_hero_info") {
                         heroInfo = HeroInfoRequest(
                             topic: HeroClaroLogic.topic(for: caption),
-                            figureLabel: caption.text(isClosed: isClosed),
-                            isClosedPeriod: isClosed
+                            figureLabel: captionText(isClosed: isClosed),
+                            isClosedPeriod: isClosed,
+                            cifra: cifra,
+                            period: sessionState.selectedPeriod
                         )
                     }
                 }
@@ -219,6 +224,12 @@ struct StatsHeroView<Period: View>: View {
             // los datos o los filtros, una vuelta después (tirones 2.3.1).
             if old == inputs { recalculateMoney(inputs) } else { recalculateMoneyAfterThisUpdate() }
         }
+        // Elegir otra cifra es un toque sobre ella: se calcula en el acto, para que el nombre nuevo no salga un instante con
+        // el importe de la anterior. Va después del de arriba, y así deja sin efecto su recálculo aplazado.
+        .onChange(of: cifra) {
+            moneyRequest &+= 1
+            recalculateMoney(moneyInputs)
+        }
     }
 
     // MARK: - La cifra
@@ -229,7 +240,43 @@ struct StatsHeroView<Period: View>: View {
 
     private var displayedFigure: StatsMoneyTodayLogic.Figure? {
         guard caption == .moneyToday else { return sideFigure }
-        return money.accounts.isEmpty ? nil : moneyFigure
+        guard !money.accounts.isEmpty else { return nil }
+        guard cifra == .queda else { return moneyFigure }
+        guard let queda else { return nil }
+        let pintada = CifraGrandeLogic.pintada(.queda, queda)
+        return .init(value: pintada.value, isApproximate: pintada.isEstimate)
+    }
+
+    /// La cifra que eligió la persona para toda la app (YAL-24). Solo cuenta con el rótulo de las cuentas: los estados de
+    /// un lado (métrica, chip, «Solo gastos») siguen enseñando su lado.
+    private var cifra: CifraGrande { CifraGrandeStore.shared.elegida }
+
+    /// «Te queda», con su signo: los ingresos menos los gastos que se ven debajo.
+    private var queda: CifraGrandeFigura? {
+        flow.map { CifraGrandeLogic.queda(income: $0.income, expense: $0.expense, isEstimate: $0.netIsApproximate) }
+    }
+
+    private func captionText(isClosed: Bool) -> String {
+        guard caption == .moneyToday else { return caption.text(isClosed: isClosed) }
+        return CifraGrandeLogic.rotulo(
+            cifra, valor: queda?.value ?? 0, period: sessionState.selectedPeriod, isClosed: isClosed)
+    }
+
+    /// El rótulo. El de las cuentas es, como en el Panel, el botón que cambia la cifra grande.
+    @ViewBuilder
+    private func captionLabel(isClosed: Bool) -> some View {
+        if caption == .moneyToday {
+            CifraGrandeRotulo(
+                text: captionText(isClosed: isClosed),
+                period: sessionState.selectedPeriod,
+                isClosed: isClosed,
+                textIdentifier: "stats_hero_caption",
+                menuIdentifier: "stats_hero_figure_menu"
+            )
+        } else {
+            HeroHeaderLabel(text: captionText(isClosed: isClosed))
+                .accessibilityIdentifier("stats_hero_caption")
+        }
     }
 
     /// Lo que mueve «Tu dinero hoy» (`StatsHeroMoneyInputs`).
@@ -247,7 +294,8 @@ struct StatsHeroView<Period: View>: View {
             },
             currencyCode: currencyCode,
             includeGroups: appPreferences.includeGroupsInPanelTotal,
-            overrides: appPreferences.panelMoneyAccountOverrides,
+            overrides: CifraGrandeLogic.cuentasQueSuman(
+                cifra, preferencia: appPreferences.panelMoneyAccountOverrides, cuentas: money.accounts.map(\.shortcutID)),
             selectedAccountIDs: sessionState.selectedAccountIDs,
             excludedAccountIDs: sessionState.excludedAccountIDs,
             closedAt: interval.map { StatsMoneyTodayLogic.asOf(isClosed: true, interval: $0) }

@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-24-CIFRA-GRANDE-ELEGIDA"
+  ],
+  "coverage": "2026-12-27 (card YAL-24): la cifra grande se elige una vez y vale en el Panel, Estadísticas y Registros; de fábrica «Tu saldo hoy» con el mismo importe, se conserva al reabrir y «Vaciar datos» la devuelve. unit:YalaTests/CifraGrande/CifraGrandeTests. XCUITest: YalaUITests/CifraGrande/CifraGrandeElegidaUITests.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Logic/CifraGrande/**",
+    "Yala/App/Views/Statistics/StatsHeroView.swift",
+    "Yala/App/Views/Panel/HeroMonthView.swift",
+    "Yala/App/Views/Panel/PanelSectionsConfigView.swift"
+  ]
+}

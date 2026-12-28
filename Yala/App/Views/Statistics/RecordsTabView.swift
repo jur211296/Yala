@@ -338,7 +338,8 @@ struct RecordsTabView: View {
                 income: recordsSummary.income,
                 expense: recordsSummary.expense,
                 incomeIsApproximate: recordsSummary.incomeIsApproximate,
-                expenseIsApproximate: recordsSummary.expenseIsApproximate
+                expenseIsApproximate: recordsSummary.expenseIsApproximate,
+                netIsApproximate: recordsSummary.balanceIsApproximate
             ),
             money: StatsHeroMoneySource(accounts: accounts, transactions: allTransactions, dataGeneration: dataGeneration),
             currencyCode: defaultCurrencyCode,

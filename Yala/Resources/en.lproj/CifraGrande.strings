@@ -1,0 +1,25 @@
+/*
+  CifraGrande.strings
+  Yala
+
+  La cifra grande que elige la persona (opción C, 27-dic-2026, YAL-24): los nombres de cada cifra, la explicación de cada
+  opción del menú, la fila de «Configurar Panel» y las hojas del «?». Tabla propia, leída con el idioma de la app
+  (`CifraGrandeText`).
+*/
+
+"cifraGrande.balanceAtClose" = "Your balance at close";
+"cifraGrande.left" = "Left over";
+"cifraGrande.leftPast" = "Was left over";
+"cifraGrande.leftThisWeek" = "Left over this week";
+"cifraGrande.leftThisMonth" = "Left over this month";
+"cifraGrande.leftThisYear" = "Left over this year";
+"cifraGrande.leftLastMonth" = "Left over last month";
+"cifraGrande.leftLastYear" = "Left over last year";
+"cifraGrande.balanceHint" = "All your accounts, minus what you owe on cards";
+"cifraGrande.moneyHint" = "The same, without your credit cards";
+"cifraGrande.leftHint" = "Income minus expenses for the period";
+"cifraGrande.menuTitle" = "What to show big";
+"cifraGrande.config.title" = "Main figure";
+"cifraGrande.config.hint" = "It's the one you see big in Panel, Statistics and Records.";
+"cifraGrande.info.title" = "The main figure";
+"cifraGrande.info.leftBody" = "What came in minus what went out in the period you chose. If you spent more than came in, you'll see “You went over by”.";

@@ -225,9 +225,15 @@ paths:
   Pin: `HeroClaroLogicTests` (lógica, cableado y los 16 idiomas). El Panel sigue con `HeroMonthView`, sin tocar.
   **Desde el 20-nov-2026 (hero limpio, decisión de Jürgen) las cuatro pestañas de Estadísticas y Registros montan UN
   hero, `StatsHeroView`**: rótulo con «?», cifra, e ingresos y gastos con sus flechas, sin escribir «Ingresos»/«Gastos»
-  encima y sin línea debajo (recuento, «Sigue así», variación). La cifra es «Tu dinero hoy» (`StatsMoneyTodayLogic`, las
-  piezas del Panel) salvo en los estados de un lado. ⇒ algo nuevo del hero de Estadísticas va en `StatsHeroView`, no en
+  encima y sin línea debajo (recuento, «Sigue así», variación). La cifra es la que la
+  persona eligió ver en grande (abajo), salvo en los estados de un lado. ⇒ algo nuevo del hero de Estadísticas va en `StatsHeroView`, no en
   una pestaña, y una línea más bajo la cifra se pregunta: Jürgen las quitó. Pin: `YalaTests/HeroEstadisticasLimpio/`.
+- **La cifra grande se elige una vez y vale en el Panel, Estadísticas y Registros (opción C de Jürgen, 27-dic-2026,
+  YAL-24; sustituye «Estadísticas enseña siempre «Tu dinero hoy»» del 20-nov).** De fábrica «Tu saldo hoy»; las otras,
+  «Tu dinero hoy» y «Te queda». Vive en `Logic/CifraGrande/`: `CifraGrandeStore` (la preferencia, por teléfono),
+  `CifraGrandeLogic` (importe, rótulo y marca «≈») y `CifraGrandeRotulo` (el nombre, que es el menú). ⇒ **un hero nuevo
+  con la cifra de las cuentas lee de ahí**, nunca fija una. «Te queda» lleva la marca del NETO, no la de sus dos lados.
+  «Solo gastos», los chips y las métricas de un lado no la siguen. Pin: `YalaTests/CifraGrande/`.
 - **Con poco ALTO, la cabecera de resumen se compacta: `SummaryHeaderStack(period:caption:figure:detail:)`**
   (`Views/Shared/SummaryHeaderStack.swift`, 2026-10-01). La usan Registros (y con ella Estadísticas › Registros) y
   Estadísticas › Resumen. Con alto suficiente pinta el `HeroClaroHeader` (desde el 2026-11-16);

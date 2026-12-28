@@ -1,0 +1,25 @@
+/*
+  CifraGrande.strings
+  Yala
+
+  La cifra grande que elige la persona (opción C, 27-dic-2026, YAL-24): los nombres de cada cifra, la explicación de cada
+  opción del menú, la fila de «Configurar Panel» y las hojas del «?». Tabla propia, leída con el idioma de la app
+  (`CifraGrandeText`).
+*/
+
+"cifraGrande.balanceAtClose" = "Je saldo bij afsluiting";
+"cifraGrande.left" = "Je houdt over";
+"cifraGrande.leftPast" = "Je hield over";
+"cifraGrande.leftThisWeek" = "Je houdt deze week over";
+"cifraGrande.leftThisMonth" = "Je houdt deze maand over";
+"cifraGrande.leftThisYear" = "Je houdt dit jaar over";
+"cifraGrande.leftLastMonth" = "Je hield vorige maand over";
+"cifraGrande.leftLastYear" = "Je hield vorig jaar over";
+"cifraGrande.balanceHint" = "Al je rekeningen, min wat je op kaarten schuldig bent";
+"cifraGrande.moneyHint" = "Hetzelfde, zonder je creditcards";
+"cifraGrande.leftHint" = "Inkomsten min uitgaven van de periode";
+"cifraGrande.menuTitle" = "Wat je groot wilt zien";
+"cifraGrande.config.title" = "Hoofdbedrag";
+"cifraGrande.config.hint" = "Dit bedrag zie je groot in Panel, Statistieken en Boekingen.";
+"cifraGrande.info.title" = "Het grote bedrag";
+"cifraGrande.info.leftBody" = "Wat er binnenkwam min wat eruit ging in de gekozen periode. Gaf je meer uit dan er binnenkwam, dan zie je ‘Je zit erover met’.";
