@@ -4,6 +4,7 @@ import { GROUP_MANIFEST_VERSION } from "./groups/manifest";
 import type { Context } from "hono";
 import type { Env } from "./env";
 import { ROUTES } from "./ai/routes";
+import { campanasPublicadas } from "./ofertasPro/campanas";
 
 type Ctx = Context<{ Bindings: Env }>;
 
@@ -103,6 +104,10 @@ export function handleConfig(c: Ctx): Response {
     // Invitar por correo a un grupo (YAL-40): apagado, la app no enseña la entrada.
     groups: {
       inviteByEmail: invitarPorCorreoEncendido(c.env),
+    },
+    // Campañas de ofertas de Yala Pro (YAL-786): vigentes y programadas. Lista vacía = la app no enseña ninguna.
+    pro: {
+      campaigns: campanasPublicadas(c.env.PRO_OFFER_CAMPAIGNS, Date.now()),
     },
     // Versión del capability_manifest de ESTE Worker. La app la lee del pull y del Merkle, no de aquí; aquí la lee
     // el guard de despliegue (`scripts/check-manifest-not-older.mjs`), que no deja desplegar un Worker con un

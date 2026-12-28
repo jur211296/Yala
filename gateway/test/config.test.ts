@@ -24,6 +24,9 @@ interface ConfigBody {
     photoMaxEdge: number | null;
     bandejaIA: boolean;
   };
+  pro: {
+    campaigns: unknown[];
+  };
   sync: {
     manifestVersion: number;
     groupsManifestVersion: number;
@@ -66,6 +69,8 @@ describe("GET /config — shape y semántica fail-closed", () => {
       },
       // Sin `INVITE_EMAIL_MODE`: apagado.
       groups: { inviteByEmail: false },
+      // Ofertas de Yala Pro (YAL-786): sin la var, ninguna. Lo demás, en ofertas-pro.test.ts.
+      pro: { campaigns: [] },
       sync: {
         manifestVersion: 19,
         groupsManifestVersion: 5,

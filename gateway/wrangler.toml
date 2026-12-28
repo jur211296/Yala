@@ -19,6 +19,9 @@
 #   `npx wrangler secret put SIWA_AUTH_KEY < AuthKey_PQ53RQ5D3G.p8` (staging) / `--env production` (ENCADENADO
 #   al runbook del Bloque A — el Worker de prod no existe hasta su primer deploy). Ausente → /account/siwa/*
 #   responde 503 yala_siwa_not_configured. NUNCA commitear la .p8.
+#   IAP_AUTH_KEY (YAL-786, ofertas de Yala Pro): PEM de la llave de COMPRAS DENTRO DE LA APP de App Store Connect (no la de
+#   su API). `npx wrangler secret put IAP_AUTH_KEY < SubscriptionKey_<KEYID>.p8` / `--env production`. Ausente →
+#   /v1/pro/offer-signature responde 503. Contrato: docs/propuestas/ofertas-pro-revenuecat/contrato-servidor.md.
 
 name = "yala-gateway-staging"
 main = "src/worker.ts"  # reexporta la app de src/index.ts y la entrada interna de Yala web (src/web/)
@@ -100,6 +103,12 @@ MAIL_ADDRESS_DOMAIN = "yalainbox.com"
 # correo. Para mandar de verdad: "cloudflare", más INVITE_EMAIL_FROM y el binding [[send_email]] name = "INVITE_EMAIL" (pasos
 # en docs/propuestas/grupos-invitar-por-correo/README.md). Producción NO la declara: apagado.
 INVITE_EMAIL_MODE = "simulado"
+# Ofertas de Yala Pro (YAL-786, src/ofertasPro/). PRO_OFFER_CAMPAIGNS es la lista JSON de campañas que publica /config, entre
+# comillas simples de TOML; "[]" = ninguna. Publicar una la hace visible para cualquiera que lea /config, también antes de su
+# fecha. IAP_KEY_ID e IAP_ISSUER_ID salen de App Store Connect y no son secretos; vacíos, el endpoint de firma responde 503.
+PRO_OFFER_CAMPAIGNS = '[]'
+IAP_KEY_ID = ""
+IAP_ISSUER_ID = ""
 
 [[d1_databases]]
 binding = "DB"
@@ -263,6 +272,10 @@ LIVEACTIVITY_CORREO = "on"
 # Por canal de difusión (YAL-761; ver la nota de staging). Encendida por decisión de Jürgen del 27-dic-2026, tras la QA del
 # iPhone 14. Apagarla: "off" + `npm run deploy:production`.
 LIVEACTIVITY_CORREO_CANAL = "on"
+# Ofertas de Yala Pro (YAL-786; ver la nota de staging). Sin campañas ni llave: precio, nombre y fechas los decide Jürgen.
+PRO_OFFER_CAMPAIGNS = '[]'
+IAP_KEY_ID = ""
+IAP_ISSUER_ID = ""
 
 # Cron de cada minuto (2.4, pieza 2b): cierra las tarjetas de Apple Pay vencidas. No hace nada con LIVEACTIVITY_PUSH="off".
 [env.production.triggers]
