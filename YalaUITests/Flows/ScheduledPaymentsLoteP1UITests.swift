@@ -24,6 +24,19 @@ final class ScheduledPaymentsLoteP1UITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
+    /// La semilla fecha sus gastos contando hacia atrás desde hoy: según el día, uno coincide en monto con el pago y sale
+    /// «Posible duplicado». Se contesta «guardar de todas formas»; si no sale, basta con que el formulario se cierre.
+    private func saveAnywayIfDuplicateWarningAppears(_ app: XCUIApplication, whileFormIsOpen save: XCUIElement) {
+        let saveAnyway = app.alerts.buttons["inbox_duplicate_save_anyway"].firstMatch
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, save.exists {
+            if saveAnyway.waitForExistence(timeout: 0.5) {
+                saveAnyway.tap()
+                return
+            }
+        }
+    }
+
     // MARK: - «Pagar ahora» vuelve al pago
 
     func test_payNow_savesAndReturnsToThePayment_withoutTheInboxSuccessScreen() {
@@ -50,6 +63,7 @@ final class ScheduledPaymentsLoteP1UITests: XCTestCase {
         let save = app.buttons["inbox_approve_button"]
         XCTAssertTrue(save.waitForHittable(timeout: 10), "«Pagar ahora» no abrió el formulario del borrador.")
         save.tap()
+        saveAnywayIfDuplicateWarningAppears(app, whileFormIsOpen: save)
 
         XCTAssertTrue(save.waitForNonExistence(timeout: 10), "Guardar no cerró el formulario.")
         XCTAssertTrue(status.waitForHittable(timeout: 10), "Tras guardar no se volvió al detalle del pago.")

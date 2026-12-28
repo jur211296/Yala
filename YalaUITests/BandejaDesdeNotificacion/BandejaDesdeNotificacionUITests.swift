@@ -7,7 +7,7 @@
 //  cuando llegaba: había que cerrar la app. Ahora dice «Buscando…» y abre el borrador en cuanto llega.
 //
 //  El simulador no deja tocar el banner: el toque se finge con `-uitest-inbox-notification-tap`, por el mismo
-//  `NotificationService.routeTap` que el real. Que el borrador «llegue» 4 s después lo finge `-uitest-bank-mail-late`, que
+//  `NotificationService.routeTap` que el real. Que el borrador «llegue» 16 s después lo finge `-uitest-bank-mail-late`, que
 //  sustituye solo la pregunta a la cola (sin sesión de la nube no responde en el simulador) y lo crea por el camino de
 //  verdad, con el mismo id que nombra el enlace.
 //
@@ -29,7 +29,9 @@ final class BandejaDesdeNotificacionUITests: XCTestCase {
 
     private enum Estado: String { case frio = "cold", segundoPlano = "warm-tap-first" }
 
-    private func lanzar(_ estado: Estado, llegaA segundos: Int = 4) -> XCUIApplication {
+    /// 16 s y no 4: el reloj corre dentro de la app desde su primera pregunta, y en el primer arranque tras instalar el
+    /// borrador ya había llegado cuando XCUITest miraba. Con 16, llega en la mirada de los 22 s (`instantes`) y aún queda la de 30.
+    private func lanzar(_ estado: Estado, llegaA segundos: Int = 16) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: [
             "-uitest-inbox-notification-tap", estado.rawValue,
@@ -53,7 +55,7 @@ final class BandejaDesdeNotificacionUITests: XCTestCase {
                       "Con el borrador sin llegar, la Bandeja no dijo que lo está buscando (vacía en silencio).")
 
         let resaltada = app.descendants(matching: .any)["inbox_fila_resaltada"].firstMatch
-        XCTAssertTrue(resaltada.waitForExistence(timeout: 30),
+        XCTAssertTrue(resaltada.waitForExistence(timeout: 40),
                       "El borrador llegó y la Bandeja no lo resaltó: había que cerrar la app.")
         XCTAssertTrue(app.buttons["inbox_draft_row_TAMBO SAN ISIDRO"].firstMatch.exists, "Resaltó otro borrador.")
         XCTAssertFalse(app.textFields["draft_editor_note"].exists,
