@@ -46,6 +46,17 @@ enum Movimiento {
     static let escalaDeBloque: CGFloat = 0.9
     static let desenfoqueDeBloque: CGFloat = 8
 
+    /// Cuánto espera cada opción del «+» a la de antes, y cuánto espera la primera a que la hoja asome.
+    static let pasoEntreOpciones: Double = 0.09
+    static let esperaDeLaHoja: Double = 0.12
+    static let subidaDeOpcion: CGFloat = 24
+    static let escalaDeOpcion: CGFloat = 0.4
+
+    /// La tarjeta de un presupuesto que crece hasta ser su detalle. Dura lo que dice: mientras corre, la pantalla nueva no
+    /// recoge toques.
+    static let duracionDeExpansion: TimeInterval = 0.62
+    static let amortiguacionDeExpansion: CGFloat = 0.8
+
     /// `-uitest-movimiento` (con `-uitest`): enciende el movimiento en la prueba que lo mira.
     nonisolated static let argumentoDePrueba = "-uitest-movimiento"
 
@@ -57,6 +68,10 @@ enum Movimiento {
     ) -> Bool {
         guard !reduceMotion else { return false }
         return !enPruebasDeInterfaz || argumentos.contains(argumentoDePrueba)
+    }
+
+    static func esperaDeOpcion(_ puesto: Int) -> Double {
+        esperaDeLaHoja + Double(max(puesto, 0)) * pasoEntreOpciones
     }
 
     static func esperaDeFila(_ puesto: Int) -> Double {

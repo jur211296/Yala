@@ -381,6 +381,7 @@ struct BudgetsListView: View {
                             predictsMonthEnd: !viewModel.groupedByPayCycle,
                             spentApproximateMagnitude: viewModel.spentApproximateMagnitudes[summary.budget.persistentModelID] ?? 0
                         )
+                        .seExpandeAlAbrirse(radio: DS.Radius.md)
                         // Clic secundario en el iPad, pulsación larga en el iPhone: el editor de siempre.
                         .contextMenu {
                             Button(L10n.Action.edit, systemImage: "pencil") {

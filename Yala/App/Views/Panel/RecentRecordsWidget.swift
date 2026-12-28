@@ -9,10 +9,6 @@ import SwiftData
 import SwiftUI
 
 struct RecentRecordsWidget: View {
-    @Environment(AppPreferences.self) private var appPreferences
-    /// «Ocultar montos» del Panel (`AmountPrivacy`).
-    @Environment(\.amountsHidden) private var amountsHidden
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let records: [TransactionItem]
     let currencyCode: String
 
@@ -31,22 +27,6 @@ struct RecentRecordsWidget: View {
     var showsTitle: Bool = true
     /// Tocar una fila abre el registro (UX 2.2 · L3-12). `nil` = filas que no se tocan (vista previa).
     var onOpenRecord: ((TransactionItem) -> Void)? = nil
-
-    // MARK: - Static Formatters (avoid recreation on each render)
-
-    private static let shortDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = AppLocale.current
-        formatter.setLocalizedDateFormatFromTemplate("dMMM")
-        return formatter
-    }()
-
-    private static let secondaryDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = AppLocale.current
-        formatter.setLocalizedDateFormatFromTemplate("dMMM")
-        return formatter
-    }()
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -105,18 +85,57 @@ struct RecentRecordsWidget: View {
             Button {
                 onOpenRecord(record)
             } label: {
-                recordRow(record)
+                FilaUltimoRegistro(record: record)
                     .contentShape(Rectangle())
+                    // Solo en el Panel (las filas que se tocan): aquí llega volando lo que se acaba de guardar.
+                    .llegadaDelGasto(record.persistentModelID)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("panel_latest_record_row")
             .pointerHighlight(cornerRadius: DS.Radius.md)
         } else {
-            recordRow(record)
+            FilaUltimoRegistro(record: record)
         }
     }
 
-    private func recordRow(_ record: TransactionItem) -> some View {
+    // MARK: - Empty State
+
+    private var emptyState: some View {
+        YalaEmptyState(
+            icon: "list.bullet.rectangle",
+            title: L10n.Widget.noRecordsForFilters,
+            message: L10n.Widget.recordsWillAppear,
+            style: .widget
+        )
+    }
+}
+
+/// Una fila de «Últimos registros». Es también lo que vuela al guardar (`VueloDelGasto`): al llegar a su sitio las dos
+/// son la misma y no se ve doble.
+struct FilaUltimoRegistro: View {
+    @Environment(AppPreferences.self) private var appPreferences
+    /// «Ocultar montos» del Panel (`AmountPrivacy`).
+    @Environment(\.amountsHidden) private var amountsHidden
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let record: TransactionItem
+
+    // MARK: - Static Formatters (avoid recreation on each render)
+
+    private static let shortDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = AppLocale.current
+        formatter.setLocalizedDateFormatFromTemplate("dMMM")
+        return formatter
+    }()
+
+    private static let secondaryDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = AppLocale.current
+        formatter.setLocalizedDateFormatFromTemplate("dMMM")
+        return formatter
+    }()
+
+    var body: some View {
         // A tamaños de accesibilidad el importe baja bajo el concepto, como en `RecordRowView`: en fila se
         // cortaba («S/-…00»).
         AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.sm) {
@@ -263,17 +282,6 @@ struct RecentRecordsWidget: View {
         AmountPrivacy.text(
             appPreferences.currency(value, currencyCode: currencyCode, forceFullPrecision: true),
             hidden: amountsHidden
-        )
-    }
-
-    // MARK: - Empty State
-
-    private var emptyState: some View {
-        YalaEmptyState(
-            icon: "list.bullet.rectangle",
-            title: L10n.Widget.noRecordsForFilters,
-            message: L10n.Widget.recordsWillAppear,
-            style: .widget
         )
     }
 }

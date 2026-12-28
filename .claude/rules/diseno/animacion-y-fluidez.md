@@ -154,3 +154,15 @@ esas curvas; lo demás sigue con `DS.Animation`.
   ruedas a medio giro. Las demás páginas siguen de una vez.
 - **La cápsula es una sola** (`CapsulaDeSeleccion`): con una por opción, a mitad de camino se transparentaba y el rebote no se
   veía. Contra la pared del carril se encoge; no se sale.
+- **Lo que vuela al guardar es la fila misma** (`VueloDelGasto` pinta `FilaUltimoRegistro`): con un dibujo parecido, al llegar
+  se veían dos textos. Va en una ventana propia y lo mueve Core Animation, porque al cerrarse la hoja el Panel recalcula en el
+  hilo principal y una animación de SwiftUI se pararía a medio camino. Un color con sombra dentro (`.thCard`) no se funde ahí:
+  su sombra se transparenta y ensucia lo de debajo; se usa `theme.card`.
+- **El final de un resorte de UIKit no es el final del movimiento.** Su `completion` llega ~0,5 s después de que ya se ve
+  quieto (medido en vídeo). Lo que tenga que pasar «al llegar» se pide por tiempo, o con un `UIViewPropertyAnimator` de
+  duración fija.
+- **Dentro de un `ListDetailSplit` plegado, `.navigationTransition(.zoom)` no hace nada** (medido el 2026-12-28, iOS 27.2):
+  SwiftUI empuja la pantalla con `preferredTransition` a `nil`. Ponérsela desde el delegado de la pila llega tarde para la
+  ida, pero vale para la vuelta. Molde: `.seExpandeAlAbrirse(radio:)` (`AperturaDePresupuesto`), que anima la ida y deja la
+  vuelta al zoom del sistema; en ventana ancha no actúa. No lo sustituyas por un `fullScreenCover`: se lleva la barra de
+  pestañas.

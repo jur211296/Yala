@@ -1012,6 +1012,7 @@ struct PanelView: View {
                 // que deja pasar por debajo, no los que le quitan alto. `onGeometryChange` y no
                 // `onScrollGeometryChange`: éste no avisa al aparecer (regla de `swiftui-ds.md`).
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelVisibleHeight = $0 }
+                .visorDelVuelo(en: navigation.id)
                 .onScrollGeometryChange(for: CGFloat.self) { geom in
                     geom.contentOffset.y
                 } action: { _, offsetY in
