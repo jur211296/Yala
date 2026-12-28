@@ -40,6 +40,13 @@ struct PanelTrendData: Equatable {
     /// del flujo de caja (`FlujoMotorMesEntrada.FuenteSaldo.saldos(antesDe:)`). Lo pinta la fila «1 nov S/ … → hoy»: el
     /// primer punto de la curva es el cierre del día 1 y contaba lo movido ese día (19-nov-2026). `nil` fuera de Saldo.
     var trendPeriodStartBalance: Double? = nil
+    /// «≈» de esa cifra: lo que había antes del período, valorado con una tasa aproximada que pesa (YAL-787).
+    var trendPeriodStartIsApproximate: Bool = false
+    /// «≈» de `trendTotalIncome` y `trendTotalExpense`, cada lado el suyo: el criterio de Estadísticas.
+    var trendTotalIncomeIsApproximate: Bool = false
+    var trendTotalExpenseIsApproximate: Bool = false
+    /// Cuánto de cada punto de la curva de saldo salió de una tasa aproximada (`TrendProcessingResult`).
+    var trendBalanceApproximateMagnitudes: [Date: Double] = [:]
 }
 
 struct PanelCategoriesData: Equatable {
@@ -115,8 +122,11 @@ struct PanelScheduledPaymentsData: Equatable {
     var paidAmount: Double = 0                  // PP2-06b polish: monto ya pagado filtered (small ring)
     var activeCount: Int = 0                    // Filtered count
     var pendingCount: Int = 0                   // PP2-06b polish: definiciones con ≥1 ocurrencia no pagada/no skipped, filtered
-    /// Lo que falta pagar suma algún monto variable: la cifra lleva «≈», como «Te falta pagar» en Planificación (YAL-773).
+    /// Lo que falta pagar suma algún monto variable, o lo convertido con una tasa aproximada pesa: la cifra lleva «≈»,
+    /// como «Te falta pagar» en Planificación (YAL-773, YAL-787).
     var pendingIsEstimate: Bool = false
+    /// Lo mismo para el total del mes (pagado y por pagar), que dice la ayuda del widget.
+    var totalIsEstimate: Bool = false
     var displayMonth: Date = .now
     var periodLabel: String = ""
     var upcomingPayments: [ScheduledPaymentListItem] = []
@@ -932,6 +942,10 @@ final class PanelViewModel {
     var trendFinalBalanceIsApproximate: Bool { trendChart.trendFinalBalanceIsApproximate }
     var trendProjection: ProjectedFlowCalculator.Projection? { trendChart.trendProjection }
     var trendPeriodStartBalance: Double? { trendChart.trendPeriodStartBalance }
+    var trendPeriodStartIsApproximate: Bool { trendChart.trendPeriodStartIsApproximate }
+    var trendTotalIncomeIsApproximate: Bool { trendChart.trendTotalIncomeIsApproximate }
+    var trendTotalExpenseIsApproximate: Bool { trendChart.trendTotalExpenseIsApproximate }
+    var trendBalanceApproximateMagnitudes: [Date: Double] { trendChart.trendBalanceApproximateMagnitudes }
     var currentInterval: DateInterval { trendChart.currentInterval }
     var currentPeriod: DetailPeriod { trendChart.currentPeriod }
     var trendTotalIncome: Double { trendChart.trendTotalIncome }
@@ -1729,6 +1743,10 @@ final class PanelViewModel {
         var newTrendFinalBalanceIsApproximate = false
         var newTrendProjection: ProjectedFlowCalculator.Projection? = nil
         var newTrendPeriodStartBalance: Double? = nil
+        var newTrendPeriodStartIsApproximate = false
+        var newTrendTotalIncomeIsApproximate = false
+        var newTrendTotalExpenseIsApproximate = false
+        var newTrendBalanceApproximateMagnitudes: [Date: Double] = [:]
         marcasEnCurso?.etapa("tendencia.grafica")
         if trendVisible {
             // For balance, use all transactions (no date filter) to calculate running balance
@@ -1760,11 +1778,14 @@ final class PanelViewModel {
             newTrendLiveAnchorBreakdown = result.liveAnchorNativeBalances
             newTrendLiveAnchorIsApproximate = result.liveAnchorIsApproximate
             newTrendFinalBalanceIsApproximate = result.finalBalanceIsApproximate
+            newTrendTotalIncomeIsApproximate = result.totalIncomeIsApproximate
+            newTrendTotalExpenseIsApproximate = result.totalExpenseIsApproximate
+            newTrendBalanceApproximateMagnitudes = result.balanceApproximateMagnitudes
             try await cesion.cederSiToca()
             marcasEnCurso?.etapa("tendencia.grafica.inicio")
             if trendType == .balance {
                 // La misma fuente que «Empezaste con» del flujo de caja: el saldo antes del día 1, no el cierre del día 1.
-                newTrendPeriodStartBalance = PanelTrendSummaryLogic.periodStartBalance(
+                let inicio = PanelTrendSummaryLogic.periodStart(
                     accounts: calcContext.balanceAccounts,
                     transactions: calcContext.balanceTransactions,
                     currencyCode: calcContext.defaultCurrencyCode,
@@ -1773,6 +1794,8 @@ final class PanelViewModel {
                     now: .now,
                     calendar: .current
                 )
+                newTrendPeriodStartBalance = inicio?.value
+                newTrendPeriodStartIsApproximate = inicio?.isApproximate ?? false
             }
             try await cesion.cederSiToca()
             marcasEnCurso?.etapa("tendencia.grafica.proyeccion")
@@ -1904,7 +1927,11 @@ final class PanelViewModel {
                 trendLiveAnchorIsApproximate: newTrendLiveAnchorIsApproximate,
                 trendFinalBalanceIsApproximate: newTrendFinalBalanceIsApproximate,
                 trendProjection: newTrendProjection,
-                trendPeriodStartBalance: newTrendPeriodStartBalance
+                trendPeriodStartBalance: newTrendPeriodStartBalance,
+                trendPeriodStartIsApproximate: newTrendPeriodStartIsApproximate,
+                trendTotalIncomeIsApproximate: newTrendTotalIncomeIsApproximate,
+                trendTotalExpenseIsApproximate: newTrendTotalExpenseIsApproximate,
+                trendBalanceApproximateMagnitudes: newTrendBalanceApproximateMagnitudes
             )
             if newTrend != trendChart { trendChart = newTrend }
         }
@@ -4272,6 +4299,9 @@ final class PanelViewModel {
         // 3. Calculate monthly total + paid amount (filtered).
         var monthlyTotal: Double = 0
         var paidAmount: Double = 0
+        /// Lo que falta pagar, con lo que salió de una tasa aproximada.
+        var pendingByRate = ScheduledPaymentCalendarLogic.RatedSum()
+        var paidByRate = ScheduledPaymentCalendarLogic.RatedSum()
         if calendar.dateInterval(of: .month, for: displayMonth) != nil {
             let converter = currencyConverter
 
@@ -4310,20 +4340,27 @@ final class PanelViewModel {
                         }
 
                         let convertedAmount: Double
+                        var isApproximate = false
                         if currency != defaultCurrencyCode, amount > 0 {
-                            let converted = converter.convertWithLatestRate(
+                            let converted = converter.convertCheckedWithLatestRate(
                                 Decimal(amount),
                                 from: currency,
                                 to: defaultCurrencyCode,
                                 context: context
                             )
-                            convertedAmount = NSDecimalNumber(decimal: converted).doubleValue
+                            convertedAmount = NSDecimalNumber(decimal: converted.amount).doubleValue
+                            isApproximate = !converted.quality.isExact
                         } else {
                             convertedAmount = amount
                         }
 
                         total += convertedAmount
-                        if isPaidOccurrence { paidTotal += convertedAmount }
+                        if isPaidOccurrence {
+                            paidTotal += convertedAmount
+                            paidByRate.add(convertedAmount, isApproximate: isApproximate)
+                        } else {
+                            pendingByRate.add(convertedAmount, isApproximate: isApproximate)
+                        }
                     }
                 }
                 return (total, paidTotal)
@@ -4337,7 +4374,8 @@ final class PanelViewModel {
         // 3c. PP2-06b polish: pending count filtered — definiciones con ≥1 ocurrencia
         //     no pagada/no skipped en displayMonth. Income excluido (espeja accumulateMonthlyTotal).
         var pendingCount = 0
-        var pendingIsEstimate = false
+        var pendingIsEstimate = pendingByRate.isApproximate
+        var totalIsEstimate = (pendingByRate + paidByRate).isApproximate
         for payment in filtered where payment.transactionType != "income" {
             let dates = ScheduledPaymentDateCalculator.paymentDatesInMonth(
                 params: payment.dateCalculatorParams, month: displayMonth
@@ -4347,7 +4385,10 @@ final class PanelViewModel {
             let skippedCount = dates.count(where: { payment.isDateSkipped($0) })
             if dates.count - paidOccurrences - skippedCount > 0 {
                 pendingCount += 1
-                if payment.isVariableAmount, payment.amount != 0 { pendingIsEstimate = true }
+                if payment.isVariableAmount, payment.amount != 0 {
+                    pendingIsEstimate = true
+                    totalIsEstimate = true
+                }
             }
         }
 
@@ -4463,6 +4504,7 @@ final class PanelViewModel {
             activeCount: filtered.count,
             pendingCount: pendingCount,
             pendingIsEstimate: pendingIsEstimate,
+            totalIsEstimate: totalIsEstimate,
             displayMonth: displayMonth,
             periodLabel: Self.scheduledPaymentsPeriodLabel(for: displayMonth, locale: AppLocale.current),
             upcomingPayments: upcomingPayments,

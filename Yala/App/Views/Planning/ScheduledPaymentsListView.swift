@@ -183,6 +183,7 @@ struct ScheduledPaymentsListView: View {
             paid: viewModel.monthlyTotalPaid(preferredCurrencyCode: currencyCode)
         )
         let estimates = ScheduledPaymentCalendarLogic.monthEstimates(monthItems)
+        let byRate = viewModel.monthlyTotalsApproximateByRate(preferredCurrencyCode: currencyCode)
         // El hero del Panel (`HeroHeader`): rótulo, cifra y detalle a la izquierda. El mes lo dice el navegador de debajo.
         return HeroHeader {
             HeroHeaderLabel(text: L10n.UXL10.heroToPay)
@@ -195,8 +196,8 @@ struct ScheduledPaymentsListView: View {
                 currencyCode: currencyCode,
                 // Crece con el texto de accesibilidad, como la del Panel (barrido de la build 8).
                 font: heroFigureFonts.figure, secondaryFont: heroFigureFonts.secondary,
-                // Suma algún pago de monto variable sin pagar: la cifra también es una estimación (YAL-773).
-                isEstimate: estimates.pending,
+                // Suma algún pago de monto variable sin pagar (YAL-773), o lo convertido con una tasa aproximada pesa.
+                isEstimate: estimates.pending || byRate.pending,
                 animatesValue: true
             )
             .accessibilityIdentifier("scheduled_hero_pending")
@@ -205,8 +206,8 @@ struct ScheduledPaymentsListView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     progressBar(fraction: hero.paidFraction)
                     Text(L10n.UXL10.heroPaidOf(
-                        appPreferences.currency(hero.paid, currencyCode: currencyCode, isEstimate: estimates.paid),
-                        appPreferences.currency(hero.total, currencyCode: currencyCode, isEstimate: estimates.total)
+                        appPreferences.currency(hero.paid, currencyCode: currencyCode, isEstimate: estimates.paid || byRate.paid),
+                        appPreferences.currency(hero.total, currencyCode: currencyCode, isEstimate: estimates.total || byRate.total)
                     ))
                     .font(DS.Typography.label)
                     .foregroundStyle(.primary)
@@ -514,15 +515,15 @@ struct ScheduledPaymentsListView: View {
         }
     }
 
-    private var monthTotals: ScheduledPaymentCalendarLogic.MonthTotals {
+    private var monthTotals: ScheduledPaymentCalendarLogic.RatedMonthTotals {
         let target = currencyCode
         // La misma conversión que la cabecera (`ScheduledPaymentsViewModel.ensureMonthlyTotalsCached`).
-        return ScheduledPaymentCalendarLogic.monthTotals(monthItems) { amount, source in
-            guard source != target, amount > 0 else { return amount }
-            let converted = CurrencyConverter.shared.convertWithLatestRate(
+        return ScheduledPaymentCalendarLogic.ratedMonthTotals(monthItems) { amount, source in
+            guard source != target, amount > 0 else { return (amount, false) }
+            let converted = CurrencyConverter.shared.convertCheckedWithLatestRate(
                 Decimal(amount), from: source, to: target, context: modelContext
             )
-            return NSDecimalNumber(decimal: converted).doubleValue
+            return (NSDecimalNumber(decimal: converted.amount).doubleValue, !converted.quality.isExact)
         }
     }
 
@@ -541,22 +542,25 @@ struct ScheduledPaymentsListView: View {
 
     @ViewBuilder
     private func monthCapsules(
-        _ totals: ScheduledPaymentCalendarLogic.MonthTotals, _ estimates: ScheduledPaymentCalendarLogic.MonthEstimates
+        _ totals: ScheduledPaymentCalendarLogic.RatedMonthTotals, _ estimates: ScheduledPaymentCalendarLogic.MonthEstimates
     ) -> some View {
         totalCapsule(
             Image(systemName: "checkmark.circle.fill"), primary: .white, secondary: theme.accent,
-            label: L10n.UXL10.statePaid, value: totals.paid, isEstimate: estimates.paid,
+            label: L10n.UXL10.statePaid, value: totals.paid.total,
+            isEstimate: estimates.paid || totals.paid.isApproximate,
             id: "scheduled_calendar_total_paid"
         )
         totalCapsule(
             Image(systemName: "circle"), primary: .secondary, secondary: .secondary,
-            label: L10n.UXL10.sectionToPay, value: totals.toPay, isEstimate: estimates.toPay,
+            label: L10n.UXL10.sectionToPay, value: totals.toPay.total,
+            isEstimate: estimates.toPay || totals.toPay.isApproximate,
             id: "scheduled_calendar_total_to_pay"
         )
-        if totals.overdue > 0 {
+        if totals.overdue.total > 0 {
             totalCapsule(
                 Image(systemName: "exclamationmark.circle.fill"), primary: .white, secondary: Color.hotPink,
-                label: L10n.UXL10.stateOverdue, value: totals.overdue, isEstimate: estimates.overdue,
+                label: L10n.UXL10.stateOverdue, value: totals.overdue.total,
+                isEstimate: estimates.overdue || totals.overdue.isApproximate,
                 id: "scheduled_calendar_total_overdue"
             )
         }

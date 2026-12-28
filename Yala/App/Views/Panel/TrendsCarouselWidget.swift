@@ -163,7 +163,8 @@ struct TrendsCarouselWidget: View {
                     focusedDate: .constant(nil),   // scrubbing disabled in .small
                     period: viewModel.currentPeriod,
                     chartHeight: 90,
-                    compact: true
+                    compact: true,
+                    approximateMagnitudes: viewModel.trendBalanceApproximateMagnitudes
                 )
                 .allowsHitTesting(false)
             }
@@ -306,13 +307,13 @@ struct TrendsCarouselWidget: View {
             let variation = hidesPeriodVariations ? nil : summary.variation
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                    startEndSide(date: startDate, value: summary.startValue)
+                    startEndSide(date: startDate, value: summary.startValue, isEstimate: startIsApproximate(summary))
                     startEndArrow
                     startEndSide(date: endDate, value: summary.endValue, isEstimate: viewModel.trendFinalBalanceIsApproximate)
                     startEndVariation(variation)
                 }
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    startEndSide(date: startDate, value: summary.startValue)
+                    startEndSide(date: startDate, value: summary.startValue, isEstimate: startIsApproximate(summary))
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                         startEndArrow
                         startEndSide(date: endDate, value: summary.endValue, isEstimate: viewModel.trendFinalBalanceIsApproximate)
@@ -323,7 +324,7 @@ struct TrendsCarouselWidget: View {
                 // `ViewThatFits` se queda con la última forma aunque no quepa, sus piezas de ancho fijo ensanchaban el
                 // Panel entero por los dos lados. Cada fecha y cada monto en su línea: la más ancha es un monto solo.
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    startEndSide(date: startDate, value: summary.startValue, stacked: true)
+                    startEndSide(date: startDate, value: summary.startValue, isEstimate: startIsApproximate(summary), stacked: true)
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                         startEndArrow
                         startEndSide(date: endDate, value: summary.endValue, isEstimate: viewModel.trendFinalBalanceIsApproximate, stacked: true)
@@ -335,6 +336,12 @@ struct TrendsCarouselWidget: View {
             .accessibilityLabel(startEndAccessibilityLabel(summary, startDate: startDate, endDate: endDate, variation: variation))
             .accessibilityIdentifier("panel_trend_start_end")
         }
+    }
+
+    /// «≈» del lado de inicio: la del saldo al empezar el período; sin él, la fila parte del primer punto y es la suya.
+    private func startIsApproximate(_ summary: PanelTrendSummaryLogic.StartEnd) -> Bool {
+        guard viewModel.trendPeriodStartBalance == nil else { return viewModel.trendPeriodStartIsApproximate }
+        return balancePointIsApproximate(date: summary.startDate, value: summary.startValue)
     }
 
     /// `stacked`: la fecha encima del monto, para cuando los dos no caben en una línea (texto al máximo).
@@ -384,9 +391,9 @@ struct TrendsCarouselWidget: View {
                 appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate), hidden: amountsHidden
             )
         }
-        // El final lleva la misma marca que pinta la fila: VoiceOver no puede leer exacto lo que se ve con «≈».
+        // Cada lado lleva la misma marca que pinta la fila: VoiceOver no puede leer exacto lo que se ve con «≈».
         let base = L10n.Panel.trendStartEndAccessibility(
-            startDate, amount(summary.startValue, false), endDate,
+            startDate, amount(summary.startValue, startIsApproximate(summary)), endDate,
             amount(summary.endValue, viewModel.trendFinalBalanceIsApproximate))
         guard let variation else { return base }
         return "\(base). \(VariationChip.accessibilityText(for: variation))"
@@ -414,6 +421,7 @@ struct TrendsCarouselWidget: View {
                 liveAnchor: viewModel.trendLiveAnchor,
                 liveAnchorBreakdown: viewModel.trendLiveAnchorBreakdown,
                 liveAnchorIsApproximate: viewModel.trendLiveAnchorIsApproximate,
+                approximateMagnitudes: viewModel.trendBalanceApproximateMagnitudes,
                 projectedPoints: isShowingProjection ? (viewModel.trendProjection?.points ?? []) : []
             )
         }
@@ -480,14 +488,14 @@ struct TrendsCarouselWidget: View {
 
     // MARK: - KPI
 
+    /// El punto bajo el dedo, si lo hay.
+    private var focusedPoint: PanelViewModel.BarPoint? {
+        guard let focusedDate = viewModel.focusedDate else { return nil }
+        return viewModel.rawTrendPoints.first { Calendar.current.isDate($0.date, inSameDayAs: focusedDate) }
+    }
+
     private var currentKPIValue: Double {
-        if let focusedDate = viewModel.focusedDate,
-           let point = viewModel.rawTrendPoints.first(where: {
-               Calendar.current.isDate($0.date, inSameDayAs: focusedDate)
-           }) {
-            return point.value
-        }
-        return trendTotalForCurrentMetric
+        focusedPoint?.value ?? trendTotalForCurrentMetric
     }
 
     private var trendTotalForCurrentMetric: Double {
@@ -498,15 +506,26 @@ struct TrendsCarouselWidget: View {
         }
     }
 
-    /// La marca «≈» de esa cifra. La del saldo es la de `finalBalance`, la misma que pinta la fila de inicio y fin (YAL-426).
-    /// El Panel no mide la de ingresos y gastos de la tendencia.
+    /// La marca «≈» de esa cifra. La del saldo es la de `finalBalance`, la misma que pinta la fila de inicio y fin (YAL-426);
+    /// la de ingresos y la de gastos, cada una la de su lado, como en Estadísticas (YAL-787).
     private var trendTotalIsApproximate: Bool {
-        viewModel.trendType == .balance && viewModel.trendFinalBalanceIsApproximate
+        switch viewModel.trendType {
+        case .balance: return viewModel.trendFinalBalanceIsApproximate
+        case .income:  return viewModel.trendTotalIncomeIsApproximate
+        case .expense: return viewModel.trendTotalExpenseIsApproximate
+        }
     }
 
-    /// Con el dedo sobre la gráfica la cifra es la de un punto, que no se mide: sin marca, como en Estadísticas.
+    /// Con el dedo sobre la gráfica la cifra es la de un punto: en saldo, la marca es la de ese día (la misma del globo);
+    /// en ingresos y gastos el punto no se mide y va sin marca, como en Estadísticas.
     private var currentKPIIsApproximate: Bool {
-        viewModel.focusedDate == nil && trendTotalIsApproximate
+        guard let focusedPoint else { return trendTotalIsApproximate }
+        return balancePointIsApproximate(date: focusedPoint.date, value: focusedPoint.value)
+    }
+
+    private func balancePointIsApproximate(date: Date, value: Double) -> Bool {
+        ApproximateMarkThreshold.marks(
+            approximate: viewModel.trendBalanceApproximateMagnitudes[date] ?? 0, total: value)
     }
 
 }

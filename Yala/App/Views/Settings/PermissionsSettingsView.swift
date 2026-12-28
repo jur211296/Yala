@@ -23,6 +23,8 @@ struct PermissionsSettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var notifications: PermissionState = .notAsked
+    /// Permitidas, pero iOS no las enseña (`NotificationQuietDelivery`).
+    @State private var notificationsAreQuiet = false
     @State private var camera: PermissionState = .notAsked
     @State private var microphone: PermissionState = .notAsked
     @State private var photos: PermissionState = .notAsked
@@ -83,7 +85,7 @@ struct PermissionsSettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: DS.Spacing.sm)
-                Text(statusText(state))
+                Text(kind == .notifications && notificationsAreQuiet ? L10n.UXL15.permissionQuiet : statusText(state))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(state == .denied ? DS.Semantic.errorForeground : Color(uiColor: .secondaryLabel))
                     .multilineTextAlignment(.trailing)
@@ -161,7 +163,8 @@ struct PermissionsSettingsView: View {
 
     private func detail(of kind: Kind) -> String {
         switch kind {
-        case .notifications: L10n.UXL15.permissionNotificationsDetail
+        case .notifications:
+            notificationsAreQuiet ? L10n.UXL15.permissionNotificationsQuietDetail : L10n.UXL15.permissionNotificationsDetail
         case .camera: L10n.UXL15.permissionCameraDetail
         case .microphone: L10n.UXL15.permissionMicrophoneDetail
         case .photos: L10n.UXL15.permissionPhotosDetail
@@ -196,10 +199,27 @@ struct PermissionsSettingsView: View {
     private func refresh() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         notifications = .notifications(settings.authorizationStatus)
+        notificationsAreQuiet = NotificationQuietDelivery.isQuiet(
+            authorization: settings.authorizationStatus, lockScreen: settings.lockScreenSetting,
+            banners: settings.alertSetting, bannerStyle: settings.alertStyle)
         camera = .camera(AVCaptureDevice.authorizationStatus(for: .video))
         microphone = .microphone(AVAudioApplication.shared.recordPermission)
         photos = .photos(
             readWrite: PHPhotoLibrary.authorizationStatus(for: .readWrite),
             addOnly: PHPhotoLibrary.authorizationStatus(for: .addOnly))
+    }
+}
+
+/// Notificaciones permitidas que no se ven llegar: iOS no las pone en la pantalla bloqueada ni como tiras. Pasa si la
+/// persona apagó las dos en Configuración, o si Yala solo tiene la entrega discreta de iOS (medido en el iPhone 14: con
+/// solo «Centro de notificaciones» marcado, esta pantalla decía «Permitido»). Con una de las dos encendida, se ven.
+nonisolated enum NotificationQuietDelivery {
+    static func isQuiet(
+        authorization: UNAuthorizationStatus, lockScreen: UNNotificationSetting,
+        banners: UNNotificationSetting, bannerStyle: UNAlertStyle
+    ) -> Bool {
+        guard PermissionState.notifications(authorization) == .allowed else { return false }
+        // `.notSupported` no es una elección de la persona: el aparato no tiene esa salida.
+        return lockScreen == .disabled && (banners == .disabled || bannerStyle == .none)
     }
 }

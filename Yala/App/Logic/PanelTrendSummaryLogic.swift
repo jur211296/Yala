@@ -77,9 +77,29 @@ enum PanelTrendSummaryLogic {
         now: Date,
         calendar: Calendar
     ) -> Double? {
-        FlujoMotorMesEntrada.FuenteSaldo(
+        Self.periodStart(
+            accounts: accounts, transactions: transactions, currencyCode: currencyCode, converter: converter,
+            periodStart: periodStart, now: now, calendar: calendar
+        )?.value
+    }
+
+    /// Ese saldo con su «≈»: `isApproximate` si lo convertido con una tasa que no era la de ese cierre pesa
+    /// (`ApproximateMarkThreshold`).
+    static func periodStart(
+        accounts: [Account],
+        transactions: [TransactionItem],
+        currencyCode: String,
+        converter: any CurrencyConverting,
+        periodStart: Date,
+        now: Date,
+        calendar: Calendar
+    ) -> (value: Double, isApproximate: Bool)? {
+        let saldo = FlujoMotorMesEntrada.FuenteSaldo(
             accounts: accounts, transactions: transactions, currencyCode: currencyCode, converter: converter
-        ).saldos(antesDe: [periodStart], now: now, calendar: calendar)[periodStart]
+        ).saldosValorados(antesDe: [periodStart], now: now, calendar: calendar)[periodStart]
+        return saldo.map {
+            ($0.total, ApproximateMarkThreshold.marks(approximate: $0.approximateMagnitude, total: $0.total))
+        }
     }
 
     /// Una fecha corta de la gráfica: «20 oct»; con el año si no es el de hoy («20 nov 2025»), para que la comparación

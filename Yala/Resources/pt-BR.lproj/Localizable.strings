@@ -8399,6 +8399,11 @@
 "l15.permissions.status.saveOnly" = "Só salvar";
 "l15.permissions.status.denied" = "Não permitido";
 "l15.permissions.status.notAsked" = "Não solicitado";
+
+/* Permisos de Yala · notificaciones permitidas que iOS no enseña (YAL-787) */
+"l15.permissions.status.quiet" = "Em silêncio";
+"l15.permissions.notificationsQuietDetail" = "O iOS não as mostra na Tela Bloqueada nem como banners. Para vê-las ao chegar, ative essas opções em Ajustes.";
+
 "l15.recommend.row" = "Recomendar o Yala";
 "l15.recommend.message" = "Eu registro meus gastos no Yala. Recomendo:";
 "l15.tutorials.doItNow" = "Fazer agora";

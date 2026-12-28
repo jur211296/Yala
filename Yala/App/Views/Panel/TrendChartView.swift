@@ -30,6 +30,9 @@ struct TrendChartView: View {
     /// `true` si el saldo vivo salió de alguna tasa que no era la de hoy. Viaja con el desglose
     /// porque lo consume la misma hoja. Default `false`: un callsite sin saldo vivo no marca nada.
     var liveAnchorIsApproximate: Bool = false
+    /// Cuánto del saldo de cada punto (por su fecha) salió de una tasa aproximada: el globo, el promedio y las etiquetas
+    /// llevan «≈» cuando pesa (`ApproximateMarkThreshold`). Vacío = quien llama no lo mide y nada se marca.
+    var approximateMagnitudes: [Date: Double] = [:]
     /// Muestra el marcador "Hoy" (línea vertical) y la pill "Hoy ⓘ". Default
     /// `true` (Panel/Tendencias). Se pasa `false` en históricos sin saldo vivo
     /// (p. ej. la tendencia de un grupo) donde esos indicadores no aplican.
@@ -84,7 +87,15 @@ struct TrendChartView: View {
     /// De qué sale lo que se dice: si no cambia, el resumen y los puntos de `spoken` siguen valiendo.
     private var spokenKey: SpokenTrend.Key {
         SpokenTrend.Key(trendPoints: trendPoints, rawPoints: rawPoints, liveAnchor: liveAnchor,
-                        grouping: grouping, format: amountFormat)
+                        grouping: grouping, format: amountFormat, approximateDates: approximateDates)
+    }
+
+    /// Los días cuya cifra lleva «≈»: los de la gráfica y, con saldo vivo, el de hoy.
+    private var approximateDates: Set<Date> {
+        guard !approximateMagnitudes.isEmpty else { return [] }
+        var dates = Set(rawPoints.filter(isApproximate).map(\.date))
+        if let liveAnchor, liveAnchorIsApproximate { dates.insert(liveAnchor.date) }
+        return dates
     }
 
     /// V2: la línea para el rotor «Describir gráfica» y el sonido, con lo ya calculado.
@@ -179,7 +190,7 @@ struct TrendChartView: View {
                     )
                     .symbolSize(0)  // Invisible point just for annotation context
                     .annotation(position: .top, spacing: DS.Spacing.xs) {
-                        Text(formattedAmountShort(point.value))
+                        Text(approximateMark(point) + formattedAmountShort(point.value))
                             .font(DS.Typography.labelTiny)
                             .foregroundStyle(.thSecondaryText)
                     }
@@ -203,7 +214,7 @@ struct TrendChartView: View {
                     )
                     .symbolSize(0)  // Invisible point just for annotation context
                     .annotation(position: .top, spacing: DS.Spacing.xs) {
-                        Text(formattedAmountShort(point.value))
+                        Text(approximateMark(point) + formattedAmountShort(point.value))
                             .font(DS.Typography.labelTiny)
                             .foregroundStyle(.thSecondaryText)
                     }
@@ -266,7 +277,7 @@ struct TrendChartView: View {
             // Interaction: Scrubbing Rule Mark
             if let activeDate = draggingDate ?? focusedDate,
                 let selectedPoint = closestPoint(to: activeDate, in: data),
-                let rawValue = value(for: activeDate, in: rawPoints)  // Use raw points for actual value
+                let rawPoint = rawPoint(for: activeDate)  // Use raw points for actual value
             {
                 // Vertical dashed line
                 RuleMark(x: .value(L10n.Common.selectedDate, activeDate))
@@ -308,14 +319,14 @@ struct TrendChartView: View {
                             .font(DS.Typography.captionSmall)
                             .foregroundStyle(.thSecondaryText)
                         // «S/ 65,879» como el resto del Panel, no «65,879 PEN» (decisión 11 de 2.3).
-                        Text(tooltipAmount(rawValue))
+                        Text(tooltipAmount(rawPoint.value, isEstimate: isApproximate(rawPoint)))
                             .font(DS.Typography.labelSmall)
                             .foregroundStyle(.thPrimaryText)
 
                         // Average in tooltip: «Promedio S/ 66,287», no «x̄» (decisión 11 de 2.3).
                         if let avg = totalAverageValue {
                             Divider()
-                            Text(L10n.Panel.trendAverageLabel(tooltipAmount(avg)))
+                            Text(L10n.Panel.trendAverageLabel(tooltipAmount(avg, isEstimate: averageIsApproximate)))
                                 .font(DS.Typography.labelTiny)
                                 .foregroundStyle(.thSecondaryText)
                         }
@@ -668,8 +679,17 @@ struct TrendChartView: View {
         }
     }
 
-    private func value(for date: Date, in data: [PanelViewModel.BarPoint]) -> Double? {
-        data.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.value
+    private func rawPoint(for date: Date) -> PanelViewModel.BarPoint? {
+        rawPoints.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })
+    }
+
+    private func isApproximate(_ point: PanelViewModel.BarPoint) -> Bool {
+        ApproximateMarkThreshold.marks(approximate: approximateMagnitudes[point.date] ?? 0, total: point.value)
+    }
+
+    /// El «≈» de una etiqueta corta, que no pasa por el formateador de moneda. Con «Ocultar montos», nada.
+    private func approximateMark(_ point: PanelViewModel.BarPoint) -> String {
+        !amountsHidden && isApproximate(point) ? "≈ " : ""
     }
 
     /// El punto bajo el dedo mientras se recorre la gráfica: cambia solo al pasar de un punto al siguiente.
@@ -752,14 +772,14 @@ struct TrendChartView: View {
 
     /// La cifra del globo: con el símbolo de la moneda (o su código, si la persona lo eligió así en Ajustes) y sin
     /// decimales. Texto ya resuelto: dentro de un `.annotation` no llega el entorno (`swiftui-ds.md`).
-    private func tooltipAmount(_ value: Double) -> String {
+    private func tooltipAmount(_ value: Double, isEstimate: Bool) -> String {
         if amountsHidden { return AmountPrivacy.mask }
         return CurrencyFormattingHelper.currency(
             abs(value) < 0.5 ? 0 : value,
             decimals: 0,
             identifier: appPreferences.currencyIdentifier(for: currencyCode),
             forceSign: false,
-            isEstimate: false
+            isEstimate: isEstimate
         )
     }
 
@@ -781,6 +801,14 @@ struct TrendChartView: View {
         return sum / Double(rawPoints.count)
     }
 
+    /// «≈» del promedio: lo dudoso de todos sus puntos contra lo que suman.
+    private var averageIsApproximate: Bool {
+        guard !approximateMagnitudes.isEmpty else { return false }
+        return ApproximateMarkThreshold.marks(
+            approximate: rawPoints.reduce(0.0) { $0 + (approximateMagnitudes[$1.date] ?? 0) },
+            total: rawPoints.reduce(0.0) { $0 + $1.value })
+    }
+
     @ChartContentBuilder
     private var averageLineMarks: some ChartContent {
         if let avg = totalAverageValue {
@@ -789,7 +817,7 @@ struct TrendChartView: View {
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                 .annotation(position: .top, alignment: .leading) {
                     // Con su nombre: sola, «99K» no decía qué era la línea discontinua (UX 2.2 · L3-17).
-                    Text(L10n.Panel.trendAverageLabel(formatK(avg)))
+                    Text(L10n.Panel.trendAverageLabel((averageIsApproximate && !amountsHidden ? "≈ " : "") + formatK(avg)))
                         .font(DS.Typography.captionSmall)
                         .foregroundStyle(.thSecondaryText)
                 }
@@ -820,6 +848,8 @@ struct SpokenTrend: Equatable {
         let liveAnchor: PanelViewModel.BarPoint?
         let grouping: TrendGrouping
         let format: ChartAmountFormat
+        /// Los puntos que llevan «≈» en pantalla.
+        var approximateDates: Set<Date> = []
     }
 
     let summary: String
@@ -835,7 +865,8 @@ struct SpokenTrend: Equatable {
             said.append((date: anchor.date, value: anchor.value))
         }
         return SpokenTrend(
-            summary: ChartSpokenSummary.trend(points: said, grouping: key.grouping, format: key.format),
+            summary: ChartSpokenSummary.trend(points: said, grouping: key.grouping, format: key.format,
+                                              approximateDates: key.approximateDates),
             points: said.map { .at($0.date, $0.value) }
         )
     }

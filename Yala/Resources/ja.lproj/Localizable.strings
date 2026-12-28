@@ -8411,6 +8411,11 @@
 "l15.permissions.status.saveOnly" = "追加のみ";
 "l15.permissions.status.denied" = "未許可";
 "l15.permissions.status.notAsked" = "未確認";
+
+/* Permisos de Yala · notificaciones permitidas que iOS no enseña (YAL-787) */
+"l15.permissions.status.quiet" = "目立たない配信";
+"l15.permissions.notificationsQuietDetail" = "iOSはロック画面にもバナーにも表示しません。届いたときに見るには、設定でこれらをオンにしてください。";
+
 "l15.recommend.row" = "Yalaをすすめる";
 "l15.recommend.message" = "家計の記録にYalaを使っています。おすすめです：";
 "l15.tutorials.doItNow" = "今すぐやってみる";

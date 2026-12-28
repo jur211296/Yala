@@ -41,6 +41,13 @@ En el barrido de QA del 2026-10-15 recorrí ~40 pantallas con `axe` (CLI en `/op
   punto) y responden a `axe touch -x X -y Y --down --up --delay 0.1`. Dentro de la hoja de Filtros, un `axe swipe` hacia
   ARRIBA desplaza sin cerrarla. Llegar al año pasado en «Todo el tiempo» a golpe de swipe se pasa de largo: para eso,
   XCUITest con el separador de mes.
+- (2026-12-27, iOS 27.2) `axe swipe` sin `--delta` en Ajustes se leía como toque y abría filas; con `--delta 4 --duration
+  0.6` desplaza. Un interruptor se cambia arrastrándolo ~28 pt a lo ancho, no con `tap`.
+- (2026-12-27) **Dejar los avisos «en silencio» en el simulador:** «Cambiar en Configuración» abre Configuración en la raíz
+  y ahí no hay fila Notificaciones; se llega por Apps › Yala Dev › Notificaciones, y «Pantalla bloqueada» y «Tiras» se
+  apagan con `axe tap` sobre su marca.
+- (2026-12-27) **Una cifra pasada con «≈»:** borrar de `ZEXCHANGERATE` las fechas de ese tramo en el store UITest, con la
+  app cerrada; sin una cuenta en otra divisa no se marca nada.
 
 **How to apply:** en cualquier `/qa` o `/barrido-qa` largo. Para un toque suelto con elementRef, el MCP sigue valiendo.
 Relacionado: [[capturar-el-menu-de-compartir]], [[el-tap-de-xcodebuildmcp-se-pierde-en-pantallas-vivas]].

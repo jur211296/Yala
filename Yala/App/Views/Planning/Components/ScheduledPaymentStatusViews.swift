@@ -169,23 +169,58 @@ enum ScheduledPaymentCalendarLogic {
         let overdue: Double
     }
 
+    /// Una suma con la parte que salió de una tasa aproximada: lleva «≈» cuando esa parte pesa (`ApproximateMarkThreshold`,
+    /// el 5 % de toda la app). Cada total mide lo suyo, así que el de dos partes se suma, no se deduce de sus marcas.
+    struct RatedSum: Equatable {
+        private(set) var total = 0.0
+        private(set) var approximate = 0.0
+
+        mutating func add(_ value: Double, isApproximate: Bool) {
+            total += value
+            if isApproximate { approximate += abs(value) }
+        }
+
+        static func + (lhs: Self, rhs: Self) -> Self {
+            var sum = lhs
+            sum.total += rhs.total
+            sum.approximate += rhs.approximate
+            return sum
+        }
+
+        var isApproximate: Bool { ApproximateMarkThreshold.marks(approximate: approximate, total: total) }
+    }
+
+    struct RatedMonthTotals: Equatable {
+        var paid = RatedSum()
+        var toPay = RatedSum()
+        var overdue = RatedSum()
+    }
+
     /// Las tres cápsulas del mes, con la regla de la cabecera (`ScheduledPaymentsViewModel.monthlyTotalPaid`/`Pending`):
     /// sin ingresos ni fechas saltadas; lo pagado cuenta siempre, lo pendiente solo si el pago está activo. «Por pagar» es
     /// lo pendiente que aún no venció; lo vencido va aparte. `convert` pasa un importe a la divisa de las cápsulas.
     static func monthTotals(_ items: [MonthItem], convert: (Double, String) -> Double) -> MonthTotals {
-        var paid = 0.0, toPay = 0.0, overdue = 0.0
+        let rated = ratedMonthTotals(items) { (convert($0, $1), false) }
+        return MonthTotals(paid: rated.paid.total, toPay: rated.toPay.total, overdue: rated.overdue.total)
+    }
+
+    /// Las mismas cápsulas sabiendo qué importes se convirtieron con una tasa aproximada.
+    static func ratedMonthTotals(
+        _ items: [MonthItem], convert: (Double, String) -> (value: Double, isApproximate: Bool)
+    ) -> RatedMonthTotals {
+        var totals = RatedMonthTotals()
         for item in items {
             guard item.counts else { continue }
-            let value = convert(abs(item.amount), item.currencyCode)
+            let converted = convert(abs(item.amount), item.currencyCode)
             if item.isPaid {
-                paid += value
+                totals.paid.add(converted.value, isApproximate: converted.isApproximate)
             } else if item.isOverdue {
-                overdue += value
+                totals.overdue.add(converted.value, isApproximate: converted.isApproximate)
             } else {
-                toPay += value
+                totals.toPay.add(converted.value, isApproximate: converted.isApproximate)
             }
         }
-        return MonthTotals(paid: paid, toPay: toPay, overdue: overdue)
+        return totals
     }
 
     /// Qué totales del mes suman algún monto estimado y llevan «≈»: los de las tres cápsulas y los de la cabecera.

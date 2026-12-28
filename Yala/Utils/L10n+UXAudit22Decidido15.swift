@@ -65,6 +65,9 @@ extension L10n {
         static var permissionSaveOnly: String { l15("l15.permissions.status.saveOnly") }
         static var permissionDenied: String { l15("l15.permissions.status.denied") }
         static var permissionNotAsked: String { l15("l15.permissions.status.notAsked") }
+        /// Notificaciones permitidas que iOS no enseña en la pantalla bloqueada ni como tiras (YAL-787).
+        static var permissionQuiet: String { l15("l15.permissions.status.quiet") }
+        static var permissionNotificationsQuietDetail: String { l15("l15.permissions.notificationsQuietDetail") }
 
         // MARK: - L16-15 · Recomendar Yala
 

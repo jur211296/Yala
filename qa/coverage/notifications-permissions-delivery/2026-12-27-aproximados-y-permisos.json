@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "PERMISOS-EN-SILENCIO"
+  ],
+  "coverage": "unit:YalaTests/LoteAproximadosYPermisos/LoteAproximadosYPermisosTests (NotificacionesEnSilencioTests) + simulador — con las notificaciones permitidas pero sin pantalla bloqueada ni tiras, «Permisos de Yala» dice «En silencio» y lleva a los ajustes de iOS; con una de las dos, «Permitido».",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/PermissionsSettingsView.swift"
+  ]
+}
