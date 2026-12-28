@@ -6,9 +6,11 @@
  * 2. El tema se guarda en el navegador y se pone en `<html>`; sin almacenamiento, «Como el sistema».
  * 3. Los colores: cada tema define TODAS las variables (si a uno le falta una, hereda la del claro y sale un texto
  *    oscuro sobre fondo oscuro), y `app.css` no tiene colores por sistema que ignoren el tema elegido en Ajustes.
- * 4. Los nombres de los temas existen en los 16 idiomas.
+ * 4. La base del rediseño (28-dic-2026): los colores de la maqueta aprobada, seis tamaños de letra, Inter servida desde
+ *    aquí, sin degradados y el índigo relleno solo en la acción.
+ * 5. Los nombres de los temas existen en los 16 idiomas.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { LANGS, loadLang, loadTexts, locale } from "../src/client/i18n";
 import { money, moneyParts } from "../src/client/app/format";
@@ -120,20 +122,20 @@ describe("el tema", () => {
 
   it("pone data-tema en <html> y el color de la barra del navegador, y lo devuelve al sistema", () => {
     const metas = [
-      { content: "#fafbff", dataset: {} as Record<string, string | undefined> },
-      { content: "#000000", dataset: {} as Record<string, string | undefined> },
+      { content: "#f4f4f6", dataset: {} as Record<string, string | undefined> },
+      { content: "#070714", dataset: {} as Record<string, string | undefined> },
     ];
     const doc = { documentElement: { dataset: {} as Record<string, string | undefined> }, querySelectorAll: () => metas };
     aplicarTema("oscuro", doc);
     expect(doc.documentElement.dataset.tema).toBe("oscuro");
-    expect(metas.map((m) => m.content)).toEqual(["#000000", "#000000"]);
+    expect(metas.map((m) => m.content)).toEqual(["#070714", "#070714"]);
     aplicarTema("liquid", doc);
     expect(doc.documentElement.dataset.tema).toBe("liquid");
     aplicarTema("claro", doc);
-    expect(metas.map((m) => m.content)).toEqual(["#fafbff", "#fafbff"]);
+    expect(metas.map((m) => m.content)).toEqual(["#f4f4f6", "#f4f4f6"]);
     aplicarTema("sistema", doc);
     expect("tema" in doc.documentElement.dataset).toBe(false);
-    expect(metas.map((m) => m.content)).toEqual(["#fafbff", "#000000"]);
+    expect(metas.map((m) => m.content)).toEqual(["#f4f4f6", "#070714"]);
   });
 
   it("sin documento (en el Worker) no hace nada", () => {
@@ -195,12 +197,56 @@ describe("los colores de cada tema", () => {
     }
   });
 
-  it("la letra de las cifras cae en Nunito, servida desde aquí", () => {
-    expect(styles).toMatch(/--round: ui-rounded, "SF Pro Rounded", Nunito,/);
-    for (const m of styles.matchAll(/url\("(\.\/fonts\/[^"]+)"\)/g)) {
-      expect(m[1]!.startsWith("./fonts/")).toBe(true);
-      expect(() => readFileSync(new URL(`../src/client/${m[1]!.slice(2)}`, import.meta.url))).not.toThrow();
+  it("la letra es la del sistema y, sin SF, Inter servida desde aquí; Nunito ya no está", () => {
+    expect(styles).toMatch(/--letra: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter,/);
+    expect(styles + app).not.toMatch(/nunito|ui-rounded|SF Pro Rounded/i);
+    const urls = [...styles.matchAll(/url\("(\.\/fonts\/[^"]+)"\)/g)].map((m) => m[1]!);
+    expect(urls).toEqual(["./fonts/inter-latin-ext-wght-normal.woff2", "./fonts/inter-latin-wght-normal.woff2"]);
+    expect(readdirSync(new URL("../src/client/fonts/", import.meta.url)).sort()).toEqual(["OFL-Inter.txt", ...urls.map((u) => u.slice(8))].sort());
+  });
+
+  it("los colores del claro y del azul noche son los de la maqueta aprobada", () => {
+    const valor = (sel: string, v: string) => {
+      const i = sel === "claro" ? styles.indexOf(":root {\n  --bg:") : styles.indexOf(`${sel} {`);
+      return styles.slice(i, styles.indexOf("}", i)).match(new RegExp(`--${v}: ([^;]+);`))?.[1];
+    };
+    const maqueta = readFileSync(new URL("../../docs/propuestas/2026-12-28-rediseno-app-web/yala.css", import.meta.url), "utf8");
+    const deMaqueta = (bloques: string[], v: string) =>
+      bloques.map((b) => maqueta.slice(maqueta.indexOf(b), maqueta.indexOf("}", maqueta.indexOf(b))).match(new RegExp(`--${v}:(#[0-9A-Fa-f]+)`))?.[1]?.toLowerCase()).find(Boolean);
+    const largo = (h?: string) => (h?.length === 4 ? `#${[...h.slice(1)].map((x) => x + x).join("")}` : h);
+    // [nombre aquí, nombre en la maqueta]
+    const pares = [["bg", "bg"], ["card", "card"], ["ink", "ink"], ["ink2", "ink2"], ["acc", "acct"], ["fill", "acc"], ["in", "in"], ["inb", "inb"], ["amb", "amb"], ["ambt", "ambt"], ["bad", "mal"], ["ant", "ant"], ["sel", "sel"], ["sheet", "hojab"]] as const;
+    for (const [aqui, alla] of pares) {
+      expect(valor("claro", aqui), `claro ${aqui}`).toBe(largo(deMaqueta([".y{"], alla)));
+      expect(valor(':root[data-tema="oscuro"]', aqui), `oscuro ${aqui}`).toBe(largo(deMaqueta([".y.t-noche{--bg", ".y.t-noche{--borde", ".y{"], alla)));
     }
+  });
+
+  it("sin degradados: el único es el fondo del tema opcional Liquid Glass", () => {
+    const limpio = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "");
+    const sinMascara = limpio(app).replace(/(-webkit-)?mask: radial-gradient[^;]+;/g, "");
+    expect(sinMascara).not.toMatch(/gradient\(/);
+    const liquid = limpio(styles).match(/:root\[data-tema="liquid"\] \{[^}]*\}/)![0];
+    expect(liquid).toMatch(/--bg-velo: linear-gradient\(/);
+    expect(limpio(styles).replace(liquid, "")).not.toMatch(/gradient\(/);
+  });
+
+  it("seis tamaños de letra; aparte, los 11 de la barra del celular y los 16 de los campos táctiles", () => {
+    const limpio = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "");
+    const tamanos = (s: string) => [...s.matchAll(/font(?:-size)?:[^;{}]*?(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    const tactil = limpio(app).match(/@media \(hover: none\) and \(pointer: coarse\)\s*\{[\s\S]*?\}\s*\}/)![0];
+    const barra = limpio(app).match(/\n {2}\.mt \{[^}]*\}/)![0];
+    expect(tamanos(tactil)).toEqual([16]);
+    expect(tamanos(barra)).toEqual([11]);
+    const resto = tamanos(limpio(styles) + limpio(app).replace(tactil, "").replace(barra, ""));
+    expect([...new Set(resto)].sort((a, b) => a - b)).toEqual([13, 15, 17, 22, 28, 44]);
+  });
+
+  it("el índigo relleno es de los botones de acción, no de lo elegido", () => {
+    const reglas = [...app.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const rellenas = reglas.filter((m) => /background: var\(--fill\)/.test(m[2]!)).map((m) => m[1]!.trim());
+    for (const sel of rellenas) expect(sel).not.toMatch(/aria-(current|selected|pressed)|\.on\b/);
+    expect(rellenas.some((s) => /\.btn-p/.test(s))).toBe(true);
   });
 });
 

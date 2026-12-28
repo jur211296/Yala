@@ -1,6 +1,6 @@
 /**
- * El tema de Yala web: «Como el sistema» (por defecto: claro u oscuro según el sistema), «Claro», «Oscuro» (el negro
- * plano de la app) y, como extra, «Liquid Glass» (el azul noche con cristal que fue el oscuro por defecto hasta el
+ * El tema de Yala web: «Como el sistema» (por defecto: claro u oscuro según el sistema), «Claro», «Oscuro» (azul
+ * noche plano) y, como extra, «Liquid Glass» (el azul noche con cristal que fue el oscuro por defecto hasta el
  * 17-nov). Se elige en Configurar y se guarda en este navegador, como el idioma: quien ya eligió Liquid Glass lo
  * conserva. Los colores de cada uno viven en `styles.css`.
  *
@@ -13,7 +13,7 @@ export const TEMAS: Tema[] = ["sistema", "claro", "oscuro", "liquid"];
 const KEY = "yala-web-tema";
 
 /** El color de la barra del navegador en el celular, el del fondo de cada tema. */
-const BARRA: Record<Exclude<Tema, "sistema">, string> = { claro: "#fafbff", oscuro: "#000000", liquid: "#26275f" };
+const BARRA: Record<Exclude<Tema, "sistema">, string> = { claro: "#f4f4f6", oscuro: "#070714", liquid: "#26275f" };
 
 /** El almacén del navegador, si lo hay (también compila con los tipos del Worker, donde lo leen las pruebas). */
 function storage(): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } | undefined {

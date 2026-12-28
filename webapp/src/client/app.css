@@ -1,13 +1,18 @@
-/* La app con sesión. Navegación del lote 3 de «Yala web como la app» (maqueta aprobada en
-   docs/web-app/parecida-a-la-app/): en escritorio, barra lateral de cristal flotante como la app en iPad; en el
-   celular, la barra flotante de la app con la lupa aparte. Los colores, el cristal y las cifras de cada tema viven en
-   styles.css (lote 1): aquí no se define ningún color por tema. */
+/* La app con sesión: en escritorio, barra lateral; en el celular, la barra flotante de la app con la lupa aparte. Los
+   colores de cada tema viven en styles.css: aquí no se define ningún color por tema.
+
+   Reglas de la base (rediseño del 28-dic-2026, docs/propuestas/2026-12-28-rediseno-app-web/; las cuida
+   test/base-visual.test.ts):
+   - Seis tamaños de letra: 13, 15, 17, 22, 28 y 44. Fuera de ahí, solo los 11 de la barra del celular y los 16 de los
+     campos táctiles.
+   - `--fill` (índigo relleno) es para la acción. Lo elegido va en `--sel` (pestañas) o en `--tinte` (menú, filas, filtros).
+   - Sin degradados. */
 
 .app {
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr);
   min-height: 100dvh;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
 }
 .side {
@@ -35,7 +40,7 @@
 .side .brand {
   justify-content: flex-start;
   padding: 2px 10px 12px;
-  font-size: 20px;
+  font-size: 22px;
 }
 .side .brand .lk {
   margin-left: 2px;
@@ -50,7 +55,7 @@
   padding: 0 12px;
   margin-bottom: 8px;
   border: 1px solid var(--cristal-borde);
-  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  background: var(--suave);
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
   font: inherit;
   font-size: 15px;
@@ -61,8 +66,8 @@
   flex: 1;
 }
 .sfield kbd {
-  font: 600 12px/1 inherit;
   font-family: inherit;
+  font-size: 13px;
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
 .nv {
@@ -85,18 +90,18 @@
   text-decoration: none;
 }
 .nv svg {
-  color: var(--acc);
+  color: var(--ink2);
 }
 .nv:hover {
-  background: color-mix(in srgb, var(--fill) 10%, transparent);
+  background: var(--suave);
 }
 .nv[aria-current="page"] {
-  background: var(--fill);
-  color: #fff;
-  font-weight: 650;
+  background: var(--tinte);
+  color: var(--acc);
+  font-weight: 600;
 }
 .nv[aria-current="page"] svg {
-  color: #fff;
+  color: var(--acc);
 }
 .nv:focus-visible,
 .mt:focus-visible,
@@ -159,23 +164,21 @@
 }
 .navh {
   color: var(--ink2);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 13px;
+  font-weight: 600;
   padding: 14px 12px 4px;
 }
 .badge {
-  background: #ff0080;
+  background: var(--aviso);
   color: #fff;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   border-radius: 99px;
   padding: 1px 7px;
 }
 .lk {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   border-radius: 99px;
   padding: 1px 7px;
   background: color-mix(in srgb, var(--ink2) 16%, transparent);
@@ -194,7 +197,7 @@
 }
 .sfoot:hover,
 .sfoot[aria-current="page"] {
-  background: color-mix(in srgb, var(--fill) 10%, transparent);
+  background: var(--tinte);
 }
 .av {
   width: 38px;
@@ -218,7 +221,7 @@
   text-overflow: ellipsis;
 }
 .sfoot .who span {
-  font-size: 12px;
+  font-size: 13px;
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
 .main {
@@ -263,59 +266,170 @@
   text-decoration: none;
 }
 .ib[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
-  border-color: var(--fill);
+  background: var(--tinte);
+  color: var(--acc);
 }
 .ib .badge {
   position: absolute;
   top: -4px;
   right: -6px;
 }
-/* «+ Nuevo registro»: la cápsula índigo de la app. En escritorio en la cabecera; en el celular, en el contenido. */
-.add {
-  border: 0;
-  background: var(--fill);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 650;
-  font-family: inherit;
-  border-radius: 99px;
-  height: 40px;
-  padding: 0 18px 0 14px;
+/* Botones: un solo juego. `.btn-p` y `.add` son la acción de la pantalla (rellenos, el único índigo sólido); `.btn-s` y
+   `.more`, el resto: blancos sobre la página y grises dentro de una tarjeta. `:where()` no suma peso, así que cada área
+   puede ajustar los suyos. `.danger` va después para que gane su color. */
+.btn-p,
+.btn-s,
+.add,
+.more {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
+}
+:where(.btn-p, .btn-s, .more) svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.btn-p,
+.add {
+  background: var(--fill);
+  color: #fff;
+}
+.btn-p:hover:not(:disabled),
+.add:hover:not(:disabled) {
+  background: var(--fill-h);
+}
+.btn-s,
+.more {
+  background: var(--boton);
+  border-color: var(--boton-borde);
+  color: var(--ink);
+}
+:where(.btn-s, .more, .gacts .pseg) {
+  --boton: var(--cristal);
+  --boton-borde: var(--cristal-borde);
+}
+:where(.cd, .sheet, .reg-det, .gsplit .gdet, .fila, .bud, .aj-grupo) :where(.btn-s, .more, .gacts .pseg) {
+  --boton: var(--suave);
+  --boton-borde: transparent;
+}
+.btn-s:hover:not(:disabled),
+.more:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 5%, var(--boton));
+}
+:is(.btn-p, .btn-s, .add, .more):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:is(.btn-p, .btn-s, .more, .danger):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.btn-xs {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+  flex: none;
+}
+.danger {
+  border: 0;
+  background: transparent;
+  color: var(--bad);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px;
+}
+.danger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-s.danger {
+  background: var(--boton);
+  padding: 6px 16px;
+}
+/* «+ Nuevo registro»: en escritorio en la cabecera; en el celular, en el contenido. */
+.add {
+  padding: 0 18px 0 14px;
   white-space: nowrap;
+}
+.more {
+  align-self: center;
 }
 .mob {
   display: none !important;
 }
-/* Planificación: Presupuestos y Pagos planificados como segmentos, igual que la pestaña de la app. */
+/* Pestañas (Planificación, Estadísticas, Grupos): una bandeja gris con la elegida en blanco. En `.gacts` (las acciones de
+   un grupo) las mismas cápsulas no son pestañas: son botones sueltos, y la principal va rellena. */
 .psegs {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 8px;
+}
+.psegs:not(.gacts) {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--suave);
 }
 .pseg {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 20px;
-  border: 1px solid var(--cristal-borde);
-  background: var(--cristal);
-  backdrop-filter: blur(18px) saturate(1.6);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  color: var(--ink);
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink2);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
-.pseg[aria-current="page"] {
+.pseg:hover {
+  color: var(--ink);
+}
+.pseg svg {
+  width: 18px;
+  height: 18px;
+}
+.pseg:is([aria-current="page"], [aria-selected="true"]),
+.psegs:not(.gacts) .pseg:is([aria-pressed="true"], .prim) {
+  background: var(--sel);
+  border-color: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.gacts .pseg {
+  height: auto;
+  min-height: 40px;
+  padding: 6px 16px;
+  border-color: var(--boton-borde);
+  border-radius: 20px;
+  background: var(--boton);
+  color: var(--ink);
+  font-weight: 600;
+}
+.gacts .pseg.prim {
   background: var(--fill);
   border-color: var(--fill);
   color: #fff;
@@ -352,8 +466,8 @@
   align-items: center;
 }
 .tile b {
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 600;
   flex: 1;
   min-width: 0;
 }
@@ -392,8 +506,8 @@
 }
 .cd h2 {
   margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -420,36 +534,52 @@
   font-weight: 600;
 }
 .big {
-  font: 700 36px/1.1 var(--round);
+  font: 600 28px/1.15 var(--letra);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
-/* Monto: el entero en letra redondeada; el símbolo y los decimales a la mitad y en gris, como `AmountText` de la app. */
+/* Monto: la moneda y los decimales van chicos, en gris y sin negrita. Cuanto más grande la cifra, más chicos: en las filas
+   se tienen que leer y en la principal no compiten con el entero. */
 .monto {
-  font-family: var(--round);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .monto .m-c,
 .monto .m-d {
-  font-size: 0.47em;
-  font-weight: 600;
+  font-size: 0.8em;
+  font-weight: 400;
   color: var(--ink2);
 }
 .monto .m-tras {
   margin-left: 0.1em;
 }
-/* La cifra principal de una pantalla: 44 px en escritorio (la app usa 36 pt a la distancia del teléfono). */
+.monto:is(.media, .grande, .principal) {
+  line-height: 1.15;
+  font-variant-numeric: normal;
+}
+.monto.media {
+  font-size: 22px;
+}
+.monto.grande {
+  font-size: 28px;
+}
+/* La cifra principal de una pantalla. */
 .monto.principal {
   font-size: 44px;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
-@media (max-width: 760px) {
-  .monto.principal {
-    font-size: 40px;
-  }
+.monto.media :is(.m-c, .m-d),
+:is(.kpi, .plan-amt, .g-lineas) :is(.m-c, .m-d),
+.monto:is(.kpi, .plan-amt) :is(.m-c, .m-d) {
+  font-size: 0.66em;
+}
+.monto:is(.grande, .det-amt) :is(.m-c, .m-d) {
+  font-size: 0.56em;
+}
+.monto.principal :is(.m-c, .m-d) {
+  font-size: 0.45em;
+  letter-spacing: 0;
 }
 .inout {
   display: flex;
@@ -461,7 +591,6 @@
 }
 .inout b {
   color: var(--ink);
-  font-family: var(--round);
 }
 .row {
   display: flex;
@@ -482,7 +611,7 @@
   display: grid;
   place-items: center;
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   flex: 0 0 auto;
 }
@@ -493,21 +622,21 @@
 .row .t b {
   display: block;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .row .t span {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
   display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .amt {
-  font: 700 14px/1.2 var(--round);
+  font: 600 15px/1.2 var(--letra);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -522,11 +651,9 @@
   filter: blur(7px);
 }
 .day {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 12px 0 2px;
 }
 .bar {
@@ -569,13 +696,13 @@
   font-weight: 500;
 }
 .chip.on {
-  background: var(--fill);
-  border-color: var(--fill);
-  color: #fff;
+  background: var(--tinte);
+  border-color: transparent;
+  color: var(--acc);
 }
 .src {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   border-radius: 99px;
   padding: 2px 8px;
   background: color-mix(in srgb, var(--fill) 14%, transparent);
@@ -586,7 +713,7 @@
 .note-y {
   font-size: 13px;
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
-  background: color-mix(in srgb, var(--fill) 7%, transparent);
+  background: var(--suave);
   border-radius: 10px;
   padding: 9px 12px;
   margin: 0;
@@ -603,7 +730,7 @@
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
   align-items: center;
 }
 .cd h2 + .kv {
@@ -676,35 +803,11 @@
 }
 .dev .t b {
   display: block;
-  font-size: 14px;
+  font-size: 15px;
 }
 .dev .t span {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
-}
-.danger {
-  border: 0;
-  background: transparent;
-  color: var(--bad);
-  font: 650 13px inherit;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 6px;
-}
-.danger:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.more {
-  border: 1px solid var(--cristal-borde);
-  background: var(--cristal);
-  color: var(--ink);
-  border-radius: 99px;
-  padding: 9px 14px;
-  font: 600 13px inherit;
-  font-family: inherit;
-  cursor: pointer;
-  align-self: center;
 }
 
 /* Hojas (`Hoja.tsx`): todo lo que se abre encima de la pantalla. */
@@ -738,7 +841,7 @@
 }
 .sheet h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -748,7 +851,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  background: var(--suave);
   padding: 3px;
   border-radius: 10px;
 }
@@ -763,7 +866,7 @@
   cursor: pointer;
 }
 .seg button[aria-pressed="true"] {
-  background: var(--cristal);
+  background: var(--sel);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 .amt-in {
@@ -774,7 +877,7 @@
   padding: 4px 0;
 }
 .amt-in span {
-  font: 600 18px var(--round);
+  font: 600 17px var(--letra);
   color: var(--ink2);
 }
 .amt-in input {
@@ -783,7 +886,7 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 700 34px var(--round);
+  font: 600 28px var(--letra);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -797,7 +900,7 @@
   gap: 12px;
   border-top: 1px solid var(--line);
   padding: 10px 2px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .fld > span:first-child {
   color: var(--ink2);
@@ -820,41 +923,17 @@
   font-size: 13px;
   margin: 0;
 }
-.btn-p {
-  border: 0;
-  background: var(--fill);
-  color: #fff;
-  font: 650 15px inherit;
-  font-family: inherit;
-  border-radius: 99px;
-  padding: 12px;
-  cursor: pointer;
-}
-.btn-p:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.btn-s {
-  border: 0;
-  background: color-mix(in srgb, var(--ink2) 14%, transparent);
-  color: var(--ink);
-  font: 650 13px inherit;
-  font-family: inherit;
-  border-radius: 99px;
-  padding: 7px 12px;
-  cursor: pointer;
-}
 .toast {
   position: fixed;
   left: 50%;
   bottom: max(24px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 30;
-  background: #1c1c22;
-  color: #fff;
+  background: var(--ink);
+  color: var(--bg);
   border-radius: 12px;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: 15px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   max-width: calc(100% - 32px);
   text-align: center;
@@ -891,7 +970,7 @@
   .topbar h1 {
     order: 9;
     flex-basis: 100%;
-    font-size: 32px;
+    font-size: 28px;
   }
   .topbar .ib {
     width: 44px;
@@ -907,7 +986,8 @@
     display: flex !important;
   }
   .add {
-    height: 48px;
+    min-height: 48px;
+    border-radius: 24px;
     font-size: 17px;
     padding: 0 22px 0 18px;
   }
@@ -916,18 +996,11 @@
   }
   .psegs {
     flex-wrap: nowrap;
-    gap: 6px;
   }
   .pseg {
     min-width: 0;
-    height: 38px;
     padding: 0 12px;
     gap: 6px;
-    font-size: 14px;
-  }
-  .pseg svg {
-    width: 18px;
-    height: 18px;
   }
   .grid2 {
     grid-template-columns: 1fr;
@@ -951,7 +1024,7 @@
     justify-content: space-around;
     align-items: center;
     padding: 0 6px;
-    background: var(--barra);
+    background: var(--cristal);
     backdrop-filter: blur(18px) saturate(1.6);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
     border: 1px solid var(--cristal-borde);
@@ -962,7 +1035,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     font-family: inherit;
     color: var(--ink);
@@ -976,8 +1049,8 @@
     height: 22px;
   }
   .mt[aria-current="page"] {
-    color: color-mix(in srgb, var(--acc) 70%, var(--ink));
-    background: color-mix(in srgb, var(--ink2) 16%, transparent);
+    color: var(--acc);
+    background: var(--suave);
   }
   .msearch {
     width: 62px;
@@ -987,7 +1060,7 @@
     display: grid;
     place-items: center;
     border: 1px solid var(--cristal-borde);
-    background: var(--barra);
+    background: var(--cristal);
     backdrop-filter: blur(18px) saturate(1.6);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
     box-shadow: var(--sombra);
@@ -1013,9 +1086,17 @@
   }
 }
 
+/* Cuatro pestañas (Planificación, un grupo) caben en una línea a 390 px con la letra chica; el aire lo ponen cuotas.css y
+   metas.css. En un idioma largo siguen pasando a otra línea. */
+@media (max-width: 480px) {
+  .psegs:not(.gacts):has(> :nth-child(4)) .pseg {
+    font-size: 13px;
+  }
+}
+
 /* ─── Lote 2: Estadísticas y Pagos planificados ─────────────────────────────────────────────────────────────── */
 .small {
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   margin: 6px 0 0;
 }
@@ -1024,7 +1105,7 @@
   max-width: 420px;
 }
 .kpi {
-  font: 700 22px/1.2 var(--round);
+  font: 600 22px/1.2 var(--letra);
   margin: 4px 0 0;
   display: flex;
   align-items: baseline;
@@ -1032,8 +1113,8 @@
   flex-wrap: wrap;
 }
 .var {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink2);
   white-space: nowrap;
 }
@@ -1069,7 +1150,7 @@
 }
 .slice .sub,
 .amt .sub {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink2);
   font-weight: 500;
 }
@@ -1106,7 +1187,7 @@
   height: 100%;
 }
 .tcol span {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink2);
   text-transform: capitalize;
 }
@@ -1134,7 +1215,7 @@
 .legend {
   display: flex;
   gap: 16px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink2);
   margin-top: 10px;
 }
@@ -1169,10 +1250,10 @@
   color: var(--owed);
 }
 .hero .mid {
-  font: 700 20px/1.2 var(--round);
+  font: 600 22px/1.2 var(--letra);
 }
 .hero .big.amt {
-  font: 700 30px/1.1 var(--round);
+  font: 600 28px/1.15 var(--letra);
 }
 /* Con varias divisas la cifra puede no caber en una línea: que salte, sin desbordar la pantalla. */
 .hero .amt {
@@ -1181,10 +1262,10 @@
 }
 @media (max-width: 720px) {
   .hero .big.amt {
-    font-size: 24px;
+    font-size: 22px;
   }
   .hero .mid {
-    font-size: 18px;
+    font-size: 17px;
   }
 }
 .band-l {
@@ -1227,7 +1308,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .gp.more {
@@ -1266,11 +1347,9 @@
 }
 .tbl .th {
   border-top: 0;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .amt-col {
   display: flex;
@@ -1279,7 +1358,7 @@
   gap: 2px;
 }
 .amt-col small {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink2);
   white-space: nowrap;
 }
@@ -1291,14 +1370,15 @@
   justify-content: flex-end;
 }
 .row-acts .btn-s {
-  padding: 5px 10px;
-  font-size: 12.5px;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
 }
 .row-acts .danger {
   color: var(--bad);
 }
 .confirm-q {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink2);
 }
 @media (max-width: 720px) {
@@ -1307,7 +1387,7 @@
   }
   .tbl .tr {
     grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 .row:has(.row-acts) {
@@ -1324,18 +1404,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.gacts .btn-p {
-  padding: 9px 16px;
-}
-.gacts .btn-s {
-  padding: 9px 14px;
-}
-.btn-xs {
-  padding: 4px 9px;
-  font-size: 12px;
-  margin-left: 8px;
-  flex: none;
 }
 .ok-line {
   font-size: 13px;
@@ -1382,7 +1450,7 @@
   border: 0;
   background: transparent;
   color: var(--ink2);
-  font: 600 18px var(--round);
+  font: 600 17px var(--letra);
 }
 .link-in {
   width: 100%;
@@ -1407,7 +1475,7 @@
 .bud-sh {
   margin: 4px 2px 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .buds {
   display: grid;
@@ -1439,7 +1507,7 @@
   gap: 2px;
 }
 .bud-t b {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1457,7 +1525,7 @@
   flex: 0 0 auto;
 }
 .bud-rl {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .bud-ra {
@@ -1466,8 +1534,8 @@
   gap: 4px;
 }
 .bud-ra .amt {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
 }
 .bud-r.over .bud-ra {
   color: var(--owe);
@@ -1481,7 +1549,7 @@
 }
 .bud-st {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink2);
 }
 .bud-st.st-en_riesgo {
@@ -1502,7 +1570,7 @@
 
 /* Pagos: lo ya pagado se queda en la lista, atenuado y con su marca. */
 .hero .sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .row.paid .t b,
@@ -1510,8 +1578,8 @@
   color: var(--ink2);
 }
 .paid-tag {
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--in);
   white-space: nowrap;
 }
@@ -1566,12 +1634,12 @@
   color: var(--ink);
   font-family: inherit;
   font-weight: 500;
-  font-size: 16px;
+  font-size: 15px;
   outline: none;
 }
 .kin kbd {
-  font: 600 11px inherit;
   font-family: inherit;
+  font-size: 13px;
   color: var(--ink2);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -1583,11 +1651,9 @@
   padding: 6px;
 }
 .kgrp {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 10px 10px 4px;
 }
 .kopt {
@@ -1600,7 +1666,7 @@
   min-width: 0;
 }
 .kopt[aria-selected="true"] {
-  background: color-mix(in srgb, var(--fill) 12%, transparent);
+  background: var(--tinte);
 }
 .kopt .t {
   flex: 1;
@@ -1615,7 +1681,7 @@
   white-space: nowrap;
 }
 .kopt .t span {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1647,7 +1713,7 @@
   padding: 8px 16px;
   border-top: 1px solid var(--line);
   color: var(--ink2);
-  font-size: 12px;
+  font-size: 13px;
 }
 @media (max-width: 760px) {
   /* Arriba y no abajo como las demás hojas: el teclado del teléfono la taparía. */
@@ -1716,7 +1782,7 @@
 }
 .saldo .inout,
 .resumen .inout {
-  font-size: 14px;
+  font-size: 15px;
 }
 /* El «?» que explica la cifra, como el del hero de la app. */
 .ayuda {
@@ -1743,8 +1809,8 @@
   margin: 4px 0 2px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--fill) 8%, transparent);
-  font-size: 14px;
+  background: var(--suave);
+  font-size: 15px;
   line-height: 1.4;
 }
 .ayuda-t p {
@@ -1759,8 +1825,8 @@
 /* Títulos de sección de la app: 22 px y la flecha de cristal que lleva a su pantalla. */
 .sec {
   margin: 0 0 10px;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   letter-spacing: -0.01em;
   display: flex;
   align-items: center;
@@ -1782,8 +1848,7 @@
   height: 18px;
 }
 
-/* Tus finanzas: en escritorio, tarjetas con el color de la cuenta oscurecido (el texto blanco se lee con cualquier color
-   guardado) y el chip de tarjeta; en el celular, las cápsulas de cristal de la app. */
+/* Tus finanzas: tarjetas planas con el color de la cuenta en su ícono; en el celular, cápsulas en una tira. */
 .cuentas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -1795,35 +1860,25 @@
   min-width: 0;
   min-height: 104px;
   padding: 14px 16px;
-  border-radius: 18px;
-  color: #fff;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 62%, #000), color-mix(in srgb, var(--c) 34%, #000));
+  background: var(--card);
   box-shadow: var(--sombra);
-}
-.cuenta::after {
-  content: "";
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 30px;
-  height: 22px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
 }
 .cuenta-n {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding-right: 40px;
 }
 .cuenta-n b {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1835,15 +1890,11 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--c);
+  color: #fff;
 }
 .cuenta .cuenta-amt {
   font-size: 22px;
-  color: #fff;
-}
-.cuenta .cuenta-amt .m-c,
-.cuenta .cuenta-amt .m-d {
-  color: rgba(255, 255, 255, 0.78);
 }
 
 /* Últimos registros a la izquierda, más ancho; Distribución y Planificación a la derecha. */
@@ -1902,15 +1953,15 @@
   border-color: var(--acc);
 }
 .plan-c .cap {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink2);
 }
 .plan-c .plan-amt {
-  font-size: 24px;
+  font-size: 22px;
 }
 .plan-c .sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .plan-b {
@@ -1966,11 +2017,11 @@
   cursor: pointer;
 }
 .fila-btn:hover {
-  background: color-mix(in srgb, var(--fill) 6%, var(--card));
+  background: color-mix(in srgb, var(--ink) 3%, var(--card));
 }
 .fila-btn[aria-current="true"] {
-  border-color: var(--acc);
-  box-shadow: inset 0 0 0 1px var(--acc);
+  background: color-mix(in srgb, var(--fill) 10%, var(--card));
+  border-color: color-mix(in srgb, var(--fill) 30%, transparent);
 }
 .circ {
   width: 40px;
@@ -1980,13 +2031,13 @@
   place-items: center;
   flex: 0 0 auto;
   color: #fff;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 17px;
 }
 .circ.grande {
   width: 64px;
   height: 64px;
-  font-size: 26px;
+  font-size: 28px;
 }
 .fila-t {
   flex: 1;
@@ -1996,7 +2047,7 @@
   gap: 2px;
 }
 .fila-t > b {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2004,7 +2055,7 @@
 }
 .fila-t > span:not(.fila-tags) {
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2023,18 +2074,7 @@
   flex: 0 0 auto;
 }
 .fila-a .amt {
-  font-size: 17px;
-}
-/* En una fila el símbolo y los decimales van al 70 %, como el `AmountText` de las filas de la app (17 y 12 pt). */
-.fila .monto .m-c,
-.fila .monto .m-d,
-.dia .monto .m-c,
-.dia .monto .m-d,
-.det-top .monto .m-c,
-.det-top .monto .m-d,
-.plan-c .monto .m-c,
-.plan-c .monto .m-d {
-  font-size: 0.7em;
+  font-size: 15px;
 }
 .pildora {
   display: inline-flex;
@@ -2045,7 +2085,7 @@
   background: color-mix(in srgb, var(--dot) 13%, transparent);
   /* Sobre el tinte, el gris de siempre no llega a 4,5:1. */
   color: color-mix(in srgb, var(--ink2) 75%, var(--ink));
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2077,7 +2117,7 @@
   gap: 8px;
   padding: 2px 4px 8px;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .dia > span:first-child {
@@ -2087,7 +2127,7 @@
   text-transform: uppercase;
 }
 .dia .amt {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink2);
 }
 .reg-split {
@@ -2119,7 +2159,7 @@
 .det-h h2 {
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .det-top {
   display: flex;
@@ -2130,12 +2170,12 @@
   text-align: center;
 }
 .det-top > b {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .det-top .det-amt {
-  font-size: 34px;
+  font-size: 28px;
 }
 .det-list {
   display: flex;
@@ -2195,7 +2235,7 @@
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .cap-sel svg,
@@ -2215,15 +2255,15 @@
   background: transparent;
   color: inherit;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   text-overflow: ellipsis;
   cursor: pointer;
 }
 .cap-sel.on {
-  background: var(--fill);
-  border-color: var(--fill);
-  color: #fff;
+  background: var(--tinte);
+  border-color: transparent;
+  color: var(--acc);
 }
 .cap-buscar {
   flex: 1 1 200px;
@@ -2238,7 +2278,7 @@
   background: transparent;
   color: inherit;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
 }
 .cap-btn {
   cursor: pointer;
@@ -2276,7 +2316,7 @@
   display: block;
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 .nr-h .ib {
@@ -2292,7 +2332,7 @@
   gap: 8px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--ink2) 14%, transparent);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -2317,7 +2357,7 @@
   gap: 4px;
   padding: 3px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  background: var(--suave);
 }
 .nr-tipo button {
   padding: 7px 16px;
@@ -2326,13 +2366,13 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
 .nr-tipo button[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
+  background: var(--sel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 .nr-desc {
   width: 100%;
@@ -2363,7 +2403,7 @@
 }
 .nr-q {
   color: var(--ink2);
-  font-size: 16px;
+  font-size: 15px;
 }
 .nr-cifra {
   max-width: 100%;
@@ -2377,7 +2417,7 @@
   border-bottom-color: var(--acc);
 }
 .nr-cur {
-  font: 600 30px var(--round);
+  font: 600 28px var(--letra);
   color: var(--pink);
 }
 .nr-amt.in .nr-cur {
@@ -2391,7 +2431,7 @@
   outline: none;
   background: transparent;
   color: var(--ink);
-  font: 700 64px/1.1 var(--round);
+  font: 600 44px/1.15 var(--letra);
   font-variant-numeric: tabular-nums;
 }
 .nr-cifra input::placeholder {
@@ -2415,14 +2455,14 @@
   background: var(--cristal);
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
 .nr-chip[aria-pressed="true"] {
-  background: var(--fill);
-  border-color: var(--fill);
-  color: #fff;
+  background: var(--tinte);
+  border-color: transparent;
+  color: var(--acc);
 }
 .nr-chip-ic {
   width: 24px;
@@ -2443,11 +2483,8 @@
 }
 .nr-enviar {
   width: 100%;
-  height: 52px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  min-height: 48px;
+  border-radius: 24px;
   font-size: 17px;
 }
 .nr-enviar svg {
@@ -2483,31 +2520,14 @@
     flex-direction: row;
     align-items: center;
     gap: 8px;
-    border: 1px solid var(--cristal-borde);
     border-radius: 99px;
-    background: var(--cristal);
-    box-shadow: none;
-    color: var(--ink);
-  }
-  .cuenta::after {
-    display: none;
-  }
-  .cuenta-ic {
-    background: var(--c);
-    color: #fff;
-  }
-  .cuenta-n {
-    padding-right: 0;
   }
   .cuenta-n b {
-    font-size: 16px;
+    font-size: 15px;
   }
   .cuenta .cuenta-amt {
     font-size: 15px;
-    color: var(--ink2);
-  }
-  .cuenta .cuenta-amt .m-c,
-  .cuenta .cuenta-amt .m-d {
+    font-weight: 400;
     color: var(--ink2);
   }
   .plan-p {
@@ -2531,7 +2551,7 @@
     padding: 14px 16px 6px;
   }
   .nr-cifra input {
-    font-size: 56px;
+    font-size: 44px;
   }
 }
 
@@ -2540,7 +2560,7 @@
 .circ.chico {
   width: 32px;
   height: 32px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .circ.medio {
   width: 52px;
@@ -2550,12 +2570,6 @@
 button.pseg {
   font-family: inherit;
   cursor: pointer;
-}
-.pseg[aria-selected="true"],
-.pseg.prim {
-  background: var(--fill);
-  border-color: var(--fill);
-  color: #fff;
 }
 
 /* Pagos planificados: en escritorio, Próximos cobros a la izquierda y Suscripciones a la derecha. */
@@ -2568,14 +2582,14 @@ button.pseg {
 .pag-sub {
   margin: -4px 2px 10px;
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .fila.paid .fila-t > b,
 .fila.paid .amt {
   color: var(--ink2);
 }
 .fila-a small.sub {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 
@@ -2606,19 +2620,19 @@ button.pseg {
   font-weight: 600;
 }
 .kpi-c .sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .kpi-c .kpi {
   display: block;
-  font-size: 24px;
+  font-size: 22px;
 }
 .slice .circ {
   margin-top: 2px;
 }
 .slice-h .amt {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .slice-h b {
   font-size: 15px;
@@ -2667,7 +2681,7 @@ button.pseg {
   justify-content: space-between;
   gap: 12px;
   max-width: 520px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .g-lados > span {
   display: grid;
@@ -2678,7 +2692,7 @@ button.pseg {
 }
 .g-lados .amt {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .owe-t {
   color: var(--owe);
@@ -2693,7 +2707,7 @@ button.pseg {
   font-size: 22px;
 }
 .saldo .g-lineas {
-  font: 700 26px/1.2 var(--round);
+  font: 600 28px/1.15 var(--letra);
 }
 .gcard-h {
   display: flex;
@@ -2702,7 +2716,7 @@ button.pseg {
   min-width: 0;
 }
 .gcard .fila-t > b {
-  font-size: 18px;
+  font-size: 17px;
 }
 .gsaldado {
   color: var(--ink2);
@@ -2716,12 +2730,12 @@ button.pseg {
   align-items: baseline;
 }
 .gcard .gp .amt {
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
 }
 .gcard[aria-current="true"] {
-  border-color: var(--acc);
-  box-shadow: inset 0 0 0 1px var(--acc);
+  background: color-mix(in srgb, var(--fill) 10%, var(--card));
+  border-color: color-mix(in srgb, var(--fill) 30%, transparent);
 }
 /* Escritorio ancho: la lista a la izquierda y el grupo abierto a la derecha. */
 .gsplit {
@@ -2746,7 +2760,7 @@ button.pseg {
 }
 .gsplit .gdet .cd {
   box-shadow: none;
-  background: color-mix(in srgb, var(--fill) 4%, transparent);
+  background: transparent;
 }
 .gdet {
   display: flex;
@@ -2767,10 +2781,10 @@ button.pseg {
 }
 .gdet-t .fila-t > b {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .gdet .g-lineas {
-  font: 700 22px/1.2 var(--round);
+  font: 600 22px/1.2 var(--letra);
 }
 .gsplit .gdet .tbl .tr {
   grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
@@ -2799,7 +2813,7 @@ button.pseg {
 }
 .sheet.band h2 {
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   justify-content: flex-start;
   gap: 10px;
 }
@@ -2810,7 +2824,7 @@ button.pseg {
 .band-nota {
   margin: 0;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
 }
 .sheet.band .dia {
   padding-top: 10px;
@@ -2831,7 +2845,7 @@ button.pseg {
 }
 .band-falta {
   color: var(--risk);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -2866,15 +2880,13 @@ button.pseg {
 }
 .aj-perfil span:not(.av) {
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
 }
 .aj-h {
   margin: 0 16px 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink2);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 .aj-grupo {
   margin: 0;
@@ -2891,7 +2903,7 @@ button.pseg {
   min-height: 52px;
   margin: 0;
   padding: 10px 16px;
-  font-size: 16px;
+  font-size: 15px;
 }
 .aj-fila + .aj-fila {
   border-top: 1px solid var(--line);
@@ -2953,7 +2965,7 @@ button.pseg {
   background: transparent;
   color: var(--owe);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -2985,7 +2997,7 @@ button.pseg {
     margin-left: 0;
   }
   .kpi-c .kpi {
-    font-size: 20px;
+    font-size: 22px;
   }
   .band-m {
     padding: 0;
@@ -2998,7 +3010,7 @@ button.pseg {
     padding: 16px 16px max(18px, env(safe-area-inset-bottom));
   }
   .sheet.band h2 {
-    font-size: 24px;
+    font-size: 22px;
   }
   .aj-fila {
     padding: 10px 14px;

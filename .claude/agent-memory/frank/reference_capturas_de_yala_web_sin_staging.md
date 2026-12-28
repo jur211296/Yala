@@ -30,3 +30,8 @@ migración 0011 (`MODO=usado` gasta la gratis del conciliador, `MODO=pro` da Pro
 contesta 403 `requiere_pro` a toda `/api/ia/*`, `plan.py <prefijo> [390]` genera el plan de los seis candados en claro,
 oscuro o celular, y `capturar.mjs` acepta URL absolutas (sirve para `astro dev` y producción). Al cambiar de tema,
 `sessionStorage.clear()` + `location.replace`: una hoja abierta en el paso anterior volvía a salir abierta.
+
+Versión para las piezas del rediseño (28-dic, Mini): `~/Claude/entregas/Yala--web-rediseno-01-base/arnes/`. `lote.mjs
+<puerto> <dir>` saca doce pantallas en claro y oscuro a 1440, 900 y 390 px (~2,5 min, en segundo plano) y dice el ancho de
+desborde de cada una; `extra.mjs`, las hojas y las pestañas. En la Mini pide `CHROME=` con el `chrome-headless-shell` de la
+caché de Playwright. Las capturas «después» de la pieza 1 son el «antes» de las piezas 2 a 14.
