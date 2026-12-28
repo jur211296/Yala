@@ -109,7 +109,12 @@ final class IntegracionesGuia24UITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_arrived_draft"].firstMatch.exists,
                       "La celebración enseña el gasto de la Bandeja.")
         app.buttons["integracion_guia_finish"].tap()
-        XCTAssertTrue(app.buttons["integracion_start"].waitForExistence(timeout: 5), "«Terminar» no volvió al detalle.")
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_detail_avisos"].firstMatch.waitForExistence(timeout: 10),
+                      "«Terminar» no volvió al detalle.")
+        // «Listo, a probar» dejó Yape configurada: el detalle es el de conectada, sin «Empezar».
+        XCTAssertTrue(app.buttons["integracion_steps_again"].waitForExistence(timeout: 5),
+                      "El detalle no ofrece «Ver los pasos otra vez»: Yape no quedó configurada.")
+        XCTAssertFalse(app.buttons["integracion_start"].exists, "Con Yape configurada, el detalle sigue diciendo «Empezar».")
     }
 }
 

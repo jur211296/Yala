@@ -1,10 +1,10 @@
 ---
 id: 2026-12-21-bandeja-desde-notificacion-app-cerrada-intermitente
-status: backlog
+status: done
 priority: low
 area: bank-email-forwarding
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-28
 source: gate de la sesión que destrabó el conflicto del PR «una sola notificación por gasto con Apple Pay y correo» (21-dic-2026)
 ---
 # `BandejaDesdeNotificacionUITests`, caso «con la app cerrada», cae a veces por tiempo
@@ -24,3 +24,8 @@ espera para ver el estado «buscando», y cuando aparece ya llegó el borrador o
 
 Qué hacer: que el caso espere el estado «buscando» con el mismo techo que usa para el resaltado, o que fije el
 borrador sin llegar hasta haberlo leído; si no, a `qa/cuarentena.json` con dueño y fecha.
+
+## Resuelto (2026-12-28, lote YAL-789)
+
+El borrador fingido llega a los 16 s, no a los 4, y el resaltado se espera 40 s, el mismo techo que «Buscando…». Los dos
+casos, verdes en tres rondas con la app recién instalada en cada una. El rojo original no se reprodujo.

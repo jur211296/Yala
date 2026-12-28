@@ -1,10 +1,10 @@
 ---
 id: 2026-12-08-integraciones-avisos-terminar-busca-empezar-y-sale-ver-los-pasos
-status: backlog
+status: done
 priority: medium
 area: integraciones
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-28
 source: Gate de «Tutoriales 2.4, parte 1» (8-dic) sobre origin/2.4 tras mergear Integraciones 2.4 parte 2
 ---
 # La prueba de Avisos espera «Empezar» al terminar y el detalle enseña «Ver los pasos otra vez»
@@ -22,3 +22,7 @@ En el CI del PR de la parte 2 las pruebas de interfaz salieron SKIPPED, por eso 
 
 Arreglo propuesto (solo la prueba): esperar `integracion_start` o `integracion_steps_again`, o mejor la cabecera del
 detalle, que existe en los dos estados.
+
+## Resuelto (2026-12-28, lote YAL-789)
+
+Es el mismo fallo que `2026-12-15-prueba-guia-avisos-apps-espera-detalle-sin-conectar` (YAL-462), arreglado con él.

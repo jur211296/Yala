@@ -178,13 +178,18 @@ struct EmpujonFinDeArranqueTests {
             }
             try #require(viewModel.debugHayCargaEnCurso, "la carga por tramos no llegó a empezar")
             if contadoresDelProceso() == antes { enCalma = true; break }
-            try await waitForCompleted(viewModel, reaching: terminados + 1)
-            try await Task.sleep(for: .milliseconds(250))
+            let repetible = await EsperaConTope.hasta {
+                viewModel.debugCalculationRuns >= terminados + 1 && isSettled(viewModel)
+            }
+            try #require(repetible, "la carga por tramos no se asentó antes de repetirla")
         }
         try #require(enCalma, "el proceso no dejó de guardar en seis cargas seguidas")
         empujon(viewModel)
-        try await waitForCompleted(viewModel, reaching: terminados + 1)
-        try await Task.sleep(for: .milliseconds(500))
+        // Si el empujón pidiera otro cálculo, abriría su espera al terminar la carga y aquí se aguarda a que acabe.
+        let asentado = await EsperaConTope.hasta {
+            viewModel.debugCalculationRuns >= terminados + 1 && isSettled(viewModel)
+        }
+        #expect(asentado, "la carga con el empujón dentro no se asentó")
 
         #expect(viewModel.debugCalculationRuns == terminados + 1)
         #expect(viewModel.debugCalculationsStarted == empezados + 1, "el empujón a mitad de la carga pidió un segundo cálculo")
