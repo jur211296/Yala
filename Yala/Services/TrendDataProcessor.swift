@@ -57,6 +57,9 @@ struct TrendDataProcessor {
         /// Tendencias (lote B de hallazgos 2.3.1). `false` sin movimientos.
         var totalIncomeIsApproximate: Bool = false
         var totalExpenseIsApproximate: Bool = false
+        /// Cuánto del saldo de cada punto (por su fecha) salió de una tasa que no era la de su día; solo los que tienen
+        /// algo. Se mide contra el saldo de ese punto (`ApproximateMarkThreshold`). Vacío fuera de `.balance`.
+        var balanceApproximateMagnitudes: [Date: Double] = [:]
     }
 
     // MARK: - Main Processing Entry Point
@@ -202,11 +205,11 @@ struct TrendDataProcessor {
         }
 
         // 3. Fill buckets based on metric
-        // Magnitud dudosa del ÚLTIMO bucket de saldo (el que da `finalBalance` sin anchor).
-        var lastBalanceApproximateMagnitude: Double = 0
+        // Magnitud dudosa de cada bucket de saldo; la del último es la de `finalBalance` sin anchor.
+        var balanceApproximateMagnitudes: [Date: Double] = [:]
         switch metric {
         case .balance:
-            lastBalanceApproximateMagnitude = fillBalanceBuckets(
+            balanceApproximateMagnitudes = fillBalanceBuckets(
                 &buckets,
                 transactions: transactions,
                 interval: effectiveInterval,  // Use the matched interval
@@ -315,7 +318,7 @@ struct TrendDataProcessor {
             finalBalanceIsApproximate = liveAnchorIsApproximate
         } else if metric == .balance, !rawPoints.isEmpty {
             finalBalanceIsApproximate = ApproximateMarkThreshold.marks(
-                approximate: lastBalanceApproximateMagnitude, total: finalBalance
+                approximate: rawPoints.last.flatMap { balanceApproximateMagnitudes[$0.date] } ?? 0, total: finalBalance
             )
         } else {
             finalBalanceIsApproximate = false
@@ -341,7 +344,8 @@ struct TrendDataProcessor {
             liveAnchorIsApproximate: liveAnchorIsApproximate,
             finalBalanceIsApproximate: finalBalanceIsApproximate,
             totalIncomeIsApproximate: totalsMark.incomeIsApproximate,
-            totalExpenseIsApproximate: totalsMark.expenseIsApproximate
+            totalExpenseIsApproximate: totalsMark.expenseIsApproximate,
+            balanceApproximateMagnitudes: balanceApproximateMagnitudes
         )
     }
 
@@ -355,9 +359,9 @@ struct TrendDataProcessor {
     /// sumaba cada fila al tipo de su fecha, y con una cuenta en dólares la curva acababa lejos de la cifra
     /// (ticket `panel-balance-chart-contradicts-its-own-figure`).
     ///
-    /// Devuelve la magnitud que salió de una tasa dudosa en el ÚLTIMO bucket (`BalanceValuation.value`): es la duda del
-    /// saldo de cierre de un período pasado (ticket `fx-historical-balance-curve-unmarked`).
-    @discardableResult
+    /// Devuelve la magnitud que salió de una tasa dudosa en cada bucket (`BalanceValuation.value`), solo los que tienen
+    /// algo: la del último es la duda del saldo de cierre de un período pasado (ticket
+    /// `fx-historical-balance-curve-unmarked`); las demás, la de cada punto al recorrer la curva (YAL-787).
     private static func fillBalanceBuckets(
         _ buckets: inout [Date: Double],
         transactions: [TransactionItem],
@@ -367,7 +371,7 @@ struct TrendDataProcessor {
         currencyCode: String,
         valuationCap: Date,
         converter: CurrencyConverting
-    ) -> Double {
+    ) -> [Date: Double] {
         // Cada movimiento se lee UNA vez de SwiftData (lote 9 de eficiencia, 28-nov-2026). Con 16.004 movimientos en el
         // iPhone 14 esta función era un tramo de ~178 ms sin ceder, y un tercio era leer las propiedades del `@Model`
         // (cada lectura arma su keypath): la fecha se leía tres veces, la divisa dos, y la cuenta archivada se preguntaba
@@ -409,23 +413,21 @@ struct TrendDataProcessor {
         )
 
         // Fill buckets with cumulative balance
-        var lastApproximateMagnitude: Double = 0
+        var approximateMagnitudes: [Date: Double] = [:]
         for (index, date) in sortedDates.enumerated() {
             if let filasDelBucket = transactionsByBucket[date] {
                 for fila in filasDelBucket {
                     LiveBalanceCalculator.addNative(moneda: fila.moneda, monto: fila.monto, to: &native)
                 }
             }
-            if index == sortedDates.count - 1 {
-                // El último punto: el mismo valor que `doubleValue`, con su parte dudosa.
-                let valued = valuation.value(native, at: closings[index])
-                buckets[date] = NSDecimalNumber(decimal: valued.total).doubleValue
-                lastApproximateMagnitude = NSDecimalNumber(decimal: valued.approximateMagnitude).doubleValue
-            } else {
-                buckets[date] = valuation.doubleValue(native, at: closings[index])
+            // El mismo valor que `doubleValue`, con su parte dudosa.
+            let valued = valuation.value(native, at: closings[index])
+            buckets[date] = NSDecimalNumber(decimal: valued.total).doubleValue
+            if valued.approximateMagnitude != 0 {
+                approximateMagnitudes[date] = NSDecimalNumber(decimal: valued.approximateMagnitude).doubleValue
             }
         }
-        return lastApproximateMagnitude
+        return approximateMagnitudes
     }
 
     /// Lo que la curva de saldo lee de un movimiento, leído una vez (lote 9 de eficiencia): su fecha, y lo que suma

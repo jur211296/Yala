@@ -145,10 +145,15 @@ enum FlujoMotorMesEntrada {
         /// divisa por la tasa de ese cierre (`BalanceValuation`, la regla de un saldo pasado de `currency-fx.md`), como
         /// la curva de saldo del Panel; una pasada por el libro para todos los instantes.
         func saldos(antesDe instantes: [Date], now: Date, calendar: Calendar) -> [Date: Double] {
+            saldosValorados(antesDe: instantes, now: now, calendar: calendar).mapValues(\.total)
+        }
+
+        /// Los mismos saldos, con la parte que salió de una tasa que no era la de su cierre: la mide el «≈» del Panel.
+        func saldosValorados(antesDe instantes: [Date], now: Date, calendar: Calendar) -> [Date: SaldoValorado] {
             guard !instantes.isEmpty else { return [:] }
             var acumulador = AcumuladorDeSaldos(fuente: self, instantes: instantes, now: now)
             for tx in transactions { acumulador.sumar(tx) }
-            return acumulador.pasados(calendar: calendar)
+            return acumulador.valorados(calendar: calendar)
         }
 
         /// Los saldos pasados y el de hoy en UNA pasada por el libro, por tramos que ceden el hilo (tirones 2.3.1 · 8,
@@ -176,6 +181,12 @@ enum FlujoMotorMesEntrada {
                 hoy: vivo.desglose(preferredCurrencyCode: currencyCode, converter: converter)
             )
         }
+    }
+
+    /// Un saldo pasado y cuánto de él salió de una tasa aproximada.
+    struct SaldoValorado: Equatable {
+        let total: Double
+        let approximateMagnitude: Double
     }
 
     /// Lo que `FuenteSaldo.precalcular` deja hecho: los cierres pasados (`saldos(antesDe:)`) y el saldo vivo de hoy, con su
@@ -227,6 +238,10 @@ enum FlujoMotorMesEntrada {
         }
 
         func pasados(calendar: Calendar) -> [Date: Double] {
+            valorados(calendar: calendar).mapValues(\.total)
+        }
+
+        func valorados(calendar: Calendar) -> [Date: SaldoValorado] {
             var natives: [Date: [String: Decimal]] = [:]
             var acumulado: [String: Decimal] = [:]
             for (indice, instante) in ordenados.enumerated() {
@@ -238,9 +253,12 @@ enum FlujoMotorMesEntrada {
                 currencies: currencies, to: currencyCode, closingDates: cierres, converter: converter,
                 now: now, calendar: calendar
             )
-            var result: [Date: Double] = [:]
+            var result: [Date: SaldoValorado] = [:]
             for instante in ordenados {
-                result[instante] = valuation.doubleValue(natives[instante] ?? [:], at: instante.addingTimeInterval(-1))
+                let saldo = valuation.value(natives[instante] ?? [:], at: instante.addingTimeInterval(-1))
+                result[instante] = SaldoValorado(
+                    total: NSDecimalNumber(decimal: saldo.total).doubleValue,
+                    approximateMagnitude: NSDecimalNumber(decimal: saldo.approximateMagnitude).doubleValue)
             }
             return result
         }

@@ -156,7 +156,7 @@ struct PanelInicioDeMesParidadTests {
     @Test func elPanel_pasaElInicioAlaFila() throws {
         let vm = try codigo("Yala/App/ViewModels/PanelViewModel.swift")
         #expect(vm.contains("""
-            newTrendPeriodStartBalance = PanelTrendSummaryLogic.periodStartBalance( \
+            let inicio = PanelTrendSummaryLogic.periodStart( \
             accounts: calcContext.balanceAccounts, transactions: calcContext.balanceTransactions, \
             currencyCode: calcContext.defaultCurrencyCode, converter: calcContext.converter, \
             periodStart: calcContext.effectiveInterval.start,

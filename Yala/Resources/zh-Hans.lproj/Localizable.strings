@@ -8411,6 +8411,11 @@
 "l15.permissions.status.saveOnly" = "仅添加";
 "l15.permissions.status.denied" = "未允许";
 "l15.permissions.status.notAsked" = "尚未请求";
+
+/* Permisos de Yala · notificaciones permitidas que iOS no enseña (YAL-787) */
+"l15.permissions.status.quiet" = "静默送达";
+"l15.permissions.notificationsQuietDetail" = "iOS 不会在锁定屏幕或以横幅显示它们。若想在送达时看到，请在设置中打开这些选项。";
+
 "l15.recommend.row" = "推荐 Yala";
 "l15.recommend.message" = "我用 Yala 记账，推荐给你：";
 "l15.tutorials.doItNow" = "现在就去做";

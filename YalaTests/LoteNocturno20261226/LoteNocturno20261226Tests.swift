@@ -110,9 +110,9 @@ struct AproximadoLote20261226Tests {
     @Test("Tarjeta «Saldo» de Tendencias: las tres cifras llevan la marca del saldo final (YAL-426)")
     func tarjetaSaldo() throws {
         let carrusel = try fuente("Yala/App/Views/Panel/TrendsCarouselWidget.swift")
-        #expect(carrusel.contains("viewModel.trendType == .balance && viewModel.trendFinalBalanceIsApproximate"))
-        // Con el dedo sobre la gráfica la cifra es la de un punto, que no se mide.
-        #expect(carrusel.contains("viewModel.focusedDate == nil && trendTotalIsApproximate"))
+        #expect(carrusel.contains("case .balance: return viewModel.trendFinalBalanceIsApproximate"))
+        // Con el dedo sobre la gráfica la cifra es la de un punto, con la marca de ese punto (YAL-787).
+        #expect(carrusel.contains("guard let focusedPoint else { return trendTotalIsApproximate }"))
         #expect(carrusel.components(separatedBy: "isEstimate: currentKPIIsApproximate").count == 3, "cabecera normal y accesible")
         #expect(carrusel.components(separatedBy: "isEstimate: trendTotalIsApproximate").count == 2, "tarjeta pequeña")
         #expect(carrusel.components(separatedBy: "value: currentKPIValue,").count == 3, "ninguna otra cifra del total sin marca")

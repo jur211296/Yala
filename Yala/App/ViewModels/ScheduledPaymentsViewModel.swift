@@ -28,8 +28,8 @@ final class ScheduledPaymentsViewModel {
     private struct MonthlyTotalsCache {
         let monthAnchor: Date
         let preferredCurrency: String
-        let paid: Double
-        let pending: Double
+        let ratedPaid: ScheduledPaymentCalendarLogic.RatedSum
+        let ratedPending: ScheduledPaymentCalendarLogic.RatedSum
     }
     private var cachedMonthlyTotals: MonthlyTotalsCache?
 
@@ -119,27 +119,35 @@ final class ScheduledPaymentsViewModel {
 
     /// Monthly total of paid payments (excluding income and skipped), converted to preferred currency
     func monthlyTotalPaid(preferredCurrencyCode: String) -> Double {
-        ensureMonthlyTotalsCached(preferredCurrencyCode: preferredCurrencyCode).paid
+        ensureMonthlyTotalsCached(preferredCurrencyCode: preferredCurrencyCode).ratedPaid.total
     }
 
     /// Monthly total of pending (unpaid, non-skipped) payments (excluding income), converted to preferred currency
     func monthlyTotalPending(preferredCurrencyCode: String) -> Double {
-        ensureMonthlyTotalsCached(preferredCurrencyCode: preferredCurrencyCode).pending
+        ensureMonthlyTotalsCached(preferredCurrencyCode: preferredCurrencyCode).ratedPending.total
+    }
+
+    /// Qué cifras de la cabecera llevan «≈» por la tasa: las que suman lo convertido con una aproximada, si pesa
+    /// (`ApproximateMarkThreshold`). Sale de la misma pasada que las cifras.
+    func monthlyTotalsApproximateByRate(preferredCurrencyCode: String) -> (paid: Bool, pending: Bool, total: Bool) {
+        let totals = ensureMonthlyTotalsCached(preferredCurrencyCode: preferredCurrencyCode)
+        return (totals.ratedPaid.isApproximate, totals.ratedPending.isApproximate,
+                (totals.ratedPaid + totals.ratedPending).isApproximate)
     }
 
     /// Returns cached totals if valid; otherwise computes paid+pending in a single pass and caches.
     @discardableResult
-    private func ensureMonthlyTotalsCached(preferredCurrencyCode: String) -> (paid: Double, pending: Double) {
+    private func ensureMonthlyTotalsCached(preferredCurrencyCode: String) -> MonthlyTotalsCache {
         let anchor = Calendar.current.startOfMonth(for: selectedMonth)
         if let cache = cachedMonthlyTotals,
            cache.preferredCurrency == preferredCurrencyCode,
            Calendar.current.isDate(cache.monthAnchor, equalTo: selectedMonth, toGranularity: .month) {
-            return (cache.paid, cache.pending)
+            return cache
         }
 
         let converter = CurrencyConverter.shared
-        var paid: Double = 0
-        var pending: Double = 0
+        var paid = ScheduledPaymentCalendarLogic.RatedSum()
+        var pending = ScheduledPaymentCalendarLogic.RatedSum()
         for summary in allSummaries {
             // Misma regla que el total del mes (`calculateMonthlyTotal`): lo pagado cuenta siempre, aunque el pago ya no
             // esté activo (una sola vez aprobada, última fecha antes del fin); lo pendiente, solo si está activo. Un pago
@@ -150,32 +158,39 @@ final class ScheduledPaymentsViewModel {
             let amount = summary.displayAmount
             let sourceCurrency = summary.displayCurrencyCode
             let contribution: Double
+            var isApproximate = false
             if sourceCurrency != preferredCurrencyCode, amount > 0 {
                 let decimal = Decimal(amount)
                 let converted: Decimal
                 if let context = modelContext {
-                    converted = converter.convertWithLatestRate(decimal, from: sourceCurrency, to: preferredCurrencyCode, context: context)
+                    let checked = converter.convertCheckedWithLatestRate(
+                        decimal, from: sourceCurrency, to: preferredCurrencyCode, context: context)
+                    converted = checked.amount
+                    isApproximate = !checked.quality.isExact
                 } else {
+                    // Sin almacén, la tabla fija de la app: nunca es la tasa del día.
                     converted = converter.convertWithFallback(decimal, from: sourceCurrency, to: preferredCurrencyCode)
+                    isApproximate = true
                 }
                 contribution = NSDecimalNumber(decimal: converted).doubleValue
             } else {
                 contribution = amount
             }
             if summary.isPaidForMonth {
-                paid += contribution
+                paid.add(contribution, isApproximate: isApproximate)
             } else {
-                pending += contribution
+                pending.add(contribution, isApproximate: isApproximate)
             }
         }
 
-        cachedMonthlyTotals = MonthlyTotalsCache(
+        let totals = MonthlyTotalsCache(
             monthAnchor: anchor,
             preferredCurrency: preferredCurrencyCode,
-            paid: paid,
-            pending: pending
+            ratedPaid: paid,
+            ratedPending: pending
         )
-        return (paid, pending)
+        cachedMonthlyTotals = totals
+        return totals
     }
 
     private func invalidateMonthlyTotals() { cachedMonthlyTotals = nil }

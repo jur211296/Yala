@@ -17,10 +17,10 @@ struct ChartAmountFormat: Equatable {
     let identifier: String
     let hidden: Bool
 
-    func spoken(_ value: Double) -> String {
+    func spoken(_ value: Double, isEstimate: Bool = false) -> String {
         AmountPrivacy.spoken(
             CurrencyFormattingHelper.currency(
-                value, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: false
+                value, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: isEstimate
             ),
             hidden: hidden
         )
@@ -76,19 +76,21 @@ enum ChartSpokenSummary {
 
     /// «1–7 de noviembre: bajó de S/ 76,100 a S/ 73,357. El punto más bajo: S/ 73,357, 7 de noviembre.»
     /// Sube → dice el punto más alto; baja → el más bajo; igual → ninguno.
+    /// - Parameter approximateDates: los puntos cuya cifra lleva «≈» en pantalla; se dicen con la misma marca.
     static func trend(
         points: [(date: Date, value: Double)], grouping: TrendGrouping, format: ChartAmountFormat,
+        approximateDates: Set<Date> = [],
         locale: Locale = AppLocale.current, calendar: Calendar = .current
     ) -> String {
         let sorted = points.sorted { $0.date < $1.date }
         guard let first = sorted.first, let last = sorted.last else { return L10n.Accessibility.noData }
         let lastDate = dateText(last.date, grouping: grouping, locale: locale, calendar: calendar)
         guard sorted.count > 1 else {
-            return L10n.Accessibility.Chart.single(lastDate, format.spoken(last.value))
+            return L10n.Accessibility.Chart.single(lastDate, format.spoken(last.value, isEstimate: approximateDates.contains(last.date)))
         }
         let range = rangeText(from: first.date, to: last.date, grouping: grouping, locale: locale, calendar: calendar)
-        let from = format.spoken(first.value)
-        let to = format.spoken(last.value)
+        let from = format.spoken(first.value, isEstimate: approximateDates.contains(first.date))
+        let to = format.spoken(last.value, isEstimate: approximateDates.contains(last.date))
         // Lo que se pinta igual se dice igual: la dirección sale de los montos ya redondeados a lo que se ve.
         let shownFirst = rounded(first.value, decimals: format.decimals)
         let shownLast = rounded(last.value, decimals: format.decimals)
@@ -104,7 +106,7 @@ enum ChartSpokenSummary {
             : sorted.min { $0.value < $1.value }
         guard let extreme else { return movement }
         let when = dateText(extreme.date, grouping: grouping, locale: locale, calendar: calendar)
-        let amount = format.spoken(extreme.value)
+        let amount = format.spoken(extreme.value, isEstimate: approximateDates.contains(extreme.date))
         let extremeSentence = rose
             ? L10n.Accessibility.Chart.highest(amount, when)
             : L10n.Accessibility.Chart.lowest(amount, when)
