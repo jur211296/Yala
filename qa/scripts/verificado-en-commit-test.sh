@@ -43,6 +43,12 @@ espera_linea() { # espera_linea <descripción> <línea esperada>
   l="$(ultimo | grep '^Verificado: ')"; n="$(cuenta)"
   if [ "$l" = "$2" ] && [ "$n" = 1 ]; then ok "$1"; else mal "$1" "tengo «${l}» ($n línea(s)), esperaba «$2»"; fi
 }
+# commit_y_linea <descripción> <línea esperada> <argumentos de git commit…>. Si el commit no se hace es un rojo: hasta el
+# 27-dic-2026 iba «git commit … && espera_linea …», y un commit fallido se saltaba la comprobación con el banco en verde.
+commit_y_linea() {
+  local desc="$1" linea="$2" salida; shift 2
+  if salida="$(git commit -q "$@" 2>&1)"; then espera_linea "$desc" "$linea"; else mal "$desc" "el commit no se hizo: ${salida}"; fi
+}
 COMPLETA="Verificado: build 2/2 · unit 14 suites · interfaz 6 clases · índice ✓"
 
 # 1. sellar: huella en la línea 1 y el resumen con formato fijo en la 2.
@@ -58,53 +64,55 @@ git add App/A.swift
 if bash qa/scripts/precommit-gate.sh >/dev/null; then ok "pre-commit acepta el sello de dos líneas"; else mal "pre-commit acepta el sello de dos líneas"; fi
 
 # 3. Commit real con sello válido: la línea del sello, una sola vez.
-git commit -q -m "feat: cambio verificado" && espera_linea "commit con gate: la línea del sello" "$COMPLETA"
+commit_y_linea "commit con gate: la línea del sello" "$COMPLETA" -m "feat: cambio verificado"
 
 # 4. Tras el commit la huella ya no casa (incluye HEAD): solo docs sin resellar → «solo docs».
 echo "más" >> docs/x.md; echo "nuevo" > NOTAS.md
 git add docs/x.md NOTAS.md
-git commit -q -m "docs: nota" && espera_linea "sin sello válido y solo docs" "Verificado: ninguno (solo docs)"
+commit_y_linea "sin sello válido y solo docs" "Verificado: ninguno (solo docs)" -m "docs: nota"
 
 # 5. Sin sello válido y algo que no es documentación → «ninguno».
 echo "x" > qa/scripts/otro.sh; git add qa/scripts/otro.sh
-git commit -q -m "chore: script" && espera_linea "sin sello válido y no solo docs" "Verificado: ninguno"
+commit_y_linea "sin sello válido y no solo docs" "Verificado: ninguno" -m "chore: script"
 
 # 6. --no-verify salta el pre-commit, pero no la marca: un .swift sin gate queda como «ninguno».
 echo "c" >> App/A.swift; git add App/A.swift
 if git commit -q -m "fix: sin gate" 2>/dev/null; then mal "el pre-commit bloquea un .swift sin gate"; else ok "el pre-commit bloquea un .swift sin gate"; fi
-git commit -q --no-verify -m "fix: sin gate" && espera_linea "--no-verify queda marcado como ninguno" "Verificado: ninguno"
+commit_y_linea "--no-verify queda marcado como ninguno" "Verificado: ninguno" --no-verify -m "fix: sin gate"
 
 # 7. Una tanda: gate, primer commit, resellar sin tocar el disco → el segundo lleva el mismo resumen.
 echo "d" >> App/A.swift; echo "e" > App/B.swift
 V sellar --build 2 --unit 1 --interfaz 1 --indice si >/dev/null
 UNO="Verificado: build 2/2 · unit 1 suite · interfaz 1 clase · índice ✓"
-git add App/A.swift && git commit -q -m "feat: primero" && espera_linea "singular: 1 suite, 1 clase" "$UNO"
+git add App/A.swift
+commit_y_linea "singular: 1 suite, 1 clase" "$UNO" -m "feat: primero"
 salida="$(V resellar)"
-git add App/B.swift && git commit -q -m "feat: segundo" && espera_linea "resellar conserva el resumen" "$UNO"
+git add App/B.swift
+commit_y_linea "resellar conserva el resumen" "$UNO" -m "feat: segundo"
 [ "$salida" = "$UNO" ] && ok "resellar enseña el resumen" || mal "resellar enseña el resumen" "$salida"
 
 # 8. Un sello viejo de una línea vale para el pre-commit y dice que no trae resumen.
 echo "f" >> App/A.swift
 bash qa/scripts/worktree-stamp.sh > .claude/sessions/tests-passed
-git add App/A.swift && git commit -q -m "feat: sello viejo" && espera_linea "sello viejo de una línea" "Verificado: gate ✓ (sin resumen)"
+git add App/A.swift
+commit_y_linea "sello viejo de una línea" "Verificado: gate ✓ (sin resumen)" -m "feat: sello viejo"
 
 # 9. --amend --no-edit sin sello válido respeta la línea que ya había.
-git commit -q --amend --no-edit --allow-empty && espera_linea "amend sin gate nuevo respeta la línea" "Verificado: gate ✓ (sin resumen)"
+commit_y_linea "amend sin gate nuevo respeta la línea" "Verificado: gate ✓ (sin resumen)" --amend --no-edit --allow-empty
 
 # 10. --amend con un gate nuevo la REEMPLAZA: nunca dos líneas.
 V sellar --build 2 --unit 3 --interfaz 0 --indice si >/dev/null
-git commit -q --amend --no-edit --allow-empty \
-  && espera_linea "amend con gate nuevo reemplaza la línea" "Verificado: build 2/2 · unit 3 suites · interfaz 0 clases · índice ✓"
+commit_y_linea "amend con gate nuevo reemplaza la línea" "Verificado: build 2/2 · unit 3 suites · interfaz 0 clases · índice ✓" --amend --no-edit --allow-empty
 
 # 11. Una línea escrita a mano no puede decir más de lo que midió el gate.
 echo "g" > docs/y.md; git add docs/y.md
-git commit -q -m "docs: algo" -m "Verificado: build 2/2 · todo" && espera_linea "la línea a mano se reemplaza" "Verificado: ninguno (solo docs)"
+commit_y_linea "la línea a mano se reemplaza" "Verificado: ninguno (solo docs)" -m "docs: algo" -m "Verificado: build 2/2 · todo"
 
 # 12. Un gate sobre solo docs: manda el sello, no «solo docs».
 echo "h" >> docs/y.md
 V sellar --build 0 --unit 0 --interfaz 0 --indice si >/dev/null
-git add docs/y.md && git commit -q -m "docs: con gate" \
-  && espera_linea "gate de solo docs: la línea del sello" "Verificado: build 0/2 · unit 0 suites · interfaz 0 clases · índice ✓"
+git add docs/y.md
+commit_y_linea "gate de solo docs: la línea del sello" "Verificado: build 0/2 · unit 0 suites · interfaz 0 clases · índice ✓" -m "docs: con gate"
 
 # 13. Con comentarios y la línea de tijera (git commit -v), la línea va antes de ellos.
 M="$T/msg"
