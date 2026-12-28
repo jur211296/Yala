@@ -1,5 +1,5 @@
 // Las cinco páginas por función que se suman en el rediseño de diciembre de 2026 (antes eran seis).
-// Mismas reglas que `seo.ts`: cada afirmación sale de la app (medido en 2.3.1 el 4-dic-2026) y solo existen
+// Mismas reglas que `seo.ts`: cada afirmación sale de la app (medido en 2.3.1 el 4-dic-2026; los pasos por Ajustes, en 2.4 el 28-dic) y solo existen
 // en español e inglés. Se añaden al final de `features` para no mover las direcciones ya indexadas.
 import type { Feature } from './seo';
 
@@ -69,15 +69,15 @@ export const newFeatures: Feature[] = [
         h1: 'Reenvía el aviso de tu banco y Yala lo anota',
         lede: 'Yala te da una dirección solo tuya. Reenvías ahí los avisos de tu banco y llegan a tu Bandeja como borradores, con importe y comercio.',
         steps: [
-          'En Ajustes, activa «Correo del banco». Yala te muestra tu dirección.',
-          'En tu correo, crea una regla que reenvíe a esa dirección los avisos de consumo de tu banco.',
+          'En Ajustes, «Integraciones», abre «Correos» y toca «Empezar». La guía te da tu dirección de Yala.',
+          'En la web de tu correo (Gmail, Outlook o iCloud Mail), crea un filtro o una regla que reenvíe a esa dirección los avisos de consumo de tu banco.',
           'Cada aviso llega a tu Bandeja como borrador. Lo revisas y lo guardas.',
         ],
         details: [
           'Yala no entra a tu correo ni a tu banco: solo lee lo que llega a esa dirección.',
           'Funciona con tu cuenta de Yala.',
           'Si la misma compra ya había llegado por Apple Pay, la ves una sola vez.',
-          'Lo apagas cuando quieras desde Ajustes.',
+          'Para dejar de usarlo, borras el filtro o la regla en tu correo.',
         ],
         planNote: 'El correo del banco está en el plan Gratis. Pide tu cuenta de Yala.',
         faq: [
@@ -92,15 +92,15 @@ export const newFeatures: Feature[] = [
         h1: 'Forward your bank alert and Yala logs it',
         lede: 'Yala gives you an address of your own. You forward your bank alerts there and they land in your Inbox as drafts, with amount and merchant.',
         steps: [
-          'In Settings, turn on “Bank email”. Yala shows you your address.',
-          'In your mail, create a rule that forwards your bank’s purchase alerts to that address.',
+          'In Settings, “Integrations”, open “Emails” and tap “Start”. The guide gives you your Yala address.',
+          'In your mail on the web (Gmail, Outlook or iCloud Mail), create a filter or a rule that forwards your bank’s purchase alerts to that address.',
           'Each alert lands in your Inbox as a draft. You review it and save it.',
         ],
         details: [
           'Yala never gets into your mail or your bank: it only reads what arrives at that address.',
           'It runs on your Yala account.',
           'If the same purchase already came in through Apple Pay, you see it once.',
-          'You can turn it off anytime from Settings.',
+          'To stop using it, delete the filter or the rule in your mail.',
         ],
         planNote: 'Bank email is in the Free plan. It needs your Yala account.',
         faq: [
@@ -122,7 +122,7 @@ export const newFeatures: Feature[] = [
         h1: 'Usa la IA que ya tienes',
         lede: 'Conectas Claude, ChatGPT o Grok a Yala una vez. Desde ahí le preguntas por tus números o le pides que anote un gasto, sin abrir la app.',
         steps: [
-          'En Ajustes, abre «Tu IA» y copia la dirección del conector.',
+          'En Ajustes, «Integraciones», elige Claude, ChatGPT o Grok, toca «Empezar» y copia la dirección de Yala.',
           'En Claude, ChatGPT o Grok, añade un conector llamado «Yala» con esa dirección e inicia sesión con Apple o Google.',
           'Pídele que anote un gasto. El borrador aparece en tu Bandeja, en la pestaña «De tu IA».',
         ],
@@ -146,7 +146,7 @@ export const newFeatures: Feature[] = [
         h1: 'Use the AI you already have',
         lede: 'You connect Claude, ChatGPT or Grok to Yala once. From then on you ask about your numbers or have it log an expense, without opening the app.',
         steps: [
-          'In Settings, open “Your AI” and copy the connector address.',
+          'In Settings, “Integrations”, pick Claude, ChatGPT or Grok, tap “Start” and copy the Yala address.',
           'In Claude, ChatGPT or Grok, add a connector named “Yala” with that address and sign in with Apple or Google.',
           'Ask it to log an expense. The draft shows up in your Inbox, under “From your AI”.',
         ],
@@ -230,7 +230,7 @@ export const newFeatures: Feature[] = [
         h1: 'Solo lo que gastas',
         lede: 'No todo el mundo quiere cuadrar saldos. Activas «Solo gastos» y Yala deja de mostrar saldos e ingresos: ves cuánto gastas, en qué y cómo vas.',
         steps: [
-          'En Ajustes, activa «Solo gastos».',
+          'En Ajustes, «Cómo usas Yala», activa «Solo gastos».',
           'Yala oculta ingresos, transferencias y saldos en toda la app.',
           'Sigues anotando igual. Si un día quieres ver saldos, lo apagas.',
         ],
@@ -251,7 +251,7 @@ export const newFeatures: Feature[] = [
         h1: 'Only what you spend',
         lede: 'Not everyone wants to reconcile balances. Turn on “Expenses only” and Yala stops showing balances and income: you see how much you spend, on what and how you are doing.',
         steps: [
-          'In Settings, turn on “Expenses only”.',
+          'In Settings, “How you use Yala”, turn on “Expenses only”.',
           'Yala hides income, transfers and balances across the app.',
           'You keep logging the same way. If you ever want balances back, turn it off.',
         ],

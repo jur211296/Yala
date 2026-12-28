@@ -103,25 +103,48 @@ struct GuiasWebEnlaceTests {
         return pasos
     }
 
+    /// `steps` de cada guía de la web, por su nombre: cuántos pasos lee la persona en la página.
+    private static func cuantosPasosEnLaPagina() throws -> [String: Int] {
+        var cuantos: [String: Int] = [:]
+        var nombre: String?
+        for linea in try fuente("Web/src/content/guides.ts").split(separator: "\n") {
+            if let slug = linea.firstMatch(of: /^    slug: '([^']+)'/) { nombre = String(slug.1) }
+            if linea.hasPrefix("      { title: "), let nombre { cuantos[nombre, default: 0] += 1 }
+        }
+        return cuantos
+    }
+
+    /// Desde la 2.4 la página va pantalla a pantalla con la guía de la app: el paso 4 de una es el «4 de 9» de la otra.
     @Test func cadaPasoDeLaWebAbreElSuyo() throws {
-        let esperados: [String: [String]] = [
-            "avisos-de-apps": ["avisos.app", "avisos.mas", "avisos.notificacion", "avisos.accion", "avisos.variable",
-                               "avisos.escucha"],
-            "correos": ["correos.remitentes", "correos.direccion", "correos.correo", "correos.gmail.reenvio",
-                        "correos.gmail.filtro", "correos.escucha"],
-            "apple-pay": ["applePay.mas", "applePay.cartera", "applePay.accion", "applePay.cantidad", "applePay.tarjeta",
-                          "applePay.escucha"],
-            "conecta-tu-ia": ["ia.elegir", "ia.direccion", "ia.claude.conector", "ia.claude.permiso", "ia.escucha"],
-        ]
         let web = try Self.pasosDeLaWeb()
-        #expect(Set(web.keys) == Set(esperados.keys))
-        for (nombre, ids) in esperados {
+        let enLaPagina = try Self.cuantosPasosEnLaPagina()
+        #expect(Set(web.keys) == ["avisos-de-apps", "correos", "apple-pay", "conecta-tu-ia"])
+        for (nombre, pasos) in web {
             let guia = try #require(IntegracionGuiaEnlace.guia(slug: nombre))
             let catalogo = IntegracionGuiaCatalogo.pasos(guia, sistema: .ios27).map(\.id)
-            let abiertos = try (web[nombre] ?? []).map { paso in
+            #expect(pasos == Array(1...catalogo.count), "\(nombre)")
+            #expect(enLaPagina[nombre] == catalogo.count, "\(nombre)")
+            let abiertos = try pasos.map { paso in
                 catalogo[try #require(try destino("https://yala-app.pe/guias/\(nombre)/?paso=\(paso)")).paso]
             }
-            #expect(abiertos == ids, "\(nombre)")
+            #expect(abiertos == catalogo, "\(nombre)")
+        }
+    }
+
+    /// Los pasos con los que se escribió la página, en su orden: si la app reordena o cambia un paso, la página se revisa.
+    @Test func laPaginaSigueElOrdenDeLaApp() throws {
+        let esperados: [String: [String]] = [
+            "avisos-de-apps": ["avisos.app", "avisos.previsualizacion", "avisos.mas", "avisos.notificacion",
+                               "avisos.appDelAviso", "avisos.accion", "avisos.variable", "avisos.campoApp", "avisos.escucha"],
+            "correos": ["correos.remitentes", "correos.correo", "correos.direccion", "correos.gmail.escritorio",
+                        "correos.gmail.reenvio", "correos.gmail.confirmar", "correos.gmail.filtro", "correos.escucha"],
+            "apple-pay": ["applePay.mas", "applePay.cartera", "applePay.accion", "applePay.cantidad", "applePay.comercio",
+                          "applePay.tarjeta", "applePay.escucha"],
+            "conecta-tu-ia": ["ia.elegir", "ia.direccion", "ia.claude.conector", "ia.claude.permiso", "ia.escucha"],
+        ]
+        for (nombre, ids) in esperados {
+            let guia = try #require(IntegracionGuiaEnlace.guia(slug: nombre))
+            #expect(IntegracionGuiaCatalogo.pasos(guia, sistema: .ios27).map(\.id) == ids, "\(nombre)")
         }
     }
 

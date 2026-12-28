@@ -5,8 +5,8 @@
 
 Los pasos salen de Web/src/content/guides.ts (la misma fuente que la página), así el PDF y la web no divergen.
 Las capturas: <esta carpeta>/<source de la guía>/light/paso<n>-*.jpg (tema claro, 720 px de ancho). Si falta la de un paso, ese
-paso sale solo con texto; `--sin-capturas` los deja todos así (Avisos de apps y Apple Pay: sus capturas son de la app
-2.3). Imprime con Chrome sin cabeza; no usa el Chrome de nadie (perfil propio en /tmp).
+paso sale solo con texto; `--sin-capturas` los deja todos así (por si unas capturas se quedan viejas antes de
+regrabarlas). Imprime con Chrome sin cabeza; no usa el Chrome de nadie (perfil propio en /tmp).
 """
 import base64, html, json, pathlib, subprocess, sys, tempfile
 

@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "guias, apple-pay, correo-banco, web"
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-28
 source: "encargo guias-web-en-video (5-dic-2026), visto al grabar en el simulador iOS 27.2"
 ---
 
@@ -21,6 +21,13 @@ Visto al grabar los videos de las guías, en el simulador iOS 27.2 con la app At
 2. **Tutoriales › «Registrar con Apple Pay, 4 pasos»**: la guía tiene 5.
 3. **Correo del banco, paso 4 de la web**: dice que Gmail manda un código. El propio código de la app
    (`UITestHooks.bankEmailFakeGmailLink`) dice que desde 2025 Gmail manda un enlace sin código; la app sabe de los dos.
+
+## Qué queda (28-dic-2026)
+
+La web ya dice lo mismo que la guía de la app 2.4 (`2026-12-27-guias-web-al-dia-con-2-4`): el + y la pestaña
+«Automatización» de iOS 27, y el enlace de Gmail en vez del código. **Sigue abierta la segunda mitad del punto 1**: en la
+app y en la web, Apple Pay pide «Entrada de atajo» y luego «Cantidad» o «Comercio», y eso nadie lo ha visto en un iPhone
+con iOS 27 (`.sinVerificar` en `IntegracionGuiaCatalogo`). Si la variable es otra, cambian la app, la web, el video y el PDF.
 
 ## Hecho cuando
 
