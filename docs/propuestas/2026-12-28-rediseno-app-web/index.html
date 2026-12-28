@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+<meta charset="utf-8">
+<title>Rediseño de Yala web</title>
+<meta name="claude:search" content="Propuesta interactiva de rediseño de la app web de Yala, una app de finanzas personales. Se navega un prototipo con Panel, Registros, Bandeja, Planificación, Grupos, Estadísticas y Yala IA en claro y oscuro, se ve el antes y el después, dónde vive la mascota y el plan por piezas, y se vota cada decisión.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="pagina.css">
+<link rel="stylesheet" href="yala.css">
+</head>
+<body>
+<svg class="sr" aria-hidden="true"><defs><linearGradient id="gota-c" gradientUnits="userSpaceOnUse" x1="100" y1="28" x2="100" y2="182"><stop stop-color="#7679F3"/><stop offset="1" stop-color="#6063F1"/></linearGradient><clipPath id="gota-s"><path d="M100 28C115 52 158 84 158 124C158 158 132 182 100 182C68 182 42 158 42 124C42 84 85 52 100 28Z"/></clipPath></defs></svg>
+
+<header class="tope"><div class="w">
+  <div><h1>Rediseño de Yala web</h1><p>Úsala como si fuera la de verdad: navega, guarda un borrador, registra un gasto. Los datos son inventados.</p></div>
+  <nav><a href="#cambia">Qué cambia</a><a href="#mascota">Mascota</a><a href="#referencias">Referencias</a><a href="#plan">Plan</a><a href="#voto">Tu voto</a></nav>
+</div></header>
+
+<div class="mandos">
+  <fieldset><legend class="oculto">Tema</legend><div class="ops"><button type="button" data-v="tema:claro">Claro</button><button type="button" data-v="tema:oscuro">Oscuro</button></div></fieldset>
+  <fieldset class="solo-gr"><legend class="oculto">Ancho</legend><div class="ops"><button type="button" data-v="ancho:escritorio">Escritorio</button><button type="button" data-v="ancho:medio">Mediano</button><button type="button" data-v="ancho:celular">Celular</button></div></fieldset>
+  <fieldset><legend class="oculto">Momento</legend><div class="ops"><button type="button" data-v="estado:datos">Con datos</button><button type="button" data-v="estado:nueva">Cuenta nueva</button><button type="button" data-v="estado:cargando">Cargando</button><button type="button" data-v="estado:entrar">Entrar</button></div></fieldset>
+  <fieldset><legend>Panel</legend><div class="ops"><button type="button" data-v="panel:A">A</button><button type="button" data-v="panel:B">B</button></div></fieldset>
+  <fieldset class="solo-gr"><legend>Mascota</legend><div class="ops"><button type="button" data-v="mascota:A">En la barra</button><button type="button" data-v="mascota:B">Flotando</button></div></fieldset>
+  <button type="button" class="boton solo-gr" id="ampliar">Pantalla completa</button>
+</div>
+<div class="marco" id="prototipo"><div class="vent" id="vent"><div class="y" id="yala"></div></div></div>
+<button type="button" class="boton f" id="salir">Volver a la propuesta</button>
+<p class="nota" id="nota-ancho" hidden>Tu ventana es angosta: la versión de escritorio se ve en una pantalla de más de 1,160 px.</p>
+<p class="nota">Prototipo con datos de muestra. Las acciones que abren un formulario de hoy avisan en vez de abrirlo.</p>
+
+<section class="s" id="cambia"><div class="w">
+  <h2>Por qué hoy parece hecha con IA</h2>
+  <p>Capturé la web de hoy con una cuenta de muestra y medí su código. Tenías razón: falta decidir qué va primero, y cada pantalla lo resuelve a su manera.</p>
+  <div class="diag">
+    <div class="hoyp"><img src="img/hoy-panel.webp" width="1440" height="3500" alt="El Panel de hoy completo: cuatro tarjetas con degradado, columna izquierda vacía y once tarjetas apiladas a la derecha"><span class="pin" style="left:35%;top:8.6%">1</span><span class="pin" style="left:22%;top:16.4%">1</span><span class="pin" style="left:40%;top:52%">2</span><span class="pin" style="left:9%;top:4.7%">3</span><span class="pin" style="left:35%;top:3.6%">4</span></div>
+    <ol class="hallazgos">
+      <li><h3>Degradados que no dicen nada</h3><p>Cada cuenta es un bloque de color que se oscurece en diagonal, y los íconos de Yala IA mezclan índigo con rosado.</p><p>Cuentas en una lista limpia con su punto de color. Cero degradados en toda la interfaz.</p></li>
+      <li><h3>Tarjetas apiladas sin orden</h3><p>Los registros terminan arriba y todo lo demás cae en la columna derecha: el 84 % de la columna izquierda queda vacío.</p><p>Arriba lo que decide el mes, al lado lo que espera por ti, abajo el detalle. Las columnas terminan juntas.</p></li>
+      <li><h3>Todo es un botón índigo</h3><p>En Presupuestos hay cinco rellenos del mismo índigo a la vista: menú, pestaña y tres botones. Si todo resalta, nada resalta.</p><p>El índigo relleno queda para la acción. Lo elegido va en blanco sólido o en un tinte suave.</p></li>
+      <li><h3>Letras y colores que no son los de Yala</h3><p>Hay 25 tamaños de letra y 22 radios distintos. En Chrome las cifras salen en Nunito, y el fondo es el que la app dejó el 19 de noviembre.</p><p>Seis tamaños, la letra y el gris de la app, y la cifra de siempre: moneda y decimales chicos.</p></li>
+      <li><h3>La mascota no existe</h3><p>Cero apariciones. Yala IA es una estrellita y los vacíos son una línea de texto gris.</p><p>La Gota está en Yala IA, en los consejos, en los vacíos y en las esperas, con el mismo dibujo del iPhone.</p></li>
+      <li><h3>El escritorio se siente como un iPhone estirado</h3><p>Cada registro es su propia tarjeta y las pantallas cierran con «Las mismas cifras que en tu iPhone».</p><p>Un día, una tarjeta, con columnas de categoría y cuenta. Los avisos de relleno se van.</p></li>
+    </ol>
+  </div>
+  <div class="pares"><div class="antes">
+    <figure><img src="img/hoy-presupuestos.webp" width="1440" height="900" loading="lazy" alt="Presupuestos hoy"><figcaption><b>Presupuestos, hoy.</b> La tarjeta de sugerencias pesa más que los presupuestos. <button class="ver" type="button" data-ir="plan:presupuestos">Ver la propuesta</button></figcaption></figure>
+    <figure><img src="img/hoy-bandeja.webp" width="1440" height="900" loading="lazy" alt="Bandeja hoy"><figcaption><b>Bandeja, hoy.</b> Un panel angosto encima de otra pantalla. <button class="ver" type="button" data-ir="ir:bandeja">Ver la propuesta</button></figcaption></figure>
+    <figure><img src="img/hoy-ia.webp" width="1440" height="900" loading="lazy" alt="Yala IA hoy"><figcaption><b>Yala IA, hoy.</b> Podría ser el chat de cualquiera. <button class="ver" type="button" data-ir="ir:ia">Ver la propuesta</button></figcaption></figure>
+  </div></div>
+</div></section>
+
+<section class="s banda" id="mascota"><div class="w">
+  <h2>La Gota aparece cuando tiene algo que decir</h2>
+  <p>Es el dibujo de la app trazo a trazo, con sus mismas caras y gestos. En cada pantalla se mueve una sola.</p>
+  <div class="lug" id="lugares"></div>
+  <ul class="no"><li>Nunca encima de un monto, un botón o un formulario.</li><li>Nunca sobre amarillo ni en un círculo blanco.</li><li>Hasta 64 px en pantallas de uso; más grande solo en vacíos, esperas y la entrada.</li><li>Quieta si la persona pidió reducir movimiento, y se apaga desde Ajustes como en el iPhone.</li></ul>
+</div></section>
+
+<section class="s" id="referencias"><div class="w">
+  <h2>Qué tomé de cada referencia</h2>
+  <p>Seis pantallas reales de Mobbin. Tomé la disciplina de cada una, no sus colores ni sus tarjetas.</p>
+  <div class="refs" id="refs"></div>
+</div></section>
+
+<section class="s" id="plan"><div class="w">
+  <h2>Doce piezas para construirlo</h2>
+  <p>Cada una es una sesión de unas dos horas y toca 15 archivos como máximo. La 1 va primero, luego la 2 y la 3; de la 4 a la 11 pueden ir en paralelo y la 12 cierra.</p>
+  <div class="tabla"><table class="plan"><thead><tr><th></th><th>Pieza</th><th>Archivos principales</th></tr></thead><tbody id="piezas"></tbody></table></div>
+</div></section>
+
+<section class="s banda" id="voto"><div class="w">
+  <h2>Tu voto</h2>
+  <p>Marca lo que prefieras; se guarda solo. Con esto cierro el diseño y dejo las piezas listas.</p>
+  <form class="voto" id="form-voto">
+    <div id="decs" class="voto"></div>
+    <div class="dec"><h3>Pantalla por pantalla</h3><p>Si algo no te convence, escribe qué cambiarías.</p><div class="pv" id="pants"></div></div>
+    <div class="dec"><h3>Lo que quieras agregar</h3><textarea id="v-nota" name="nota" aria-label="Comentarios generales" placeholder="Qué falta, qué sobra, qué se siente raro"></textarea></div>
+    <div class="fin"><button type="button" class="boton f" id="v-si">Apruebo el diseño</button><button type="button" class="boton" id="v-no">Hay que cambiarlo</button><button type="button" class="boton" id="v-copia">Copiar mi voto</button><span class="estado" id="v-est" role="status"></span></div>
+  </form>
+</div></section>
+
+<script src="iconos.js"></script>
+<script src="gota.js"></script>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>
