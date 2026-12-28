@@ -4365,6 +4365,8 @@
 "more.subtitle.distribution" = "お金の使いみちを発見";
 "more.subtitle.budgets" = "上限を決めて進み具合を確認";
 "more.subtitle.scheduledPayments" = "これからの支払いとサブスク";
+"more.subtitle.installments" = "分割払いの買い物を月ごとに確認";
+"more.subtitle.goals" = "ほしいもののために貯めよう";
 "more.subtitle.comparative" = "先月より多く使った？少なかった？";
 "more.subtitle.cashFlow" = "これからの数か月、お金は足りる？";
 "more.subtitle.records" = "すべての記録をひとつに";

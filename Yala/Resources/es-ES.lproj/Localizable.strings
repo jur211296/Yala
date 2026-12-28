@@ -500,6 +500,8 @@
 "more.subtitle.distribution" = "Descubre en qué se va tu dinero";
 "more.subtitle.budgets" = "Pon límites y mira cómo vas";
 "more.subtitle.scheduledPayments" = "Lo que se viene: pagos y suscripciones";
+"more.subtitle.installments" = "Tus compras en cuotas, mes a mes";
+"more.subtitle.goals" = "Ahorra para lo que quieres";
 "more.subtitle.comparative" = "¿Gastaste más o menos que el mes pasado?";
 "more.subtitle.cashFlow" = "¿Te va a alcanzar los próximos meses?";
 "more.subtitle.records" = "Todos tus registros en un lugar";

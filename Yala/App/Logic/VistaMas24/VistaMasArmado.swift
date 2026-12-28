@@ -19,6 +19,8 @@ enum MoreAccess: String, CaseIterable, Identifiable {
     case categories
     case budgets
     case scheduledPayments
+    case installments
+    case goals
     case comparativa
     case flujoDeCaja
     case groups
@@ -31,7 +33,7 @@ enum MoreAccess: String, CaseIterable, Identifiable {
     var section: MoreSectionKind {
         switch self {
         case .insights, .trends, .categories: return .statistics
-        case .budgets, .scheduledPayments: return .planning
+        case .budgets, .scheduledPayments, .installments, .goals: return .planning
         case .comparativa, .flujoDeCaja: return .reports
         case .panel, .records, .groups, .profile: return .tools
         }

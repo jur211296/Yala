@@ -4365,6 +4365,8 @@
 "more.subtitle.distribution" = "了解你的钱花在哪里";
 "more.subtitle.budgets" = "设定限额，掌握节奏";
 "more.subtitle.scheduledPayments" = "即将到来：账单和订阅";
+"more.subtitle.installments" = "逐月查看你的分期购物";
+"more.subtitle.goals" = "为想要的东西存钱";
 "more.subtitle.comparative" = "比上个月花得多还是少?";
 "more.subtitle.cashFlow" = "接下来几个月钱够用吗?";
 "more.subtitle.records" = "所有记录尽在一处";

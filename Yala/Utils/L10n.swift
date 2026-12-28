@@ -6075,6 +6075,8 @@ nonisolated enum L10n {
             static var distribution: String { ls("more.subtitle.distribution", comment: "") }
             static var budgets: String { ls("more.subtitle.budgets", comment: "") }
             static var scheduledPayments: String { ls("more.subtitle.scheduledPayments", comment: "") }
+            static var installments: String { ls("more.subtitle.installments", comment: "") }
+            static var goals: String { ls("more.subtitle.goals", comment: "") }
             static var comparative: String { ls("more.subtitle.comparative", comment: "") }
             static var cashFlow: String { ls("more.subtitle.cashFlow", comment: "") }
             static var records: String { ls("more.subtitle.records", comment: "") }

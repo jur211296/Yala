@@ -31,7 +31,7 @@ struct VistaMasArmadoTests {
         #expect(armado.secciones.map(\.kind) == [.statistics, .planning, .reports, .tools])
         #expect(armado.secciones.map(\.accesos) == [
             [.insights, .trends, .categories],
-            [.budgets, .scheduledPayments],
+            [.budgets, .scheduledPayments, .installments, .goals],
             [.comparativa, .flujoDeCaja],
             [.groups, .profile],
         ])
@@ -66,19 +66,48 @@ struct VistaMasArmadoTests {
         #expect(armado.arriba == [.budgets, .insights])
         let porSeccion = Dictionary(uniqueKeysWithValues: armado.secciones.map { ($0.kind, $0.accesos) })
         #expect(porSeccion[.statistics] == [.trends, .categories])
-        #expect(porSeccion[.planning] == [.scheduledPayments])
+        #expect(porSeccion[.planning] == [.scheduledPayments, .installments, .goals])
         #expect(porSeccion[.tools] == [.panel, .records, .groups, .profile])
     }
 
     @Test("una sección que se queda sin filas no se pinta")
     func seccionVaciaNoSale() {
-        let armado = VistaMasArmado.armar(
-            ordenSecciones: [], arribaGuardado: ["budgets", "scheduledPayments"], soloGastos: false)
-        #expect(!armado.secciones.map(\.kind).contains(.planning))
         // Con «Solo gastos», subir Comparativa deja Reportes vacío.
         let soloGastos = VistaMasArmado.armar(ordenSecciones: [], arribaGuardado: ["comparativa"], soloGastos: true)
         #expect(soloGastos.arriba == [.comparativa, .panel])
         #expect(!soloGastos.secciones.map(\.kind).contains(.reports))
+    }
+
+    @Test("Cuotas y Metas viven en Planificación y se pueden subir juntas a «Arriba, en grande»")
+    func cuotasYMetas() {
+        let armado = VistaMasArmado.armar(
+            ordenSecciones: [], arribaGuardado: ["installments", "goals"], soloGastos: false)
+        #expect(armado.arriba == [.installments, .goals])
+        #expect(armado.secciones.first { $0.kind == .planning }?.accesos == [.budgets, .scheduledPayments])
+        // También en «Solo gastos»: Planificación las muestra igual.
+        #expect(VistaMasArmado.disponibles(soloGastos: true).filter { $0.section == .planning }
+            == [.budgets, .scheduledPayments, .installments, .goals])
+        #expect(VistaMasArmado.elegirArriba(.goals, actual: [.panel, .installments]) == [.installments, .goals])
+    }
+
+    @Test("Cuotas y Metas se ven como sus pestañas de Planificación, con color propio y frase corta")
+    func presentacionDeCuotasYMetas() {
+        for (acceso, pestana) in [(MoreAccess.installments, PlanningTab.installments), (.goals, .goals)] {
+            #expect(acceso.icon == pestana.icon)
+            #expect(acceso.title == pestana.displayName)
+            #expect(!acceso.subtitle.isEmpty && !acceso.subtitle.hasPrefix("more.subtitle"))
+        }
+        let colores = MoreAccess.allCases.map(\.colorfulTint)
+        #expect(Set(colores).count == colores.count, "Dos accesos comparten color")
+    }
+
+    @Test("abrir Cuotas o Metas deja Planificación en su pestaña")
+    func destinosDeCuotasYMetas() {
+        let navigation = SceneNavigation()
+        navigation.navigateToInstallments()
+        #expect(navigation.selectedPlanningTab == .installments)
+        navigation.navigateToGoals()
+        #expect(navigation.selectedPlanningTab == .goals)
     }
 
     @Test("lo guardado que ya no existe o se repite se completa: arriba siempre hay dos")
@@ -101,8 +130,8 @@ struct VistaMasArmadoTests {
     func identificadores() {
         #expect(MoreAccess.allCases.map(\.cardIdentifier) == [
             "more_card_panel", "more_card_records", "more_card_insights", "more_card_trends", "more_card_categories",
-            "more_card_budgets", "more_card_scheduledPayments", "more_card_comparativa", "more_card_flujoDeCaja",
-            "more_card_groups", "more_card_profile",
+            "more_card_budgets", "more_card_scheduledPayments", "more_card_installments", "more_card_goals",
+            "more_card_comparativa", "more_card_flujoDeCaja", "more_card_groups", "more_card_profile",
         ])
     }
 }

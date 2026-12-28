@@ -4365,6 +4365,8 @@
 "more.subtitle.distribution" = "Odkryj, na co idą Twoje pieniądze";
 "more.subtitle.budgets" = "Ustaw limity i trzymaj tempo";
 "more.subtitle.scheduledPayments" = "Co przed Tobą: rachunki i subskrypcje";
+"more.subtitle.installments" = "Twoje zakupy na raty, miesiąc po miesiącu";
+"more.subtitle.goals" = "Oszczędzaj na to, czego chcesz";
 "more.subtitle.comparative" = "Wydałeś więcej czy mniej niż w zeszłym miesiącu?";
 "more.subtitle.cashFlow" = "Czy wystarczy ci pieniędzy w najbliższych miesiącach?";
 "more.subtitle.records" = "Wszystkie wpisy w jednym miejscu";

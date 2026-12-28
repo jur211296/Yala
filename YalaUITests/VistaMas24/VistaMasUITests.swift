@@ -29,7 +29,8 @@ final class VistaMasUITests: XCTestCase {
 
     // MARK: - Destinos
 
-    /// Cada acceso, con lo que demuestra que llegó a su pantalla.
+    /// Cada acceso, con el identificador (o su prefijo) que demuestra que llegó a su pantalla. Cuotas y Metas van por
+    /// prefijo: su botón de añadir cambia de identificador con la lista vacía.
     private let destinos: [(id: String, destino: String)] = [
         ("panel", "panel_inbox_button"),
         ("records", "records_summary_balance"),
@@ -38,6 +39,8 @@ final class VistaMasUITests: XCTestCase {
         ("categories", "detail_chip_categorías"),
         ("budgets", "budgets_create_button"),
         ("scheduledPayments", "scheduled_payments_create_button"),
+        ("installments", "cuotas_"),
+        ("goals", "metas_"),
         ("comparativa", "report_chip_comparativa"),
         ("flujoDeCaja", "report_chip_flujoDeCaja"),
         ("groups", "groups_global_settings_button"),
@@ -57,7 +60,8 @@ final class VistaMasUITests: XCTestCase {
             bringIntoView(acceso, in: app)
             acceso.tap()
             XCTAssertTrue(
-                app.descendants(matching: .any)[destino].firstMatch.waitForExistence(timeout: 10),
+                app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", destino))
+                    .firstMatch.waitForExistence(timeout: 10),
                 "«\(id)» no abrió su pantalla (falta \(destino)).")
             if id == "profile" {
                 app.swipeDown(velocity: .fast)  // Ajustes es una hoja: se baja para volver a la barra.
@@ -135,6 +139,25 @@ final class VistaMasUITests: XCTestCase {
         XCTAssertTrue(app.buttons["more_editor_top_panel"].isSelected)
         XCTAssertTrue(app.buttons["more_editor_top_records"].isSelected)
         cerrar.tap()
+    }
+
+    /// Cuotas y Metas elegidas arriba: van en grande, con su frase, y abren su pestaña de Planificación.
+    func test_cuotasYMetasArriba_abrenSuPestana() throws {
+        let app = XCUIApplication()
+        app.launchForUITest(extraArguments: ["-moreTopAccesses", "installments,goals"])
+        XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Las tarjetas de Más")
+        app.selectTabExpandingCompactBar(.more)
+        assertArriba(app, ["installments", "goals"], debajo: "budgets")
+        shot(app, "despues-cuotas-y-metas-arriba")
+        for (id, prefijo) in [("installments", "cuotas_"), ("goals", "metas_")] {
+            app.selectTabExpandingCompactBar(.more)
+            app.buttons["more_card_\(id)"].firstMatch.tap()
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefijo))
+                    .firstMatch.waitForExistence(timeout: 10),
+                "«\(id)» no abrió su pestaña.")
+        }
     }
 
     // MARK: - Claro, oscuro y AX5

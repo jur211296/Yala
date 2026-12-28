@@ -1,0 +1,6 @@
+{
+  "scenarioIDs": ["MAS-CUOTAS-METAS"],
+  "coverage": "xcuitest:YalaUITests/VistaMasUITests (cadaFilaYCadaTarjetaAbreSuDestino, cuotasYMetasArriba_abrenSuPestana) | unit:YalaTests/VistaMas24/VistaMasArmadoTests — Cuotas y Metas salen en Planificación de Más, abren su pestaña y se pueden subir a «Arriba, en grande».",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": ["Yala/App/Models/SceneNavigation.swift"]
+}

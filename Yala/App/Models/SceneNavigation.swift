@@ -128,6 +128,18 @@ final class SceneNavigation: Identifiable {
         selectMainTab(.planning)
     }
 
+    /// Navigate to Installments (Cuotas) in Planning
+    func navigateToInstallments() {
+        selectedPlanningTab = .installments
+        selectMainTab(.planning)
+    }
+
+    /// Navigate to Goals (Metas) in Planning
+    func navigateToGoals() {
+        selectedPlanningTab = .goals
+        selectMainTab(.planning)
+    }
+
     /// El mes que Presupuestos tiene que enseñar al abrirse en esta ventana: por «Mi mes» o por calendario (YAL-27). Lo
     /// consume la lista.
     var pendingBudgetsByPayCycle: Bool?
