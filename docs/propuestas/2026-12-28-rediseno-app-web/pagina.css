@@ -74,4 +74,6 @@ textarea{min-height:120px;resize:vertical}
 @media(max-width:560px){.marco{padding:0 8px}.vent{border-radius:22px}.solo-gr{display:none!important}.plan tr{display:grid;grid-template-columns:32px 1fr;padding:12px 0;border-bottom:1px solid var(--linea)}.plan td{border:0;padding:2px 0}.plan td:nth-child(n+3){grid-column:2}.plan thead{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:861px){.hallazgos{position:sticky;top:24px}}
-@media(max-width:560px){.tope{padding:16px 0 10px}.tope p{font-size:15px}.tope nav{flex-wrap:nowrap;gap:16px;overflow-x:auto;width:100%}.tope nav a{flex:none}.ops{flex-wrap:nowrap}.mandos .ops button{padding:0 9px;font-size:13px}.mandos{padding-inline:12px;gap:8px 12px}}
+@media(max-width:560px){.tope{padding:16px 0 10px}.tope p{font-size:15px}.tope nav{flex-wrap:nowrap;gap:16px;overflow-x:auto;width:100%}.tope nav a{flex:none}.ops{flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none}.ops button{flex:none}.mandos .ops button{padding:0 9px;font-size:13px}.mandos{padding-inline:12px;gap:8px 12px}}
+.fijas{list-style:none;margin:0 0 36px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.fijas li{background:var(--card);border-radius:16px;padding:14px 16px;font-size:15px;color:var(--ink2)}.fijas b{display:block;color:var(--ink);font-size:17px}

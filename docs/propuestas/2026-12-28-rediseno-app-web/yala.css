@@ -1,9 +1,8 @@
 /* El prototipo. Colores de YalaTheme.swift, sin degradados. Seis tamaños de letra: 13, 15, 17, 22, 28 y 44 (y 11 en la barra del celular). */
 .y{--bg:#F4F4F6;--card:#fff;--borde:rgba(0,0,0,.08);--sombra:0 2px 6px rgba(0,0,0,.05);--ink:#111114;--ink2:#62626D;--linea:rgba(60,60,67,.12);--suave:rgba(60,60,67,.07);--acc:#6063F1;--acct:#5053D9;--tinte:rgba(96,99,241,.11);--in:#0F7A80;--inb:#0F9BA3;--amb:#F59E0B;--ambt:#92510A;--mal:#B0263F;--ant:#B4B4BE;--sel:#fff;--hojab:#fff;--logo:url(img/logo-claro.png);color-scheme:light;
  position:relative;display:grid;grid-template-columns:252px minmax(0,1fr);container:y/size;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.y.t-noche,.y.t-negro{--borde:rgba(255,255,255,.09);--sombra:none;--ink:#F2F2F7;--ink2:#A3A3B2;--linea:rgba(255,255,255,.1);--suave:rgba(255,255,255,.08);--acct:#9AA2FB;--tinte:rgba(129,140,248,.18);--in:#2CCBD3;--inb:#0F9BA3;--ambt:#FBBF24;--mal:#FF7D93;--ant:#5F5F70;--logo:url(img/logo-oscuro.png);color-scheme:dark}
+.y.t-noche{--borde:rgba(255,255,255,.09);--sombra:none;--ink:#F2F2F7;--ink2:#A3A3B2;--linea:rgba(255,255,255,.1);--suave:rgba(255,255,255,.08);--acct:#9AA2FB;--tinte:rgba(129,140,248,.18);--in:#2CCBD3;--inb:#0F9BA3;--ambt:#FBBF24;--mal:#FF7D93;--ant:#5F5F70;--logo:url(img/logo-oscuro.png);color-scheme:dark}
 .y.t-noche{--bg:#070714;--card:#14141F;--sel:#33334A;--hojab:#191926}
-.y.t-negro{--bg:#000;--card:#1C1C1E;--sel:#48484A;--hojab:#232326}
 .y *{box-sizing:border-box;min-width:0}
 .y button,.y input{font:inherit;color:inherit}
 .y button{border:0;background:none;padding:0;text-align:left;cursor:pointer}
@@ -180,8 +179,6 @@
 .ley span{display:flex;align-items:center;gap:6px}
 .ley span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--inb)}
 .ley .l-s::before{background:var(--acc)}.ley .l-p::before{border-radius:50%;background:var(--acc)}.ley .l-n::before{border-radius:50%;background:none;border:2px solid var(--acc)}
-.portada{display:grid;grid-template-columns:1fr minmax(0,440px);gap:20px;align-items:end;padding-top:56px}
-.portada .saldo{margin-top:-56px;align-self:start}
 .bienv{display:flex;align-items:center;gap:20px;padding-top:48px}
 .bienv p{color:var(--ink2);font-size:17px;margin-top:6px}
 .pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -236,8 +233,6 @@
 .apil{display:flex;gap:2px;height:28px}.apil span{background:var(--n);border-radius:6px;color:#17151F;font-size:13px;font-weight:600;line-height:28px;padding-left:10px;overflow:hidden;white-space:nowrap}
 .apil .n-P{color:#fff}
 .aley{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}.aley div{display:grid;gap:2px}.aley .m{font-size:17px}
-.rep{overflow-x:auto;padding:8px 20px}.rep table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-.rep :is(th,td){text-align:right;padding:11px 8px;border-bottom:1px solid var(--linea);white-space:nowrap}.rep th{font-weight:500;color:var(--ink2)}
 .rep :is(th,td):first-child{text-align:left;padding-left:0}.rep td .disco{display:inline-grid;vertical-align:middle;margin-right:10px}.rep tfoot td{font-weight:600;border:0}
 /* Yala IA */
 .iap{display:grid;grid-template-rows:1fr auto auto auto;gap:14px;max-width:720px;width:100%;margin:0 auto;height:calc(100cqh - 76px);padding-top:44px}
@@ -249,11 +244,7 @@
 .ia-d .pe{color:var(--ink2);align-self:center}
 .pregs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.pregs .b{font-weight:500;min-height:36px;white-space:normal}
 .escribe{display:flex;gap:8px;align-items:center}.escribe .campo{height:48px;border-radius:24px}
-/* La mascota flotante (variante B) y el celular */
-.flot{position:absolute;right:28px;bottom:22px;z-index:6;display:grid;justify-items:end;gap:8px}
-.gflot{display:block;line-height:0}
-.burb{width:376px;background:var(--hojab);border:1px solid var(--borde);border-radius:24px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px;display:grid;gap:12px}
-.burb header{display:flex;justify-content:space-between;align-items:center;padding-left:6px}.burb .chat{height:250px}.burb .vacio{padding:8px}.burb .vacio .gota{width:64px;height:64px}
+/* Celular */
 .flotc,.abj{display:none}
 .mosaico{display:grid;grid-template-columns:1fr 1fr;gap:12px}.y .mosaico .t{padding:16px;background:var(--card);border:1px solid var(--borde);display:grid;gap:14px;justify-items:start;align-content:space-between;min-height:108px}.mosaico b{font-weight:600;font-size:17px}
 /* Entrar, cargando, hoja */
@@ -289,7 +280,6 @@
  .tres{grid-template-columns:1fr 1fr}.tres>:last-child:nth-child(3){grid-column:1/-1}
  .solo-angosto{display:flex}.cont{padding-inline:24px}.arr{padding-inline:24px}.tira{margin-inline:-24px;padding-inline:24px}
  .res.cuatro{grid-template-columns:1fr 1fr}.f-x{display:none}
- .portada{grid-template-columns:1fr;padding-top:0}.portada .saldo{margin:0}
  .band{grid-template-columns:minmax(0,1fr)!important}
 }
 @container y (max-width:760px){
@@ -308,11 +298,10 @@
  .prox.gr .disco{display:none}
  .aley .m{font-size:15px}.iap{height:calc(100cqh - 160px);padding-top:0}.del{width:auto}
  .entrar{grid-template-columns:1fr;grid-template-rows:auto 1fr}.en-i{padding:24px}.en-i .gota{width:112px;height:112px}
- .flot{display:none}
  .abj{display:flex;position:absolute;z-index:5;left:12px;right:80px;bottom:12px;padding:5px;border-radius:32px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--borde);box-shadow:0 6px 20px rgba(0,0,0,.12)}
  .y .abj button{flex:1 1 auto;display:grid;justify-items:center;gap:2px;padding:7px 0;border-radius:26px;font-size:11px;font-weight:500;white-space:nowrap}
  .abj .i{width:22px;height:22px}.y .abj [aria-current]{background:var(--suave);color:var(--acct);font-weight:600}
- .flotc{display:grid;justify-items:center;position:absolute;right:12px;bottom:15px;z-index:5;gap:8px}.v-mA .flotc .gflot,.p-ia .flotc .gflot{display:none}.v-mB .arr .garr{display:none}
+ .flotc{display:grid;justify-items:center;position:absolute;right:12px;bottom:15px;z-index:5;gap:8px}
  .y .fab{width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2)}.fab .i{width:26px;height:26px}
  .hoja{top:auto;bottom:0;left:0;transform:none;width:100%;border-radius:24px 24px 0 0}.tostada{bottom:92px;width:max-content}
 }

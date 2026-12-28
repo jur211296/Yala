@@ -9,7 +9,9 @@ source: Pedido de Jürgen del 28-dic-2026 («siento que hay demasiadas cosas que
 ---
 # App web: propuesta de rediseño con la identidad de 2.4 y la mascota
 
-**Estado: espera el voto de Jürgen.** No se tocó `webapp/`. Este ticket cierra el diseño; cada pieza de abajo abre el suyo.
+**Estado: versión 2, espera el visto bueno de Jürgen a Estadísticas y Reportes.** No se tocó `webapp/`. Este ticket cierra el diseño; cada pieza de abajo abre el suyo.
+
+**Decidido por Jürgen (28-dic-2026):** Panel en dos columnas · la Gota en la barra lateral · oscuro azul noche · cuentas en la barra lateral. Las otras opciones salieron de la maqueta. Pidió rehacer Reportes: «La vista de reportes es demasiado pobre».
 
 ## Lo medido en la web de hoy (28-dic-2026, `84a4a2443`, 1440 px, cuenta de muestra)
 
@@ -29,13 +31,18 @@ source: Pedido de Jürgen del 28-dic-2026 («siento que hay demasiadas cosas que
 - La Gota sale de `MascotaDibujo.swift` y `MascotaPose.swift`. Una sola se mueve por pantalla, hasta 64 px en uso, nunca encima de un monto.
 - Anchos: hasta 760 px, celular; hasta 1.120, barra de íconos; más, barra completa con las cuentas.
 
-## Lo que vota Jürgen
+## Estadísticas y Reportes (versión 2)
 
-Panel (dos columnas o portada) · dónde vive la Gota (barra o flotando) · oscuro (azul noche o negro) · cuentas (barra o tira). El voto queda en la base del artifact, `votos/jurgen`.
+- **Reportes › Comparativa:** cuatro cifras con su cambio y seis meses, «Qué movió tu gasto» (barras a los dos lados del cero), lo que más cambió y la tabla que se abre por categoría, necesidad o cuenta. Contra el mes anterior o el mismo mes del año pasado, siempre al mismo día.
+- **Reportes › Flujo de caja (nueva en la web):** saldo al cierre de cada mes con lo real y lo estimado, el mes elegido paso a paso, real contra estimado por categoría y la tabla mes a mes.
+- **Estadísticas:** Resumen (para decidir hoy, salud, gastos hormiga), Tendencias (saldo, entradas o salidas contra el mes anterior, calendario de gasto, día de la semana, necesidades por mes) y Distribución (recorrido del dinero, agrupar por categoría, subcategoría, comercio o cuenta, etiquetas).
+- Turquesa: entra o mejora. Índigo: sale. Ámbar: un gasto que subió o se pasó. Siempre con flecha o signo, nunca solo color.
+
+El voto de esta versión queda en la base del artifact, `votos/jurgen-v2`.
 
 ## Piezas (máximo ~15 archivos y ~2 h cada una)
 
-La 1 primero; después la 2 y la 3; de la 4 a la 11 pueden ir en paralelo, salvo la 3 y la 6, que comparten `Shell.tsx`; la 12 cierra.
+La 1 primero; después la 2 y la 3; de la 4 a la 13 pueden ir en paralelo; la 14 cierra. La 3 y la 6 comparten `Shell.tsx`, y la 11 y la 12, `Reportes.tsx`: no van a la vez.
 
 1. **Base:** tokens, letra, botones y cifra. `styles.css`, `app.css`, `tema.ts`, `Monto.tsx`, `Cifra.tsx`, `preferencias.ts`, `fonts/`, `base-visual.test.ts`.
 2. **La Gota:** `mascota/Gota.tsx`, `GotaDice.tsx`, `Vacio.tsx`, `mascota.css` (nuevos), textos en 16 idiomas e interruptor en `Configurar.tsx`.
@@ -46,6 +53,8 @@ La 1 primero; después la 2 y la 3; de la 4 a la 11 pueden ir en paralelo, salvo
 7. **Presupuestos y Pagos:** `Presupuestos.tsx`, `PresupuestoDetalle.tsx`, `presupuestos.css`, `Pagos.tsx`, `PagoDetalle.tsx`, `PagosCalendario.tsx`, `pagos.css`.
 8. **Cuotas y Metas:** `Cuotas.tsx`, `cuotas.css`, `Metas.tsx`, `metas.css` y sus textos.
 9. **Grupos y Personas:** `Grupos.tsx`, `GrupoResumen.tsx`, `GastoGrupo.tsx`, `GrupoGestion.tsx`, `GrupoEstadisticas.tsx`, `Personas.tsx`, `grupos-detalle.css`, `personas.css`.
-10. **Estadísticas y Reportes:** `Estadisticas.tsx`, `estadisticas/`, `Reportes.tsx`, `reportes.css`, `SaludFinanciera.tsx`, `salud-financiera.css`.
-11. **Yala IA, entrada, Cuentas y Ajustes:** `ChatIA.tsx`, `chat-ia.css`, `App.tsx`, `QrLogin.tsx`, `Cuentas.tsx`, `CuentaDetalle.tsx`, `cuentas.css`, `Configurar.tsx`, `ajustes.css`.
-12. **Hojas y repaso final:** `Apuntar.tsx`, `apuntar.css`, `formulario.css`, `Hoja.tsx`, `Busqueda.tsx`, `Importar.tsx`, `importar.css`; ancho medio, oscuro, contraste y textos largos en los 16 idiomas.
+10. **Estadísticas:** `Estadisticas.tsx`, `estadisticas/`, `estadisticas.css`, `tendencias.css`, `sankey.css`, `SaludFinanciera.tsx`, `salud-financiera.css`.
+11. **Reportes: Comparativa:** `Reportes.tsx`, `reportes.css`, `worker/lecturas/comparativa.ts` (seis meses por fila), `i18n/areas/reportes.ts`, `comparativa.test.ts`.
+12. **Reportes: Flujo de caja:** `FlujoDeCaja.tsx`, `flujo.css`, `worker/lecturas/flujo.ts`, `i18n/areas/flujo.ts`, `flujo.test.ts` (nuevos), `Reportes.tsx`, `navegacion.ts`. El plan ya está en la nube (`cashflow_plans`, `cashflow_lines`, `cashflow_overrides`), pero la web no lo lee: falta la lectura y comprobar su permiso. La proyección tiene que dar lo mismo que la del iPhone. Primero solo consulta.
+13. **Yala IA, entrada, Cuentas y Ajustes:** `ChatIA.tsx`, `chat-ia.css`, `App.tsx`, `QrLogin.tsx`, `Cuentas.tsx`, `CuentaDetalle.tsx`, `cuentas.css`, `Configurar.tsx`, `ajustes.css`.
+14. **Hojas y repaso final:** `Apuntar.tsx`, `apuntar.css`, `formulario.css`, `Hoja.tsx`, `Busqueda.tsx`, `Importar.tsx`, `importar.css`; ancho medio, oscuro, contraste y textos largos en los 16 idiomas.

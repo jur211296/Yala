@@ -1,9 +1,9 @@
 // El prototipo. Todo sale de datos.js: apruebas un borrador o agregas un registro y cambian los totales de todas las pantallas.
 const S = {
   p: "panel", tema: matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro", ancho: "escritorio", estado: "datos", montos: true,
-  v: { panel: "A", mascota: "A", oscuro: "A", cuentas: "A" },
   plan: "presupuestos", est: "resumen", reg: null, q: "", tipo: "todos", cta: null, pres: "super", grupo: "cusco", gtab: "saldos", band: null,
-  borr: BORR(), saldados: {}, chat: [], piensa: false, hoja: null, flota: false, visto: {},
+  borr: BORR(), saldados: {}, chat: [], piensa: false, hoja: null, visto: {},
+  rep: "comparativa", contra: "mes", nivel: "cat", abre: { in: 1, ga: 1, cAlimentación: 1 }, mesf: "dic", met: "saldo", gru: "cat",
 };
 if (document.documentElement.dataset.theme) S.tema = document.documentElement.dataset.theme === "dark" ? "oscuro" : "claro";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -55,15 +55,15 @@ const lateral = () => `<aside class="lat"><div class="logo" role="img" aria-labe
 <button type="button" class="b fuerte reg" data-a="hoja" title="Registrar">${ico("mas")}<span>Registrar</span></button>
 <button type="button" class="buscar" data-a="buscar">${ico("buscar")}<span>Buscar</span><kbd>⌘K</kbd></button>
 <nav>${NAV.map(([k, t, i]) => `<button type="button" class="nv" data-a="ir:${k}" title="${t}" ${S.p === k ? 'aria-current="page"' : ""}>${ico(i)}<span>${t}</span>${k === "bandeja" && nPend() && S.estado !== "cargando" ? `<em>${nPend()}</em>` : ""}</button>`).join("")}</nav>
-${S.v.cuentas === "A" && S.estado === "datos" ? `<div class="lctas"><h2>Tus cuentas</h2>${CUENTAS.map((c) => `<button type="button" data-a="cta:${c.id}"><span class="pt" style="--c:${c.c}"></span><span>${c.n}</span>${M(c.s, { d: c.d })}</button>`).join("")}</div>` : ""}
-<div class="lpie">${S.v.mascota === "A" ? `<button type="button" class="lia" data-a="ir:ia" title="Yala IA" ${S.p === "ia" ? 'aria-current="page"' : ""}>${Gota("reposo", 44, "viva")}<span><b>Yala IA</b><small>¿Qué quieres saber?</small></span></button>` : ""}
-<button type="button" class="yo" data-a="aviso:Ajustes sigue este mismo estilo. Está en la pieza 11 del plan."><span class="av">A</span><span>Ana</span>${ico("ajustes")}</button></div></aside>`;
+${S.estado === "datos" ? `<div class="lctas"><h2>Tus cuentas</h2>${CUENTAS.map((c) => `<button type="button" data-a="cta:${c.id}"><span class="pt" style="--c:${c.c}"></span><span>${c.n}</span>${M(c.s, { d: c.d })}</button>`).join("")}</div>` : ""}
+<div class="lpie"><button type="button" class="lia" data-a="ir:ia" title="Yala IA" ${S.p === "ia" ? 'aria-current="page"' : ""}>${Gota("reposo", 44, "viva")}<span><b>Yala IA</b><small>¿Qué quieres saber?</small></span></button>
+<button type="button" class="yo" data-a="aviso:Ajustes sigue este mismo estilo. Está en la pieza 13 del plan."><span class="av">A</span><span>Ana</span>${ico("ajustes")}</button></div></aside>`;
 const arriba = () => `<div class="arr"><span class="logo chico" role="img" aria-label="Yala"></span><div class="arr-d">${S.p === "ia" ? "" : `<button type="button" class="garr solo-cel" data-a="ir:ia" aria-label="Yala IA">${Gota("reposo", 48, "viva")}</button>`}${bi(S.montos ? "ojo" : "ojono", "ojo", S.montos ? "Ocultar montos" : "Mostrar montos")}<button type="button" class="bi solo-cel" data-a="ir:bandeja" aria-label="Bandeja">${ico("bandeja")}${nPend() && S.estado !== "cargando" ? `<em>${nPend()}</em>` : ""}</button></div></div>`;
-const abajo = () => `<div class="flotc"><button type="button" class="gflot" data-a="ir:ia" aria-label="Yala IA">${Gota("reposo", 60, "viva")}</button><button type="button" class="fab" data-a="hoja" aria-label="Registrar">${ico("mas")}</button></div><nav class="abj">${[["panel", "Panel", "panel"], ["registros", "Registros", "lista"], ["planificacion", "Planes", "plan"], ["grupos", "Grupos", "grupos"], ["mas", "Más", "puntos"]].map(([k, t, i]) => `<button type="button" data-a="ir:${k}" ${S.p === k || (k === "mas" && ["estadisticas", "reportes", "ia", "bandeja"].includes(S.p)) ? 'aria-current="page"' : ""}>${ico(i)}<span>${t}</span></button>`).join("")}</nav>`;
+const abajo = () => `<div class="flotc"><button type="button" class="fab" data-a="hoja" aria-label="Registrar">${ico("mas")}</button></div><nav class="abj">${[["panel", "Panel", "panel"], ["registros", "Registros", "lista"], ["planificacion", "Planes", "plan"], ["grupos", "Grupos", "grupos"], ["mas", "Más", "puntos"]].map(([k, t, i]) => `<button type="button" data-a="ir:${k}" ${S.p === k || (k === "mas" && ["estadisticas", "reportes", "ia", "bandeja"].includes(S.p)) ? 'aria-current="page"' : ""}>${ico(i)}<span>${t}</span></button>`).join("")}</nav>`;
 
 // ───── Panel
 const bloqueSaldo = () => `<div class="saldo"><span class="rot">Tu saldo hoy</span>${M(saldo(), { k: "hero" })}<p class="es"><span>${ico("sube", "entra")}Entró ${M(totI())}</span><span>${ico("baja", "sale")}Salió ${M(-totG()).replace("−", "")}</span></p></div>`;
-const tira = () => `<div class="tira ${S.v.cuentas === "A" ? "solo-angosto" : ""}">${CUENTAS.map((c) => `<button type="button" data-a="cta:${c.id}">${disco(c.ico, c.c, "cuad")}<span>${c.n}</span>${M(c.s, { d: c.d })}</button>`).join("")}</div>`;
+const tira = () => `<div class="tira solo-angosto">${CUENTAS.map((c) => `<button type="button" data-a="cta:${c.id}">${disco(c.ico, c.c, "cuad")}<span>${c.n}</span>${M(c.s, { d: c.d })}</button>`).join("")}</div>`;
 const compara = () => { const d = NOV[HOY - 1] - totG(); return Math.abs(d) < 1 ? "Igual que en noviembre a esta altura" : `<b>${Mt(d)} ${d > 0 ? "menos" : "más"}</b> que en noviembre a esta altura`; };
 const pGasto = (k = "") => tarj("Gasto de diciembre", ir("Estadísticas", "ir:estadisticas"), `<div class="cifra">${M(totG(), { k: "grande" })}<p>${compara()}</p></div><div class="g" data-g="linea" style="height:200px" role="img" aria-label="Gasto acumulado por día en diciembre, comparado con noviembre"></div>`, k);
 const pSalud = () => dice("reposo", "<b>Tu salud financiera está en 86.</b> Para subirla, intenta guardar algo de lo que entra.", "", anillo(86));
@@ -76,7 +76,6 @@ const pCat = (n = 5) => tarj("Dónde se fue", ir("Distribución", "est:distribuc
 const pMeses = () => tarj("Entradas y salidas", ir("Tendencias", "est:tendencias"), `${ley()}<div class="g" data-g="meses" style="height:216px" role="img" aria-label="Entradas y salidas de julio a diciembre"></div>`);
 const ley = () => `<p class="ley"><span class="l-e">Entradas</span><span class="l-s">Salidas</span></p>`;
 const panel = () => {
-  if (S.v.panel === "B") return `<div class="portada">${bloqueSaldo()}${pSalud()}</div>${tira()}<div class="col">${pGasto("ancha-g")}<div class="tres">${pRevisar()}${pPagos()}${pPres()}</div>${pUlt(6, true)}<div class="dos">${pCat()}${pMeses()}</div></div>`;
   return `${bloqueSaldo()}${tira()}<div class="pa"><div class="col">${pGasto()}${pUlt(6)}</div><div class="col">${pSalud()}${pRevisar()}${pPagos()}</div></div><div class="tres">${pCat(4)}${pMeses()}${pPres()}</div>`;
 };
 const panelNuevo = () => `<div class="bienv">${Gota("bienvenida", 112, "gesto")}<div><h1>¡Hola, Ana! Soy Yala IA.</h1><p>Con tu primer registro te empiezo a mostrar en qué se va tu dinero.</p></div></div><div class="pasos">${[["billete", "Crea una cuenta", "Con tus cuentas sé de dónde sale cada gasto.", "Crear cuenta", "aviso:Se abre el formulario de cuenta nueva."], ["mas", "Registra un gasto", "Con cada registro te muestro en qué se va tu dinero.", "Registrar", "hoja"], ["descargar", "Trae lo que ya tienes", "Sube un Excel o el estado de cuenta de tu banco.", "Importar", "aviso:Se abre Importar, igual que hoy."]].map(([i, t, d, b, a], n) => `<section class="t">${ico(i)}<h2>${t}</h2><p>${d}</p>${btn(b, a, n === 1 ? "fuerte" : "")}</section>`).join("")}</div>`;
@@ -136,26 +135,9 @@ const grupos = () => {
   return `${cab("Grupos", btn("Nuevo grupo", "aviso:Se abre «Nuevo grupo», igual que hoy.", "", "mas"))}<div class="res"><div><span>Te deben</span>${M(te, { k: "medio entra" })}</div><div><span>Debes</span>${M(de, { k: "medio" })}</div></div><div class="par con inv"><div class="t lista">${GRUPOS.map((x) => { const n = neto(x); return `<button type="button" class="fila" data-a="grupo:${x.id}" ${x === g ? 'aria-current="true"' : ""}>${disco(x.ico, x.c)}<span class="f-n"><b>${x.n}</b><small>${x.gente.length} personas</small></span><span class="q"><small>${n > 0 ? "te deben" : n < 0 ? "debes" : "a mano"}</small>${n ? M(Math.abs(n), { k: n > 0 ? "entra" : "" }) : ico("ok")}</span></button>`; }).join("")}</div><section class="t gdet"><header>${disco(g.ico, g.c)}<div><h2>${g.n}</h2><div class="gente">${g.gente.map(av).join("")}<small>${g.gente.join(", ")}</small></div></div>${btn("Nuevo gasto", "aviso:Se abre «Nuevo gasto» del grupo, igual que hoy.", "", "mas")}</header>${seg([["saldos", "Saldos"], ["gastos", "Gastos"]], S.gtab, "gtab")}${cuerpo}</section></div>`;
 };
 
-// ───── Estadísticas y Reportes
-const delta = (v, a) => { const d = Math.round(((v - a) / a) * 100); return !a ? "" : `<small class="del">${d === 0 ? "igual" : `${d > 0 ? "+" : "−"}${Math.abs(d)} %`}</small>`; };
+// ───── Estadísticas y Reportes viven en reportes.js
 const necs = () => ["Esencial", "Prioritaria", "Opcional"].map((n) => [n, -suma(gastos().filter((t) => t.nec === n), (t) => t.imp)]);
-const apil = () => { const n = necs(), T = suma(n, (x) => x[1]); return `<div class="apil">${n.map(([k, v]) => `<span class="n-${k[0]}" style="flex:${v}" title="${k}: ${Mt(v, 2)}">${v / T > 0.09 ? Math.round((v / T) * 100) + " %" : ""}</span>`).join("")}</div><div class="aley">${n.map(([k, v]) => `<div>${nec(k)}${M(v)}</div>`).join("")}</div>`; };
-const estadisticas = () => {
-  if (S.estado === "nueva") return `${cab("Estadísticas")}<div class="t alto">${vacio("ayuda", "Todavía no hay nada que medir", "Aquí verás cómo va tu saldo cuando registres tu primer gasto.", btn("Registrar un gasto", "hoja", "fuerte"))}</div>`;
-  const g = totG(), may = gastos().reduce((a, t) => (t.imp < a.imp ? t : a)), pc = porCat();
-  const subs = Object.entries(gastos().reduce((a, t) => ((a[t.sub] = (a[t.sub] || 0) - t.imp), a), {})).sort((a, b) => b[1] - a[1]);
-  const cu = {
-    resumen: () => `<div class="res cuatro"><div><span>Te queda</span>${M(totI() - g, { k: "medio" })}</div><div><span>Promedio diario</span>${M(g / HOY, { k: "medio" })}</div><div><span>Mayor gasto</span>${M(-may.imp, { k: "medio" })}<small>${esc(may.n)}</small></div><div><span>Suscripciones</span>${M(68.8, { k: "medio" })}<small>al mes</small></div></div>${dice("reposo", `<b>Tus compras de supermercado subieron en Navidad.</b> El 24 gastaste ${Mt(286.4, 2)} en Plaza Vea, el doble de lo que sueles.`, `<button type="button" class="ir" data-a="veren:Plaza Vea">Ver esas compras${ico("der")}</button>`)}${tarj("Dónde gastaste más", `<small class="apu">Cambio frente a noviembre, al día 28</small>`, `<div class="lista cats gr">${pc.slice(0, 6).map(([c, v]) => `<div class="cat">${disco(CAT[c][0], CAT[c][1])}<span>${c}</span>${delta(v, NOV_CAT[c])}${M(v)}${barra(v / pc[0][1], "", CAT[c][1])}</div>`).join("")}</div>`)}${tarj("Por necesidad", "", apil())}`,
-    tendencias: () => `${tarj("Gasto acumulado", "", `<div class="cifra">${M(g, { k: "grande" })}<p>${compara()}</p></div><div class="g" data-g="linea" style="height:260px" role="img" aria-label="Gasto acumulado"></div>`)}<div class="dos">${tarj("Entradas y salidas", "", `${ley()}<div class="g" data-g="meses" style="height:220px" role="img" aria-label="Entradas y salidas por mes"></div>`)}${tarj("Gasto por día de la semana", "", `<p class="apu">Promedio de diciembre, sin contar el alquiler</p><div class="g" data-g="semana" style="height:220px" role="img" aria-label="Gasto promedio por día de la semana"></div>`)}</div>`,
-    distribucion: () => `${tarj("Por necesidad", "", apil())}${tarj("Por subcategoría", "", `<div class="lista cats gr">${subs.slice(0, 10).map(([s, v]) => { const t = TX.find((x) => x.sub === s); return `<div class="cat">${disco(icoT(t), colT(t))}<span>${s}</span><small class="del">${((v / g) * 100).toFixed(0)} %</small>${M(v)}${barra(v / subs[0][1], "", colT(t))}</div>`; }).join("")}</div>`)}`,
-  };
-  return `${cab("Estadísticas", mes())}${seg([["resumen", "Resumen", "barras"], ["tendencias", "Tendencias", "linea"], ["distribucion", "Distribución", "torta"]], S.est, "est")}${cu[S.est]()}`;
-};
-const reportes = () => {
-  if (S.estado === "nueva") return `${cab("Reportes")}<div class="t alto">${vacio("ayuda", "Tu primer reporte sale con tu primer mes", "Registra lo de este mes y aquí lo comparas con el siguiente.")}</div>`;
-  const pc = Object.fromEntries(porCat()), fs = Object.keys(REP), n = (v) => (S.montos ? nf(v, 0) : "••••");
-  return `${cab("Reportes", btn("Exportar a Excel", "aviso:Se descarga el mismo Excel de hoy.", "", "descargar"))}<div class="t rep"><table><thead><tr><th>Categoría</th><th>Octubre</th><th>Noviembre</th><th>Diciembre</th><th>Promedio</th></tr></thead><tbody>${fs.map((c) => { const v = [...REP[c], pc[c] || 0]; return `<tr><td>${disco(CAT[c][0], CAT[c][1], "peq")}${c}</td>${v.map((x) => `<td>${n(x)}</td>`).join("")}<td>${n(suma(v) / 3)}</td></tr>`; }).join("")}</tbody><tfoot><tr><td>Total en soles</td>${[3260, 3560, totG()].map((x) => `<td>${n(x)}</td>`).join("")}<td>${n((3260 + 3560 + totG()) / 3)}</td></tr></tfoot></table></div>`;
-};
+const apil = () => { const n = necs(), T = suma(n, (x) => x[1]); return `<div class="apil">${n.map(([k, v]) => `<span class="n-${k[0]}" style="flex:${v}" title="${k}: ${Mt(v, 2)}">${v / T > 0.14 ? Math.round((v / T) * 100) + " %" : ""}</span>`).join("")}</div><div class="aley">${n.map(([k, v]) => `<div>${nec(k)}${M(v)}</div>`).join("")}</div>`; };
 
 // ───── Yala IA
 const PREG = ["¿En qué gasté más este mes?", "¿Cómo voy con mis presupuestos?", "¿Gasté más o menos que en noviembre?", "¿Qué tengo que pagar esta semana?"];
@@ -180,29 +162,31 @@ const hoja = () => `<div class="velo" data-a="cerrar"></div><form class="hoja" i
 // ───── Pintar
 const PANT = { panel: () => (S.estado === "nueva" ? panelNuevo() : panel()), registros: () => (S.estado === "nueva" ? `${cab("Registros")}<div class="t alto">${vacio("primerRegistro", "Aquí se guardan tus registros", "Anota el primero y te muestro en qué se va tu dinero.", btn("Registrar un gasto", "hoja", "fuerte", "mas"))}</div>` : registros()), bandeja, planificacion, grupos, estadisticas, reportes, ia, mas };
 const Y = document.getElementById("yala");
-const clave = () => [S.p, S.plan, S.est, S.estado, S.v.panel].join();
+const clave = () => [S.p, S.plan, S.est, S.rep, S.estado].join();
 let previa = "";
 function pinta() {
-  Y.className = `y t-${S.tema === "claro" ? "claro" : S.v.oscuro === "A" ? "noche" : "negro"} v-m${S.v.mascota} p-${S.p}`;
+  Y.className = `y t-${S.tema === "claro" ? "claro" : "noche"} p-${S.p}`;
   const c = Y.querySelector(".cuerpo"), y = c && previa === clave() ? c.scrollTop : 0, cambia = previa !== clave();
   previa = clave();
-  Y.innerHTML = S.estado === "entrar" ? `<div class="cuerpo">${entrar()}</div>` : `${lateral()}<div class="cuerpo">${arriba()}<main class="cont ${cambia ? "nuevo" : ""}">${S.estado === "cargando" ? cargando() : PANT[S.p]()}</main></div>${abajo()}${S.v.mascota === "B" && S.p !== "ia" ? `<div class="flot">${S.flota ? `<section class="burb" aria-label="Yala IA"><header><b>Yala IA</b>${bi("x", "flota", "Cerrar")}</header>${chat()}</section>` : ""}<button type="button" class="gflot" data-a="flota" aria-label="Yala IA">${Gota("reposo", 72, "viva")}</button></div>` : ""}${S.hoja ? hoja() : ""}<div class="tostada" role="status"></div>`;
+  Y.innerHTML = S.estado === "entrar" ? `<div class="cuerpo">${entrar()}</div>` : `${lateral()}<div class="cuerpo">${arriba()}<main class="cont ${cambia ? "nuevo" : ""}">${S.estado === "cargando" ? cargando() : PANT[S.p]()}</main></div>${abajo()}${S.hoja ? hoja() : ""}<div class="tostada" role="status"></div>`;
   Y.querySelector(".cuerpo").scrollTop = y;
   // Una sola se mueve: si el contenido ya tiene una con su gesto, la de la barra se queda quieta.
-  if (Y.querySelector(".cuerpo .m-gesto")) Y.querySelectorAll(".m-viva").forEach((g) => g.classList.remove("m-viva"));
+  if (Y.querySelector(".cont .m-gesto")) Y.querySelectorAll(".m-viva").forEach((g) => g.classList.remove("m-viva"));
   Y.querySelectorAll(".g").forEach(dibuja);
   const ch = Y.querySelector(".chat"); if (ch) ch.scrollTop = ch.scrollHeight;
-  document.querySelectorAll("[data-v]").forEach((b) => { const [k, v] = b.dataset.v.split(":"); b.setAttribute("aria-pressed", k in S.v ? S.v[k] === v : S[k] === v); });
+  document.querySelectorAll("[data-v]").forEach((b) => { const [k, v] = b.dataset.v.split(":"); b.setAttribute("aria-pressed", S[k] === v); });
+  document.querySelectorAll(".mandos [data-ir]").forEach((b) => { const [k, v] = b.dataset.ir.split(":"); b.setAttribute("aria-pressed", S.estado === "datos" && S.p === (k === "rep" ? "reportes" : "estadisticas") && S[k] === v); });
 }
 let tT;
 const avisa = (txt, g) => { const t = Y.querySelector(".tostada"); if (!t) return; t.innerHTML = `${g ? Gota(g, 44, "saluda") : ""}<span>${txt}</span>`; t.classList.add("si"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("si"), 3600); };
 const aplica = (b) => { const t = tx(b.dia, b.n, b.cat, b.sub, b.cta, b.nec, b.imp, 1); const i = TX.findIndex((x) => x.dia <= b.dia); TX.splice(i < 0 ? TX.length : i, 0, t); cta(b.cta).s += b.imp; S.borr = S.borr.filter((x) => x.id !== b.id); S.visto.band = 1; };
 const pregunta = (q) => { S.chat.push({ yo: q }); S.piensa = true; pinta(); setTimeout(() => { S.piensa = false; S.chat.push({ ia: responde(q) }); pinta(); }, 1100); };
 const A = {
-  ir: (k) => { S.p = k; S.reg = null; S.flota = false; }, ojo: () => { S.montos = !S.montos; }, hoja: () => { S.hoja = 1; }, cerrar: () => { S.hoja = null; },
+  ir: (k) => { S.p = k; S.reg = null; S.q = ""; S.cta = null; }, ojo: () => { S.montos = !S.montos; }, hoja: () => { S.hoja = 1; }, cerrar: () => { S.hoja = null; },
   reg: (id) => { S.reg = +id || null; if (S.p !== "registros" && +id) S.p = "registros"; }, cta: (id) => { S.cta = id || null; if (id) S.p = "registros"; }, tipo: (v) => { S.tipo = v; },
   limpiar: () => { S.q = ""; S.tipo = "todos"; S.cta = null; }, buscar: () => { S.p = "registros"; if (S.estado === "nueva") S.estado = "datos"; setTimeout(() => Y.querySelector("#y-q")?.focus({ preventScroll: true }), 0); },
-  plan: (v) => { S.p = "planificacion"; S.plan = v; }, pres: (v) => { S.p = "planificacion"; S.plan = "presupuestos"; S.pres = v; }, est: (v) => { S.p = "estadisticas"; S.est = v; }, veren: (q) => { S.p = "registros"; S.q = q; },
+  plan: (v) => { S.p = "planificacion"; S.plan = v; }, pres: (v) => { S.p = "planificacion"; S.plan = "presupuestos"; S.pres = v; }, est: (v) => { S.p = "estadisticas"; S.est = v; }, rep: (v) => { S.p = "reportes"; S.rep = v; }, contra: (v) => { S.contra = v; }, nivel: (v) => { S.nivel = v; }, mesf: (v) => { S.mesf = v; }, met: (v) => { S.met = v; }, gru: (v) => { S.gru = v; },
+  abre: (v) => { S.abre[v] = !S.abre[v]; }, abretodo: () => { const on = !(S.abre.cHogar && S.abre.cAlimentación && S.abre.cTransporte); SG.forEach((c) => (S.abre["c" + c] = on)); }, diaver: (d) => { S.p = "registros"; S.q = ""; S.cta = null; S.reg = TX.find((t) => t.dia === +d && t.imp < 0)?.id; setTimeout(() => Y.querySelector('.fila[aria-current]')?.scrollIntoView({ block: "center" }), 0); }, veren: (q) => { S.p = "registros"; S.q = q; S.cta = null; S.tipo = "todos"; },
   band: (v) => { S.band = v; }, irb: (v) => { S.p = "bandeja"; S.band = v; },
   sug: (v) => { const [id, i] = v.split("/"), b = S.borr.find((x) => x.id === id); [b.cat, b.sub, b.nec] = b.sug[i]; },
   aprobar: (id) => { const b = S.borr.find((x) => x.id === id); aplica(b); return [`${b.n} quedó en Registros`, "loHizo"]; },
@@ -211,7 +195,7 @@ const A = {
   elim: (id) => { const i = TX.findIndex((t) => t.id === +id); cta(TX[i].cta).s -= TX[i].imp; const n = TX[i].n; TX.splice(i, 1); S.reg = null; return [`${esc(n)} eliminado`]; },
   ajustar: (id) => { const p = PRES.find((x) => x.id === id); p.tope = Math.ceil(usado(p) / 50) * 50; return [`${p.n} ahora tiene un tope de ${Mt(p.tope)}`, "loHizo"]; },
   pagar: (d) => { S.visto["pg" + d] = 1; return ["Pago marcado"]; }, grupo: (v) => { S.grupo = v; }, gtab: (v) => { S.gtab = v; }, saldar: (v) => { S.saldados[v] = 1; },
-  preg: (i) => { setTimeout(() => pregunta(PREG[i]), 0); }, flota: () => { S.flota = !S.flota; }, estado: (v) => { S.estado = v; }, aviso: (t) => [t],
+  preg: (i) => { setTimeout(() => pregunta(PREG[i]), 0); }, estado: (v) => { S.estado = v; }, aviso: (t) => [t],
 };
 Y.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
@@ -240,15 +224,20 @@ function dibuja(el) {
   const w = el.clientWidth, h = el.clientHeight, k = el.dataset.g; if (!w) return;
   const pad = { l: 4, r: 4, t: 14, b: 24 }, oc = !S.montos, n = (v) => (oc ? "••••" : nf(v, 0));
   let s = "", pts = [];
-  if (k === "linea") {
-    const g = []; for (let d = 1, a = 0; d <= HOY; d++) { a -= suma(gastos().filter((t) => t.dia === d), (t) => t.imp); g.push(a); }
-    const max = Math.ceil(Math.max(...NOV, ...g) / 1000) * 1000, x = (d) => pad.l + ((w - pad.l - pad.r - 44) * (d - 1)) / 30, y = (v) => h - pad.b - ((h - pad.b - pad.t) * v) / max;
+  let clic = null, alto = h, cintas = false;
+  if (GRAF[k]) { const r = GRAF[k](w, h, n, el); ({ s, pts } = r); clic = r.clic; alto = r.H || h; cintas = r.cintas; }
+  else if (k === "linea") {
+    const md = el.dataset.m || "salidas", dd = Array.from({ length: HOY }, (_, i) => i + 1), pasa = (f) => dd.map((d) => suma(TX.filter((t) => t.dia <= d && f(t)), (t) => t.imp));
+    const sal = pasa((t) => t.imp < 0).map((v) => -v), ent = pasa((t) => t.imp > 0), i0 = saldo() - totI() + totG(), g = md === "salidas" ? sal : md === "entradas" ? ent : dd.map((_, i) => i0 + ent[i] - sal[i]);
+    const N = md === "salidas" ? NOV : md === "entradas" ? NOV.map(() => 5200) : NOV.map((v) => i0 - 1640 + 5200 - v);
+    const mx = Math.max(...N, ...g), pz = [500, 1000, 2000, 2500, 5000].find((p) => mx / p <= 5) || 10000, max = Math.ceil(mx / pz) * pz, x = (d) => pad.l + ((w - pad.l - pad.r - 50) * (d - 1)) / 30, y = (v) => h - pad.b - ((h - pad.b - pad.t) * v) / max;
     const L = (a) => a.map((v, i) => `${i ? "L" : "M"}${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join("");
-    for (let v = 0; v <= max; v += max / 4) s += `<path class="rej" d="M${pad.l} ${y(v)}H${w - 40}"/><text class="eje" x="${w - 34}" y="${y(v) + 4}">${n(v)}</text>`;
+    for (let v = 0; v <= max; v += pz) s += `<path class="rej" d="M${pad.l} ${y(v)}H${w - 48}"/><text class="eje" x="${w}" y="${y(v) + 4}" text-anchor="end">${n(v)}</text>`;
     s += [1, 7, 14, 21, 28].map((d) => `<text class="eje" x="${x(d)}" y="${h - 6}" text-anchor="${d === 1 ? "start" : "middle"}">${d}</text>`).join("");
-    const fy = y(g[HOY - 1]), ny = y(NOV[29]);
-    s += `<path class="area" d="${L(g)}L${x(HOY)} ${y(0)}L${x(1)} ${y(0)}Z"/><path class="ant" d="${L(NOV)}"/><path class="act" d="${L(g)}"/><circle class="pto" cx="${x(HOY)}" cy="${fy}" r="5"/><text class="rotu f" x="${x(16)}" y="${y(g[15]) + 24}">Diciembre</text><text class="rotu" x="${x(16)}" y="${y(NOV[15]) - 12}" text-anchor="end">Noviembre</text>`;
-    pts = Array.from({ length: 30 }, (_, i) => ({ x: x(i + 1), t: `<b>${i + 1} de cada mes</b>${i < HOY ? `Diciembre ${Mt(g[i])}<br>` : ""}Noviembre ${Mt(NOV[i])}` }));
+    // Los nombres van donde las dos líneas están más separadas, cada uno por fuera de la suya.
+    const c = dd.slice(8, 20).reduce((a, d) => (Math.abs(g[d - 1] - N[d - 1]) > Math.abs(g[a - 1] - N[a - 1]) ? d : a), 16), arr = g[c - 1] > N[c - 1], tx = Math.max(60, Math.min(w - 120, x(c)));
+    s += `<path class="area" d="${L(g)}L${x(HOY)} ${y(0)}L${x(1)} ${y(0)}Z"/><path class="ant" d="${L(N)}"/><path class="act" d="${L(g)}"/><circle class="pto" cx="${x(HOY)}" cy="${y(g[HOY - 1])}" r="5"/><text class="rotu f" x="${tx}" y="${arr ? Math.min(...g.slice(Math.max(0, c - 4), c + 3).map(y)) - 9 : Math.max(...g.slice(Math.max(0, c - 4), c + 3).map(y)) + 20}" text-anchor="middle">Diciembre</text><text class="rotu" x="${tx}" y="${arr ? Math.max(...N.slice(Math.max(0, c - 4), c + 3).map(y)) + 20 : Math.min(...N.slice(Math.max(0, c - 4), c + 3).map(y)) - 9}" text-anchor="middle">Noviembre</text>`;
+    pts = Array.from({ length: 30 }, (_, i) => ({ x: x(i + 1), t: `<b>${i + 1} de cada mes</b>${i < HOY ? `Diciembre ${Mt(g[i])}<br>` : ""}Noviembre ${Mt(N[i])}` }));
   } else {
     const ds = k === "meses" ? [...MESES, ["dic", totI(), totG()]] : [1, 2, 3, 4, 5, 6, 0].map((d) => [DIAS[d].slice(0, 3), -suma(gastos().filter((t) => dsem(t.dia) === d && t.imp > -1000), (t) => t.imp) / 4]);
     const max = Math.max(...ds.flatMap((d) => d.slice(1))), an = (w - 8) / ds.length, y = (v) => h - pad.b - ((h - pad.b - 22) * v) / max, bw = Math.min(k === "meses" ? 16 : 22, an * 0.32), ult = k === "meses" ? ds.length - 1 : ds.findIndex((d) => d[1] === max);
@@ -256,8 +245,10 @@ function dibuja(el) {
     s = `<path class="rej" d="M0 ${h - pad.b}H${w}"/>` + ds.map((d, i) => { const c = 4 + an * (i + 0.5); return `${k === "meses" ? B(c - bw - 1, d[1], "b-e") + B(c + 1, d[2], "b-s") : B(c - bw / 2, d[1], i === ult ? "b-s" : "b-g")}<text class="eje ${i === ult ? "f" : ""}" x="${c}" y="${h - 6}" text-anchor="middle">${d[0]}</text>${i === ult && k !== "meses" ? `<text class="rotu f" x="${c}" y="${y(d[1]) - 7}" text-anchor="middle">${n(d[1])}</text>` : ""}`; }).join("");
     pts = ds.map((d, i) => ({ x: 4 + an * (i + 0.5), t: k === "meses" ? `<b>${d[0]}</b>Entradas ${Mt(d[1])}<br>Salidas ${Mt(d[2])}` : `<b>${d[0]}</b>${Mt(d[1], 2)} en promedio` }));
   }
-  el.innerHTML = `<svg width="${w}" height="${h}">${s}<path class="guia" d="" /></svg><div class="tip" hidden></div>`;
+  el.innerHTML = `<svg width="${w}" height="${alto}">${s}<path class="guia" d="" /></svg><div class="tip" hidden></div>`;
   const tip = el.lastChild, gu = el.querySelector(".guia");
+  if (cintas) { el.onpointermove = (e) => { const p = e.target.closest("[data-t]"), r = el.getBoundingClientRect(); tip.hidden = !p; if (p) { tip.textContent = p.dataset.t; tip.style.top = Math.max(0, e.clientY - r.top - 44) + "px"; tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, e.clientX - r.left - tip.offsetWidth / 2)) + "px"; } }; el.onpointerleave = () => { tip.hidden = true; }; return; }
+  el.onclick = clic ? (e) => clic(e.clientX - el.getBoundingClientRect().left) : null;
   el.onpointermove = (e) => { const r = el.getBoundingClientRect(), px = e.clientX - r.left, p = pts.reduce((a, b) => (Math.abs(b.x - px) < Math.abs(a.x - px) ? b : a)); tip.hidden = false; tip.innerHTML = p.t; tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, p.x - tip.offsetWidth / 2)) + "px"; if (k === "linea") gu.setAttribute("d", `M${p.x} 8V${h - pad.b}`); };
   el.onpointerleave = () => { tip.hidden = true; gu.setAttribute("d", ""); };
 }

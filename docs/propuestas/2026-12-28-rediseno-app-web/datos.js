@@ -43,8 +43,23 @@ const TX = [
 ];
 // Noviembre: el acumulado por día (hasta el 28 van S/ 3,412) y lo de cada categoría a esa misma altura.
 const NOV = [0, 38, 1538, 1560, 1702, 1702, 1734, 1801, 1801, 1940, 1962, 2071, 2071, 2114, 2240, 2325, 2341, 2341, 2468, 2490, 2622, 2622, 2701, 2846, 2860, 3018, 3174, 3412, 3440, 3560];
-const NOV_CAT = { Hogar: 1690, Alimentación: 968, Transporte: 232, Mascotas: 139, Ocio: 130, Compras: 120, Salud: 88, Suscripciones: 45 };
-const REP = { Hogar: [1702, 1690], Alimentación: [905, 1064], Transporte: [251, 246], Compras: [64, 136], Mascotas: [0, 139], Ocio: [96, 152], Salud: [197, 88], Suscripciones: [45, 45] };
+// Por subcategoría, del 1 al 28: [noviembre de 2026, diciembre de 2025]. Suman S/ 3,412 y S/ 3,260.
+const ANT = {
+  Hogar: { Alquiler: [1500, 1400], Servicios: [91, 99], Internet: [99, 84] }, Alimentación: { Supermercado: [640, 702], Restaurantes: [246, 318], Café: [82, 54] },
+  Transporte: { Gasolina: [150, 110], "Taxis y apps": [82, 96] }, Compras: { Ropa: [120, 0], Regalos: [0, 260] }, Mascotas: { Veterinario: [139, 0] }, Ocio: { Cine: [130, 64] },
+  Suscripciones: { Streaming: [45, 38] }, Salud: { Farmacia: [88, 35] }, Ingresos: { Sueldo: [5200, 4800], Bonos: [0, 2300] },
+};
+// Meses completos, de julio a noviembre.
+const HIST = {
+  Hogar: [1680, 1695, 1688, 1702, 1690], Alimentación: [820, 960, 790, 905, 1064], Transporte: [210, 236, 198, 251, 246], Compras: [90, 180, 40, 64, 136], Mascotas: [60, 0, 95, 0, 139],
+  Ocio: [120, 150, 60, 96, 152], Salud: [95, 124, 64, 197, 88], Suscripciones: [45, 45, 45, 45, 45], Ingresos: [7700, 5200, 5200, 5200, 5200],
+};
+const NEC = { Esencial: [[2380, 2480, 2390, 2560, 2690], 2578, 2480], Prioritaria: [[210, 236, 198, 251, 246], 232, 206], Opcional: [[530, 674, 392, 449, 624], 602, 574] };
+const CTAH = { bcp: [[1850, 1960, 1840, 1995, 2080], 2010, 1890], visa: [[1190, 1330, 1060, 1185, 1390], 1322, 1290], efe: [[80, 100, 80, 80, 90], 80, 80] };
+// El plan del flujo de caja: lo estimado de cada mes por categoría, con los meses que salen distintos.
+const PLAN = { Hogar: 1690, Alimentación: 1000, Transporte: 240, Compras: 120, Mascotas: 95, Ocio: 110, Salud: 180, Suscripciones: 70 };
+const PLAN_MES = { 1: { Compras: 60 }, 2: { Transporte: 860 }, 5: { Compras: 320 } };
+const NOTA_MES = { 1: "Enero baja en compras: diciembre tuvo los regalos.", 2: "Febrero incluye el seguro del auto, S/\u00a0620.", 5: "Mayo incluye los regalos del Día de la Madre." };
 const MESES = [["jul", 7700, 3120], ["ago", 5200, 3390], ["set", 5200, 2980], ["oct", 5200, 3260], ["nov", 5200, 3560]];
 const PRES = [
   { id: "super", n: "Supermercado", ico: "super", c: "#F59E0B", tope: 800, f: (t) => t.sub === "Supermercado" },

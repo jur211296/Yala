@@ -3,28 +3,27 @@
 <head>
 <meta charset="utf-8">
 <title>Rediseño de Yala web</title>
-<meta name="claude:search" content="Propuesta interactiva de rediseño de la app web de Yala, una app de finanzas personales. Se navega un prototipo con Panel, Registros, Bandeja, Planificación, Grupos, Estadísticas y Yala IA en claro y oscuro, se ve el antes y el después, dónde vive la mascota y el plan por piezas, y se vota cada decisión.">
+<meta name="claude:search" content="Propuesta interactiva de rediseño de la app web de Yala, una app de finanzas personales. Se navega un prototipo con Panel, Registros, Bandeja, Planificación, Grupos, Estadísticas, Reportes con comparativa y flujo de caja, y Yala IA, en claro y oscuro; se ve el antes y el después, las referencias, el plan por piezas y un voto.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="pagina.css">
 <link rel="stylesheet" href="yala.css">
+<link rel="stylesheet" href="reportes.css">
 </head>
 <body>
 <svg class="sr" aria-hidden="true"><defs><linearGradient id="gota-c" gradientUnits="userSpaceOnUse" x1="100" y1="28" x2="100" y2="182"><stop stop-color="#7679F3"/><stop offset="1" stop-color="#6063F1"/></linearGradient><clipPath id="gota-s"><path d="M100 28C115 52 158 84 158 124C158 158 132 182 100 182C68 182 42 158 42 124C42 84 85 52 100 28Z"/></clipPath></defs></svg>
 
 <header class="tope"><div class="w">
-  <div><h1>Rediseño de Yala web</h1><p>Úsala como si fuera la de verdad: navega, guarda un borrador, registra un gasto. Los datos son inventados.</p></div>
-  <nav><a href="#cambia">Qué cambia</a><a href="#mascota">Mascota</a><a href="#referencias">Referencias</a><a href="#plan">Plan</a><a href="#voto">Tu voto</a></nav>
+  <div><h1>Rediseño de Yala web</h1><p>Versión 2: tus cuatro elecciones ya están fijas, y Estadísticas y Reportes son nuevas. Los datos son inventados.</p></div>
+  <nav><a href="#cambia">Qué cambia</a><a href="#mascota">Mascota</a><a href="#referencias">Referencias</a><a href="#plan">Plan</a><a href="#voto">Tu voto</a><button type="button" class="boton solo-gr" id="ampliar">Pantalla completa</button></nav>
 </div></header>
 
 <div class="mandos">
   <fieldset><legend class="oculto">Tema</legend><div class="ops"><button type="button" data-v="tema:claro">Claro</button><button type="button" data-v="tema:oscuro">Oscuro</button></div></fieldset>
   <fieldset class="solo-gr"><legend class="oculto">Ancho</legend><div class="ops"><button type="button" data-v="ancho:escritorio">Escritorio</button><button type="button" data-v="ancho:medio">Mediano</button><button type="button" data-v="ancho:celular">Celular</button></div></fieldset>
   <fieldset><legend class="oculto">Momento</legend><div class="ops"><button type="button" data-v="estado:datos">Con datos</button><button type="button" data-v="estado:nueva">Cuenta nueva</button><button type="button" data-v="estado:cargando">Cargando</button><button type="button" data-v="estado:entrar">Entrar</button></div></fieldset>
-  <fieldset><legend>Panel</legend><div class="ops"><button type="button" data-v="panel:A">A</button><button type="button" data-v="panel:B">B</button></div></fieldset>
-  <fieldset class="solo-gr"><legend>Mascota</legend><div class="ops"><button type="button" data-v="mascota:A">En la barra</button><button type="button" data-v="mascota:B">Flotando</button></div></fieldset>
-  <button type="button" class="boton solo-gr" id="ampliar">Pantalla completa</button>
+  <fieldset><legend>Lo nuevo</legend><div class="ops"><button type="button" data-ir="rep:comparativa">Comparativa</button><button type="button" data-ir="rep:flujo">Flujo de caja</button><button type="button" data-ir="est:resumen">Resumen</button><button type="button" data-ir="est:tendencias">Tendencias</button><button type="button" data-ir="est:distribucion">Distribución</button></div></fieldset>
 </div>
 <div class="marco" id="prototipo"><div class="vent" id="vent"><div class="y" id="yala"></div></div></div>
 <button type="button" class="boton f" id="salir">Volver a la propuesta</button>
@@ -61,22 +60,22 @@
 
 <section class="s" id="referencias"><div class="w">
   <h2>Qué tomé de cada referencia</h2>
-  <p>Seis pantallas reales de Mobbin. Tomé la disciplina de cada una, no sus colores ni sus tarjetas.</p>
+  <p>Nueve pantallas reales de Mobbin. Tomé la disciplina de cada una, no sus colores ni sus tarjetas.</p>
   <div class="refs" id="refs"></div>
 </div></section>
 
 <section class="s" id="plan"><div class="w">
-  <h2>Doce piezas para construirlo</h2>
-  <p>Cada una es una sesión de unas dos horas y toca 15 archivos como máximo. La 1 va primero, luego la 2 y la 3; de la 4 a la 11 pueden ir en paralelo y la 12 cierra.</p>
+  <h2>Catorce piezas para construirlo</h2>
+  <p>Cada una es una sesión de unas dos horas y toca 15 archivos como máximo. La 1 va primero, luego la 2 y la 3; de la 4 a la 13 pueden ir en paralelo y la 14 cierra.</p>
   <div class="tabla"><table class="plan"><thead><tr><th></th><th>Pieza</th><th>Archivos principales</th></tr></thead><tbody id="piezas"></tbody></table></div>
 </div></section>
 
 <section class="s banda" id="voto"><div class="w">
   <h2>Tu voto</h2>
-  <p>Marca lo que prefieras; se guarda solo. Con esto cierro el diseño y dejo las piezas listas.</p>
+  <p>Falta tu visto bueno a lo nuevo. Se guarda solo.</p>
+  <ul class="fijas" id="fijas"></ul>
   <form class="voto" id="form-voto">
-    <div id="decs" class="voto"></div>
-    <div class="dec"><h3>Pantalla por pantalla</h3><p>Si algo no te convence, escribe qué cambiarías.</p><div class="pv" id="pants"></div></div>
+    <div class="dec"><h3>Las vistas nuevas</h3><p>Si algo no te convence, escribe qué cambiarías.</p><div class="pv" id="pants"></div></div>
     <div class="dec"><h3>Lo que quieras agregar</h3><textarea id="v-nota" name="nota" aria-label="Comentarios generales" placeholder="Qué falta, qué sobra, qué se siente raro"></textarea></div>
     <div class="fin"><button type="button" class="boton f" id="v-si">Apruebo el diseño</button><button type="button" class="boton" id="v-no">Hay que cambiarlo</button><button type="button" class="boton" id="v-copia">Copiar mi voto</button><span class="estado" id="v-est" role="status"></span></div>
   </form>
@@ -85,6 +84,7 @@
 <script src="iconos.js"></script>
 <script src="gota.js"></script>
 <script src="datos.js"></script>
+<script src="reportes.js"></script>
 <script src="app.js"></script>
 <script src="pagina.js"></script>
 </body>
