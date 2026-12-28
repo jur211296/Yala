@@ -71,7 +71,8 @@ struct FXPnLLogicTests {
         historical: Double? = nil,
         preferred: String = "PEN",
         provisional: Bool = false,
-        transfer: Bool = false
+        transfer: Bool = false,
+        pair: String? = nil
     ) -> TransactionItem {
         let item = TransactionItem(
             date: day(dayN), amount: amount, currencyCode: code, account: account,
@@ -79,8 +80,22 @@ struct FXPnLLogicTests {
             preferredCurrencyCode: preferred,
             isExchangeRateProvisional: provisional
         )
-        if transfer { item.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer }
+        if transfer || pair != nil { item.balanceAdjustmentType = TransactionItem.adjustmentTypeTransfer }
+        item.transferPairID = pair
         return item
+    }
+
+    /// Las dos patas de una transferencia, con lo que la persona puso que sale y que entra.
+    private func transfer(
+        _ out: Double, _ outCode: String = "USD", from source: Account, to target: Account, receiving amount: Double,
+        _ inCode: String = "PEN", on dayN: Int, market: Double = 3.7
+    ) -> [TransactionItem] {
+        let pair = UUID().uuidString
+        func preferred(_ value: Double, _ code: String) -> Double { code == "PEN" ? value : value * market }
+        return [
+            tx(-out, outCode, on: dayN, account: source, historical: -preferred(out, outCode), pair: pair),
+            tx(amount, inCode, on: dayN, account: target, historical: preferred(amount, inCode), pair: pair)
+        ]
     }
 
     /// Corre el cálculo completo: saldo real y FX P&L sobre las mismas cuentas.
@@ -178,6 +193,75 @@ struct FXPnLLogicTests {
             "y el coste tampoco: sigue siendo el de enero, no el del día del traspaso"
         )
         #expect(isClose(summary.rows[0].pnl, 300))
+    }
+
+    // MARK: - Pasar divisa a una cuenta en otra moneda (YAL-794)
+
+    @Test func partOfTheDollarsToSoles_consumesTheOldestLots() throws {
+        let usd = makeAccount("USD"), pen = makeAccount("PEN")
+        let txs = [
+            tx(100, on: 1, account: usd, historical: 400),
+            tx(100, on: 2, account: usd, historical: 350)
+        ] + transfer(150, from: usd, to: pen, receiving: 555, on: 3)
+        let summary = try #require(
+            run(accounts: [usd, pen], transactions: txs, converter: FXConverter(todayRates: ["USD": 3.8]))
+        )
+        let row = try #require(summary.rows.first)
+        #expect(row.nativeBalance == 50)
+        #expect(isClose(row.averageEntryRate, 3.5), "salieron los 100 de 4,00 y 50 de 3,50")
+        #expect(isClose(summary.totalPnL, 15))
+        #expect(FXPnLLogic.shouldPresent(summary), "la tarjeta sigue en el Panel")
+    }
+
+    @Test func partOfTheDollarsToAThirdCurrency_consumesThemToo() throws {
+        let usd = makeAccount("USD"), eur = makeAccount("EUR")
+        let txs = [tx(100, on: 1, account: usd, historical: 350)]
+            + transfer(40, from: usd, to: eur, receiving: 37, "EUR", on: 2)
+        let summary = try #require(
+            run(accounts: [usd, eur], transactions: txs, converter: FXConverter(todayRates: ["USD": 3.8, "EUR": 4.2]))
+        )
+        let dollars = try #require(summary.rows.first { $0.code == "USD" })
+        #expect(dollars.nativeBalance == 60)
+        #expect(isClose(dollars.costBasis, 210))
+        let euros = try #require(summary.rows.first { $0.code == "EUR" })
+        #expect(isClose(euros.costBasis, 148), "los euros costaron lo que valían los 40 dólares ese día")
+    }
+
+    @Test func allTheDollarsToSoles_leavesNothingToShow() {
+        let usd = makeAccount("USD"), pen = makeAccount("PEN")
+        let txs = [tx(100, on: 1, account: usd, historical: 350)] + transfer(100, from: usd, to: pen, receiving: 380, on: 2)
+        #expect(run(accounts: [usd, pen], transactions: txs, converter: FXConverter(todayRates: ["USD": 3.8])) == nil)
+    }
+
+    @Test func dollarsToAnotherDollarAccount_changeNothing() throws {
+        let usd = makeAccount("USD"), savings = makeAccount("Ahorros")
+        let entry = tx(100, on: 1, account: usd, historical: 350)
+        let converter = FXConverter(todayRates: ["USD": 3.8])
+        let before = try #require(run(accounts: [usd, savings], transactions: [entry], converter: converter))
+        let moved = transfer(40, from: usd, to: savings, receiving: 40, "USD", on: 2)
+        #expect(run(accounts: [usd, savings], transactions: [entry] + moved, converter: converter) == before)
+    }
+
+    @Test func dollarsTakenFromADebtIntoSoles_costWhatWasReceived() throws {
+        // Disponer 100 USD de la tarjeta y recibir 360 soles: esa deuda nació a 3,60, no al 3,70 del mercado.
+        let card = makeAccount("Tarjeta"), pen = makeAccount("PEN")
+        let summary = try #require(
+            run(
+                accounts: [card, pen], transactions: transfer(100, from: card, to: pen, receiving: 360, on: 1),
+                converter: FXConverter(todayRates: ["USD": 3.8])
+            )
+        )
+        #expect(isClose(summary.rows[0].averageEntryRate, 3.6))
+        #expect(isClose(summary.totalPnL, -20))
+    }
+
+    @Test func outgoingLegWithoutItsPair_isNotTakenAsASale() {
+        let usd = makeAccount("USD")
+        let txs = [
+            tx(100, on: 1, account: usd, historical: 350),
+            tx(-40, on: 2, account: usd, historical: -148, pair: "sin-la-otra")
+        ]
+        #expect(run(accounts: [usd], transactions: txs, converter: FXConverter(todayRates: ["USD": 3.8])) == nil)
     }
 
     // MARK: - Deuda

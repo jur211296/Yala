@@ -27,8 +27,10 @@ struct FXPnLCard: View {
     /// desglose coherente que abrió, en vez de mutar bajo sus ojos o desaparecer.
     @State private var sheetSummary: FXPnLLogic.Summary?
 
+    private var dismissals: FXPnLDismissalStore { .shared }
+
     private var summary: FXPnLLogic.Summary? {
-        guard let s = viewModel.fxPnLSummary, FXPnLLogic.shouldPresent(s) else { return nil }
+        guard let s = viewModel.fxPnLSummary, FXPnLLogic.shouldPresent(s), !dismissals.hides(s) else { return nil }
         return s
     }
 
@@ -39,12 +41,16 @@ struct FXPnLCard: View {
                     .transition(
                         .asymmetric(
                             insertion: .scale(scale: 0.97).combined(with: .opacity),
-                            removal: .opacity
+                            // Más corta que la subida de lo de debajo, o los dos textos se solapan.
+                            removal: .opacity.animation(reduceMotion ? nil : .easeOut(duration: 0.1))
                         )
                     )
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: summary)
+        .onChange(of: summary, initial: true) { _, shown in
+            if let shown { dismissals.noteShown(shown) }
+        }
         .sheet(item: $sheetSummary) { snapshot in
             FXPnLDetailSheet(summary: snapshot)
         }
@@ -99,13 +105,16 @@ struct FXPnLCard: View {
 
                 Spacer(minLength: 0)
 
+                // El sitio de la «X», para que el texto no pase por debajo.
+                Self.closeGlyph.hidden()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "chevron.right")
                     .font(DS.Typography.caption)
                     .foregroundStyle(.tertiary)
-                    .padding(.top, DS.Spacing.xs)
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .solidCard(padding: DS.Spacing.lg, radius: DS.Radius.lg)
         }
         .buttonStyle(.plain)
@@ -115,6 +124,29 @@ struct FXPnLCard: View {
         // VoiceOver navegue Text por Text (nota del repo en `AccountsSettingsListView`).
         .accessibilityHint(L10n.Panel.FXPnL.openDetail)
         .accessibilityIdentifier("panel_fx_pnl_card")
+        // Encima y no dentro de la etiqueta: un botón dentro de otro no existe para VoiceOver.
+        .overlay(alignment: .topTrailing) { closeButton(summary) }
+    }
+
+    // MARK: - Cerrar
+
+    private static var closeGlyph: some View {
+        Image(systemName: "xmark").font(DS.Typography.caption)
+    }
+
+    /// La anima la implícita de `PanelView`, que también sube lo de debajo.
+    private func closeButton(_ summary: FXPnLLogic.Summary) -> some View {
+        Button {
+            dismissals.close(summary)
+        } label: {
+            Self.closeGlyph
+                .foregroundStyle(.thSecondaryText)
+                .frame(minWidth: DS.Button.actionSize, minHeight: DS.Button.actionSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.Action.close)
+        .accessibilityIdentifier("panel_fx_pnl_close")
     }
 
     // MARK: - Copy

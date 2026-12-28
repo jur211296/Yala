@@ -173,6 +173,29 @@ struct FXPnLWiringTests {
         #expect(card.contains("FXPnLLogic.shouldPresent"), "la condición está en la card")
     }
 
+    // MARK: - La «X» (YAL-794)
+
+    @Test("La «X» va encima de la tarjeta, no dentro de su etiqueta, y se lee «Cerrar»")
+    func closeButtonIsASibling() throws {
+        let card = try Self.source("Yala/App/Views/Panel/FXPnLCard.swift")
+        let identifier = try #require(card.range(of: ".accessibilityIdentifier(\"panel_fx_pnl_card\")"))
+        let overlay = try #require(card.range(of: ".overlay(alignment: .topTrailing) { closeButton(summary) }"))
+        #expect(
+            identifier.upperBound < overlay.lowerBound,
+            "Un botón dentro de la etiqueta de otro no existe para VoiceOver y su toque abriría el detalle."
+        )
+        #expect(card.contains(".accessibilityLabel(L10n.Action.close)"))
+        #expect(card.contains("!dismissals.hides(s)"), "cerrada, no se pinta")
+        #expect(card.contains("dismissals.noteShown(shown)"), "y al volver se olvida el cierre, o entraría y saldría sola")
+    }
+
+    @Test("Cerrarla mueve lo de debajo con suavidad y respeta Reducir movimiento")
+    func closingAnimatesFromThePanel() throws {
+        let panel = try Self.source("Yala/App/Views/Panel/PanelView.swift")
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(panel.contains("reduceMotion ? nil : .easeOut(duration: 0.25), value: FXPnLDismissalStore.shared.dismissal"))
+    }
+
     // MARK: - Color
 
     @Test("El monto coloreado usa el tono con contraste AA, nunca la paleta cruda")

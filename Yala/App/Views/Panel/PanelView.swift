@@ -985,6 +985,10 @@ struct PanelView: View {
                     // lo de debajo. Implícita y no `withAnimation`: `ContentView` apaga la animación de toda
                     // transacción que cruza las pestañas (card 8atf; regla de `swiftui-ds.md`).
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: notices)
+                    // Igual al cerrar la tarjeta de tipo de cambio con su «X» (YAL-794).
+                    .animation(
+                        reduceMotion ? nil : .easeOut(duration: 0.25), value: FXPnLDismissalStore.shared.dismissal
+                    )
                     // Plegar o desplegar «Tu panorama» abre o cierra su sitio y lo de debajo lo acompaña, en el mismo
                     // contenedor (card pjum). Antes las transiciones de la sección no tenían animación y la columna
                     // entera saltaba.
