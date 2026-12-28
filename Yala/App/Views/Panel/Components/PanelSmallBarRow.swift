@@ -53,6 +53,7 @@ struct PanelSmallBarRow: View {
                     Capsule()
                         .fill(color)
                         .frame(width: max(geo.size.width * CGFloat(ratio), ratio > 0 ? 4 : 0))
+                        .barraViva(ratio)
                 }
             }
             .frame(height: 6)

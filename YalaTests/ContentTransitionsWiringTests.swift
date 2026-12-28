@@ -54,7 +54,7 @@ struct ContentTransitionsWiringTests {
     /// Los dos esqueletos de la card: el Panel y el detalle de grupo. El Panel pasa por `panelLoadingSkeleton` desde el
     /// 28-nov-2026 (forma con datos cuando la última carga los tenía), que sin datos sigue siendo `yalaSkeleton`.
     @Test(arguments: [
-        ("Yala/App/Views/Panel/PanelView.swift", ".panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest,"),
+        ("Yala/App/Views/Panel/PanelView.swift", ".panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest || cubiertoPorLaEntrada,"),
         ("Yala/App/Views/Shared/SkeletonView.swift", "content.yalaSkeleton(isLoading)"),
         ("Yala/App/Views/Groups/GroupDetailView.swift", ".yalaSkeleton(!viewModel.isReady)"),
     ])

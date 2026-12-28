@@ -1124,6 +1124,7 @@ struct NeedCompactBar: View {
                         Capsule()
                             .fill(need.color)
                             .frame(width: max(barWidth * ratio, 6), height: 8)
+                            .barraViva(ratio)
                     }
                     .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { barWidth = $0 }
             }

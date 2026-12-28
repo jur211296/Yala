@@ -22,6 +22,8 @@ struct PanelFilterAndWidgetsSection: View {
     /// Panel progresivo (19-nov-2026): con Primeros pasos a medias la barra de período y filtros no sale; solo los widgets
     /// que la persona ya abrió (`PrimerosPasosPanelGate.showsFilterBar`).
     var showsFilterBar: Bool = true
+    /// El turno de la barra de filtros en la cascada de abrir el Panel; las secciones van detrás.
+    var primerTurno: Int = 0
 
     var body: some View {
         // `xxl` (32) y no `md` (12): entre dos sections tiene que haber MÁS
@@ -46,6 +48,7 @@ struct PanelFilterAndWidgetsSection: View {
                     showCustomPeriodPicker: $showCustomPeriodPicker,
                     onOpenFilters: onOpenFilters
                 )
+                .entradaDePanel(turno: primerTurno)
             }
 
             let thematicSections = orderedVisibleSections.filter {
@@ -53,8 +56,12 @@ struct PanelFilterAndWidgetsSection: View {
             }
             ForEach(thematicSections, id: \.self) { kind in
                 sectionView(for: kind)
+                    .entradaDePanel(
+                        turno: primerTurno + (showsFilterBar ? 1 : 0) + (thematicSections.firstIndex(of: kind) ?? 0))
             }
         }
+        // Al cambiar de período, las cifras de los widgets ruedan dígito a dígito (YAL-29).
+        .environment(\.cifrasRuedan, true)
     }
 
     // MARK: - Section Routing

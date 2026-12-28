@@ -583,6 +583,8 @@ struct CategoriesPieWidget: View {
             .chartAngleSelection(value: $selectedAngle)
             .dsAnimation(.easeInOut(duration: 0.2), value: selectedCategoryIDs, reduceMotion: reduceMotion)  // Smooth dimming
             .animation(nil, value: dataHash)  // Disable animation to prevent interpolation crashes
+            // La dona nueva entra con el resorte, ya construida: sus sectores no se interpolan (YAL-29).
+            .transition(.relevoDeDona(movimiento: Movimiento.activo(reduceMotion: reduceMotion)))
             .onChange(of: selectedAngle) {
                 if let angle = selectedAngle {
                     selectCategory(in: chartData, at: angle)

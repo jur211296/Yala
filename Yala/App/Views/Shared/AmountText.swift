@@ -44,6 +44,14 @@ struct AmountText: View {
     /// «Ocultar montos» del Panel: símbolo + `•••••`, sin cifra ni decimales (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Los widgets del Panel y las páginas de Estadísticas hacen rodar también las cifras que no son de un hero.
+    @Environment(\.cifrasRuedan) private var cifrasRuedan
+
+    /// Dígito a dígito (`CifraRodante`, YAL-29). Sin movimiento expresivo queda el `numericText` de `AmountRollModifier`.
+    private var ruedaDigitoADigito: Bool {
+        (animatesValue || cifrasRuedan) && Movimiento.activo(reduceMotion: reduceMotion)
+    }
 
     /// Cuánto puede encoger antes de cortarse. Con texto de accesibilidad, mucho más: una cifra con «…» en medio no se
     /// lee, y una pequeña sí (lote L28). A los tamaños de siempre no cambia nada.
@@ -94,25 +102,34 @@ struct AmountText: View {
                     .font(font)
                     .foregroundStyle(integerForegroundStyle)
             } else {
-                Text(runs.sign + runs.integer)
-                    .font(font)
-                    .foregroundStyle(integerForegroundStyle)
+                numero(runs.sign + runs.integer, font: font, estilo: integerForegroundStyle)
 
                 if let decimal = runs.decimal {
-                    Text("\(decimalSep)\(decimal)")
-                        .font(secondaryFont)
-                        .foregroundStyle(secondaryForegroundStyle)
+                    numero("\(decimalSep)\(decimal)", font: secondaryFont, estilo: secondaryForegroundStyle)
                 }
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(Self.minimumScale(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize))
+        // El símbolo y los decimales acompañan a la cifra cuando gana o pierde un dígito.
+        .animation(ruedaDigitoADigito ? Movimiento.rueda : nil, value: ruedaDigitoADigito ? formatted : nil)
         .modifier(AmountRollModifier(isEnabled: animatesValue, value: value))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(amountsHidden ? L10n.Panel.amountHidden : formatted)
     }
 
     // MARK: - Rodar la cifra
+
+    @ViewBuilder
+    private func numero(_ texto: String, font: Font, estilo: AnyShapeStyle) -> some View {
+        if ruedaDigitoADigito {
+            CifraRodante(texto: texto, font: font, estilo: estilo)
+        } else {
+            Text(texto)
+                .font(font)
+                .foregroundStyle(estilo)
+        }
+    }
 
     /// Hace rodar los dígitos de una cifra que cambia ya en pantalla (`animatesValue`). Fuera de los heros no pone
     /// nada: las filas de una lista no cargan ni estado ni tarea.

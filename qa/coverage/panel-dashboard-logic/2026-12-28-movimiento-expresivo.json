@@ -1,0 +1,17 @@
+{
+  "scenarioIDs": [
+    "MOVIMIENTO-EXPRESIVO-PANEL"
+  ],
+  "coverage": "unit:YalaTests/MovimientoPanel — abrir el Panel en cascada: el esqueleto aguanta hasta que están las cifras (con tope), los bloques entran una vez y el primero sin espera; con Reducir movimiento y en las pruebas de interfaz la pantalla es la de antes. El hueco vacío bajo el saldo y el recorrido se miraron cuadro a cuadro en una grabación del simulador (`-uitest-movimiento`).",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/Movimiento/**",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Views/Panel/PanelFilterAndWidgetsSection.swift",
+    "Yala/App/Views/Panel/TopCategoriesWidget.swift",
+    "Yala/App/Views/Panel/CategoriesPieWidget.swift",
+    "Yala/App/Views/Panel/NeedTrendWidget.swift",
+    "Yala/App/Views/Panel/Components/PanelSmallBarRow.swift",
+    "Yala/App/Views/Panel/TuGastoDelMes/TuGastoDelMesWidget.swift"
+  ]
+}

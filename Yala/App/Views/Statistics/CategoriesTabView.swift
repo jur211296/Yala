@@ -1989,6 +1989,9 @@ private struct AllCategoriesListContent: View {
     var onToggleExpanded: (() -> Void)?
     var onSelectCategory: ((PersistentIdentifier) -> Void)?
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Al cambiar de período, las filas se relevan con el resorte (`RelevoDeFilas`).
+    private var movimiento: Bool { Movimiento.activo(reduceMotion: reduceMotion) }
 
     /// Lo oculto («Sin X») ya llega fuera de `categories`: lo recorta el cálculo de la pantalla.
     private var visibleCategories: [CategorySpendingSummary] {
@@ -2006,7 +2009,8 @@ private struct AllCategoriesListContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             if let maxAmount = displayedCategories.map(\.amount).max() {
-                ForEach(displayedCategories) { summary in
+                ForEach(RelevoDeFilas.conPuesto(displayedCategories, movimiento: movimiento)) { fila in
+                    let summary = fila.fila
                     let isSelected = summary.isSelected(in: selectedCategoryIDs)
                     let isAnySelected = !selectedCategoryIDs.isEmpty
                     let shouldDim = isAnySelected && !isSelected
@@ -2030,6 +2034,7 @@ private struct AllCategoriesListContent: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("distribution_category_row")
+                    .transition(.relevoDeFila(puesto: fila.puesto, movimiento: movimiento))
                 }
 
                 if showExpandButton {
@@ -2072,6 +2077,9 @@ private struct AllSubcategoriesListContent: View {
     var onToggleExpanded: (() -> Void)?
     var onSelectSubcategory: ((PersistentIdentifier) -> Void)?
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Al cambiar de período, las filas se relevan con el resorte (`RelevoDeFilas`).
+    private var movimiento: Bool { Movimiento.activo(reduceMotion: reduceMotion) }
 
     /// Lo oculto («Sin X») ya llega fuera de `subcategories`: lo recorta el cálculo de la pantalla.
     private var visibleSubcategories: [SubcategorySpendingSummary] {
@@ -2089,7 +2097,8 @@ private struct AllSubcategoriesListContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             if let maxAmount = displayedSubcategories.map(\.amount).max() {
-                ForEach(displayedSubcategories) { summary in
+                ForEach(RelevoDeFilas.conPuesto(displayedSubcategories, movimiento: movimiento)) { fila in
+                    let summary = fila.fila
                     let isSelected = summary.persistentID.map { selectedSubcategoryIDs.contains($0) } ?? false
                     let isAnySelected = !selectedSubcategoryIDs.isEmpty
 
@@ -2117,6 +2126,7 @@ private struct AllSubcategoriesListContent: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("distribution_subcategory_row")
+                    .transition(.relevoDeFila(puesto: fila.puesto, movimiento: movimiento))
                 }
 
                 if showExpandButton {
@@ -2223,6 +2233,7 @@ private struct CategoryRowView: View {
                             Capsule()
                                 .fill(Color(hex: summary.colorHex))
                                 .frame(width: width, height: 6)
+                                .barraViva(maxAmount > 0 ? summary.amount / maxAmount : 0)
                         }
                     }
                     .frame(height: 6)
@@ -2326,6 +2337,7 @@ struct SubcategoryRowView: View {
                             Capsule()
                                 .fill(Color(hex: summary.colorHex ?? AppConstants.defaultColorHex))
                                 .frame(width: width, height: 6)
+                                .barraViva(maxAmount > 0 ? summary.amount / maxAmount : 0)
                         }
                     }
                     .frame(height: 6)

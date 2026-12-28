@@ -71,7 +71,7 @@ struct TabImplicitAnimationsWiringTests {
         ("Yala/App/Views/Statistics/DetailContainerView.swift",
          ".animation(reduceMotion ? nil : StagedTabSelection<DetailViewTab>.animation, value: selectedTab)"),
         ("Yala/App/Views/Shared/SegmentedPills.swift",
-         ".dsAnimation(DS.Animation.selection, value: selection, reduceMotion: reduceMotion)"),
+         ".dsAnimation(curva, value: selection, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Chat/ChatSheetView.swift",
          ".dsAnimation(DS.Animation.appear, value: viewModel.messages.count, reduceMotion: reduceMotion)"),
         // Cards C1 y C7 (transiciones de contenido, 2026-11-01): las cargas se funden. El esqueleto, en
