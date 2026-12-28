@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "PANEL-TENDENCIAS-APROX"
+  ],
+  "coverage": "unit:YalaTests/LoteAproximadosYPermisos/LoteAproximadosYPermisosTests (TendenciasDelPanelAproximadasTests) — la gráfica de saldo marca con «≈» el inicio, el globo, el promedio y la cifra de cada día según su propia tasa; Ingresos y Gastos, cada uno la de su lado.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/TrendsCarouselWidget.swift",
+    "Yala/App/Views/Panel/TrendChartView.swift",
+    "Yala/App/ViewModels/PanelViewModel.swift",
+    "Yala/App/Logic/PanelTrendSummaryLogic.swift",
+    "Yala/Services/TrendDataProcessor.swift"
+  ]
+}

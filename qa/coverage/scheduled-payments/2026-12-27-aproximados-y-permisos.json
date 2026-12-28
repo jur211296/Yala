@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "PAGOS-APROX-TASA"
+  ],
+  "coverage": "unit:YalaTests/LoteAproximadosYPermisos/LoteAproximadosYPermisosTests (PagosConTasaAproximadaTests) — «Te falta pagar», «Pagaste X de Y», las cápsulas y la tarjeta pequeña del Panel llevan «≈» si lo convertido con una tasa aproximada pesa el 5 % o más; con tasas exactas, no.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Views/Planning/ScheduledPaymentsListView.swift",
+    "Yala/App/Views/Planning/Components/ScheduledPaymentStatusViews.swift",
+    "Yala/App/ViewModels/ScheduledPaymentsViewModel.swift"
+  ]
+}
