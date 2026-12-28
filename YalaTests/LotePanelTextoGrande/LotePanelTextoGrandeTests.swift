@@ -4,7 +4,7 @@
 //
 //  Lote del Panel (YAL-791): las tarjetas pequeñas crecen con su contenido y con texto normal miden lo de siempre
 //  (YAL-686), las fechas de la gráfica del saldo caben con texto de accesibilidad, «Entradas y salidas» no pinta «+0» ni
-//  «-0» (YAL-466), el chip de la ayuda pasa a otra línea y el saldo inicial de Grupos vuelve a mirar al confirmar.
+//  «-0», el chip de la ayuda pasa a otra línea y el saldo inicial de Grupos vuelve a mirar al confirmar.
 //
 
 import SwiftUI
