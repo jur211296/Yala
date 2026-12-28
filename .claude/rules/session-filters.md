@@ -219,3 +219,11 @@ forma de la hoja de «Más filtros» (aplicado a cada toque, el Panel deducía �
 dejaría pasar nada (`RecordsQuickCategorySelectionLogic.committed`). Una cápsula nueva va dentro de la banda, no en otro
 carrusel horizontal. Pin: `RecordsQuickFilters23Tests`, `RecordsQuickFiltersMultiSelectTests`,
 `RecordsQuickFilters23UITests`, `RecordsQuickFiltersRowUITests`.
+
+## El período predeterminado se lee y se escribe por `DefaultPeriodStorage`
+
+La clave `defaultPeriod` viaja entre dispositivos, y una versión que no conoce el valor abre en «Todo el tiempo»
+(`SessionState.init`). Un caso nuevo de `DetailPeriod` que se pueda elegir ahí no se escribe tal cual: se guarda el período
+parecido que las versiones viejas entienden y el nuevo va en una clave propia, que vale mientras las dos coincidan. Así van
+«Mi mes» y «Mi mes pasado» (YAL-788). No leas `DetailPeriod(rawValue:)` de esa clave a mano: perderías el ciclo. Pin:
+`YalaTests/CicloDeCobro/`.

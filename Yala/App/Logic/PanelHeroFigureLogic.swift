@@ -135,12 +135,12 @@ enum PeriodTenseLogic {
         calendar: Calendar = userConfiguredCalendar()
     ) -> Bool {
         switch period {
-        case .lastMonth, .lastYear:
+        case .lastMonth, .lastPayCycle, .lastYear:
             return true
         case .custom:
             guard let customRange else { return false }
             return customRange.end < calendar.startOfDay(for: now)
-        case .thisWeek, .last7Days, .last30Days, .thisMonth, .thisYear, .allTime:
+        case .thisWeek, .last7Days, .last30Days, .thisMonth, .payCycle, .thisYear, .allTime:
             return false
         }
     }

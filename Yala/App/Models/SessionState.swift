@@ -175,6 +175,19 @@ class SessionState {
         applyPeriod(period, customRange: customRange)
     }
 
+    /// Guarda el día en que te pagan. Con «Mi mes» ya puesto, el período es el mismo y nadie se enteraría: se rehace su
+    /// intervalo y las pantallas vuelven a calcular. Un ciclo del día de antes, al que llevaron las flechas, se olvida: con
+    /// el día nuevo sería un rango personalizado que la persona no eligió.
+    func savePayday(_ day: Int) {
+        if let range = customDateRange, CicloDeCobroLogic.isCycle(range, calendar: userConfiguredCalendar()) {
+            customDateRange = nil
+        }
+        CicloDeCobroStore.shared.save(day: day)
+        guard selectedPeriod.isPayCycle else { return }
+        globalFilters.dateInterval = selectedPeriod.dateInterval(customRange: customDateRange)
+        incrementDataVersion()
+    }
+
     /// El tamaño de paso con el que las flechas de Estadísticas llegaron al rango propio de ahora (UX 2.2 · L11-3).
     /// Cualquier otra elección lo borra.
     private(set) var periodStepUnit: PeriodStepLogic.Unit?
@@ -1119,9 +1132,7 @@ class SessionState {
 
     init() {
         // Load default period from AppStorage or fallback to .allTime
-        if let rawValue = UserDefaults.standard.string(forKey: "defaultPeriod"),
-            let period = DetailPeriod(rawValue: rawValue)
-        {
+        if let period = DefaultPeriodStorage.read(.standard) {
             self.selectedPeriod = period
         } else {
             self.selectedPeriod = .allTime

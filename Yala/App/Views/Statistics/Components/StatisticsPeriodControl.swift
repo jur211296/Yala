@@ -59,7 +59,9 @@ struct StatisticsPeriodControl: View {
     }
 
     private var rangeText: String? {
-        PeriodStepLogic.rangeText(period: selection.period, customRange: selection.customRange)
+        // Leer el día engancha la línea a su cambio: con «Mi mes» puesto, cambiarlo no cambia la selección.
+        _ = CicloDeCobroStore.shared.day
+        return PeriodStepLogic.rangeText(period: selection.period, customRange: selection.customRange)
     }
 
     var body: some View {
@@ -76,6 +78,7 @@ struct StatisticsPeriodControl: View {
                         choose(period, customRange: nil, stepUnit: nil, motion: .fade)
                     },
                     onCustomTapped: onCustomTapped,
+                    offersPayCycle: true,
                     titleMotion: titleMotion
                 )
                 .equatable()

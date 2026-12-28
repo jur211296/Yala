@@ -16,7 +16,7 @@ paths:
 
 <!-- PARTES:inicio — generado por scripts/reglas_partidas.py, no editar a mano -->
 
-## Las partes (201 reglas en 7 archivos)
+## Las partes (203 reglas en 7 archivos)
 
 > Cada parte se carga sola al tocar un archivo de sus rutas. **Si tu tarea es de un tema cuya parte no
 > se ha cargado, ábrela entera con `Read`**: caben sin cortarse. Una cita del tipo «regla «X» de este
@@ -192,6 +192,7 @@ Trampas medidas de SwiftUI: listas, scroll, teclado, texto grande, accesibilidad
 - Una cadena larga de `onChange` puede compilar en local y no en el CI (medido 2026-09-29 con Xcode 26.6 en el CI; desde el…
 - Forms con `TextField`/`TextEditor`/`SecureField`
 - Swift Charts `.annotation { }` NO propaga environment objects `@Observable`
+- Un `Menu` no pasa de unos 518 pt de alto en ningún iPhone
 
 ### [`diseno/layout-adaptativo.md`](diseno/layout-adaptativo.md)
 
@@ -227,6 +228,7 @@ iPad e iPhone apaisado: raíz, lista-detalle, rejillas en pares y cabeceras.
 - Un widget solo en su fila ocupa la fila entera solo si sabe repartir su contenido
 - Un hero (la cabecera con la cifra grande de una página) es un `HeroHeader`
 - Una cifra de cabecera fuera del Panel lleva el hero CLARO: `HeroClaroHeader(label:period:figure:detail:)`, con `HeroInfoButton`…
+- La cifra grande se elige una vez y vale en el Panel, Estadísticas y Registros (opción C de Jürgen, 27-dic-2026, YAL-24; sustituye…
 - Con poco ALTO, la cabecera de resumen se compacta: `SummaryHeaderStack(period:caption:figure:detail:)`
 - Estadísticas › Registros abre el registro en un panel, no en un split
 - Estadísticas › Registros es IDÉNTICA a la pestaña Registros (Jürgen, 2026-11-17).

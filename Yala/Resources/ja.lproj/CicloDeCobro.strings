@@ -1,0 +1,18 @@
+/*
+  CicloDeCobro.strings
+  Yala
+
+  «Mi mes»: el mes que va de día de cobro a día de cobro (YAL-788). El menú de período, la hoja del día y Ajustes. Tabla
+  propia, leída con el idioma de la app (`CicloDeCobroText`).
+*/
+
+"cicloDeCobro.name" = "マイ月間";
+"cicloDeCobro.lastName" = "先月のマイ月間";
+"cicloDeCobro.what" = "給料日から始まります";
+"cicloDeCobro.whatWithDates" = "給料日から · %@";
+"cicloDeCobro.day.row" = "給料日：%@日";
+"cicloDeCobro.day.title" = "給料日は何日ですか？";
+"cicloDeCobro.day.explanation" = "給料日に始まり、次の給料日の前日に終わります。";
+"cicloDeCobro.day.shortMonths" = "短い月は、月の最終日に始まります。";
+"cicloDeCobro.day.cards" = "お金が入る日です。クレジットカードの締め日や支払日は変わりません。";
+"cicloDeCobro.day.option" = "%@日";

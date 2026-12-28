@@ -1,0 +1,18 @@
+/*
+  CicloDeCobro.strings
+  Yala
+
+  «Mi mes»: el mes que va de día de cobro a día de cobro (YAL-788). El menú de período, la hoja del día y Ajustes. Tabla
+  propia, leída con el idioma de la app (`CicloDeCobroText`).
+*/
+
+"cicloDeCobro.name" = "Mijn maand";
+"cicloDeCobro.lastName" = "Mijn vorige maand";
+"cicloDeCobro.what" = "Begint op je salarisdag";
+"cicloDeCobro.whatWithDates" = "Vanaf je salarisdag · %@";
+"cicloDeCobro.day.row" = "Je salarisdag: %@";
+"cicloDeCobro.day.title" = "Wanneer komt je salaris?";
+"cicloDeCobro.day.explanation" = "Hij begint op je salarisdag en eindigt de dag voor de volgende.";
+"cicloDeCobro.day.shortMonths" = "In kortere maanden begint hij op de laatste dag.";
+"cicloDeCobro.day.cards" = "Dit is de dag waarop je geld binnenkomt. De afsluitdag en betaaldag van je creditcards veranderen niet.";
+"cicloDeCobro.day.option" = "Dag %@";

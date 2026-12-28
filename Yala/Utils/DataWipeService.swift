@@ -341,6 +341,7 @@ final class DataWipeService {
         // La copia en memoria de «Pagos que se repiten» vuelve a leer lo que el PASO 2 dejó: la app sigue abierta.
         RecurringProposalPreferences.shared.reloadFromDisk()
         CifraGrandeStore.shared.reloadFromDisk()
+        CicloDeCobroStore.shared.reloadFromDisk()
         // «Deshacer importación» ofrecía durante 24 h deshacer unos registros que el PASO 1 ya se llevó.
         ImportUndoService.forgetAfterWipe()
 
@@ -1647,6 +1648,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: "budgetAlertsEnabled")    // Default: false
         RecurringProposalPreferences.Keys.personPreferences.forEach { defaults.removeObject(forKey: $0) }  // «Proponer pagos que se repiten». Default: true
         CifraGrandeStore.Keys.all.forEach { defaults.removeObject(forKey: $0) }  // La cifra grande elegida. Default: «Tu saldo hoy»
+        CicloDeCobroStore.Keys.all.forEach { defaults.removeObject(forKey: $0) }  // El día en que te pagan («Mi mes»). Default: sin elegir
         defaults.removeObject(forKey: "groupSettlementRemindersEnabled")    // Default: false
 
         // --- Grupos (toggles personales de visibilidad/bridge) ---

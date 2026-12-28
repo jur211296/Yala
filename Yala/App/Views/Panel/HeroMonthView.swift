@@ -87,6 +87,8 @@ struct HeroMonthView: View {
                 customDateRange: customDateRange,
                 onSelect: onSelectPeriod,
                 onCustomTapped: onCustomPeriodTapped,
+                offersPayCycle: true,
+                showsPayCycleDates: true,
                 titleMotion: reduceMotion ? nil : .fade
             )
             .animation(reduceMotion ? nil : DS.Animation.selection, value: selectedPeriod)

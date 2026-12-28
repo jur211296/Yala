@@ -21,6 +21,7 @@ enum DateAlignmentHelper {
     enum AlignmentStrategy {
         case calendarYear   // Exact date -1 year
         case dayOfMonth     // Same day of month (13 → 13)
+        case payCycleDay    // Same day of the neighbouring pay cycle (3 nov → 3 dic)
         case dayOfWeek      // Same day of week (Mon → Mon)
         case proportional   // Position-based (day 1 → day 1)
     }
@@ -43,6 +44,8 @@ enum DateAlignmentHelper {
             case .thisMonth, .lastMonth:
                 // Monthly periods: align by day of month (13↔13)
                 return .dayOfMonth
+            case .payCycle, .lastPayCycle:
+                return .payCycleDay
             case .last7Days, .last30Days, .custom, .thisYear, .lastYear, .allTime:
                 // Rolling/custom periods: proportional mapping (day 1↔day 1)
                 return .proportional
@@ -76,6 +79,11 @@ enum DateAlignmentHelper {
             let lastDayOfMonth = calendar.range(of: .day, in: .month, for: currentInterval.start)?.upperBound ?? 28
             components.day = min(dayOfMonth, lastDayOfMonth - 1)
             return calendar.date(from: components) ?? previousDate
+
+        case .payCycleDay:
+            return CicloDeCobroLogic.dayInCurrentCycle(
+                of: previousDate, currentStart: currentInterval.start, previousStart: previousInterval.start,
+                calendar: calendar)
 
         case .dayOfWeek:
             // Align by day of week: Mon → Mon, Tue → Tue
@@ -119,6 +127,10 @@ enum DateAlignmentHelper {
             let lastDayOfMonth = calendar.range(of: .day, in: .month, for: previousInterval.start)?.upperBound ?? 28
             components.day = min(dayOfMonth, lastDayOfMonth - 1)
             return calendar.date(from: components) ?? currentDate
+
+        case .payCycleDay:
+            return CicloDeCobroLogic.dayInPreviousCycle(
+                of: currentDate, previousStart: previousInterval.start, calendar: calendar)
 
         case .dayOfWeek:
             // Inverse: get weekday from current, find same in previous week
@@ -201,7 +213,11 @@ enum DateAlignmentHelper {
         // (día equivalente COMPLETO, `.contains` cerrado) DIFIERE del pipeline de la
         // curva (`clippedPreviousPoints`, padding ±1d sobre puntos) — el hero filtra
         // TX crudas, no puntos; no asumir paridad de borde entre ambos.
-        let endOfEquivalentDay = calendar.date(byAdding: .day, value: 1, to: mapped) ?? mapped
+        let dayAfter = calendar.date(byAdding: .day, value: 1, to: mapped) ?? mapped
+        // «Mi mes», al inicio de su día: si el equivalente empieza a la 01:00 (cambio de hora a medianoche), sumarle un día
+        // daba la 01:00 del siguiente y contaba lo fechado ese día a las 00:00. Solo ahí: con `.proportional`, `mapped` no
+        // es una medianoche y bajarlo perdería el día entero.
+        let endOfEquivalentDay = period.isPayCycle ? calendar.startOfDay(for: dayAfter) : dayAfter
 
         // Clamp al rango del previo: neutraliza el rollover del mes destino más
         // corto (ej. hoy día 31, junio 30d → mapped+1 se pasa → clamp a fin del
@@ -401,13 +417,13 @@ enum DateAlignmentHelper {
         comparisonMode: ComparisonMode
     ) -> Bool {
         switch period {
-        case .thisMonth:
+        case .thisMonth, .payCycle:
             return comparisonMode == .month
         case .thisWeek:
             return comparisonMode == .month
         case .thisYear:
             return true
-        case .last7Days, .last30Days, .lastMonth, .lastYear, .allTime, .custom:
+        case .last7Days, .last30Days, .lastMonth, .lastPayCycle, .lastYear, .allTime, .custom:
             return false
         }
     }

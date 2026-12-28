@@ -66,7 +66,7 @@ struct WidgetDataServiceIntervalTests {
     }
 
     /// Todos los períodos con contraparte 1:1 entre `WidgetPeriod` y `DetailPeriod`.
-    /// (`WidgetPeriod` no tiene `.custom`; `DetailPeriod` sí, se excluye.)
+    /// (`WidgetPeriod` no tiene `.custom` ni «Mi mes»; `DetailPeriod` sí, se excluyen.)
     private var mirroredPeriods: [DetailPeriod] {
         [.thisWeek, .last7Days, .last30Days, .thisMonth,
          .lastMonth, .thisYear, .lastYear, .allTime]
@@ -126,7 +126,7 @@ struct WidgetDataServiceIntervalTests {
             let start = calendar.date(byAdding: .year, value: -10, to: startOfToday) ?? startOfToday
             return DateInterval(start: start, end: endOfToday)
 
-        case .custom:
+        case .payCycle, .lastPayCycle, .custom:
             // WidgetPeriod no tiene `.custom`; nunca se ejerce aquí.
             let startOfMonth = calendar.date(
                 from: calendar.dateComponents([.year, .month], from: now)) ?? startOfToday

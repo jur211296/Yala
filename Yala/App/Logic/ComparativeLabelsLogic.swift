@@ -107,7 +107,7 @@ enum ComparativeLabelsLogic {
         case .last7Days: return L10n.UXL18.chipPrevious7Days
         case .last30Days: return L10n.UXL18.chipPrevious30Days
         case .thisMonth, .lastMonth: return L10n.UXL18.chipPreviousMonth
-        case .thisYear, .lastYear, .allTime, .custom: return L10n.UXL18.chipPreviousPeriod
+        case .payCycle, .lastPayCycle, .thisYear, .lastYear, .allTime, .custom: return L10n.UXL18.chipPreviousPeriod
         }
     }
 

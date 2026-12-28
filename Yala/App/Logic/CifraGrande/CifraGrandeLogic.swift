@@ -106,7 +106,7 @@ enum CifraGrandeLogic {
             case .thisYear: return CifraGrandeText.leftThisYear
             case .lastMonth: return CifraGrandeText.leftLastMonth
             case .lastYear: return CifraGrandeText.leftLastYear
-            case .last7Days, .last30Days, .allTime, .custom:
+            case .last7Days, .last30Days, .payCycle, .lastPayCycle, .allTime, .custom:
                 return isClosed ? CifraGrandeText.leftPast : CifraGrandeText.left
             }
         }

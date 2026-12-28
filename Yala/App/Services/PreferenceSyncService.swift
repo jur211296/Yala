@@ -527,8 +527,7 @@ final class PreferenceSyncService {
     /// AMBAS ramas (`applyRemoteValues` y `applyPulledPrefs`) — byte-idéntico al bloque previo.
     private func applyMergeOutcome(formattingChanged: Bool, weekdayChanged: Bool) {
         // Push to SessionState (critical: init() already ran with possibly empty values)
-        if let rawPeriod = local.string(forKey: PrefSyncKey.defaultPeriod.rawValue),
-           let period = DetailPeriod(rawValue: rawPeriod) {
+        if let period = DefaultPeriodStorage.read(local) {
             SessionState.shared.selectedPeriod = period
         }
 

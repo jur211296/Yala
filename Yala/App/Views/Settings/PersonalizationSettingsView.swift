@@ -415,10 +415,13 @@ private struct PeriodPickerSheet: View {
     let onSelect: (DetailPeriod) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var isChoosingPayday = false
+    private var payday: Int? { CicloDeCobroStore.shared.day }
 
     /// Exclude .custom - default period should be relative, not absolute dates
+    /// «Mi mes pasado» sale cuando ya se eligió el día en que te pagan, como en el menú de período.
     private var availablePeriods: [DetailPeriod] {
-        DetailPeriod.allCases.filter { $0 != .custom }
+        DetailPeriod.allCases.filter { $0 != .custom && ($0 != .lastPayCycle || payday != nil) }
     }
 
     var body: some View {
@@ -448,6 +451,19 @@ private struct PeriodPickerSheet: View {
                 }
             }
         }
+        .sheet(isPresented: $isChoosingPayday) {
+            CicloDeCobroDiaSheet { day in
+                SessionState.shared.savePayday(day)
+                onSelect(.payCycle)
+            }
+        }
+    }
+
+    /// Bajo «Mi mes», qué es o sus fechas.
+    private func caption(for period: DetailPeriod) -> String? {
+        guard period.isPayCycle else { return nil }
+        guard let dates = period.payCycleDates() else { return CicloDeCobroText.whatItIs }
+        return period == .payCycle ? CicloDeCobroText.whatItIsWithDates(dates) : dates
     }
 
     @ViewBuilder
@@ -456,12 +472,24 @@ private struct PeriodPickerSheet: View {
 
         Button {
             DS.Haptic.selection()
-            onSelect(period)
+            if period == .payCycle, payday == nil {
+                isChoosingPayday = true
+            } else {
+                onSelect(period)
+            }
         } label: {
             HStack {
-                Text(period.displayName)
-                    .font(DS.Typography.body.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(.thPrimaryText)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(period.shortName)
+                        .font(DS.Typography.body.weight(isSelected ? .semibold : .regular))
+                        .foregroundStyle(.thPrimaryText)
+                    if let caption = caption(for: period) {
+                        Text(caption)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(.thSecondaryText)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
 
                 Spacer()
 

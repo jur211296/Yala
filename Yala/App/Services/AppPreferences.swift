@@ -179,7 +179,8 @@ final class AppPreferences {
     var defaultPeriod: DetailPeriod = .thisMonth {
         didSet {
             guard oldValue != defaultPeriod else { return }
-            persistString(defaultPeriod.rawValue, forKey: Keys.defaultPeriod, synced: true)
+            if !isLoadingFromDefaults { DefaultPeriodStorage.writePayCycle(defaultPeriod, to: defaults) }
+            persistString(DefaultPeriodStorage.compatible(defaultPeriod).rawValue, forKey: Keys.defaultPeriod, synced: true)
         }
     }
 
@@ -1284,7 +1285,7 @@ final class AppPreferences {
         }
 
         // Session / Period
-        if let raw = defaults.string(forKey: Keys.defaultPeriod), let period = DetailPeriod(rawValue: raw) {
+        if let period = DefaultPeriodStorage.read(defaults) {
             defaultPeriod = period
         }
         if defaults.object(forKey: Keys.firstWeekday) != nil,
