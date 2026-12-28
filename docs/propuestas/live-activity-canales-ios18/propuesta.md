@@ -11,6 +11,12 @@
 > `LIVEACTIVITY_CORREO_CANAL` apagada en staging y en producción: la medición contra APNs sigue pendiente. Lo medido y lo que
 > falta medir: «Medición del 24-dic-2026». Lo construido: «Construido en YAL-761».
 
+> **Estado, 27-dic-2026 (YAL-761):** encendida. Jürgen dio el OK (t2581u) tras la QA del iPhone 14 contra staging: la tarjeta
+> se fue sola las 7 veces y `POST /v1/debug/canales` respondió `ok: true`
+> (`tickets/done/qa-liveactivity-canales-iphone-14.md`). `LIVEACTIVITY_CORREO_CANAL` queda en `"on"` en los dos entornos y la
+> migración 0012 está aplicada en las dos bases. Staging ya la usaba; **producción la usa desde que Dan despliegue el Gateway**.
+> Sin probar: guardar el gasto desde otro teléfono, porque no hay un segundo iPhone de pruebas.
+
 ## En una frase
 
 Con un canal por tarjeta, el servidor puede cerrar la tarjeta del correo en todos los teléfonos de la cuenta sin
