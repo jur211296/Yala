@@ -1218,14 +1218,14 @@ describe("el aviso del gasto", () => {
 describe("wrangler.toml", () => {
   // Nació apagada; se encendió en staging y producción con el despliegue del 18-dic-2026 y el repo lo refleja (YAL-629).
   // La de Apple Pay por push sigue apagada: encender una no enciende la otra.
-  // La de canales entra apagada en los dos: en staging falta medirla (`/v1/debug/canales`) y en producción, la QA (YAL-761).
-  it("encendida en los dos entornos, la de Apple Pay y la de canales siguen apagadas, y los dos tienen el cron de cada minuto", () => {
+  // La de canales se encendió en los dos por decisión de Jürgen del 27-dic-2026, tras la QA del iPhone 14 (YAL-761).
+  it("encendida en los dos entornos y por canal, la de Apple Pay sigue apagada, y los dos tienen el cron de cada minuto", () => {
     const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
     const seccion = (nombre: string) => toml.split(`\n[${nombre}]\n`)[1].split(/\n\[/)[0];
     for (const s of ["vars", "env.production.vars"]) {
       expect(seccion(s)).toMatch(/^LIVEACTIVITY_CORREO = "on"$/m);
       expect(seccion(s)).toMatch(/^LIVEACTIVITY_PUSH = "off"$/m);
-      expect(seccion(s)).toMatch(/^LIVEACTIVITY_CORREO_CANAL = "off"$/m);
+      expect(seccion(s)).toMatch(/^LIVEACTIVITY_CORREO_CANAL = "on"$/m);
     }
     for (const s of ["triggers", "env.production.triggers"]) expect(seccion(s)).toContain('crons = ["* * * * *"]');
   });
