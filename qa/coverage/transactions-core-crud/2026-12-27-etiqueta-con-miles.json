@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "ETIQUETA-CON-MILES-TRANSACTIONS-CORE-CRUD"
+  ],
+  "coverage": "unit:YalaTests/LoteGuardadoYTipoDeCambio/EtiquetaConMilesTests — guardar o editar un movimiento poniéndole una etiqueta que llevan 20.000 no carga sus movimientos; en la app, en el disco, en el historial de iCloud y en la nube queda igual que con la asignación normal.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Logic/AltaEnCuentaGrande/AltaDeMovimiento.swift",
+    "Yala/Models/TransactionItem+TagsCSVMirror.swift",
+    "Yala/App/ViewModels/NewTransactionViewModel.swift",
+    "Yala/Services/TransferPairFactory.swift",
+    "Yala/App/ViewModels/ChatAssistantViewModel.swift"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "INTERESES-TARJETA-GRANDE-CUOTAS-2-4"
+  ],
+  "coverage": "unit:YalaTests/LoteGuardadoYTipoDeCambio/EtiquetaConMilesTests — apuntar 8 intereses de cortes pasados en una tarjeta con 20.000 movimientos no carga su lista (de ~445 a ~37 ms) y quedan con su cuenta y su categoría.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Services/InteresCuotas/InteresCuotasService.swift"
+  ]
+}

@@ -91,12 +91,19 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   `DataWipeService` y los borrados del canal de la nube. Lo fijan `YalaTests/LoteL30MilesDeRegistros/`.
 
 - **Un alta suelta enlaza con `AltaDeMovimiento.insertar`, no con `tx.account = cuenta` (medido el 2026-12-25, YAL-120).**
-  Asignar la cuenta o la categoría hace que SwiftData cargue de disco su lista entera de movimientos: ~170 y ~225 ms con
-  20.000, y otra vez tras cada guardado si no están en memoria. El ayudante escribe solo el lado del movimiento
-  (`persistentBackingData`). ⇒ dos límites: **entre el alta y el `save()` nadie lee `cuenta.transactions`** (aún no trae el
-  nuevo; por eso el gasto de grupo, que llama al puente antes de guardar, no lo usa) y **solo vale para altas**: lo ya
-  guardado va por el setter. Las etiquetas siguen cargando la suya (ticket `2026-12-25-etiqueta-con-miles-congela-el-alta`).
-  Lo fija `YalaTests/InsertarEnCuentaGrande/`.
+  Asignar la cuenta, la categoría o una etiqueta hace que SwiftData cargue de disco su lista entera de movimientos: ~170,
+  ~225 y ~350 ms con 20.000, y otra vez tras cada guardado si no están en memoria. El ayudante escribe solo el lado del
+  movimiento (`persistentBackingData`), y el historial del almacén queda idéntico. ⇒ dos límites: **entre el alta y el
+  `save()` nadie lee `cuenta.transactions`** ni `etiqueta.transactions` (aún no traen el nuevo; por eso el gasto de grupo,
+  que llama al puente antes de guardar, y el canal de la nube no lo usan) y **solo vale para altas**: lo ya guardado va por
+  el setter. La excepción es **añadir** una etiqueta al editar (`AltaDeMovimiento.etiquetar`): quitarla así cambia la memoria
+  y no el disco, así que quitar va por la asignación normal (medido el 2026-12-27, YAL-785).
+  Lo fijan `YalaTests/InsertarEnCuentaGrande/` y `YalaTests/LoteGuardadoYTipoDeCambio/`.
+- **Asignar un dueño lo marca como cambiado, y guardar reescribe su fila ENTERA (medido el 2026-12-27, YAL-785).** Un
+  contexto que guarda por su cuenta mientras otro cambia esa cuenta devuelve el nombre, el color o el saldo a su valor viejo.
+  ⇒ quien cree movimientos en un contexto propio enlaza con `AltaDeMovimiento.enlazarEnLote`, que no marca al dueño, y si
+  vigila a los dueños los saca de los movimientos creados, porque `changedModelsArray` ya no los trae
+  (`ImportFueraDelHilo.owners(of:)`).
 
 - **Acciones post-accept de un CKShare = intent PERSISTENTE reconciliable, nunca one-shot (bug Pia 2026-07-11):** toda acción tras `container.accept` que dependa de estado local sincronizado (p.ej. crear el `SplitMember` del invitado, que exige el `SplitGroup` de la zona) NUNCA debe ser un one-shot gateado por `if let` sobre estado que puede no haber llegado — la zona compartida tarda ≥60s en bajar (ventana export-only) y el skip silencioso deja al usuario "unido" sin member: el owner jamás recibe la solicitud y NADIE lo reintenta. Patrón vigente: `PendingJoinStore` (intent persistente, TTL 7d) + `GroupJoinReconciler` (3 triggers: acceptShare/boot/foreground, decisión pura en `GroupJoinReconcileLogic`) + `GroupJoinIntentTracker` (@Observable — la UI muestra la fase REAL; el "¡Todo listo!" del onboarding SOLO con member confirmado, jamás como fallback defensivo). Corolario de notifs: en el PRIMER import de una zona recién unida los members preexistentes clasifican como "nuevos" → `MemberChangeNotificationLogic` exige baseline (`SplitGroup.initialMemberImportStartedAt`, set en applyGroupMeta rama NUEVO, clear en `didFetchRecordZoneChanges`, ventana 15 min auto-sana) + autoexclusión por identidad (`memberID` del record vs `cachedRecordName`) — sin eso, el invitado recibía "Jür se unió al grupo" por el member del owner.
 

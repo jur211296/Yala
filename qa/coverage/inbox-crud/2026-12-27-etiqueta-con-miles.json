@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "ETIQUETA-CON-MILES-INBOX-CRUD"
+  ],
+  "coverage": "unit:YalaTests/LoteGuardadoYTipoDeCambio/EtiquetaConMilesTests — aprobar un borrador con etiqueta, de uno en uno y en lote, va por el camino directo.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/Services/DraftService.swift",
+    "Yala/App/Views/Inbox/InboxDraftEditSheet.swift"
+  ]
+}

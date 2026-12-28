@@ -519,7 +519,7 @@ final class DraftService {
         if let draftTagIDs = draft.resolvedTagIDs(scheduleBackfill: true), !draftTagIDs.isEmpty {
             do {
                 let resolved = try TagResolver.fetch(ids: draftTagIDs, in: context)
-                transaction.setTags(from: resolved)
+                AltaDeMovimiento.etiquetar(transaction, con: resolved, en: context)
             } catch {
                 #if DEBUG
                 print("DraftService: approveDraft tag fetch error: \(error)")
@@ -751,7 +751,7 @@ final class DraftService {
             if let draftTagIDs = draft.resolvedTagIDs(scheduleBackfill: true), !draftTagIDs.isEmpty {
                 do {
                     let resolved = try TagResolver.fetch(ids: draftTagIDs, in: context)
-                    transaction.setTags(from: resolved)
+                    AltaDeMovimiento.etiquetar(transaction, con: resolved, en: context)
                 } catch {
                     #if DEBUG
                     print("DraftService: approveDraft tag fetch error: \(error)")

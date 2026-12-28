@@ -22,6 +22,9 @@ extension TransactionItem {
 
     /// Single writer for transaction tags. Keeps M2M + CSV in sync.
     /// All `transaction.tags = ...` mutations MUST go through this helper.
+    ///
+    /// Guardar UN movimiento va por `AltaDeMovimiento.etiquetar`: aquí, asignar carga todos los movimientos de cada etiqueta
+    /// (350 ms con una que llevan 20.000).
     func setTags(from tags: [Tag]) {
         self.tags = tags
         self.tagIDs = CSVMirrorCodec.encode(tags.map(\.id))
