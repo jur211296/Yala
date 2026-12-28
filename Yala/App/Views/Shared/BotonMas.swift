@@ -475,7 +475,7 @@ struct BotonMasHoja: View {
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 opcionesLayout {
-                    ForEach(opciones) { opcion in
+                    ForEach(Array(opciones.enumerated()), id: \.element.id) { puesto, opcion in
                         Button {
                             DS.Haptic.selection()
                             elegir(opcion.id)
@@ -486,6 +486,7 @@ struct BotonMasHoja: View {
                         .accessibilityLabel(opcion.texto)
                         .accessibilityValue(opcion.conCandado ? L10n.Accessibility.proFeature : "")
                         .accessibilityIdentifier(opcion.id)
+                        .saltoDeOpcion(puesto: puesto)
                     }
                 }
                 Text(BotonMasText.holdHint)

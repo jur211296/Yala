@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "MOVIMIENTO-EXPRESIVO-GUARDAR",
+    "MOVIMIENTO-EXPRESIVO-MAS"
+  ],
+  "coverage": "xcuitest:YalaUITests/MovimientoAcciones/MovimientoAccionesUITests.swift#test_guardar_laFilaAparece_yElPanelSigueVivo + unit:YalaTests/MovimientoAcciones — al aceptar «Gasto guardado» el registro vuela a su fila de Últimos registros si se ve entera, y si no, final discreto; la fila nunca se queda escondida y el Panel sigue vivo; las opciones del «+» saltan y se pueden tocar. Con Reducir movimiento, como antes. El recorrido se miró cuadro a cuadro en el simulador (claro, oscuro y con montos ocultos) y en el iPhone 14.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/Movimiento/VueloDelGasto.swift",
+    "Yala/App/DesignSystem/Movimiento/SaltoDeOpcion.swift",
+    "Yala/App/Views/Transactions/NewTransactionView.swift",
+    "Yala/App/Views/Panel/RecentRecordsWidget.swift",
+    "Yala/App/Views/Shared/BotonMas.swift"
+  ]
+}

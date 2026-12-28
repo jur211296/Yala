@@ -469,7 +469,7 @@ struct NewTransactionView: View {
                     if viewModel.showNotificationPrimer {
                         showingNotificationPrimer = true
                     } else {
-                        dismiss()
+                        closeWithFlight()
                     }
                 },
                 onCreateAnother: {
@@ -523,7 +523,9 @@ struct NewTransactionView: View {
                 recurrence: successRecurrence
             )
             .transition(.opacity.combined(with: .scale(scale: 0.95)))
-            .sheet(isPresented: $showingNotificationPrimer, onDismiss: { dismiss() }) {
+            // Editar, «Registrar otro» o deslizar: sin «Aceptar» no hay vuelo.
+            .onDisappear { VueloDelGasto.shared.olvidar() }
+            .sheet(isPresented: $showingNotificationPrimer, onDismiss: { closeWithFlight() }) {
                 NotificationPrimerSheet()
             }
             .modifier(SuccessOfferSheets(
@@ -2434,6 +2436,19 @@ struct NewTransactionView: View {
         close?()
     }
 
+    /// El registro recién guardado; en una transferencia, la pata que sale.
+    private var savedRecord: TransactionItem? {
+        viewModel.editingTransaction ?? viewModel.editingTransferPair?.out
+    }
+
+    /// Cierra «Gasto guardado» y manda el registro volando a su fila (`VueloDelGasto`).
+    private func closeWithFlight() {
+        if Movimiento.activo(reduceMotion: reduceMotion), let record = savedRecord, !record.isDeleted {
+            VueloDelGasto.shared.lanzar(record, tema: theme, preferencias: appPreferences)
+        }
+        dismiss()
+    }
+
     /// - Parameter primer: el momento del permiso de notificaciones que se pide al salir de la pantalla («Aceptar»): el
     ///   tercer registro, o el primer pago planificado si se guardó con «Hacer recurrente».
     private func showTransactionSuccess(primer: NotificationPrimerContext = .records) {
@@ -2442,6 +2457,11 @@ struct NewTransactionView: View {
 
         let account = viewModel.isTransfer ? viewModel.sourceAccount : viewModel.selectedAccount
         let destAccount = viewModel.destinationAccount
+
+        // Su fila de «Últimos registros» empieza a decir dónde está: cuando se acepte, ya se sabe.
+        if Movimiento.activo(reduceMotion: reduceMotion), let navigation, let record = savedRecord {
+            VueloDelGasto.shared.preparar(record.persistentModelID, ventana: navigation.id)
+        }
 
         successData = TransactionSuccessData(
             transactionType: viewModel.transactionType,

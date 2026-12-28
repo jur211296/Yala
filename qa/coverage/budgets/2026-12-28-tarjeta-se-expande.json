@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "MOVIMIENTO-EXPRESIVO-PRESUPUESTO"
+  ],
+  "coverage": "xcuitest:YalaUITests/MovimientoAcciones/MovimientoAccionesUITests.swift#test_presupuesto_seAbre_yVuelve + unit:YalaTests/MovimientoAcciones — la tarjeta se expande hasta el detalle y vuelve a su sitio, en la misma pila y con la barra de pestañas; lo que el detalle empuja (gráficas) sigue empujando. En ventana ancha se abre en su columna, sin expansión. El recorrido se miró cuadro a cuadro en el simulador y en el iPhone 14.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/Movimiento/AperturaDePresupuesto.swift",
+    "Yala/App/Views/Planning/BudgetsListView.swift"
+  ]
+}
