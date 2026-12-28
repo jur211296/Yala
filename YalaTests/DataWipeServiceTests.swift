@@ -24,7 +24,7 @@ struct DataWipeServiceTests {
         // Personalización
         "defaultPeriod", "userTheme", "translucentVariant", "colorfulIcons", "firstWeekday",
         "showWidgetHints", "showsProjectedFlow", "defaultCurrencyCode", "tabBarConfiguration",
-        "mascotaVisible", "mascotaEnVacios", "mascotaEnPresupuestos", "mascotaEnGrupos",
+        "mascotaVisible", "mascotaEnVacios", "mascotaEnPresupuestos", "mascotaEnGrupos", "mascotaEscondidaEnElBorde",
         "customPeriodStart", "customPeriodEnd", "scheduledPaymentsViewMode",
         // Visualización
         "showVariations", "decimalPlaces", "currencyDisplayFormat", "useRoundedAmounts",

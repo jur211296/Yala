@@ -1,0 +1,7 @@
+/* La mascota que se esconde en el borde derecho (card YAL-771). Tabla propia. Solo para VoiceOver. */
+
+/* Acción de la mascota que flota encima del «+»: la recoge en el borde derecho. */
+"mascotaEscondible.esconder" = "Ukryj Yala IA";
+
+/* La pestaña con la mascota asomada: tocarla la devuelve a su sitio. */
+"mascotaEscondible.mostrar" = "Pokaż Yala IA";

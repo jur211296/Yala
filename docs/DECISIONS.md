@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (171 entradas)
+## Índice (172 entradas)
 
-> **No hace falta leer este fichero entero** — son 395 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 397 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-27` [Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi me](#2026-12-27-lote-del-27-dic-1916-la-mascota-se-esconde-al-borde-la-cifra-grande-la-elige-la-persona-mi-mes-y-la-cola-de-24)
 - `2026-12-25` [Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están](#2026-12-25-lote-del-25-dic-1337-dos-residuales-de-la-nube-y-de-grupos-se-quedan-como-estn)
 - `2026-12-25` [Lote del 25-dic (11:08-11:23): marketing sobre acciones del día a día, el video de ChatGPT el lunes ](#2026-12-25-lote-del-25-dic-1108-1123-marketing-sobre-acciones-del-da-a-da-el-video-de-chatgpt-el-lunes-28-y-el-backlog-de-24-a-la-cola)
 - `2026-12-23` [Lote del 23-dic (08:57-10:24): las IA de la Bandeja, las tiendas de Claude y OpenAI, el modelo de lo](#2026-12-23-lote-del-23-dic-0857-1024-las-ia-de-la-bandeja-las-tiendas-de-claude-y-openai-el-modelo-de-los-estados-de-cuenta-y-el-cierre-de-24)
@@ -197,6 +198,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-27] Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi mes» y la cola de 2.4
+**Contexto:** decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de la mascota escondible (YAL-771), que solo ejecuta la primera.
+**Decisión:** (1) YAL-771: la mascota flotante se queda encima del «+» y se puede esconder empujándola al borde derecho, donde asoma como una pestaña; se recupera al tocarla o arrastrarla, y se recuerda. (2) YAL-24, opción C: la persona elige una vez qué muestra la cifra grande y vale para toda la app (Panel, Estadísticas y Tendencias); de fábrica, «Tu saldo hoy». «Te queda» solo sale si lo elige. (3) YAL-27, opción A: el ciclo del mes según el día de pago es una opción más del menú de período. Su nombre o su subtítulo se explican solos y muestran el rango de fechas; el ciclo es el del día en que te pagan y cada tarjeta conserva su propio corte y pago. (4) YAL-29, opción C completa: animaciones expresivas; al cambiar de período, los nombres no se pisan. (5) YAL-42, opción B: banda con fecha límite, enlace «¿Tienes un código?» bajo «Restaurar compras» y, para quien nunca tuvo Pro, solo el mes gratis de hoy. (6) Se encola todo lo decidido y lo listo para lanzar, incluidos «Cifras aproximadas y permisos», «Guardado y tipo de cambio» (en YAL-775, pasar de soles a dólares cuenta como compra de dólares) y las guías de la web al día con 2.4 (YAL-778). Al final de la cola, un barrido de 2.4 y una subida a TestFlight.
+**Razones:** (1) por si la persona quiere esconderla. (3) le preocupa que «Mi mes» no se entienda. De las demás no las dio.
+**Consecuencias:** (2) sustituye mostrar «Tu dinero hoy» en Estadísticas (20-nov-2026) y conserva «al cierre» en períodos cerrados y el hero limpio. De (2) a (6), cada una es un encargo aparte.
+**Estado:** Activa
 
 ### [2026-12-25] Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están
 **Contexto:** decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de las guías de la web (YAL-55), que no ejecuta ninguna.
