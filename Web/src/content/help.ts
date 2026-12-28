@@ -50,7 +50,7 @@ const es: HelpCopy = {
         { q: '¿Funciona en Android o en la computadora?', a: 'De momento Yala funciona en iPhone, con iOS 26 o superior.' },
         { q: '¿Funciona sin internet?', a: 'Sí. Anotar, presupuestos, gráficos y widgets van sin conexión. Internet hace falta para sincronizar, para Compartido, para los tipos de cambio y para Yala IA.' },
         { q: '¿Puedo usar varias monedas?', a: 'Sí. Yala maneja más de 50 divisas y muestra los totales en tu moneda principal con el tipo de cambio.' },
-        { q: '¿Puedo ver solo mis gastos, sin saldos ni ingresos?', a: 'Sí. En Ajustes activas «Solo gastos» y Yala oculta ingresos, transferencias y saldos. Tus datos no se borran y lo apagas cuando quieras.' },
+        { q: '¿Puedo ver solo mis gastos, sin saldos ni ingresos?', a: 'Sí. En Ajustes, «Cómo usas Yala», activas «Solo gastos» y Yala oculta ingresos, transferencias y saldos. Tus datos no se borran y lo apagas cuando quieras.' },
       ],
     },
     {
@@ -69,15 +69,15 @@ const es: HelpCopy = {
       items: [
         { q: '¿Yala entra a mi banco o a mi correo?', a: 'No. Yala no se conecta a tu banco ni te pide claves. De tu correo solo ve los avisos que tú reenvías a la dirección que te da la app.' },
         { q: '¿Entra algo a mis cuentas sin que yo lo vea?', a: 'No. Todo lo que llega queda como borrador en la Bandeja hasta que lo revisas y lo guardas.' },
-        { q: '¿Cómo hago que un pago con Apple Pay llegue solo?', a: 'Activas un atajo una vez, con la guía que trae la app en Ajustes, Tutoriales. Desde ahí, cada pago deja su borrador en tu Bandeja.' },
-        { q: '¿Cómo reenvío los avisos de mi banco?', a: 'En Ajustes activas «Correo del banco» y Yala te da una dirección solo tuya. En tu correo creas una regla que reenvíe ahí los avisos de tu banco. Es gratis y funciona con tu cuenta de Yala.' },
+        { q: '¿Cómo hago que un pago con Apple Pay llegue solo?', a: 'Activas un atajo una vez, con la guía que trae la app en Ajustes, «Integraciones», «Apple Pay». Desde ahí, cada pago deja su borrador en tu Bandeja.' },
+        { q: '¿Cómo reenvío los avisos de mi banco?', a: 'En Ajustes, «Integraciones», abres «Correos» y Yala te da una dirección solo tuya. En la web de tu correo creas un filtro o una regla que reenvíe ahí los avisos de tu banco. Es gratis y funciona con tu cuenta de Yala.' },
         { q: '¿Qué pasa si la misma compra llega dos veces?', a: 'Si llega por Apple Pay y por el correo del banco, Yala la junta en un solo borrador. Si no era la misma, los separas.' },
       ],
     },
     {
       id: 'tu-ia', title: 'Tu IA', text: 'Claude, ChatGPT o Grok, y Yala IA',
       items: [
-        { q: '¿Puedo usar mi propia IA?', a: 'Sí. Conectas Claude, ChatGPT o Grok desde Ajustes y le pides que anote o que te diga cómo vas. Es gratis y pide tu cuenta de Yala.' },
+        { q: '¿Puedo usar mi propia IA?', a: 'Sí. Conectas Claude, ChatGPT o Grok desde Ajustes, «Integraciones», y le pides que anote o que te diga cómo vas. Es gratis y pide tu cuenta de Yala.' },
         { q: '¿Qué puede hacer mi asistente con mis datos?', a: 'Leer tus cuentas, registros, presupuestos y pagos recurrentes para responderte, y dejar borradores en tu Bandeja. No cambia ni borra nada, ni ve lo que llevas en Compartido.' },
         { q: '¿Cómo la desconecto?', a: 'Desde Ajustes, cuando quieras. Al desconectarla deja de tener acceso.' },
         { q: '¿Qué es Yala IA?', a: 'Es el asistente dentro de la app, parte de Yala Pro. Conoce tus números y responde en lenguaje normal. Solo funciona si la activas, y antes te decimos qué comparte.' },
@@ -134,7 +134,7 @@ const en: HelpCopy = {
         { q: 'Does it work on Android or on a computer?', a: 'For now Yala runs on iPhone, with iOS 26 or later.' },
         { q: 'Does it work offline?', a: 'Yes. Logging, budgets, charts and widgets work offline. You need internet to sync, for Shared, for exchange rates and for Yala AI.' },
         { q: 'Can I use several currencies?', a: 'Yes. Yala handles more than 50 currencies and shows totals in your main currency using the exchange rate.' },
-        { q: 'Can I see only my expenses, without balances or income?', a: 'Yes. In Settings turn on “Expenses only” and Yala hides income, transfers and balances. Your data is not deleted and you can turn it off anytime.' },
+        { q: 'Can I see only my expenses, without balances or income?', a: 'Yes. In Settings, “How you use Yala”, turn on “Expenses only” and Yala hides income, transfers and balances. Your data is not deleted and you can turn it off anytime.' },
       ],
     },
     {
@@ -153,15 +153,15 @@ const en: HelpCopy = {
       items: [
         { q: 'Does Yala get into my bank or my email?', a: 'No. Yala never connects to your bank or asks for credentials. From your email it only sees the alerts you forward to the address the app gives you.' },
         { q: 'Does anything reach my accounts without me seeing it?', a: 'No. Everything that arrives stays as a draft in the Inbox until you review and save it.' },
-        { q: 'How do I get Apple Pay payments to arrive on their own?', a: 'You turn on a shortcut once, with the guide in Settings, Tutorials. From then on, every payment leaves a draft in your Inbox.' },
-        { q: 'How do I forward my bank alerts?', a: 'In Settings you turn on “Bank email” and Yala gives you an address of your own. In your mail you create a rule that forwards your bank alerts there. It is free and runs on your Yala account.' },
+        { q: 'How do I get Apple Pay payments to arrive on their own?', a: 'You turn on a shortcut once, with the guide in Settings, “Integrations”, “Apple Pay”. From then on, every payment leaves a draft in your Inbox.' },
+        { q: 'How do I forward my bank alerts?', a: 'In Settings, “Integrations”, you open “Emails” and Yala gives you an address of your own. In your mail on the web you create a filter or a rule that forwards your bank alerts there. It is free and runs on your Yala account.' },
         { q: 'What if the same purchase arrives twice?', a: 'If it arrives through Apple Pay and through the bank email, Yala merges it into one draft. If it was not the same, you split them.' },
       ],
     },
     {
       id: 'tu-ia', title: 'Your AI', text: 'Claude, ChatGPT or Grok, and Yala AI',
       items: [
-        { q: 'Can I use my own AI?', a: 'Yes. You connect Claude, ChatGPT or Grok from Settings and ask it to log or to tell you how you are doing. It is free and needs your Yala account.' },
+        { q: 'Can I use my own AI?', a: 'Yes. You connect Claude, ChatGPT or Grok from Settings, “Integrations”, and ask it to log or to tell you how you are doing. It is free and needs your Yala account.' },
         { q: 'What can my assistant do with my data?', a: 'Read your accounts, records, budgets and recurring payments to answer you, and leave drafts in your Inbox. It never changes or deletes anything, and it cannot see what you keep in Shared.' },
         { q: 'How do I disconnect it?', a: 'From Settings, anytime. Once disconnected it no longer has access.' },
         { q: 'What is Yala AI?', a: 'It is the assistant inside the app, part of Yala Pro. It knows your numbers and answers in plain language. It only works if you turn it on, and we tell you what it shares first.' },

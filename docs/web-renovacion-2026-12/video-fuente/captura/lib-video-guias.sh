@@ -74,3 +74,13 @@ except Exception: r=None
 print(r or "")' "$1"; }
 yof() { local p; p=$(xy "$1"); [ -n "$p" ] && echo ${p#*,}; }
 tapi() { local p; p=$(xy "$1"); [ -z "$p" ] && { echo "tapi: no veo $1" >&2; return 1; }; tap ${p%,*} ${p#*,} ${2:-1.2}; }
+# ── Guías de Integraciones (2.4): un paso por pantalla (`IntegracionGuiaView`) ──
+# Con `-uitest-integraciones` la página lee sus estados de un almacén aparte, y con `-uitest-integracion-guia-llega` el
+# último paso recibe a los 1,5 s el gasto de ejemplo que trae la app y lo celebra.
+FLAGS_GUIA=(-uitest-seed realista -uitest-integraciones -uitest-integracion-guia-llega)
+# a_integraciones: fuera de cámara, del Panel a Ajustes › Integraciones.
+a_integraciones() { tapi profile_avatar 2.4; aj_hasta profile_integraciones integraciones_root; }
+# paso_guia <paso<n>-nombre> [id que se toca al llegar]: la pantalla de antes, «Siguiente», la nueva y su botón.
+paso_guia() { paso $1; sleep 0.7; tapi integracion_guia_next 2.0; [ -n "$2" ] && tapi $2 1.2; sleep 0.8; fin; }
+# paso_final <paso<n>-nombre>: «Listo, a probar», la espera y el primer gasto que llega solo.
+paso_final() { paso $1; sleep 0.7; tapi integracion_guia_next 5.2; fin; }

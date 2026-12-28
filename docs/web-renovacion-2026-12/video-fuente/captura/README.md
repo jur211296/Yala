@@ -26,7 +26,7 @@ a correr desde el repo.
 | `all-clips.sh` | Los cinco clips en las cuatro variantes |
 | `encode.sh` / `encode-all.sh` | A 450 px de ancho, 30 fps: `.mp4` (H.264, `-crf 28`), `.webm` (VP9, `-crf 39`) y póster `.webp` |
 | `stills.sh <idioma> <tema> [pieza…]` y `stills-encode.sh` | Capturas fijas y su paso a `.webp` de 660 px |
-| `guia-boleta.sh`, `guia-bandeja.sh`, `guia-correo.sh <tema>` y `guia-encode.sh <guia>` | Material paso a paso de las guías (solo español) |
+| `guia-{apple-pay,aviso,correo,conecta-tu-ia,bandeja,boleta}.sh <tema>` y `guia-encode.sh <guia>` | Material paso a paso de las guías (solo español). Ver «Las guías, con la 2.4» |
 
 ## Semillas por pieza
 
@@ -42,6 +42,20 @@ a correr desde el repo.
 | `modos` | `realista -uitest-bank-email -uitest-fake-attest-support` |
 | `solo-gastos` | `realista -uitest-expenses-only` |
 | `voz-foto` | `realista -uitest-ai-consent -uitest-voice-result one -uitest-voice-live` |
+
+## Las guías, con la 2.4 (28-dic-2026)
+
+Las seis se regrabaron con el esquema **Yala** en Debug (no Yala Dev) y `lib-video-guias.sh`. Las cuatro de Integraciones
+van pantalla a pantalla con la guía de la app: `paso_guia` graba la pantalla de antes, «Siguiente» y la nueva, y
+`paso_final` espera el gasto de ejemplo que trae la app (`-uitest-integracion-guia-llega`). Si la app suma o quita un
+paso, cambian a la vez el guion, `steps` y `appSteps` de `guides.ts`; `GuiasWebEnlaceTests` lo avisa.
+
+Orden completo, por guía: `guia-<x>.sh light` y `dark` → `guia-encode.sh <carpeta>` → `../guias/video.sh <carpeta>
+<nombre>` → `../guias/pdf.py`. Borra antes los `paso*` viejos de la carpeta: `video.sh` monta todos los que encuentre.
+
+- `axe` 1.8 ya ve lo de dentro de las hojas: los toques nuevos van por identificador (`tapi`), no por punto.
+- «Conecta tu IA» empieza con la guía ya abierta: la semilla que da la cuenta (`-uitest-conecta-tu-ia-demo`) da Claude
+  por conectado, y grabar el camino enseñaría «Conectado» a quien todavía no lo está.
 
 ## Trampas medidas ese día
 

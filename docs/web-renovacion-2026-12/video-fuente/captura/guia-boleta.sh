@@ -1,11 +1,9 @@
 #!/bin/bash
 # guia-boleta.sh <light|dark>: «Dividir una boleta» paso a paso (español). Un clip y una captura por paso, a resolución
 # completa, en $S/guias/boleta/<tema>/pasoN-<nombre>.{mov,png,len}
-source "$(dirname "$0")/lib.sh"; L=es; T=$1
+source "$(dirname "$0")/lib.sh"; source "$(dirname "$0")/lib-video-guias.sh"; L=es; T=$1
 G=$S/guias/boleta/$T; mkdir -p $G; RAW=$G
-paso() { PASO=$1; rec_start $1; }            # paso <N-nombre> … fin
-fin() { rec_stop; shot $G/$PASO.png; }
-$(dirname "$0")/launch.sh es $T grupos -uitest-deeplink groups -uitest-ai-consent -uitest-receipt-split boleta -userName Camila
+lanzar $T -uitest-seed grupos -uitest-deeplink groups -uitest-ai-consent -uitest-receipt-split boleta -userName Camila
 XY=$(python3 $(dirname "$0")/ui.py "|groups_dividir_boleta|" | grep -m1 "|groups_dividir_boleta|" | sed 's/.*@//')
 paso paso1-entrada
 guion <<G
