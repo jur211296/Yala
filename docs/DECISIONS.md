@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (173 entradas)
+## Índice (174 entradas)
 
-> **No hace falta leer este fichero entero** — son 398 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 399 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-28` [Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas](#2026-12-28-rediseo-de-la-app-web-aprobado-identidad-de-24-la-gota-y-catorce-piezas)
 - `2026-12-28` [Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ](#2026-12-28-lote-del-28-dic-1106-la-tarjeta-de-tipo-de-cambio-descuenta-lo-que-pasas-a-tu-moneda-y-se-puede-ocultar)
 - `2026-12-27` [Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi me](#2026-12-27-lote-del-27-dic-1916-la-mascota-se-esconde-al-borde-la-cifra-grande-la-elige-la-persona-mi-mes-y-la-cola-de-24)
 - `2026-12-25` [Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están](#2026-12-25-lote-del-25-dic-1337-dos-residuales-de-la-nube-y-de-grupos-se-quedan-como-estn)
@@ -199,6 +200,16 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-28] Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas
+
+Jürgen dijo que `app.yala-app.pe` parecía hecha con IA y pidió una maqueta con voto suyo (t2592u, t2593u). Aprobó la versión 2 el mismo día
+(t2594s14043). Ticket con el plan: `tickets/done/maquetas-rediseno-app-web.md`. Maqueta: `docs/propuestas/2026-12-28-rediseno-app-web/`.
+
+- **Panel en dos columnas**; la Gota y las cuentas viven en la barra lateral; el oscuro es azul noche plano.
+- **Sin degradados en la interfaz.** El índigo relleno es solo para la acción; un gasto que se pasa va en ámbar, no en rojo.
+- **Reportes gana Flujo de caja**, que hoy solo está en el iPhone. Primero de consulta.
+- Se descartaron el Panel en portada, la Gota flotando en escritorio, el oscuro negro y las cuentas en una tira.
 
 ### [2026-12-28] Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ocultar
 **Contexto:** decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que cerró 2.4 y subió la build 10 (YAL-793), que no las ejecuta: las construye YAL-794.
