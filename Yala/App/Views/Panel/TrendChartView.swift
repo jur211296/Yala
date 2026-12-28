@@ -65,6 +65,9 @@ struct TrendChartView: View {
     @State private var todayPillWidth: CGFloat = 0
     /// Ancho de la gráfica: con él se sabe cuánto ocupa cada etiqueta del eje X y cuáles se pisarían (UX 2.2 · L3-17).
     @State private var chartWidth: CGFloat = 0
+    /// Ancho del área de dibujo, sin la escala de la derecha. Solo lo usa el eje con texto de accesibilidad.
+    @State private var plotWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// La hoja «Tu saldo hoy» explica la diferencia por tipo de cambio; sin saldo en otra moneda no
     /// hay ninguna y ni la píldora ni el punto la abren.
@@ -351,6 +354,7 @@ struct TrendChartView: View {
         .chartXAxis {
             // Compact mode caps the X-axis to first + last data labels only.
             let axisValues = compact ? compactAxisDates : smartAxisDates
+            let labelFont = axisLabelFont(for: axisValues)
             let gridOpacity: Double = compact ? 0 : 0.1
             AxisMarks(values: axisValues) { value in
                 AxisGridLine()
@@ -363,7 +367,7 @@ struct TrendChartView: View {
 
                     AxisValueLabel(anchor: anchor) {
                         Text(smartAxisLabel(for: date))
-                            .font(DS.Typography.labelTiny)
+                            .font(labelFont)
                             .foregroundStyle(.thSecondaryText)
                     }
                 }
@@ -377,6 +381,7 @@ struct TrendChartView: View {
                 todayHintPillOverlay(proxy: proxy)
                 liveAnchorOverlay(proxy: proxy)
             }
+            .onChange(of: proxy.plotSize.width, initial: true) { _, width in plotWidth = width }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.Accessibility.trendChart(trendType.displayName))
@@ -578,10 +583,48 @@ struct TrendChartView: View {
         // Lo que ocupa una etiqueta sale de su texto más largo (~7,5 pt por carácter a `labelTiny`, medido: «abr 26» son
         // 45 pt) y del ancho del área de dibujo: el medido menos la escala de la derecha (~44 pt).
         guard chartWidth > 0 else { return deduplicated }
+        // Con texto de accesibilidad esos 7,5 pt se quedan cortos y las fechas se pisaban: ahí se mide la letra de verdad.
+        if dynamicTypeSize.isAccessibilitySize {
+            let width = deduplicated.map { axisLabelWidth(for: $0) }.max() ?? 0
+            return SmartAxisHelper.droppingCrowdedNeighbors(
+                deduplicated,
+                labelWidthFraction: TrendAxisFit.labelFraction(labelWidth: width, available: axisSpanWidth))
+        }
         let longest = deduplicated.map { smartAxisLabel(for: $0).count }.max() ?? 0
         let plotWidth = max(1, Double(chartWidth) - (compact ? 0 : 44))
         let fraction = min(0.5, Double(longest) * 7.5 / plotWidth)
         return SmartAxisHelper.droppingCrowdedNeighbors(deduplicated, labelWidthFraction: fraction)
+    }
+
+    /// Los puntos que separan la primera fecha de la última: el eje lleva aire a los lados y las dos crecen hacia dentro.
+    private var axisSpanWidth: CGFloat {
+        guard let first = axisDataDates.first, let last = axisDataDates.last else { return 0 }
+        let domain = paddedXDomain.upperBound.timeIntervalSince(paddedXDomain.lowerBound)
+        guard domain > 0 else { return 0 }
+        return plotWidth * last.timeIntervalSince(first) / domain
+    }
+
+    /// La letra de `labelTiny` al tamaño de texto de la pantalla, para medir con ella.
+    private var axisUIFont: UIFont {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let base = UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: traits)
+        return .systemFont(ofSize: base.pointSize, weight: .medium)
+    }
+
+    private func axisLabelWidth(for date: Date) -> CGFloat {
+        (smartAxisLabel(for: date) as NSString).size(withAttributes: [.font: axisUIFont]).width
+    }
+
+    /// `labelTiny`, salvo con texto de accesibilidad si la primera fecha y la última no caben juntas: entonces bajan lo
+    /// justo de letra. Esas dos no se quitan nunca, porque dicen de cuándo a cuándo va la curva.
+    private func axisLabelFont(for dates: [Date]) -> Font {
+        guard dynamicTypeSize.isAccessibilitySize, plotWidth > 0, dates.count > 1,
+              let first = dates.first, let last = dates.last else { return DS.Typography.labelTiny }
+        let natural = axisUIFont.pointSize
+        let size = TrendAxisFit.fontSize(
+            natural: natural, edgeWidths: axisLabelWidth(for: first) + axisLabelWidth(for: last), available: axisSpanWidth)
+        // A11Y-DT: parte del tamaño de accesibilidad elegido y solo baja si las dos fechas no caben.
+        return size < natural ? .system(size: size, weight: .medium) : DS.Typography.labelTiny
     }
 
     /// Format axis label based on data span (include year if multiple years)
@@ -800,5 +843,27 @@ struct SpokenTrend: Equatable {
     /// Dos latidos del halo y quieto; apagado (o con «Reducir movimiento»), nada.
     static func pulse(active: Bool) -> Animation? {
         active ? .easeInOut(duration: 1.4).repeatCount(2, autoreverses: false) : nil
+    }
+}
+
+/// Cuánto sitio piden las fechas del eje con texto de accesibilidad. Pura, para fijarla con pruebas.
+nonisolated enum TrendAxisFit {
+    /// Aire entre la primera fecha y la última cuando van solas. Unos 8 pt se los queda Swift Charts, que separa cada
+    /// etiqueta de su marca (medido en captura: con 8 aquí, «dic 2024» y «dic 2026» se tocaban).
+    static let gap: CGFloat = 24
+    /// El tamaño de `labelTiny` con el texto normal: de ahí no baja.
+    static let minimumFontSize: CGFloat = 11
+
+    /// Qué parte del tramo de fechas ocupa una etiqueta. Como mucho la mitad: con eso ya no queda ninguna en medio.
+    static func labelFraction(labelWidth: CGFloat, available: CGFloat) -> Double {
+        guard available > 0 else { return 0.5 }
+        return min(0.5, Double(labelWidth / available))
+    }
+
+    /// La letra con la que la primera y la última caben sin pisarse; la suya si ya caben.
+    static func fontSize(natural: CGFloat, edgeWidths: CGFloat, available: CGFloat) -> CGFloat {
+        let room = available - gap
+        guard edgeWidths > room, edgeWidths > 0 else { return natural }
+        return max(min(minimumFontSize, natural), natural * room / edgeWidths)
     }
 }

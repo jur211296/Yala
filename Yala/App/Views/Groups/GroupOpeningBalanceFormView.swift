@@ -46,9 +46,11 @@ struct GroupOpeningBalanceFormView: View {
     @State private var showReplaceConfirmation = false
     @State private var replaceTitle = ""
     @State private var replaceMessage = ""
-    /// Al EDITAR: los saldos de la pareja y moneda nuevas que la persona confirmó reemplazar (ticket
+    /// Al EDITAR: los saldos de la pareja y moneda nuevas que la persona confirmó reemplazar, leídos otra vez al guardar (ticket
     /// `groups-opening-balance-edit-can-duplicate-a-pair`).
     @State private var editReplacements: [SplitExpense] = []
+    /// Los saldos que nombra la pregunta abierta; al confirmar se compara con lo que hay entonces.
+    @State private var replaceShown: Set<UUID>?
 
     /// Decisión 39 de 2.3 (F1): lo que la persona puede cambiar aquí, para preguntar antes de tirarlo.
     private struct FormSnapshot: Equatable {
@@ -384,46 +386,85 @@ struct GroupOpeningBalanceFormView: View {
     /// Al editar, si la pareja y moneda que quedan ya tienen otro saldo, la misma pregunta que al añadir. Al confirmar,
     /// `updateOpeningBalance(replacing:)` deja uno solo.
     private func askBeforeReplacingOnEdit(_ edit: SplitExpense) -> Bool {
-        let others: [SplitExpense]
-        do {
-            others = try GroupExpenseService.shared.openingBalancesThatEditingWouldReplace(
-                edit,
-                in: group,
-                debtorMemberID: debtorMemberID,
-                creditorMemberID: creditorMemberID,
-                currencyCode: selectedCurrency.rawValue
-            )
-        } catch {
-            errorMessage = OpeningBalanceErrorCopyLogic.message(for: error)
-            showError = true
-            return true
-        }
-        guard !others.isEmpty else { return false }
-        presentReplaceConfirmation(showing: others)
-        editReplacements = others
-        return true
+        asksBeforeReplacing(currentReplacements(editing: edit))
     }
 
     /// Si añadir este saldo reemplazaría el que ya tienen esas dos personas en esa moneda, prepara la pregunta y devuelve
     /// `true`. Lo que se guarda al confirmar no cambia: `setOpeningBalance` edita ese mismo saldo y funde en él los otros
     /// de la pareja, así que la pregunta los nombra a todos (hallazgo h-ccbb43d7c5).
     private func askBeforeReplacing() -> Bool {
-        let existing: [SplitExpense]
-        do {
-            existing = try GroupExpenseService.shared.openingBalancesThatAddingWouldReplace(
-                in: group,
-                debtorMemberID: debtorMemberID,
-                creditorMemberID: creditorMemberID,
-                currencyCode: selectedCurrency.rawValue
-            )
-        } catch {
-            errorMessage = OpeningBalanceErrorCopyLogic.message(for: error)
+        asksBeforeReplacing(currentReplacements(editing: nil))
+    }
+
+    private func asksBeforeReplacing(_ lookup: ChatGuidedReplaceLookup) -> Bool {
+        switch lookup {
+        case .nothing:
+            return false
+        case .replaces(let found):
+            presentReplaceConfirmation(showing: found)
+            return true
+        case .failed(let message):
+            errorMessage = message
             showError = true
             return true
         }
-        guard !existing.isEmpty else { return false }
-        presentReplaceConfirmation(showing: existing)
-        return true
+    }
+
+    /// Lo que este saldo reemplazaría si se guardara ahora mismo.
+    private func currentReplacements(editing edit: SplitExpense?) -> ChatGuidedReplaceLookup {
+        do {
+            let found = if let edit {
+                try GroupExpenseService.shared.openingBalancesThatEditingWouldReplace(
+                    edit,
+                    in: group,
+                    debtorMemberID: debtorMemberID,
+                    creditorMemberID: creditorMemberID,
+                    currencyCode: selectedCurrency.rawValue
+                )
+            } else {
+                try GroupExpenseService.shared.openingBalancesThatAddingWouldReplace(
+                    in: group,
+                    debtorMemberID: debtorMemberID,
+                    creditorMemberID: creditorMemberID,
+                    currencyCode: selectedCurrency.rawValue
+                )
+            }
+            return found.isEmpty ? .nothing : .replaces(found)
+        } catch {
+            return .failed(OpeningBalanceErrorCopyLogic.message(for: error))
+        }
+    }
+
+    /// Entre la pregunta y «Reemplazar» puede llegar otro saldo de la pareja desde otro teléfono. Se vuelve a mirar, con la
+    /// misma regla que Yala IA: lo que la persona no vio se enseña y se pregunta otra vez, y sin poder mirar no se guarda.
+    private func confirmedReplacementsStillHold() -> Bool {
+        let current = currentReplacements(editing: expenseToEdit)
+        switch ChatGuidedReplaceGate.decide(shown: replaceShown, current: current) {
+        case .save:
+            if case .replaces(let found) = current { editReplacements = found } else { editReplacements = [] }
+            return true
+        case .confirmAgain:
+            if case .replaces(let found) = current {
+                afterAlertCloses { presentReplaceConfirmation(showing: found) }
+            }
+            return false
+        case .fail(let message):
+            errorMessage = message
+            afterAlertCloses { showError = true }
+            return false
+        }
+    }
+
+    /// El aviso de «Reemplazar» aún se está cerrando (~0,3-0,5 s): el siguiente, después.
+    private func afterAlertCloses(_ present: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(600))
+            } catch {
+                return
+            }
+            present()
+        }
     }
 
     private func presentReplaceConfirmation(showing existing: [SplitExpense]) {
@@ -435,10 +476,12 @@ struct GroupOpeningBalanceFormView: View {
                 + " · " + appPreferences.currency(balance.amount, currencyCode: balance.currencyCode)
         }
         replaceMessage = L10n.Groups.OpeningBalance.replaceMessage(current.joined(separator: "; "))
+        replaceShown = Set(existing.map(\.id))
         showReplaceConfirmation = true
     }
 
     private func performSave(afterConfirmation: Bool = false) {
+        if afterConfirmation, !confirmedReplacementsStillHold() { return }
         do {
             if let edit = expenseToEdit {
                 try GroupExpenseService.shared.updateOpeningBalance(
@@ -470,15 +513,7 @@ struct GroupOpeningBalanceFormView: View {
                 showError = true
                 return
             }
-            // El aviso de «Reemplazar» aún se está cerrando (~0,3-0,5 s): el de error, después.
-            Task { @MainActor in
-                do {
-                    try await Task.sleep(for: .milliseconds(600))
-                } catch {
-                    return
-                }
-                showError = true
-            }
+            afterAlertCloses { showError = true }
         }
     }
 }

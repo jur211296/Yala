@@ -15,6 +15,7 @@ private let geometryChangeThreshold: CGFloat = 0.5
 
 struct TopCategoriesWidget: View {
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// «Ocultar montos» del Panel (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
     let categories: [CategorySpendingSummary]
@@ -110,7 +111,7 @@ struct TopCategoriesWidget: View {
             alignment: .topLeading
         )
         .panelCard(small: size == .small)
-        .frame(height: size == .small ? WidgetSize.smallHeight : nil)
+        .smallCardMinHeight(size == .small)
     }
 
     // MARK: - Content Switcher
@@ -309,6 +310,9 @@ struct TopCategoriesWidget: View {
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        // Con texto de accesibilidad se cortaba («S/ 47…»): cede la barra, no el importe.
+                        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.6 : 1)
+                        .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 1 : 0)
 
                     Spacer(minLength: 0)
                 }

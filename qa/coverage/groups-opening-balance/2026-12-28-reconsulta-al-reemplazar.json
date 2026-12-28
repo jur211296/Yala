@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "GROUPS-OPENING-BALANCE-RECONSULTA"
+  ],
+  "coverage": "unit:YalaTests/LotePanelTextoGrande/SaldoInicialReconsultaTests — un saldo de la misma pareja que llega entre la pregunta y «Reemplazar» se enseña y se vuelve a preguntar, al añadir y al editar; con la consulta fallida no se guarda. El camino normal lo sigue fijando GroupOpeningBalanceAdminUITests.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Groups/GroupOpeningBalanceFormView.swift"
+  ]
+}

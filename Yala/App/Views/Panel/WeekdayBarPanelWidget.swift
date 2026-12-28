@@ -15,6 +15,7 @@ struct WeekdayBarPanelWidget: View {
     var headerInfoButton: AnyView? = nil
 
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// «Ocultar montos» del Panel (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
 
@@ -44,6 +45,9 @@ struct WeekdayBarPanelWidget: View {
             Text(L10n.Panel.WeekdayBar.perWeekSuffix)
                 .font(DS.Typography.caption)
                 .foregroundStyle(.thSecondaryText)
+                // En media columna y con texto de accesibilidad la palabra se partía con guion.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 1 : nil)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.6 : 1)
         }
     }
 
@@ -130,7 +134,7 @@ struct WeekdayBarPanelWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelCard(small: true)
-        .frame(height: WidgetSize.smallHeight)
+        .smallCardMinHeight()
     }
 
     private var voiceoverLabel: String {

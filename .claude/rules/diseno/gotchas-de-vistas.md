@@ -75,6 +75,10 @@ paths:
   burbuja de la Gota y «Con tus datos». ⇒ una vista previa reserva el alto natural de lo que enseña
   (`WidgetInfoPreviewBox`). Y `sizeThatFits` no ve el desborde de un widget pequeño, que lleva su propio alto fijo de
   192 pt: ese se mira en captura, con texto grande y con el máximo de filas. Pin: `Build7Lote1AyudaWidgetsYAjustesTests`.
+  **Una tarjeta pequeña del Panel lleva `.smallCardMinHeight()`, nunca `.frame(height: WidgetSize.smallHeight)`** (YAL-791,
+  28-dic-2026): con texto normal mide 192 pt y con texto grande crece con su contenido, a la par de su pareja
+  (`PanelWidgetsGrid`). Con texto normal no crece a propósito: el alto ideal de un estado vacío ya pasa de 192. Si su
+  contenido no cabe ni ahí, `growsAtNormalText: true` («Necesidades»). Pin: `YalaTests/LotePanelTextoGrande/`.
 - **Dos botones en la MISMA fila de una `List` llevan cada uno estilo propio (`.plain`, `.borderless`), nunca el automático
   (medido el 2026-11-16, iPhone 14, card lplc).** Con el estilo automático, la fila entera pasa a ser zona de toque y el
   centro de «Vaciar mis datos» abría «Exportar una copia antes» (3 de 3). **El simulador no lo reproduce**: un XCUITest

@@ -1,0 +1,25 @@
+{
+  "scenarioIDs": [
+    "PANEL-PEQUENAS-CRECEN",
+    "PANEL-EJE-FECHAS-AX",
+    "PANEL-FLUJO-SIGNO-CERO"
+  ],
+  "coverage": "unit:YalaTests/LotePanelTextoGrande/LotePanelTextoGrandeTests — las tarjetas pequeñas miden 192 pt con texto normal y crecen con texto de accesibilidad, a la par de su pareja («Necesidades» con cuatro filas crece siempre); las fechas de la gráfica del saldo no se pisan; «Entradas y salidas» sin «+0» ni «-0»; el chip de la ayuda pasa a otra línea. Visto a ojo a AX5 y a tamaño normal en el iPhone 17 Pro.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/BudgetsWidget.swift",
+    "Yala/App/Views/Panel/CashFlowWidget.swift",
+    "Yala/App/Views/Panel/NeedTrendWidget.swift",
+    "Yala/App/Views/Panel/TopCategoriesWidget.swift",
+    "Yala/App/Views/Panel/TopSubcategoriesWidget.swift",
+    "Yala/App/Views/Panel/CategoriesPieWidget.swift",
+    "Yala/App/Views/Panel/SubcategoriesPieWidget.swift",
+    "Yala/App/Views/Panel/TagsPieWidget.swift",
+    "Yala/App/Views/Panel/WeekdayBarPanelWidget.swift",
+    "Yala/App/Views/Panel/TrendsCarouselWidget.swift",
+    "Yala/App/Views/Panel/TrendChartView.swift",
+    "Yala/App/Views/Panel/InfoSheets/WidgetInfoChipView.swift",
+    "Yala/App/Views/Panel/Components/PanelWidgetsGrid.swift",
+    "Yala/App/Views/Panel/Components/PanelSmallBarRow.swift"
+  ]
+}
