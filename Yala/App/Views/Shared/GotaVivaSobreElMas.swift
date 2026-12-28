@@ -65,7 +65,7 @@ enum GotaVivaSobreElMasLogic {
     }
 }
 
-/// La Gota viva sobre su suelo. La pone `BotonMas` encima del «+».
+/// La Gota viva sobre su suelo. La pone `BotonMas` encima del «+», dentro de `MascotaEscondible`.
 struct GotaVivaSobreElMas: View {
     let opcion: BotonMasOpcion
     let tocar: () -> Void

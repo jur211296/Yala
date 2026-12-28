@@ -189,7 +189,10 @@ struct GotaQueHablaTests {
         // Tocar la Gota pasa por `elegir` con el id de la opción: así hereda el candado (mejora) y lo que decida quien
         // monta el «+». Lo fija el cableado.
         let fuente = try String(contentsOfFile: Self.ruta("Yala/App/Views/Shared/BotonMas.swift"), encoding: .utf8)
-        #expect(fuente.contains("GotaVivaSobreElMas(opcion: opcion"))
+        #expect(fuente.contains("MascotaEscondible(opcion: opcion"))
+        let escondible = try String(contentsOfFile: Self.ruta("Yala/App/Views/Shared/MascotaEscondible/MascotaEscondible.swift"),
+                                    encoding: .utf8)
+        #expect(escondible.contains("GotaVivaSobreElMas(opcion: opcion, tocar: abrirYalaIA)"))
         #expect(fuente.contains("elegir(opcion.id)"))
     }
 

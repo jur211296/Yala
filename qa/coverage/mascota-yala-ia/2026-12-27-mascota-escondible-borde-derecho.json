@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-27-mascota-escondible-borde-derecho"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Shared/MascotaEscondible/**"
+  ],
+  "coverage": "unit:YalaTests/MascotaEscondible/MascotaEscondibleTests + unit:YalaTests/DataWipeServiceTests + xcuitest:YalaUITests/MascotaEscondible/MascotaEscondibleUITests | 2026-12-27 (card YAL-771): empujada a la derecha, la Gota del «+» queda asomada en una pestaña pegada al borde y a la misma altura; un arrastre corto o vertical no la esconde. Sigue escondida al relanzar y en otra pestaña, y también en Compartido. Tocar la pestaña o arrastrarla a la izquierda solo la devuelve; de vuelta, tocarla abre Yala IA. El «+» abre su hoja con la mascota escondida. «Vaciar mis datos» la devuelve. Textos de VoiceOver en los 16 idiomas. VoiceOver y Reducir movimiento sin probar en marcha.",
+  "lastVerified": "2026-12-27"
+}

@@ -10,7 +10,7 @@
 //  Con la mascota encendida (card YAL-620, opción 6C de la revisión de la mascota), la opción de Yala IA
 //  (`BotonMasOpcion.esYalaIA`) lleva la Gota en vez de la chispa, en la hoja y en el abanico, sobre un círculo
 //  translúcido del color del tema (ni dorado, card YAL-678, ni blanco, card YAL-694), y la Gota viva flota encima del «+» (`GotaVivaSobreElMas`):
-//  tocarla elige esa misma opción.
+//  tocarla elige esa misma opción. Se puede esconder en el borde derecho (`MascotaEscondible`, card YAL-771).
 //
 
 import SwiftUI
@@ -81,6 +81,8 @@ struct BotonMas: View {
     @State private var elegidaEnHoja: String?
     /// El sitio que tiene el abanico (el contenedor del «+»): decide su radio (`BotonMasAbanico.radio(para:)`).
     @State private var contenedor: CGSize = .zero
+    /// A la derecha de la página queda pantalla (iPhone girado, barra vertical del Duo): ver `MascotaEscondible`.
+    @State private var bordeLibre = false
     /// El dedo sobre el «+»: el rebote de `BouncyButtonStyle` (0,9 con muelle), como el «+» de antes.
     @GestureState private var apretado = false
 
@@ -115,6 +117,7 @@ struct BotonMas: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .onGeometryChange(for: CGSize.self, of: \.size) { contenedor = $0 }
+        .onGeometryChange(for: Bool.self, of: { $0.safeAreaInsets.trailing > 0 }) { bordeLibre = $0 }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: arcoAbierto)
         .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.7), value: resaltada)
         .sensoryFeedback(.selection, trigger: resaltada)
@@ -153,11 +156,11 @@ struct BotonMas: View {
     }
 
     /// La Gota viva que flota encima del «+», sin pisar su zona de toque (YAL-678). Se aparta mientras el abanico está abierto: ahí la opción de Yala IA ya
-    /// es la Gota.
+    /// es la Gota. Empujada a la derecha, se esconde en el borde (`MascotaEscondible`).
     @ViewBuilder
     private var gotaFlotante: some View {
         if let opcion = GotaVivaSobreElMasLogic.opcion(en: opciones, muestraMascota: conGota) {
-            GotaVivaSobreElMas(opcion: opcion) {
+            MascotaEscondible(opcion: opcion, margen: DS.Spacing.xl, bordeLibre: bordeLibre) {
                 alAbrir()
                 elegir(opcion.id)
             }
