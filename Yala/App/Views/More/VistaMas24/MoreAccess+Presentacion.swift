@@ -18,6 +18,8 @@ extension MoreAccess {
         case .categories: return DetailViewTab.categories.icon
         case .budgets: return PlanningTab.budgets.icon
         case .scheduledPayments: return PlanningTab.scheduledPayments.icon
+        case .installments: return PlanningTab.installments.icon
+        case .goals: return PlanningTab.goals.icon
         case .comparativa: return ReportTab.comparativa.icon
         case .flujoDeCaja: return ReportTab.flujoDeCaja.icon
         case .groups: return ConfigurableTab.groups.iconName
@@ -34,6 +36,8 @@ extension MoreAccess {
         case .categories: return DetailViewTab.categories.title
         case .budgets: return PlanningTab.budgets.displayName
         case .scheduledPayments: return PlanningTab.scheduledPayments.displayName
+        case .installments: return PlanningTab.installments.displayName
+        case .goals: return PlanningTab.goals.displayName
         case .comparativa: return ReportTab.comparativa.title
         case .flujoDeCaja: return ReportTab.flujoDeCaja.title
         case .groups: return ConfigurableTab.groups.displayName
@@ -51,6 +55,8 @@ extension MoreAccess {
         case .categories: return L10n.More.Subtitle.distribution
         case .budgets: return L10n.More.Subtitle.budgets
         case .scheduledPayments: return L10n.More.Subtitle.scheduledPayments
+        case .installments: return L10n.More.Subtitle.installments
+        case .goals: return L10n.More.Subtitle.goals
         case .comparativa: return L10n.More.Subtitle.comparative
         case .flujoDeCaja: return L10n.More.Subtitle.cashFlow
         case .groups: return L10n.More.Subtitle.groups
@@ -68,6 +74,8 @@ extension MoreAccess {
         case .categories: return .orange
         case .budgets: return .purple
         case .scheduledPayments: return .mint
+        case .installments: return .indigo
+        case .goals: return .teal
         case .comparativa: return .brown
         case .flujoDeCaja: return .cyan
         case .groups: return .hotPink

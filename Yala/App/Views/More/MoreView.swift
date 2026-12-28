@@ -242,6 +242,8 @@ struct MoreView: View {
         case .categories: navigation.navigateToDetail(.categories)
         case .budgets: navigation.navigateToBudgets(byPayCycle: nil)
         case .scheduledPayments: navigation.navigateToScheduledPayments()
+        case .installments: navigation.navigateToInstallments()
+        case .goals: navigation.navigateToGoals()
         case .comparativa: navigation.navigateToReport(.comparativa)
         case .flujoDeCaja: navigation.navigateToReport(.flujoDeCaja)
         case .groups: RouterEntryGate.shared.submit(.navigate(.groups))

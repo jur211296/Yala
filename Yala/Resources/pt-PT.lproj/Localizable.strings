@@ -485,6 +485,8 @@
 "more.subtitle.distribution" = "Descobre para onde vai o teu dinheiro";
 "more.subtitle.budgets" = "Define limites e acompanha o teu ritmo";
 "more.subtitle.scheduledPayments" = "O que aí vem: pagamentos e subscrições";
+"more.subtitle.installments" = "As tuas compras a prestações, mês a mês";
+"more.subtitle.goals" = "Poupa para o que queres";
 "more.subtitle.comparative" = "Gastaste mais ou menos do que no mês passado?";
 "more.subtitle.cashFlow" = "O teu dinheiro vai chegar para os próximos meses?";
 "more.subtitle.records" = "Todos os teus registos num só lugar";

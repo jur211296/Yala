@@ -571,6 +571,8 @@
 "more.subtitle.distribution" = "Find out where your money goes";
 "more.subtitle.budgets" = "Set limits and track your pace";
 "more.subtitle.scheduledPayments" = "What's coming: bills and subscriptions";
+"more.subtitle.installments" = "Your instalment purchases, month by month";
+"more.subtitle.goals" = "Save for what you want";
 "more.subtitle.comparative" = "Did you spend more or less than last month?";
 "more.subtitle.cashFlow" = "Will your money last the coming months?";
 "more.subtitle.records" = "All your activity in one place";

@@ -4354,6 +4354,8 @@
 "more.subtitle.distribution" = "Découvre où part ton argent";
 "more.subtitle.budgets" = "Fixe des limites et suis ton rythme";
 "more.subtitle.scheduledPayments" = "Ce qui arrive : factures et abonnements";
+"more.subtitle.installments" = "Tes achats en plusieurs fois, mois par mois";
+"more.subtitle.goals" = "Épargne pour ce que tu veux";
 "more.subtitle.comparative" = "As-tu dépensé plus ou moins que le mois dernier ?";
 "more.subtitle.cashFlow" = "Ton argent va-t-il suffire les prochains mois ?";
 "more.subtitle.records" = "Tous tes enregistrements au même endroit";

@@ -4363,6 +4363,8 @@
 "more.subtitle.distribution" = "Scopri dove va il tuo denaro";
 "more.subtitle.budgets" = "Imposta dei limiti e tieni il ritmo";
 "more.subtitle.scheduledPayments" = "Cosa ti aspetta: pagamenti e abbonamenti";
+"more.subtitle.installments" = "I tuoi acquisti a rate, mese per mese";
+"more.subtitle.goals" = "Risparmia per ciò che vuoi";
 "more.subtitle.comparative" = "Hai speso più o meno del mese scorso?";
 "more.subtitle.cashFlow" = "Ti basteranno i soldi nei prossimi mesi?";
 "more.subtitle.records" = "Tutte le tue registrazioni in un posto";

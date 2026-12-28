@@ -1969,6 +1969,8 @@
 "more.subtitle.profile" = "Tu perfil y tus preferencias";
 "more.subtitle.records" = "Todos tus registros en un lugar";
 "more.subtitle.scheduledPayments" = "Lo que se viene: pagos y suscripciones";
+"more.subtitle.installments" = "Tus compras en cuotas, mes a mes";
+"more.subtitle.goals" = "Ahorrá para lo que querés";
 "more.toolsSection" = "Más herramientas";
 "need.essential" = "Esencial";
 "need.essential.desc" = "Lo que no podés dejar de pagar: alquiler, luz, comida.";
