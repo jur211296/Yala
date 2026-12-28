@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "TRANSFERENCIA-ENTRE-MONEDAS-PANEL-DASHBOARD-LOGIC"
+  ],
+  "coverage": "unit:YalaTests/LoteGuardadoYTipoDeCambio/TransferenciaEntreMonedasTests + YalaTests/FXPnLLogicTests — pasar soles a la cuenta en dólares cuenta como compra al cambio de la transferencia y la tarjeta «Pérdida por tipo de cambio» sale; entre cuentas de la misma moneda no cuenta. Visto en el simulador con la semilla `minimal`.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Logic/FXPnLLogic.swift"
+  ]
+}

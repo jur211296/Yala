@@ -25,6 +25,9 @@
 //  consume los lotes conforme el dinero sale. Es además el criterio que usan Wise y Revolut, la
 //  referencia que el propio ticket cita.
 //
+//  **Pasar dinero desde una cuenta en otra moneda sí es comprar divisa** (Jürgen, 2026-12-27, YAL-775): lo que entró
+//  costó lo que salió de la otra cuenta. Saltarla dejaba dólares sin origen y la tarjeta desaparecía del Panel.
+//
 
 import Foundation
 import SwiftData
@@ -159,6 +162,10 @@ enum FXPnLLogic {
         // Agrupar por divisa, en orden de llegada. El FIFO necesita el tiempo; el bucle del saldo
         // no, y por eso allí no se ordena.
         var byCurrency: [String: [TransactionItem]] = [:]
+        // Lo que se pagó por cada transferencia que entró desde otra moneda. Las patas que salen se buscan en TODOS los
+        // movimientos: comprar dólares desde una cuenta que el filtro oculta sigue siendo comprarlos.
+        var paidBy: [PersistentIdentifier: TransactionItem] = [:]
+        lazy var outgoingLegs = outgoingTransferLegs(in: transactions)
         for tx in transactions {
             guard let acc = tx.account,
                 breakdown.eligibleAccountIDs.contains(acc.persistentModelID),
@@ -169,8 +176,14 @@ enum FXPnLLogic {
             else { continue }
             // Un traspaso entre cuentas propias no compra ni vende divisa: mueve la misma de sitio.
             // Sus dos patas llevan el TC del día del traspaso, así que dejarlas entrar reescribiría
-            // el coste de un dinero que el usuario no ha tocado.
-            guard tx.balanceAdjustmentType != TransactionItem.adjustmentTypeTransfer else { continue }
+            // el coste de un dinero que el usuario no ha tocado. La que entra desde otra moneda sí es una compra.
+            if tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer {
+                guard tx.amount > 0, let pairID = pairKey(of: tx),
+                    let legs = outgoingLegs[pairID], legs.count == 1,
+                    legs[0].currencyCode != tx.currencyCode
+                else { continue }
+                paidBy[tx.persistentModelID] = legs[0]
+            }
             byCurrency[tx.currencyCode, default: []].append(tx)
         }
 
@@ -192,6 +205,7 @@ enum FXPnLLogic {
                 let basis = costBasis(
                     of: nativeBalance,
                     transactions: txs,
+                    paidBy: paidBy,
                     code: code,
                     preferred: preferred,
                     converter: converter
@@ -234,13 +248,14 @@ enum FXPnLLogic {
     /// de llegada. Con una deuda el papel se invierte —los cargos abren y los pagos consumen—, que
     /// es lo que hace que una tarjeta en dólares tenga un coste de contratación y no un absurdo.
     ///
-    /// Devuelve `nil` si los lotes vivos no cubren el saldo. Ocurre de verdad: un traspaso desde una
-    /// cuenta que el filtro dejó fuera mete dinero cuyo origen no se ve. Antes que repartir el
+    /// Devuelve `nil` si los lotes vivos no cubren el saldo. Ocurre de verdad: un traspaso en la misma
+    /// moneda desde una cuenta que el filtro dejó fuera mete dinero cuyo origen no se ve. Antes que repartir el
     /// coste conocido sobre un saldo mayor —que inventa base y estropea el total— la divisa se
     /// descarta entera.
     private static func costBasis(
         of nativeBalance: Decimal,
         transactions txs: [TransactionItem],
+        paidBy: [PersistentIdentifier: TransactionItem],
         code: String,
         preferred: String,
         converter: CurrencyConverting
@@ -257,7 +272,9 @@ enum FXPnLLogic {
             let opensLot = (native > 0 && sign == 1) || (native < 0 && sign == -1)
             if opensLot {
                 guard
-                    let entry = entryRate(
+                    let entry = paidBy[tx.persistentModelID].flatMap({
+                        purchaseRate(paid: $0, for: magnitude, preferred: preferred, converter: converter)
+                    }) ?? entryRate(
                         for: tx, magnitude: magnitude, code: code, preferred: preferred,
                         converter: converter
                     )
@@ -321,6 +338,39 @@ enum FXPnLLogic {
         let outcome = converter.convertChecked(magnitude, from: code, to: preferred, on: tx.date)
         guard outcome.amount > 0 else { return nil }
         return (outcome.amount / magnitude, !outcome.quality.isExact)
+    }
+
+    // MARK: - Transferencias desde otra moneda
+
+    /// Las patas que salen de cada transferencia, por su identificador de par.
+    private static func outgoingTransferLegs(in transactions: [TransactionItem]) -> [String: [TransactionItem]] {
+        var legs: [String: [TransactionItem]] = [:]
+        for tx in transactions
+        where tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer && tx.amount < 0 {
+            guard let key = pairKey(of: tx) else { continue }
+            legs[key, default: []].append(tx)
+        }
+        return legs
+    }
+
+    private static func pairKey(of tx: TransactionItem) -> String? {
+        guard let key = tx.transferPairID?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), !key.isEmpty
+        else { return nil }
+        return key
+    }
+
+    /// El tipo de cambio de la transferencia: lo que salió de la otra cuenta, en moneda preferida, entre lo que entró. No el
+    /// importe guardado en la pata que entra, que lleva la tasa de mercado de ese día y no la que puso la persona.
+    private static func purchaseRate(
+        paid leg: TransactionItem, for magnitude: Decimal, preferred: String, converter: CurrencyConverting
+    ) -> (rate: Decimal, isProvisional: Bool)? {
+        let paid = abs(leg.summableAmount)
+        guard paid > 0 else { return nil }
+        if leg.currencyCode == preferred { return (paid / magnitude, false) }
+        guard let entry = entryRate(
+            for: leg, magnitude: paid, code: leg.currencyCode, preferred: preferred, converter: converter)
+        else { return nil }
+        return (entry.rate * paid / magnitude, entry.isProvisional)
     }
 
     /// Si el movimiento cambiario merece ocupar sitio en el Panel.
