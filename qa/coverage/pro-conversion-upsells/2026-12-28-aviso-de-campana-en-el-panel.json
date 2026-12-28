@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "F-PRO-OFERTAS-AVISO"
+  ],
+  "coverage": "2026-12-28 (YAL-42): el aviso de Pro del Panel anuncia la campaña vigente (último día, precio, «Ver la oferta») a quien ya estuvo o tiene el mensual, con el tope de veces de la campaña; cerrado, no deja en su sitio el aviso de siempre. unit:YalaTests/OfertasPro/OfertasProTests#OfertasProVisiblesTests + xcuitest:YalaUITests/OfertasPro/OfertasProUITests#test_yaEstuvo_avisoYBanda.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Logic/OfertasPro/OfertasPro.swift",
+    "Yala/App/Views/Shared/ProUpgradeBanner.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/Services/CloudSync/CloudRemoteConfig.swift"
+  ]
+}

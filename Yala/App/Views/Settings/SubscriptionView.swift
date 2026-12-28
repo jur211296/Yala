@@ -15,6 +15,8 @@ struct SubscriptionView: View {
     var source: String = "direct"
 
     @State private var store = StoreKitManager.shared
+    @State private var ofertas = OfertasPro.shared
+    @State private var showCodeRedemption = false
 
     @State private var selectedPlan: String = StoreKitManager.proYearlyID
     @State private var showManageSubscription = false
@@ -23,6 +25,9 @@ struct SubscriptionView: View {
     /// La App Store no devolvió precios. Sin esto el paywall dejaba «Suscribirse» en gris sin decir por qué
     /// ni dejar reintentar (lote 17 · B1); mismo aviso que la oferta de prueba.
     @State private var productLoadFailed = false
+
+    /// La campaña de Pro que le toca a esta persona, o `nil`: entonces la página es la de siempre (YAL-42).
+    private var oferta: OfertaProVisible? { ofertas.enLaPagina(origen: source) }
 
     var body: some View {
         Group {
@@ -77,13 +82,22 @@ struct SubscriptionView: View {
         }) {
             SubscriptionSuccessView()
         }
+        .canjeDeCodigoPro(isPresented: $showCodeRedemption)
+        .onDisappear { store.endCodeRedemption() }
+        // El plan de la oferta llega elegido: la banda habla de él.
+        .onChange(of: oferta?.campana.id, initial: true) { _, _ in
+            if let oferta { selectedPlan = oferta.precio.productID }
+        }
     }
 
     // MARK: - Paywall (non-subscriber)
 
     /// El molde L17-2 variante 2: cabecera corta sin degradado, planes arriba, «Así funciona la prueba», fichas debajo.
     private var paywallContent: some View {
-        ScrollView {
+        // La compra usa la MISMA oferta que se pintó: releída al tocar, con la página abierta al pasar la medianoche del
+        // último día, compraría a precio normal con el rebajado en pantalla. Si ya terminó, lo dice el servidor.
+        let oferta = oferta
+        return ScrollView {
             ProPaywallBody(
                 offers: store.planOffers,
                 pricesFailed: productLoadFailed,
@@ -94,8 +108,13 @@ struct SubscriptionView: View {
                     productLoadFailed = false
                     Task { await loadProducts() }
                 },
-                onPurchase: { Task { await purchaseSelected() } },
-                onRestore: { Task { await store.restorePurchases() } }
+                onPurchase: { Task { await purchaseSelected(oferta) } },
+                onRestore: { Task { await store.restorePurchases() } },
+                oferta: oferta,
+                onRedeemCode: {
+                    store.beginCodeRedemption()
+                    showCodeRedemption = true
+                }
             )
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -124,6 +143,12 @@ struct SubscriptionView: View {
                 .padding(.top, DS.Spacing.md)
 
                 currentPlanCard
+
+                if let oferta {
+                    OfertaProPasarAlAnual(oferta: oferta, comprando: store.isPurchasing) {
+                        Task { _ = await store.purchase(oferta: oferta) }
+                    }
+                }
 
                 ProIncludedGrid()
 
@@ -184,9 +209,13 @@ struct SubscriptionView: View {
         productLoadFailed = store.planOffers.isEmpty
     }
 
-    private func purchaseSelected() async {
+    private func purchaseSelected(_ oferta: OfertaProVisible?) async {
         let offerID = store.planOffers.first { $0.id == selectedPlan }?.id ?? store.planOffers.first?.id
         guard let offerID else { return }
+        if let oferta, oferta.precio.productID == offerID {
+            _ = await store.purchase(oferta: oferta)
+            return
+        }
         _ = await store.purchase(offerID: offerID)
     }
 }

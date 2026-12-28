@@ -60,6 +60,9 @@ nonisolated struct RemoteFlagsSnapshot: Codable, Equatable {
     var bandejaIA: Bool? = nil
     /// Grupos: invitar por correo (YAL-40). Ausente = apagado: la entrada no sale hasta que el servidor puede enviar.
     var inviteByEmail: Bool? = nil
+    /// Campañas de Yala Pro (YAL-42). Ausente = ninguna. `ProCampaignList` descarta lo que no entiende sin lanzar, así que
+    /// una campaña rara no se lleva por delante el resto de la copia.
+    var pro: ProCampaignList? = nil
     var fetchedAt: Date
 }
 
@@ -91,6 +94,7 @@ nonisolated struct RemoteConfigWireResponse: Codable {
     var forceUpdate: ForceUpdate?
     var ai: AI?
     var groups: Groups?
+    var pro: ProCampaignList?
 }
 
 // MARK: - Store (UserDefaults.standard, prefijo `cloudSync.`)
@@ -416,10 +420,12 @@ final class RemoteConfigClient {
                 appleWebSignInRolloutPercent: wire.flags?.appleWebSignInRolloutPercent,
                 bandejaIA: wire.ai?.bandejaIA,
                 inviteByEmail: wire.groups?.inviteByEmail,
+                pro: wire.pro,
                 fetchedAt: now
             )
             CloudRemoteConfigStore.writeSnapshot(snapshot, defaults: defaults)
             RemoteConfigBreadcrumb.fetched(snapshot)
+            if defaults === UserDefaults.standard { OfertasPro.shared.recargar() }
             return true
         } catch {
             // Fallo de red/decode = benigno por diseño (last-cached-wins, default fail-closed);

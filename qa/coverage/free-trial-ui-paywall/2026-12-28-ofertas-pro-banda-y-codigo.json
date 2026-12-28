@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "F-PRO-OFERTAS-BANDA"
+  ],
+  "coverage": "2026-12-28 (YAL-42, propuesta B): con una campaña vigente de `/config`, quien ya estuvo en Pro ve la banda con fecha límite arriba de la página, el precio rebajado en el plan y en «Hoy pagas»; quien tiene el mensual, pasar al anual (se cobra hoy); quien nunca tuvo, solo el mes gratis. «¿Tienes un código?» bajo «Restaurar compras». La hoja de recuperación de Apple se frena y las demás se enseñan. unit:YalaTests/OfertasPro/OfertasProTests + YalaTests/OfertasPro/OfertasProSandboxTests (tienda local: paso al anual inmediato, promocional, recuperación y código) + xcuitest:YalaUITests/OfertasPro/OfertasProUITests. Sin cubrir: compra con la firma real del gateway.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Logic/OfertasPro/**",
+    "Yala/App/Views/Subscription/OfertasPro/**",
+    "Yala/App/Services/StoreKitManager.swift",
+    "Yala/App/Views/Settings/SubscriptionView.swift"
+  ]
+}

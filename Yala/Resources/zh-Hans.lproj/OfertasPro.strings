@@ -1,0 +1,41 @@
+/* Ofertas de Yala Pro (YAL-42): la banda con fecha límite, el aviso del Panel, pasar al anual y «¿Tienes un código?». */
+
+/* La campaña y su último día. */
+"ofertasPro.chip" = "%1$@ · 截至 %2$@";
+/* El último día, en el aviso del Panel. */
+"ofertasPro.chip.corto" = "截至 %@";
+/* Las frases del precio van detrás de «Vuelve a Pro:» y «Pásate al anual:». */
+"ofertasPro.frase.primerAno" = "首年 %@";
+/* Duración y precio: «6 meses a $9.99». */
+"ofertasPro.frase.periodo" = "%1$@ 仅需 %2$@";
+"ofertasPro.frase.cadaMes" = "每月 %1$@，持续 %2$@";
+"ofertasPro.frase.cadaAno" = "每年 %1$@，持续 %2$@";
+"ofertasPro.frase.gratis" = "免费 %@";
+/* Título de la banda de la página de Pro. */
+"ofertasPro.banda.primerAno" = "回来吧，首年仅需 %@";
+"ofertasPro.vuelve" = "回到 Pro：%@";
+/* Precio normal, rebajado y normal otra vez. */
+"ofertasPro.detalle.primerAno" = "年度方案首年从 %1$@ 降至 %2$@，之后每年 %3$@。";
+"ofertasPro.despues.anual" = "之后每年 %@";
+"ofertasPro.despues.mensual" = "之后每月 %@";
+/* En la tarjeta del plan; el primer precio va tachado. */
+"ofertasPro.linea.primerAno" = "%1$@ 首年 %2$@";
+/* Lo mismo para VoiceOver, que no lee el tachado. */
+"ofertasPro.linea.voz" = "原价 %1$@，现在首年 %2$@";
+"ofertasPro.plan.insignia" = "优惠";
+/* En «Hoy pagas»: cuándo vuelve el precio normal. */
+"ofertasPro.hoy.desde" = "从 %@ 起";
+"ofertasPro.hoy.cancela" = "随时可以取消。";
+/* Pro hoy con el plan mensual: pasar al anual. */
+"ofertasPro.anual.titulo" = "改用年度方案";
+"ofertasPro.anual.aviso" = "改用年度方案：%@";
+/* Pasar al anual es una mejora de plan: Apple la aplica y la cobra en el acto. */
+"ofertasPro.anual.hoy" = "今天开始生效。Apple 会退还月度方案未使用的部分。";
+"ofertasPro.anual.cta" = "改用年度方案";
+"ofertasPro.aviso.cta" = "查看优惠";
+/* Enlace bajo «Restaurar compras»; abre la hoja de canje de Apple. */
+"ofertasPro.codigo" = "有兑换码吗？";
+/* La oferta no se pudo aplicar y no se cobró nada. */
+"ofertasPro.error.titulo" = "无法使用此优惠";
+"ofertasPro.error.terminada" = "此优惠已结束。未向你收费。";
+"ofertasPro.error.pasajero" = "未向你收费。请稍后再试。";

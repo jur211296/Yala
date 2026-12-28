@@ -312,7 +312,7 @@ struct ProSubscriptionActivationWiringTests {
     /// Sin esto, la tabla queda verde y `purchase` vuelve a celebrar a ciegas.
     @Test func purchaseAplicaLaTransaccionVerificadaYNoCelebraACiegas() throws {
         let src = try Self.source("Yala/App/Services/StoreKitManager.swift")
-        let purchase = try Self.body(of: "func purchase(_ product: Product) async -> Bool {", in: src)
+        let purchase = try Self.body(of: "func purchase(_ product: Product, con rebaja: RebajaDeCampana? = nil) async -> Bool {", in: src)
         #expect(purchase.contains("updateSubscriptionStatus(verifiedPurchase: transaction)"), """
             La compra tiene que aplicar la Transaction verificada. Si solo llama \
             `updateSubscriptionStatus()` a secas, currentEntitlements vacío vuelve a dejar Free.

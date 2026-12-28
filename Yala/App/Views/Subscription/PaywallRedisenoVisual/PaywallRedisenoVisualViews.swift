@@ -61,14 +61,19 @@ enum PaywallMontos {
 struct PaywallPlanesPicker: View {
     let offers: [ProPlanOffer]
     @Binding var selectedID: String
+    /// La oferta de una campaña, en su plan (YAL-42).
+    var rebaja: OfertaProPrecio?
 
     var body: some View {
         VStack(spacing: DS.Spacing.sm) {
             ForEach(offers) { offer in
+                let suya = rebaja?.productID == offer.id ? rebaja : nil
                 ProPlanCard(
                     offer: offer,
                     isSelected: selectedID == offer.id,
-                    secondaryLineOverride: offer.isYearly ? PaywallMontos.lineaAnual(offer) : nil
+                    secondaryLineOverride: suya.map(OfertasProText.despues)
+                        ?? (offer.isYearly ? PaywallMontos.lineaAnual(offer) : nil),
+                    rebaja: suya
                 ) { selectedID = offer.id }
             }
         }
@@ -81,6 +86,8 @@ struct PaywallPlanesPicker: View {
 /// 2 días antes solo si de verdad se agenda; si no, cuándo se puede cancelar sin pagar.
 struct PaywallHoyPagasCard: View {
     let offer: ProPlanOffer
+    /// Con la oferta de una campaña: lo que se cobra hoy y desde cuándo vuelve el precio de siempre (YAL-42).
+    var rebaja: OfertaProPrecio?
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -89,7 +96,8 @@ struct PaywallHoyPagasCard: View {
     private var cobroDeLaPrueba: Date? { offer.trialDays != nil ? offer.firstChargeDate : nil }
 
     private var hoy: String {
-        cobroDeLaPrueba != nil ? PaywallMontos.monto(0, como: offer) : offer.displayPrice
+        if let rebaja { return rebaja.modo == .gratis ? PaywallMontos.monto(0, como: offer) : rebaja.precio }
+        return cobroDeLaPrueba != nil ? PaywallMontos.monto(0, como: offer) : offer.displayPrice
     }
 
     /// El aviso se agenda: hay permiso y su fecha aún no pasó (la misma regla que la línea de Yala IA).
@@ -102,7 +110,18 @@ struct PaywallHoyPagasCard: View {
             fila(PaywallRedisenoVisualText.Hoy.titulo, valor: hoy, destacada: true)
                 .accessibilityIdentifier("paywall_hoy_pagas_hoy")
             Divider()
-            if let cobro = cobroDeLaPrueba {
+            if let rebaja {
+                if let fin = rebaja.termina(desde: .now) {
+                    fila(OfertasProText.desde(fin),
+                         valor: ProPresentation.priceWithPeriod(offer.displayPrice, yearly: offer.isYearly),
+                         destacada: false)
+                        .accessibilityIdentifier("paywall_hoy_pagas_despues")
+                }
+                Text(OfertasProText.cancela)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.thSecondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let cobro = cobroDeLaPrueba {
                 fila(PaywallRedisenoVisualText.Hoy.primerCobro(ProPresentation.longDate(cobro)),
                      valor: ProPresentation.priceWithPeriod(offer.displayPrice, yearly: offer.isYearly),
                      destacada: false)
