@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (172 entradas)
+## Índice (173 entradas)
 
-> **No hace falta leer este fichero entero** — son 397 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 398 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-28` [Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ](#2026-12-28-lote-del-28-dic-1106-la-tarjeta-de-tipo-de-cambio-descuenta-lo-que-pasas-a-tu-moneda-y-se-puede-ocultar)
 - `2026-12-27` [Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi me](#2026-12-27-lote-del-27-dic-1916-la-mascota-se-esconde-al-borde-la-cifra-grande-la-elige-la-persona-mi-mes-y-la-cola-de-24)
 - `2026-12-25` [Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están](#2026-12-25-lote-del-25-dic-1337-dos-residuales-de-la-nube-y-de-grupos-se-quedan-como-estn)
 - `2026-12-25` [Lote del 25-dic (11:08-11:23): marketing sobre acciones del día a día, el video de ChatGPT el lunes ](#2026-12-25-lote-del-25-dic-1108-1123-marketing-sobre-acciones-del-da-a-da-el-video-de-chatgpt-el-lunes-28-y-el-backlog-de-24-a-la-cola)
@@ -198,6 +199,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-28] Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ocultar
+**Contexto:** decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que cerró 2.4 y subió la build 10 (YAL-793), que no las ejecuta: las construye YAL-794.
+**Decisión:** (1) En la tarjeta de ganancia o pérdida por tipo de cambio del Panel, pasar dólares (u otra divisa) a la cuenta en moneda preferida descuenta esos dólares de los lotes vivos, para que la tarjeta no desaparezca y calcule solo sobre los dólares que quedan. (2) La tarjeta lleva un botón «X» para ocultarla y solo vuelve a mostrarse si el tipo de cambio varía de forma relevante.
+**Razones:** (1) que la tarjeta no desaparezca. (2) no la dio en lo capturado.
+**Consecuencias:** completa la decisión del 27-dic sobre YAL-775 (pasar de soles a dólares cuenta como compra). Cuánto es «relevante» lo fija YAL-794. No va en la build 10 de 2.4.
+**Estado:** Activa
 
 ### [2026-12-27] Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi mes» y la cola de 2.4
 **Contexto:** decisiones de Jürgen en el chat de Frank, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de la mascota escondible (YAL-771), que solo ejecuta la primera.

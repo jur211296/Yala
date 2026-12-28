@@ -1,0 +1,29 @@
+Yala 2.4 (10). El mes puede ir de pago a pago, la cifra grande es la misma en toda la app, la mascota se puede esconder y el Panel, los gastos y los presupuestos se mueven con más vida.
+
+Frente a la build 9
+- Mi mes: un período que empieza el día que te pagan. Está en Panel, Estadísticas, Registros, Presupuestos e Informes.
+- Cifra grande: eliges una vez entre «Tu saldo hoy», «Tu dinero hoy» y «Te queda», y vale en toda la app.
+- Mascota: empújala hacia la derecha y queda recogida en el borde. Tócala para que vuelva.
+- Animaciones: el Panel entra en cascada, las cifras ruedan al cambiar de período, el gasto guardado vuela a su fila y el presupuesto se expande al abrirlo.
+- Más rápido: guardar en una cuenta con miles de movimientos o importar miles de filas ya no congela la pantalla.
+- Tipo de cambio: pasar soles a tu cuenta en dólares cuenta como comprar dólares, y la tarjeta de pérdida o ganancia ya no desaparece por eso. «≈» sale en más lugares: Pagos, Tendencias y widgets.
+- Letra grande: tarjetas del Panel, fechas de la gráfica y detalle de un registro se leen completos.
+- Avisos de préstamos: desde la Bandeja puedes mandar el recordatorio o mover la fecha.
+- Permisos: si iOS entrega los avisos sin mostrarlos, la fila dice «En silencio» y te lleva a la configuración.
+- Yala Pro: «¿Tienes un código?» bajo «Restaurar compras».
+
+Qué probar primero (unos 10 min)
+1. En el Panel, abre el menú de período, elige «Mi mes» y pon el día en que te pagan. Revisa que Estadísticas y Registros muestren las mismas fechas y cifras. En Presupuestos e Informes, elige «Mi mes» también.
+2. Toca el nombre de la cifra grande, cámbiala y comprueba que Estadísticas y Registros muestran la misma.
+3. Empuja la mascota al borde derecho, cierra Yala, vuelve a abrirla y recupérala.
+4. Guarda un gasto de hoy con «Últimos registros» a la vista: debe volar a su fila. Luego abre un presupuesto y vuelve.
+5. Pasa soles a tu cuenta en dólares y mira la tarjeta de tipo de cambio en el Panel.
+6. Con Yala cerrada, haz un pago que llegue por correo del banco: su tarjeta debe irse sola a los 5 minutos.
+
+Conocido, no frena
+- Pasar dólares a soles todavía puede ocultar la tarjeta de tipo de cambio. Se está arreglando, junto con una «X» para cerrarla.
+- «¿Tienes problemas?» en las guías de Avisos de apps y Correos abre una página que aún no está publicada.
+- No hay ofertas de Yala Pro activas: es normal no ver ninguna.
+- En iPhone chico pueden cortarse el importe de «Saldo» en Tendencias y, en inglés con letra grande, el nombre de la cifra de Estadísticas.
+
+Si algo falla, envía una captura desde TestFlight.
