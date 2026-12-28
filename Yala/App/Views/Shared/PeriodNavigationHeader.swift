@@ -19,6 +19,8 @@ import SwiftUI
 
 struct PeriodNavigationHeader: View {
     let currentLabel: String
+    /// Las fechas de «Mi mes» («25 nov – 24 dic»): con letra grande no cabían y se partían en dos líneas. Encogen hasta caber.
+    var fitsLabelInOneLine = false
     let onPrevious: () -> Void
     let onNext: () -> Void
     let onTapLabel: () -> Void
@@ -45,6 +47,8 @@ struct PeriodNavigationHeader: View {
                     Text(currentLabel)
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
+                        .lineLimit(fitsLabelInOneLine ? 1 : nil)
+                        .minimumScaleFactor(fitsLabelInOneLine ? 0.4 : 1)
                         .accessibilityIdentifier("period_navigation_label")
 
                     Image(systemName: "chevron.down")

@@ -70,6 +70,19 @@ final class BudgetsViewModel {
     /// Selected month start date (for monthly budgets)
     var selectedMonth: Date = Date.now
 
+    /// Los mensuales van por «Mi mes», del día en que te pagan al anterior del mes siguiente, y `selectedMonth` es el
+    /// inicio de un ciclo. Se cambia con `showMonthly(byPayCycle:)`.
+    private(set) var monthlyUsesPayCycle = false
+    /// El mes que pidió otra pantalla al abrir Presupuestos (`visit`); `nil`, lo elegido en el menú.
+    @ObservationIgnored private var visitUsesPayCycle: Bool?
+    /// Lo último que se puso con `applyPayCycleChoice`.
+    @ObservationIgnored private var appliedPayCycle: PayCycleChoice?
+
+    private struct PayCycleChoice: Equatable {
+        let usesPayCycle: Bool
+        let day: Int?
+    }
+
     /// Selected year (for yearly budgets)
     var selectedYear: Int = Calendar.current.component(.year, from: Date.now)
 
@@ -88,6 +101,9 @@ final class BudgetsViewModel {
 
     /// Budgets grouped by status
     var groupedBudgets: [(status: BudgetStatus, budgets: [BudgetSummary])] = []
+
+    /// Si las cifras de `groupedBudgets` van por «Mi mes». Llega con ellas, 150 ms después de elegirlo.
+    private(set) var groupedByPayCycle = false
 
     /// Cuánto de lo gastado de cada presupuesto de `groupedBudgets` salió de una tasa aproximada (suma de magnitudes). La
     /// fila decide con `ApproximateMarkThreshold` el «≈» de cada cifra que enseña (lo gastado y lo que queda o lo que te
@@ -129,6 +145,62 @@ final class BudgetsViewModel {
         self.selectedYear = calendar.component(.year, from: Date.now)
     }
 
+    // MARK: - «Mi mes»
+
+    /// Pone lo elegido en el menú, o el mes de la visita, si cambió desde la última vez; también rehace el ciclo cuando
+    /// cambia el día en que te pagan. Solo lo llama la lista de Presupuestos: el ViewModel de «Presupuestos en el widget»
+    /// sigue por mes de calendario. Devuelve si algo cambió y hay que recalcular.
+    @discardableResult
+    func applyPayCycleChoice(from store: CicloDeCobroStore? = nil, now: Date = .now) -> Bool {
+        let store = store ?? .shared
+        let choice = PayCycleChoice(
+            usesPayCycle: store.day != nil && (visitUsesPayCycle ?? store.budgetsUsePayCycle), day: store.day)
+        guard choice != appliedPayCycle else { return false }
+        appliedPayCycle = choice
+        guard choice.usesPayCycle || monthlyUsesPayCycle else { return false }
+        showMonthly(byPayCycle: choice.usesPayCycle, now: now)
+        return true
+    }
+
+    /// Otra pantalla abre Presupuestos en el mes de su cifra, sin cambiar lo que la persona eligió aquí. Dura hasta salir
+    /// de Presupuestos (`endPayCycleVisit`) o elegir en el menú.
+    @discardableResult
+    func visit(byPayCycle: Bool, store: CicloDeCobroStore? = nil, now: Date = .now) -> Bool {
+        visitUsesPayCycle = byPayCycle
+        if applyPayCycleChoice(from: store, now: now) { return true }
+        guard monthlyUsesPayCycle else { return false }
+        // Ya iba por «Mi mes», quizá en un ciclo de antes: la cifra que lo trae es la del ciclo de ahora.
+        showMonthly(byPayCycle: true, now: now)
+        return true
+    }
+
+    @discardableResult
+    func endPayCycleVisit(store: CicloDeCobroStore? = nil, now: Date = .now) -> Bool {
+        guard visitUsesPayCycle != nil else { return false }
+        visitUsesPayCycle = nil
+        return applyPayCycleChoice(from: store, now: now)
+    }
+
+    /// La persona elige «Mensual» o «Mi mes» en el menú: se recuerda.
+    func chooseMonthly(byPayCycle: Bool, store: CicloDeCobroStore? = nil, now: Date = .now) {
+        (store ?? .shared).setBudgetsUsePayCycle(byPayCycle)
+        visitUsesPayCycle = nil
+        applyPayCycleChoice(from: store, now: now)
+    }
+
+    /// Enseña los mensuales por mes de calendario o por «Mi mes», en el período de ahora.
+    func showMonthly(byPayCycle: Bool, now: Date = .now) {
+        monthlyUsesPayCycle = byPayCycle
+        selectedMonth = BudgetPeriodInterval.monthly(
+            containing: now, payCycle: byPayCycle, calendar: userConfiguredCalendar()).start
+    }
+
+    /// El período mensual `offset` más allá del elegido.
+    private func monthlyInterval(offset: Int = 0) -> DateInterval {
+        BudgetPeriodInterval.monthly(
+            containing: selectedMonth, offset: offset, payCycle: monthlyUsesPayCycle, calendar: userConfiguredCalendar())
+    }
+
     // MARK: - Period Navigation
 
     /// Smart label for the current period (e.g. "Este mes", "Febrero 2026")
@@ -155,6 +227,10 @@ final class BudgetsViewModel {
             }
 
         case .monthly:
+            if monthlyUsesPayCycle {
+                return BudgetPeriodTitleLogic.payCycleTitle(
+                    containing: selectedMonth, calendar: calendar, locale: AppLocale.current)
+            }
             let currentMonth = calendar.startOfMonth(for: Date.now)
 
             if calendar.isDate(selectedMonth, equalTo: currentMonth, toGranularity: .month) {
@@ -196,9 +272,7 @@ final class BudgetsViewModel {
                 selectedWeek = prev
             }
         case .monthly:
-            if let prev = calendar.date(byAdding: .month, value: -1, to: selectedMonth) {
-                selectedMonth = prev
-            }
+            selectedMonth = monthlyInterval(offset: -1).start
         case .yearly:
             selectedYear -= 1
         case .unique:
@@ -215,9 +289,7 @@ final class BudgetsViewModel {
                 selectedWeek = next
             }
         case .monthly:
-            if let next = calendar.date(byAdding: .month, value: 1, to: selectedMonth) {
-                selectedMonth = next
-            }
+            selectedMonth = monthlyInterval(offset: 1).start
         case .yearly:
             selectedYear += 1
         case .unique:
@@ -320,6 +392,7 @@ final class BudgetsViewModel {
             selectedMonth: selectedMonth,
             selectedYear: selectedYear,
             requestedFloor: requestedTransactionsFloor,
+            payCycle: monthlyUsesPayCycle,
             now: now,
             calendar: calendar
         )
@@ -335,6 +408,7 @@ final class BudgetsViewModel {
         selectedMonth: Date,
         selectedYear: Int,
         requestedFloor: Date?,
+        payCycle: Bool = false,
         now: Date,
         calendar: Calendar
     ) -> Date {
@@ -347,6 +421,7 @@ final class BudgetsViewModel {
                 selectedWeek: selectedWeek,
                 selectedMonth: selectedMonth,
                 selectedYear: selectedYear,
+                payCycle: payCycle,
                 calendar: calendar
             ) {
                 candidates.append(interval.start)
@@ -378,6 +453,7 @@ final class BudgetsViewModel {
             selectedWeek: selectedWeek,
             selectedMonth: selectedMonth,
             selectedYear: selectedYear,
+            payCycle: monthlyUsesPayCycle,
             calendar: userConfiguredCalendar()
         )?.start
     }
@@ -479,6 +555,7 @@ final class BudgetsViewModel {
 
         // Sort by status order and create final array
         defer { if !hasLoadedOnce { hasLoadedOnce = true } }
+        groupedByPayCycle = monthlyUsesPayCycle
         groupedBudgets = BudgetStatus.allCases
             .compactMap { status -> (status: BudgetStatus, budgets: [BudgetSummary])? in
                 guard let budgets = grouped[status], !budgets.isEmpty else { return nil }
@@ -572,6 +649,7 @@ final class BudgetsViewModel {
                 selectedWeek: selectedWeek,
                 selectedMonth: selectedMonth,
                 selectedYear: selectedYear,
+                payCycle: monthlyUsesPayCycle,
                 calendar: calendar
             ) else { continue }
             interval = historyInterval
@@ -580,7 +658,8 @@ final class BudgetsViewModel {
             case .weekly:
                 label = Self.weekDateFormatter.string(from: interval.start)
             case .monthly:
-                label = Self.monthLabelFormatter.string(from: interval.start)
+                // Un ciclo toca dos meses: su barra dice el día en que empieza, como las semanas.
+                label = (monthlyUsesPayCycle ? Self.weekDateFormatter : Self.monthLabelFormatter).string(from: interval.start)
             case .yearly:
                 label = "\(selectedYear + offset)"
             case .unique:
@@ -606,6 +685,7 @@ final class BudgetsViewModel {
         selectedWeek: Date,
         selectedMonth: Date,
         selectedYear: Int,
+        payCycle: Bool = false,
         calendar: Calendar
     ) -> DateInterval? {
         switch periodType {
@@ -613,8 +693,8 @@ final class BudgetsViewModel {
             guard let weekStart = calendar.date(byAdding: .weekOfYear, value: offset, to: selectedWeek) else { return nil }
             return BudgetPeriodInterval.week(startingAt: weekStart, calendar: calendar)
         case .monthly:
-            guard let monthStart = calendar.date(byAdding: .month, value: offset, to: selectedMonth) else { return nil }
-            return BudgetPeriodInterval.month(startingAt: monthStart, calendar: calendar)
+            return BudgetPeriodInterval.monthly(
+                containing: selectedMonth, offset: offset, payCycle: payCycle, calendar: calendar)
         case .yearly:
             let year = selectedYear + offset
             guard let yearStart = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
@@ -991,7 +1071,7 @@ final class BudgetsViewModel {
         // medianoche siguiente, un gasto de ese instante contaba también en este periodo.
         guard let periodType = BudgetPeriodType(rawValue: budget.periodType) else {
             // Fallback to selected month if invalid
-            return BudgetPeriodInterval.month(startingAt: selectedMonth, calendar: calendar)
+            return monthlyInterval()
         }
 
         switch periodType {
@@ -1001,7 +1081,7 @@ final class BudgetsViewModel {
 
         case .monthly:
             // Use selected month for this budget's period
-            return BudgetPeriodInterval.month(startingAt: selectedMonth, calendar: calendar)
+            return monthlyInterval()
 
         case .yearly:
             // Use selected year for this budget's period
@@ -1010,7 +1090,7 @@ final class BudgetsViewModel {
         case .unique:
             guard let start = budget.startDate, let end = budget.endDate else {
                 // Fallback to selected month if dates are missing
-                return BudgetPeriodInterval.month(startingAt: selectedMonth, calendar: calendar)
+                return monthlyInterval()
             }
             return BudgetPeriodInterval.unique(start: start, end: end, calendar: calendar)
         }

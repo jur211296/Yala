@@ -8,11 +8,12 @@ struct TrendsPeriodMenu: View, Equatable {
     let customDateRange: DateInterval?
     let onSelect: (DetailPeriod) -> Void
     let onCustomTapped: () -> Void
-    /// Ofrece «Mi mes», el mes desde el día en que te pagan (YAL-788). Informes todavía no: si llega con él puesto desde
-    /// el Panel, su píldora dice las fechas.
+    /// Ofrece «Mi mes», el mes desde el día en que te pagan (YAL-788): Panel, Estadísticas e Informes.
     var offersPayCycle = false
-    /// Las fechas de «Mi mes» bajo la píldora (el Panel). Estadísticas ya escribe las suyas.
+    /// Las fechas de «Mi mes» bajo la píldora (Panel e Informes). Estadísticas ya escribe las suyas.
     var showsPayCycleDates = false
+    /// El margen de la píldora y sus fechas: Informes la lleva a la izquierda.
+    var datesAlignment: HorizontalAlignment = .trailing
     /// `nil`: el título cambia sin animación (Panel, Informes). Ver `PeriodTitleMotion`.
     var titleMotion: PeriodTitleMotion? = nil
 
@@ -66,7 +67,7 @@ struct TrendsPeriodMenu: View, Equatable {
 
     var body: some View {
         // Con letra grande la píldora baja bajo el rótulo y todo va al margen izquierdo; en fila, a la derecha.
-        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: DS.Spacing.xxs) {
+        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : datesAlignment, spacing: DS.Spacing.xxs) {
             pill
             if let datesBelowPill {
                 Text(datesBelowPill)
@@ -111,6 +112,7 @@ struct TrendsPeriodMenu: View, Equatable {
             } label: {
                 PeriodSelectorLabel(title: displayTitle)
             }
+            .accessibilityLabel(spokenTitle)
             .transaction { $0.animation = nil }
             .id("\(selectedPeriod.rawValue)-\(customDateRange?.start.timeIntervalSince1970 ?? 0)")
         }

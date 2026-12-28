@@ -109,7 +109,8 @@ enum CicloDeCobroLogic {
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.setLocalizedDateFormatFromTemplate("dMMM")
-        return "\(formatter.string(from: cycle.start)) – \(formatter.string(from: cycle.end))"
+        // Con los espacios finos de `DateIntervalFormatter`: en Presupuestos los dos casos se ven uno tras otro.
+        return "\(formatter.string(from: cycle.start))\u{2009}–\u{2009}\(formatter.string(from: cycle.end))"
     }
 }
 
@@ -118,6 +119,12 @@ enum CicloDeCobroLogic {
 extension DetailPeriod {
     /// «Mi mes» o «Mi mes pasado».
     var isPayCycle: Bool { self == .payCycle || self == .lastPayCycle }
+
+    /// «Mi mes», «Mi mes pasado» o un ciclo más antiguo al que llevaron las flechas (guardado como rango propio).
+    func followsPayCycle(customRange: DateInterval?, calendar: Calendar = userConfiguredCalendar()) -> Bool {
+        if self == .custom, let customRange { return CicloDeCobroLogic.isCycle(customRange, calendar: calendar) }
+        return isPayCycle
+    }
 
     /// El ciclo entero de «Mi mes» o «Mi mes pasado», hasta su último día aunque el actual vaya a medias; `nil` en los demás.
     func wholePayCycle(now: Date = .now, calendar: Calendar = userConfiguredCalendar()) -> DateInterval? {

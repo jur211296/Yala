@@ -5206,8 +5206,8 @@ struct MainTabView: View {
                 if let budgetID = BudgetAlertRouting.shared.consume() {
                     navigation.pendingBudgetID = budgetID
                 }
-                navigation.selectedPlanningTab = .budgets
-                navigation.selectMainTab(.planning)
+                // Un enlace o un aviso trae cifras de calendario: `navigateToBudgets` las abre en «Mensual» (YAL-27).
+                navigation.navigateToBudgets()
             case .inbox:
                 navigation.selectMainTab(.panel)
                 RouterEntryGate.shared.submit(.presentInboxSheet)

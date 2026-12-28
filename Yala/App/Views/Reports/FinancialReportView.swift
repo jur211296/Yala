@@ -468,7 +468,10 @@ struct FinancialReportView: View {
                 },
                 onCustomTapped: {
                     showCustomDatePicker = true
-                }
+                },
+                offersPayCycle: true,
+                showsPayCycleDates: true,
+                datesAlignment: .leading
             ),
             viewModel: viewModel,
             accounts: accounts,

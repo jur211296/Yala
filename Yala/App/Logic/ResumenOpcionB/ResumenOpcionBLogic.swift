@@ -55,6 +55,12 @@ enum AntExpensesPaceLogic {
                   countedDays < daysInMonth else { return nil }
             return .closesMonth(total / Double(countedDays) * Double(daysInMonth))
         }
+        // «Mi mes» también está en curso: cierra la víspera del próximo cobro (YAL-27).
+        if period == .payCycle, let cycle = period.wholePayCycle(now: now, calendar: calendar) {
+            let daysInCycle = DateIntervalDayCount.days(in: cycle, calendar: calendar)
+            guard countedDays < daysInCycle else { return nil }
+            return .closesMonth(total / Double(countedDays) * Double(daysInCycle))
+        }
         guard !monthLikeDays.contains(countedDays) else { return nil }
         return .perMonth(total / Double(countedDays) * 30)
     }

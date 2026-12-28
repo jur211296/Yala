@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-27-MI-MES-SMART-INSIGHTS-TAB"
+  ],
+  "coverage": "2026-12-28 (card YAL-27): con «Mi mes» puesto, el aviso de un presupuesto cierra con el ciclo y abre Presupuestos en él; el ritmo de gastos hormiga usa los días del ciclo. unit:YalaTests/CicloDeCobroResto/CicloDeCobroRestoTests. XCUITest: YalaUITests/CicloDeCobro/CicloDeCobroRestoUITests.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/InsightsCalculator.swift",
+    "Yala/App/Logic/ResumenOpcionB/ResumenOpcionBLogic.swift"
+  ]
+}

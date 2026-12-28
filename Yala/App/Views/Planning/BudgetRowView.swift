@@ -16,6 +16,8 @@ struct BudgetRowView: View {
     var showsDaysLeft = true
     /// «Te quedan» sobre la cifra; la lista lo quita cuando ya lo dice el título de la sección.
     var showsRemainingLabel = true
+    /// «A este ritmo…» sigue la curva del mes de calendario: con «Mi mes» puesto no se enseña.
+    var predictsMonthEnd = true
     /// Cuánto de lo gastado salió de una tasa aproximada (`BudgetsViewModel.spentApproximateMagnitudes`): cada cifra de la
     /// fila decide su «≈» contra lo que enseña.
     var spentApproximateMagnitude: Double = 0
@@ -105,8 +107,10 @@ struct BudgetRowView: View {
                 )
 
                 BudgetStatusLabel(status: budgetStatus)
-                PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode,
-                                          gastadoAproximado: spentApproximateMagnitude)
+                if predictsMonthEnd {
+                    PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode,
+                                              gastadoAproximado: spentApproximateMagnitude)
+                }
 
                 // Cómo se fija el límite, si sigue una regla («20 % de lo que ganas»), y si un ingreso no llegó.
                 LimiteReglaNota(summary: summary, identificador: "budget_row_rule_label_\(summary.budget.name)")

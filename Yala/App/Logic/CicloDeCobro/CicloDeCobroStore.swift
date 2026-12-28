@@ -16,7 +16,8 @@ final class CicloDeCobroStore {
 
     enum Keys {
         /// Toda clave del ciclo: «Vaciar datos» las borra (`DataWipeService.removeUserPreferenceKeys`).
-        static let all = [CicloDeCobroLogic.dayKey, DefaultPeriodStorage.payCycleKey]
+        static let all = [CicloDeCobroLogic.dayKey, DefaultPeriodStorage.payCycleKey, budgets]
+        static let budgets = "cicloDeCobro.presupuestos"
     }
 
     private let defaults: UserDefaults
@@ -24,9 +25,25 @@ final class CicloDeCobroStore {
     /// `nil` hasta que la persona lo elige.
     private(set) var day: Int?
 
+    /// Presupuestos enseña los mensuales por «Mi mes» y no por mes de calendario. Se recuerda en este teléfono.
+    private(set) var budgetsUsePayCycle: Bool
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         day = CicloDeCobroLogic.savedDay(defaults)
+        budgetsUsePayCycle = Self.savedBudgets(defaults)
+    }
+
+    /// Sin día elegido no hay ciclo que enseñar.
+    private static func savedBudgets(_ defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: Keys.budgets) && CicloDeCobroLogic.savedDay(defaults) != nil
+    }
+
+    func setBudgetsUsePayCycle(_ value: Bool) {
+        let newValue = value && day != nil
+        guard newValue != budgetsUsePayCycle else { return }
+        defaults.set(newValue, forKey: Keys.budgets)
+        budgetsUsePayCycle = newValue
     }
 
     func save(day newDay: Int) {
@@ -38,6 +55,7 @@ final class CicloDeCobroStore {
     /// Vuelve a leer del disco. La llama «Vaciar datos» tras borrar la clave, con la app aún abierta.
     func reloadFromDisk() {
         day = CicloDeCobroLogic.savedDay(defaults)
+        budgetsUsePayCycle = Self.savedBudgets(defaults)
     }
 }
 

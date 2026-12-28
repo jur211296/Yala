@@ -20,7 +20,8 @@ struct BudgetPeriodSelectorSheet: View {
             initialWeek: viewModel.selectedWeek,
             initialMonth: viewModel.selectedMonth,
             initialYear: viewModel.selectedYear,
-            oldestRecordDate: oldestRecordDate
+            oldestRecordDate: oldestRecordDate,
+            usesPayCycle: viewModel.monthlyUsesPayCycle
         ) { week, month, year in
             switch viewModel.selectedPeriodType {
             case .weekly: viewModel.selectedWeek = week
