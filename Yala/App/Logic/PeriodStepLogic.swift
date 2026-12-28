@@ -29,6 +29,8 @@ enum PeriodStepLogic {
         case week
         case month
         case year
+        /// De día de cobro a día de cobro (`CicloDeCobroLogic`).
+        case payCycle
         case days(Int)
     }
 
@@ -94,6 +96,16 @@ enum PeriodStepLogic {
             if start == thisWeek { return Selection(period: .thisWeek, customRange: nil) }
             return custom(start: start, adding: .weekOfYear, calendar: calendar)
 
+        case .payCycle:
+            let cycle = CicloDeCobroLogic.cycle(containing: interval.start, offset: sign, calendar: calendar)
+            let current = CicloDeCobroLogic.cycle(containing: now, calendar: calendar)
+            if cycle.start > current.start { return nil }
+            if cycle.start == current.start { return Selection(period: .payCycle, customRange: nil) }
+            if cycle.start == CicloDeCobroLogic.cycle(containing: now, offset: -1, calendar: calendar).start {
+                return Selection(period: .lastPayCycle, customRange: nil)
+            }
+            return Selection(period: .custom, customRange: cycle)
+
         case .days(let count):
             guard let start = calendar.date(byAdding: .day, value: sign * count, to: calendar.startOfDay(for: interval.start)) else {
                 return nil
@@ -125,6 +137,7 @@ enum PeriodStepLogic {
     ) -> Unit? {
         switch selection.period {
         case .thisMonth, .lastMonth: return .month
+        case .payCycle, .lastPayCycle: return .payCycle
         case .thisYear, .lastYear: return .year
         case .thisWeek: return .week
         case .last7Days: return .days(7)
@@ -149,6 +162,7 @@ enum PeriodStepLogic {
                     return .week
                 }
             }
+            if CicloDeCobroLogic.isCycle(interval, calendar: calendar) { return .payCycle }
             let days = (calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: lastDay).day ?? 0) + 1
             return .days(max(1, days))
         }
@@ -166,6 +180,10 @@ enum PeriodStepLogic {
         locale: Locale = AppLocale.current
     ) -> String? {
         guard period != .allTime else { return nil }
+        // «Mi mes» enseña el ciclo entero, con su último día: es lo que dice hasta cuándo dura.
+        if let cycle = period.wholePayCycle(now: now, calendar: calendar) {
+            return CicloDeCobroLogic.datesText(cycle, calendar: calendar, locale: locale)
+        }
         let interval = period.dateInterval(customRange: customRange, now: now, calendar: calendar)
         return format(interval, now: now, calendar: calendar, locale: locale)
     }

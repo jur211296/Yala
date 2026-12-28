@@ -825,6 +825,8 @@ enum FinancialScoreCalculator {
         case .thisMonth:
             guard let monthInterval = calendar.dateInterval(of: .month, for: now) else { return fallback }
             return closed(monthInterval)
+        case .payCycle:
+            return CicloDeCobroLogic.cycle(containing: now, calendar: calendar)
         case .thisYear:
             guard let yearInterval = calendar.dateInterval(of: .year, for: now) else { return fallback }
             return closed(yearInterval)

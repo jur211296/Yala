@@ -1,0 +1,18 @@
+/*
+  CicloDeCobro.strings
+  Yala
+
+  «Mi mes»: el mes que va de día de cobro a día de cobro (YAL-788). El menú de período, la hoja del día y Ajustes. Tabla
+  propia, leída con el idioma de la app (`CicloDeCobroText`).
+*/
+
+"cicloDeCobro.name" = "Meu mês";
+"cicloDeCobro.lastName" = "Meu mês passado";
+"cicloDeCobro.what" = "Começa no dia em que você recebe";
+"cicloDeCobro.whatWithDates" = "Desde o dia em que você recebe · %@";
+"cicloDeCobro.day.row" = "Dia em que recebe: %@";
+"cicloDeCobro.day.title" = "Em que dia você recebe?";
+"cicloDeCobro.day.explanation" = "Começa no dia em que você recebe e termina na véspera do próximo pagamento.";
+"cicloDeCobro.day.shortMonths" = "Nos meses mais curtos, começa no último dia.";
+"cicloDeCobro.day.cards" = "É o dia em que o seu dinheiro entra. Não muda o dia de fechamento nem o de pagamento dos seus cartões de crédito.";
+"cicloDeCobro.day.option" = "Dia %@";

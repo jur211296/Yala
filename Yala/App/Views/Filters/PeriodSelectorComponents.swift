@@ -8,19 +8,36 @@ struct TrendsPeriodMenu: View, Equatable {
     let customDateRange: DateInterval?
     let onSelect: (DetailPeriod) -> Void
     let onCustomTapped: () -> Void
+    /// Ofrece «Mi mes», el mes desde el día en que te pagan (YAL-788). Informes todavía no: si llega con él puesto desde
+    /// el Panel, su píldora dice las fechas.
+    var offersPayCycle = false
+    /// Las fechas de «Mi mes» bajo la píldora (el Panel). Estadísticas ya escribe las suyas.
+    var showsPayCycleDates = false
     /// `nil`: el título cambia sin animación (Panel, Informes). Ver `PeriodTitleMotion`.
     var titleMotion: PeriodTitleMotion? = nil
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isChoosingPayday = false
+    private var payday: Int? { CicloDeCobroStore.shared.day }
 
     static func == (lhs: TrendsPeriodMenu, rhs: TrendsPeriodMenu) -> Bool {
         lhs.selectedPeriod == rhs.selectedPeriod
             && lhs.titleMotion == rhs.titleMotion
+            && lhs.offersPayCycle == rhs.offersPayCycle
+            && lhs.showsPayCycleDates == rhs.showsPayCycleDates
             && lhs.customDateRange?.start == rhs.customDateRange?.start
             && lhs.customDateRange?.end == rhs.customDateRange?.end
     }
 
-    /// Standard periods (all except .custom)
+    /// Todos menos el personalizado. «Mi mes pasado» va dentro de «Mi mes» (`payCycleItem`).
     private var standardPeriods: [DetailPeriod] {
-        DetailPeriod.allCases.filter { $0 != .custom }
+        DetailPeriod.allCases.filter { period in
+            switch period {
+            case .custom, .lastPayCycle: false
+            case .payCycle: offersPayCycle
+            default: true
+            }
+        }
     }
 
     /// Display title for the selector button
@@ -28,10 +45,49 @@ struct TrendsPeriodMenu: View, Equatable {
         if selectedPeriod == .custom, let range = customDateRange {
             return formattedRange(range)
         }
-        return selectedPeriod.displayName
+        if selectedPeriod.isPayCycle, !offersPayCycle, let dates = selectedPeriod.payCycleDates() {
+            return dates
+        }
+        return selectedPeriod.shortName
+    }
+
+    /// Las fechas del ciclo que van bajo la píldora, si toca ponerlas aquí.
+    private var datesBelowPill: String? {
+        // Leer el día aquí engancha la vista a su cambio: la preferencia sola no avisa.
+        guard showsPayCycleDates, payday != nil else { return nil }
+        return selectedPeriod.payCycleDates()
+    }
+
+    /// Lo que dice VoiceOver: el nombre y sus fechas en una frase.
+    private var spokenTitle: String {
+        guard let datesBelowPill else { return displayTitle }
+        return "\(displayTitle), \(datesBelowPill)"
     }
 
     var body: some View {
+        // Con letra grande la píldora baja bajo el rótulo y todo va al margen izquierdo; en fila, a la derecha.
+        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: DS.Spacing.xxs) {
+            pill
+            if let datesBelowPill {
+                Text(datesBelowPill)
+                    .font(DS.Typography.captionSmall)
+                    .foregroundStyle(.thSecondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    // La píldora ya las dice (`spokenTitle`).
+                    .accessibilityHidden(true)
+            }
+        }
+        .sheet(isPresented: $isChoosingPayday) {
+            CicloDeCobroDiaSheet { day in
+                SessionState.shared.savePayday(day)
+                onSelect(.payCycle)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pill: some View {
         if let titleMotion {
             // La píldora se pinta FUERA del `Menu`, y el `Menu` va encima, transparente, solo para abrirse. El tamaño del
             // label de un `Menu` lo calcula el sistema en una pasada aparte y sin animación (medido en el simulador,
@@ -46,7 +102,8 @@ struct TrendsPeriodMenu: View, Equatable {
                         Color.clear
                             .contentShape(Capsule())
                     }
-                    .accessibilityLabel(displayTitle)
+                    .accessibilityLabel(spokenTitle)
+                    .accessibilityIdentifier("period_menu")
                 }
         } else {
             Menu {
@@ -63,14 +120,18 @@ struct TrendsPeriodMenu: View, Equatable {
     private var menuItems: some View {
         // Standard periods
         ForEach(standardPeriods) { period in
-            Button {
-                onSelect(period)
-            } label: {
-                HStack {
-                    Text(period.displayName)
-                    if selectedPeriod == period {
-                        Image(systemName: "checkmark")
-                            .accessibilityHidden(true)
+            if period == .payCycle {
+                payCycleItem
+            } else {
+                Button {
+                    onSelect(period)
+                } label: {
+                    HStack {
+                        Text(period.displayName)
+                        if selectedPeriod == period {
+                            Image(systemName: "checkmark")
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
             }
@@ -78,8 +139,14 @@ struct TrendsPeriodMenu: View, Equatable {
 
         Divider()
 
+        // En la sección de «Personalizado» y en una línea: con separador propio el menú no cabía entero.
+        // Con un rango propio puesto hay una fila más («Editar») y pasa dentro de «Mi mes».
+        if offersPayCycle, ownRange == nil {
+            paydayRow
+        }
+
         // Custom period section
-        if let range = customDateRange {
+        if let range = ownRange {
             // Show current range with checkmark if selected
             Button {
                 onSelect(.custom)
@@ -106,12 +173,88 @@ struct TrendsPeriodMenu: View, Equatable {
             } label: {
                 HStack {
                     Text(L10n.Period.custom)
-                    if selectedPeriod == .custom {
+                    if selectedPeriod == .custom, olderCycle == nil {
                         Image(systemName: "checkmark")
                             .accessibilityHidden(true)
                     }
                 }
             }
+        }
+    }
+
+    /// El ciclo de cobro más antiguo al que llevaron las flechas, guardado como rango. En el menú cuenta como «Mi mes», no
+    /// como un rango que la persona eligió.
+    private var olderCycle: DateInterval? {
+        guard offersPayCycle, payday != nil, let customDateRange,
+              CicloDeCobroLogic.isCycle(customDateRange, calendar: userConfiguredCalendar()) else { return nil }
+        return customDateRange
+    }
+
+    /// El rango que la persona eligió en «Personalizado» (o un mes al que llevaron las flechas).
+    private var ownRange: DateInterval? { olderCycle == nil ? customDateRange : nil }
+
+    @ViewBuilder
+    private var paydayRow: some View {
+        if let payday {
+            Button(CicloDeCobroText.Day.row(payday)) {
+                isChoosingPayday = true
+            }
+        }
+    }
+
+    /// «Mi mes», nunca a secas. Sin día elegido dice qué es y pregunta «¿Qué día te pagan?»; con él, se despliega en el ciclo actual
+    /// y el anterior, cada uno con sus fechas.
+    ///
+    /// Van en una fila que se despliega y no en dos: iOS no deja que un menú pase de unos 518 pt de alto (medido en el
+    /// iPhone SE y en el 17 Pro, iOS 27.2), y con las dos «Personalizado» quedaba fuera. Dos `Text` sueltos en el label:
+    /// iOS pinta el segundo en chico bajo el primero.
+    @ViewBuilder
+    private var payCycleItem: some View {
+        if payday == nil {
+            Button {
+                isChoosingPayday = true
+            } label: {
+                payCycleLabel(.payCycle, caption: CicloDeCobroText.whatItIs, isSelected: false)
+            }
+        } else {
+            Menu {
+                ForEach([DetailPeriod.payCycle, .lastPayCycle]) { period in
+                    Button {
+                        onSelect(period)
+                    } label: {
+                        payCycleLabel(period, caption: expandedCaption(period), isSelected: selectedPeriod == period)
+                    }
+                }
+                if ownRange != nil {
+                    paydayRow
+                }
+            } label: {
+                // Aquí solo las fechas: con la marca y la flecha al lado, la explicación pasa a dos líneas y «Personalizado»
+                // sale cortado. Qué es lo dicen la fila del día, en el mismo menú, y el primer ciclo al desplegarla.
+                if selectedPeriod == .custom, let olderCycle {
+                    payCycleLabel(.payCycle, caption: PeriodStepLogic.customTitle(olderCycle), isSelected: true)
+                } else {
+                    let shown = selectedPeriod.isPayCycle ? selectedPeriod : .payCycle
+                    payCycleLabel(shown, caption: shown.payCycleDates(), isSelected: selectedPeriod.isPayCycle)
+                }
+            }
+        }
+    }
+
+    /// «Desde el día que te pagan · 25 nov – 24 dic» en el actual; en el pasado, sus fechas.
+    private func expandedCaption(_ period: DetailPeriod) -> String? {
+        guard let dates = period.payCycleDates() else { return nil }
+        return period == .payCycle ? CicloDeCobroText.whatItIsWithDates(dates) : dates
+    }
+
+    @ViewBuilder
+    private func payCycleLabel(_ period: DetailPeriod, caption: String?, isSelected: Bool) -> some View {
+        Text(period.shortName)
+        if let caption {
+            Text(caption)
+        }
+        if isSelected {
+            Image(systemName: "checkmark")
         }
     }
 

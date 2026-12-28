@@ -1962,7 +1962,7 @@ final class PanelViewModel {
             switch selectedPeriod {
             case .thisWeek, .last7Days:
                 return (.day, .day)
-            case .thisMonth, .lastMonth, .last30Days:
+            case .thisMonth, .lastMonth, .payCycle, .lastPayCycle, .last30Days:
                 return (.day, .day)
             case .thisYear, .lastYear, .allTime, .custom:
                 return (.month, .month)
@@ -2944,7 +2944,7 @@ final class PanelViewModel {
         // Determine grouping based on period
         let newGrouping: TrendGrouping = switch selectedPeriod {
         case .thisWeek, .last7Days: .day
-        case .thisMonth, .lastMonth, .last30Days: .week
+        case .thisMonth, .lastMonth, .payCycle, .lastPayCycle, .last30Days: .week
         default: .month
         }
 
@@ -4195,9 +4195,9 @@ final class PanelViewModel {
         let calendar = Calendar.current
         let now = Date.now
         switch selectedPeriod {
-        case .thisWeek, .last7Days, .last30Days, .thisMonth:
+        case .thisWeek, .last7Days, .last30Days, .thisMonth, .payCycle:
             return now
-        case .lastMonth:
+        case .lastMonth, .lastPayCycle:
             return calendar.date(byAdding: .month, value: -1, to: now) ?? now
         case .thisYear:
             return now

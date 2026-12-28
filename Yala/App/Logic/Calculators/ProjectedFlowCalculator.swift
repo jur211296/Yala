@@ -91,6 +91,8 @@ enum ProjectedFlowCalculator {
             end = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: interval.start))
         case .thisMonth:
             end = calendar.dateInterval(of: .month, for: interval.start)?.end
+        case .payCycle:
+            end = CicloDeCobroLogic.cycle(containing: interval.start, calendar: calendar).end.addingTimeInterval(1)
         case .thisYear:
             end = calendar.dateInterval(of: .year, for: interval.start)?.end
         default:

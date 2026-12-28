@@ -159,6 +159,9 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
     case last30Days
     case thisMonth
     case lastMonth
+    /// «Mi mes» (YAL-788): del día en que te pagan al día anterior del mes siguiente. Reglas en `CicloDeCobroLogic`.
+    case payCycle
+    case lastPayCycle
     case thisYear
     case lastYear
     case allTime
@@ -174,6 +177,8 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
         case .last30Days: return L10n.Period.last30Days
         case .thisMonth: return L10n.Period.thisMonth
         case .lastMonth: return L10n.Period.lastMonth
+        // Con sus fechas: «Mi mes» a secas no se entiende. La píldora y el menú usan `shortName` y las ponen al lado.
+        case .payCycle, .lastPayCycle: return CicloDeCobroText.nameWithDates(self)
         case .thisYear: return L10n.Period.thisYear
         case .lastYear: return L10n.Period.lastYear
         case .allTime: return L10n.Period.allTime
@@ -235,6 +240,14 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
             let endOfLastMonth = calendar.date(byAdding: .second, value: -1, to: startOfThisMonth) ?? startOfThisMonth
             return DateInterval(start: startOfLastMonth, end: endOfLastMonth)
 
+        // En curso, hasta hoy, como «Este mes»; las fechas que se enseñan son las del ciclo entero (`wholePayCycle`).
+        case .payCycle:
+            let cycle = CicloDeCobroLogic.cycle(containing: now, calendar: calendar)
+            return DateInterval(start: cycle.start, end: endOfToday)
+
+        case .lastPayCycle:
+            return CicloDeCobroLogic.cycle(containing: now, offset: -1, calendar: calendar)
+
         case .thisYear:
             let startOfYear = calendar.date(from: calendar.dateComponents([.year], from: now)) ?? startOfToday
             return DateInterval(start: startOfYear, end: endOfToday)
@@ -272,7 +285,7 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
         switch self {
         case .thisWeek, .last7Days:
             return .day
-        case .last30Days, .thisMonth, .lastMonth:
+        case .last30Days, .thisMonth, .lastMonth, .payCycle, .lastPayCycle:
             return .day
         case .thisYear, .lastYear, .allTime, .custom:
             return .day  // Use day for data, but smooth visually
@@ -306,6 +319,10 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
         case .thisMonth:
             return closed(calendar.startOfMonth(for: now), endOfMonth)
 
+        case .payCycle:
+            // Hasta el próximo cobro, aunque caiga en el mes siguiente: es el final del período.
+            return CicloDeCobroLogic.cycle(containing: now, calendar: calendar)
+
         case .thisYear:
             return closed(calendar.startOfYear(for: now), endOfMonth)
 
@@ -314,7 +331,7 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
             guard let range = customRange, range.end > startOfToday else { return nil }
             return closed(range.start, min(range.end, endOfMonth))
 
-        case .last7Days, .last30Days, .lastMonth, .lastYear, .allTime:
+        case .last7Days, .last30Days, .lastMonth, .lastPayCycle, .lastYear, .allTime:
             return nil
         }
     }

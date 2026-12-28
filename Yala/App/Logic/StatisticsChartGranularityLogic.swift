@@ -53,7 +53,7 @@ enum StatisticsChartGranularityLogic {
     /// años de datos, por año.
     static func cashFlowGrouping(period: DetailPeriod, dataSpanDays: Double?) -> TrendGrouping {
         switch period {
-        case .thisWeek, .last7Days, .thisMonth, .lastMonth, .last30Days:
+        case .thisWeek, .last7Days, .thisMonth, .lastMonth, .payCycle, .lastPayCycle, .last30Days:
             return .day
         case .thisYear, .lastYear, .allTime, .custom:
             if let dataSpanDays, dataSpanDays > yearlyBarsMinDays { return .year }

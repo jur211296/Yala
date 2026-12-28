@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-788-MI-MES"
+  ],
+  "coverage": "2026-12-27 (card YAL-788): «Mi mes» va del día en que te pagan al día anterior del mes siguiente; meses cortos, flechas de ciclo en ciclo, comparación con el ciclo anterior, período predeterminado legible por versiones anteriores y tarjetas sin cambios. unit:YalaTests/CicloDeCobro/CicloDeCobroTests. XCUITest: YalaUITests/CicloDeCobro/CicloDeCobroUITests.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/App/Logic/CicloDeCobro/**",
+    "Yala/App/Logic/PeriodStepLogic.swift",
+    "Yala/App/Views/Filters/PeriodSelectorComponents.swift",
+    "Yala/App/Views/Statistics/Components/StatisticsPeriodControl.swift"
+  ]
+}

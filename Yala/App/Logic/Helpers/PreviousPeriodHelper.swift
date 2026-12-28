@@ -121,6 +121,10 @@ enum PreviousPeriodHelper {
             let endOfTwoMonthsAgo = calendar.date(byAdding: .second, value: -1, to: currentInterval.start) ?? currentInterval.start
             return DateInterval(start: startOfTwoMonthsAgo, end: endOfTwoMonthsAgo)
 
+        case .payCycle, .lastPayCycle:
+            // El ciclo anterior entero, del cobro al día antes del siguiente. Cierra en 23:59:59.
+            return CicloDeCobroLogic.cycle(containing: currentInterval.start, offset: -1, calendar: calendar)
+
         case .last30Days:
             // Treinta días de calendario antes, como en `.last7Days`.
             let previousStart = previousStartByDays(of: currentInterval, calendar: calendar)
@@ -136,6 +140,10 @@ enum PreviousPeriodHelper {
             return currentInterval
 
         case .custom:
+            // Un ciclo de cobro más antiguo, al que llevan las flechas: también contra el ciclo anterior.
+            if CicloDeCobroLogic.isCycle(currentInterval, calendar: calendar) {
+                return CicloDeCobroLogic.cycle(containing: currentInterval.start, offset: -1, calendar: calendar)
+            }
             // Los mismos días de calendario antes (`previousStartByDays`), con el último entero si el rango cierra en 23:59:59.
             let previousStart = previousStartByDays(of: currentInterval, calendar: calendar)
             let previousEnd = calendar.date(byAdding: .second, value: -1, to: currentInterval.start) ?? currentInterval.start
@@ -212,7 +220,7 @@ enum PreviousPeriodHelper {
                 return "vs \(startDate)-\(endDate)"
             }
 
-        case .last30Days:
+        case .last30Days, .payCycle, .lastPayCycle:
             if mode == .year {
                 // Compact: "vs 17dic24-15ene25"
                 formatter.dateFormat = "dMMMyy"

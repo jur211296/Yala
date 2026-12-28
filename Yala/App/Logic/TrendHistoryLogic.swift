@@ -48,7 +48,7 @@ enum TrendHistoryLogic {
         case .thisWeek: return (.weekOfYear, 1)
         case .last7Days: return (.day, 7)
         case .last30Days: return (.day, 30)
-        case .thisMonth, .lastMonth: return (.month, 1)
+        case .thisMonth, .lastMonth, .payCycle, .lastPayCycle: return (.month, 1)
         case .thisYear, .lastYear: return (.year, 1)
         case .allTime, .custom: return nil
         }
@@ -59,7 +59,7 @@ enum TrendHistoryLogic {
     static func unit(for period: DetailPeriod) -> TrendHistoryUnit? {
         switch period {
         case .thisWeek, .last7Days: return .weeks
-        case .thisMonth, .lastMonth: return .months
+        case .thisMonth, .lastMonth, .payCycle, .lastPayCycle: return .months
         case .thisYear, .lastYear: return .years
         case .last30Days, .allTime, .custom: return nil
         }
@@ -71,7 +71,7 @@ enum TrendHistoryLogic {
     /// meses anteriores y podría contradecir a la Comparativa de al lado.
     static func historyAnchor(for period: DetailPeriod, interval: DateInterval) -> Date {
         switch period {
-        case .lastMonth, .lastYear: return interval.end.addingTimeInterval(1)
+        case .lastMonth, .lastPayCycle, .lastYear: return interval.end.addingTimeInterval(1)
         default: return interval.start
         }
     }
@@ -89,6 +89,10 @@ enum TrendHistoryLogic {
         calendar: Calendar
     ) -> [DateInterval] {
         guard let step = step(for: period), count > 0 else { return [] }
+        // De cobro a cobro: con cobro el 31, sumar meses desde el 28 feb daría el 28 ene y no el 31.
+        if period.isPayCycle {
+            return CicloDeCobroLogic.previousCycles(before: anchor, count: count, calendar: calendar)
+        }
         var result: [DateInterval] = []
         for k in stride(from: count, through: 1, by: -1) {
             guard let start = calendar.date(byAdding: step.component, value: -k * step.value, to: anchor),

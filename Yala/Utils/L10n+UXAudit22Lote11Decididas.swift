@@ -78,7 +78,7 @@ extension L10n {
             case .thisWeek: return "week"
             case .last7Days: return "days7"
             case .last30Days: return "days30"
-            case .thisMonth, .lastMonth: return "month"
+            case .thisMonth, .lastMonth, .payCycle, .lastPayCycle: return "month"
             case .thisYear, .lastYear: return "year"
             case .allTime: return "all"
             case .custom: return "period"
@@ -108,7 +108,7 @@ extension L10n {
             case .last7Days: noun = "days7"
             case .last30Days: noun = "days30"
             case .thisMonth, .lastMonth: noun = "month"
-            case .thisYear, .lastYear, .allTime, .custom: noun = "period"
+            case .payCycle, .lastPayCycle, .thisYear, .lastYear, .allTime, .custom: noun = "period"
             }
             return l11d("stats.l11d.trends.showPrevious.\(noun)")
         }

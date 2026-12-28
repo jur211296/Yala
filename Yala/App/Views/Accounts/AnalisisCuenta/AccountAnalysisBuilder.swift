@@ -121,7 +121,7 @@ enum AccountAnalysisBuilder {
     /// por día hasta un mes y por mes en adelante.
     static func cashFlowGrouping(for period: DetailPeriod) -> TrendGrouping {
         switch period {
-        case .thisWeek, .last7Days, .thisMonth, .lastMonth, .last30Days: return .day
+        case .thisWeek, .last7Days, .thisMonth, .lastMonth, .payCycle, .lastPayCycle, .last30Days: return .day
         case .thisYear, .lastYear, .allTime, .custom: return .month
         }
     }

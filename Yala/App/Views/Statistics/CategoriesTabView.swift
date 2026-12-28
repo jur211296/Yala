@@ -990,7 +990,7 @@ struct CategoriesTabView: View {
         switch viewModel.detailPeriod {
         case .thisWeek, .last7Days:
             return .day  // Daily bars for week
-        case .thisMonth, .lastMonth, .last30Days:
+        case .thisMonth, .lastMonth, .payCycle, .lastPayCycle, .last30Days:
             return .day  // Daily bars for month
         case .thisYear, .lastYear, .allTime, .custom:
             return .month  // Monthly bars for year/all-time/custom

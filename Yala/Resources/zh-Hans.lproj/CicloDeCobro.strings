@@ -1,0 +1,18 @@
+/*
+  CicloDeCobro.strings
+  Yala
+
+  «Mi mes»: el mes que va de día de cobro a día de cobro (YAL-788). El menú de período, la hoja del día y Ajustes. Tabla
+  propia, leída con el idioma de la app (`CicloDeCobroText`).
+*/
+
+"cicloDeCobro.name" = "我的月度";
+"cicloDeCobro.lastName" = "我的上个月度";
+"cicloDeCobro.what" = "从发薪日开始";
+"cicloDeCobro.whatWithDates" = "从发薪日起 · %@";
+"cicloDeCobro.day.row" = "发薪日：%@日";
+"cicloDeCobro.day.title" = "你哪天发工资？";
+"cicloDeCobro.day.explanation" = "从发薪日开始，到下次发薪的前一天结束。";
+"cicloDeCobro.day.shortMonths" = "在较短的月份，从最后一天开始。";
+"cicloDeCobro.day.cards" = "这是你收到工资的日子，不会改变信用卡的账单日或还款日。";
+"cicloDeCobro.day.option" = "%@日";
