@@ -24,6 +24,7 @@ struct TopSubcategoriesWidget: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// «Ocultar montos» del Panel (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
 
@@ -107,7 +108,7 @@ struct TopSubcategoriesWidget: View {
             alignment: .topLeading
         )
         .panelCard(small: size == .small)
-        .frame(height: size == .small ? WidgetSize.smallHeight : nil)
+        .smallCardMinHeight(size == .small)
         .id(subcategories.isEmpty ? "empty" : "content-\(subcategories.count)")
         .onAppear {
             viewModel.setContext(modelContext)
@@ -416,6 +417,9 @@ struct TopSubcategoriesWidget: View {
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        // Con texto de accesibilidad se cortaba («S/ 47…»): cede la barra, no el importe.
+                        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.6 : 1)
+                        .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 1 : 0)
 
                     Spacer(minLength: 0)
                 }

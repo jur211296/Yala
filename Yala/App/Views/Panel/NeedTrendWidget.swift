@@ -17,7 +17,6 @@ private let needPercentFormatter: NumberFormatter = {
 
 struct NeedTrendWidget: View {
     @Environment(AppPreferences.self) private var appPreferences
-    @Environment(\.isWidgetPreviewMode) private var isWidgetPreviewMode
     /// «Ocultar montos» del Panel (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
     let trendPoints: [NeedTrendPoint]
@@ -162,10 +161,8 @@ struct NeedTrendWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelCard(small: true)
-        // En la vista previa de su ayuda crece con su contenido: con «Sin clasificar» son cuatro filas, no caben en los
-        // 192 pt y pisaban lo de arriba y lo de abajo. En el Panel mide lo de siempre, como su pareja.
-        .frame(height: isWidgetPreviewMode ? nil : WidgetSize.smallHeight)
-        .frame(minHeight: isWidgetPreviewMode ? WidgetSize.smallHeight : nil)
+        // Crece con su contenido: con «Sin clasificar» son cuatro filas, que no caben en 192 pt ni con el texto normal.
+        .smallCardMinHeight(growsAtNormalText: !isIncomeMode && !trendPoints.isEmpty)
     }
 
     private var smallContent: some View {

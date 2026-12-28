@@ -358,8 +358,10 @@ struct BudgetsWidget: View {
 /// La tarjeta pequeña mide como mínimo `minHeight` (el alto de su pareja en el Panel) y, si su contenido pide más, lo que
 /// pida. Al colocarla le propone el alto final: así el `Spacer` que baja «Elegir cuáles» y el centrado del vacío siguen
 /// funcionando con el mínimo. Sin mínimo (mediana y grande), se mide y se coloca como siempre.
-private struct SmallCardMinHeightLayout: Layout {
+struct SmallCardMinHeightLayout: Layout {
     let minHeight: CGFloat?
+    /// Sin esto se queda en el mínimo (o en el alto de su pareja) aunque su contenido pida más.
+    var growsWithContent = true
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let card = subviews.first else { return .zero }
@@ -367,12 +369,40 @@ private struct SmallCardMinHeightLayout: Layout {
         let ideal = card.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
         // Si la fila del par le propone más alto (su pareja crece con el texto grande), lo llena: así las dos miden igual.
         let offered = proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0
-        return CGSize(width: proposal.width ?? ideal.width, height: max(minHeight, ideal.height, offered))
+        return CGSize(width: proposal.width ?? ideal.width, height: growsWithContent ? max(minHeight, ideal.height, offered) : max(minHeight, offered))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let card = subviews.first else { return }
         card.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
+extension View {
+    /// El alto de una tarjeta pequeña del Panel: como mínimo `WidgetSize.smallHeight` y, con texto grande, lo que pida su
+    /// contenido, sin pasar de la letra AX1: el tope que ya llevaban Presupuestos y Pagos planificados (en media columna,
+    /// más grande parte las palabras). Con el texto normal mide lo de siempre, salvo que `growsAtNormalText` diga que su
+    /// contenido tampoco cabe ahí. Va detrás del fondo de la tarjeta. En los demás tamaños no hace nada.
+    @ViewBuilder
+    func smallCardMinHeight(_ isSmall: Bool = true, growsAtNormalText: Bool = false) -> some View {
+        if isSmall {
+            SmallCardMinHeight(growsAtNormalText: growsAtNormalText) { self }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        } else {
+            self
+        }
+    }
+}
+
+private struct SmallCardMinHeight<Card: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let growsAtNormalText: Bool
+    @ViewBuilder let card: Card
+
+    var body: some View {
+        SmallCardMinHeightLayout(
+            minHeight: WidgetSize.smallHeight, growsWithContent: growsAtNormalText || dynamicTypeSize > .large
+        ) { card }
     }
 }
 

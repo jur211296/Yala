@@ -170,7 +170,7 @@ struct TrendsCarouselWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelCard(small: true)
-        .frame(height: WidgetSize.smallHeight)
+        .smallCardMinHeight()
     }
 
     // MARK: - Header

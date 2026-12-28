@@ -32,12 +32,13 @@ struct PanelSmallBarRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            HStack(spacing: DS.Spacing.xs) {
+            // Con texto de accesibilidad el importe baja a su línea: al lado del rótulo se encogía hasta no leerse.
+            AdaptiveRowStack(spacing: DS.Spacing.xs, stackedSpacing: DS.Spacing.xxs, minSpacerLength: DS.Spacing.xs) {
                 Text(label)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
                     .lineLimit(1)
-                Spacer(minLength: DS.Spacing.xs)
+            } trailing: {
                 AmountText(
                     value: amount,
                     currencyCode: currencyCode,

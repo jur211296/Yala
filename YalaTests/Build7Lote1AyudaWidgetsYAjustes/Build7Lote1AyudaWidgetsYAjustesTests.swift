@@ -43,8 +43,8 @@ struct Build7Lote1AyudaWidgetsYAjustesTests {
         #expect(abs(altoDeLaHoja(widget: widget, ancho: ancho, isSmall: true) - (widget + 80)) < 1)
     }
 
-    @Test("«Necesidades» pequeño con «Sin clasificar» (cuatro filas) crece en su ayuda; en el Panel mide lo de siempre")
-    func necesidadesPequeno_creceSoloEnLaVistaPrevia() {
+    @Test("«Necesidades» pequeño con «Sin clasificar» (cuatro filas) crece en su ayuda y también en el Panel (YAL-686)")
+    func necesidadesPequeno_creceEnLaVistaPreviaYEnElPanel() {
         func alto(vistaPrevia: Bool) -> CGFloat {
             let widget = NeedTrendWidget(
                 trendPoints: .previewSample, selectedNeeds: [], currencyCode: "PEN", size: .small, grouping: .day,
@@ -56,7 +56,7 @@ struct Build7Lote1AyudaWidgetsYAjustesTests {
             return UIHostingController(rootView: widget)
                 .sizeThatFits(in: CGSize(width: 187, height: UIView.layoutFittingExpandedSize.height)).height
         }
-        #expect(alto(vistaPrevia: false) == WidgetSize.smallHeight)
+        #expect(alto(vistaPrevia: false) > WidgetSize.smallHeight)
         #expect(alto(vistaPrevia: true) > WidgetSize.smallHeight)
     }
 

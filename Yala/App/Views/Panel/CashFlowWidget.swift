@@ -442,7 +442,7 @@ struct CashFlowWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelCard(small: true)
-        .frame(height: WidgetSize.smallHeight)
+        .smallCardMinHeight()
     }
 
     /// Income + Expense horizontal bars normalized against the larger of the two totals.
@@ -707,7 +707,7 @@ struct CashFlowWidget: View {
                             )
                             .symbolSize(0)
                             .annotation(position: .top, spacing: DS.Spacing.xs) {
-                                Text(formatK(net, isEstimate: data.netIsApproximate, plusSign: net >= 0))
+                                Text(formatK(net, isEstimate: data.netIsApproximate, plusSign: true))
                                     .font(DS.Typography.labelTiny)
                                     .fontWeight(.semibold)
                                     .foregroundStyle(.primary)
@@ -1094,17 +1094,25 @@ struct CashFlowWidget: View {
     /// YAL-70): la marca es la del bucket de esa barra. Con los montos ocultos no hay marca: no hay número.
     private func formatK(_ value: Double, isEstimate: Bool = false, plusSign: Bool = false) -> String {
         if amountsHidden { return AmountPrivacy.mask }
-        let absValue = abs(value)
-        let sign = value < 0 ? "-" : (plusSign ? "+" : "")  // Only negative sign for Y axis usually
-        // Note: User image had "-40K".
-        let prefix = isEstimate ? "≈ " : ""
+        return Self.barLabel(value, isEstimate: isEstimate, plusSign: plusSign)
+    }
 
-        if absValue >= 1000 {
-            let kValue = absValue / 1000.0
-            return String(format: "%@%@%.0fK", prefix, sign, kValue)
+    /// El signo sale de la cifra que se pinta, no del valor sin redondear: un neto de 0,3 salía «+0» y uno de -0,3, «-0».
+    /// `plusSign` pone el «+» de los positivos.
+    nonisolated static func barLabel(_ value: Double, isEstimate: Bool = false, plusSign: Bool = false) -> String {
+        let absValue = abs(value)
+        let figure = absValue >= 1000
+            ? String(format: "%.0fK", absValue / 1000.0)
+            : String(format: "%.0f", absValue)
+        let sign: String
+        if figure == "0" {
+            sign = ""
+        } else if value < 0 {
+            sign = "-"
         } else {
-            return String(format: "%@%@%.0f", prefix, sign, absValue)
+            sign = plusSign ? "+" : ""
         }
+        return "\(isEstimate ? "≈ " : "")\(sign)\(figure)"
     }
 
     private func calendarUnit(for grouping: TrendGrouping) -> Calendar.Component {

@@ -84,7 +84,7 @@ struct TagsPieWidget: View {
             alignment: .topLeading
         )
         .solidCard(radius: size == .small ? DS.Panel.smallWidgetRadius : DS.Panel.widgetRadius)
-        .frame(height: size == .small ? WidgetSize.smallHeight : nil)
+        .smallCardMinHeight(size == .small)
     }
 
     // MARK: - Empty State

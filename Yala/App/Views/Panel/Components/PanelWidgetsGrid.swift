@@ -41,19 +41,22 @@ struct PanelWidgetsGrid: View {
             widgetView(for: config).clipped()
         case .halfWidthPair(let left, let right):
             let pair = foldAwarePairLayout(spacing: DS.Spacing.lg, fold: fold)
+            // El par mide el alto del más alto y los dos lo llenan, como en Planificación: con texto grande una tarjeta
+            // pequeña crece más que la otra. Con texto normal las dos miden `WidgetSize.smallHeight`.
             pair {
                 widgetView(for: left)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .clipped()
 
                 if let right {
                     widgetView(for: right)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .clipped()
                 } else {
                     Color.clear.frame(maxWidth: .infinity)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

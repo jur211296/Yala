@@ -1,10 +1,10 @@
 ---
 id: 2026-12-22-widgets-pequenos-se-salen-de-192-pt
-status: backlog
+status: done
 priority: low
 area: panel
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-28
 source: lote 1 de la build 7 (card YAL-677)
 ---
 
@@ -28,3 +28,11 @@ source: lote 1 de la build 7 (card YAL-677)
 
 `BudgetsWidget` ya lo resuelve con `SmallCardMinHeightLayout` (mínimo 192 y crece con su contenido, a la par de su
 pareja), y `ScheduledPaymentsWidget` con `minHeight`. Mirar primero el Panel con texto grande.
+
+## Resolución (2026-12-28, YAL-791)
+
+En el Panel pasaba lo mismo, y «Necesidades» con cuatro filas se cortaba también con el texto normal. Las nueve tarjetas
+pequeñas usan ahora el molde de Presupuestos (`smallCardMinHeight`): mínimo 192 pt, crecen con su contenido y se quedan en
+la letra AX1. Las parejas de Tendencias y Distribución miden lo mismo. Con texto normal solo cambia «Necesidades». El chip
+de la ayuda pasa a otra línea. De paso, con texto de accesibilidad los importes de esas filas ya no se cortan ni se
+encogen hasta no leerse. Pruebas: `YalaTests/LotePanelTextoGrande/`.
