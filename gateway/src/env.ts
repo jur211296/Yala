@@ -65,6 +65,12 @@ export interface Env {
   SIWA_KEY_ID?: string; // Var (wrangler.toml): Key ID de la .p8 de SIWA (PQ53RQ5D3G). NO es secreto (viaja en el kid).
   SIWA_AUTH_KEY?: string; // Secret (wrangler secret put): PEM de la .p8 de SIWA (~/Secrets/yala-siwa/). JAMÁS en el repo.
 
+  // --- Ofertas de Yala Pro (YAL-786, src/ofertasPro/). Sin las tres IAP_*, POST /v1/pro/offer-signature responde 503. ---
+  PRO_OFFER_CAMPAIGNS?: string; // Var: lista JSON de campañas que publica /config. Ausente o "[]" → ninguna.
+  IAP_KEY_ID?: string; // Var: Key ID de la llave de compras dentro de la app (App Store Connect). NO es secreto.
+  IAP_ISSUER_ID?: string; // Var: Issuer ID de la misma página. NO es secreto.
+  IAP_AUTH_KEY?: string; // Secret (wrangler secret put): PEM de esa llave (.p8). No vale la de la API de App Store Connect.
+
   // --- Secrets (wrangler secret put — NUNCA en el repo) ---
   OPENAI_API_KEY: string;
   // Proveedores de IA además de OpenAI (tabla tarea → modelo, src/ai/routes.ts). AUSENTES hoy: ninguna fila

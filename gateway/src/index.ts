@@ -33,6 +33,7 @@ import { handleApplePayPendiente } from "./mail/applepay-pendiente";
 import { cerrarTarjetasVencidas } from "./mail/liveactivity";
 import { handleActividadToken, handleInicioToken, handleTarjetaUsada } from "./mail/liveactivityCorreo/rutas";
 import { cerrarTarjetasCorreoVencidas, limpiarCanalesHuerfanos } from "./mail/liveactivityCorreo/tarjeta";
+import { handleFirmaDeOferta } from "./ofertasPro/ruta";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
 
@@ -135,6 +136,9 @@ app.post("/mail/liveactivity/usada", handleTarjetaUsada);
 // --- Comercios en común (2.3): aporte semanal anónimo «comercio → tipo» y la lista común (src/comercios-comun/) ---
 app.post("/comercios-comun/aportes", handleComerciosAportes);
 app.get("/comercios-comun/lista", handleComerciosLista);
+
+// --- Ofertas de Yala Pro (2.4, YAL-786): firma la oferta promocional de una campaña vigente (src/ofertasPro/) ---
+app.post("/v1/pro/offer-signature", handleFirmaDeOferta);
 
 
 app.notFound(() => jsonError("yala_bad_request", "Not found", 404));
