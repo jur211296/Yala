@@ -14,6 +14,7 @@ import { buildCsv } from "../src/client/app/csv";
 import { money } from "../src/client/app/format";
 import {
   aspectoTarjeta,
+  PLANTILLAS,
   contenidoAvatar,
   estiloDePreferencias,
   fijarPreferencias,
@@ -212,9 +213,11 @@ describe("el perfil", () => {
   });
 
   it("la tarjeta: su plantilla o «Tu color», con el texto que se lee", () => {
-    expect(aspectoTarjeta({ ...PERFIL_DE_FABRICA, tarjeta: "snow" })).toEqual({ fondo: "linear-gradient(135deg, #FFFFFF, #EEF1F6)", texto: "#1C1C1E" });
-    expect(aspectoTarjeta(PERFIL_DE_FABRICA).fondo).toContain("#6366F1");
-    expect(aspectoTarjeta({ ...PERFIL_DE_FABRICA, color: "#F59E0B" }).fondo).toContain("#F59E0B");
+    expect(aspectoTarjeta({ ...PERFIL_DE_FABRICA, tarjeta: "snow" })).toEqual({ fondo: "#FFFFFF", texto: "#1C1C1E" });
+    expect(aspectoTarjeta(PERFIL_DE_FABRICA).fondo).toBe("#6366F1");
+    expect(aspectoTarjeta({ ...PERFIL_DE_FABRICA, color: "#F59E0B" }).fondo).toBe("#F59E0B");
+    // Sin degradado: toda plantilla da un solo color.
+    for (const id of Object.keys(PLANTILLAS)) expect(aspectoTarjeta({ ...PERFIL_DE_FABRICA, tarjeta: id }).fondo, id).toMatch(/^#[0-9A-F]{6}$/i);
     expect(textoSobre("#0B1026")).toBe("#FFFFFF");
     expect(textoSobre("#FDE68A")).toBe("#1C1C1E");
   });

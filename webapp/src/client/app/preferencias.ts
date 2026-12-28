@@ -162,14 +162,6 @@ export function textoSobre(hex: string): string {
   return contraste(hex, "#FFFFFF") >= contraste(hex, TINTA) ? "#FFFFFF" : TINTA;
 }
 
-/** Un tono más oscuro del mismo color: el segundo del degradado de «Tu color» (#6366F1 → #3730A3 en la app). */
-function oscurecer(hex: string, f = 0.56): string {
-  return `#${rgb(hex)
-    .map((c) => Math.round(c * f).toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase()}`;
-}
-
 /** Los colores de cada plantilla de `CardTemplateCatalog`. Los patrones y acabados de la app no se dibujan. */
 export const PLANTILLAS: Record<string, string[]> = {
   aurora: ["#3B1F8F", "#5B2BC4", "#8B5CF6"],
@@ -210,10 +202,10 @@ export interface AspectoTarjeta {
 
 /** El fondo de la tarjeta de perfil y el color del texto encima (`ProfileStyleLogic.cardLook`). */
 export function aspectoTarjeta(perfil: Perfil): AspectoTarjeta {
-  const colores = (perfil.tarjeta && PLANTILLAS[perfil.tarjeta]) || [perfil.color ?? COLOR_DE_FABRICA, oscurecer(perfil.color ?? COLOR_DE_FABRICA)];
-  // El texto se mide contra el color medio del degradado, que es lo que queda detrás del nombre.
+  const colores = (perfil.tarjeta && PLANTILLAS[perfil.tarjeta]) || [perfil.color ?? COLOR_DE_FABRICA];
+  // Plano, como toda la web: el color medio de la plantilla, y el texto se mide contra ese mismo color.
   const medio = colores[Math.floor((colores.length - 1) / 2)]!;
-  return { fondo: `linear-gradient(135deg, ${colores.join(", ")})`, texto: textoSobre(medio) };
+  return { fondo: medio, texto: textoSobre(medio) };
 }
 
 /**

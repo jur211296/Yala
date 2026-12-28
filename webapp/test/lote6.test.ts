@@ -38,7 +38,7 @@ describe("la entrada sigue el tema de la web", () => {
     }
     const btn = entrada.slice(entrada.indexOf(".e-btn {"), entrada.indexOf("}", entrada.indexOf(".e-btn {")));
     expect(btn).toContain("border-radius: 99px;");
-    expect(btn).toContain("background: color-mix(in srgb, var(--ink2) 14%, transparent);");
+    expect(btn).toContain("background: var(--suave);");
     expect(btn).not.toMatch(/backdrop-filter/);
   });
 });
