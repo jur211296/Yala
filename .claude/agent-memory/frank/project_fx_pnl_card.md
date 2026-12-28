@@ -8,17 +8,16 @@ metadata:
 ---
 
 **La tarjeta de ganancia/pérdida por tipo de cambio está en código y mergeada** (PR #92, 2026-09-07).
-Free, por decisión de Jürgen del 6-sep. Lo único que falta es **device-QA**, y no es simulable.
+Free, por decisión de Jürgen del 6-sep. Desde el 28-dic-2026 descuenta la divisa pasada a otra moneda y se cierra con «X».
 
 **Why:** el usuario multi-divisa ve un saldo que no cuadra con lo que recuerda haber ingresado. Las
 hojas informativas explicaban el porqué; faltaba el cuánto.
 
 **How to apply:**
 
-- **El device-QA está bloqueado por datos, no por tiempo.** Hace falta una cuenta multi-moneda con
-  histórico real, y **ningún seed de UI test la produce** (son todos PEN). La tarjeta no aparece en
-  XCUITest y su cobertura de UI es cero por construcción. No prometas cubrirlo con un XCUITest sin
-  crear antes un perfil de seed multi-divisa.
+- **El seed `minimal` sí enseña la tarjeta** (visto el 28-dic-2026; antes esta nota decía que ninguno): tiene «Ahorros USD»
+  y transferencias desde soles los días 10 y 25. Depende del día, así que no sirve para un XCUITest; para mirarla a mano, sí.
+  Lo que solo da una cuenta real es ver volver la tarjeta tras la «X» cuando el dólar se mueve un 2 %.
 - **Si alguien propone «simplificar» el FIFO a un promedio ponderado, es una regresión con dos
   escenarios medidos que la refutan**, y están fijados como tests: un gasto intermedio arrastra el
   coste de entrada (comprar 1.000 USD a 3,00 y revenderlos mueve el coste de 100 dólares comprados a

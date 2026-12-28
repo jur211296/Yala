@@ -26,7 +26,8 @@
 //  referencia que el propio ticket cita.
 //
 //  **Pasar dinero desde una cuenta en otra moneda sí es comprar divisa** (Jürgen, 2026-12-27, YAL-775): lo que entró
-//  costó lo que salió de la otra cuenta. Saltarla dejaba dólares sin origen y la tarjeta desaparecía del Panel.
+//  costó lo que salió de la otra cuenta. Saltarla dejaba dólares sin origen y la tarjeta desaparecía del Panel. **Y pasarlo
+//  a una cuenta en otra moneda es venderla** (Jürgen, 2026-12-28, YAL-794): consume los lotes más antiguos, como un gasto.
 //
 
 import Foundation
@@ -162,10 +163,11 @@ enum FXPnLLogic {
         // Agrupar por divisa, en orden de llegada. El FIFO necesita el tiempo; el bucle del saldo
         // no, y por eso allí no se ordena.
         var byCurrency: [String: [TransactionItem]] = [:]
-        // Lo que se pagó por cada transferencia que entró desde otra moneda. Las patas que salen se buscan en TODOS los
-        // movimientos: comprar dólares desde una cuenta que el filtro oculta sigue siendo comprarlos.
-        var paidBy: [PersistentIdentifier: TransactionItem] = [:]
-        lazy var outgoingLegs = outgoingTransferLegs(in: transactions)
+        // La otra pata de cada transferencia con otra moneda: lo que se pagó por lo que entró, o lo que dieron por lo que
+        // salió. Se busca en TODOS los movimientos: comprar dólares desde una cuenta que el filtro oculta sigue siendo
+        // comprarlos.
+        var counterparts: [PersistentIdentifier: TransactionItem] = [:]
+        lazy var legsByPair = transferLegs(in: transactions)
         for tx in transactions {
             guard let acc = tx.account,
                 breakdown.eligibleAccountIDs.contains(acc.persistentModelID),
@@ -176,13 +178,12 @@ enum FXPnLLogic {
             else { continue }
             // Un traspaso entre cuentas propias no compra ni vende divisa: mueve la misma de sitio.
             // Sus dos patas llevan el TC del día del traspaso, así que dejarlas entrar reescribiría
-            // el coste de un dinero que el usuario no ha tocado. La que entra desde otra moneda sí es una compra.
+            // el coste de un dinero que el usuario no ha tocado. Con otra moneda al otro lado sí: es una compra o una venta.
             if tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer {
-                guard tx.amount > 0, let pairID = pairKey(of: tx),
-                    let legs = outgoingLegs[pairID], legs.count == 1,
-                    legs[0].currencyCode != tx.currencyCode
-                else { continue }
-                paidBy[tx.persistentModelID] = legs[0]
+                guard let pairID = pairKey(of: tx), let legs = legsByPair[pairID] else { continue }
+                let otherSide = legs.filter { ($0.amount < 0) != (tx.amount < 0) }
+                guard otherSide.count == 1, otherSide[0].currencyCode != tx.currencyCode else { continue }
+                counterparts[tx.persistentModelID] = otherSide[0]
             }
             byCurrency[tx.currencyCode, default: []].append(tx)
         }
@@ -205,7 +206,7 @@ enum FXPnLLogic {
                 let basis = costBasis(
                     of: nativeBalance,
                     transactions: txs,
-                    paidBy: paidBy,
+                    counterparts: counterparts,
                     code: code,
                     preferred: preferred,
                     converter: converter
@@ -255,7 +256,7 @@ enum FXPnLLogic {
     private static func costBasis(
         of nativeBalance: Decimal,
         transactions txs: [TransactionItem],
-        paidBy: [PersistentIdentifier: TransactionItem],
+        counterparts: [PersistentIdentifier: TransactionItem],
         code: String,
         preferred: String,
         converter: CurrencyConverting
@@ -272,8 +273,8 @@ enum FXPnLLogic {
             let opensLot = (native > 0 && sign == 1) || (native < 0 && sign == -1)
             if opensLot {
                 guard
-                    let entry = paidBy[tx.persistentModelID].flatMap({
-                        purchaseRate(paid: $0, for: magnitude, preferred: preferred, converter: converter)
+                    let entry = counterparts[tx.persistentModelID].flatMap({
+                        transferRate(counterpart: $0, for: magnitude, preferred: preferred, converter: converter)
                     }) ?? entryRate(
                         for: tx, magnitude: magnitude, code: code, preferred: preferred,
                         converter: converter
@@ -340,13 +341,13 @@ enum FXPnLLogic {
         return (outcome.amount / magnitude, !outcome.quality.isExact)
     }
 
-    // MARK: - Transferencias desde otra moneda
+    // MARK: - Transferencias con otra moneda
 
-    /// Las patas que salen de cada transferencia, por su identificador de par.
-    private static func outgoingTransferLegs(in transactions: [TransactionItem]) -> [String: [TransactionItem]] {
+    /// Las patas de cada transferencia, por su identificador de par.
+    private static func transferLegs(in transactions: [TransactionItem]) -> [String: [TransactionItem]] {
         var legs: [String: [TransactionItem]] = [:]
         for tx in transactions
-        where tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer && tx.amount < 0 {
+        where tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer && tx.amount != 0 {
             guard let key = pairKey(of: tx) else { continue }
             legs[key, default: []].append(tx)
         }
@@ -359,18 +360,18 @@ enum FXPnLLogic {
         return key
     }
 
-    /// El tipo de cambio de la transferencia: lo que salió de la otra cuenta, en moneda preferida, entre lo que entró. No el
-    /// importe guardado en la pata que entra, que lleva la tasa de mercado de ese día y no la que puso la persona.
-    private static func purchaseRate(
-        paid leg: TransactionItem, for magnitude: Decimal, preferred: String, converter: CurrencyConverting
+    /// El tipo de cambio de la transferencia: lo que movió la otra cuenta, en moneda preferida, entre lo que movió esta. No el
+    /// importe guardado en esta pata, que lleva la tasa de mercado de ese día y no la que puso la persona.
+    private static func transferRate(
+        counterpart leg: TransactionItem, for magnitude: Decimal, preferred: String, converter: CurrencyConverting
     ) -> (rate: Decimal, isProvisional: Bool)? {
-        let paid = abs(leg.summableAmount)
-        guard paid > 0 else { return nil }
-        if leg.currencyCode == preferred { return (paid / magnitude, false) }
+        let moved = abs(leg.summableAmount)
+        guard moved > 0 else { return nil }
+        if leg.currencyCode == preferred { return (moved / magnitude, false) }
         guard let entry = entryRate(
-            for: leg, magnitude: paid, code: leg.currencyCode, preferred: preferred, converter: converter)
+            for: leg, magnitude: moved, code: leg.currencyCode, preferred: preferred, converter: converter)
         else { return nil }
-        return (entry.rate * paid / magnitude, entry.isProvisional)
+        return (entry.rate * moved / magnitude, entry.isProvisional)
     }
 
     /// Si el movimiento cambiario merece ocupar sitio en el Panel.

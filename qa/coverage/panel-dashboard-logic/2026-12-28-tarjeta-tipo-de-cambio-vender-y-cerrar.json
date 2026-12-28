@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "TARJETA-TIPO-DE-CAMBIO-VENDER-Y-CERRAR"
+  ],
+  "coverage": "unit:YalaTests/FXPnLLogicTests + YalaTests/FXPnLDismiss/FXPnLDismissalTests + YalaTests/FXPnLWiringTests — pasar parte de los dólares a soles o a euros los descuenta de los más antiguos y la tarjeta sigue; pasarlos todos la quita; entre cuentas en dólares no cambia nada. La «X» la oculta, sigue oculta al reabrir y vuelve si el tipo de cambio se mueve un 2 %. La «X», el toque del detalle y el relanzamiento, vistos en el simulador con la semilla `minimal`; sin XCUITest porque la tarjeta depende del día de la semilla.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Logic/FXPnLLogic.swift",
+    "Yala/App/Logic/FXPnLDismissal.swift",
+    "Yala/App/Views/Panel/FXPnLCard.swift"
+  ]
+}

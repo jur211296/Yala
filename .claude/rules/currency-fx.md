@@ -282,3 +282,13 @@ después `lowerBound...upperBound` y también Swift Charts. Los dos salieron en 
 - lo escrito pasa por `AmountInputHelper.parseDecimal`, que lee lo imposible como 0;
 - un saldo o una curva suma `TransactionItem.summableAmount`, nunca `Decimal(tx.amount)`;
 - un rango de gráfico se arma solo con valores finitos.
+
+## La tarjeta de ganancia o pérdida cambiaria del Panel (YAL-775 y YAL-794, Jürgen, 27 y 28-dic-2026)
+
+- **Una transferencia con otra moneda al otro lado es una compra o una venta de divisa** (`FXPnLLogic`): la pata que entra
+  abre lote al cambio de esa transferencia y la que sale consume los lotes más antiguos, como un gasto. Entre cuentas de la
+  misma divisa, y sin la otra pata, no cuenta. Saltarse una de las dos descuadra los lotes con el saldo y la tarjeta
+  desaparece del Panel.
+- **La «X» guarda el tipo de cambio de cada divisa, no la ganancia** (`FXPnLDismissal`): vuelve si el de la divisa que la
+  protagoniza se mueve un 2 % o más, en cualquier sentido. Un movimiento de dinero no la devuelve. Al volver se olvida ese
+  cierre, o una tasa que ronda el 2 % la haría entrar y salir sola. Vive en este teléfono; «Vaciar datos» lo borra.
