@@ -1,10 +1,11 @@
 ---
 id: 2026-12-25-etiqueta-con-miles-congela-el-alta
-status: backlog
+status: done
 priority: low
 area: performance
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-27
+card: YAL-785
 source: hallazgo de YAL-120 (guardar en una cuenta con 20.000 sin congelar)
 ---
 
@@ -29,3 +30,9 @@ sube a iCloud dependen de cómo se enlace.
 
 Guardar un movimiento con esa etiqueta no bloquea el hilo principal más de 50 ms, con una prueba que lo mida y la
 etiqueta igual en la app, en iCloud y en la nube.
+
+## Resolución (2026-12-27, YAL-785)
+
+Sin tocar el esquema: el movimiento nuevo escribe solo su lado de la relación (`AltaDeMovimiento`). Medido en la Max: guardar
+un gasto con esa etiqueta pasa de 509-628 ms a 36-54 (mediana 37-45). También al editar para añadirla. **Quitársela** a un
+movimiento guardado sigue tardando ~0,3 s. Detalle: `2026-12-27-lote-guardado-y-tipo-de-cambio.md`.
