@@ -1,10 +1,10 @@
 ---
 id: 2026-12-15-prueba-guia-avisos-apps-espera-detalle-sin-conectar
-status: backlog
+status: done
 priority: low
 area: integraciones-guias-2-4
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-28
 source: Gate de la pieza 4 de la mascota (YAL-450). Card YAL-462.
 ---
 # La prueba de la guía de avisos de apps espera el detalle «sin conectar» tras un aviso que conecta Yape
@@ -27,3 +27,8 @@ deja Yape conectada, enseña la vista de conectada («Esperando el primer aviso�
 
 Si la prueba tiene que esperar `integracion_steps_again` (la vista de conectada) o si «Terminar» tenía que dejar la
 integración sin conectar. Lo segundo sería un bug de producto.
+
+## Resuelto (2026-12-28, lote YAL-789)
+
+La app hacía lo correcto: «Listo, a probar» deja Yape configurada. La prueba espera ahora el detalle de Avisos con «Ver los
+pasos otra vez» y sin «Empezar». Verde tres veces seguidas.
