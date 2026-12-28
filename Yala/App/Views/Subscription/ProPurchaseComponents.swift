@@ -85,7 +85,8 @@ enum ProPresentation {
 
     /// La segunda línea de la tarjeta del plan con Pro activo (L17-8).
     static func activeCardLine(for plan: ProActivePlan) -> String? {
-        let price = StoreKitManager.shared.displayPrice(yearly: plan.nextChargeIsYearly)
+        let price = StoreKitManager.shared.nextChargeOfferPrice
+            ?? StoreKitManager.shared.displayPrice(yearly: plan.nextChargeIsYearly)
         switch ProPlanStatusLogic.activeCardLine(plan: plan, price: price) {
         case .trialThenPrice(let until, let price, let yearly):
             return L10n.UXPro.activeTrialThen(shortDate(until), priceWithPeriod(price, yearly: yearly))
@@ -114,10 +115,13 @@ struct ProPlanCard: View {
     var badgeOverride: String?
     /// La línea en lugar de «Sale a $2.50 al mes» (la misma oferta: «Sale más barato por mes»).
     var secondaryLineOverride: String?
+    /// La oferta de una campaña para este plan (YAL-42): el precio rebajado con el de siempre tachado.
+    var rebaja: OfertaProPrecio?
     let onSelect: () -> Void
 
     private var savingsBadge: String? {
         if let badgeOverride { return badgeOverride }
+        if rebaja != nil { return OfertasProText.insignia }
         guard offer.isYearly, let percent = StoreKitManager.shared.yearlySavingsPercent ?? fakeSavings else { return nil }
         return percent > 0 ? L10n.Subscription.saveBadge(percent) : nil
     }
@@ -165,9 +169,16 @@ struct ProPlanCard: View {
                                 .accessibilityIdentifier("subscription_save_badge")
                         }
                     }
-                    Text(priceLine)
-                        .font(DS.Typography.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Group {
+                        if let rebaja {
+                            Text(OfertasProText.lineaDePlan(rebaja))
+                                .accessibilityLabel(OfertasProText.lineaDePlanHablada(rebaja))
+                        } else {
+                            Text(priceLine)
+                        }
+                    }
+                    .font(DS.Typography.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                     if let secondaryLineOverride {
                         Text(secondaryLineOverride)
                             .font(DS.Typography.caption)
@@ -446,6 +457,10 @@ struct ProPaywallBody: View {
     let onRetryPrices: () -> Void
     let onPurchase: () -> Void
     let onRestore: () -> Void
+    /// La campaña que le toca a quien vuelve (YAL-42): la banda de arriba y su precio en el plan y en «Hoy pagas».
+    var oferta: OfertaProVisible?
+    /// «¿Tienes un código?» bajo «Restaurar compras»; `nil` en las hojas de oferta, que no lo llevan.
+    var onRedeemCode: (() -> Void)?
 
     private var selectedOffer: ProPlanOffer? {
         offers.first { $0.id == selectedID } ?? offers.first
@@ -466,12 +481,14 @@ struct ProPaywallBody: View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             ProPaywallHeader()
 
+            if let oferta { OfertaProBanda(oferta: oferta) }
+
             PaywallVitrinaPro(referencia: offers.first { $0.isYearly } ?? offers.first)
 
             if !offers.isEmpty {
-                PaywallPlanesPicker(offers: offers, selectedID: $selectedID)
+                PaywallPlanesPicker(offers: offers, selectedID: $selectedID, rebaja: oferta?.precio)
                 if let offer = selectedOffer {
-                    PaywallHoyPagasCard(offer: offer)
+                    PaywallHoyPagasCard(offer: offer, rebaja: oferta?.precio.productID == offer.id ? oferta?.precio : nil)
                 }
             } else if pricesFailed {
                 ProPricesUnavailable(onRetry: onRetryPrices)
@@ -492,6 +509,12 @@ struct ProPaywallBody: View {
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
                     .accessibilityIdentifier("subscription_restore")
+                if let onRedeemCode {
+                    Button(OfertasProText.codigo, action: onRedeemCode)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.thAccentText)
+                        .accessibilityIdentifier("subscription_redeem_code")
+                }
             }
 
             if let offer = selectedOffer, offer.trialDays != nil {

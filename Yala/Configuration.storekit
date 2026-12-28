@@ -44,7 +44,7 @@
           ],
           "displayPrice" : "4.99",
           "familyShareable" : false,
-          "groupNumber" : 1,
+          "groupNumber" : 2,
           "internalID" : "monthly_001",
           "introductoryOffer" : {
             "displayPrice" : "0",
@@ -71,10 +71,31 @@
         },
         {
           "adHocOffers" : [
-
+            {
+              "displayPrice" : "19.99",
+              "internalID" : "yearly_promo_001",
+              "numberOfPeriods" : 1,
+              "offerID" : "prueba.anual.primer.ano",
+              "paymentMode" : "payUpFront",
+              "referenceName" : "Prueba: primer año a 19.99",
+              "subscriptionPeriod" : "P1Y"
+            }
           ],
           "codeOffers" : [
-
+            {
+              "displayPrice" : "9.99",
+              "eligibility" : [
+                "existing",
+                "expired",
+                "new"
+              ],
+              "internalID" : "yearly_code_001",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payUpFront",
+              "referenceName" : "Prueba: código",
+              "subscriptionPeriod" : "P1Y"
+            }
           ],
           "displayPrice" : "29.99",
           "familyShareable" : false,
@@ -100,7 +121,16 @@
           "subscriptionGroupID" : "YalaProGroup",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
-
+            {
+              "displayPrice" : "14.99",
+              "internalID" : "yearly_winback_001",
+              "isEligible" : true,
+              "numberOfPeriods" : 1,
+              "offerID" : "prueba.anual.recuperacion",
+              "paymentMode" : "payUpFront",
+              "referenceName" : "Prueba: recuperación a 14.99",
+              "subscriptionPeriod" : "P1Y"
+            }
           ]
         }
       ]

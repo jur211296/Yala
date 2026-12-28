@@ -676,6 +676,7 @@ struct PanelView: View {
         flags.proOffer = ProPlanStatusLogic.showsTrialBanner(
             isInTrial: StoreKitManager.shared.isInTrial,
             daysRemaining: StoreKitManager.shared.trialDaysRemaining)
+            || OfertasPro.shared.enElPanel != nil
             || (!FeatureGateService.shared.isProUser && showPeriodicBanner)
         // Opción C de Jürgen (25-nov-2026): mientras la tarjeta final lleva el mes gratis, la de Pro no lo repite.
         if finalCardCarriesOffer { flags.proOffer = false }
@@ -734,6 +735,25 @@ struct PanelView: View {
         case .proOffer:
             if StoreKitManager.shared.isInTrial {
                 TrialBanner(daysRemaining: StoreKitManager.shared.trialDaysRemaining)
+            } else if let oferta = OfertasPro.shared.enElPanel {
+                ProUpgradeBanner(
+                    oferta: oferta,
+                    onUpgrade: {
+                        sheets.subscriptionBannerSource = OfertasPro.origenAviso
+                        sheets.showSubscriptionFromBanner = true
+                    },
+                    onDismiss: {
+                        OfertasPro.shared.cerrarAviso(oferta)
+                        // El de siempre no ocupa el sitio del que se acaba de cerrar.
+                        showPeriodicBanner = false
+                    }
+                )
+                .onAppear {
+                    OfertasPro.shared.avisoEnsenado(oferta)
+                    if !FeatureGateService.shared.isProUser {
+                        ProUpsellService.shared.recordShown(source: OfertasPro.origenAviso)
+                    }
+                }
             } else {
                 ProUpgradeBanner(
                     onUpgrade: {

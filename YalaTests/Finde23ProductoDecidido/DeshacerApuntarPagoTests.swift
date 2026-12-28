@@ -207,7 +207,7 @@ struct AvisoFinDePruebaTests {
         let store = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Yala/App/Services/StoreKitManager.swift"), encoding: .utf8)
-        let purchase = try #require(store.range(of: "func purchase(_ product: Product)"))
+        let purchase = try #require(store.range(of: "func purchase(_ product: Product, con rebaja: RebajaDeCampana? = nil)"))
         let tail = store[purchase.upperBound...]
         let finish = try #require(tail.range(of: "await transaction.finish()"))
         let schedule = try #require(tail.range(of: "await scheduleTrialReminderAfterPurchase()"))

@@ -1,0 +1,41 @@
+/* Ofertas de Yala Pro (YAL-42): la banda con fecha límite, el aviso del Panel, pasar al anual y «¿Tienes un código?». */
+
+/* La campaña y su último día. */
+"ofertasPro.chip" = "%1$@ · ends %2$@";
+/* El último día, en el aviso del Panel. */
+"ofertasPro.chip.corto" = "Ends %@";
+/* Las frases del precio van detrás de «Vuelve a Pro:» y «Pásate al anual:». */
+"ofertasPro.frase.primerAno" = "first year for %@";
+/* Duración y precio: «6 meses a $9.99». */
+"ofertasPro.frase.periodo" = "%1$@ for %2$@";
+"ofertasPro.frase.cadaMes" = "%1$@ a month for %2$@";
+"ofertasPro.frase.cadaAno" = "%1$@ a year for %2$@";
+"ofertasPro.frase.gratis" = "%@ free";
+/* Título de la banda de la página de Pro. */
+"ofertasPro.banda.primerAno" = "Come back with your first year for %@";
+"ofertasPro.vuelve" = "Back to Pro: %@";
+/* Precio normal, rebajado y normal otra vez. */
+"ofertasPro.detalle.primerAno" = "The yearly plan goes from %1$@ to %2$@ for the first year. Then %3$@ a year.";
+"ofertasPro.despues.anual" = "Then %@ a year";
+"ofertasPro.despues.mensual" = "Then %@ a month";
+/* En la tarjeta del plan; el primer precio va tachado. */
+"ofertasPro.linea.primerAno" = "%1$@ %2$@ for the first year";
+/* Lo mismo para VoiceOver, que no lee el tachado. */
+"ofertasPro.linea.voz" = "Was %1$@, now %2$@ for the first year";
+"ofertasPro.plan.insignia" = "Offer";
+/* En «Hoy pagas»: cuándo vuelve el precio normal. */
+"ofertasPro.hoy.desde" = "From %@";
+"ofertasPro.hoy.cancela" = "Cancel any time.";
+/* Pro hoy con el plan mensual: pasar al anual. */
+"ofertasPro.anual.titulo" = "Switch to the yearly plan";
+"ofertasPro.anual.aviso" = "Switch to yearly: %@";
+/* Pasar al anual es una mejora de plan: Apple la aplica y la cobra en el acto. */
+"ofertasPro.anual.hoy" = "Starts today. Apple refunds what you haven’t used of the monthly plan.";
+"ofertasPro.anual.cta" = "Switch to yearly";
+"ofertasPro.aviso.cta" = "See the offer";
+/* Enlace bajo «Restaurar compras»; abre la hoja de canje de Apple. */
+"ofertasPro.codigo" = "Have a code?";
+/* La oferta no se pudo aplicar y no se cobró nada. */
+"ofertasPro.error.titulo" = "The offer couldn’t be applied";
+"ofertasPro.error.terminada" = "This offer is no longer available. You weren’t charged.";
+"ofertasPro.error.pasajero" = "You weren’t charged. Try again in a moment.";

@@ -1,0 +1,41 @@
+/* Ofertas de Yala Pro (YAL-42): la banda con fecha límite, el aviso del Panel, pasar al anual y «¿Tienes un código?». */
+
+/* La campaña y su último día. */
+"ofertasPro.chip" = "%1$@ · do %2$@";
+/* El último día, en el aviso del Panel. */
+"ofertasPro.chip.corto" = "Do %@";
+/* Las frases del precio van detrás de «Vuelve a Pro:» y «Pásate al anual:». */
+"ofertasPro.frase.primerAno" = "pierwszy rok za %@";
+/* Duración y precio: «6 meses a $9.99». */
+"ofertasPro.frase.periodo" = "%1$@ za %2$@";
+"ofertasPro.frase.cadaMes" = "%1$@ miesięcznie przez %2$@";
+"ofertasPro.frase.cadaAno" = "%1$@ rocznie przez %2$@";
+"ofertasPro.frase.gratis" = "%@ za darmo";
+/* Título de la banda de la página de Pro. */
+"ofertasPro.banda.primerAno" = "Wróć: pierwszy rok za %@";
+"ofertasPro.vuelve" = "Wróć do Pro: %@";
+/* Precio normal, rebajado y normal otra vez. */
+"ofertasPro.detalle.primerAno" = "Plan roczny kosztuje w pierwszym roku %2$@ zamiast %1$@. Potem %3$@ rocznie.";
+"ofertasPro.despues.anual" = "Potem %@ rocznie";
+"ofertasPro.despues.mensual" = "Potem %@ miesięcznie";
+/* En la tarjeta del plan; el primer precio va tachado. */
+"ofertasPro.linea.primerAno" = "%1$@ %2$@ za pierwszy rok";
+/* Lo mismo para VoiceOver, que no lee el tachado. */
+"ofertasPro.linea.voz" = "Wcześniej %1$@, teraz %2$@ za pierwszy rok";
+"ofertasPro.plan.insignia" = "Oferta";
+/* En «Hoy pagas»: cuándo vuelve el precio normal. */
+"ofertasPro.hoy.desde" = "Od %@";
+"ofertasPro.hoy.cancela" = "Anuluj w dowolnej chwili.";
+/* Pro hoy con el plan mensual: pasar al anual. */
+"ofertasPro.anual.titulo" = "Przejdź na plan roczny";
+"ofertasPro.anual.aviso" = "Przejdź na roczny: %@";
+/* Pasar al anual es una mejora de plan: Apple la aplica y la cobra en el acto. */
+"ofertasPro.anual.hoy" = "Zaczyna się dziś. Apple zwróci Ci niewykorzystaną część planu miesięcznego.";
+"ofertasPro.anual.cta" = "Przejdź na roczny";
+"ofertasPro.aviso.cta" = "Zobacz ofertę";
+/* Enlace bajo «Restaurar compras»; abre la hoja de canje de Apple. */
+"ofertasPro.codigo" = "Masz kod?";
+/* La oferta no se pudo aplicar y no se cobró nada. */
+"ofertasPro.error.titulo" = "Nie udało się zastosować oferty";
+"ofertasPro.error.terminada" = "Ta oferta nie jest już dostępna. Nic nie pobrano.";
+"ofertasPro.error.pasajero" = "Nic nie pobrano. Spróbuj ponownie za chwilę.";

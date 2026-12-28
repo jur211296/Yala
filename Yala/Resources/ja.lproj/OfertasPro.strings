@@ -1,0 +1,41 @@
+/* Ofertas de Yala Pro (YAL-42): la banda con fecha límite, el aviso del Panel, pasar al anual y «¿Tienes un código?». */
+
+/* La campaña y su último día. */
+"ofertasPro.chip" = "%1$@ · %2$@まで";
+/* El último día, en el aviso del Panel. */
+"ofertasPro.chip.corto" = "%@まで";
+/* Las frases del precio van detrás de «Vuelve a Pro:» y «Pásate al anual:». */
+"ofertasPro.frase.primerAno" = "最初の1年が%@";
+/* Duración y precio: «6 meses a $9.99». */
+"ofertasPro.frase.periodo" = "%1$@で%2$@";
+"ofertasPro.frase.cadaMes" = "%2$@間、月額%1$@";
+"ofertasPro.frase.cadaAno" = "%2$@間、年額%1$@";
+"ofertasPro.frase.gratis" = "%@無料";
+/* Título de la banda de la página de Pro. */
+"ofertasPro.banda.primerAno" = "最初の1年が%@で再開";
+"ofertasPro.vuelve" = "Proに戻る：%@";
+/* Precio normal, rebajado y normal otra vez. */
+"ofertasPro.detalle.primerAno" = "年額プランが最初の1年は%1$@から%2$@に。その後は年額%3$@。";
+"ofertasPro.despues.anual" = "その後は年額%@";
+"ofertasPro.despues.mensual" = "その後は月額%@";
+/* En la tarjeta del plan; el primer precio va tachado. */
+"ofertasPro.linea.primerAno" = "%1$@ %2$@（最初の1年）";
+/* Lo mismo para VoiceOver, que no lee el tachado. */
+"ofertasPro.linea.voz" = "通常%1$@、最初の1年は%2$@";
+"ofertasPro.plan.insignia" = "オファー";
+/* En «Hoy pagas»: cuándo vuelve el precio normal. */
+"ofertasPro.hoy.desde" = "%@から";
+"ofertasPro.hoy.cancela" = "いつでもキャンセルできます。";
+/* Pro hoy con el plan mensual: pasar al anual. */
+"ofertasPro.anual.titulo" = "年額プランに切り替え";
+"ofertasPro.anual.aviso" = "年額に切り替え：%@";
+/* Pasar al anual es una mejora de plan: Apple la aplica y la cobra en el acto. */
+"ofertasPro.anual.hoy" = "今日から始まります。月額プランの未使用分はAppleが返金します。";
+"ofertasPro.anual.cta" = "年額に切り替える";
+"ofertasPro.aviso.cta" = "オファーを見る";
+/* Enlace bajo «Restaurar compras»; abre la hoja de canje de Apple. */
+"ofertasPro.codigo" = "コードをお持ちですか？";
+/* La oferta no se pudo aplicar y no se cobró nada. */
+"ofertasPro.error.titulo" = "オファーを適用できませんでした";
+"ofertasPro.error.terminada" = "このオファーは終了しました。料金は発生していません。";
+"ofertasPro.error.pasajero" = "料金は発生していません。少し待ってからもう一度お試しください。";

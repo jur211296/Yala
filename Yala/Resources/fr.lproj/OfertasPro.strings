@@ -1,0 +1,41 @@
+/* Ofertas de Yala Pro (YAL-42): la banda con fecha límite, el aviso del Panel, pasar al anual y «¿Tienes un código?». */
+
+/* La campaña y su último día. */
+"ofertasPro.chip" = "%1$@ · jusqu’au %2$@";
+/* El último día, en el aviso del Panel. */
+"ofertasPro.chip.corto" = "Jusqu’au %@";
+/* Las frases del precio van detrás de «Vuelve a Pro:» y «Pásate al anual:». */
+"ofertasPro.frase.primerAno" = "première année à %@";
+/* Duración y precio: «6 meses a $9.99». */
+"ofertasPro.frase.periodo" = "%1$@ à %2$@";
+"ofertasPro.frase.cadaMes" = "%1$@ par mois pendant %2$@";
+"ofertasPro.frase.cadaAno" = "%1$@ par an pendant %2$@";
+"ofertasPro.frase.gratis" = "%@ gratuits";
+/* Título de la banda de la página de Pro. */
+"ofertasPro.banda.primerAno" = "Reviens avec ta première année à %@";
+"ofertasPro.vuelve" = "Reviens à Pro : %@";
+/* Precio normal, rebajado y normal otra vez. */
+"ofertasPro.detalle.primerAno" = "Le forfait annuel passe de %1$@ à %2$@ la première année. Ensuite, %3$@ par an.";
+"ofertasPro.despues.anual" = "Ensuite, %@ par an";
+"ofertasPro.despues.mensual" = "Ensuite, %@ par mois";
+/* En la tarjeta del plan; el primer precio va tachado. */
+"ofertasPro.linea.primerAno" = "%1$@ %2$@ la première année";
+/* Lo mismo para VoiceOver, que no lee el tachado. */
+"ofertasPro.linea.voz" = "Avant %1$@, maintenant %2$@ la première année";
+"ofertasPro.plan.insignia" = "Offre";
+/* En «Hoy pagas»: cuándo vuelve el precio normal. */
+"ofertasPro.hoy.desde" = "À partir du %@";
+"ofertasPro.hoy.cancela" = "Annule quand tu veux.";
+/* Pro hoy con el plan mensual: pasar al anual. */
+"ofertasPro.anual.titulo" = "Passe au forfait annuel";
+"ofertasPro.anual.aviso" = "Passe à l’annuel : %@";
+/* Pasar al anual es una mejora de plan: Apple la aplica y la cobra en el acto. */
+"ofertasPro.anual.hoy" = "Commence aujourd’hui. Apple te rembourse ce que tu n’as pas utilisé du forfait mensuel.";
+"ofertasPro.anual.cta" = "Passer à l’annuel";
+"ofertasPro.aviso.cta" = "Voir l’offre";
+/* Enlace bajo «Restaurar compras»; abre la hoja de canje de Apple. */
+"ofertasPro.codigo" = "Tu as un code ?";
+/* La oferta no se pudo aplicar y no se cobró nada. */
+"ofertasPro.error.titulo" = "L’offre n’a pas pu être appliquée";
+"ofertasPro.error.terminada" = "Cette offre n’est plus disponible. Rien n’a été débité.";
+"ofertasPro.error.pasajero" = "Rien n’a été débité. Réessaie dans un instant.";

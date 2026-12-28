@@ -125,12 +125,173 @@ final class StoreKitManager {
     /// Recorre las suscripciones Pro pasadas de este Apple ID (verificadas) y decide si ya estuvo (lote P15).
     func refreshProHistory() async {
         var past: [ProPlanStatusLogic.PastProTransaction] = []
+        var latest: StoreKit.Transaction?
         for await result in StoreKit.Transaction.all {
             guard case .verified(let transaction) = result,
                   transaction.productID == Self.proMonthlyID || transaction.productID == Self.proYearlyID else { continue }
             past.append(.init(isRevoked: transaction.revocationDate != nil))
+            if transaction.revocationDate == nil, transaction.purchaseDate >= latest?.purchaseDate ?? .distantPast {
+                latest = transaction
+            }
         }
+        lastProTransactionID = latest?.id
         proHistory = ProPlanStatusLogic.proHistory(pastTransactions: past, deviceSawPro: wasProUser)
+    }
+
+    // MARK: - Ofertas y campañas (YAL-42)
+
+    /// La compra de Pro más reciente de este Apple ID que no se reembolsó. Ata la firma de la oferta a esta persona.
+    private(set) var lastProTransactionID: UInt64?
+
+    /// Las ofertas de recuperación que Apple da por buenas para esta cuenta, la mejor primero.
+    private(set) var eligibleWinBackOfferIDs: [String] = []
+
+    /// Lo que cobrará la próxima renovación si aún lleva una oferta. `nil` = el precio normal del plan.
+    private(set) var nextChargeOfferPrice: String?
+
+    /// Quién es esta persona para una campaña de Pro, o `nil` si no le toca ninguna (`ProCampaignLogic.publico`).
+    var publicoDeCampanas: ProCampaignLogic.Publico? {
+        var tieneCompra = lastProTransactionID != nil
+        #if DEBUG
+        if UITestHooks.isActive { tieneCompra = OfertasProDePrueba.forma != nil }
+        #endif
+        return ProCampaignLogic.publico(esPro: isProUser, plan: activePlan, vuelve: showsComeBack, tieneCompra: tieneCompra)
+    }
+
+    /// El precio de la oferta de una campaña, de StoreKit: la de recuperación si vuelve y Apple dice que le toca para ese
+    /// plan; si no, la promocional de la campaña. `nil` si la App Store no la tiene: sin precio no hay oferta que enseñar.
+    func precioDeOferta(offerID: String, productID: String, publico: ProCampaignLogic.Publico) -> OfertaProPrecio? {
+        #if DEBUG
+        if UITestHooks.fakePrices != nil { return OfertasProDePrueba.precio(productID: productID) }
+        #endif
+        guard let product = products.first(where: { $0.id == productID }) else { return nil }
+        return Self.precioDeOferta(
+            offerID: offerID, product: product, publico: publico, eligibleWinBackOfferIDs: eligibleWinBackOfferIDs)
+    }
+
+    /// Estático para poder probarlo con los productos de la tienda local sin tocar el estado del manager.
+    static func precioDeOferta(
+        offerID: String, product: Product, publico: ProCampaignLogic.Publico, eligibleWinBackOfferIDs: [String]
+    ) -> OfertaProPrecio? {
+        guard let subscription = product.subscription else { return nil }
+        let esAnual = product.id == proYearlyID
+        if publico == .estuvo {
+            for id in eligibleWinBackOfferIDs {
+                guard let recuperacion = subscription.winBackOffers.first(where: { $0.id == id }),
+                      let precio = OfertaProPrecio(recuperacion, via: .recuperacion(offerID: id), de: product, esAnual: esAnual)
+                else { continue }
+                return precio
+            }
+        }
+        guard let promocional = subscription.promotionalOffers.first(where: { $0.id == offerID }) else { return nil }
+        return OfertaProPrecio(promocional, via: .promocional(offerID: offerID), de: product, esAnual: esAnual)
+    }
+
+    private func refreshWinBackEligibility(_ subscription: Product.SubscriptionInfo) async {
+        do {
+            eligibleWinBackOfferIDs = try await subscription.status.flatMap { status -> [String] in
+                guard case .verified(let renewal) = status.renewalInfo else { return [] }
+                return renewal.eligibleWinBackOfferIDs
+            }
+        } catch {
+            eligibleWinBackOfferIDs = []
+            #if DEBUG
+            print("StoreKitManager: Error reading win-back eligibility: \(error)")
+            #endif
+        }
+    }
+
+    /// Compra un plan con la oferta de una campaña. Si la oferta no se puede aplicar no se compra nada: cobrar el precio
+    /// normal a quien tocó uno rebajado sería peor que no vender.
+    func purchase(oferta: OfertaProVisible, cliente: FirmaDeOfertaClient? = nil) async -> Bool {
+        guard !isPurchasing else { return false }
+        #if DEBUG
+        if UITestHooks.fakePurchase { return await purchase(offerID: oferta.precio.productID) }
+        #endif
+        guard let product = products.first(where: { $0.id == oferta.precio.productID }) else { return false }
+        isPurchasing = true
+        let options: Set<Product.PurchaseOption>
+        do {
+            options = try await opciones(de: oferta, product: product, cliente: cliente ?? FirmaDeOfertaClient())
+        } catch {
+            isPurchasing = false
+            avisarOfertaNoAplicada(oferta, retirar: (error as? FirmaDeOfertaError) == .retirada)
+            return false
+        }
+        return await purchase(product, con: RebajaDeCampana(oferta: oferta, options: options))
+    }
+
+    private func opciones(
+        de oferta: OfertaProVisible, product: Product, cliente: FirmaDeOfertaClient
+    ) async throws -> Set<Product.PurchaseOption> {
+        switch oferta.precio.via {
+        case .recuperacion(let id):
+            guard let offer = product.subscription?.winBackOffers.first(where: { $0.id == id }) else {
+                throw FirmaDeOfertaError.retirada
+            }
+            return [.winBackOffer(offer)]
+        case .promocional(let id):
+            guard let transactionID = activeSubscription?.id ?? lastProTransactionID else { throw FirmaDeOfertaError.retirada }
+            let firma = try await cliente.firmar(campaignID: oferta.campana.id, transactionID: transactionID)
+            // El producto y la oferta los pone la campaña del servidor: si ya no son los de la pantalla, la copia es vieja.
+            guard firma.productId == product.id, firma.offerId == id else { throw FirmaDeOfertaError.retirada }
+            return Set(Product.PurchaseOption.promotionalOffer(id, compactJWS: firma.jws))
+        }
+    }
+
+    private func avisarOfertaNoAplicada(_ oferta: OfertaProVisible, retirar: Bool) {
+        if retirar { OfertasPro.shared.retirar(oferta) }
+        alertTitle = OfertasProText.Aviso.errorTitulo
+        errorMessage = retirar ? OfertasProText.Aviso.errorTerminada : OfertasProText.Aviso.errorPasajero
+    }
+
+    /// Los errores con los que Apple dice que la oferta no vale para esta persona o que la firma no le sirve.
+    nonisolated static func esErrorDeOferta(_ error: Error) -> Bool {
+        guard let error = error as? Product.PurchaseError else { return false }
+        switch error {
+        case .ineligibleForOffer, .invalidOfferIdentifier, .invalidOfferPrice, .invalidOfferSignature, .missingOfferParameters:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Si ya era Pro al abrir la hoja de canje. `nil` = no hay ningún canje pendiente de celebrar.
+    private var wasProBeforeRedemption: Bool?
+
+    func beginCodeRedemption() { wasProBeforeRedemption = isProUser }
+
+    func endCodeRedemption() { wasProBeforeRedemption = nil }
+
+    /// La hoja de canje de Apple terminó. Antes de iOS 27 no trae la compra: llega por `Transaction.updates`, antes o después
+    /// de cerrarse la hoja, así que lo de después del canje lo hace quien vea Pro primero.
+    func finishCodeRedemption(_ result: Result<VerificationResult<StoreKit.Transaction>?, any Error>) async {
+        do {
+            if let verification = try result.get() {
+                let transaction = try checkVerified(verification)
+                await updateSubscriptionStatus(verifiedPurchase: transaction)
+                await transaction.finish()
+            } else {
+                await updateSubscriptionStatus()
+            }
+            await celebrateRedemptionIfActivated()
+        } catch {
+            endCodeRedemption()
+            guard !PaywallPricingLogic.isUserCancellation(error) else { return }
+            errorMessage = (error as? StoreError) == .failedVerification
+                ? L10n.Subscription.verificationFailed
+                : error.localizedDescription
+        }
+    }
+
+    /// Lo mismo que tras una compra: bienvenida, aviso antes del cobro, límites de Pro en el gateway y derecho en la cuenta.
+    private func celebrateRedemptionIfActivated() async {
+        guard wasProBeforeRedemption == false, isProUser else { return }
+        endCodeRedemption()
+        AppAttestClient.shared.discardSessionTokenAfterPlanChange()
+        await scheduleTrialReminderAfterPurchase()
+        didJustSubscribe = true
+        Task { @MainActor in await AccountEntitlementService.shared.sync(force: true) }
     }
 
     /// Si la prueba que se le puede prometer es de un mes (la del primer plan que la tiene): «1 mes», no «30 días».
@@ -174,6 +335,8 @@ final class StoreKitManager {
     // MARK: - Private
 
     private var transactionListener: Task<Void, Never>?
+    /// Las hojas que la App Store enseña sola (`MensajesDeApple`): frena la de recuperación y enseña las demás.
+    private var messageListener: Task<Void, Never>?
 
     #if DEBUG
     private static let devForceFreeTierKey = "dev.forceFreeTier"
@@ -211,6 +374,7 @@ final class StoreKitManager {
         }
         #endif
         transactionListener = listenForTransactions()
+        messageListener = MensajesDeApple.escuchar()
     }
 
     nonisolated deinit {
@@ -242,6 +406,7 @@ final class StoreKitManager {
             // `isIntroOfferEligible` prometía la prueba durante el `await` (review del lote decidido 06).
             if let subscription = storeProducts.first?.subscription {
                 isIntroOfferEligible = await subscription.isEligibleForIntroOffer
+                await refreshWinBackEligibility(subscription)
             }
             // P15: antes de publicar los productos, como el derecho a la prueba, para que «Volver a Pro» no parpadee.
             await refreshProHistory()
@@ -259,8 +424,15 @@ final class StoreKitManager {
 
     // MARK: - Purchase
 
+    /// Lo que añade a la compra la oferta de una campaña, ya firmada (`purchase(oferta:)`).
+    struct RebajaDeCampana {
+        let oferta: OfertaProVisible
+        let options: Set<Product.PurchaseOption>
+    }
+
     /// Purchase a subscription product
-    func purchase(_ product: Product) async -> Bool {
+    func purchase(_ product: Product, con rebaja: RebajaDeCampana? = nil) async -> Bool {
+        let wasPro = isProUser
         isPurchasing = true
         defer { isPurchasing = false }
         #if DEBUG
@@ -269,7 +441,7 @@ final class StoreKitManager {
 
         do {
             let result = try await product.purchase(
-                options: Self.purchaseOptions(cloudUserID: CloudAuthService.shared.currentUserID))
+                options: Self.purchaseOptions(cloudUserID: CloudAuthService.shared.currentUserID).union(rebaja?.options ?? []))
 
             switch result {
             case .success(let verification):
@@ -286,11 +458,13 @@ final class StoreKitManager {
                 await updateSubscriptionStatus(verifiedPurchase: transaction)
                 await transaction.finish()
                 await scheduleTrialReminderAfterPurchase()
-                didJustSubscribe = ProSubscriptionActivationLogic.shouldCelebratePurchase(isProUser: isProUser)
+                let activated = ProSubscriptionActivationLogic.shouldCelebratePurchase(isProUser: isProUser)
+                // Quien pasa del mensual al anual ya era Pro: sin «¡Listo! Tienes Pro», la tarjeta del plan lo dice.
+                didJustSubscribe = activated && !(wasPro && rebaja != nil)
                 // El token de sesión del gateway lleva el plan dentro: sin olvidarlo, la primera foto tras comprar o
                 // restaurar salía con los topes de free hasta 15 min (card vv0k).
                 AppAttestClient.shared.discardSessionTokenAfterPlanChange()
-                if !didJustSubscribe {
+                if !activated {
                     alertTitle = L10n.Subscription.errorTitle
                     errorMessage = L10n.Subscription.purchaseNotActivated
                 }
@@ -312,6 +486,10 @@ final class StoreKitManager {
                 return false
             }
         } catch {
+            if let rebaja, Self.esErrorDeOferta(error) {
+                avisarOfertaNoAplicada(rebaja.oferta, retirar: true)
+                return false
+            }
             // Antes salía «Transaction verification failed.» en inglés en cualquier idioma (lote 17 · B8).
             errorMessage = (error as? StoreError) == .failedVerification
                 ? L10n.Subscription.verificationFailed
@@ -514,12 +692,16 @@ final class StoreKitManager {
                 isTrial: isInTrial,
                 willAutoRenew: renewal?.willAutoRenew,
                 renewsYearly: renewal.map { $0.renewsProductID == Self.proYearlyID })
+            nextChargeOfferPrice = renewal?.offerPrice.flatMap { price in
+                products.first { $0.id == renewal?.renewsProductID }.map { price.formatted($0.priceFormatStyle) }
+            }
             UserDefaults.standard.set(isInTrial, forKey: lastActivePlanWasTrialKey)
         } else {
             isInTrial = false
             trialEndDate = nil
             subscriptionExpirationDate = nil
             activePlan = nil
+            nextChargeOfferPrice = nil
         }
         // Y23-18: el aviso antes del cobro prometido en la oferta del final se repone o se retira con la suscripción.
         await NotificationService.shared.reconcileProTrialChargeReminder(
@@ -644,10 +826,13 @@ final class StoreKitManager {
 
     /// Si la renovación sigue encendida y a qué plan renueva (quien pasó del anual al mensual renueva al mensual).
     /// `nil` si Apple no da un estado verificado.
-    private static func renewal(of transaction: StoreKit.Transaction) async -> (willAutoRenew: Bool, renewsProductID: String)? {
+    private static func renewal(
+        of transaction: StoreKit.Transaction
+    ) async -> (willAutoRenew: Bool, renewsProductID: String, offerPrice: Decimal?)? {
         guard let status = await transaction.subscriptionStatus,
               case .verified(let renewal) = status.renewalInfo else { return nil }
-        return (renewal.willAutoRenew, renewal.autoRenewPreference ?? transaction.productID)
+        return (renewal.willAutoRenew, renewal.autoRenewPreference ?? transaction.productID,
+                renewal.offer == nil ? nil : renewal.renewalPrice)
     }
 
     // MARK: - Private Helpers
@@ -716,6 +901,7 @@ final class StoreKitManager {
                     let transaction = try self.checkVerified(result)
                     await self.updateSubscriptionStatus(verifiedPurchase: transaction)
                     await transaction.finish()
+                    await self.celebrateRedemptionIfActivated()
                 } catch {
                     #if DEBUG
                     print("StoreKitManager: Transaction update verification failed: \(error)")
