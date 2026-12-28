@@ -714,6 +714,7 @@ struct InsightsCalculator {
             periodTxns: periodTxns,
             allTransactions: transactions,
             pendingPaymentsInterval: pendingPaymentsInterval,
+            budgetsByPayCycle: period.followsPayCycle(customRange: entrada.customRange, calendar: pendingCalendar),
             calendar: pendingCalendar,
             currencyCode: currencyCode,
             adjustment: adjustment,
@@ -998,8 +999,9 @@ struct InsightsCalculator {
     /// Periodo EN CURSO del presupuesto (lo usa también el chat). Cierra en su último segundo
     /// (`BudgetPeriodInterval`): con el `end` en la medianoche siguiente, un gasto de ese instante
     /// contaba en los dos periodos.
-    static func currentBudgetInterval(for budget: Budget, now: Date = .now) -> DateInterval {
-        BudgetPeriodInterval.current(for: budget, now: now, calendar: userConfiguredCalendar())
+    /// `payCycle`: con «Mi mes» puesto en Estadísticas, los mensuales van por ese ciclo (YAL-27). El chat no lo pasa.
+    static func currentBudgetInterval(for budget: Budget, now: Date = .now, payCycle: Bool = false) -> DateInterval {
+        BudgetPeriodInterval.current(for: budget, now: now, calendar: userConfiguredCalendar(), payCycle: payCycle)
     }
 
     private static func calculateCommitments(
@@ -1010,6 +1012,7 @@ struct InsightsCalculator {
         periodTxns: [TransactionItem],
         allTransactions: [TransactionItem],
         pendingPaymentsInterval: DateInterval,
+        budgetsByPayCycle: Bool,
         calendar: Calendar,
         currencyCode: String,
         adjustment: GroupBridgeStatsAdjustment,
@@ -1088,7 +1091,7 @@ struct InsightsCalculator {
         for budget in budgets {
             guard budget.isActive else { continue }
 
-            let budgetInterval = currentBudgetInterval(for: budget, now: now)
+            let budgetInterval = currentBudgetInterval(for: budget, now: now, payCycle: budgetsByPayCycle)
             // El límite con la regla del presupuesto (`LimiteDelPresupuesto`), la misma cifra que Planificación.
             let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: budgetInterval, ahora: now).limite
             guard limit > 0 else { continue }

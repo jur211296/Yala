@@ -35,12 +35,19 @@ struct BudgetChartsView: View {
 
     // MARK: - Local Period Computed Properties
 
+    /// El mes de calendario o, con «Mi mes» puesto en la lista, su ciclo.
+    private func localMonthlyInterval(offset: Int = 0) -> DateInterval {
+        BudgetPeriodInterval.monthly(
+            containing: localSelectedMonth, offset: offset, payCycle: viewModel.monthlyUsesPayCycle,
+            calendar: userConfiguredCalendar())
+    }
+
     private var localDateInterval: DateInterval {
         let calendar = userConfiguredCalendar()
 
         // Cierra en el último segundo del periodo (`BudgetPeriodInterval`), como Presupuestos.
         guard let pType = periodType else {
-            return BudgetPeriodInterval.month(startingAt: localSelectedMonth, calendar: calendar)
+            return localMonthlyInterval()
         }
 
         switch pType {
@@ -48,14 +55,14 @@ struct BudgetChartsView: View {
             return BudgetPeriodInterval.week(startingAt: localSelectedWeek, calendar: calendar)
 
         case .monthly:
-            return BudgetPeriodInterval.month(startingAt: localSelectedMonth, calendar: calendar)
+            return localMonthlyInterval()
 
         case .yearly:
             return BudgetPeriodInterval.year(localSelectedYear, calendar: calendar, fallbackStart: Date.now)
 
         case .unique:
             guard let start = budget.startDate, let end = budget.endDate else {
-                return BudgetPeriodInterval.month(startingAt: localSelectedMonth, calendar: calendar)
+                return localMonthlyInterval()
             }
             return BudgetPeriodInterval.unique(start: start, end: end, calendar: calendar)
         }
@@ -84,6 +91,10 @@ struct BudgetChartsView: View {
             }
 
         case .monthly:
+            if viewModel.monthlyUsesPayCycle {
+                return BudgetPeriodTitleLogic.payCycleTitle(
+                    containing: localSelectedMonth, calendar: calendar, locale: AppLocale.current)
+            }
             let currentMonth = calendar.startOfMonth(for: Date.now)
             if calendar.isDate(localSelectedMonth, equalTo: currentMonth, toGranularity: .month) {
                 return L10n.Period.thisMonth
@@ -123,9 +134,7 @@ struct BudgetChartsView: View {
                 localSelectedWeek = prev
             }
         case .monthly:
-            if let prev = calendar.date(byAdding: .month, value: -1, to: localSelectedMonth) {
-                localSelectedMonth = prev
-            }
+            localSelectedMonth = localMonthlyInterval(offset: -1).start
         case .yearly:
             localSelectedYear -= 1
         default:
@@ -142,9 +151,7 @@ struct BudgetChartsView: View {
                 localSelectedWeek = next
             }
         case .monthly:
-            if let next = calendar.date(byAdding: .month, value: 1, to: localSelectedMonth) {
-                localSelectedMonth = next
-            }
+            localSelectedMonth = localMonthlyInterval(offset: 1).start
         case .yearly:
             localSelectedYear += 1
         default:
@@ -235,7 +242,8 @@ struct BudgetChartsView: View {
                     selectedWeek: $localSelectedWeek,
                     selectedMonth: $localSelectedMonth,
                     selectedYear: $localSelectedYear,
-                    oldestRecordDate: viewModel.oldestTransactionDate
+                    oldestRecordDate: viewModel.oldestTransactionDate,
+                    usesPayCycle: viewModel.monthlyUsesPayCycle
                 )
                 .yalaSheetDetents([.medium])
                 .presentationDragIndicator(.visible)
@@ -267,6 +275,8 @@ struct BudgetChartsView: View {
                     Text(localPeriodLabel)
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
+                        .lineLimit(viewModel.monthlyUsesPayCycle ? 1 : nil)
+                        .minimumScaleFactor(viewModel.monthlyUsesPayCycle ? 0.4 : 1)
 
                     Image(systemName: "chevron.down")
                         .font(DS.Typography.captionSmall)

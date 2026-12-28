@@ -453,7 +453,10 @@ struct InsightsTabView: View {
 
     private func openDecision(_ destination: ResumenDestino) {
         switch destination {
-        case .budgets: navigation.navigateToBudgets()
+        case .budgets:
+            // Presupuestos se abre en el mes del que habla el aviso, sin cambiar lo que la persona eligió allí.
+            navigation.navigateToBudgets(
+                byPayCycle: trendsViewModel.detailPeriod.followsPayCycle(customRange: sessionState.customDateRange))
         case .scheduledPayments: navigation.navigateToScheduledPayments()
         case .trends: navigation.navigateToDetail(.trends)
         }

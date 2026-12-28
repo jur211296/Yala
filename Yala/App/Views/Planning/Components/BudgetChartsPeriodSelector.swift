@@ -15,6 +15,8 @@ struct BudgetChartsPeriodSelector: View {
     @Binding var selectedYear: Int
     /// El movimiento más antiguo guardado: la rueda empieza en su período.
     var oldestRecordDate: Date?
+    /// Los mensuales, por los ciclos de «Mi mes».
+    var usesPayCycle = false
 
     var body: some View {
         BudgetPeriodWheelSheet(
@@ -22,7 +24,8 @@ struct BudgetChartsPeriodSelector: View {
             initialWeek: selectedWeek,
             initialMonth: selectedMonth,
             initialYear: selectedYear,
-            oldestRecordDate: oldestRecordDate
+            oldestRecordDate: oldestRecordDate,
+            usesPayCycle: usesPayCycle
         ) { week, month, year in
             switch periodType {
             case .weekly: selectedWeek = week

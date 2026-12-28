@@ -25,12 +25,15 @@ struct BudgetPeriodWheelSheet: View {
     var oldestRecordDate: Date?
     /// Título propio: Pagos planificados reusa esta hoja con su «Seleccionar mes».
     var title: String?
+    /// La rueda mensual ofrece los ciclos de «Mi mes» con sus fechas, y `month` es el inicio de uno (YAL-27).
+    var usesPayCycle = false
     let onConfirm: (_ week: Date, _ month: Date, _ year: Int) -> Void
 
     @State private var week: Date = .now
     @State private var month: Date = .now
     @State private var year: Int = 0
     @State private var weeks: [WeekOption] = []
+    @State private var payCycles: [WeekOption] = []
     @State private var years: [Int] = []
     @State private var didLoad = false
 
@@ -85,6 +88,13 @@ struct BudgetPeriodWheelSheet: View {
     @ViewBuilder
     private var wheel: some View {
         switch periodType {
+        case .monthly where usesPayCycle:
+            Picker(NSLocalizedString("budgets.period.selector.title.monthly", comment: ""), selection: $month) {
+                ForEach(payCycles) { option in
+                    Text(option.label).tag(option.start)
+                }
+            }
+            .pickerStyle(.wheel)
         case .monthly:
             MonthYearWheel(
                 date: $month,
@@ -123,7 +133,7 @@ struct BudgetPeriodWheelSheet: View {
         guard !didLoad else { return }
         didLoad = true
         week = calendar.startOfWeek(for: initialWeek)
-        month = calendar.startOfMonth(for: initialMonth)
+        month = monthlyStart(of: initialMonth)
         year = initialYear
 
         switch periodType {
@@ -131,6 +141,9 @@ struct BudgetPeriodWheelSheet: View {
             // La semana elegida siempre está en la rueda, aunque quede fuera del rango de los movimientos.
             weeks = Self.weekOptions(
                 from: min(earliest, week), to: max(latest, week), now: .now, calendar: calendar, locale: AppLocale.current)
+        case .monthly where usesPayCycle:
+            payCycles = Self.payCycleOptions(
+                from: min(earliest, month), to: max(latest, month), now: .now, calendar: calendar, locale: AppLocale.current)
         case .yearly:
             let first = calendar.component(.year, from: earliest)
             let last = calendar.component(.year, from: latest)
@@ -143,7 +156,7 @@ struct BudgetPeriodWheelSheet: View {
     private var isOnToday: Bool {
         switch periodType {
         case .weekly: return calendar.isDate(week, equalTo: .now, toGranularity: .weekOfYear)
-        case .monthly: return calendar.isDate(month, equalTo: .now, toGranularity: .month)
+        case .monthly: return month == monthlyStart(of: .now)
         case .yearly: return year == calendar.component(.year, from: .now)
         case .unique: return true
         }
@@ -151,8 +164,12 @@ struct BudgetPeriodWheelSheet: View {
 
     private func goToToday() {
         week = calendar.startOfWeek(for: .now)
-        month = calendar.startOfMonth(for: .now)
+        month = monthlyStart(of: .now)
         year = calendar.component(.year, from: .now)
+    }
+
+    private func monthlyStart(of date: Date) -> Date {
+        BudgetPeriodInterval.monthly(containing: date, payCycle: usesPayCycle, calendar: calendar).start
     }
 
     private func yearLabel(_ value: Int) -> String {
@@ -179,6 +196,28 @@ struct BudgetPeriodWheelSheet: View {
         let start: Date
         let label: String
         var id: Date { start }
+    }
+
+    /// Una opción por ciclo de «Mi mes». «Mi mes · 25 nov – 24 dic» el actual; los demás, sus fechas.
+    static func payCycleOptions(from earliest: Date, to latest: Date, now: Date, calendar: Calendar, locale: Locale) -> [WeekOption] {
+        let current = CicloDeCobroLogic.cycle(containing: now, calendar: calendar).start
+        let previous = CicloDeCobroLogic.cycle(containing: now, offset: -1, calendar: calendar).start
+        let end = CicloDeCobroLogic.cycle(containing: latest, calendar: calendar).start
+        var options: [WeekOption] = []
+        var start = CicloDeCobroLogic.cycle(containing: earliest, calendar: calendar).start
+        while start <= end {
+            let dates = BudgetPeriodTitleLogic.payCycleTitle(containing: start, now: now, calendar: calendar, locale: locale)
+            let label = switch start {
+            case current: "\(CicloDeCobroText.name) · \(dates)"
+            case previous: "\(CicloDeCobroText.lastName) · \(dates)"
+            default: dates
+            }
+            options.append(WeekOption(start: start, label: label))
+            let next = CicloDeCobroLogic.cycle(containing: start, offset: 1, calendar: calendar).start
+            guard next > start else { break }
+            start = next
+        }
+        return options
     }
 
     /// Una opción por semana, de la del movimiento más antiguo a un año vista. «Esta semana · 13 – 19 oct».

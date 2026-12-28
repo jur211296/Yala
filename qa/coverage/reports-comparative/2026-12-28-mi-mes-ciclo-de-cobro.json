@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-27-MI-MES-REPORTS-COMPARATIVE"
+  ],
+  "coverage": "2026-12-28 (card YAL-27): el menú de Informes ofrece «Mi mes» con sus fechas bajo la píldora. unit:YalaTests/CicloDeCobroResto/CicloDeCobroRestoTests. XCUITest: YalaUITests/CicloDeCobro/CicloDeCobroRestoUITests.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Reports/FinancialReportView.swift"
+  ]
+}

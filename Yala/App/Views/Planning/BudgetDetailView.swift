@@ -241,9 +241,12 @@ struct BudgetDetailView: View {
 
             // El cupo del día (2.3), en tono neutro (decisión 23): una guía para llegar a fin de período, no un aviso.
             DailyAllowanceLine(summary: summary, font: DS.Typography.subheadline)
-            PrediccionPresupuestoFila(
-                summary: summary, currencyCode: budget.currencyCode, detalle: true,
-                gastadoAproximado: viewModel.spentApproximateMagnitudes[budget.persistentModelID] ?? 0)
+            // Su curva es la del mes de calendario: con «Mi mes» puesto no se enseña.
+            if !viewModel.monthlyUsesPayCycle {
+                PrediccionPresupuestoFila(
+                    summary: summary, currencyCode: budget.currencyCode, detalle: true,
+                    gastadoAproximado: viewModel.spentApproximateMagnitudes[budget.persistentModelID] ?? 0)
+            }
 
             if budget.countsAllExpenses {
                 BudgetCountsAllExpensesNote(font: DS.Typography.caption)
@@ -259,7 +262,7 @@ struct BudgetDetailView: View {
     }
 
     private var listPeriodKey: String {
-        "\(viewModel.selectedWeek.timeIntervalSince1970)|\(viewModel.selectedMonth.timeIntervalSince1970)|\(viewModel.selectedYear)"
+        "\(viewModel.selectedWeek.timeIntervalSince1970)|\(viewModel.selectedMonth.timeIntervalSince1970)|\(viewModel.selectedYear)|\(viewModel.monthlyUsesPayCycle)"
     }
 
     /// «octubre de 2026», «13 – 19 oct», «2026» o las fechas del único: el período de la lista.
@@ -272,6 +275,7 @@ struct BudgetDetailView: View {
             year: viewModel.selectedYear,
             uniqueStart: budget.startDate,
             uniqueEnd: budget.endDate,
+            payCycle: viewModel.monthlyUsesPayCycle,
             calendar: userConfiguredCalendar(),
             locale: AppLocale.current
         )

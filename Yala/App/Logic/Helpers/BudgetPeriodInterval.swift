@@ -48,6 +48,15 @@ enum BudgetPeriodInterval {
         return closing(start: monthStart, nextStart: next, calendar: calendar)
     }
 
+    /// El período de un presupuesto mensual, `offset` períodos más allá del que contiene `date`: su mes de calendario o,
+    /// con «Mi mes» elegido, el ciclo desde el día en que te pagan (YAL-27).
+    static func monthly(containing date: Date, offset: Int = 0, payCycle: Bool, calendar: Calendar) -> DateInterval {
+        if payCycle { return CicloDeCobroLogic.cycle(containing: date, offset: offset, calendar: calendar) }
+        let monthStart = calendar.startOfMonth(for: date)
+        let start = calendar.date(byAdding: .month, value: offset, to: monthStart) ?? monthStart
+        return month(startingAt: start, calendar: calendar)
+    }
+
     /// `fallbackStart` es lo que usaban los llamadores si el calendario no sabía construir el 1 de enero.
     static func year(_ year: Int, calendar: Calendar, fallbackStart: Date) -> DateInterval {
         let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? fallbackStart
@@ -67,7 +76,9 @@ enum BudgetPeriodInterval {
 
     /// El periodo EN CURSO del presupuesto. Lo comparten el Panel, Insights (y con él el chat) y
     /// los avisos de umbral; Presupuestos usa las piezas de arriba con el periodo que tenga elegido.
-    static func current(for budget: Budget, now: Date, calendar: Calendar) -> DateInterval {
+    /// `payCycle`: los mensuales van por «Mi mes». Solo lo pide Estadísticas con ese período puesto; los demás siguen por
+    /// mes de calendario.
+    static func current(for budget: Budget, now: Date, calendar: Calendar, payCycle: Bool = false) -> DateInterval {
         guard let periodType = BudgetPeriodType(rawValue: budget.periodType) else {
             return month(startingAt: calendar.startOfMonth(for: now), calendar: calendar)
         }
@@ -75,7 +86,7 @@ enum BudgetPeriodInterval {
         case .weekly:
             return week(startingAt: calendar.startOfWeek(for: now), calendar: calendar)
         case .monthly:
-            return month(startingAt: calendar.startOfMonth(for: now), calendar: calendar)
+            return monthly(containing: now, payCycle: payCycle, calendar: calendar)
         case .yearly:
             return year(calendar.component(.year, from: now), calendar: calendar, fallbackStart: now)
         case .unique:

@@ -240,7 +240,7 @@ struct MoreView: View {
         case .insights: navigation.navigateToDetail(.insights)
         case .trends: navigation.navigateToDetail(.trends)
         case .categories: navigation.navigateToDetail(.categories)
-        case .budgets: navigation.navigateToBudgets()
+        case .budgets: navigation.navigateToBudgets(byPayCycle: nil)
         case .scheduledPayments: navigation.navigateToScheduledPayments()
         case .comparativa: navigation.navigateToReport(.comparativa)
         case .flujoDeCaja: navigation.navigateToReport(.flujoDeCaja)

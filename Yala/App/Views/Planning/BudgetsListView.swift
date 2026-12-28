@@ -22,6 +22,7 @@ struct BudgetsListView: View {
     @State private var viewModel = BudgetsViewModel()
     @State private var selectedSegment: Int = 1  // 0=Weekly, 1=Monthly, 2=Yearly, 3=Unique
     @State private var showPeriodSelector = false
+    @State private var isChoosingPayday = false
     @State private var showUpgradeSheet = false
     /// «Presupuestos para ti» (2.4, lote 3).
     @State private var showParaTi = false
@@ -78,6 +79,7 @@ struct BudgetsListView: View {
                     if selectedSegment != 3 {
                         PeriodNavigationHeader(
                             currentLabel: viewModel.periodLabel,
+                            fitsLabelInOneLine: showsPayCycle,
                             onPrevious: {
                                 viewModel.previousPeriod()
                                 recalculatePeriodFilters()
@@ -97,6 +99,8 @@ struct BudgetsListView: View {
                         intervalo: { viewModel.getBudgetDateInterval(budget: $0) },
                         paginaVisible: isRootPageShown,
                         onAjustar: ajustarDesdeLaMascota)
+                        // Al pasar de «Mensual» a «Mi mes» cambian las cifras: la tarjeta se vuelve a decidir con ellas.
+                        .id(viewModel.groupedByPayCycle)
 
                     // Presupuestos y avisos con IA 2.4, lote 3: ajustes y presupuestos nuevos que propone la IA.
                     PresupuestosParaTiEntrada(onTap: { showParaTi = true }, onSembrado: refreshData)
@@ -140,6 +144,13 @@ struct BudgetsListView: View {
             .yalaSheetDetents([.medium])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $isChoosingPayday) {
+            CicloDeCobroDiaSheet { day in
+                SessionState.shared.savePayday(day)
+                choosePeriodType(1, byPayCycle: true)
+            }
+        }
+        .modifier(PayCycleVisit(viewModel: viewModel, isPageShown: isRootPageShown, onPeriodReset: { recalculatePeriodFilters() }))
         // Si compra Pro ahí, al cerrarse se abre el presupuesto nuevo que se quería crear (UX 2.2 · L17-9).
         .proUpgradeSheet(isPresented: $showUpgradeSheet, feature: .budgets, context: .limitReached) {
             openNewBudget()
@@ -199,7 +210,11 @@ struct BudgetsListView: View {
         (3, "budgets.period.unique", "unique"),
     ]
 
+    /// «Mi mes» puesto: los mensuales, del día en que te pagan al anterior del mes siguiente (YAL-27).
+    private var showsPayCycle: Bool { selectedSegment == 1 && viewModel.monthlyUsesPayCycle }
+
     private var periodTypeTitle: String {
+        if showsPayCycle { return CicloDeCobroText.name }
         let key = Self.periodTypeOptions.first { $0.tag == selectedSegment }?.key ?? "budgets.period.monthly"
         return NSLocalizedString(key, comment: "")
     }
@@ -209,16 +224,21 @@ struct BudgetsListView: View {
         Menu {
             ForEach(Self.periodTypeOptions, id: \.tag) { option in
                 Button {
-                    selectedSegment = option.tag
+                    choosePeriodType(option.tag, byPayCycle: false)
                 } label: {
                     HStack {
                         Text(NSLocalizedString(option.key, comment: ""))
-                        if selectedSegment == option.tag {
+                        if selectedSegment == option.tag, !(option.tag == 1 && showsPayCycle) {
                             Image(systemName: "checkmark").accessibilityHidden(true)
                         }
                     }
                 }
                 .accessibilityIdentifier("budgets_period_type_\(option.id)")
+                if option.tag == 1 { payCycleItem }
+            }
+            if let payday = CicloDeCobroStore.shared.day {
+                Divider()
+                Button(CicloDeCobroText.Day.row(payday)) { isChoosingPayday = true }
             }
         } label: {
             PeriodSelectorLabel(title: periodTypeTitle)
@@ -236,6 +256,35 @@ struct BudgetsListView: View {
             }
             recalculatePeriodFilters()
         }
+    }
+
+    /// «Mi mes», con el nombre y los subtítulos del menú del Panel: sus fechas o, sin día elegido, qué es; ahí tocarla
+    /// pregunta «¿Qué día te pagan?».
+    private var payCycleItem: some View {
+        Button {
+            if CicloDeCobroStore.shared.day == nil {
+                isChoosingPayday = true
+            } else {
+                choosePeriodType(1, byPayCycle: true)
+            }
+        } label: {
+            Text(CicloDeCobroText.name)
+            Text(DetailPeriod.payCycle.payCycleDates() ?? CicloDeCobroText.whatItIs)
+            if showsPayCycle { Image(systemName: "checkmark") }
+        }
+        .accessibilityIdentifier("budgets_period_type_pay_cycle")
+    }
+
+    /// Semanal, Anual y Único no tocan lo elegido entre «Mensual» y «Mi mes».
+    private func choosePeriodType(_ tag: Int, byPayCycle: Bool) {
+        // Lo guardado puede no ser lo que se ve: una alerta o un aviso ponen su mes sin cambiar lo elegido.
+        if tag == 1, viewModel.monthlyUsesPayCycle != byPayCycle
+            || CicloDeCobroStore.shared.budgetsUsePayCycle != byPayCycle {
+            viewModel.chooseMonthly(byPayCycle: byPayCycle)
+            // Con otro tipo puesto, recalcula el cambio de tipo.
+            if selectedSegment == 1 { recalculatePeriodFilters() }
+        }
+        selectedSegment = tag
     }
 
     // MARK: - List Content
@@ -329,6 +378,7 @@ struct BudgetsListView: View {
                             currencyCode: summary.budget.currencyCode,
                             showsDaysLeft: sectionDaysLeft(section) == nil,
                             showsRemainingLabel: !sectionShowsRemainingLabel(section) || sectionIsClosed(section) == nil,
+                            predictsMonthEnd: !viewModel.groupedByPayCycle,
                             spentApproximateMagnitude: viewModel.spentApproximateMagnitudes[summary.budget.persistentModelID] ?? 0
                         )
                         // Clic secundario en el iPad, pulsación larga en el iPhone: el editor de siempre.
@@ -457,6 +507,40 @@ struct BudgetsListView: View {
 
 }
 
+// MARK: - «Mi mes» desde otra pantalla (YAL-27)
+
+/// Abre los mensuales en el mes que pide otra pantalla (`SceneNavigation.pendingBudgetsByPayCycle`) y vuelve a lo elegido al
+/// salir de Presupuestos. También sigue al día en que te pagan, que se cambia en varios sitios.
+private struct PayCycleVisit: ViewModifier {
+    let viewModel: BudgetsViewModel
+    let isPageShown: Bool
+    let onPeriodReset: () -> Void
+
+    @Environment(SceneNavigation.self) private var navigation
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                // La primera carga calcula después, ya con el mes puesto.
+                if viewModel.applyPayCycleChoice(), viewModel.hasLoadedOnce { onPeriodReset() }
+                openPendingIfAny()
+            }
+            .onChange(of: navigation.pendingBudgetsByPayCycle) { _, _ in openPendingIfAny() }
+            .onChange(of: isPageShown) { _, shown in
+                if !shown, viewModel.endPayCycleVisit() { onPeriodReset() }
+            }
+            .onChange(of: CicloDeCobroStore.shared.day) { _, _ in
+                if viewModel.applyPayCycleChoice() { onPeriodReset() }
+            }
+    }
+
+    private func openPendingIfAny() {
+        guard let byPayCycle = navigation.pendingBudgetsByPayCycle else { return }
+        navigation.pendingBudgetsByPayCycle = nil
+        if viewModel.visit(byPayCycle: byPayCycle) { onPeriodReset() }
+    }
+}
+
 // MARK: - Abrir desde una alerta (UX 2.2 · L9-5)
 
 /// Consume el presupuesto que pidió una alerta en ESTA ventana (`SceneNavigation.pendingBudgetID`): pone su pestaña, vuelve al período actual —el de
@@ -492,7 +576,9 @@ private struct BudgetAlertOpening: ViewModifier {
         let type = BudgetPeriodType(rawValue: budget.periodType) ?? .monthly
         let calendar = userConfiguredCalendar()
         viewModel.selectedWeek = calendar.startOfWeek(for: Date.now)
-        viewModel.selectedMonth = calendar.startOfMonth(for: Date.now)
+        // La alerta se calculó por mes de calendario: con «Mi mes» puesto, sus cifras no cuadrarían con las del detalle.
+        viewModel.visit(byPayCycle: false)
+        viewModel.showMonthly(byPayCycle: false)
         viewModel.selectedYear = calendar.component(.year, from: Date.now)
         viewModel.selectedPeriodType = type
         selectedSegment = BudgetAlertOpening.segment(for: type)

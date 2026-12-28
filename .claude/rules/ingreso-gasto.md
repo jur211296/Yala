@@ -94,6 +94,14 @@ saldo, con «Contar mi parte de los gastos de grupo», con la parte neta de los 
 `statsAdjustment`. El filtro de sesión NO entra: Planificación no lo mira. «Presupuestos en riesgo» de Observaciones
 usa la misma función (`BudgetsViewModel.calculateSpendingChecked`). Lo fija `PanelBudgetPlanningParityTests`.
 
+**El mes de un presupuesto mensual: calendario, o el ciclo de «Mi mes» (YAL-27, 28-dic-2026).** El intervalo sale de
+`BudgetPeriodInterval.monthly(payCycle:)`. Van por ciclo solo Presupuestos con «Mi mes» puesto y los avisos de Estadísticas
+con ese período. Las alertas, la tarjeta del Panel, la nota de salud, Yala IA y los widgets van por calendario. ⇒ **quien
+lleve de una de esas cifras a Presupuestos abre el mismo mes**, o las dos pantallas dan cifras distintas:
+`SceneNavigation.navigateToBudgets(byPayCycle:)`, que por defecto pide el calendario. La visita dura hasta salir de
+Presupuestos y no cambia lo que la persona eligió. Con el ciclo, `selectedMonth` es su inicio: súmale ciclos con `offset:`,
+nunca meses. Pin: `YalaTests/CicloDeCobroResto/`.
+
 ## Cuatro cifras que tienen que cuadrar (lote 02 de mejoras necesarias de 2.3, 2026-11-10)
 
 - **El desglose «Por categoría» de un presupuesto suma lo gastado.** `BudgetsViewModel.combinedBreakdown` usa los mismos

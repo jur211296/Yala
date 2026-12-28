@@ -128,8 +128,14 @@ final class SceneNavigation: Identifiable {
         selectMainTab(.planning)
     }
 
-    /// Navigate to Budgets in Planning
-    func navigateToBudgets() {
+    /// El mes que Presupuestos tiene que enseñar al abrirse en esta ventana: por «Mi mes» o por calendario (YAL-27). Lo
+    /// consume la lista.
+    var pendingBudgetsByPayCycle: Bool?
+
+    /// Navigate to Budgets in Planning. Quien trae una cifra abre Presupuestos en el mes de esa cifra, casi siempre el de
+    /// calendario; `nil` deja lo que la persona eligió allí.
+    func navigateToBudgets(byPayCycle: Bool? = false) {
+        pendingBudgetsByPayCycle = byPayCycle
         selectedPlanningTab = .budgets
         selectMainTab(.planning)
     }

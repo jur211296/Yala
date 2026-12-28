@@ -55,6 +55,8 @@ enum BudgetPeriodTitleLogic {
         year: Int,
         uniqueStart: Date?,
         uniqueEnd: Date?,
+        payCycle: Bool = false,
+        now: Date = .now,
         calendar: Calendar,
         locale: Locale
     ) -> String {
@@ -63,6 +65,7 @@ enum BudgetPeriodTitleLogic {
             let end = calendar.date(byAdding: .day, value: 6, to: week) ?? week
             return range(from: week, to: end, template: "dMMM", calendar: calendar, locale: locale)
         case .monthly:
+            if payCycle { return payCycleTitle(containing: month, now: now, calendar: calendar, locale: locale) }
             return monthYear(month, calendar: calendar, locale: locale)
         case .yearly:
             return "\(year)"
@@ -70,6 +73,16 @@ enum BudgetPeriodTitleLogic {
             guard let start = uniqueStart, let end = uniqueEnd else { return "" }
             return range(from: start, to: end, template: "dMMMyyyy", calendar: calendar, locale: locale)
         }
+    }
+
+    /// Las fechas de un ciclo de «Mi mes»: «25 nov – 24 dic». El actual y sus dos vecinos van sin año, como en el menú de
+    /// período; los demás lo llevan si no son de este año.
+    static func payCycleTitle(containing date: Date, now: Date = .now, calendar: Calendar, locale: Locale) -> String {
+        let cycle = CicloDeCobroLogic.cycle(containing: date, calendar: calendar)
+        let isNear = (-1...1).contains { CicloDeCobroLogic.cycle(containing: now, offset: $0, calendar: calendar) == cycle }
+        return isNear
+            ? CicloDeCobroLogic.datesText(cycle, calendar: calendar, locale: locale)
+            : PeriodStepLogic.format(cycle, now: now, calendar: calendar, locale: locale)
     }
 
     /// «octubre de 2026» en español, «October 2026» en inglés: la plantilla localizada pone el «de» que el formato

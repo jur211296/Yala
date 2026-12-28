@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "YAL-27-MI-MES-BUDGETS"
+  ],
+  "coverage": "2026-12-28 (card YAL-27): «Mi mes» en Presupuestos cuenta los mensuales del día en que te pagan al anterior del mes siguiente; cabecera, flechas, rueda, historial y detalle por ciclos; se recuerda en el teléfono; las alertas abren en «Mensual». unit:YalaTests/CicloDeCobroResto/CicloDeCobroRestoTests. XCUITest: YalaUITests/CicloDeCobro/CicloDeCobroRestoUITests.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/ViewModels/BudgetsViewModel.swift",
+    "Yala/App/Views/Planning/BudgetsListView.swift",
+    "Yala/App/Views/Planning/Components/BudgetPeriodWheelSheet.swift",
+    "Yala/App/Logic/Helpers/BudgetPeriodInterval.swift",
+    "Yala/App/Logic/CicloDeCobro/**"
+  ]
+}
