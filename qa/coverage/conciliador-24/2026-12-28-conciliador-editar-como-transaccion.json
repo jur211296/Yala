@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-28-conciliador-editar-como-transaccion"
+  ],
+  "coverage": "unit:YalaTests/ConciliadorEditarFila (nombre, total, letra del monto y cableado: piezas habituales, ids y solo lectura) + XCUITest:YalaUITests/ConciliadorEditarFila — 2026-12-28: en una fila normal se edita el nombre, el monto y la fecha del banco no son controles y la lista enseña el cambio; en una compra en cuotas completa se corrige el total y la lista lo enseña. Capturas en claro y oscuro con TEST_RUNNER_CAPTURA_DIR.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Accounts/Conciliador/ConciliadorEditarFilaSheet.swift"
+  ]
+}

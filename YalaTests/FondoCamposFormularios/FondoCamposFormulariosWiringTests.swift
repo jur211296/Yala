@@ -74,7 +74,6 @@ struct FondoCamposFormulariosWiringTests {
             "Yala/App/Views/Planning/VentasEnCuotas24/VentaCuotasEditorView.swift",
             "Yala/App/Views/Planning/VentasEnCuotas24/VentaCobroSheet.swift",
             "Yala/App/Views/Compartido/PrestamosHojas.swift",
-            "Yala/App/Views/Accounts/Conciliador/ConciliadorEditarFilaSheet.swift",
             "Yala/App/Views/Planning/Cuotas24/SaldoInicialEnCuotas/SaldoInicialEnCuotasView.swift",
         ]
         for path in esperados {
