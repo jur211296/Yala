@@ -60,6 +60,10 @@ struct TopCategoriesWidget: View {
     /// (`PieTotalApproximateMark`; lote B de hallazgos 2.3.1). Las filas siguen sin marca (`fx-category-totals-unmarked`).
     var totalIsApproximate: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Al cambiar de período, las filas se relevan con el resorte (`RelevoDeFilas`).
+    private var movimiento: Bool { Movimiento.activo(reduceMotion: reduceMotion) }
+
     private var totalAmount: Double {
         categories.reduce(0) { $0 + $1.amount }
     }
@@ -193,7 +197,8 @@ struct TopCategoriesWidget: View {
             if let maxAmount = visibleCategories.map(\.amount).max() {
                 let displayedCategories =
                     limit >= visibleCategories.count ? visibleCategories : Array(visibleCategories.prefix(limit))
-                ForEach(displayedCategories) { summary in
+                ForEach(RelevoDeFilas.conPuesto(displayedCategories, movimiento: movimiento)) { fila in
+                    let summary = fila.fila
                     let isSelected = selectedCategoryID != nil && selectedCategoryID == summary.id
                     let isAnySelected = selectedCategoryID != nil
                     let shouldDim = isAnySelected && !isSelected
@@ -214,6 +219,7 @@ struct TopCategoriesWidget: View {
                     .buttonStyle(.plain)
                     .opacity(shouldDim ? 0.3 : 1.0)  // Dimming effect
                     .contentShape(Rectangle())  // Make entire row tappable
+                    .transition(.relevoDeFila(puesto: fila.puesto, movimiento: movimiento))
                 }
             }
         }
@@ -237,8 +243,9 @@ struct TopCategoriesWidget: View {
                     )
 
                     VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                        ForEach(Array(visibleCategories.prefix(2))) { summary in
-                            smallCategoryRow(for: summary)
+                        ForEach(RelevoDeFilas.conPuesto(Array(visibleCategories.prefix(2)), movimiento: movimiento)) { fila in
+                            smallCategoryRow(for: fila.fila)
+                                .transition(.relevoDeFila(puesto: fila.puesto, movimiento: movimiento))
                         }
                     }
                 }
@@ -293,6 +300,7 @@ struct TopCategoriesWidget: View {
                             Capsule()
                                 .fill(color)
                                 .frame(width: max(0, geo.size.width * CGFloat(clampedPercentage / 100.0)))
+                                .barraViva(clampedPercentage)
                         }
                     }
                     .frame(height: 6)
@@ -431,6 +439,7 @@ private struct CategoryRow: View {
                             Capsule()
                                 .fill(Color(hex: summary.colorHex).opacity(0.22))
                                 .frame(width: width, height: 6)
+                                .barraViva(maxAmount > 0 ? summary.amount / maxAmount : 0)
                         }
                         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { newWidth in
                             guard abs(newWidth - barWidth) > geometryChangeThreshold else { return }

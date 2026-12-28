@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "MOVIMIENTO-EXPRESIVO-ESTADISTICAS"
+  ],
+  "coverage": "unit:YalaTests/MovimientoPanel + YalaTests/TabImplicitAnimationsWiringTests — cambiar de período rueda las cifras dígito a dígito, la fila que cambia de puesto se reemplaza en vez de cruzarse, el cálculo va por tramos en Distribución y la píldora rebota sin salirse de su carril. Que ningún nombre se superpone se comprobó cuadro a cuadro en dos cambios de período grabados en el simulador (`-uitest-movimiento`).",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Statistics/DetailContainerView.swift",
+    "Yala/App/Views/Statistics/CategoriesTabView.swift",
+    "Yala/App/Views/Shared/AmountText.swift",
+    "Yala/App/Views/Shared/SegmentedPills.swift"
+  ]
+}

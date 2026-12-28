@@ -240,6 +240,7 @@ struct TuGastoDelMesWidget: View {
             .overlay(alignment: .leading) {
                 GeometryReader { proxy in
                     Capsule().fill(color).frame(width: proxy.size.width * min(max(fraccion, 0), 1))
+                        .barraViva(fraccion)
                 }
             }
             .accessibilityHidden(true)

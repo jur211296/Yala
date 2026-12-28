@@ -56,6 +56,11 @@ struct PanelView: View {
 
     @Environment(AppPreferences.self) private var appPreferences
 
+    /// La cascada de abrir el Panel (`EntradaPanel.swift`): una vez, al terminar la carga.
+    @State private var entrada = EntradaPanel()
+    private var movimiento: Bool { Movimiento.activo(reduceMotion: reduceMotion) }
+    private var cubiertoPorLaEntrada: Bool { movimiento && entrada.fase == .cubierto }
+
     @State private var showTodayFXCoachMark = false
     @State private var todayFXCoachMarkIndex = 0
 
@@ -436,8 +441,13 @@ struct PanelView: View {
                 .cloudSignInNoticeWatcher($syncSignInNotice)
                 // Con datos en la última carga, la forma de un Panel con filas; si no, el esqueleto de siempre
                 // (`PanelSkeletonMemory`: el Panel vacío enseñaba «Crea tu primera cuenta» a quien ya tiene datos).
-                .panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest,
+                // Con movimiento aguanta hasta que están las cifras (Planificación es la última etapa que llena tarjetas), y se va mientras entra la cascada (`EntradaPanel`).
+                .panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest || cubiertoPorLaEntrada,
                                       showsDataShape: skeletonShowsDataShape)
+                .animation(movimiento ? Movimiento.destape : nil, value: cubiertoPorLaEntrada)
+                .task(id: EntradaPanel.Momento(cargado: viewModel.isReady, calculado: viewModel.hasCalculatedPlanning)) {
+                    await entrada.avanzar(.init(cargado: viewModel.isReady, calculado: viewModel.hasCalculatedPlanning))
+                }
                 // Title aparece solo tras scrollear (ver `showInlineTitle`),
                 // evitando duplicación con el saludo del hero al inicio.
                 .navigationTitle(showInlineTitle ? panelInlineTitle : "")
@@ -825,6 +835,7 @@ struct PanelView: View {
         let panorama = panoramaVisibility
         let panoramaVisible = panorama.accounts || panorama.health
         let notices = PanelNoticeQueueLogic.visible(noticeFlags)
+        let turnos = TurnosDeEntrada(hayAvisos: !notices.isEmpty, hayFinanzas: panoramaVisible)
         return ZStack {
             PanelBackgroundView()
 
@@ -910,6 +921,7 @@ struct PanelView: View {
                         ) { notice in
                             noticeView(notice)
                         }
+                        .entradaDePanel(turno: turnos.avisos)
 
                         // Ganancia/pérdida cambiaria del saldo que el Panel suma. La condición vive
                         // DENTRO de la card, no aquí: con el `if` fuera, cruzar el umbral mientras
@@ -918,6 +930,7 @@ struct PanelView: View {
                         // Panel progresivo: es contenido del Panel, como un widget; espera a que termine Primeros pasos.
                         if panelGate.showsExchangeResultCard {
                             FXPnLCard(viewModel: viewModel)
+                                .entradaDePanel(turno: turnos.finanzas)
                         }
 
                         // «Tus finanzas» (cuentas + salud). En compacta va aquí, tras los avisos, como siempre; en
@@ -934,6 +947,7 @@ struct PanelView: View {
                                 cardDesignEditor: $sheets.cardDesignEditor,
                                 showUpgradeForAccounts: $sheets.showUpgradeForAccounts
                             )
+                            .entradaDePanel(turno: turnos.finanzas)
                             .headerBandColumn(.trailing)
                         }
 
@@ -953,13 +967,15 @@ struct PanelView: View {
                             showBudgetFavoritesSettings: $sheets.showBudgetFavoritesSettings,
                             showCustomPeriodPicker: $sheets.showCustomPeriodPicker,
                             onOpenFilters: { sheets.showFilters = true },
-                            showsFilterBar: panelGate.showsFilterBar
+                            showsFilterBar: panelGate.showsFilterBar,
+                            primerTurno: turnos.widgets
                         )
                         // Tocar un segmento de una tarta o un top pregunta «Ver solo / Ocultar» (propuesta A, 2026-10-25),
                         // como en Distribución: el mismo gesto no escribe distinto según la pantalla.
                         .segmentFilterChoiceHost()
                         .padding(.top, panoramaVisible ? DS.Spacing.xxl - DS.Spacing.lg : 0)
                     }
+                    .environment(entrada)
                     .readsVerticalFold($headerFold)
                     .coordinateSpace(.named(Self.panelContentSpace))
                     // Al crear la cuenta del paso 1, el saludo se funde y el mazo sube a su sitio (opción B de Jürgen,

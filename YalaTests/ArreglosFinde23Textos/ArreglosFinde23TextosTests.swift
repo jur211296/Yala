@@ -166,7 +166,7 @@ struct ArreglosFinde23EsqueletoTests {
 
     @Test func elPanel_usaElEsqueletoNuevo() throws {
         let panel = try Fuente.leer("Yala/App/Views/Panel/PanelView.swift")
-        #expect(panel.contains(".panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest,"))
+        #expect(panel.contains(".panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest || cubiertoPorLaEntrada,"))
         #expect(!panel.contains(".yalaSkeleton(!viewModel.isReady)"))
     }
 }

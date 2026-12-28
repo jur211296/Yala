@@ -80,8 +80,8 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   estaban los heros de Categorías, Tendencias y Pagos. **Solo rueda lo que cambia con la cifra ya en pantalla** (600 ms
   tras aparecer): el primer cálculo de una página recién montada sale quieto, porque si no Distribución rodaba de 0
   hasta su saldo cada vez que se abría (`CategoriesTabView.balanceKPI`).
-- **Un selector de cápsula desliza la cápsula** (`matchedGeometryEffect`, molde `GenericSegmentedPill` y
-  `TransactionTypeSelectorView`), y su animación va en el propio selector, no en lo que cambia debajo.
+- **Un selector de cápsula desliza la cápsula** (molde `GenericSegmentedPill`, una sola cápsula que se mueve;
+  `TransactionTypeSelectorView`, `matchedGeometryEffect`), y su animación va en el propio selector, no en lo que cambia debajo.
   **Si sus etiquetas pueden no caber en su parte (texto grande), se apila con `TypeSelectorLayout`** (decisión 64 de 2.3,
   2026-11-12): mismos hijos en fila o en pila, así que la cápsula sigue deslizándose; cada etiqueta reserva el ancho de
   su negrita para que elegir un tipo no cambie la forma. Se eligió frente a `ViewThatFits` porque este construye las dos
@@ -134,3 +134,23 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   (`TopPrimaryActionRevealLogic.floatingAfterVisibilityChange` + `awaitsConfirmation`). Y si lo que hay que apagar es la
   animación de una carga, apaga esa `.animation(_:value:)`: una transacción con `disablesAnimations` viaja a los
   `onChange` que la carga dispara (hojas, empujes). Pin: `TopPrimaryActionRevealLogicTests`.
+
+## Movimiento expresivo: la opción C (YAL-29 y YAL-790, 2026-12-28)
+
+Vive en `Yala/App/DesignSystem/Movimiento/`: resortes y tiempos en `Movimiento`, y una pieza por momento. Lo nuevo de C usa
+esas curvas; lo demás sigue con `DS.Animation`.
+
+- **Se enciende con `Movimiento.activo(reduceMotion:)`, nunca con `reduceMotion` a secas.** Con Reducir movimiento la
+  pantalla queda como antes de C. En las pruebas de interfaz también, para no frenarlas: la que mire el movimiento lanza con
+  `-uitest-movimiento`.
+- **En una lista ordenada por importe, la fila lleva su puesto en la identidad** (`RelevoDeFilas.conPuesto` + la transición
+  `relevoDeFila`). La que cambia de puesto se reemplaza: sale en el acto y entra la nueva. Con la identidad solo por id, dos
+  filas se cruzan de camino y sus nombres quedan uno encima del otro. Tampoco se anima el contenedor de las filas.
+- **Lo que entra nace legible, no invisible** (`relevoDeFila`, opacidad 0,4). El cálculo que sigue ocupa el hilo principal,
+  y lo que naciera en cero dejaba la lista vacía ese rato (medido en vídeo: ~0,5 s).
+- **El esqueleto del Panel aguanta hasta que están las cifras** (`EntradaPanel`, tope de 0,5 s) y se va mientras entra la
+  cascada. Al quitarlo con `isReady`, el primer cálculo dejaba la pantalla vacía bajo el saldo unas 4 décimas.
+- **En Distribución, el cambio de período calcula por tramos** (`cambiaDePeriodoConMovimiento`): de una vez congelaba las
+  ruedas a medio giro. Las demás páginas siguen de una vez.
+- **La cápsula es una sola** (`CapsulaDeSeleccion`): con una por opción, a mitad de camino se transparentaba y el rebote no se
+  veía. Contra la pared del carril se encoge; no se sale.

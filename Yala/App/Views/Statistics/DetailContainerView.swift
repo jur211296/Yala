@@ -73,6 +73,9 @@ struct DetailContainerView: View {
     /// El período de las cifras que se ven: el de la última pasada completa. Mientras no coincide con el elegido, el hero
     /// sale en esqueleto (`StatsHeroPendingLogic`; barrido de la build 8).
     @State private var calculatedPeriod: StatsHeroPeriodKey?
+    /// Lo que tardó la última pasada: si fue corta, al cambiar de período las cifras ruedan en vez de taparse
+    /// (`RelevoDePeriodo`).
+    @State private var ultimaPasada: Duration?
     /// Hay una pasada pedida que aún no terminó (en su espera, a medias o cancelada al salir).
     @State private var calculationInFlight = false
     /// La persona ya entró alguna vez. La página está montada desde el arranque y sus observadores piden pasadas aunque
@@ -426,8 +429,17 @@ struct DetailContainerView: View {
                     hasCalculatedOnce: hasCalculatedOnce,
                     calculated: calculatedPeriod,
                     current: StatsHeroPeriodKey(period: sessionState.selectedPeriod, customRange: sessionState.customDateRange)
-                ))
+                ) && !conservaLasCifras(en: tab))
+                // Registros no: es una lista larga, y solo rueda su hero.
+                .environment(\.cifrasRuedan, tab != .records)
         }
+    }
+
+    /// Las cifras del período anterior esperan a la vista y ruedan hasta las nuevas. En Resumen no: su franja de salud sigue
+    /// la misma señal y enseñaría la nota de antes bajo el rótulo nuevo.
+    private func conservaLasCifras(en tab: DetailViewTab) -> Bool {
+        tab != .insights && RelevoDePeriodo.conservaLasCifras(
+            movimiento: Movimiento.activo(reduceMotion: reduceMotion), ultimaPasada: ultimaPasada)
     }
 
     /// Con la lectura de los movimientos fallida, las páginas que calculan cifras (Resumen, Tendencias y Distribución)
@@ -804,11 +816,13 @@ struct DetailContainerView: View {
 
     /// Runs all calculations from cached ViewModel data (no SwiftData fetch). La primera, con el esqueleto delante, en
     /// tramos que ceden el hilo principal; las demás, de una vez: en tramos, con las cifras a la vista, Registros y
-    /// Resumen enseñarían un rato períodos distintos en la misma pantalla.
+    /// Resumen enseñarían un rato períodos distintos en la misma pantalla. Salvo en Distribución al cambiar de período: su
+    /// lista ya está cambiando con resorte, y una pasada de una vez la congela a medio camino.
     private func performCalculation() async {
         let inputs = calculationInputs()
+        let inicio = ContinuousClock.now
         let finished: Bool
-        if hasCalculatedOnce {
+        if hasCalculatedOnce, !cambiaDePeriodoConMovimiento(inputs) {
             recalculation.run(
                 inputs, records: recordsViewModel, trends: trendsViewModel, insights: insightsViewModel,
                 context: modelContext)
@@ -821,11 +835,17 @@ struct DetailContainerView: View {
         guard finished, !Task.isCancelled else { return }
         // La firma se toma al TERMINAR: lo que la propia pasada guarde (tasas, la Salud Financiera) ya cuenta.
         lastCalculationStamp = currentCalculationStamp()
+        ultimaPasada = ContinuousClock.now - inicio
         let period = StatsHeroPeriodKey(period: inputs.period, customRange: inputs.customRange)
         if period != calculatedPeriod { calculatedPeriod = period }
         calculationInFlight = false
         if !hasCalculatedOnce { hasCalculatedOnce = true }
         LoadTimeMarks.ready(.statistics)
+    }
+
+    private func cambiaDePeriodoConMovimiento(_ inputs: StatisticsRecalculation.Inputs) -> Bool {
+        selectedTab == .categories && Movimiento.activo(reduceMotion: reduceMotion)
+            && calculatedPeriod != StatsHeroPeriodKey(period: inputs.period, customRange: inputs.customRange)
     }
 
     private func calculationInputs() -> StatisticsRecalculation.Inputs {
