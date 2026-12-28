@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (173 entradas)
+## Índice (174 entradas)
 
-> **No hace falta leer este fichero entero** — son 398 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 399 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-28` [Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas](#2026-12-28-rediseo-de-la-app-web-aprobado-identidad-de-24-la-gota-y-catorce-piezas)
 - `2026-12-28` [Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ](#2026-12-28-lote-del-28-dic-1106-la-tarjeta-de-tipo-de-cambio-descuenta-lo-que-pasas-a-tu-moneda-y-se-puede-ocultar)
 - `2026-12-27` [Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi me](#2026-12-27-lote-del-27-dic-1916-la-mascota-se-esconde-al-borde-la-cifra-grande-la-elige-la-persona-mi-mes-y-la-cola-de-24)
 - `2026-12-25` [Lote del 25-dic (13:37): dos residuales de la nube y de Grupos se quedan como están](#2026-12-25-lote-del-25-dic-1337-dos-residuales-de-la-nube-y-de-grupos-se-quedan-como-estn)
