@@ -24,6 +24,7 @@ import SwiftUI
 
 struct PanelSectionsConfigView: View {
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(SessionState.self) private var sessionState
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedDetent: PresentationDetent = .medium
@@ -32,6 +33,9 @@ struct PanelSectionsConfigView: View {
     @State private var confirmingReset = false
 
     private var isLargeDetent: Bool { selectedDetent == .large }
+
+    /// «Cifra principal» (YAL-24). En «Solo gastos» no sale: ahí la cifra grande es siempre el gasto.
+    private var showsMainFigure: Bool { !sessionState.isExpensesOnlyMode }
 
     /// Toggleable sections ordered to match the Panel render order (anchors
     /// first, reorderables in user preference). Recomputes when
@@ -102,6 +106,14 @@ struct PanelSectionsConfigView: View {
 
     private var mediumLayout: some View {
         Form {
+            if showsMainFigure {
+                Section {
+                    CifraGrandeFilaDeAjuste()
+                } footer: {
+                    Text(CifraGrandeText.Config.hint)
+                }
+            }
+
             Section {
                 ForEach(orderedToggleableSections, id: \.self) { kind in
                     row(for: kind)
@@ -128,6 +140,19 @@ struct PanelSectionsConfigView: View {
             ScrollView {
                 VStack(spacing: DS.Spacing.lg) {
                     let sections = orderedToggleableSections
+
+                    if showsMainFigure {
+                        CifraGrandeFilaDeAjuste()
+                            .padding(.horizontal, DS.Spacing.lg)
+                            .padding(.vertical, DS.Spacing.md)
+                            .solidCard()
+
+                        Text(CifraGrandeText.Config.hint)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, DS.Spacing.sm)
+                    }
 
                     VStack(spacing: DS.Spacing.none) {
                         ForEach(Array(sections.enumerated()), id: \.element) { index, kind in

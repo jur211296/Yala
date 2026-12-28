@@ -2,8 +2,8 @@
 //  PanelSaldoInfoSheet.swift
 //  Yala
 //
-//  La hoja del «?» del hero del Panel (2026-11-16): qué es «Tu saldo hoy», qué es «Tu dinero hoy», un ejemplo con dos
-//  cuentas y el acceso a elegir qué cuentas suman. Para alguien que no sabe nada de dinero: frases cortas, sin términos
+//  La hoja del «?» del hero del Panel (2026-11-16): qué es «Tu saldo hoy», qué es «Tu dinero hoy», qué es «Te queda»
+//  (desde que la cifra grande se elige, YAL-24), un ejemplo con dos cuentas y el acceso a elegir qué cuentas suman. Para alguien que no sabe nada de dinero: frases cortas, sin términos
 //  financieros, y el ejemplo con números, no con definiciones.
 //
 //  Con la mascota encendida, la hoja empieza con la Gota que habla: «Te explico la diferencia entre tu saldo y tu dinero
@@ -48,6 +48,12 @@ struct PanelSaldoInfoSheet: View {
                         body: L10n.SaldoPanel.Info.moneyBody,
                         identifier: "panel_saldo_info_money"
                     )
+                    figureCard(
+                        systemName: "calendar",
+                        title: CifraGrandeText.left,
+                        body: CifraGrandeText.Info.leftBody,
+                        identifier: "panel_saldo_info_left"
+                    )
                     exampleSection
                     chooseAccountsSection
                 }
@@ -75,7 +81,7 @@ struct PanelSaldoInfoSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    // MARK: - Las dos cifras
+    // MARK: - Las cifras
 
     private func figureCard(systemName: String, title: String, body: String, identifier: String) -> some View {
         HStack(alignment: .top, spacing: DS.Spacing.md) {

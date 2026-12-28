@@ -54,7 +54,10 @@ struct StatsHeroCaptionWiringTests {
     @Test("El hero compartido pinta el rótulo con su identificador")
     func sharedHeroRendersTheCaption() throws {
         let src = try Self.source("Yala/App/Views/Statistics/StatsHeroView.swift")
-        #expect(src.contains("HeroHeaderLabel(text: caption.text(isClosed: isClosed))"))
+        // Un lado: su rótulo. La cifra de las cuentas: el nombre de la que eligió la persona, que abre el menú (YAL-24).
+        #expect(src.contains("guard caption == .moneyToday else { return caption.text(isClosed: isClosed) }"))
+        #expect(src.contains("HeroHeaderLabel(text: captionText(isClosed: isClosed))"))
+        #expect(src.contains("CifraGrandeRotulo("))
         #expect(src.contains("\"stats_hero_caption\""))
     }
 

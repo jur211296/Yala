@@ -16,7 +16,8 @@ nonisolated enum HeroClaroLogic {
 
     /// La explicación que abre el «?» de una cifra.
     enum Topic: Equatable, CaseIterable {
-        /// «Tu dinero hoy» / «Tu dinero al cierre»: la cifra del Panel, con ingresos y gastos del período debajo.
+        /// La cifra de las cuentas, la que la persona eligió ver en grande («Tu saldo hoy» de fábrica), con ingresos y
+        /// gastos del período debajo. Su hoja explica las tres que se pueden elegir (`CifraGrande`).
         case moneyToday
         /// «Gastos de …»: lo gastado en el período.
         case expense
@@ -58,11 +59,32 @@ nonisolated enum HeroClaroLogic {
     struct ExampleRow: Equatable {
         enum Label: Equatable {
             case income, expense, netShortfall, total, balanceToday, leftToComeIn, leftToGoOut, monthEnd
-            case savings, refund, salary, sale, cash, moneyToday
+            case savings, refund, salary, sale, cash, moneyToday, card, left
         }
         let label: Label
         let value: Double
         let isResult: Bool
+    }
+
+    /// El ejemplo de la cifra de las cuentas, según cuál esté en grande. El saldo lleva una tarjeta: es lo que lo separa
+    /// del dinero.
+    static func example(for cifra: CifraGrande) -> [ExampleRow] {
+        switch cifra {
+        case .saldo:
+            return [
+                .init(label: .savings, value: 1_000, isResult: false),
+                .init(label: .card, value: -300, isResult: false),
+                .init(label: .balanceToday, value: 1_000 - 300, isResult: true),
+            ]
+        case .dinero:
+            return example(for: Topic.moneyToday)
+        case .queda:
+            return [
+                .init(label: .income, value: 2_500, isResult: false),
+                .init(label: .expense, value: -1_800, isResult: false),
+                .init(label: .left, value: 2_500 - 1_800, isResult: true),
+            ]
+        }
     }
 
     /// Los números del ejemplo, en la moneda principal de la persona. Cuadran por construcción: el resultado es la

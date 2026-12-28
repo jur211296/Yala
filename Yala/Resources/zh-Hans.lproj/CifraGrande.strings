@@ -1,0 +1,25 @@
+/*
+  CifraGrande.strings
+  Yala
+
+  La cifra grande que elige la persona (opción C, 27-dic-2026, YAL-24): los nombres de cada cifra, la explicación de cada
+  opción del menú, la fila de «Configurar Panel» y las hojas del «?». Tabla propia, leída con el idioma de la app
+  (`CifraGrandeText`).
+*/
+
+"cifraGrande.balanceAtClose" = "期末余额";
+"cifraGrande.left" = "剩余";
+"cifraGrande.leftPast" = "结余";
+"cifraGrande.leftThisWeek" = "本周剩余";
+"cifraGrande.leftThisMonth" = "本月剩余";
+"cifraGrande.leftThisYear" = "今年剩余";
+"cifraGrande.leftLastMonth" = "上月结余";
+"cifraGrande.leftLastYear" = "去年结余";
+"cifraGrande.balanceHint" = "你的所有账户，减去信用卡欠款";
+"cifraGrande.moneyHint" = "算法一样，不算信用卡";
+"cifraGrande.leftHint" = "本期收入减去支出";
+"cifraGrande.menuTitle" = "大字显示什么";
+"cifraGrande.config.title" = "主要数字";
+"cifraGrande.config.hint" = "这是在面板、统计和记录里用大字显示的数字。";
+"cifraGrande.info.title" = "大字显示的数字";
+"cifraGrande.info.leftBody" = "所选期间内进来的钱减去出去的钱。如果花的比进来的多，会显示“超出”。";

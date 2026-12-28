@@ -1,0 +1,25 @@
+/*
+  CifraGrande.strings
+  Yala
+
+  La cifra grande que elige la persona (opción C, 27-dic-2026, YAL-24): los nombres de cada cifra, la explicación de cada
+  opción del menú, la fila de «Configurar Panel» y las hojas del «?». Tabla propia, leída con el idioma de la app
+  (`CifraGrandeText`).
+*/
+
+"cifraGrande.balanceAtClose" = "Dein Saldo zum Abschluss";
+"cifraGrande.left" = "Übrig";
+"cifraGrande.leftPast" = "Übrig geblieben";
+"cifraGrande.leftThisWeek" = "Diese Woche übrig";
+"cifraGrande.leftThisMonth" = "Diesen Monat übrig";
+"cifraGrande.leftThisYear" = "Dieses Jahr übrig";
+"cifraGrande.leftLastMonth" = "Letzten Monat übrig geblieben";
+"cifraGrande.leftLastYear" = "Letztes Jahr übrig geblieben";
+"cifraGrande.balanceHint" = "Alle deine Konten, abzüglich deiner Kartenschulden";
+"cifraGrande.moneyHint" = "Dasselbe, ohne deine Kreditkarten";
+"cifraGrande.leftHint" = "Einnahmen minus Ausgaben im Zeitraum";
+"cifraGrande.menuTitle" = "Was groß angezeigt wird";
+"cifraGrande.config.title" = "Hauptzahl";
+"cifraGrande.config.hint" = "Diese Zahl siehst du groß im Panel, in Statistiken und Einträge.";
+"cifraGrande.info.title" = "Die große Zahl";
+"cifraGrande.info.leftBody" = "Was reinkam minus was rausging, im gewählten Zeitraum. Hast du mehr ausgegeben als reinkam, siehst du „Überschritten um“.";

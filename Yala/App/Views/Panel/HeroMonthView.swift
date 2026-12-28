@@ -3,9 +3,10 @@
 //  Yala
 //
 //  Hero del Panel (PP2-01). Sin card y edge-to-edge — aprovecha todo el
-//  ancho del Panel. Fila superior con el rótulo, el «?» y `TrendsPeriodMenu`; debajo, la cifra grande («Tu saldo hoy»,
-//  todas las cuentas con su signo) y, en chico, «Tu dinero hoy» (sin las cuentas que no cuentan como dinero para usar).
-//  Encargo del 2026-11-16; la línea del mes («Te queda» y sus flechas) salió: la cuenta Flujo de caja.
+//  ancho del Panel. Fila superior con el rótulo, el «?» y `TrendsPeriodMenu`; debajo, la cifra grande y, en chico, otra.
+//  Cuál va en grande la elige la persona tocando el rótulo, y vale para toda la app (`CifraGrandeStore`, YAL-24). De
+//  fábrica es «Tu saldo hoy» (todas las cuentas con su signo), con «Tu dinero hoy» en chico (sin las cuentas que no
+//  cuentan como dinero para usar). Con otra en grande, en chico va el saldo.
 //
 //  Amounts use `appPreferences.currency(...)`, which is reactive: any change
 //  to decimalPlaces or currencyDisplayFormat invalidates the view immediately.
@@ -26,7 +27,7 @@ struct HeroMonthView: View {
     /// siempre son del mes calendario para anclar la frase motivacional).
     var periodSummary: PanelHeroPeriodData = .init()
 
-    /// Saldo de las cuentas que suma el Panel: la cifra grande, «Tu saldo hoy», con su signo. No sigue al período; con una
+    /// Saldo de las cuentas que suma el Panel: «Tu saldo hoy», la cifra grande de fábrica, con su signo. No sigue al período; con una
     /// cuenta elegida es la suya. `nil` sin cuentas: se enseña 0.
     var totalBalance: Double? = nil
     var totalBalanceIsApproximate: Bool = false
@@ -46,7 +47,7 @@ struct HeroMonthView: View {
     /// «Ocultar montos» del Panel (`AmountPrivacy`): lo pone el ojo de este mismo hero.
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// La hoja del «?»: qué son las dos cifras y qué cuentas suman.
+    /// La hoja del «?»: qué es cada cifra y qué cuentas suman.
     @State private var isShowingSaldoInfo = false
 
     /// La cifra crece con el texto de accesibilidad, con techo (pase de estrés 2.2, card eb9i): con los 36 pt fijos de
@@ -117,12 +118,31 @@ struct HeroMonthView: View {
     /// Label del KPI SIN el período: la píldora de `TrendsPeriodMenu` va al lado
     /// y ya lo dice. Compuesto con el período seguiría en el label accesible,
     /// donde no hay «al lado» que valga.
-    /// «Tu saldo hoy»; en «Solo gastos», «Gastos de <mes>», que es lo que cuenta su cifra.
+    /// El nombre de la cifra elegida, «Tu saldo hoy» de fábrica; en «Solo gastos», «Gastos de <mes>», que es lo que
+    /// cuenta su cifra.
     private var summaryLabel: String {
         if sessionState.isExpensesOnlyMode {
             return PanelHeroFigureLogic.label(figure: .expense, period: selectedPeriod)
         }
-        return L10n.Panel.Hero.haveToday
+        guard cifra != .saldo else { return L10n.Panel.Hero.haveToday }
+        return CifraGrandeLogic.rotulo(cifra, valor: figura.value, period: selectedPeriod, isClosed: isPeriodClosed, enElPanel: true)
+    }
+
+    /// El rótulo. Fuera de «Solo gastos» es el botón que cambia la cifra grande.
+    @ViewBuilder
+    private var figureLabel: some View {
+        if sessionState.isExpensesOnlyMode {
+            HeroHeaderLabel(text: summaryLabel)
+        } else {
+            CifraGrandeRotulo(
+                text: summaryLabel,
+                period: selectedPeriod,
+                isClosed: isPeriodClosed,
+                enElPanel: true,
+                textIdentifier: "panel_hero_caption",
+                menuIdentifier: "panel_hero_figure_menu"
+            )
+        }
     }
 
     /// Todo el hero lleva a Estadísticas; «Ver detalle ›» junto al rótulo lo dice (UX 2.2 · L3-2). Si el rótulo
@@ -130,12 +150,12 @@ struct HeroMonthView: View {
     private var labelWithDetailHint: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: DS.Spacing.xs) {
-                HeroHeaderLabel(text: summaryLabel)
+                figureLabel
                 saldoInfoButton
                 detailHint(showsText: true)
             }
             HStack(spacing: DS.Spacing.xs) {
-                HeroHeaderLabel(text: summaryLabel)
+                figureLabel
                 saldoInfoButton
                 detailHint(showsText: false)
             }
@@ -164,6 +184,7 @@ struct HeroMonthView: View {
         HStack(alignment: .center, spacing: DS.Spacing.sm) {
             figure
                 .accessibilityIdentifier("panel_hero_figure")
+                .yalaSkeleton(isFigurePending)
             amountsVisibilityButton
                 // El ojo es detalle de la cifra, como rótulo y chips: deja de crecer en AX2 y no le quita ancho.
                 .dynamicTypeSize(...Self.sidesMaxTypeSize)
@@ -232,6 +253,35 @@ struct HeroMonthView: View {
 
     // MARK: - Las cifras
 
+    /// La que eligió la persona.
+    private var cifra: CifraGrande { CifraGrandeStore.shared.elegida }
+
+    private var isPeriodClosed: Bool {
+        PeriodTenseLogic.isClosed(period: selectedPeriod, customRange: customDateRange)
+    }
+
+    /// La cifra grande, con el signo de su cálculo y su propia marca «≈».
+    private var figura: CifraGrandeFigura {
+        CifraGrandeLogic.panel(cifra, saldo: saldo, dinero: dinero, periodo: periodSummary)
+    }
+
+    /// «Tu saldo hoy»: todas las cuentas, tarjetas incluidas, con su signo.
+    private var saldo: CifraGrandeFigura {
+        CifraGrandeFigura(
+            value: PanelHeroFigureLogic.bigFigureValue(totalBalance: totalBalance ?? 0),
+            isEstimate: totalBalanceIsApproximate
+        )
+    }
+
+    private var dinero: CifraGrandeFigura? {
+        moneyBalance.map { CifraGrandeFigura(value: $0, isEstimate: moneyBalanceIsApproximate) }
+    }
+
+    /// «Te queda» sale del pase por tramos del hero, que llega después del saldo. Hasta entonces, en esqueleto: un 0 mentiría.
+    private var isFigurePending: Bool {
+        cifra == .queda && data == PanelHeroFigureLogic.pendingMonthData
+    }
+
     private var summaryRow: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             if sessionState.isExpensesOnlyMode {
@@ -261,43 +311,50 @@ struct HeroMonthView: View {
                     }
                 }
             } else {
-                // «Tu saldo hoy»: todas las cuentas, tarjetas incluidas, con su signo.
+                let pintada = CifraGrandeLogic.pintada(cifra, figura)
                 figureWithVisibilityButton(AmountText(
-                    value: PanelHeroFigureLogic.bigFigureValue(totalBalance: totalBalance ?? 0),
+                    value: pintada.value,
                     currencyCode: currencyCode,
                     font: figureFont,
                     secondaryFont: figureSecondaryFont,
-                    isEstimate: totalBalanceIsApproximate,
+                    isEstimate: pintada.isEstimate,
                     animatesValue: true
                 ))
 
-                moneyLine
+                secondFigureLine
             }
         }
         .contentShape(Rectangle())
     }
 
-    /// «Tu dinero hoy S/ X», en chico bajo la cifra grande. Solo si alguna cuenta queda fuera: si no, repetiría la cifra.
+    /// La otra cifra de hoy, en chico bajo la grande: con el saldo en grande, «Tu dinero hoy S/ X», solo si alguna cuenta
+    /// queda fuera (si no, repetiría la cifra); con otra en grande, el saldo.
     @ViewBuilder
-    private var moneyLine: some View {
-        if let moneyBalance {
-            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                Text(L10n.SaldoPanel.moneyToday)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                AmountText(
-                    value: moneyBalance,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.subheadlineEmphasized, secondaryFont: DS.Typography.captionSmall,
-                    isEstimate: moneyBalanceIsApproximate,
-                    animatesValue: true
-                )
-            }
-            // Detalle de la cifra, como el ojo: deja de crecer en AX2 para que la cifra siga siendo lo mayor del hero.
-            .dynamicTypeSize(...Self.sidesMaxTypeSize)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("panel_hero_money_line")
+    private var secondFigureLine: some View {
+        if CifraGrandeLogic.panelRepiteSaldoDebajo(cifra, dineroEsOtroImporte: dinero != nil) {
+            smallLine(Text(L10n.Panel.Hero.haveToday), saldo, identifier: "panel_hero_balance_line")
+        } else if cifra == .saldo, let dinero {
+            smallLine(Text(L10n.SaldoPanel.moneyToday), dinero, identifier: "panel_hero_money_line")
         }
+    }
+
+    private func smallLine(_ label: Text, _ figura: CifraGrandeFigura, identifier: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+            label
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.secondary)
+            AmountText(
+                value: figura.value,
+                currencyCode: currencyCode,
+                font: DS.Typography.subheadlineEmphasized, secondaryFont: DS.Typography.captionSmall,
+                isEstimate: figura.isEstimate,
+                animatesValue: true
+            )
+        }
+        // Detalle de la cifra, como el ojo: deja de crecer en AX2 para que la cifra siga siendo lo mayor del hero.
+        .dynamicTypeSize(...Self.sidesMaxTypeSize)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
     }
 
     // MARK: - Copy
@@ -314,15 +371,22 @@ struct HeroMonthView: View {
             )
             return "\(summaryLabel) · \(selectedPeriod.displayName), \(AmountPrivacy.spoken(gasto, hidden: amountsHidden))"
         }
-        // «Tu saldo hoy, S/ 1.390. Tu dinero hoy, S/ 2.656»: las dos cifras de hoy, cada una con su marca.
+        // «Tu saldo hoy, S/ 1.390. Tu dinero hoy, S/ 2.656»: la grande y la chica, cada una con su marca.
         let saldo = appPreferences.currency(
             PanelHeroFigureLogic.bigFigureValue(totalBalance: totalBalance ?? 0),
             currencyCode: currencyCode, isEstimate: totalBalanceIsApproximate
         )
-        let first = "\(summaryLabel), \(AmountPrivacy.spoken(saldo, hidden: amountsHidden))"
-        guard let moneyBalance else { return first }
-        let dinero = appPreferences.currency(moneyBalance, currencyCode: currencyCode, isEstimate: moneyBalanceIsApproximate)
-        return "\(first). \(L10n.SaldoPanel.moneyToday), \(AmountPrivacy.spoken(dinero, hidden: amountsHidden))"
+        let balance = "\(L10n.Panel.Hero.haveToday), \(AmountPrivacy.spoken(saldo, hidden: amountsHidden))"
+        guard cifra != .saldo else {
+            guard let moneyBalance else { return balance }
+            let dinero = appPreferences.currency(moneyBalance, currencyCode: currencyCode, isEstimate: moneyBalanceIsApproximate)
+            return "\(balance). \(L10n.SaldoPanel.moneyToday), \(AmountPrivacy.spoken(dinero, hidden: amountsHidden))"
+        }
+        let pintada = CifraGrandeLogic.pintada(cifra, figura)
+        let big = appPreferences.currency(pintada.value, currencyCode: currencyCode, isEstimate: pintada.isEstimate)
+        let first = isFigurePending ? summaryLabel : "\(summaryLabel), \(AmountPrivacy.spoken(big, hidden: amountsHidden))"
+        guard CifraGrandeLogic.panelRepiteSaldoDebajo(cifra, dineroEsOtroImporte: dinero != nil) else { return first }
+        return "\(first). \(balance)"
     }
 
 }

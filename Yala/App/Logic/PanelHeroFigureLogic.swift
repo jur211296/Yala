@@ -10,6 +10,8 @@
 //    tarjetas pesan más que el resto sale con menos delante: nunca «Debes hoy» (BRAND-VOICE §8).
 //  - La CHICA, debajo, es «Tu dinero hoy»: lo mismo sin las cuentas que no cuentan como dinero para usar (por defecto, las
 //    tarjetas de crédito). La calcula `PanelMoneyScopeLogic`, y solo se enseña si alguna cuenta queda fuera.
+//  Eso es lo de fábrica: la persona puede elegir otra para la GRANDE (`CifraGrande`, YAL-24), y entonces la chica es el
+//  saldo. «Te queda» sí sigue al período.
 //  La línea del mes («Te queda» y las flechas de ingresos y gastos) salió del hero: lo cuenta Flujo de caja.
 //  En «Solo gastos» el hero no cambia de forma: la cifra grande es el gasto del período («Gastos de noviembre»).
 //
