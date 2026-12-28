@@ -1161,7 +1161,7 @@ final class NewTransactionViewModel {
             transaction.category = subcategory.safeCategory
             transaction.subcategory = subcategory
             transaction.account = account
-            transaction.setTags(from: selectedTags)
+            AltaDeMovimiento.etiquetar(transaction, con: selectedTags, en: context)
             transaction.exchangeRate = abs(effectiveRate)
             transaction.amountInPreferredCurrency =
                 (amountInPreferred as NSDecimalNumber).doubleValue
@@ -1179,7 +1179,6 @@ final class NewTransactionViewModel {
                 amount: finalAmount,
                 currencyCode: stampedCurrency,
                 note: note.isEmpty ? nil : note,
-                tags: selectedTags,
                 exchangeRate: abs(effectiveRate),
                 amountInPreferredCurrency: (amountInPreferred as NSDecimalNumber).doubleValue,
                 preferredCurrencyCode: preferredCode,
@@ -1187,9 +1186,11 @@ final class NewTransactionViewModel {
             )
             // Save need override for new transactions
             transaction.needOverride = selectedNeed?.rawValue
-            // La cuenta y la categoría van por el alta directa: asignarlas aquí cargaba todos sus movimientos (YAL-120).
+            // La cuenta, la categoría y las etiquetas van por el alta directa: asignarlas aquí cargaba todos sus
+            // movimientos (YAL-120, YAL-785).
             AltaDeMovimiento.insertar(
-                transaction, cuenta: account, categoria: subcategory.category, subcategoria: subcategory, en: context)
+                transaction, cuenta: account, categoria: subcategory.category, subcategoria: subcategory,
+                etiquetas: selectedTags, en: context)
         }
 
         // Persist split data (same for both edit and new)
@@ -1234,7 +1235,7 @@ final class NewTransactionViewModel {
         outTransaction.category = legs.outflowSubcategory.safeCategory
         outTransaction.subcategory = legs.outflowSubcategory
         outTransaction.account = source
-        outTransaction.setTags(from: selectedTags)
+        AltaDeMovimiento.etiquetar(outTransaction, con: selectedTags, en: context)
         outTransaction.exchangeRate = abs(legs.outRate)
         outTransaction.amountInPreferredCurrency = legs.outAmountInPreferred
         outTransaction.preferredCurrencyCode = legs.preferredCode
@@ -1249,7 +1250,7 @@ final class NewTransactionViewModel {
         inTransaction.category = legs.inflowSubcategory.safeCategory
         inTransaction.subcategory = legs.inflowSubcategory
         inTransaction.account = dest
-        inTransaction.setTags(from: selectedTags)
+        AltaDeMovimiento.etiquetar(inTransaction, con: selectedTags, en: context)
         inTransaction.exchangeRate = abs(legs.inRate)
         inTransaction.amountInPreferredCurrency = legs.inAmountInPreferred
         inTransaction.preferredCurrencyCode = legs.preferredCode

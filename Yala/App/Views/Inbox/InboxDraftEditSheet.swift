@@ -1743,8 +1743,8 @@ struct InboxDraftEditSheet: View {
         )
         transaction.note = note.isEmpty ? nil : note
         AltaDeMovimiento.insertar(
-            transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory, en: modelContext)
-        transaction.setTags(from: selectedTags)
+            transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory,
+            etiquetas: selectedTags, en: modelContext)
         transaction.exchangeRate = abs(exchangeRate)
         transaction.amountInPreferredCurrency = (amountInPreferred as NSDecimalNumber).doubleValue
         transaction.preferredCurrencyCode = preferredCode

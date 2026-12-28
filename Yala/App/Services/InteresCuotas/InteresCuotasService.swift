@@ -186,11 +186,10 @@ enum InteresCuotasService {
         let item = TransactionItem(date: apunte.fecha, amount: -abs(apunte.monto), currencyCode: compra.currencyCode)
         let total = compra.installmentCount ?? apunte.cuota
         item.note = InteresCuotasText.nota(CuotasTitulo.titulo(of: compra), cuota: apunte.cuota, de: total)
-        item.account = compra.account
-        item.subcategory = compra.subcategory
-        item.category = compra.category
         item.metaRef = InteresCuotasLogic.ref(compraCreada: compra.createdAt, cuota: apunte.cuota)
-        context.insert(item)
+        // Por el alta directa: asignar la tarjeta y la categoría cargaba todos sus movimientos (YAL-785).
+        AltaDeMovimiento.insertar(item, cuenta: compra.account, categoria: compra.category,
+                                  subcategoria: compra.subcategory, en: context)
         item.recalculatePreferredCurrency(context: context)
     }
 }

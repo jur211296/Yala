@@ -109,6 +109,7 @@ import SwiftData
         subcategory: Subcategory,
         allTransactions: [TransactionItem],
         context: ModelContext,
+        sinTocarLaCuenta: Bool = false,
         recalcular: (TransactionItem) -> Void
     ) -> TransactionItem {
         let date = calculateInitialBalanceDate(for: account, allTransactions: allTransactions)
@@ -147,13 +148,23 @@ import SwiftData
             amountInPreferredCurrency: amount,
             preferredCurrencyCode: account.currencyCode
         )
-        transaction.account = account
-        transaction.subcategory = subcategory
+        if sinTocarLaCuenta {
+            // La importación: la cuenta no puede quedar como cambiada, o guardar pisaría lo que otro le cambió (YAL-785).
+            context.insert(transaction)
+            AltaDeMovimiento.enlazarEnLote(
+                [(registro: transaction, a: account as Account?)], uno: \.account, muchos: \.transactions, en: context)
+            AltaDeMovimiento.enlazarEnLote(
+                [(registro: transaction, a: subcategory as Subcategory?)], uno: \.subcategory, muchos: \.transactions,
+                en: context)
+        } else {
+            transaction.account = account
+            transaction.subcategory = subcategory
+        }
         transaction.balanceAdjustmentType = typeInitialBalance
         if let recordedAt { transaction.createdAt = recordedAt }
         transaction.metaRef = anotacion
 
-        context.insert(transaction)
+        if !sinTocarLaCuenta { context.insert(transaction) }
         recalcular(transaction)
         // Lo pasado a cuotas del saldo inicial (card YAL-399) comparte su fecha.
         SaldoInicialEnCuotasService.alinearFechas(de: account, a: date, en: allTransactions, recalcular: recalcular)

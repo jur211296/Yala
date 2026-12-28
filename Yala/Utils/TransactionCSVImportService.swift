@@ -745,7 +745,9 @@ nonisolated enum TransactionCSVImportService {
         }
         // La cuenta, la categoría, la subcategoría y las etiquetas se ponen de una vez al final (`RelacionesEnLote`):
         // puestas fila a fila, SwiftData mantiene la lista de cada dueño con un coste que crece más que lineal, e
-        // importar 10.000 filas paraba la pantalla 10 s (lote L30).
+        // importar 10.000 filas paraba la pantalla 10 s (lote L30). A un dueño que ya existía se le enlaza sin tocarlo
+        // (`AltaDeMovimiento.enlazarEnLote`): si quedara como cambiado, guardar reescribiría su fila y se perdería lo que
+        // otro dispositivo le cambió mientras tanto (YAL-785).
         var owners: [(transaction: TransactionItem, account: Account, draft: ParsedTransactionDraft)] = []
         owners.reserveCapacity(plan.valid.count)
         for (draft, target) in plan.valid {
@@ -758,17 +760,18 @@ nonisolated enum TransactionCSVImportService {
             owners.append((transaction, account, draft))
             inserted.append(transaction)
         }
-        RelacionesEnLote.reasignar(
+        AltaDeMovimiento.enlazarEnLote(
             owners.map { (registro: $0.transaction, a: $0.account as Account?) },
-            uno: \.account, muchos: \.transactions)
-        RelacionesEnLote.reasignar(
+            uno: \.account, muchos: \.transactions, en: context)
+        AltaDeMovimiento.enlazarEnLote(
             owners.map { (registro: $0.transaction, a: $0.draft.category as Category?) },
-            uno: \.category, muchos: \.transactions)
-        RelacionesEnLote.reasignar(
+            uno: \.category, muchos: \.transactions, en: context)
+        AltaDeMovimiento.enlazarEnLote(
             owners.map { (registro: $0.transaction, a: $0.draft.subcategory as Subcategory?) },
-            uno: \.subcategory, muchos: \.transactions)
-        RelacionesEnLote.ponerEtiquetas(
-            owners.filter { !$0.draft.tags.isEmpty }.map { (registro: $0.transaction, etiquetas: $0.draft.tags) })
+            uno: \.subcategory, muchos: \.transactions, en: context)
+        AltaDeMovimiento.etiquetarEnLote(
+            owners.filter { !$0.draft.tags.isEmpty }.map { (registro: $0.transaction, etiquetas: $0.draft.tags) },
+            en: context)
 
         // H8: el saldo inicial que trae el archivo, en su fecha y sin crear un movimiento más. Solo llega aquí si la
         // cuenta no tenía ninguno (arriba): `setInitialBalance` no tiene nada que borrar.
@@ -777,7 +780,7 @@ nonisolated enum TransactionCSVImportService {
             remember(account)
             let initial = InitialBalanceService.setInitialBalance(
                 amount: (draft.amount as NSDecimalNumber).doubleValue, for: account, subcategory: draft.subcategory,
-                allTransactions: [], context: context, recalcular: creation.recalculate)
+                allTransactions: [], context: context, sinTocarLaCuenta: true, recalcular: creation.recalculate)
             initial.date = draft.date
             creation.recalculate(initial)
             createdInitials.insert(ObjectIdentifier(initial))

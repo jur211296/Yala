@@ -914,14 +914,14 @@ final class ChatAssistantViewModel {
             amount: amountDouble,
             currencyCode: effectiveCurrency,
             note: draft.note.isEmpty ? nil : draft.note,
-            tags: tags,
             exchangeRate: abs(effectiveRate),
             amountInPreferredCurrency: amountInPreferred,
             preferredCurrencyCode: preferredCurrency,
             isExchangeRateProvisional: !outcome.quality.isExact
         )
         AltaDeMovimiento.insertar(
-            transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory, en: context)
+            transaction, cuenta: account, categoria: subcategory.safeCategory, subcategoria: subcategory,
+            etiquetas: tags, en: context)
 
         // Inyectar context defensivamente — TransactionService es singleton y otras
         // vistas (NTV) usan `context.insert` directo, así que no podemos asumir que

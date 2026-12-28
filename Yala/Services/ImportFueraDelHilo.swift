@@ -170,7 +170,7 @@ enum ImportFueraDelHilo {
                 of: own.insertedModelsArray, initialBalanceChanges: creation.initialBalanceChanges,
                 windowStart: windowStart, windowEnd: .now)
             try await seams.beforeSave()
-            if try ownersChanged(own.changedModelsArray, since: windowStart, in: container) {
+            if try ownersChanged(owners(of: own), since: windowStart, in: container) {
                 own.rollback()
                 return nil
             }
@@ -189,15 +189,29 @@ enum ImportFueraDelHilo {
         }
     }
 
-    /// Si otro contexto guardó algo sobre lo que este import va a escribir. SwiftData guarda la fila ENTERA de lo que cambió
-    /// y a una cuenta le basta recibir movimientos para contar como cambiada: sin esto, el import devolvería a su valor
-    /// viejo un nombre, un saldo o el identificador de la nube que llegó mientras tanto (medido el 2026-12-25). También caza
-    /// lo borrado, y una cuenta, categoría o etiqueta NUEVA, que el import podría estar creando también: se repetiría. El
-    /// contexto propio aún no guardó, así que todo lo que haya en el historial desde `start` es de otro.
+    /// Lo que el import cambia y lo que usa: las cuentas, categorías y etiquetas de los movimientos que crea. Hay que
+    /// nombrarlas aparte porque enlazarles un movimiento no las cuenta como cambiadas (`AltaDeMovimiento.enlazarEnLote`).
+    nonisolated private static func owners(of own: ModelContext) -> Set<PersistentIdentifier> {
+        var owners = Set(own.changedModelsArray.map(\.persistentModelID))
+        for case let transaction as TransactionItem in own.insertedModelsArray {
+            if let account = transaction.account { owners.insert(account.persistentModelID) }
+            if let category = transaction.category { owners.insert(category.persistentModelID) }
+            if let subcategory = transaction.subcategory { owners.insert(subcategory.persistentModelID) }
+            for tag in transaction.tags ?? [] { owners.insert(tag.persistentModelID) }
+        }
+        return owners
+    }
+
+    /// Si otro contexto guardó algo sobre lo que este import usa: la pasada se hizo con una cuenta que ya es otra. También
+    /// caza lo borrado, y una cuenta, categoría o etiqueta NUEVA, que el import podría estar creando también: se repetiría.
+    /// El contexto propio aún no guardó, así que todo lo que haya en el historial desde `start` es de otro.
+    ///
+    /// Lo que llega DESPUÉS de esta comprobación, mientras se guarda (~1 s con 10.000 filas), no se pierde: SwiftData guarda
+    /// la fila entera de lo que cambió, y a la cuenta, la categoría y la etiqueta que ya existían el import no las cambia
+    /// (YAL-785). Quedan dos casos: el saldo inicial que el import adelanta de fecha y la categoría que estrena subcategoría.
     nonisolated private static func ownersChanged(
-        _ changed: [any PersistentModel], since start: Date, in container: ModelContainer
+        _ owners: Set<PersistentIdentifier>, since start: Date, in container: ModelContainer
     ) throws -> Bool {
-        let owners = Set(changed.map(\.persistentModelID))
         let creatable = Set([
             Schema.entityName(for: Account.self), Schema.entityName(for: Category.self),
             Schema.entityName(for: Subcategory.self), Schema.entityName(for: Tag.self)

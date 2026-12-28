@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "CAMBIO-AJENO-IMPORT-FILE-PICKER"
+  ],
+  "coverage": "unit:YalaTests/LoteGuardadoYTipoDeCambio/CambioAjenoDuranteElGuardadoTests — lo que otro dispositivo cambia en la cuenta, la categoría, la subcategoría o la etiqueta mientras la importación guarda se conserva, también con un saldo inicial en el archivo.",
+  "lastVerified": "2026-12-27",
+  "codeGlobs": [
+    "Yala/Services/ImportFueraDelHilo.swift",
+    "Yala/Utils/TransactionCSVImportService.swift",
+    "Yala/Services/InitialBalanceService.swift"
+  ]
+}
