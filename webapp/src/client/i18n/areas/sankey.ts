@@ -7,6 +7,8 @@ import type { PorIdioma } from "./comun";
 import { deArea } from "./comun";
 
 const ES = {
+  /** `statistics.sankey.planned`: lo que todavía falta pagar. */
+  planificados: "Planificados",
   /** `statistics.sankey.title`. */
   titulo: "Flujo de dinero",
   /** `stats.sankey.subtitle`. */
@@ -36,6 +38,7 @@ const ES = {
 type Textos = typeof ES;
 
 const EN: Textos = {
+  planificados: "Planned",
   titulo: "Money flow",
   subtitulo: "Flow distribution",
   gastos: "Expenses",
@@ -53,6 +56,7 @@ const EN: Textos = {
 };
 
 const DE: Textos = {
+  planificados: "Geplant",
   titulo: "Geldfluss",
   subtitulo: "Aufschlüsselung des Geldflusses",
   gastos: "Ausgaben",
@@ -70,6 +74,7 @@ const DE: Textos = {
 };
 
 const FR: Textos = {
+  planificados: "Planifiés",
   titulo: "Flux d'argent",
   subtitulo: "Répartition du flux",
   gastos: "Dépenses",
@@ -87,6 +92,7 @@ const FR: Textos = {
 };
 
 const IT: Textos = {
+  planificados: "Pianificati",
   titulo: "Flusso di denaro",
   subtitulo: "Distribuzione del flusso",
   gastos: "Spese",
@@ -104,6 +110,7 @@ const IT: Textos = {
 };
 
 const JA: Textos = {
+  planificados: "計画済み",
   titulo: "お金の流れ",
   subtitulo: "資金フローの内訳",
   gastos: "支出",
@@ -121,6 +128,7 @@ const JA: Textos = {
 };
 
 const NL: Textos = {
+  planificados: "Gepland",
   titulo: "Geldstroom",
   subtitulo: "Verdeling van de geldstroom",
   gastos: "Uitgaven",
@@ -138,6 +146,7 @@ const NL: Textos = {
 };
 
 const PL: Textos = {
+  planificados: "Planowane",
   titulo: "Przepływ pieniędzy",
   subtitulo: "Rozkład przepływu pieniędzy",
   gastos: "Wydatki",
@@ -155,6 +164,7 @@ const PL: Textos = {
 };
 
 const PT_BR: Textos = {
+  planificados: "Agendados",
   titulo: "Fluxo de dinheiro",
   subtitulo: "Distribuição do fluxo",
   gastos: "Despesas",
@@ -174,11 +184,13 @@ const PT_BR: Textos = {
 
 const PT_PT: Textos = {
   ...PT_BR,
+  planificados: "Planeados",
   suscripciones: "Subscrições",
   aviso: "Apenas pagamentos recorrentes e subscrições do mês em curso são incluídos.",
 };
 
 const ZH: Textos = {
+  planificados: "已计划",
   titulo: "资金流",
   subtitulo: "资金流分布",
   gastos: "支出",

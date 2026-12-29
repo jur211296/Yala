@@ -29,11 +29,11 @@ export interface GastoHormiga {
   aprox: number;
 }
 
-function grupoDe({ tx, subcategoria }: GastoHormiga): { clave: string; nombre: string } | null {
+function grupoDe({ tx, subcategoria }: GastoHormiga): { clave: string; nombre: string; sub: string | null } | null {
   const nota = tx.note?.trim();
   const comercio = canonicalMerchant(nota);
-  if (nota && comercio) return { clave: `nota:${comercio}`, nombre: nota };
-  return subcategoria ? { clave: `sub:${subcategoria.toUpperCase()}`, nombre: subcategoria } : null;
+  if (nota && comercio) return { clave: `nota:${comercio}`, nombre: nota, sub: null };
+  return subcategoria ? { clave: `sub:${subcategoria.toUpperCase()}`, nombre: subcategoria, sub: subcategoria } : null;
 }
 
 /** La grafía que más se usó; a igualdad, la primera por orden alfabético. */
@@ -53,16 +53,17 @@ export function gastosHormiga(gastos: readonly GastoHormiga[], dias: number): Ho
     const { tx } = g;
     if (g.ingreso || tx.balance_adjustment_type || tx.scheduled_payment_ref || (num(tx.amount) ?? 0) >= 0 || g.importe <= 0) return [];
     const grupo = grupoDe(g);
-    return grupo ? [{ ...grupo, importe: g.importe, aprox: g.aprox }] : [];
+    return grupo ? [{ ...grupo, nota: tx.note, importe: g.importe, aprox: g.aprox }] : [];
   });
   if (compras.length < MIN_GASTOS) return null;
   const tope = mediana(compras.map((c) => c.importe));
 
-  const grupos = new Map<string, { nombres: Map<string, number>; veces: number; total: number; aprox: number }>();
+  const grupos = new Map<string, { nombres: Map<string, number>; notas: Set<string>; sub: string | null; veces: number; total: number; aprox: number }>();
   for (const c of compras) {
     if (c.importe > tope) continue;
-    const g = grupos.get(c.clave) ?? { nombres: new Map(), veces: 0, total: 0, aprox: 0 };
+    const g = grupos.get(c.clave) ?? { nombres: new Map(), notas: new Set(), sub: c.sub, veces: 0, total: 0, aprox: 0 };
     g.nombres.set(c.nombre, (g.nombres.get(c.nombre) ?? 0) + 1);
+    if (c.nota != null) g.notas.add(c.nota);
     g.veces += 1;
     g.total += c.importe;
     g.aprox += c.aprox;
@@ -80,6 +81,6 @@ export function gastosHormiga(gastos: readonly GastoHormiga[], dias: number): Ho
     aproximado: marksApproximate(suma("aprox"), total),
     tope: round2(tope),
     al_mes: d > DIAS_DE_UN_MES ? round2((total / d) * 30) : null,
-    grupos: repetidos.map(([, g]) => ({ nombre: masUsada(g.nombres), veces: g.veces, total: round2(g.total), aproximado: marksApproximate(g.aprox, g.total) })),
+    grupos: repetidos.map(([, g]) => ({ nombre: masUsada(g.nombres), veces: g.veces, total: round2(g.total), aproximado: marksApproximate(g.aprox, g.total), notas: [...g.notas].sort(), sub: g.sub })),
   };
 }

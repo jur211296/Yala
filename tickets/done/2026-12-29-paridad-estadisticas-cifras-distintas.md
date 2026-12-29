@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-estadisticas-cifras-distintas
-status: backlog
+status: done
 priority: high
 area: "web, app, statistics"
 created: 2026-12-29
@@ -79,3 +79,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-829). Pruebas en `webapp/test/paridad-estadisticas/` y `YalaTests/ParidadEstadisticas/`.
+
+- **EST-03** La Comparativa corta el período anterior en el día equivalente a hoy: los S/ 500 del 25 de noviembre entran (decisión del 29-dic-2026).
+- **EST-06** «A dónde va tu dinero» incluye la rama «Planificados»: 1,500 pendientes y quedan 500, con la nota del mes en curso.
+- **EST-09** «Por cuenta» usa la divisa de cada cuenta: US$ 100. Solo una tarjeta con varias divisas usa la principal, con «≈».
+- **EST-18** «Ver compras» abre las 9 de la tarjeta, con el filtro «Gastos hormiga».
+- **EST-23** La curva de saldo es la de las cuentas y solo la cambia ese filtro; con otro, la tarjeta avisa «Tu saldo no cambia con este filtro» en los dos lados y en 16 idiomas (Jürgen, opción A, 29-dic-2026).

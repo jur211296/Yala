@@ -304,6 +304,7 @@ export function Distribucion({
   contra,
   enCurso,
   soloGastos,
+  query,
   onLado,
   onDim,
   onAbrir,
@@ -316,6 +317,7 @@ export function Distribucion({
   contra: string | null;
   enCurso: boolean;
   soloGastos: boolean;
+  query: string;
   onLado: (l: Lado) => void;
   onDim: (d: Dimension) => void;
   onAbrir: (categoria: string) => void;
@@ -338,7 +340,7 @@ export function Distribucion({
 
   return (
     <>
-      <Recorrido d={d} enCurso={enCurso} soloGastos={soloGastos} onAbrir={onAbrir} />
+      <Recorrido d={d} enCurso={enCurso} soloGastos={soloGastos} query={query} onAbrir={onAbrir} />
       <div className="est-suma">
         {soloGastos ? null : (
           <div className="reg-tipo est-lados" role="group" aria-label={tr.tipo}>

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-829-COMPARATIVA-HASTA-HOY"
+  ],
+  "coverage": "2026-12-29 (card YAL-829, EST-03): la Comparativa corta el período anterior en el día equivalente a hoy, no en el del último registro. unit:YalaTests/ParidadEstadisticas/ComparativaHastaHoyTests (mes, ciclo de cobro, semana, año y mes cerrado).",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/ViewModels/FinancialReportViewModel.swift",
+    "Yala/App/Logic/Helpers/DateAlignmentHelper.swift"
+  ]
+}

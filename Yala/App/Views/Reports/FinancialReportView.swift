@@ -326,8 +326,7 @@ struct FinancialReportView: View {
         ComparativeLabelsLogic.currentName(
             period: viewModel.detailPeriod,
             customRange: viewModel.customDateRange,
-            mode: viewModel.supportsComparison ? sessionState.comparisonMode : nil,
-            dataEnd: viewModel.currentDataEnd
+            mode: viewModel.supportsComparison ? sessionState.comparisonMode : nil
         )
     }
 
@@ -338,7 +337,7 @@ struct FinancialReportView: View {
             period: viewModel.detailPeriod,
             mode: sessionState.comparisonMode,
             customRange: viewModel.customDateRange,
-            dataEnd: viewModel.currentDataEnd
+            dataEnd: nil // hasta hoy
         )
     }
 

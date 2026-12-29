@@ -23,7 +23,7 @@ import { tRegistros as tr } from "../i18n/areas/registros";
 import { tSalud } from "../i18n/areas/salud-financiera";
 import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
-import { empaquetar, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
+import { empaquetar, filtroHormiga, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
 import { dayLabel, money, todayKey } from "./format";
 import { periodoInicial, prefs } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
@@ -168,7 +168,7 @@ function ParaDecidir({ s }: { s: NonNullable<LecturaSalud["d"]> }) {
 /** Cuántos gastos hormiga se enseñan; del resto se dice cuántos son. */
 const HORMIGAS = 5;
 
-function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los registros de hasta el tope; con `nombre`, solo los suyos. */ onCompras: (nombre?: string) => void }) {
+function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los registros de esos comercios, hasta el tope. */ onCompras: (grupos: Hormiga["grupos"]) => void }) {
   const divisa = d.resumen.divisa;
   // El ícono de cada uno es el de su comercio; los que se agrupan por subcategoría, el suyo.
   const trozoDe = (nombre: string) => {
@@ -179,7 +179,7 @@ function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los regis
     <Tarjeta
       titulo={te.hormiga}
       lado={
-        <button type="button" className="est-ir" onClick={() => onCompras(h.grupos.length === 1 ? h.grupos[0]!.nombre : undefined)}>
+        <button type="button" className="est-ir" onClick={() => onCompras(h.grupos)}>
           {tv.verCompras}
           <ChevronRight aria-hidden={true} focusable={false} />
         </button>
@@ -197,7 +197,7 @@ function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los regis
         {h.grupos.slice(0, HORMIGAS).map((g) => {
           const trozo = trozoDe(g.nombre);
           return (
-            <button key={g.nombre} type="button" onClick={() => onCompras(g.nombre)}>
+            <button key={g.nombre} type="button" onClick={() => onCompras([g])}>
               {trozo ? <CirculoTrozo s={trozo} className="circ chico" /> : null}
               <span className="est-ln">{g.nombre}</span>
               <small>{te.hormigaVeces(g.veces)}</small>
@@ -218,7 +218,7 @@ function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los regis
 /** Cuántas categorías se comparan en el Resumen; todas, en Distribución. */
 const CATEGORIAS = 8;
 
-function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, nombre?: string) => void; query: string }) {
+function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; query: string }) {
   const r = d.resumen;
   const salud = useSalud(periodo);
   const { soloGastos, variaciones } = prefs();
@@ -417,8 +417,9 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   const enCurso = limites(periodo, cal).hasta >= cal.hoy;
   // Ni en el período ni en los últimos seis meses hay nada que medir, y no es por un filtro: la cuenta recién empieza.
   const estrena = data !== null && data.resumen.movimientos === 0 && Object.keys(filtros).length === 0 && data.tendencias.every((x) => x.ingresos === 0 && x.gastos === 0);
-  /** Las compras pequeñas del período: hasta el tope, incluido. */
-  const verCompras = (tope: number, nombre?: string) => irARegistros(escribirPeriodo(periodo), poner(poner(filtros, "tipo", "gasto"), "monto", `menor:${(tope + 0.01).toFixed(2)}`), undefined, nombre);
+  /** Las compras de esos comercios hormiga: hasta el tope, incluido. */
+  const verCompras = (tope: number, grupos: Hormiga["grupos"]) =>
+    irARegistros(escribirPeriodo(periodo), poner(poner(poner(filtros, "tipo", "gasto"), "monto", `menor:${(tope + 0.01).toFixed(2)}`), "hormiga", filtroHormiga(grupos)));
 
   const cambiar = (c: Partial<EstadoEst>) => nav().anotarTexto(guardarEstado({ ...estado, ...c }));
   /** Desde una hoja: la pantalla ocupa su paso con el filtro puesto, y Atrás vuelve a lo que se veía antes de abrirla. */
@@ -487,6 +488,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
               contra={contra}
               enCurso={enCurso}
               soloGastos={prefs().soloGastos}
+              query={query}
               onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })}
               onDim={(x) => cambiar({ dim: x })}
               onAbrir={abrir}

@@ -461,7 +461,15 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   const puntosAntes = previas?.map((f) => punto(f)) ?? null;
   const de = (p: readonly Punto[], l: Limites) => serie(p, agrupacion, l, cal.primerDia);
 
-  // Por cuenta: convertido a la divisa principal, cada tarjeta entera.
+  // El importe en la divisa del movimiento (de un gasto de grupo, tu parte).
+  const nativo = (f: (typeof filas)[number]): Punto => {
+    const n = sctx.groups.amount(f.tx) ?? Number(f.tx.amount ?? 0);
+    return punto(f, f.ingreso ? n : 0 - n, 0);
+  };
+  const divisaDe = (f: (typeof filas)[number]) => (f.tx.currency_code ?? "USD").toUpperCase();
+
+  // Por cuenta: cada una en su divisa, como la app y la Comparativa. Solo la que junta varias (una tarjeta con sus líneas) va
+  // en la principal, con «≈».
   const cabeza = principales(lookup.accounts.values());
   const agrupar = (lista: readonly (typeof filas)[number][], clave: (f: (typeof filas)[number]) => string | null, valor: (f: (typeof filas)[number]) => Punto) => {
     const out = new Map<string, Punto[]>();
@@ -473,18 +481,30 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
     return out;
   };
   const deCuenta = (f: (typeof filas)[number]) => (f.tx.account_ref ? (cabeza(f.tx.account_ref)?.sync_id ?? null) : null);
-  const cuentasAhora = agrupar(filas, deCuenta, (f) => punto(f));
-  const cuentasAntes = previas && agrupar(previas, deCuenta, (f) => punto(f));
-  const por_cuenta: SerieDe[] = [...cuentasAhora]
-    .map(([id, p]) => ({ id, nombre: lookup.accounts.get(id)?.name ?? "(sin nombre)", divisa: sctx.preferredCurrency, ...de(p, efectivo), anterior: cuentasAntes && anterior ? totalesDe(de(cuentasAntes.get(id) ?? [], anterior)) : null }))
+  const divisasDe = new Map<string, Set<string>>();
+  for (const f of [...filas, ...(previas ?? [])]) {
+    const k = deCuenta(f);
+    if (k !== null) divisasDe.set(k, (divisasDe.get(k) ?? new Set()).add(divisaDe(f)));
+  }
+  const convierte = (id: string) => divisasDe.get(id)!.size > 1;
+  const enLaSuya = (f: (typeof filas)[number]) => (convierte(deCuenta(f)!) ? punto(f) : nativo(f));
+  const convertidas = new Set(filas.filter((f) => divisaDe(f) !== sctx.preferredCurrency).map(deCuenta));
+  const cuentasAntes = previas && agrupar(previas, deCuenta, enLaSuya);
+  const por_cuenta: SerieDe[] = [...agrupar(filas, deCuenta, enLaSuya)]
+    .map(([id, p]) => {
+      const s = de(p, efectivo);
+      return {
+        id,
+        nombre: lookup.accounts.get(id)?.name ?? "(sin nombre)",
+        ...s,
+        divisa: convierte(id) ? sctx.preferredCurrency : [...divisasDe.get(id)!][0]!,
+        aproximado: s.aproximado || (convierte(id) && convertidas.has(id)),
+        anterior: cuentasAntes && anterior ? totalesDe(de(cuentasAntes.get(id) ?? [], anterior)) : null,
+      };
+    })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
-  // Por divisa: cada una con su importe nativo (de un gasto de grupo, tu parte).
-  const nativo = (f: (typeof filas)[number]): Punto => {
-    const n = sctx.groups.amount(f.tx) ?? Number(f.tx.amount ?? 0);
-    return punto(f, f.ingreso ? n : 0 - n, 0);
-  };
-  const divisaDe = (f: (typeof filas)[number]) => (f.tx.currency_code ?? "USD").toUpperCase();
+  // Por divisa: cada una con su importe nativo.
   const divisasAhora = agrupar(filas, divisaDe, nativo);
   const divisasAntes = previas && agrupar(previas, divisaDe, nativo);
   const por_divisa: SerieDe[] = [...divisasAhora]

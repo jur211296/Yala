@@ -57,7 +57,12 @@ export function calendarioDeGasto(tramos: readonly { desde: string; gastos: numb
 
 // ─── El recorrido del dinero ───────────────────────────────────────────────────────────────────────────────────
 
-export type TipoPunta = "trozo" | "otros" | "queda" | "fondos";
+export type TipoPunta = "trozo" | "otros" | "planificados" | "queda" | "fondos";
+
+/** Lo planificado que todavía falta pagar en el período, de los nodos de `/api/estadisticas/flujo`. */
+export function pendienteDe(nodos: readonly { tipo: string; importe: number }[]): number {
+  return nodos.filter((n) => n.tipo === "recurrentes" || n.tipo === "suscripciones").reduce((s, n) => s + n.importe, 0);
+}
 
 export interface Punta {
   id: string;
@@ -91,9 +96,11 @@ function juntar(lista: readonly Trozo[], maximo: number): Punta[] {
 
 const suma = (l: readonly Punta[]) => l.reduce((s, x) => s + x.importe, 0);
 
-export function recorrido(d: Pick<Estadisticas, "distribucion" | "distribucion_ingreso">, { soloGastos, subcategorias }: { soloGastos: boolean; subcategorias: boolean }): Recorrido {
+export function recorrido(d: Pick<Estadisticas, "distribucion" | "distribucion_ingreso">, { soloGastos, subcategorias, pendiente = 0 }: { soloGastos: boolean; subcategorias: boolean; pendiente?: number }): Recorrido {
   const origen = soloGastos ? [] : juntar(d.distribucion_ingreso.subcategorias, MAXIMO.origen);
   const destino = juntar(subcategorias ? d.distribucion.subcategorias : d.distribucion.categorias, MAXIMO.destino);
+  // Lo que falta pagar también sale de lo que entró: va antes de lo que queda. Sin nada en el período no hay recorrido.
+  if (pendiente >= 0.01 && origen.length + destino.length > 0) destino.push({ id: "planificados", tipo: "planificados", trozo: null, importe: pendiente });
   const [entro, salio] = [suma(origen), suma(destino)];
   if (entro > 0) {
     // Céntimos de redondeo no son dinero que quede ni que falte.

@@ -488,8 +488,8 @@ enum DateAlignmentHelper {
 
     /// Los movimientos del período ANTERIOR que cuentan en una comparación de Estadísticas: hasta el día equivalente a
     /// HOY en un período en curso, y el anterior entero si ya cerró (decisión 29 de la revisión 2.3, A). Es la regla de
-    /// Resumen (`alignedPreviousInterval`), así que Resumen, Distribución y Tendencias comparan contra el mismo tramo y
-    /// la frase «Comparado con…» lo dice igual en las tres. A diferencia de `alignedPreviousItems` (el Panel), no mira
+    /// Resumen (`alignedPreviousInterval`), así que Resumen, Distribución, Tendencias y la Comparativa de Reportes (desde
+    /// el 29-dic-2026) comparan contra el mismo tramo y lo dicen igual. A diferencia de `alignedPreviousItems` (el Panel), no mira
     /// el último día con datos del actual: un mes cuyo último gasto fue el día 5 se compara igual hasta hoy.
     static func previousItemsUntilToday<T>(
         _ previous: [T],

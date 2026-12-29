@@ -924,13 +924,29 @@ export interface Presupuestos {
 /** Los filtros que se incluyen («Solo …») o se excluyen («Sin …»). La categoría mezcla categorías y subcategorías. */
 export const CON_LADOS = ["cuenta", "categoria", "etiqueta", "necesidad", "divisa"] as const;
 export type ConLados = (typeof CON_LADOS)[number];
-type ClaveFiltro = ConLados | `no_${ConLados}` | "tipo" | "monto" | "nota";
+type ClaveFiltro = ConLados | `no_${ConLados}` | "tipo" | "monto" | "nota" | "hormiga";
 
 /**
  * Los filtros puestos, tal como van en la consulta: cada clave con sus valores separados por comas (identificadores, nunca
  * nombres). Una clave sin valores no está. `monto`: «mayor:100», «menor:50» o «entre:10:20».
  */
 export type Filtros = Readonly<Partial<Record<ClaveFiltro, string>>>;
+
+/** Un comercio de «Gastos hormiga», como lo pide Registros (`condicionHormiga`); el nombre es para su chip. */
+export interface ComercioHormiga {
+  nombre: string;
+  sub: string | null;
+  notas: string[];
+}
+
+/** El filtro «hormiga»: los comercios de la tarjeta, o uno solo. */
+export const filtroHormiga = (grupos: readonly ComercioHormiga[]): string => JSON.stringify(grupos.map(({ nombre, sub, notas }) => ({ nombre, sub, notas })));
+
+/** El nombre de su único comercio; con varios, `null`. */
+export function unicoHormiga(raw: string): string | null {
+  const g = JSON.parse(raw) as ComercioHormiga[];
+  return g.length === 1 ? g[0]!.nombre : null;
+}
 
 export function valores(f: Filtros, clave: ClaveFiltro): string[] {
   return (f[clave] ?? "").split(",").filter(Boolean);
