@@ -1,40 +1,40 @@
 /**
- * Reportes › Comparativa (lote 19 de la auditoría del 16-dic-2026): la tabla de la app (`FinancialReportView`) que pone lo
- * de un período al lado de lo del período con el que se compara, agrupado por los niveles que se elijan. Solo lectura.
+ * Reportes › Comparativa (lote 19 de la auditoría del 16-dic-2026; rediseño del 28-dic-2026, pieza 11): lo de un período
+ * al lado de lo del período con el que se compara. Arriba, cuatro cifras con su cambio y seis meses de historia; después,
+ * «Qué movió tu gasto» y lo que más cambió; al final, la tabla que se abre por categoría, necesidad o cuenta. Solo lectura.
  *
  * Las cifras las arma el servidor (`worker/lecturas/comparativa.ts`) con las reglas de Estadísticas: el total de
  * «Ingresos» y «Gastos» es el de Estadísticas en el mismo período. Aquí se elige el período, con qué se compara y los
  * niveles, que van en la dirección (Atrás y recargar los conservan), y se pliega, se pinta y se descarga en CSV.
  *
- * Como en la app, un gasto se lee sin signo debajo de «Gastos» y el cambio es lo que subió o bajó en dinero. En escritorio
- * la cabecera de la tabla se queda fija al bajar; en el celular las filas empiezan plegadas y se esconden las columnas
- * «anterior» y «cambio» (queda el %).
+ * Como en la app, un gasto se lee sin signo y el cambio es lo que subió o bajó en dinero. Turquesa: entra o mejora. Ámbar:
+ * un gasto que subió. Siempre con su flecha o su signo. En el celular la tabla deja el nombre, el importe y el cambio.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, Download, X } from "lucide-react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, Download, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tReportes as tr } from "../i18n/areas/reportes";
 import type { Comparativa, Contra, Dimension, Nodo } from "../../worker/lecturas/comparativa";
 import { round2 } from "../../../../shared-core/src/logic/types";
-import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "../../worker/lecturas/periodos";
+import { escribirPeriodo, formaDelRango, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "../../worker/lecturas/periodos";
 import { getJson } from "./api";
 import { csvEscaped } from "./csv";
-import { todayKey } from "./format";
+import { COLOR_NECESIDAD } from "./FilaRegistro";
+import { moneyParts, todayKey } from "./format";
+import { GotaDice } from "./mascota/GotaDice";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { escribirDireccion, nav, type Direccion, type Sec } from "./navegacion";
 import { periodoInicial, prefs } from "./preferencias";
 import { SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
-import { iconoLucide } from "./simbolos";
-import { Variacion } from "./estadisticas/Distribucion";
+import { colorSeguro, iconoLucide } from "./simbolos";
 import "./registros-filtros.css";
 import "./reportes.css";
 
 const t = texts();
 const tc = deArea(TEXTOS);
-/** El ancho a partir del cual la web se ve como en el celular (`app.css`). */
-const CELULAR = "(max-width: 760px)";
 
 // ─── Copias de `comparativa.ts` ────────────────────────────────────────────────────────────────────────────────
 // Importar valores de `comparativa.ts` mete en el paquete de la página la lectura de la nube (`toolCore`, unos 50 KB);
@@ -63,12 +63,32 @@ export function aplanar(nodos: readonly Nodo[], abiertas?: ReadonlySet<string>, 
   return nodos.flatMap((nodo) => [{ nodo, nivel }, ...(abiertas && !abiertas.has(nodo.id) ? [] : aplanar(nodo.hijos, abiertas, nivel + 1))]);
 }
 
+/** Las filas de debajo que vale la pena abrir: una sola que diga «Sin subcategoría» repite la de arriba. */
+export function hijosQueSeAbren(n: Nodo): Nodo[] {
+  return n.hijos.length === 1 && n.hijos[0]!.dimension === "subcategoria" && n.hijos[0]!.clave === null ? [] : n.hijos;
+}
+
 /** Los períodos de año solo se comparan con el año anterior; «Todo el tiempo», con nada. */
 export function eligeContra(p: Periodo): boolean {
   return p.tipo !== "anio" && p.tipo !== "anio_pasado" && p.tipo !== "todo";
 }
 
 // ─── Lo que se lee de la dirección ─────────────────────────────────────────────────────────────────────────────
+
+/** Los tres accesos de la tabla. Cualquier otra combinación se arma con «Desglosar». */
+const ACCESOS = {
+  categoria: ["tipo", "categoria", "subcategoria"],
+  necesidad: ["tipo", "necesidad"],
+  cuenta: ["tipo", "cuenta"],
+} as const satisfies Record<string, readonly Dimension[]>;
+type Acceso = keyof typeof ACCESOS;
+
+/** Qué acceso es esta lista de niveles, o `null` si es una combinación propia. Un enlace viejo por categoría también vale. */
+export function accesoDe(niveles: readonly Dimension[]): Acceso | null {
+  const lista = niveles.join(",");
+  if (lista === "tipo,categoria") return "categoria";
+  return (Object.keys(ACCESOS) as Acceso[]).find((a) => ACCESOS[a].join(",") === lista) ?? null;
+}
 
 interface Estado {
   periodo: Periodo;
@@ -80,7 +100,7 @@ function estadoDe(q: Readonly<Record<string, string>>): Estado {
   return {
     periodo: leerPeriodo(q.periodo) ?? periodoInicial(),
     contra: q.contra === "anio" ? "anio" : "anterior",
-    niveles: leerNiveles(q.niveles) ?? leerNiveles(null)!,
+    niveles: (q.niveles ? leerNiveles(q.niveles) : null) ?? [...ACCESOS.categoria],
   };
 }
 
@@ -93,16 +113,34 @@ const finDeMes = (day: string) => {
 };
 
 /** Cómo se llama un tramo en la cabecera: «enero de 2027», «2026» o «1–15 ene». */
-export function nombreTramo({ desde, hasta }: Limites, hoy: string): string {
+export function nombreTramo({ desde, hasta }: Limites, hoy: string, mes: "short" | "long" = "short"): string {
   const mismoAnio = desde.slice(0, 4) === hasta.slice(0, 4);
   if (mismoAnio && desde.endsWith("-01-01") && hasta.endsWith("-12-31")) return desde.slice(0, 4);
   if (desde.slice(0, 7) === hasta.slice(0, 7) && desde.endsWith("-01") && Number(hasta.slice(8)) === finDeMes(hasta)) {
     return new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(fecha(desde));
   }
   const conAnio = !mismoAnio || desde.slice(0, 4) !== hoy.slice(0, 4);
-  const f = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", ...(conAnio ? { year: "numeric" } : {}) });
+  const f = new Intl.DateTimeFormat(locale(), { day: "numeric", month: mes, ...(conAnio ? { year: "numeric" } : {}) });
   return desde === hasta ? f.format(fecha(desde)) : f.formatRange(fecha(desde), fecha(hasta));
 }
+
+/** ¿El período es un mes, entero o en curso? Entonces se nombra por su mes. */
+function esMes(p: Periodo, cal: Calendario): boolean {
+  return p.tipo === "mes" || p.tipo === "pasado" || (p.tipo === "rango" && formaDelRango(p, cal) === "mes");
+}
+
+/** «noviembre», o «noviembre de 2025» si no es del año en curso. */
+function nombreMes(day: string, hoy: string, mes: "short" | "long" = "long"): string {
+  return new Intl.DateTimeFormat(locale(), { month: mes, ...(day.slice(0, 4) !== hoy.slice(0, 4) ? { year: "numeric" } : {}) }).format(fecha(day));
+}
+
+/** El primer día del mes de antes. */
+const mesAntes = (day: string) => {
+  const [y, m] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];
+  return `${String(m === 1 ? y - 1 : y).padStart(4, "0")}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}-01`;
+};
+
+const conMayuscula = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
 
 /** El nombre de una fila en el idioma de la página. */
 export function nombreFila(n: Pick<Nodo, "dimension" | "clave" | "nombre">): string {
@@ -153,19 +191,145 @@ function descargar(nombre: string, contenido: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ─── Lo que se lee de los datos ────────────────────────────────────────────────────────────────────────────────
+
+/** Una cifra de arriba. `antes`: `null` si no hubo nada con qué comparar. */
+interface Cifra {
+  ahora: number;
+  antes: number | null;
+  aproximado: boolean;
+}
+
+/** Qué parte de lo que entró se quedó, en %. Si se gastó más, nada: 0. Sin ingresos no hay de qué. */
+export function guardado(ingresos: number, neto: number): number | null {
+  return ingresos > 0 ? Math.max(0, Math.round((neto / ingresos) * 100)) : null;
+}
+
+export function cifrasDe(d: Pick<Comparativa, "arbol" | "neto">): { ingresos: Cifra; gastos: Cifra; neto: Cifra; guardaste: { ahora: number | null; antes: number | null } } {
+  // Con algo en el período anterior, un lado que no tuvo nada fue cero.
+  const hubo = d.neto.anterior !== null;
+  const lado = (ingreso: boolean): Cifra => {
+    const n = d.arbol.find((x) => x.dimension === "tipo" && x.ingreso === ingreso);
+    return { ahora: n ? visto(n, n.importe) : 0, antes: hubo ? (n && n.anterior !== null ? visto(n, n.anterior) : 0) : null, aproximado: n?.aproximado ?? false };
+  };
+  const [ingresos, gastos] = [lado(true), lado(false)];
+  return {
+    ingresos,
+    gastos,
+    neto: { ahora: d.neto.actual, antes: d.neto.anterior, aproximado: d.neto.aproximado },
+    guardaste: { ahora: guardado(ingresos.ahora, d.neto.actual), antes: d.neto.anterior === null ? null : guardado(ingresos.antes ?? 0, d.neto.anterior) },
+  };
+}
+
+/** Las categorías que más movieron el gasto: hasta ocho, de la que más subió a la que más bajó. */
+export function loQueMovio(categorias: readonly Nodo[], tope = 8): { nodo: Nodo; cambio: number }[] {
+  return categorias
+    .map((nodo) => ({ nodo, cambio: cambioMostrado(nodo) }))
+    .filter((x) => x.cambio !== 0)
+    .sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio))
+    .slice(0, tope)
+    .sort((a, b) => b.cambio - a.cambio);
+}
+
+/** Las tres subcategorías que más cambiaron, para arriba o para abajo. Lo que no tiene subcategoría es de su categoría. */
+export function loQueMasCambio(categorias: readonly Nodo[]): { nodo: Nodo; categoria: Nodo; cambio: number }[] {
+  return categorias
+    .flatMap((categoria) => categoria.hijos.map((nodo) => ({ nodo, categoria, cambio: cambioMostrado(nodo) })))
+    .filter((x) => x.cambio !== 0)
+    .sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio))
+    .slice(0, 3);
+}
+
+/**
+ * La dirección de Registros con lo de una fila, o `null` si no cabe en ella: allí van el período, una cuenta y una
+ * categoría (o subcategoría). `camino`: la fila y las de encima.
+ */
+export function enRegistros(camino: readonly Pick<Nodo, "dimension" | "clave">[], periodo: Periodo, home: Sec): string | null {
+  const q: Record<string, string> = {};
+  for (const { dimension, clave } of camino) {
+    if (dimension === "tipo") continue;
+    if (clave === null || (dimension !== "categoria" && dimension !== "subcategoria" && dimension !== "cuenta")) return null;
+    q[dimension === "cuenta" ? "cuenta" : "categoria"] = clave;
+  }
+  return Object.keys(q).length === 0 ? null : escribirDireccion({ sec: "registros", q: { periodo: escribirPeriodo(periodo), ...q } }, home);
+}
+
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** ¿Se ve como en el celular? Cambia al girar o al estrechar la ventana. */
-function useCelular(): boolean {
-  const [es, setEs] = useState(() => globalThis.matchMedia?.(CELULAR).matches ?? false);
-  useEffect(() => {
-    const m = globalThis.matchMedia?.(CELULAR);
-    if (!m) return;
-    const f = () => setEs(m.matches);
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, []);
-  return es;
+/** Una plantilla («%1$@», «%2$@» o «%@») con piezas dentro, no solo texto. */
+function conHuecos(plantilla: string, ...piezas: ReactNode[]): ReactNode {
+  return plantilla.split(/(%\d\$@|%@)/).map((x, i) => <Fragment key={i}>{/^%(\d\$)?@$/.test(x) ? piezas[x === "%@" ? 0 : Number(x[1]) - 1] : x}</Fragment>);
+}
+
+const entero = (v: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(v);
+const enPorciento = (v: number) => `${entero(v)}\u00a0%`;
+
+/** Un importe sin decimales, para leer de corrido. Menos de uno va entero: redondeado diría cero. */
+function Redondo({ importe, divisa }: { importe: number; divisa: string }) {
+  const chico = importe !== 0 && Math.abs(importe) < 1;
+  const p = moneyParts(chico ? importe : Math.round(importe), divisa);
+  return <span className="amt-s rep-red">{p ? `${p.signo}${p.antes}${p.entero}${chico ? p.decimales : ""}${p.despues}` : "—"}</span>;
+}
+
+/** El cambio con su flecha: turquesa si mejora, ámbar si un gasto subió. `texto`: lo que cambió, si no es un %. */
+function Flecha({ sube, bien, children }: { sube: boolean; bien: boolean; children: ReactNode }) {
+  const Icono = sube ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span className={`rep-cam ${bien ? "bien" : "ojo"}`}>
+      <Icono aria-hidden={true} focusable={false} />
+      <span className="solo-lectores">{sube ? "+" : "−"}</span>
+      {children}
+    </span>
+  );
+}
+
+function Cambio({ ahora, antes, ingreso }: { ahora: number; antes: number | null; ingreso: boolean }) {
+  const c = round2(ahora - (antes ?? 0));
+  if (c === 0) return <span className="rep-cam">{tr.igual}</span>;
+  if (!antes) return <span className="rep-cam">{tr.nuevo}</span>;
+  const p = Math.round((Math.abs(c) / Math.abs(antes)) * 100);
+  if (p === 0) return <span className="rep-cam">{tr.igual}</span>;
+  return (
+    <Flecha sube={c > 0} bien={c > 0 === ingreso}>
+      {enPorciento(p)}
+    </Flecha>
+  );
+}
+
+/** Seis meses en barras chicas. El del período va en índigo; un mes sin nada (o en contra) deja solo su marca. */
+function Seis({ alturas, enCurso }: { alturas: readonly number[]; enCurso: boolean }) {
+  const max = Math.max(...alturas, 0);
+  return (
+    <span className="rep-seis" aria-hidden="true">
+      {alturas.map((v, i) => (
+        <i key={i} className={enCurso && i === alturas.length - 1 ? "a" : undefined} style={{ height: `${v > 0 ? Math.max(10, (v / max) * 100) : 5}%` }} />
+      ))}
+    </span>
+  );
+}
+
+function Disco({ nodo, de }: { nodo: Nodo; de?: Nodo }) {
+  if (nodo.dimension === "necesidad") return <span className="rep-punto" style={{ background: COLOR_NECESIDAD[nodo.clave ?? ""] ?? COLOR_NECESIDAD.sin_clasificacion }} aria-hidden="true" />;
+  if (nodo.dimension === "tipo" || nodo.dimension === "divisa") return null;
+  const Icono = iconoLucide(nodo.icono ?? de?.icono);
+  return (
+    <span className="circ rep-disco" style={{ background: colorSeguro(nodo.color ?? de?.color, "var(--ant)") }} aria-hidden="true">
+      <Icono size={15} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+    </span>
+  );
+}
+
+function Chips<T extends string>({ rotulo, ops, valor, onChange, children }: { rotulo: string; ops: readonly (readonly [T, string])[]; valor: T | null; onChange: (v: T) => void; children?: ReactNode }) {
+  return (
+    <div className="rep-chips" role="group" aria-label={rotulo}>
+      {ops.map(([k, nombre]) => (
+        <button key={k} type="button" aria-pressed={k === valor} onClick={() => onChange(k)}>
+          {nombre}
+        </button>
+      ))}
+      {children}
+    </div>
+  );
 }
 
 function Skeleton() {
@@ -232,121 +396,242 @@ function Niveles({ niveles, onChange }: { niveles: Dimension[]; onChange: (n: Di
   );
 }
 
-function Cambio({ nodo }: { nodo: Nodo }) {
-  if (nodo.anterior === null) return <span className="fade">{tr.nuevo}</span>;
-  const c = cambioMostrado(nodo);
-  if (c === 0) return <span className="fade">{tr.igual}</span>;
-  // Más ingreso es bueno; más gasto, no.
-  const tono = c > 0 === nodo.ingreso ? "good" : "bad";
-  return <Monto importe={c} divisa={nodo.divisa} signo className={`rep-c ${tono}`} />;
-}
-
-function Porcentaje({ nodo }: { nodo: Nodo }) {
-  if (nodo.anterior === null) return <span className="fade">{tr.nuevo}</span>;
-  if (cambioMostrado(nodo) === 0) return <span className="fade">{tr.igual}</span>;
-  return <Variacion valor={nodo.variacion} subir={nodo.ingreso ? "mejor" : "peor"} />;
-}
-
-function Tabla({ d, abiertas, onAlternar, hoy }: { d: Comparativa; abiertas: ReadonlySet<string>; onAlternar: (id: string) => void; hoy: string }) {
-  const compara = d.anterior !== null;
-  const filas = aplanar(d.arbol, abiertas);
+/** Las cuatro cifras. Con «Solo gastos» en Ajustes, solo la de Gastos. */
+function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; soloGastos: boolean }) {
+  const c = cifrasDe(d);
+  const una = (rotulo: string, x: Cifra, ingreso: boolean, alturas: number[], falta = false) => (
+    <section className="cd rep-kpi" aria-label={rotulo}>
+      <span className="rep-rot">{rotulo}</span>
+      <div>
+        <span className={`rep-kpi-v${Math.abs(x.ahora) >= 1e6 ? " larga" : ""}`}>
+          {x.aproximado ? <span className="rep-aprox">≈</span> : null}
+          <Monto importe={falta ? Math.abs(x.ahora) : x.ahora} divisa={d.divisa} tam="media" className="amt-s" />
+        </span>
+        <Seis alturas={alturas} enCurso={enCurso} />
+      </div>
+      {d.anterior ? (
+        <p>
+          <Cambio ahora={x.ahora} antes={x.antes} ingreso={ingreso} />
+          {x.antes === null ? null : <span>{conHuecos(tr.antes, <Redondo importe={x.antes} divisa={d.divisa} />)}</span>}
+        </p>
+      ) : null}
+    </section>
+  );
+  const gastos = una(tr.gastos, c.gastos, false, d.meses.map((m) => m.gastos));
+  if (soloGastos) return <div className="rep-kpis una">{gastos}</div>;
+  const { ahora, antes } = c.guardaste;
   return (
-    <table className={`rep-tabla${compara ? "" : " sola"}`}>
+    <div className="rep-kpis">
+      {una(tr.ingresos, c.ingresos, true, d.meses.map((m) => m.ingresos))}
+      {gastos}
+      {una(c.neto.ahora >= 0 ? tr.teQuedo : tr.teFalto, c.neto, true, d.meses.map((m) => m.ingresos - m.gastos), c.neto.ahora < 0)}
+      <section className="cd rep-kpi" aria-label={tr.guardaste}>
+        <span className="rep-rot">{tr.guardaste}</span>
+        <div>
+          <span className="rep-kpi-v">{ahora === null ? "—" : enPorciento(ahora)}</span>
+        </div>
+        {ahora !== null && antes !== null ? (
+          <p>
+            {ahora === antes ? (
+              <span className="rep-cam">{tr.igual}</span>
+            ) : (
+              <Flecha sube={ahora > antes} bien={ahora > antes}>
+                {tr.enPuntos(entero(Math.abs(ahora - antes)))}
+              </Flecha>
+            )}
+            <span>{conHuecos(tr.antes, enPorciento(antes))}</span>
+          </p>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+/** Una fila que lleva a Registros si su filtro cabe en la dirección; si no, solo se lee. */
+function Fila({ a, className, children }: { a: string | null; className: string; children: ReactNode }) {
+  return a ? (
+    <button type="button" className={className} title={tr.verRegistros} onClick={() => nav().ir(a)}>
+      {children}
+    </button>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+/** «Qué movió tu gasto», lo que dice la Gota y lo que más cambió. */
+function Movio({ d, periodo, lapso, home }: { d: Comparativa; periodo: Periodo; lapso: string; home: Sec }) {
+  const lista = loQueMovio(d.categorias);
+  const { gastos } = cifrasDe(d);
+  if (gastos.antes === null || lista.length === 0) return null;
+  const max = Math.max(...lista.map((x) => Math.abs(x.cambio)));
+  const dif = round2(gastos.ahora - gastos.antes);
+  const [sube, baja] = [lista[0]!, lista[lista.length - 1]!];
+  const dinero = (v: number) => <Redondo importe={Math.abs(v)} divisa={d.divisa} />;
+  return (
+    <div className="rep-par">
+      <section className="cd rep-cd">
+        <h2>{tr.queMovio}</h2>
+        <div className="rep-mueve">
+          {lista.map(({ nodo, cambio }) => (
+            <Fila key={nodo.id} a={enRegistros([nodo], periodo, home)} className="rep-mv">
+              <Disco nodo={nodo} />
+              <span className="rep-mv-n">{nombreFila(nodo)}</span>
+              <span className="rep-dv" aria-hidden="true">
+                <i className={cambio > 0 ? "sube" : "baja"} style={{ width: `${Math.max(1, (Math.abs(cambio) / max) * 50)}%` }} />
+              </span>
+              <Monto importe={cambio} divisa={d.divisa} signo className="amt-s" />
+            </Fila>
+          ))}
+        </div>
+        <p className="rep-ley">
+          <span className="menos">{tr.gastasteMenos}</span>
+          <span className="mas">{tr.gastasteMas}</span>
+        </p>
+      </section>
+      <div className="rep-col">
+        <GotaDice
+          acciones={
+            <button type="button" className="rep-ir" onClick={() => nav().ir(escribirDireccion({ sec: "ia" }, home))}>
+              {tr.preguntale}
+              <ChevronRight aria-hidden={true} focusable={false} />
+            </button>
+          }
+        >
+          <b>{conHuecos(dif === 0 ? tr.fraseIgual : dif > 0 ? tr.fraseMas : tr.fraseMenos, dinero(dif), lapso)}</b>{" "}
+          {sube.cambio > 0 ? <>{conHuecos(tr.masSubio, nombreFila(sube.nodo), dinero(sube.cambio))} </> : null}
+          {baja.cambio < 0 ? conHuecos(tr.masBajo, nombreFila(baja.nodo), dinero(baja.cambio)) : null}
+        </GotaDice>
+        <section className="cd rep-cd">
+          <h2>{tr.masCambio}</h2>
+          <div className="rep-lista">
+            {loQueMasCambio(d.categorias).map(({ nodo, categoria, cambio }) => (
+              <Fila key={nodo.id} a={enRegistros(nodo.clave === null ? [categoria] : [categoria, nodo], periodo, home)} className="rep-fila">
+                <Disco nodo={nodo} de={categoria} />
+                <span className="rep-fila-t">
+                  <b>{nombreFila(nodo.clave === null ? categoria : nodo)}</b>
+                  <small>
+                    <Redondo importe={visto(nodo, nodo.anterior ?? 0)} divisa={d.divisa} /> → <Redondo importe={visto(nodo, nodo.importe)} divisa={d.divisa} />
+                  </small>
+                </span>
+                <Monto importe={cambio} divisa={d.divisa} signo className="amt-s" />
+              </Fila>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+interface Columnas {
+  actual: string;
+  anterior: string;
+}
+
+function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conNeto }: { d: Comparativa; abiertas: ReadonlySet<string>; onAlternar: (id: string) => void; columnas: Columnas; enCurso: boolean; periodo: Periodo; home: Sec; conNeto: boolean }) {
+  const compara = d.anterior !== null;
+  const importe = (v: number, divisa: string, aprox: boolean) => (
+    <>
+      {aprox ? <span className="rep-aprox">≈</span> : null}
+      <Monto importe={v} divisa={divisa} className="amt-s" />
+    </>
+  );
+  const diferencia = (v: number, divisa: string) => (v === 0 ? "0" : <Monto importe={v} divisa={divisa} signo className="amt-s" />);
+  const filas = (nodos: readonly Nodo[], camino: readonly Nodo[]): ReactNode[] =>
+    nodos.flatMap((nodo) => {
+      const nivel = camino.length;
+      const ruta = [...camino, nodo];
+      const divisa = nodo.divisa ?? d.divisa;
+      const hijos = hijosQueSeAbren(nodo);
+      const abre = hijos.length > 0;
+      const abierta = abiertas.has(nodo.id);
+      const a = abre ? null : enRegistros(ruta, periodo, home);
+      const nombre = (
+        <>
+          <span className="rep-flecha">{abre ? <ChevronRight aria-hidden={true} focusable={false} /> : null}</span>
+          <Disco nodo={nodo} />
+          <span className="rep-nom">{nombreFila(nodo)}</span>
+        </>
+      );
+      const [ahora, antes] = [visto(nodo, nodo.importe), nodo.anterior === null ? null : visto(nodo, nodo.anterior)];
+      return [
+        <tr key={nodo.id} className={`n${Math.min(nivel, 3)}`}>
+          <th scope="row">
+            {abre ? (
+              <button type="button" aria-expanded={abierta} onClick={() => onAlternar(nodo.id)}>
+                {nombre}
+              </button>
+            ) : (
+              <Fila a={a} className="rep-fijo">
+                {nombre}
+              </Fila>
+            )}
+          </th>
+          <td className="rep-c-s">
+            <Seis alturas={nodo.historia.map((v) => visto(nodo, v))} enCurso={enCurso} />
+          </td>
+          <td>{importe(ahora, divisa, nodo.aproximado)}</td>
+          {compara ? (
+            <>
+              <td className="rep-c-a">{importe(antes ?? 0, divisa, nodo.anteriorAproximado)}</td>
+              <td className="rep-c-d">{diferencia(cambioMostrado(nodo), divisa)}</td>
+              <td>
+                <Cambio ahora={ahora} antes={antes} ingreso={nodo.ingreso} />
+              </td>
+            </>
+          ) : null}
+        </tr>,
+        ...(abre && abierta ? filas(hijos, ruta) : []),
+      ];
+    });
+  const n = d.neto;
+  return (
+    <table className="rep-tabla">
       <thead>
         <tr>
           <th scope="col">{tr.nombre}</th>
-          <th scope="col" className="num">
-            {nombreTramo(d.actual, hoy)}
+          <th scope="col" className="rep-c-s">
+            {tr.seisMeses}
           </th>
+          <th scope="col">{columnas.actual}</th>
           {compara ? (
             <>
-              <th scope="col" className="num rep-ant">
-                {nombreTramo(d.anterior!, hoy)}
+              <th scope="col" className="rep-c-a">
+                {columnas.anterior}
               </th>
-              <th scope="col" className="num rep-cam">
-                {tr.cambio}
+              <th scope="col" className="rep-c-d">
+                {tr.diferencia}
               </th>
-              <th scope="col" className="num">
-                %
-              </th>
+              <th scope="col">{tr.cambio}</th>
             </>
           ) : null}
         </tr>
       </thead>
-      <tbody>
-        {filas.map(({ nodo, nivel }) => {
-          const nombre = nombreFila(nodo);
-          const Icono = nodo.icono ? iconoLucide(nodo.icono) : null;
-          const marca: ReactNode = Icono ? <Icono className="rep-ic" size={16} strokeWidth={2} color={nodo.color ?? undefined} aria-hidden={true} /> : nodo.color ? <span className="rep-dot" style={{ background: nodo.color }} aria-hidden="true" /> : null;
-          const divisa = nodo.divisa ?? d.divisa;
-          return (
-            <tr key={nodo.id} className={`n${Math.min(nivel, 3)}${nodo.dimension === "tipo" ? (nodo.ingreso ? " in" : " out") : ""}`}>
-              <th scope="row" style={{ paddingInlineStart: 10 + nivel * 18 }}>
-                {nodo.hijos.length > 0 ? (
-                  <button type="button" className="rep-pl" aria-expanded={abiertas.has(nodo.id)} onClick={() => onAlternar(nodo.id)}>
-                    <ChevronRight className="rep-flecha" aria-hidden={true} focusable={false} />
-                    {marca}
-                    <span>{nombre}</span>
-                  </button>
-                ) : (
-                  <span className="rep-hoja">
-                    {marca}
-                    <span>{nombre}</span>
-                  </span>
-                )}
-              </th>
-              <td className="num">
-                {nodo.aproximado ? "≈ " : ""}
-                <Monto importe={visto(nodo, nodo.importe)} divisa={divisa} />
-              </td>
-              {compara ? (
-                <>
-                  <td className="num rep-ant">
-                    {nodo.anterior === null ? (
-                      <span className="fade">—</span>
-                    ) : (
-                      <>
-                        {nodo.anteriorAproximado ? "≈ " : ""}
-                        <Monto importe={visto(nodo, nodo.anterior)} divisa={divisa} />
-                      </>
-                    )}
-                  </td>
-                  <td className="num rep-cam">
-                    <Cambio nodo={{ ...nodo, divisa }} />
-                  </td>
-                  <td className="num">
-                    <Porcentaje nodo={nodo} />
-                  </td>
-                </>
-              ) : null}
-            </tr>
-          );
-        })}
-      </tbody>
+      <tbody>{filas(d.arbol, [])}</tbody>
+      {conNeto ? (
+        <tfoot>
+          <tr>
+            <th scope="row">
+              <div className="rep-fijo">
+                <span className="rep-flecha" />
+                <span className="rep-nom">{n.actual >= 0 ? tr.teQuedo : tr.teFalto}</span>
+              </div>
+            </th>
+            <td className="rep-c-s" />
+            <td>{importe(Math.abs(n.actual), d.divisa, n.aproximado)}</td>
+            {compara ? (
+              <>
+                <td className="rep-c-a">{importe(n.anterior ?? 0, d.divisa, n.anteriorAproximado)}</td>
+                <td className="rep-c-d">{diferencia(round2(n.actual - (n.anterior ?? 0)), d.divisa)}</td>
+                <td>
+                  <Cambio ahora={n.actual} antes={n.anterior} ingreso={true} />
+                </td>
+              </>
+            ) : null}
+          </tr>
+        </tfoot>
+      ) : null}
     </table>
-  );
-}
-
-function Neto({ d, hoy }: { d: Comparativa; hoy: string }) {
-  const n = d.neto;
-  return (
-    <section className="cd rep-neto" aria-label={tr.flujoNeto}>
-      <span className="cap">{n.actual >= 0 ? tr.teQuedo : tr.teFalto}</span>
-      <span className="rep-neto-v">
-        {n.aproximado ? "≈ " : ""}
-        <Monto importe={Math.abs(n.actual)} divisa={d.divisa} />
-      </span>
-      <span className="sub">
-        {tr.netoExplica}
-        {d.anterior && n.anterior !== null ? (
-          <>
-            {" "}
-            {nombreTramo(d.anterior, hoy)}: {n.anteriorAproximado ? "≈ " : ""}
-            <Monto importe={n.anterior} divisa={d.divisa} /> <Variacion valor={n.variacion} subir="mejor" />
-          </>
-        ) : null}
-      </span>
-    </section>
   );
 }
 
@@ -355,82 +640,87 @@ function Neto({ d, hoy }: { d: Comparativa; hoy: string }) {
 export function Reportes({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
   const estado = useMemo(() => estadoDe(dir.q), [dir.q]);
   const { periodo, contra, niveles } = estado;
-  const [leido, setLeido] = useState<{ query: string; d: Comparativa } | null>(null);
+  const [leido, setLeido] = useState<{ query: string; base: string; d: Comparativa } | null>(null);
   const [cal, setCal] = useState<Calendario>({ hoy: todayKey(), primerDia: 2 });
   const [error, setError] = useState(false);
   const [pedir] = useState(ultimoPedido);
-  const celular = useCelular();
-  /** Lo plegado o desplegado a mano, por id de fila: `true` abierta. Lo demás, como toca por el ancho. */
+  /** «Desglosar», abierto a mano. */
+  const [aMedida, setAMedida] = useState(false);
+  /** Lo plegado o desplegado a mano, por id de fila: `true` abierta. Lo demás, solo «Ingresos» y «Gastos». */
   const [tocadas, setTocadas] = useState<ReadonlyMap<string, boolean>>(new Map());
 
-  const query = new URLSearchParams({
-    periodo: escribirPeriodo(periodo),
-    contra,
-    niveles: niveles.join(","),
-    ...(prefs().soloGastos ? { solo_gastos: "1" } : {}),
-  }).toString();
+  const { soloGastos } = prefs();
+  const base = new URLSearchParams({ periodo: escribirPeriodo(periodo), contra, ...(soloGastos ? { solo_gastos: "1" } : {}) }).toString();
+  const query = `${base}&niveles=${niveles.join(",")}`;
   const load = useCallback(() => {
     setError(false);
     return pedir(
       getJson<Comparativa>(`/api/reportes/comparativa?${query}`),
       (d) => {
-        setLeido({ query, d });
+        setLeido({ query, base, d });
         setCal(d.calendario);
       },
       () => setError(true),
     );
-  }, [pedir, query]);
+  }, [pedir, query, base]);
   useEffect(() => load(), [refresco, load]);
 
-  const data = leido?.query === query ? leido.d : null;
+  // Al cambiar solo los niveles, lo de arriba no cambia: se queda lo leído hasta que llega la tabla nueva.
+  const data = leido?.base === base ? leido.d : null;
+  const alDia = leido?.query === query;
   const cambiar = (c: Partial<Estado>) => {
     const e = { ...estado, ...c };
-    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" ? "anio" : undefined, niveles: e.niveles.join(",") };
+    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" ? "anio" : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(",") };
     nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true });
   };
 
-  // En escritorio todo abierto; en el celular, solo «Ingresos» y «Gastos».
-  const abiertas = useMemo(() => {
-    const out = new Set<string>();
-    for (const { nodo, nivel } of aplanar(data?.arbol ?? [])) {
-      const toca = tocadas.get(nodo.id) ?? (!celular || nivel === 0);
-      if (toca && nodo.hijos.length > 0) out.add(nodo.id);
-    }
-    return out;
-  }, [data, tocadas, celular]);
+  const plegables = useMemo(() => aplanar(data?.arbol ?? []).filter(({ nodo }) => hijosQueSeAbren(nodo).length > 0), [data]);
+  const abiertas = useMemo(() => new Set(plegables.filter(({ nodo, nivel }) => tocadas.get(nodo.id) ?? nivel === 0).map(({ nodo }) => nodo.id)), [plegables, tocadas]);
   const alternar = (id: string) => setTocadas((m) => new Map(m).set(id, !abiertas.has(id)));
+  const todoAbierto = abiertas.size === plegables.length;
+  const alternarTodo = () => setTocadas((m) => new Map([...m, ...plegables.map(({ nodo, nivel }) => [nodo.id, !todoAbierto || nivel === 0] as const)]));
 
   const lim = limites(periodo, cal);
-  const elige = eligeContra(periodo);
-  // El chip del año: el mismo tramo un año antes, con su nombre y su año.
-  const chipAnio = tr.conAnio(nombreTramo({ desde: unAnioAntes(lim.desde), hasta: unAnioAntes(lim.hasta) }, "0000"));
+  const mes = esMes(periodo, cal);
+  // «Con noviembre» y «Con diciembre de 2025»; si no es un mes, «Con el período anterior» y el mismo tramo un año antes.
+  const chipAnterior = mes ? tr.conAnio(nombreMes(mesAntes(lim.desde), cal.hoy)) : tr.conAnterior;
+  const chipAnio = tr.conAnio(mes ? nombreMes(unAnioAntes(lim.desde), "0000") : nombreTramo({ desde: unAnioAntes(lim.desde), hasta: unAnioAntes(lim.hasta) }, "0000"));
+  const acceso = accesoDe(niveles);
+  const desglosando = aMedida || acceso === null;
+  const columna = (l: Limites) => conMayuscula(mes ? nombreMes(l.desde, cal.hoy, l.desde.slice(0, 4) === cal.hoy.slice(0, 4) ? "long" : "short") : nombreTramo(l, cal.hoy));
+  // La última barra es el mes del período solo si el período cabe en él.
+  const enCurso = data?.meses[data.meses.length - 1]?.mes === data?.actual.desde.slice(0, 7);
 
   const exportar = () => {
-    if (!data) return;
+    if (!data || !alDia) return;
     descargar(`yala-${tr.comparativa.toLowerCase()}-${data.actual.desde}_${data.actual.hasta}.csv`, csvComparativa(data, cal.hoy));
   };
 
   return (
     <>
-      <p className="fade rep-sub">{tr.subtitulo}</p>
       <div className="filtros rep-barra" role="group" aria-label={tr.comparativa}>
         <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} />
-        <button className="cap-btn exp" type="button" onClick={exportar} disabled={!data || data.arbol.length === 0}>
+        <button className="cap-btn exp" type="button" onClick={exportar} disabled={!data || !alDia || data.arbol.length === 0}>
           <Download aria-hidden={true} focusable={false} />
           {tr.exportar}
         </button>
       </div>
-      {elige ? (
-        <div className="seg rep-contra" role="group" aria-label={tr.cambio}>
-          <button type="button" aria-pressed={contra === "anterior"} onClick={() => cambiar({ contra: "anterior" })}>
-            {tr.conAnterior}
-          </button>
-          <button type="button" aria-pressed={contra === "anio"} onClick={() => cambiar({ contra: "anio" })}>
-            {chipAnio}
-          </button>
-        </div>
-      ) : null}
-      <Niveles niveles={niveles} onChange={(n) => cambiar({ niveles: n })} />
+      <div className="rep-frase">
+        <h2>
+          {!data ? tr.comparativa : data.anterior ? conMayuscula(tr.comparado(nombreTramo(data.actual, cal.hoy, "long"), nombreTramo(data.anterior, cal.hoy, "long"))) : tr.todoTitulo}
+        </h2>
+        {eligeContra(periodo) ? (
+          <Chips
+            rotulo={tr.cambio}
+            ops={[
+              ["anterior", chipAnterior],
+              ["anio", chipAnio],
+            ]}
+            valor={contra}
+            onChange={(c: Contra) => cambiar({ contra: c })}
+          />
+        ) : null}
+      </div>
 
       {error && data ? <Desactualizado onRetry={load} /> : null}
       {error && !data ? (
@@ -438,17 +728,49 @@ export function Reportes({ dir, home, refresco }: { dir: Direccion; home: Sec; r
       ) : !data ? (
         <Skeleton />
       ) : data.arbol.length === 0 ? (
-        <div className="cd rep-vacio">
-          <b>{tr.sinDatos}</b>
-          <p className="empty">{tr.sinDatosExplica}</p>
-        </div>
+        <section className="cd">
+          {periodo.tipo === "mes" && data.meses.every((m) => m.ingresos === 0 && m.gastos === 0) ? <Vacio de="reportes" /> : <Vacio estado="ayuda" titulo={tr.sinDatos} texto={tr.sinDatosExplica} />}
+        </section>
       ) : (
         <>
-          <Neto d={data} hoy={cal.hoy} />
-          {data.anterior ? <h2 className="sec">{tr.comparado(nombreTramo(data.actual, cal.hoy), nombreTramo(data.anterior, cal.hoy))}</h2> : <p className="note-y">{tr.todoTitulo}</p>}
-          <div className="cd rep-caja">
-            <Tabla d={data} abiertas={abiertas} onAlternar={alternar} hoy={cal.hoy} />
-          </div>
+          <Cifras d={data} enCurso={enCurso} soloGastos={soloGastos} />
+          {data.anterior ? <Movio d={data} periodo={periodo} lapso={mes ? tr.enMes(nombreMes(data.anterior.desde, cal.hoy)) : tr.otroPeriodo} home={home} /> : null}
+          <section className="cd rep-cd" aria-busy={!alDia}>
+            <header className="rep-det">
+              <h2>{tr.detalle}</h2>
+              <Chips
+                rotulo={tr.desglosar}
+                ops={(Object.keys(ACCESOS) as Acceso[]).map((a) => [a, tr.niveles[a]] as const)}
+                valor={desglosando ? null : acceso}
+                onChange={(a) => {
+                  setAMedida(false);
+                  cambiar({ niveles: [...ACCESOS[a]] });
+                }}
+              >
+                <button type="button" aria-pressed={desglosando} onClick={() => setAMedida((v) => !v)}>
+                  {tr.desglosar}
+                </button>
+              </Chips>
+              {plegables.some(({ nivel }) => nivel > 0) ? (
+                <button type="button" className="rep-ir" onClick={alternarTodo}>
+                  {todoAbierto ? tr.plegarTodo : tr.abrirTodo}
+                </button>
+              ) : null}
+            </header>
+            {desglosando ? <Niveles niveles={niveles} onChange={(n) => cambiar({ niveles: n })} /> : null}
+            <div className="rep-desl">
+              <Tabla
+                d={data}
+                abiertas={abiertas}
+                onAlternar={alternar}
+                columnas={{ actual: columna(data.actual), anterior: data.anterior ? columna(data.anterior) : "" }}
+                enCurso={enCurso}
+                periodo={periodo}
+                home={home}
+                conNeto={!soloGastos}
+              />
+            </div>
+          </section>
         </>
       )}
       {data && aplanar(data.arbol).some(({ nodo }) => nodo.aproximado) ? <p className="note-y">{t.est.aproximado}</p> : null}
