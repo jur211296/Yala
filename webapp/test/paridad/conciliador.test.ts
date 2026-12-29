@@ -541,7 +541,8 @@ describe("analizar", () => {
     ]);
     expect(pen.anteriores.map((r) => [r.id, r.cuotas])).toEqual([[TX(1), { monto: 600, cuotas: 6, tea: 0, primerPago: "2026-12-05" }]]);
     expect(a.lineas[1]!.registros.map((r) => r.id)).toEqual([TX(7)]);
-    expect(llamadas).toEqual([]);
+    // Solo lee lo aprendido (YAL-822); no escribe nada.
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_merchant_memory"]);
   });
 
   describe("con cuotas adelantadas", () => {
@@ -723,7 +724,7 @@ describe("de punta a punta: un estado de tarjeta en dos monedas, con una cuota y
     const lotes = resultados.flatMap(({ linea, resultado: r }) => lotesDeAplicar(linea.id, r.faltan, linea.id === VISA ? r.montoDistinto : [], idDe));
     for (const lote of lotes) expect((await post(browser, "/api/conciliador/aplicar", lote)).status).toBe(200);
     // Dos creados (Cineplanet en soles, Netflix en dólares) y un monto corregido; la cuota no se registra.
-    expect(llamadas.map((l) => plano(l.args.p_fields).note ?? l.args.p_sync_id)).toEqual(["CINEPLANET", TX(5), "NETFLIX.COM"]);
+    expect(llamadas.filter((l) => l.fn !== "web_merchant_memory").map((l) => plano(l.args.p_fields).note ?? l.args.p_sync_id)).toEqual(["CINEPLANET", TX(5), "NETFLIX.COM"]);
     // Con eso, los dólares cuadran; en soles solo queda el ajuste de saldo de Yala (+15), que el banco no tiene.
     const marcadas = new Set(resultados.flatMap((x) => x.resultado.faltan.map((f) => f.id)));
     const finalPen = saldoFinal(pen!, { faltan: marcadas, corregidos: new Set(pen!.montoDistinto.map((m) => m.banco.id)) });

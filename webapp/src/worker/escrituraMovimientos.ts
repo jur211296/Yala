@@ -234,7 +234,7 @@ interface CuentaFila {
   currency_code: string | null;
   is_archived: boolean | null;
 }
-interface SubFila {
+export interface SubFila {
   sync_id: string;
   name: string | null;
   category_ref: string | null;
@@ -303,7 +303,7 @@ async function esDevolucion(ctx: ToolContext, tx: TxExistente, tipo: Tipo): Prom
 }
 
 /** Las subcategorías de transferencia que ya existen: la de gasto (salida) y la de ingreso (entrada). */
-async function subcategoriasDeTransferencia(ctx: ToolContext): Promise<{ salida: SubFila | null; entrada: SubFila | null }> {
+export async function subcategoriasDeTransferencia(ctx: ToolContext): Promise<{ salida: SubFila | null; entrada: SubFila | null }> {
   const [{ rows: subs }, { rows: cats }] = await Promise.all([
     ctx.reader.all<SubFila>("subcategories", [["select", COLS_SUB], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<CatFila>("categories", [["select", "sync_id,is_income"], NOT_DELETED, ["order", "sync_id.asc"]]),

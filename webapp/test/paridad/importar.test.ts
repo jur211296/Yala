@@ -154,6 +154,7 @@ describe("qué columna es cada dato", () => {
       cuenta: 3,
       categoria: 4,
       subcategoria: 5,
+      etiquetas: 6,
       nota: 7,
       tipo: 8,
     });
@@ -174,7 +175,7 @@ describe("fechas", () => {
     expect(leerFecha("2027-01-15T10:30:00Z", "dmy")).toBe("2027-01-15");
     expect(leerFecha("03/04/2027", "dmy")).toBe("2027-04-03");
     expect(leerFecha("03/04/2027", "mdy")).toBe("2027-03-04");
-    expect(leerFecha("3.4.27", "dmy")).toBe("2027-04-03");
+    expect(leerFecha("3.4.27", "dmy", 2027)).toBe("2027-04-03");
     expect(leerFecha("46402", "dmy")).toBe("2027-01-15");
     expect(leerFecha("31/02/2027", "dmy")).toBeNull();
     expect(leerFecha("ayer", "dmy")).toBeNull();
@@ -269,14 +270,16 @@ describe("preparar las filas", () => {
     expect(filas[1]).toEqual({ n: 3, fecha: "2027-01-16", importe: 1500, divisa: "USD", cuenta: DOLARES, subcategoria: SUB_SUELDO, nota: "Enero" });
   });
 
-  it("no entran: cuenta archivada o que no tienes, fecha o importe que no se entienden, transferencias", () => {
-    expect(filas.slice(2, 7).map((f) => f.error)).toEqual([
+  it("no entran: cuenta archivada o que no tienes, fecha o importe que no se entienden", () => {
+    expect(filas.slice(2, 6).map((f) => f.error)).toEqual([
       { motivo: "cuenta", valor: "Vieja" },
       { motivo: "cuenta", valor: "Otra" },
       { motivo: "fecha", valor: "ayer" },
       { motivo: "importe", valor: "cinco" },
-      { motivo: "transferencia", valor: "transferencia" },
     ]);
+    // Una transferencia sí (YAL-822): se empareja con su otra parte (`transferenciasDe`).
+    expect(filas[6]).toMatchObject({ clase: "transferencia", importe: 100 });
+    expect(filas[6]!.error).toBeUndefined();
   });
 
   it("una categoría que no tienes: entra sin categoría y se avisa", () => {
@@ -482,12 +485,12 @@ describe("confirmar un lote", () => {
     const { browser, llamadas } = await montar();
     const res = await post(browser, "/api/importar/confirmar", {
       cuentas: [SOLES, ARCHIVADA],
-      subs: [SUB_SUELDO],
+      subs: ["cccccccc-0000-4000-8000-000000000099"],
       filas: [
         [TX_PAN, "2027-01-14", -12.5, 0, -1, "Pan del día", ""],
         [ID1, "2027-01-14", -5, 1, -1, "", ""],
         [ID2, "2027-01-14", -5, 0, 0, "", ""],
-        [ID3, "2016-01-01", -5, 0, -1, "", ""],
+        [ID3, "2027-02-01", -5, 0, -1, "", ""],
         ["eeeeeeee-0000-4000-8000-000000000004", "2027-01-14", -5, 0, -1, "", "XXX"],
         ["eeeeeeee-0000-4000-8000-000000000005", "2027-01-15", -7, 0, -1, "Taxi", ""],
       ],
