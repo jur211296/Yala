@@ -1,3 +1,4 @@
+import type { YaRegistrado } from "../../worker/lecturas/bandeja";
 import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
@@ -244,8 +245,13 @@ export interface AprobacionBorrador {
 }
 
 /** Crea el registro y saca el borrador de pendientes, en un solo paso. */
-export function aprobarBorrador(id: string, datos: AprobacionBorrador): Promise<{ id: string; registro: string }> {
-  return postJson("/api/bandeja/aprobar", { id, ...datos });
+export function aprobarBorrador(id: string, datos: AprobacionBorrador, aunqueSeParezca = false): Promise<{ id: string; registro: string }> {
+  return postJson("/api/bandeja/aprobar", { id, ...datos, ...(aunqueSeParezca ? { aunqueSeParezca } : {}) });
+}
+
+/** El registro parecido por el que no se guardó (409 `duplicado`), o `null` si falló por otra cosa. */
+export function parecidoDe(err: unknown): YaRegistrado | null {
+  return err instanceof ApiError && err.body.error === "duplicado" ? (err.body.registro as YaRegistrado) : null;
 }
 
 /** Solo lo que cambió. `null` en cuenta o subcategoría: sin ella. */
@@ -265,6 +271,31 @@ export function editarBorrador(id: string, cambios: CambiosBorrador): Promise<{ 
 /** Lo deja descartado (pasa a Archivados, como en el iPhone). */
 export function descartarBorrador(id: string): Promise<{ id: string }> {
   return postJson("/api/bandeja/descartar", { id });
+}
+
+/** «Volver a pendientes», desde Archivados. */
+export function devolverBorrador(id: string): Promise<{ id: string }> {
+  return postJson("/api/bandeja/devolver", { id });
+}
+
+/** «Eliminar para siempre», desde Archivados. */
+export function eliminarBorrador(id: string): Promise<{ id: string }> {
+  return postJson("/api/bandeja/eliminar", { id });
+}
+
+/** «Es el mismo»: `llega` pasa a ser parte de `sostiene`. */
+export function unirBorradores(sostiene: string, llega: string): Promise<{ id: string; unido: string }> {
+  return postJson("/api/bandeja/unir", { sostiene, llega });
+}
+
+/** «Sí, es ese pago». */
+export function esEsePago(id: string, pago: string): Promise<{ id: string; unido: string }> {
+  return postJson("/api/bandeja/es-pago", { id, pago });
+}
+
+/** Cada fuente vuelve como un pendiente aparte. */
+export function separarBorrador(id: string): Promise<{ id: string; separados: { id: string; importe: number | null }[] }> {
+  return postJson("/api/bandeja/separar", { id });
 }
 
 // ─── Cuentas, categorías, subcategorías y etiquetas directo en la nube (escritura directa, parte 4) ────────────
@@ -535,6 +566,7 @@ export function motivoDeEscritura(err: unknown): string {
     no_permitido: "no_permitido",
     sin_permiso_de_escritura: "permiso",
     conflicto: "conflicto",
+    duplicado: "duplicado",
     limite: "limite",
   };
   return (typeof e === "string" && mapa[e]) || "otro";

@@ -65,8 +65,22 @@ export const WEB_RPCS_SALDO = ["web_set_initial_balance"] as const;
 /** La de web8_02 (YAL-598, YAL-606): cuántas de las últimas cuotas de una compra van adelantadas. */
 export const WEB_RPCS_CUOTAS = ["web_adelantar_cuotas"] as const;
 
+/**
+ * Las siete de web9_01 (YAL-821): los pendientes de un pago planificado o unidos, Archivados, y unir o separar. Sin ella
+ * aplicada, la Bandeja enseña esos pendientes solo para leer y no ofrece lo demás.
+ */
+export const WEB_RPCS_BANDEJA = [
+  "web_edit_linked_draft",
+  "web_approve_linked_draft",
+  "web_discard_linked_draft",
+  "web_return_draft",
+  "web_delete_draft",
+  "web_join_drafts",
+  "web_separate_draft",
+] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

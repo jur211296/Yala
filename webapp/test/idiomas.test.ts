@@ -90,6 +90,10 @@ const SAME_AS_SPANISH = new Set([
   "form.saldoInicial",
   // «Editar perfil» es igual en portugués (`profile.edit` de la app en pt-BR y pt-PT).
   "editarPerfil",
+  // En portugués, iguales en la app: `bandejaUnir.planned.*.estimate` y `scheduled.view.record` (YAL-821).
+  "estimado",
+  "antesEstimado",
+  "verRegistro",
   // Iguales en portugués en la app (`bankEmail.copyCode` y `notifications.lunchTime.name` de pt-BR y pt-PT; paridad 8/9).
   "correo.copiarCodigo",
   "alertas.tipo.lunchTime",

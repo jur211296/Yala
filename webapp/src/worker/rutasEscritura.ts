@@ -18,6 +18,7 @@ import type { ToolContext } from "../../../shared-core/src/toolCore";
 import type { Env } from "./env";
 import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
 import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
+import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UNIR_BORRADORES } from "./escrituraBandejaUnion";
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
@@ -88,6 +89,11 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/bandeja/aprobar", APROBAR_BORRADOR],
   ["/api/bandeja/editar", EDITAR_BORRADOR],
   ["/api/bandeja/descartar", DESCARTAR_BORRADOR],
+  ["/api/bandeja/devolver", DEVOLVER_BORRADOR],
+  ["/api/bandeja/eliminar", ELIMINAR_BORRADOR],
+  ["/api/bandeja/unir", UNIR_BORRADORES],
+  ["/api/bandeja/es-pago", ES_ESE_PAGO],
+  ["/api/bandeja/separar", SEPARAR_BORRADOR],
   ["/api/cuentas/guardar", GUARDAR_CUENTA],
   ["/api/cuentas/archivar", ARCHIVAR_CUENTA],
   ["/api/categorias/guardar", GUARDAR_CATEGORIA],

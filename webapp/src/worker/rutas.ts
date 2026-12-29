@@ -10,10 +10,10 @@
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import type { ToolContext } from "../../../shared-core/src/toolCore";
-import { bandeja, categorias, pagos, panel, presupuestos } from "./data";
+import { categorias, pagos, panel, presupuestos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
-import { archivados } from "./lecturas/bandeja";
+import { archivados, pendientes as leerPendientes } from "./lecturas/bandeja";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuentaEditable } from "./escrituraCatalogos";
 import { planificacionEditable } from "./escrituraPlanificacion";
@@ -54,12 +54,12 @@ export interface RutaDeLectura {
 
 const completa = (leer: RutaDeLectura["leer"]): RutaDeLectura => ({ alcance: "completa", leer });
 
-/** Cuántos pendientes enseña la Bandeja (el tope de `data.bandeja`). */
+/** Cuántos pendientes enseña la Bandeja (`TOPE` de `lecturas/bandeja.ts`). */
 export const BANDEJA_TOPE = 200;
 
 /** Lo pendiente en la Bandeja del iPhone y lo enviado que aún no recogió. `hayMas`: hay más pendientes que el tope. */
 async function bandejaConTope({ lector, env, sub, nowMs }: Lectura) {
-  const [pendientes, enviados] = await Promise.all([bandeja(lector), queuedWebDrafts(env, sub, nowMs)]);
+  const [{ pendientes, preguntas }, enviados] = await Promise.all([leerPendientes(lector), queuedWebDrafts(env, sub, nowMs)]);
   let hayMas = false;
   if (pendientes.length >= BANDEJA_TOPE) {
     // Si esta segunda lectura falla, la Bandeja sale igual: con el tope lleno, lo prudente es decir que puede haber más.
@@ -70,7 +70,7 @@ async function bandejaConTope({ lector, env, sub, nowMs }: Lectura) {
         () => true,
       );
   }
-  return { pendientes, enviados, hayMas };
+  return { pendientes, preguntas, enviados, hayMas };
 }
 
 const RUTAS = new Map<string, RutaDeLectura>([

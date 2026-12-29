@@ -28,7 +28,6 @@ import { UPCOMING_DAYS } from "../../../shared-core/src/webCore";
 import { distribucionDelMes } from "./lecturas/estadisticas";
 import { proximoCobro } from "./lecturas/pagos";
 import { listaDePresupuestos } from "./lecturas/presupuestos";
-import { pendientes, type Borrador } from "./lecturas/bandeja";
 import { chargeKey, paidCharges, type LinkedTx } from "./paid";
 import type { Env } from "./env";
 import type { Fetcher } from "./egress";
@@ -165,13 +164,4 @@ export async function presupuestos(ctx: ToolContext) {
 
 export async function categorias(ctx: ToolContext) {
   return core("listar_categorias").run(ctx, {});
-}
-
-/**
- * Los borradores pendientes de la Bandeja del iPhone (los que ya recogió y aún no confirmó ni descartó), con su origen,
- * lo que les falta, unidos y «Ya registrado» (lote 14: `lecturas/bandeja.ts`). Sin el permiso de `web5_01`, con las
- * columnas de siempre.
- */
-export async function bandeja(ctx: ToolContext): Promise<Borrador[]> {
-  return (await pendientes(ctx)).pendientes;
 }

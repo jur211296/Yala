@@ -27,9 +27,12 @@ export function importeDe(raw: number | string | null): number | null {
   return n == null || !Number.isFinite(n) ? null : n;
 }
 
-/** Se puede completar desde la web: pendiente y no de un grupo (esos se completan desde el grupo, en el iPhone). */
+/**
+ * Se puede completar desde la web: pendiente y no de un grupo (esos se completan desde el grupo, en el iPhone). El que sale
+ * de un pago planificado o está unido, solo si la nube ya sabe cerrarlo entero (`web9_01`): si no, se enseña para leer.
+ */
 export function editableEnLaWeb(b: Borrador): boolean {
-  return !b.estado && !b.esDeGrupo;
+  return !b.estado && !b.esDeGrupo && (!b.enlazado || b.sePuede);
 }
 
 /** Lo que trae el borrador. Sin fecha propia, la de llegada: la que usa el iPhone al aprobar (`effectiveDate`). */
