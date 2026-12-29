@@ -8,7 +8,7 @@
  * - presupuesto (`Budget`): nombre (120), período (`weekly`, `monthly`, `yearly` o `unique` con sus dos días) y la unidad
  *   de coherencia `budget` ENTERA cada vez que cambia una de sus seis columnas (límite positivo, divisa, naturalezas,
  *   subcategorías, cuentas y etiquetas): las que no cambian viajan con el valor que ya tenían. Al crear, lo que pone la
- *   app: activo, sin favorito, sin alertas y contando los gastos compartidos. La regla del límite («según lo que ganas»,
+ *   app: activo, sin favorito, sin alertas y contando tu parte de los gastos de grupo, salvo que se apague. La regla del límite («según lo que ganas»,
  *   con su porcentaje, o «según lo que gastas») va en sus dos columnas como la guarda la app: solo un mensual sigue una, y
  *   «fijo» viaja NULL. Su lectura va aparte (`leerExtras`): si el rol no ve esas columnas, el resto se edita igual.
  * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional, monto al mes, color y sus cuentas. La divisa
@@ -182,7 +182,7 @@ async function unaFila<T>(ctx: ToolContext, tabla: string, cols: string, id: str
 // ─── Presupuestos ──────────────────────────────────────────────────────────────────────────────────────────────
 
 export const GRUPO_BUDGET = ["limit_amount", "currency_code", "natures", "subcategory_ids", "account_ids", "tag_refs"] as const;
-const COLS_BUDGET = "sync_id,name,currency_code,limit_amount,period_type,start_date,end_date,natures,subcategory_ids,account_ids,tag_refs,is_active";
+const COLS_BUDGET = "sync_id,name,currency_code,limit_amount,period_type,start_date,end_date,natures,subcategory_ids,account_ids,tag_refs,is_active,include_shared_expenses";
 
 interface FilaBudget {
   sync_id: string;
@@ -197,6 +197,7 @@ interface FilaBudget {
   account_ids: string[] | null;
   tag_refs: string[] | null;
   is_active: boolean | null;
+  include_shared_expenses: boolean | null;
 }
 
 /** Las reglas del límite, con el nombre de la web y el valor crudo que guarda la app (`LimiteDelPresupuesto.Regla`). */
@@ -238,6 +239,8 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
   if (!naturalezas.ok) return naturalezas;
   const activo = opcional(o, "activo", (v) => (typeof v === "boolean" ? v : null));
   if (!activo.ok) return activo;
+  const conGrupos = opcional(o, "con_grupos", (v) => (typeof v === "boolean" ? v : null));
+  if (!conGrupos.ok) return conGrupos;
   const regla = opcional(o, "regla", (v) => (typeof v === "string" && Object.hasOwn(REGLAS, v) ? (v as Regla) : null));
   if (!regla.ok) return regla;
   const porcentaje = opcional(o, "porcentaje", porcentajeDe);
@@ -259,6 +262,7 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
   if (etiquetas.v !== undefined) deseado.tag_refs = etiquetas.v;
   if (naturalezas.v !== undefined) deseado.natures = naturalezas.v;
   if (activo.v !== undefined) deseado.is_active = activo.v;
+  if (conGrupos.v !== undefined) deseado.include_shared_expenses = conGrupos.v;
 
   // El período: un presupuesto único lleva sus dos días (`BudgetEditorView.uniqueRangeIsValid`); los demás, ninguno.
   if (nuevo || periodo.v !== undefined || desde.v !== undefined || hasta.v !== undefined) {
@@ -301,7 +305,7 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
       is_favorite: false,
       favorite_order: 0,
       alert_enabled: false,
-      include_shared_expenses: true,
+      include_shared_expenses: deseado.include_shared_expenses ?? true,
     });
   }
   return guardar(p, "web_upsert_budget", "budgets", id, guardada, deseado, GRUPO_BUDGET);
@@ -644,6 +648,7 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
         regla: regla?.tipo ?? "fijo",
         porcentaje: regla?.porcentaje ?? null,
         activo: f.is_active !== false,
+        con_grupos: f.include_shared_expenses !== false,
       },
     };
   }
