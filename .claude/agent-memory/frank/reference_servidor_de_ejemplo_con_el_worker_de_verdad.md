@@ -27,6 +27,9 @@ los filtros) detrás de un `http` que sirve `dist/client`. Copia en la Max:
   `WebSocket` de Node 26 contra el `chrome-headless-shell` de la caché; `clic:Texto`, `js:…`, `oscuro`, idioma
   `es-PE`): `~/Claude/entregas/Yala-2026-12-18-cuotas-adelanto-parcial-web/herramientas/` (`server.mts`, `capturar.mjs`).
   Un botón solo con ícono se pulsa por `js:` y su `aria-label`: el clic por texto no lo encuentra.
+- Para Pagos planificados (vencido, estimado, lunes y jueves, uno que empieza el mes que viene) con la fecha REAL en vez del
+  reloj fijo, para que el Panel y el servidor digan el mismo mes: `~/Claude/entregas/Yala--paridad-pagos/arnes/` (Max). El
+  «antes» necesita también los `*.json` de la raíz del repo junto a `webapp/`.
 - Desde `webapp/`: `WEB=$PWD PORT=8802 npx vite-node <ruta>/server.mts` (`vite-node` ya viene con vitest). Con
   `node --experimental-strip-types` no arranca: `fakes.ts` usa propiedades de parámetro (medido el 2026-12-17, Node 26).
 - El build de la página sale en `webapp/dist/client`, no en `dist/`: sirviendo `dist/` el servidor cae al primer GET.
