@@ -434,7 +434,7 @@ struct CategoriesTabView: View {
             && subcategorySpending.isEmpty
             && tagSpending.isEmpty
             && !viewModel.sankeyData.hasFlow
-            && needTrendPoints.allSatisfy { $0.total == 0 }
+            && needTrendPoints.allSatisfy { point in SubcategoryNeed.allCases.allSatisfy { point.amount(for: $0) == 0 } }
     }
 
     // MARK: - Analysis Header Section
@@ -883,7 +883,7 @@ struct CategoriesTabView: View {
     }
 
     private func askAboutNeed(_ need: SubcategoryNeed) {
-        let amount = needTrendPoints.reduce(0) { $0 + $1.amount(for: need) }
+        let amount = NeedTrendHelper.netAmount(of: need, in: needTrendPoints)
         askAboutSegment(.need(need), name: need.displayName, amount: amount) {
             viewModel.selectedNeeds = [need]
         }

@@ -732,7 +732,7 @@
 "panel.fxPnL.sheetIntroFormat" = "Nous comparons ce que ton argent dans d'autres devises vaut aujourd'hui en %@ avec sa valeur à son arrivée sur tes comptes. La différence, c'est ce que le taux de change t'a donné ou repris, sans que tu fasses quoi que ce soit.";
 "panel.fxPnL.rowRatesFormat" = "Arrivé à %1$@ · aujourd'hui à %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "Le taux d'entrée est une moyenne de tous tes enregistrements dans cette devise, pas celui de chaque achat pris séparément.";
+"panel.fxPnL.averageNote" = "Le taux d'entrée est celui de l'argent que tu as encore : ce que tu as dépensé sort de ce qui est entré en premier.";
 "panel.fxPnL.estimatedRateNote" = "Une conversion a utilisé un taux qui n'était pas celui du jour : ces chiffres sont donc approximatifs.";
 
 "widget.today" = "Aujourd'hui";
@@ -9986,7 +9986,7 @@
 "connectedBrowsers.link.confirm" = "Confirmer avec Face ID";
 "connectedBrowsers.link.faceIDReason" = "Confirme que tu veux ouvrir ton Yala dans ce navigateur.";
 "connectedBrowsers.link.doneTitle" = "Navigateur associé";
-"connectedBrowsers.link.doneBody" = "%@ affiche maintenant ton Yala, en lecture seule. Tu peux le déconnecter d’ici à tout moment.";
+"connectedBrowsers.link.doneBody" = "%@ affiche maintenant ton Yala. Tu peux le déconnecter d’ici à tout moment.";
 "connectedBrowsers.link.doneButton" = "OK";
 "connectedBrowsers.link.problem.invalidCode" = "Ce code n’est pas un code Yala web. Vérifie qu’il a 8 caractères.";
 "connectedBrowsers.link.problem.expired" = "Le code a expiré ou a déjà été utilisé. Demande-en un autre sur Yala web.";

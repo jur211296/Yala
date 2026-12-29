@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "COMPARATIVA-ETIQUETA-HEREDA-LADO"
+  ],
+  "coverage": "unit:YalaTests/ParidadIphoneTests — bajo «Ingresos», una etiqueta, moneda o necesidad es un ingreso.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/PivotTableCalculator.swift"
+  ]
+}

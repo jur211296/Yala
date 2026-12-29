@@ -69,7 +69,7 @@ struct CompraEnCuotasEditorView: View {
     // Cuotas
     @State private var cuotas = 6
     @State private var conIntereses = false
-    @State private var teaTexto = ""
+    @State private var teaCampo = TeaEditable()
     /// Con intereses (card YAL-400): la persona escribe la TEA o la cuota que cobra el banco; con la cuota, Yala deriva la
     /// TEA (`InteresCuotasLogic.teaDesdeCuota`) y guarda la TEA.
     @State private var interesDesde: InteresDesde = .tea
@@ -253,7 +253,7 @@ struct CompraEnCuotasEditorView: View {
                 switch interesDesde {
                 case .tea:
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        TextField(Cuotas24Text.editorRate, text: $teaTexto, prompt: Text(Cuotas24Text.editorRate))
+                        TextField(Cuotas24Text.editorRate, text: $teaCampo.texto, prompt: Text(Cuotas24Text.editorRate))
                             .amountKeyboard()
                             .accessibilityIdentifier("cuotas_editor_rate")
                         Text(Cuotas24Text.editorRateFooter)
@@ -425,8 +425,7 @@ struct CompraEnCuotasEditorView: View {
         guard conIntereses else { return 0 }
         switch interesDesde {
         case .tea:
-            let pct = AmountInputHelper.parseDecimal(teaTexto)
-            return pct.isFinite && pct > 0 ? pct / 100 : 0
+            return teaCampo.fraccion()
         case .cuota:
             if case .tea(let derivada) = desdeCuota { return derivada }
             return 0
@@ -465,14 +464,14 @@ struct CompraEnCuotasEditorView: View {
     private func llevarElDato(a nuevo: InteresDesde) {
         switch nuevo {
         case .cuota:
-            let teaEscrita = AmountInputHelper.parseDecimal(teaTexto)
-            guard cuotaBancoTexto.trimmingCharacters(in: .whitespaces).isEmpty, teaEscrita.isFinite, teaEscrita > 0,
-                  let plan = CuotasCalculo.plan(monto: monto, tea: teaEscrita / 100, cuotas: cuotas) else { return }
+            let teaEscrita = teaCampo.fraccion()
+            guard cuotaBancoTexto.trimmingCharacters(in: .whitespaces).isEmpty, teaEscrita > 0,
+                  let plan = CuotasCalculo.plan(monto: monto, tea: teaEscrita, cuotas: cuotas) else { return }
             cuotaBancoTexto = MontoEditableLocal.texto(plan.cuota)
         case .tea:
-            guard teaTexto.trimmingCharacters(in: .whitespaces).isEmpty,
+            guard teaCampo.estaVacia,
                   case .tea(let derivada) = desdeCuota else { return }
-            teaTexto = MontoEditableLocal.texto(derivada * 100)
+            teaCampo.poner(derivada)
         }
     }
 
@@ -567,7 +566,7 @@ struct CompraEnCuotasEditorView: View {
         if case .previa(let previa) = modo, let elegidas = previa.elegidas {
             cuotas = min(max(elegidas.cuotas, 2), 60)
             conIntereses = elegidas.tea > 0
-            if elegidas.tea > 0 { teaTexto = MontoEditableLocal.texto(elegidas.tea * 100) }
+            if elegidas.tea > 0 { teaCampo.poner(elegidas.tea) }
             // Sin tope (card YAL-389): lo que trae un registro guardado puede pasar de 3 meses, y acotarlo movería la
             // primera cuota al guardar; el selector lo ofrece (`opcionesDeGracia`).
             mesesDeGracia = max(0, elegidas.mesesDeGracia)
@@ -578,9 +577,8 @@ struct CompraEnCuotasEditorView: View {
               let terms = CreditCardReminderScheduler.installmentTerms(of: item) else { return }
         cuotas = min(max(terms.cuotas, 2), 60)
         conIntereses = terms.tea > 0
-        if terms.tea > 0 {
-            teaTexto = MontoEditableLocal.texto(terms.tea * 100)
-        }
+        // Con la tasa exacta: si la persona no la toca, se guarda la misma y la cuota no se mueve.
+        if terms.tea > 0 { teaCampo.poner(terms.tea) }
         // La base y la gracia de lo guardado: antes la gracia solo miraba hacia adelante desde hoy, y una primera cuota
         // anterior (iba en cuotas desde la compra) salía con 0 y al guardar se movía al corte siguiente a hoy.
         let guardada = CompraEnCuotasLogic.baseGuardada(

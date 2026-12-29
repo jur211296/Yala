@@ -988,9 +988,11 @@ struct InsightsCalculator {
             // pagos planificados que se repiten —el alquiler incluido—, y la tarjeta «Suscripciones» decía S/ 2,753 al
             // mes a dos pantallazos de «Suscripciones activas: 4 · S/ 223» (auditoría UX 2.2 · lote 11 · B2).
             guard payment.paymentCategory == PaymentCategory.subscription.rawValue else { continue }
+            // Solo gastos, y cada una por lo que cuesta al mes: un seguro de S/ 360 al año son S/ 30 (EST-02, 29-dic-2026).
+            guard payment.transactionType != TransactionType.income.rawValue else { continue }
 
             let amount = convertedAmount(payment.amount, from: payment.currencyCode, to: currencyCode, on: now, converter: converter)
-            total += amount
+            total += amount * EquivalenteMensual.multiplicador(de: payment)
         }
 
         return total
@@ -1037,9 +1039,11 @@ struct InsightsCalculator {
         for payment in scheduledPayments {
             guard payment.isActive else { continue }
 
+            // Lo que cuesta al mes, y solo gastos: la IA lee estas dos cifras como total mensual.
             let amount = convertedAmount(payment.amount, from: payment.currencyCode, to: currencyCode, on: now, converter: converter)
+                * EquivalenteMensual.multiplicador(de: payment)
 
-            if payment.isRecurring {
+            if payment.isRecurring, payment.transactionType != TransactionType.income.rawValue {
                 if payment.paymentCategory == PaymentCategory.subscription.rawValue {
                     subscriptionCount += 1
                     subscriptionMonthly += amount

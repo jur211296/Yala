@@ -69,8 +69,14 @@ primera (van por magnitud), con ancho mínimo 0, y una tarta solo pinta lo posit
 
 **Los widgets de inicio, igual (YAL-740, 23-dic-2026)**: `WidgetInsightsLogic.netExpenseSlices` va con signo, el centro es el gasto
 del período y el porcentaje se mide contra `breakdownBase`, la copia de `BreakdownSide.base` para la extensión. Pin:
-`WidgetsConSignoTests`. Los desgloses que suman magnitudes (día de la semana, etiquetas, Sankey y presupuestos) no son totales
+`WidgetsConSignoTests`. Los desgloses que suman magnitudes (día de la semana, etiquetas y presupuestos) no son totales
 del período y no se tocaron: si alguno pasa a pintarse como el total del mes, alinéalo antes.
+
+**El flujo de dinero y las necesidades, también con signo (YAL-830, 29-dic-2026; sustituye «el Sankey suma magnitudes» del
+23-dic).** En `SankeyFlowCalculator` lo que queda en cero o negativo no se dibuja ni cuenta en su total, como en la web, y una
+subcategoría puede medir más que su categoría (sus hermanas devolvieron): los enlaces se pintan por parte, no por importe.
+`NeedTrendPoint` guarda el neto de cada día, que puede ser negativo: el total de un período sale de
+`NeedTrendHelper.netAmount`, y el valor absoluto es solo el alto de la barra. Pin: `YalaTests/ParidadIphone/`.
 
 **Editar una devolución conserva su signo (23-dic-2026).** El formulario enseña el importe sin signo, así que ponerlo solo por el
 tipo la volvía un gasto. Lo decide `NewTransactionViewModel.signedAmountToSave` y, en la web, `esDevolucion`

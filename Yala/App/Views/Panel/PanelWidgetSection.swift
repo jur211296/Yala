@@ -599,7 +599,7 @@ private struct PanelNeedTrendSection: View {
             grouping: viewModel.needGrouping,
             interval: viewModel.currentInterval,
             onSelectNeed: { need in
-                let amount = viewModel.needTrendPoints.reduce(0) { $0 + $1.amount(for: need) }
+                let amount = NeedTrendHelper.netAmount(of: need, in: viewModel.needTrendPoints)
                 askPanelSegment(
                     askSegmentFilter, viewModel: viewModel, target: .need(need),
                     name: need.displayName, amount: amount,

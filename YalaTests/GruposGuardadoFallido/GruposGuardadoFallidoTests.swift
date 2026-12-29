@@ -239,7 +239,7 @@ struct GruposGuardadoFallidoTests {
 
     // MARK: - 3. Borrar un pago planificado con la pata real de un gasto de grupo
 
-    @Test("Borrar un pago planificado conserva el registro de este mes que es pata de un gasto de grupo, y borra el resto")
+    @Test("Borrar un pago planificado conserva sus registros, también el que es pata de un gasto de grupo")
     func deletingAScheduledPayment_keepsTheGroupLeg() throws {
         let dir = freshDir()
         defer { discardTestStoreDirectory(dir) }
@@ -257,7 +257,7 @@ struct GruposGuardadoFallidoTests {
         groupLeg.splitExpenseID = expenseID
         groupLeg.splitGroupZoneID = "zona-viaje"
         context.insert(groupLeg)
-        // Un registro planificado del mismo mes que no es de ningún grupo: se borra como siempre.
+        // Un registro planificado del mismo mes que no es de ningún grupo: también se queda (Jürgen, 29-dic-2026).
         let plain = TransactionItem(date: monthStart, amount: -80, currencyCode: "PEN", note: "Internet")
         plain.scheduledPaymentID = paymentID
         context.insert(plain)
@@ -270,11 +270,10 @@ struct GruposGuardadoFallidoTests {
 
         let fresh = ModelContext(context.container)
         let remaining = try fresh.fetch(FetchDescriptor<TransactionItem>())
-        #expect(remaining.count == 1)
-        let kept = try #require(remaining.first)
-        #expect(kept.persistentModelID == groupLegID)
+        #expect(remaining.count == 2)
+        let kept = try #require(remaining.first { $0.persistentModelID == groupLegID })
         #expect(kept.splitExpenseID == expenseID)
-        #expect(kept.scheduledPaymentID == nil)
+        #expect(remaining.allSatisfy { $0.scheduledPaymentID == nil })
         #expect(try fresh.fetchCount(FetchDescriptor<ScheduledPayment>()) == 0)
     }
 

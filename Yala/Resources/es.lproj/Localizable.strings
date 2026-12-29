@@ -734,7 +734,7 @@
 "panel.fxPnL.sheetIntroFormat" = "Comparamos lo que tu dinero en otras monedas vale hoy en %@ con lo que valía cuando entró a tus cuentas. La diferencia es lo que el tipo de cambio te dio o te quitó, sin que tú hicieras nada.";
 "panel.fxPnL.rowRatesFormat" = "Entró a %1$@ · hoy a %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "El tipo de cambio de entrada es un promedio de todos tus registros en esa moneda, no el de cada compra por separado.";
+"panel.fxPnL.averageNote" = "El tipo de cambio de entrada es el del dinero que todavía tienes: lo que gastaste sale de lo que entró primero.";
 "panel.fxPnL.estimatedRateNote" = "Alguna conversión usó un tipo de cambio que no era el de hoy, así que estas cifras son aproximadas.";
 
 "widget.today" = "Hoy";
@@ -10006,7 +10006,7 @@
 "connectedBrowsers.link.confirm" = "Confirmar con Face ID";
 "connectedBrowsers.link.faceIDReason" = "Confirma que quieres abrir tu Yala en ese navegador.";
 "connectedBrowsers.link.doneTitle" = "Navegador vinculado";
-"connectedBrowsers.link.doneBody" = "%@ ya muestra tu Yala, en lectura. Puedes cerrarlo desde aquí cuando quieras.";
+"connectedBrowsers.link.doneBody" = "%@ ya muestra tu Yala. Puedes cerrarlo desde aquí cuando quieras.";
 "connectedBrowsers.link.doneButton" = "Listo";
 "connectedBrowsers.link.problem.invalidCode" = "Ese código no es de Yala web. Revisa que tenga 8 caracteres.";
 "connectedBrowsers.link.problem.expired" = "El código caducó o ya se usó. Pide otro en Yala web.";

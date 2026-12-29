@@ -1157,7 +1157,7 @@ nonisolated enum L10n {
                 String(format: ls("panel.fxPnL.rowValueTodayFormat", comment: "Per-currency row: what that balance is worth today in the preferred currency. %@ is the formatted amount"), value)
             }
             static var averageNote: String {
-                ls("panel.fxPnL.averageNote", comment: "Honest caveat: the entry rate is a weighted average, not a per-purchase lot")
+                ls("panel.fxPnL.averageNote", comment: "The entry rate is that of the money you still hold (first in, first out)")
             }
             static var estimatedRateNote: String {
                 ls("panel.fxPnL.estimatedRateNote", comment: "Caveat shown when some conversion used a rate that was not today's")

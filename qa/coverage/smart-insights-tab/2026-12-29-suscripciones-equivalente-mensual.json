@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "SUSCRIPCIONES-EQUIVALENTE-MENSUAL"
+  ],
+  "coverage": "unit:YalaTests/ParidadIphoneTests — 45 al mes y 360 al año son 75 al mes, y un ingreso no cuenta. La misma pieza la usa Yala IA.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/InsightsCalculator.swift",
+    "Yala/App/Logic/EquivalenteMensual.swift",
+    "Yala/Services/Chat/FullFinancialContextBuilder.swift"
+  ]
+}

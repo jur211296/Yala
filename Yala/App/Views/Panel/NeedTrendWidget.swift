@@ -45,7 +45,9 @@ struct NeedTrendWidget: View {
     var headerInfoButton: AnyView? = nil
 
     private var totalAmount: Double {
-        trendPoints.reduce(0) { $0 + NeedSelectionLogic.amount(of: $1, for: selectedNeeds) }
+        SubcategoryNeed.allCases
+            .filter { NeedSelectionLogic.includes($0, in: selectedNeeds) }
+            .reduce(0) { $0 + NeedTrendHelper.netAmount(of: $1, in: trendPoints) }
     }
 
     private var variation: Double? {
@@ -62,17 +64,14 @@ struct NeedTrendWidget: View {
         PreviousPeriodHelper.previousInterval(for: period, mode: comparisonMode, customRange: nil)
     }
 
-    /// Totals per need across `trendPoints` — single-pass aggregation reused by the
-    /// `.small` and `.medium` layouts instead of 4 separate `.reduce(…)` calls.
+    /// Lo gastado en cada necesidad en el período, con las devoluciones restadas. Lo usan los tamaños `.small` y `.medium`.
     private var needTotals: (essential: Double, priority: Double, optional: Double, unclassified: Double) {
-        var e = 0.0, p = 0.0, o = 0.0, u = 0.0
-        for point in trendPoints {
-            e += point.essential
-            p += point.priority
-            o += point.optional
-            u += point.unclassified
-        }
-        return (e, p, o, u)
+        (
+            NeedTrendHelper.netAmount(of: .essential, in: trendPoints),
+            NeedTrendHelper.netAmount(of: .priority, in: trendPoints),
+            NeedTrendHelper.netAmount(of: .optional, in: trendPoints),
+            NeedTrendHelper.netAmount(of: .unclassified, in: trendPoints)
+        )
     }
 
     private var comparisonText: String {
@@ -174,11 +173,13 @@ struct NeedTrendWidget: View {
             (.priority, totals.priority),
             (.optional, totals.optional),
         ]
-        if totals.unclassified > 0 {
+        if totals.unclassified != 0 {
             entries.append((.unclassified, totals.unclassified))
         }
 
         let total = entries.reduce(0) { $0 + $1.amount }
+        // Con una necesidad en negativo, el reparto va entre las que suman (`BreakdownSide`).
+        let base = BreakdownSide.base(entries.map(\.amount))
 
         return VStack(alignment: .leading, spacing: DS.Spacing.md) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
@@ -202,7 +203,7 @@ struct NeedTrendWidget: View {
                     smallNeedRow(
                         need: entry.need,
                         amount: entry.amount,
-                        ratio: total > 0 ? (entry.amount / total) : 0
+                        ratio: BreakdownSide.percentage(entry.amount, of: base) / 100
                     )
                 }
             }
@@ -388,7 +389,7 @@ struct NeedTrendWidget: View {
                     )
 
                     // Unclassified Bar (only if has value)
-                    if unclassifiedTotal > 0 {
+                    if unclassifiedTotal != 0 {
                         NeedCompactBar(
                             need: .unclassified,
                             amount: unclassifiedTotal,
@@ -527,8 +528,9 @@ struct NeedTrendChartView: View {
 
     // MARK: - Average Line Logic
 
+    /// Con más devoluciones que gastos el promedio queda bajo el eje, que empieza en cero: no se dibuja.
     private var shouldShowTotalAverage: Bool {
-        appPreferences.averageLineMode == 1 && points.count >= 2
+        appPreferences.averageLineMode == 1 && points.count >= 2 && totalAverageValue >= 0
     }
 
     private var shouldShowSegmentedAverage: Bool {
@@ -545,7 +547,7 @@ struct NeedTrendChartView: View {
         let values: [(date: Date, amount: Double)] = points.map {
             (date: $0.date, amount: NeedSelectionLogic.amount(of: $0, for: selectedNeeds))
         }
-        return AverageSegment.compute(from: values, barGrouping: grouping)
+        return AverageSegment.compute(from: values, barGrouping: grouping).filter { $0.average >= 0 }
     }
 
     var body: some View {
@@ -651,22 +653,22 @@ struct NeedTrendChartView: View {
                             .foregroundStyle(.thSecondaryText)
 
                         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                            if selectedData.essential > 0 {
+                            if selectedData.essential != 0 {
                                 TooltipRow(
                                     need: .essential, amount: selectedData.essential,
                                     currencyCode: currencyCode)
                             }
-                            if selectedData.priority > 0 {
+                            if selectedData.priority != 0 {
                                 TooltipRow(
                                     need: .priority, amount: selectedData.priority,
                                     currencyCode: currencyCode)
                             }
-                            if selectedData.optional > 0 {
+                            if selectedData.optional != 0 {
                                 TooltipRow(
                                     need: .optional, amount: selectedData.optional,
                                     currencyCode: currencyCode)
                             }
-                            if selectedData.unclassified > 0 {
+                            if selectedData.unclassified != 0 {
                                 TooltipRow(
                                     need: .unclassified, amount: selectedData.unclassified,
                                     currencyCode: currencyCode)
@@ -773,7 +775,7 @@ struct NeedTrendChartView: View {
                         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xs))
                 }
             }
-        } else if appPreferences.averageLineMode == 2 && points.count >= 2 {
+        } else if appPreferences.averageLineMode == 2 && points.count >= 2 && totalAverageValue >= 0 {
             RuleMark(y: .value("Avg", totalAverageValue))
                 .foregroundStyle(.thSecondaryText.opacity(0.5))
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
@@ -788,8 +790,12 @@ struct NeedTrendChartView: View {
     private func calculateMaxValue() -> Double {
         guard !points.isEmpty else { return 100 }
 
-        // Las barras de las necesidades elegidas van apiladas: el máximo es el de su suma (todas, sin filtro).
-        return points.map { NeedSelectionLogic.amount(of: $0, for: selectedNeeds) }.max() ?? 100
+        // Las barras de las necesidades elegidas van apiladas: el máximo es el de la suma de sus altos (todas, sin filtro).
+        return points.map { point in
+            SubcategoryNeed.allCases
+                .filter { NeedSelectionLogic.includes($0, in: selectedNeeds) }
+                .reduce(0) { $0 + abs(point.amount(for: $1)) }
+        }.max() ?? 100
     }
 
     private static let fullDayFormatter: DateFormatter = {
@@ -848,23 +854,24 @@ struct NeedTrendChartView: View {
         }
     }
 
+    /// El alto de cada barra: la magnitud del día. Una devolución suelta se ve como barra; en los totales resta.
     private func flattenData(_ points: [NeedTrendPoint]) -> [ChartItem] {
         var items: [ChartItem] = []
         for point in points {
             // Add all natures
             if shouldShow(.essential) {
                 items.append(
-                    ChartItem(date: point.date, need: .essential, amount: point.essential))
+                    ChartItem(date: point.date, need: .essential, amount: abs(point.essential)))
             }
             if shouldShow(.priority) {
-                items.append(ChartItem(date: point.date, need: .priority, amount: point.priority))
+                items.append(ChartItem(date: point.date, need: .priority, amount: abs(point.priority)))
             }
             if shouldShow(.optional) {
-                items.append(ChartItem(date: point.date, need: .optional, amount: point.optional))
+                items.append(ChartItem(date: point.date, need: .optional, amount: abs(point.optional)))
             }
             if shouldShow(.unclassified) {  // Only show if > 0 or if logic requires?
                 items.append(
-                    ChartItem(date: point.date, need: .unclassified, amount: point.unclassified))
+                    ChartItem(date: point.date, need: .unclassified, amount: abs(point.unclassified)))
             }
         }
         return items
@@ -893,11 +900,11 @@ struct NeedLegendView: View {
 
     var body: some View {
         // Horizontal Grid or Flex
-        let essentials = points.reduce(0) { $0 + $1.essential }
-        let priorities = points.reduce(0) { $0 + $1.priority }
-        let optionals = points.reduce(0) { $0 + $1.optional }
-        let unclassified = points.reduce(0) { $0 + $1.unclassified }
-        let total = essentials + priorities + optionals + unclassified
+        let essentials = NeedTrendHelper.netAmount(of: .essential, in: points)
+        let priorities = NeedTrendHelper.netAmount(of: .priority, in: points)
+        let optionals = NeedTrendHelper.netAmount(of: .optional, in: points)
+        let unclassified = NeedTrendHelper.netAmount(of: .unclassified, in: points)
+        let total = BreakdownSide.base([essentials, priorities, optionals, unclassified])
 
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DS.Spacing.sm) {
@@ -913,7 +920,7 @@ struct NeedLegendView: View {
                     need: .optional, amount: optionals, total: total,
                     isSelected: NeedSelectionLogic.includes(.optional, in: selectedNeeds),
                     onTap: { onSelect(.optional) })
-                if unclassified > 0 {
+                if unclassified != 0 {
                     CompactLegendChip(
                         need: .unclassified, amount: unclassified, total: total,
                         isSelected: NeedSelectionLogic.includes(.unclassified, in: selectedNeeds),
@@ -964,8 +971,7 @@ struct LegendItem: View {
     }
 
     private func formattedPercent(_ value: Double, _ total: Double) -> String {
-        guard total > 0 else { return "0%" }
-        let pct = value / total
+        let pct = BreakdownSide.percentage(value, of: total) / 100
         return needPercentFormatter.string(from: NSNumber(value: pct)) ?? "0%"
     }
 }
@@ -1009,8 +1015,7 @@ struct CompactLegendChip: View {
     }
 
     private func formattedPercent(_ value: Double, _ total: Double) -> String {
-        guard total > 0 else { return "0%" }
-        let pct = value / total
+        let pct = BreakdownSide.percentage(value, of: total) / 100
         return needPercentFormatter.string(from: NSNumber(value: pct)) ?? "0%"
     }
 }

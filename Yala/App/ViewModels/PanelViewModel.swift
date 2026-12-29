@@ -2081,10 +2081,7 @@ final class PanelViewModel {
             if amountCondition.isActive, !amountCondition.matches(signedAmount: transaction.amount) { return false }
 
             // Search/Note Filter
-            if !searchText.isEmpty {
-                let noteMatches = transaction.note?.localizedCaseInsensitiveContains(searchText) ?? false
-                if !noteMatches { return false }
-            }
+            if !FilterService.noteMatches(transaction.note, searchText: searchText) { return false }
 
             return true
         }

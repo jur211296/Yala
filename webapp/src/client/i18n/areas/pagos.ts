@@ -37,6 +37,7 @@ const ES = {
     borrarSeguro: "Toca otra vez para borrar",
     creado: "Pago creado",
     borrado: "Pago borrado",
+    deshacer: "Deshacer",
     bloqueado: "Este pago es de un grupo, un préstamo o una venta en cuotas: se cambia en tu iPhone.",
     nota: "Lo que crees o cambies aquí llega a tu iPhone. Para marcar un pago como pagado o saltar una fecha, usa tu iPhone.",
     errores: {
@@ -134,6 +135,7 @@ const EN: typeof ES = {
     borrarSeguro: "Tap again to delete",
     creado: "Payment created",
     borrado: "Payment deleted",
+    deshacer: "Undo",
     bloqueado: "This payment belongs to a group, a loan or an installment sale: change it on your iPhone.",
     nota: "What you create or change here reaches your iPhone. To mark a payment as paid or skip a date, use your iPhone.",
     errores: {
@@ -229,6 +231,7 @@ const PT_BR: typeof ES = {
     borrarSeguro: "Toque de novo para excluir",
     creado: "Pagamento criado",
     borrado: "Pagamento excluído",
+    deshacer: "Desfazer",
     bloqueado: "Este pagamento é de um grupo, de um empréstimo ou de uma venda parcelada: mude-o no iPhone.",
     nota: "O que você criar ou mudar aqui chega ao seu iPhone. Para marcar um pagamento como pago ou pular uma data, use seu iPhone.",
     errores: {
@@ -325,6 +328,7 @@ const PT_PT: typeof ES = {
     borrarSeguro: "Toca outra vez para eliminar",
     creado: "Pagamento criado",
     borrado: "Pagamento eliminado",
+    deshacer: "Anular",
     bloqueado: "Este pagamento é de um grupo, de um empréstimo ou de uma venda a prestações: muda-o no iPhone.",
     nota: "O que criares ou mudares aqui chega ao teu iPhone. Para marcar um pagamento como pago ou saltar uma data, usa o teu iPhone.",
     errores: {
@@ -376,6 +380,7 @@ const FR: typeof ES = {
     borrarSeguro: "Touche encore pour supprimer",
     creado: "Paiement créé",
     borrado: "Paiement supprimé",
+    deshacer: "Annuler",
     bloqueado: "Ce paiement appartient à un groupe, un prêt ou une vente à tempérament : modifie-le sur ton iPhone.",
     nota: "Ce que tu crées ou modifies ici arrive sur ton iPhone. Pour marquer un paiement comme payé ou sauter une date, utilise ton iPhone.",
     errores: {
@@ -471,6 +476,7 @@ const DE: typeof ES = {
     borrarSeguro: "Zum Löschen erneut tippen",
     creado: "Zahlung erstellt",
     borrado: "Zahlung gelöscht",
+    deshacer: "Rückgängig",
     bloqueado: "Diese Zahlung gehört zu einer Gruppe, einem Kredit oder einem Ratenverkauf: ändere sie auf dem iPhone.",
     nota: "Was du hier erstellst oder änderst, kommt auf dein iPhone. Um eine Zahlung als bezahlt zu markieren oder ein Datum zu überspringen, nutze dein iPhone.",
     errores: {
@@ -566,6 +572,7 @@ const IT: typeof ES = {
     borrarSeguro: "Tocca di nuovo per eliminare",
     creado: "Pagamento creato",
     borrado: "Pagamento eliminato",
+    deshacer: "Annulla",
     bloqueado: "Questo pagamento è di un gruppo, un prestito o una vendita a rate: modificalo sul tuo iPhone.",
     nota: "Quello che crei o modifichi qui arriva sul tuo iPhone. Per segnare un pagamento come pagato o saltare una data, usa il tuo iPhone.",
     errores: {
@@ -661,6 +668,7 @@ const NL: typeof ES = {
     borrarSeguro: "Tik nogmaals om te verwijderen",
     creado: "Betaling aangemaakt",
     borrado: "Betaling verwijderd",
+    deshacer: "Ongedaan maken",
     bloqueado: "Deze betaling hoort bij een groep, een lening of een verkoop in termijnen: wijzig hem op je iPhone.",
     nota: "Wat je hier maakt of wijzigt, komt op je iPhone. Om een betaling als betaald te markeren of een datum over te slaan, gebruik je iPhone.",
     errores: {
@@ -756,6 +764,7 @@ const PL: typeof ES = {
     borrarSeguro: "Dotknij ponownie, aby usunąć",
     creado: "Płatność utworzona",
     borrado: "Płatność usunięta",
+    deshacer: "Cofnij",
     bloqueado: "Ta płatność dotyczy grupy, pożyczki lub sprzedaży ratalnej: zmień ją na iPhonie.",
     nota: "To, co tu utworzysz lub zmienisz, trafi na iPhone'a. Aby oznaczyć płatność jako zapłaconą lub pominąć datę, użyj iPhone'a.",
     errores: {
@@ -851,6 +860,7 @@ const JA: typeof ES = {
     borrarSeguro: "もう一度タップして削除",
     creado: "支払いを作成しました",
     borrado: "支払いを削除しました",
+    deshacer: "元に戻す",
     bloqueado: "この支払いはグループ、ローン、分割販売のものです。iPhoneで変更してください。",
     nota: "ここで作成・変更した内容はiPhoneにも届きます。支払い済みにする、または日付をスキップするにはiPhoneを使ってください。",
     errores: {
@@ -946,6 +956,7 @@ const ZH: typeof ES = {
     borrarSeguro: "再点一次以删除",
     creado: "付款已创建",
     borrado: "付款已删除",
+    deshacer: "撤销",
     bloqueado: "此付款属于群组、贷款或分期销售：请在 iPhone 上修改。",
     nota: "在这里创建或修改的内容会同步到 iPhone。要将付款标为已付或跳过某个日期，请用 iPhone。",
     errores: {

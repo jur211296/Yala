@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "NAVEGADOR-VINCULADO-SIN-EN-LECTURA"
+  ],
+  "coverage": "unit:YalaTests/ParidadIphoneTests — el aviso de navegador vinculado ya no dice «en lectura», en los 16 idiomas.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/Resources/*.lproj/Localizable.strings"
+  ]
+}

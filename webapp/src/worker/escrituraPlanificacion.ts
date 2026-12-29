@@ -31,6 +31,7 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
+import { leerLazos } from "./lecturas/bandejaLazos";
 import { metas as leerMetas } from "./lecturas/metas";
 import { extrasDe, leerExtras } from "./lecturas/presupuestos";
 import type { MetaEditable, PagoEditable, PresupuestoEditable } from "../client/app/api";
@@ -172,6 +173,36 @@ function borrador(fn: WebRpc): RutaDeEscritura {
       return { ok: true, status: 200, body: { id, borrada: true } };
     },
   };
+}
+
+/**
+ * Borrar un pago planificado y quitar sus borradores pendientes de la Bandeja, como `deleteScheduledPayment` de la app. Sus
+ * registros se quedan (decisión de Jürgen del 29-dic-2026). El pago primero: si la base no lo deja (Grupos), los borradores
+ * no se tocan.
+ */
+async function borrarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const r = await borrador("web_delete_scheduled_payment").escribir(p);
+  const id = uuid(objeto(p.cuerpo)?.id);
+  if (r.ok && id) await quitarBorradores(p, id);
+  return r;
+}
+
+/**
+ * Descartar y eliminar cada uno: la base solo elimina lo archivado, y con el pago ya borrado no hay fecha que saltar
+ * (`web_inbox_move_payment`). Uno unido a otro aviso se queda: dentro lleva una compra de verdad por revisar. Si algo falla,
+ * o la nube no tiene web9_01, el borrador sigue en la Bandeja y el pago está borrado igual.
+ */
+async function quitarBorradores(p: PeticionDeEscritura, pago: string): Promise<void> {
+  try {
+    const lazos = await leerLazos(p.lector, [["payment_ref", `eq.${pago}`], ["status_raw", "eq.pending"]]);
+    for (const [id, lazo] of lazos ?? []) {
+      if (lazo.joined) continue;
+      const d = await p.rpc("web_discard_linked_draft", { p_sync_id: id, p_occurrence: null, p_payment: null, p_row_hlc: p.reloj.siguiente() });
+      if (d.ok) await p.rpc("web_delete_draft", { p_sync_id: id, p_row_hlc: p.reloj.siguiente() });
+    }
+  } catch (err) {
+    console.error(JSON.stringify({ evento: "web_borradores_de_pago", error: err instanceof Error ? err.name : "desconocido" }));
+  }
 }
 
 async function unaFila<T>(ctx: ToolContext, tabla: string, cols: string, id: string): Promise<T | null> {
@@ -692,4 +723,4 @@ export const BORRAR_PRESUPUESTO: RutaDeEscritura = borrador("web_delete_budget")
 export const GUARDAR_META: RutaDeEscritura = { escribir: guardarMeta };
 export const BORRAR_META: RutaDeEscritura = borrador("web_delete_savings_goal");
 export const GUARDAR_PAGO: RutaDeEscritura = { escribir: guardarPago };
-export const BORRAR_PAGO: RutaDeEscritura = borrador("web_delete_scheduled_payment");
+export const BORRAR_PAGO: RutaDeEscritura = { escribir: borrarPago };

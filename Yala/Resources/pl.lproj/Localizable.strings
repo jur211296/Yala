@@ -734,7 +734,7 @@
 "panel.fxPnL.sheetIntroFormat" = "Porównujemy, ile Twoje pieniądze w innych walutach są dziś warte w %@, z ich wartością w chwili, gdy trafiły na Twoje konta. Różnica to to, co dał Ci lub zabrał kurs walut, bez żadnego działania z Twojej strony.";
 "panel.fxPnL.rowRatesFormat" = "Wpłynęło po %1$@ · dziś po %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "Kurs wejścia to średnia ze wszystkich Twoich operacji w tej walucie, a nie kurs każdego zakupu z osobna.";
+"panel.fxPnL.averageNote" = "Kurs wejścia to kurs pieniędzy, które wciąż masz: to, co wydałeś, schodzi z tego, co wpłynęło najpierw.";
 "panel.fxPnL.estimatedRateNote" = "Któreś przeliczenie użyło kursu innego niż dzisiejszy, więc te liczby są przybliżone.";
 
 "widget.today" = "Dzisiaj";
@@ -9997,7 +9997,7 @@
 "connectedBrowsers.link.confirm" = "Potwierdź Face ID";
 "connectedBrowsers.link.faceIDReason" = "Potwierdź, że chcesz otworzyć Yala w tej przeglądarce.";
 "connectedBrowsers.link.doneTitle" = "Przeglądarka połączona";
-"connectedBrowsers.link.doneBody" = "%@ pokazuje teraz twoje Yala, tylko do odczytu. W każdej chwili możesz ją stąd wylogować.";
+"connectedBrowsers.link.doneBody" = "%@ pokazuje teraz twoje Yala. W każdej chwili możesz ją stąd wylogować.";
 "connectedBrowsers.link.doneButton" = "Gotowe";
 "connectedBrowsers.link.problem.invalidCode" = "To nie jest kod Yala web. Sprawdź, czy ma 8 znaków.";
 "connectedBrowsers.link.problem.expired" = "Kod wygasł lub został już użyty. Wyświetl nowy w Yala web.";

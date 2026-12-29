@@ -522,7 +522,7 @@ async function contexto(ctx: ToolContext) {
   return { prefs, tz, hoy: dayInZone(ctx.now, tz), hoyUtc: todayUtcKey(ctx), fw: firstWeekday(prefs, {}) };
 }
 
-/** `GET /api/pagos/mes?mes=AAAA-MM`. */
+/** `GET /api/pagos/mes?mes=AAAA-MM&sin=<id>`. `sin`: el pago que espera su borrado, que no sale ni cuenta en los totales. */
 export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise<MesDePagos> {
   const { prefs, tz, hoy, hoyUtc, fw } = await contexto(ctx);
   const mes = leerMes(q.get("mes"), hoy);
@@ -533,7 +533,8 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
   const hastaMes = mes > monthStart(hoy) ? mes : monthStart(hoy);
   const from = zonedDayStartUtc(addDays(desdeMes, -1), tz).toISOString();
   const to = zonedDayStartUtc(addDays(monthEnd(hastaMes), 2), tz).toISOString();
-  const [payments, linked, lookup, tasas] = await Promise.all([
+  const sin = q.get("sin")?.toLowerCase();
+  const [leidos, linked, lookup, tasas] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code"],
@@ -545,6 +546,7 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
     loadLookup(ctx),
     loadRates(ctx, hoyUtc),
   ]);
+  const payments = { ...leidos, rows: leidos.rows.filter((p) => p.sync_id.toLowerCase() !== sin) };
   const divisa = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code)).code;
   const soloGastos = await soloGastosP;
   const pagos = soloGastos ? payments.rows.filter((p) => p.transaction_type !== "income") : payments.rows;
