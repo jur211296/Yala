@@ -95,6 +95,8 @@ const SAME_AS_SPANISH = new Set([
   "alertas.tipo.lunchTime",
   // «Saldo inicial» es igual en portugués (`account.initialBalance` de pt-BR y pt-PT; paridad 9/9).
   "saldo",
+  // «Mostrar a Yala IA» es igual en portugués (`mascotavacios.ajustes.mostrar` de pt-BR y pt-PT).
+  "mostrarGota",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);
