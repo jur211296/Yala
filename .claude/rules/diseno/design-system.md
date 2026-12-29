@@ -91,6 +91,11 @@ paths:
   toca `toggle.switches.firstMatch`. (3) **Un `NavigationLink` en `List` pinta su chevron**: quita el propio o salen
   dos. La lista monta solo las celdas visibles, así que un XCUITest que busca filas baja hasta ellas.
 
+- **Editar un movimiento se ve igual en toda la app (Jürgen, 2026-12-28).** También en la conciliación
+  (`ConciliadorEditarFilaSheet`): nombre centrado, monto grande con `AmountCurrencyCapsule`, `SelectionChip` de categoría,
+  fecha abajo y «Guardar» ancho, con las piezas de Nuevo registro y la Bandeja; nunca un `Form`. Lo que viene del banco va
+  en su sitio como texto, con candado y sin control apagado. Pin: `YalaTests/ConciliadorEditarFila/`.
+
 - **Un flujo por pasos que se hace FUERA de Yala es un `YalaStepGuide`** (`DesignSystem/StepGuide.swift`,
   2026-10-02, referencia del 15-sep en `docs/design/referencias/`): progreso doble en la barra, cabecera con datos,
   pasos con hilo y un solo botón (el del paso activo), «Lo que vas a ver», garantía y dos salidas al pie. Hoy lo usan
