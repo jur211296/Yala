@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-panel-cifras-distintas
-status: backlog
+status: done
 priority: high
 area: "web, panel"
 created: 2026-12-29
@@ -87,3 +87,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-827). Pruebas en `webapp/test/paridad-panel/` y `YalaTests/ParidadPanel/`.
+
+- **PANEL-02** «Últimos registros» va por fecha de registro, dentro del período y con los filtros del Panel (`/api/panel/ultimos`). El gasto del día 1 registrado el 29 sale el primero.
+- **PANEL-07** Un traspaso con otra divisa al otro lado cuenta como compra, a la tasa de sus dos importes: S/ 3,700 a US$ 1,000 y el dólar a 3.80 dan S/ 100.
+- **PANEL-08** Con cuentas filtradas, el saldo, «Tu dinero hoy», las entradas y salidas del mes y el tipo de cambio son los de esas cuentas: S/ 1,200, no S/ 5,000. El filtro de moneda no los mueve, como en el iPhone.
+- **PANEL-11** Se cambió el iPhone, por decisión de Jürgen: «Tu gasto del mes» cuenta hasta hoy.
+- **PANEL-12** La racha se lee hacia atrás mientras no se corte: 200 días dicen 200.
+- **PANEL-36** Los días 1 y 2 de «Este mes» sale «Día 1 de 31» con dos atajos, sin comparar con el mes anterior.

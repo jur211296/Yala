@@ -1,10 +1,10 @@
 ---
 id: 2026-12-28-web-salud-financiera-ignora-solo-gastos
-status: backlog
+status: done
 priority: medium
 area: web
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 source: Encontrado al rediseñar Estadísticas (YAL-810).
 ---
 # App web: la salud financiera no se entera de «Solo gastos»
@@ -16,3 +16,7 @@ source: Encontrado al rediseñar Estadísticas (YAL-810).
 **Qué falta.** Que la lectura reciba esa preferencia, con una prueba que la siembre y espere `solo_gastos: true`. Ninguna prueba lo cubre hoy.
 
 **Mientras tanto.** El texto de «Para decidir hoy» en Estadísticas ya usa la preferencia de la pantalla; la nota, no.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-827), junto con PANEL-04. `saludFinanciera.ts` lee la preferencia aparte, sin tocar `loadPrefs`, que comparten el conector y el gateway. Una prueba la siembra y espera `solo_gastos: true`.
