@@ -11,6 +11,10 @@
  *     recibe la tarjeta, como Apple Pay, que de noche no la abre. Si ninguno la recibe por eso, el aviso va ahora, sin
  *     sonido (`callado`), y el gasto queda en la Bandeja. Un teléfono que no mandó su silencio sigue como antes.
  *     La notificación única de Apple Pay + correo hace lo mismo a la hora en que sale (YAL-666).
+ *  1c. **Live Activities apagadas** (YAL-819): APNs acepta el `start` de un teléfono que las tiene apagadas y iOS no enseña
+ *     nada, así que el aviso llegaba a los 5 minutos. La app lo dice (`activas: false`) y a ese teléfono no se le manda: si
+ *     ninguno abre la tarjeta, el aviso va ahora; si otro la abre, el apagado recibe el suyo ahora (`avisarApagados`) y el de
+ *     los 5 minutos se lo salta.
  *  4. **Si el registro de Apple Pay del mismo pago llega después** (`retirarApplePayRepetida`, desde
  *     `POST /mail/applepay-pendiente`): la tarjeta de Apple Pay repetida se retira y esta se queda, con su hora de salida.
  *     Su aviso pasa a llevar el identificador de la notificación de respaldo de Apple Pay, para que quede una sola (YAL-661).
@@ -43,6 +47,7 @@ import type { DraftPayload } from "../store";
 import { CORREO_TARJETA_ICONO, CORREO_TARJETA_VIDA_MS, enlaceCorreo, estadoTarjetaCorreo, pushDeInicio, type EstadoTarjetaCorreo } from "./contrato";
 import {
   actividadesDe,
+  apuntarAvisados,
   asentarCierre,
   avisoDe,
   borrarFila,
@@ -82,8 +87,8 @@ function fallo(donde: string, err: unknown): void {
 /**
  * Abre la tarjeta en los teléfonos de la cuenta. `true` si al menos uno la recibió: entonces el aviso espera 5 minutos.
  * También `true` si ninguno la recibió porque todos los que la admiten están en sus horas de silencio (YAL-654): entonces
- * el aviso ya salió aquí, sin sonido (`avisarCallado`). `false` (apagada, ingreso, sin token, no cabe, APNs la rechaza o
- * cualquier error): el aviso va ahora, como siempre. Nunca lanza.
+ * el aviso ya salió aquí, sin sonido (`avisarCallado`). `false` (apagada, ingreso, sin token, Live Activities apagadas en
+ * todos los teléfonos, no cabe, APNs la rechaza o cualquier error): el aviso va ahora, como siempre. Nunca lanza.
  */
 export async function abrirTarjetaCorreo(
   env: Env,
@@ -98,19 +103,21 @@ export async function abrirTarjetaCorreo(
   if (!tarjetaCorreoEncendida(env) || !isBankMailExpense(payload)) return false;
   let callados = 0;
   let canal: Canal | null = null;
+  const apagados: { tokenAviso?: string; callado: boolean }[] = [];
   try {
     const pushes: { t: TokenInicioConSilencio; req: NonNullable<ReturnType<typeof pushDeInicio>> }[] = [];
     for (const t of await listarTokensInicio(env, userId)) {
+      const callado = enSilencio(t.silencio, now);
+      if (t.apagadas) apagados.push({ tokenAviso: t.tokenAviso, callado });
       // De noche ese teléfono no abre tarjeta, como Apple Pay.
-      if (enSilencio(t.silencio, now)) {
-        callados++;
-        continue;
-      }
+      if (callado) callados++;
+      if (callado || t.apagadas) continue;
       const req = pushDeInicio(draftId, payload, t, now);
       if (req) pushes.push({ t, req });
     }
     if (pushes.length === 0) {
-      if (callados === 0) return false;
+      // Con uno despierto que las tiene apagadas, el aviso de siempre, con sonido: va igual a todos (`todosEnSilencio`).
+      if (callados === 0 || apagados.some((a) => !a.callado)) return false;
       // Todos los teléfonos que la abrirían están en silencio: sin tarjeta, el aviso ahora y sin sonar. Si no sale, no se
       // repite con sonido: el gasto ya está en la Bandeja.
       const r = await avisarCallado(env, userId, draftId, payload);
@@ -137,8 +144,9 @@ export async function abrirTarjetaCorreo(
       } else if (resultado === "token_invalido") await olvidarTokenInicio(env, userId, t.token).catch((e) => fallo("olvidar token", e));
     }
     const detalle = canalCorreoEncendido(env) ? ` porCanal=${porCanal}` : "";
-    console.log(`[correo-tarjeta] abrir enviadas=${abiertas} de=${pushes.length} silencio=${callados}${detalle}`);
+    console.log(`[correo-tarjeta] abrir enviadas=${abiertas} de=${pushes.length} silencio=${callados} apagadas=${apagados.length}${detalle}`);
     if (abiertas > 0) {
+      await avisarApagados(env, userId, draftId, payload, apagados, send);
       // Solo la abrieron teléfonos con token: un `end` a un canal sin nadie contaría como cierre y no retiraría nada.
       if (canal && !escuchan) await borrarCanalDe(env, userId, draftId, canalParaGuardar(canal), canales);
       return true;
@@ -151,6 +159,32 @@ export async function abrirTarjetaCorreo(
   // Ninguna salió: la fila sobra, porque el aviso va ahora. Si no se pudiera borrar, el cron lo repetiría a los 5 minutos.
   await borrarFila(env, userId, draftId).catch((e) => fallo("borrar fila", e));
   return false;
+}
+
+/**
+ * El aviso de siempre, ahora, a los teléfonos con las Live Activities apagadas cuando otro de la cuenta sí abrió la tarjeta
+ * (YAL-819). Va después de abrirla: si ninguna saliera, el aviso ya va a todos. Los que lo reciben quedan apuntados; el que
+ * no lo recibe (o no dijo su token de notificaciones) entra en el de los 5 minutos, como antes. Nunca lanza.
+ */
+async function avisarApagados(
+  env: Env,
+  userId: string,
+  draftId: string,
+  payload: DraftPayload,
+  apagados: { tokenAviso?: string; callado: boolean }[],
+  send: LiveActivitySender,
+): Promise<void> {
+  const avisados: string[] = [];
+  try {
+    for (const { tokenAviso, callado } of apagados) {
+      if (!tokenAviso) continue;
+      const r = await sendBankMailNotice(env, userId, draftId, payload, send, { callado, solo: [tokenAviso] });
+      if (r.delivered > 0) avisados.push(tokenAviso);
+    }
+    if (avisados.length > 0) await apuntarAvisados(env, userId, draftId, avisados);
+  } catch (err) {
+    fallo("avisar apagados", err);
+  }
 }
 
 /**
@@ -313,6 +347,8 @@ export type AvisoSender = (
   payload: DraftPayload,
   unico?: AvisoUnico,
   callado?: boolean,
+  /** Los teléfonos que ya lo recibieron (YAL-819), por su token de notificaciones. */
+  excepto?: string[],
 ) => Promise<BankMailNoticeResult>;
 
 // --- La notificación única de Apple Pay + correo (decisión 3B, YAL-649) -------------------------------------------------
@@ -335,6 +371,8 @@ const APPLEPAY_PREFIJO = "applepay:";
  */
 interface AvisoGuardado extends DraftPayload {
   aviso_unico?: { referencia: string; mail_draft_id: string };
+  /** Teléfonos con las Live Activities apagadas que ya recibieron el aviso al llegar el gasto (YAL-819). */
+  avisados?: string[];
 }
 
 /** El `draft_id` de la fila de la notificación única: el uuid del pago, el mismo que la app manda a `/usada`. */
@@ -475,10 +513,10 @@ async function todosEnSilencio(env: Env, userId: string, now: number): Promise<b
 }
 
 /** El aviso guardado de una fila: el borrador, y si es una notificación única, de qué pago y qué borrador del correo. */
-function leerAviso(aviso: string): { payload: DraftPayload; draftId?: string; unico?: AvisoUnico } {
-  const { aviso_unico, ...payload } = JSON.parse(aviso) as AvisoGuardado;
-  if (!aviso_unico) return { payload };
-  return { payload, draftId: aviso_unico.mail_draft_id, unico: { referencia: aviso_unico.referencia } };
+function leerAviso(aviso: string): { payload: DraftPayload; draftId?: string; unico?: AvisoUnico; avisados?: string[] } {
+  const { aviso_unico, avisados, ...payload } = JSON.parse(aviso) as AvisoGuardado;
+  if (!aviso_unico) return { payload, avisados };
+  return { payload, avisados, draftId: aviso_unico.mail_draft_id, unico: { referencia: aviso_unico.referencia } };
 }
 
 /** El `aviso_unico` guardado, o `null` si no lo lleva o el aviso no se puede leer. */
@@ -509,7 +547,8 @@ export async function cerrarTarjetasCorreoVencidas(
   env: Env,
   now = Date.now(),
   send: LiveActivitySender = sendPush,
-  avisar: AvisoSender = (e, u, d, p, unico, callado) => sendBankMailNotice(e, u, d, p, send, { unico, callado }),
+  avisar: AvisoSender = (e, u, d, p, unico, callado, excepto) =>
+    sendBankMailNotice(e, u, d, p, send, { unico, callado, excepto }),
   canales: CanalesApns = CANALES_APNS,
 ): Promise<ResumenTarjetasCorreo> {
   const resumen: ResumenTarjetasCorreo = { cerradas: 0, avisos: 0, reintentar: 0, sinPermiso: 0 };
@@ -560,8 +599,10 @@ export async function cerrarTarjetasCorreoVencidas(
           continue;
         }
         const r = leido.unico
-          ? await avisar(env, userId, leido.draftId ?? draftId, leido.payload, leido.unico, await todosEnSilencio(env, userId, now))
-          : await avisar(env, userId, draftId, leido.payload);
+          ? await avisar(env, userId, leido.draftId ?? draftId, leido.payload, leido.unico, await todosEnSilencio(env, userId, now), leido.avisados)
+          : leido.avisados
+            ? await avisar(env, userId, draftId, leido.payload, undefined, undefined, leido.avisados)
+            : await avisar(env, userId, draftId, leido.payload);
         if (r.delivered === 0 && r.transient && reintenta) {
           await soltar(env, userId, draftId, "aviso_en");
           resumen.reintentar++;

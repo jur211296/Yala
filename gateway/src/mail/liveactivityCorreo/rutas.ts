@@ -15,6 +15,10 @@
  *                                              teléfono. `silencio` = {encendido, desde, hasta, huso} (YAL-654): dentro de
  *                                              esas horas el servidor no abre la tarjeta. Sin él, o ilegible, como antes.
  *                                              Responde {ok, encendido}. Se guarda aunque la bandera esté apagada.
+ *                                              Opcionales (YAL-819): `activas: false` = Live Activities apagadas en ese
+ *                                              teléfono, que recibe el aviso en el acto; `tokenAviso` = su token de
+ *                                              notificaciones, para saber cuál es. Con `activas: false` y `tokenAviso`,
+ *                                              `token` puede faltar (iOS no siempre lo da apagadas). Sin ellos, como antes.
  *   POST /mail/liveactivity/actividad-token  → {draftId, token, sandbox}: con qué retirar esa tarjeta. Responde {ok}.
  *   POST /mail/liveactivity/usada            → {draftId, resultado}: se tocó «Guardar» o «Editar». Responde {ok}.
  *                                              Retira la tarjeta en todos los aparatos de la cuenta (YAL-651).
@@ -38,6 +42,8 @@ type Ctx = Context<{ Bindings: Env }>;
 
 const BODY_MAX_CHARS = 16 * 1024;
 const TOKEN_RE = /^[0-9a-fA-F]{8,400}$/;
+/** El token de notificaciones viaja en la metadata de KV, que admite 1 KB: por eso el tope es menor. */
+const TOKEN_AVISO_RE = /^[0-9a-fA-F]{8,200}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function cuerpo(c: Ctx): Promise<Record<string, unknown> | Response> {
@@ -68,10 +74,14 @@ export async function handleInicioToken(c: Ctx): Promise<Response> {
   if (auth instanceof Response) return auth;
   const r = await cuerpo(c);
   if (r instanceof Response) return r;
+  // `tokenAviso` solo elige entre los teléfonos que `/push/register` ya guardó (con App Attest): nunca es un destino nuevo.
+  const tokenAviso = typeof r.tokenAviso === "string" && TOKEN_AVISO_RE.test(r.tokenAviso) ? r.tokenAviso : undefined;
+  const activas = r.activas !== false;
+  if (!activas && r.token === undefined && tokenAviso) r.token = tokenAviso;
   if (!esToken(r)) return jsonError("yala_bad_request", "token inválido", 400);
   const plantilla = parsePlantilla(r.plantilla);
   if (!plantilla) return jsonError("yala_bad_request", "plantilla inválida", 400);
-  await guardarTokenInicio(c.env, auth.sub, r.token, r.sandbox, plantilla, Date.now(), parseSilencio(r.silencio));
+  await guardarTokenInicio(c.env, auth.sub, r.token, r.sandbox, plantilla, Date.now(), parseSilencio(r.silencio), { activas, tokenAviso });
   return c.json({ ok: true, encendido: tarjetaCorreoEncendida(c.env) });
 }
 

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-29-apagadas-aviso-al-momento"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Correo.swift",
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Gestor.swift"
+  ],
+  "coverage": "2026-12-29 (YAL-819): con las Live Activities apagadas en Ajustes de iOS, el gasto del correo del banco avisa en el acto; con dos teléfonos, cada uno recibe lo suyo una vez; al encenderlas vuelve la tarjeta. Apple Pay y el pago planificado no abren tarjeta y mandan la de siempre. unit:YalaTests/LiveActivities24ApagadasTests y gateway/test/liveactivityApagadas/apagadas.test.ts. manual: el interruptor real de Ajustes en un iPhone.",
+  "lastVerified": "2026-12-29"
+}

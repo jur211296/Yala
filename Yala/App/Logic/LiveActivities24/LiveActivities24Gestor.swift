@@ -23,9 +23,15 @@ import UserNotifications
 @MainActor
 enum LiveActivities24Gestor {
 
+    #if DEBUG
+    /// Las pruebas unitarias las apagan aquí: el permiso de iOS no se puede cambiar desde una prueba.
+    static var habilitadasEnPruebas: Bool?
+    #endif
+
     /// Live Activities encendidas para Yala en Ajustes de iOS.
     static var habilitadas: Bool {
         #if DEBUG
+        if let habilitadasEnPruebas { return habilitadasEnPruebas }
         if ProcessInfo.processInfo.arguments.contains("-uitest-live-activities-off") { return false }
         #endif
         return ActivityAuthorizationInfo().areActivitiesEnabled

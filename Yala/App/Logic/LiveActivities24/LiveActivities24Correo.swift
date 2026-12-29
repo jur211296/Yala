@@ -8,6 +8,8 @@
 //  Lo que hace la app:
 //  - **Registra el permiso de inicio** (`registrarInicio`): el token que da iOS, con los textos en el idioma de Yala. Lo
 //    repite si cambian el token, el idioma, la mascota o la moneda, y cada semana (en el servidor caduca a los 60 días).
+//    Por la misma ruta dice si las Live Activities están apagadas en Ajustes de iOS (YAL-819): entonces el servidor manda la
+//    notificación de siempre en el acto, sin esperar 5 minutos a una tarjeta que iOS no enseña.
 //  - **Manda el token de cada tarjeta abierta** (`seguir`), para que el servidor la pueda cerrar. Si no sale, lo guarda y lo
 //    reintenta al volver a primer plano, al desbloquear o al arrancar (`PermisosCierreCorreo`, YAL-634).
 //  - **Guarda desde la tarjeta** (`guardar`). El borrador puede no haber llegado al teléfono: lo trae y lo aprueba. Con
@@ -375,6 +377,8 @@ enum LiveActivities24Correo {
     private static var tokenDeInicio: String?
     private static var seguidas: Set<String> = []
     private static var registrando = false
+    /// Algo cambió mientras salía un registro: al terminar se mira otra vez.
+    private static var repetirRegistro = false
     static let claveFirma = "liveActivities24.correo.firmaInicio"
     static let claveFirmaEn = "liveActivities24.correo.firmaInicioEn"
     /// El servidor lo olvida a los 60 días; se renueva mucho antes.
@@ -397,6 +401,12 @@ enum LiveActivities24Correo {
                 tokenDeInicio = LiveActivities24PushToken.hex(token)
                 await registrarInicio()
             }
+        }
+        // Apagar o encender las Live Activities en Ajustes de iOS (YAL-819). Con Yala suspendida, iOS lo entrega al volver a
+        // correr; la vuelta a primer plano lo comprueba igual (`AppBootstrapper`).
+        Task { @MainActor in
+            let permiso = ActivityAuthorizationInfo()
+            await observarPermiso(permiso.activityEnablementUpdates) { await registrarInicio() }
         }
         Task { @MainActor in
             for await actividad in Activity<TarjetaBancoCorreoAtributos>.activityUpdates { seguir(actividad) }
@@ -483,20 +493,54 @@ enum LiveActivities24Correo {
 
     /// Manda el permiso de inicio si hace falta. Lo llaman el token nuevo, el cambio de idioma y la vuelta a primer plano
     /// (que recoge los de la mascota y la moneda, y el correo recién conectado).
-    static func registrarInicio(ahora: Date = .now, defaults: UserDefaults = .standard) async {
-        guard !registrando, let token = tokenDeInicio ?? tokenGuardadoPorIOS, LiveActivities24Gestor.habilitadas,
-              puedeHablarConElServidor else { return }
+    ///
+    /// Con las Live Activities apagadas manda `activas: false` (YAL-819), aunque iOS no dé token de inicio: al servidor le
+    /// basta el de notificaciones. El estado va en la firma: cada cambio se manda una vez, y si no sale, a la siguiente ocasión.
+    static func registrarInicio(
+        ahora: Date = .now, defaults: UserDefaults = .standard, puedeEnviar: Bool? = nil,
+        habilitadas: @MainActor () -> Bool = { LiveActivities24Gestor.habilitadas },
+        tokenDeTarjeta: @MainActor () -> String? = { tokenDeInicio ?? tokenGuardadoPorIOS },
+        tokenDeAviso: @MainActor () -> String? = { PushTokenRegistrar.shared.storedToken },
+        enviar: @MainActor ([String: Any]) async -> Bool? = {
+            await BankEmailDraftService.makeClient().avisarTarjetaCorreo(.inicio, $0)
+        }
+    ) async {
+        guard !registrando else {
+            repetirRegistro = true
+            return
+        }
+        guard puedeEnviar ?? puedeHablarConElServidor else { return }
         registrando = true
         defer { registrando = false }
+        repeat {
+            repetirRegistro = false
+            await registrarUnaVez(ahora: ahora, defaults: defaults, activas: habilitadas(), token: tokenDeTarjeta(),
+                                  tokenAviso: tokenDeAviso(), enviar: enviar)
+        } while repetirRegistro
+    }
+
+    private static func registrarUnaVez(
+        ahora: Date, defaults: UserDefaults, activas: Bool, token: String?, tokenAviso: String?,
+        enviar: @MainActor ([String: Any]) async -> Bool?
+    ) async {
+        // Encendidas, sin token no hay con qué abrir la tarjeta; apagadas, basta con que se sepa qué teléfono es.
+        guard token != nil || (!activas && tokenAviso?.isEmpty == false) else { return }
         let cuerpo = cuerpoDeInicio(token: token, sandbox: LiveActivities24PushToken.esSandbox,
                                     mascota: TarjetaVivaMascota.visibleEnLaApp(), moneda: CurrencyDefaults.currentPreferred,
-                                    resolution: LanguageManager.resolved)
+                                    resolution: LanguageManager.resolved, activas: activas, tokenAviso: tokenAviso)
         guard let firma = firma(cuerpo), tocaRegistrar(
             firma: firma, anterior: defaults.string(forKey: claveFirma),
             anteriorEn: defaults.object(forKey: claveFirmaEn) as? Date, ahora: ahora) else { return }
-        guard await BankEmailDraftService.makeClient().avisarTarjetaCorreo(.inicio, cuerpo) == true else { return }
+        guard await enviar(cuerpo) == true else { return }
         defaults.set(firma, forKey: claveFirma)
         defaults.set(ahora, forKey: claveFirmaEn)
+    }
+
+    /// Un registro por cada cambio que entrega iOS. Si el estado no cambió, la firma es la misma y no se manda nada.
+    static func observarPermiso<Cambios: AsyncSequence>(
+        _ cambios: Cambios, alCambiar: @MainActor () async -> Void
+    ) async where Cambios.Element == Bool, Cambios.Failure == Never {
+        for await _ in cambios { await alCambiar() }
     }
 
     private static var tokenGuardadoPorIOS: String? {
@@ -511,17 +555,23 @@ enum LiveActivities24Correo {
     ///     de noche, cuando la de Apple Pay no se abre: con esto, dentro de esas horas no la abre y el aviso sale sin sonar.
     ///     Va en la firma, así que cambiarlo en Ajustes vuelve a registrar en la siguiente vuelta a primer plano.
     ///   - huso: el huso del iPhone (IANA): el servidor mira la hora en él. Cambiar de huso también vuelve a registrar.
-    static func cuerpoDeInicio(token: String, sandbox: Bool, mascota: Bool, moneda: String,
+    ///   - activas: si las Live Activities están encendidas para Yala en Ajustes de iOS (YAL-819).
+    ///   - tokenAviso: el token de notificaciones de este iPhone, para que el servidor sepa a cuál avisar en el acto.
+    static func cuerpoDeInicio(token: String?, sandbox: Bool, mascota: Bool, moneda: String,
                                resolution: LocaleResolution,
                                localeNumeros: String = Locale.current.identifier,
                                silencio: Silencio24 = Ajustes24Almacen.leer().silencio,
-                               huso: String = TimeZone.current.identifier) -> [String: Any] {
+                               huso: String = TimeZone.current.identifier,
+                               activas: Bool = true, tokenAviso: String? = nil) -> [String: Any] {
         var plantilla: [String: Any] = LiveActivities24CorreoTextos.plantilla(resolution: resolution)
         plantilla["mascota"] = mascota
         plantilla["monedaPrincipal"] = moneda
         plantilla["localeNumeros"] = localeNumeros
-        return ["token": token, "sandbox": sandbox, "plantilla": plantilla,
-                "silencio": cuerpoDeSilencio(silencio, huso: huso)]
+        var cuerpo: [String: Any] = ["sandbox": sandbox, "plantilla": plantilla, "activas": activas,
+                                     "silencio": cuerpoDeSilencio(silencio, huso: huso)]
+        if let token { cuerpo["token"] = token }
+        if let tokenAviso, !tokenAviso.isEmpty { cuerpo["tokenAviso"] = tokenAviso }
+        return cuerpo
     }
 
     /// El silencio con los nombres que lee el servidor (`parseSilencio` en `gateway/src/mail/liveactivityCorreo/guardado.ts`).
