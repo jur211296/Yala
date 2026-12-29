@@ -6,8 +6,8 @@
 //  (ranking de comercios: compras, monto y % del gasto) y «Con qué cuenta» (reparto del gasto por cuenta). Se calcula
 //  AQUÍ, en un solo sitio.
 //
-//  La regla es la del gasto del mes del hero del Panel (`HeroBucketsCalculator`), para que las dos vistas sumen esa
-//  misma cifra:
+//  Qué cuenta es la regla del gasto del hero del Panel (`HeroBucketsCalculator`): con el mismo intervalo, las dos vistas
+//  suman esa misma cifra. El intervalo es el de aquí (`mes`):
 //  - fuera los ajustes de saldo, los saldos iniciales, las transferencias y lo que te deben (`balanceAdjustmentType`);
 //  - solo movimientos con cuenta, de una cuenta elegible (con historial y dentro del filtro de cuentas del Panel);
 //  - fuera las patas de préstamo de Grupos (`GroupBridgeStatsAdjustment.isSuppressed`) y, con el ajuste apagado, lo de
@@ -15,8 +15,8 @@
 //  - gasto o ingreso con `TransactionClassificationLogic.isIncome` (la categoría manda; sin categoría, el signo);
 //  - CON SIGNO: una devolución resta de su comercio y de su cuenta (`ingreso-gasto.md`);
 //  - cada importe a la divisa preferida con `CashFlowCalculator.resolvedAmount` (divisas mezcladas);
-//  - el mes es el natural y cierra en 23:59:59 (`CLAUDE.md`, cálculos con fechas): lo fechado el día 1 del mes que
-//    viene a medianoche no cuenta.
+//  - el mes va del día 1 a hoy y cierra en 23:59:59 (`CLAUDE.md`, cálculos con fechas), como «Este mes» en el resto de la
+//    app y como la web: es lo que ya gastaste; lo fechado más adelante no cuenta (Jürgen, 2026-12-29).
 //
 //  Comercio = la descripción del registro, normalizada (`MerchantCanonicalizer`, la clave de los gastos hormiga). Lo
 //  registrado sin descripción no tiene comercio: va a «Sin descripción», así el ranking también suma el gasto del mes.
@@ -86,10 +86,11 @@ enum GastoDelMesCalculo {
         }
     }
 
-    /// El mes natural de `fecha`, cerrando en 23:59:59 del último día.
+    /// El mes de `fecha`, del día 1 al final de ese día (23:59:59): lo fechado más adelante no cuenta hasta que llegue.
     static func mes(de fecha: Date, calendar: Calendar = .current) -> DateInterval? {
-        guard let natural = calendar.dateInterval(of: .month, for: fecha) else { return nil }
-        return DateInterval(start: natural.start, end: max(natural.start, natural.end.addingTimeInterval(-1)))
+        guard let inicio = calendar.dateInterval(of: .month, for: fecha)?.start,
+              let manana = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: fecha)) else { return nil }
+        return DateInterval(start: inicio, end: max(inicio, manana.addingTimeInterval(-1)))
     }
 
     /// Las cuentas cuyos movimientos cuentan: con historial (`keepsHistory`) y dentro del filtro de cuentas, la misma

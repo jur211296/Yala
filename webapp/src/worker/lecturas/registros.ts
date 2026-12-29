@@ -348,6 +348,30 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
   return out;
 }
 
+// ─── «Últimos registros» del Panel ─────────────────────────────────────────────────────────────────────────────
+
+const ULTIMOS = 5;
+const POR_REGISTRO: [string, string] = ["order", "created_at.desc.nullslast,sync_id.desc"];
+
+/**
+ * `GET /api/panel/ultimos?periodo=…&<filtros>`: los cinco que se registraron más recientemente, dentro del período y con los
+ * filtros del Panel. Port de `PanelViewModel.calculateLatestRecordsWidget`: manda cuándo se apuntó, no la fecha del gasto, y
+ * no entran los traspasos, los ajustes de saldo ni lo que no tiene cuenta. En «Solo gastos», el Panel pide `tipo=gasto`.
+ */
+export async function ultimosRegistros(ctx: ToolContext, q: URLSearchParams) {
+  let extra: string[] = [];
+  const lector = conCondiciones(ctx, () => extra);
+  // La fila la arma `buscar_movimientos`, que ordena por la fecha del gasto: aquí solo cambia el orden.
+  const leer = lector.reader.one.bind(lector.reader);
+  lector.reader.one = ((tabla: string, params: [string, string][], limite: number) =>
+    leer(tabla, tabla === "tx_items" ? params.map((p) => (p[0] === "order" ? POR_REGISTRO : p)) : params, limite)) as YalaReader["one"];
+  const [cal, lookup] = await Promise.all([calendarioDe(lector), loadLookup(lector)]);
+  const lim = limitesDe(q, cal) ?? limites({ tipo: "mes" }, cal);
+  extra = [...condiciones(q, lookup, lim, cal.tz), "balance_adjustment_type.is.null", "account_ref.not.is.null"];
+  const { movimientos } = (await buscarMovimientos.run(lector, { limite: ULTIMOS })) as { movimientos: unknown[] };
+  return { movimientos };
+}
+
 // ─── «Te queda» y lo gastado de cada día ───────────────────────────────────────────────────────────────────────
 
 export async function resumenRegistros(ctx: ToolContext, q: URLSearchParams) {

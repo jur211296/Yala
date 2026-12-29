@@ -54,7 +54,7 @@ function textoDias(desde: string, hasta: string, hoy: string): string {
 }
 
 /** El nombre de un período: el suyo o, en un rango, «agosto de 2026», «2024» o sus días. */
-function nombrePeriodo(p: Periodo, cal: Calendario): string {
+export function nombrePeriodo(p: Periodo, cal: Calendario): string {
   if (p.tipo !== "rango") return NOMBRES[p.tipo];
   const { desde, hasta } = limites(p, cal);
   const forma = formaDelRango(p, cal);

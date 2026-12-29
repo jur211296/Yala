@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-solo-gastos-en-toda-la-web-1
-status: backlog
+status: done
 priority: high
 area: "web, panel"
 created: 2026-12-29
@@ -18,7 +18,7 @@ toca:
 
 **Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-solo-gastos-en-toda-la-web-1`: ahí está cada diferencia con su captura.
 
-**Relacionado.** `tickets/backlog/2026-12-28-web-salud-financiera-ignora-solo-gastos.md` describe el mismo fallo de la nota: al hacer este lote se cierran las dos.
+**Relacionado.** `tickets/done/2026-12-28-web-salud-financiera-ignora-solo-gastos.md` describe el mismo fallo de la nota: al hacer este lote se cierran las dos.
 
 ## Arreglos
 
@@ -54,3 +54,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-827). Pruebas en `webapp/test/paridad-panel/`.
+
+- **PANEL-04** La nota lee «Solo gastos» y deja fuera «Lo que te queda»: 86, no 75. Cierra también `tickets/done/2026-12-28-web-salud-financiera-ignora-solo-gastos.md`.
+- **PANEL-09** La cifra grande es el gasto del período elegido, con cuánto cambió: 2,400 en «Mes pasado».
+- **PANEL-10** Cada cuenta enseña lo gastado en el período, también en la barra lateral: S/ 450, no S/ 1,200.

@@ -117,6 +117,12 @@
 .lctas h2 a:hover {
   color: var(--acc);
 }
+.lctas-r {
+  margin: 0;
+  padding: 0 12px 4px;
+  color: var(--ink2);
+  font-size: 13px;
+}
 .lcta {
   display: flex;
   align-items: center;

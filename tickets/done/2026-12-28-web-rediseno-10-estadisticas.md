@@ -29,7 +29,7 @@ source: Pieza 10 de 14 del rediseño de app.yala-app.pe aprobado por Jürgen el 
 
 ## Encontrado, sin tocar
 
-- La nota de salud no se entera de «Solo gastos»: `tickets/backlog/2026-12-28-web-salud-financiera-ignora-solo-gastos.md`.
+- La nota de salud no se entera de «Solo gastos»: `tickets/done/2026-12-28-web-salud-financiera-ignora-solo-gastos.md`.
 - «Gasto por día de la semana» puede diferir un céntimo del total, porque suma días ya redondeados. Ya pasaba antes.
 - `/api/estadisticas/flujo` se queda sin pantalla que lo use. Con él salen del dibujo los pagos planificados, que la maqueta no trae.
 

@@ -7,6 +7,10 @@
  * - Qué cuentas son dinero para usar: `PanelMoneyScopeLogic`.
  * - El detalle: `AccountDetailCalculator` y `AccountSpendingLogic`, con los casos de sus tests en `test/cuentas.test.ts`.
  *
+ * Con el Panel filtrado, `cuentas` recibe `cuenta` y `no_cuenta` y el saldo y el dinero son los de esas cuentas
+ * (`PanelBalanceScopeLogic`: solo ese filtro mueve la cifra). En «Solo gastos» recibe `gastado=<período>` y cada cuenta trae
+ * lo gastado en él, en su divisa (`AccountSpendingLogic.spentByAccount`: lo mueve el período y ningún filtro).
+ *
  * El día de un movimiento es aquí el de su instante en la zona de la persona, no `local_day`: es el que decide el saldo
  * (`computeBalances`), y con otro el último punto de la línea no sería el saldo de la cuenta.
  *
@@ -26,6 +30,7 @@ import {
   hexColor,
   loadLookup,
   loadRates,
+  loadTxInRange,
   resolvePreferredCurrency,
   sfSymbol,
   todayUtcKey,
@@ -35,6 +40,7 @@ import {
 import type { Movimiento } from "../../client/app/api";
 import type { Trozo } from "../../client/app/estadisticas/tipos";
 import { resumenDeCompras, terminos, type CompraLeida, type Terminos } from "./cuotasCalculo";
+import { filtroDeCuentas } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
 import { calendarioDe, conAdelantadas } from "./registros";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Tarjeta } from "./tarjeta";
@@ -59,6 +65,8 @@ export interface CuentaVista {
   en_principal: number | null;
   /** Suma en «Tu dinero hoy». */
   dinero: boolean;
+  /** Lo gastado en el período pedido, en su divisa. Solo si se pidió. */
+  gastado?: number;
 }
 
 /** Una cuenta, o una tarjeta con sus líneas en otra divisa. */
@@ -66,6 +74,8 @@ export interface GrupoDeCuentas extends CuentaVista {
   lineas: CuentaVista[];
   /** Lo de todas sus divisas en la principal. Solo con líneas. */
   total: number | null;
+  /** Lo gastado con todas sus divisas, en la principal. Solo con líneas y si se pidió. */
+  total_gastado?: number | null;
 }
 
 export interface Cuentas {
@@ -75,6 +85,10 @@ export interface Cuentas {
   saldo: { importe: number; aproximado: boolean };
   /** `null`: todo lo que suma es dinero para usar, y la cifra repetiría el saldo. */
   dinero: { importe: number; aproximado: boolean } | null;
+  /** Las que entran en `saldo` y `dinero` según el filtro de cuentas; `null` sin filtro. */
+  filtradas: string[] | null;
+  /** El período de lo gastado (`escribirPeriodo`); `null` si no se pidió. */
+  gastado_en: string | null;
   incompleto: boolean;
 }
 
@@ -175,7 +189,7 @@ function saldos(cuentas: AccountRow[], txs: BalanceTx[], c: Contexto) {
 const sumaSiempre = (c: AccountRow): AccountRow => ({ ...c, is_archived: false, exclude_from_statistics: false });
 
 /** Las cuentas agrupadas, por nombre y con las archivadas detrás. `todas`: con las que se decide de quién es cada línea. */
-function vistas(todas: AccountRow[], porCuenta: ReadonlyMap<string, BalanceTx[]>, c: Contexto, cuales: (id: string) => boolean = () => true): GrupoDeCuentas[] {
+function vistas(todas: AccountRow[], porCuenta: ReadonlyMap<string, BalanceTx[]>, c: Contexto, cuales: (id: string) => boolean = () => true, gastado: ReadonlyMap<string, number> | null = null): GrupoDeCuentas[] {
   const vista = (a: AccountRow): CuentaVista => {
     const txs = porCuenta.get(a.sync_id) ?? [];
     // Ella sola y contando: así lo que aporta sale de la misma cuenta que el total.
@@ -193,6 +207,7 @@ function vistas(todas: AccountRow[], porCuenta: ReadonlyMap<string, BalanceTx[]>
       fuera: suma ? null : a.is_archived === true ? "archivada" : "excluida",
       en_principal: r.total.sin_convertir.length > 0 ? null : r.total.importe,
       dinero: suma && esDinero(a, todas, c.elegidas),
+      ...(gastado ? { gastado: round2(gastado.get(a.sync_id) ?? 0) } : {}),
     };
   };
   return agrupar(todas)
@@ -200,7 +215,10 @@ function vistas(todas: AccountRow[], porCuenta: ReadonlyMap<string, BalanceTx[]>
     .map(({ cuenta, lineas }) => {
       const v = { ...vista(cuenta), lineas: lineas.map(vista) };
       const partes = [v, ...v.lineas].map((m) => m.en_principal);
-      return { ...v, total: lineas.length > 0 && partes.every((p) => p !== null) ? round2(partes.reduce((s: number, p) => s + p!, 0)) : null };
+      const sumar = (ps: (number | null)[]) => (lineas.length > 0 && ps.every((p) => p !== null) ? round2(ps.reduce((s: number, p) => s + p!, 0)) : null);
+      if (!gastado) return { ...v, total: sumar(partes) };
+      const gastos = [v, ...v.lineas].map((m) => convertOn(m.gastado ?? 0, m.divisa, c.divisa, c.hoyUtc, c.rates)?.value ?? null);
+      return { ...v, total: sumar(partes), total_gastado: sumar(gastos) };
     })
     .sort((a, b) => Number(a.archivada) - Number(b.archivada) || a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
 }
@@ -224,9 +242,28 @@ function agruparFilas<T extends { account_ref: string | null }>(filas: readonly 
 
 const POR_ID: [string, string] = ["order", "sync_id.asc"];
 
-export async function cuentas(ctx: ToolContext): Promise<Cuentas> {
-  const [cal, filas, txs, rates, elegidas] = await Promise.all([
-    calendarioDe(ctx),
+/** Lo gastado con cada cuenta en esos días, en la divisa de la cuenta. Una devolución resta. `AccountSpendingLogic`. */
+async function gastadoPorCuenta(ctx: ToolContext, lim: Limites, tz: string): Promise<{ porCuenta: Map<string, number>; truncado: boolean }> {
+  const [lookup, txs] = await Promise.all([loadLookup(ctx), loadTxInRange(ctx, lim.desde, lim.hasta, tz)]);
+  const porCuenta = new Map<string, number>();
+  for (const tx of txs.rows) {
+    const dia = txDay(tx, tz);
+    const importe = num(tx.amount);
+    if (!tx.account_ref || importe === null || dia === null || dia < lim.desde || dia > lim.hasta) continue;
+    if (tx.balance_adjustment_type || isIncomeOf(categoryOf(lookup, tx), tx)) continue;
+    porCuenta.set(tx.account_ref, (porCuenta.get(tx.account_ref) ?? 0) - importe);
+  }
+  return { porCuenta, truncado: txs.truncated };
+}
+
+/** `GET /api/cuentas`, con `cuenta` y `no_cuenta` (el filtro del Panel) y `gastado=<período>` («Solo gastos»), si hacen falta. */
+export async function cuentas(ctx: ToolContext, q: URLSearchParams = new URLSearchParams()): Promise<Cuentas> {
+  const periodo = q.get("gastado") ? leerPeriodo(q.get("gastado")) : null;
+  if (q.get("gastado") && !periodo) throw new InvalidInputError("gastado no es válido");
+  const calP = calendarioDe(ctx);
+  const [cal, gastado, filas, txs, rates, elegidas] = await Promise.all([
+    calP,
+    periodo ? calP.then((cal) => gastadoPorCuenta(ctx, limites(periodo, cal), cal.tz)) : null,
     ctx.reader.all<AccountRow>("accounts", [["select", COLUMNS.accountsLook], NOT_DELETED, POR_ID]),
     ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], POR_ID]),
     loadRates(ctx, todayUtcKey(ctx)),
@@ -236,14 +273,18 @@ export async function cuentas(ctx: ToolContext): Promise<Cuentas> {
   const divisa = resolvePreferredCurrency(cal.prefs, todas.map((a) => a.currency_code)).code;
   const c: Contexto = { divisa, rates, hoy: cal.hoy, hoyUtc: todayUtcKey(ctx), tz: cal.tz, elegidas };
   const total = ({ total: t }: ReturnType<typeof saldos>) => ({ importe: t.importe, aproximado: t.aproximado });
-  const suman = todas.filter(sumsInBalance);
+  const vale = filtroDeCuentas(q, todas);
+  const conFiltro = !!q.get("cuenta") || !!q.get("no_cuenta");
+  const suman = todas.filter((a) => sumsInBalance(a) && vale(a.sync_id));
   const usables = suman.filter((a) => esDinero(a, todas, elegidas));
   return {
     divisa,
-    cuentas: vistas(todas, agruparFilas(txs.rows), c),
+    cuentas: vistas(todas, agruparFilas(txs.rows), c, undefined, gastado?.porCuenta ?? null),
     saldo: total(saldos(suman, txs.rows, c)),
     dinero: usables.length === suman.length ? null : total(saldos(usables, txs.rows, c)),
-    incompleto: txs.truncated,
+    filtradas: conFiltro ? todas.filter((a) => vale(a.sync_id)).map((a) => a.sync_id) : null,
+    gastado_en: periodo && escribirPeriodo(periodo),
+    incompleto: txs.truncated || gastado?.truncado === true,
   };
 }
 

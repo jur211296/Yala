@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "GASTO-DEL-MES-HASTA-HOY"
+  ],
+  "coverage": "unit:YalaTests/ParidadPanel/GastoDelMesHastaHoyTests — «Tu gasto del mes» cuenta hasta hoy, como la web: un gasto fechado el 31 y registrado el 29 no suma el 29 ni el 30, y sí el 31; el día 1 cuenta solo ese día; hoy entra entero y mañana a medianoche no.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/Logic/GastoDelMes/**"
+  ]
+}

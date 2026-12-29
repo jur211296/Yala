@@ -158,7 +158,8 @@ function Aporte({ c, divisa, nota }: { c: CuentaVista; divisa: string; nota?: st
 
 export function PorQueEsteMonto({ data, error, reintentar, aproximado }: { data: Data | null; error: boolean; reintentar: () => void; aproximado: boolean }) {
   const cerrar = () => nav().cerrar();
-  const todas = data?.cuentas.flatMap((c) => [c, ...c.lineas]) ?? [];
+  // Con el Panel filtrado por cuentas, la cifra es la de esas cuentas y aquí salen solo ellas.
+  const todas = (data?.cuentas.flatMap((c) => [c, ...c.lineas]) ?? []).filter((c) => !data?.filtradas || data.filtradas.includes(c.id));
   const suman = todas.filter((c) => c.fuera === null);
   const fuera = todas.filter((c) => c.fuera !== null);
   const url = urlCuenta(null);
