@@ -7,18 +7,24 @@
  */
 import { useSyncExternalStore } from "react";
 import {
+  PANEL_DE_FABRICA,
   PERFIL_DE_FABRICA,
   PERIODO_DE_LA_APP,
   PREFERENCIAS_DE_FABRICA,
   SECCIONES_ORDENABLES,
+  TARJETAS_PLANIFICACION,
+  TARJETAS_TENDENCIAS,
   type Perfil,
   type Preferencias,
+  type WidgetPlanificacion,
+  type WidgetTendencias,
 } from "../../worker/lecturas/preferencias";
 import type { Periodo, TipoPeriodo } from "../../worker/lecturas/periodos";
 import { locale } from "../i18n";
-import { getJson, guardarPreferencias } from "./api";
+import { ApiError, getJson, guardarPreferencias } from "./api";
+import { ORDEN_DE_LA_WEB } from "./panel/columnas";
 
-export type { Perfil, Preferencias };
+export type { Perfil, Preferencias, WidgetPlanificacion, WidgetTendencias };
 
 let actuales: Preferencias = PREFERENCIAS_DE_FABRICA;
 
@@ -61,37 +67,43 @@ export function usePreferencias(): Preferencias {
 // ─── El Panel ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Las secciones del Panel que tiene la web, con su nombre en la app (`PanelSectionKind`). */
-export type SeccionWeb = "latestRecords" | "distribucion" | "planificacion";
-export type WidgetPlanificacion = "scheduledPayments" | "budgets";
+export type SeccionWeb = "tendencias" | "latestRecords" | "distribucion" | "planificacion" | "tools";
 
 export interface SeccionesDelPanel {
   /** «Tus finanzas» (las cuentas). */
   cuentas: boolean;
   /** Las secciones visibles, en el orden de la app. */
   orden: SeccionWeb[];
+  /** Las tarjetas de Tendencias visibles, en su orden. */
+  tendencias: WidgetTendencias[];
   /** Las tarjetas de Planificación visibles, en su orden. */
   planificacion: WidgetPlanificacion[];
   /** Hay preferencias del Panel: la web sigue el orden de la app y no el suyo de siempre. */
   ordenada: boolean;
 }
 
-const WEB: readonly string[] = ["latestRecords", "distribucion", "planificacion"];
-const PLANIFICACION: readonly WidgetPlanificacion[] = ["scheduledPayments", "budgets"];
-
-/** El orden guardado y, detrás, lo que falte en el orden de fábrica (`PanelSectionsOrderLogic` de la app). */
+/** El orden guardado y, detrás, lo que falte en el orden de `todos` (`buildOrderedRawWidgets` de la app). */
 function completar<T extends string>(guardado: string[], todos: readonly T[]): T[] {
   const vistos = guardado.filter((k, i): k is T => (todos as readonly string[]).includes(k) && guardado.indexOf(k) === i);
   return [...vistos, ...todos.filter((k) => !vistos.includes(k))];
 }
 
+const visibles = <T extends string>(l: { orden: readonly string[]; ocultos: readonly string[] }, todos: readonly T[]): T[] =>
+  completar([...l.orden], todos).filter((w) => !l.ocultos.includes(w));
+
+/**
+ * Qué se ve y en qué orden. Sin nada guardado del Panel (una cuenta que solo usa la web), Tendencias y Herramientas son las de
+ * fábrica de la app, y el orden, el de la maqueta de la web (`ORDEN_DE_LA_WEB`). Una sección sin tarjetas visibles no sale.
+ */
 export function seccionesDelPanel(p: Preferencias = actuales): SeccionesDelPanel {
-  if (!p.panel) return { cuentas: true, orden: ["latestRecords", "distribucion", "planificacion"], planificacion: [...PLANIFICACION], ordenada: false };
+  const tendencias = visibles(p.panel?.tendencias ?? PANEL_DE_FABRICA.tendencias, TARJETAS_TENDENCIAS);
+  const planificacion = visibles(p.panel?.planificacion ?? PANEL_DE_FABRICA.planificacion, TARJETAS_PLANIFICACION);
+  if (!p.panel) return { cuentas: true, orden: ORDEN_DE_LA_WEB.filter((s) => s !== "tools"), tendencias, planificacion, ordenada: false };
   const ocultas = new Set(p.panel.ocultas);
-  const tarjetas = completar(p.panel.planificacion.orden, PLANIFICACION).filter((w) => !p.panel!.planificacion.ocultos.includes(w));
   const orden = completar(p.panel.orden, SECCIONES_ORDENABLES).filter(
-    (s): s is SeccionWeb => WEB.includes(s) && !ocultas.has(s) && (s !== "planificacion" || tarjetas.length > 0),
+    (s) => !ocultas.has(s) && (s !== "planificacion" || planificacion.length > 0) && (s !== "tendencias" || tendencias.length > 0),
   );
-  return { cuentas: !ocultas.has("accounts"), orden, planificacion: tarjetas, ordenada: true };
+  return { cuentas: !ocultas.has("accounts"), orden, tendencias, planificacion, ordenada: true };
 }
 
 /** El período con que abren Registros y Estadísticas cuando la dirección no trae otro. */
@@ -221,9 +233,8 @@ export function estiloDePreferencias(p: Preferencias = actuales): string {
 
 // ─── Guardar desde la web (paridad 7/9) ────────────────────────────────────────────────────────────────────────────
 
-/** Las secciones del Panel que la web pinta y se pueden mover. `tools` (Herramientas) solo existe en la app. */
-export type SeccionMovible = "tendencias" | "distribucion" | "planificacion" | "latestRecords";
-const MOVIBLES_WEB: readonly string[] = ["tendencias", "distribucion", "planificacion", "latestRecords"];
+/** Las secciones del Panel que se pueden mover: las mismas que en la app. */
+export type SeccionMovible = SeccionWeb;
 
 export interface Visible<T extends string> {
   id: T;
@@ -238,25 +249,34 @@ export interface EdicionPanel {
   salud: boolean;
   /** Las secciones que se mueven, en su orden. */
   secciones: Visible<SeccionMovible>[];
+  /** Las tarjetas de Tendencias, en su orden. */
+  tendencias: Visible<WidgetTendencias>[];
   /** Las tarjetas de Planificación, en su orden. */
   planificacion: Visible<WidgetPlanificacion>[];
 }
 
 /**
  * La edición de partida: el orden del iPhone (sin preferencias, el de fábrica de la app, que es el que ve en el teléfono)
- * y lo oculto.
+ * y lo oculto, que es siempre lo mismo que el Panel de la web no enseña.
  */
 export function edicionDelPanel(p: Preferencias = actuales): EdicionPanel {
-  const ocultas = new Set(p.panel?.ocultas ?? []);
-  const plan = p.panel?.planificacion ?? { orden: [], ocultos: [] };
+  const ocultas = new Set(p.panel?.ocultas ?? ["tools"]);
+  const tarjetas = <T extends string>(l: { orden: readonly string[]; ocultos: readonly string[] }, todos: readonly T[]) =>
+    completar([...l.orden], todos).map((id) => ({ id, visible: !l.ocultos.includes(id) }));
   return {
     cuentas: !ocultas.has("accounts"),
     salud: !ocultas.has("health"),
-    secciones: completar(p.panel?.orden ?? [], SECCIONES_ORDENABLES)
-      .filter((s): s is SeccionMovible => MOVIBLES_WEB.includes(s))
-      .map((id) => ({ id, visible: !ocultas.has(id) })),
-    planificacion: completar(plan.orden, PLANIFICACION).map((id) => ({ id, visible: !plan.ocultos.includes(id) })),
+    secciones: completar(p.panel?.orden ?? [], SECCIONES_ORDENABLES).map((id) => ({ id, visible: !ocultas.has(id) })),
+    tendencias: tarjetas(p.panel?.tendencias ?? PANEL_DE_FABRICA.tendencias, TARJETAS_TENDENCIAS),
+    planificacion: tarjetas(p.panel?.planificacion ?? PANEL_DE_FABRICA.planificacion, TARJETAS_PLANIFICACION),
   };
+}
+
+/** «Restablecer el orden original»: todo vuelve a su orden de fábrica y lo encendido o apagado se queda como está, como en la app. */
+export function restablecerOrden(e: EdicionPanel): EdicionPanel {
+  const fabrica = edicionDelPanel({ ...PREFERENCIAS_DE_FABRICA, panel: null });
+  const como = <T extends string>(orden: Visible<T>[], antes: Visible<T>[]) => orden.map((x) => ({ ...x, visible: antes.find((y) => y.id === x.id)?.visible ?? x.visible }));
+  return { ...e, secciones: como(fabrica.secciones, e.secciones), tendencias: como(fabrica.tendencias, e.tendencias), planificacion: como(fabrica.planificacion, e.planificacion) };
 }
 
 /** Mueve el elemento `i` un puesto arriba (-1) o abajo (+1). Fuera de la lista, la misma lista. */
@@ -268,29 +288,31 @@ export function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
   return out;
 }
 
-/**
- * Las cuatro preferencias del Panel que se guardan, con el texto de la app (listas separadas por coma). Lo que la web no
- * pinta se respeta: «Herramientas» se queda en su puesto del orden y con lo oculto que tenía; las demás ocultas que no
- * edita la hoja, también.
- */
-export function textosDelPanel(e: EdicionPanel, p: Preferencias = actuales): Record<string, string> {
-  const antes = completar(p.panel?.orden ?? [], SECCIONES_ORDENABLES);
-  const editadas = e.secciones.map((s) => s.id);
-  let k = 0;
-  const orden = antes.map((s) => (MOVIBLES_WEB.includes(s) ? editadas[k++] ?? s : s));
-  const editables = new Set<string>(["accounts", "health", ...MOVIBLES_WEB]);
-  const ocultas = [
-    ...(e.cuentas ? [] : ["accounts"]),
-    ...(e.salud ? [] : ["health"]),
-    ...e.secciones.filter((s) => !s.visible).map((s) => s.id),
-    ...(p.panel?.ocultas ?? []).filter((s) => !editables.has(s)),
-  ];
+/** Las preferencias del Panel con el texto de la app: listas separadas por coma, con los nombres del iPhone. */
+export function textosDelPanel(e: EdicionPanel): Record<string, string> {
+  const orden = (l: Visible<string>[]) => l.map((x) => x.id).join(",");
+  const ocultas = (l: Visible<string>[]) => l.filter((x) => !x.visible).map((x) => x.id);
   return {
-    panelSectionsOrder: orden.join(","),
-    panelSectionsHidden: [...new Set(ocultas)].join(","),
-    panelPlanificacionOrder: e.planificacion.map((w) => w.id).join(","),
-    panelPlanificacionHidden: e.planificacion.filter((w) => !w.visible).map((w) => w.id).join(","),
+    panelSectionsOrder: orden(e.secciones),
+    panelSectionsHidden: [...(e.cuentas ? [] : ["accounts"]), ...(e.salud ? [] : ["health"]), ...ocultas(e.secciones)].join(","),
+    panelTendenciasOrder: orden(e.tendencias),
+    panelTendenciasHidden: ocultas(e.tendencias).join(","),
+    panelPlanificacionOrder: orden(e.planificacion),
+    panelPlanificacionHidden: ocultas(e.planificacion).join(","),
   };
+}
+
+/**
+ * Lo que hay que guardar: solo lo que cambió, para no pisar lo que el iPhone haya tocado mientras en otra lista. Dos
+ * excepciones: sin nada guardado del Panel va todo (con una lista a medias, el iPhone enseñaría las tarjetas que aquí están
+ * apagadas), y Planificación con los nombres viejos se corrige.
+ */
+export function cambiosDelPanel(e: EdicionPanel, p: Preferencias = actuales): Record<string, string> {
+  const [antes, ahora] = [textosDelPanel(edicionDelPanel(p)), textosDelPanel(e)];
+  const cambiadas = Object.keys(ahora).filter((k) => ahora[k] !== antes[k]);
+  if (!p.panel) return cambiadas.length > 0 ? ahora : {};
+  const viejas = p.panel.nombresViejos ? ["panelPlanificacionOrder", "panelPlanificacionHidden"] : [];
+  return Object.fromEntries(Object.entries(ahora).filter(([k]) => cambiadas.includes(k) || viejas.includes(k)));
 }
 
 const PERIODO_A_LA_APP: Partial<Record<TipoPeriodo, string>> = Object.fromEntries(Object.entries(PERIODO_DE_LA_APP).map(([app, web]) => [web, app]));
@@ -406,13 +428,16 @@ export function perfilDeEdicion(e: EdicionPerfil): Perfil {
 
 /**
  * Guarda en la nube y vuelve a leer `/api/preferencias`: la web cambia al momento con lo que de verdad quedó (si el
- * iPhone escribió algo más nuevo en medio, gana el suyo, como en la app). Lanza el error de la escritura.
+ * iPhone escribió algo más nuevo en medio, gana el suyo, como en la app). Lanza el error de la escritura. Sin cambios, nada.
  */
 export async function guardarYRecargar(cambios: Record<string, string>): Promise<void> {
-  await guardarPreferencias(cambios);
+  if (Object.keys(cambios).length === 0) return;
+  const { sin_guardar } = await guardarPreferencias(cambios);
   try {
     fijarPreferencias(await getJson<Preferencias>("/api/preferencias"));
   } catch {
     // Se guardó; la lectura vuelve con el siguiente refresco.
   }
+  // Una base sin web9_02 aún no admite esas listas: lo demás quedó guardado y la hoja lo dice.
+  if (sin_guardar?.length) throw new ApiError(409, { error: "escritura_apagada" });
 }

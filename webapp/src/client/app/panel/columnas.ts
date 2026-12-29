@@ -13,10 +13,11 @@ export const COLUMNA: Record<SeccionMovible, Columna> = {
   latestRecords: "izquierda",
   distribucion: "izquierda",
   planificacion: "derecha",
+  tools: "derecha",
 };
 
 /** Sin preferencias guardadas: el orden de la maqueta aprobada. */
-export const ORDEN_DE_LA_WEB: readonly SeccionMovible[] = ["tendencias", "latestRecords", "distribucion", "planificacion"];
+export const ORDEN_DE_LA_WEB: readonly SeccionMovible[] = ["tendencias", "latestRecords", "distribucion", "planificacion", "tools"];
 
 export interface Columnas {
   izquierda: SeccionMovible[];

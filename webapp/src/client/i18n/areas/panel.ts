@@ -20,11 +20,14 @@ const ES = {
     distribucion: "En qué se va tu dinero: por categoría, etiqueta y necesidad.",
     planificacion: "Tus presupuestos y los próximos pagos planificados.",
     latestRecords: "Lo último que registraste.",
+    tools: "El tipo de cambio de tus monedas.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendencias",
   distribucion: "Distribución",
   planificacion: "Planificación",
+  /** `panel.section.tools`. */
+  herramientas: "Herramientas",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top categorías",
   subcategorias: "Top subcategorías",
@@ -99,11 +102,14 @@ const ES_AR: Textos = {
     distribucion: "En qué se va tu dinero: por categoría, etiqueta y necesidad.",
     planificacion: "Tus presupuestos y los próximos pagos planificados.",
     latestRecords: "Lo último que registraste.",
+    tools: "El tipo de cambio de tus monedas.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendencias",
   distribucion: "Distribución",
   planificacion: "Planificación",
+  /** `panel.section.tools`. */
+  herramientas: "Herramientas",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top categorías",
   subcategorias: "Top subcategorías",
@@ -170,11 +176,14 @@ const ES_ES: Textos = {
     distribucion: "En qué se va tu dinero: por categoría, etiqueta y necesidad.",
     planificacion: "Tus presupuestos y los próximos pagos planificados.",
     latestRecords: "Lo último que registraste.",
+    tools: "El tipo de cambio de tus monedas.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendencias",
   distribucion: "Distribución",
   planificacion: "Planificación",
+  /** `panel.section.tools`. */
+  herramientas: "Herramientas",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top categorías",
   subcategorias: "Top subcategorías",
@@ -241,11 +250,14 @@ const EN: Textos = {
     distribucion: "Where your money goes: by category, tag and need.",
     planificacion: "Your budgets and upcoming planned payments.",
     latestRecords: "The latest things you recorded.",
+    tools: "The exchange rate of your currencies.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trends",
   distribucion: "Distribution",
   planificacion: "Planning",
+  /** `panel.section.tools`. */
+  herramientas: "Tools",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top Categories",
   subcategorias: "Top Subcategories",
@@ -312,11 +324,14 @@ const DE: Textos = {
     distribucion: "Wohin dein Geld geht: nach Kategorie, Tag und Bedarf.",
     planificacion: "Deine Budgets und die nächsten geplanten Zahlungen.",
     latestRecords: "Was du zuletzt erfasst hast.",
+    tools: "Der Wechselkurs deiner Währungen.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trends",
   distribucion: "Verteilung",
   planificacion: "Planung",
+  /** `panel.section.tools`. */
+  herramientas: "Werkzeuge",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top Kategorien",
   subcategorias: "Top Unterkategorien",
@@ -383,11 +398,14 @@ const FR: Textos = {
     distribucion: "Où va ton argent : par catégorie, étiquette et besoin.",
     planificacion: "Tes budgets et les prochains paiements planifiés.",
     latestRecords: "Tes derniers enregistrements.",
+    tools: "Le taux de change de tes devises.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendances",
   distribucion: "Distribution",
   planificacion: "Planification",
+  /** `panel.section.tools`. */
+  herramientas: "Outils",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top catégories",
   subcategorias: "Top sous-catégories",
@@ -454,11 +472,14 @@ const IT: Textos = {
     distribucion: "Dove vanno i tuoi soldi: per categoria, etichetta e necessità.",
     planificacion: "I tuoi budget e i prossimi pagamenti pianificati.",
     latestRecords: "Le ultime cose che hai registrato.",
+    tools: "Il tasso di cambio delle tue valute.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendenze",
   distribucion: "Distribuzione",
   planificacion: "Pianificazione",
+  /** `panel.section.tools`. */
+  herramientas: "Strumenti",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top categorie",
   subcategorias: "Top sottocategorie",
@@ -525,11 +546,14 @@ const JA: Textos = {
     distribucion: "お金の行き先：カテゴリ・タグ・必要度別。",
     planificacion: "予算と今後の予定支払い。",
     latestRecords: "最近の記録。",
+    tools: "通貨の為替レート。",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "推移",
   distribucion: "内訳",
   planificacion: "計画",
+  /** `panel.section.tools`. */
+  herramientas: "ツール",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "トップカテゴリー",
   subcategorias: "トップサブカテゴリー",
@@ -596,11 +620,14 @@ const NL: Textos = {
     distribucion: "Waar je geld heen gaat: per categorie, label en behoefte.",
     planificacion: "Je budgetten en de komende geplande betalingen.",
     latestRecords: "Wat je het laatst hebt vastgelegd.",
+    tools: "De wisselkoers van je valuta.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trends",
   distribucion: "Verdeling",
   planificacion: "Planning",
+  /** `panel.section.tools`. */
+  herramientas: "Hulpmiddelen",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Topcategorieën",
   subcategorias: "Topsubcategorieën",
@@ -667,11 +694,14 @@ const PL: Textos = {
     distribucion: "Na co idą pieniądze: według kategorii, tagu i potrzeby.",
     planificacion: "Twoje budżety i najbliższe zaplanowane płatności.",
     latestRecords: "Ostatnio zapisane pozycje.",
+    tools: "Kurs wymiany twoich walut.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Trendy",
   distribucion: "Rozkład",
   planificacion: "Planowanie",
+  /** `panel.section.tools`. */
+  herramientas: "Narzędzia",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top kategorie",
   subcategorias: "Top podkategorie",
@@ -738,11 +768,14 @@ const PT_BR: Textos = {
     distribucion: "Para onde vai seu dinheiro: por categoria, etiqueta e necessidade.",
     planificacion: "Seus orçamentos e os próximos pagamentos planejados.",
     latestRecords: "O que você registrou por último.",
+    tools: "A cotação das suas moedas.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendências",
   distribucion: "Distribuição",
   planificacion: "Planejamento",
+  /** `panel.section.tools`. */
+  herramientas: "Ferramentas",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top categorias",
   subcategorias: "Top subcategorias",
@@ -809,11 +842,14 @@ const PT_PT: Textos = {
     distribucion: "Para onde vai o teu dinheiro: por categoria, etiqueta e necessidade.",
     planificacion: "Os teus orçamentos e os próximos pagamentos planeados.",
     latestRecords: "O que registaste por último.",
+    tools: "A taxa de câmbio das tuas moedas.",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "Tendências",
   distribucion: "Distribuição",
   planificacion: "Planeamento",
+  /** `panel.section.tools`. */
+  herramientas: "Ferramentas",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "Top categorias",
   subcategorias: "Top subcategorias",
@@ -880,11 +916,14 @@ const ZH: Textos = {
     distribucion: "钱花在哪：按类别、标签和需求。",
     planificacion: "你的预算和即将到来的计划付款。",
     latestRecords: "你最近记的账。",
+    tools: "你的货币汇率。",
   },
   /** `panel.section.tendencias`, `.distribucion`, `.planificacion`. */
   tendencias: "趋势",
   distribucion: "分布",
   planificacion: "计划",
+  /** `panel.section.tools`. */
+  herramientas: "工具",
   /** `widgetType.topSpending`, `.topSubcategories`, `.expensesByNeed`, `.expensesByTag`. */
   categorias: "热门类别",
   subcategorias: "热门子类别",

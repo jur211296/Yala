@@ -282,7 +282,7 @@ function FilaTasa({ x, nombre, principal }: { x: Tasa; nombre: string; principal
 
 const CLASES = ["dv-a", "dv-b"] as const;
 
-/** La tarjeta del Panel, en la sección Tendencias (donde la pone la app). Con una sola divisa no sale. */
+/** La tarjeta del Panel, en la sección Herramientas, como en la app: viene apagada y se enciende en «Configurar Panel». */
 export function TarjetaTipoCambio({ periodo }: { periodo: Periodo }) {
   const l = useLectura<SerieDivisas>(`/api/divisas/serie?${new URLSearchParams({ periodo: escribirPeriodo(periodo) })}`);
   if (l.error) return <NoCargo onRetry={l.retry} />;
@@ -295,7 +295,17 @@ export function TarjetaTipoCambio({ periodo }: { periodo: Periodo }) {
       </section>
     );
   }
-  if (d.divisas.length === 0) return null;
+  // Con una sola moneda, dónde elegir las otras, como en la app: quien encendió la sección ve por qué está vacía.
+  if (d.divisas.length === 0) {
+    return (
+      <section className="cd dv-tarjeta" aria-label={td.titulo}>
+        <h3 className="pt-t">{td.titulo}</h3>
+        <p className="dv-nota">
+          {td.sinSecundarias} {td.rutaAjustes}
+        </p>
+      </section>
+    );
+  }
   const aprox = d.actuales.filter((x) => x.calidad !== "exact");
   return (
     <section className="cd dv-tarjeta" aria-label={td.titulo}>

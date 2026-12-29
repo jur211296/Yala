@@ -1,8 +1,8 @@
 /**
  * Las tarjetas del Panel con período (lote 16 de la auditoría del 16-dic-2026), como las secciones del Panel de la app:
  *
- * - **Tendencias**: lo gastado contra el período anterior (`GraficaGasto.tsx`), el saldo, las entradas y salidas, y el gasto
- *   por día de la semana.
+ * - **Tendencias**: lo gastado contra el período anterior (`GraficaGasto.tsx`) o el saldo, en una tarjeta con selector, como en
+ *   la app; las entradas y salidas, y el gasto por día de la semana. Cuáles salen y en qué orden, `preferencias.ts`.
  * - **Distribución**: categorías, subcategorías, necesidades y etiquetas; y «Tu gasto del mes» por comercio y por cuenta.
  * - **Planificación**: los próximos cuatro pagos y los presupuestos favoritos.
  * - **Por revisar**: los tres pendientes más recientes de la Bandeja, los mismos datos que ya cargó `Shell.tsx`.
@@ -37,7 +37,7 @@ import { Hoja } from "../Hoja";
 import { Monto, MontoCompleto } from "../Monto";
 import { escribirDireccion, nav } from "../navegacion";
 import { freq } from "../Pagos";
-import { prefs, type WidgetPlanificacion } from "../preferencias";
+import { prefs, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
@@ -155,9 +155,26 @@ export function tarjetasDeDistribucion(lista: { orden: string[]; ocultos: string
   return [...new Set(orden.map((w) => WIDGET_A_TARJETA[w]!))];
 }
 
-/** Si la sección Tendencias se ve: la app la guarda entre las secciones ocultas como `tendencias`. */
-export function seVenTendencias(ocultas: readonly string[] | null): boolean {
-  return !(ocultas ?? []).includes("tendencias");
+/**
+ * Las tarjetas de Tendencias que ocupan la fila entera: la principal, siempre, y la que se quedaría sola en su fila de dos.
+ * `corte`: detrás de cuántas tarjetas va algo a todo el ancho (con una sola columna, la salud y lo pendiente).
+ */
+export function anchasDeTendencias(tarjetas: readonly WidgetTendencias[], corte = 0): Set<WidgetTendencias> {
+  const anchas = new Set<WidgetTendencias>();
+  let suelta: WidgetTendencias | null = null;
+  const cerrar = () => {
+    if (suelta) anchas.add(suelta);
+    suelta = null;
+  };
+  tarjetas.forEach((x, i) => {
+    if (i === corte) cerrar();
+    if (x === "tendencia_saldo") {
+      cerrar();
+      anchas.add(x);
+    } else suelta = suelta ? null : x;
+  });
+  cerrar();
+  return anchas;
 }
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -307,79 +324,100 @@ const diaSemana = (n: number, estilo: "long" | "short") => fmt({ weekday: estilo
 
 // ─── Tendencias ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * `entre`: lo que va detrás de la primera tarjeta (con una sola columna, la salud y lo pendiente). `extra`: otra tarjeta al
- * final, en la misma rejilla.
- */
-export function SeccionTendencias({ periodo, filtros, filtrosEst, cal, entre, extra }: { periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; cal: Calendario; entre?: ReactNode; extra?: ReactNode }) {
+/** `tarjetas`: las visibles, en su orden. `entre`: lo que va detrás de la primera (con una sola columna, la salud y lo pendiente). */
+export function SeccionTendencias({ tarjetas, periodo, filtros, filtrosEst, cal, entre }: { tarjetas: readonly WidgetTendencias[]; periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; cal: Calendario; entre?: ReactNode }) {
   const [ref, cerca] = useCerca<HTMLElement>();
   const l = useLectura<DatosTendencias>(cerca && filtrosEst ? `/api/estadisticas/tendencias?${consultaDe(periodo, filtrosEst)}` : null);
   const anterior = anteriorEntero(periodo, cal);
-  const antes = useLectura<DatosTendencias>(cerca && filtrosEst && anterior ? `/api/estadisticas/tendencias?${consultaDe(anterior, filtrosEst)}` : null);
+  const antes = useLectura<DatosTendencias>(cerca && filtrosEst && anterior && tarjetas.includes("tendencia_saldo") ? `/api/estadisticas/tendencias?${consultaDe(anterior, filtrosEst)}` : null);
   const { soloGastos } = prefs();
+  const [vista, setVista] = useState<"gastos" | "saldo">("gastos");
+  const enSaldo = vista === "saldo" && !soloGastos;
   const ir = aEstadisticas({ periodo, filtros: filtrosEst ?? filtros, tab: "tendencias" });
+  const anchas = anchasDeTendencias(tarjetas, entre ? 1 : 0);
   const vacio = (d: DatosTendencias) => d.total.ingresos === 0 && d.total.gastos === 0;
   const ejes = (d: DatosTendencias) => {
     const conAnio = d.limites.desde.slice(0, 4) !== d.limites.hasta.slice(0, 4);
     return d.total.tramos.map((x) => nombres(x, d.agrupacion, conAnio));
   };
+  const tarjeta: Record<WidgetTendencias, () => ReactNode> = {
+    tendencia_saldo: () => (
+      <Tarjeta titulo={enSaldo ? tt.saldo : tituloDelGasto(periodo, limites(periodo, cal))} a={t.app.estadisticas} {...ir} ancha>
+        {soloGastos ? null : (
+          <div className="seg pt-seg" role="group" aria-label={tp.tendencias}>
+            <button type="button" aria-pressed={!enSaldo} onClick={() => setVista("gastos")}>
+              {tr.gastos}
+            </button>
+            <button type="button" aria-pressed={enSaldo} onClick={() => setVista("saldo")}>
+              {tt.saldo}
+            </button>
+          </div>
+        )}
+        <Segun l={l} alto={250}>
+          {(d) =>
+            !enSaldo ? (
+              <GraficaGasto d={d} antes={antes.d} periodo={periodo} sinComparar={inicioDeMes(periodo, cal) !== null} />
+            ) : (
+              <>
+                <b className="amt pt-cifra">
+                  {d.saldo.aproximado ? "≈ " : ""}
+                  <Monto importe={d.saldo.final} divisa={d.divisa} />
+                </b>
+                {d.saldo.valores.every((v) => v === null) ? (
+                  <p className="empty">{tp.sinDatos}</p>
+                ) : (
+                  <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.saldo.valores, clase: "saldo" }]} formato={(v) => money(v, d.divisa)} alto={200} ajustada />
+                )}
+              </>
+            )
+          }
+        </Segun>
+      </Tarjeta>
+    ),
+    flujo_efectivo: () => (
+      <Tarjeta titulo={soloGastos ? t.est.salidas : tt.entradasYSalidas} a={tp.tendencias} {...ir} ancha={anchas.has("flujo_efectivo")}>
+        <Segun l={l}>
+          {(d) => {
+            const series: Serie[] = [
+              ...(soloGastos ? [] : [{ nombre: t.est.entradas, valores: d.total.tramos.map((x) => x.ingresos), clase: "in" }]),
+              { nombre: t.est.salidas, valores: d.total.tramos.map((x) => x.gastos), clase: "out" },
+            ];
+            return (
+              <>
+                <div className="tnd-totales">
+                  {soloGastos ? null : (
+                    <span>
+                      <i className="pt-ley in" aria-hidden="true" />
+                      {t.est.entradas} <b className="amt in">{money(d.total.ingresos, d.divisa)}</b>
+                    </span>
+                  )}
+                  <span>
+                    <i className="pt-ley out" aria-hidden="true" />
+                    {t.est.salidas} <b className="amt">{money(d.total.gastos, d.divisa)}</b>
+                  </span>
+                </div>
+                {vacio(d) ? <p className="empty">{tp.sinDatos}</p> : <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={120} />}
+              </>
+            );
+          }}
+        </Segun>
+      </Tarjeta>
+    ),
+    gasto_por_dia: () => (
+      <Tarjeta titulo={tt.semanaTitulo} a={tp.tendencias} {...ir} ancha={anchas.has("gasto_por_dia")}>
+        <Segun l={l}>{(d) => <Semana d={d} />}</Segun>
+      </Tarjeta>
+    ),
+  };
   return (
     <section ref={ref} className="pt-sec" aria-label={tp.tendencias}>
       <div className="pt-cards con-principal">
-        <Tarjeta titulo={tituloDelGasto(periodo, limites(periodo, cal))} a={t.app.estadisticas} {...ir} ancha>
-          <Segun l={l} alto={250}>{(d) => <GraficaGasto d={d} antes={antes.d} periodo={periodo} sinComparar={inicioDeMes(periodo, cal) !== null} />}</Segun>
-        </Tarjeta>
-        {entre}
-        {soloGastos ? null : (
-          <Tarjeta titulo={tt.saldo} a={tp.tendencias} {...ir}>
-            <Segun l={l}>
-              {(d) => (
-                <>
-                  <b className="amt pt-cifra">
-                    {d.saldo.aproximado ? "≈ " : ""}
-                    <Monto importe={d.saldo.final} divisa={d.divisa} />
-                  </b>
-                  {d.saldo.valores.every((v) => v === null) ? (
-                    <p className="empty">{tp.sinDatos}</p>
-                  ) : (
-                    <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.saldo.valores, clase: "saldo" }]} formato={(v) => money(v, d.divisa)} alto={120} ajustada />
-                  )}
-                </>
-              )}
-            </Segun>
-          </Tarjeta>
-        )}
-        <Tarjeta titulo={soloGastos ? t.est.salidas : tt.entradasYSalidas} a={tp.tendencias} {...ir}>
-          <Segun l={l}>
-            {(d) => {
-              const series: Serie[] = [
-                ...(soloGastos ? [] : [{ nombre: t.est.entradas, valores: d.total.tramos.map((x) => x.ingresos), clase: "in" }]),
-                { nombre: t.est.salidas, valores: d.total.tramos.map((x) => x.gastos), clase: "out" },
-              ];
-              return (
-                <>
-                  <div className="tnd-totales">
-                    {soloGastos ? null : (
-                      <span>
-                        <i className="pt-ley in" aria-hidden="true" />
-                        {t.est.entradas} <b className="amt in">{money(d.total.ingresos, d.divisa)}</b>
-                      </span>
-                    )}
-                    <span>
-                      <i className="pt-ley out" aria-hidden="true" />
-                      {t.est.salidas} <b className="amt">{money(d.total.gastos, d.divisa)}</b>
-                    </span>
-                  </div>
-                  {vacio(d) ? <p className="empty">{tp.sinDatos}</p> : <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={120} />}
-                </>
-              );
-            }}
-          </Segun>
-        </Tarjeta>
-        <Tarjeta titulo={tt.semanaTitulo} a={tp.tendencias} {...ir}>
-          <Segun l={l}>{(d) => <Semana d={d} />}</Segun>
-        </Tarjeta>
-        {extra}
+        {tarjetas.map((x, i) => (
+          <Fragment key={x}>
+            {tarjeta[x]()}
+            {i === 0 ? entre : null}
+          </Fragment>
+        ))}
       </div>
     </section>
   );
@@ -613,10 +651,10 @@ function BarraPresupuesto({ p }: { p: Presupuesto }) {
 
 export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanificacion[]; onGo: (d: "pagos" | "presupuestos") => void }) {
   const [ref, cerca] = useCerca<HTMLElement>();
-  const pagos = useLectura<Pagos>(cerca && widgets.includes("scheduledPayments") ? "/api/pagos" : null);
-  const presupuestos = useLectura<Presupuestos>(cerca && widgets.includes("budgets") ? "/api/presupuestos" : null);
+  const pagos = useLectura<Pagos>(cerca && widgets.includes("pagos_planificados") ? "/api/pagos" : null);
+  const presupuestos = useLectura<Presupuestos>(cerca && widgets.includes("presupuestos") ? "/api/presupuestos" : null);
   const tarjetas: Record<WidgetPlanificacion, ReactNode> = {
-    scheduledPayments:
+    pagos_planificados:
       pagos.d && proximosPagos(pagos.d).length === 0 ? null : (
         <Tarjeta titulo={tp.loQueViene} a={t.app.pagos} href="/pagos" ir={() => onGo("pagos")}>
           <Segun l={pagos}>
@@ -650,7 +688,7 @@ export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanifi
           </Segun>
         </Tarjeta>
       ),
-    budgets:
+    presupuestos:
       presupuestos.d && presupuestosDelPanel(presupuestos.d.presupuestos).length === 0 ? null : (
         <Tarjeta titulo={tp.presupuestos} a={t.app.verTodos} href="/presupuestos" ir={() => onGo("presupuestos")}>
           <Segun l={presupuestos}>
