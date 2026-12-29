@@ -216,9 +216,6 @@ export function estiloDePreferencias(p: Preferencias = actuales): string {
   const reglas: string[] = [];
   if (p.soloGastos) reglas.push(".est-lados{display:none}");
   if (!p.variaciones) reglas.push(".var{display:none}");
-  // En una sola columna, «Distribución» y «Planificación» salen de su columna para ordenarse con «Últimos registros».
-  // `--orden` lo pone el Panel en cada sección; en escritorio no se usa y las columnas quedan como siempre.
-  reglas.push("@media (max-width:960px){.panel-grid.ordenada>.panel-lado{display:contents}.panel-grid.ordenada section{order:var(--orden)}}");
   return reglas.join("\n");
 }
 

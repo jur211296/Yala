@@ -1,54 +1,204 @@
-/* Las tarjetas del Panel con período (lote 16): la barra de período y filtros, las tarjetas de cada sección y el Panel corto
-   de una cuenta sin registros. Las listas con barra (`dist-*`, `plan-*`) y las gráficas (`tg-*`, `tnd-*`) ya existían. */
+/* El Panel (rediseño del 28-dic-2026, pieza 4): dos columnas, sus tarjetas y los primeros pasos de una cuenta sin registros.
+   Las medidas son las de la maqueta aprobada. Las listas con barra (`dist-*`, `plan-b*`) son de `app.css` y las gráficas
+   (`tg-*`, `tnd-*`), de `estadisticas/tendencias.css`; aquí solo cambia lo que el Panel pinta distinto. */
 
-.pt-barra {
-  margin-top: -4px;
+/* ─── Arriba: el saldo, las cuentas y el período ─── */
+.panel {
+  gap: 20px;
 }
-.pt-sec {
+.saldo .inout > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.saldo .inout svg {
+  width: 18px;
+  height: 18px;
+}
+.saldo .inout .entra {
+  color: var(--inb);
+}
+.saldo .inout .sale {
+  color: var(--acc);
+}
+/* La tira de cuentas: cápsulas que se corren de lado, también en la tableta. */
+@media (max-width: 1120px) {
+  .finanzas .cuentas {
+    display: flex;
+    gap: 10px;
+    margin: 0 -24px;
+    padding: 2px 24px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .finanzas .cuenta {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 18px 0 10px;
+    border-radius: 26px;
+  }
+  .finanzas .cuenta-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .finanzas .cuenta-n {
+    gap: 10px;
+  }
+  .finanzas .cuenta .cuenta-amt {
+    color: var(--ink2);
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .finanzas .cta-divisas {
+    display: none;
+  }
+  .finanzas .cta-todas {
+    gap: 2px;
+    padding: 0 12px 0 18px;
+    color: var(--acc);
+    font-weight: 500;
+  }
+  .cta-todas svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .finanzas .cuentas {
+    margin: 0 -16px;
+    padding: 2px 16px 6px;
+  }
+}
+
+/* ─── Las columnas ─── */
+.panel-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 20px;
+}
+.panel-dos.sola {
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel-col,
+.panel-uno {
   display: flex;
   flex-direction: column;
+  gap: 20px;
   min-width: 0;
 }
-/* Una columna en la del lado del escritorio y en el celular; dos o tres cuando la sección ocupa todo el ancho (tableta). */
-.pt-cards {
+/* La columna más corta baja con la página y se queda a la vista, en vez de dejar un hueco. Pegada por abajo: si es más alta
+   que la ventana, se lee entera antes de quedarse quieta. */
+.panel-dos > .panel-col {
+  position: sticky;
+  bottom: 20px;
+  align-self: end;
+  min-height: min(100vh, 100%);
+}
+/* Una hoja abierta desde la columna va por encima de la barra lateral y de la cabecera. */
+.panel-dos > .panel-col:has(.modal) {
+  z-index: 20;
+}
+.pt-sec {
+  min-width: 0;
+}
+.pt-nada {
+  display: none;
+}
+/* Dos tarjetas por fila si caben, una si no. La que queda suelta al final ocupa la fila. */
+.pt-cards,
+.pt-pendiente {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 12px;
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(264px, (100% - 20px) / 2)), 1fr));
+  gap: 20px;
+}
+.pt-card.ancha,
+.pt-cards > .pt-pendiente,
+.pt-pendiente > .pt-salud,
+.pt-cards:not(.con-principal) > :last-child:nth-child(odd),
+.pt-cards.con-principal:not(:has(> .pt-pendiente)) > :last-child:nth-child(even),
+.pt-cards.con-principal:has(> .pt-pendiente) > :last-child:nth-child(odd),
+.pt-pendiente > :last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+/* Debajo de las dos columnas, tres por fila si caben; las que sobran se reparten la última. */
+@media (min-width: 1280px) {
+  .panel-pie .pt-cards {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .panel-pie .pt-cards > .pt-card {
+    grid-column: span 2;
+  }
+  .panel-pie .pt-cards > .pt-card:nth-child(3n + 1):nth-last-child(2),
+  .panel-pie .pt-cards > .pt-card:nth-child(3n + 2):last-child {
+    grid-column: span 3;
+  }
+  .panel-pie .pt-cards > .pt-card:nth-child(3n + 1):last-child,
+  .panel-pie .pt-cards.con-principal > .pt-card.ancha {
+    grid-column: 1 / -1;
+  }
+  .panel-pie .pt-cards.con-principal > :not(.ancha) {
+    grid-column: span 3;
+  }
+}
+/* Los últimos registros a todo el ancho: en dos columnas, para no separar el nombre de su importe. */
+.panel-pie .panel-ult .pt-filas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+
+/* ─── Las tarjetas ─── */
+.panel :is(.pt-card, .dv-tarjeta, .iai) {
+  padding: 20px;
 }
 .pt-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
-.pt-card.ancha {
-  grid-column: 1 / -1;
-}
-.pt-t {
+.pt-cab {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+}
+.pt-t,
+.pt-cab .pt-t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 2px 8px;
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .pt-ir {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-height: 24px;
-  color: inherit;
+  flex: none;
+  min-height: 28px;
+  color: var(--acc);
+  font-size: 15px;
+  font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
 }
 .pt-ir svg {
   width: 16px;
   height: 16px;
-  color: var(--ink2);
-  flex: 0 0 auto;
 }
-.pt-ir:hover span {
+.pt-ir:hover {
   text-decoration: underline;
 }
 .pt-ir:focus-visible {
@@ -57,26 +207,210 @@
   border-radius: 6px;
 }
 .pt-sub {
-  font-size: 12.5px;
-  font-weight: 500;
   color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
 }
 .pt-cifra {
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.15;
 }
 .pt-linea {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
   flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 .pt-linea .sub {
-  font-size: 13px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.pt-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.panel .empty {
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+
+/* Las filas dentro de una tarjeta: sin su propio borde, con una línea entre ellas que empieza en el texto. */
+.pt-filas {
+  list-style: none;
+  margin: 0 -14px -10px;
+  padding: 0;
+}
+.pt-filas > .fila {
+  position: relative;
+  min-height: 58px;
+  padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pt-filas > .fila + .fila::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 66px;
+  right: 14px;
+  height: 1px;
+  background: var(--line);
+}
+.pt-filas > .fila-btn:hover {
+  background: var(--suave);
+}
+.pt-filas > .fila-btn:hover::before,
+.pt-filas > .fila-btn:hover + .fila::before {
+  opacity: 0;
+}
+.panel-pie .pt-filas > .fila:nth-child(2)::before {
+  display: none;
+}
+.pt-filas > .fila > .amt {
+  flex: none;
+}
+.pt-chev {
+  width: 18px;
+  height: 18px;
+  flex: none;
   color: var(--ink2);
 }
+.pt-fecha {
+  flex: none;
+  width: 40px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+.pt-fecha b {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* ─── El gasto contra el período anterior ─── */
+.gg-cifra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.gg-contra {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.gg-contra b {
+  color: var(--ink);
+}
+.gg-rejilla {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.gg-eje {
+  fill: var(--ink2);
+  font-family: var(--letra);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gg-rotulo {
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.gg-fuerte {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.hideamt .panel :is(.gg-n, .tg-y) {
+  visibility: hidden;
+}
+.gg-ahora,
+.gg-antes {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.gg-antes {
+  stroke: var(--ant);
+  stroke-width: 2;
+}
+.gg-area {
+  fill: var(--fill);
+  opacity: 0.08;
+}
+.gg-punto {
+  fill: var(--fill);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.gg .tg-punto.antes,
+.gg .tg-p.antes {
+  fill: var(--ant);
+  background: var(--ant);
+}
+/* Lo que el Panel comparte con otras pantallas, en los tamaños de letra del rediseño. */
+.panel :is(.tg-x, .tg-y, .tg-cifra, .per-dias, .dv-x, .dv-nota, .seg button) {
+  font-size: 13px;
+}
+.panel :is(.tnd-totales, .tnd-frase, .tnd-espera, .dv-frase) {
+  font-size: 15px;
+}
+.panel .tnd-totales > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pt-ley {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.pt-ley.in {
+  background: var(--in);
+}
+
+/* ─── La salud, dicha por la Gota: la tarjeta de `SaludFinanciera.tsx` con la forma del globo ─── */
+.pt-salud > .cd {
+  position: relative;
+  flex: 1;
+  padding: 14px 16px;
+}
+.pt-salud:not(.sola) > .cd::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 28px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--card-borde);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 3px;
+  background: var(--card);
+  transform: rotate(45deg);
+}
+.pt-salud .sf-fila > :is(.sf-anillo, .sf-skel-anillo) {
+  order: 1;
+}
+.pt-salud .sf-fila > .sf-chev {
+  order: 2;
+}
+.pt-salud .sf-msg {
+  font-size: 15px;
+}
+
+/* ─── Distribución y Planificación ─── */
 .pt-nom {
   display: flex;
   align-items: center;
@@ -87,16 +421,32 @@
 }
 .pt-cif {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: baseline;
+  gap: 8px;
   flex: 0 0 auto;
 }
 .pt-cif .amt-s {
-  font-size: 12px;
   color: var(--ink2);
+  font-size: 13px;
 }
-.pt-seg {
-  grid-template-columns: 1fr 1fr;
+/* En una tarjeta angosta, el porcentaje baja para que el nombre quepa entero. */
+.panel .dist-p {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  .pt-cif {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+.panel .dist-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.panel .dist-f .bar {
+  height: 6px;
 }
 .pt-lista {
   list-style: none;
@@ -104,14 +454,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .pt-lista li {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .pt-lista li > .amt {
   flex: 0 0 auto;
@@ -133,11 +483,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pt-lista .amt-s {
-  font-size: 12.5px;
-  color: var(--ink2);
-}
-.pt-resto {
+.pt-lista .amt-s,
+.pt-lista .pt-resto {
   color: var(--ink2);
   font-size: 13px;
 }
@@ -150,26 +497,125 @@
 .pt-pres {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
-.pt-vacio,
-.pt-corto {
+.pt-pres .plan-bn {
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.pt-pres .amt-s {
+  font-size: 13px;
+}
+.pt-pres .bar {
+  height: 8px;
+  margin-top: 4px;
+}
+.pt-pres .pt-ojo {
+  color: var(--ambt);
+}
+.pt-pres .pt-paso {
+  display: flex;
+  gap: 2px;
+}
+.pt-paso .de-mas {
+  flex: 1;
+  background: var(--amb);
+}
+.pt-vacio {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin: 0;
 }
-.pt-vacio span,
-.pt-corto span {
+.pt-vacio span {
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
 }
-.pt-corto b {
-  font-size: 16px;
+
+/* ─── Una cuenta sin registros ─── */
+.pt-nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
-/* En el celular, con el orden de la app, cada sección va en su puesto (la regla de `preferencias.ts` mira las `section`). */
-@media (max-width: 960px) {
-  .panel-grid.ordenada .pt-orden {
-    order: var(--orden);
+.pt-hola {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.pt-hola h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pt-hola p {
+  margin: 6px 0 0;
+  color: var(--ink2);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.pt-pasos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+}
+.pt-pasos .cd {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  gap: 6px;
+  padding: 20px;
+}
+.pt-pasos .cd > svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 6px;
+  color: var(--acc);
+}
+.pt-pasos .cd h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.pt-pasos p {
+  margin: 0;
+  color: var(--ink2);
+}
+.pt-pasos button {
+  margin-top: 12px;
+}
+
+/* ─── Configurar Panel ─── */
+.panel-config {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.panel-config .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Con una sola columna no hay izquierda ni derecha que decir. */
+@media (max-width: 1120px) {
+  .aj-t .pt-columna {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .panel,
+  .panel-uno,
+  .pt-cards,
+  .pt-pendiente {
+    gap: 16px;
+  }
+  .panel :is(.pt-card, .dv-tarjeta, .iai),
+  .pt-pasos .cd {
+    padding: 16px;
+  }
+  .pt-hola {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
 }

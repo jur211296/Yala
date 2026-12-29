@@ -182,7 +182,7 @@ async function leerRegistros(query: string, cuantos: number): Promise<PaginaRegi
 const ANCHO_DETALLE = "(min-width: 1100px)";
 
 /** ¿La ventana es lo bastante ancha para lista y detalle lado a lado? Sigue a la ventana si cambia de tamaño. */
-function useAncho(query: string): boolean {
+export function useAncho(query: string): boolean {
   const [ok, setOk] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(query).matches);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;

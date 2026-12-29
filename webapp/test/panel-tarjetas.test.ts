@@ -5,7 +5,11 @@
  * 2. La lectura `/api/panel/gasto-del-mes` contra el PostgREST falso: su total es el gasto de «Este mes» de Estadísticas con
  *    el mismo filtro de cuentas, que es la pantalla a la que lleva.
  * 3. Lo que decide el cliente: el estado en el historial, la moneda traducida a cuentas, qué tarjetas salen y en qué orden.
+ * 4. Las dos columnas (rediseño del 28-dic-2026, pieza 4): dónde va cada sección y que el orden elegido manda en cada una.
+ * 5. «Gastos de diciembre»: la comparación a la misma altura, el período anterior entero y la rejilla.
+ * 6. Las hojas de estilo del Panel: los seis tamaños de letra y sin degradados.
  */
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildRateBook } from "../../shared-core/src/logic/fx";
 import { buildLookup } from "../../shared-core/src/logic/lookup";
@@ -14,6 +18,9 @@ import type { AccountRow, CategoryRow, TxRow } from "../../shared-core/src/logic
 import type { Filtros, Pagos, Presupuesto } from "../src/client/app/api";
 import type { Periodo } from "../src/worker/lecturas/periodos";
 import type { Estadisticas } from "../src/client/app/estadisticas/tipos";
+import { columnasDelPanel, ORDEN_DE_LA_WEB } from "../src/client/app/panel/columnas";
+import { acumulado, anteriorEntero, contraElAnterior, escala, esUnMes } from "../src/client/app/panel/gasto";
+import type { Tendencias } from "../src/worker/lecturas/tendencias";
 import { arribaYOtros, calcularGasto, COMERCIOS_VISIBLES, comercioDe, CUENTAS_VISIBLES, filtroDeCuentas, gastosDelMes, type GastoDelMes } from "../src/worker/lecturas/panel";
 import { world, type World } from "./fakes";
 
@@ -301,8 +308,76 @@ describe("qué tarjetas salen, como en la app", () => {
   it("sin favoritos, los dos más gastados", () => {
     expect(presupuestosDelPanel([pres("a", 20), pres("b", 80), pres("c", null), pres("d", 50)]).map((p) => p.id)).toEqual(["b", "d"]);
   });
-  it("los próximos tres pagos sin pagar", () => {
-    const p = { proximos: ["a", "b", "c", "d", "e"].map((id, i) => ({ id, pagado: i === 1 })) } as unknown as Pagos;
-    expect(proximosPagos(p).map((x) => x.id)).toEqual(["a", "c", "d"]);
+  it("los próximos cuatro pagos sin pagar", () => {
+    const p = { proximos: ["a", "b", "c", "d", "e", "f"].map((id, i) => ({ id, pagado: i === 1 })) } as unknown as Pagos;
+    expect(proximosPagos(p).map((x) => x.id)).toEqual(["a", "c", "d", "e"]);
+  });
+});
+
+// ─── 4 · Las dos columnas ─────────────────────────────────────────────────────────────────────────────────────
+
+describe("las columnas del Panel", () => {
+  it("de fábrica: el mes a la izquierda, lo que viene a la derecha y la distribución debajo", () => {
+    expect(columnasDelPanel(ORDEN_DE_LA_WEB)).toEqual({ izquierda: ["tendencias", "latestRecords"], derecha: ["planificacion"], pie: "distribucion" });
+  });
+  it("el orden elegido manda dentro de su columna", () => {
+    expect(columnasDelPanel(["planificacion", "distribucion", "latestRecords", "tendencias"])).toEqual({ izquierda: ["distribucion", "latestRecords"], derecha: ["planificacion"], pie: "tendencias" });
+  });
+  it("con una sección oculta ya no hay nada debajo, y ninguna se pierde", () => {
+    expect(columnasDelPanel(["latestRecords", "planificacion", "tendencias"])).toEqual({ izquierda: ["latestRecords", "tendencias"], derecha: ["planificacion"], pie: null });
+    expect(columnasDelPanel(["planificacion"])).toEqual({ izquierda: [], derecha: ["planificacion"], pie: null });
+    expect(columnasDelPanel([])).toEqual({ izquierda: [], derecha: [], pie: null });
+  });
+});
+
+// ─── 5 · «Gastos de diciembre» ────────────────────────────────────────────────────────────────────────────────
+
+describe("el gasto contra el período anterior", () => {
+  const d = (gastos: number, antes: number | null) => ({ total: { gastos }, total_anterior: antes === null ? null : { gastos: antes } }) as unknown as Tendencias;
+  it("compara a la misma altura: menos, más o igual", () => {
+    expect(contraElAnterior(d(100, 173), null)).toEqual({ tipo: "menos", importe: 73 });
+    expect(contraElAnterior(d(173, 100), null)).toEqual({ tipo: "mas", importe: 73 });
+    expect(contraElAnterior(d(100.4, 100), null)).toEqual({ tipo: "igual", importe: 0 });
+  });
+  it("sin período anterior, o si en él no se gastó nada, no hay frase", () => {
+    expect(contraElAnterior(d(100, null), null)).toBeNull();
+    expect(contraElAnterior(d(100, 0), [0, 0])).toBeNull();
+    // A estas alturas no se había gastado, pero después sí: la comparación vale.
+    expect(contraElAnterior(d(100, 0), [0, 80])).toEqual({ tipo: "mas", importe: 100 });
+  });
+  it("la línea acumula lo gastado, y una devolución la baja", () => {
+    expect(acumulado([{ gastos: 10 }, { gastos: 0 }, { gastos: -4 }])).toEqual([10, 10, 6]);
+  });
+  it("el anterior entero solo hace falta si el mes o el año aún corren", () => {
+    const cal = { hoy: "2026-12-28", primerDia: 1 } as Parameters<typeof anteriorEntero>[1];
+    expect(anteriorEntero({ tipo: "mes" }, cal)).toEqual({ tipo: "pasado" });
+    expect(anteriorEntero({ tipo: "anio" }, cal)).toEqual({ tipo: "anio_pasado" });
+    for (const tipo of ["pasado", "semana", "7dias", "30dias", "todo"] as const) expect(anteriorEntero({ tipo }, cal), tipo).toBeNull();
+  });
+  it("reconoce un mes natural", () => {
+    expect(esUnMes({ tipo: "mes" }, { desde: "2026-12-01", hasta: "2026-12-05" })).toBe(true);
+    expect(esUnMes({ tipo: "rango" }, { desde: "2028-02-01", hasta: "2028-02-29" })).toBe(true);
+    expect(esUnMes({ tipo: "rango" }, { desde: "2026-12-01", hasta: "2026-12-30" })).toBe(false);
+  });
+  it("la rejilla va de cero a un número redondo, con cinco pasos como mucho", () => {
+    expect(escala(3338)).toEqual([0, 1000, 2000, 3000, 4000]);
+    expect(escala(5000)).toEqual([0, 1000, 2000, 3000, 4000, 5000]);
+    expect(escala(0)).toEqual([0, 1]);
+    for (const m of [0.7, 9, 11, 99.5, 1234, 48000, 7_654_321]) {
+      const e = escala(m);
+      expect(e.at(-1)!, String(m)).toBeGreaterThanOrEqual(m);
+      expect(e.length, String(m)).toBeLessThanOrEqual(6);
+    }
+  });
+});
+
+// ─── 6 · Los estilos ──────────────────────────────────────────────────────────────────────────────────────────
+
+describe("las hojas de estilo del Panel", () => {
+  it.each(["panel.css", "insights-ia.css"])("%s: seis tamaños de letra, sin degradados ni colores sueltos", (hoja) => {
+    const css = readFileSync(new URL(`../src/client/app/panel/${hoja}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const tamanos = [...css.matchAll(/font(?:-size)?:[^;{}]*?(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    expect(tamanos.filter((n) => ![13, 15, 17, 22, 28, 44].includes(n))).toEqual([]);
+    expect(css).not.toMatch(/gradient\(|#[0-9a-f]{3,8}\b|rgba?\(/i);
   });
 });

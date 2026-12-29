@@ -1,9 +1,11 @@
 /**
  * Las tarjetas del Panel con período (lote 16 de la auditoría del 16-dic-2026), como las secciones del Panel de la app:
  *
- * - **Tendencias**: el saldo del período, sus entradas y salidas, y el gasto por día de la semana.
+ * - **Tendencias**: lo gastado contra el período anterior (`GraficaGasto.tsx`), el saldo, las entradas y salidas, y el gasto
+ *   por día de la semana.
  * - **Distribución**: categorías, subcategorías, necesidades y etiquetas; y «Tu gasto del mes» por comercio y por cuenta.
- * - **Planificación**: los próximos tres pagos y los presupuestos favoritos.
+ * - **Planificación**: los próximos cuatro pagos y los presupuestos favoritos.
+ * - **Por revisar**: los tres pendientes más recientes de la Bandeja, los mismos datos que ya cargó `Shell.tsx`.
  *
  * Cada cifra es la de la pantalla a la que lleva su tarjeta, porque se pide a la misma lectura con la misma consulta:
  * Tendencias a `/api/estadisticas/tendencias`, Distribución a `/api/estadisticas` (las dos con el período y los filtros del
@@ -14,16 +16,19 @@
  * El período y los filtros del Panel viven en el historial de la pestaña (`guardarEstadoPanel`), como en Estadísticas: Atrás
  * los devuelve y la dirección no lleva nada buscado.
  */
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { locale, texts } from "../../i18n";
 import { tPanel as tp } from "../../i18n/areas/panel";
 import { tRegistros as tr } from "../../i18n/areas/registros";
 import { tTendencias as tt } from "../../i18n/areas/tendencias";
 import type { GastoDelMes } from "../../../worker/lecturas/panel";
-import { escribirPeriodo, leerPeriodo, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
+import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
 import type { Agrupacion, Tendencias as DatosTendencias, Tramo } from "../../../worker/lecturas/tendencias";
+import type { Borrador } from "../../../worker/lecturas/bandeja";
 import { empaquetar, getJson, marcar, poner, valores, type Filtros, type OpcionesRegistros, type Pagos, type Presupuesto, type Presupuestos } from "../api";
+import { Circulo, importeDe, nombreDeOrigen, simboloDe, textoFalta } from "../BandejaDetalle";
+import { useCategorias } from "../categorias";
 import { CirculoTrozo, colorTrozo, nombreTrozo, pct } from "../estadisticas/Distribucion";
 import { Barras, Lineas, type Serie } from "../estadisticas/Grafica";
 import { guardarEstado, repartoDe, type Dimension, type EstadoEst, type Estadisticas, type Trozo } from "../estadisticas/tipos";
@@ -31,10 +36,13 @@ import { money, named } from "../format";
 import { Hoja } from "../Hoja";
 import { Monto } from "../Monto";
 import { escribirDireccion, nav } from "../navegacion";
+import { freq } from "../Pagos";
 import { prefs, type WidgetPlanificacion } from "../preferencias";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
+import { anteriorEntero } from "./gasto";
+import { GraficaGasto, tituloDelGasto } from "./GraficaGasto";
 import "../estadisticas/tendencias.css";
 import "./panel.css";
 
@@ -204,11 +212,11 @@ function useLectura<T>(path: string | null): Lectura<T> {
   return { d, error: !d && fallo !== null && fallo === path, retry: () => setVez((v) => v + 1) };
 }
 
-function Esqueleto() {
+function Esqueleto({ alto = 90 }: { alto?: number }) {
   return (
     <div aria-busy="true">
       <div className="skel" style={{ width: "40%" }} />
-      <div className="skel" style={{ height: 90 }} />
+      <div className="skel" style={{ height: alto }} />
     </div>
   );
 }
@@ -231,26 +239,29 @@ function Enlace({ href, ir, className, children, etiqueta }: { href: string; ir:
   );
 }
 
-/** Una tarjeta: su título lleva a su pantalla. */
-function Tarjeta({ titulo, sub, href, ir, children, ancha }: { titulo: string; sub?: string; href: string; ir: () => void; children: ReactNode; ancha?: boolean }) {
+/** Una tarjeta: el título y, a la derecha, el enlace a su pantalla. `ancha`: ocupa la fila entera. */
+export function Tarjeta({ titulo, sub, a, href, ir, children, ancha, className }: { titulo: string; sub?: string; a: string; href: string; ir: () => void; children: ReactNode; ancha?: boolean; className?: string }) {
   return (
-    <section className={`cd pt-card${ancha ? " ancha" : ""}`} aria-label={titulo}>
-      <h3 className="pt-t">
-        <Enlace href={href} ir={ir} className="pt-ir">
-          <span>{titulo}</span>
+    <section className={["cd pt-card", ancha && "ancha", className].filter(Boolean).join(" ")} aria-label={titulo}>
+      <header className="pt-cab">
+        <h2 className="pt-t">
+          {titulo}
+          {sub ? <span className="pt-sub">{sub}</span> : null}
+        </h2>
+        <Enlace href={href} ir={ir} className="pt-ir" etiqueta={`${titulo}: ${a}`}>
+          {a}
           <ChevronRight aria-hidden={true} focusable={false} />
         </Enlace>
-        {sub ? <span className="pt-sub">{sub}</span> : null}
-      </h3>
+      </header>
       {children}
     </section>
   );
 }
 
 /** Lo que pinta una tarjeta según cómo va su lectura. */
-function Segun<T>({ l, children }: { l: Lectura<T>; children: (d: T) => ReactNode }) {
+function Segun<T>({ l, alto, children }: { l: Lectura<T>; alto?: number; children: (d: T) => ReactNode }) {
   if (l.error) return <NoCargo onRetry={l.retry} />;
-  if (!l.d) return <Esqueleto />;
+  if (!l.d) return <Esqueleto alto={alto} />;
   return <>{children(l.d)}</>;
 }
 
@@ -284,14 +295,26 @@ function nombres(x: Tramo, a: Agrupacion, conAnio: boolean): { largo: string; co
   }
 }
 
+/** «ene», en minúscula donde los meses se escriben así (la regla de `mesEnFrase`). */
+function mesCorto(dia: string): string {
+  const mes = fmt({ month: "short" }).format(fecha(dia)).replace(".", "");
+  return /^(es|pt|fr|it|nl|pl)/.test(locale()) ? mes.toLocaleLowerCase(locale()) : mes;
+}
+
 /** El nombre de un día de la semana (1 = domingo): el 1-mar-2026 fue domingo. */
 const diaSemana = (n: number, estilo: "long" | "short") => fmt({ weekday: estilo }).format(new Date(2026, 2, n));
 
 // ─── Tendencias ────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function SeccionTendencias({ periodo, filtros, filtrosEst, titulo }: { periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; titulo: ReactNode }) {
+/**
+ * `entre`: lo que va detrás de la primera tarjeta (con una sola columna, la salud y lo pendiente). `extra`: otra tarjeta al
+ * final, en la misma rejilla.
+ */
+export function SeccionTendencias({ periodo, filtros, filtrosEst, cal, entre, extra }: { periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; cal: Calendario; entre?: ReactNode; extra?: ReactNode }) {
   const [ref, cerca] = useCerca<HTMLElement>();
   const l = useLectura<DatosTendencias>(cerca && filtrosEst ? `/api/estadisticas/tendencias?${consultaDe(periodo, filtrosEst)}` : null);
+  const anterior = anteriorEntero(periodo, cal);
+  const antes = useLectura<DatosTendencias>(cerca && filtrosEst && anterior ? `/api/estadisticas/tendencias?${consultaDe(anterior, filtrosEst)}` : null);
   const { soloGastos } = prefs();
   const ir = aEstadisticas({ periodo, filtros: filtrosEst ?? filtros, tab: "tendencias" });
   const vacio = (d: DatosTendencias) => d.total.ingresos === 0 && d.total.gastos === 0;
@@ -301,16 +324,19 @@ export function SeccionTendencias({ periodo, filtros, filtrosEst, titulo }: { pe
   };
   return (
     <section ref={ref} className="pt-sec" aria-label={tp.tendencias}>
-      {titulo}
-      <div className="pt-cards">
+      <div className="pt-cards con-principal">
+        <Tarjeta titulo={tituloDelGasto(periodo, limites(periodo, cal))} a={t.app.estadisticas} {...ir} ancha>
+          <Segun l={l} alto={250}>{(d) => <GraficaGasto d={d} antes={antes.d} periodo={periodo} />}</Segun>
+        </Tarjeta>
+        {entre}
         {soloGastos ? null : (
-          <Tarjeta titulo={tt.saldo} {...ir}>
+          <Tarjeta titulo={tt.saldo} a={tp.tendencias} {...ir}>
             <Segun l={l}>
               {(d) => (
                 <>
                   <b className="amt pt-cifra">
                     {d.saldo.aproximado ? "≈ " : ""}
-                    {money(d.saldo.final, d.divisa)}
+                    <Monto importe={d.saldo.final} divisa={d.divisa} />
                   </b>
                   {d.saldo.valores.every((v) => v === null) ? (
                     <p className="empty">{tp.sinDatos}</p>
@@ -322,7 +348,7 @@ export function SeccionTendencias({ periodo, filtros, filtrosEst, titulo }: { pe
             </Segun>
           </Tarjeta>
         )}
-        <Tarjeta titulo={soloGastos ? t.est.salidas : tt.entradasYSalidas} {...ir}>
+        <Tarjeta titulo={soloGastos ? t.est.salidas : tt.entradasYSalidas} a={tp.tendencias} {...ir}>
           <Segun l={l}>
             {(d) => {
               const series: Serie[] = [
@@ -334,11 +360,13 @@ export function SeccionTendencias({ periodo, filtros, filtrosEst, titulo }: { pe
                   <div className="tnd-totales">
                     {soloGastos ? null : (
                       <span>
-                        ↗ {t.est.entradas} <b className="amt in">{money(d.total.ingresos, d.divisa)}</b>
+                        <i className="pt-ley in" aria-hidden="true" />
+                        {t.est.entradas} <b className="amt in">{money(d.total.ingresos, d.divisa)}</b>
                       </span>
                     )}
                     <span>
-                      ↘ {t.est.salidas} <b className="amt">{money(d.total.gastos, d.divisa)}</b>
+                      <i className="pt-ley out" aria-hidden="true" />
+                      {t.est.salidas} <b className="amt">{money(d.total.gastos, d.divisa)}</b>
                     </span>
                   </div>
                   {vacio(d) ? <p className="empty">{tp.sinDatos}</p> : <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={120} />}
@@ -347,9 +375,10 @@ export function SeccionTendencias({ periodo, filtros, filtrosEst, titulo }: { pe
             }}
           </Segun>
         </Tarjeta>
-        <Tarjeta titulo={tt.semanaTitulo} {...ir}>
+        <Tarjeta titulo={tt.semanaTitulo} a={tp.tendencias} {...ir}>
           <Segun l={l}>{(d) => <Semana d={d} />}</Segun>
         </Tarjeta>
+        {extra}
       </div>
     </section>
   );
@@ -390,7 +419,7 @@ function Semana({ d }: { d: DatosTendencias }) {
         destacado={destacado >= 0 ? destacado : null}
         alto={110}
       />
-      {frase ? <p className="tnd-frase">{frase}</p> : null}
+      {frase ? <p className={`tnd-frase${top?.tipo === "habitual" ? "" : " amt-s"}`}>{frase}</p> : null}
     </>
   );
 }
@@ -401,20 +430,19 @@ const DIMENSION: Record<Exclude<TarjetaDistribucion, "gasto">, Dimension> = { ca
 const TITULO: Record<TarjetaDistribucion, () => string> = { categorias: () => tp.categorias, subcategorias: () => tp.subcategorias, necesidades: () => tp.necesidades, etiquetas: () => tp.etiquetas, gasto: () => tp.gasto.titulo };
 const EN_LA_TARJETA = 5;
 
-export function SeccionDistribucion({ periodo, filtros, filtrosEst, tarjetas, titulo }: { periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; tarjetas: TarjetaDistribucion[]; titulo: ReactNode }) {
+export function SeccionDistribucion({ periodo, filtros, filtrosEst, tarjetas }: { periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; tarjetas: TarjetaDistribucion[] }) {
   const [ref, cerca] = useCerca<HTMLElement>();
   const conReparto = tarjetas.some((x) => x !== "gasto");
   const l = useLectura<Estadisticas>(cerca && conReparto && filtrosEst ? `/api/estadisticas?${consultaDe(periodo, filtrosEst)}` : null);
   const gasto = useLectura<GastoDelMes>(cerca && tarjetas.includes("gasto") && filtrosEst ? `/api/panel/gasto-del-mes?${consultaDelGasto(filtrosEst)}` : null);
   return (
     <section ref={ref} className="pt-sec" aria-label={tp.distribucion}>
-      {titulo}
       <div className="pt-cards">
         {tarjetas.map((x) =>
           x === "gasto" ? (
             <TarjetaGasto key={x} l={gasto} filtros={filtrosEst ?? filtros} />
           ) : (
-            <Tarjeta key={x} titulo={TITULO[x]()} {...aEstadisticas({ periodo, filtros: filtrosEst ?? filtros, tab: "distribucion", dim: DIMENSION[x] })}>
+            <Tarjeta key={x} titulo={TITULO[x]()} a={tp.distribucion} {...aEstadisticas({ periodo, filtros: filtrosEst ?? filtros, tab: "distribucion", dim: DIMENSION[x] })}>
               <Segun l={l}>{(d) => <Reparto d={d} dim={DIMENSION[x]} />}</Segun>
             </Tarjeta>
           ),
@@ -466,7 +494,7 @@ function TarjetaGasto({ l, filtros }: { l: Lectura<GastoDelMes>; filtros: Filtro
   const [vista, setVista] = useState<"comercios" | "cuentas">("comercios");
   const cuentas = poner(poner({}, "cuenta", valores(filtros, "cuenta")), "no_cuenta", valores(filtros, "no_cuenta"));
   return (
-    <Tarjeta titulo={tp.gasto.titulo} sub={tp.gasto.esteMes} {...aRegistros({ tipo: "mes" }, cuentas)} ancha>
+    <Tarjeta titulo={tp.gasto.titulo} sub={tp.gasto.esteMes} a={t.app.registros} {...aRegistros({ tipo: "mes" }, cuentas)}>
       <Segun l={l}>
         {(d) => {
           if (d.comercios.length === 0 && d.sin_comercio === 0 && d.cuentas.length === 0) {
@@ -508,8 +536,8 @@ function TarjetaGasto({ l, filtros }: { l: Lectura<GastoDelMes>; filtros: Filtro
                       <span className="amt">{money(c.monto, d.divisa)}</span>
                     </li>
                   ))}
-                  {otros.length > 0 ? <li className="pt-resto">{tp.gasto.otros(otros.length, money(suma(otros), d.divisa))}</li> : null}
-                  {d.compras_sin_comercio > 0 || d.sin_comercio !== 0 ? <li className="pt-resto">{tp.gasto.sinComercio(money(d.sin_comercio, d.divisa))}</li> : null}
+                  {otros.length > 0 ? <li className="pt-resto amt-s">{tp.gasto.otros(otros.length, money(suma(otros), d.divisa))}</li> : null}
+                  {d.compras_sin_comercio > 0 || d.sin_comercio !== 0 ? <li className="pt-resto amt-s">{tp.gasto.sinComercio(money(d.sin_comercio, d.divisa))}</li> : null}
                 </ul>
               ) : (
                 <ul className="pt-lista">
@@ -556,27 +584,37 @@ export function presupuestosDelPanel(lista: readonly ConFavorito[]): ConFavorito
     .slice(0, 2);
 }
 
-/** Los próximos tres pagos sin pagar, en el orden de la lista de Pagos planificados. */
+/** Los próximos cuatro pagos sin pagar, en el orden de la lista de Pagos planificados. */
 export function proximosPagos(p: Pagos): Pagos["proximos"] {
-  return p.proximos.filter((x) => !x.pagado).slice(0, 3);
+  return p.proximos.filter((x) => !x.pagado).slice(0, 4);
 }
 
-/** El color de una barra de presupuesto, como `BudgetProgressBar`: el de la categoría; ámbar en riesgo, rosa al pasarse. */
-function colorPresupuesto(p: Presupuesto): string {
-  if (p.estado === "excedido") return "var(--owe)";
-  if (p.estado === "en_riesgo") return "var(--risk-fill)";
-  return "var(--fill)";
+/** La barra de un presupuesto. Pasado, se llena: hasta el límite en índigo y lo que se fue de más, en ámbar. */
+function BarraPresupuesto({ p }: { p: Presupuesto }) {
+  if (p.restante < 0 && p.gastado > 0) {
+    const dentro = Math.min(97, Math.max(0, (p.limite / p.gastado) * 100));
+    return (
+      <span className="bar pt-paso">
+        <i style={{ width: `${dentro}%` }} />
+        <i className="de-mas" />
+      </span>
+    );
+  }
+  return (
+    <span className="bar">
+      <i style={{ width: `${Math.min(100, Math.max(3, p.porcentaje ?? 0))}%`, background: p.estado === "en_riesgo" || p.estado === "excedido" ? "var(--amb)" : undefined }} />
+    </span>
+  );
 }
 
-export function SeccionPlanificacion({ widgets, titulo, onGo }: { widgets: WidgetPlanificacion[]; titulo: ReactNode; onGo: (d: "pagos" | "presupuestos") => void }) {
+export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanificacion[]; onGo: (d: "pagos" | "presupuestos") => void }) {
   const [ref, cerca] = useCerca<HTMLElement>();
   const pagos = useLectura<Pagos>(cerca && widgets.includes("scheduledPayments") ? "/api/pagos" : null);
   const presupuestos = useLectura<Presupuestos>(cerca && widgets.includes("budgets") ? "/api/presupuestos" : null);
-  const hoy = new Date();
   const tarjetas: Record<WidgetPlanificacion, ReactNode> = {
     scheduledPayments:
       pagos.d && proximosPagos(pagos.d).length === 0 ? null : (
-        <Tarjeta key="pagos" titulo={tp.pagos} href="/pagos" ir={() => onGo("pagos")}>
+        <Tarjeta titulo={tp.loQueViene} a={t.app.pagos} href="/pagos" ir={() => onGo("pagos")}>
           <Segun l={pagos}>
             {(d) => (
               <>
@@ -584,14 +622,22 @@ export function SeccionPlanificacion({ widgets, titulo, onGo }: { widgets: Widge
                   <span className="sub">{t.pag.porPagar}</span>
                   <Monto importe={d.total_gastos} divisa={d.divisa} className="amt" />
                 </div>
-                <ul className="pt-lista">
+                <ul className="pt-filas">
                   {proximosPagos(d).map((x) => (
-                    <li key={`${x.id}-${x.dia}`}>
-                      <span className="pt-nom">
-                        <b>{named(x.nombre)}</b>
-                        <span className="amt-s">{fmt({ day: "numeric", month: "short", ...(x.dia.slice(0, 4) !== String(hoy.getFullYear()) ? { year: "numeric" } : {}) }).format(fecha(x.dia))}</span>
+                    <li key={`${x.id}-${x.dia}`} className="fila">
+                      {/* El día y el mes, sueltos para la vista y juntos para quien lo escucha. */}
+                      <span className="pt-fecha" aria-hidden="true">
+                        <b>{Number(x.dia.slice(8, 10))}</b>
+                        {mesCorto(x.dia)}
                       </span>
-                      <span className={`amt${x.movimiento === "ingreso" ? " in" : ""}`}>{money(x.movimiento === "ingreso" ? x.importe : -Math.abs(x.importe), x.divisa, { sign: x.movimiento === "ingreso" })}</span>
+                      <span className="fila-t">
+                        <b>{named(x.nombre)}</b>
+                        <span>
+                          <span className="solo-lectores">{fmt({ day: "numeric", month: "long", year: "numeric" }).format(fecha(x.dia))}, </span>
+                          {freq(x.frecuencia, x.cada)}
+                        </span>
+                      </span>
+                      <Monto importe={x.movimiento === "ingreso" ? x.importe : -Math.abs(x.importe)} divisa={x.divisa} signo={x.movimiento === "ingreso"} className={`amt${x.movimiento === "ingreso" ? " in" : ""}`} />
                     </li>
                   ))}
                 </ul>
@@ -602,7 +648,7 @@ export function SeccionPlanificacion({ widgets, titulo, onGo }: { widgets: Widge
       ),
     budgets:
       presupuestos.d && presupuestosDelPanel(presupuestos.d.presupuestos).length === 0 ? null : (
-        <Tarjeta key="presupuestos" titulo={tp.presupuestos} href="/presupuestos" ir={() => onGo("presupuestos")}>
+        <Tarjeta titulo={tp.presupuestos} a={t.app.verTodos} href="/presupuestos" ir={() => onGo("presupuestos")}>
           <Segun l={presupuestos}>
             {(d) => (
               <div className="pt-pres">
@@ -610,11 +656,11 @@ export function SeccionPlanificacion({ widgets, titulo, onGo }: { widgets: Widge
                   <span key={p.id} className="plan-b">
                     <span className="plan-bn">
                       <b>{named(p.nombre)}</b>
-                      <span className="amt-s">{p.porcentaje === null ? money(p.gastado, p.divisa) : t.pre.gastado(`${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(p.porcentaje)} %`)}</span>
+                      <span className={`amt-s${p.estado === "excedido" || p.estado === "en_riesgo" ? " pt-ojo" : ""}`}>
+                        {p.porcentaje === null ? money(p.gastado, p.divisa) : p.restante < 0 ? t.pre.tePasaste(money(-p.restante, p.divisa)) : t.pre.quedan(money(p.restante, p.divisa))}
+                      </span>
                     </span>
-                    <span className="bar">
-                      <i style={{ width: `${Math.min(100, Math.max(3, p.porcentaje ?? 0))}%`, background: colorPresupuesto(p) }} />
-                    </span>
+                    <BarraPresupuesto p={p} />
                   </span>
                 ))}
               </div>
@@ -623,13 +669,62 @@ export function SeccionPlanificacion({ widgets, titulo, onGo }: { widgets: Widge
         </Tarjeta>
       ),
   };
-  const visibles = widgets.map((w) => tarjetas[w]).filter(Boolean);
-  if (visibles.length === 0) return <section ref={ref} aria-hidden="true" />;
+  const visibles = widgets.filter((w) => tarjetas[w]);
+  if (visibles.length === 0) return <section ref={ref} className="pt-nada" aria-hidden="true" />;
   return (
     <section ref={ref} className="pt-sec" aria-label={tp.planificacion}>
-      {titulo}
-      <div className="pt-cards">{visibles}</div>
+      <div className="pt-cards">
+        {visibles.map((w) => (
+          <Fragment key={w}>{tarjetas[w]}</Fragment>
+        ))}
+      </div>
     </section>
+  );
+}
+
+// ─── Por revisar ───────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Los tres pendientes más recientes de la Bandeja. Cada fila abre el suyo encima de la Bandeja; guardarlo se hace ahí.
+ * `pendientes`: `null` mientras no llegan; si fallan, `fallo`, y la tarjeta ofrece reintentar.
+ */
+export function PorRevisar({ pendientes, fallo, onRetry, onBandeja }: { pendientes: readonly Borrador[] | null; fallo: boolean; onRetry: () => void; onBandeja: () => void }) {
+  const cats = useCategorias();
+  return (
+    <Tarjeta titulo={tp.porRevisar} a={t.app.bandeja} href="/bandeja" ir={onBandeja}>
+      <Segun l={{ d: pendientes, error: fallo && !pendientes, retry: onRetry }}>
+        {(lista) =>
+          lista.length === 0 ? (
+            <p className="pt-nota">{t.app.nadaPendiente}</p>
+          ) : (
+            <div className="pt-filas">
+              {lista.slice(0, 3).map((b) => {
+                const importe = importeDe(b.amount);
+                return (
+                  <button
+                    key={b.sync_id}
+                    type="button"
+                    className="fila fila-btn"
+                    onClick={() => {
+                      onBandeja();
+                      nav().abrir({ tipo: "pendiente", id: b.sync_id, lista: "pendientes" });
+                    }}
+                  >
+                    <Circulo sim={simboloDe(b, cats)} />
+                    <span className="fila-t">
+                      <b>{b.note?.trim() || b.categoria || nombreDeOrigen(b.origen)}</b>
+                      <span>{textoFalta(b.falta) ?? nombreDeOrigen(b.origen)}</span>
+                    </span>
+                    {importe === null ? null : <Monto importe={importe} divisa={b.divisa} signo className={`amt${importe > 0 ? " in" : ""}`} />}
+                    <ChevronRight className="pt-chev" aria-hidden={true} focusable={false} />
+                  </button>
+                );
+              })}
+            </div>
+          )
+        }
+      </Segun>
+    </Tarjeta>
   );
 }
 

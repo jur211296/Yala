@@ -1,0 +1,55 @@
+/**
+ * Lo que decide «Gastos de diciembre», la gráfica del Panel que compara el período con el anterior. Sin JSX, para probarlo.
+ *
+ * Las cifras son las de `/api/estadisticas/tendencias`: `total_anterior` llega solo hasta el mismo día del período anterior,
+ * así que la diferencia compara lo mismo con lo mismo. La línea entera del anterior es la misma lectura para ese período.
+ */
+import { mover, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
+import type { Tendencias, Tramo } from "../../../worker/lecturas/tendencias";
+
+type Dias = { desde: string; hasta: string };
+
+const finDeMes = (dia: string) => new Date(Date.UTC(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/** Un mes natural: el que corre (va hasta hoy) o uno entero. */
+export function esUnMes(p: Periodo, { desde, hasta }: Dias): boolean {
+  return p.tipo === "mes" || (desde.endsWith("-01") && hasta === finDeMes(desde));
+}
+
+/** Los períodos que aún corren y cuyo anterior sigue más allá de hoy. */
+export function enCurso(p: Periodo): boolean {
+  return p.tipo === "mes" || p.tipo === "semana" || p.tipo === "anio";
+}
+
+/**
+ * El período anterior entero, para dibujar su línea más allá de hoy; `null` si `total_anterior` ya lo trae entero. La semana
+ * se queda con lo que trae: la anterior es un rango, y Estadísticas agrupa los rangos por meses.
+ */
+export function anteriorEntero(p: Periodo, cal: Calendario): Periodo | null {
+  return p.tipo === "mes" || p.tipo === "anio" ? mover(p, -1, cal) : null;
+}
+
+/** Lo gastado desde el principio hasta el final de cada tramo. */
+export function acumulado(tramos: readonly Pick<Tramo, "gastos">[]): number[] {
+  let suma = 0;
+  return tramos.map((x) => (suma += x.gastos));
+}
+
+export type Contra = { tipo: "menos" | "mas" | "igual"; importe: number };
+
+/** La diferencia con el anterior a la misma altura. `null`: no hay anterior, o en él no se gastó nada. */
+export function contraElAnterior(d: Pick<Tendencias, "total" | "total_anterior">, entero: readonly number[] | null): Contra | null {
+  if (!d.total_anterior) return null;
+  if (d.total_anterior.gastos === 0 && !(entero ?? []).some((v) => v !== 0)) return null;
+  const importe = d.total_anterior.gastos - d.total.gastos;
+  if (Math.abs(importe) < 1) return { tipo: "igual", importe: 0 };
+  return { tipo: importe > 0 ? "menos" : "mas", importe: Math.abs(importe) };
+}
+
+/** Las líneas de la rejilla: de cero a un número redondo, con cinco pasos como mucho. */
+export function escala(maximo: number): number[] {
+  if (!(maximo > 0)) return [0, 1];
+  const base = 10 ** Math.floor(Math.log10(maximo / 5));
+  const paso = [1, 2, 2.5, 5, 10].map((k) => k * base).find((p) => maximo / p <= 5)!;
+  return Array.from({ length: Math.ceil(maximo / paso - 1e-9) + 1 }, (_, i) => i * paso);
+}

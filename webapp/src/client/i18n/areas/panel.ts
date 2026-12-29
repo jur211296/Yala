@@ -37,10 +37,29 @@ const ES = {
   filtros: "Filtros",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Aún no hay datos para este período",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Empieza con tu primer registro",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Cuando registres tus movimientos en la app, aquí verás cómo va tu saldo, en qué gastas y lo que viene.",
+  /** Solo de la web, de la maqueta aprobada (28-dic-2026): el gasto del período contra el anterior. `c` es uno de los cuatro de abajo; entre `**`, en negrita. */
+  contra: {
+    menos: (m: string, c: string) => `**${m} menos** que ${c}`,
+    mas: (m: string, c: string) => `**${m} más** que ${c}`,
+    igual: (c: string) => `Igual que ${c}`,
+    enMesHoy: (mes: string) => `en ${mes} a esta altura`,
+    enMes: (mes: string) => `en ${mes}`,
+    antesHoy: "en el período anterior a esta altura",
+    antes: "en el período anterior",
+  },
+  /** Solo de la web: en «Configurar Panel», en qué columna sale cada sección. */
+  columna: { izquierda: "Columna izquierda", derecha: "Columna derecha" },
+  /** Solo de la web, de la maqueta: lo que espera en la Bandeja y los próximos pagos. */
+  porRevisar: "Por revisar",
+  loQueViene: "Lo que viene",
+  /** Solo de la web, de la maqueta: el Panel de una cuenta sin registros. */
+  nuevo: {
+    hola: "¡Hola! Soy Yala IA.",
+    texto: "Con tu primer registro te empiezo a mostrar en qué se va tu dinero.",
+    cuenta: { titulo: "Crea una cuenta", texto: "Con tus cuentas sé de dónde sale cada gasto.", boton: "Crear cuenta" },
+    registro: { titulo: "Registra un gasto", texto: "Con cada registro te muestro en qué se va tu dinero.", boton: "Registrar" },
+    importar: { titulo: "Trae lo que ya tienes", texto: "Sube un Excel o el estado de cuenta de tu banco.", boton: "Importar" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "En Tendencias y Distribución, una moneda elige las cuentas que la llevan.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -92,10 +111,25 @@ const ES_AR: Textos = {
   filtros: "Filtros",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Aún no hay datos para este período",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Empezá con tu primer registro",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Cuando registres tus movimientos en la app, acá vas a ver cómo va tu saldo, en qué gastás y lo que viene.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} menos** que ${c}`,
+    mas: (m: string, c: string) => `**${m} más** que ${c}`,
+    igual: (c: string) => `Igual que ${c}`,
+    enMesHoy: (mes: string) => `en ${mes} a esta altura`,
+    enMes: (mes: string) => `en ${mes}`,
+    antesHoy: "en el período anterior a esta altura",
+    antes: "en el período anterior",
+  },
+  columna: { izquierda: "Columna izquierda", derecha: "Columna derecha" },
+  porRevisar: "Por revisar",
+  loQueViene: "Lo que viene",
+  nuevo: {
+    hola: "¡Hola! Soy Yala IA.",
+    texto: "Con tu primer registro te empiezo a mostrar en qué se va tu plata.",
+    cuenta: { titulo: "Creá una cuenta", texto: "Con tus cuentas sé de dónde sale cada gasto.", boton: "Crear cuenta" },
+    registro: { titulo: "Registrá un gasto", texto: "Con cada registro te muestro en qué se va tu plata.", boton: "Registrar" },
+    importar: { titulo: "Traé lo que ya tenés", texto: "Subí un Excel o el resumen de tu banco.", boton: "Importar" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "En Tendencias y Distribución, una moneda elige las cuentas que la llevan.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -145,10 +179,25 @@ const ES_ES: Textos = {
   filtros: "Filtros",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Aún no hay datos para este período",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Empieza con tu primer registro",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Cuando registres tus movimientos en la app, aquí verás cómo va tu saldo, en qué gastas y lo que viene.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} menos** que ${c}`,
+    mas: (m: string, c: string) => `**${m} más** que ${c}`,
+    igual: (c: string) => `Igual que ${c}`,
+    enMesHoy: (mes: string) => `en ${mes} a estas alturas`,
+    enMes: (mes: string) => `en ${mes}`,
+    antesHoy: "en el período anterior a estas alturas",
+    antes: "en el período anterior",
+  },
+  columna: { izquierda: "Columna izquierda", derecha: "Columna derecha" },
+  porRevisar: "Por revisar",
+  loQueViene: "Lo que viene",
+  nuevo: {
+    hola: "¡Hola! Soy Yala IA.",
+    texto: "Con tu primer registro te empiezo a mostrar en qué se va tu dinero.",
+    cuenta: { titulo: "Crea una cuenta", texto: "Con tus cuentas sé de dónde sale cada gasto.", boton: "Crear cuenta" },
+    registro: { titulo: "Registra un gasto", texto: "Con cada registro te muestro en qué se va tu dinero.", boton: "Registrar" },
+    importar: { titulo: "Trae lo que ya tienes", texto: "Sube un Excel o el extracto de tu banco.", boton: "Importar" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "En Tendencias y Distribución, una moneda elige las cuentas que la llevan.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -198,10 +247,25 @@ const EN: Textos = {
   filtros: "Filters",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "No data yet for this period",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Start by logging your first move",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Once you log your money moves in the app, you'll see how your balance is doing, where you spend and what's coming up here.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} less** than ${c}`,
+    mas: (m: string, c: string) => `**${m} more** than ${c}`,
+    igual: (c: string) => `Same as ${c}`,
+    enMesHoy: (mes: string) => `in ${mes} at this point`,
+    enMes: (mes: string) => `in ${mes}`,
+    antesHoy: "in the previous period at this point",
+    antes: "in the previous period",
+  },
+  columna: { izquierda: "Left column", derecha: "Right column" },
+  porRevisar: "To review",
+  loQueViene: "Coming up",
+  nuevo: {
+    hola: "Hi! I'm Yala AI.",
+    texto: "Once you log your first record, I'll start showing you where your money goes.",
+    cuenta: { titulo: "Create an account", texto: "With your accounts I know where each expense comes from.", boton: "Create account" },
+    registro: { titulo: "Log an expense", texto: "With each record I'll show you where your money goes.", boton: "Log" },
+    importar: { titulo: "Bring what you already have", texto: "Upload an Excel file or your bank statement.", boton: "Import" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "In Trends and Distribution, a currency picks the accounts held in it.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -251,10 +315,25 @@ const DE: Textos = {
   filtros: "Filter",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Keine Daten für diesen Zeitraum",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Starte mit deinem ersten Eintrag",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Sobald du deine Bewegungen in der App erfasst, siehst du hier, wie sich dein Saldo entwickelt, wofür du ausgibst und was ansteht.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} weniger** als ${c}`,
+    mas: (m: string, c: string) => `**${m} mehr** als ${c}`,
+    igual: (c: string) => `Genauso viel wie ${c}`,
+    enMesHoy: (mes: string) => `im ${mes} zum gleichen Zeitpunkt`,
+    enMes: (mes: string) => `im ${mes}`,
+    antesHoy: "im vorherigen Zeitraum bis zu diesem Punkt",
+    antes: "im vorherigen Zeitraum",
+  },
+  columna: { izquierda: "Linke Spalte", derecha: "Rechte Spalte" },
+  porRevisar: "Zu prüfen",
+  loQueViene: "Was ansteht",
+  nuevo: {
+    hola: "Hallo! Ich bin Yala KI.",
+    texto: "Mit deinem ersten Eintrag zeige ich dir, wohin dein Geld geht.",
+    cuenta: { titulo: "Konto anlegen", texto: "Mit deinen Konten weiß ich, woher jede Ausgabe kommt.", boton: "Konto erstellen" },
+    registro: { titulo: "Ausgabe erfassen", texto: "Mit jedem Eintrag zeige ich dir, wohin dein Geld geht.", boton: "Erfassen" },
+    importar: { titulo: "Bring mit, was du schon hast", texto: "Lade eine Excel-Datei oder deinen Kontoauszug hoch.", boton: "Importieren" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "In Trends und Verteilung wählt eine Währung die Konten in dieser Währung.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -304,10 +383,25 @@ const FR: Textos = {
   filtros: "Filtres",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Aucune donnée pour cette période",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Commence par noter ton premier enregistrement",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Quand tu enregistreras tes mouvements dans l'app, tu verras ici l'évolution de ton solde, où tu dépenses et ce qui arrive.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} de moins** qu’${c}`,
+    mas: (m: string, c: string) => `**${m} de plus** qu’${c}`,
+    igual: (c: string) => `Autant qu’${c}`,
+    enMesHoy: (mes: string) => `en ${mes} au même stade`,
+    enMes: (mes: string) => `en ${mes}`,
+    antesHoy: "au même stade de la période précédente",
+    antes: "à la période précédente",
+  },
+  columna: { izquierda: "Colonne de gauche", derecha: "Colonne de droite" },
+  porRevisar: "À vérifier",
+  loQueViene: "À venir",
+  nuevo: {
+    hola: "Salut ! Je suis Yala IA.",
+    texto: "Dès ton premier enregistrement, je te montre où part ton argent.",
+    cuenta: { titulo: "Crée un compte", texto: "Avec tes comptes, je sais d’où vient chaque dépense.", boton: "Créer un compte" },
+    registro: { titulo: "Note une dépense", texto: "À chaque enregistrement, je te montre où part ton argent.", boton: "Noter" },
+    importar: { titulo: "Apporte ce que tu as déjà", texto: "Importe un fichier Excel ou ton relevé bancaire.", boton: "Importer" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "Dans Tendances et Répartition, une devise choisit les comptes tenus dans cette devise.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -357,10 +451,25 @@ const IT: Textos = {
   filtros: "Filtri",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Nessun dato per questo periodo",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Inizia registrando la tua prima voce",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Quando registrerai i tuoi movimenti nell'app, qui vedrai come va il tuo saldo, dove spendi e cosa ti aspetta.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} in meno** rispetto ${c}`,
+    mas: (m: string, c: string) => `**${m} in più** rispetto ${c}`,
+    igual: (c: string) => `Uguale ${c}`,
+    enMesHoy: (mes: string) => `a ${mes} a questo punto`,
+    enMes: (mes: string) => `a ${mes}`,
+    antesHoy: "al periodo precedente a questo punto",
+    antes: "al periodo precedente",
+  },
+  columna: { izquierda: "Colonna di sinistra", derecha: "Colonna di destra" },
+  porRevisar: "Da controllare",
+  loQueViene: "In arrivo",
+  nuevo: {
+    hola: "Ciao! Sono Yala IA.",
+    texto: "Con la tua prima registrazione inizio a mostrarti dove vanno i tuoi soldi.",
+    cuenta: { titulo: "Crea un conto", texto: "Con i tuoi conti so da dove esce ogni spesa.", boton: "Crea conto" },
+    registro: { titulo: "Registra una spesa", texto: "Con ogni registrazione ti mostro dove vanno i tuoi soldi.", boton: "Registra" },
+    importar: { titulo: "Porta quello che hai già", texto: "Carica un file Excel o l’estratto conto della tua banca.", boton: "Importa" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "In Tendenze e Distribuzione, una valuta sceglie i conti in quella valuta.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -410,10 +519,25 @@ const JA: Textos = {
   filtros: "フィルター",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "この期間のデータはまだありません",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "最初の記録から始めてみましょう",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "アプリで記録すると、ここに残高の推移、支出先、これからの予定が表示されます。",
+  contra: {
+    menos: (m: string, c: string) => `${c}より**${m}少ない**`,
+    mas: (m: string, c: string) => `${c}より**${m}多い**`,
+    igual: (c: string) => `${c}と同じ`,
+    enMesHoy: (mes: string) => `${mes}の同じ時点`,
+    enMes: (mes: string) => `${mes}`,
+    antesHoy: "前の期間の同じ時点",
+    antes: "前の期間",
+  },
+  columna: { izquierda: "左の列", derecha: "右の列" },
+  porRevisar: "確認待ち",
+  loQueViene: "これからの予定",
+  nuevo: {
+    hola: "こんにちは！Yala AIです。",
+    texto: "最初の記録をつけると、お金の使い道をお見せします。",
+    cuenta: { titulo: "口座を作成", texto: "口座があれば、どこから支払ったかがわかります。", boton: "口座を作成" },
+    registro: { titulo: "支出を記録", texto: "記録するたびに、お金の使い道をお見せします。", boton: "記録する" },
+    importar: { titulo: "すでにあるデータを取り込む", texto: "Excelファイルや銀行の明細をアップロードできます。", boton: "インポート" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "推移と内訳では、通貨を選ぶとその通貨の口座が選ばれます。",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -463,10 +587,25 @@ const NL: Textos = {
   filtros: "Filters",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Nog geen gegevens voor deze periode",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Begin met je eerste boeking",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Zodra je je bewegingen in de app vastlegt, zie je hier hoe je saldo ervoor staat, waar je geld aan uitgeeft en wat eraan komt.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} minder** dan ${c}`,
+    mas: (m: string, c: string) => `**${m} meer** dan ${c}`,
+    igual: (c: string) => `Evenveel als ${c}`,
+    enMesHoy: (mes: string) => `in ${mes} op dit punt`,
+    enMes: (mes: string) => `in ${mes}`,
+    antesHoy: "in de vorige periode op dit punt",
+    antes: "in de vorige periode",
+  },
+  columna: { izquierda: "Linkerkolom", derecha: "Rechterkolom" },
+  porRevisar: "Te controleren",
+  loQueViene: "Wat eraan komt",
+  nuevo: {
+    hola: "Hoi! Ik ben Yala AI.",
+    texto: "Vanaf je eerste boeking laat ik je zien waar je geld naartoe gaat.",
+    cuenta: { titulo: "Maak een rekening aan", texto: "Met je rekeningen weet ik waar elke uitgave vandaan komt.", boton: "Rekening aanmaken" },
+    registro: { titulo: "Boek een uitgave", texto: "Met elke boeking laat ik je zien waar je geld naartoe gaat.", boton: "Boeken" },
+    importar: { titulo: "Neem mee wat je al hebt", texto: "Upload een Excel-bestand of je bankafschrift.", boton: "Importeren" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "In Trends en Verdeling kiest een valuta de rekeningen in die valuta.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -516,10 +655,25 @@ const PL: Textos = {
   filtros: "Filtry",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Brak danych za ten okres",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Zacznij od pierwszego wpisu",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Gdy zapiszesz swoje ruchy w aplikacji, zobaczysz tu, jak zmienia się saldo, na co wydajesz i co cię czeka.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} mniej** niż ${c}`,
+    mas: (m: string, c: string) => `**${m} więcej** niż ${c}`,
+    igual: (c: string) => `Tyle samo co ${c}`,
+    enMesHoy: () => "miesiąc wcześniej w tym samym momencie",
+    enMes: () => "miesiąc wcześniej",
+    antesHoy: "w poprzednim okresie w tym samym momencie",
+    antes: "w poprzednim okresie",
+  },
+  columna: { izquierda: "Lewa kolumna", derecha: "Prawa kolumna" },
+  porRevisar: "Do sprawdzenia",
+  loQueViene: "Co cię czeka",
+  nuevo: {
+    hola: "Cześć! Jestem Yala AI.",
+    texto: "Od pierwszego wpisu pokażę ci, na co idą twoje pieniądze.",
+    cuenta: { titulo: "Utwórz konto", texto: "Dzięki kontom wiem, skąd pochodzi każdy wydatek.", boton: "Utwórz konto" },
+    registro: { titulo: "Dodaj wydatek", texto: "Z każdym wpisem pokazuję ci, na co idą twoje pieniądze.", boton: "Dodaj wpis" },
+    importar: { titulo: "Przenieś to, co już masz", texto: "Prześlij plik Excel lub wyciąg z banku.", boton: "Importuj" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "W Trendach i Podziale waluta wybiera konta prowadzone w tej walucie.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -569,10 +723,25 @@ const PT_BR: Textos = {
   filtros: "Filtros",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Sem dados para este período",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Comece com seu primeiro registro",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Quando você registrar seus movimentos no app, verá aqui como vai seu saldo, onde você gasta e o que vem por aí.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} a menos** que ${c}`,
+    mas: (m: string, c: string) => `**${m} a mais** que ${c}`,
+    igual: (c: string) => `Igual a ${c}`,
+    enMesHoy: (mes: string) => `em ${mes} até este ponto`,
+    enMes: (mes: string) => `em ${mes}`,
+    antesHoy: "no período anterior até este ponto",
+    antes: "no período anterior",
+  },
+  columna: { izquierda: "Coluna da esquerda", derecha: "Coluna da direita" },
+  porRevisar: "Para revisar",
+  loQueViene: "O que vem por aí",
+  nuevo: {
+    hola: "Oi! Eu sou a Yala IA.",
+    texto: "Com seu primeiro registro, começo a mostrar para onde vai seu dinheiro.",
+    cuenta: { titulo: "Crie uma conta", texto: "Com suas contas, sei de onde sai cada gasto.", boton: "Criar conta" },
+    registro: { titulo: "Registre um gasto", texto: "A cada registro, mostro para onde vai seu dinheiro.", boton: "Registrar" },
+    importar: { titulo: "Traga o que você já tem", texto: "Envie um Excel ou o extrato do seu banco.", boton: "Importar" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "Em Tendências e Distribuição, uma moeda escolhe as contas nessa moeda.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -622,10 +791,25 @@ const PT_PT: Textos = {
   filtros: "Filtros",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "Sem dados para este período",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "Começa pelo teu primeiro registo",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "Quando registares os teus movimentos na app, vais ver aqui como está o teu saldo, onde gastas e o que vem a seguir.",
+  contra: {
+    menos: (m: string, c: string) => `**${m} a menos** do que ${c}`,
+    mas: (m: string, c: string) => `**${m} a mais** do que ${c}`,
+    igual: (c: string) => `Igual a ${c}`,
+    enMesHoy: (mes: string) => `em ${mes} por esta altura`,
+    enMes: (mes: string) => `em ${mes}`,
+    antesHoy: "no período anterior por esta altura",
+    antes: "no período anterior",
+  },
+  columna: { izquierda: "Coluna da esquerda", derecha: "Coluna da direita" },
+  porRevisar: "Por rever",
+  loQueViene: "O que aí vem",
+  nuevo: {
+    hola: "Olá! Sou a Yala IA.",
+    texto: "Com o teu primeiro registo, começo a mostrar-te para onde vai o teu dinheiro.",
+    cuenta: { titulo: "Cria uma conta", texto: "Com as tuas contas, sei de onde sai cada despesa.", boton: "Criar conta" },
+    registro: { titulo: "Regista uma despesa", texto: "A cada registo, mostro-te para onde vai o teu dinheiro.", boton: "Registar" },
+    importar: { titulo: "Traz o que já tens", texto: "Envia um Excel ou o extrato do teu banco.", boton: "Importar" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "Em Tendências e Distribuição, uma moeda escolhe as contas nessa moeda.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
@@ -675,10 +859,25 @@ const ZH: Textos = {
   filtros: "筛选",
   /** `widget.noDataForPeriod`: una tarjeta sin nada en el período. */
   sinDatos: "本时间段还没有数据",
-  /** `panel.health.total.headline.empty`: el Panel de una cuenta sin registros. */
-  vacioTitulo: "从记录第一笔开始吧",
-  /** Solo de la web: la app enseña sus tarjetas en blanco; aquí se explica por qué no salen. */
-  vacioCuerpo: "在 App 中记录收支后，这里会显示余额走势、钱花在哪里以及即将到来的款项。",
+  contra: {
+    menos: (m: string, c: string) => `比${c}**少 ${m}**`,
+    mas: (m: string, c: string) => `比${c}**多 ${m}**`,
+    igual: (c: string) => `和${c}一样`,
+    enMesHoy: (mes: string) => `${mes}同期`,
+    enMes: (mes: string) => `${mes}`,
+    antesHoy: "上一期间同期",
+    antes: "上一期间",
+  },
+  columna: { izquierda: "左栏", derecha: "右栏" },
+  porRevisar: "待检查",
+  loQueViene: "即将到来",
+  nuevo: {
+    hola: "你好！我是 Yala AI。",
+    texto: "记下第一笔，我就开始告诉你钱花在哪里。",
+    cuenta: { titulo: "创建账户", texto: "有了账户，我就知道每笔支出从哪里来。", boton: "创建账户" },
+    registro: { titulo: "记一笔支出", texto: "每记一笔，我都会告诉你钱花在哪里。", boton: "记账" },
+    importar: { titulo: "导入已有的数据", texto: "上传 Excel 文件或银行对账单。", boton: "导入" },
+  },
   /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
   divisaNota: "在趋势和分布中，选择币种即选择该币种的账户。",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */

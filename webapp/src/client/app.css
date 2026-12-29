@@ -110,6 +110,13 @@
   font-size: 13px;
   font-weight: 500;
 }
+.lctas h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.lctas h2 a:hover {
+  color: var(--acc);
+}
 .lcta {
   display: flex;
   align-items: center;
@@ -227,7 +234,6 @@
 .msearch:focus-visible,
 .chip:focus-visible,
 .fila-btn:focus-visible,
-.sec-ir:focus-visible,
 .ayuda:focus-visible,
 .plan-c:focus-visible,
 .cap-btn:focus-visible,
@@ -2022,7 +2028,7 @@
   font-size: 13px;
 }
 
-/* Títulos de sección de la app: 22 px y la flecha de cristal que lleva a su pantalla. */
+/* Títulos de sección. */
 .sec {
   margin: 0 0 10px;
   font-size: 17px;
@@ -2031,21 +2037,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.sec-ir {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--cristal);
-  border: 1px solid var(--cristal-borde);
-  color: var(--ink);
-  text-decoration: none;
-}
-.sec-ir svg {
-  width: 18px;
-  height: 18px;
 }
 
 /* Tus finanzas: tarjetas planas con el color de la cuenta en su ícono; en el celular, cápsulas en una tira. */
@@ -2097,19 +2088,6 @@
   font-size: 22px;
 }
 
-/* Últimos registros a la izquierda, más ancho; Distribución y Planificación a la derecha. */
-.panel-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 24px;
-  align-items: start;
-}
-.panel-lado {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-}
 .dist-p {
   display: flex;
   flex-direction: column;
@@ -2695,12 +2673,6 @@
   filter: blur(7px);
 }
 
-@media (max-width: 960px) {
-  /* `minmax(0, …)`: con `1fr` a secas la columna no baja del ancho de la fila más larga y la página se corría. */
-  .panel-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 760px) {
   .panel {
     gap: 20px;
