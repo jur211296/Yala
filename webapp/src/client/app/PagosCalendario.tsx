@@ -1,8 +1,8 @@
 /**
- * El calendario del mes de Pagos planificados (lote 8 de la auditoría del 16-dic-2026), como la opción A de la app
- * (`ScheduledPaymentCalendarLogic.dayMark`): un día con algo vencido lleva «!», uno con todo pagado «✓», uno con algo por pagar
- * un círculo y uno con todo saltado un guion gris. Hoy va rodeado. Debajo, la leyenda; y para los lectores de pantalla, la
- * misma información en una tabla.
+ * El calendario compacto de Pagos planificados (rediseño del 28-dic-2026, pieza 7; antes, lote 8 de la auditoría del
+ * 16-dic-2026). La marca de cada día va en su círculo: pagado en tinte, por pagar con aro índigo, vencido con aro ámbar y
+ * saltado tachado; hoy, relleno en tinta, con el aro por fuera si le falta algo. Debajo, la leyenda; y para los lectores de
+ * pantalla, la misma información en una tabla.
  *
  * Tocar un día enseña solo sus pagos en la lista; tocarlo otra vez vuelve al mes entero.
  */
@@ -10,8 +10,6 @@ import { locale } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import { celdasDelMes, marcaDelDia, type FechaDePago, type Marca } from "../../worker/lecturas/pagos";
 import { named } from "./format";
-
-const SIMBOLO: Record<Marca, string> = { vencido: "!", pagado: "✓", pendiente: "○", saltado: "–" };
 
 function nombresDeDias(fw: 1 | 2): string[] {
   const f = new Intl.DateTimeFormat(locale(), { weekday: "narrow", timeZone: "UTC" });
@@ -90,11 +88,6 @@ export function PagosCalendario({
               onClick={() => onDia(dia)}
             >
               <span className="pcal-n">{n}</span>
-              {marca ? (
-                <span className={`pcal-m m-${marca}`} aria-hidden="true">
-                  {SIMBOLO[marca]}
-                </span>
-              ) : null}
             </button>
           );
         })}
@@ -102,9 +95,7 @@ export function PagosCalendario({
       <ul className="pcal-ley" aria-label={tp.leyenda}>
         {(["pagado", "pendiente", "vencido", "saltado"] as Marca[]).map((m) => (
           <li key={m}>
-            <span className={`pcal-m m-${m}`} aria-hidden="true">
-              {SIMBOLO[m]}
-            </span>
+            <i className={`m-${m}`} aria-hidden="true" />
             {m === "pagado" ? tp.pagado : m === "pendiente" ? tp.pendiente : m === "vencido" ? tp.vencido : tp.saltado}
           </li>
         ))}

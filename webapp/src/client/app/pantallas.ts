@@ -78,10 +78,3 @@ export function resumenNeto(r: { teDeben: Dinero[]; debes: Dinero[] }): { divisa
   const debes = sum(r.debes);
   return { divisa: [...divisas][0] ?? null, teDeben, debes, neto: Math.round((teDeben - debes) * 100) / 100 };
 }
-
-/** El color de la barra, como `BudgetProgressBar`: el de la categoría; ámbar en riesgo y rosa al pasarse. */
-export function colorBarra(p: { estado: string }, color: string): string {
-  if (p.estado === "excedido") return "var(--owe)";
-  if (p.estado === "en_riesgo") return "var(--risk-fill)";
-  return color;
-}
