@@ -138,6 +138,16 @@ private enum Apply {
     static func dateReq<M>(_ kp: ReferenceWritableKeyPath<M, Date>) -> ColumnApplier<M> {
         ColumnApplier { m, v, _ in if let d = WireValueDecoder.date(v) { m[keyPath: kp] = d } }
     }
+    /// Como `dateReq`, pero si la fecha local es la misma al milisegundo se queda la local. El servidor guarda milisegundos
+    /// y el cambio propio también vuelve a bajar: aplicarlo recortaría una fecha cuyos bits exactos identifican al borrador
+    /// (`ClaveBorrador`), y su tarjeta y su aviso se quedaban sin cerrar (YAL-833). Lo que sube es idéntico con las dos.
+    static func dateReqKeepingLocalPrecision<M>(_ kp: ReferenceWritableKeyPath<M, Date>) -> ColumnApplier<M> {
+        ColumnApplier { m, v, _ in
+            guard let d = WireValueDecoder.date(v),
+                  CanonicalTime.physicalMillis(from: d) != CanonicalTime.physicalMillis(from: m[keyPath: kp]) else { return }
+            m[keyPath: kp] = d
+        }
+    }
     static func dateOpt<M>(_ kp: ReferenceWritableKeyPath<M, Date?>) -> ColumnApplier<M> {
         ColumnApplier { m, v, _ in m[keyPath: kp] = WireValueDecoder.date(v) }
     }
@@ -314,7 +324,7 @@ enum EntityApplyMap {
             "origin_reason_key": Apply.textOpt(\.originReasonKey),
             "origin_actor_name": Apply.textOpt(\.originActorName),
             "origin_group_name": Apply.textOpt(\.originGroupName),
-            "created_at": Apply.dateReq(\.createdAt),
+            "created_at": Apply.dateReqKeepingLocalPrecision(\.createdAt),
             "updated_at_domain": Apply.dateReq(\.updatedAt),
         ]
     )
