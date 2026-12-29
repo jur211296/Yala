@@ -41,6 +41,8 @@ import { tApuntar } from "../i18n/areas/apuntar";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { texts } from "../i18n";
 import { dayLabel, moneyCompleto, shortDate, todayKey } from "./format";
+import { usePreferencias } from "./preferencias";
+import { importeALaVista } from "./soloGastos";
 import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
 import { aprobarBorrador, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, motivoDeEscritura, parecidoDe, separarBorrador, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
@@ -218,6 +220,7 @@ export function BandejaDetalle({
   /** El botón de cerrar, cuando el detalle va en una hoja. */
   cerrar?: ReactNode;
 }) {
+  const { soloGastos } = usePreferencias();
   const editable = !!onHecho && !!onEdicion && editableEnLaWeb(b);
   const hoy = todayKey();
   const v = { ...valoresDe(b, hoy), ...(editable ? edicion : undefined) };
@@ -262,7 +265,7 @@ export function BandejaDetalle({
       <div className="bd-cab">
         <Circulo sim={simboloDe(b, cats, editable ? edicion : undefined)} />
         <h3 id="bd-titulo">{titulo}</h3>
-        {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <MontoCompleto importe={n} divisa={b.divisa} signo className={`amt monto grande${n > 0 ? " in" : ""}`} />}
+        {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <MontoCompleto {...importeALaVista(n, soloGastos)} divisa={b.divisa} className={`amt monto grande${n > 0 ? " in" : ""}`} />}
         {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
         {antes ? <p className="bd-linea">{antes}</p> : null}
         {unido ? <p className="bd-linea">{unido}</p> : null}
@@ -481,6 +484,7 @@ function EditorBorrador({
   const [confirmando, setConfirmando] = useState(false);
   /** Ya hay uno parecido a lo que se iba a guardar: se pregunta antes. */
   const [parecido, setParecido] = useState<YaRegistrado | null>(null);
+  const { soloGastos } = usePreferencias();
 
   const valor = importeDeLaCuenta(v.importe);
   const grupos = gruposDe(cats, v.tipo);
@@ -555,16 +559,19 @@ function EditorBorrador({
         </GotaDice>
       ) : null}
       <div className="bd-campos">
-        <div className="bd-campo">
-          <span>{t.app.tipo}</span>
-          <span className="seg" role="group" aria-label={t.app.tipo}>
-            {(["gasto", "ingreso"] as const).map((x) => (
-              <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : corregir({ tipo: x, sub: "" }))}>
-                {x === "gasto" ? t.app.gasto : t.app.ingreso}
-              </button>
-            ))}
-          </span>
-        </div>
+        {/* Con «Solo gastos» no se elige, y un ingreso que ya llegó sigue siéndolo: pasarlo a gasto contaría un sueldo como gasto. */}
+        {soloGastos ? null : (
+          <div className="bd-campo">
+            <span>{t.app.tipo}</span>
+            <span className="seg" role="group" aria-label={t.app.tipo}>
+              {(["gasto", "ingreso"] as const).map((x) => (
+                <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : corregir({ tipo: x, sub: "" }))}>
+                  {x === "gasto" ? t.app.gasto : t.app.ingreso}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
         <label className="bd-campo" htmlFor={`${id}-monto`}>
           <span>{tb.monto}</span>
           <input

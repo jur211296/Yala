@@ -27,11 +27,21 @@ struct FXPnLCard: View {
     /// desglose coherente que abrió, en vez de mutar bajo sus ojos o desaparecer.
     @State private var sheetSummary: FXPnLLogic.Summary?
 
+    @Environment(SessionState.self) private var sessionState
+
     private var dismissals: FXPnLDismissalStore { .shared }
 
     private var summary: FXPnLLogic.Summary? {
-        guard let s = viewModel.fxPnLSummary, FXPnLLogic.shouldPresent(s), !dismissals.hides(s) else { return nil }
+        guard let s = viewModel.fxPnLSummary,
+            Self.isShown(s, isExpensesOnlyMode: sessionState.isExpensesOnlyMode), !dismissals.hides(s)
+        else { return nil }
         return s
+    }
+
+    /// Con «Solo gastos» no sale, como en la web: lo ganado o perdido por el tipo de cambio es una cifra de saldo, y ese
+    /// modo los oculta (decisión de Jürgen, 29-dic-2026, YAL-831).
+    static func isShown(_ summary: FXPnLLogic.Summary, isExpensesOnlyMode: Bool) -> Bool {
+        !isExpensesOnlyMode && FXPnLLogic.shouldPresent(summary)
     }
 
     var body: some View {

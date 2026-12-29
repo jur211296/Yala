@@ -38,6 +38,7 @@ import {
 import { Campo, Campos, ICONOS_CATEGORIA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "../formulario";
 import { Hoja } from "../Hoja";
 import { capaDe, nav, usePaso } from "../navegacion";
+import { usePreferencias } from "../preferencias";
 import { urlRegistros } from "../Registros";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "../simbolos";
 import "./ajustes.css";
@@ -224,10 +225,13 @@ function Categoria({ c, ordenando, i, total, onMover, onMoverSub, onEditar }: {
   onEditar: (e: Edicion) => void;
 }) {
   const color = colorSeguro(c.color, COLOR_POR_DEFECTO);
+  // En «Solo gastos» los ingresos no se ven en la web ni en la app: su categoría sale atenuada y con «(oculta)».
+  const atenuada = usePreferencias().soloGastos && c.es_ingreso && !c.oculta;
   return (
-    <li>
+    <li className={atenuada ? "cat-atenuada" : undefined}>
       <Enlace
         nombre={c.nombre}
+        extra={atenuada ? ta.oculta : undefined}
         color={color}
         icono={c.icono}
         ir={aRegistros(poner({}, "categoria", [c.id]), c.id)}

@@ -21,6 +21,7 @@ import { borrarPlanificacion, getJson, guardarPago, leerEditable, type DatosPago
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { moneyCompleto, named } from "./format";
+import { usePreferencias } from "./preferencias";
 import { Hoja } from "./Hoja";
 import { MontoCompleto } from "./Monto";
 import { fechaLarga, textoEstado } from "./PagosCalendario";
@@ -364,6 +365,7 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
   const [ocupado, setOcupado] = useState(false);
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const opciones = useOpciones();
+  const { soloGastos } = usePreferencias();
   const uid = useId();
 
   useEffect(() => {
@@ -435,15 +437,18 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
           {bloqueado ? <p className="note-y">{tf.bloqueado}</p> : null}
           <fieldset className="fm-form" disabled={bloqueado} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             <Campos>
-              <Segmentos
-                etiqueta={tf.tipo}
-                valor={b.tipo}
-                onChange={(v) => setB((x) => ({ ...x, tipo: v, subcategoria: "" }))}
-                opciones={[
-                  { v: "expense", texto: tf.gasto },
-                  { v: "income", texto: tf.ingreso },
-                ]}
-              />
+              {/* Con «Solo gastos» no se elige: uno nuevo es un gasto y uno que ya existe conserva su tipo. */}
+              {soloGastos ? null : (
+                <Segmentos
+                  etiqueta={tf.tipo}
+                  valor={b.tipo}
+                  onChange={(v) => setB((x) => ({ ...x, tipo: v, subcategoria: "" }))}
+                  opciones={[
+                    { v: "expense", texto: tf.gasto },
+                    { v: "income", texto: tf.ingreso },
+                  ]}
+                />
+              )}
               <Campo etiqueta={tcf.nombre} htmlFor={`${uid}-n`}>
                 <input id={`${uid}-n`} ref={nombreRef} value={b.nombre} maxLength={120} placeholder={tf.nombreEj} autoComplete="off" onChange={(e) => poner("nombre", e.target.value)} />
               </Campo>

@@ -9,7 +9,9 @@
  *
  * Con el Panel filtrado, `cuentas` recibe `cuenta` y `no_cuenta` y el saldo y el dinero son los de esas cuentas
  * (`PanelBalanceScopeLogic`: solo ese filtro mueve la cifra). En «Solo gastos» recibe `gastado=<período>` y cada cuenta trae
- * lo gastado en él, en su divisa (`AccountSpendingLogic.spentByAccount`: lo mueve el período y ningún filtro).
+ * lo gastado en él, en su divisa (`AccountSpendingLogic.spentByAccount`: lo mueve el período y ningún filtro). El detalle
+ * lee la preferencia él mismo: con el modo, la línea es el gasto acumulado (`AccountDetailCalculator.dailySpending`), los
+ * últimos registros son solo gastos y no hay estado de cuenta.
  *
  * El día de un movimiento es aquí el de su instante en la zona de la persona, no `local_day`: es el que decide el saldo
  * (`computeBalances`), y con otro el último punto de la línea no sería el saldo de la cuenta.
@@ -43,6 +45,7 @@ import { resumenDeCompras, terminos, type CompraLeida, type Terminos } from "./c
 import { filtroDeCuentas } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
 import { calendarioDe, conAdelantadas } from "./registros";
+import { soloGastosDe } from "./soloGastos";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Tarjeta } from "./tarjeta";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
@@ -102,7 +105,7 @@ export interface MiembroDeCuenta {
   id: string;
   divisa: string;
   saldo: number;
-  /** El saldo al cierre de cada día. Solo los días en que cambia de rumbo: entre dos puntos va en línea recta. */
+  /** El saldo al cierre de cada día o, en «Solo gastos», lo gastado hasta ese día. Solo los días en que cambia de rumbo: entre dos puntos va en línea recta. */
   serie: PuntoDeSaldo[];
   /** Lo que había al empezar + `entro` − `salio` = lo que hay al terminar. */
   empezo: number;
@@ -116,15 +119,17 @@ export interface MiembroDeCuenta {
 }
 
 export interface DetalleDeCuenta {
-  /** `null`: no existe. */
+  /** `null`: no existe. En «Solo gastos» trae lo gastado en el período. */
   cuenta: GrupoDeCuentas | null;
+  /** «Solo gastos» está encendido: no se enseña ningún saldo. */
+  solo_gastos: boolean;
   divisa: string;
   calendario: Calendario;
   periodo: string;
   limites: Limites;
   /** La cuenta y, detrás, sus líneas. */
   miembros: MiembroDeCuenta[];
-  /** `null`: no es una tarjeta de crédito. */
+  /** `null`: no es una tarjeta de crédito, o «Solo gastos» está encendido. */
   tarjeta: Tarjeta | null;
   /** Lo que rinde. La tasa, en fracción. */
   ahorro: { trea: number | null; vence: Day | null } | null;
@@ -339,9 +344,19 @@ export function soloCambios(serie: readonly PuntoDeSaldo[]): PuntoDeSaldo[] {
 /** Lo que aporta a lo gastado, o `null` si no es gasto (un ingreso, una transferencia, un ajuste). Una devolución resta. */
 const gasto = (a: Apunte): number | null => (a.ajuste === null && !a.ingreso ? 0 - a.importe : null);
 
+/** Lo gastado hasta cada día del período; sin gastos, nada. La línea del detalle en «Solo gastos» (`AccountDetailCalculator.dailySpending`). */
+export function gastoPorDia(apuntes: readonly Apunte[], lim: Limites, hoy: Day): PuntoDeSaldo[] {
+  const gastos = apuntes.flatMap((a) => {
+    const v = gasto(a);
+    return v === null || a.dia === null || a.dia < lim.desde || a.dia > minDay(lim.hasta, hoy) ? [] : [{ ...a, importe: v }];
+  });
+  return gastos.length > 0 ? saldoPorDia(gastos, lim, hoy) : [];
+}
+
 const masReciente = (a: Apunte, b: Apunte) => (a.orden < b.orden ? 1 : a.orden > b.orden ? -1 : a.id < b.id ? 1 : -1);
 
-export function resumenDeApuntes(apuntes: readonly Apunte[], { desde, hasta }: Limites, hoy: Day) {
+/** `soloGastos`: los últimos registros, sin ingresos, transferencias ni ajustes. */
+export function resumenDeApuntes(apuntes: readonly Apunte[], { desde, hasta }: Limites, hoy: Day, soloGastos = false) {
   const fin = minDay(hasta, hoy);
   const dentro = apuntes.filter((a) => a.dia !== null && a.dia >= desde && a.dia <= fin);
   const flujos = dentro.filter((a) => a.ajuste !== INICIAL);
@@ -369,7 +384,7 @@ export function resumenDeApuntes(apuntes: readonly Apunte[], { desde, hasta }: L
       .sort((x, y) => y.v - x.v || masReciente(x.a, y.a))
       .slice(0, MAYORES)
       .map((g) => g.a.id),
-    ultimos: [...flujos].sort(masReciente).slice(0, ULTIMOS).map((a) => a.id),
+    ultimos: flujos.filter((a) => !soloGastos || gasto(a) !== null).sort(masReciente).slice(0, ULTIMOS).map((a) => a.id),
   };
 }
 
@@ -443,18 +458,18 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   const periodo = leerPeriodo(q.get("periodo") || "mes");
   if (!periodo) throw new InvalidInputError("periodo no es válido");
 
-  const [cal, lookup, rates] = await Promise.all([calendarioDe(ctx), loadLookup(ctx), loadRates(ctx, todayUtcKey(ctx))]);
+  const [cal, lookup, rates, soloGastos] = await Promise.all([calendarioDe(ctx), loadLookup(ctx), loadRates(ctx, todayUtcKey(ctx)), soloGastosDe(reader)]);
   const { hoy, tz } = cal;
   const lim = limites(periodo, cal);
   const todas = [...lookup.accounts.values()];
   const divisa = resolvePreferredCurrency(cal.prefs, todas.map((a) => a.currency_code)).code;
-  const base = { divisa, calendario: { hoy, primerDia: cal.primerDia }, periodo: escribirPeriodo(periodo), limites: lim };
+  const base = { divisa, solo_gastos: soloGastos, calendario: { hoy, primerDia: cal.primerDia }, periodo: escribirPeriodo(periodo), limites: lim };
   const grupo = agrupar(todas).find((g) => [g.cuenta, ...g.lineas].some((a) => a.sync_id === id));
   if (!grupo) return { ...base, cuenta: null, miembros: [], tarjeta: null, ahorro: null, incompleto: false };
 
   const suyas = [grupo.cuenta, ...grupo.lineas];
   const ids = suyas.map((a) => a.sync_id);
-  const esTarjeta = grupo.cuenta.type === TARJETA && grupo.cuenta.is_system_account !== true;
+  const esTarjeta = !soloGastos && grupo.cuenta.type === TARJETA && grupo.cuenta.is_system_account !== true;
   // Cada una de estas columnas llegó en su migración: si falta una, lo demás sale.
   const suya = <T>(columnas: string) => reader.one<T>("accounts", [["select", columnas], NOT_DELETED, ["sync_id", `eq.${grupo.cuenta.sync_id}`]], 1).then((r) => r[0] ?? null);
   const leerCuotas = (extra: string) =>
@@ -475,8 +490,6 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
 
   const porCuenta = agruparFilas(txs.rows);
   const c: Contexto = { divisa, rates, hoy, hoyUtc: todayUtcKey(ctx), tz, elegidas: new Map() };
-  const cuenta = vistas(todas, porCuenta, c, (x) => x === grupo.cuenta.sync_id)[0]!;
-
   const diaDe = (tx: TxRow): Day | null => (tx.date && Number.isFinite(Date.parse(tx.date)) ? dayInZone(tx.date, tz) : txDay(tx, tz));
   const apuntesDe = (a: AccountRow) =>
     (porCuenta.get(a.sync_id) ?? []).map((tx): Apunte => {
@@ -486,10 +499,13 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
         ajuste: tx.balance_adjustment_type ?? (tx.transfer_pair_id ? "transfer" : null), ingreso: isIncomeOf(cat, tx), categoria: cat?.sync_id ?? null,
       };
     });
-  const partes = suyas.map((a, i) => {
+  const resumenes = suyas.map((a) => {
     const apuntes = apuntesDe(a);
-    return { vista: i === 0 ? cuenta : cuenta.lineas[i - 1]!, apuntes, r: resumenDeApuntes(apuntes, lim, hoy) };
+    return { apuntes, r: resumenDeApuntes(apuntes, lim, hoy, soloGastos) };
   });
+  const gastado = soloGastos ? new Map(suyas.map((a, i) => [a.sync_id, resumenes[i]!.r.gastado])) : null;
+  const cuenta = vistas(todas, porCuenta, c, (x) => x === grupo.cuenta.sync_id, gastado)[0]!;
+  const partes = resumenes.map((x, i) => ({ ...x, vista: i === 0 ? cuenta : cuenta.lineas[i - 1]! }));
 
   const enListas = new Set(partes.flatMap(({ r }) => [...r.mayores, ...r.ultimos]));
   const filas = await comoRegistros(ctx, txs.rows.filter((t) => enListas.has(t.sync_id)));
@@ -501,7 +517,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
     ...base,
     cuenta,
     miembros: partes.map(({ vista, apuntes, r }) => ({
-      ...r, id: vista.id, divisa: vista.divisa, saldo: vista.saldo, serie: soloCambios(saldoPorDia(apuntes, lim, hoy)),
+      ...r, id: vista.id, divisa: vista.divisa, saldo: vista.saldo, serie: soloCambios((soloGastos ? gastoPorDia : saldoPorDia)(apuntes, lim, hoy)),
       categorias: trozos(r.categorias, lookup), mayores: enFilas(r.mayores), ultimos: enFilas(r.ultimos),
     })),
     tarjeta: !esTarjeta ? null : dias === "fallo" || cuotas === "fallo" || !cuotas || ajustes === "fallo" || !ajustes ? { tipo: "fallo" } : tarjeta(),

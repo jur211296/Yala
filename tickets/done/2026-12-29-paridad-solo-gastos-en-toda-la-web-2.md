@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-solo-gastos-en-toda-la-web-2
-status: backlog
+status: done
 priority: high
 area: "web, app, accounts, inbox, panel, records, scheduled-payments, settings"
 created: 2026-12-29
@@ -98,3 +98,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-831). Pruebas en `webapp/test/paridad-solo-gastos/` y `YalaTests/ParidadSoloGastos/`.
+
+- **CTA-24** La lista y el detalle de una cuenta enseñan lo gastado en el período: S/ 300, no S/ 2,000. Sin estado de cuenta ni «Así se forma tu saldo», y «Nueva cuenta» no pide saldo. «Últimos registros» enseña solo gastos.
+- **PAGO-40** El servidor lee la preferencia y no manda los ingresos: el sueldo de S/ 5,000 no sale en la lista, en «Por cobrar» ni como filtro. «Nuevo pago» no ofrece Ingreso.
+- **NUEVO-23** Nuevo registro, Favoritos y la captura con IA solo registran gastos.
+- **PANEL-30** Se cambió el iPhone, por decisión de Jürgen: la tarjeta de tipo de cambio no sale con «Solo gastos».
+- **CTA-62** Las categorías de ingreso salen atenuadas y con «(oculta)».
+- **BAN-32** La Bandeja no pide el tipo y un gasto va sin signo. Un ingreso que ya llegó sigue siendo ingreso, con su «+»; el iPhone todavía lo pasa a gasto (YAL-843).
+- **AJU-30** Ajustes explica qué oculta y pide confirmación al encender y al apagar.

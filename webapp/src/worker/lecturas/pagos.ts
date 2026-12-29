@@ -17,6 +17,9 @@
  *   últimos 4 meses (`pastOccurrences`), qué movimiento pagó cada una (`linkedOccurrences`) y los movimientos enlazados de los
  *   últimos 4 meses (`ScheduledPaymentsViewModel.fetchLinkedTransactions`).
  *
+ * Con «Solo gastos» encendido los ingresos no salen en el mes: ni en las listas, ni en los totales, ni como filtro
+ * (`ScheduledPaymentsViewModel.calculatePaymentData`). El detalle de uno sigue abriendo con su enlace.
+ *
  * En lectura: marcar pagado, saltar o pausar sigue en el iPhone. Nota, aviso y «Estimado» se leen aparte: si a la nube le
  * falta una de esas columnas, el resto sale igual.
  */
@@ -29,6 +32,7 @@ import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../
 import { num, round2 } from "../../../../shared-core/src/logic/types";
 import { firstWeekday, loadLookup, loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { chargeKey, paidChargeTxs, type LinkedTx } from "../paid";
+import { soloGastosDe } from "./soloGastos";
 
 // ─── Lo que viaja ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -100,7 +104,9 @@ export interface MesDePagos {
   terminados: PagoFuera[];
   suscripciones: Suscripcion[];
   suscripciones_mensual: number;
-  /** Hay algún pago planificado (de cualquier mes). Sin ninguno, la pantalla enseña su vacío. */
+  /** «Solo gastos» está encendido: no hay ingresos que filtrar. */
+  solo_gastos: boolean;
+  /** Hay algún pago planificado a la vista (de cualquier mes). Sin ninguno, la pantalla enseña su vacío. */
   hay_pagos: boolean;
   aproximado: boolean;
   incompleto: boolean;
@@ -203,7 +209,7 @@ export function calcularMes(
   refs: Pick<Lookup, "subcategories" | "categories">,
   mes: Day,
   c: Contexto,
-): Omit<MesDePagos, "zona_horaria" | "incompleto" | "hay_pagos"> {
+): Omit<MesDePagos, "zona_horaria" | "incompleto" | "hay_pagos" | "solo_gastos"> {
   const pagadas = paidChargeTxs(pagos, enlazados, [mes], c.tz, c.fw, c.hoy);
   const fechas: FechaDePago[] = [];
   const pausados: PagoFuera[] = [];
@@ -520,6 +526,8 @@ async function contexto(ctx: ToolContext) {
 export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise<MesDePagos> {
   const { prefs, tz, hoy, hoyUtc, fw } = await contexto(ctx);
   const mes = leerMes(q.get("mes"), hoy);
+  const soloGastosP = soloGastosDe(ctx.reader);
+  soloGastosP.catch(() => undefined);
   // El mes pedido y el de hoy (las suscripciones miran lo pagado del mes en curso); un día de margen a cada lado.
   const desdeMes = mes < monthStart(hoy) ? mes : monthStart(hoy);
   const hastaMes = mes > monthStart(hoy) ? mes : monthStart(hoy);
@@ -538,8 +546,10 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
     loadRates(ctx, hoyUtc),
   ]);
   const divisa = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code)).code;
-  const r = calcularMes(payments.rows, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas });
-  return { zona_horaria: tz, ...r, hay_pagos: payments.rows.length > 0, incompleto: payments.truncated || linked.truncated };
+  const soloGastos = await soloGastosP;
+  const pagos = soloGastos ? payments.rows.filter((p) => p.transaction_type !== "income") : payments.rows;
+  const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas });
+  return { zona_horaria: tz, ...r, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
 }
 
 /** `GET /api/pagos/detalle?id=`. `null` si el pago no está (la pantalla dice «Pago no encontrado»). */

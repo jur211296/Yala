@@ -8,6 +8,9 @@
  *
  * Todo lo calcula el servidor (`worker/lecturas/cuentas.ts`). Las cifras de antes se quedan mientras llega otro período.
  *
+ * En «Solo gastos» (`solo_gastos`, lo dice el servidor) no hay saldos: la cifra y la línea son lo gastado, y no salen el
+ * estado de cuenta ni «Así se forma tu saldo». «Nueva cuenta» no pregunta el saldo.
+ *
  * Escritura directa, parte 4: «Editar» abre la hoja de la cuenta (`HojaFormCuenta`, también la de «Nueva cuenta» de la
  * lista) y «Archivar» la archiva con un segundo toque; directo en la nube. Tras guardar se vuelve a pedir el detalle y,
  * con `alCambiar`, la lista.
@@ -22,6 +25,7 @@ import { tCuentas as tc } from "../i18n/areas/cuentas";
 import { tConciliador } from "../i18n/areas/conciliador";
 import { tCuotas } from "../i18n/areas/cuotas";
 import { tEstadisticas } from "../i18n/areas/estadisticas";
+import { tPanel } from "../i18n/areas/panel";
 import type { DetalleDeCuenta, GrupoDeCuentas, MiembroDeCuenta, PuntoDeSaldo } from "../../worker/lecturas/cuentas";
 import type { Tarjeta } from "../../worker/lecturas/tarjeta";
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
@@ -36,8 +40,9 @@ import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
 import { Monto, MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
+import { prefs, usePreferencias } from "./preferencias";
 import { recordar, urlRegistros } from "./Registros";
-import { SelectorPeriodo } from "./RegistrosFiltros";
+import { nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import "./cuentas.css";
@@ -72,7 +77,7 @@ export const debeTodo = (c: GrupoDeCuentas) => {
 
 /** Por qué una cuenta no suma, o que una archivada por Yala sí suma. */
 export function Marca({ c }: { c: GrupoDeCuentas }) {
-  const texto = c.fuera === "excluida" ? tc.excluida : c.archivada ? (c.fuera ? tc.archivada : `${tc.archivada} · ${tc.sumaIgual}`) : null;
+  const texto = c.fuera === "excluida" ? tc.excluida : c.archivada ? (c.fuera || prefs().soloGastos ? tc.archivada : `${tc.archivada} · ${tc.sumaIgual}`) : null;
   return texto ? <span className="cta-marca">{texto}</span> : null;
 }
 
@@ -107,7 +112,9 @@ function paraLaTabla(serie: PuntoDeSaldo[]): PuntoDeSaldo[] {
 
 const [ANCHO, ALTO] = [100, 40];
 
-function SaldoPorDia({ serie, divisa, hoy }: { serie: PuntoDeSaldo[]; divisa: string; hoy: string }) {
+/** La línea del período: el saldo de cada día o, en «Solo gastos», lo gastado hasta ese día. */
+function SaldoPorDia({ serie, divisa, hoy, soloGastos }: { serie: PuntoDeSaldo[]; divisa: string; hoy: string; soloGastos: boolean }) {
+  const titulo = soloGastos ? tc.gastoAcumulado : tc.saldoPorDia;
   const [mirado, setMirado] = useState<string | null>(null);
   const [primero, ultimo] = [serie[0]!, serie[serie.length - 1]!];
   const [d0, d1] = [numeroDeDia(primero.dia), numeroDeDia(ultimo.dia)];
@@ -127,7 +134,7 @@ function SaldoPorDia({ serie, divisa, hoy }: { serie: PuntoDeSaldo[]; divisa: st
   };
   return (
     <section className="cta-sec">
-      <h3>{tc.saldoPorDia}</h3>
+      <h3>{titulo}</h3>
       <div className="cta-graf" onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setMirado(null)}>
         <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <path className="cta-area" d={`${linea} L${ANCHO},${ALTO} L0,${ALTO} Z`} />
@@ -150,11 +157,11 @@ function SaldoPorDia({ serie, divisa, hoy }: { serie: PuntoDeSaldo[]; divisa: st
         )}
       </p>
       <table className="solo-lectores">
-        <caption>{tc.saldoPorDia}</caption>
+        <caption>{titulo}</caption>
         <thead>
           <tr>
             <th scope="col">{t.app.fecha}</th>
-            <th scope="col">{tc.saldo}</th>
+            <th scope="col">{soloGastos ? tEstadisticas.gastado : tc.saldo}</th>
           </tr>
         </thead>
         <tbody>
@@ -266,6 +273,38 @@ export const alNavegar = (url: string, abrir: () => void = () => nav().ir(url)) 
   abrir();
 };
 
+/** Lo que había + lo que entró − lo que salió = lo que hay. */
+function AsiSeForma({ m, d }: { m: MiembroDeCuenta; d: DetalleDeCuenta }) {
+  const { hoy } = d.calendario;
+  const inicio = m.serie[0]?.dia ?? d.limites.desde;
+  const alFinal = d.limites.hasta >= hoy ? tc.saldoHoy : tc.saldoAl(fecha(d.limites.hasta, hoy));
+  return (
+    <section className="cta-sec">
+      <h3>{tc.asiSeForma}</h3>
+      <dl className="cta-suma">
+        {(
+          [
+            ["", tc.saldoAl(fecha(inicio, hoy)), m.empezo, ""],
+            ["+", tc.entro, m.entro, "in"],
+            ["−", tc.salio, m.salio, ""],
+            ["=", alFinal, m.termino, "fin"],
+          ] as const
+        ).map(([signo, rotulo, importe, clase]) => (
+          <div key={rotulo + signo} className={clase === "fin" ? "fin" : undefined}>
+            <dt>
+              <i>{signo}</i>
+              {rotulo}
+            </dt>
+            <dd>
+              <Monto importe={importe} divisa={m.divisa} className={`amt${clase === "in" ? " in" : ""}`} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function EnElPeriodo({ m, d, onRegistro }: { m: MiembroDeCuenta; d: DetalleDeCuenta; onRegistro: (x: Movimiento) => void }) {
   const { hoy } = d.calendario;
   const filas = (lista: Movimiento[]) => (
@@ -275,34 +314,10 @@ function EnElPeriodo({ m, d, onRegistro }: { m: MiembroDeCuenta; d: DetalleDeCue
       ))}
     </div>
   );
-  const inicio = m.serie[0]?.dia ?? d.limites.desde;
-  const alFinal = d.limites.hasta >= hoy ? tc.saldoHoy : tc.saldoAl(fecha(d.limites.hasta, hoy));
   return (
     <>
-      {m.serie.length > 0 ? <SaldoPorDia serie={m.serie} divisa={m.divisa} hoy={hoy} /> : null}
-      <section className="cta-sec">
-        <h3>{tc.asiSeForma}</h3>
-        <dl className="cta-suma">
-          {(
-            [
-              ["", tc.saldoAl(fecha(inicio, hoy)), m.empezo, ""],
-              ["+", tc.entro, m.entro, "in"],
-              ["−", tc.salio, m.salio, ""],
-              ["=", alFinal, m.termino, "fin"],
-            ] as const
-          ).map(([signo, rotulo, importe, clase]) => (
-            <div key={rotulo + signo} className={clase === "fin" ? "fin" : undefined}>
-              <dt>
-                <i>{signo}</i>
-                {rotulo}
-              </dt>
-              <dd>
-                <Monto importe={importe} divisa={m.divisa} className={`amt${clase === "in" ? " in" : ""}`} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {m.serie.length > 0 ? <SaldoPorDia serie={m.serie} divisa={m.divisa} hoy={hoy} soloGastos={d.solo_gastos} /> : null}
+      {d.solo_gastos ? null : <AsiSeForma m={m} d={d} />}
       {m.categorias.length > 0 ? (
         <section className="cta-sec">
           <h3 className="cta-h">
@@ -346,6 +361,26 @@ function Saldo({ c, principal }: { c: GrupoDeCuentas; principal: string }) {
       {c.total !== null ? (
         <small>
           {tc.total} <span className="amt-s">≈ {money(comun === tc.porPagar ? -c.total : c.total, principal)}</span>
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+/** «Gastado · Este mes», en lugar del saldo, en «Solo gastos»; con varias divisas, lo de cada una y el total en la principal. */
+function Gastado({ c, d }: { c: GrupoDeCuentas; d: DetalleDeCuenta }) {
+  const periodo = leerPeriodo(d.periodo);
+  return (
+    <div className="cta-saldo">
+      <span className="cap">{periodo ? tPanel.gastadoEn(nombrePeriodo(periodo, d.calendario)) : tEstadisticas.gastado}</span>
+      {[c, ...c.lineas].map((p) => (
+        <span key={p.id} className={c.lineas.length > 0 ? "cta-linea-s" : undefined}>
+          <Monto importe={p.gastado ?? 0} divisa={p.divisa} className="amt det-amt" />
+        </span>
+      ))}
+      {c.total_gastado != null ? (
+        <small>
+          {tc.total} <span className="amt-s">≈ {money(c.total_gastado, d.divisa)}</span>
         </small>
       ) : null}
     </div>
@@ -426,7 +461,7 @@ export function CuentaDetalle({ dir, id, refresco, acciones, alCambiar }: { dir:
       <div className="cta-top">
         <IconoCuenta c={c} tam={28} />
         <span className="fade">{subtituloDe(c)}</span>
-        <Saldo c={c} principal={d.divisa} />
+        {d.solo_gastos ? <Gastado c={c} d={d} /> : <Saldo c={c} principal={d.divisa} />}
         <Marca c={c} />
       </div>
       <AccionesDeCuenta key={c.id} c={c} onEditar={() => setEditando(true)} onCambio={trasGuardar} />
@@ -611,6 +646,7 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado }: { id: strin
   const [antes, setAntes] = useState<Borrador | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const { soloGastos } = usePreferencias();
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const uid = useId();
 
@@ -712,7 +748,8 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado }: { id: strin
             </Campo>
           </Campos>
           <p className="fm-nota">{f.monedaFija}</p>
-          {id ? null : (
+          {/* Con «Solo gastos» no se pregunta el saldo: la cuenta nace en 0 (`AsistenteCuentaLogica.pasos`). */}
+          {id || soloGastos ? null : (
             <>
               <Campos>
                 <Campo etiqueta={`${f.saldoInicial} · ${b.divisa}`} htmlFor={`${uid}-s`}>

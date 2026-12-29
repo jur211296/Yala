@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "TARJETA-CAMBIO-SOLO-GASTOS"
+  ],
+  "coverage": "unit:YalaTests/ParidadSoloGastos/TarjetaDeCambioSoloGastosTests — con «Solo gastos» la tarjeta de tipo de cambio no sale en el Panel, igual que en la web; apagado, sale si llega al umbral.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/FXPnLCard.swift"
+  ]
+}

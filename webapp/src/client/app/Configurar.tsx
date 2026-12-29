@@ -108,14 +108,42 @@ function FilaSelect<T extends string | number>({ color, icono, titulo, valor, op
   );
 }
 
-/** Una fila de «Personalización» con su interruptor. */
-function FilaSwitch({ color, icono, titulo, valor, onChange, disabled }: { color: string; icono: ReactNode; titulo: string; valor: boolean; onChange: (v: boolean) => void; disabled: boolean }) {
+/** Una fila de «Personalización» con su interruptor. `nota`: qué hace, debajo del título. */
+function FilaSwitch({ color, icono, titulo, nota, valor, onChange, disabled }: { color: string; icono: ReactNode; titulo: string; nota?: string; valor: boolean; onChange: (v: boolean) => void; disabled: boolean }) {
   return (
     <label className="aj-fila">
       <Cuadro color={color}>{icono}</Cuadro>
-      <span className="aj-t">{titulo}</span>
+      <span className="aj-t">
+        {titulo}
+        {nota ? <span>{nota}</span> : null}
+      </span>
       <input className="sw" type="checkbox" role="switch" checked={valor} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
+  );
+}
+
+/**
+ * «¿Activar modo solo gastos?»: cambia lo que se ve en la web y en el iPhone, así que se pregunta al encender y al apagar, con
+ * los textos de la app (`UsageModeSettingsView`). Referencia de Mobbin: folk, «Turn on auto-update on Tags?».
+ */
+function PreguntaSoloGastos({ encender, onSi, onNo }: { encender: boolean; onSi: () => void; onNo: () => void }) {
+  const uid = useId();
+  const si = useRef<HTMLButtonElement | null>(null);
+  return (
+    <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onNo} inicial={si}>
+      <div className="det-h">
+        <h2 id={`${uid}-t`}>{encender ? tp.soloGastosActivar : tp.soloGastosDesactivar}</h2>
+      </div>
+      <p className="aj-pregunta">{encender ? tp.soloGastosActivarTexto : tp.soloGastosDesactivarTexto}</p>
+      <div className="fm-acciones">
+        <button className="btn-s" type="button" onClick={onNo}>
+          {t.app.cancelar}
+        </button>
+        <button className="btn-p" type="button" ref={si} onClick={onSi}>
+          {encender ? tp.activar : tp.desactivar}
+        </button>
+      </div>
+    </Hoja>
   );
 }
 
@@ -137,6 +165,8 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const [idioma, setIdioma] = useState<Lang | "">(chosenLang() ?? "");
   const [tema, setTema] = useState<Tema>(temaElegido);
   const conGota = useGotaVisible();
+  /** Lo que se pregunta antes de cambiar «Solo gastos»: encenderlo, apagarlo o nada. */
+  const [preguntaSoloGastos, setPreguntaSoloGastos] = useState<boolean | null>(null);
   const paso = usePaso();
   const hojaFavoritos = capaDe(paso, "favoritos");
   const hojaPerfil = capaDe(paso, "editar-perfil");
@@ -402,7 +432,17 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
               onChange={(v) => void guardar(textoDePreferencia("primerDia", v))}
               disabled={guardando}
             />
-            <FilaSwitch color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} valor={p.soloGastos} onChange={(v) => void guardar(textoDePreferencia("soloGastos", v))} disabled={guardando} />
+            <FilaSwitch color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} nota={tp.soloGastosNota} valor={p.soloGastos} onChange={setPreguntaSoloGastos} disabled={guardando} />
+            {preguntaSoloGastos === null ? null : (
+              <PreguntaSoloGastos
+                encender={preguntaSoloGastos}
+                onNo={() => setPreguntaSoloGastos(null)}
+                onSi={() => {
+                  setPreguntaSoloGastos(null);
+                  void guardar(textoDePreferencia("soloGastos", preguntaSoloGastos));
+                }}
+              />
+            )}
             <FilaSwitch color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor} onChange={(v) => void guardar(textoDePreferencia("iconosDeColor", v))} disabled={guardando} />
           </div>
           {aviso ? (
