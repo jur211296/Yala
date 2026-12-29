@@ -685,7 +685,7 @@ export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanifi
 // ─── Por revisar ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Los tres pendientes más recientes de la Bandeja. Cada fila abre el suyo encima de la Bandeja; guardarlo se hace ahí.
+ * Los tres pendientes más recientes de la Bandeja. Cada fila abre el suyo en la Bandeja; guardarlo se hace ahí.
  * `pendientes`: `null` mientras no llegan; si fallan, `fallo`, y la tarjeta ofrece reintentar.
  */
 export function PorRevisar({ pendientes, fallo, onRetry, onBandeja }: { pendientes: readonly Borrador[] | null; fallo: boolean; onRetry: () => void; onBandeja: () => void }) {

@@ -6,7 +6,10 @@
  * registrado» con los casos de `YalaTests/InboxDuplicateCheckTests.swift` (−42,50 a tres horas sí; −42,52, otra cuenta
  * o dos días antes, no); Archivados con `InboxDraft.isShownInArchive`.
  *
- * Sin pasar, porque la web no lo hace: guardar, descartar, unir, separar y «¿Es el mismo gasto?» entre dos pendientes
+ * Y la pantalla propia (rediseño del 28-dic-2026): qué guarda «Guardar los completos» y qué categorías se proponen
+ * (`bandejaMotor.ts`). Guardar y descartar en el Worker: `escritura-personal/bandeja-escritura.test.ts`.
+ *
+ * Sin pasar, porque la web no lo hace: unir, separar y «¿Es el mismo gasto?» entre dos pendientes
  * (`InboxSameExpensePairing`), que se contestan en el iPhone.
  */
 import { readFileSync } from "node:fs";
@@ -27,6 +30,8 @@ import {
   type Gemelo,
 } from "../src/worker/lecturas/bandeja";
 import { MARCAS, TEXTOS } from "../src/client/i18n/areas/bandeja";
+import type { Categoria, Cuenta } from "../src/client/app/api";
+import { aprobacionDe, busquedasPara, completos, faltaAhora, proponer } from "../src/client/app/bandejaMotor";
 import { world, type TestUser, type World } from "./fakes";
 
 const raiz = new URL("../../", import.meta.url);
@@ -389,7 +394,7 @@ describe("la fecha en el detalle", () => {
     const url = new URL("../src/client/app/BandejaDetalle.tsx", import.meta.url).href;
     const { BandejaDetalle } = (await import(/* @vite-ignore */ url)) as { BandejaDetalle: (p: Record<string, unknown>) => ReactNode };
     const base = { sync_id: "x", note: "Taxi", amount: -9, dia: "2026-12-10", falta: [], origen: { tipo: "voice" }, etiquetas: [], confianza: {}, grupo: null, estado: null, unidoCon: null, yaRegistrado: null, cuenta: null, categoria: null, divisa: "USD", icono: null, color: null, evidence: null };
-    const pintar = (b: object) => renderToStaticMarkup(createElement(BandejaDetalle, { b: { ...base, ...b }, cats: null, onBack: () => undefined }));
+    const pintar = (b: object) => renderToStaticMarkup(createElement(BandejaDetalle, { b: { ...base, ...b }, cats: null }));
     const etiqueta = (html: string) => [...html.matchAll(/<dt>([^<]*)<\/dt>/g)].map((m) => m[1]);
     const con = pintar({ date: "2026-12-10T12:00:00Z" });
     const sin = pintar({ date: null });
@@ -436,6 +441,7 @@ describe("el texto crudo no aparece en lo de este lote", () => {
       "webapp/src/worker/lecturas/bandeja.ts",
       "webapp/src/client/app/Bandeja.tsx",
       "webapp/src/client/app/BandejaDetalle.tsx",
+      "webapp/src/client/app/bandejaMotor.ts",
       "webapp/src/client/i18n/areas/bandeja.ts",
     ]) {
       expect(leer(ruta), ruta).not.toContain(CRUDO);
@@ -443,5 +449,79 @@ describe("el texto crudo no aparece en lo de este lote", () => {
     }
     // La columna del registro de unión no se concede: solo la vista.
     expect(leer("webapp/supabase/web5_01_bandeja_columnas.sql")).not.toMatch(/grant select \([^)]*join_record_raw/);
+  });
+});
+
+describe("la pantalla de la Bandeja (`bandejaMotor.ts`)", () => {
+  const HOY = "2027-01-15";
+  const sub = (id: string, nombre: string, oculta = false) => ({ id, nombre, oculta, icono: null, color: null });
+  const cats: Categoria[] = [
+    { id: "c1", nombre: "Transporte", es_ingreso: false, oculta: false, icono: null, color: null, subcategorias: [sub("TAXI", "Taxi"), sub("bus", "Bus"), sub("vieja", "Vieja", true)] },
+    { id: "c2", nombre: "Ingresos", es_ingreso: true, oculta: false, icono: null, color: null, subcategorias: [sub("sueldo", "Sueldo")] },
+  ];
+  const cuentas = [
+    { id: "BCP", nombre: "BCP", archivada: false },
+    { id: "cerrada", nombre: "Cerrada", archivada: true },
+  ] as unknown as Cuenta[];
+  const b = (o: Partial<Borrador> = {}): Borrador =>
+    ({ sync_id: "x", note: "Uber", amount: "-18.5", date: "2027-01-14T17:00:00Z", dia: "2027-01-14", account_ref: "BCP", subcategory_ref: "TAXI", falta: [], esDeGrupo: false, estado: null, yaRegistrado: null, ...o }) as unknown as Borrador;
+  const ids = (lista: Borrador[], ed = {}) => completos(lista, ed, cats, cuentas, HOY).map((x) => x.b.sync_id);
+
+  it("«Guardar los completos» toma el que tiene todo, con el signo en el tipo", () => {
+    expect(completos([b()], {}, cats, cuentas, HOY)[0]!.datos).toEqual({ tipo: "gasto", importe: 18.5, cuenta: "bcp", subcategoria: "taxi", fecha: "2027-01-14" });
+    expect(completos([b({ amount: 5200, subcategory_ref: "sueldo" })], {}, cats, cuentas, HOY)[0]!.datos).toMatchObject({ tipo: "ingreso", importe: 5200 });
+  });
+
+  it("y deja fuera el incompleto, el de grupo, el ya registrado, el archivado y el que el servidor rechazaría", () => {
+    const fuera: Partial<Borrador>[] = [
+      { falta: ["categoria"], subcategory_ref: null },
+      { amount: null, falta: ["monto"] },
+      { date: null, falta: ["fecha"] },
+      { esDeGrupo: true },
+      { yaRegistrado: { dia: "2027-01-14", nota: "Uber", importe: -18.5, divisa: "PEN" } as unknown as Borrador["yaRegistrado"] },
+      { estado: "guardado" },
+      { account_ref: "cerrada" },
+      { account_ref: "borrada" },
+      { subcategory_ref: "sueldo" },
+      { dia: "2027-01-16", date: "2027-01-16T17:00:00Z" },
+    ];
+    for (const o of fuera) expect(ids([b(o)]), JSON.stringify(o)).toEqual([]);
+    expect(completos([b()], {}, null, cuentas, HOY)).toEqual([]);
+    expect(completos([b()], {}, cats, null, HOY)).toEqual([]);
+  });
+
+  it("cuenta lo corregido en pantalla, para completar y para dejar incompleto", () => {
+    const sin = b({ falta: ["categoria"], subcategory_ref: null });
+    expect(faltaAhora(sin, { sub: "taxi" }, cats, HOY)).toEqual([]);
+    expect(ids([sin], { x: { sub: "taxi" } })).toEqual(["x"]);
+    // De Gasto a Ingreso, la categoría deja de valer.
+    expect(faltaAhora(b(), { tipo: "ingreso", sub: "" }, cats, HOY)).toEqual(["categoria"]);
+    expect(faltaAhora(b(), { importe: "" }, cats, HOY)).toEqual(["monto"]);
+    expect(ids([b()], { x: { importe: "" } })).toEqual([]);
+    expect(aprobacionDe(b(), { nota: " Taxi al aeropuerto " }, cats, HOY)).toMatchObject({ nota: "Taxi al aeropuerto" });
+  });
+
+  it("propone las que ya se usaron con ese nombre: la más usada primero, del mismo lado y visibles", () => {
+    const f = (nota: string, subcategoria_id: string | null, fecha = "2027-01-01", tipo = "gasto") => ({ nota, subcategoria_id, fecha, tipo }) as unknown as Parameters<typeof proponer>[0][number];
+    expect(busquedasPara("Uber *TRIP 8842")).toEqual(["Uber *TRIP 8842", "Uber"]);
+    expect(busquedasPara("Uber")).toEqual(["Uber"]);
+    expect(busquedasPara("La Mar")).toEqual(["La Mar"]);
+    expect(busquedasPara(null)).toEqual([]);
+    const filas = [f("Uber", "bus"), f("Uber al centro", "taxi"), f("UBER", "taxi"), f("Uber", "vieja"), f("Uber", "sueldo", "2027-01-01", "ingreso"), f("Exuberante", "bus"), f("Exuberante", "bus"), f("Uber", null)];
+    expect(proponer(filas, "uber", "gasto", cats)).toEqual([{ id: "taxi", nombre: "Taxi" }, { id: "bus", nombre: "Bus" }]);
+    expect(proponer(filas, "uber", "ingreso", cats)).toEqual([{ id: "sueldo", nombre: "Sueldo" }]);
+    expect(proponer([f("Exuberante", "bus")], "uber", "gasto", cats)).toEqual([]);
+  });
+
+  it("los botones y avisos que tiene la app dicen lo mismo que la app", () => {
+    const de = (lproj: string, clave: string) => new RegExp(`^"${clave.replace(/\./g, "\\.")}" = "(.*)";$`, "m").exec(leer(`Yala/Resources/${lproj}.lproj/Localizable.strings`))?.[1];
+    const LPROJ: Record<string, string> = { "es-419": "es", pt: "pt-BR" };
+    for (const [idioma, x] of Object.entries(TEXTOS)) {
+      const l = LPROJ[idioma] ?? idioma;
+      expect([x.aprobar, x.guardarCambios, x.aprobado, x.completosNota], idioma).toEqual(["approve", "saveLater", "approveSuccess", "saveReady.confirmMessage"].map((k) => de(l, `inbox.${k}`)));
+      for (const n of [2, 7]) for (const f of [x.completosPregunta, x.guardados]) expect(f(n), idioma).toContain(String(n));
+      expect(x.quedan(200, true), idioma).toContain("200+");
+      expect(x.guardadosAlgunos(3, 5), idioma).toMatch(/3.*5|5.*3/);
+    }
   });
 });

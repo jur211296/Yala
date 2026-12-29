@@ -282,10 +282,11 @@ export function Shell({ me }: { me: Me }) {
   const paso = usePaso();
   const direccion = leerDireccion(paso.url, home);
   const { sec } = direccion;
-  /** La Bandeja abierta encima (solo en la nube completa; una cuenta «solo Grupos» ve su aviso, como antes). */
-  const bandejaEncima = full && sec === "bandeja";
-  /** Lo que se pinta en el contenido: la dirección, o la de debajo si lo que dice la dirección está abierto encima. */
-  const urlVista = full ? (paso.debajo ?? (bandejaEncima ? pathOf(home, home) : paso.url)) : paso.url;
+  /**
+   * Lo que se pinta en el contenido: la dirección, o la de debajo si lo que dice la dirección está abierto encima. La Bandeja
+   * es una pantalla desde el rediseño: un paso guardado de cuando se abría encima no la esconde.
+   */
+  const urlVista = full && sec !== "bandeja" ? (paso.debajo ?? paso.url) : paso.url;
   const dir = leerDireccion(urlVista, home);
   const vista = dir.sec;
   /** La cuenta abierta encima del Panel. */
@@ -325,18 +326,13 @@ export function Shell({ me }: { me: Me }) {
   /** El borrador que se edita, como estaba al abrirlo: si el iPhone lo recoge a mitad, la hoja sigue y lo dice al guardar. */
   const [borrador, setBorrador] = useState<Enviado | null>(null);
 
-  /** Abrir la Bandeja no mueve la pantalla de debajo; lo demás sube al principio. */
   const go = useCallback((s: Sec) => {
     const n = nav();
-    if (s === "bandeja") {
-      if (!bandejaEncima) n.ir(pathOf(s, home), { debajo: full ? urlVista : null, texto: n.paso().texto });
-      return;
-    }
     // La sección en la que ya se está: sale del detalle y deja los filtros como estaban.
     if (s !== vista) n.ir(pathOf(s, home));
     else if (dir.id) n.ir(escribirDireccion({ sec: s, q: dir.q }, home), { texto: n.paso().texto });
     window.scrollTo(0, 0);
-  }, [home, full, vista, urlVista, bandejaEncima]);
+  }, [home, vista, urlVista]);
   const cerrar = useCallback(() => nav().cerrar(), []);
 
   const loadPanel = useCallback(() => {
@@ -431,16 +427,13 @@ export function Shell({ me }: { me: Me }) {
   }, [paso]);
   /** Lo elegido en la búsqueda ocupa su paso: Atrás vuelve a donde se buscó. Si ya se estaba ahí, solo se cierra. */
   const desdeBusqueda = (url: string, texto = "") => {
-    if (!bandejaEncima && paso.capas.length === 1 && url === urlVista && texto === paso.texto) return cerrar();
+    if (paso.capas.length === 1 && url === urlVista && texto === paso.texto) return cerrar();
     alContenido.current = true;
     nav().ir(url, { reemplazar: true, texto });
     window.scrollTo(0, 0);
   };
   const irDesdeBusqueda = (s: Sec) => {
-    if (s === "bandeja" && full) {
-      if (bandejaEncima) cerrar();
-      else nav().ir("/bandeja", { reemplazar: true, debajo: urlVista, texto: paso.texto });
-    } else if (s === vista) desdeBusqueda(escribirDireccion({ sec: s, q: dir.q }, home), paso.texto);
+    if (s === vista) desdeBusqueda(escribirDireccion({ sec: s, q: dir.q }, home), paso.texto);
     else desdeBusqueda(pathOf(s, home));
   };
 
@@ -525,8 +518,10 @@ export function Shell({ me }: { me: Me }) {
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
   const title = isPlan(vista) ? t.app.planificacion : enGrupos ? t.app.grupos : nombreDe(vista);
   /** La cuenta que ocupa la pantalla: se marca ella en la barra lateral, y no el Panel. */
-  const cuentaAbierta = full && vista === "cuentas" && !bandejaEncima ? dir.id : null;
-  const side = cuentaAbierta ? null : sideOf(bandejaEncima ? sec : vista);
+  const cuentaAbierta = full && vista === "cuentas" ? dir.id : null;
+  const side = cuentaAbierta ? null : sideOf(vista);
+  /** La Bandeja pinta su título, con su acción al lado. En una cuenta «solo Grupos» se ve el aviso, con el de siempre. */
+  const conSuTitulo = full && vista === "bandeja";
   const conGota = useGotaVisible();
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
@@ -668,7 +663,7 @@ export function Shell({ me }: { me: Me }) {
       </aside>
 
       <div className="main">
-        <header className={`topbar${vista === "panel" ? " sin-h1" : ""}`}>
+        <header className={`topbar${vista === "panel" || conSuTitulo ? " sin-h1" : ""}`}>
           <div className="arr">
             <span className="arr-logo mob" aria-hidden="true" />
             {full && conGota && vista !== "ia" ? link("ia", "arr-gota mob", false, <Gota lado={48} mov="viva" />, t.app.ia) : null}
@@ -696,7 +691,7 @@ export function Shell({ me }: { me: Me }) {
               : null}
           </div>
           {/* El Panel abre con su cifra: el título queda para los lectores de pantalla. */}
-          <h1 className={vista === "panel" ? "solo-lectores" : undefined}>{title}</h1>
+          {conSuTitulo ? null : <h1 className={vista === "panel" ? "solo-lectores" : undefined}>{title}</h1>}
         </header>
 
         <main className="content" id="contenido" tabIndex={-1} ref={contenido}>
@@ -719,6 +714,9 @@ export function Shell({ me }: { me: Me }) {
               <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} bandeja={bandeja} bandejaFallo={bandejaError} onBandeja={loadBandeja} />
               {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
             </>
+          ) : null}
+          {full && vista === "bandeja" ? (
+            <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} cuentas={hoja.cuentas} onCambio={trasEscribir} />
           ) : null}
           {full && vista === "registros" ? (
             <Registros
@@ -797,9 +795,6 @@ export function Shell({ me }: { me: Me }) {
         )}
       </div>
 
-      {bandejaEncima ? (
-        <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} onClose={cerrar} cuentas={hoja.cuentas} onCambio={trasEscribir} />
-      ) : null}
       {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
       {porQue ? <PorQueEsteMonto data={cuentas} error={cuentasError} reintentar={loadCuentas} aproximado={panel?.mes.aproximado === true} /> : null}
       {apuntar ? (
