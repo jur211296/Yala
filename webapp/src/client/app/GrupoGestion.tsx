@@ -17,6 +17,8 @@ import { instantFor, money, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
+import { Avatar } from "./Avatar";
+import { tonoDe } from "./saldosDeGrupo";
 import { AmountField, Sheet, useOnceId, who } from "./Grupos";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import "./grupos-detalle.css";
@@ -345,7 +347,7 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
 /** El botón que abre los ajustes, en la cabecera del grupo. */
 export function BotonAjustes({ onClick }: { onClick: () => void }) {
   return (
-    <button className="pseg" type="button" onClick={onClick}>
+    <button className="btn-s btn-xs" type="button" onClick={onClick}>
       <Settings aria-hidden={true} focusable={false} />
       {tx.ajustes}
     </button>
@@ -658,6 +660,7 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
           {pendientes.map((p) => (
             <div key={p.clave} className="gm-item">
               <div className="row">
+                <Avatar nombre={who(p.nombre)} tono={tonoDe(p.clave)} />
                 <span className="t">
                   <b>{who(p.nombre)}</b>
                 </span>
@@ -665,7 +668,7 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
                   <button className="btn-s" type="button" disabled={sending} onClick={() => setAccion({ tipo: "rechazar", clave: p.clave, nombre: p.nombre })}>
                     {tx.rechazar}
                   </button>
-                  <button className="btn-s prim" type="button" disabled={sending} onClick={() => setAccion({ tipo: "aprobar", clave: p.clave, nombre: p.nombre })}>
+                  <button className="btn-p" type="button" disabled={sending} onClick={() => setAccion({ tipo: "aprobar", clave: p.clave, nombre: p.nombre })}>
                     {tx.aprobar}
                   </button>
                 </span>
@@ -681,6 +684,7 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
         {data.miembros.map((m) => (
           <div key={m.clave} className="gm-item">
             <div className="row">
+              <Avatar nombre={who(m.nombre)} tono={tonoDe(m.clave)} />
               <span className="t">
                 <b>{m.esTu ? t.grp.tu : who(m.nombre)}</b>
               </span>

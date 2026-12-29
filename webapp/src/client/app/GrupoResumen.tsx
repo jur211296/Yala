@@ -47,7 +47,8 @@ export function textoDeResumen(nombreGrupo: string, fecha: string, r: ResumenDeG
 const ANCHO = 1080;
 const M = 64;
 const FUENTE = `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-const COLOR = { fondo: "#F2F0F7", tarjeta: "#FFFFFF", tinta: "#16131F", gris: "#6B6578", linea: "#E6E2EE", rosa: "#C2185B", ok: "#1B7F4B" };
+/** Los del tema claro (`styles.css`): la imagen sale igual en cualquier tema. */
+const COLOR = { fondo: "#F4F4F6", tarjeta: "#FFFFFF", tinta: "#111114", gris: "#62626D", ok: "#0F7A80" };
 
 /** Recorta un texto con «…» hasta que quepa. */
 function cabe(ctx: CanvasRenderingContext2D, texto: string, ancho: number): string {
@@ -150,7 +151,7 @@ function dibujar(ctx: CanvasRenderingContext2D | null, medir: CanvasRenderingCon
         const importe = dinero(p.importe, b.divisa, b.convertidos);
         const anchoImporte = medir.measureText(importe).width;
         texto(cabe(medir, `${nombreDe(p.deNombre ?? "")} → ${nombreDe(p.aNombre ?? "")}`, interior - anchoImporte - 24), x0, y + 38, COLOR.tinta);
-        texto(importe, x1, y + 38, COLOR.rosa, "right");
+        texto(importe, x1, y + 38, COLOR.tinta, "right");
         y += PAGO;
       }
     }

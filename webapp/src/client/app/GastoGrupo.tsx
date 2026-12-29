@@ -13,6 +13,8 @@ import { X } from "lucide-react";
 import { texts } from "../i18n";
 import { tGrupos as tg } from "../i18n/areas/grupos";
 import { diaDe, tuParteDe, type GrupoDetalle, type TuParte } from "./api";
+import { Avatar } from "./Avatar";
+import { tonoDe } from "./saldosDeGrupo";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { dayLabel, money } from "./format";
 import { Hoja } from "./Hoja";
@@ -70,9 +72,7 @@ function FilaParte({ p, g }: { p: Parte; g: GastoDeGrupo }) {
   const total = money(g.importe, g.divisa);
   return (
     <div className="gg-parte">
-      <span className="gg-ini" aria-hidden="true">
-        {n.slice(0, 1).toLocaleUpperCase()}
-      </span>
+      <Avatar nombre={nombre(p.nombre, false)} tono={tonoDe(p.clave ?? p.nombre)} />
       <span className="fila-t">
         <b>{n}</b>
         {p.pago ? <span>{p.esTu ? tg.pagaste(total) : tg.pago(total)}</span> : null}
@@ -116,7 +116,7 @@ export function GastoGrupoHoja({ g, onClose, pie }: { g: GastoDeGrupo; onClose: 
             <span>{tg.tuParte}</span>
             <b>{fraseDeTuParte(tu)}</b>
           </span>
-          {tu.importe !== null ? <Monto importe={tu.importe} divisa={g.divisa} className="amt" /> : null}
+          {tu.importe !== null ? <Monto importe={tu.importe} divisa={g.divisa} tam="media" className={tu.caso === "leDebes" ? "amt" : "amt in"} /> : null}
         </div>
       </section>
 

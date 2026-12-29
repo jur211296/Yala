@@ -9,10 +9,9 @@
  * crea un grupo, se ajusta, se archiva o se deja, se editan o borran gastos y pagos, y se gestionan miembros y enlaces.
  * Confirmar pagos y los saldos iniciales siguen en el iPhone.
  *
- * Lote 5 de «Yala web como la app»: arriba, con una sola divisa, «Te deben en total · en S/» con el neto en grande, la
- * barra rosa y verde y «Debes» / «Te deben» a los lados (`groups.hero.net*` de la app); con varias, las líneas de antes.
- * Las tarjetas llevan el ícono y el color del grupo. Desde 1100 px de ventana, la lista a la izquierda y el grupo abierto
- * a la derecha, con «Nuevo gasto», «Saldar» e «Invitar» como cápsulas en su cabecera; por debajo, se entra al grupo.
+ * Rediseño del 28-dic-2026: arriba, «Te deben» y «Debes»; una tarjeta con la lista y, desde 1121 px de ventana, el grupo
+ * abierto al costado (por debajo se entra a él). En Saldos la Gota dice quién debe y cuánto falta (`saldosDeGrupo.ts`), y
+ * cada deuda lleva «Recordar», que copia un mensaje, y «Saldar».
  *
  * El grupo abierto y su pestaña salen de la dirección (`/grupos/<id>?pestana=gastos`), y cada hoja es un paso del historial
  * (`navegacion.ts`): Atrás cierra la hoja, luego el grupo, y vuelve a la lista.
@@ -22,29 +21,32 @@
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, CircleAlert, Pencil, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
-import { ApiError, buscarGastos, getJson, porDia, postJson, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
-import { dayLabel, instantFor, money, moneyParts, shortDate, todayKey } from "./format";
+import { ApiError, buscarGastos, getJson, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
+import { dayLabel, instantFor, money, shortDate, todayKey } from "./format";
 import { cerrarAvisoDeEnvio, enviarDesdeHoja, envioFallidoActual, seguirEnvio, useHojaViva } from "./envioDesdeHoja";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
 import { capaDe, escribirDireccion, nav, usePaso, type Capa, type Direccion, type Sec } from "./navegacion";
 import { Monto } from "./Monto";
-import { CifraPrincipal } from "./Cifra";
 import { simboloPorNombre, useCategorias } from "./categorias";
-import { resumenNeto } from "./pantallas";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
 import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
-import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, EditarGastoHoja, MiembrosDelGrupo, NuevoGrupoHoja } from "./GrupoGestion";
+import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, NuevoGrupoHoja } from "./GrupoGestion";
 import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
 import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
+import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
+import { Avatar } from "./Avatar";
+import { GotaDice } from "./mascota/GotaDice";
+import { Vacio } from "./mascota/Vacio";
+import { fraseDeSaldos, repartirDeudas, tonoDe, totales, type Deuda } from "./saldosDeGrupo";
 
 const t = texts();
 
@@ -106,109 +108,81 @@ export function Failed({ message, retry }: { message: string; retry?: () => void
   );
 }
 
-/** El símbolo de una divisa como lo escribe la cifra («S/», «$», «€»), para «Te deben en total · en S/». */
-function simboloDivisa(divisa: string): string {
-  const p = moneyParts(0, divisa);
-  return ((p?.antes ?? "") + (p?.despues ?? "")).trim() || divisa;
-}
-
-function GrupoIcono({ icono, color, grande }: { icono: string | null; color: string | null; grande?: boolean }) {
+function GrupoIcono({ icono, color }: { icono: string | null; color: string | null }) {
   const Icono = iconoLucide(icono, "person.2.fill");
   return (
-    <span className={`circ${grande ? " medio" : ""}`} style={{ background: colorSeguro(color, COLOR_POR_DEFECTO) }} aria-hidden="true">
-      <Icono size={grande ? 24 : 20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+    <span className="circ" style={{ background: colorSeguro(color, COLOR_POR_DEFECTO) }} aria-hidden="true">
+      <Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
     </span>
   );
 }
 
-function GroupCard({ g, onOpen, abierto }: { g: GrupoTarjeta; onOpen: () => void; abierto: boolean }) {
-  const shown = g.personas.slice(0, 3);
-  const rest = g.personas.length - shown.length;
-  return (
-    <button className="cd gcard" type="button" data-grupo={g.id} onClick={onOpen} aria-current={abierto ? "true" : undefined}>
-      <span className="gcard-h">
-        <GrupoIcono icono={g.icono} color={g.color} />
-        <span className="fila-t">
-          <b>
-            {g.nombre || t.grp.sinNombre}
-            {g.archivado ? <span className="lk arch">{t.grp.archivado}</span> : null}
-          </b>
-          <span>{[t.grp.personas(g.miembros), t.grp.nGastos(g.gastos)].join(" · ")}</span>
-        </span>
-        {g.banda.estado === "settled" ? <span className="gsaldado">{t.grp.todoSaldado}</span> : null}
+/** A la derecha de una fila: lo que te deben y lo que debes con ese grupo o persona, una línea por divisa. */
+export function SaldoDeFila({ teDeben, debes, dice }: { teDeben: Dinero[]; debes: Dinero[]; /** Cómo se dice cada lado. */ dice: { teDeben: string; debes: string } }) {
+  if (teDeben.length + debes.length === 0) {
+    return (
+      <span className="gru-q">
+        <small>{t.grp.todoSaldado}</small>
+        <Check className="gru-ok" size={18} aria-hidden={true} focusable={false} />
       </span>
-      {shown.length > 0 ? (
-        <span className="gpeople">
-          {shown.map((p, i) => (
-            <span className="gp" key={i}>
-              <span>{p.sentido === "debes" ? t.grp.leDebes(who(p.nombre)) : t.grp.teDebe(who(p.nombre))}</span>
-              <Monto importe={p.importe} divisa={p.divisa} className={`amt ${p.sentido === "debes" ? "owe" : "owed"}`} />
-            </span>
-          ))}
-          {rest > 0 ? <span className="gp more">{t.grp.yMas(rest)}</span> : null}
-        </span>
-      ) : null}
+    );
+  }
+  const lado = (lista: Dinero[], rotulo: string, clase: string) =>
+    lista.length > 0 ? (
+      <span className="gru-q">
+        <small>{rotulo}</small>
+        {lista.map((d) => (
+          <Monto key={d.divisa} importe={d.importe} divisa={d.divisa} className={clase} />
+        ))}
+      </span>
+    ) : null;
+  return (
+    <span className="gru-qs">
+      {lado(teDeben, dice.teDeben, "amt in")}
+      {lado(debes, dice.debes, "amt")}
+    </span>
+  );
+}
+
+function FilaGrupo({ g, onOpen, abierto }: { g: GrupoTarjeta; onOpen: () => void; abierto: boolean }) {
+  return (
+    <button className="gru-fila" type="button" data-grupo={g.id} onClick={onOpen} aria-current={abierto ? "true" : undefined}>
+      <GrupoIcono icono={g.icono} color={g.color} />
+      <span className="fila-t">
+        <b>{g.nombre || t.grp.sinNombre}</b>
+        <span>{t.grp.personas(g.miembros)}</span>
+      </span>
+      <SaldoDeFila teDeben={g.banda.teDeben} debes={g.banda.debes} dice={{ teDeben: t.grp.rotTeDeben, debes: t.grp.rotDebes }} />
     </button>
   );
 }
 
-export function Cabecera({ resumen }: { resumen: GruposLista["resumen"] }) {
-  const n = resumenNeto(resumen);
-  const confirmar = resumen.pagosPorConfirmar > 0 ? <span className="inout">{t.grp.pagosPorConfirmar(resumen.pagosPorConfirmar)}</span> : null;
-  if (!n) {
-    return (
-      <CifraPrincipal rotulo={t.grp.enTusGrupos} explica={[t.grp.totalExplica]} debajo={confirmar}>
-        <span className="g-lineas">
-          {resumen.teDeben.length > 0 ? <span className="amt owed">{t.grp.teDeben(joinMoney(resumen.teDeben))}</span> : null}
-          {resumen.debes.length > 0 ? <span className="amt owe">{t.grp.debes(joinMoney(resumen.debes))}</span> : null}
-        </span>
-      </CifraPrincipal>
-    );
-  }
-  if (n.divisa === null) {
-    return (
-      <CifraPrincipal rotulo={t.grp.enTusGrupos} debajo={confirmar}>
-        {t.grp.todoSaldado}
-      </CifraPrincipal>
-    );
-  }
-  const sim = simboloDivisa(n.divisa);
-  const rotulo = n.neto > 0.005 ? t.grp.netoTeDeben(sim) : n.neto < -0.005 ? t.grp.netoDebes(sim) : t.grp.netoAMano(sim);
-  const total = n.teDeben + n.debes;
+/** «Te deben» y «Debes» de todos los grupos, con una cifra por divisa, y a la derecha la acción de la pantalla. */
+export function Cabecera({ resumen, accion }: { resumen: GruposLista["resumen"]; accion?: ReactNode }) {
+  const { teDeben, debes, pagosPorConfirmar } = resumen;
+  const lado = (rotulo: string, lista: Dinero[], clase: string) => (
+    <div>
+      <span>{rotulo}</span>
+      {lista.map((d) => (
+        <Monto key={d.divisa} importe={d.importe} divisa={d.divisa} tam="media" className={clase} />
+      ))}
+    </div>
+  );
   return (
-    <CifraPrincipal
-      rotulo={rotulo}
-      explica={[t.grp.totalExplica]}
-      className="g-head"
-      debajo={
-        <>
-          {total > 0 ? (
-            <div className="gbar" aria-hidden="true">
-              <i className="owe" style={{ flexGrow: n.debes }} />
-              <i className="owed" style={{ flexGrow: n.teDeben }} />
-            </div>
-          ) : null}
-          <div className="g-lados">
-            <span>
-              <span className="owe-t">↗ {t.grp.rotDebes}</span>
-              <Monto importe={n.debes} divisa={n.divisa} className="amt" />
-            </span>
-            <span className="der">
-              <span className="owed-t">{t.grp.rotTeDeben} ↙</span>
-              <Monto importe={n.teDeben} divisa={n.divisa} className="amt" />
-            </span>
-          </div>
-          {confirmar}
-        </>
-      }
-    >
-      <Monto importe={Math.abs(n.neto)} divisa={n.divisa} tam="hero" className={n.neto > 0.005 ? "owed" : n.neto < -0.005 ? "owe" : ""} />
-    </CifraPrincipal>
+    <div className="gru-cab">
+      <div className="gru-res">
+        {teDeben.length > 0 ? lado(t.grp.rotTeDeben, teDeben, "amt in") : null}
+        {debes.length > 0 ? lado(t.grp.rotDebes, debes, "amt") : null}
+        {teDeben.length + debes.length === 0 ? <b>{t.grp.todoSaldado}</b> : null}
+        {pagosPorConfirmar > 0 ? <small>{t.grp.pagosPorConfirmar(pagosPorConfirmar)}</small> : null}
+      </div>
+      {accion}
+    </div>
   );
 }
 
-function List({ data, viejo, open, onOpen, onNuevo }: { data: ListaGrupos; viejo: (() => void) | null; open: string | null; onOpen: (id: string) => void; onNuevo?: () => void }) {
-  const { resumen, grupos } = data;
+function List({ data, open, onOpen }: { data: ListaGrupos; open: string | null; onOpen: (id: string) => void }) {
+  const { grupos } = data;
   // Los archivados, en su sección plegable al final (`groups.settings.showArchivedCount` de la app). Se despliega sola si
   // lo abierto es uno de ellos: si no, su tarjeta marcada quedaría escondida.
   const activos = grupos.filter((g) => !g.archivado);
@@ -219,48 +193,29 @@ function List({ data, viejo, open, onOpen, onNuevo }: { data: ListaGrupos; viejo
     if (abiertoArchivado) setVerArchivados(true);
   }, [abiertoArchivado]);
   return (
-    <div className="glista">
-      {viejo ? <Desactualizado onRetry={viejo} /> : null}
-      <Cabecera resumen={resumen} />
-      {onNuevo ? (
-        <div className="gm-nuevo">
-          <button className="btn-p" type="button" onClick={onNuevo}>
-            <Plus aria-hidden={true} focusable={false} />
-            {tGestion.nuevoGrupo}
-          </button>
+    <div className="gru-lista">
+      {activos.length > 0 ? (
+        <div className="cd gru-filas">
+          {activos.map((g) => (
+            <FilaGrupo key={g.id} g={g} abierto={open === g.id} onOpen={() => onOpen(g.id)} />
+          ))}
         </div>
       ) : null}
-      {grupos.length === 0 ? (
-        <section className="cd">
-          <h2>{t.grp.sinGrupos}</h2>
-          <p className="empty">{t.grp.sinGruposNota}</p>
+      {archivados.length > 0 ? (
+        <section className="garch" aria-label={tg.verArchivados(archivados.length)}>
+          <button className="btn-s btn-xs garch-b" type="button" aria-expanded={verArchivados} aria-controls="grupos-archivados" onClick={() => setVerArchivados((v) => !v)}>
+            <ChevronDown aria-hidden={true} focusable={false} className={verArchivados ? "gira" : undefined} />
+            {verArchivados ? tg.ocultarArchivados : tg.verArchivados(archivados.length)}
+          </button>
+          <div className="cd gru-filas" id="grupos-archivados" hidden={!verArchivados}>
+            {archivados.map((g) => (
+              <FilaGrupo key={g.id} g={g} abierto={open === g.id} onOpen={() => onOpen(g.id)} />
+            ))}
+          </div>
         </section>
-      ) : (
-        <>
-          {activos.length > 0 ? (
-            <div className="ggrid">
-              {activos.map((g) => (
-                <GroupCard key={g.id} g={g} abierto={open === g.id} onOpen={() => onOpen(g.id)} />
-              ))}
-            </div>
-          ) : null}
-          {archivados.length > 0 ? (
-            <section className="garch" aria-label={tg.verArchivados(archivados.length)}>
-              <button className="cap-btn garch-b" type="button" aria-expanded={verArchivados} aria-controls="grupos-archivados" onClick={() => setVerArchivados((v) => !v)}>
-                <ChevronDown aria-hidden={true} focusable={false} className={verArchivados ? "gira" : undefined} />
-                {verArchivados ? tg.ocultarArchivados : tg.verArchivados(archivados.length)}
-              </button>
-              <div className="ggrid" id="grupos-archivados" hidden={!verArchivados}>
-                {archivados.map((g) => (
-                  <GroupCard key={g.id} g={g} abierto={open === g.id} onOpen={() => onOpen(g.id)} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </>
-      )}
+      ) : null}
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
-      <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
+      <p className="gru-nota">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
     </div>
   );
 }
@@ -628,14 +583,16 @@ export function useAbierto<T>(id: string, refresco: number) {
   return { data: error === "no_existe" ? null : data, error, load };
 }
 
-/** El marco de lo abierto: «‹ Grupos» en el celular, la carga y los fallos. Sin `children`, aún no hay datos. */
-export function Abierto({ titulo, volver, noExiste, error, load, onBack, children }: {
+/** El marco de lo abierto: «‹ Grupos» en angosto, su tarjeta, la carga y los fallos. Sin `children`, aún no hay datos. */
+export function Abierto({ titulo, volver, noExiste, error, load, onBack, hojas, children }: {
   titulo: string;
   volver: string;
   noExiste: string;
   error: Fallo;
   load: () => void;
   onBack?: () => void;
+  /** Las hojas que se abren desde aquí, fuera de la tarjeta. */
+  hojas?: ReactNode;
   children?: ReactNode;
 }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -645,25 +602,30 @@ export function Abierto({ titulo, volver, noExiste, error, load, onBack, childre
     // Solo al abrirlo.
   }, []);
   return (
-    <div className="gdet" ref={caja} tabIndex={-1} role="group" aria-label={titulo} aria-busy={!children && !error ? true : undefined}>
-      {/* En escritorio ancho la lista está al lado y no hace falta. */}
-      {onBack ? (
-        <button className="cap-btn back" type="button" onClick={onBack}>
-          <ChevronLeft aria-hidden={true} focusable={false} />
-          {volver}
-        </button>
-      ) : null}
-      {children ? (
-        <>
-          {error ? <Desactualizado onRetry={load} /> : null}
-          {children}
-        </>
-      ) : error ? (
-        <Failed message={error === "no_existe" ? noExiste : t.grp.noDisponible} retry={error === "otro" ? load : undefined} />
-      ) : (
-        <Skeleton />
-      )}
-    </div>
+    <>
+      <div className="gru-abierto" ref={caja} tabIndex={-1} role="group" aria-label={titulo} aria-busy={!children && !error ? true : undefined}>
+        {/* Con la lista al costado no hace falta. */}
+        {onBack ? (
+          <button className="btn-s btn-xs gru-volver" type="button" onClick={onBack}>
+            <ChevronLeft aria-hidden={true} focusable={false} />
+            {volver}
+          </button>
+        ) : null}
+        {children ? (
+          <>
+            {error ? <Desactualizado onRetry={load} /> : null}
+            <section className="cd gru-det" aria-label={titulo}>
+              {children}
+            </section>
+          </>
+        ) : error ? (
+          <Failed message={error === "no_existe" ? noExiste : t.grp.noDisponible} retry={error === "otro" ? load : undefined} />
+        ) : (
+          <Skeleton />
+        )}
+      </div>
+      {hojas}
+    </>
   );
 }
 
@@ -687,11 +649,25 @@ export function Pestanas<T extends TabGrupo = Tab>({ tab, url, etiqueta, tabs = 
 
 const tuO = (n: string, esTu: boolean) => (esTu ? t.grp.tu : who(n));
 
+/** Lo que un gasto te deja: lo que te deben por él o lo que debes. Si ya se saldó, tu parte. */
+function ladoDelGasto(g: GrupoDetalle["gastos"][number]): ReactNode {
+  const tu = tuParteDe(g);
+  if (tu.importe === null) return <small>{t.grp.noParticipas}</small>;
+  if (tu.caso !== "leDebes" && tu.importe < 0.005) return <small>{tg.todoTuyo}</small>;
+  const [rotulo, importe, clase] = g.saldado ? [tg.tuParte, g.tuParte ?? 0, "amt"] : tu.caso === "leDebes" ? [t.grp.rotDebes, tu.importe, "amt"] : [t.grp.rotTeDeben, tu.importe, "amt in"];
+  return (
+    <>
+      <small>{rotulo}</small>
+      <Monto importe={importe} divisa={g.divisa} className={clase} />
+    </>
+  );
+}
+
 /** `donde`: el grupo, cuando la lista junta varios. */
 /** `onOpen` (lote 10): la fila abre el gasto, y va bajo la cabecera de su día, así que no repite la fecha. */
 export function FilaGasto({ g, donde, onOpen }: { g: GrupoDetalle["gastos"][number]; donde?: string; onOpen?: () => void }) {
   const sim = simboloPorNombre(useCategorias(), g.categoria, { primero: "subcategoria" });
-  const extra = [g.saldoInicial ? t.grp.saldoInicial : null, g.saldado ? t.grp.saldado : null];
+  const quien = g.pagasteTu ? t.grp.pagasteTu : t.grp.pagadoPor(who(g.pagadoPor));
   const contenido = (
     <>
       <span className="circ chico" style={{ background: sim.color }} aria-hidden="true">
@@ -699,12 +675,14 @@ export function FilaGasto({ g, donde, onOpen }: { g: GrupoDetalle["gastos"][numb
       </span>
       <span className="t">
         <b>{g.descripcion || g.categoria || t.app.gasto}</b>
-        <span>{[g.pagasteTu ? t.grp.pagasteTu : t.grp.pagadoPor(who(g.pagadoPor)), onOpen ? null : shortDate(g.fecha), ...extra].filter(Boolean).join(" · ")}</span>
+        <span>
+          {quien} <span className="amt-s">{money(g.importe, g.divisa)}</span>
+          {[onOpen ? null : shortDate(g.fecha), g.saldoInicial ? t.grp.saldoInicial : null, g.saldado ? t.grp.saldado : null].filter(Boolean).map((x) => ` · ${x}`)}
+        </span>
         {donde ? <span>{donde}</span> : null}
       </span>
-      <span className="amt-col">
-        <span className="amt">{money(g.importe, g.divisa)}</span>
-        <small className="amt-s">{g.tuParte !== null ? t.grp.tuParte(money(g.tuParte, g.divisa)) : t.grp.noParticipas}</small>
+      <span className="gru-q">
+        {ladoDelGasto(g)}
       </span>
     </>
   );
@@ -728,7 +706,115 @@ export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]
         <span>{[marca, shortDate(p.fecha), p.nota, p.confirmado ? null : t.grp.porConfirmar].filter(Boolean).join(" · ")}</span>
         {donde ? <span>{donde}</span> : null}
       </span>
-      <span className={`amt${p.deTi ? " owe" : p.aTi ? " owed" : ""}`}>{money(p.importe, p.divisa)}</span>
+      <Monto importe={p.importe} divisa={p.divisa} className={p.aTi ? "amt in" : "amt"} />
+    </div>
+  );
+}
+
+/** Lo que dice la Gota de los saldos del grupo. Sin deudas, «Cuentas claras». */
+function GotaDeSaldos({ deudas }: { deudas: readonly Deuda[] }) {
+  const f = fraseDeSaldos(deudas);
+  if (f.caso === "claras") return <Vacio de="cuentasClaras" />;
+  const de = (d: Dinero) => money(d.importe, d.divisa);
+  const [idea, resto] =
+    f.caso === "aMano"
+      ? [ts.tuAMano, ts.faltanOtros(f.faltan)]
+      : f.caso === "leDebes"
+        ? [ts.leDebesA(who(f.quien), de(f.total)), ts.conUnPago]
+        : f.caso === "teDeben"
+          ? [f.quienes.length === 2 ? ts.dosTeDeben(who(f.quienes[0]!), who(f.quienes[1]!), de(f.total)) : ts.unoTeDebe(who(f.quienes[0]!), de(f.total)), ts.faltan(f.faltan)]
+          : [[f.debes.length > 0 ? t.grp.debes(joinMoney(f.debes)) : null, f.teDeben.length > 0 ? t.grp.teDeben(joinMoney(f.teDeben)) : null].filter(Boolean).join(" · "), ts.faltan(f.faltan)];
+  return (
+    <GotaDice estado="cuentaSinTomarPartido">
+      <b className="amt-s">{idea}</b> {resto}
+    </GotaDice>
+  );
+}
+
+function FilaDeuda({ d, onRecordar, onSaldar }: { d: Deuda; onRecordar?: () => void; onSaldar?: () => void }) {
+  const mia = d.deTi || d.aTi;
+  const nombre = mia ? who(d.aTi ? d.de : d.a) : `${who(d.de)} → ${who(d.a)}`;
+  return (
+    <div className="gru-deuda">
+      <Avatar nombre={who(d.aTi || !mia ? d.de : d.a)} tono={tonoDe(d.aTi || !mia ? d.deClave : d.aClave)} />
+      <span className="fila-t">
+        <b>{nombre}</b>
+        {mia ? <span>{d.aTi ? ts.teDebe : ts.leDebes}</span> : null}
+      </span>
+      <Monto importe={d.importe} divisa={d.divisa} className={d.aTi ? "amt in" : "amt"} />
+      {onRecordar || onSaldar ? (
+        <span className="gru-deuda-b">
+          {onRecordar ? (
+            <button className="btn-s" type="button" aria-label={`${ts.recordar}: ${nombre}`} onClick={onRecordar}>
+              {ts.recordar}
+            </button>
+          ) : null}
+          {onSaldar ? (
+            <button className={d.deTi ? "btn-p" : "btn-s"} type="button" aria-label={`${t.grp.saldar}: ${nombre}`} onClick={onSaldar}>
+              {t.grp.saldar}
+            </button>
+          ) : null}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+const claveDeDeuda = (d: Deuda) => [d.deClave, d.aClave, d.divisa, d.importe.toFixed(2)].join("|");
+
+/**
+ * «Marcar todo como pagado»: un pago por cada deuda que tienen contigo, uno detrás de otro y con la escritura de «Saldar».
+ * Pregunta antes. Si uno falla, los de antes quedan apuntados y se vuelve a pedir el grupo; el que falló guarda su id, así
+ * que repetirlo no lo duplica. El fallo lo enseña el grupo: con una sola deuda pendiente este botón ya no está.
+ */
+function MarcarTodo({ grupo, deudas, onHecho, onFallo }: { grupo: string; deudas: readonly Deuda[]; onHecho: () => void; onFallo: (texto: string, hechos: number) => void }) {
+  const [pregunta, setPregunta] = useState(false);
+  const [sending, setSending] = useState(false);
+  const ids = useRef(new Map<string, string>());
+  // El id de una deuda que ya no está no vuelve a usarse: otra igual, más adelante, es otro pago.
+  useEffect(() => {
+    const vivas = new Set(deudas.map(claveDeDeuda));
+    for (const k of ids.current.keys()) if (!vivas.has(k)) ids.current.delete(k);
+  }, [deudas]);
+
+  const marcar = async () => {
+    setSending(true);
+    let hechos = 0;
+    try {
+      for (const d of deudas) {
+        const k = claveDeDeuda(d);
+        const id = ids.current.get(k) ?? crypto.randomUUID();
+        ids.current.set(k, id);
+        await postJson("/api/grupos/pago", { grupo, id, de: d.deClave, a: d.aClave, importe: Number(d.importe.toFixed(2)), divisa: d.divisa, fecha: instantFor(todayKey()), nota: "" });
+        ids.current.delete(k);
+        hechos += 1;
+      }
+      setPregunta(false);
+      onHecho();
+    } catch (err) {
+      setPregunta(false);
+      onFallo(errorText(err), hechos);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="gru-todo">
+      {pregunta ? (
+        <Confirmar
+          pregunta={ts.marcarTodoPregunta}
+          detalle={ts.marcarTodoDetalle(deudas.length, joinMoney(totales(deudas)))}
+          accion={ts.marcarTodo}
+          ocupado={sending}
+          onCancel={() => setPregunta(false)}
+          onConfirm={() => void marcar()}
+        />
+      ) : (
+        <button className="btn-s" type="button" onClick={() => setPregunta(true)}>
+          {ts.marcarTodo}
+        </button>
+      )}
     </div>
   );
 }
@@ -749,6 +835,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   const { data, error, load } = useAbierto<GrupoDetalle>(id, refresco);
   const paso = usePaso();
   const [hecho, setHecho] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
   const marco = { titulo: data?.nombre || tarjeta?.nombre || t.app.grupos, volver: t.grp.volver, noExiste: t.grp.noExiste, error, load, onBack };
   if (!data) return <Abierto {...marco} />;
   const name = tuO;
@@ -779,66 +866,130 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   /** Se guardó lo de esa hoja. Tarda: si la persona ya la cerró, se queda donde está. */
   const done = (capa: Capa | undefined) => (msg: string) => {
     nav().cerrarSuya(capa);
+    setFallo(null);
     setHecho(msg);
     load();
     onSaved();
   };
   /** Algo de la gestión cambió el grupo sin cerrar una hoja (miembros, enlaces, un pago borrado). */
-  const cambio = (msg: string) => {
-    setHecho(msg);
+  const refrescar = () => {
     load();
     onSaved();
   };
+  const cambio = (msg: string) => {
+    setFallo(null);
+    setHecho(msg);
+    refrescar();
+  };
+  const falloAlMarcar = (texto: string, hechos: number) => {
+    setHecho(null);
+    setFallo(texto);
+    if (hechos > 0) refrescar();
+  };
+  const { debo, meDeben, otros } = repartirDeudas(data.deudas);
+  /** Copia un recordatorio para quien te debe. Si el navegador no deja copiar, lo enseña para copiarlo a mano. */
+  const recordar = async (d: Deuda) => {
+    const mensaje = ts.mensaje(who(d.de), money(d.importe, d.divisa), data.nombre || t.grp.sinNombre);
+    try {
+      await navigator.clipboard.writeText(mensaje);
+      setHecho(ts.mensajeCopiado(who(d.de)));
+    } catch {
+      setHecho(mensaje);
+    }
+  };
   const opts = [data.menosPagos ? t.grp.menosPagos : null, data.unaSolaMoneda ? t.grp.todoEn(data.unaSolaMoneda) : null].filter(Boolean).join(" · ");
+  const hojas = (
+    <>
+      {data.puedeEscribir && gasto ? <ExpenseSheet data={data} onClose={cerrar} onDone={done(gasto)} /> : null}
+      {data.puedeEscribir && boleta ? <DividirBoleta destino={{ tipo: "grupo", grupo: data }} onClose={cerrar} onDone={done(boleta)} /> : null}
+      {data.puedeEscribir && pago ? (
+        <SettleSheet
+          data={data}
+          inicial={deuda ? { de: deuda.deClave, a: deuda.aClave, importe: deuda.importe, divisa: deuda.divisa } : null}
+          onClose={cerrar}
+          onDone={done(pago)}
+        />
+      ) : null}
+      {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}
+      {gastoAbierto ? (
+        <GastoGrupoHoja
+          g={gastoAbierto}
+          onClose={cerrar}
+          pie={<AccionesDeGasto data={data} g={gastoAbierto} onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id })} onEliminado={done(verGasto)} />}
+        />
+      ) : null}
+      {data.puedeEscribir && gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoHoja data={data} g={gastoEditado} onClose={cerrar} onDone={done(editar)} /> : null}
+      {data.puedeGestionar && ajustes ? (
+        <AjustesHoja
+          data={data}
+          onClose={cerrar}
+          onDone={done(ajustes)}
+          onLeft={() => {
+            onSaved();
+            onLeft();
+          }}
+        />
+      ) : null}
+      {capaDe(paso, "resumenGrupo") && !data.resumen.vacio ? <ResumenHoja nombre={data.nombre || t.grp.sinNombre} color={tarjeta?.color ?? null} resumen={data.resumen} onClose={cerrar} /> : null}
+    </>
+  );
   return (
-    <Abierto {...marco}>
-      <section className="gdet-h" aria-label={data.nombre || t.grp.sinNombre}>
-        <div className="gdet-t">
-          <GrupoIcono icono={data.icono ?? tarjeta?.icono ?? null} color={data.color ?? tarjeta?.color ?? null} grande />
-          <span className="fila-t">
-            <b>
-              {data.nombre || t.grp.sinNombre}
-              {data.archivado ? <span className="lk arch">{t.grp.archivado}</span> : null}
-            </b>
-            <span>{[t.grp.personas(data.miembros.length), tarjeta ? t.grp.nGastos(tarjeta.gastos) : null, opts].filter(Boolean).join(" · ")}</span>
-          </span>
-        </div>
-        <div className="g-lineas">
-          {data.banda.estado === "settled" ? <span className="amt">{t.grp.todoSaldado}</span> : null}
-          {data.banda.teDeben.length > 0 ? <span className="amt owed">{t.grp.teDeben(joinMoney(data.banda.teDeben))}</span> : null}
-          {data.banda.debes.length > 0 ? <span className="amt owe">{t.grp.debes(joinMoney(data.banda.debes))}</span> : null}
-        </div>
-        {data.puedeEscribir || data.puedeGestionar ? (
-          <div className="psegs gacts">
-            {data.puedeEscribir ? (
-              <>
-            <button className="pseg prim" type="button" onClick={() => abrir({ tipo: "gasto" })}>
-              <Pencil aria-hidden={true} focusable={false} />
-              {t.grp.nuevoGasto}
-            </button>
-            <button className="pseg" type="button" onClick={() => abrir({ tipo: "boleta" })}>
-              <ReceiptText aria-hidden={true} focusable={false} />
-              {tBoleta.titulo}
-            </button>
-            <button className="pseg" type="button" onClick={() => abrir({ tipo: "pago" })}>
-              <ArrowLeftRight aria-hidden={true} focusable={false} />
-              {t.grp.saldar}
-            </button>
-            {data.puedeInvitar ? (
-              <button className="pseg" type="button" onClick={() => abrir({ tipo: "invitar" })}>
-                <UserPlus aria-hidden={true} focusable={false} />
-                {t.grp.invitar}
-              </button>
-            ) : null}
-              </>
-            ) : null}
-            {data.puedeGestionar ? <BotonAjustes onClick={() => abrir({ tipo: "ajustes" })} /> : null}
+    <Abierto {...marco} hojas={hojas}>
+      <header className="gru-h">
+        <GrupoIcono icono={data.icono ?? tarjeta?.icono ?? null} color={data.color ?? tarjeta?.color ?? null} />
+        <div className="gru-h-t">
+          <h2>
+            {data.nombre || t.grp.sinNombre}
+            {data.archivado ? <span className="lk arch">{t.grp.archivado}</span> : null}
+          </h2>
+          <div className="gru-gente">
+            <span aria-hidden="true">
+              {data.miembros.slice(0, 5).map((m) => (
+                <Avatar key={m.clave} nombre={who(m.nombre)} tono={tonoDe(m.clave)} chico />
+              ))}
+            </span>
+            <small>{data.miembros.map((m) => tuO(m.nombre, m.esTu)).join(", ")}</small>
           </div>
+          {opts ? <small className="gru-opts">{opts}</small> : null}
+        </div>
+        {data.puedeEscribir ? (
+          <button className="btn-s" type="button" onClick={() => abrir({ tipo: "gasto" })}>
+            <Plus aria-hidden={true} focusable={false} />
+            {t.grp.nuevoGasto}
+          </button>
         ) : null}
-      </section>
+      </header>
+      {data.puedeEscribir || data.puedeGestionar ? (
+        <div className="gru-acc">
+          {data.puedeEscribir ? (
+            <>
+              <button className="btn-s btn-xs" type="button" onClick={() => abrir({ tipo: "pago" })}>
+                <ArrowLeftRight aria-hidden={true} focusable={false} />
+                {t.grp.saldar}
+              </button>
+              <button className="btn-s btn-xs" type="button" onClick={() => abrir({ tipo: "boleta" })}>
+                <ReceiptText aria-hidden={true} focusable={false} />
+                {tBoleta.titulo}
+              </button>
+              {data.puedeInvitar ? (
+                <button className="btn-s btn-xs" type="button" onClick={() => abrir({ tipo: "invitar" })}>
+                  <UserPlus aria-hidden={true} focusable={false} />
+                  {t.grp.invitar}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+          {data.puedeGestionar ? <BotonAjustes onClick={() => abrir({ tipo: "ajustes" })} /> : null}
+        </div>
+      ) : null}
       {hecho ? (
         <p className="ok-line" role="status">
           {hecho}
+        </p>
+      ) : null}
+      {fallo ? (
+        <p className="err" role="alert">
+          {fallo}
         </p>
       ) : null}
       {data.archivado || pendientes.length > 0 ? (
@@ -868,29 +1019,21 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
 
       {tab === "saldos" ? (
         <>
-          <section className="cd">
-            <h2>{t.grp.quienDebe}</h2>
-            {data.deudas.length === 0 ? <p className="empty">{t.grp.nadieDebe}</p> : null}
-            {data.deudas.map((d, i) => (
-              <div className="row" key={i}>
-                <span className="t">
-                  <b>
-                    {name(d.de, d.deTi)} → {name(d.a, d.aTi)}
-                  </b>
-                </span>
-                <span className={`amt${d.deTi ? " owe" : d.aTi ? " owed" : ""}`}>{money(d.importe, d.divisa)}</span>
-                {data.puedeEscribir ? (
-                  <button
-                    className="btn-s btn-xs"
-                    type="button"
-                    aria-label={`${t.grp.saldar}: ${name(d.de, d.deTi)} → ${name(d.a, d.aTi)}`}
-                    onClick={() => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa })}
-                  >
-                    {t.grp.saldar}
-                  </button>
-                ) : null}
+          <section aria-label={t.grp.quienDebe}>
+            <GotaDeSaldos deudas={data.deudas} />
+            {data.deudas.length > 0 ? (
+              <div className="gru-deudas">
+                {[...debo, ...meDeben, ...otros].map((d) => (
+                  <FilaDeuda
+                    key={claveDeDeuda(d)}
+                    d={d}
+                    onRecordar={d.aTi ? () => void recordar(d) : undefined}
+                    onSaldar={data.puedeEscribir ? () => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa }) : undefined}
+                  />
+                ))}
               </div>
-            ))}
+            ) : null}
+            {data.puedeEscribir && debo.length === 0 && meDeben.length > 1 ? <MarcarTodo grupo={data.id} deudas={meDeben} onHecho={() => cambio(ts.todoPagado)} onFallo={falloAlMarcar} /> : null}
           </section>
           <section className="cd gpp">
             <h2>{t.grp.porPersona}</h2>
@@ -905,7 +1048,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
                       {t.grp.pago} {money(s.pago, s.divisa)} · {t.grp.leToca} {money(s.leToca, s.divisa)}
                     </span>
                   </span>
-                  <span className={`amt${s.neto > 0.005 ? " owed" : s.neto < -0.005 ? " owe" : ""}`}>{money(s.neto, s.divisa, { sign: true })}</span>
+                  <span className={`amt${s.neto > 0.005 ? " in" : ""}`}>{money(s.neto, s.divisa, { sign: true })}</span>
                 </div>
               ))}
             </div>
@@ -921,7 +1064,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
                   <span role="cell">{name(s.nombre, s.esTu)}</span>
                   <span role="cell" className="amt">{money(s.pago, s.divisa)}</span>
                   <span role="cell" className="amt">{money(s.leToca, s.divisa)}</span>
-                  <span role="cell" className={`amt${s.neto > 0.005 ? " owed" : s.neto < -0.005 ? " owe" : ""}`}>{money(s.neto, s.divisa, { sign: true })}</span>
+                  <span role="cell" className={`amt${s.neto > 0.005 ? " in" : ""}`}>{money(s.neto, s.divisa, { sign: true })}</span>
                 </div>
               ))}
             </div>
@@ -970,39 +1113,8 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
       ) : null}
 
       {data.incompleto ? <p className="note-y">{t.grp.grupoIncompleto}</p> : null}
-      <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
-
-      {data.puedeEscribir && gasto ? <ExpenseSheet data={data} onClose={cerrar} onDone={done(gasto)} /> : null}
-      {data.puedeEscribir && boleta ? <DividirBoleta destino={{ tipo: "grupo", grupo: data }} onClose={cerrar} onDone={done(boleta)} /> : null}
-      {data.puedeEscribir && pago ? (
-        <SettleSheet
-          data={data}
-          inicial={deuda ? { de: deuda.deClave, a: deuda.aClave, importe: deuda.importe, divisa: deuda.divisa } : null}
-          onClose={cerrar}
-          onDone={done(pago)}
-        />
-      ) : null}
-      {data.puedeEscribir && data.puedeInvitar && capaDe(paso, "invitar") ? <InviteSheet data={data} onClose={cerrar} /> : null}
-      {gastoAbierto ? (
-        <GastoGrupoHoja
-          g={gastoAbierto}
-          onClose={cerrar}
-          pie={<AccionesDeGasto data={data} g={gastoAbierto} onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id })} onEliminado={done(verGasto)} />}
-        />
-      ) : null}
-      {data.puedeEscribir && gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoHoja data={data} g={gastoEditado} onClose={cerrar} onDone={done(editar)} /> : null}
-      {data.puedeGestionar && ajustes ? (
-        <AjustesHoja
-          data={data}
-          onClose={cerrar}
-          onDone={done(ajustes)}
-          onLeft={() => {
-            onSaved();
-            onLeft();
-          }}
-        />
-      ) : null}
-      {capaDe(paso, "resumenGrupo") && !data.resumen.vacio ? <ResumenHoja nombre={data.nombre || t.grp.sinNombre} color={tarjeta?.color ?? null} resumen={data.resumen} onClose={cerrar} /> : null}
+      {/* Con escritura, la nota va una vez, en la lista. */}
+      {data.puedeEscribir ? null : <p className="gru-nota">{t.grp.nota}</p>}
     </Abierto>
   );
 }
@@ -1039,9 +1151,9 @@ function GastosDelGrupo({ gastos, onOpen }: { gastos: GrupoDetalle["gastos"]; on
   );
 }
 
-/** ¿La ventana es ancha (desde 1100 px, como el detalle de Registros)? Se recalcula al redimensionar. */
+/** ¿La ventana es ancha (desde 1121 px, como el detalle de Registros)? Se recalcula al redimensionar. */
 function useAncho(): boolean {
-  const query = "(min-width: 1100px)";
+  const query = "(min-width: 1121px)";
   const [ancho, setAncho] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
@@ -1052,8 +1164,20 @@ function useAncho(): boolean {
   return ancho;
 }
 
+/** Encima de la lista y del detalle. En angosto, lo abierto ocupa la pantalla y esto se va con la lista. */
+export function EncabezadoDeLista({ dir, viejo, cabecera }: { dir: Direccion; viejo: (() => void) | null; cabecera: ReactNode }) {
+  const ancho = useAncho();
+  if (!ancho && dir.id !== null) return null;
+  return (
+    <>
+      {viejo ? <Desactualizado onRetry={viejo} /> : null}
+      {cabecera}
+    </>
+  );
+}
+
 /**
- * Una lista y lo que se abre de ella: al lado desde 1100 px y en su sitio por debajo. Las tarjetas llevan `data-grupo` con su id.
+ * Una lista y lo que se abre de ella: al lado desde 1121 px y en su sitio por debajo. Las tarjetas llevan `data-grupo` con su id.
  */
 export function ListaYDetalle({ dir, ids, url, lista, detalle }: {
   dir: Direccion;
@@ -1090,7 +1214,7 @@ export function ListaYDetalle({ dir, ids, url, lista, detalle }: {
   });
   if (!abierto) return laLista;
   return (
-    <div className="gsplit">
+    <div className="gru-par">
       {laLista}
       {detalle(abierto)}
     </div>
@@ -1105,14 +1229,32 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
   const tab = TABS_GRUPO.find((x) => x === dir.q.pestana) ?? "saldos";
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
+  const abrirNuevo = () => nav().abrir({ tipo: "nuevoGrupo" });
+  const boton = (clase: string) =>
+    data.puedeEscribir ? (
+      <button className={clase} type="button" onClick={abrirNuevo}>
+        <Plus aria-hidden={true} focusable={false} />
+        {tGestion.nuevoGrupo}
+      </button>
+    ) : undefined;
   return (
     <>
+      <EncabezadoDeLista
+        dir={dir}
+        viejo={error ? load : null}
+        cabecera={data.grupos.length > 0 || data.resumen.teDeben.length + data.resumen.debes.length > 0 ? <Cabecera resumen={data.resumen} accion={boton("btn-s")} /> : null}
+      />
+      {data.grupos.length === 0 ? (
+        <div className="cd">
+          <Vacio de="grupos" texto={data.puedeEscribir ? undefined : t.grp.sinGruposNota} accion={boton("btn-p")} />
+        </div>
+      ) : null}
       <ListaYDetalle
         dir={dir}
         ids={data.grupos.map((g) => g.id)}
         url={(id) => url(id)}
         lista={(abierto, abrir) => (
-          <List data={data} viejo={error ? load : null} open={abierto} onOpen={abrir} onNuevo={data.puedeEscribir ? () => nav().abrir({ tipo: "nuevoGrupo" }) : undefined} />
+          <List data={data} open={abierto} onOpen={abrir} />
         )}
         detalle={(id, onBack) => (
           <Detail

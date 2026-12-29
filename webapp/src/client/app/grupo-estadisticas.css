@@ -1,17 +1,12 @@
 /* Estadísticas de un grupo, su presupuesto y el resumen para compartir (lote 20 de la auditoría del 16-dic-2026). Los
-   colores, los de `styles.css`: rosa al pasarse, naranja al llegar justo al tope, el acento para lo demás. */
+   colores, los de `styles.css`: ámbar al pasarse o llegar justo al tope, el acento para lo demás. */
 
 .gest {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 .gest .cd h2 {
   margin-bottom: 8px;
-}
-.pseg[aria-pressed="true"] {
-  background: var(--fill);
-  border-color: var(--fill);
-  color: #fff;
 }
 
 /* Acciones: compartir el resumen y exportar. */
@@ -48,17 +43,20 @@
 .gest-div .pseg {
   height: 34px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* Total y Mi parte, lado a lado. */
 .gest-tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 12px;
 }
-.gest-kpi {
+.gru-det .gest-kpi {
   display: grid;
+  padding: 14px 16px;
+  border-radius: var(--radio-fila);
+  background: var(--suave);
   gap: 2px;
   align-content: start;
 }
@@ -69,12 +67,12 @@
 }
 .gest-kpi b {
   font-size: 22px;
-  font-weight: 750;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .gest-kpi small {
   color: var(--ink2);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ¿Quién puso más? */
@@ -125,7 +123,7 @@
   flex: 1 1 auto;
   min-width: 0;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 .gest-cat-t th {
   text-align: left;
@@ -178,39 +176,36 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .gest-bud-h > span:last-child {
   color: var(--ink2);
   text-align: right;
 }
-.gest-bud-h .gest-pasado {
+.gest-bud-h > span.gest-pasado:last-child {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--owe);
+  color: var(--ambt);
 }
 .gest-pasado svg {
   width: 14px;
   height: 14px;
 }
 .gest-bud-c {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
 }
-.gest-bar.lleno i {
-  background: var(--risk-fill);
-}
-.gest-bar.over i {
-  background: var(--owe);
+.gest-bar:is(.lleno, .over) i {
+  background: var(--amb);
 }
 
 /* La hoja del resumen. */
 .gres-img {
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  background: var(--suave);
   border-radius: 16px;
   padding: 12px;
   min-height: 200px;
@@ -239,7 +234,7 @@
   margin: 0;
   padding: 12px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  background: var(--suave);
   font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

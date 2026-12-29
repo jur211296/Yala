@@ -1,5 +1,307 @@
-/* Grupos, lote 10 de la auditoría del 16-dic-2026: el detalle de un gasto, buscar y los gastos por día, «Por persona» en
-   el celular, los archivados plegables y los avisos del grupo. */
+/* Grupos: la lista, el grupo abierto con sus saldos, el detalle de un gasto y la gestión. Personas usa las mismas piezas.
+   Rediseño del 28-dic-2026 (docs/propuestas/2026-12-28-rediseno-app-web/): turquesa lo que te deben, tinta lo que debes. */
+
+/* ─── Arriba: «Te deben», «Debes» y la acción de la pantalla ───────────────────────────────────────────────────── */
+.gru-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.gru-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 44px;
+  min-width: 0;
+}
+.gru-res > div {
+  display: grid;
+  gap: 2px;
+}
+.gru-res span:not(.monto, .monto *),
+.gru-res small {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.gru-res > small {
+  align-self: center;
+  font-size: 13px;
+}
+.gru-res > b {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* ─── La lista y lo abierto ────────────────────────────────────────────────────────────────────────────────────── */
+.gru-par {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.gru-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.gru-filas {
+  padding: 6px;
+}
+.gru-filas[hidden] {
+  display: none;
+}
+.gru-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radio-fila);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gru-fila:hover {
+  background: var(--suave);
+}
+.gru-fila[aria-current="true"] {
+  background: var(--tinte);
+}
+.gru-fila:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+/* El nombre, hasta dos líneas. */
+.gru-fila .fila-t > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* La raya empieza donde el nombre, y se quita junto a la fila elegida. */
+.gru-fila + .gru-fila::before,
+.gru-deuda + .gru-deuda::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 66px;
+  right: 14px;
+  height: 1px;
+  background: var(--line);
+}
+.gru-fila:is([aria-current="true"], :hover)::before,
+.gru-fila:is([aria-current="true"], :hover) + .gru-fila::before {
+  opacity: 0;
+}
+.gru-qs {
+  display: grid;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.gru-q {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+.gru-q small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.row .t span > .amt-s {
+  display: inline;
+}
+.gru-ok {
+  color: var(--in);
+}
+.gru-av {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gru-av.chico {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--card);
+  box-sizing: content-box;
+  font-size: 13px;
+}
+.gru-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.gru-abierto {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+}
+.gru-abierto:focus:not(:focus-visible) {
+  outline: none;
+}
+.gru-volver {
+  align-self: flex-start;
+}
+.gru-det {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.gru-par .gru-det {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+}
+/* Dentro de la tarjeta, las secciones no son otras tarjetas: van separadas por una raya. */
+.gru-det .cd {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.gru-det section + .cd:not(.gest-kpi) {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.gru-det .cd > h2 {
+  font-size: 17px;
+}
+.gru-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.gru-h-t {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.gru-h h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.gru-h small {
+  display: block;
+  min-width: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gru-gente {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.gru-gente > span {
+  display: flex;
+  flex: none;
+  padding-right: 6px;
+}
+.gru-gente .gru-av {
+  margin-right: -6px;
+}
+.gru-opts {
+  margin-top: 4px;
+}
+.gru-acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gru-acc svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ─── Quién le debe a quién ────────────────────────────────────────────────────────────────────────────────────── */
+.gru-deudas {
+  margin-top: 8px;
+}
+.gru-deuda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.gru-deuda + .gru-deuda::before {
+  left: 52px;
+  right: 0;
+}
+.gru-deuda .fila-t > b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gru-deuda-b {
+  display: flex;
+  gap: 8px;
+}
+.gru-todo {
+  margin-top: 8px;
+}
+.gru-todo > .btn-s {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .gru-res {
+    gap: 10px 24px;
+  }
+  .gru-det {
+    padding: 16px;
+  }
+  .gru-fila {
+    padding-inline: 10px;
+  }
+  .gru-fila + .gru-fila::before {
+    left: 62px;
+    right: 10px;
+  }
+  /* Con dos botones, van en su propia línea. */
+  .gru-deuda {
+    flex-wrap: wrap;
+  }
+  .gru-deuda .fila-t {
+    flex-basis: 96px;
+  }
+  .gru-deuda-b {
+    margin-left: auto;
+  }
+  .gru-deuda-b:has(> :nth-child(2)) {
+    flex: 1 0 100%;
+  }
+  .gru-deuda-b > * {
+    flex: 1;
+  }
+}
 
 /* ─── «Por persona» ──────────────────────────────────────────────────────────────────────────────────────────────
    Por el ancho de la tarjeta, no de la ventana: en escritorio ancho el grupo va en una columna estrecha. Sin sitio para
@@ -36,6 +338,8 @@
   align-self: flex-start;
 }
 .garch-b svg {
+  width: 16px;
+  height: 16px;
   transition: transform 0.2s ease;
 }
 .garch-b svg.gira {
@@ -45,9 +349,6 @@
   .garch-b svg {
     transition: none;
   }
-}
-.garch .ggrid[hidden] {
-  display: none;
 }
 
 /* ─── Avisos del grupo ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -63,11 +364,11 @@
   gap: 2px;
   padding: 10px 14px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ink2) 10%, transparent);
-  font-size: 13.5px;
+  background: var(--suave);
+  font-size: 15px;
 }
 .gaviso b {
-  font-weight: 650;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .gaviso span {
@@ -75,7 +376,7 @@
   overflow-wrap: anywhere;
 }
 .gaviso.pend {
-  background: color-mix(in srgb, var(--fill) 10%, transparent);
+  background: var(--tinte);
 }
 
 /* ─── Gastos: buscar, por día y la fila que se abre ─────────────────────────────────────────────────────────── */
@@ -100,11 +401,15 @@
   text-align: left;
   cursor: pointer;
 }
+.gg-fila .t > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .gg-dia .day + .gg-fila {
   border-top: 0;
 }
 .gg-fila:hover {
-  background: color-mix(in srgb, var(--fill) 6%, transparent);
+  background: var(--suave);
 }
 .gg-fila:focus-visible {
   outline: 2px solid var(--acc);
@@ -119,7 +424,7 @@
 }
 .gg-linea {
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 .gg-chips {
@@ -129,8 +434,8 @@
   gap: 6px;
 }
 .gg .pest {
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   border-radius: 99px;
   padding: 2px 8px;
@@ -138,8 +443,8 @@
   color: var(--ink2);
 }
 .gg .pest.e-pagado {
-  background: var(--fill);
-  color: #fff;
+  background: color-mix(in srgb, var(--in) 14%, transparent);
+  color: var(--in);
 }
 .gg-card {
   display: flex;
@@ -147,7 +452,7 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  background: var(--suave);
 }
 .gg-tu,
 .gg-parte {
@@ -156,14 +461,11 @@
   gap: 10px;
 }
 .gg-tu .fila-t > span {
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .gg-tu .fila-t > b {
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.gg-tu .amt {
-  font-size: 18px;
 }
 .gg-rep-h {
   display: flex;
@@ -175,26 +477,14 @@
 .gg-rep-h h3 {
   margin: 0;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .gg-tipo {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink2);
   padding: 2px 8px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--ink2) 15%, transparent);
-}
-.gg-ini {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  background: var(--fill);
-  color: #fff;
-  font-weight: 700;
-  font-size: 13px;
 }
 .gg-parte .fila-t > b {
   font-size: 15px;
@@ -215,21 +505,7 @@
 
 /* ─── Gestionar un grupo (paridad 5/9, YAL-586) ───────────────────────────────────────────────────────────────────
    Las piezas de `GrupoGestion.tsx`. Formularios con `.fld` y botones `.btn-p` / `.btn-s` / `.danger` de `app.css`; aquí
-   solo lo nuevo: «Nuevo grupo», el selector de icono y color, la pregunta antes de borrar y los pies de las hojas. */
-.gm-nuevo {
-  display: flex;
-  justify-content: flex-end;
-}
-.gm-nuevo .btn-p {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
-}
-.gm-nuevo .btn-p svg {
-  width: 18px;
-  height: 18px;
-}
+   solo lo nuevo: el selector de icono y color, la pregunta antes de borrar y los pies de las hojas. */
 
 /* Icono y color: la vista previa arriba, como la hoja de la app, y dos rejillas de opciones redondas. */
 .gm-ic {
@@ -256,7 +532,7 @@
   width: 100%;
   text-align: center;
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
   margin-bottom: 6px;
 }
 .gm-op {
@@ -278,8 +554,9 @@
   cursor: pointer;
 }
 .gm-op:has(input:checked) {
-  background: var(--fill);
-  color: #fff;
+  background: var(--tinte);
+  box-shadow: 0 0 0 2px var(--acc);
+  color: var(--acc);
 }
 .gm-op:has(input:focus-visible) {
   outline: 2px solid var(--acc);
@@ -309,11 +586,11 @@
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .gm-conf-q span {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .gm-conf-b {
   display: flex;
@@ -366,14 +643,13 @@
 .gm-sec .row {
   border-top: 0;
 }
-.gm-sec .row-acts .btn-s {
+.gm-sec .row-acts :is(.btn-s, .btn-p) {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.btn-s.prim {
-  background: var(--fill);
-  color: #fff;
 }
 .gm-borrar {
   color: var(--bad);
@@ -416,7 +692,7 @@
   color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
-  font-size: 14px;
+  font-size: 15px;
 }
 .envio-fallido > svg {
   width: 20px;
