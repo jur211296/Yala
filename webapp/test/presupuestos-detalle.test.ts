@@ -9,6 +9,7 @@
  *
  * El reloj de las rutas está en 2027-01-15 08:00 UTC (03:00 en Lima): hoy es el 15 de enero de 2027, un viernes.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { world, type World } from "./fakes";
 import {
@@ -38,14 +39,17 @@ import { buildLookup } from "../../shared-core/src/logic/lookup";
 import type { BudgetRow, TxRow } from "../../shared-core/src/logic/types";
 import type { ToolContext } from "../../shared-core/src/toolCore";
 
-// La hoja importa `Shell` (con íconos JSX al cargar); aquí solo se prueban sus funciones puras.
+// La hoja importa `Shell` y la Gota (con JSX al cargar); aquí solo se prueban sus funciones puras.
 vi.mock("../src/client/app/Shell", () => ({ NoCargo: () => null, ultimoPedido: () => () => () => undefined }));
+vi.mock("../src/client/app/mascota/GotaDice", () => ({ GotaDice: () => null }));
 
 // Las funciones puras de la hoja, por import dinámico: el tsconfig de las pruebas no compila JSX.
 const hoja = (await import(/* @vite-ignore */ new URL("../src/client/app/PresupuestoDetalle.tsx", import.meta.url).href)) as {
   DESPLAZAMIENTO_MIN: number;
   DESPLAZAMIENTO_MAX: number;
   etiquetaDias: (periodo: { desde: string; hasta: string }, hoy: string, dias: number) => string;
+  totalDePresupuestos: (lista: readonly ListaDePresupuestos["presupuestos"][number][]) => { gastado: number; limite: number; restante: number } | null;
+  tramosDeBarra: (porcentaje: number | null) => { hasta: number; extra: number };
   nombreDelPeriodo: (tipo: DetalleDePresupuesto["tipo_periodo"], periodo: { desde: string; hasta: string }, n: number, hoy: string) => string;
 };
 const { etiquetaDias, nombreDelPeriodo, DESPLAZAMIENTO_MIN: MIN_CLIENTE, DESPLAZAMIENTO_MAX: MAX_CLIENTE } = hoja;
@@ -425,3 +429,36 @@ function seedBase(w: World, user: Parameters<World["supabase"]["seed"]>[1], zona
     { key: "timeZoneIdentifier", value: zona },
   ]);
 }
+
+describe("lo que queda entre todos (rediseño, pieza 7)", () => {
+  type P = ListaDePresupuestos["presupuestos"][number];
+  const p = (o: object = {}): P =>
+    ({ activo: true, limite: 100, gastado: 30.1, divisa: "PEN", periodo: { tipo: "mensual", desde: "2027-01-01", hasta: "2027-01-31" }, filtros: { subcategorias: 1 }, aproximado: false, ...o }) as unknown as P;
+  const { totalDePresupuestos: total, tramosDeBarra: tramos } = hoja;
+
+  it("suma los activos con límite, sin los inactivos ni los que no tienen límite", () => {
+    expect(total([p(), p({ gastado: 120.2 }), p({ activo: false, gastado: 999 }), p({ limite: 0, divisa: "USD" })])).toMatchObject({ gastado: 150.3, limite: 200, restante: 49.7 });
+    expect(total([p({ gastado: 150 }), p({ gastado: 90 })])?.restante).toBe(-40);
+  });
+
+  it("no hay cifra si no se pueden sumar: uno solo, otra divisa, otro período o uno que cuenta todos los gastos", () => {
+    expect(total([p()])).toBeNull();
+    expect(total([p(), p({ divisa: "USD" })])).toBeNull();
+    expect(total([p(), p({ periodo: { tipo: "semanal", desde: "2027-01-11", hasta: "2027-01-17" } })])).toBeNull();
+    expect(total([p(), p({ filtros: { subcategorias: 0 } })])).toBeNull();
+  });
+
+  it("la barra: hasta el límite y, pasado, lo de más en su propio tramo", () => {
+    expect(tramos(null)).toEqual({ hasta: 0, extra: 0 });
+    expect(tramos(100)).toEqual({ hasta: 100, extra: 0 });
+    expect(tramos(200)).toEqual({ hasta: 50, extra: 50 });
+  });
+
+  it("lo pasado y lo vencido va en ámbar: ni rosa ni rojo, sin degradados y con los seis tamaños de letra", () => {
+    for (const f of ["presupuestos.css", "pagos.css"]) {
+      const css = readFileSync(new URL(`../src/client/app/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      expect(css, f).not.toMatch(/var\(--(owe|pink|rosa|bad|aviso)\)|gradient\(|#[0-9a-f]{3,8}\b/i);
+      for (const m of css.matchAll(/font-size: (\d+)px/g)) expect([13, 15, 17, 22, 28, 44], f).toContain(Number(m[1]));
+    }
+  });
+});

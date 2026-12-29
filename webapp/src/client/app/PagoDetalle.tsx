@@ -1,9 +1,10 @@
 /**
- * El detalle de un pago planificado (lote 8 de la auditoría del 16-dic-2026), en una hoja encima de Pagos: monto, cuenta,
+ * El detalle de un pago planificado (lote 8 de la auditoría del 16-dic-2026): monto, cuenta,
  * categoría, frecuencia, próxima fecha, las 3 siguientes, el historial con el registro que pagó cada fecha, las fechas
  * saltadas, el aviso, la nota y los registros enlazados de los últimos 4 meses. Las reglas, en `worker/lecturas/pagos.ts`.
  *
- * Se abre en `/pagos/<id>`: Atrás la cierra.
+ * Se abre en `/pagos/<id>`: Atrás lo cierra. En escritorio ancho va al costado de la lista, en el sitio del calendario
+ * (`lado`); más angosto, en su hoja (rediseño del 28-dic-2026, pieza 7).
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del pago (`HojaFormPago`, también la de «Nuevo pago» de la lista),
  * con pausar incluido, y «Borrar» lo borra con un segundo toque; directo en la nube. Marcar como pagado o saltar una fecha
@@ -69,7 +70,7 @@ function FilaHistorial({ h, d }: { h: FechaDelDetalle; d: DetalleDePago }) {
   );
 }
 
-export function PagoDetalle({ id, onClose, alCambiar }: { id: string; onClose: () => void; alCambiar?: (mensaje: string, borrado?: boolean) => void }) {
+export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado?: boolean; onClose: () => void; alCambiar?: (mensaje: string, borrado?: boolean) => void }) {
   const [editando, setEditando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [data, setData] = useState<{ pago: DetalleDePago | null; incompleto: boolean } | null>(null);
@@ -88,18 +89,23 @@ export function PagoDetalle({ id, onClose, alCambiar }: { id: string; onClose: (
   useEffect(cargar, [cargar]);
 
   const d = data?.pago;
-  const cerrar = (
-    <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
-      <X aria-hidden={true} focusable={false} />
-    </button>
-  );
   const ingreso = d?.movimiento === "ingreso";
 
-  return (
-    <Hoja className="det-sheet pdet" etiqueta={d ? named(d.nombre) : tp.historial} onClose={onClose}>
+  const titulo = d ? named(d.nombre) : tp.historial;
+  const contenido = (
+    <>
       <div className="det-h">
         <h2>{d ? named(d.nombre) : "\u00a0"}</h2>
-        {cerrar}
+        <span className="det-ib">
+          {d ? (
+            <button className="ib cerrar" type="button" onClick={() => setEditando(true)} aria-label={tcf.editar} title={tcf.editar}>
+              <Pencil aria-hidden={true} focusable={false} />
+            </button>
+          ) : null}
+          <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+            <X aria-hidden={true} focusable={false} />
+          </button>
+        </span>
       </div>
       {error && !data ? <NoCargo onRetry={cargar} /> : null}
       {!data && !error ? (
@@ -110,16 +116,6 @@ export function PagoDetalle({ id, onClose, alCambiar }: { id: string; onClose: (
         </div>
       ) : null}
       {data && !d ? <p className="empty">{tp.noEncontrado}</p> : null}
-      {d ? (
-        <AccionesDePago
-          id={id}
-          onEditar={() => setEditando(true)}
-          onBorrado={(m) => {
-            alCambiar?.(m, true);
-            onClose();
-          }}
-        />
-      ) : null}
       {aviso ? (
         <p className="pl-aviso" role="status">
           {aviso}
@@ -140,8 +136,8 @@ export function PagoDetalle({ id, onClose, alCambiar }: { id: string; onClose: (
       ) : null}
       {d ? (
         <>
-          <div className="det-top">
-            <Monto importe={ingreso ? d.importe : -d.importe} divisa={d.divisa} signo={ingreso} className={`amt det-amt${ingreso ? " in" : ""}`} />
+          <div className="pdet-top">
+            <Monto importe={d.importe} divisa={d.divisa} signo={ingreso} tam="grande" className={`amt${ingreso ? " in" : ""}`} />
             <span className="pdet-chips">
               {d.estimado ? <span className="pest">{tp.estimado}</span> : null}
               {d.estado !== "activo" ? <span className="pest e-saltado">{d.estado === "pausado" ? tp.pausado : tp.terminado}</span> : null}
@@ -216,8 +212,24 @@ export function PagoDetalle({ id, onClose, alCambiar }: { id: string; onClose: (
           </section>
           {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
           <p className="fade small">{tp.form.nota}</p>
+          <BorrarPago
+            id={id}
+            onBorrado={(m) => {
+              alCambiar?.(m, true);
+              onClose();
+            }}
+          />
         </>
       ) : null}
+    </>
+  );
+  return lado ? (
+    <aside className="reg-det pdet" aria-label={titulo}>
+      {contenido}
+    </aside>
+  ) : (
+    <Hoja className="det-sheet pdet" etiqueta={titulo} onClose={onClose}>
+      {contenido}
     </Hoja>
   );
 }
@@ -230,7 +242,8 @@ const tcf = tCuentas.form;
 type Frecuencia = NonNullable<DatosPago["frecuencia"]>;
 const FRECUENCIAS: readonly Frecuencia[] = ["daily", "weekly", "monthly", "yearly"];
 
-function AccionesDePago({ id, onEditar, onBorrado }: { id: string; onEditar: () => void; onBorrado: (mensaje: string) => void }) {
+/** «Borrar», al final del detalle: pide un segundo toque; hecho, el detalle se cierra. */
+function BorrarPago({ id, onBorrado }: { id: string; onBorrado: (mensaje: string) => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const borrar = async () => {
@@ -247,10 +260,6 @@ function AccionesDePago({ id, onEditar, onBorrado }: { id: string; onEditar: () 
   return (
     <>
       <div className="pl-acciones">
-        <button className="btn-s" type="button" onClick={onEditar}>
-          <Pencil aria-hidden={true} focusable={false} />
-          {tcf.editar}
-        </button>
         <BotonBorrar texto={tf.borrar} seguro={tf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
       </div>
       {error ? (

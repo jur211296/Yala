@@ -2,13 +2,12 @@
  * Presupuestos (lote 2b), en lectura. Las cifras son las de la pantalla de Presupuestos del iPhone: las calcula
  * `estado_presupuestos` del núcleo compartido (`shared-core/src/logic/budgets.ts`, paridad en `mcp/test/golden.test.ts`).
  *
- * Lote 5 de «Yala web como la app»: la tarjeta es la de la app (`BudgetRowView`): círculo con el ícono y el color de la
- * categoría, el nombre, «S/ 1,461.00 de S/ 1,800.00 · 15 días», a la derecha «Te quedan» y la cifra (o «Te pasaste por»
- * en rosa), y la barra del color de la categoría, ámbar en riesgo y rosa al pasarse, con «En el límite» o «Te pasaste»
- * debajo. Las secciones (Excedidos, Activos, Inactivos) son títulos sueltos, y en escritorio las tarjetas van de dos en
- * dos. El ícono y el color se buscan por el nombre del presupuesto (`categorias.ts`, decisión D1).
+ * Rediseño del 28-dic-2026 (pieza 7): arriba, lo que te queda entre todos si se pueden sumar (`totalDePresupuestos`); debajo,
+ * una lista con lo que te queda en cada uno, los pasados primero y en ámbar; los inactivos, aparte. Desde 1.121 px el
+ * detalle va al costado y, sin elegir ninguno, enseña el primero; más angosto se abre en su hoja. El ícono y el color se
+ * buscan por el nombre del presupuesto (`categorias.ts`, decisión D1).
  *
- * Lote 9 de la auditoría del 16-dic-2026: cada tarjeta abre su detalle (`PresupuestoDetalle`, en `/presupuestos/<id>`),
+ * Lote 9 de la auditoría del 16-dic-2026: cada fila abre su detalle (`PresupuestoDetalle`, en `/presupuestos/<id>`),
  * lleva la estrella si es favorito y dentro de cada sección van por nombre, como en la app. «Último día» y «Cerrado» salen
  * del `hoy` que manda el servidor en la zona guardada, no del reloj del navegador.
  *
@@ -17,77 +16,58 @@
  */
 import "./presupuestos.css";
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Star, TriangleAlert } from "lucide-react";
-import { locale, texts } from "../i18n";
+import { Plus, Star } from "lucide-react";
+import { texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import type { ListaDePresupuestos as Data, PresupuestoDeLaLista as Presupuesto } from "../../worker/lecturas/presupuestos";
 import { getJson } from "./api";
 import { alNavegar } from "./CuentaDetalle";
 import { money, named } from "./format";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { leerDireccion, nav, usePaso } from "./navegacion";
-import { colorBarra } from "./pantallas";
-import { etiquetaDias, HojaFormPresupuesto, PresupuestoDetalle } from "./PresupuestoDetalle";
+import { BarraPresupuesto, etiquetaDias, HojaFormPresupuesto, nombreDelPeriodo, PresupuestoDetalle, totalDePresupuestos } from "./PresupuestoDetalle";
+import { useAncho } from "./Registros";
 import "./formulario.css";
 import { PresupuestosSugeridosIA } from "./panel/InsightsIA";
 
 const t = texts();
 
-function pct(v: number): string {
-  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(v)} %`;
-}
+/** Desde qué ancho de ventana el detalle va al costado: donde la barra lateral ya va completa. */
+const ANCHO_DETALLE = "(min-width: 1121px)";
+const urlDe = (id: string) => `/presupuestos/${encodeURIComponent(id)}`;
 
-export function BudgetCard({ p, cats, hoy }: { p: Presupuesto; cats: ReturnType<typeof useCategorias>; hoy: string }) {
-  const width = p.porcentaje === null ? 0 : Math.min(100, Math.max(0, p.porcentaje));
-  const over = p.restante < 0;
+/** `sinDias`: los días que quedan ya están en la cifra de arriba, que es del mismo período. */
+function FilaPresupuesto({ p, cats, hoy, sinDias, elegida, onAbrir }: { p: Presupuesto; cats: ReturnType<typeof useCategorias>; hoy: string; sinDias: boolean; elegida: boolean; onAbrir: () => void }) {
+  const over = p.limite > 0 && p.restante < 0;
   const sim = simboloPorNombre(cats, p.nombre, { sf: "chart.pie.fill", color: "var(--fill)" });
-  const linea = [
-    p.limite > 0 ? t.pre.deLimite(money(p.gastado, p.divisa), money(p.limite, p.divisa)) : money(p.gastado, p.divisa),
-    p.activo ? etiquetaDias(p.periodo, hoy, p.dias_restantes) : t.pre.estados.inactivo,
-  ].join(" · ");
-  const estado = p.estado === "excedido" ? t.pre.tePasasteEstado : p.estado === "en_riesgo" ? t.pre.enElLimite : null;
-  const url = `/presupuestos/${encodeURIComponent(p.id)}`;
+  const dias = p.activo ? (sinDias ? null : etiquetaDias(p.periodo, hoy, p.dias_restantes)) : t.pre.estados.inactivo;
+  const url = urlDe(p.id);
   return (
-    <a className="bud bud-a" data-estado={p.estado} href={url} onClick={alNavegar(url)}>
-      <div className="bud-h">
-        <span className="circ" style={{ background: sim.color }} aria-hidden="true">
-          <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-        </span>
-        <span className="bud-t">
-          <b>
-            {named(p.nombre)}
-            {p.favorito ? <Star className="bud-fav" aria-label={tb.favorito} role="img" focusable={false} /> : null}
-          </b>
-          <span className="bud-l">
-            {p.aproximado ? "≈ " : ""}
-            {linea}
-          </span>
-        </span>
-        {p.limite > 0 ? (
-          <span className={`bud-r${over ? " over" : ""}`}>
-            <span className="bud-rl">{over ? t.pre.tePasastePor : t.pre.teQuedan}</span>
-            <span className="bud-ra">
-              {over ? <TriangleAlert aria-hidden={true} focusable={false} /> : null}
-              <Monto importe={Math.abs(p.restante)} divisa={p.divisa} className="amt" />
-            </span>
-          </span>
-        ) : null}
-      </div>
+    <a className="pre-f" data-estado={p.estado} href={url} aria-current={elegida || undefined} onClick={alNavegar(url, onAbrir)}>
+      <span className="circ" style={{ background: sim.color }} aria-hidden="true">
+        <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+      </span>
+      <span className="pre-t">
+        <b>
+          <span>{named(p.nombre)}</span>
+          {p.favorito ? <Star className="bud-fav" aria-label={tb.favorito} role="img" focusable={false} /> : null}
+        </b>
+        <small>
+          {p.aproximado ? "≈ " : ""}
+          {p.limite > 0 ? t.pre.deLimite(money(p.gastado, p.divisa), money(p.limite, p.divisa)) : money(p.gastado, p.divisa)}
+          {dias ? <span> · {dias}</span> : null}
+          {p.estado === "en_riesgo" ? <em> · {t.pre.enElLimite}</em> : null}
+        </small>
+      </span>
       {p.limite > 0 ? (
-        <div
-          className="bar"
-          role="meter"
-          aria-label={named(p.nombre)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(p.porcentaje ?? 0)}
-          aria-valuetext={t.pre.gastado(pct(p.porcentaje ?? 0))}
-        >
-          <i style={{ width: `${width}%`, background: colorBarra(p, sim.color) }} />
-        </div>
+        <span className={`pre-q${over ? " paso" : ""}`}>
+          <small>{over ? t.pre.tePasastePor : t.pre.teQuedan}</small>
+          <Monto importe={Math.abs(p.restante)} divisa={p.divisa} className="amt" />
+        </span>
       ) : null}
-      {estado ? <span className={`bud-st st-${p.estado}`}>{estado}</span> : null}
+      {p.limite > 0 ? <BarraPresupuesto p={p} /> : null}
     </a>
   );
 }
@@ -102,6 +82,9 @@ export function Presupuestos() {
   const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  const ancho = useAncho(ANCHO_DETALLE);
+  const [refresco, setRefresco] = useState(0);
+
   const load = useCallback(() => {
     setError(false);
     getJson<Data>("/api/presupuestos").then(setData, () => setError(true));
@@ -112,9 +95,19 @@ export function Presupuestos() {
     if (borrado) setAviso(mensaje);
     load();
   };
-  const detalle = (
+  // Los pasados primero, como en la app; dentro de cada parte, por nombre. Los inactivos, aparte.
+  const vivos = data?.presupuestos.filter((p) => p.activo) ?? [];
+  const activos = [...vivos.filter((p) => p.estado === "excedido"), ...vivos.filter((p) => p.estado !== "excedido")];
+  const inactivos = data?.presupuestos.filter((p) => !p.activo) ?? [];
+  /** El del costado: el elegido o, sin elegir, el primero de la lista. */
+  const alLado = ancho && data ? (abierto ?? activos[0]?.id ?? inactivos[0]?.id ?? null) : null;
+  const cerrar = () => {
+    if (!ancho) nav().cerrar("/presupuestos");
+    else if (abierto) nav().ir("/presupuestos", { reemplazar: true });
+  };
+  const hojas = (
     <>
-      {abierto ? <PresupuestoDetalle key={abierto} id={abierto} onClose={() => nav().cerrar("/presupuestos")} alCambiar={alCambiar} /> : null}
+      {abierto && !ancho ? <PresupuestoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={alCambiar} /> : null}
       {creando ? (
         <HojaFormPresupuesto
           id={null}
@@ -123,20 +116,26 @@ export function Presupuestos() {
           onGuardado={(nuevo) => {
             setCreando(false);
             load();
-            const url = `/presupuestos/${encodeURIComponent(nuevo)}`;
-            nav().ir(url, { reemplazar: abierto !== null });
+            nav().ir(urlDe(nuevo), { reemplazar: abierto !== null });
           }}
         />
       ) : null}
     </>
   );
-  const nuevo = (
-    <div className="pl-nuevo">
-      <button className="btn-p" type="button" onClick={() => setCreando(true)}>
-        <Plus aria-hidden={true} focusable={false} />
-        {tb.form.nuevo}
-      </button>
-    </div>
+  const crear = (clase: string) => (
+    <button className={clase} type="button" onClick={() => setCreando(true)}>
+      <Plus aria-hidden={true} focusable={false} />
+      {tb.form.nuevo}
+    </button>
+  );
+  // Lo que se crea o ajusta desde las sugerencias cambia también el detalle del costado.
+  const sugeridos = (
+    <PresupuestosSugeridosIA
+      onAplicado={() => {
+        setRefresco((n) => n + 1);
+        load();
+      }}
+    />
   );
   const avisoBorrado = aviso ? (
     <p className="pl-aviso" role="status">
@@ -154,7 +153,7 @@ export function Presupuestos() {
             {t.app.reintentar}
           </button>
         </div>
-        {detalle}
+        {hojas}
       </>
     );
   }
@@ -166,51 +165,70 @@ export function Presupuestos() {
           <div className="skel" />
           <div className="skel" />
         </div>
-        {detalle}
+        {hojas}
       </>
     );
   }
   if (data.presupuestos.length === 0) {
     return (
       <>
-        {nuevo}
         {avisoBorrado}
-        <PresupuestosSugeridosIA onAplicado={load} />
         <div className="cd">
-          <h2>{t.pre.vacio}</h2>
-          <p className="empty">{tb.form.vacioCuerpo}</p>
+          <Vacio de="presupuestos" accion={crear("btn-p")} />
         </div>
-        {detalle}
+        {sugeridos}
+        {hojas}
       </>
     );
   }
 
-  // Los bloques del iPhone (`budgets.status.*`): excedidos, el resto de activos y los inactivos.
-  const sections: { title: string; items: Presupuesto[] }[] = [
-    { title: t.pre.excedidos, items: data.presupuestos.filter((p) => p.activo && p.estado === "excedido") },
-    { title: t.pre.activos, items: data.presupuestos.filter((p) => p.activo && p.estado !== "excedido") },
-    { title: t.pre.inactivos, items: data.presupuestos.filter((p) => !p.activo) },
-  ].filter((s) => s.items.length > 0);
+  const total = totalDePresupuestos(data.presupuestos);
+  const fila = (p: Presupuesto) => (
+    <FilaPresupuesto key={p.id} p={p} cats={cats} hoy={data.hoy} sinDias={total !== null && p.limite > 0} elegida={p.id === alLado} onAbrir={() => nav().ir(urlDe(p.id), { reemplazar: ancho && abierto !== null })} />
+  );
 
   return (
     <>
-      {nuevo}
+      <div className="plan-nuevo">{crear("btn-s")}</div>
       {avisoBorrado}
-      {/* Parte 9 de la IA web: presupuestos sugeridos con la cifra calculada, que se crean o ajustan con un botón. */}
-      <PresupuestosSugeridosIA onAplicado={load} />
-      {sections.map((s) => (
-        <section className="bud-sec" key={s.title} aria-label={s.title}>
-          <h2 className="bud-sh">{s.title}</h2>
-          <div className="buds">
-            {s.items.map((p) => (
-              <BudgetCard key={p.id} p={p} cats={cats} hoy={data.hoy} />
-            ))}
-          </div>
-        </section>
-      ))}
-      {data.presupuestos.some((p) => p.aproximado) ? <p className="note-y">{t.pre.aproximado}</p> : null}
-      <p className="fade small">{tb.form.nota}</p>
-      {detalle}
+      <div className={alLado ? "plan-par con" : "plan-par"}>
+        <div className="plan-col">
+          {total ? (
+            <section className="cd pre-total" aria-label={total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan}>
+              <span className="pre-total-r">
+                {total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan} · {nombreDelPeriodo(total.de.periodo.tipo as Parameters<typeof nombreDelPeriodo>[0], total.de.periodo, 0, data.hoy)}
+              </span>
+              <div className="pre-total-l">
+                <span className={total.restante < 0 ? "paso" : undefined}>
+                  {total.aproximado ? "≈ " : ""}
+                  <Monto importe={Math.abs(total.restante)} divisa={total.de.divisa} tam="grande" className="amt" />
+                </span>
+                <span className="pre-total-d">
+                  {tb.gastadoDe(money(total.gastado, total.de.divisa), money(total.limite, total.de.divisa))} · {etiquetaDias(total.de.periodo, data.hoy, total.de.dias_restantes)}
+                </span>
+              </div>
+              <BarraPresupuesto p={{ nombre: t.pre.teQuedan, porcentaje: (total.gastado / total.limite) * 100, estado: "en_camino" }} />
+            </section>
+          ) : null}
+          {activos.length > 0 ? (
+            <section className="cd plan-lista" aria-label={t.pre.activos}>
+              {activos.map(fila)}
+            </section>
+          ) : null}
+          {inactivos.length > 0 ? (
+            <section className="cd plan-lista" aria-label={t.pre.inactivos}>
+              <h2>{t.pre.inactivos}</h2>
+              {inactivos.map(fila)}
+            </section>
+          ) : null}
+          {/* Parte 9 de la IA web: presupuestos sugeridos con la cifra calculada, que se crean o ajustan con un botón. */}
+          {sugeridos}
+          {data.presupuestos.some((p) => p.aproximado) ? <p className="note-y">{t.pre.aproximado}</p> : null}
+          <p className="fade small">{tb.form.nota}</p>
+        </div>
+        {alLado ? <PresupuestoDetalle key={alLado} id={alLado} lado refresco={refresco} onClose={cerrar} alCambiar={alCambiar} /> : null}
+      </div>
+      {hojas}
     </>
   );
 }

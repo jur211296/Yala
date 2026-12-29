@@ -1,227 +1,296 @@
-/* Pagos planificados mes a mes (lote 8): el selector de mes, el calendario con sus marcas, las píldoras de estado y el
-   detalle. Los colores, los de `styles.css`: pagado en el acento, vencido en rosa, hoy en rosa suave, pendiente en el acento
-   suave, saltado y pausado en gris (como `ScheduledPaymentRowState` de la app). */
+/* Pagos planificados (rediseño del 28-dic-2026, pieza 7): el mes y los filtros, la lista con la fecha delante, el calendario
+   compacto y el detalle. Los valores son los de la maqueta (`docs/propuestas/2026-12-28-rediseno-app-web/yala.css`) y los
+   colores, los de `styles.css`: lo vencido va en ámbar, nunca en rojo. Las columnas y las filas (`plan-…`) están en
+   `presupuestos.css`. */
 
+.pgo-herr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
 .pmes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 2px 0 12px;
+  gap: 4px;
+}
+.pmes .ib {
+  width: 38px;
+  height: 38px;
+  border-color: transparent;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.pmes .ib:hover {
+  background: var(--suave);
+}
+.pmes > .ib:first-child {
+  margin-left: -10px;
 }
 .pmes-t {
   margin: 0;
-  min-width: 0;
-  font-size: 20px;
-  font-weight: 750;
-  text-align: center;
-  flex: 0 1 auto;
-  padding: 0 4px;
+  font-size: 17px;
+  font-weight: 600;
 }
 .pmes .btn-s {
-  margin-left: auto;
+  min-height: 36px;
+  margin-left: 6px;
 }
-.pfiltros {
-  margin-bottom: 16px;
+.psegs.pfiltros {
+  flex-wrap: nowrap;
+  align-self: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pfiltros .pseg {
+  flex: none;
+  font-family: inherit;
+  cursor: pointer;
 }
 .pag-mes.cargando {
   opacity: 0.55;
   transition: opacity 0.15s;
 }
-.pizq {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
+
+/* La cifra de arriba. */
+.cd.pgo-total {
+  padding: 20px;
 }
-.plista {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
+.pgo-total .inout {
+  margin-top: 2px;
 }
-.plista .sec {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.pgo-total .inout b {
+  font-weight: 600;
 }
-.pvenc-h {
-  color: var(--pink);
-}
-.ptot-v b {
-  color: var(--pink);
+.pgo-total .ptot-v b {
+  color: var(--ambt);
 }
 
-/* El calendario. */
-.pcal {
-  background: var(--card);
-  border: 1px solid var(--card-borde);
-  box-shadow: var(--sombra);
-  border-radius: 20px;
-  padding: 12px 12px 10px;
-  margin: 12px 0 4px;
+/* La fila de un pago: su fecha, su ícono, su nombre y el importe. */
+.pgo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 9px 14px;
+}
+.pgo-fec {
+  flex: none;
+  width: 40px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+.pgo-fec b {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+.pgo-t {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.pgo-t > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pgo-t b {
+  font-weight: 600;
+}
+.pgo small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.pgo-a {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  text-align: right;
+}
+.pgo.hecha :is(.pgo-t b, .pgo-fec b, .amt) {
+  color: var(--ink2);
+}
+.pgo.e-saltado .amt {
+  text-decoration: line-through;
+}
+.pgo.e-hoy .pgo-e {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pgo.e-vencido .pgo-e {
+  color: var(--ambt);
+  font-weight: 600;
+}
+.pgo.e-pagado .pgo-e {
+  color: var(--in);
+  font-weight: 600;
+}
+.plan-lista > h2 {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pgo-venc > h2 {
+  color: var(--ambt);
+}
+.pgo-dia > h2 > span::first-letter {
+  text-transform: uppercase;
+}
+/* Al lado de la lista, lo ya pagado va más apretado: sin ícono. */
+.pgo-hechas .circ {
+  display: none;
+}
+
+/* ─── El calendario compacto ─── */
+/* La tabla para lectores de pantalla no se encoge: sin el recorte ensancharía la página. */
+.cd.pgo-cal {
+  position: relative;
+  overflow-x: clip;
+  padding: 20px;
+}
+.pgo-cal > h2 {
+  margin-bottom: 12px;
+  font-size: 17px;
 }
 .pcal-sem,
 .pcal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  row-gap: 4px;
+  text-align: center;
 }
 .pcal-sem span {
-  text-align: center;
-  font-size: 12px;
-  font-weight: 650;
+  height: 24px;
   color: var(--ink2);
-  padding: 2px 0 6px;
-  text-transform: uppercase;
+  font-size: 13px;
 }
 .pcal-d {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 1px;
-  min-height: 46px;
-  padding: 6px 0 4px;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0;
   border: 0;
   border-radius: 12px;
   background: none;
   color: var(--ink);
   font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 button.pcal-d {
   cursor: pointer;
 }
-button.pcal-d:hover {
-  background: color-mix(in srgb, var(--ink2) 10%, transparent);
+button.pcal-d:is(:hover, .on) {
+  background: var(--suave);
 }
 button.pcal-d:focus-visible {
   outline: 2px solid var(--acc);
-  outline-offset: 1px;
+}
+button.pcal-d.on {
+  box-shadow: inset 0 0 0 1px var(--ink2);
 }
 .pcal-n {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-span.pcal-d .pcal-n {
-  color: var(--ink2);
-  font-weight: 500;
-}
-.pcal-d.hoy .pcal-n {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-top: -3px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--pink) 16%, transparent);
-  color: var(--owe);
-  font-weight: 750;
 }
-.pcal-d.on {
-  background: color-mix(in srgb, var(--acc) 16%, transparent);
+button.pcal-d .pcal-n {
+  font-weight: 600;
 }
-.pcal-m {
-  display: inline-grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1;
-}
-.pcal-m.m-pagado {
-  background: var(--fill);
-  color: #fff;
-}
-.pcal-m.m-vencido {
-  background: var(--pink);
-  color: #fff;
-}
-.pcal-m.m-pendiente {
+.m-pagado .pcal-n,
+.pcal-ley .m-pagado {
+  background: var(--tinte);
   color: var(--acc);
-  font-size: 14px;
 }
-.pcal-m.m-saltado {
+.m-pendiente .pcal-n,
+.pcal-ley .m-pendiente {
+  box-shadow: inset 0 0 0 2px var(--fill);
+}
+.m-vencido .pcal-n,
+.pcal-ley .m-vencido {
+  background: color-mix(in srgb, var(--amb) 18%, transparent);
+  box-shadow: inset 0 0 0 2px var(--amb);
+}
+.m-saltado .pcal-n {
   color: var(--ink2);
-  font-size: 14px;
+  text-decoration: line-through;
+}
+.pcal-ley .m-saltado {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink2);
+}
+.pcal-d.hoy .pcal-n {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+.pcal-d.hoy.m-pendiente .pcal-n {
+  width: 28px;
+  height: 28px;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--fill);
 }
 .pcal-ley {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 16px;
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 8px 0 0;
-  border-top: 1px solid var(--line);
-  font-size: 12.5px;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
   color: var(--ink2);
+  font-size: 13px;
+  list-style: none;
 }
 .pcal-ley li {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-
-/* La píldora de estado de cada fecha. Con `:is(…)` delante: en el detalle, `.det-row span:first-child` le ponía el gris. */
-:is(.plista, .pdet) .pest {
-  font-size: 11.5px;
-  font-weight: 650;
-  white-space: nowrap;
-  border-radius: 99px;
-  padding: 2px 8px;
-  color: var(--acc);
-  background: color-mix(in srgb, var(--acc) 13%, transparent);
-}
-:is(.plista, .pdet) .pest.e-pagado {
-  background: var(--fill);
-  color: #fff;
-}
-:is(.plista, .pdet) .pest.e-vencido {
-  background: var(--pink);
-  color: #fff;
-}
-:is(.plista, .pdet) .pest.e-hoy {
-  background: color-mix(in srgb, var(--pink) 15%, transparent);
-  color: var(--owe);
-}
-:is(.plista, .pdet) .pest.e-saltado,
-:is(.plista, .pdet) .pest.e-pausado {
-  background: color-mix(in srgb, var(--ink2) 14%, transparent);
-  color: var(--ink2);
-}
-.pfila .fila-a {
-  gap: 4px;
-}
-.pfila.saltada .amt {
-  text-decoration: line-through;
-}
-.pag-vacio {
-  text-align: center;
+.pcal-ley i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
-/* El detalle. */
-.pdet .det-top {
-  padding-bottom: 14px;
+/* ─── El detalle, al costado o en su hoja ─── */
+.reg-det.pdet {
+  gap: 16px;
+  padding: 20px;
+}
+.pdet .det-h h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pdet-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
 }
 .pdet-chips {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 6px;
+}
+.pdet .det-list {
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
 .pdet-v {
   display: flex;
   align-items: center;
   gap: 8px;
-  text-align: right;
   min-width: 0;
   overflow-wrap: anywhere;
+  text-align: right;
 }
 .pdet .det-row > span:first-child {
   display: flex;
@@ -229,26 +298,43 @@ span.pcal-d .pcal-n {
   min-width: 0;
 }
 .pdet .det-row small {
-  font-size: 12.5px;
   color: var(--ink2);
+  font-size: 13px;
 }
-.pdet-sec {
-  margin-top: 18px;
+/* El estado de cada fecha, con `.pdet` delante: `.det-row span:first-child` le ponía el gris. */
+.pdet .pest {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pdet .pest.e-pagado {
+  background: var(--tinte);
+  color: var(--acc);
+}
+.pdet .pest.e-vencido {
+  background: color-mix(in srgb, var(--amb) 18%, transparent);
+  color: var(--ambt);
+}
+.pdet .pest.e-hoy {
+  color: var(--ink);
 }
 .pdet-sec h3 {
-  margin: 0 4px 8px;
+  margin: 0 0 4px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .pdet-nota,
 .pdet-saltadas {
   margin: 0;
   padding: 10px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
-  font-size: 15px;
-  white-space: pre-wrap;
+  background: var(--suave);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .pdet-saltadas {
   color: var(--ink2);

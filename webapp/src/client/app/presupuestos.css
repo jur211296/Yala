@@ -1,50 +1,201 @@
-/* Presupuestos (lote 9 de la auditoría del 16-dic-2026): la tarjeta que abre su detalle, la estrella de favorito y la
-   hoja del detalle — selector de período, resumen, cupo del día, gráficas, desglose por subcategoría y registros. Los
-   colores, los de `styles.css`: rosa al pasarse, naranja en riesgo, el acento para lo demás. */
+/* Presupuestos (rediseño del 28-dic-2026, pieza 7): la cifra de arriba, la lista con lo que queda en cada uno y el detalle,
+   al costado o en su hoja. Los valores son los de la maqueta (`docs/propuestas/2026-12-28-rediseno-app-web/yala.css`) y los
+   colores, los de `styles.css`: índigo, y ámbar cerca del límite o pasado. Nunca rojo.
 
-/* La tarjeta es un enlace: se abre con clic o Intro, y con Cmd/Ctrl en otra pestaña. */
-a.bud-a {
+   `plan-…` lo comparten Presupuestos y Pagos (`Pagos.tsx` también importa este archivo). */
+
+/* «Nuevo…» va a la altura de las pestañas de Planificación si hay sitio; si no, en su línea. */
+.plan-nuevo {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (min-width: 1280px) {
+  .plan-nuevo {
+    margin-top: -61px;
+    pointer-events: none;
+  }
+  .plan-nuevo > * {
+    pointer-events: auto;
+  }
+}
+.plan-par,
+.plan-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+  align-items: start;
+}
+.plan-par.con {
+  grid-template-columns: minmax(0, 1fr) 372px;
+}
+@media (max-width: 1239px) {
+  .plan-par.con {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+/* Una tarjeta con filas de lado a lado: cada fila se separa con una línea, que se va en la elegida. */
+.cd.plan-lista {
+  padding: 6px;
+}
+.plan-lista > h2 {
+  margin: 0;
+  padding: 12px 14px 6px;
+  font-size: 17px;
+}
+.plan-lista > a {
+  position: relative;
+  border-radius: 14px;
   color: inherit;
   text-decoration: none;
-  cursor: pointer;
-  transition: background 0.12s;
 }
-a.bud-a:hover {
-  background: color-mix(in srgb, var(--fill) 5%, var(--card));
+.plan-lista > a + a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--line);
 }
-a.bud-a:focus-visible {
-  outline: 3px solid var(--acc);
-  outline-offset: 2px;
+.plan-lista > a:hover {
+  background: var(--suave);
 }
-.bud-t b {
+.plan-lista > a[aria-current] {
+  background: var(--tinte);
+}
+.plan-lista > :is([aria-current], :hover)::before,
+.plan-lista > :is([aria-current], :hover) + a::before {
+  opacity: 0;
+}
+.plan-lista > a:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* La cifra de arriba. */
+.pre-total {
+  padding: 20px;
+}
+.pre-total-r,
+.pre-total-l {
+  color: var(--ink2);
+}
+.pre-total-l {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.pre-total-l .monto {
+  color: var(--ink);
+}
+.pre-total-l .paso .monto {
+  color: var(--ambt);
+}
+.pre-total .pre-barra {
+  margin-top: 12px;
+}
+
+/* La fila de un presupuesto. */
+.pre-f {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 13px 14px;
+}
+.pre-t,
+.pre-q {
+  display: grid;
+  min-width: 0;
+}
+.pre-t b {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.pre-t b > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pre-f small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.pre-t small > * {
+  display: inline-block;
+  white-space: pre;
+}
+.pre-t em {
+  color: var(--ambt);
+  font-style: normal;
+}
+.pre-q {
+  justify-items: end;
+  text-align: right;
+}
+.pre-q.paso :is(small, .amt) {
+  color: var(--ambt);
+}
+.pre-f .pre-barra {
+  grid-column: 1 / -1;
+}
+/* Se atenúan el ícono y la barra, no el texto. */
+.pre-f[data-estado="inactivo"] :is(.circ, .pre-barra) {
+  opacity: 0.6;
+}
+.pre-barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--suave);
+}
+.pre-barra i {
+  border-radius: 4px;
+  background: var(--fill);
+}
+.pre-barra.cerca i,
+.pre-barra i.extra {
+  background: var(--amb);
 }
 .bud-fav,
 .bdet-fav {
-  flex: 0 0 auto;
+  flex: none;
   width: 15px;
   height: 15px;
-  color: var(--risk-fill);
-  fill: var(--risk-fill);
+  color: var(--amb);
+  fill: var(--amb);
 }
 .bdet-fav {
-  width: 17px;
-  height: 17px;
   margin-left: 6px;
-  vertical-align: -2px;
+  vertical-align: -1px;
 }
 
-/* ─── La hoja ─── */
+/* ─── El detalle, al costado o en su hoja ─── */
+.reg-det.bdet {
+  gap: 16px;
+  padding: 20px;
+}
 .bdet .det-h h2 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.det-ib {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
 .bdet-cuerpo {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-width: 0;
 }
 .bdet-cuerpo.cargando {
@@ -59,100 +210,91 @@ a.bud-a:focus-visible {
   justify-content: space-between;
   gap: 8px;
 }
+.bdet-sel .ib {
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: var(--suave);
+}
 .bdet-sel .ib:disabled {
   opacity: 0.35;
   cursor: default;
 }
 .bdet-sel-t {
-  margin: 0;
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
-  font-size: 17px;
-  font-weight: 700;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
   text-align: center;
 }
 .bdet-sel-t::first-letter {
   text-transform: uppercase;
 }
-.bdet-sel-t small {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink2);
-}
+.bdet-sel-t small,
 .bdet-sel-t.solo {
-  font-size: 14px;
-  font-weight: 500;
   color: var(--ink2);
+  font-size: 13px;
+  font-weight: 400;
 }
 
-/* El resumen: ícono, «Te quedan» y la cifra, «Gastado X de Y», la barra y el pie. */
+/* El resumen: «Te quedan» y la cifra, «Gastado X de Y», la barra y el pie. */
 .bdet-res {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-}
-.bdet-circ {
-  width: 52px;
-  height: 52px;
+  gap: 6px;
 }
 .bdet-queda {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  display: grid;
 }
-.bdet-queda > span {
-  font-size: 13px;
+.bdet-queda > span:first-child,
+.bdet-gastado {
   color: var(--ink2);
 }
-.bdet-queda.over,
 .bdet-queda.over > span {
-  color: var(--owe);
-}
-.bdet .det-amt {
-  font-size: 34px;
-  font-weight: 750;
+  color: var(--ambt);
 }
 .bdet-gastado {
   margin: 0;
-  font-size: 15px;
-  color: var(--ink2);
 }
-.bdet-res .bar {
-  width: 100%;
-  margin-top: 4px;
+.bdet-res .pre-barra {
+  margin-top: 6px;
 }
 .bdet-pd {
-  width: 100%;
-  margin: 0;
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  margin: 0;
   color: var(--ink2);
+  font-size: 13px;
 }
 .bdet-pd .over {
-  color: var(--owe);
-  font-weight: 650;
+  color: var(--ambt);
+  font-weight: 600;
 }
 .bdet-cupo,
 .bdet-regla {
-  width: 100%;
-  margin: 2px 0 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
-  font-size: 14px;
-  line-height: 1.4;
-  text-align: left;
+  margin: 6px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--suave);
+  color: var(--ink2);
 }
 .bdet-regla b {
-  font-weight: 650;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Dentro del detalle el globo va gris y sin cola, como en cualquier tarjeta. */
+.bdet .gota-globo {
+  --boton: var(--card);
+  border-color: transparent;
+  background: var(--suave);
+  box-shadow: none;
+}
+.bdet .gota-globo::before {
+  display: none;
 }
 
 /* Las secciones. */
@@ -163,35 +305,46 @@ a.bud-a:focus-visible {
   min-width: 0;
 }
 .bdet-sec h3 {
-  margin: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 17px;
-  font-weight: 700;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.bdet-sec h3 .btn-s {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
 }
 .bdet-sec > .fade.small {
   margin: -4px 0 0;
 }
-.bdet-card {
-  padding: 12px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+.bdet .det-list {
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
+.bdet-mas {
+  align-self: flex-start;
+}
+/* La tabla para lectores de pantalla no se encoge: sin el recorte, el detalle se correría de lado. */
 .bdet-fig {
+  position: relative;
+  overflow-x: clip;
   margin: 0;
 }
 
 /* La línea acumulada. */
 .bdet-plot {
   position: relative;
-  height: 170px;
+  height: 150px;
 }
 .bdet-plot svg {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
   overflow: visible;
 }
 .bdet-area {
@@ -200,8 +353,8 @@ a.bud-a:focus-visible {
 .bdet-linea {
   fill: none;
   stroke-width: 2.5;
-  vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 .bdet-lim {
   stroke: var(--ink2);
@@ -212,36 +365,36 @@ a.bud-a:focus-visible {
 .bdet-lim-t {
   position: absolute;
   right: 0;
-  transform: translateY(-120%);
-  font-size: 11.5px;
-  color: var(--ink2);
-  background: color-mix(in srgb, var(--card) 80%, transparent);
   padding: 0 4px;
   border-radius: 4px;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  color: var(--ink2);
+  font-size: 13px;
+  transform: translateY(-110%);
 }
 .bdet-ejes {
-  margin: 6px 0 0;
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  margin: 6px 0 0;
   color: var(--ink2);
+  font-size: 13px;
 }
 
 /* El historial: seis barras, la elegida marcada; tocar una la elige. La zona de barras mide lo mismo para todas (la más
    alta llega al 91 %, con sitio arriba para su cifra) y los rótulos van en su propia fila. */
 .bdet-barras {
   position: relative;
-  height: 140px;
-  margin-top: 18px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
+  height: 130px;
+  margin-top: 14px;
   border-bottom: 1px solid var(--line);
 }
 .bdet-barras-lim {
   position: absolute;
-  left: 0;
   right: 0;
+  left: 0;
   border-top: 1.5px dashed var(--ink2);
   pointer-events: none;
 }
@@ -260,23 +413,23 @@ a.bud-a:focus-visible {
   position: absolute;
   bottom: 0;
   left: 50%;
-  transform: translateX(-50%);
-  width: min(36px, 100%);
+  width: min(32px, 100%);
   border-radius: 6px 6px 2px 2px;
-  opacity: 0.55;
+  opacity: 0.45;
+  transform: translateX(-50%);
 }
 .bdet-barra.sel i {
   opacity: 1;
 }
 .bdet-barra-v {
   position: absolute;
-  left: 0;
   right: 0;
+  left: 0;
   margin-bottom: 3px;
-  font-size: 11px;
   color: var(--ink2);
-  text-align: center;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .bdet-barras-t {
   display: grid;
@@ -285,86 +438,78 @@ a.bud-a:focus-visible {
   margin-top: 6px;
 }
 .bdet-barras-t span {
-  font-size: 12px;
-  color: var(--ink2);
-  text-align: center;
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--ink2);
+  font-size: 13px;
+  text-align: center;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bdet-barras-t span.sel {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* El desglose por subcategoría: cada fila filtra los registros. */
 .bdet-subs {
   display: flex;
   flex-direction: column;
-  padding: 2px 6px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+  margin: 0 -10px;
 }
 .bdet-sub {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 8px;
+  min-width: 0;
+  padding: 9px 10px;
   border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  min-width: 0;
-}
-.bdet-sub:first-child {
-  border-top: 0;
 }
 .bdet-sub:hover {
-  background: color-mix(in srgb, var(--fill) 7%, transparent);
+  background: var(--suave);
 }
 .bdet-sub:focus-visible {
-  outline: 3px solid var(--acc);
-  outline-offset: -3px;
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
 }
 .bdet-sub.sel {
-  background: color-mix(in srgb, var(--acc) 14%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--acc);
+  background: var(--tinte);
 }
 .bdet-sub .circ {
   width: 32px;
   height: 32px;
 }
 .bdet-sub-t {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 .bdet-sub-t b {
-  font-weight: 550;
   overflow: hidden;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bdet-sub-t small {
-  font-size: 12.5px;
   color: var(--ink2);
+  font-size: 13px;
 }
 .bdet-sub-bar {
   display: block;
   height: 4px;
-  border-radius: 99px;
-  margin-top: 3px;
   min-width: 4px;
+  margin-top: 3px;
+  border-radius: 4px;
 }
 .bdet-sub .amt {
-  flex: 0 0 auto;
-  font-weight: 650;
+  flex: none;
 }
 
 /* Los registros. */
@@ -379,12 +524,12 @@ a.bud-a:focus-visible {
   overflow-wrap: anywhere;
 }
 .bdet-reg small {
-  font-size: 12.5px;
   color: var(--ink2);
+  font-size: 13px;
 }
 .bdet-reg > span:last-child {
   display: flex;
+  flex: none;
   flex-direction: column;
   align-items: flex-end;
-  flex: 0 0 auto;
 }

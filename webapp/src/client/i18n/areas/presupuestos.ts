@@ -7,6 +7,8 @@
  * `presupuestoLimite.rule.*.title` de `PresupuestosIALimite`. Solo son de la web los del final de cada idioma, desde
  * `porSubcategoria`: la app no los tiene escritos porque los dice con su forma.
  *
+ * `gota` es lo que dice la mascota en el detalle (rediseño del 28-dic-2026) y también es solo de la web.
+ *
  * Generado desde los `.lproj` de la app; para cambiar uno de la app, cámbialo allí primero. Cuatro textos de portugués se
  * apartan de la app a propósito: `estaSemana`, `proximaSemana`, `periodoAnterior` y `verTodos`. En la app se escriben igual
  * que en español, y `test/idiomas.test.ts` lo toma por español sin traducir.
@@ -14,6 +16,13 @@
 import { deArea, type PorIdioma } from "./comun";
 
 const ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} pasó por ${m}.`,
+    pregunta: "¿Lo ajustamos o lo dejas así?",
+    ajustar: "Ajustar",
+    dejarAsi: "Dejar así",
+    cerca: (n: string, p: string) => `${n} va por el ${p} de lo planeado.`,
+  },
   form: {
     nuevo: "Nuevo presupuesto",
     tituloEditar: "Editar presupuesto",
@@ -105,6 +114,13 @@ const ES = {
 };
 
 const EN: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} is over by ${m}.`,
+    pregunta: "Do we adjust it or leave it as is?",
+    ajustar: "Adjust",
+    dejarAsi: "Leave as is",
+    cerca: (n: string, p: string) => `${n} is at ${p} of what you planned.`,
+  },
   form: {
     nuevo: "New budget",
     tituloEditar: "Edit budget",
@@ -196,6 +212,13 @@ const EN: typeof ES = {
 };
 
 const PT_BR: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} passou do limite em ${m}.`,
+    pregunta: "Vamos ajustar ou deixar assim?",
+    ajustar: "Ajustar",
+    dejarAsi: "Deixar assim",
+    cerca: (n: string, p: string) => `${n} está em ${p} do planejado.`,
+  },
   form: {
     nuevo: "Novo orçamento",
     tituloEditar: "Editar orçamento",
@@ -287,6 +310,13 @@ const PT_BR: typeof ES = {
 };
 
 const PT_PT: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} passou o limite em ${m}.`,
+    pregunta: "Ajustamos ou fica assim?",
+    ajustar: "Ajustar",
+    dejarAsi: "Deixar assim",
+    cerca: (n: string, p: string) => `${n} vai em ${p} do planeado.`,
+  },
   form: {
     nuevo: "Novo orçamento",
     tituloEditar: "Editar orçamento",
@@ -378,6 +408,13 @@ const PT_PT: typeof ES = {
 };
 
 const FR: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} dépasse la limite de ${m}.`,
+    pregunta: "On l’ajuste ou tu le laisses comme ça ?",
+    ajustar: "Ajuster",
+    dejarAsi: "Laisser comme ça",
+    cerca: (n: string, p: string) => `${n} est à ${p} de ce que tu avais prévu.`,
+  },
   form: {
     nuevo: "Nouveau budget",
     tituloEditar: "Modifier le budget",
@@ -469,6 +506,13 @@ const FR: typeof ES = {
 };
 
 const DE: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} liegt ${m} über dem Limit.`,
+    pregunta: "Anpassen oder so lassen?",
+    ajustar: "Anpassen",
+    dejarAsi: "So lassen",
+    cerca: (n: string, p: string) => `${n} liegt bei ${p} des geplanten Betrags.`,
+  },
   form: {
     nuevo: "Neues Budget",
     tituloEditar: "Budget bearbeiten",
@@ -560,6 +604,13 @@ const DE: typeof ES = {
 };
 
 const IT: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} ha superato il limite di ${m}.`,
+    pregunta: "Lo modifichiamo o lo lasci così?",
+    ajustar: "Modifica",
+    dejarAsi: "Lascia così",
+    cerca: (n: string, p: string) => `${n} è al ${p} di quanto previsto.`,
+  },
   form: {
     nuevo: "Nuovo budget",
     tituloEditar: "Modifica budget",
@@ -651,6 +702,13 @@ const IT: typeof ES = {
 };
 
 const NL: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n} zit ${m} boven de limiet.`,
+    pregunta: "Passen we het aan of laat je het zo?",
+    ajustar: "Aanpassen",
+    dejarAsi: "Zo laten",
+    cerca: (n: string, p: string) => `${n} zit op ${p} van wat je had gepland.`,
+  },
   form: {
     nuevo: "Nieuw budget",
     tituloEditar: "Budget bewerken",
@@ -742,6 +800,13 @@ const NL: typeof ES = {
 };
 
 const PL: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n}: limit przekroczony o ${m}.`,
+    pregunta: "Zmieniamy go czy zostawiasz bez zmian?",
+    ajustar: "Zmień",
+    dejarAsi: "Zostaw",
+    cerca: (n: string, p: string) => `${n}: wykorzystano ${p} planu.`,
+  },
   form: {
     nuevo: "Nowy budżet",
     tituloEditar: "Edytuj budżet",
@@ -833,6 +898,13 @@ const PL: typeof ES = {
 };
 
 const JA: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n}は上限を${m}超えています。`,
+    pregunta: "調整しますか？それともこのままにしますか？",
+    ajustar: "調整する",
+    dejarAsi: "このままにする",
+    cerca: (n: string, p: string) => `${n}は予定の${p}まで使っています。`,
+  },
   form: {
     nuevo: "新しい予算",
     tituloEditar: "予算を編集",
@@ -924,6 +996,13 @@ const JA: typeof ES = {
 };
 
 const ZH: typeof ES = {
+  gota: {
+    paso: (n: string, m: string) => `${n}已超出 ${m}。`,
+    pregunta: "要调整，还是保持不变？",
+    ajustar: "调整",
+    dejarAsi: "保持不变",
+    cerca: (n: string, p: string) => `${n}已用到计划的 ${p}。`,
+  },
   form: {
     nuevo: "新建预算",
     tituloEditar: "编辑预算",
@@ -1017,7 +1096,7 @@ const ZH: typeof ES = {
 export const TEXTOS: PorIdioma<typeof ES> = {
   es: ES,
   "es-419": ES,
-  "es-AR": { ...ES, form: { ...ES.form, borrarSeguro: "Tocá otra vez para borrar", vacioCuerpo: "Creá uno acá o en tu iPhone." }, cupoPlan: (dias, queda, porDia) => `Quedan ${dias} y ${queda}: unos ${porDia} por día.`, cupoPlanDesdeHoy: (dias, queda, porDia) => `Empezaste el día con ${queda} para ${dias}: unos ${porDia} por día.`, hoyLlevas: (monto) => `Hoy llevás ${monto}.`, hoyLlevasEncima: (monto, encima) => `Hoy llevás ${monto}, ${encima} más que eso.`, reglaIngresos: "Según lo que ganás", reglaGasto: "Según lo que gastás", filtrarAyuda: "Tocá una subcategoría para ver solo sus registros." },
+  "es-AR": { ...ES, gota: { ...ES.gota, pregunta: "¿Lo ajustamos o lo dejás así?" }, form: { ...ES.form, borrarSeguro: "Tocá otra vez para borrar", vacioCuerpo: "Creá uno acá o en tu iPhone." }, cupoPlan: (dias, queda, porDia) => `Quedan ${dias} y ${queda}: unos ${porDia} por día.`, cupoPlanDesdeHoy: (dias, queda, porDia) => `Empezaste el día con ${queda} para ${dias}: unos ${porDia} por día.`, hoyLlevas: (monto) => `Hoy llevás ${monto}.`, hoyLlevasEncima: (monto, encima) => `Hoy llevás ${monto}, ${encima} más que eso.`, reglaIngresos: "Según lo que ganás", reglaGasto: "Según lo que gastás", filtrarAyuda: "Tocá una subcategoría para ver solo sus registros." },
   "es-ES": { ...ES, reglaFija: "Un importe fijo" },
   en: EN,
   "en-GB": { ...EN, favorito: "Favourite" },

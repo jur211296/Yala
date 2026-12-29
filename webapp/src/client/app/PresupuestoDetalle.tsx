@@ -1,10 +1,14 @@
 /**
- * El detalle de un presupuesto (lote 9 de la auditoría del 16-dic-2026), en una hoja encima de Presupuestos, como
- * `BudgetDetailView` y `BudgetChartsView` de la app: lo que queda en grande, «Gastado S/ X de S/ Y», la barra y su estado,
- * el porcentaje y los días, el cupo del día, el gasto acumulado del período, el historial de 6 períodos, el desglose por
- * subcategoría con sus registros y qué cuenta en el presupuesto. Los períodos anteriores se eligen con ‹ ›, como en la app.
+ * El detalle de un presupuesto (lote 9 de la auditoría del 16-dic-2026), como `BudgetDetailView` y `BudgetChartsView` de la
+ * app: lo que queda, «Gastado S/ X de S/ Y», la barra, el porcentaje y los días, el cupo del día, el desglose por
+ * subcategoría con sus registros, el gasto acumulado, el historial de 6 períodos y qué cuenta en el presupuesto. Los
+ * períodos anteriores se eligen con ‹ ›, como en la app.
  *
- * Se abre en `/presupuestos/<id>`: Atrás la cierra. El período no va en la dirección. Las reglas, en
+ * Rediseño del 28-dic-2026 (pieza 7): en escritorio ancho va al costado de la lista (`lado`) y, más angosto, en su hoja. Lo
+ * que pasa del límite va en ámbar, nunca en rojo. En el período de hoy, la Gota avisa si el presupuesto está cerca del límite o se
+ * pasó; «Dejar así» calla ese aviso hasta el período siguiente, en este navegador.
+ *
+ * Se abre en `/presupuestos/<id>`: Atrás lo cierra. El período no va en la dirección. Las reglas, en
  * `worker/lecturas/presupuestos.ts`.
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del presupuesto (`HojaFormPresupuesto`, también la de «Nuevo
@@ -17,14 +21,14 @@ import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-stati
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
-import type { DetalleDePresupuesto, PeriodoDelHistorial } from "../../worker/lecturas/presupuestos";
+import type { DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista } from "../../worker/lecturas/presupuestos";
 import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, type DatosPresupuesto, type Necesidad, type PresupuestoEditable } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { money, named } from "./format";
 import { Hoja } from "./Hoja";
+import { GotaDice } from "./mascota/GotaDice";
 import { Monto } from "./Monto";
-import { colorBarra } from "./pantallas";
 import { NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
@@ -93,6 +97,54 @@ function textoDelCupo(c: NonNullable<DetalleDePresupuesto["cupo"]>, divisa: stri
   return frases.join(" ");
 }
 
+/**
+ * Lo que queda entre todos los presupuestos, para la cifra de arriba. Solo si se pueden sumar: dos o más activos con límite,
+ * de la misma divisa y el mismo período, y ninguno que cuente todos los gastos (contaría dos veces los de los demás).
+ */
+export function totalDePresupuestos(lista: readonly PresupuestoDeLaLista[]): { gastado: number; limite: number; restante: number; aproximado: boolean; de: PresupuestoDeLaLista } | null {
+  const con = lista.filter((p) => p.activo && p.limite > 0);
+  const de = con[0];
+  if (!de || con.length < 2) return null;
+  const suman = con.every((p) => p.divisa === de.divisa && p.periodo.desde === de.periodo.desde && p.periodo.hasta === de.periodo.hasta && p.filtros.subcategorias > 0);
+  if (!suman) return null;
+  const suma = (f: (p: PresupuestoDeLaLista) => number) => Math.round(con.reduce((a, p) => a + f(p), 0) * 100) / 100;
+  const gastado = suma((p) => p.gastado);
+  const limite = suma((p) => p.limite);
+  return { gastado, limite, restante: Math.round((limite - gastado) * 100) / 100, aproximado: con.some((p) => p.aproximado), de };
+}
+
+/** Los dos tramos de la barra, en % del ancho: lo gastado hasta el límite y, si se pasó, lo de más. */
+export function tramosDeBarra(porcentaje: number | null): { hasta: number; extra: number } {
+  const p = Math.max(0, porcentaje ?? 0);
+  if (p <= 100) return { hasta: p, extra: 0 };
+  const hasta = 10_000 / p;
+  return { hasta, extra: 100 - hasta };
+}
+
+/** La barra: índigo; ámbar cerca del límite; pasado, índigo hasta el límite y ámbar lo que se fue de más. */
+export function BarraPresupuesto({ p }: { p: { nombre: string; porcentaje: number | null; estado: string } }) {
+  const { hasta, extra } = tramosDeBarra(p.porcentaje);
+  return (
+    <span
+      className={`pre-barra${p.estado === "en_riesgo" ? " cerca" : ""}`}
+      role="meter"
+      aria-label={named(p.nombre)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.min(100, Math.round(p.porcentaje ?? 0))}
+      aria-valuetext={t.pre.gastado(pct(p.porcentaje ?? 0))}
+    >
+      <i style={{ width: `${hasta}%` }} />
+      {extra > 0 ? <i className="extra" style={{ width: `${extra}%` }} /> : null}
+    </span>
+  );
+}
+
+/** El color de una línea o una barra según cuánto se gastó del límite. */
+function colorDe(gastado: number, limite: number): string {
+  return limite > 0 && gastado / limite >= 0.75 ? "var(--amb)" : "var(--fill)";
+}
+
 const NECESIDADES: Record<string, string> = { esencial: tb.esencial, prioritaria: tb.prioritaria, opcional: tb.opcional, sin_clasificacion: tb.sinClasificacion };
 
 // ─── Las gráficas ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -101,7 +153,7 @@ const ANCHO = 600;
 const ALTO = 200;
 
 /** El gasto acumulado día a día, con el límite en discontinua (`dailySpendingChartContent`). */
-function LineaAcumulada({ d, tono }: { d: DetalleDePresupuesto; tono: string }) {
+function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
   const total = Math.max(1, Math.round((utc(d.periodo.hasta).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000) + 1);
   const max = Math.max(d.limite, ...d.acumulado.map((p) => p.importe), 1) * 1.08;
   const x = (dia: string) => ((utc(dia).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000 / Math.max(1, total - 1)) * ANCHO;
@@ -109,7 +161,7 @@ function LineaAcumulada({ d, tono }: { d: DetalleDePresupuesto; tono: string }) 
   const puntos = d.acumulado.map((p) => `${x(p.dia).toFixed(1)},${y(p.importe).toFixed(1)}`);
   const linea = puntos.length > 0 ? `M${puntos.join(" L")}` : "";
   const ultimo = d.acumulado[d.acumulado.length - 1];
-  const color = colorBarra(d, tono);
+  const color = d.estado === "excedido" || d.estado === "en_riesgo" ? "var(--amb)" : "var(--fill)";
   return (
     <figure className="bdet-fig">
       <div className="bdet-plot">
@@ -151,13 +203,6 @@ function LineaAcumulada({ d, tono }: { d: DetalleDePresupuesto; tono: string }) 
   );
 }
 
-/** Color de la barra de un período, con el estado del núcleo: rosa al pasarse, naranja en riesgo (`historyBarColor`). */
-function colorHistorial(h: PeriodoDelHistorial): string {
-  if (h.limite <= 0) return "var(--fill)";
-  const p = (h.gastado / h.limite) * 100;
-  return p >= 100 ? "var(--owe)" : p >= 75 ? "var(--risk-fill)" : "var(--fill)";
-}
-
 /** «1.5K», «12K», «850»: la cifra corta de cada barra (`BudgetChartsView.shortK`). */
 export function corta(v: number): string {
   const a = Math.abs(v);
@@ -186,7 +231,7 @@ function Historial({ d, onElegir }: { d: DetalleDePresupuesto; onElegir: (n: num
               className={`bdet-barra${h.desplazamiento === d.desplazamiento ? " sel" : ""}`}
               onClick={() => onElegir(h.desplazamiento)}
             >
-              <i style={{ height: `${alto}%`, background: colorHistorial(h) }} />
+              <i style={{ height: `${alto}%`, background: colorDe(h.gastado, h.limite) }} />
               <span className="bdet-barra-v" style={{ bottom: `${alto}%` }}>
                 {corta(h.gastado)}
               </span>
@@ -235,7 +280,15 @@ function Fila({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-export function PresupuestoDetalle({ id, onClose, alCambiar }: { id: string; onClose: () => void; alCambiar?: (mensaje: string, borrado?: boolean) => void }) {
+export function PresupuestoDetalle({ id, lado, refresco, onClose, alCambiar }: {
+  id: string;
+  /** Al costado de la lista, sin hoja ni ✕. */
+  lado?: boolean;
+  /** Cambia cuando la lista se vuelve a pedir por algo que se guardó fuera de aquí. */
+  refresco?: number;
+  onClose: () => void;
+  alCambiar?: (mensaje: string, borrado?: boolean) => void;
+}) {
   const [editando, setEditando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [n, setN] = useState(0);
@@ -256,26 +309,31 @@ export function PresupuestoDetalle({ id, onClose, alCambiar }: { id: string; onC
       },
       () => setError(true),
     );
-  }, [id, n, intento, pedir]);
+  }, [id, n, intento, refresco, pedir]);
 
   const d = data?.presupuesto ?? null;
   // Mientras llega el período nuevo se queda el anterior, atenuado: así el selector no salta.
   const cargando = !!d && d.desplazamiento !== n && d.movible;
   const titulo = d ? named(d.nombre) : tb.detalles;
-  const cerrar = (
-    <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
-      <X aria-hidden={true} focusable={false} />
-    </button>
-  );
-
-  return (
-    <Hoja className="det-sheet bdet" etiqueta={titulo} onClose={onClose}>
+  const contenido = (
+    <>
       <div className="det-h">
         <h2>
           {d ? named(d.nombre) : "\u00a0"}
           {d?.favorito ? <Star className="bdet-fav" aria-label={tb.favorito} role="img" focusable={false} /> : null}
         </h2>
-        {cerrar}
+        <span className="det-ib">
+          {d ? (
+            <button className="ib cerrar" type="button" onClick={() => setEditando(true)} aria-label={tcf.editar} title={tcf.editar}>
+              <Pencil aria-hidden={true} focusable={false} />
+            </button>
+          ) : null}
+          {lado ? null : (
+            <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+              <X aria-hidden={true} focusable={false} />
+            </button>
+          )}
+        </span>
       </div>
       {error && !data ? <NoCargo onRetry={() => setIntento((x) => x + 1)} /> : null}
       {!data && !error ? (
@@ -286,22 +344,35 @@ export function PresupuestoDetalle({ id, onClose, alCambiar }: { id: string; onC
         </div>
       ) : null}
       {data && !d ? <p className="empty">{tb.noEncontrado}</p> : null}
+      {aviso ? (
+        <p className="pl-aviso" role="status">
+          {aviso}
+        </p>
+      ) : null}
       {d ? (
-        <AccionesDePresupuesto
-          id={id}
+        <Cuerpo
+          d={d}
+          n={n}
+          setN={setN}
+          cargando={cargando}
+          error={error}
+          reintentar={() => setIntento((x) => x + 1)}
+          sub={sub}
+          setSub={setSub}
+          cats={cats}
+          incompleto={data!.incompleto}
           onEditar={() => setEditando(true)}
+        />
+      ) : null}
+      {d ? (
+        <BorrarPresupuesto
+          id={id}
           onBorrado={(m) => {
             alCambiar?.(m, true);
             onClose();
           }}
         />
       ) : null}
-      {aviso ? (
-        <p className="pl-aviso" role="status">
-          {aviso}
-        </p>
-      ) : null}
-      {d ? <Cuerpo d={d} n={n} setN={setN} cargando={cargando} error={error} reintentar={() => setIntento((x) => x + 1)} sub={sub} setSub={setSub} cats={cats} incompleto={data!.incompleto} /> : null}
       {editando && d ? (
         <HojaFormPresupuesto
           id={id}
@@ -315,9 +386,64 @@ export function PresupuestoDetalle({ id, onClose, alCambiar }: { id: string; onC
           }}
         />
       ) : null}
+    </>
+  );
+  return lado ? (
+    <aside className="reg-det bdet" aria-label={titulo}>
+      {contenido}
+    </aside>
+  ) : (
+    <Hoja className="det-sheet bdet" etiqueta={titulo} onClose={onClose}>
+      {contenido}
     </Hoja>
   );
 }
+
+/** El período en que la persona eligió «Dejar así», por presupuesto. */
+const CLAVE_ASI = "yala-web-presupuesto-asi:";
+
+/** El aviso de la Gota: solo en el período de hoy, cerca del límite o pasado. */
+function AvisoDeLaGota({ d, onEditar }: { d: DetalleDePresupuesto; onEditar: () => void }) {
+  const clave = CLAVE_ASI + d.id;
+  const [callado, setCallado] = useState(() => {
+    try {
+      return localStorage.getItem(clave);
+    } catch {
+      return null; // Sin almacenamiento, el aviso sale siempre.
+    }
+  });
+  if (d.desplazamiento !== 0 || !d.activo || d.limite <= 0) return null;
+  if (d.estado === "en_riesgo") return <GotaDice estado="ayuda">{tb.gota.cerca(named(d.nombre), pct(d.porcentaje ?? 0))}</GotaDice>;
+  if (d.estado !== "excedido" || d.restante >= 0 || callado === d.periodo.desde) return null;
+  const dejarAsi = () => {
+    setCallado(d.periodo.desde);
+    try {
+      localStorage.setItem(clave, d.periodo.desde);
+    } catch {
+      // Sin almacenamiento, se calla solo mientras el detalle siga abierto.
+    }
+  };
+  return (
+    <GotaDice
+      estado="presupuestoPasado"
+      acciones={
+        <>
+          <button className="btn-p" type="button" onClick={onEditar}>
+            {tb.gota.ajustar}
+          </button>
+          <button className="btn-s" type="button" onClick={dejarAsi}>
+            {tb.gota.dejarAsi}
+          </button>
+        </>
+      }
+    >
+      <b>{tb.gota.paso(named(d.nombre), money(-d.restante, d.divisa))}</b> {tb.gota.pregunta}
+    </GotaDice>
+  );
+}
+
+/** Cuántos registros se ven antes de «Ver todos». */
+const REGISTROS_A_LA_VISTA = 6;
 
 function Cuerpo({
   d,
@@ -330,6 +456,7 @@ function Cuerpo({
   setSub,
   cats,
   incompleto,
+  onEditar,
 }: {
   d: DetalleDePresupuesto;
   n: number;
@@ -341,13 +468,13 @@ function Cuerpo({
   setSub: (s: string | null | undefined) => void;
   cats: ReturnType<typeof useCategorias>;
   incompleto: boolean;
+  onEditar: () => void;
 }) {
-  const sim = simboloPorNombre(cats, d.nombre, { sf: "chart.pie.fill", color: "var(--fill)" });
+  const [todos, setTodos] = useState(false);
   const over = d.restante < 0;
-  const ancho = d.porcentaje === null ? 0 : Math.min(100, Math.max(0, d.porcentaje));
-  const estado = d.estado === "excedido" ? t.pre.tePasasteEstado : d.estado === "en_riesgo" ? t.pre.enElLimite : null;
   const periodo = nombreDelPeriodo(d.tipo_periodo, d.periodo, d.desplazamiento, d.hoy);
   const registros = sub === undefined ? d.registros : d.registros.filter((r) => r.subcategoria_id === sub);
+  const aLaVista = sub === undefined && !todos ? registros.slice(0, REGISTROS_A_LA_VISTA) : registros;
   const maxSub = Math.max(1, ...d.desglose.map((g) => g.importe));
   const regla = d.regla ? (d.regla.tipo === "segun_ingresos" ? `${tb.reglaIngresos} · ${pct(d.regla.porcentaje ?? 0)}` : tb.reglaGasto) : null;
   const necesidades = d.cuenta.naturalezas.map((x) => NECESIDADES[x] ?? x).join(", ");
@@ -373,35 +500,19 @@ function Cuerpo({
       {error ? <NoCargo onRetry={reintentar} /> : null}
 
       <section className="bdet-res" aria-label={periodo}>
-        <span className="circ bdet-circ" style={{ background: sim.color }} aria-hidden="true">
-          <sim.Icono size={26} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-        </span>
         {d.limite > 0 ? (
           <div className={`bdet-queda${over ? " over" : ""}`}>
             <span>{over ? t.pre.tePasastePor : t.pre.teQuedan}</span>
-            <Monto importe={Math.abs(d.restante)} divisa={d.divisa} className="amt det-amt" />
+            <Monto importe={Math.abs(d.restante)} divisa={d.divisa} tam="grande" className="amt" />
           </div>
         ) : (
-          <Monto importe={d.gastado} divisa={d.divisa} className="amt det-amt" />
+          <Monto importe={d.gastado} divisa={d.divisa} tam="grande" className="amt" />
         )}
         <p className="bdet-gastado">
           {d.aproximado ? "≈ " : ""}
           {d.limite > 0 ? tb.gastadoDe(money(d.gastado, d.divisa), money(d.limite, d.divisa)) : money(d.gastado, d.divisa)}
         </p>
-        {d.limite > 0 ? (
-          <div
-            className="bar"
-            role="meter"
-            aria-label={named(d.nombre)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(d.porcentaje ?? 0)}
-            aria-valuetext={t.pre.gastado(pct(d.porcentaje ?? 0))}
-          >
-            <i style={{ width: `${ancho}%`, background: colorBarra(d, sim.color) }} />
-          </div>
-        ) : null}
-        {estado ? <span className={`bud-st st-${d.estado}`}>{estado}</span> : null}
+        {d.limite > 0 ? <BarraPresupuesto p={d} /> : null}
         <p className="bdet-pd">
           {d.limite > 0 ? <span className={over ? "over" : ""}>{t.pre.gastado(pct(d.porcentaje ?? 0))}</span> : <span />}
           <span>{d.activo ? etiquetaDias(d.periodo, d.hoy, d.dias_restantes) : t.pre.estados.inactivo}</span>
@@ -413,21 +524,7 @@ function Cuerpo({
           </p>
         ) : null}
       </section>
-
-      <section className="bdet-sec" aria-label={tb.gastoDelPeriodo}>
-        <h3>{tb.gastoDelPeriodo}</h3>
-        <p className="fade small">{tb.gastoDelPeriodoAyuda}</p>
-        <div className="bdet-card">{d.acumulado.some((p) => p.importe > 0) ? <LineaAcumulada d={d} tono={sim.color} /> : <p className="empty">{tb.sinDatos}</p>}</div>
-      </section>
-
-      {d.historial.length > 0 ? (
-        <section className="bdet-sec" aria-label={tb.historial}>
-          <h3>{tb.historial}</h3>
-          <div className="bdet-card">
-            <Historial d={d} onElegir={setN} />
-          </div>
-        </section>
-      ) : null}
+      <AvisoDeLaGota key={d.periodo.desde} d={d} onEditar={onEditar} />
 
       <section className="bdet-sec" aria-label={tb.porSubcategoria}>
         <h3>{tb.porSubcategoria}</h3>
@@ -472,7 +569,7 @@ function Cuerpo({
           <p className="fade small">{tb.sinRegistros}</p>
         ) : (
           <div className="det-list">
-            {registros.map((r) => (
+            {aLaVista.map((r) => (
               <div className="det-row bdet-reg" key={r.id}>
                 <span>
                   <b>{r.nota ?? r.subcategoria ?? tb.sinSubcategoria}</b>
@@ -486,8 +583,28 @@ function Cuerpo({
             ))}
           </div>
         )}
-        {sub === undefined && d.registros_de_mas > 0 ? <p className="fade small">{tb.deMas(d.registros_de_mas)}</p> : null}
+        {aLaVista.length < registros.length ? (
+          <button type="button" className="btn-s bdet-mas" onClick={() => setTodos(true)}>
+            {tb.verTodos} · {registros.length}
+          </button>
+        ) : null}
+        {sub === undefined && aLaVista.length === registros.length && d.registros_de_mas > 0 ? <p className="fade small">{tb.deMas(d.registros_de_mas)}</p> : null}
       </section>
+
+      <section className="bdet-sec" aria-label={tb.gastoDelPeriodo}>
+        <h3>{tb.gastoDelPeriodo}</h3>
+        <p className="fade small">{tb.gastoDelPeriodoAyuda}</p>
+        <div className="bdet-card">{d.acumulado.some((p) => p.importe > 0) ? <LineaAcumulada d={d} /> : <p className="empty">{tb.sinDatos}</p>}</div>
+      </section>
+
+      {d.historial.length > 0 ? (
+        <section className="bdet-sec" aria-label={tb.historial}>
+          <h3>{tb.historial}</h3>
+          <div className="bdet-card">
+            <Historial d={d} onElegir={setN} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="bdet-sec" aria-label={tb.queCuenta}>
         <h3>{tb.queCuenta}</h3>
@@ -753,8 +870,8 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
   );
 }
 
-/** «Editar» y «Borrar» del detalle. Borrar pide un segundo toque; hecho, el detalle se cierra. */
-function AccionesDePresupuesto({ id, onEditar, onBorrado }: { id: string; onEditar: () => void; onBorrado: (mensaje: string) => void }) {
+/** «Borrar», al final del detalle: pide un segundo toque; hecho, el detalle se cierra. */
+function BorrarPresupuesto({ id, onBorrado }: { id: string; onBorrado: (mensaje: string) => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const borrar = async () => {
@@ -771,10 +888,6 @@ function AccionesDePresupuesto({ id, onEditar, onBorrado }: { id: string; onEdit
   return (
     <>
       <div className="pl-acciones">
-        <button className="btn-s" type="button" onClick={onEditar}>
-          <Pencil aria-hidden={true} focusable={false} />
-          {tcf.editar}
-        </button>
         <BotonBorrar texto={tf.borrar} seguro={tf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
       </div>
       {error ? (

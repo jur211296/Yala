@@ -1,10 +1,11 @@
 /**
  * Pagos planificados, mes a mes (lote 8 de la auditoría del 16-dic-2026; antes, lotes 2, 2b y 5).
  *
- * Como la app: un selector de mes, los filtros Todos, Recurrentes, Suscripciones e Ingresos, el calendario con sus marcas y su
- * leyenda, y la lista del mes con el estado de cada fecha (pagado, saltado, vencido, vence hoy, pendiente). Arriba, lo que
- * queda por pagar este mes y, debajo, lo pagado, lo vencido y lo que falta por cobrar. Los vencidos sin pagar van primero;
- * los pausados y los terminados, aparte. Cada pago se abre en su detalle (`/pagos/<id>`, `PagoDetalle.tsx`).
+ * Rediseño del 28-dic-2026 (pieza 7). Arriba, el mes y los filtros Todos, Recurrentes, Suscripciones e Ingresos. A la
+ * izquierda, lo que queda por pagar este mes y la lista: los vencidos sin pagar (en ámbar), lo que viene, las suscripciones,
+ * los pausados y los terminados. A la derecha, el calendario compacto y lo ya pagado; al elegir un pago, su detalle ocupa ese
+ * sitio desde 1.121 px y, más angosto, se abre en su hoja (`/pagos/<id>`, `PagoDetalle.tsx`). Elegir un día del
+ * calendario deja en la lista solo lo de ese día.
  *
  * Las fechas, los estados y los totales los calcula el servidor (`worker/lecturas/pagos.ts`) con las reglas de la app. El mes
  * y el filtro no van en la dirección: se recuerdan mientras la página siga abierta.
@@ -12,8 +13,9 @@
  * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
  * el mes y se abre su detalle. Editar, pausar y borrar viven en el detalle. Marcar como pagado o saltar sigue en el iPhone.
  */
+import "./presupuestos.css";
 import "./pagos.css";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
@@ -23,11 +25,13 @@ import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { CifraPrincipal } from "./Cifra";
 import { alNavegar } from "./CuentaDetalle";
 import { money, named } from "./format";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
 import "./formulario.css";
 import { fechaLarga, PagosCalendario, textoEstado } from "./PagosCalendario";
+import { useAncho } from "./Registros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
@@ -69,110 +73,102 @@ export function freq(f: string, cada: number): string {
 
 const urlPago = (id: string) => `/pagos/${encodeURIComponent(id)}`;
 
-function Circulo({ sim }: { sim: Simbolo }) {
+/** «24 ene.», partido: el mes suelto saldría con mayúscula en algunos idiomas. */
+function diaYMes(dia: string): Intl.DateTimeFormatPart[] {
+  const [y, m, d] = dia.split("-").map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(Date.UTC(y, m - 1, d)));
+}
+const fechaCorta = (dia: string) => diaYMes(dia).map((p) => p.value).join("");
+
+/** El día en su columna: «12» y debajo el mes. */
+function Fecha({ dia }: { dia: string }) {
   return (
-    <span className="circ" style={{ background: sim.color }} aria-hidden="true">
-      <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+    <span className="pgo-fec">
+      <b>{Number(dia.slice(8))}</b>
+      {diaYMes(dia).find((p) => p.type === "month")?.value}
     </span>
   );
 }
 
-function FilaFecha({ f, cats, conDia }: { f: FechaDePago; cats: Cats; conDia?: boolean }) {
+/** Lo que comparten todas las filas: el enlace al detalle y si es el elegido. */
+interface Abrir {
+  abierto: string | null;
+  cats: Cats;
+  ir: (id: string) => void;
+}
+
+function Fila({ id, abrir, dia, categoria, nombre, linea, clase, children }: { id: string; abrir: Abrir; dia?: string | null; categoria: string | null; nombre: string; linea: string; clase?: string; children: ReactNode }) {
+  const url = urlPago(id);
+  const sim = simboloPorNombre(abrir.cats, categoria, { primero: "subcategoria" });
+  return (
+    <a className={`pgo${clase ? ` ${clase}` : ""}`} href={url} aria-current={abrir.abierto === id || undefined} onClick={alNavegar(url, () => abrir.ir(id))}>
+      {dia ? <Fecha dia={dia} /> : null}
+      <span className="circ" style={{ background: sim.color }} aria-hidden="true">
+        <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+      </span>
+      <span className="pgo-t">
+        <b>{named(nombre)}</b>
+        <small>{linea}</small>
+      </span>
+      <span className="pgo-a">{children}</span>
+    </a>
+  );
+}
+
+function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
   const ingreso = f.movimiento === "ingreso";
-  const url = urlPago(f.id);
-  const atenuada = f.estado === "pagado" || f.estado === "saltado" || f.estado === "pausado";
+  const hecha = f.estado === "pagado" || f.estado === "saltado" || f.estado === "pausado";
   const [importe, divisa] = f.pagado_con ? [f.pagado_con.importe, f.pagado_con.divisa] : [f.importe, f.divisa];
   return (
-    <a className={`fila fila-btn pfila${atenuada ? " paid" : ""}${f.estado === "saltado" ? " saltada" : ""}`} href={url} onClick={alNavegar(url)}>
-      <Circulo sim={simboloPorNombre(cats, f.categoria, { primero: "subcategoria" })} />
-      <span className="fila-t">
-        <b>{named(f.nombre)}</b>
-        <span>{[conDia ? fechaLarga(f.dia) : null, freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")}</span>
-      </span>
-      <span className="fila-a">
-        <Monto importe={ingreso ? importe : -importe} divisa={divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
-        <span className={`pest e-${f.estado}`}>{f.estado === "proximo" ? (cuando(f.en_dias) ?? textoEstado(f)) : textoEstado(f)}</span>
-      </span>
-    </a>
+    <Fila id={f.id} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
+      <Monto importe={importe} divisa={divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
+      <small className="pgo-e">{f.estado === "proximo" ? (cuando(f.en_dias) ?? textoEstado(f)) : textoEstado(f)}</small>
+    </Fila>
   );
 }
 
-function FilaFuera({ p, cats }: { p: PagoFuera; cats: Cats }) {
+function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
   const ingreso = p.movimiento === "ingreso";
-  const url = urlPago(p.id);
   return (
-    <a className="fila fila-btn paid pfila" href={url} onClick={alNavegar(url)}>
-      <Circulo sim={simboloPorNombre(cats, p.categoria, { primero: "subcategoria" })} />
-      <span className="fila-t">
-        <b>{named(p.nombre)}</b>
-        <span>{[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")}</span>
-      </span>
-      <span className="fila-a">
-        <Monto importe={ingreso ? p.importe : -p.importe} divisa={p.divisa} signo={ingreso} className="amt" />
-        <span className="pest e-saltado">{p.estado === "pausado" ? tp.pausado : tp.terminado}</span>
-      </span>
-    </a>
+    <Fila id={p.id} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
+      <Monto importe={p.importe} divisa={p.divisa} signo={ingreso} className="amt" />
+    </Fila>
   );
 }
 
-function FilaSuscripcion({ s, divisa, cats, hoy }: { s: Suscripcion; divisa: string; cats: Cats; hoy: string }) {
-  const url = urlPago(s.id);
+function FilaSuscripcion({ s, divisa, abrir, hoy }: { s: Suscripcion; divisa: string; abrir: Abrir; hoy: string }) {
   const proximo = s.proximo_cobro && s.proximo_cobro >= hoy ? s.proximo_cobro : null;
   return (
-    <a className="fila fila-btn pfila" href={url} onClick={alNavegar(url)}>
-      <Circulo sim={simboloPorNombre(cats, s.categoria, { primero: "subcategoria" })} />
-      <span className="fila-t">
-        <b>{named(s.nombre)}</b>
-        <span>{[freq(s.frecuencia, s.cada), proximo ? t.pag.proximo(fechaLarga(proximo)) : null].filter(Boolean).join(" · ")}</span>
-      </span>
-      <span className="fila-a">
-        <Monto importe={-s.importe} divisa={s.divisa} className="amt" />
-        {s.divisa !== divisa && s.equivalente_mensual_en_divisa_preferida !== null ? (
-          <small className="sub">≈ {money(s.equivalente_mensual_en_divisa_preferida, divisa)}</small>
-        ) : null}
-      </span>
-    </a>
+    <Fila id={s.id} abrir={abrir} categoria={s.categoria} nombre={s.nombre} linea={[freq(s.frecuencia, s.cada), proximo ? t.pag.proximo(fechaCorta(proximo)) : null].filter(Boolean).join(" · ")}>
+      <Monto importe={s.importe} divisa={s.divisa} className="amt" />
+      {s.divisa !== divisa && s.equivalente_mensual_en_divisa_preferida !== null ? <small className="amt-s">≈ {money(s.equivalente_mensual_en_divisa_preferida, divisa)}</small> : null}
+    </Fila>
   );
 }
 
-/** Las fechas agrupadas por día, como la lista del iPhone. */
-function PorDia({ fechas, cats }: { fechas: FechaDePago[]; cats: Cats }) {
-  const grupos: { dia: string; en: number; items: FechaDePago[] }[] = [];
-  for (const f of fechas) {
-    const g = grupos[grupos.length - 1];
-    if (g && g.dia === f.dia) g.items.push(f);
-    else grupos.push({ dia: f.dia, en: f.en_dias, items: [f] });
-  }
+function Lista({ titulo, nota, extra, clase, children }: { titulo: string; nota?: string; extra?: ReactNode; clase?: string; children: ReactNode }) {
   return (
-    <>
-      {grupos.map((g) => (
-        <div className="reg-dia" key={g.dia}>
-          <div className="dia">
-            <span>{[cuando(g.en), fechaLarga(g.dia)].filter(Boolean).join(" · ")}</span>
-          </div>
-          <div className="filas">
-            {g.items.map((f) => (
-              <FilaFecha key={`${f.id}-${f.dia}`} f={f} cats={cats} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </>
+    <section className={`cd plan-lista${clase ? ` ${clase}` : ""}`} aria-label={titulo}>
+      <h2>
+        <span>{titulo}</span>
+        {nota ? <small>{nota}</small> : null}
+        {extra}
+      </h2>
+      {children}
+    </section>
   );
 }
 
-const mqAncho = () => window.matchMedia("(min-width: 1100px)");
-const seguirAncho = (f: () => void) => {
-  const m = mqAncho();
-  m.addEventListener("change", f);
-  return () => m.removeEventListener("change", f);
-};
+/** Con la barra lateral completa, el detalle va al costado; y antes de eso ya caben la lista y el calendario. */
+const ANCHO_DETALLE = "(min-width: 1121px)";
+const ANCHO_COLUMNAS = "(min-width: 881px)";
 
 export function Pagos() {
   const paso = usePaso();
   const { sec, id } = leerDireccion(paso.url, "pagos");
   const abierto = sec === "pagos" ? id : null;
-  const ancho = useSyncExternalStore(seguirAncho, () => mqAncho().matches);
+  const ancho = useAncho(ANCHO_DETALLE);
+  const columnas = useAncho(ANCHO_COLUMNAS);
   const [mes, setMes] = useState<string | null>(recordado.mes);
   const [filtro, setFiltro] = useState<Filtro>(recordado.filtro);
   const [dia, setDia] = useState<string | null>(null);
@@ -195,16 +191,20 @@ export function Pagos() {
     );
   }, [mes, intento, pedir]);
   const reintentar = () => setIntento((n) => n + 1);
-  const cerrar = () => nav().cerrar("/pagos");
+  /** Cierra el detalle; al costado, el foco vuelve a su fila, que la ✕ desaparece. */
+  const cerrar = () => {
+    if (ancho) document.querySelector<HTMLElement>('.pgo[aria-current="true"]')?.focus({ preventScroll: true });
+    nav().cerrar("/pagos");
+  };
   const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const alCambiar = (mensaje: string, borrado?: boolean) => {
     if (borrado) setAviso(mensaje);
     reintentar();
   };
-  const detalle = (
+  const hojas = (
     <>
-      {abierto ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={alCambiar} /> : null}
+      {abierto && !(ancho && data?.hay_pagos) ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={alCambiar} /> : null}
       {creando ? (
         <HojaFormPago
           id={null}
@@ -213,19 +213,17 @@ export function Pagos() {
           onGuardado={(nuevo) => {
             setCreando(false);
             reintentar();
-            nav().ir(`/pagos/${encodeURIComponent(nuevo)}`, { reemplazar: abierto !== null });
+            nav().ir(urlPago(nuevo), { reemplazar: abierto !== null });
           }}
         />
       ) : null}
     </>
   );
-  const nuevo = (
-    <div className="pl-nuevo">
-      <button className="btn-p" type="button" onClick={() => setCreando(true)}>
-        <Plus aria-hidden={true} focusable={false} />
-        {tp.form.nuevo}
-      </button>
-    </div>
+  const crear = (clase: string) => (
+    <button className={clase} type="button" onClick={() => setCreando(true)}>
+      <Plus aria-hidden={true} focusable={false} />
+      {tp.form.nuevo}
+    </button>
   );
   const avisoBorrado = aviso ? (
     <p className="pl-aviso" role="status">
@@ -247,13 +245,12 @@ export function Pagos() {
   if (!data.hay_pagos) {
     return (
       <>
-        {nuevo}
         {avisoBorrado}
-        <div className="cd pag-vacio">
-          <p className="empty">{tp.sinPagos}</p>
-          <p className="fade small">{tp.form.nota}</p>
+        <div className="cd">
+          <Vacio de="pagos" accion={crear("btn-p")} />
         </div>
-        {detalle}
+        <p className="fade small">{tp.form.nota}</p>
+        {hojas}
       </>
     );
   }
@@ -268,7 +265,11 @@ export function Pagos() {
   const deFiltro = (x: { filtros: Filtro[] }) => x.filtros.includes(filtro);
   const fechas = data.fechas.filter(deFiltro);
   const vencidas = fechas.filter((f) => f.estado === "vencido");
-  const enLista = dia ? fechas.filter((f) => f.dia === dia) : fechas.filter((f) => f.estado !== "vencido");
+  const hechas = fechas.filter((f) => f.estado === "pagado");
+  const saltadas = fechas.filter((f) => f.estado === "saltado");
+  const vienen = fechas.filter((f) => f.estado !== "vencido" && f.estado !== "pagado" && f.estado !== "saltado");
+  const abrir: Abrir = { abierto: ancho ? abierto : null, cats, ir: (x) => nav().ir(urlPago(x), { reemplazar: ancho && abierto !== null }) };
+  const filas = (lista: FechaDePago[]) => lista.map((f) => <FilaFecha key={`${f.id}-${f.dia}`} f={f} abrir={abrir} />);
   const tot = data.totales[filtro];
   const soloIngresos = filtro === "ingresos";
   const pausados = data.pausados.filter(deFiltro);
@@ -278,6 +279,7 @@ export function Pagos() {
 
   const cifra = (
     <CifraPrincipal
+      className="cd pgo-total"
       rotulo={`${soloIngresos ? tp.porCobrar : tp.porPagar} · ${r}`}
       explica={[tp.totalesExplica, ...(data.aproximado ? [t.pag.aproximado] : [])]}
       debajo={
@@ -301,140 +303,158 @@ export function Pagos() {
       }
     >
       {data.aproximado ? "≈ " : ""}
-      <Monto importe={soloIngresos ? tot.por_cobrar : tot.por_pagar} divisa={data.divisa} tam="hero" />
+      <Monto importe={soloIngresos ? tot.por_cobrar : tot.por_pagar} divisa={data.divisa} tam="grande" />
     </CifraPrincipal>
   );
 
   const calendario = (
-    <section className="pcal-sec" aria-label={tp.calendario}>
+    <section className="cd pgo-cal" aria-label={tp.calendario}>
+      <h2>{tp.calendario}</h2>
       <PagosCalendario mes={mesVisto} rotuloMes={r} hoy={data.hoy} fw={data.primer_dia_semana} fechas={fechas} elegido={dia} onDia={(d) => setDia((x) => (x === d ? null : d))} />
     </section>
   );
 
   const lista = (
-    <div className="plista">
-      {vencidas.length > 0 && !dia ? (
-        <section aria-label={tp.vencidosSinPagar}>
-          <h2 className="sec pvenc-h">{tp.vencidosSinPagar}</h2>
-          <div className="filas">
-            {vencidas.map((f) => (
-              <FilaFecha key={`${f.id}-${f.dia}`} f={f} cats={cats} conDia />
-            ))}
-          </div>
-        </section>
-      ) : null}
-      <section aria-label={tp.lista}>
-        <h2 className="sec">
-          {dia ? fechaLarga(dia) : r}
-          {dia ? (
+    <>
+      {dia ? (
+        <Lista
+          titulo={fechaLarga(dia)}
+          clase="pgo-dia"
+          extra={
             <button type="button" className="btn-s btn-xs" onClick={() => setDia(null)}>
               {r}
             </button>
-          ) : null}
-        </h2>
-        {fechas.length === 0 ? <p className="empty">{tp.mesVacio}</p> : null}
-        {fechas.length > 0 && enLista.length === 0 ? <p className="empty">{dia ? tp.diaVacio : tp.mesVacio}</p> : null}
-        <PorDia fechas={enLista} cats={cats} />
-      </section>
+          }
+        >
+          {filas(fechas.filter((f) => f.dia === dia))}
+        </Lista>
+      ) : null}
+      {!dia && vencidas.length > 0 ? (
+        <Lista titulo={tp.vencidosSinPagar} clase="pgo-venc">
+          {filas(vencidas)}
+        </Lista>
+      ) : null}
+      {!dia && vienen.length > 0 ? <Lista titulo={esDeHoy ? tp.proximos : r}>{filas(vienen)}</Lista> : null}
+      {fechas.length === 0 ? (
+        <div className="cd">
+          <p className="empty">{tp.mesVacio}</p>
+        </div>
+      ) : null}
       {verSuscripciones && data.suscripciones.length > 0 ? (
-        <section aria-label={tp.suscripciones}>
-          <h2 className="sec">{tp.suscripciones}</h2>
-          <p className="pag-sub">{t.pag.alMes(money(data.suscripciones_mensual, data.divisa))}</p>
-          <div className="filas">
-            {data.suscripciones.map((s) => (
-              <FilaSuscripcion key={s.id} s={s} divisa={data.divisa} cats={cats} hoy={data.hoy} />
-            ))}
-          </div>
-        </section>
+        <Lista titulo={tp.suscripciones} nota={t.pag.alMes(money(data.suscripciones_mensual, data.divisa))}>
+          {data.suscripciones.map((s) => (
+            <FilaSuscripcion key={s.id} s={s} divisa={data.divisa} abrir={abrir} hoy={data.hoy} />
+          ))}
+        </Lista>
       ) : null}
       {pausados.length > 0 ? (
-        <section aria-label={tp.pausados}>
-          <h2 className="sec">{tp.pausados}</h2>
-          <div className="filas">
-            {pausados.map((p) => (
-              <FilaFuera key={p.id} p={p} cats={cats} />
-            ))}
-          </div>
-        </section>
+        <Lista titulo={tp.pausados}>
+          {pausados.map((p) => (
+            <FilaFuera key={p.id} p={p} abrir={abrir} />
+          ))}
+        </Lista>
       ) : null}
       {terminados.length > 0 ? (
-        <section aria-label={tp.terminados}>
-          <h2 className="sec">{tp.terminados}</h2>
-          <div className="filas">
-            {terminados.map((p) => (
-              <FilaFuera key={p.id} p={p} cats={cats} />
-            ))}
-          </div>
-        </section>
+        <Lista titulo={tp.terminados}>
+          {terminados.map((p) => (
+            <FilaFuera key={p.id} p={p} abrir={abrir} />
+          ))}
+        </Lista>
       ) : null}
-    </div>
+    </>
+  );
+
+  // Lo que ya se resolvió este mes, debajo del calendario.
+  const resueltas = dia ? null : (
+    <>
+      {hechas.length > 0 ? (
+        <Lista titulo={tp.pagados} clase="pgo-hechas">
+          {filas(hechas)}
+        </Lista>
+      ) : null}
+      {saltadas.length > 0 ? (
+        <Lista titulo={tp.saltadas} clase="pgo-hechas">
+          {filas(saltadas)}
+        </Lista>
+      ) : null}
+    </>
   );
 
   return (
     <>
       {error ? <Desactualizado onRetry={reintentar} /> : null}
-      {nuevo}
+      <div className="plan-nuevo">{crear("btn-s")}</div>
       {avisoBorrado}
-      <div className="pmes" aria-busy={cargando}>
-        <button type="button" className="ib" onClick={() => cambiarMes(-1)} aria-label={tp.mesAnterior} title={tp.mesAnterior}>
-          <ChevronLeft aria-hidden={true} focusable={false} />
-        </button>
-        <h2 className="pmes-t" aria-live="polite">
-          {r}
-        </h2>
-        <button type="button" className="ib" onClick={() => cambiarMes(1)} aria-label={tp.mesSiguiente} title={tp.mesSiguiente}>
-          <ChevronRight aria-hidden={true} focusable={false} />
-        </button>
-        {!esDeHoy ? (
-          <button
-            type="button"
-            className="btn-s"
-            onClick={() => {
-              setDia(null);
-              setMes(null);
-            }}
-          >
-            {tp.esteMes}
+      <div className="pgo-herr">
+        <div className="pmes" aria-busy={cargando}>
+          <button type="button" className="ib" onClick={() => cambiarMes(-1)} aria-label={tp.mesAnterior} title={tp.mesAnterior}>
+            <ChevronLeft aria-hidden={true} focusable={false} />
           </button>
-        ) : null}
-      </div>
-      <div className="chips pfiltros" role="group" aria-label={tp.pagos}>
-        {FILTROS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className={`chip${filtro === f.id ? " on" : ""}`}
-            aria-pressed={filtro === f.id}
-            onClick={() => {
-              setFiltro(f.id);
-              setDia(null);
-            }}
-          >
-            {f.texto()}
+          <h2 className="pmes-t" aria-live="polite">
+            {r}
+          </h2>
+          <button type="button" className="ib" onClick={() => cambiarMes(1)} aria-label={tp.mesSiguiente} title={tp.mesSiguiente}>
+            <ChevronRight aria-hidden={true} focusable={false} />
           </button>
-        ))}
+          {!esDeHoy ? (
+            <button
+              type="button"
+              className="btn-s"
+              onClick={() => {
+                setDia(null);
+                setMes(null);
+              }}
+            >
+              {tp.esteMes}
+            </button>
+          ) : null}
+        </div>
+        <div className="psegs pfiltros" role="group" aria-label={tp.pagos}>
+          {FILTROS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className="pseg"
+              aria-pressed={filtro === f.id}
+              onClick={() => {
+                setFiltro(f.id);
+                setDia(null);
+              }}
+            >
+              {f.texto()}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className={`pag-mes${cargando ? " cargando" : ""}`}>
-        {ancho ? (
-          <div className="pag-cols">
-            <div className="pizq">
+      <div className={`pag-mes plan-par${columnas ? " con" : ""}${cargando ? " cargando" : ""}`}>
+        {columnas ? (
+          <>
+            <div className="plan-col">
               {cifra}
-              {calendario}
+              {lista}
             </div>
-            {lista}
-          </div>
+            {ancho && abierto ? (
+              <PagoDetalle key={abierto} id={abierto} lado onClose={cerrar} alCambiar={alCambiar} />
+            ) : (
+              <div className="plan-col">
+                {calendario}
+                {resueltas}
+              </div>
+            )}
+          </>
         ) : (
           <>
             {cifra}
             {calendario}
             {lista}
+            {resueltas}
           </>
         )}
       </div>
       {data.aproximado ? <p className="note-y">{t.pag.aproximado}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
       <p className="fade small">{tp.form.nota}</p>
-      {detalle}
+      {hojas}
     </>
   );
 }

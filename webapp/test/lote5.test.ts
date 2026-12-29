@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LANGS, loadLang, type Lang } from "../src/client/i18n";
-import { colorBarra, resumenNeto, simboloPorNombre, type CategoriaConSimbolo } from "../src/client/app/pantallas";
+import { resumenNeto, simboloPorNombre, type CategoriaConSimbolo } from "../src/client/app/pantallas";
 
 const cats: CategoriaConSimbolo[] = [
   {
@@ -70,14 +70,6 @@ describe("la cabecera de Grupos", () => {
 
   it("sin deudas: sin divisa (todo saldado)", () => {
     expect(resumenNeto({ teDeben: [], debes: [] })).toEqual({ divisa: null, teDeben: 0, debes: 0, neto: 0 });
-  });
-});
-
-describe("la barra de un presupuesto", () => {
-  it("color de la categoría; ámbar en riesgo; rosa al pasarse", () => {
-    expect(colorBarra({ estado: "en_camino" }, "#22C55E")).toBe("#22C55E");
-    expect(colorBarra({ estado: "en_riesgo" }, "#22C55E")).toBe("var(--risk-fill)");
-    expect(colorBarra({ estado: "excedido" }, "#22C55E")).toBe("var(--owe)");
   });
 });
 
