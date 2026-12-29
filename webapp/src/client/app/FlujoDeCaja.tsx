@@ -389,6 +389,10 @@ function Skeleton() {
   );
 }
 
+/** Lo que se dice cuando no hay meses que enseñar: sin permiso para leer el plan no es un error, y tampoco «no hay plan». */
+export const sinMeses = (d: Pick<Datos, "disponible">) =>
+  d.disponible ? { titulo: tf.sinPlan, texto: tf.sinPlanTexto } : { titulo: tf.noDisponible, texto: tf.noDisponibleTexto };
+
 // ─── La pantalla ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
@@ -408,7 +412,7 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
       <>
         {error ? <Desactualizado onRetry={load} /> : null}
         <section className="cd">
-          <Vacio estado="ayuda" titulo={data.disponible ? tf.sinPlan : tf.noDisponible} texto={data.disponible ? tf.sinPlanTexto : tf.noDisponibleTexto} />
+          <Vacio estado="ayuda" {...sinMeses(data)} />
         </section>
       </>
     );
@@ -477,6 +481,7 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
           <MesAMes meses={meses} elegido={elegido} divisa={divisa} onElegir={elegir} />
         </Deslizable>
       </section>
+      {ultimo.cierra === null ? null : <p className="flu-sub flu-prestamos">{tf.prestamos}</p>}
       {data.aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data.sin_convertir > 0 ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}

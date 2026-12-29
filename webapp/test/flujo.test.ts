@@ -13,19 +13,21 @@ import type { ToolContext } from "../../shared-core/src/toolCore";
 import { apagados, flujoDeCaja, type Fila, type FilaOtros, type FlujoDeCaja } from "../src/worker/lecturas/flujo";
 import { cambiosDe, mesesAislados } from "../src/worker/lecturas/flujoCalculo";
 import type { MesDelFlujo } from "../src/worker/lecturas/flujo";
+import { tFlujo } from "../src/client/i18n/areas/flujo";
 import { escribirDireccion, leerDireccion } from "../src/client/app/navegacion";
 
 // La pantalla, solo por sus funciones puras: el servidor y sus pruebas compilan sin JSX.
 vi.mock("../src/client/app/Shell", () => ({ NoCargo: () => null, Desactualizado: () => null, ultimoPedido: () => () => () => undefined }));
 vi.mock("../src/client/app/mascota/GotaDice", () => ({ GotaDice: () => null }));
 vi.mock("../src/client/app/mascota/Vacio", () => ({ Vacio: () => null }));
-const { cascada, comoVa, filasDeLaTabla, masAjustado, mesElegido, queda } = (await import(/* @vite-ignore */ new URL("../src/client/app/FlujoDeCaja.tsx", import.meta.url).href)) as {
+const { cascada, comoVa, filasDeLaTabla, masAjustado, mesElegido, queda, sinMeses } = (await import(/* @vite-ignore */ new URL("../src/client/app/FlujoDeCaja.tsx", import.meta.url).href)) as {
   cascada: (m: MesDelFlujo) => { clave: string; importe: number; de: number; a: number }[];
   comoVa: (f: Fila) => { como: string; importe: number } | null;
   filasDeLaTabla: (m: readonly MesDelFlujo[]) => Fila[];
   masAjustado: (m: readonly MesDelFlujo[]) => MesDelFlujo | null;
   mesElegido: (m: readonly MesDelFlujo[], pedido: string | undefined) => MesDelFlujo | undefined;
   queda: (m: MesDelFlujo) => number;
+  sinMeses: (d: Pick<FlujoDeCaja, "disponible">) => { titulo: string; texto: string };
 };
 
 type Filas = Record<string, Record<string, unknown>[]>;
@@ -64,7 +66,7 @@ interface Escenario {
 }
 const { scenarios } = goldenJson as unknown as { scenarios: Escenario[] };
 
-/** PostgREST de mentira: cada tabla, sus filas con las columnas pedidas (las que faltan, `null`). `niega`, un 403. */
+/** PostgREST de mentira: cada tabla, sus filas con las columnas pedidas (las que faltan, `null`). `niega`, un 403 en las que empiezan así. */
 function contexto(s: Pick<Escenario, "now" | "preferredCurrency" | "includeGroups" | "excluded" | "rows">, niega?: string): ToolContext {
   const tablas: Filas = {
     ...s.rows,
@@ -79,7 +81,7 @@ function contexto(s: Pick<Escenario, "now" | "preferredCurrency" | "includeGroup
   const fetcher = async (url: string | URL | Request) => {
     const u = new URL(String(url));
     const tabla = u.pathname.split("/").at(-1)!;
-    if (tabla === niega) return new Response(JSON.stringify({ code: "42501", message: `permission denied for table ${tabla}` }), { status: 403 });
+    if (niega && tabla.startsWith(niega)) return new Response(JSON.stringify({ code: "42501", message: `permission denied for table ${tabla}` }), { status: 403 });
     const cols = (u.searchParams.get("select") ?? "").split(",");
     const desde = Number(u.searchParams.get("offset") ?? 0);
     const filas = (tablas[tabla] ?? []).slice(desde, desde + Number(u.searchParams.get("limit") ?? 1000));
@@ -157,6 +159,12 @@ describe("lo que contesta sin plan o sin permiso", () => {
   const s = scenarios[0]!;
   it.each(["cashflow_plans", "cashflow_lines", "cashflow_overrides"])("sin permiso en %s, no está disponible y no es un error", async (tabla) => {
     expect(await flujoDeCaja(contexto(s, tabla))).toMatchObject({ disponible: false, hay_plan: false, meses: [] });
+  });
+  it("sin permiso en ninguna de las tres, la pantalla dice que aquí todavía no se puede ver", async () => {
+    const r = await flujoDeCaja(contexto(s, "cashflow_"));
+    expect(r).toMatchObject({ disponible: false, hay_plan: false, meses: [] });
+    expect(sinMeses(r).titulo).toBe(tFlujo.noDisponible);
+    expect(sinMeses({ disponible: true }).titulo).toBe(tFlujo.sinPlan);
   });
   it("sin plan, lo dice", async () => {
     expect(await flujoDeCaja(contexto({ ...s, rows: { ...s.rows, cashflow_plans: [] } }))).toMatchObject({ disponible: true, hay_plan: false, meses: [] });

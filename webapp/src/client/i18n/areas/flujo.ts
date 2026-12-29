@@ -59,6 +59,8 @@ interface Base {
   noDisponible: string;
   noDisponibleTexto: string;
   sinSaldo: string;
+  /** Siempre a la vista: la web no puede saber si hay préstamos con personas (la app no sube esa marca). */
+  prestamos: string;
 }
 
 const ES: Base = {
@@ -105,6 +107,7 @@ const ES: Base = {
   noDisponible: "Aquí todavía no puedes ver tu flujo de caja",
   noDisponibleTexto: "Míralo en tu iPhone, en Reportes › Flujo de caja.",
   sinSaldo: "Ninguna de tus cuentas suma en el saldo, así que aquí no sale con cuánto cierras.",
+  prestamos: "Si le prestaste a alguien o te prestaron, tu iPhone puede enseñar otro cierre: esos préstamos todavía no llegan aquí.",
 };
 
 const ES_AR: Base = {
@@ -151,6 +154,7 @@ const ES_AR: Base = {
   noDisponible: "Aquí todavía no podés ver tu flujo de caja",
   noDisponibleTexto: "Miralo en tu iPhone, en Reportes › Flujo de caja.",
   sinSaldo: "Ninguna de tus cuentas suma en el saldo, así que aquí no sale con cuánto cierras.",
+  prestamos: "Si le prestaste a alguien o te prestaron, tu iPhone puede mostrar otro cierre: esos préstamos todavía no llegan acá.",
 };
 
 const EN: Base = {
@@ -197,6 +201,7 @@ const EN: Base = {
   noDisponible: "You can't see your cash flow here yet",
   noDisponibleTexto: "Check it on your iPhone, in Reports › Cash Flow.",
   sinSaldo: "None of your accounts count toward your balance, so there's no closing balance here.",
+  prestamos: "If you lent someone money or borrowed some, your iPhone may show a different closing balance: those loans don't reach the web yet.",
 };
 
 const PT_BR: Base = {
@@ -243,6 +248,7 @@ const PT_BR: Base = {
   noDisponible: "Ainda não dá para ver seu fluxo de caixa aqui",
   noDisponibleTexto: "Veja no seu iPhone, em Relatórios › Fluxo de caixa.",
   sinSaldo: "Nenhuma das suas contas soma no saldo, por isso aqui não aparece com quanto você fecha.",
+  prestamos: "Se você emprestou a alguém ou pegou emprestado, seu iPhone pode mostrar outro fechamento: esses empréstimos ainda não chegam aqui.",
 };
 
 const PT_PT: Base = {
@@ -289,6 +295,7 @@ const PT_PT: Base = {
   noDisponible: "Ainda não podes ver aqui o teu fluxo de caixa",
   noDisponibleTexto: "Vê-o no teu iPhone, em Relatórios › Fluxo de caixa.",
   sinSaldo: "Nenhuma das tuas contas conta para o saldo, por isso aqui não aparece com quanto fechas.",
+  prestamos: "Se emprestaste a alguém ou te emprestaram, o teu iPhone pode mostrar outro fecho: esses empréstimos ainda não chegam aqui.",
 };
 
 const FR: Base = {
@@ -335,6 +342,7 @@ const FR: Base = {
   noDisponible: "Tu ne peux pas encore voir ton flux de trésorerie ici",
   noDisponibleTexto: "Consulte-le sur ton iPhone, dans Rapports › Flux de trésorerie.",
   sinSaldo: "Aucun de tes comptes n'entre dans le solde, donc le solde de fin de mois n'apparaît pas ici.",
+  prestamos: "Si tu as prêté ou emprunté de l'argent à quelqu'un, ton iPhone peut afficher un autre solde de fin de mois : ces prêts n'arrivent pas encore ici.",
 };
 
 const IT: Base = {
@@ -381,6 +389,7 @@ const IT: Base = {
   noDisponible: "Qui non puoi ancora vedere il tuo flusso di cassa",
   noDisponibleTexto: "Guardalo sul tuo iPhone, in Rapporti › Flusso di cassa.",
   sinSaldo: "Nessuno dei tuoi conti rientra nel saldo, quindi qui non vedi con quanto chiudi.",
+  prestamos: "Se hai prestato soldi a qualcuno o te li hanno prestati, il tuo iPhone può mostrare un saldo finale diverso: quei prestiti non arrivano ancora qui.",
 };
 
 const DE: Base = {
@@ -427,6 +436,7 @@ const DE: Base = {
   noDisponible: "Du kannst deinen Cashflow hier noch nicht sehen",
   noDisponibleTexto: "Sieh ihn dir auf deinem iPhone unter Berichte › Cashflow an.",
   sinSaldo: "Keines deiner Konten zählt zum Saldo, deshalb steht hier kein Saldo am Monatsende.",
+  prestamos: "Wenn du jemandem Geld geliehen hast oder dir welches geliehen wurde, zeigt dein iPhone vielleicht einen anderen Saldo am Monatsende: Diese Darlehen kommen hier noch nicht an.",
 };
 
 const NL: Base = {
@@ -473,6 +483,7 @@ const NL: Base = {
   noDisponible: "Je kunt je kasstroom hier nog niet zien",
   noDisponibleTexto: "Bekijk hem op je iPhone, bij Rapporten › Kasstroom.",
   sinSaldo: "Geen van je rekeningen telt mee in je saldo, dus hier staat geen eindsaldo.",
+  prestamos: "Als je iemand geld hebt geleend of zelf hebt geleend, kan je iPhone een ander eindsaldo tonen: die leningen komen hier nog niet binnen.",
 };
 
 const PL: Base = {
@@ -519,6 +530,7 @@ const PL: Base = {
   noDisponible: "Nie możesz tu jeszcze zobaczyć przepływu środków",
   noDisponibleTexto: "Sprawdź go na iPhonie w sekcji Raporty › Przepływ środków.",
   sinSaldo: "Żadne z twoich kont nie liczy się do salda, więc nie ma tu salda na koniec miesiąca.",
+  prestamos: "Jeśli komuś pożyczasz lub masz pożyczkę od kogoś, iPhone może pokazać inne saldo na koniec miesiąca: te pożyczki jeszcze tu nie trafiają.",
 };
 
 const JA: Base = {
@@ -565,6 +577,7 @@ const JA: Base = {
   noDisponible: "ここではまだキャッシュフローを表示できません",
   noDisponibleTexto: "iPhoneの「レポート › キャッシュフロー」で確認してください。",
   sinSaldo: "残高に含める口座がないため、月末の残高は表示されません。",
+  prestamos: "人との貸し借りがある場合、iPhoneでは月末の残高が異なることがあります。貸し借りはまだここに反映されません。",
 };
 
 const ZH: Base = {
@@ -611,6 +624,7 @@ const ZH: Base = {
   noDisponible: "这里暂时还看不到你的现金流",
   noDisponibleTexto: "请在 iPhone 的“报表 › 现金流”中查看。",
   sinSaldo: "你没有计入余额的账户，所以这里不显示月末余额。",
+  prestamos: "如果你借钱给别人或向别人借过钱，iPhone 上的月末余额可能不同：这些借款暂时不会显示在这里。",
 };
 
 export const TEXTOS: PorIdioma<Base> = {
