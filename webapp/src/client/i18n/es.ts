@@ -276,7 +276,6 @@ export const ES = {
   },
   qr: {
     entrarConIphone: "Entrar con tu iPhone",
-    otraForma: "o",
     titulo: "Abre Yala con tu iPhone",
     pasos: "En tu iPhone: Ajustes › Tu cuenta de Yala › Navegadores conectados › Vincular un navegador, y apunta la cámara aquí.",
     escribir: "¿Sin cámara? Escribe este código en tu iPhone:",

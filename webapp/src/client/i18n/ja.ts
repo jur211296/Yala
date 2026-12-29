@@ -275,7 +275,6 @@ export const JA: Texts = {
   },
   qr: {
     entrarConIphone: "iPhone でログイン",
-    otraForma: "または",
     titulo: "iPhone で Yala を開く",
     pasos: "iPhone で：設定 › Yala アカウント › 接続中のブラウザ › ブラウザを連携 を開き、カメラをここに向けてください。",
     escribir: "カメラがない場合は、このコードを iPhone に入力してください：",

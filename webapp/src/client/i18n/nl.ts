@@ -275,7 +275,6 @@ export const NL: Texts = {
   },
   qr: {
     entrarConIphone: "Inloggen met je iPhone",
-    otraForma: "of",
     titulo: "Open Yala met je iPhone",
     pasos: "Op je iPhone: Instellingen › Je Yala-account › Verbonden browsers › Browser koppelen, en richt de camera hierop.",
     escribir: "Geen camera? Typ deze code op je iPhone:",

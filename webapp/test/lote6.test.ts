@@ -3,7 +3,7 @@
  *
  * Lote 6 la pintó con el fondo de la bienvenida de iOS, siempre oscura. Desde el 17-nov (Jürgen) sigue el tema de la
  * web —claro u oscuro según el sistema, o el elegido en Ajustes— con el estilo del resto de la app web, y lleva el logo
- * oficial en lugar del cuadrado con degradado.
+ * oficial en lugar del cuadrado con degradado. Desde el rediseño del 28-dic-2026 va en dos columnas, con la Gota, sin tarjeta.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -28,18 +28,23 @@ describe("la entrada sigue el tema de la web", () => {
     // Ningún color escrito a mano salvo el blanco del texto del botón fuerte y del cuadro del QR.
     const colores = [...entrada.matchAll(/#[0-9a-f]{3,8}\b|rgba?\(/gi)].map((m) => m[0].toLowerCase());
     expect(colores.every((c) => c === "#fff"), colores.join(" ")).toBe(true);
-    for (const v of ["var(--card)", "var(--ink)", "var(--ink2)", "var(--fill)"]) expect(entrada).toContain(v);
+    for (const v of ["var(--bg)", "var(--ink)", "var(--ink2)", "var(--fill)"]) expect(entrada).toContain(v);
   });
 
-  it("la caja es una tarjeta de la app web y los botones son los redondos", () => {
-    const caja = entrada.slice(entrada.indexOf(".e-caja {"), entrada.indexOf("}", entrada.indexOf(".e-caja {")));
-    for (const d of ["background: var(--card);", "border: 1px solid var(--card-borde);", "border-radius: var(--radio-tarjeta);", "box-shadow: var(--sombra);"]) {
-      expect(caja).toContain(d);
-    }
-    const btn = entrada.slice(entrada.indexOf(".e-btn {"), entrada.indexOf("}", entrada.indexOf(".e-btn {")));
+  it("dos columnas: la Gota sobre el tinte y los accesos sobre el fondo de la página, con los botones redondos", () => {
+    const regla = (sel: string) => entrada.slice(entrada.indexOf(`${sel} {`), entrada.indexOf("}", entrada.indexOf(`${sel} {`)));
+    expect(regla(".entrada")).toContain("grid-template-columns: 1fr 1fr;");
+    expect(regla(".e-lado")).toContain("background: color-mix(in srgb, var(--fill) 12%, var(--bg));");
+    expect(regla(".e-caja")).not.toMatch(/background|box-shadow|border/);
+    expect(app).toContain('<Gota estado="bienvenida" lado={184} mov="gesto" amplia />');
+    const btn = regla(".e-btn");
     expect(btn).toContain("border-radius: 99px;");
-    expect(btn).toContain("background: var(--suave);");
+    expect(btn).toContain("background: var(--cristal);");
     expect(btn).not.toMatch(/backdrop-filter/);
+  });
+
+  it("en el celular, el QR y el alta esconden la columna de la Gota", () => {
+    expect(entrada).toMatch(/\.entrada:has\(\.e-qr, \.ob\) \.e-lado \{\s*display: none;/);
   });
 });
 
@@ -67,7 +72,8 @@ describe("el logo oficial", () => {
 describe("los tres accesos", () => {
   it("llevan su ícono y el mismo diseño", () => {
     const form = app.slice(app.indexOf('<form method="post" action="/auth/start"'), app.indexOf("</form>"));
-    expect(form.match(/className="e-btn"/g)).toHaveLength(3);
+    expect(form.match(/className="e-btn( e-negro)?"/g)).toHaveLength(3);
+    for (const v of ['name="provider" value="apple"', 'name="provider" value="google"', "t.qr.entrarConIphone", 'name="compartido"']) expect(form).toContain(v);
     expect(form).toContain("<LogoApple />");
     expect(form).toContain("<LogoGoogle />");
     expect(form).toContain("<Smartphone");

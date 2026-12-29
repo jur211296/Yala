@@ -7,6 +7,8 @@ import { Smartphone } from "lucide-react";
 import { lang, texts, privacyUrl, turnstileLang } from "./i18n";
 import { Shell } from "./app/Shell";
 import { Onboarding } from "./app/Onboarding";
+import { Gota } from "./app/mascota/Gota";
+import { tEntrada } from "./i18n/areas/entrada";
 import { QrLogin } from "./QrLogin";
 import { temaEsOscuro } from "./tema";
 
@@ -79,6 +81,8 @@ export function App() {
       </Entrada>
     );
   if (state.kind === "dentro" && !aviso) return <Shell me={state.me} />;
+  // Mientras se sabe si hay sesión no se enseña la entrada: quien ya entró la vería un instante en cada carga.
+  if (state.kind === "cargando" && !aviso && !window.location.pathname.startsWith("/v/")) return <Espera />;
   // Quien escanea el QR con la cámara del iPhone (y no desde Yala) llega aquí: se le explica dónde leerlo.
   if (window.location.pathname.startsWith("/v/")) {
     return (
@@ -116,16 +120,34 @@ export function App() {
 }
 
 /**
- * La entrada de Yala web: el logo oficial sobre una tarjeta, con el tema de la web (claro u oscuro según el sistema, o
- * el elegido en Ajustes) y el estilo del resto de la app web. Desde el 17-nov ya no copia la bienvenida de iOS.
+ * La entrada de Yala web (maqueta aprobada, 28-dic-2026): a un lado la Gota da la bienvenida y al otro, sobre el fondo de
+ * la página, el logo oficial y lo que toque (entrar, el QR, el alta o un aviso). Sigue el tema de la web. En el celular la
+ * Gota va arriba, y con el QR o el alta se esconde para que quepan. Con la Gota oculta queda el lema.
  */
 function Entrada({ children }: { children: ReactNode }) {
   return (
     <main className="entrada">
+      <div className="e-lado">
+        <Gota estado="bienvenida" lado={184} mov="gesto" amplia />
+        <p className="e-lema">{tEntrada.lema}</p>
+        <p className="e-lema-sub">{tEntrada.lemaTexto}</p>
+      </div>
       <div className="e-caja">
         <span className="e-logo" role="img" aria-label="Yala" />
         {children}
       </div>
+    </main>
+  );
+}
+
+/** La espera antes de saber si hay sesión. Sale con un respiro: casi siempre dura menos que un parpadeo. */
+function Espera() {
+  return (
+    <main className="e-espera" aria-busy="true">
+      <Gota estado="sincronizando" lado={72} mov="gesto" amplia />
+      <p className="e-sub" role="status">
+        {t.cargando}
+      </p>
     </main>
   );
 }
@@ -213,7 +235,7 @@ function SsoLogin({ siteKey, onQr }: { siteKey: string; onQr: (token: string, co
       <p className="e-sub">{t.subtitulo}</p>
       <input type="hidden" name="cf-turnstile-response" value={token ?? ""} />
       <div className="e-botones">
-        <button className="e-btn" type="submit" name="provider" value="apple" disabled={!token}>
+        <button className="e-btn e-negro" type="submit" name="provider" value="apple" disabled={!token}>
           <LogoApple />
           {t.apple}
         </button>
@@ -221,9 +243,6 @@ function SsoLogin({ siteKey, onQr }: { siteKey: string; onQr: (token: string, co
           <LogoGoogle />
           {t.google}
         </button>
-        <p className="e-o" aria-hidden="true">
-          {t.qr.otraForma}
-        </p>
         <button className="e-btn" type="button" disabled={!token} onClick={() => token && onQr(token, shared.current?.checked === true)}>
           <Smartphone className="e-ico" aria-hidden="true" />
           {t.qr.entrarConIphone}

@@ -19,6 +19,7 @@ import type { Cuentas as Data, CuentaVista, GrupoDeCuentas } from "../../worker/
 import { alNavegar, CuentaDetalle, debeTodo, HojaCuenta, HojaFormCuenta, IconoCuenta, Marca, subtituloDe, urlCuenta } from "./CuentaDetalle";
 import { money, named } from "./format";
 import { Hoja } from "./Hoja";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { nav, type Direccion } from "./navegacion";
 import { Desactualizado, NoCargo } from "./Shell";
@@ -105,11 +106,12 @@ export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direc
     const url = urlCuenta(nuevaId);
     nav().ir(url, { reemplazar: id !== null });
   };
+  const sinNada = data !== null && todas.length === 0;
   const lista = (
     <div className="cta-lista">
-      {nueva}
+      {sinNada ? null : nueva}
       {!data && error ? <NoCargo onRetry={reintentar} /> : null}
-      {data && todas.length === 0 ? <p className="empty">{t.app.sinCuentas}</p> : null}
+      {sinNada ? <Vacio estado="ayuda" titulo={tc.vacioTitulo} texto={tc.vacioTexto} accion={nueva} /> : null}
       {grupo(null, todas.filter((c) => !c.archivada))}
       {grupo(tc.archivadas, todas.filter((c) => c.archivada), tc.archivadasPie)}
       {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
