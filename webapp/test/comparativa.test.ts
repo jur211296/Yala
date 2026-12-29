@@ -8,14 +8,16 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { statsPeriods } from "../../shared-core/src/logic/stats";
 import type { Estadisticas } from "../src/client/app/estadisticas/tipos";
-import { aplanar, cambioMostrado, conQueSeCompara, construirArbol, DIMENSIONES, eligeContra, leerNiveles, netoDe, type Comparativa, type Mov, type Nodo, type Ref } from "../src/worker/lecturas/comparativa";
+import { aplanar, cambioMostrado, conQueSeCompara, construirArbol, DIMENSIONES, eligeContra, leerNiveles, mesesDeHistoria, netoDe, type Comparativa, type Mov, type Nodo, type Ref } from "../src/worker/lecturas/comparativa";
 import { anteriorA } from "../src/worker/lecturas/estadisticas";
 import type { Calendario, Periodo } from "../src/worker/lecturas/periodos";
 import { world, type World } from "./fakes";
 import { tReportes } from "../src/client/i18n/areas/reportes";
 
-// La pantalla importa `Shell` (con íconos JSX al cargar); aquí solo se prueban sus funciones puras.
+// La pantalla importa `Shell` y la Gota (con íconos JSX al cargar); aquí solo se prueban sus funciones puras.
 vi.mock("../src/client/app/Shell", () => ({ NoCargo: () => null, Desactualizado: () => null, ultimoPedido: () => () => () => undefined }));
+vi.mock("../src/client/app/mascota/GotaDice", () => ({ GotaDice: () => null }));
+vi.mock("../src/client/app/mascota/Vacio", () => ({ Vacio: () => null }));
 const pantalla = (await import(/* @vite-ignore */ new URL("../src/client/app/Reportes.tsx", import.meta.url).href)) as {
   nombreFila: (n: Pick<Nodo, "dimension" | "clave" | "nombre">) => string;
   nombreTramo: (l: { desde: string; hasta: string }, hoy: string) => string;
@@ -25,6 +27,13 @@ const pantalla = (await import(/* @vite-ignore */ new URL("../src/client/app/Rep
   cambioMostrado: typeof cambioMostrado;
   aplanar: typeof aplanar;
   eligeContra: typeof eligeContra;
+  accesoDe: (n: readonly string[]) => string | null;
+  hijosQueSeAbren: (n: Nodo) => Nodo[];
+  guardado: (ingresos: number, neto: number) => number | null;
+  cifrasDe: (d: Pick<Comparativa, "arbol" | "neto">) => Record<"ingresos" | "gastos" | "neto" | "guardaste", { ahora: number | null; antes: number | null }>;
+  loQueMovio: (c: readonly Nodo[], tope?: number) => { nodo: Nodo; cambio: number }[];
+  loQueMasCambio: (c: readonly Nodo[]) => { nodo: Nodo; categoria: Nodo; cambio: number }[];
+  enRegistros: (camino: readonly Pick<Nodo, "dimension" | "clave">[], p: Periodo, home: string) => string | null;
 };
 
 // ─── Las piezas de los tests de Swift ──────────────────────────────────────────────────────────────────────────
@@ -170,6 +179,35 @@ describe("lo que añade la web", () => {
     ["categoria,categoria", null],
     ["categoria,lugar", null],
   ])("los niveles «%s»", (raw, esperado) => expect(leerNiveles(raw)).toEqual(esperado));
+});
+
+describe("seis meses por fila", () => {
+  it("son los seis que terminan en el del período: enteros, y el que va en curso hasta hoy", () => {
+    const de6 = (desde: string, hasta: string, hoy: string) => mesesDeHistoria({ desde, hasta }, hoy).map((m) => [m.desde, m.hasta]);
+    expect(de6("2027-01-01", "2027-01-15", "2027-01-15")).toEqual([
+      ["2026-08-01", "2026-08-31"], ["2026-09-01", "2026-09-30"], ["2026-10-01", "2026-10-31"], ["2026-11-01", "2026-11-30"], ["2026-12-01", "2026-12-31"], ["2027-01-01", "2027-01-15"],
+    ]);
+    // Un rango a mitad de un mes pasado: ese mes va entero.
+    expect(de6("2026-02-03", "2026-02-10", "2027-01-15").at(-1)).toEqual(["2026-02-01", "2026-02-28"]);
+    // Uno que pasa de hoy llega hasta donde llega el rango.
+    expect(de6("2027-01-01", "2027-01-20", "2027-01-15").at(-1)).toEqual(["2027-01-01", "2027-01-20"]);
+  });
+
+  it("cada fila lleva lo suyo de cada mes; lo que solo está en la historia no abre fila", () => {
+    const meses = [[mov(-10, { categoria: food }), mov(-70, { categoria: transport })], [mov(-20, { categoria: food }), mov(900, { categoria: salary, ingresoCat: true })]];
+    const t = construirArbol([mov(-20, { categoria: food })], [], ["tipo", "categoria"], "USD", { meses });
+    expect(t).toHaveLength(1);
+    expect(t[0]!.historia).toEqual([-80, -20]);
+    expect(t[0]!.hijos.map((h) => [h.nombre, h.historia])).toEqual([["Food", [-10, -20]]]);
+  });
+
+  it("una fila en su divisa que tuvo otra en algún mes trae su historia en la principal", () => {
+    const visa = r("Visa");
+    const usd = mov(-10, { cuenta: visa, tarjeta: visa, divisa: "USD", nativo: -10, importe: -38 });
+    const pen = mov(-50, { cuenta: visa, tarjeta: visa, divisa: "PEN", nativo: -50 });
+    expect(construirArbol([usd], [], ["cuenta"], "PEN", { meses: [[usd], [usd]] })[0]).toMatchObject({ importe: -10, historia: [-10, -10] });
+    expect(construirArbol([usd], [], ["cuenta"], "PEN", { meses: [[pen], [usd]] })[0]).toMatchObject({ importe: -10, historia: [-50, -38] });
+  });
 });
 
 describe("con qué se compara", () => {
@@ -325,6 +363,39 @@ describe("la lectura", () => {
     expect(raiz(c, "gasto")!.anterior).toBe(-45);
   });
 
+  it("seis meses de historia, con los meses en cero en su sitio, y las categorías aunque la tabla vaya por cuenta", async () => {
+    const c = await leer({ periodo: "mes", niveles: "tipo,cuenta" });
+    expect(c.meses.map((m) => [m.mes, m.ingresos, m.gastos])).toEqual([["2026-08", 0, 0], ["2026-09", 0, 0], ["2026-10", 0, 0], ["2026-11", 0, expect.any(Number)], ["2026-12", 0, 580], ["2027-01", 5000, 220]]);
+    expect(raiz(c, "gasto")!.historia.slice(-2)).toEqual([-580, -220]);
+    expect(raiz(c, "gasto")!.hijos.find((h) => h.nombre === "BCP")!.historia).toEqual([0, 0, 0, 0, -580, -62]);
+    expect(c.categorias.map((h) => [h.nombre, h.importe, h.anterior])).toEqual([["Comida", -160, -80], ["Transporte", -38, null], [null, -22, null]]);
+    expect(c.categorias[0]!.hijos.map((h) => h.nombre)).toContain("Mercado");
+  });
+
+  it("la historia no cambia los totales ni con qué se compara, tampoco lejos de hoy", async () => {
+    const c = await leer({ periodo: "2021-03-01_2021-03-31" });
+    expect(raiz(c, "gasto")).toMatchObject({ importe: -11, anterior: null, historia: [0, 0, 0, 0, 0, -11] });
+    const todo = await leer({ periodo: "todo" });
+    expect(todo.categorias).toEqual([]);
+    expect(todo.meses.at(-1)).toEqual({ mes: "2027-01", ingresos: 5000, gastos: 220 });
+  });
+
+  it("sin divisa guardada, la historia no decide en cuál se suma", async () => {
+    const otro = await world();
+    const leo = otro.supabase.addUser({ email: "leo@yala.test" });
+    const g = (n: number, dia: string, divisa: string) => ({
+      sync_id: id(`leo ${n}`), date: `${dia}T17:00:00Z`, local_day: dia, amount: -10, currency_code: divisa, note: null, category_ref: null, subcategory_ref: null, account_ref: id("Efectivo"), tag_refs: null,
+      amount_in_preferred_currency: -10, preferred_currency_code: divisa, is_exchange_rate_provisional: false, need_override: null, scheduled_payment_ref: null, balance_adjustment_type: null, transfer_pair_id: null, split_expense_id: null, split_lines_raw: null,
+    });
+    otro.supabase.seed("accounts", leo, [{ sync_id: id("Efectivo"), name: "Efectivo", currency_code: "PEN", type: "General", is_archived: false, exclude_from_statistics: false, is_system_account: false, parent_account_id: null, icon_name: null, color_hex: null }]);
+    otro.supabase.seed("user_preferences", leo, [{ key: "timeZoneIdentifier", value: "America/Lima" }]);
+    otro.supabase.seed("tx_items", leo, [g(1, "2027-01-10", "PEN"), g(2, "2026-09-10", "USD"), g(3, "2026-09-11", "USD"), g(4, "2026-09-12", "USD")]);
+    await otro.socialLogin(leo);
+    const c = (await (await otro.browser.request("/api/reportes/comparativa?periodo=mes")).json()) as Comparativa;
+    expect(c.divisa).toBe("PEN");
+    expect(c.neto.actual).toBe(-10);
+  });
+
   it("en «Este año» solo se compara con el año anterior", async () => {
     const c = await leer({ periodo: "anio", contra: "anio" });
     expect(c.contra).toBe("anterior");
@@ -400,6 +471,57 @@ describe("la pantalla", () => {
     // Sin período anterior, sin sus columnas.
     const todo = await leer("periodo=todo");
     expect(pantalla.csvComparativa(todo, "2027-01-15").split("\n")[0]!.split(",")).toHaveLength(4);
+  });
+});
+
+describe("lo que dice la pantalla de los datos", () => {
+  const cat = (n: string, ahora: number, antes: number | null, subs: [string | null, number, number | null][] = []): Nodo => {
+    const nodo = (dimension: Nodo["dimension"], clave: string | null, importe: number, anterior: number | null, hijos: Nodo[] = []): Nodo => ({
+      id: `${n}/${clave}`, dimension, clave, nombre: clave, icono: null, color: null, ingreso: false, importe: -importe, anterior: anterior === null ? null : -anterior, variacion: null, divisa: null, aproximado: false, anteriorAproximado: false, historia: [], hijos,
+    });
+    return nodo("categoria", n, ahora, antes, subs.map(([s, a, b]) => nodo("subcategoria", s, a, b)));
+  };
+
+  it("«Qué movió tu gasto»: las que más cambiaron, de la que más subió a la que más bajó, sin las que siguen igual", () => {
+    const lista = [cat("A", 10, 5), cat("B", 0, 100), cat("C", 50, 50), cat("D", 30, null), cat("E", 1, 2)];
+    expect(pantalla.loQueMovio(lista).map((x) => [x.nodo.clave, x.cambio])).toEqual([["D", 30], ["A", 5], ["E", -1], ["B", -100]]);
+    expect(pantalla.loQueMovio(lista, 2).map((x) => x.nodo.clave)).toEqual(["D", "B"]);
+  });
+
+  it("«Lo que más cambió»: tres subcategorías, para arriba o para abajo", () => {
+    const lista = [cat("A", 0, 0, [["a1", 10, 0], ["a2", 5, 200], ["a3", 7, 7]]), cat("B", 0, 0, [[null, 90, 40], ["b1", 3, 0]])];
+    expect(pantalla.loQueMasCambio(lista).map((x) => [x.categoria.clave, x.nodo.clave, x.cambio])).toEqual([["A", "a2", -195], ["B", null, 50], ["A", "a1", 10]]);
+  });
+
+  it("«Guardaste»: el % de lo que entró; gastar de más es 0 y sin ingresos no hay cifra", () => {
+    expect(pantalla.guardado(1000, 340)).toBe(34);
+    expect(pantalla.guardado(1000, -50)).toBe(0);
+    expect(pantalla.guardado(0, -50)).toBeNull();
+  });
+
+  it("las cifras: un lado sin nada en el período anterior fue cero; sin nada en ninguno, no hay «antes»", () => {
+    const arbol = construirArbol([mov(1000), mov(-200)], [mov(-100)], ["tipo"], "USD");
+    expect(pantalla.cifrasDe({ arbol, neto: netoDe([mov(1000), mov(-200)], [mov(-100)]) })).toMatchObject({ ingresos: { ahora: 1000, antes: 0 }, gastos: { ahora: 200, antes: 100 }, neto: { ahora: 800, antes: -100 }, guardaste: { ahora: 80, antes: null } });
+    expect(pantalla.cifrasDe({ arbol, neto: netoDe([mov(1000)], []) }).gastos.antes).toBeNull();
+  });
+
+  it("los tres accesos se reconocen por sus niveles; el resto es «Desglosar»", () => {
+    expect(["tipo,categoria,subcategoria", "tipo,categoria", "tipo,necesidad", "tipo,cuenta", "tipo", "tipo,cuenta,categoria", "tipo,etiqueta"].map((n) => pantalla.accesoDe(n.split(",")))).toEqual(["categoria", "categoria", "necesidad", "cuenta", null, null, null]);
+  });
+
+  it("una categoría cuya única fila de debajo es «Sin subcategoría» no se abre", () => {
+    expect(pantalla.hijosQueSeAbren(cat("A", 1, 1, [[null, 1, 1]]))).toEqual([]);
+    expect(pantalla.hijosQueSeAbren(cat("A", 1, 1, [[null, 1, 1], ["a1", 1, 1]]))).toHaveLength(2);
+  });
+
+  it("una fila lleva a Registros solo si su filtro cabe en la dirección", () => {
+    const ir = (...c: [Nodo["dimension"], string | null][]) => pantalla.enRegistros(c.map(([dimension, clave]) => ({ dimension, clave })), { tipo: "mes" }, "panel");
+    const q = (u: string | null) => Object.fromEntries(new URL(u!, "https://x").searchParams);
+    expect(q(ir(["tipo", "gasto"], ["categoria", "c1"], ["subcategoria", "s1"]))).toEqual({ periodo: "mes", categoria: "s1" });
+    expect(q(ir(["tipo", "gasto"], ["cuenta", "k1"], ["categoria", "c1"]))).toEqual({ periodo: "mes", cuenta: "k1", categoria: "c1" });
+    expect(ir(["tipo", "gasto"])).toBeNull();
+    expect(ir(["tipo", "gasto"], ["categoria", null])).toBeNull();
+    expect(ir(["tipo", "gasto"], ["necesidad", "esencial"])).toBeNull();
   });
 });
 

@@ -1,21 +1,339 @@
-/* Reportes › Comparativa (lote 19). La barra de período y «Exportar a CSV» es la de Registros (`registros-filtros.css`). */
+/* Reportes › Comparativa (rediseño del 28-dic-2026, pieza 11). Los valores son los de la maqueta
+   (`docs/propuestas/2026-12-28-rediseno-app-web/reportes.css`) y los colores, los de `styles.css`. Turquesa: entra o
+   mejora. Ámbar: un gasto que subió. Siempre con flecha o signo. La barra de período es la de Registros
+   (`registros-filtros.css`). */
 
-.rep-sub {
-  margin: -6px 0 0;
+.rep-frase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.rep-frase h2,
+.rep-cd h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Con qué se compara y cómo se abre la tabla. */
+.rep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rep-chips button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rep-chips button:hover {
+  color: var(--ink);
+}
+.rep-chips button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+.rep-ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acc);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rep-ir svg {
+  width: 16px;
+  height: 16px;
+}
+:is(.rep-chips button, .rep-ir, .rep-mv, .rep-fila, .rep-tabla th button):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Las cuatro cifras. */
+.rep-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.rep-kpis.una {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rep-kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+}
+.rep-kpi .rep-rot {
+  color: var(--ink2);
+}
+/* Si la cifra no deja sitio, las barras pasan a una segunda línea que no se ve. */
+.rep-kpi > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  height: 30px;
+  overflow: hidden;
+}
+.rep-kpi-v {
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.rep-kpi-v.larga,
+.rep-kpi-v.larga .monto {
+  font-size: 17px;
+}
+.rep-kpi p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.rep-aprox {
+  margin-right: 0.18em;
+  color: var(--ink2);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+.rep-red {
+  white-space: nowrap;
+}
+.rep-cam {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rep-cam svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+.rep-cam.bien {
+  color: var(--in);
+}
+.rep-cam.ojo {
+  color: var(--ambt);
+}
+.rep-seis {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 3px;
+  height: 28px;
+}
+.rep-seis i {
+  width: 6px;
+  border-radius: 2px;
+  background: var(--ant);
+  opacity: 0.7;
+}
+.rep-seis .a {
+  background: var(--fill);
+  opacity: 1;
+}
+
+/* Qué movió tu gasto: barras a los dos lados del cero. */
+.rep-par {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px;
+}
+.rep-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+}
+.cd.rep-cd {
+  padding: 18px 20px;
+}
+.rep-mueve {
+  display: grid;
+  gap: 2px;
+  margin: 10px -10px 0;
+}
+.rep-mv {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 150px) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: start;
-  font-size: 14px;
+}
+.rep-mv .monto {
+  min-width: 104px;
+  text-align: right;
+}
+.rep-mv-n {
+  min-width: 0;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+:is(button.rep-mv, button.rep-fila) {
+  cursor: pointer;
+}
+button.rep-mv:hover {
+  background: var(--suave);
+}
+.rep-dv {
+  position: relative;
+  height: 16px;
+}
+.rep-dv::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 50%;
+  width: 1px;
+  background: var(--ant);
+}
+.rep-dv i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+}
+.rep-dv .sube {
+  left: calc(50% + 1px);
+  background: var(--amb);
+}
+.rep-dv .baja {
+  right: 50%;
+  background: var(--inb);
+}
+.rep-ley {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 12px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.rep-ley span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rep-ley span::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--inb);
+}
+.rep-ley .mas::before {
+  background: var(--amb);
+}
+.circ.rep-disco {
+  width: 28px;
+  height: 28px;
+}
+.rep-punto {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 9px;
+  border-radius: 50%;
 }
 
-.rep-contra {
-  max-width: 520px;
+/* Lo que más cambió. */
+.rep-lista {
+  margin-top: 6px;
+}
+.rep-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.rep-fila + .rep-fila {
+  border-top: 1px solid var(--line);
+}
+.rep-fila .rep-disco {
+  width: 40px;
+  height: 40px;
+}
+.rep-fila .rep-disco svg {
+  width: 20px;
+  height: 20px;
+}
+.rep-fila-t {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.rep-fila-t b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rep-fila-t small {
+  color: var(--ink2);
+  font-size: 13px;
 }
 
-/* Los niveles: chips en una línea que se parte, con «›» entre ellos. */
+/* El detalle. */
+.rep-det {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+.rep-det h2 {
+  margin-right: auto;
+}
+/* «Desglosar»: los niveles en una línea que se parte, con «›» entre ellos. */
 .rep-niveles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 6px;
+  margin-bottom: 14px;
 }
 .rep-nivel {
   display: inline-flex;
@@ -31,11 +349,10 @@
   gap: 2px;
   min-height: 34px;
   padding: 0 4px 0 12px;
-  border: 1px solid var(--cristal-borde);
   border-radius: 99px;
-  background: var(--cristal);
+  background: var(--suave);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 .rep-chip > span {
@@ -74,176 +391,211 @@
   border-radius: 99px;
   background: transparent;
   color: var(--acc);
-  font: 600 14px inherit;
   font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-/* El neto. */
-.rep-neto {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.rep-neto-v {
-  font-family: var(--round);
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-.rep-vacio b {
-  font-size: 16px;
-}
-
-/* La tabla. En escritorio la cabecera se queda pegada bajo la barra de arriba al bajar. */
-.rep-caja {
-  padding: 0;
+.rep-desl {
+  margin: 0 -20px;
+  padding: 0 20px;
+  position: relative;
+  overflow-x: auto;
 }
 .rep-tabla {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 14px;
-}
-.rep-tabla thead th {
-  position: sticky;
-  top: 68px;
-  z-index: 1;
-  padding: 10px;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-  color: var(--ink2);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-}
-.rep-tabla thead th:first-child {
-  border-top-left-radius: var(--radio-tarjeta);
-}
-.rep-tabla thead th:last-child {
-  border-top-right-radius: var(--radio-tarjeta);
-}
-.rep-tabla .num {
-  text-align: right;
-  white-space: nowrap;
+  border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.rep-tabla tbody th,
-.rep-tabla tbody td {
-  padding: 9px 10px;
+.rep-tabla :is(th, td) {
+  height: 46px;
+  padding: 0 0 0 14px;
   border-bottom: 1px solid var(--line);
-  vertical-align: middle;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.rep-tabla thead th {
+  height: 34px;
+  color: var(--ink2);
+  font-size: 13px;
+  white-space: normal;
+}
+.rep-tabla th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.rep-tabla tbody tr:hover {
+  background: var(--suave);
 }
 .rep-tabla tbody tr:last-child > * {
+  border-bottom-color: var(--ant);
+}
+.rep-tabla tbody:last-child tr:last-child > * {
   border-bottom: 0;
 }
-.rep-tabla tbody th {
-  font-weight: 500;
-  text-align: left;
-  width: 100%;
-}
-.rep-tabla tr.n0 > * {
-  font-weight: 700;
-  background: color-mix(in srgb, var(--ink2) 6%, transparent);
-}
-.rep-tabla tr.n0.in th {
-  color: var(--in);
-}
-.rep-tabla tr.n0.out th {
-  color: var(--owe);
-}
-.rep-tabla tr.n2 > *,
-.rep-tabla tr.n3 > * {
-  font-size: 13px;
-}
-.rep-tabla tr.n3 th {
-  color: var(--ink2);
-}
-.rep-pl,
-.rep-hoja {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  max-width: 100%;
-  text-align: left;
-}
-.rep-pl {
+.rep-tabla tfoot > tr > * {
+  height: 52px;
   border: 0;
-  padding: 0;
+  font-weight: 600;
+}
+.rep-tabla th > :is(button, div) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 45px;
+  padding: 4px 0;
+  border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-weight: 500;
+  text-align: left;
+}
+.rep-tabla th > button {
   cursor: pointer;
 }
-.rep-hoja {
-  padding-left: 22px;
+.rep-tabla .rep-disco {
+  width: 26px;
+  height: 26px;
+}
+.rep-nom {
+  min-width: 0;
+  max-width: 280px;
+  line-height: 1.2;
+  white-space: normal;
+  /* `break-word` y no `anywhere`: la columna guarda el ancho de su palabra más larga y, si no cabe, la tabla se desliza. */
+  overflow-wrap: break-word;
 }
 .rep-flecha {
-  flex: 0 0 auto;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  color: var(--ink2);
+}
+.rep-flecha svg {
   width: 16px;
   height: 16px;
-  color: var(--ink2);
-  transition: transform 0.15s ease;
+  transition: transform 0.2s;
 }
-.rep-pl[aria-expanded="true"] .rep-flecha {
+[aria-expanded="true"] > .rep-flecha svg {
   transform: rotate(90deg);
 }
-.rep-ic {
-  flex: 0 0 auto;
+.rep-tabla .n0 th > *,
+.rep-tabla tfoot th > * {
+  font-weight: 600;
 }
-.rep-dot {
-  flex: 0 0 auto;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+.rep-tabla .n1 th > * {
+  padding-left: 14px;
 }
-.rep-c.good {
-  color: var(--in);
+.rep-tabla .n2 th > * {
+  padding-left: 42px;
+  color: var(--ink2);
 }
-.rep-c.bad {
-  color: var(--owe);
+.rep-tabla .n3 th > * {
+  padding-left: 62px;
+  color: var(--ink2);
+}
+.rep-tabla :is(.n1, .n2, .n3) .monto {
+  font-weight: 500;
+}
+.rep-tabla tbody .rep-c-a .monto {
+  color: var(--ink2);
+  font-weight: 400;
+}
+.rep-tabla .rep-c-s {
+  width: 90px;
+  white-space: nowrap;
+}
+.rep-tabla td .rep-cam {
+  vertical-align: middle;
+}
+.rep-tabla .rep-seis {
+  height: 22px;
+  vertical-align: middle;
 }
 
-/* Con la barra lateral y poco ancho (una tableta) no caben las cinco columnas: se va el cambio en dinero, que el % ya
-   cuenta, y si aun así no cabe, la tabla se desliza de lado en vez de cortarse. */
-@media (max-width: 960px) {
-  .rep-tabla .rep-cam {
+@media (max-width: 1279px) {
+  .rep-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1120px) {
+  .rep-par {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* La diferencia es la primera que se va: el cambio ya la cuenta en %. */
+@media (max-width: 860px) {
+  .rep-tabla .rep-c-d {
     display: none;
   }
-  .rep-caja {
-    overflow-x: auto;
-  }
-  .rep-tabla thead th {
-    position: static;
-  }
 }
 
-/* En el celular: sin la columna del período anterior ni la del cambio en dinero; queda el %. La barra de arriba no es
-   pegajosa, así que la cabecera tampoco. */
+/* En el celular quedan el nombre, el importe y el cambio. */
 @media (max-width: 760px) {
-  .rep-tabla .rep-ant,
-  .rep-tabla .rep-cam {
+  .rep-kpis {
+    gap: 10px;
+  }
+  .rep-kpi {
+    padding: 14px;
+  }
+  .rep-kpi .rep-seis,
+  .rep-tabla :is(.rep-c-s, .rep-c-a) {
     display: none;
   }
-  .rep-tabla thead th {
-    position: static;
+  .rep-chips button {
+    padding: 0 11px;
   }
-  .rep-tabla tbody th,
-  .rep-tabla tbody td {
-    padding: 10px 8px;
+  .rep-det h2 {
+    flex: 1 0 100%;
   }
-  .rep-tabla tbody th {
-    white-space: normal;
+  .cd.rep-cd {
+    padding: 16px;
   }
-  .rep-neto-v {
-    font-size: 26px;
+  .rep-mv {
+    grid-template-columns: 28px minmax(0, 1.6fr) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .rep-mv .monto {
+    min-width: 84px;
+  }
+  .rep-desl {
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .rep-tabla :is(th, td) {
+    padding-left: 8px;
+  }
+  .rep-tabla th > :is(button, div) {
+    gap: 6px;
+  }
+  .rep-tabla .n1 th > * {
+    padding-left: 4px;
+  }
+  .rep-tabla .n2 th > * {
+    padding-left: 26px;
+  }
+  .rep-tabla .n3 th > * {
+    padding-left: 38px;
+  }
+  .rep-tabla :is(.n2, .n3) .rep-disco {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .rep-kpis {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rep-flecha {
+  .rep-flecha svg {
     transition: none;
   }
 }

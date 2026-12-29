@@ -14,6 +14,9 @@
  * - «Con el año pasado»: los mismos días un año antes (`sameIntervalPreviousYear`); el 29 de febrero cae en el 28.
  * - «Todo el tiempo» no se compara.
  *
+ * La página enseña además seis meses de historia (`meses` y `Nodo.historia`) y qué categorías movieron el gasto
+ * (`categorias`). Nada de eso cambia las cifras de los dos períodos: la historia se lee aparte.
+ *
  * Tres diferencias a propósito con la app:
  * - Las filas se agrupan por el identificador, no por el nombre: dos categorías que se llamen igual no se juntan.
  * - Una etiqueta, una divisa o una necesidad debajo de «Ingresos» es de ingresos. En la app esas filas son siempre de
@@ -23,7 +26,7 @@
  */
 import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
-import { addDays, InvalidInputError, monthEnd, type Day } from "../../../../shared-core/src/logic/dates";
+import { addDays, addMonths, InvalidInputError, monthEnd, type Day } from "../../../../shared-core/src/logic/dates";
 import { buildRateBook, utcDateKey } from "../../../../shared-core/src/logic/fx";
 import type { GroupAdjustment } from "../../../../shared-core/src/logic/groups";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
@@ -110,6 +113,11 @@ export interface Nodo {
   divisa: string | null;
   aproximado: boolean;
   anteriorAproximado: boolean;
+  /**
+   * Lo de cada uno de los `MESES` de la historia, del más viejo al más nuevo y con el signo de `importe`. Es para dibujar
+   * sus alturas, no para leerlas: una fila que va en su divisa y tuvo otra en algún mes las trae en la principal.
+   */
+  historia: number[];
   hijos: Nodo[];
 }
 
@@ -153,20 +161,24 @@ interface Grupo {
   k: Clave;
   ahora: Mov[];
   antes: Mov[];
+  meses: Mov[][];
 }
 
-function agrupar(actual: readonly Mov[], anterior: readonly Mov[], dimension: Dimension, lado: boolean | null): Grupo[] {
+function agrupar(actual: readonly Mov[], anterior: readonly Mov[], meses: readonly (readonly Mov[])[], dimension: Dimension, lado: boolean | null): Grupo[] {
   const out = new Map<string, Grupo>();
+  const idDe = (k: Clave) => `${k.clave ?? ""}|${k.ingreso ? 1 : 0}`;
   const meter = (m: Mov, cual: "ahora" | "antes") => {
     for (const k of clavesDe(m, dimension, lado)) {
-      const id = `${k.clave ?? ""}|${k.ingreso ? 1 : 0}`;
-      const g = out.get(id) ?? { k, ahora: [], antes: [] };
+      const id = idDe(k);
+      const g = out.get(id) ?? { k, ahora: [], antes: [], meses: meses.map(() => []) };
       g[cual].push(m);
       out.set(id, g);
     }
   };
   actual.forEach((m) => meter(m, "ahora"));
   anterior.forEach((m) => meter(m, "antes"));
+  // Lo que solo aparece en la historia no abre fila: la tabla es la de los dos períodos.
+  meses.forEach((movs, i) => movs.forEach((m) => clavesDe(m, dimension, lado).forEach((k) => out.get(idDe(k))?.meses[i]!.push(m))));
   return [...out.values()];
 }
 
@@ -185,13 +197,13 @@ export function construirArbol(
   anterior: readonly Mov[],
   niveles: readonly Dimension[],
   divisaPrincipal: string,
-  opts: { porCambio?: boolean; lado?: boolean | null; camino?: string } = {},
+  opts: { porCambio?: boolean; lado?: boolean | null; camino?: string; /** Los movimientos de cada mes de la historia. */ meses?: readonly (readonly Mov[])[] } = {},
 ): Nodo[] {
   const [dimension, ...resto] = niveles;
   if (!dimension) return [];
   const principal = divisaPrincipal.toUpperCase();
 
-  const nodos = agrupar(actual, anterior, dimension, opts.lado ?? null).map(({ k, ahora, antes }): Nodo => {
+  const nodos = agrupar(actual, anterior, opts.meses ?? [], dimension, opts.lado ?? null).map(({ k, ahora, antes, meses }): Nodo => {
     const divisas = new Set([...ahora, ...antes].map((m) => m.divisa));
     // Una tarjeta con varias divisas suma en la principal y lleva «≈» si algo se convirtió; con todo en una, como
     // cualquier cuenta.
@@ -212,6 +224,7 @@ export function construirArbol(
     const previo = antes.length === 0 ? null : b.valor;
     const id = `${opts.camino ?? ""}/${dimension}:${k.clave ?? "-"}:${k.ingreso ? 1 : 0}`;
     const divisa = dimension === "divisa" ? k.clave : dimension !== "cuenta" ? null : convierteTarjeta ? principal : ((ahora[0] ?? antes[0])?.divisa ?? null);
+    const enSuDivisa = nativo && meses.every((movs) => movs.every((m) => m.divisa === divisa));
     return {
       id,
       dimension,
@@ -226,7 +239,9 @@ export function construirArbol(
       divisa,
       aproximado: a.aproximado,
       anteriorAproximado: antes.length > 0 && b.aproximado,
+      historia: meses.map((movs) => round2(movs.reduce((s, m) => s + (enSuDivisa ? m.nativo : m.importe), 0))),
       hijos: construirArbol(ahora, antes, resto, principal, {
+        meses,
         porCambio: opts.porCambio,
         lado: CON_LADO.has(dimension) ? k.ingreso : (opts.lado ?? null),
         camino: id,
@@ -284,7 +299,18 @@ export function eligeContra(p: Periodo): boolean {
   return p.tipo !== "anio" && p.tipo !== "anio_pasado" && p.tipo !== "todo";
 }
 
+/** Cuántos meses de historia lleva cada fila. */
+export const MESES = 6;
 
+/** Los seis meses que terminan en el del período, del más viejo al más nuevo. Enteros, salvo el que va en curso. */
+export function mesesDeHistoria({ hasta }: Limites, hoy: Day): Limites[] {
+  const tope = hasta > hoy ? hasta : hoy;
+  return Array.from({ length: MESES }, (_, i) => {
+    const desde = addMonths(hasta, i + 1 - MESES);
+    const fin = monthEnd(desde);
+    return { desde, hasta: fin < tope ? fin : tope };
+  });
+}
 
 // ─── Del movimiento guardado a `Mov` ───────────────────────────────────────────────────────────────────────────
 
@@ -362,6 +388,10 @@ export interface Comparativa {
   anterior: Limites | null;
   neto: Neto;
   arbol: Nodo[];
+  /** Los seis meses que terminan en el del período («2027-01»). Los gastos, en positivo. */
+  meses: { mes: string; ingresos: number; gastos: number }[];
+  /** Los gastos por categoría y subcategoría, por lo que cambiaron, sea cual sea el nivel de la tabla. Vacío sin comparar. */
+  categorias: Nodo[];
   /** Movimientos del período que no suman: Yala no reconoce su divisa. */
   sin_convertir: number;
   incompleto: boolean;
@@ -369,18 +399,26 @@ export interface Comparativa {
 
 /**
  * Los movimientos de los dos tramos, sin repetir, con las tasas y los grupos para sumarlos. Copia de `preparar` y
- * `leerTramos` de `estadisticas.ts`, que no se exportan: si cambias una, cambia la otra.
+ * `leerTramos` de `estadisticas.ts`, que no se exportan: si cambias una, cambia la otra. `historia` se lee aparte, solo en
+ * lo que los tramos no traen: así no les quita filas del tope ni decide la divisa.
  */
-async function preparar(ctx: ToolContext, tramos: Limites[], cal: Awaited<ReturnType<typeof calendarioDe>>) {
+async function preparar(ctx: ToolContext, tramos: Limites[], historia: Limites, cal: Awaited<ReturnType<typeof calendarioDe>>) {
   const juntos: Limites[] = [];
   for (const t of [...tramos].sort((a, b) => (a.desde < b.desde ? -1 : 1))) {
     const ultimo = juntos[juntos.length - 1];
     if (ultimo && t.desde <= addDays(ultimo.hasta, 31)) ultimo.hasta = t.hasta > ultimo.hasta ? t.hasta : ultimo.hasta;
     else juntos.push({ ...t });
   }
-  const [lookup, leidos] = await Promise.all([loadLookup(ctx), Promise.all(juntos.map((t) => loadTxInRange(ctx, t.desde, t.hasta, cal.tz)))]);
-  const rows = [...new Map(leidos.flatMap((x) => x.rows).map((t) => [t.sync_id, t])).values()];
-  const { code } = resolvePreferredCurrency(cal.prefs, rows.map((t) => t.preferred_currency_code));
+  let falta: Limites | null = historia;
+  for (const t of [...juntos].reverse()) {
+    if (falta && t.desde <= falta.hasta && t.hasta >= falta.hasta) falta = t.desde > falta.desde ? { desde: falta.desde, hasta: addDays(t.desde, -1) } : null;
+  }
+  const leer = (t: Limites) => loadTxInRange(ctx, t.desde, t.hasta, cal.tz);
+  const [lookup, leidos, viejos] = await Promise.all([loadLookup(ctx), Promise.all(juntos.map(leer)), falta && leer(falta)]);
+  const sinRepetir = (lista: typeof leidos) => [...new Map(lista.flatMap((x) => x.rows).map((t) => [t.sync_id, t])).values()];
+  const { code } = resolvePreferredCurrency(cal.prefs, sinRepetir(leidos).map((t) => t.preferred_currency_code));
+  if (viejos) leidos.push(viejos);
+  const rows = sinRepetir(leidos);
   // Las tasas pesan: solo las de los días que hacen falta.
   const dias = rows
     .filter((t) => t.split_expense_id !== null || storedConversionMissing(t) || (t.preferred_currency_code ?? "PEN").toUpperCase() !== code)
@@ -405,7 +443,8 @@ export async function comparativa(ctx: ToolContext, q: URLSearchParams): Promise
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
   const anterior = conQueSeCompara(periodo, contra, cal);
-  const { lookup, rows, truncated, sctx } = await preparar(ctx, anterior ? [lim, anterior] : [lim], cal);
+  const tramos = mesesDeHistoria(lim, cal.hoy);
+  const { lookup, rows, truncated, sctx } = await preparar(ctx, anterior ? [lim, anterior] : [lim], { desde: tramos[0]!.desde, hasta: tramos[MESES - 1]!.hasta }, cal);
   const filtradas = onScreen(rows, lookup).filter(filtroDe(q, lookup));
   // Un rango propio que pasa de hoy suma también lo fechado después, como Estadísticas.
   const pctx: StatsContext = { ...sctx, today: lim.hasta > cal.hoy ? lim.hasta : cal.hoy };
@@ -416,6 +455,9 @@ export async function comparativa(ctx: ToolContext, q: URLSearchParams): Promise
       .map((f) => movDe(f, lookup, sctx.groups, tarjetas));
   const ahora = movs(lim);
   const antes = anterior ? movs(anterior) : [];
+  const historia = tramos.map(movs);
+  const suma = (lista: readonly Mov[], ingreso: boolean) => round2(lista.reduce((s, m) => s + (m.ingreso === ingreso ? (ingreso ? m.importe : -m.importe) : 0), 0));
+  const deGasto = (lista: readonly Mov[]) => lista.filter((m) => !m.ingreso);
 
   return {
     periodo: escribirPeriodo(periodo),
@@ -426,7 +468,9 @@ export async function comparativa(ctx: ToolContext, q: URLSearchParams): Promise
     actual: lim,
     anterior,
     neto: netoDe(ahora, anterior ? antes : null),
-    arbol: construirArbol(ahora, antes, niveles, sctx.preferredCurrency, { porCambio: anterior !== null }),
+    arbol: construirArbol(ahora, antes, niveles, sctx.preferredCurrency, { porCambio: anterior !== null, meses: historia }),
+    meses: tramos.map((t, i) => ({ mes: t.desde.slice(0, 7), ingresos: suma(historia[i]!, true), gastos: suma(historia[i]!, false) })),
+    categorias: anterior ? construirArbol(deGasto(ahora), deGasto(antes), ["categoria", "subcategoria"], sctx.preferredCurrency, { porCambio: true }) : [],
     sin_convertir: filtradas.filter((t) => {
       const dia = eligibleForStats(t, lookup, pctx.today, cal.tz);
       return dia !== null && dia >= lim.desde && dia <= lim.hasta && !sctx.groups.isSuppressed(t) && preferredAmount(t, sctx.preferredCurrency, sctx.rates, sctx.groups) === null;

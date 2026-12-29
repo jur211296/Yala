@@ -1,15 +1,15 @@
 /**
  * Textos de Reportes › Comparativa (lote 19 de la auditoría del 16-dic-2026). Casi todo sale de la app, con su clave:
  * `tab.reports`, `report.tab.comparative`, `report.*` (filas «Sin …», niveles, «Desglosar»), `report.l18.*` (con qué se
- * compara, el neto, el cambio), `more.subtitle.comparative`, `export.exportToCSV`, `common.name` y
- * `records.l8b.duplicates.removeConfirm` («Quitar»). Lo nuevo de la web: subir y bajar un nivel, y las cabeceras del CSV.
+ * compara, el neto, el cambio), `export.exportToCSV`, `common.name` y `records.l8b.duplicates.removeConfirm` («Quitar»).
+ * Lo nuevo de la web: subir y bajar un nivel, las cabeceras del CSV y, desde el rediseño del 28-dic-2026, «Qué movió tu
+ * gasto», las cifras, el detalle y lo que dice la Gota.
  */
 import { deArea, type PorIdioma } from "./comun";
 
 interface Base {
   reportes: string;
   comparativa: string;
-  subtitulo: string;
   ingresos: string;
   gastos: string;
   flujoNeto: string;
@@ -35,23 +35,58 @@ interface Base {
   nuevo: string;
   teQuedo: string;
   teFalto: string;
-  netoExplica: string;
   nombre: string;
   exportar: string;
+  /** «Qué movió tu gasto»: el título y la leyenda. */
+  queMovio: string;
+  gastasteMenos: string;
+  gastasteMas: string;
+  masCambio: string;
+  /** La tabla: título, abrir o plegar, y sus columnas. */
+  detalle: string;
+  abrirTodo: string;
+  plegarTodo: string;
+  seisMeses: string;
+  diferencia: string;
+  /** La cuarta cifra y su cambio, en puntos. */
+  guardaste: string;
+  punto: string;
+  /** «%@ puntos». */
+  puntos: string;
+  /** «antes %@». */
+  antes: string;
+  verRegistros: string;
+  preguntale: string;
+  /** El período de las frases, con su preposición: un mes («en %@») u otro tramo. */
+  enMes: string;
+  otroPeriodo: string;
+  /** Lo que dice la Gota: %1$@ el dinero y %2$@ el período. */
+  fraseMas: string;
+  fraseMenos: string;
+  fraseIgual: string;
+  /** %1$@ la categoría y %2$@ el dinero. */
+  masSubio: string;
+  masBajo: string;
   csv: { nivel: string; divisa: string; actual: string; anterior: string };
 }
 
 const fmt = (s: string, ...v: string[]) => v.reduce((out, x, i) => out.replace(`%${i + 1}$@`, x), s).replace("%@", v[0] ?? "");
 
-function textos(b: Base) {
-  return { ...b, conAnio: (x: string) => fmt(b.conAnio, x), comparado: (a: string, x: string) => fmt(b.comparado, a, x) };
+function textos({ punto, puntos, ...b }: Base) {
+  return {
+    ...b,
+    conAnio: (x: string) => fmt(b.conAnio, x),
+    comparado: (a: string, x: string) => fmt(b.comparado, a, x),
+    enMes: (mes: string) => fmt(b.enMes, mes),
+    /** Un cambio en puntos; `n` ya escrito en el idioma de la página. */
+    enPuntos: (n: string) => (n === "1" ? punto : fmt(puntos, n)),
+  };
 }
 export type Reportes = ReturnType<typeof textos>;
 
 const ES_BASE: Base = {
   reportes: "Reportes",
   comparativa: "Comparativa",
-  subtitulo: "¿Gastaste más o menos que el mes pasado?",
   ingresos: "Ingresos",
   gastos: "Gastos",
   flujoNeto: "Flujo neto",
@@ -75,9 +110,30 @@ const ES_BASE: Base = {
   nuevo: "nuevo",
   teQuedo: "Te quedó",
   teFalto: "Te faltó",
-  netoExplica: "Ingresos menos gastos.",
   nombre: "Nombre",
   exportar: "Exportar a CSV",
+  queMovio: "Qué movió tu gasto",
+  gastasteMenos: "Gastaste menos",
+  gastasteMas: "Gastaste más",
+  masCambio: "Lo que más cambió",
+  detalle: "El detalle",
+  abrirTodo: "Abrir todo",
+  plegarTodo: "Plegar todo",
+  seisMeses: "6 meses",
+  diferencia: "Diferencia",
+  guardaste: "Guardaste de lo que entró",
+  punto: "1 punto",
+  puntos: "%@ puntos",
+  antes: "antes %@",
+  verRegistros: "Ver en Registros",
+  preguntale: "Pregúntale a Yala IA",
+  enMes: "en %@",
+  otroPeriodo: "en el período anterior",
+  fraseMas: "Gastaste %1$@ más que %2$@.",
+  fraseMenos: "Gastaste %1$@ menos que %2$@.",
+  fraseIgual: "Gastaste lo mismo que %2$@.",
+  masSubio: "Lo que más subió fue %1$@, con %2$@.",
+  masBajo: "Lo que más bajó fue %1$@, con %2$@.",
   csv: { nivel: "Nivel", divisa: "Moneda", actual: "Período", anterior: "Período anterior" },
 };
 const ES = textos(ES_BASE);
@@ -85,7 +141,6 @@ const ES = textos(ES_BASE);
 const EN_BASE: Base = {
   reportes: "Reports",
   comparativa: "Comparative",
-  subtitulo: "Did you spend more or less than last month?",
   ingresos: "Income",
   gastos: "Expenses",
   flujoNeto: "Net flow",
@@ -109,9 +164,30 @@ const EN_BASE: Base = {
   nuevo: "new",
   teQuedo: "Left over",
   teFalto: "Short by",
-  netoExplica: "Income minus expenses.",
   nombre: "Name",
   exportar: "Export to CSV",
+  queMovio: "What moved your spending",
+  gastasteMenos: "You spent less",
+  gastasteMas: "You spent more",
+  masCambio: "What changed the most",
+  detalle: "The details",
+  abrirTodo: "Expand all",
+  plegarTodo: "Collapse all",
+  seisMeses: "6 months",
+  diferencia: "Difference",
+  guardaste: "Saved from what came in",
+  punto: "1 point",
+  puntos: "%@ points",
+  antes: "before %@",
+  verRegistros: "See in Records",
+  preguntale: "Ask Yala IA",
+  enMes: "in %@",
+  otroPeriodo: "in the previous period",
+  fraseMas: "You spent %1$@ more than %2$@.",
+  fraseMenos: "You spent %1$@ less than %2$@.",
+  fraseIgual: "You spent the same as %2$@.",
+  masSubio: "The biggest increase was %1$@, with %2$@.",
+  masBajo: "The biggest drop was %1$@, with %2$@.",
   csv: { nivel: "Level", divisa: "Currency", actual: "Period", anterior: "Previous period" },
 };
 const EN = textos(EN_BASE);
@@ -119,7 +195,6 @@ const EN = textos(EN_BASE);
 const PT_BR_BASE: Base = {
   reportes: "Relatórios",
   comparativa: "Comparativo",
-  subtitulo: "Você gastou mais ou menos que no mês passado?",
   ingresos: "Receitas",
   gastos: "Despesas",
   flujoNeto: "Fluxo líquido",
@@ -143,23 +218,43 @@ const PT_BR_BASE: Base = {
   nuevo: "novo",
   teQuedo: "Sobrou",
   teFalto: "Faltou",
-  netoExplica: "Receitas menos despesas.",
   nombre: "Nome",
   exportar: "Exportar para CSV",
+  queMovio: "O que mudou nos seus gastos",
+  gastasteMenos: "Você gastou menos",
+  gastasteMas: "Você gastou mais",
+  masCambio: "O que mais mudou",
+  detalle: "Os detalhes",
+  abrirTodo: "Abrir tudo",
+  plegarTodo: "Recolher tudo",
+  seisMeses: "Últimos 6 meses",
+  diferencia: "Diferença",
+  guardaste: "Você guardou do que entrou",
+  punto: "1 ponto",
+  puntos: "%@ pontos",
+  antes: "antes: %@",
+  verRegistros: "Ver em Registros",
+  preguntale: "Pergunte à Yala IA",
+  enMes: "em %@",
+  otroPeriodo: "no período anterior",
+  fraseMas: "Você gastou %1$@ a mais que %2$@.",
+  fraseMenos: "Você gastou %1$@ a menos que %2$@.",
+  fraseIgual: "Você gastou o mesmo que %2$@.",
+  masSubio: "O que mais subiu foi %1$@, com %2$@.",
+  masBajo: "O que mais caiu foi %1$@, com %2$@.",
   csv: { nivel: "Nível", divisa: "Moeda", actual: "Período", anterior: "Período de comparação" },
 };
 
 export const TEXTOS: PorIdioma<Reportes> = {
   es: ES,
   "es-419": ES,
-  "es-AR": textos({ ...ES_BASE, todoTitulo: "Para comparar, elegí un mes o un año" }),
+  "es-AR": textos({ ...ES_BASE, todoTitulo: "Para comparar, elegí un mes o un año", preguntale: "Preguntale a Yala IA" }),
   "es-ES": ES,
   en: EN,
   "en-GB": textos({ ...EN_BASE, sinCategoria: "Uncategorised" }),
   de: textos({
     reportes: "Berichte",
     comparativa: "Vergleich",
-    subtitulo: "Mehr oder weniger ausgegeben als letzten Monat?",
     ingresos: "Einnahmen",
     gastos: "Ausgaben",
     flujoNeto: "Netto-Cashflow",
@@ -183,15 +278,35 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "neu",
     teQuedo: "Übrig geblieben",
     teFalto: "Gefehlt",
-    netoExplica: "Einnahmen minus Ausgaben.",
     nombre: "Name",
     exportar: "Als CSV exportieren",
+    queMovio: "Was deine Ausgaben verändert hat",
+    gastasteMenos: "Weniger ausgegeben",
+    gastasteMas: "Mehr ausgegeben",
+    masCambio: "Die größten Änderungen",
+    detalle: "Die Details",
+    abrirTodo: "Alles öffnen",
+    plegarTodo: "Alles schließen",
+    seisMeses: "6 Monate",
+    diferencia: "Differenz",
+    guardaste: "Von den Einnahmen gespart",
+    punto: "1 Punkt",
+    puntos: "%@ Punkte",
+    antes: "vorher %@",
+    verRegistros: "Bei Einträgen ansehen",
+    preguntale: "Yala IA fragen",
+    enMes: "im %@",
+    otroPeriodo: "im Vorzeitraum",
+    fraseMas: "Du hast %1$@ mehr ausgegeben als %2$@.",
+    fraseMenos: "Du hast %1$@ weniger ausgegeben als %2$@.",
+    fraseIgual: "Du hast genauso viel ausgegeben wie %2$@.",
+    masSubio: "Am stärksten gestiegen: %1$@ mit %2$@.",
+    masBajo: "Am stärksten gesunken: %1$@ mit %2$@.",
     csv: { nivel: "Ebene", divisa: "Währung", actual: "Zeitraum", anterior: "Vorzeitraum" },
   }),
   fr: textos({
     reportes: "Rapports",
     comparativa: "Comparatif",
-    subtitulo: "As-tu dépensé plus ou moins que le mois dernier ?",
     ingresos: "Revenus",
     gastos: "Dépenses",
     flujoNeto: "Flux net",
@@ -215,15 +330,35 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nouveau",
     teQuedo: "Il t'est resté",
     teFalto: "Il t'a manqué",
-    netoExplica: "Revenus moins dépenses.",
     nombre: "Nom",
     exportar: "Exporter en CSV",
+    queMovio: "Ce qui a fait bouger tes dépenses",
+    gastasteMenos: "Tu as dépensé moins",
+    gastasteMas: "Tu as dépensé plus",
+    masCambio: "Ce qui a le plus changé",
+    detalle: "Le détail",
+    abrirTodo: "Tout ouvrir",
+    plegarTodo: "Tout replier",
+    seisMeses: "6 mois",
+    diferencia: "Différence",
+    guardaste: "Mis de côté sur ce qui est entré",
+    punto: "1 point",
+    puntos: "%@ points",
+    antes: "avant %@",
+    verRegistros: "Voir dans Enregistrements",
+    preguntale: "Demande à Yala IA",
+    enMes: "%@",
+    otroPeriodo: "la période précédente",
+    fraseMas: "Par rapport à %2$@, tu as dépensé %1$@ de plus.",
+    fraseMenos: "Par rapport à %2$@, tu as dépensé %1$@ de moins.",
+    fraseIgual: "Par rapport à %2$@, tu as dépensé autant.",
+    masSubio: "La plus forte hausse : %1$@, avec %2$@.",
+    masBajo: "La plus forte baisse : %1$@, avec %2$@.",
     csv: { nivel: "Niveau", divisa: "Devise", actual: "Période", anterior: "Période précédente" },
   }),
   it: textos({
     reportes: "Rapporti",
     comparativa: "Comparativo",
-    subtitulo: "Hai speso più o meno del mese scorso?",
     ingresos: "Entrate",
     gastos: "Spese",
     flujoNeto: "Flusso netto",
@@ -247,15 +382,35 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nuovo",
     teQuedo: "Ti è rimasto",
     teFalto: "Ti è mancato",
-    netoExplica: "Entrate meno uscite.",
     nombre: "Nome",
     exportar: "Esporta in CSV",
+    queMovio: "Cosa ha mosso le tue spese",
+    gastasteMenos: "Hai speso meno",
+    gastasteMas: "Hai speso di più",
+    masCambio: "Cosa è cambiato di più",
+    detalle: "Il dettaglio",
+    abrirTodo: "Apri tutto",
+    plegarTodo: "Chiudi tutto",
+    seisMeses: "6 mesi",
+    diferencia: "Differenza",
+    guardaste: "Messo da parte di ciò che è entrato",
+    punto: "1 punto",
+    puntos: "%@ punti",
+    antes: "prima %@",
+    verRegistros: "Vedi in Registri",
+    preguntale: "Chiedi a Yala IA",
+    enMes: "a %@",
+    otroPeriodo: "al periodo precedente",
+    fraseMas: "Hai speso %1$@ in più rispetto %2$@.",
+    fraseMenos: "Hai speso %1$@ in meno rispetto %2$@.",
+    fraseIgual: "Nessuna differenza di spesa rispetto %2$@.",
+    masSubio: "L'aumento maggiore è %1$@, con %2$@.",
+    masBajo: "Il calo maggiore è %1$@, con %2$@.",
     csv: { nivel: "Livello", divisa: "Valuta", actual: "Periodo", anterior: "Periodo precedente" },
   }),
   ja: textos({
     reportes: "レポート",
     comparativa: "比較",
-    subtitulo: "先月より多く使った？少なかった？",
     ingresos: "収入",
     gastos: "支出",
     flujoNeto: "純フロー",
@@ -279,15 +434,35 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "新規",
     teQuedo: "残った額",
     teFalto: "足りなかった額",
-    netoExplica: "収入から支出を引いた額です。",
     nombre: "名前",
     exportar: "CSVにエクスポート",
+    queMovio: "支出が動いた理由",
+    gastasteMenos: "支出が減った",
+    gastasteMas: "支出が増えた",
+    masCambio: "いちばん変わったもの",
+    detalle: "内訳",
+    abrirTodo: "すべて開く",
+    plegarTodo: "すべて閉じる",
+    seisMeses: "6か月",
+    diferencia: "差額",
+    guardaste: "収入のうち残した割合",
+    punto: "1ポイント",
+    puntos: "%@ポイント",
+    antes: "前回 %@",
+    verRegistros: "記録で見る",
+    preguntale: "Yala IAに聞く",
+    enMes: "%@",
+    otroPeriodo: "前の期間",
+    fraseMas: "%2$@より支出が%1$@増えました。",
+    fraseMenos: "%2$@より支出が%1$@減りました。",
+    fraseIgual: "支出は%2$@と同じです。",
+    masSubio: "いちばん増えたのは%1$@で、%2$@です。",
+    masBajo: "いちばん減ったのは%1$@で、%2$@です。",
     csv: { nivel: "階層", divisa: "通貨", actual: "期間", anterior: "前の期間" },
   }),
   nl: textos({
     reportes: "Rapporten",
     comparativa: "Vergelijking",
-    subtitulo: "Meer of minder uitgegeven dan vorige maand?",
     ingresos: "Inkomsten",
     gastos: "Uitgaven",
     flujoNeto: "Nettostroom",
@@ -311,15 +486,35 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nieuw",
     teQuedo: "Overgebleven",
     teFalto: "Tekort",
-    netoExplica: "Inkomsten min uitgaven.",
     nombre: "Naam",
     exportar: "Exporteren naar CSV",
+    queMovio: "Wat je uitgaven veranderde",
+    gastasteMenos: "Minder uitgegeven",
+    gastasteMas: "Meer uitgegeven",
+    masCambio: "Wat het meest veranderde",
+    detalle: "De details",
+    abrirTodo: "Alles openen",
+    plegarTodo: "Alles inklappen",
+    seisMeses: "6 maanden",
+    diferencia: "Verschil",
+    guardaste: "Bewaard van wat binnenkwam",
+    punto: "1 punt",
+    puntos: "%@ punten",
+    antes: "eerst %@",
+    verRegistros: "Bekijk in Boekingen",
+    preguntale: "Vraag het Yala IA",
+    enMes: "in %@",
+    otroPeriodo: "in de vorige periode",
+    fraseMas: "Je hebt %1$@ meer uitgegeven dan %2$@.",
+    fraseMenos: "Je hebt %1$@ minder uitgegeven dan %2$@.",
+    fraseIgual: "Je hebt evenveel uitgegeven als %2$@.",
+    masSubio: "De grootste stijging was %1$@, met %2$@.",
+    masBajo: "De grootste daling was %1$@, met %2$@.",
     csv: { nivel: "Niveau", divisa: "Valuta", actual: "Periode", anterior: "Vorige periode" },
   }),
   pl: textos({
     reportes: "Raporty",
     comparativa: "Porównawczy",
-    subtitulo: "Wydałeś więcej czy mniej niż w zeszłym miesiącu?",
     ingresos: "Dochody",
     gastos: "Wydatki",
     flujoNeto: "Przepływ netto",
@@ -343,23 +538,51 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nowe",
     teQuedo: "Zostało ci",
     teFalto: "Zabrakło ci",
-    netoExplica: "Dochody minus wydatki.",
     nombre: "Nazwa",
     exportar: "Eksportuj do CSV",
+    queMovio: "Co zmieniło twoje wydatki",
+    gastasteMenos: "Wydatki w dół",
+    gastasteMas: "Wydatki w górę",
+    masCambio: "Co zmieniło się najbardziej",
+    detalle: "Szczegóły",
+    abrirTodo: "Rozwiń wszystko",
+    plegarTodo: "Zwiń wszystko",
+    seisMeses: "6 miesięcy",
+    diferencia: "Różnica",
+    guardaste: "Odłożone z tego, co wpłynęło",
+    punto: "1 pkt proc.",
+    puntos: "%@ pkt proc.",
+    antes: "wcześniej %@",
+    verRegistros: "Zobacz we wpisach",
+    preguntale: "Zapytaj Yala IA",
+    enMes: "%@",
+    otroPeriodo: "poprzedni okres",
+    fraseMas: "Wydatki wzrosły o %1$@ w porównaniu z: %2$@.",
+    fraseMenos: "Wydatki spadły o %1$@ w porównaniu z: %2$@.",
+    fraseIgual: "Wydatki bez zmian w porównaniu z: %2$@.",
+    masSubio: "Najbardziej wzrosło: %1$@, o %2$@.",
+    masBajo: "Najbardziej spadło: %1$@, o %2$@.",
     csv: { nivel: "Poziom", divisa: "Waluta", actual: "Okres", anterior: "Poprzedni okres" },
   }),
   pt: textos(PT_BR_BASE),
   "pt-BR": textos(PT_BR_BASE),
   "pt-PT": textos({
     ...PT_BR_BASE,
-    subtitulo: "Gastaste mais ou menos do que no mês passado?",
     sinDatosExplica: "Nenhum registo neste período",
     todoTitulo: "Para comparar, escolhe um mês ou um ano",
+    queMovio: "O que mexeu nos teus gastos",
+    gastasteMenos: "Menos gastos",
+    gastasteMas: "Mais gastos",
+    guardaste: "Guardaste do que entrou",
+    verRegistros: "Ver em Registos",
+    preguntale: "Pergunta à Yala IA",
+    fraseMas: "Gastaste %1$@ a mais do que %2$@.",
+    fraseMenos: "Gastaste %1$@ a menos do que %2$@.",
+    fraseIgual: "Gastaste o mesmo que %2$@.",
   }),
   "zh-Hans": textos({
     reportes: "报表",
     comparativa: "对比",
-    subtitulo: "比上个月花得多还是少?",
     ingresos: "收入",
     gastos: "支出",
     flujoNeto: "净流量",
@@ -383,9 +606,30 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "新增",
     teQuedo: "结余",
     teFalto: "缺口",
-    netoExplica: "收入减去支出。",
     nombre: "名称",
     exportar: "导出为 CSV",
+    queMovio: "是什么影响了你的支出",
+    gastasteMenos: "花得更少",
+    gastasteMas: "花得更多",
+    masCambio: "变化最大的项目",
+    detalle: "明细",
+    abrirTodo: "全部展开",
+    plegarTodo: "全部收起",
+    seisMeses: "6 个月",
+    diferencia: "差额",
+    guardaste: "收入中存下的比例",
+    punto: "1 个百分点",
+    puntos: "%@ 个百分点",
+    antes: "之前 %@",
+    verRegistros: "在记录中查看",
+    preguntale: "问问 Yala IA",
+    enMes: "%@",
+    otroPeriodo: "上一期",
+    fraseMas: "比%2$@多花了 %1$@。",
+    fraseMenos: "比%2$@少花了 %1$@。",
+    fraseIgual: "和%2$@花得一样多。",
+    masSubio: "涨得最多的是%1$@,%2$@。",
+    masBajo: "降得最多的是%1$@,%2$@。",
     csv: { nivel: "层级", divisa: "货币", actual: "期间", anterior: "上一期" },
   }),
 };
