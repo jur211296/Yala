@@ -189,18 +189,30 @@ struct EntradaPanelTests {
 @Suite("Movimiento · cambiar de período en Estadísticas")
 struct RelevoDePeriodoTests {
 
-    @Test func aShortPass_keepsTheFigures_soTheyRoll() {
-        #expect(RelevoDePeriodo.conservaLasCifras(movimiento: true, ultimaPasada: .milliseconds(80)))
+    private func cifras(_ pasada: Duration?, movimiento: Bool = true, pendientes: Bool = true) -> RelevoDePeriodo.Cifras {
+        RelevoDePeriodo.cifras(pendientes: pendientes, movimiento: movimiento, ultimaPasada: pasada)
     }
 
-    /// Con datos pesados sigue el esqueleto: las cifras de antes no se quedan segundos bajo el rótulo nuevo (build 8).
-    @Test func aLongPass_goesBackToTheSkeleton() {
-        #expect(!RelevoDePeriodo.conservaLasCifras(movimiento: true, ultimaPasada: .milliseconds(900)))
+    @Test func aShortPass_keepsTheFiguresAsTheyAre() {
+        #expect(cifras(.milliseconds(80)) == .conserva)
+        #expect(cifras(.milliseconds(600)) == .conserva)
     }
 
-    @Test func withoutMotion_orWithoutAMeasure_itIsAsBefore() {
-        #expect(!RelevoDePeriodo.conservaLasCifras(movimiento: false, ultimaPasada: .milliseconds(80)))
-        #expect(!RelevoDePeriodo.conservaLasCifras(movimiento: true, ultimaPasada: nil))
+    /// Con datos pesados la cifra de antes también se queda para rodar, pero atenuada: no pasa por la del rótulo nuevo.
+    @Test func aLongPass_dimsThem_insteadOfTheSkeleton() {
+        #expect(cifras(.milliseconds(601)) == .enEspera)
+        #expect(cifras(.seconds(4)) == .enEspera)
+        #expect(cifras(nil) == .enEspera)
+    }
+
+    /// Sin movimiento no ruedan: la de antes nunca se enseña como la del período nuevo.
+    @Test func withoutMotion_theyAlwaysWaitDimmed() {
+        #expect(cifras(.milliseconds(80), movimiento: false) == .enEspera)
+    }
+
+    @Test func withTheFiguresOfThePeriod_nothingWaits() {
+        #expect(cifras(.seconds(4), pendientes: false) == .alDia)
+        #expect(cifras(nil, movimiento: false, pendientes: false) == .alDia)
     }
 }
 
@@ -273,9 +285,15 @@ struct MovimientoCableadoTests {
         #expect(dona.contains(".animation(nil, value: dataHash)"))
     }
 
-    /// Resumen no conserva las cifras: su franja de salud enseñaría la nota del período de antes.
-    @Test func insights_neverKeepsTheOldFigures() throws {
+    /// Dos señales: la cifra grande espera a la vista en todas las páginas, Resumen incluido, y la franja de salud se tapa
+    /// siempre: su nota es del período de antes y no rueda.
+    @Test func theBigFigureAndTheHealthStrip_haveTheirOwnSignals() throws {
         let contenedor = try Self.codigo("Yala/App/Views/Statistics/DetailContainerView.swift")
-        #expect(contenedor.contains("tab != .insights && RelevoDePeriodo.conservaLasCifras("))
+        #expect(contenedor.contains(".environment(\\.statsHeroFiguresPending, figuresPending)"))
+        #expect(contenedor.contains(".environment(\\.statsHeroCifras, RelevoDePeriodo.cifras("))
+        #expect(!contenedor.contains("tab != .insights"))
+        let franja = try Self.codigo("Yala/App/Views/Statistics/ResumenOpcionB/ResumenOpcionBViews.swift")
+        #expect(franja.contains("@Environment(\\.statsHeroFiguresPending)"))
+        #expect(!franja.contains("statsHeroCifras"))
     }
 }

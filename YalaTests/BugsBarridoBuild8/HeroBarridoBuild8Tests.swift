@@ -98,15 +98,17 @@ struct HeroBarridoBuild8WiringTests {
 
     // MARK: Período viejo
 
-    /// El contenedor dice al hero si sus cifras son de otro período, y el hero las tapa con el esqueleto.
+    /// El contenedor dice al hero si sus cifras son de otro período, y el hero no las enseña como suyas: las atenúa.
     @Test func statistics_marksTheHeroWhileThePeriodIsCalculating() throws {
         let container = try Self.source("Yala/App/Views/Statistics/DetailContainerView.swift")
-        #expect(container.contains(".environment(\\.statsHeroFiguresPending, StatsHeroPendingLogic.isPending("))
+        #expect(container.contains(".environment(\\.statsHeroCifras, RelevoDePeriodo.cifras("))
+        #expect(container.contains("StatsHeroPendingLogic.isPending("))
         // El período de las cifras se apunta al TERMINAR la pasada, con lo que ella leyó.
         #expect(container.contains("let period = StatsHeroPeriodKey(period: inputs.period, customRange: inputs.customRange)"))
         let hero = try Self.source("Yala/App/Views/Statistics/StatsHeroView.swift")
-        // Cuatro: la cifra, los dos lados y, desde el lote C de «Solo gastos» (2026-12), el «Sin gastos aún» que ocupa
-        // el sitio de la cifra.
-        #expect(hero.components(separatedBy: ".yalaSkeleton(figuresPending)").count - 1 == 4)
+        // Tres: la cifra, los dos lados y la variación de «Solo gastos». El «Sin gastos aún» que ocupa el sitio de la cifra
+        // no tiene nada que conservar: ese sigue saliendo en esqueleto (YAL-816).
+        #expect(hero.components(separatedBy: ".cifraEnEspera(enEspera)").count - 1 == 3)
+        #expect(hero.components(separatedBy: ".yalaSkeleton(").count - 1 == 1)
     }
 }

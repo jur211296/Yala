@@ -56,9 +56,11 @@ extension EnvironmentValues {
     /// «Tu dinero hoy» ya calculado en este contenedor de Estadísticas (`StatsMoneyTodayMemory`). Lo pone
     /// `DetailContainerView`; fuera de él, `nil` y cada hero calcula el suyo.
     @Entry var statsMoneyTodayMemory: StatsMoneyTodayMemory? = nil
-    /// Las cifras que tiene el hero son de otro período: el elegido aún se está calculando. Lo pone `DetailContainerView`
-    /// (`StatsHeroPendingLogic`); fuera de él, `false`.
+    /// Lo calculado es de otro período: el elegido aún se está calculando. Lo pone `DetailContainerView`
+    /// (`StatsHeroPendingLogic`); fuera de él, `false`. Lo lee lo que se tapa mientras tanto (la franja de salud).
     @Entry var statsHeroFiguresPending: Bool = false
+    /// Lo mismo para la cifra grande y sus dos lados, que no se tapan: esperan a la vista y ruedan (`RelevoDePeriodo`).
+    @Entry var statsHeroCifras: RelevoDePeriodo.Cifras = .alDia
 }
 
 /// El período de unas cifras de Estadísticas: el elegido y, con «Personalizado», su rango.
@@ -75,7 +77,7 @@ struct StatsHeroPeriodKey: Equatable {
 
 /// Barrido de la build 8 (24-nov-2026): con datos pesados, cambiar de período en Estadísticas dejaba unos segundos el
 /// ingreso y el gasto del período anterior bajo el rótulo nuevo. Mientras la última pasada completa sea de otro período,
-/// el hero sale en esqueleto. Antes de la primera pasada no hace falta: tapa la página `StatisticsLoadingSkeleton`.
+/// sus cifras están pendientes: qué hace el hero con ellas lo dice `RelevoDePeriodo`. Antes de la primera pasada no hace falta: tapa la página `StatisticsLoadingSkeleton`.
 enum StatsHeroPendingLogic {
     static func isPending(hasCalculatedOnce: Bool, calculated: StatsHeroPeriodKey?, current: StatsHeroPeriodKey) -> Bool {
         guard hasCalculatedOnce else { return false }
@@ -124,8 +126,8 @@ struct StatsHeroView<Period: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// La memoria de «Tu dinero hoy» del contenedor de Estadísticas; `nil` fuera de él (la pestaña Registros).
     @Environment(\.statsMoneyTodayMemory) private var moneyMemory
-    /// Las cifras son de otro período y el elegido se está calculando: salen en esqueleto.
-    @Environment(\.statsHeroFiguresPending) private var figuresPending
+    /// Si las cifras que hay son de otro período y cómo esperan a las del elegido.
+    @Environment(\.statsHeroCifras) private var cifrasDelPeriodo
     private var figureFonts = HeroFigureFonts()
 
     let caption: StatsHeroCaption
@@ -155,6 +157,7 @@ struct StatsHeroView<Period: View>: View {
     var body: some View {
         let figure = displayedFigure
         let isClosed = self.isClosed
+        let enEspera = cifrasDelPeriodo == .enEspera
         // «Solo gastos» sin gastos (lote C, 2026-12): el rótulo se queda y en el sitio de la cifra va «Sin gastos aún» o
         // «Sin gastos en este período». Fuera del modo, `nil` y el hero sigue como siempre (sin rótulo ni cifra).
         let emptyText = SoloGastosEstadisticasLogic.heroEmptyText(
@@ -191,7 +194,7 @@ struct StatsHeroView<Period: View>: View {
                     animatesValue: true
                 )
                 .accessibilityIdentifier(figureIdentifier)
-                .yalaSkeleton(figuresPending)
+                .cifraEnEspera(enEspera)
             } else if let emptyText {
                 Text(emptyText.text)
                     .font(DS.Typography.title3)
@@ -199,7 +202,8 @@ struct StatsHeroView<Period: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .dynamicTypeSize(...HeroFigureFonts.sidesMaxTypeSize)
                     .accessibilityIdentifier("stats_hero_empty")
-                    .yalaSkeleton(figuresPending)
+                    // No hay cifra que conservar: «Sin gastos» del período de antes se tapa.
+                    .yalaSkeleton(cifrasDelPeriodo != .alDia)
             }
         } detail: {
             if figure != nil {
@@ -208,11 +212,11 @@ struct StatsHeroView<Period: View>: View {
                     if let variation = expensesOnlyVariation {
                         ExpensesOnlyHeroVariation(variation: variation)
                             .dynamicTypeSize(...HeroFigureFonts.sidesMaxTypeSize)
-                            .yalaSkeleton(figuresPending)
+                            .cifraEnEspera(enEspera)
                     }
                 } else if let flow {
                     flowRow(flow)
-                        .yalaSkeleton(figuresPending)
+                        .cifraEnEspera(enEspera)
                 }
             }
         }
@@ -223,6 +227,11 @@ struct StatsHeroView<Period: View>: View {
             // Al montarse, en el acto: una página que vuelve encuentra la cifra en la memoria y no parpadea. Cuando cambian
             // los datos o los filtros, una vuelta después (tirones 2.3.1).
             if old == inputs { recalculateMoney(inputs) } else { recalculateMoneyAfterThisUpdate() }
+        }
+        // La cifra que esperaba al período nuevo llega a la vez que las demás, con el cálculo pesado ya hecho: antes, la
+        // rueda se quedaba parada a medio giro mientras duraba.
+        .onChange(of: enEspera) { _, sigue in
+            if !sigue { recalculateMoney(moneyInputs) }
         }
         // Elegir otra cifra es un toque sobre ella: se calcula en el acto, para que el nombre nuevo no salga un instante con
         // el importe de la anterior. Va después del de arriba, y así deja sin efecto su recálculo aplazado.
@@ -328,7 +337,9 @@ struct StatsHeroView<Period: View>: View {
             } catch {
                 return
             }
+            // La última, y si espera a su período no calcula: lo hace al llegar sus cifras (`onChange(of: enEspera)`).
             guard request == moneyRequest else { return }
+            if cifrasDelPeriodo == .enEspera { return }
             recalculateMoney(moneyInputs)
         }
     }

@@ -70,10 +70,10 @@ struct DetailContainerView: View {
     @State private var hasCalculatedOnce = false
     /// Lo que leyó la última pasada completa: entrar sin que nada cambie no recalcula (`StatisticsEntryFreshness`).
     @State private var lastCalculationStamp: StatisticsCalculationStamp?
-    /// El período de las cifras que se ven: el de la última pasada completa. Mientras no coincide con el elegido, el hero
-    /// sale en esqueleto (`StatsHeroPendingLogic`; barrido de la build 8).
+    /// El período de las cifras que se ven: el de la última pasada completa. Mientras no coincide con el elegido, están
+    /// pendientes (`StatsHeroPendingLogic`; barrido de la build 8).
     @State private var calculatedPeriod: StatsHeroPeriodKey?
-    /// Lo que tardó la última pasada: si fue corta, al cambiar de período las cifras ruedan en vez de taparse
+    /// Lo que tardó la última pasada: si fue larga, al cambiar de período la cifra grande espera atenuada
     /// (`RelevoDePeriodo`).
     @State private var ultimaPasada: Duration?
     /// Hay una pasada pedida que aún no terminó (en su espera, a medias o cancelada al salir).
@@ -425,21 +425,23 @@ struct DetailContainerView: View {
             page(for: tab)
                 .environment(\.statsGuideTab, tab)
                 .environment(\.statsMoneyTodayMemory, moneyTodayMemory)
-                .environment(\.statsHeroFiguresPending, StatsHeroPendingLogic.isPending(
-                    hasCalculatedOnce: hasCalculatedOnce,
-                    calculated: calculatedPeriod,
-                    current: StatsHeroPeriodKey(period: sessionState.selectedPeriod, customRange: sessionState.customDateRange)
-                ) && !conservaLasCifras(en: tab))
+                // Dos señales: la franja de salud de Resumen se tapa (una nota no rueda) y la cifra grande espera a la vista.
+                .environment(\.statsHeroFiguresPending, figuresPending)
+                .environment(\.statsHeroCifras, RelevoDePeriodo.cifras(
+                    pendientes: figuresPending,
+                    movimiento: Movimiento.activo(reduceMotion: reduceMotion),
+                    ultimaPasada: ultimaPasada))
                 // Registros no: es una lista larga, y solo rueda su hero.
                 .environment(\.cifrasRuedan, tab != .records)
         }
     }
 
-    /// Las cifras del período anterior esperan a la vista y ruedan hasta las nuevas. En Resumen no: su franja de salud sigue
-    /// la misma señal y enseñaría la nota de antes bajo el rótulo nuevo.
-    private func conservaLasCifras(en tab: DetailViewTab) -> Bool {
-        tab != .insights && RelevoDePeriodo.conservaLasCifras(
-            movimiento: Movimiento.activo(reduceMotion: reduceMotion), ultimaPasada: ultimaPasada)
+    /// Lo calculado es de otro período: el elegido aún no terminó su pasada.
+    private var figuresPending: Bool {
+        StatsHeroPendingLogic.isPending(
+            hasCalculatedOnce: hasCalculatedOnce,
+            calculated: calculatedPeriod,
+            current: StatsHeroPeriodKey(period: sessionState.selectedPeriod, customRange: sessionState.customDateRange))
     }
 
     /// Con la lectura de los movimientos fallida, las páginas que calculan cifras (Resumen, Tendencias y Distribución)

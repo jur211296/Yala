@@ -81,18 +81,51 @@ enum Movimiento {
 
 // MARK: - Cambiar de período
 
-/// ¿Las cifras del período anterior pueden quedarse a la vista hasta que lleguen las nuevas, para rodar hasta ellas?
+/// Qué enseña la cifra grande de Estadísticas entre que se elige un período y llegan sus cifras.
 ///
-/// Estadísticas tapa sus cifras con el esqueleto mientras calcula (`StatsHeroPendingLogic`): con datos pesados, las del
-/// período anterior se quedaban unos segundos bajo el rótulo nuevo (barrido de la build 8). El esqueleto rehace la cifra,
-/// y una cifra rehecha no rueda. Así que solo se queda cuando la última pasada fue corta. No sirve un temporizador: el
-/// cálculo ocupa el hilo principal y el aviso llegaría cuando ya terminó. El tope es lo que tarda en asentarse la lista de
-/// debajo, que cambia desde el primer instante.
+/// La de antes se queda en su sitio y rueda hasta la nueva: taparla con el esqueleto la rehacía, y una cifra rehecha no
+/// rueda. Pero con datos pesados se quedaba unos segundos bajo el rótulo nuevo como si fuera la suya (barrido de la build 8),
+/// así que, si la última pasada fue larga, espera atenuada. No sirve un temporizador: el cálculo ocupa el hilo principal y el
+/// aviso llegaría cuando ya terminó. El tope es lo que tarda en asentarse la lista de debajo, que cambia desde el primer
+/// instante.
 enum RelevoDePeriodo {
-    static let pasadaCorta: Duration = .milliseconds(600)
-
-    static func conservaLasCifras(movimiento: Bool, ultimaPasada: Duration?) -> Bool {
-        guard movimiento, let ultimaPasada else { return false }
-        return ultimaPasada <= pasadaCorta
+    enum Cifras: Equatable {
+        /// Son las del período elegido.
+        case alDia
+        /// Son las de antes, por un instante: se quedan como están y ruedan.
+        case conserva
+        /// Son las de antes y pueden tardar: se atenúan, VoiceOver no las lee, y ruedan al llegar las nuevas.
+        case enEspera
     }
+
+    static let pasadaCorta: Duration = .milliseconds(600)
+    static let opacidadEnEspera: Double = 0.3
+
+    /// Sin movimiento no hay rueda que esperar: la de antes se atenúa siempre, sin animación.
+    static func cifras(pendientes: Bool, movimiento: Bool, ultimaPasada: Duration?) -> Cifras {
+        guard pendientes else { return .alDia }
+        guard movimiento, let ultimaPasada, ultimaPasada <= pasadaCorta else { return .enEspera }
+        return .conserva
+    }
+}
+
+/// Una cifra que es de otro período mientras se calcula el elegido: atenuada y callada. Modificadores fijos con valor
+/// condicional, porque quitarlos y ponerlos rehace la cifra y la nueva no rodaría.
+struct CifraEnEsperaModifier: ViewModifier {
+    let enEspera: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            // Solo la opacidad: lo de dentro tiene sus propias animaciones.
+            .animation(Movimiento.activo(reduceMotion: reduceMotion) ? Movimiento.aparicion : nil) {
+                $0.opacity(enEspera ? RelevoDePeriodo.opacidadEnEspera : 1)
+            }
+            .accessibilityHidden(enEspera)
+    }
+}
+
+extension View {
+    func cifraEnEspera(_ enEspera: Bool) -> some View { modifier(CifraEnEsperaModifier(enEspera: enEspera)) }
 }

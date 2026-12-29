@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "CIFRA-GRANDE-ESPERA-Y-RUEDA"
+  ],
+  "coverage": "unit:YalaTests/LoteHallazgos28Dic + YalaTests/MovimientoPanel + YalaTests/BugsBarridoBuild8 — al cambiar de período la cifra grande de Estadísticas y de Resumen no se rehace: con un cálculo largo o con Reducir movimiento espera atenuada y callada, y al llegar rueda; la franja de salud sigue tapándose con su propia señal. Que rueda entera con diez años de datos (pasada de ~0,9 s) se comprobó en vídeo en Resumen y Tendencias.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Statistics/StatsHeroView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift",
+    "Yala/App/DesignSystem/Movimiento/Movimiento.swift"
+  ]
+}
