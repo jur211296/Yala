@@ -1,7 +1,22 @@
-/* La mascota que se esconde en el borde derecho (card YAL-771). Tabla propia. Solo para VoiceOver. */
+/* La mascota que se esconde en el borde derecho (card YAL-771). Tabla propia. */
 
 /* Acción de la mascota que flota encima del «+»: la recoge en el borde derecho. */
 "mascotaEscondible.esconder" = "Masquer Yala IA";
 
 /* La pestaña con la mascota asomada: tocarla la devuelve a su sitio. */
 "mascotaEscondible.mostrar" = "Afficher Yala IA";
+
+/* Acción de VoiceOver de la pestaña escondida: un paso hacia arriba por el borde. */
+"mascotaEscondible.subir" = "Monter Yala IA";
+
+/* Acción de VoiceOver de la pestaña escondida: un paso hacia abajo por el borde. */
+"mascotaEscondible.bajar" = "Descendre Yala IA";
+
+/* Pista de VoiceOver del globo de la mascota en el Panel. */
+"mascotaEscondible.cerrar" = "Toucher pour fermer ce conseil";
+
+/* Globo de la mascota en el Panel, la primera vez que se la ve. */
+"mascotaEscondible.burbujaPrimera" = "Touche-moi pour me parler ou fais-moi glisser vers la droite pour me masquer";
+
+/* Segundo y último globo, siete días después, si nunca la escondió. */
+"mascotaEscondible.burbujaSegunda" = "Fais-moi glisser vers la droite si tu veux me masquer";

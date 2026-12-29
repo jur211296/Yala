@@ -83,6 +83,8 @@ struct BotonMas: View {
     @State private var contenedor: CGSize = .zero
     /// A la derecha de la página queda pantalla (iPhone girado, barra vertical del Duo): ver `MascotaEscondible`.
     @State private var bordeLibre = false
+    /// La página dentro de la ventana: hasta dónde sube la mascota escondida (`MascotaAlturaLogic`).
+    @State private var sitio = MascotaPagina()
     /// El dedo sobre el «+»: el rebote de `BouncyButtonStyle` (0,9 con muelle), como el «+» de antes.
     @GestureState private var apretado = false
 
@@ -118,6 +120,7 @@ struct BotonMas: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .onGeometryChange(for: CGSize.self, of: \.size) { contenedor = $0 }
         .onGeometryChange(for: Bool.self, of: { $0.safeAreaInsets.trailing > 0 }) { bordeLibre = $0 }
+        .midePagina { sitio = $0 }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: arcoAbierto)
         .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.7), value: resaltada)
         .sensoryFeedback(.selection, trigger: resaltada)
@@ -160,7 +163,8 @@ struct BotonMas: View {
     @ViewBuilder
     private var gotaFlotante: some View {
         if let opcion = GotaVivaSobreElMasLogic.opcion(en: opciones, muestraMascota: conGota) {
-            MascotaEscondible(opcion: opcion, margen: DS.Spacing.xl, bordeLibre: bordeLibre) {
+            MascotaEscondible(opcion: opcion, margen: DS.Spacing.xl, bordeLibre: bordeLibre, sitio: sitio,
+                              tapada: arcoAbierto) {
                 alAbrir()
                 elegir(opcion.id)
             }

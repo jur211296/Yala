@@ -1537,6 +1537,10 @@ final class DataWipeService {
         defaults.removeObject(forKey: AppPreferences.Keys.mascotaEnPresupuestos)
         defaults.removeObject(forKey: AppPreferences.Keys.mascotaEnGrupos)
         defaults.removeObject(forKey: MascotaEscondibleLogic.clave)  // Default: a la vista, encima del «+»
+        defaults.removeObject(forKey: MascotaAlturaLogic.clave)
+        defaults.removeObject(forKey: MascotaBurbujaLogic.claveMostradas)
+        defaults.removeObject(forKey: MascotaBurbujaLogic.clavePrimeraVez)
+        defaults.removeObject(forKey: MascotaBurbujaLogic.claveEscondidaAlgunaVez)
         defaults.removeObject(forKey: "showsProjectedFlow")     // Default: false («Ver proyectado»)
         defaults.removeObject(forKey: AppPreferences.Keys.scheduledPaymentsViewMode)  // Default: lista (Pagos planificados)
         defaults.removeObject(forKey: "defaultCurrencyCode")    // Default: la de la región (CurrencyDefaults.preferred)
