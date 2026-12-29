@@ -34,6 +34,7 @@ import { onScreen, variationPct, type StatsContext } from "../../../../shared-co
 import { eligibleForStats, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { round2, type AccountRow, type CategoryRow, type SubcategoryRow } from "../../../../shared-core/src/logic/types";
 import { effectiveNeed, hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { paraEstadisticas } from "./compartido";
 import { anteriorA, filasDe, filtroDe } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
 import { calendarioDe } from "./registros";
@@ -430,7 +431,8 @@ async function preparar(ctx: ToolContext, tramos: Limites[], historia: Limites, 
   return { lookup, rows, truncated: leidos.some((x) => x.truncated), sctx: { today: cal.hoy, tz: cal.tz, preferredCurrency: code, rates, groups } };
 }
 
-export async function comparativa(ctx: ToolContext, q: URLSearchParams): Promise<Comparativa> {
+export async function comparativa(todo: ToolContext, q: URLSearchParams): Promise<Comparativa> {
+  const ctx = paraEstadisticas(todo);
   const periodo = leerPeriodo(q.get("periodo") || "mes");
   if (!periodo) throw new InvalidInputError("periodo no es válido");
   const contraRaw = q.get("contra") || "anterior";

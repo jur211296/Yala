@@ -55,7 +55,7 @@ export function DetalleCategoria({
   const titulo = useId();
   const divisa = d.distribucion.divisa;
   const subir = c.ingreso ? "mejor" : "peor";
-  const query = new URLSearchParams({ periodo: d.periodo, ...filtrosDe(c, filtros) }).toString();
+  const query = new URLSearchParams({ periodo: d.periodo, de: "estadisticas", ...filtrosDe(c, filtros) }).toString();
 
   useEffect(() => {
     setFallo(false);

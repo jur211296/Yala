@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-interruptores-de-compartido
-status: backlog
+status: done
 priority: high
 area: "web, budgets, inbox, panel"
 created: 2026-12-29
@@ -64,3 +64,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-832). Pruebas en `webapp/test/paridad-compartido/`.
+
+- **PANEL-06** La web lee los tres interruptores de Grupos: con «Incluir grupos en saldo total» apagado, el saldo es S/ 1,000, no S/ 800. También valen en Estadísticas, Reportes, la nota de salud y Registros, y se cambian en Ajustes › Grupos.
+- **PRE-14** Crear o editar un presupuesto ofrece «Contar mi parte de los gastos de grupo».
+- **BAN-23** Un gasto de un grupo que no llegó a la web se puede «Quitar de aquí», solo en ese navegador. La Bandeja avisa de los gastos de grupo repetidos; se quitan desde el iPhone (completarlos en la web es BAN-03).
+
+Para cambiar los interruptores y para «Quitar de aquí» hace falta aplicar `webapp/supabase/web9_06_paridad_compartido.sql` antes de publicar la web.

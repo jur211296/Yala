@@ -437,6 +437,8 @@ export interface PresupuestoEditable {
   /** El porcentaje de «según lo que ganas»; `null` en las otras. */
   porcentaje: number | null;
   activo: boolean;
+  /** «Contar mi parte de los gastos de grupo» (`include_shared_expenses`). */
+  con_grupos: boolean;
 }
 
 export interface MetaEditable {
@@ -488,6 +490,7 @@ export interface DatosPresupuesto {
   /** De 1 a 100; solo con «según lo que ganas». */
   porcentaje?: number;
   activo?: boolean;
+  con_grupos?: boolean;
 }
 
 export function guardarPresupuesto(id: string | null, datos: DatosPresupuesto): Promise<Guardado> {

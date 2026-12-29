@@ -24,6 +24,7 @@ import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-stati
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
+import { tCompartido as tco } from "../i18n/areas/compartido";
 import { tLimite as tl } from "../i18n/areas/presupuestos-limite";
 import type { DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista } from "../../worker/lecturas/presupuestos";
 import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, olvidarCacheIA, type DatosPresupuesto, type Necesidad, type PresupuestoEditable, type ReglaPresupuesto } from "./api";
@@ -832,10 +833,11 @@ export interface BorradorP {
   regla: ReglaPresupuesto;
   porcentaje: string;
   activo: boolean;
+  conGrupos: boolean;
 }
 
 function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
-  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: PORCENTAJE_INICIAL, activo: true };
+  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: PORCENTAJE_INICIAL, activo: true, conGrupos: true };
   return {
     nombre: p.nombre,
     limite: String(p.limite),
@@ -850,6 +852,7 @@ function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
     regla: p.regla,
     porcentaje: p.porcentaje ? String(p.porcentaje) : PORCENTAJE_INICIAL,
     activo: p.activo,
+    conGrupos: p.con_grupos,
   };
 }
 
@@ -880,6 +883,7 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
     ...(regla !== "fijo" ? { regla } : {}),
     ...(porcentaje !== null ? { porcentaje } : {}),
     activo: b.activo,
+    con_grupos: b.conGrupos,
   };
   if (!antes) return todo;
   const out: DatosPresupuesto = {};
@@ -897,6 +901,7 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
   if (b.periodo === "monthly" && regla !== antes.regla) out.regla = regla;
   if (porcentaje !== null && (out.regla || porcentaje !== numeroDe(antes.porcentaje))) out.porcentaje = porcentaje;
   if (b.activo !== antes.activo) out.activo = b.activo;
+  if (b.conGrupos !== antes.conGrupos) out.con_grupos = b.conGrupos;
   return out;
 }
 
@@ -1046,6 +1051,7 @@ export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onG
           </Campos>
           <p className="fm-nota">{opciones === "error" ? t.app.noCargo : tf.filtrosNota}</p>
           <Campos>
+            <Interruptor etiqueta={tb.cuentaGrupos} nota={tco.presupuestoNota} valor={b.conGrupos} onChange={(v) => poner("conGrupos", v)} />
             <Interruptor etiqueta={tf.activo} nota={tf.activoNota} valor={b.activo} onChange={(v) => poner("activo", v)} />
           </Campos>
           {error ? (

@@ -21,6 +21,7 @@ import {
   Check,
   CreditCard,
   FileText,
+  EyeOff,
   Globe,
   Image,
   Inbox,
@@ -38,6 +39,7 @@ import type { Borrador, Falta, Origen, YaRegistrado } from "../../worker/lectura
 import { deArea } from "../i18n/areas/comun";
 import { MARCAS, TEXTOS, type TextosBandeja } from "../i18n/areas/bandeja";
 import { tApuntar } from "../i18n/areas/apuntar";
+import { tCompartido as tco } from "../i18n/areas/compartido";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { texts } from "../i18n";
 import { dayLabel, moneyCompleto, shortDate, todayKey } from "./format";
@@ -201,6 +203,7 @@ export function BandejaDetalle({
   onSeparado,
   onArchivo,
   onVerRegistro,
+  onQuitar,
   cerrar,
 }: {
   b: Borrador;
@@ -217,6 +220,8 @@ export function BandejaDetalle({
   /** Tras devolver o eliminar uno de Archivados. Sin él, no se ofrecen. */
   onArchivo?: (mensaje: string) => void;
   onVerRegistro?: (id: string) => void;
+  /** «Quitar de aquí», solo si su grupo no te llega a la web. */
+  onQuitar?: () => void;
   /** El botón de cerrar, cuando el detalle va en una hoja. */
   cerrar?: ReactNode;
 }) {
@@ -307,6 +312,17 @@ export function BandejaDetalle({
       {b.archivo && onArchivo ? <Archivado key={b.sync_id} b={b} archivo={b.archivo} onArchivo={onArchivo} onVerRegistro={onVerRegistro} /> : null}
 
       {b.estado || editable ? null : <p className="bd-pista">{tb.soloLectura}</p>}
+      {onQuitar ? (
+        <div className="bd-quitar">
+          <button className="btn-s" type="button" onClick={onQuitar} aria-describedby={`bd-quitar-${b.sync_id}`}>
+            <EyeOff aria-hidden={true} focusable={false} />
+            {tco.quitar}
+          </button>
+          <p className="bd-pista" id={`bd-quitar-${b.sync_id}`}>
+            {tco.quitarNota}
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }

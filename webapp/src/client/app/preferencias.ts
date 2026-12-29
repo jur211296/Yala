@@ -322,7 +322,7 @@ export const PERIODOS_POR_DEFECTO = Object.values(PERIODO_DE_LA_APP);
 
 /** Un ajuste de «Personalización» → la clave de la app y su texto. `null`: no es un valor que la app sepa leer. */
 export function textoDePreferencia(
-  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa",
+  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa" | "gruposEnSaldo" | "gruposEnEstadisticas" | "gruposEnRegistros",
   valor: unknown,
 ): Record<string, string> | null {
   switch (campo) {
@@ -336,6 +336,12 @@ export function textoDePreferencia(
       return typeof valor === "boolean" ? { expensesOnlyMode: String(valor) } : null;
     case "iconosDeColor":
       return typeof valor === "boolean" ? { colorfulIcons: String(valor) } : null;
+    case "gruposEnSaldo":
+      return typeof valor === "boolean" ? { includeGroupsInPanelTotal: String(valor) } : null;
+    case "gruposEnEstadisticas":
+      return typeof valor === "boolean" ? { includeGroupTransactionsInStats: String(valor) } : null;
+    case "gruposEnRegistros":
+      return typeof valor === "boolean" ? { includeGroupTransactionsInFeed: String(valor) } : null;
     case "primerDia":
       return valor === 1 || valor === 2 ? { firstWeekday: String(valor) } : null;
     case "periodo": {
@@ -438,6 +444,6 @@ export async function guardarYRecargar(cambios: Record<string, string>): Promise
   } catch {
     // Se guardó; la lectura vuelve con el siguiente refresco.
   }
-  // Una base sin web9_02 aún no admite esas listas: lo demás quedó guardado y la hoja lo dice.
+  // Una base sin web9_02 o web9_06 aún no admite esas claves: lo demás quedó guardado y la hoja lo dice.
   if (sin_guardar?.length) throw new ApiError(409, { error: "escritura_apagada" });
 }

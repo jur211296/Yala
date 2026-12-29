@@ -35,6 +35,7 @@ import {
   zoneOf,
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
+import { ocultoEnRegistros, paraEstadisticas } from "./compartido";
 import { estadoDeCompra, terminos, type EstadoCompra } from "./cuotasCalculo";
 import { cuentasDe } from "./metas";
 import { metaDeUso } from "./metasCalculo";
@@ -324,12 +325,16 @@ function conY(params: [string, string][], extra: string[]): [string, string][] {
 export async function registros(ctx: ToolContext, q: URLSearchParams) {
   let extra: string[] = [];
   const captura = q.get("exportar") === "1" ? new Map<string, FilaDelArchivo>() : undefined;
-  const lector = conCondiciones(ctx, () => extra, captura);
-  const [cal, lookup] = await Promise.all([calendarioDe(lector), loadLookup(lector)]);
+  // El detalle de una categoría va con el interruptor de Estadísticas: su lista tiene que sumar lo que dice su cifra.
+  const deEstadisticas = q.get("de") === "estadisticas";
+  const lector = conCondiciones(deEstadisticas ? paraEstadisticas(ctx) : ctx, () => extra, captura);
+  // Un registro por su id se abre siempre, también uno que la lista no enseña. Y `nota` son las sugerencias al escribir, que en
+  // la app salen de todo lo guardado.
+  const [cal, lookup, ocultos] = await Promise.all([calendarioDe(lector), loadLookup(lector), q.get("id") || q.get("nota") || deEstadisticas ? [] : ocultoEnRegistros(ctx)]);
   const id = q.get("id")?.toLowerCase();
   if (id && !UUID.test(id)) throw new InvalidInputError("id no es válido");
   const lim = limitesDe(q, cal);
-  extra = id ? [`sync_id.eq.${id}`] : condiciones(q, lookup, lim, cal.tz);
+  extra = id ? [`sync_id.eq.${id}`] : [...condiciones(q, lookup, lim, cal.tz), ...ocultos];
   const args: Record<string, unknown> = { limite: q.get("limite") === "200" ? 200 : 50 };
   for (const k of ["desde", "hasta", "cursor"]) if (q.get(k)) args[k] = q.get(k);
   const r = (await buscarMovimientos.run(lector, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
@@ -356,11 +361,11 @@ const POR_REGISTRO: [string, string] = ["order", "created_at.desc.nullslast,sync
 /**
  * `GET /api/panel/ultimos?periodo=…&<filtros>`: los cinco que se registraron más recientemente, dentro del período y con los
  * filtros del Panel. Port de `PanelViewModel.calculateLatestRecordsWidget`: manda cuándo se apuntó, no la fecha del gasto, y
- * no entran los traspasos, los ajustes de saldo ni lo que no tiene cuenta. En «Solo gastos», el Panel pide `tipo=gasto`.
+ * no entran los traspasos, los ajustes de saldo ni lo que no tiene cuenta. Lo de tus grupos, como en Estadísticas. En «Solo gastos», el Panel pide `tipo=gasto`.
  */
 export async function ultimosRegistros(ctx: ToolContext, q: URLSearchParams) {
   let extra: string[] = [];
-  const lector = conCondiciones(ctx, () => extra);
+  const lector = conCondiciones(paraEstadisticas(ctx), () => extra);
   // La fila la arma `buscar_movimientos`, que ordena por la fecha del gasto: aquí solo cambia el orden.
   const leer = lector.reader.one.bind(lector.reader);
   lector.reader.one = ((tabla: string, params: [string, string][], limite: number) =>
@@ -375,12 +380,12 @@ export async function ultimosRegistros(ctx: ToolContext, q: URLSearchParams) {
 // ─── «Te queda» y lo gastado de cada día ───────────────────────────────────────────────────────────────────────
 
 export async function resumenRegistros(ctx: ToolContext, q: URLSearchParams) {
-  const [cal, lookup] = await Promise.all([calendarioDe(ctx), loadLookup(ctx)]);
+  const [cal, lookup, ocultos] = await Promise.all([calendarioDe(ctx), loadLookup(ctx), ocultoEnRegistros(ctx)]);
   const { tz, prefs } = cal;
   const lim = limitesDe(q, cal) ?? limites({ tipo: "todo" }, cal);
   const txs = await ctx.reader.all<TxRow>(
     "tx_items",
-    conY([["select", COLUMNS.tx], NOT_DELETED, ["date", "not.is.null"], ["order", "date.desc,sync_id.desc"]], condiciones(q, lookup, lim, tz)),
+    conY([["select", COLUMNS.tx], NOT_DELETED, ["date", "not.is.null"], ["order", "date.desc,sync_id.desc"]], [...condiciones(q, lookup, lim, tz), ...ocultos]),
   );
   const { code } = resolvePreferredCurrency(prefs, txs.rows.map((t) => t.preferred_currency_code));
   // Las tasas pesan (una fila por día y aparato) y casi todo viene ya convertido: solo las de los días que hacen falta.

@@ -25,6 +25,7 @@ import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing,
 import { round2, type CategoryRow, type SubcategoryRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { DistribucionPanel, Estadisticas, Lado, Reparto, Trozo, TrozoCategoria } from "../../client/app/estadisticas/tipos";
+import { paraEstadisticas } from "./compartido";
 import { gastosHormiga } from "./hormiga";
 import { cabezas, comercioDe } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
@@ -301,7 +302,8 @@ async function preparar(ctx: ToolContext, tramos: Limites[], cal: Awaited<Return
 /** Los nombres de período de antes del lote 4: una página abierta durante el despliegue los sigue pidiendo. */
 const DE_ANTES: Record<string, string> = { mes_actual: "mes", mes_pasado: "pasado", anio_actual: "anio" };
 
-export async function estadisticas(ctx: ToolContext, q: URLSearchParams): Promise<Estadisticas> {
+export async function estadisticas(todo: ToolContext, q: URLSearchParams): Promise<Estadisticas> {
+  const ctx = paraEstadisticas(todo);
   const raw = q.get("periodo") || "mes";
   const periodo = leerPeriodo(DE_ANTES[raw] ?? raw);
   if (!periodo) throw new InvalidInputError("periodo no es válido");
@@ -396,7 +398,8 @@ export async function estadisticas(ctx: ToolContext, q: URLSearchParams): Promis
 }
 
 /** Lo primero de Distribución de este mes, para el Panel: la misma cuenta que arriba. */
-export async function distribucionDelMes(ctx: ToolContext): Promise<DistribucionPanel> {
+export async function distribucionDelMes(todo: ToolContext): Promise<DistribucionPanel> {
+  const ctx = paraEstadisticas(todo);
   const cal = await calendarioDe(ctx);
   const lim = limites({ tipo: "mes" }, cal);
   const { lookup, txs, sctx } = await preparar(ctx, [lim], cal);

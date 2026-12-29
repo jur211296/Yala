@@ -17,7 +17,7 @@
  * «En esta web» lleva también el interruptor de la mascota (`mascota/`): se guarda en este navegador, como el tema.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, X } from "lucide-react";
+import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChartColumn, ChevronRight, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, List, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, Wallet, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
@@ -51,6 +51,7 @@ import { tAjustes } from "../i18n/areas/ajustes";
 import { SeccionMonedas } from "./Divisas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
+import { tCompartido as tco } from "../i18n/areas/compartido";
 import { tFavoritos } from "../i18n/areas/apuntar";
 import { tMascota } from "../i18n/areas/mascota";
 import { Gota, useGotaVisible } from "./mascota/Gota";
@@ -157,7 +158,8 @@ function sessionLine(s: Sesion): string {
   return [s.ciudad, ago(s.ultimoUso), s.equipoCompartido ? t.app.equipoCompartidoCorto : null].filter(Boolean).join(" · ");
 }
 
-export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: string) => void; refresco: number }) {
+/** `onCambio`: cambió algo que mueve las cifras, y la web las vuelve a pedir. */
+export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToast: (msg: string) => void; refresco: number; onCambio: () => void }) {
   const [sesiones, setSesiones] = useState<Sesion[] | null>(null);
   const [error, setError] = useState<"carga" | "cierre" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const hojaCorreo = capaDe(paso, "correo-banco");
   const hojaAlertas = capaDe(paso, "alertas");
   const [guardando, setGuardando] = useState(false);
-  const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; error: boolean; en: "app" | "grupos" } | null>(null);
   const categorias = useCategorias();
 
   const load = useCallback(() => {
@@ -207,19 +209,27 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   /** Con color o fondo elegidos, la tarjeta los lleva; sin elegir nada es una tarjeta más: el índigo relleno es de la acción. */
   const conFondo = p.guardadas && (p.perfil.tarjeta !== null || p.perfil.color !== null);
   const nombreDePerfil = (p.guardadas ? p.perfil.nombre : null) ?? nombre;
-  const guardar = async (cambios: Record<string, string> | null) => {
+  const guardar = async (cambios: Record<string, string> | null, en: "app" | "grupos" = "app") => {
     if (!cambios) return;
     setGuardando(true);
     setAviso(null);
     try {
       await guardarYRecargar(cambios);
-      setAviso({ texto: ed.guardado, error: false });
+      if (en === "grupos") onCambio();
+      setAviso({ texto: ed.guardado, error: false, en });
     } catch (err) {
-      setAviso({ texto: textoDeFallo(err, {}), error: true });
+      setAviso({ texto: textoDeFallo(err, {}), error: true, en });
     } finally {
       setGuardando(false);
     }
   };
+  /** Cada aviso, debajo de la sección donde se cambió. */
+  const avisoDe = (en: "app" | "grupos") =>
+    aviso?.en === en ? (
+      <p className={aviso.error ? "fm-error aj-pie" : "aj-pie"} role={aviso.error ? "alert" : "status"}>
+        {aviso.texto}
+      </p>
+    ) : null;
   /** «Editar perfil»: sobre la tarjeta de color toma su texto, para leerse en cualquier plantilla. */
   const editarPerfil = (sobreTarjeta: boolean) =>
     me.soloGrupos ? null : (
@@ -445,12 +455,24 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
             )}
             <FilaSwitch color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor} onChange={(v) => void guardar(textoDePreferencia("iconosDeColor", v))} disabled={guardando} />
           </div>
-          {aviso ? (
-            <p className={aviso.error ? "fm-error aj-pie" : "aj-pie"} role={aviso.error ? "alert" : "status"}>
-              {aviso.texto}
-            </p>
-          ) : null}
+          {avisoDe("app")}
           <p className="aj-pie">{tp.notaSincronizada}</p>
+        </section>
+      )}
+      {me.soloGrupos ? null : (
+        <section aria-labelledby="aj-grupos">
+          <h2 className="aj-h" id="aj-grupos">
+            {t.app.grupos}
+          </h2>
+          <div className="aj-grupo" aria-busy={guardando}>
+            <FilaSwitch color="#5856D6" icono={<Wallet {...I} />} titulo={tco.saldo} valor={p.gruposEnSaldo} onChange={(v) => void guardar(textoDePreferencia("gruposEnSaldo", v), "grupos")} disabled={guardando} />
+            <FilaSwitch color="#FF9500" icono={<ChartColumn {...I} />} titulo={tco.estadisticas} valor={p.gruposEnEstadisticas} onChange={(v) => void guardar(textoDePreferencia("gruposEnEstadisticas", v), "grupos")} disabled={guardando} />
+            <FilaSwitch color="#34C759" icono={<List {...I} />} titulo={tco.registros} valor={p.gruposEnRegistros} onChange={(v) => void guardar(textoDePreferencia("gruposEnRegistros", v), "grupos")} disabled={guardando} />
+          </div>
+          {avisoDe("grupos")}
+          <p className="aj-pie">
+            {tco.nota} {tp.notaSincronizada}
+          </p>
         </section>
       )}
       {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}

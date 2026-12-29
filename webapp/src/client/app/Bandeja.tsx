@@ -51,6 +51,9 @@ import {
   textoUnido,
   textoYaRegistrado,
 } from "./BandejaDetalle";
+import { gruposQueFaltan, puedeFaltarSuGrupo, quitarDeAqui } from "./bandejaDeGrupos";
+import { tCompartido as tco } from "../i18n/areas/compartido";
+import type { Repetidos } from "../../worker/lecturas/bandejaRepetidos";
 import "./bandeja.css";
 
 const t = texts();
@@ -140,8 +143,22 @@ export function Bandeja({
   /** Los marcados en Archivados; `null`: no se está seleccionando. */
   const [marcados, setMarcados] = useState<ReadonlySet<string> | null>(null);
   const [borrando, setBorrando] = useState(false);
+  /** Los grupos que no te llegan a la web: a sus gastos se les ofrece «Quitar de aquí». */
+  const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
+  const [repetidos, setRepetidos] = useState<Repetidos | null>(null);
   const cats = useCategorias();
   const hoy = todayKey();
+
+  useEffect(() => {
+    if (!data) return;
+    let vivo = true;
+    void gruposQueFaltan(data.pendientes.filter(puedeFaltarSuGrupo).map((b) => b.split_group_zone_id!)).then((f) => vivo && setFaltan(f));
+    // Es un aviso: si no se puede leer, no sale.
+    getJson<Repetidos>("/api/bandeja/repetidos").then((r) => vivo && setRepetidos(r), () => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [data]);
 
   useEffect(() => {
     reload();
@@ -331,6 +348,16 @@ export function Bandeja({
         nav().cerrarSuya(capa);
       }}
       onVerRegistro={(id) => nav().ir(urlRegistros({}, id))}
+      onQuitar={
+        puedeFaltarSuGrupo(enDetalle) && faltan.has(enDetalle.split_group_zone_id!)
+          ? () => {
+              quitarDeAqui(enDetalle);
+              onToast(tco.quitado);
+              trasEscribir([enDetalle.sync_id], true);
+              nav().cerrarSuya(capa);
+            }
+          : undefined
+      }
       cerrar={
         alCostado ? undefined : (
           <button className="ib cerrar" type="button" aria-label={t.app.cerrar} title={t.app.cerrar} onClick={() => nav().cerrar()}>
@@ -437,6 +464,21 @@ export function Bandeja({
           </button>
         ))}
       </div>
+
+      {filtro === "pendientes" && repetidos && repetidos.borradores + repetidos.prestamos > 0 ? (
+        <section className="cd band-rep" aria-labelledby="band-rep-h">
+          <Copy aria-hidden={true} focusable={false} />
+          <div>
+            <h2 id="band-rep-h">{tco.repetidos}</h2>
+            <p>{tco.repetidosTexto}</p>
+            <ul>
+              {repetidos.borradores > 0 ? <li>{tco.borradores(repetidos.borradores)}</li> : null}
+              {repetidos.prestamos > 0 ? <li>{tco.prestamos(repetidos.prestamos)}</li> : null}
+            </ul>
+            <p>{tco.repetidosDonde}</p>
+          </div>
+        </section>
+      ) : null}
 
       {filtro === "archivados" ? (
         !archivo && archivoError ? (
