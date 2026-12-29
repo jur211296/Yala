@@ -12,9 +12,16 @@
  * - el grupo `money` con la tasa del día, el mismo de la parte 2 (`grupoMoney`);
  * - antes de aprobar, las copias para pintar del borrador (`cacheDisplayValues`): Archivados las necesita.
  *
+ * Un pendiente que sale de un pago planificado, o que Yala unió, va por las funciones de `web9_01` (YAL-821): guardarlo deja
+ * el pago hecho y mueve su próxima fecha; descartarlo salta esa fecha (`bandejaPagos.ts`). Sin `web9_01`, la base los
+ * rechaza (403 `no_permitido`).
+ *
+ * Antes de guardar se mira si ya hay un registro parecido, con los datos corregidos (`duplicadoAlGuardar`). Si lo hay no se
+ * guarda y se responde 409 `duplicado` con el registro; la página pregunta y, si la persona quiere, repite con
+ * `aunqueSeParezca`.
+ *
  * Fuera, y se dice (403 `no_permitido` o 400 en la subcategoría): los borradores de un grupo (se completan desde el
- * grupo), los de un pago programado (la base los rechaza: el iPhone marca además el pago como hecho) y marcarlo como
- * transferencia (el iPhone crea las dos patas y pide la otra cuenta). Tampoco aprende el comercio (`MerchantMemoryService`):
+ * grupo) y marcarlo como transferencia (el iPhone crea las dos patas y pide la otra cuenta). Tampoco aprende el comercio (`MerchantMemoryService`):
  * eso lo hace el iPhone con lo que aprueba él.
  *
  * Editar manda solo lo que cambia, con las copias que la Bandeja pinta (`cached_*`) y sin lo ya completado en
@@ -25,10 +32,12 @@ import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-
 import { utcDateKey } from "../../../shared-core/src/logic/fx";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
-import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
+import { firstWeekday, loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
 import { grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA, NOTA_MAX } from "./escrituraMovimientos";
-import { borradorPorId, cuotasAlGuardar, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
+import { alDescartar, alGuardar, type CambioDePago, type Calendario, type PagoDeBandeja } from "./bandejaPagos";
+import { borradorPorId, cuotasAlGuardar, duplicadoAlGuardar, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
+import { fechaDeOcurrencia, leerLazos, leerPagos, type Lazo } from "./lecturas/bandejaLazos";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,10 +47,10 @@ const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 const IMPORTE_MAX = 1_000_000_000;
 const ETIQUETAS_MAX = 20;
 
-type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed" | "conflict"; campo?: string };
-const entrada = (campo: string): Fallo => ({ ok: false, error: "invalid", campo });
+export type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed" | "conflict" | "disabled"; campo?: string };
+export const entrada = (campo: string): Fallo => ({ ok: false, error: "invalid", campo });
 
-function uuid(v: unknown): string | null {
+export function uuid(v: unknown): string | null {
   return typeof v === "string" && UUID_RE.test(v) ? v.toLowerCase() : null;
 }
 
@@ -72,7 +81,7 @@ interface SubLeida {
   color: string | null;
 }
 
-async function leerCuenta(ctx: ToolContext, id: string): Promise<CuentaFila | null> {
+export async function leerCuenta(ctx: ToolContext, id: string): Promise<CuentaFila | null> {
   const [f] = await ctx.reader.one<CuentaFila>("accounts", [["select", "sync_id,name,currency_code,type,is_archived"], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
   return f ?? null;
 }
@@ -146,12 +155,42 @@ function efectivaMs(b: FilaBorrador): number {
 }
 
 /** El borrador que se va a tocar: vivo, pendiente y no de un grupo. */
-async function pendiente(ctx: ToolContext, id: string): Promise<{ ok: true; b: FilaBorrador } | Fallo> {
+export async function pendiente(ctx: ToolContext, id: string): Promise<{ ok: true; b: FilaBorrador } | Fallo> {
   const b = await borradorPorId(ctx, id);
   if (!b) return { ok: false, error: "not_found" };
   if (b.status_raw && b.status_raw !== "pending") return { ok: false, error: "conflict" };
   if (esBorradorDeGrupo(b)) return { ok: false, error: "not_allowed" };
   return { ok: true, b };
+}
+
+// ─── El pago del que sale ─────────────────────────────────────────────────────────────────────────────────────
+
+/** El lazo de un borrador. `undefined`: la nube aún no tiene `web9_01`. */
+export async function lazoDe(ctx: ToolContext, id: string): Promise<Lazo | undefined> {
+  return (await leerLazos(ctx, [["sync_id", `eq.${id}`]]))?.get(id);
+}
+
+export async function pagoPorId(ctx: ToolContext, id: string | null | undefined): Promise<PagoDeBandeja | null> {
+  return id ? ((await leerPagos(ctx, [["sync_id", `eq.${id}`]]))[0] ?? null) : null;
+}
+
+export async function calendario(ctx: ToolContext): Promise<Calendario> {
+  const prefs = loadPrefs(ctx);
+  const { tz } = await zoneOf(ctx, {}, prefs);
+  return { tz, primerDia: firstWeekday(await prefs, {}) };
+}
+
+/** Lo que la base necesita para mover el pago: lo leído, para no pisar un cambio de en medio, y lo que cambia. */
+export function movimientoDePago(p: PagoDeBandeja | null, set: CambioDePago): Record<string, unknown> | null {
+  if (!p) return null;
+  const { last_paid_date, next_due_date, is_active, skipped_dates_raw } = p;
+  return { id: p.sync_id.toLowerCase(), expect: { last_paid_date, next_due_date, is_active, skipped_dates_raw }, set };
+}
+
+/** `empaquetar` valida y da formato por unidad; las funciones de `web9_01` reciben las columnas del borrador planas. */
+export function columnas(plano: Record<string, unknown>): { ok: true; cols: Record<string, unknown> } | { ok: false; campo: string } {
+  const r = empaquetar("inbox_drafts", plano);
+  return r.ok ? { ok: true, cols: Object.assign({}, ...Object.values(r.campos)) } : { ok: false, campo: r.campo };
 }
 
 // ─── Aprobar ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -183,6 +222,15 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!fechaPermitida(d.fecha, c)) return entrada("fecha");
   const ef = efectivaMs(b);
   const instante = Number.isFinite(ef) && dayInZone(new Date(ef), c.tz) === d.fecha ? instanteGuardable(ef, c.tz) : instanteDe(d.fecha, c, p.nowMs);
+  const lazo = await lazoDe(ctx, id);
+  const enlazado = !!lazo && (lazo.joined || !!lazo.payment_ref);
+  if ((p.cuerpo as { aunqueSeParezca?: unknown }).aunqueSeParezca !== true) {
+    const importe = d.tipo === "gasto" ? -d.importe : d.importe;
+    const comparado = { amount: importe, fecha: Date.parse(instante), cuenta: d.cuenta, divisaCuenta: divisa, origen: b.source_type_raw };
+    const parecido = await duplicadoAlGuardar(ctx, comparado, c.tz);
+    if (parecido) return { ok: true, status: 409, body: { error: "duplicado", registro: parecido } };
+  }
+  const pago = enlazado ? await pagoPorId(ctx, lazo.payment_ref) : null;
   const book = await loadRates(ctx, utcDateKey(instante) ?? instante.slice(0, 10));
   const amount = d.tipo === "gasto" ? -d.importe : d.importe;
   const nota = d.nota !== undefined ? d.nota : (b.note ?? "").trim();
@@ -202,6 +250,7 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     subcategory_ref: sub.id,
     account_ref: d.cuenta,
     ...(etiquetas.length ? { tag_refs: etiquetas } : {}),
+    ...(pago ? { scheduled_payment_ref: pago.sync_id.toLowerCase() } : {}),
     ...(cuotas
       ? {
           installment_count: cuotas.cuotas,
@@ -215,15 +264,35 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   // Antes, las copias para pintar (`DraftService.cacheDisplayValues`): Archivados enseña lo guardado con ellas, y sin
   // nombre de cuenta no lo enseña (`isShownInArchive`). Si esto falla no se aprueba; si falla lo de después, el borrador
   // sigue pendiente con lo que la persona corrigió.
-  const copias = empaquetar("inbox_drafts", {
-    account_ref: d.cuenta,
-    subcategory_ref: sub.id,
+  const paraPintar = {
     cached_account_name: cuenta.name,
     cached_currency_code: divisa,
     cached_subcategory_name: sub.nombre,
     cached_subcategory_icon: sub.icono,
     cached_category_color_hex: sub.color,
-  });
+  };
+  if (enlazado) {
+    // El registro, el borrador y el pago, en una sola transacción (`web9_01`).
+    const pinta = columnas({ account_ref: d.cuenta, subcategory_ref: sub.id, ...paraPintar });
+    if (!pinta.ok) return entrada(pinta.campo);
+    let cambio: CambioDePago = {};
+    if (pago) {
+      const cal = await calendario(ctx);
+      const ocurrencia = fechaDeOcurrencia(b, lazo) ?? instante;
+      cambio = alGuardar(pago, ocurrencia, instante, await enlazadas(ctx, pago), cal);
+    }
+    const registro = crypto.randomUUID();
+    const r = await p.rpc("web_approve_linked_draft", {
+      p_draft_id: id,
+      p_tx_id: registro,
+      p_tx_fields: paquete.campos,
+      p_cols: pinta.cols,
+      p_payment: movimientoDePago(pago, cambio),
+      p_row_hlc: p.reloj.siguiente(),
+    });
+    return r.ok ? { ok: true, status: 200, body: { id, registro } } : r;
+  }
+  const copias = empaquetar("inbox_drafts", { account_ref: d.cuenta, subcategory_ref: sub.id, ...paraPintar });
   if (!copias.ok) return entrada(copias.campo);
   const r1 = await p.rpc("web_update_inbox_draft", { p_sync_id: id, p_fields: copias.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r1.ok) return r1;
@@ -231,6 +300,16 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const r = await p.rpc("web_approve_inbox_draft", { p_draft_id: id, p_tx_id: registro, p_tx_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
   return { ok: true, status: 200, body: { id, registro } };
+}
+
+/** Los últimos registros de este pago, para saber si una fecha atrasada ya está cubierta. */
+async function enlazadas(ctx: ToolContext, pago: PagoDeBandeja) {
+  const filas = await ctx.reader.one<{ sync_id: string; date: string | null }>(
+    "tx_items",
+    [["select", "sync_id,date"], NOT_DELETED, ["scheduled_payment_ref", `eq.${pago.sync_id}`], ["order", "date.desc,sync_id.asc"]],
+    400,
+  );
+  return filas.filter((f) => f.date).map((f) => ({ id: f.sync_id, fecha: f.date as string }));
 }
 
 // ─── Editar ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -359,7 +438,12 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
   const paquete = empaquetar("inbox_drafts", plano);
   if (!paquete.ok) return entrada(paquete.campo);
-  const r = await p.rpc("web_update_inbox_draft", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  const lazo = await lazoDe(ctx, id);
+  const cols = columnas(plano);
+  const r =
+    lazo && cols.ok && (lazo.joined || lazo.payment_ref)
+      ? await p.rpc("web_edit_linked_draft", { p_sync_id: id, p_cols: cols.cols, p_row_hlc: p.reloj.siguiente() })
+      : await p.rpc("web_update_inbox_draft", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
   return { ok: true, status: 200, body: { id } };
 }
@@ -369,10 +453,41 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 async function descartar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
   if (!id) return entrada("id");
-  // La base comprueba que siga pendiente y que no sea de un grupo ni de un pago programado.
-  const r = await p.rpc("web_discard_inbox_draft", { p_sync_id: id, p_row_hlc: p.reloj.siguiente() });
-  if (!r.ok) return r;
-  return { ok: true, status: 200, body: { id } };
+  const ctx = p.lector;
+  const lazo = await lazoDe(ctx, id);
+  if (!lazo || !(lazo.joined || lazo.payment_ref)) {
+    // La base comprueba que siga pendiente y que no sea de un grupo ni, sin `web9_01`, de un pago planificado.
+    const r = await p.rpc("web_discard_inbox_draft", { p_sync_id: id, p_row_hlc: p.reloj.siguiente() });
+    return r.ok ? { ok: true, status: 200, body: { id } } : r;
+  }
+  const r0 = await pendiente(ctx, id);
+  if (!r0.ok) return r0;
+  const pago = await pagoPorId(ctx, lazo.payment_ref);
+  let cambio: CambioDePago = {};
+  let fecha: string | null = null;
+  const ocurrencia = fechaDeOcurrencia(r0.b, lazo);
+  if (pago && ocurrencia) {
+    const cal = await calendario(ctx);
+    const otras = await otrosPendientes(ctx, pago.sync_id, id);
+    const d = alDescartar(pago, ocurrencia, otras, dayInZone(new Date(p.nowMs), cal.tz), cal);
+    cambio = d.pago;
+    fecha = d.fecha && zonedDayStartUtc(d.fecha, cal.tz).toISOString();
+  }
+  const r = await p.rpc("web_discard_linked_draft", {
+    p_sync_id: id,
+    p_occurrence: fecha,
+    p_payment: movimientoDePago(pago, cambio),
+    p_row_hlc: p.reloj.siguiente(),
+  });
+  return r.ok ? { ok: true, status: 200, body: { id } } : r;
+}
+
+/** La fecha que sostiene cada uno de los demás pendientes de este pago. */
+async function otrosPendientes(ctx: ToolContext, pago: string, excepto: string): Promise<string[]> {
+  const lazos = await leerLazos(ctx, [["payment_ref", `eq.${pago}`], ["status_raw", "eq.pending"]]);
+  const otros = [...(lazos ?? new Map<string, Lazo>()).entries()].filter(([id]) => id !== excepto);
+  const filas = await Promise.all(otros.map(([id]) => borradorPorId(ctx, id)));
+  return filas.map((b, i) => (b ? fechaDeOcurrencia(b, otros[i]?.[1]) : null)).filter((f): f is string => !!f);
 }
 
 export const APROBAR_BORRADOR: RutaDeEscritura = { escribir: aprobar };

@@ -8,6 +8,9 @@
  * y «Descartar» (con un segundo toque, sin diálogos del navegador) lo manda a Archivados. Al que llegó sin categoría, la
  * Gota le propone las que ya usaste con ese nombre. Los de un grupo siguen en el iPhone: se completan desde el grupo.
  *
+ * Si ya hay un registro parecido a lo que se va a guardar, el Worker no lo guarda y aquí se pregunta. Un pendiente unido se
+ * puede separar, y en Archivados: ver su registro, volver a pendientes y eliminar para siempre (YAL-821).
+ *
  * También exporta lo que la lista comparte con el detalle: el nombre del origen, lo que falta y el círculo de la fila.
  */
 import { useEffect, useState, type ReactNode } from "react";
@@ -27,10 +30,11 @@ import {
   PencilLine,
   Sparkles,
   Users,
+  Split,
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import type { Borrador, Falta, Origen } from "../../worker/lecturas/bandeja";
+import type { Borrador, Falta, Origen, YaRegistrado } from "../../worker/lecturas/bandeja";
 import { deArea } from "../i18n/areas/comun";
 import { MARCAS, TEXTOS, type TextosBandeja } from "../i18n/areas/bandeja";
 import { tApuntar } from "../i18n/areas/apuntar";
@@ -39,7 +43,7 @@ import { texts } from "../i18n";
 import { dayLabel, money, shortDate, todayKey } from "./format";
 import { Monto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
-import { aprobarBorrador, descartarBorrador, editarBorrador, getJson, motivoDeEscritura, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
+import { aprobarBorrador, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, motivoDeEscritura, parecidoDe, separarBorrador, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
 import type { FilaParaSugerir } from "./apuntar/sugerencias";
 import { aprobacionDe, busquedasPara, editableEnLaWeb, gruposDe, importeDe, proponer, subValida, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
 import { importeDeLaCuenta } from "./importe";
@@ -118,9 +122,15 @@ export function Circulo({ sim }: { sim: Simbolo }) {
 export function textoYaRegistrado(b: Borrador): { corto: string; largo: string } | null {
   const y = b.yaRegistrado;
   if (!y) return null;
-  // Mediodía local: el día de calendario tal cual, sin que la zona lo corra al día anterior.
-  const fecha = shortDate(`${y.dia}T12:00:00`);
-  return { corto: tb.yaRegistrado(fecha), largo: tb.yaRegistradoA11y([y.nota, money(Math.abs(y.importe), y.divisa), fecha].filter(Boolean).join(" · ")) };
+  return { corto: tb.yaRegistrado(diaDe(y)), largo: tb.yaRegistradoA11y(resumenDe(y)) };
+}
+// Mediodía local: el día de calendario tal cual, sin que la zona lo corra al día anterior.
+const diaDe = (y: YaRegistrado) => shortDate(`${y.dia}T12:00:00`);
+const resumenDe = (y: YaRegistrado) => [y.nota, money(Math.abs(y.importe), y.divisa), diaDe(y)].filter(Boolean).join(" · ");
+
+/** «Antes S/ 42.00 estimado», en el pendiente de un pago que ya trae el cargo de verdad. */
+export function textoAntes(b: Borrador): string | null {
+  return b.pago?.antes == null ? null : tb.antesEstimado(money(Math.abs(b.pago.antes), b.divisa));
 }
 
 function porcentaje(v: number | null): string | null {
@@ -186,6 +196,9 @@ export function BandejaDetalle({
   edicion,
   onEdicion,
   onHecho,
+  onSeparado,
+  onArchivo,
+  onVerRegistro,
   cerrar,
 }: {
   b: Borrador;
@@ -197,6 +210,11 @@ export function BandejaDetalle({
   onEdicion?: (cambio: Edicion) => void;
   /** Tras escribir: el aviso y si ya no está pendiente. Sin él, el detalle es solo de lectura. */
   onHecho?: (mensaje: string, resuelto: boolean) => void;
+  /** Tras separar uno unido: los que quedan. Sin él, no se ofrece. */
+  onSeparado?: (separados: readonly { id: string; importe: number | null }[]) => void;
+  /** Tras devolver o eliminar uno de Archivados. Sin él, no se ofrecen. */
+  onArchivo?: (mensaje: string) => void;
+  onVerRegistro?: (id: string) => void;
   /** El botón de cerrar, cuando el detalle va en una hoja. */
   cerrar?: ReactNode;
 }) {
@@ -208,6 +226,7 @@ export function BandejaDetalle({
   const n = escrito == null ? importeDe(b.amount) : v.tipo === "ingreso" ? escrito : -escrito;
   const unido = textoUnido(b);
   const ya = textoYaRegistrado(b);
+  const antes = textoAntes(b);
   const confianzas = (
     [
       [tb.monto, b.confianza.monto],
@@ -245,6 +264,7 @@ export function BandejaDetalle({
         <h3 id="bd-titulo">{titulo}</h3>
         {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <Monto importe={n} divisa={b.divisa} signo className={`amt monto grande${n > 0 ? " in" : ""}`} />}
         {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
+        {antes ? <p className="bd-linea">{antes}</p> : null}
         {unido ? <p className="bd-linea">{unido}</p> : null}
         {ya ? (
           <p className="bd-ya" aria-label={ya.largo}>
@@ -280,8 +300,114 @@ export function BandejaDetalle({
         </div>
       ) : null}
 
+      {editable && b.unidoCon && b.enlazado && onSeparado ? <Separar key={b.sync_id} b={b} onSeparado={onSeparado} /> : null}
+      {b.archivo && onArchivo ? <Archivado key={b.sync_id} b={b} archivo={b.archivo} onArchivo={onArchivo} onVerRegistro={onVerRegistro} /> : null}
+
       {b.estado || editable ? null : <p className="bd-pista">{tb.soloLectura}</p>}
     </section>
+  );
+}
+
+function Fallo({ texto }: { texto: string | null }) {
+  return texto ? (
+    <p className="err" role="alert">
+      {texto}
+    </p>
+  ) : null;
+}
+
+/** «Separar»: cada fuente vuelve como un pendiente aparte. */
+function Separar({ b, onSeparado }: { b: Borrador; onSeparado: (separados: readonly { id: string; importe: number | null }[]) => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const separar = async () => {
+    setOcupado(true);
+    setError(null);
+    try {
+      onSeparado((await separarBorrador(b.sync_id)).separados);
+    } catch (err) {
+      setError(textoDeFallo(err));
+      setOcupado(false);
+    }
+  };
+  return (
+    <div className="bd-bloque">
+      <Fallo texto={error} />
+      <div className="bd-separar">
+        <p className="bd-pista">{tb.separarNota}</p>
+        <button className="btn-s" type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void separar()}>
+          <Split aria-hidden={true} focusable={false} />
+          {tb.separar}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Lo que se puede hacer con uno archivado, como en la app: ver su registro, devolverlo o eliminarlo para siempre. */
+function Archivado({
+  b,
+  archivo,
+  onArchivo,
+  onVerRegistro,
+}: {
+  b: Borrador;
+  archivo: NonNullable<Borrador["archivo"]>;
+  onArchivo: (mensaje: string) => void;
+  onVerRegistro?: (id: string) => void;
+}) {
+  const [ocupado, setOcupado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { registro } = archivo;
+  const correr = async (fn: (id: string) => Promise<unknown>, mensaje: string) => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await fn(b.sync_id);
+      onArchivo(mensaje);
+    } catch (err) {
+      if (yaNoPendiente(err)) onArchivo(textoDeFallo(err));
+      else setError(textoDeFallo(err));
+    } finally {
+      setOcupado(false);
+      setConfirmando(false);
+    }
+  };
+  if (!registro && !archivo.devolver && !archivo.eliminar) return null;
+  return (
+    <div className="bd-bloque">
+      <Fallo texto={error} />
+      {confirmando ? (
+        <div className="bd-acciones bd-largas" role="group" aria-label={tb.eliminarSiempre}>
+          <span className="confirm-q">{tb.sinVuelta}</span>
+          <button className="btn-s" type="button" autoFocus onClick={() => setConfirmando(false)}>
+            {t.app.cancelar}
+          </button>
+          <button className="btn-s danger" type="button" disabled={ocupado} onClick={() => void correr(eliminarBorrador, tb.eliminados(1))}>
+            {tb.eliminarSiempre}
+          </button>
+        </div>
+      ) : (
+        <div className="bd-acciones bd-largas">
+          {registro && onVerRegistro ? (
+            <button className="btn-p" type="button" onClick={() => onVerRegistro(registro)}>
+              {tb.verRegistro}
+            </button>
+          ) : null}
+          {archivo.devolver ? (
+            <button className="btn-p" type="button" disabled={ocupado} onClick={() => void correr(devolverBorrador, tb.devueltos(1))}>
+              {tb.volverAPendientes}
+            </button>
+          ) : null}
+          {archivo.eliminar ? (
+            <button className="btn-s danger" type="button" disabled={ocupado} onClick={() => setConfirmando(true)}>
+              {tb.eliminarSiempre}
+            </button>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -353,6 +479,8 @@ function EditorBorrador({
   const [ocupado, setOcupado] = useState<null | "aprobar" | "guardar" | "descartar">(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  /** Ya hay uno parecido a lo que se iba a guardar: se pregunta antes. */
+  const [parecido, setParecido] = useState<YaRegistrado | null>(null);
 
   const valor = importeDeLaCuenta(v.importe);
   const grupos = gruposDe(cats, v.tipo);
@@ -379,12 +507,24 @@ function EditorBorrador({
       await fn();
       onHecho(mensaje, resuelto);
     } catch (err) {
-      if (yaNoPendiente(err)) onHecho(textoDeFallo(err), true);
+      const gemelo = parecidoDe(err);
+      if (gemelo) setParecido(gemelo);
+      else if (yaNoPendiente(err)) onHecho(textoDeFallo(err), true);
       else setError(textoDeFallo(err));
     } finally {
       setOcupado(null);
       setConfirmando(false);
     }
+  };
+  // Lo que se corrige puede dejar de parecerse: la pregunta se retira y «Guardar» vuelve a mirar.
+  const corregir = (cambio: Edicion) => {
+    setParecido(null);
+    onEdicion(cambio);
+  };
+  const aprobar = (aunqueSeParezca: boolean) => {
+    if (!datos || ocupado) return;
+    setParecido(null);
+    void correr("aprobar", () => aprobarBorrador(b.sync_id, datos, aunqueSeParezca), tb.aprobado);
   };
   const guardar = () => correr("guardar", () => editarBorrador(b.sync_id, cambios), tb.cambiosGuardados, false);
   const descartar = () => correr("descartar", () => descartarBorrador(b.sync_id), t.app.descartadoToast);
@@ -399,14 +539,14 @@ function EditorBorrador({
       aria-labelledby="bd-titulo"
       onSubmit={(e) => {
         e.preventDefault();
-        if (datos && !ocupado) void correr("aprobar", () => aprobarBorrador(b.sync_id, datos), tb.aprobado);
+        aprobar(false);
       }}
     >
       {sugeridas.length ? (
         <GotaDice
           estado="propone"
           acciones={sugeridas.map((s) => (
-            <button key={s.id} className="btn-s" type="button" onClick={() => onEdicion({ sub: s.id })}>
+            <button key={s.id} className="btn-s" type="button" onClick={() => corregir({ sub: s.id })}>
               {s.nombre}
             </button>
           ))}
@@ -419,7 +559,7 @@ function EditorBorrador({
           <span>{t.app.tipo}</span>
           <span className="seg" role="group" aria-label={t.app.tipo}>
             {(["gasto", "ingreso"] as const).map((x) => (
-              <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : onEdicion({ tipo: x, sub: "" }))}>
+              <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : corregir({ tipo: x, sub: "" }))}>
                 {x === "gasto" ? t.app.gasto : t.app.ingreso}
               </button>
             ))}
@@ -435,16 +575,16 @@ function EditorBorrador({
             value={v.importe}
             placeholder="0.00"
             aria-invalid={v.importe !== "" && valor == null}
-            onChange={(e) => onEdicion({ importe: e.target.value })}
+            onChange={(e) => corregir({ importe: e.target.value })}
           />
         </label>
         <label className="bd-campo" htmlFor={`${id}-fecha`}>
           <span>{tb.fecha}</span>
-          <input id={`${id}-fecha`} type="date" value={v.fecha} max={hoy} onChange={(e) => onEdicion({ fecha: e.target.value })} />
+          <input id={`${id}-fecha`} type="date" value={v.fecha} max={hoy} onChange={(e) => corregir({ fecha: e.target.value })} />
         </label>
         <label className="bd-campo" htmlFor={`${id}-cuenta`}>
           <span>{tb.cuenta}</span>
-          <select id={`${id}-cuenta`} value={v.cuenta} onChange={(e) => onEdicion({ cuenta: e.target.value })} disabled={cuentas === null}>
+          <select id={`${id}-cuenta`} value={v.cuenta} onChange={(e) => corregir({ cuenta: e.target.value })} disabled={cuentas === null}>
             <option value="">{cuentas === null ? "…" : "—"}</option>
             {opcionesCuenta.map((c) => (
               <option key={c.id} value={c.id.toLowerCase()}>
@@ -455,11 +595,11 @@ function EditorBorrador({
         </label>
         <div className="bd-campo bd-campo-cat">
           <span>{tb.categoria}</span>
-          <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => onEdicion({ sub })} deshabilitado={cats === null} />
+          <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub })} deshabilitado={cats === null} />
         </div>
         <label className="bd-campo" htmlFor={`${id}-nota`}>
           <span>{tb.descripcion}</span>
-          <input id={`${id}-nota`} value={v.nota} maxLength={120} autoComplete="off" onChange={(e) => onEdicion({ nota: e.target.value })} />
+          <input id={`${id}-nota`} value={v.nota} maxLength={120} autoComplete="off" onChange={(e) => corregir({ nota: e.target.value })} />
         </label>
       </div>
 
@@ -471,7 +611,19 @@ function EditorBorrador({
         <p className="bd-pista">{tb.faltaAprobar}</p>
       ) : null}
 
-      {confirmando ? (
+      {parecido ? (
+        <div className="bd-acciones bd-largas" role="group" aria-label={tb.posibleDuplicado}>
+          <span className="confirm-q" role="alert">
+            <b>{tb.posibleDuplicado}</b> {tb.parecido(resumenDe(parecido))}
+          </span>
+          <button className="btn-s" type="button" autoFocus onClick={() => setParecido(null)}>
+            {t.app.cancelar}
+          </button>
+          <button className="btn-p" type="button" onClick={() => aprobar(true)}>
+            {tb.guardarIgual}
+          </button>
+        </div>
+      ) : confirmando ? (
         <div className="bd-acciones" role="group" aria-label={tb.descartarAviso}>
           <span className="confirm-q">{tb.descartarAviso}</span>
           <button className="btn-s" type="button" onClick={() => setConfirmando(false)}>

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-bandeja-guardar-sin-fallos-1
-status: backlog
+status: done
 priority: high
 area: "web, inbox"
 created: 2026-12-29
@@ -55,3 +55,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-821)
+
+- **BAN-01.** Un pendiente de un pago planificado, o unido, se guarda, edita y descarta en la web. Guardar Alquiler crea el registro y deja el pago hecho en la misma transacción; descartarlo salta esa fecha.
+- **BAN-02.** Al guardar, la web pregunta si ya hay uno parecido, con los datos corregidos. Compara también Apple Pay y el correo del banco con lo que no salió de esa misma fuente. En el lote quedan fuera y se dice cuántos.
+- **BAN-05.** En Archivados: «Volver a pendientes» y «Ver registro». Un guardado cuyo registro se borró vuelve a pendientes.
+
+Necesita `webapp/supabase/web9_01_paridad_bandeja.sql` en staging y producción. Hasta entonces, los pendientes de pago y los unidos se ven solo para leer y quedan fuera del lote. Pruebas: `webapp/test/paridad-bandeja/`.

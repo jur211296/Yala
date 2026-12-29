@@ -1,7 +1,7 @@
 /**
  * La Bandeja completa (lote 14 de la auditoría del 16-dic-2026): de dónde viene cada pendiente, qué le falta, unidos,
- * posibles duplicados, el detalle en lectura y los archivados. Es la Bandeja del iPhone leída de la nube, sin escribir
- * nada: completar, guardar, descartar, unir y separar siguen en el iPhone.
+ * posibles duplicados, las preguntas y los archivados. Es la Bandeja del iPhone leída de la nube. Aquí solo se lee: escribir
+ * va en `escrituraBandeja.ts` y `escrituraBandejaUnion.ts`.
  *
  * Paridad (referencia en iOS, solo lectura):
  * - Origen: `InboxDraft.sourceDisplayName` (`Yala/App/Logic/InboxDraftSourceName.swift`). El nombre de la IA sale de la
@@ -25,11 +25,17 @@
  * `COLUMNAS_WEB5` y la vista `inbox_draft_joins` (las fuentes de un pendiente unido, SIN el texto crudo que guarda el
  * registro de unión). Sin ese permiso la Bandeja se lee con las columnas de `web1_01` y sale como antes: sin cuenta por
  * id, etiquetas, confianza, grupo, unidos ni «Ya registrado». El texto crudo de un borrador no se pide nunca.
+ *
+ * De qué pago sale cada uno, con qué se unió y qué registro creó salen de `inbox_draft_links` (`web9_01`, YAL-821;
+ * `bandejaLazos.ts`). Sin esa vista, los que salen de un pago o están unidos se enseñan solo para leer, no hay preguntas ni
+ * acciones en Archivados, y Apple Pay y el correo del banco no avisan de duplicado, como antes.
  */
 import { NOT_DELETED, UpstreamError } from "../../../../shared-core/src/data";
 import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
 import { hexColor, loadLookup, loadPrefs, resolvePreferredCurrency, sfSymbol, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
+import { deLaMismaFuente, leerLazos, leerPagos, preguntasDe, SIN_PREGUNTAS, type Lazo, type Lazos, type Preguntas } from "./bandejaLazos";
+import type { PagoDeBandeja } from "../bandejaPagos";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
 const TARJETA_DE_CREDITO = "Tarjeta de crédito";
@@ -157,10 +163,27 @@ export interface Borrador extends FilaBorrador {
   /** Las fuentes de un pendiente unido (la suya primero), o `null`. */
   unidoCon: Fuente[] | null;
   yaRegistrado: YaRegistrado | null;
+  /** Sale de un pago planificado o está unido: guardarlo, editarlo y descartarlo piden `web9_01`. */
+  enlazado: boolean;
+  /** Enlazado y la nube ya lo deja tocar. En uno suelto, `true`. */
+  sePuede: boolean;
+  /** El pago planificado del que sale; `null` si no sale de ninguno o no se sabe. */
+  pago: PagoDelBorrador | null;
+  /** Solo en Archivados: qué se puede hacer con él. */
+  archivo: { registro: string | null; devolver: boolean; eliminar: boolean } | null;
+}
+
+export interface PagoDelBorrador {
+  id: string;
+  nombre: string;
+  /** El importe estimado que tenía antes de unirse con el cargo de verdad. */
+  antes: number | null;
 }
 
 export interface Bandeja {
   pendientes: Borrador[];
+  /** «¿Es el mismo gasto?» y «¿Es tu pago…?». Vacías sin `web9_01`. */
+  preguntas: Preguntas;
   /** `true` si la nube aún no deja leer lo de `web5_01`: la Bandeja sale con lo de antes. */
   parcial: boolean;
 }
@@ -302,43 +325,93 @@ export interface Gemelo {
 /** Fuentes que mandan cada pago una sola vez (`oncePerPaymentSources`). */
 const UNA_VEZ = new Set(["applePay", "emailAlert"]);
 
+export interface ParaComparar {
+  amount: number | null;
+  fecha: number;
+  cuenta: string | null;
+  divisaCuenta: string | null;
+  origen: string | null;
+}
+
 /**
- * `InboxDuplicateCheck.findDuplicate`: el registro ya guardado que se parece. `diaDe` da el día en la zona de la persona
- * e `inicioDe` el instante en que empieza un día.
- *
- * Diferencia con la app: el iPhone no da por gemelos dos registros de Apple Pay o del correo del banco si los dos vienen de
- * esa misma fuente; la web no sabe de qué borrador salió cada registro, así que con esas dos fuentes no señala nada:
- * prefiere callar a señalar dos compras reales como duplicado.
+ * `InboxDuplicateCheck`: los registros ya guardados que se parecen, del más cercano al más lejano. `diaDe` da el día en la
+ * zona de la persona e `inicioDe` el instante en que empieza un día.
  */
-export function gemeloDe(
-  b: { amount: number | null; fecha: number; cuenta: string | null; divisaCuenta: string | null; origen: string | null },
-  registros: readonly Gemelo[],
-  diaDe: (ms: number) => string,
-  inicioDe: (dia: string) => number,
-): Gemelo | null {
-  if (b.amount == null || !b.cuenta || !Number.isFinite(b.fecha) || !b.divisaCuenta) return null;
-  if (b.origen && UNA_VEZ.has(b.origen)) return null;
+export function gemelosDe(b: ParaComparar, registros: readonly Gemelo[], diaDe: (ms: number) => string, inicioDe: (dia: string) => number): Gemelo[] {
+  if (b.amount == null || !b.cuenta || !Number.isFinite(b.fecha) || !b.divisaCuenta) return [];
+  const { amount, cuenta } = b;
   const dia = diaDe(b.fecha);
   const desde = inicioDe(addDays(dia, -1));
   const hasta = inicioDe(addDays(dia, 2));
   // Un pelo por encima del céntimo, como la app: −42,50 y −42,51 en coma flotante no restan exactamente 0,01.
-  const bajo = b.amount - 0.01 - 1e-9;
-  const alto = b.amount + 0.01 + 1e-9;
-  let mejor: Gemelo | null = null;
-  let distancia = Infinity;
-  for (const r of registros) {
-    const t = r.date ? Date.parse(r.date) : NaN;
-    const n = numero(r.amount);
-    if (!Number.isFinite(t) || n == null || t < desde || t >= hasta || n < bajo || n > alto) continue;
-    if (r.currency_code !== b.divisaCuenta || n < 0 !== b.amount < 0) continue;
-    if (r.account_ref && r.account_ref.toLowerCase() !== b.cuenta.toLowerCase()) continue;
-    const d = Math.abs(t - b.fecha);
-    if (d < distancia) {
-      distancia = d;
-      mejor = r;
-    }
+  const bajo = amount - 0.01 - 1e-9;
+  const alto = amount + 0.01 + 1e-9;
+  return registros
+    .map((r) => ({ r, t: r.date ? Date.parse(r.date) : NaN, n: numero(r.amount) }))
+    .filter(({ r, t, n }) => {
+      if (!Number.isFinite(t) || n == null || t < desde || t >= hasta || n < bajo || n > alto) return false;
+      if (r.currency_code !== b.divisaCuenta || n < 0 !== amount < 0) return false;
+      return !r.account_ref || r.account_ref.toLowerCase() === cuenta.toLowerCase();
+    })
+    .sort((x, y) => Math.abs(x.t - b.fecha) - Math.abs(y.t - b.fecha))
+    .map(({ r }) => r);
+}
+
+/**
+ * El registro que se avisa. Apple Pay y el correo del banco mandan cada pago una sola vez, así que no se comparan con los
+ * registros que salieron de esa misma fuente (`mismaFuente`): son otra compra igual. Sin `web9_01` no se sabe de dónde
+ * salió cada registro (`null`), y con esas dos fuentes no se señala nada.
+ */
+export function gemeloDe(
+  b: ParaComparar,
+  registros: readonly Gemelo[],
+  diaDe: (ms: number) => string,
+  inicioDe: (dia: string) => number,
+  mismaFuente: ReadonlySet<string> | null = null,
+): Gemelo | null {
+  const una = !!b.origen && UNA_VEZ.has(b.origen);
+  if (una && !mismaFuente) return null;
+  return gemelosDe(b, registros, diaDe, inicioDe).find((r) => !una || !mismaFuente?.has(r.sync_id.toLowerCase())) ?? null;
+}
+
+function registrosEntre(ctx: ToolContext, primero: string, ultimo: string, tz: string): Promise<Gemelo[]> {
+  const desde = zonedDayStartUtc(addDays(primero, -1), tz).toISOString();
+  const hasta = zonedDayStartUtc(addDays(ultimo, 2), tz).toISOString();
+  return ctx.reader
+    .all<Gemelo>("tx_items", [
+      ["select", "sync_id,date,amount,currency_code,account_ref,note"],
+      NOT_DELETED,
+      ["and", `(date.gte."${desde}",date.lt."${hasta}")`],
+      ["order", "sync_id.asc"],
+    ])
+    .then((r) => r.rows);
+}
+
+const yaRegistradoDe = (g: Gemelo, tz: string): YaRegistrado => ({
+  dia: dayInZone(new Date(Date.parse(g.date!)), tz),
+  nota: g.note?.trim() || null,
+  importe: numero(g.amount)!,
+  divisa: g.currency_code,
+});
+
+/**
+ * Al guardar: ¿hay ya un registro parecido al que se va a crear, con los datos corregidos? Una lectura que falla deja
+ * guardar, como en la app.
+ */
+export async function duplicadoAlGuardar(ctx: ToolContext, b: ParaComparar, tz: string): Promise<YaRegistrado | null> {
+  try {
+    const dia = dayInZone(new Date(b.fecha), tz);
+    const registros = await registrosEntre(ctx, dia, dia, tz);
+    const diaDe = (ms: number) => dayInZone(new Date(ms), tz);
+    const inicioDe = (d: string) => zonedDayStartUtc(d, tz).getTime();
+    const posibles = gemelosDe(b, registros, diaDe, inicioDe);
+    if (!posibles.length) return null;
+    const misma = b.origen && UNA_VEZ.has(b.origen) ? await deLaMismaFuente(ctx, posibles.map((g) => g.sync_id), b.origen) : null;
+    const g = gemeloDe(b, registros, diaDe, inicioDe, misma);
+    return g && yaRegistradoDe(g, tz);
+  } catch {
+    return null;
   }
-  return mejor;
 }
 
 const POR_LLEGADA: [string, string] = ["order", "created_at.desc,sync_id.asc"];
@@ -399,7 +472,7 @@ function soloPedidas(f: FilaBorrador): FilaBorrador {
 type Apariencia = { icon_name?: string | null; color_hex?: string | null };
 
 /** `principal`: tu divisa, para un pendiente que no tiene ninguna. `null` si no se pudo leer. */
-function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "unidoCon" | "yaRegistrado"> {
+function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "archivo"> {
   const f = soloPedidas(fila);
   const importe = numero(f.amount);
   const ef = efectiva(f);
@@ -472,54 +545,89 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
         );
   const unidoPorId = new Map(unidos.map((u) => [u.sync_id.toLowerCase(), u]));
 
+  // De qué pago sale cada uno y con qué se unió (`web9_01`). `null`: la nube aún no lo tiene.
+  const lazos: Lazos | null =
+    parcial || ids.length === 0
+      ? null
+      : await opcional(leerLazos(ctx, [["or", `(status_raw.eq.pending,and(joined.is.true,payment_ref.not.is.null,status_raw.eq.approved))`]]), null as Lazos | null);
+  const lazoDe = (id: string) => lazos?.get(id.toLowerCase());
+  const pagos: PagoDeBandeja[] = lazos ? await opcional(leerPagos(ctx), [] as PagoDeBandeja[]) : [];
+  const pagoPorId = new Map(pagos.map((p) => [p.sync_id.toLowerCase(), p]));
+
   // «Ya registrado»: los registros del tramo que cubre a todos los candidatos, en una sola lectura.
   const candidatos = base.filter((b) => !b.esDeGrupo && b.account_ref && numero(b.amount) != null && Number.isFinite(efectiva(b)));
   let registros: Gemelo[] = [];
   if (candidatos.length && lookup) {
     const dias = candidatos.map((b) => dayInZone(new Date(efectiva(b)), tz)).sort();
-    const desde = zonedDayStartUtc(addDays(dias[0]!, -1), tz).toISOString();
-    const hasta = zonedDayStartUtc(addDays(dias[dias.length - 1]!, 2), tz).toISOString();
-    registros = await opcional(
-      ctx.reader
-        .all<Gemelo>("tx_items", [
-          ["select", "sync_id,date,amount,currency_code,account_ref,note"],
-          NOT_DELETED,
-          ["and", `(date.gte."${desde}",date.lt."${hasta}")`],
-          ["order", "sync_id.asc"],
-        ])
-        .then((r) => r.rows),
-      [] as Gemelo[],
-    );
+    registros = await opcional(registrosEntre(ctx, dias[0]!, dias[dias.length - 1]!, tz), [] as Gemelo[]);
   }
   const diaDe = (ms: number) => dayInZone(new Date(ms), tz);
   const inicioDe = (dia: string) => zonedDayStartUtc(dia, tz).getTime();
+  const paraComparar = (b: (typeof base)[number]): ParaComparar => ({
+    amount: numero(b.amount),
+    fecha: efectiva(b),
+    cuenta: b.account_ref ?? null,
+    divisaCuenta: porId(lookup?.accounts, b.account_ref)?.currency_code ?? null,
+    origen: b.source_type_raw,
+  });
+  // Los registros parecidos que salieron de la misma fuente, por fuente.
+  const misma = new Map<string, Set<string> | null>();
+  if (lazos) {
+    for (const origen of UNA_VEZ) {
+      const parecidos = candidatos.filter((b) => b.source_type_raw === origen).flatMap((b) => gemelosDe(paraComparar(b), registros, diaDe, inicioDe));
+      misma.set(origen, await opcional(deLaMismaFuente(ctx, [...new Set(parecidos.map((g) => g.sync_id))], origen), null));
+    }
+  }
+  const preguntas = lazos
+    ? await opcional(preguntasDe(ctx, filas.map(soloPedidas), lazos, pagos, lookup, tz), SIN_PREGUNTAS)
+    : SIN_PREGUNTAS;
 
   return {
     parcial,
+    preguntas,
     pendientes: base.map((b) => {
-      const gemelo = b.esDeGrupo
-        ? null
-        : gemeloDe(
-            {
-              amount: numero(b.amount),
-              fecha: efectiva(b),
-              cuenta: b.account_ref ?? null,
-              divisaCuenta: porId(lookup?.accounts, b.account_ref)?.currency_code ?? null,
-              origen: b.source_type_raw,
-            },
-            registros,
-            diaDe,
-            inicioDe,
-          );
+      const gemelo = b.esDeGrupo ? null : gemeloDe(paraComparar(b), registros, diaDe, inicioDe, misma.get(b.source_type_raw ?? "") ?? null);
+      const lazo = lazoDe(b.sync_id);
+      const unidoCon = fuentesDe(b.origen, unidoPorId.get(b.sync_id.toLowerCase()));
       return {
         ...b,
-        unidoCon: fuentesDe(b.origen, unidoPorId.get(b.sync_id.toLowerCase())),
-        yaRegistrado: gemelo
-          ? { dia: diaDe(Date.parse(gemelo.date!)), nota: gemelo.note?.trim() || null, importe: numero(gemelo.amount)!, divisa: gemelo.currency_code }
-          : null,
+        unidoCon,
+        yaRegistrado: gemelo ? yaRegistradoDe(gemelo, tz) : null,
+        ...enlaceDe(b, lazo, !!lazos, !!unidoCon),
+        pago: pagoDelBorrador(b, lazo, pagoPorId),
+        archivo: null,
       };
     }),
   };
+}
+
+/** ¿Está enlazado, y se puede tocar? Sin los lazos se deduce del origen y de lo que ya enseña `web5_01`. */
+function enlaceDe(b: FilaBorrador, lazo: Lazo | undefined, hayLazos: boolean, unido: boolean): { enlazado: boolean; sePuede: boolean } {
+  if (hayLazos && lazo) {
+    const enlazado = !!lazo.payment_ref || lazo.joined;
+    return { enlazado, sePuede: !lazo.joined || !!lazo.join_info };
+  }
+  const enlazado = unido || b.source_type_raw === "scheduledPayment" || b.source_type_raw === "subscription";
+  return { enlazado, sePuede: !enlazado };
+}
+
+function pagoDelBorrador(b: FilaBorrador, lazo: Lazo | undefined, pagos: Map<string, PagoDeBandeja>): PagoDelBorrador | null {
+  const p = lazo?.payment_ref ? pagos.get(lazo.payment_ref.toLowerCase()) : undefined;
+  if (!p) return null;
+  const r = lazo?.join_info;
+  const antes = r?.holderSource.source === "planned" && r.holderIsEstimate ? (r.holderBefore.amount ?? null) : null;
+  const ahora = numero(b.amount);
+  return { id: p.sync_id, nombre: p.name ?? "", antes: antes != null && ahora != null && Math.abs(Math.abs(antes) - Math.abs(ahora)) >= 0.005 ? antes : null };
+}
+
+/** De estos ids de registro, los que siguen vivos. */
+async function registrosVivos(ctx: ToolContext, ids: string[]): Promise<Set<string>> {
+  const vivos = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const filas = await ctx.reader.one<{ sync_id: string }>("tx_items", [["select", "sync_id"], NOT_DELETED, ["sync_id", `in.(${ids.slice(i, i + 100).join(",")})`]], 100);
+    for (const f of filas) vivos.add(f.sync_id.toLowerCase());
+  }
+  return vivos;
 }
 
 /** Archivados: lo guardado o descartado, los más recientes (`isShownInArchive`). */
@@ -529,9 +637,37 @@ export async function archivados(ctx: ToolContext): Promise<Archivados> {
   const lista = filas.slice(0, TOPE);
   const lookup = parcial || lista.length === 0 ? null : await opcional(loadLookup(ctx), null as Lookup | null);
   const principal = divisaPrincipal(lookup, prefs);
+  // «Ver registro», «Volver a pendientes» y «Eliminar para siempre» (`web9_01`). Sin ella, nada.
+  const leerPorTandas = async () => {
+    const todos = new Map<string, Lazo>();
+    for (let i = 0; i < lista.length; i += 100) {
+      const l = await leerLazos(ctx, [["sync_id", `in.(${lista.slice(i, i + 100).map((f) => f.sync_id).join(",")})`]]);
+      if (!l) return null;
+      for (const [k, v] of l) todos.set(k, v);
+    }
+    return todos as Lazos;
+  };
+  const lazos = parcial || !lista.length ? null : await opcional(leerPorTandas(), null as Lazos | null);
+  const vivos = lazos
+    ? await opcional(registrosVivos(ctx, [...lazos.values()].map((l) => l.approved_ref).filter((x): x is string => !!x)), null as Set<string> | null)
+    : null;
   return {
     parcial,
     hayMas,
-    archivados: ordenar(lista).map((f) => ({ ...enriquecer(f, lookup, tz, principal), unidoCon: null, yaRegistrado: null })),
+    archivados: ordenar(lista).map((f) => {
+      const b = enriquecer(f, lookup, tz, principal);
+      const lazo = lazos?.get(f.sync_id.toLowerCase());
+      return { ...b, unidoCon: null, yaRegistrado: null, enlazado: false, sePuede: true, pago: null, archivo: lazo && vivos ? archivoDe(f, lazo, vivos) : null };
+    }),
   };
+}
+
+/** Lo que el iPhone deja hacer con cada uno en Archivados. */
+export function archivoDe(f: FilaBorrador, lazo: Lazo, vivos: ReadonlySet<string>): Borrador["archivo"] {
+  const ref = lazo.approved_ref?.toLowerCase() ?? null;
+  const registro = f.status_raw === "approved" && ref && vivos.has(ref) ? ref : null;
+  const deGasto = f.source_type_raw === "groupExpense";
+  // La marca de una liquidación ya registrada, y el aviso de que cambió su importe, se quedan.
+  const marca = f.source_type_raw === "groupSettlement" && (!!registro || !!f.origin_reason_key);
+  return { registro, devolver: !registro && !deGasto, eliminar: !deGasto && !marca };
 }

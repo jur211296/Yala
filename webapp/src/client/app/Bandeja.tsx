@@ -12,23 +12,28 @@
  * «Guardar los completos» guarda de uno en uno los que tienen todo (`bandejaMotor.completos`), tras confirmarlo. Lo
  * corregido en el detalle vive aquí (`ediciones`): pasar a otro borrador no lo pierde, la fila lo enseña y el lote guarda
  * lo que se ve. Descartar pide un segundo toque, sin diálogos del navegador.
+ *
+ * En Pendientes, dos que pueden ser el mismo gasto, o un cargo que puede ser un pago planificado, van juntos en una tarjeta
+ * con su pregunta (`bandejaPreguntas.ts`). Archivados se puede seleccionar para devolver o eliminar varios (YAL-821).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AudioLines, Camera, Check, Clock, CreditCard, Mail, Mic, X, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AudioLines, CalendarCheck, Camera, Check, Circle, CircleCheck, Clock, Copy, CreditCard, Mail, Mic, X, type LucideIcon } from "lucide-react";
 import { texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { TEXTOS as TEXTOS_BANDEJA } from "../i18n/areas/bandeja";
 import type { Archivados, Borrador } from "../../worker/lecturas/bandeja";
-import { ApiError, aprobarBorrador, getJson, motivoDeEscritura, postJson, type Categoria, type Cuenta, type Enviado } from "./api";
-import { ago, dayLabel, shortDate, todayKey } from "./format";
+import { ApiError, aprobarBorrador, devolverBorrador, eliminarBorrador, esEsePago, getJson, motivoDeEscritura, postJson, unirBorradores, type Categoria, type Cuenta, type Enviado } from "./api";
+import type { Preguntas } from "../../worker/lecturas/bandejaLazos";
+import { ago, dayLabel, money, shortDate, todayKey } from "./format";
 import { completos, faltaAhora, type Edicion } from "./bandejaMotor";
+import { apuntarDistintos, clavesAlSeparar, clavesDelNo, conPreguntas, leerDistintos, preguntasAhora, type Pregunta } from "./bandejaPreguntas";
 import { Hoja } from "./Hoja";
 import { Monto } from "./Monto";
 import { Gota } from "./mascota/Gota";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide, SIMBOLO_POR_DEFECTO } from "./simbolos";
-import { useAncho } from "./Registros";
+import { urlRegistros, useAncho } from "./Registros";
 import { Desactualizado, NoCargo } from "./Shell";
 import {
   BandejaDetalle,
@@ -38,6 +43,7 @@ import {
   nombreDeOrigen,
   olvidarPropuestas,
   simboloDe,
+  textoAntes,
   textoDeFallo,
   textoFalta,
   textoUnido,
@@ -52,7 +58,7 @@ const tb = deArea(TEXTOS_BANDEJA);
 /** Desde qué ancho el detalle va al costado: el mismo corte que el Panel en dos columnas. */
 const AL_COSTADO = "(min-width: 1121px)";
 /** Los fallos de un borrador suelto: el lote sigue con el siguiente. Con cualquier otro (sin permiso, límite, red) para. */
-const DE_UNO = /^(conflicto|no_existe|no_permitido|campo:)/;
+const DE_UNO = /^(conflicto|no_existe|no_permitido|duplicado|campo:)/;
 
 /** De dónde llega lo que espera aquí, con los colores de la maqueta. Decorativo. */
 const ORBITA: readonly [LucideIcon, string][] = [
@@ -70,6 +76,7 @@ const ORBITA: readonly [LucideIcon, string][] = [
  */
 export interface BandejaConTope {
   pendientes: Borrador[];
+  preguntas?: Preguntas;
   enviados: Enviado[];
   hayMas?: boolean;
 }
@@ -124,6 +131,13 @@ export function Bandeja({
   const [hecho, setHecho] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
   const [lote, setLote] = useState<{ n: number; total: number } | null>(null);
+  /** Lo contestado con «Son distintos» o «No es ese pago». */
+  const [distintos, setDistintos] = useState(leerDistintos);
+  /** La pregunta que se está contestando. */
+  const [uniendo, setUniendo] = useState<string | null>(null);
+  /** Los marcados en Archivados; `null`: no se está seleccionando. */
+  const [marcados, setMarcados] = useState<ReadonlySet<string> | null>(null);
+  const [borrando, setBorrando] = useState(false);
   const cats = useCategorias();
   const hoy = todayKey();
 
@@ -175,6 +189,8 @@ export function Bandeja({
   const filtrar = (f: Filtro) => {
     setFiltro(f);
     setPreguntando(false);
+    setMarcados(null);
+    setBorrando(false);
     nav().cerrarSuya(capa);
   };
 
@@ -190,6 +206,57 @@ export function Bandeja({
     onCambio();
   };
 
+  /** Uno de Archivados volvió o se fue: sale ya, y los pendientes se vuelven a pedir. */
+  const trasArchivo = (ids: readonly string[]) => {
+    setArchivo((a) => a && { ...a, archivados: a.archivados.filter((b) => !ids.includes(b.sync_id)) });
+    // Si se resolvió en esta visita, ya no lo está.
+    setResueltos((r) => new Set([...r].filter((id) => !ids.includes(id))));
+    cargarArchivados();
+    onCambio();
+  };
+
+  const decirNo = (claves: readonly string[]) => setDistintos((d) => apuntarDistintos(d, claves));
+  const contestar = async (id: string, p: Pregunta, si: boolean) => {
+    if (!si) return decirNo(clavesDelNo(p));
+    setUniendo(id);
+    try {
+      if (p.tipo === "mismo") await unirBorradores(p.sostiene.sync_id, p.llega.sync_id);
+      else await esEsePago(p.llega.sync_id, p.pago.id);
+      onToast(tb.unidos);
+      setResueltos((r) => new Set([...r, p.llega.sync_id]));
+    } catch (err) {
+      onToast(textoDeFallo(err));
+    } finally {
+      setUniendo(null);
+      // También si falló: uno de los dos pudo cambiar en otro aparato.
+      onCambio();
+    }
+  };
+
+  const elegidos = lista.filter((b) => marcados?.has(b.sync_id));
+  const aDevolver = elegidos.filter((b) => b.archivo?.devolver);
+  const aEliminar = elegidos.filter((b) => b.archivo?.eliminar);
+  const enBloque = async (cuales: readonly Borrador[], fn: (id: string) => Promise<unknown>, mensaje: (n: number) => string) => {
+    setBorrando(false);
+    const idos: string[] = [];
+    let fallo: string | null = null;
+    for (const [i, b] of cuales.entries()) {
+      setLote({ n: i + 1, total: cuales.length });
+      try {
+        await fn(b.sync_id);
+        idos.push(b.sync_id);
+      } catch (err) {
+        fallo ??= textoDeFallo(err);
+        if (!DE_UNO.test(motivoDeEscritura(err))) break;
+      }
+    }
+    setLote(null);
+    setMarcados(null);
+    const faltan = cuales.length - idos.length;
+    onToast(!faltan ? mensaje(idos.length) : idos.length ? `${mensaje(idos.length)}. ${tb.noSePudo(faltan)}` : fallo!);
+    trasArchivo(idos);
+  };
+
   const porGuardar = filtro === "archivados" ? [] : completos(lista, ediciones, cats, cuentas, hoy);
   const guardarCompletos = async () => {
     const total = porGuardar.length;
@@ -197,6 +264,8 @@ export function Bandeja({
     const idos: string[] = [];
     let n = 0;
     let fallo: string | null = null;
+    // Los que ya se veían parecidos no entran; el Worker mira otra vez con lo corregido y con lo que se acaba de guardar.
+    let parecidos = completos(lista.filter((b) => b.yaRegistrado).map((b) => ({ ...b, yaRegistrado: null })), ediciones, cats, cuentas, hoy).length;
     for (const [i, { b, datos }] of porGuardar.entries()) {
       setLote({ n: i + 1, total });
       try {
@@ -205,6 +274,7 @@ export function Bandeja({
         n++;
       } catch (err) {
         const m = motivoDeEscritura(err);
+        if (m === "duplicado") parecidos++;
         if (m === "conflicto" || m === "no_existe") idos.push(b.sync_id);
         if (!DE_UNO.test(m)) {
           fallo = textoDeFallo(err);
@@ -213,11 +283,14 @@ export function Bandeja({
       }
     }
     setLote(null);
-    onToast(n === total ? tb.guardados(n) : n === 0 && fallo ? fallo : tb.guardadosAlgunos(n, total));
+    const resumen = n === total ? tb.guardados(n) : n === 0 && fallo ? fallo : tb.guardadosAlgunos(n, total);
+    onToast(parecidos && !fallo ? `${resumen.replace(/[.。]$/, "")}. ${tb.parecidosFuera(parecidos)}` : resumen);
     if (idos.length) trasEscribir(idos, true);
     else onCambio();
   };
 
+  const elementos = conPreguntas(lista, filtro === "pendientes" ? preguntasAhora(lista, data?.preguntas, distintos) : []);
+  const seleccionable = filtro === "archivados" && lista.some((b) => b.archivo?.devolver || b.archivo?.eliminar);
   const vacia = data !== null && !data.hayMas && pendientes.length === 0 && data.enviados.length === 0;
   const cuenta = (n: number) => `${n}${data?.hayMas ? "+" : ""}`;
   const filtros: { id: Filtro; texto: string }[] = [
@@ -243,6 +316,19 @@ export function Bandeja({
         // La de antes de escribir: la persona pudo pasar ya a otro borrador.
         nav().cerrarSuya(capa);
       }}
+      onSeparado={(separados) => {
+        decirNo(clavesAlSeparar(separados, enDetalle.pago?.id ?? null));
+        onToast(tb.separados);
+        setEdiciones((e) => Object.fromEntries(Object.entries(e).filter(([id]) => id !== enDetalle.sync_id)));
+        onCambio();
+        nav().cerrarSuya(capa);
+      }}
+      onArchivo={(mensaje) => {
+        onToast(mensaje);
+        trasArchivo([enDetalle.sync_id]);
+        nav().cerrarSuya(capa);
+      }}
+      onVerRegistro={(id) => nav().ir(urlRegistros({}, id))}
       cerrar={
         alCostado ? undefined : (
           <button className="ib cerrar" type="button" aria-label={t.app.cerrar} title={t.app.cerrar} onClick={() => nav().cerrar()}>
@@ -253,6 +339,20 @@ export function Bandeja({
     />
   ) : null;
 
+  const fila = (b: Borrador) => (
+    <FilaBorrador
+      b={b}
+      cats={cats}
+      edicion={ediciones[b.sync_id]}
+      hoy={hoy}
+      actual={!marcados && enDetalle?.sync_id === b.sync_id}
+      marcado={marcados ? marcados.has(b.sync_id) : undefined}
+      onOpen={() =>
+        marcados ? setMarcados((m) => new Set(m?.has(b.sync_id) ? [...m].filter((id) => id !== b.sync_id) : [...(m ?? []), b.sync_id])) : abrir(b)
+      }
+    />
+  );
+
   return (
     <div className="bandeja">
       <header className="band-cab">
@@ -261,6 +361,17 @@ export function Bandeja({
           <button className="btn-s" type="button" onClick={() => setPreguntando(true)}>
             <Check aria-hidden={true} focusable={false} />
             {tb.guardarCompletos}
+          </button>
+        ) : seleccionable && !marcados && !lote ? (
+          <button
+            className="btn-s"
+            type="button"
+            onClick={() => {
+              nav().cerrarSuya(capa);
+              setMarcados(new Set());
+            }}
+          >
+            {tb.seleccionar}
           </button>
         ) : null}
       </header>
@@ -272,8 +383,35 @@ export function Bandeja({
 
       {lote ? (
         <p className="cd band-lote" role="status">
-          {tb.guardando(lote.n, lote.total)}
+          {filtro === "archivados" ? `${lote.n} / ${lote.total}` : tb.guardando(lote.n, lote.total)}
         </p>
+      ) : marcados ? (
+        <div className="cd band-lote" role="group" aria-label={tb.seleccionados(elegidos.length)}>
+          <p role="status">
+            <b>{tb.seleccionados(elegidos.length)}</b> {borrando ? tb.sinVuelta : null}
+          </p>
+          <span className="band-lote-b">
+            <button className="btn-s" type="button" onClick={() => (borrando ? setBorrando(false) : setMarcados(null))}>
+              {t.app.cancelar}
+            </button>
+            {borrando ? (
+              <button className="btn-s danger" type="button" onClick={() => void enBloque(aEliminar, eliminarBorrador, tb.eliminados)}>
+                {tb.eliminarSiempre} · {aEliminar.length}
+              </button>
+            ) : (
+              <>
+                <button className="btn-s" type="button" disabled={!aDevolver.length} onClick={() => void enBloque(aDevolver, devolverBorrador, tb.devueltos)}>
+                  {tb.volverAPendientes}
+                  {aDevolver.length ? ` · ${aDevolver.length}` : ""}
+                </button>
+                <button className="btn-s danger" type="button" disabled={!aEliminar.length} onClick={() => setBorrando(true)}>
+                  {tb.eliminarSiempre}
+                  {aEliminar.length ? ` · ${aEliminar.length}` : ""}
+                </button>
+              </>
+            )}
+          </span>
+        </div>
       ) : preguntando && porGuardar.length ? (
         <div className="cd band-lote" role="group" aria-label={tb.completosPregunta(porGuardar.length)}>
           <p>
@@ -322,13 +460,17 @@ export function Bandeja({
       {lista.length > 0 ? (
         <div className="band-par" inert={lote !== null}>
           <ul className="cd band-lista">
-            {lista.map((b) => (
-              <li key={b.sync_id}>
-                <FilaBorrador b={b} cats={cats} edicion={ediciones[b.sync_id]} hoy={hoy} actual={enDetalle?.sync_id === b.sync_id} onOpen={() => abrir(b)} />
-              </li>
-            ))}
+            {elementos.map((e) =>
+              e.tipo === "fila" ? (
+                <li key={e.b.sync_id}>{fila(e.b)}</li>
+              ) : (
+                <li key={e.id} className="band-preg">
+                  <TarjetaPregunta p={e.p} ocupado={uniendo !== null} onContestar={(si) => void contestar(e.id, e.p, si)} fila={fila} />
+                </li>
+              ),
+            )}
           </ul>
-          {alCostado && detalle ? <aside className="cd band-det">{detalle}</aside> : null}
+          {alCostado && detalle && !marcados ? <aside className="cd band-det">{detalle}</aside> : null}
         </div>
       ) : filtro === "archivados" ? (
         archivo ? <Nada titulo={tb.sinArchivados} texto={tb.sinArchivadosNota} /> : null
@@ -439,6 +581,35 @@ function Enviados({ lista, cats, onEdit, onToast, reload }: { lista: readonly En
   );
 }
 
+/** «¿Es el mismo gasto?» o «¿Es tu pago «Netflix»?», con sus pendientes dentro. Cada fila sigue abriendo el suyo. */
+function TarjetaPregunta({ p, ocupado, onContestar, fila }: { p: Pregunta; ocupado: boolean; onContestar: (si: boolean) => void; fila: (b: Borrador) => ReactNode }) {
+  const id = useId();
+  const mismo = p.tipo === "mismo";
+  const Icono = mismo ? Copy : CalendarCheck;
+  const importe = p.tipo === "pago" ? money(Math.abs(p.pago.importe), p.pago.divisa) : "";
+  return (
+    <section className="preg" aria-labelledby={id}>
+      <h3 id={id}>
+        <Icono aria-hidden={true} focusable={false} />
+        {mismo ? tb.mismoTitulo : tb.esTuPago(p.pago.nombre)}
+      </h3>
+      {mismo ? fila(p.sostiene) : p.suyo ? fila(p.suyo) : null}
+      {fila(p.llega)}
+      {!mismo && !p.suyo ? (
+        <p>{tb.planificadoDetalle(p.pago.estimado ? tb.estimado(importe) : importe, shortDate(`${p.pago.vence}T12:00:00`))}</p>
+      ) : null}
+      <div className="preg-b">
+        <button className="btn-p" type="button" disabled={ocupado} onClick={() => onContestar(true)}>
+          {mismo ? tb.esElMismo : tb.siEsEsePago}
+        </button>
+        <button className="btn-s" type="button" disabled={ocupado} onClick={() => onContestar(false)}>
+          {mismo ? tb.sonDistintos : tb.noEsEsePago}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 /** «Hoy», «Ayer» o «13 ene»: en la fila no cabe el día entero. */
 function diaCorto(dia: string, hoy: string): string {
   const dias = Math.round((Date.parse(hoy) - Date.parse(dia)) / 86_400_000);
@@ -453,6 +624,7 @@ function FilaBorrador({
   edicion,
   hoy,
   actual,
+  marcado,
   onOpen,
 }: {
   b: Borrador;
@@ -460,6 +632,8 @@ function FilaBorrador({
   edicion: Edicion | undefined;
   hoy: string;
   actual: boolean;
+  /** En modo selección, si está marcado. */
+  marcado?: boolean;
   onOpen: () => void;
 }) {
   const n = importeDe(b.amount);
@@ -467,10 +641,11 @@ function FilaBorrador({
   const categoria = categoriaDe(b, cats, edicion);
   const unido = textoUnido(b);
   const ya = textoYaRegistrado(b);
-  const extra = [b.cuotas ? tb.enCuotas(b.cuotas) : null, unido].filter(Boolean).join(" · ");
+  const extra = [b.cuotas ? tb.enCuotas(b.cuotas) : null, textoAntes(b), unido].filter(Boolean).join(" · ");
   const estado = falta ? <span className="band-falta">{falta}</span> : categoria ? <span className="band-cat">{categoria}</span> : null;
   return (
-    <button type="button" className="band-b" aria-current={actual ? "true" : undefined} onClick={onOpen}>
+    <button type="button" className="band-b" aria-current={actual ? "true" : undefined} aria-pressed={marcado} onClick={onOpen}>
+      {marcado === undefined ? null : marcado ? <CircleCheck className="band-marca on" aria-hidden={true} focusable={false} /> : <Circle className="band-marca" aria-hidden={true} focusable={false} />}
       <Circulo sim={simboloDe(b, cats, edicion)} />
       <span className="fila-t">
         <b>{b.note?.trim() || b.categoria || tb.sinDescripcion}</b>

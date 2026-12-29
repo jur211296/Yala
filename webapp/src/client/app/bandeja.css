@@ -142,6 +142,58 @@
   font-size: 13px;
 }
 
+/* «¿Es el mismo gasto?» y «¿Es tu pago…?»: los suyos juntos, con la pregunta encima. */
+.band-lista li.band-preg {
+  padding: 4px 0;
+}
+.band-lista li.band-preg::before,
+.band-lista li.band-preg + li::before {
+  opacity: 0;
+}
+.preg {
+  padding: 12px 0 14px;
+  border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--acc) 5%, transparent);
+}
+.preg h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.preg h3 svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--acc);
+}
+.preg p {
+  margin: 2px 14px 0 66px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.preg-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 14px 0;
+}
+.preg-b > * {
+  flex: 1 1 150px;
+}
+.band-marca {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--ink2);
+}
+.band-marca.on {
+  color: var(--acc);
+}
 /* Lo que espera al iPhone. */
 .band-env > p {
   margin: 0;
@@ -297,6 +349,15 @@
   font-size: 13px;
   font-weight: 500;
 }
+.bd-separar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bd-separar .btn-s {
+  flex: none;
+}
 .bd-evidencia {
   margin: 0;
   white-space: pre-wrap;
@@ -383,6 +444,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+/* Con textos largos, cada botón a su ancho: si no caben juntos, uno debajo del otro. */
+.bd-largas button {
+  flex-basis: auto;
 }
 .bd-acciones :is(.bd-luego, .confirm-q) {
   flex-basis: 100%;
