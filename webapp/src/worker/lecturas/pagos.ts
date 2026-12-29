@@ -9,9 +9,14 @@
  *   sola vez ya terminado (`ScheduledPaymentSummary.rowState`). Lo pagado suma con el importe real del movimiento
  *   (`displayAmount`).
  * - El estado de cada fecha, `ScheduledPaymentListLogic.rowState`: pagado › saltado › pausado › vencido › hoy › próximo.
- * - Los totales, `ScheduledPaymentCalendarLogic.monthTotals`: sin ingresos ni fechas saltadas; lo pagado cuenta siempre y lo
- *   pendiente solo si el pago está activo; «Por pagar» es lo que aún no venció y lo vencido va aparte. «Por cobrar» es lo
- *   mismo para los ingresos (en la app no hay cápsula: lo pide el encargo). Con la tasa de hoy, como `convertWithLatestRate`.
+ * - Los totales, los de la cabecera de la app (`ScheduledPaymentsViewModel.ensureMonthlyTotalsCached`): sin ingresos ni fechas
+ *   saltadas; lo pagado cuenta siempre y lo pendiente solo si el pago está activo. «Por pagar» es TODO lo que falta, también
+ *   lo vencido, y «Vencido» dice cuánto de eso ya venció (YAL-823). «Por cobrar» es lo mismo para los ingresos (en la app no
+ *   hay cápsula: lo pide el encargo). Con la tasa de hoy, como `convertWithLatestRate`.
+ * - «≈» en un total: si suma un monto estimado sin pagar, o si lo convertido con una tasa dudosa pesa en él
+ *   (`ScheduledPaymentCalendarLogic.RatedSum` y `monthEstimates`).
+ * - Los próximos de otros meses (`siguientes`), `ScheduledPaymentsUpcomingLogic`: con el mes de hoy a la vista, cada pago sin
+ *   nada pendiente en él suma su siguiente fecha. Los usa la tarjeta del Panel.
  * - Terminado y pausado, `ScheduledPaymentListLogic.isFinished` / `isPaused`.
  * - El detalle: las próximas 3 fechas (`ScheduledPaymentDetailLogic.upcomingOccurrences`), el historial de hasta 10 fechas en los
  *   últimos 4 meses (`pastOccurrences`), qué movimiento pagó cada una (`linkedOccurrences`) y los movimientos enlazados de los
@@ -25,10 +30,11 @@
  */
 import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
 import { addDays, addMonths, dayInZone, InvalidInputError, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
+import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { convertOn, type RateBook } from "../../../../shared-core/src/logic/fx";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 import { monthlyMultiplier } from "../../../../shared-core/src/logic/recurring";
-import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
+import { paymentDatesInMonth, skipKey, skippedKeys, withLinkedDays, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
 import { num, round2 } from "../../../../shared-core/src/logic/types";
 import { firstWeekday, loadLookup, loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { chargeKey, paidChargeTxs, type LinkedTx } from "../paid";
@@ -66,13 +72,51 @@ export interface FechaDePago extends PagoBase {
   activo: boolean;
   /** Pagado: el importe y la divisa del movimiento que lo pagó (lo que suma en «Pagado»). */
   pagado_con: { importe: number; divisa: string } | null;
+  /** Monto variable y aún sin un registro que diga cuánto costó: lleva «≈». */
+  estimado: boolean;
 }
 
 export interface Totales {
   pagado: number;
+  /** Lo que falta pagar del mes, con lo vencido dentro. */
   por_pagar: number;
+  /** La parte de `por_pagar` que ya venció. */
   vencido: number;
   por_cobrar: number;
+  /** Lo pagado y lo que falta, juntos. */
+  total: number;
+  /** Qué cifras llevan «≈». */
+  aprox: { pagado: boolean; por_pagar: boolean; vencido: boolean; por_cobrar: boolean; total: boolean };
+  /** Alguna de esas «≈» viene de un cambio de moneda sin la tasa exacta. */
+  tasa_dudosa: boolean;
+}
+
+type Cifra = "pagado" | "por_pagar" | "vencido" | "por_cobrar";
+
+/** Una suma y lo que hace falta para saber si lleva «≈». */
+class Suma {
+  total = 0;
+  private dudoso = 0;
+  private estimado = false;
+  add(v: number, dudoso: boolean, estimado: boolean): void {
+    this.total += v;
+    if (dudoso) this.dudoso += Math.abs(v);
+    if (estimado && v !== 0) this.estimado = true;
+  }
+  mas(o: Suma): Suma {
+    const r = new Suma();
+    r.total = this.total + o.total;
+    r.dudoso = this.dudoso + o.dudoso;
+    r.estimado = this.estimado || o.estimado;
+    return r;
+  }
+  /** Lo convertido con una tasa dudosa pesa en la cifra (`ApproximateMarkThreshold`: un 5 %). */
+  get porTasa(): boolean {
+    return marksApproximate(this.dudoso, this.total);
+  }
+  get aprox(): boolean {
+    return this.estimado || this.porTasa;
+  }
 }
 
 export interface PagoFuera extends PagoBase {
@@ -99,6 +143,8 @@ export interface MesDePagos {
   hoy: Day;
   primer_dia_semana: 1 | 2;
   fechas: FechaDePago[];
+  /** Con el mes de hoy: la siguiente fecha, en otro mes, de cada pago activo que ya no tiene nada pendiente en este. */
+  siguientes: FechaDePago[];
   totales: Record<Filtro, Totales>;
   pausados: PagoFuera[];
   terminados: PagoFuera[];
@@ -108,7 +154,8 @@ export interface MesDePagos {
   solo_gastos: boolean;
   /** Hay algún pago planificado a la vista (de cualquier mes). Sin ninguno, la pantalla enseña su vacío. */
   hay_pagos: boolean;
-  aproximado: boolean;
+  /** Algún importe no entró en los totales: Yala no reconoce su divisa. */
+  sin_convertir: boolean;
   incompleto: boolean;
 }
 
@@ -184,6 +231,16 @@ export function proximoCobro(p: ScheduleRow, hoy: Day, tz: string, fw: 1 | 2, pa
   return null;
 }
 
+/** La primera fecha sin saltar en los 24 meses que siguen a `mes` (`ScheduledPaymentsUpcomingLogic.nextOccurrence`). */
+function siguienteDeOtroMes(p: ScheduleRow, mes: Day, c: Pick<Contexto, "hoy" | "tz" | "fw">): Day | null {
+  const skipped = skippedKeys(p);
+  for (let i = 1; i <= 24; i++) {
+    const d = paymentDatesInMonth(p, addMonths(mes, i), c.tz, c.fw, c.hoy).sort().find((x) => !skipped.has(skipKey(x, c.tz)));
+    if (d) return d;
+  }
+  return null;
+}
+
 export interface Contexto {
   hoy: Day;
   hoyUtc: string;
@@ -202,29 +259,24 @@ export interface Enlazado extends LinkedTx {
   account_ref?: string | null;
 }
 
-/** El mes `mes` (primer día) de todos los pagos: cada fecha con su estado, los totales por filtro y lo que va aparte. */
+/** El mes `mes` (primer día) de todos los pagos: cada fecha con su estado, los totales por filtro y lo que va aparte. `variables`: los ids de los pagos de monto estimado. */
 export function calcularMes(
-  pagos: ScheduleRow[],
+  leidos: ScheduleRow[],
   enlazados: Enlazado[],
   refs: Pick<Lookup, "subcategories" | "categories">,
   mes: Day,
   c: Contexto,
+  variables: ReadonlySet<string> = new Set(),
 ): Omit<MesDePagos, "zona_horaria" | "incompleto" | "hay_pagos" | "solo_gastos"> {
+  const pagos = withLinkedDays(leidos, enlazados, c.tz);
   const pagadas = paidChargeTxs(pagos, enlazados, [mes], c.tz, c.fw, c.hoy);
+  const esMesDeHoy = mes === monthStart(c.hoy);
   const fechas: FechaDePago[] = [];
+  const siguientes: FechaDePago[] = [];
   const pausados: PagoFuera[] = [];
   const terminados: PagoFuera[] = [];
-  const acum = Object.fromEntries(FILTROS.map((f) => [f, { pagado: 0, por_pagar: 0, vencido: 0, por_cobrar: 0 }])) as Record<Filtro, Totales>;
-  let aproximado = false;
-  const convertir = (importe: number, divisa: string): number | null => {
-    const v = convertOn(importe, divisa, c.divisa, c.hoyUtc, c.tasas);
-    if (!v) {
-      aproximado = true;
-      return null;
-    }
-    if (v.quality !== "exact") aproximado = true;
-    return v.value;
-  };
+  const acum = Object.fromEntries(FILTROS.map((f) => [f, { pagado: new Suma(), por_pagar: new Suma(), vencido: new Suma(), por_cobrar: new Suma() }])) as Record<Filtro, Record<Cifra, Suma>>;
+  let sinConvertir = false;
 
   for (const p of pagos) {
     const b = base(p, refs);
@@ -233,6 +285,8 @@ export function calcularMes(
     if (!activo) (terminado ? terminados : pausados).push({ ...b, estado: terminado ? "terminado" : "pausado" });
     const skipped = skippedKeys(p);
     const id = p.sync_id.toLowerCase();
+    const variable = variables.has(id);
+    let pendiente = false;
     for (const d of paymentDatesInMonth(p, mes, c.tz, c.fw, c.hoy)) {
       const saltado = skipped.has(skipKey(d, c.tz));
       const tx = saltado ? undefined : pagadas.get(chargeKey(id, d));
@@ -243,22 +297,23 @@ export function calcularMes(
       const estado = estadoDeFecha({ pagado, saltado, pausado: !activo && !terminado, enDias });
       const txImporte = tx ? num(tx.amount ?? null) : null;
       const pagadoCon = tx && txImporte !== null ? { importe: round2(Math.abs(txImporte)), divisa: (tx.currency_code ?? b.divisa).toUpperCase() } : null;
-      fechas.push({ ...b, dia: d, en_dias: enDias, estado, activo, pagado_con: pagadoCon });
+      const estimado = variable && !pagadoCon;
+      fechas.push({ ...b, dia: d, en_dias: enDias, estado, activo, pagado_con: pagadoCon, estimado });
 
       if (saltado) continue;
+      if (!pagado) pendiente = true;
       const [importe, divisa] = pagadoCon ? [pagadoCon.importe, pagadoCon.divisa] : [b.importe, b.divisa];
-      const v = convertir(importe, divisa);
-      if (v === null) continue;
-      for (const f of b.filtros) {
-        const t = acum[f];
-        if (b.movimiento === "ingreso") {
-          if (!pagado && activo) t.por_cobrar += v;
-        } else if (pagado) t.pagado += v;
-        else if (activo) {
-          if (estado === "vencido") t.vencido += v;
-          else t.por_pagar += v;
-        }
+      const v = convertOn(importe, divisa, c.divisa, c.hoyUtc, c.tasas);
+      if (!v) {
+        sinConvertir = true;
+        continue;
       }
+      const cifras: Cifra[] = b.movimiento === "ingreso" ? (pagado ? [] : ["por_cobrar"]) : pagado ? ["pagado"] : estado === "vencido" ? ["por_pagar", "vencido"] : ["por_pagar"];
+      for (const f of b.filtros) for (const k of cifras) acum[f][k].add(v.value, v.quality !== "exact", estimado);
+    }
+    if (esMesDeHoy && activo && !pendiente) {
+      const d = siguienteDeOtroMes(p, mes, c);
+      if (d) siguientes.push({ ...b, dia: d, en_dias: dayDiff(c.hoy, d), estado: "proximo", activo, pagado_con: null, estimado: variable });
     }
   }
 
@@ -287,10 +342,26 @@ export function calcularMes(
     (a, b) => (b.equivalente_mensual_en_divisa_preferida ?? 0) - (a.equivalente_mensual_en_divisa_preferida ?? 0) || a.nombre.localeCompare(b.nombre, "es"),
   );
 
-  fechas.sort((a, b) => (a.dia === b.dia ? a.nombre.localeCompare(b.nombre, "es") : a.dia < b.dia ? -1 : 1));
+  const porDia = (a: FechaDePago, b: FechaDePago) => (a.dia === b.dia ? a.nombre.localeCompare(b.nombre, "es") : a.dia < b.dia ? -1 : 1);
+  fechas.sort(porDia);
   const porNombre = (a: PagoBase, b: PagoBase) => a.nombre.localeCompare(b.nombre, "es");
   const totales = Object.fromEntries(
-    FILTROS.map((f) => [f, { pagado: round2(acum[f].pagado), por_pagar: round2(acum[f].por_pagar), vencido: round2(acum[f].vencido), por_cobrar: round2(acum[f].por_cobrar) }]),
+    FILTROS.map((f) => {
+      const { pagado, por_pagar, vencido, por_cobrar } = acum[f];
+      const total = pagado.mas(por_pagar);
+      return [
+        f,
+        {
+          pagado: round2(pagado.total),
+          por_pagar: round2(por_pagar.total),
+          vencido: round2(vencido.total),
+          por_cobrar: round2(por_cobrar.total),
+          total: round2(total.total),
+          aprox: { pagado: pagado.aprox, por_pagar: por_pagar.aprox, vencido: vencido.aprox, por_cobrar: por_cobrar.aprox, total: total.aprox },
+          tasa_dudosa: [pagado, por_pagar, vencido, por_cobrar].some((x) => x.porTasa),
+        },
+      ];
+    }),
   ) as Record<Filtro, Totales>;
   return {
     divisa: c.divisa,
@@ -298,21 +369,22 @@ export function calcularMes(
     hoy: c.hoy,
     primer_dia_semana: c.fw,
     fechas,
+    siguientes: siguientes.sort(porDia),
     totales,
     pausados: pausados.sort(porNombre),
     terminados: terminados.sort(porNombre),
     suscripciones,
     suscripciones_mensual: round2(mensual),
-    aproximado,
+    sin_convertir: sinConvertir,
   };
 }
 
-/** `?mes=AAAA-MM`, a cinco años de hoy como mucho. Sin `mes`, el de hoy. */
+/** `?mes=AAAA-MM`, hasta veinte años atrás (un rango del Panel) y cinco por delante. Sin `mes`, el de hoy. */
 export function leerMes(valor: string | null, hoy: Day): Day {
   if (valor === null || valor === "") return monthStart(hoy);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(valor)) throw new InvalidInputError("mes no es válido");
   const mes = `${valor}-01`;
-  if (mes < addMonths(monthStart(hoy), -60) || mes > addMonths(monthStart(hoy), 60)) throw new InvalidInputError("mes fuera de rango");
+  if (mes < addMonths(monthStart(hoy), -240) || mes > addMonths(monthStart(hoy), 60)) throw new InvalidInputError("mes fuera de rango");
   return mes;
 }
 
@@ -428,7 +500,8 @@ export function proximaDelDetalle(p: ScheduleRow, diasEnlazados: Day[], c: Pick<
 }
 
 /** El detalle de un pago. `enlazados`: sus movimientos de los últimos 4 meses en adelante, ya ordenados del más nuevo al más viejo. */
-export function calcularDetalle(p: ScheduleRow, enlazados: Enlazado[], refs: Lookup, extras: Extras | null, c: Pick<Contexto, "hoy" | "tz" | "fw">): DetalleDePago {
+export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs: Lookup, extras: Extras | null, c: Pick<Contexto, "hoy" | "tz" | "fw">): DetalleDePago {
+  const p = withLinkedDays([leido], enlazados, c.tz)[0]!;
   const b = base(p, refs);
   const activo = p.is_active !== false;
   const terminado = esTerminado(p);
@@ -534,7 +607,7 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
   const from = zonedDayStartUtc(addDays(desdeMes, -1), tz).toISOString();
   const to = zonedDayStartUtc(addDays(monthEnd(hastaMes), 2), tz).toISOString();
   const sin = q.get("sin")?.toLowerCase();
-  const [leidos, linked, lookup, tasas] = await Promise.all([
+  const [leidos, linked, lookup, tasas, variables] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code"],
@@ -545,12 +618,17 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
     ]),
     loadLookup(ctx),
     loadRates(ctx, hoyUtc),
+    // Aparte, como en el detalle: si el rol no ve la columna, el mes sale igual, sin «≈» por monto estimado.
+    ctx.reader.all<{ sync_id: string }>("scheduled_payments", [["select", "sync_id"], NOT_DELETED, ["is_variable_amount", "is.true"], ["order", "sync_id.asc"]]).then(
+      (r) => new Set(r.rows.map((x) => x.sync_id.toLowerCase())),
+      () => new Set<string>(),
+    ),
   ]);
   const payments = { ...leidos, rows: leidos.rows.filter((p) => p.sync_id.toLowerCase() !== sin) };
   const divisa = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code)).code;
   const soloGastos = await soloGastosP;
   const pagos = soloGastos ? payments.rows.filter((p) => p.transaction_type !== "income") : payments.rows;
-  const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas });
+  const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas }, variables);
   return { zona_horaria: tz, ...r, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
 }
 

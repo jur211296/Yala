@@ -78,7 +78,10 @@ Worker puede pedir fuera (`src/worker/egress.ts`). Si la configuración está ma
   escribe la app (`YalaTests/MCP/MCPAppParityGoldenTests.swift`).
 - **Pagos planificados** (`/api/pagos`): los cobros de los próximos 30 días con el calendario del iPhone
   (`ScheduledPaymentDateCalculator`, port en `shared-core/src/logic/schedule.ts`), sin las fechas saltadas, y las
-  suscripciones con su equivalente mensual. Lo «ya pagado» del mes no se descuenta todavía.
+  suscripciones con su equivalente mensual. Desde YAL-823 solo la usan las suscripciones de Estadísticas y los avisos: la
+  pantalla de Pagos y la tarjeta del Panel leen `/api/pagos/mes` (`src/worker/lecturas/pagos.ts`), donde «Por pagar» es lo que
+  falta del mes con lo vencido dentro, como «Te falta pagar» de la app. Las fechas y la semana son las de la app: los mismos
+  ejemplos corren en `test/paridad-pagos/` y en `YalaTests/ParidadPagos/`.
 - **Entrar con el iPhone (QR)**: ver la cabecera de `src/worker/pairing.ts`. La web pide un código con Turnstile y queda
   ligada a él por una cookie propia; el iPhone lo lee, enseña el navegador y la ciudad, pide Face ID y lo aprueba con su
   sesión; el Worker pide el permiso de solo lectura de siempre y guarda solo el código de autorización, que sin la cookie

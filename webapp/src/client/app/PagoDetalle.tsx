@@ -7,12 +7,13 @@
  * (`lado`); más angosto, en su hoja (rediseño del 28-dic-2026, pieza 7).
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del pago (`HojaFormPago`, también la de «Nuevo pago» de la lista),
- * con pausar incluido, y «Borrar» lo borra con un segundo toque; directo en la nube. Marcar como pagado o saltar una fecha
+ * con pausar y los días en que se repite incluidos (el del mes, los de la semana y la fecha anual, YAL-823), y «Borrar» lo borra con un segundo toque; directo en la nube. Marcar como pagado o saltar una fecha
  * sigue en el iPhone. Los pagos de Grupos, los préstamos y las ventas en cuotas se cambian en el iPhone.
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { maxDayOfMonth, repeatDaysFor, type RepeatDays } from "../../../../shared-core/src/logic/schedule";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
@@ -25,6 +26,7 @@ import { usePreferencias } from "./preferencias";
 import { Hoja } from "./Hoja";
 import { MontoCompleto } from "./Monto";
 import { fechaLarga, textoEstado } from "./PagosCalendario";
+import { prefs } from "./preferencias";
 import { NoCargo } from "./Shell";
 
 const t = texts();
@@ -126,6 +128,7 @@ export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: st
         <HojaFormPago
           id={id}
           divisa={d.divisa}
+          hoy={d.hoy}
           onCerrar={() => setEditando(false)}
           onGuardado={(_, m) => {
             setEditando(false);
@@ -261,11 +264,39 @@ interface BorradorPago {
   cada: number;
   fecha: string;
   hasta: string;
+  /** Los días en que se repite, de las tres frecuencias que los usan: así cambiar de una a otra ya trae los suyos. */
+  dia_del_mes: number;
+  dias_semana: number[];
+  mes_anual: number;
+  dia_anual: number;
+  /** La persona ya eligió los días: cambiar la fecha no los toca. */
+  dias_elegidos: boolean;
   activo: boolean;
 }
 
-function borradorDePago(p: PagoEditable | null, divisa: string, hoy: string): BorradorPago {
-  if (!p) return { nombre: "", monto: "", divisa, tipo: "expense", cuenta: "", subcategoria: "", nota: "", recurrente: true, frecuencia: "monthly", cada: 1, fecha: hoy, hasta: "", activo: true };
+type Dias = Pick<BorradorPago, "dia_del_mes" | "dias_semana" | "mes_anual" | "dia_anual">;
+
+/** Los días que le tocan a `fecha`, conservando los de `de` que sigan valiendo (`repeatDaysFor`). */
+export function diasPara(fecha: string, de: Partial<RepeatDays> = {}): Dias {
+  const anual = repeatDaysFor("yearly", fecha, de);
+  return {
+    dia_del_mes: repeatDaysFor("monthly", fecha, de).day_of_month!,
+    dias_semana: repeatDaysFor("weekly", fecha, de).weekdays,
+    mes_anual: anual.yearly_month!,
+    dia_anual: anual.yearly_day!,
+  };
+}
+
+/** El borrador con otra fecha: los días la siguen, salvo que la persona ya los haya elegido. */
+export function conFecha(b: BorradorPago, fecha: string): BorradorPago {
+  if (!fecha || b.dias_elegidos) return { ...b, fecha };
+  return { ...b, fecha, ...diasPara(fecha, { day_of_month: b.dia_del_mes, weekdays: b.dias_semana, yearly_month: b.mes_anual, yearly_day: b.dia_anual }) };
+}
+
+export function borradorDePago(p: PagoEditable | null, divisa: string, hoy: string): BorradorPago {
+  if (!p) return { nombre: "", monto: "", divisa, tipo: "expense", cuenta: "", subcategoria: "", nota: "", recurrente: true, frecuencia: "monthly", cada: 1, fecha: hoy, hasta: "", ...diasPara(hoy), dias_elegidos: false, activo: true };
+  const fecha = p.fecha ?? hoy;
+  const deLaFecha = diasPara(fecha);
   return {
     nombre: p.nombre,
     monto: String(p.monto),
@@ -277,18 +308,37 @@ function borradorDePago(p: PagoEditable | null, divisa: string, hoy: string): Bo
     recurrente: p.recurrente,
     frecuencia: FRECUENCIAS.includes(p.frecuencia as Frecuencia) ? (p.frecuencia as Frecuencia) : "monthly",
     cada: p.cada,
-    fecha: p.fecha ?? hoy,
+    fecha,
     hasta: p.hasta ?? "",
+    // Lo guardado manda; lo que falte, de la fecha.
+    dia_del_mes: p.dia_del_mes ?? deLaFecha.dia_del_mes,
+    dias_semana: p.dias_semana.length > 0 ? p.dias_semana : deLaFecha.dias_semana,
+    mes_anual: p.mes_anual ?? deLaFecha.mes_anual,
+    dia_anual: p.dia_anual ?? deLaFecha.dia_anual,
+    dias_elegidos: false,
     activo: p.activo,
   };
 }
 
-/** Del formulario a lo que se manda: al crear, todo; al editar, solo lo que cambió. */
-export function datosDePago(b: BorradorPago, antes: BorradorPago | null): DatosPago | "monto" | "cuenta" | "fecha" | "hasta" {
+/** Los días que se mandan: solo los de su frecuencia. */
+function diasDeLaFrecuencia(b: BorradorPago): DatosPago {
+  if (!b.recurrente) return {};
+  if (b.frecuencia === "monthly") return { dia_del_mes: b.dia_del_mes };
+  if (b.frecuencia === "weekly") return { dias_semana: b.dias_semana };
+  if (b.frecuencia === "yearly") return { mes_anual: b.mes_anual, dia_anual: b.dia_anual };
+  return {};
+}
+
+/**
+ * Del formulario a lo que se manda: al crear, todo; al editar, solo lo que cambió, y si cambió algo del calendario, también
+ * los días en que se repite. `hoy`: al crear, la fecha es hoy o después, como en la app.
+ */
+export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: string): DatosPago | "monto" | "cuenta" | "fecha" | "fechaPasada" | "hasta" {
   const monto = numeroDe(b.monto);
   if (monto === null || monto <= 0) return "monto";
   if (!b.cuenta) return "cuenta";
   if (!b.fecha) return "fecha";
+  if (!antes && hoy && b.fecha < hoy) return "fechaPasada";
   if (b.recurrente && b.hasta && b.hasta < b.fecha) return "hasta";
   const todo: DatosPago = {
     nombre: b.nombre.trim(),
@@ -303,6 +353,7 @@ export function datosDePago(b: BorradorPago, antes: BorradorPago | null): DatosP
     cada: b.cada,
     fecha: b.fecha,
     hasta: b.recurrente && b.hasta ? b.hasta : null,
+    ...diasDeLaFrecuencia(b),
     activo: b.activo,
   };
   if (!antes) return todo;
@@ -319,6 +370,9 @@ export function datosDePago(b: BorradorPago, antes: BorradorPago | null): DatosP
   if (b.cada !== antes.cada) out.cada = b.cada;
   if (b.fecha !== antes.fecha) out.fecha = b.fecha;
   if ((b.recurrente ? b.hasta : "") !== (antes.recurrente ? antes.hasta : "")) out.hasta = todo.hasta ?? null;
+  const dias = diasDeLaFrecuencia(b);
+  const cambio = ["recurrente", "frecuencia", "cada", "fecha", "hasta"].some((k) => k in out) || JSON.stringify(dias) !== JSON.stringify(diasDeLaFrecuencia(antes));
+  if (cambio) Object.assign(out, dias);
   if (b.activo !== antes.activo) out.activo = b.activo;
   return out;
 }
@@ -328,13 +382,50 @@ const hoyLocal = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+/** Los días de la semana, desde el primero que la persona tiene elegido: la letra, y el nombre entero para quien lo escucha. */
+function DiasDeLaSemana({ valor, onChange }: { valor: readonly number[]; onChange: (v: number[]) => void }) {
+  const primero = prefs().primerDia;
+  const orden = Array.from({ length: 7 }, (_, i) => ((primero - 1 + i) % 7) + 1);
+  const letra = new Intl.DateTimeFormat(locale(), { weekday: "narrow", timeZone: "UTC" });
+  const nombre = new Intl.DateTimeFormat(locale(), { weekday: "long", timeZone: "UTC" });
+  return (
+    <div className="fm-campo fm-col">
+      <span>{tf.queDias}</span>
+      <div className="fm-semana" role="group" aria-label={tf.queDias}>
+        {orden.map((d) => {
+          const dia = new Date(Date.UTC(2028, 0, 1 + d));
+          const puesto = valor.includes(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={puesto}
+              aria-label={nombre.format(dia)}
+              title={nombre.format(dia)}
+              // Como en la app, siempre queda uno.
+              onClick={() => (puesto ? valor.length > 1 && onChange(valor.filter((x) => x !== d)) : onChange([...valor, d].sort((a, b) => a - b)))}
+            >
+              {letra.format(dia)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const hastaN = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+const nombreDelMes = (m: number) => new Intl.DateTimeFormat(locale(), { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2028, m - 1, 1)));
+
 /**
  * La hoja para crear (`id` null) o editar un pago planificado. Referencias de Mobbin: el formulario lateral de Expensify
- * (monto con su moneda arriba, fecha y cuenta debajo) y el «Se repite cada…» de Contra.
+ * (monto con su moneda arriba, fecha y cuenta debajo), el «Se repite cada…» de Contra, y los días de la semana en fila de
+ * Microsoft Teams y Bonsai. `hoy`: el de la persona, en la zona de su cuenta.
  */
-export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string | null; divisa: string; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPago({ id, divisa, hoy: hoyDado, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+  const hoy = hoyDado ?? hoyLocal();
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
-  const [b, setB] = useState<BorradorPago>(() => borradorDePago(null, divisa, hoyLocal()));
+  const [b, setB] = useState<BorradorPago>(() => borradorDePago(null, divisa, hoy));
   const [antes, setAntes] = useState<BorradorPago | null>(null);
   const [bloqueado, setBloqueado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -351,7 +442,7 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
       (r) => {
         if (!vivo) return;
         if (!r.pago) return setEstado("error");
-        const x = borradorDePago(r.pago, divisa, hoyLocal());
+        const x = borradorDePago(r.pago, divisa, hoy);
         setB(x);
         setAntes(x);
         setBloqueado(r.pago.bloqueado);
@@ -362,9 +453,10 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
     return () => {
       vivo = false;
     };
-  }, [id, divisa]);
+  }, [id, divisa, hoy]);
 
   const poner = <K extends keyof BorradorPago>(k: K, v: BorradorPago[K]) => setB((x) => ({ ...x, [k]: v }));
+  const ponerDias = (v: Partial<Dias>) => setB((x) => ({ ...x, ...v, dias_elegidos: true }));
   const o = opciones && opciones !== "error" ? opciones : null;
   const cuentas = (o?.cuentas ?? []).filter((c) => !c.archivada || c.id === b.cuenta);
   const grupos = (o?.categorias ?? []).filter((c) => c.es_ingreso === (b.tipo === "income"));
@@ -377,7 +469,7 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
       nombreRef.current?.focus();
       return;
     }
-    const datos = datosDePago(b, antes);
+    const datos = datosDePago(b, antes, hoy);
     if (typeof datos === "string") return setError(tf.errores[datos]);
     setOcupado(true);
     setError(null);
@@ -385,7 +477,7 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
       const r = await guardarPago(id, datos);
       onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
     } catch (err) {
-      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, monto: tf.errores.monto, cuenta: tf.errores.cuenta, fecha: tf.errores.fecha, hasta: tf.errores.hasta, divisa: tcf.errores.divisa }));
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, monto: tf.errores.monto, cuenta: tf.errores.cuenta, fecha: id ? tf.errores.fecha : tf.errores.fechaPasada, hasta: tf.errores.hasta, divisa: tcf.errores.divisa }));
     } finally {
       setOcupado(false);
     }
@@ -491,8 +583,47 @@ export function HojaFormPago({ id, divisa, onCerrar, onGuardado }: { id: string 
                   </span>
                 </Campo>
               ) : null}
+              {b.recurrente && b.frecuencia === "weekly" ? <DiasDeLaSemana valor={b.dias_semana} onChange={(v) => ponerDias({ dias_semana: v })} /> : null}
+              {b.recurrente && b.frecuencia === "monthly" ? (
+                <Campo etiqueta={tp.diaDelMes} htmlFor={`${uid}-dm`}>
+                  <select id={`${uid}-dm`} value={b.dia_del_mes} onChange={(e) => ponerDias({ dia_del_mes: Number(e.target.value) })}>
+                    {hastaN(31).map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+              ) : null}
+              {b.recurrente && b.frecuencia === "yearly" ? (
+                <Campo etiqueta={tf.fechaAnual}>
+                  <span className="fm-anual">
+                    <select aria-label={`${tf.fechaAnual}: ${tp.dia}`} value={b.dia_anual} onChange={(e) => ponerDias({ dia_anual: Number(e.target.value) })}>
+                      {hastaN(maxDayOfMonth(b.mes_anual)).map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={`${tf.fechaAnual}: ${tf.mes}`}
+                      value={b.mes_anual}
+                      onChange={(e) => {
+                        const m = Number(e.target.value);
+                        ponerDias({ mes_anual: m, dia_anual: Math.min(b.dia_anual, maxDayOfMonth(m)) });
+                      }}
+                    >
+                      {hastaN(12).map((m) => (
+                        <option key={m} value={m}>
+                          {nombreDelMes(m)}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                </Campo>
+              ) : null}
               <Campo etiqueta={b.recurrente ? tf.primeraFecha : tf.fecha} htmlFor={`${uid}-f`}>
-                <input id={`${uid}-f`} type="date" value={b.fecha} onChange={(e) => poner("fecha", e.target.value)} />
+                <input id={`${uid}-f`} type="date" value={b.fecha} min={id ? undefined : hoy} onChange={(e) => setB((x) => conFecha(x, e.target.value))} />
               </Campo>
               {b.recurrente ? (
                 <Campo etiqueta={tf.hasta} htmlFor={`${uid}-h`}>

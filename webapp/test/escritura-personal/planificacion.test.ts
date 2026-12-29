@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/worker/app";
 import { makeAppVerifier } from "../../src/worker/device";
 import { makeReaderVerifier } from "../../src/worker/verify";
-import { completarGrupo, diaDeSemana, igual, movimientoRaw, movimientosGuardados } from "../../src/worker/escrituraPlanificacion";
+import { completarGrupo, igual, movimientoRaw, movimientosGuardados } from "../../src/worker/escrituraPlanificacion";
+import { repeatDaysFor } from "../../../shared-core/src/logic/schedule";
 import type { Metas } from "../../src/worker/lecturas/metas";
 import { BASE, Browser, FakeSupabase, makeEnv, TURNSTILE_OK, type TestUser } from "../fakes";
 
@@ -465,7 +466,8 @@ describe("pagos planificados", () => {
     expect(await (await browser.request(`/api/planificacion/editable?tipo=pago&id=${PAGO}`)).json()).toEqual({
       pago: {
         id: PAGO, nombre: "Netflix", monto: 44.9, divisa: "PEN", tipo: "expense", cuenta: SOLES, subcategoria: SUB_MERCADO, nota: "", recurrente: true,
-        frecuencia: "monthly", cada: 1, fecha: "2027-02-05", hasta: null, activo: true, bloqueado: false,
+        frecuencia: "monthly", cada: 1, fecha: "2027-02-05", hasta: null, dia_del_mes: 5, dias_semana: [], mes_anual: null, dia_anual: null,
+        activo: true, bloqueado: false,
       },
     });
   });
@@ -493,7 +495,7 @@ describe("las piezas del empaquetado", () => {
 
   it("el movimiento y el día de la semana, como la app", () => {
     expect(movimientoRaw("retirar", SOLES, 150, 1_800_000_000_000)).toEqual({ cuenta: SOLES.toUpperCase(), fecha: 1_800_000_000, monto: -150, tipo: "retirar" });
-    expect([diaDeSemana("2027-01-17"), diaDeSemana("2027-01-23")]).toEqual([1, 7]);
+    expect(["2027-01-17", "2027-01-23"].map((d) => repeatDaysFor("weekly", d).weekdays)).toEqual([[1], [7]]);
     expect([movimientosGuardados(""), movimientosGuardados("{}"), movimientosGuardados("x")]).toEqual([[], null, null]);
   });
 });

@@ -22,7 +22,7 @@ import { budgetStatuses, isBudgetActive, limitFigures } from "../../../../shared
 import { addDays, dayInZone, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
 import { buildRateBook, convertOn, utcDateKey } from "../../../../shared-core/src/logic/fx";
 import { categoryOf } from "../../../../shared-core/src/logic/lookup";
-import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
+import { paymentDatesInMonth, skipKey, skippedKeys, withLinkedDays, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
 import type { StatsContext } from "../../../../shared-core/src/logic/stats";
 import { isIncomeOf, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type AccountRow, type BudgetRow, type TxRow } from "../../../../shared-core/src/logic/types";
@@ -214,7 +214,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
   const activity = notaRitmo(delPeriodo, l.ultimoRegistro, tipo, periodo, hoy);
 
   // Compromisos.
-  const deGasto = l.pagos.filter((p) => p.is_active !== false && p.transaction_type !== "income");
+  const deGasto = withLinkedDays(l.pagos, l.enlazados, tz).filter((p) => p.is_active !== false && p.transaction_type !== "income");
   // `pagadoEn`: dónde se busca lo ya pagado. La nota, en el período; la hoja, en el mes natural (`SaludFinancieraDetalleCargador`).
   const pendientesEn = (iv: Intervalo, pagadoEn: Intervalo) => {
     const out: { p: ScheduleRow; dia: Day }[] = [];

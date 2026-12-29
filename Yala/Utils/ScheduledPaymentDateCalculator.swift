@@ -31,6 +31,17 @@ enum ScheduledPaymentDateCalculator {
         /// Si un día ya tiene un movimiento enlazado al pago: decide si la fecha de HOY anterior al inicio se procesó.
         /// Se consulta solo en ese caso (YAL-401). `nil` = no se sabe, y la fecha de hoy anterior al inicio no sale.
         var hasLinkedTransactionOn: ((Date) -> Bool)? = nil
+        /// En qué día empieza la semana (1 = domingo, 2 = lunes): decide qué semanas tocan en un pago «cada 2 semanas» con
+        /// domingo. Es el ajuste de Yala, no el del país del teléfono, para que la app y Yala web den las mismas fechas
+        /// (YAL-823).
+        var firstWeekday: Int = userConfiguredCalendar().firstWeekday
+    }
+
+    /// El inicio de la semana de `date`, con la semana de Yala.
+    static func weekStart(of date: Date, firstWeekday: Int, calendar: Calendar) -> Date? {
+        var week = calendar
+        week.firstWeekday = firstWeekday
+        return week.dateInterval(of: .weekOfYear, for: date)?.start
     }
 
     // MARK: - Public API
@@ -99,7 +110,8 @@ enum ScheduledPaymentDateCalculator {
             dayOfMonth: params.dayOfMonth,
             selectedWeekdays: params.selectedWeekdays,
             yearlyMonth: params.yearlyMonth,
-            yearlyDay: params.yearlyDay
+            yearlyDay: params.yearlyDay,
+            firstWeekday: params.firstWeekday
         )
         guard let firstMonth = calendar.dateInterval(of: .month, for: startDay)?.start else { return nil }
         for offset in 0...monthsAhead {
@@ -149,18 +161,19 @@ enum ScheduledPaymentDateCalculator {
     /// fecha. Conserva la hora de `current`. Devuelve `nil` con uno o ningún día elegido: ahí manda el paso de semanas de
     /// siempre, que es también el que deshace `ScheduledDraftOccurrenceLogic.isOccurrence` (lote nocturno A de 2.3.1).
     static func nextMultiWeekdayDate(
-        after current: Date, selectedWeekdays: String?, interval: Int, calendar: Calendar = .current
+        after current: Date, selectedWeekdays: String?, interval: Int, calendar: Calendar = .current,
+        firstWeekday: Int = userConfiguredCalendar().firstWeekday
     ) -> Date? {
         let weekdays = parseWeekdays(selectedWeekdays)
         guard weekdays.count > 1 else { return nil }
         let step = max(1, interval)
-        guard let anchorWeek = calendar.dateInterval(of: .weekOfYear, for: current)?.start else { return nil }
+        guard let anchorWeek = weekStart(of: current, firstWeekday: firstWeekday, calendar: calendar) else { return nil }
         // Como mucho, el resto de esta semana y la semana entera que toca después.
         for offset in 1...(7 * (step + 1)) {
             guard let candidate = calendar.date(byAdding: .day, value: offset, to: current) else { return nil }
             guard weekdays.contains(calendar.component(.weekday, from: candidate)) else { continue }
             if step == 1 { return candidate }
-            guard let week = calendar.dateInterval(of: .weekOfYear, for: candidate)?.start else { continue }
+            guard let week = weekStart(of: candidate, firstWeekday: firstWeekday, calendar: calendar) else { continue }
             let days = calendar.dateComponents([.day], from: anchorWeek, to: week).day ?? 0
             if (days / 7) % step == 0 { return candidate }
         }
@@ -176,7 +189,7 @@ enum ScheduledPaymentDateCalculator {
         guard !weekdays.isEmpty else { return [] }
 
         let anchor = calendar.startOfDay(for: params.nextDueDate)
-        guard let anchorWeekStart = calendar.dateInterval(of: .weekOfYear, for: anchor)?.start else { return [] }
+        guard let anchorWeekStart = weekStart(of: anchor, firstWeekday: params.firstWeekday, calendar: calendar) else { return [] }
 
         var dates: [Date] = []
         var date = monthInterval.start
@@ -187,7 +200,7 @@ enum ScheduledPaymentDateCalculator {
                 // BUG-26: Check week offset respects interval
                 if interval == 1 {
                     dates.append(date)
-                } else if let dateWeekStart = calendar.dateInterval(of: .weekOfYear, for: date)?.start {
+                } else if let dateWeekStart = weekStart(of: date, firstWeekday: params.firstWeekday, calendar: calendar) {
                     let daysBetween = calendar.dateComponents([.day], from: anchorWeekStart, to: dateWeekStart).day ?? 0
                     let weekOffset = daysBetween / 7
                     if weekOffset % interval == 0 {

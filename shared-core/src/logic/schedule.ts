@@ -8,19 +8,20 @@
  * - Pago único: el día de `next_due_date`, si cae en el mes.
  * - Diario: cada `n` días contando desde `next_due_date` (hacia atrás y hacia delante).
  * - Semanal: los días de la semana de `selected_weekdays` (1 = domingo … 7 = sábado); con `n > 1`, solo las semanas
- *   cuyo desfase con la de `next_due_date` es múltiplo de `n`. La semana empieza el `firstWeekday` del teléfono.
+ *   cuyo desfase con la de `next_due_date` es múltiplo de `n`. La semana empieza el día elegido en Yala, como en la app desde YAL-823.
  * - Mensual: el `day_of_month` (o el día de `next_due_date`), acotado al largo del mes, en los meses cuyo desfase con
  *   el de `next_due_date` es múltiplo de `n`.
  * - Anual: `yearly_month`/`yearly_day` (o los de `next_due_date`), el 29 de febrero en el 28 si el año no es bisiesto,
  *   en los años cuyo desfase es múltiplo de `n`.
  * - Después: nada antes del día de `created_at` ni después del de `end_date` (inclusivo), y nada antes de la fecha de
  *   inicio cuando se conoce si la fecha es posterior a hoy (`knownStartDay`, port de `ScheduledPayment.knownStartDate`,
- *   29-nov-2026).
+ *   29-nov-2026). La de HOY anterior al inicio solo sale si ya tiene un registro enlazado (`linked_days`; YAL-401 en la
+ *   app, YAL-823 aquí): sin él, un pago con primera fecha el mes que viene salía hoy como «Vence hoy».
  *
  * Las fechas saltadas (`skipped_dates_raw`) no son del calculador: las quita `upcomingCharges`, como la lista del
  * iPhone (`ScheduledPayment.isDateSkipped`).
  */
-import { addDays, addMonths, dayInZone, monthEnd, monthStart, zonedDayStartUtc, type Day } from "./dates";
+import { addDays, addMonths, dayInZone, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "./dates";
 import { convertOn, type RateBook } from "./fx";
 import { monthlyMultiplier } from "./recurring";
 import { num, round2, type CategoryRow, type ScheduledPaymentRow, type SubcategoryRow } from "./types";
@@ -32,6 +33,33 @@ export interface ScheduleRow extends ScheduledPaymentRow {
   yearly_month?: number | null;
   yearly_day?: number | null;
   skipped_dates_raw?: string[] | string | null;
+  /** Los días con un registro enlazado al pago. No es una columna: la pone quien ya leyó los registros (`withLinkedDays`). */
+  linked_days?: ReadonlySet<Day>;
+}
+
+/** Un registro enlazado a un pago, con lo que hace falta para saber su día. */
+type LinkedRow = { scheduled_payment_ref?: string | null; date: string | null; local_day: string | null };
+
+/** Los pagos con los días de sus registros enlazados: lo que en la app contesta `ScheduledPayment.hasLinkedTransaction`. */
+export function withLinkedDays<T extends ScheduleRow>(payments: readonly T[], linked: readonly LinkedRow[], tz: string): T[] {
+  const byPayment = new Map<string, Set<Day>>();
+  for (const tx of linked) {
+    const id = tx.scheduled_payment_ref?.trim().toLowerCase();
+    const day = id ? txDay(tx, tz) : null;
+    if (!id || !day) continue;
+    const days = byPayment.get(id) ?? new Set<Day>();
+    days.add(day);
+    byPayment.set(id, days);
+  }
+  return payments.map((p) => {
+    const days = byPayment.get(p.sync_id.toLowerCase());
+    return days ? { ...p, linked_days: days } : p;
+  });
+}
+
+/** La ventana de la app: de la víspera al día siguiente. */
+function hasLinkedAround(p: ScheduleRow, day: Day): boolean {
+  return [addDays(day, -1), day, addDays(day, 1)].some((d) => p.linked_days?.has(d));
 }
 
 function parse(day: Day): { y: number; m: number; d: number } {
@@ -166,11 +194,77 @@ function postFilter(dates: Day[], p: ScheduleRow, tz: string, today: Day): Day[]
   // Solo las fechas futuras: una pasada antes de la próxima pudo procesarse con un movimiento enlazado (ver la app).
   const start = knownStartDay(p, tz);
   if (start) {
-    out = out.filter((d) => d >= start || d <= today);
+    out = out.filter((d) => d >= start || d < today || (d === today && hasLinkedAround(p, d)));
   }
   if (p.end_date) {
     const end = dayInZone(p.end_date, tz);
     out = out.filter((d) => d <= end);
+  }
+  return out;
+}
+
+/** La primera fecha del calendario en `from` o después, mirando `months` meses desde el de `from`. */
+function firstDate(p: ScheduleRow, from: Day, tz: string, firstWeekday: 1 | 2, today: Day, months: number): Day | null {
+  for (let i = 0, mo = monthStart(from); i <= months; i++, mo = addMonths(mo, 1)) {
+    const d = paymentDatesInMonth(p, mo, tz, firstWeekday, today).sort().find((x) => x >= from);
+    if (d) return d;
+  }
+  return null;
+}
+
+/**
+ * El primer vencimiento de un pago que se repite desde `start` (`ScheduledPaymentEditorViewModel.firstDueDate`): la primera
+ * fecha de su calendario en `start` o después, o `start` si no hay ninguna (una fecha de fin anterior).
+ */
+export function firstDueDay(p: ScheduleRow, start: Day, tz: string, firstWeekday: 1 | 2): Day {
+  const startUtc = zonedDayStartUtc(start, tz).toISOString();
+  const row: ScheduleRow = { ...p, is_recurring: true, next_due_date: startUtc, created_at: startUtc, last_paid_date: null, skipped_dates_raw: null };
+  return firstDate(row, start, tz, firstWeekday, start, 72) ?? start;
+}
+
+/**
+ * La próxima fecha al reanudar (`ScheduledPaymentListLogic.resumedNextDueDate`): la primera del calendario desde hoy, para
+ * que lo que cayó en pausa no quede por pagar. Si la guardada no pasó, o no hay otra, se queda.
+ */
+export function resumedDueDay(p: ScheduleRow, today: Day, tz: string, firstWeekday: 1 | 2): Day | null {
+  if (!p.next_due_date) return null;
+  const current = dayInZone(p.next_due_date, tz);
+  if (current >= today) return current;
+  return firstDate(p, today, tz, firstWeekday, today, 24) ?? current;
+}
+
+/** En qué días se repite un pago; solo lleva valor lo que usa su frecuencia. */
+export interface RepeatDays {
+  day_of_month: number | null;
+  /** 1 = domingo … 7 = sábado, ordenados. */
+  weekdays: number[];
+  yearly_month: number | null;
+  yearly_day: number | null;
+}
+
+/** El mes con más días que puede tener ese mes del año (febrero, 29), como el selector de la app. */
+export function maxDayOfMonth(month: number): number {
+  return daysInMonth(2028, month);
+}
+
+/**
+ * Los días de repetición de un pago cuya fecha pasa a ser `date` (YAL-823). Se conserva lo elegido si la fecha cae en esa
+ * regla —el 28 de febrero de un pago del 31— o si son varios días de la semana; si no hay nada elegido o la fecha se movió
+ * a otro día, salen de la fecha.
+ */
+export function repeatDaysFor(type: string, date: Day, chosen: Partial<RepeatDays> = {}): RepeatDays {
+  const { y, m, d } = parse(date);
+  const out: RepeatDays = { day_of_month: null, weekdays: [], yearly_month: null, yearly_day: null };
+  if (type === "monthly") {
+    const dom = chosen.day_of_month;
+    out.day_of_month = dom && Math.min(dom, daysInMonth(y, m)) === d ? dom : d;
+  } else if (type === "weekly") {
+    const days = [...new Set(chosen.weekdays ?? [])].sort((a, b) => a - b);
+    out.weekdays = days.length > 1 ? days : [weekdayOf(date)];
+  } else if (type === "yearly") {
+    const keep = chosen.yearly_month === m && !!chosen.yearly_day && Math.min(chosen.yearly_day, daysInMonth(y, m)) === d;
+    out.yearly_month = m;
+    out.yearly_day = keep ? chosen.yearly_day! : d;
   }
   return out;
 }

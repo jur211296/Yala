@@ -15,7 +15,8 @@ import { buildRateBook } from "../../shared-core/src/logic/fx";
 import { buildLookup } from "../../shared-core/src/logic/lookup";
 import type { StatsContext } from "../../shared-core/src/logic/stats";
 import type { AccountRow, CategoryRow, TxRow } from "../../shared-core/src/logic/types";
-import type { Filtros, Pagos, Presupuesto } from "../src/client/app/api";
+import type { Filtros, Presupuesto } from "../src/client/app/api";
+import type { MesDePagos } from "../src/worker/lecturas/pagos";
 import type { Periodo } from "../src/worker/lecturas/periodos";
 import type { Estadisticas } from "../src/client/app/estadisticas/tipos";
 import { columnasDelPanel, ORDEN_DE_LA_WEB } from "../src/client/app/panel/columnas";
@@ -36,7 +37,7 @@ interface ClienteDelPanel {
   guardarEstadoPanel(e: { periodo: Periodo; filtros: Filtros }): string;
   leerEstadoPanel(g: string, inicial: Periodo): { periodo: Periodo; filtros: Filtros };
   presupuestosDelPanel(l: readonly ConFavorito[]): ConFavorito[];
-  proximosPagos(p: Pagos): Pagos["proximos"];
+  proximosPagos(p: Pick<MesDePagos, "fechas" | "siguientes">, f: string): MesDePagos["fechas"];
   tarjetasDeDistribucion(l: { orden: string[]; ocultos: string[] } | null): string[];
 }
 const RUTA = "../src/client/app/panel/Tarjetas";
@@ -303,8 +304,9 @@ describe("qué tarjetas salen, como en la app", () => {
     expect(presupuestosDelPanel([pres("a", 20), pres("b", 80), pres("c", null), pres("d", 50)]).map((p) => p.id)).toEqual(["b", "d"]);
   });
   it("los próximos cuatro pagos sin pagar", () => {
-    const p = { proximos: ["a", "b", "c", "d", "e", "f"].map((id, i) => ({ id, pagado: i === 1 })) } as unknown as Pagos;
-    expect(proximosPagos(p).map((x) => x.id)).toEqual(["a", "c", "d", "e"]);
+    const f = (id: string, i: number) => ({ id, nombre: id, dia: `2027-01-1${i}`, estado: i === 1 ? "pagado" : i === 0 ? "vencido" : "proximo", filtros: ["todos"] });
+    const p = { fechas: ["a", "b", "c", "d", "e", "f"].map(f), siguientes: [] } as unknown as MesDePagos;
+    expect(proximosPagos(p, "todos").map((x) => x.id)).toEqual(["a", "c", "d", "e"]);
   });
 });
 

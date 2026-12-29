@@ -434,7 +434,7 @@ export function Panel({
             case "tools":
               return sinDatos ? null : <TarjetaTipoCambio periodo={estado.periodo} />;
             case "planificacion":
-              return <SeccionPlanificacion widgets={secciones.planificacion} onGo={onGo} />;
+              return <SeccionPlanificacion widgets={secciones.planificacion} periodo={estado.periodo} cal={cal} onGo={onGo} />;
           }
         };
         const pinta = (ks: readonly SeccionMovible[]) => ks.map((k) => <Fragment key={k}>{bloque(k)}</Fragment>);
