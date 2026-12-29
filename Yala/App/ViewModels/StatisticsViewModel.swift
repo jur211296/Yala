@@ -66,11 +66,11 @@ final class StatisticsViewModel: Filterable {
             } else if selectedTransactionNatures.contains(.expense) {
                 selectedMetric = .expense
             }
-        } else if selectedTransactionNatures.isEmpty && !hasCategoryFilters {
-            // No chip and no category filters = balance
+        } else if selectedTransactionNatures.isEmpty {
+            // Sin chip, el saldo; también con una categoría o una necesidad puestas: la curva no las sigue y la tarjeta lo
+            // avisa (YAL-829).
             selectedMetric = .balance
         }
-        // Note: if hasCategoryFilters, the chip should have been set by the view's onChange
     }
 
     /// Called when user manually selects a metric (legacy - selector now sets chips directly)
@@ -569,6 +569,12 @@ final class StatisticsViewModel: Filterable {
         let criteria = filtrado.criteria
         let filtered = filtrado.filtered
         let eligibleAccounts = filtrado.eligibleAccounts
+        // La curva de saldo solo sigue a las cuentas; los totales, los registros y el conteo siguen todos los filtros.
+        let balanceIgnoresFilters = selectedMetric == .balance && BalanceCurveFilter.ignoresFilters(criteria)
+        let curveCriteria = balanceIgnoresFilters ? BalanceCurveFilter.onlyAccounts(criteria) : criteria
+        let curveTransactions = balanceIgnoresFilters
+            ? FilterService.filterForTrends(transactions: transactions, accounts: accounts, criteria: curveCriteria)
+            : filtered
         // Calculate trend points based on metric using unified TrendDataProcessor
         if isAggregatedView {
             let trendType = mapMetricToTrendType(selectedMetric)
@@ -580,7 +586,7 @@ final class StatisticsViewModel: Filterable {
                 preferredCurrencyCode: defaultCurrencyCode
             )
             let result = TrendDataProcessor.processTrendData(
-                transactions: filtered,
+                transactions: curveTransactions,
                 accounts: eligibleAccounts,
                 metric: trendType,
                 period: detailPeriod,
@@ -593,14 +599,21 @@ final class StatisticsViewModel: Filterable {
             if result.points != trendPoints { trendPoints = result.points }
             if result.rawPoints != rawTrendPoints { rawTrendPoints = result.rawPoints }
             yDomain = result.yDomain
-            if result.totalIncome != totalIncome { totalIncome = result.totalIncome }
-            if result.totalExpense != totalExpense { totalExpense = result.totalExpense }
-            if result.totalIncomeIsApproximate != totalIncomeIsApproximate {
-                totalIncomeIsApproximate = result.totalIncomeIsApproximate
-            }
-            if result.totalExpenseIsApproximate != totalExpenseIsApproximate {
-                totalExpenseIsApproximate = result.totalExpenseIsApproximate
-            }
+            // Con la curva sin esos filtros, sus totales son los de todas las cuentas: los del período salen de lo filtrado.
+            let ownTotals = balanceIgnoresFilters
+                ? Self.periodTotals(
+                    filtered: filtered.filter { interval.contains($0.date) },
+                    currencyCode: defaultCurrencyCode, adjustment: adjustment
+                )
+                : nil
+            let newIncome = ownTotals?.income ?? result.totalIncome
+            let newExpense = ownTotals?.expense ?? result.totalExpense
+            let incomeApproximate = ownTotals?.marks.incomeIsApproximate ?? result.totalIncomeIsApproximate
+            let expenseApproximate = ownTotals?.marks.expenseIsApproximate ?? result.totalExpenseIsApproximate
+            if newIncome != totalIncome { totalIncome = newIncome }
+            if newExpense != totalExpense { totalExpense = newExpense }
+            if incomeApproximate != totalIncomeIsApproximate { totalIncomeIsApproximate = incomeApproximate }
+            if expenseApproximate != totalExpenseIsApproximate { totalExpenseIsApproximate = expenseApproximate }
             if result.liveAnchor != trendLiveAnchor { trendLiveAnchor = result.liveAnchor }
             if result.liveAnchorNativeBalances != trendLiveAnchorBreakdown { trendLiveAnchorBreakdown = result.liveAnchorNativeBalances }
             if result.liveAnchorIsApproximate != trendLiveAnchorIsApproximate { trendLiveAnchorIsApproximate = result.liveAnchorIsApproximate }
@@ -610,10 +623,10 @@ final class StatisticsViewModel: Filterable {
                 grouping: trendGrouping,
                 period: detailPeriod,
                 interval: interval,
-                criteria: criteria,
+                criteria: curveCriteria,
                 accounts: accounts,
                 transactions: transactions,
-                filtered: filtered,
+                filtered: curveTransactions,
                 realPoints: result.rawPoints,
                 liveAnchorValue: result.liveAnchor?.value,
                 defaultCurrencyCode: defaultCurrencyCode,
@@ -633,7 +646,7 @@ final class StatisticsViewModel: Filterable {
         } else {
             if projection != nil { projection = nil }
             calculatePerAccountTrend(
-                transactions: filtered,
+                transactions: curveTransactions,
                 accounts: eligibleAccounts,
                 interval: interval,
                 defaultCurrencyCode: defaultCurrencyCode,
@@ -1000,6 +1013,11 @@ final class StatisticsViewModel: Filterable {
         )
         criteria.populateTagUUIDs(fromCatalog: allTags)
         return criteria
+    }
+
+    /// ¿Hay puesto un filtro que la curva de saldo no sigue? Todos menos el de cuentas.
+    var balanceIgnoresActiveFilter: Bool {
+        BalanceCurveFilter.ignoresFilters(buildTrendFilterCriteria(interval: panelDateInterval, allTags: []))
     }
 
     /// Las cuentas cuyos movimientos cuentan en Estadísticas: las archivadas también (`Account.keepsHistory`). Un saldo

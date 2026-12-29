@@ -147,11 +147,6 @@ final class FinancialReportViewModel: Filterable {
     /// tabla se comparaba consigo misma («+0 %» en cada fila). Con `false` no hay columna anterior ni chip.
     private(set) var supportsComparison: Bool = true
 
-    /// El último día con movimientos del período que se mira: el anterior se recorta a ese mismo día
-    /// (`DateAlignmentHelper.alignedPreviousItems`), así que los nombres de la tabla (UX 2.2 · L18-3) lo necesitan para
-    /// decir el tramo que de verdad entra.
-    private(set) var currentDataEnd: Date?
-
     /// Whether there is data to display
     var hasData: Bool { !rootNodes.isEmpty }
 
@@ -242,17 +237,18 @@ final class FinancialReportViewModel: Filterable {
 
         // Exclude balance adjustments and transfers from the report
         let currentTxns = currentFiltered.filter { $0.balanceAdjustmentType == nil }
-        // WTD/MTD/YTD: recorta el previo al span de días del actual (p20-15).
-        // No-op en modo año, cerrados y rodantes (`aggregatePreviousNeedsAlignment`).
+        // Un período en curso se compara hasta el día equivalente a HOY, como Resumen, Tendencias, Distribución y Yala web
+        // (decisión de Jürgen del 29-dic-2026). Antes cortaba en el último día con movimientos, y un gasto del mes pasado
+        // posterior a ese día no entraba. Cerrados y rodantes: el anterior entero.
         let previousTxns: [TransactionItem]
         if supportsComparison {
-            previousTxns = DateAlignmentHelper.alignedPreviousItems(
+            previousTxns = DateAlignmentHelper.previousItemsUntilToday(
                 previousFiltered.filter { $0.balanceAdjustmentType == nil },
-                currentDates: currentTxns.map(\.date),
                 currentInterval: interval,
                 previousInterval: previousInterval,
                 period: resolvedPeriod,
-                comparisonMode: resolvedMode
+                comparisonMode: resolvedMode,
+                asOf: now
             ) { $0.date }
         } else {
             previousTxns = []
@@ -297,7 +293,6 @@ final class FinancialReportViewModel: Filterable {
             PreviousPeriodHelper.calculateVariation(currentAmount: netFlowCurrent, previousAmount: $0)
         }
         self.supportsComparison = supportsComparison
-        currentDataEnd = currentTxns.map(\.date).max()
     }
 
     /// «Te quedó» de un conjunto de movimientos y su marca «≈»: la parte que salió de una tasa dudosa (los dos lados

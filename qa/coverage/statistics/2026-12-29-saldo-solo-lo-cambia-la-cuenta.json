@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-829-SALDO-SOLO-CUENTAS"
+  ],
+  "coverage": "2026-12-29 (card YAL-829, EST-23): en Tendencias la curva de Saldo, su proyección y la comparación solo siguen el filtro de cuentas; con otro filtro la tarjeta avisa «Tu saldo no cambia con este filtro» y Saldo deja de estar bloqueado con categoría o necesidad. unit:YalaTests/ParidadEstadisticas/SaldoSoloCuentasTests (curva, totales y aviso en 16 idiomas). Web: webapp/test/paridad-estadisticas/cifras.test.ts, que fija también EST-06, EST-09 y EST-18. El aviso en pantalla se miró en el simulador; no tiene XCUITest propio.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/Logic/ParidadEstadisticas/BalanceCurveFilter.swift",
+    "Yala/App/ViewModels/StatisticsViewModel.swift",
+    "Yala/Resources/*.lproj/SaldoSoloCuentas.strings"
+  ]
+}

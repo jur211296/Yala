@@ -424,6 +424,18 @@ struct TrendsTabView: View {
                 }
             }
 
+            if balanceIgnoresActiveFilter {
+                Label {
+                    Text(BalanceCurveFilterText.notice)
+                } icon: {
+                    Image(systemName: "info.circle").accessibilityHidden(true)
+                }
+                .font(DS.Typography.caption)
+                .foregroundStyle(.thSecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("trends_balance_filter_notice")
+            }
+
             if hasTrendData, canShowPreviousPeriod || canShowProjection {
                 TrendTogglesRow {
                     if canShowPreviousPeriod { showPreviousPeriodToggle }
@@ -495,6 +507,12 @@ struct TrendsTabView: View {
         // pestaña un `withAnimation` no anima.
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsPreviousPeriod)
         .animation(reduceMotion ? nil : DS.Animation.appear, value: appPreferences.showsProjectedFlow)
+    }
+
+    /// Con la métrica Saldo y un filtro que no es de cuenta puesto, la tarjeta avisa de que ese filtro no la cambia
+    /// (decisión de Jürgen del 29-dic-2026, YAL-829).
+    private var balanceIgnoresActiveFilter: Bool {
+        trendsViewModel.selectedMetric == .balance && trendsViewModel.balanceIgnoresActiveFilter
     }
 
     /// Título, cifra y «vs S/ X» de la tarjeta de la gráfica. `stacked`: con texto de accesibilidad, «vs S/ X» baja bajo
@@ -573,8 +591,8 @@ struct TrendsTabView: View {
     }
 
     /// F4 de la decisión 27 de 2.3: con la métrica Saldo, de dónde partió la curva y dónde está, con su %, la fila del
-    /// Panel (decisión 11, opción B). El inicio es el primer punto de la curva: Estadísticas respeta los filtros y el
-    /// «Empezaste con» del flujo de caja no.
+    /// Panel (decisión 11, opción B). El inicio es el primer punto de la curva: aquí el saldo sigue al filtro de cuentas y
+    /// el «Empezaste con» del flujo de caja no.
     @ViewBuilder
     private var balanceStartEndRow: some View {
         if trendsViewModel.selectedMetric == .balance,
@@ -683,7 +701,8 @@ struct TrendsTabView: View {
     private func metricButton(for metric: TrendMetric) -> some View {
         let isSelected = trendsViewModel.selectedMetric == metric
         let isBlocked: Bool = {
-            guard hasCategoryFilters else { return false }
+            // El saldo se puede ver con cualquier filtro: no lo cambia, y la tarjeta lo avisa (YAL-829).
+            guard metric != .balance, hasCategoryFilters else { return false }
             guard let nature = sessionState.activeFilterNature else { return false }
             switch nature {
             case .expense: return metric != .expense
@@ -2067,8 +2086,10 @@ struct TrendsTabView: View {
             dateInterval: isBalanceMetric ? nil : currentInterval
         )
         baseCriteria.populateTagUUIDs(fromCatalog: tags)
+        // El saldo solo sigue a las cuentas, como la curva de `StatisticsViewModel`.
+        if isBalanceMetric { baseCriteria = BalanceCurveFilter.onlyAccounts(baseCriteria) }
 
-        // For balance: filter by account/category but NOT by date, pass ALL transactions
+        // For balance: filter by account but NOT by date, pass ALL transactions
         // For income/expense: filter by date too
         let filteredTransactions = FilterService.filterForTrends(
             transactions: allTransactions,

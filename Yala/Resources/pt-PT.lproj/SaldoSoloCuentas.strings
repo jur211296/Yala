@@ -1,0 +1,9 @@
+/*
+  SaldoSoloCuentas.strings
+  Yala
+
+  Estadísticas › Tendencias: el aviso de la tarjeta de saldo cuando hay un filtro que no es de cuentas (YAL-829).
+  Tabla propia, leída con el idioma de la app (`BalanceCurveFilterText`).
+*/
+
+"saldoSoloCuentas.notice" = "O teu saldo não muda com este filtro";

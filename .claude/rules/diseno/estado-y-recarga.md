@@ -140,10 +140,16 @@ paths:
   el anterior llega al día equivalente a hoy; en uno cerrado, entero. Distribución y Tendencias cortaban en el último día
   con movimientos, y la misma pantalla comparaba contra dos tramos. Una suma nueva del anterior en Estadísticas pasa por
   `previousItemsUntilToday`, y una curva por `untilToday:`; el Panel sigue en el último día con datos (los parámetros son
-  opcionales a propósito). Las tres llevan `ComparisonModeSelector` sin `dataEnd`. En Tendencias va con
+  opcionales a propósito). **La Comparativa de Reportes también corta en hoy desde el 29-dic-2026 (YAL-829)**, con su
+  encabezado (sin `dataEnd`). Las tres llevan `ComparisonModeSelector` sin `dataEnd`. En Tendencias va con
   `.id(sessionState.comparisonMode)`: sin él, 2 de 3 corridas el toque cambiaba la tarjeta y los chips seguían en «el mes
   anterior» (medido en el vídeo del XCUITest; causa sin aislar, Resumen y Distribución no se midieron igual). Pin:
   `Estadisticas23ComparacionHastaHoyTests`, `Estadisticas23ComparacionVoiceOverUITests`.
+
+- **La curva de saldo de Tendencias solo sigue al filtro de cuentas, aquí y en Yala web (Jürgen, 29-dic-2026, YAL-829).**
+  Un saldo con etiqueta no es un saldo: con otro filtro puesto la tarjeta avisa «Tu saldo no cambia con este filtro». ⇒ lo
+  que dibuje saldo ahí (curva, período anterior, proyección) pasa por `BalanceCurveFilter.onlyAccounts`; los ingresos, los
+  gastos y los registros siguen todos los filtros. Pin: `YalaTests/ParidadEstadisticas/`.
 
 - **Una gráfica nueva dice su conclusión con cifras y publica su descripción de iOS (decisión 26 de la revisión 2.3,
   2026-11-12).** `.accessibilityElement(children: .ignore)`, la etiqueta con el nombre, el valor con la frase de
