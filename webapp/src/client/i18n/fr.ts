@@ -242,7 +242,6 @@ export const FR: Texts = {
     deLimite: (a: string, b: string) => `${a} sur ${b}`,
     dias: (n: number) => (n === 1 ? "1 jour" : `${n} jours`),
     diasRestantes: (n: number) => (n === 1 ? "1 jour restant" : `${n} jours restants`),
-    ultimoDia: "Dernier jour",
     cerrado: "Clôturé",
     periodos: { semanal: "Hebdomadaire", mensual: "Mensuel", anual: "Annuel", unico: "Unique" } as Record<string, string>,
     estados: { en_camino: "En bonne voie", en_riesgo: "À risque", excedido: "Dépassé", sin_limite: "Sans limite", inactivo: "Inactif" } as Record<string, string>,

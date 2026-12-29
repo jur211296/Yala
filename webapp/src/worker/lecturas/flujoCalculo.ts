@@ -222,7 +222,7 @@ const FACTOR_AISLADO = 3;
 const REPETICION = 0.5;
 const TOLERANCIA_DIA = 5;
 
-interface Fijo {
+export interface Fijo {
   base: Base;
   comercio: string | null;
   esIngreso: boolean;
@@ -232,8 +232,8 @@ interface Fijo {
   categoria: string | null;
 }
 
-const baseDe = (m: Pick<Movimiento, "categoria" | "subcategoria">): Base => (m.subcategoria ? `s:${m.subcategoria}` : m.categoria ? `c:${m.categoria}` : "n");
-const comercioDe = (m: Movimiento) => canonicalMerchant(m.nota);
+export const baseDe = (m: Pick<Movimiento, "categoria" | "subcategoria">): Base => (m.subcategoria ? `s:${m.subcategoria}` : m.categoria ? `c:${m.categoria}` : "n");
+export const comercioDe = (m: Movimiento) => canonicalMerchant(m.nota);
 const esLaClave = (f: Fijo, base: Base, comercio: string | null) => f.base === base && f.comercio === comercio;
 const parecido = (importe: number, monto: number) => monto > 0 && Math.abs(importe - monto) <= TOLERANCIA * monto;
 const suma = (movs: readonly { importe: number }[]) => movs.reduce((a, m) => a + m.importe, 0);
@@ -344,7 +344,7 @@ function gastosFijos(movs: readonly Movimiento[], ventana: readonly Day[], enCur
 
 const porMonto = (a: Fijo, b: Fijo) => b.monto - a.monto;
 
-function detectar(esIngreso: boolean, historia: readonly Movimiento[], primerMes: Day | null, mesEnCurso: Day): Deteccion {
+export function detectar(esIngreso: boolean, historia: readonly Movimiento[], primerMes: Day | null, mesEnCurso: Day): Deteccion {
   const out = new Deteccion(esIngreso);
   const ventana = primerMes === null ? [] : Array.from({ length: VENTANA }, (_, i) => addMonths(mesEnCurso, -1 - i)).filter((v) => v >= primerMes);
   if (!ventana.length) return out;

@@ -1,6 +1,6 @@
 /* Presupuestos (rediseño del 28-dic-2026, pieza 7): la cifra de arriba, la lista con lo que queda en cada uno y el detalle,
    al costado o en su hoja. Los valores son los de la maqueta (`docs/propuestas/2026-12-28-rediseno-app-web/yala.css`) y los
-   colores, los de `styles.css`: índigo, y ámbar cerca del límite o pasado. Nunca rojo.
+   colores, los de `styles.css`: índigo, ámbar en el límite y rosa en lo que te pasaste, como la app. Nunca rojo.
 
    `plan-…` lo comparten Presupuestos y Pagos (`Pagos.tsx` también importa este archivo). */
 
@@ -92,7 +92,7 @@
   color: var(--ink);
 }
 .pre-total-l .paso .monto {
-  color: var(--ambt);
+  color: var(--pinkt);
 }
 .pre-total .pre-barra {
   margin-top: 12px;
@@ -140,7 +140,7 @@
   text-align: right;
 }
 .pre-q.paso :is(small, .amt) {
-  color: var(--ambt);
+  color: var(--pinkt);
 }
 .pre-f .pre-barra {
   grid-column: 1 / -1;
@@ -161,9 +161,11 @@
   border-radius: 4px;
   background: var(--fill);
 }
-.pre-barra.cerca i,
-.pre-barra i.extra {
+.pre-barra.cerca i {
   background: var(--amb);
+}
+.pre-barra i.extra {
+  background: var(--pink);
 }
 .bud-fav,
 .bdet-fav {
@@ -254,7 +256,7 @@
   color: var(--ink2);
 }
 .bdet-queda.over > span {
-  color: var(--ambt);
+  color: var(--pinkt);
 }
 .bdet-gastado {
   margin: 0;
@@ -271,10 +273,15 @@
   font-size: 13px;
 }
 .bdet-pd .over {
-  color: var(--ambt);
+  color: var(--pinkt);
   font-weight: 600;
 }
+.bdet-pd em {
+  color: var(--ambt);
+  font-style: normal;
+}
 .bdet-cupo,
+.bdet-propuesta,
 .bdet-regla {
   margin: 6px 0 0;
   padding: 10px 14px;
@@ -282,9 +289,26 @@
   background: var(--suave);
   color: var(--ink2);
 }
-.bdet-regla b {
+.bdet-regla > span {
+  display: block;
+  margin-top: 4px;
+}
+.bdet-propuesta {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0;
+}
+.bdet-propuesta b {
   color: var(--ink);
   font-weight: 600;
+}
+.bdet-propuesta p {
+  margin: 0;
+}
+.bdet-propuesta .btn-s {
+  margin-top: 4px;
+  background: var(--card);
 }
 /* Dentro del detalle el globo va gris y sin cola, como en cualquier tarjeta. */
 .bdet .gota-globo {
@@ -397,6 +421,13 @@
   left: 0;
   border-top: 1.5px dashed var(--ink2);
   pointer-events: none;
+}
+/* El límite de cada mes, cuando una regla lo cambia. */
+.bdet-barra-lim {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1.5px dashed var(--ink2);
 }
 .bdet-barra {
   position: relative;
@@ -532,4 +563,28 @@
   flex: none;
   flex-direction: column;
   align-items: flex-end;
+}
+
+/* ─── «¿Cómo se fija el límite?» en el formulario ─── */
+.pre-op {
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.fm-campo.pre-op input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--fill);
+}
+.pre-op > span {
+  display: grid;
+  gap: 2px;
+}
+.pre-op b {
+  font-weight: 600;
+}
+.pre-op small {
+  color: var(--ink2);
+  font-size: 13px;
 }

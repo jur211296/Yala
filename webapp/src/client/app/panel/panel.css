@@ -450,13 +450,16 @@
 .pt-pres .pt-ojo {
   color: var(--ambt);
 }
+.pt-pres .pt-pasado {
+  color: var(--pinkt);
+}
 .pt-pres .pt-paso {
   display: flex;
   gap: 2px;
 }
 .pt-paso .de-mas {
   flex: 1;
-  background: var(--amb);
+  background: var(--pink);
 }
 .pt-vacio {
   display: flex;

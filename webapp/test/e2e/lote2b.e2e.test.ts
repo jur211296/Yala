@@ -48,7 +48,7 @@ describe.skipIf(!(A.email && A.password))("lote 2b en staging", () => {
       expect(pre.status).toBe(200);
       const budgets = (await pre.json()) as { presupuestos: { id: string; gastado: number; estado: string; periodo: { desde: string } }[] };
       expect(Array.isArray(budgets.presupuestos)).toBe(true);
-      for (const p of budgets.presupuestos) expect(["sin_limite", "excedido", "en_riesgo", "en_camino", "inactivo"]).toContain(p.estado);
+      for (const p of budgets.presupuestos) expect(["sin_limite", "excedido", "al_limite", "en_riesgo", "en_camino", "inactivo"]).toContain(p.estado);
 
       const pag = await b.go("/api/pagos");
       expect(pag.status).toBe(200);

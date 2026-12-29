@@ -3,7 +3,7 @@
  * y su hoja de detalle.
  *
  * Son los de la app, en los 16 idiomas: `panel.health.*` (`Localizable.strings`), `saludDetalle.*`
- * (`SaludFinancieraDetalle.strings`) y `teQueda.*` (`NotaSaludTeQueda.strings`). El único propio de la web es `reglaDelLimite`: la app aplica esa regla y la web todavía no. En pt y pt-BR,
+ * (`SaludFinancieraDetalle.strings`) y `teQueda.*` (`NotaSaludTeQueda.strings`). En pt y pt-BR,
  * «Revisar» en vez de «Para revisar»: igual que el español, el test de idiomas lo daba por sin traducir.
  */
 import { deArea, type PorIdioma } from "./comun";
@@ -131,7 +131,6 @@ export interface SaludTextos {
   tqLeadEmpty: string;
   tqCapsula: string;
   /** Propio de la web. */
-  reglaDelLimite: string;
 }
 
 const L_es: SaludTextos = {
@@ -256,7 +255,6 @@ const L_es: SaludTextos = {
   tqOver: (a, b, c) => `Entró ${a} y salió ${b}: este período salió ${c} más de lo que entró.`,
   tqLeadEmpty: "Todavía no entra dinero en este período. Esta parte empieza a contar cuando entre algo.",
   tqCapsula: "Cuando entre algo",
-  reglaDelLimite: "Algún presupuesto ajusta su límite cada mes con una regla. Aquí la nota usa el monto que escribiste, y en tu iPhone puede salir distinta.",
 };
 
 const L_es_419: SaludTextos = {
@@ -381,7 +379,6 @@ const L_es_419: SaludTextos = {
   tqOver: (a, b, c) => `Entró ${a} y salió ${b}: este período salió ${c} más de lo que entró.`,
   tqLeadEmpty: "Todavía no entra dinero en este período. Esta parte empieza a contar cuando entre algo.",
   tqCapsula: "Cuando entre algo",
-  reglaDelLimite: "Algún presupuesto ajusta su límite cada mes con una regla. Aquí la nota usa el monto que escribiste, y en tu iPhone puede salir distinta.",
 };
 
 const L_es_AR: SaludTextos = {
@@ -506,7 +503,6 @@ const L_es_AR: SaludTextos = {
   tqOver: (a, b, c) => `Entró ${a} y salió ${b}: este período salió ${c} más de lo que entró.`,
   tqLeadEmpty: "Todavía no entra dinero en este período. Esta parte empieza a contar cuando entre algo.",
   tqCapsula: "Cuando entre algo",
-  reglaDelLimite: "Algún presupuesto ajusta su límite cada mes con una regla. Acá la nota usa el monto que escribiste, y en tu iPhone puede salir distinta.",
 };
 
 const L_es_ES: SaludTextos = {
@@ -631,7 +627,6 @@ const L_es_ES: SaludTextos = {
   tqOver: (a, b, c) => `Entró ${a} y salió ${b}: este período salió ${c} más de lo que entró.`,
   tqLeadEmpty: "Todavía no entra dinero en este período. Esta parte empieza a contar cuando entre algo.",
   tqCapsula: "Cuando entre algo",
-  reglaDelLimite: "Algún presupuesto ajusta su límite cada mes con una regla. Aquí la nota usa el importe que escribiste, y en tu iPhone puede salir distinta.",
 };
 
 const L_en: SaludTextos = {
@@ -756,7 +751,6 @@ const L_en: SaludTextos = {
   tqOver: (a, b, c) => `In: ${a}, out: ${b}. This period ${c} more went out than came in.`,
   tqLeadEmpty: "No money has come in this period yet. This part starts counting once something does.",
   tqCapsula: "Once money comes in",
-  reglaDelLimite: "A budget adjusts its limit each month with a rule. Here your score uses the amount you entered, so it may differ on your iPhone.",
 };
 
 const L_en_GB: SaludTextos = {
@@ -881,7 +875,6 @@ const L_en_GB: SaludTextos = {
   tqOver: (a, b, c) => `In: ${a}, out: ${b}. This period ${c} more went out than came in.`,
   tqLeadEmpty: "No money has come in this period yet. This part starts counting once something does.",
   tqCapsula: "Once money comes in",
-  reglaDelLimite: "A budget adjusts its limit each month with a rule. Here your score uses the amount you entered, so it may differ on your iPhone.",
 };
 
 const L_de: SaludTextos = {
@@ -1006,7 +999,6 @@ const L_de: SaludTextos = {
   tqOver: (a, b, c) => `Rein: ${a}, raus: ${b}. In diesem Zeitraum ging ${c} mehr raus, als reinkam.`,
   tqLeadEmpty: "In diesem Zeitraum ist noch kein Geld reingekommen. Dieser Teil zählt, sobald etwas reinkommt.",
   tqCapsula: "Sobald Geld reinkommt",
-  reglaDelLimite: "Ein Budget passt sein Limit jeden Monat über eine Regel an. Hier nutzt die Bewertung den eingegebenen Betrag, auf deinem iPhone kann sie abweichen.",
 };
 
 const L_fr: SaludTextos = {
@@ -1131,7 +1123,6 @@ const L_fr: SaludTextos = {
   tqOver: (a, b, c) => `Entré : ${a}, sorti : ${b}. Sur cette période, ${c} de plus sont sortis.`,
   tqLeadEmpty: "Rien n'est encore entré sur cette période. Cette partie compte dès que de l'argent entre.",
   tqCapsula: "Dès qu'il y a une entrée",
-  reglaDelLimite: "Un budget ajuste sa limite chaque mois avec une règle. Ici, la note utilise le montant que tu as saisi : elle peut être différente sur ton iPhone.",
 };
 
 const L_it: SaludTextos = {
@@ -1256,7 +1247,6 @@ const L_it: SaludTextos = {
   tqOver: (a, b, c) => `Entrati ${a}, usciti ${b}: in questo periodo sono usciti ${c} in più di quanto è entrato.`,
   tqLeadEmpty: "In questo periodo non è ancora entrato denaro. Questa parte conta appena entra qualcosa.",
   tqCapsula: "Appena entra qualcosa",
-  reglaDelLimite: "Un budget regola il suo limite ogni mese con una regola. Qui il punteggio usa l'importo che hai inserito, quindi sul tuo iPhone può essere diverso.",
 };
 
 const L_ja: SaludTextos = {
@@ -1381,7 +1371,6 @@ const L_ja: SaludTextos = {
   tqOver: (a, b, c) => `入金 ${a}、出金 ${b}：この期間は入金より ${c} 多く出ています。`,
   tqLeadEmpty: "この期間はまだ入金がありません。入金があるとこの項目が計算に入ります。",
   tqCapsula: "入金があれば",
-  reglaDelLimite: "毎月ルールで上限が変わる予算があります。ここでは入力した金額でスコアを計算するため、iPhoneとは異なる場合があります。",
 };
 
 const L_nl: SaludTextos = {
@@ -1506,7 +1495,6 @@ const L_nl: SaludTextos = {
   tqOver: (a, b, c) => `Binnen: ${a}, uit: ${b}. Deze periode ging er ${c} meer uit dan er binnenkwam.`,
   tqLeadEmpty: "Deze periode is er nog geen geld binnengekomen. Dit deel telt zodra er iets binnenkomt.",
   tqCapsula: "Zodra er iets binnenkomt",
-  reglaDelLimite: "Een budget past zijn limiet elke maand aan met een regel. Hier gebruikt je score het bedrag dat je invoerde, dus op je iPhone kan die anders zijn.",
 };
 
 const L_pl: SaludTextos = {
@@ -1631,7 +1619,6 @@ const L_pl: SaludTextos = {
   tqOver: (a, b, c) => `Wpłynęło ${a}, wydano ${b}: w tym okresie wydano ${c} więcej, niż wpłynęło.`,
   tqLeadEmpty: "W tym okresie nic jeszcze nie wpłynęło. Ta część zacznie się liczyć, gdy coś wpłynie.",
   tqCapsula: "Gdy coś wpłynie",
-  reglaDelLimite: "Jakiś budżet co miesiąc dostosowuje limit według reguły. Tutaj ocena używa wpisanej kwoty, więc na iPhonie może wyjść inaczej.",
 };
 
 const L_pt: SaludTextos = {
@@ -1756,7 +1743,6 @@ const L_pt: SaludTextos = {
   tqOver: (a, b, c) => `Entrou ${a} e saiu ${b}: neste período saiu ${c} a mais do que entrou.`,
   tqLeadEmpty: "Ainda não entrou dinheiro neste período. Esta parte começa a contar quando entrar algo.",
   tqCapsula: "Quando entrar algo",
-  reglaDelLimite: "Algum orçamento ajusta o limite todo mês com uma regra. Aqui a nota usa o valor que você digitou, e no seu iPhone ela pode sair diferente.",
 };
 
 const L_pt_BR: SaludTextos = {
@@ -1881,7 +1867,6 @@ const L_pt_BR: SaludTextos = {
   tqOver: (a, b, c) => `Entrou ${a} e saiu ${b}: neste período saiu ${c} a mais do que entrou.`,
   tqLeadEmpty: "Ainda não entrou dinheiro neste período. Esta parte começa a contar quando entrar algo.",
   tqCapsula: "Quando entrar algo",
-  reglaDelLimite: "Algum orçamento ajusta o limite todo mês com uma regra. Aqui a nota usa o valor que você digitou, e no seu iPhone ela pode sair diferente.",
 };
 
 const L_pt_PT: SaludTextos = {
@@ -2006,7 +1991,6 @@ const L_pt_PT: SaludTextos = {
   tqOver: (a, b, c) => `Entrou ${a} e saiu ${b}: neste período saiu ${c} a mais do que entrou.`,
   tqLeadEmpty: "Ainda não entrou dinheiro neste período. Esta parte começa a contar quando entrar algo.",
   tqCapsula: "Quando entrar algo",
-  reglaDelLimite: "Algum orçamento ajusta o limite todos os meses com uma regra. Aqui a nota usa o valor que escreveste, e no teu iPhone pode sair diferente.",
 };
 
 const L_zh_Hans: SaludTextos = {
@@ -2131,7 +2115,6 @@ const L_zh_Hans: SaludTextos = {
   tqOver: (a, b, c) => `收入 ${a}，支出 ${b}：本期支出比收入多 ${c}。`,
   tqLeadEmpty: "本期还没有收入。有收入后这一项才开始计入。",
   tqCapsula: "有收入后",
-  reglaDelLimite: "有预算每月按规则调整上限。这里的评分使用你填写的金额，因此可能与 iPhone 上不同。",
 };
 
 export const TEXTOS: PorIdioma<SaludTextos> = {

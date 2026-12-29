@@ -4,8 +4,7 @@
  *
  * De dónde sale cada cifra, la misma pieza que la pantalla de al lado:
  * - Lo gastado de un presupuesto en cada ciclo, `budgetStatuses` del núcleo con ese presupuesto solo (como el historial de
- *   Presupuestos). El límite es el monto escrito: la regla «Según lo que ganas / gastas» no está portada (`regla_del_limite`
- *   lo avisa, como la pantalla de Presupuestos).
+ *   Presupuestos). El límite es el de Presupuestos, también con la regla «Según lo que ganas / gastas» (`limitePorRegla.ts`).
  * - Lo que falta pagar, `paymentDatesInMonth` sin saltadas y descontando lo pagado con un movimiento enlazado del período.
  * - «Tu dinero hoy», las cuentas que suman y son dinero para usar (`esDinero`, sin tarjetas de crédito por defecto), con lo
  *   apuntado a futuro, como la cobertura de la app.
@@ -16,7 +15,7 @@
  */
 import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
 import { computeBalances, sumsInBalance, type BalanceTx } from "../../../../shared-core/src/logic/balances";
-import { budgetStatuses, isBudgetActive } from "../../../../shared-core/src/logic/budgets";
+import { budgetStatuses, isBudgetActive, limitFigures } from "../../../../shared-core/src/logic/budgets";
 import { addDays, dayInZone, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
 import { buildRateBook, convertOn, utcDateKey } from "../../../../shared-core/src/logic/fx";
 import { categoryOf } from "../../../../shared-core/src/logic/lookup";
@@ -28,7 +27,8 @@ import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePrefe
 import { esDinero, leerElegidas } from "./cuentas";
 import { filasDe } from "./estadisticas";
 import { limites, leerPeriodo, type Periodo, type TipoPeriodo } from "./periodos";
-import { leerExtras, reglaDe } from "./presupuestos";
+import { leerLimites, type ReglaDelLimite } from "./limitePorRegla";
+import { extrasDe, leerExtras } from "./presupuestos";
 import { calendarioDe } from "./registros";
 import {
   alertasDe,
@@ -124,8 +124,6 @@ export interface SaludFinanciera {
     ritmo: { racha: number; hoy: boolean; tira: { dia: Day; registro: boolean }[] };
     te_queda: { ingresos: number; gastos: number } | null;
   };
-  /** Algún presupuesto mensual con «Según lo que ganas / gastas»: el iPhone puede usar otro límite. */
-  regla_del_limite: boolean;
   aproximado: boolean;
   incompleto: boolean;
 }
@@ -145,7 +143,9 @@ export interface Leido {
   txs: TxRow[];
   /** El último día con un registro real hasta el fin del período y hasta hoy, en todo el historial. */
   ultimoRegistro: Day | null;
-  presupuestos: (BudgetRow & { creado: Day | null; conRegla: boolean })[];
+  presupuestos: (BudgetRow & { creado: Day | null })[];
+  /** El límite de la regla de un presupuesto en el mes de ese día; `null` con un monto fijo. */
+  limiteDe?: (b: BudgetRow, dia: Day) => number | null;
   pagos: ScheduleRow[];
   /** Movimientos enlazados a un pago (`scheduled_payment_ref`). */
   enlazados: Pick<TxRow, "scheduled_payment_ref" | "date" | "local_day">[];
@@ -176,8 +176,11 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
 
   // Presupuestos: los activos, ciclo a ciclo.
   const activos = l.presupuestos.filter(isBudgetActive);
-  const estado = (b: BudgetRow, dia: Day) =>
-    budgetStatuses([b], l.txs, l.lookup, { today: dia, todayUtc: l.hoyUtc, tz, rates: l.sctx.rates, firstWeekday: primerDia, soloActivos: false, groups: l.sctx.groups }).presupuestos[0]!;
+  const estado = (b: BudgetRow, dia: Day) => {
+    const e = budgetStatuses([b], l.txs, l.lookup, { today: dia, todayUtc: l.hoyUtc, tz, rates: l.sctx.rates, firstWeekday: primerDia, soloActivos: false, groups: l.sctx.groups }).presupuestos[0]!;
+    const limite = l.limiteDe?.(b, dia) ?? null;
+    return limite === null ? e : { ...e, ...limitFigures(limite, e.gastado, e.activo) };
+  };
   const deLaNota: PresupuestoDeLaNota[] = activos.map((b) => ({
     tipo: b.period_type ?? "monthly",
     creado: b.creado,
@@ -189,7 +192,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
     periodo,
     hoy,
     primerDia,
-    (i) => num(activos[i]!.limit_amount ?? null) ?? 0,
+    (i, c) => l.limiteDe?.(activos[i]!, c.desde) ?? num(activos[i]!.limit_amount ?? null) ?? 0,
     (i, c) => estado(activos[i]!, c.desde).gastado,
   );
 
@@ -321,7 +324,6 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
       ritmo: { racha: racha(diasReales, hoy), hoy: diasReales.has(hoy), tira: tira(diasReales, hoy) },
       te_queda: teQueda,
     },
-    regla_del_limite: activos.some((b) => b.conRegla),
     aproximado,
   };
 }
@@ -361,10 +363,14 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
   ]);
 
   const creadoDe = new Map(creados.map((c) => [c.sync_id.toLowerCase(), c.created_at ? dayInZone(c.created_at, tz) : null]));
-  const presupuestos = budgets.rows.map((b) => {
-    const r = extras.regla.get(b.sync_id.toLowerCase());
-    return { ...b, creado: creadoDe.get(b.sync_id.toLowerCase()) ?? null, conRegla: reglaDe(r?.limit_rule, r?.limit_rule_percent, b.period_type) !== null };
-  });
+  const presupuestos = budgets.rows.map((b) => ({ ...b, creado: creadoDe.get(b.sync_id.toLowerCase()) ?? null }));
+  const reglas = new Map<string, ReglaDelLimite>();
+  for (const b of presupuestos) {
+    const { regla } = extrasDe(b.sync_id, b.period_type, extras);
+    if (regla && isBudgetActive(b)) reglas.set(b.sync_id, regla);
+  }
+  let reglasDesde = hoy;
+  let reglasHasta = hoy;
 
   // Los días que hay que leer: el período, el mes o el año de compromisos, los ciclos de los presupuestos y la racha.
   let desde = masTemprano(lim.desde, addDays(hoy, -DIAS_DE_RACHA));
@@ -377,9 +383,16 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     for (const c of [...ciclosDelPresupuesto(p, lim, primerDia), ...ciclosDelPresupuesto(p, { desde: hoy, hasta: hoy }, primerDia)]) {
       desde = masTemprano(desde, c.desde);
       hasta = masTarde(hasta, c.hasta);
+      if (reglas.has(b.sync_id)) {
+        reglasDesde = masTemprano(reglasDesde, c.desde);
+        reglasHasta = masTarde(reglasHasta, c.hasta);
+      }
     }
   }
-  const txs = await loadTxInRange(ctx, desde, hasta, tz);
+  const [txs, limiteDeRegla] = await Promise.all([
+    loadTxInRange(ctx, desde, hasta, tz),
+    reglas.size > 0 ? leerLimites(ctx, { hoy, tz, desde: reglasDesde, hasta: reglasHasta, lookup, divisas: presupuestos.map((b) => b.currency_code) }) : null,
+  ]);
 
   const divisa = resolvePreferredCurrency(cal.prefs, txs.rows.map((t) => t.preferred_currency_code)).code;
   // Tasas de los días que hay que convertir (como `panel.ts`) y de hoy (presupuestos, pagos y saldos van a la tasa de hoy).
@@ -405,6 +418,10 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     txs: txs.rows,
     ultimoRegistro: ultimo[0] ? txDay(ultimo[0], tz) : null,
     presupuestos,
+    limiteDe: (b, dia) => {
+      const regla = reglas.get(b.sync_id);
+      return regla && limiteDeRegla ? limiteDeRegla(b, regla, dia).limite : null;
+    },
     pagos: pagos.rows,
     enlazados: txs.rows.filter((t) => t.scheduled_payment_ref),
     cuentas: cuentas.rows,

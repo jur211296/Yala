@@ -242,7 +242,6 @@ export const JA: Texts = {
     deLimite: (a: string, b: string) => `${a} / ${b}`,
     dias: (n: number) => (n === 1 ? "残り1日" : `残り${n}日`),
     diasRestantes: (n: number) => `残り${n}日`,
-    ultimoDia: "最終日",
     cerrado: "終了",
     periodos: { semanal: "毎週", mensual: "毎月", anual: "毎年", unico: "1回限り" } as Record<string, string>,
     estados: { en_camino: "順調", en_riesgo: "要注意", excedido: "超過", sin_limite: "上限なし", inactivo: "非アクティブ" } as Record<string, string>,

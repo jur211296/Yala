@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-presupuestos-estados-y-dias-1
-status: backlog
+status: done
 priority: high
 area: "web, budgets"
 created: 2026-12-29
@@ -70,3 +70,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-826). Pruebas en `webapp/test/paridad-presupuestos/`.
+
+- **PRE-03** Los días cuentan hoy en la lista, el detalle y el cupo: el 29 de diciembre, 3; el último día, «1 día».
+- **PRE-01** «En el límite» desde el 80 %, también en las barras del historial y en el aviso de la Gota.
+- **PRE-02** Al 100 % justo, «Llegaste al límite» (estado nuevo `al_limite`), entre los activos. «Te pasaste» solo por encima, con medio céntimo de holgura.
+- **PRE-23** Un período cerrado dice «Te sobró».
+- **PRE-26** Lo que te pasaste va en rosa en la barra, la cifra y el historial; el ámbar queda para el límite (decisión del 29-dic-2026).
+
+El núcleo es el mismo del conector y Yala IA: sus estados y sus días cambian igual.

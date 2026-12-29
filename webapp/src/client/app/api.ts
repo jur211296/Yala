@@ -416,6 +416,9 @@ export function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
 // ─── Presupuestos, metas de ahorro y pagos planificados directo en la nube (escritura directa, parte 5) ─────────
 
 /** `/api/planificacion/editable?tipo=…`: lo que los formularios necesitan para editar, con ids y días (AAAA-MM-DD) tal cual. */
+/** Cómo se fija el límite de un presupuesto mensual. */
+export type ReglaPresupuesto = "fijo" | "segun_ingresos" | "segun_gasto";
+
 export interface PresupuestoEditable {
   id: string;
   nombre: string;
@@ -428,6 +431,9 @@ export interface PresupuestoEditable {
   subcategorias: string[];
   etiquetas: string[];
   naturalezas: string[];
+  regla: ReglaPresupuesto;
+  /** El porcentaje de «según lo que ganas»; `null` en las otras. */
+  porcentaje: number | null;
   activo: boolean;
 }
 
@@ -476,6 +482,9 @@ export interface DatosPresupuesto {
   subcategorias?: string[];
   etiquetas?: string[];
   naturalezas?: Necesidad[];
+  regla?: ReglaPresupuesto;
+  /** De 1 a 100; solo con «según lo que ganas». */
+  porcentaje?: number;
   activo?: boolean;
 }
 
@@ -892,7 +901,7 @@ export interface Presupuesto {
   restante: number;
   periodo: { tipo: "semanal" | "mensual" | "anual" | "unico"; desde: string; hasta: string };
   dias_restantes: number;
-  estado: "sin_limite" | "excedido" | "en_riesgo" | "en_camino" | "inactivo";
+  estado: "sin_limite" | "excedido" | "al_limite" | "en_riesgo" | "en_camino" | "inactivo";
   activo: boolean;
   movimientos: number;
   aproximado: boolean;

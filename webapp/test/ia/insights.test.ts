@@ -13,11 +13,9 @@ import {
   hormigaDeRespuesta,
   leerPeticionDeInsights,
   leerVistas,
-  mesesCompletos,
+  periodoDelMes,
   puntosDeTendencias,
-  redondearLimite,
   tarjetasDeRespuesta,
-  tipicoDelMes,
   type AIGatewayBinding,
   type RespuestaDeHormiga as HormigaWorker,
   type RespuestaDeInsights as InsightsWorker,
@@ -26,6 +24,7 @@ import {
   type WebAIResult,
   type WebChatInput,
 } from "../../src/worker/ia";
+import { redondearLimite, tipicoDelMes } from "../../src/worker/lecturas/sugerenciaDeLimite";
 import {
   ApiError,
   claveDeCacheIA,
@@ -330,8 +329,8 @@ describe("las piezas puras", () => {
     expect(r.map((c) => c.id)).toEqual(["n-d", "n-e", "n-f"]);
   });
 
-  it("los meses completos y la lectura de la petición", () => {
-    expect(mesesCompletos("2027-01-15", 2).map((m) => m.periodo)).toEqual(["2026-11-01_2026-11-30", "2026-12-01_2026-12-31"]);
+  it("el mes como período y la lectura de la petición", () => {
+    expect(periodoDelMes("2026-11-01")).toBe("2026-11-01_2026-11-30");
     expect(leerPeticionDeInsights({ consulta: "periodo=mes", idioma: "xx-YY-zz-ww" })?.idioma).toBe("es");
     expect(leerPeticionDeInsights({ consulta: "a".repeat(2000) })).toBeNull();
     expect(leerVistas({})).toEqual(["tarjetas", "flujo", "desviaciones"]);

@@ -3,13 +3,12 @@
  * `estado_presupuestos` del núcleo compartido (`shared-core/src/logic/budgets.ts`, paridad en `mcp/test/golden.test.ts`).
  *
  * Rediseño del 28-dic-2026 (pieza 7): arriba, lo que te queda entre todos si se pueden sumar (`totalDePresupuestos`); debajo,
- * una lista con lo que te queda en cada uno, los pasados primero y en ámbar; los inactivos, aparte. Desde 1.121 px el
- * detalle va al costado y, sin elegir ninguno, enseña el primero; más angosto se abre en su hoja. El ícono y el color se
- * buscan por el nombre del presupuesto (`categorias.ts`, decisión D1).
+ * una lista con lo que te queda en cada uno, los pasados primero y en rosa; los inactivos, aparte. Desde 1.121 px el
+ * detalle va al costado y, sin elegir ninguno, enseña el primero; más angosto se abre en su hoja. El ícono y el color son
+ * los de lo que cuenta el presupuesto, como en la app (los manda el servidor).
  *
  * Lote 9 de la auditoría del 16-dic-2026: cada fila abre su detalle (`PresupuestoDetalle`, en `/presupuestos/<id>`),
- * lleva la estrella si es favorito y dentro de cada sección van por nombre, como en la app. «Último día» y «Cerrado» salen
- * del `hoy` que manda el servidor en la zona guardada, no del reloj del navegador.
+ * lleva la estrella si es favorito y dentro de cada sección van por nombre, como en la app. Los días y «Cerrado» salen del `hoy` que manda el servidor en la zona guardada, no del reloj del navegador.
  *
  * Escritura directa, parte 5: «Nuevo presupuesto», arriba de la lista, abre la hoja del presupuesto
  * (`HojaFormPresupuesto`); al crearlo se vuelve a pedir la lista y se abre su detalle. Editar y borrar viven en el detalle.
@@ -25,9 +24,9 @@ import { alNavegar } from "./CuentaDetalle";
 import { money, named } from "./format";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
-import { simboloPorNombre, useCategorias } from "./categorias";
+import { simboloPorNombre } from "./categorias";
 import { leerDireccion, nav, usePaso } from "./navegacion";
-import { BarraPresupuesto, etiquetaDias, HojaFormPresupuesto, nombreDelPeriodo, PresupuestoDetalle, totalDePresupuestos } from "./PresupuestoDetalle";
+import { avisoDeIngreso, BarraPresupuesto, etiquetaDias, HojaFormPresupuesto, limiteEscrito, lineaDeLaRegla, nombreDelPeriodo, palabraDelEstado, PresupuestoDetalle, totalDePresupuestos } from "./PresupuestoDetalle";
 import { useAncho } from "./Registros";
 import "./formulario.css";
 import { PresupuestosSugeridosIA } from "./panel/InsightsIA";
@@ -39,9 +38,11 @@ const ANCHO_DETALLE = "(min-width: 1121px)";
 const urlDe = (id: string) => `/presupuestos/${encodeURIComponent(id)}`;
 
 /** `sinDias`: los días que quedan ya están en la cifra de arriba, que es del mismo período. */
-function FilaPresupuesto({ p, cats, hoy, sinDias, elegida, onAbrir }: { p: Presupuesto; cats: ReturnType<typeof useCategorias>; hoy: string; sinDias: boolean; elegida: boolean; onAbrir: () => void }) {
+function FilaPresupuesto({ p, hoy, sinDias, elegida, onAbrir }: { p: Presupuesto; hoy: string; sinDias: boolean; elegida: boolean; onAbrir: () => void }) {
   const over = p.limite > 0 && p.restante < 0;
-  const sim = simboloPorNombre(cats, p.nombre, { sf: "chart.pie.fill", color: "var(--fill)" });
+  const sim = simboloPorNombre(null, null, { sf: p.simbolo.icono, color: p.simbolo.color ?? "var(--fill)" });
+  const palabra = over ? null : palabraDelEstado(p.estado);
+  const regla = [lineaDeLaRegla(p), avisoDeIngreso(p)].filter(Boolean).join(" · ");
   const dias = p.activo ? (sinDias ? null : etiquetaDias(p.periodo, hoy, p.dias_restantes)) : t.pre.estados.inactivo;
   const url = urlDe(p.id);
   return (
@@ -56,10 +57,11 @@ function FilaPresupuesto({ p, cats, hoy, sinDias, elegida, onAbrir }: { p: Presu
         </b>
         <small>
           {p.aproximado ? "≈ " : ""}
-          {p.limite > 0 ? t.pre.deLimite(money(p.gastado, p.divisa), money(p.limite, p.divisa)) : money(p.gastado, p.divisa)}
+          {p.limite > 0 ? t.pre.deLimite(money(p.gastado, p.divisa), limiteEscrito(p)) : money(p.gastado, p.divisa)}
           {dias ? <span> · {dias}</span> : null}
-          {p.estado === "en_riesgo" ? <em> · {t.pre.enElLimite}</em> : null}
+          {palabra ? <em> · {palabra}</em> : null}
         </small>
+        {regla ? <small className="pre-regla">{regla}</small> : null}
       </span>
       {p.limite > 0 ? (
         <span className={`pre-q${over ? " paso" : ""}`}>
@@ -75,7 +77,6 @@ function FilaPresupuesto({ p, cats, hoy, sinDias, elegida, onAbrir }: { p: Presu
 export function Presupuestos() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
-  const cats = useCategorias();
   const paso = usePaso();
   const { sec, id } = leerDireccion(paso.url, "presupuestos");
   const abierto = sec === "presupuestos" ? id : null;
@@ -184,7 +185,7 @@ export function Presupuestos() {
 
   const total = totalDePresupuestos(data.presupuestos);
   const fila = (p: Presupuesto) => (
-    <FilaPresupuesto key={p.id} p={p} cats={cats} hoy={data.hoy} sinDias={total !== null && p.limite > 0} elegida={p.id === alLado} onAbrir={() => nav().ir(urlDe(p.id), { reemplazar: ancho && abierto !== null })} />
+    <FilaPresupuesto key={p.id} p={p} hoy={data.hoy} sinDias={total !== null && p.limite > 0} elegida={p.id === alLado} onAbrir={() => nav().ir(urlDe(p.id), { reemplazar: ancho && abierto !== null })} />
   );
 
   return (

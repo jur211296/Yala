@@ -8,8 +8,9 @@
  * - presupuesto (`Budget`): nombre (120), período (`weekly`, `monthly`, `yearly` o `unique` con sus dos días) y la unidad
  *   de coherencia `budget` ENTERA cada vez que cambia una de sus seis columnas (límite positivo, divisa, naturalezas,
  *   subcategorías, cuentas y etiquetas): las que no cambian viajan con el valor que ya tenían. Al crear, lo que pone la
- *   app: activo, sin favorito, sin alertas y contando los gastos compartidos. La regla de límite («según lo que ganas»)
- *   no se toca: un presupuesto nuevo nace «fijo», que viaja NULL.
+ *   app: activo, sin favorito, sin alertas y contando los gastos compartidos. La regla del límite («según lo que ganas»,
+ *   con su porcentaje, o «según lo que gastas») va en sus dos columnas como la guarda la app: solo un mensual sigue una, y
+ *   «fijo» viaja NULL. Su lectura va aparte (`leerExtras`): si el rol no ve esas columnas, el resto se edita igual.
  * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional, monto al mes, color y sus cuentas. La divisa
  *   es la de la primera cuenta al crear (`MetasServicio.crear`) y no cambia. «Agregar» y «Retirar» (`mover`) añaden un
  *   movimiento a `movements_raw` como `MetasServicio.mover`: céntimos con signo, en la divisa de la cuenta, con tope en
@@ -31,6 +32,7 @@ import { num } from "../../../shared-core/src/logic/types";
 import { loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
 import { metas as leerMetas } from "./lecturas/metas";
+import { extrasDe, leerExtras } from "./lecturas/presupuestos";
 import type { MetaEditable, PagoEditable, PresupuestoEditable } from "../client/app/api";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
@@ -197,6 +199,13 @@ interface FilaBudget {
   is_active: boolean | null;
 }
 
+/** Las reglas del límite, con el nombre de la web y el valor crudo que guarda la app (`LimiteDelPresupuesto.Regla`). */
+const REGLAS = { fijo: null, segun_ingresos: "incomePercent", segun_gasto: "typicalSpending" } as const;
+type Regla = keyof typeof REGLAS;
+
+/** El porcentaje de «según lo que ganas», de 1 a 100, como el campo del editor de la app. */
+const porcentajeDe = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 100 ? Math.round(v * 10_000) / 10_000 : null);
+
 const naturalezasDe = (v: unknown): string[] | null =>
   Array.isArray(v) && v.length <= NATURALEZAS.length && v.every((x) => (NATURALEZAS as readonly unknown[]).includes(x)) ? [...new Set(v as string[])] : null;
 
@@ -229,6 +238,10 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
   if (!naturalezas.ok) return naturalezas;
   const activo = opcional(o, "activo", (v) => (typeof v === "boolean" ? v : null));
   if (!activo.ok) return activo;
+  const regla = opcional(o, "regla", (v) => (typeof v === "string" && Object.hasOwn(REGLAS, v) ? (v as Regla) : null));
+  if (!regla.ok) return regla;
+  const porcentaje = opcional(o, "porcentaje", porcentajeDe);
+  if (!porcentaje.ok) return porcentaje;
   if (nuevo && limite.v === undefined) return entrada("limite");
   if (nuevo && !div.v) return entrada("divisa");
 
@@ -261,6 +274,21 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
     }
   }
 
+  // La regla del límite (`BudgetEditorViewModel.saveBudget`): fuera de un mensual, «fijo»; el porcentaje, solo en «según lo que ganas».
+  let guardada: Record<string, unknown> | null = fila as unknown as Record<string, unknown> | null;
+  const dejaDeSerMensual = deseado.period_type !== undefined && deseado.period_type !== "monthly";
+  if (regla.v !== undefined || porcentaje.v !== undefined || dejaDeSerMensual) {
+    const antes = fila ? (await leerExtras(p.lector, ["sync_id", `eq.${id}`])).regla.get(id) : undefined;
+    if (antes) guardada = { ...guardada, limit_rule: antes.limit_rule, limit_rule_percent: antes.limit_rule_percent };
+    const periodoFinal = (deseado.period_type as string | undefined) ?? fila?.period_type ?? "monthly";
+    const deAntes = (Object.keys(REGLAS) as Regla[]).find((k) => REGLAS[k] === (antes?.limit_rule ?? null)) ?? "fijo";
+    // Un porcentaje sin regla es de «según lo que ganas»: así no la quita una lectura de la regla que falló.
+    const final = periodoFinal === "monthly" ? (regla.v ?? (porcentaje.v !== undefined ? "segun_ingresos" : deAntes)) : "fijo";
+    const pct = final === "segun_ingresos" ? (porcentaje.v ?? porcentajeDe(num(antes?.limit_rule_percent ?? null))) : null;
+    if (final === "segun_ingresos" && pct === null) return entrada("porcentaje");
+    if (!nuevo || final !== "fijo") Object.assign(deseado, { limit_rule: REGLAS[final], limit_rule_percent: pct });
+  }
+
   if (nuevo) {
     // Lo que pone la app al crear un presupuesto (`Budget.init`). Sin filtros: todo gasto cuenta.
     Object.assign(deseado, {
@@ -276,7 +304,7 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
       include_shared_expenses: true,
     });
   }
-  return guardar(p, "web_upsert_budget", "budgets", id, fila as unknown as Record<string, unknown> | null, deseado, GRUPO_BUDGET);
+  return guardar(p, "web_upsert_budget", "budgets", id, guardada, deseado, GRUPO_BUDGET);
 }
 
 // ─── Metas de ahorro ───────────────────────────────────────────────────────────────────────────────────────────
@@ -597,8 +625,9 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
   if (tipo !== "presupuesto" && tipo !== "meta" && tipo !== "pago") throw new InvalidInputError("tipo no es válido");
   const tz = await zona(ctx);
   if (tipo === "presupuesto") {
-    const f = await unaFila<FilaBudget>(ctx, "budgets", COLS_BUDGET, id);
+    const [f, extras] = await Promise.all([unaFila<FilaBudget>(ctx, "budgets", COLS_BUDGET, id), leerExtras(ctx, ["sync_id", `eq.${id}`])]);
     if (!f) return { presupuesto: null };
+    const { regla } = extrasDe(id, f.period_type, extras);
     return {
       presupuesto: {
         id,
@@ -612,6 +641,8 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
         subcategorias: (f.subcategory_ids ?? []).map((x) => x.toLowerCase()),
         etiquetas: (f.tag_refs ?? []).map((x) => x.toLowerCase()),
         naturalezas: (f.natures ?? []).filter((n) => (NATURALEZAS as readonly string[]).includes(n)),
+        regla: regla?.tipo ?? "fijo",
+        porcentaje: regla?.porcentaje ?? null,
         activo: f.is_active !== false,
       },
     };

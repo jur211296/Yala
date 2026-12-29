@@ -5,8 +5,11 @@
  * períodos anteriores se eligen con ‹ ›, como en la app.
  *
  * Rediseño del 28-dic-2026 (pieza 7): en escritorio ancho va al costado de la lista (`lado`) y, más angosto, en su hoja. Lo
- * que pasa del límite va en ámbar, nunca en rojo. En el período de hoy, la Gota avisa si el presupuesto está cerca del límite o se
+ * que pasa del límite va en rosa y el ámbar queda para «En el límite» y «Llegaste al límite», como en la app; nunca en rojo. En el período de hoy, la Gota avisa si el presupuesto está cerca del límite o se
  * pasó; «Dejar así» calla ese aviso hasta el período siguiente, en este navegador.
+ *
+ * El límite puede salir de una regla («Según lo que ganas» / «Según lo que gastas»): el resumen dice cuál y por qué cambió, y
+ * el formulario la pone, la cambia o la quita. Con un monto fijo lejos de lo que gastas, `Propuesta` ofrece otro.
  *
  * Se abre en `/presupuestos/<id>`: Atrás lo cierra. El período no va en la dirección. Las reglas, en
  * `worker/lecturas/presupuestos.ts`.
@@ -15,14 +18,15 @@
  * presupuesto» de la lista) y «Borrar» lo borra con un segundo toque; directo en la nube.
  */
 import "./presupuestos.css";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Star, X } from "lucide-react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
+import { tLimite as tl } from "../i18n/areas/presupuestos-limite";
 import type { DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista } from "../../worker/lecturas/presupuestos";
-import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, type DatosPresupuesto, type Necesidad, type PresupuestoEditable } from "./api";
+import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, olvidarCacheIA, type DatosPresupuesto, type Necesidad, type PresupuestoEditable, type ReglaPresupuesto } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { money, named } from "./format";
@@ -51,13 +55,12 @@ function pct(v: number): string {
 }
 
 /**
- * «Cerrado», «Último día», «Aún no empieza» o «15 días», con el `hoy` que manda el servidor en la zona guardada de la
+ * «Cerrado», «Aún no empieza» o los días que quedan contando hoy («1 día» el último), con el `hoy` que manda el servidor en la zona guardada de la
  * persona: nunca con el reloj del navegador (`BudgetPeriodInterval.summaryDaysRemaining` en la app).
  */
 export function etiquetaDias(periodo: { desde: string; hasta: string }, hoy: string, dias: number): string {
   if (periodo.hasta < hoy) return t.pre.cerrado;
   if (periodo.desde > hoy) return tb.aunNoEmpieza;
-  if (periodo.hasta === hoy) return t.pre.ultimoDia;
   return t.pre.dias(dias);
 }
 
@@ -113,6 +116,46 @@ export function totalDePresupuestos(lista: readonly PresupuestoDeLaLista[]): { g
   return { gastado, limite, restante: Math.round((limite - gastado) * 100) / 100, aproximado: con.some((p) => p.aproximado), de };
 }
 
+/** La palabra de un estado que avisa, o `null` si va bien (`BudgetStatusLabel`). */
+export function palabraDelEstado(estado: DetalleDePresupuesto["estado"]): string | null {
+  if (estado === "en_riesgo") return t.pre.enElLimite;
+  if (estado === "al_limite") return tl.llegaste;
+  return estado === "excedido" ? t.pre.tePasasteEstado : null;
+}
+
+/** El rótulo de la cifra. En un período cerrado lo que no gastaste ya no «queda»: sobró (`BudgetRemainingLogic.figureLabel`). */
+export function rotuloDeLaCifra(d: Pick<DetalleDePresupuesto, "restante" | "periodo" | "hoy">): string {
+  if (d.restante < 0) return t.pre.tePasastePor;
+  return d.periodo.hasta < d.hoy ? tl.teSobro : t.pre.teQuedan;
+}
+
+type ConRegla = Pick<DetalleDePresupuesto, "regla" | "limite_regla" | "limite_escrito" | "divisa">;
+
+/** Lo que la fila y el detalle dicen de su regla (`LimiteReglaNota`): cuál es, o por qué aún usa el monto escrito. */
+export function lineaDeLaRegla(p: ConRegla): string | null {
+  if (!p.regla || !p.limite_regla) return null;
+  const nota = p.limite_regla.notas[0]?.tipo;
+  if (nota === "sin_ingresos") return tl.ingresosSinDatos(money(p.limite_escrito, p.divisa));
+  if (nota === "sin_historia") return tl.gastoSinDatos(money(p.limite_escrito, p.divisa));
+  if (p.regla.tipo === "segun_ingresos") return tl.etiquetaIngresos(porcentajeDeRegla(p.regla.porcentaje ?? 0));
+  return nota === "provisional" ? tl.etiquetaGastoProvisional : tl.etiquetaGasto;
+}
+
+/** «Sueldo no llegó el día 28: el límite bajó S/ 960.00.», o `null`. */
+export function avisoDeIngreso(p: ConRegla): string | null {
+  for (const n of p.limite_regla?.notas ?? []) {
+    if (n.tipo !== "ingreso_no_llego") continue;
+    const bajada = money(n.bajada, p.divisa);
+    return n.nombre ? tl.noLlego(named(n.nombre), n.dia, bajada) : tl.noLlegoSinNombre(money(n.monto, p.divisa), n.dia, bajada);
+  }
+  return null;
+}
+
+const porcentajeDeRegla = (v: number) => `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(v)} %`;
+
+/** El límite con su «≈» si salió de una tasa aproximada. */
+export const limiteEscrito = (p: ConRegla & { limite: number }) => `${p.limite_regla?.aproximado ? "≈ " : ""}${money(p.limite, p.divisa)}`;
+
 /** Los dos tramos de la barra, en % del ancho: lo gastado hasta el límite y, si se pasó, lo de más. */
 export function tramosDeBarra(porcentaje: number | null): { hasta: number; extra: number } {
   const p = Math.max(0, porcentaje ?? 0);
@@ -121,12 +164,12 @@ export function tramosDeBarra(porcentaje: number | null): { hasta: number; extra
   return { hasta, extra: 100 - hasta };
 }
 
-/** La barra: índigo; ámbar cerca del límite; pasado, índigo hasta el límite y ámbar lo que se fue de más. */
+/** La barra: índigo; ámbar desde el 80 % y justo en el límite; pasado, índigo hasta el límite y rosa lo que se fue de más. */
 export function BarraPresupuesto({ p }: { p: { nombre: string; porcentaje: number | null; estado: string } }) {
   const { hasta, extra } = tramosDeBarra(p.porcentaje);
   return (
     <span
-      className={`pre-barra${p.estado === "en_riesgo" ? " cerca" : ""}`}
+      className={`pre-barra${p.estado === "en_riesgo" || p.estado === "al_limite" ? " cerca" : ""}`}
       role="meter"
       aria-label={named(p.nombre)}
       aria-valuemin={0}
@@ -140,9 +183,10 @@ export function BarraPresupuesto({ p }: { p: { nombre: string; porcentaje: numbe
   );
 }
 
-/** El color de una línea o una barra según cuánto se gastó del límite. */
-function colorDe(gastado: number, limite: number): string {
-  return limite > 0 && gastado / limite >= 0.75 ? "var(--amb)" : "var(--fill)";
+/** El color de una línea o una barra según su estado: índigo, ámbar en el límite y rosa si te pasaste. */
+export function colorDelEstado(estado: DetalleDePresupuesto["estado"]): string {
+  if (estado === "excedido") return "var(--pink)";
+  return estado === "en_riesgo" || estado === "al_limite" ? "var(--amb)" : "var(--fill)";
 }
 
 const NECESIDADES: Record<string, string> = { esencial: tb.esencial, prioritaria: tb.prioritaria, opcional: tb.opcional, sin_clasificacion: tb.sinClasificacion };
@@ -161,7 +205,7 @@ function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
   const puntos = d.acumulado.map((p) => `${x(p.dia).toFixed(1)},${y(p.importe).toFixed(1)}`);
   const linea = puntos.length > 0 ? `M${puntos.join(" L")}` : "";
   const ultimo = d.acumulado[d.acumulado.length - 1];
-  const color = d.estado === "excedido" || d.estado === "en_riesgo" ? "var(--amb)" : "var(--fill)";
+  const color = colorDelEstado(d.estado);
   return (
     <figure className="bdet-fig">
       <div className="bdet-plot">
@@ -213,14 +257,16 @@ export function corta(v: number): string {
 }
 
 function Historial({ d, onElegir }: { d: DetalleDePresupuesto; onElegir: (n: number) => void }) {
-  const max = Math.max(d.limite, ...d.historial.map((h) => h.gastado), 1) * 1.1;
+  const max = Math.max(d.limite, ...d.historial.flatMap((h) => [h.gastado, h.limite]), 1) * 1.1;
+  // Con una regla cada mes tiene su límite: su raya va en su barra. Con un monto fijo, una sola raya de lado a lado.
+  const unSoloLimite = d.historial.every((h) => h.limite === d.limite);
   const nombre = (h: PeriodoDelHistorial) => nombreDelPeriodo(d.tipo_periodo, h, h.desplazamiento, d.hoy);
   const corto = (h: PeriodoDelHistorial) =>
     d.tipo_periodo === "mensual" ? fmt(h.desde, { month: "short" }) : d.tipo_periodo === "anual" ? h.desde.slice(0, 4) : fmt(h.desde, { day: "numeric", month: "short" });
   return (
     <figure className="bdet-fig">
       <div className="bdet-barras" aria-hidden="true">
-        {d.limite > 0 ? <i className="bdet-barras-lim" style={{ bottom: `${(d.limite / max) * 100}%` }} /> : null}
+        {d.limite > 0 && unSoloLimite ? <i className="bdet-barras-lim" style={{ bottom: `${(d.limite / max) * 100}%` }} /> : null}
         {d.historial.map((h) => {
           const alto = Math.max(1, (h.gastado / max) * 100);
           return (
@@ -231,7 +277,8 @@ function Historial({ d, onElegir }: { d: DetalleDePresupuesto; onElegir: (n: num
               className={`bdet-barra${h.desplazamiento === d.desplazamiento ? " sel" : ""}`}
               onClick={() => onElegir(h.desplazamiento)}
             >
-              <i style={{ height: `${alto}%`, background: colorDe(h.gastado, h.limite) }} />
+              <i style={{ height: `${alto}%`, background: colorDelEstado(h.estado) }} />
+              {h.limite > 0 && !unSoloLimite ? <span className="bdet-barra-lim" style={{ bottom: `${(h.limite / max) * 100}%` }} /> : null}
               <span className="bdet-barra-v" style={{ bottom: `${alto}%` }}>
                 {corta(h.gastado)}
               </span>
@@ -289,7 +336,8 @@ export function PresupuestoDetalle({ id, lado, refresco, onClose, alCambiar }: {
   onClose: () => void;
   alCambiar?: (mensaje: string, borrado?: boolean) => void;
 }) {
-  const [editando, setEditando] = useState(false);
+  /** Abierto el formulario; con un número, ese límite llega escrito. */
+  const [editando, setEditando] = useState<boolean | number>(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const [data, setData] = useState<Respuesta | null>(null);
@@ -361,7 +409,12 @@ export function PresupuestoDetalle({ id, lado, refresco, onClose, alCambiar }: {
           setSub={setSub}
           cats={cats}
           incompleto={data!.incompleto}
-          onEditar={() => setEditando(true)}
+          onEditar={(limite) => setEditando(limite ?? true)}
+          onAjustado={(m) => {
+            setAviso(m);
+            setIntento((x) => x + 1);
+            alCambiar?.(m);
+          }}
         />
       ) : null}
       {d ? (
@@ -373,9 +426,10 @@ export function PresupuestoDetalle({ id, lado, refresco, onClose, alCambiar }: {
           }}
         />
       ) : null}
-      {editando && d ? (
+      {editando !== false && d ? (
         <HojaFormPresupuesto
           id={id}
+          limitePropuesto={typeof editando === "number" ? editando : undefined}
           divisa={d.divisa}
           onCerrar={() => setEditando(false)}
           onGuardado={(_, m) => {
@@ -413,7 +467,7 @@ function AvisoDeLaGota({ d, onEditar }: { d: DetalleDePresupuesto; onEditar: () 
     }
   });
   if (d.desplazamiento !== 0 || !d.activo || d.limite <= 0) return null;
-  if (d.estado === "en_riesgo") return <GotaDice estado="ayuda">{tb.gota.cerca(named(d.nombre), pct(d.porcentaje ?? 0))}</GotaDice>;
+  if (d.estado === "en_riesgo" || d.estado === "al_limite") return <GotaDice estado="ayuda">{tb.gota.cerca(named(d.nombre), pct(d.porcentaje ?? 0))}</GotaDice>;
   if (d.estado !== "excedido" || d.restante >= 0 || callado === d.periodo.desde) return null;
   const dejarAsi = () => {
     setCallado(d.periodo.desde);
@@ -442,6 +496,117 @@ function AvisoDeLaGota({ d, onEditar }: { d: DetalleDePresupuesto; onEditar: () 
   );
 }
 
+/** El mes en que la persona eligió «Ahora no» ante una propuesta de límite, por presupuesto: no vuelve hasta el siguiente. */
+const CLAVE_AHORA_NO = "yala-web-presupuesto-propuesta:";
+
+/**
+ * Un límite más cercano a lo que gastas (`SugerenciaPresupuestoTarjeta`). La cifra la calcula el servidor. Con Pro se usa con
+ * un toque; sin Pro, «Ajusta el límite a lo real» abre el formulario con el monto escrito, como en la app. Nada cambia sin
+ * el toque de la persona. Referencias de Mobbin: Origin (el gasto medio junto al límite) y Cleo (el límite propuesto por lo
+ * que sueles gastar).
+ */
+function Propuesta({ d, onEditar, onAjustado }: { d: DetalleDePresupuesto; onEditar: (limite: number) => void; onAjustado: (mensaje: string) => void }) {
+  const clave = CLAVE_AHORA_NO + d.id;
+  const mes = d.hoy.slice(0, 7);
+  const [pospuesta, setPospuesta] = useState<"antes" | "ahora" | null>(() => {
+    try {
+      return localStorage.getItem(clave) === mes ? "antes" : null;
+    } catch {
+      return null; // Sin almacenamiento, se propone cada vez.
+    }
+  });
+  const [pro, setPro] = useState<boolean | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const p = d.propuesta;
+  const hay = p !== null && pospuesta === null;
+  useEffect(() => {
+    if (!hay) return;
+    let vivo = true;
+    getJson<{ pro: boolean }>("/api/ajustes/plan").then(
+      (r) => vivo && setPro(r.pro),
+      () => vivo && setPro(false),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [hay]);
+
+  if (!p || pospuesta === "antes") return null;
+  if (pospuesta === "ahora") {
+    const siguiente = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 1));
+    // El mes como va dentro de una frase («enero», «stycznia»), no como título suelto.
+    const nombre = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", timeZone: "UTC" }).formatToParts(siguiente).find((x) => x.type === "month")?.value ?? "";
+    return (
+      <p className="bdet-regla" role="status">
+        {tl.pospuesta(nombre)}
+      </p>
+    );
+  }
+  if (pro === null) return null;
+  const monto = money(p.monto, d.divisa);
+  const cuerpo = tl.realCuerpo(`${p.aproximado ? "≈ " : ""}${money(p.gasto_al_mes, d.divisa)}`, money(d.limite, d.divisa));
+  if (!pro) {
+    return (
+      <section className="bdet-propuesta" aria-label={tl.realTitulo}>
+        <b>{tl.realTitulo}</b>
+        <p>{cuerpo}</p>
+        <button className="btn-s" type="button" onClick={() => onEditar(p.monto)}>
+          {tl.ajustarA(monto)}
+        </button>
+      </section>
+    );
+  }
+  const usar = async () => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await guardarPresupuesto(d.id, { limite: p.monto });
+      // «Presupuestos para ti» se calculó con el límite de antes.
+      olvidarCacheIA("presupuestos-sugeridos");
+      onAjustado(tl.usada(monto));
+    } catch (err) {
+      setError(textoDeFallo(err, {}));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const ahoraNo = () => {
+    setPospuesta("ahora");
+    try {
+      localStorage.setItem(clave, mes);
+    } catch {
+      // Sin almacenamiento, se calla solo mientras el detalle siga abierto.
+    }
+  };
+  return (
+    <>
+      <GotaDice
+        estado="propone"
+        acciones={
+          <>
+            <button className="btn-p" type="button" onClick={() => void usar()} disabled={ocupado} aria-busy={ocupado}>
+              {tl.usarMonto(monto)}
+            </button>
+            <button className="btn-s" type="button" onClick={ahoraNo} disabled={ocupado}>
+              {tl.ahoraNo}
+            </button>
+          </>
+        }
+      >
+        <b>{tl.propongo(monto)}</b>
+        <br />
+        {cuerpo}
+      </GotaDice>
+      {error ? (
+        <p className="fm-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Cuántos registros se ven antes de «Ver todos». */
 const REGISTROS_A_LA_VISTA = 6;
 
@@ -457,6 +622,7 @@ function Cuerpo({
   cats,
   incompleto,
   onEditar,
+  onAjustado,
 }: {
   d: DetalleDePresupuesto;
   n: number;
@@ -468,7 +634,8 @@ function Cuerpo({
   setSub: (s: string | null | undefined) => void;
   cats: ReturnType<typeof useCategorias>;
   incompleto: boolean;
-  onEditar: () => void;
+  onEditar: (limite?: number) => void;
+  onAjustado: (mensaje: string) => void;
 }) {
   const [todos, setTodos] = useState(false);
   const over = d.restante < 0;
@@ -476,7 +643,10 @@ function Cuerpo({
   const registros = sub === undefined ? d.registros : d.registros.filter((r) => r.subcategoria_id === sub);
   const aLaVista = sub === undefined && !todos ? registros.slice(0, REGISTROS_A_LA_VISTA) : registros;
   const maxSub = Math.max(1, ...d.desglose.map((g) => g.importe));
-  const regla = d.regla ? (d.regla.tipo === "segun_ingresos" ? `${tb.reglaIngresos} · ${pct(d.regla.porcentaje ?? 0)}` : tb.reglaGasto) : null;
+  const regla = d.regla ? (d.regla.tipo === "segun_ingresos" ? `${tb.reglaIngresos} · ${porcentajeDeRegla(d.regla.porcentaje ?? 0)}` : tb.reglaGasto) : null;
+  const linea = lineaDeLaRegla(d);
+  const ingreso = avisoDeIngreso(d);
+  const palabra = palabraDelEstado(d.estado);
   const necesidades = d.cuenta.naturalezas.map((x) => NECESIDADES[x] ?? x).join(", ");
 
   return (
@@ -502,7 +672,7 @@ function Cuerpo({
       <section className="bdet-res" aria-label={periodo}>
         {d.limite > 0 ? (
           <div className={`bdet-queda${over ? " over" : ""}`}>
-            <span>{over ? t.pre.tePasastePor : t.pre.teQuedan}</span>
+            <span>{rotuloDeLaCifra(d)}</span>
             <Monto importe={Math.abs(d.restante)} divisa={d.divisa} tam="grande" className="amt" />
           </div>
         ) : (
@@ -510,21 +680,30 @@ function Cuerpo({
         )}
         <p className="bdet-gastado">
           {d.aproximado ? "≈ " : ""}
-          {d.limite > 0 ? tb.gastadoDe(money(d.gastado, d.divisa), money(d.limite, d.divisa)) : money(d.gastado, d.divisa)}
+          {d.limite > 0 ? tb.gastadoDe(money(d.gastado, d.divisa), limiteEscrito(d)) : money(d.gastado, d.divisa)}
         </p>
         {d.limite > 0 ? <BarraPresupuesto p={d} /> : null}
         <p className="bdet-pd">
-          {d.limite > 0 ? <span className={over ? "over" : ""}>{t.pre.gastado(pct(d.porcentaje ?? 0))}</span> : <span />}
+          {d.limite > 0 ? (
+            <span className={over ? "over" : ""}>
+              {t.pre.gastado(pct(d.porcentaje ?? 0))}
+              {palabra && !over ? <em> · {palabra}</em> : null}
+            </span>
+          ) : (
+            <span />
+          )}
           <span>{d.activo ? etiquetaDias(d.periodo, d.hoy, d.dias_restantes) : t.pre.estados.inactivo}</span>
         </p>
         {d.cupo ? <p className="bdet-cupo">{textoDelCupo(d.cupo, d.divisa)}</p> : null}
-        {regla ? (
+        {linea ? (
           <p className="bdet-regla">
-            <b>{regla}</b> {tb.reglaNota}
+            {linea}
+            {ingreso ? <span>{ingreso}</span> : null}
           </p>
         ) : null}
       </section>
-      <AvisoDeLaGota key={d.periodo.desde} d={d} onEditar={onEditar} />
+      <AvisoDeLaGota key={d.periodo.desde} d={d} onEditar={() => onEditar()} />
+      <Propuesta key={`${d.id}|${d.limite}`} d={d} onEditar={onEditar} onAjustado={onAjustado} />
 
       <section className="bdet-sec" aria-label={tb.porSubcategoria}>
         <h3>{tb.porSubcategoria}</h3>
@@ -617,7 +796,7 @@ function Cuerpo({
           {d.cuenta.etiquetas.length > 0 ? <Fila k={tb.etiquetas} v={d.cuenta.etiquetas.join(", ")} /> : null}
           {necesidades ? <Fila k={tb.necesidades} v={necesidades} /> : null}
           <Fila k={tb.cuentaGrupos} v={d.cuenta.incluye_compartidos ? tb.si : tb.no} />
-          <Fila k={tb.estado} v={d.activo ? t.pre.estados[d.estado] ?? "" : t.pre.estados.inactivo} />
+          <Fila k={tb.estado} v={palabra ?? t.pre.estados[d.estado] ?? ""} />
         </div>
       </section>
 
@@ -636,7 +815,10 @@ const tcf = tCuentas.form;
 const NATURALEZAS: readonly Necesidad[] = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
 type Periodo = NonNullable<DatosPresupuesto["periodo"]>;
 
-interface BorradorP {
+/** El porcentaje con que empieza «según lo que ganas» en la app (`BudgetEditorView.limitRulePercentText`). */
+const PORCENTAJE_INICIAL = "20";
+
+export interface BorradorP {
   nombre: string;
   limite: string;
   divisa: string;
@@ -647,11 +829,13 @@ interface BorradorP {
   subcategorias: string[];
   etiquetas: string[];
   naturalezas: Necesidad[];
+  regla: ReglaPresupuesto;
+  porcentaje: string;
   activo: boolean;
 }
 
 function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
-  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], activo: true };
+  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: PORCENTAJE_INICIAL, activo: true };
   return {
     nombre: p.nombre,
     limite: String(p.limite),
@@ -663,6 +847,8 @@ function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
     subcategorias: p.subcategorias,
     etiquetas: p.etiquetas,
     naturalezas: p.naturalezas as Necesidad[],
+    regla: p.regla,
+    porcentaje: p.porcentaje ? String(p.porcentaje) : PORCENTAJE_INICIAL,
     activo: p.activo,
   };
 }
@@ -670,9 +856,13 @@ function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
 const mismaLista = (a: readonly string[], b: readonly string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /** Del formulario a lo que se manda: al crear, todo; al editar, solo lo que cambió. */
-export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): DatosPresupuesto | "limite" | "desde" | "hasta" {
+export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): DatosPresupuesto | "limite" | "porcentaje" | "desde" | "hasta" {
   const limite = numeroDe(b.limite);
   if (limite === null || limite <= 0) return "limite";
+  // Solo un mensual sigue una regla: con otro período ni se pide ni se manda (el servidor la quita).
+  const regla: ReglaPresupuesto = b.periodo === "monthly" ? b.regla : "fijo";
+  const porcentaje = regla === "segun_ingresos" ? numeroDe(b.porcentaje) : null;
+  if (regla === "segun_ingresos" && (porcentaje === null || porcentaje < 1 || porcentaje > 100)) return "porcentaje";
   if (b.periodo === "unique") {
     if (!b.desde) return "desde";
     if (!b.hasta || b.hasta < b.desde) return "hasta";
@@ -687,6 +877,8 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
     subcategorias: b.subcategorias,
     etiquetas: b.etiquetas,
     naturalezas: b.naturalezas,
+    ...(regla !== "fijo" ? { regla } : {}),
+    ...(porcentaje !== null ? { porcentaje } : {}),
     activo: b.activo,
   };
   if (!antes) return todo;
@@ -702,15 +894,19 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
   if (!mismaLista(b.subcategorias, antes.subcategorias)) out.subcategorias = b.subcategorias;
   if (!mismaLista(b.etiquetas, antes.etiquetas)) out.etiquetas = b.etiquetas;
   if (!mismaLista(b.naturalezas, antes.naturalezas)) out.naturalezas = b.naturalezas;
+  if (b.periodo === "monthly" && regla !== antes.regla) out.regla = regla;
+  if (porcentaje !== null && (out.regla || porcentaje !== numeroDe(antes.porcentaje))) out.porcentaje = porcentaje;
   if (b.activo !== antes.activo) out.activo = b.activo;
   return out;
 }
 
 /**
  * La hoja para crear (`id` null) o editar un presupuesto. Al editar, primero lee lo editable. Referencias de Mobbin:
- * «Set Budget» de Bonsai (monto con su moneda, período y fechas opcionales) y los filtros en cápsulas de Contra.
+ * «Set Budget» de Bonsai (monto con su moneda, período y fechas opcionales) y los filtros en cápsulas de Contra. Para cómo se
+ * fija el límite: «Add Planned Expense» de Quicken (una opción de varias, arriba del monto) y el control de Mercury con su
+ * explicación debajo.
  */
-export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: string | null; divisa: string; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onGuardado }: { id: string | null; divisa: string; /** Al editar, el límite que llega escrito. */ limitePropuesto?: number; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
   const [b, setB] = useState<BorradorP>(() => borradorDeP(null, divisa));
   const [antes, setAntes] = useState<BorradorP | null>(null);
@@ -728,7 +924,7 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
         if (!vivo) return;
         if (!r.presupuesto) return setEstado("error");
         const x = borradorDeP(r.presupuesto, divisa);
-        setB(x);
+        setB(limitePropuesto === undefined ? x : { ...x, limite: String(limitePropuesto) });
         setAntes(x);
         setEstado("listo");
       },
@@ -737,7 +933,7 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
     return () => {
       vivo = false;
     };
-  }, [id, divisa]);
+  }, [id, divisa, limitePropuesto]);
 
   const poner = <K extends keyof BorradorP>(k: K, v: BorradorP[K]) => setB((x) => ({ ...x, [k]: v }));
   const o = opciones && opciones !== "error" ? opciones : null;
@@ -753,14 +949,14 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
       return;
     }
     const datos = datosDePresupuesto(b, antes);
-    if (typeof datos === "string") return setError(tf.errores[datos]);
+    if (typeof datos === "string") return setError(datos === "porcentaje" ? tl.errorPorcentaje : tf.errores[datos]);
     setOcupado(true);
     setError(null);
     try {
       const r = await guardarPresupuesto(id, datos);
       onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
     } catch (err) {
-      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, limite: tf.errores.limite, divisa: tcf.errores.divisa, desde: tf.errores.desde, hasta: tf.errores.hasta }));
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, limite: tf.errores.limite, porcentaje: tl.errorPorcentaje, divisa: tcf.errores.divisa, desde: tf.errores.desde, hasta: tf.errores.hasta }));
     } finally {
       setOcupado(false);
     }
@@ -789,7 +985,7 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
             <Campo etiqueta={tcf.nombre} htmlFor={`${uid}-n`}>
               <input id={`${uid}-n`} ref={nombreRef} value={b.nombre} maxLength={120} placeholder={tf.nombreEj} autoComplete="off" onChange={(e) => poner("nombre", e.target.value)} />
             </Campo>
-            <Campo etiqueta={tb.limite} htmlFor={`${uid}-l`}>
+            <Campo etiqueta={b.periodo === "monthly" && b.regla !== "fijo" ? tl.montoRespaldo : tb.limite} htmlFor={`${uid}-l`}>
               <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder="0.00" autoComplete="off" onChange={(e) => poner("limite", e.target.value)} />
             </Campo>
             <Campo etiqueta={tcf.moneda} htmlFor={`${uid}-m`}>
@@ -826,6 +1022,7 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
               </>
             ) : null}
           </Campos>
+          {b.periodo === "monthly" ? <SelectorDeRegla b={b} poner={poner} /> : null}
           <Campos titulo={tf.filtros}>
             <SelectorMultiple etiqueta={tb.cuentas} opciones={cuentas} valor={b.cuentas} onChange={(v) => poner("cuentas", v)} vacio={tb.todasLasCuentas} />
             {gastos
@@ -867,6 +1064,41 @@ export function HojaFormPresupuesto({ id, divisa, onCerrar, onGuardado }: { id: 
         </div>
       )}
     </Hoja>
+  );
+}
+
+/** «¿Cómo se fija el límite?» (`BudgetEditorView.limitRuleSection`): un monto fijo, según lo que ganas o según lo que gastas. */
+function SelectorDeRegla({ b, poner }: { b: BorradorP; poner: <K extends keyof BorradorP>(k: K, v: BorradorP[K]) => void }) {
+  const uid = useId();
+  const monto = money(numeroDe(b.limite) ?? 0, b.divisa);
+  const opciones: { v: ReglaPresupuesto; titulo: string; detalle: string }[] = [
+    { v: "fijo", titulo: tb.reglaFija, detalle: tl.fijoDetalle(monto) },
+    { v: "segun_ingresos", titulo: tb.reglaIngresos, detalle: tl.ingresosDetalle },
+    { v: "segun_gasto", titulo: tb.reglaGasto, detalle: tl.gastoDetalle },
+  ];
+  return (
+    <>
+      <Campos titulo={tl.comoSeFija}>
+        {opciones.map((o) => (
+          <Fragment key={o.v}>
+            <label className="fm-campo pre-op">
+              <input type="radio" name={`${uid}-regla`} value={o.v} checked={b.regla === o.v} onChange={() => poner("regla", o.v)} />
+              <span>
+                <b>{o.titulo}</b>
+                <small>{o.detalle}</small>
+              </span>
+            </label>
+            {o.v === "segun_ingresos" && b.regla === o.v ? (
+              <Campo etiqueta={tl.porcentaje} htmlFor={`${uid}-p`}>
+                <input id={`${uid}-p`} inputMode="decimal" value={b.porcentaje} autoComplete="off" onChange={(e) => poner("porcentaje", e.target.value)} />
+                <span aria-hidden="true">%</span>
+              </Campo>
+            ) : null}
+          </Fragment>
+        ))}
+      </Campos>
+      {b.regla === "fijo" ? null : <p className="fm-nota">{b.regla === "segun_ingresos" ? tl.ingresosPie : `${tl.gastoPie} ${tl.gastoPieProvisional}`}</p>}
+    </>
   );
 }
 

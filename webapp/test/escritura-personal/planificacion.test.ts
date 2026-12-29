@@ -255,7 +255,7 @@ describe("presupuestos", () => {
     const { browser } = await montar();
     const r = await (await browser.request(`/api/planificacion/editable?tipo=presupuesto&id=${UNICO}`)).json();
     expect(r).toEqual({
-      presupuesto: { id: UNICO, nombre: "Viaje", limite: 1500, divisa: "USD", periodo: "unique", desde: "2027-02-01", hasta: "2027-02-10", cuentas: [], subcategorias: [], etiquetas: [ETIQUETA], naturalezas: [], activo: true },
+      presupuesto: { id: UNICO, nombre: "Viaje", limite: 1500, divisa: "USD", periodo: "unique", desde: "2027-02-01", hasta: "2027-02-10", cuentas: [], subcategorias: [], etiquetas: [ETIQUETA], naturalezas: [], regla: "fijo", porcentaje: null, activo: true },
     });
     expect(await (await browser.request(`/api/planificacion/editable?tipo=presupuesto&id=${NO_EXISTE}`)).json()).toEqual({ presupuesto: null });
     expect((await browser.request(`/api/planificacion/editable?tipo=otro&id=${UNICO}`)).status).toBe(400);

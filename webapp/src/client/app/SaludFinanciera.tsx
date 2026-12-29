@@ -322,7 +322,6 @@ function HojaSalud({ s, onClose }: { s: Salud; onClose: () => void }) {
         );
       })}
 
-      {s.regla_del_limite ? <p className="note-y">{ts.reglaDelLimite}</p> : null}
       {s.aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
       {s.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
 
