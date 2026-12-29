@@ -6,6 +6,9 @@
  * La píldora de necesidad sale como en la app: solo en un gasto con subcategoría (`showsNeedPill`). Un gasto de grupo que
  * aún no tiene subcategoría lleva el «!» rosa en el círculo (lote 2).
  *
+ * Con `ancha` (Registros) la fila va en columnas: nombre, categoría, cuenta, necesidad e importe. En el celular esas
+ * columnas no caben y vuelve la línea «subcategoría · cuenta» (`registros-filtros.css`).
+ *
  * También la cabecera de cada día (`DiaRegistros`), con lo gastado ese día, y el detalle (`DetalleRegistro`), que
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
@@ -78,7 +81,17 @@ export function Etiquetas({ etiquetas }: { etiquetas: readonly string[] }) {
   );
 }
 
-export function FilaRegistro({ m, onOpen, abierta }: { m: Movimiento; onOpen?: (m: Movimiento) => void; abierta?: boolean }) {
+/** La necesidad como la enseña la maqueta: un punto de su color y el nombre, sin cápsula. */
+function Necesidad({ m }: { m: Movimiento }) {
+  const color = COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!;
+  return (
+    <span className="fila-nec" style={{ ["--dot" as string]: color }}>
+      {t.app.necesidades[m.necesidad] ?? m.necesidad}
+    </span>
+  );
+}
+
+export function FilaRegistro({ m, onOpen, abierta, ancha }: { m: Movimiento; onOpen?: (m: Movimiento) => void; abierta?: boolean; /** En columnas. */ ancha?: boolean }) {
   const inner = (
     <>
       <CirculoRegistro m={m} />
@@ -87,15 +100,23 @@ export function FilaRegistro({ m, onOpen, abierta }: { m: Movimiento; onOpen?: (
         <span>{subtituloDe(m)}</span>
         {m.etiquetas.length > 0 ? <Etiquetas etiquetas={m.etiquetas} /> : null}
       </span>
+      {ancha ? (
+        <>
+          <span className="fila-c">{m.subcategoria ?? m.categoria ?? t.app.sinCategoria}</span>
+          <span className="fila-c">{m.cuenta ?? t.app.sinCuenta}</span>
+          <span className="fila-x">{muestraNecesidad(m) ? <Necesidad m={m} /> : null}</span>
+        </>
+      ) : null}
       <span className="fila-a">
         <CifraRegistro m={m} />
-        {muestraNecesidad(m) ? <Pildora color={COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!}>{t.app.necesidades[m.necesidad] ?? m.necesidad}</Pildora> : null}
+        {!ancha && muestraNecesidad(m) ? <Pildora color={COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!}>{t.app.necesidades[m.necesidad] ?? m.necesidad}</Pildora> : null}
       </span>
     </>
   );
-  if (!onOpen) return <div className="fila">{inner}</div>;
+  const cls = ancha ? "fila ancha" : "fila";
+  if (!onOpen) return <div className={cls}>{inner}</div>;
   return (
-    <button type="button" className="fila fila-btn" aria-current={abierta ? "true" : undefined} onClick={() => onOpen(m)}>
+    <button type="button" className={`${cls} fila-btn`} aria-current={abierta ? "true" : undefined} onClick={() => onOpen(m)}>
       {inner}
     </button>
   );
@@ -182,7 +203,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
 }
 
 /**
- * El detalle de un registro: el círculo grande, el título, la cifra, la necesidad y sus datos. `extra` llega aparte
+ * El detalle de un registro: el círculo grande, el título, la cifra y sus datos. `extra` llega aparte
  * (`/api/registros?id=…&detalle=1`): mientras tanto se ven los datos de la fila, y si no llega, se quedan esos.
  */
 export function DetalleRegistro({ m, acciones, extra = null, pie }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode }) {
@@ -197,9 +218,8 @@ export function DetalleRegistro({ m, acciones, extra = null, pie }: { m: Movimie
         <CirculoRegistro m={m} grande />
         <b>{tituloDe(m)}</b>
         <Monto importe={m.importe} divisa={m.divisa} signo={m.tipo === "ingreso"} className={`amt det-amt${m.tipo === "ingreso" ? " in" : ""}`} />
-        {muestraNecesidad(m) ? <Pildora color={COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!}>{t.app.necesidades[m.necesidad] ?? m.necesidad}</Pildora> : null}
       </div>
-      <div className="det-list">
+      <div className="det-list det-reg">
         {rows.map((r, i) => (
           <div className="det-row" key={r.id ?? i} data-fila={r.id}>
             <span>{r.k}</span>

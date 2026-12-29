@@ -9,6 +9,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { locale, texts } from "../i18n";
+import { tPagos } from "../i18n/areas/pagos";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { formaDelRango, limites, mover, PERIODOS, type Calendario, type Periodo, type TipoPeriodo } from "../../worker/lecturas/periodos";
 import {
@@ -28,6 +29,7 @@ import {
 } from "./api";
 import { money } from "./format";
 import { Hoja } from "./Hoja";
+import { tipoALaVista } from "./registro";
 import { NoCargo } from "./Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "./simbolos";
 import "./registros-filtros.css";
@@ -154,6 +156,7 @@ export function ChipsFiltros({
   filtros,
   opciones,
   cuentas,
+  sinTipo,
   onChange,
   onLimpiar,
 }: {
@@ -161,6 +164,8 @@ export function ChipsFiltros({
   opciones: OpcionesRegistros | null;
   /** Las del Panel: dan el nombre mientras llegan las opciones. */
   cuentas: readonly Cuenta[];
+  /** El tipo ya se ve elegido en otro sitio (`SelectorTipo`): no se repite en un chip. */
+  sinTipo?: boolean;
   onChange: (f: Filtros) => void;
   onLimpiar: () => void;
 }) {
@@ -173,7 +178,7 @@ export function ChipsFiltros({
       }
     }
   }
-  for (const v of valores(filtros, "tipo")) chips.push({ key: v, texto: TIPOS[v] ?? v, sin: poner(filtros, "tipo", valores(filtros, "tipo").filter((x) => x !== v)) });
+  if (!sinTipo) for (const v of valores(filtros, "tipo")) chips.push({ key: v, texto: TIPOS[v] ?? v, sin: poner(filtros, "tipo", valores(filtros, "tipo").filter((x) => x !== v)) });
   if (filtros.monto) {
     const [op, a, b] = filtros.monto.split(":");
     const divisa = opciones ? monedaDelMonto(filtros, opciones.divisas) : null;
@@ -193,6 +198,21 @@ export function ChipsFiltros({
       <button type="button" className="fil-limpiar" onClick={onLimpiar}>
         {tr.limpiar}
       </button>
+    </div>
+  );
+}
+
+// ─── Todos, Gastos o Ingresos ─────────────────────────────────────────────────────────────────────────────────
+
+export function SelectorTipo({ filtros, onChange }: { filtros: Filtros; onChange: (f: Filtros) => void }) {
+  const puesto = tipoALaVista(filtros);
+  return (
+    <div className="reg-tipo" role="group" aria-label={tr.tipo}>
+      {([["", tPagos.todos], ["gasto", tr.gastos], ["ingreso", tr.ingresos]] as const).map(([v, nombre]) => (
+        <button key={v} type="button" aria-pressed={puesto === v} onClick={() => onChange(poner(filtros, "tipo", v))}>
+          {nombre}
+        </button>
+      ))}
     </div>
   );
 }
