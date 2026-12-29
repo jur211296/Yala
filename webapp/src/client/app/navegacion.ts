@@ -59,6 +59,15 @@ export const SECTIONS: readonly Sec[] = [
 /** Lo que vive en la nube completa: una cuenta «solo Grupos» no tiene nada que ver ahí. */
 export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas", "reportes", "ia"];
 
+/** La barra lateral, en el orden de la maqueta aprobada (28-dic-2026). Debajo van las cuentas y, al pie, Yala IA y Ajustes. */
+export const SIDE: readonly Sec[] = ["panel", "bandeja", "registros", "planificacion", "grupos", "estadisticas", "reportes"];
+/** Las pestañas del celular; junto a ellas, el «+». */
+export const TABS: readonly Sec[] = ["panel", "registros", "planificacion", "grupos", "mas"];
+/** Las de una cuenta «solo Grupos»; junto a ellas, la búsqueda. */
+export const TABS_SOLO: readonly Sec[] = ["grupos", "configurar"];
+/** Lo que abre «Más», además de Buscar y Ajustes. */
+export const MAS: readonly Sec[] = ["bandeja", "estadisticas", "reportes", "ia"];
+
 /** Las direcciones que abren Planificación. */
 const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas", "metas"];
 
@@ -140,16 +149,15 @@ export function sideOf(s: Sec): Sec {
 }
 
 /**
- * La pestaña del celular que se marca. Panel, Registros y Grupos son la suya; Cuentas cuelga del Panel y Personas, de Grupos; la Bandeja tiene su botón arriba y no
- * marca ninguna; el resto vive en «Más». Una cuenta «solo Grupos» tiene dos pestañas: Grupos y Configurar.
+ * La pestaña del celular que se marca. Panel, Registros, Planificación y Grupos son la suya; Cuentas cuelga del Panel y
+ * Personas, de Grupos; la Bandeja tiene su botón arriba y no marca ninguna; el resto vive en «Más». Una cuenta «solo Grupos»
+ * tiene dos pestañas: Grupos y Ajustes.
  */
 export function tabOf(s: Sec, solo: boolean): Sec | null {
-  if (s === "personas") return "grupos";
-  if (solo) return s === "configurar" || s === "grupos" ? s : null;
-  if (s === "panel" || s === "registros" || s === "grupos") return s;
-  if (s === "cuentas") return "panel";
   if (s === "bandeja") return null;
-  return "mas";
+  const de = sideOf(s);
+  if (solo) return TABS_SOLO.includes(de) ? de : null;
+  return TABS.includes(de) ? de : "mas";
 }
 
 /** El atajo de la búsqueda como lo escribe cada sistema: ⌘K en Apple, Ctrl K en el resto. */

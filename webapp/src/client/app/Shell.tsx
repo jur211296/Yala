@@ -1,14 +1,15 @@
 /**
  * La app con sesión (lotes 1 a 3 y 2b): Panel, Cuentas, Bandeja, Registros, Planificación (Presupuestos, Pagos planificados,
- * Cuotas y Metas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «+ Nuevo registro» y el ojo que oculta los montos.
+ * Cuotas y Metas), Estadísticas, Grupos y Configurar, con la búsqueda ⌘K (lote 2b), «Registrar» y el ojo que oculta los montos.
  * Grupos tiene dos mitades, «Grupos | Personas», como Compartido en la app.
- * Una cuenta «solo Grupos» (lote 3, decisión D3) abre en Grupos, no ve «Nuevo registro», y las secciones de la nube
+ * Una cuenta «solo Grupos» (lote 3, decisión D3) abre en Grupos, no ve «Registrar», y las secciones de la nube
  * completa le explican por qué no tienen nada.
  *
- * Navegación como la app (lote 3 de «Yala web como la app»): en escritorio, barra lateral de cristal como la app en iPad,
- * con el campo Buscar arriba y el avatar abajo, que abre Configurar. En el celular, la barra flotante de la app (Panel,
- * Registros, Grupos y Más) con la lupa aparte, la Bandeja en su botón arriba a la izquierda y «+ Nuevo registro» en el
- * contenido. Qué dirección abre qué, en `navegacion.ts`. Yala IA sale como «Pronto», sin abrir nada.
+ * El marco (rediseño del 28-dic-2026, pieza 3): por encima de 1.120 px, la barra lateral con Registrar, Buscar, las
+ * secciones, las cuentas con su saldo, Yala IA con la Gota y el avatar, que abre Ajustes. De 761 a 1.120, la misma barra en
+ * íconos. Hasta 760, arriba el logo, la Gota, el ojo y la Bandeja; abajo, cinco pestañas y el «+». Lo que no cabe en las
+ * pestañas (Bandeja, Estadísticas, Reportes, Yala IA, Buscar y Ajustes) está en «Más». Qué dirección abre qué, en
+ * `navegacion.ts`; los anchos, en `app.css`. Si la persona ocultó la Gota, Yala IA lleva su ícono.
  *
  * Lote 5: la Bandeja de Entrada se abre ENCIMA de la sección en la que estabas (panel lateral en escritorio, hoja en el
  * celular), como la hoja de la app. `/bandeja` sigue siendo su dirección; abierta de entrada, debajo va la de inicio. Igual una
@@ -31,15 +32,17 @@ import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
 import { getJson, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
+import { named } from "./format";
 import { Icons } from "./icons";
+import { Gota, useGotaVisible } from "./mascota/Gota";
+import { Monto } from "./Monto";
 import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, prefs, textoSobre, type Preferencias } from "./preferencias";
-import { iconoLucide } from "./simbolos";
+import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { Configurar } from "./Configurar";
-import { tAjustes } from "../i18n/areas/ajustes";
-import { HojaCuenta } from "./CuentaDetalle";
+import { alNavegar, HojaCuenta, urlCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
 import { Apuntar } from "./Apuntar";
 import { Estadisticas } from "./Estadisticas";
@@ -53,7 +56,7 @@ import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
 import { Busqueda, type Destino } from "./Busqueda";
 import { urlRegistros, type FiltroInicial } from "./Registros";
-import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, pathOf, segmentOf, shortcutLabel, sideOf, tabOf, usePaso, type Sec } from "./navegacion";
+import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, MAS, nav, pathOf, segmentOf, shortcutLabel, SIDE, sideOf, tabOf, TABS, TABS_SOLO, usePaso, type Sec } from "./navegacion";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
@@ -183,24 +186,12 @@ const ICON: Record<Nav, ReactNode> = {
   personas: <UserRound aria-hidden={true} focusable={false} />,
   configurar: Icons.configurar,
 };
-/** La barra lateral de escritorio, en el orden de la app en iPad; Reportes, detrás de Planificación como en «Más». */
-const SIDE: Nav[] = ["panel", "registros", "estadisticas", "planificacion", "reportes", "grupos"];
-/** Los colores de las tarjetas de «Más», los de la app. */
+/** Los colores de las tarjetas de «Más», los de la maqueta. Yala IA lleva la Gota. */
 const TILE: Partial<Record<Nav, string>> = {
-  panel: "#5856d6",
-  registros: "#ff9500",
-  grupos: "#30b0c7",
-  bandeja: "#ff0080",
-  estadisticas: "#0a84ff",
-  // `.brown` de la Comparativa en «Más» de la app.
-  reportes: "#a2845e",
-  // Yala IA: el índigo de la marca, como el degradado de su pantalla.
+  bandeja: "#6063f1",
+  estadisticas: "#0e7490",
+  reportes: "#c2410c",
   ia: "#6063f1",
-  presupuestos: "#d946ef",
-  pagos: "#14b8a6",
-  cuotas: "#6366f1",
-  metas: "#0e9f8a",
-  configurar: "#8e8e93",
 };
 const HIDE_KEY = "yala-web-ocultar";
 
@@ -248,13 +239,35 @@ export function Avatar({ nombre, grande = false }: { nombre: string; grande?: bo
   );
 }
 
-/** El avatar dentro del botón redondo de la barra de arriba (celular): el botón ya es el círculo. */
-function AvatarDeBarra({ nombre }: { nombre: string }) {
-  const interior = interiorAvatar(nombre, false);
-  const relleno = rellenoAvatar();
-  if (!interior && !relleno) return Icons.avatar;
+/** Las cuentas de la barra lateral, con el saldo que lleva su tarjeta en el Panel. Las archivadas se ven en Cuentas. */
+function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | null; abierta: string | null; reemplazar: boolean }) {
+  const lista = data?.cuentas.filter((c) => !c.archivada) ?? [];
+  if (!data || lista.length === 0) return null;
   return (
-    <span style={{ ...relleno, width: "100%", height: "100%", borderRadius: "50%", display: "grid", placeItems: "center" }}>{interior ?? Icons.avatar}</span>
+    <section className="lctas" aria-labelledby="lctas-h">
+      <h2 id="lctas-h">{tNavegacion.tusCuentas}</h2>
+      {lista.map((c) => {
+        const url = urlCuenta(c.id);
+        const ir = () => {
+          nav().ir(url, { reemplazar });
+          window.scrollTo(0, 0);
+        };
+        return (
+          <a key={c.id} className="lcta" href={url} aria-current={[c, ...c.lineas].some((l) => l.id === abierta) ? "page" : undefined} onClick={alNavegar(url, ir)}>
+            <span className="lcta-p" style={{ background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true" />
+            <span className="lcta-n" title={named(c.nombre)}>{named(c.nombre)}</span>
+            {/* Con líneas en varias divisas, el total en la principal, como en el Panel. */}
+            {c.total !== null ? (
+              <span className="amt">
+                ≈ <Monto importe={c.total} divisa={data.divisa} />
+              </span>
+            ) : (
+              <Monto importe={c.saldo} divisa={c.divisa} className="amt" />
+            )}
+          </a>
+        );
+      })}
+    </section>
   );
 }
 
@@ -507,7 +520,10 @@ export function Shell({ me }: { me: Me }) {
   const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
   const title = isPlan(vista) ? t.app.planificacion : enGrupos ? t.app.grupos : nombreDe(vista);
-  const side = sideOf(bandejaEncima ? sec : vista);
+  /** La cuenta que ocupa la pantalla: se marca ella en la barra lateral, y no el Panel. */
+  const cuentaAbierta = full && vista === "cuentas" && !bandejaEncima ? dir.id : null;
+  const side = cuentaAbierta ? null : sideOf(bandejaEncima ? sec : vista);
+  const conGota = useGotaVisible();
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
 
@@ -532,13 +548,14 @@ export function Shell({ me }: { me: Me }) {
   }, [vista, full, loadPanel, loadCuentas]);
 
   /** Un enlace de verdad (abre en otra pestaña con ⌘-clic), que navega dentro de la página con el clic normal. */
-  const link = (s: Sec, className: string, current: boolean, children: ReactNode, label?: string) => (
+  const link = (s: Sec, className: string, current: boolean, children: ReactNode, label?: string, title?: string) => (
     <a
       key={s}
       className={className}
       href={pathOf(s, home)}
       aria-current={current ? "page" : undefined}
       aria-label={label}
+      title={title}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
@@ -559,28 +576,26 @@ export function Shell({ me }: { me: Me }) {
         <span className="sp">{nombreDe(s)}</span>
         {s === "bandeja" ? badge : null}
       </>,
+      undefined,
+      // En la barra de íconos el nombre no se ve: lo dice al pasar el mouse.
+      nombreDe(s),
     );
 
-  const newRecord = (className: string) => (
-    <button className={className} type="button" onClick={openApuntar} aria-keyshortcuts="N" title={`${t.app.nuevoRegistro} (N)`}>
-      {Icons.plus}
-      {t.app.nuevoRegistro}
-    </button>
-  );
-
-  // En el celular «+ Nuevo registro» va dentro del contenido, debajo de la cifra principal, como en la app (lote 4).
-  const actsMob = <div className="acts mob">{newRecord("add")}</div>;
-
-  const tile = (s: Nav, wide = false, nombre = nombreDe(s)) =>
+  /** «Más» (celular): lo que no cabe en las pestañas. */
+  const enMas = (s: Nav) =>
     link(
       s,
-      `tile${wide ? " wide" : ""}`,
+      "tile",
       false,
       <>
-        <span className="tic" style={{ background: TILE[s] }}>
-          {ICON[s]}
-        </span>
-        <b>{nombre}</b>
+        {s === "ia" && conGota ? (
+          <Gota lado={40} mov="quieta" />
+        ) : (
+          <span className="tic" style={{ background: TILE[s] }}>
+            {ICON[s]}
+          </span>
+        )}
+        <b>{nombreDe(s)}</b>
         {s === "bandeja" ? badge : null}
       </>,
     );
@@ -602,60 +617,82 @@ export function Shell({ me }: { me: Me }) {
       <aside className="side" aria-label="Yala">
         <div className="brand">
           <i role="img" aria-label="Yala" />
-          <span className="lk">{t.app.beta}</span>
         </div>
-        <button className="sfield" type="button" aria-keyshortcuts="Meta+K Control+K" onClick={openSearch}>
+        {full ? (
+          <button className="btn-p reg" type="button" onClick={openApuntar} aria-keyshortcuts="N" title={`${t.app.nuevoRegistro} (N)`}>
+            {Icons.plus}
+            <span>{tNavegacion.registrar}</span>
+          </button>
+        ) : null}
+        <button className="sfield" type="button" aria-keyshortcuts="Meta+K Control+K" title={`${t.bus.abrir} (${kbd})`} onClick={openSearch}>
           {Icons.search}
           <span>{t.bus.abrir}</span>
           <kbd aria-hidden="true">{kbd}</kbd>
         </button>
-        <nav aria-label="Yala">
-          {SIDE.map(sideItem)}
-          <div className="navh">{t.app.mas}</div>
-          {sideItem("bandeja")}
-          {sideItem("ia")}
-        </nav>
-        {link(
-          "configurar",
-          "sfoot",
-          sec === "configurar",
-          <>
-            <Avatar nombre={me.nombre} />
-            <span className="who">
+        <div className="side-m">
+          <nav aria-label="Yala">{SIDE.map((s) => sideItem(s as Nav))}</nav>
+          {full ? <CuentasDeLaBarra data={cuentas} abierta={cuentaAbierta} reemplazar={cuentaAbierta !== null} /> : null}
+        </div>
+        <div className="side-p">
+          {link(
+            "ia",
+            "lia",
+            side === "ia",
+            <>
+              {conGota ? <Gota lado={44} mov="viva" /> : <span className="lia-i">{Icons.ia}</span>}
+              <span className="lia-t">
+                <b>{t.app.ia}</b>
+                <span>{tNavegacion.quePreguntas}</span>
+              </span>
+            </>,
+            undefined,
+            t.app.ia,
+          )}
+          {link(
+            "configurar",
+            "sfoot",
+            sec === "configurar",
+            <>
+              <Avatar nombre={me.nombre} />
               <b>{me.nombre}</b>
-              <span>{t.app.configurar}</span>
-            </span>
-          </>,
-        )}
+              {Icons.configurar}
+            </>,
+            `${me.nombre} · ${t.app.configurar}`,
+            t.app.configurar,
+          )}
+        </div>
       </aside>
 
       <div className="main">
-        <header className="topbar">
-          {full
-            ? link(
-                "bandeja",
-                "ib mob inbox",
-                sec === "bandeja",
-                <>
-                  {Icons.bandeja}
-                  {badge}
-                </>,
-                pendingCount > 0 ? `${t.app.bandeja}: ${pendingText}` : t.app.bandeja,
-              )
-            : null}
-          <h1>{title}</h1>
-          <button
-            className="ib eye"
-            type="button"
-            aria-pressed={hide}
-            aria-label={hide ? t.app.mostrarMontos : t.app.ocultarMontos}
-            title={hide ? t.app.mostrarMontos : t.app.ocultarMontos}
-            onClick={() => setHide((h) => !h)}
-          >
-            {Icons.eye}
-          </button>
-          {full ? newRecord("add desk") : null}
-          {link("configurar", "ib mob av", sec === "configurar", <AvatarDeBarra nombre={me.nombre} />, `${me.nombre} · ${t.app.configurar}`)}
+        <header className={`topbar${vista === "panel" ? " sin-h1" : ""}`}>
+          <div className="arr">
+            <span className="arr-logo mob" aria-hidden="true" />
+            {full && conGota && vista !== "ia" ? link("ia", "arr-gota mob", false, <Gota lado={48} mov="viva" />, t.app.ia) : null}
+            <button
+              className="ib"
+              type="button"
+              aria-pressed={hide}
+              aria-label={hide ? t.app.mostrarMontos : t.app.ocultarMontos}
+              title={hide ? t.app.mostrarMontos : t.app.ocultarMontos}
+              onClick={() => setHide((h) => !h)}
+            >
+              {hide ? Icons.eyeOff : Icons.eye}
+            </button>
+            {full
+              ? link(
+                  "bandeja",
+                  "ib mob inbox",
+                  sec === "bandeja",
+                  <>
+                    {Icons.bandeja}
+                    {badge}
+                  </>,
+                  pendingCount > 0 ? `${t.app.bandeja}: ${pendingText}` : t.app.bandeja,
+                )
+              : null}
+          </div>
+          {/* El Panel abre con su cifra: el título queda para los lectores de pantalla. */}
+          <h1 className={vista === "panel" ? "solo-lectores" : undefined}>{title}</h1>
         </header>
 
         <main className="content" id="contenido" tabIndex={-1} ref={contenido}>
@@ -675,7 +712,7 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
-              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} accion={actsMob} />
+              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} />
               {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
             </>
           ) : null}
@@ -685,7 +722,6 @@ export function Shell({ me }: { me: Me }) {
               texto={paso.texto}
               cuentas={panel?.cuentas.cuentas ?? []}
               onToast={setToast}
-              accion={actsMob}
               refresco={refresco}
               onEditar={editarRegistro}
               onCambio={trasEscribir}
@@ -717,31 +753,13 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "ia" ? <ChatIA /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} /> : null}
           {vista === "mas" ? (
-            // El orden de Más en la app 2.4 (`VistaMasArmado`): arriba Panel y Registros en grande; después Estadísticas,
-            // Planificación, Reportes y «Más herramientas». En Reportes, la Comparativa; Flujo de caja llega con su lote.
             <div className="tiles">
-              <div className="tgrid">
-                {tile("panel")}
-                {tile("registros")}
-              </div>
-              <div className="navh">{t.app.estadisticas}</div>
-              {tile("estadisticas", true)}
-              <div className="navh">{t.app.planificacion}</div>
-              <div className="tgrid">
-                {tile("presupuestos")}
-                {tile("pagos")}
-              </div>
-              <div className="tgrid">
-                {tile("cuotas")}
-                {tile("metas")}
-              </div>
-              <div className="navh">{tReportes.reportes}</div>
-              {tile("reportes", true, tReportes.comparativa)}
-              <div className="navh">{tAjustes.masHerramientas}</div>
-              {full ? tile("bandeja", true) : null}
-              {tile("grupos", true)}
-              {tile("configurar", true)}
-              {full ? tile("ia", true) : null}
+              {MAS.map((s) => enMas(s as Nav))}
+              <button className="tile" type="button" onClick={openSearch}>
+                <span className="tic">{Icons.search}</span>
+                <b>{t.bus.abrir}</b>
+              </button>
+              {enMas("configurar")}
             </div>
           ) : null}
           </>
@@ -751,21 +769,28 @@ export function Shell({ me }: { me: Me }) {
 
       <div className="mbar">
         <nav className="mtabs" aria-label="Yala">
-          {(solo ? (["grupos", "configurar"] as const) : (["panel", "registros", "grupos", "mas"] as const)).map((s) =>
+          {(solo ? TABS_SOLO : TABS).map((s) =>
             link(
               s,
               "mt",
               tab === s,
               <>
                 {s === "mas" ? Icons.mas : ICON[s]}
-                {s === "mas" ? t.app.mas : t.app[s]}
+                <span>{s === "mas" ? t.app.mas : s === "planificacion" ? tNavegacion.planes : nombreDe(s)}</span>
               </>,
             ),
           )}
         </nav>
-        <button className="msearch" type="button" aria-label={t.bus.abrir} onClick={openSearch}>
-          {Icons.search}
-        </button>
+        {/* Sin la nube completa no hay qué registrar: ahí va la búsqueda, que en las demás está en «Más». */}
+        {full ? (
+          <button className="fab" type="button" aria-label={tNavegacion.registrar} onClick={openApuntar}>
+            {Icons.plus}
+          </button>
+        ) : (
+          <button className="msearch" type="button" aria-label={t.bus.abrir} onClick={openSearch}>
+            {Icons.search}
+          </button>
+        )}
       </div>
 
       {bandejaEncima ? (
