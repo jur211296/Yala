@@ -92,6 +92,9 @@ struct MascotaEscondibleTests {
             let esconder = tabla["mascotaEscondible.esconder"] ?? ""
             let mostrar = tabla["mascotaEscondible.mostrar"] ?? ""
             #expect(!esconder.isEmpty && !mostrar.isEmpty && esconder != mostrar, "\(idioma.lastPathComponent)")
+            let nuevos = ["subir", "bajar", "cerrar", "burbujaPrimera", "burbujaSegunda"]
+                .compactMap { tabla["mascotaEscondible.\($0)"] }.filter { !$0.isEmpty }
+            #expect(Set(nuevos).count == 5, "\(idioma.lastPathComponent)")
         }
         #expect(!MascotaEscondibleText.esconder.hasPrefix("mascotaEscondible"))
     }

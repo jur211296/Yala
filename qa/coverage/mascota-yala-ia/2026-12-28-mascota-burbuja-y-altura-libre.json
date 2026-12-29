@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-28-mascota-burbuja-y-altura-libre"
+  ],
+  "codeGlobs": [
+    "Yala/App/Views/Shared/MascotaEscondible/**"
+  ],
+  "coverage": "unit:YalaTests/MascotaBurbujaYAltura/MascotaBurbujaYAlturaTests + unit:YalaTests/MascotaEscondible/MascotaEscondibleTests + unit:YalaTests/DataWipeServiceTests + xcuitest:YalaUITests/MascotaEscondible/MascotaEscondibleUITests | 2026-12-28 (card YAL-815): la mascota cuenta en el Panel que se la puede tocar y esconder, una primera vez y otra a los 7 días si nunca la escondió; ni en otras páginas, ni con el abanico abierto, ni con Primeros pasos a medias, ni tras esconderla. Escondida, la pestaña se arrastra a cualquier altura entre la barra de arriba y su sitio encima del «+», la recuerda al relanzar, en otra pantalla y al volver a esconderla, y se recorta al girar. El arrastre vertical no la devuelve. «Vaciar mis datos» lo borra todo. Textos en los 16 idiomas. VoiceOver y Reducir movimiento sin probar en marcha.",
+  "lastVerified": "2026-12-28"
+}

@@ -1074,6 +1074,8 @@ struct PanelView: View {
                     onChatTap: { startChat() },
                     onUpgradeChat: { sheets.showUpgradeForChat = true }
                 )
+                // Solo aquí la mascota cuenta que se la puede esconder, y no debajo de una guía (YAL-815).
+                .environment(\.mascotaAvisaAqui, !showTodayFXCoachMark)
                 .transition(.opacity)
             }
         }
