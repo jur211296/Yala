@@ -28,6 +28,7 @@ source: Pieza 3 de 14 del rediseño de app.yala-app.pe aprobado por Jürgen el 2
 - **Clases que salieron de `app.css`:** `.add`, `.acts`, `.tgrid` y `.tile.wide`. La acción de una pantalla es `.btn-p`.
 - **Yala IA (13):** la fila de arriba del celular no enseña la Gota en esa pantalla: la pone el chat.
 - **Medidas fijas:** la cabecera de escritorio sigue en 68 px; de ahí salen los `top: 84px` de los paneles fijos y el `68px` de Reportes.
+- **Arnés en la Mini:** Node 26 ya no acepta `--experimental-transform-types`. `~/Claude/entregas/Yala--web-rediseno-03-marco-y-navegacion/arnes/levantar.sh <dist> <puerto>` lo levanta con `vite-node` (pide `WT`); `marco.mjs` y `clics.mjs` repiten los casos de esta pieza.
 
 ## Comprobado
 
