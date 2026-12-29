@@ -2069,3 +2069,184 @@ export const TEXTOS_ADELANTO: PorIdioma<Adelanto> = {
 };
 
 export const tCuotasAdelanto = deArea(TEXTOS_ADELANTO);
+
+// ─── La lista en dos columnas (rediseño del 28-dic-2026) ───────────────────────────────────────────────────────
+
+/** Lo que pagas y lo que te pagan, a la vez, y el consejo de la Gota. Solo de la web. */
+interface Lista {
+  pagas: string;
+  tePagan: string;
+  /** Encima de la cuota. */
+  alMes: string;
+  quedanDe: (quedan: string, total: string) => string;
+  conInteres: (monto: string) => string;
+  proximaEl: (fecha: string) => string;
+  /** «Sillón termina en junio de 2027.» y «Desde julio tendrás S/ 200.00 más al mes.» */
+  termina: (titulo: string, mes: string) => string;
+  desde: (mesSiguiente: string, monto: string) => string;
+}
+
+export const TEXTOS_LISTA: PorIdioma<Lista> = {
+  es: {
+    pagas: "Lo que pagas",
+    tePagan: "Lo que te pagan",
+    alMes: "al mes",
+    quedanDe: (a, b) => `Quedan ${a} de ${b}`,
+    conInteres: (m) => `Incluye ${m} de interés`,
+    proximaEl: (f) => `Próxima cuota: ${f}`,
+    termina: (t, m) => `${t} termina en ${m}.`,
+    desde: (m, x) => `Desde ${m} tendrás ${x} más al mes.`,
+  },
+  "es-419": {
+    pagas: "Lo que pagas",
+    tePagan: "Lo que te pagan",
+    alMes: "al mes",
+    quedanDe: (a, b) => `Quedan ${a} de ${b}`,
+    conInteres: (m) => `Incluye ${m} de interés`,
+    proximaEl: (f) => `Próxima cuota: ${f}`,
+    termina: (t, m) => `${t} termina en ${m}.`,
+    desde: (m, x) => `Desde ${m} tendrás ${x} más al mes.`,
+  },
+  "es-AR": {
+    pagas: "Lo que pagás",
+    tePagan: "Lo que te pagan",
+    alMes: "por mes",
+    quedanDe: (a, b) => `Quedan ${a} de ${b}`,
+    conInteres: (m) => `Incluye ${m} de interés`,
+    proximaEl: (f) => `Próxima cuota: ${f}`,
+    termina: (t, m) => `${t} termina en ${m}.`,
+    desde: (m, x) => `Desde ${m} vas a tener ${x} más por mes.`,
+  },
+  "es-ES": {
+    pagas: "Lo que pagas",
+    tePagan: "Lo que te pagan",
+    alMes: "al mes",
+    quedanDe: (a, b) => `Quedan ${a} de ${b}`,
+    conInteres: (m) => `Incluye ${m} de interés`,
+    proximaEl: (f) => `Próxima cuota: ${f}`,
+    termina: (t, m) => `${t} termina en ${m}.`,
+    desde: (m, x) => `Desde ${m} tendrás ${x} más al mes.`,
+  },
+  en: {
+    pagas: "What you pay",
+    tePagan: "What you get paid",
+    alMes: "a month",
+    quedanDe: (a, b) => `${a} left of ${b}`,
+    conInteres: (m) => `Includes ${m} in interest`,
+    proximaEl: (f) => `Next installment: ${f}`,
+    termina: (t, m) => `${t} ends in ${m}.`,
+    desde: (m, x) => `From ${m} you'll have ${x} more a month.`,
+  },
+  "en-GB": {
+    pagas: "What you pay",
+    tePagan: "What you get paid",
+    alMes: "a month",
+    quedanDe: (a, b) => `${a} left of ${b}`,
+    conInteres: (m) => `Includes ${m} in interest`,
+    proximaEl: (f) => `Next instalment: ${f}`,
+    termina: (t, m) => `${t} ends in ${m}.`,
+    desde: (m, x) => `From ${m} you'll have ${x} more a month.`,
+  },
+  de: {
+    pagas: "Was du zahlst",
+    tePagan: "Was du bekommst",
+    alMes: "pro Monat",
+    quedanDe: (a, b) => `Noch ${a} von ${b}`,
+    conInteres: (m) => `Enthält ${m} Zinsen`,
+    proximaEl: (f) => `Nächste Rate: ${f}`,
+    termina: (t, m) => `${t} endet im ${m}.`,
+    desde: (m, x) => `Ab ${m} hast du ${x} mehr im Monat.`,
+  },
+  fr: {
+    pagas: "Ce que tu paies",
+    tePagan: "Ce qu'on te paie",
+    alMes: "par mois",
+    quedanDe: (a, b) => `Reste ${a} sur ${b}`,
+    conInteres: (m) => `Dont ${m} d'intérêts`,
+    proximaEl: (f) => `Prochaine échéance : ${f}`,
+    termina: (t, m) => `${t} se termine en ${m}.`,
+    desde: (m, x) => `Dès ${m}, tu auras ${x} de plus par mois.`,
+  },
+  it: {
+    pagas: "Quello che paghi",
+    tePagan: "Quello che ti pagano",
+    alMes: "al mese",
+    quedanDe: (a, b) => `Restano ${a} su ${b}`,
+    conInteres: (m) => `Include ${m} di interessi`,
+    proximaEl: (f) => `Prossima rata: ${f}`,
+    termina: (t, m) => `${t} finisce a ${m}.`,
+    desde: (m, x) => `Da ${m} avrai ${x} in più al mese.`,
+  },
+  ja: {
+    pagas: "支払う分",
+    tePagan: "受け取る分",
+    alMes: "毎月",
+    quedanDe: (a, b) => `残り ${a} / ${b}`,
+    conInteres: (m) => `利息 ${m} を含む`,
+    proximaEl: (f) => `次回の分割払い：${f}`,
+    termina: (t, m) => `${t}は${m}に終わります。`,
+    desde: (m, x) => `${m}からは毎月 ${x} の余裕ができます。`,
+  },
+  nl: {
+    pagas: "Wat jij betaalt",
+    tePagan: "Wat jij krijgt",
+    alMes: "per maand",
+    quedanDe: (a, b) => `Nog ${a} van ${b}`,
+    conInteres: (m) => `Inclusief ${m} rente`,
+    proximaEl: (f) => `Volgende termijn: ${f}`,
+    termina: (t, m) => `${t} eindigt in ${m}.`,
+    desde: (m, x) => `Vanaf ${m} heb je ${x} meer per maand.`,
+  },
+  pl: {
+    pagas: "Co płacisz",
+    tePagan: "Co dostajesz",
+    alMes: "miesięcznie",
+    quedanDe: (a, b) => `Zostało ${a} z ${b}`,
+    conInteres: (m) => `W tym odsetki: ${m}`,
+    proximaEl: (f) => `Następna rata: ${f}`,
+    termina: (t, m) => `${t}: ostatnia rata – ${m}.`,
+    desde: (_m, x) => `Potem zostanie Ci ${x} więcej miesięcznie.`,
+  },
+  pt: {
+    pagas: "O que você paga",
+    tePagan: "O que pagam a você",
+    alMes: "por mês",
+    quedanDe: (a, b) => `Faltam ${a} de ${b}`,
+    conInteres: (m) => `Inclui ${m} de juros`,
+    proximaEl: (f) => `Próxima parcela: ${f}`,
+    termina: (t, m) => `${t} termina em ${m}.`,
+    desde: (m, x) => `A partir de ${m}, você terá ${x} a mais por mês.`,
+  },
+  "pt-BR": {
+    pagas: "O que você paga",
+    tePagan: "O que pagam a você",
+    alMes: "por mês",
+    quedanDe: (a, b) => `Faltam ${a} de ${b}`,
+    conInteres: (m) => `Inclui ${m} de juros`,
+    proximaEl: (f) => `Próxima parcela: ${f}`,
+    termina: (t, m) => `${t} termina em ${m}.`,
+    desde: (m, x) => `A partir de ${m}, você terá ${x} a mais por mês.`,
+  },
+  "pt-PT": {
+    pagas: "O que pagas",
+    tePagan: "O que te pagam",
+    alMes: "por mês",
+    quedanDe: (a, b) => `Faltam ${a} de ${b}`,
+    conInteres: (m) => `Inclui ${m} de juros`,
+    proximaEl: (f) => `Próxima prestação: ${f}`,
+    termina: (t, m) => `${t} termina em ${m}.`,
+    desde: (m, x) => `A partir de ${m}, terás mais ${x} por mês.`,
+  },
+  "zh-Hans": {
+    pagas: "你要付的",
+    tePagan: "别人付你的",
+    alMes: "每月",
+    quedanDe: (a, b) => `剩余 ${a} / ${b}`,
+    conInteres: (m) => `含利息 ${m}`,
+    proximaEl: (f) => `下一期：${f}`,
+    termina: (t, m) => `${t}将于${m}结束。`,
+    desde: (m, x) => `从${m}起，你每月会多出 ${x}。`,
+  },
+};
+
+export const tCuotasLista = deArea(TEXTOS_LISTA);
