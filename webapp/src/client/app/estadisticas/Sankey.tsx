@@ -7,7 +7,7 @@
  * - Tocar un nombre o su cinta abre su categoría. El dibujo no se lee: lo dice una tabla para lectores de pantalla.
  */
 import { useState } from "react";
-import { locale, texts } from "../../i18n";
+import { localeNumeros, texts } from "../../i18n";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tSankey as ts } from "../../i18n/areas/sankey";
@@ -28,7 +28,7 @@ const ANGOSTO = 620;
 /** Sin decimales: en el dibujo importa el tamaño, y el importe exacto está en la lista. */
 function redondo(importe: number, divisa: string): string {
   const p = moneyParts(Math.round(importe), divisa);
-  return p ? `${p.signo}${p.antes}${p.entero}${p.despues}` : "";
+  return p ? `${p.antes}${p.signo}${p.entero}` : "";
 }
 
 /** El nombre hasta donde quepa. Una letra mide unos 7,2 px a 13 px de tamaño; una ideográfica, 13. */
@@ -74,7 +74,7 @@ export function Recorrido({ d, enCurso, soloGastos, onAbrir }: { d: Estadisticas
     const m = (x1 + x2) / 2;
     return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}V${y2 + a}C${m} ${y2 + a} ${m} ${y1 + a} ${x1} ${y1 + a}Z`;
   };
-  const parte = (v: number) => `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format((v / r.total) * 100)} %`;
+  const parte = (v: number) => `${new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 }).format((v / r.total) * 100)} %`;
   let [entra, sale] = [c.centro.y, c.centro.y];
 
   return (

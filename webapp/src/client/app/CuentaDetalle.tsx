@@ -17,7 +17,7 @@
  */
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Archive, ArchiveRestore, ChevronRight, FileSearch, Pencil, X } from "lucide-react";
-import { lang, locale, texts } from "../i18n";
+import { lang, locale, localeNumeros, texts } from "../i18n";
 import { tCuentas as tc } from "../i18n/areas/cuentas";
 import { tConciliador } from "../i18n/areas/conciliador";
 import { tCuotas } from "../i18n/areas/cuotas";
@@ -32,9 +32,9 @@ import { archivarCuenta, getJson, guardarCuenta, type CuentaEditable, type Datos
 import { Trozos } from "./estadisticas/Distribucion";
 import { FilaRegistro } from "./FilaRegistro";
 import { Campo, Campos, ICONOS_CUENTA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "./formulario";
-import { money, named } from "./format";
+import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
-import { Monto } from "./Monto";
+import { Monto, MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
 import { SelectorPeriodo } from "./RegistrosFiltros";
@@ -93,7 +93,7 @@ const conSemana = conFormato({ weekday: "long", day: "numeric", month: "short" }
 const mesAnio = conFormato({ month: "short", year: "numeric" });
 /** Sin el año si es el de hoy. */
 const fecha = (d: string, hoy: string) => (d.slice(0, 4) === hoy.slice(0, 4) ? corto(d) : conAnio(d));
-const porcentaje = (v: number, decimales: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: decimales }).format(v);
+const porcentaje = (v: number, decimales: number) => new Intl.NumberFormat(localeNumeros(), { style: "percent", maximumFractionDigits: decimales }).format(v);
 const numeroDeDia = (d: string) => Date.parse(d) / 86_400_000;
 
 // ─── El saldo por día ──────────────────────────────────────────────────────────────────────────────────────────
@@ -241,11 +241,11 @@ function EstadoDeCuenta({ t: tarjeta, hoy, onReintentar }: { t: Tarjeta; hoy: st
                 <a className="fila fila-btn" key={c.id} href={url} onClick={alNavegar(url)}>
                   <span className="fila-t">
                     <b>{c.titulo ?? tCuotas.compra}</b>
-                    <span className="amt-s">{e.tipo === "en_curso" ? tCuotas.cuotaDeMonto(e.numero, c.cuotas, money(e.cuota, c.divisa)) : tCuotas.empieza(mesAnio(c.calendario[0]!.fecha))}</span>
+                    <span className="amt-s">{e.tipo === "en_curso" ? tCuotas.cuotaDeMonto(e.numero, c.cuotas, moneyCompleto(e.cuota, c.divisa)) : tCuotas.empieza(mesAnio(c.calendario[0]!.fecha))}</span>
                     <span>{tCuotas.termina(mesAnio(c.termina))}</span>
                   </span>
                   <span className="fila-a">
-                    <Monto importe={e.tipo === "en_curso" ? e.quedan : c.total} divisa={c.divisa} className="amt" />
+                    <MontoCompleto importe={e.tipo === "en_curso" ? e.quedan : c.total} divisa={c.divisa} className="amt" />
                   </span>
                 </a>
               );

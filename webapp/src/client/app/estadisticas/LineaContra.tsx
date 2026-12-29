@@ -6,7 +6,7 @@
  * gráficas (`Grafica.tsx`). Con los montos ocultos se van también los números del eje.
  */
 import { useId } from "react";
-import { locale } from "../../i18n";
+import { cifraDeEje } from "../format";
 import { escalaEntre } from "./calculos";
 import { Tabla, useActivo, useAncho, visibles } from "./Grafica";
 import "./linea-contra.css";
@@ -48,7 +48,7 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
   const minimo = clase === "saldo" ? Math.min(...todos) : 0;
   const pasos = escalaEntre(todos.length ? minimo : 0, Math.max(...todos, clase === "saldo" && minimo < 0 ? minimo : 0));
   const [suelo, tope] = [pasos[0]!, pasos.at(-1)!];
-  const numero = fmtNumero(Math.max(Math.abs(suelo), tope), pasos[1]! - suelo);
+  const numero = (v: number) => cifraDeEje(v, pasos[1]! - suelo);
   const der = Math.max(...pasos.map((v) => numero(v).length)) * 8 + 10;
   const w = Math.max(0, ancho - IZQ - der);
   const h = alto - ARRIBA - ABAJO;
@@ -132,14 +132,6 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
       <Tabla titulo={titulo} columna={columna} etiquetas={etiquetas} ejes={[]} series={series} formato={formato} />
     </div>
   );
-}
-
-/** Los números del eje, sin decimales; con seis cifras o más, compactos («120 mil»). */
-function fmtNumero(tope: number, paso: number): (v: number) => string {
-  // Un eje que no parte de cero puede avanzar de a poco: los decimales que hagan falta para no repetir números.
-  const compactos = Math.max(1, Math.ceil(Math.log10(tope / paso)) - 1);
-  const f = new Intl.NumberFormat(locale(), tope >= 100_000 ? { notation: "compact", maximumFractionDigits: Math.min(3, compactos) } : { maximumFractionDigits: tope < 5 ? 1 : 0 });
-  return (v) => f.format(v);
 }
 
 interface Rotulo {

@@ -10,7 +10,7 @@
  * no alcanza.
  */
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tFlujo as tf } from "../i18n/areas/flujo";
 import { tReportes as tr } from "../i18n/areas/reportes";
@@ -133,7 +133,7 @@ function conHuecos(plantilla: string, ...piezas: ReactNode[]): ReactNode {
 function redondo(importe: number, divisa: string, o: { signo?: boolean; sinDivisa?: boolean } = {}): string {
   const p = moneyParts(Math.round(importe), divisa, { sign: o.signo });
   if (!p) return "—";
-  return o.sinDivisa ? p.signo + p.entero : p.signo + p.antes + p.entero + p.despues;
+  return o.sinDivisa ? p.signo + p.entero : p.antes + p.signo + p.entero;
 }
 const Redondo = ({ importe, divisa }: { importe: number; divisa: string }) => <span className="amt-s flu-red">{redondo(importe, divisa)}</span>;
 
@@ -457,7 +457,7 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
             {elegido.tipo === "real" ? null : <span className={`flu-pil${elegido.tipo === "hoy" ? "" : " e"}`}>{elegido.tipo === "hoy" ? tf.esteMes : tf.estimado}</span>}
           </header>
           <PasoAPaso m={elegido} divisa={divisa} />
-          {elegido.tipo === "hoy" && data.llevas !== null ? <p className="flu-pie">{tf.llevas.replace("%d", new Intl.NumberFormat(locale()).format(data.llevas))}</p> : null}
+          {elegido.tipo === "hoy" && data.llevas !== null ? <p className="flu-pie">{tf.llevas.replace("%d", new Intl.NumberFormat(localeNumeros()).format(data.llevas))}</p> : null}
         </section>
         <section className="cd flu-cd">
           <header>

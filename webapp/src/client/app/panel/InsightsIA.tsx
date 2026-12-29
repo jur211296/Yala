@@ -194,7 +194,7 @@ export function InsightsIA({ consulta }: { consulta: string }) {
                 <b>{named(x.nombre)}</b>
                 <span>{t.pre.deLimite(money(x.gastado, d.divisa), money(x.limite, d.divisa))}</span>
               </div>
-              <span className="amt iai-exceso">+{money(x.exceso, d.divisa)}</span>
+              <span className="amt iai-exceso">{money(x.exceso, d.divisa, { sign: true })}</span>
             </div>
           ))}
         </div>

@@ -14,7 +14,7 @@ import { Copy, Download, Share2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tGrupoEst as te } from "../i18n/areas/grupo-estadisticas";
 import { textoDelResumen, type ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
-import { money } from "./format";
+import { moneyCompleto } from "./format";
 import { Hoja } from "./Hoja";
 import { archivoDelGrupo, descargarArchivo } from "./GrupoEstadisticas";
 import "./grupo-estadisticas.css";
@@ -26,7 +26,7 @@ function nombreDe(n: string): string {
   return n || te.sinNombre;
 }
 
-const dinero = (importe: number, divisa: string, aproximado: boolean) => `${aproximado ? "≈ " : ""}${money(importe, divisa)}`;
+const dinero = (importe: number, divisa: string, aproximado: boolean) => `${aproximado ? "≈ " : ""}${moneyCompleto(importe, divisa)}`;
 
 export function textoDeResumen(nombreGrupo: string, fecha: string, r: ResumenDeGrupo): string {
   return textoDelResumen(nombreGrupo, fecha, r, {

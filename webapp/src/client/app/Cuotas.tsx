@@ -12,7 +12,7 @@
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Circle, CircleCheck, CircleDot, FastForward, HandCoins, Landmark, Minus, Pencil, Plus, ShoppingBag, X } from "lucide-react";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
 import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te, tCuotasLista as tl } from "../i18n/areas/cuotas";
 import { tNavegacion } from "../i18n/areas/navegacion";
@@ -31,12 +31,12 @@ import {
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { CuotaDeVenta, Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
 import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
-import { money, moneyParts, named } from "./format";
+import { moneyCompleto, moneyParts, named } from "./format";
 import { Campo, Campos, Interruptor, textoDeFallo, useOpciones } from "./formulario";
 import { Hoja } from "./Hoja";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
-import { Monto } from "./Monto";
+import { Monto, MontoCompleto } from "./Monto";
 import { escribirDireccion, nav, type Direccion } from "./navegacion";
 import { laQueTerminaAntes, tramosDeCompra, tramosDePrestamo, tramosDeVenta } from "./planes";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
@@ -80,11 +80,11 @@ const mesSiguiente = (d: string) => {
   const [a, m] = [Number(d.slice(0, 4)), Number(d.slice(5, 7))];
   return m === 12 ? `${a + 1}-01-01` : `${a}-${String(m + 1).padStart(2, "0")}-01`;
 };
-const tasa = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 2 }).format(v);
+const tasa = (v: number) => new Intl.NumberFormat(localeNumeros(), { style: "percent", maximumFractionDigits: 2 }).format(v);
 
 /** «150.00 de 300.00»: lo cobrado de una cuota, sin la divisa, que ya está al lado. */
 function sinDivisa(v: number, divisa: string): string {
-  const p = moneyParts(v, divisa);
+  const p = moneyParts(v, divisa, { completa: true });
   return p ? p.entero + p.decimales : "—";
 }
 
@@ -166,7 +166,7 @@ const nota = (...partes: (string | null)[]) => partes.filter(Boolean).join(" · 
 function FilaCompra({ c, abierta, onOpen }: { c: Compra; abierta: boolean; onOpen: () => void }) {
   const e = c.estado;
   const comun = { tipo: "compra" as const, id: c.id, titulo: c.titulo ?? tq.compra, tramos: tramosDeCompra(c), abierta, onOpen };
-  const interes = c.interes > 0 ? tl.conInteres(money(c.interes, c.divisa)) : tq.sinIntereses;
+  const interes = c.interes > 0 ? tl.conInteres(moneyCompleto(c.interes, c.divisa)) : tq.sinIntereses;
   if (e.tipo === "terminada") {
     return <FilaCuota {...comun} cifra={<span className="cuo-fin">{tq.pagada}</span>} va={tq.cuotaDe(c.cuotas, c.cuotas)} apagada />;
   }
@@ -176,9 +176,9 @@ function FilaCompra({ c, abierta, onOpen }: { c: Compra; abierta: boolean; onOpe
         {...comun}
         nota={nota(interes, tq.termina(mes(c.termina)))}
         rotulo={tl.alMes}
-        cifra={<Monto importe={c.calendario[0]?.cuota} divisa={c.divisa} className="amt" />}
+        cifra={<MontoCompleto importe={c.calendario[0]?.cuota} divisa={c.divisa} className="amt" />}
         va={tq.empieza(mes(e.fecha))}
-        queda={tl.quedanDe(money(c.total, c.divisa), money(c.total, c.divisa))}
+        queda={tl.quedanDe(moneyCompleto(c.total, c.divisa), moneyCompleto(c.total, c.divisa))}
       />
     );
   }
@@ -187,9 +187,9 @@ function FilaCompra({ c, abierta, onOpen }: { c: Compra; abierta: boolean; onOpe
       {...comun}
       nota={nota(interes, tq.termina(mes(c.termina)))}
       rotulo={tl.alMes}
-      cifra={<Monto importe={e.cuota} divisa={c.divisa} className="amt" />}
+      cifra={<MontoCompleto importe={e.cuota} divisa={c.divisa} className="amt" />}
       va={tq.cuotaDe(e.numero, c.cuotas)}
-      queda={tl.quedanDe(money(e.quedan, c.divisa), money(c.total, c.divisa))}
+      queda={tl.quedanDe(moneyCompleto(e.quedan, c.divisa), moneyCompleto(c.total, c.divisa))}
     />
   );
 }
@@ -202,8 +202,8 @@ function FilaPrestamo({ p, abierta, onOpen }: { p: Prestamo; abierta: boolean; o
       {...comun}
       nota={p.estado === "pausado" ? tq.pausado : nota(tl.proximaEl(diaCorto(p.proxima.fecha)), tq.terminas(mes(p.termina)))}
       rotulo={tl.alMes}
-      cifra={<Monto importe={p.cuota} divisa={p.divisa} className="amt" />}
-      queda={tq.debesMonto(money(p.debes, p.divisa))}
+      cifra={<MontoCompleto importe={p.cuota} divisa={p.divisa} className="amt" />}
+      queda={tq.debesMonto(moneyCompleto(p.debes, p.divisa))}
       apagada={p.estado === "pausado"}
     />
   );
@@ -213,16 +213,16 @@ function FilaPrestamo({ p, abierta, onOpen }: { p: Prestamo; abierta: boolean; o
 function FilaVenta({ v, persona, abierta, onOpen }: { v: Venta; persona: string | null; abierta: boolean; onOpen: () => void }) {
   const a = v.actual;
   const comun = { tipo: "venta" as const, id: v.id, titulo: nota(named(v.titulo), persona), tramos: tramosDeVenta(v), abierta, onOpen };
-  if (!a) return <FilaCuota {...comun} cifra={<span className="cuo-fin">{tq.cobrada}</span>} va={tq.cuotaDe(v.cuotas, v.cuotas)} queda={money(v.total, v.divisa)} />;
+  if (!a) return <FilaCuota {...comun} cifra={<span className="cuo-fin">{tq.cobrada}</span>} va={tq.cuotaDe(v.cuotas, v.cuotas)} queda={moneyCompleto(v.total, v.divisa)} />;
   const esteMes = v.este_mes > 0;
   return (
     <FilaCuota
       {...comun}
       nota={a.estado === "atrasada" ? <span className="cuo-tarde">{tq.atrasada(a.dias)}</span> : tl.proximaEl(diaCorto(a.fecha))}
       rotulo={esteMes ? tq.enEsteMes : tl.alMes}
-      cifra={<Monto importe={esteMes ? v.este_mes : a.monto} divisa={v.divisa} signo className="amt in" />}
+      cifra={<MontoCompleto importe={esteMes ? v.este_mes : a.monto} divisa={v.divisa} signo className="amt in" />}
       va={tq.cuotaDe(a.numero, v.cuotas)}
-      queda={tl.quedanDe(money(v.faltan, v.divisa), money(v.total, v.divisa))}
+      queda={tl.quedanDe(moneyCompleto(v.faltan, v.divisa), moneyCompleto(v.total, v.divisa))}
     />
   );
 }
@@ -244,7 +244,7 @@ function LoQuePagas({ compras, abierta, abrir }: { compras: Compras } & Abrir) {
           {una ? null : (
             <h3 className="cuo-h">
               <span>{named(g.tarjeta)}</span>
-              <Monto importe={g.este_mes} divisa={g.divisa} className="amt" />
+              <MontoCompleto importe={g.este_mes} divisa={g.divisa} className="amt" />
             </h3>
           )}
           <div className="cuo-filas">
@@ -252,7 +252,7 @@ function LoQuePagas({ compras, abierta, abrir }: { compras: Compras } & Abrir) {
               <FilaCompra key={c.id} c={c} abierta={abierta === c.id} onOpen={() => abrir(c.id)} />
             ))}
           </div>
-          <p className="cuo-nota amt-s">{tq.porVenir(money(g.por_venir, g.divisa))}</p>
+          <p className="cuo-nota amt-s">{tq.porVenir(moneyCompleto(g.por_venir, g.divisa))}</p>
         </div>
       ))}
     </section>
@@ -277,10 +277,10 @@ function LoQueTePagan({ ventas, hoy, personas, abierta, abrir }: { ventas: Venta
           <span>{tq.tePagan(nombreDelMes(hoy))}</span>
           {resumen.map((r) => (
             <div key={r.divisa}>
-              <Monto importe={r.este_mes} divisa={r.divisa} tam="media" className="amt in" />
+              <MontoCompleto importe={r.este_mes} divisa={r.divisa} tam="media" className="amt in" />
               <small className="amt-s">
-                {r.atrasado > 0 ? <span className="cuo-tarde">{tq.atrasados(money(r.atrasado, r.divisa))} · </span> : null}
-                {tq.faltaCobrar(money(r.falta, r.divisa))}
+                {r.atrasado > 0 ? <span className="cuo-tarde">{tq.atrasados(moneyCompleto(r.atrasado, r.divisa))} · </span> : null}
+                {tq.faltaCobrar(moneyCompleto(r.falta, r.divisa))}
               </small>
             </div>
           ))}
@@ -300,7 +300,7 @@ function LoQueTePagan({ ventas, hoy, personas, abierta, abrir }: { ventas: Venta
 function Consejo({ c }: { c: Compra }) {
   return (
     <GotaDice>
-      <b>{tl.termina(c.titulo ?? tq.compra, enFrase(mesLargo(c.termina)))}</b> <span className="amt-s">{tl.desde(nombreDelMes(mesSiguiente(c.termina)), money(c.cuota, c.divisa))}</span>
+      <b>{tl.termina(c.titulo ?? tq.compra, enFrase(mesLargo(c.termina)))}</b> <span className="amt-s">{tl.desde(nombreDelMes(mesSiguiente(c.termina)), moneyCompleto(c.cuota, c.divisa))}</span>
     </GotaDice>
   );
 }
@@ -353,7 +353,7 @@ function FilaCalendario({ titulo, detalle, importe, divisa, estado, toca, icono,
         <span>{detalle}</span>
       </span>
       <span className="cuo-m">
-        <span className="amt">{money(importe, divisa)}</span>
+        <span className="amt">{moneyCompleto(importe, divisa)}</span>
         {estado}
       </span>
     </li>
@@ -391,16 +391,16 @@ export function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDe
     <>
       <div className="det-top">
         <b>{c.titulo ?? tq.compra}</b>
-        <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+        <MontoCompleto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
         <Tramos llenos={tramosDeCompra(c)} apagada={c.estado.tipo === "terminada"} />
         <span className="fade">{[named(c.tarjeta), dia(c.fecha), c.tea > 0 ? tq.tea(tasa(c.tea)) : tq.sinIntereses].join(" · ")}</span>
       </div>
       <Datos
         filas={[
-          [tq.cuota, money(c.cuota, c.divisa), true],
-          c.interes > 0 ? [tq.interesTotal, money(c.interes, c.divisa), true] : null,
-          [tq.pagasEnTotal, money(c.total, c.divisa), true],
-          c.adelantadas > 0 ? [ta.yaAdelantaste, money(c.monto_adelantado, c.divisa), true] : null,
+          [tq.cuota, moneyCompleto(c.cuota, c.divisa), true],
+          c.interes > 0 ? [tq.interesTotal, moneyCompleto(c.interes, c.divisa), true] : null,
+          [tq.pagasEnTotal, moneyCompleto(c.total, c.divisa), true],
+          c.adelantadas > 0 ? [ta.yaAdelantaste, moneyCompleto(c.monto_adelantado, c.divisa), true] : null,
         ]}
       />
       <Calendario titulo={tq.calendario}>
@@ -433,7 +433,7 @@ function FilaPrestamoCal({ f, p, completa }: { f: CuotaDePrestamo; p: Prestamo; 
           {estado === "pendiente" ? null : <span className={completa ? "solo-lectores" : undefined}>{estado === "pagada" ? tq.cuotaPagada : tq.cuotaProxima}</span>}
           {completa ? (
             <span className="amt-s">
-              {tq.capital} {money(f.capital, p.divisa)} · {tq.interes} {money(f.interes, p.divisa)}
+              {tq.capital} {moneyCompleto(f.capital, p.divisa)} · {tq.interes} {moneyCompleto(f.interes, p.divisa)}
             </span>
           ) : null}
         </>
@@ -467,7 +467,7 @@ function DetallePrestamo({ p }: { p: Prestamo }) {
         ) : (
           <>
             <span className="fade">{tq.debes}</span>
-            <Monto importe={p.debes} divisa={p.divisa} className="amt det-amt" />
+            <MontoCompleto importe={p.debes} divisa={p.divisa} className="amt det-amt" />
             <Tramos llenos={tramosDePrestamo(p)} apagada={p.estado === "pausado"} />
             <span className="fade">
               {[p.estado === "pausado" ? tq.pausado : null, tq.pagadasDe(p.pagadas, p.cuotas), tq.terminas(mes(p.termina))].filter(Boolean).join(" · ")}
@@ -478,20 +478,20 @@ function DetallePrestamo({ p }: { p: Prestamo }) {
       {p.proxima ? (
         <div className="det-list cuo-prox">
           <span>{tq.proxima(p.proxima.numero, p.cuotas)}</span>
-          <Monto importe={p.cuota} divisa={p.divisa} className="amt" />
+          <MontoCompleto importe={p.cuota} divisa={p.divisa} className="amt" />
           <span>{p.cuenta ? tq.desde(dia(p.proxima.fecha), p.cuenta) : dia(p.proxima.fecha)}</span>
         </div>
       ) : null}
       <Datos
         filas={
           fin
-            ? [[tq.monto, money(p.monto, p.divisa), true], [tq.cuotas, String(p.cuotas)], [tq.teaRotulo, tasa(p.tea)]]
-            : [[tq.pagado, money(p.pagado, p.divisa), true], [tq.interesFalta, money(p.interes_que_falta, p.divisa), true], [tq.teaRotulo, tasa(p.tea)]]
+            ? [[tq.monto, moneyCompleto(p.monto, p.divisa), true], [tq.cuotas, String(p.cuotas)], [tq.teaRotulo, tasa(p.tea)]]
+            : [[tq.pagado, moneyCompleto(p.pagado, p.divisa), true], [tq.interesFalta, moneyCompleto(p.interes_que_falta, p.divisa), true], [tq.teaRotulo, tasa(p.tea)]]
         }
       />
       {!fin && p.otros_cargos !== 0 ? (
         <p className="fade small">
-          <span className="amt-s">{tq.otrosCargos(money(p.otros_cargos, p.divisa))}</span>
+          <span className="amt-s">{tq.otrosCargos(moneyCompleto(p.otros_cargos, p.divisa))}</span>
           {p.tcea !== null ? ` · ${tq.tcea(tasa(p.tcea))}` : ""}
         </p>
       ) : null}
@@ -523,10 +523,10 @@ function DetalleVenta({ v, personas }: { v: Venta; personas: Personas }) {
       <div className="det-top">
         <b>{named(v.titulo)}</b>
         <span className="fade">{a ? tq.teFalta : tq.cobrasteTodo}</span>
-        <Monto importe={a ? v.faltan : v.total} divisa={v.divisa} className="amt det-amt" />
+        <MontoCompleto importe={a ? v.faltan : v.total} divisa={v.divisa} className="amt det-amt" />
         <Tramos llenos={tramosDeVenta(v)} entra />
-        {a ? <span className="amt-s">{tq.proximaCuota(a.numero, v.cuotas, money(a.falta, v.divisa), diaCorto(a.fecha))}</span> : null}
-        <span className="fade amt-s">{tq.cobraste(money(v.cobrado, v.divisa), money(v.total, v.divisa), mes(v.termina))}</span>
+        {a ? <span className="amt-s">{tq.proximaCuota(a.numero, v.cuotas, moneyCompleto(a.falta, v.divisa), diaCorto(a.fecha))}</span> : null}
+        <span className="fade amt-s">{tq.cobraste(moneyCompleto(v.cobrado, v.divisa), moneyCompleto(v.total, v.divisa), mes(v.termina))}</span>
       </div>
       <Datos
         filas={[
@@ -681,7 +681,7 @@ function HojaFormCuotas({ modo, tarjetas, hoy, onCerrar, onGuardado }: {
         {c ? (
           <div className="det-top">
             <b>{c.titulo ?? tq.compra}</b>
-            <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+            <MontoCompleto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
             <span className="fade">{[named(c.tarjeta), dia(c.fecha)].join(" · ")}</span>
           </div>
         ) : (
@@ -758,9 +758,9 @@ function HojaFormCuotas({ modo, tarjetas, hoy, onCerrar, onGuardado }: {
         {p ? (
           <Datos
             filas={[
-              [tq.cuota, money(p.cuota, divisa), true],
-              p.interes > 0 ? [tq.interesTotal, money(p.interes, divisa), true] : null,
-              [tq.pagasEnTotal, money(p.total, divisa), true],
+              [tq.cuota, moneyCompleto(p.cuota, divisa), true],
+              p.interes > 0 ? [tq.interesTotal, moneyCompleto(p.interes, divisa), true] : null,
+              [tq.pagasEnTotal, moneyCompleto(p.total, divisa), true],
             ]}
           />
         ) : null}
@@ -815,10 +815,10 @@ function HojaQuitar({ c, onCerrar, onQuitada }: { c: Compra; onCerrar: () => voi
       <div className="fm-form">
         <div className="det-top">
           <b>{c.titulo ?? tq.compra}</b>
-          <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+          <MontoCompleto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
           <span className="fade">{[named(c.tarjeta), tq.pagadasDe(c.cuotas - pendientes.length, c.cuotas)].join(" · ")}</span>
         </div>
-        {pendientes.length > 0 ? <p className="cuo-impacto amt-s">{te.impacto(pendientes.length, money(falta, c.divisa))}</p> : null}
+        {pendientes.length > 0 ? <p className="cuo-impacto amt-s">{te.impacto(pendientes.length, moneyCompleto(falta, c.divisa))}</p> : null}
         <p className="fm-nota">{te.quitarMensaje}</p>
         {error ? (
           <p className="fm-error" role="alert">
@@ -874,7 +874,7 @@ export function HojaAdelantar({ c, onCerrar, onAdelantada }: { c: Compra; onCerr
       <div className="fm-form">
         <div className="det-top">
           <b>{c.titulo ?? tq.compra}</b>
-          <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+          <MontoCompleto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
           <span className="fade">{[named(c.tarjeta), c.tea > 0 ? tq.tea(tasa(c.tea)) : tq.sinIntereses].join(" · ")}</span>
         </div>
         <p className="fm-nota">{ta.intro}</p>
@@ -897,8 +897,8 @@ export function HojaAdelantar({ c, onCerrar, onAdelantada }: { c: Compra; onCerr
             <p className="fm-nota cuo-max">{ta.maximo(maximo)}</p>
             <Datos
               filas={[
-                [ta.pagasAhora, <b key="p">{money(a.pagas_ahora, c.divisa)}</b>, true],
-                a.interes_ahorrado > 0 ? [ta.interesAhorrado, money(a.interes_ahorrado, c.divisa), true] : null,
+                [ta.pagasAhora, <b key="p">{moneyCompleto(a.pagas_ahora, c.divisa)}</b>, true],
+                a.interes_ahorrado > 0 ? [ta.interesAhorrado, moneyCompleto(a.interes_ahorrado, c.divisa), true] : null,
                 [ta.quedan, String(a.quedan)],
                 a.nueva_ultima ? [ta.nuevaUltima, dia(a.nueva_ultima)] : null,
               ]}

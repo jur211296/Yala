@@ -25,6 +25,7 @@ import { Comparacion, tramosDe } from "../panel/GraficaGasto";
 import { acumulado, anteriorEntero, esUnMes } from "../panel/gasto";
 import { ResumenTendenciasIA } from "../panel/InsightsIA";
 import { mesEnFrase, prefs } from "../preferencias";
+import { cifraCorta } from "../registro";
 import { Desactualizado, NoCargo, ultimoPedido } from "../Shell";
 import { calendarioDeGasto } from "./calculos";
 import { Cambio } from "./Distribucion";
@@ -43,7 +44,7 @@ type Vista = "total" | "cuenta" | "divisa";
 export type SeisMeses = Pick<Estadisticas, "tendencias" | "necesidades_mes" | "tendencias_aproximado">;
 
 /** `variationPct` del núcleo: sin anterior, no hay variación. */
-const variacion = (actual: number, antes: number): number | null => (antes === 0 ? null : Math.round(((actual - antes) / Math.abs(antes)) * 10_000) / 100);
+const variacion = (actual: number, antes: number): number | null => (antes === 0 ? null : ((actual - antes) / Math.abs(antes)) * 100);
 
 const fecha = (dia: string) => new Date(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), o);
@@ -279,8 +280,6 @@ const Esperando = ({ alto }: { alto: number }): ReactNode => (
 /** «Día a día»: cuánto se gastó cada día, más fuerte cuanto más. Tocar uno abre sus registros. */
 function Calendario({ d, mesEntero, onDia }: { d: Data; mesEntero: boolean; onDia: (dia: string) => void }) {
   const { huecos, celdas } = calendarioDeGasto(d.total.tramos, d.calendario, mesEntero);
-  const entero = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
-  const compacto = new Intl.NumberFormat(locale(), { notation: "compact", maximumFractionDigits: 1 });
   const largo = fmt({ weekday: "long", day: "numeric", month: "long" });
   return (
     <>
@@ -297,7 +296,7 @@ function Calendario({ d, mesEntero, onDia }: { d: Data; mesEntero: boolean; onDi
           const dentro = (
             <>
               <b>{Number(c.dia.slice(8, 10))}</b>
-              {c.gasto > 0 ? <small className="est-m">{(c.gasto >= 10_000 ? compacto : entero).format(c.gasto)}</small> : null}
+              {c.gasto > 0 ? <small className="est-m">{cifraCorta(c.gasto)}</small> : null}
             </>
           );
           const clase = `est-dia k${c.nivel}${c.dia === d.calendario.hoy ? " hoy" : ""}${c.futuro ? " futuro" : ""}`;

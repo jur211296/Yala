@@ -730,8 +730,9 @@
   font-weight: 400;
   color: var(--ink2);
 }
-.monto .m-tras {
-  margin-left: 0.1em;
+/* Un símbolo árabe («د.إ») no le da la vuelta a la cifra que lleva al lado. */
+.monto .m-c {
+  unicode-bidi: isolate;
 }
 .monto:is(.media, .grande, .principal) {
   line-height: 1.15;

@@ -13,13 +13,13 @@
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
 import type { ReactNode } from "react";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tRegistros as tr0 } from "../i18n/areas/registros";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import type { Movimiento } from "./api";
-import { dayLabel, money } from "./format";
-import { Monto } from "./Monto";
+import { dayLabel, moneyCompleto } from "./format";
+import { Monto, MontoCompleto } from "./Monto";
 import { etiquetasVisibles, formatoTasa, muestraNecesidad, subtituloDe, tituloDe } from "./registro";
 import "./calendario.css";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
@@ -58,7 +58,7 @@ export function CirculoRegistro({ m, grande }: { m: Movimiento; grande?: boolean
 
 function CifraRegistro({ m }: { m: Movimiento }) {
   const ingreso = m.tipo === "ingreso";
-  return <Monto importe={m.importe} divisa={m.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />;
+  return <MontoCompleto importe={m.importe} divisa={m.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />;
 }
 
 /** Hasta tres etiquetas y «+N», como la fila de la app; el lector de pantalla oye también las que no se ven. */
@@ -182,19 +182,19 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
           <small className="det-sub">{td.sinTasaDelDia}</small>
         ) : (
           <span className="det-doble">
-            <b>≈ {money(c.importe, c.divisa)}</b>
-            {c.tasa > 0 ? <small className="det-sub">{td.tc(formatoTasa(c.tasa, locale()))}</small> : null}
+            <b>≈ {moneyCompleto(c.importe, c.divisa)}</b>
+            {c.tasa > 0 ? <small className="det-sub">{td.tc(formatoTasa(c.tasa, localeNumeros()))}</small> : null}
           </span>
         ),
     });
   }
   const r = extra?.reparto;
   if (r) {
-    if (r.pagaste !== null) rows.push({ k: td.pagaste, v: money(r.pagaste, m.divisa), id: "pagaste" });
-    rows.push({ k: td.tuParte, v: money(r.tu_parte, m.divisa), id: "tu-parte" });
-    if (r.te_deben !== null) rows.push({ k: td.teDeben, v: money(r.te_deben, m.divisa), id: "te-deben" });
+    if (r.pagaste !== null) rows.push({ k: td.pagaste, v: moneyCompleto(r.pagaste, m.divisa), id: "pagaste" });
+    rows.push({ k: td.tuParte, v: moneyCompleto(r.tu_parte, m.divisa), id: "tu-parte" });
+    if (r.te_deben !== null) rows.push({ k: td.teDeben, v: moneyCompleto(r.te_deben, m.divisa), id: "te-deben" });
   } else if (extra?.monto_total != null) {
-    rows.push({ k: td.montoTotal, v: money(extra.monto_total, m.divisa), id: "monto-total" });
+    rows.push({ k: td.montoTotal, v: moneyCompleto(extra.monto_total, m.divisa), id: "monto-total" });
   }
   if (extra?.pago_planificado) rows.push({ k: td.pagosPlanificados, v: extra.pago_planificado, id: "pago" });
   if (extra?.metas.length) rows.push({ k: td.metas, v: extra.metas.join(", "), id: "metas" });
@@ -217,7 +217,7 @@ export function DetalleRegistro({ m, acciones, extra = null, pie }: { m: Movimie
       <div className="det-top">
         <CirculoRegistro m={m} grande />
         <b>{tituloDe(m)}</b>
-        <Monto importe={m.importe} divisa={m.divisa} signo={m.tipo === "ingreso"} className={`amt det-amt${m.tipo === "ingreso" ? " in" : ""}`} />
+        <MontoCompleto importe={m.importe} divisa={m.divisa} signo={m.tipo === "ingreso"} className={`amt det-amt${m.tipo === "ingreso" ? " in" : ""}`} />
       </div>
       <div className="det-list det-reg">
         {rows.map((r, i) => (

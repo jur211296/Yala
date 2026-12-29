@@ -12,7 +12,7 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowUp, ArrowUpRight, ChevronRight, Download, Table2, X } from "lucide-react";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tFlujo } from "../i18n/areas/flujo";
 import { tReportes as tr } from "../i18n/areas/reportes";
@@ -21,6 +21,7 @@ import { round2 } from "../../../../shared-core/src/logic/types";
 import { escribirPeriodo, formaDelRango, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "../../worker/lecturas/periodos";
 import { getJson } from "./api";
 import { csvEscaped } from "./csv";
+import { magnitudDelCambio, textoDelCambio } from "./estadisticas/cambio";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
 import { FlujoDeCaja } from "./FlujoDeCaja";
 import { moneyParts, todayKey } from "./format";
@@ -263,21 +264,21 @@ function conHuecos(plantilla: string, ...piezas: ReactNode[]): ReactNode {
   return plantilla.split(/(%\d\$@|%@)/).map((x, i) => <Fragment key={i}>{/^%(\d\$)?@$/.test(x) ? piezas[x === "%@" ? 0 : Number(x[1]) - 1] : x}</Fragment>);
 }
 
-const entero = (v: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(v);
+const entero = (v: number) => new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 }).format(v);
 const enPorciento = (v: number) => `${entero(v)}\u00a0%`;
 
 /** Un importe sin decimales, para leer de corrido. Menos de uno va entero: redondeado diría cero. */
 function Redondo({ importe, divisa }: { importe: number; divisa: string }) {
   const chico = importe !== 0 && Math.abs(importe) < 1;
   const p = moneyParts(chico ? importe : Math.round(importe), divisa);
-  return <span className="amt-s rep-red">{p ? `${p.signo}${p.antes}${p.entero}${chico ? p.decimales : ""}${p.despues}` : "—"}</span>;
+  return <span className="amt-s rep-red">{p ? `${p.antes}${p.signo}${p.entero}${chico ? p.decimales : ""}` : "—"}</span>;
 }
 
-/** El cambio con su flecha: turquesa si mejora, ámbar si un gasto subió. `texto`: lo que cambió, si no es un %. */
-function Flecha({ sube, bien, children }: { sube: boolean; bien: boolean; children: ReactNode }) {
+/** El cambio con su flecha: turquesa si mejora, ámbar si un gasto subió, gris si apenas cambió. `texto`: lo que cambió, si no es un %. */
+function Flecha({ sube, bien, menor, children }: { sube: boolean; bien: boolean; menor?: boolean; children: ReactNode }) {
   const Icono = sube ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={`rep-cam ${bien ? "bien" : "ojo"}`}>
+    <span className={menor ? "rep-cam" : `rep-cam ${bien ? "bien" : "ojo"}`}>
       <Icono aria-hidden={true} focusable={false} />
       <span className="solo-lectores">{sube ? "+" : "−"}</span>
       {children}
@@ -287,13 +288,13 @@ function Flecha({ sube, bien, children }: { sube: boolean; bien: boolean; childr
 
 function Cambio({ ahora, antes, ingreso }: { ahora: number; antes: number | null; ingreso: boolean }) {
   const c = round2(ahora - (antes ?? 0));
-  if (c === 0) return <span className="rep-cam">{tr.igual}</span>;
-  if (!antes) return <span className="rep-cam">{tr.nuevo}</span>;
-  const p = Math.round((Math.abs(c) / Math.abs(antes)) * 100);
-  if (p === 0) return <span className="rep-cam">{tr.igual}</span>;
+  if (!antes) return <span className="rep-cam">{c === 0 ? "—" : tr.nuevo}</span>;
+  const variacion = (c / Math.abs(antes)) * 100;
+  const magnitud = magnitudDelCambio(variacion);
+  if (magnitud === "igual") return <span className="rep-cam">{tr.igual}</span>;
   return (
-    <Flecha sube={c > 0} bien={c > 0 === ingreso}>
-      {enPorciento(p)}
+    <Flecha sube={c > 0} bien={c > 0 === ingreso} menor={magnitud === "menor"}>
+      {textoDelCambio(variacion)}
     </Flecha>
   );
 }

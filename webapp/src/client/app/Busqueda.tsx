@@ -22,7 +22,7 @@ import { CreditCard, X } from "lucide-react";
 import { texts } from "../i18n";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { anotarReciente, borrarRecientes, getJson, recientes, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
-import { dayLabel, money, named } from "./format";
+import { dayLabel, moneyCompleto, named } from "./format";
 import { Icons } from "./icons";
 import { Hoja } from "./Hoja";
 import { Gota } from "./mascota/Gota";
@@ -216,7 +216,7 @@ export function Busqueda({
         hint: [dayLabel(m.fecha), m.categoria].filter(Boolean).join(" · "),
         circulo: true,
         icon: deSimbolo(m.icono, m.color),
-        amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{money(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
+        amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{moneyCompleto(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
         run: conTexto(() => {
           recordar(m);
           onDetalle(m.id);

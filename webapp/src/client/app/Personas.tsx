@@ -20,11 +20,11 @@ import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { Avatar } from "./Avatar";
 import { DividirBoleta } from "./DividirBoleta";
 import type { Dinero } from "./api";
-import { money, shortDate } from "./format";
+import { moneyCompleto, shortDate } from "./format";
 import { Abierto, Cabecera, EncabezadoDeLista, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SaldoDeFila, SettleSheet, Skeleton, TABS, useAbierto, who, type ListaGrupos, type Pedido, type Tab } from "./Grupos";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
-import { Monto } from "./Monto";
+import { MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
 
 const t = texts();
@@ -89,7 +89,7 @@ function Lista({ data, abierto, onOpen, verLiquidadas, onLiquidadas }: {
 function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
   const { teDebe, debes } = cifra(data.cortes, filtro);
   const aprox = divisasAproximadas(data.cortes, filtro);
-  const texto = (d: Dinero) => `${aprox.has(d.divisa) ? "≈ " : ""}${money(d.importe, d.divisa)}`;
+  const texto = (d: Dinero) => `${aprox.has(d.divisa) ? "≈ " : ""}${moneyCompleto(d.importe, d.divisa)}`;
   const meDebe = teDebe.length > 0;
   const lado = meDebe ? teDebe : debes;
   const principal = lado[0];
@@ -114,7 +114,7 @@ function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string
         {principal ? (
           <span className={`amt per-monto${meDebe ? " in" : ""}`}>
             {aprox.has(principal.divisa) ? "≈ " : ""}
-            <Monto importe={principal.importe} divisa={principal.divisa} tam="grande" />
+            <MontoCompleto importe={principal.importe} divisa={principal.divisa} tam="grande" />
           </span>
         ) : null}
         {demas.length > 0 || frase ? <span className="amt-s">{[demas.length > 0 ? `+ ${demas.join(" + ")}` : null, frase].filter(Boolean).join(" · ")}</span> : null}
@@ -124,12 +124,12 @@ function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string
 }
 
 function FilaPrestamo({ p }: { p: Prestamo }) {
-  const abono = (p.sentido === "lePreste" ? tp.abono : tp.abonaste)(money(p.abonado, p.divisa), money(p.importe, p.divisa));
+  const abono = (p.sentido === "lePreste" ? tp.abono : tp.abonaste)(moneyCompleto(p.abonado, p.divisa), moneyCompleto(p.importe, p.divisa));
   return (
     <li className="per-pre">
       <div className="per-pre-l">
         <b>{tp.prestamoDel(shortDate(p.fecha))}</b>
-        <span className={p.sentido === "lePreste" ? "amt in" : "amt"}>{money(p.pendiente, p.divisa)}</span>
+        <span className={p.sentido === "lePreste" ? "amt in" : "amt"}>{moneyCompleto(p.pendiente, p.divisa)}</span>
       </div>
       <span className="per-sub">{[p.sentido === "lePreste" ? tp.lePreste : tp.mePresto, p.nota].filter(Boolean).join(" · ")}</span>
       {p.abonado > 0 ? (
@@ -169,7 +169,7 @@ function Prestamos({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
           <li className="per-pre" key={divisa}>
             <div className="per-pre-l">
               <b>{conGrupos ? tp.resto : tp.sinGrupo}</b>
-              <span className={resto > 0 ? "amt in" : "amt"}>{(resto > 0 ? tp.teDebe : tp.leDebes)(money(Math.abs(resto) / 100, divisa))}</span>
+              <span className={resto > 0 ? "amt in" : "amt"}>{(resto > 0 ? tp.teDebe : tp.leDebes)(moneyCompleto(Math.abs(resto) / 100, divisa))}</span>
             </div>
           </li>
         ))}
@@ -272,7 +272,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
                   </span>
                   <span className={p.pagasTu ? "amt" : "amt in"}>
                     {p.corte.convertido ? "≈ " : ""}
-                    <Monto importe={p.importe} divisa={p.divisa} />
+                    <MontoCompleto importe={p.importe} divisa={p.divisa} />
                   </span>
                   {puede ? (
                     <span className="gru-deuda-b">

@@ -188,7 +188,25 @@ export function texts(): Texts {
   return current;
 }
 
-/** Para formatear importes y fechas con `Intl`. El español base sigue en `es-PE`: soles con «S/», como en la app. */
+/**
+ * De dónde salen los puntos y las comas de un número: de la región del navegador, como la app los toma de la del teléfono
+ * (AJU-46). Con Yala en español, un navegador de España escribe «1.234,50» y uno de Perú, «1,234.50». Sin región (un
+ * navegador que solo dice «es»), los del idioma de la página. Siempre con cifras latinas.
+ */
+export function localeNumeros(): string {
+  const etiquetas = typeof navigator === "undefined" ? [] : navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const etiqueta of etiquetas) {
+    try {
+      const l = new Intl.Locale(etiqueta, { numberingSystem: "latn" });
+      if (l.region) return l.toString();
+    } catch {
+      // Una etiqueta que `Intl` no entiende: la siguiente.
+    }
+  }
+  return locale();
+}
+
+/** Para formatear fechas y nombres con `Intl`; los números, con `localeNumeros()`. El español base sigue en `es-PE`: soles con «S/», como en la app. */
 export function locale(): string {
   switch (currentLang) {
     case "es":

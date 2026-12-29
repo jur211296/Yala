@@ -1,8 +1,8 @@
 /**
  * Lote 1 de «Yala web como la app» (base visual).
  *
- * 1. `Monto` dibuja el mismo texto que `money()` de antes, en los 16 idiomas: copiar, buscar y los lectores de pantalla
- *    no cambian. La referencia es una copia literal del `money()` anterior al lote.
+ * 1. `Monto` dibuja el mismo texto que `money()`, partido en símbolo, entero y decimales. La forma del monto (la de la
+ *    app en los 16 idiomas) la fija `paridad-nuevo-registro-y-montos/formato.test.ts`.
  * 2. El tema se guarda en el navegador y se pone en `<html>`; sin almacenamiento, «Como el sistema».
  * 3. Los colores: cada tema define TODAS las variables (si a uno le falta una, hereda la del claro y sale un texto
  *    oscuro sobre fondo oscuro), y `app.css` no tiene colores por sistema que ignoren el tema elegido en Ajustes.
@@ -12,7 +12,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { LANGS, loadLang, loadTexts, locale } from "../src/client/i18n";
+import { LANGS, loadLang, loadTexts } from "../src/client/i18n";
 import { money, moneyParts } from "../src/client/app/format";
 import { aplicarTema, guardarTema, temaElegido, temaEsOscuro, TEMAS } from "../src/client/tema";
 
@@ -31,65 +31,18 @@ afterEach(() => {
   delete g.document;
 });
 
-/**
- * El `money()` de antes del lote, copiado tal cual, con los dos cambios del lote 11 de la auditoría (preferencias): miles
- * desde cuatro cifras en todos los idiomas (`useGrouping: "always"`) y sin signo en lo que se pinta como cero.
- */
-function moneyAntes(amount: number | null | undefined, currency: string | null | undefined, opts: { sign?: boolean } = {}): string {
-  if (amount == null || !Number.isFinite(amount)) return "—";
-  const code = currency && /^[A-Z]{3}$/.test(currency) ? currency : null;
-  const abs = Math.abs(amount);
-  let s: string;
-  try {
-    if (code) {
-      const parts = new Intl.NumberFormat(locale(), { style: "currency", currency: code, currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" as unknown as boolean }).formatToParts(abs);
-      s = parts
-        .map((p) => (p.type === "currency" && code === "PEN" ? "S/" : p.value))
-        .join("")
-        .replace(/^S\/(?=\d)/, "S/ ");
-    } else {
-      s = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" as unknown as boolean }).format(abs);
-    }
-  } catch {
-    s = `${abs.toFixed(2)} ${code ?? ""}`.trim();
-  }
-  if (Number(abs.toFixed(2)) === 0) return s;
-  if (amount < 0) return `−${s}`;
-  return opts.sign && amount > 0 ? `+${s}` : s;
-}
-
-const IMPORTES = [0, 0.5, 12.9, -1420.3, 55997.65, 1234567.891, -0.004];
-const DIVISAS = ["PEN", "USD", "EUR", "JPY", "BRL", "GBP", "MXN", null, "xx"];
-
-describe("Monto: mismo texto que antes", () => {
-  it.each(LANGS.map((l) => l.code))("en %s", async (code) => {
-    g.localStorage = memStorage();
-    (g.localStorage as ReturnType<typeof memStorage>).setItem("yala-web-idioma", code);
-    await loadTexts();
-    for (const imp of IMPORTES) {
-      for (const div of DIVISAS) {
-        for (const sign of [false, true]) {
-          expect(money(imp, div, { sign }), `${imp} ${div} ${sign}`).toBe(moneyAntes(imp, div, { sign }));
-        }
+describe("Monto: el mismo texto que money()", () => {
+  it("separa símbolo, signo, entero y decimales como la app", () => {
+    expect(moneyParts(55997.65, "PEN")).toEqual({ antes: "S/\u00a0", signo: "", entero: "55,997", decimales: ".65" });
+    expect(moneyParts(-12.5, "PEN")).toEqual({ antes: "S/\u00a0", signo: "-", entero: "12", decimales: ".50" });
+    for (const imp of [0, 0.5, -1420.3, 1234567.891, -0.004]) {
+      for (const div of ["PEN", "USD", "EUR", null, "xx"]) {
+        const p = moneyParts(imp, div, { sign: true })!;
+        expect(p.antes + p.signo + p.entero + p.decimales).toBe(money(imp, div, { sign: true }));
       }
     }
     expect(money(null, "PEN")).toBe("—");
     expect(money(Number.NaN, "PEN")).toBe("—");
-  });
-
-  it("separa símbolo, entero y decimales como la app", async () => {
-    g.localStorage = memStorage();
-    (g.localStorage as ReturnType<typeof memStorage>).setItem("yala-web-idioma", "es");
-    await loadTexts();
-    // `Intl` separa «S/» con un espacio duro en es-PE.
-    const sol = moneyParts(55997.65, "PEN");
-    expect({ ...sol, antes: sol?.antes.replace(/\s/g, " ") }).toEqual({ signo: "", antes: "S/ ", entero: "55,997", decimales: ".65", despues: "" });
-    expect(moneyParts(-12.5, "PEN")).toMatchObject({ signo: "−", entero: "12", decimales: ".50" });
-    (g.localStorage as ReturnType<typeof memStorage>).setItem("yala-web-idioma", "de");
-    await loadTexts();
-    const de = moneyParts(1234.5, "EUR");
-    expect(de).toMatchObject({ antes: "", entero: "1.234", decimales: ",50" });
-    expect(de?.despues.trim()).toBe("€");
   });
 });
 

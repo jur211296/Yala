@@ -24,9 +24,9 @@ import { getJson } from "./api";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { CifraPrincipal } from "./Cifra";
 import { alNavegar } from "./CuentaDetalle";
-import { money, named } from "./format";
+import { money, moneyCompleto, named } from "./format";
 import { Vacio } from "./mascota/Vacio";
-import { Monto } from "./Monto";
+import { Monto, MontoCompleto } from "./Monto";
 import { leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
 import "./formulario.css";
@@ -121,7 +121,7 @@ function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
   const [importe, divisa] = f.pagado_con ? [f.pagado_con.importe, f.pagado_con.divisa] : [f.importe, f.divisa];
   return (
     <Fila id={f.id} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
-      <Monto importe={importe} divisa={divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
+      <MontoCompleto importe={importe} divisa={divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
       <small className="pgo-e">{f.estado === "proximo" ? (cuando(f.en_dias) ?? textoEstado(f)) : textoEstado(f)}</small>
     </Fila>
   );
@@ -131,7 +131,7 @@ function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
   const ingreso = p.movimiento === "ingreso";
   return (
     <Fila id={p.id} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
-      <Monto importe={p.importe} divisa={p.divisa} signo={ingreso} className="amt" />
+      <MontoCompleto importe={p.importe} divisa={p.divisa} signo={ingreso} className="amt" />
     </Fila>
   );
 }
@@ -140,8 +140,8 @@ function FilaSuscripcion({ s, divisa, abrir, hoy }: { s: Suscripcion; divisa: st
   const proximo = s.proximo_cobro && s.proximo_cobro >= hoy ? s.proximo_cobro : null;
   return (
     <Fila id={s.id} abrir={abrir} categoria={s.categoria} nombre={s.nombre} linea={[freq(s.frecuencia, s.cada), proximo ? t.pag.proximo(fechaCorta(proximo)) : null].filter(Boolean).join(" · ")}>
-      <Monto importe={s.importe} divisa={s.divisa} className="amt" />
-      {s.divisa !== divisa && s.equivalente_mensual_en_divisa_preferida !== null ? <small className="amt-s">≈ {money(s.equivalente_mensual_en_divisa_preferida, divisa)}</small> : null}
+      <MontoCompleto importe={s.importe} divisa={s.divisa} className="amt" />
+      {s.divisa !== divisa && s.equivalente_mensual_en_divisa_preferida !== null ? <small className="amt-s">≈ {moneyCompleto(s.equivalente_mensual_en_divisa_preferida, divisa)}</small> : null}
     </Fila>
   );
 }
