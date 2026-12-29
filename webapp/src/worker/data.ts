@@ -26,6 +26,7 @@ import {
   type ToolCore,
 } from "../../../shared-core/src/toolCore";
 import { UPCOMING_DAYS } from "../../../shared-core/src/webCore";
+import { compartidoDe, paraElSaldo, paraEstadisticas } from "./lecturas/compartido";
 import { distribucionDelMes } from "./lecturas/estadisticas";
 import { proximoCobro } from "./lecturas/pagos";
 import { listaDePresupuestos } from "./lecturas/presupuestos";
@@ -69,16 +70,21 @@ function sinRepetir(ctx: ToolContext): ToolContext {
 /**
  * El Panel: saldos de hoy, entradas y salidas del mes, los últimos cinco registros y las primeras categorías de Distribución,
  * con la misma cuenta que Estadísticas. Si esa última falla, el resto sale igual (`null`).
+ *
+ * Los interruptores de Grupos (`compartido.ts`): con «saldo» apagado sus cuentas siguen en la lista y no en el total; con
+ * «Estadísticas» apagado, el mes va sin ellos. `ultimos` va siempre entero: la página solo mira si hay algún registro.
  */
 export async function panel(ctx: ToolContext) {
   const c = sinRepetir(ctx);
-  const [cuentas, mes, ultimos, distribucion] = await Promise.all([
+  const [cuentas, saldo, mes, ultimos, distribucion] = await Promise.all([
     core("listar_cuentas").run(c, {}),
-    core("resumen_periodo").run(c, { periodo: "mes_actual", top: 5 }),
+    compartidoDe(c.reader).then((x) => (x.saldo ? null : core("listar_cuentas").run(paraElSaldo(c, x), {}))),
+    core("resumen_periodo").run(paraEstadisticas(c), { periodo: "mes_actual", top: 5 }),
     core("buscar_movimientos").run(c, { limite: 5 }),
     distribucionDelMes(c).catch(() => null),
   ]);
-  return { cuentas: await conTarjetas(c, cuentas), mes, ultimos, distribucion };
+  const lista = (await conTarjetas(c, cuentas)) as object;
+  return { cuentas: saldo ? { ...lista, total: (saldo as { total: unknown }).total } : lista, mes, ultimos, distribucion };
 }
 
 /**

@@ -46,6 +46,7 @@ import { tPanel } from "../i18n/areas/panel";
 import { escribirPeriodo, leerPeriodo } from "../../worker/lecturas/periodos";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
+import { leerBandeja } from "./bandejaDeGrupos";
 import { Configurar } from "./Configurar";
 import { alNavegar, HojaCuenta, urlCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
@@ -379,7 +380,7 @@ export function Shell({ me }: { me: Me }) {
     : { filtro: "", d: cuentas, fallo: cuentasError, reintentar: loadCuentas };
   const loadBandeja = useCallback(() => {
     setBandejaError(false);
-    pedirBandeja(getJson<BandejaConTope>("/api/bandeja"), setBandeja, () => setBandejaError(true));
+    pedirBandeja(leerBandeja<BandejaConTope>(), setBandeja, () => setBandejaError(true));
   }, [pedirBandeja]);
 
   // Las preferencias, al abrir y en cada refresco. Si fallan, quedan las de fábrica: la web de siempre.
@@ -795,7 +796,7 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
           {full && vista === "reportes" ? <Reportes dir={dir} home={home} refresco={refresco} /> : null}
           {full && vista === "ia" ? <ChatIA /> : null}
-          {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} /> : null}
+          {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} onCambio={trasEscribir} /> : null}
           {vista === "mas" ? (
             <div className="tiles">
               {MAS.map((s) => enMas(s as Nav))}

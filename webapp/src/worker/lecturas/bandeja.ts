@@ -35,6 +35,7 @@ import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../../shar
 import { hexColor, loadLookup, loadPrefs, resolvePreferredCurrency, sfSymbol, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 import { deLaMismaFuente, leerLazos, leerPagos, preguntasDe, SIN_PREGUNTAS, type Lazo, type Lazos, type Preguntas } from "./bandejaLazos";
+import { gastosDeBorradores, type GastoDeBorrador } from "./bandejaRepetidos";
 import type { PagoDeBandeja } from "../bandejaPagos";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
@@ -158,6 +159,8 @@ export interface Borrador extends FilaBorrador {
   cuotas: number | null;
   confianza: { monto: number | null; fecha: number | null; comercio: number | null; categoria: number | null };
   grupo: { nombre: string | null; quien: string | null; motivo: string | null } | null;
+  /** El gasto de grupo del que sale un pendiente (`web9_06`); `null`: no sale de uno o la nube aún no lo dice. */
+  gasto: string | null;
   /** `guardado` o `descartado` en Archivados; `null` en un pendiente. */
   estado: "guardado" | "descartado" | null;
   /** Las fuentes de un pendiente unido (la suya primero), o `null`. */
@@ -472,7 +475,7 @@ function soloPedidas(f: FilaBorrador): FilaBorrador {
 type Apariencia = { icon_name?: string | null; color_hex?: string | null };
 
 /** `principal`: tu divisa, para un pendiente que no tiene ninguna. `null` si no se pudo leer. */
-function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "archivo"> {
+function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "archivo"> {
   const f = soloPedidas(fila);
   const importe = numero(f.amount);
   const ef = efectiva(f);
@@ -545,6 +548,10 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
         );
   const unidoPorId = new Map(unidos.map((u) => [u.sync_id.toLowerCase(), u]));
 
+  // De qué gasto de grupo sale cada uno (`web9_06`), para «Quitar de aquí». Sin la columna, ninguno.
+  const gastos = base.some((b) => b.source_type_raw === "groupExpense") ? await opcional(gastosDeBorradores(ctx, TOPE), [] as GastoDeBorrador[]) : [];
+  const gastoPorId = new Map(gastos.map((g) => [g.sync_id.toLowerCase(), g.split_expense_id?.toLowerCase() ?? null]));
+
   // De qué pago sale cada uno y con qué se unió (`web9_01`). `null`: la nube aún no lo tiene.
   const lazos: Lazos | null =
     parcial || ids.length === 0
@@ -591,6 +598,7 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
       const unidoCon = fuentesDe(b.origen, unidoPorId.get(b.sync_id.toLowerCase()));
       return {
         ...b,
+        gasto: gastoPorId.get(b.sync_id.toLowerCase()) ?? null,
         unidoCon,
         yaRegistrado: gemelo ? yaRegistradoDe(gemelo, tz) : null,
         ...enlaceDe(b, lazo, !!lazos, !!unidoCon),
@@ -657,7 +665,7 @@ export async function archivados(ctx: ToolContext): Promise<Archivados> {
     archivados: ordenar(lista).map((f) => {
       const b = enriquecer(f, lookup, tz, principal);
       const lazo = lazos?.get(f.sync_id.toLowerCase());
-      return { ...b, unidoCon: null, yaRegistrado: null, enlazado: false, sePuede: true, pago: null, archivo: lazo && vivos ? archivoDe(f, lazo, vivos) : null };
+      return { ...b, gasto: null, unidoCon: null, yaRegistrado: null, enlazado: false, sePuede: true, pago: null, archivo: lazo && vivos ? archivoDe(f, lazo, vivos) : null };
     }),
   };
 }

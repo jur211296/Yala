@@ -18,7 +18,8 @@
  *   tasa de hoy. El total lleva «≈» con el umbral del resto del Panel (`marksApproximate`).
  * - **Cuándo se enseña:** más de un céntimo y más del 0,5 % de lo expuesto (`shouldPresent`).
  *
- * Las cuentas son las de «Tu saldo hoy»: las que suman (`sumsInBalance`) y pasan el filtro de cuentas del Panel.
+ * Las cuentas son las de «Tu saldo hoy»: las que suman (`sumsInBalance`, y las de Grupos según su interruptor) y pasan el
+ * filtro de cuentas del Panel.
  */
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { sumsInBalance } from "../../../../shared-core/src/logic/balances";
@@ -27,6 +28,7 @@ import { convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../..
 import { num, round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { NOT_DELETED } from "../../../../shared-core/src/data";
 import { loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { compartidoDe, sumaEnElSaldo } from "./compartido";
 import { motivoAproximado, type Motivo } from "./divisas";
 import { filtroDeCuentas } from "./panel";
 
@@ -276,11 +278,13 @@ export async function cambio(ctx: ToolContext, q: URLSearchParams = new URLSearc
   const prefsP = loadPrefs(ctx);
   prefsP.catch(() => undefined);
   const zona = await zoneOf(ctx, {}, prefsP);
-  const [cuentas, movs, prefs] = await Promise.all([
+  const [cuentas, movs, prefs, compartido] = await Promise.all([
     ctx.reader.all<AccountRow>("accounts", [["select", "sync_id,currency_code,exclude_from_statistics,is_archived,is_system_account,parent_account_id"], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<MovCambio>("tx_items", [["select", COLUMNAS_CAMBIO], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
     prefsP,
+    compartidoDe(ctx.reader),
   ]);
+  const suma = sumaEnElSaldo(compartido, q);
   const preferida = resolvePreferredCurrency(prefs, cuentas.rows.map((c) => c.currency_code)).code;
   const hoyUtc = todayUtcKey(ctx);
   // Las tasas desde el primer movimiento que haya que reconvertir con la de su día: con todas guardadas, solo las de hoy.
@@ -293,5 +297,5 @@ export async function cambio(ctx: ToolContext, q: URLSearchParams = new URLSearc
     if (dia && dia < desde) desde = dia;
   }
   const tasas = await loadRates(ctx, desde, hoyUtc);
-  return { resumen: resumenCambio(cuentas.rows, movs.rows, preferida, tasas, { hoyUtc, hoy: dayInZone(ctx.now, zona.tz), tz: zona.tz, vale: filtroDeCuentas(q, cuentas.rows) }) };
+  return { resumen: resumenCambio(cuentas.rows.filter(suma), movs.rows, preferida, tasas, { hoyUtc, hoy: dayInZone(ctx.now, zona.tz), tz: zona.tz, vale: filtroDeCuentas(q, cuentas.rows) }) };
 }

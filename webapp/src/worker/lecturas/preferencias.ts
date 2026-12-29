@@ -35,6 +35,9 @@ const CLAVES = [
   "userProfileIcon",
   "userProfileStyle",
   "userName",
+  "includeGroupsInPanelTotal",
+  "includeGroupTransactionsInStats",
+  "includeGroupTransactionsInFeed",
 ] as const;
 
 /** Las secciones del Panel de la app (`PanelSectionKind`): las dos primeras van siempre arriba; el resto se ordena. */
@@ -103,6 +106,13 @@ export interface Preferencias {
   primerDia: 1 | 2;
   soloGastos: boolean;
   iconosDeColor: boolean;
+  /**
+   * Los tres de «Visibilidad» en los ajustes de Compartido de la app: si las cuentas de grupos suman en tu saldo, si sus
+   * registros cuentan en Panel y Estadísticas, y si salen en Registros. Las lecturas los aplican en `compartido.ts`.
+   */
+  gruposEnSaldo: boolean;
+  gruposEnEstadisticas: boolean;
+  gruposEnRegistros: boolean;
   /** `null`: la app no guardó nada del Panel, y la web lo pinta como siempre. */
   panel: PreferenciasDelPanel | null;
   divisasSecundarias: string[];
@@ -143,6 +153,9 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   primerDia: 2,
   soloGastos: false,
   iconosDeColor: true,
+  gruposEnSaldo: true,
+  gruposEnEstadisticas: true,
+  gruposEnRegistros: true,
   panel: null,
   divisasSecundarias: [],
   divisa: null,
@@ -223,6 +236,9 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
     primerDia: p === 1 ? 1 : 2,
     soloGastos: bool(m.get("expensesOnlyMode"), false),
     iconosDeColor: bool(m.get("colorfulIcons"), true),
+    gruposEnSaldo: bool(m.get("includeGroupsInPanelTotal"), true),
+    gruposEnEstadisticas: bool(m.get("includeGroupTransactionsInStats"), true),
+    gruposEnRegistros: bool(m.get("includeGroupTransactionsInFeed"), true),
     panel,
     divisasSecundarias: lista(m.get("secondaryCurrencies"))
       .map((c) => c.toUpperCase())
@@ -252,8 +268,8 @@ export async function preferencias(ctx: ToolContext): Promise<Preferencias> {
 
 /**
  * Las claves que la web puede escribir: la misma lista blanca que `web_pref_keys()` de
- * `webapp/supabase/web9_02_paridad_panel.sql` (web7_03 y las dos de Tendencias). La base la vuelve a comprobar; aquí se rechaza antes de gastar
- * una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
+ * `webapp/supabase/web9_06_paridad_compartido.sql` (web7_03, las dos de Tendencias de web9_02 y las tres de Compartido). La
+ * base la vuelve a comprobar; aquí se rechaza antes de gastar una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
  */
 export const CLAVES_ESCRIBIBLES = [
   "panelSectionsHidden",
@@ -273,11 +289,25 @@ export const CLAVES_ESCRIBIBLES = [
   "userName",
   "userProfileIcon",
   "userProfileStyle",
+  "includeGroupsInPanelTotal",
+  "includeGroupTransactionsInStats",
+  "includeGroupTransactionsInFeed",
 ] as const;
 export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number];
 
-/** Las que una base sin web9_02 rechaza: no conoce las de Tendencias ni los nombres del iPhone en las de Planificación. */
-const CLAVES_DE_WEB9_02: readonly string[] = ["panelTendenciasOrder", "panelTendenciasHidden", "panelPlanificacionOrder", "panelPlanificacionHidden"];
+/**
+ * Las que rechaza una base a la que le falta la última migración: sin web9_02, las de Tendencias y los nombres del iPhone en
+ * las de Planificación; sin web9_06, las tres de Compartido.
+ */
+const CLAVES_RECIENTES: readonly string[] = [
+  "panelTendenciasOrder",
+  "panelTendenciasHidden",
+  "panelPlanificacionOrder",
+  "panelPlanificacionHidden",
+  "includeGroupsInPanelTotal",
+  "includeGroupTransactionsInStats",
+  "includeGroupTransactionsInFeed",
+];
 
 const SECCIONES_RE = "(accounts|health|tendencias|distribucion|planificacion|latestRecords|tools)";
 const MOVIBLES_RE = "(tendencias|distribucion|planificacion|latestRecords|tools)";
@@ -303,6 +333,9 @@ const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
   userName: (v) => v.trim() !== "" && v.trim() === v && [...v].length <= 60 && !/\p{Cc}/u.test(v),
   userProfileIcon: (v) => /^[a-z0-9]+(\.[a-z0-9]+){0,4}$/.test(v) && v.length <= 60,
   userProfileStyle: estiloValido,
+  includeGroupsInPanelTotal: esBool,
+  includeGroupTransactionsInStats: esBool,
+  includeGroupTransactionsInFeed: esBool,
 };
 
 /** El JSON corto de `ProfileStyle` (claves `k`, `e`, `a`, `t`), o "" (el de siempre). */
@@ -337,8 +370,8 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  *
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
- * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, la base dice
- * que no a las claves de `CLAVES_DE_WEB9_02`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
+ * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02 o
+ * web9_06, la base dice que no a las claves de `CLAVES_RECIENTES`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
  * Lo que la ruta usa de `PeticionDeEscritura` (`rutasEscritura.ts`), escrito aquí de forma estructural: este fichero lo
@@ -367,8 +400,8 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
   const sinGuardar: string[] = [];
   for (const [clave, valor] of pares) {
     const r = await p.rpc("web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
-    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que aún no tiene web9_02.
-    if (!r.ok && r.error === "invalid" && CLAVES_DE_WEB9_02.includes(clave)) {
+    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02 o web9_06.
+    if (!r.ok && r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) {
       sinGuardar.push(clave);
       continue;
     }

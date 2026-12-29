@@ -49,6 +49,34 @@
   gap: 8px;
 }
 
+/* Gastos de grupo repetidos: solo avisa. */
+.band-rep {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.band-rep > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--acc);
+}
+.band-rep h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.band-rep :is(p, ul) {
+  margin: 4px 0 0;
+  color: var(--ink2);
+}
+.band-rep ul {
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+}
+
 /* La lista. */
 .band-par {
   display: grid;
@@ -328,6 +356,11 @@
 .bd-ya,
 .bd-pista {
   margin: 0;
+}
+.bd-quitar {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 .bd-linea,
 .bd-pista {

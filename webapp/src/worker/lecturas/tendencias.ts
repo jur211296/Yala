@@ -29,6 +29,7 @@ import { onScreen, type StatsContext } from "../../../../shared-core/src/logic/s
 import { eligibleForStats, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { compartidoDe, paraEstadisticas, sumaEnElSaldo } from "./compartido";
 import { anteriorA, filasDe, filtroDe } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type TipoPeriodo } from "./periodos";
 import { calendarioDe } from "./registros";
@@ -438,10 +439,11 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
   const anterior = anteriorA(periodo, cal);
-  const [{ lookup, txs, sctx }, primero, historial] = await Promise.all([
-    preparar(ctx, { desde: anterior?.desde ?? lim.desde, hasta: lim.hasta }, cal),
+  const [{ lookup, txs, sctx }, primero, historial, compartido] = await Promise.all([
+    preparar(paraEstadisticas(ctx), { desde: anterior?.desde ?? lim.desde, hasta: lim.hasta }, cal),
     primerRegistro(ctx, cal.tz),
     ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
+    compartidoDe(ctx.reader),
   ]);
   const filtradas = onScreen(txs.rows, lookup).filter(filtroDe(q, lookup));
   // Un rango propio que pasa de hoy suma también lo fechado después, como Resumen.
@@ -492,9 +494,11 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   const total = de(puntos, efectivo);
   const total_anterior = puntosAntes && anterior ? de(puntosAntes, anterior) : null;
 
-  // El saldo: todo el historial de las cuentas elegidas, sin los demás filtros.
+  // El saldo: todo el historial de las cuentas elegidas, sin los demás filtros. El del Panel: con «Grupos en el saldo» apagado,
+  // las de Grupos no suman.
   const deLaCuenta = filtroDe(soloCuentas(q), lookup);
-  const cuentas = [...lookup.accounts.values()].filter((c) => deLaCuenta({ account_ref: c.sync_id } as TxRow));
+  const suma = sumaEnElSaldo(compartido, q);
+  const cuentas = [...lookup.accounts.values()].filter((c) => suma(c) && deLaCuenta({ account_ref: c.sync_id } as TxRow));
   const suyas = new Set(cuentas.map((c) => c.sync_id));
   const movimientos = historial.rows.filter((t) => suyas.has(t.account_ref!));
   const hoyUtc = todayUtcKey(ctx);

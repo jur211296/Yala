@@ -21,6 +21,7 @@ import { COLUMNS, NOT_DELETED } from "../../../shared-core/src/data";
 import type { BudgetRow } from "../../../shared-core/src/logic/types";
 import type { Env } from "./env";
 import { pagos } from "./data";
+import { compartidoDe, paraElSaldo } from "./lecturas/compartido";
 import { estadisticas } from "./lecturas/estadisticas";
 import { tendencias, type Tendencias } from "./lecturas/tendencias";
 import { listaDePresupuestos } from "./lecturas/presupuestos";
@@ -1445,7 +1446,7 @@ async function manejarInsights(p: PeticionDeIA): Promise<RespuestaDeIA> {
 async function saldoDeHoy(lector: ToolContext): Promise<{ importe: number; divisa: string } | null> {
   const core = TOOL_CORES.find((t) => t.name === "listar_cuentas");
   if (!core) return null;
-  const r = (await core.run(lector, {})) as { total?: { importe?: unknown; divisa?: unknown } };
+  const r = (await core.run(paraElSaldo(lector, await compartidoDe(lector.reader)), {})) as { total?: { importe?: unknown; divisa?: unknown } };
   return typeof r.total?.importe === "number" && typeof r.total.divisa === "string" ? { importe: r.total.importe, divisa: r.total.divisa } : null;
 }
 

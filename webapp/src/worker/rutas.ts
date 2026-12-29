@@ -14,6 +14,7 @@ import { categorias, pagos, panel, presupuestos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
 import { archivados, pendientes as leerPendientes } from "./lecturas/bandeja";
+import { repetidosDeGrupo } from "./lecturas/bandejaRepetidos";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuentaEditable } from "./escrituraCatalogos";
 import { tasaDelDia } from "./escrituraMovimientos";
@@ -96,6 +97,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/preferencias", completa((l) => preferencias(l.lector))],
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
   ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],
+  ["/api/bandeja/repetidos", completa((l) => repetidosDeGrupo(l.lector))],
   ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],
   ["/api/panel/ultimos", completa((l) => ultimosRegistros(l.lector, l.q))],
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],

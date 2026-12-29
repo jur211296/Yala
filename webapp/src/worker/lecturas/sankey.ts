@@ -596,7 +596,7 @@ const lista = (q: URLSearchParams, k: string) => new Set((q.get(k) ?? "").split(
 const DE_ANTES: Record<string, string> = { mes_actual: "mes", mes_pasado: "pasado", anio_actual: "anio" };
 
 /** `GET /api/estadisticas/flujo?periodo=…&<filtros de Estadísticas>&solo_gastos=1`. */
-export async function flujo(ctx: ToolContext, q: URLSearchParams): Promise<Flujo> {
+export async function flujo(todo: ToolContext, q: URLSearchParams): Promise<Flujo> {
   // Lo de la nube se carga aquí dentro, no arriba: la página importa de este módulo el cálculo y el dibujo, y `toolCore`, que
   // al cargarse trae media lectura, acababa en su paquete (+43 kB medidos al construir).
   const [
@@ -604,7 +604,9 @@ export async function flujo(ctx: ToolContext, q: URLSearchParams): Promise<Flujo
     { COLUMNS, NOT_DELETED },
     { filasDe, filtroDe },
     { calendarioDe },
-  ] = await Promise.all([import("../../../../shared-core/src/toolCore"), import("../../../../shared-core/src/data"), import("./estadisticas"), import("./registros")]);
+    { paraEstadisticas },
+  ] = await Promise.all([import("../../../../shared-core/src/toolCore"), import("../../../../shared-core/src/data"), import("./estadisticas"), import("./registros"), import("./compartido")]);
+  const ctx = paraEstadisticas(todo);
   const etiqueta = (r: CategoryRow | SubcategoryRow): Etiqueta => ({
     id: r.sync_id,
     nombre: r.name ?? "(sin nombre)",

@@ -26,6 +26,7 @@ import { onScreen, type StatsContext } from "../../../../shared-core/src/logic/s
 import { storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { paraEstadisticas } from "./compartido";
 import { filasDe } from "./estadisticas";
 import { limites, type Limites } from "./periodos";
 import { calendarioDe } from "./registros";
@@ -178,7 +179,8 @@ async function preparar(ctx: ToolContext, lim: Limites, cal: Awaited<ReturnType<
   return { lookup, txs, sctx };
 }
 
-export async function gastoDelMes(ctx: ToolContext, q: URLSearchParams): Promise<GastoDelMes> {
+export async function gastoDelMes(todo: ToolContext, q: URLSearchParams): Promise<GastoDelMes> {
+  const ctx = paraEstadisticas(todo);
   const cal = await calendarioDe(ctx);
   const lim = limites({ tipo: "mes" }, cal);
   const { lookup, txs, sctx } = await preparar(ctx, lim, cal);

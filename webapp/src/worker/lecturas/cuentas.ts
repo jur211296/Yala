@@ -41,6 +41,7 @@ import {
 } from "../../../../shared-core/src/toolCore";
 import type { Movimiento } from "../../client/app/api";
 import type { Trozo } from "../../client/app/estadisticas/tipos";
+import { compartidoDe, sumaEnElSaldo } from "./compartido";
 import { resumenDeCompras, terminos, type CompraLeida, type Terminos } from "./cuotasCalculo";
 import { filtroDeCuentas } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
@@ -266,13 +267,14 @@ export async function cuentas(ctx: ToolContext, q: URLSearchParams = new URLSear
   const periodo = q.get("gastado") ? leerPeriodo(q.get("gastado")) : null;
   if (q.get("gastado") && !periodo) throw new InvalidInputError("gastado no es válido");
   const calP = calendarioDe(ctx);
-  const [cal, gastado, filas, txs, rates, elegidas] = await Promise.all([
+  const [cal, gastado, filas, txs, rates, elegidas, compartido] = await Promise.all([
     calP,
     periodo ? calP.then((cal) => gastadoPorCuenta(ctx, limites(periodo, cal), cal.tz)) : null,
     ctx.reader.all<AccountRow>("accounts", [["select", COLUMNS.accountsLook], NOT_DELETED, POR_ID]),
     ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], POR_ID]),
     loadRates(ctx, todayUtcKey(ctx)),
     elegidasDe(ctx.reader),
+    compartidoDe(ctx.reader),
   ]);
   const todas = filas.rows;
   const divisa = resolvePreferredCurrency(cal.prefs, todas.map((a) => a.currency_code)).code;
@@ -280,7 +282,8 @@ export async function cuentas(ctx: ToolContext, q: URLSearchParams = new URLSear
   const total = ({ total: t }: ReturnType<typeof saldos>) => ({ importe: t.importe, aproximado: t.aproximado });
   const vale = filtroDeCuentas(q, todas);
   const conFiltro = !!q.get("cuenta") || !!q.get("no_cuenta");
-  const suman = todas.filter((a) => sumsInBalance(a) && vale(a.sync_id));
+  const suma = sumaEnElSaldo(compartido, q);
+  const suman = todas.filter((a) => sumsInBalance(a) && suma(a) && vale(a.sync_id));
   const usables = suman.filter((a) => esDinero(a, todas, elegidas));
   return {
     divisa,
