@@ -76,6 +76,22 @@ describe("subcategorías (`TopSubcategoriesCalculatorTests`)", () => {
   });
 });
 
+describe("por comercio y por cuenta", () => {
+  it("el mismo comercio escrito de dos formas es uno, con el nombre de su compra más grande", () => {
+    const r = reparto([food(-10, "Coffee", { note: "starbucks" }), food(-30, "Coffee", { note: "Starbucks" }), food(-5, "Coffee")]);
+    expect(r.comercios.map((x) => [x.nombre, x.importe, x.movimientos])).toEqual([["Starbucks", 40, 2], [null, 5, 1]]);
+    expect(r.comercios.reduce((s, x) => s + x.importe, 0)).toBe(r.total);
+  });
+  it("cada cuenta con lo suyo; las líneas de una cuenta van con ella", () => {
+    const cuentas = buildLookup({
+      accounts: [{ sync_id: "a", name: "BCP", currency_code: "USD", sort_order: 1 }, { sync_id: "b", name: "Efectivo", currency_code: "USD", sort_order: 2 }] as never,
+      categories: [cat("Food")], subcategories: [], tags: [],
+    });
+    const r = repartir(filasDe([food(-10, null, { account_ref: "a" }), food(-30, null, { account_ref: "b" }), food(-5, null, { account_ref: "a" })], cuentas, lim, ctx()), null, "gasto", cuentas);
+    expect(r.cuentas.map((x) => [x.id, x.nombre, x.importe])).toEqual([["b", "Efectivo", 30], ["a", "BCP", 15]]);
+  });
+});
+
 describe("etiquetas (`TagSpendingCalculatorTests`)", () => {
   const tags = (txs: TxRow[], lado: Lado = "gasto") => reparto(txs, lado).etiquetas.map((e) => [e.nombre, e.importe, e.porcentaje]);
   const con = (amount: number, tag_refs: string[], o: Partial<TxRow> = {}) => tx(amount, { category_ref: "Groceries", tag_refs, ...o });

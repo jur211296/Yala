@@ -16,7 +16,8 @@ export interface Serie {
   valores: readonly (number | null)[];
   /** La clase de color: `in`, `out`, `saldo`, `antes`. */
   clase: string;
-  punteada?: boolean;
+  /** En las apiladas, el color propio de la serie (el de una necesidad). */
+  color?: string;
 }
 
 interface Props {
@@ -32,6 +33,10 @@ interface Props {
   alto?: number;
   /** El tramo que se resalta (el día más caro). */
   destacado?: number | null;
+  /** Barras: el tramo en curso, con su nombre en negrita. */
+  fuerte?: number | null;
+  /** Barras: sin el número del máximo; la cifra sale al tocar y, en la destacada, encima. */
+  limpia?: boolean;
   /** Líneas: se ajusta a lo que suben y bajan los valores en vez de partir de cero. Para el saldo: si no, sale plana. */
   ajustada?: boolean;
 }
@@ -47,6 +52,8 @@ export function dominio(valores: readonly number[], ajustada = false): { min: nu
   return { min: min - margen, max: max + margen };
 }
 
+/** Con `limpia`, sitio para la cifra sobre la barra destacada. */
+const ARRIBA_LIMPIA = 24;
 const MARGEN = { arriba: 12, abajo: 22, izq: 6, der: 6 };
 
 function compacto(v: number): string {
@@ -112,7 +119,7 @@ export function useActivo(n: number, x0: number, paso: number) {
 
 export function Tabla({ titulo, columna, etiquetas, series, formato }: Props) {
   return (
-    <table className="solo-lectores">
+    <div className="solo-lectores"><table>
       <caption>{titulo}</caption>
       <thead>
         <tr>
@@ -134,7 +141,7 @@ export function Tabla({ titulo, columna, etiquetas, series, formato }: Props) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -146,7 +153,7 @@ function Cifra({ props, activo, x, ancho }: { props: Props; activo: number; x: n
       {props.series.map((s) =>
         s.valores[activo] == null ? null : (
           <span key={s.nombre}>
-            <i className={`tg-p ${s.clase}${s.punteada ? " punteada" : ""}`} aria-hidden={true} />
+            <i className={`tg-p ${s.clase}`} style={s.color ? { background: s.color } : undefined} aria-hidden={true} />
             {s.nombre} <b className="amt">{props.formato(s.valores[activo]!)}</b>
           </span>
         ),
@@ -194,7 +201,7 @@ export function Lineas(props: Props) {
               return puntos.length === 1 ? (
                 <circle key={s.nombre} className={`tg-punto ${s.clase}`} cx={puntos[0]!.split(",")[0]} cy={puntos[0]!.split(",")[1]} r={3.5} />
               ) : (
-                <polyline key={s.nombre} className={`tg-linea ${s.clase}${s.punteada ? " punteada" : ""}`} points={puntos.join(" ")} />
+                <polyline key={s.nombre} className={`tg-linea ${s.clase}`} points={puntos.join(" ")} />
               );
             })}
             {activo !== null ? (
@@ -228,12 +235,13 @@ export function Lineas(props: Props) {
 
 /** Barras: las series de un tramo, una al lado de la otra. Lo negativo (una devolución mayor que el gasto) no se dibuja. */
 export function Barras(props: Props) {
-  const { titulo, ejes, series, alto = 160, destacado = null } = props;
+  const { titulo, ejes, series, alto = 160, destacado = null, fuerte = destacado, limpia = false } = props;
   const [ref, ancho] = useAncho();
+  const arriba = limpia && destacado !== null ? ARRIBA_LIMPIA : MARGEN.arriba;
   const n = Math.max(1, ...series.map((s) => s.valores.length));
   const max = Math.max(1, ...series.flatMap((s) => s.valores.map((v) => v ?? 0)));
   const w = Math.max(0, ancho - MARGEN.izq - MARGEN.der);
-  const h = alto - MARGEN.arriba - MARGEN.abajo;
+  const h = alto - arriba - MARGEN.abajo;
   const paso = w / n;
   const hueco = Math.min(paso * 0.28, 14);
   const barra = Math.max(1, Math.min(22, (paso - hueco) / series.length));
@@ -246,11 +254,18 @@ export function Barras(props: Props) {
       <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={titulo} aria-describedby={vivo} {...manejadores}>
         {ancho > 0 ? (
           <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
-            {activo !== null ? <rect className="tg-zona" x={x(activo) - paso / 2} y={MARGEN.arriba - 4} width={paso} height={h + 4} rx={6} /> : null}
-            <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={MARGEN.arriba + h} y2={MARGEN.arriba + h} />
-            <text className="tg-y" x={ancho - MARGEN.der} y={MARGEN.arriba - 2} textAnchor="end">
-              {compacto(max)}
-            </text>
+            {activo !== null ? <rect className="tg-zona" x={x(activo) - paso / 2} y={arriba - 4} width={paso} height={h + 4} rx={6} /> : null}
+            <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={arriba + h} y2={arriba + h} />
+            {limpia ? null : (
+              <text className="tg-y" x={ancho - MARGEN.der} y={arriba - 2} textAnchor="end">
+                {compacto(max)}
+              </text>
+            )}
+            {limpia && destacado !== null && activo === null ? (
+              <text className="tg-y fuerte" x={x(destacado)} y={arriba + h - (Math.max(0, series[0]!.valores[destacado] ?? 0) / max) * h - 5} textAnchor="middle">
+                {new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(series[0]!.valores[destacado] ?? 0)}
+              </text>
+            ) : null}
             {Array.from({ length: n }, (_, i) =>
               series.map((s, k) => {
                 const v = Math.max(0, s.valores[i] ?? 0);
@@ -261,7 +276,7 @@ export function Barras(props: Props) {
                     key={`${i}-${s.nombre}`}
                     className={`tg-barra ${s.clase}${destacado === i ? " destacada" : ""}${destacado !== null && destacado !== i ? " apagada" : ""}`}
                     x={bx + 0.5}
-                    y={MARGEN.arriba + h - alto_}
+                    y={arriba + h - alto_}
                     width={Math.max(1, barra - 1)}
                     height={alto_}
                     rx={Math.min(4, barra / 3)}
@@ -271,7 +286,60 @@ export function Barras(props: Props) {
             )}
             {ejes.map((e, i) =>
               etiquetasEje.has(i) ? (
-                <text key={i} className={`tg-x${destacado === i ? " fuerte" : ""}`} x={x(i)} y={alto - 6} textAnchor="middle">
+                <text key={i} className={`tg-x${fuerte === i ? " fuerte" : ""}`} x={x(i)} y={alto - 6} textAnchor="middle">
+                  {e}
+                </text>
+              ) : null,
+            )}
+          </svg>
+        ) : (
+          <div style={{ height: alto }} />
+        )}
+        {activo !== null && ancho > 0 ? <Cifra props={props} activo={activo} x={x(activo)} ancho={ancho} /> : null}
+        <span id={vivo} className="solo-lectores" aria-live="polite">
+          {activo !== null ? [props.etiquetas[activo], ...series.map((s) => (s.valores[activo] == null ? null : `${s.nombre}: ${props.formato(s.valores[activo]!)}`))].filter(Boolean).join(", ") : ""}
+        </span>
+      </div>
+      <Tabla {...props} />
+    </div>
+  );
+}
+
+/** Barras apiladas: las series de un tramo, una encima de otra, con dos píxeles entre ellas. */
+export function Apiladas(props: Props) {
+  const { titulo, ejes, series, alto = 210, fuerte = null } = props;
+  const [ref, ancho] = useAncho();
+  const n = Math.max(1, ejes.length);
+  const de = (s: Serie, i: number) => Math.max(0, s.valores[i] ?? 0);
+  const max = Math.max(1, ...Array.from({ length: n }, (_, i) => series.reduce((suma, s) => suma + de(s, i), 0)));
+  const w = Math.max(0, ancho - MARGEN.izq - MARGEN.der);
+  const h = alto - MARGEN.arriba - MARGEN.abajo;
+  const paso = w / n;
+  const barra = Math.min(24, paso * 0.5);
+  const x = (i: number) => MARGEN.izq + paso * i + paso / 2;
+  const { activo, manejadores } = useActivo(n, MARGEN.izq + paso / 2, paso);
+  const etiquetasEje = visibles(n, Math.max(2, Math.floor(w / 44)));
+  const vivo = useId();
+  return (
+    <div className="tg">
+      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={titulo} aria-describedby={vivo} {...manejadores}>
+        {ancho > 0 ? (
+          <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
+            {activo !== null ? <rect className="tg-zona" x={x(activo) - paso / 2} y={MARGEN.arriba - 4} width={paso} height={h + 4} rx={6} /> : null}
+            <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={MARGEN.arriba + h} y2={MARGEN.arriba + h} />
+            {Array.from({ length: n }, (_, i) => {
+              let base = MARGEN.arriba + h;
+              return series.map((s) => {
+                const v = de(s, i);
+                if (v === 0) return null;
+                const mide = Math.max(2, (v / max) * h);
+                base -= mide;
+                return <rect key={`${i}-${s.clase}`} className="tg-barra" style={{ fill: s.color }} x={x(i) - barra / 2} y={base} width={barra} height={Math.max(1, mide - 2)} rx={2} />;
+              });
+            })}
+            {ejes.map((e, i) =>
+              etiquetasEje.has(i) ? (
+                <text key={i} className={`tg-x${fuerte === i ? " fuerte" : ""}`} x={x(i)} y={alto - 6} textAnchor="middle">
                   {e}
                 </text>
               ) : null,

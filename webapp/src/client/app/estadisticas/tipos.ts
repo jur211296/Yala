@@ -13,8 +13,11 @@ export const LADOS = ["gasto", "ingreso", "ambos"] as const;
 export type Lado = (typeof LADOS)[number];
 
 /** Cómo se reparte. La necesidad solo existe en los gastos, como en la app. */
-export const DIMENSIONES = ["categorias", "subcategorias", "etiquetas", "necesidades"] as const;
+export const DIMENSIONES = ["categorias", "subcategorias", "comercios", "cuentas", "etiquetas", "necesidades"] as const;
 export type Dimension = (typeof DIMENSIONES)[number];
+/** Las que se eligen en la lista de Distribución. Las etiquetas y las necesidades tienen su tarjeta. */
+export const DE_LA_LISTA = ["categorias", "subcategorias", "comercios", "cuentas"] as const satisfies readonly Dimension[];
+export type DeLaLista = (typeof DE_LA_LISTA)[number];
 
 export interface Trozo {
   /** `null`: lo que no tiene categoría (o subcategoría). En las necesidades, su valor («esencial»…). */
@@ -47,6 +50,10 @@ export interface Reparto {
   aproximado: boolean;
   categorias: TrozoCategoria[];
   subcategorias: Trozo[];
+  /** Por la descripción normalizada (`comercioDe`, de «Tu gasto del mes»). `id` `null`: sin descripción. El ícono, el de su movimiento mayor. */
+  comercios: Trozo[];
+  /** Una tarjeta con varias divisas es una sola. */
+  cuentas: Trozo[];
   /** Un movimiento con dos etiquetas cuenta entero en las dos. */
   etiquetas: Trozo[];
   necesidades: Trozo[];
@@ -94,6 +101,8 @@ export interface Estadisticas {
   distribucion_ingreso: Reparto;
   distribucion_ambos: Reparto;
   tendencias: { mes: string; desde: string; hasta: string; ingresos: number; gastos: number; neto: number }[];
+  /** Lo gastado en esos mismos seis meses, por necesidad. */
+  necesidades_mes: { mes: string; esencial: number; prioritaria: number; opcional: number; sin_clasificacion: number }[];
   /** «≈» de Tendencias: sale de sus seis meses, no del período elegido. */
   tendencias_aproximado: boolean;
   /** Patas de préstamo de Grupos: se ven en Registros y no suman aquí. */

@@ -26,6 +26,7 @@ import { round2, type CategoryRow, type SubcategoryRow, type TxRow } from "../..
 import { hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { DistribucionPanel, Estadisticas, Lado, Reparto, Trozo, TrozoCategoria } from "../../client/app/estadisticas/tipos";
 import { gastosHormiga } from "./hormiga";
+import { cabezas, comercioDe } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
 import { calendarioDe } from "./registros";
 
@@ -143,6 +144,8 @@ export function filasDe(txs: readonly TxRow[], lookup: Lookup, { desde, hasta }:
 
 interface Monton {
   fila: Fila;
+  /** El movimiento más grande: da el nombre y el ícono de un comercio. */
+  mayor: Fila;
   id: string | null;
   importe: number;
   aprox: number;
@@ -154,10 +157,11 @@ function amontonar(filas: readonly Fila[], claves: (f: Fila) => (string | null)[
   const out = new Map<string | null, Monton>();
   for (const fila of filas) {
     for (const id of claves(fila)) {
-      const m = out.get(id) ?? { fila, id, importe: 0, aprox: 0, movimientos: 0 };
+      const m = out.get(id) ?? { fila, mayor: fila, id, importe: 0, aprox: 0, movimientos: 0 };
       m.importe += magnitud ? Math.abs(fila.valor) : fila.valor;
       m.aprox += fila.aprox;
       m.movimientos += 1;
+      if (fila.valor > m.mayor.valor) m.mayor = fila;
       out.set(id, m);
     }
   }
@@ -210,6 +214,12 @@ function caraSubcategoria({ fila: { cat, sub } }: Monton): Cara {
 
 const claveSub = (f: Fila) => [f.cat ? `${f.cat.sync_id}|${f.sub?.sync_id ?? ""}` : null];
 
+/** Un comercio se llama como lo escribió la persona en su movimiento más grande, y lleva el ícono de su categoría. */
+function caraComercio({ id, mayor }: Monton): Cara {
+  const { icono, color } = caraSubcategoria({ fila: mayor } as Monton);
+  return { id, nombre: comercioDe(mayor.tx.note)?.nombre ?? null, categoria: null, categoria_id: null, icono: id ? icono : null, color: id ? color : null };
+}
+
 /** El reparto de un lado. `antes`: lo del período anterior, o `null` si no se compara. */
 export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, lado: Lado, lookup: Lookup): Reparto {
   const suyas = (f: readonly Fila[]) => f.filter((x) => lado === "ambos" || x.ingreso === (lado === "ingreso"));
@@ -218,6 +228,7 @@ export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, 
     trozos(amontonar(ahora.filter(de), claves, magnitud), previas && amontonar(previas.filter(de), claves, magnitud), cara);
 
   const total = ahora.reduce((s, f) => s + f.valor, 0);
+  const cabeza = cabezas(lookup);
   return {
     total: round2(total),
     variacion: previas && variationPct(total, previas.reduce((s, f) => s + f.valor, 0)),
@@ -231,6 +242,14 @@ export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, 
         subcategorias: c.id === null ? [] : por(claveSub, caraSubcategoria, (f) => f.cat?.sync_id === c.id),
       })),
     subcategorias: por(claveSub, caraSubcategoria),
+    comercios: por((f) => [comercioDe(f.tx.note)?.clave ?? null], caraComercio),
+    cuentas: por(
+      (f) => [f.tx.account_ref ? cabeza(f.tx.account_ref) : null],
+      ({ id }) => {
+        const cuenta = lookup.accounts.get(id ?? "") ?? null;
+        return { id: cuenta?.sync_id ?? null, nombre: cuenta && nombre(cuenta), categoria: null, categoria_id: null, ...look(cuenta) };
+      },
+    ),
     // Las de una etiqueta borrada no salen, pero cuentan en el total de los porcentajes, como en la app.
     etiquetas: por(
       (f) => [...new Set(f.tx.tag_refs ?? [])],
@@ -353,6 +372,14 @@ export async function estadisticas(ctx: ToolContext, q: URLSearchParams): Promis
     distribucion_ingreso: repartir(ahora, antes, "ingreso", lookup),
     distribucion_ambos: repartir(ahora, antes, "ambos", lookup),
     tendencias: tendencias.map(({ r, ...m }) => ({ ...m, ingresos: r.ingresos, gastos: r.gastos, neto: r.neto })),
+    necesidades_mes: tendencias.map(({ mes, desde, hasta }) => {
+      const de = amontonar(
+        filasDe(filtradas, lookup, { desde, hasta }, sctx).filter((f) => !f.ingreso),
+        (f) => [necesidadDe(f.cat, f.sub, f.tx.need_override)],
+      );
+      const suma = (n: string) => round2(de.get(n)?.importe ?? 0);
+      return { mes, esencial: suma("esencial"), prioritaria: suma("prioritaria"), opcional: suma("opcional"), sin_clasificacion: suma("sin_clasificacion") };
+    }),
     tendencias_aproximado: tendencias.some(({ r }) => r.aproximado),
     no_suman: filtradas
       .filter((t) => {

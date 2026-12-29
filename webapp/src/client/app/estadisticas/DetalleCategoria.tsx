@@ -13,7 +13,7 @@ import { FilaRegistro } from "../FilaRegistro";
 import { Hoja } from "../Hoja";
 import { Monto } from "../Monto";
 import { NoCargo, ultimoPedido } from "../Shell";
-import { CirculoTrozo, nombreTrozo, pct, Trozos, Variacion } from "./Distribucion";
+import { Cambio, CirculoTrozo, nombreTrozo, pct, Trozos } from "./Distribucion";
 import type { Estadisticas, TrozoCategoria } from "./tipos";
 
 const t = texts();
@@ -84,11 +84,11 @@ export function DetalleCategoria({
         <span className="cap">{c.ingreso ? tr.ingresos : te.gastado}</span>
         <span className="big">
           {c.aproximado ? "≈ " : ""}
-          <Monto importe={c.importe} divisa={divisa} />
+          <Monto importe={c.importe} divisa={divisa} tam="grande" />
         </span>
         <p className="fade small">
-          <Variacion valor={c.variacion} subir={subir} /> {c.variacion !== null && contra ? `${contra} · ` : null}
-          {[...(c.importe < 0 ? [te.devoluciones] : c.ingreso ? [] : [`${pct(c.porcentaje)} ${te.delGasto}`]), t.est.movimientos(c.movimientos)].join(" · ")}
+          <Cambio valor={c.variacion} subir={subir} />
+          <span>{[...(c.variacion !== null && contra ? [contra] : []), ...(c.importe < 0 ? [te.devoluciones] : c.ingreso ? [] : [`${pct(c.porcentaje)} ${te.delGasto}`]), t.est.movimientos(c.movimientos)].join(" · ")}</span>
         </p>
       </div>
       <div className="est-det-b">

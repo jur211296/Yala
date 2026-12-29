@@ -1,60 +1,17 @@
 /* Estadísticas › Tendencias: las tarjetas, las gráficas SVG y la lista de tramos. Los colores, los de `styles.css`
    (`--in` lo que entra, `--fill` lo que sale, `--acc` el saldo), así se leen en claro y en oscuro. */
 
-.tnd {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.tnd h2 {
-  margin: 0;
-}
-.tnd h3 {
+.tnd-grupo h3 {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-.tnd-seg {
-  display: grid;
-  max-width: 460px;
-}
-.tnd-seg button[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
-}
-.tnd-cifra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-.tnd-cifra > b {
-  font-size: 24px;
-  font-weight: 700;
-  font-family: var(--round);
-}
-.tnd-cifra .sub {
-  flex-basis: 100%;
-  color: var(--ink2);
-  font-size: 13px;
-}
-.tnd-pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-.tnd-antes[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--acc) 16%, transparent);
-  color: var(--acc);
 }
 .tnd-totales {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: 13.5px;
+  font-size: 15px;
   color: var(--ink2);
 }
 .tnd-totales b {
@@ -80,11 +37,11 @@
 }
 .tnd-espera span {
   color: var(--ink2);
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .tnd-frase {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* La lista: el nombre y cada cifra enteros. En el celular, «Entradas …» y «Salidas …» se parten en dos líneas en vez de
@@ -145,25 +102,22 @@
 .tg-x,
 .tg-y {
   fill: var(--ink2);
-  font-size: 11px;
+  font-size: 13px;
   font-family: var(--letra);
 }
 .tg-x {
   text-transform: capitalize;
 }
+.tg-y.fuerte,
 .tg-x.fuerte {
   fill: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .tg-linea {
   fill: none;
   stroke-width: 2.25;
   stroke-linejoin: round;
   stroke-linecap: round;
-}
-.tg-linea.punteada {
-  stroke-dasharray: 5 5;
-  stroke-width: 1.75;
 }
 .tg-linea.saldo {
   stroke: var(--acc);
@@ -198,6 +152,14 @@
 .tg-barra.apagada {
   opacity: 0.45;
 }
+/* En Estadísticas, las que no destacan van en gris y no en un índigo apagado. */
+.est-t .tg-barra.apagada {
+  opacity: 1;
+  fill: var(--ant);
+}
+.est-t .tg-barra.in {
+  fill: var(--inb);
+}
 
 /* La cifra al pasar o tocar. */
 .tg-cifra {
@@ -213,8 +175,8 @@
   border-radius: 12px;
   background: var(--sheet);
   border: 1px solid var(--card-borde);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
-  font-size: 12.5px;
+  box-shadow: 0 6px 18px color-mix(in srgb, black 14%, transparent);
+  font-size: 13px;
   pointer-events: none;
 }
 .tg-cifra > b {
@@ -228,12 +190,12 @@
   white-space: nowrap;
 }
 
-/* Las leyendas y su muestra de color (la línea punteada se ve punteada). */
+/* Las leyendas y su muestra de color. */
 .tg-leyenda {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink2);
 }
 .tg-p {
@@ -255,7 +217,4 @@
 }
 .tg-p.antes {
   background: var(--ink2);
-}
-.tg-p.punteada {
-  background: repeating-linear-gradient(90deg, var(--ink2) 0 4px, transparent 4px 7px);
 }

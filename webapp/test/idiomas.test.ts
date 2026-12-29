@@ -97,6 +97,8 @@ const SAME_AS_SPANISH = new Set([
   "saldo",
   // «Mostrar a Yala IA» es igual en portugués (`mascotavacios.ajustes.mostrar` de pt-BR y pt-PT).
   "mostrarGota",
+  // «Por etiqueta» es igual en portugués: la app dice «Etiquetas» en pt-BR y pt-PT.
+  "porEtiqueta",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

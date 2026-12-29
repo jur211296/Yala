@@ -147,7 +147,7 @@ export function filtroDeCuentas(q: URLSearchParams, cuentas: Iterable<AccountRow
 // ─── La lectura ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A qué cuenta va cada movimiento: la línea de una tarjeta con varias divisas, a su principal. */
-function cabezas(lookup: Lookup): (id: string) => string {
+export function cabezas(lookup: Lookup): (id: string) => string {
   const deLinea = new Map<string, string>();
   for (const [cabeza, lineas] of linesByHead(lookup.accounts.values())) for (const l of lineas) deLinea.set(l, cabeza);
   return (id) => deLinea.get(id) ?? id;

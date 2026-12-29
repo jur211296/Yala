@@ -12,7 +12,6 @@ const ES = {
   verSolo: (x: string) => `Ver solo ${x}`,
   ocultar: (x: string) => `Ocultar ${x}`,
   hormiga: "Gastos hormiga",
-  hormigaSuma: (s: string, n: number) => `${s} en ${n} compras pequeñas`,
   hormigaMes: (s: string) => `≈ ${s} al mes`,
   hormigaVeces: (n: number) => `${n} veces`,
   hormigaRegla: (s: string, n: number) => `Compras de hasta ${s} que repites ${n} veces o más en el período.`,
@@ -30,7 +29,6 @@ const ES = {
   devoluciones: "Devoluciones",
   variasEtiquetas: "Un movimiento con varias etiquetas cuenta en cada una.",
   agrupar: "Agrupar por",
-  nota: "Las mismas cifras que Estadísticas en tu iPhone. Para crear o editar registros, usa tu iPhone.",
 };
 type Textos = typeof ES;
 
@@ -38,7 +36,6 @@ const EN: Textos = {
   verSolo: (x) => `Show only ${x}`,
   ocultar: (x) => `Hide ${x}`,
   hormiga: "Small recurring spending",
-  hormigaSuma: (s, n) => `${s} across ${n} small purchases`,
   hormigaMes: (s) => `≈ ${s} a month`,
   hormigaVeces: (n) => `${n} times`,
   hormigaRegla: (s, n) => `Purchases of up to ${s} that you repeat ${n} or more times in the period.`,
@@ -56,14 +53,12 @@ const EN: Textos = {
   devoluciones: "Refunds",
   variasEtiquetas: "A transaction with several tags counts in each one.",
   agrupar: "Group by",
-  nota: "The same figures as Statistics on your iPhone. To add or edit records, use your iPhone.",
 };
 
 const PT_BR: Textos = {
   verSolo: (x) => `Ver só ${x}`,
   ocultar: (x) => `Esconder ${x}`,
   hormiga: "Gastos formiga",
-  hormigaSuma: (s, n) => `${s} em ${n} compras pequenas`,
   hormigaMes: (s) => `≈ ${s} por mês`,
   hormigaVeces: (n) => `${n} vezes`,
   hormigaRegla: (s, n) => `Compras de até ${s} que você repete ${n} vezes ou mais no período.`,
@@ -81,7 +76,6 @@ const PT_BR: Textos = {
   devoluciones: "Reembolsos",
   variasEtiquetas: "Uma movimentação com várias etiquetas conta em cada uma.",
   agrupar: "Agrupado por",
-  nota: "Os mesmos números das Estatísticas no seu iPhone. Para criar ou editar registros, use o seu iPhone.",
 };
 
 export const TEXTOS: PorIdioma<Textos> = {
@@ -95,7 +89,6 @@ export const TEXTOS: PorIdioma<Textos> = {
     verSolo: (x) => `Nur ${x} anzeigen`,
     ocultar: (x) => `${x} ausblenden`,
     hormiga: "Kleine Ausgaben, die sich summieren",
-    hormigaSuma: (s, n) => `${s} in ${n} kleinen Käufen`,
     hormigaMes: (s) => `≈ ${s} pro Monat`,
     hormigaVeces: (n) => `${n}-mal`,
     hormigaRegla: (s, n) => `Käufe bis ${s}, die du im Zeitraum ${n}-mal oder öfter wiederholst.`,
@@ -113,13 +106,11 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "Erstattungen",
     variasEtiquetas: "Eine Buchung mit mehreren Tags zählt bei jedem davon.",
     agrupar: "Gruppieren nach",
-    nota: "Dieselben Zahlen wie in Statistiken auf deinem iPhone. Um Einträge anzulegen oder zu bearbeiten, nutze dein iPhone.",
   },
   fr: {
     verSolo: (x) => `Afficher seulement ${x}`,
     ocultar: (x) => `Masquer ${x}`,
     hormiga: "Petites dépenses récurrentes",
-    hormigaSuma: (s, n) => `${s} en ${n} petits achats`,
     hormigaMes: (s) => `≈ ${s} par mois`,
     hormigaVeces: (n) => `${n} fois`,
     hormigaRegla: (s, n) => `Achats jusqu'à ${s} que tu répètes ${n} fois ou plus sur la période.`,
@@ -137,13 +128,11 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "Remboursements",
     variasEtiquetas: "Une opération avec plusieurs étiquettes compte dans chacune.",
     agrupar: "Regrouper par",
-    nota: "Les mêmes chiffres que Statistiques sur ton iPhone. Pour créer ou modifier des enregistrements, utilise ton iPhone.",
   },
   it: {
     verSolo: (x) => `Mostra solo ${x}`,
     ocultar: (x) => `Nascondi ${x}`,
     hormiga: "Piccole spese ricorrenti",
-    hormigaSuma: (s, n) => `${s} in ${n} piccoli acquisti`,
     hormigaMes: (s) => `≈ ${s} al mese`,
     hormigaVeces: (n) => `${n} volte`,
     hormigaRegla: (s, n) => `Acquisti fino a ${s} che ripeti ${n} volte o più nel periodo.`,
@@ -161,13 +150,11 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "Rimborsi",
     variasEtiquetas: "Un movimento con più etichette conta in ognuna.",
     agrupar: "Raggruppa per",
-    nota: "Le stesse cifre di Statistiche sul tuo iPhone. Per creare o modificare registrazioni, usa il tuo iPhone.",
   },
   ja: {
     verSolo: (x) => `${x}だけ表示`,
     ocultar: (x) => `${x}を非表示`,
     hormiga: "ちりつもの出費",
-    hormigaSuma: (s, n) => `小さな買い物 ${n} 回で ${s}`,
     hormigaMes: (s) => `月あたり約 ${s}`,
     hormigaVeces: (n) => `${n} 回`,
     hormigaRegla: (s, n) => `期間中に ${n} 回以上くり返した ${s} までの買い物。`,
@@ -185,13 +172,11 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "返金",
     variasEtiquetas: "複数のタグが付いた記録は、それぞれのタグに数えます。",
     agrupar: "グループ分け",
-    nota: "iPhone の統計と同じ数値です。記録の追加や編集は iPhone で行ってください。",
   },
   nl: {
     verSolo: (x) => `Alleen ${x} tonen`,
     ocultar: (x) => `${x} verbergen`,
     hormiga: "Kleine terugkerende uitgaven",
-    hormigaSuma: (s, n) => `${s} in ${n} kleine aankopen`,
     hormigaMes: (s) => `≈ ${s} per maand`,
     hormigaVeces: (n) => `${n} keer`,
     hormigaRegla: (s, n) => `Aankopen tot ${s} die je in de periode ${n} keer of vaker herhaalt.`,
@@ -209,13 +194,11 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "Terugbetalingen",
     variasEtiquetas: "Een boeking met meerdere labels telt bij elk label mee.",
     agrupar: "Groeperen op",
-    nota: "Dezelfde cijfers als Statistieken op je iPhone. Wil je boekingen toevoegen of bewerken, gebruik dan je iPhone.",
   },
   pl: {
     verSolo: (x) => `Pokaż tylko: ${x}`,
     ocultar: (x) => `Ukryj: ${x}`,
     hormiga: "Drobne, powtarzające się wydatki",
-    hormigaSuma: (s, n) => `${s} w ${n} drobnych zakupach`,
     hormigaMes: (s) => `≈ ${s} miesięcznie`,
     hormigaVeces: (n) => `${n} razy`,
     hormigaRegla: (s, n) => `Zakupy do ${s}, które powtarzasz w tym okresie ${n} razy lub więcej.`,
@@ -233,7 +216,6 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "Zwroty",
     variasEtiquetas: "Operacja z kilkoma etykietami liczy się w każdej z nich.",
     agrupar: "Grupuj według",
-    nota: "Te same kwoty co w Statystykach na twoim iPhonie. Aby dodać lub edytować wpisy, użyj iPhone’a.",
   },
   pt: PT_BR,
   "pt-BR": PT_BR,
@@ -241,7 +223,6 @@ export const TEXTOS: PorIdioma<Textos> = {
     verSolo: (x) => `Ver só ${x}`,
     ocultar: (x) => `Esconder ${x}`,
     hormiga: "Gastos formiga",
-    hormigaSuma: (s, n) => `${s} em ${n} compras pequenas`,
     hormigaMes: (s) => `≈ ${s} por mês`,
     hormigaVeces: (n) => `${n} vezes`,
     hormigaRegla: (s, n) => `Compras até ${s} que repetes ${n} vezes ou mais no período.`,
@@ -259,13 +240,11 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "Reembolsos",
     variasEtiquetas: "Um movimento com várias etiquetas conta em cada uma.",
     agrupar: "Agrupado por",
-    nota: "Os mesmos números das Estatísticas no teu iPhone. Para criar ou editar registos, usa o teu iPhone.",
   },
   "zh-Hans": {
     verSolo: (x) => `只显示${x}`,
     ocultar: (x) => `隐藏${x}`,
     hormiga: "积少成多的小额支出",
-    hormigaSuma: (s, n) => `${n} 笔小额消费，共 ${s}`,
     hormigaMes: (s) => `每月约 ${s}`,
     hormigaVeces: (n) => `${n} 次`,
     hormigaRegla: (s, n) => `本期内重复 ${n} 次及以上、每笔不超过 ${s} 的消费。`,
@@ -283,7 +262,6 @@ export const TEXTOS: PorIdioma<Textos> = {
     devoluciones: "退款",
     variasEtiquetas: "带有多个标签的记录会计入每个标签。",
     agrupar: "分组方式",
-    nota: "与你 iPhone 上统计的数字相同。要添加或编辑记录，请使用你的 iPhone。",
   },
 };
 
