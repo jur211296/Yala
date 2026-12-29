@@ -1,5 +1,6 @@
 /**
- * Los saldos de un grupo en la maqueta aprobada (28-dic-2026): lo que dice la Gota, «Recordar» y «Marcar todo como pagado».
+ * Los saldos de un grupo en la maqueta aprobada (28-dic-2026): lo que dice la Gota, «Recordar» y «Marcar todo como pagado»; y lo que
+ * la hoja de Saldar dice del importe escrito.
  * `n`, `a` y `b` son nombres; `i`, un importe ya escrito; `g`, el grupo; `k`, cuántos pagos.
  */
 import { deArea, type PorIdioma } from "./comun";
@@ -21,6 +22,20 @@ const ES = {
   marcarTodoPregunta: "¿Marcar todo como pagado?",
   marcarTodoDetalle: (k: number, i: string) => `Se anotan ${k} pagos por ${i} en total. Los demás los ven al momento.`,
   todoPagado: "Pagos anotados. Quedaron a mano.",
+  /** La hoja de Saldar, con los textos de la app (`groups.saldar23.*`): cuánto se paga y cómo quedan. `d`: lo que se debía. */
+  cuantoSePaga: "Cuánto se paga",
+  todo: (i: string) => `Todo · ${i}`,
+  unaParte: "Una parte",
+  aMano: (n: string) => `Con esto quedas a mano con ${n}.`,
+  aManoOtros: (a: string, b: string) => `Con esto ${a} y ${b} quedan a mano.`,
+  quedaTuyo: (i: string, n: string) => `Te quedará por pagar ${i} a ${n}.`,
+  quedaSuyo: (n: string, i: string) => `${n} te quedará debiendo ${i}.`,
+  quedaOtros: (a: string, i: string, b: string) => `${a} le quedará debiendo ${i} a ${b}.`,
+  deMasTuyo: (d: string, n: string, i: string) => `Es más de lo que le debes (${d}). ${n} quedaría debiéndote ${i}.`,
+  deMasSuyo: (d: string, i: string, n: string) => `Es más de lo que te debe (${d}). Quedarías debiéndole ${i} a ${n}.`,
+  deMasOtros: (a: string, b: string, d: string, i: string) => `Es más de lo que ${a} le debe a ${b} (${d}). ${b} quedaría debiéndole ${i} a ${a}.`,
+  saldarIgual: "Saldar igual",
+  salio: "Salió",
 };
 type TextosSaldos = typeof ES;
 
@@ -29,6 +44,8 @@ const AR: TextosSaldos = {
   leDebes: "le debés",
   leDebesA: (n, i) => `Le debés ${i} a ${n}.`,
   mensajeCopiado: (n) => `Mensaje para ${n} copiado. Pegalo donde quieras enviarlo.`,
+  aMano: (n) => `Con esto quedás a mano con ${n}.`,
+  deMasTuyo: (d, n, i) => `Es más de lo que le debés (${d}). ${n} quedaría debiéndote ${i}.`,
 };
 
 const EN: TextosSaldos = {
@@ -48,6 +65,19 @@ const EN: TextosSaldos = {
   marcarTodoPregunta: "Mark everything as paid?",
   marcarTodoDetalle: (k, i) => `This adds ${k} payments for ${i} in total. Everyone else sees them right away.`,
   todoPagado: "Payments added. You're settled up.",
+  cuantoSePaga: "How much is paid",
+  todo: (i) => `All · ${i}`,
+  unaParte: "Part",
+  aMano: (n) => `This settles you up with ${n}.`,
+  aManoOtros: (a, b) => `This settles up ${a} and ${b}.`,
+  quedaTuyo: (i, n) => `You'll still owe ${n} ${i}.`,
+  quedaSuyo: (n, i) => `${n} will still owe you ${i}.`,
+  quedaOtros: (a, i, b) => `${a} will still owe ${b} ${i}.`,
+  deMasTuyo: (d, n, i) => `That's more than you owe (${d}). ${n} would owe you ${i}.`,
+  deMasSuyo: (d, i, n) => `That's more than they owe you (${d}). You'd owe ${n} ${i}.`,
+  deMasOtros: (a, b, d, i) => `That's more than ${a} owes ${b} (${d}). ${b} would owe ${a} ${i}.`,
+  saldarIgual: "Settle anyway",
+  salio: "Left",
 };
 
 const DE: TextosSaldos = {
@@ -67,6 +97,19 @@ const DE: TextosSaldos = {
   marcarTodoPregunta: "Alles als bezahlt markieren?",
   marcarTodoDetalle: (k, i) => `Es werden ${k} Zahlungen über insgesamt ${i} eingetragen. Die anderen sehen sie sofort.`,
   todoPagado: "Zahlungen eingetragen. Ihr seid quitt.",
+  cuantoSePaga: "Wie viel gezahlt wird",
+  todo: (i) => `Alles · ${i}`,
+  unaParte: "Einen Teil",
+  aMano: (n) => `Damit seid du und ${n} quitt.`,
+  aManoOtros: (a, b) => `Damit sind ${a} und ${b} quitt.`,
+  quedaTuyo: (i, n) => `Du schuldest ${n} dann noch ${i}.`,
+  quedaSuyo: (n, i) => `${n} schuldet dir dann noch ${i}.`,
+  quedaOtros: (a, i, b) => `${a} schuldet ${b} dann noch ${i}.`,
+  deMasTuyo: (d, n, i) => `Das ist mehr, als du schuldest (${d}). ${n} würde dir dann ${i} schulden.`,
+  deMasSuyo: (d, i, n) => `Das ist mehr, als man dir schuldet (${d}). Du würdest ${n} dann ${i} schulden.`,
+  deMasOtros: (a, b, d, i) => `Das ist mehr, als ${a} ${b} schuldet (${d}). ${b} würde ${a} dann ${i} schulden.`,
+  saldarIgual: "Trotzdem ausgleichen",
+  salio: "Ausgetreten",
 };
 
 const FR: TextosSaldos = {
@@ -86,6 +129,19 @@ const FR: TextosSaldos = {
   marcarTodoPregunta: "Tout marquer comme payé ?",
   marcarTodoDetalle: (k, i) => `${k} paiements sont ajoutés, pour ${i} au total. Les autres les voient tout de suite.`,
   todoPagado: "Paiements ajoutés. Vous êtes quittes.",
+  cuantoSePaga: "Combien est payé",
+  todo: (i) => `Tout · ${i}`,
+  unaParte: "Une partie",
+  aMano: (n) => `Avec ça, toi et ${n} êtes quittes.`,
+  aManoOtros: (a, b) => `Avec ça, ${a} et ${b} sont quittes.`,
+  quedaTuyo: (i, n) => `Tu devras encore ${i} à ${n}.`,
+  quedaSuyo: (n, i) => `${n} te devra encore ${i}.`,
+  quedaOtros: (a, i, b) => `${a} devra encore ${i} à ${b}.`,
+  deMasTuyo: (d, n, i) => `C’est plus que ce que tu dois (${d}). ${n} te devrait ${i}.`,
+  deMasSuyo: (d, i, n) => `C’est plus que ce qu’on te doit (${d}). Tu devrais ${i} à ${n}.`,
+  deMasOtros: (a, b, d, i) => `C’est plus que ce que ${a} doit à ${b} (${d}). ${b} devrait ${i} à ${a}.`,
+  saldarIgual: "Régler quand même",
+  salio: "Parti",
 };
 
 const IT: TextosSaldos = {
@@ -105,6 +161,19 @@ const IT: TextosSaldos = {
   marcarTodoPregunta: "Segnare tutto come pagato?",
   marcarTodoDetalle: (k, i) => `Vengono aggiunti ${k} pagamenti per ${i} in totale. Gli altri li vedono subito.`,
   todoPagado: "Pagamenti aggiunti. Siete pari.",
+  cuantoSePaga: "Quanto si paga",
+  todo: (i) => `Tutto · ${i}`,
+  unaParte: "Una parte",
+  aMano: (n) => `Con questo tu e ${n} siete pari.`,
+  aManoOtros: (a, b) => `Con questo ${a} e ${b} sono pari.`,
+  quedaTuyo: (i, n) => `Ti resterà da pagare ${i} a ${n}.`,
+  quedaSuyo: (n, i) => `${n} ti dovrà ancora ${i}.`,
+  quedaOtros: (a, i, b) => `${a} dovrà ancora ${i} a ${b}.`,
+  deMasTuyo: (d, n, i) => `È più di quanto devi (${d}). ${n} ti dovrebbe ${i}.`,
+  deMasSuyo: (d, i, n) => `È più di quanto ti devono (${d}). Dovresti ${i} a ${n}.`,
+  deMasOtros: (a, b, d, i) => `È più di quanto ${a} deve a ${b} (${d}). ${b} dovrebbe ${i} a ${a}.`,
+  saldarIgual: "Salda comunque",
+  salio: "Uscito",
 };
 
 const JA: TextosSaldos = {
@@ -124,6 +193,19 @@ const JA: TextosSaldos = {
   marcarTodoPregunta: "すべて支払い済みにしますか？",
   marcarTodoDetalle: (k, i) => `合計${i}、${k}件の支払いを追加します。ほかの人にもすぐに表示されます。`,
   todoPagado: "支払いを追加しました。精算が終わりました。",
+  cuantoSePaga: "支払う金額",
+  todo: (i) => `全額 · ${i}`,
+  unaParte: "一部",
+  aMano: (n) => `これで${n}さんとの精算が完了します。`,
+  aManoOtros: (a, b) => `これで${a}さんと${b}さんの精算が完了します。`,
+  quedaTuyo: (i, n) => `${n}さんへの残りは${i}です。`,
+  quedaSuyo: (n, i) => `${n}さんからの残りは${i}です。`,
+  quedaOtros: (a, i, b) => `${a}さんから${b}さんへの残りは${i}です。`,
+  deMasTuyo: (d, n, i) => `借りている額（${d}）より多いです。${n}さんがあなたに${i}借りることになります。`,
+  deMasSuyo: (d, i, n) => `借りられている額（${d}）より多いです。あなたが${n}さんに${i}借りることになります。`,
+  deMasOtros: (a, b, d, i) => `${a}さんが${b}さんに借りている額（${d}）より多いです。${b}さんが${a}さんに${i}借りることになります。`,
+  saldarIgual: "このまま精算",
+  salio: "退出済み",
 };
 
 const NL: TextosSaldos = {
@@ -143,6 +225,19 @@ const NL: TextosSaldos = {
   marcarTodoPregunta: "Alles als betaald markeren?",
   marcarTodoDetalle: (k, i) => `Er worden ${k} betalingen toegevoegd voor in totaal ${i}. De anderen zien ze meteen.`,
   todoPagado: "Betalingen toegevoegd. Jullie staan quitte.",
+  cuantoSePaga: "Hoeveel er wordt betaald",
+  todo: (i) => `Alles · ${i}`,
+  unaParte: "Een deel",
+  aMano: (n) => `Hiermee staan jij en ${n} quitte.`,
+  aManoOtros: (a, b) => `Hiermee staan ${a} en ${b} quitte.`,
+  quedaTuyo: (i, n) => `Je blijft ${n} nog ${i} schuldig.`,
+  quedaSuyo: (n, i) => `${n} blijft je nog ${i} schuldig.`,
+  quedaOtros: (a, i, b) => `${a} blijft ${b} nog ${i} schuldig.`,
+  deMasTuyo: (d, n, i) => `Dat is meer dan je schuldig bent (${d}). ${n} zou jou dan ${i} schuldig zijn.`,
+  deMasSuyo: (d, i, n) => `Dat is meer dan je tegoed hebt (${d}). Jij zou ${n} dan ${i} schuldig zijn.`,
+  deMasOtros: (a, b, d, i) => `Dat is meer dan ${a} ${b} schuldig is (${d}). ${b} zou ${a} dan ${i} schuldig zijn.`,
+  saldarIgual: "Toch verrekenen",
+  salio: "Vertrokken",
 };
 
 const PL: TextosSaldos = {
@@ -162,6 +257,19 @@ const PL: TextosSaldos = {
   marcarTodoPregunta: "Oznaczyć wszystko jako zapłacone?",
   marcarTodoDetalle: (k, i) => `Liczba dodawanych płatności: ${k}, łącznie ${i}. Inni zobaczą je od razu.`,
   todoPagado: "Płatności dodane. Jesteście rozliczeni.",
+  cuantoSePaga: "Ile się płaci",
+  todo: (i) => `Całość · ${i}`,
+  unaParte: "Część",
+  aMano: (n) => `Tym samym ty i ${n} jesteście kwita.`,
+  aManoOtros: (a, b) => `Tym samym ${a} i ${b} są kwita.`,
+  quedaTuyo: (i, n) => `Zostanie ci do zapłacenia ${i} dla ${n}.`,
+  quedaSuyo: (n, i) => `${n} będzie ci jeszcze winien(a) ${i}.`,
+  quedaOtros: (a, i, b) => `${a} będzie jeszcze winien(a) ${i} dla ${b}.`,
+  deMasTuyo: (d, n, i) => `To więcej, niż jesteś winien(a) (${d}). ${n} byłby(aby) ci winien(a) ${i}.`,
+  deMasSuyo: (d, i, n) => `To więcej, niż ci są winni (${d}). Byłbyś(abyś) winien(a) ${i} dla ${n}.`,
+  deMasOtros: (a, b, d, i) => `To więcej, niż ${a} jest winien(a) ${b} (${d}). ${b} byłby(aby) winien(a) ${i} dla ${a}.`,
+  saldarIgual: "Rozlicz mimo to",
+  salio: "Opuścił(a)",
 };
 
 const BR: TextosSaldos = {
@@ -181,6 +289,19 @@ const BR: TextosSaldos = {
   marcarTodoPregunta: "Marcar tudo como pago?",
   marcarTodoDetalle: (k, i) => `São adicionados ${k} pagamentos, ${i} no total. As outras pessoas veem na hora.`,
   todoPagado: "Pagamentos adicionados. Vocês estão quites.",
+  cuantoSePaga: "Quanto se paga",
+  todo: (i) => `Tudo · ${i}`,
+  unaParte: "Uma parte",
+  aMano: (n) => `Com isso você fica quite com ${n}.`,
+  aManoOtros: (a, b) => `Com isso ${a} e ${b} ficam quites.`,
+  quedaTuyo: (i, n) => `Você ainda vai dever ${i} a ${n}.`,
+  quedaSuyo: (n, i) => `${n} ainda vai te dever ${i}.`,
+  quedaOtros: (a, i, b) => `${a} ainda vai dever ${i} a ${b}.`,
+  deMasTuyo: (d, n, i) => `É mais do que você deve (${d}). ${n} ficaria te devendo ${i}.`,
+  deMasSuyo: (d, i, n) => `É mais do que te devem (${d}). Você ficaria devendo ${i} a ${n}.`,
+  deMasOtros: (a, b, d, i) => `É mais do que ${a} deve a ${b} (${d}). ${b} ficaria devendo ${i} a ${a}.`,
+  saldarIgual: "Quitar mesmo assim",
+  salio: "Saiu",
 };
 
 const PT: TextosSaldos = {
@@ -200,6 +321,19 @@ const PT: TextosSaldos = {
   marcarTodoPregunta: "Marcar tudo como pago?",
   marcarTodoDetalle: (k, i) => `São adicionados ${k} pagamentos, ${i} no total. Os outros veem-nos de imediato.`,
   todoPagado: "Pagamentos adicionados. Estão quites.",
+  cuantoSePaga: "Quanto se paga",
+  todo: (i) => `Tudo · ${i}`,
+  unaParte: "Uma parte",
+  aMano: (n) => `Com isto ficas quite com ${n}.`,
+  aManoOtros: (a, b) => `Com isto ${a} e ${b} ficam quites.`,
+  quedaTuyo: (i, n) => `Ainda vais dever ${i} a ${n}.`,
+  quedaSuyo: (n, i) => `${n} ainda te vai dever ${i}.`,
+  quedaOtros: (a, i, b) => `${a} ainda vai dever ${i} a ${b}.`,
+  deMasTuyo: (d, n, i) => `É mais do que deves (${d}). ${n} ficaria a dever-te ${i}.`,
+  deMasSuyo: (d, i, n) => `É mais do que te devem (${d}). Ficarias a dever ${i} a ${n}.`,
+  deMasOtros: (a, b, d, i) => `É mais do que ${a} deve a ${b} (${d}). ${b} ficaria a dever ${i} a ${a}.`,
+  saldarIgual: "Saldar mesmo assim",
+  salio: "Saiu",
 };
 
 const ZH: TextosSaldos = {
@@ -219,6 +353,19 @@ const ZH: TextosSaldos = {
   marcarTodoPregunta: "全部标记为已付？",
   marcarTodoDetalle: (k, i) => `将添加 ${k} 笔付款，共 ${i}。其他人会立即看到。`,
   todoPagado: "付款已添加，已结清。",
+  cuantoSePaga: "支付金额",
+  todo: (i) => `全部 · ${i}`,
+  unaParte: "部分",
+  aMano: (n) => `这样你和 ${n} 就两清了。`,
+  aManoOtros: (a, b) => `这样 ${a} 和 ${b} 就两清了。`,
+  quedaTuyo: (i, n) => `你还欠 ${n} ${i}。`,
+  quedaSuyo: (n, i) => `${n} 还欠你 ${i}。`,
+  quedaOtros: (a, i, b) => `${a} 还欠 ${b} ${i}。`,
+  deMasTuyo: (d, n, i) => `比你欠的多（${d}）。${n} 会反过来欠你 ${i}。`,
+  deMasSuyo: (d, i, n) => `比欠你的多（${d}）。你会反过来欠 ${n} ${i}。`,
+  deMasOtros: (a, b, d, i) => `比 ${a} 欠 ${b} 的多（${d}）。${b} 会反过来欠 ${a} ${i}。`,
+  saldarIgual: "仍然结清",
+  salio: "已离开",
 };
 
 export const TEXTOS: PorIdioma<TextosSaldos> = {

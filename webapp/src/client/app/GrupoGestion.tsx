@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, Settings, Trash2 } from "lucide-react";
 import { texts } from "../i18n";
 import { tGestion as tx } from "../i18n/areas/grupos";
+import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
 import { instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
@@ -20,7 +21,7 @@ import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { Avatar } from "./Avatar";
 import { tonoDe } from "./saldosDeGrupo";
 import { AmountField, Sheet, useOnceId, who } from "./Grupos";
-import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
+import { enOrden, equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import "./grupos-detalle.css";
 
 const t = texts();
@@ -364,17 +365,32 @@ export function participantesDe(g: Gasto): string[] {
 }
 
 /**
- * Qué reparto manda la edición. Un gasto en partes iguales se reparte igual entre los marcados. Uno con otro reparto
- * conserva sus cuotas mientras no cambie ni el importe ni quién participa (así se arregla una descripción sin perderlo);
- * si cambia, pasa a partes iguales y la hoja lo avisa.
+ * Quiénes salen en la hoja de editar: los miembros y, detrás, quien ya no sigue en el grupo pero participó en este gasto o lo
+ * pagó (`GroupExpenseService.updateExpense`). Sin ellos, corregir la descripción repartía su parte entre los demás (GRU-04).
+ */
+export function personasDelGasto(data: Pick<GrupoDetalle, "miembros" | "salieron">, g: Gasto): { clave: string; nombre: string; esTu: boolean; salio: boolean }[] {
+  const suyos = new Set([...participantesDe(g), g.pagadoPorClave]);
+  return [
+    ...data.miembros.map((m) => ({ clave: m.clave, nombre: m.nombre, esTu: m.esTu, salio: false })),
+    ...data.salieron.filter((m) => suyos.has(m.clave)).map((m) => ({ ...m, esTu: false, salio: true })),
+  ];
+}
+
+/**
+ * Qué reparto manda la edición. Mientras no cambie ni el importe ni quién participa, las partes guardadas tal cual, también
+ * las de un gasto en partes iguales: recalcularlas movía el céntimo que sobra (GRU-03). Si cambia, partes iguales entre los
+ * marcados, y si el gasto tenía otro reparto la hoja lo avisa.
  */
 export function repartoAlEditar(g: Gasto, importe: number, marcados: readonly string[]):
   | { tipo: "iguales"; participantes: string[] }
   | { tipo: "exacto"; partes: { clave: string; importe: number }[] } {
   const antes = participantesDe(g);
   const mismos = antes.length === marcados.length && antes.every((k) => marcados.includes(k));
-  if (g.reparto.tipo !== "equal" && Math.abs(importe - g.importe) < 0.005 && mismos) {
-    return { tipo: "exacto", partes: g.partes.filter((p) => p.clave && p.importe > 0.0049).map((p) => ({ clave: p.clave!, importe: p.importe })) };
+  if (Math.abs(importe - g.importe) < 0.005 && mismos) {
+    const partes = g.partes.filter((p) => p.clave && p.importe > 0.0049).map((p) => ({ clave: p.clave!, importe: p.importe }));
+    // Partes iguales con más de dos decimales no se pueden mandar: van los participantes, y el servidor conserva las suyas.
+    const cuadran = partes.reduce((n, p) => n + Math.round(p.importe * 100), 0) === Math.round(importe * 100);
+    if (cuadran || g.reparto.tipo !== "equal") return { tipo: "exacto", partes };
   }
   return { tipo: "iguales", participantes: [...marcados] };
 }
@@ -388,15 +404,16 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
   const [descripcion, setDescripcion] = useState(g.descripcion);
   const [pagadoPor, setPagadoPor] = useState(g.pagadoPorClave ?? data.miembros.find((m) => m.esTu)?.clave ?? "");
   const [fecha, setFecha] = useState(diaOriginal);
+  const personas = personasDelGasto(data, g);
   const [entre, setEntre] = useState<string[]>(() => {
-    const p = participantesDe(g).filter((k) => data.miembros.some((m) => m.clave === k));
+    const p = participantesDe(g).filter((k) => personas.some((m) => m.clave === k));
     return p.length > 0 ? p : data.miembros.map((m) => m.clave);
   });
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const n = importeValido(importe);
-  const ordered = data.miembros.filter((m) => entre.includes(m.clave)).map((m) => m.clave);
+  const ordered = enOrden(entre, data.ordenReparto);
   const reparto = n === null ? null : repartoAlEditar(g, n, ordered);
   const parts = useMemo(() => {
     if (!reparto || n === null) return new Map<string, number>();
@@ -404,7 +421,7 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
     return new Map((equalSplit(n, reparto.participantes) ?? []).map((p) => [p.member, p.amount]));
   }, [n, ordered.join("|"), reparto?.tipo]);
   const divisas = data.divisas.includes(divisa) ? data.divisas : [...data.divisas, divisa];
-  const label = (m: GrupoDetalle["miembros"][number]) => (m.esTu ? t.grp.tu : who(m.nombre));
+  const label = (m: (typeof personas)[number]) => (m.esTu ? t.grp.tu : m.salio ? `${who(m.nombre)} · ${ts.salio}` : who(m.nombre));
 
   const send = async () => {
     if (n === null || !reparto) return setError(t.grp.errores.importe!);
@@ -449,7 +466,7 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
       <label className="fld">
         <span>{t.grp.pagadoPorCampo}</span>
         <select value={pagadoPor} onChange={(e) => setPagadoPor(e.target.value)}>
-          {data.miembros.map((m) => (
+          {personas.map((m) => (
             <option key={m.clave} value={m.clave}>
               {label(m)}
             </option>
@@ -462,7 +479,7 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
       </label>
       <fieldset className="fld who-list">
         <legend>{t.grp.entre}</legend>
-        {data.miembros.map((m) => {
+        {personas.map((m) => {
           const on = entre.includes(m.clave);
           const part = parts.get(m.clave);
           return (

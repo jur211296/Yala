@@ -172,6 +172,12 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   renueva el token una vez (el hook ya da `yala_web`), repite y guarda la renovación.
 - **Rutas:** `POST /api/grupos/gasto`, `/api/grupos/pago` y `/api/grupos/invitar` (mismo origen). El detalle trae
   `puedeEscribir`, `puedeInvitar` (admin, o «miembros pueden invitar») y `divisas`.
+- **Los repartos guardados no cambian (YAL-824, 29-dic):** el céntimo que sobra va al primero por nombre, como en la app
+  (`ordenDeReparto`; la pantalla te sigue poniendo primero). Editar sin tocar el importe ni quién participa conserva las
+  partes y el tipo de reparto. Quien salió del grupo sigue en los gastos en los que participó o que pagó: el gateway y la
+  base (`supabase/web9_04_editar_gasto_con_quien_salio.sql`) lo admiten solo en esos. «Menos pagos» desempata por el id de
+  la app. **Orden de despliegue: SQL, gateway y web.** Con el gateway de antes, la web nueva dejaría como «exacto» un gasto
+  en partes iguales al corregirlo.
 - **Queda en el iPhone:** editar o borrar gastos, repartos que no sean iguales, confirmar o rechazar pagos, estrenar una
   divisa en el grupo y todo lo de membresía (aprobar, quitar, salir).
 

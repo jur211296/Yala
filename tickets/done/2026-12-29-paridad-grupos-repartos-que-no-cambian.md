@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-grupos-repartos-que-no-cambian
-status: backlog
+status: done
 priority: high
 area: "web, groups"
 created: 2026-12-29
@@ -82,3 +82,16 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Hecho el 2026-12-29 (YAL-824). Los seis arreglos están en la web, con su ejemplo como prueba en `webapp/test/paridad-grupos/`
+y `gateway/test/paridad-grupos/`.
+
+- **GRU-01, GRU-02:** la web reparte el céntimo y empareja «Menos pagos» con las reglas de la app.
+- **GRU-03, GRU-04:** editar sin tocar el importe ni quién participa conserva las partes, también las de quien salió.
+- **GRU-27:** «Saldar» no sale si una de las dos personas ya no está en el grupo.
+- **GRU-24:** Saldar ofrece «Todo» o «Una parte», dice lo que queda y avisa si se paga de más.
+
+Para que funcione editar un gasto con quien salió hay que aplicar `webapp/supabase/web9_04_editar_gasto_con_quien_salio.sql`
+y después desplegar el gateway.

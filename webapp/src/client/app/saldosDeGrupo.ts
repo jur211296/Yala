@@ -21,6 +21,23 @@ export function repartirDeudas(deudas: readonly Deuda[]): { debo: Deuda[]; meDeb
   };
 }
 
+/** Cómo quedan dos personas tras pagar `importe` de una deuda (`SettlementSaldar23Logic.amountOutcome`), en céntimos. */
+export type TrasElPago = { caso: "aMano" } | { caso: "queda" | "deMas"; importe: number };
+
+export function trasElPago(debe: number, importe: number): TrasElPago {
+  const falta = Math.round(debe * 100) - Math.round(importe * 100);
+  if (falta === 0) return { caso: "aMano" };
+  return { caso: falta > 0 ? "queda" : "deMas", importe: Math.abs(falta) / 100 };
+}
+
+/**
+ * Si «Saldar» va en una deuda: solo si las dos personas siguen en el grupo, como en la ficha de persona. El servidor no
+ * apunta pagos de quien salió (GRU-27).
+ */
+export function saldable(d: Pick<Deuda, "deClave" | "aClave">, miembros: readonly { clave: string }[]): boolean {
+  return [d.deClave, d.aClave].every((k) => miembros.some((m) => m.clave === k));
+}
+
 /** De qué habla la Gota. `faltan`: los pagos que te dejan a mano, o los de los demás si ya lo estás. */
 export type FraseDeSaldos =
   | { caso: "claras" }

@@ -730,3 +730,8 @@
     bottom: calc(92px + env(safe-area-inset-bottom));
   }
 }
+/* Saldar: se paga más de lo que se debe. */
+.note-y.gru-demas {
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: color-mix(in srgb, var(--bad) 80%, var(--ink));
+}

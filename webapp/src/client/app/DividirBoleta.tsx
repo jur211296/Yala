@@ -43,6 +43,7 @@ import { instantFor, moneyCompleto, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
 import { MontoCompleto } from "./Monto";
+import { enOrden } from "../../../../shared-core/src/logic/groupSplit";
 
 const t = texts();
 
@@ -128,7 +129,9 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const yo = personas.find((p) => p.esTu);
   const nombreDe = (clave: string) => personas.find((p) => p.clave === clave)?.nombre ?? "";
   const entre: Entre = enGrupo ? "comensales" : "todos";
-  const reparto = useMemo(() => repartoDeBoleta(lineas, claves, entre), [lineas, claves.join("|"), entre]);
+  // En un grupo se reparte en el orden de la app, que decide a quién le toca el céntimo que sobra; en pantalla sigues primero.
+  const enTurno = grupo ? enOrden(claves, grupo.ordenReparto) : claves;
+  const reparto = useMemo(() => repartoDeBoleta(lineas, enTurno, entre), [lineas, enTurno.join("|"), entre]);
   const total = totalDeBoleta(lineas);
   const leida = sumaLeida(lineas, impreso);
 

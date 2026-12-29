@@ -36,8 +36,8 @@ import type { GroupSyncDelta } from "../groups/types";
 import type { SyncDeltaResult } from "../sync/types";
 import { nestFieldsByUnit, validateUpsertShape } from "../groups/manifest";
 import { readGroupsForWeb, type Row, type WebGroupRows } from "./groupsReader";
-import { equalSplit } from "../../../shared-core/src/logic/groupSplit";
-import { appMemberRef } from "../../../shared-core/src/logic/groupMemberRef";
+import { enOrden, equalSplit, ordenDeReparto } from "../../../shared-core/src/logic/groupSplit";
+import { appMemberRef, memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
 
 export const WEB_WRITER_ROLE = "yala_web";
 export const WEB_WRITE_BUCKET = (sub: string) => `webw:${sub}`;
@@ -288,6 +288,15 @@ function exactParts(raw: unknown[], amount: number, active: Set<string>): { memb
   return ps.map((p) => ({ member: p.member, amount: Math.round(p.amount * 100) / 100 }));
 }
 
+/**
+ * El reparto igual con el céntimo que sobra en quien lo pone la app: los primeros por nombre, no los primeros que manda la
+ * página (GRU-01).
+ */
+function splitInAppOrder(g: WebGroupRows, amount: number, participants: readonly string[]): { member: string; amount: number }[] | null {
+  const orden = ordenDeReparto(g.members.map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name), estado: str(m.status) })));
+  return equalSplit(amount, enOrden(participants, orden));
+}
+
 /** Añadir un gasto pagado por `paidBy`: con reparto igual entre `participants` o con la parte exacta de cada uno (`parts`). */
 export async function addWebExpense(env: Env, token: string, input: WebExpenseInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
   const ctx = await open(env, token, input?.groupId);
@@ -316,7 +325,7 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
       || participants.some((p) => !active.has(p))) {
       return { ok: false, error: "invalid", detail: "participants" };
     }
-    parts = equalSplit(input.amount, participants);
+    parts = splitInAppOrder(g, input.amount, participants);
     if (!parts) return { ok: false, error: "invalid", detail: "amount" };
   }
 
@@ -691,8 +700,26 @@ export async function appShareId(expenseId: string, memberRef: string): Promise<
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 }
 
+/** Lo que tiene guardado cada persona en un gasto, por su `member_key`. Dos cuotas de la misma se suman. */
+function savedParts(live: readonly Row[], keyOf: (ref: string) => string): { member: string; amount: number }[] {
+  const by = new Map<string, number>();
+  for (const s of live) by.set(keyOf(str(s.member_key)), (by.get(keyOf(str(s.member_key))) ?? 0) + Number(s.amount));
+  return [...by].map(([member, amount]) => ({ member, amount: Math.round(amount * 10_000) / 10_000 }));
+}
+
+type Part = { member: string; amount: number };
+/** ¿Las mismas personas, con el mismo `valor`? Quien tiene 0 no participa: la página no lo manda. */
+function sameParts(a: readonly Part[], b: readonly Part[], valor: (p: Part) => number): boolean {
+  const de = (ps: readonly Part[]) => new Map(ps.filter((p) => p.amount > 0.0049).map((p) => [p.member, valor(p)]));
+  const [x, y] = [de(a), de(b)];
+  return x.size === y.size && [...x].every(([k, v]) => y.get(k) === v);
+}
+
 /**
  * Editar un gasto: importe y divisa, descripción, fecha, quién pagó y el reparto (`GroupExpenseService.updateExpense`).
+ * Si no cambian el importe ni quién participa, las partes guardadas y su tipo de reparto se quedan como están: corregir la
+ * descripción no recalcula nada (GRU-03). Quien salió del grupo pero sigue en el gasto (tiene parte o lo pagó) se admite,
+ * como en la app (GRU-04); la base lo comprueba aparte (web9_04).
  * Cada persona conserva su cuota (YAL-748): con otra nueva, un iPhone que hubiera editado sin conexión revivía las suyas al
  * subir y quedaban los dos juegos. Quien sale pierde la suya. Todo en una transacción. El saldo inicial no se edita desde la
  * web.
@@ -715,8 +742,13 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
   if (!CURRENCY_RE.test(currency) || !groupCurrencies(g).has(currency)) return { ok: false, error: "invalid", detail: "currency" };
   const date = parseInstant(input.date, nowMs);
   if (!date) return { ok: false, error: "invalid", detail: "date" };
-  const active = new Set(activeMembers(g).map((m) => str(m.member_key)));
-  if (!active.has(str(input.paidBy))) return { ok: false, error: "invalid", detail: "paidBy" };
+  const live = g.shares.filter((s) => str(s.expense_id) === id);
+  const keys = g.members.map((m) => str(m.member_key));
+  const keyOf = await memberRefResolver(g.group_id, keys);
+  // Los activos y quienes ya están en ESTE gasto, aunque hayan salido (`GroupExpenseService.updateExpense`).
+  const enGasto = [...live.map((s) => keyOf(str(s.member_key))), keyOf(str(current.paid_by_member_key))].filter((k) => keys.includes(k));
+  const allowed = new Set([...activeMembers(g).map((m) => str(m.member_key)), ...enGasto]);
+  if (!allowed.has(str(input.paidBy))) return { ok: false, error: "invalid", detail: "paidBy" };
 
   let parts: { member: string; amount: number }[] | null = null;
   let splitType: "equal" | "exact" = "equal";
@@ -725,7 +757,7 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
     const ps = input.parts.map((p) => ({ member: str(p?.member), amount: Number(p?.amount) }));
     const cents = ps.reduce((a, p) => a + Math.round(p.amount * 100), 0);
     if (ps.length === 0 || ps.length > MAX_PARTICIPANTS || new Set(ps.map((p) => p.member)).size !== ps.length
-      || ps.some((p) => !active.has(p.member) || !Number.isFinite(p.amount) || p.amount < 0 || Math.abs(Math.round(p.amount * 100) - p.amount * 100) > 1e-6)
+      || ps.some((p) => !allowed.has(p.member) || !Number.isFinite(p.amount) || p.amount < 0 || Math.abs(Math.round(p.amount * 100) - p.amount * 100) > 1e-6)
       || cents !== Math.round(input.amount * 100)) {
       return { ok: false, error: "invalid", detail: "parts" };
     }
@@ -733,28 +765,33 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
   } else {
     const participants = Array.isArray(input.participants) ? input.participants.map(str) : [];
     if (participants.length === 0 || participants.length > MAX_PARTICIPANTS || new Set(participants).size !== participants.length
-      || participants.some((p) => !active.has(p))) {
+      || participants.some((p) => !allowed.has(p))) {
       return { ok: false, error: "invalid", detail: "participants" };
     }
-    parts = equalSplit(input.amount, participants);
+    parts = splitInAppOrder(g, input.amount, participants);
     if (!parts) return { ok: false, error: "invalid", detail: "amount" };
   }
+  const cents = (n: unknown) => Math.round(Number(n) * 100);
+  const saved = savedParts(live, keyOf);
+  const conserva = cents(current.amount) === cents(input.amount)
+    && Math.abs(saved.reduce((n, p) => n + p.amount, 0) - input.amount) <= 0.005
+    && saved.every((p) => keys.includes(p.member) && p.amount >= 0)
+    && (splitType === "equal" ? str(current.split_type) === "equal" && sameParts(saved, parts, () => 1) : sameParts(saved, parts, (p) => cents(p.amount)));
+  if (conserva) parts = saved;
 
   const ref = (key: string) => appMemberRef(g.group_id, key);
   const refs = await Promise.all(parts.map((p) => ref(p.member)));
-  const live = g.shares.filter((s) => str(s.expense_id) === id);
   // De las repetidas que ya hubiera, la de menor id: la misma que elige la app (`reconcileShares`).
   const own = (memberRef: string) =>
     live.filter((s) => str(s.member_key).toUpperCase() === memberRef.toUpperCase()).map((s) => str(s.sync_id)).sort()[0];
   const ids = await Promise.all(refs.map(async (r) => own(r) ?? (await appShareId(id, r))));
   const paidBy = await ref(str(input.paidBy));
-  const cents = (n: unknown) => Math.round(Number(n) * 100);
   // Un reenvío del mismo intento: el gasto y sus cuotas ya están como los manda.
   const already = live.length === ids.length
     && live.every((s) => { const i = ids.indexOf(str(s.sync_id)); return i >= 0 && cents(s.amount) === cents(parts[i]!.amount); })
     && cents(current.amount) === cents(input.amount) && str(current.currency_code) === currency
     && str(current.expense_description) === description && Date.parse(str(current.date)) === Date.parse(date)
-    && str(current.paid_by_member_key).toUpperCase() === paidBy.toUpperCase() && str(current.split_type) === splitType;
+    && str(current.paid_by_member_key).toUpperCase() === paidBy.toUpperCase() && (conserva || str(current.split_type) === splitType);
   if (already) return { ok: true, status: "already" };
 
   const hlc = webHlc(nowMs, randomNode());
@@ -764,7 +801,7 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
     expense_description: description,
     date,
     paid_by_member_key: paidBy,
-    split_type: splitType,
+    ...(conserva ? {} : { split_type: splitType }),
     last_edited_by_member_key: await ref(str(ctx.me.member_key)),
     edited_at: new Date(nowMs).toISOString(),
   }, hlc);

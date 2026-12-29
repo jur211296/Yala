@@ -851,6 +851,10 @@ export interface GrupoDetalle {
   menosPagos: boolean;
   unaSolaMoneda: string | null;
   miembros: { clave: string; nombre: string; rol: string; esTu: boolean }[];
+  /** Las claves de los miembros en el orden en que la app reparte: a los primeros les toca el céntimo que sobra. */
+  ordenReparto: string[];
+  /** Quienes ya no siguen: un gasto en el que participaron o que pagaron los conserva al editarlo. */
+  salieron: { clave: string; nombre: string }[];
   /** Paridad 5/9 (opcionales: una respuesta anterior no los trae): solicitudes pendientes, ícono y color, y qué se gestiona. */
   pendientes?: { clave: string; nombre: string }[];
   icono?: string | null;
