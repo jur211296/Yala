@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-presupuestos-limite-por-regla
-status: backlog
+status: done
 priority: high
 area: "web, budgets, inbox"
 created: 2026-12-29
@@ -65,3 +65,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-826). Pruebas en `webapp/test/paridad-presupuestos/`.
+
+- **PRE-04** El límite por regla se calcula en el servidor de la web, mes a mes, con los mismos casos que las pruebas de la app. Lo usan la lista, el Panel, el detalle con su historial y la salud financiera. 20 % de S/ 5,250 con S/ 900 gastados: «Te quedan S/ 150».
+- **PRE-05** El formulario pone, cambia y quita la regla y su porcentaje (1 a 100). Se guarda como la guarda la app. Con otro período, la regla se quita.
+- **BAN-06** Hasta 6 meses completos y el corte en 3 veces la mediana: S/ 650 y S/ 200 en los dos ejemplos. Ya no hay tope de 8 presupuestos.
+- **PRE-17** El detalle propone el límite: con Pro, «Te propongo S/ X» con «Usar» y «Ahora no»; sin Pro, «Ajusta el límite a lo real». No sale si el presupuesto sigue una regla.

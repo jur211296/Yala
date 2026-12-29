@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-presupuestos-estados-y-dias-2
-status: backlog
+status: done
 priority: low
 area: "web, budgets"
 created: 2026-12-29
@@ -60,3 +60,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-29 (YAL-826). Pruebas en `webapp/test/paridad-presupuestos/`.
+
+- **PRE-27** La línea del gasto llega hasta hoy.
+- **PRE-28** El «≈» sale si al menos el 5 % de lo gastado usó una tasa aproximada.
+- **PRE-38** La tarjeta del Panel enseña 5 favoritos como mucho; sin favoritos, los 2 más gastados (decisión del 29-dic-2026).
+- **PRE-25** El ícono y el color salen de las subcategorías del presupuesto, con la regla de la app.
