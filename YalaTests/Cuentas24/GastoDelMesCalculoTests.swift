@@ -110,8 +110,8 @@ struct GastoDelMesCalculoTests {
 
     // MARK: - El mes
 
-    @Test func elMes_cierraEn235959_delUltimoDia() throws {
-        let mes = try diciembre()
+    @Test func elMes_elUltimoDia_cierraEn235959() throws {
+        let mes = try #require(GastoDelMesCalculo.mes(de: Self.date(12, 31), calendar: Self.calendar))
         let enero = try #require(Self.calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
         #expect(mes.start == Self.date(12, 1, hour: 0))
         #expect(mes.end == enero.addingTimeInterval(-1))
@@ -146,7 +146,7 @@ struct GastoDelMesCalculoTests {
         #expect(!r.cuentas.contains { $0.nombre == "Excluida" })
     }
 
-    /// Paridad con el hero del Panel: el widget suma la MISMA cifra que «gastos del mes».
+    /// Paridad con el hero del Panel: con el mismo intervalo, el widget suma la MISMA cifra.
     @Test func total_coincideConElGastoDelMesDelHero() throws {
         let e = try escenario()
         let mes = try diciembre()
