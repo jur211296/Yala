@@ -303,7 +303,6 @@ export const PL: Texts = {
   },
   qr: {
     entrarConIphone: "Zaloguj się iPhone’em",
-    otraForma: "lub",
     titulo: "Otwórz Yala iPhone’em",
     pasos: "Na iPhonie: Ustawienia › Twoje konto Yala › Połączone przeglądarki › Połącz przeglądarkę, a potem skieruj aparat tutaj.",
     escribir: "Nie masz aparatu? Wpisz ten kod na iPhonie:",

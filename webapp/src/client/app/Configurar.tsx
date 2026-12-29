@@ -174,7 +174,9 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   /** Lo que la persona configuró en la app; desde la paridad 7/9 también se cambia aquí y llega al iPhone. */
   const p = usePreferencias();
   const tarjeta = aspectoTarjeta(p.perfil);
-  const nombreDePerfil = p.perfil.nombre ?? nombre;
+  /** Con color o fondo elegidos, la tarjeta los lleva; sin elegir nada es una tarjeta más: el índigo relleno es de la acción. */
+  const conFondo = p.guardadas && (p.perfil.tarjeta !== null || p.perfil.color !== null);
+  const nombreDePerfil = (p.guardadas ? p.perfil.nombre : null) ?? nombre;
   const guardar = async (cambios: Record<string, string> | null) => {
     if (!cambios) return;
     setGuardando(true);
@@ -196,13 +198,7 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
         type="button"
         aria-haspopup="dialog"
         onClick={() => nav().abrir({ tipo: "editar-perfil" })}
-        style={{
-          marginTop: 8,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          ...(sobreTarjeta ? { background: "color-mix(in srgb, currentColor 16%, transparent)", color: "inherit" } : {}),
-        }}
+        style={sobreTarjeta ? { background: "color-mix(in srgb, currentColor 16%, transparent)", color: "inherit" } : undefined}
       >
         <Pencil {...I} />
         {tp.editarPerfil}
@@ -211,22 +207,15 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
 
   return (
     <div className="ajustes">
-      {p.guardadas ? (
-        // La tarjeta de perfil de la app: su plantilla (sin los dibujos) o «Tu color», con el texto que se lee encima.
-        <section className="aj-perfil" aria-label={t.app.tuCuenta} style={{ background: tarjeta.fondo, color: tarjeta.texto, borderRadius: 22, padding: "22px 16px 18px" }}>
-          <Avatar nombre={nombreDePerfil ?? me.nombre} grande />
+      {/* La tarjeta de perfil de la app: su plantilla (sin los dibujos) o «Tu color», con el texto que se lee encima. */}
+      <section className="aj-perfil aj-yo" aria-label={t.app.tuCuenta} style={conFondo ? { background: tarjeta.fondo, color: tarjeta.texto } : undefined}>
+        <Avatar nombre={nombreDePerfil ?? me.nombre} grande />
+        <div className="aj-quien">
           {nombreDePerfil ? <b>{nombreDePerfil}</b> : null}
-          {me.correo ? <span style={{ color: "inherit", opacity: 0.8 }}>{me.correo}</span> : null}
-          {editarPerfil(true)}
-        </section>
-      ) : (
-        <section className="aj-perfil" aria-label={t.app.tuCuenta}>
-          <Avatar nombre={me.nombre} grande />
-          {nombre ? <b>{nombre}</b> : null}
-          {me.correo ? <span>{me.correo}</span> : null}
-          {editarPerfil(false)}
-        </section>
-      )}
+          {me.correo ? <span style={conFondo ? { color: "inherit", opacity: 0.8 } : undefined}>{me.correo}</span> : null}
+        </div>
+        {editarPerfil(conFondo)}
+      </section>
       {hojaPerfil && !me.soloGrupos ? <HojaPerfil nombreDeLaSesion={nombre} onClose={() => nav().cerrar()} /> : null}
 
       <Organizacion soloGrupos={me.soloGrupos === true} refresco={refresco} />
@@ -552,6 +541,8 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
   const [error, setError] = useState<string | null>(null);
   const poner = <K extends keyof EdicionPerfil>(k: K, v: EdicionPerfil[K]) => setE((x) => ({ ...x, [k]: v }));
   const look = aspectoTarjeta(perfilDeEdicion(e));
+  /** Sin color ni fondo elegidos, la tarjeta de Ajustes es una más (igual que fuera de la hoja). */
+  const neutra = e.tarjeta === null && e.color === null;
   const conFondo = (tarjeta: string | null) => aspectoTarjeta({ ...perfilDeEdicion(e), tarjeta });
   const sinIniciales = e.tipo === "iniciales" && !iniciales(e.nombre);
 
@@ -577,7 +568,7 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
         </button>
       </div>
       <div className="fm-form">
-        <section className="aj-perfil" aria-label={tp.tarjetaPerfil} style={{ background: look.fondo, color: look.texto, borderRadius: 22, padding: "18px 16px 16px", margin: 0 }}>
+        <section className="aj-perfil" aria-label={tp.tarjetaPerfil} style={{ background: neutra ? "var(--suave)" : look.fondo, color: neutra ? "inherit" : look.texto, borderRadius: "var(--radio-tarjeta)", padding: "18px 16px 16px", margin: 0 }}>
           <AvatarVista e={e} />
           {e.nombre.trim() ? <b>{e.nombre.trim()}</b> : null}
         </section>
@@ -628,7 +619,7 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
         <Campos titulo={tp.fondoTarjeta}>
           <div className="fm-campo fm-col">
             <div className="fm-colores" role="radiogroup" aria-label={tp.fondoTarjeta}>
-              <button type="button" role="radio" aria-checked={e.tarjeta === null} aria-label={tp.tuColor} title={tp.tuColor} style={{ background: conFondo(null).fondo, color: conFondo(null).texto }} onClick={() => poner("tarjeta", null)}>
+              <button type="button" role="radio" aria-checked={e.tarjeta === null} aria-label={tp.tuColor} title={tp.tuColor} style={e.color === null ? { background: "var(--suave)", color: "var(--ink)" } : { background: conFondo(null).fondo, color: conFondo(null).texto }} onClick={() => poner("tarjeta", null)}>
                 {e.tarjeta === null ? <Check {...I} /> : null}
               </button>
               {Object.keys(PLANTILLAS).map((id, i) => (

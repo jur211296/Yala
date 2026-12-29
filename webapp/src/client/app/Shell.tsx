@@ -522,6 +522,8 @@ export function Shell({ me }: { me: Me }) {
   const side = cuentaAbierta ? null : sideOf(vista);
   /** La Bandeja pinta su título, con su acción al lado. En una cuenta «solo Grupos» se ve el aviso, con el de siempre. */
   const conSuTitulo = full && vista === "bandeja";
+  // El Panel abre con su cifra y Yala IA con la Gota: su título queda para los lectores de pantalla.
+  const sinTitulo = vista === "panel" || (full && vista === "ia");
   const conGota = useGotaVisible();
   const tab = tabOf(vista, solo);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
@@ -663,7 +665,7 @@ export function Shell({ me }: { me: Me }) {
       </aside>
 
       <div className="main">
-        <header className={`topbar${vista === "panel" || conSuTitulo ? " sin-h1" : ""}`}>
+        <header className={`topbar${sinTitulo || conSuTitulo ? " sin-h1" : ""}`}>
           <div className="arr">
             <span className="arr-logo mob" aria-hidden="true" />
             {full && conGota && vista !== "ia" ? link("ia", "arr-gota mob", false, <Gota lado={48} mov="viva" />, t.app.ia) : null}
@@ -690,8 +692,7 @@ export function Shell({ me }: { me: Me }) {
                 )
               : null}
           </div>
-          {/* El Panel abre con su cifra: el título queda para los lectores de pantalla. */}
-          {conSuTitulo ? null : <h1 className={vista === "panel" ? "solo-lectores" : undefined}>{title}</h1>}
+          {conSuTitulo ? null : <h1 className={sinTitulo ? "solo-lectores" : undefined}>{title}</h1>}
         </header>
 
         <main className="content" id="contenido" tabIndex={-1} ref={contenido}>

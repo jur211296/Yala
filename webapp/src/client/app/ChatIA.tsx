@@ -2,8 +2,8 @@
  * Yala IA en la web (parte 7 de 9, YAL-579): el chat. Pregunta a `/api/ia/chat` (que va a `chat.explore` en el gateway) y
  * enseña las preguntas sugeridas de `/api/ia/sugerencias`, o las suyas si la IA no propone.
  *
- * Diseño: referencias de Mobbin (Mailchimp Analytics AI para el estado vacío con saludo y preguntas en chips; Pi para las
- * burbujas y la barra de entrada con aviso), con los colores y las piezas de `app.css`.
+ * Diseño: la maqueta aprobada del 28-dic-2026. La Gota saluda en vacío, acompaña cada respuesta y piensa mientras llega la
+ * siguiente; las preguntas sugeridas que faltan por hacer quedan encima de la caja. Con la Gota oculta queda solo el texto.
  *
  * La conversación vive en la memoria de esta pestaña (fuera del componente: sobrevive a ir a otra sección y volver) y se
  * pierde al recargar. «Nueva conversación» la vacía. Nada se guarda en el Worker.
@@ -14,6 +14,7 @@ import { ArrowUp, RotateCcw, SquarePen, Sparkles } from "lucide-react";
 import { lang, texts } from "../i18n";
 import { tIa } from "../i18n/areas/ia";
 import { estadoDeErrorIA, preguntarIA, sugerenciasIA, type EstadoIA, type MensajeIA } from "./api";
+import { Gota } from "./mascota/Gota";
 import "./chat-ia.css";
 
 const t = texts();
@@ -164,7 +165,8 @@ export function ChatIA() {
   }, []);
 
   useEffect(() => {
-    final.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    // En vacío no hay adónde bajar.
+    if (mensajes.length > 0) final.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [mensajes.length, pensando, estado]);
 
   const preguntar = async (pregunta: string) => {
@@ -212,6 +214,8 @@ export function ChatIA() {
   };
 
   const vacia = mensajes.length === 0;
+  /** Las sugeridas que aún no se preguntaron en esta conversación. */
+  const porHacer = sugeridas?.filter((s) => !mensajes.some((m) => m.rol === "usuario" && m.texto === s)) ?? null;
   let aviso: ReactNode = null;
   if (estado && plan) {
     aviso = (
@@ -224,23 +228,26 @@ export function ChatIA() {
     );
   } else if (estado) {
     aviso = (
-      <div className="ia-error" role="alert">
-        <p>{textoDeEstado(estado)}</p>
-        {estado === "no_disponible" || estado === "rafaga" ? (
-          <button className="btn-s" type="button" onClick={() => void preguntar(texto)} disabled={!texto.trim() || pensando}>
-            <RotateCcw aria-hidden={true} focusable={false} />
-            {tIa.reintentar}
-          </button>
-        ) : null}
+      <div className="ia-msg yala" role="alert">
+        <Gota estado="iaNoPudo" lado={44} mov="gesto" />
+        <div className="ia-txt ia-error">
+          <p>{textoDeEstado(estado)}</p>
+          {estado === "no_disponible" || estado === "rafaga" ? (
+            <button className="btn-s btn-xs" type="button" onClick={() => void preguntar(texto)} disabled={!texto.trim() || pensando}>
+              <RotateCcw aria-hidden={true} focusable={false} />
+              {tIa.reintentar}
+            </button>
+          ) : null}
+        </div>
       </div>
     );
   }
 
   return (
-    <section className="ia" aria-label={t.app.ia}>
+    <section className={vacia ? "ia vacia" : "ia"} aria-label={t.app.ia}>
       {vacia ? null : (
         <div className="ia-top">
-          <button className="btn-s" type="button" onClick={nueva} disabled={pensando}>
+          <button className="btn-s btn-xs" type="button" onClick={nueva} disabled={pensando}>
             <SquarePen aria-hidden={true} focusable={false} />
             {tIa.nueva}
           </button>
@@ -250,29 +257,9 @@ export function ChatIA() {
       <div className="ia-log" role="log" aria-live="polite" aria-busy={pensando}>
         {vacia ? (
           <div className="ia-vacia">
-            <span className="ia-logo" aria-hidden="true">
-              <Sparkles focusable={false} />
-            </span>
+            <Gota lado={96} mov="saluda" amplia />
             <h2>{tIa.saludo}</h2>
             <p>{tIa.intro}</p>
-            {!plan ? (
-              sugeridas ? (
-                <div className="ia-sug" role="group" aria-label={tIa.sugeridas}>
-                  <span className="navh">{tIa.sugeridas}</span>
-                  {sugeridas.map((s) => (
-                    <button key={s} type="button" className="ia-chip" onClick={() => void preguntar(s)} disabled={pensando}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="ia-sug cargando" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              )
-            ) : null}
           </div>
         ) : (
           mensajes.map((m, i) =>
@@ -283,9 +270,7 @@ export function ChatIA() {
               </div>
             ) : (
               <div key={i} className="ia-msg yala">
-                <span className="ia-av" aria-hidden="true">
-                  <Sparkles focusable={false} />
-                </span>
+                <Gota lado={36} mov="quieta" />
                 <div className="ia-txt">
                   <span className="solo-lectores">{t.app.ia}: </span>
                   <Respuesta texto={m.texto} />
@@ -296,39 +281,51 @@ export function ChatIA() {
         )}
         {pensando ? (
           <div className="ia-msg yala" role="status">
-            <span className="ia-av" aria-hidden="true">
-              <Sparkles focusable={false} />
-            </span>
-            <div className="ia-puntos">
-              <i />
-              <i />
-              <i />
-              <span className="solo-lectores">{tIa.pensando}</span>
-            </div>
+            <Gota estado="pensando" lado={44} mov="gesto" />
+            <p className="ia-txt ia-pensando">{tIa.pensando}</p>
           </div>
         ) : null}
         {aviso}
-        <div ref={final} />
       </div>
 
-      {plan ? null : (
-        <form className="ia-caja" onSubmit={enviar}>
-          <textarea
-            ref={entrada}
-            value={texto}
-            rows={1}
-            maxLength={MAX_TEXTO}
-            placeholder={tIa.placeholder}
-            aria-label={tIa.placeholder}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={teclas}
-          />
-          <button type="submit" className="ia-enviar" disabled={!texto.trim() || pensando} aria-label={tIa.enviar} title={tIa.enviar}>
-            <ArrowUp aria-hidden={true} focusable={false} />
-          </button>
-        </form>
-      )}
-      <p className="ia-aviso">{tIa.aviso}</p>
+      <div className="ia-pie">
+        {plan ? null : (
+          <>
+            {porHacer === null ? (
+              <div className="ia-sug cargando" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            ) : porHacer.length > 0 ? (
+              <div className="ia-sug" role="group" aria-label={tIa.sugeridas}>
+                {porHacer.map((s) => (
+                  <button key={s} type="button" className="btn-s ia-chip" onClick={() => void preguntar(s)} disabled={pensando}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <form className="ia-caja" onSubmit={enviar}>
+              <textarea
+                ref={entrada}
+                value={texto}
+                rows={1}
+                maxLength={MAX_TEXTO}
+                placeholder={tIa.placeholder}
+                aria-label={tIa.placeholder}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={teclas}
+              />
+              <button type="submit" className="ia-enviar" disabled={!texto.trim() || pensando} aria-label={tIa.enviar} title={tIa.enviar}>
+                <ArrowUp aria-hidden={true} focusable={false} />
+              </button>
+            </form>
+          </>
+        )}
+        <p className="ia-nota">{tIa.aviso}</p>
+      </div>
+      <div className="ia-fin" ref={final} />
     </section>
   );
 }

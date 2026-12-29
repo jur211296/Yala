@@ -1,5 +1,62 @@
 /* Lo que el lote 17 suma a Ajustes: filas que abren algo, la hoja de Categorías y Etiquetas. */
 
+/* En una ventana ancha los grupos van en dos columnas: la primera baja entera y sigue la segunda. */
+@media (min-width: 1121px) {
+  .ajustes {
+    display: block;
+    max-width: none;
+    columns: 2;
+    column-gap: 20px;
+  }
+  .ajustes > * {
+    margin: 0 0 20px;
+    break-inside: avoid;
+  }
+  .ajustes > .aj-yo {
+    column-span: all;
+  }
+}
+
+/* El perfil: el avatar, quién eres y «Editar perfil» en una línea. */
+.aj-yo {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+  text-align: left;
+}
+.aj-yo .av.grande {
+  width: 56px;
+  height: 56px;
+  margin: 0;
+}
+.aj-yo .av.grande svg {
+  width: 28px;
+  height: 28px;
+}
+.aj-quien {
+  flex: 1 1 160px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aj-quien > * {
+  min-width: 0;
+}
+
+/* Salir no es una deuda: el rojo de lo que se cierra, no el rosa. */
+.ajustes .aj-salir {
+  color: var(--bad);
+}
+.ajustes .aj-salir:hover {
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+
 /* Una fila de Ajustes que es botón o enlace: ocupa la fila entera, como las de la app. */
 .aj-ir {
   width: 100%;
@@ -7,7 +64,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;

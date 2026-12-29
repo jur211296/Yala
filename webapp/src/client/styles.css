@@ -304,44 +304,93 @@ input:focus-visible,
   text-align: right;
 }
 
-/* ───── La entrada: entrar, el código QR, la página de la cámara y los avisos ─────
-   Desde el 17-nov sigue el tema de la web (claro u oscuro según el sistema, o el elegido en Ajustes) con el estilo del
-   resto de la app web: el fondo de la página, una tarjeta y los botones redondos. Ya no lleva el fondo de la bienvenida
-   de iOS. El logo oficial cambia con el tema (`--logo`). Todo cuelga de clases `e-*` para no tocar la app con sesión. */
+/* ───── La entrada: entrar, el código QR, el alta, la página de la cámara y los avisos ─────
+   Dos columnas (maqueta aprobada, 28-dic-2026): la Gota sobre el tinte y, al lado, el logo y los accesos sobre el fondo de
+   la página, sin tarjeta. Sigue el tema de la web. Todo cuelga de clases `e-*` para no tocar la app con sesión. */
 .entrada {
   min-height: 100dvh;
   display: grid;
-  place-items: center;
-  padding: max(32px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  grid-template-columns: 1fr 1fr;
   color: var(--ink);
+}
+.e-lado {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 32px;
+  background: color-mix(in srgb, var(--fill) 12%, var(--bg));
+  text-align: center;
+}
+.e-lema {
+  margin: 12px 0 0;
+  font: 700 28px/1.15 var(--letra);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.e-lema-sub {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 17px;
+  text-wrap: pretty;
 }
 .e-caja {
   width: min(420px, 100%);
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  justify-content: center;
   gap: 12px;
-  text-align: center;
-  padding: 28px 24px;
-  background: var(--card);
-  border: 1px solid var(--card-borde);
-  border-radius: var(--radio-tarjeta);
-  box-shadow: var(--sombra);
+  margin: 0 auto;
+  padding: max(32px, env(safe-area-inset-top)) 32px max(32px, env(safe-area-inset-bottom));
+}
+@media (max-width: 760px) {
+  .entrada {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .e-lado {
+    padding: max(24px, env(safe-area-inset-top)) 24px 24px;
+  }
+  .e-lado .gota {
+    width: 112px;
+    height: 112px;
+  }
+  /* El código y las preguntas del alta se tienen que ver sin bajar. */
+  .entrada:has(.e-qr, .ob) .e-lado {
+    display: none;
+  }
+}
+/* Aún no se sabe si hay sesión. */
+.e-espera {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  animation: e-asoma 0.2s ease-out 0.4s both;
+}
+@keyframes e-asoma {
+  from {
+    opacity: 0;
+  }
 }
 /* El logo oficial (Web/public/images/logo*.png), sin deformar: su proporción es la del PNG recortado (402 × 308). */
 .e-logo {
-  width: 104px;
+  height: 52px;
   aspect-ratio: 402 / 308;
   background: var(--logo) center / contain no-repeat;
   display: block;
-  margin: 0 auto 4px;
+  align-self: flex-start;
+  margin: 0 0 8px;
 }
 .e-titulo {
   font: 700 28px/1.15 var(--letra);
   letter-spacing: -0.015em;
   margin: 0;
-  text-align: center;
   text-wrap: balance;
+  text-align: left;
 }
 .e-sub {
   color: var(--ink2);
@@ -388,7 +437,8 @@ input:focus-visible,
   gap: 10px;
   margin-top: 10px;
 }
-/* Los tres accesos: el juego de botones de app.css (`.btn-s` y, relleno, `.btn-p`), a lo ancho y con su ícono. */
+/* Los tres accesos: el juego de botones de app.css (`.btn-s` sobre la página), a lo ancho y con su ícono. El de Apple va
+   en el color fuerte del tema, como pide su guía. */
 .e-btn {
   display: flex;
   align-items: center;
@@ -397,9 +447,9 @@ input:focus-visible,
   width: 100%;
   min-height: 50px;
   padding: 10px 16px;
-  border: 0;
+  border: 1px solid var(--cristal-borde);
   border-radius: 99px;
-  background: var(--suave);
+  background: var(--cristal);
   color: var(--ink);
   font: 600 17px/1.2 var(--letra);
   text-align: center;
@@ -407,9 +457,18 @@ input:focus-visible,
   cursor: pointer;
 }
 .e-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 5%, var(--suave));
+  background: color-mix(in srgb, var(--ink) 5%, var(--cristal));
+}
+.e-btn.e-negro {
+  background: var(--btn-fuerte);
+  border-color: transparent;
+  color: var(--btn-fuerte-texto);
+}
+.e-btn.e-negro:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--btn-fuerte) 86%, var(--bg));
 }
 .e-btn.fuerte {
+  border-color: transparent;
   background: var(--fill);
   color: #fff;
 }
@@ -424,11 +483,6 @@ input:focus-visible,
   width: 22px;
   height: 22px;
   flex: 0 0 auto;
-}
-.e-o {
-  color: var(--ink2);
-  font-size: 13px;
-  margin: 0;
 }
 .entrada .e-btn:focus-visible,
 .entrada a:focus-visible,

@@ -275,7 +275,6 @@ export const IT: Texts = {
   },
   qr: {
     entrarConIphone: "Entra con il tuo iPhone",
-    otraForma: "oppure",
     titulo: "Apri Yala con il tuo iPhone",
     pasos: "Sul tuo iPhone: Impostazioni › Il tuo account Yala › Browser collegati › Collega un browser, e inquadra questo schermo con la fotocamera.",
     escribir: "Niente fotocamera? Scrivi questo codice sul tuo iPhone:",

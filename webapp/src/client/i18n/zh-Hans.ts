@@ -275,7 +275,6 @@ export const ZH_HANS: Texts = {
   },
   qr: {
     entrarConIphone: "用 iPhone 登录",
-    otraForma: "或",
     titulo: "用 iPhone 打开 Yala",
     pasos: "在 iPhone 上：设置 › 你的 Yala 账户 › 已连接的浏览器 › 关联浏览器，然后将相机对准这里。",
     escribir: "没有相机？在 iPhone 上输入此代码：",
