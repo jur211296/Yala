@@ -68,8 +68,11 @@ export function Comparacion({ d, periodo, entero, de = "gastos" }: { d: Tendenci
   );
 }
 
-/** `antes`: la lectura del período anterior entero, si ya llegó. Con un solo tramo no hay línea que dibujar: queda la cifra. */
-export function GraficaGasto({ d, antes, periodo }: { d: Tendencias; antes: Tendencias | null; periodo: Periodo }) {
+/**
+ * `antes`: la lectura del período anterior entero, si ya llegó. Con un solo tramo no hay línea que dibujar: queda la cifra.
+ * `sinComparar`: los días 1 y 2 del mes no se dice cuánto cambió (`inicioDeMes.ts`); las líneas siguen, como en la app.
+ */
+export function GraficaGasto({ d, antes, periodo, sinComparar = false }: { d: Tendencias; antes: Tendencias | null; periodo: Periodo; sinComparar?: boolean }) {
   // Con otra agrupación (años frente a meses) los tramos no se corresponden: queda lo que ya trae la lectura.
   const entero = antes && antes.agrupacion === d.agrupacion ? antes : null;
   const ahora = acumulado(d.total.tramos);
@@ -84,7 +87,7 @@ export function GraficaGasto({ d, antes, periodo }: { d: Tendencias; antes: Tend
           {d.total.aproximado ? "≈ " : ""}
           <Monto importe={d.total.gastos} divisa={d.divisa} tam="grande" />
         </span>
-        <Comparacion d={d} periodo={periodo} entero={entero ? previa : null} />
+        {sinComparar ? null : <Comparacion d={d} periodo={periodo} entero={entero ? previa : null} />}
       </div>
       {!conPrevia && ahora.every((v) => v === 0) ? (
         <p className="empty">{tp.sinDatos}</p>

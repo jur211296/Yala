@@ -32,14 +32,18 @@ import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
 import { getJson, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
-import { named } from "./format";
+import { named, todayKey } from "./format";
 import { Icons } from "./icons";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
 import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, type Preferencias } from "./preferencias";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
-import { leerEstadoPanel } from "./panel/Tarjetas";
+import { calendarioDelPanel, consultaDelGasto, leerEstadoPanel } from "./panel/Tarjetas";
+import { cifraDeCuenta } from "./panel/cuentas";
+import { nombrePeriodo } from "./RegistrosFiltros";
+import { tPanel } from "../i18n/areas/panel";
+import { escribirPeriodo, leerPeriodo } from "../../worker/lecturas/periodos";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { Configurar } from "./Configurar";
@@ -240,10 +244,18 @@ export function Avatar({ nombre, grande = false }: { nombre: string; grande?: bo
   );
 }
 
-/** Las cuentas de la barra lateral, con el saldo que lleva su tarjeta en el Panel. Las archivadas se ven en Cuentas. */
+/** El rótulo de las cuentas en «Solo gastos», «Gastado · Este mes», con el período de las cifras que llegaron. */
+export function rotuloDeLoGastado(data: CuentasData | null): string | null {
+  const p = leerPeriodo(data?.gastado_en);
+  return p && tPanel.gastadoEn(nombrePeriodo(p, calendarioDelPanel(todayKey())));
+}
+
+/** Las cuentas de la barra lateral, con la cifra que lleva su tarjeta en el Panel: el saldo o, en «Solo gastos», lo gastado. Las archivadas se ven en Cuentas. */
 function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | null; abierta: string | null; reemplazar: boolean }) {
   const lista = data?.cuentas.filter((c) => !c.archivada) ?? [];
   if (!data || lista.length === 0) return null;
+  const { soloGastos } = prefs();
+  const rotulo = soloGastos ? rotuloDeLoGastado(data) : null;
   return (
     <section className="lctas" aria-labelledby="lctas-h">
       <h2 id="lctas-h">
@@ -251,7 +263,9 @@ function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | n
           {tNavegacion.tusCuentas}
         </a>
       </h2>
+      {rotulo ? <p className="lctas-r">{rotulo}</p> : null}
       {lista.map((c) => {
+        const cifra = cifraDeCuenta(c, soloGastos);
         const url = urlCuenta(c.id);
         const ir = () => {
           nav().ir(url, { reemplazar });
@@ -262,12 +276,12 @@ function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | n
             <span className="lcta-p" style={{ background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true" />
             <span className="lcta-n" title={named(c.nombre)}>{named(c.nombre)}</span>
             {/* Con líneas en varias divisas, el total en la principal, como en el Panel. */}
-            {c.total !== null ? (
+            {!cifra ? null : cifra.total ? (
               <span className="amt">
-                ≈ <Monto importe={c.total} divisa={data.divisa} />
+                ≈ <Monto importe={cifra.importe} divisa={data.divisa} />
               </span>
             ) : (
-              <Monto importe={c.saldo} divisa={c.divisa} className="amt" />
+              <Monto importe={cifra.importe} divisa={c.divisa} className="amt" />
             )}
           </a>
         );
@@ -320,6 +334,7 @@ export function Shell({ me }: { me: Me }) {
   const ultimoRefresco = useRef(Date.now());
   const [pedirPanel] = useState(ultimoPedido);
   const [pedirCuentas] = useState(ultimoPedido);
+  const [pedirFiltradas] = useState(ultimoPedido);
   const [pedirBandeja] = useState(ultimoPedido);
   const enGrupos = vista === "grupos" || vista === "personas";
   const listaGrupos = useListaGrupos(enGrupos, refresco);
@@ -340,11 +355,28 @@ export function Shell({ me }: { me: Me }) {
     setPanelError(false);
     pedirPanel(getJson<PanelData>("/api/panel"), setPanel, () => setPanelError(true));
   }, [pedirPanel]);
+  /** El período y los filtros del Panel; en otra sección, el período con el que abre y ningún filtro. */
+  const estadoPanel = leerEstadoPanel(vista === "panel" ? paso.texto : "", periodoInicial());
+  /** «Solo gastos»: cada cuenta enseña lo gastado en el período del Panel, no su saldo. */
+  const gastadoEn = full && prefs().soloGastos ? escribirPeriodo(estadoPanel.periodo) : null;
   /** Las cuentas agrupadas: las pintan el Panel, Cuentas y «¿Por qué este monto?». */
   const loadCuentas = useCallback(() => {
     setCuentasError(false);
-    pedirCuentas(getJson<CuentasData>("/api/cuentas"), setCuentas, () => setCuentasError(true));
-  }, [pedirCuentas]);
+    pedirCuentas(getJson<CuentasData>(gastadoEn ? `/api/cuentas?gastado=${gastadoEn}` : "/api/cuentas"), setCuentas, () => setCuentasError(true));
+  }, [pedirCuentas, gastadoEn]);
+  /** Con cuentas filtradas en el Panel, «Tu saldo hoy» y «Tu dinero hoy» son los de esas cuentas. */
+  const filtroDelSaldo = full && vista === "panel" && !prefs().soloGastos ? consultaDelGasto(estadoPanel.filtros) : "";
+  const [filtradas, setFiltradas] = useState<{ filtro: string; d: CuentasData | null } | null>(null);
+  const loadFiltradas = useCallback(() => {
+    if (!filtroDelSaldo) return;
+    setFiltradas((f) => (f?.d && f.filtro === filtroDelSaldo ? f : null));
+    pedirFiltradas(getJson<CuentasData>(`/api/cuentas?${filtroDelSaldo}`), (d) => setFiltradas({ filtro: filtroDelSaldo, d }), () => setFiltradas({ filtro: filtroDelSaldo, d: null }));
+  }, [pedirFiltradas, filtroDelSaldo]);
+  const deEsteFiltro = filtradas?.filtro === filtroDelSaldo ? filtradas : null;
+  /** De dónde sale el saldo del Panel y lo que explica «¿Por qué este monto?». */
+  const saldoDelPanel = filtroDelSaldo
+    ? { filtro: filtroDelSaldo, d: deEsteFiltro?.d ?? null, fallo: deEsteFiltro !== null && deEsteFiltro.d === null, reintentar: loadFiltradas }
+    : { filtro: "", d: cuentas, fallo: cuentasError, reintentar: loadCuentas };
   const loadBandeja = useCallback(() => {
     setBandejaError(false);
     pedirBandeja(getJson<BandejaConTope>("/api/bandeja"), setBandeja, () => setBandejaError(true));
@@ -372,9 +404,13 @@ export function Shell({ me }: { me: Me }) {
   useEffect(() => {
     if (solo) return;
     loadPanel();
-    loadCuentas();
     loadBandeja();
-  }, [loadPanel, loadCuentas, loadBandeja, solo, refresco]);
+  }, [loadPanel, loadBandeja, solo, refresco]);
+  // Aparte: en «Solo gastos» cambian con el período, y el resto no.
+  useEffect(() => {
+    if (!solo) loadCuentas();
+  }, [loadCuentas, solo, refresco]);
+  useEffect(() => loadFiltradas(), [loadFiltradas, refresco]);
 
   // ¿Sigue viva la sesión? Cada 30 s y al volver a la pestaña. `getJson` lleva a la pantalla de entrar con un 401.
   useEffect(() => {
@@ -503,7 +539,7 @@ export function Shell({ me }: { me: Me }) {
   }, [idEditado, editando, borrador, bandeja, hojaEditar]);
   /** El filtro de cuentas de lo que se ve: el de la sección, o la cuenta abierta. Nuevo registro abre con ella. */
   const cuentaALaVista = cuentaEncima?.id ?? (vista === "cuentas" ? dir.id : null);
-  const filtrosALaVista = vista === "panel" ? leerEstadoPanel(paso.texto, periodoInicial()).filtros : dir.q;
+  const filtrosALaVista = vista === "panel" ? estadoPanel.filtros : dir.q;
   const filtroDeCuentas = cuentaALaVista ? { solo: [cuentaALaVista], sin: [] } : { solo: valores(filtrosALaVista, "cuenta"), sin: valores(filtrosALaVista, "no_cuenta") };
   const hoja = {
     cuentas: panel?.cuentas.cuentas ?? null,
@@ -717,7 +753,7 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
-              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} bandeja={bandeja} bandejaFallo={bandejaError} onBandeja={loadBandeja} />
+              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} saldo={saldoDelPanel} error={panelError && !panel} retry={loadPanel} onGo={go} bandeja={bandeja} bandejaFallo={bandejaError} onBandeja={loadBandeja} />
               {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
             </>
           ) : null}
@@ -802,7 +838,7 @@ export function Shell({ me }: { me: Me }) {
       </div>
 
       {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
-      {porQue ? <PorQueEsteMonto data={cuentas} error={cuentasError} reintentar={loadCuentas} aproximado={panel?.mes.aproximado === true} /> : null}
+      {porQue ? <PorQueEsteMonto data={saldoDelPanel.d} error={saldoDelPanel.fallo} reintentar={saldoDelPanel.reintentar} aproximado={panel?.mes.aproximado === true} /> : null}
       {apuntar ? (
         <Apuntar
           {...hoja}

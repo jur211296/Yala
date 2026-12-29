@@ -105,8 +105,8 @@ export function periodoInicial(p: Preferencias = actuales): Periodo {
  * sale con mayúscula: en los idiomas que escriben los meses en minúscula se baja; en alemán, inglés, japonés o chino se
  * queda como viene (`PanelHeroFigureLogic.monthName` de la app).
  */
-export function mesEnFrase(d: Date): string {
-  const mes = new Intl.DateTimeFormat(locale(), { month: "long" }).format(d);
+export function mesEnFrase(d: Date, forma: Intl.DateTimeFormatOptions = { month: "long" }): string {
+  const mes = new Intl.DateTimeFormat(locale(), forma).format(d);
   return /^(es|pt|fr|it|nl|pl)/.test(locale()) ? mes.toLocaleLowerCase(locale()) : mes;
 }
 

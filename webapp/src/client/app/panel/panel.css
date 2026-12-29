@@ -22,6 +22,58 @@
 .saldo .inout .sale {
   color: var(--acc);
 }
+/* En «Solo gastos», cuánto cambió frente al período anterior, debajo de la cifra. */
+.saldo .saldo-cambio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.saldo .saldo-cambio .var {
+  font-size: 15px;
+}
+/* Los días 1 y 2 del mes: «Día 1 de 31» y los atajos a otro período. */
+.saldo .mes-inicio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.mes-ir {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: 600 15px var(--letra);
+  cursor: pointer;
+}
+.mes-ir:hover {
+  text-decoration: underline;
+}
+.mes-ir:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .mes-ir {
+    min-height: 44px;
+  }
+}
+/* Qué cifra llevan las cuentas en «Solo gastos». */
+.finanzas .finanzas-r {
+  margin: 0 0 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
 /* La tira de cuentas: cápsulas que se corren de lado, también en la tableta. */
 @media (max-width: 1120px) {
   .finanzas .cuentas {

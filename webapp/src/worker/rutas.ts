@@ -34,7 +34,7 @@ import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
 import { tendencias } from "./lecturas/tendencias";
-import { opcionesRegistros, registros, resumenRegistros } from "./lecturas/registros";
+import { opcionesRegistros, registros, resumenRegistros, ultimosRegistros } from "./lecturas/registros";
 
 /** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */
 export interface Lectura {
@@ -89,7 +89,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
   ["/api/cuotas", completa((l) => cuotas(l.lector))],
   ["/api/metas", completa((l) => metas(l.lector))],
-  ["/api/cuentas", completa((l) => cuentas(l.lector))],
+  ["/api/cuentas", completa((l) => cuentas(l.lector, l.q))],
   ["/api/cuentas/detalle", completa((l) => detalleDeCuenta(l.lector, l.q))],
   ["/api/cuentas/editable", completa((l) => cuentaEditable(l.lector, l.q))],
   ["/api/planificacion/editable", completa((l) => planificacionEditable(l.lector, l.q))],
@@ -97,6 +97,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
   ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],
   ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],
+  ["/api/panel/ultimos", completa((l) => ultimosRegistros(l.lector, l.q))],
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
   ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
   ["/api/reportes/comparativa", completa((l) => comparativa(l.lector, l.q))],
@@ -104,7 +105,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
   ["/api/divisas", completa((l) => divisas(l.lector))],
   ["/api/divisas/serie", completa((l) => serieDivisas(l.lector, l.q))],
-  ["/api/divisas/cambio", completa((l) => cambio(l.lector))],
+  ["/api/divisas/cambio", completa((l) => cambio(l.lector, l.q))],
   ["/api/tasa", completa((l) => tasaDelDia(l.lector, l.q, l.nowMs))],
   // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
   ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],

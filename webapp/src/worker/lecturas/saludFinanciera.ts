@@ -10,6 +10,9 @@
  *   apuntado a futuro, como la cobertura de la app.
  * - «Lo que te queda», las filas de Estadísticas (`filasDe`): la regla del hero, hasta hoy.
  *
+ * «Solo gastos» se lee aparte: `calendarioDe` trae las tres preferencias del núcleo, y esa no está. La racha se sigue leyendo
+ * hacia atrás mientras no se corte, para que diga los mismos días seguidos que la app.
+ *
  * La fecha de creación de los presupuestos y su regla se leen aparte: si el rol no ve esas columnas, la nota sale igual
  * (cuentan todos los ciclos).
  */
@@ -141,6 +144,8 @@ export interface Leido {
   lookup: Parameters<typeof filasDe>[1];
   /** Movimientos de todos los días que pide la nota (período, ciclos, mes de compromisos y racha). */
   txs: TxRow[];
+  /** Los días con un registro real anteriores a `txs`, mientras la racha no se corte. */
+  diasAntes?: ReadonlySet<Day>;
   /** El último día con un registro real hasta el fin del período y hasta hoy, en todo el historial. */
   ultimoRegistro: Day | null;
   presupuestos: (BudgetRow & { creado: Day | null })[];
@@ -321,7 +326,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
         vencidos,
         proximo: proximo ? pago(proximo) : null,
       },
-      ritmo: { racha: racha(diasReales, hoy), hoy: diasReales.has(hoy), tira: tira(diasReales, hoy) },
+      ritmo: { racha: racha(l.diasAntes ? new Set([...diasReales, ...l.diasAntes]) : diasReales, hoy), hoy: diasReales.has(hoy), tira: tira(diasReales, hoy) },
       te_queda: teQueda,
     },
     aproximado,
@@ -330,11 +335,46 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
 
 // ─── La lectura ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Los días de la racha que se miran hacia atrás (la tira enseña 14). */
+/** Los días que se leen de entrada para la racha (la tira enseña 14) y, si no se cortó en ellos, los de cada bloque anterior. */
 const DIAS_DE_RACHA = 120;
+const BLOQUE_DE_RACHA = 180;
 
 const masTemprano = (a: Day, b: Day) => (a < b ? a : b);
 const masTarde = (a: Day, b: Day) => (a > b ? a : b);
+
+/**
+ * Los días con registro anteriores a `desde`, por bloques y solo mientras la racha llegue hasta ahí. Casi siempre no lee nada:
+ * basta con un día sin registros en lo ya leído. Solo la fecha: son los días, no los importes.
+ */
+async function diasDeRachaAntes(ctx: ToolContext, leidos: ReadonlySet<Day>, desde: Day, hoy: Day, tz: string): Promise<{ dias: Set<Day>; truncado: boolean }> {
+  const dias = new Set<Day>();
+  let primero = desde;
+  let truncado = false;
+  const sigue = () => {
+    const todos = new Set([...leidos, ...dias]);
+    const n = racha(todos, hoy);
+    return n > 0 && addDays(hoy, todos.has(hoy) ? 1 - n : -n) <= primero;
+  };
+  while (!truncado && sigue()) {
+    const inicio = addDays(primero, -BLOQUE_DE_RACHA);
+    const r = await ctx.reader.all<Pick<TxRow, "date" | "local_day">>("tx_items", [
+      ["select", "date,local_day"],
+      NOT_DELETED,
+      ["balance_adjustment_type", "is.null"],
+      // Un día de margen a cada lado: el día exacto lo decide `txDay`.
+      ["date", `gte.${zonedDayStartUtc(addDays(inicio, -1), tz).toISOString()}`],
+      ["date", `lt.${zonedDayStartUtc(addDays(primero, 1), tz).toISOString()}`],
+      ["order", "date.desc,sync_id.desc"],
+    ]);
+    for (const t of r.rows) {
+      const d = txDay(t, tz);
+      if (d !== null && d >= inicio && d < primero) dias.add(d);
+    }
+    primero = inicio;
+    truncado = r.truncated;
+  }
+  return { dias, truncado };
+}
 
 export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Promise<SaludFinanciera> {
   const cal = await calendarioDe(ctx);
@@ -342,11 +382,10 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
   const periodo = leerPeriodo(q.get("periodo")) ?? { tipo: "mes" as const };
   const lim = limites(periodo, cal);
   const hoyUtc = todayUtcKey(ctx);
-  const soloGastos = cal.prefs.get("expensesOnlyMode") === "true";
 
   const ignorar = <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => [] as T[]);
   const finDelRitmo = masTemprano(lim.hasta, hoy);
-  const [lookup, budgets, creados, extras, pagos, cuentas, saldos, elegidas, ultimo] = await Promise.all([
+  const [lookup, budgets, creados, extras, pagos, cuentas, saldos, elegidas, ultimo, modo] = await Promise.all([
     loadLookup(ctx),
     ctx.reader.all<BudgetRow>("budgets", [["select", COLUMNS.budgets], NOT_DELETED, ["order", "sync_id.asc"]]),
     ignorar(ctx.reader.all<{ sync_id: string; created_at: string | null }>("budgets", [["select", "sync_id,created_at"], NOT_DELETED, ["order", "sync_id.asc"]]).then((r) => r.rows)),
@@ -360,7 +399,9 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
       [["select", "date,local_day"], NOT_DELETED, ["balance_adjustment_type", "is.null"], ["date", `lt.${zonedDayStartUtc(addDays(finDelRitmo, 1), tz).toISOString()}`], ["order", "date.desc,sync_id.desc"]],
       1,
     ),
+    ctx.reader.one<{ value: string | null }>("user_preferences", [["select", "value"], ["key", "eq.expensesOnlyMode"]], 1),
   ]);
+  const soloGastos = modo[0]?.value === "true";
 
   const creadoDe = new Map(creados.map((c) => [c.sync_id.toLowerCase(), c.created_at ? dayInZone(c.created_at, tz) : null]));
   const presupuestos = budgets.rows.map((b) => ({ ...b, creado: creadoDe.get(b.sync_id.toLowerCase()) ?? null }));
@@ -394,6 +435,9 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     reglas.size > 0 ? leerLimites(ctx, { hoy, tz, desde: reglasDesde, hasta: reglasHasta, lookup, divisas: presupuestos.map((b) => b.currency_code) }) : null,
   ]);
 
+  const reales = new Set(txs.rows.filter((t) => !t.balance_adjustment_type).map((t) => txDay(t, tz)).filter((d): d is Day => d !== null));
+  const antes = await diasDeRachaAntes(ctx, reales, desde, hoy, tz);
+
   const divisa = resolvePreferredCurrency(cal.prefs, txs.rows.map((t) => t.preferred_currency_code)).code;
   // Tasas de los días que hay que convertir (como `panel.ts`) y de hoy (presupuestos, pagos y saldos van a la tasa de hoy).
   const claves = txs.rows
@@ -416,6 +460,7 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     periodo,
     lookup,
     txs: txs.rows,
+    diasAntes: antes.dias,
     ultimoRegistro: ultimo[0] ? txDay(ultimo[0], tz) : null,
     presupuestos,
     limiteDe: (b, dia) => {
@@ -429,5 +474,5 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     elegidas: leerElegidas(elegidas[0]?.value ?? null),
     sctx,
   });
-  return { ...r, incompleto: txs.truncated || budgets.truncated || pagos.truncated || saldos.truncated };
+  return { ...r, incompleto: txs.truncated || budgets.truncated || pagos.truncated || saldos.truncated || antes.truncado };
 }

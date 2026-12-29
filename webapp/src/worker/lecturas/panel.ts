@@ -10,8 +10,8 @@
  *
  * Qué movimientos cuentan es la regla de Estadísticas (`filasDe`, la de `summarize`): fuera los ajustes de saldo, las
  * transferencias, lo de cuentas que no guardan historial y las patas de préstamo de Grupos. Así el total es el gasto del mes
- * de Estadísticas con el mismo filtro de cuentas. Una diferencia a propósito con la app: el mes acaba hoy, como «Este mes»
- * en Estadísticas y Registros, y no el último día del mes; lo fechado más adelante no suma en ninguna pantalla de la web.
+ * de Estadísticas con el mismo filtro de cuentas. El mes acaba hoy, como «Este mes» en Estadísticas y Registros y como en la
+ * app (decisión de Jürgen del 29-dic-2026): es lo que ya se gastó, y lo que viene tiene su propia tarjeta.
  *
  * Como en la app, solo lo mueve el filtro de cuentas (`cuenta`, `no_cuenta`): el período del Panel no, porque es «del mes».
  * Los casos de `GastoDelMesCalculoTests` están en `test/panel-tarjetas.test.ts` con los mismos números.

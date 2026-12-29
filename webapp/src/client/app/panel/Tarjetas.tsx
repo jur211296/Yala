@@ -42,6 +42,7 @@ import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
 import { anteriorEntero } from "./gasto";
+import { inicioDeMes } from "./inicioDeMes";
 import { GraficaGasto, tituloDelGasto } from "./GraficaGasto";
 import "../estadisticas/tendencias.css";
 import "./panel.css";
@@ -192,7 +193,7 @@ interface Lectura<T> {
 }
 
 /** Una lectura que pide `path` cuando deja de ser `null`; si cambia, la vieja ya no se enseña. */
-function useLectura<T>(path: string | null): Lectura<T> {
+export function useLectura<T>(path: string | null): Lectura<T> {
   const [leido, setLeido] = useState<{ path: string; d: T } | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [vez, setVez] = useState(0);
@@ -259,7 +260,7 @@ export function Tarjeta({ titulo, sub, a, href, ir, children, ancha, className }
 }
 
 /** Lo que pinta una tarjeta según cómo va su lectura. */
-function Segun<T>({ l, alto, children }: { l: Lectura<T>; alto?: number; children: (d: T) => ReactNode }) {
+export function Segun<T>({ l, alto, children }: { l: Lectura<T>; alto?: number; children: (d: T) => ReactNode }) {
   if (l.error) return <NoCargo onRetry={l.retry} />;
   if (!l.d) return <Esqueleto alto={alto} />;
   return <>{children(l.d)}</>;
@@ -326,7 +327,7 @@ export function SeccionTendencias({ periodo, filtros, filtrosEst, cal, entre, ex
     <section ref={ref} className="pt-sec" aria-label={tp.tendencias}>
       <div className="pt-cards con-principal">
         <Tarjeta titulo={tituloDelGasto(periodo, limites(periodo, cal))} a={t.app.estadisticas} {...ir} ancha>
-          <Segun l={l} alto={250}>{(d) => <GraficaGasto d={d} antes={antes.d} periodo={periodo} />}</Segun>
+          <Segun l={l} alto={250}>{(d) => <GraficaGasto d={d} antes={antes.d} periodo={periodo} sinComparar={inicioDeMes(periodo, cal) !== null} />}</Segun>
         </Tarjeta>
         {entre}
         {soloGastos ? null : (

@@ -7,8 +7,9 @@
  *
  * - **Lotes FIFO, no un promedio.** El dinero que sale se lleva el que más tiempo llevaba dentro; lo que queda tiene el coste
  *   de los lotes vivos. Un promedio de todos los movimientos invierte el signo cuando se compran y venden divisas, y un
- *   traspaso entre cuentas propias lo arrastra hacia cero. Por eso un traspaso (`balance_adjustment_type = "transfer"`) no
- *   entra en los lotes.
+ *   traspaso entre cuentas propias lo arrastra hacia cero. Por eso un traspaso en la misma divisa no entra en los lotes.
+ * - **Un traspaso con otra divisa al otro lado sí:** pasar soles a la cuenta en dólares es comprarlos, a la tasa que salió de
+ *   los dos importes. La otra pata se busca en todos los movimientos, también en los de una cuenta que el filtro deja fuera.
  * - **Con una deuda los papeles se invierten:** los cargos abren lote y los pagos lo consumen.
  * - **El coste de cada lote:** el importe guardado en la divisa preferida si se guardó contra la preferida de hoy (un cero
  *   es un importe que nunca se escribió, no «costó cero»); si no, la conversión con la tasa de su día.
@@ -17,8 +18,7 @@
  *   tasa de hoy. El total lleva «≈» con el umbral del resto del Panel (`marksApproximate`).
  * - **Cuándo se enseña:** más de un céntimo y más del 0,5 % de lo expuesto (`shouldPresent`).
  *
- * Una diferencia con la app, a propósito: las cuentas son las que suman en «Tu saldo hoy» de la web (`sumsInBalance`),
- * sin el filtro de cuentas del Panel, porque el saldo grande de la web no lo sigue y la tarjeta explica esa cifra.
+ * Las cuentas son las de «Tu saldo hoy»: las que suman (`sumsInBalance`) y pasan el filtro de cuentas del Panel.
  */
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { sumsInBalance } from "../../../../shared-core/src/logic/balances";
@@ -28,6 +28,7 @@ import { num, round2, type AccountRow, type TxRow } from "../../../../shared-cor
 import { NOT_DELETED } from "../../../../shared-core/src/data";
 import { loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { motivoAproximado, type Motivo } from "./divisas";
+import { filtroDeCuentas } from "./panel";
 
 /** Por debajo de esto una divisa es un resto de redondeo (EUR −0,00), no dinero. `FXPnLLogic.nearZero`. */
 export const CASI_CERO = 0.01;
@@ -38,9 +39,9 @@ export const UMBRAL = 0.005;
 export type MovCambio = Pick<
   TxRow,
   "account_ref" | "amount" | "currency_code" | "date" | "local_day" | "amount_in_preferred_currency" | "preferred_currency_code" | "is_exchange_rate_provisional" | "balance_adjustment_type"
->;
+> & { transfer_pair_id?: string | null };
 export const COLUMNAS_CAMBIO =
-  "account_ref,amount,currency_code,date,local_day,amount_in_preferred_currency,preferred_currency_code,is_exchange_rate_provisional,balance_adjustment_type";
+  "account_ref,amount,currency_code,date,local_day,amount_in_preferred_currency,preferred_currency_code,is_exchange_rate_provisional,balance_adjustment_type,transfer_pair_id";
 
 export interface FilaCambio {
   /** La divisa (nunca la preferida). */
@@ -100,10 +101,37 @@ function tasaDeEntrada(tx: MovCambio, magnitud: number, divisa: string, preferid
   return { tasa: c.value / magnitud, provisional: c.quality !== "exact" };
 }
 
+const TRASPASO = "transfer";
+const divisaDe = (tx: MovCambio) => (tx.currency_code ?? "USD").toUpperCase();
+/** `FXPnLLogic.pairKey`: el identificador que comparten las dos patas. */
+const parejaDe = (tx: MovCambio): string | null => (tx.balance_adjustment_type === TRASPASO ? (tx.transfer_pair_id ?? "").trim().toUpperCase() || null : null);
+
+/**
+ * La otra pata de un traspaso con otra divisa: lo que se pagó por lo que entró, o lo que dieron por lo que salió. `null`: la
+ * misma divisa a los dos lados, o no se sabe cuál es (sin pareja, o con más de una).
+ */
+function otraPata(tx: MovCambio, patas: ReadonlyMap<string, MovCambio[]>): MovCambio | null {
+  const pareja = parejaDe(tx);
+  const importe = num(tx.amount) ?? 0;
+  const otras = pareja ? (patas.get(pareja) ?? []).filter((p) => num(p.amount)! < 0 !== importe < 0) : [];
+  return otras.length === 1 && divisaDe(otras[0]!) !== divisaDe(tx) ? otras[0]! : null;
+}
+
+/** A qué tasa entró lo que trajo un traspaso, según lo que salió al otro lado. `FXPnLLogic.transferRate`. */
+function tasaDelTraspaso(pata: MovCambio, magnitud: number, preferida: string, tasas: RateBook): { tasa: number; provisional: boolean } | null {
+  const movido = Math.abs(num(pata.amount) ?? 0);
+  if (!(movido > 0)) return null;
+  if (divisaDe(pata) === preferida) return { tasa: movido / magnitud, provisional: false };
+  const e = tasaDeEntrada(pata, movido, divisaDe(pata), preferida, tasas);
+  return e && { tasa: (e.tasa * movido) / magnitud, provisional: e.provisional };
+}
+
 /** Tasa media de los lotes vivos, por FIFO. `null` si no cubren el saldo. `FXPnLLogic.costBasis`. */
 interface Mov {
   tx: MovCambio;
   importe: number;
+  /** En un traspaso con otra divisa, lo del otro lado. */
+  pata: MovCambio | null;
   /** El instante; sin fecha legible, al principio. */
   t: number;
   /** El orden de llegada, para desempatar. */
@@ -114,12 +142,12 @@ function costeDeLotes(saldo: number, movs: Mov[], divisa: string, preferida: str
   const signo = saldo > 0 ? 1 : -1;
   const lotes: Lote[] = [];
   let consumido = 0;
-  for (const { tx, importe } of [...movs].sort((a, b) => (a.t === b.t ? 0 : a.t - b.t) || a.i - b.i)) {
+  for (const { tx, importe, pata } of [...movs].sort((a, b) => (a.t === b.t ? 0 : a.t - b.t) || a.i - b.i)) {
     if (importe === 0) continue;
     const magnitud = Math.abs(importe);
     const abre = (importe > 0 && signo === 1) || (importe < 0 && signo === -1);
     if (abre) {
-      const e = tasaDeEntrada(tx, magnitud, divisa, preferida, tasas);
+      const e = (pata && tasaDelTraspaso(pata, magnitud, preferida, tasas)) ?? tasaDeEntrada(tx, magnitud, divisa, preferida, tasas);
       if (!e) continue;
       lotes.push({ cantidad: magnitud, tasa: e.tasa, provisional: e.provisional });
     } else {
@@ -148,7 +176,7 @@ function costeDeLotes(saldo: number, movs: Mov[], divisa: string, preferida: str
 }
 
 /**
- * El resumen, con las mismas cuentas y el mismo corte de hoy que el saldo. `null` sin ninguna divisa extranjera con saldo
+ * El resumen, con las mismas cuentas y el mismo corte de hoy que el saldo. `vale`: el filtro de cuentas del Panel. `null` sin ninguna divisa extranjera con saldo
  * y coste conocido: no hay nada que explicar.
  */
 export function resumenCambio(
@@ -156,10 +184,15 @@ export function resumenCambio(
   movimientos: MovCambio[],
   preferida: string,
   tasas: RateBook,
-  o: { hoyUtc: string; hoy: Day; tz: string },
+  o: { hoyUtc: string; hoy: Day; tz: string; vale?: (cuenta: string) => boolean },
 ): ResumenCambio | null {
   const pref = preferida.toUpperCase();
-  const suman = new Set(cuentas.filter(sumsInBalance).map((c) => c.sync_id));
+  const suman = new Set(cuentas.filter((c) => sumsInBalance(c) && (o.vale?.(c.sync_id) ?? true)).map((c) => c.sync_id));
+  const patas = new Map<string, MovCambio[]>();
+  for (const tx of movimientos) {
+    const pareja = parejaDe(tx);
+    if (pareja && (num(tx.amount) ?? 0) !== 0) patas.set(pareja, [...(patas.get(pareja) ?? []), tx]);
+  }
   const saldos = new Map<string, number>();
   const porDivisa = new Map<string, Mov[]>();
   movimientos.forEach((tx, i) => {
@@ -175,13 +208,15 @@ export function resumenCambio(
     }
     if (dia !== null && dia > o.hoy) return;
     // Sin divisa, la del modelo de la app (`TransactionItem.currencyCode = "USD"`), como el saldo.
-    const divisa = (tx.currency_code ?? "USD").toUpperCase();
+    const divisa = divisaDe(tx);
     saldos.set(divisa, (saldos.get(divisa) ?? 0) + importe);
-    if (divisa === pref || tx.balance_adjustment_type === "transfer") return;
+    if (divisa === pref) return;
+    const pata = otraPata(tx, patas);
+    if (tx.balance_adjustment_type === TRASPASO && !pata) return;
     const t = tx.date ? Date.parse(tx.date) : Number.NaN;
     // Sin fecha legible, al principio: el orden de llegada es lo único que queda.
     const lista = porDivisa.get(divisa) ?? [];
-    lista.push({ tx, importe, t: Number.isFinite(t) ? t : Number.NEGATIVE_INFINITY, i });
+    lista.push({ tx, importe, pata, t: Number.isFinite(t) ? t : Number.NEGATIVE_INFINITY, i });
     porDivisa.set(divisa, lista);
   });
 
@@ -236,13 +271,13 @@ export function seMuestra(total: number, expuesto: number): boolean {
   return Math.abs(total) > UMBRAL * expuesto;
 }
 
-/** `GET /api/divisas/cambio`: el resumen de hoy; `resumen: null` sin dinero en otras divisas. */
-export async function cambio(ctx: ToolContext): Promise<{ resumen: ResumenCambio | null }> {
+/** `GET /api/divisas/cambio?cuenta=…&no_cuenta=…`: el resumen de hoy; `resumen: null` sin dinero en otras divisas. */
+export async function cambio(ctx: ToolContext, q: URLSearchParams = new URLSearchParams()): Promise<{ resumen: ResumenCambio | null }> {
   const prefsP = loadPrefs(ctx);
   prefsP.catch(() => undefined);
   const zona = await zoneOf(ctx, {}, prefsP);
   const [cuentas, movs, prefs] = await Promise.all([
-    ctx.reader.all<AccountRow>("accounts", [["select", "sync_id,currency_code,exclude_from_statistics,is_archived,is_system_account"], NOT_DELETED, ["order", "sync_id.asc"]]),
+    ctx.reader.all<AccountRow>("accounts", [["select", "sync_id,currency_code,exclude_from_statistics,is_archived,is_system_account,parent_account_id"], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<MovCambio>("tx_items", [["select", COLUMNAS_CAMBIO], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
     prefsP,
   ]);
@@ -251,12 +286,12 @@ export async function cambio(ctx: ToolContext): Promise<{ resumen: ResumenCambio
   // Las tasas desde el primer movimiento que haya que reconvertir con la de su día: con todas guardadas, solo las de hoy.
   let desde = hoyUtc;
   for (const tx of movs.rows) {
-    const divisa = (tx.currency_code ?? "USD").toUpperCase();
+    const divisa = divisaDe(tx);
     if (divisa === preferida || !tx.date) continue;
     const guardado = (tx.preferred_currency_code ?? "").toUpperCase() === preferida && Math.abs(num(tx.amount_in_preferred_currency) ?? 0) > 0;
     const dia = guardado ? null : utcDateKey(tx.date);
     if (dia && dia < desde) desde = dia;
   }
   const tasas = await loadRates(ctx, desde, hoyUtc);
-  return { resumen: resumenCambio(cuentas.rows, movs.rows, preferida, tasas, { hoyUtc, hoy: dayInZone(ctx.now, zona.tz), tz: zona.tz }) };
+  return { resumen: resumenCambio(cuentas.rows, movs.rows, preferida, tasas, { hoyUtc, hoy: dayInZone(ctx.now, zona.tz), tz: zona.tz, vale: filtroDeCuentas(q, cuentas.rows) }) };
 }

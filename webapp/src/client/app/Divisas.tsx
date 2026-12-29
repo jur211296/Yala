@@ -431,9 +431,9 @@ function frase(r: ResumenCambio): string | null {
   return sube ? td.tenenciaSube(nombre, pct) : td.tenenciaBaja(nombre, pct);
 }
 
-/** Debajo del saldo. Mientras carga, nada: casi nadie la ve, y un esqueleto que se va movería la pantalla. */
-export function TarjetaCambiaria() {
-  const l = useLectura<{ resumen: ResumenCambio | null }>("/api/divisas/cambio");
+/** Debajo del saldo, y con sus mismas cuentas: `cuentas` es el filtro de cuentas del Panel, ya escrito. Mientras carga, nada: casi nadie la ve, y un esqueleto que se va movería la pantalla. */
+export function TarjetaCambiaria({ cuentas }: { cuentas: string }) {
+  const l = useLectura<{ resumen: ResumenCambio | null }>(`/api/divisas/cambio${cuentas ? `?${cuentas}` : ""}`);
   const paso = usePaso();
   if (l.error) return <NoCargo onRetry={l.retry} />;
   const r = l.d?.resumen;

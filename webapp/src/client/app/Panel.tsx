@@ -10,7 +10,9 @@
  *
  * Las cifras vienen calculadas por el núcleo compartido: aquí solo se pintan. El saldo sale primero, con `/api/panel`; las
  * tarjetas, después, al acercarse y cada una por su lado (`panel/Tarjetas.tsx`): si una lectura falla, el Panel no se cae.
- * «Solo gastos» abre con lo gastado del mes, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista. Una
+ * Con cuentas filtradas, el saldo, «Tu dinero hoy», lo del mes y lo ganado por el tipo de cambio son los de esas cuentas. Los
+ * días 1 y 2, debajo de la cifra, «Día 1 de 31» con dos atajos a otro período (`panel/inicioDeMes.ts`).
+ * «Solo gastos» abre con lo gastado del período y lo gastado con cada cuenta, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista. Una
  * cuenta sin registros ve los primeros pasos en lugar de las tarjetas.
  */
 import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
@@ -18,7 +20,7 @@ import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Banknote, ChevronRigh
 import { texts } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
 import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
-import { getJson, type OpcionesRegistros, type Panel as PanelData } from "./api";
+import { getJson, type Movimiento, type OpcionesRegistros, type Panel as PanelData } from "./api";
 import { alNavegar, HojaFormCuenta, urlCuenta } from "./CuentaDetalle";
 import { money, named, todayKey } from "./format";
 import type { DistribucionPanel } from "./estadisticas/tipos";
@@ -48,14 +50,20 @@ import { Hoja } from "./Hoja";
 import { textoDeFallo } from "./formulario";
 import { tAjustes } from "../i18n/areas/ajustes";
 import { useAncho } from "./Registros";
-import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
+import { ChipsFiltros, nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
 import { tPanel } from "../i18n/areas/panel";
-import type { Periodo } from "../../worker/lecturas/periodos";
+import { leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
+import type { Tendencias } from "../../worker/lecturas/tendencias";
+import { Cambio } from "./estadisticas/Distribucion";
+import { tituloDelGasto } from "./panel/GraficaGasto";
+import { inicioDeMes, type InicioDeMes } from "./panel/inicioDeMes";
+import { cifraDeCuenta } from "./panel/cuentas";
 import { SECCIONES_ORDENABLES } from "../../worker/lecturas/preferencias";
 import { columnasDelPanel, COLUMNA, ORDEN_DE_LA_WEB } from "./panel/columnas";
 import {
   BotonFiltros,
   consultaDe,
+  consultaDelGasto,
   calendarioDelPanel,
   filtrosParaEstadisticas,
   guardarEstadoPanel,
@@ -65,9 +73,11 @@ import {
   SeccionDistribucion,
   SeccionPlanificacion,
   SeccionTendencias,
+  Segun,
   seVenTendencias,
   Tarjeta,
   tarjetasDeDistribucion,
+  useLectura,
   type EstadoPanel,
 } from "./panel/Tarjetas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
@@ -114,9 +124,10 @@ function useOpcional<T>(path: string | null): { d: T | null; fallo: boolean; ret
 
 /**
  * Una cuenta: abre su detalle encima del Panel. Con líneas en otra divisa, el total en la principal y, debajo, lo de cada una.
- * Una que no suma en «Tu saldo hoy» lleva su marca.
+ * Una que no suma en «Tu saldo hoy» lleva su marca. En «Solo gastos», lo gastado en el período en lugar del saldo.
  */
-function TarjetaCuenta({ c, divisa, fuera }: { c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total"> & { lineas?: GrupoDeCuentas["lineas"] }; divisa: string; fuera: boolean }) {
+function TarjetaCuenta({ c, divisa, fuera, soloGastos }: { c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total" | "gastado" | "total_gastado"> & { lineas?: GrupoDeCuentas["lineas"] }; divisa: string; fuera: boolean; soloGastos: boolean }) {
+  const cifra = cifraDeCuenta(c, soloGastos);
   // El ícono de la cuenta en las listas de la app (`displayIconName`) y su color, oscurecido en la tarjeta para que el texto
   // blanco se lea con cualquier color guardado.
   const Icono = iconoLucide(c.icono, "building.columns.fill");
@@ -138,24 +149,97 @@ function TarjetaCuenta({ c, divisa, fuera }: { c: Pick<GrupoDeCuentas, "id" | "n
           ) : null}
         </span>
         <span>
-          {c.total !== null ? (
+          {!cifra ? null : cifra.total ? (
             <span className="amt cuenta-amt">
-              ≈ <Monto importe={c.total} divisa={divisa} />
+              ≈ <Monto importe={cifra.importe} divisa={divisa} />
             </span>
           ) : (
-            <Monto importe={c.saldo} divisa={c.divisa} className="amt cuenta-amt" />
+            <Monto importe={cifra.importe} divisa={c.divisa} className="amt cuenta-amt" />
           )}
-          {c.lineas && c.lineas.length > 0 ? <span className="cta-divisas amt-s">{[c, ...c.lineas].map((l) => money(l.saldo, l.divisa)).join(" · ")}</span> : null}
+          {cifra && c.lineas && c.lineas.length > 0 ? <span className="cta-divisas amt-s">{[c, ...c.lineas].map((l) => money((soloGastos ? l.gastado : l.saldo) ?? 0, l.divisa)).join(" · ")}</span> : null}
         </span>
       </a>
     </div>
   );
 }
 
+/** «Gastos de noviembre» con su cifra y cuánto cambió: la de arriba en «Solo gastos». Solo la mueven el período y las cuentas. */
+function GastoDelPeriodo({ periodo, cuentas, cal, sinComparar }: { periodo: Periodo; cuentas: string; cal: Calendario; sinComparar: boolean }) {
+  const l = useLectura<Tendencias>(`/api/estadisticas/tendencias?${consultaDe(periodo, {})}${cuentas ? `&${cuentas}` : ""}`);
+  const d = l.d;
+  const antes = d?.total_anterior?.gastos ?? 0;
+  const cambio = d && !sinComparar && prefs().variaciones && antes !== 0 ? ((d.total.gastos - antes) / Math.abs(antes)) * 100 : null;
+  return (
+    <>
+      <div className="saldo-l">
+        <span className="cap" id="saldo-hoy">
+          {tituloDelGasto(periodo, limites(periodo, cal))}
+        </span>
+      </div>
+      {d ? (
+        <span className="big">
+          {d.total.aproximado ? "≈ " : ""}
+          <Monto importe={d.total.gastos} divisa={d.divisa} tam="hero" />
+        </span>
+      ) : l.error ? (
+        <NoLlego onRetry={l.retry} />
+      ) : (
+        <div className="skel" style={{ width: "40%", height: 48 }} aria-busy="true" />
+      )}
+      {cambio === null ? null : (
+        <p className="saldo-cambio">
+          <Cambio valor={cambio} subir="peor" /> {tPanel.contraAnterior}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Una cifra de arriba que no llegó: lo dice en su sitio y deja pedirla otra vez, sin tapar el resto del Panel. */
+function NoLlego({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p className="saldo-cambio" role="alert">
+      {t.app.noCargo}{" "}
+      <button type="button" className="mes-ir" onClick={onRetry}>
+        {t.app.reintentar}
+      </button>
+    </p>
+  );
+}
+
+/** Los días 1 y 2 de «Este mes»: por qué hay poco, y dos atajos que cambian el período como si se eligiera arriba. */
+function LineaDeInicio({ i, onPeriodo }: { i: InicioDeMes; onPeriodo: (p: Periodo) => void }) {
+  const ti = tPanel.inicioDeMes;
+  const [y, m] = i.anterior.split("-").map(Number);
+  const primero = new Date(y!, m! - 1, 1);
+  const mes = i.otroAnio ? mesEnFrase(primero, { month: "long", year: "numeric" }) : mesEnFrase(primero);
+  return (
+    <p className="mes-inicio">
+      <span>{ti.dia(i.dia, i.dias)}</span>
+      <button type="button" className="mes-ir" onClick={() => onPeriodo({ tipo: "30dias" })}>
+        {ti.ultimos30}
+      </button>
+      <button type="button" className="mes-ir" onClick={() => onPeriodo({ tipo: "pasado" })}>
+        {ti.ver(mes)}
+      </button>
+    </p>
+  );
+}
+
+/** Lo que el Panel necesita del saldo: de todas las cuentas o, con `filtro`, solo de las filtradas. */
+export interface SaldoDelPanel {
+  /** El filtro de cuentas, escrito para la consulta; vacío sin filtro. */
+  filtro: string;
+  d: Cuentas | null;
+  fallo: boolean;
+  reintentar: () => void;
+}
+
 export function Panel({
   data,
   cuentas: agrupadas,
   cuentasFallo,
+  saldo,
   error,
   retry,
   onGo,
@@ -168,6 +252,7 @@ export function Panel({
   /** Las cuentas agrupadas y «Tu dinero hoy». Si fallan, salen las de `data`, sin agrupar. */
   cuentas: Cuentas | null;
   cuentasFallo: boolean;
+  saldo: SaldoDelPanel;
   error: boolean;
   retry: () => void;
   onGo: (s: DestinoPanel) => void;
@@ -183,6 +268,10 @@ export function Panel({
   const estado = leerEstadoPanel(paso.texto, periodoInicial());
   const sinDatos = !!data && data.ultimos.movimientos.length === 0;
   const opciones = useOpcional<OpcionesRegistros>(data && !sinDatos ? "/api/registros/filtros" : null);
+  const { soloGastos } = prefs();
+  const recientes = useLectura<{ movimientos: Movimiento[] }>(data && !sinDatos ? `/api/panel/ultimos?${consultaDe(estado.periodo, soloGastos ? { ...estado.filtros, tipo: "gasto" } : estado.filtros)}` : null);
+  // Con cuentas filtradas, lo que entró y salió en el mes también es lo de ellas: el mismo cálculo de Estadísticas.
+  const mesFiltrado = useLectura<Tendencias>(data && saldo.filtro ? `/api/estadisticas/tendencias?periodo=mes&${saldo.filtro}` : null);
 
   if (error) {
     return (
@@ -196,12 +285,12 @@ export function Panel({
   }
   if (!data) return <Skeleton />;
 
-  const { soloGastos } = prefs();
   const secciones = seccionesDelPanel();
   const { total, cuentas } = data.cuentas;
   const visibles = (agrupadas?.cuentas ?? cuentas.map((c) => ({ ...c, divisa: c.divisa ?? "", total: null, fuera: c.excluida_de_estadisticas ? ("excluida" as const) : null }))).filter((c) => !c.archivada);
-  const mes = data.mes;
-  const ultimos = soloGastos ? data.ultimos.movimientos.filter((m) => m.tipo !== "ingreso") : data.ultimos.movimientos;
+  // El saldo llega primero con `/api/panel`; con un filtro de cuentas, con el de ellas.
+  const cifra = saldo.filtro ? saldo.d && { ...saldo.d.saldo, divisa: saldo.d.divisa } : total;
+  const mes = !saldo.filtro ? data.mes : mesFiltrado.d && { ...mesFiltrado.d.total, divisa: mesFiltrado.d.divisa };
   const p = prefs().panel;
   const verTendencias = seVenTendencias(p?.ocultas ?? null);
   /** Las secciones visibles con su orden: el de la app con preferencias; sin ellas, el de la maqueta. */
@@ -209,61 +298,68 @@ export function Panel({
   const bloques: SeccionMovible[] = secciones.ordenada ? [...new Set([...(p?.orden ?? []), ...SECCIONES_ORDENABLES])].filter((k): k is SeccionMovible => k in COLUMNA && visible(k as SeccionMovible)) : ORDEN_DE_LA_WEB.filter(visible);
   const cal = calendarioDelPanel(todayKey());
   const filtrosEst = filtrosParaEstadisticas(estado.filtros, opciones.d?.cuentas ?? null);
+  const inicio = sinDatos ? null : inicioDeMes(estado.periodo, cal);
+  const gastadoEn = soloGastos ? leerPeriodo(agrupadas?.gastado_en) : null;
   const cambiar = (c: Partial<EstadoPanel>) => nav().anotarTexto(guardarEstadoPanel({ ...estado, ...c }));
   return (
     <div className="panel">
       <section className="saldo" aria-labelledby="saldo-hoy">
-        <div className="saldo-l">
-          <span className="cap" id="saldo-hoy">
-            {soloGastos ? tp.gastosDe(mesEnFrase(new Date())) : t.app.saldoHoy}
-          </span>
-          {soloGastos ? null : (
-            <button type="button" className="ayuda" aria-haspopup="dialog" aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => nav().abrir({ tipo: "saldo" })}>
-              <CircleHelp aria-hidden={true} focusable={false} />
-            </button>
-          )}
-        </div>
         {soloGastos ? (
-          <span className="big">
-            {mes.aproximado ? "≈ " : ""}
-            <Monto importe={mes.gastos} divisa={mes.divisa} tam="hero" />
-          </span>
+          <GastoDelPeriodo periodo={estado.periodo} cuentas={consultaDelGasto(estado.filtros)} cal={cal} sinComparar={inicio !== null} />
         ) : (
           <>
-            <span className="big">
-              {total.aproximado ? "≈ " : ""}
-              <Monto importe={total.importe} divisa={total.divisa} tam="hero" />
-            </span>
-            {agrupadas?.dinero ? (
+            <div className="saldo-l">
+              <span className="cap" id="saldo-hoy">
+                {t.app.saldoHoy}
+              </span>
+              <button type="button" className="ayuda" aria-haspopup="dialog" aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => nav().abrir({ tipo: "saldo" })}>
+                <CircleHelp aria-hidden={true} focusable={false} />
+              </button>
+            </div>
+            {cifra ? (
+              <span className="big">
+                {cifra.aproximado ? "≈ " : ""}
+                <Monto importe={cifra.importe} divisa={cifra.divisa} tam="hero" />
+              </span>
+            ) : saldo.fallo ? (
+              <NoLlego onRetry={saldo.reintentar} />
+            ) : (
+              <div className="skel" style={{ width: "40%", height: 48 }} aria-busy="true" />
+            )}
+            {saldo.d?.dinero ? (
               <p className="cta-dinero">
                 {tCuentas.dineroHoy}{" "}
                 <b className="amt">
-                  {agrupadas.dinero.aproximado ? "≈ " : ""}
-                  {money(agrupadas.dinero.importe, agrupadas.divisa)}
+                  {saldo.d.dinero.aproximado ? "≈ " : ""}
+                  {money(saldo.d.dinero.importe, saldo.d.divisa)}
                 </b>
               </p>
             ) : null}
-            <div className="inout">
-              <span>
-                <ArrowUpRight className="entra" aria-hidden={true} focusable={false} />
-                {t.app.entradas} {t.app.delMes} <b className="amt in">{money(mes.ingresos, mes.divisa)}</b>
-              </span>
-              <span>
-                <ArrowDownRight className="sale" aria-hidden={true} focusable={false} />
-                {t.app.salidas} {t.app.delMes} <b>{money(mes.gastos, mes.divisa)}</b>
-              </span>
-            </div>
+            {mes ? (
+              <div className="inout">
+                <span>
+                  <ArrowUpRight className="entra" aria-hidden={true} focusable={false} />
+                  {t.app.entradas} {t.app.delMes} <b className="amt in">{money(mes.ingresos, mes.divisa)}</b>
+                </span>
+                <span>
+                  <ArrowDownRight className="sale" aria-hidden={true} focusable={false} />
+                  {t.app.salidas} {t.app.delMes} <b>{money(mes.gastos, mes.divisa)}</b>
+                </span>
+              </div>
+            ) : null}
           </>
         )}
+        {inicio ? <LineaDeInicio i={inicio} onPeriodo={(periodo) => cambiar({ periodo })} /> : null}
       </section>
       {unaColumna && secciones.cuentas ? (
         <section className="finanzas" aria-label={t.app.tusFinanzas}>
+          {gastadoEn && visibles.length > 0 ? <p className="cap finanzas-r">{tPanel.gastadoEn(nombrePeriodo(gastadoEn, cal))}</p> : null}
           {!agrupadas && !cuentasFallo ? (
             <div className="skel" style={{ width: "60%", height: 30 }} aria-busy="true" />
           ) : visibles.length > 0 ? (
             <div className="cuentas" role="list">
               {visibles.map((c) => (
-                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} />
+                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} soloGastos={soloGastos} />
               ))}
               <div className="cta-li" role="listitem">
                 <a className="cuenta cta-todas" href="/cuentas" onClick={alNavegar("/cuentas", () => onGo("cuentas"))}>
@@ -306,7 +402,7 @@ export function Panel({
           <>
             {sinDatos || p?.ocultas.includes("health") ? null : <SaludDeLaGota periodo={estado.periodo} />}
             {sinDatos && !bandeja?.pendientes.length ? null : <PorRevisar pendientes={bandeja?.pendientes ?? null} fallo={bandejaFallo} onRetry={onBandeja} onBandeja={() => onGo("bandeja")} />}
-            {soloGastos ? null : <TarjetaCambiaria />}
+            {soloGastos ? null : <TarjetaCambiaria cuentas={saldo.filtro} />}
           </>
         );
         /** Parte 9 de la IA web: el análisis de Yala IA del período y los filtros del Panel, bajo demanda. */
@@ -316,12 +412,19 @@ export function Panel({
             case "latestRecords":
               return sinDatos ? null : (
                 <Tarjeta titulo={t.app.ultimos} a={t.app.verTodos} href="/registros" ir={() => onGo("registros")} className="panel-ult">
-                  {ultimos.length === 0 ? <p className="empty">{t.app.sinRegistros}</p> : null}
-                  <div className="pt-filas">
-                    {ultimos.map((m) => (
-                      <FilaRegistro key={m.id} m={m} />
-                    ))}
-                  </div>
+                  <Segun l={recientes} alto={180}>
+                    {({ movimientos }) =>
+                      movimientos.length === 0 ? (
+                        <p className="empty">{tPanel.sinDatos}</p>
+                      ) : (
+                        <div className="pt-filas">
+                          {movimientos.map((m) => (
+                            <FilaRegistro key={m.id} m={m} />
+                          ))}
+                        </div>
+                      )
+                    }
+                  </Segun>
                 </Tarjeta>
               );
             case "tendencias":
