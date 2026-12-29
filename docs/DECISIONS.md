@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (174 entradas)
+## Índice (175 entradas)
 
-> **No hace falta leer este fichero entero** — son 399 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 400 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-29` [La web y el conector de IA pueden leer el plan de flujo de caja; con las Live Activities apagadas, a](#2026-12-29-la-web-y-el-conector-de-ia-pueden-leer-el-plan-de-flujo-de-caja-con-las-live-activities-apagadas-aviso-clsico-al-momento)
 - `2026-12-28` [Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas](#2026-12-28-rediseo-de-la-app-web-aprobado-identidad-de-24-la-gota-y-catorce-piezas)
 - `2026-12-28` [Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ](#2026-12-28-lote-del-28-dic-1106-la-tarjeta-de-tipo-de-cambio-descuenta-lo-que-pasas-a-tu-moneda-y-se-puede-ocultar)
 - `2026-12-27` [Lote del 27-dic (19:16): la mascota se esconde al borde, la cifra grande la elige la persona, «Mi me](#2026-12-27-lote-del-27-dic-1916-la-mascota-se-esconde-al-borde-la-cifra-grande-la-elige-la-persona-mi-mes-y-la-cola-de-24)
@@ -200,6 +201,16 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-29] La web y el conector de IA pueden leer el plan de flujo de caja; con las Live Activities apagadas, aviso clásico al momento
+
+- **«Web y la IA»** (07:14, card YAL-812): el rol de solo lectura `yala_mcp_reader` lee `cashflow_plans`, `cashflow_lines` y
+  `cashflow_overrides`, solo las filas propias y sin escritura. SQL: `webapp/supabase/web8_04_flujo_lectura.sql`; lo aplica Dan. La política
+  de privacidad lo dice en los 11 idiomas. Hoy el conector no tiene ninguna herramienta que lea el plan; la que se añada tiene que
+  decirlo también en su página de permiso (`mcp/src/pages.ts`).
+- **Live Activities apagadas** (08:20, t2597u): si la persona las apaga en Ajustes de iOS, el gasto del correo del banco llega como
+  notificación clásica al momento. La app avisa al servidor cuando se apagan o se encienden, y hay pruebas con ellas apagadas. Sin
+  construir: card YAL-819.
 
 ### [2026-12-28] Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas
 
