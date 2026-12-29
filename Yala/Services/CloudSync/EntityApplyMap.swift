@@ -140,7 +140,8 @@ private enum Apply {
     }
     /// Como `dateReq`, pero si la fecha local es la misma al milisegundo se queda la local. El servidor guarda milisegundos
     /// y el cambio propio también vuelve a bajar: aplicarlo recortaría una fecha cuyos bits exactos identifican al borrador
-    /// (`ClaveBorrador`), y su tarjeta y su aviso se quedaban sin cerrar (YAL-833). Lo que sube es idéntico con las dos.
+    /// (`ClaveBorrador`), y su tarjeta y su aviso se quedaban sin cerrar (YAL-833); y al movimiento importado, que «Deshacer
+    /// importación» ya no encontraba (YAL-834). Lo que sube es idéntico con las dos.
     static func dateReqKeepingLocalPrecision<M>(_ kp: ReferenceWritableKeyPath<M, Date>) -> ColumnApplier<M> {
         ColumnApplier { m, v, _ in
             guard let d = WireValueDecoder.date(v),
@@ -240,7 +241,17 @@ enum EntityApplyMap {
             "split_type": Apply.textOpt(\.splitType),
             "split_my_value": Apply.moneyOpt(\.splitMyValue),
             "split_divisor": Apply.moneyOpt(\.splitDivisor),
-            "created_at": Apply.dateReq(\.createdAt),
+            // «Deshacer importación» reconoce lo que creó por esta fecha exacta (YAL-834). Lo que la app apunta sola (patas de
+            // Grupos, ajustes, transferencias, intereses) sí la recorta: de dos copias, cada teléfono decide por ella cuál se
+            // queda (`survivorFirst`, `InteresCuotasLogic.reconciliar`) y todos tienen que ver la misma. Una transferencia
+            // importada se deshace igual, por el milisegundo.
+            "created_at": ColumnApplier { m, v, ctx in
+                let puedeTenerCopias = m.splitExpenseID != nil || m.splitSettlementID != nil
+                    || m.balanceAdjustmentType != nil || m.metaRef != nil
+                let applier: ColumnApplier<TransactionItem> = puedeTenerCopias
+                    ? Apply.dateReq(\.createdAt) : Apply.dateReqKeepingLocalPrecision(\.createdAt)
+                try applier.apply(m, v, ctx)
+            },
             "split_lines_raw": Apply.textOpt(\.splitLinesRaw),
             // La categoría que el grupo le puso al registro (`since: 12`): solo llega si este teléfono pidió `v12`. Con la
             // key presente manda el servidor, también con NULL.
