@@ -71,6 +71,11 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   (`InboxJoinRecord`) devuelve la fecha con otros últimos bits en ~48 % de los casos, así que `ClaveBorrador` ya no
   coincide y el aviso o la tarjeta del absorbido se quedaba. ⇒ una clave sacada de una fecha guardada así va con sus
   vecinas (`ClavesDeAbsorbidos`, en `DraftService.swift`); una clave nueva guarda los bits, no la fecha.
+  **La nube tampoco la conserva (YAL-833, 2026-12-29):** `created_at` viaja en milisegundos y el cambio propio vuelve a
+  bajar y se aplica columna a columna (`isOwnEcho` solo calla el aviso a la app). Casi toda fecha sale recortada, y las
+  vecinas no alcanzan hasta ahí. `InboxDraft` va con `Apply.dateReqKeepingLocalPrecision`, que deja la local si es la misma
+  al milisegundo. ⇒ otra entidad que identifique algo por su `createdAt` exacto lo usa también; y en otro teléfono, o en un
+  pendiente de antes del arreglo, la fecha ya viene recortada (`conLasDeAntesDeLaNube`).
 
 - **`InboxDraft.evidence` de un borrador de `.bankStatement` lleva también sus cuotas (2026-12-24, YAL-742).** Última línea,
   «cuotas:12:0.349:2026-10-10», que lee y escribe solo `CuotasDelBorrador`. Va ahí para no estrenar columna (esquema de iCloud y

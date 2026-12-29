@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-29-unir-y-compartir-cierra-la-tarjeta"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/LiveActivities24Gestor.swift",
+    "Yala/Services/CloudSync/EntityApplyMap.swift"
+  ],
+  "coverage": "2026-12-29 (YAL-833): un pendiente que pasó por la nube cierra sus tarjetas (Apple Pay y correo) al unirlo, guardarlo, compartirlo, descartarlo o borrarlo, también en lote; su fecha de creación conserva los bits al bajar el cambio propio. unit:YalaTests/LiveActivityUnirCompartido/LiveActivityUnirCompartidoTests",
+  "lastVerified": "2026-12-29"
+}

@@ -355,6 +355,8 @@ nonisolated enum LiveActivities24CierreBandejaLogica {
     static func tarjetas(deBorradores claves: Set<String>, vinculos: [String: [String]],
                          correos: [String: String]) -> Tarjetas {
         guard !claves.isEmpty else { return Tarjetas() }
+        let apuntadas = vinculos.filter { $0.key.lowercased().hasPrefix("applepay:") }.values.flatMap { $0 } + correos.values
+        let claves = conLasDeAntesDeLaNube(claves, apuntadas: Set(apuntadas))
         var resultado = Tarjetas()
         for (referencia, suyas) in vinculos
         where referencia.lowercased().hasPrefix("applepay:") && !claves.isDisjoint(with: suyas) {
@@ -364,6 +366,28 @@ nonisolated enum LiveActivities24CierreBandejaLogica {
             resultado.correo.insert(id.lowercased())
         }
         return resultado
+    }
+
+    /// Las claves, más las apuntadas de las que perdieron sus decimales en la nube. El servidor guarda la fecha del borrador
+    /// en milisegundos: uno ya recortado, o uno que se unió en otro teléfono, trae otra clave que la que se apuntó con su
+    /// tarjeta (YAL-833). Solo se busca por milisegundo la que no tiene pareja exacta y cae en un milisegundo justo; así
+    /// dos pagos creados casi a la vez no se cierran la tarjeta el uno al otro.
+    static func conLasDeAntesDeLaNube(_ claves: Set<String>, apuntadas: Set<String>) -> Set<String> {
+        let recortadas = Set(claves.subtracting(apuntadas).compactMap(milisegundoJusto))
+        guard !recortadas.isEmpty else { return claves }
+        return claves.union(apuntadas.filter { apuntada in
+            milisegundos(apuntada).flatMap { Int64(exactly: $0.rounded(.down)) }.map(recortadas.contains) ?? false
+        })
+    }
+
+    private static func milisegundos(_ clave: String) -> Double? {
+        creadoEn(claves: [clave]).map { $0.timeIntervalSince1970 * 1_000 }
+    }
+
+    /// El milisegundo de una clave cuya fecha no tiene nada por debajo de él (un microsegundo de margen), o `nil`.
+    private static func milisegundoJusto(_ clave: String) -> Int64? {
+        guard let ms = milisegundos(clave), abs(ms - ms.rounded()) < 0.001 else { return nil }
+        return Int64(exactly: ms.rounded())
     }
 
     /// Lo que se le dice al servidor: solo acepta `guardado` o `editado` (`gateway/src/mail/liveactivityCorreo/rutas.ts`).
