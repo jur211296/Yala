@@ -61,8 +61,8 @@ Es un ejemplo: ni el nombre, ni las fechas, ni la oferta están decididos.
 **Fechas.**
 - Son días del calendario de cada persona, en gregoriano: vale si `startsOn <= hoy <= endsOn`. «Hasta el 6 de enero» es
   cierto en cualquier país, y la fecha se pinta tal cual, sin convertir husos.
-- `/config` trae también las campañas programadas, porque la app lo relee como mucho cada 6 h. La app no las enseña antes
-  de `startsOn` y quita la suya al pasar `endsOn`, aunque la copia guardada la siga trayendo.
+- `/config` trae cada campaña desde 24 h antes de que sea `startsOn` en UTC+14, porque la app lo relee como mucho cada
+  6 h. La app no la enseña antes de `startsOn` y quita la suya al pasar `endsOn`, aunque la copia guardada la siga trayendo.
 
 **Tope de frecuencia.** Lo cuenta la app; el servidor no guarda quién vio qué. Propuesta para construirlo: cuenta para
 `panelNotice`, que aparece solo. La banda de `proPage` se ve siempre, porque la persona entró a esa página.
@@ -134,5 +134,5 @@ suyo.
   `gateway/test/ofertas-pro.test.ts` lo caza antes del despliegue.
 - Esa prueba fija también la lista vacía de fábrica: publicar una campaña la rompe a propósito y se cambia en el mismo commit.
 - La variable admite 5 KB (límite de Cloudflare): caben unas cinco campañas con el título en los 16 idiomas.
-- Desplegarla la hace pública, aunque falten días para `startsOn`: `/config` lo lee cualquiera.
+- Desplegarla no la hace pública hasta 24 h antes de que sea `startsOn` en UTC+14. Desde ahí, `/config` la enseña a cualquiera.
 - Retirarla antes de tiempo corta la firma al instante. La banda se va cuando la app relee `/config` o pide la firma.

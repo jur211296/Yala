@@ -240,6 +240,10 @@ paths:
   título se pliega y se queda quieto): se prueba en el teléfono. Estadísticas, Planificación y el detalle de grupo
   siguen con `navigationChipsInset` (`safeAreaInset`, el mismo acoplamiento) sin rebote reportado; no están medidas.
   Pin: `YalaTests/ReportesReboteEncabezado/`.
+  **El título grande de la barra es de una línea y con letra de accesibilidad se corta («Reportes fi…», YAL-816).** Reportes lo
+  mide (`ReportTitleLogic`) y, si no cabe, lo pinta como primera pieza del scroll, en las líneas que haga falta, con la barra en
+  `.inline` y sin título: su alto queda fijo y no hay umbral en el que rebotar. Las demás páginas con título largo siguen
+  con el del sistema.
 
 - **En una página de pestaña, el buscador va en `.navigationBarDrawer(displayMode: .always)`, nunca `.automatic` (medido
   el 2026-10-30, iOS 27.0, PR #703).** Las páginas siguen montadas al cambiar de pestaña. Con `.automatic`, al volver a

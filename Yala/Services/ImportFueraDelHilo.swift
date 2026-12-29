@@ -7,7 +7,8 @@
 //
 //  Ahora todo eso corre fuera de él, en un contexto PROPIO del import que guarda UNA sola vez. Eso es también lo que lo hace
 //  todo o nada: lo creado no existe para nadie hasta ese guardado, así que otro que guarde en medio (la nube, otra
-//  pantalla) no se lo lleva a medias, y si algo falla no queda nada.
+//  pantalla) no se lo lleva a medias, y si algo falla no queda nada. Justo antes, y solo si hace falta, un guardado corto
+//  retrocede la fecha del saldo inicial, y se deshace si el grande falla (`adelantarSaldos`, con lo que no cubre).
 //
 //  Lo único que vuelve al hilo principal es convertir a la moneda preferida, porque las tasas viven ahí: se hace de una ida,
 //  por valor y a tramos cortos.
@@ -161,20 +162,34 @@ enum ImportFueraDelHilo {
                 table, destination: target.resolved(in: own), in: own, preferredCode: preferredCode,
                 allowCreatingNewCategories: allowCreatingNewCategories, skippingInvalidRows: true,
                 skippingDuplicates: skippingDuplicates)
-            let creation = try TransactionCSVImportService.create(plan, in: own)
+            let creation = try TransactionCSVImportService.create(plan, in: own, aplazandoSaldos: true)
             creation.apply(try await convert(creation.requests))
-            let result = TransactionCSVImportService.result(
-                of: plan, initialBalanceChanges: creation.initialBalanceChanges)
-            // El registro se arma antes de guardar (después, `insertedModelsArray` está vacío) y se escribe después.
-            let record = undoURL == nil ? nil : ImportUndoService.record(
-                of: own.insertedModelsArray, initialBalanceChanges: creation.initialBalanceChanges,
-                windowStart: windowStart, windowEnd: .now)
             try await seams.beforeSave()
-            if try ownersChanged(owners(of: own), since: windowStart, in: container) {
+            let porAdelantar = Dictionary(
+                creation.saldosPorAdelantar.map { ($0.cuenta, $0.fecha) }, uniquingKeysWith: { first, _ in first })
+            let adelanto = try await prepararAdelanto(porAdelantar, container: container, convert: convert)
+            // Desde aquí hasta guardar no se espera a nadie: lo que se comprueba es lo que se guarda.
+            guard try !ownersChanged(owners(of: own), since: windowStart, in: container),
+                  try adelantarSaldos(adelanto, porAdelantar, container: container, preferredCode: preferredCode) else {
                 own.rollback()
                 return nil
             }
-            try seams.save(own)
+            let adelantados = adelanto.map(\.datos)
+            let initialBalanceChanges = creation.saldosPorAdelantar.compactMap { cambio in
+                adelantados.first { $0.esSaldo && $0.cuenta == cambio.cuenta }
+                    .map { ImportInitialBalanceChange(transaction: cambio.saldo, previousDate: $0.antes) }
+            }
+            let result = TransactionCSVImportService.result(of: plan, initialBalanceChanges: initialBalanceChanges)
+            // El registro se arma antes de guardar (después, `insertedModelsArray` está vacío) y se escribe después.
+            let record = undoURL == nil ? nil : ImportUndoService.record(
+                of: own.insertedModelsArray, initialBalanceChanges: initialBalanceChanges,
+                windowStart: windowStart, windowEnd: .now)
+            do {
+                try seams.save(own)
+            } catch {
+                devolverSaldos(adelantados, container: container)
+                throw error
+            }
             if let record, let undoURL { ImportUndoService.save(record, to: undoURL) }
             let dates = result.drafts.map(\.date)
             return ImportSummary(
@@ -199,6 +214,9 @@ enum ImportFueraDelHilo {
             if let subcategory = transaction.subcategory { owners.insert(subcategory.persistentModelID) }
             for tag in transaction.tags ?? [] { owners.insert(tag.persistentModelID) }
         }
+        for case let subcategory as Subcategory in own.insertedModelsArray {
+            if let category = subcategory.category { owners.insert(category.persistentModelID) }
+        }
         return owners
     }
 
@@ -207,8 +225,9 @@ enum ImportFueraDelHilo {
     /// El contexto propio aún no guardó, así que todo lo que haya en el historial desde `start` es de otro.
     ///
     /// Lo que llega DESPUÉS de esta comprobación, mientras se guarda (~1 s con 10.000 filas), no se pierde: SwiftData guarda
-    /// la fila entera de lo que cambió, y a la cuenta, la categoría y la etiqueta que ya existían el import no las cambia
-    /// (YAL-785). Quedan dos casos: el saldo inicial que el import adelanta de fecha y la categoría que estrena subcategoría.
+    /// la fila entera de lo que cambió, y el import no cambia nada que ya existiera: ni la cuenta, la categoría o la etiqueta
+    /// de lo que crea (YAL-785), ni la categoría que estrena subcategoría (`AltaDeMovimiento.colgar`). El saldo inicial que
+    /// retrocede de fecha va aparte, sobre lo último que haya (`adelantarSaldos`).
     nonisolated private static func ownersChanged(
         _ owners: Set<PersistentIdentifier>, since start: Date, in container: ModelContainer
     ) throws -> Bool {
@@ -226,6 +245,125 @@ enum ImportFueraDelHilo {
                     return owners.contains(id)
                 }
             }
+    }
+
+    // MARK: - El saldo inicial que retrocede
+
+    /// Un saldo inicial, o una de sus partes en cuotas, al que el import le cambia la fecha: cómo estaba y a dónde va.
+    nonisolated private struct FilaAdelantada: Sendable, Hashable {
+        let id: PersistentIdentifier
+        let cuenta: PersistentIdentifier
+        let esSaldo: Bool
+        let antes: Date
+        let ahora: Date
+        /// `nil` si no es un número: no se convierte (`leaveUnconverted`).
+        let importe: Decimal?
+        let moneda: String
+        let tasa: Double
+        let convertido: Decimal?
+        let preferida: String
+        let provisional: Bool
+
+        init(_ fila: TransactionItem, cuenta: PersistentIdentifier, esSaldo: Bool, ahora: Date) {
+            id = fila.persistentModelID
+            self.cuenta = cuenta
+            self.esSaldo = esSaldo
+            antes = fila.date
+            self.ahora = ahora
+            importe = AmountInputHelper.representable(fila.amount)
+            moneda = fila.currencyCode
+            tasa = fila.exchangeRate
+            convertido = AmountInputHelper.representable(fila.amountInPreferredCurrency)
+            preferida = fila.preferredCurrencyCode
+            provisional = fila.isExchangeRateProvisional
+        }
+    }
+
+    /// Lo que habrá que cambiar y su conversión en la fecha nueva. Aparte porque convertir espera al hilo principal.
+    nonisolated private static func prepararAdelanto(
+        _ fechas: [PersistentIdentifier: Date], container: ModelContainer,
+        convert: @MainActor @Sendable ([TransactionCSVImportService.Creation.Request]) async throws
+            -> [TransactionCSVImportService.Creation.Outcome]
+    ) async throws -> [(datos: FilaAdelantada, conversion: TransactionCSVImportService.Creation.Outcome)] {
+        guard !fechas.isEmpty else { return [] }
+        let leidas = try filasPorAdelantar(fechas, in: ModelContext(container)).map(\.datos)
+        let outcomes = try await convert(leidas.map {
+            Creation.Request(amount: $0.importe ?? 0, currencyCode: $0.moneda, date: $0.ahora)
+        })
+        return zip(leidas, outcomes).map { (datos: $0, conversion: $1) }
+    }
+
+    /// Lleva a su fecha el saldo inicial de cada cuenta (y sus partes en cuotas), en un guardado propio y corto. `false` si
+    /// ya no son como se prepararon: no guardó nada y la pasada se repite.
+    ///
+    /// Es lo único que el import cambia de lo que ya había. En el guardado grande, su fila entera volvía a como estaba al
+    /// empezar y se perdía lo que otro le cambiara mientras se escribía el archivo. Aquí se lee, se cambia y se guarda en el
+    /// acto. Va ANTES del grande para que el archivo no entre nunca a medias: si el grande falla, `devolverSaldos` lo deshace.
+    /// Lo que no cubre: si iOS cierra la app entre los dos, o el disco tampoco admite la vuelta, del archivo no entra nada pero
+    /// el saldo se queda en la fecha nueva. No se pierde dinero, y repetir la importación lo deja como toca.
+    nonisolated private static func adelantarSaldos(
+        _ adelanto: [(datos: FilaAdelantada, conversion: TransactionCSVImportService.Creation.Outcome)],
+        _ fechas: [PersistentIdentifier: Date], container: ModelContainer, preferredCode: String
+    ) throws -> Bool {
+        guard !fechas.isEmpty else { return true }
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        let filas = try filasPorAdelantar(fechas, in: context)
+        guard Set(filas.map(\.datos)) == Set(adelanto.map(\.datos)) else { return false }
+        let conversiones = Dictionary(adelanto.map { ($0.datos, $0.conversion) }, uniquingKeysWith: { first, _ in first })
+        for (fila, datos) in filas {
+            fila.date = datos.ahora
+            if datos.importe != nil, let conversion = conversiones[datos] {
+                fila.applyConversion(conversion.amount, isExact: conversion.isExact, preferredCode: preferredCode)
+            } else {
+                fila.leaveUnconverted(preferredCode: preferredCode)
+            }
+        }
+        if context.hasChanges { try context.save() }
+        return true
+    }
+
+    nonisolated private static func filasPorAdelantar(
+        _ fechas: [PersistentIdentifier: Date], in context: ModelContext
+    ) throws -> [(fila: TransactionItem, datos: FilaAdelantada)] {
+        let ajustes = try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.balanceAdjustmentType != nil }))
+        return fechas.flatMap { cuenta, fecha -> [(fila: TransactionItem, datos: FilaAdelantada)] in
+            let suyas = ajustes.filter { $0.account?.persistentModelID == cuenta }
+            guard let saldo = suyas.first(where: { $0.balanceAdjustmentType == InitialBalanceService.typeInitialBalance }),
+                  saldo.date > fecha else { return [] }
+            let partes = suyas.filter { SaldoInicialEnCuotasService.esParte($0) && $0.date != fecha }
+            return [(saldo, FilaAdelantada(saldo, cuenta: cuenta, esSaldo: true, ahora: fecha))]
+                + partes.map { ($0, FilaAdelantada($0, cuenta: cuenta, esSaldo: false, ahora: fecha)) }
+        }
+    }
+
+    /// El archivo no entró: los saldos vuelven a su fecha, y lo que otro les haya cambiado desde entonces se queda.
+    nonisolated private static func devolverSaldos(_ filas: [FilaAdelantada], container: ModelContainer) {
+        guard !filas.isEmpty else { return }
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        do {
+            let ajustes = Dictionary(
+                try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.balanceAdjustmentType != nil }))
+                    .map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+            for datos in filas {
+                guard let fila = ajustes[datos.id], fila.date == datos.ahora else { continue }
+                fila.date = datos.antes
+                if AmountInputHelper.representable(fila.amount) != datos.importe || fila.currencyCode != datos.moneda {
+                    // Otro le cambió el importe: su conversión, hecha con otra fecha, queda pendiente de repasar.
+                    fila.isExchangeRateProvisional = true
+                } else if datos.importe != nil, let convertido = datos.convertido {
+                    fila.applyConversion(convertido, isExact: !datos.provisional, preferredCode: datos.preferida)
+                    // Tal cual: la de una conversión sin escribir (0 con importe) no sale de dividir.
+                    fila.exchangeRate = datos.tasa
+                }
+            }
+            try context.save()
+        } catch {
+            #if DEBUG
+            print("ImportFueraDelHilo: Error: devolviendo la fecha del saldo inicial: \(error)")
+            #endif
+        }
     }
 
     /// Convierte por tramos cortos, dejando que la pantalla atienda entre uno y otro.

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "REPORTES-TITULO-LETRA-GRANDE"
+  ],
+  "coverage": "unit:YalaTests/LoteHallazgos28Dic/TituloDeReportesConLetraGrandeTests + YalaTests/ReportesReboteEncabezado — el título de Reportes deja la barra y va dentro del scroll, en varias líneas, solo cuando no cabe; ninguna palabra queda más ancha que la pantalla en cinco idiomas y todos los tamaños de texto. Leído entero en capturas de un iPhone SE (AX5, español y alemán) en Comparativa y Flujo de caja; a tamaño normal, igual al píxel.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/App/Views/Reports/FinancialReportView.swift",
+    "Yala/App/Views/Reports/ReportComparisonViews.swift"
+  ]
+}

@@ -654,6 +654,8 @@ nonisolated enum TransactionCSVImportService {
         let preferredCode: String
         /// Los saldos iniciales cuya fecha retrocedió (H12).
         fileprivate(set) var initialBalanceChanges: [ImportInitialBalanceChange] = []
+        /// Con `aplazandoSaldos`: los saldos iniciales que ya existían y tienen que retroceder, sin tocar todavía.
+        fileprivate(set) var saldosPorAdelantar: [(saldo: TransactionItem, cuenta: PersistentIdentifier, fecha: Date)] = []
         private var created: [(transaction: TransactionItem, amount: Decimal)] = []
         private var recalculated: [TransactionItem] = []
         private var recalculatedIDs: Set<ObjectIdentifier> = []
@@ -711,7 +713,10 @@ nonisolated enum TransactionCSVImportService {
 
     /// Crea lo del plan en `context`: cuentas nuevas, movimientos con sus relaciones, saldos iniciales y transferencias. No
     /// guarda y no convierte: lo que falta está en `Creation.requests`.
-    static func create(_ plan: Plan, in context: ModelContext) throws -> Creation {
+    ///
+    /// - Parameter aplazandoSaldos: deja en `Creation.saldosPorAdelantar` los saldos iniciales de antes que hay que
+    ///   retroceder, en vez de cambiarlos aquí. Lo pide quien guarda en su propio contexto.
+    static func create(_ plan: Plan, in context: ModelContext, aplazandoSaldos: Bool = false) throws -> Creation {
         let creation = Creation(preferredCode: plan.preferredCode)
         // Las cuentas nuevas se crean solo si algo entra en ellas.
         var createdAccounts: [String: Account] = [:]
@@ -801,6 +806,13 @@ nonisolated enum TransactionCSVImportService {
             if !allTransactions.isEmpty {
                 for account in touchedAccounts {
                     let initial = InitialBalanceService.findInitialBalanceTransaction(for: account, in: context)
+                    if aplazandoSaldos, let initial, !createdInitials.contains(ObjectIdentifier(initial)) {
+                        if let (saldo, fecha) = InitialBalanceService.initialBalanceToMoveEarlier(
+                            for: account, allTransactions: allTransactions, context: context) {
+                            creation.saldosPorAdelantar.append((saldo, account.persistentModelID, fecha))
+                        }
+                        continue
+                    }
                     let before = initial?.date
                     InitialBalanceService.updateInitialBalanceDateIfNeeded(
                         for: account, allTransactions: allTransactions, context: context,

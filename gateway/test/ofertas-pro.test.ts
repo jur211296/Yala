@@ -173,9 +173,11 @@ describe("GET /config · pro.campaigns", () => {
     expect(await publicadas({ PRO_OFFER_CAMPAIGNS: JSON.stringify([{ ...CAMPANA, notaInterna: "x" }]) })).toEqual([CAMPANA]);
   });
 
-  it("publica la programada y retira la terminada", async () => {
+  it("calla la programada hasta 24 h antes, la publica y retira la terminada", async () => {
     const env = { PRO_OFFER_CAMPAIGNS: JSON.stringify([CAMPANA]) };
     vi.setSystemTime(new Date("2026-12-20T00:00:00Z"));
+    expect(await publicadas(env)).toEqual([]);
+    vi.setSystemTime(new Date("2026-12-30T10:00:00Z"));
     expect(await publicadas(env)).toHaveLength(1);
     vi.setSystemTime(new Date("2027-01-07T12:00:00Z"));
     expect(await publicadas(env)).toEqual([]);
@@ -224,7 +226,37 @@ describe("leerCampanas", () => {
     expect(en("2026-12-31T10:00:00Z")).toBe(true);
     expect(en("2027-01-07T11:59:59Z")).toBe(true);
     expect(en("2027-01-07T12:00:00Z")).toBe(false);
-    expect(campanasPublicadas(raw, Date.parse("2027-01-07T11:59:59Z"))).toHaveLength(1);
+  });
+
+  // CAMPANA: del 2027-01-01 al 2027-01-06. En UTC+14 empieza el 31-dic a las 10:00Z; en UTC-12 acaba el 7-ene a las 12:00Z.
+  it("/config la publica desde 24 h antes de que empiece en UTC+14 hasta que acaba en UTC-12", () => {
+    const raw = JSON.stringify([CAMPANA]);
+    const publicada = (iso: string) => campanasPublicadas(raw, Date.parse(iso)).length === 1;
+    expect(publicada("2026-12-01T00:00:00Z"), "fuera de la ventana").toBe(false);
+    expect(publicada("2026-12-30T09:59:59.999Z"), "un instante antes de la ventana").toBe(false);
+    expect(publicada("2026-12-30T10:00:00Z"), "justo en el límite").toBe(true);
+    expect(publicada("2026-12-31T10:00:00Z"), "recién empezada en UTC+14").toBe(true);
+    expect(publicada("2027-01-03T00:00:00Z"), "vigente").toBe(true);
+    expect(publicada("2027-01-07T11:59:59.999Z"), "última hora en UTC-12").toBe(true);
+    expect(publicada("2027-01-07T12:00:00Z"), "terminada en todo el mundo").toBe(false);
+  });
+
+  it("publicada con antelación, aún no se puede usar", () => {
+    const raw = JSON.stringify([CAMPANA]);
+    const enLaVentana = Date.parse("2026-12-30T12:00:00Z");
+    expect(campanasPublicadas(raw, enLaVentana)).toHaveLength(1);
+    expect(campanaVigente(raw, CAMPANA.id, enLaVentana)).toBeNull();
+  });
+
+  it("de varias, solo salen la vigente y la que empieza en menos de 24 h", () => {
+    const con = (id: string, startsOn: string, endsOn: string) => ({ ...CAMPANA, id, startsOn, endsOn });
+    const raw = JSON.stringify([
+      con("terminada", "2026-12-01", "2026-12-05"),
+      con("vigente", "2026-12-28", "2026-12-31"),
+      con("manana", "2027-01-01", "2027-01-06"),
+      con("lejana", "2027-01-02", "2027-01-06"),
+    ]);
+    expect(campanasPublicadas(raw, Date.parse("2026-12-30T10:00:00Z")).map((c) => c.id)).toEqual(["vigente", "manana"]);
   });
 });
 

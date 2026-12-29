@@ -143,6 +143,11 @@ esas curvas; lo demás sigue con `DS.Animation`.
 - **Se enciende con `Movimiento.activo(reduceMotion:)`, nunca con `reduceMotion` a secas.** Con Reducir movimiento la
   pantalla queda como antes de C. En las pruebas de interfaz también, para no frenarlas: la que mire el movimiento lanza con
   `-uitest-movimiento`.
+- **La cifra grande de Estadísticas no se tapa al cambiar de período: espera y rueda (YAL-816, 28-dic-2026).** Con el
+  esqueleto la cifra se rehace, y una rehecha no rueda. Si la última pasada fue larga (0,6 s) o no hay movimiento, la de antes
+  espera atenuada y callada para VoiceOver (`RelevoDePeriodo`, `.cifraEnEspera`), y «Tu dinero hoy» se calcula al ACABAR la
+  pasada: en medio, el hilo ocupado paraba la rueda a medio giro. Lo que no rueda (la nota de salud) sí se tapa, con su propia
+  señal: `statsHeroFiguresPending`. ⇒ una pieza nueva del hero usa `statsHeroCifras`; una que no ruede, la otra.
 - **En una lista ordenada por importe, la fila lleva su puesto en la identidad** (`RelevoDeFilas.conPuesto` + la transición
   `relevoDeFila`). La que cambia de puesto se reemplaza: sale en el acto y entra la nueva. Con la identidad solo por id, dos
   filas se cruzan de camino y sus nombres quedan uno encima del otro. Tampoco se anima el contenedor de las filas.

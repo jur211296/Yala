@@ -118,9 +118,16 @@ function campanasConAviso(raw: string | undefined): ProCampaign[] {
   return campanas;
 }
 
-/** ¿Es ya `startsOn` en algún sitio del mundo? El primero en llegar es UTC+14. */
+/** Cuánto antes de empezar sale una campaña en `/config`. Cubre su caché HTTP (300 s) y la relectura de la app (6 h). */
+const ANTELACION_MS = 24 * HORA_MS;
+
+/** El primer instante en que es `startsOn` en algún sitio del mundo: el primero en llegar es UTC+14. */
+function empieza(c: ProCampaign): number {
+  return diaUTC(c.startsOn)! - 14 * HORA_MS;
+}
+
 function haEmpezado(c: ProCampaign, now: number): boolean {
-  return now >= diaUTC(c.startsOn)! - 14 * HORA_MS;
+  return now >= empieza(c);
 }
 
 /** ¿Pasó ya `endsOn` en todo el mundo? El último en acabar es UTC-12. */
@@ -129,11 +136,12 @@ function haTerminado(c: ProCampaign, now: number): boolean {
 }
 
 /**
- * Lo que publica `/config`: las vigentes y las programadas. Las programadas van a propósito: la app relee `/config` como mucho
- * cada 6 h y solo al abrirse, así que sin ellas la campaña empezaría tarde.
+ * Lo que publica `/config`: las vigentes y las que empiezan en las próximas 24 h (`ANTELACION_MS`). La antelación va a
+ * propósito: la app relee `/config` como mucho cada 6 h y solo al abrirse, así que sin ella la campaña empezaría tarde. Más
+ * allá no se publica nada: `/config` lo lee cualquiera. Publicada no es usable: la firma sigue pidiendo `campanaVigente`.
  */
 export function campanasPublicadas(raw: string | undefined, now: number): ProCampaign[] {
-  return campanasConAviso(raw).filter((c) => !haTerminado(c, now));
+  return campanasConAviso(raw).filter((c) => now >= empieza(c) - ANTELACION_MS && !haTerminado(c, now));
 }
 
 /** La campaña con ese id, solo si hoy está dentro de sus fechas en algún huso. */
