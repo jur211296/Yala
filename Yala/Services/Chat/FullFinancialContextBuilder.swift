@@ -1287,20 +1287,8 @@ final class FullFinancialContextBuilder {
                     on: now
                 )
                 let baseDouble = safeDouble(NSDecimalNumber(decimal: converted).doubleValue)
-                return sum + baseDouble * monthlyMultiplier(p)
+                return sum + baseDouble * EquivalenteMensual.multiplicador(de: p)
             }
-    }
-
-    private func monthlyMultiplier(_ payment: ScheduledPayment) -> Double {
-        guard payment.isRecurring else { return 1.0 }
-        let interval = max(1, payment.recurrenceInterval)
-        let type = RecurrenceType(rawValue: payment.recurrenceType) ?? .monthly
-        switch type {
-        case .daily: return 30.0 / Double(interval)
-        case .weekly: return 4.33 / Double(interval)
-        case .monthly: return 1.0 / Double(interval)
-        case .yearly: return 1.0 / (12.0 * Double(interval))
-        }
     }
 
     private func buildPatterns(

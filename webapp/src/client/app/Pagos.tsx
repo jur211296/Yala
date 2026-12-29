@@ -12,6 +12,9 @@
  *
  * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
  * el mes y se abre su detalle. Editar, pausar y borrar viven en el detalle. Marcar como pagado o saltar sigue en el iPhone.
+ * Borrar espera unos segundos con «Deshacer» (`borradoAplazado.ts`); mientras, el pago no sale ni cuenta en los totales. El
+ * aviso flota abajo con su acción al lado, como Netflix («Quitaste X · Deshacer») y Chronicle en Mobbin: el botón de borrar
+ * está al final del detalle, y un aviso arriba quedaba fuera de la vista.
  */
 import "./presupuestos.css";
 import "./pagos.css";
@@ -20,10 +23,12 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import type { FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion } from "../../worker/lecturas/pagos";
-import { getJson } from "./api";
+import { borrarPlanificacion, getJson } from "./api";
+import { borradoAplazado } from "./borradoAplazado";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { CifraPrincipal } from "./Cifra";
 import { alNavegar } from "./CuentaDetalle";
+import { textoDeFallo } from "./formulario";
 import { money, moneyCompleto, named } from "./format";
 import { Vacio } from "./mascota/Vacio";
 import { Monto, MontoCompleto } from "./Monto";
@@ -176,6 +181,25 @@ export function Pagos() {
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
   const [pedir] = useState(ultimoPedido);
+  /** El pago que espera su borrado. */
+  const [esperando, setEsperando] = useState<string | null>(null);
+  const [falloAlBorrar, setFalloAlBorrar] = useState<string | null>(null);
+  const [borrado] = useState(() =>
+    borradoAplazado({
+      borrar: (x) => borrarPlanificacion("pagos", x),
+      alEsperar: setEsperando,
+      alTerminar: (err) => {
+        if (err) setFalloAlBorrar(textoDeFallo(err, {}));
+        setIntento((n) => n + 1);
+      },
+    }),
+  );
+  useEffect(() => borrado.terminar, [borrado]);
+  useEffect(() => {
+    if (!falloAlBorrar) return;
+    const reloj = setTimeout(() => setFalloAlBorrar(null), 8_000);
+    return () => clearTimeout(reloj);
+  }, [falloAlBorrar]);
   const cats = useCategorias();
 
   useEffect(() => {
@@ -185,11 +209,11 @@ export function Pagos() {
   useEffect(() => {
     setError(false);
     return pedir(
-      getJson<MesDePagos>(`/api/pagos/mes${mes ? `?mes=${mes}` : ""}`),
+      getJson<MesDePagos>(`/api/pagos/mes?${new URLSearchParams({ ...(mes ? { mes } : {}), ...(esperando ? { sin: esperando } : {}) })}`),
       (r) => setData(r),
       () => setError(true),
     );
-  }, [mes, intento, pedir]);
+  }, [mes, intento, pedir, esperando]);
   const reintentar = () => setIntento((n) => n + 1);
   /** Cierra el detalle; al costado, el foco vuelve a su fila, que la ✕ desaparece. */
   const cerrar = () => {
@@ -197,14 +221,13 @@ export function Pagos() {
     nav().cerrar("/pagos");
   };
   const [creando, setCreando] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const alCambiar = (mensaje: string, borrado?: boolean) => {
-    if (borrado) setAviso(mensaje);
-    reintentar();
+  const alBorrar = (x: string) => {
+    setFalloAlBorrar(null);
+    borrado.pedir(x);
   };
   const hojas = (
     <>
-      {abierto && !(ancho && data?.hay_pagos) ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={alCambiar} /> : null}
+      {abierto && !(ancho && data?.hay_pagos) ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={reintentar} alBorrar={alBorrar} /> : null}
       {creando ? (
         <HojaFormPago
           id={null}
@@ -225,9 +248,16 @@ export function Pagos() {
       {tp.form.nuevo}
     </button>
   );
-  const avisoBorrado = aviso ? (
-    <p className="pl-aviso" role="status">
-      {aviso}
+  const avisoBorrado = esperando ? (
+    <div className="toast pgo-aviso" role="status">
+      {tp.form.borrado}
+      <button className="btn-s" type="button" onClick={borrado.deshacer}>
+        {tp.form.deshacer}
+      </button>
+    </div>
+  ) : falloAlBorrar ? (
+    <p className="toast" role="alert">
+      {falloAlBorrar}
     </p>
   ) : null;
 
@@ -434,7 +464,7 @@ export function Pagos() {
               {lista}
             </div>
             {ancho && abierto ? (
-              <PagoDetalle key={abierto} id={abierto} lado onClose={cerrar} alCambiar={alCambiar} />
+              <PagoDetalle key={abierto} id={abierto} lado onClose={cerrar} alCambiar={reintentar} alBorrar={alBorrar} />
             ) : (
               <div className="plan-col">
                 {calendario}

@@ -101,8 +101,10 @@ struct SankeyFlowCalculator {
             let resolved = CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
             )
-            let amount = abs(resolved.value)
-            guard amount > 0 else { continue }
+            guard resolved.value != 0 else { continue }
+            // Con signo, hacia su lado, como la lista de categorías: una devolución resta (decisión de Jürgen del
+            // 29-dic-2026; hasta entonces el flujo sumaba importes sin signo y la devolución engordaba su categoría).
+            let amount = TransactionClassificationLogic.isIncome(tx) ? resolved.value : 0 - resolved.value
 
             // «Solo gastos»: un ingreso no entra en el flujo, con categoría o sin ella (la regla de `isIncome`).
             if expensesOnly, TransactionClassificationLogic.isIncome(tx) { continue }
@@ -139,6 +141,15 @@ struct SankeyFlowCalculator {
                     expenseSubcatToCat[subID] = catID
                 }
             }
+        }
+
+        // Lo devuelto de más (cero o negativo) no es un recorrido: no se dibuja ni cuenta en el total del flujo, como en la
+        // web (`juntar`, `estadisticas/calculos.ts`). Una subcategoría sin su categoría dibujada, tampoco.
+        incomeBySubcat = drawable(incomeBySubcat)
+        incomeOrphanByCat = drawable(incomeOrphanByCat)
+        expenseByCat = drawable(expenseByCat)
+        expenseBySubcat = drawable(expenseBySubcat).filter { subID, _ in
+            expenseSubcatToCat[subID].map { expenseByCat[$0] != nil } ?? false
         }
 
         let totalIncome = incomeBySubcat.values.reduce(0, +)
@@ -333,6 +344,11 @@ struct SankeyFlowCalculator {
             pool: pool,
             totalExpenseIsApproximate: ApproximateMarkThreshold.marks(approximate: expenseApproximate, total: totalExpense)
         )
+    }
+
+    /// Los trozos que suman algo. Por debajo de medio céntimo es el redondeo de un gasto y su devolución.
+    private static func drawable(_ totals: [PersistentIdentifier: Double]) -> [PersistentIdentifier: Double] {
+        totals.filter { $0.value >= 0.005 }
     }
 
     // MARK: - Planned helpers

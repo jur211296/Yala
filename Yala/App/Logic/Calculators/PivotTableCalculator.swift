@@ -24,6 +24,8 @@ struct PivotTableCalculator {
     ///   - sortsByChange: con un período con el que comparar, dentro de «Ingresos» y «Gastos» las filas van por lo que
     ///     cambiaron en dinero, de más a menos (decisión 32 de 2.3, opción B: un «+205 %» sobre S/ 76 no tapa los S/ 143
     ///     de Hogar). Sin comparación, por monto como siempre.
+    ///   - inheritedIsIncome: el lado de la fila de arriba. Etiqueta, moneda y necesidad no separan ingresos de gastos, así
+    ///     que lo heredan (como `construirArbol` de la web): bajo «Ingresos», un sueldo con etiqueta es un ingreso.
     /// - Returns: Root-level pivot nodes
     static func buildTree(
         currentTransactions: [TransactionItem],
@@ -35,7 +37,8 @@ struct PivotTableCalculator {
         converter: CurrencyConverting = CurrencyConverter.shared,
         accountGrouping: AccountCardGrouping = .byLine,
         cards: AccountCardIndex = .empty,
-        sortsByChange: Bool = false
+        sortsByChange: Bool = false,
+        inheritedIsIncome: Bool = false
     ) -> [PivotNode] {
         guard !hierarchy.isEmpty else { return [] }
 
@@ -49,8 +52,10 @@ struct PivotTableCalculator {
         let previousInput = previousTransactions.filter { !adjustment.isSuppressed($0) }
 
         let cardsForGrouping = accountGrouping == .byCard ? cards : .empty
-        let currentGroups = group(transactions: currentInput, by: dimension, allTags: allTags, cards: cardsForGrouping)
-        let previousGroups = group(transactions: previousInput, by: dimension, allTags: allTags, cards: cardsForGrouping)
+        let currentGroups = group(transactions: currentInput, by: dimension, allTags: allTags, cards: cardsForGrouping,
+            inheritedIsIncome: inheritedIsIncome)
+        let previousGroups = group(transactions: previousInput, by: dimension, allTags: allTags, cards: cardsForGrouping,
+            inheritedIsIncome: inheritedIsIncome)
 
         // Collect all keys from both periods
         let allKeys = Set(currentGroups.keys).union(previousGroups.keys)
@@ -131,7 +136,8 @@ struct PivotTableCalculator {
                     converter: converter,
                     accountGrouping: accountGrouping,
                     cards: cards,
-                    sortsByChange: sortsByChange
+                    sortsByChange: sortsByChange,
+                    inheritedIsIncome: key.isIncome
                 )
             }
 
@@ -230,13 +236,15 @@ struct PivotTableCalculator {
         transactions: [TransactionItem],
         by dimension: ReportGroupingDimension,
         allTags: [Tag],
-        cards: AccountCardIndex = .empty
+        cards: AccountCardIndex = .empty,
+        inheritedIsIncome: Bool = false
     ) -> [GroupKey: [TransactionItem]] {
         var groups: [GroupKey: [TransactionItem]] = [:]
         let tagsByID = Tag.byIDLookup(allTags)
 
         for tx in transactions {
-            let keys = groupKeys(for: tx, dimension: dimension, tagsByID: tagsByID, cards: cards)
+            let keys = groupKeys(
+                for: tx, dimension: dimension, tagsByID: tagsByID, cards: cards, inheritedIsIncome: inheritedIsIncome)
             for key in keys {
                 groups[key, default: []].append(tx)
             }
@@ -250,7 +258,8 @@ struct PivotTableCalculator {
         for tx: TransactionItem,
         dimension: ReportGroupingDimension,
         tagsByID: [UUID: Tag],
-        cards: AccountCardIndex
+        cards: AccountCardIndex,
+        inheritedIsIncome: Bool
     ) -> [GroupKey] {
         // Ingreso o gasto con la regla de toda la app, en TODAS las dimensiones (`TransactionClassificationLogic`). Hasta
         // el 2026-10-23 «Tipo» caía al signo con `> 0` y «Categoría», «Subcategoría» y «Cuenta» daban por gasto lo que no
@@ -280,14 +289,14 @@ struct PivotTableCalculator {
             let txTagUUIDs = tx.resolvedTagIDs(scheduleBackfill: true) ?? []
             let resolvedTags = txTagUUIDs.compactMap { tagsByID[$0] }
             if resolvedTags.isEmpty {
-                return [GroupKey(label: L10n.Report.noTag, iconName: "tag.slash", colorHex: nil, isIncome: false)]
+                return [GroupKey(label: L10n.Report.noTag, iconName: "tag.slash", colorHex: nil, isIncome: inheritedIsIncome)]
             }
             return resolvedTags.map { tag in
                 GroupKey(
                     label: tag.name,
                     iconName: tag.iconName,
                     colorHex: tag.colorHex,
-                    isIncome: false
+                    isIncome: inheritedIsIncome
                 )
             }
 
@@ -304,11 +313,11 @@ struct PivotTableCalculator {
 
         case .divisa:
             let currency = tx.currencyCode
-            return [GroupKey(label: currency, iconName: "coloncurrencysign.circle", colorHex: nil, isIncome: false)]
+            return [GroupKey(label: currency, iconName: "coloncurrencysign.circle", colorHex: nil, isIncome: inheritedIsIncome)]
 
         case .naturaleza:
             let need = tx.effectiveNeed
-            return [GroupKey(label: need.displayName, iconName: "leaf", colorHex: nil, isIncome: false)]
+            return [GroupKey(label: need.displayName, iconName: "leaf", colorHex: nil, isIncome: inheritedIsIncome)]
         }
     }
 }

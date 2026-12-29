@@ -215,7 +215,7 @@ final class EntityDeletionService {
 
     // MARK: - ScheduledPayment Deletion
 
-    /// Deletes a scheduled payment, cleaning up tracker entries and orphan drafts
+    /// Deletes a scheduled payment, cleaning up tracker entries and orphan drafts. Sus registros se quedan.
     /// - Parameter payment: The scheduled payment to delete
     func deleteScheduledPayment(_ payment: ScheduledPayment) throws {
         let context = try requireContext()
@@ -243,31 +243,17 @@ final class EntityDeletionService {
             #endif
         }
 
-        // 3. Clean linked transactions:
-        //    - Past (before current month): unlink (clear scheduledPaymentID)
-        //    - Current month + future: delete
-        //    - Un registro que es pata de Grupos (`splitExpenseID`/`splitSettlementID`), en cualquier mes: unlink. Es el
-        //      movimiento real de un gasto o pago que sigue vivo en el grupo; borrarlo sin pasar por el puente dejaba
-        //      solo el «Préstamo a grupos» y un borrador «Elige cuenta» en la Bandeja (ticket
-        //      `deleting-a-scheduled-payment-deletes-group-legs-without-unbridging`).
+        // 3. Sus registros se quedan, sin el enlace al pago: eliminar un pago planificado no borra registros (decisión de
+        //    Jürgen del 29-dic-2026, lo que promete «Tus registros no se borran»). Hasta entonces borraba los del mes en
+        //    curso y los futuros, y el saldo de la cuenta cambiaba.
         let txDescriptor = FetchDescriptor<TransactionItem>(
             predicate: #Predicate<TransactionItem> { $0.scheduledPaymentID == paymentID }
         )
         do {
-            let linkedTransactions = try context.fetch(txDescriptor)
-            if !linkedTransactions.isEmpty {
-                let currentMonthStart = Calendar.current.startOfMonth(for: Date.now)
-                for tx in linkedTransactions {
-                    if tx.date < currentMonthStart || tx.splitExpenseID != nil || tx.splitSettlementID != nil {
-                        tx.scheduledPaymentID = nil
-                    } else {
-                        context.delete(tx)
-                    }
-                }
-            }
+            for tx in try context.fetch(txDescriptor) { tx.scheduledPaymentID = nil }
         } catch {
             #if DEBUG
-            print("EntityDeletionService: Error cleaning linked transactions: \(error)")
+            print("EntityDeletionService: Error unlinking transactions: \(error)")
             #endif
         }
 

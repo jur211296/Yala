@@ -734,7 +734,7 @@
 "panel.fxPnL.sheetIntroFormat" = "他の通貨で保有しているお金が、口座に入ったときの価値と比べて今日%@でいくらになるかを比較しています。その差が、あなたが何もしなくても為替がもたらした、または奪った金額です。";
 "panel.fxPnL.rowRatesFormat" = "入金時 %1$@ · 本日 %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "入金時のレートは、その通貨のすべての記録の平均であり、個々の購入ごとのレートではありません。";
+"panel.fxPnL.averageNote" = "入金時のレートは、まだ手元にあるお金のものです。使ったお金は、先に入ったものから出ていきます。";
 "panel.fxPnL.estimatedRateNote" = "一部の換算に本日以外のレートを使用したため、これらの数値は概算です。";
 
 "widget.today" = "今日";
@@ -9997,7 +9997,7 @@
 "connectedBrowsers.link.confirm" = "Face ID で確認";
 "connectedBrowsers.link.faceIDReason" = "そのブラウザで Yala を開くことを確認してください。";
 "connectedBrowsers.link.doneTitle" = "ブラウザを連携しました";
-"connectedBrowsers.link.doneBody" = "%@ にあなたの Yala が表示されています（閲覧のみ）。ここからいつでもログアウトできます。";
+"connectedBrowsers.link.doneBody" = "%@ にあなたの Yala が表示されています。ここからいつでもログアウトできます。";
 "connectedBrowsers.link.doneButton" = "完了";
 "connectedBrowsers.link.problem.invalidCode" = "Yala web のコードではありません。8 文字か確認してください。";
 "connectedBrowsers.link.problem.expired" = "コードの有効期限が切れたか、すでに使われています。Yala web で新しいコードを表示してください。";

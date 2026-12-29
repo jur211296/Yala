@@ -1723,9 +1723,8 @@ final class CloudSyncEngine {
     /// 6 entidades syncables producidos en ESA transacción se clasifican `cascade`.
     ///
     /// Inventario VERIFICADO contra `EntityDeletionService.swift` (2026-07-07):
-    ///   • `ScheduledPayment` — `deleteScheduledPayment` borra `InboxDraft` (línea 253) y
-    ///     `TransactionItem` (línea 274) y luego el pago (línea 285) en UN solo `save()`. Ambos hijos
-    ///     SON syncables → `cascade`. ÚNICO padre verificado.
+    ///   • `ScheduledPayment` — `deleteScheduledPayment` borra sus `InboxDraft` pendientes y luego el pago en UN solo
+    ///     `save()`: son syncables → `cascade`. Sus `TransactionItem` se quedan, solo desenlazados (29-dic-2026).
     /// EXCLUIDOS (no borran hijos syncables o no son deletes):
     ///   • `deleteTag` (Tag NO es syncable; los TX/drafts/favoritos se ACTUALIZAN, no se borran → upsert).
     ///   • `deleteCategory`/`deleteSubcategory`/`deleteAccount`/`deleteBudget` (los hijos de Account/

@@ -97,17 +97,24 @@ struct NeedTrendHelper {
                 }
             }
 
-            // Store ABSOLUTE magnitude for the chart (Expenses are negative total -> Positive height)
+            // El neto del día hacia el lado del gasto: una devolución sin otros gastos queda en negativo y así resta del
+            // período (EST-08, 29-dic-2026). Con el valor absoluto aquí, una devolución suelta se sumaba. El valor absoluto
+            // queda solo para el alto de la barra (`NeedTrendChartView`).
             points.append(
                 NeedTrendPoint(
                     date: date,
-                    essential: abs(essential),
-                    priority: abs(priority),
-                    optional: abs(optional),
-                    unclassified: abs(unclassified)
+                    essential: 0 - essential,
+                    priority: 0 - priority,
+                    optional: 0 - optional,
+                    unclassified: 0 - unclassified
                 ))
         }
 
         return points.sorted { $0.date < $1.date }
+    }
+
+    /// Lo gastado en una necesidad en todo el período, con las devoluciones restadas. Negativo si devolvieron más.
+    static func netAmount(of need: SubcategoryNeed, in points: [NeedTrendPoint]) -> Double {
+        BreakdownSide.amount(signed: 0 - points.reduce(0) { $0 + $1.amount(for: need) }, isIncome: false)
     }
 }

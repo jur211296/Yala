@@ -2244,7 +2244,7 @@
 "panel.fxPnL.sheetIntroFormat" = "We compare what your money in other currencies is worth today in %@ with what it was worth when it came into your accounts. The difference is what the exchange rate gave you or took from you, without you doing anything.";
 "panel.fxPnL.rowRatesFormat" = "Came in at %1$@ · today at %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "The entry rate is an average of all your records in that currency, not the rate of each individual purchase.";
+"panel.fxPnL.averageNote" = "The entry rate is that of the money you still hold: what you spent comes out of what came in first.";
 "panel.fxPnL.estimatedRateNote" = "Some conversion used a rate that wasn't today's, so these figures are approximate.";
 
 "panel.panorama.collapse" = "Collapse your finances";
@@ -9229,7 +9229,7 @@
 "connectedBrowsers.link.confirm" = "Confirm with Face ID";
 "connectedBrowsers.link.faceIDReason" = "Confirm you want to open your Yala in that browser.";
 "connectedBrowsers.link.doneTitle" = "Browser linked";
-"connectedBrowsers.link.doneBody" = "%@ now shows your Yala, read-only. You can sign it out from here any time.";
+"connectedBrowsers.link.doneBody" = "%@ now shows your Yala. You can sign it out from here any time.";
 "connectedBrowsers.link.doneButton" = "Done";
 "connectedBrowsers.link.problem.invalidCode" = "That isn't a Yala web code. Check it has 8 characters.";
 "connectedBrowsers.link.problem.expired" = "The code expired or was already used. Get a new one on Yala web.";

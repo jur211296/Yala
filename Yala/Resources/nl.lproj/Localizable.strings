@@ -734,7 +734,7 @@
 "panel.fxPnL.sheetIntroFormat" = "We vergelijken wat je geld in andere valuta's vandaag waard is in %@ met wat het waard was toen het op je rekeningen kwam. Het verschil is wat de wisselkoers je gaf of afnam, zonder dat je iets deed.";
 "panel.fxPnL.rowRatesFormat" = "Binnengekomen op %1$@ · vandaag op %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "De instapkoers is een gemiddelde van al je bewegingen in die valuta, niet die van elke aankoop apart.";
+"panel.fxPnL.averageNote" = "De instapkoers is die van het geld dat je nog hebt: wat je uitgaf, gaat af van wat het eerst binnenkwam.";
 "panel.fxPnL.estimatedRateNote" = "Een omrekening gebruikte een koers die niet die van vandaag was, dus deze cijfers zijn bij benadering.";
 
 "widget.today" = "Vandaag";
@@ -9997,7 +9997,7 @@
 "connectedBrowsers.link.confirm" = "Bevestig met Face ID";
 "connectedBrowsers.link.faceIDReason" = "Bevestig dat je je Yala in die browser wilt openen.";
 "connectedBrowsers.link.doneTitle" = "Browser gekoppeld";
-"connectedBrowsers.link.doneBody" = "%@ toont nu je Yala, alleen-lezen. Je kunt hem hier altijd afmelden.";
+"connectedBrowsers.link.doneBody" = "%@ toont nu je Yala. Je kunt hem hier altijd afmelden.";
 "connectedBrowsers.link.doneButton" = "Klaar";
 "connectedBrowsers.link.problem.invalidCode" = "Dat is geen code van Yala web. Controleer of hij 8 tekens heeft.";
 "connectedBrowsers.link.problem.expired" = "De code is verlopen of al gebruikt. Vraag een nieuwe aan op Yala web.";

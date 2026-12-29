@@ -336,7 +336,7 @@ struct FilterService {
 
         // Search text filter (note only — GlobalSearchView handles broad multi-field search)
         if !criteria.searchText.isEmpty {
-            guard (transaction.note ?? "").localizedCaseInsensitiveContains(criteria.searchText) else {
+            guard noteMatches(transaction.note, searchText: criteria.searchText) else {
                 return false
             }
         }
@@ -351,6 +351,11 @@ struct FilterService {
         }
 
         return true
+    }
+
+    /// «Nota contiene…», sin distinguir mayúsculas ni tildes, como Buscar: «cafe» encuentra «Café». Con el texto vacío pasa todo.
+    static func noteMatches(_ note: String?, searchText: String) -> Bool {
+        searchText.isEmpty || (note ?? "").localizedStandardContains(searchText)
     }
 
     // MARK: - Filter for Trends (Accounts Pre-filtering)

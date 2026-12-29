@@ -17,7 +17,7 @@ import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import type { DetalleDePago, FechaDelDetalle } from "../../worker/lecturas/pagos";
-import { borrarPlanificacion, getJson, guardarPago, leerEditable, type DatosPago, type PagoEditable } from "./api";
+import { getJson, guardarPago, leerEditable, type DatosPago, type PagoEditable } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { moneyCompleto, named } from "./format";
@@ -70,7 +70,7 @@ function FilaHistorial({ h, d }: { h: FechaDelDetalle; d: DetalleDePago }) {
   );
 }
 
-export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado?: boolean; onClose: () => void; alCambiar?: (mensaje: string, borrado?: boolean) => void }) {
+export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: string; lado?: boolean; onClose: () => void; alCambiar?: () => void; alBorrar: (id: string) => void }) {
   const [editando, setEditando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [data, setData] = useState<{ pago: DetalleDePago | null; incompleto: boolean } | null>(null);
@@ -130,7 +130,7 @@ export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado
             setEditando(false);
             setAviso(m);
             cargar();
-            alCambiar?.(m);
+            alCambiar?.();
           }}
         />
       ) : null}
@@ -212,13 +212,18 @@ export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado
           </section>
           {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
           <p className="fade small">{tp.form.nota}</p>
-          <BorrarPago
-            id={id}
-            onBorrado={(m) => {
-              alCambiar?.(m, true);
-              onClose();
-            }}
-          />
+          <div className="pl-acciones">
+            {/* Pide un segundo toque; hecho, el detalle se cierra y la lista ofrece «Deshacer» (`borradoAplazado.ts`). */}
+            <BotonBorrar
+              texto={tf.borrar}
+              seguro={tf.borrarSeguro}
+              ocupado={false}
+              onBorrar={() => {
+                alBorrar(id);
+                onClose();
+              }}
+            />
+          </div>
         </>
       ) : null}
     </>
@@ -241,35 +246,6 @@ const tf = tp.form;
 const tcf = tCuentas.form;
 type Frecuencia = NonNullable<DatosPago["frecuencia"]>;
 const FRECUENCIAS: readonly Frecuencia[] = ["daily", "weekly", "monthly", "yearly"];
-
-/** «Borrar», al final del detalle: pide un segundo toque; hecho, el detalle se cierra. */
-function BorrarPago({ id, onBorrado }: { id: string; onBorrado: (mensaje: string) => void }) {
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const borrar = async () => {
-    setOcupado(true);
-    setError(null);
-    try {
-      await borrarPlanificacion("pagos", id);
-      onBorrado(tf.borrado);
-    } catch (err) {
-      setError(textoDeFallo(err, {}));
-      setOcupado(false);
-    }
-  };
-  return (
-    <>
-      <div className="pl-acciones">
-        <BotonBorrar texto={tf.borrar} seguro={tf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
-      </div>
-      {error ? (
-        <p className="fm-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 interface BorradorPago {
   nombre: string;

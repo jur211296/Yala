@@ -2217,7 +2217,7 @@
 "panel.fxPnL.sheetIntroFormat" = "Comparamos quanto o teu dinheiro noutras moedas vale hoje em %@ com quanto valia quando entrou nas tuas contas. A diferença é o que o câmbio te deu ou te tirou, sem que fizesses nada.";
 "panel.fxPnL.rowRatesFormat" = "Entrou a %1$@ · hoje a %2$@";
 "panel.fxPnL.rowValueTodayFormat" = "= %@";
-"panel.fxPnL.averageNote" = "O câmbio de entrada é uma média de todos os teus registos nessa moeda, não o de cada compra em separado.";
+"panel.fxPnL.averageNote" = "A cotação de entrada é a do dinheiro que ainda tens: o que gastaste sai do que entrou primeiro.";
 "panel.fxPnL.estimatedRateNote" = "Alguma conversão usou um câmbio que não era o de hoje, por isso estes valores são aproximados.";
 
 "panel.panorama.collapse" = "Recolher as tuas finanças";
@@ -9234,7 +9234,7 @@
 "connectedBrowsers.link.confirm" = "Confirmar com Face ID";
 "connectedBrowsers.link.faceIDReason" = "Confirma que queres abrir o teu Yala nesse navegador.";
 "connectedBrowsers.link.doneTitle" = "Navegador associado";
-"connectedBrowsers.link.doneBody" = "%@ já mostra o teu Yala, só de leitura. Podes terminar a sessão aqui quando quiseres.";
+"connectedBrowsers.link.doneBody" = "%@ já mostra o teu Yala. Podes terminar a sessão aqui quando quiseres.";
 "connectedBrowsers.link.doneButton" = "OK";
 "connectedBrowsers.link.problem.invalidCode" = "Esse código não é do Yala web. Verifica se tem 8 caracteres.";
 "connectedBrowsers.link.problem.expired" = "O código expirou ou já foi usado. Pede outro no Yala web.";

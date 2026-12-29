@@ -154,8 +154,7 @@ enum SavedRecordUndo {
     }
 
     static func undo(recordIDs: [PersistentIdentifier], scheduledPaymentID: UUID?, context: ModelContext) {
-        // Los registros primero: el borrado del pago planificado se lleva sus registros del mes, y un registro de otro
-        // mes solo lo desenlazaría.
+        // Los registros primero: borrar el pago planificado solo los desenlaza, no se los lleva.
         for id in recordIDs {
             guard let record = liveRecord(id, in: context) else { continue }
             if record.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer,

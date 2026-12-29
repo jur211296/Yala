@@ -339,3 +339,12 @@ button.pcal-d .pcal-n {
 .pdet-saltadas {
   color: var(--ink2);
 }
+
+/* «Pago borrado · Deshacer»: el aviso flotante (`.toast`) con su acción al lado. */
+.pgo-aviso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  padding: 8px 8px 8px 16px;
+}
