@@ -1,11 +1,11 @@
 /**
  * Los íconos de la navegación y de los botones, en Lucide: el equivalente de cada SF Symbol de la app (tabla de la
  * maqueta aprobada, `docs/web-app/parecida-a-la-app/`). Decorativos: el texto de al lado los nombra. El tamaño y el trazo
- * los pone la hoja de estilos de cada sitio (`.nv svg`, `.mt svg`, `.ib svg`…).
+ * los pone la hoja de estilos de cada sitio (`.nv svg`, `.mt svg`, `.fab svg`, `.ib svg`…).
  *
  * Los de categoría, subcategoría y cuenta no van aquí: salen de lo que guardó la persona, con `simbolos.ts`.
  */
-import { Calendar, CalendarClock, ChartColumn, ChartPie, CreditCard, Ellipsis, Eye, Inbox, LayoutGrid, List, Plus, Search, Settings, Sparkles, Table, Target, UserRound, Users } from "lucide-react";
+import { Calendar, CalendarClock, ChartColumn, ChartPie, CreditCard, Ellipsis, Eye, EyeOff, Inbox, LayoutGrid, List, Plus, Search, Settings, Sparkles, Table, Target, UserRound, Users } from "lucide-react";
 
 const P = { "aria-hidden": true, focusable: false } as const;
 
@@ -42,6 +42,8 @@ export const Icons = {
   /** magnifyingglass */
   search: <Search {...P} />,
   eye: <Eye {...P} />,
+  /** eye.slash: los montos están ocultos */
+  eyeOff: <EyeOff {...P} />,
   /** person.crop.circle: el avatar que abre los ajustes */
   avatar: <UserRound {...P} />,
 };

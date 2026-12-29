@@ -11,16 +11,21 @@ import {
   escribirDireccion,
   FULL_CLOUD,
   leerDireccion,
+  MAS,
   pathOf,
   secFromPath,
   SECTIONS,
   segmentOf,
   shortcutLabel,
+  SIDE,
   sideOf,
   tabOf,
+  TABS,
+  TABS_SOLO,
   type Sec,
   type Ventana,
 } from "../src/client/app/navegacion";
+import { TEXTOS } from "../src/client/i18n/areas/navegacion";
 
 describe("las direcciones de antes siguen funcionando", () => {
   it.each([
@@ -75,19 +80,72 @@ describe("Planificación reúne Presupuestos, Pagos planificados y Cuotas", () =
   });
 });
 
-describe("las pestañas del celular, como la app", () => {
-  it("Panel, Registros y Grupos marcan la suya; la Bandeja ninguna; el resto, Más", () => {
-    expect(tabOf("panel", false)).toBe("panel");
-    expect(tabOf("registros", false)).toBe("registros");
-    expect(tabOf("grupos", false)).toBe("grupos");
+describe("las pestañas del celular", () => {
+  it("Panel, Registros, Planificación y Grupos marcan la suya; la Bandeja ninguna; el resto, Más", () => {
+    expect(TABS).toEqual(["panel", "registros", "planificacion", "grupos", "mas"]);
+    for (const s of TABS) expect(tabOf(s, false)).toBe(s);
+    for (const s of ["presupuestos", "pagos", "cuotas", "metas"] as Sec[]) expect(tabOf(s, false)).toBe("planificacion");
+    expect(tabOf("personas", false)).toBe("grupos");
     expect(tabOf("bandeja", false)).toBeNull();
-    for (const s of ["planificacion", "presupuestos", "pagos", "cuotas", "estadisticas", "configurar", "mas"] as Sec[]) expect(tabOf(s, false)).toBe("mas");
+    for (const s of ["estadisticas", "reportes", "ia", "configurar"] as Sec[]) expect(tabOf(s, false)).toBe("mas");
   });
 
-  it("una cuenta «solo Grupos» tiene Grupos y Configurar", () => {
+  it("una cuenta «solo Grupos» tiene Grupos y Ajustes", () => {
+    expect(TABS_SOLO).toEqual(["grupos", "configurar"]);
     expect(tabOf("grupos", true)).toBe("grupos");
+    expect(tabOf("personas", true)).toBe("grupos");
     expect(tabOf("configurar", true)).toBe("configurar");
-    expect(tabOf("panel", true)).toBeNull();
+    for (const s of ["panel", "bandeja", "planificacion", "mas"] as Sec[]) expect(tabOf(s, true)).toBeNull();
+  });
+});
+
+describe("el marco del rediseño (28-dic-2026)", () => {
+  const leer = (f: string) => readFileSync(new URL(`../src/client/${f}`, import.meta.url), "utf8");
+  const css = leer("app.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const shell = leer("app/Shell.tsx");
+
+  it("a toda sección se llega desde la barra lateral y, en el celular, desde las pestañas o «Más»", () => {
+    expect(SIDE).toEqual(["panel", "bandeja", "registros", "planificacion", "grupos", "estadisticas", "reportes"]);
+    // Yala IA y Ajustes van al pie de la barra; Ajustes, además, cierra «Más».
+    const enBarra = new Set<Sec>([...SIDE, "ia", "configurar"]);
+    const enCelular = new Set<Sec>([...TABS, ...MAS, "configurar"]);
+    for (const s of SECTIONS.filter((x) => x !== "mas")) {
+      expect(enBarra, s).toContain(sideOf(s));
+      expect(enCelular, s).toContain(sideOf(s));
+    }
+    expect(shell).toContain('{enMas("configurar")}');
+  });
+
+  it("los cortes son 760 y 1.120 px: barra completa, íconos y celular", () => {
+    expect(css).toMatch(/\.app \{\s*display: grid;\s*grid-template-columns: 252px /);
+    const medio = css.match(/@media \(min-width: 761px\) and \(max-width: 1120px\) \{([\s\S]*?)\n\}/)![1]!;
+    expect(medio).toMatch(/grid-template-columns: 76px /);
+    // En íconos el nombre se esconde a la vista, no a los lectores de pantalla.
+    const nombres = medio.match(/\.side :is\(([^)]*)\) \{\s*position: absolute;[^}]*\}/)!;
+    expect(nombres[1]).toContain(".nv .sp");
+    expect(nombres[0]).toMatch(/clip-path/);
+    expect(nombres[0]).not.toMatch(/display: none/);
+  });
+
+  it("el «+» del celular y Registrar abren la misma hoja, y solo con la nube completa", () => {
+    expect(shell.match(/onClick=\{openApuntar\}/g)).toHaveLength(2);
+    expect(shell).toMatch(/\{full \? \(\s*<button className="btn-p reg"/);
+    expect(shell).toMatch(/\{full \? \(\s*<button className="fab"/);
+  });
+
+  it("los saldos de la barra se tapan con el ojo, y sin la Gota queda un ícono", () => {
+    const cuentas = shell.slice(shell.indexOf("function CuentasDeLaBarra"), shell.indexOf("export function Shell("));
+    expect(cuentas.match(/className="amt"/g)).toHaveLength(2);
+    expect(css).toMatch(/\.hideamt \.amt,/);
+    expect(shell).toMatch(/conGota \? <Gota lado=\{44\} mov="viva" \/> : <span className="lia-i">/);
+  });
+
+  it.each(Object.keys(TEXTOS))("los nombres del marco en %s", (l) => {
+    const { registrar, tusCuentas, quePreguntas, planes } = TEXTOS[l as keyof typeof TEXTOS];
+    for (const x of [registrar, tusCuentas, quePreguntas, planes]) expect(x.trim()).not.toBe("");
+    // La pestaña del celular tiene sitio para unas ocho letras.
+    expect(planes.length).toBeLessThanOrEqual(8);
+    expect(registrar.length).toBeLessThanOrEqual(12);
   });
 });
 

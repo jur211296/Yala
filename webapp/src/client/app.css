@@ -1,5 +1,5 @@
-/* La app con sesión: en escritorio, barra lateral; en el celular, la barra flotante de la app con la lupa aparte. Los
-   colores de cada tema viven en styles.css: aquí no se define ningún color por tema.
+/* La app con sesión. Por encima de 1.120 px, barra lateral completa; de 761 a 1.120, la misma en íconos; hasta 760, la barra
+   de abajo con el «+». Los colores de cada tema viven en styles.css: aquí no se define ningún color por tema.
 
    Reglas de la base (rediseño del 28-dic-2026, docs/propuestas/2026-12-28-rediseno-app-web/; las cuida
    test/base-visual.test.ts):
@@ -10,55 +10,45 @@
 
 .app {
   display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
+  grid-template-columns: 252px minmax(0, 1fr);
   min-height: 100dvh;
   font-size: 15px;
   line-height: 1.4;
 }
+/* La barra lateral va sobre el fondo, sin caja. Las secciones y las cuentas corren por dentro (`.side-m`) y el pie se queda:
+   con muchas cuentas, Yala IA y Ajustes siguen a la vista. */
 .side {
   position: sticky;
-  top: 12px;
-  height: calc(100dvh - 24px);
-  margin: 12px 0 12px 12px;
-  background: var(--side);
-  backdrop-filter: blur(24px) saturate(1.6);
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  border: 1px solid var(--cristal-borde);
-  border-radius: 26px;
-  box-shadow: var(--sombra);
-  padding: 16px 12px 12px;
+  top: 0;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  overflow: auto;
+  gap: 14px;
+  padding: 22px 12px 14px 16px;
+  border-right: 1px solid var(--line);
 }
-.side nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.side > * {
+  flex: none;
 }
 .side .brand {
   justify-content: flex-start;
-  padding: 2px 10px 12px;
-  font-size: 22px;
+  padding: 0 0 2px 10px;
 }
-.side .brand .lk {
-  margin-left: 2px;
-  font-family: inherit;
+.side .reg {
+  min-height: 42px;
+  border-radius: 14px;
 }
 .sfield {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 38px;
-  border-radius: 19px;
+  border: 0;
+  border-radius: 12px;
   padding: 0 12px;
-  margin-bottom: 8px;
-  border: 1px solid var(--cristal-borde);
   background: var(--suave);
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
   font: inherit;
-  font-size: 15px;
   text-align: left;
   cursor: pointer;
 }
@@ -68,25 +58,29 @@
 .sfield kbd {
   font-family: inherit;
   font-size: 13px;
-  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
+}
+.side .side-m {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.side nav {
+  display: grid;
+  gap: 2px;
 }
 .nv {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 12px;
-  border-radius: 21px;
-  cursor: pointer;
-  font-size: 15px;
+  border-radius: 12px;
+  color: var(--ink);
   font-weight: 500;
-  font-family: inherit;
   line-height: 1.2;
-  width: 100%;
   text-decoration: none;
 }
 .nv svg {
@@ -103,12 +97,131 @@
 .nv[aria-current="page"] svg {
   color: var(--acc);
 }
-.nv:focus-visible,
+/* Tus cuentas: el punto de su color, el nombre y el saldo. */
+.lctas {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.lctas h2 {
+  margin: 0;
+  padding: 0 12px 4px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.lcta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lcta:hover {
+  background: var(--suave);
+}
+.lcta[aria-current="page"] {
+  background: var(--tinte);
+}
+.lcta-p {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.lcta-n {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lcta .amt,
+.lcta .monto {
+  font-size: 13px;
+  font-weight: 500;
+}
+/* El pie: Yala IA con la Gota, y tú, que abre Ajustes. */
+.side-p {
+  display: grid;
+  gap: 4px;
+}
+.lia,
+.sfoot {
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lia {
+  gap: 8px;
+  padding: 8px 10px 8px 6px;
+  border-radius: 14px;
+  line-height: 1.3;
+}
+.lia-t {
+  display: grid;
+  min-width: 0;
+}
+.lia b,
+.sfoot b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.lia-t span {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.lia:hover,
+.lia[aria-current="page"],
+.sfoot[aria-current="page"] {
+  background: var(--tinte);
+}
+/* Con la Gota oculta en Ajustes. */
+.lia-i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--acc);
+}
+.sfoot {
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+.sfoot b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.sfoot:not([aria-current]):hover {
+  background: var(--suave);
+}
+.sfoot > svg {
+  color: var(--ink2);
+}
+.side .av {
+  width: 28px;
+  height: 28px;
+}
+.side .av svg {
+  width: 16px;
+  height: 16px;
+}
 .mt:focus-visible,
+.fab:focus-visible,
+.arr-gota:focus-visible,
 .ib:focus-visible,
-.add:focus-visible,
 .sfield:focus-visible,
-.sfoot:focus-visible,
 .pseg:focus-visible,
 .tile:focus-visible,
 .msearch:focus-visible,
@@ -126,13 +239,19 @@
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
+/* Dentro de la barra lateral el aro va por dentro: lo de fuera lo corta el desplazamiento. */
+:is(.nv, .lcta, .lia, .sfoot):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
 .nv svg,
 .mt svg,
+.fab svg,
+.lia-i svg,
 .ib svg,
 .sfield svg,
-.add svg,
 .pseg svg,
-.tile svg,
+.tic svg,
 .msearch svg,
 .sfoot svg {
   width: 20px;
@@ -145,22 +264,13 @@
   stroke-linejoin: round;
 }
 .ib svg,
+.sfoot > svg,
 .sfield svg {
   width: 18px;
   height: 18px;
 }
 .nv .sp {
   flex: 1;
-}
-.nv.later {
-  color: var(--ink2);
-  cursor: default;
-}
-.nv.later svg {
-  color: var(--ink2);
-}
-.nv.later:hover {
-  background: transparent;
 }
 .navh {
   color: var(--ink2);
@@ -184,21 +294,6 @@
   background: color-mix(in srgb, var(--ink2) 16%, transparent);
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
-/* El avatar del pie de la barra lateral: tu nombre, y abre Configurar. */
-.sfoot {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border-radius: 21px;
-  color: var(--ink);
-  text-decoration: none;
-}
-.sfoot:hover,
-.sfoot[aria-current="page"] {
-  background: var(--tinte);
-}
 .av {
   width: 38px;
   height: 38px;
@@ -210,24 +305,11 @@
   border: 1px solid var(--cristal-borde);
   color: var(--ink);
 }
-.sfoot .who {
-  display: grid;
-  min-width: 0;
-}
-.sfoot b {
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sfoot .who span {
-  font-size: 13px;
-  color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
-}
 .main {
   min-width: 0;
   position: relative;
 }
+/* El ancho útil es de 1.240 px, centrado: la cabecera y el contenido comparten el mismo margen. */
 .topbar {
   position: sticky;
   top: 0;
@@ -235,19 +317,37 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 18px 28px 10px;
+  padding: 18px max(36px, calc((100% - 1240px) / 2 + 36px)) 10px;
   background: var(--barra);
   backdrop-filter: blur(18px) saturate(1.6);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
 }
 .topbar h1 {
-  font-size: 28px;
-  line-height: 1.1;
-  margin: 0;
-  text-align: left;
-  letter-spacing: -0.01em;
+  order: -1;
   flex: 1;
   min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+.arr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+/* El Panel abre con su cifra: el ojo queda a su altura y se va con ella al bajar. */
+@media (min-width: 761px) {
+  .topbar.sin-h1 {
+    position: relative;
+    height: 0;
+    padding-block: 0;
+  }
+  .sin-h1 .arr {
+    transform: translateY(42px);
+  }
+  .sin-h1 + .content {
+    padding-top: 20px;
+  }
 }
 .ib {
   border: 1px solid var(--cristal-borde);
@@ -274,12 +374,11 @@
   top: -4px;
   right: -6px;
 }
-/* Botones: un solo juego. `.btn-p` y `.add` son la acción de la pantalla (rellenos, el único índigo sólido); `.btn-s` y
+/* Botones: un solo juego. `.btn-p` es la acción de la pantalla (relleno, el único índigo sólido, con el `.fab` del celular); `.btn-s` y
    `.more`, el resto: blancos sobre la página y grises dentro de una tarjeta. `:where()` no suma peso, así que cada área
    puede ajustar los suyos. `.danger` va después para que gane su color. */
 .btn-p,
 .btn-s,
-.add,
 .more {
   display: inline-flex;
   align-items: center;
@@ -302,13 +401,11 @@
   height: 18px;
   flex: none;
 }
-.btn-p,
-.add {
+.btn-p {
   background: var(--fill);
   color: #fff;
 }
-.btn-p:hover:not(:disabled),
-.add:hover:not(:disabled) {
+.btn-p:hover:not(:disabled) {
   background: var(--fill-h);
 }
 .btn-s,
@@ -329,7 +426,7 @@
 .more:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 5%, var(--boton));
 }
-:is(.btn-p, .btn-s, .add, .more):disabled {
+:is(.btn-p, .btn-s, .more):disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -360,11 +457,6 @@
 .btn-s.danger {
   background: var(--boton);
   padding: 6px 16px;
-}
-/* «+ Nuevo registro»: en escritorio en la cabecera; en el celular, en el contenido. */
-.add {
-  padding: 0 18px 0 14px;
-  white-space: nowrap;
 }
 .more {
   align-self: center;
@@ -434,62 +526,143 @@
   border-color: var(--fill);
   color: #fff;
 }
-/* «Más» (celular): tarjetas con ícono de color, como la pestaña Más de la app. */
+/* «Más» (celular): lo que no cabe en las pestañas, en tarjetas de dos en dos. */
 .tiles {
   display: grid;
-  gap: 10px;
-}
-.tiles .navh {
-  padding: 10px 4px 0;
-}
-.tgrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 .tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--card-borde);
   border-radius: var(--radio-tarjeta);
   background: var(--card);
-  border: 1px solid var(--card-borde);
   box-shadow: var(--sombra);
   color: var(--ink);
+  font: inherit;
+  text-align: left;
   text-decoration: none;
-  min-width: 0;
-}
-.tile.wide {
-  flex-direction: row;
-  align-items: center;
+  cursor: pointer;
+  position: relative;
 }
 .tile b {
+  max-width: 100%;
   font-size: 17px;
   font-weight: 600;
-  flex: 1;
-  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
-.tile.later {
-  color: var(--ink2);
+.tile .badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.tile .gota {
+  margin: -4px 0 -4px -4px;
 }
 .tic {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   display: grid;
   place-items: center;
   color: #fff;
   flex: 0 0 auto;
-  background: color-mix(in srgb, var(--ink2) 40%, transparent);
+  background: #62626d;
+}
+.tile .tic svg {
+  width: 18px;
+  height: 18px;
 }
 .content {
-  padding: 4px 28px 32px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 4px 36px 56px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-width: 1060px;
+  gap: 20px;
+}
+/* Ancho medio: la barra se queda en íconos. Los nombres siguen ahí para los lectores de pantalla y salen al pasar el mouse;
+   las cuentas se ven en el Panel. */
+@media (min-width: 761px) and (max-width: 1120px) {
+  .app {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .side {
+    align-items: center;
+    padding: 20px 0 14px;
+  }
+  .side .brand {
+    padding: 0 0 2px;
+  }
+  .side .brand i {
+    height: 32px;
+  }
+  .side :is(.reg, .sfield, .nv, .sfoot) {
+    position: relative;
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
+  .side :is(.reg span, .sfield span, .nv .sp, .lia-t, .sfoot b) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .side :is(kbd, .lctas, .sfoot > svg) {
+    display: none;
+  }
+  .side .side-m {
+    width: 100%;
+    display: grid;
+    justify-content: center;
+    align-content: start;
+    scrollbar-width: none;
+  }
+  .side-p {
+    justify-items: center;
+  }
+  .nv .badge {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    min-width: 18px;
+    padding: 0 5px;
+    line-height: 18px;
+    text-align: center;
+  }
+  .lia {
+    position: relative;
+    padding: 4px;
+  }
+  .topbar {
+    padding-inline: 24px;
+  }
+  .content {
+    padding-inline: 24px;
+  }
+}
+/* Ventana muy baja (un teléfono de lado): corre la barra entera, que si no el menú se queda sin sitio. */
+@media (min-width: 761px) and (max-height: 560px) {
+  .side {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .side .side-m {
+    flex: none;
+    overflow: visible;
+  }
 }
 .grid2 {
   display: grid;
@@ -945,8 +1118,8 @@
   margin: 8px 0;
 }
 
-/* Celular: la barra flotante de la app (pestañas en una cápsula de cristal y la lupa aparte), la Bandeja arriba a la
-   izquierda y el avatar arriba a la derecha. */
+/* Celular: arriba, el logo, la Gota, el ojo y la Bandeja, que se quedan al bajar; el título corre con el contenido. Abajo, una
+   cápsula con cinco pestañas y el «+». La cápsula es sólida: Jürgen no quiere ver el contenido por detrás. */
 .mbar {
   display: none;
 }
@@ -963,36 +1136,37 @@
     display: grid !important;
   }
   .topbar {
-    flex-wrap: wrap;
-    row-gap: 12px;
-    padding: max(12px, env(safe-area-inset-top)) 16px 8px;
+    display: contents;
   }
-  .topbar h1 {
-    order: 9;
-    flex-basis: 100%;
-    font-size: 28px;
+  .arr {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    min-height: 56px;
+    padding: max(4px, env(safe-area-inset-top)) 16px 4px;
+    background: var(--barra);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
   }
-  .topbar .ib {
+  .arr-logo {
+    height: 34px;
+    aspect-ratio: 402 / 308;
+    margin-right: auto;
+    background: var(--logo) left center / contain no-repeat;
+  }
+  .arr-gota {
+    border-radius: 50%;
+  }
+  .arr .ib {
     width: 44px;
     height: 44px;
   }
-  .topbar .eye {
-    margin-left: auto;
-  }
-  .topbar .av {
-    background: var(--cristal);
-  }
-  .acts {
-    display: flex !important;
-  }
-  .add {
-    min-height: 48px;
-    border-radius: 24px;
-    font-size: 17px;
-    padding: 0 22px 0 18px;
+  .topbar h1 {
+    padding: 6px 16px 14px;
   }
   .content {
     padding: 4px 16px 24px;
+    gap: 16px;
   }
   .psegs {
     flex-wrap: nowrap;
@@ -1021,36 +1195,62 @@
     height: 62px;
     border-radius: 31px;
     display: flex;
-    justify-content: space-around;
-    align-items: center;
-    padding: 0 6px;
+    align-items: stretch;
+    padding: 5px;
     background: var(--cristal);
     backdrop-filter: blur(18px) saturate(1.6);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
     border: 1px solid var(--cristal-borde);
-    box-shadow: var(--sombra);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   }
+  /* Cada pestaña crece desde su nombre: así caben cinco también en alemán o en francés. */
   .mt {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 2px;
-    font-size: 11px;
-    font-weight: 600;
-    font-family: inherit;
+    padding: 0 2px;
+    border-radius: 26px;
     color: var(--ink);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
     text-decoration: none;
-    padding: 6px 8px;
-    border-radius: 24px;
-    min-width: 58px;
+    white-space: nowrap;
+  }
+  .mt span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .mt svg {
     width: 22px;
     height: 22px;
   }
   .mt[aria-current="page"] {
-    color: var(--acc);
     background: var(--suave);
+    color: var(--acc);
+    font-weight: 600;
+  }
+  .fab {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fill);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    color: #fff;
+    cursor: pointer;
+  }
+  .fab svg {
+    width: 26px;
+    height: 26px;
   }
   .msearch {
     width: 62px;

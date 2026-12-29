@@ -523,7 +523,7 @@ describe("/api/metas", () => {
 
 describe("/metas", () => {
   it("es el cuarto chip de Planificación, con su detalle y sin datos en la dirección", () => {
-    expect([isPlan("metas"), segmentOf("metas"), sideOf("metas"), tabOf("metas", false)]).toEqual([true, "metas", "planificacion", "mas"]);
+    expect([isPlan("metas"), segmentOf("metas"), sideOf("metas"), tabOf("metas", false)]).toEqual([true, "metas", "planificacion", "planificacion"]);
     expect(FULL_CLOUD).toContain("metas");
     expect(leerDireccion("/metas/m1?monto=300", "panel")).toEqual({ sec: "metas", id: "m1", q: {} });
     expect(escribirDireccion({ sec: "metas", id: "m1" }, "panel")).toBe("/metas/m1");
