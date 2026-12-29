@@ -6,32 +6,39 @@
  * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`). Tendencias pide
  * sus cifras aparte (`/api/estadisticas/tendencias`), con el mismo período y los mismos filtros.
  *
- * «Te queda» (o «Te quedó») es la cifra principal sobre el fondo, con el «?» y las entradas y salidas debajo. Las flechas del
- * período y los chips son los de Registros (`RegistrosFiltros.tsx`).
+ * El Resumen es para decidir: cuatro cifras, «Para decidir hoy» (el presupuesto que se pasa y los pagos que faltan, de la
+ * misma lectura que la salud financiera), dónde se fue el gasto, la salud y los gastos hormiga. Las flechas del período y los
+ * chips son los de Registros (`RegistrosFiltros.tsx`).
  *
  * Cada respuesta se guarda con su consulta: la de una que ya no es la elegida no se pinta (`ultimoPedido`, en `Shell.tsx`).
  */
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ChartLine, ChartPie, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ChartLine, ChartNoAxesColumn, ChartPie, ChevronRight, CircleHelp, SlidersHorizontal, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tEstadisticas as te } from "../i18n/areas/estadisticas";
+import { tEstVistas as tv } from "../i18n/areas/estadisticas-vistas";
+import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import { tRegistros as tr } from "../i18n/areas/registros";
+import { tSalud } from "../i18n/areas/salud-financiera";
+import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
-import { empaquetar, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros } from "./api";
+import { empaquetar, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
 import { dayLabel, money, todayKey } from "./format";
-import { CifraPrincipal } from "./Cifra";
 import { periodoInicial, prefs } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
 import { Tendencias } from "./estadisticas/Tendencias";
-import { Distribucion, Trozos, Variacion } from "./estadisticas/Distribucion";
+import { Cambio, CirculoTrozo, Distribucion, Filas, pct } from "./estadisticas/Distribucion";
+import { Tarjeta } from "./estadisticas/Piezas";
 import { HormigaIA } from "./panel/InsightsIA";
 import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { Hoja } from "./Hoja";
-import { TarjetaSalud } from "./SaludFinanciera";
+import { dia as diaCorto, SaludResumen, useLectura, useSalud, type LecturaSalud } from "./SaludFinanciera";
+import { GotaDice } from "./mascota/GotaDice";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
-import { capaDe, nav, usePaso } from "./navegacion";
+import { capaDe, escribirDireccion, nav, usePaso } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
 import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
@@ -41,7 +48,7 @@ import "./estadisticas/estadisticas.css";
 const t = texts();
 const tc = deArea(TEXTOS);
 const TAB_ICON: Record<Tab, ReactNode> = {
-  resumen: <Sparkles aria-hidden={true} focusable={false} />,
+  resumen: <ChartNoAxesColumn aria-hidden={true} focusable={false} />,
   tendencias: <ChartLine aria-hidden={true} focusable={false} />,
   distribucion: <ChartPie aria-hidden={true} focusable={false} />,
 };
@@ -66,121 +73,215 @@ function Skeleton() {
   );
 }
 
-/** Cuántos gastos hormiga se enseñan; del resto se dice cuántos son. */
-const HORMIGAS = 5;
+const enMayuscula = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
 
-function GastosHormiga({ h, divisa }: { h: Hormiga; divisa: string }) {
+/** Una de las cuatro cifras de arriba. `explica`: el texto del «?». */
+function Kpi({ rotulo, explica, sub, children }: { rotulo: string; explica?: string[]; sub: ReactNode; children: ReactNode }) {
+  const [ayuda, setAyuda] = useState(false);
+  const id = useId();
   return (
-    <section aria-label={te.hormiga}>
-      <h2 className="sec">{te.hormiga}</h2>
-      <div className="cd est-hor">
-        <b>{te.hormigaSuma(`${h.aproximado ? "≈ " : ""}${money(h.total, divisa)}`, h.compras)}</b>
-        {h.al_mes !== null ? <span className="sub">{te.hormigaMes(money(h.al_mes, divisa))}</span> : null}
-        {h.grupos.slice(0, HORMIGAS).map((g) => (
-          <div className="row" key={g.nombre}>
-            <div className="t">
-              <b>{g.nombre}</b>
-              <span>{te.hormigaVeces(g.veces)}</span>
-            </div>
-            <span className="amt">
-              {g.aproximado ? "≈ " : ""}
-              {money(g.total, divisa)}
-            </span>
-          </div>
-        ))}
-        {h.grupos.length > HORMIGAS ? <span className="sub">{te.yMas(h.grupos.length - HORMIGAS)}</span> : null}
-        <p className="fade small">{te.hormigaRegla(money(h.tope, divisa), 3)}</p>
+    <section className="cd est-kpi" aria-label={rotulo}>
+      <span className="est-kr">
+        {rotulo}
+        {explica ? (
+          <button type="button" className="ayuda" aria-expanded={ayuda} aria-controls={id} aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => setAyuda(!ayuda)}>
+            <CircleHelp aria-hidden={true} focusable={false} />
+          </button>
+        ) : null}
+      </span>
+      <span className="amt">{children}</span>
+      <span className="est-ks">{sub}</span>
+      {ayuda && explica ? (
+        <div className="ayuda-t" id={id} role="note">
+          {explica.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Lo que cuestan al mes las suscripciones, con sus nombres. No depende del período. */
+function KpiSuscripciones() {
+  const { d, error } = useLectura<Pagos>("/api/pagos");
+  const nombres = d?.suscripciones.map((s) => s.nombre) ?? [];
+  // Con más de tres, dos nombres y cuántas más: caben en la tarjeta.
+  const cuales = nombres.length > 3 ? `${nombres.slice(0, 2).join(", ")} ${te.yMas(nombres.length - 2)}` : new Intl.ListFormat(locale(), { type: "conjunction" }).format(nombres);
+  return (
+    <Kpi rotulo={t.pag.suscripciones} sub={error ? t.app.noCargo : !d ? null : nombres.length === 0 ? t.pag.sinSuscripciones : tv.alMes(cuales)}>
+      {d?.aproximado ? "≈ " : ""}
+      {d ? <Monto importe={d.suscripciones_mensual} divisa={d.divisa} tam="media" /> : error ? "—" : <span className="skel" style={{ width: 110, height: 24, margin: 0 }} />}
+    </Kpi>
+  );
+}
+
+/** Un enlace que navega dentro de la web; con ⌘ o clic central abre otra pestaña. */
+function Ir({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      className="est-ir"
+      href={href}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        nav().ir(href);
+      }}
+    >
+      {children}
+      <ChevronRight aria-hidden={true} focusable={false} />
+    </a>
+  );
+}
+
+/** Desde qué parte de su límite un presupuesto pide mirarlo (el «en el límite» de la app). */
+const CERCA = 0.8;
+
+/** «Para decidir hoy»: el presupuesto que más se pasa o el que está por hacerlo, y lo que falta pagar este mes. */
+function ParaDecidir({ s }: { s: NonNullable<LecturaSalud["d"]> }) {
+  const p = s.hoja.presupuestos.filter((x) => x.limite > 0 && x.gastado >= x.limite * CERCA).sort((a, b) => b.gastado / b.limite - a.gastado / a.limite)[0];
+  const c = s.hoja.compromisos;
+  const pagos = c.hay_pagos && c.pendiente > 0;
+  if (!p && !pagos) return null;
+  const pasado = p && p.gastado > p.limite;
+  return (
+    <section className="est-deci" aria-labelledby="est-deci">
+      <h2 id="est-deci">{tv.decidir}</h2>
+      <div className="est-par">
+        {p ? (
+          <GotaDice estado={pasado ? "presupuestoPasado" : "ayuda"} acciones={<Ir href={escribirDireccion({ sec: "presupuestos", id: p.id }, "panel")}>{tSalud.budgetCtaView}</Ir>}>
+            <b className="amt-s">{pasado ? tb.gota.paso(p.nombre, money(p.gastado - p.limite, p.divisa)) : tb.gota.cerca(p.nombre, pct(Math.floor((p.gastado / p.limite) * 100)))}</b>{" "}
+            <span className="amt-s">{tb.gastadoDe(money(p.gastado, p.divisa), money(p.limite, p.divisa))}.</span>
+          </GotaDice>
+        ) : null}
+        {pagos ? (
+          <GotaDice estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
+            <b>{c.fechas_pendientes === 1 ? tSalud.cPendingOne(diaCorto(c.fin_de_mes)) : tSalud.cPendingOther(c.fechas_pendientes, diaCorto(c.fin_de_mes))}.</b>{" "}
+            <span className="amt-s">{s.solo_gastos || prefs().soloGastos ? tSalud.cLeadSoloGastos(money(c.pendiente, s.divisa)) : tSalud.cLead(money(c.pendiente, s.divisa), money(c.saldo, s.divisa))}</span>
+          </GotaDice>
+        ) : null}
       </div>
     </section>
   );
 }
 
-function Resumen({ d, enCurso, contra, onAbrir, salud, query }: { d: Data; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; salud?: ReactNode; query: string }) {
+/** Cuántos gastos hormiga se enseñan; del resto se dice cuántos son. */
+const HORMIGAS = 5;
+
+function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los registros de hasta el tope; con `nombre`, solo los suyos. */ onCompras: (nombre?: string) => void }) {
+  const divisa = d.resumen.divisa;
+  // El ícono de cada uno es el de su comercio; los que se agrupan por subcategoría, el suyo.
+  const trozoDe = (nombre: string) => {
+    const clave = canonicalMerchant(nombre);
+    return d.distribucion.comercios.find((c) => c.id !== null && c.id === clave) ?? d.distribucion.subcategorias.find((c) => c.nombre === nombre);
+  };
+  return (
+    <Tarjeta
+      titulo={te.hormiga}
+      lado={
+        <button type="button" className="est-ir" onClick={() => onCompras(h.grupos.length === 1 ? h.grupos[0]!.nombre : undefined)}>
+          {tv.verCompras}
+          <ChevronRight aria-hidden={true} focusable={false} />
+        </button>
+      }
+    >
+      <div className="gg-cifra">
+        <span className="amt">
+          {h.aproximado ? "≈ " : ""}
+          <Monto importe={h.total} divisa={divisa} tam="grande" />
+        </span>
+        <p className="gg-contra">{tv.enCompras(h.compras)}</p>
+      </div>
+      {h.al_mes !== null ? <p className="est-nota amt-s">{te.hormigaMes(money(h.al_mes, divisa))}</p> : null}
+      <div className="est-lin">
+        {h.grupos.slice(0, HORMIGAS).map((g) => {
+          const trozo = trozoDe(g.nombre);
+          return (
+            <button key={g.nombre} type="button" onClick={() => onCompras(g.nombre)}>
+              {trozo ? <CirculoTrozo s={trozo} className="circ chico" /> : null}
+              <span className="est-ln">{g.nombre}</span>
+              <small>{te.hormigaVeces(g.veces)}</small>
+              <span className="amt">
+                {g.aproximado ? "≈ " : ""}
+                <Monto importe={g.total} divisa={divisa} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {h.grupos.length > HORMIGAS ? <p className="est-nota">{te.yMas(h.grupos.length - HORMIGAS)}</p> : null}
+      <p className="est-nota amt-s">{te.hormigaRegla(money(h.tope, divisa), 3)}</p>
+    </Tarjeta>
+  );
+}
+
+/** Cuántas categorías se comparan en el Resumen; todas, en Distribución. */
+const CATEGORIAS = 8;
+
+function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, nombre?: string) => void; query: string }) {
   const r = d.resumen;
-  const approx = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
-  const sinVariacion = r.variacion.ingresos === null && r.variacion.gastos === null;
+  const salud = useSalud(periodo);
   const { soloGastos, variaciones } = prefs();
-  /** Cuántos movimientos y, si la app compara con el período anterior, con cuál. */
-  const pie = [r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos), ...(variaciones ? [sinVariacion || !contra ? t.est.sinVariacion : contra] : [])].join(" · ");
+  const aprox = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
+  const lista = d.distribucion.categorias.slice(0, CATEGORIAS);
   return (
     <>
-      <div className="est-top">
+      <div className="est-kpis">
         {soloGastos ? (
           // «Solo gastos» de la app: la cifra es lo gastado y no hay entradas ni «Te queda».
-          <CifraPrincipal
-            rotulo={tp.gastosDelPeriodo}
-            explica={r.aproximado.gastos ? [t.est.aproximado] : undefined}
-            debajo={
-              <>
-                <div className="inout">
-                  <span>
-                    <Variacion valor={r.variacion.gastos} subir="peor" />
-                  </span>
-                </div>
-                <p className="fade small">{pie}</p>
-              </>
-            }
-          >
+          <Kpi rotulo={tp.gastosDelPeriodo} explica={r.aproximado.gastos ? [t.est.aproximado] : undefined} sub={variaciones && r.variacion.gastos !== null ? <Cambio valor={r.variacion.gastos} subir="peor" /> : t.est.movimientos(r.movimientos)}>
             {r.aproximado.gastos ? "≈ " : ""}
-            <Monto importe={r.gastos} divisa={r.divisa} tam="hero" />
-          </CifraPrincipal>
+            <Monto importe={r.gastos} divisa={r.divisa} tam="media" />
+          </Kpi>
         ) : (
-          <CifraPrincipal
-            rotulo={enCurso ? t.app.teQueda : t.app.teQuedo}
-            explica={[t.est.netoExplica, ...(approx ? [t.est.aproximado] : [])]}
-            debajo={
-              <>
-                <div className="inout">
-                  <span>
-                    ↗ {t.est.entradas} <b className="amt in">{money(r.ingresos, r.divisa)}</b> <Variacion valor={r.variacion.ingresos} subir="mejor" />
-                  </span>
-                  <span>
-                    ↘ {t.est.salidas} <b>{money(r.gastos, r.divisa)}</b> <Variacion valor={r.variacion.gastos} subir="peor" />
-                  </span>
-                </div>
-                <p className="fade small">{pie}</p>
-              </>
-            }
-          >
+          <Kpi rotulo={enCurso ? t.app.teQueda : t.app.teQuedo} explica={[t.est.netoExplica, ...(aprox ? [t.est.aproximado] : [])]} sub={r.ingresos > 0 ? <span className="amt-s">{tv.deLoQueEntro(money(r.ingresos, r.divisa))}</span> : r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos)}>
             {r.aproximado.neto ? "≈ " : ""}
-            <Monto importe={r.neto} divisa={r.divisa} tam="hero" />
-          </CifraPrincipal>
+            <Monto importe={r.neto} divisa={r.divisa} tam="media" />
+          </Kpi>
         )}
-        <section className="cd kpi-c" aria-label={t.est.gastoMedio}>
-          <span className="cap">{t.est.gastoMedio}</span>
-          <Monto importe={r.gasto_medio_diario} divisa={r.divisa} className="amt kpi" />
-          <span className="sub">
-            {t.est.dias(r.dias)} <Variacion valor={r.variacion.gasto_medio_diario} subir="peor" />
-          </span>
-        </section>
-        <section className="cd kpi-c" aria-label={t.est.gastoMasAlto}>
-          <span className="cap">{t.est.gastoMasAlto}</span>
-          {r.gasto_mas_alto ? (
+        <Kpi
+          rotulo={tv.promedioDiario}
+          sub={
             <>
-              <Monto importe={r.gasto_mas_alto.importe} divisa={r.divisa} className="amt kpi" />
-              <span className="sub">{[r.gasto_mas_alto.nota ?? r.gasto_mas_alto.categoria ?? t.app.sinCategoria, dayLabel(r.gasto_mas_alto.dia)].join(" · ")}</span>
+              {t.est.dias(r.dias)} {variaciones ? <Cambio valor={r.variacion.gasto_medio_diario} subir="peor" /> : null}
             </>
-          ) : (
-            <span className="sub">{t.est.sinGastosPeriodo}</span>
-          )}
-        </section>
+          }
+        >
+          <Monto importe={r.gasto_medio_diario} divisa={r.divisa} tam="media" />
+        </Kpi>
+        <Kpi rotulo={tv.mayorGasto} sub={r.gasto_mas_alto ? [r.gasto_mas_alto.nota ?? r.gasto_mas_alto.categoria ?? t.app.sinCategoria, dayLabel(r.gasto_mas_alto.dia)].join(" · ") : t.est.sinGastosPeriodo}>
+          <Monto importe={r.gasto_mas_alto?.importe ?? 0} divisa={r.divisa} tam="media" />
+        </Kpi>
+        <KpiSuscripciones />
       </div>
-      {/* La franja de salud va bajo la cifra, como en el Resumen de la app. */}
-      {salud}
-      <div className="est-dos">
-        <section aria-label={t.est.topCategorias}>
-          <h2 className="sec">{t.est.topCategorias}</h2>
-          <div className="cd">
-            {r.top_categorias.length === 0 ? <p className="empty">{t.est.sinGastosPeriodo}</p> : <Trozos lista={r.top_categorias} divisa={r.divisa} subir="peor" onAbrir={onAbrir} />}
-          </div>
-        </section>
-        {r.hormiga ? (
-          <div className="est-hor-ia">
-            <GastosHormiga h={r.hormiga} divisa={r.divisa} />
-            {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
-            <HormigaIA consulta={query} divisa={r.divisa} />
-          </div>
-        ) : null}
+
+      {enCurso && salud.d ? <ParaDecidir s={salud.d} /> : null}
+
+      <div className="est-par ancha">
+        <Tarjeta titulo={t.est.topCategorias} lado={variaciones && contra && lista.length > 0 ? <small className="est-nota">{enMayuscula(contra)}</small> : null}>
+          {lista.length === 0 ? (
+            <p className="empty">{t.est.sinGastosPeriodo}</p>
+          ) : (
+            <Filas
+              lista={lista}
+              divisa={r.divisa}
+              dim="categorias"
+              tope={Math.max(1, ...lista.map((x) => x.importe))}
+              aLaDerecha={(s) => (variaciones ? <Cambio valor={s.variacion} subir="peor" /> : null)}
+              onAbrir={(s) => (s.categoria_id ? () => onAbrir(s.categoria_id!) : null)}
+            />
+          )}
+        </Tarjeta>
+        <div className="est-col">
+          <SaludResumen l={salud} />
+          {r.hormiga ? (
+            <>
+              <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} />
+              {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
+              <HormigaIA consulta={query} divisa={r.divisa} />
+            </>
+          ) : null}
+        </div>
       </div>
       {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
     </>
@@ -313,6 +414,12 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   const data = leido?.query === query ? leido.d : null;
   const contra = data && contraDe(data.resumen, cal.hoy);
 
+  const enCurso = limites(periodo, cal).hasta >= cal.hoy;
+  // Ni en el período ni en los últimos seis meses hay nada que medir, y no es por un filtro: la cuenta recién empieza.
+  const estrena = data !== null && data.resumen.movimientos === 0 && Object.keys(filtros).length === 0 && data.tendencias.every((x) => x.ingresos === 0 && x.gastos === 0);
+  /** Las compras pequeñas del período: hasta el tope, incluido. */
+  const verCompras = (tope: number, nombre?: string) => irARegistros(escribirPeriodo(periodo), poner(poner(filtros, "tipo", "gasto"), "monto", `menor:${(tope + 0.01).toFixed(2)}`), undefined, nombre);
+
   const cambiar = (c: Partial<EstadoEst>) => nav().anotarTexto(guardarEstado({ ...estado, ...c }));
   /** Desde una hoja: la pantalla ocupa su paso con el filtro puesto, y Atrás vuelve a lo que se veía antes de abrirla. */
   const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
@@ -338,20 +445,31 @@ export function Estadisticas({ refresco }: { refresco: number }) {
             </button>
           ))}
         </div>
-      </div>
-      <div className="filtros est-filtros" role="group" aria-label={tr.filtros}>
-        <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} />
-        <button className={`cap-btn${cuantosFiltros(filtros) ? " on" : ""}`} type="button" onClick={() => nav().abrir({ tipo: "est-filtros" })}>
-          <SlidersHorizontal aria-hidden={true} focusable={false} />
-          {tr.filtros}
-          {cuantosFiltros(filtros) ? <span className="fil-n">{cuantosFiltros(filtros)}</span> : null}
-        </button>
+        <div className="filtros est-filtros" role="group" aria-label={tr.filtros}>
+          <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} />
+          <button className={`cap-btn${cuantosFiltros(filtros) ? " on" : ""}`} type="button" onClick={() => nav().abrir({ tipo: "est-filtros" })}>
+            <SlidersHorizontal aria-hidden={true} focusable={false} />
+            {tr.filtros}
+            {cuantosFiltros(filtros) ? <span className="fil-n">{cuantosFiltros(filtros)}</span> : null}
+          </button>
+        </div>
       </div>
       <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: f })} onLimpiar={() => cambiar({ filtros: {} })} />
 
-      {tab === "tendencias" ? (
-        // Sus cifras, sus avisos y su «Reintentar» van aparte.
-        <Tendencias query={query} tipo={periodo.tipo} refresco={refresco} />
+      {estrena ? (
+        <div className="cd">
+          <Vacio
+            de="estadisticas"
+            accion={
+              <button className="btn-p" type="button" onClick={() => nav().abrir({ tipo: "nuevo" })}>
+                {t.app.nuevoRegistro}
+              </button>
+            }
+          />
+        </div>
+      ) : tab === "tendencias" ? (
+        // Sus cifras, sus avisos y su «Reintentar» van aparte; de esta lectura solo toma los últimos seis meses.
+        <Tendencias query={query} periodo={periodo} filtros={filtros} seis={data} refresco={refresco} onDia={(dia) => irARegistros(escribirPeriodo({ tipo: "rango", desde: dia, hasta: dia }), poner(filtros, "tipo", "gasto"))} />
       ) : (
         <>
           {error && data ? <Desactualizado onRetry={load} /> : null}
@@ -360,16 +478,29 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           ) : !data ? (
             <Skeleton />
           ) : tab === "resumen" ? (
-            <Resumen d={data} enCurso={limites(periodo, cal).hasta >= cal.hoy} contra={contra} onAbrir={abrir} salud={<TarjetaSalud periodo={periodo} variante="resumen" />} query={query} />
+            <Resumen d={data} periodo={periodo} enCurso={enCurso} contra={contra} onAbrir={abrir} onCompras={verCompras} query={query} />
           ) : (
-            <Distribucion d={data} lado={lado} dim={dim} contra={contra} onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })} onDim={(x) => cambiar({ dim: x })} onAbrir={abrir} />
+            <Distribucion
+              d={data}
+              lado={lado}
+              dim={dim}
+              contra={contra}
+              enCurso={enCurso}
+              soloGastos={prefs().soloGastos}
+              onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })}
+              onDim={(x) => cambiar({ dim: x })}
+              onAbrir={abrir}
+              onRegistros={({ comercio, cuenta }) => {
+                const f = lado === "ambos" ? filtros : poner(filtros, "tipo", lado);
+                irARegistros(data.periodo, cuenta ? poner(poner(f, "cuenta", cuenta), "no_cuenta", "") : f, undefined, comercio);
+              }}
+            />
           )}
         </>
       )}
-      {data && tab === "distribucion" && (data.resumen.aproximado.gastos || data.resumen.aproximado.ingresos) ? <p className="note-y">{t.est.aproximado}</p> : null}
+      {data && tab === "distribucion" && !estrena && (data.resumen.aproximado.gastos || data.resumen.aproximado.ingresos) ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data && data.sin_convertir > 0 && tab !== "tendencias" ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
       {data?.incompleto && tab !== "tendencias" ? <p className="note-y">{t.est.incompleto}</p> : null}
-      <p className="fade small">{te.nota}</p>
 
       {data && abierta?.id ? (
         <DetalleCategoria
@@ -397,7 +528,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   );
 }
 
-/** Registros con el mismo período y los mismos filtros; con `id`, ese registro abierto. Atrás vuelve a la categoría. */
-function irARegistros(periodo: string, filtros: Filtros, id?: string): void {
-  nav().ir(urlRegistros({ ...filtros, periodo }, id), { texto: empaquetar({ texto: "", filtros }) });
+/** Registros con el mismo período y los mismos filtros; con `id`, ese registro abierto; `texto`, lo que se busca. Atrás vuelve aquí. */
+function irARegistros(periodo: string, filtros: Filtros, id?: string, texto = ""): void {
+  nav().ir(urlRegistros({ ...filtros, periodo }, id), { texto: empaquetar({ texto, filtros }) });
 }

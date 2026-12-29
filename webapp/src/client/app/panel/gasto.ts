@@ -29,19 +29,22 @@ export function anteriorEntero(p: Periodo, cal: Calendario): Periodo | null {
   return p.tipo === "mes" || p.tipo === "anio" ? mover(p, -1, cal) : null;
 }
 
-/** Lo gastado desde el principio hasta el final de cada tramo. */
-export function acumulado(tramos: readonly Pick<Tramo, "gastos">[]): number[] {
+/** Lo que salió o lo que entró. */
+export type Flujo = "gastos" | "ingresos";
+
+/** Lo gastado (o lo que entró) desde el principio hasta el final de cada tramo. */
+export function acumulado<K extends Flujo = "gastos">(tramos: readonly Pick<Tramo, K>[], de: K = "gastos" as K): number[] {
   let suma = 0;
-  return tramos.map((x) => (suma += x.gastos));
+  return tramos.map((x) => (suma += x[de]));
 }
 
 export type Contra = { tipo: "menos" | "mas" | "igual"; importe: number };
 
-/** La diferencia con el anterior a la misma altura. `null`: no hay anterior, o en él no se gastó nada. */
-export function contraElAnterior(d: Pick<Tendencias, "total" | "total_anterior">, entero: readonly number[] | null): Contra | null {
+/** La diferencia con el anterior a la misma altura. `null`: no hay anterior, o en él no hubo nada. */
+export function contraElAnterior(d: Pick<Tendencias, "total" | "total_anterior">, entero: readonly number[] | null, de: Flujo = "gastos"): Contra | null {
   if (!d.total_anterior) return null;
-  if (d.total_anterior.gastos === 0 && !(entero ?? []).some((v) => v !== 0)) return null;
-  const importe = d.total_anterior.gastos - d.total.gastos;
+  if (d.total_anterior[de] === 0 && !(entero ?? []).some((v) => v !== 0)) return null;
+  const importe = d.total_anterior[de] - d.total[de];
   if (Math.abs(importe) < 1) return { tipo: "igual", importe: 0 };
   return { tipo: importe > 0 ? "menos" : "mas", importe: Math.abs(importe) };
 }

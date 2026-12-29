@@ -1360,31 +1360,6 @@
   color: var(--ink2);
   font-weight: 500;
 }
-.dist {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-.donut {
-  flex: none;
-  width: 168px;
-  height: 168px;
-  border-radius: 50%;
-  -webkit-mask: radial-gradient(circle, transparent 52%, #000 53%);
-  mask: radial-gradient(circle, transparent 52%, #000 53%);
-}
-.dist-list {
-  flex: 1;
-  min-width: 0;
-}
-.trend {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  height: 180px;
-  align-items: end;
-  margin-top: 8px;
-}
 .tcol {
   display: flex;
   flex-direction: column;
@@ -1434,18 +1409,6 @@
   vertical-align: -1px;
 }
 @media (max-width: 760px) {
-  .dist {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .donut {
-    width: 150px;
-    height: 150px;
-    margin: 0 auto 6px;
-  }
-  .trend {
-    height: 150px;
-  }
 }
 
 /* ─── Grupos (lote 3) ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -2765,39 +2728,12 @@ button.pseg {
   color: var(--ink2);
 }
 
-/* Estadísticas: segmentos y período en una fila; la cifra y las dos tarjetas en la misma fila en escritorio. */
+/* Estadísticas: las pestañas y el período; el resto, en `estadisticas/estadisticas.css`. */
 .est-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-.est-per {
-  margin-left: auto;
-}
-.est-top {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-.kpi-c {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.kpi-c .cap {
-  color: var(--ink2);
-  font-size: 13px;
-  font-weight: 600;
-}
-.kpi-c .sub {
-  font-size: 13px;
-  color: var(--ink2);
-}
-.kpi-c .kpi {
-  display: block;
-  font-size: 22px;
 }
 .slice .circ {
   margin-top: 2px;
@@ -3093,11 +3029,7 @@ button.pseg {
 
 @media (max-width: 960px) {
   .pag-cols,
-  .est-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .pag-cols > *,
-  .est-top > .saldo {
+  .pag-cols > * {
     grid-column: 1 / -1;
   }
 }
@@ -3105,12 +3037,6 @@ button.pseg {
   /* Como la app en el iPhone: el segmento elegido con su nombre; los demás, solo el ícono. */
   .est-bar .pseg:not([aria-selected="true"]) .pseg-l {
     display: none;
-  }
-  .est-per {
-    margin-left: 0;
-  }
-  .kpi-c .kpi {
-    font-size: 22px;
   }
   .aj-fila {
     padding: 10px 14px;

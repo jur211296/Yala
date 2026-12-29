@@ -1,23 +1,456 @@
-/* Estadísticas: lo que se toca en Distribución y el detalle de una categoría. Los colores, los de `styles.css`. */
+/* Estadísticas: la barra, las tarjetas de sus tres pestañas y el detalle de una categoría. Los colores, los de `styles.css`;
+   los de una categoría y una necesidad, los suyos. Tamaños de letra: 13, 15, 17, 22 y 28. */
 
-.est-lados {
+/* Las pestañas a la izquierda y el período a la derecha; donde no caben, una debajo de otra. */
+.est-bar {
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.est-t {
+  display: grid;
+  gap: 20px;
+}
+
+/* ─── Las tarjetas ─── */
+.est-c {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
 }
-.est-lados .seg {
-  flex: 1;
-}
-/* Qué lado está puesto se tiene que ver también en oscuro, como en la hoja de filtros. */
-.est-lados .seg button[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
-}
-.est-dims {
+.est-cab {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  min-height: 28px;
+}
+.est-c .est-cab h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.est-c .empty {
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+.est-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 400;
+}
+/* Dos tarjetas iguales, o la ancha con su columna. */
+.est-par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.est-par.ancha {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+}
+.est-par > :only-child {
+  grid-column: 1 / -1;
+}
+.est-col {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+/* Lo elegido, en el color de la letra: el índigo relleno es para las acciones. */
+.est-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.est-chips button {
+  height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.est-chips button:hover {
+  color: var(--ink);
+}
+.est-chips button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+.est-ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.est-ir svg {
+  width: 16px;
+  height: 16px;
+}
+:is(.est-ir, .est-mas):hover {
+  text-decoration: underline;
+}
+:is(.est-ir, .est-mas, .est-chips button, .est-fila, .est-lin > button, .est-dia):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
 }
 
+/* Cuánto cambió, con su flecha: turquesa si mejora y ámbar si empeora. */
+.var.est-cambio {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.var.est-cambio.bad {
+  color: var(--ambt);
+}
+
+/* ─── Resumen ─── */
+.est-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.est-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.est-kr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  color: var(--ink2);
+  font-size: 15px;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.est-kr .ayuda {
+  flex: none;
+  margin: -3px 0;
+  border-color: transparent;
+  background: transparent;
+}
+.est-ks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.est-kpi .ayuda-t {
+  font-size: 13px;
+}
+.est-deci h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.est-deci .est-par {
+  gap: 12px 20px;
+}
+
+/* Una fila por categoría, comercio o cuenta, con su barra debajo. */
+.est-filas {
+  display: grid;
+  gap: 2px;
+  margin: 0 -14px -10px;
+}
+.est-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+}
+button.est-fila {
+  cursor: pointer;
+}
+button.est-fila:hover {
+  background: var(--suave);
+}
+.est-fila .circ {
+  grid-row: span 2;
+}
+.est-fn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.est-fd {
+  color: var(--ink2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.est-fila .bar {
+  grid-column: 2 / -1;
+  height: 6px;
+  margin: 0;
+  background: var(--suave);
+}
+.est-mas {
+  align-self: flex-start;
+  margin: 8px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Filas sin barra: los gastos hormiga y las etiquetas. */
+.est-lin > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+}
+.est-lin > button {
+  cursor: pointer;
+}
+.est-lin > button:hover .est-ln {
+  text-decoration: underline;
+}
+.est-lin > * + * {
+  border-top: 1px solid var(--line);
+}
+.est-lin > * > :is(.est-ln, span:first-child:not(.circ)) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.est-lin small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.est-lin span small {
+  display: block;
+}
+
+/* ─── Tendencias ─── */
+.est-ley {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.est-ley span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.est-ley i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.est-ley i.in {
+  background: var(--inb);
+}
+.est-sem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.est-sem .amt {
+  color: var(--ink);
+}
+/* «Día a día»: siete columnas. Cuanto más se gastó, más fuerte. */
+.est-calor {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.est-ds {
+  color: var(--ink2);
+  font-size: 13px;
+  text-align: center;
+}
+.est-dia {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.15;
+}
+button.est-dia {
+  cursor: pointer;
+}
+.est-dia b {
+  font-weight: 500;
+}
+.est-dia small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  opacity: 0.85;
+}
+.est-dia.k0 {
+  background: var(--suave);
+}
+.est-dia.futuro {
+  opacity: 0.4;
+}
+.est-dia.hoy {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--ink);
+}
+:is(.est-dia, .est-escala i).k1 {
+  background: color-mix(in srgb, var(--fill) 16%, var(--card));
+}
+:is(.est-dia, .est-escala i).k2 {
+  background: color-mix(in srgb, var(--fill) 34%, var(--card));
+}
+:is(.est-dia, .est-escala i).k3 {
+  background: var(--fill);
+  color: white;
+}
+/* El más fuerte se aleja del fondo: más oscuro en claro y más claro en oscuro, con la letra que se lea encima. */
+:is(.est-dia, .est-escala i).k4 {
+  background: color-mix(in srgb, var(--acc) 72%, var(--ink));
+  color: var(--bg);
+}
+.est-escala {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.est-escala i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.hideamt .est-m {
+  visibility: hidden;
+}
+
+/* ─── Distribución ─── */
+.est-suma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.est-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.est-total .amt {
+  color: var(--ink);
+}
+.est-total small {
+  font-size: 13px;
+}
+.est-apil {
+  display: flex;
+  gap: 2px;
+}
+.est-apil span {
+  flex: 0 1 0;
+  min-width: 4px;
+  height: 28px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  /* Los tres colores son claros en los dos temas. */
+  color: black;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 28px;
+  white-space: nowrap;
+}
+.est-apil span:empty {
+  padding: 0;
+}
+.est-necs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.est-necs li {
+  display: grid;
+  gap: 2px;
+}
+.est-necs li > span:first-child {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.est-necs i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+
+/* ─── Las filas del detalle y de una cuenta (`Trozos`) ─── */
 .slice .sub,
 .slice .bar {
   display: block;
@@ -25,14 +458,15 @@
 .slice .sub {
   margin-top: 4px;
 }
+.slice .est-cambio {
+  vertical-align: bottom;
+}
 .slice-h .amt {
   white-space: nowrap;
 }
 /* En una cifra de este tamaño, el símbolo a la mitad no se lee. */
 .slice .monto .m-c,
-.slice .monto .m-d,
-.kpi-c .monto .m-c,
-.kpi-c .monto .m-d {
+.slice .monto .m-d {
   font-size: 0.7em;
 }
 .est-abre {
@@ -56,27 +490,7 @@
   }
 }
 
-/* Con sitio, las categorías y los gastos hormiga van lado a lado. */
-.est-dos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  align-items: flex-start;
-}
-.est-dos > section {
-  flex: 1 1 340px;
-  min-width: 0;
-}
-.est-hor {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.est-hor .sub {
-  color: var(--ink2);
-  font-size: 13px;
-}
-
+/* ─── El detalle de una categoría ─── */
 .sheet.est-det {
   width: min(560px, 100%);
   gap: 16px;
@@ -90,14 +504,15 @@
 }
 .est-det-c .cap {
   color: var(--ink2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
 }
 .est-det-c .big {
   display: block;
-  font: 700 32px/1.2 var(--round);
 }
 .est-det-c p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   margin: 4px 0 0;
 }
 .est-det-b {
@@ -117,7 +532,7 @@
 .est-det h3 {
   margin: 0 0 4px;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .est-det-r {
   display: flex;
@@ -133,4 +548,63 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+}
+
+/* ─── Más angosto ─── */
+@media (max-width: 1120px) {
+  .est-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .est-par,
+  .est-par.ancha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .est-t,
+  .est-par,
+  .est-col {
+    gap: 16px;
+  }
+  .est-kpis {
+    gap: 10px;
+  }
+  .est-kpi {
+    padding: 14px;
+  }
+  .est-c,
+  .sf-resumen {
+    padding: 16px;
+  }
+  .est-chips button {
+    padding: 0 11px;
+  }
+  .est-filas {
+    margin-inline: -10px;
+  }
+  .est-fila {
+    padding-inline: 10px;
+  }
+}
+/* En el celular las fechas y «Filtros» comparten el segundo renglón. */
+@media (max-width: 560px) {
+  .est-filtros {
+    width: 100%;
+  }
+  .est-filtros .per {
+    display: contents;
+  }
+  .est-filtros .cap-sel {
+    flex: 1 1 120px;
+    max-width: 200px;
+  }
+  .est-filtros .per-dias {
+    flex: 1 0 60%;
+  }
+}
+/* En el más angosto, el color y el día: el monto no cabe en la casilla (lo dice su etiqueta). */
+@media (max-width: 359px) {
+  .est-m {
+    display: none;
+  }
 }

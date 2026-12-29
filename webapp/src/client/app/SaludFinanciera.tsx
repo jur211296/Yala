@@ -23,7 +23,7 @@ import "./salud-financiera.css";
 
 const t = texts();
 
-function useLectura<T>(path: string | null): { d: T | null; error: boolean; retry: () => void } {
+export function useLectura<T>(path: string | null): { d: T | null; error: boolean; retry: () => void } {
   const [leido, setLeido] = useState<{ path: string; d: T } | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [vez, setVez] = useState(0);
@@ -45,11 +45,8 @@ function useLectura<T>(path: string | null): { d: T | null; error: boolean; retr
 
 const NOMBRE: Record<Parte, () => string> = { budget: () => ts.parteBudget, activity: () => ts.parteActivity, bills: () => ts.parteBills, savings: () => ts.tqNombre };
 
-/** Índigo arriba y rosa abajo, como `FinancialScoreTint`: nada de rojo de alarma. */
-export function tinteDe(nota: number): string {
-  const t = (100 - Math.max(50, Math.min(100, nota))) / 50;
-  return `color-mix(in oklab, var(--sf-indigo) ${Math.round((1 - t) * 100)}%, var(--sf-rosa))`;
-}
+/** Índigo lo que va bien y ámbar lo que conviene mirar: nada de rojo de alarma. */
+const tinteDe = (nota: number): string => (nota < 75 ? "var(--amb)" : "var(--fill)");
 
 function Anillo({ nota, tam = 46, etiqueta }: { nota: number | null; tam?: number; etiqueta?: string }) {
   const r = 18;
@@ -112,69 +109,100 @@ function partesVisibles(s: Salud): Parte[] {
   return s.solo_gastos ? ["budget", "activity", "bills"] : ["budget", "activity", "bills", "savings"];
 }
 
-/**
- * La tarjeta. `panel`: la fila baja de «Tus finanzas» (anillo, título, mensaje). `resumen`: la franja de Estadísticas,
- * con las partes en barras cortas debajo.
- */
-export function TarjetaSalud({ periodo, variante }: { periodo: Periodo; variante: "panel" | "resumen" }) {
-  const path = `/api/salud-financiera?${new URLSearchParams({ periodo: escribirPeriodo(periodo) })}`;
-  const { d, error, retry } = useLectura<Salud>(path);
-  const paso = usePaso();
-  const abierta = capaDe(paso, "salud");
+export type LecturaSalud = ReturnType<typeof useLectura<Salud>>;
 
-  if (error) {
-    return (
-      <section className="cd sf-tarjeta" aria-label={ts.titulo}>
-        <p className="empty">{t.app.noCargo}</p>
-        <button className="btn-s" type="button" onClick={retry}>
-          {t.app.reintentar}
-        </button>
-      </section>
-    );
-  }
-  if (!d) {
-    return (
-      <section className="cd sf-tarjeta" aria-busy="true" aria-label={`${ts.titulo}, ${ts.cargando}`}>
-        <div className="sf-fila">
-          <span className="skel sf-skel-anillo" />
-          <span className="sf-textos">
-            <span className="skel" style={{ width: "45%" }} />
-            <span className="skel" style={{ width: "70%" }} />
-          </span>
-        </div>
-      </section>
-    );
-  }
+/** La nota con el período de quien la pide. */
+export function useSalud(periodo: Periodo): LecturaSalud {
+  return useLectura<Salud>(`/api/salud-financiera?${new URLSearchParams({ periodo: escribirPeriodo(periodo) })}`);
+}
+
+/** La tarjeta mientras la nota no está: el hueco o el aviso con «Reintentar». */
+function SinNota({ error, retry }: LecturaSalud) {
+  return error ? (
+    <section className="cd sf-tarjeta" aria-label={ts.titulo}>
+      <p className="empty">{t.app.noCargo}</p>
+      <button className="btn-s" type="button" onClick={retry}>
+        {t.app.reintentar}
+      </button>
+    </section>
+  ) : (
+    <section className="cd sf-tarjeta" aria-busy="true" aria-label={`${ts.titulo}, ${ts.cargando}`}>
+      <div className="sf-fila">
+        <span className="skel sf-skel-anillo" />
+        <span className="sf-textos">
+          <span className="skel" style={{ width: "45%" }} />
+          <span className="skel" style={{ width: "70%" }} />
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** Lo que va debajo de la nota: qué falta para tenerla, lo que no ve y, abierta, su hoja. */
+function PieSalud({ d }: { d: Salud }) {
+  const abierta = capaDe(usePaso(), "salud");
   const faltan = lineaFaltan(d);
   const noVe = lineaNoVe(d);
   return (
-    <section className={`cd sf-tarjeta sf-${variante}`} aria-label={ts.titulo}>
-      <button type="button" className="sf-fila sf-abrir" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "salud" })}>
-        <Anillo nota={d.total} />
-        <span className="sf-textos">
-          <b>{ts.titulo}</b>
-          <span className="sf-msg">{mensaje(d)}</span>
-        </span>
-        <ChevronRight className="sf-chev" aria-hidden={true} focusable={false} />
-      </button>
-      {variante === "resumen" ? (
-        <ul className="sf-barras">
-          {partesVisibles(d).map((p) => (
-            <li key={p}>
-              <span className="sf-barra-t">
-                <span>{NOMBRE[p]()}</span>
-                <b>{d.partes[p] ?? "—"}</b>
-              </span>
-              <span className="sf-barra" aria-hidden="true">
-                {d.partes[p] === null ? null : <span style={{ width: `${d.partes[p]}%`, background: tinteDe(d.partes[p]!) }} />}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <>
       {faltan ? <p className="sf-linea fade">{faltan}</p> : null}
       {noVe ? <p className="sf-linea">{noVe}</p> : null}
       {abierta ? <HojaSalud s={d} onClose={() => nav().cerrar()} /> : null}
+    </>
+  );
+}
+
+const abrirHoja = () => nav().abrir({ tipo: "salud" });
+
+/** La del Panel: la fila baja de «Tus finanzas», con el anillo, el título y el mensaje. */
+export function TarjetaSalud({ periodo }: { periodo: Periodo }) {
+  const l = useSalud(periodo);
+  if (!l.d) return <SinNota {...l} />;
+  return (
+    <section className="cd sf-tarjeta sf-panel" aria-label={ts.titulo}>
+      <button type="button" className="sf-fila sf-abrir" aria-haspopup="dialog" onClick={abrirHoja}>
+        <Anillo nota={l.d.total} />
+        <span className="sf-textos">
+          <b>{ts.titulo}</b>
+          <span className="sf-msg">{mensaje(l.d)}</span>
+        </span>
+        <ChevronRight className="sf-chev" aria-hidden={true} focusable={false} />
+      </button>
+      <PieSalud d={l.d} />
+    </section>
+  );
+}
+
+/** La de Estadísticas › Resumen: la nota con su mensaje y cada parte en su barra. La lectura la comparte con «Para decidir hoy». */
+export function SaludResumen({ l }: { l: LecturaSalud }) {
+  if (!l.d) return <SinNota {...l} />;
+  const d = l.d;
+  return (
+    <section className="cd sf-tarjeta sf-resumen" aria-label={ts.titulo}>
+      <button type="button" className="sf-abrir" aria-haspopup="dialog" onClick={abrirHoja}>
+        <span className="sf-tit">
+          <b>{ts.titulo}</b>
+          <ChevronRight className="sf-chev" aria-hidden={true} focusable={false} />
+        </span>
+        <span className="sf-fila">
+          <Anillo nota={d.total} tam={60} />
+          <span className="sf-msg">{mensaje(d)}</span>
+        </span>
+      </button>
+      <ul className="sf-barras">
+        {partesVisibles(d).map((p) => (
+          <li key={p}>
+            <span className="sf-barra-t">
+              <span>{NOMBRE[p]()}</span>
+              <b>{d.partes[p] ?? "—"}</b>
+            </span>
+            <span className="sf-barra" aria-hidden="true">
+              {d.partes[p] === null ? null : <span style={{ width: `${d.partes[p]}%`, background: tinteDe(d.partes[p]!) }} />}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <PieSalud d={d} />
     </section>
   );
 }
@@ -214,7 +242,6 @@ function capsula(m: Salud["hoja"]["secciones"][number]["motivo"]): string {
   }
 }
 
-/** Fecha corta del día (`2026-12-22` → «22 dic»), sin que la zona horaria del navegador la mueva. */
 /** «22 dic», sin el punto de la abreviatura: varias frases acaban en la fecha y ponen el suyo. */
 export const dia = (d: string) => shortDate(`${d}T12:00:00`).replace(/\.$/, "");
 

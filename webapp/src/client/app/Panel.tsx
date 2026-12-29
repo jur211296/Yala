@@ -380,7 +380,7 @@ function SaludDeLaGota({ periodo }: { periodo: Periodo }) {
   return (
     <div className={`gota-dice pt-salud${conGota ? "" : " sola"}`}>
       <Gota />
-      <TarjetaSalud periodo={periodo} variante="panel" />
+      <TarjetaSalud periodo={periodo} />
     </div>
   );
 }

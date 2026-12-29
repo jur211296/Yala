@@ -1,16 +1,5 @@
-/* La nota de salud financiera: la tarjeta del Panel y de Estadísticas › Resumen y su hoja. Los colores, los de `styles.css`;
-   el anillo va del índigo al rosa del sistema, como `FinancialScoreTint` de la app. */
-:root {
-  --sf-indigo: #5856d6;
-  --sf-rosa: #ff2d55;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --sf-indigo: #5e5ce6;
-    --sf-rosa: #ff375f;
-  }
-}
-
+/* La nota de salud financiera: la tarjeta del Panel y de Estadísticas › Resumen y su hoja. Los colores, los de `styles.css`:
+   índigo lo que va bien, ámbar lo que conviene mirar. */
 .sf-oculto {
   position: absolute;
   width: 1px;
@@ -108,10 +97,42 @@
   font-variant-numeric: tabular-nums;
 }
 .sf-hero .sf-anillo b {
-  font-size: 30px;
+  font-size: 28px;
 }
 .sf-vacia {
   color: var(--ink2);
+}
+
+/* En Estadísticas: el título, la nota con su mensaje y las partes. */
+.sf-resumen {
+  gap: 16px;
+  padding: 20px;
+}
+.sf-resumen .sf-abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sf-tit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 17px;
+}
+.sf-tit b {
+  font-weight: 600;
+}
+.sf-resumen .sf-fila {
+  gap: 16px;
+}
+.sf-resumen .sf-msg,
+.sf-resumen .sf-barra-t {
+  font-size: 15px;
+}
+.sf-resumen .sf-barra-t > span {
+  color: var(--ink);
 }
 
 /* Las partes en barras cortas, dos por fila (una si no caben). */
@@ -146,10 +167,10 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--sf-indigo);
+  background: var(--fill);
 }
 .sf-barra > .sf-pasado {
-  background: var(--sf-rosa);
+  background: var(--amb);
 }
 
 /* La hoja. */
@@ -166,7 +187,7 @@
 }
 .sf-cab h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
 }
 .sf-hero {
   display: flex;
@@ -178,14 +199,14 @@
 }
 .sf-titular {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sf-consejo {
   margin: 0;
   padding: 12px 14px;
   border-radius: 14px;
-  background: color-mix(in oklab, var(--sf-indigo) 10%, transparent);
-  font-size: 14px;
+  background: var(--tinte);
+  font-size: 15px;
   line-height: 1.4;
 }
 .sf-sec {
@@ -208,35 +229,35 @@
 }
 .sf-sec-cab h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
 }
 .sf-sec-cab .sf-anillo b {
-  font-size: 14px;
+  font-size: 15px;
 }
 .sf-estado {
   flex: none;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   background: var(--line);
   color: var(--ink2);
 }
 .sf-estado.sf-good {
-  background: var(--okb);
-  color: var(--ok);
+  background: color-mix(in srgb, var(--inb) 16%, transparent);
+  color: var(--in);
 }
 .sf-estado.sf-review {
-  background: color-mix(in oklab, var(--risk-fill) 18%, transparent);
-  color: var(--risk);
+  background: color-mix(in srgb, var(--amb) 18%, transparent);
+  color: var(--ambt);
 }
 .sf-texto {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
 }
 .sf-vencido {
-  color: var(--risk);
+  color: var(--ambt);
 }
 .sf-presupuestos {
   display: flex;
@@ -249,7 +270,7 @@
 .sf-racha {
   margin: 0;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sf-tira {
   display: flex;
@@ -266,7 +287,7 @@
   background: var(--line);
 }
 .sf-tira li.si {
-  background: var(--sf-indigo);
+  background: var(--fill);
 }
 .sf-como summary {
   cursor: pointer;
@@ -274,7 +295,7 @@
 }
 .sf-como p {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
   color: var(--ink2);
 }
@@ -287,7 +308,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
 }
 .sf-pro .btn-s {
   flex: none;

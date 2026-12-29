@@ -1,222 +1,192 @@
 /**
- * El «Flujo de dinero» de Distribución (lote 22 de la auditoría del 16-dic-2026): de dónde viene y a dónde va el dinero del
- * período, ingresos → flujo → categorías → subcategorías, como la tarjeta del modo Gráficas de la app.
+ * «A dónde va tu dinero»: lo que entró en el período, repartido entre tus categorías y lo que te queda. Qué puntas hay y dónde
+ * va cada una sale de `calculos.ts`, con las cifras que ya trae Distribución; aquí solo se pinta.
  *
- * Pide su lectura con el período al que respondió Distribución y los filtros del paso, y la
- * repite cada vez que Distribución recibe datos nuevos (otro período, otros filtros o «Recargar»).
- *
- * - Donde no caben las cuatro columnas (el celular), ingresos → flujo → categorías sin desplazar, y «Ver subcategorías»
- *   añade la cuarta desplazando a lo ancho, con las 8 mayores y la cola en «Otros».
- * - Tocar una categoría o una subcategoría de gasto, su nombre o la banda que llega a ella, abre su categoría.
- * - El dibujo no se lee: una tabla, solo para lectores de pantalla, dice cada banda con su origen, su destino y su monto.
- *
- * Las cifras, qué columnas caben y dónde va cada nodo y cada banda salen de `worker/lecturas/sankey.ts` (el cálculo y el
- * dibujo de la app portados); aquí solo se pinta.
+ * - Donde no caben tres columnas (el celular) se ve del centro a la derecha, solo con los nombres; los montos, en la lista.
+ * - Si salió más de lo que entró, lo que falta viene de «Otros fondos». Con «Solo gastos» no hay entradas que dibujar.
+ * - Tocar un nombre o su cinta abre su categoría. El dibujo no se lee: lo dice una tabla para lectores de pantalla.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { texts } from "../../i18n";
+import { useState } from "react";
+import { locale, texts } from "../../i18n";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
+import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tSankey as ts } from "../../i18n/areas/sankey";
-import { abre, ANCHO_NODO, columnas, desplegar, dibujar, haySubcategorias, muestraBoton, trazo, type Flujo, type Nodo, type TipoNodo } from "../../../worker/lecturas/sankey";
-import { getJson } from "../api";
-import { money } from "../format";
-import { usePaso } from "../navegacion";
-import { prefs } from "../preferencias";
-import { Desactualizado, ultimoPedido } from "../Shell";
-import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
-import { leerEstado, type Estadisticas } from "./tipos";
+import { money, moneyParts } from "../format";
+import { colocar, recorrido, type Punta } from "./calculos";
+import { colorTrozo, nombreTrozo } from "./Distribucion";
+import { useAncho } from "./Grafica";
+import { Tarjeta } from "./Piezas";
+import type { Estadisticas } from "./tipos";
 import "./sankey.css";
 
 const t = texts();
 
+const NODO = 8;
+/** Por debajo de este ancho no caben las entradas a la izquierda. */
+const ANGOSTO = 620;
 
-/** Entre el nodo y su etiqueta. */
-const AIRE = 6;
-
-const NOMBRE: Partial<Record<TipoNodo, string>> = {
-  sin_categoria: t.app.sinCategoria,
-  otros: ts.otros,
-  otros_fondos: ts.otrosFondos,
-  gastos: ts.gastos,
-  recurrentes: ts.recurrentes,
-  suscripciones: ts.suscripciones,
-  diferencia: ts.diferencia,
-};
-
-const nombreDe = (n: Nodo): string => n.nombre ?? NOMBRE[n.tipo] ?? "";
-const colorDe = (n: Nodo): string => colorSeguro(n.color, COLOR_POR_DEFECTO);
-
-/** El ancho de la caja, medido: con él se decide cuántas columnas caben. */
-function useAncho(): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [ancho, setAncho] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setAncho(el.clientWidth);
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([e]) => setAncho(Math.round(e!.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, ancho];
+/** Sin decimales: en el dibujo importa el tamaño, y el importe exacto está en la lista. */
+function redondo(importe: number, divisa: string): string {
+  const p = moneyParts(Math.round(importe), divisa);
+  return p ? `${p.signo}${p.antes}${p.entero}${p.despues}` : "";
 }
 
-export function FlujoDeDinero({ d, onAbrir }: { d: Estadisticas; onAbrir: (categoria: string) => void }) {
-  const paso = usePaso();
-  const filtros = leerEstado(paso.texto).filtros;
-  const q: Record<string, string> = { periodo: d.periodo, ...filtros };
-  if (prefs().soloGastos) q.solo_gastos = "1";
-  const query = new URLSearchParams(q).toString();
+/** El nombre hasta donde quepa. Una letra mide unos 7,2 px a 13 px de tamaño; una ideográfica, 13. */
+function cortar(nombre: string, ancho: number): string {
+  let mide = 0;
+  const letras = [...nombre];
+  for (let i = 0; i < letras.length; i++) {
+    mide += /[\u3000-\u9fff\uff00-\uffef]/.test(letras[i]!) ? 13 : 7.2;
+    if (mide > ancho) return `${letras.slice(0, Math.max(1, i - 1)).join("").trimEnd()}…`;
+  }
+  return nombre;
+}
 
-  const [leido, setLeido] = useState<{ query: string; f: Flujo } | null>(null);
-  const [error, setError] = useState(false);
-  const [pedir] = useState(ultimoPedido);
+export function Recorrido({ d, enCurso, soloGastos, onAbrir }: { d: Estadisticas; enCurso: boolean; soloGastos: boolean; onAbrir: (categoria: string) => void }) {
+  const [subcategorias, setSubcategorias] = useState(false);
+  const r = recorrido(d, { soloGastos, subcategorias });
+  const c = colocar(r);
   const [ref, ancho] = useAncho();
-  const load = useCallback(() => {
-    setError(false);
-    return pedir(
-      getJson<Flujo>(`/api/estadisticas/flujo?${query}`),
-      (f) => setLeido({ query, f }),
-      () => setError(true),
-    );
-  }, [pedir, query]);
-  // `d` cambia con otro período, otros filtros o «Recargar»: el flujo se pide de nuevo con él.
-  useEffect(() => load(), [d, load]);
+  const divisa = d.distribucion.divisa;
+  const haySubcategorias = d.distribucion.subcategorias.some((x) => x.id !== null && x.importe > 0);
 
-  const f = leido?.query === query ? leido.f : null;
-  return (
-    <section className="cd snk" aria-label={ts.titulo} ref={ref}>
-      <header className="snk-cab">
-        <div>
-          <h2>{ts.titulo}</h2>
-          <p className="fade small">{ts.subtitulo}</p>
-        </div>
-        {f && f.nodos.length > 0 ? (
-          <b className="amt snk-total">
-            {f.gastos_aproximado ? "≈ " : ""}
-            {money(f.gastos, f.divisa)}
-          </b>
-        ) : null}
-      </header>
-      {error && !f ? (
-        // Lo de `NoCargo`, sin su tarjeta: ya está dentro de esta.
-        <div role="alert">
-          <p className="empty">{t.app.noCargo}</p>
-          <button className="btn-s" type="button" onClick={load}>
-            {t.app.reintentar}
-          </button>
-        </div>
-      ) : !f ? (
-        <div aria-busy="true">
-          <div className="skel" style={{ height: 220 }} />
-        </div>
-      ) : f.nodos.length === 0 ? (
-        <p className="empty">{te.vacio}</p>
-      ) : (
-        <>
-          {error ? <Desactualizado onRetry={load} /> : null}
-          <Diagrama f={f} ancho={ancho} onAbrir={onAbrir} />
-        </>
-      )}
-    </section>
-  );
-}
+  const nombreDe = (p: Punta): string => {
+    switch (p.tipo) {
+      case "trozo":
+        return nombreTrozo(p.trozo!);
+      case "otros":
+        return ts.otros;
+      case "queda":
+        return enCurso ? t.app.teQueda : t.app.teQuedo;
+      case "fondos":
+        return ts.otrosFondos;
+    }
+  };
+  const colorDe = (p: Punta): string => (p.tipo === "trozo" ? colorTrozo(p.trozo!) : p.tipo === "queda" ? "var(--inb)" : "var(--ant)");
 
-function Diagrama({ f, ancho, onAbrir }: { f: Flujo; ancho: number; onAbrir: (categoria: string) => void }) {
-  const [desplegado, setDesplegado] = useState(false);
-  const marco = useRef<HTMLDivElement | null>(null);
-  const conIngresos = f.nodos.some((n) => n.columna === 0);
-  const caben4 = columnas(ancho, false, conIngresos).visibles.includes(3);
-  const boton = muestraBoton(caben4, false, haySubcategorias(f));
-  const abierto = desplegado && boton;
-  const datos = abierto ? desplegar(f) : f;
-  const cols = columnas(ancho, abierto, conIngresos);
-  const dib = dibujar(datos, cols);
-  const porId = new Map(datos.nodos.map((n) => [n.id, n]));
-
-  // Al desplegar, la columna nueva entra a la vista; al plegar, vuelve al principio.
-  useLayoutEffect(() => {
-    const el = marco.current;
-    if (!el || typeof el.scrollTo !== "function") return;
-    el.scrollTo({ left: abierto ? el.scrollWidth : 0, behavior: "smooth" });
-  }, [abierto]);
+  const angosto = ancho < ANGOSTO;
+  const conOrigen = r.origen.length > 0 && !angosto;
+  const deIzquierda = Math.min(150, Math.max(92, ancho * 0.13));
+  const deDerecha = angosto ? 132 : Math.min(260, Math.max(200, ancho * 0.21));
+  const xCentro = conOrigen ? Math.round(ancho * 0.34) : 0;
+  const xFin = ancho - deDerecha;
+  const cinta = (x1: number, y1: number, x2: number, y2: number, a: number) => {
+    const m = (x1 + x2) / 2;
+    return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}V${y2 + a}C${m} ${y2 + a} ${m} ${y1 + a} ${x1} ${y1 + a}Z`;
+  };
+  const parte = (v: number) => `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format((v / r.total) * 100)} %`;
+  let [entra, sale] = [c.centro.y, c.centro.y];
 
   return (
-    <>
-      <div className="snk-marco" ref={marco} tabIndex={cols.total > ancho + 1 ? 0 : undefined} aria-label={cols.total > ancho + 1 ? ts.titulo : undefined}>
-        <div className="snk-lienzo" style={{ width: cols.total, height: dib.alto }}>
-          <svg width={cols.total} height={dib.alto} aria-hidden={true} focusable={false}>
-            {dib.bandas.map((b) => {
-              const de = porId.get(b.e.de)!;
-              const a = porId.get(b.e.a)!;
-              const cat = abre(a);
+    <Tarjeta
+      titulo={tv.aDonde}
+      lado={
+        haySubcategorias && r.total > 0 ? (
+          <div className="est-chips">
+            <button type="button" aria-pressed={subcategorias} onClick={() => setSubcategorias(!subcategorias)}>
+              {ts.ver}
+            </button>
+          </div>
+        ) : null
+      }
+    >
+      {r.total <= 0 ? <p className="empty">{te.vacio}</p> : null}
+      <div ref={ref} className="snk">
+        {r.total > 0 && ancho > 0 ? (
+          <svg width={ancho} height={c.alto} aria-hidden={true} focusable={false}>
+            {conOrigen
+              ? r.origen.map((p, i) => {
+                  const { y, alto } = c.origen[i]!;
+                  const de = entra;
+                  // La cinta mide lo suyo aunque su nodo tenga un mínimo.
+                  const mide = (p.importe / r.total) * c.centro.alto;
+                  entra += mide;
+                  return (
+                    <g key={p.id}>
+                      <path className="snk-cinta" fill={colorDe(p)} d={cinta(deIzquierda + NODO, y, xCentro, de, Math.max(mide, 1.5))}>
+                        <title>{`${nombreDe(p)}: ${parte(p.importe)}`}</title>
+                      </path>
+                      <rect x={deIzquierda} y={y} width={NODO} height={alto} rx={Math.min(3, alto / 2)} fill={colorDe(p)} />
+                      <text className="snk-n" x={deIzquierda - 12} y={y + alto / 2 - 3} textAnchor="end">
+                        {cortar(nombreDe(p), deIzquierda - 12)}
+                      </text>
+                      <text className="snk-m" x={deIzquierda - 12} y={y + alto / 2 + 14} textAnchor="end">
+                        {redondo(p.importe, divisa)}
+                      </text>
+                    </g>
+                  );
+                })
+              : null}
+            {r.destino.map((p, i) => {
+              const { y, alto } = c.destino[i]!;
+              const de = sale;
+              const mide = (p.importe / r.total) * c.centro.alto;
+              sale += mide;
+              const cat = p.trozo?.categoria_id;
+              const monto = redondo(p.importe, divisa);
+              const cabe = deDerecha - NODO - 12 - (angosto ? 0 : monto.length * 7.5 + 10);
               return (
-                <path key={`${b.e.de}>${b.e.a}`} className={`snk-banda${cat ? " toca" : ""}`} d={trazo(b)} fill={colorDe(de)} onClick={cat ? () => onAbrir(cat) : undefined}>
-                  <title>{`${nombreDe(de)} → ${nombreDe(a)}: ${money(b.e.importe, f.divisa)}`}</title>
-                </path>
+                <g key={p.id} className={cat ? "snk-toca" : undefined} onClick={cat ? () => onAbrir(cat) : undefined}>
+                  <title>{`${nombreDe(p)}: ${parte(p.importe)}`}</title>
+                  <path className="snk-cinta" fill={colorDe(p)} d={cinta(xCentro + 10, de, xFin, y, Math.max(mide, 1.5))} />
+                  <rect x={xFin} y={y} width={NODO} height={alto} rx={Math.min(3, alto / 2)} fill={colorDe(p)} />
+                  {/* El renglón entero se toca, no solo las letras. */}
+                  <rect x={xFin} y={y + alto / 2 - 12} width={deDerecha} height={24} fill="transparent" />
+                  <text className="snk-n" x={xFin + NODO + 10} y={y + alto / 2 + 4.5}>
+                    {cortar(nombreDe(p), cabe)}
+                  </text>
+                  {angosto ? null : (
+                    <text className="snk-m" x={ancho} y={y + alto / 2 + 4.5} textAnchor="end">
+                      {monto}
+                    </text>
+                  )}
+                </g>
               );
             })}
-            {dib.nodos.map((p) => (
-              <rect key={p.n.id} x={p.x} y={p.y} width={ANCHO_NODO} height={p.alto} rx={ANCHO_NODO / 2} fill={colorDe(p.n)} />
-            ))}
-          </svg>
-          {dib.nodos.map((p) => {
-            const ancho = Math.max((cols.ancho[p.n.columna] ?? 0) - ANCHO_NODO - AIRE, 0);
-            const cat = abre(p.n);
-            const contenido = (
+            <rect className="snk-centro" x={xCentro} y={c.centro.y} width={10} height={c.centro.alto} rx={3} />
+            {conOrigen ? (
               <>
-                <span className="snk-nombre">{nombreDe(p.n)}</span>
-                <span className="snk-cifra">{money(p.n.importe, f.divisa)}</span>
+                <text className="snk-n" x={xCentro + 5} y={c.centro.y - 25} textAnchor="middle">
+                  {r.entro >= r.total ? tv.entro : te.total}
+                </text>
+                <text className="snk-m" x={xCentro + 5} y={c.centro.y - 8} textAnchor="middle">
+                  {redondo(r.total, divisa)}
+                </text>
               </>
-            );
-            const style = { left: p.x + ANCHO_NODO + AIRE, top: p.y + p.alto / 2, width: ancho };
-            const clase = `snk-et${cols.apila ? " apila" : ""}`;
-            return cat ? (
-              <button key={p.n.id} type="button" className={`${clase} toca`} style={style} onClick={() => onAbrir(cat)}>
-                {contenido}
-              </button>
-            ) : (
-              <span key={p.n.id} className={clase} style={style} aria-hidden={true}>
-                {contenido}
-              </span>
-            );
-          })}
-        </div>
+            ) : null}
+          </svg>
+        ) : r.total > 0 ? (
+          <div style={{ height: c.alto }} />
+        ) : null}
       </div>
-      {boton ? (
-        <button type="button" className="fil-op snk-ver" aria-expanded={abierto} title={abierto ? ts.verMenosAyuda : ts.verAyuda} onClick={() => setDesplegado(!abierto)}>
-          {abierto ? `${ts.verMenos} −` : `${ts.ver} +`}
-        </button>
+      {r.total > 0 ? (
+        <div className="solo-lectores"><table>
+          <caption>{tv.aDonde}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{ts.origen}</th>
+              <th scope="col">{ts.destino}</th>
+              <th scope="col">{ts.monto}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {r.origen.map((p) => (
+              <tr key={p.id}>
+                <td>{nombreDe(p)}</td>
+                <td>{tv.entro}</td>
+                <td>{money(p.importe, divisa)}</td>
+              </tr>
+            ))}
+            {r.destino.map((p) => (
+              <tr key={p.id}>
+                <td>{r.origen.length > 0 ? tv.entro : ts.gastos}</td>
+                <td>{nombreDe(p)}</td>
+                <td>{money(p.importe, divisa)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
       ) : null}
-      {f.aviso_planificados ? <p className="fade small">{ts.aviso}</p> : null}
-      <Tabla f={f} />
-    </>
-  );
-}
-
-/** El flujo entero, banda a banda, para lectores de pantalla: el dibujo no se lee. */
-function Tabla({ f }: { f: Flujo }) {
-  const porId = new Map(f.nodos.map((n) => [n.id, n]));
-  return (
-    <table className="solo-lectores">
-      <caption>{`${ts.titulo}: ${ts.gastos} ${f.gastos_aproximado ? "≈ " : ""}${money(f.gastos, f.divisa)}`}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{ts.origen}</th>
-          <th scope="col">{ts.destino}</th>
-          <th scope="col">{ts.monto}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {f.enlaces.map((e) => (
-          <tr key={`${e.de}>${e.a}`}>
-            <td>{nombreDe(porId.get(e.de)!)}</td>
-            <td>{nombreDe(porId.get(e.a)!)}</td>
-            <td>{money(e.importe, f.divisa)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    </Tarjeta>
   );
 }

@@ -1,0 +1,70 @@
+/* Una línea contra la del período anterior (`LineaContra.tsx`): el Panel y Estadísticas › Tendencias. */
+.gg-cifra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.gg-contra {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.gg-contra b {
+  color: var(--ink);
+}
+.gg-rejilla {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.gg-eje {
+  fill: var(--ink2);
+  font-family: var(--letra);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gg-rotulo {
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.gg-fuerte {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.hideamt :is(.gg-n, .tg-y) {
+  visibility: hidden;
+}
+.gg-ahora,
+.gg-antes {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.gg-antes {
+  stroke: var(--ant);
+  stroke-width: 2;
+}
+.gg-area {
+  fill: var(--fill);
+  opacity: 0.08;
+}
+.gg-punto {
+  fill: var(--fill);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.gg .tg-punto.antes,
+.gg .tg-p.antes {
+  fill: var(--ant);
+  background: var(--ant);
+}
+/* El dinero que entra, en turquesa. */
+.gg.in .gg-ahora {
+  stroke: var(--inb);
+}
+.gg.in :is(.gg-area, .gg-punto) {
+  fill: var(--inb);
+}
