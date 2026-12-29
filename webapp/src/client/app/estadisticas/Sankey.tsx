@@ -4,15 +4,19 @@
  *
  * - Donde no caben tres columnas (el celular) se ve del centro a la derecha, solo con los nombres; los montos, en la lista.
  * - Si salió más de lo que entró, lo que falta viene de «Otros fondos». Con «Solo gastos» no hay entradas que dibujar.
+ * - En un período en curso salen también los pagos planificados que faltan, como en la app: lo que queda ya los descuenta.
  * - Tocar un nombre o su cinta abre su categoría. El dibujo no se lee: lo dice una tabla para lectores de pantalla.
  */
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { localeNumeros, texts } from "../../i18n";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tSankey as ts } from "../../i18n/areas/sankey";
+import type { Flujo } from "../../../worker/lecturas/sankey";
+import { getJson } from "../api";
 import { money, moneyParts } from "../format";
-import { colocar, recorrido, type Punta } from "./calculos";
+import { NoCargo, ultimoPedido } from "../Shell";
+import { colocar, pendienteDe, recorrido, type Punta } from "./calculos";
 import { colorTrozo, nombreTrozo } from "./Distribucion";
 import { useAncho } from "./Grafica";
 import { Tarjeta } from "./Piezas";
@@ -42,9 +46,58 @@ function cortar(nombre: string, ancho: number): string {
   return nombre;
 }
 
-export function Recorrido({ d, enCurso, soloGastos, onAbrir }: { d: Estadisticas; enCurso: boolean; soloGastos: boolean; onAbrir: (categoria: string) => void }) {
+interface Entrada {
+  d: Estadisticas;
+  enCurso: boolean;
+  soloGastos: boolean;
+  /** El período y los filtros de la pantalla. */
+  query: string;
+  onAbrir: (categoria: string) => void;
+}
+
+/** El color de la app para lo planificado (`COLOR.recurrentes`, en `worker/lecturas/sankey.ts`). */
+const PLANIFICADO = "#A78BFA";
+
+/**
+ * Hasta saber lo que falta pagar no se dibuja nada: «Te queda» saldría de más. Con «Solo» una categoría no se pide: ahí el
+ * dibujo es solo esa categoría, y lo planificado es de todas.
+ */
+export function Recorrido(e: Entrada) {
+  const pide = e.enCurso && !new URLSearchParams(e.query).has("categoria");
+  const [leido, setLeido] = useState<{ d: Estadisticas; f: Flujo } | null>(null);
+  const [error, setError] = useState(false);
+  const [pedir] = useState(ultimoPedido);
+  const load = useCallback(() => {
+    if (!pide) return;
+    setError(false);
+    return pedir(
+      getJson<Flujo>(`/api/estadisticas/flujo?${e.query}`),
+      (f) => setLeido({ d: e.d, f }),
+      () => setError(true),
+    );
+    // `e.d` cambia con la consulta y con «Recargar».
+  }, [pedir, pide, e.query, e.d]);
+  useEffect(() => load(), [load]);
+
+  if (!pide) return <Dibujo {...e} pendiente={0} aviso={false} />;
+  const f = leido?.d === e.d ? leido.f : null;
+  if (f) return <Dibujo {...e} pendiente={pendienteDe(f.nodos)} aviso={f.aviso_planificados} />;
+  return (
+    <Tarjeta titulo={tv.aDonde}>
+      {error ? (
+        <NoCargo onRetry={load} />
+      ) : (
+        <div aria-busy="true">
+          <div className="skel" style={{ height: 300 }} />
+        </div>
+      )}
+    </Tarjeta>
+  );
+}
+
+function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada & { pendiente: number; aviso: boolean }) {
   const [subcategorias, setSubcategorias] = useState(false);
-  const r = recorrido(d, { soloGastos, subcategorias });
+  const r = recorrido(d, { soloGastos, subcategorias, pendiente });
   const c = colocar(r);
   const [ref, ancho] = useAncho();
   const divisa = d.distribucion.divisa;
@@ -56,13 +109,15 @@ export function Recorrido({ d, enCurso, soloGastos, onAbrir }: { d: Estadisticas
         return nombreTrozo(p.trozo!);
       case "otros":
         return ts.otros;
+      case "planificados":
+        return ts.planificados;
       case "queda":
         return enCurso ? t.app.teQueda : t.app.teQuedo;
       case "fondos":
         return ts.otrosFondos;
     }
   };
-  const colorDe = (p: Punta): string => (p.tipo === "trozo" ? colorTrozo(p.trozo!) : p.tipo === "queda" ? "var(--inb)" : "var(--ant)");
+  const colorDe = (p: Punta): string => (p.tipo === "trozo" ? colorTrozo(p.trozo!) : p.tipo === "queda" ? "var(--inb)" : p.tipo === "planificados" ? PLANIFICADO : "var(--ant)");
 
   const angosto = ancho < ANGOSTO;
   const conOrigen = r.origen.length > 0 && !angosto;
@@ -187,6 +242,7 @@ export function Recorrido({ d, enCurso, soloGastos, onAbrir }: { d: Estadisticas
           </tbody>
         </table></div>
       ) : null}
+      {aviso && r.destino.some((p) => p.tipo === "planificados") ? <p className="est-nota">{ts.aviso}</p> : null}
     </Tarjeta>
   );
 }

@@ -67,7 +67,8 @@ export interface Hormiga {
   tope: number;
   /** En un período de más de un mes, lo que sale al mes. */
   al_mes: number | null;
-  grupos: { nombre: string; veces: number; total: number; aproximado: boolean }[];
+  /** `notas`: las de sus compras, tal como se escribieron; `sub`: su subcategoría, si se agrupó por ella. Con las dos, Registros abre justo esas compras. */
+  grupos: { nombre: string; veces: number; total: number; aproximado: boolean; notas: string[]; sub: string | null }[];
 }
 
 interface Dias {

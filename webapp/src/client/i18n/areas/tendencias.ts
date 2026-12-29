@@ -9,6 +9,8 @@ import { deArea } from "./comun";
 type Siete = readonly [string, string, string, string, string, string, string];
 
 const ES = {
+  /** `saldoSoloCuentas.notice` (`SaldoSoloCuentas.strings`). */
+  saldoNoCambia: "Tu saldo no cambia con este filtro",
   /** `stats.l11d.trends.inAndOut`. */
   entradasYSalidas: "Entradas y salidas",
   /** `cashFlowViewType.total`, `.byAccount`, `.byCurrency`. */
@@ -54,6 +56,7 @@ const ES_ES: Textos = {
 };
 
 const EN: Textos = {
+  saldoNoCambia: "Your balance doesn't change with this filter",
   entradasYSalidas: "Money in and out",
   total: "Total",
   porCuenta: "By Account",
@@ -72,6 +75,7 @@ const EN: Textos = {
 };
 
 const DE: Textos = {
+  saldoNoCambia: "Dein Saldo ändert sich mit diesem Filter nicht",
   entradasYSalidas: "Einnahmen und Ausgaben",
   total: "Gesamt",
   porCuenta: "Nach Konto",
@@ -90,6 +94,7 @@ const DE: Textos = {
 };
 
 const FR: Textos = {
+  saldoNoCambia: "Ton solde ne change pas avec ce filtre",
   entradasYSalidas: "Entrées et sorties",
   total: "Total",
   porCuenta: "Par compte",
@@ -108,6 +113,7 @@ const FR: Textos = {
 };
 
 const IT: Textos = {
+  saldoNoCambia: "Il tuo saldo non cambia con questo filtro",
   entradasYSalidas: "Entrate e uscite",
   total: "Totale",
   porCuenta: "Per conto",
@@ -126,6 +132,7 @@ const IT: Textos = {
 };
 
 const JA: Textos = {
+  saldoNoCambia: "このフィルターでは残高は変わりません",
   entradasYSalidas: "入金と出金",
   total: "合計",
   porCuenta: "口座別",
@@ -144,6 +151,7 @@ const JA: Textos = {
 };
 
 const NL: Textos = {
+  saldoNoCambia: "Je saldo verandert niet met dit filter",
   entradasYSalidas: "In en uit",
   total: "Totaal",
   porCuenta: "Per rekening",
@@ -162,6 +170,7 @@ const NL: Textos = {
 };
 
 const PL: Textos = {
+  saldoNoCambia: "Ten filtr nie zmienia Twojego salda",
   entradasYSalidas: "Wpływy i wydatki",
   total: "Razem",
   porCuenta: "Według konta",
@@ -180,6 +189,7 @@ const PL: Textos = {
 };
 
 const PT_BR: Textos = {
+  saldoNoCambia: "Seu saldo não muda com este filtro",
   entradasYSalidas: "Entradas e saídas",
   total: "Total",
   porCuenta: "Por conta",
@@ -199,6 +209,7 @@ const PT_BR: Textos = {
 
 const PT_PT: Textos = {
   ...PT_BR,
+  saldoNoCambia: "O teu saldo não muda com este filtro",
   semanaCifra: "Numa semana gastas",
   semanaCorta: (dias) => `Nestes ${dias} dias gastaste`,
   masCaro: ["Os domingos são o teu dia mais caro", "As segundas-feiras são o teu dia mais caro", "As terças-feiras são o teu dia mais caro", "As quartas-feiras são o teu dia mais caro", "As quintas-feiras são o teu dia mais caro", "As sextas-feiras são o teu dia mais caro", "Os sábados são o teu dia mais caro"],
@@ -209,6 +220,7 @@ const PT_PT: Textos = {
 };
 
 const ZH: Textos = {
+  saldoNoCambia: "此筛选条件不会改变你的余额",
   entradasYSalidas: "收入与支出",
   total: "总计",
   porCuenta: "按账户",

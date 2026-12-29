@@ -9,6 +9,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { locale, texts } from "../i18n";
+import { tEstadisticas as te } from "../i18n/areas/estadisticas";
 import { tPagos } from "../i18n/areas/pagos";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { formaDelRango, limites, mover, PERIODOS, type Calendario, type Periodo, type TipoPeriodo } from "../../worker/lecturas/periodos";
@@ -20,6 +21,7 @@ import {
   montoDe,
   poner,
   sinMontoSuelto,
+  unicoHormiga,
   valores,
   type Categoria,
   type ConLados,
@@ -186,6 +188,7 @@ export function ChipsFiltros({
     chips.push({ key: "monto", texto, sin: poner(filtros, "monto", "") });
   }
   if (filtros.nota) chips.push({ key: "nota", texto: `“${filtros.nota}”`, sin: poner(filtros, "nota", "") });
+  if (filtros.hormiga) chips.push({ key: "hormiga", texto: unicoHormiga(filtros.hormiga) ?? te.hormiga, sin: poner(filtros, "hormiga", "") });
   if (chips.length === 0) return null;
   return (
     <div className="fil-chips" role="group" aria-label={tr.filtros}>

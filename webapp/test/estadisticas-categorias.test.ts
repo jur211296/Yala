@@ -161,7 +161,10 @@ describe("gastos hormiga (`AntExpensesCalculatorTests`)", () => {
   it("agrupa sin mayúsculas ni espacios, y suma solo lo que se repite", () => {
     expect(gastosHormiga(mes, 30)).toEqual({
       total: 68, compras: 7, aproximado: false, tope: 12, al_mes: null,
-      grupos: [{ nombre: "Taxi", veces: 3, total: 36, aproximado: false }, { nombre: "Café", veces: 4, total: 32, aproximado: false }],
+      grupos: [
+        { nombre: "Taxi", veces: 3, total: 36, aproximado: false, notas: ["Taxi"], sub: null },
+        { nombre: "Café", veces: 4, total: 32, aproximado: false, notas: ["CAFÉ", "Café", "café "], sub: null },
+      ],
     });
   });
   it("dos veces no; tres sí", () => expect(nombres([...cafes, ...x(2, -12, "Taxi"), ...grandes])).toEqual(["Café"]));

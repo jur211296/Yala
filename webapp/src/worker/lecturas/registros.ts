@@ -72,6 +72,22 @@ function lados(q: URLSearchParams, clave: string, vale: (v: string) => boolean):
   return { si: leer(clave), no: leer(`no_${clave}`) };
 }
 
+/** Los comercios de «Gastos hormiga» que manda la web (`filtroHormiga`), o `null` si no están bien escritos. */
+function leerHormiga(raw: string): { sub: string | null; notas: string[] }[] | null {
+  let j: unknown;
+  try {
+    j = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const texto = (x: unknown): x is string => typeof x === "string";
+  const vale = (g: unknown): g is { sub: string | null; notas: string[] } => {
+    const { sub, notas } = (g ?? {}) as Record<string, unknown>;
+    return (sub === null || texto(sub)) && Array.isArray(notas) && notas.every(texto);
+  };
+  return Array.isArray(j) && j.length > 0 && j.every(vale) && j.reduce((s, g) => s + g.notas.length + 1, 0) <= MAX_IDS * 2 ? j : null;
+}
+
 const TIPOS = ["gasto", "ingreso", "transferencia"];
 const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
 
@@ -158,6 +174,25 @@ function oDe(partes: (string | null)[]): string {
 }
 const siHay = (ids: string[], f: (ids: string[]) => string) => (ids.length > 0 ? f(ids) : null);
 
+/** Un texto suelto dentro de `in.(…)`: entre comillas, con las suyas y las barras escapadas, como lo lee PostgREST. */
+const entreComillas = (s: string) => `"${s.replace(/["\\]/g, "\\$&")}"`;
+
+/**
+ * «Ver compras» de los gastos hormiga: las compras de los comercios de la tarjeta (`hormiga.ts`), por las notas con que se
+ * escribieron; las que se agruparon por subcategoría, por ella y sin nota que las nombre. Como en la tarjeta, sin
+ * devoluciones ni pagos planificados. El tope viaja aparte, en `monto`.
+ */
+function condicionHormiga(raw: string, subcategorias: readonly { sync_id: string; name: string | null }[]): string[] {
+  const grupos = leerHormiga(raw);
+  if (!grupos) throw new InvalidInputError("hormiga no es válido");
+  const conNota = (notas: string[]) => siHay(notas, (x) => `note.in.(${x.map(entreComillas).join(",")})`);
+  const porSub = grupos.filter((g) => g.sub !== null).map((g) => {
+    const ids = subcategorias.filter((s) => s.name?.toUpperCase() === g.sub!.toUpperCase()).map((s) => s.sync_id);
+    return ids.length > 0 ? `and(${dentro("subcategory_ref", ids)},${oDe(["note.is.null", conNota(g.notas)])})` : null;
+  });
+  return [oDe([conNota(grupos.filter((g) => g.sub === null).flatMap((g) => g.notas)), ...porSub]), "amount.lt.0", "scheduled_payment_ref.is.null"];
+}
+
 /** Todo lo que se pide, como condiciones que se cumplen a la vez. La lista y el resumen usan estas mismas. */
 function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz: string): string[] {
   const out: string[] = [];
@@ -241,6 +276,9 @@ function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz
 
   const nota = limpio(q.get("nota"));
   if (nota) out.push(enNota(nota));
+
+  const hormiga = q.get("hormiga");
+  if (hormiga) out.push(...condicionHormiga(hormiga, subcategorias));
 
   const texto = limpio(q.get("texto"));
   if (texto) {

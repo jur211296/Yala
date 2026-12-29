@@ -132,7 +132,7 @@ export function Tendencias({ query, refresco, ...resto }: Entrada & { query: str
   );
 }
 
-function Vista({ d, antes, periodo, seis, onDia }: Entrada & { d: Data; antes: Data | null }) {
+function Vista({ d, antes, periodo, filtros, seis, onDia }: Entrada & { d: Data; antes: Data | null }) {
   const { soloGastos } = prefs();
   const [vista, setVista] = useState<Vista>("total");
   const conAnio = d.limites.desde.slice(0, 4) !== d.limites.hasta.slice(0, 4);
@@ -143,7 +143,7 @@ function Vista({ d, antes, periodo, seis, onDia }: Entrada & { d: Data; antes: D
 
   return (
     <div className="est-t">
-      <Grande d={d} antes={antes} periodo={periodo} />
+      <Grande d={d} antes={antes} periodo={periodo} filtros={filtros} />
 
       <div className="est-par">
         <Tarjeta titulo={titulo} lado={<Chips<Vista> valor={vista} etiqueta={titulo} onChange={setVista} opciones={[["total", tt.total], ["cuenta", tt.porCuenta], ["divisa", tt.porMoneda]]} />}>
@@ -192,7 +192,11 @@ function Vista({ d, antes, periodo, seis, onDia }: Entrada & { d: Data; antes: D
 }
 
 /** El saldo, lo que entró o lo que salió, contra el período anterior. */
-function Grande({ d, antes, periodo }: { d: Data; antes: Data | null; periodo: Periodo }) {
+/** El saldo es el de tus cuentas: solo lo cambia ese filtro (decisión del 29-dic-2026, YAL-829). */
+const DE_CUENTA: readonly string[] = ["cuenta", "no_cuenta"];
+const saldoIgnora = (f: Filtros) => Object.keys(f).some((k) => !DE_CUENTA.includes(k));
+
+function Grande({ d, antes, periodo, filtros }: { d: Data; antes: Data | null; periodo: Periodo; filtros: Filtros }) {
   const { soloGastos, variaciones } = prefs();
   const [metrica, setMetrica] = useState<Metrica>("saldo");
   const m: Metrica = soloGastos ? "gastos" : metrica;
@@ -239,6 +243,7 @@ function Grande({ d, antes, periodo }: { d: Data; antes: Data | null; periodo: P
           leyenda
         />
       )}
+      {m === "saldo" && saldoIgnora(filtros) ? <p className="est-nota">{tt.saldoNoCambia}</p> : null}
     </Tarjeta>
   );
 }
