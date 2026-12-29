@@ -1774,6 +1774,7 @@
 }
 .kpal {
   width: min(600px, 100%);
+  border-radius: 24px;
   padding: 0;
   gap: 0;
   overflow: hidden;
@@ -1781,8 +1782,9 @@
 .kin {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 12px 6px 20px;
   border-bottom: 1px solid var(--line);
 }
 .kin svg,
@@ -1802,9 +1804,16 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-weight: 500;
-  font-size: 15px;
+  font-size: 17px;
   outline: none;
+}
+/* La ✕ del navegador iba en su azul y al lado de la de cerrar. */
+.kin input::-webkit-search-cancel-button {
+  display: none;
+}
+/* Sin teclado no hay Esc: en el celular, la ✕. */
+.kin .ib {
+  display: none;
 }
 .kin kbd {
   font-family: inherit;
@@ -1813,24 +1822,26 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 2px 6px;
+  margin-right: 4px;
 }
 .klist {
   max-height: min(56vh, 460px);
   overflow: auto;
-  padding: 6px;
+  padding: 8px;
 }
 .kgrp {
   font-size: 13px;
   font-weight: 600;
   color: var(--ink2);
-  padding: 10px 10px 4px;
+  padding: 12px 12px 4px;
 }
 .kopt {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
   cursor: pointer;
   min-width: 0;
 }
@@ -1856,30 +1867,42 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kdot {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
+/* El ícono de cada resultado, centrado en la misma columna: el círculo de su color o el trazo de la sección. */
+.kic {
+  width: 28px;
+  height: 28px;
+  flex: none;
   display: grid;
   place-items: center;
+  border-radius: 50%;
 }
-.kdot::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--ink2);
-  opacity: 0.5;
+.kic.color svg {
+  width: 15px;
+  height: 15px;
+  color: #fff;
 }
 .kstate {
   margin: 0;
-  padding: 14px 10px;
+  padding: 14px 12px;
   color: var(--ink2);
-  font-size: 13px;
+  font-size: 15px;
+}
+/* Nada coincide: la Gota y la frase. */
+.knada {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 16px 28px;
+  color: var(--ink2);
+  text-align: center;
+}
+.knada p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .khelp {
   margin: 0;
-  padding: 8px 16px;
+  padding: 10px 20px;
   border-top: 1px solid var(--line);
   color: var(--ink2);
   font-size: 13px;
@@ -1895,8 +1918,12 @@
     border-radius: 18px;
     padding-bottom: 0;
   }
-  .khelp {
+  .khelp,
+  .kin kbd {
     display: none;
+  }
+  .kin .ib {
+    display: grid;
   }
   .chips .exp {
     margin-left: 0;
@@ -1932,8 +1959,7 @@
   flex-direction: column;
   gap: 24px;
 }
-.saldo,
-.resumen {
+.saldo {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1943,14 +1969,12 @@
   align-items: center;
   gap: 6px;
 }
-.saldo .cap,
-.resumen .cap {
+.saldo .cap {
   color: var(--ink2);
   font-size: 15px;
   font-weight: 600;
 }
-.saldo .inout,
-.resumen .inout {
+.saldo .inout {
   font-size: 15px;
 }
 /* El «?» que explica la cifra, como el del hero de la app. */
@@ -2432,210 +2456,6 @@
   margin-left: auto;
 }
 
-/* La hoja «Nuevo registro» centrada en el monto: 560 px en escritorio, desde abajo en el celular. */
-.sheet.nr {
-  width: min(560px, 100%);
-  align-items: center;
-  gap: 14px;
-  padding: 18px 22px 22px;
-  text-align: center;
-}
-/* Pegada arriba: con el teclado abierto la hoja se desplaza, y la ✕ tiene que seguir a la vista. */
-.nr-h {
-  position: sticky;
-  top: -18px;
-  z-index: 1;
-  width: calc(100% + 44px);
-  margin: -18px -22px 0;
-  padding: 18px 22px 6px;
-  background: var(--sheet);
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  align-items: center;
-}
-.nr-h h2 {
-  display: block;
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  text-align: center;
-}
-.nr-h .ib {
-  width: 44px;
-  height: 44px;
-}
-.nr-dia {
-  position: relative;
-  height: 40px;
-  padding: 0 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--ink2) 14%, transparent);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.nr-dia svg {
-  width: 18px;
-  height: 18px;
-}
-/* El calendario del navegador, encima de la cápsula y transparente: tocarla lo abre. */
-.nr-dia input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.nr-tipo {
-  display: inline-grid;
-  grid-auto-flow: column;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 99px;
-  background: var(--suave);
-}
-.nr-tipo button {
-  padding: 7px 16px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.nr-tipo button[aria-pressed="true"] {
-  background: var(--sel);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-.nr-desc {
-  width: 100%;
-  padding: 4px 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 22px;
-  font-weight: 600;
-  text-align: center;
-}
-.nr-desc::placeholder {
-  color: var(--ink2);
-  opacity: 0.75;
-}
-.nr-desc:focus-visible {
-  border-radius: 10px;
-  box-shadow: 0 0 0 2px var(--acc);
-}
-.nr-amt {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-.nr-q {
-  color: var(--ink2);
-  font-size: 15px;
-}
-.nr-cifra {
-  max-width: 100%;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-  border-bottom: 2px solid transparent;
-}
-.nr-cifra:focus-within {
-  border-bottom-color: var(--acc);
-}
-.nr-cur {
-  font: 600 28px var(--letra);
-  color: var(--pink);
-}
-.nr-amt.in .nr-cur {
-  color: var(--in);
-}
-.nr-cifra input {
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font: 600 44px/1.15 var(--letra);
-  font-variant-numeric: tabular-nums;
-}
-.nr-cifra input::placeholder {
-  color: color-mix(in srgb, var(--ink2) 45%, transparent);
-}
-.nr-sug,
-.nr-sel {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.nr-chip {
-  height: 38px;
-  padding: 0 14px 0 7px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--cristal-borde);
-  border-radius: 99px;
-  background: var(--cristal);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.nr-chip[aria-pressed="true"] {
-  background: var(--tinte);
-  border-color: transparent;
-  color: var(--acc);
-}
-.nr-chip-ic {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-}
-.nr-sel .cap-sel select {
-  max-width: 200px;
-}
-.nr-nota {
-  max-width: 420px;
-  margin: 0;
-  color: var(--ink2);
-  font-size: 13px;
-}
-.nr-enviar {
-  width: 100%;
-  min-height: 48px;
-  border-radius: 24px;
-  font-size: 17px;
-}
-.nr-enviar svg {
-  width: 18px;
-  height: 18px;
-}
-.hideamt .nr-cifra {
-  filter: blur(7px);
-}
-
 @media (max-width: 760px) {
   .panel {
     gap: 20px;
@@ -2673,20 +2493,6 @@
   }
   .cap-buscar {
     max-width: none;
-  }
-  .sheet.nr {
-    width: 100%;
-    max-height: min(100%, calc(100dvh - 12px));
-    padding: 14px 16px max(18px, env(safe-area-inset-bottom));
-  }
-  .nr-h {
-    top: -14px;
-    width: calc(100% + 32px);
-    margin: -14px -16px 0;
-    padding: 14px 16px 6px;
-  }
-  .nr-cifra input {
-    font-size: 44px;
   }
 }
 

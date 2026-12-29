@@ -13,9 +13,8 @@
  * Con `editar` (lote 3) cambia un borrador que la web dejó y el iPhone aún no recogió: llega con sus datos y guarda en
  * `/api/borradores/editar`. Si el iPhone ya lo recogió, lo dice.
  *
- * Lote 4 de «Yala web como la app»: la hoja «Nuevo registro» de la app, centrada en el monto (decisión D7). Arriba el día,
- * Gasto o Ingreso y la descripción; al medio «¿Cuánto gastaste?» y el monto grande; debajo, hasta tres categorías
- * sugeridas (las subcategorías de tus últimos registros) y Cuenta y Categoría en cápsulas. Sin Mi parte, Favorito,
+ * El orden es el de la maqueta aprobada (28-dic-2026): el monto grande y la descripción; debajo, con su nombre, la fecha, la
+ * categoría (hasta tres sugeridas, las subcategorías de tus últimos registros, y el selector) y la cuenta. Sin Mi parte, Favorito,
  * Recurrente ni Etiquetas: el borrador de la web no los guarda. El foco abre en el monto e Intro envía.
  *
  * Lote 18 de la auditoría del 16-dic-2026, para apuntar más rápido:
@@ -38,7 +37,7 @@
  * Las cuentas vienen con el Panel. Si aún no llegaron (`cuentas` en `null`) no se puede enviar uno nuevo: la divisa sale
  * de la cuenta y, sin ella, un gasto en dólares se guardaba en soles.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Calendar, Camera, Check, ChevronDown, CreditCard, ListPlus, Mic, PenLine, Send, Sparkles, Star, X } from "lucide-react";
 import { lang, texts } from "../i18n";
 import { tApuntar, tFavoritos } from "../i18n/areas/apuntar";
@@ -96,6 +95,18 @@ export function haceDias(n: number, desde = new Date()): string {
 /** Cuánto se espera entre teclas antes de buscar descripciones, y cuántos registros se leen. */
 const ESPERA_MS = 250;
 const LIMITE_FILAS = 200;
+
+/** Una parte de la hoja: su nombre en chico y el control debajo. El control lleva su propio nombre para el lector de pantalla. */
+function Campo({ nombre, children }: { nombre: string; children: ReactNode }) {
+  return (
+    <div className="nr-campo">
+      <span className="nr-l" aria-hidden="true">
+        {nombre}
+      </span>
+      {children}
+    </div>
+  );
+}
 
 export function Apuntar({
   cuentas,
@@ -453,11 +464,10 @@ export function Apuntar({
 
   const cabecera = (
     <div className="nr-h">
+      <h2>{modoIA ? tCaptura.conIA : titulo}</h2>
       <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
         <X aria-hidden={true} focusable={false} />
       </button>
-      <h2>{modoIA ? tCaptura.conIA : titulo}</h2>
-      <span aria-hidden="true" />
     </div>
   );
 
@@ -513,28 +523,6 @@ export function Apuntar({
         </div>
       ) : null}
 
-      <div className="nr-dias" role="group" aria-label={t.app.fecha} onKeyDown={alTeclear}>
-        {[tApuntar.hoy, tApuntar.ayer, tApuntar.anteayer].map((nombre, i) => (
-          <button key={nombre} type="button" className="nr-dia-b" aria-pressed={fecha === dias[i]} onClick={() => setFecha(dias[i]!)}>
-            {nombre}
-          </button>
-        ))}
-        <label className={`nr-dia${otroDia ? " on" : ""}`}>
-          <Calendar aria-hidden={true} focusable={false} />
-          {otroDia ? <span aria-hidden="true">{dayLabel(fecha)}</span> : null}
-          <input
-            ref={dateRef}
-            type="date"
-            aria-label={t.app.fecha}
-            value={fecha}
-            max={todayKey()}
-            onChange={(e) => setFecha(e.target.value || todayKey())}
-            onClick={abrirCalendario}
-            required
-          />
-        </label>
-      </div>
-
       {pataFija ? null : (
         <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
           {/* Un borrador de la Bandeja no puede ser transferencia; un registro no cambia a transferencia ni deja de serlo. */}
@@ -569,28 +557,8 @@ export function Apuntar({
         />
       ) : null}
 
-      <input
-        className="nr-desc"
-        aria-label={t.app.descripcion}
-        value={descripcion}
-        onChange={(e) => setDescripcion(e.target.value)}
-        onKeyDown={alTeclear}
-        placeholder={t.app.descripcionEj}
-        maxLength={120}
-        autoComplete="off"
-      />
-      {descSugeridas.length > 0 && !esTransferencia ? (
-        <div className="nr-desc-sug" role="group" aria-label={tApuntar.sugerencias}>
-          {descSugeridas.map((s) => (
-            <button key={s.normalizado} type="button" className="nr-chip nr-chip-txt" onClick={() => elegirDescripcion(s)}>
-              {s.texto}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       <div className={`nr-amt${tipo === "ingreso" ? " in" : ""}${esTransferencia ? " tr" : ""}`}>
-        <label className="nr-q" htmlFor="nr-importe">
+        <label className="solo-lectores" htmlFor="nr-importe">
           {esTransferencia ? tApuntar.cuantoTransferiste : tipo === "ingreso" ? t.app.cuantoRecibiste : t.app.cuantoGastaste}
         </label>
         <span className="nr-cifra">
@@ -655,45 +623,94 @@ export function Apuntar({
         </label>
       ) : null}
 
-      {sugeridas.length > 0 && !esTransferencia ? (
-        <div className="nr-sug" role="group" aria-label={t.app.categoria}>
-          {sugeridas.map((sc) => {
-            const Icono = iconoLucide(sc.icono);
-            return (
-              <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => setSubcategoria(subcategoria === sc.id ? "" : sc.id)}>
-                <span className="nr-chip-ic" style={{ background: colorSeguro(sc.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
-                  <Icono size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
-                </span>
-                {sc.nombre}
-              </button>
-            );
-          })}
+      <input
+        className="nr-desc"
+        aria-label={t.app.descripcion}
+        value={descripcion}
+        onChange={(e) => setDescripcion(e.target.value)}
+        onKeyDown={alTeclear}
+        placeholder={t.app.descripcionEj}
+        maxLength={120}
+        autoComplete="off"
+      />
+      {descSugeridas.length > 0 && !esTransferencia ? (
+        <div className="nr-desc-sug" role="group" aria-label={tApuntar.sugerencias}>
+          {descSugeridas.map((s) => (
+            <button key={s.normalizado} type="button" className="nr-chip nr-chip-txt" onClick={() => elegirDescripcion(s)}>
+              {s.texto}
+            </button>
+          ))}
         </div>
       ) : null}
 
-      <div className="nr-sel">
-        <label className={`cap-sel${cuenta ? " on" : ""}`}>
-          <CreditCard aria-hidden={true} focusable={false} />
-          <select
-            aria-label={esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}
-            value={cuenta}
-            disabled={cuentas === null || pataFija}
-            title={laCuenta?.nombre}
-            onChange={(e) => cambiarCuenta(e.target.value)}
-            onKeyDown={alTeclear}
-          >
-            <option value="">{cuentas === null && !fallo ? t.cargando : esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}</option>
-            {opcionesCuenta.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre} · {c.divisa}
-                {c.archivada ? ` · ${tCuentas.archivada}` : ""}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden={true} focusable={false} />
-        </label>
-        {esTransferencia ? (
-          pataFija ? null : (
+      <Campo nombre={t.app.fecha}>
+        <div className="nr-dias" role="group" aria-label={t.app.fecha} onKeyDown={alTeclear}>
+          {[tApuntar.hoy, tApuntar.ayer, tApuntar.anteayer].map((nombre, i) => (
+            <button key={nombre} type="button" className="nr-dia-b" aria-pressed={fecha === dias[i]} onClick={() => setFecha(dias[i]!)}>
+              {nombre}
+            </button>
+          ))}
+          <label className={`nr-dia${otroDia ? " on" : ""}`}>
+            <Calendar aria-hidden={true} focusable={false} />
+            {otroDia ? <span aria-hidden="true">{dayLabel(fecha)}</span> : null}
+            <input
+              ref={dateRef}
+              type="date"
+              aria-label={t.app.fecha}
+              value={fecha}
+              max={todayKey()}
+              onChange={(e) => setFecha(e.target.value || todayKey())}
+              onClick={abrirCalendario}
+              required
+            />
+          </label>
+        </div>
+      </Campo>
+
+      {esTransferencia ? null : (
+        <Campo nombre={t.app.categoria}>
+          <div className="nr-sug" role="group" aria-label={t.app.categoria}>
+            {sugeridas.map((sc) => {
+              const Icono = iconoLucide(sc.icono);
+              return (
+                <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => setSubcategoria(subcategoria === sc.id ? "" : sc.id)}>
+                  <span className="nr-chip-ic" style={{ background: colorSeguro(sc.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
+                    <Icono size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
+                  </span>
+                  {sc.nombre}
+                </button>
+              );
+            })}
+            <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
+          </div>
+        </Campo>
+      )}
+
+      <div className="nr-dos">
+        <Campo nombre={esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}>
+          <label className={`cap-sel${cuenta ? " on" : ""}`}>
+            <CreditCard aria-hidden={true} focusable={false} />
+            <select
+              aria-label={esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}
+              value={cuenta}
+              disabled={cuentas === null || pataFija}
+              title={laCuenta?.nombre}
+              onChange={(e) => cambiarCuenta(e.target.value)}
+              onKeyDown={alTeclear}
+            >
+              <option value="">{cuentas === null && !fallo ? t.cargando : esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}</option>
+              {opcionesCuenta.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre} · {c.divisa}
+                  {c.archivada ? ` · ${tCuentas.archivada}` : ""}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden={true} focusable={false} />
+          </label>
+        </Campo>
+        {esTransferencia && !pataFija ? (
+          <Campo nombre={tApuntar.hacia}>
             <label className={`cap-sel${destino ? " on" : ""}`}>
               <CreditCard aria-hidden={true} focusable={false} />
               <select aria-label={tApuntar.hacia} value={destino} disabled={cuentas === null} title={elDestino?.nombre} onChange={(e) => setDestino(e.target.value)} onKeyDown={alTeclear}>
@@ -708,10 +725,8 @@ export function Apuntar({
               </select>
               <ChevronDown aria-hidden={true} focusable={false} />
             </label>
-          )
-        ) : (
-          <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
-        )}
+          </Campo>
+        ) : null}
       </div>
 
       {fallo ? (
@@ -722,7 +737,6 @@ export function Apuntar({
           </button>
         </p>
       ) : null}
-      <p className="nr-nota">{pataFija ? tApuntar.soloNotaYFecha : enLaNube ? tApuntar.nota : t.app.apuntarNota}</p>
       {error ? (
         <p className="err" role="alert">
           {error}
@@ -740,6 +754,7 @@ export function Apuntar({
           </button>
         )}
       </div>
+      <p className="nr-nota">{pataFija ? tApuntar.soloNotaYFecha : enLaNube ? tApuntar.nota : t.app.apuntarNota}</p>
       {conIA && !favs.motivo ? (
         <button className="nr-fav-guardar" type="button" onClick={guardarComoFavorito} disabled={faltanCuentas}>
           <Star aria-hidden={true} focusable={false} />

@@ -6,11 +6,14 @@
  *   al botón que la abrió.
  * - Esc cierra solo la de arriba. Tocar fuera la cierra.
  * - Lo de detrás no se desplaza.
+ * - Se pinta en `<body>`, no dentro de quien la abre: un detalle pegado al costado (`position: sticky`) la dejaba debajo de
+ *   la barra del título. El ojo que tapa los montos vive en `.app`, así que se copia al fondo de la hoja.
  * - Con el teclado del teléfono abierto ocupa lo que queda a la vista (`visualViewport`), no lo que hay detrás del teclado.
  *
  * Abrirla y cerrarla es cosa del historial (`nav()` en `navegacion.ts`): así Atrás la cierra.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 
 interface Abierta {
   el: HTMLElement;
@@ -155,13 +158,16 @@ export function Hoja({ etiqueta, etiquetadaPor, onClose, onSubmit, className, fo
   cerrar.current = onClose;
   // Al pintarse por primera vez el foco sigue donde estaba.
   const [abridor] = useState(quienAbre);
+  const [tapada, setTapada] = useState(false);
+  useLayoutEffect(() => setTapada(document.querySelector(".app.hideamt") !== null), []);
 
   useEffect(() => {
     const el = caja.current!;
     const esta: Abierta = { el, cerrar: () => cerrar.current() };
     apilar(esta);
     const soltar = ajustarAlTeclado(el.parentElement!);
-    (inicial?.current ?? enfocables(el)[0] ?? el).focus();
+    // Un campo con `autoFocus` ya tiene el foco: no se le quita.
+    if (inicial?.current || !el.contains(document.activeElement)) (inicial?.current ?? enfocables(el)[0] ?? el).focus();
     return () => {
       soltar();
       desapilar(esta);
@@ -179,8 +185,8 @@ export function Hoja({ etiqueta, etiquetadaPor, onClose, onSubmit, className, fo
     "aria-labelledby": etiquetadaPor,
     tabIndex: -1,
   } as const;
-  return (
-    <div className={fondo ? `modal ${fondo}` : "modal"} onClick={(e) => e.target === e.currentTarget && onClose()}>
+  const hoja = (
+    <div className={`modal${fondo ? ` ${fondo}` : ""}${tapada ? " hideamt" : ""}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
       {onSubmit ? (
         <form
           {...comun}
@@ -199,4 +205,7 @@ export function Hoja({ etiqueta, etiquetadaPor, onClose, onSubmit, className, fo
       )}
     </div>
   );
+  // Sin página (las pruebas que pintan a texto) no hay adónde llevarla.
+  const pagina = typeof document === "undefined" ? null : document.body;
+  return pagina ? createPortal(hoja, pagina) : hoja;
 }

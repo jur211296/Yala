@@ -18,12 +18,15 @@
  * Accesible como un combobox con lista: flechas para moverse, Intro para abrir, Esc para cerrar.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { CreditCard, X } from "lucide-react";
 import { texts } from "../i18n";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { anotarReciente, borrarRecientes, getJson, recientes, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
 import { dayLabel, money, named } from "./format";
 import { Icons } from "./icons";
 import { Hoja } from "./Hoja";
+import { Gota } from "./mascota/Gota";
+import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Detalle, recordar, useRegistro, type FiltroInicial } from "./Registros";
 
 const t = texts();
@@ -41,7 +44,26 @@ interface Item {
   hint?: string;
   amount?: ReactNode;
   icon?: ReactNode;
+  /** El ícono ya trae su círculo. */
+  circulo?: boolean;
   run: () => void;
+}
+
+/** El círculo de color de una cuenta, una categoría o un registro, como en su lista. */
+function Circulo({ color, children }: { color: string | null; children: ReactNode }) {
+  return (
+    <span className="kic color" style={{ background: colorSeguro(color, COLOR_POR_DEFECTO) }} aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+function deSimbolo(icono: string | null, color: string | null): ReactNode {
+  const Icono = iconoLucide(icono);
+  return (
+    <Circulo color={color}>
+      <Icono aria-hidden={true} focusable={false} />
+    </Circulo>
+  );
 }
 
 /** Sin tildes ni mayúsculas: «cafe» encuentra «Café». */
@@ -117,7 +139,8 @@ export function Busqueda({
     const id = window.setTimeout(() => {
       getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ periodo: "todo", texto: text })}`).then(
         (p) => mine === seq.current && setRecords(p.movimientos),
-        () => mine === seq.current && setRecords([]),
+        // Sin respuesta no se sabe si hay: queda «Ver todos los registros».
+        () => mine === seq.current && setRecords(null),
       ).finally(() => mine === seq.current && setSearching(false));
     }, 250);
     return () => window.clearTimeout(id);
@@ -157,6 +180,12 @@ export function Busqueda({
         group: t.bus.cuentas,
         label: c.nombre,
         hint: [repetida ? c.divisa : null, c.archivada ? tr.archivada : null].filter(Boolean).join(" · ") || undefined,
+        circulo: true,
+        icon: (
+          <Circulo color={c.color}>
+            <CreditCard aria-hidden={true} focusable={false} />
+          </Circulo>
+        ),
         run: conTexto(() => onRegistros({ cuenta: c.id })),
       });
     }
@@ -170,12 +199,14 @@ export function Busqueda({
         group: t.bus.categorias,
         label: (sub ?? c).nombre,
         hint: sub ? c.nombre : undefined,
+        circulo: true,
+        icon: deSimbolo(sub?.icono ?? c.icono, sub?.color ?? c.color),
         run: conTexto(() => onRegistros({ categoria: (sub ?? c).id })),
       });
       n += 1;
     }
     for (const b of budgets.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
-      out.push({ id: `p-${b.id}`, group: t.bus.presupuestos, label: b.nombre, run: () => onGo("presupuestos") });
+      out.push({ id: `p-${b.id}`, group: t.bus.presupuestos, label: b.nombre, icon: Icons.presupuestos, run: () => onGo("presupuestos") });
     }
     for (const m of (records ?? []).slice(0, MAX_PER_GROUP)) {
       out.push({
@@ -183,6 +214,8 @@ export function Busqueda({
         group: t.bus.registros,
         label: m.nota || t.app.detalle,
         hint: [dayLabel(m.fecha), m.categoria].filter(Boolean).join(" · "),
+        circulo: true,
+        icon: deSimbolo(m.icono, m.color),
         amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{money(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
         run: conTexto(() => {
           recordar(m);
@@ -190,7 +223,8 @@ export function Busqueda({
         }),
       });
     }
-    if (text.length >= 2) {
+    // Buscado ya en todo el tiempo y sin ninguno, Registros tampoco los tendría.
+    if (text.length >= 2 && (records === null || records.length > 0)) {
       out.push({ id: "r-all", group: t.bus.registros, label: t.bus.verTodos(text), icon: Icons.registros, run: conTexto(() => onRegistros({ texto: text })) });
     }
     return out;
@@ -236,6 +270,9 @@ export function Busqueda({
             onKeyDown={onKey}
           />
           <kbd>Esc</kbd>
+          <button className="ib" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+            <X aria-hidden={true} focusable={false} />
+          </button>
         </div>
         {/* Pulsar un resultado no le quita el foco al campo: al volver del detalle se sigue escribiendo. */}
         <div className="klist" id="klist" role="listbox" aria-label={t.bus.abrir} onMouseDown={(e) => e.preventDefault()}>
@@ -257,7 +294,7 @@ export function Busqueda({
                   onMouseMove={() => setActive(i)}
                   onClick={() => it.run()}
                 >
-                  {it.icon ?? <span className="kdot" aria-hidden="true" />}
+                  {it.circulo ? it.icon : <span className="kic">{it.icon}</span>}
                   <span className="t">
                     <b>{it.label}</b>
                     {it.hint ? <span>{it.hint}</span> : null}
@@ -268,7 +305,12 @@ export function Busqueda({
             );
           })}
           {q.trim() && !solo && searching ? <p className="kstate">{t.bus.buscando}</p> : null}
-          {q.trim() && !searching && items.length === 0 ? <p className="kstate">{t.bus.sinResultados(q.trim())}</p> : null}
+          {q.trim() && !searching && items.length === 0 ? (
+            <div className="knada" role="status">
+              <Gota estado="ayuda" lado={64} mov="gesto" />
+              <p>{t.bus.sinResultados(q.trim())}</p>
+            </div>
+          ) : null}
         </div>
         <p className="khelp">{t.bus.ayuda}</p>
       </Hoja>

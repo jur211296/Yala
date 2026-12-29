@@ -1,57 +1,247 @@
-/* «Nuevo registro», lote 18: días a un toque, divisa, descripciones sugeridas, selector de categoría y dos botones. */
+/* «Nuevo registro» entera: la hoja, el monto, los días, la divisa, las sugerencias, el selector de categoría y la captura con
+   IA. Hasta la pieza 14 del rediseño, parte vivía en `app.css`. */
 
-/* Hoy · Ayer · Anteayer · calendario. */
-.nr-dias {
+/* La hoja, en el orden de la maqueta aprobada (28-dic-2026): 510 px en escritorio, desde abajo en el celular. */
+.sheet.nr {
+  width: min(510px, 100%);
+  gap: 14px;
+  padding: 20px;
+  border-radius: 24px;
+}
+/* Pegada arriba: con el teclado abierto la hoja se desplaza, y la ✕ tiene que seguir a la vista. */
+.nr-h {
+  position: sticky;
+  top: -20px;
+  z-index: 1;
+  margin: -20px -20px 0;
+  padding: 16px 16px 4px 20px;
+  background: var(--sheet);
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nr-h .ib {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+/* Gasto · Ingreso · Transferencia, a todo el ancho: lo elegido, en blanco sólido. */
+.nr-tipo {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--suave);
+}
+.nr-tipo button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.nr-tipo button[aria-pressed="true"] {
+  background: var(--sel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* El monto: 44 px, con su divisa al lado. */
+.nr-amt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+}
+.nr-cifra {
+  max-width: 100%;
+  display: flex;
+  align-items: baseline;
   justify-content: center;
   gap: 6px;
+  border-bottom: 2px solid transparent;
 }
-.nr-dia-b {
-  height: 40px;
-  padding: 0 16px;
+.nr-cifra:focus-within {
+  border-bottom-color: var(--acc);
+}
+.nr-cur {
+  font: 600 28px var(--letra);
+  color: var(--ink2);
+}
+.nr-amt.in .nr-cur {
+  color: var(--in);
+}
+.nr-cifra input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
   border: 0;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: 600 44px/1.15 var(--letra);
+  font-variant-numeric: tabular-nums;
+}
+.nr-cifra input::placeholder {
+  color: color-mix(in srgb, var(--ink2) 70%, transparent);
+}
+.hideamt .nr-cifra {
+  filter: blur(7px);
+}
+
+.nr-desc {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  background: var(--suave);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+}
+.nr-desc::placeholder {
+  color: var(--ink2);
+}
+.nr-desc:focus-visible {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+
+/* Fecha, Categoría y Cuenta: su nombre en chico y el control debajo. */
+.nr-campo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.nr-l {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.nr-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 14px;
+}
+.nr-dos .cap-sel {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--suave);
+  color: var(--ink);
+  font-weight: 500;
+}
+.nr-dos .cap-sel select {
+  flex: 1;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  font-weight: 500;
+}
+.nr-dos .cap-sel svg {
+  color: var(--ink2);
+}
+
+/* Hoy · Ayer · Anteayer · calendario, las categorías sugeridas y las descripciones que ya usaste: lo elegido, en tinte. */
+.nr-dias,
+.nr-sug,
+.nr-sel,
+.nr-desc-sug {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nr-desc-sug {
+  margin-top: -6px;
+}
+.nr-dia-b,
+.nr-dia,
+.nr-chip,
+.nr-sug .cap-sel {
+  height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--suave);
   color: var(--ink);
   font-family: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
-.nr-dia-b[aria-pressed="true"],
-.nr-dias .nr-dia.on {
-  background: var(--fill);
-  color: #fff;
+.nr-chip:has(.nr-chip-ic, .fav-ic) {
+  padding-left: 6px;
 }
-.nr-dia-b:focus-visible {
+.nr-dia {
+  position: relative;
+  padding: 0 12px;
+}
+.nr-dia svg {
+  width: 18px;
+  height: 18px;
+}
+.nr-dia-b[aria-pressed="true"],
+.nr-dia.on,
+.nr-chip[aria-pressed="true"],
+.nr-sug .cap-sel.on {
+  background: var(--tinte);
+  color: var(--acc);
+  font-weight: 600;
+}
+/* El calendario del navegador, encima de la cápsula y transparente: tocarla lo abre. */
+.nr-dia input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.nr-dia-b:focus-visible,
+.nr-chip:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
-.nr-dias .nr-dia {
-  padding: 0 12px;
-  font-size: 15px;
+.nr-chip-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
 }
-
-/* Descripciones que ya usaste. */
-.nr-desc-sug {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: -6px;
-}
-.nr-chip.nr-chip-txt {
-  height: 34px;
-  padding: 0 14px;
+.nr-chip-txt {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nr-chip:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
+.nr-sel .cap-sel select {
+  max-width: 200px;
 }
 
 /* La divisa: el símbolo junto al monto es un selector; la lista del navegador, transparente encima. */
@@ -76,7 +266,7 @@
   padding: 0;
   border: 0;
   opacity: 0;
-  font-size: 16px;
+  font-size: 17px;
   cursor: pointer;
 }
 .nr-cifra .nr-cur:focus-within {
@@ -84,7 +274,7 @@
 }
 .nr-resultado {
   color: var(--ink2);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -128,7 +318,6 @@
   border: 1px solid var(--card-borde);
   border-radius: 18px;
   background: var(--card);
-  text-align: left;
 }
 .nr-cats-buscar {
   height: 40px;
@@ -137,7 +326,7 @@
   align-items: center;
   gap: 8px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  background: var(--suave);
 }
 .nr-cats-buscar:focus-within {
   box-shadow: 0 0 0 2px var(--acc);
@@ -155,7 +344,7 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 17px;
 }
 .nr-cats-lista {
   max-height: min(280px, 40vh);
@@ -165,10 +354,8 @@
 .nr-cats-grupo {
   margin: 8px 8px 2px;
   color: var(--ink2);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-size: 13px;
+  font-weight: 600;
 }
 .nr-cats-op {
   min-height: 42px;
@@ -183,7 +370,7 @@
   cursor: pointer;
 }
 .nr-cats-op.activa {
-  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  background: var(--tinte);
 }
 .nr-cats-op[aria-selected="true"] {
   font-weight: 700;
@@ -205,31 +392,37 @@
 .nr-cats-vacio {
   margin: 12px 8px;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
 }
 
-/* «Guardar» y «Guardar y registrar otro» (en un borrador de la Bandeja, «Guardar cambios»). */
+/* «Guardar» y «Guardar y registrar otro», en una línea si caben (en un borrador de la Bandeja, solo «Guardar cambios»). */
 .nr-botones {
-  width: 100%;
   display: flex;
-  flex-direction: column;
+  flex-flow: row-reverse wrap;
   gap: 8px;
 }
+.nr-enviar,
 .nr-otro {
-  height: 44px;
+  flex: 1 1 auto;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 15px;
+  border-radius: 24px;
 }
-.nr-otro svg {
-  width: 16px;
-  height: 16px;
+.nr-enviar {
+  font-size: 17px;
 }
-.nr-otro:disabled {
-  opacity: 0.6;
-  cursor: default;
+.nr-botones svg {
+  width: 18px;
+  height: 18px;
+}
+.nr-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  text-align: center;
 }
 
 /* Transferencia (escritura directa, parte 2): el monto, sin el color de gasto ni de ingreso. */
@@ -245,23 +438,22 @@
 
 /* «Llegan (USD)»: lo que llegó a la cuenta de destino cuando tiene otra divisa. Vacío, lo convierte la nube. */
 .nr-llegan {
-  width: 100%;
-  max-width: 320px;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 4px 12px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .nr-llegan span {
   color: var(--ink2);
 }
 .nr-llegan input {
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--ink2) 30%, transparent);
-  border-radius: 10px;
-  background: transparent;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--suave);
   color: var(--ink);
   font: inherit;
   font-variant-numeric: tabular-nums;
@@ -274,7 +466,7 @@
 .nr-llegan small {
   grid-column: 1 / -1;
   color: var(--ink2);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* Registros: «Editar» y «Eliminar» bajo el detalle, y la confirmación de borrar en el propio detalle. */
@@ -331,7 +523,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: 6px;
 }
 .nr-ia-t {
@@ -339,8 +530,9 @@
   align-items: center;
   gap: 5px;
   color: var(--acc);
+  margin-right: 4px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .nr-ia-t svg,
 .nr-ia .nr-chip svg,
@@ -354,8 +546,7 @@
   flex: none;
 }
 .nr-ia .nr-chip {
-  padding: 0 14px 0 11px;
-  height: 34px;
+  padding: 0 13px 0 11px;
 }
 .nr-ia .nr-chip:disabled {
   opacity: 0.5;
@@ -400,9 +591,9 @@
   width: 100%;
   box-sizing: border-box;
   padding: 12px 14px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radio-fila);
-  background: var(--card);
+  background: var(--suave);
   color: var(--ink);
   font-family: inherit;
   font-size: 17px;
@@ -456,8 +647,8 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--radio-fila);
-  background: color-mix(in srgb, var(--ink2) 10%, transparent);
-  font-size: 14px;
+  background: var(--suave);
+  font-size: 15px;
   color: var(--ink);
 }
 .ia-cabecera {
@@ -547,19 +738,13 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
 }
 .ia-importe:focus-visible,
 .ia-fecha:focus-visible,
 .ia-desc:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 1px;
-}
-.ia-desc.nr-desc {
-  font-size: 17px;
-  text-align: left;
-  padding: 6px 2px;
-  border-bottom: 1px solid var(--line);
 }
 .ia-etiquetas {
   display: flex;
@@ -573,7 +758,7 @@
   gap: 5px;
   color: var(--ok);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 .ia-guardar {
   align-self: flex-end;
@@ -587,9 +772,30 @@
   background: none;
   color: var(--acc);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .sheet.nr {
+    width: 100%;
+    max-height: min(100%, calc(100dvh - 12px));
+    padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+  .nr-h {
+    top: -16px;
+    margin: -16px -16px 0;
+    padding: 12px 12px 4px 16px;
+  }
+}
+/* Con el alemán o el francés a 390 px, los tres tipos no caben en una línea con la letra normal. */
+@media (max-width: 480px) {
+  .nr-tipo button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
 }
