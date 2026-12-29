@@ -13,9 +13,11 @@
  *
  * Paridad 3/9: bajo «Organización», «Favoritos» abre su hoja (`Favoritos.tsx`) para crearlos, editarlos, ordenarlos,
  * borrarlos o registrar uno en un toque, como Ajustes → Favoritos en la app. Es una capa (`favoritos`): Atrás la cierra.
+ *
+ * «En esta web» lleva también el interruptor de la mascota (`mascota/`): se guarda en este navegador, como el tema.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, EyeOff, Globe, Hash, Languages, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, X } from "lucide-react";
+import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChevronRight, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
@@ -50,6 +52,9 @@ import { SeccionMonedas } from "./Divisas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { tFavoritos } from "../i18n/areas/apuntar";
+import { tMascota } from "../i18n/areas/mascota";
+import { Gota, useGotaVisible } from "./mascota/Gota";
+import { guardarGotaVisible } from "./mascota/mascota";
 import { HojaFavoritos } from "./Favoritos";
 import { HojaAlertas, HojaCorreo } from "./ajustes/CorreoYAlertas";
 import { tCorreo } from "../i18n/areas/correoAlertas";
@@ -131,6 +136,7 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
   const [hideOnOpen, setHideOnOpen] = useState(readHidePref);
   const [idioma, setIdioma] = useState<Lang | "">(chosenLang() ?? "");
   const [tema, setTema] = useState<Tema>(temaElegido);
+  const conGota = useGotaVisible();
   const paso = usePaso();
   const hojaFavoritos = capaDe(paso, "favoritos");
   const hojaPerfil = capaDe(paso, "editar-perfil");
@@ -442,6 +448,21 @@ export function Configurar({ me, onToast, refresco }: { me: Me; onToast: (msg: s
               }}
             />
           </label>
+          {/* La Gota se enciende y se apaga entera, como «Mostrar a Yala IA» en el iPhone; al volver, saluda. */}
+          <label className="aj-fila">
+            {conGota ? (
+              <Gota lado={30} mov="saluda" />
+            ) : (
+              <Cuadro color="#8E8E93">
+                <Droplet {...I} />
+              </Cuadro>
+            )}
+            <span className="aj-t">
+              {tMascota.mostrarGota}
+              <span>{tMascota.mostrarGotaDetalle}</span>
+            </span>
+            <input className="sw" type="checkbox" role="switch" checked={conGota} onChange={(e) => guardarGotaVisible(e.target.checked)} />
+          </label>
           <label className="aj-fila">
             <Cuadro color="#BF5AF2">
               <Palette {...I} />
@@ -593,7 +614,7 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
           <div className="fm-campo fm-col">
             <span>{tp.colorAvatar}</span>
             <div className="fm-colores" role="radiogroup" aria-label={tp.colorAvatar}>
-              <button type="button" role="radio" aria-checked={e.color === null} aria-label={tp.delTema} title={tp.delTema} style={{ background: `linear-gradient(135deg, ${COLOR_DE_FABRICA}, #3730A3)` }} onClick={() => poner("color", null)}>
+              <button type="button" role="radio" aria-checked={e.color === null} aria-label={tp.delTema} title={tp.delTema} style={{ background: COLOR_DE_FABRICA }} onClick={() => poner("color", null)}>
                 {e.color === null ? <Check {...I} /> : null}
               </button>
               {PERFIL_COLORES.map((c) => (
