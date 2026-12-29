@@ -100,15 +100,22 @@ struct ReportAllTimeCompareCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: DS.Spacing.sm) {
-                periodButton(.thisMonth)
-                periodButton(.lastMonth)
+            // Con letra grande no caben a la par («Este…» · «Mes…»): uno debajo del otro.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.sm) { periodButtons }
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) { periodButtons }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .solidCard(padding: DS.Spacing.lg, radius: DS.Radius.lg)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("report_all_time_card")
+    }
+
+    @ViewBuilder
+    private var periodButtons: some View {
+        periodButton(.thisMonth)
+        periodButton(.lastMonth)
     }
 
     private func periodButton(_ period: DetailPeriod) -> some View {

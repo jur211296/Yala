@@ -29,6 +29,11 @@ struct FinancialReportView: View {
     @State private var comparativaDiaVisto: Date?
     /// El alto de la página, para que el fondo de la cabecera de chips sea el mismo tramo del degradado de la pantalla.
     @State private var reportPageHeight: CGFloat = 0
+    /// El ancho de la página, para saber si el título cabe en la barra de navegación (`ReportTitleLogic`).
+    @State private var reportPageWidth: CGFloat = 0
+    /// Dónde acaba la barra de navegación. Solo se mide con el título propio: con el del sistema cambia en cada fotograma del
+    /// scroll y repintaría la página entera.
+    @State private var reportPageTop: CGFloat = 0
 
     // MARK: - Environment
 
@@ -47,6 +52,7 @@ struct FinancialReportView: View {
     @ScaledMetric(relativeTo: .caption) private var previousColumnWidth: CGFloat = 96
     /// Ventana ancha: el monto anterior va en su columna. Se lee aquí, fuera de la tabla.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Queries
 
@@ -92,8 +98,7 @@ struct FinancialReportView: View {
             // raíz, no lo hacía). La guía va dentro del scroll, como `StatsGuideSlot` en Estadísticas.
             tabContentWithChips
                 .yalaScreenBackground()
-                .navigationTitle(L10n.Report.title)
-                .navigationBarTitleDisplayMode(.large)
+                .modifier(ReportNavigationTitle(isOwn: ownTitle != nil))
                 .prefersToolbarItemsInVerticalBar()
                 .toolbar {
                     reportToolbar
@@ -179,9 +184,22 @@ struct FinancialReportView: View {
     private var tabContentWithChips: some View {
         tabContent
             .environment(\.reportChipsHeader, chipsHeader)
+            .environment(\.reportOwnTitle, ownTitle)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { reportPageWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) { [isOwn = ownTitle != nil] proxy in
+                isOwn ? proxy.frame(in: .global).minY : 0
+            } action: { reportPageTop = $0 }
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.frame(in: .global).maxY + proxy.safeAreaInsets.bottom
             } action: { reportPageHeight = $0 }
+    }
+
+    /// El título, cuando no cabe en la línea que le da la barra de navegación; `nil` si cabe y lo pinta el sistema.
+    private var ownTitle: ReportOwnTitle? {
+        ReportTitleLogic.fontSize(title: L10n.Report.title, pageWidth: reportPageWidth, typeSize: dynamicTypeSize)
+            .map { ReportOwnTitle(text: L10n.Report.title, fontSize: $0, pageTop: reportPageTop) }
     }
 
     /// Con una sola pestaña visible (Solo Gastos) no hay barra: el contenido arranca arriba, sin reservar sitio.
@@ -613,6 +631,78 @@ extension View {
     }
 }
 
+// MARK: - El título cuando no cabe en la barra
+
+/// El título grande de la barra de navegación es de una línea: con texto de accesibilidad «Reportes financieros» salía
+/// «Reportes fi…» (YAL-816). Si no cabe, lo pinta el contenido, arriba del todo y en las líneas que haga falta; si cabe, lo
+/// sigue pintando la barra y no cambia nada.
+enum ReportTitleLogic {
+    /// El margen que la barra deja a cada lado del título: 16 pt, y 20 en los iPhone grandes.
+    static func sideMargin(pageWidth: CGFloat) -> CGFloat { pageWidth < 414 ? 16 : 20 }
+
+    /// El tamaño del título propio, o `nil` si cabe en la barra. Encoge solo si una palabra suelta no cabe a lo ancho
+    /// («Finanzberichte» en un iPhone SE con el texto al máximo): partida por la mitad no se lee.
+    static func fontSize(title: String, pageWidth: CGFloat, typeSize: DynamicTypeSize) -> CGFloat? {
+        let room = pageWidth - sideMargin(pageWidth: pageWidth) * 2
+        guard room > 0 else { return nil }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        let size = UIFont.preferredFont(forTextStyle: .largeTitle, compatibleWith: traits).pointSize
+        guard width(of: title, size: size) > room else { return nil }
+        let words = title.split(separator: " ").map(String.init)
+        var fitting = size
+        while fitting > 1, words.contains(where: { width(of: $0, size: fitting) > room }) { fitting -= 1 }
+        return fitting
+    }
+
+    static func width(of text: String, size: CGFloat) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .bold)]).width
+    }
+}
+
+struct ReportOwnTitle: Equatable {
+    let text: String
+    let fontSize: CGFloat
+    /// Dónde acaba la barra de navegación, en coordenadas de la ventana.
+    let pageTop: CGFloat
+}
+
+extension EnvironmentValues {
+    /// `nil` fuera de Reportes o si el título cabe en la barra de navegación.
+    @Entry var reportOwnTitle: ReportOwnTitle?
+}
+
+/// El título de la barra: grande, como siempre, o ninguno si lo pinta el contenido. Con el propio la barra tiene un alto
+/// fijo, así que no hay umbral entre título grande y compacto en el que rebotar.
+private struct ReportNavigationTitle: ViewModifier {
+    let isOwn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(L10n.Report.title)
+            .navigationBarTitleDisplayMode(isOwn ? .inline : .large)
+            .toolbar(removing: isOwn ? .title : nil)
+    }
+}
+
+private struct ReportOwnTitleView: View {
+    let title: ReportOwnTitle
+
+    var body: some View {
+        Text(title.text)
+            // A11Y-DT: el tamaño del título grande de la barra con este tamaño de texto, medido en `ReportTitleLogic`.
+            .font(.system(size: title.fontSize, weight: .bold))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, DS.Spacing.sm)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("report_own_title")
+            // Se apaga al llegar a la barra: ahí se fija la cabecera de chips, y su fondo la quitaría de golpe.
+            .visualEffect { [top = title.pageTop] content, proxy in
+                content.opacity(min(1, max(0, (proxy.frame(in: .global).maxY - top) / 48)))
+            }
+    }
+}
+
 // MARK: - Cabecera de chips dentro del scroll
 
 /// La barra «Comparativa / Flujo de caja» y el alto de la página, que `FinancialReportView` deja en el entorno de sus
@@ -633,7 +723,8 @@ extension EnvironmentValues {
 /// Por qué no una barra de la pantalla: colgada bajo la barra de navegación (`safeAreaBar` o `safeAreaInset`), su sitio
 /// depende de si el título está grande o compacto, y al moverse cambia el área segura del scroll, que es justo lo que
 /// UIKit mira para decidir el título. Sostenido en ese umbral, el título y toda la parte de arriba saltaban 52 pt una y
-/// otra vez. Dentro del scroll, el título se pliega como en el Panel y la barra no toca el área segura.
+/// otra vez. Dentro del scroll, el título se pliega como en el Panel y la barra no toca el área segura. El título que no
+/// cabe en la barra de navegación va también aquí dentro, por lo mismo (`ReportTitleLogic`).
 ///
 /// La cabecera lleva debajo el mismo tramo del fondo de la pantalla, desde arriba del todo: fija, tapa las filas que
 /// pasan por detrás y por encima de ella (S2 del replanteo del flujo de caja, 18-nov-2026: no se leen detrás de las
@@ -644,16 +735,25 @@ struct ReportChipsHeaderStack<Content: View>: View {
     @ViewBuilder let content: Content
 
     @Environment(\.reportChipsHeader) private var header
+    @Environment(\.reportOwnTitle) private var ownTitle
 
     var body: some View {
-        LazyVStack(spacing: DS.Spacing.none, pinnedViews: [.sectionHeaders]) {
-            Section {
-                content
-            } header: {
-                if let header {
-                    header.bar
-                        .padding(.horizontal, -horizontalBleed)
-                        .background { ReportChipsHeaderBackground(pageHeight: header.pageHeight) }
+        VStack(spacing: DS.Spacing.none) {
+            // Va fuera de la cabecera fija, así que se va con el contenido, y por encima de su fondo, que llega hasta arriba.
+            if let ownTitle {
+                ReportOwnTitleView(title: ownTitle)
+                    .padding(.horizontal, DS.Spacing.lg - horizontalBleed)
+                    .zIndex(1)
+            }
+            LazyVStack(spacing: DS.Spacing.none, pinnedViews: [.sectionHeaders]) {
+                Section {
+                    content
+                } header: {
+                    if let header {
+                        header.bar
+                            .padding(.horizontal, -horizontalBleed)
+                            .background { ReportChipsHeaderBackground(pageHeight: header.pageHeight) }
+                    }
                 }
             }
         }
