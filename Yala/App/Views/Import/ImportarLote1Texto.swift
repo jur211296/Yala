@@ -50,6 +50,11 @@ extension L10n {
 
         static func looseTransfers(_ count: Int) -> String { counted("loose", count) }
 
+        // MARK: Categorías que no existen (REG-56)
+
+        /// «2 registros entran sin categoría: no encontramos la suya entre las tuyas.»
+        static func uncategorized(_ count: Int) -> String { counted("uncategorized", count) }
+
         // MARK: Fechas (H10)
 
         /// «Las fechas se leen como día/mes, el orden de tu teléfono: 03/04/2026 es el 3 abr 2026.»

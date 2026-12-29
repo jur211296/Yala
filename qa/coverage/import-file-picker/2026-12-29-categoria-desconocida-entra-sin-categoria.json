@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "YAL-822-CATEGORIA-DESCONOCIDA",
+    "YAL-822-PARIDAD-IMPORTAR-CONCILIAR"
+  ],
+  "coverage": "2026-12-29 (card YAL-822): importar una fila con una categoría o subcategoría que no existe, con «Crear categorías nuevas» apagado, la guarda sin categoría y la vista previa dice cuántas son; encendido, se crean como siempre. Es la misma regla que Yala web. unit:YalaTests/ParidadImportarConciliar/ParidadImportarTests (saldo inicial, devolución, transferencia, etiqueta y hora, categoría desconocida, otra moneda, año de dos cifras) y ParidadConciliarTests (viernes y lunes, «¿Son el mismo gasto?», el mes anterior, monto del banco, signos y días); los mismos casos en la web, en webapp/test/paridad-importar-conciliar. unit:YalaTests/UXAudit22Lote7LogicTests (una fila mala no para el archivo). unit:YalaTests/CSVImportCategoryNatureTests.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/Utils/TransactionCSVImportService.swift",
+    "Yala/App/Logic/ImportPreviewLogic.swift",
+    "Yala/App/Views/Import/ImportPreviewSheet.swift",
+    "Yala/App/Views/Import/ImportarLote1Texto.swift"
+  ]
+}

@@ -7218,7 +7218,7 @@
 "import.columns.exampleCategory" = "Eten";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "Staan er categorieën in het bestand die je niet hebt, dan maken we die aan bij het importeren.";
-"import.createCategories.off" = "Alleen rijen met categorieën die je al hebt, komen erin. De rest laten we je zien voor het importeren.";
+"import.createCategories.off" = "Staan er categorieën in het bestand die je niet hebt, dan komen die rijen zonder categorie binnen. Vóór het importeren zeggen we hoeveel het er zijn.";
 "import.preview.title" = "Controleer voor het importeren";
 "import.preview.summary" = "We importeren %1$@ in %2$@.";
 "import.preview.range" = "Van %1$@ tot %2$@";
@@ -7236,9 +7236,6 @@
 "import.error.amount" = "Rij %1$d: ‘%2$@’ is geen bedrag. Schrijf een getal, met een minteken bij een uitgave: -50.00.";
 "import.error.currency" = "Rij %1$d: de valuta ‘%2$@’ kennen we niet. Gebruik de code van drie letters, zoals PEN of USD.";
 "import.error.currencyMismatch" = "Rij %1$d: staat in %2$@, maar de gekozen rekening is in %3$@.";
-"import.error.emptyCategory" = "Rij %1$d: de categorie ontbreekt.";
-"import.error.emptySubcategory" = "Rij %1$d: de subcategorie ontbreekt.";
-"import.error.unknownCategory" = "Rij %1$d: gebruikt de categorie ‘%2$@’, die niet bestaat. Zet ‘%3$@’ aan of pas het aan in het bestand.";
 "import.error.unknownSubcategory" = "Rij %1$d: de subcategorie ‘%3$@’ bestaat niet in ‘%2$@’. Zet ‘%4$@’ aan of pas het aan in het bestand.";
 "import.error.missingAccount" = "Rij %1$d: je hebt geen rekening voor %2$@ gekozen.";
 "import.error.xlsxOpen" = "We konden het Excel-bestand niet openen. Sla het opnieuw op als .xlsx en probeer het nog eens.";

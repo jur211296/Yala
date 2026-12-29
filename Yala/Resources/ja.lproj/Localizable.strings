@@ -7218,7 +7218,7 @@
 "import.columns.exampleCategory" = "食費";
 "import.columns.exampleSubcategory" = "外食";
 "import.createCategories.on" = "ファイルに、まだないカテゴリーが含まれている場合は、インポート時に作成します。";
-"import.createCategories.off" = "すでにあるカテゴリの行だけを取り込みます。それ以外はインポート前に表示します。";
+"import.createCategories.off" = "ファイルに持っていないカテゴリがある場合、その行はカテゴリなしで入ります。インポートの前に件数をお知らせします。";
 "import.preview.title" = "インポート前に確認";
 "import.preview.summary" = "%1$@を%2$@にインポートします。";
 "import.preview.range" = "%1$@〜%2$@";
@@ -7236,9 +7236,6 @@
 "import.error.amount" = "%1$d行目：「%2$@」は金額ではありません。数字を入れ、支出ならマイナスを付けてください（例：-50.00）。";
 "import.error.currency" = "%1$d行目：通貨「%2$@」がわかりません。PEN や USD のような3文字のコードを使ってください。";
 "import.error.currencyMismatch" = "%1$d行目：%2$@ですが、選んだ口座は%3$@です。";
-"import.error.emptyCategory" = "%1$d行目：カテゴリがありません。";
-"import.error.emptySubcategory" = "%1$d行目：サブカテゴリがありません。";
-"import.error.unknownCategory" = "%1$d行目：存在しないカテゴリ「%2$@」が使われています。「%3$@」をオンにするか、ファイルで変更してください。";
 "import.error.unknownSubcategory" = "%1$d行目：サブカテゴリ「%3$@」は「%2$@」にありません。「%4$@」をオンにするか、ファイルで変更してください。";
 "import.error.missingAccount" = "%1$d行目：%2$@の口座が選ばれていません。";
 "import.error.xlsxOpen" = "Excel ファイルを開けませんでした。.xlsx で保存し直して、もう一度お試しください。";

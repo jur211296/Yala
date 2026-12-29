@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d transacties zijn niet geïmporteerd omdat ze er al waren.";
 "importarLote1.undo.inProgress" = "Import ongedaan maken… %1$d van %2$d";
 "importarLote1.duplicates.allAlready" = "Alles uit dit bestand staat al in je rekeningen: er is niets nieuws om te importeren.";
+"importarLote1.uncategorized.one" = "1 boeking komt binnen zonder categorie: we vonden de hare niet tussen de jouwe.";
+"importarLote1.uncategorized.other" = "%d boekingen komen binnen zonder categorie: we vonden de hunne niet tussen de jouwe.";

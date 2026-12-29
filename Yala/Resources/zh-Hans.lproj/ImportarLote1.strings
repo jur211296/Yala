@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d 条记录已存在，未导入。";
 "importarLote1.undo.inProgress" = "正在撤销导入… %1$d / %2$d";
 "importarLote1.duplicates.allAlready" = "这个文件里的内容都已在你的账户中，没有新的可导入。";
+"importarLote1.uncategorized.one" = "1 条记录将不带类别导入：在你的类别中没有找到对应的。";
+"importarLote1.uncategorized.other" = "%d 条记录将不带类别导入：在你的类别中没有找到对应的。";

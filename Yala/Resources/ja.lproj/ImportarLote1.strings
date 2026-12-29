@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d件はすでにあったため取り込みませんでした。";
 "importarLote1.undo.inProgress" = "取り込みを取り消しています… %1$d / %2$d";
 "importarLote1.duplicates.allAlready" = "このファイルの内容はすべて口座にあります。新しく取り込むものはありません。";
+"importarLote1.uncategorized.one" = "1 件はカテゴリなしで入ります：該当するカテゴリが見つかりませんでした。";
+"importarLote1.uncategorized.other" = "%d 件はカテゴリなしで入ります：該当するカテゴリが見つかりませんでした。";

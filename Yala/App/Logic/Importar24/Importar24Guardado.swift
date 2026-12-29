@@ -198,9 +198,11 @@ enum Importar24Guardado {
                 tabla, destination: .account(provisional), in: aparte, preferredCode: preferida,
                 allowCreatingNewCategories: true, skippingInvalidRows: true))
             let filas = resultado.drafts.enumerated().map { indice, fila in
-                FilaDeTabla(
+                // Una fila sin categoría en el archivo entra sin ella (REG-56).
+                let categoria = fila.subcategory?.name ?? L10n.Report.uncategorized
+                return FilaDeTabla(
                     id: indice, fecha: fila.date, monto: NSDecimalNumber(decimal: fila.amount).doubleValue,
-                    nota: fila.note ?? fila.subcategory.name, categoria: fila.subcategory.name,
+                    nota: fila.note ?? categoria, categoria: categoria,
                     moneda: fila.normalizedCurrencyCode)
             }
             return VistaDeTabla(tabla: tabla, filas: filas, moneda: moneda)

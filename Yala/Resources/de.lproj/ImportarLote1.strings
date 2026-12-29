@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d Einträge wurden nicht importiert, weil sie schon da waren.";
 "importarLote1.undo.inProgress" = "Import wird rückgängig gemacht … %1$d von %2$d";
 "importarLote1.duplicates.allAlready" = "Alles aus dieser Datei ist schon in deinen Konten: Es gibt nichts Neues zu importieren.";
+"importarLote1.uncategorized.one" = "1 Eintrag kommt ohne Kategorie: Wir haben seine nicht bei deinen gefunden.";
+"importarLote1.uncategorized.other" = "%d Einträge kommen ohne Kategorie: Wir haben ihre nicht bei deinen gefunden.";

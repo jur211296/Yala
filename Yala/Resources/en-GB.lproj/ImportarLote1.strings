@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d records weren't imported because they were already there.";
 "importarLote1.undo.inProgress" = "Undoing the import… %1$d of %2$d";
 "importarLote1.duplicates.allAlready" = "Everything in this file is already in your accounts: there's nothing new to import.";
+"importarLote1.uncategorized.one" = "1 record goes in without a category: we couldn't find its category among yours.";
+"importarLote1.uncategorized.other" = "%d records go in without a category: we couldn't find theirs among yours.";

@@ -7207,7 +7207,7 @@
 "import.columns.exampleCategory" = "Alimentation";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "Si le fichier contient des catégories que tu n'as pas, on les crée à l'importation.";
-"import.createCategories.off" = "Seules les lignes avec des catégories que tu as déjà entrent. On te montre les autres avant l'importation.";
+"import.createCategories.off" = "Si le fichier contient des catégories que tu n'as pas, ces lignes entrent sans catégorie. On te dit combien avant d'importer.";
 "import.preview.title" = "Vérifie avant d'importer";
 "import.preview.summary" = "On va importer %1$@ dans %2$@.";
 "import.preview.range" = "Du %1$@ au %2$@";
@@ -7225,9 +7225,6 @@
 "import.error.amount" = "Ligne %1$d : « %2$@ » n'est pas un montant. Écris un nombre, avec un signe moins pour une dépense : -50.00.";
 "import.error.currency" = "Ligne %1$d : on ne connaît pas la monnaie « %2$@ ». Utilise son code à trois lettres, comme PEN ou USD.";
 "import.error.currencyMismatch" = "Ligne %1$d : elle est en %2$@, mais le compte choisi est en %3$@.";
-"import.error.emptyCategory" = "Ligne %1$d : la catégorie manque.";
-"import.error.emptySubcategory" = "Ligne %1$d : la sous-catégorie manque.";
-"import.error.unknownCategory" = "Ligne %1$d : elle utilise la catégorie « %2$@ », qui n'existe pas. Active « %3$@ » ou modifie-la dans le fichier.";
 "import.error.unknownSubcategory" = "Ligne %1$d : la sous-catégorie « %3$@ » n'existe pas dans « %2$@ ». Active « %4$@ » ou modifie-la dans le fichier.";
 "import.error.missingAccount" = "Ligne %1$d : tu n'as choisi aucun compte pour %2$@.";
 "import.error.xlsxOpen" = "Impossible d'ouvrir le fichier Excel. Enregistre-le à nouveau en .xlsx et réessaie.";
