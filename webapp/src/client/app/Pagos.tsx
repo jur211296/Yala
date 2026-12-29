@@ -62,7 +62,7 @@ function cuando(dias: number): string | null {
   return null;
 }
 
-function freq(f: string, cada: number): string {
+export function freq(f: string, cada: number): string {
   if (cada > 1 && t.pag.unidades[f]) return t.pag.cada(cada, t.pag.unidades[f]!);
   return t.pag.frecuencia[f] ?? f;
 }

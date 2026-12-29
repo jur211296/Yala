@@ -54,7 +54,7 @@ function compacto(v: number): string {
 }
 
 /** El ancho de la caja, medido. */
-function useAncho(): [React.RefObject<HTMLDivElement | null>, number] {
+export function useAncho(): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [ancho, setAncho] = useState(0);
   useEffect(() => {
@@ -70,7 +70,7 @@ function useAncho(): [React.RefObject<HTMLDivElement | null>, number] {
 }
 
 /** Qué etiquetas del eje se escriben: como mucho `max`, repartidas, siempre la primera y la última. */
-function visibles(n: number, max: number): Set<number> {
+export function visibles(n: number, max: number): Set<number> {
   if (n <= max) return new Set(Array.from({ length: n }, (_, i) => i));
   const out = new Set<number>([0, n - 1]);
   const paso = (n - 1) / (max - 1);
@@ -79,7 +79,7 @@ function visibles(n: number, max: number): Set<number> {
 }
 
 /** La marca del tramo activo: puntero, toque y teclado. */
-function useActivo(n: number, x0: number, paso: number) {
+export function useActivo(n: number, x0: number, paso: number) {
   const [activo, setActivo] = useState<number | null>(null);
   const desde = (e: PointerEvent<HTMLDivElement>) => {
     const caja = e.currentTarget.getBoundingClientRect();
@@ -110,7 +110,7 @@ function useActivo(n: number, x0: number, paso: number) {
   };
 }
 
-function Tabla({ titulo, columna, etiquetas, series, formato }: Props) {
+export function Tabla({ titulo, columna, etiquetas, series, formato }: Props) {
   return (
     <table className="solo-lectores">
       <caption>{titulo}</caption>

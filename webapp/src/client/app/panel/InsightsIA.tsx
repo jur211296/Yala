@@ -95,7 +95,7 @@ function Marco({ titulo, intro, boton, estado, onPedir, children }: { titulo: st
       {estado.fase === "inicial" ? (
         <div className="iai-entrada">
           <p>{intro}</p>
-          <button type="button" className="btn-p iai-btn" onClick={onPedir}>
+          <button type="button" className="btn-s iai-btn" onClick={onPedir}>
             <Sparkles aria-hidden={true} focusable={false} />
             {boton}
           </button>

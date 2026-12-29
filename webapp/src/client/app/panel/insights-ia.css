@@ -1,4 +1,4 @@
-/* Los análisis con Yala IA (parte 9 de 9): tarjeta blanca con el destello índigo→rosa del chat (`chat-ia.css`), puntos de
+/* Los análisis con Yala IA (parte 9 de 9): tarjeta blanca con el destello de Yala IA en índigo suave, puntos de
    color por tono y la fila de la app para las cifras. Referencias de Mobbin: Monarch (destello en lo escrito por la IA),
    Expensify Concierge (viñetas con la cifra en negrita) y N26 (cifra propuesta junto a lo que sueles gastar). */
 
@@ -19,8 +19,8 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: linear-gradient(135deg, var(--fill), var(--pink));
-  color: #fff;
+  background: var(--tinte);
+  color: var(--acc);
 }
 .iai-logo svg {
   width: 16px;
@@ -28,8 +28,8 @@
 }
 .iai-t {
   flex: 1;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 600;
 }
 .iai-otra {
   display: grid;
@@ -63,7 +63,7 @@
 .iai-vacio {
   margin: 0;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
   flex: 1 1 260px;
 }
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .iai-btn svg {
   width: 16px;
@@ -114,7 +114,7 @@
 }
 .iai-titular {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.4;
 }
 .iai-lista {
@@ -128,7 +128,7 @@
 .iai-item {
   display: flex;
   gap: 10px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
 }
 .iai-punto {
@@ -143,7 +143,7 @@
   background: var(--in);
 }
 .iai-item[data-tono="atencion"] .iai-punto {
-  background: var(--risk);
+  background: var(--amb);
 }
 .iai-consejo {
   display: block;
@@ -156,7 +156,7 @@
   padding: 10px 12px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--fill) 8%, transparent);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.4;
 }
 .iai-bloque {
@@ -166,21 +166,21 @@
 .iai-bloque h3 {
   margin: 0 0 4px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink2);
 }
 .iai-bloque p {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
 }
 .iai-exceso {
-  color: var(--bad);
+  color: var(--ambt);
 }
 .iai-aviso {
   margin: 0;
   color: var(--ink2);
-  font-size: 12px;
+  font-size: 13px;
 }
 .iai-sug {
   list-style: none;
@@ -208,7 +208,7 @@
 }
 .iai-s-cifra {
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 15px;
 }
 .iai-s-porque {
   display: flex;
@@ -238,7 +238,7 @@
   gap: 4px;
   color: var(--in);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .iai-s-hecho svg {
   width: 15px;

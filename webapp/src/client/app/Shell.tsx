@@ -245,7 +245,11 @@ function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | n
   if (!data || lista.length === 0) return null;
   return (
     <section className="lctas" aria-labelledby="lctas-h">
-      <h2 id="lctas-h">{tNavegacion.tusCuentas}</h2>
+      <h2 id="lctas-h">
+        <a href="/cuentas" onClick={alNavegar("/cuentas", () => { nav().ir("/cuentas"); window.scrollTo(0, 0); })}>
+          {tNavegacion.tusCuentas}
+        </a>
+      </h2>
       {lista.map((c) => {
         const url = urlCuenta(c.id);
         const ir = () => {
@@ -712,7 +716,7 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
-              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} />
+              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} error={panelError && !panel} retry={loadPanel} onGo={go} bandeja={bandeja} bandejaFallo={bandejaError} onBandeja={loadBandeja} />
               {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
             </>
           ) : null}

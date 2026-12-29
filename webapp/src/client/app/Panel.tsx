@@ -1,34 +1,32 @@
 /**
- * El Panel, como la pestaña Panel de la app (lote 4 de «Yala web como la app»): «Tu saldo hoy» en grande sobre el fondo,
- * con el «?» que abre el desglose de la cifra (`Cuentas.tsx`), «Tu dinero hoy» y las entradas y salidas del mes; «Tus
- * finanzas» con las cuentas (cápsulas de cristal en el celular, tarjetas en escritorio), que abren su detalle encima; «Últimos registros» con la fila de la app; y, como en la app, Distribución y
- * Planificación (decisión «panel-widgets» de la maqueta aprobada).
+ * El Panel (rediseño del 28-dic-2026, pieza 4): arriba, «Tu saldo hoy» sobre el fondo, con el «?» que abre el desglose de la
+ * cifra (`Cuentas.tsx`), «Tu dinero hoy» y lo que entró y salió en el mes. Debajo, el período y los filtros, y dos columnas:
+ * el mes a la izquierda (el gasto contra el mes anterior, los últimos registros, la distribución) y lo pendiente a la derecha
+ * (la nota de salud, «Por revisar», los próximos pagos y los presupuestos, y el análisis de Yala IA).
  *
- * Las cifras vienen calculadas por el núcleo compartido: aquí solo se pintan. Distribución son las primeras de la misma lista
- * que Estadísticas (`distribucion`, con «Sin categoría»); Planificación, lo que muestran Pagos planificados y
- * Presupuestos (`/api/pagos`, `/api/presupuestos`). Si una de esas llamadas falla, su bloque no sale: el Panel no se cae.
+ * En qué columna va cada sección lo dice `panel/columnas.ts`; cuáles salen y en qué orden, «Configurar Panel», que es el de
+ * la app (`preferencias.ts`). Hasta 1.120 px hay una sola columna y las cuentas van en una tira, porque la barra lateral
+ * todavía no las enseña; ahí todo sigue el orden elegido, con la salud y lo pendiente detrás de la primera gráfica.
  *
- * Desde el lote 16 (auditoría del 16-dic-2026) lleva el período y los filtros de la app (cuenta, necesidad, etiqueta y
- * moneda) y las tarjetas de Tendencias, Distribución y Planificación (`panel/Tarjetas.tsx`), que se piden al acercarse y
- * llevan a su pantalla con el mismo período. El saldo sale primero, con `/api/panel`; las tarjetas, después y cada una por su
- * lado. Una cuenta sin registros ve un Panel corto que explica por qué no hay tarjetas.
- *
- * Desde el lote 11 sigue cómo está configurado el Panel en la app (`preferencias.ts`): las secciones ocultas no salen y
- * las otras van en su orden (en escritorio, «Últimos registros» a la izquierda y lo demás a la derecha, en ese orden). Y en
- * «Solo gastos» abre con lo gastado del mes, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista.
+ * Las cifras vienen calculadas por el núcleo compartido: aquí solo se pintan. El saldo sale primero, con `/api/panel`; las
+ * tarjetas, después, al acercarse y cada una por su lado (`panel/Tarjetas.tsx`): si una lectura falla, el Panel no se cae.
+ * «Solo gastos» abre con lo gastado del mes, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista. Una
+ * cuenta sin registros ve los primeros pasos en lugar de las tarjetas.
  */
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, CircleHelp, CircleSlash2, SlidersHorizontal, X } from "lucide-react";
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Banknote, ChevronRight, CircleHelp, CircleSlash2, Download, Plus, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { texts } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
 import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
 import { getJson, type OpcionesRegistros, type Panel as PanelData } from "./api";
-import { alNavegar, urlCuenta } from "./CuentaDetalle";
+import { alNavegar, HojaFormCuenta, urlCuenta } from "./CuentaDetalle";
 import { money, named, todayKey } from "./format";
 import type { DistribucionPanel } from "./estadisticas/tipos";
+import type { BandejaConTope } from "./Bandeja";
 import { FilaRegistro } from "./FilaRegistro";
 import { TarjetaSalud } from "./SaludFinanciera";
 import { TarjetaCambiaria, TarjetaTipoCambio } from "./Divisas";
+import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
 import {
@@ -43,18 +41,19 @@ import {
   usePreferencias,
   type EdicionPanel,
   type SeccionMovible,
-  type SeccionWeb,
   type Visible,
   type WidgetPlanificacion,
 } from "./preferencias";
 import { Hoja } from "./Hoja";
 import { textoDeFallo } from "./formulario";
 import { tAjustes } from "../i18n/areas/ajustes";
+import { useAncho } from "./Registros";
 import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { tPanel } from "../i18n/areas/panel";
+import type { Periodo } from "../../worker/lecturas/periodos";
 import { SECCIONES_ORDENABLES } from "../../worker/lecturas/preferencias";
+import { columnasDelPanel, COLUMNA, ORDEN_DE_LA_WEB } from "./panel/columnas";
 import {
-  aEstadisticas,
   BotonFiltros,
   consultaDe,
   calendarioDelPanel,
@@ -62,10 +61,12 @@ import {
   guardarEstadoPanel,
   HojaFiltrosPanel,
   leerEstadoPanel,
+  PorRevisar,
   SeccionDistribucion,
   SeccionPlanificacion,
   SeccionTendencias,
   seVenTendencias,
+  Tarjeta,
   tarjetasDeDistribucion,
   type EstadoPanel,
 } from "./panel/Tarjetas";
@@ -75,8 +76,8 @@ import { InsightsIA } from "./panel/InsightsIA";
 
 const t = texts();
 
-/** A dónde llevan los títulos de sección del Panel. */
-export type DestinoPanel = "registros" | "cuentas" | "estadisticas" | "presupuestos" | "pagos";
+/** A dónde llevan los enlaces del Panel. */
+export type DestinoPanel = "registros" | "cuentas" | "estadisticas" | "presupuestos" | "pagos" | "bandeja";
 
 function Skeleton() {
   return (
@@ -88,28 +89,8 @@ function Skeleton() {
   );
 }
 
-/** Título de sección de la app: grande, con la flecha de cristal que lleva a su pantalla. */
-function Seccion({ titulo, href, onGo }: { titulo: string; href?: string; onGo?: () => void }) {
-  return (
-    <h2 className="sec">
-      {titulo}
-      {href && onGo ? (
-        <a
-          className="sec-ir"
-          href={href}
-          aria-label={titulo}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            onGo();
-          }}
-        >
-          <ChevronRight aria-hidden={true} focusable={false} />
-        </a>
-      ) : null}
-    </h2>
-  );
-}
+/** Hasta 1.120 px, una sola columna: el corte de la barra lateral con las cuentas (`app.css`). */
+const UNA_COLUMNA = "(max-width: 1120px)";
 
 /** Una llamada que, si falla, lo dice; `null` no pide nada. */
 function useOpcional<T>(path: string | null): { d: T | null; fallo: boolean; retry: () => void } {
@@ -130,9 +111,6 @@ function useOpcional<T>(path: string | null): { d: T | null; fallo: boolean; ret
   }, [path, vez]);
   return { d, fallo, retry: () => setVez((v) => v + 1) };
 }
-
-/** Las secciones con tarjetas en el orden de la app; `tendencias` va donde la app la tenga. */
-type Bloque = SeccionWeb | "tendencias";
 
 /**
  * Una cuenta: abre su detalle encima del Panel. Con líneas en otra divisa, el total en la principal y, debajo, lo de cada una.
@@ -181,7 +159,9 @@ export function Panel({
   error,
   retry,
   onGo,
-  accion,
+  bandeja,
+  bandejaFallo,
+  onBandeja,
 }: {
   /** `distribucion`: `null` si esa cuenta falló; el resto del Panel sale igual. */
   data: (PanelData & { distribucion?: DistribucionPanel | null }) | null;
@@ -191,12 +171,15 @@ export function Panel({
   error: boolean;
   retry: () => void;
   onGo: (s: DestinoPanel) => void;
-  /** «+ Nuevo registro» del celular: va debajo del saldo, como en la app. */
-  accion?: ReactNode;
+  /** Lo que espera en la Bandeja, que ya cargó `Shell.tsx`; `onBandeja` lo vuelve a pedir si falló. */
+  bandeja: BandejaConTope | null;
+  bandejaFallo: boolean;
+  onBandeja: () => void;
 }) {
   const paso = usePaso();
   // Paridad 7/9: al guardar «Configurar Panel» las preferencias cambian y el Panel se vuelve a pintar con ellas.
   usePreferencias();
+  const unaColumna = useAncho(UNA_COLUMNA);
   const estado = leerEstadoPanel(paso.texto, periodoInicial());
   const sinDatos = !!data && data.ultimos.movimientos.length === 0;
   const opciones = useOpcional<OpcionesRegistros>(data && !sinDatos ? "/api/registros/filtros" : null);
@@ -221,16 +204,12 @@ export function Panel({
   const ultimos = soloGastos ? data.ultimos.movimientos.filter((m) => m.tipo !== "ingreso") : data.ultimos.movimientos;
   const p = prefs().panel;
   const verTendencias = seVenTendencias(p?.ocultas ?? null);
-  /** Las secciones visibles con su orden: el de la app con preferencias; sin ellas, Tendencias abre el lado derecho. */
-  const bloques: Bloque[] = !secciones.ordenada
-    ? (["latestRecords", ...(verTendencias ? (["tendencias"] as const) : []), "distribucion", "planificacion"] as Bloque[]).filter((k) => k === "tendencias" || secciones.orden.includes(k))
-    : [...new Set([...(p?.orden ?? []), ...SECCIONES_ORDENABLES])].filter((k): k is Bloque => (k === "tendencias" ? verTendencias : (secciones.orden as string[]).includes(k)));
+  /** Las secciones visibles con su orden: el de la app con preferencias; sin ellas, el de la maqueta. */
+  const visible = (k: SeccionMovible) => (k === "tendencias" ? verTendencias : secciones.orden.includes(k));
+  const bloques: SeccionMovible[] = secciones.ordenada ? [...new Set([...(p?.orden ?? []), ...SECCIONES_ORDENABLES])].filter((k): k is SeccionMovible => k in COLUMNA && visible(k as SeccionMovible)) : ORDEN_DE_LA_WEB.filter(visible);
   const cal = calendarioDelPanel(todayKey());
   const filtrosEst = filtrosParaEstadisticas(estado.filtros, opciones.d?.cuentas ?? null);
   const cambiar = (c: Partial<EstadoPanel>) => nav().anotarTexto(guardarEstadoPanel({ ...estado, ...c }));
-  /** En el celular, cada sección en su puesto del orden de la app (en escritorio no cambia nada). */
-  const orden = (k: Bloque) => (secciones.ordenada ? ({ "--orden": bloques.indexOf(k) } as CSSProperties) : undefined);
-
   return (
     <div className="panel">
       <section className="saldo" aria-labelledby="saldo-hoy">
@@ -266,37 +245,38 @@ export function Panel({
             ) : null}
             <div className="inout">
               <span>
-                ↗ {t.app.entradas} {t.app.delMes} <b className="amt in">{money(mes.ingresos, mes.divisa)}</b>
+                <ArrowUpRight className="entra" aria-hidden={true} focusable={false} />
+                {t.app.entradas} {t.app.delMes} <b className="amt in">{money(mes.ingresos, mes.divisa)}</b>
               </span>
               <span>
-                ↘ {t.app.salidas} {t.app.delMes} <b>{money(mes.gastos, mes.divisa)}</b>
+                <ArrowDownRight className="sale" aria-hidden={true} focusable={false} />
+                {t.app.salidas} {t.app.delMes} <b>{money(mes.gastos, mes.divisa)}</b>
               </span>
             </div>
           </>
         )}
       </section>
-      {accion}
-      {/* Ganancia o pérdida por tipo de cambio: tras el saldo y antes de «Tus finanzas», como en la app. */}
-      {soloGastos ? null : <TarjetaCambiaria />}
-
-      {secciones.cuentas ? (
-      <section className="finanzas" aria-label={t.app.tusFinanzas}>
-        <Seccion titulo={t.app.tusFinanzas} href="/cuentas" onGo={() => onGo("cuentas")} />
-        {!agrupadas && !cuentasFallo ? (
-          <div className="skel" style={{ width: "60%", height: 30 }} aria-busy="true" />
-        ) : visibles.length > 0 ? (
-          <div className="cuentas" role="list">
-            {visibles.map((c) => (
-              <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} />
-            ))}
-          </div>
-        ) : (
-          <p className="note-y">{t.app.sinCuentas}</p>
-        )}
-      </section>
+      {unaColumna && secciones.cuentas ? (
+        <section className="finanzas" aria-label={t.app.tusFinanzas}>
+          {!agrupadas && !cuentasFallo ? (
+            <div className="skel" style={{ width: "60%", height: 30 }} aria-busy="true" />
+          ) : visibles.length > 0 ? (
+            <div className="cuentas" role="list">
+              {visibles.map((c) => (
+                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} />
+              ))}
+              <div className="cta-li" role="listitem">
+                <a className="cuenta cta-todas" href="/cuentas" onClick={alNavegar("/cuentas", () => onGo("cuentas"))}>
+                  {tCuentas.cuentas}
+                  <ChevronRight aria-hidden={true} focusable={false} />
+                </a>
+              </div>
+            </div>
+          ) : sinDatos ? null : (
+            <p className="note-y">{t.app.sinCuentas}</p>
+          )}
+        </section>
       ) : null}
-      {/* La nota de salud, debajo de «Tus finanzas» como en la app; se oculta con «health» en Configurar Panel. */}
-      {p?.ocultas.includes("health") ? null : <TarjetaSalud periodo={estado.periodo} variante="panel" />}
 
       {sinDatos ? null : (
         <div className="pt-barra">
@@ -307,8 +287,6 @@ export function Panel({
           <ChipsFiltros filtros={estado.filtros} opciones={opciones.d} cuentas={[]} onChange={(filtros) => cambiar({ filtros })} onLimpiar={() => cambiar({ filtros: {} })} />
         </div>
       )}
-      {/* Parte 9 de la IA web: el análisis de Yala IA del período y los filtros del Panel, bajo demanda. */}
-      {sinDatos || !filtrosEst ? null : <InsightsIA consulta={consultaDe(estado.periodo, filtrosEst)} />}
       {capaDe(paso, "panel-filtros") ? (
         <HojaFiltrosPanel
           filtros={estado.filtros}
@@ -320,62 +298,73 @@ export function Panel({
         />
       ) : null}
 
+      {sinDatos ? <PrimerosPasos conCuentas={visibles.length > 0} divisa={total.divisa} onCuenta={retry} onGo={onGo} /> : null}
+
       {(() => {
-        const tituloEst = (titulo: string, tab: "tendencias" | "distribucion") => {
-          const ir = aEstadisticas({ periodo: estado.periodo, filtros: filtrosEst ?? {}, tab });
-          return <Seccion titulo={titulo} href={ir.href} onGo={ir.ir} />;
-        };
-        const corto = (
-          <section key="corto" className="cd pt-corto" aria-label={tPanel.vacioTitulo}>
-            <b>{tPanel.vacioTitulo}</b>
-            <span>{tPanel.vacioCuerpo}</span>
-          </section>
+        /** La salud, lo que espera en la Bandeja y lo ganado o perdido por el tipo de cambio: siempre, y sin orden propio. */
+        const pendiente = (
+          <>
+            {sinDatos || p?.ocultas.includes("health") ? null : <SaludDeLaGota periodo={estado.periodo} />}
+            {sinDatos && !bandeja?.pendientes.length ? null : <PorRevisar pendientes={bandeja?.pendientes ?? null} fallo={bandejaFallo} onRetry={onBandeja} onBandeja={() => onGo("bandeja")} />}
+            {soloGastos ? null : <TarjetaCambiaria />}
+          </>
         );
-        const porBloque: Record<Bloque, ReactNode> = {
-          latestRecords: (
-            <section key="latestRecords" className="panel-ult" aria-label={t.app.ultimos} style={orden("latestRecords")}>
-              <Seccion titulo={t.app.ultimos} href="/registros" onGo={() => onGo("registros")} />
-              {ultimos.length === 0 ? <p className="empty">{t.app.sinRegistros}</p> : null}
-              <div className="filas">
-                {ultimos.map((m) => (
-                  <FilaRegistro key={m.id} m={m} />
-                ))}
-              </div>
-            </section>
-          ),
-          tendencias: sinDatos ? null : (
-            <div key="tendencias" className="pt-orden" style={orden("tendencias")}>
-              <SeccionTendencias periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} titulo={tituloEst(tPanel.tendencias, "tendencias")} />
-              {/* «Tipo de cambio» es una tarjeta de Tendencias en la app; con una sola divisa no sale. */}
-              <TarjetaTipoCambio periodo={estado.periodo} />
-            </div>
-          ),
-          distribucion: sinDatos ? null : (
-            <div key="distribucion" className="pt-orden" style={orden("distribucion")}>
-              <SeccionDistribucion periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} tarjetas={tarjetasDeDistribucion(p?.distribucion ?? null)} titulo={tituloEst(t.est.distribucion, "distribucion")} />
-            </div>
-          ),
-          planificacion: (
-            <div key="planificacion" className="pt-orden" style={orden("planificacion")}>
-              <SeccionPlanificacion widgets={secciones.planificacion} titulo={<Seccion titulo={t.app.planificacion} href="/planificacion" onGo={() => onGo("presupuestos")} />} onGo={onGo} />
-            </div>
-          ),
+        /** Parte 9 de la IA web: el análisis de Yala IA del período y los filtros del Panel, bajo demanda. */
+        const analisis = sinDatos || !filtrosEst ? null : <InsightsIA consulta={consultaDe(estado.periodo, filtrosEst)} />;
+        const bloque = (k: SeccionMovible, entre?: ReactNode): ReactNode => {
+          switch (k) {
+            case "latestRecords":
+              return sinDatos ? null : (
+                <Tarjeta titulo={t.app.ultimos} a={t.app.verTodos} href="/registros" ir={() => onGo("registros")} className="panel-ult">
+                  {ultimos.length === 0 ? <p className="empty">{t.app.sinRegistros}</p> : null}
+                  <div className="pt-filas">
+                    {ultimos.map((m) => (
+                      <FilaRegistro key={m.id} m={m} />
+                    ))}
+                  </div>
+                </Tarjeta>
+              );
+            case "tendencias":
+              // «Tipo de cambio» es una tarjeta de Tendencias en la app; con una sola divisa no sale.
+              return sinDatos ? null : <SeccionTendencias periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} cal={cal} entre={entre} extra={<TarjetaTipoCambio periodo={estado.periodo} />} />;
+            case "distribucion":
+              return sinDatos ? null : <SeccionDistribucion periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} tarjetas={tarjetasDeDistribucion(p?.distribucion ?? null)} />;
+            case "planificacion":
+              return <SeccionPlanificacion widgets={secciones.planificacion} onGo={onGo} />;
+          }
         };
-        const izquierda = bloques.includes("latestRecords") ? porBloque.latestRecords : null;
-        const lado = [...(sinDatos ? [corto] : []), ...bloques.filter((k) => k !== "latestRecords").map((k) => porBloque[k])].filter(Boolean);
-        if (!izquierda && lado.length === 0) return null;
-        if (!izquierda) return <div className="panel-lado">{lado}</div>;
-        if (lado.length === 0) return izquierda;
+        const pinta = (ks: readonly SeccionMovible[]) => ks.map((k) => <Fragment key={k}>{bloque(k)}</Fragment>);
+        const conSecciones = sinDatos ? bloques.filter((k) => k === "planificacion") : bloques;
+
+        if (unaColumna) {
+          const grupo = <div className="pt-pendiente">{pendiente}</div>;
+          const abreElGasto = conSecciones[0] === "tendencias";
+          return (
+            <div className="panel-uno">
+              {abreElGasto ? bloque("tendencias", grupo) : grupo}
+              {pinta(abreElGasto ? conSecciones.slice(1) : conSecciones)}
+              {analisis}
+            </div>
+          );
+        }
+        const { izquierda, derecha, pie } = columnasDelPanel(conSecciones);
         return (
-          <div className={`panel-grid${secciones.ordenada ? " ordenada" : ""}`}>
-            {izquierda}
-            <div className="panel-lado">{lado}</div>
-          </div>
+          <>
+            <div className={`panel-dos${izquierda.length === 0 ? " sola" : ""}`}>
+              {izquierda.length > 0 ? <div className="panel-col">{pinta(izquierda)}</div> : null}
+              <div className="panel-col">
+                {pendiente}
+                {pinta(derecha)}
+                {analisis}
+              </div>
+            </div>
+            {pie ? <div className="panel-pie">{bloque(pie)}</div> : null}
+          </>
         );
       })()}
       {/* Paridad 7/9: «Configurar Panel», como al final del Panel de la app. Se guarda en la cuenta y llega al iPhone. */}
-      <div className="panel-config" style={{ display: "flex", justifyContent: "center", marginTop: 8 }}>
-        <button className="btn-s" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "configurar-panel" })} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <div className="panel-config">
+        <button className="btn-s" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "configurar-panel" })}>
           <SlidersHorizontal size={16} aria-hidden={true} focusable={false} />
           {tPanel.configurar}
         </button>
@@ -385,13 +374,78 @@ export function Panel({
   );
 }
 
+/** La Gota dice la nota de salud: su tarjeta de siempre (`SaludFinanciera.tsx`) con la forma del globo, por CSS. */
+function SaludDeLaGota({ periodo }: { periodo: Periodo }) {
+  const conGota = useGotaVisible();
+  return (
+    <div className={`gota-dice pt-salud${conGota ? "" : " sola"}`}>
+      <Gota />
+      <TarjetaSalud periodo={periodo} variante="panel" />
+    </div>
+  );
+}
+
+/** El Panel de quien aún no tiene registros: la Gota saluda y propone por dónde empezar. */
+function PrimerosPasos({ conCuentas, divisa, onCuenta, onGo }: { conCuentas: boolean; divisa: string; onCuenta: () => void; onGo: (s: DestinoPanel) => void }) {
+  const [creando, setCreando] = useState(false);
+  const tn = tPanel.nuevo;
+  const pasos: { Icono: LucideIcon; titulo: string; texto: string; boton: string; ir: () => void }[] = [
+    ...(conCuentas ? [] : [{ Icono: Banknote, ...tn.cuenta, ir: () => setCreando(true) }]),
+    { Icono: Plus, ...tn.registro, ir: () => nav().abrir({ tipo: "nuevo" }) },
+    {
+      Icono: Download,
+      ...tn.importar,
+      ir: () => {
+        onGo("registros");
+        nav().abrir({ tipo: "importar" });
+      },
+    },
+  ];
+  return (
+    <section className="pt-nuevo" aria-label={tn.hola}>
+      <div className="pt-hola">
+        <Gota estado="bienvenida" lado={112} mov="gesto" amplia />
+        <div>
+          <h2>{tn.hola}</h2>
+          <p>{tn.texto}</p>
+        </div>
+      </div>
+      <div className="pt-pasos">
+        {pasos.map(({ Icono, titulo, texto, boton, ir }, i) => (
+          <section key={titulo} className="cd" aria-label={titulo}>
+            <Icono aria-hidden={true} focusable={false} />
+            <h2>{titulo}</h2>
+            <p>{texto}</p>
+            <button type="button" className={i === 0 ? "btn-p" : "btn-s"} onClick={ir}>
+              {boton}
+            </button>
+          </section>
+        ))}
+      </div>
+      {creando ? (
+        <HojaFormCuenta
+          id={null}
+          divisa={divisa}
+          onCerrar={() => setCreando(false)}
+          onGuardado={() => {
+            setCreando(false);
+            onCuenta();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
 const ed = tAjustes.edicion;
 const IC = { "aria-hidden": true, focusable: false } as const;
 
 /** Una fila de «Configurar Panel»: nombre y descripción, el interruptor y, si se mueve, subir y bajar. */
-function FilaConfig({ nombre, desc, visible, onVisible, i, total, onMover }: {
+function FilaConfig({ nombre, desc, columna, visible, onVisible, i, total, onMover }: {
   nombre: string;
   desc?: string;
+  /** En qué columna sale con las dos a la vista; con una sola, el dato se oculta (`panel.css`). */
+  columna?: string;
   visible: boolean;
   onVisible: (v: boolean) => void;
   i?: number;
@@ -404,6 +458,7 @@ function FilaConfig({ nombre, desc, visible, onVisible, i, total, onMover }: {
       <label htmlFor={id} className="aj-t" style={{ flex: 1, minWidth: 0 }}>
         <b>{nombre}</b>
         {desc ? <span>{desc}</span> : null}
+        {columna ? <span className="pt-columna">{columna}</span> : null}
       </label>
       {onMover && i !== undefined && total !== undefined ? (
         <span style={{ display: "inline-flex", gap: 4 }}>
@@ -486,6 +541,7 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
               key={x.id}
               nombre={NOMBRE_SECCION[x.id]()}
               desc={tPanel.desc[x.id]}
+              columna={tPanel.columna[COLUMNA[x.id]]}
               visible={x.visible}
               onVisible={(v) => cambiar("secciones", fila(e.secciones, i, v))}
               i={i}
