@@ -68,6 +68,7 @@ import {
 import { dayLabel, moneyCompleto, moneyParts, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { evaluarImporte, importeDeLaCuenta } from "./importe";
+import { usePreferencias } from "./preferencias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import { CapturaIA, type ModoCaptura } from "./apuntar/CapturaIA";
@@ -165,6 +166,8 @@ export function Apuntar({
       ? { ...editar, subcategoria: editar.subcategoria ?? "", cuenta: editar.cuenta ?? "" }
       : null;
   const enLaNube = !editar;
+  /** «Solo gastos»: no se elige el tipo. Lo nuevo es un gasto y lo que ya existe conserva el suyo. */
+  const { soloGastos } = usePreferencias();
   /** Una pata de transferencia que ya existe: solo cambian la nota y la fecha. */
   const pataFija = registro?.tipo === "transferencia";
   const [tipo, setTipo] = useState<"gasto" | "ingreso" | "transferencia">(previo?.tipo ?? "gasto");
@@ -623,7 +626,7 @@ export function Apuntar({
         </div>
       ) : null}
 
-      {pataFija ? null : (
+      {pataFija || soloGastos ? null : (
         <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
           {/* Un borrador de la Bandeja no puede ser transferencia; un registro no cambia a transferencia ni deja de serlo. */}
           {(editar || registro ? (["gasto", "ingreso"] as const) : (["gasto", "ingreso", "transferencia"] as const)).map((x) => (

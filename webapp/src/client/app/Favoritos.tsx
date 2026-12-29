@@ -10,6 +10,8 @@
  * - `EditorFavorito`: crear, editar y eliminar (`FavoriteEditorView`). Desde Apuntar, «Guardar como favorito» lo abre
  *   relleno con lo escrito.
  *
+ * Con «Solo gastos» solo salen los de gasto, y los nuevos lo son (`FavoritesVisibility`, `FavoriteEditorTypeLogic`).
+ *
  * Referencia de diseño: la propia app (Mobbin sin sesión el 18-dic-2026) y las hojas de Categorías de Ajustes
  * (`ajustes/Listas.tsx`): mismas filas, misma barra y la misma hoja de edición.
  *
@@ -40,6 +42,8 @@ import {
 import { moneyCompleto, todayKey } from "./format";
 import { BotonBorrar, Campo, Campos, numeroDe, Segmentos, textoDeFallo } from "./formulario";
 import { Hoja } from "./Hoja";
+import { usePreferencias } from "./preferencias";
+import { favoritosALaVista, ordenConOcultos } from "./soloGastos";
 import { recordarCuenta } from "./apuntar/cuentas";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
@@ -252,7 +256,8 @@ export function HojaFavoritos({
   const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
   const [registrando, setRegistrando] = useState<string | null>(null);
   useEffect(() => setOrden(null), [lista]);
-  const favoritos = orden ?? lista ?? [];
+  const todos = orden ?? lista ?? [];
+  const favoritos = favoritosALaVista(todos, usePreferencias().soloGastos);
 
   const guardado = (mensaje: string) => {
     setEdicion(null);
@@ -261,8 +266,8 @@ export function HojaFavoritos({
   };
 
   const mover = (id: string, paso: -1 | 1) => {
-    const antes = favoritos;
-    const despues = moverFavorito(antes, id, paso);
+    const antes = todos;
+    const despues = ordenConOcultos(antes, moverFavorito(favoritos, id, paso));
     // Lo que se guarda es la posición de cada uno: los del iPhone pueden traer órdenes repetidos o con huecos.
     const cambios = cambiosDeOrden(antes, despues);
     setOrden(despues.map((f, i) => ({ ...f, orden: i })));
@@ -399,7 +404,7 @@ export function HojaFavoritos({
     );
   }
 
-  const siguienteOrden = favoritos.reduce((m, f) => Math.max(m, f.orden + 1), 0);
+  const siguienteOrden = todos.reduce((m, f) => Math.max(m, f.orden + 1), 0);
   return (
     <Hoja className="cat-sheet fav-sheet" etiquetadaPor="fav-titulo" onClose={onClose}>
       <div className="det-h">
@@ -474,6 +479,7 @@ export function EditorFavorito({
   onGuardado: (mensaje: string) => void;
 }) {
   const base = favorito ?? inicial ?? {};
+  const { soloGastos } = usePreferencias();
   const [tipo, setTipo] = useState<Favorito["tipo"]>(base.tipo ?? "gasto");
   const [nombre, setNombre] = useState(base.nombre ?? "");
   const [monto, setMonto] = useState(base.importe ? base.importe.toFixed(2) : "");
@@ -566,19 +572,21 @@ export function EditorFavorito({
       </div>
       <div className="fm-form">
         <Campos>
-          <Segmentos
-            etiqueta={t.app.tipo}
-            opciones={[
-              { v: "gasto", texto: t.app.gasto },
-              { v: "ingreso", texto: t.app.ingreso },
-              { v: "transferencia", texto: tApuntar.transferencia },
-            ]}
-            valor={tipo}
-            onChange={(v) => {
-              setTipo(v);
-              setSubcategoria("");
-            }}
-          />
+          {soloGastos ? null : (
+            <Segmentos
+              etiqueta={t.app.tipo}
+              opciones={[
+                { v: "gasto", texto: t.app.gasto },
+                { v: "ingreso", texto: t.app.ingreso },
+                { v: "transferencia", texto: tApuntar.transferencia },
+              ]}
+              valor={tipo}
+              onChange={(v) => {
+                setTipo(v);
+                setSubcategoria("");
+              }}
+            />
+          )}
           <Campo etiqueta={ed.nombre} htmlFor={`${uid}-n`}>
             <input
               id={`${uid}-n`}

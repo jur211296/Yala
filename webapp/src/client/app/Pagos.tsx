@@ -10,6 +10,8 @@
  * Las fechas, los estados y los totales los calcula el servidor (`worker/lecturas/pagos.ts`) con las reglas de la app. El mes
  * y el filtro no van en la dirección: se recuerdan mientras la página siga abierta.
  *
+ * Con «Solo gastos» el servidor no manda los ingresos: no salen en las listas, ni «Por cobrar», ni su filtro.
+ *
  * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
  * el mes y se abre su detalle. Editar, pausar y borrar viven en el detalle. Marcar como pagado o saltar sigue en el iPhone.
  */
@@ -170,7 +172,7 @@ export function Pagos() {
   const ancho = useAncho(ANCHO_DETALLE);
   const columnas = useAncho(ANCHO_COLUMNAS);
   const [mes, setMes] = useState<string | null>(recordado.mes);
-  const [filtro, setFiltro] = useState<Filtro>(recordado.filtro);
+  const [elegido, setFiltro] = useState<Filtro>(recordado.filtro);
   const [dia, setDia] = useState<string | null>(null);
   const [data, setData] = useState<MesDePagos | null>(null);
   const [error, setError] = useState(false);
@@ -180,8 +182,8 @@ export function Pagos() {
 
   useEffect(() => {
     recordado.mes = mes;
-    recordado.filtro = filtro;
-  }, [mes, filtro]);
+    recordado.filtro = elegido;
+  }, [mes, elegido]);
   useEffect(() => {
     setError(false);
     return pedir(
@@ -255,6 +257,8 @@ export function Pagos() {
     );
   }
 
+  // «Ingresos» puede venir elegido de antes de encender «Solo gastos».
+  const filtro: Filtro = data.solo_gastos && elegido === "ingresos" ? "todos" : elegido;
   const mesVisto = data.mes;
   const cargando = (mes ?? mesVisto) !== mesVisto;
   const esDeHoy = mesVisto === data.hoy.slice(0, 7);
@@ -281,7 +285,7 @@ export function Pagos() {
     <CifraPrincipal
       className="cd pgo-total"
       rotulo={`${soloIngresos ? tp.porCobrar : tp.porPagar} · ${r}`}
-      explica={[tp.totalesExplica, ...(data.aproximado ? [t.pag.aproximado] : [])]}
+      explica={[data.solo_gastos ? tp.totalesExplicaSoloGastos : tp.totalesExplica, ...(data.aproximado ? [t.pag.aproximado] : [])]}
       debajo={
         <span className="inout ptot">
           {!soloIngresos ? (
@@ -410,7 +414,7 @@ export function Pagos() {
           ) : null}
         </div>
         <div className="psegs pfiltros" role="group" aria-label={tp.pagos}>
-          {FILTROS.map((f) => (
+          {FILTROS.filter((f) => !data.solo_gastos || f.id !== "ingresos").map((f) => (
             <button
               key={f.id}
               type="button"

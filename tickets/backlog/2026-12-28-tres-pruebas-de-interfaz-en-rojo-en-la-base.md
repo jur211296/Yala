@@ -16,8 +16,8 @@ YAL-791. La app no falla; las pruebas se quedaron viejas.
 
 - `PanelDashboardUITests/test_opensPanelAndSectionsConfig` y `test_hidingSectionRemovesItFromPanelAndPersists`: no
   encuentran el interruptor de Planificación en «Configurar panel». El 27-dic entró arriba la fila «Cifra principal»
-  (`347ea48fb5`), y lo más probable es que haya empujado el interruptor fuera de la media altura (inferido). Hay que bajar
-  hasta él.
+  (`347ea48fb5`) y empuja el interruptor fuera de la media altura: la lista llega hasta «Tendencias» y Planificación no se
+  monta (visto en el simulador el 29-dic, YAL-831). Hay que bajar hasta él.
 - `PulidoTextoGrandeLimpiezaOtraMoneda23UITests/test_1_resumenAccesos_textoAlMaximo`: busca los accesos
   `insights_goto_*` de Estadísticas › Resumen, que ya no existen en `Yala/`. Sobra la prueba.
 

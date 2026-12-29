@@ -113,8 +113,8 @@ describe("la hoja de Nueva cuenta", () => {
   // `CuentaDetalle.tsx` arrastra el Shell entero (JSX al cargar): se mira su código, y lo que lee el saldo (`leerSaldo`,
   // el del alta) se prueba directo.
   const hoja = readFileSync(new URL("../../src/client/app/CuentaDetalle.tsx", import.meta.url), "utf8");
-  it("el campo solo sale al crear, y el saldo se manda solo al crear y si no es cero", () => {
-    expect(hoja).toMatch(/\{id \? null : \(\s*<>\s*<Campos>\s*<Campo etiqueta=\{`\$\{f\.saldoInicial\} · \$\{b\.divisa\}`\}/);
+  it("el campo solo sale al crear y fuera de «Solo gastos», y el saldo se manda solo al crear y si no es cero", () => {
+    expect(hoja).toMatch(/\{id \|\| soloGastos \? null : \(\s*<>\s*<Campos>\s*<Campo etiqueta=\{`\$\{f\.saldoInicial\} · \$\{b\.divisa\}`\}/);
     expect(hoja).toMatch(/if \(!antes\) \{\s*todo\.divisa = b\.divisa;[\s\S]*?const saldo = leerSaldo\(b\.saldo\);[\s\S]*?if \(saldo !== 0\) \{\s*todo\.saldo = saldo;/);
     expect(hoja).toContain('r.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada');
   });

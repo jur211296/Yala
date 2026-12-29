@@ -100,6 +100,8 @@ const ES = {
   pagos: "Pagos",
   abrirDia: (fecha: string, n: number) => (n === 1 ? `${fecha}: 1 pago` : `${fecha}: ${n} pagos`),
   nota4: "Para marcar como pagado, saltar o pausar un pago, usa tu iPhone.",
+  /** «Solo gastos»: lo mismo, sin los ingresos. */
+  totalesExplicaSoloGastos: "Pagado suma lo que ya se pagó este mes, con el monto real. Por pagar y Vencido, lo que falta de los pagos activos. Las fechas saltadas no suman.",
   totalesExplica: "Pagado suma lo que ya se pagó este mes, con el monto real. Por pagar y Vencido, lo que falta de los pagos activos. Por cobrar, los ingresos que faltan. Las fechas saltadas no suman.",
 };
 
@@ -194,6 +196,7 @@ const EN: typeof ES = {
   pagos: "Payments",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha}: 1 payment` : `${fecha}: ${n} payments`),
   nota4: "To mark a payment as paid, skip it or pause it, use your iPhone.",
+  totalesExplicaSoloGastos: "Paid adds up what was already paid this month, at the real amount. To pay and Overdue, what is left of active payments. Skipped dates don't count.",
   totalesExplica: "Paid adds up what was already paid this month, at the real amount. To pay and Overdue, what is left of active payments. Owed to you, the income still to come. Skipped dates don't count.",
 };
 
@@ -288,6 +291,7 @@ const PT_BR: typeof ES = {
   pagos: "Pagamentos",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha}: 1 pagamento` : `${fecha}: ${n} pagamentos`),
   nota4: "Para marcar um pagamento como pago, pulá-lo ou pausá-lo, use seu iPhone.",
+  totalesExplicaSoloGastos: "Pago soma o que já foi pago neste mês, com o valor real. A pagar e Vencido, o que falta dos pagamentos ativos. As datas puladas não somam.",
   totalesExplica: "Pago soma o que já foi pago neste mês, com o valor real. A pagar e Vencido, o que falta dos pagamentos ativos. A receber, as receitas que faltam. As datas puladas não somam.",
 };
 
@@ -339,6 +343,7 @@ const PT_PT: typeof ES = {
   saltadas: "Datas saltadas",
   terminados: "Terminados",
   nota4: "Para marcar um pagamento como pago, saltá-lo ou pô-lo em pausa, use o seu iPhone.",
+  totalesExplicaSoloGastos: "Pago soma o que já foi pago este mês, com o valor real. A pagar e Vencido, o que falta dos pagamentos ativos. As datas saltadas não somam.",
   totalesExplica: "Pago soma o que já foi pago este mês, com o valor real. A pagar e Vencido, o que falta dos pagamentos ativos. A receber, as receitas que faltam. As datas saltadas não somam.",
 };
 
@@ -433,6 +438,7 @@ const FR: typeof ES = {
   pagos: "Paiements",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha} : 1 paiement` : `${fecha} : ${n} paiements`),
   nota4: "Pour marquer un paiement comme payé, le sauter ou le mettre en pause, utilisez votre iPhone.",
+  totalesExplicaSoloGastos: "Payé additionne ce qui a déjà été payé ce mois-ci, au montant réel. À payer et En retard, ce qui reste des paiements actifs. Les dates sautées ne comptent pas.",
   totalesExplica: "Payé additionne ce qui a déjà été payé ce mois-ci, au montant réel. À payer et En retard, ce qui reste des paiements actifs. À encaisser, les revenus à venir. Les dates sautées ne comptent pas.",
 };
 
@@ -527,6 +533,7 @@ const DE: typeof ES = {
   pagos: "Zahlungen",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha}: 1 Zahlung` : `${fecha}: ${n} Zahlungen`),
   nota4: "Um eine Zahlung als bezahlt zu markieren, zu überspringen oder zu pausieren, nutze dein iPhone.",
+  totalesExplicaSoloGastos: "Bezahlt summiert, was diesen Monat schon bezahlt wurde, mit dem echten Betrag. Offen und Überfällig: was von aktiven Zahlungen fehlt. Übersprungene Termine zählen nicht.",
   totalesExplica: "Bezahlt summiert, was diesen Monat schon bezahlt wurde, mit dem echten Betrag. Offen und Überfällig: was von aktiven Zahlungen fehlt. Ausstehend: die Einnahmen, die noch kommen. Übersprungene Termine zählen nicht.",
 };
 
@@ -621,6 +628,7 @@ const IT: typeof ES = {
   pagos: "Pagamenti",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha}: 1 pagamento` : `${fecha}: ${n} pagamenti`),
   nota4: "Per segnare un pagamento come pagato, saltarlo o metterlo in pausa, usa il tuo iPhone.",
+  totalesExplicaSoloGastos: "Pagato somma ciò che è già stato pagato questo mese, con l’importo reale. Da pagare e Scaduto, ciò che manca dei pagamenti attivi. Le date saltate non contano.",
   totalesExplica: "Pagato somma ciò che è già stato pagato questo mese, con l’importo reale. Da pagare e Scaduto, ciò che manca dei pagamenti attivi. Da incassare, le entrate che mancano. Le date saltate non contano.",
 };
 
@@ -715,6 +723,7 @@ const NL: typeof ES = {
   pagos: "Betalingen",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha}: 1 betaling` : `${fecha}: ${n} betalingen`),
   nota4: "Gebruik je iPhone om een betaling als betaald te markeren, over te slaan of te pauzeren.",
+  totalesExplicaSoloGastos: "Betaald telt op wat deze maand al betaald is, met het echte bedrag. Te betalen en Achterstallig: wat er van actieve betalingen nog openstaat. Overgeslagen datums tellen niet mee.",
   totalesExplica: "Betaald telt op wat deze maand al betaald is, met het echte bedrag. Te betalen en Achterstallig: wat er van actieve betalingen nog openstaat. Te ontvangen: de inkomsten die nog komen. Overgeslagen datums tellen niet mee.",
 };
 
@@ -809,6 +818,7 @@ const PL: typeof ES = {
   pagos: "Płatności",
   abrirDia: (fecha, n) => (n === 1 ? `${fecha}: 1 płatność` : `${fecha}: płatności: ${n}`),
   nota4: "Aby oznaczyć płatność jako zapłaconą, pominąć ją lub wstrzymać, użyj iPhone’a.",
+  totalesExplicaSoloGastos: "Zapłacone sumuje to, co już zapłacono w tym miesiącu, w rzeczywistej kwocie. Do zapłaty i Zaległe: to, co zostało z aktywnych płatności. Pominięte daty się nie liczą.",
   totalesExplica: "Zapłacone sumuje to, co już zapłacono w tym miesiącu, w rzeczywistej kwocie. Do zapłaty i Zaległe: to, co zostało z aktywnych płatności. Do odebrania: dochody, które jeszcze przyjdą. Pominięte daty się nie liczą.",
 };
 
@@ -903,6 +913,7 @@ const JA: typeof ES = {
   pagos: "支払い",
   abrirDia: (fecha, n) => `${fecha}：支払い${n}件`,
   nota4: "支払済みにする、スキップする、一時停止するには iPhone を使ってください。",
+  totalesExplicaSoloGastos: "支払済みは今月すでに支払った実際の金額の合計です。支払い予定と期限切れは有効な支払いの残りです。スキップした日は含みません。",
   totalesExplica: "支払済みは今月すでに支払った実際の金額の合計です。支払い予定と期限切れは有効な支払いの残り、未回収はまだ入っていない収入です。スキップした日は含みません。",
 };
 
@@ -997,6 +1008,7 @@ const ZH: typeof ES = {
   pagos: "付款",
   abrirDia: (fecha, n) => `${fecha}：${n} 笔付款`,
   nota4: "要将付款标记为已支付、跳过或暂停，请使用你的 iPhone。",
+  totalesExplicaSoloGastos: "已支付是本月已付的实际金额合计。待支付和已逾期是有效付款还差的部分。已跳过的日期不计入。",
   totalesExplica: "已支付是本月已付的实际金额合计。待支付和已逾期是有效付款还差的部分，待收款是还没到的收入。已跳过的日期不计入。",
 };
 

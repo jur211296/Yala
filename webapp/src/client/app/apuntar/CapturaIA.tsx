@@ -35,6 +35,8 @@ import {
   type RespuestaDeCaptura,
 } from "../api";
 import { todayKey } from "../format";
+import { usePreferencias } from "../preferencias";
+import { propuestaALaVista } from "../soloGastos";
 import { importeDeLaCuenta } from "../importe";
 import { recordarCuenta } from "./cuentas";
 
@@ -183,6 +185,7 @@ export function CapturaIA({
   /** Volver a la hoja de siempre. */
   onAMano: () => void;
 }) {
+  const { soloGastos } = usePreferencias();
   const [texto, setTexto] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
   const [audio, setAudio] = useState<Blob | null>(null);
@@ -242,7 +245,7 @@ export function CapturaIA({
     try {
       const r = await pedido();
       setRespuesta(r);
-      setBorradores(r.propuestas.map((p, i) => borradorDe(p, i, cuentaPorDefecto, subVisibles)));
+      setBorradores(r.propuestas.map((p, i) => borradorDe(propuestaALaVista(p, soloGastos), i, cuentaPorDefecto, subVisibles)));
     } catch (err) {
       const e = estadoDeCaptura(err);
       setAviso(textoDeEstadoCaptura(e));
@@ -514,6 +517,7 @@ export function CapturaIA({
                   <TarjetaPropuesta
                     key={b.clave}
                     b={b}
+                    soloGastos={soloGastos}
                     cuentas={cuentas}
                     grupos={grupos}
                     divisaPreferida={divisaPreferida}
@@ -549,6 +553,7 @@ export function CapturaIA({
 
 function TarjetaPropuesta({
   b,
+  soloGastos,
   cuentas,
   grupos,
   divisaPreferida,
@@ -558,6 +563,7 @@ function TarjetaPropuesta({
   onDescartar,
 }: {
   b: Borrador;
+  soloGastos: boolean;
   cuentas: Cuenta[];
   grupos: Categoria[];
   divisaPreferida: string;
@@ -575,13 +581,17 @@ function TarjetaPropuesta({
   return (
     <li className={`ia-tarjeta${guardado ? " guardada" : ""}${b.tipo === "ingreso" ? " in" : ""}`}>
       <div className="ia-fila">
-        <div className="nr-tipo ia-tipo" role="group" aria-label={t.app.tipo}>
-          {(["gasto", "ingreso"] as const).map((x) => (
-            <button key={x} type="button" aria-pressed={b.tipo === x} disabled={bloqueado} onClick={() => onCambio({ tipo: x, subcategoria: x === b.tipo ? b.subcategoria : "" })}>
-              {x === "gasto" ? t.app.gasto : t.app.ingreso}
-            </button>
-          ))}
-        </div>
+        {soloGastos ? (
+          <span />
+        ) : (
+          <div className="nr-tipo ia-tipo" role="group" aria-label={t.app.tipo}>
+            {(["gasto", "ingreso"] as const).map((x) => (
+              <button key={x} type="button" aria-pressed={b.tipo === x} disabled={bloqueado} onClick={() => onCambio({ tipo: x, subcategoria: x === b.tipo ? b.subcategoria : "" })}>
+                {x === "gasto" ? t.app.gasto : t.app.ingreso}
+              </button>
+            ))}
+          </div>
+        )}
         {guardado ? (
           <span className="ia-ok">
             <Check aria-hidden={true} focusable={false} />

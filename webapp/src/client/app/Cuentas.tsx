@@ -7,6 +7,8 @@
  *
  * Los datos los pide `Shell.tsx`, que los comparte con el Panel. El detalle está en `CuentaDetalle.tsx`.
  *
+ * En «Solo gastos» cada cuenta enseña lo gastado en el período del Panel en lugar de su saldo, como su tarjeta en el iPhone.
+ *
  * Escritura directa, parte 4: «Nueva cuenta», arriba de la lista, abre la hoja de la cuenta (`HojaFormCuenta`); al crearla
  * se vuelve a pedir la lista y se abre su detalle. Editar y archivar viven en el detalle.
  */
@@ -22,15 +24,32 @@ import { Hoja } from "./Hoja";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { nav, type Direccion } from "./navegacion";
-import { Desactualizado, NoCargo } from "./Shell";
+import { cifraDeCuenta } from "./panel/cuentas";
+import { usePreferencias } from "./preferencias";
+import { Desactualizado, NoCargo, rotuloDeLoGastado } from "./Shell";
 
 const t = texts();
 const comun = deArea(TEXTOS);
 
 const aprox = (v: boolean) => (v ? "≈ " : "");
 
-function FilaCuenta({ c, divisa, abierta, reemplazar }: { c: GrupoDeCuentas; divisa: string; abierta: boolean; reemplazar: boolean }) {
-  const url = urlCuenta(c.id);
+/** Lo gastado con la cuenta en cada divisa y, con varias, el total en la principal. Nada mientras no llega. */
+function LoGastado({ c, divisa }: { c: GrupoDeCuentas; divisa: string }) {
+  const cifra = cifraDeCuenta(c, true);
+  if (!cifra) return null;
+  return (
+    <span className="fila-a">
+      {[c, ...c.lineas].map((l) => (
+        <Monto key={l.id} importe={l.gastado ?? 0} divisa={l.divisa} className="amt" />
+      ))}
+      {cifra.total ? <span className="cta-pie amt-s">≈ {money(cifra.importe, divisa)}</span> : null}
+    </span>
+  );
+}
+
+/** `gastadoEn`: en «Solo gastos», el período de lo gastado; el detalle abre en él. */
+function FilaCuenta({ c, divisa, abierta, reemplazar, soloGastos, gastadoEn }: { c: GrupoDeCuentas; divisa: string; abierta: boolean; reemplazar: boolean; soloGastos: boolean; gastadoEn: string | null }) {
+  const url = urlCuenta(c.id, soloGastos && gastadoEn ? { periodo: gastadoEn } : {});
   const pagar = debeTodo(c);
   const visto = (v: number) => (pagar ? 0 - v : v);
   // En la divisa principal: de una cuenta en otra o de una tarjeta con varias.
@@ -43,13 +62,17 @@ function FilaCuenta({ c, divisa, abierta, reemplazar }: { c: GrupoDeCuentas; div
         <span>{subtituloDe(c)}</span>
         <Marca c={c} />
       </span>
-      <span className="fila-a">
-        {[c, ...c.lineas].map((l) => (
-          <Monto key={l.id} importe={visto(l.saldo)} divisa={l.divisa} className="amt" />
-        ))}
-        {pagar ? <span className="cta-pie">{tc.porPagar}</span> : null}
-        {convertido !== null ? <span className="cta-pie amt-s">≈ {money(visto(convertido), divisa)}</span> : null}
-      </span>
+      {soloGastos ? (
+        <LoGastado c={c} divisa={divisa} />
+      ) : (
+        <span className="fila-a">
+          {[c, ...c.lineas].map((l) => (
+            <Monto key={l.id} importe={visto(l.saldo)} divisa={l.divisa} className="amt" />
+          ))}
+          {pagar ? <span className="cta-pie">{tc.porPagar}</span> : null}
+          {convertido !== null ? <span className="cta-pie amt-s">≈ {money(visto(convertido), divisa)}</span> : null}
+        </span>
+      )}
     </a>
   );
 }
@@ -65,6 +88,7 @@ const seguirAncho = (f: () => void) => {
 export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direccion; data: Data | null; error: boolean; reintentar: () => void; refresco: number }) {
   const ancho = useSyncExternalStore(seguirAncho, () => mq().matches);
   const [creando, setCreando] = useState(false);
+  const { soloGastos } = usePreferencias();
   const { id } = dir;
   if (!data && id === null) {
     if (error) return <NoCargo onRetry={reintentar} />;
@@ -87,7 +111,7 @@ export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direc
         <div className="filas">
           {lista.map((c) => (
             // Con una ya abierta al lado, la siguiente ocupa su paso: Atrás vuelve a la lista.
-            <FilaCuenta key={c.id} c={c} divisa={data!.divisa} abierta={[c, ...c.lineas].some((m) => m.id === abierta)} reemplazar={id !== null} />
+            <FilaCuenta key={c.id} c={c} divisa={data!.divisa} abierta={[c, ...c.lineas].some((m) => m.id === abierta)} reemplazar={id !== null} soloGastos={soloGastos} gastadoEn={data!.gastado_en} />
           ))}
         </div>
       </section>
@@ -107,12 +131,13 @@ export function Cuentas({ dir, data, error, reintentar, refresco }: { dir: Direc
     nav().ir(url, { reemplazar: id !== null });
   };
   const sinNada = data !== null && todas.length === 0;
+  const rotulo = soloGastos && !sinNada ? rotuloDeLoGastado(data) : null;
   const lista = (
     <div className="cta-lista">
       {sinNada ? null : nueva}
       {!data && error ? <NoCargo onRetry={reintentar} /> : null}
       {sinNada ? <Vacio estado="ayuda" titulo={tc.vacioTitulo} texto={tc.vacioTexto} accion={nueva} /> : null}
-      {grupo(null, todas.filter((c) => !c.archivada))}
+      {grupo(null, todas.filter((c) => !c.archivada), rotulo ?? undefined)}
       {grupo(tc.archivadas, todas.filter((c) => c.archivada), tc.archivadasPie)}
       {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
       <p className="fade small">{tc.nota}</p>

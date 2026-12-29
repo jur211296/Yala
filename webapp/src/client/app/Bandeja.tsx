@@ -31,6 +31,8 @@ import { Hoja } from "./Hoja";
 import { MontoCompleto } from "./Monto";
 import { Gota } from "./mascota/Gota";
 import { capaDe, nav, usePaso } from "./navegacion";
+import { usePreferencias } from "./preferencias";
+import { importeALaVista } from "./soloGastos";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide, SIMBOLO_POR_DEFECTO } from "./simbolos";
 import { urlRegistros, useAncho } from "./Registros";
@@ -522,6 +524,7 @@ function Nada({ titulo, texto }: { titulo: string; texto?: string }) {
 /** Lo apuntado en la web que espera al iPhone: se edita o se descarta aquí; si ya lo recogió, se dice y la lista se recarga. */
 function Enviados({ lista, cats, onEdit, onToast, reload }: { lista: readonly Enviado[]; cats: readonly Categoria[] | null; onEdit: (d: Enviado) => void; onToast: (msg: string) => void; reload: () => void }) {
   const [confirming, setConfirming] = useState<string | null>(null);
+  const { soloGastos } = usePreferencias();
   const [busy, setBusy] = useState<string | null>(null);
   const discard = async (id: string) => {
     setBusy(id);
@@ -550,7 +553,7 @@ function Enviados({ lista, cats, onEdit, onToast, reload }: { lista: readonly En
                 <b>{d.descripcion || (ingreso ? t.app.ingreso : t.app.gasto)}</b>
                 <span>{t.app.enviado(ago(d.enviado / 1000))}</span>
               </span>
-              <MontoCompleto importe={ingreso ? d.importe : -d.importe} divisa={d.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
+              <MontoCompleto {...importeALaVista(ingreso ? d.importe : -d.importe, soloGastos)} divisa={d.divisa} className={`amt${ingreso ? " in" : ""}`} />
               <span className="row-acts">
                 {confirming === d.id ? (
                   <>
@@ -636,6 +639,7 @@ function FilaBorrador({
   marcado?: boolean;
   onOpen: () => void;
 }) {
+  const { soloGastos } = usePreferencias();
   const n = importeDe(b.amount);
   const falta = b.estado ? null : textoFalta(faltaAhora(b, edicion, cats, hoy));
   const categoria = categoriaDe(b, cats, edicion);
@@ -661,7 +665,7 @@ function FilaBorrador({
         ) : null}
       </span>
       {estado}
-      {n == null ? <span className="band-sinmonto">{tb.sinMonto}</span> : <MontoCompleto importe={n} divisa={b.divisa} signo className={`amt${n > 0 ? " in" : ""}`} />}
+      {n == null ? <span className="band-sinmonto">{tb.sinMonto}</span> : <MontoCompleto {...importeALaVista(n, soloGastos)} divisa={b.divisa} className={`amt${n > 0 ? " in" : ""}`} />}
     </button>
   );
 }

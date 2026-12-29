@@ -111,6 +111,8 @@ const ES = {
   elegir: "Qué cuentas suman se elige en tu iPhone.",
   nota: "Lo que cambias en tus cuentas aquí llega a tu iPhone al sincronizar.",
   noEsta: "Esta cuenta no está. Puede que la hayas eliminado.",
+  /** «Solo gastos»: en lugar de «Saldo por día». */
+  gastoAcumulado: "Gasto acumulado",
   saldoPorDia: "Saldo por día",
   verTodas: "Ver todas tus cuentas",
 };
@@ -217,6 +219,7 @@ const EN: typeof ES = {
   elegir: "You choose which accounts count on your iPhone.",
   nota: "Changes to your accounts here reach your iPhone when it syncs.",
   noEsta: "This account isn't here. You may have deleted it.",
+  gastoAcumulado: "Spending so far",
   saldoPorDia: "Balance by day",
   verTodas: "See all your accounts",
 };
@@ -323,6 +326,7 @@ const PT_BR: typeof ES = {
   elegir: "Você escolhe quais contas somam no seu iPhone.",
   nota: "O que você muda nas suas contas aqui chega ao seu iPhone ao sincronizar.",
   noEsta: "Esta conta não está aqui. Talvez você a tenha excluído.",
+  gastoAcumulado: "Gastos acumulados",
   saldoPorDia: "Saldo por dia",
   verTodas: "Ver todas as suas contas",
 };
@@ -429,6 +433,7 @@ const PT_PT: typeof ES = {
   elegir: "Escolhes que contas somam no teu iPhone.",
   nota: "O que mudas nas tuas contas aqui chega ao teu iPhone ao sincronizar.",
   noEsta: "Esta conta não está aqui. Talvez a tenhas eliminado.",
+  gastoAcumulado: "Gastos acumulados",
   saldoPorDia: "Saldo dia a dia",
   verTodas: "Ver todas as tuas contas",
 };
@@ -535,6 +540,7 @@ const FR: typeof ES = {
   elegir: "Tu choisis les comptes qui comptent sur ton iPhone.",
   nota: "Ce que tu modifies ici sur tes comptes arrive sur ton iPhone à la synchronisation.",
   noEsta: "Ce compte n'est pas là. Tu l'as peut-être supprimé.",
+  gastoAcumulado: "Dépenses cumulées",
   saldoPorDia: "Solde par jour",
   verTodas: "Voir tous tes comptes",
 };
@@ -641,6 +647,7 @@ const DE: typeof ES = {
   elegir: "Welche Konten zählen, wählst du auf deinem iPhone.",
   nota: "Was du hier an deinen Konten änderst, kommt beim Synchronisieren auf dein iPhone.",
   noEsta: "Dieses Konto ist nicht da. Vielleicht hast du es gelöscht.",
+  gastoAcumulado: "Ausgaben bisher",
   saldoPorDia: "Saldo pro Tag",
   verTodas: "Alle deine Konten ansehen",
 };
@@ -747,6 +754,7 @@ const IT: typeof ES = {
   elegir: "Scegli quali conti contano sul tuo iPhone.",
   nota: "Quello che cambi qui nei tuoi conti arriva sul tuo iPhone alla sincronizzazione.",
   noEsta: "Questo conto non c'è. Forse l'hai eliminato.",
+  gastoAcumulado: "Spesa cumulata",
   saldoPorDia: "Saldo per giorno",
   verTodas: "Vedi tutti i tuoi conti",
 };
@@ -853,6 +861,7 @@ const NL: typeof ES = {
   elegir: "Je kiest op je iPhone welke rekeningen meetellen.",
   nota: "Wat je hier aan je rekeningen wijzigt, komt bij het synchroniseren op je iPhone.",
   noEsta: "Deze rekening is er niet. Misschien heb je hem verwijderd.",
+  gastoAcumulado: "Uitgaven tot nu toe",
   saldoPorDia: "Saldo per dag",
   verTodas: "Bekijk al je rekeningen",
 };
@@ -959,6 +968,7 @@ const PL: typeof ES = {
   elegir: "Na iPhonie wybierasz, które konta się liczą.",
   nota: "Zmiany kont wprowadzone tutaj trafią na iPhone’a przy synchronizacji.",
   noEsta: "Nie ma tego konta. Być może zostało usunięte.",
+  gastoAcumulado: "Wydatki narastająco",
   saldoPorDia: "Saldo dzień po dniu",
   verTodas: "Zobacz wszystkie swoje konta",
 };
@@ -1065,6 +1075,7 @@ const JA: typeof ES = {
   elegir: "どの口座を合計するかはiPhoneで選べます。",
   nota: "ここで変更した口座の内容は、同期するとiPhoneに反映されます。",
   noEsta: "この口座は見つかりません。削除した可能性があります。",
+  gastoAcumulado: "支出の累計",
   saldoPorDia: "日ごとの残高",
   verTodas: "すべての口座を見る",
 };
@@ -1171,6 +1182,7 @@ const ZH: typeof ES = {
   elegir: "在 iPhone 上选择计入哪些账户。",
   nota: "在这里对账户的更改会在同步时同步到你的 iPhone。",
   noEsta: "找不到此账户。你可能已将其删除。",
+  gastoAcumulado: "累计支出",
   saldoPorDia: "每日余额",
   verTodas: "查看所有账户",
 };

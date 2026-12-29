@@ -212,3 +212,12 @@
 .cat-aviso {
   margin: 0;
 }
+
+/* Una categoría de ingreso en «Solo gastos», atenuada como en la app. */
+.cat-atenuada .cat-fila {
+  opacity: 0.5;
+}
+.aj-pregunta {
+  margin: 0 0 18px;
+  color: var(--ink2);
+}
