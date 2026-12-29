@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-conciliar-sin-duplicar-1
-status: backlog
+status: done
 priority: high
 area: "web, accounts"
 created: 2026-12-29
@@ -46,3 +46,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-822)
+
+- **CTA-01.** El gasto del viernes que el banco cobra el lunes coincide solo (Wong: S/ 950). Lo que se parece se pregunta, con «Sí, es el mismo», «No, agregar aparte» y deshacer; también lo de los últimos 5 días del período anterior. Sin la segunda pasada con IA, que en la app lleva su propio permiso.
+- **CTA-02.** Decidido el 29-dic: viene elegido el monto del banco (Wong: S/ 945, cuadra). A una transferencia o un gasto de grupo la web no le cambia el monto y lo explica.
+- **Pruebas.** `webapp/test/paridad-importar-conciliar/conciliar.test.ts` y `YalaTests/ParidadImportarConciliar/ParidadConciliarTests.swift`, con los ejemplos de este ticket.
+- **Despliegue.** Dan aplica `webapp/supabase/web9_03_paridad_importar_conciliar.sql`. La web sale con la 2.4.

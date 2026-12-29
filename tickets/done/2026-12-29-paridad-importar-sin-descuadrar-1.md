@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-importar-sin-descuadrar-1
-status: backlog
+status: done
 priority: high
 area: "web, records"
 created: 2026-12-29
@@ -51,3 +51,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-822)
+
+- **REG-01.** El saldo inicial del archivo fija el de su cuenta y no suma a los ingresos. Uno por cuenta: el mismo no se repite y otro distinto no se pisa, con aviso. Los ajustes de saldo entran como ajustes cuando la nube tenga web9_03; hasta entonces quedan fuera y se dice.
+- **REG-02.** Una devolución exportada por Yala conserva su signo: +20.00 en Restaurantes. En el archivo de un banco, el tipo pone el signo salvo que la mayoría de los gastos ya vengan en negativo.
+- **REG-03.** Las transferencias se emparejan con las reglas de la app y se guardan con sus dos partes. Una sin su otra parte entra con web9_03; hasta entonces queda fuera y se dice.
+- **Pruebas.** `webapp/test/paridad-importar-conciliar/importar.test.ts` y `YalaTests/ParidadImportarConciliar/ParidadImportarTests.swift`, con los ejemplos de este ticket.
+- **Despliegue.** Dan aplica `webapp/supabase/web9_03_paridad_importar_conciliar.sql`. La web sale con la 2.4.

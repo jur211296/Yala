@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-conciliar-sin-duplicar-2
-status: backlog
+status: done
 priority: high
 area: "web, accounts"
 created: 2026-12-29
@@ -56,3 +56,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-822)
+
+- **CTA-04.** Cada movimiento que falta lleva su categoría, sugerida por los comercios ya registrados, con el selector de siempre. Sin categoría no se registra, como en la app.
+- **CTA-14.** La web recuerda cómo escribe el banco cada comercio y lo dice. Necesita web9_03; sin ella concilia igual y no lo promete.
+- **CTA-15.** Avisa cuando los consumos de una tarjeta parecen haber entrado como ingresos.
+- **CTA-16.** Lo que falta sale por día con su total, y «Marcar todos» vale para todas las monedas.
+- **Pruebas.** `webapp/test/paridad-importar-conciliar/conciliar.test.ts` y `YalaTests/ParidadImportarConciliar/ParidadConciliarTests.swift`, con los ejemplos de este ticket.
+- **Despliegue.** Dan aplica `webapp/supabase/web9_03_paridad_importar_conciliar.sql`. La web sale con la 2.4.
