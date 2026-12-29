@@ -40,8 +40,8 @@ import { MARCAS, TEXTOS, type TextosBandeja } from "../i18n/areas/bandeja";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { texts } from "../i18n";
-import { dayLabel, money, shortDate, todayKey } from "./format";
-import { Monto } from "./Monto";
+import { dayLabel, moneyCompleto, shortDate, todayKey } from "./format";
+import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
 import { aprobarBorrador, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, motivoDeEscritura, parecidoDe, separarBorrador, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
 import type { FilaParaSugerir } from "./apuntar/sugerencias";
@@ -126,11 +126,11 @@ export function textoYaRegistrado(b: Borrador): { corto: string; largo: string }
 }
 // Mediodía local: el día de calendario tal cual, sin que la zona lo corra al día anterior.
 const diaDe = (y: YaRegistrado) => shortDate(`${y.dia}T12:00:00`);
-const resumenDe = (y: YaRegistrado) => [y.nota, money(Math.abs(y.importe), y.divisa), diaDe(y)].filter(Boolean).join(" · ");
+const resumenDe = (y: YaRegistrado) => [y.nota, moneyCompleto(Math.abs(y.importe), y.divisa), diaDe(y)].filter(Boolean).join(" · ");
 
 /** «Antes S/ 42.00 estimado», en el pendiente de un pago que ya trae el cargo de verdad. */
 export function textoAntes(b: Borrador): string | null {
-  return b.pago?.antes == null ? null : tb.antesEstimado(money(Math.abs(b.pago.antes), b.divisa));
+  return b.pago?.antes == null ? null : tb.antesEstimado(moneyCompleto(Math.abs(b.pago.antes), b.divisa));
 }
 
 function porcentaje(v: number | null): string | null {
@@ -262,7 +262,7 @@ export function BandejaDetalle({
       <div className="bd-cab">
         <Circulo sim={simboloDe(b, cats, editable ? edicion : undefined)} />
         <h3 id="bd-titulo">{titulo}</h3>
-        {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <Monto importe={n} divisa={b.divisa} signo className={`amt monto grande${n > 0 ? " in" : ""}`} />}
+        {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <MontoCompleto importe={n} divisa={b.divisa} signo className={`amt monto grande${n > 0 ? " in" : ""}`} />}
         {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
         {antes ? <p className="bd-linea">{antes}</p> : null}
         {unido ? <p className="bd-linea">{unido}</p> : null}
@@ -595,7 +595,7 @@ function EditorBorrador({
         </label>
         <div className="bd-campo bd-campo-cat">
           <span>{tb.categoria}</span>
-          <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub })} deshabilitado={cats === null} />
+          <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub })} deshabilitado={cats === null} ninguna={t.app.sinCategoria} />
         </div>
         <label className="bd-campo" htmlFor={`${id}-nota`}>
           <span>{tb.descripcion}</span>

@@ -126,7 +126,6 @@ export const DE: Texts = {
     ingreso: "Einnahme",
     descripcion: "Beschreibung",
     descripcionPh: "Mittagessen",
-    eligeCategoria: "Auf dem iPhone wählen",
     eligeCuenta: "Auf dem iPhone wählen",
     apuntarNota: "Es landet im Posteingang deines iPhones. Dort bestätigst du es mit einem Tippen und es fließt in deine Salden ein.",
     enviar: "An den Posteingang senden",

@@ -126,7 +126,6 @@ export const PT_BR: Texts = {
     ingreso: "Receita",
     descripcion: "Descrição",
     descripcionPh: "Almoço",
-    eligeCategoria: "Escolher no iPhone",
     eligeCuenta: "Escolher no iPhone",
     apuntarNota: "Vai para a Caixa de Entrada do seu iPhone. Lá você confirma com um toque e o valor entra nos seus saldos.",
     enviar: "Enviar para a Caixa de Entrada",

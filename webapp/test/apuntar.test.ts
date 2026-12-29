@@ -115,14 +115,14 @@ describe("descripciones sugeridas: los casos de la app", () => {
 });
 
 describe("descripciones sugeridas: lo que añade la web", () => {
-  it("cada una trae la categoría y la cuenta de su registro más reciente", () => {
+  it("cada una trae lo que comparten todos sus registros, dato por dato", () => {
     const idx = indice([
-      fila("Uber", 1, false, { subcategoria_id: "sub-vieja", cuenta_id: "cta-vieja" }),
+      fila("Uber", 1, false, { subcategoria_id: "sub-taxi", cuenta_id: "cta-vieja" }),
       fila("uber", 5, false, { subcategoria_id: "sub-taxi", cuenta_id: "cta-bcp" }),
-      fila("Uber", 3, false, { subcategoria_id: "sub-otra", cuenta_id: "cta-otra" }),
+      fila("Uber", 3, false, { subcategoria_id: "sub-taxi", cuenta_id: "cta-otra" }),
     ]);
     const [s] = sugerir("ub", false, idx);
-    expect(s).toMatchObject({ texto: "Uber", usos: 3, subcategoria: "sub-taxi", cuenta: "cta-bcp" });
+    expect(s).toMatchObject({ texto: "Uber", usos: 3, subcategoria: "sub-taxi", cuenta: null, etiquetas: null });
   });
   it("compara sin tildes, mayúsculas ni espacios de más", () => {
     expect(normalizar("  Café   CON  Ána ")).toBe("cafe con ana");

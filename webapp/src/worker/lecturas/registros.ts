@@ -524,7 +524,7 @@ export interface DetalleRegistro {
   /** Origen y destino de una transferencia. Una pareja que no está o no se distingue: solo el lado propio. */
   transferencia: { origen: string | null; destino: string | null } | null;
   /** «Tipo de cambio»: el importe en tu divisa y la tasa, o que no hay tasa de ese día. */
-  conversion: { importe: number; divisa: string; tasa: number } | { sin_tasa: true; divisa: string } | null;
+  conversion: { importe: number; divisa: string; tasa: number; provisional?: true } | { sin_tasa: true; divisa: string } | null;
   /** «Pagaste · Tu parte · Te deben», en la divisa del registro (`GroupExpenseBreakdownLogic`). */
   reparto: { pagaste: number | null; tu_parte: number; te_deben: number | null } | null;
   /** «Monto total» de un reparto sin las patas a la vista. */
@@ -614,7 +614,9 @@ export function conversionDe(tx: FilaDelDetalle, rates: RateBook): DetalleRegist
   const destino = normalizeCode(tx.preferred_currency_code ?? "PEN");
   if (!moneda || !destino || moneda === destino) return null;
   if (!storedConversionMissing(tx)) {
-    return { importe: round2(num(tx.amount_in_preferred_currency) ?? 0), divisa: destino, tasa: Math.abs(num(tx.exchange_rate) ?? 0) };
+    // `provisional`: no era la tasa de su día. Al editarlo, la web enseña (y guarda) la del día.
+    const provisional = tx.is_exchange_rate_provisional === true ? { provisional: true as const } : {};
+    return { importe: round2(num(tx.amount_in_preferred_currency) ?? 0), divisa: destino, tasa: Math.abs(num(tx.exchange_rate) ?? 0), ...provisional };
   }
   // Sin la conversión escrita, solo vale la tasa EXACTA del día del registro: otra cualquiera no es «la de ese día».
   const nativo = num(tx.amount) ?? 0;

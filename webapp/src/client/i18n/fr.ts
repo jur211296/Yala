@@ -126,7 +126,6 @@ export const FR: Texts = {
     ingreso: "Revenu",
     descripcion: "Description",
     descripcionPh: "Déjeuner",
-    eligeCategoria: "Choisir sur l’iPhone",
     eligeCuenta: "Choisir sur l’iPhone",
     apuntarNota: "Ça part dans la Boîte de réception de ton iPhone. Tu le confirmes là-bas d’un toucher et il entre dans tes soldes.",
     enviar: "Envoyer à la Boîte de réception",

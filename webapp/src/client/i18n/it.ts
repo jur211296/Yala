@@ -126,7 +126,6 @@ export const IT: Texts = {
     ingreso: "Entrata",
     descripcion: "Descrizione",
     descripcionPh: "Pranzo",
-    eligeCategoria: "Scegli sull'iPhone",
     eligeCuenta: "Scegli sull'iPhone",
     apuntarNota: "Va nella Posta in arrivo del tuo iPhone. Lì lo confermi con un tocco ed entra nei tuoi saldi.",
     enviar: "Invia alla Posta in arrivo",

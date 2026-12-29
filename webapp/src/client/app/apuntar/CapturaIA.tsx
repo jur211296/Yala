@@ -36,6 +36,7 @@ import {
 } from "../api";
 import { todayKey } from "../format";
 import { importeDeLaCuenta } from "../importe";
+import { recordarCuenta } from "./cuentas";
 
 const t = texts();
 
@@ -336,6 +337,10 @@ export function CapturaIA({
       poner(b.clave, { error: tApuntar.noGuardado.cuenta });
       return false;
     }
+    if (!b.subcategoria) {
+      poner(b.clave, { error: tApuntar.faltaCategoria });
+      return false;
+    }
     const divisa = b.divisa ?? cuentas.find((c) => c.id === b.cuenta)?.divisa ?? divisaPreferida;
     poner(b.clave, { estado: "guardando", error: null });
     try {
@@ -344,11 +349,12 @@ export function CapturaIA({
         importe: n,
         divisa,
         cuenta: b.cuenta,
-        subcategoria: b.subcategoria || null,
+        subcategoria: b.subcategoria,
         nota: b.descripcion.trim(),
         fecha: b.fecha,
         ...(b.etiquetas.length ? { etiquetas: b.etiquetas } : {}),
       });
+      recordarCuenta(b.cuenta);
       poner(b.clave, { estado: "guardado" });
       return true;
     } catch (err) {

@@ -37,9 +37,10 @@ import {
   type DatosFavorito,
   type Favorito,
 } from "./api";
-import { money, todayKey } from "./format";
+import { moneyCompleto, todayKey } from "./format";
 import { BotonBorrar, Campo, Campos, numeroDe, Segmentos, textoDeFallo } from "./formulario";
 import { Hoja } from "./Hoja";
+import { recordarCuenta } from "./apuntar/cuentas";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
@@ -281,6 +282,7 @@ export function HojaFavoritos({
     setAviso(null);
     try {
       await crearMovimiento(datos);
+      recordarCuenta(datos.cuenta);
       setAviso({ texto: tApuntar.guardado });
       onRegistrado?.();
     } catch (err) {
@@ -328,7 +330,7 @@ export function HojaFavoritos({
           const destino = f.tipo === "transferencia" ? cuentas?.find((c) => c.id === f.destino) : undefined;
           const divisa = f.divisa ?? cuenta?.divisa ?? null;
           const linea = [
-            f.importe !== null && divisa ? money(f.importe, divisa) : f.importe !== null ? f.importe.toFixed(2) : tf.sinMonto,
+            f.importe !== null && divisa ? moneyCompleto(f.importe, divisa) : f.importe !== null ? f.importe.toFixed(2) : tf.sinMonto,
             destino && cuenta ? `${cuenta.nombre} → ${destino.nombre}` : cuenta?.nombre,
           ]
             .filter(Boolean)
@@ -630,14 +632,14 @@ export function EditorFavorito({
           ) : (
             <div className="fm-campo fav-cat">
               <span>{t.app.categoria}</span>
-              <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
+              <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} ninguna={t.app.sinCategoria} />
             </div>
           )}
           <Campo etiqueta={t.app.descripcion} htmlFor={`${uid}-o`}>
             <input id={`${uid}-o`} value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tf.descripcion} maxLength={500} autoComplete="off" />
           </Campo>
         </Campos>
-        <p className="aj-pie">{tf.faltaParaRegistrar}</p>
+        <p className="aj-pie">{tipo === "transferencia" ? tf.faltaParaRegistrar : tf.faltaParaRegistrarConCategoria}</p>
         {error ? (
           <p className="fm-error" role="alert">
             {error}

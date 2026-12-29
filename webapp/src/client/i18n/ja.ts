@@ -126,7 +126,6 @@ export const JA: Texts = {
     ingreso: "収入",
     descripcion: "説明",
     descripcionPh: "ランチ",
-    eligeCategoria: "iPhone で選択",
     eligeCuenta: "iPhone で選択",
     apuntarNota: "iPhone の受信箱に届きます。そこでタップして確定すると、残高に反映されます。",
     enviar: "受信箱に送る",

@@ -125,7 +125,6 @@ export const EN: Texts = {
     ingreso: "Income",
     descripcion: "Description",
     descripcionPh: "Lunch",
-    eligeCategoria: "Choose on iPhone",
     eligeCuenta: "Choose on iPhone",
     apuntarNota: "It goes to your iPhone's Inbox. Confirm it there with one tap and it's added to your balances.",
     enviar: "Send to Inbox",

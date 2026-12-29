@@ -30,15 +30,16 @@ import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
-import { getJson, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
+import { getJson, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { named } from "./format";
 import { Icons } from "./icons";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
-import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, prefs, textoSobre, type Preferencias } from "./preferencias";
+import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, type Preferencias } from "./preferencias";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
+import { leerEstadoPanel } from "./panel/Tarjetas";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { Configurar } from "./Configurar";
@@ -500,6 +501,10 @@ export function Shell({ me }: { me: Me }) {
     if (editando) setBorrador(editando);
     else nav().cerrarSuya(hojaEditar);
   }, [idEditado, editando, borrador, bandeja, hojaEditar]);
+  /** El filtro de cuentas de lo que se ve: el de la sección, o la cuenta abierta. Nuevo registro abre con ella. */
+  const cuentaALaVista = cuentaEncima?.id ?? (vista === "cuentas" ? dir.id : null);
+  const filtrosALaVista = vista === "panel" ? leerEstadoPanel(paso.texto, periodoInicial()).filtros : dir.q;
+  const filtroDeCuentas = cuentaALaVista ? { solo: [cuentaALaVista], sin: [] } : { solo: valores(filtrosALaVista, "cuenta"), sin: valores(filtrosALaVista, "no_cuenta") };
   const hoja = {
     cuentas: panel?.cuentas.cuentas ?? null,
     divisaPreferida: panel?.cuentas.total.divisa ?? "PEN",
@@ -802,6 +807,7 @@ export function Shell({ me }: { me: Me }) {
         <Apuntar
           {...hoja}
           recientes={panel?.ultimos.movimientos}
+          filtro={filtroDeCuentas}
           onClose={cerrar}
           onSent={(otro) => {
             // «Guardar y registrar otro» deja la hoja abierta, vacía, para el siguiente.

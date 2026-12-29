@@ -4,7 +4,7 @@
  * navegador, que no enseñaba ni íconos ni colores y no se podía buscar.
  *
  * Teclado: la cápsula lo abre (Intro o espacio); en el buscador, flechas para moverse, Intro elige y Esc cierra el panel
- * (no la hoja). La primera opción, «Elegir en el iPhone», deja el borrador sin categoría.
+ * (no la hoja). Con `ninguna`, la primera opción la deja sin categoría.
  *
  * Es un `combobox` con `listbox` (patrón de ARIA): el foco se queda en el buscador y la opción activa va en
  * `aria-activedescendant`, así que un lector de pantalla la anuncia sin perder lo escrito.
@@ -46,11 +46,17 @@ export function SelectorCategoria({
   valor,
   onCambio,
   deshabilitado,
+  ninguna,
+  falta = false,
 }: {
   grupos: readonly Categoria[];
   valor: string;
   onCambio: (id: string) => void;
   deshabilitado: boolean;
+  /** El texto de la opción «Sin categoría». Sin él no sale: la categoría es obligatoria. */
+  ninguna?: string;
+  /** Se intentó guardar sin elegirla. */
+  falta?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [q, setQ] = useState("");
@@ -64,7 +70,7 @@ export function SelectorCategoria({
   const elegida = opciones.find((o) => o.id === valor);
   const vistas = useMemo(() => filtrar(opciones, q), [opciones, q]);
   // La primera fila es «sin categoría»; solo sale sin buscar.
-  const filas: (Opcion | null)[] = q.trim() ? vistas : [null, ...vistas];
+  const filas: (Opcion | null)[] = q.trim() || ninguna === undefined ? vistas : [null, ...vistas];
 
   useEffect(() => {
     if (abierto) buscador.current?.focus();
@@ -117,7 +123,7 @@ export function SelectorCategoria({
       <button
         ref={boton}
         type="button"
-        className={`cap-sel cap-cat${elegida ? " on" : ""}`}
+        className={`cap-sel cap-cat${elegida ? " on" : ""}${falta ? " falta" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-controls={abierto ? `${id}-panel` : undefined}
@@ -201,7 +207,7 @@ export function SelectorCategoria({
                           <Tag size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
                         </span>
                       )}
-                      <span className="nr-cats-nombre">{o ? o.nombre : t.app.eligeCategoria}</span>
+                      <span className="nr-cats-nombre">{o ? o.nombre : ninguna}</span>
                       {o ? <span className="solo-lectores">, {o.grupo}</span> : null}
                     </div>
                   </div>

@@ -314,7 +314,7 @@ describe("crear un registro", () => {
 
   it("cuenta volviendo a iCloud (409 cuenta_en_reversa) y escritura sin aplicar (409 escritura_apagada)", async () => {
     const reversa = await montar({ responder: () => Response.json({ code: "P0001", message: "yala_account_reverting" }, { status: 400 }) });
-    const r1 = await post(reversa.browser, "/api/movimientos/crear", { tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2027-01-15" });
+    const r1 = await post(reversa.browser, "/api/movimientos/crear", { tipo: "gasto", importe: 1, cuenta: SOLES, subcategoria: SUB_MERCADO, fecha: "2027-01-15" });
     expect([r1.status, await r1.json()]).toEqual([409, { error: "cuenta_en_reversa" }]);
     const apagada = await montar({ responder: () => Response.json({ code: "PGRST202", message: "Could not find the function" }, { status: 404 }) });
     const r2 = await post(apagada.browser, "/api/movimientos/borrar", { id: TX_GASTO });
